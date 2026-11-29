@@ -83,6 +83,11 @@ shows 1.1.1 and 2.0 code side by side.
   tagged label (`"s(u,v)[b1]"`, the basis function's name, else `"s(x)[2]"`), equal to `gam()` with the same
   bases. `sm_term` picks them by label, block or term as written. The smooth table shows each block's label.
 
+* `semireg()` fits user bases with dependent columns or with more columns than observations, e.g. the five
+  PSANOVA blocks of SpATS or LVIS on a field grid with missing plots (before: refused). Checked against Genstat
+  24 on a 150-plot grid: REML, treatment means and SEs equal to 1e-6. Bases defined only at the data's points (a
+  grid lookup) fit quietly; `semipred(deriv = )` says why slopes are not available.
+
 * `anova(<lmer fit>, type = "I")` now uses Kenward-Roger df and F, like Types II and III, and `ddf =
   "Satterthwaite"` gives the previous table; both equal SAS PROC MIXED `HTYPE=1`. Type III tests a nested term
   (`A + A:B`) within each level of the outer factor, as SAS (it had 0 df), and the "empty cells" note no longer

@@ -188,5 +188,6 @@ workarounds are described in `dev/review-semireg-2.md` section 3.
   rerun is excluded.
 - Passes on the branch after step A: 211 checks, including the Genstat means, SEDs, surface,
   variances and residual variogram.
-- To do: the raw Genstat output files of the three reruns should be added here, so that the Genstat
-  numbers rest on output files (CLAUDE.md), not only on the fixture.
+- Genstat output: `spatial-grid-2026-11-29/04_convergence_rerun_output.txt`, the Output window of the reruns.
+  Uploaded 2026-11-29 together with the `boundary_psanova_*.csv` exports. The PSANOVA means and SEs in the
+  CSVs equal the fixture's Genstat values exactly.

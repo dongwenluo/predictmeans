@@ -1,0 +1,2 @@
+exit_code,saved_exit,n_used,fixed_rank,residual_df,raw_deviance,deviance_R,logLik_R,AIC_Genstat,AIC_R_aligned,genstat_variance_count,nominal_variance_count,residual_variance,residual_sd,variance_estimated,logLik_difference,AIC_difference,residual_dimension,actual_variance_count,AIC_R_actual_count
+0,0,147,15,128,62.5453832830816,305.145156049115,-152.572578024558,313.145156049115,343.145156049115,4,4,0.298598668389947,0.546441825256767,1,-2.13958628592081e-09,4.27911572842277e-09,132,4,343.145156049115

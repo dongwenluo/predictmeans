@@ -67,7 +67,8 @@ test_that("bs = \"user\": the basis function is checked before the fit", {
   expect_error(fit(function(x) { B <- ob(x); if (length(x) == 1) t(B) else B }), "for 1 value it returned")
   expect_error(fit(function(x) { if (length(x) < 20) stop("needs 20 values"); ob(x) }),
                "failed on a single value \\(as at prediction\\): needs 20 values")
-  expect_error(fit(one_row(function(B, x) cbind(B, B[, 1] + B[, 2]))), "linearly dependent columns \\(rank 6 of 7\\)")
+  # dependent columns are allowed (the penalty keeps the fit defined; review-semireg-2 J)
+  expect_s3_class(q(fit(one_row(function(B, x) cbind(B, B[, 1] + B[, 2])))), "semireg")
   expect_error(fit(one_row(function(B, x) cbind(1, B))), "span of the fixed part \\(the constant\\).*null = \"none\"")
   expect_error(fit(one_row(function(B, x) cbind(x, B))), "the constant and the straight line.*null = \"constant\"")
   expect_s3_class(q(fit(list(basis = one_row(function(B, x) cbind(x, B)), null = "constant"))), "semireg")
@@ -75,9 +76,10 @@ test_that("bs = \"user\": the basis function is checked before the fit", {
   fr <- function(x) cbind(sin(2*pi*x/10), cos(2*pi*x/10), sin(4*pi*x/10), cos(4*pi*x/10))
   f0 <- q(fit(list(basis = fr, null = "none")))
   expect_false("t" %in% attr(terms(f0$semer, fixed.only = TRUE), "term.labels"))
-  # failing just beyond the ends of the data: a warning (slopes there need it)
+  # failing just beyond the ends of the data (a grid lookup): fitted quietly; slopes stop with the reason
   inside <- function(x) { if (any(x < 0 | x > 10)) stop("outside [0, 10]"); ob(x) }
-  expect_warning(fit(inside), "fails just beyond the ends of the data")
+  expect_no_warning(fi <- suppressMessages(fit(inside)))
+  expect_error(semipred(fi, covariate = "t", deriv = 1), "fails there \\(defined only at the data's points")
 })
 
 test_that("smooths written alike keep their own blocks and labels; sm_term picks each (review-semireg-2 A)", {

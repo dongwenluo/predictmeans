@@ -68,7 +68,9 @@ pm_sr_setup <- function(mc, data, smoothZ, env) {
   f_new <- NULL
   if (length(Zt)) {
     rhs <- paste(paste(format(formula), collapse = ""), paste0("+ (1|", names(Zt), ")", collapse = " "))
-    for (i in names(Zt)) data[[i]] <- factor(rep(seq_len(nrow(Zt[[i]])), length = ncol(Zt[[i]])))
+    # (all q levels, also for a block wider than the data: q columns, n < q rows)
+    for (i in names(Zt)) data[[i]] <- factor(rep(seq_len(nrow(Zt[[i]])), length = ncol(Zt[[i]])),
+                                             levels = seq_len(nrow(Zt[[i]])))
     f_new <- stats::as.formula(rhs, env = environment(formula))
   }
   list(data = data, fomul_vars = fomul_vars, sm_vars = sm_vars, smoothZm = smoothZm, smoothZN = smoothZN, Zt = Zt,
@@ -125,7 +127,26 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
     fc$family <- family
     fc <- pm_sr_call_for(fc, lme4::glFormula, drop = "start")
   }
+  # a smooth block with at least as many columns as observations (a spatial
+  # basis on a grid with missing plots): lme4's checks of levels and random
+  # effects against the observations are for grouping factors, not for
+  # penalised bases; they are kept for the model's own random terms
+  # (pm_sr_check_nlev()), and the placeholder factors keep all their levels
+  n_obs <- nrow(st$data)
+  wide <- names(st$Zt)[vapply(st$Zt, function(z) nrow(z) >= n_obs, logical(1))]
+  if (length(wide)) {
+    ctl <- control
+    ctl$checkControl$check.nobs.vs.nlev <- "ignore"
+    ctl$checkControl$check.nobs.vs.nRE <- "ignore"
+    fc$control <- ctl
+  }
   lf <- suppressWarnings(pm_sr_eval(fc, st$data, env))
+  if (length(wide)) {
+    for (i in names(st$Zt)) lf$fr[[i]] <- factor(lf$fr[[i]], levels = seq_len(nrow(st$Zt[[i]])))
+    mk <- if (requireNamespace("reformulas", quietly = TRUE)) reformulas::mkReTrms else lme4::mkReTrms
+    lf$reTrms <- mk(pm_findbars(lf$formula), lf$fr, drop.unused.levels = FALSE)
+    pm_sr_check_nlev(lf$reTrms$flist, setdiff(names(lf$reTrms$flist), names(st$Zt)), nrow(lf$fr), control, gaus)
+  }
   reTrms <- lf$reTrms
   reTrms$Zt <- pm_sr_replace_Zt(reTrms$Zt, st$Zt, reTrms$flist, reTrms$Gp)
   dfl <- list(fr = lf$fr, X = lf$X, reTrms = reTrms, start = reTrms$theta, drop.unused.levels = drop_unused_levels)
@@ -150,11 +171,31 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
   list(semer = lme4::mkMerMod(environment(devfun), opt, reTrms, lf$fr, mc), devfun = devfun)
 }
 
+## lme4's check of the levels of the model's own grouping factors against
+## the number of observations (check.nobs.vs.nlev of the control), applied
+## when pm_sr_fit_lme4() has turned it off for wide smooth blocks.
+pm_sr_check_nlev <- function(flist, own, n, control, gaus) {
+  act <- control$checkControl$check.nobs.vs.nlev
+  if (is.null(act) || act == "ignore" || !length(own)) return(invisible())
+  bad <- own[vapply(own, function(g) if (gaus) nlevels(flist[[g]]) >= n else nlevels(flist[[g]]) > n, logical(1))]
+  if (length(bad)) {
+    msg <- paste0("number of levels of each grouping factor must be ", if (gaus) "<" else "<=",
+                  " number of observations (problems: ", paste(bad, collapse = ", "), ")")
+    if (act == "stop") stop(msg, call. = FALSE) else warning(msg, call. = FALSE)
+  }
+  invisible()
+}
+
 ## glmmTMB: the structure (doFit = FALSE), the smooth designs put into Z,
 ## one fit.
 pm_sr_fit_tmb <- function(tmbc, st, env) {
   tmbc$formula <- st$formula
   tmbc$doFit <- FALSE
+  wide <- names(st$Zt)[vapply(st$Zt, function(z) nrow(z) >= nrow(st$data), logical(1))]
+  if (length(wide)) {
+    stop("The smooth block(s) ", paste(wide, collapse = ", "), " have at least as many columns as observations (",
+         nrow(st$data), "); semireg_tmb() cannot fit them yet: use semireg() (lme4).", call. = FALSE)
+  }
   tmbf <- pm_sr_eval(tmbc, st$data, env)
   rt <- tmbf$condList$reTrms
   tmbf$data.tmb$Z <- t(pm_sr_replace_Zt(rt$Zt, st$Zt, rt$flist, rt$Gp))

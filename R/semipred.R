@@ -768,6 +768,13 @@ pm_semi_deriv <- function(semireg, des, modelterm, covariate, sm_term, mod_df, d
   xg <- unique(des$pred_df[[covariate]])
   r <- diff(range(xg))
   if (!is.finite(r) || r <= 0) stop("'deriv' needs more than one value of the covariate.", call. = FALSE)
+  # a user basis defined only at the data's points (a lookup on a grid) has no slopes
+  pts <- Filter(function(sm) isFALSE(sm$pm_ends_ok) && covariate %in% sm$term, semireg$smooths$sms)
+  if (length(pts)) {
+    stop("'deriv' needs the basis between and beyond the data's values, but the user basis of ",
+         paste(vapply(pts, `[[`, "", "label"), collapse = ", "), " fails there (defined only at the data's points, ",
+         "e.g. a grid lookup): slopes are not available.", call. = FALSE)
+  }
   h <- pm_fd_h(0, r, order = deriv)            # R/deriv.R: 1e-5 or 1e-4 of the range
   at <- function(v) pm_semi_design(semireg, modelterm, covariate, v, sm_term, mod_df, cov = FALSE)
   dp <- at(xg + h)

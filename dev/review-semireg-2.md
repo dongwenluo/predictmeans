@@ -101,6 +101,10 @@ the planned grid, never on the observed rows, so that prediction SEs at missing 
 example reports the per-block scaling (sum of squares n) as the reason the variances differ from nlme's; the
 fit should store the scale factors and report variances on the user's scale (planned with O).
 
+**Step J done (2026-11-29).** The unreduced bases fit directly: REML -152.5726, -157.8039 and -148.3152, and the
+treatment means and SEs equal the Genstat reruns (1e-6). See `test-genstat-grid.R`. The remaining limit is
+`semireg_tmb()`, which stops for blocks wider than the data: glmmTMB drops the unused placeholder levels.
+
 Plan changes:
 - Step 15 (J) moves into block 1, after C1. It adds rank-deficient blocks, blocks wider than the data
   (lme4 checks off for smooth blocks only), and the null-space check on a declared null space.

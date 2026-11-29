@@ -3433,3 +3433,17 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `helper-genstat-grid.R`, `test-numeric-tolerance.R`, `helper-numeric-tolerance.R`, fixture
   `genstat-grid-v1.rds` (LVIS 3/1 variances, PSANOVA via user bases; R and Genstat 24.20 references).
   211 checks pass after step A; 0.3 s in CRAN mode. testthat >= 3.2.0 (local_mocked_bindings).
+* 2026-11-29 (review-semireg-2 step J): user bases may have dependent columns or more columns than
+  observations. Changes:
+  - `pm_user_basis_check()`: no rank stop; the null-space check only when the basis leaves room for the
+    fixed part on the data.
+  - Placeholder factors keep all q levels (`pm_sr_setup()`).
+  - Wide blocks: lme4's nlev/nRE checks off for `lFormula()`, `mkReTrms(drop.unused.levels = FALSE)`, and
+    the model's own grouping factors still checked (`pm_sr_check_nlev()`).
+  - `semireg_tmb()` stops for wide blocks.
+  - Grid-lookup bases: no warning at the fit (`pm_ends_ok`); `semipred(deriv)` stops with the reason.
+
+  Reference: the unreduced LVIS (3 and 1 variances) and PSANOVA bases of the kit give the REML and the Genstat
+  24 means and SEs of the reduced fits (1e-6). So the outside projection + SVD was an exact
+  reparameterisation, and semireg now fits SpATS's own matrices. Genstat output in
+  `dev/genstat/spatial-grid-2026-11-29/`. Tests: `test-genstat-grid.R`, `test-semireg-user.R`.

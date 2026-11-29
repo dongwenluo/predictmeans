@@ -528,6 +528,8 @@ smooth.construct.user.smooth.spec <- function(object, data, knots) {
   }
   x <- lapply(object$term, function(v) data[[v]])
   B <- pm_user_basis_check(f, x, object$term, null)
+  object$pm_ends_ok <- attr(B, "ends_ok")
+  attr(B, "ends_ok") <- NULL
   N <- pm_user_null(x, null)
   object$X <- cbind(N, B)
   object$S <- list(diag(c(rep(0, ncol(N)), rep(1, ncol(B))), ncol(N) + ncol(B)))
@@ -628,10 +630,14 @@ pm_user_basis_check <- function(f, x, term, null) {
     nrm <- sqrt(colSums(M^2))
     qr(sweep(M, 2, ifelse(nrm > 0, nrm, 1), "/"), tol = 1e-7)$rank
   }
+  # Columns that are linearly dependent, or more columns than observations
+  # (a spatial basis on a grid with missing plots), are allowed: the penalty
+  # (iid coefficients) keeps the fit defined; lme4's Lambda'Z'Z Lambda + I is
+  # positive definite for any Z. The fixed part must not lie in the basis's
+  # span, which can be judged only when the basis leaves room for it on the data.
   rB <- rank_of(B)
-  if (rB < ncol(B)) fail("has linearly dependent columns (rank ", rB, " of ", ncol(B), "): remove the redundant ones.")
-  X <- cbind(pm_user_null(x, null), B)
-  if (rank_of(X) < ncol(X)) {
+  N <- pm_user_null(x, null)
+  if (ncol(N) && rB + ncol(N) <= n && rank_of(cbind(N, B)) < rB + ncol(N)) {
     # the constant in the basis's span: only null = "none" helps; the
     # straight line only: null = "constant"
     with_const <- rank_of(cbind(1, B)) < ncol(B) + 1
@@ -645,7 +651,8 @@ pm_user_basis_check <- function(f, x, term, null) {
     Be <- pm_user_basis_value(f, ends)
     nrow(Be) == 2 && ncol(Be) == ncol(B) && all(is.finite(Be))
   }, error = function(e) FALSE)
-  if (!ok) warning("The basis function of ", lab, " fails just beyond the ends of the data; slopes there ",
-                   "(semipred(deriv = )) need it: widen its range a little.", call. = FALSE)
+  # (a basis defined only at the data's points, e.g. a lookup on a field grid:
+  # recorded; semipred(deriv = ) says so when slopes are asked for)
+  attr(B, "ends_ok") <- ok
   B
 }

@@ -118,3 +118,37 @@ test_that("residvariogram reproduces frozen Genstat residual calculations", {
                          label = paste(model, "same-residual variogram"))
   }
 })
+
+test_that("the unreduced bases fit directly (review-semireg-2 J): = the Genstat fits of the reduced ones", {
+  # Blocks wider than the data (149, 150 columns on 147 plots) and blocks of dependent columns: no projection,
+  # no SVD, no 'by' columns. REML, treatment means and SEs equal the Genstat references of the kit, so the
+  # outside reduction was an exact reparameterisation and semireg() now fits SpATS's own matrices.
+  skip_on_cran()
+  fixture <- pm_grid_fixture()
+  d <- fixture$data[fixture$observed_indices, , drop = FALSE]
+  ctrl <- lme4::lmerControl(optimizer = "nloptwrap", optCtrl = list(xtol_abs = 1e-10, ftol_abs = 1e-10, maxeval = 20000))
+  for (model in names(fixture$models)) {
+    spec <- fixture$models[[model]]
+    cb <- lapply(spec$raw_Z, pm_grid_callback, planned = fixture$data)
+    terms <- vapply(names(cb), function(k)
+      paste0("s(col, row, bs = 'user', xt = list(basis = cb[['", k, "']], null = 'none'))"), "")
+    f <- stats::as.formula(paste("y ~ trt + block + col * row +", paste(terms, collapse = " + ")))
+    fit <- suppressMessages(suppressWarnings(semireg(f, data = d, control = ctrl)))
+    expect_length(fit$u_lst, length(cb))
+    expect_equal(as.numeric(logLik(fit)), spec$expected_Genstat$fit$logLik_R, tolerance = 1e-6)
+    tr <- predictmeans(fit, "trt", covariate = c(col = 8, row = 5), vcov_adjust = FALSE)
+    g <- spec$expected_Genstat$means[order(spec$expected_Genstat$means$treatment_id), ]
+    expect_numeric_close(tr$means$estimate, g$mean, atol = 1e-5, rtol = 1e-6, label = paste(model, "raw means"))
+    expect_numeric_close(tr$means$std.error, g$se, atol = 1e-5, rtol = 1e-5, label = paste(model, "raw SEs"))
+  }
+  # a block wider than the data is for penalised bases only: the model's own grouping factors are still checked
+  fixture$data$plot <- factor(seq_len(nrow(fixture$data)))
+  d$plot <- fixture$data$plot[fixture$observed_indices]
+  cb <- lapply(fixture$models$psanova$raw_Z, pm_grid_callback, planned = fixture$data)
+  expect_error(semireg(y ~ trt + block + col * row + (1 | plot) +
+                         s(col, row, bs = "user", xt = list(basis = cb[["f_col_f_row"]], null = "none")), data = d),
+               "number of levels of each grouping factor")
+  expect_error(semireg_tmb(y ~ trt + block + col * row +
+                             s(col, row, bs = "user", xt = list(basis = cb[["f_col_f_row"]], null = "none")), data = d),
+               "semireg_tmb\\(\\) cannot fit them yet")
+})

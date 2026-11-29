@@ -61,9 +61,11 @@
 #' the fit stops with what is wrong and how to put it right when it fails on the data, does not return a numeric
 #' matrix with a row per value (also for a single value), gives missing or infinite values, gives different values on
 #' two calls, gives other rows for the same values on part of the data (knots or range taken from the data), or has
-#' linearly dependent columns or columns in the span of its fixed part; a warning says when it fails just beyond the
-#' ends of the data (the slopes of \code{semipred(deriv = )} there need it). Its values are checked again at
-#' prediction.
+#' columns in the span of its fixed part. Linearly dependent columns, and more columns than observations (a spatial
+#' basis on a field grid with missing plots, e.g. the five blocks of \pkg{SpATS}'s PSANOVA, or LVIS), are allowed:
+#' the coefficients are penalised, so the fit stays defined (\code{semireg()} only; \code{semireg_tmb()} stops for
+#' blocks wider than the data). A basis defined only at the data's points (a lookup on a grid) is fitted, and
+#' \code{semipred(deriv = )} says that slopes are not available. Its values are checked again at prediction.
 #'
 #' The penalised-spline examples fitted by \code{nlme::lme} in Wand's course scripts and in \pkg{HRW} (additive
 #' models, additive mixed models, thin-plate surfaces with given knots, group-specific curves with a contrast curve)
