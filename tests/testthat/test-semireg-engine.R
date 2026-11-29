@@ -448,3 +448,19 @@ test_that("anova.semireg(joint = ): all blocks of a smooth tested at once (revie
   at <- anova(ft)$smooth
   expect_true(any(at$term == "t2(x,z) (3 blocks jointly)"))
 })
+
+test_that("advice joint_mixture: only for mixture joint rows with p in (0.05, 0.2]", {
+  sm <- data.frame(term = c("t2(x,z) (3 blocks jointly)", "s(x):f (3 blocks jointly)", "t2_x_z_1"),
+                   p.value = c(0.08, 0.5, 0.1),
+                   test = c("binomial mixture of chi2(0..3)", "binomial mixture of chi2(0..3)", "0.5 chi2(0) + 0.5 chi2(1)"),
+                   stringsAsFactors = FALSE)
+  a <- pm_advice_joint_mixture(sm)
+  expect_identical(a$id, "joint_mixture")
+  expect_match(a$text, "t2(x,z) (p 0.08) uses", fixed = TRUE)
+  expect_match(a$text, "joint_method = \"bootstrap\"", fixed = TRUE)
+  expect_null(pm_advice_joint_mixture(transform(sm, p.value = c(0.03, 0.5, 0.1))))
+  sm$test[1] <- "parametric bootstrap (99 draws)"
+  expect_null(pm_advice_joint_mixture(sm))
+  x <- pm_add_advice(structure(list(fixed = NULL, smooth = NULL), class = "pm_semi_anova"), pm_advice_joint_mixture(NULL))
+  expect_identical(nrow(advice(x)), 0L)
+})

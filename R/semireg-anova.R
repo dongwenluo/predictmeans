@@ -31,13 +31,20 @@
 #'   tests those sets.
 #' @param joint_method The reference distribution of the joint tests: \code{"mixture"} (binomial(k, 1/2) weights of
 #'   \eqn{\chi^2_0, \ldots, \chi^2_k}, exact for orthogonal blocks) or \code{"bootstrap"} (the parametric
-#'   bootstrap of \code{varcomp(test = TRUE)}, \code{nboot} draws on \code{ncore} cores).
+#'   bootstrap of \code{varcomp(test = TRUE)}, \code{nboot} draws on \code{ncore} cores). In a simulation
+#'   (\code{t2()}, \code{s(x, by = f)} and \code{pspline2d}, gaussian and Poisson, 500 data sets each; script
+#'   \code{dev/sim-semireg-joint.R} in the package sources) the mixture never rejected above the level (0.4-2.6\% at
+#'   5\%): it is conservative, most for Poisson fits, whose Laplace (ML) fits often put the curves at their straight
+#'   lines. The bootstrap held its level (4-7\% on 100 data sets) and had a little more power (0.92 against 0.87 for
+#'   a difference between curves), at two refits per draw. The mixture is the default; for a p-value near your level
+#'   use the bootstrap (advice \code{joint_mixture} says so).
 #' @param nboot,ncore Draws and cores of the bootstrap.
 #' @param ... Not used.
 #' @return A list of class \code{"pm_semi_anova"} with \code{fixed} (the table of the fixed effects) and
 #'   \code{smooth} (a data frame: the variance of each smooth block, the log-likelihoods of the model with and without
 #'   it, the likelihood ratio statistic, its p-value and the reference distribution), printed together. Advice on the
-#'   type of tests is kept as for \code{\link{anova.lmerMod}} (see \code{\link{advice}}).
+#'   type of tests is kept as for \code{\link{anova.lmerMod}}, advice on the joint tests on the list itself (see
+#'   \code{\link{advice}}).
 #' @seealso \code{\link{anova.lmerMod}}, \code{\link{varcomp}}, \code{\link{semipred}}
 #' @references
 #' Crainiceanu, C. M. and Ruppert, D. (2004). Likelihood ratio tests in linear mixed models with one variance
@@ -65,7 +72,7 @@ anova.semireg <- function(object, type = c("III", "II", "I"), smooth = TRUE, joi
     sets <- pm_sr_joint_sets(object, joint)
     if (length(sets)) sm <- rbind(sm, pm_sr_joint_tests(object, sets, joint_method, nboot = nboot, ncore = ncore))
   }
-  structure(list(fixed = fixed, smooth = sm), class = "pm_semi_anova")
+  pm_add_advice(structure(list(fixed = fixed, smooth = sm), class = "pm_semi_anova"), pm_advice_joint_mixture(sm))
 }
 
 ## The sets of smooth blocks tested together (anova.semireg(joint = )): TRUE,
@@ -104,8 +111,8 @@ pm_sr_joint_sets <- function(object, joint) {
 ## statistic is a chi-bar-square mixture whose weights depend on the
 ## information (Self and Liang 1987): "mixture" takes binomial(k, 1/2) weights
 ## (exact for orthogonal components), "bootstrap" the parametric bootstrap of
-## varcomp(test = TRUE) (pm_vc_boot()). The default is chosen by simulation
-## (dev/review-semireg-joint.md).
+## varcomp(test = TRUE) (pm_vc_boot()). The mixture is the default: never
+## above the level in simulation, conservative (dev/review-semireg-joint.md).
 pm_sr_joint_tests <- function(object, sets, method = "mixture", nboot = 999L, ncore = 1L, seed = 2026L) {
   semer <- object$semer
   ll1 <- pm_vc_loglik(semer)
@@ -143,6 +150,7 @@ print.pm_semi_anova <- function(x, digits = 4, ...) {
     tab$p.value <- format.pval(tab$p.value, digits = 3)
     print(format(tab, digits = digits), row.names = FALSE)
   }
+  pm_print_advice(x)
   invisible(x)
 }
 

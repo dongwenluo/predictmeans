@@ -32,7 +32,13 @@ tests those sets.}
 
 \item{joint_method}{The reference distribution of the joint tests: \code{"mixture"} (binomial(k, 1/2) weights of
 \eqn{\chi^2_0, \ldots, \chi^2_k}, exact for orthogonal blocks) or \code{"bootstrap"} (the parametric
-bootstrap of \code{varcomp(test = TRUE)}, \code{nboot} draws on \code{ncore} cores).}
+bootstrap of \code{varcomp(test = TRUE)}, \code{nboot} draws on \code{ncore} cores). In a simulation
+(\code{t2()}, \code{s(x, by = f)} and \code{pspline2d}, gaussian and Poisson, 500 data sets each; script
+\code{dev/sim-semireg-joint.R} in the package sources) the mixture never rejected above the level (0.4-2.6\% at
+5\%): it is conservative, most for Poisson fits, whose Laplace (ML) fits often put the curves at their straight
+lines. The bootstrap held its level (4-7\% on 100 data sets) and had a little more power (0.92 against 0.87 for
+a difference between curves), at two refits per draw. The mixture is the default; for a p-value near your level
+use the bootstrap (advice \code{joint_mixture} says so).}
 
 \item{nboot, ncore}{Draws and cores of the bootstrap.}
 
@@ -42,7 +48,8 @@ bootstrap of \code{varcomp(test = TRUE)}, \code{nboot} draws on \code{ncore} cor
 A list of class \code{"pm_semi_anova"} with \code{fixed} (the table of the fixed effects) and
   \code{smooth} (a data frame: the variance of each smooth block, the log-likelihoods of the model with and without
   it, the likelihood ratio statistic, its p-value and the reference distribution), printed together. Advice on the
-  type of tests is kept as for \code{\link{anova.lmerMod}} (see \code{\link{advice}}).
+  type of tests is kept as for \code{\link{anova.lmerMod}}, advice on the joint tests on the list itself (see
+  \code{\link{advice}}).
 }
 \description{
 Tests of the fixed effects and of the smooth terms of a \code{\link{semireg}} or \code{\link{semireg_tmb}} fit,

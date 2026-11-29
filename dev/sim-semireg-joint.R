@@ -10,6 +10,14 @@
 ##   psp   y ~ trt + s(col, row, bs = "pspline2d"), 10 x 12 grid (several blocks)
 ## each gaussian and poisson; 'alt' adds a moderate smooth signal (power).
 ##   Rscript dev/sim-semireg-joint.R [nsim] [nboot] [cores] [out.rds] [nbs] [cases]
+## Results (2026-11-29; 500 data sets, MC SE 0.010; bootstrap nboot 99 on 100 sets, MC SE 0.022):
+##   null, reject at 0.05   t2     by     psp      LRT = 0
+##   mixture, gaussian      0.026  0.022  0.016    16-31%
+##   mixture, poisson       0.014  0.004  0.006    48-92%
+##   bootstrap, gaussian    0.07   0.05   -
+##   bootstrap, poisson     0.05   0.04   -
+##   power: mixture gaussian 1.00 0.85 0.64, poisson 1.00 0.93 0.24; bootstrap gaussian 1.00 0.92 (mixture 0.87
+##   on the same sets). Decision: mixture by default, bootstrap on request (dev/review-semireg-joint.md).
 suppressMessages(pkgload::load_all(".", quiet = TRUE))
 args <- commandArgs(TRUE)
 nsim <- if (length(args)) as.integer(args[1]) else 500L

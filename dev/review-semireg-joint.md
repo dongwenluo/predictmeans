@@ -87,3 +87,14 @@ numerical derivatives.
    equal the Hessian of half the REML deviance in the same parameters?
 5. Check: is the Satterthwaite df unchanged when the Hessian of the deviance is replaced by an exact one at the
    same parameter values?
+
+## Done (2026-11-29)
+
+- Step 1: joint rows in `anova.semireg()` (`joint =`, `joint_method = c("mixture", "bootstrap")`).
+- Step 2 (`dev/sim-semireg-joint.R`, results in its header): the binomial mixture never rejected above the level
+  (0.4-2.6% at 5%), conservative most for Poisson fits, whose Laplace ML fits put the curves at their straight lines
+  in 48-92% of null data sets (as `gam(method = "ML")`). The bootstrap held its level (4-7%) with a little more power
+  (0.92 against 0.87). The mixture stays the default; advice `joint_mixture` points to the bootstrap when a mixture
+  p is in (0.05, 0.2] (a mixture p of 0.1-0.2 was the 5% point of the gaussian fits). Information-based weights
+  were not added: they would not change the Poisson shrinkage, the main source of conservatism.
+- Step 3: exact Hessian and Jacobian (`pm_lmer_varpar_exact()`), equal to numDeriv to 1e-6; 3.7 s -> 0.09 s.

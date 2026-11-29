@@ -3667,3 +3667,13 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   keep numDeriv. Equal to numDeriv to 1e-11 (interior) and 1e-6 (variances at 0, where numDeriv is less accurate).
   On the 20 x 25 pspline2d fit: 3.7 s -> 0.09 s. Snapshots: predictmeans and covariatemeans equal at tolerance 0,
   semireg and semipred within 1e-6 (Satterthwaite df, correction). Test: `test-varpar-exact.R`.
+* 2026-11-29 (review-semireg-joint step 2): size and power of the joint tests (`dev/sim-semireg-joint.R`; t2,
+  s(x, by = f), pspline2d; gaussian and Poisson; 500 data sets). Binomial mixture, null rejection at 0.05: 0.026,
+  0.022, 0.016 (gaussian), 0.014, 0.004, 0.006 (Poisson; the LRT is 0 in 48-92% of the Poisson data sets: Laplace
+  ML puts the curves at their straight lines, as gam(method = "ML")); power 1.00, 0.85, 0.64 (gaussian), 1.00,
+  0.93, 0.24 (Poisson). Parametric bootstrap (nboot 99) on 100 data sets of t2 and by: size 0.04-0.07, power
+  1.00 and 0.92 where the mixture had 1.00 and 0.87 on the same sets. A mixture p below 0.1-0.2 had a null rate
+  near 0.05 for gaussian fits. Decision: the mixture stays the default (valid, fast, small power loss), the
+  bootstrap on request; information-based weights not added (they would not remove the Poisson shrinkage). New
+  advice `joint_mixture` when a mixture joint p is in (0.05, 0.2] (`pm_advice_joint_mixture()`, `R/advice.R`).
+  Test: `test-semireg-engine.R`.
