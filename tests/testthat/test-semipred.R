@@ -445,3 +445,25 @@ test_that("semipred(at = ): named columns are matched by name; a data frame work
   expect_equal(semipred(f1, covariate = "u", at = data.frame(u = c(0.2, 0.5)))$means,
                semipred(f1, covariate = "u", at = c(0.2, 0.5))$means)
 })
+
+test_that("boundary: the test of equal surfaces, the band and every table use the points inside (review-semireg-2 E)", {
+  skip_on_cran()
+  set.seed(7)
+  d <- expand.grid(u = seq(0, 1, length = 12), v = seq(0, 1, length = 12), g = factor(c("a", "b")))
+  # the surfaces differ only where u > 0.7
+  d$y <- sin(2*d$u) + d$v + (d$g == "b") * 3 * pmax(d$u - 0.7, 0) + rnorm(nrow(d), sd = 0.1)
+  f <- suppressMessages(semireg(y ~ g + s(u, v, by = g, bs = "ztps", k = 6), data = d))
+  pts <- cbind(u = c(0.2, 0.4, 0.9, 0.95), v = c(0.3, 0.6, 0.4, 0.7))
+  poly <- cbind(u = c(0, 0.5, 0.5, 0), v = c(0, 0, 1, 1))              # keeps the first two points
+  set.seed(1); wb <- semipred(f, "g", c("u", "v"), at = pts, contr = c("b", "a"), boundary = poly)
+  set.seed(1); wi <- semipred(f, "g", c("u", "v"), at = pts[1:2, ], contr = c("b", "a"))
+  expect_equal(nrow(wb$pairs), 2)
+  expect_equal(nrow(as.data.frame(wb)), 2)                                 # pred_df: the same points (before: 4)
+  expect_equal(wb$settings$test$points, 2)
+  expect_equal(wb$settings$test$p.value, wi$settings$test$p.value)        # (before: the test used all 4)
+  expect_equal(wb$pairs[, c("estimate", "std.error")], wi$pairs[, c("estimate", "std.error")])
+  set.seed(1); mb <- semipred(f, "g", c("u", "v"), at = pts, boundary = poly, band = "simultaneous")
+  set.seed(1); mi <- semipred(f, "g", c("u", "v"), at = pts[1:2, ], band = "simultaneous")
+  expect_equal(mb$means, mi$means)
+  expect_error(semipred(f, "g", c("u", "v"), at = pts[3:4, ], boundary = poly), "No prediction point is inside")
+})

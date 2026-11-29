@@ -32,7 +32,9 @@
 #'   covariate), or a matrix or data frame with one column per covariate (two covariates, e.g. a surface), each row
 #'   one prediction point. Named columns are matched to \code{covariate} by name; an unnamed matrix is taken in the
 #'   order of \code{covariate}.
-#' @param boundary For two covariates (a surface): the region where predictions are shown. A matrix or data frame of two
+#' @param boundary For two covariates (a surface): the region to predict in. Points outside are left out before
+#'   anything is computed: the tables, the bands, their df, the test of equal surfaces (\code{contr}) and \code{pred_df}
+#'   all use the points inside. A matrix or data frame of two
 #'   columns (the covariates in the order of \code{covariate}), the vertices of a polygon, or of several rings separated
 #'   by a row of \code{NA} (a point is inside when it is inside an odd number of them: separate pieces and holes), such
 #'   as \code{\link{semiboundary}()} returns; or \code{TRUE} for \code{semiboundary()} of the model's data (the region
@@ -370,6 +372,17 @@ pm_sp_design <- function(opt, sm_term, unconditional, deriv) {
     a <- pm_zi_augment(D_mx, beta_u, pm_zi_X(semer, des$pred_df, names(bz)), bz, Vj[idx, idx, drop = FALSE])
     D_mx <- a$K; beta_u <- a$coef; sm_Cov <- a$vcov / sig.epsHat^2
   }
+  # a surface's boundary: the points outside are dropped here, before the
+  # bands, the df and the test of equal surfaces, so every table, the test and
+  # pred_df use the same points (review-semireg-2 E)
+  if (length(opt$covariate) == 2 && !is.null(opt$boundary)) {
+    keep <- pm_sp_inside(opt, des$pred_df)
+    if (!any(keep)) stop("No prediction point is inside 'boundary'.", call. = FALSE)
+    D_mx <- D_mx[keep, , drop = FALSE]
+    des$D_mx <- des$D_mx[keep, , drop = FALSE]
+    des$pred_df <- des$pred_df[keep, , drop = FALSE]
+    rownames(des$pred_df) <- NULL
+  }
   list(des = des, semer = semer, pred_df = des$pred_df, response = des$response, D_mx = D_mx, beta_u = beta_u,
        sm_Cov = sm_Cov, sig.epsHat = sig.epsHat, ncond = ncond)
 }
@@ -496,11 +509,6 @@ pm_sp_curve_table <- function(opt, ds, cv, deriv) {
                               stats::qt(1 - opt$level/2, df_mx), h = cv$bt$h, d = cv$bt$d,
                               crit_s = if (opt$simultaneous) cv$sim_m$crit, test = deriv > 0,
                               p_adj = if (opt$simultaneous && deriv > 0) pm_sim_padj(cv$sim_m, cv$eta_hat/cv$stderr, df_mx))
-  if (length(covariate) == 2 && !is.null(opt$boundary)) {
-    curve_tab <- curve_tab[pm_sp_inside(opt, curve_tab), , drop = FALSE]
-    rownames(curve_tab) <- NULL
-    pred_df <- droplevels(pred_df[pm_sp_inside(opt, pred_df), , drop = FALSE])
-  }
   significant <- NULL
   if (deriv > 0) {
     pred_df$includes0 <- pred_df$LL <= 0 & pred_df$UL >= 0
@@ -557,12 +565,7 @@ pm_sp_contrast <- function(opt, ds, cv) {
   p_any <- suppressWarnings(min(pm_sim_padj(sim_t, t_c, df_c), na.rm = TRUE))
   curve_test <- if (is.finite(p_any)) data.frame(statistic = max(abs(t_c), na.rm = TRUE), method = "max-|t| (simulated)",
                                                    points = sum(is.finite(t_c)), p.value = p_any)
-  if (one) {
-    significant <- res$significant
-  } else if (!is.null(opt$boundary)) {
-    pairs_tab <- pairs_tab[pm_sp_inside(opt, pairs_tab), , drop = FALSE]
-    rownames(pairs_tab) <- NULL
-  }
+  if (one) significant <- res$significant
   if (cv$glmm) {
     # a GLMM: the columns of covariatemeans(contr = ); SE_contr on the model scale
     if (!one) {

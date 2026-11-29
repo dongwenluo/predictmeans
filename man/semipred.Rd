@@ -38,7 +38,9 @@ covariate), or a matrix or data frame with one column per covariate (two covaria
 one prediction point. Named columns are matched to \code{covariate} by name; an unnamed matrix is taken in the
 order of \code{covariate}.}
 
-\item{boundary}{For two covariates (a surface): the region where predictions are shown. A matrix or data frame of two
+\item{boundary}{For two covariates (a surface): the region to predict in. Points outside are left out before
+anything is computed: the tables, the bands, their df, the test of equal surfaces (\code{contr}) and \code{pred_df}
+all use the points inside. A matrix or data frame of two
 columns (the covariates in the order of \code{covariate}), the vertices of a polygon, or of several rings separated
 by a row of \code{NA} (a point is inside when it is inside an odd number of them: separate pieces and holes), such
 as \code{\link{semiboundary}()} returns; or \code{TRUE} for \code{semiboundary()} of the model's data (the region

@@ -104,6 +104,10 @@ shows 1.1.1 and 2.0 code side by side.
   columns are now matched to `covariate` by name, a data frame is accepted, and missing, extra or repeated names
   stop with a message. An unnamed matrix is still taken in the order of `covariate`.
 
+* `semipred(boundary = )`: the points outside the boundary were hidden from the tables but still entered the test
+  of equal surfaces (`contr`) and `pred_df`, so the test could be driven by points not shown. They are now left out
+  before anything is computed, so the bands, df, test and tables use the same points.
+
 * `anova(<lmer fit>, type = "I")` now uses Kenward-Roger df and F, like Types II and III, and `ddf =
   "Satterthwaite"` gives the previous table; both equal SAS PROC MIXED `HTYPE=1`. Type III tests a nested term
   (`A + A:B`) within each level of the outer factor, as SAS (it had 0 df), and the "empty cells" note no longer

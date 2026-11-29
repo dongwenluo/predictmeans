@@ -3472,3 +3472,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 * 2026-11-29 (review-semireg-2 step D): `pm_sp_at()` (`R/semipred.R`) matches named columns of `at` to the
   covariates, accepts a data frame, and stops on missing, extra or repeated names; an unnamed matrix is taken
   positionally. Snapshots unchanged. Test: `test-semipred.R`.
+* 2026-11-29 (review-semireg-2 step E): `pm_sp_design()` drops the points outside `boundary` before the bands,
+  df, the max-|t| test and the tables; the filters in `pm_sp_curve_table()` and `pm_sp_contrast()` are removed.
+  A call with a boundary now equals the call with `at` = the points inside (test and pairs). Snapshots unchanged.
+  Test: `test-semipred.R`. Block 1 (A, B, C1, C2, D, E, with J and O) complete.
