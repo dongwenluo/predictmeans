@@ -825,7 +825,7 @@ print(predm_out[1:4])
     ## $`Predicted Means`
     ## seedlot
     ##       Acacia    Angophora    Casuarina    Melaleuca Petalostigma 
-    ##      10.2937       7.1000       5.5125       4.9437       2.7312 
+    ##      10.2938       7.1000       5.5125       4.9437       2.7313 
     ## 
     ## $`Standard Error of Means`
     ## All means have the same SE 
@@ -857,11 +857,11 @@ gt(predm_out$mean_table$Table,
 
 | seedlot      | Mean    | SE      | Df   | LL(95%) | UL(95%) | LetterGrp |
 |--------------|---------|---------|------|---------|---------|-----------|
-| Acacia       | 10.2937 | 0.74201 | 3.51 | 8.1151  | 12.4724 | A         |
+| Acacia       | 10.2938 | 0.74201 | 3.51 | 8.1151  | 12.4724 | A         |
 | Angophora    | 7.1000  | 0.74201 | 3.51 | 4.9213  | 9.2787  | B         |
 | Casuarina    | 5.5125  | 0.74201 | 3.51 | 3.3338  | 7.6912  | BC        |
 | Melaleuca    | 4.9437  | 0.74201 | 3.51 | 2.7651  | 7.1224  | BC        |
-| Petalostigma | 2.7312  | 0.74201 | 3.51 | 0.5526  | 4.9099  | C         |
+| Petalostigma | 2.7313  | 0.74201 | 3.51 | 0.5526  | 4.9099  | C         |
 
 Group: Letter-based representation of pairwise comparisons at
 significant level '0.05' {.table .gt_table
@@ -3418,14 +3418,6 @@ Code
 
 ``` r
 
-# xm <- mean(unique(DataExam5.1[c("site", "sitemean")])$sitemean)
-# ggplot(predm_seedlot) +
-#   geom_abline(aes(intercept = Mean - reg_coef*xm, slope = reg_coef), alpha = 0.4) +
-#   scale_x_continuous(limits = range(DataExam5.1$sitemean)) +
-#   scale_y_continuous(limits = range(DataExam5.1$ht, na.rm = TRUE)) +
-#   theme_bw() +
-#   labs(x = "Site mean", y = "Predicted height")
-
 mod_plot <- lm(ht ~ sitemean*seedlot, DataExam5.1)
 covm_out <-covariatemeans(mod_plot, "seedlot", "sitemean") 
 autoplot(covm_out, panel=character(0), interval = "none", jitter = 5, data= TRUE) +
@@ -3553,83 +3545,96 @@ kable(fm5.6_aT, digits = 4)
 - Table 5.9 Estimated height means and regression coefficients for data
   from Table 5.1 (Page 82)
 
+With an incomplete table the book fits the joint regression model
+$`y_{ij} = a_j + b_j s_i`$ to the observed cells by least squares, the
+site values $`s_i`$ estimated with the seedlot parameters (Digby 1979).
+Neither raw seedlot means nor separate regressions on the raw site means
+give its numbers: seedlot 13686, grown at two sites, has a raw mean of
+726 but an estimated mean of 510. Below, the fit by alternating
+regressions. Its seedlot means, site means and deviations sum of squares
+(Table 5.10) are those of the book; the slopes are scaled to average 1,
+and the book’s are about 2.6% larger (its site means 2.6% closer
+together): the same fit with another scaling.
+
 Code
 
 ``` r
 
-# check why diff
-Tab5.9 <- DataExam5.2 %>%
-  summarise(Mean = round(mean(ht, na.rm = TRUE), 0), .by = seedlot) %>%
-  left_join(
-    DataExam5.2 %>%
-      nest_by(seedlot) %>%
-      mutate(fm2 = list(lm(ht ~ sitemean , data = data))) %>%
-      summarise(Slope = round(coef(fm2)[2], 2)), 
-    by = "seedlot") %>%
-  as.data.frame ()
+d52 <- subset(DataExam5.2, !is.na(ht))
+s <- tapply(d52$ht, d52$site, mean)                      # start: raw site means
+repeat {
+  ab <- t(sapply(split(d52, d52$seedlot), function(x) coef(lm(x$ht ~ s[x$site]))))
+  a <- ab[d52$seedlot, 1]; b <- ab[d52$seedlot, 2]
+  s_new <- tapply(b * (d52$ht - a), d52$site, sum) / tapply(b^2, d52$site, sum)
+  if (max(abs(s_new - s)) < 1e-8) break
+  s <- s_new
+}
+ab <- t(sapply(split(d52, d52$seedlot), function(x) coef(lm(x$ht ~ s[x$site]))))
+k <- mean(ab[, 2]); slope <- ab[, 2] / k                  # slopes average 1
+site_mean <- s * k + mean(ab[, 1])                        # site mean = mean over seedlots of the fitted values
+Tab5.9 <- data.frame(seedlot = rownames(ab),
+                     Mean = round(ab[, 1] - mean(ab[, 1]) * slope + slope * mean(site_mean), 0),
+                     Slope = round(slope, 2))
 gt(Tab5.9)
 ```
 
 | seedlot | Mean | Slope |
 |---------|------|-------|
-| 13877   | 291  | 0.80  |
-| 13866   | 302  | 0.56  |
-| 13689   | 463  | 1.07  |
-| 13688   | 458  | 1.20  |
-| 13861   | 538  | 1.08  |
-| 13854   | 536  | 1.16  |
-| 13686   | 726  | 1.77  |
-| 13684   | 549  | 1.34  |
-| 13864   | 371  | 0.79  |
-| 13863   | 586  | 1.19  |
-| 13683   | 673  | 1.78  |
-| 13681   | 610  | 1.33  |
-| 13680   | 645  | 2.08  |
-| 14623   | 652  | 0.49  |
-| 14175   | 378  | 1.22  |
-| 14660   | 445  | 0.88  |
-| 13691   | 511  | 1.61  |
-| 13653   | 477  | 1.35  |
-| 13846   | 381  | 0.93  |
-| 13621   | 304  | 0.98  |
-| 14176   | 177  | 0.22  |
-| 13871   | 220  | 0.64  |
-| 14622   | 355  | 1.65  |
-| 13876   | 240  | 0.77  |
-| 13519   | 342  | 0.71  |
-| 13514   | 290  | 0.66  |
-| 13148   | 230  | 0.35  |
-| 13990   | 260  | 0.29  |
-| 14537   | 671  | 1.15  |
-| 14106   | 673  | 1.18  |
+| 13877   | 291  | 0.84  |
+| 13866   | 302  | 0.59  |
+| 13689   | 463  | 1.15  |
+| 13688   | 458  | 1.27  |
+| 13861   | 539  | 1.17  |
+| 13854   | 536  | 1.26  |
+| 13686   | 510  | 1.59  |
+| 13684   | 549  | 1.42  |
+| 13864   | 336  | 0.90  |
+| 13863   | 465  | 1.46  |
+| 13683   | 594  | 1.99  |
+| 13681   | 572  | 1.42  |
+| 13680   | 519  | 2.20  |
+| 14623   | 592  | 0.44  |
+| 14175   | 327  | 1.30  |
+| 14660   | 445  | 0.90  |
+| 13691   | 500  | 1.68  |
+| 13653   | 477  | 1.42  |
+| 13846   | 342  | 0.98  |
+| 13621   | 304  | 1.00  |
+| 14176   | 179  | 0.22  |
+| 13871   | 220  | 0.66  |
+| 14622   | 304  | 1.58  |
+| 13876   | 246  | 0.79  |
+| 13519   | 342  | 0.72  |
+| 13514   | 290  | 0.64  |
+| 13148   | 231  | 0.33  |
+| 13990   | 250  | 0.25  |
+| 14537   | 671  | 1.21  |
+| 14106   | 673  | 1.23  |
 | 12013   | 529  | 1.30  |
 | 14130   | 390  | 0.45  |
-| 14485   | 108  | 0.16  |
-| 14166   | 210  | 0.61  |
-| 11935   | 211  | 0.61  |
-| 14170   | 244  | 0.59  |
-| 14152   | 150  | 0.63  |
+| 14485   | 108  | 0.13  |
+| 14166   | 226  | 0.65  |
+| 11935   | 211  | 0.65  |
+| 14170   | 261  | 0.65  |
+| 14152   | 189  | 0.57  |
 
-Site:
+Sites (Table 5.9 (b): 425, 620, 481, 359, 258, 198):
 
 Code
 
 ``` r
 
-# check
-fm5.6N <- lm(ht ~ site+seedlot, DataExam5.2)
-predictmeans(fm5.6N, "site", plot=FALSE)$mean_table %>% 
-gt()
+data.frame(site = names(site_mean), Mean = round(site_mean, 0)) %>% gt()
 ```
 
-| site        | Mean     | SE       | Df  | LL(95%)  | UL(95%)  |
-|-------------|----------|----------|-----|----------|----------|
-| Ratchaburi  | 446.1165 | 16.42180 | 150 | 413.6685 | 478.5644 |
-| Sai Thong   | 624.5945 | 16.76215 | 150 | 591.4740 | 657.7149 |
-| Si Sa Ket   | 482.6940 | 16.25894 | 150 | 450.5679 | 514.8201 |
-| Sakaerat    | 354.5225 | 16.83848 | 150 | 321.2513 | 387.7938 |
-| Chanthaburi | 255.3465 | 17.82936 | 150 | 220.1173 | 290.5756 |
-| Huai Bong   | 215.2865 | 18.92234 | 150 | 177.8977 | 252.6752 |
+| site        | Mean |
+|-------------|------|
+| Ratchaburi  | 426  |
+| Sai Thong   | 626  |
+| Si Sa Ket   | 483  |
+| Sakaerat    | 358  |
+| Chanthaburi | 255  |
+| Huai Bong   | 193  |
 
 - Fig. 5.3. Plot of regression coefficients versus height means for
   individual seedlots
@@ -3647,23 +3652,16 @@ Tab5.9 %>%
 
 ![](tree-improvement_files/figure-html/unnamed-chunk-109-1.png)
 
-- Regression Deviance SS
+- Deviations sum of squares (Table 5.10: 586390)
 
 Code
 
 ``` r
 
-DevSSN <- DataExam5.2 %>%
-  nest_by(seedlot) %>%
-  mutate(fm1 = list(lm(ht ~ sitemean , data = data))) %>%
-  summarise(SSE = anova(fm1)[2, 2]) %>%
-  ungroup () %>%
-  summarise(Dev = sum(SSE)) %>%
-  as.numeric()
-print(DevSSN)
+sum((d52$ht - (ab[d52$seedlot, 1] + ab[d52$seedlot, 2] * s[d52$site]))^2)
 ```
 
-    ## [1] 647850.5
+    ## [1] 586389.9
 
 - Model
 
@@ -3837,9 +3835,9 @@ kable(Table_5.10, digits = 4)
 Site means absorb the main slope on `sitemean` (it is constant within a
 site), so the model estimates only the differences between the seedlots’
 slopes (`sitemean:seedlot`). As in joint regression analysis, the slopes
-are scaled to average 1. With the incomplete table the model adjusts
-each slope for the sites the seedlot was not grown at, so they differ a
-little from the separate regressions of Table 5.9.
+are scaled to average 1. The model takes the raw site means as known
+site values, so its slopes differ a little from the book’s (Table 5.9),
+where the site values are estimated with the slopes.
 
 Code
 
@@ -3896,22 +3894,14 @@ gt(predm_seedlotN)
   from `lm(ht ~ sitemean*seedlot)`: without `site` in the model each
   seedlot’s line can be evaluated at any site mean (with `site` in the
   model a seedlot mean at another value of `sitemean` is not estimable).
-  Its slopes are those of the separate regressions (Table 5.9), not the
-  adjusted slopes of the table above (here they differ by up to 0.11);
-  `interval = "none"`, as its bands would use this model’s residual, not
-  the pooled error mean square.
+  Its slopes are those of separate regressions on the raw site means,
+  not the adjusted slopes of the table above (here they differ by up to
+  0.11); `interval = "none"`, as its bands would use this model’s
+  residual, not the pooled error mean square.
 
 Code
 
 ``` r
-
-# xm <- mean(unique(DataExam5.2[c("site", "sitemean")])$sitemean)
-# ggplot(predm_seedlotN) +
-#   geom_abline(aes(intercept = Mean - reg_coef*xm, slope = reg_coef), alpha = 0.4) +
-#   scale_x_continuous(limits = range(DataExam5.2$sitemean)) +
-#   scale_y_continuous(limits = range(DataExam5.2$ht, na.rm = TRUE)) +
-#   theme_bw() +
-#   labs(x = "Site mean", y = "Predicted height")
 
 mod_plotN <- lm(ht ~ sitemean*seedlot, DataExam5.2)
 covm_outN <-covariatemeans(mod_plotN, "seedlot", "sitemean") 
@@ -4075,7 +4065,7 @@ heritability(fm6.3.1, "Family", method = "all", seed = 1)
     ##       piepho   0.4698        NA       NA        NA
     ##        oakey   0.4698        NA       NA        NA
     ##  reliability   0.4583        NA       NA        NA
-    ##    simulated   0.4711        NA       NA        NA
+    ##    simulated   0.4717        NA       NA        NA
     ## 
     ## Simulated form: Monte Carlo SE 0.0011 (10000 draws; nsim for more).
 
@@ -4279,9 +4269,9 @@ print(predm_out[1:4])
     ##   Australia       Benin       China       Egypt        Fiji        Guam 
     ##      2.6313      3.3425      3.6858      2.4983      2.6117      2.3425 
     ##       India       Kenya    Malaysia   Mauritius Philippines         PNG 
-    ##      3.5746      3.4913      4.0308      3.1225      3.6117      3.6500 
+    ##      3.5746      3.4912      4.0308      3.1225      3.6117      3.6500 
     ## Puerto Rico Solomon Is.   Sri Lanka    Thailand     Vanuatu     Vietnam 
-    ##      3.3450      3.6987      3.2433      3.8412      2.7625      3.2765 
+    ##      3.3450      3.6987      3.2433      3.8413      2.7625      3.2765 
     ## 
     ## $`Standard Error of Means`
     ## country
@@ -4324,7 +4314,7 @@ gt(predm_out$mean_table)
 | Fiji        | 2.6117 | 0.22841 | 94.22  | 2.1582  | 3.0652  |
 | Guam        | 2.3425 | 0.39130 | 117.16 | 1.5676  | 3.1174  |
 | India       | 3.5746 | 0.16412 | 53.61  | 3.2455  | 3.9037  |
-| Kenya       | 3.4913 | 0.14362 | 37.28  | 3.2003  | 3.7822  |
+| Kenya       | 3.4912 | 0.14362 | 37.28  | 3.2003  | 3.7822  |
 | Malaysia    | 4.0308 | 0.13611 | 31.61  | 3.7535  | 4.3082  |
 | Mauritius   | 3.1225 | 0.39130 | 117.16 | 2.3476  | 3.8974  |
 | Philippines | 3.6117 | 0.22841 | 94.22  | 3.1582  | 4.0652  |
@@ -4332,7 +4322,7 @@ gt(predm_out$mean_table)
 | Puerto Rico | 3.3450 | 0.39130 | 117.16 | 2.5701  | 4.1199  |
 | Solomon Is. | 3.6987 | 0.27822 | 108.51 | 3.1473  | 4.2502  |
 | Sri Lanka   | 3.2433 | 0.22841 | 94.22  | 2.7898  | 3.6968  |
-| Thailand    | 3.8412 | 0.19888 | 78.86  | 3.4454  | 4.2371  |
+| Thailand    | 3.8413 | 0.19888 | 78.86  | 3.4454  | 4.2371  |
 | Vanuatu     | 2.7625 | 0.39130 | 117.16 | 1.9876  | 3.5374  |
 | Vietnam     | 3.2765 | 0.17884 | 65.04  | 2.9193  | 3.6337  |
 
@@ -4349,7 +4339,7 @@ print(predm_out[1:4])
     ## $`Predicted Means`
     ##             inoc 1 week 7 weeks
     ## country                        
-    ## Australia        2.3037  2.9588
+    ## Australia        2.3038  2.9588
     ## Benin            2.8150  3.8700
     ## China            3.3417  4.0300
     ## Egypt            2.2500  2.7467
@@ -4364,7 +4354,7 @@ print(predm_out[1:4])
     ## Puerto Rico      3.1500  3.5400
     ## Solomon Is.      3.1975  4.2000
     ## Sri Lanka        2.7917  3.6950
-    ## Thailand         4.0712  3.6112
+    ## Thailand         4.0712  3.6113
     ## Vanuatu          2.8050  2.7200
     ## Vietnam          3.1100  3.4430
     ## 
@@ -4425,7 +4415,7 @@ gt(predm_out$mean_table)
 
 | inoc    | country     | Mean   | SE      | Df     | LL(95%) | UL(95%) |
 |---------|-------------|--------|---------|--------|---------|---------|
-| 1 week  | Australia   | 2.3037 | 0.28126 | 78.86  | 1.7439  | 2.8636  |
+| 1 week  | Australia   | 2.3038 | 0.28126 | 78.86  | 1.7439  | 2.8636  |
 | 1 week  | Benin       | 2.8150 | 0.55338 | 117.16 | 1.7191  | 3.9109  |
 | 1 week  | China       | 3.3417 | 0.32302 | 94.22  | 2.7003  | 3.9830  |
 | 1 week  | Egypt       | 2.2500 | 0.32302 | 94.22  | 1.6086  | 2.8914  |
@@ -4458,7 +4448,7 @@ gt(predm_out$mean_table)
 | 7 weeks | Puerto Rico | 3.5400 | 0.55338 | 117.16 | 2.4441  | 4.6359  |
 | 7 weeks | Solomon Is. | 4.2000 | 0.39347 | 108.51 | 3.4201  | 4.9799  |
 | 7 weeks | Sri Lanka   | 3.6950 | 0.32302 | 94.22  | 3.0536  | 4.3364  |
-| 7 weeks | Thailand    | 3.6112 | 0.28126 | 78.86  | 3.0514  | 4.1711  |
+| 7 weeks | Thailand    | 3.6113 | 0.28126 | 78.86  | 3.0514  | 4.1711  |
 | 7 weeks | Vanuatu     | 2.7200 | 0.55338 | 117.16 | 1.6241  | 3.8159  |
 | 7 weeks | Vietnam     | 3.4430 | 0.25292 | 65.04  | 2.9379  | 3.9481  |
 
