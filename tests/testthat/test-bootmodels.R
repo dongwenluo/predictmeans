@@ -129,7 +129,8 @@ test_that("clmm: parametric bootstrap and whole-cluster permutation of a between
   pf <- suppressMessages(permmodels(mf, nperm = 99))
   expect_match(pf$notes$anova, "trt: relabelled among the levels of farm; 20 allocations")
   expect_true(as.numeric(pf$ANOVA["trt", "Perm_p_value"]) >= 0.1)
-  # an RCBD with subsamples: trt is randomised within blocks (2^3 = 8 allocations, smallest p 2/8)
+  # an RCBD with subsamples: trt is randomised within blocks (2^3 = 8 allocations, smallest p 2/8); also with
+  # block a numeric column made a factor in the formula
   set.seed(2)
   r <- expand.grid(sub = 1:4, trt = factor(c("a", "b")), block = factor(1:3))
   r$plot <- factor(paste(r$block, r$trt))
@@ -139,6 +140,10 @@ test_that("clmm: parametric bootstrap and whole-cluster permutation of a between
   prr <- suppressMessages(permmodels(mr, nperm = 99))
   expect_match(prr$notes$anova, "trt: relabelled among the levels of plot within block; 8 allocations")
   expect_true(as.numeric(prr$ANOVA["trt", "Perm_p_value"]) >= 0.25)
+  r$bnum <- as.integer(r$block)
+  mr2 <- suppressWarnings(ordinal::clmm(y ~ factor(bnum) + trt + (1 | plot), data = r))
+  expect_match(suppressMessages(permmodels(mr2, nperm = 99))$notes$anova,
+               "trt: relabelled among the levels of plot within bnum; 8 allocations")
   expect_error(suppressMessages(permmodels(m, perms = permindex(d, nsim = 19, seed = 1))), "leave 'perms' out")
   # a permlist of permmodels() does not reach the pairs (only cluster-level terms are tested)
   expect_error(predictmeans(m, "W", permlist = pr), "must come from bootmodels")

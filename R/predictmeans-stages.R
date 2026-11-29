@@ -614,7 +614,8 @@ pm_compare_df <- function(inf, modelterm, K, rK, mt, Df) {
   }
   pm_df_raw <- inf$df(K, modelterm)
   if (is.null(rK)) {
-    term_df <- inf$per_row && !is.null(names(inf$mp$df)) && modelterm %in% names(inf$mp$df)
+    term_df <- inf$per_row && !is.null(names(inf$mp$df)) && modelterm %in% names(inf$mp$df) &&
+      is.finite(inf$mp$df[modelterm])
     Df <- if (term_df) unname(inf$mp$df[modelterm]) else if (inf$per_row) pm_pair_df_mean(inf, modelterm, K) else
       inf$df(K[1, , drop = FALSE] - K[2, , drop = FALSE], modelterm)
     if (isTRUE(Df == 0)) stop("You need provide Df for this model!")
@@ -624,8 +625,8 @@ pm_compare_df <- function(inf, modelterm, K, rK, mt, Df) {
   Df_diff <- inf$df(rK, modelterm)
   # pairs that cannot be estimated (confounded factors) have NA df: leave them out
   if (inf$per_row) {
-    Df <- if (!is.null(names(inf$mp$df)) && modelterm %in% names(inf$mp$df)) unname(inf$mp$df[modelterm]) else
-      mean(Df_diff, na.rm = TRUE)
+    Df <- if (!is.null(names(inf$mp$df)) && modelterm %in% names(inf$mp$df) && is.finite(inf$mp$df[modelterm]))
+      unname(inf$mp$df[modelterm]) else mean(Df_diff, na.rm = TRUE)
     pairDf <- round(mean(Df_diff, na.rm = TRUE), 2)
   } else {
     Df <- Df_diff[!is.na(Df_diff)][1]

@@ -184,8 +184,8 @@ test_that("inner-outer cases: classes, zero trials, weights that are not counts,
   pc <- predictmeans(gc, "trt", pairwise = TRUE)
   expect_equal(pc$pairs$df, 10)
   expect_false("overdispersion_trials" %in% advice(pc)$id)
-  # Pearson ratio above 1 without a significant test: a note on when to count rows
-  set.seed(6)
+  # Pearson test with p between 0.05 and 0.2 (0.08 here): a note on when to count rows
+  set.seed(17)
   dn <- expand.grid(trt = factor(1:4), blk = factor(1:6))
   dn$m <- 25
   dn$y <- rbinom(24, 25, plogis(rnorm(6)[dn$blk] + rnorm(24, 0, 0.2)))

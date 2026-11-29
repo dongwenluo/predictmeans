@@ -3395,3 +3395,12 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   dev/sim-clmm-few/README.md wording (statistic, sets used, no power claim at
   12 clusters); (3) contrastmeans() of semireg fits stops with a pointer
   (it gave unadjusted SEs with df Inf labelled "residual").
+* Review of the step-0 fixes (6 findings): semireg pairs with a cell without
+  data are NA before the families, the adjustment and the letters (Bonferroni
+  had counted 22 pairs for 6), not counted for KR, and their means have df NA;
+  adj = "mvt" takes the correlation of the unadjusted pair covariance (the
+  partly KR-replaced block could be indefinite); an lmer term without
+  estimable coefficients has df NA (was NaN in the LSD table), and
+  pm_compare_df() uses a term df only when finite; the summary header says KR
+  once (in the df label); tests for these, the factor(bnum) stratum, the
+  0-row df and a firmer seed for the note test (p 0.08).

@@ -56,7 +56,9 @@ pm_model_df.lmerMod <- function(model, df_type = NULL, vcov_adj = NULL, ...) {
   L_list <- get_contrasts_type1(model)
   if (identical(df_type, "containment")) return(pm_containment_df(model)[names(L_list)])
   if (identical(df_type, "between-within")) return(pm_betwithin_df(model)[names(L_list)])
-  sapply(L_list, function(L) mean(pm_df_term(model, ctrmatrix = L, type = df_type, vcov_adj = vcov_adj)))
+  # (a term without estimable coefficients has a 0-row L: NA, not NaN)
+  sapply(L_list, function(L) if (!NROW(L)) NA_real_ else
+    mean(pm_df_term(model, ctrmatrix = L, type = df_type, vcov_adj = vcov_adj)))
 }
 
 ## The columns of a K (or L) matrix that go with the model's estimable

@@ -52,7 +52,10 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   # pairs that are contrasts of the fixed effects only (the smooth parts cancel, as between levels of a factor
   # added to the smooth): Kenward-Roger adjusted SEs and df of the gaussian REML fit, as predictmeans() of an
   # lmer fit (decision of 2026-11-26); means, which use the smooth's random coefficients, keep Satterthwaite
-  kr <- if (isTRUE(vcov_adjust) && n > 1 && !is.null(des$cov_idx)) pm_sr_kr(semireg, CM %*% D, des$cov_idx)
+  bad <- if (n > 1) { pi0 <- pm_pair_index(n); empty[pi0$j] | empty[pi0$i] } else logical(0)  # pairs with an empty cell
+  Lp <- if (n > 1) CM %*% D
+  if (any(bad)) Lp[bad, ] <- NA                           # (not estimable: no KR, not in the families)
+  kr <- if (isTRUE(vcov_adjust) && n > 1 && !is.null(des$cov_idx)) pm_sr_kr(semireg, Lp, des$cov_idx)
   if (!is.null(kr)) {
     pd <- dfs[-seq_len(n)]
     pd[kr$rows] <- kr$df
@@ -62,6 +65,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
                        if (all(kr$rows)) " (means)" else " (means, other pairs)")
   }
   df_m <- dfs[seq_len(n)]
+  df_m[empty] <- NA
   tq <- stats::qt(1 - level/2, df_m)
   means <- cbind(lab, estimate = est, std.error = se, df = df_m, conf.low = est - tq*se, conf.high = est + tq*se,
                  estimable = rep(TRUE, n))           # (the column of predictmeans()' means; summary() reads it)
@@ -85,9 +89,10 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
     pp <- pm_pair_index(n)
     df_p <- dfs[-seq_len(n)]
     pe <- drop(CM %*% est)
-    pV <- CM %*% V %*% t(CM)
-    if (!is.null(kr)) pV[kr$rows, kr$rows] <- kr$V          # (the KR-adjusted block of the fixed-effect pairs)
-    pse <- sqrt(diag(pV))
+    pV0 <- CM %*% V %*% t(CM)                               # (unadjusted; its correlation for adj = "mvt")
+    pse <- sqrt(diag(pV0))
+    if (!is.null(kr)) pse[kr$rows] <- sqrt(diag(as.matrix(kr$V)))   # (KR-adjusted SEs of the fixed-effect pairs)
+    pe[bad] <- pse[bad] <- NA
     stat <- pe/pse
     p <- 2*stats::pt(-abs(stat), df_p)
     pairs <- data.frame(level1 = levs[pp$j], level2 = levs[pp$i], stringsAsFactors = FALSE)
@@ -107,7 +112,12 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
     # all the pairs, or the pairs within each level of atvar (R/p-adjust.R)
     fams <- pm_families(if (is.null(atvar)) rep("all", length(p)) else by, est = !is.na(stat),
                         ij = cbind(pp$j, pp$i), L = CM %*% D)
-    R <- if (adj == "mvt") stats::cov2cor(pV)
+    R <- if (adj == "mvt") {
+      pV0[bad, ] <- 0
+      pV0[, bad] <- 0
+      diag(pV0)[bad] <- 1
+      stats::cov2cor(pV0)
+    }
     p_adj <- pm_adjust_p(adj, stat, p, df_p, fams, R = R)
     pairs$p.adj <- p_adj
     # limits of each pair, and the simultaneous limits that agree with p.adj
@@ -121,11 +131,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
       pairs$adj.conf.low <- pe - crit_adj*pse
       pairs$adj.conf.high <- pe + crit_adj*pse
     }
-    if (any(empty)) {                                   # (pairs with a mean of a cell without data: NA)
-      bad <- empty[pp$j] | empty[pp$i]
-      num <- vapply(pairs, is.numeric, logical(1))
-      pairs[bad, num] <- NA
-    }
+    if (any(bad)) pairs[bad, vapply(pairs, is.numeric, logical(1))] <- NA   # (pairs with a cell without data)
     pairs$p.method <- if (adj == "tukey") "tukey" else if (any(is.finite(dfs))) "t" else "z"
     # a log link: ratios of the means; a logit link: odds ratios
     kind <- if (is.list(fam)) switch(fam$link, log = "ratio", logit = "odds.ratio", NULL)
@@ -137,7 +143,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
     if (is.null(atvar)) {             # letters among all means
       P <- matrix(1, n, n, dimnames = list(levs, levs))
       P[cbind(pp$j, pp$i)] <- P[cbind(pp$i, pp$j)] <- p_adj
-      means$group <- unname(pm_letter_groups(P, rep(TRUE, n), level))
+      means$group <- unname(pm_letter_groups(P, !empty, level))
     }
   }
   zi <- pm_zi_component(semireg)
