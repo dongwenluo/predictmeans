@@ -3469,3 +3469,6 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 * 2026-11-29 (review-semireg-2 step C2): `pm_sm_fixed_terms()` tries the constant alone first (the model's
   intercept; with `by` the by-factor alone). A user basis with null = "constant" gets no slope, and 1-D lvis
   gets none either; os and other bases are unchanged (snapshots identical). Test: `test-semireg-user.R`.
+* 2026-11-29 (review-semireg-2 step D): `pm_sp_at()` (`R/semipred.R`) matches named columns of `at` to the
+  covariates, accepts a data frame, and stops on missing, extra or repeated names; an unnamed matrix is taken
+  positionally. Snapshots unchanged. Test: `test-semipred.R`.

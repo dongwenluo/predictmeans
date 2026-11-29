@@ -428,3 +428,20 @@ test_that("semipred(contr = ): the max-|t| test of equal curves; one back-transf
   expect_equal(s3$means$response, s1$means$response * exp(sigma(flog$semer)^2 / 2))
   expect_match(s3$settings$back_transform$estimate, "bias adjusted")
 })
+
+test_that("semipred(at = ): named columns are matched by name; a data frame works (review-semireg-2 D)", {
+  set.seed(5)
+  d <- data.frame(u = runif(100), v = runif(100))
+  d$y <- sin(3*d$u) + d$v^2 + rnorm(100, sd = 0.2)
+  f <- suppressMessages(semireg(y ~ s(u, v, bs = "ztps", k = 5), data = d))
+  ref <- semipred(f, covariate = c("u", "v"), at = cbind(u = 0.8, v = 0.2))$means
+  # (before: cbind(v = .2, u = .8) predicted at u = .2, v = .8)
+  expect_equal(semipred(f, covariate = c("u", "v"), at = cbind(v = 0.2, u = 0.8))$means, ref)
+  expect_equal(semipred(f, covariate = c("u", "v"), at = data.frame(v = 0.2, u = 0.8))$means, ref)
+  expect_equal(semipred(f, covariate = c("u", "v"), at = matrix(c(0.8, 0.2), 1))$means, ref)   # unnamed: in order
+  expect_error(semipred(f, covariate = c("u", "v"), at = cbind(u = 0.8, w = 0.2)), "not matched: v, w")
+  expect_error(semipred(f, covariate = c("u", "v"), at = cbind(u = 0.8, u = 0.2)), "repeated: u")
+  f1 <- suppressMessages(semireg(y ~ s(u) + v, data = d))
+  expect_equal(semipred(f1, covariate = "u", at = data.frame(u = c(0.2, 0.5)))$means,
+               semipred(f1, covariate = "u", at = c(0.2, 0.5))$means)
+})

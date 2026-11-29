@@ -100,6 +100,10 @@ shows 1.1.1 and 2.0 code side by side.
 * `semireg()`: a user basis with `xt = list(null = "constant")` also got the covariate's slope as a fixed term
   (the line spans the constant). The smallest fixed part is now tried first, so it gets the constant only.
 
+* `semipred(at = )`: named columns were ignored, so `cbind(v = .2, u = .8)` predicted at u = .2, v = .8. Named
+  columns are now matched to `covariate` by name, a data frame is accepted, and missing, extra or repeated names
+  stop with a message. An unnamed matrix is still taken in the order of `covariate`.
+
 * `anova(<lmer fit>, type = "I")` now uses Kenward-Roger df and F, like Types II and III, and `ddf =
   "Satterthwaite"` gives the previous table; both equal SAS PROC MIXED `HTYPE=1`. Type III tests a nested term
   (`A + A:B`) within each level of the outer factor, as SAS (it had 0 df), and the "empty cells" note no longer

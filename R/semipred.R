@@ -28,7 +28,10 @@
 #'   (\code{"s(x)[2]"}); a term as written then picks its own basis, and an ambiguous one stops with the labels.
 #'   \code{settings$sm_term} records the blocks used.
 #' @param contr Two levels of \code{modelterm} (numbers or names, e.g. \code{c(4, 1)} or \code{c("d", "a")}): the difference of their curves (level 4 minus level 1), with limits, along \code{covariate}.
-#' @param at The values of \code{covariate} to predict at (\code{covariateV} before 2.0): a numeric vector (one covariate) or a matrix with one named column per covariate (two covariates, e.g. for a \code{Ztps} smooth); each row of the matrix is one prediction point.
+#' @param at The values of \code{covariate} to predict at (\code{covariateV} before 2.0): a numeric vector (one
+#'   covariate), or a matrix or data frame with one column per covariate (two covariates, e.g. a surface), each row
+#'   one prediction point. Named columns are matched to \code{covariate} by name; an unnamed matrix is taken in the
+#'   order of \code{covariate}.
 #' @param boundary For two covariates (a surface): the region where predictions are shown. A matrix or data frame of two
 #'   columns (the covariates in the order of \code{covariate}), the vertices of a polygon, or of several rings separated
 #'   by a row of \code{NA} (a point is inside when it is inside an odd number of them: separate pieces and holes), such
@@ -308,18 +311,39 @@ pm_sp_setup <- function(model, modelterm, covariate, contr, covariateV, boundary
       contr <- i
     }
   }
-  if (!is.null(covariateV) && length(covariate) > 1) {
-    if (!(is.matrix(covariateV) && ncol(covariateV) == length(covariate))) {
-      stop("With ", length(covariate), " covariates 'at' must be a matrix with one column per covariate ",
-           "(each row a point).", call. = FALSE)
-    }
-    colnames(covariateV) <- covariate
-  }
+  if (!is.null(covariateV)) covariateV <- pm_sp_at(covariateV, covariate)
   list(semireg = semireg, modelterm = modelterm, covariate = covariate, covariateV = covariateV,
        vars_tab = vars_tab, pargs = pargs, mod_df = mod_df, boundary = boundary, contr = contr, trans = trans,
        trans_arg = trans_arg, contr_scale = contr_scale, band = band, simultaneous = band == "simultaneous",
        level = pre$level, mean_type = pre$mean_type, draw = pre$draw,
        sr_terms = if (!is.null(modelterm) && !setequal(modelterm, covariate)) modelterm)
+}
+
+## The points of 'at': named columns (a matrix or data frame) are matched to
+## the covariates by name, whatever their order; an unnamed matrix is taken in
+## the order of 'covariate' (review-semireg-2 D). One covariate: a vector, or a
+## one-column matrix or data frame. Returns a vector (one covariate) or a
+## numeric matrix with columns named by 'covariate'.
+pm_sp_at <- function(at, covariate) {
+  if (is.data.frame(at)) at <- as.matrix(at)
+  nm <- colnames(at)
+  if (is.matrix(at) && !is.null(nm) && any(nzchar(nm))) {
+    bad <- c(setdiff(covariate, nm), setdiff(nm, covariate))
+    if (length(bad) || anyDuplicated(nm)) {
+      stop("The columns of 'at' must be named by the covariate(s) ", paste(covariate, collapse = ", "),
+           ", each once (", if (anyDuplicated(nm)) paste("repeated:", paste(unique(nm[duplicated(nm)]), collapse = ", "))
+           else paste("not matched:", paste(bad, collapse = ", ")), ").", call. = FALSE)
+    }
+    at <- at[, covariate, drop = FALSE]
+  }
+  if (length(covariate) == 1) return(if (is.matrix(at)) as.vector(at) else at)
+  if (!(is.matrix(at) && ncol(at) == length(covariate))) {
+    stop("With ", length(covariate), " covariates 'at' must be a matrix or data frame with one column per ",
+         "covariate (each row a point).", call. = FALSE)
+  }
+  if (!is.numeric(at)) stop("'at' must be numeric.", call. = FALSE)
+  colnames(at) <- covariate
+  at
 }
 
 ## semipred() stage 2: the rows of the curves (pm_semi_design(); derivatives,

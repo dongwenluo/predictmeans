@@ -33,7 +33,10 @@ with a tag: the name of the basis function (\code{"s(u,v)[b1]"}, term \code{s_u_
 
 \item{contr}{Two levels of \code{modelterm} (numbers or names, e.g. \code{c(4, 1)} or \code{c("d", "a")}): the difference of their curves (level 4 minus level 1), with limits, along \code{covariate}.}
 
-\item{at}{The values of \code{covariate} to predict at (\code{covariateV} before 2.0): a numeric vector (one covariate) or a matrix with one named column per covariate (two covariates, e.g. for a \code{Ztps} smooth); each row of the matrix is one prediction point.}
+\item{at}{The values of \code{covariate} to predict at (\code{covariateV} before 2.0): a numeric vector (one
+covariate), or a matrix or data frame with one column per covariate (two covariates, e.g. a surface), each row
+one prediction point. Named columns are matched to \code{covariate} by name; an unnamed matrix is taken in the
+order of \code{covariate}.}
 
 \item{boundary}{For two covariates (a surface): the region where predictions are shown. A matrix or data frame of two
 columns (the covariates in the order of \code{covariate}), the vertices of a polygon, or of several rings separated
