@@ -93,6 +93,10 @@ shows 1.1.1 and 2.0 code side by side.
   adaptive integration (equal to `integrate()` to 1e-10), and it stops when no mean exists. The second-order formula
   is used only with `bias_adjust = "taylor"`. This affects `predictmeans()`, `covariatemeans()` and `semipred()`.
 
+* `semireg(subset = )` with a smooth stopped with an internal error, because the smooth was built on all rows. The
+  rows are now chosen once (subset, then complete cases), and the smooths, weights and offset are built from them.
+  A weights or offset vector given outside the data follows the same rows.
+
 * `anova(<lmer fit>, type = "I")` now uses Kenward-Roger df and F, like Types II and III, and `ddf =
   "Satterthwaite"` gives the previous table; both equal SAS PROC MIXED `HTYPE=1`. Type III tests a nested term
   (`A + A:B`) within each level of the outer factor, as SAS (it had 0 df), and the "empty cells" note no longer

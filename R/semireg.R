@@ -284,6 +284,8 @@ pm_semireg_lme4 <- function(formula, data, family = NULL, REML = TRUE,
   if (!length(st$Zt))                 # no smooth: lmer / glmer itself
     return(eval.parent(lmerc))
   lmerc$formula <- st$formula
+  lmerc$subset <- lmerc$weights <- lmerc$offset <- NULL   # (rows chosen in pm_sr_setup())
+  lmerc[names(st$rows)] <- st$rows
 
   # the structure without fitting, the smooth designs in Z, one fit
   fit <- pm_sr_fit_lme4(lmerc, st, gaus, family, control, start, verbose, drop_unused_levels, mc, env, ...)

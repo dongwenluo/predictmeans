@@ -231,3 +231,28 @@ test_that("semireg_tmb(): a quick fit and its curve (runs on CRAN)", {
   expect_equal(nrow(cur$means), 3)
   expect_true(all(is.finite(cur$means$std.error)))
 })
+
+test_that("subset, weights and offset choose the rows once: = the fit on prefiltered data (review-semireg-2 C1)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(x = runif(60), g = factor(rep(1:6, 10)))
+  d$y <- sin(3*d$x) + rnorm(6)[d$g]*0.3 + rnorm(60, sd = 0.2)
+  d$w <- runif(60, 0.5, 2); d$o <- rnorm(60, sd = 0.1); d$cnt <- rpois(60, exp(1 + sin(3*d$x)))
+  same <- function(a, b) {
+    expect_equal(nobs(a), nobs(b))
+    expect_equal(as.numeric(logLik(a)), as.numeric(logLik(b)), tolerance = 1e-8)
+    expect_equal(unlist(coef(a)), unlist(coef(b)), tolerance = 1e-8)
+  }
+  q <- function(e) suppressMessages(suppressWarnings(e))
+  b <- q(semireg(y ~ s(x) + (1 | g), data = d[d$x > 0.2, ], weights = w))
+  # (before: "all(dim(Zt[rowsi, ]) == dim(smoothZt[[i]])) is not TRUE", the basis built on all rows)
+  same(q(semireg(y ~ s(x) + (1 | g), data = d, subset = x > 0.2, weights = w)), b)
+  ww <- d$w                                                   # a weights vector outside the data
+  same(q(semireg(y ~ s(x) + (1 | g), data = d, subset = x > 0.2, weights = ww)), b)
+  same(q(semireg(cnt ~ s(x), family = poisson, data = d, subset = g != "3", offset = o)),
+       q(semireg(cnt ~ s(x), family = poisson, data = d[d$g != "3", ], offset = o)))
+  oo <- d$o; d2 <- d; d2$x[5] <- NA                           # an offset vector and a missing covariate
+  same(q(semireg_tmb(cnt ~ s(x), family = poisson, data = d2, offset = oo)),
+       q(semireg_tmb(cnt ~ s(x), family = poisson, data = d2[-5, ], offset = o)))
+  expect_error(semireg(y ~ s(x), data = d, weights = ww[-1]), "one value per row of 'data' \\(60\\), not 59")
+})

@@ -198,6 +198,8 @@ pm_semireg_tmb <- function(formula, data, family = gaussian(), smoothZ = list(),
     if (is.list(fam) && identical(fam$family, "gaussian")) glmmTMBcall$REML <- TRUE
   }
   if (!length(st$Zt)) return(eval.parent(glmmTMBcall))
+  glmmTMBcall$subset <- glmmTMBcall$weights <- glmmTMBcall$offset <- NULL   # (rows chosen in pm_sr_setup())
+  glmmTMBcall[names(st$rows)] <- st$rows
 
   # the structure without fitting, the smooth designs in Z, one fit
   fit <- pm_sr_fit_tmb(glmmTMBcall, st, env)

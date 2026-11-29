@@ -33,6 +33,29 @@ pm_sr_setup <- function(mc, data, smoothZ, env) {
   # (the variables are used as they are: 1.x centred numeric variables by
   # default, ncenter = TRUE, which put knots given in the data's units in the
   # wrong place; removed in 2.0)
+  # the observations, chosen once: 'subset', then the complete cases of the
+  # variables used. The smooth bases, weights and offset are all built from
+  # these rows (the builder calls get no 'subset'; review-semireg-2 C1).
+  # Weights and offset given as vectors (not columns) are taken into the data
+  # first, so they follow the same rows.
+  data <- as.data.frame(data)
+  for (a in c("weights", "offset")) {
+    if (is.null(mc[[a]])) next
+    v <- eval(mc[[a]], data, env)
+    if (is.null(v)) next
+    if (length(v) != nrow(data)) {
+      stop("'", a, "' must have one value per row of 'data' (", nrow(data), "), not ", length(v), ".", call. = FALSE)
+    }
+    nm <- paste0(".pm_", a)
+    data[[nm]] <- v
+    mc[[a]] <- as.name(nm)
+  }
+  if (!is.null(mc$subset)) {
+    keep <- eval(mc$subset, data, env)
+    keep <- if (is.logical(keep)) keep & !is.na(keep) else seq_len(nrow(data)) %in% keep
+    data <- data[keep, , drop = FALSE]
+    mc$subset <- NULL
+  }
   data <- droplevels(as.data.frame(stats::na.omit(data[, intersect(all.vars(mc), names(data)), drop = FALSE])))
   # 'smoothZ': only the package's own refits give it (the smooth blocks of a
   # fit, already built); smooths are written in the formula
@@ -74,7 +97,8 @@ pm_sr_setup <- function(mc, data, smoothZ, env) {
     f_new <- stats::as.formula(rhs, env = environment(formula))
   }
   list(data = data, fomul_vars = fomul_vars, sm_vars = sm_vars, smoothZm = smoothZm, smoothZN = smoothZN, Zt = Zt,
-       formula = f_new, smooths = smooths)
+       formula = f_new, smooths = smooths,
+       rows = mc[intersect(names(mc), c("subset", "weights", "offset"))])
 }
 
 ## Evaluate a builder call with the semireg data, in an environment of its

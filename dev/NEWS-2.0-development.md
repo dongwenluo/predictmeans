@@ -3452,3 +3452,8 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   stops when the mean does not exist; the silent Taylor fallback is removed. Logit, probit, log and cloglog
   equal integrate() to 1e-14 for SDs 0.3-20. The reported binomial case (sigma = 5: -0.36) is now 0.56.
   Snapshots of predictmeans, covariatemeans, semipred and semireg are unchanged. Tests: `test-back-transform.R`.
+* 2026-11-29 (review-semireg-2 step C1): `pm_sr_setup()` chooses the rows once. It takes weights and offset
+  vectors into the data, applies `subset`, then takes complete cases. The builder calls get the rows' columns
+  and no subset (`st$rows`, used by `semireg()` and `semireg_tmb()`). The fits equal those on prefiltered data
+  (lmer with weights, glmer with offset, glmmTMB with an outside offset and NA). Snapshots unchanged.
+  Test: `test-semireg-engine.R`. Noted, not changed: `update.semerMod()` refits without the weights (as before).
