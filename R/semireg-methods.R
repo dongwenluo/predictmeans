@@ -12,14 +12,17 @@ pm_sr_smooth_table <- function(fit) {
   blocks <- names(sm$maps)
   if (!length(blocks)) return(NULL)
   v <- pm_sr_block_vars(fit)
-  bas <- vapply(seq_along(blocks), function(i) {
-    s <- sm$sms[[min(i, length(sm$sms))]]
+  # each block's own smooth (a t2(), lvis or pspline2d smooth has several blocks)
+  sm_of <- function(b) sm$sms[[sm$maps[[b]][[1]]$sm]]
+  bas <- vapply(blocks, function(b) {
+    s <- sm_of(b)
+    if (!is.null(s$pm_basis)) return(if (s$pm_basis$preset == "lvis") "lvis" else "pspline2d")
     sub("\\.smooth.spec$|\\.smooth$", "", class(s)[1])
-  }, "")
-  dim <- vapply(seq_along(blocks), function(i) {
-    s <- sm$sms[[min(i, length(sm$sms))]]
+  }, "", USE.NAMES = FALSE)
+  dim <- vapply(blocks, function(b) {
+    s <- sm_of(b)
     if (is.null(s$bs.dim)) NA_real_ else as.numeric(s$bs.dim)
-  }, numeric(1))
+  }, numeric(1), USE.NAMES = FALSE)
   var <- if (is.null(v)) rep(NA_real_, length(blocks)) else unname(v[blocks])
   flat <- !is.na(var) & var < 1e-8 * max(1, abs(var), na.rm = TRUE)
   # the covariates of each block: what semipred(covariate = ) takes, and what

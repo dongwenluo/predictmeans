@@ -233,7 +233,7 @@ pm_sm_build <- function(sp, data) {
       R <- as.matrix(r$rand[[j]])
       nm <- blk_nm(base)[j]
       blocks[[nm]] <- Matrix::Matrix(R, sparse = TRUE)
-      maps[[nm]] <- list(list(sm = i, A = pm_sm_map(sm, Xd, R, r)))
+      maps[[nm]] <- list(list(sm = i, A = pm_sm_map(sm, Xd, R, r, j)))
       id_of[nm] <- if (!is.null(sm$id) && nb == 1) as.character(sm$id) else NA_character_
     }
     if (NCOL(r$Xf)) {
@@ -395,14 +395,24 @@ pm_sm_predict <- function(smooths, newdata, blocks = names(smooths$maps)) {
 ## "fs") has a copy of its base design per level, and when a level has too
 ## few distinct values the map is built from the base design (the same for
 ## every level).
-pm_sm_map <- function(sm, Xd, R, r = NULL) {
+pm_sm_map <- function(sm, Xd, R, r = NULL, j = 1L) {
   ok <- function(A) max(abs(as.matrix(Xd %*% A) - R)) <= 1e-8*max(1, max(abs(R)))
+  # the exact map of the smooth's own representation: block j's trans.A (lvis,
+  # pspline2d), or mgcv's trans.U/trans.D (one block); it holds off the data
+  # too, where a map solved on the data's rows need not (wide bases)
+  if (!is.null(r$trans.A) && length(r$trans.A) >= j) {
+    A <- as.matrix(r$trans.A[[j]])
+    if (nrow(A) == ncol(Xd) && ok(A)) return(A)
+  }
   if (!is.null(r$trans.U) && length(r$rand) == 1 && ncol(r$trans.U) == ncol(Xd)) {
     A <- t(t(r$trans.U)*r$trans.D)[, seq_len(ncol(R)), drop = FALSE]
     if (ok(A)) return(A)
   }
-  A <- tryCatch(qr.solve(Xd, R), error = function(e) NULL)
-  if (!is.null(A)) return(A)
+  # solved on the data's rows: unique only when the basis has full column rank there
+  if (qr(Xd)$rank == ncol(Xd)) {
+    A <- tryCatch(qr.solve(Xd, R), error = function(e) NULL)
+    if (!is.null(A) && ok(A)) return(A)
+  }
   if (inherits(sm, "fs.interaction") && !is.null(sm$Xb)) {
     nl <- length(sm$flev)
     q <- ncol(R) %/% nl

@@ -152,3 +152,51 @@ test_that("the unreduced bases fit directly (review-semireg-2 J): = the Genstat 
                              s(col, row, bs = "user", xt = list(basis = cb[["f_col_f_row"]], null = "none")), data = d),
                "semireg_tmb\\(\\) cannot fit them yet")
 })
+
+test_that("built-in bases bs = \"lvis\" and \"pspline2d\" give the Genstat fits (review-semireg-2 O)", {
+  skip_on_cran()
+  fixture <- pm_grid_fixture()
+  d <- fixture$data[fixture$observed_indices, , drop = FALSE]
+  grid <- list(col = 1:15, row = 1:10)
+  ctrl <- lme4::lmerControl(optimizer = "nloptwrap", optCtrl = list(xtol_abs = 1e-10, ftol_abs = 1e-10, maxeval = 20000))
+  cases <- list(
+    lvis_separate = list(y ~ trt + block + col * row + s(col, row, bs = "lvis", xt = list(grid = grid)), 3),
+    lvis_common = list(y ~ trt + block + col * row +
+                         s(col, row, bs = "lvis", xt = list(grid = grid, penalty = "isotropic")), 1),
+    psanova = list(y ~ trt + block + s(col, row, bs = "pspline2d", xt = list(grid = grid, interaction = "sum")), 5))
+  for (model in names(cases)) {
+    ref <- fixture$models[[model]]$expected_Genstat
+    fit <- suppressMessages(suppressWarnings(semireg(cases[[model]][[1]], data = d, control = ctrl)))
+    expect_length(fit$u_lst, cases[[model]][[2]])
+    expect_equal(as.numeric(logLik(fit)), ref$fit$logLik_R, tolerance = 1e-8)
+    tr <- predictmeans(fit, "trt", covariate = c(col = 8, row = 5), vcov_adjust = FALSE)
+    g <- ref$means[order(ref$means$treatment_id), ]
+    expect_numeric_close(tr$means$estimate, g$mean, atol = 1e-5, rtol = 1e-6, label = paste(model, "built-in means"))
+    expect_numeric_close(tr$means$std.error, g$se, atol = 1e-5, rtol = 1e-5, label = paste(model, "built-in SEs"))
+    sp <- semipred(fit, covariate = c("col", "row"), at = as.matrix(fixture$data[c("col", "row")]),
+                   unconditional = FALSE)
+    pl <- ref$plots[order(ref$plots$plot_id), ]
+    expect_numeric_close(sp$means$estimate, pl$surface_mean, atol = 1e-5, rtol = 1e-6, label = paste(model, "surface"))
+    expect_numeric_close(sp$means$std.error, pl$surface_se, atol = 1e-5, rtol = 1e-5, label = paste(model, "surface SEs"))
+  }
+  expect_identical(unique(pm_sr_smooth_table(fit)$basis), "pspline2d")
+  # the product interaction (Genstat's TENSORSPLINE) is another covariance model than the sum (SpATS)
+  sm <- function(int) mgcv::smoothCon(mgcv::s(col, row, bs = "pspline2d", xt = list(grid = grid, interaction = int)),
+                                      data = fixture$data, absorb.cons = FALSE)[[1]]
+  zp <- mgcv::smooth2random(sm("product"), c("col", "row"), type = 2)$rand[[5]]
+  zs <- mgcv::smooth2random(sm("sum"), c("col", "row"), type = 2)$rand[[5]]
+  expect_gt(max(abs(tcrossprod(zp) - tcrossprod(zs))), 1e-3)
+  # prediction outside the grid stops; k is not an option
+  expect_error(semipred(fit, covariate = c("col", "row"), at = cbind(col = 16, row = 5)), "outside the declared")
+  expect_error(semireg(y ~ s(col, row, bs = "lvis", k = 5), data = d), "k is not supported")
+})
+
+test_that("bs = \"pspline2d\" with one coordinate: a P-spline with the line as its fixed part", {
+  set.seed(2)
+  d <- data.frame(x = seq(0, 10, length = 80))
+  d$y <- sin(d$x) + rnorm(80, sd = 0.3)
+  f <- suppressMessages(semireg(y ~ s(x, bs = "pspline2d", xt = list(nseg = 10)), data = d))
+  expect_true("x" %in% names(lme4::fixef(f$semer)))
+  expect_length(f$u_lst, 1)
+  expect_lt(max(abs(fitted(f) - sin(d$x))), 0.4)
+})

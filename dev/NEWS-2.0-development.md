@@ -3457,3 +3457,12 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   and no subset (`st$rows`, used by `semireg()` and `semireg_tmb()`). The fits equal those on prefiltered data
   (lmer with weights, glmer with offset, glmmTMB with an outside offset and NA). Snapshots unchanged.
   Test: `test-semireg-engine.R`. Noted, not changed: `update.semerMod()` refits without the weights (as before).
+* 2026-11-29 (review-semireg-2 step O): `bs = "lvis"` and `bs = "pspline2d"` (`R/semireg-spatial.R`, help
+  `?spatial_splines`). Adapted from the constructor in the maintainer's upload (an outside AI's kit; names
+  chosen by the maintainer, no aliases). They are an mgcv smooth class with disjoint diagonal penalties and their
+  own `smooth2random()` (exact `trans.A`). Engine fix found with it: `pm_sm_map()` uses the exact map
+  (`trans.A`, or `trans.U`/`trans.D`) before solving on the data's rows, and solves only when the basis has
+  full column rank there. Before, a wide basis got a map that fitted the data rows but was wrong at missing
+  plots (LVIS surface 29 vs 8.5). The smooth table reads each block's own smooth and names lvis/pspline2d.
+  Tests (`test-genstat-grid.R`): the three Genstat models via the built-in bases (REML 1e-8; means, SEs,
+  surface 1e-6), product vs sum covariance, prediction outside the grid, 1-D pspline2d.

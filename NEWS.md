@@ -270,6 +270,12 @@ shows 1.1.1 and 2.0 code side by side.
 
 ### Semiparametric models
 
+* New spatial spline bases for `semireg()` (`?spatial_splines`): `s(col, row, bs = "lvis")` (linear variance with
+  interaction splines: linear B-splines, first differences) and `s(col, row, bs = "pspline2d")` (cubic P-splines,
+  second differences; product interaction as Genstat's TENSORSPLINE, or `xt$interaction = "sum"` as SpATS's
+  PSANOVA). They have one variance per component or grouped (`xt$penalty`), and a declared field grid
+  (`xt$grid`) keeps the knot spacing over missing plots. They match Genstat 24 fits of the same bases (REML,
+  treatment means, SEs and the surface to about 1e-6).
 * Smooths in the formula of `semireg()` and `semireg_tmb()`: mgcv bases, `by =`, `s(x, f)` and
   `s(x, f1*f2)` deviation curves, `bs = "os"`, `bs = "ztps"`, `bs = "user"`, `t2()` tensor products, random
   curves `(s(x) | g)`, glmmTMB covariance structures.
