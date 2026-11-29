@@ -442,9 +442,12 @@ pm_lmer_varpar <- function(model) {
   }
   is_reml <- lme4::getME(model, "is_REML")
   varpar <- unname(c(lme4::getME(model, "theta"), stats::sigma(model)))
-  h <- numDeriv::hessian(func = devfun_vp, x = varpar, devfun = devfun, reml = is_reml)
+  # exact derivatives where available (REML fits with one variance per random
+  # term: smooth blocks, random intercepts; R/varpar-exact.R), else numDeriv
+  ex <- tryCatch(pm_lmer_varpar_exact(model), error = function(e) NULL)
+  h <- if (!is.null(ex)) ex$H else numDeriv::hessian(func = devfun_vp, x = varpar, devfun = devfun, reml = is_reml)
   devfun(varpar[-length(varpar)])             # leave the deviance function at the optimum
-  out <- list(devfun = devfun, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(h))
+  out <- list(devfun = devfun, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(h), Jac = if (!is.null(ex)) ex$Jac)
   if (is.environment(cache)) { cache$varpar <- out; cache$key <- key }
   out
 }

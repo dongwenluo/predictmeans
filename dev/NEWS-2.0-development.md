@@ -3659,3 +3659,11 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   rows unchanged; the semireg snapshot's printed anova gains the joint rows and a header clause. Information-based
   weights (the note's third option) only if step 2's simulation needs them. The smooth vignette needs
   re-precomputing at the end of the block. Tests: `test-semireg-engine.R`, `test-semireg-tensor.R`.
+* 2026-11-29 (review-semireg-joint step 3): exact Hessian of the REML deviance and Jacobian of cov(beta) in
+  (theta, sigma) for lmer REML fits whose random terms have one variance each (`pm_lmer_varpar_exact()`,
+  `R/varpar-exact.R`): every term from A = Z'PZ and b = Z'Py of lme4's own system [X, Z Lambda] (valid at a
+  variance 0), residual terms from PVP = P, the chain rule with the gradient term; used by `pm_lmer_varpar()`
+  (Satterthwaite, varcomp(), heritability(), the smoothing-parameter correction) and `pm_satt_parts()`; other fits
+  keep numDeriv. Equal to numDeriv to 1e-11 (interior) and 1e-6 (variances at 0, where numDeriv is less accurate).
+  On the 20 x 25 pspline2d fit: 3.7 s -> 0.09 s. Snapshots: predictmeans and covariatemeans equal at tolerance 0,
+  semireg and semipred within 1e-6 (Satterthwaite df, correction). Test: `test-varpar-exact.R`.
