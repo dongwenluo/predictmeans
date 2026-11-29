@@ -235,7 +235,7 @@ pm_means_advice <- function(v, parts) {
     }
   }
   bt <- s$back_transform
-  if (!is.null(bt) && !isTRUE(is.finite(s$bias_adjust)) && !identical(s$average, "response")) {
+  if (!is.null(bt) && !isTRUE(all(is.finite(s$bias_adjust))) && !identical(s$average, "response")) {
     glmm <- grepl("typical cluster", bt$estimate)
     med <- grepl("^median", bt$estimate)
     if (glmm || med) {
@@ -243,7 +243,7 @@ pm_means_advice <- function(v, parts) {
         "'response' is the ", if (glmm) "response of a typical cluster (random effects at zero)" else
           "median of the original scale (the geometric mean for a log)",
         ", not the mean. If the mean on the original scale is wanted (totals, averages to report), use ",
-        "bias_adjust = TRUE", if (pm_advice_slopes(model)) " with 'sigma' (the model has random slopes)", "."), "note")
+        "bias_adjust = TRUE", if (pm_advice_slopes(model)) " with 'sigma' (its random terms cannot be averaged over by the package)", "."), "note")
     }
   }
   # LSDs that differ between the pairs compared: advice only when the one
@@ -292,14 +292,14 @@ pm_advice_labels <- function(means, modelterm) {
   do.call(paste, c(lapply(means[vars], as.character), sep = ":"))
 }
 
-## Does a mixed model have random slopes (bias_adjust then needs 'sigma')?
+## Does bias_adjust need 'sigma' for this model? Random slopes of lme fits,
+## and random terms of lme4/glmmTMB fits whose design cannot be rebuilt
+## (covariance structures); slopes and curves of lme4/glmmTMB are handled
+## row by row (pm_bias_re_terms(), R/response-scale.R).
 pm_advice_slopes <- function(model) {
   isTRUE(tryCatch({
-    if (inherits(model, "merMod")) {
-      vc <- as.data.frame(lme4::VarCorr(model))
-      any(vc$grp != "Residual" & (vc$var1 != "(Intercept)" | !is.na(vc$var2)))
-    } else if (inherits(model, "glmmTMB")) {
-      any(vapply(glmmTMB::VarCorr(model)$cond, function(m) nrow(as.matrix(m)) != 1, logical(1)))
+    if (inherits(model, "merMod") || inherits(model, "glmmTMB")) {
+      inherits(tryCatch(pm_bias_re_terms(model), error = function(e) e), "error")
     } else if (inherits(model, "lme")) {
       any(vapply(nlme::pdMatrix(model$modelStruct$reStruct), nrow, integer(1)) != 1)
     } else FALSE
@@ -537,7 +537,7 @@ pm_covariatemeans_advice <- function(x, model) {
     rows$bias <- pm_advice("bias_adjust", paste0(
       "The back-transformed lines are the ", if (grepl("typical cluster", bt$estimate))
         "response of a typical cluster (random effects at zero)" else "median of the original scale",
-      ", not the mean; bias_adjust = TRUE gives the mean", if (pm_advice_slopes(model)) " (with 'sigma': random slopes)",
+      ", not the mean; bias_adjust = TRUE gives the mean", if (pm_advice_slopes(model)) " (with 'sigma' for this model)",
       "."), "note")
   }
   s <- x$settings

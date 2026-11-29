@@ -68,7 +68,73 @@ test_that("identity scale and random slopes", {
   expect_warning(predictmeans(fl, "A", bias_adjust = TRUE, plot = FALSE), "back-transformed")
   d$x <- as.integer(d$B) - 1.5
   ms <- suppressWarnings(lme4::glmer(y ~ A + x + (x | block), family = poisson, data = d))
-  expect_error(predictmeans(ms, "A", bias_adjust = TRUE, plot = FALSE), "sigma")
+  # random slopes: the variance of the random part at the mean's x, z' Sigma z with z = (1, mean x)
+  # (review-semireg-2 L; before: a stop asking for 'sigma')
+  S <- as.matrix(lme4::VarCorr(ms)$block)
+  z <- c(1, mean(d$x))
+  p0 <- predictmeans(ms, "A", bias_adjust = TRUE, plot = FALSE)
+  expect_equal(p0$means$response, exp(p0$means$estimate + drop(z %*% S %*% z) / 2), tolerance = 1e-8)
   pm <- predictmeans(ms, "A", bias_adjust = TRUE, sigma = 0.5, plot = FALSE)
   expect_equal(pm$means$response, exp(pm$means$estimate + 0.25 / 2), tolerance = 1e-8)
+})
+
+test_that("bias_adjust averages over random slopes and random curves row by row (review-semireg-2 L)", {
+  skip_on_cran()
+  set.seed(5)
+  d <- data.frame(x = runif(400, 0, 2), f = gl(2, 200, labels = c("a", "b")), g = gl(40, 10))
+  u0 <- rnorm(40, sd = 0.4); u1 <- rnorm(40, sd = 0.3)
+  d$k <- rpois(400, exp(0.2 + 0.5 * d$x + 0.3 * (d$f == "b") + u0[d$g] + u1[d$g] * d$x))
+  vz <- function(S, x) S[1, 1] + 2 * x * S[1, 2] + x^2 * S[2, 2]
+  # lme4: log link, the closed form exp(eta + z' Sigma z / 2) at each x; differences of the curves
+  m <- lme4::glmer(k ~ f + x + (1 + x | g), data = d, family = poisson)
+  S <- as.matrix(lme4::VarCorr(m)$g)
+  cm <- covariatemeans(m, "f", "x", at = c(0, 1, 2), bias_adjust = TRUE)
+  expect_equal(cm$means$response, exp(cm$means$estimate + vz(S, cm$means$x) / 2), tolerance = 1e-10)
+  cc <- covariatemeans(m, "f", "x", at = c(0, 1, 2), bias_adjust = TRUE, contr = c("b", "a"))
+  ea <- cm$means$estimate[cm$means$f == "b"]
+  eb <- cm$means$estimate[cm$means$f == "a"]
+  v <- vz(S, c(0, 1, 2))
+  expect_equal(cc$pairs$response, exp(ea + v / 2) - exp(eb + v / 2), tolerance = 1e-10)
+  # average = "response": each grid row its own variance
+  pr <- predictmeans(m, "f", bias_adjust = TRUE, average = "response")
+  expect_equal(pr$means$response, predictmeans(m, "f", bias_adjust = TRUE)$means$response, tolerance = 1e-10)
+  # glmmTMB; two terms of one group (lme4 names the second "g.1")
+  mt <- glmmTMB::glmmTMB(k ~ f + x + (1 + x | g), data = d, family = poisson)
+  ct <- covariatemeans(mt, "f", "x", at = c(0, 2), bias_adjust = TRUE)
+  expect_equal(ct$means$response, exp(ct$means$estimate + vz(glmmTMB::VarCorr(mt)$cond$g, ct$means$x) / 2),
+               tolerance = 1e-10)
+  m2 <- lme4::glmer(k ~ f + x + (1 | g) + (0 + x | g), data = d, family = poisson)
+  vc2 <- lme4::VarCorr(m2)
+  s_int <- vc2[[which(vapply(vc2, colnames, "") == "(Intercept)")]][1]
+  s_x <- vc2[[which(vapply(vc2, colnames, "") == "x")]][1]
+  c2 <- covariatemeans(m2, "f", "x", at = c(0, 2), bias_adjust = TRUE)
+  expect_equal(c2$means$response, exp(c2$means$estimate + (s_int + c2$means$x^2 * s_x) / 2), tolerance = 1e-10)
+  # logit: integrate()
+  d$r <- rbinom(400, 5, plogis(-0.5 + 0.6 * d$x + u0[d$g] + u1[d$g] * d$x))
+  mb <- suppressMessages(lme4::glmer(cbind(r, 5 - r) ~ x + (1 + x | g), data = d, family = binomial))
+  Sb <- as.matrix(lme4::VarCorr(mb)$g)
+  cb <- covariatemeans(mb, "x", "x", at = c(0.5, 2), bias_adjust = TRUE)
+  ref <- vapply(seq_len(nrow(cb$means)), function(i) stats::integrate(function(u) stats::plogis(cb$means$estimate[i] + u) *
+    stats::dnorm(u, sd = sqrt(vz(Sb, cb$means$x[i]))), -Inf, Inf, rel.tol = 1e-10)$value, 0)
+  expect_equal(cb$means$response, ref, tolerance = 1e-8)
+  # semireg random curves (s(x) | g): the variance of the random part from lme4's own Z and Lambda
+  set.seed(4)
+  e <- data.frame(x = runif(300), g = gl(30, 10))
+  e$k <- rpois(300, exp(0.5 + sin(3 * e$x) + rnorm(30, sd = 0.3)[e$g] + rnorm(30, sd = 0.3)[e$g] * sin(5 * e$x)))
+  f <- semireg(k ~ s(x) + (s(x) | g), data = e, family = poisson)
+  sm <- f$semer
+  cn <- lme4::getME(sm, "cnms")
+  nl <- vapply(lme4::getME(sm, "flist"), nlevels, 0)
+  blk <- rep(names(cn), times = vapply(seq_along(cn), function(i) length(cn[[i]]) * nl[[names(cn)[i]]], 0))
+  keep <- blk != "s_x"                               # the population smooth is the curve, not variation
+  L <- lme4::getME(sm, "Lambda")
+  Zk <- lme4::getME(sm, "Z")[1:4, keep]
+  vref <- Matrix::rowSums((Zk %*% (L %*% Matrix::t(L))[keep, keep]) * Zk)
+  sp <- semipred(f, covariate = "x", at = e$x[1:4], bias_adjust = TRUE)
+  expect_equal(sp$means$x, e$x[1:4])
+  expect_equal(sp$means$response, unname(exp(sp$means$estimate + vref / 2)), tolerance = 1e-10)
+  # a design that cannot be rebuilt (a slope variable not in the grid) stops with what to do
+  d$t <- rnorm(400)
+  mt2 <- suppressMessages(lme4::glmer(k ~ f + x + (1 + t | g), data = d, family = poisson))
+  expect_error(predictmeans(mt2, "f", bias_adjust = TRUE), "not in the reference grid")
 })

@@ -60,8 +60,9 @@ for both); \code{trans = I} keeps the model scale.}
 \item{bias_adjust, sigma}{For back-transformed curves, as in \code{\link{covariatemeans}}: by default a curve is the
 back-transformed fitted value (the median for a transformed response, a typical cluster for a GLMM);
 \code{bias_adjust = TRUE} gives the mean of the response, over the residual variance (transformed response) and
-the variances of the random intercepts other than the smooths (the smooths' random effects are the curves
-themselves), or \code{sigma^2}.}
+the random effects other than the smooths (the smooths' random effects are the curves themselves), at each
+point: random intercepts, slopes and random curves \code{(s(x) | g)} add \eqn{z'\Sigma z} for the point's
+random-effect design \eqn{z}; or \code{sigma^2}.}
 
 \item{mean_type}{Only for \code{glmmTMB} fits with zero inflation (\code{ziformula}; ignored, with a message,
 for other models): \code{"conditional"} (default), curves of the means of the count part, \eqn{\mu};

@@ -3575,3 +3575,16 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   Checks: equal to `semipred()` to 1e-10 (gaussian lme4 and TMB, poisson with the correction), to
   `mgcv::predict.gam(exclude = "s(g)")` to 1e-4 (REML optimum; 7e-6 observed). Snapshots unchanged. Test:
   `test-semipred.R`.
+* 2026-11-29 (review-semireg-2 block 3, L): row-wise mixing variance for `bias_adjust` (`R/response-scale.R`):
+  `pm_bias_re_terms()` gives the random-intercept total and, for slopes (any left-hand side whose model matrix
+  matches the term's columns; lme4's "g.1" names handled) and semireg random curves (basis `PredictMat() %*% A`,
+  Sigma = s2 I), each term's Sigma and design function; `pm_bias_rows()` (z-bar' Sigma z-bar of the K rows, z-bar
+  averaged over the reference grid with its weights), `pm_bias_grid()` (grid rows, `average = "response"`),
+  `pm_bias_needs_grid()` (Kmatrix builds the grid only then). `pm_bias_funs()` takes the variance per element
+  (`h(x, v)`); `pm_cov_back(rg =, rows =)` binds it to the curve rows and returns `hv`, `dv`, `v` for differences
+  (`pm_diff_table(va =, vb =)`); semipred passes the rows kept inside `boundary`. Settings: one SD, or one per mean.
+  lme slopes and covariance structures still need `sigma` (`pm_advice_slopes()` now says so only then). Checks:
+  log closed form exp(eta + z' Sigma z/2) to 1e-15 (predictmeans, covariatemeans, contr, glmmTMB, two terms of
+  one group), logit vs `integrate()` 3e-16, Monte Carlo of the fit 7e-4 (2e5 draws), semireg random curves vs
+  lme4's Z Lambda Lambda' Z' 2e-15. Snapshots (predictmeans, covariatemeans, semireg, semipred) unchanged. Tests:
+  `test-bias-adjust.R`, `test-back-transform.R`.

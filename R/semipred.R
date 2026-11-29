@@ -51,8 +51,9 @@
 #' @param bias_adjust,sigma For back-transformed curves, as in \code{\link{covariatemeans}}: by default a curve is the
 #'   back-transformed fitted value (the median for a transformed response, a typical cluster for a GLMM);
 #'   \code{bias_adjust = TRUE} gives the mean of the response, over the residual variance (transformed response) and
-#'   the variances of the random intercepts other than the smooths (the smooths' random effects are the curves
-#'   themselves), or \code{sigma^2}.
+#'   the random effects other than the smooths (the smooths' random effects are the curves themselves), at each
+#'   point: random intercepts, slopes and random curves \code{(s(x) | g)} add \eqn{z'\Sigma z} for the point's
+#'   random-effect design \eqn{z}; or \code{sigma^2}.
 #' @param mean_type Only for \code{glmmTMB} fits with zero inflation (\code{ziformula}; ignored, with a message,
 #'   for other models): \code{"conditional"} (default), curves of the means of the count part, \eqn{\mu};
 #'   \code{"overall"}, curves of the overall means \eqn{(1 - \pi)\mu} (\eqn{\pi} the probability of an extra zero),
@@ -383,6 +384,7 @@ pm_sp_design <- function(opt, sm_term, unconditional, deriv) {
   if (length(opt$covariate) == 2 && !is.null(opt$boundary)) {
     keep <- pm_sp_inside(opt, des$pred_df)
     if (!any(keep)) stop("No prediction point is inside 'boundary'.", call. = FALSE)
+    des$keep <- which(keep)                  # (rows of the grid kept: bias_adjust variances, pm_cov_back())
     D_mx <- D_mx[keep, , drop = FALSE]
     des$D_mx <- des$D_mx[keep, , drop = FALSE]
     des$pred_df <- des$pred_df[keep, , drop = FALSE]
@@ -470,7 +472,8 @@ pm_sp_curves <- function(opt, ds, deriv, unconditional, bias_adjust, sigma) {
   # response transformed in the formula (log(y), sqrt(y), ...); bias_adjust
   # gives the mean of the response instead of the back-transformed fitted value
   # (the smooths' random effects are the curves, not variation to average over)
-  bt <- if (deriv == 0) pm_cov_back(semer, trans, bias_adjust, sigma, exclude = names(semireg$smooths$maps)) else
+  bt <- if (deriv == 0) pm_cov_back(semer, trans, bias_adjust, sigma, exclude = names(semireg$smooths$maps),
+                                    smooths = semireg$smooths, rg = ds$des$KK$refgrid, rows = ds$des$keep) else
     list(h = NULL, d = NULL, kind = "none", link_scale = FALSE, adjusted = FALSE)
   if (deriv > 0 && !isFALSE(bias_adjust)) warning("'bias_adjust' is not used with 'deriv' (model scale).", call. = FALSE)
   if (is.null(trans) && !is.null(bt$h) && !glmm) trans <- bt$h      # a transformed response: its inverse
@@ -576,9 +579,12 @@ pm_sp_contrast <- function(opt, ds, cv) {
   sim_c <- pm_sp_sim(opt, ds, D_a - D_b, df_c)
   crit_c <- sim_c$crit
   one <- length(covariate) == 1
+  # (random slopes or curves with bias_adjust: each row its own variance, pm_cov_back())
+  v_ab <- if (!is.null(bt$v)) split(bt$v, grp_fct)
   res <- pm_diff_table(if (one) plt_df_contr[[covariate]] else seq_len(nrow(D_a)), D_a, D_b, ds$beta_u,
                        ds$sig.epsHat^2*as.matrix(ds$sm_Cov), df_c, crit_c,
-                       h = bt$h, d1 = bt$d, kind = bt$kind)
+                       h = if (is.null(bt$v)) bt$h else bt$hv, d1 = if (is.null(bt$v)) bt$d else bt$dv, kind = bt$kind,
+                       va = v_ab[[grp_fct_levl[contr[1]]]], vb = v_ab[[grp_fct_levl[contr[2]]]])
   tab <- res$table
   pairs_tab <- pm_diff_pairs(tab, covariate, grp_fct_levl[contr], level, kind = res$kind, back = res$back,
                              crit_s = if (opt$simultaneous) crit_c,

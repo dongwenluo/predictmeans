@@ -106,8 +106,10 @@ session, draws it as 1.x did; \code{plot_args = list(plotord = )} also draws it.
 for a transformed response (the geometric mean for a log), and the response of a typical cluster (random effects
 at zero) for a generalized linear mixed model. \code{bias_adjust = TRUE} gives the mean of the response
 instead (for a mixed model: averaged over the clusters), computed over the variation on the model scale:
-the residual variance for a transformed response plus the variances of the random intercepts, or
-\code{sigma^2} when \code{sigma} is given (needed with random slopes). It is exact (for a log the factor
+the residual variance for a transformed response plus the variances of the random intercepts, plus for random
+slopes of \code{glmer} and \code{glmmTMB} fits \eqn{z'\Sigma z} at each point of the line (\eqn{z = (1, x)}
+for \code{(1 + x | g)}), or \code{sigma^2} when \code{sigma} is given (needed with random slopes of
+\code{lme} fits and covariance structures). It is exact (for a log the factor
 \eqn{exp(\sigma^2/2)}, for a square root \eqn{+ \sigma^2}); \code{"taylor"} is the second-order formula of
 emmeans. Use it for totals and expected amounts; ratios and tests do not need it. The limits treat the
 variance as known. With \code{contr} the response-scale difference is that of the adjusted lines.}

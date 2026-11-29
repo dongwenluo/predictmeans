@@ -317,6 +317,10 @@ shows 1.1.1 and 2.0 code side by side.
 
 ### Semiparametric models
 
+* `bias_adjust = TRUE` now averages over random slopes and random curves (`glmer`, `glmmTMB`, `semireg()`):
+  each mean or curve point gets the variance of its own random part, z' Sigma z (before: a stop asking for
+  `sigma`). Checked against closed forms, `integrate()` and lme4's own random-effect design.
+
 * `predict()` for `semireg()` and `semireg_tmb()` fits: population predictions at new data (fixed effects and
   smooths, other random effects at zero), on the link or response scale, with SEs (the smoothing-parameter
   correction as in `semipred()`), or the prediction matrix (`type = "lpmatrix"`). Equal to `semipred()` at its

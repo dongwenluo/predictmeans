@@ -86,8 +86,10 @@
 #'   for a transformed response (the geometric mean for a log), and the response of a typical cluster (random effects
 #'   at zero) for a generalized linear mixed model. \code{bias_adjust = TRUE} gives the mean of the response
 #'   instead (for a mixed model: averaged over the clusters), computed over the variation on the model scale:
-#'   the residual variance for a transformed response plus the variances of the random intercepts, or
-#'   \code{sigma^2} when \code{sigma} is given (needed with random slopes). It is exact (for a log the factor
+#'   the residual variance for a transformed response plus the variances of the random intercepts, plus for random
+#'   slopes of \code{glmer} and \code{glmmTMB} fits \eqn{z'\Sigma z} at each point of the line (\eqn{z = (1, x)}
+#'   for \code{(1 + x | g)}), or \code{sigma^2} when \code{sigma} is given (needed with random slopes of
+#'   \code{lme} fits and covariance structures). It is exact (for a log the factor
 #'   \eqn{exp(\sigma^2/2)}, for a square root \eqn{+ \sigma^2}); \code{"taylor"} is the second-order formula of
 #'   emmeans. Use it for totals and expected amounts; ratios and tests do not need it. The limits treat the
 #'   variance as known. With \code{contr} the response-scale difference is that of the adjusted lines.
@@ -214,7 +216,8 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   pargs <- pm_curve_plot_args(pre$pa, if (setequal(modelterm, covariate)) character(0) else vars,
                               if (!is.null(contr)) match.arg(contr_scale))
   weights <- match.arg(weights)
-  ctr.matrix <- Kmatrix(model, modelterm, covariate, at, data, cov_reduce=cov_reduce, exclude=exclude, weights=weights)
+  ctr.matrix <- Kmatrix(model, modelterm, covariate, at, data, cov_reduce=cov_reduce, exclude=exclude, weights=weights,
+                        refgrid = pm_bias_needs_grid(model, bias_adjust, sigma))
   KK <- ctr.matrix$K
   pltdf <- ctr.matrix$fctnames
   preddf <- ctr.matrix$preddf
@@ -242,7 +245,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   if (!is.null(contr)) {
     out <- pm_cov_difference(contr, pm_K_cols(KK, mp), pltdf, vars, covariate, modelterm, mp, inf,
                              level, Df, model, trans, match.arg(contr_scale), match.arg(band),
-                             bias_adjust, sigma, mean_type = mean_type)
+                             bias_adjust, sigma, mean_type = mean_type, rg = ctr.matrix$refgrid)
     attr(out, "plot_data") <- plot_data
     return(pm_curve_add_plot(out, pargs, draw))
   }
@@ -313,7 +316,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
     # not a bias adjustment, and the line then depended on its own precision)
     # bias_adjust: the mean of the back-transformed response, not its median
     # (or the typical cluster of a GLMM); the same code as predictmeans()
-    bt <- pm_cov_back(model, trans_arg, bias_adjust, sigma)
+    bt <- pm_cov_back(model, trans_arg, bias_adjust, sigma, rg = ctr.matrix$refgrid)
     hb <- bt$h
     if (is.null(hb)) hb <- trans
     lim <- cbind(hb(pltdf$yhat - qt(1 - level/2, df = Df) * pltdf$ses), hb(pltdf$yhat + qt(1 - level/2, df = Df) * pltdf$ses))
@@ -381,7 +384,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
 ##    zero), as the lines of covariatemeans() are.
 pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, inf, level, Df, model, trans,
                               contr_scale = "model", band = "pointwise", bias_adjust = FALSE,
-                              sigma = NULL, mean_type = "conditional") {
+                              sigma = NULL, mean_type = "conditional", rg = NULL) {
   if (length(covariate) != 1 || setequal(modelterm, covariate)) {
     stop("'contr' compares two levels of 'modelterm' along one covariate.", call. = FALSE)
   }
@@ -414,8 +417,10 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
 
   # the back-transformation: the inverse link, the response transformation
   # in the formula, or 'trans' (trans = I: the model scale only)
-  bt <- pm_cov_back(model, trans, bias_adjust, sigma)
-  res <- pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = bt$h, d1 = bt$d, kind = bt$kind)
+  bt <- pm_cov_back(model, trans, bias_adjust, sigma, rg = rg)
+  res <- if (is.null(bt$v)) pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = bt$h, d1 = bt$d, kind = bt$kind)
+    else pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = bt$hv, d1 = bt$dv, kind = bt$kind,
+                       va = bt$v[a], vb = bt$v[b])
   # the stable table (R/curves.R): pointwise limits, and with a simultaneous
   # band the Scheffe p-values and limits
   simult <- band == "simultaneous"
@@ -479,14 +484,22 @@ pm_cov_df_label <- function(inf, Df) {
 ## (pm_bias_funs(); the variance of pm_bias_sigma2() or 'sigma').
 ## Returns list(h, d (NULL: no back-transformation), kind ("ratio",
 ## "odds.ratio" or "none": what exp of a difference is), link_scale, adjusted).
-pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude = NULL) {
+## Random slopes or curves (bias_adjust without 'sigma'): the variance of the
+## random part depends on the row (pm_bias_rows(), R/response-scale.R); 'rg'
+## is the reference grid of the rows of the curves ('rows': those kept, default
+## all), h and d are then for those
+## rows (x of their length), hv(x, v) and dv(x, v) take the variances v of
+## other rows (differences), and v holds the rows' variances.
+pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude = NULL, smooths = NULL, rg = NULL,
+                        rows = NULL) {
   if (inherits(model, pm_ord_classes)) pm_ord_check(model, trans = trans, bias_adjust = bias_adjust, sigma = sigma)
   link <- pm_link_trans(model)
   if (is.null(trans)) trans <- link
   if (is.null(trans)) trans <- pm_response_trans(model)$fun
   back <- !(is.null(trans) || identical(trans, I))
   link_scale <- back && !is.null(link) && identical(trans, link)
-  bs <- pm_bias_setup(bias_adjust, sigma, model, link_scale, need = back, exclude = exclude)     # R/response-scale.R
+  bs <- pm_bias_setup(bias_adjust, sigma, model, link_scale, need = back, exclude = exclude,      # R/response-scale.R
+                      smooths = smooths)
   ba <- bs$on
   if (!back) {
     if (ba) warning("'bias_adjust' applies to back-transformed lines (a link or a transformed response); ignored.",
@@ -499,12 +512,24 @@ pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude
   bf <- pm_back_funs(trans, trans, model, link_scale)
   h <- bf$h
   d <- bf$d1
+  hv <- dv <- v <- NULL
   if (ba) {
     bias <- pm_bias_funs(bf, bs$s2, bs$method)
     h <- bias$h
     d <- bias$d
+    if (length(bs$terms)) {
+      v <- pm_bias_rows(bs, rg, rows)
+      hv <- h
+      dv <- d
+      rows_only <- function(f) function(x) {
+        if (length(x) != length(v)) stop("internal: bias_adjust variances do not match the rows.", call. = FALSE)
+        f(x, v)
+      }
+      h <- rows_only(hv)
+      d <- rows_only(dv)
+    }
   }
-  list(h = h, d = d, kind = kind, link_scale = link_scale, adjusted = ba)
+  list(h = h, d = d, kind = kind, link_scale = link_scale, adjusted = ba, hv = hv, dv = dv, v = v)
 }
 
 ## The difference between two curves a and b at the values x, the one
@@ -522,7 +547,7 @@ pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude
 ## Each set of limits has a column that says whether it includes no
 ## difference; 'significant' is that of the model scale.
 ## Returns list(table, significant (the ranges of x), kind, back).
-pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kind = "none") {
+pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kind = "none", va = NULL, vb = NULL) {
   Ka <- as.matrix(Ka)
   Kb <- as.matrix(Kb)
   V <- as.matrix(V)
@@ -543,8 +568,11 @@ pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kin
     }
     eta_a <- as.numeric(Ka %*% coef)
     eta_b <- as.numeric(Kb %*% coef)
-    G <- d1(eta_a) * Ka - d1(eta_b) * Kb
-    out$response.diff <- as.numeric(h(eta_a)) - as.numeric(h(eta_b))
+    # (va, vb: the variances of the random part of rows a and b when they
+    # differ by row: random slopes with bias_adjust, pm_cov_back())
+    at <- function(f, x, v) if (is.null(v)) f(x) else f(x, v)
+    G <- at(d1, eta_a, va) * Ka - at(d1, eta_b, vb) * Kb
+    out$response.diff <- as.numeric(at(h, eta_a, va)) - as.numeric(at(h, eta_b, vb))
     out$response.ses <- sqrt(rowSums((G %*% V) * G))
     out$response.LL <- out$response.diff - crit*out$response.ses
     out$response.UL <- out$response.diff + crit*out$response.ses
