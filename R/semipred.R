@@ -23,6 +23,9 @@
 #'   (\code{"s(pressure):QB200"}, column \code{smooth}), a covariate (\code{"pressure"}: every smooth of it, column
 #'   \code{covariate}) or a random-effect term (\code{"s_pressure_QB200"}, column \code{term}). Smooths of other covariates enter the curves as
 #'   a constant; the advice \code{smooth_other_covariate} says when the prediction includes such smooths.
+#'   Smooths written alike (two user bases on the same covariates, or \code{s(x) + s(x, k = 5)}) are labelled
+#'   with a tag: the name of the basis function (\code{"s(u,v)[b1]"}, term \code{s_u_v_b1}), else their order
+#'   (\code{"s(x)[2]"}); a term as written then picks its own basis, and an ambiguous one stops with the labels.
 #'   \code{settings$sm_term} records the blocks used.
 #' @param contr Two levels of \code{modelterm} (numbers or names, e.g. \code{c(4, 1)} or \code{c("d", "a")}): the difference of their curves (level 4 minus level 1), with limits, along \code{covariate}.
 #' @param at The values of \code{covariate} to predict at (\code{covariateV} before 2.0): a numeric vector (one covariate) or a matrix with one named column per covariate (two covariates, e.g. for a \code{Ztps} smooth); each row of the matrix is one prediction point.
@@ -625,7 +628,8 @@ pm_sm_resolve <- function(fit, sm_term = NULL) {
     fac <- c(fac, setdiff(v, cov_vars))
     # derived factors (f1_f2 of s(x, f1*f2)) count when all their factors are given
     fac <- c(fac, names(Filter(function(d) all(d %in% fac), sm$derived)))
-    list(vars = intersect(v, cov_vars), fac = fac)
+    xt <- if ("xt" %in% nm && is.call(a[["xt"]])) as.list(a[["xt"]])$basis
+    list(vars = intersect(v, cov_vars), fac = fac, basis = if (is.name(xt)) as.character(xt))
   }
   pick <- lapply(sm_term, function(t) {
     if (t %in% blk) return(t)
@@ -638,6 +642,16 @@ pm_sm_resolve <- function(fit, sm_term = NULL) {
       hit <- blk[vapply(info, function(i) setequal(i$vars, tm$vars) &&
                           if (length(tm$fac)) all(i$by %in% c(tm$fac, "NA")) && (any(i$by %in% tm$fac) || i$pm) else
                             all(i$by == "NA") && !i$pm, logical(1))]
+      # smooths with the same label carry a tag ("s(u,v)[b1]", "s(x)[2]"): the
+      # basis named in the term picks its own; otherwise one tag is needed
+      tags <- lapply(info[hit], function(i) unique(sub("^.*\\[(.*)\\]$", "\\1", grep("\\]$", i$labels, value = TRUE))))
+      if (!is.null(tm$basis) && any(vapply(tags, function(g) tm$basis %in% g, logical(1)))) {
+        hit <- hit[vapply(tags, function(g) tm$basis %in% g, logical(1))]
+      } else if (length(unique(unlist(tags))) > 1) {
+        stop("'sm_term' \"", t, "\" matches several smooths written alike: give one by its label (",
+             paste(unique(unlist(lapply(info[hit], `[[`, "labels"))), collapse = ", "), ") or block name (",
+             paste(hit, collapse = ", "), ").", call. = FALSE)
+      }
       if (length(hit)) return(hit)
     }
     hit <- blk[vapply(info, function(i) t %in% i$vars, logical(1))]

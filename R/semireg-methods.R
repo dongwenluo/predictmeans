@@ -28,7 +28,12 @@ pm_sr_smooth_table <- function(fit) {
     s <- sm$sms[vapply(sm$maps[[b]], `[[`, 1L, "sm")]
     paste(unique(unlist(lapply(s, `[[`, "term"))), collapse = ", ")
   }, "")
-  data.frame(smooth = if (length(sm$labels) == length(blocks)) sm$labels else blocks, term = blocks,
+  # the label(s) of each block's smooths (a t2() or by-factor smooth: several blocks)
+  labs <- vapply(blocks, function(b) {
+    l <- unique(vapply(sm$maps[[b]], function(m) sm$sms[[m$sm]]$label, ""))
+    if (length(l) > 3) paste(c(l[1:2], "..."), collapse = ", ") else paste(l, collapse = ", ")
+  }, "")
+  data.frame(smooth = unname(labs), term = blocks,
              covariate = unname(covs), basis = bas, basis_dim = dim, variance = var, linear = flat, row.names = NULL)
 }
 

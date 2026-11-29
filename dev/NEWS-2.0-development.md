@@ -3423,3 +3423,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `pm_sp_design()`, `pm_sp_curves()`, `pm_sp_curve_table()`/`pm_sp_contrast()`, `pm_sp_result()`);
   `pm_semireg_means()` in steps (`pm_srm_design()`, `pm_srm_df()`, `pm_srm_means()`, `pm_srm_pairs()`);
   the gaussian / default-unconditional rule in one place, `pm_sr_gaussian()`.
+* 2026-11-29 (review-semireg-2 step A): smooths with the same mgcv label get a tag
+  (`pm_sm_unique_labels()`: basis function name, else order) and block names unique against the data and
+  earlier blocks (`pm_sm_build()`); 3 user bases on (u, v) = gam() REML (logLik 3e-5, fitted 1e-4); sm_term
+  resolves written terms by their basis name, stops when ambiguous; smooth table shows each block's label
+  (t2 blocks "t2(x,z)"); advice `smooth_linear` reworded (variance 0 = unpenalised part; nothing for
+  null = "none"). Test: `test-semireg-user.R`.

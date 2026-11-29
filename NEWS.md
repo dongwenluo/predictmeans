@@ -78,6 +78,11 @@ shows 1.1.1 and 2.0 code side by side.
 
 ## Changes that affect results
 
+* `semireg()`: smooths written alike (two `bs = "user"` bases on the same covariates, `s(x) + s(x, k = 5)`) were
+  merged into one random-effect block, so the fit silently held one smooth; each now has its own block and a
+  tagged label (`"s(u,v)[b1]"`, the basis function's name, else `"s(x)[2]"`), equal to `gam()` with the same
+  bases. `sm_term` picks them by label, block or term as written. The smooth table shows each block's label.
+
 * `anova(<lmer fit>, type = "I")` now uses Kenward-Roger df and F, like Types II and III, and `ddf =
   "Satterthwaite"` gives the previous table; both equal SAS PROC MIXED `HTYPE=1`. Type III tests a nested term
   (`A + A:B`) within each level of the outer factor, as SAS (it had 0 df), and the "empty cells" note no longer

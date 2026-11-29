@@ -26,6 +26,9 @@ term as written in the formula (\code{"s(pressure, by = QB)"}, all its pieces), 
 (\code{"s(pressure):QB200"}, column \code{smooth}), a covariate (\code{"pressure"}: every smooth of it, column
 \code{covariate}) or a random-effect term (\code{"s_pressure_QB200"}, column \code{term}). Smooths of other covariates enter the curves as
 a constant; the advice \code{smooth_other_covariate} says when the prediction includes such smooths.
+Smooths written alike (two user bases on the same covariates, or \code{s(x) + s(x, k = 5)}) are labelled
+with a tag: the name of the basis function (\code{"s(u,v)[b1]"}, term \code{s_u_v_b1}), else their order
+(\code{"s(x)[2]"}); a term as written then picks its own basis, and an ambiguous one stops with the labels.
 \code{settings$sm_term} records the blocks used.}
 
 \item{contr}{Two levels of \code{modelterm} (numbers or names, e.g. \code{c(4, 1)} or \code{c("d", "a")}): the difference of their curves (level 4 minus level 1), with limits, along \code{covariate}.}

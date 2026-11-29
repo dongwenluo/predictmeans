@@ -214,6 +214,7 @@ pm_sm_build <- function(sp, data) {
     sms <- c(sms, tryCatch(mgcv::smoothCon(spec, data = gd, knots = NULL, absorb.cons = FALSE),
                            finally = options(op)))
   }
+  sms <- pm_sm_unique_labels(sms, sp)
   blocks <- list()
   maps <- list()
   fixed <- sp$fixed
@@ -223,11 +224,14 @@ pm_sm_build <- function(sp, data) {
     Xd <- mgcv::PredictMat(sm, gd)
     sm$X <- Xd
     r <- mgcv::smooth2random(sm, names(gd), type = 2)
-    base <- pm_sm_name(sm$label, names(data))
     nb <- length(r$rand)
+    # a name not used by the data or by an earlier block (each smooth its own blocks)
+    base <- pm_sm_name(sm$label, names(data))
+    blk_nm <- function(b) if (nb == 1) b else paste0(b, "_", seq_len(nb))
+    while (any(blk_nm(base) %in% c(names(data), names(blocks)))) base <- paste0(base, "_sm")
     for (j in seq_len(nb)) {
       R <- as.matrix(r$rand[[j]])
-      nm <- if (nb == 1) base else paste0(base, "_", j)
+      nm <- blk_nm(base)[j]
       blocks[[nm]] <- Matrix::Matrix(R, sparse = TRUE)
       maps[[nm]] <- list(list(sm = i, A = pm_sm_map(sm, Xd, R, r)))
       id_of[nm] <- if (!is.null(sm$id) && nb == 1) as.character(sm$id) else NA_character_
@@ -299,6 +303,41 @@ pm_sm_build <- function(sp, data) {
   list(blocks = blocks, fixed = unique(fixed), vars = vars,
        smooths = structure(list(sms = sms, maps = maps, labels = vapply(sms, `[[`, "", "label"),
                                 derived = sp$derived, levels = lev, rcurves = rcurves), class = "pm_smooths"))
+}
+
+## Smooths with the same mgcv label (s(u, v, bs = "user") with two bases;
+## s(x) + s(x, k = 5)) get a tag, so each has its own label and blocks: the
+## name of its basis function for a user basis (xt = list(basis = b1):
+## "s(u,v)[b1]", block s_u_v_b1), else its position among the smooths with
+## that label ("s(x)[2]", block s_x_2). Labels used once are unchanged.
+pm_sm_unique_labels <- function(sms, sp) {
+  labs <- vapply(sms, `[[`, "", "label")
+  rep_lab <- unique(labs[duplicated(labs)])
+  if (!length(rep_lab)) return(sms)
+  # the basis functions named in the formula: xt = list(basis = <name>)
+  env <- environment(sp$formula)
+  fun_names <- unique(unlist(lapply(c(unlist(sp$groups), sp$tensors), function(t) {
+    e <- tryCatch(str2lang(t), error = function(err) NULL)
+    xt <- if (is.call(e)) as.list(e)$xt
+    b <- if (is.call(xt)) as.list(xt)$basis
+    if (is.name(b)) as.character(b)
+  })))
+  user_name <- function(sm) {
+    f <- sm$xt$basis
+    if (!is.function(f)) return(NA_character_)
+    hit <- fun_names[vapply(fun_names, function(nm) {
+      g <- tryCatch(get(nm, envir = env), error = function(err) NULL)
+      identical(g, f)
+    }, logical(1))]
+    if (length(hit) == 1) hit else NA_character_
+  }
+  for (l in rep_lab) {
+    i <- which(labs == l)
+    tag <- vapply(sms[i], user_name, "")
+    if (anyNA(tag) || anyDuplicated(tag)) tag <- as.character(seq_along(i))
+    for (k in seq_along(i)) sms[[i[k]]]$label <- paste0(l, "[", tag[k], "]")
+  }
+  sms
 }
 
 ## A syntactic name for a smooth block, not a column of the data.

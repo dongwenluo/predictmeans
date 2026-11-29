@@ -215,7 +215,8 @@ the check with few clusters. Within clusters the cases count: the trials of aggr
 case weights of \code{clmm} (\code{settings$df_cases}), so aggregated data and one row per case get the same
 df (counting rows rejected 0-2.6\% in simulations, counting trials 3.7-4.3\%). Trials assume binomial
 variation within clusters: with overdispersion the model leaves out they were too liberal (9.25\%, rows
-3.5\%). Count rows (\code{options(predictmeans.inner_outer_count = "rows")}, conservative) or add an
+3.5\%). Count rows (\code{options(predictmeans.inner_outer_count = "rows")}, conservative; as SAS GLIMMIX
+DDFM=CONTAIN) or add an
 observation-level random effect (\code{(1 | obs)}, whose df count rows) when the trials of a row are not
 independent (plants in a pot, animals in a pen) or the fit's Pearson test suggests overdispersion; the advice
 \code{overdispersion_trials} says so for the fit (p < 0.2). \code{"containment"} and \code{"between-within"} are also available for \code{glmer},
