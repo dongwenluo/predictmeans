@@ -3626,3 +3626,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   check names "the constant" for a slope column of a rank-deficient basis (compares with ncol(B), not rank(B)).
   Proposed: finish J (message, help line, gam reference test), K (requested term recorded), O multi-block user
   basis only on a use; not proposed: null space as a function, derivative functions.
+* 2026-11-29 (review-semireg-bases step 1, J finished): `pm_user_basis_check()` compares `rank(cbind(1, B))` with
+  `rank(B) + 1` (not `ncol(B) + 1`), so with dependent columns a slope column is named as such, with the remedy
+  `null = "constant"` (before: "the constant", `null = "none"`). `?semireg`: a dependent column changes the penalty
+  (covariance sigma^2 Z Z'). Reference test: a rank-deficient user basis = `mgcv::gam()` with the same basis (fitted
+  values and sigma^2 to 1e-3), and differs from the basis without the column. Snapshots unchanged. Tests:
+  `test-semireg-user.R`.

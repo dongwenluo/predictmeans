@@ -72,6 +72,10 @@ test_that("bs = \"user\": the basis function is checked before the fit", {
   expect_error(fit(one_row(function(B, x) cbind(1, B))), "span of the fixed part \\(the constant\\).*null = \"none\"")
   expect_error(fit(one_row(function(B, x) cbind(x, B))), "the constant and the straight line.*null = \"constant\"")
   expect_s3_class(q(fit(list(basis = one_row(function(B, x) cbind(x, B)), null = "constant"))), "semireg")
+  # with dependent columns the message still names the column really in the span (before: "the constant")
+  expect_error(fit(one_row(function(B, x) cbind(x, B, B[, 1] + B[, 2]))),
+               "the constant and the straight line.*null = \"constant\"")
+  expect_error(fit(one_row(function(B, x) cbind(1, B, B[, 1] + B[, 2]))), "span of the fixed part \\(the constant\\)")
   # no fixed part: a periodic basis
   fr <- function(x) cbind(sin(2*pi*x/10), cos(2*pi*x/10), sin(4*pi*x/10), cos(4*pi*x/10))
   f0 <- q(fit(list(basis = fr, null = "none")))
@@ -160,4 +164,21 @@ test_that("the formula keeps its environment: a basis local to the function that
   # a formula given as a string: the caller's environment
   expect_equal(as.numeric(logLik(suppressMessages(semireg("y ~ s(u)", data = d)))),
                as.numeric(logLik(suppressMessages(semireg(y ~ s(u), data = d)))))
+})
+
+test_that("bs = \"user\" with dependent columns: the fit of mgcv::gam() with the same basis (review-semireg-bases J)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(x = runif(150, 0, 10))
+  d$y <- sin(d$x) + rnorm(150, sd = 0.3)
+  ob1 <- function(x) matrix(ZOSull(x, range.x = c(0, 10), intKnots = 1:9), nrow = length(x))
+  dep <- function(x) { B <- ob1(x); cbind(B, B[, 1] + B[, 2]) }
+  f1 <- semireg(y ~ s(x, bs = "user", xt = list(basis = dep)), data = d)
+  g1 <- mgcv::gam(y ~ s(x, bs = "user", xt = list(basis = dep)), data = d, method = "REML")
+  # (both at the REML optimum; the gap is the optimisers)
+  expect_equal(unname(fitted(f1)), unname(fitted(g1)), tolerance = 1e-3)
+  expect_equal(stats::sigma(f1$semer)^2, g1$sig2, tolerance = 1e-3)
+  # the extra column changes the penalty, so the fit (it is not neutral)
+  f0 <- semireg(y ~ s(x, bs = "user", xt = list(basis = ob1)), data = d)
+  expect_gt(max(abs(fitted(f1) - fitted(f0))), 1e-3)
 })

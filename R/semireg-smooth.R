@@ -721,7 +721,9 @@ pm_user_basis_check <- function(f, x, term, null) {
   if (ncol(N) && rB + ncol(N) <= n && rank_of(cbind(N, B)) < rB + ncol(N)) {
     # the constant in the basis's span: only null = "none" helps; the
     # straight line only: null = "constant"
-    with_const <- rank_of(cbind(1, B)) < ncol(B) + 1
+    # (against the basis's rank, not its columns: with dependent columns the
+    # count always says "the constant"; review-semireg-bases)
+    with_const <- rank_of(cbind(1, B)) < rB + 1
     fail("has columns in the span of the fixed part (", if (with_const) "the constant" else
          "the constant and the straight line", "): remove them, or set xt = list(basis = ..., null = ",
          if (with_const) "\"none\"" else "\"constant\"", ").")

@@ -64,7 +64,9 @@
 #' columns in the span of its fixed part. Linearly dependent columns, and more columns than observations (a spatial
 #' basis on a field grid with missing plots, e.g. the five blocks of \pkg{SpATS}'s PSANOVA, or LVIS), are allowed:
 #' the coefficients are penalised, so the fit stays defined (\code{semireg()} only; \code{semireg_tmb()} stops for
-#' blocks wider than the data). A basis defined only at the data's points (a lookup on a grid) is fitted, and
+#' blocks wider than the data). A dependent column is not neutral: with iid coefficients the curve's covariance is
+#' \eqn{\sigma^2 Z Z'}, so an extra column (e.g. the sum of two others) changes the penalty and the fit, as in
+#' \code{mgcv::gam()} with the same basis. A basis defined only at the data's points (a lookup on a grid) is fitted, and
 #' \code{semipred(deriv = )} says that slopes are not available. Its values are checked again at prediction.
 #'
 #' The penalised-spline examples fitted by \code{nlme::lme} in Wand's course scripts and in \pkg{HRW} (additive
