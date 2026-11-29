@@ -1,0 +1,437 @@
+Genstat 64-bit Release 24.2 ( PC/Windows 11) 29 November 2026 18:53:04
+Copyright 2025, VSN International Ltd.  
+ 
+ 	________________________________________
+ 
+ 	Genstat Twenty-fourth Edition
+ 	Genstat Procedure Library Release PL33
+ 	________________________________________
+ 
+   1  SET [WORKINGDIRECTORY='<working directory>'; DIAGNOSTIC=messages]
+   2  " Genstat reference for predictmeans: cubic tensor spline (product interaction) on the simulated
+  -3    15 x 10 trial (150 plots; Y missing at plots 7, 51, 92). Written by dev/genstat/make-pspline2d-product.R.
+  -4    Fit a: TENSORSPLINE as semireg's s(col, row, bs = 'pspline2d'): 14 x 9 segments (knots at every grid
+  -5    value), degree 3, second differences, one variance per component, random parts NOT orthogonalised
+  -6    (semireg's basis is B U D^-1/2, not projected off the polynomials). Fit b: Genstat's defaults
+  -7    (ORTHOGONALIZATION=fixed), for comparison. Keep the complete Output window. "
+   8  VARIATE [NVALUES=150] PlotID,Col,Row,BlockCode,TrtCode,Y
+   9  READ PlotID,Col,Row,BlockCode,TrtCode,Y
+Message: You have input sufficient data, READ terminated.
+ 
+	 Identifier	 Minimum	 Mean	 Maximum	 Values	 Missing	 
+	PlotID	 1.000	 75.50	 150.0	 150	 0	 
+	Col	 1.000	 8.000	 15.00	 150	 0	 
+	Row	 1.000	 5.500	 10.00	 150	 0	 
+	BlockCode	 1.000	 2.000	 3.000	 150	 0	 
+	TrtCode	 1.000	 5.500	 10.00	 150	 0	 
+	Y	 4.731	 7.898	 10.33	 150	 3	 
+ 
+ 160  :
+ 161  FACTOR [NVALUES=150; LEVELS=3] Block; VALUES=BlockCode
+ 162  FACTOR [NVALUES=150; LEVELS=10; LABELS=!t('T01','T02','T03','T04','T05','T06','T07','T08','T09','T10')] Trt; VALUES=TrtCode
+ 163  CALCULATE ColRow = Col*Row
+ 164  VARIATE [VALUES=1...10] TreatmentID
+ 165
+ 166  CAPTION 'a'; STYLE=major
+ 
+a
+ 
+ 167  " a: as semireg (random parts not orthogonalised; automatic scaling only rescales) "
+ 168  TENSORSPLINE [NX1SEGMENTS=14; NX2SEGMENTS=9; ORTHOGONALIZATION=none] X1=Col; X2=Row; XFIXED=XFa; XRANDOM=XRa;\
+ 169               X1KNOTS=K1a; X2KNOTS=K2a
+ 170  PRINT K1a,K2a; DECIMALS=6
+ 
+	K1a	 K2a
+	1.000000	 1.000000
+	2.000000	 2.000000
+	3.000000	 3.000000
+	4.000000	 4.000000
+	5.000000	 5.000000
+	6.000000	 6.000000
+	7.000000	 7.000000
+	8.000000	 8.000000
+	9.000000	 9.000000
+	10.000000	 10.000000
+	11.000000	
+	12.000000	
+	13.000000	
+	14.000000	
+	15.000000	
+ 
+ 171  " fixed: Trt + Block + the plane as R's col*row (raw, so the REML likelihood is comparable) "
+ 172  VCOMPONENTS [FIXED=Trt+Block+Col+Row+ColRow] RANDOM=XRa[]; CONSTRAINTS=positive
+ 173  REML [PRINT=model,components,deviance,monitoring; METHOD=Fisher; MAXCYCLE=500] Y; SAVE=Sa
+ 
+REML variance components analysis
+ 
+Response variate:	Y
+Fixed model:	Constant + Trt + Block + Col + Row + ColRow
+Random model:	XRa['1.spl(X2)'] + XRa['X1.spl(X2)'] + XRa['spl(X1).1'] + XRa['spl(X1).X2'] + XRa['spl(X1).spl(X2)']
+Number of units:	147 (3 units excluded due to zero weights or missing values)
+ 
+Residual term has been added to model
+ 
+Non-sparse algorithm with Fisher scoring
+All covariates centred
+ 
+ 
+Convergence monitoring
+ 
+Cycle   Deviance   Current variance parameters: gammas, sigma2, others
+    0    140.057   1.00000   1.00000   1.00000   1.00000   1.00000   1.00000
+Message: estimate for  1 variance component negative/zero at iteration  1 and held at a small positive value.
+    1    60.0715  0.335747  0.444857   1.14258 1.48283E-05 0.0379119  0.313389
+Message: estimate for  1 variance component negative/zero at iteration  2 and held at a small positive value.
+    2    54.7499  0.427782  0.300859   1.05662  0.265267 1.51155E-04  0.310396
+Message: estimate for  1 variance component negative/zero at iteration  3 and held at a small positive value.
+    3    54.5073  0.485029  0.184238   1.00621  0.194961 1.51155E-04  0.312148
+Message: estimate for  1 variance component negative/zero at iteration  4 and held at a small positive value.
+    4    54.2696  0.544604 0.0997613   1.05609  0.220186 1.51155E-04  0.312124
+Message: estimate for  1 variance component negative/zero at iteration  5 and held at a small positive value.
+    5    54.0916  0.601086 0.0476538   1.02214  0.208090 1.51155E-04  0.313204
+Message: estimate for  1 variance component negative/zero at iteration  6 and held at a small positive value.
+    6    54.0202  0.653780 0.0250271   1.04545  0.212299 1.51155E-04  0.313094
+Message: estimate for  1 variance component negative/zero at iteration  7 and held at a small positive value.
+    7    54.0050  0.690802 0.0176961   1.03306  0.209358 1.51155E-04  0.313155
+Message: estimate for  1 variance component negative/zero at iteration  8 and held at a small positive value.
+    8    54.0015  0.711097 0.0153981   1.04051  0.210564 1.51155E-04  0.312979
+Message: estimate for  1 variance component negative/zero at iteration  9 and held at a small positive value.
+    9    54.0009  0.719715 0.0145416   1.03616  0.209828 1.51155E-04  0.312982
+Message: estimate for  1 variance component negative/zero at iteration 10 and held at a small positive value.
+   10    54.0006  0.723444 0.0142205   1.03858  0.210203 1.51155E-04  0.312937
+Message: estimate for  1 variance component negative/zero at iteration 11 and held at a small positive value.
+   11    54.0006  0.724849 0.0140872   1.03718  0.209984 1.51155E-04  0.312944
+Message: estimate for  1 variance component negative/zero at iteration 12 and held at a small positive value.
+   12    54.0005  0.725469 0.0140378   1.03796  0.210103 1.51155E-04  0.312933
+ 
+Estimated variance components
+ 
+Random term	component	s.e.
+XRa['1.spl(X2)']	 0.2270	 0.2082
+XRa['X1.spl(X2)']	 0.0044	 0.0243
+XRa['spl(X1).1']	 0.3248	 0.3154
+XRa['spl(X1).X2']	 0.0657	 0.0965
+XRa['spl(X1).spl(X2)']	 0.0000	 0.0057
+ 
+ 
+Residual variance model
+ 
+Term	Model(order)	Parameter	Estimate	s.e.
+Residual	Identity	Sigma2	0.313	 0.0409
+ 
+ 
+Deviance: -2*Log-Likelihood
+ 
+	Deviance	d.f.
+	 54.00	 126
+	 
+Note: deviance omits constants which depend on fixed model fitted.
+ 
+ 174  VKEEP [SAVE=Sa; SIGMA2=Sig2a; DEVIANCE=Deva; FITTEDVALUES=Fita; RESIDUALS=Resa]
+ 175  SCALAR VCa[1...5]
+ 176  VKEEP [SAVE=Sa] TERMS=XRa[]; COMPONENTS=VCa[1...5]
+ 177  VAIC [PRINT=deviance,aic,dffixed,dfrandom; LMETHOD=residual; INCLUDE=pi] DEVIANCE=DevPia; SAVE=Sa
+ 
+	Deviance	 296.60
+	Akaike information coefficient	 308.60
+	d.f. of fixed model	 15
+	d.f. of random model	 6
+ 
+Note: omits constant, -log(det(X'X)), that depends only on the fixed model.
+ 
+(based on the residual log-likelihood)
+ 
+ 178  CALCULATE LogLika = -DevPia/2
+ 179  PRINT Sig2a,Deva,DevPia,LogLika; DECIMALS=10
+ 
+	Sig2a	 Deva	 DevPia	 LogLika
+	0.3129328717	 5.4001E+01	 2.9660E+02	 -1.4830E+02
+ 
+ 180  PRINT VCa[1...5]; DECIMALS=12
+ 
+	VCa[1]	 VCa[2]	 VCa[3]	 VCa[4]	 VCa[5]
+	2.2702E-01	 4.3929E-03	 3.2481E-01	 6.5748E-02	 4.7301E-05
+ 
+ 181  " Trt means (spline at zero, covariates at their means): differences and SEDs are what is compared "
+ 182  VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=TMa; SE=TSEa; SED=TSEDa; SAVE=Sa] Trt
+Predictions from REML analysis
+ 
+Response variate: Y
+ 
+Predictions
+ 
+	Trt	T01	T02	T03	T04	T05	T06	T07	T08
+		7.162	7.517	7.724	7.744	8.106	8.172	7.869	8.318
+ 
+ 
+	Trt	T09	T10
+		8.367	8.626
+ 
+ 
+Standard errors
+ 
+	Trt	T01	T02	T03	T04	T05	T06	T07	T08
+		0.1556	0.1590	0.1561	0.1627	0.1530	0.1567	0.1552	0.1579
+ 
+ 
+	Trt	T09	T10
+		0.1593	0.1638
+ 
+ 
+Standard error of differences
+ 
+		 	 	 	 	 	 	 	 
+	Trt T01	1	  *	 	 	 	 	 	 
+	Trt T02	2	 0.2194	  *	 	 	 	 	 
+	Trt T03	3	 0.2073	 0.2163	  *	 	 	 	 
+	Trt T04	4	 0.2177	 0.2262	 0.2181	  *	 	 	 
+	Trt T05	5	 0.2094	 0.2134	 0.2085	 0.2182	  *	 	 
+	Trt T06	6	 0.2183	 0.2129	 0.2168	 0.2204	 0.2097	  *	 
+	Trt T07	7	 0.2127	 0.2192	 0.2154	 0.2209	 0.2095	 0.2155	  *
+	Trt T08	8	 0.2145	 0.2249	 0.2166	 0.2199	 0.2101	 0.2173	 0.2086
+	Trt T09	9	 0.2140	 0.2178	 0.2165	 0.2183	 0.2123	 0.2148	 0.2108
+	Trt T10	10	 0.2159	 0.2200	 0.2165	 0.2236	 0.2112	 0.2169	 0.2144
+		 	 1	 2	 3	 4	 5	 6	 7
+ 
+		 	 	 	 
+	Trt T08	8	  *	 	 
+	Trt T09	9	 0.2110	  *	 
+	Trt T10	10	 0.2128	 0.2153	  *
+		 	 8	 9	 10
+ 
+ 183  PRINT TSEDa; DECIMALS=10
+ 
+		TSEDa				
+		 	 	 	 	 
+	Trt T01	 *				
+	Trt T02	 0.2194120904	 *			
+	Trt T03	 0.2072707014	 0.2162913214	 *		
+	Trt T04	 0.2176570775	 0.2261747825	 0.2181449945	 *	
+	Trt T05	 0.2093810376	 0.2134471109	 0.2085232659	 0.2182342321	 *
+	Trt T06	 0.2182985267	 0.2128712006	 0.2167938617	 0.2204479540	 0.2096944016
+	Trt T07	 0.2127269085	 0.2191954187	 0.2154251691	 0.2208914882	 0.2095030961
+	Trt T08	 0.2144934860	 0.2248553910	 0.2165804104	 0.2198899449	 0.2100589746
+	Trt T09	 0.2139672995	 0.2178289676	 0.2165151663	 0.2183367218	 0.2123058634
+	Trt T10	 0.2158964476	 0.2199582565	 0.2164682480	 0.2236066810	 0.2112376811
+		Trt T01	 Trt T02	 Trt T03	 Trt T04	 Trt T05
+ 
+		 	 	 	 	 
+	Trt T06	 *				
+	Trt T07	 0.2155203543	 *			
+	Trt T08	 0.2173406405	 0.2086441902	 *		
+	Trt T09	 0.2147573967	 0.2108458597	 0.2109791105	 *	
+	Trt T10	 0.2169031053	 0.2143637175	 0.2127617931	 0.2153386032	 *
+		Trt T06	 Trt T07	 Trt T08	 Trt T09	 Trt T10
+ 
+ 184  VARIATE [NVALUES=10] TMva,TSEva
+ 185  EQUATE TMa,TSEa; NEWSTRUCTURES=TMva,TSEva
+ 186  EXPORT [PRINT=*; OUTFILE='pspline2d_a_means.csv'; METHOD=overwrite; PLAINNAMES=yes; MISSING='NA'] \
+ 187      DATA=TreatmentID,TMva,TSEva; COLUMNS='treatment_id','mean','se'
+ 188  EXPORT [PRINT=*; OUTFILE='pspline2d_a_plots.csv'; METHOD=overwrite; PLAINNAMES=yes; MISSING='NA'] \
+ 189      DATA=PlotID,Col,Row,Y,Fita,Resa; COLUMNS='plot_id','col','row','y','fitted','residual'
+ 190
+ 191  CAPTION 'b'; STYLE=major
+ 
+b
+ 
+ 192  " b: Genstat's default construction (random parts orthogonalised to the fixed polynomials) "
+ 193  TENSORSPLINE [NX1SEGMENTS=14; NX2SEGMENTS=9] X1=Col; X2=Row; XFIXED=XFb; XRANDOM=XRb;\
+ 194               X1KNOTS=K1b; X2KNOTS=K2b
+ 195  PRINT K1b,K2b; DECIMALS=6
+ 
+	K1b	 K2b
+	1.000000	 1.000000
+	2.000000	 2.000000
+	3.000000	 3.000000
+	4.000000	 4.000000
+	5.000000	 5.000000
+	6.000000	 6.000000
+	7.000000	 7.000000
+	8.000000	 8.000000
+	9.000000	 9.000000
+	10.000000	 10.000000
+	11.000000	
+	12.000000	
+	13.000000	
+	14.000000	
+	15.000000	
+ 
+ 196  " fixed: Trt + Block + the plane as R's col*row (raw, so the REML likelihood is comparable) "
+ 197  VCOMPONENTS [FIXED=Trt+Block+Col+Row+ColRow] RANDOM=XRb[]; CONSTRAINTS=positive
+ 198  REML [PRINT=model,components,deviance,monitoring; METHOD=Fisher; MAXCYCLE=500] Y; SAVE=Sb
+ 
+REML variance components analysis
+ 
+Response variate:	Y
+Fixed model:	Constant + Trt + Block + Col + Row + ColRow
+Random model:	XRb['1.spl(X2)'] + XRb['X1.spl(X2)'] + XRb['spl(X1).1'] + XRb['spl(X1).X2'] + XRb['spl(X1).spl(X2)']
+Number of units:	147 (3 units excluded due to zero weights or missing values)
+ 
+Residual term has been added to model
+ 
+Non-sparse algorithm with Fisher scoring
+All covariates centred
+ 
+ 
+Convergence monitoring
+ 
+Cycle   Deviance   Current variance parameters: gammas, sigma2, others
+    0    141.438   1.00000   1.00000   1.00000   1.00000   1.00000   1.00000
+Message: estimate for  1 variance component negative/zero at iteration  1 and held at a small positive value.
+    1    60.1233  0.275073  0.401257   1.02258 1.48700E-05 0.0383026  0.313655
+Message: estimate for  1 variance component negative/zero at iteration  2 and held at a small positive value.
+    2    54.7815  0.353494  0.271887  0.912480  0.244126 1.51359E-04  0.310105
+Message: estimate for  1 variance component negative/zero at iteration  3 and held at a small positive value.
+    3    54.5405  0.401533  0.169421  0.959085  0.182611 1.51359E-04  0.311663
+Message: estimate for  1 variance component negative/zero at iteration  4 and held at a small positive value.
+    4    54.3057  0.449253 0.0935694  0.956792  0.201414 1.51359E-04  0.312178
+Message: estimate for  1 variance component negative/zero at iteration  5 and held at a small positive value.
+    5    54.1128  0.497560 0.0453123  0.951794  0.193280 1.51359E-04  0.313033
+Message: estimate for  1 variance component negative/zero at iteration  6 and held at a small positive value.
+    6    54.0262  0.542618 0.0229103  0.958788  0.195180 1.51359E-04  0.313154
+Message: estimate for  1 variance component negative/zero at iteration  7 and held at a small positive value.
+    7    54.0061  0.576417 0.0154512  0.955665  0.193544 1.51359E-04  0.313140
+Message: estimate for  1 variance component negative/zero at iteration  8 and held at a small positive value.
+    8    54.0019  0.595455 0.0131305  0.958011  0.193964 1.51359E-04  0.313010
+Message: estimate for  1 variance component negative/zero at iteration  9 and held at a small positive value.
+    9    54.0010  0.603911 0.0122954  0.956565  0.193660 1.51359E-04  0.312977
+Message: estimate for  1 variance component negative/zero at iteration 10 and held at a small positive value.
+   10    54.0008  0.607470 0.0119764  0.957343  0.193789 1.51359E-04  0.312945
+Message: estimate for  1 variance component negative/zero at iteration 11 and held at a small positive value.
+   11    54.0007  0.608880 0.0118487  0.956869  0.193708 1.51359E-04  0.312942
+Message: estimate for  1 variance component negative/zero at iteration 12 and held at a small positive value.
+   12    54.0006  0.609463 0.0117990  0.957127  0.193748 1.51359E-04  0.312935
+ 
+Estimated variance components
+ 
+Random term	component	s.e.
+XRb['1.spl(X2)']	 0.1907	 0.1749
+XRb['X1.spl(X2)']	 0.0037	 0.0204
+XRb['spl(X1).1']	 0.2995	 0.2908
+XRb['spl(X1).X2']	 0.0606	 0.0890
+XRb['spl(X1).spl(X2)']	 0.0000	 0.0056
+ 
+ 
+Residual variance model
+ 
+Term	Model(order)	Parameter	Estimate	s.e.
+Residual	Identity	Sigma2	0.313	 0.0409
+ 
+ 
+Deviance: -2*Log-Likelihood
+ 
+	Deviance	d.f.
+	 54.00	 126
+	 
+Note: deviance omits constants which depend on fixed model fitted.
+ 
+ 199  VKEEP [SAVE=Sb; SIGMA2=Sig2b; DEVIANCE=Devb; FITTEDVALUES=Fitb; RESIDUALS=Resb]
+ 200  SCALAR VCb[1...5]
+ 201  VKEEP [SAVE=Sb] TERMS=XRb[]; COMPONENTS=VCb[1...5]
+ 202  VAIC [PRINT=deviance,aic,dffixed,dfrandom; LMETHOD=residual; INCLUDE=pi] DEVIANCE=DevPib; SAVE=Sb
+ 
+	Deviance	 296.60
+	Akaike information coefficient	 308.60
+	d.f. of fixed model	 15
+	d.f. of random model	 6
+ 
+Note: omits constant, -log(det(X'X)), that depends only on the fixed model.
+ 
+(based on the residual log-likelihood)
+ 
+ 203  CALCULATE LogLikb = -DevPib/2
+ 204  PRINT Sig2b,Devb,DevPib,LogLikb; DECIMALS=10
+ 
+	Sig2b	 Devb	 DevPib	 LogLikb
+	0.3129353421	 5.4001E+01	 2.9660E+02	 -1.4830E+02
+ 
+ 205  PRINT VCb[1...5]; DECIMALS=12
+ 
+	VCb[1]	 VCb[2]	 VCb[3]	 VCb[4]	 VCb[5]
+	1.9072E-01	 3.6923E-03	 2.9952E-01	 6.0631E-02	 4.7365E-05
+ 
+ 206  " Trt means (spline at zero, covariates at their means): differences and SEDs are what is compared "
+ 207  VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=TMb; SE=TSEb; SED=TSEDb; SAVE=Sb] Trt
+Predictions from REML analysis
+ 
+Response variate: Y
+ 
+Predictions
+ 
+	Trt	T01	T02	T03	T04	T05	T06	T07	T08
+		7.109	7.463	7.670	7.690	8.052	8.118	7.816	8.264
+ 
+ 
+	Trt	T09	T10
+		8.314	8.572
+ 
+ 
+Standard errors
+ 
+	Trt	T01	T02	T03	T04	T05	T06	T07	T08
+		0.1501	0.1555	0.1507	0.1597	0.1461	0.1516	0.1494	0.1509
+ 
+ 
+	Trt	T09	T10
+		0.1499	0.1535
+ 
+ 
+Standard error of differences
+ 
+		 	 	 	 	 	 	 	 
+	Trt T01	1	  *	 	 	 	 	 	 
+	Trt T02	2	 0.2194	  *	 	 	 	 	 
+	Trt T03	3	 0.2073	 0.2163	  *	 	 	 	 
+	Trt T04	4	 0.2177	 0.2262	 0.2181	  *	 	 	 
+	Trt T05	5	 0.2094	 0.2134	 0.2085	 0.2182	  *	 	 
+	Trt T06	6	 0.2183	 0.2129	 0.2168	 0.2204	 0.2097	  *	 
+	Trt T07	7	 0.2127	 0.2192	 0.2154	 0.2209	 0.2095	 0.2155	  *
+	Trt T08	8	 0.2145	 0.2249	 0.2166	 0.2199	 0.2101	 0.2173	 0.2086
+	Trt T09	9	 0.2140	 0.2178	 0.2165	 0.2183	 0.2123	 0.2148	 0.2108
+	Trt T10	10	 0.2159	 0.2200	 0.2165	 0.2236	 0.2112	 0.2169	 0.2144
+		 	 1	 2	 3	 4	 5	 6	 7
+ 
+		 	 	 	 
+	Trt T08	8	  *	 	 
+	Trt T09	9	 0.2110	  *	 
+	Trt T10	10	 0.2128	 0.2153	  *
+		 	 8	 9	 10
+ 
+ 208  PRINT TSEDb; DECIMALS=10
+ 
+		TSEDb				
+		 	 	 	 	 
+	Trt T01	 *				
+	Trt T02	 0.2194128091	 *			
+	Trt T03	 0.2072713868	 0.2162918134	 *		
+	Trt T04	 0.2176579357	 0.2261754299	 0.2181458042	 *	
+	Trt T05	 0.2093817785	 0.2134475359	 0.2085238222	 0.2182348881	 *
+	Trt T06	 0.2182991280	 0.2128716757	 0.2167944096	 0.2204488736	 0.2096952683
+	Trt T07	 0.2127277884	 0.2191960101	 0.2154257891	 0.2208922592	 0.2095037727
+	Trt T08	 0.2144939217	 0.2248556142	 0.2165809475	 0.2198907187	 0.2100595964
+	Trt T09	 0.2139683441	 0.2178298440	 0.2165161174	 0.2183374844	 0.2123066960
+	Trt T10	 0.2158972710	 0.2199588322	 0.2164689900	 0.2236074125	 0.2112384026
+		Trt T01	 Trt T02	 Trt T03	 Trt T04	 Trt T05
+ 
+		 	 	 	 	 
+	Trt T06	 *				
+	Trt T07	 0.2155210309	 *			
+	Trt T08	 0.2173411460	 0.2086447169	 *		
+	Trt T09	 0.2147585209	 0.2108465569	 0.2109798263	 *	
+	Trt T10	 0.2169039795	 0.2143644827	 0.2127625717	 0.2153391255	 *
+		Trt T06	 Trt T07	 Trt T08	 Trt T09	 Trt T10
+ 
+ 209  VARIATE [NVALUES=10] TMvb,TSEvb
+ 210  EQUATE TMb,TSEb; NEWSTRUCTURES=TMvb,TSEvb
+ 211  EXPORT [PRINT=*; OUTFILE='pspline2d_b_means.csv'; METHOD=overwrite; PLAINNAMES=yes; MISSING='NA'] \
+ 212      DATA=TreatmentID,TMvb,TSEvb; COLUMNS='treatment_id','mean','se'
+ 213  EXPORT [PRINT=*; OUTFILE='pspline2d_b_plots.csv'; METHOD=overwrite; PLAINNAMES=yes; MISSING='NA'] \
+ 214      DATA=PlotID,Col,Row,Y,Fitb,Resb; COLUMNS='plot_id','col','row','y','fitted','residual'
+ 215
+ 216  STOP
+ 
+End of job.
+ 
+Genstat 64-bit Release 24.2 ( PC/Windows 11) 29 November 2026 21:54:26
+Copyright 2025, VSN International Ltd.  
+ 

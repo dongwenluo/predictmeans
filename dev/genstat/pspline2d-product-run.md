@@ -21,3 +21,18 @@ writable working directory, and keep the complete Output window. It writes `pspl
 
 The script was written from the KB page without Genstat at hand; small syntax fixes may be needed on the first run.
 Reference values come only from the output Genstat writes.
+
+## Result (Genstat 24.2, run by the maintainer 2026-11-29)
+
+Output: `spatial-grid-2026-11-29/pspline2d-product-output.txt` (the working directory removed). It ran as written.
+- Fits a (`ORTHOGONALIZATION=none`) and b (defaults) agree: deviance 54.0005 / 54.0006, SEDs to 1e-6.
+- TENSORSPLINE's linear-by-spline terms use the **raw** coordinates (X1**1, only rescaled), not centred ones, so
+  `spl(X1).X2` = Z1 * row mixes with `spl(X1).1`; the fit depends on where the coordinates start. semireg's
+  `pspline2d` centres them at the grid midpoint (shift-invariant), so the two are different models: at Genstat's
+  estimates semireg's REML criterion is 298.70 against its optimum 296.63.
+- With raw linear terms (and everything else as semireg: B U S^-1 margins as Genstat's PSPLINE, the product of
+  marginal bases, trace scaling to 150 rows), R reproduces Genstat's fit: optimum -2 log L 296.5864, Genstat's
+  estimates 296.5959 (printed 296.60; Genstat stopped at cycle 12, its deviance still falling by 1e-4 a cycle);
+  started from Genstat's estimates R reaches the same optimum with the same components (0.228, 0.0042, 0.323,
+  0.066; sigma^2 0.310). So the basis, knots, penalty and product interaction match TENSORSPLINE; only the
+  centring of the linear terms differs.
