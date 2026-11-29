@@ -3645,3 +3645,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   the fixed part (confounded; null = "none"), and documents the attribute; the gam reference (which shares the
   package's constructor) gets a direct profile-REML fit as a second reference at 1e-6; design note wording.
   Snapshots unchanged. Tests: `test-semireg-user.R`, `test-semireg-tensor.R`.
+* 2026-11-29 (review-semireg-2 block 5): design note `dev/review-semireg-joint.md`. Joint rows in `anova.semireg()`
+  for smooths of several blocks (and `joint =` sets), null distribution chosen by simulation among binomial
+  chi-bar-square weights, parametric bootstrap and information-based weights. Speed: on a 20 x 25 pspline2d fit
+  the Satterthwaite df took 4.3 of semipred's 4.6 s (numerical Hessian over the variance parameters), the
+  covariance solves 0.5 s; proposed: the analytic observed information already in `pm_vcov_kr()`, checked against
+  the numerical Hessian first.
