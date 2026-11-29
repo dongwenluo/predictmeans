@@ -181,6 +181,24 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
   }
   reTrms <- lf$reTrms
   reTrms$Zt <- pm_sr_replace_Zt(reTrms$Zt, st$Zt, reTrms$flist, reTrms$Gp)
+  # lme4's convergence check, as lmer()/glmer() (review-semireg-2 F1): derivatives
+  # when the control asks for them (lme4's default: fewer than 1e4
+  # observations and 10 variance parameters), checkConv() with the control's
+  # settings, the result stored in the fit (@optinfo$conv$lme4: pm_check()
+  # and the advice read it). A singular fit is reported by semireg's own
+  # advice (smooth_linear, singular_fit), so lme4's message for it is off.
+  n_fr <- nrow(lf$fr)
+  cc <- control$checkConv
+  calc <- if (!is.null(control$calc.derivs)) isTRUE(control$calc.derivs) else
+    !is.null(cc) && n_fr < cc$check.conv.nobsmax && length(reTrms$theta) < cc$check.conv.nparmax
+  conv <- function(devfun, opt) {
+    if (!calc || is.null(cc)) return(NULL)
+    rho <- environment(devfun)
+    if (is.list(cc$check.conv.singular)) cc$check.conv.singular$action <- "ignore"
+    a <- list(derivs = attr(opt, "derivs"), coefs = opt$par, ctrl = cc, lbound = rho$lower, ubound = rho$upper,
+              nobs = n_fr, ndim = length(rho$lower))
+    do.call(lme4::checkConv, a[intersect(names(a), names(formals(lme4::checkConv)))])
+  }
   dfl <- list(fr = lf$fr, X = lf$X, reTrms = reTrms, start = reTrms$theta, drop.unused.levels = drop_unused_levels)
   glmm_fit <- function(fam) {
     dfl$family <- fam
@@ -189,8 +207,8 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
                                control = control$optCtrl, ...)
     devfun <- lme4::updateGlmerDevfun(devfun, dfl$reTrms)
     opt <- lme4::optimizeGlmer(devfun, stage = 2, start = start, verbose = verbose, optimizer = control$optimizer,
-                               control = control$optCtrl, ...)
-    lme4::mkMerMod(environment(devfun), opt, reTrms, lf$fr, mc)
+                               control = control$optCtrl, calc.derivs = calc, ...)
+    lme4::mkMerMod(environment(devfun), opt, reTrms, lf$fr, mc, lme4conv = conv(devfun, opt))
   }
   # GLMMs: a builder of the stage-1 deviance (a function of theta, with beta
   # and u by PIRLS) for the smoothing-parameter correction (pm_sr_uncond())
@@ -199,8 +217,9 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
   dfl$REML <- lf$REML
   devfun <- do.call(lme4::mkLmerDevfun, dfl)
   opt <- lme4::optimizeLmer(devfun, start = start, verbose = verbose, optimizer = control$optimizer,
-                            control = control$optCtrl, ...)
-  list(semer = lme4::mkMerMod(environment(devfun), opt, reTrms, lf$fr, mc), devfun = devfun)
+                            control = control$optCtrl, calc.derivs = calc, ...)
+  list(semer = lme4::mkMerMod(environment(devfun), opt, reTrms, lf$fr, mc, lme4conv = conv(devfun, opt)),
+       devfun = devfun)
 }
 
 ## Smooth blocks with at least as many columns as observations ("wide": a
