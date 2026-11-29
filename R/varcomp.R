@@ -426,8 +426,13 @@ pm_lmer_varpar <- function(model) {
   # varcomp() calls), keyed by the fit's variance parameters
   cache <- if (methods::is(model, "semerMod")) model@semireg_info$cache
   key <- unname(c(lme4::getME(model, "theta"), stats::sigma(model)))
-  if (is.environment(cache) && identical(cache$key, key)) return(cache$varpar)
-  devfun <- if (methods::is(model, "semerMod")) model@semireg_info$devfun
+  semer <- methods::is(model, "semerMod")
+  if (is.environment(cache) && identical(cache$key, key)) {
+    out <- cache$varpar
+    if (semer) out$devfun <- pm_sr_devfun(model)        # (a fit read back from a file: rebuilt)
+    return(out)
+  }
+  devfun <- if (semer) pm_sr_devfun(model)
   if (is.null(devfun)) {
     cl <- stats::getCall(model)
     cl[[1]] <- quote(lme4::lmer)

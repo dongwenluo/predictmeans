@@ -96,6 +96,10 @@ shows 1.1.1 and 2.0 code side by side.
 * `semireg()` and `semireg_tmb()` keep the formula's environment, as `lm()` and `gam()` do: a basis function or
   knots defined inside the function that made the formula were not found ("object not found").
 
+* A gaussian `semireg()` fit saved with `saveRDS()` and read back failed in `varcomp()`, `semipred(unconditional =
+  TRUE)` and Satterthwaite df ("NULL value passed as symbol address"): the stored deviance function does not
+  survive saving. It is now rebuilt from the fit's data when needed; the results equal those before saving.
+
 * `bias_adjust = TRUE` with a wide random variation (e.g. a logit with `sigma = 5`) could give probabilities below
   0: when two quadrature rules disagreed, the second-order formula was used with a warning. The mean is now found by
   adaptive integration (equal to `integrate()` to 1e-10, also for a log with a wide SD), and it stops when no mean

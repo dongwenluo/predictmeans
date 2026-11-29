@@ -308,3 +308,27 @@ test_that("lme4's convergence check is run and stored; generalized fits default 
   # a singular fit is semireg's own advice (smooth_linear), not lme4's message
   expect_no_message(semireg(y ~ s(x) + s(z, bs = "cr", k = 5), data = transform(d, y = x + z + rnorm(n, sd = 0.3))))
 })
+
+test_that("a fit read back from a file: deviance function rebuilt from R data (review-semireg-2 F3)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(x = runif(60), g = factor(rep(1:6, 10)), f = factor(rep(c("a", "b"), 30)))
+  d$y <- sin(3*d$x) + rnorm(6)[d$g] + rnorm(60, sd = 0.3)
+  d$w <- runif(60, 0.5, 2); d$o <- rnorm(60, sd = 0.1)
+  fit <- semireg(y ~ f + s(x) + (1 | g), data = d, weights = w, offset = o)
+  path <- tempfile(fileext = ".rds")
+  on.exit(unlink(path))
+  saveRDS(fit, path)                                  # saved before anything is cached
+  back <- readRDS(path)                               # its C++ objects are gone ("NULL value passed as symbol address")
+  v0 <- varcomp(fit)
+  expect_equal(as.data.frame(varcomp(back)), as.data.frame(v0), tolerance = 0)
+  s0 <- semipred(fit, covariate = "x", at = c(0.2, 0.7), unconditional = TRUE)$means
+  expect_equal(semipred(back, covariate = "x", at = c(0.2, 0.7), unconditional = TRUE)$means, s0, tolerance = 0)
+  p0 <- predictmeans(fit, "f")$means
+  expect_equal(predictmeans(back, "f")$means, p0, tolerance = 0)
+  # saved after the cache was filled (the cached Hessian keeps a deviance function too)
+  saveRDS(fit, path)
+  back2 <- readRDS(path)
+  expect_equal(predictmeans(back2, "f")$means, p0, tolerance = 0)
+  expect_equal(as.data.frame(varcomp(back2)), as.data.frame(v0), tolerance = 0)
+})

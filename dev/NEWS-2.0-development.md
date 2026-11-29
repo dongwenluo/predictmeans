@@ -3501,3 +3501,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 * 2026-11-29 (review-semireg-2 F2): `pm_sr_formula()` (`R/semireg-engine.R`) keeps the formula's environment
   (a character formula, or one without, gets the caller's) in `semireg()` and `semireg_tmb()`; before,
   `environment(formula) <- parent.frame()`. Snapshots unchanged. Test: `test-semireg-user.R`.
+* 2026-11-29 (review-semireg-2 F3): `pm_sr_devfun()` (`R/semireg-engine.R`): the stored deviance function of a
+  `semerMod` while it evaluates, else one rebuilt by `lme4::mkLmerDevfun()` from the fit's frame (weights,
+  offset), X, Zt, Lambdat, theta, kept in the fit's cache; used by `pm_lmer_varpar()` (also for its cached
+  result) and `pm_sr_uncond()`. GLMM fits already rebuild from R data (`devfun0`). After `saveRDS()`/`readRDS()`:
+  varcomp, unconditional semipred and predictmeans equal the original at tolerance 0. Snapshots unchanged. Test:
+  `test-semireg-engine.R`.

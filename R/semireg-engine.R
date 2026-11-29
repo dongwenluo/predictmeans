@@ -436,7 +436,7 @@ pm_sr_uncond <- function(semireg) {
   }
   th0 <- lme4::getME(semer, "theta")
   if (methods::is(semer, "semerMod")) {
-    devfun <- semer@semireg_info$devfun
+    devfun <- pm_sr_devfun(semer)
     vp <- pm_lmer_varpar(semer)
     Vth <- vp$vcov_varpar[seq_along(th0), seq_along(th0), drop = FALSE]
   } else if (!is.null(semireg$devfun0)) {
@@ -502,6 +502,29 @@ pm_sr_kr <- function(semireg, L, idx) {
   })
   if (is.null(df)) return(NULL)
   list(rows = rows, V = Lf %*% as.matrix(Vadj) %*% t(Lf), df = df)
+}
+
+## The deviance function of a gaussian semireg() fit (semerMod): the stored
+## one while it works; otherwise (a fit read back with readRDS(): its C++
+## objects do not survive saving, "NULL value passed as symbol address";
+## review-semireg-2 F3) one rebuilt by lme4::mkLmerDevfun() from the fit's R
+## data (the frame with its weights and offset, X, Zt, Lambdat, theta), kept
+## in the fit's cache. Left at the fitted theta. GLMM fits rebuild theirs
+## from R data already (devfun0).
+pm_sr_devfun <- function(semer) {
+  info <- semer@semireg_info
+  th <- lme4::getME(semer, "theta")
+  ok <- function(f) is.function(f) && isTRUE(tryCatch(is.finite(f(th)), error = function(e) FALSE))
+  if (ok(info$devfun)) return(info$devfun)
+  cache <- info$cache
+  if (is.environment(cache) && ok(cache$devfun)) return(cache$devfun)
+  g <- function(nm) lme4::getME(semer, nm)
+  rt <- list(Zt = g("Zt"), theta = th + 0, Lind = g("Lind"), Lambdat = g("Lambdat"), lower = g("lower"),
+             flist = g("flist"), cnms = semer@cnms, Gp = g("Gp"))
+  f <- lme4::mkLmerDevfun(semer@frame, g("X"), rt, REML = lme4::isREML(semer), start = th)
+  f(th)
+  if (is.environment(cache)) cache$devfun <- f
+  f
 }
 
 ## A gaussian fit (lmer, or glmmTMB with the gaussian family): the rule for
