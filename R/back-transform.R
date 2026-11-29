@@ -185,40 +185,67 @@ pm_bias_funs <- function(bf, s2, method = c("exact", "taylor")) {
   list(h = pm_normal_mean(bf$h, s, "mean"), d = pm_normal_mean(bf$d1, s, "derivative of the mean"))
 }
 
-## E f(x + s Z), Z standard normal, for each x: Gauss-Hermite quadrature with
-## 31 and 61 nodes; where they differ (a wide s, a function with steep parts),
-## adaptive integration (integrate()). The expectation of a bounded h (a
-## probability) always exists and stays in its range; a disagreement of two
-## rules is a lack of accuracy, never a reason to change the formula. When the
-## integral itself fails (h with a pole or outside its domain within the
-## random variation: 1/x near 0, sqrt of a negative value), the mean does not
-## exist: stop, with the second-order approximation (bias_adjust = "taylor")
-## as the user's choice. (Before 2.0.0 was released: a silent fallback to the
-## second-order formula, which gave probabilities below 0; review-semireg-2 B.)
+## E f(x + s Z), Z standard normal, for each x. The mean exists only when f is
+## finite and has no pole where the normal has mass: f is first scanned on a
+## grid of z in [-38, 38] (beyond, the normal density is 0 in double
+## precision), a step of 0.05. Non-finite values (outside the domain, an
+## overflow) stop; so does a pole between grid points, found where |f| has a
+## local peak or changes sign: |f| maximised in that bracket (optimize())
+## exceeding 1000 times its ends is a pole (1/x: the mean does not exist for
+## any s > 0, however far the pole), while a smooth zero or bump stays at the
+## size of the ends. The value: Gauss-Hermite quadrature with 31 and 61 nodes;
+## where they differ (a wide s, steep parts) adaptive integration over the
+## grid's range where f(x + s z) dnorm(z) is not negligible, split at its peak
+## (for exp the mass is near z = s, which integrate() on (-Inf, Inf) misses).
+## A bounded h (a probability) always has a mean in its range; a stop offers
+## the second-order approximation (bias_adjust = "taylor"). (Before 2.0.0 was
+## released: a silent fallback to the second-order formula, which gave
+## probabilities below 0; review-semireg-2 B.)
 pm_normal_mean <- function(f, s, what) {
   g1 <- pm_gauss_hermite(31)
   g2 <- pm_gauss_hermite(61)
+  zg <- seq(-38, 38, by = 0.05)
+  nz <- length(zg)
+  fail <- function(x, why) {
+    stop("bias_adjust: the ", what, " of the back-transformed response does not exist at ", signif(x, 4),
+         " on the model scale with SD ", signif(s, 3), " (the back-transformation ", why, " within 38 SDs of the ",
+         "random variation). Use bias_adjust = \"taylor\" for the second-order approximation, or bias_adjust = FALSE.",
+         call. = FALSE)
+  }
+  pole <- function(x, Fv) {
+    a <- abs(Fv)
+    inner <- 2:(nz - 1)
+    peak <- inner[a[inner] > a[inner - 1] & a[inner] >= a[inner + 1]]
+    flip <- which(Fv[-nz] * Fv[-1] < 0)
+    br <- rbind(cbind(peak - 1, peak + 1), cbind(flip, flip + 1))
+    for (k in seq_len(nrow(br))) {
+      lim <- zg[br[k, ]]
+      top <- suppressWarnings(stats::optimize(function(z) abs(f(x + s*z)), lim, maximum = TRUE, tol = 1e-12)$objective)
+      if (!is.finite(top) || top > 1000 * max(a[br[k, ]])) return(TRUE)
+    }
+    FALSE
+  }
   function(x) {
     out <- rep(NA_real_, length(x))
     ok <- !is.na(x)
     if (!any(ok)) return(out)
     xs <- x[ok]
+    Fg <- matrix(suppressWarnings(f(outer(s*zg, xs, "+"))), nz)
+    for (k in seq_along(xs)) {
+      if (!all(is.finite(Fg[, k])) || pole(xs[k], Fg[, k])) fail(xs[k], "has a pole, leaves its domain or overflows")
+    }
     q <- function(g) colSums(g$w * matrix(f(outer(s*g$z, xs, "+")), length(g$z)))
-    a <- suppressWarnings(q(g1))
-    b <- suppressWarnings(q(g2))
-    v <- b
-    redo <- !(is.finite(a) & is.finite(b) & abs(a - b) <= 1e-8 * pmax(1, abs(b)))
+    a <- q(g1)
+    v <- q(g2)
+    redo <- !(is.finite(a) & is.finite(v) & abs(a - v) <= 1e-8 * pmax(1, abs(v)))
     for (k in which(redo)) {
-      r <- tryCatch(suppressWarnings(stats::integrate(function(z) f(xs[k] + s*z) * stats::dnorm(z), -Inf, Inf,
-                                     rel.tol = 1e-10, subdivisions = 1000L)),
-                    error = function(e) NULL)
-      if (is.null(r) || !is.finite(r$value)) {
-        stop("bias_adjust: the ", what, " of the back-transformed response does not exist at ", signif(xs[k], 4),
-             " on the model scale with SD ", signif(s, 3), " (the back-transformation has a pole or leaves its ",
-             "domain within the random variation). Use bias_adjust = \"taylor\" for the second-order ",
-             "approximation, or bias_adjust = FALSE.", call. = FALSE)
-      }
-      v[k] <- r$value
+      g <- abs(Fg[, k]) * stats::dnorm(zg)
+      m <- which.max(g)
+      on <- which(g > 1e-17 * g[m])
+      lim <- zg[c(max(1, min(on) - 1), m, min(nz, max(on) + 1))]
+      h <- function(z) f(xs[k] + s*z) * stats::dnorm(z)
+      piece <- function(lo, hi) if (hi > lo) stats::integrate(h, lo, hi, rel.tol = 1e-10, subdivisions = 1000L)$value else 0
+      v[k] <- tryCatch(piece(lim[1], lim[2]) + piece(lim[2], lim[3]), error = function(e) fail(xs[k], "is too steep to integrate"))
     }
     out[ok] <- v
     out

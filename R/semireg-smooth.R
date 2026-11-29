@@ -193,8 +193,11 @@ pm_sm_build <- function(sp, data) {
   sms <- list()
   for (g in sp$groups) {
     # in the formula's environment: objects named in s() (xt = list(knots = kn)) are found there
-    G <- mgcv::gam(stats::as.formula(paste(".pm_y ~", paste(g, collapse = " + ")), env = environment(sp$formula)),
-                   data = gd, fit = FALSE)
+    # (mgcv's warning on repeated smooths of one covariate: pm_sm_check_repeated() decides)
+    G <- withCallingHandlers(
+      mgcv::gam(stats::as.formula(paste(".pm_y ~", paste(g, collapse = " + ")), env = environment(sp$formula)),
+                data = gd, fit = FALSE),
+      warning = function(w) if (grepl("repeated 1-d smooths", conditionMessage(w))) invokeRestart("muffleWarning"))
     sms <- c(sms, G$smooth)
   }
   # t2(): set up without the sum-to-zero constraint (as the bases "os" and
@@ -214,6 +217,7 @@ pm_sm_build <- function(sp, data) {
     sms <- c(sms, tryCatch(mgcv::smoothCon(spec, data = gd, knots = NULL, absorb.cons = FALSE),
                            finally = options(op)))
   }
+  pm_sm_check_repeated(sms)
   sms <- pm_sm_unique_labels(sms, sp)
   blocks <- list()
   maps <- list()
@@ -227,7 +231,10 @@ pm_sm_build <- function(sp, data) {
     nb <- length(r$rand)
     # a name not used by the data or by an earlier block (each smooth its own blocks)
     base <- pm_sm_name(sm$label, names(data))
-    blk_nm <- function(b) if (nb == 1) b else paste0(b, "_", seq_len(nb))
+    # (the components of an lvis or pspline2d smooth keep their names:
+    # s_col_row_smooth_col, s_col_row_row_by_smooth_col, ...)
+    tags <- if (inherits(sm, "pm_pspline.smooth") && length(names(r$rand)) == nb) names(r$rand) else seq_len(nb)
+    blk_nm <- function(b) if (nb == 1) b else paste0(b, "_", tags)
     while (any(blk_nm(base) %in% c(names(data), names(blocks)))) base <- paste0(base, "_sm")
     for (j in seq_len(nb)) {
       R <- as.matrix(r$rand[[j]])
@@ -319,11 +326,10 @@ pm_sm_unique_labels <- function(sms, sp) {
   fun_names <- unique(unlist(lapply(c(unlist(sp$groups), sp$tensors), function(t) {
     e <- tryCatch(str2lang(t), error = function(err) NULL)
     xt <- if (is.call(e)) as.list(e)$xt
-    b <- if (is.call(xt)) as.list(xt)$basis
-    if (is.name(b)) as.character(b)
+    pm_sm_xt_name(xt)
   })))
   user_name <- function(sm) {
-    f <- sm$xt$basis
+    f <- if (is.function(sm$xt)) sm$xt else if (is.list(sm$xt)) sm$xt$basis
     if (!is.function(f)) return(NA_character_)
     hit <- fun_names[vapply(fun_names, function(nm) {
       g <- tryCatch(get(nm, envir = env), error = function(err) NULL)
@@ -338,6 +344,33 @@ pm_sm_unique_labels <- function(sms, sp) {
     for (k in seq_along(i)) sms[[i[k]]]$label <- paste0(l, "[", tag[k], "]")
   }
   sms
+}
+
+## The name of a user basis function as written in a term: xt = b1 or
+## xt = list(basis = b1); NULL for anything else.
+pm_sm_xt_name <- function(xt) {
+  if (is.call(xt) && identical(xt[[1]], as.name("list"))) xt <- as.list(xt)$basis
+  if (is.name(xt)) as.character(xt)
+}
+
+## Two smooths of the same covariates with the same 'by' (s(u) + s(u, k = 5),
+## s(x, z) + t2(x, z)) span nearly the same curves: their variances are not
+## identified, and the df of tests fall below 1. mgcv only warns ("repeated
+## 1-d smooths"); semireg stops. User bases are exempt: different functions
+## of the same coordinates are the user's decomposition (the parts of a
+## spatial surface).
+pm_sm_check_repeated <- function(sms) {
+  sms <- Filter(function(sm) !inherits(sm, "user.smooth"), sms)
+  if (length(sms) < 2) return(invisible())
+  key <- vapply(sms, function(sm) paste(c(sort(sm$term), sm$by, sm$by.level), collapse = "\r"), "")
+  rep_key <- unique(key[duplicated(key)])
+  if (length(rep_key)) {
+    labs <- vapply(sms[key == rep_key[1]], `[[`, "", "label")
+    stop("The smooths ", paste(labs, collapse = " and "), " are of the same covariate(s): their curves cannot be ",
+         "told apart (their variances are not identified). Keep one, or give them different 'by' variables.",
+         call. = FALSE)
+  }
+  invisible()
 }
 
 ## A syntactic name for a smooth block, not a column of the data.

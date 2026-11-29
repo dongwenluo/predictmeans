@@ -199,4 +199,12 @@ test_that("bs = \"pspline2d\" with one coordinate: a P-spline with the line as i
   expect_true("x" %in% names(lme4::fixef(f$semer)))
   expect_length(f$u_lst, 1)
   expect_lt(max(abs(fitted(f) - sin(d$x))), 0.4)
+  # slopes up to the ends of the domain: one-sided differences there (before: a stop outside the domain)
+  sl <- semipred(f, covariate = "x", at = c(0, 1e-3, 10 - 1e-3, 10), deriv = 1)$slopes
+  expect_equal(sl$estimate[1], sl$estimate[2], tolerance = 1e-3)
+  expect_equal(sl$estimate[4], sl$estimate[3], tolerance = 1e-3)
+  # lvis: no slopes (piecewise linear); semiconstrained only for pspline2d surfaces
+  fl <- suppressMessages(semireg(y ~ s(x, bs = "lvis", xt = list(nseg = 10)), data = d))
+  expect_error(semipred(fl, covariate = "x", deriv = 1), "piecewise linear")
+  expect_error(semireg(y ~ s(x, bs = "lvis", xt = list(penalty = "semiconstrained")), data = d), "two-dimensional")
 })

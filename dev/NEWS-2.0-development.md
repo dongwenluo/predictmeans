@@ -3476,3 +3476,15 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   df, the max-|t| test and the tables; the filters in `pm_sp_curve_table()` and `pm_sp_contrast()` are removed.
   A call with a boundary now equals the call with `at` = the points inside (test and pairs). Snapshots unchanged.
   Test: `test-semipred.R`. Block 1 (A, B, C1, C2, D, E, with J and O) complete.
+* 2026-11-29 (Rule no. 1 review of review-semireg-2 block 1, 14 findings): wide blocks in one helper
+  `pm_sr_wide()`; `pm_sr_check_nlev()` also applies lme4's nRE check to the model's own terms;
+  `pm_sr_check_wide()` stops for a block with Z Z' proportional to diag(1/w) (two probe vectors), as lmer for
+  `(1 | plot)`; `pm_normal_mean()` scans f on z in [-38, 38] (non-finite values, poles found by optimize() at local
+  peaks and sign changes of |f|) and integrates over the range with mass, split at its peak (exp with SD 12 exact;
+  before: numbers for 1/x at 2 and 5 SDs, and a false stop for exp from SD 6); `pm_sm_xt_name()` reads `xt = b1`
+  and `xt = list(basis = b1)`; `pm_semi_deriv()` one-sided three-point differences at the ends of a pspline2d grid,
+  stops for lvis; `xt$penalty = "semiconstrained"` stops outside 2-D pspline2d; lvis/pspline2d blocks named by
+  component, smooth table gives each component's columns; `subset` by negative index or row name (stops on rows
+  named twice or not in the data); `pm_sm_check_repeated()` stops for two non-user smooths of the same covariates
+  and `by` (mgcv's warning muffled); `pm_sp_at()` stops for a several-column matrix with one covariate. NEWS no
+  longer claims a Genstat check of the product pspline2d.

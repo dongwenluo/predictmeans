@@ -441,6 +441,7 @@ test_that("semipred(at = ): named columns are matched by name; a data frame work
   expect_equal(semipred(f, covariate = c("u", "v"), at = matrix(c(0.8, 0.2), 1))$means, ref)   # unnamed: in order
   expect_error(semipred(f, covariate = c("u", "v"), at = cbind(u = 0.8, w = 0.2)), "not matched: v, w")
   expect_error(semipred(f, covariate = c("u", "v"), at = cbind(u = 0.8, u = 0.2)), "repeated: u")
+  expect_error(semipred(f, covariate = "u", at = matrix(1:4/5, 2)), "one column")
   f1 <- suppressMessages(semireg(y ~ s(u) + v, data = d))
   expect_equal(semipred(f1, covariate = "u", at = data.frame(u = c(0.2, 0.5)))$means,
                semipred(f1, covariate = "u", at = c(0.2, 0.5))$means)

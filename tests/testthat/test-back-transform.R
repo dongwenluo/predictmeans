@@ -402,6 +402,13 @@ test_that("bias_adjust: the exact mean is found for any SD and stays a probabili
   expect_identical(pm_normal_mean(exp, 1, "mean")(c(NA, 0))[1], NA_real_)
   # no mean: a pole or a domain left within the random variation; the approximation only when asked
   expect_error(pm_normal_mean(function(e) 1/e, 1, "mean")(0.5), "does not exist.*bias_adjust = \"taylor\"")
+  # however far the pole (before: numbers at 2 and 5 SDs), also an even pole; a domain left
+  for (e in c(2, 5)) expect_error(pm_normal_mean(function(v) 1/v, 1, "mean")(e), "does not exist")
+  expect_error(pm_normal_mean(function(v) 1/v^2, 0.5, "mean")(3), "does not exist")
+  expect_error(pm_normal_mean(sqrt, 1, "mean")(2), "does not exist")
+  # a wide SD on the log scale: the mass near z = s (before: "does not exist" from s = 6, 10^x from s = 3)
+  for (s in c(6, 8, 12)) expect_equal(pm_normal_mean(exp, s, "mean")(0), exp(s^2/2), tolerance = 1e-10)
+  expect_equal(pm_normal_mean(function(v) 10^v, 3, "mean")(0), exp((3*log(10))^2/2), tolerance = 1e-10)
   # the reported case: a binomial smooth, sigma = 5 gave -0.36 (the second-order formula used silently)
   skip_on_cran()
   set.seed(3)

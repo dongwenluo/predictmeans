@@ -228,7 +228,8 @@
 #'   random effects (and, for a transformed response of a linear model, the residual error), computed by
 #'   Gauss-Hermite quadrature, checked by a second rule and by adaptive integration where they differ (a wide
 #'   \eqn{\sigma}): \eqn{\exp(\eta + \sigma^2/2)} for a log, \eqn{\eta^2 + \sigma^2} for a square root, a
-#'   probability for a logit or probit. Where the mean does not exist (a reciprocal link near zero) it stops. \code{"taylor"} gives the second-order approximation \eqn{h(\eta) + \sigma^2 h''(\eta)/2} (emmeans'
+#'   probability for a logit or probit. Where the mean does not exist it stops: the back-transformation has a pole
+#'   (a reciprocal, however far from \eqn{\eta}) or leaves its domain within 38 SDs. \code{"taylor"} gives the second-order approximation \eqn{h(\eta) + \sigma^2 h''(\eta)/2} (emmeans'
 #'   \code{bias.adjust}), which is too low for a log when \eqn{\sigma} is large and off for a logit. The
 #'   response-scale SEs follow by the delta method. \code{FALSE} (the default): the back-transformed mean is that
 #'   of a unit with all random effects zero, or the median for a transformed response. For \code{clmm} fits with

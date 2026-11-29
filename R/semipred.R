@@ -338,7 +338,12 @@ pm_sp_at <- function(at, covariate) {
     }
     at <- at[, covariate, drop = FALSE]
   }
-  if (length(covariate) == 1) return(if (is.matrix(at)) as.vector(at) else at)
+  if (length(covariate) == 1) {
+    if (is.matrix(at) && ncol(at) != 1) {
+      stop("With one covariate 'at' must be a vector, or a matrix with one column.", call. = FALSE)
+    }
+    return(if (is.matrix(at)) as.vector(at) else at)
+  }
   if (!(is.matrix(at) && ncol(at) == length(covariate))) {
     stop("With ", length(covariate), " covariates 'at' must be a matrix or data frame with one column per ",
          "covariate (each row a point).", call. = FALSE)
@@ -655,8 +660,7 @@ pm_sm_resolve <- function(fit, sm_term = NULL) {
     fac <- c(fac, setdiff(v, cov_vars))
     # derived factors (f1_f2 of s(x, f1*f2)) count when all their factors are given
     fac <- c(fac, names(Filter(function(d) all(d %in% fac), sm$derived)))
-    xt <- if ("xt" %in% nm && is.call(a[["xt"]])) as.list(a[["xt"]])$basis
-    list(vars = intersect(v, cov_vars), fac = fac, basis = if (is.name(xt)) as.character(xt))
+    list(vars = intersect(v, cov_vars), fac = fac, basis = if ("xt" %in% nm) pm_sm_xt_name(a[["xt"]]))
   }
   pick <- lapply(sm_term, function(t) {
     if (t %in% blk) return(t)
@@ -787,10 +791,15 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
 }
 
 ## Derivatives of the curves of semipred(): the rows of the design D(x) on
-## the grid replaced by dD/dx (deriv = 1) or d2D/dx2 (deriv = 2), by central
+## the grid replaced by dD/dx (deriv = 1) or d2D/dx2 (deriv = 2), by
 ## differences of the whole design (fixed part and every smooth basis; for
 ## the O'Sullivan basis they equal ZOSull(drv = ) to 1e-8, tested), the same
-## grid rebuilt at x + h and x - h, per unit of the covariate.
+## grid rebuilt at three points x + c h, per unit of the covariate: central
+## (c = -1, 0, 1), or one-sided (c = 0, -1, -2 at the upper end, 0, 1, 2 at
+## the lower end, second order for slopes) where x + h or x - h leaves the
+## domain of a basis defined only inside it (pspline2d: the declared grid).
+## lvis is piecewise linear with a knot at every grid value: its slopes jump
+## there and differences across a knot are no slope, so 'deriv' stops.
 pm_semi_deriv <- function(semireg, des, modelterm, covariate, sm_term, mod_df, deriv) {
   xg <- unique(des$pred_df[[covariate]])
   r <- diff(range(xg))
@@ -802,14 +811,30 @@ pm_semi_deriv <- function(semireg, des, modelterm, covariate, sm_term, mod_df, d
          paste(vapply(pts, `[[`, "", "label"), collapse = ", "), " fails there (defined only at the data's points, ",
          "e.g. a grid lookup): slopes are not available.", call. = FALSE)
   }
+  psp <- Filter(function(sm) inherits(sm, "pm_pspline.smooth") && covariate %in% sm$term, semireg$smooths$sms)
+  if (any(vapply(psp, function(sm) sm$pm_basis$preset == "lvis", logical(1)))) {
+    stop("'deriv' is not available for bs = \"lvis\": the surface is piecewise linear, its slopes jump at every ",
+         "grid value. Use bs = \"pspline2d\" (cubic) for slopes.", call. = FALSE)
+  }
   h <- pm_fd_h(0, r, order = deriv)            # R/deriv.R: 1e-5 or 1e-4 of the range
+  dom <- c(-Inf, Inf)
+  for (sm in psp) dom <- c(max(dom[1], sm$pm_basis$margins[[covariate]]$domain[1]),
+                           min(dom[2], sm$pm_basis$margins[[covariate]]$domain[2]))
+  side <- ifelse(xg + h > dom[2], 3L, ifelse(xg - h < dom[1], 2L, 1L))
+  if (any(side == 3L & xg - 2*h < dom[1])) stop("The covariate range is too short for 'deriv'.", call. = FALSE)
+  c3 <- rbind(c(-1, 0, 1), c(0, 1, 2), c(0, -1, -2))[side, , drop = FALSE]
+  w3 <- if (deriv == 1) rbind(c(-1/2, 0, 1/2), c(-3/2, 2, -1/2), c(3/2, -2, 1/2))[side, , drop = FALSE] else
+    matrix(c(1, -2, 1), length(xg), 3, byrow = TRUE)
   at <- function(v) pm_semi_design(semireg, modelterm, covariate, v, sm_term, mod_df, cov = FALSE)
-  dp <- at(xg + h)
-  dm <- at(xg - h)
   same <- function(a) identical(a$pred_df[names(a$pred_df) != covariate], des$pred_df[names(des$pred_df) != covariate])
-  if (!same(dp) || !same(dm)) stop("The grid could not be rebuilt for the derivative.", call. = FALSE)
-  D <- if (deriv == 1) (as.matrix(dp$D_mx) - as.matrix(dm$D_mx))/(2*h) else
-    (as.matrix(dp$D_mx) - 2*as.matrix(des$D_mx) + as.matrix(dm$D_mx))/h^2
+  row_x <- match(des$pred_df[[covariate]], xg)
+  D <- 0
+  for (k in 1:3) {
+    dk <- if (all(c3[, k] == 0)) des else at(xg + c3[, k] * h)
+    if (!same(dk)) stop("The grid could not be rebuilt for the derivative.", call. = FALSE)
+    D <- D + w3[row_x, k] * as.matrix(dk$D_mx)
+  }
+  D <- D/h^deriv
   dimnames(D) <- dimnames(as.matrix(des$D_mx))
   des$D_mx <- D
   des

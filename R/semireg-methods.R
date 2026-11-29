@@ -19,8 +19,10 @@ pm_sr_smooth_table <- function(fit) {
     if (!is.null(s$pm_basis)) return(if (s$pm_basis$preset == "lvis") "lvis" else "pspline2d")
     sub("\\.smooth.spec$|\\.smooth$", "", class(s)[1])
   }, "", USE.NAMES = FALSE)
+  # (an lvis or pspline2d component: its own columns, not the whole basis)
   dim <- vapply(blocks, function(b) {
     s <- sm_of(b)
+    if (!is.null(s$pm_basis)) return(as.numeric(ncol(sm$maps[[b]][[1]]$A)))
     if (is.null(s$bs.dim)) NA_real_ else as.numeric(s$bs.dim)
   }, numeric(1), USE.NAMES = FALSE)
   var <- if (is.null(v)) rep(NA_real_, length(blocks)) else unname(v[blocks])

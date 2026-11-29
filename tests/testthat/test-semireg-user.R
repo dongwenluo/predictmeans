@@ -105,13 +105,22 @@ test_that("smooths written alike keep their own blocks and labels; sm_term picks
   expect_identical(pm_sm_resolve(f, 's(u, v, bs = "user", xt = list(basis = b2, null = "none"))'), "s_u_v_b2")
   expect_identical(pm_sm_resolve(f, "s(u,v)[b3]"), "s_u_v_b3")
   expect_identical(pm_sm_resolve(f, "s_u_v_b1"), "s_u_v_b1")
+  # the basis given as xt = b1 (the function itself; before: "closure is not subsettable")
+  fx <- q(semireg(y ~ s(u, v, bs = "user", xt = b1) + s(u, v, bs = "user", xt = b2), data = d))
+  expect_identical(fx$smooths$labels, c("s(u,v)[b1]", "s(u,v)[b2]"))
+  expect_identical(pm_sm_resolve(fx, 's(u, v, bs = "user", xt = b2)'), "s_u_v_b2")
   expect_length(pm_sm_resolve(f, "u"), 3)
   expect_identical(pm_sr_smooth_table(f)$smooth, c("s(u,v)[b1]", "s(u,v)[b2]", "s(u,v)[b3]"))
   # one smooth in the prediction = the curve of that block alone
   p2 <- semipred(f, covariate = c("u", "v"), at = cbind(u = c(.2, .7), v = c(.3, .9)), sm_term = "s(u,v)[b2]")
   expect_identical(p2$settings$sm_term, "s_u_v_b2")
-  # the same smooth twice without a basis name: tagged by position; a written term is ambiguous
-  f2 <- q(semireg(y ~ s(u) + s(u, k = 5) + v, data = d))
+  # two smooths of the same covariate (not user bases): not identified, a stop (mgcv only warns)
+  expect_error(semireg(y ~ s(u) + s(u, k = 5) + v, data = d), "same covariate")
+  expect_error(semireg(y ~ s(u, v) + t2(u, v) , data = d), "same covariate")
+  # two user bases without a name: tagged by position; a written term is ambiguous
+  f2 <- q(semireg(y ~ s(u, bs = "user", xt = list(basis = function(x) cbind(sin(pi*x), sin(2*pi*x)), null = "none")) +
+                    s(u, k = 5, bs = "user", xt = list(basis = function(x) cbind(cos(pi*x), cos(3*pi*x)), null = "none")) +
+                    v, data = d))
   expect_identical(f2$smooths$labels, c("s(u)[1]", "s(u)[2]"))
   expect_identical(names(f2$u_lst), c("s_u_1", "s_u_2"))
   expect_identical(pm_sm_resolve(f2, "s(u)[2]"), "s_u_2")

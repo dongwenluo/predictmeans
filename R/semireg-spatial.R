@@ -250,6 +250,10 @@ pm_psp_construct <- function(object, data, knots, preset) {
   }
   if (ndim == 2L) component_names <- c(component_names, paste0("smooth_", paste(object$term, collapse = "_")))
   groups <- stats::setNames(as.list(seq_along(component_names)), component_names)
+  if (penalty == "semiconstrained" && (ndim != 2L || diff_order != 2L)) {
+    stop("xt$penalty = 'semiconstrained' is for two-dimensional pspline2d surfaces (it pairs each marginal ",
+         "smooth with its linear-by-smooth part); use 'unconstrained' or 'isotropic'.", call. = FALSE)
+  }
   if (ndim == 2L && diff_order == 2L && penalty == "semiconstrained") {
     groups <- stats::setNames(list(c(1L, 3L), c(2L, 4L), 5L),
                              c(paste0("marginal_", object$term), "interaction"))

@@ -191,3 +191,5 @@ workarounds are described in `dev/review-semireg-2.md` section 3.
 - Genstat output: `spatial-grid-2026-11-29/04_convergence_rerun_output.txt`, the Output window of the reruns.
   Uploaded 2026-11-29 together with the `boundary_psanova_*.csv` exports. The PSANOVA means and SEs in the
   CSVs equal the fixture's Genstat values exactly.
+- To run (2026-11-29): `pspline2d-product-run.md`, Genstat's own cubic tensor spline (product interaction) on the
+  same trial, the outside check still missing for the default `bs = "pspline2d"`.
