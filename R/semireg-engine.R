@@ -348,11 +348,17 @@ pm_sr_kr <- function(semireg, L, idx) {
   list(rows = rows, V = Lf %*% as.matrix(Vadj) %*% t(Lf), df = df)
 }
 
+## A gaussian fit (lmer, or glmmTMB with the gaussian family): the rule for
+## Satterthwaite df and for the default of 'unconditional' (the smoothing-
+## parameter correction is the default for generalized fits only).
+pm_sr_gaussian <- function(semer) {
+  if (inherits(semer, "glmmTMB")) stats::family(semer)$family == "gaussian" else lme4::isLMM(semer)
+}
+
 pm_sr_ddf <- function(semireg, L, idx, terms = NULL) {
   semer <- semireg$semer
   L <- as.matrix(L)
-  gaus <- if (inherits(semer, "glmmTMB")) stats::family(semer)$family == "gaussian" else lme4::isLMM(semer)
-  if (gaus) {
+  if (pm_sr_gaussian(semer)) {
     df <- pm_sr_satt_ddf(semireg, L, idx)
     return(structure(df, method = if (any(is.finite(df))) "Satterthwaite (fixed + smooth coefficients)"
                      else "normal (semireg)"))

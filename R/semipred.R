@@ -250,25 +250,33 @@ semipred <- function(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL,
                      unconditional=getOption("predictmeans.semi_unconditional"), deriv=0, plot_args=list(),
                      mean_type=c("conditional", "overall"), bias_adjust=FALSE, sigma=NULL,
                      plot=getOption("predictmeans.plot", FALSE), ...) {
-  # arguments removed in 2.0, conf_level, plot settings, zero inflation (one
-  # preamble with covariatemeans(), R/covariatemeans.R)
+  # the stages, each taking the results of those before (as predictmeans(),
+  # R/predictmeans-stages.R): checks, design, curves, the difference of two
+  # curves, the result
   if (!deriv %in% 0:2) stop("'deriv' must be 0, 1 or 2.", call. = FALSE)
   pre <- pm_curve_preamble("semipred", match.call(), formals(sys.function()), conf_level, plot_args, plot,
                            model, mean_type, deriv)
+  opt <- pm_sp_setup(model, modelterm, covariate, contr, at, boundary, trans, match.arg(contr_scale),
+                     match.arg(band), deriv, pre)
+  ds <- pm_sp_design(opt, sm_term, unconditional, deriv)
+  cv <- pm_sp_curves(opt, ds, deriv, unconditional, bias_adjust, sigma)
+  tb <- if (is.null(opt$contr)) pm_sp_curve_table(opt, ds, cv, deriv) else pm_sp_contrast(opt, ds, cv)
+  pm_sp_result(opt, ds, cv, tb, deriv)
+}
+
+## semipred() stage 1: the arguments checked; the model term, covariate
+## values, boundary and the levels compared (contr, as positions).
+pm_sp_setup <- function(model, modelterm, covariate, contr, covariateV, boundary, trans, contr_scale, band, deriv,
+                        pre) {
+  # arguments removed in 2.0, conf_level, plot settings, zero inflation (one
+  # preamble with covariatemeans(), R/covariatemeans.R)
   semireg <- model
-  covariateV <- at
-  level <- pre$level; mean_type <- pre$mean_type; draw <- pre$draw
   if (deriv > 0) {
     if (length(covariate) != 1) stop("'deriv' needs one covariate.", call. = FALSE)
     if (!is.null(trans)) stop("'trans' is not used with 'deriv': derivatives are on the model scale.", call. = FALSE)
   }
   trans_arg <- trans
-  contr_scale <- match.arg(contr_scale)
-  band <- match.arg(band)
-  simultaneous <- band == "simultaneous"
-
   stopifnot(inherits(semireg, "semireg"), !is.null(semireg$CovMat))
-
   if (is.null(modelterm) || all(modelterm%in%c("NULL", ""))) {
     modelterm <- covariate
   }
@@ -276,7 +284,6 @@ semipred <- function(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL,
   # the plot settings as autoplot() arguments (also checks plotord)
   pargs <- pm_curve_plot_args(pre$pa, if (is.null(vars_tab)) character(0) else vars_tab,
                               if (!is.null(contr)) contr_scale)
-
   mod_df <- semireg$data
   if (isFALSE(boundary)) boundary <- NULL
   if (isTRUE(boundary)) {
@@ -298,7 +305,6 @@ semipred <- function(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL,
       contr <- i
     }
   }
-
   if (!is.null(covariateV) && length(covariate) > 1) {
     if (!(is.matrix(covariateV) && ncol(covariateV) == length(covariate))) {
       stop("With ", length(covariate), " covariates 'at' must be a matrix with one column per covariate ",
@@ -306,15 +312,25 @@ semipred <- function(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL,
     }
     colnames(covariateV) <- covariate
   }
+  list(semireg = semireg, modelterm = modelterm, covariate = covariate, covariateV = covariateV,
+       vars_tab = vars_tab, pargs = pargs, mod_df = mod_df, boundary = boundary, contr = contr, trans = trans,
+       trans_arg = trans_arg, contr_scale = contr_scale, band = band, simultaneous = band == "simultaneous",
+       level = pre$level, mean_type = pre$mean_type, draw = pre$draw,
+       sr_terms = if (!is.null(modelterm) && !setequal(modelterm, covariate)) modelterm)
+}
 
+## semipred() stage 2: the rows of the curves (pm_semi_design(); derivatives,
+## pm_semi_deriv()) with their coefficients and covariance.
+pm_sp_design <- function(opt, sm_term, unconditional, deriv) {
+  semireg <- opt$semireg
   sm_term <- pm_sm_resolve(semireg, sm_term)
-  des <- pm_semi_design(semireg, modelterm, covariate, covariateV, sm_term, mod_df, unconditional = unconditional)
-  semer <- des$semer; pred_df <- des$pred_df
-  response <- des$response
-  if (deriv > 0) des <- pm_semi_deriv(semireg, des, modelterm, covariate, sm_term, mod_df, deriv)
+  des <- pm_semi_design(semireg, opt$modelterm, opt$covariate, opt$covariateV, sm_term, opt$mod_df,
+                        unconditional = unconditional)
+  semer <- des$semer
+  if (deriv > 0) des <- pm_semi_deriv(semireg, des, opt$modelterm, opt$covariate, sm_term, opt$mod_df, deriv)
   D_mx <- des$D_mx; beta_u <- des$beta_u; sm_Cov <- des$sm_Cov; sig.epsHat <- des$sig.epsHat
   ncond <- ncol(D_mx)
-  if (mean_type == "overall") {
+  if (opt$mean_type == "overall") {
     # overall means (1 - pi) mu of a zero-inflated fit: the rows of log m,
     # with the joint covariance of the count (fixed + smooth) and
     # zero-inflation coefficients from TMB's joint precision (unconditional:
@@ -324,40 +340,56 @@ semipred <- function(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL,
     bz <- glmmTMB::fixef(semer)$zi
     Vj <- pm_tmb_cond_cov(semer, nzc, zi = TRUE, full = if (is.null(unconditional)) TRUE else isTRUE(unconditional))
     idx <- c(des$cov_idx, nb + nzc + seq_along(bz))
-    a <- pm_zi_augment(D_mx, beta_u, pm_zi_X(semer, pred_df, names(bz)), bz, Vj[idx, idx, drop = FALSE])
+    a <- pm_zi_augment(D_mx, beta_u, pm_zi_X(semer, des$pred_df, names(bz)), bz, Vj[idx, idx, drop = FALSE])
     D_mx <- a$K; beta_u <- a$coef; sm_Cov <- a$vcov / sig.epsHat^2
   }
+  list(des = des, semer = semer, pred_df = des$pred_df, response = des$response, D_mx = D_mx, beta_u = beta_u,
+       sm_Cov = sm_Cov, sig.epsHat = sig.epsHat, ncond = ncond)
+}
 
-  # two-sided (1 - level) limits, pointwise or simultaneous over the curve(s),
-  # with the df of pm_sr_ddf() (as predictmeans() on the fit): gaussian fits
-  # Satterthwaite at each point, generalized fits the inner-outer df of the
-  # design's strata (normal without strata)
-  sr_terms <- if (!is.null(modelterm) && !setequal(modelterm, covariate)) modelterm
+## The df of rows D of the curves (pm_sr_ddf(), as predictmeans() on the fit):
+## gaussian fits Satterthwaite at each point, generalized fits the inner-outer
+## df of the design's strata (normal without strata). Returns the df and the
+## label of the method (NULL: normal).
+pm_sp_df <- function(opt, ds, D) {
+  D <- D[, seq_len(ds$ncond), drop = FALSE]          # the count model's columns (mean_type = "overall")
+  df <- if (is.null(ds$des$cov_idx)) rep(Inf, nrow(D)) else pm_sr_ddf(opt$semireg, D, ds$des$cov_idx, opt$sr_terms)
+  lab <- attr(df, "method")
+  df <- as.numeric(df)
+  df[is.na(df)] <- Inf
+  list(df = df, label = lab)
+}
+
+## The critical values: pointwise t, or the simultaneous band simulated by
+## pm_sim_crit() (R/p-adjust.R), whose draws also give the adjusted p-values.
+pm_sp_sim <- function(opt, ds, D, df) {
+  if (opt$simultaneous) pm_sim_crit(D, ds$sm_Cov, opt$level, df = df, draws = TRUE) else
+    list(crit = stats::qt(1 - opt$level/2, df))
+}
+
+## semipred() stage 3: estimates, SEs and two-sided (1 - level) limits of the
+## curves, pointwise or simultaneous, back-transformed; the columns of pred_df.
+pm_sp_curves <- function(opt, ds, deriv, unconditional, bias_adjust, sigma) {
+  semireg <- opt$semireg; semer <- ds$semer; pred_df <- ds$pred_df; response <- ds$response
+  D_mx <- ds$D_mx; trans <- opt$trans; level <- opt$level
   df_label <- "normal (semireg)"
-  df_of <- function(D) {
-    D <- D[, seq_len(ncond), drop = FALSE]         # the count model's columns (mean_type = "overall")
-    df <- if (is.null(des$cov_idx)) rep(Inf, nrow(D)) else pm_sr_ddf(semireg, D, des$cov_idx, sr_terms)
-    if (!is.null(attr(df, "method"))) df_label <<- attr(df, "method")
-    df <- as.numeric(df)
-    df[is.na(df)] <- Inf
-    df
-  }
-  # the critical values: pointwise t, or the simultaneous band simulated by
-  # pm_sim_crit() (R/p-adjust.R), whose draws also give the adjusted p-values
-  sim_of <- function(D, df) {
-    if (simultaneous) pm_sim_crit(D, sm_Cov, level, df = df, draws = TRUE) else list(crit = stats::qt(1 - level/2, df))
-  }
   # (with contr only the difference of two curves is reported: its own df
-  # and critical value below)
-  df_mx <- if (is.null(contr)) df_of(D_mx) else rep(Inf, nrow(D_mx))
-  sim_m <- if (is.null(contr)) sim_of(D_mx, df_mx)
-  crit <- if (is.null(contr)) sim_m$crit else stats::qnorm(1 - level/2)
-  stderr <- sig.epsHat*sqrt(rowSums(as.matrix(D_mx %*% sm_Cov) * as.matrix(D_mx)))
-  y_hat <- as.numeric(D_mx%*%beta_u)
+  # and critical value, pm_sp_contrast())
+  if (is.null(opt$contr)) {
+    dfl <- pm_sp_df(opt, ds, D_mx)
+    df_mx <- dfl$df
+    if (!is.null(dfl$label)) df_label <- dfl$label
+    sim_m <- pm_sp_sim(opt, ds, D_mx, df_mx)
+    crit <- sim_m$crit
+  } else {
+    df_mx <- rep(Inf, nrow(D_mx))
+    sim_m <- NULL
+    crit <- stats::qnorm(1 - level/2)
+  }
+  stderr <- ds$sig.epsHat*sqrt(rowSums(as.matrix(D_mx %*% ds$sm_Cov) * as.matrix(D_mx)))
+  y_hat <- as.numeric(D_mx%*%ds$beta_u)
   eta_hat <- y_hat                                 # the model scale, for the stable tables
-  unc <- if (is.null(unconditional)) {
-    if (inherits(semer, "glmmTMB")) semer$modelInfo$family$family != "gaussian" else !lme4::isLMM(semer)
-  } else isTRUE(unconditional)
+  unc <- if (is.null(unconditional)) !pm_sr_gaussian(semer) else isTRUE(unconditional)
   LL <- y_hat - crit*stderr
   UL <- y_hat + crit*stderr
   glmm <- !isLMM(semer) && deriv == 0              # a generalized fit's curves: back-transformed by the inverse link
@@ -368,8 +400,8 @@ semipred <- function(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL,
   # response transformed in the formula (log(y), sqrt(y), ...); bias_adjust
   # gives the mean of the response instead of the back-transformed fitted value
   # (the smooths' random effects are the curves, not variation to average over)
-  bt <- if (deriv == 0) pm_cov_back(semer, trans, bias_adjust, sigma, exclude = names(semireg$smooths$maps)) else list(h = NULL, d = NULL, kind = "none",
-                                                                             link_scale = FALSE, adjusted = FALSE)
+  bt <- if (deriv == 0) pm_cov_back(semer, trans, bias_adjust, sigma, exclude = names(semireg$smooths$maps)) else
+    list(h = NULL, d = NULL, kind = "none", link_scale = FALSE, adjusted = FALSE)
   if (deriv > 0 && !isFALSE(bias_adjust)) warning("'bias_adjust' is not used with 'deriv' (model scale).", call. = FALSE)
   if (is.null(trans) && !is.null(bt$h) && !glmm) trans <- bt$h      # a transformed response: its inverse
   if (is.null(trans) || (glmm && isTRUE(bt$link_scale) && !isTRUE(bt$adjusted))) {
@@ -402,138 +434,161 @@ semipred <- function(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL,
   # the back-transformation of the stable tables: 'trans', or the inverse
   # link of a generalized fit (curves only; slopes stay on the link scale)
   glm_back <- isTRUE(bt$link_scale)
-  h_tab <- bt$h
-  d_tab <- bt$d
-  back_info <- if (!is.null(h_tab)) {
-    if (isTRUE(bt$adjusted)) list(by = if (glm_back) "the inverse link" else if (!is.null(trans_arg)) "trans" else
+  back_info <- if (!is.null(bt$h)) {
+    if (isTRUE(bt$adjusted)) list(by = if (glm_back) "the inverse link" else if (!is.null(opt$trans_arg)) "trans" else
                                     "the inverse of the response transformation",
                                   estimate = "mean (bias adjusted)", average = "link")
-    else list(by = if (!is.null(trans_arg)) "trans" else if (glm_back) "the inverse link" else
+    else list(by = if (!is.null(opt$trans_arg)) "trans" else if (glm_back) "the inverse link" else
                 "the inverse of the response transformation",
               estimate = if (glm_back) (if (pm_sr_design_re(semireg)) "typical cluster (random effects at zero)" else
                                           "mean") else "median of the original scale (bias_adjust = TRUE gives the mean)",
               average = "link")
   }
-
   pred_df[[response]] <- y_hat
   pred_df$LL <- LL
   pred_df$UL <- UL
   for (i in names(pred_df)) {
     if (is(pred_df[, i], "AsIs")) pred_df[, i] <- as.numeric(pred_df[, i])
   }
+  list(pred_df = pred_df, response = response, eta_hat = eta_hat, stderr = stderr, df_mx = df_mx, sim_m = sim_m,
+       df_label = df_label, unc = unc, glmm = glmm, bt = bt, glm_back = glm_back, back_info = back_info)
+}
 
-  # the stable table of the curves or slopes (R/curves.R): model-scale
-  # values, pointwise limits, the simultaneous band in adj.conf.*, the
-  # covariates in their own units
-  curve_tab <- pairs_tab <- significant <- contr_lev <- curve_test <- NULL
-  inside <- function(d) if (length(covariate) == 2 && !is.null(boundary)) pm_points_in_poly(d[, covariate], boundary) else
+## Points inside the boundary of a surface (all points otherwise).
+pm_sp_inside <- function(opt, d) {
+  if (length(opt$covariate) == 2 && !is.null(opt$boundary)) pm_points_in_poly(d[, opt$covariate], opt$boundary) else
     rep(TRUE, nrow(d))
-  if (is.null(contr)) {
-    curve_tab <- pm_curve_means(pred_df[, c(vars_tab, covariate), drop = FALSE], eta_hat, stderr, df_mx,
-                                stats::qt(1 - level/2, df_mx), h = h_tab, d = d_tab,
-                                crit_s = if (simultaneous) sim_m$crit, test = deriv > 0,
-                                p_adj = if (simultaneous && deriv > 0) pm_sim_padj(sim_m, eta_hat/stderr, df_mx))
-    if (length(covariate) == 2 && !is.null(boundary)) {
-      curve_tab <- curve_tab[inside(curve_tab), , drop = FALSE]
-      rownames(curve_tab) <- NULL
-      pred_df <- droplevels(pred_df[inside(pred_df), , drop = FALSE])
-    }
-  } else {
-    # the difference between the two curves (surfaces): the one calculation of
-    # covariatemeans(contr = ) (pm_diff_table(), R/covariatemeans.R), with the
-    # covariance of the fixed and smooth coefficients
-    grp_fct <- pred_df[[modelterm]]
-    grp_fct_levl <- levels(grp_fct)
-    plt_df_lst <- lapply(split(pred_df, grp_fct), function(x) x[, !names(x) %in% modelterm])
-    plt_df_contr <- plt_df_lst[[grp_fct_levl[contr[1]]]] - plt_df_lst[[grp_fct_levl[contr[2]]]]
-    diff_covarn <- setdiff(names(plt_df_contr), c("SE", response, "LL", "UL"))
-    plt_df_contr[, diff_covarn] <- plt_df_lst[[grp_fct_levl[contr[1]]]][, diff_covarn]
-    D_mx_lst <- lapply(split(data.frame(as.matrix(D_mx)), grp_fct), as.matrix)
-    D_a <- D_mx_lst[[grp_fct_levl[contr[1]]]]
-    D_b <- D_mx_lst[[grp_fct_levl[contr[2]]]]
-    df_c <- df_of(D_a - D_b)
-    sim_c <- sim_of(D_a - D_b, df_c)
-    crit_c <- sim_c$crit
-    one <- length(covariate) == 1
-    res <- pm_diff_table(if (one) plt_df_contr[[covariate]] else seq_len(nrow(D_a)), D_a, D_b, beta_u,
-                         sig.epsHat^2*as.matrix(sm_Cov), df_c, crit_c,
-                         h = bt$h, d1 = bt$d, kind = bt$kind)
-    tab <- res$table
-    pairs_tab <- pm_diff_pairs(tab, covariate, grp_fct_levl[contr], level, kind = res$kind, back = res$back,
-                               crit_s = if (simultaneous) crit_c,
-                               p_adj = if (simultaneous) pm_sim_padj(sim_c, tab$diff/tab$ses, df_c),
-                               x = plt_df_contr[, covariate, drop = FALSE])
-    contr_lev <- grp_fct_levl[contr]
-    # do the curves differ anywhere? The max-|t| test over the covariate
-    # values: the p-value is the smallest level at which the simultaneous band
-    # of the difference leaves out zero somewhere (simulated with the
-    # covariance of the fixed and smooth coefficients, as the band). A Wald F
-    # test of the shrunken smooth coefficients would not have an F
-    # distribution; this one needs none.
-    sim_t <- if (simultaneous) sim_c else pm_sim_crit(D_a - D_b, sm_Cov, level, df = df_c, draws = TRUE)
-    t_c <- tab$diff/tab$ses
-    p_any <- suppressWarnings(min(pm_sim_padj(sim_t, t_c, df_c), na.rm = TRUE))
-    curve_test <- if (is.finite(p_any)) data.frame(statistic = max(abs(t_c), na.rm = TRUE), method = "max-|t| (simulated)",
-                                                     points = sum(is.finite(t_c)), p.value = p_any)
-    if (one) {
-      significant <- res$significant
-    } else if (!is.null(boundary)) {
-      pairs_tab <- pairs_tab[inside(pairs_tab), , drop = FALSE]
-      rownames(pairs_tab) <- NULL
-    }
-    if (glmm) {
-      # a GLMM: the columns of covariatemeans(contr = ); SE_contr on the model scale
-      if (!one) {
-        resp_sc <- contr_scale == "response"
-        plt_df_contr[[response]] <- if (resp_sc) tab$response.diff else tab$diff
-        plt_df_contr$LL <- if (resp_sc) tab$response.LL else tab$LL
-        plt_df_contr$UL <- if (resp_sc) tab$response.UL else tab$UL
-      }
-      pred_df <- cbind(plt_df_contr[setdiff(diff_covarn, c("SE_mu", "significant"))],
-                       tab[setdiff(names(tab), c("xvar", "Df"))])
-      pred_df$SE_contr <- tab$ses
-    } else {
-      # a linear model: the 1.x columns, then the indicator columns
-      plt_df_contr[[response]] <- tab$diff
-      plt_df_contr$LL <- tab$LL
-      plt_df_contr$UL <- tab$UL
-      if (!one) plt_df_contr$significant <- tab$significant
-      pred_df <- plt_df_contr
-      pred_df$SE_contr <- tab$ses
-      pred_df$df <- tab$Df
-      pred_df$SE <- NULL
-      pred_df$SE_mu <- NULL
-      pred_df$includes0 <- tab$includes0
-      pred_df$significant <- tab$significant
-    }
-    if (one) attr(pred_df, "significant") <- res$significant
-  }
+}
 
-  if (deriv > 0 && is.null(contr)) {
+## semipred() stage 4 (no contr): the stable table of the curves or slopes
+## (R/curves.R): model-scale values, pointwise limits, the simultaneous band in
+## adj.conf.*, the covariates in their own units.
+pm_sp_curve_table <- function(opt, ds, cv, deriv) {
+  covariate <- opt$covariate; pred_df <- cv$pred_df; df_mx <- cv$df_mx
+  curve_tab <- pm_curve_means(pred_df[, c(opt$vars_tab, covariate), drop = FALSE], cv$eta_hat, cv$stderr, df_mx,
+                              stats::qt(1 - opt$level/2, df_mx), h = cv$bt$h, d = cv$bt$d,
+                              crit_s = if (opt$simultaneous) cv$sim_m$crit, test = deriv > 0,
+                              p_adj = if (opt$simultaneous && deriv > 0) pm_sim_padj(cv$sim_m, cv$eta_hat/cv$stderr, df_mx))
+  if (length(covariate) == 2 && !is.null(opt$boundary)) {
+    curve_tab <- curve_tab[pm_sp_inside(opt, curve_tab), , drop = FALSE]
+    rownames(curve_tab) <- NULL
+    pred_df <- droplevels(pred_df[pm_sp_inside(opt, pred_df), , drop = FALSE])
+  }
+  significant <- NULL
+  if (deriv > 0) {
     pred_df$includes0 <- pred_df$LL <= 0 & pred_df$UL >= 0
     pred_df$significant <- !pred_df$includes0
-    sig <- pm_deriv_ranges(pred_df, vars_tab, covariate)
+    sig <- pm_deriv_ranges(pred_df, opt$vars_tab, covariate)
     attr(pred_df, "significant") <- sig
     significant <- if (is.null(sig)) data.frame(level = character(0), from = numeric(0), to = numeric(0),
                                                 direction = character(0), stringsAsFactors = FALSE) else sig
   }
+  list(curve_tab = curve_tab, pairs_tab = NULL, pred_df = pred_df, significant = significant, contr_lev = NULL,
+       curve_test = NULL, df_label = cv$df_label)
+}
 
+## semipred() stage 4 (contr): the difference between the two curves
+## (surfaces): the one calculation of covariatemeans(contr = ) (pm_diff_table(),
+## R/covariatemeans.R), with the covariance of the fixed and smooth
+## coefficients; and the max-|t| test of equal curves.
+pm_sp_contrast <- function(opt, ds, cv) {
+  covariate <- opt$covariate; modelterm <- opt$modelterm; contr <- opt$contr; level <- opt$level
+  pred_df <- cv$pred_df; response <- cv$response; bt <- cv$bt
+  significant <- NULL
+  grp_fct <- pred_df[[modelterm]]
+  grp_fct_levl <- levels(grp_fct)
+  plt_df_lst <- lapply(split(pred_df, grp_fct), function(x) x[, !names(x) %in% modelterm])
+  plt_df_contr <- plt_df_lst[[grp_fct_levl[contr[1]]]] - plt_df_lst[[grp_fct_levl[contr[2]]]]
+  diff_covarn <- setdiff(names(plt_df_contr), c("SE", response, "LL", "UL"))
+  plt_df_contr[, diff_covarn] <- plt_df_lst[[grp_fct_levl[contr[1]]]][, diff_covarn]
+  D_mx_lst <- lapply(split(data.frame(as.matrix(ds$D_mx)), grp_fct), as.matrix)
+  D_a <- D_mx_lst[[grp_fct_levl[contr[1]]]]
+  D_b <- D_mx_lst[[grp_fct_levl[contr[2]]]]
+  dfl <- pm_sp_df(opt, ds, D_a - D_b)
+  df_c <- dfl$df
+  df_label <- if (!is.null(dfl$label)) dfl$label else cv$df_label
+  sim_c <- pm_sp_sim(opt, ds, D_a - D_b, df_c)
+  crit_c <- sim_c$crit
+  one <- length(covariate) == 1
+  res <- pm_diff_table(if (one) plt_df_contr[[covariate]] else seq_len(nrow(D_a)), D_a, D_b, ds$beta_u,
+                       ds$sig.epsHat^2*as.matrix(ds$sm_Cov), df_c, crit_c,
+                       h = bt$h, d1 = bt$d, kind = bt$kind)
+  tab <- res$table
+  pairs_tab <- pm_diff_pairs(tab, covariate, grp_fct_levl[contr], level, kind = res$kind, back = res$back,
+                             crit_s = if (opt$simultaneous) crit_c,
+                             p_adj = if (opt$simultaneous) pm_sim_padj(sim_c, tab$diff/tab$ses, df_c),
+                             x = plt_df_contr[, covariate, drop = FALSE])
+  contr_lev <- grp_fct_levl[contr]
+  # do the curves differ anywhere? The max-|t| test over the covariate
+  # values: the p-value is the smallest level at which the simultaneous band
+  # of the difference leaves out zero somewhere (simulated with the
+  # covariance of the fixed and smooth coefficients, as the band). A Wald F
+  # test of the shrunken smooth coefficients would not have an F
+  # distribution; this one needs none.
+  sim_t <- if (opt$simultaneous) sim_c else pm_sim_crit(D_a - D_b, ds$sm_Cov, level, df = df_c, draws = TRUE)
+  t_c <- tab$diff/tab$ses
+  p_any <- suppressWarnings(min(pm_sim_padj(sim_t, t_c, df_c), na.rm = TRUE))
+  curve_test <- if (is.finite(p_any)) data.frame(statistic = max(abs(t_c), na.rm = TRUE), method = "max-|t| (simulated)",
+                                                   points = sum(is.finite(t_c)), p.value = p_any)
+  if (one) {
+    significant <- res$significant
+  } else if (!is.null(opt$boundary)) {
+    pairs_tab <- pairs_tab[pm_sp_inside(opt, pairs_tab), , drop = FALSE]
+    rownames(pairs_tab) <- NULL
+  }
+  if (cv$glmm) {
+    # a GLMM: the columns of covariatemeans(contr = ); SE_contr on the model scale
+    if (!one) {
+      resp_sc <- opt$contr_scale == "response"
+      plt_df_contr[[response]] <- if (resp_sc) tab$response.diff else tab$diff
+      plt_df_contr$LL <- if (resp_sc) tab$response.LL else tab$LL
+      plt_df_contr$UL <- if (resp_sc) tab$response.UL else tab$UL
+    }
+    pred_df <- cbind(plt_df_contr[setdiff(diff_covarn, c("SE_mu", "significant"))],
+                     tab[setdiff(names(tab), c("xvar", "Df"))])
+    pred_df$SE_contr <- tab$ses
+  } else {
+    # a linear model: the 1.x columns, then the indicator columns
+    plt_df_contr[[response]] <- tab$diff
+    plt_df_contr$LL <- tab$LL
+    plt_df_contr$UL <- tab$UL
+    if (!one) plt_df_contr$significant <- tab$significant
+    pred_df <- plt_df_contr
+    pred_df$SE_contr <- tab$ses
+    pred_df$df <- tab$Df
+    pred_df$SE <- NULL
+    pred_df$SE_mu <- NULL
+    pred_df$includes0 <- tab$includes0
+    pred_df$significant <- tab$significant
+  }
+  if (one) attr(pred_df, "significant") <- res$significant
+  list(curve_tab = NULL, pairs_tab = pairs_tab, pred_df = pred_df, significant = significant, contr_lev = contr_lev,
+       curve_test = curve_test, df_label = df_label)
+}
+
+## semipred() stage 5: the classed result (settings, legacy columns, plot
+## data, advice, plot).
+pm_sp_result <- function(opt, ds, cv, tb, deriv) {
+  semireg <- opt$semireg
+  pred_df <- tb$pred_df
   rownames(pred_df) <- NULL
-  settings <- pm_curve_settings(semireg, modelterm, covariate, level, df_label, mean_type, back_info,
-                                contr = contr_lev, band = band, test = curve_test,
-                                vcov = if (unc) "unconditional (smoothing-parameter uncertainty included)" else
+  settings <- pm_curve_settings(semireg, opt$modelterm, opt$covariate, opt$level, tb$df_label, opt$mean_type,
+                                cv$back_info, contr = tb$contr_lev, band = opt$band, test = tb$curve_test,
+                                vcov = if (cv$unc) "unconditional (smoothing-parameter uncertainty included)" else
                                   "conditional on the smoothing parameters",
-                                deriv = deriv, unconditional = unc, boundary = !is.null(boundary),
-                                sm_term = des$sm_term,
-                                response = pm_response_label_info(semireg, trans_arg, glm_back, !is.null(h_tab), from_formula = is.null(trans_arg)),
-                                contr_scale = if (!is.null(contr)) contr_scale)
-  out <- pm_curve_result(means = if (deriv == 0) curve_tab, slopes = if (deriv > 0) curve_tab, pairs = pairs_tab,
-                         settings = settings, legacy = list(plt = FALSE, pred_df = pred_df, significant = significant),
+                                deriv = deriv, unconditional = cv$unc, boundary = !is.null(opt$boundary),
+                                sm_term = ds$des$sm_term,
+                                response = pm_response_label_info(semireg, opt$trans_arg, cv$glm_back, !is.null(cv$bt$h),
+                                                                  from_formula = is.null(opt$trans_arg)),
+                                contr_scale = if (!is.null(opt$contr)) opt$contr_scale)
+  out <- pm_curve_result(means = if (deriv == 0) tb$curve_tab, slopes = if (deriv > 0) tb$curve_tab,
+                         pairs = tb$pairs_tab, settings = settings,
+                         legacy = list(plt = FALSE, pred_df = pred_df, significant = tb$significant),
                          fun = "semipred")
-  attr(out, "plot_data") <- pm_curve_plot_data(semireg, c(vars_tab, covariate), trans = trans_arg)
+  attr(out, "plot_data") <- pm_curve_plot_data(semireg, c(opt$vars_tab, opt$covariate), trans = opt$trans_arg)
   out <- pm_add_advice(out, tryCatch(pm_semipred_advice(out, semireg), error = function(e) NULL),
-                       pm_sm_covariate_advice(semireg, des$sm_term, covariate))
-  pm_curve_add_plot(out, pargs, draw)
+                       pm_sm_covariate_advice(semireg, ds$des$sm_term, opt$covariate))
+  pm_curve_add_plot(out, opt$pargs, opt$draw)
 }
 
 ## The smooth blocks of 'sm_term' (NULL: all). Each entry may be a block name
@@ -656,9 +711,7 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
   ci <- semireg$Cov_ind
   # default: with the correction for generalized models (not gaussian ones),
   # as the coverage simulation showed (dev/sim-curve-difference.R)
-  if (is.null(unconditional)) {
-    unconditional <- if (inherits(semer, "glmmTMB")) semer$modelInfo$family$family != "gaussian" else !lme4::isLMM(semer)
-  }
+  if (is.null(unconditional)) unconditional <- !pm_sr_gaussian(semer)
   cov_idx <- function(blocks) {
     c(seq_len(length(betaHat)), unlist(lapply(blocks, function(b) (ci[match(b, names(ci)) - 1] + 1):ci[match(b, names(ci))])))
   }

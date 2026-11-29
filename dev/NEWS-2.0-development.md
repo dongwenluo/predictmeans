@@ -3417,3 +3417,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   site values estimated); the article now fits it (means and deviations SS 586390 as the book; slopes
   differ only by the book's scaling, about 2.6%); the maintainer's `# check` notes and commented
   `geom_abline` code removed.
+* 2026-11-29: semireg clean-up before the semireg work, output unchanged (`dev/snapshot-semireg.R`, new:
+  9 fits, methods, anova, varcomp, predictmeans incl. tukey/atvar/mvt, 13 semipred calls; old = new at
+  tolerance 0; `dev/snapshot-semipred.R` likewise): `semipred()` in stages (`pm_sp_setup()`,
+  `pm_sp_design()`, `pm_sp_curves()`, `pm_sp_curve_table()`/`pm_sp_contrast()`, `pm_sp_result()`);
+  `pm_semireg_means()` in steps (`pm_srm_design()`, `pm_srm_df()`, `pm_srm_means()`, `pm_srm_pairs()`);
+  the gaussian / default-unconditional rule in one place, `pm_sr_gaussian()`.
