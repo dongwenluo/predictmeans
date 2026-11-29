@@ -67,7 +67,8 @@ test_that("bs = \"user\": the basis function is checked before the fit", {
   expect_error(fit(function(x) { B <- ob(x); if (length(x) == 1) t(B) else B }), "for 1 value it returned")
   expect_error(fit(function(x) { if (length(x) < 20) stop("needs 20 values"); ob(x) }),
                "failed on a single value \\(as at prediction\\): needs 20 values")
-  expect_error(fit(one_row(function(B, x) cbind(B, B[, 1] + B[, 2]))), "linearly dependent columns \\(rank 6 of 7\\)")
+  # dependent columns are allowed (the penalty keeps the fit defined; review-semireg-2 J)
+  expect_s3_class(q(fit(one_row(function(B, x) cbind(B, B[, 1] + B[, 2])))), "semireg")
   expect_error(fit(one_row(function(B, x) cbind(1, B))), "span of the fixed part \\(the constant\\).*null = \"none\"")
   expect_error(fit(one_row(function(B, x) cbind(x, B))), "the constant and the straight line.*null = \"constant\"")
   expect_s3_class(q(fit(list(basis = one_row(function(B, x) cbind(x, B)), null = "constant"))), "semireg")
@@ -75,7 +76,65 @@ test_that("bs = \"user\": the basis function is checked before the fit", {
   fr <- function(x) cbind(sin(2*pi*x/10), cos(2*pi*x/10), sin(4*pi*x/10), cos(4*pi*x/10))
   f0 <- q(fit(list(basis = fr, null = "none")))
   expect_false("t" %in% attr(terms(f0$semer, fixed.only = TRUE), "term.labels"))
-  # failing just beyond the ends of the data: a warning (slopes there need it)
+  # failing just beyond the ends of the data (a grid lookup): fitted quietly; slopes stop with the reason
   inside <- function(x) { if (any(x < 0 | x > 10)) stop("outside [0, 10]"); ob(x) }
-  expect_warning(fit(inside), "fails just beyond the ends of the data")
+  expect_no_warning(fi <- suppressMessages(fit(inside)))
+  expect_error(semipred(fi, covariate = "t", deriv = 1), "fails there \\(defined only at the data's points")
+})
+
+test_that("smooths written alike keep their own blocks and labels; sm_term picks each (review-semireg-2 A)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(u = runif(120), v = runif(120))
+  d$y <- sin(3*d$u) + cos(3*d$v) + rnorm(120, sd = 0.2)
+  b1 <- function(u, v) cbind(sin(pi*u), sin(2*pi*u), sin(3*pi*u))
+  b2 <- function(u, v) cbind(sin(pi*v), sin(2*pi*v), sin(3*pi*v))
+  b3 <- function(u, v) cbind(sin(pi*u)*sin(pi*v), sin(2*pi*u)*sin(pi*v))
+  f3 <- y ~ s(u, v, bs = "user", xt = list(basis = b1, null = "none")) +
+    s(u, v, bs = "user", xt = list(basis = b2, null = "none")) + s(u, v, bs = "user", xt = list(basis = b3, null = "none"))
+  f <- q(semireg(f3, data = d))
+  # three blocks (3 + 3 + 2 random effects), named by the basis functions (before: one block of 2)
+  expect_identical(names(f$u_lst), c("s_u_v_b1", "s_u_v_b2", "s_u_v_b3"))
+  expect_identical(f$smooths$labels, c("s(u,v)[b1]", "s(u,v)[b2]", "s(u,v)[b3]"))
+  expect_equal(nrow(f$semer@pp$Zt), 8)
+  # reference: gam() with the same three bases (REML)
+  g <- mgcv::gam(f3, data = d, method = "REML")
+  expect_equal(as.numeric(logLik(f$semer)), -g$gcv.ubre, tolerance = 1e-5, ignore_attr = TRUE)
+  expect_equal(unname(fitted(f)), unname(fitted(g)), tolerance = 1e-4)
+  # sm_term: the term as written (its basis), the label, the block, a covariate (all)
+  expect_identical(pm_sm_resolve(f, 's(u, v, bs = "user", xt = list(basis = b2, null = "none"))'), "s_u_v_b2")
+  expect_identical(pm_sm_resolve(f, "s(u,v)[b3]"), "s_u_v_b3")
+  expect_identical(pm_sm_resolve(f, "s_u_v_b1"), "s_u_v_b1")
+  # the basis given as xt = b1 (the function itself; before: "closure is not subsettable")
+  fx <- q(semireg(y ~ s(u, v, bs = "user", xt = b1) + s(u, v, bs = "user", xt = b2), data = d))
+  expect_identical(fx$smooths$labels, c("s(u,v)[b1]", "s(u,v)[b2]"))
+  expect_identical(pm_sm_resolve(fx, 's(u, v, bs = "user", xt = b2)'), "s_u_v_b2")
+  expect_length(pm_sm_resolve(f, "u"), 3)
+  expect_identical(pm_sr_smooth_table(f)$smooth, c("s(u,v)[b1]", "s(u,v)[b2]", "s(u,v)[b3]"))
+  # one smooth in the prediction = the curve of that block alone
+  p2 <- semipred(f, covariate = c("u", "v"), at = cbind(u = c(.2, .7), v = c(.3, .9)), sm_term = "s(u,v)[b2]")
+  expect_identical(p2$settings$sm_term, "s_u_v_b2")
+  # two smooths of the same covariate (not user bases): not identified, a stop (mgcv only warns)
+  expect_error(semireg(y ~ s(u) + s(u, k = 5) + v, data = d), "same covariate")
+  expect_error(semireg(y ~ s(u, v) + t2(u, v) , data = d), "same covariate")
+  # two user bases without a name: tagged by position; a written term is ambiguous
+  f2 <- q(semireg(y ~ s(u, bs = "user", xt = list(basis = function(x) cbind(sin(pi*x), sin(2*pi*x)), null = "none")) +
+                    s(u, k = 5, bs = "user", xt = list(basis = function(x) cbind(cos(pi*x), cos(3*pi*x)), null = "none")) +
+                    v, data = d))
+  expect_identical(f2$smooths$labels, c("s(u)[1]", "s(u)[2]"))
+  expect_identical(names(f2$u_lst), c("s_u_1", "s_u_2"))
+  expect_identical(pm_sm_resolve(f2, "s(u)[2]"), "s_u_2")
+  expect_error(pm_sm_resolve(f2, "s(u, k = 5)"), "several smooths written alike")
+})
+
+test_that("null = \"constant\" adds the constant only, not the covariate's line (review-semireg-2 C2)", {
+  set.seed(1)
+  d <- data.frame(u = runif(120), f = factor(rep(c("a", "b"), 60)))
+  d$y <- sin(3*d$u) + rnorm(120, sd = 0.2)
+  bc <- function(x) cbind(sin(pi*x), cos(pi*x))
+  f1 <- q(semireg(y ~ s(u, bs = "user", xt = list(basis = bc, null = "constant")), data = d))
+  expect_identical(names(lme4::fixef(f1$semer)), "(Intercept)")            # (before: "(Intercept)", "u")
+  f2 <- q(semireg(y ~ s(u, by = f, bs = "user", xt = list(basis = bc, null = "constant")), data = d))
+  expect_identical(names(lme4::fixef(f2$semer)), c("(Intercept)", "fb"))    # a constant per level of f
+  expect_true("u" %in% names(lme4::fixef(q(semireg(y ~ s(u, bs = "os"), data = d))$semer)))   # the line stays
 })

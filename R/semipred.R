@@ -23,10 +23,18 @@
 #'   (\code{"s(pressure):QB200"}, column \code{smooth}), a covariate (\code{"pressure"}: every smooth of it, column
 #'   \code{covariate}) or a random-effect term (\code{"s_pressure_QB200"}, column \code{term}). Smooths of other covariates enter the curves as
 #'   a constant; the advice \code{smooth_other_covariate} says when the prediction includes such smooths.
+#'   Smooths written alike (two user bases on the same covariates, or \code{s(x) + s(x, k = 5)}) are labelled
+#'   with a tag: the name of the basis function (\code{"s(u,v)[b1]"}, term \code{s_u_v_b1}), else their order
+#'   (\code{"s(x)[2]"}); a term as written then picks its own basis, and an ambiguous one stops with the labels.
 #'   \code{settings$sm_term} records the blocks used.
 #' @param contr Two levels of \code{modelterm} (numbers or names, e.g. \code{c(4, 1)} or \code{c("d", "a")}): the difference of their curves (level 4 minus level 1), with limits, along \code{covariate}.
-#' @param at The values of \code{covariate} to predict at (\code{covariateV} before 2.0): a numeric vector (one covariate) or a matrix with one named column per covariate (two covariates, e.g. for a \code{Ztps} smooth); each row of the matrix is one prediction point.
-#' @param boundary For two covariates (a surface): the region where predictions are shown. A matrix or data frame of two
+#' @param at The values of \code{covariate} to predict at (\code{covariateV} before 2.0): a numeric vector (one
+#'   covariate), or a matrix or data frame with one column per covariate (two covariates, e.g. a surface), each row
+#'   one prediction point. Named columns are matched to \code{covariate} by name; an unnamed matrix is taken in the
+#'   order of \code{covariate}.
+#' @param boundary For two covariates (a surface): the region to predict in. Points outside are left out before
+#'   anything is computed: the tables, the bands, their df, the test of equal surfaces (\code{contr}) and \code{pred_df}
+#'   all use the points inside. A matrix or data frame of two
 #'   columns (the covariates in the order of \code{covariate}), the vertices of a polygon, or of several rings separated
 #'   by a row of \code{NA} (a point is inside when it is inside an odd number of them: separate pieces and holes), such
 #'   as \code{\link{semiboundary}()} returns; or \code{TRUE} for \code{semiboundary()} of the model's data (the region
@@ -305,18 +313,44 @@ pm_sp_setup <- function(model, modelterm, covariate, contr, covariateV, boundary
       contr <- i
     }
   }
-  if (!is.null(covariateV) && length(covariate) > 1) {
-    if (!(is.matrix(covariateV) && ncol(covariateV) == length(covariate))) {
-      stop("With ", length(covariate), " covariates 'at' must be a matrix with one column per covariate ",
-           "(each row a point).", call. = FALSE)
-    }
-    colnames(covariateV) <- covariate
-  }
+  if (!is.null(covariateV)) covariateV <- pm_sp_at(covariateV, covariate)
   list(semireg = semireg, modelterm = modelterm, covariate = covariate, covariateV = covariateV,
        vars_tab = vars_tab, pargs = pargs, mod_df = mod_df, boundary = boundary, contr = contr, trans = trans,
        trans_arg = trans_arg, contr_scale = contr_scale, band = band, simultaneous = band == "simultaneous",
        level = pre$level, mean_type = pre$mean_type, draw = pre$draw,
        sr_terms = if (!is.null(modelterm) && !setequal(modelterm, covariate)) modelterm)
+}
+
+## The points of 'at': named columns (a matrix or data frame) are matched to
+## the covariates by name, whatever their order; an unnamed matrix is taken in
+## the order of 'covariate' (review-semireg-2 D). One covariate: a vector, or a
+## one-column matrix or data frame. Returns a vector (one covariate) or a
+## numeric matrix with columns named by 'covariate'.
+pm_sp_at <- function(at, covariate) {
+  if (is.data.frame(at)) at <- as.matrix(at)
+  nm <- colnames(at)
+  if (is.matrix(at) && !is.null(nm) && any(nzchar(nm))) {
+    bad <- c(setdiff(covariate, nm), setdiff(nm, covariate))
+    if (length(bad) || anyDuplicated(nm)) {
+      stop("The columns of 'at' must be named by the covariate(s) ", paste(covariate, collapse = ", "),
+           ", each once (", if (anyDuplicated(nm)) paste("repeated:", paste(unique(nm[duplicated(nm)]), collapse = ", "))
+           else paste("not matched:", paste(bad, collapse = ", ")), ").", call. = FALSE)
+    }
+    at <- at[, covariate, drop = FALSE]
+  }
+  if (length(covariate) == 1) {
+    if (is.matrix(at) && ncol(at) != 1) {
+      stop("With one covariate 'at' must be a vector, or a matrix with one column.", call. = FALSE)
+    }
+    return(if (is.matrix(at)) as.vector(at) else at)
+  }
+  if (!(is.matrix(at) && ncol(at) == length(covariate))) {
+    stop("With ", length(covariate), " covariates 'at' must be a matrix or data frame with one column per ",
+         "covariate (each row a point).", call. = FALSE)
+  }
+  if (!is.numeric(at)) stop("'at' must be numeric.", call. = FALSE)
+  colnames(at) <- covariate
+  at
 }
 
 ## semipred() stage 2: the rows of the curves (pm_semi_design(); derivatives,
@@ -342,6 +376,17 @@ pm_sp_design <- function(opt, sm_term, unconditional, deriv) {
     idx <- c(des$cov_idx, nb + nzc + seq_along(bz))
     a <- pm_zi_augment(D_mx, beta_u, pm_zi_X(semer, des$pred_df, names(bz)), bz, Vj[idx, idx, drop = FALSE])
     D_mx <- a$K; beta_u <- a$coef; sm_Cov <- a$vcov / sig.epsHat^2
+  }
+  # a surface's boundary: the points outside are dropped here, before the
+  # bands, the df and the test of equal surfaces, so every table, the test and
+  # pred_df use the same points (review-semireg-2 E)
+  if (length(opt$covariate) == 2 && !is.null(opt$boundary)) {
+    keep <- pm_sp_inside(opt, des$pred_df)
+    if (!any(keep)) stop("No prediction point is inside 'boundary'.", call. = FALSE)
+    D_mx <- D_mx[keep, , drop = FALSE]
+    des$D_mx <- des$D_mx[keep, , drop = FALSE]
+    des$pred_df <- des$pred_df[keep, , drop = FALSE]
+    rownames(des$pred_df) <- NULL
   }
   list(des = des, semer = semer, pred_df = des$pred_df, response = des$response, D_mx = D_mx, beta_u = beta_u,
        sm_Cov = sm_Cov, sig.epsHat = sig.epsHat, ncond = ncond)
@@ -469,11 +514,6 @@ pm_sp_curve_table <- function(opt, ds, cv, deriv) {
                               stats::qt(1 - opt$level/2, df_mx), h = cv$bt$h, d = cv$bt$d,
                               crit_s = if (opt$simultaneous) cv$sim_m$crit, test = deriv > 0,
                               p_adj = if (opt$simultaneous && deriv > 0) pm_sim_padj(cv$sim_m, cv$eta_hat/cv$stderr, df_mx))
-  if (length(covariate) == 2 && !is.null(opt$boundary)) {
-    curve_tab <- curve_tab[pm_sp_inside(opt, curve_tab), , drop = FALSE]
-    rownames(curve_tab) <- NULL
-    pred_df <- droplevels(pred_df[pm_sp_inside(opt, pred_df), , drop = FALSE])
-  }
   significant <- NULL
   if (deriv > 0) {
     pred_df$includes0 <- pred_df$LL <= 0 & pred_df$UL >= 0
@@ -530,12 +570,7 @@ pm_sp_contrast <- function(opt, ds, cv) {
   p_any <- suppressWarnings(min(pm_sim_padj(sim_t, t_c, df_c), na.rm = TRUE))
   curve_test <- if (is.finite(p_any)) data.frame(statistic = max(abs(t_c), na.rm = TRUE), method = "max-|t| (simulated)",
                                                    points = sum(is.finite(t_c)), p.value = p_any)
-  if (one) {
-    significant <- res$significant
-  } else if (!is.null(opt$boundary)) {
-    pairs_tab <- pairs_tab[pm_sp_inside(opt, pairs_tab), , drop = FALSE]
-    rownames(pairs_tab) <- NULL
-  }
+  if (one) significant <- res$significant
   if (cv$glmm) {
     # a GLMM: the columns of covariatemeans(contr = ); SE_contr on the model scale
     if (!one) {
@@ -625,7 +660,7 @@ pm_sm_resolve <- function(fit, sm_term = NULL) {
     fac <- c(fac, setdiff(v, cov_vars))
     # derived factors (f1_f2 of s(x, f1*f2)) count when all their factors are given
     fac <- c(fac, names(Filter(function(d) all(d %in% fac), sm$derived)))
-    list(vars = intersect(v, cov_vars), fac = fac)
+    list(vars = intersect(v, cov_vars), fac = fac, basis = if ("xt" %in% nm) pm_sm_xt_name(a[["xt"]]))
   }
   pick <- lapply(sm_term, function(t) {
     if (t %in% blk) return(t)
@@ -638,6 +673,16 @@ pm_sm_resolve <- function(fit, sm_term = NULL) {
       hit <- blk[vapply(info, function(i) setequal(i$vars, tm$vars) &&
                           if (length(tm$fac)) all(i$by %in% c(tm$fac, "NA")) && (any(i$by %in% tm$fac) || i$pm) else
                             all(i$by == "NA") && !i$pm, logical(1))]
+      # smooths with the same label carry a tag ("s(u,v)[b1]", "s(x)[2]"): the
+      # basis named in the term picks its own; otherwise one tag is needed
+      tags <- lapply(info[hit], function(i) unique(sub("^.*\\[(.*)\\]$", "\\1", grep("\\]$", i$labels, value = TRUE))))
+      if (!is.null(tm$basis) && any(vapply(tags, function(g) tm$basis %in% g, logical(1)))) {
+        hit <- hit[vapply(tags, function(g) tm$basis %in% g, logical(1))]
+      } else if (length(unique(unlist(tags))) > 1) {
+        stop("'sm_term' \"", t, "\" matches several smooths written alike: give one by its label (",
+             paste(unique(unlist(lapply(info[hit], `[[`, "labels"))), collapse = ", "), ") or block name (",
+             paste(hit, collapse = ", "), ").", call. = FALSE)
+      }
       if (length(hit)) return(hit)
     }
     hit <- blk[vapply(info, function(i) t %in% i$vars, logical(1))]
@@ -746,22 +791,50 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
 }
 
 ## Derivatives of the curves of semipred(): the rows of the design D(x) on
-## the grid replaced by dD/dx (deriv = 1) or d2D/dx2 (deriv = 2), by central
+## the grid replaced by dD/dx (deriv = 1) or d2D/dx2 (deriv = 2), by
 ## differences of the whole design (fixed part and every smooth basis; for
 ## the O'Sullivan basis they equal ZOSull(drv = ) to 1e-8, tested), the same
-## grid rebuilt at x + h and x - h, per unit of the covariate.
+## grid rebuilt at three points x + c h, per unit of the covariate: central
+## (c = -1, 0, 1), or one-sided (c = 0, -1, -2 at the upper end, 0, 1, 2 at
+## the lower end, second order for slopes) where x + h or x - h leaves the
+## domain of a basis defined only inside it (pspline2d: the declared grid).
+## lvis is piecewise linear with a knot at every grid value: its slopes jump
+## there and differences across a knot are no slope, so 'deriv' stops.
 pm_semi_deriv <- function(semireg, des, modelterm, covariate, sm_term, mod_df, deriv) {
   xg <- unique(des$pred_df[[covariate]])
   r <- diff(range(xg))
   if (!is.finite(r) || r <= 0) stop("'deriv' needs more than one value of the covariate.", call. = FALSE)
+  # a user basis defined only at the data's points (a lookup on a grid) has no slopes
+  pts <- Filter(function(sm) isFALSE(sm$pm_ends_ok) && covariate %in% sm$term, semireg$smooths$sms)
+  if (length(pts)) {
+    stop("'deriv' needs the basis between and beyond the data's values, but the user basis of ",
+         paste(vapply(pts, `[[`, "", "label"), collapse = ", "), " fails there (defined only at the data's points, ",
+         "e.g. a grid lookup): slopes are not available.", call. = FALSE)
+  }
+  psp <- Filter(function(sm) inherits(sm, "pm_pspline.smooth") && covariate %in% sm$term, semireg$smooths$sms)
+  if (any(vapply(psp, function(sm) sm$pm_basis$preset == "lvis", logical(1)))) {
+    stop("'deriv' is not available for bs = \"lvis\": the surface is piecewise linear, its slopes jump at every ",
+         "grid value. Use bs = \"pspline2d\" (cubic) for slopes.", call. = FALSE)
+  }
   h <- pm_fd_h(0, r, order = deriv)            # R/deriv.R: 1e-5 or 1e-4 of the range
+  dom <- c(-Inf, Inf)
+  for (sm in psp) dom <- c(max(dom[1], sm$pm_basis$margins[[covariate]]$domain[1]),
+                           min(dom[2], sm$pm_basis$margins[[covariate]]$domain[2]))
+  side <- ifelse(xg + h > dom[2], 3L, ifelse(xg - h < dom[1], 2L, 1L))
+  if (any(side == 3L & xg - 2*h < dom[1])) stop("The covariate range is too short for 'deriv'.", call. = FALSE)
+  c3 <- rbind(c(-1, 0, 1), c(0, 1, 2), c(0, -1, -2))[side, , drop = FALSE]
+  w3 <- if (deriv == 1) rbind(c(-1/2, 0, 1/2), c(-3/2, 2, -1/2), c(3/2, -2, 1/2))[side, , drop = FALSE] else
+    matrix(c(1, -2, 1), length(xg), 3, byrow = TRUE)
   at <- function(v) pm_semi_design(semireg, modelterm, covariate, v, sm_term, mod_df, cov = FALSE)
-  dp <- at(xg + h)
-  dm <- at(xg - h)
   same <- function(a) identical(a$pred_df[names(a$pred_df) != covariate], des$pred_df[names(des$pred_df) != covariate])
-  if (!same(dp) || !same(dm)) stop("The grid could not be rebuilt for the derivative.", call. = FALSE)
-  D <- if (deriv == 1) (as.matrix(dp$D_mx) - as.matrix(dm$D_mx))/(2*h) else
-    (as.matrix(dp$D_mx) - 2*as.matrix(des$D_mx) + as.matrix(dm$D_mx))/h^2
+  row_x <- match(des$pred_df[[covariate]], xg)
+  D <- 0
+  for (k in 1:3) {
+    dk <- if (all(c3[, k] == 0)) des else at(xg + c3[, k] * h)
+    if (!same(dk)) stop("The grid could not be rebuilt for the derivative.", call. = FALSE)
+    D <- D + w3[row_x, k] * as.matrix(dk$D_mx)
+  }
+  D <- D/h^deriv
   dimnames(D) <- dimnames(as.matrix(des$D_mx))
   des$D_mx <- D
   des

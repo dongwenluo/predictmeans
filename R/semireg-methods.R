@@ -12,14 +12,19 @@ pm_sr_smooth_table <- function(fit) {
   blocks <- names(sm$maps)
   if (!length(blocks)) return(NULL)
   v <- pm_sr_block_vars(fit)
-  bas <- vapply(seq_along(blocks), function(i) {
-    s <- sm$sms[[min(i, length(sm$sms))]]
+  # each block's own smooth (a t2(), lvis or pspline2d smooth has several blocks)
+  sm_of <- function(b) sm$sms[[sm$maps[[b]][[1]]$sm]]
+  bas <- vapply(blocks, function(b) {
+    s <- sm_of(b)
+    if (!is.null(s$pm_basis)) return(if (s$pm_basis$preset == "lvis") "lvis" else "pspline2d")
     sub("\\.smooth.spec$|\\.smooth$", "", class(s)[1])
-  }, "")
-  dim <- vapply(seq_along(blocks), function(i) {
-    s <- sm$sms[[min(i, length(sm$sms))]]
+  }, "", USE.NAMES = FALSE)
+  # (an lvis or pspline2d component: its own columns, not the whole basis)
+  dim <- vapply(blocks, function(b) {
+    s <- sm_of(b)
+    if (!is.null(s$pm_basis)) return(as.numeric(ncol(sm$maps[[b]][[1]]$A)))
     if (is.null(s$bs.dim)) NA_real_ else as.numeric(s$bs.dim)
-  }, numeric(1))
+  }, numeric(1), USE.NAMES = FALSE)
   var <- if (is.null(v)) rep(NA_real_, length(blocks)) else unname(v[blocks])
   flat <- !is.na(var) & var < 1e-8 * max(1, abs(var), na.rm = TRUE)
   # the covariates of each block: what semipred(covariate = ) takes, and what
@@ -28,7 +33,12 @@ pm_sr_smooth_table <- function(fit) {
     s <- sm$sms[vapply(sm$maps[[b]], `[[`, 1L, "sm")]
     paste(unique(unlist(lapply(s, `[[`, "term"))), collapse = ", ")
   }, "")
-  data.frame(smooth = if (length(sm$labels) == length(blocks)) sm$labels else blocks, term = blocks,
+  # the label(s) of each block's smooths (a t2() or by-factor smooth: several blocks)
+  labs <- vapply(blocks, function(b) {
+    l <- unique(vapply(sm$maps[[b]], function(m) sm$sms[[m$sm]]$label, ""))
+    if (length(l) > 3) paste(c(l[1:2], "..."), collapse = ", ") else paste(l, collapse = ", ")
+  }, "")
+  data.frame(smooth = unname(labs), term = blocks,
              covariate = unname(covs), basis = bas, basis_dim = dim, variance = var, linear = flat, row.names = NULL)
 }
 

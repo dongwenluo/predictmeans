@@ -149,6 +149,7 @@ reference:
   desc: Penalized splines and surfaces fitted as mixed models, with predictions, differences and derivatives.
   contents:
   - semireg
+  - spatial_splines
   - semireg_tmb
   - anova.semireg
   - semipred

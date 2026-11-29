@@ -231,3 +231,50 @@ test_that("semireg_tmb(): a quick fit and its curve (runs on CRAN)", {
   expect_equal(nrow(cur$means), 3)
   expect_true(all(is.finite(cur$means$std.error)))
 })
+
+test_that("subset, weights and offset choose the rows once: = the fit on prefiltered data (review-semireg-2 C1)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(x = runif(60), g = factor(rep(1:6, 10)))
+  d$y <- sin(3*d$x) + rnorm(6)[d$g]*0.3 + rnorm(60, sd = 0.2)
+  d$w <- runif(60, 0.5, 2); d$o <- rnorm(60, sd = 0.1); d$cnt <- rpois(60, exp(1 + sin(3*d$x)))
+  same <- function(a, b) {
+    expect_equal(nobs(a), nobs(b))
+    expect_equal(as.numeric(logLik(a)), as.numeric(logLik(b)), tolerance = 1e-8)
+    expect_equal(unlist(coef(a)), unlist(coef(b)), tolerance = 1e-8)
+  }
+  q <- function(e) suppressMessages(suppressWarnings(e))
+  b <- q(semireg(y ~ s(x) + (1 | g), data = d[d$x > 0.2, ], weights = w))
+  # (before: "all(dim(Zt[rowsi, ]) == dim(smoothZt[[i]])) is not TRUE", the basis built on all rows)
+  same(q(semireg(y ~ s(x) + (1 | g), data = d, subset = x > 0.2, weights = w)), b)
+  ww <- d$w                                                   # a weights vector outside the data
+  same(q(semireg(y ~ s(x) + (1 | g), data = d, subset = x > 0.2, weights = ww)), b)
+  same(q(semireg(cnt ~ s(x), family = poisson, data = d, subset = g != "3", offset = o)),
+       q(semireg(cnt ~ s(x), family = poisson, data = d[d$g != "3", ], offset = o)))
+  oo <- d$o; d2 <- d; d2$x[5] <- NA                           # an offset vector and a missing covariate
+  same(q(semireg_tmb(cnt ~ s(x), family = poisson, data = d2, offset = oo)),
+       q(semireg_tmb(cnt ~ s(x), family = poisson, data = d2[-5, ], offset = o)))
+  expect_error(semireg(y ~ s(x), data = d, weights = ww[-1]), "one value per row of 'data' \\(60\\), not 59")
+  # negative indices and row names, as lm()'s subset (before: every row dropped)
+  same(q(semireg(y ~ s(x) + (1 | g), data = d, subset = -(1:20))), q(semireg(y ~ s(x) + (1 | g), data = d[-(1:20), ])))
+  same(q(semireg(y ~ s(x) + (1 | g), data = d, subset = as.character(21:60))), q(semireg(y ~ s(x) + (1 | g), data = d[21:60, ])))
+  expect_error(semireg(y ~ s(x), data = d, subset = c(1:30, 1)), "a row twice")
+})
+
+test_that("wide smooth blocks: lme4's checks stay for the model's own terms; a plot-lookup block stops (review of block 1)", {
+  skip_on_cran()
+  set.seed(5)
+  d <- expand.grid(col = 1:6, row = 1:5)
+  d$trt <- factor(rep(1:3, 10)); d$x <- rnorm(30); d$y <- as.numeric(d$trt) + rnorm(30)
+  d <- d[-c(4, 17, 25), ]
+  # one column per plot: Z Z' = I, the variance is the residual's (lmer(y ~ trt + (1 | plot)) stops too)
+  plotZ <- function(col, row) { M <- matrix(0, length(col), 30); M[cbind(seq_along(col), (row - 1)*6 + col)] <- 1; M }
+  expect_error(semireg(y ~ trt + s(col, row, bs = "user", xt = list(basis = plotZ, null = "none")), data = d),
+               "cannot be told apart from the residual variance")
+  # (1 + x | id2) has 28 random effects for 28 observations: lme4's stop, also next to a wide block
+  d2 <- expand.grid(col = 1:6, row = 1:5)[-c(3, 9), ]
+  d2$x <- rnorm(28); d2$y <- rnorm(28); d2$id2 <- factor(rep(1:14, 2))
+  expect_error(suppressMessages(semireg(y ~ x + (1 + x | id2) + s(col, row, bs = "lvis",
+                                        xt = list(grid = list(col = 1:6, row = 1:5))), data = d2)),
+               "number of random effects \\(=28\\)")
+})

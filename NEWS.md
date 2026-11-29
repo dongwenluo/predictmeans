@@ -78,6 +78,37 @@ shows 1.1.1 and 2.0 code side by side.
 
 ## Changes that affect results
 
+* `semireg()`: smooths written alike (two `bs = "user"` bases on the same covariates, `s(x) + s(x, k = 5)`) were
+  merged into one random-effect block, so the fit silently held one smooth; each now has its own block and a
+  tagged label (`"s(u,v)[b1]"`, the basis function's name, else `"s(x)[2]"`), equal to `gam()` with the same
+  bases. `sm_term` picks them by label, block or term as written. The smooth table shows each block's label.
+
+* `semireg()` fits user bases with dependent columns or with more columns than observations, e.g. the five
+  PSANOVA blocks of SpATS or LVIS on a field grid with missing plots (before: refused). Checked against Genstat
+  24 on a 150-plot grid: REML, treatment means and SEs equal to 1e-6. Bases defined only at the data's points (a
+  grid lookup) fit quietly; `semipred(deriv = )` says why slopes are not available.
+
+* `bias_adjust = TRUE` with a wide random variation (e.g. a logit with `sigma = 5`) could give probabilities below
+  0: when two quadrature rules disagreed, the second-order formula was used with a warning. The mean is now found by
+  adaptive integration (equal to `integrate()` to 1e-10, also for a log with a wide SD), and it stops when no mean
+  exists: the back-transformation has a pole (a reciprocal, however far from the mean) or leaves its domain within
+  38 SDs. The second-order formula is used only with `bias_adjust = "taylor"`. This affects `predictmeans()`, `covariatemeans()` and `semipred()`.
+
+* `semireg(subset = )` with a smooth stopped with an internal error, because the smooth was built on all rows. The
+  rows are now chosen once (subset, then complete cases), and the smooths, weights and offset are built from them.
+  A weights or offset vector given outside the data follows the same rows.
+
+* `semireg()`: a user basis with `xt = list(null = "constant")` also got the covariate's slope as a fixed term
+  (the line spans the constant). The smallest fixed part is now tried first, so it gets the constant only.
+
+* `semipred(at = )`: named columns were ignored, so `cbind(v = .2, u = .8)` predicted at u = .2, v = .8. Named
+  columns are now matched to `covariate` by name, a data frame is accepted, and missing, extra or repeated names
+  stop with a message. An unnamed matrix is still taken in the order of `covariate`.
+
+* `semipred(boundary = )`: the points outside the boundary were hidden from the tables but still entered the test
+  of equal surfaces (`contr`) and `pred_df`, so the test could be driven by points not shown. They are now left out
+  before anything is computed, so the bands, df, test and tables use the same points.
+
 * `anova(<lmer fit>, type = "I")` now uses Kenward-Roger df and F, like Types II and III, and `ddf =
   "Satterthwaite"` gives the previous table; both equal SAS PROC MIXED `HTYPE=1`. Type III tests a nested term
   (`A + A:B`) within each level of the outer factor, as SAS (it had 0 df), and the "empty cells" note no longer
@@ -251,6 +282,20 @@ shows 1.1.1 and 2.0 code side by side.
 
 ### Semiparametric models
 
+* New spatial spline bases for `semireg()` (`?spatial_splines`): `s(col, row, bs = "lvis")` (linear variance with
+  interaction splines: linear B-splines, first differences) and `s(col, row, bs = "pspline2d")` (cubic P-splines,
+  second differences; product interaction as Genstat's TENSORSPLINE, or `xt$interaction = "sum"` as SpATS's
+  PSANOVA). They have one variance per component or grouped (`xt$penalty`), and a declared field grid
+  (`xt$grid`) keeps the knot spacing over missing plots. `lvis` (three variances or one) and `pspline2d` with
+  the sum interaction match Genstat 24 fits of the same bases (REML, treatment means, SEs and the surface to about
+  1e-6). The product interaction is Genstat's TENSORSPLINE with `xt$center = FALSE` (raw coordinates; checked
+  against Genstat 24.2); the default centres the coordinates, so the fit does not depend on their origin. Each component is its own block,
+  named by it (`s_col_row_smooth_col`, ...). Slopes (`semipred(deriv = )`) are one-sided at the ends of the grid;
+  `lvis` has none (piecewise linear).
+* `semireg()` stops for two smooths of the same covariates and `by` (`s(u) + s(u, k = 5)`), whose variances are not
+  identified (mgcv only warns); user bases are exempt. It also stops for a smooth block with one independent column
+  per observation (its variance is the residual's), and keeps lme4's checks of the model's own random terms next
+  to bases wider than the data. `subset` takes negative indices and row names, as `lm()`.
 * Smooths in the formula of `semireg()` and `semireg_tmb()`: mgcv bases, `by =`, `s(x, f)` and
   `s(x, f1*f2)` deviation curves, `bs = "os"`, `bs = "ztps"`, `bs = "user"`, `t2()` tensor products, random
   curves `(s(x) | g)`, glmmTMB covariance structures.

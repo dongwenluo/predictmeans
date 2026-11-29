@@ -33,6 +33,37 @@ pm_sr_setup <- function(mc, data, smoothZ, env) {
   # (the variables are used as they are: 1.x centred numeric variables by
   # default, ncenter = TRUE, which put knots given in the data's units in the
   # wrong place; removed in 2.0)
+  # the observations, chosen once: 'subset', then the complete cases of the
+  # variables used. The smooth bases, weights and offset are all built from
+  # these rows (the builder calls get no 'subset'; review-semireg-2 C1).
+  # Weights and offset given as vectors (not columns) are taken into the data
+  # first, so they follow the same rows.
+  data <- as.data.frame(data)
+  for (a in c("weights", "offset")) {
+    if (is.null(mc[[a]])) next
+    v <- eval(mc[[a]], data, env)
+    if (is.null(v)) next
+    if (length(v) != nrow(data)) {
+      stop("'", a, "' must have one value per row of 'data' (", nrow(data), "), not ", length(v), ".", call. = FALSE)
+    }
+    nm <- paste0(".pm_", a)
+    data[[nm]] <- v
+    mc[[a]] <- as.name(nm)
+  }
+  if (!is.null(mc$subset)) {
+    keep <- eval(mc$subset, data, env)
+    if (!is.logical(keep)) {
+      # numbers (negative ones leave rows out) or row names, as lm()'s subset
+      idx <- stats::setNames(seq_len(nrow(data)), rownames(data))[keep]
+      if (anyNA(idx) || anyDuplicated(idx)) {
+        stop("'subset' names rows that are not in 'data', or a row twice.", call. = FALSE)
+      }
+      keep <- seq_len(nrow(data)) %in% idx
+    }
+    keep <- keep & !is.na(keep)
+    data <- data[keep, , drop = FALSE]
+    mc$subset <- NULL
+  }
   data <- droplevels(as.data.frame(stats::na.omit(data[, intersect(all.vars(mc), names(data)), drop = FALSE])))
   # 'smoothZ': only the package's own refits give it (the smooth blocks of a
   # fit, already built); smooths are written in the formula
@@ -68,11 +99,14 @@ pm_sr_setup <- function(mc, data, smoothZ, env) {
   f_new <- NULL
   if (length(Zt)) {
     rhs <- paste(paste(format(formula), collapse = ""), paste0("+ (1|", names(Zt), ")", collapse = " "))
-    for (i in names(Zt)) data[[i]] <- factor(rep(seq_len(nrow(Zt[[i]])), length = ncol(Zt[[i]])))
+    # (all q levels, also for a block wider than the data: q columns, n < q rows)
+    for (i in names(Zt)) data[[i]] <- factor(rep(seq_len(nrow(Zt[[i]])), length = ncol(Zt[[i]])),
+                                             levels = seq_len(nrow(Zt[[i]])))
     f_new <- stats::as.formula(rhs, env = environment(formula))
   }
   list(data = data, fomul_vars = fomul_vars, sm_vars = sm_vars, smoothZm = smoothZm, smoothZN = smoothZN, Zt = Zt,
-       formula = f_new, smooths = smooths)
+       formula = f_new, smooths = smooths,
+       rows = mc[intersect(names(mc), c("subset", "weights", "offset"))])
 }
 
 ## Evaluate a builder call with the semireg data, in an environment of its
@@ -125,7 +159,26 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
     fc$family <- family
     fc <- pm_sr_call_for(fc, lme4::glFormula, drop = "start")
   }
+  # a smooth block with at least as many columns as observations (a spatial
+  # basis on a grid with missing plots): lme4's checks of levels and random
+  # effects against the observations are for grouping factors, not for
+  # penalised bases; they are kept for the model's own random terms
+  # (pm_sr_check_nlev()), and the placeholder factors keep all their levels
+  wide <- pm_sr_wide(st)
+  if (length(wide)) {
+    ctl <- control
+    ctl$checkControl$check.nobs.vs.nlev <- "ignore"
+    ctl$checkControl$check.nobs.vs.nRE <- "ignore"
+    fc$control <- ctl
+  }
   lf <- suppressWarnings(pm_sr_eval(fc, st$data, env))
+  if (length(wide)) {
+    for (i in names(st$Zt)) lf$fr[[i]] <- factor(lf$fr[[i]], levels = seq_len(nrow(st$Zt[[i]])))
+    mk <- if (requireNamespace("reformulas", quietly = TRUE)) reformulas::mkReTrms else lme4::mkReTrms
+    lf$reTrms <- mk(pm_findbars(lf$formula), lf$fr, drop.unused.levels = FALSE)
+    pm_sr_check_nlev(lf$reTrms, setdiff(names(lf$reTrms$flist), names(st$Zt)), nrow(lf$fr), control, gaus)
+    if (gaus) pm_sr_check_wide(st$Zt[wide], lf$fr[["(weights)"]])
+  }
   reTrms <- lf$reTrms
   reTrms$Zt <- pm_sr_replace_Zt(reTrms$Zt, st$Zt, reTrms$flist, reTrms$Gp)
   dfl <- list(fr = lf$fr, X = lf$X, reTrms = reTrms, start = reTrms$theta, drop.unused.levels = drop_unused_levels)
@@ -150,11 +203,84 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
   list(semer = lme4::mkMerMod(environment(devfun), opt, reTrms, lf$fr, mc), devfun = devfun)
 }
 
+## Smooth blocks with at least as many columns as observations ("wide": a
+## spatial basis on a grid with missing plots). semireg() fits them with
+## lme4's checks for grouping factors turned off (pm_sr_fit_lme4());
+## semireg_tmb() does not fit them yet.
+pm_sr_wide <- function(st) names(st$Zt)[vapply(st$Zt, function(z) nrow(z) >= ncol(z), logical(1))]
+
+## lme4's checks of the model's own random terms against the number of
+## observations (check.nobs.vs.nlev and check.nobs.vs.nRE of the control, with
+## lme4's rules: for lmer fits n must exceed the levels and the random effects
+## of each term, for glmer fits equal is allowed), applied when
+## pm_sr_fit_lme4() has turned them off for wide smooth blocks.
+pm_sr_check_nlev <- function(reTrms, own, n, control, gaus) {
+  if (!length(own)) return(invisible())
+  act <- function(a) {
+    a <- control$checkControl[[a]]
+    if (is.null(a) || a == "ignore") NULL else a
+  }
+  over <- function(k) if (gaus) k >= n else k > n
+  report <- function(a, msg) if (a == "stop") stop(msg, call. = FALSE) else warning(msg, call. = FALSE)
+  if (!is.null(a <- act("check.nobs.vs.nlev"))) {
+    bad <- own[vapply(own, function(g) over(nlevels(reTrms$flist[[g]])), logical(1))]
+    if (length(bad)) {
+      report(a, paste0("number of levels of each grouping factor must be ", if (gaus) "<" else "<=",
+                       " number of observations (problems: ", paste(bad, collapse = ", "), ")"))
+    }
+  }
+  if (!is.null(a <- act("check.nobs.vs.nRE"))) {
+    terms <- which(names(reTrms$flist)[attr(reTrms$flist, "assign")] %in% own)
+    for (k in terms) {
+      nre <- nrow(reTrms$Ztlist[[k]])
+      if (over(nre)) {
+        report(a, paste0("number of observations (=", n, ") ", if (gaus) "<=" else "<", " number of random effects (=",
+                         nre, ") for term (", names(reTrms$Ztlist)[k], "); the random-effects parameters and the ",
+                         "residual variance (or scale parameter) are probably unidentifiable"))
+      }
+    }
+  }
+  invisible()
+}
+
+## A wide smooth block whose design Z has Z Z' proportional to the residual
+## covariance (diag(1/w)) on the data rows (one column per observation, as a
+## lookup of plots) has a variance that cannot be told apart from the residual
+## variance: lme4 stops for the same model written as (1 | plot). The check
+## uses two fixed probe vectors (Z Z' v = c v / w), O(n q) without forming
+## Z Z'. Gaussian lme4 fits.
+pm_sr_check_wide <- function(Zt, w) {
+  for (b in names(Zt)) {
+    Z <- Zt[[b]]
+    n <- ncol(Z)
+    wt <- if (is.null(w)) rep(1, n) else w
+    d <- Matrix::colSums(Z^2)
+    cw <- d * wt
+    if (!all(abs(cw - mean(cw)) <= 1e-8 * mean(cw))) next
+    same <- vapply(c(1.3, 2.9), function(a) {
+      v <- sin(a * seq_len(n)) + cos(a * a * seq_len(n))
+      u <- as.vector(Matrix::crossprod(Z, Z %*% v))
+      max(abs(u - d * v)) <= 1e-8 * max(abs(d * v))
+    }, logical(1))
+    if (all(same)) {
+      stop("The smooth block ", b, " has one independent column per observation (Z Z' proportional to the ",
+           "residual covariance on the data rows): its variance cannot be told apart from the residual variance. ",
+           "Use a basis that links neighbouring observations, or fewer columns.", call. = FALSE)
+    }
+  }
+  invisible()
+}
+
 ## glmmTMB: the structure (doFit = FALSE), the smooth designs put into Z,
 ## one fit.
 pm_sr_fit_tmb <- function(tmbc, st, env) {
   tmbc$formula <- st$formula
   tmbc$doFit <- FALSE
+  wide <- pm_sr_wide(st)
+  if (length(wide)) {
+    stop("The smooth block(s) ", paste(wide, collapse = ", "), " have at least as many columns as observations (",
+         nrow(st$data), "); semireg_tmb() cannot fit them yet: use semireg() (lme4).", call. = FALSE)
+  }
   tmbf <- pm_sr_eval(tmbc, st$data, env)
   rt <- tmbf$condList$reTrms
   tmbf$data.tmb$Z <- t(pm_sr_replace_Zt(rt$Zt, st$Zt, rt$flist, rt$Gp))

@@ -3423,3 +3423,72 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `pm_sp_design()`, `pm_sp_curves()`, `pm_sp_curve_table()`/`pm_sp_contrast()`, `pm_sp_result()`);
   `pm_semireg_means()` in steps (`pm_srm_design()`, `pm_srm_df()`, `pm_srm_means()`, `pm_srm_pairs()`);
   the gaussian / default-unconditional rule in one place, `pm_sr_gaussian()`.
+* 2026-11-29 (review-semireg-2 step A): smooths with the same mgcv label get a tag
+  (`pm_sm_unique_labels()`: basis function name, else order) and block names unique against the data and
+  earlier blocks (`pm_sm_build()`); 3 user bases on (u, v) = gam() REML (logLik 3e-5, fitted 1e-4); sm_term
+  resolves written terms by their basis name, stops when ambiguous; smooth table shows each block's label
+  (t2 blocks "t2(x,z)"); advice `smooth_linear` reworded (variance 0 = unpenalised part; nothing for
+  null = "none"). Test: `test-semireg-user.R`.
+* 2026-11-29: spatial grid regression kit added (maintainer's upload): `test-genstat-grid.R`,
+  `helper-genstat-grid.R`, `test-numeric-tolerance.R`, `helper-numeric-tolerance.R`, fixture
+  `genstat-grid-v1.rds` (LVIS 3/1 variances, PSANOVA via user bases; R and Genstat 24.20 references).
+  211 checks pass after step A; 0.3 s in CRAN mode. testthat >= 3.2.0 (local_mocked_bindings).
+* 2026-11-29 (review-semireg-2 step J): user bases may have dependent columns or more columns than
+  observations. Changes:
+  - `pm_user_basis_check()`: no rank stop; the null-space check only when the basis leaves room for the
+    fixed part on the data.
+  - Placeholder factors keep all q levels (`pm_sr_setup()`).
+  - Wide blocks: lme4's nlev/nRE checks off for `lFormula()`, `mkReTrms(drop.unused.levels = FALSE)`, and
+    the model's own grouping factors still checked (`pm_sr_check_nlev()`).
+  - `semireg_tmb()` stops for wide blocks.
+  - Grid-lookup bases: no warning at the fit (`pm_ends_ok`); `semipred(deriv)` stops with the reason.
+
+  Reference: the unreduced LVIS (3 and 1 variances) and PSANOVA bases of the kit give the REML and the Genstat
+  24 means and SEs of the reduced fits (1e-6). So the outside projection + SVD was an exact
+  reparameterisation, and semireg now fits SpATS's own matrices. Genstat output in
+  `dev/genstat/spatial-grid-2026-11-29/`. Tests: `test-genstat-grid.R`, `test-semireg-user.R`.
+* 2026-11-29 (review-semireg-2 step B): `pm_bias_funs()` exact branch via `pm_normal_mean()`
+  (`R/back-transform.R`). It tries Gauss-Hermite 31 and 61 first, then `integrate()` where they differ, and
+  stops when the mean does not exist; the silent Taylor fallback is removed. Logit, probit, log and cloglog
+  equal integrate() to 1e-14 for SDs 0.3-20. The reported binomial case (sigma = 5: -0.36) is now 0.56.
+  Snapshots of predictmeans, covariatemeans, semipred and semireg are unchanged. Tests: `test-back-transform.R`.
+* 2026-11-29 (review-semireg-2 step C1): `pm_sr_setup()` chooses the rows once. It takes weights and offset
+  vectors into the data, applies `subset`, then takes complete cases. The builder calls get the rows' columns
+  and no subset (`st$rows`, used by `semireg()` and `semireg_tmb()`). The fits equal those on prefiltered data
+  (lmer with weights, glmer with offset, glmmTMB with an outside offset and NA). Snapshots unchanged.
+  Test: `test-semireg-engine.R`. Noted, not changed: `update.semerMod()` refits without the weights (as before).
+* 2026-11-29 (review-semireg-2 step O): `bs = "lvis"` and `bs = "pspline2d"` (`R/semireg-spatial.R`, help
+  `?spatial_splines`). Adapted from the constructor in the maintainer's upload (an outside AI's kit; names
+  chosen by the maintainer, no aliases). They are an mgcv smooth class with disjoint diagonal penalties and their
+  own `smooth2random()` (exact `trans.A`). Engine fix found with it: `pm_sm_map()` uses the exact map
+  (`trans.A`, or `trans.U`/`trans.D`) before solving on the data's rows, and solves only when the basis has
+  full column rank there. Before, a wide basis got a map that fitted the data rows but was wrong at missing
+  plots (LVIS surface 29 vs 8.5). The smooth table reads each block's own smooth and names lvis/pspline2d.
+  Tests (`test-genstat-grid.R`): the three Genstat models via the built-in bases (REML 1e-8; means, SEs,
+  surface 1e-6), product vs sum covariance, prediction outside the grid, 1-D pspline2d.
+* 2026-11-29 (review-semireg-2 step C2): `pm_sm_fixed_terms()` tries the constant alone first (the model's
+  intercept; with `by` the by-factor alone). A user basis with null = "constant" gets no slope, and 1-D lvis
+  gets none either; os and other bases are unchanged (snapshots identical). Test: `test-semireg-user.R`.
+* 2026-11-29 (review-semireg-2 step D): `pm_sp_at()` (`R/semipred.R`) matches named columns of `at` to the
+  covariates, accepts a data frame, and stops on missing, extra or repeated names; an unnamed matrix is taken
+  positionally. Snapshots unchanged. Test: `test-semipred.R`.
+* 2026-11-29 (review-semireg-2 step E): `pm_sp_design()` drops the points outside `boundary` before the bands,
+  df, the max-|t| test and the tables; the filters in `pm_sp_curve_table()` and `pm_sp_contrast()` are removed.
+  A call with a boundary now equals the call with `at` = the points inside (test and pairs). Snapshots unchanged.
+  Test: `test-semipred.R`. Block 1 (A, B, C1, C2, D, E, with J and O) complete.
+* 2026-11-29 (Rule no. 1 review of review-semireg-2 block 1, 14 findings): wide blocks in one helper
+  `pm_sr_wide()`; `pm_sr_check_nlev()` also applies lme4's nRE check to the model's own terms;
+  `pm_sr_check_wide()` stops for a block with Z Z' proportional to diag(1/w) (two probe vectors), as lmer for
+  `(1 | plot)`; `pm_normal_mean()` scans f on z in [-38, 38] (non-finite values, poles found by optimize() at local
+  peaks and sign changes of |f|) and integrates over the range with mass, split at its peak (exp with SD 12 exact;
+  before: numbers for 1/x at 2 and 5 SDs, and a false stop for exp from SD 6); `pm_sm_xt_name()` reads `xt = b1`
+  and `xt = list(basis = b1)`; `pm_semi_deriv()` one-sided three-point differences at the ends of a pspline2d grid,
+  stops for lvis; `xt$penalty = "semiconstrained"` stops outside 2-D pspline2d; lvis/pspline2d blocks named by
+  component, smooth table gives each component's columns; `subset` by negative index or row name (stops on rows
+  named twice or not in the data); `pm_sm_check_repeated()` stops for two non-user smooths of the same covariates
+  and `by` (mgcv's warning muffled); `pm_sp_at()` stops for a several-column matrix with one covariate. NEWS no
+  longer claims a Genstat check of the product pspline2d.
+* 2026-11-29 (Genstat 24.2 TENSORSPLINE run, `dev/genstat/pspline2d-product.gen`): same margins (B U S^-1), knots,
+  penalty and product as `pspline2d`, but raw coordinates in the linear-by-smooth terms (semireg centred them at
+  the grid midpoint). `xt$center = FALSE` gives Genstat's model: REML at Genstat's estimates 296.596 (printed
+  296.60), semireg's optimum 296.586, SEDs to 3e-4; the default stays centred (shift-invariant, tested).

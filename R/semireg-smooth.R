@@ -193,8 +193,11 @@ pm_sm_build <- function(sp, data) {
   sms <- list()
   for (g in sp$groups) {
     # in the formula's environment: objects named in s() (xt = list(knots = kn)) are found there
-    G <- mgcv::gam(stats::as.formula(paste(".pm_y ~", paste(g, collapse = " + ")), env = environment(sp$formula)),
-                   data = gd, fit = FALSE)
+    # (mgcv's warning on repeated smooths of one covariate: pm_sm_check_repeated() decides)
+    G <- withCallingHandlers(
+      mgcv::gam(stats::as.formula(paste(".pm_y ~", paste(g, collapse = " + ")), env = environment(sp$formula)),
+                data = gd, fit = FALSE),
+      warning = function(w) if (grepl("repeated 1-d smooths", conditionMessage(w))) invokeRestart("muffleWarning"))
     sms <- c(sms, G$smooth)
   }
   # t2(): set up without the sum-to-zero constraint (as the bases "os" and
@@ -214,6 +217,8 @@ pm_sm_build <- function(sp, data) {
     sms <- c(sms, tryCatch(mgcv::smoothCon(spec, data = gd, knots = NULL, absorb.cons = FALSE),
                            finally = options(op)))
   }
+  pm_sm_check_repeated(sms)
+  sms <- pm_sm_unique_labels(sms, sp)
   blocks <- list()
   maps <- list()
   fixed <- sp$fixed
@@ -223,13 +228,19 @@ pm_sm_build <- function(sp, data) {
     Xd <- mgcv::PredictMat(sm, gd)
     sm$X <- Xd
     r <- mgcv::smooth2random(sm, names(gd), type = 2)
-    base <- pm_sm_name(sm$label, names(data))
     nb <- length(r$rand)
+    # a name not used by the data or by an earlier block (each smooth its own blocks)
+    base <- pm_sm_name(sm$label, names(data))
+    # (the components of an lvis or pspline2d smooth keep their names:
+    # s_col_row_smooth_col, s_col_row_row_by_smooth_col, ...)
+    tags <- if (inherits(sm, "pm_pspline.smooth") && length(names(r$rand)) == nb) names(r$rand) else seq_len(nb)
+    blk_nm <- function(b) if (nb == 1) b else paste0(b, "_", tags)
+    while (any(blk_nm(base) %in% c(names(data), names(blocks)))) base <- paste0(base, "_sm")
     for (j in seq_len(nb)) {
       R <- as.matrix(r$rand[[j]])
-      nm <- if (nb == 1) base else paste0(base, "_", j)
+      nm <- blk_nm(base)[j]
       blocks[[nm]] <- Matrix::Matrix(R, sparse = TRUE)
-      maps[[nm]] <- list(list(sm = i, A = pm_sm_map(sm, Xd, R, r)))
+      maps[[nm]] <- list(list(sm = i, A = pm_sm_map(sm, Xd, R, r, j)))
       id_of[nm] <- if (!is.null(sm$id) && nb == 1) as.character(sm$id) else NA_character_
     }
     if (NCOL(r$Xf)) {
@@ -301,6 +312,67 @@ pm_sm_build <- function(sp, data) {
                                 derived = sp$derived, levels = lev, rcurves = rcurves), class = "pm_smooths"))
 }
 
+## Smooths with the same mgcv label (s(u, v, bs = "user") with two bases;
+## s(x) + s(x, k = 5)) get a tag, so each has its own label and blocks: the
+## name of its basis function for a user basis (xt = list(basis = b1):
+## "s(u,v)[b1]", block s_u_v_b1), else its position among the smooths with
+## that label ("s(x)[2]", block s_x_2). Labels used once are unchanged.
+pm_sm_unique_labels <- function(sms, sp) {
+  labs <- vapply(sms, `[[`, "", "label")
+  rep_lab <- unique(labs[duplicated(labs)])
+  if (!length(rep_lab)) return(sms)
+  # the basis functions named in the formula: xt = list(basis = <name>)
+  env <- environment(sp$formula)
+  fun_names <- unique(unlist(lapply(c(unlist(sp$groups), sp$tensors), function(t) {
+    e <- tryCatch(str2lang(t), error = function(err) NULL)
+    xt <- if (is.call(e)) as.list(e)$xt
+    pm_sm_xt_name(xt)
+  })))
+  user_name <- function(sm) {
+    f <- if (is.function(sm$xt)) sm$xt else if (is.list(sm$xt)) sm$xt$basis
+    if (!is.function(f)) return(NA_character_)
+    hit <- fun_names[vapply(fun_names, function(nm) {
+      g <- tryCatch(get(nm, envir = env), error = function(err) NULL)
+      identical(g, f)
+    }, logical(1))]
+    if (length(hit) == 1) hit else NA_character_
+  }
+  for (l in rep_lab) {
+    i <- which(labs == l)
+    tag <- vapply(sms[i], user_name, "")
+    if (anyNA(tag) || anyDuplicated(tag)) tag <- as.character(seq_along(i))
+    for (k in seq_along(i)) sms[[i[k]]]$label <- paste0(l, "[", tag[k], "]")
+  }
+  sms
+}
+
+## The name of a user basis function as written in a term: xt = b1 or
+## xt = list(basis = b1); NULL for anything else.
+pm_sm_xt_name <- function(xt) {
+  if (is.call(xt) && identical(xt[[1]], as.name("list"))) xt <- as.list(xt)$basis
+  if (is.name(xt)) as.character(xt)
+}
+
+## Two smooths of the same covariates with the same 'by' (s(u) + s(u, k = 5),
+## s(x, z) + t2(x, z)) span nearly the same curves: their variances are not
+## identified, and the df of tests fall below 1. mgcv only warns ("repeated
+## 1-d smooths"); semireg stops. User bases are exempt: different functions
+## of the same coordinates are the user's decomposition (the parts of a
+## spatial surface).
+pm_sm_check_repeated <- function(sms) {
+  sms <- Filter(function(sm) !inherits(sm, "user.smooth"), sms)
+  if (length(sms) < 2) return(invisible())
+  key <- vapply(sms, function(sm) paste(c(sort(sm$term), sm$by, sm$by.level), collapse = "\r"), "")
+  rep_key <- unique(key[duplicated(key)])
+  if (length(rep_key)) {
+    labs <- vapply(sms[key == rep_key[1]], `[[`, "", "label")
+    stop("The smooths ", paste(labs, collapse = " and "), " are of the same covariate(s): their curves cannot be ",
+         "told apart (their variances are not identified). Keep one, or give them different 'by' variables.",
+         call. = FALSE)
+  }
+  invisible()
+}
+
 ## A syntactic name for a smooth block, not a column of the data.
 pm_sm_name <- function(label, taken) {
   nm <- gsub("^_+|_+$", "", gsub("[^A-Za-z0-9]+", "_", label))
@@ -319,13 +391,17 @@ pm_sm_fixed_terms <- function(sm, Xf, data) {
   if (length(v) > 1) cands <- c(cands, list(c(v, attr(stats::terms(stats::as.formula(paste("~", paste(v, collapse = "*")))),
                                                      "term.labels"))))
   cands <- c(cands, list(c(cands[[length(cands)]], paste0("I(", v, "^2)"))))
+  # the smallest fixed part first: the constant alone (the model's intercept; a
+  # user basis with null = "constant", lvis) must not gain a slope because the
+  # covariate's line also spans it (review-semireg-2 C2)
+  cands <- c(list(character(0)), cands)
   spans <- function(trm) {
-    f <- stats::as.formula(paste("~", paste(trm, collapse = " + ")))
+    f <- stats::as.formula(paste("~", if (length(trm)) paste(trm, collapse = " + ") else "1"))
     M <- stats::model.matrix(f, data)
     max(abs(qr.resid(qr(M), Xf))) <= 1e-8 * max(1, max(abs(Xf)))
   }
   for (cand in cands) {
-    trm <- if (is.null(by)) cand else c(by, paste0(by, ":", cand))
+    trm <- if (is.null(by)) cand else c(by, if (length(cand)) paste0(by, ":", cand))
     if (spans(trm)) return(trm)
   }
   stop("Can't find the fixed part of the smooth ", sm$label, "; write it in the formula.", call. = FALSE)
@@ -356,14 +432,24 @@ pm_sm_predict <- function(smooths, newdata, blocks = names(smooths$maps)) {
 ## "fs") has a copy of its base design per level, and when a level has too
 ## few distinct values the map is built from the base design (the same for
 ## every level).
-pm_sm_map <- function(sm, Xd, R, r = NULL) {
+pm_sm_map <- function(sm, Xd, R, r = NULL, j = 1L) {
   ok <- function(A) max(abs(as.matrix(Xd %*% A) - R)) <= 1e-8*max(1, max(abs(R)))
+  # the exact map of the smooth's own representation: block j's trans.A (lvis,
+  # pspline2d), or mgcv's trans.U/trans.D (one block); it holds off the data
+  # too, where a map solved on the data's rows need not (wide bases)
+  if (!is.null(r$trans.A) && length(r$trans.A) >= j) {
+    A <- as.matrix(r$trans.A[[j]])
+    if (nrow(A) == ncol(Xd) && ok(A)) return(A)
+  }
   if (!is.null(r$trans.U) && length(r$rand) == 1 && ncol(r$trans.U) == ncol(Xd)) {
     A <- t(t(r$trans.U)*r$trans.D)[, seq_len(ncol(R)), drop = FALSE]
     if (ok(A)) return(A)
   }
-  A <- tryCatch(qr.solve(Xd, R), error = function(e) NULL)
-  if (!is.null(A)) return(A)
+  # solved on the data's rows: unique only when the basis has full column rank there
+  if (qr(Xd)$rank == ncol(Xd)) {
+    A <- tryCatch(qr.solve(Xd, R), error = function(e) NULL)
+    if (!is.null(A) && ok(A)) return(A)
+  }
   if (inherits(sm, "fs.interaction") && !is.null(sm$Xb)) {
     nl <- length(sm$flev)
     q <- ncol(R) %/% nl
@@ -489,6 +575,8 @@ smooth.construct.user.smooth.spec <- function(object, data, knots) {
   }
   x <- lapply(object$term, function(v) data[[v]])
   B <- pm_user_basis_check(f, x, object$term, null)
+  object$pm_ends_ok <- attr(B, "ends_ok")
+  attr(B, "ends_ok") <- NULL
   N <- pm_user_null(x, null)
   object$X <- cbind(N, B)
   object$S <- list(diag(c(rep(0, ncol(N)), rep(1, ncol(B))), ncol(N) + ncol(B)))
@@ -589,10 +677,14 @@ pm_user_basis_check <- function(f, x, term, null) {
     nrm <- sqrt(colSums(M^2))
     qr(sweep(M, 2, ifelse(nrm > 0, nrm, 1), "/"), tol = 1e-7)$rank
   }
+  # Columns that are linearly dependent, or more columns than observations
+  # (a spatial basis on a grid with missing plots), are allowed: the penalty
+  # (iid coefficients) keeps the fit defined; lme4's Lambda'Z'Z Lambda + I is
+  # positive definite for any Z. The fixed part must not lie in the basis's
+  # span, which can be judged only when the basis leaves room for it on the data.
   rB <- rank_of(B)
-  if (rB < ncol(B)) fail("has linearly dependent columns (rank ", rB, " of ", ncol(B), "): remove the redundant ones.")
-  X <- cbind(pm_user_null(x, null), B)
-  if (rank_of(X) < ncol(X)) {
+  N <- pm_user_null(x, null)
+  if (ncol(N) && rB + ncol(N) <= n && rank_of(cbind(N, B)) < rB + ncol(N)) {
     # the constant in the basis's span: only null = "none" helps; the
     # straight line only: null = "constant"
     with_const <- rank_of(cbind(1, B)) < ncol(B) + 1
@@ -606,7 +698,8 @@ pm_user_basis_check <- function(f, x, term, null) {
     Be <- pm_user_basis_value(f, ends)
     nrow(Be) == 2 && ncol(Be) == ncol(B) && all(is.finite(Be))
   }, error = function(e) FALSE)
-  if (!ok) warning("The basis function of ", lab, " fails just beyond the ends of the data; slopes there ",
-                   "(semipred(deriv = )) need it: widen its range a little.", call. = FALSE)
+  # (a basis defined only at the data's points, e.g. a lookup on a field grid:
+  # recorded; semipred(deriv = ) says so when slopes are asked for)
+  attr(B, "ends_ok") <- ok
   B
 }

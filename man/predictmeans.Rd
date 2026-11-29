@@ -215,7 +215,8 @@ the check with few clusters. Within clusters the cases count: the trials of aggr
 case weights of \code{clmm} (\code{settings$df_cases}), so aggregated data and one row per case get the same
 df (counting rows rejected 0-2.6\% in simulations, counting trials 3.7-4.3\%). Trials assume binomial
 variation within clusters: with overdispersion the model leaves out they were too liberal (9.25\%, rows
-3.5\%). Count rows (\code{options(predictmeans.inner_outer_count = "rows")}, conservative) or add an
+3.5\%). Count rows (\code{options(predictmeans.inner_outer_count = "rows")}, conservative; as SAS GLIMMIX
+DDFM=CONTAIN) or add an
 observation-level random effect (\code{(1 | obs)}, whose df count rows) when the trials of a row are not
 independent (plants in a pot, animals in a pen) or the fit's Pearson test suggests overdispersion; the advice
 \code{overdispersion_trials} says so for the fit (p < 0.2). \code{"containment"} and \code{"between-within"} are also available for \code{glmer},
@@ -245,8 +246,10 @@ one-sided p-values; below \code{1 - conf_level}, the difference lies within the 
 \item{bias_adjust}{Adjust the back-transformed means (non-identity link or \code{trans}) to be means on the
 response scale: \code{TRUE} gives \eqn{E\,h(\eta + u)}, \eqn{u \sim N(0, \sigma^2)}, the mean over the
 random effects (and, for a transformed response of a linear model, the residual error), computed by
-Gauss-Hermite quadrature: \eqn{\exp(\eta + \sigma^2/2)} for a log, \eqn{\eta^2 + \sigma^2} for a square
-root. \code{"taylor"} gives the second-order approximation \eqn{h(\eta) + \sigma^2 h''(\eta)/2} (emmeans'
+Gauss-Hermite quadrature, checked by a second rule and by adaptive integration where they differ (a wide
+\eqn{\sigma}): \eqn{\exp(\eta + \sigma^2/2)} for a log, \eqn{\eta^2 + \sigma^2} for a square root, a
+probability for a logit or probit. Where the mean does not exist it stops: the back-transformation has a pole
+(a reciprocal, however far from \eqn{\eta}) or leaves its domain within 38 SDs. \code{"taylor"} gives the second-order approximation \eqn{h(\eta) + \sigma^2 h''(\eta)/2} (emmeans'
 \code{bias.adjust}), which is too low for a log when \eqn{\sigma} is large and off for a logit. The
 response-scale SEs follow by the delta method. \code{FALSE} (the default): the back-transformed mean is that
 of a unit with all random effects zero, or the median for a transformed response. For \code{clmm} fits with
