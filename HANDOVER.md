@@ -50,14 +50,10 @@ for each block: `dev/review-*.md` (decisions agreed, then code).
    it all under 2.0.0), or submit the resubmission state and bump `main` to
    2.1.0. Then win-builder R-devel (`devtools::check_win_devel()`), fill
    `cran-comments.md`, submit from the maintainer's computer.
-2. **Article notes left by the maintainer** (`vignettes/articles/tree-improvement.Rmd`,
-   example 5.2): `# check why diff` above Table 5.9 and `# check` above the site
-   means, and commented-out `geom_abline` code in 5.1 and 5.2: look into the
-   difference or remove them, as the maintainer decides.
-3. **Paper** (plan Part C): `dev/paper/outline.md` (design rules, evidence for
+2. **Paper** (plan Part C): `dev/paper/outline.md` (design rules, evidence for
    each default, SAS/Genstat checks, comparison with emmeans); journal to be
    chosen (JSS or The R Journal).
-4. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks
+3. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks
    tone and sends it.
 
 ## Done since the 2.0.0 release preparation (2026-11-24/26), by area
