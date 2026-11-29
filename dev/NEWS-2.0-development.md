@@ -3560,3 +3560,8 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   says why it was wanted (`pm_sp_unc_why()`: "unconditional = TRUE" when asked, "the default for generalized fits"
   otherwise; `unc` gains `asked`) and says it once, in settings and the `inference_fallback` advice: the message of
   `pm_sr_uncond()` is dropped. Snapshots unchanged. Test: `test-semipred.R`.
+* 2026-11-29 (block 2 review, finding 6, answered): GLMM default optimizer stays bobyqa (the maintainer's choice:
+  nloptwrap stopped short without a flag on the review's data, 2e-4 in logLik). The reviewer's 4-level binomial
+  took 3.5 s with bobyqa vs 0.9 s; on the timing data now in `dev/benchmarks-ci.R` and `dev/benchmarks.R`
+  (`semireg_gaussian`, `semireg_binomial`: s(x, by = f), 200 rows) bobyqa takes 0.25 s and nloptwrap 0.58 s
+  (6.7e-6 lower logLik), so CI now watches the GLMM fit time.

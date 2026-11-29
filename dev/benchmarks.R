@@ -62,3 +62,14 @@ cells <- data.frame(
   lmer_empty_main = tm(q(predictmeans(me, "nitro", plot = FALSE, prtnum = FALSE))),
   lm_permlist = tm(q(predictmeans(ml, "cyl:am", permlist = pl, plot = FALSE, prtnum = FALSE))))
 cat("\npredictmeans(), seconds:\n"); print(cells, row.names = FALSE)
+# semireg fits (review of block 2, 2026-11-29: GLMM default optimizer bobyqa)
+set.seed(3)
+ds <- data.frame(x = runif(200), f = gl(4, 50), g = gl(20, 10))
+ds$r <- rbinom(200, 10, plogis(sin(3 * ds$x) + as.numeric(ds$f)/4 + rnorm(20, sd = 0.4)[ds$g]))
+ds$y <- sin(3 * ds$x) + as.numeric(ds$f)/4 + rnorm(20, sd = 0.4)[ds$g] + rnorm(200, sd = 0.3)
+sr <- data.frame(
+  gaussian = tm(q(semireg(y ~ f + s(x, by = f) + (1 | g), data = ds))),
+  binomial_bobyqa = tm(q(semireg(cbind(r, 10 - r) ~ f + s(x, by = f) + (1 | g), data = ds, family = binomial))),
+  binomial_nloptwrap = tm(q(semireg(cbind(r, 10 - r) ~ f + s(x, by = f) + (1 | g), data = ds, family = binomial,
+                                    control = lme4::glmerControl(optimizer = "nloptwrap")))))
+cat("\nsemireg(), seconds:\n"); print(sr, row.names = FALSE)
