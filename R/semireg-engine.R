@@ -198,10 +198,14 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
   # settings, the result stored in the fit (@optinfo$conv$lme4: pm_check()
   # and the advice read it). A singular fit is reported by semireg's own
   # advice (smooth_linear, singular_fit), so lme4's message for it is off.
+  # The parameters are counted as lmer() and glmer() do: theta, plus beta for
+  # a GLMM (its second stage optimises both; review of block 2: counting
+  # theta only computed derivatives that checkConv() then ignored).
   n_fr <- nrow(lf$fr)
   cc <- control$checkConv
+  npar <- length(reTrms$theta) + if (gaus) 0L else ncol(lf$X)
   calc <- if (!is.null(control$calc.derivs)) isTRUE(control$calc.derivs) else
-    !is.null(cc) && n_fr < cc$check.conv.nobsmax && length(reTrms$theta) < cc$check.conv.nparmax
+    !is.null(cc) && n_fr < cc$check.conv.nobsmax && npar < cc$check.conv.nparmax
   conv <- function(devfun, opt) {
     if (!calc || is.null(cc)) return(NULL)
     rho <- environment(devfun)
@@ -211,14 +215,20 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
     do.call(lme4::checkConv, a[intersect(names(a), names(formals(lme4::checkConv)))])
   }
   dfl <- list(fr = lf$fr, X = lf$X, reTrms = reTrms, start = reTrms$theta, drop.unused.levels = drop_unused_levels)
+  # GLMMs: the optimizer of each stage (glmerControl() holds two, lmerControl()
+  # one for both), and glmerControl()'s PIRLS and stage-2 settings, as glmer()
+  if (!gaus && inherits(control, "glmerControl")) dfl$control <- control
+  opt_k <- function(k) control$optimizer[[min(k, length(control$optimizer))]]
   glmm_fit <- function(fam) {
     dfl$family <- fam
     devfun <- do.call(lme4::mkGlmerDevfun, dfl)
-    opt <- lme4::optimizeGlmer(devfun, start = start, verbose = verbose, optimizer = control$optimizer,
+    opt <- lme4::optimizeGlmer(devfun, start = start, verbose = verbose, optimizer = opt_k(1),
                                control = control$optCtrl, ...)
     devfun <- lme4::updateGlmerDevfun(devfun, dfl$reTrms)
-    opt <- lme4::optimizeGlmer(devfun, stage = 2, start = start, verbose = verbose, optimizer = control$optimizer,
-                               control = control$optCtrl, calc.derivs = calc, ...)
+    opt <- lme4::optimizeGlmer(devfun, stage = 2, start = start, verbose = verbose, optimizer = opt_k(2),
+                               control = control$optCtrl, calc.derivs = calc,
+                               restart_edge = inherits(control, "glmerControl") && isTRUE(control$restart_edge),
+                               boundary.tol = if (is.null(control$boundary.tol)) 1e-5 else control$boundary.tol, ...)
     lme4::mkMerMod(environment(devfun), opt, reTrms, lf$fr, mc, lme4conv = conv(devfun, opt))
   }
   # GLMMs: a builder of the stage-1 deviance (a function of theta, with beta

@@ -93,7 +93,7 @@
 #' @param data A data frame or list containing the model response variable and covariates required by the formula. By default the variables are taken from environment(formula), typically the environment from which semireg is called.
 #' @param family A GLM family (see \code{\link{family}}); \code{NULL} (the default) is gaussian.
 #' @param REML Logical scalar - Should the estimates be chosen to optimize the REML criterion (as opposed to the log-likelihood)?
-#' @param control A list (of correct class, resulting from lmerControl() or glmerControl() respectively) containing control parameters, including the nonlinear optimizer to be used and parameters to be passed through to the nonlinear optimizer, see the *lmerControl documentation for details. The default is \code{lmerControl(optimizer = "nloptwrap")} (\code{"bobyqa"} in 1.x) for gaussian fits and \code{lmerControl(optimizer = "bobyqa")} for generalized fits; its \code{checkConv} settings are used for lme4's convergence check.
+#' @param control A list (of correct class, resulting from lmerControl() or glmerControl() respectively) containing control parameters, including the nonlinear optimizer to be used and parameters to be passed through to the nonlinear optimizer, see the *lmerControl documentation for details. The default is \code{lmerControl(optimizer = "nloptwrap")} (\code{"bobyqa"} in 1.x) for gaussian fits and \code{glmerControl(optimizer = "bobyqa")} (bobyqa in both stages) for generalized fits. A generalized fit also takes \code{lmerControl()} (its one optimizer for both stages). The \code{checkConv} settings are used for lme4's convergence check, with the number of parameters counted as \code{glmer()} does (variance parameters, plus fixed effects for generalized fits).
 #' @param start Starting values, as for \code{lmer} or \code{glmer}.
 #' @param verbose Passed on to the lme4 fitting functions.
 #' @param drop_unused_levels By default unused levels are dropped from factors before fitting. For some smooths involving factor variables you might want to turn this off. Only do so if you know what you are doing.
@@ -278,10 +278,15 @@ pm_semireg_lme4 <- function(formula, data, family = NULL, REML = TRUE,
     if (!inherits(family, "family")) stop("unknown family type")
     gaus <- family$family == "gaussian" && family$link == "identity"
   }  
-  # generalized fits: bobyqa unless the user gives 'control' (review-semireg-2
-  # F1): with nloptwrap, lme4's convergence check failed on 2 of 4 test GLMMs
-  # (one stopped 6e-6 short in logLik); bobyqa passed both at similar speed
-  if (!gaus && missing(control)) control <- lmerControl(optimizer = "bobyqa")
+  # generalized fits: bobyqa in both stages unless the user gives 'control'
+  # (review-semireg-2 F1): with nloptwrap, lme4's convergence check failed on
+  # 2 of 4 test GLMMs (one stopped 6e-6 short in logLik); bobyqa passed both.
+  # glmerControl(), so that the convergence check has glmer's limits
+  if (!gaus && missing(control)) control <- lme4::glmerControl(optimizer = "bobyqa")
+  if (!inherits(control, "merControl"))
+    stop("'control' must come from lme4::lmerControl() or lme4::glmerControl().", call. = FALSE)
+  if (gaus && inherits(control, "glmerControl"))
+    stop("a gaussian fit takes 'control = lme4::lmerControl()', not glmerControl().", call. = FALSE)
 
   lmerc <- mc                         # the call to lmer / glmer
   lmerc[[1]] <- if (gaus) as.name("lmer") else as.name("glmer")

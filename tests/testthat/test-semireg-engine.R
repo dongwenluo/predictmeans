@@ -381,3 +381,22 @@ test_that("semireg() refits count an offset() term once (anova(), varcomp(), upd
   expect_error(update(m$semer, o2 ~ .), "only changes the random part")
   expect_error(update(m$semer, ~ . - (1 | g) - (1 | h) - (1 | s_x)), "no random term")
 })
+
+test_that("semireg() GLMMs: convergence check with glmer's parameter count; glmerControl() taken", {
+  skip_on_cran()
+  set.seed(3)
+  d <- data.frame(x = runif(200), f = gl(4, 50), g = gl(20, 10))
+  d$r <- rbinom(200, 10, plogis(sin(3 * d$x) + as.numeric(d$f) / 4 + rnorm(20, sd = 0.4)[d$g]))
+  # 5 variance parameters + 8 fixed effects: more than lmerControl()'s 10, so
+  # before the check was skipped (NULL) after the derivatives were computed
+  m <- semireg(cbind(r, 10 - r) ~ f + s(x, by = f) + (1 | g), data = d, family = binomial)
+  expect_identical(m$semer@optinfo$conv$lme4, list())
+  expect_s3_class(m$refit$control, "glmerControl")
+  # glmerControl()'s two optimizers (bobyqa, Nelder_Mead) reach the same fit
+  m2 <- semireg(cbind(r, 10 - r) ~ f + s(x, by = f) + (1 | g), data = d, family = binomial,
+                control = lme4::glmerControl())
+  expect_equal(as.numeric(logLik(m2$semer)), as.numeric(logLik(m$semer)), tolerance = 1e-6)
+  expect_error(semireg(cbind(r, 10 - r) ~ s(x) + (1 | g), data = d, family = binomial, control = list()),
+               "must come from lme4::lmerControl")
+  expect_error(semireg(r ~ s(x) + (1 | g), data = d, control = lme4::glmerControl()), "gaussian fit takes")
+})

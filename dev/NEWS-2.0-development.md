@@ -3538,3 +3538,11 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   fixed terms, intercept or offsets (`pm_sr_fixed_key()`, `R/semireg.R`; before, `~ . - z` returned the unchanged
   model once `.` was expanded) and when no random term would be left (was an lm list). Test:
   `test-semireg-engine.R`.
+* 2026-11-29 (block 2 review, findings 3 and 8): GLMM default control `glmerControl(optimizer = "bobyqa")` (same
+  optimizer in both stages, glmer's `check.conv.nparmax` 20); derivatives and `checkConv()` gated on theta + beta
+  as `glmer()` (before: gated on theta, so with lmerControl's limit 10 the derivatives were computed and the
+  check returned NULL for e.g. a 4-level `s(x, by = f)` binomial); `glmerControl()` taken: one optimizer per
+  stage, its PIRLS settings (`mkGlmerDevfun(control =)`), `restart_edge`/`boundary.tol` in stage 2 (before: any
+  glmerControl() stopped with "'length = 2' in coercion to 'logical(1)'"); `control` not from lme4's control
+  functions, or glmerControl() for a gaussian fit, stops plainly. Snapshots unchanged. Test:
+  `test-semireg-engine.R`.

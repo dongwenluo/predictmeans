@@ -18,7 +18,7 @@ semireg(formula, data, family = NULL, REML = TRUE,
 
 \item{REML}{Logical scalar - Should the estimates be chosen to optimize the REML criterion (as opposed to the log-likelihood)?}
 
-\item{control}{A list (of correct class, resulting from lmerControl() or glmerControl() respectively) containing control parameters, including the nonlinear optimizer to be used and parameters to be passed through to the nonlinear optimizer, see the *lmerControl documentation for details. The default is \code{lmerControl(optimizer = "nloptwrap")} (\code{"bobyqa"} in 1.x) for gaussian fits and \code{lmerControl(optimizer = "bobyqa")} for generalized fits; its \code{checkConv} settings are used for lme4's convergence check.}
+\item{control}{A list (of correct class, resulting from lmerControl() or glmerControl() respectively) containing control parameters, including the nonlinear optimizer to be used and parameters to be passed through to the nonlinear optimizer, see the *lmerControl documentation for details. The default is \code{lmerControl(optimizer = "nloptwrap")} (\code{"bobyqa"} in 1.x) for gaussian fits and \code{glmerControl(optimizer = "bobyqa")} (bobyqa in both stages) for generalized fits. A generalized fit also takes \code{lmerControl()} (its one optimizer for both stages). The \code{checkConv} settings are used for lme4's convergence check, with the number of parameters counted as \code{glmer()} does (variance parameters, plus fixed effects for generalized fits).}
 
 \item{start}{Starting values, as for \code{lmer} or \code{glmer}.}
 
