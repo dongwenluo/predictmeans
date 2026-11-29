@@ -105,6 +105,10 @@ shows 1.1.1 and 2.0 code side by side.
   (`inference_fallback`) says what fell back, also when Satterthwaite df could not be computed at some points
   (normal limits there; also named in `df_method`).
 
+* `update()` of a gaussian `semireg()` fit's `$semer` (a new random part, as `lmerTest::ranova()`; also used by
+  `varcomp(test = TRUE)` on `fit$semer`) refitted without the prior weights and offset, and ignored `.` in the
+  new formula. It now keeps both and the fit's control, and `~ . - (1 | h)` works.
+
 * `bias_adjust = TRUE` with a wide random variation (e.g. a logit with `sigma = 5`) could give probabilities below
   0: when two quadrature rules disagreed, the second-order formula was used with a warning. The mean is now found by
   adaptive integration (equal to `integrate()` to 1e-10, also for a log with a wide SD), and it stops when no mean

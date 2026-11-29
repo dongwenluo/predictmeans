@@ -332,3 +332,19 @@ test_that("a fit read back from a file: deviance function rebuilt from R data (r
   expect_equal(predictmeans(back2, "f")$means, p0, tolerance = 0)
   expect_equal(as.data.frame(varcomp(back2)), as.data.frame(v0), tolerance = 0)
 })
+
+test_that("update() of a gaussian fit keeps weights, offset and the smooth bases (before: dropped)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(x = runif(80), g = factor(rep(1:8, 10)), h = factor(rep(1:4, 20)))
+  d$y <- sin(3*d$x) + rnorm(8)[d$g]*0.5 + rnorm(80, sd = 0.3)
+  d$w <- runif(80, 0.5, 2); d$o <- rnorm(80, sd = 0.1)
+  q <- function(e) suppressMessages(suppressWarnings(e))
+  f <- q(semireg(y ~ s(x) + (1 | g) + (1 | h), data = d, weights = w, offset = o))
+  ll <- function(m) as.numeric(logLik(m))
+  ref <- q(semireg(y ~ s(x) + (1 | g), data = d, weights = w, offset = o))
+  expect_equal(ll(q(update(f$semer, ~ . - (1 | h)))), ll(ref), tolerance = 1e-6)              # was -48.2 vs -25.9
+  expect_equal(ll(q(update(f$semer, y ~ x + (1 | s_x) + (1 | g)))), ll(ref), tolerance = 1e-6)  # written in full
+  expect_equal(ll(q(update(f$semer, ~ . - (1 | s_x)))),
+               ll(q(lme4::lmer(y ~ x + (1 | g) + (1 | h), data = d, weights = w, offset = o))), tolerance = 1e-6)
+})

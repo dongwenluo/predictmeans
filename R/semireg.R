@@ -349,23 +349,22 @@ update.semerMod <- function(object, formula = NULL, ...) {
     formula <- stats::as.formula(if (length(formula) == 3) paste(formula[2], formula[1], formula[3])
                                  else paste(formula, collapse = " "))
   # the response and the fixed part from the original formula, only the
-  # random terms from the new one
-  f <- info$formula
+  # random terms from the new one: smooth terms (1 | name) kept with their
+  # bases, the others as written. The refit is pm_sr_refit()'s (R/semireg-anova.R),
+  # with the fit's prior weights, offset and control (before: weights and
+  # offset were dropped, so a weighted fit was refitted unweighted; found in
+  # review-semireg-2 C1)
+  # ('.' stands for the fit's formula, as in update(): ~ . - (1 | h))
+  formula <- stats::update.formula(info$formula, formula)
   bars <- pm_findbars(formula)
   bar_grp <- vapply(bars, function(b) paste(all.vars(b[[3]]), collapse = ":"), character(1))
   sm_names <- names(info$smoothZ)
-  keep <- intersect(sm_names, bar_grp)
   other <- bars[!bar_grp %in% sm_names]
-  fixed <- pm_nobars(f)
-  e <- new.env(parent = asNamespace("predictmeans"))
-  rhs <- paste(c(paste(deparse(fixed[[3]], width.cutoff = 500L), collapse = " "),
-                 vapply(other, function(b) paste0("(", paste(deparse(b, width.cutoff = 500L), collapse = " "), ")"),
-                        character(1))), collapse = " + ")
-  f_new <- stats::as.formula(paste(paste(deparse(f[[2]]), collapse = ""), "~", rhs), env = e)
-  e$sr_data <- info$data
-  e$sr_Z <- info$smoothZ[keep]
-  cl <- call("pm_semireg_lme4", formula = f_new, data = quote(sr_data), smoothZ = quote(sr_Z), REML = info$REML,
-             predict_info = FALSE)
-  fit <- suppressMessages(suppressWarnings(eval(cl, e)))
-  if (is.list(fit) && !is.null(fit$semer)) fit$semer else fit
+  off <- object@resp$offset
+  r <- list(engine = "lme4", formula = info$formula, data = info$data, smoothZ = info$smoothZ, family = NULL,
+            REML = info$REML, control = info$control, weights = object@resp$weights,
+            offset = if (any(off != 0)) off)
+  pm_sr_refit(list(refit = r), drop = setdiff(sm_names, bar_grp),
+              random = vapply(other, function(b) paste0("(", paste(deparse(b, width.cutoff = 500L), collapse = " "), ")"),
+                              character(1)))
 }

@@ -3515,3 +3515,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 * 2026-11-29 (review-semireg-2 H): the nine semireg simulation scripts in `dev/` run on the 2.0 API (removed
   arguments replaced, 2.0 tables, `pm_vc_test(method = "auto")`), report failed data sets instead of hiding them,
   and were smoke-tested with two replications each (`dev/sim-semireg-smoke.md`).
+* 2026-11-29 (found in review-semireg-2 C1): `update.semerMod()` (`R/semireg.R`) refits through `pm_sr_refit()`
+  with the fit's weights, offset and control (before: its own refit without them, logLik -48.2 vs -25.9 on the
+  test data) and expands `.` by `update.formula()`. Snapshots unchanged. Test: `test-semireg-engine.R` (vs direct
+  weighted fits and `lmer()`).
