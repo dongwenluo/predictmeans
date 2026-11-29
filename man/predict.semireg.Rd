@@ -15,14 +15,15 @@
 )
 }
 \arguments{
-\item{object}{A \code{semireg()} or \code{semireg_tmb()} fit (made with \code{predict_info = TRUE}).}
+\item{object}{A \code{semireg()} or \code{semireg_tmb()} fit.}
 
 \item{newdata}{A data frame with the variables of the fixed part and of the smooths; default: the data of
 the fit.}
 
 \item{type}{\code{"link"} (the linear predictor), \code{"response"} (the inverse link of it; an identity
-link gives the same), or \code{"lpmatrix"}: the matrix \code{[X, Z]} whose product with
-\code{attr(, "coef")} (fixed effects, then the predicted smooth coefficients) is the linear predictor
+link gives the same), or \code{"lpmatrix"}: the (sparse) matrix \code{[X, Z]} whose product with
+\code{attr(, "coef")} (fixed effects, then the predicted smooth coefficients; \code{as.numeric()} of the
+product) is the linear predictor
 without the offset (\code{attr(, "offset")}).}
 
 \item{se.fit}{Return standard errors as well (a list with \code{fit} and \code{se.fit}). On the response

@@ -650,6 +650,7 @@ pm_sp_result <- function(opt, ds, cv, tb, deriv) {
                                     "(the correction, ", pm_sp_unc_why(ds$des$unc), ", is not available for this fit)")
                                   else "conditional on the smoothing parameters",
                                 deriv = deriv, unconditional = cv$unc, boundary = !is.null(opt$boundary),
+                                bias_adjust = cv$bt$sd,       # (the SD averaged over; one per point with slopes)
                                 # a simultaneous band holds over these points only (the grid or 'at')
                                 band_points = if (opt$simultaneous) tb$band_points,
                                 fallback = pm_sp_fallback(ds$des$unc, cv$unc, tb$df_fallback),

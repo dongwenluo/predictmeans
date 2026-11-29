@@ -3598,3 +3598,25 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   its mean) = semipred's means to 1e-10; band points 15 (3 curves x 5) and 5 (contr). Snapshots: only the new
   `band_points` setting differs. Deferred: predictions with a group's fitted random effects (`re_form`-like;
   needs new-level and term rules; cross-validation within observed groups), noted in `dev/review-semireg-2.md`.
+* 2026-11-29 (block 3 Rule no. 1 review, 12 findings): (1) random-slope designs rebuilt from the frame's
+  `predvars` (`pm_bias_lhs()`, `R/response-scale.R`: each frame variable as its column for matching, as its
+  predvars for new rows), so `scale(x)`, `poly(x, 2)`, `ns(x)` slopes use the fit's centring, coefficients and
+  knots (before: NaN for scale() on one grid row, poly 10% off); = hand values to 1e-10. (2) `predict.semireg(type =
+  "response")`: the link decides, not the family (gaussian log of semireg_tmb() gave link values); = semipred.
+  (3) `predictmeans()` of semireg fits: `trans`, `bias_adjust`, `sigma` passed to `pm_semireg_means()` through
+  `pm_cov_back()` (as semipred), `average = "response"` stops (before: all ignored silently, older than the
+  block). (4) advice `bias_ratio` (`pm_advice_bias_ratio()`; predictmeans, covariatemeans, semipred, semireg means)
+  when the SD differs between means: the pairs' ratio is a typical cluster's; help of covariatemeans corrected.
+  (5) `average = "response"` with slopes: `settings$bias_adjust` NA (each grid cell its own SD). (6) help and
+  comments: glmmTMB us/diag/ar1/cs/rr are computed; sigma needed for lme slopes, ou/exp/gau/mat and slope
+  variables not in the fixed part; `pm_advice_slopes()` checks that too (terms carry `vars`). (7) `predict()`: NA
+  in a smooth covariate gives NA (smooths on complete rows). (8) help/stop no longer cite the defunct
+  `predict_info`. (9) curves record the SD (`pm_cov_back()$sd` -> `settings$bias_adjust`). (12) the prediction
+  design is sparse (`lpmatrix` a sparse Matrix; `as.numeric()` of its product). Answered, not changed: (10)
+  poisson/Gamma conditional SEs 3-4.5% below `mgcv::gam(REML)`: predict = semipred to 1e-15, the gap is the
+  fit (Laplace ML of lme4/TMB vs gam's PQL-REML), not the prediction; (11) `pm_bias_re_terms()` runs 2-3 times
+  per call (0.001 s each): left. Also: `dev/snapshot-semipred.R` translated calls only when `semipred()` had
+  `conf.level` (renamed `conf_level` on 2026-11-23), so 15 of its 16 calls recorded errors since then (the
+  semireg snapshot's semipred calls kept checking); fixed, and the pre-block build vs now are equal apart from
+  the new settings (`bias_adjust`, `band_points`). Snapshots predictmeans, covariatemeans, semireg, semipred:
+  equal at tolerance 0 apart from those fields. Tests: `test-bias-adjust.R`, `test-semipred.R`.

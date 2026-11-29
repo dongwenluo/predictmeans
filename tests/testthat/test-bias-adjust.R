@@ -138,3 +138,59 @@ test_that("bias_adjust averages over random slopes and random curves row by row 
   mt2 <- suppressMessages(lme4::glmer(k ~ f + x + (1 + t | g), data = d, family = poisson))
   expect_error(predictmeans(mt2, "f", bias_adjust = TRUE), "not in the reference grid")
 })
+
+test_that("bias_adjust review of block 3: transformed slope variables, semireg means, settings, ratio advice", {
+  skip_on_cran()
+  set.seed(3)
+  d <- expand.grid(rep = 1:8, g = factor(1:30), trt = factor(c("a", "b")))
+  d$x <- runif(nrow(d), 10, 14)
+  u0 <- rnorm(30, sd = 0.8); u1 <- rnorm(30, sd = 0.4)
+  d$y <- rpois(nrow(d), exp(-0.5 + 0.5 * (d$trt == "b") + 0.3 * (d$x - 12) + u0[d$g] + u1[d$g] * (d$x - 12)))
+  # scale() in the slope: the fit's centring and scaling, not the grid's (before: NaN on one grid row)
+  m1 <- suppressMessages(lme4::glmer(y ~ trt + scale(x) + (1 + scale(x) | g), family = poisson, data = d))
+  S <- as.matrix(lme4::VarCorr(m1)$g)
+  zs <- (mean(d$x) - mean(d$x)) / stats::sd(d$x)
+  p1 <- predictmeans(m1, "trt", bias_adjust = TRUE)
+  expect_equal(p1$means$response, exp(p1$means$estimate + (S[1, 1] + 2 * S[1, 2] * zs + S[2, 2] * zs^2) / 2),
+               tolerance = 1e-10)
+  c1 <- covariatemeans(m1, "trt", "x", at = c(10.5, 13.5), bias_adjust = TRUE)
+  zx <- (c1$means$x - mean(d$x)) / stats::sd(d$x)
+  v1 <- S[1, 1] + 2 * S[1, 2] * zx + S[2, 2] * zx^2
+  expect_equal(c1$means$response, exp(c1$means$estimate + v1 / 2), tolerance = 1e-10)
+  expect_equal(c1$settings$bias_adjust, sqrt(v1))                 # the SD of each point is recorded
+  # poly() in the slope: its coefficients from the fit
+  m2 <- suppressWarnings(suppressMessages(lme4::glmer(y ~ trt + poly(x, 2) + (1 + poly(x, 2) | g), family = poisson,
+                                                       data = d)))
+  c2 <- covariatemeans(m2, "trt", "x", at = c(10.5, 13.5), bias_adjust = TRUE)
+  Z <- cbind(1, stats::predict(stats::poly(d$x, 2), c2$means$x))
+  S2 <- as.matrix(lme4::VarCorr(m2)$g)
+  expect_equal(c2$means$response, exp(c2$means$estimate + rowSums((Z %*% S2) * Z) / 2), tolerance = 1e-10)
+  # random slope on a factor that is averaged over: the pairs' ratio is a typical cluster's (advice), and
+  # average = "response" records no single SD
+  d$h <- factor(rep(1:2, length.out = nrow(d)))
+  m3 <- suppressMessages(lme4::glmer(y ~ trt + h + (1 + h | g), family = poisson, data = d))
+  p3 <- predictmeans(m3, "trt:h", bias_adjust = TRUE, pairwise = TRUE)
+  expect_length(unique(p3$settings$bias_adjust), 2)
+  expect_true("bias_ratio" %in% advice(p3)$id)
+  expect_true(is.na(predictmeans(m3, "trt", bias_adjust = TRUE, average = "response")$settings$bias_adjust))
+  expect_false("bias_ratio" %in% advice(predictmeans(m3, "trt:h", pairwise = TRUE))$id)
+  # a slope variable not in the fixed part: the advice asks for sigma, as the stop does
+  d$t <- rnorm(nrow(d))
+  m4 <- suppressMessages(lme4::glmer(y ~ trt + (1 + t | g), family = poisson, data = d))
+  expect_true(predictmeans:::pm_advice_slopes(m4))
+  expect_false(predictmeans:::pm_advice_slopes(m1))
+  # predictmeans() of a semireg fit: bias_adjust, sigma and trans used (before: ignored without a word)
+  e <- data.frame(x = runif(300), f = gl(2, 150), g = gl(30, 10))
+  e$k <- rpois(300, exp(0.5 + sin(3 * e$x) + 0.3 * (e$f == "2") + rnorm(30, sd = 0.4)[e$g]))
+  fs <- semireg(k ~ f + s(x) + (1 | g), data = e, family = poisson)
+  s2 <- as.data.frame(lme4::VarCorr(fs$semer))
+  s2 <- s2$vcov[s2$grp == "g"]
+  p0 <- predictmeans(fs, "f")
+  pa <- predictmeans(fs, "f", bias_adjust = TRUE)
+  expect_equal(pa$means$response, exp(pa$means$estimate + s2 / 2), tolerance = 1e-10)
+  expect_equal(pa$settings$bias_adjust, sqrt(s2))
+  expect_equal(predictmeans(fs, "f", bias_adjust = TRUE, sigma = 0.5)$means$response,
+               exp(p0$means$estimate + 0.125), tolerance = 1e-10)
+  expect_null(predictmeans(fs, "f", trans = I)$means$response)
+  expect_error(predictmeans(fs, "f", average = "response"), "not yet available for semireg")
+})

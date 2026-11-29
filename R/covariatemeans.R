@@ -88,11 +88,13 @@
 #'   instead (for a mixed model: averaged over the clusters), computed over the variation on the model scale:
 #'   the residual variance for a transformed response plus the variances of the random intercepts, plus for random
 #'   slopes of \code{glmer} and \code{glmmTMB} fits \eqn{z'\Sigma z} at each point of the line (\eqn{z = (1, x)}
-#'   for \code{(1 + x | g)}), or \code{sigma^2} when \code{sigma} is given (needed with random slopes of
-#'   \code{lme} fits and covariance structures). It is exact (for a log the factor
+#'   for \code{(1 + x | g)}; also glmmTMB's \code{us()}, \code{ar1()}, ... terms), or \code{sigma^2} when
+#'   \code{sigma} is given (needed with random slopes of \code{lme} fits, glmmTMB's \code{ou()}, \code{exp()},
+#'   \code{gau()}, \code{mat()} terms and slope variables not in the fixed part). It is exact (for a log the factor
 #'   \eqn{exp(\sigma^2/2)}, for a square root \eqn{+ \sigma^2}); \code{"taylor"} is the second-order formula of
-#'   emmeans. Use it for totals and expected amounts; ratios and tests do not need it. The limits treat the
-#'   variance as known. With \code{contr} the response-scale difference is that of the adjusted lines.
+#'   emmeans. Use it for totals and expected amounts; ratios and tests do not need it while the SD is the same for
+#'   all points (with random slopes it is not: the ratio of two adjusted lines then differs from \code{ratio}, the
+#'   ratio of a typical cluster). The SD is in \code{settings$bias_adjust}. The limits treat the variance as known. With \code{contr} the response-scale difference is that of the adjusted lines.
 #' @section Comparing two lines:
 #' Whether the bands of two lines overlap does not say whether the lines differ: the lines are estimated from
 #' the same model and are correlated. The band of their difference does, and it is computed from the contrast
@@ -358,6 +360,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
                                 pm_curve_back_label(model, trans_arg, bt), vcov_adjust = isTRUE(inf$vcov_adjust),
                                 vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
                                 response = pm_cov_response(model, trans_arg, bt),
+                                bias_adjust = if (!is.null(bt)) bt$sd,
                                 df_cases = pm_df_cases(inf, user = !is.null(Df_arg) && !all(Df_arg %in% c("NULL", ""))))
   out <- pm_curve_result(means = means_tab, settings = settings, legacy = list(plt = FALSE, pred_df = pltdf))
   attr(out, "plot_data") <- plot_data
@@ -438,7 +441,8 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
                                                                       F.ratio = test[["F"]], p.value = test[["p.value"]]),
                                 vcov_adjust = isTRUE(inf$vcov_adjust),
                                 vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
-                                response = pm_cov_response(model, trans, bt), contr_scale = contr_scale)
+                                response = pm_cov_response(model, trans, bt), contr_scale = contr_scale,
+                                bias_adjust = bt$sd)
   out <- pm_curve_result(pairs = pairs, settings = settings,
                          legacy = list(plt = FALSE, pred_df = out, test = test, significant = res$significant))
   pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model), error = function(e) NULL))
@@ -529,7 +533,9 @@ pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude
       d <- rows_only(dv)
     }
   }
-  list(h = h, d = d, kind = kind, link_scale = link_scale, adjusted = ba, hv = hv, dv = dv, v = v)
+  # sd: the SD averaged over (settings$bias_adjust): one, or one per row; NA when not adjusted
+  sd <- if (!ba) NA_real_ else if (!is.null(v)) sqrt(v) else sqrt(bs$s2)
+  list(h = h, d = d, kind = kind, link_scale = link_scale, adjusted = ba, hv = hv, dv = dv, v = v, sd = sd)
 }
 
 ## The difference between two curves a and b at the values x, the one

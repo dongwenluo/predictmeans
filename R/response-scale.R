@@ -89,13 +89,18 @@ pm_bias_sigma2 <- function(model, link_scale, exclude = NULL, smooths = NULL) {
 ## the model matrix of its left-hand side (1 + x, 0 + x, a factor; the factor
 ## levels and contrasts of the fit); a random curve (s(x) | g) of a semireg
 ## fit has the curve's basis (PredictMat() of its smooth times its map) with
-## Sigma = its variance times I. A covariance structure (ar1(), us() of
-## glmmTMB, ...) or a term whose design cannot be rebuilt stops: give 'sigma'.
+## Sigma = its variance times I. glmmTMB structures whose VarCorr() is the
+## covariance of the term's columns (us, diag, ar1, cs, rr) are read the same
+## way; a term whose design cannot be rebuilt (ou(), exp(), gau(), mat() on
+## numFactor coordinates) stops: give 'sigma'.
 pm_bias_re_terms <- function(model, exclude = NULL, smooths = NULL) {
   tmb <- inherits(model, "glmmTMB")
   vc <- if (tmb) glmmTMB::VarCorr(model)$cond else lme4::VarCorr(model)
   f <- if (tmb) stats::formula(model, component = "cond") else stats::formula(model)
   fr <- if (tmb) model$frame else stats::model.frame(model)
+  tt <- attr(fr, "terms")
+  pv <- list(vars = as.list(attr(tt, "variables"))[-1], pred = as.list(attr(tt, "predvars"))[-1])
+  if (length(pv$pred) != length(pv$vars)) pv$pred <- pv$vars
   bars <- pm_findbars(f)
   bar_grp <- vapply(bars, function(b) paste(deparse(b[[3]], width.cutoff = 500L), collapse = " "), "")
   used <- rep(FALSE, length(bars))
@@ -124,33 +129,40 @@ pm_bias_re_terms <- function(model, exclude = NULL, smooths = NULL) {
       s2 <- s2 + S[1, 1]
       next
     }
-    # the bar of this term: its group, its columns (the first unused one)
+    # the bar of this term: its group, its columns (the first unused one).
+    # Its left-hand side is read through the frame: each frame variable
+    # (x, scale(x), poly(x, 2)) as its column for matching, and as its
+    # 'predvars' (the fit's centring, poly coefficients, knots) for new rows,
+    # so that a transformation is not recomputed on the reference grid
+    # (review of block 3: scale() gave NaN on one grid row)
     g0 <- if (g %in% bar_grp) g else sub("\\.[0-9]+$", "", g)    # lme4 names a second term of g "g.1"
     k <- which(bar_grp == g0 & !used)
     hit <- NA_integer_
     for (j in k) {
-      lhs <- stats::as.formula(call("~", bars[[j]][[2]]))
-      mm <- tryCatch(colnames(stats::model.matrix(lhs, fr)), error = function(e) NULL)
-      if (identical(mm, cn)) { hit <- j; break }
+      mm <- tryCatch(colnames(stats::model.matrix(pm_bias_lhs(bars[[j]][[2]], pv, "column"), fr)),
+                     error = function(e) NULL)
+      if (identical(gsub("`", "", mm), cn)) { hit <- j; break }
     }
     if (is.na(hit)) fail(g)
     used[hit] <- TRUE
-    lhs <- stats::as.formula(call("~", bars[[hit]][[2]]))
-    tl <- stats::terms(lhs)
-    vars <- all.vars(lhs)
-    xlev <- lapply(fr[intersect(vars, names(fr))], function(v) if (is.factor(v)) levels(v) else
-      if (is.character(v)) sort(unique(v)))
-    xlev <- xlev[!vapply(xlev, is.null, logical(1))]
-    ctr <- attr(stats::model.matrix(lhs, fr), "contrasts")
+    lhs_col <- pm_bias_lhs(bars[[hit]][[2]], pv, "column")
+    lhs_new <- pm_bias_lhs(bars[[hit]][[2]], pv, "predvars", env = environment(f))   # (poly(), ns() found there)
+    vars <- all.vars(lhs_new)
+    fac <- vapply(fr, function(v) is.factor(v) || is.character(v), logical(1))
+    xlev <- lapply(fr[fac & names(fr) %in% vars], function(v) if (is.factor(v)) levels(v) else sort(unique(v)))
+    ctr <- attr(stats::model.matrix(lhs_col, fr), "contrasts")
     terms[[length(terms) + 1L]] <- local({
-      tl <- tl; xlev <- xlev; ctr <- ctr; cn <- cn; vars <- vars; g <- g
-      list(name = g, Sigma = S, z = function(nd) {
+      tl <- stats::terms(lhs_new); xlev <- xlev; ctr <- ctr; cn <- cn; vars <- vars; g <- g
+      list(name = g, Sigma = S, vars = vars, z = function(nd) {
         miss <- setdiff(vars, names(nd))
         if (length(miss)) stop("bias_adjust: the random slope variable(s) ", paste(miss, collapse = ", "), " of '", g,
                                "' are not in the reference grid (add them to the fixed part, or give 'sigma').",
                                call. = FALSE)
         m <- stats::model.frame(tl, nd, xlev = xlev, na.action = stats::na.pass)
-        stats::model.matrix(tl, m, contrasts.arg = ctr)[, cn, drop = FALSE]
+        Z <- stats::model.matrix(tl, m, contrasts.arg = ctr)
+        if (ncol(Z) != length(cn)) stop("internal: bias_adjust could not rebuild the design of '", g, "'.", call. = FALSE)
+        colnames(Z) <- cn                         # (same columns in the same order as the fit's term)
+        Z
       })
     })
   }
@@ -164,6 +176,23 @@ pm_bias_needs_grid <- function(model, bias_adjust, sigma, exclude = NULL, smooth
   on <- isTRUE(bias_adjust) || identical(bias_adjust, "taylor")
   if (!on || !is.null(sigma) || !(inherits(model, "merMod") || inherits(model, "glmmTMB"))) return(FALSE)
   isTRUE(tryCatch(length(pm_bias_re_terms(model, exclude, smooths)$terms) > 0, error = function(e) FALSE))
+}
+
+## The left-hand side of a random term (1 + x, 1 + scale(x)) as a one-sided
+## formula, its frame variables replaced by their column names in the frame
+## ("column") or by the fit's 'predvars' ("predvars": scale(x, center = ,
+## scale = ), poly(x, 2, coefs = ), ns(x, knots = ...)). pv: the frame's
+## variables and predvars (pm_bias_re_terms()).
+pm_bias_lhs <- function(e, pv, how = c("column", "predvars"), env = baseenv()) {
+  how <- match.arg(how)
+  keys <- vapply(pv$vars, function(v) paste(deparse(v, width.cutoff = 500L), collapse = " "), "")
+  swap <- function(x) {
+    i <- match(paste(deparse(x, width.cutoff = 500L), collapse = " "), keys)
+    if (!is.na(i)) return(if (how == "column") as.name(keys[i]) else pv$pred[[i]])
+    if (is.call(x) && length(x) > 1L) for (a in seq_along(x)[-1]) x[[a]] <- swap(x[[a]])
+    x
+  }
+  stats::as.formula(call("~", swap(e)), env = env)
 }
 
 ## The variance of the random part for rows of data 'nd' (bias_adjust):

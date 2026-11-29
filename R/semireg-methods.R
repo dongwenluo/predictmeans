@@ -144,12 +144,13 @@ fitted.semireg <- function(object, ...) stats::fitted(object$semer, ...)
 #' fit's random-effect columns), so \code{predict()} at the points of a \code{semipred()} grid gives its estimates
 #' and SEs. Offsets written in the formula (\code{offset(o)}) are taken from \code{newdata}; an offset given as
 #' the \code{offset} argument of the fit is not (as \code{predict.gam()}).
-#' @param object A \code{semireg()} or \code{semireg_tmb()} fit (made with \code{predict_info = TRUE}).
+#' @param object A \code{semireg()} or \code{semireg_tmb()} fit.
 #' @param newdata A data frame with the variables of the fixed part and of the smooths; default: the data of
 #'   the fit.
 #' @param type \code{"link"} (the linear predictor), \code{"response"} (the inverse link of it; an identity
-#'   link gives the same), or \code{"lpmatrix"}: the matrix \code{[X, Z]} whose product with
-#'   \code{attr(, "coef")} (fixed effects, then the predicted smooth coefficients) is the linear predictor
+#'   link gives the same), or \code{"lpmatrix"}: the (sparse) matrix \code{[X, Z]} whose product with
+#'   \code{attr(, "coef")} (fixed effects, then the predicted smooth coefficients; \code{as.numeric()} of the
+#'   product) is the linear predictor
 #'   without the offset (\code{attr(, "offset")}).
 #' @param se.fit Return standard errors as well (a list with \code{fit} and \code{se.fit}). On the response
 #'   scale by the delta method.
@@ -171,7 +172,8 @@ predict.semireg <- function(object, newdata = NULL, type = c("link", "response",
   type <- match.arg(type)
   semer <- object$semer
   if (is.null(object$u_lst) || is.null(object$CovMat))
-    stop("predict() needs a fit made with predict_info = TRUE.", call. = FALSE)
+    stop("This fit has no prediction information (made before predictmeans 2.0): refit it with semireg().",
+         call. = FALSE)
   if (is.null(object$smooths))
     stop("This fit has its smooths in 'smoothZ' (smZ(), before 2.0): refit it with the smooths in the formula.",
          call. = FALSE)
@@ -195,18 +197,31 @@ predict.semireg <- function(object, newdata = NULL, type = c("link", "response",
   X <- X[, names(beta), drop = FALSE]
   off <- stats::model.offset(stats::model.frame(basis$Terms, newdata, na.action = stats::na.pass))
   if (is.null(off)) off <- rep(0, nrow(X))
-  Z <- if (length(blocks)) do.call(cbind, pm_sm_predict(object$smooths, newdata, blocks)) else NULL
-  D <- cbind(X, as.matrix(Z))
+  # the smooths on the rows with all their covariates (NA rows give NA, as
+  # predict.gam(); PredictMat() stops on NA); the design kept sparse (n x q)
+  X <- Matrix::Matrix(X, sparse = TRUE)
+  D <- X
+  if (length(blocks)) {
+    sv <- intersect(object$sm_vars, names(newdata))
+    ok <- stats::complete.cases(newdata[sv])
+    Z <- if (all(ok)) do.call(cbind, pm_sm_predict(object$smooths, newdata, blocks)) else {
+      Zo <- Matrix::Matrix(NA_real_, nrow(newdata), sum(vapply(object$u_lst[blocks], length, 0L)))
+      if (any(ok)) Zo[ok, ] <- as.matrix(do.call(cbind, pm_sm_predict(object$smooths, newdata[ok, , drop = FALSE],
+                                                                      blocks)))
+      Zo
+    }
+    D <- cbind(X, Z)
+  }
   b <- c(beta, unlist(unname(object$u_lst[blocks])))
   if (type == "lpmatrix") return(structure(D, coef = b, offset = off))
   eta <- as.numeric(D %*% b) + off
   cc <- pm_sr_coef_cov(object, blocks, unconditional, cov = se.fit)
-  inv <- function(e) e
-  if (type == "response" && !pm_sr_gaussian(semer)) {
-    if (inherits(semer, "glmmTMB") && !is.null(pm_zi_component(semer)))
-      stop("type = \"response\" of a zero-inflated fit: predict() gives the count part only (not the zero ",
-           "inflation); use type = \"link\", or predictmeans(type = \"response\") for overall means.", call. = FALSE)
-    fam <- stats::family(semer)
+  if (type == "response" && inherits(semer, "glmmTMB") && !is.null(pm_zi_component(semer)))
+    stop("type = \"response\" of a zero-inflated fit: predict() gives the count part only (not the zero ",
+         "inflation); use type = \"link\", or predictmeans(type = \"response\") for overall means.", call. = FALSE)
+  # (the link decides, not the family: gaussian(link = "log") of semireg_tmb() has one)
+  fam <- tryCatch(stats::family(semer), error = function(e) NULL)
+  if (type == "response" && !is.null(fam) && !identical(fam$link, "identity")) {
     fit <- fam$linkinv(eta)
     d_mu <- abs(fam$mu.eta(eta))
   } else {
@@ -215,7 +230,7 @@ predict.semireg <- function(object, newdata = NULL, type = c("link", "response",
   }
   names(fit) <- rownames(newdata)
   if (!se.fit) return(structure(fit, unconditional = cc$unc[["used"]]))
-  se <- stats::sigma(semer) * sqrt(rowSums((D %*% as.matrix(cc$V)) * D)) * d_mu
+  se <- stats::sigma(semer) * sqrt(Matrix::rowSums((D %*% as.matrix(cc$V)) * D)) * d_mu
   names(se) <- names(fit)
   structure(list(fit = fit, se.fit = se), unconditional = cc$unc[["used"]])
 }

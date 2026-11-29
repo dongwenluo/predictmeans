@@ -240,8 +240,10 @@
 #'   random-intercept variances (\code{glmer}, \code{glmmTMB}, \code{lme}), plus the residual variance for a
 #'   transformed response of a linear (mixed) model. Random slopes of \code{glmer} and \code{glmmTMB} fits add
 #'   \eqn{z'\Sigma z} for the mean's random-effect design \eqn{z} (e.g. \eqn{(1, \bar x)} for \code{(1 + x | g)}),
-#'   so the SD can differ between means (the settings then hold one per mean). Give \code{sigma} for random slopes
-#'   of \code{lme} fits, covariance structures (\code{ar1()}, ...) or to choose the components to average over.
+#'   so the SD can differ between means (the settings then hold one per mean); so do glmmTMB's \code{us()},
+#'   \code{diag()}, \code{ar1()}, \code{cs()} and \code{rr()} terms. Give \code{sigma} for random slopes of
+#'   \code{lme} fits, glmmTMB's \code{ou()}, \code{exp()}, \code{gau()} and \code{mat()} terms, a slope variable
+#'   that is not in the fixed part (not in the reference grid), or to choose the components to average over.
 #' @param average How means average over the other factors when they are back-transformed: \code{"link"} (the default;
 #'   average on the link scale, then back-transform) or \code{"response"} (back-transform each cell of the reference
 #'   grid, then average with the same weights, as emmeans' \code{regrid()}: the mean of the response, e.g. a mean
@@ -449,8 +451,14 @@ predictmeans <- function (model, modelterm, data=NULL, pairwise=NULL, atvar=NULL
       stop("weights = \"", match.arg(weights), "\" is not yet available for semireg() fits: their means use ",
            "equal weights.", call. = FALSE)
     }
+    if (!identical(match.arg(average), "link")) {
+      stop("average = \"response\" is not yet available for semireg() fits; use semipred() for curves on the ",
+           "response scale.", call. = FALSE)
+    }
+    # (before: trans, bias_adjust and sigma were ignored for semireg fits without a word; review of block 3)
     return(pm_semireg_means(model, modelterm, covariate = covariate, level = level, adj = adj, atvar = atvar,
-                            vcov_adjust = vcov_adjust))
+                            vcov_adjust = vcov_adjust, trans = if (missing(trans)) NULL else trans,
+                            bias_adjust = bias_adjust, sigma = sigma))
   }
 
   weights <- match.arg(weights)

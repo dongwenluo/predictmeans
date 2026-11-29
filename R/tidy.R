@@ -101,7 +101,9 @@ pm_tidy_parts <- function(e) {
       # slopes or curves (pm_bias_rows(), R/response-scale.R)
       v_ <- if (ba) pm_bias_rows(bs, g("ctr.matrix")$refgrid, rows_) else 0
       # (settings: the SD averaged over; one per mean when it depends on the row)
-      if (ba) ba_sigma <- if (length(unique(v_)) == 1L) sqrt(v_[1]) else sqrt(v_)
+      # (average = "response" with random slopes: each grid cell its own SD, none of them the means': NA)
+      if (ba) ba_sigma <- if (identical(avg, "response") && length(bs$terms)) NA_real_ else
+        if (length(unique(v_)) == 1L) sqrt(v_[1]) else sqrt(v_)
       # the mean of the back-transformed response (R/back-transform.R)
       bias <- pm_bias_funs(bf, bs$s2, bs$method)
       hb <- bias$h

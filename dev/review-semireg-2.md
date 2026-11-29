@@ -47,7 +47,7 @@ on main: `anova()` smooth tests); `update()` stops on a changed fixed part; GLMM
 parameter count and `glmerControl()` accepted; convergence advice per engine; dense lvis/pspline2d penalties in
 plain `gam()`; correction fallback said once with its reason; semireg fits timed in CI (bobyqa kept).
 
-Block 3: I done (2026-11-29; `predict.semireg()`, types link/response/lpmatrix; no `terms`, see the dev log); L done (row-wise z' Sigma z for slopes and random curves in every front end); M, N done (block 3 complete). Deferred: `predict()` with a group's fitted random effects (`re_form`-like), only on a concrete need (cross-validation within observed groups); it needs rules for new levels and which terms.
+Block 3: I done (2026-11-29; `predict.semireg()`, types link/response/lpmatrix; no `terms`, see the dev log); L done (row-wise z' Sigma z for slopes and random curves in every front end); M, N done (block 3 complete). Its Rule no. 1 review (12 findings) closed: slopes on scale()/poly()/ns() via predvars; predict() response by the link; predictmeans() of semireg fits uses trans/bias_adjust/sigma; ratio advice when SDs differ; SDs recorded in curve settings; help on structures; NA rows and sparse design in predict(). Deferred: `predict()` with a group's fitted random effects (`re_form`-like), only on a concrete need (cross-validation within observed groups); it needs rules for new levels and which terms.
 
 **Block 2. Reliability**
 7. **F1** Run lme4's `checkConv()` with `control$checkConv`; store the result; advice on failure.

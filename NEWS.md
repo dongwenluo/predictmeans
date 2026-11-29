@@ -322,7 +322,10 @@ shows 1.1.1 and 2.0 code side by side.
 
 * `bias_adjust = TRUE` now averages over random slopes and random curves (`glmer`, `glmmTMB`, `semireg()`):
   each mean or curve point gets the variance of its own random part, z' Sigma z (before: a stop asking for
-  `sigma`). Checked against closed forms, `integrate()` and lme4's own random-effect design.
+  `sigma`), also for slopes on `scale(x)`, `poly(x, 2)` or `ns(x)` (the fit's centring, coefficients and knots).
+  The SD used is in `settings$bias_adjust` of `predictmeans()`, `covariatemeans()` and `semipred()` (one per
+  mean when it differs; then an advice line says the pairs' ratio is a typical cluster's). Checked against
+  closed forms, `integrate()` and lme4's own random-effect design.
 
 * `predict()` for `semireg()` and `semireg_tmb()` fits: population predictions at new data (fixed effects and
   smooths, other random effects at zero), on the link or response scale, with SEs (the smoothing-parameter
@@ -385,6 +388,9 @@ shows 1.1.1 and 2.0 code side by side.
 * New data sets, including `Caschool`, `DataExam5.2`, `copper` and M. P. Wand's examples.
 
 ## Bug fixes
+
+* `predictmeans()` of a `semireg()` or `semireg_tmb()` fit ignored `trans`, `bias_adjust` and `sigma` without a
+  word. They are now used, as in `semipred()`; `average = "response"` stops (not yet available for these fits).
 
 * Estimability checks (means, their pairs, empty-cell contrasts, slopes) no longer depend on the units of a
   covariate: with a site mean in large units an aliased slope was reported as 0 with SE 0.
