@@ -97,6 +97,7 @@ pm_advice_get <- function(x) {
 #'   \code{variance_test_boundary} \tab varcomp \tab how to test a variance against zero (\code{test = TRUE}) \cr
 #'   \code{ranef_conditional_fixed} \tab se_ranef \tab conditional SEs of a random term that contains a fixed factor \cr
 #'   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
+#'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
 #'   \code{not_converged} \tab semireg \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite with no variance at zero; the remedy fits the engine \cr
 #'   \code{inference_fallback} \tab semipred \tab the smoothing-parameter correction or Satterthwaite df were not available (what was used instead) \cr
 #'   \code{extrapolation} \tab semipred, covariatemeans, pm_slopes \tab predictions beyond the range of the data \cr
@@ -201,6 +202,7 @@ pm_means_advice <- function(v, parts) {
   model <- v$model
   km <- v$ctr.matrix
   rows <- list()
+  rows$bias_ratio <- pm_advice_bias_ratio(parts)
   if (any(!means$estimable)) {
     rows$na <- pm_advice("nonestimable_means", paste0(
       sum(!means$estimable), " mean(s) cannot be estimated (NA): the data do not identify them under this model. ",
@@ -235,7 +237,7 @@ pm_means_advice <- function(v, parts) {
     }
   }
   bt <- s$back_transform
-  if (!is.null(bt) && !isTRUE(is.finite(s$bias_adjust)) && !identical(s$average, "response")) {
+  if (!is.null(bt) && !isTRUE(all(is.finite(s$bias_adjust))) && !identical(s$average, "response")) {
     glmm <- grepl("typical cluster", bt$estimate)
     med <- grepl("^median", bt$estimate)
     if (glmm || med) {
@@ -243,7 +245,7 @@ pm_means_advice <- function(v, parts) {
         "'response' is the ", if (glmm) "response of a typical cluster (random effects at zero)" else
           "median of the original scale (the geometric mean for a log)",
         ", not the mean. If the mean on the original scale is wanted (totals, averages to report), use ",
-        "bias_adjust = TRUE", if (pm_advice_slopes(model)) " with 'sigma' (the model has random slopes)", "."), "note")
+        "bias_adjust = TRUE", if (pm_advice_slopes(model)) " with 'sigma' (its random terms cannot be averaged over by the package)", "."), "note")
     }
   }
   # LSDs that differ between the pairs compared: advice only when the one
@@ -292,14 +294,36 @@ pm_advice_labels <- function(means, modelterm) {
   do.call(paste, c(lapply(means[vars], as.character), sep = ":"))
 }
 
-## Does a mixed model have random slopes (bias_adjust then needs 'sigma')?
+## bias_adjust with an SD that differs between the means or points (random
+## slopes or curves): the pairs' ratio (or odds ratio) is exp of the
+## model-scale difference, a typical cluster's ratio, not the ratio of the
+## bias-adjusted means (with one SD the factor cancels for a log link).
+pm_advice_bias_ratio <- function(x) {
+  sd <- x$settings$bias_adjust
+  pr <- x$pairs
+  kind <- intersect(c("ratio", "odds.ratio"), names(pr))
+  if (length(unique(stats::na.omit(sd))) < 2L || !is.data.frame(pr) || !length(kind)) return(NULL)
+  pm_advice("bias_ratio", paste0(
+    "bias_adjust: the SD averaged over differs between the means (random slopes; settings$bias_adjust), so the ",
+    "pairs' ", kind[1], " is that of a typical cluster (exp of the model-scale difference), not the ", kind[1],
+    " of the adjusted means. Compare the adjusted means by their difference ('response' columns), or use their ",
+    "quotient."), "note")
+}
+
+## Does bias_adjust need 'sigma' for this model? Random slopes of lme fits;
+## random terms of lme4/glmmTMB fits whose design cannot be rebuilt (glmmTMB's
+## ou(), exp(), gau(), mat() on numFactor coordinates) or whose variables are
+## not in the fixed part (so not in the reference grid). Other slopes, curves
+## and structures (us, diag, ar1, cs, rr) are handled row by row
+## (pm_bias_re_terms(), R/response-scale.R).
 pm_advice_slopes <- function(model) {
   isTRUE(tryCatch({
-    if (inherits(model, "merMod")) {
-      vc <- as.data.frame(lme4::VarCorr(model))
-      any(vc$grp != "Residual" & (vc$var1 != "(Intercept)" | !is.na(vc$var2)))
-    } else if (inherits(model, "glmmTMB")) {
-      any(vapply(glmmTMB::VarCorr(model)$cond, function(m) nrow(as.matrix(m)) != 1, logical(1)))
+    if (inherits(model, "merMod") || inherits(model, "glmmTMB")) {
+      re <- tryCatch(pm_bias_re_terms(model), error = function(e) e)
+      if (inherits(re, "error")) return(TRUE)
+      f <- if (inherits(model, "glmmTMB")) stats::formula(model, component = "cond") else stats::formula(model)
+      fixed <- all.vars(pm_nobars(f))
+      any(vapply(re$terms, function(t) length(setdiff(t$vars, fixed)) > 0, logical(1)))
     } else if (inherits(model, "lme")) {
       any(vapply(nlme::pdMatrix(model$modelStruct$reStruct), nrow, integer(1)) != 1)
     } else FALSE
@@ -466,6 +490,7 @@ pm_semireg_advice <- function(fit) {
 pm_semipred_advice <- function(x, fit) {
   s <- x$settings
   rows <- list()
+  rows$bias_ratio <- pm_advice_bias_ratio(x)
   if (length(s$fallback)) rows$fallback <- pm_advice("inference_fallback", paste(s$fallback, collapse = " "), "caution")
   tab <- if (!is.null(x$means)) x$means else if (!is.null(x$slopes)) x$slopes else x$pairs
   cv <- intersect(s$covariate, names(tab))
@@ -513,6 +538,7 @@ pm_advice_outside <- function(tab, data, covs) {
 pm_covariatemeans_advice <- function(x, model) {
   s <- x$settings
   rows <- list()
+  rows$bias_ratio <- pm_advice_bias_ratio(x)
   tab <- if (!is.null(x$means)) x$means else x$pairs
   dat <- tryCatch(pm_get_data(model), error = function(e) NULL)
   out_cv <- if (is.data.frame(dat) && is.data.frame(tab)) pm_advice_outside(tab, dat, s$covariate) else character(0)
@@ -537,7 +563,7 @@ pm_covariatemeans_advice <- function(x, model) {
     rows$bias <- pm_advice("bias_adjust", paste0(
       "The back-transformed lines are the ", if (grepl("typical cluster", bt$estimate))
         "response of a typical cluster (random effects at zero)" else "median of the original scale",
-      ", not the mean; bias_adjust = TRUE gives the mean", if (pm_advice_slopes(model)) " (with 'sigma': random slopes)",
+      ", not the mean; bias_adjust = TRUE gives the mean", if (pm_advice_slopes(model)) " (with 'sigma' for this model)",
       "."), "note")
   }
   s <- x$settings

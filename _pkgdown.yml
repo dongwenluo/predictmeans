@@ -153,6 +153,7 @@ reference:
   - semireg_tmb
   - anova.semireg
   - semipred
+  - predict.semireg
   - semiboundary
 - title: Extending to new model classes
   contents:

@@ -7,12 +7,20 @@
 ## without strata), as semipred(). Returns the stable tables (means, pairs,
 ## settings).
 pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05, adj = "none", atvar = NULL,
-                             unconditional = getOption("predictmeans.semi_unconditional"), vcov_adjust = TRUE) {
+                             unconditional = getOption("predictmeans.semi_unconditional"), vcov_adjust = TRUE,
+                             trans = NULL, bias_adjust = FALSE, sigma = NULL) {
   adj <- pm_match_adj(adj)
   g <- pm_srm_design(semireg, modelterm, covariate, unconditional)
   d <- pm_srm_df(semireg, g, modelterm, vcov_adjust)
   fam <- tryCatch(stats::family(g$des$semer), error = function(e) NULL)
-  means <- pm_srm_means(g, d, fam, level)
+  # the back-transformation: one rule with covariatemeans() and semipred()
+  # (pm_cov_back(): 'trans', else the inverse link, else the inverse of a
+  # response transformed in the formula; bias_adjust over the random effects
+  # other than the smooths, each mean its own variance with random slopes or
+  # curves)
+  bt <- pm_cov_back(g$des$semer, trans, bias_adjust, sigma, exclude = names(semireg$smooths$maps),
+                    smooths = semireg$smooths, rg = g$des$KK$refgrid)
+  means <- pm_srm_means(g, d, bt, level)
   pairs <- NULL
   if (g$n > 1) {
     pt <- pm_srm_pairs(g, d, fam, level, adj, atvar)
@@ -22,7 +30,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   zi <- pm_zi_component(semireg)
   if (!is.null(zi)) message(attr(zi, "note"))
   settings <- list(modelterm = modelterm, level = level, adjust = adj, atvar = atvar, df_method = d$df_label,
-                   vcov = "model",
+                   vcov = "model", bias_adjust = bt$sd,
                    df_cases = if (is.null(d$df_cases)) NA_character_ else d$df_cases,
                    vcov_adjust = !is.null(d$kr), nperm = NA_integer_, covariates = covariate, weights_by = NA_character_,
                    component = if (is.null(pm_zi_component(semireg))) NA_character_ else "conditional", model_class = "semireg",
@@ -33,6 +41,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   # (ntests 0: the pairs are always built here, not asked for)
   rows <- pm_advice_common(semireg$semer, c(means$df, if (is.data.frame(pairs)) pairs$df), 0, adj, "pairs",
                            settings$df_cases, singular = FALSE)
+  rows$bias_ratio <- pm_advice_bias_ratio(out)
   if (length(rows)) out <- pm_add_advice(out, do.call(rbind, unname(rows)))
   out
 }
@@ -106,7 +115,7 @@ pm_srm_df <- function(semireg, g, modelterm, vcov_adjust) {
 
 ## pm_semireg_means() step 3: the means table (with the response scale of a
 ## link other than identity).
-pm_srm_means <- function(g, d, fam, level) {
+pm_srm_means <- function(g, d, bt, level) {
   n <- g$n; est <- g$est; se <- g$se; empty <- g$empty
   df_m <- d$dfs[seq_len(n)]
   df_m[empty] <- NA
@@ -118,11 +127,20 @@ pm_srm_means <- function(g, d, fam, level) {
     means[empty, c("estimate", "std.error", "conf.low", "conf.high")] <- NA
     means$estimable[empty] <- FALSE
   }
-  if (is.list(fam) && !identical(fam$link, "identity")) {
-    means$response <- fam$linkinv(est)
-    means$response.std.error <- abs(fam$mu.eta(est))*se
-    means$response.conf.low <- fam$linkinv(means$conf.low)
-    means$response.conf.high <- fam$linkinv(means$conf.high)
+  if (!is.null(bt$h)) {
+    # (on the estimable means; with row variances, those of the same rows)
+    at <- function(f, fv, x) {
+      out <- rep(NA_real_, length(x))
+      i <- is.finite(x)
+      if (any(i)) out[i] <- if (is.null(bt$v)) f(x[i]) else fv(x[i], bt$v[i])
+      out
+    }
+    lo <- at(bt$h, bt$hv, means$conf.low)
+    hi <- at(bt$h, bt$hv, means$conf.high)
+    means$response <- at(bt$h, bt$hv, est)
+    means$response.std.error <- abs(at(bt$d, bt$dv, est))*se
+    means$response.conf.low <- pmin(lo, hi)
+    means$response.conf.high <- pmax(lo, hi)
   }
   means
 }

@@ -3565,3 +3565,58 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   took 3.5 s with bobyqa vs 0.9 s; on the timing data now in `dev/benchmarks-ci.R` and `dev/benchmarks.R`
   (`semireg_gaussian`, `semireg_binomial`: s(x, by = f), 200 rows) bobyqa takes 0.25 s and nloptwrap 0.58 s
   (6.7e-6 lower logLik), so CI now watches the GLMM fit time.
+* 2026-11-29 (review-semireg-2 block 3, I): `predict.semireg()` (`R/semireg-methods.R`): `type = "link"`,
+  `"response"` (inverse link, delta-method SEs; zero-inflated glmmTMB stops), `"lpmatrix"` (`[X, Z]` with attrs
+  `coef`, `offset`); `se.fit`, `unconditional`, `sm_term`; formula offsets from `newdata`. Fixed part through
+  `pm_grid_basis()` (Kmatrix's basis), smooths through `pm_sm_predict()`; covariance of (beta, u) in one helper
+  `pm_sr_coef_cov()` / `pm_sr_cov_idx()` (`R/semipred.R`), now also used by `pm_semi_design()`. Not offered:
+  `type = "terms"` (a smooth's unpenalised part is in the fixed part, so per-term splits need arbitrary choices;
+  `semipred(sm_term =)` gives a smooth's curve) and conditional predictions with other random effects (`fitted()`).
+  Checks: equal to `semipred()` to 1e-10 (gaussian lme4 and TMB, poisson with the correction), to
+  `mgcv::predict.gam(exclude = "s(g)")` to 1e-4 (REML optimum; 7e-6 observed). Snapshots unchanged. Test:
+  `test-semipred.R`.
+* 2026-11-29 (review-semireg-2 block 3, L): row-wise mixing variance for `bias_adjust` (`R/response-scale.R`):
+  `pm_bias_re_terms()` gives the random-intercept total and, for slopes (any left-hand side whose model matrix
+  matches the term's columns; lme4's "g.1" names handled) and semireg random curves (basis `PredictMat() %*% A`,
+  Sigma = s2 I), each term's Sigma and design function; `pm_bias_rows()` (z-bar' Sigma z-bar of the K rows, z-bar
+  averaged over the reference grid with its weights), `pm_bias_grid()` (grid rows, `average = "response"`),
+  `pm_bias_needs_grid()` (Kmatrix builds the grid only then). `pm_bias_funs()` takes the variance per element
+  (`h(x, v)`); `pm_cov_back(rg =, rows =)` binds it to the curve rows and returns `hv`, `dv`, `v` for differences
+  (`pm_diff_table(va =, vb =)`); semipred passes the rows kept inside `boundary`. Settings: one SD, or one per mean.
+  lme slopes and covariance structures still need `sigma` (`pm_advice_slopes()` now says so only then). Checks:
+  log closed form exp(eta + z' Sigma z/2) to 1e-15 (predictmeans, covariatemeans, contr, glmmTMB, two terms of
+  one group), logit vs `integrate()` 3e-16, Monte Carlo of the fit 7e-4 (2e5 draws), semireg random curves vs
+  lme4's Z Lambda Lambda' Z' 2e-15. Snapshots (predictmeans, covariatemeans, semireg, semipred) unchanged. Tests:
+  `test-bias-adjust.R`, `test-back-transform.R`.
+* 2026-11-29 (review-semireg-2 block 3, M and N, with three points from an outside AI's view of `predict()`):
+  `?semipred`: `unconditional` is the first-order correction J V_theta J' (mgcv adds a second-order term);
+  `band = "simultaneous"` is simultaneous over the predicted points (jointly over all curves; with `contr` over the
+  difference's points), not the continuum; `pm_sim_crit(draws = TRUE)` returns `n` (points with a positive SE),
+  stored as `settings$band_points` (simultaneous only). `?predict.semireg` says how it differs from `semipred()`
+  (one value per row vs grid means), and the zero-inflated stop says "count part" (not "conditional", which reads
+  as conditional on random effects). Test: `predict()` averaged over semipred's grid (factor averaged, covariate at
+  its mean) = semipred's means to 1e-10; band points 15 (3 curves x 5) and 5 (contr). Snapshots: only the new
+  `band_points` setting differs. Deferred: predictions with a group's fitted random effects (`re_form`-like;
+  needs new-level and term rules; cross-validation within observed groups), noted in `dev/review-semireg-2.md`.
+* 2026-11-29 (block 3 Rule no. 1 review, 12 findings): (1) random-slope designs rebuilt from the frame's
+  `predvars` (`pm_bias_lhs()`, `R/response-scale.R`: each frame variable as its column for matching, as its
+  predvars for new rows), so `scale(x)`, `poly(x, 2)`, `ns(x)` slopes use the fit's centring, coefficients and
+  knots (before: NaN for scale() on one grid row, poly 10% off); = hand values to 1e-10. (2) `predict.semireg(type =
+  "response")`: the link decides, not the family (gaussian log of semireg_tmb() gave link values); = semipred.
+  (3) `predictmeans()` of semireg fits: `trans`, `bias_adjust`, `sigma` passed to `pm_semireg_means()` through
+  `pm_cov_back()` (as semipred), `average = "response"` stops (before: all ignored silently, older than the
+  block). (4) advice `bias_ratio` (`pm_advice_bias_ratio()`; predictmeans, covariatemeans, semipred, semireg means)
+  when the SD differs between means: the pairs' ratio is a typical cluster's; help of covariatemeans corrected.
+  (5) `average = "response"` with slopes: `settings$bias_adjust` NA (each grid cell its own SD). (6) help and
+  comments: glmmTMB us/diag/ar1/cs/rr are computed; sigma needed for lme slopes, ou/exp/gau/mat and slope
+  variables not in the fixed part; `pm_advice_slopes()` checks that too (terms carry `vars`). (7) `predict()`: NA
+  in a smooth covariate gives NA (smooths on complete rows). (8) help/stop no longer cite the defunct
+  `predict_info`. (9) curves record the SD (`pm_cov_back()$sd` -> `settings$bias_adjust`). (12) the prediction
+  design is sparse (`lpmatrix` a sparse Matrix; `as.numeric()` of its product). Answered, not changed: (10)
+  poisson/Gamma conditional SEs 3-4.5% below `mgcv::gam(REML)`: predict = semipred to 1e-15, the gap is the
+  fit (Laplace ML of lme4/TMB vs gam's PQL-REML), not the prediction; (11) `pm_bias_re_terms()` runs 2-3 times
+  per call (0.001 s each): left. Also: `dev/snapshot-semipred.R` translated calls only when `semipred()` had
+  `conf.level` (renamed `conf_level` on 2026-11-23), so 15 of its 16 calls recorded errors since then (the
+  semireg snapshot's semipred calls kept checking); fixed, and the pre-block build vs now are equal apart from
+  the new settings (`bias_adjust`, `band_points`). Snapshots predictmeans, covariatemeans, semireg, semipred:
+  equal at tolerance 0 apart from those fields. Tests: `test-bias-adjust.R`, `test-semipred.R`.

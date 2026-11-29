@@ -206,6 +206,7 @@ pm_estimate <- function(opt) {
   ctr.matrix <- Kmatrix(opt$model, opt$modelterm, opt$covariate, data=opt$data,
                         cov_reduce=opt$cov_reduce, exclude=opt$exclude, weights=opt$weights,
                         refgrid=identical(opt$average, "response") || identical(opt$mean_type, "overall") ||
+                          pm_bias_needs_grid(opt$model, opt$bias_adjust, opt$sigma) ||
                           (inherits(opt$model, "pm_catfit") && opt$mean_type != "link"))
   KK <- ctr.matrix$K
   if (anyDuplicated(ctr.matrix$fctnames[seq_along(opt$vars)])) {

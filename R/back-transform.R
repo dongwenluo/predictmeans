@@ -177,12 +177,22 @@ pm_gauss_hermite <- function(n = 31) {
 ##   "taylor"  h + s2/2 h'' (second order, as emmeans' bias.adjust): too low
 ##             for a log when s2 is large
 ## bf: pm_back_funs(). Returns list(h, d).
+## s2: one variance, or one per element of x (random slopes: the variance
+## depends on the row, pm_bias_rows(), R/response-scale.R); the functions
+## take it as their second argument (default s2).
 pm_bias_funs <- function(bf, s2, method = c("exact", "taylor")) {
   method <- match.arg(method)
-  taylor <- list(h = function(x) bf$h(x) + s2/2 * bf$d2(x), d = function(x) bf$d1(x) + s2/2 * bf$d3(x))
-  if (method == "taylor" || !isTRUE(s2 > 0)) return(taylor)
-  s <- sqrt(s2)
-  list(h = pm_normal_mean(bf$h, s, "mean"), d = pm_normal_mean(bf$d1, s, "derivative of the mean"))
+  one <- function(f, f2, what) function(x, v = s2) {
+    v <- rep_len(v, length(x))
+    out <- numeric(length(x))
+    for (u in unique(v)) {
+      i <- which(v == u | (is.na(v) & is.na(u)))
+      out[i] <- if (method == "exact" && isTRUE(u > 0)) pm_normal_mean(f, sqrt(u), what)(x[i]) else
+        f(x[i]) + u/2 * f2(x[i])                   # second order (and u = 0: f itself)
+    }
+    out
+  }
+  list(h = one(bf$h, bf$d2, "mean"), d = one(bf$d1, bf$d3, "derivative of the mean"))
 }
 
 ## E f(x + s Z), Z standard normal, for each x. The mean exists only when f is

@@ -45,9 +45,13 @@ calls <- list(
   tmb = quote(semipred(ft, "f", "x", covariateV = xs, contr = c("b", "a"))),
   tmb_g = quote(semipred(ftg, covariate = "x", covariateV = xs)))
 pm2 <- function(cl) {
-  if (!"conf.level" %in% names(formals(semipred))) return(cl)
+  # the 2.0 spellings (conf.level before 2026-11-23, conf_level after; the
+  # translation used to test only conf.level, so 2.0 builds ran the 1.x calls
+  # and recorded errors: fixed 2026-11-29)
+  lev <- intersect(c("conf_level", "conf.level"), names(formals(semipred)))
+  if (!length(lev)) return(cl)
   a <- as.list(cl); n <- names(a)
-  if ("level" %in% n) { a$conf.level <- 1 - a$level; a$level <- NULL }
+  if ("level" %in% n) { a[[lev[1]]] <- 1 - a$level; a$level <- NULL }
   if ("covariateV" %in% n) { a$at <- a$covariateV; a$covariateV <- NULL }
   if ("semireg" %in% n) { a$model <- a$semireg; a$semireg <- NULL }
   if ("simultaneous" %in% n) { if (isTRUE(a$simultaneous)) a$band <- "simultaneous"; a$simultaneous <- NULL }

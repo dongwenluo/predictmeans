@@ -51,8 +51,9 @@
 #' @param bias_adjust,sigma For back-transformed curves, as in \code{\link{covariatemeans}}: by default a curve is the
 #'   back-transformed fitted value (the median for a transformed response, a typical cluster for a GLMM);
 #'   \code{bias_adjust = TRUE} gives the mean of the response, over the residual variance (transformed response) and
-#'   the variances of the random intercepts other than the smooths (the smooths' random effects are the curves
-#'   themselves), or \code{sigma^2}.
+#'   the random effects other than the smooths (the smooths' random effects are the curves themselves), at each
+#'   point: random intercepts, slopes and random curves \code{(s(x) | g)} add \eqn{z'\Sigma z} for the point's
+#'   random-effect design \eqn{z}; or \code{sigma^2}.
 #' @param mean_type Only for \code{glmmTMB} fits with zero inflation (\code{ziformula}; ignored, with a message,
 #'   for other models): \code{"conditional"} (default), curves of the means of the count part, \eqn{\mu};
 #'   \code{"overall"}, curves of the overall means \eqn{(1 - \pi)\mu} (\eqn{\pi} the probability of an extra zero),
@@ -81,11 +82,15 @@
 #' @param band \code{"pointwise"} (the default) or \code{"simultaneous"}: simultaneous confidence bands over the
 #'   whole curve(s) instead of pointwise limits; the critical value is the \code{1 - level} quantile of the largest
 #'   standardised deviation over the predicted points, from 10000 draws of the estimates' distribution (Ruppert,
-#'   Wand and Carroll, 2003); for gaussian fits a multivariate t with the df of each point (Details). The same argument as in \code{\link{covariatemeans}}, where lines of a parametric
-#'   model use Scheffe's critical value instead; for smooths that would be far too wide.
+#'   Wand and Carroll, 2003); for gaussian fits a multivariate t with the df of each point (Details). The band is
+#'   simultaneous over the predicted points (the grid or \code{at}, jointly over all curves; with \code{contr} over
+#'   the points of the difference), not over the continuum between them: a finer grid gives a slightly wider band.
+#'   \code{settings$band_points} holds the number of points. The same argument as in \code{\link{covariatemeans}},
+#'   where lines of a parametric model use Scheffe's critical value instead (over the whole line); for smooths that
+#'   would be far too wide.
 #' @param unconditional If \code{TRUE}, the covariance of the coefficients includes the uncertainty of the
-#'   smoothing parameters (the variances of the smooth terms), as mgcv's \code{unconditional = TRUE}: the first-order
-#'   correction \eqn{J V_\theta J'} is added, \eqn{J} the derivative of the estimated coefficients in the variance
+#'   smoothing parameters (the variances of the smooth terms): the first-order correction \eqn{J V_\theta J'} is
+#'   added (mgcv's \code{unconditional = TRUE} also adds a second-order term, so its SEs can be slightly larger), \eqn{J} the derivative of the estimated coefficients in the variance
 #'   parameters and \eqn{V_\theta} the covariance of their estimates (from the Hessian of the deviance; for
 #'   \code{semireg_tmb()} fits TMB's joint precision of all parameters). The default (\code{NULL}) is \code{TRUE}
 #'   for generalized models and \code{FALSE} for gaussian ones: in a simulation of the difference between two curves
@@ -383,6 +388,7 @@ pm_sp_design <- function(opt, sm_term, unconditional, deriv) {
   if (length(opt$covariate) == 2 && !is.null(opt$boundary)) {
     keep <- pm_sp_inside(opt, des$pred_df)
     if (!any(keep)) stop("No prediction point is inside 'boundary'.", call. = FALSE)
+    des$keep <- which(keep)                  # (rows of the grid kept: bias_adjust variances, pm_cov_back())
     D_mx <- D_mx[keep, , drop = FALSE]
     des$D_mx <- des$D_mx[keep, , drop = FALSE]
     des$pred_df <- des$pred_df[keep, , drop = FALSE]
@@ -470,7 +476,8 @@ pm_sp_curves <- function(opt, ds, deriv, unconditional, bias_adjust, sigma) {
   # response transformed in the formula (log(y), sqrt(y), ...); bias_adjust
   # gives the mean of the response instead of the back-transformed fitted value
   # (the smooths' random effects are the curves, not variation to average over)
-  bt <- if (deriv == 0) pm_cov_back(semer, trans, bias_adjust, sigma, exclude = names(semireg$smooths$maps)) else
+  bt <- if (deriv == 0) pm_cov_back(semer, trans, bias_adjust, sigma, exclude = names(semireg$smooths$maps),
+                                    smooths = semireg$smooths, rg = ds$des$KK$refgrid, rows = ds$des$keep) else
     list(h = NULL, d = NULL, kind = "none", link_scale = FALSE, adjusted = FALSE)
   if (deriv > 0 && !isFALSE(bias_adjust)) warning("'bias_adjust' is not used with 'deriv' (model scale).", call. = FALSE)
   if (is.null(trans) && !is.null(bt$h) && !glmm) trans <- bt$h      # a transformed response: its inverse
@@ -550,7 +557,7 @@ pm_sp_curve_table <- function(opt, ds, cv, deriv) {
                                                 direction = character(0), stringsAsFactors = FALSE) else sig
   }
   list(curve_tab = curve_tab, pairs_tab = NULL, pred_df = pred_df, significant = significant, contr_lev = NULL,
-       curve_test = NULL, df_label = cv$df_label, df_fallback = cv$df_fallback)
+       curve_test = NULL, df_label = cv$df_label, df_fallback = cv$df_fallback, band_points = cv$sim_m$n)
 }
 
 ## semipred() stage 4 (contr): the difference between the two curves
@@ -576,9 +583,12 @@ pm_sp_contrast <- function(opt, ds, cv) {
   sim_c <- pm_sp_sim(opt, ds, D_a - D_b, df_c)
   crit_c <- sim_c$crit
   one <- length(covariate) == 1
+  # (random slopes or curves with bias_adjust: each row its own variance, pm_cov_back())
+  v_ab <- if (!is.null(bt$v)) split(bt$v, grp_fct)
   res <- pm_diff_table(if (one) plt_df_contr[[covariate]] else seq_len(nrow(D_a)), D_a, D_b, ds$beta_u,
                        ds$sig.epsHat^2*as.matrix(ds$sm_Cov), df_c, crit_c,
-                       h = bt$h, d1 = bt$d, kind = bt$kind)
+                       h = if (is.null(bt$v)) bt$h else bt$hv, d1 = if (is.null(bt$v)) bt$d else bt$dv, kind = bt$kind,
+                       va = v_ab[[grp_fct_levl[contr[1]]]], vb = v_ab[[grp_fct_levl[contr[2]]]])
   tab <- res$table
   pairs_tab <- pm_diff_pairs(tab, covariate, grp_fct_levl[contr], level, kind = res$kind, back = res$back,
                              crit_s = if (opt$simultaneous) crit_c,
@@ -624,7 +634,7 @@ pm_sp_contrast <- function(opt, ds, cv) {
   }
   if (one) attr(pred_df, "significant") <- res$significant
   list(curve_tab = NULL, pairs_tab = pairs_tab, pred_df = pred_df, significant = significant, contr_lev = contr_lev,
-       curve_test = curve_test, df_label = df_label, df_fallback = dfl$fallback)
+       curve_test = curve_test, df_label = df_label, df_fallback = dfl$fallback, band_points = sim_c$n)
 }
 
 ## semipred() stage 5: the classed result (settings, legacy columns, plot
@@ -640,6 +650,9 @@ pm_sp_result <- function(opt, ds, cv, tb, deriv) {
                                     "(the correction, ", pm_sp_unc_why(ds$des$unc), ", is not available for this fit)")
                                   else "conditional on the smoothing parameters",
                                 deriv = deriv, unconditional = cv$unc, boundary = !is.null(opt$boundary),
+                                bias_adjust = cv$bt$sd,       # (the SD averaged over; one per point with slopes)
+                                # a simultaneous band holds over these points only (the grid or 'at')
+                                band_points = if (opt$simultaneous) tb$band_points,
                                 fallback = pm_sp_fallback(ds$des$unc, cv$unc, tb$df_fallback),
                                 sm_term = ds$des$sm_term,
                                 response = pm_response_label_info(semireg, opt$trans_arg, cv$glm_back, !is.null(cv$bt$h),
@@ -751,17 +764,47 @@ pm_sr_design_re <- function(semireg) {
 
 
 
+## The positions in CovMat of the fixed effects and of the smooth blocks
+## 'blocks' (the order of the fit: that of u_lst and of Z).
+pm_sr_cov_idx <- function(semireg, blocks) {
+  ci <- semireg$Cov_ind
+  p <- length(pm_coef(semireg$semer))
+  c(seq_len(p), unlist(lapply(blocks, function(b) (ci[match(b, names(ci)) - 1] + 1):ci[match(b, names(ci))])))
+}
+
+## The covariance (relative to sigma^2) of (beta, u of 'blocks') for
+## semipred() and predict.semireg(): with unconditional = TRUE the
+## smoothing-parameter correction (pm_sr_uncond(), R/semireg-engine.R;
+## computed once per fit), when it is available. NULL 'unconditional': the
+## default, with the correction for generalized models (not gaussian ones), as
+## the coverage simulation showed (dev/sim-curve-difference.R). 'unc' records
+## whether it was requested, used and asked for (review-semireg-2 G).
+## cov = FALSE: only 'unc' (the design only: derivatives).
+pm_sr_coef_cov <- function(semireg, blocks, unconditional = NULL, cov = TRUE) {
+  asked <- !is.null(unconditional)
+  if (is.null(unconditional)) unconditional <- !pm_sr_gaussian(semireg$semer)
+  unc <- c(requested = isTRUE(unconditional), used = FALSE, asked = asked)
+  if (!cov) return(list(V = NULL, unc = unc))
+  idx <- pm_sr_cov_idx(semireg, blocks)
+  V <- semireg$CovMat[idx, idx]
+  if (isTRUE(unconditional)) {
+    corr <- pm_sr_uncond_cached(semireg)
+    if (!is.null(corr)) {
+      V <- as.matrix(V) + corr[idx, idx]
+      unc[["used"]] <- TRUE
+    }
+  }
+  list(V = V, unc = unc)
+}
+
+
 ## The design of semipred(): rows D = [K, Z] of the fixed part and the smooth
 ## basis on the reference grid of 'modelterm' (and covariate values), the
 ## estimates (beta, u) and their covariance up to sigma^2. Also used by
 ## predictmeans() for semireg fits.
 pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, mod_df, unconditional = NULL,
                            cov = TRUE) {
-  semer <- semireg$semer 
-  vcov_indN <- semireg$Cov_indN
-  cov_lst <- semireg$cov_lst
-  fullCovMat <- semireg$CovMat
-  
+  semer <- semireg$semer
   if (inherits(semer, "glmmTMB")) betaHat <- fixef(semer)$cond else betaHat <- fixef(semer)
   sig.epsHat <- sigma(semer) 
   
@@ -778,35 +821,6 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
     response <- "response_y"
   }
   
-  # the rows of CovMat of the fixed effects and of the given smooth blocks, in
-  # the order of the fit (that of u_lst and of Z); with unconditional = TRUE
-  # the covariance includes the uncertainty of the smoothing parameters
-  # (pm_sr_uncond(), R/semireg-engine.R; computed once per fit)
-  ci <- semireg$Cov_ind
-  # default: with the correction for generalized models (not gaussian ones),
-  # as the coverage simulation showed (dev/sim-curve-difference.R)
-  asked <- !is.null(unconditional)
-  if (is.null(unconditional)) unconditional <- !pm_sr_gaussian(semer)
-  # whether the correction was requested (by the user, 'asked', or as the
-  # default) and whether it was used (it is not available for every fit:
-  # pm_sr_uncond() returns NULL; review-semireg-2 G)
-  unc <- c(requested = isTRUE(unconditional), used = FALSE, asked = asked)
-  cov_idx <- function(blocks) {
-    c(seq_len(length(betaHat)), unlist(lapply(blocks, function(b) (ci[match(b, names(ci)) - 1] + 1):ci[match(b, names(ci))])))
-  }
-  cov_of <- function(blocks) {
-    if (!cov) return(NULL)                     # (the design only: derivatives)
-    idx <- cov_idx(blocks)
-    V <- fullCovMat[idx, idx]
-    if (isTRUE(unconditional)) {
-      corr <- pm_sr_uncond_cached(semireg)
-      if (!is.null(corr)) {
-        V <- as.matrix(V) + corr[idx, idx]
-        unc[["used"]] <<- TRUE
-      }
-    }
-    V
-  }
   if (is.null(semireg$smooths)) {
     stop("This fit has its smooths in 'smoothZ' (smZ(), before 2.0): refit it with the smooths in the formula ",
          "(see vignette(\"migrating\")).", call. = FALSE)
@@ -819,12 +833,12 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
   bad <- setdiff(sm_term, blk)
   if (length(bad)) stop("'sm_term' must be among the smooth blocks: ", paste(blk, collapse = ", "), call. = FALSE)
   blocks <- blk[blk %in% sm_term]
-  sm_Cov <- cov_of(blocks)
+  cc <- pm_sr_coef_cov(semireg, blocks, unconditional, cov)
   smooth_basis <- function(nd) do.call(cbind, pm_sm_predict(semireg$smooths, nd, blocks))
   ZN <- pm_refgrid_average(KK$refgrid, smooth_basis)
   list(semer = semer, KK = KK, K = K, ZN = ZN, mod_df = mod_df, pred_df = pred_df, response = response,
        response0 = response0, D_mx = cbind(K, ZN), beta_u = c(betaHat, do.call("c", unname(semireg$u_lst[blocks]))),
-       sm_Cov = sm_Cov, sig.epsHat = sig.epsHat, cov_idx = cov_idx(blocks), sm_term = blocks, unc = unc)
+       sm_Cov = cc$V, sig.epsHat = sig.epsHat, cov_idx = pm_sr_cov_idx(semireg, blocks), sm_term = blocks, unc = cc$unc)
 }
 
 ## Derivatives of the curves of semipred(): the rows of the design D(x) on

@@ -259,7 +259,12 @@ latent means and pairs are not changed.}
 
 \item{sigma}{With \code{bias_adjust = TRUE}: the SD to adjust for. The default is the square root of the summed
 random-intercept variances (\code{glmer}, \code{glmmTMB}, \code{lme}), plus the residual variance for a
-transformed response of a linear (mixed) model; models with random slopes need it given.}
+transformed response of a linear (mixed) model. Random slopes of \code{glmer} and \code{glmmTMB} fits add
+\eqn{z'\Sigma z} for the mean's random-effect design \eqn{z} (e.g. \eqn{(1, \bar x)} for \code{(1 + x | g)}),
+so the SD can differ between means (the settings then hold one per mean); so do glmmTMB's \code{us()},
+\code{diag()}, \code{ar1()}, \code{cs()} and \code{rr()} terms. Give \code{sigma} for random slopes of
+\code{lme} fits, glmmTMB's \code{ou()}, \code{exp()}, \code{gau()} and \code{mat()} terms, a slope variable
+that is not in the fixed part (not in the reference grid), or to choose the components to average over.}
 
 \item{average}{How means average over the other factors when they are back-transformed: \code{"link"} (the default;
 average on the link scale, then back-transform) or \code{"response"} (back-transform each cell of the reference

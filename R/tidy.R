@@ -96,24 +96,30 @@ pm_tidy_parts <- function(e) {
       avg <- "link"
     } else {
       bf <- pm_back_funs(back, trans, model, isTRUE(g("link_scale")))
-      if (ba) ba_sigma <- sqrt(bs$s2)
+      rows_ <- match(rownames(K), rownames(KK))
+      # the variance of the random part: one, or one per mean with random
+      # slopes or curves (pm_bias_rows(), R/response-scale.R)
+      v_ <- if (ba) pm_bias_rows(bs, g("ctr.matrix")$refgrid, rows_) else 0
+      # (settings: the SD averaged over; one per mean when it depends on the row)
+      # (average = "response" with random slopes: each grid cell its own SD, none of them the means': NA)
+      if (ba) ba_sigma <- if (identical(avg, "response") && length(bs$terms)) NA_real_ else
+        if (length(unique(v_)) == 1L) sqrt(v_[1]) else sqrt(v_)
       # the mean of the back-transformed response (R/back-transform.R)
       bias <- pm_bias_funs(bf, bs$s2, bs$method)
       hb <- bias$h
       db <- bias$d
       if (identical(avg, "response")) {
         mp_ <- g("mp")
-        ra <- pm_response_average(g("ctr.matrix")$refgrid, match(rownames(K), rownames(KK)), mp_$coef, mp_$vcov,
-                                  hb, db)
+        ra <- pm_response_average(g("ctr.matrix")$refgrid, rows_, mp_$coef, mp_$vcov, hb, db, bs = bs)
         means$response <- ra$mu
         means$response.std.error <- ra$se
         means$response.conf.low <- ra$mu - crit*ra$se
         means$response.conf.high <- ra$mu + crit*ra$se
       } else {
-        means$response <- hb(est)
-        means$response.std.error <- abs(db(est))*se
-        lo <- hb(means$conf.low)
-        hi <- hb(means$conf.high)
+        means$response <- hb(est, v_)
+        means$response.std.error <- abs(db(est, v_))*se
+        lo <- hb(means$conf.low, v_)
+        hi <- hb(means$conf.high, v_)
         means$response.conf.low <- pmin(lo, hi)
         means$response.conf.high <- pmax(lo, hi)
       }

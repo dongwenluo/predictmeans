@@ -368,7 +368,7 @@ test_that("a user's trans is used for models with a link (as covariatemeans()), 
 test_that("bias_adjust: one rule for predictmeans() and covariatemeans() (pm_bias_setup())", {
   expect_snapshot(predictmeans:::pm_bias_setup("yes", NULL, NULL, TRUE), error = TRUE)
   expect_identical(predictmeans:::pm_bias_setup(FALSE, NULL, NULL, TRUE)$s2, 0)
-  expect_identical(predictmeans:::pm_bias_setup(TRUE, 0.3, NULL, TRUE), list(on = TRUE, method = "exact", s2 = 0.09))
+  expect_identical(predictmeans:::pm_bias_setup(TRUE, 0.3, NULL, TRUE), list(on = TRUE, method = "exact", s2 = 0.09, terms = NULL))
   expect_identical(predictmeans:::pm_bias_setup("taylor", 0.3, NULL, TRUE)$method, "taylor")
   # aov() with Error(), unbalanced: the sum of the stratum components, unrounded
   # (before 2.0.0 predictmeans() used the carrier lm's residual variance, 0.0427 here)
