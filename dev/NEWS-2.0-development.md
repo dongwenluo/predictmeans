@@ -3404,3 +3404,8 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   pm_compare_df() uses a term df only when finite; the summary header says KR
   once (in the df label); tests for these, the factor(bnum) stratum, the
   0-row df and a firmer seed for the note test (p 0.08).
+* Articles overview and tree-improvement (2026-11-29, the maintainer's edits):
+  pm_check() tables instead of the formal tests, interval = "comparison" in
+  bar plots, plot options, covariatemeans() joint regression lines in
+  examples 5.1 and 5.2 (text updated to say so), lmerTest dropped from the
+  overview. Both render.
