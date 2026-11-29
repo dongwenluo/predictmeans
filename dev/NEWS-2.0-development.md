@@ -3507,3 +3507,8 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   result) and `pm_sr_uncond()`. GLMM fits already rebuild from R data (`devfun0`). After `saveRDS()`/`readRDS()`:
   varcomp, unconditional semipred and predictmeans equal the original at tolerance 0. Snapshots unchanged. Test:
   `test-semireg-engine.R`.
+* 2026-11-29 (review-semireg-2 G): `pm_semi_design()` returns `unc = c(requested, used)` (used only when
+  `pm_sr_uncond_cached()` gave the correction); `semipred()` settings `unconditional` and `vcov` follow `used`;
+  `pm_sr_ddf()` (gaussian) marks Satterthwaite failures (NA rows; label "normal at k of n rows", attr
+  `df_fallback`); `pm_sp_fallback()` puts both in `settings$fallback`, read by `pm_semipred_advice()` (id
+  `inference_fallback`). Snapshots unchanged. Test: `test-semipred.R` (mocked Satterthwaite failure).

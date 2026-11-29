@@ -539,8 +539,13 @@ pm_sr_ddf <- function(semireg, L, idx, terms = NULL) {
   L <- as.matrix(L)
   if (pm_sr_gaussian(semer)) {
     df <- pm_sr_satt_ddf(semireg, L, idx)
-    return(structure(df, method = if (any(is.finite(df))) "Satterthwaite (fixed + smooth coefficients)"
-                     else "normal (semireg)"))
+    # NA: Satterthwaite failed at that row (normal there, said in the label and
+    # by the advice); Inf: normal by design (a fit without Satterthwaite df)
+    nfail <- sum(is.na(df))
+    lab <- if (nfail == length(df) && nfail) "normal (semireg; Satterthwaite not available)" else
+      if (any(is.finite(df))) "Satterthwaite (fixed + smooth coefficients)" else "normal (semireg)"
+    if (nfail && nfail < length(df)) lab <- paste0(lab, "; normal at ", nfail, " of ", length(df), " rows")
+    return(structure(df, method = lab, df_fallback = nfail))
   }
   io <- tryCatch(pm_inner_outer_df(semer, drop = names(semireg$refit$smoothZ)), error = function(e) NULL)
   if (is.null(io)) return(structure(rep(Inf, nrow(L)), method = "normal (semireg)"))

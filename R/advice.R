@@ -98,6 +98,7 @@ pm_advice_get <- function(x) {
 #'   \code{ranef_conditional_fixed} \tab se_ranef \tab conditional SEs of a random term that contains a fixed factor \cr
 #'   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
 #'   \code{not_converged} \tab semireg \tab the fit failed lme4's convergence check (or glmmTMB's Hessian check) \cr
+#'   \code{inference_fallback} \tab semipred \tab the smoothing-parameter correction or Satterthwaite df were not available (what was used instead) \cr
 #'   \code{extrapolation} \tab semipred, covariatemeans, pm_slopes \tab predictions beyond the range of the data \cr
 #'   \code{pointwise_regions} \tab semipred, covariatemeans \tab regions of difference read from pointwise limits \cr
 #'   \code{smooth_other_covariate} \tab semipred \tab a smooth in the prediction does not involve \code{covariate} (adds a constant) \cr
@@ -439,6 +440,7 @@ pm_semireg_advice <- function(fit) {
 pm_semipred_advice <- function(x, fit) {
   s <- x$settings
   rows <- list()
+  if (length(s$fallback)) rows$fallback <- pm_advice("inference_fallback", paste(s$fallback, collapse = " "), "caution")
   tab <- if (!is.null(x$means)) x$means else if (!is.null(x$slopes)) x$slopes else x$pairs
   cv <- intersect(s$covariate, names(tab))
   out_cv <- character(0)

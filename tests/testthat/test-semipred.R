@@ -468,3 +468,30 @@ test_that("boundary: the test of equal surfaces, the band and every table use th
   expect_equal(mb$means, mi$means)
   expect_error(semipred(f, "g", c("u", "v"), at = pts[3:4, ], boundary = poly), "No prediction point is inside")
 })
+
+test_that("settings and advice say what fell back: correction, Satterthwaite df (review-semireg-2 G)", {
+  skip_on_cran()
+  set.seed(1)
+  n <- 120
+  d <- data.frame(x = runif(n, 0, 3), g = factor(rep(1:12, length.out = n)))
+  d$cnt <- rpois(n, exp(0.3 + sin(d$x)/2)); d$y <- sin(d$x) + rnorm(12)[d$g]*0.3 + rnorm(n, sd = 0.3)
+  fp <- semireg(cnt ~ s(x) + (1 | g), data = d, family = poisson())
+  r0 <- semipred(fp, covariate = "x", at = c(0.5, 1.5))
+  expect_true(r0$settings$unconditional)
+  expect_null(r0$settings$fallback)
+  # a fit whose correction cannot be computed (no deviance builder): before, the settings said "unconditional"
+  fp2 <- fp; fp2$devfun0 <- NULL; fp2$cache <- new.env()
+  r <- suppressMessages(semipred(fp2, covariate = "x", at = c(0.5, 1.5), unconditional = TRUE))
+  expect_false(r$settings$unconditional)
+  expect_match(r$settings$vcov, "not available")
+  expect_true("inference_fallback" %in% advice(r)$id)
+  expect_equal(r$means$std.error, semipred(fp, covariate = "x", at = c(0.5, 1.5), unconditional = FALSE)$means$std.error)
+  # Satterthwaite not available at one point: normal there, said in the label and the advice
+  fg <- semireg(y ~ s(x) + (1 | g), data = d)
+  testthat::local_mocked_bindings(pm_sr_satt_ddf = function(semireg, L, idx, ...) c(NA, rep(20, nrow(L) - 1)),
+                                  .package = "predictmeans")
+  rg <- semipred(fg, covariate = "x", at = c(0.5, 1, 1.5))
+  expect_identical(rg$means$df, c(Inf, 20, 20))
+  expect_match(rg$settings$df_method, "normal at 1 of 3 rows")
+  expect_match(advice(rg)$text[advice(rg)$id == "inference_fallback"], "1 of 3 points")
+})
