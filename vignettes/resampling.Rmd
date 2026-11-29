@@ -31,7 +31,7 @@ number of cores used for refits (`ncore = 1` here, as for CRAN checks); `seed` m
 the results reproducible without changing your own random number stream.
 
 
-```r
+``` r
 library(predictmeans)
 Oats <- as.data.frame(nlme::Oats)
 Oats$nitro <- factor(Oats$nitro)
@@ -67,7 +67,7 @@ fm <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Oats)
   same for linear models).
 
 
-```r
+``` r
 perm <- permmodels(fm, nperm = 199, seed = 1, ncore = 1)
 perm
 #> 
@@ -108,7 +108,7 @@ For `lm`, `aov`, `lme` and `gls` models the tables are the model's own tests wit
 permuted (Wald t and F with the covariance of the data fixed at the fit).
 
 
-```r
+``` r
 fm_cars <- lm(mpg ~ wt + factor(cyl), data = mtcars)
 permmodels(fm_cars, nperm = 999, type = "II", seed = 1)
 #> 
@@ -140,7 +140,7 @@ model, in which that pair's means are equal, so its p-value does not depend on t
 means:
 
 
-```r
+``` r
 pm <- predictmeans(fm, "nitro", permlist = perm, ncore = 1)
 pm$pairs[, c("level1", "level2", "estimate", "statistic", "p.value", "p.method")]
 #>   level1 level2   estimate statistic p.value    p.method
@@ -155,7 +155,7 @@ pm$pairs[, c("level1", "level2", "estimate", "statistic", "p.value", "p.method")
 and for contrasts:
 
 
-```r
+``` r
 cm <- contrast_family(Kmatrix(fm, "nitro"), "trt.vs.ctrl")
 contrastmeans(fm, "nitro", ctrmatrix = cm, permlist = perm)[[1]]
 #>         Estimate Std. Error t value Permuted Pr(>|t|) lower.CL upper.CL
@@ -175,7 +175,7 @@ same step by step, which is more powerful. In a simulation study this kept the
 familywise error rate as Tukey's test does.
 
 
-```r
+``` r
 pmw <- predictmeans(fm, "nitro", permlist = perm, adj = "westfall",
                     ncore = 1)
 pmw$pairs[, c("level1", "level2", "p.value", "p.adj")]
@@ -200,7 +200,7 @@ overdispersion than the likelihood-ratio test. For the clinical trial data (a bi
 GLMM):
 
 
-```r
+``` r
 data(Clinical)
 fm_clin <- glmer(cbind(Favorable, Total - Favorable) ~ Treatment + (1 | Clinic),
                  family = binomial, data = Clinical)
@@ -209,15 +209,15 @@ perm_clin
 #> 
 #> Coefficients of (fixed) effects:
 #>               Estimate Std. Error t value Perm_p_value
-#> (Intercept)    -1.1399      0.559 -2.0390           NA
-#> Treatmentdrug   0.7207      0.307  2.3476        0.075
+#> (Intercept)    -1.1399     0.5591 -2.0389           NA
+#> Treatmentdrug   0.7207     0.3070  2.3474        0.075
 #> 
 #> Note: Perm_p_value of t test is obtained using '199' Freedman-Lane permutations. The smallest attainable p-value is 1/(199 + 1) = 0.005.
 #> 
 #> ANOVA:
 #> Type I F tests on the working (link) scale (Freedman-Lane permutations; the working linear mixed model refitted to each permuted data set)
 #>           Df F value Perm_p_value
-#> Treatment  1  5.5114        0.075
+#> Treatment  1  5.5102        0.075
 #> 
 #> Note: Perm_p_value of F test is obtained using '199' Freedman-Lane permutations. The smallest attainable p-value is 1/(199 + 1) = 0.005.
 #> 
@@ -240,7 +240,7 @@ the model's only random effect in a gaussian REML fit, the exact null distributi
 Crainiceanu and Ruppert (2004) is used.
 
 
-```r
+``` r
 varcomp(fm1 <- lmer(Reaction ~ Days + (Days | Subject), data = sleepstudy), test = TRUE)
 #>                              vcov       SE    2.5 %    97.5 %      LRT
 #> Subject.(Intercept)      612.1002 288.7884 289.4484 2042.7092 150.0354
@@ -265,7 +265,7 @@ points to the parametric bootstrap, which simulates from the model without the
 component and refits both models to each simulated data set:
 
 
-```r
+``` r
 varcomp(fm1, test = TRUE, test_method = "bootstrap", ncore = 4)
 ```
 
@@ -292,16 +292,16 @@ reference distribution is wrong because the null value of a variance lies on the
 boundary. Does the slope for `Days` vary between subjects?
 
 
-```r
+``` r
 fm0 <- lmer(Reaction ~ Days + (1 | Subject), data = sleepstudy)
 permlmer(fm0, fm1, nperm = 99, ncore = 1, seed = 1)
 #> Data: sleepstudy
 #> Models:
 #> lmer0: Reaction ~ Days + (1 | Subject)
 #> lmer1: Reaction ~ Days + (Days | Subject)
-#>       npar    AIC    BIC  logLik deviance  Chisq Df Pr(>Chisq) Perm-p
-#> lmer0    4 1794.5 1807.2 -893.23   1786.5                            
-#> lmer1    6 1755.6 1774.8 -871.81   1743.6 42.837  2   4.99e-10   0.01
+#>       npar    AIC    BIC  logLik -2*log(L)  Chisq Df Pr(>Chisq) Perm-p
+#> lmer0    4 1794.5 1807.2 -893.23    1786.5                            
+#> lmer1    6 1755.6 1774.8 -871.81    1743.6 42.837  2   4.99e-10   0.01
 ```
 
 For GLMMs (`glmer` or `glmmTMB`) the same is
@@ -311,7 +311,7 @@ GLMMs refitted (`method = "quantile"`, chosen automatically). Do tick counts var
 locations, beyond the variation between broods?
 
 
-```r
+``` r
 gm1 <- glmer(TICKS ~ YEAR + scale(HEIGHT) + (1 | BROOD), family = poisson,
              data = lme4::grouseticks)
 gm2 <- update(gm1, . ~ . + (1 | LOCATION))
@@ -320,9 +320,9 @@ permlmer(gm1, gm2, nperm = 99, ncore = 1, seed = 1)
 #> Models:
 #> m0: TICKS ~ YEAR + scale(HEIGHT) + (1 | BROOD)
 #> m1: TICKS ~ YEAR + scale(HEIGHT) + (1 | BROOD) + (1 | LOCATION)
-#>    npar    AIC    BIC  logLik deviance  Chisq Df Pr(>Chisq) Perm-p
-#> m0    5 1988.1 2008.1 -989.04   1978.1                            
-#> m1    6 1987.9 2011.9 -987.94   1975.9 2.1992  1    0.13808   0.08
+#>    npar    AIC    BIC  logLik -2*log(L)  Chisq Df Pr(>Chisq) Perm-p
+#> m0    5 1988.1 2008.1 -989.04    1978.1                            
+#> m1    6 1987.9 2011.9 -987.94    1975.9 2.1992  1    0.13809   0.08
 ```
 
 For an ANOVA table of the fixed terms of an `lmer` or `glmer` model with permutation
@@ -336,7 +336,7 @@ treatments are randomised within blocks, whole-plot treatments to whole plots.
 through `perms` (a randomisation test):
 
 
-```r
+``` r
 fm_rcb <- lm(yield ~ Block + nitro, data = Oats)
 idx <- permindex(Oats, block = "Block", nsim = 999, seed = 1)
 permmodels(fm_rcb, perms = idx)$ANOVA
@@ -353,19 +353,19 @@ permmodels(fm_rcb, perms = idx)$ANOVA
 model to each and compares the statistics. For the clinical trial data:
 
 
-```r
+``` r
 boot <- bootmodels(fm_clin, nsim = 99, seed = 1)
 boot
 #> 
 #> Coefficients of (fixed) effects:
 #>               Estimate Std. Error z value Pr(>|z|) Boot_p_value
-#> (Intercept)    -1.1960     0.5501 -2.1740   0.0297           NA
-#> Treatmentdrug   0.7379     0.2975  2.4802   0.0131         0.03
+#> (Intercept)    -1.1965     0.5529 -2.1641   0.0305           NA
+#> Treatmentdrug   0.7382     0.3004  2.4575   0.0140         0.03
 #> 
 #> ANOVA:
 #> Analysis of Variance Table
 #>           npar Sum Sq Mean Sq F value Boot_p_value
-#> Treatment    1 6.2004  6.2004  6.2004         0.03
+#> Treatment    1 6.2054  6.2054  6.2054         0.03
 #> 
 #> Note: Boot_p_value is from '99' parametric bootstrap samples under the global null model. The smallest attainable p-value is 1/(99 + 1) = 0.01.
 #> 
@@ -378,12 +378,12 @@ boot
 Its result is used as a `permlist`; the `pairs` table then says `"bootstrap"`:
 
 
-```r
+``` r
 pmb <- predictmeans(fm_clin, "Treatment", permlist = boot,
                     ncore = 1)
 pmb$pairs[, c("level1", "level2", "estimate", "p.value", "p.method")]
 #>    level1 level2   estimate p.value  p.method
-#> 1 control   drug -0.7378753    0.03 bootstrap
+#> 1 control   drug -0.7382041    0.03 bootstrap
 ```
 
 ## Unequal variances: `robust = TRUE`
@@ -397,7 +397,7 @@ of the reduced model's residuals at random instead of permuting them (a wild boo
 so each residual keeps its own variance:
 
 
-```r
+``` r
 mt <- transform(mtcars, cyl = factor(cyl))
 fm_mt <- lm(mpg ~ wt + cyl, data = mt)
 permmodels(fm_mt, nperm = 999, type = "II", seed = 1, robust = TRUE)
@@ -433,7 +433,7 @@ no effect) where the parametric test rejects at `level`. Near `level`, the param
 suits these data; well above it, its p-values are too small here.
 
 
-```r
+``` r
 p_mpg <- permmodels(fm_mt, nperm = 999, type = "II", seed = 1)
 permstats(p_mpg)
 #>           statistic df1 df2      p.param p.perm       ses param.size
@@ -452,7 +452,7 @@ adjusted for testing every response (min-p; Westfall and Young 1993). The respon
 correlation is kept by the shared permutations, without a multivariate model.
 
 
-```r
+``` r
 p_qsec <- permmodels(lm(qsec ~ wt + cyl, data = mt), nperm = 999, type = "II", seed = 1)
 permcombine(mpg = p_mpg, qsec = p_qsec)
 #>             mpg  qsec combined adj.mpg adj.qsec

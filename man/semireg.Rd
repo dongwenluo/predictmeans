@@ -18,7 +18,7 @@ semireg(formula, data, family = NULL, REML = TRUE,
 
 \item{REML}{Logical scalar - Should the estimates be chosen to optimize the REML criterion (as opposed to the log-likelihood)?}
 
-\item{control}{A list (of correct class, resulting from lmerControl() or glmerControl() respectively) containing control parameters, including the nonlinear optimizer to be used and parameters to be passed through to the nonlinear optimizer, see the *lmerControl documentation for details. The default is \code{lmerControl(optimizer = "nloptwrap")} (\code{"bobyqa"} in 1.x), also used for generalized fits.}
+\item{control}{A list (of correct class, resulting from lmerControl() or glmerControl() respectively) containing control parameters, including the nonlinear optimizer to be used and parameters to be passed through to the nonlinear optimizer, see the *lmerControl documentation for details. The default is \code{lmerControl(optimizer = "nloptwrap")} (\code{"bobyqa"} in 1.x) for gaussian fits and \code{lmerControl(optimizer = "bobyqa")} for generalized fits; its \code{checkConv} settings are used for lme4's convergence check.}
 
 \item{start}{Starting values, as for \code{lmer} or \code{glmer}.}
 
@@ -142,9 +142,11 @@ models, additive mixed models, thin-plate surfaces with given knots, group-speci
 give the same REML log-likelihood and fitted values with \code{semireg()} (\code{tests/testthat/test-semireg-golden.R});
 their data are in the package: \code{\link{growthIndiana}}, \code{\link{SBMDfem}}, \code{\link{ozoneCalif}},
 \code{\link{scallop}}, \code{\link{wageTUnion}}, \code{\link{copper}}, whose help pages show the analyses.
-The optimizer is \code{nloptwrap} (lme4's default for \code{lmer}) since 2.0: on these examples it reached the
-same optimum as \code{bobyqa} (1.x's default; \code{control = lmerControl(optimizer = "bobyqa")}) faster, also
-for binomial and Poisson fits. Each smooth block of a formula smooth is scaled as a random intercept (sum of
+The optimizer is \code{nloptwrap} (lme4's default for \code{lmer}) for gaussian fits since 2.0: on these
+examples it reached the same optimum as \code{bobyqa} (1.x's default) faster. Generalized fits use
+\code{bobyqa} unless \code{control} is given: with \code{nloptwrap} they often failed lme4's convergence check,
+which \code{semireg()} runs as \code{lmer()} and \code{glmer()} do (the result is in
+\code{fit$semer@optinfo$conv$lme4}, reported by \code{pm_check()} and \code{advice()}). Each smooth block of a formula smooth is scaled as a random intercept (sum of
 squares equal to the number of observations), so that the optimizer starts near the optimum; the variance of a
 smooth block reported by \code{VarCorr()} or \code{varcomp()} is on that scale.
 

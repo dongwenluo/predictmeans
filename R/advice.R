@@ -97,6 +97,7 @@ pm_advice_get <- function(x) {
 #'   \code{variance_test_boundary} \tab varcomp \tab how to test a variance against zero (\code{test = TRUE}) \cr
 #'   \code{ranef_conditional_fixed} \tab se_ranef \tab conditional SEs of a random term that contains a fixed factor \cr
 #'   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
+#'   \code{not_converged} \tab semireg \tab the fit failed lme4's convergence check (or glmmTMB's Hessian check) \cr
 #'   \code{extrapolation} \tab semipred, covariatemeans, pm_slopes \tab predictions beyond the range of the data \cr
 #'   \code{pointwise_regions} \tab semipred, covariatemeans \tab regions of difference read from pointwise limits \cr
 #'   \code{smooth_other_covariate} \tab semipred \tab a smooth in the prediction does not involve \code{covariate} (adds a constant) \cr
@@ -403,9 +404,18 @@ pm_sr_block_vars <- function(fit) {
   }, error = function(e) NULL)
 }
 
-## semireg(): smooths estimated as straight lines, other variances at zero.
+## semireg(): smooths estimated as straight lines, other variances at zero,
+## a failed convergence check (lme4's checkConv(), run by the engine; glmmTMB's
+## Hessian).
 pm_semireg_advice <- function(fit) {
   rows <- list()
+  conv <- setdiff(pm_fit_warnings(fit$semer), "singular (a variance component is zero)")
+  if (length(conv)) {
+    rows$conv <- pm_advice("not_converged", paste0(
+      "The fit did not pass the convergence check (", sub("\\s*See \\?lme4.*$", "", gsub("\\n", " ", conv[1])),
+      "). Refit with another optimizer, e.g. control = lme4::lmerControl(optimizer = \"Nelder_Mead\"), and compare ",
+      "logLik(): if they agree, the fit is at its optimum."), "caution")
+  }
   bv <- pm_sr_block_vars(fit)
   flat <- names(bv)[!is.na(bv) & bv < 1e-8 * max(1, abs(bv), na.rm = TRUE)]
   if (length(flat)) {

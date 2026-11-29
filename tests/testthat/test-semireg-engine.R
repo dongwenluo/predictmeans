@@ -278,3 +278,33 @@ test_that("wide smooth blocks: lme4's checks stay for the model's own terms; a p
                                         xt = list(grid = list(col = 1:6, row = 1:5))), data = d2)),
                "number of random effects \\(=28\\)")
 })
+
+test_that("lme4's convergence check is run and stored; generalized fits default to bobyqa (review-semireg-2 F1)", {
+  skip_on_cran()
+  set.seed(1)
+  n <- 240
+  d <- data.frame(x = runif(n, 0, 3), z = runif(n, 0, 2), f = factor(rep(c("a", "b"), each = n/2)),
+                  g = factor(rep(1:12, length.out = n)))
+  d$y <- sin(2*d$x) + d$z + rnorm(12)[d$g]*0.3 + rnorm(n, sd = 0.3)
+  d$r <- rbinom(n, 5, plogis(sin(d$x)))
+  f <- semireg(y ~ f + s(x, by = f) + s(z) + (1 | g), data = d)
+  expect_identical(f$semer@optinfo$conv$lme4, list())        # checked, passed
+  # stopped after 3 evaluations: lme4's warning, stored, read by pm_check() and advice()
+  w <- character()
+  f3 <- withCallingHandlers(semireg(y ~ f + s(x, by = f) + s(z) + (1 | g), data = d,
+                                    control = lme4::lmerControl(optimizer = "nloptwrap", optCtrl = list(maxeval = 3))),
+                            warning = function(e) { w <<- c(w, conditionMessage(e)); invokeRestart("muffleWarning") })
+  expect_true(any(grepl("failed to converge", w)))
+  expect_true(length(f3$semer@optinfo$conv$lme4$messages) > 0)
+  expect_match(pm_check_fit(f3$semer), "convergence")
+  expect_true("not_converged" %in% advice(f3)$id)
+  # binomial: nloptwrap stopped 6e-6 short of the optimum and failed the check; the default (bobyqa) passes
+  fb <- semireg(cbind(r, 5 - r) ~ f + s(x, by = f), data = d, family = binomial())
+  expect_identical(fb$semer@optinfo$optimizer, "bobyqa")
+  expect_length(fb$semer@optinfo$conv$lme4$messages, 0)
+  fn <- suppressWarnings(semireg(cbind(r, 5 - r) ~ f + s(x, by = f), data = d, family = binomial(),
+                                 control = lme4::lmerControl(optimizer = "nloptwrap")))
+  expect_gte(as.numeric(logLik(fb)), as.numeric(logLik(fn)) - 1e-8)
+  # a singular fit is semireg's own advice (smooth_linear), not lme4's message
+  expect_no_message(semireg(y ~ s(x) + s(z, bs = "cr", k = 5), data = transform(d, y = x + z + rnorm(n, sd = 0.3))))
+})

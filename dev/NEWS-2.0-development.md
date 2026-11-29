@@ -3492,3 +3492,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   penalty and product as `pspline2d`, but raw coordinates in the linear-by-smooth terms (semireg centred them at
   the grid midpoint). `xt$center = FALSE` gives Genstat's model: REML at Genstat's estimates 296.596 (printed
   296.60), semireg's optimum 296.586, SEDs to 3e-4; the default stays centred (shift-invariant, tested).
+* 2026-11-29 (review-semireg-2 F1): `pm_sr_fit_lme4()` computes derivatives (lme4's rule, `calc.derivs`) and runs
+  `lme4::checkConv()` with the control's `checkConv` (singular check off: semireg's own advice), stored by
+  `mkMerMod(lme4conv =)`; advice id `not_converged` (`pm_semireg_advice()`, via `pm_fit_warnings()`). GLMMs
+  default to `lmerControl(optimizer = "bobyqa")` when `control` is missing (nloptwrap failed the check on 2 of 4
+  test GLMMs, bobyqa on none, similar time). Snapshots: only the GLMM fits move (means 1e-4 relative). Vignette
+  `smooth` re-precomputed (also picks up lme4 2.1.0 changes in its gaussian parts: same with and without F1).

@@ -88,6 +88,11 @@ shows 1.1.1 and 2.0 code side by side.
   24 on a 150-plot grid: REML, treatment means and SEs equal to 1e-6. Bases defined only at the data's points (a
   grid lookup) fit quietly; `semipred(deriv = )` says why slopes are not available.
 
+* `semireg()` runs lme4's convergence check (as `lmer()` and `glmer()` do; it was skipped), stores it in the fit
+  (read by `pm_check()`), and a failed check gives an advice line (`not_converged`). Generalized fits now use the
+  `bobyqa` optimizer unless `control` is given: with `nloptwrap` they often failed the check (one test fit stopped
+  6e-6 short in logLik). GLMM results move slightly (about 1e-4 in the means).
+
 * `bias_adjust = TRUE` with a wide random variation (e.g. a logit with `sigma = 5`) could give probabilities below
   0: when two quadrature rules disagreed, the second-order formula was used with a warning. The mean is now found by
   adaptive integration (equal to `integrate()` to 1e-10, also for a log with a wide SD), and it stops when no mean

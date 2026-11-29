@@ -72,9 +72,11 @@
 #' give the same REML log-likelihood and fitted values with \code{semireg()} (\code{tests/testthat/test-semireg-golden.R});
 #' their data are in the package: \code{\link{growthIndiana}}, \code{\link{SBMDfem}}, \code{\link{ozoneCalif}},
 #' \code{\link{scallop}}, \code{\link{wageTUnion}}, \code{\link{copper}}, whose help pages show the analyses.
-#' The optimizer is \code{nloptwrap} (lme4's default for \code{lmer}) since 2.0: on these examples it reached the
-#' same optimum as \code{bobyqa} (1.x's default; \code{control = lmerControl(optimizer = "bobyqa")}) faster, also
-#' for binomial and Poisson fits. Each smooth block of a formula smooth is scaled as a random intercept (sum of
+#' The optimizer is \code{nloptwrap} (lme4's default for \code{lmer}) for gaussian fits since 2.0: on these
+#' examples it reached the same optimum as \code{bobyqa} (1.x's default) faster. Generalized fits use
+#' \code{bobyqa} unless \code{control} is given: with \code{nloptwrap} they often failed lme4's convergence check,
+#' which \code{semireg()} runs as \code{lmer()} and \code{glmer()} do (the result is in
+#' \code{fit$semer@optinfo$conv$lme4}, reported by \code{pm_check()} and \code{advice()}). Each smooth block of a formula smooth is scaled as a random intercept (sum of
 #' squares equal to the number of observations), so that the optimizer starts near the optimum; the variance of a
 #' smooth block reported by \code{VarCorr()} or \code{varcomp()} is on that scale.
 #'
@@ -91,7 +93,7 @@
 #' @param data A data frame or list containing the model response variable and covariates required by the formula. By default the variables are taken from environment(formula), typically the environment from which semireg is called.
 #' @param family A GLM family (see \code{\link{family}}); \code{NULL} (the default) is gaussian.
 #' @param REML Logical scalar - Should the estimates be chosen to optimize the REML criterion (as opposed to the log-likelihood)?
-#' @param control A list (of correct class, resulting from lmerControl() or glmerControl() respectively) containing control parameters, including the nonlinear optimizer to be used and parameters to be passed through to the nonlinear optimizer, see the *lmerControl documentation for details. The default is \code{lmerControl(optimizer = "nloptwrap")} (\code{"bobyqa"} in 1.x), also used for generalized fits.
+#' @param control A list (of correct class, resulting from lmerControl() or glmerControl() respectively) containing control parameters, including the nonlinear optimizer to be used and parameters to be passed through to the nonlinear optimizer, see the *lmerControl documentation for details. The default is \code{lmerControl(optimizer = "nloptwrap")} (\code{"bobyqa"} in 1.x) for gaussian fits and \code{lmerControl(optimizer = "bobyqa")} for generalized fits; its \code{checkConv} settings are used for lme4's convergence check.
 #' @param start Starting values, as for \code{lmer} or \code{glmer}.
 #' @param verbose Passed on to the lme4 fitting functions.
 #' @param drop_unused_levels By default unused levels are dropped from factors before fitting. For some smooths involving factor variables you might want to turn this off. Only do so if you know what you are doing.
@@ -276,6 +278,10 @@ pm_semireg_lme4 <- function(formula, data, family = NULL, REML = TRUE,
     if (!inherits(family, "family")) stop("unknown family type")
     gaus <- family$family == "gaussian" && family$link == "identity"
   }  
+  # generalized fits: bobyqa unless the user gives 'control' (review-semireg-2
+  # F1): with nloptwrap, lme4's convergence check failed on 2 of 4 test GLMMs
+  # (one stopped 6e-6 short in logLik); bobyqa passed both at similar speed
+  if (!gaus && missing(control)) control <- lmerControl(optimizer = "bobyqa")
 
   lmerc <- mc                         # the call to lmer / glmer
   lmerc[[1]] <- if (gaus) as.name("lmer") else as.name("glmer")
