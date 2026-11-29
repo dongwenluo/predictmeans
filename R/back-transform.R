@@ -181,33 +181,48 @@ pm_bias_funs <- function(bf, s2, method = c("exact", "taylor")) {
   method <- match.arg(method)
   taylor <- list(h = function(x) bf$h(x) + s2/2 * bf$d2(x), d = function(x) bf$d1(x) + s2/2 * bf$d3(x))
   if (method == "taylor" || !isTRUE(s2 > 0)) return(taylor)
-  gh <- pm_gauss_hermite(31)
-  gh2 <- pm_gauss_hermite(21)
   s <- sqrt(s2)
-  avg <- function(f, q) function(x) {
-    vapply(x, function(xi) if (is.na(xi)) NA_real_ else sum(q$w * f(xi + s*q$z)), numeric(1))
+  list(h = pm_normal_mean(bf$h, s, "mean"), d = pm_normal_mean(bf$d1, s, "derivative of the mean"))
+}
+
+## E f(x + s Z), Z standard normal, for each x: Gauss-Hermite quadrature with
+## 31 and 61 nodes; where they differ (a wide s, a function with steep parts),
+## adaptive integration (integrate()). The expectation of a bounded h (a
+## probability) always exists and stays in its range; a disagreement of two
+## rules is a lack of accuracy, never a reason to change the formula. When the
+## integral itself fails (h with a pole or outside its domain within the
+## random variation: 1/x near 0, sqrt of a negative value), the mean does not
+## exist: stop, with the second-order approximation (bias_adjust = "taylor")
+## as the user's choice. (Before 2.0.0 was released: a silent fallback to the
+## second-order formula, which gave probabilities below 0; review-semireg-2 B.)
+pm_normal_mean <- function(f, s, what) {
+  g1 <- pm_gauss_hermite(31)
+  g2 <- pm_gauss_hermite(61)
+  function(x) {
+    out <- rep(NA_real_, length(x))
+    ok <- !is.na(x)
+    if (!any(ok)) return(out)
+    xs <- x[ok]
+    q <- function(g) colSums(g$w * matrix(f(outer(s*g$z, xs, "+")), length(g$z)))
+    a <- suppressWarnings(q(g1))
+    b <- suppressWarnings(q(g2))
+    v <- b
+    redo <- !(is.finite(a) & is.finite(b) & abs(a - b) <= 1e-8 * pmax(1, abs(b)))
+    for (k in which(redo)) {
+      r <- tryCatch(suppressWarnings(stats::integrate(function(z) f(xs[k] + s*z) * stats::dnorm(z), -Inf, Inf,
+                                     rel.tol = 1e-10, subdivisions = 1000L)),
+                    error = function(e) NULL)
+      if (is.null(r) || !is.finite(r$value)) {
+        stop("bias_adjust: the ", what, " of the back-transformed response does not exist at ", signif(xs[k], 4),
+             " on the model scale with SD ", signif(s, 3), " (the back-transformation has a pole or leaves its ",
+             "domain within the random variation). Use bias_adjust = \"taylor\" for the second-order ",
+             "approximation, or bias_adjust = FALSE.", call. = FALSE)
+      }
+      v[k] <- r$value
+    }
+    out[ok] <- v
+    out
   }
-  # the integral exists and is found when two rules agree; not for a
-  # back-transformation with a pole within the random variation (a
-  # reciprocal near zero), where the mean does not exist
-  settled <- function(a, b, x) {
-    ok <- is.finite(x)
-    all(is.finite(a[ok]) & is.finite(b[ok])) && all(abs(a[ok] - b[ok]) <= 1e-4 * pmax(1, abs(a[ok])))
-  }
-  list(h = function(x) {
-         v <- avg(bf$h, gh)(x)
-         if (!settled(v, avg(bf$h, gh2)(x), x)) {
-           warning("bias_adjust: the mean of the back-transformed response is not finite over the range of the ",
-                   "random variation; the second-order formula is used.", call. = FALSE)
-           return(taylor$h(x))
-         }
-         v
-       },
-       d = function(x) {
-         v <- avg(bf$d1, gh)(x)
-         if (!settled(v, avg(bf$d1, gh2)(x), x) || !settled(avg(bf$h, gh)(x), avg(bf$h, gh2)(x), x)) return(taylor$d(x))
-         v
-       })
 }
 
 ## What the back-transformed means are (settings$back_transform): NULL when

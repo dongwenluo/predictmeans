@@ -88,6 +88,11 @@ shows 1.1.1 and 2.0 code side by side.
   24 on a 150-plot grid: REML, treatment means and SEs equal to 1e-6. Bases defined only at the data's points (a
   grid lookup) fit quietly; `semipred(deriv = )` says why slopes are not available.
 
+* `bias_adjust = TRUE` with a wide random variation (e.g. a logit with `sigma = 5`) could give probabilities below
+  0: when two quadrature rules disagreed, the second-order formula was used with a warning. The mean is now found by
+  adaptive integration (equal to `integrate()` to 1e-10), and it stops when no mean exists. The second-order formula
+  is used only with `bias_adjust = "taylor"`. This affects `predictmeans()`, `covariatemeans()` and `semipred()`.
+
 * `anova(<lmer fit>, type = "I")` now uses Kenward-Roger df and F, like Types II and III, and `ddf =
   "Satterthwaite"` gives the previous table; both equal SAS PROC MIXED `HTYPE=1`. Type III tests a nested term
   (`A + A:B`) within each level of the outer factor, as SAS (it had 0 df), and the "empty cells" note no longer

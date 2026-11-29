@@ -3447,3 +3447,8 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   24 means and SEs of the reduced fits (1e-6). So the outside projection + SVD was an exact
   reparameterisation, and semireg now fits SpATS's own matrices. Genstat output in
   `dev/genstat/spatial-grid-2026-11-29/`. Tests: `test-genstat-grid.R`, `test-semireg-user.R`.
+* 2026-11-29 (review-semireg-2 step B): `pm_bias_funs()` exact branch via `pm_normal_mean()`
+  (`R/back-transform.R`). It tries Gauss-Hermite 31 and 61 first, then `integrate()` where they differ, and
+  stops when the mean does not exist; the silent Taylor fallback is removed. Logit, probit, log and cloglog
+  equal integrate() to 1e-14 for SDs 0.3-20. The reported binomial case (sigma = 5: -0.36) is now 0.56.
+  Snapshots of predictmeans, covariatemeans, semipred and semireg are unchanged. Tests: `test-back-transform.R`.
