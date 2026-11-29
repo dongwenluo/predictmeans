@@ -92,7 +92,7 @@ A data frame with columns `id` (stable, listed below), `level`
 | `few_re_levels` | varcomp, se_ranef | a random effect with fewer than 5 levels |
 | `variance_test_boundary` | varcomp | how to test a variance against zero (`test = TRUE`) |
 | `ranef_conditional_fixed` | se_ranef | conditional SEs of a random term that contains a fixed factor |
-| `smooth_linear` | semireg | a smooth estimated as a straight line (variance 0) |
+| `smooth_linear` | semireg | a smooth with variance 0 (its unpenalised part only) |
 | `extrapolation` | semipred, covariatemeans, pm_slopes | predictions beyond the range of the data |
 | `pointwise_regions` | semipred, covariatemeans | regions of difference read from pointwise limits |
 | `smooth_other_covariate` | semipred | a smooth in the prediction does not involve `covariate` (adds a constant) |

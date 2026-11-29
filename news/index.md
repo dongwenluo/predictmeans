@@ -150,12 +150,66 @@ shows 1.1.1 and 2.0 code side by side.
 
 ### Changes that affect results
 
+- [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md):
+  smooths written alike (two `bs = "user"` bases on the same covariates,
+  `s(x) + s(x, k = 5)`) were merged into one random-effect block, so the
+  fit silently held one smooth; each now has its own block and a tagged
+  label (`"s(u,v)[b1]"`, the basis function’s name, else `"s(x)[2]"`),
+  equal to `gam()` with the same bases. `sm_term` picks them by label,
+  block or term as written. The smooth table shows each block’s label.
+
+- [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fits user bases with dependent columns or with more columns than
+  observations, e.g. the five PSANOVA blocks of SpATS or LVIS on a field
+  grid with missing plots (before: refused). Checked against Genstat 24
+  on a 150-plot grid: REML, treatment means and SEs equal to 1e-6. Bases
+  defined only at the data’s points (a grid lookup) fit quietly;
+  `semipred(deriv = )` says why slopes are not available.
+
+- `bias_adjust = TRUE` with a wide random variation (e.g. a logit with
+  `sigma = 5`) could give probabilities below 0: when two quadrature
+  rules disagreed, the second-order formula was used with a warning. The
+  mean is now found by adaptive integration (equal to
+  [`integrate()`](https://rdrr.io/r/stats/integrate.html) to 1e-10, also
+  for a log with a wide SD), and it stops when no mean exists: the
+  back-transformation has a pole (a reciprocal, however far from the
+  mean) or leaves its domain within 38 SDs. The second-order formula is
+  used only with `bias_adjust = "taylor"`. This affects
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
+  [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
+  and
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md).
+
+- `semireg(subset = )` with a smooth stopped with an internal error,
+  because the smooth was built on all rows. The rows are now chosen once
+  (subset, then complete cases), and the smooths, weights and offset are
+  built from them. A weights or offset vector given outside the data
+  follows the same rows.
+
+- [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md):
+  a user basis with `xt = list(null = "constant")` also got the
+  covariate’s slope as a fixed term (the line spans the constant). The
+  smallest fixed part is now tried first, so it gets the constant only.
+
+- `semipred(at = )`: named columns were ignored, so
+  `cbind(v = .2, u = .8)` predicted at u = .2, v = .8. Named columns are
+  now matched to `covariate` by name, a data frame is accepted, and
+  missing, extra or repeated names stop with a message. An unnamed
+  matrix is still taken in the order of `covariate`.
+
+- `semipred(boundary = )`: the points outside the boundary were hidden
+  from the tables but still entered the test of equal surfaces (`contr`)
+  and `pred_df`, so the test could be driven by points not shown. They
+  are now left out before anything is computed, so the bands, df, test
+  and tables use the same points.
+
 - `anova(<lmer fit>, type = "I")` now uses Kenward-Roger df and F, like
   Types II and III, and `ddf = "Satterthwaite"` gives the previous
   table; both equal SAS PROC MIXED `HTYPE=1`. Type III tests a nested
   term (`A + A:B`) within each level of the outer factor, as SAS (it had
   0 df), and the “empty cells” note no longer appears for nested factors
   or for factors that only have main effects.
+
 - REML `lmer` fits use Kenward-Roger adjusted standard errors in
   [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
   [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
@@ -163,65 +217,85 @@ shows 1.1.1 and 2.0 code side by side.
   [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
   as SAS `DDFM=KR` and emmeans. Unbalanced designs change slightly. 1.x:
   `vcov_adjust = FALSE`.
+
 - Kenward-Roger uses the observed information of the variance
   parameters, as SAS; it stays valid with missing values. pbkrtest’s
   version: `df_method = "KR-expected"`.
+
 - Degrees of freedom are chosen by model class (`df_method = "auto"`):
   Kenward-Roger for REML `lmer`, `lme` and `gls`; Satterthwaite for ML
   fits; inner-outer df for GLMMs; z tests for Poisson, binomial and
   negative binomial `glm`. Simulations showed the old df rejected too
   often (or too rarely for `glm`). 1.x: `df_method = "residual"` (or
   `"containment"` for `lme`/`gls`).
+
 - [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
   uses Freedman-Lane permutations (`method = "auto"`), so other terms
   keep their effects. 1.x: `method = "raw"`.
+
 - Permutation tests of mixed models decorrelate residuals with the
   symmetric square root of their covariance; the 1.x Cholesky factor
   depended on the order of the data. Raw p-values for mixed models also
   differ.
+
 - Permutation p-values are (b + 1)/(B + 1) unless `perms` holds a
   complete enumeration.
+
 - [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md)
   with different fixed effects refits both models by ML, so the permuted
   statistic is the printed likelihood ratio.
+
 - [`se_ranef()`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md)
   defaults to the prediction error SE (`type = "prediction"`, SAS “Std
   Err Pred”), larger than 1.x. 1.x: `type = "conditional"`.
+
 - Type III tests do not depend on the model’s contrasts (sum-to-zero
   hypotheses, as SAS Type 3).
+
 - Means over empty cells keep the 1.x average of the observed cells, but
   their pairs are compared on the cells both means have; the 1.x
   comparison rejected too often in simulations.
+
 - Means that depend on aliased coefficients are `NA`, with a message;
   estimable differences are shown.
+
 - [`aov()`](https://rdrr.io/r/stats/aov.html) with `Error()` is analysed
   by strata, as Genstat, with missing values estimated as Genstat’s
   ANOVA. It was refitted as `lmer`. 1.x: fit the mixed model yourself.
+
 - A response transformed in the formula (`log(y)`, `log(y + c)`,
   `sqrt(y)`, …) is back-transformed by default. `trans = I` keeps the
   model scale. A given `trans` is now used also for models with a link.
+
 - `bias_adjust = TRUE` gives the mean exactly by quadrature. The
   1.x-style second-order formula: `bias_adjust = "taylor"`.
+
 - [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
   with a log link or `trans = exp` draws the back-transformed fitted
   value; 1.x added half the SE.
+
 - The printed LSD goes with the adjusted p-values (Tukey HSD,
   Bonferroni, Sidak, Scheffe, mvt critical values); with `atvar` it uses
   the pairs within each level. `adj = "none"` is unchanged.
+
 - `letter_ci = TRUE` reads letters from comparison intervals at the
   comparisons’ level; drop a 1.x `level = 0.166`.
+
 - [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
   limits are two-sided at the stated level (1.x defaults gave 90%).
   Gaussian
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   fits get t limits with Satterthwaite df; generalized fits include
   smoothing-parameter uncertainty (`unconditional`).
+
 - [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   uses the `nloptwrap` optimizer. 1.x:
   `control = lmerControl(optimizer = "bobyqa")`.
+
 - Gaussian
   [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
   fits are REML, as documented (they were ML).
+
 - `glmer` Poisson back-transformed means are counts, as for `glm` and
   `glmmTMB`.
 
@@ -477,6 +551,33 @@ shows 1.1.1 and 2.0 code side by side.
 
 #### Semiparametric models
 
+- New spatial spline bases for
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  ([`?spatial_splines`](https://dongwenluo.github.io/predictmeans/reference/spatial_splines.md)):
+  `s(col, row, bs = "lvis")` (linear variance with interaction splines:
+  linear B-splines, first differences) and
+  `s(col, row, bs = "pspline2d")` (cubic P-splines, second differences;
+  product interaction as Genstat’s TENSORSPLINE, or
+  `xt$interaction = "sum"` as SpATS’s PSANOVA). They have one variance
+  per component or grouped (`xt$penalty`), and a declared field grid
+  (`xt$grid`) keeps the knot spacing over missing plots. `lvis` (three
+  variances or one) and `pspline2d` with the sum interaction match
+  Genstat 24 fits of the same bases (REML, treatment means, SEs and the
+  surface to about 1e-6). The product interaction is Genstat’s
+  TENSORSPLINE with `xt$center = FALSE` (raw coordinates; checked
+  against Genstat 24.2); the default centres the coordinates, so the fit
+  does not depend on their origin. Each component is its own block,
+  named by it (`s_col_row_smooth_col`, …). Slopes (`semipred(deriv = )`)
+  are one-sided at the ends of the grid; `lvis` has none (piecewise
+  linear).
+- [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  stops for two smooths of the same covariates and `by`
+  (`s(u) + s(u, k = 5)`), whose variances are not identified (mgcv only
+  warns); user bases are exempt. It also stops for a smooth block with
+  one independent column per observation (its variance is the
+  residual’s), and keeps lme4’s checks of the model’s own random terms
+  next to bases wider than the data. `subset` takes negative indices and
+  row names, as [`lm()`](https://rdrr.io/r/stats/lm.html).
 - Smooths in the formula of
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   and

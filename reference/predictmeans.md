@@ -368,15 +368,16 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
   3.7-4.3%). Trials assume binomial variation within clusters: with
   overdispersion the model leaves out they were too liberal (9.25%, rows
   3.5%). Count rows (`options(predictmeans.inner_outer_count = "rows")`,
-  conservative) or add an observation-level random effect (`(1 | obs)`,
-  whose df count rows) when the trials of a row are not independent
-  (plants in a pot, animals in a pen) or the fit's Pearson test suggests
-  overdispersion; the advice `overdispersion_trials` says so for the fit
-  (p \< 0.2). `"containment"` and `"between-within"` are also available
-  for `glmer`, and `"inner-outer"` for `lmer` and `lme`. `glm` models
-  with a known dispersion (Poisson, binomial, negative binomial) get z
-  tests (`"asymptotic (z)"`), as emmeans and SAS GLIMMIX; `"residual"`
-  gives the t tests with the residual df of predictmeans 1.x, which were
+  conservative; as SAS GLIMMIX DDFM=CONTAIN) or add an observation-level
+  random effect (`(1 | obs)`, whose df count rows) when the trials of a
+  row are not independent (plants in a pot, animals in a pen) or the
+  fit's Pearson test suggests overdispersion; the advice
+  `overdispersion_trials` says so for the fit (p \< 0.2).
+  `"containment"` and `"between-within"` are also available for `glmer`,
+  and `"inner-outer"` for `lmer` and `lme`. `glm` models with a known
+  dispersion (Poisson, binomial, negative binomial) get z tests
+  (`"asymptotic (z)"`), as emmeans and SAS GLIMMIX; `"residual"` gives
+  the t tests with the residual df of predictmeans 1.x, which were
   conservative in simulations (0.3-4.5% of true null hypotheses rejected
   at the 5% level, z tests 3.6-5.7%). Other choices are ignored for
   other model classes.
@@ -416,9 +417,13 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
   means on the response scale: `TRUE` gives \\E\\h(\eta + u)\\, \\u \sim
   N(0, \sigma^2)\\, the mean over the random effects (and, for a
   transformed response of a linear model, the residual error), computed
-  by Gauss-Hermite quadrature: \\\exp(\eta + \sigma^2/2)\\ for a log,
-  \\\eta^2 + \sigma^2\\ for a square root. `"taylor"` gives the
-  second-order approximation \\h(\eta) + \sigma^2 h''(\eta)/2\\
+  by Gauss-Hermite quadrature, checked by a second rule and by adaptive
+  integration where they differ (a wide \\\sigma\\): \\\exp(\eta +
+  \sigma^2/2)\\ for a log, \\\eta^2 + \sigma^2\\ for a square root, a
+  probability for a logit or probit. Where the mean does not exist it
+  stops: the back-transformation has a pole (a reciprocal, however far
+  from \\\eta\\) or leaves its domain within 38 SDs. `"taylor"` gives
+  the second-order approximation \\h(\eta) + \sigma^2 h''(\eta)/2\\
   (emmeans' `bias.adjust`), which is too low for a log when \\\sigma\\
   is large and off for a logit. The response-scale SEs follow by the
   delta method. `FALSE` (the default): the back-transformed mean is that
@@ -896,17 +901,17 @@ Dongwen Luo, Siva Ganesh and John Koolaard
   fl <- lme(yield ~ nitro*Variety, random=~1|Block/Variety, data=Oats)
   predictmeans(fl, "nitro", adj="BH")$pairs
 #>   level1 level2   estimate std.error       df statistic      p.value
-#> 1      0    0.2 -19.500000  4.435758 44.99995 -4.396092 6.656854e-05
-#> 2      0    0.4 -34.833333  4.435758 44.99995 -7.852849 5.649186e-10
+#> 1      0    0.2 -19.500000  4.435758 44.99995 -4.396092 6.656859e-05
+#> 2      0    0.4 -34.833333  4.435758 44.99995 -7.852848 5.649197e-10
 #> 3    0.2    0.4 -15.333333  4.435758 44.99995 -3.456756 1.205064e-03
-#> 4      0    0.6 -44.000000  4.435758 44.99995 -9.919388 6.697176e-13
-#> 5    0.2    0.6 -24.500000  4.435758 44.99995 -5.523296 1.583358e-06
-#> 6    0.4    0.6  -9.166667  4.435758 44.99995 -2.066539 4.456098e-02
+#> 4      0    0.6 -44.000000  4.435758 44.99995 -9.919388 6.697195e-13
+#> 5    0.2    0.6 -24.500000  4.435758 44.99995 -5.523295 1.583360e-06
+#> 6    0.4    0.6  -9.166667  4.435758 44.99995 -2.066539 4.456099e-02
 #>          p.adj  conf.low   conf.high      lsd p.method
-#> 1 9.985280e-05 -28.43407 -10.5659255 8.934075        t
-#> 2 1.694756e-09 -43.76741 -25.8992588 8.934075        t
-#> 3 1.446076e-03 -24.26741  -6.3992588 8.934075        t
-#> 4 4.018305e-12 -52.93407 -35.0659255 8.934075        t
-#> 5 3.166715e-06 -33.43407 -15.5659255 8.934075        t
-#> 6 4.456098e-02 -18.10074  -0.2325921 8.934075        t
+#> 1 9.985289e-05 -28.43407 -10.5659250 8.934075        t
+#> 2 1.694759e-09 -43.76741 -25.8992584 8.934075        t
+#> 3 1.446077e-03 -24.26741  -6.3992584 8.934075        t
+#> 4 4.018317e-12 -52.93407 -35.0659250 8.934075        t
+#> 5 3.166719e-06 -33.43407 -15.5659250 8.934075        t
+#> 6 4.456099e-02 -18.10074  -0.2325917 8.934075        t
 ```

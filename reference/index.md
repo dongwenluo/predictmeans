@@ -106,6 +106,10 @@ differences and derivatives.
 
 - [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   : Semiparametric Mixed Models Fitted with lme4
+- [`spatial_splines`](https://dongwenluo.github.io/predictmeans/reference/spatial_splines.md)
+  [`lvis`](https://dongwenluo.github.io/predictmeans/reference/spatial_splines.md)
+  [`pspline2d`](https://dongwenluo.github.io/predictmeans/reference/spatial_splines.md)
+  : Spatial P-spline bases: LVIS and cubic tensor P-splines
 - [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
   : Semiparametric Mixed Models Fitted with glmmTMB
 - [`anova(`*`<semireg>`*`)`](https://dongwenluo.github.io/predictmeans/reference/anova.semireg.md)
