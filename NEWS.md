@@ -109,6 +109,12 @@ shows 1.1.1 and 2.0 code side by side.
   `varcomp(test = TRUE)` on `fit$semer`) refitted without the prior weights and offset, and ignored `.` in the
   new formula. It now keeps both and the fit's control, and `~ . - (1 | h)` works.
 
+* Smooths on coordinates in small units (order 1e-5) lost a term of their fixed part (the x:w of a surface), a
+  different model than the same data in other units; the check is now relative to each column. `semireg()` also
+  stops with a plain message for a smooth of a covariate with one value, a smooth block that is zero at every
+  observation or has one coefficient, and coordinates far from 0 for their range (centre them). The penalties of
+  `lvis`/`pspline2d` are stored sparse (0.1 MB instead of 69 MB on a 30 x 40 grid).
+
 * `bias_adjust = TRUE` with a wide random variation (e.g. a logit with `sigma = 5`) could give probabilities below
   0: when two quadrature rules disagreed, the second-order formula was used with a warning. The mean is now found by
   adaptive integration (equal to `integrate()` to 1e-10, also for a log with a wide SD), and it stops when no mean

@@ -284,10 +284,12 @@ pm_psp_construct <- function(object, data, knots, preset) {
   indices <- Map(seq.int, ends - widths + 1L, ends)
   basis$null_columns <- seq_len(ncol(parts$N))
   basis$random_columns <- indices
+  # penalties as sparse diagonals (selectors of each component's columns): a
+  # dense q x q matrix per component took 69 MB on a 30 x 40 grid (0.1 MB now)
   object$S <- lapply(indices, function(idx) {
     d <- numeric(ncol(object$X))
     d[idx] <- 1
-    diag(d, length(d))
+    Matrix::Diagonal(x = d)
   })
   object$rank <- unname(widths)
   object$null.space.dim <- ncol(parts$N)

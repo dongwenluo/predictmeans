@@ -3519,3 +3519,10 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   with the fit's weights, offset and control (before: its own refit without them, logLik -48.2 vs -25.9 on the
   test data) and expands `.` by `update.formula()`. Snapshots unchanged. Test: `test-semireg-engine.R` (vs direct
   weighted fits and `lmer()`).
+* 2026-11-29 (the maintainer's outside spline kit, reviewed: its 26 tests run against `lvis`/`pspline2d`):
+  `pm_sm_fixed_terms()` tests the span per column relative to its size (the absolute floor dropped x:w for
+  coordinates of order 1e-5); `pm_sm_build()` stops for a covariate with one value, a block zero on the data or of
+  one column (before: lme4's "grouping factors must have > 1 sampled level"); the fixed-part stop names
+  coordinates far from 0; `pm_psp_construct()` penalties as `Matrix::Diagonal()`. New tests (`test-genstat-grid.R`):
+  off-grid SEs and estimates of a wide basis equal universal kriging to 1e-8; units; the stops. Snapshots
+  unchanged. Not taken: the kit's stops for ordered-factor `by` (mgcv's convention kept) and lvis random curves.
