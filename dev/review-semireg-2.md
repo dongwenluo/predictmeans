@@ -60,9 +60,50 @@ Each claim was checked against the code, and reproduced where possible
 
 Each block ends with the Rule no. 1 review (high effort for blocks 1, 3 and 4), R CMD check and one pull request. The clean-up snapshot (`dev/snapshot-semireg.R`) shows that results not meant to change did not change.
 
+## 3. Spatial splines (LVIS, PSANOVA): test of the outside example (2026-11-29)
+
+Data: the maintainer's upload (an outside AI's example: `lvis_basis.R` and `spats_export.R`, a simulated
+15 x 10 trial with 3 missing plots, and `nlme` REML fits). It is kept as data, not committed. The stored
+matrices were used as `bs = "user"` bases, one smooth per block, with fixed part `trt + block + cc*rr`.
+
+| Model | Blocks (columns) | semireg | nlme reference |
+|---|---|---|---|
+| LVIS, separate variances | 14, 9, 126 | REML logLik -152.5726 (after step A) | -152.5726 |
+| LVIS, one common variance | 149 on 147 plots | refused: rank 147 of 149 | -157.8039 |
+| R SpATS PSANOVA | 15, 10, 15, 10, 150 | refused: rank 147 of 150 | -148.3152 |
+
+- Step A was the condition: before it, the three LVIS blocks became one.
+- The blocks with more columns than observed plots are blocked by four checks, in this order. Each was switched
+  off in turn, as an experiment, and then restored:
+  1. our rank check (J);
+  2. our null-space check (on the observed rows every such block spans the constant);
+  3. lme4's `check.nobs.vs.nlev` / `nRE` (can be set in `control`);
+  4. the row alignment `dim(Zt[rowsi, ]) == dim(smoothZt)`, the same code as C1.
+  So J must be done with C1, and the null-space check must use the declared null space (O), not the observed rows.
+- Claim checked: the PSANOVA smooth-by-smooth block is whitened by the sum of the marginal penalty eigenvalues
+  (`penalty_diagonal$f_col_f_row` = d_col + d_row exactly, column index fastest), not the product. So a
+  PSANOVA basis cannot be made from two whitened 1-D bases; it needs its own constructor (or SpATS's matrices).
+  Not checked: Genstat's "SpATS" against R's `SpATS::PSANOVA()` (no Genstat run; the claim is the outside
+  AI's inference).
+- Noise found: a lookup basis on a grid (rows of a stored matrix) gives the warning "fails just beyond the
+  ends of the data" at every fit. For a grid basis, slopes are not defined, so this warning should come only
+  with `deriv`.
+
+Plan changes:
+- Step 15 (J) moves into block 1, after C1. It adds rank-deficient blocks, blocks wider than the data
+  (lme4 checks off for smooth blocks only), and the null-space check on a declared null space.
+- Step 16 (O) gets two built-in constructors with their own design note: `lvis()` (first differences,
+  linear B-splines, product interaction, optional common variance with a stated scaling) and `psanova()`
+  (SpATS's five blocks, sum interaction). References: the nlme fits above, and `SpATS::SpATS()` (to install;
+  REML and fitted values), with a Genstat run by the maintainer for the Genstat settings.
+- The design and the spatial surface stay separate: the plot is the experimental unit for treatments, and
+  tree coordinates only enter the surface.
+
 ## Questions for an outside check
 - Check: is lme4's penalised least squares well defined when the random-effects design Z is rank deficient (Lambda'Z'Z Lambda + I positive definite)?
 - Check: is E[plogis(eta + s Z)], Z standard normal, in (0, 1) and finite for every eta and s?
 - Check: does mgcv's `vcov(gam, unconditional = TRUE)` add a second-order term beyond J V_theta J'?
 - Check: is a max-|t| band over a finite grid of points narrower than, or equal to, the band over the whole continuous curve?
 - Check: does `t2()` give independent random effects for each penalty, where `te()` does not?
+- Check: does SpATS's PSANOVA whiten the smooth-by-smooth block by sqrt(d_a + d_b), the sum of the marginal eigenvalues?
+- Check: can lme4 fit a random-effect block with more columns than observations when check.nobs.vs.nRE = "ignore"?
