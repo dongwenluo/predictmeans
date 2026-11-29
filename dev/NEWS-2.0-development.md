@@ -3492,3 +3492,76 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   penalty and product as `pspline2d`, but raw coordinates in the linear-by-smooth terms (semireg centred them at
   the grid midpoint). `xt$center = FALSE` gives Genstat's model: REML at Genstat's estimates 296.596 (printed
   296.60), semireg's optimum 296.586, SEDs to 3e-4; the default stays centred (shift-invariant, tested).
+* 2026-11-29 (review-semireg-2 F1): `pm_sr_fit_lme4()` computes derivatives (lme4's rule, `calc.derivs`) and runs
+  `lme4::checkConv()` with the control's `checkConv` (singular check off: semireg's own advice), stored by
+  `mkMerMod(lme4conv =)`; advice id `not_converged` (`pm_semireg_advice()`, via `pm_fit_warnings()`). GLMMs
+  default to `lmerControl(optimizer = "bobyqa")` when `control` is missing (nloptwrap failed the check on 2 of 4
+  test GLMMs, bobyqa on none, similar time). Snapshots: only the GLMM fits move (means 1e-4 relative). Vignette
+  `smooth` re-precomputed (also picks up lme4 2.1.0 changes in its gaussian parts: same with and without F1).
+* 2026-11-29 (review-semireg-2 F2): `pm_sr_formula()` (`R/semireg-engine.R`) keeps the formula's environment
+  (a character formula, or one without, gets the caller's) in `semireg()` and `semireg_tmb()`; before,
+  `environment(formula) <- parent.frame()`. Snapshots unchanged. Test: `test-semireg-user.R`.
+* 2026-11-29 (review-semireg-2 F3): `pm_sr_devfun()` (`R/semireg-engine.R`): the stored deviance function of a
+  `semerMod` while it evaluates, else one rebuilt by `lme4::mkLmerDevfun()` from the fit's frame (weights,
+  offset), X, Zt, Lambdat, theta, kept in the fit's cache; used by `pm_lmer_varpar()` (also for its cached
+  result) and `pm_sr_uncond()`. GLMM fits already rebuild from R data (`devfun0`). After `saveRDS()`/`readRDS()`:
+  varcomp, unconditional semipred and predictmeans equal the original at tolerance 0. Snapshots unchanged. Test:
+  `test-semireg-engine.R`.
+* 2026-11-29 (review-semireg-2 G): `pm_semi_design()` returns `unc = c(requested, used)` (used only when
+  `pm_sr_uncond_cached()` gave the correction); `semipred()` settings `unconditional` and `vcov` follow `used`;
+  `pm_sr_ddf()` (gaussian) marks Satterthwaite failures (NA rows; label "normal at k of n rows", attr
+  `df_fallback`); `pm_sp_fallback()` puts both in `settings$fallback`, read by `pm_semipred_advice()` (id
+  `inference_fallback`). Snapshots unchanged. Test: `test-semipred.R` (mocked Satterthwaite failure).
+* 2026-11-29 (review-semireg-2 H): the nine semireg simulation scripts in `dev/` run on the 2.0 API (removed
+  arguments replaced, 2.0 tables, `pm_vc_test(method = "auto")`), report failed data sets instead of hiding them,
+  and were smoke-tested with two replications each (`dev/sim-semireg-smoke.md`).
+* 2026-11-29 (found in review-semireg-2 C1): `update.semerMod()` (`R/semireg.R`) refits through `pm_sr_refit()`
+  with the fit's weights, offset and control (before: its own refit without them, logLik -48.2 vs -25.9 on the
+  test data) and expands `.` by `update.formula()`. Snapshots unchanged. Test: `test-semireg-engine.R` (vs direct
+  weighted fits and `lmer()`).
+* 2026-11-29 (the maintainer's outside spline kit, reviewed: its 26 tests run against `lvis`/`pspline2d`):
+  `pm_sm_fixed_terms()` tests the span per column relative to its size (the absolute floor dropped x:w for
+  coordinates of order 1e-5); `pm_sm_build()` stops for a covariate with one value, a block zero on the data or of
+  one column (before: lme4's "grouping factors must have > 1 sampled level"); the fixed-part stop names
+  coordinates far from 0; `pm_psp_construct()` penalties as `Matrix::Diagonal()`. New tests (`test-genstat-grid.R`):
+  off-grid SEs and estimates of a wide basis equal universal kriging to 1e-8; units; the stops. Snapshots
+  unchanged. Not taken: the kit's stops for ordered-factor `by` (mgcv's convention kept) and lvis random curves.
+* 2026-11-29 (block 2 Rule no. 1 review, finding 1): `pm_sr_refit()` (`R/semireg-anova.R`) drops the formula's
+  `offset()` terms when `refit$offset` is stored, since that is the whole offset (lme4's `resp$offset`, TMB's
+  `data.tmb$offset`: call plus formula); before, a fit with `offset(o)` in the formula was refitted with the
+  offset twice (`anova()` smooth LRT 163 on the review data; `update()` logLik -116.6 vs -39.0).
+  `semireg_tmb()` now stores TMB's whole offset also without `offset =`. One helper `pm_drop_offset()`
+  (`R/working.R`, also used by `pm_working_formula()`; keeps parentheses, handles `- 1`). Snapshots unchanged.
+  Test: `test-semireg-engine.R` (nothing dropped = the fit, gaussian and poisson, formula and call offsets; null
+  model = `lmer()`; lm branch; `update()`).
+* 2026-11-29 (block 2 review, finding 2): `update.semerMod()` stops when the new formula changes the response,
+  fixed terms, intercept or offsets (`pm_sr_fixed_key()`, `R/semireg.R`; before, `~ . - z` returned the unchanged
+  model once `.` was expanded) and when no random term would be left (was an lm list). Test:
+  `test-semireg-engine.R`.
+* 2026-11-29 (block 2 review, findings 3 and 8): GLMM default control `glmerControl(optimizer = "bobyqa")` (same
+  optimizer in both stages, glmer's `check.conv.nparmax` 20); derivatives and `checkConv()` gated on theta + beta
+  as `glmer()` (before: gated on theta, so with lmerControl's limit 10 the derivatives were computed and the
+  check returned NULL for e.g. a 4-level `s(x, by = f)` binomial); `glmerControl()` taken: one optimizer per
+  stage, its PIRLS settings (`mkGlmerDevfun(control =)`), `restart_edge`/`boundary.tol` in stage 2 (before: any
+  glmerControl() stopped with "'length = 2' in coercion to 'logical(1)'"); `control` not from lme4's control
+  functions, or glmerControl() for a gaussian fit, stops plainly. Snapshots unchanged. Test:
+  `test-semireg-engine.R`.
+* 2026-11-29 (block 2 review, findings 4 and 9): `pm_sr_conv_advice()` (`R/advice.R`) words `not_converged` per
+  engine: lme4 gradient -> the other optimizer in the fit's own control function (`lmerControl`/`glmerControl`);
+  lme4 "nearly unidentifiable"/"Rescale" -> centre and scale covariates; glmmTMB Hessian not positive definite ->
+  no line when a variance is at zero (`smooth_linear`/`singular_fit` say it), else `glmmTMBControl(optimizer =
+  optim, optArgs = list(method = "BFGS"))`. The repeated "check (convergence: ..." wording is gone. Snapshots
+  unchanged. Test: `test-semireg-engine.R`.
+* 2026-11-29 (block 2 review, finding 5): lvis/pspline2d penalties sparse only while semireg builds its smooths
+  (`pm_psp_state$sparse`, set by `pm_sm_build()`), dense otherwise, so a plain `mgcv::gam(..., bs = "pspline2d")`
+  fits again (it failed with "argument 1 is not a vector" after the sparse change; REML 17.26 / 24.51 as before).
+  Snapshots unchanged. Test: `test-genstat-grid.R`.
+* 2026-11-29 (block 2 review, finding 7): when the smoothing-parameter correction is not available, `semipred()`
+  says why it was wanted (`pm_sp_unc_why()`: "unconditional = TRUE" when asked, "the default for generalized fits"
+  otherwise; `unc` gains `asked`) and says it once, in settings and the `inference_fallback` advice: the message of
+  `pm_sr_uncond()` is dropped. Snapshots unchanged. Test: `test-semipred.R`.
+* 2026-11-29 (block 2 review, finding 6, answered): GLMM default optimizer stays bobyqa (the maintainer's choice:
+  nloptwrap stopped short without a flag on the review's data, 2e-4 in logLik). The reviewer's 4-level binomial
+  took 3.5 s with bobyqa vs 0.9 s; on the timing data now in `dev/benchmarks-ci.R` and `dev/benchmarks.R`
+  (`semireg_gaussian`, `semireg_binomial`: s(x, by = f), 200 rows) bobyqa takes 0.25 s and nloptwrap 0.58 s
+  (6.7e-6 lower logLik), so CI now watches the GLMM fit time.

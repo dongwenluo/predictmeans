@@ -400,9 +400,10 @@ pm_sp_df <- function(opt, ds, D) {
   D <- D[, seq_len(ds$ncond), drop = FALSE]          # the count model's columns (mean_type = "overall")
   df <- if (is.null(ds$des$cov_idx)) rep(Inf, nrow(D)) else pm_sr_ddf(opt$semireg, D, ds$des$cov_idx, opt$sr_terms)
   lab <- attr(df, "method")
+  fb <- attr(df, "df_fallback")
   df <- as.numeric(df)
   df[is.na(df)] <- Inf
-  list(df = df, label = lab)
+  list(df = df, label = lab, fallback = if (isTRUE(fb > 0)) c(fb, length(df)))
 }
 
 ## The critical values: pointwise t, or the simultaneous band simulated by
@@ -412,16 +413,39 @@ pm_sp_sim <- function(opt, ds, D, df) {
     list(crit = stats::qt(1 - opt$level/2, df))
 }
 
+## What fell back from the method asked for or chosen (settings$fallback, read
+## by the advice; review-semireg-2 G): the smoothing-parameter correction not
+## available, Satterthwaite df not available at some points (normal there).
+## NULL when nothing did.
+## Why the correction was wanted: asked for, or the default for a
+## generalized fit ('asked' missing in results made before: asked).
+pm_sp_unc_why <- function(unc) {
+  if (isFALSE(as.logical(unc["asked"]))) "the default for generalized fits" else "unconditional = TRUE"
+}
+
+pm_sp_fallback <- function(unc, used, df_fallback) {
+  out <- c(if (isTRUE(unc[["requested"]]) && !used) {
+    paste0("The smoothing-parameter correction (", pm_sp_unc_why(unc), ") is not available for this fit: the SEs ",
+           "and bands are conditional on the smoothing parameters, so somewhat too narrow.")
+  }, if (length(df_fallback)) {
+    paste0("Satterthwaite df could not be computed at ", df_fallback[1], " of ", df_fallback[2],
+           " points: normal (z) limits there.")
+  })
+  if (length(out)) out
+}
+
 ## semipred() stage 3: estimates, SEs and two-sided (1 - level) limits of the
 ## curves, pointwise or simultaneous, back-transformed; the columns of pred_df.
 pm_sp_curves <- function(opt, ds, deriv, unconditional, bias_adjust, sigma) {
   semireg <- opt$semireg; semer <- ds$semer; pred_df <- ds$pred_df; response <- ds$response
   D_mx <- ds$D_mx; trans <- opt$trans; level <- opt$level
   df_label <- "normal (semireg)"
+  df_fallback <- NULL
   # (with contr only the difference of two curves is reported: its own df
   # and critical value, pm_sp_contrast())
   if (is.null(opt$contr)) {
     dfl <- pm_sp_df(opt, ds, D_mx)
+    df_fallback <- dfl$fallback
     df_mx <- dfl$df
     if (!is.null(dfl$label)) df_label <- dfl$label
     sim_m <- pm_sp_sim(opt, ds, D_mx, df_mx)
@@ -434,7 +458,8 @@ pm_sp_curves <- function(opt, ds, deriv, unconditional, bias_adjust, sigma) {
   stderr <- ds$sig.epsHat*sqrt(rowSums(as.matrix(D_mx %*% ds$sm_Cov) * as.matrix(D_mx)))
   y_hat <- as.numeric(D_mx%*%ds$beta_u)
   eta_hat <- y_hat                                 # the model scale, for the stable tables
-  unc <- if (is.null(unconditional)) !pm_sr_gaussian(semer) else isTRUE(unconditional)
+  # (overall means of a zero-inflated fit: TMB's joint inverse, always available)
+  unc <- if (opt$mean_type == "overall") isTRUE(ds$des$unc[["requested"]]) else isTRUE(ds$des$unc[["used"]])
   LL <- y_hat - crit*stderr
   UL <- y_hat + crit*stderr
   glmm <- !isLMM(semer) && deriv == 0              # a generalized fit's curves: back-transformed by the inverse link
@@ -496,7 +521,8 @@ pm_sp_curves <- function(opt, ds, deriv, unconditional, bias_adjust, sigma) {
     if (is(pred_df[, i], "AsIs")) pred_df[, i] <- as.numeric(pred_df[, i])
   }
   list(pred_df = pred_df, response = response, eta_hat = eta_hat, stderr = stderr, df_mx = df_mx, sim_m = sim_m,
-       df_label = df_label, unc = unc, glmm = glmm, bt = bt, glm_back = glm_back, back_info = back_info)
+       df_label = df_label, df_fallback = df_fallback, unc = unc, glmm = glmm, bt = bt, glm_back = glm_back,
+       back_info = back_info)
 }
 
 ## Points inside the boundary of a surface (all points otherwise).
@@ -524,7 +550,7 @@ pm_sp_curve_table <- function(opt, ds, cv, deriv) {
                                                 direction = character(0), stringsAsFactors = FALSE) else sig
   }
   list(curve_tab = curve_tab, pairs_tab = NULL, pred_df = pred_df, significant = significant, contr_lev = NULL,
-       curve_test = NULL, df_label = cv$df_label)
+       curve_test = NULL, df_label = cv$df_label, df_fallback = cv$df_fallback)
 }
 
 ## semipred() stage 4 (contr): the difference between the two curves
@@ -598,7 +624,7 @@ pm_sp_contrast <- function(opt, ds, cv) {
   }
   if (one) attr(pred_df, "significant") <- res$significant
   list(curve_tab = NULL, pairs_tab = pairs_tab, pred_df = pred_df, significant = significant, contr_lev = contr_lev,
-       curve_test = curve_test, df_label = df_label)
+       curve_test = curve_test, df_label = df_label, df_fallback = dfl$fallback)
 }
 
 ## semipred() stage 5: the classed result (settings, legacy columns, plot
@@ -610,8 +636,11 @@ pm_sp_result <- function(opt, ds, cv, tb, deriv) {
   settings <- pm_curve_settings(semireg, opt$modelterm, opt$covariate, opt$level, tb$df_label, opt$mean_type,
                                 cv$back_info, contr = tb$contr_lev, band = opt$band, test = tb$curve_test,
                                 vcov = if (cv$unc) "unconditional (smoothing-parameter uncertainty included)" else
-                                  "conditional on the smoothing parameters",
+                                  if (isTRUE(ds$des$unc[["requested"]])) paste0("conditional on the smoothing parameters ",
+                                    "(the correction, ", pm_sp_unc_why(ds$des$unc), ", is not available for this fit)")
+                                  else "conditional on the smoothing parameters",
                                 deriv = deriv, unconditional = cv$unc, boundary = !is.null(opt$boundary),
+                                fallback = pm_sp_fallback(ds$des$unc, cv$unc, tb$df_fallback),
                                 sm_term = ds$des$sm_term,
                                 response = pm_response_label_info(semireg, opt$trans_arg, cv$glm_back, !is.null(cv$bt$h),
                                                                   from_formula = is.null(opt$trans_arg)),
@@ -756,7 +785,12 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
   ci <- semireg$Cov_ind
   # default: with the correction for generalized models (not gaussian ones),
   # as the coverage simulation showed (dev/sim-curve-difference.R)
+  asked <- !is.null(unconditional)
   if (is.null(unconditional)) unconditional <- !pm_sr_gaussian(semer)
+  # whether the correction was requested (by the user, 'asked', or as the
+  # default) and whether it was used (it is not available for every fit:
+  # pm_sr_uncond() returns NULL; review-semireg-2 G)
+  unc <- c(requested = isTRUE(unconditional), used = FALSE, asked = asked)
   cov_idx <- function(blocks) {
     c(seq_len(length(betaHat)), unlist(lapply(blocks, function(b) (ci[match(b, names(ci)) - 1] + 1):ci[match(b, names(ci))])))
   }
@@ -766,7 +800,10 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
     V <- fullCovMat[idx, idx]
     if (isTRUE(unconditional)) {
       corr <- pm_sr_uncond_cached(semireg)
-      if (!is.null(corr)) V <- as.matrix(V) + corr[idx, idx]
+      if (!is.null(corr)) {
+        V <- as.matrix(V) + corr[idx, idx]
+        unc[["used"]] <<- TRUE
+      }
     }
     V
   }
@@ -787,7 +824,7 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
   ZN <- pm_refgrid_average(KK$refgrid, smooth_basis)
   list(semer = semer, KK = KK, K = K, ZN = ZN, mod_df = mod_df, pred_df = pred_df, response = response,
        response0 = response0, D_mx = cbind(K, ZN), beta_u = c(betaHat, do.call("c", unname(semireg$u_lst[blocks]))),
-       sm_Cov = sm_Cov, sig.epsHat = sig.epsHat, cov_idx = cov_idx(blocks), sm_term = blocks)
+       sm_Cov = sm_Cov, sig.epsHat = sig.epsHat, cov_idx = cov_idx(blocks), sm_term = blocks, unc = unc)
 }
 
 ## Derivatives of the curves of semipred(): the rows of the design D(x) on

@@ -111,19 +111,33 @@ pm_working_tmb <- function(model) {
 ## replaced by .pm_z and offset terms removed (the working response has no
 ## offset).
 pm_working_formula <- function(f) {
+  rhs <- pm_drop_offset(f[[3]])
+  stats::as.formula(call("~", as.name(".pm_z"), rhs), env = environment(f))
+}
+
+## A formula's right-hand side without its offset() terms (1 when nothing is
+## left): used where the offset is given as a vector instead (refits of
+## semireg fits, R/semireg-anova.R) or is not wanted (working response).
+pm_drop_offset <- function(rhs) {
   drop_off <- function(e) {
-    if (is.call(e) && identical(e[[1]], as.name("+"))) {
+    if (is.call(e) && identical(e[[1]], as.name("(")) && length(e) == 2L) {
+      inner <- drop_off(e[[2]])        # parentheses kept: (1 | g) stays a random term
+      return(if (is.null(inner)) NULL else call("(", inner))
+    }
+    if (is.call(e) && identical(e[[1]], as.name("+")) && length(e) == 3L) {
       parts <- Filter(Negate(is.null), lapply(as.list(e)[-1], drop_off))
       if (!length(parts)) return(NULL)
       return(Reduce(function(a, b) call("+", a, b), parts))
     }
+    if (is.call(e) && identical(e[[1]], as.name("-")) && length(e) == 3L) {
+      a <- drop_off(e[[2]])
+      return(if (is.null(a)) call("-", e[[3]]) else call("-", a, e[[3]]))
+    }
     if (is.call(e) && identical(e[[1]], as.name("offset"))) return(NULL)
     e
   }
-  rhs <- drop_off(f[[3]])
-  if (is.null(rhs)) rhs <- 1
-  out <- stats::as.formula(call("~", as.name(".pm_z"), rhs), env = environment(f))
-  out
+  out <- drop_off(rhs)
+  if (is.null(out)) 1 else out
 }
 
 ## The rows of the data used to fit a glmer or glmmTMB model.

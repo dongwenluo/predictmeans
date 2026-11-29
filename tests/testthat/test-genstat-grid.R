@@ -263,3 +263,75 @@ test_that("bs = \"pspline2d\", xt$center = FALSE: Genstat's TENSORSPLINE (produc
                tolerance = 1e-6)
   expect_error(semireg(y ~ s(col, bs = "pspline2d", xt = list(center = FALSE)), data = d), "two-dimensional")
 })
+
+test_that("off-grid surface SEs of a basis wider than the data equal universal kriging", {
+  # (an idea of the maintainer's outside spline kit, 2026-11-29) The surface at a new point is x0'b + z0'u;
+  # its prediction error variance, given the variance parameters, is that of universal kriging with
+  # V = sigma^2 I + sum_k tau_k Z_k Z_k', computed here by hand from the fit
+  skip_on_cran()
+  set.seed(541)
+  d <- expand.grid(a = 1:5, b = 1:4)
+  d$response <- 2 + sin(1.2*d$a)*cos(0.9*d$b) + rnorm(nrow(d), sd = 0.1)
+  d <- d[-c(3L, 8L, 14L), ]
+  fit <- suppressMessages(semireg(response ~ a*b + s(a, b, bs = "pspline2d",
+                                  xt = list(grid = list(a = 1:5, b = 1:4), penalty = "isotropic")), data = d))
+  expect_gt(ncol(lme4::getME(fit$semer, "Z")), nrow(d))            # wider than the data
+  nd <- data.frame(a = c(1.4, 2.7, 4.6), b = c(1.8, 3.2, 2.4))
+  sp <- semipred(fit, covariate = c("a", "b"), at = nd, unconditional = FALSE)$means
+  X <- lme4::getME(fit$semer, "X")
+  Z <- as.matrix(lme4::getME(fit$semer, "Z"))
+  vc <- as.data.frame(lme4::VarCorr(fit$semer))
+  s2 <- stats::sigma(fit$semer)^2
+  G <- vc$vcov[vc$grp == names(fit$u_lst)] * diag(ncol(Z))
+  V <- s2 * diag(nrow(d)) + Z %*% G %*% t(Z)
+  X0 <- cbind(1, nd$a, nd$b, nd$a * nd$b)
+  Z0 <- as.matrix(pm_sm_predict(fit$smooths, nd)[[1]])
+  Vi <- solve(V)
+  C <- Z %*% G %*% t(Z0)                                           # cov(y, f(x0))
+  A <- t(X0) - t(X) %*% Vi %*% C
+  pev <- diag(Z0 %*% G %*% t(Z0)) - colSums(C * (Vi %*% C)) + colSums(A * solve(t(X) %*% Vi %*% X, A))
+  expect_equal(sp$std.error, sqrt(pev), tolerance = 1e-8)
+  # the point estimates are the universal kriging predictor too
+  b <- solve(t(X) %*% Vi %*% X, t(X) %*% Vi %*% d$response)
+  expect_equal(sp$estimate, as.vector(X0 %*% b + t(C) %*% Vi %*% (d$response - X %*% b)), tolerance = 1e-8)
+})
+
+test_that("coordinate units and degenerate smooths (cases from the outside spline kit, 2026-11-29)", {
+  set.seed(1)
+  d <- expand.grid(x = seq(-5e-5, 5e-5, length.out = 5), w = seq(-5e-5, 5e-5, length.out = 4), r = 1:3)
+  d$y <- rnorm(nrow(d))
+  fx <- function(dat) pm_sm_build(pm_sm_parse(y ~ s(x, w, bs = "pspline2d", xt = list(nseg = c(2, 2))), dat), dat)$fixed
+  # tiny units: x:w is still part of the fixed part (before: left out, a different model)
+  expect_setequal(fx(d), c("x", "w", "x:w"))
+  d1 <- transform(d, x = x * 1e5, w = w * 1e5)
+  expect_setequal(fx(d1), c("x", "w", "x:w"))
+  skip_on_cran()
+  q <- function(e) suppressMessages(e)
+  f0 <- q(semireg(y ~ s(x, w, bs = "pspline2d", xt = list(nseg = c(2, 2))), data = d))
+  f1 <- q(semireg(y ~ s(x, w, bs = "pspline2d", xt = list(nseg = c(2, 2))), data = d1))
+  expect_equal(unname(fitted(f0)), unname(fitted(f1)), tolerance = 1e-5)   # the same model in other units
+  # a covariate with one value; a block zero at every observation; a block of one coefficient
+  expect_error(semireg(y ~ s(x, bs = "pspline2d", xt = list(grid = seq(0, 1, length.out = 5), nseg = 3)),
+                       data = data.frame(x = rep(0.5, 12), y = rnorm(12))), "one value in the data")
+  dz <- expand.grid(x = 0:2, rep = 1:12); dz$y <- rnorm(nrow(dz)); dz$g <- as.numeric(dz$x == 1)
+  expect_error(semireg(y ~ s(x, bs = "lvis", by = g, xt = list(grid = 0:2, nseg = 1)), data = dz),
+               "zero at every observation")
+  expect_error(semireg(y ~ s(x, bs = "lvis", xt = list(grid = 0:2, nseg = 1)), data = dz), "single random coefficient")
+  # coordinates far from 0: the message says to centre them
+  dl <- expand.grid(x = 1:6 + 5e5, w = 1:5 + 5e6, r = 1:4); dl$y <- rnorm(nrow(dl))
+  expect_error(semireg(y ~ s(x, w, bs = "pspline2d"), data = dl), "far from 0.*centre them")
+})
+
+test_that("lvis and pspline2d also work in a plain mgcv::gam() (dense penalties there, sparse in semireg)", {
+  set.seed(541)
+  d <- expand.grid(a = 1:6, b = 1:5)
+  d$y <- sin(d$a) * cos(d$b) + rnorm(30, sd = 0.2)
+  g <- mgcv::gam(y ~ s(a, b, bs = "pspline2d", xt = list(nseg = c(3, 3))), data = d, method = "REML")
+  expect_equal(g$gcv.ubre[[1]], 17.26352, tolerance = 1e-5)      # REML of the 2.0 build before sparse penalties
+  expect_true(is.matrix(g$smooth[[1]]$S[[1]]))
+  g2 <- mgcv::gam(y ~ s(a, bs = "lvis", xt = list(nseg = 3)), data = d, method = "REML")
+  expect_equal(g2$gcv.ubre[[1]], 24.50768, tolerance = 1e-5)
+  sp <- predictmeans:::pm_sm_parse(y ~ s(a, b, bs = "pspline2d", xt = list(nseg = c(3, 3))), d)
+  expect_s4_class(predictmeans:::pm_sm_build(sp, d)$smooths$sms[[1]]$S[[1]], "diagonalMatrix")
+  expect_false(predictmeans:::pm_psp_state$sparse)
+})

@@ -284,10 +284,15 @@ pm_psp_construct <- function(object, data, knots, preset) {
   indices <- Map(seq.int, ends - widths + 1L, ends)
   basis$null_columns <- seq_len(ncol(parts$N))
   basis$random_columns <- indices
+  # penalties: selectors of each component's columns. Sparse diagonals in
+  # semireg's own build (pm_sm_build(); a dense q x q matrix per component took
+  # 69 MB on a 30 x 40 grid, 0.1 MB sparse); dense for a plain mgcv::gam(),
+  # whose fitting code needs base matrices
+  sparse <- isTRUE(pm_psp_state$sparse)
   object$S <- lapply(indices, function(idx) {
     d <- numeric(ncol(object$X))
     d[idx] <- 1
-    diag(d, length(d))
+    if (sparse) Matrix::Diagonal(x = d) else diag(d)
   })
   object$rank <- unname(widths)
   object$null.space.dim <- ncol(parts$N)
@@ -317,6 +322,11 @@ Predict.matrix.pm_pspline.smooth <- function(object, data) {
   parts <- pm_psp_evaluate(object$pm_basis, x)
   do.call(cbind, c(list(parts$N), parts$Z))
 }
+
+## Whether lvis/pspline2d constructors return sparse penalties: TRUE only
+## while semireg builds its smooths (pm_sm_build()).
+pm_psp_state <- new.env(parent = emptyenv())
+pm_psp_state$sparse <- FALSE
 
 #' @exportS3Method mgcv::smooth2random pm_pspline.smooth
 smooth2random.pm_pspline.smooth <- function(object, vnames, type = 2) {

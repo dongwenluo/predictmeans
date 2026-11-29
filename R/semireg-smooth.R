@@ -186,6 +186,10 @@ pm_sm_derive <- function(data, derived, levels = NULL) {
 ## data, for each block the smooths it comes from with the linear maps, the
 ## derived 'by' factors), vars (variables of the smooths)).
 pm_sm_build <- function(sp, data) {
+  # lvis/pspline2d penalties sparse here (R/semireg-spatial.R)
+  old_sparse <- pm_psp_state$sparse
+  pm_psp_state$sparse <- TRUE
+  on.exit(pm_psp_state$sparse <- old_sparse, add = TRUE)
   gd <- pm_sm_derive(data, sp$derived)
   lev <- lapply(sp$derived, function(x) NULL)
   for (nm in names(sp$derived)) lev[[nm]] <- levels(gd[[nm]])
@@ -225,6 +229,12 @@ pm_sm_build <- function(sp, data) {
   id_of <- character(0)
   for (i in seq_along(sms)) {
     sm <- sms[[i]]
+    # a smooth of a covariate with one value has no curve to estimate (before:
+    # fitted with its slope dropped, silently)
+    one <- sm$term[vapply(sm$term, function(v) is.numeric(data[[v]]) && length(unique(data[[v]])) < 2, logical(1))]
+    if (length(one)) {
+      stop("The smooth ", sm$label, " needs '", one[1], "' to vary, but it has one value in the data.", call. = FALSE)
+    }
     Xd <- mgcv::PredictMat(sm, gd)
     sm$X <- Xd
     r <- mgcv::smooth2random(sm, names(gd), type = 2)
@@ -239,6 +249,16 @@ pm_sm_build <- function(sp, data) {
     for (j in seq_len(nb)) {
       R <- as.matrix(r$rand[[j]])
       nm <- blk_nm(base)[j]
+      # a block lme4 cannot estimate: before, its error ("grouping factors must
+      # have > 1 sampled level") did not say which smooth
+      if (!any(R != 0)) {
+        stop("The smooth block ", nm, " (", sm$label, ") is zero at every observation (a 'by' variable that is 0 ",
+             "there?): it has nothing to estimate. Change the 'by' values or leave the term out.", call. = FALSE)
+      }
+      if (ncol(R) < 2) {
+        stop("The smooth block ", nm, " (", sm$label, ") has a single random coefficient: its variance cannot be ",
+             "estimated. Use a larger basis (more knots or segments, xt$nseg).", call. = FALSE)
+      }
       blocks[[nm]] <- Matrix::Matrix(R, sparse = TRUE)
       maps[[nm]] <- list(list(sm = i, A = pm_sm_map(sm, Xd, R, r, j)))
       id_of[nm] <- if (!is.null(sm$id) && nb == 1) as.character(sm$id) else NA_character_
@@ -398,13 +418,27 @@ pm_sm_fixed_terms <- function(sm, Xf, data) {
   spans <- function(trm) {
     f <- stats::as.formula(paste("~", if (length(trm)) paste(trm, collapse = " + ") else "1"))
     M <- stats::model.matrix(f, data)
-    max(abs(qr.resid(qr(M), Xf))) <= 1e-8 * max(1, max(abs(Xf)))
+    # each column relative to its own size: with an absolute floor (1e-8 *
+    # max(1, |Xf|), before 2026-11-29) the tiny x:w column of a surface on
+    # coordinates of order 1e-5 passed as spanned and was left out of the
+    # fixed part
+    r <- qr.resid(qr(M), Xf)
+    all(apply(abs(r), 2, max) <= 1e-8 * pmax(apply(abs(Xf), 2, max), .Machine$double.xmin))
   }
   for (cand in cands) {
     trm <- if (is.null(by)) cand else c(by, if (length(cand)) paste0(by, ":", cand))
     if (spans(trm)) return(trm)
   }
-  stop("Can't find the fixed part of the smooth ", sm$label, "; write it in the formula.", call. = FALSE)
+  # coordinates far from 0 for their range make the polynomial columns
+  # numerically collinear (the kit's large-origin case)
+  far <- Filter(function(v) is.numeric(data[[v]]) && {
+    r <- range(data[[v]], na.rm = TRUE)
+    diff(r) > 0 && max(abs(r)) > 1e4 * diff(r)
+  }, v)
+  stop("Can't find the fixed part of the smooth ", sm$label, "; write it in the formula.",
+       if (length(far)) paste0(" The coordinate(s) ", paste(far, collapse = ", "), " are far from 0 for their range, ",
+                               "so their polynomial columns are numerically ill-conditioned: centre them (x - mean(x)) ",
+                               "and translate xt$grid with them."), call. = FALSE)
 }
 
 ## The random-effect design of the smooth blocks for new data (a named list

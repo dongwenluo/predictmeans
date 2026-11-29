@@ -278,3 +278,139 @@ test_that("wide smooth blocks: lme4's checks stay for the model's own terms; a p
                                         xt = list(grid = list(col = 1:6, row = 1:5))), data = d2)),
                "number of random effects \\(=28\\)")
 })
+
+test_that("lme4's convergence check is run and stored; generalized fits default to bobyqa (review-semireg-2 F1)", {
+  skip_on_cran()
+  set.seed(1)
+  n <- 240
+  d <- data.frame(x = runif(n, 0, 3), z = runif(n, 0, 2), f = factor(rep(c("a", "b"), each = n/2)),
+                  g = factor(rep(1:12, length.out = n)))
+  d$y <- sin(2*d$x) + d$z + rnorm(12)[d$g]*0.3 + rnorm(n, sd = 0.3)
+  d$r <- rbinom(n, 5, plogis(sin(d$x)))
+  f <- semireg(y ~ f + s(x, by = f) + s(z) + (1 | g), data = d)
+  expect_identical(f$semer@optinfo$conv$lme4, list())        # checked, passed
+  # stopped after 3 evaluations: lme4's warning, stored, read by pm_check() and advice()
+  w <- character()
+  f3 <- withCallingHandlers(semireg(y ~ f + s(x, by = f) + s(z) + (1 | g), data = d,
+                                    control = lme4::lmerControl(optimizer = "nloptwrap", optCtrl = list(maxeval = 3))),
+                            warning = function(e) { w <<- c(w, conditionMessage(e)); invokeRestart("muffleWarning") })
+  expect_true(any(grepl("failed to converge", w)))
+  expect_true(length(f3$semer@optinfo$conv$lme4$messages) > 0)
+  expect_match(pm_check_fit(f3$semer), "convergence")
+  expect_true("not_converged" %in% advice(f3)$id)
+  a3 <- advice(f3)$text[advice(f3)$id == "not_converged"]
+  expect_match(a3, "lmerControl(optimizer = \"bobyqa\")", fixed = TRUE)   # not the optimizer that failed
+  expect_false(grepl("check (convergence", a3, fixed = TRUE))
+  # glmmTMB: a Hessian not positive definite with a smooth variance at zero is expected at the boundary (no line);
+  # without it, the remedy is glmmTMB's control
+  set.seed(9)
+  dt <- data.frame(x = runif(100), z = runif(100), g = factor(rep(1:10, length.out = 100)))
+  dt$y <- 1 + 2 * dt$x + 0.5 * dt$z + rnorm(100, sd = 0.3)
+  ft <- suppressWarnings(semireg_tmb(y ~ s(x) + s(z) + (1 | g), data = dt))
+  skip_if(isTRUE(ft$semer$sdr$pdHess))
+  expect_false("not_converged" %in% advice(ft)$id)
+  expect_true("smooth_linear" %in% advice(ft)$id)
+  ft$semer$sdr$pdHess <- FALSE
+  expect_match(predictmeans:::pm_sr_conv_advice(ft, boundary = FALSE)$text, "glmmTMBControl", fixed = TRUE)
+  # binomial: nloptwrap stopped 6e-6 short of the optimum and failed the check; the default (bobyqa) passes
+  fb <- semireg(cbind(r, 5 - r) ~ f + s(x, by = f), data = d, family = binomial())
+  expect_identical(fb$semer@optinfo$optimizer, "bobyqa")
+  expect_length(fb$semer@optinfo$conv$lme4$messages, 0)
+  fn <- suppressWarnings(semireg(cbind(r, 5 - r) ~ f + s(x, by = f), data = d, family = binomial(),
+                                 control = lme4::lmerControl(optimizer = "nloptwrap")))
+  expect_gte(as.numeric(logLik(fb)), as.numeric(logLik(fn)) - 1e-8)
+  # a singular fit is semireg's own advice (smooth_linear), not lme4's message
+  expect_no_message(semireg(y ~ s(x) + s(z, bs = "cr", k = 5), data = transform(d, y = x + z + rnorm(n, sd = 0.3))))
+})
+
+test_that("a fit read back from a file: deviance function rebuilt from R data (review-semireg-2 F3)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(x = runif(60), g = factor(rep(1:6, 10)), f = factor(rep(c("a", "b"), 30)))
+  d$y <- sin(3*d$x) + rnorm(6)[d$g] + rnorm(60, sd = 0.3)
+  d$w <- runif(60, 0.5, 2); d$o <- rnorm(60, sd = 0.1)
+  fit <- semireg(y ~ f + s(x) + (1 | g), data = d, weights = w, offset = o)
+  path <- tempfile(fileext = ".rds")
+  on.exit(unlink(path))
+  saveRDS(fit, path)                                  # saved before anything is cached
+  back <- readRDS(path)                               # its C++ objects are gone ("NULL value passed as symbol address")
+  v0 <- varcomp(fit)
+  expect_equal(as.data.frame(varcomp(back)), as.data.frame(v0), tolerance = 0)
+  s0 <- semipred(fit, covariate = "x", at = c(0.2, 0.7), unconditional = TRUE)$means
+  expect_equal(semipred(back, covariate = "x", at = c(0.2, 0.7), unconditional = TRUE)$means, s0, tolerance = 0)
+  p0 <- predictmeans(fit, "f")$means
+  expect_equal(predictmeans(back, "f")$means, p0, tolerance = 0)
+  # saved after the cache was filled (the cached Hessian keeps a deviance function too)
+  saveRDS(fit, path)
+  back2 <- readRDS(path)
+  expect_equal(predictmeans(back2, "f")$means, p0, tolerance = 0)
+  expect_equal(as.data.frame(varcomp(back2)), as.data.frame(v0), tolerance = 0)
+})
+
+test_that("update() of a gaussian fit keeps weights, offset and the smooth bases (before: dropped)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(x = runif(80), g = factor(rep(1:8, 10)), h = factor(rep(1:4, 20)))
+  d$y <- sin(3*d$x) + rnorm(8)[d$g]*0.5 + rnorm(80, sd = 0.3)
+  d$w <- runif(80, 0.5, 2); d$o <- rnorm(80, sd = 0.1)
+  q <- function(e) suppressMessages(suppressWarnings(e))
+  f <- q(semireg(y ~ s(x) + (1 | g) + (1 | h), data = d, weights = w, offset = o))
+  ll <- function(m) as.numeric(logLik(m))
+  ref <- q(semireg(y ~ s(x) + (1 | g), data = d, weights = w, offset = o))
+  expect_equal(ll(q(update(f$semer, ~ . - (1 | h)))), ll(ref), tolerance = 1e-6)              # was -48.2 vs -25.9
+  expect_equal(ll(q(update(f$semer, y ~ x + (1 | s_x) + (1 | g)))), ll(ref), tolerance = 1e-6)  # written in full
+  expect_equal(ll(q(update(f$semer, ~ . - (1 | s_x)))),
+               ll(q(lme4::lmer(y ~ x + (1 | g) + (1 | h), data = d, weights = w, offset = o))), tolerance = 1e-6)
+})
+
+test_that("semireg() refits count an offset() term once (anova(), varcomp(), update())", {
+  skip_on_cran()
+  set.seed(9)
+  d <- data.frame(x = runif(80), g = gl(8, 10), h = gl(4, 1, 80), o = rnorm(80), o2 = rnorm(80))
+  d$y <- sin(3 * d$x) + d$o + 0.5 * d$o2 + rnorm(8, sd = 0.5)[d$g] + rnorm(80, sd = 0.3)
+  d$k <- rpois(80, exp(0.5 + d$x + 0.3 * d$o + 0.2 * d$o2 + rnorm(8, sd = 0.3)[d$g]))
+  ll <- function(m) as.numeric(logLik(m))
+  fits <- list(
+    term = semireg(y ~ s(x) + offset(o) + (1 | g) + (1 | h), data = d),
+    both = semireg(y ~ s(x) + offset(o) + (1 | g), data = d, offset = 0.5 * o2),
+    pois = semireg(k ~ s(x) + offset(0.3 * o) + (1 | g), data = d, family = poisson, offset = 0.2 * o2))
+  for (nm in names(fits)) {
+    m <- fits[[nm]]
+    expect_equal(ll(predictmeans:::pm_sr_refit(m)), ll(m$semer), tolerance = 1e-6, label = nm)
+  }
+  # the null model of the smooth test, fitted directly
+  m <- fits$term
+  red <- predictmeans:::pm_sr_refit(m, drop = "s_x")
+  expect_equal(ll(red), ll(lme4::lmer(y ~ x + offset(o) + (1 | g) + (1 | h), data = d)), tolerance = 1e-6)
+  # no random term left (lm on the REML scale)
+  lmr <- predictmeans:::pm_sr_refit(m, drop = "s_x", random = character(0))
+  expect_equal(ll(lmr), as.numeric(logLik(lm(y ~ x + offset(o), data = d), REML = TRUE)), tolerance = 1e-8)
+  # update(): dropping a random term, and '.' unchanged
+  expect_equal(ll(update(m$semer, ~ . - (1 | h))),
+               ll(semireg(y ~ s(x) + offset(o) + (1 | g), data = d)$semer), tolerance = 1e-6)
+  expect_equal(ll(update(m$semer, ~ .)), ll(m$semer), tolerance = 1e-6)
+  # only the random part may change (before: a new fixed part was ignored silently)
+  expect_error(update(m$semer, ~ . - x), "only changes the random part")
+  expect_error(update(m$semer, ~ . + o2), "only changes the random part")
+  expect_error(update(m$semer, o2 ~ .), "only changes the random part")
+  expect_error(update(m$semer, ~ . - (1 | g) - (1 | h) - (1 | s_x)), "no random term")
+})
+
+test_that("semireg() GLMMs: convergence check with glmer's parameter count; glmerControl() taken", {
+  skip_on_cran()
+  set.seed(3)
+  d <- data.frame(x = runif(200), f = gl(4, 50), g = gl(20, 10))
+  d$r <- rbinom(200, 10, plogis(sin(3 * d$x) + as.numeric(d$f) / 4 + rnorm(20, sd = 0.4)[d$g]))
+  # 5 variance parameters + 8 fixed effects: more than lmerControl()'s 10, so
+  # before the check was skipped (NULL) after the derivatives were computed
+  m <- semireg(cbind(r, 10 - r) ~ f + s(x, by = f) + (1 | g), data = d, family = binomial)
+  expect_identical(m$semer@optinfo$conv$lme4, list())
+  expect_s3_class(m$refit$control, "glmerControl")
+  # glmerControl()'s two optimizers (bobyqa, Nelder_Mead) reach the same fit
+  m2 <- semireg(cbind(r, 10 - r) ~ f + s(x, by = f) + (1 | g), data = d, family = binomial,
+                control = lme4::glmerControl())
+  expect_equal(as.numeric(logLik(m2$semer)), as.numeric(logLik(m$semer)), tolerance = 1e-6)
+  expect_error(semireg(cbind(r, 10 - r) ~ s(x) + (1 | g), data = d, family = binomial, control = list()),
+               "must come from lme4::lmerControl")
+  expect_error(semireg(r ~ s(x) + (1 | g), data = d, control = lme4::glmerControl()), "gaussian fit takes")
+})

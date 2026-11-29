@@ -88,6 +88,41 @@ shows 1.1.1 and 2.0 code side by side.
   24 on a 150-plot grid: REML, treatment means and SEs equal to 1e-6. Bases defined only at the data's points (a
   grid lookup) fit quietly; `semipred(deriv = )` says why slopes are not available.
 
+* `semireg()` runs lme4's convergence check (as `lmer()` and `glmer()` do; it was skipped), stores it in the fit
+  (read by `pm_check()`), and a failed check gives an advice line (`not_converged`). Generalized fits now use the
+  `bobyqa` optimizer unless `control` is given: with `nloptwrap` they often failed the check (one test fit stopped
+  6e-6 short in logLik). GLMM results move slightly (about 1e-4 in the means). The check counts parameters as `glmer()`
+  does, and `control = glmerControl()` is accepted (it stopped with an error before). The advice names a remedy that fits the
+  engine (`glmmTMBControl()` for `semireg_tmb()`, rescaling for lme4's "nearly unidentifiable"), and says nothing for
+  a glmmTMB Hessian warning that comes from a variance at zero.
+
+* `semireg()` and `semireg_tmb()` keep the formula's environment, as `lm()` and `gam()` do: a basis function or
+  knots defined inside the function that made the formula were not found ("object not found").
+
+* A gaussian `semireg()` fit saved with `saveRDS()` and read back failed in `varcomp()`, `semipred(unconditional =
+  TRUE)` and Satterthwaite df ("NULL value passed as symbol address"): the stored deviance function does not
+  survive saving. It is now rebuilt from the fit's data when needed; the results equal those before saving.
+
+* `semipred()` settings said "unconditional" when the smoothing-parameter correction was asked for but not
+  available for the fit (the conditional covariance was used). They now record what was used, and an advice line
+  (`inference_fallback`) says what fell back, also when Satterthwaite df could not be computed at some points
+  (normal limits there; also named in `df_method`).
+
+* `update()` of a gaussian `semireg()` fit's `$semer` (a new random part, as `lmerTest::ranova()`; also used by
+  `varcomp(test = TRUE)` on `fit$semer`) refitted without the prior weights and offset, and ignored `.` in the
+  new formula. It now keeps both and the fit's control, and `~ . - (1 | h)` works.
+  A new response or fixed part, which `update()` cannot change, stops with a message instead of being ignored.
+
+* Refits of `semireg()` and `semireg_tmb()` fits with an `offset()` term in the formula (smooth tests of
+  `anova()`, `varcomp(test = TRUE)`, `update()`) counted that offset twice, so their likelihood-ratio tests were
+  wrong. The offset is now counted once.
+
+* Smooths on coordinates in small units (order 1e-5) lost a term of their fixed part (the x:w of a surface), a
+  different model than the same data in other units; the check is now relative to each column. `semireg()` also
+  stops with a plain message for a smooth of a covariate with one value, a smooth block that is zero at every
+  observation or has one coefficient, and coordinates far from 0 for their range (centre them). The penalties of
+  `lvis`/`pspline2d` are stored sparse (0.1 MB instead of 69 MB on a 30 x 40 grid).
+
 * `bias_adjust = TRUE` with a wide random variation (e.g. a logit with `sigma = 5`) could give probabilities below
   0: when two quadrature rules disagreed, the second-order formula was used with a warning. The mean is now found by
   adaptive integration (equal to `integrate()` to 1e-10, also for a log with a wide SD), and it stops when no mean

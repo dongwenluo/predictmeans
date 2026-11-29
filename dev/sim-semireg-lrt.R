@@ -18,7 +18,7 @@ one <- function(seed, f1_shape) {
   d$id <- interaction(d$f1, d$f2, d$rep)
   d$y <- sin(2*pi*d$x) + f1_shape*(d$f1 == "q")*sin(pi*d$x)^2 + rnorm(nlevels(d$id), 0, 0.2)[d$id] +
     rnorm(nrow(d), 0, 0.25)
-  fit <- q(semireg(y ~ s(x, f1*f2, bs = "os", k = 8) + (1 | id), data = d, prt = FALSE))
+  fit <- q(semireg(y ~ s(x, f1*f2, bs = "os", k = 8) + (1 | id), data = d))
   ll <- as.numeric(logLik(fit$semer))
   p <- vapply(blocks, function(b) {
     lr <- max(0, 2*(ll - as.numeric(logLik(q(pm_sr_refit(fit, drop = b))))))

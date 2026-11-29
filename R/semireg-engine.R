@@ -109,6 +109,17 @@ pm_sr_setup <- function(mc, data, smoothZ, env) {
        rows = mc[intersect(names(mc), c("subset", "weights", "offset"))])
 }
 
+## The formula keeps its own environment, where objects named in it (a basis
+## function or knots in xt, a variable outside the data) are found, as for
+## lm() and gam() (review-semireg-2 F2; before, it was replaced by the caller's
+## frame, so a basis function local to the function that made the formula was
+## not found). A formula without one (a character string) gets the caller's.
+pm_sr_formula <- function(formula, env) {
+  if (!inherits(formula, "formula")) return(stats::as.formula(formula, env = env))
+  if (is.null(environment(formula))) environment(formula) <- env
+  formula
+}
+
 ## Evaluate a builder call with the semireg data, in an environment of its
 ## own whose parent is the caller's (for weights, offsets, subsets that refer
 ## to other objects).
@@ -181,16 +192,44 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
   }
   reTrms <- lf$reTrms
   reTrms$Zt <- pm_sr_replace_Zt(reTrms$Zt, st$Zt, reTrms$flist, reTrms$Gp)
+  # lme4's convergence check, as lmer()/glmer() (review-semireg-2 F1): derivatives
+  # when the control asks for them (lme4's default: fewer than 1e4
+  # observations and 10 variance parameters), checkConv() with the control's
+  # settings, the result stored in the fit (@optinfo$conv$lme4: pm_check()
+  # and the advice read it). A singular fit is reported by semireg's own
+  # advice (smooth_linear, singular_fit), so lme4's message for it is off.
+  # The parameters are counted as lmer() and glmer() do: theta, plus beta for
+  # a GLMM (its second stage optimises both; review of block 2: counting
+  # theta only computed derivatives that checkConv() then ignored).
+  n_fr <- nrow(lf$fr)
+  cc <- control$checkConv
+  npar <- length(reTrms$theta) + if (gaus) 0L else ncol(lf$X)
+  calc <- if (!is.null(control$calc.derivs)) isTRUE(control$calc.derivs) else
+    !is.null(cc) && n_fr < cc$check.conv.nobsmax && npar < cc$check.conv.nparmax
+  conv <- function(devfun, opt) {
+    if (!calc || is.null(cc)) return(NULL)
+    rho <- environment(devfun)
+    if (is.list(cc$check.conv.singular)) cc$check.conv.singular$action <- "ignore"
+    a <- list(derivs = attr(opt, "derivs"), coefs = opt$par, ctrl = cc, lbound = rho$lower, ubound = rho$upper,
+              nobs = n_fr, ndim = length(rho$lower))
+    do.call(lme4::checkConv, a[intersect(names(a), names(formals(lme4::checkConv)))])
+  }
   dfl <- list(fr = lf$fr, X = lf$X, reTrms = reTrms, start = reTrms$theta, drop.unused.levels = drop_unused_levels)
+  # GLMMs: the optimizer of each stage (glmerControl() holds two, lmerControl()
+  # one for both), and glmerControl()'s PIRLS and stage-2 settings, as glmer()
+  if (!gaus && inherits(control, "glmerControl")) dfl$control <- control
+  opt_k <- function(k) control$optimizer[[min(k, length(control$optimizer))]]
   glmm_fit <- function(fam) {
     dfl$family <- fam
     devfun <- do.call(lme4::mkGlmerDevfun, dfl)
-    opt <- lme4::optimizeGlmer(devfun, start = start, verbose = verbose, optimizer = control$optimizer,
+    opt <- lme4::optimizeGlmer(devfun, start = start, verbose = verbose, optimizer = opt_k(1),
                                control = control$optCtrl, ...)
     devfun <- lme4::updateGlmerDevfun(devfun, dfl$reTrms)
-    opt <- lme4::optimizeGlmer(devfun, stage = 2, start = start, verbose = verbose, optimizer = control$optimizer,
-                               control = control$optCtrl, ...)
-    lme4::mkMerMod(environment(devfun), opt, reTrms, lf$fr, mc)
+    opt <- lme4::optimizeGlmer(devfun, stage = 2, start = start, verbose = verbose, optimizer = opt_k(2),
+                               control = control$optCtrl, calc.derivs = calc,
+                               restart_edge = inherits(control, "glmerControl") && isTRUE(control$restart_edge),
+                               boundary.tol = if (is.null(control$boundary.tol)) 1e-5 else control$boundary.tol, ...)
+    lme4::mkMerMod(environment(devfun), opt, reTrms, lf$fr, mc, lme4conv = conv(devfun, opt))
   }
   # GLMMs: a builder of the stage-1 deviance (a function of theta, with beta
   # and u by PIRLS) for the smoothing-parameter correction (pm_sr_uncond())
@@ -199,8 +238,9 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
   dfl$REML <- lf$REML
   devfun <- do.call(lme4::mkLmerDevfun, dfl)
   opt <- lme4::optimizeLmer(devfun, start = start, verbose = verbose, optimizer = control$optimizer,
-                            control = control$optCtrl, ...)
-  list(semer = lme4::mkMerMod(environment(devfun), opt, reTrms, lf$fr, mc), devfun = devfun)
+                            control = control$optCtrl, calc.derivs = calc, ...)
+  list(semer = lme4::mkMerMod(environment(devfun), opt, reTrms, lf$fr, mc, lme4conv = conv(devfun, opt)),
+       devfun = devfun)
 }
 
 ## Smooth blocks with at least as many columns as observations ("wide": a
@@ -406,7 +446,7 @@ pm_sr_uncond <- function(semireg) {
   }
   th0 <- lme4::getME(semer, "theta")
   if (methods::is(semer, "semerMod")) {
-    devfun <- semer@semireg_info$devfun
+    devfun <- pm_sr_devfun(semer)
     vp <- pm_lmer_varpar(semer)
     Vth <- vp$vcov_varpar[seq_along(th0), seq_along(th0), drop = FALSE]
   } else if (!is.null(semireg$devfun0)) {
@@ -415,7 +455,7 @@ pm_sr_uncond <- function(semireg) {
     h <- numDeriv::hessian(devfun, th0)
     Vth <- 2 * pm_vc_inv(h)
   } else {
-    message("The smoothing-parameter correction is not available for this fit; the conditional covariance is used.")
+    # (semipred() says so in its settings and advice, inference_fallback)
     return(NULL)
   }
   coefs <- function(th) {
@@ -474,6 +514,29 @@ pm_sr_kr <- function(semireg, L, idx) {
   list(rows = rows, V = Lf %*% as.matrix(Vadj) %*% t(Lf), df = df)
 }
 
+## The deviance function of a gaussian semireg() fit (semerMod): the stored
+## one while it works; otherwise (a fit read back with readRDS(): its C++
+## objects do not survive saving, "NULL value passed as symbol address";
+## review-semireg-2 F3) one rebuilt by lme4::mkLmerDevfun() from the fit's R
+## data (the frame with its weights and offset, X, Zt, Lambdat, theta), kept
+## in the fit's cache. Left at the fitted theta. GLMM fits rebuild theirs
+## from R data already (devfun0).
+pm_sr_devfun <- function(semer) {
+  info <- semer@semireg_info
+  th <- lme4::getME(semer, "theta")
+  ok <- function(f) is.function(f) && isTRUE(tryCatch(is.finite(f(th)), error = function(e) FALSE))
+  if (ok(info$devfun)) return(info$devfun)
+  cache <- info$cache
+  if (is.environment(cache) && ok(cache$devfun)) return(cache$devfun)
+  g <- function(nm) lme4::getME(semer, nm)
+  rt <- list(Zt = g("Zt"), theta = th + 0, Lind = g("Lind"), Lambdat = g("Lambdat"), lower = g("lower"),
+             flist = g("flist"), cnms = semer@cnms, Gp = g("Gp"))
+  f <- lme4::mkLmerDevfun(semer@frame, g("X"), rt, REML = lme4::isREML(semer), start = th)
+  f(th)
+  if (is.environment(cache)) cache$devfun <- f
+  f
+}
+
 ## A gaussian fit (lmer, or glmmTMB with the gaussian family): the rule for
 ## Satterthwaite df and for the default of 'unconditional' (the smoothing-
 ## parameter correction is the default for generalized fits only).
@@ -486,8 +549,13 @@ pm_sr_ddf <- function(semireg, L, idx, terms = NULL) {
   L <- as.matrix(L)
   if (pm_sr_gaussian(semer)) {
     df <- pm_sr_satt_ddf(semireg, L, idx)
-    return(structure(df, method = if (any(is.finite(df))) "Satterthwaite (fixed + smooth coefficients)"
-                     else "normal (semireg)"))
+    # NA: Satterthwaite failed at that row (normal there, said in the label and
+    # by the advice); Inf: normal by design (a fit without Satterthwaite df)
+    nfail <- sum(is.na(df))
+    lab <- if (nfail == length(df) && nfail) "normal (semireg; Satterthwaite not available)" else
+      if (any(is.finite(df))) "Satterthwaite (fixed + smooth coefficients)" else "normal (semireg)"
+    if (nfail && nfail < length(df)) lab <- paste0(lab, "; normal at ", nfail, " of ", length(df), " rows")
+    return(structure(df, method = lab, df_fallback = nfail))
   }
   io <- tryCatch(pm_inner_outer_df(semer, drop = names(semireg$refit$smoothZ)), error = function(e) NULL)
   if (is.null(io)) return(structure(rep(Inf, nrow(L)), method = "normal (semireg)"))

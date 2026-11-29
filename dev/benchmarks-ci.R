@@ -35,6 +35,13 @@ if (identical(args[1], "--time")) {
   big$y[sample(nrow(big), 20)] <- NA
   ma <- aov(y ~ W*S + Error(B/W), data = big)                                  # n = 960, 20 missing
   cm <- rbind(c(-1, 1, 0, 0), c(0, -1, 1, 0), c(0, 0, -1, 1))
+  # semireg fits: gaussian, and a binomial GLMM with a smooth per level (its
+  # default optimizer, bobyqa, was 4 times slower than nloptwrap on one such
+  # fit: review of block 2, 2026-11-29)
+  set.seed(3)
+  ds <- data.frame(x = runif(200), f = gl(4, 50), g = gl(20, 10))
+  ds$r <- rbinom(200, 10, plogis(sin(3 * ds$x) + as.numeric(ds$f)/4 + rnorm(20, sd = 0.4)[ds$g]))
+  ds$y <- sin(3 * ds$x) + as.numeric(ds$f)/4 + rnorm(20, sd = 0.4)[ds$g] + rnorm(200, sd = 0.3)
   q <- function(...) predictmeans(..., plot = FALSE, prtnum = FALSE)
   res <- c(
     predictmeans_lmer_1200 = tm(q(m, "A:B", adj = "tukey")),
@@ -45,7 +52,9 @@ if (identical(args[1], "--time")) {
     permmodels_lm_III = tm(permmodels(ml, nperm = 499, type = "III", seed = 1, method = "raw", prt = FALSE), 1),
     permmodels_lmer_refit = tm(permmodels(mo, nperm = 19, seed = 1, prt = FALSE), 1),
     residplot_lmer = tm(residplot(m, plot = FALSE)),
-    varcomp_lmer = tm(varcomp(m)))
+    varcomp_lmer = tm(varcomp(m)),
+    semireg_gaussian = tm(semireg(y ~ f + s(x, by = f) + (1 | g), data = ds)),
+    semireg_binomial = tm(semireg(cbind(r, 10 - r) ~ f + s(x, by = f) + (1 | g), data = ds, family = binomial)))
   saveRDS(res, args[3])
   quit(save = "no")
 }
