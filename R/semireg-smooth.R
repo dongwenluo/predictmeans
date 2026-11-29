@@ -223,7 +223,8 @@ pm_sm_build <- function(sp, data) {
     new <- tryCatch(mgcv::smoothCon(spec, data = gd, knots = NULL, absorb.cons = FALSE), finally = options(op))
     # the term as written (te() fitted as t2(): the table shows both)
     asked <- names(sp$tensors)[k]
-    if (!is.null(asked) && nzchar(asked)) new <- lapply(new, function(sm) { sm$pm_requested <- asked; sm })
+    if (!is.null(asked) && nzchar(asked) && asked != tc)
+      new <- lapply(new, function(sm) { sm$pm_requested <- asked; sm$pm_fitted <- tc; sm })
     sms <- c(sms, new)
   }
   pm_sm_check_repeated(sms)
@@ -729,9 +730,9 @@ pm_user_basis_check <- function(f, x, term, null) {
     # (against the basis's rank, not its columns: with dependent columns the
     # count always says "the constant"; review-semireg-bases)
     with_const <- rank_of(cbind(1, B)) < rB + 1
-    fail("has columns in the span of the fixed part (", if (with_const) "the constant" else
-         "the constant and the straight line", "): remove them, or set xt = list(basis = ..., null = ",
-         if (with_const) "\"none\"" else "\"constant\"", ").")
+    lin <- paste0("a linear function of ", paste(term, collapse = ", "), "; the constant is not")
+    fail("has columns in the span of the fixed part (", if (with_const) "the constant" else lin,
+         "): remove them, or set xt = list(basis = ..., null = ", if (with_const) "\"none\"" else "\"constant\"", ").")
   }
   # just beyond the ends of the data (the slopes of semipred(deriv = ))
   ends <- lapply(x, function(v) { rg <- range(v); rg + c(-1, 1)*1e-4*max(diff(rg), 1e-8) })

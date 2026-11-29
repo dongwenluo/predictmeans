@@ -3638,3 +3638,10 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   fitted as t2(x,z) (penalties as random effects)". Tables of other fits unchanged (no column), so snapshots
   equal. Test: `test-semireg-tensor.R`. Step 3 (multi-block user basis) not done (maintainer: no use); the items
   "not proposed" stay out.
+* 2026-11-29 (block 4 Rule no. 1 review, 7 findings, no wrong numbers): the smooth table keeps one layout; terms
+  fitted as another are in `attr(tidy(fit), "requested")` (requested, fitted call with k/bs/by), printed one
+  line per term (`pm_fitted` on the smooth); span message "a linear function of x[, z]; the constant is not";
+  `?semireg` defines sigma_s^2 B B', says a basis with as many columns as observations is not checked against
+  the fixed part (confounded; null = "none"), and documents the attribute; the gam reference (which shares the
+  package's constructor) gets a direct profile-REML fit as a second reference at 1e-6; design note wording.
+  Snapshots unchanged. Tests: `test-semireg-user.R`, `test-semireg-tensor.R`.

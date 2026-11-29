@@ -352,8 +352,8 @@ shows 1.1.1 and 2.0 code side by side.
 * `semipred()`: simultaneous bands, `deriv = 1, 2`, curve differences with a test, `bias_adjust`,
   `boundary`; `semiboundary()` for two-dimensional data.
 * `anova()` of `semireg()` fits with tests of smooth variances; `predictmeans()` on `semireg()` fits.
-* Fits print a short account of the smooth terms (a `te()` term is fitted as `t2()`; both are shown, and `tidy()`
-  has a `requested` column then); `coef()`, `vcov()`, `fitted()` and other methods work.
+* Fits print a short account of the smooth terms (a `te()` term is fitted as `t2()`; both are shown, and kept
+  in `attr(tidy(fit), "requested")`); `coef()`, `vcov()`, `fitted()` and other methods work.
 
 ### Plots
 

@@ -25,7 +25,7 @@ done, what is left, and what is proposed for each item.
 1. **J, finish.**
    - Fix the check above, so the message names the column that is really in the span.
    - Add one line to `?semireg` (bs = "user"): dependent columns are allowed, but they change the penalty.
-   - Add a reference test against `mgcv::gam()` with the same user basis (fitted values and REML criterion, to 1e-3).
+   - Add a reference test against `mgcv::gam()` with the same user basis (fitted values and residual variance, to 1e-3).
 2. **K.**
    - Keep the requested term in the smooth's record (`fit$smooths`) and show it in `print(fit)` and `tidy(fit)` as `requested` beside `term`, e.g. `te(x, z)` beside `t2(x, z)`.
    - The message stays.
@@ -52,5 +52,7 @@ and a record), R CMD check, the pkgdown index check and one pull request.
 
 ## Done (2026-11-29)
 
-Step 1 (J) and step 2 (K) done; K adds the `requested` column only when a term was fitted as another, so other
-tables keep their layout. Step 3 not done (the maintainer has no use for it); step 4 items stay out.
+Step 1 (J) and step 2 (K) done. After the block's Rule no. 1 review:
+- K keeps the smooth table in one layout and holds the requested terms in `attr(tidy(fit), "requested")`, with the call fitted (`t2(x, z, k = 4, by = f)`).
+- The span message names "a linear function of x; the constant is not".
+- The gam reference shares predictmeans' basis constructor, so a direct REML fit is added as a second reference at 1e-6. Step 3 not done (the maintainer has no use for it); step 4 items stay out.
