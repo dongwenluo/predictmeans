@@ -298,6 +298,20 @@ test_that("lme4's convergence check is run and stored; generalized fits default 
   expect_true(length(f3$semer@optinfo$conv$lme4$messages) > 0)
   expect_match(pm_check_fit(f3$semer), "convergence")
   expect_true("not_converged" %in% advice(f3)$id)
+  a3 <- advice(f3)$text[advice(f3)$id == "not_converged"]
+  expect_match(a3, "lmerControl(optimizer = \"bobyqa\")", fixed = TRUE)   # not the optimizer that failed
+  expect_false(grepl("check (convergence", a3, fixed = TRUE))
+  # glmmTMB: a Hessian not positive definite with a smooth variance at zero is expected at the boundary (no line);
+  # without it, the remedy is glmmTMB's control
+  set.seed(9)
+  dt <- data.frame(x = runif(100), z = runif(100), g = factor(rep(1:10, length.out = 100)))
+  dt$y <- 1 + 2 * dt$x + 0.5 * dt$z + rnorm(100, sd = 0.3)
+  ft <- suppressWarnings(semireg_tmb(y ~ s(x) + s(z) + (1 | g), data = dt))
+  skip_if(isTRUE(ft$semer$sdr$pdHess))
+  expect_false("not_converged" %in% advice(ft)$id)
+  expect_true("smooth_linear" %in% advice(ft)$id)
+  ft$semer$sdr$pdHess <- FALSE
+  expect_match(predictmeans:::pm_sr_conv_advice(ft, boundary = FALSE)$text, "glmmTMBControl", fixed = TRUE)
   # binomial: nloptwrap stopped 6e-6 short of the optimum and failed the check; the default (bobyqa) passes
   fb <- semireg(cbind(r, 5 - r) ~ f + s(x, by = f), data = d, family = binomial())
   expect_identical(fb$semer@optinfo$optimizer, "bobyqa")

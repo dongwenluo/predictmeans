@@ -3546,3 +3546,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   glmerControl() stopped with "'length = 2' in coercion to 'logical(1)'"); `control` not from lme4's control
   functions, or glmerControl() for a gaussian fit, stops plainly. Snapshots unchanged. Test:
   `test-semireg-engine.R`.
+* 2026-11-29 (block 2 review, findings 4 and 9): `pm_sr_conv_advice()` (`R/advice.R`) words `not_converged` per
+  engine: lme4 gradient -> the other optimizer in the fit's own control function (`lmerControl`/`glmerControl`);
+  lme4 "nearly unidentifiable"/"Rescale" -> centre and scale covariates; glmmTMB Hessian not positive definite ->
+  no line when a variance is at zero (`smooth_linear`/`singular_fit` say it), else `glmmTMBControl(optimizer =
+  optim, optArgs = list(method = "BFGS"))`. The repeated "check (convergence: ..." wording is gone. Snapshots
+  unchanged. Test: `test-semireg-engine.R`.

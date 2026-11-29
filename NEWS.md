@@ -92,7 +92,9 @@ shows 1.1.1 and 2.0 code side by side.
   (read by `pm_check()`), and a failed check gives an advice line (`not_converged`). Generalized fits now use the
   `bobyqa` optimizer unless `control` is given: with `nloptwrap` they often failed the check (one test fit stopped
   6e-6 short in logLik). GLMM results move slightly (about 1e-4 in the means). The check counts parameters as `glmer()`
-  does, and `control = glmerControl()` is accepted (it stopped with an error before).
+  does, and `control = glmerControl()` is accepted (it stopped with an error before). The advice names a remedy that fits the
+  engine (`glmmTMBControl()` for `semireg_tmb()`, rescaling for lme4's "nearly unidentifiable"), and says nothing for
+  a glmmTMB Hessian warning that comes from a variance at zero.
 
 * `semireg()` and `semireg_tmb()` keep the formula's environment, as `lm()` and `gam()` do: a basis function or
   knots defined inside the function that made the formula were not found ("object not found").
