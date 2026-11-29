@@ -3512,3 +3512,6 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `pm_sr_ddf()` (gaussian) marks Satterthwaite failures (NA rows; label "normal at k of n rows", attr
   `df_fallback`); `pm_sp_fallback()` puts both in `settings$fallback`, read by `pm_semipred_advice()` (id
   `inference_fallback`). Snapshots unchanged. Test: `test-semipred.R` (mocked Satterthwaite failure).
+* 2026-11-29 (review-semireg-2 H): the nine semireg simulation scripts in `dev/` run on the 2.0 API (removed
+  arguments replaced, 2.0 tables, `pm_vc_test(method = "auto")`), report failed data sets instead of hiding them,
+  and were smoke-tested with two replications each (`dev/sim-semireg-smoke.md`).

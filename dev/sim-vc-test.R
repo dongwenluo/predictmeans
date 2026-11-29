@@ -4,6 +4,10 @@
 ## "exact" applied the exact distribution with other random effects present
 ## (Greven et al. 2008); since then method = "auto" uses it only for the only
 ## random effect, so this script needs that commit to reproduce the result.
+## On the 2.0 API (2026-11-29, review-semireg-2 H) it runs with method = "auto"
+## (the default) against "mixture": in both cases the tested term is not the
+## only random effect, so both use the mixture and agree; the script now checks
+## that the 2.0 default keeps its level, and stops if every replication fails.
 ## (a) semireg s(x, f1*f2): the f2 and f1:f2 deviation curves (the shapes
 ##     differ by f1 only); the mixture rejected 1-3% (dev/sim-semireg-lrt.R)
 ## (b) lmer, crossed random effects (1 | a) + (1 | b), b's variance 0
@@ -30,22 +34,24 @@ case_a <- function(seed) {
     rnorm(nrow(d), 0, 0.25)
   fit <- q(semireg(y ~ s(x, f1*f2, bs = "os", k = 8) + (1 | id), data = d))
   rows <- c("s_x_f2.(Intercept)", "s_x_f1_f2.(Intercept)")
-  c(exact = pv(fit, rows, "exact"), mixture = pv(fit, rows, "mixture"))
+  c(auto = pv(fit, rows, "auto"), mixture = pv(fit, rows, "mixture"))
 }
 case_b <- function(seed) {
   set.seed(seed)
   d <- expand.grid(a = factor(1:8), b = factor(1:6), r = 1:2)
   d$y <- rnorm(8, 0, 0.7)[d$a] + rnorm(nrow(d))
   fit <- q(lme4::lmer(y ~ 1 + (1 | a) + (1 | b), d))
-  c(exact = pv(fit, "b.(Intercept)", "exact"), mixture = pv(fit, "b.(Intercept)", "mixture"))
+  c(auto = pv(fit, "b.(Intercept)", "auto"), mixture = pv(fit, "b.(Intercept)", "mixture"))
 }
 run <- function(fun, tag) {
   r <- parallel::mclapply(seq_len(nsim), function(i) {
-    v <- tryCatch(fun(5000 + i), error = function(e) NULL)
-    cat(tag, i, if (is.null(v)) "error" else round(v, 4), "\n", file = logf, append = TRUE)
+    v <- tryCatch(fun(5000 + i), error = function(e) conditionMessage(e))
+    cat(tag, i, if (is.character(v)) paste("error:", v) else round(v, 4), "\n", file = logf, append = TRUE)
     v
   }, mc.cores = parallel::detectCores())
-  do.call(rbind, r[!vapply(r, is.null, logical(1))])
+  bad <- vapply(r, is.character, logical(1))
+  if (all(bad)) stop("case ", tag, ": every replication failed: ", r[[1]], call. = FALSE)
+  do.call(rbind, r[!bad])
 }
 res <- list(a = run(case_a, "a"), b = run(case_b, "b"))
 saveRDS(res, out)
