@@ -3620,3 +3620,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   semireg snapshot's semipred calls kept checking); fixed, and the pre-block build vs now are equal apart from
   the new settings (`bias_adjust`, `band_points`). Snapshots predictmeans, covariatemeans, semireg, semipred:
   equal at tolerance 0 apart from those fields. Tests: `test-bias-adjust.R`, `test-semipred.R`.
+* 2026-11-29 (block 4 of review-semireg-2): design note `dev/review-semireg-bases.md`. J was done in block 1;
+  O is covered by lvis/pspline2d and `id`; K is open. Checks: a rank-deficient user basis = `gam()` with the same
+  basis to 2e-4, and a dependent column changes the penalty (fitted values move by 0.002). Bug found: the fixed-part
+  check names "the constant" for a slope column of a rank-deficient basis (compares with ncol(B), not rank(B)).
+  Proposed: finish J (message, help line, gam reference test), K (requested term recorded), O multi-block user
+  basis only on a use; not proposed: null space as a function, derivative functions.
