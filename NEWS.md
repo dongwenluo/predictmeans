@@ -288,7 +288,8 @@ shows 1.1.1 and 2.0 code side by side.
   PSANOVA). They have one variance per component or grouped (`xt$penalty`), and a declared field grid
   (`xt$grid`) keeps the knot spacing over missing plots. `lvis` (three variances or one) and `pspline2d` with
   the sum interaction match Genstat 24 fits of the same bases (REML, treatment means, SEs and the surface to about
-  1e-6); the default product interaction is not yet checked against Genstat. Each component is its own block,
+  1e-6). The product interaction is Genstat's TENSORSPLINE with `xt$center = FALSE` (raw coordinates; checked
+  against Genstat 24.2); the default centres the coordinates, so the fit does not depend on their origin. Each component is its own block,
   named by it (`s_col_row_smooth_col`, ...). Slopes (`semipred(deriv = )`) are one-sided at the ends of the grid;
   `lvis` has none (piecewise linear).
 * `semireg()` stops for two smooths of the same covariates and `by` (`s(u) + s(u, k = 5)`), whose variances are not

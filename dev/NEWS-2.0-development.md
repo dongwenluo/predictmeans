@@ -3488,3 +3488,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   named twice or not in the data); `pm_sm_check_repeated()` stops for two non-user smooths of the same covariates
   and `by` (mgcv's warning muffled); `pm_sp_at()` stops for a several-column matrix with one covariate. NEWS no
   longer claims a Genstat check of the product pspline2d.
+* 2026-11-29 (Genstat 24.2 TENSORSPLINE run, `dev/genstat/pspline2d-product.gen`): same margins (B U S^-1), knots,
+  penalty and product as `pspline2d`, but raw coordinates in the linear-by-smooth terms (semireg centred them at
+  the grid midpoint). `xt$center = FALSE` gives Genstat's model: REML at Genstat's estimates 296.596 (printed
+  296.60), semireg's optimum 296.586, SEDs to 3e-4; the default stays centred (shift-invariant, tested).

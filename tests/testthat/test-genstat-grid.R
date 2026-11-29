@@ -208,3 +208,58 @@ test_that("bs = \"pspline2d\" with one coordinate: a P-spline with the line as i
   expect_error(semipred(fl, covariate = "x", deriv = 1), "piecewise linear")
   expect_error(semireg(y ~ s(x, bs = "lvis", xt = list(penalty = "semiconstrained")), data = d), "two-dimensional")
 })
+
+test_that("bs = \"pspline2d\", xt$center = FALSE: Genstat's TENSORSPLINE (product interaction)", {
+  # Genstat 24.2 run of dev/genstat/pspline2d-product.gen (fit a, ORTHOGONALIZATION=none), output in
+  # dev/genstat/spatial-grid-2026-11-29/pspline2d-product-output.txt. Genstat scales each component to
+  # trace(Z Z') = 150 on the full grid; its components map onto semireg's blocks by that trace.
+  skip_on_cran()
+  fixture <- pm_grid_fixture()
+  d0 <- fixture$data[order(fixture$data$plot_id), ]
+  d <- d0[!is.na(d0$y), ]
+  f <- suppressMessages(semireg(y ~ trt + block + col * row + s(col, row, bs = "pspline2d",
+         xt = list(grid = list(col = 1:15, row = 1:10), center = FALSE)), data = d,
+         control = lme4::lmerControl(optimizer = "nloptwrap",
+                                     optCtrl = list(xtol_abs = 1e-10, ftol_abs = 1e-10, maxeval = 20000))))
+  vc_g <- c(smooth_row = 0.22702, col_by_smooth_row = 0.0043929, smooth_col = 0.32481,
+            row_by_smooth_col = 0.065748, smooth_col_row = 4.7301e-05)
+  s2_g <- 0.3129328717
+  sed_g <- matrix(0, 10, 10)
+  sed_g[upper.tri(sed_g)] <- 0
+  sed_g[lower.tri(sed_g)] <- NA
+  low <- c(0.2194120904, 0.2072707014, 0.2162913214, 0.2176570775, 0.2261747825, 0.2181449945, 0.2093810376, 0.2134471109, 0.2085232659, 0.2182342321, 0.2182985267, 0.2128712006, 0.2167938617, 0.2204479540, 0.2096944016, 0.2127269085, 0.2191954187, 0.2154251691, 0.2208914882, 0.2095030961, 0.2155203543, 0.2144934860, 0.2248553910, 0.2165804104, 0.2198899449, 0.2100589746, 0.2173406405, 0.2086441902, 0.2139672995, 0.2178289676, 0.2165151663, 0.2183367218, 0.2123058634, 0.2147573967, 0.2108458597, 0.2109791105, 0.2158964476, 0.2199582565, 0.2164682480, 0.2236066810, 0.2112376811, 0.2169031053, 0.2143637175, 0.2127617931, 0.2153386032)
+  k <- 0
+  for (i in 2:10) for (j in 1:(i - 1)) { k <- k + 1; sed_g[i, j] <- low[k] }
+  # semireg's blocks at Genstat's variance parameters
+  blocks <- paste0("s_col_row_", names(vc_g))
+  tr <- vapply(blocks, function(b) sum(pm_sm_predict(f$smooths, d0[c("col", "row")], b)[[1]]^2), 0)
+  vc_r <- stats::setNames(vc_g * 150 / tr, blocks)
+  Zt <- lme4::getME(f$semer, "Ztlist")[paste0(blocks, ".(Intercept)")]
+  stopifnot(!any(vapply(Zt, is.null, TRUE)))
+  # the optimum: Genstat stopped at cycle 12 with its deviance still falling by 1e-4 a cycle, so its estimates are
+  # compared loosely; its printed SEDs agree with semireg's optimum to 3e-4 (relative), although recomputed at its
+  # printed variance parameters they would be 0.4% larger (the REML surface is flat along sigma2)
+  X <- lme4::getME(f$semer, "X")
+  it <- grep("^trt", colnames(X))
+  Vt <- rbind(0, cbind(0, as.matrix(stats::vcov(f$semer))[it, it]))   # T01 is the reference level
+  sed <- sqrt(outer(diag(Vt), diag(Vt), "+") - 2 * Vt)
+  expect_equal(sed[lower.tri(sed)], sed_g[lower.tri(sed_g)], tolerance = 1e-3)
+  vc <- as.data.frame(lme4::VarCorr(f$semer))
+  expect_lt(max(abs(vc$vcov[match(blocks, vc$grp)] * tr / 150 - vc_g)), 0.005)    # (0.2292 vs 0.2270 the largest)
+  expect_equal(stats::sigma(f$semer)^2, s2_g, tolerance = 1e-2)
+  # REML at Genstat's estimates: Genstat prints -2 log L 296.60 (with the 2 pi constant)
+  th <- sqrt(vc_r / s2_g)[sub("\\.\\(Intercept\\)$", "", names(lme4::getME(f$semer, "theta")))]
+  crit_g <- f$semer@semireg_info$devfun(unname(th))
+  expect_lt(abs(crit_g - 296.60), 0.005)
+  # semireg's optimum is no worse, and close (Genstat stopped with its deviance still falling by 1e-4 a cycle)
+  expect_lte(lme4::REMLcrit(f$semer), crit_g + 1e-8)
+  expect_lt(crit_g - lme4::REMLcrit(f$semer), 0.02)
+  # centred (the default) is another model: its fit does not depend on the coordinates' origin
+  d2 <- d; d2$col <- d2$col + 100; d2$row <- d2$row + 100
+  fc <- function(dat, g, cen) suppressMessages(semireg(y ~ trt + block + col * row + s(col, row, bs = "pspline2d",
+                                  xt = list(grid = g, center = cen)), data = dat))
+  g2 <- list(col = 101:115, row = 101:110)
+  expect_equal(lme4::REMLcrit(fc(d2, g2, TRUE)$semer), lme4::REMLcrit(fc(d, list(col = 1:15, row = 1:10), TRUE)$semer),
+               tolerance = 1e-6)
+  expect_error(semireg(y ~ s(col, bs = "pspline2d", xt = list(center = FALSE)), data = d), "two-dimensional")
+})

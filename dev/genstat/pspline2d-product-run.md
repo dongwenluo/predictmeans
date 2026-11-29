@@ -36,3 +36,7 @@ Output: `spatial-grid-2026-11-29/pspline2d-product-output.txt` (the working dire
   started from Genstat's estimates R reaches the same optimum with the same components (0.228, 0.0042, 0.323,
   0.066; sigma^2 0.310). So the basis, knots, penalty and product interaction match TENSORSPLINE; only the
   centring of the linear terms differs.
+- Now `s(col, row, bs = "pspline2d", xt = list(center = FALSE))` (reference test in `test-genstat-grid.R`).
+  Genstat's printed SEDs agree with semireg's optimum to 3e-4; recomputed at Genstat's printed variance
+  parameters they would be 0.4% larger (the REML surface is flat along sigma^2), so they and the printed
+  components do not seem to be from the same iterate.

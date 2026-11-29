@@ -34,6 +34,11 @@
 #'   \item{\code{interaction}}{pspline2d surfaces: \code{"product"} (default; the tensor product of the whitened
 #'     marginal bases, as Genstat's TENSORSPLINE) or \code{"sum"} (each tensor column scaled by the sum of its
 #'     marginal penalty eigenvalues, as SpATS's PSANOVA).}
+#'   \item{\code{center}}{pspline2d surfaces: \code{TRUE} (default) multiplies the marginal smooths by the
+#'     coordinates centred at the grid's midpoint, so the fit does not depend on where the coordinates start;
+#'     \code{FALSE} uses the coordinates as they are, as Genstat's TENSORSPLINE (with
+#'     \code{ORTHOGONALIZATION=none}; its default orthogonalised basis gave the same SEDs to 1e-6), whose fit
+#'     changes when the grid is numbered from another origin.}
 #' }
 #'
 #' The knots, eigenvectors and coordinate origins are stored with the fit and used for prediction; prediction
@@ -45,8 +50,10 @@
 #'
 #' Checked on a 15 x 10 trial with 3 missing plots against Genstat 24 runs with the same bases (LVIS with three
 #' variances and with one, cubic with the sum interaction): REML to 1e-8, treatment means, SEs and the surface to
-#' about 1e-6 (\file{tests/testthat/test-genstat-grid.R}). The product interaction and the native Genstat
-#' defaults (orthogonalised, automatically scaled bases) are not yet checked against Genstat.
+#' about 1e-6 (\file{tests/testthat/test-genstat-grid.R}). The product interaction with \code{center = FALSE} is
+#' Genstat's TENSORSPLINE: its REML likelihood at Genstat's estimates equals Genstat's to 0.005, and the SEDs at
+#' the optimum agree to 3e-4 (Genstat 24.2, 2026-11-29); the default centred form differs from it only in the
+#' origin of the linear-by-smooth terms.
 #'
 #' @references
 #' Piepho, H.-P., Boer, M. P. and Williams, E. R. (2022). Two-dimensional P-spline smoothing for spatial
@@ -112,7 +119,7 @@ pm_psp_range_check <- function(x, margin, name) {
   invisible(TRUE)
 }
 
-pm_psp_margin <- function(grid, nseg, degree, diff_order) {
+pm_psp_margin <- function(grid, nseg, degree, diff_order, center = TRUE) {
   domain <- range(grid)
   h <- diff(domain) / nseg
   knots <- domain[1L] + seq.int(-degree, nseg + degree) * h
@@ -133,7 +140,7 @@ pm_psp_margin <- function(grid, nseg, degree, diff_order) {
     if (U[which.max(abs(U[, j])), j] < 0) U[, j] <- -U[, j]
   }
   list(grid = grid, domain = domain, knots = knots, nseg = nseg,
-       degree = degree, diff_order = diff_order, center = mean(domain), scale = 1,
+       degree = degree, diff_order = diff_order, center = if (center) mean(domain) else 0, scale = 1,
        eigenvalues = d, U = U, W = sweep(U, 2L, sqrt(d), "/"))
 }
 
@@ -203,7 +210,7 @@ pm_psp_construct <- function(object, data, knots, preset) {
       any(!nzchar(names(xt))) || anyDuplicated(names(xt))))) {
     stop("xt must be a named list of lvis/pspline2d options.", call. = FALSE)
   }
-  unknown <- setdiff(names(xt), c("grid", "nseg", "penalty", "interaction"))
+  unknown <- setdiff(names(xt), c("grid", "nseg", "penalty", "interaction", "center"))
   if (length(unknown)) stop("Unknown lvis/pspline2d option(s): ", paste(unknown, collapse = ", "), ".", call. = FALSE)
   choice <- function(z, choices, name) {
     if (is.null(z)) return(choices[1L])
@@ -214,6 +221,12 @@ pm_psp_construct <- function(object, data, knots, preset) {
   }
   penalty <- choice(xt$penalty, c("unconstrained", "semiconstrained", "isotropic"), "penalty")
   interaction <- choice(xt$interaction, c("product", "sum"), "interaction")
+  center <- if (is.null(xt$center)) TRUE else xt$center
+  if (!isTRUE(center) && !isFALSE(center)) stop("xt$center must be TRUE or FALSE.", call. = FALSE)
+  if (!is.null(xt$center) && (preset == "lvis" || ndim != 2L)) {
+    stop("xt$center is for two-dimensional pspline2d surfaces (the only bases with linear-by-smooth terms).",
+         call. = FALSE)
+  }
   degree <- if (preset == "lvis") 1L else 3L
   diff_order <- if (preset == "lvis") 1L else 2L
   if (interaction == "sum" && (ndim != 2L || diff_order != 2L)) {
@@ -237,7 +250,7 @@ pm_psp_construct <- function(object, data, knots, preset) {
   }
   nseg <- rep(as.integer(nseg), length.out = ndim)
   margins <- stats::setNames(lapply(seq_along(grid), function(j)
-    pm_psp_margin(grid[[j]], nseg[j], degree, diff_order)), object$term)
+    pm_psp_margin(grid[[j]], nseg[j], degree, diff_order, center)), object$term)
   component_names <- paste0("smooth_", object$term)
   null_names <- "(Intercept)"
   if (diff_order == 2L) {
