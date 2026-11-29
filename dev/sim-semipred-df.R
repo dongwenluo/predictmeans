@@ -37,13 +37,13 @@ fit_of <- function(seed, design) {
   if (design == "smooth") {
     d <- data.frame(t = c(replicate(3, c(0, 10, runif(38, 0, 10)))), A = gl(3, 40, labels = c("a1", "a2", "a3")))
     d$y <- 2 + sin(d$t/2) + rnorm(120, 0, 0.3)
-    return(q(semireg(y ~ s(t, by = A, bs = "os", k = 8), data = d, prt = FALSE)))
+    return(q(semireg(y ~ s(t, by = A, bs = "os", k = 8), data = d)))
   }
   sd_plot <- if (design == "split0.2") 0.2 else 0.4
   d <- expand.grid(t = 0:10, A = factor(c("a1", "a2", "a3")), Block = factor(1:6))
   d$y <- 2 + sin(d$t/2) + rnorm(6, 0, 0.5)[d$Block] + rnorm(18, 0, sd_plot)[interaction(d$Block, d$A)] +
     rnorm(nrow(d), 0, 0.3)
-  q(semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A), data = d, prt = FALSE))
+  q(semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A), data = d))
 }
 one <- function(seed, design) {
   f <- fit_of(seed, design)

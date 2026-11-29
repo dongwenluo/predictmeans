@@ -13,7 +13,7 @@ one <- function(seed, sd_plot) {
   d <- expand.grid(t = 0:10, A = factor(c("a1", "a2", "a3")), Block = factor(1:6))
   d$y <- 2 + sin(d$t/2) + rnorm(6, 0, 0.5)[d$Block] + rnorm(18, 0, sd_plot)[interaction(d$Block, d$A)] +
     rnorm(nrow(d), 0, 0.3)
-  f <- q(semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A), data = d, prt = FALSE))
+  f <- q(semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A), data = d))
   pm <- q(predictmeans(f, "A", covariate = c(t = 5), pairwise = TRUE))
   pr <- pm$pairs
   z <- pr$estimate/pr$std.error

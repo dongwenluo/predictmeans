@@ -28,7 +28,7 @@ case_a <- function(seed) {
   d$id <- interaction(d$f1, d$f2, d$rep)
   d$y <- sin(2*pi*d$x) + 1.5*(d$f1 == "q")*sin(pi*d$x)^2 + rnorm(nlevels(d$id), 0, 0.2)[d$id] +
     rnorm(nrow(d), 0, 0.25)
-  fit <- q(semireg(y ~ s(x, f1*f2, bs = "os", k = 8) + (1 | id), data = d, prt = FALSE))
+  fit <- q(semireg(y ~ s(x, f1*f2, bs = "os", k = 8) + (1 | id), data = d))
   rows <- c("s_x_f2.(Intercept)", "s_x_f1_f2.(Intercept)")
   c(exact = pv(fit, rows, "exact"), mixture = pv(fit, rows, "mixture"))
 }
