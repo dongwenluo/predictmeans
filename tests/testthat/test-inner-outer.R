@@ -60,7 +60,7 @@ test_that("GLMMs: inner-outer by default; a treatment on whole clusters gets the
   within <- p$pairs$level1 == "a:1" & p$pairs$level2 == "a:2"
   expect_equal(p$pairs$df[between], 6)
   expect_equal(p$pairs$df[within], 470)
-  io_with_options(list(predictmeans.inner_outer_count = "rows"), {   # SAS GLIMMIX events/trials
+  io_with_options(list(predictmeans.inner_outer_count = "rows"), {   # = SAS GLIMMIX DDFM=CONTAIN (below)
     expect_equal(unname(pm_inner_outer_df(g)[c("(Intercept)", "Trtb", "W2")]), c(38, 6, 38))
   })
   expect_length(unique(p$means$df), 1)                    # the means of a term share one df
@@ -75,6 +75,25 @@ test_that("GLMMs: inner-outer by default; a treatment on whole clusters gets the
   expect_identical(k$settings$df_method, "inner-outer")
   # containment and between-within work for glmer too
   expect_equal(unique(predictmeans(g, "Trt", df_method = "between-within", plot = FALSE)$pairs$df), 6)
+})
+
+test_that("io_clusters: the fit and the row count agree with SAS GLIMMIX (dev/sas/glimmix-trials.sas)", {
+  skip_on_cran()
+  # SAS run 2026-11-29 (glimmix-trials-results-2026-11-29.pdf): quadrature, 3 points; covariance 0.1450,
+  # -2 log L 183.51; Type III F 0.05, 1.27, 0.89; DDFM=CONTAIN Den DF 38 for Trt, W, Trt*W
+  # (p 0.8197, 0.2666, 0.3512); DDFM=BETWITHIN 6 for all three, with events/trials or one row per trial
+  g <- io_with_options(list(contrasts = c("contr.sum", "contr.poly")),
+    lme4::glmer(cbind(r, 10 - r) ~ Trt * W + (1 | clus), family = binomial, data = io_clusters(), nAGQ = 3))
+  expect_equal(lme4::VarCorr(g)$clus[1], 0.1450, tolerance = 0.02)
+  expect_equal(-2 * as.numeric(logLik(g)), 183.51, tolerance = 0.02)
+  b <- lme4::fixef(g)[-1]
+  F <- b^2 / diag(as.matrix(vcov(g)))[-1]
+  expect_equal(unname(round(F, 2)), c(0.05, 1.27, 0.89))
+  expect_equal(unname(round(stats::pf(F[2:3], 1, 38, lower.tail = FALSE), 2)), c(0.27, 0.35))
+  # the row count is SAS's containment df for the terms within clusters (W, Trt:W)
+  io_with_options(list(predictmeans.inner_outer_count = "rows"), {
+    expect_equal(unname(pm_inner_outer_df(g)[c("W1", "Trt1:W1")]), c(38, 38))
+  })
 })
 
 test_that("glmmTMB gets the same inner-outer df as glmer", {

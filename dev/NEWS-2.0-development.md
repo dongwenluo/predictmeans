@@ -3409,3 +3409,17 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   bar plots, plot options, covariatemeans() joint regression lines in
   examples 5.1 and 5.2 (text updated to say so), lmerTest dropped from the
   overview. Both render.
+
+* 2026-11-29: SAS GLIMMIX run (`dev/sas/glimmix-trials.sas`): events/trials df count rows
+  (DDFM=CONTAIN 38 = `inner_outer_count = "rows"`; BETWITHIN 6 for every term); reference test in
+  `test-inner-outer.R`. Tree-improvement article, example 5.2: Table 5.9 is the book's joint
+  regression of the incomplete table (Digby 1979: y = a_j + b_j s_i by least squares on observed cells,
+  site values estimated); the article now fits it (means and deviations SS 586390 as the book; slopes
+  differ only by the book's scaling, about 2.6%); the maintainer's `# check` notes and commented
+  `geom_abline` code removed.
+* 2026-11-29: semireg clean-up before the semireg work, output unchanged (`dev/snapshot-semireg.R`, new:
+  9 fits, methods, anova, varcomp, predictmeans incl. tukey/atvar/mvt, 13 semipred calls; old = new at
+  tolerance 0; `dev/snapshot-semipred.R` likewise): `semipred()` in stages (`pm_sp_setup()`,
+  `pm_sp_design()`, `pm_sp_curves()`, `pm_sp_curve_table()`/`pm_sp_contrast()`, `pm_sp_result()`);
+  `pm_semireg_means()` in steps (`pm_srm_design()`, `pm_srm_df()`, `pm_srm_means()`, `pm_srm_pairs()`);
+  the gaussian / default-unconditional rule in one place, `pm_sr_gaussian()`.

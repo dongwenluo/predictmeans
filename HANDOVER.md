@@ -1,4 +1,4 @@
-# Handover: predictmeans (state at 2026-11-26)
+# Handover: predictmeans (state at 2026-11-29)
 
 Read first: `CLAUDE.md` (the maintainer's rules), then this file. Look up
 details on demand in row **O16** of `dev/predictmeans-2.0-plan.md` (one long
@@ -13,11 +13,14 @@ for each block: `dev/review-*.md` (decisions agreed, then code).
   Maintainer: Windows 11, R 4.6.2, Positron, renv (`renv.lock` includes
   Suggests). Cloud sessions: R 4.3.3 here, all Suggests installed.
 - GitHub `dongwenluo/predictmeans`, branch `main`. Work arrives by pull
-  request from a working branch (recent: #45-#52); CI on every PR: R CMD check
+  request from a working branch (recent: #45-#54); CI on every PR: R CMD check
   (Ubuntu release/devel, "as on CRAN", macOS, Windows), pkgdown, timings
   (fails above 1.5 x the base's time). Merge only with all checks green.
-- Last checks (2026-11-26, PR #52): full suite 4,329 expectations, 0 failures;
-  `R CMD check` Status OK; pkgdown builds.
+- Last checks (2026-11-29, PR #54): full suite 4,473 expectations, 0 failures;
+  `R CMD check` Status OK; pkgdown builds; all 7 CI checks green.
+- Save tokens: start a new session per block (this file and CLAUDE.md carry the
+  state); reviews at medium effort unless new statistics; read only the failing
+  lines of CI logs.
 - `AGENTS.md`, `CLAUDE.md` and `HANDOVER.md` are in the package root, excluded
   from the package by `.Rbuildignore`; pkgdown publishes every top-level `.md`,
   so build the site with `dev/build-site.R` (the workflow does the same). Never
@@ -40,8 +43,6 @@ for each block: `dev/review-*.md` (decisions agreed, then code).
 
 ## Open: next steps, in order
 
-0. **Finish the B4 block** (branch `claude/wizardly-gauss-gpqwr4`): full suite, R CMD check,
-   `pkgdown::check_pkgdown()`, one PR, watch CI, merge when green.
 1. **CRAN.** The 2.0.0 resubmission fixes are on `main` (fewer slow tests,
    `\usage` for three pages, `cran-comments.md`). Since then `main` has grown
    (ordinal and categorical models, `residvariogram()`, `heritability()`,
@@ -49,14 +50,10 @@ for each block: `dev/review-*.md` (decisions agreed, then code).
    it all under 2.0.0), or submit the resubmission state and bump `main` to
    2.1.0. Then win-builder R-devel (`devtools::check_win_devel()`), fill
    `cran-comments.md`, submit from the maintainer's computer.
-2. **SAS run** for the maintainer: `dev/sas/glimmix-trials.sas` (does GLIMMIX
-   count rows or trials for events/trials data?).
-3. **B4 block** (`dev/review-b4.md`, agreed): G1-G4 done; one PR after the
-   remaining decisions (KR for semireg means; review effort). AR2 only if asked.
-4. **Paper** (plan Part C): `dev/paper/outline.md` (design rules, evidence for
+2. **Paper** (plan Part C): `dev/paper/outline.md` (design rules, evidence for
    each default, SAS/Genstat checks, comparison with emmeans); journal to be
    chosen (JSS or The R Journal).
-5. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks
+3. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks
    tone and sends it.
 
 ## Done since the 2.0.0 release preparation (2026-11-24/26), by area
@@ -89,13 +86,18 @@ Details and file names in O16/O17; user-facing summary in NEWS.md.
   rows (the maintainer's decision; `dev/sim-df-io-trials.R`: rows 0-2.6%,
   trials 3.7-4.3% at 5%; overdispersed 9.25% vs rows 3.5%);
   `options(predictmeans.inner_outer_count = "rows")`; advice
-  `overdispersion_trials` says when to count rows. SAS check pending:
-  `dev/sas/glimmix-trials.sas`.
+  `overdispersion_trials` says when to count rows. SAS GLIMMIX counts rows
+  (DDFM=CONTAIN; run 2026-11-29, `dev/sas/README.md`).
 - **clm with nominal or scale effects** (B4 G1): class probabilities,
   = `predict.clm()` with SEs.
 - **clmm population-average probabilities** (B4 G2): `bias_adjust = TRUE`.
 - **corAR1xAR1(by_group = TRUE)** (B4 G4): a phi pair per trial.
-- **clmm with few clusters** (B4 G3): `bootmodels()`, whole-cluster `permmodels()`.
+- **clmm with few clusters** (B4 G3): `bootmodels()` (parametric bootstrap) and
+  `permmodels()` (re-randomisation of cluster-level variables within strata,
+  exact enumeration when small); simulation `dev/sim-clmm-few/`.
+- **semireg means**: Kenward-Roger for pairs of fixed effects (= `predictmeans(fit$semer)`;
+  coverage simulation `dev/sim-semireg-kr/`), NA for cells without data,
+  `contrastmeans()` stops with a pointer. Merged in PR #54 (2026-11-29).
 - **corAR1xAR1()** (`R/cor-ar1xar1.R`): separable AR1 x AR1 field correlation
   for gls/lme with nugget and groups; Genstat's Slate Hall run reproduced
   (means and SEDs within 5e-6, KR-average d.d.f.). Kenward-Roger and

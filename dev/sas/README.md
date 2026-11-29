@@ -289,3 +289,17 @@ simulation). The `%show` macro's 16-digit tables did not print; the
 procedures' own tables were enough at 1e-4. Cause (2026-11-26): the titles contain
 commas, so SAS read several arguments and stopped the macro; the calls now quote
 their titles with `%str()`.
+
+## glimmix-trials.sas (run 2026-11-29: glimmix-trials-results-2026-11-29.pdf; test-inner-outer.R)
+
+Question: for events/trials data, does GLIMMIX count rows or trials in the df within
+clusters? Data `io_clusters()` of `test-inner-outer.R` (8 clusters, Trt between, W within,
+48 rows of 10 trials), quadrature with 3 points.
+
+Results: covariance 0.1450 (SE 0.1095), -2 log L 183.51, F 0.05 / 1.27 / 0.89 for Trt, W,
+Trt*W; `glmer(nAGQ = 3)` gives the same (test). DDFM=CONTAIN: Den DF 38 for all three terms
+(rows: 48 - 8 - 2), = predictmeans `options(predictmeans.inner_outer_count = "rows")` for W
+and Trt:W (for Trt predictmeans keeps the 6 between-cluster df). DDFM=BETWITHIN: 6 for all
+three terms, with events/trials and with one row per trial (480 rows; covariance 0.1443).
+So SAS counts rows; no SAS option counts trials (predictmeans' default, 470, chosen on the
+simulation `dev/sim-df-io-trials.R`).

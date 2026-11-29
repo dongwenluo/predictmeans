@@ -1031,14 +1031,6 @@ gt(predm_seedlot)
     model each seedlot's line can be evaluated at any site mean (with `site` in the model a seedlot mean at another
     value of `sitemean` is not estimable). Its slopes are those of the separate regressions (Table 5.7).
 ```{r}
-# xm <- mean(unique(DataExam5.1[c("site", "sitemean")])$sitemean)
-# ggplot(predm_seedlot) +
-#   geom_abline(aes(intercept = Mean - reg_coef*xm, slope = reg_coef), alpha = 0.4) +
-#   scale_x_continuous(limits = range(DataExam5.1$sitemean)) +
-#   scale_y_continuous(limits = range(DataExam5.1$ht, na.rm = TRUE)) +
-#   theme_bw() +
-#   labs(x = "Site mean", y = "Predicted height")
-
 mod_plot <- lm(ht ~ sitemean*seedlot, DataExam5.1)
 covm_out <-covariatemeans(mod_plot, "seedlot", "sitemean") 
 autoplot(covm_out, panel=character(0), interval = "none", jitter = 5, data= TRUE) +
@@ -1104,26 +1096,35 @@ kable(fm5.6_aT, digits = 4)
 
 -   Table 5.9 Estimated height means and regression coefficients for data from Table 5.1 (Page 82)
 
+With an incomplete table the book fits the joint regression model $y_{ij} = a_j + b_j s_i$ to the observed cells
+by least squares, the site values $s_i$ estimated with the seedlot parameters (Digby 1979). Neither raw seedlot
+means nor separate regressions on the raw site means give its numbers: seedlot 13686, grown at two sites, has a
+raw mean of 726 but an estimated mean of 510. Below, the fit by alternating regressions. Its seedlot means, site
+means and deviations sum of squares (Table 5.10) are those of the book; the slopes are scaled to average 1, and the
+book's are about 2.6% larger (its site means 2.6% closer together): the same fit with another scaling.
+
 ```{r}
-# check why diff
-Tab5.9 <- DataExam5.2 %>%
-  summarise(Mean = round(mean(ht, na.rm = TRUE), 0), .by = seedlot) %>%
-  left_join(
-    DataExam5.2 %>%
-      nest_by(seedlot) %>%
-      mutate(fm2 = list(lm(ht ~ sitemean , data = data))) %>%
-      summarise(Slope = round(coef(fm2)[2], 2)), 
-    by = "seedlot") %>%
-  as.data.frame ()
+d52 <- subset(DataExam5.2, !is.na(ht))
+s <- tapply(d52$ht, d52$site, mean)                      # start: raw site means
+repeat {
+  ab <- t(sapply(split(d52, d52$seedlot), function(x) coef(lm(x$ht ~ s[x$site]))))
+  a <- ab[d52$seedlot, 1]; b <- ab[d52$seedlot, 2]
+  s_new <- tapply(b * (d52$ht - a), d52$site, sum) / tapply(b^2, d52$site, sum)
+  if (max(abs(s_new - s)) < 1e-8) break
+  s <- s_new
+}
+ab <- t(sapply(split(d52, d52$seedlot), function(x) coef(lm(x$ht ~ s[x$site]))))
+k <- mean(ab[, 2]); slope <- ab[, 2] / k                  # slopes average 1
+site_mean <- s * k + mean(ab[, 1])                        # site mean = mean over seedlots of the fitted values
+Tab5.9 <- data.frame(seedlot = rownames(ab),
+                     Mean = round(ab[, 1] - mean(ab[, 1]) * slope + slope * mean(site_mean), 0),
+                     Slope = round(slope, 2))
 gt(Tab5.9)
 ```
 
-Site:
+Sites (Table 5.9 (b): 425, 620, 481, 359, 258, 198):
 ```{r}
-# check
-fm5.6N <- lm(ht ~ site+seedlot, DataExam5.2)
-predictmeans(fm5.6N, "site", plot=FALSE)$mean_table %>% 
-gt()
+data.frame(site = names(site_mean), Mean = round(site_mean, 0)) %>% gt()
 ```
 
 -   Fig. 5.3. Plot of regression coefficients versus height means for individual seedlots
@@ -1135,16 +1136,9 @@ Tab5.9 %>%
     labs(x = "\nSeedLot Mean", y = "Regression Coefficients\n")
 ```
 
--   Regression Deviance SS
+-   Deviations sum of squares (Table 5.10: 586390)
 ```{r}
-DevSSN <- DataExam5.2 %>%
-  nest_by(seedlot) %>%
-  mutate(fm1 = list(lm(ht ~ sitemean , data = data))) %>%
-  summarise(SSE = anova(fm1)[2, 2]) %>%
-  ungroup () %>%
-  summarise(Dev = sum(SSE)) %>%
-  as.numeric()
-print(DevSSN)
+sum((d52$ht - (ab[d52$seedlot, 1] + ab[d52$seedlot, 2] * s[d52$site]))^2)
 ```
 
 #### My Way
@@ -1182,7 +1176,7 @@ kable(Table_5.10, digits = 4)
 
 Site means absorb the main slope on `sitemean` (it is constant within a site), so the model estimates only
 the differences between the seedlots' slopes (`sitemean:seedlot`). As in joint regression analysis, the
-slopes are scaled to average 1. With the incomplete table the model adjusts each slope for the sites the seedlot was not grown at, so they differ a little from the separate regressions of Table 5.9.
+slopes are scaled to average 1. The model takes the raw site means as known site values, so its slopes differ a little from the book's (Table 5.9), where the site values are estimated with the slopes.
 
 ```{r}
 predm_seedlotN <- predictmeans(mod_5.2, "seedlot", plot=FALSE)$mean_table
@@ -1193,18 +1187,10 @@ gt(predm_seedlotN)
 
 -   Joint regression lines, drawn by `covariatemeans()` from `lm(ht ~ sitemean*seedlot)`: without `site` in the
     model each seedlot's line can be evaluated at any site mean (with `site` in the model a seedlot mean at another
-    value of `sitemean` is not estimable). Its slopes are those of the separate regressions (Table 5.9), not the
+    value of `sitemean` is not estimable). Its slopes are those of separate regressions on the raw site means, not the
     adjusted slopes of the table above (here they differ by up to 0.11); `interval = "none"`, as its bands would use
     this model's residual, not the pooled error mean square.
 ```{r}
-# xm <- mean(unique(DataExam5.2[c("site", "sitemean")])$sitemean)
-# ggplot(predm_seedlotN) +
-#   geom_abline(aes(intercept = Mean - reg_coef*xm, slope = reg_coef), alpha = 0.4) +
-#   scale_x_continuous(limits = range(DataExam5.2$sitemean)) +
-#   scale_y_continuous(limits = range(DataExam5.2$ht, na.rm = TRUE)) +
-#   theme_bw() +
-#   labs(x = "Site mean", y = "Predicted height")
-
 mod_plotN <- lm(ht ~ sitemean*seedlot, DataExam5.2)
 covm_outN <-covariatemeans(mod_plotN, "seedlot", "sitemean") 
 autoplot(covm_outN, panel=character(0), interval = "none", jitter = 5, data= TRUE) +

@@ -119,5 +119,7 @@ the row df (2.25%). The advice `overdispersion_trials` says so when the
 fit's Pearson test rejects. Default since 2026-11-26: trials;
 `options(predictmeans.inner_outer_count = "rows")` counts rows. An outside
 simulation reported by the maintainer (56,000 data sets, not in this
-repository) found the same pattern. What SAS GLIMMIX counts for
-events/trials data is to be checked by a run (`dev/sas/glimmix-trials.sas`).
+repository) found the same pattern. SAS GLIMMIX (run 2026-11-29,
+`dev/sas/glimmix-trials.sas`) counts rows: DDFM=CONTAIN gives 38 within
+clusters, = `inner_outer_count = "rows"`; DDFM=BETWITHIN gives 6 to every term,
+for events/trials and for one row per trial. No SAS option counts trials.
