@@ -93,6 +93,8 @@ A data frame with columns `id` (stable, listed below), `level`
 | `variance_test_boundary` | varcomp | how to test a variance against zero (`test = TRUE`) |
 | `ranef_conditional_fixed` | se_ranef | conditional SEs of a random term that contains a fixed factor |
 | `smooth_linear` | semireg | a smooth with variance 0 (its unpenalised part only) |
+| `not_converged` | semireg | the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite with no variance at zero; the remedy fits the engine |
+| `inference_fallback` | semipred | the smoothing-parameter correction or Satterthwaite df were not available (what was used instead) |
 | `extrapolation` | semipred, covariatemeans, pm_slopes | predictions beyond the range of the data |
 | `pointwise_regions` | semipred, covariatemeans | regions of difference read from pointwise limits |
 | `smooth_other_covariate` | semipred | a smooth in the prediction does not involve `covariate` (adds a constant) |

@@ -77,9 +77,9 @@ anova(fm)
 #>   value.
 #> 
 #>                    F Df Df.res    Pr(>F)    
-#> (Intercept) 212.1021  1 19.141 8.241e-12 ***
-#> QB            7.5018  1 19.141   0.01299 *  
-#> QB:pressure 850.4323  2 19.131 < 2.2e-16 ***
+#> (Intercept) 212.0373  1 19.128 8.347e-12 ***
+#> QB            7.4996  1 19.128     0.013 *  
+#> QB:pressure 850.4371  2 19.132 < 2.2e-16 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 #> 
@@ -102,16 +102,16 @@ cur
 #> Curves of 'QB' along pressure
 #> 95% limits; Satterthwaite (fixed + smooth coefficients) df
 #>   QB pressure estimate std.error    df conf.low conf.high
-#>  200    0.235    2.720    1.0382 40.55   0.6227     4.818
-#>  200    0.240    3.030    1.0223 38.65   0.9614     5.098
-#>  200    0.245    3.340    1.0079 36.97   1.2973     5.382
-#>  200    0.250    3.650    0.9949 35.49   1.6308     5.668
-#>  200    0.255    3.960    0.9832 34.19   1.9619     5.957
-#>  200    0.260    4.270    0.9726 33.04   2.2909     6.248
-#>  200    0.280    5.508    0.9395 29.69   3.5889     7.428
-#>  200    0.285    5.818    0.9331 29.09   3.9096     7.726
-#>  200    0.290    6.127    0.9273 28.56   4.2289     8.025
-#>  200    0.292    6.253    0.9251 28.36   4.3589     8.147
+#>  200    0.235    2.720    1.0383 40.53   0.6225     4.818
+#>  200    0.240    3.030    1.0224 38.63   0.9612     5.099
+#>  200    0.245    3.340    1.0080 36.95   1.2971     5.382
+#>  200    0.250    3.650    0.9950 35.47   1.6305     5.669
+#>  200    0.255    3.960    0.9833 34.17   1.9617     5.957
+#>  200    0.260    4.270    0.9727 33.02   2.2906     6.248
+#>  200    0.280    5.508    0.9396 29.67   3.5886     7.428
+#>  200    0.285    5.818    0.9332 29.07   3.9093     7.726
+#>  200    0.290    6.127    0.9275 28.55   4.2287     8.025
+#>  200    0.292    6.253    0.9252 28.35   4.3586     8.147
 #> ... 220 more rows: as.data.frame(x) gives the table.
 #> autoplot(x) draws the plot (layouts: ?autoplot.pm_curves).
 autoplot(cur)
@@ -146,12 +146,12 @@ p <- sim$means
 head(data.frame(pressure = p$pressure, df = p$df, pointwise = qt(0.975, p$df),
                 simultaneous = (p$adj.conf.high - p$estimate) / p$std.error))
 #>   pressure       df pointwise simultaneous
-#> 1    0.235 40.55229  2.020218     3.086001
-#> 2    0.240 38.64948  2.023278     3.095321
-#> 3    0.245 36.96916  2.026250     3.104397
-#> 4    0.250 35.48841  2.029110     3.113152
-#> 5    0.255 34.18547  2.031838     3.121524
-#> 6    0.260 33.04013  2.034421     3.129465
+#> 1    0.235 40.52936  2.020253     3.086423
+#> 2    0.240 38.62777  2.023314     3.095751
+#> 3    0.245 36.94856  2.026288     3.104834
+#> 4    0.250 35.46880  2.029149     3.113596
+#> 5    0.255 34.16676  2.031879     3.121974
+#> 6    0.260 33.02220  2.034463     3.129921
 autoplot(sim)
 ```
 
@@ -256,20 +256,20 @@ name:
 predictmeans(fm, "QB")
 #> Predicted means of 'QB' from a semireg model (smooth terms included)
 #> 
-#>   QB estimate std.error    df conf.low conf.high group
-#>  200    44.66    0.9740 29.46    42.66     46.65    A 
-#>  300    51.21    0.9723 29.27    49.22     53.20     B
+#>   QB estimate std.error    df conf.low conf.high estimable group
+#>  200    44.66    0.9740 29.45    42.66     46.65      TRUE    A 
+#>  300    51.21    0.9723 29.26    49.22     53.20      TRUE     B
 #> 
-#> Pairwise comparisons (t tests, Satterthwaite df; p.adj: none)
+#> Pairwise comparisons (t tests, Satterthwaite (fixed + smooth coefficients) df; p.adj: none)
 #> 
 #>  level1 level2 estimate std.error    df statistic   p.value     p.adj conf.low
-#>     200    300   -6.557     1.376 29.36    -4.764 4.748e-05 4.748e-05    -9.37
+#>     200    300   -6.557     1.376 29.36    -4.764 4.749e-05 4.749e-05    -9.37
 #>  conf.high   lsd p.method
 #>     -3.744 2.813        t
 predictmeans(fm, "QB", covariate = c(pressure = 1))$means
-#>    QB estimate std.error       df conf.low conf.high group
-#> 1 200 36.30263 0.9244460 36.55883 34.42876  38.17650     A
-#> 2 300 38.81292 0.9262326 36.80822 36.93587  40.68998     A
+#>    QB estimate std.error       df conf.low conf.high estimable group
+#> 1 200 36.30263 0.9244872 36.54526 34.42865  38.17660      TRUE     A
+#> 2 300 38.81293 0.9262742 36.79462 36.93576  40.69009      TRUE     A
 ```
 
 For gaussian fits the tests are t tests with Satterthwaite df (next
@@ -309,10 +309,10 @@ fsp <- semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A),
                data = sp)
 pm <- predictmeans(fsp, "A", covariate = c(t = 5), pairwise = TRUE)
 pm$means
-#>    A estimate std.error       df conf.low conf.high group
-#> 1 a1 2.353834 0.2423023 8.659082 1.802401  2.905267     A
-#> 2 a2 2.415646 0.2431558 8.781221 1.863493  2.967798     A
-#> 3 a3 2.695334 0.2426143 8.703586 2.143640  3.247028     A
+#>    A estimate std.error       df conf.low conf.high estimable group
+#> 1 a1 2.353834 0.2423023 8.659083 1.802401  2.905267      TRUE     A
+#> 2 a2 2.415646 0.2431558 8.781221 1.863493  2.967798      TRUE     A
+#> 3 a3 2.695334 0.2426143 8.703587 2.143640  3.247028      TRUE     A
 pm$pairs[c("level1", "level2", "estimate", "std.error", "df", "p.value")]
 #>   level1 level2    estimate std.error       df   p.value
 #> 1     a1     a2 -0.06181205 0.1991743 17.61641 0.7599429
@@ -343,10 +343,10 @@ dd$y <- sin(2*pi*dd$x) + (dd$f1 == "q")*1.5*sin(pi*dd$x)^2 +
 fx <- semireg(y ~ s(x, f1*f2, bs = "os", k = 8) + (1 | id), data = dd)
 anova(fx)$smooth[c("term", "variance", "LRT", "p.value")]
 #>        term     variance        LRT      p.value
-#> 1       s_x 0.3163464627  5.7060123 8.453451e-03
-#> 2    s_x_f1 0.0927804876 26.9861474 1.024594e-07
+#> 1       s_x 0.3163341461  5.7060122 8.453452e-03
+#> 2    s_x_f1 0.0927825403 26.9861473 1.024594e-07
 #> 3    s_x_f2 0.0000000000  0.0000000 1.000000e+00
-#> 4 s_x_f1_f2 0.0002386152  0.1328028 3.577718e-01
+#> 4 s_x_f1_f2 0.0002387765  0.1328027 3.577718e-01
 ```
 
 The curves of all six combinations are computed at once;
@@ -512,12 +512,12 @@ plot of chunk unnamed-chunk-18
 head(as.data.frame(semipred(fbin, "g", "x", contr = c("b", "a")))[
   c("x", "odds.ratio", "odds.ratio.conf.low", "odds.ratio.conf.high")])
 #>            x odds.ratio odds.ratio.conf.low odds.ratio.conf.high
-#> 1 0.00000000  0.6344880           0.1771507             2.272501
-#> 2 0.02040816  0.7155785           0.2424612             2.111895
-#> 3 0.04081633  0.8015901           0.3171198             2.026196
-#> 4 0.04166667  0.8052554           0.3203585             2.024096
-#> 5 0.06122449  0.8906503           0.3951402             2.007535
-#> 6 0.08163265  0.9802133           0.4676642             2.054504
+#> 1 0.00000000  0.6343059           0.1770304             2.272740
+#> 2 0.02040816  0.7153854           0.2423427             2.111787
+#> 3 0.04081633  0.8013880           0.3170116             2.025865
+#> 4 0.04166667  0.8050530           0.3202508             2.023759
+#> 5 0.06122449  0.8904422           0.3950419             2.007097
+#> 6 0.08163265  0.9800029           0.4675640             2.054063
 ```
 
 **Repeated measures with serial correlation.** Curves over time for
@@ -540,9 +540,9 @@ far <- semireg_tmb(y ~ s(t, by = A, bs = "os", k = 4) + (1 | id) + ar1(tf + 0 | 
 predictmeans(far, "A", covariate = c(t = 4), pairwise = TRUE)$pairs[
   c("level1", "level2", "estimate", "std.error", "df", "p.value")]
 #>   level1 level2    estimate std.error       df   p.value
-#> 1     a1     a2 -0.21465001 0.3486298 20.25819 0.5449510
-#> 2     a1     a3 -0.30286196 0.3191329 17.20377 0.3557549
-#> 3     a2     a3 -0.08821194 0.3358201 19.09499 0.7956133
+#> 1     a1     a2 -0.21464779 0.3486296 20.27872 0.5449482
+#> 2     a1     a3 -0.30286816 0.3191345 17.23801 0.3557219
+#> 3     a2     a3 -0.08822037 0.3358212 19.10052 0.7955942
 ```
 
 **A tensor-product surface.** Two covariates on different scales
@@ -559,7 +559,7 @@ fo <- semireg(ozone ~ t2(inversion.base.height, inversion.base.temp) +
 anova(fo)$smooth[c("term", "variance", "LRT", "p.value")]
 #>                                             term  variance          LRT
 #> 1                    s_daggett_pressure_gradient  4.591269 3.631529e+01
-#> 2 t2_inversion_base_height_inversion_base_temp_1  0.000000 2.169145e-10
+#> 2 t2_inversion_base_height_inversion_base_temp_1  0.000000 2.162324e-10
 #> 3 t2_inversion_base_height_inversion_base_temp_2  1.124284 7.662851e-01
 #> 4 t2_inversion_base_height_inversion_base_temp_3 12.919219 8.407200e+00
 #>        p.value
@@ -616,11 +616,11 @@ fsb <- semireg(spnbmd ~ s(age, bs = "os", k = 15) + ethnicity + (1 | idnum),
                data = SBMDfem)
 pm_sb <- predictmeans(fsb, "ethnicity", covariate = c(age = 15), pairwise = TRUE, adj = "tukey")
 pm_sb$means
-#>   ethnicity  estimate  std.error       df  conf.low conf.high group
-#> 1     Asian 0.9918785 0.01647278 274.8882 0.9594497  1.024307    A 
-#> 2     Black 1.0980570 0.01440646 274.1369 1.0696956  1.126418     B
-#> 3  Hispanic 1.0050416 0.01642609 289.7213 0.9727120  1.037371    A 
-#> 4     White 1.0179401 0.01610810 264.8706 0.9862239  1.049656    A
+#>   ethnicity  estimate  std.error       df  conf.low conf.high estimable group
+#> 1     Asian 0.9918785 0.01647278 274.8882 0.9594497  1.024307      TRUE    A 
+#> 2     Black 1.0980570 0.01440646 274.1369 1.0696956  1.126418      TRUE     B
+#> 3  Hispanic 1.0050416 0.01642609 289.7213 0.9727120  1.037371      TRUE    A 
+#> 4     White 1.0179401 0.01610810 264.8706 0.9862239  1.049656      TRUE    A
 ```
 
 **Scallop catches over the sea floor** (`scallop`): a thin-plate surface

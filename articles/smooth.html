@@ -200,9 +200,9 @@ line.</p>
 <span><span class="co">#&gt;   value.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;                    F Df Df.res    Pr(&gt;F)    </span></span>
-<span><span class="co">#&gt; (Intercept) 212.1021  1 19.141 8.241e-12 ***</span></span>
-<span><span class="co">#&gt; QB            7.5018  1 19.141   0.01299 *  </span></span>
-<span><span class="co">#&gt; QB:pressure 850.4323  2 19.131 &lt; 2.2e-16 ***</span></span>
+<span><span class="co">#&gt; (Intercept) 212.0373  1 19.128 8.347e-12 ***</span></span>
+<span><span class="co">#&gt; QB            7.4996  1 19.128     0.013 *  </span></span>
+<span><span class="co">#&gt; QB:pressure 850.4371  2 19.132 &lt; 2.2e-16 ***</span></span>
 <span><span class="co">#&gt; ---</span></span>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -224,16 +224,16 @@ line.</p>
 <span><span class="co">#&gt; Curves of 'QB' along pressure</span></span>
 <span><span class="co">#&gt; 95% limits; Satterthwaite (fixed + smooth coefficients) df</span></span>
 <span><span class="co">#&gt;   QB pressure estimate std.error    df conf.low conf.high</span></span>
-<span><span class="co">#&gt;  200    0.235    2.720    1.0382 40.55   0.6227     4.818</span></span>
-<span><span class="co">#&gt;  200    0.240    3.030    1.0223 38.65   0.9614     5.098</span></span>
-<span><span class="co">#&gt;  200    0.245    3.340    1.0079 36.97   1.2973     5.382</span></span>
-<span><span class="co">#&gt;  200    0.250    3.650    0.9949 35.49   1.6308     5.668</span></span>
-<span><span class="co">#&gt;  200    0.255    3.960    0.9832 34.19   1.9619     5.957</span></span>
-<span><span class="co">#&gt;  200    0.260    4.270    0.9726 33.04   2.2909     6.248</span></span>
-<span><span class="co">#&gt;  200    0.280    5.508    0.9395 29.69   3.5889     7.428</span></span>
-<span><span class="co">#&gt;  200    0.285    5.818    0.9331 29.09   3.9096     7.726</span></span>
-<span><span class="co">#&gt;  200    0.290    6.127    0.9273 28.56   4.2289     8.025</span></span>
-<span><span class="co">#&gt;  200    0.292    6.253    0.9251 28.36   4.3589     8.147</span></span>
+<span><span class="co">#&gt;  200    0.235    2.720    1.0383 40.53   0.6225     4.818</span></span>
+<span><span class="co">#&gt;  200    0.240    3.030    1.0224 38.63   0.9612     5.099</span></span>
+<span><span class="co">#&gt;  200    0.245    3.340    1.0080 36.95   1.2971     5.382</span></span>
+<span><span class="co">#&gt;  200    0.250    3.650    0.9950 35.47   1.6305     5.669</span></span>
+<span><span class="co">#&gt;  200    0.255    3.960    0.9833 34.17   1.9617     5.957</span></span>
+<span><span class="co">#&gt;  200    0.260    4.270    0.9727 33.02   2.2906     6.248</span></span>
+<span><span class="co">#&gt;  200    0.280    5.508    0.9396 29.67   3.5886     7.428</span></span>
+<span><span class="co">#&gt;  200    0.285    5.818    0.9332 29.07   3.9093     7.726</span></span>
+<span><span class="co">#&gt;  200    0.290    6.127    0.9275 28.55   4.2287     8.025</span></span>
+<span><span class="co">#&gt;  200    0.292    6.253    0.9252 28.35   4.3586     8.147</span></span>
 <span><span class="co">#&gt; ... 220 more rows: as.data.frame(x) gives the table.</span></span>
 <span><span class="co">#&gt; autoplot(x) draws the plot (layouts: ?autoplot.pm_curves).</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">cur</span><span class="op">)</span></span></code></pre></div>
@@ -263,12 +263,12 @@ curve over its whole range:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>pressure <span class="op">=</span> <span class="va">p</span><span class="op">$</span><span class="va">pressure</span>, df <span class="op">=</span> <span class="va">p</span><span class="op">$</span><span class="va">df</span>, pointwise <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/TDist.html" class="external-link">qt</a></span><span class="op">(</span><span class="fl">0.975</span>, <span class="va">p</span><span class="op">$</span><span class="va">df</span><span class="op">)</span>,</span>
 <span>                simultaneous <span class="op">=</span> <span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">adj.conf.high</span> <span class="op">-</span> <span class="va">p</span><span class="op">$</span><span class="va">estimate</span><span class="op">)</span> <span class="op">/</span> <span class="va">p</span><span class="op">$</span><span class="va">std.error</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   pressure       df pointwise simultaneous</span></span>
-<span><span class="co">#&gt; 1    0.235 40.55229  2.020218     3.086001</span></span>
-<span><span class="co">#&gt; 2    0.240 38.64948  2.023278     3.095321</span></span>
-<span><span class="co">#&gt; 3    0.245 36.96916  2.026250     3.104397</span></span>
-<span><span class="co">#&gt; 4    0.250 35.48841  2.029110     3.113152</span></span>
-<span><span class="co">#&gt; 5    0.255 34.18547  2.031838     3.121524</span></span>
-<span><span class="co">#&gt; 6    0.260 33.04013  2.034421     3.129465</span></span>
+<span><span class="co">#&gt; 1    0.235 40.52936  2.020253     3.086423</span></span>
+<span><span class="co">#&gt; 2    0.240 38.62777  2.023314     3.095751</span></span>
+<span><span class="co">#&gt; 3    0.245 36.94856  2.026288     3.104834</span></span>
+<span><span class="co">#&gt; 4    0.250 35.46880  2.029149     3.113596</span></span>
+<span><span class="co">#&gt; 5    0.255 34.16676  2.031879     3.121974</span></span>
+<span><span class="co">#&gt; 6    0.260 33.02220  2.034463     3.129921</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">sim</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="smooth-unnamed-chunk-6-1.png" alt="plot of chunk unnamed-chunk-6"><div class="figcaption">plot of chunk unnamed-chunk-6</div>
@@ -358,20 +358,20 @@ pressure or at values given by name:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means of 'QB' from a semireg model (smooth terms included)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   QB estimate std.error    df conf.low conf.high group</span></span>
-<span><span class="co">#&gt;  200    44.66    0.9740 29.46    42.66     46.65    A </span></span>
-<span><span class="co">#&gt;  300    51.21    0.9723 29.27    49.22     53.20     B</span></span>
+<span><span class="co">#&gt;   QB estimate std.error    df conf.low conf.high estimable group</span></span>
+<span><span class="co">#&gt;  200    44.66    0.9740 29.45    42.66     46.65      TRUE    A </span></span>
+<span><span class="co">#&gt;  300    51.21    0.9723 29.26    49.22     53.20      TRUE     B</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Pairwise comparisons (t tests, Satterthwaite df; p.adj: none)</span></span>
+<span><span class="co">#&gt; Pairwise comparisons (t tests, Satterthwaite (fixed + smooth coefficients) df; p.adj: none)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  level1 level2 estimate std.error    df statistic   p.value     p.adj conf.low</span></span>
-<span><span class="co">#&gt;     200    300   -6.557     1.376 29.36    -4.764 4.748e-05 4.748e-05    -9.37</span></span>
+<span><span class="co">#&gt;     200    300   -6.557     1.376 29.36    -4.764 4.749e-05 4.749e-05    -9.37</span></span>
 <span><span class="co">#&gt;  conf.high   lsd p.method</span></span>
 <span><span class="co">#&gt;     -3.744 2.813        t</span></span>
 <span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>pressure <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">means</span></span>
-<span><span class="co">#&gt;    QB estimate std.error       df conf.low conf.high group</span></span>
-<span><span class="co">#&gt; 1 200 36.30263 0.9244460 36.55883 34.42876  38.17650     A</span></span>
-<span><span class="co">#&gt; 2 300 38.81292 0.9262326 36.80822 36.93587  40.68998     A</span></span></code></pre></div>
+<span><span class="co">#&gt;    QB estimate std.error       df conf.low conf.high estimable group</span></span>
+<span><span class="co">#&gt; 1 200 36.30263 0.9244872 36.54526 34.42865  38.17660      TRUE     A</span></span>
+<span><span class="co">#&gt; 2 300 38.81293 0.9262742 36.79462 36.93576  40.69009      TRUE     A</span></span></code></pre></div>
 <p>For gaussian fits the tests are t tests with Satterthwaite df (next
 section), and <code><a href="../reference/semipred.html">semipred()</a></code> uses the same df for its bands
 (column <code>df</code>); generalized fits get the df of the design’s
@@ -405,10 +405,10 @@ bands of the curves cover 0.91 instead of 0.95
 <span>               data <span class="op">=</span> <span class="va">sp</span><span class="op">)</span></span>
 <span><span class="va">pm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fsp</span>, <span class="st">"A"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>t <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">pm</span><span class="op">$</span><span class="va">means</span></span>
-<span><span class="co">#&gt;    A estimate std.error       df conf.low conf.high group</span></span>
-<span><span class="co">#&gt; 1 a1 2.353834 0.2423023 8.659082 1.802401  2.905267     A</span></span>
-<span><span class="co">#&gt; 2 a2 2.415646 0.2431558 8.781221 1.863493  2.967798     A</span></span>
-<span><span class="co">#&gt; 3 a3 2.695334 0.2426143 8.703586 2.143640  3.247028     A</span></span>
+<span><span class="co">#&gt;    A estimate std.error       df conf.low conf.high estimable group</span></span>
+<span><span class="co">#&gt; 1 a1 2.353834 0.2423023 8.659083 1.802401  2.905267      TRUE     A</span></span>
+<span><span class="co">#&gt; 2 a2 2.415646 0.2431558 8.781221 1.863493  2.967798      TRUE     A</span></span>
+<span><span class="co">#&gt; 3 a3 2.695334 0.2426143 8.703587 2.143640  3.247028      TRUE     A</span></span>
 <span><span class="va">pm</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"df"</span>, <span class="st">"p.value"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   level1 level2    estimate std.error       df   p.value</span></span>
 <span><span class="co">#&gt; 1     a1     a2 -0.06181205 0.1991743 17.61641 0.7599429</span></span>
@@ -434,10 +434,10 @@ their sizes. Here the shapes differ by <code>f1</code> only:</p>
 <span><span class="va">fx</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, <span class="va">f1</span><span class="op">*</span><span class="va">f2</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">8</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">id</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">dd</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fx</span><span class="op">)</span><span class="op">$</span><span class="va">smooth</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"term"</span>, <span class="st">"variance"</span>, <span class="st">"LRT"</span>, <span class="st">"p.value"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;        term     variance        LRT      p.value</span></span>
-<span><span class="co">#&gt; 1       s_x 0.3163464627  5.7060123 8.453451e-03</span></span>
-<span><span class="co">#&gt; 2    s_x_f1 0.0927804876 26.9861474 1.024594e-07</span></span>
+<span><span class="co">#&gt; 1       s_x 0.3163341461  5.7060122 8.453452e-03</span></span>
+<span><span class="co">#&gt; 2    s_x_f1 0.0927825403 26.9861473 1.024594e-07</span></span>
 <span><span class="co">#&gt; 3    s_x_f2 0.0000000000  0.0000000 1.000000e+00</span></span>
-<span><span class="co">#&gt; 4 s_x_f1_f2 0.0002386152  0.1328028 3.577718e-01</span></span></code></pre></div>
+<span><span class="co">#&gt; 4 s_x_f1_f2 0.0002387765  0.1328027 3.577718e-01</span></span></code></pre></div>
 <p>The curves of all six combinations are computed at once;
 <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> chooses the layout without computing again: by
 default the first factor colours the curves and the second makes the
@@ -566,12 +566,12 @@ ratio:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="../reference/semipred.html">semipred</a></span><span class="op">(</span><span class="va">fbin</span>, <span class="st">"g"</span>, <span class="st">"x"</span>, contr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"b"</span>, <span class="st">"a"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">[</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"odds.ratio"</span>, <span class="st">"odds.ratio.conf.low"</span>, <span class="st">"odds.ratio.conf.high"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;            x odds.ratio odds.ratio.conf.low odds.ratio.conf.high</span></span>
-<span><span class="co">#&gt; 1 0.00000000  0.6344880           0.1771507             2.272501</span></span>
-<span><span class="co">#&gt; 2 0.02040816  0.7155785           0.2424612             2.111895</span></span>
-<span><span class="co">#&gt; 3 0.04081633  0.8015901           0.3171198             2.026196</span></span>
-<span><span class="co">#&gt; 4 0.04166667  0.8052554           0.3203585             2.024096</span></span>
-<span><span class="co">#&gt; 5 0.06122449  0.8906503           0.3951402             2.007535</span></span>
-<span><span class="co">#&gt; 6 0.08163265  0.9802133           0.4676642             2.054504</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 0.00000000  0.6343059           0.1770304             2.272740</span></span>
+<span><span class="co">#&gt; 2 0.02040816  0.7153854           0.2423427             2.111787</span></span>
+<span><span class="co">#&gt; 3 0.04081633  0.8013880           0.3170116             2.025865</span></span>
+<span><span class="co">#&gt; 4 0.04166667  0.8050530           0.3202508             2.023759</span></span>
+<span><span class="co">#&gt; 5 0.06122449  0.8904422           0.3950419             2.007097</span></span>
+<span><span class="co">#&gt; 6 0.08163265  0.9800029           0.4675640             2.054063</span></span></code></pre></div>
 <p><strong>Repeated measures with serial correlation.</strong> Curves
 over time for three treatments, twelve subjects, AR(1) correlation of
 the residuals within a subject (<code><a href="../reference/semireg_tmb.html">semireg_tmb()</a></code>, glmmTMB’s
@@ -590,9 +590,9 @@ Satterthwaite df:</p>
 <span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">far</span>, <span class="st">"A"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>t <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"df"</span>, <span class="st">"p.value"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   level1 level2    estimate std.error       df   p.value</span></span>
-<span><span class="co">#&gt; 1     a1     a2 -0.21465001 0.3486298 20.25819 0.5449510</span></span>
-<span><span class="co">#&gt; 2     a1     a3 -0.30286196 0.3191329 17.20377 0.3557549</span></span>
-<span><span class="co">#&gt; 3     a2     a3 -0.08821194 0.3358201 19.09499 0.7956133</span></span></code></pre></div>
+<span><span class="co">#&gt; 1     a1     a2 -0.21464779 0.3486296 20.27872 0.5449482</span></span>
+<span><span class="co">#&gt; 2     a1     a3 -0.30286816 0.3191345 17.23801 0.3557219</span></span>
+<span><span class="co">#&gt; 3     a2     a3 -0.08822037 0.3358212 19.10052 0.7955942</span></span></code></pre></div>
 <p><strong>A tensor-product surface.</strong> Two covariates on
 different scales (<code>data(ozoneCalif)</code>: inversion base height
 in feet, its temperature in degrees F) call for <code>t2()</code>, whose
@@ -606,7 +606,7 @@ to the fixed effects:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fo</span><span class="op">)</span><span class="op">$</span><span class="va">smooth</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"term"</span>, <span class="st">"variance"</span>, <span class="st">"LRT"</span>, <span class="st">"p.value"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;                                             term  variance          LRT</span></span>
 <span><span class="co">#&gt; 1                    s_daggett_pressure_gradient  4.591269 3.631529e+01</span></span>
-<span><span class="co">#&gt; 2 t2_inversion_base_height_inversion_base_temp_1  0.000000 2.169145e-10</span></span>
+<span><span class="co">#&gt; 2 t2_inversion_base_height_inversion_base_temp_1  0.000000 2.162324e-10</span></span>
 <span><span class="co">#&gt; 3 t2_inversion_base_height_inversion_base_temp_2  1.124284 7.662851e-01</span></span>
 <span><span class="co">#&gt; 4 t2_inversion_base_height_inversion_base_temp_3 12.919219 8.407200e+00</span></span>
 <span><span class="co">#&gt;        p.value</span></span>
@@ -658,11 +658,11 @@ girl; the groups compared at age 15:</p>
 <span>               data <span class="op">=</span> <span class="va">SBMDfem</span><span class="op">)</span></span>
 <span><span class="va">pm_sb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fsb</span>, <span class="st">"ethnicity"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>age <span class="op">=</span> <span class="fl">15</span><span class="op">)</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span>, adj <span class="op">=</span> <span class="st">"tukey"</span><span class="op">)</span></span>
 <span><span class="va">pm_sb</span><span class="op">$</span><span class="va">means</span></span>
-<span><span class="co">#&gt;   ethnicity  estimate  std.error       df  conf.low conf.high group</span></span>
-<span><span class="co">#&gt; 1     Asian 0.9918785 0.01647278 274.8882 0.9594497  1.024307    A </span></span>
-<span><span class="co">#&gt; 2     Black 1.0980570 0.01440646 274.1369 1.0696956  1.126418     B</span></span>
-<span><span class="co">#&gt; 3  Hispanic 1.0050416 0.01642609 289.7213 0.9727120  1.037371    A </span></span>
-<span><span class="co">#&gt; 4     White 1.0179401 0.01610810 264.8706 0.9862239  1.049656    A</span></span></code></pre></div>
+<span><span class="co">#&gt;   ethnicity  estimate  std.error       df  conf.low conf.high estimable group</span></span>
+<span><span class="co">#&gt; 1     Asian 0.9918785 0.01647278 274.8882 0.9594497  1.024307      TRUE    A </span></span>
+<span><span class="co">#&gt; 2     Black 1.0980570 0.01440646 274.1369 1.0696956  1.126418      TRUE     B</span></span>
+<span><span class="co">#&gt; 3  Hispanic 1.0050416 0.01642609 289.7213 0.9727120  1.037371      TRUE    A </span></span>
+<span><span class="co">#&gt; 4     White 1.0179401 0.01610810 264.8706 0.9862239  1.049656      TRUE    A</span></span></code></pre></div>
 <p><strong>Scallop catches over the sea floor</strong>
 (<code>scallop</code>): a thin-plate surface with the knots of the
 original fit, drawn inside the boundary of the survey area on the scale

@@ -166,6 +166,84 @@ shows 1.1.1 and 2.0 code side by side.
   defined only at the data’s points (a grid lookup) fit quietly;
   `semipred(deriv = )` says why slopes are not available.
 
+- [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  runs lme4’s convergence check (as
+  [`lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html) and
+  [`glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html) do; it was
+  skipped), stores it in the fit (read by
+  [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)),
+  and a failed check gives an advice line (`not_converged`). Generalized
+  fits now use the `bobyqa` optimizer unless `control` is given: with
+  `nloptwrap` they often failed the check (one test fit stopped 6e-6
+  short in logLik). GLMM results move slightly (about 1e-4 in the
+  means). The check counts parameters as
+  [`glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html) does, and
+  `control = glmerControl()` is accepted (it stopped with an error
+  before). The advice names a remedy that fits the engine
+  (`glmmTMBControl()` for
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md),
+  rescaling for lme4’s “nearly unidentifiable”), and says nothing for a
+  glmmTMB Hessian warning that comes from a variance at zero.
+
+- [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  and
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  keep the formula’s environment, as
+  [`lm()`](https://rdrr.io/r/stats/lm.html) and `gam()` do: a basis
+  function or knots defined inside the function that made the formula
+  were not found (“object not found”).
+
+- A gaussian
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fit saved with [`saveRDS()`](https://rdrr.io/r/base/readRDS.html) and
+  read back failed in
+  [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md),
+  `semipred(unconditional = TRUE)` and Satterthwaite df (“NULL value
+  passed as symbol address”): the stored deviance function does not
+  survive saving. It is now rebuilt from the fit’s data when needed; the
+  results equal those before saving.
+
+- [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  settings said “unconditional” when the smoothing-parameter correction
+  was asked for but not available for the fit (the conditional
+  covariance was used). They now record what was used, and an advice
+  line (`inference_fallback`) says what fell back, also when
+  Satterthwaite df could not be computed at some points (normal limits
+  there; also named in `df_method`).
+
+- [`update()`](https://rdrr.io/r/stats/update.html) of a gaussian
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fit’s `$semer` (a new random part, as
+  [`lmerTest::ranova()`](https://rdrr.io/pkg/lmerTest/man/ranova.html);
+  also used by `varcomp(test = TRUE)` on `fit$semer`) refitted without
+  the prior weights and offset, and ignored `.` in the new formula. It
+  now keeps both and the fit’s control, and `~ . - (1 | h)` works. A new
+  response or fixed part, which
+  [`update()`](https://rdrr.io/r/stats/update.html) cannot change, stops
+  with a message instead of being ignored.
+
+- Refits of
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  and
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fits with an [`offset()`](https://rdrr.io/r/stats/offset.html) term in
+  the formula (smooth tests of
+  [`anova()`](https://rdrr.io/r/stats/anova.html),
+  `varcomp(test = TRUE)`,
+  [`update()`](https://rdrr.io/r/stats/update.html)) counted that offset
+  twice, so their likelihood-ratio tests were wrong. The offset is now
+  counted once.
+
+- Smooths on coordinates in small units (order 1e-5) lost a term of
+  their fixed part (the x:w of a surface), a different model than the
+  same data in other units; the check is now relative to each column.
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  also stops with a plain message for a smooth of a covariate with one
+  value, a smooth block that is zero at every observation or has one
+  coefficient, and coordinates far from 0 for their range (centre them).
+  The penalties of `lvis`/`pspline2d` are stored sparse (0.1 MB instead
+  of 69 MB on a 30 x 40 grid).
+
 - `bias_adjust = TRUE` with a wide random variation (e.g. a logit with
   `sigma = 5`) could give probabilities below 0: when two quadrature
   rules disagreed, the second-order formula was used with a warning. The

@@ -91,7 +91,7 @@
 
 
 <dt id="arg-control">control<a class="anchor" aria-label="anchor" href="#arg-control"></a></dt>
-<dd><p>A list (of correct class, resulting from lmerControl() or glmerControl() respectively) containing control parameters, including the nonlinear optimizer to be used and parameters to be passed through to the nonlinear optimizer, see the *lmerControl documentation for details. The default is <code>lmerControl(optimizer = "nloptwrap")</code> (<code>"bobyqa"</code> in 1.x), also used for generalized fits.</p></dd>
+<dd><p>A list (of correct class, resulting from lmerControl() or glmerControl() respectively) containing control parameters, including the nonlinear optimizer to be used and parameters to be passed through to the nonlinear optimizer, see the *lmerControl documentation for details. The default is <code>lmerControl(optimizer = "nloptwrap")</code> (<code>"bobyqa"</code> in 1.x) for gaussian fits and <code>glmerControl(optimizer = "bobyqa")</code> (bobyqa in both stages) for generalized fits. A generalized fit also takes <code><a href="https://rdrr.io/pkg/lme4/man/lmerControl.html" class="external-link">lmerControl()</a></code> (its one optimizer for both stages). The <code>checkConv</code> settings are used for lme4's convergence check, with the number of parameters counted as <code><a href="https://rdrr.io/pkg/lme4/man/glmer.html" class="external-link">glmer()</a></code> does (variance parameters, plus fixed effects for generalized fits).</p></dd>
 
 
 <dt id="arg-start">start<a class="anchor" aria-label="anchor" href="#arg-start"></a></dt>
@@ -237,9 +237,11 @@ models, additive mixed models, thin-plate surfaces with given knots, group-speci
 give the same REML log-likelihood and fitted values with <code>semireg()</code> (<code>tests/testthat/test-semireg-golden.R</code>);
 their data are in the package: <code><a href="growthIndiana.html">growthIndiana</a></code>, <code><a href="SBMDfem.html">SBMDfem</a></code>, <code><a href="ozoneCalif.html">ozoneCalif</a></code>,
 <code><a href="scallop.html">scallop</a></code>, <code><a href="wageTUnion.html">wageTUnion</a></code>, <code><a href="copper.html">copper</a></code>, whose help pages show the analyses.
-The optimizer is <code>nloptwrap</code> (lme4's default for <code>lmer</code>) since 2.0: on these examples it reached the
-same optimum as <code>bobyqa</code> (1.x's default; <code>control = lmerControl(optimizer = "bobyqa")</code>) faster, also
-for binomial and Poisson fits. Each smooth block of a formula smooth is scaled as a random intercept (sum of
+The optimizer is <code>nloptwrap</code> (lme4's default for <code>lmer</code>) for gaussian fits since 2.0: on these
+examples it reached the same optimum as <code>bobyqa</code> (1.x's default) faster. Generalized fits use
+<code>bobyqa</code> unless <code>control</code> is given: with <code>nloptwrap</code> they often failed lme4's convergence check,
+which <code>semireg()</code> runs as <code><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer()</a></code> and <code><a href="https://rdrr.io/pkg/lme4/man/glmer.html" class="external-link">glmer()</a></code> do (the result is in
+<code>fit$semer@optinfo$conv$lme4</code>, reported by <code><a href="pm_check.html">pm_check()</a></code> and <code><a href="advice.html">advice()</a></code>). Each smooth block of a formula smooth is scaled as a random intercept (sum of
 squares equal to the number of observations), so that the optimizer starts near the optimum; the variance of a
 smooth block reported by <code><a href="https://rdrr.io/pkg/nlme/man/VarCorr.html" class="external-link">VarCorr()</a></code> or <code><a href="varcomp.html">varcomp()</a></code> is on that scale.</p>
 <p>Moving from 1.x: <code><a href="predictmeans-defunct.html">smZ()</a></code> and <code>smoothZ</code> are superseded and were removed in 2.0 (they stop with a pointer to the formula syntax); <code><a href="../articles/migrating.html">vignette("migrating")</a></code> shows each
@@ -324,7 +326,7 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span>               data <span class="op">=</span> <span class="va">sp</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fsp</span>, <span class="st">"A"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>t <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">pairs</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   level1 level2   estimate std.error       df  statistic    p.value      p.adj</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     a1     a2 -0.2449559 0.1611056 25.50375 -1.5204680 0.14069552 0.14069552</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     a1     a2 -0.2449559 0.1611056 25.50375 -1.5204680 0.14069551 0.14069551</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2     a1     a3  0.1291968 0.1602868 25.01663  0.8060353 0.42781848 0.42781848</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3     a2     a3  0.3741527 0.1615742 25.78521  2.3156705 0.02879782 0.02879782</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      conf.low  conf.high       lsd p.method</span>
@@ -342,7 +344,7 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span><span class="fu"><a href="varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">fx</span>, test <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                         vcov     SE  2.5 %      97.5 %     LRT   p.value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f1_f2.(Intercept) 0.0000     NA 0.0000          NA  0.0000 1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 191055.5255  0.3757 0.2700000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 191055.2871  0.3757 0.2700000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f1.(Intercept)    0.0532 0.0426 0.0173      0.6851 11.6162 0.0003269</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> s_x.(Intercept)       0.3776 0.2198 0.1559      1.8653  7.1297 0.0037910</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> residual              0.0345 0.0039 0.0280      0.0435      NA        NA</span>
@@ -397,7 +399,7 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 t2_inversion_base_height_inversion_base_temp_3 12.919219 -1022.055</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   logLik.without          LRT      p.value                      test</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1      -1040.213 3.631529e+01 8.392096e-10 0.5 chi2(0) + 0.5 chi2(1)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      -1022.055 2.169145e-10 4.999941e-01 0.5 chi2(0) + 0.5 chi2(1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      -1022.055 2.171419e-10 4.999941e-01 0.5 chi2(0) + 0.5 chi2(1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3      -1022.438 7.662851e-01 1.906844e-01 0.5 chi2(0) + 0.5 chi2(1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4      -1026.259 8.407200e+00 1.868689e-03 0.5 chi2(0) + 0.5 chi2(1)</span>
 <span class="r-in"><span><span class="fu"><a href="semipred.html">semipred</a></span><span class="op">(</span><span class="va">fo</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"inversion.base.height"</span>, <span class="st">"inversion.base.temp"</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">plt</span></span></span>
@@ -436,10 +438,10 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span>  <span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fw</span>, <span class="st">"district"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>construction.date <span class="op">=</span> <span class="fl">1980</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">means</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      district estimate std.error  df conf.low conf.high estimable group</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     Mokotow 130.9225  3.510809 401 124.0207  137.8244      TRUE    A </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Srodmiescie 138.2202  8.320780 401 121.8624  154.5780      TRUE    A </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3        Wola 118.9150  3.389961 401 112.2507  125.5794      TRUE     B</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    Zoliborz 131.6012  5.959483 401 119.8854  143.3169      TRUE    AB</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     Mokotow 130.9224  3.510868 401 124.0204  137.8244      TRUE    A </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Srodmiescie 138.2199  8.320740 401 121.8621  154.5776      TRUE    A </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3        Wola 118.9151  3.389983 401 112.2507  125.5795      TRUE     B</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    Zoliborz 131.6010  5.959415 401 119.8854  143.3166      TRUE    AB</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

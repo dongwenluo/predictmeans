@@ -50,7 +50,14 @@ semireg(formula, data, family = NULL, REML = TRUE,
   the nonlinear optimizer to be used and parameters to be passed through
   to the nonlinear optimizer, see the \*lmerControl documentation for
   details. The default is `lmerControl(optimizer = "nloptwrap")`
-  (`"bobyqa"` in 1.x), also used for generalized fits.
+  (`"bobyqa"` in 1.x) for gaussian fits and
+  `glmerControl(optimizer = "bobyqa")` (bobyqa in both stages) for
+  generalized fits. A generalized fit also takes
+  [`lmerControl()`](https://rdrr.io/pkg/lme4/man/lmerControl.html) (its
+  one optimizer for both stages). The `checkConv` settings are used for
+  lme4's convergence check, with the number of parameters counted as
+  [`glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html) does (variance
+  parameters, plus fixed effects for generalized fits).
 
 - start:
 
@@ -315,14 +322,20 @@ give the same REML log-likelihood and fitted values with `semireg()`
 [`wageTUnion`](https://dongwenluo.github.io/predictmeans/reference/wageTUnion.md),
 [`copper`](https://dongwenluo.github.io/predictmeans/reference/copper.md),
 whose help pages show the analyses. The optimizer is `nloptwrap` (lme4's
-default for `lmer`) since 2.0: on these examples it reached the same
-optimum as `bobyqa` (1.x's default;
-`control = lmerControl(optimizer = "bobyqa")`) faster, also for binomial
-and Poisson fits. Each smooth block of a formula smooth is scaled as a
-random intercept (sum of squares equal to the number of observations),
-so that the optimizer starts near the optimum; the variance of a smooth
-block reported by
-[`VarCorr()`](https://rdrr.io/pkg/nlme/man/VarCorr.html) or
+default for `lmer`) for gaussian fits since 2.0: on these examples it
+reached the same optimum as `bobyqa` (1.x's default) faster. Generalized
+fits use `bobyqa` unless `control` is given: with `nloptwrap` they often
+failed lme4's convergence check, which `semireg()` runs as
+[`lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html) and
+[`glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html) do (the result is
+in `fit$semer@optinfo$conv$lme4`, reported by
+[`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+and
+[`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md)).
+Each smooth block of a formula smooth is scaled as a random intercept
+(sum of squares equal to the number of observations), so that the
+optimizer starts near the optimum; the variance of a smooth block
+reported by [`VarCorr()`](https://rdrr.io/pkg/nlme/man/VarCorr.html) or
 [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
 is on that scale.
 
@@ -426,7 +439,7 @@ fsp <- semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A),
                data = sp)
 predictmeans(fsp, "A", covariate = c(t = 5), pairwise = TRUE)$pairs
 #>   level1 level2   estimate std.error       df  statistic    p.value      p.adj
-#> 1     a1     a2 -0.2449559 0.1611056 25.50375 -1.5204680 0.14069552 0.14069552
+#> 1     a1     a2 -0.2449559 0.1611056 25.50375 -1.5204680 0.14069551 0.14069551
 #> 2     a1     a3  0.1291968 0.1602868 25.01663  0.8060353 0.42781848 0.42781848
 #> 3     a2     a3  0.3741527 0.1615742 25.78521  2.3156705 0.02879782 0.02879782
 #>      conf.low  conf.high       lsd p.method
@@ -444,7 +457,7 @@ fx <- semireg(y ~ s(x, f1*f2, bs = "os", k = 6), data = dx)
 varcomp(fx, test = TRUE)
 #>                         vcov     SE  2.5 %      97.5 %     LRT   p.value
 #> s_x_f1_f2.(Intercept) 0.0000     NA 0.0000          NA  0.0000 1.0000000
-#> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 191055.5255  0.3757 0.2700000
+#> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 191055.2871  0.3757 0.2700000
 #> s_x_f1.(Intercept)    0.0532 0.0426 0.0173      0.6851 11.6162 0.0003269
 #> s_x.(Intercept)       0.3776 0.2198 0.1559      1.8653  7.1297 0.0037910
 #> residual              0.0345 0.0039 0.0280      0.0435      NA        NA
@@ -499,7 +512,7 @@ anova(fo)$smooth          # a variance per penalty of the surface
 #> 4 t2_inversion_base_height_inversion_base_temp_3 12.919219 -1022.055
 #>   logLik.without          LRT      p.value                      test
 #> 1      -1040.213 3.631529e+01 8.392096e-10 0.5 chi2(0) + 0.5 chi2(1)
-#> 2      -1022.055 2.169145e-10 4.999941e-01 0.5 chi2(0) + 0.5 chi2(1)
+#> 2      -1022.055 2.171419e-10 4.999941e-01 0.5 chi2(0) + 0.5 chi2(1)
 #> 3      -1022.438 7.662851e-01 1.906844e-01 0.5 chi2(0) + 0.5 chi2(1)
 #> 4      -1026.259 8.407200e+00 1.868689e-03 0.5 chi2(0) + 0.5 chi2(1)
 semipred(fo, covariate = c("inversion.base.height", "inversion.base.temp"))$plt
@@ -538,9 +551,9 @@ if (requireNamespace("HRW", quietly = TRUE)) {
   predictmeans(fw, "district", covariate = c(construction.date = 1980))$means
 }
 #>      district estimate std.error  df conf.low conf.high estimable group
-#> 1     Mokotow 130.9225  3.510809 401 124.0207  137.8244      TRUE    A 
-#> 2 Srodmiescie 138.2202  8.320780 401 121.8624  154.5780      TRUE    A 
-#> 3        Wola 118.9150  3.389961 401 112.2507  125.5794      TRUE     B
-#> 4    Zoliborz 131.6012  5.959483 401 119.8854  143.3169      TRUE    AB
+#> 1     Mokotow 130.9224  3.510868 401 124.0204  137.8244      TRUE    A 
+#> 2 Srodmiescie 138.2199  8.320740 401 121.8621  154.5776      TRUE    A 
+#> 3        Wola 118.9151  3.389983 401 112.2507  125.5795      TRUE     B
+#> 4    Zoliborz 131.6010  5.959415 401 119.8854  143.3166      TRUE    AB
 # }
 ```
