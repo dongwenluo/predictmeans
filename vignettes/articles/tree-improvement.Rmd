@@ -1193,7 +1193,9 @@ gt(predm_seedlotN)
 
 -   Joint regression lines, drawn by `covariatemeans()` from `lm(ht ~ sitemean*seedlot)`: without `site` in the
     model each seedlot's line can be evaluated at any site mean (with `site` in the model a seedlot mean at another
-    value of `sitemean` is not estimable). Its slopes are those of the separate regressions (Table 5.9).
+    value of `sitemean` is not estimable). Its slopes are those of the separate regressions (Table 5.9), not the
+    adjusted slopes of the table above (here they differ by up to 0.11); `interval = "none"`, as its bands would use
+    this model's residual, not the pooled error mean square.
 ```{r}
 # xm <- mean(unique(DataExam5.2[c("site", "sitemean")])$sitemean)
 # ggplot(predm_seedlotN) +
