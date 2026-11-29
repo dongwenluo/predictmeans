@@ -1,29 +1,23 @@
 # Genstat run to do: cubic tensor spline (product interaction), 2026-11-29
 
 Purpose: an outside check of the default `s(col, row, bs = "pspline2d")` (cubic B-splines, second differences,
-product interaction, one variance per component). It is the one built-in basis without a Genstat reference
-(`R/semireg-spatial.R`; `test-genstat-grid.R` checks lvis and the sum interaction only). This run uses Genstat's
-own construction (TENSORSPLINE), not matrices from R, so it checks how the basis is built.
+product interaction, one variance per component), the one built-in basis without a Genstat reference
+(`test-genstat-grid.R` checks lvis and the sum interaction only). Genstat's TENSORSPLINE builds the basis itself,
+so the run checks the construction, not only the REML fit.
 
-Data: the simulated 15 x 10 trial of the regression kit (150 plots, 3 missing: plot IDs 7, 51, 92), the same as
-`04_convergence_rerun_output.txt` (Col 1-15, Row 1-10, Block 1-3, Trt T01-T10, Y).
+Run `pspline2d-product.gen` (data inline; written by `make-pspline2d-product.R` from the test fixture) in a new,
+writable working directory, and keep the complete Output window. It writes `pspline2d_a_means.csv`,
+`pspline2d_a_plots.csv` and the same for b.
 
-Model (through the spatial-analysis menu of REML, or the commands it generates):
-- fixed: Trt + Block, plus the linear plane Col + Row + Col.Row;
-- spatial: cubic tensor-product spline in Col and Row, second-order differences, **14 segments for Col and 9 for
-  Row** (one per grid step, knots on the grid), the full grid of 150 positions;
-- variances: one per spline component (no common/isotropic variance);
-- REML, residual variance estimated.
+- Fit a: TENSORSPLINE as semireg builds it, from the KB page (Welham & Eilers): 14 x 9 segments (knots at every
+  grid value), degree 3, DIFFORDER 2, PENALTYMETHOD unconstrained (2d + 3 = 5 components),
+  `ORTHOGONALIZATION=none` (semireg's random parts B U D^-1/2 are not projected off the polynomials; SCALING only
+  rescales each component, which an unconstrained fit ignores; the linear terms are centred at the grid mean, as
+  semireg's at the grid midpoint). Expected: the same REML log-likelihood, Trt differences, SEDs and fitted values
+  as `semireg(y ~ trt + block + col * row + s(col, row, bs = "pspline2d"))`.
+- Fit b: Genstat's defaults (`ORTHOGONALIZATION=fixed`). This projects the random parts off the fixed polynomials,
+  which changes the interaction term's covariance, so b is a slightly different model. It shows how much the
+  choice matters.
 
-Please save the complete Output window (it lists the commands the menu wrote). If the menu has no setting for the
-number of segments, or uses a different default, keep its default and note which. Ask for:
-1. the REML deviance (or log-likelihood) and the variance components;
-2. predicted means of Trt with their SEs and the SEDs of all pairs (VPREDICT; the differences do not depend on
-   where the spline is evaluated);
-3. the fitted values and residuals of the 147 observed plots;
-4. if possible, the design matrices TENSORSPLINE saves for each component (EXPORT to CSV).
-
-What predictmeans fits for the comparison (once the output is back):
-`semireg(y ~ trt + block + col * row + s(col, row, bs = "pspline2d", xt = list(grid = list(col = 1:15, row = 1:10))))`.
-Differences of Trt means, SEDs, fitted values and the REML log-likelihood should agree if the bases span the same
-spaces with the same penalties; the variances only up to each component's scaling.
+The script was written from the KB page without Genstat at hand; small syntax fixes may be needed on the first run.
+Reference values come only from the output Genstat writes.
