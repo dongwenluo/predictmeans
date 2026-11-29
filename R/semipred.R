@@ -417,10 +417,16 @@ pm_sp_sim <- function(opt, ds, D, df) {
 ## by the advice; review-semireg-2 G): the smoothing-parameter correction not
 ## available, Satterthwaite df not available at some points (normal there).
 ## NULL when nothing did.
+## Why the correction was wanted: asked for, or the default for a
+## generalized fit ('asked' missing in results made before: asked).
+pm_sp_unc_why <- function(unc) {
+  if (isFALSE(as.logical(unc["asked"]))) "the default for generalized fits" else "unconditional = TRUE"
+}
+
 pm_sp_fallback <- function(unc, used, df_fallback) {
   out <- c(if (isTRUE(unc[["requested"]]) && !used) {
-    paste("The smoothing-parameter correction (unconditional = TRUE) is not available for this fit: the SEs and",
-          "bands are conditional on the smoothing parameters, so somewhat too narrow.")
+    paste0("The smoothing-parameter correction (", pm_sp_unc_why(unc), ") is not available for this fit: the SEs ",
+           "and bands are conditional on the smoothing parameters, so somewhat too narrow.")
   }, if (length(df_fallback)) {
     paste0("Satterthwaite df could not be computed at ", df_fallback[1], " of ", df_fallback[2],
            " points: normal (z) limits there.")
@@ -630,8 +636,8 @@ pm_sp_result <- function(opt, ds, cv, tb, deriv) {
   settings <- pm_curve_settings(semireg, opt$modelterm, opt$covariate, opt$level, tb$df_label, opt$mean_type,
                                 cv$back_info, contr = tb$contr_lev, band = opt$band, test = tb$curve_test,
                                 vcov = if (cv$unc) "unconditional (smoothing-parameter uncertainty included)" else
-                                  if (isTRUE(ds$des$unc[["requested"]])) paste("conditional on the smoothing parameters",
-                                    "(unconditional = TRUE was asked for, but the correction is not available for this fit)")
+                                  if (isTRUE(ds$des$unc[["requested"]])) paste0("conditional on the smoothing parameters ",
+                                    "(the correction, ", pm_sp_unc_why(ds$des$unc), ", is not available for this fit)")
                                   else "conditional on the smoothing parameters",
                                 deriv = deriv, unconditional = cv$unc, boundary = !is.null(opt$boundary),
                                 fallback = pm_sp_fallback(ds$des$unc, cv$unc, tb$df_fallback),
@@ -779,10 +785,12 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
   ci <- semireg$Cov_ind
   # default: with the correction for generalized models (not gaussian ones),
   # as the coverage simulation showed (dev/sim-curve-difference.R)
+  asked <- !is.null(unconditional)
   if (is.null(unconditional)) unconditional <- !pm_sr_gaussian(semer)
-  # whether the correction was asked for and whether it was used (it is not
-  # available for every fit: pm_sr_uncond() says so; review-semireg-2 G)
-  unc <- c(requested = isTRUE(unconditional), used = FALSE)
+  # whether the correction was requested (by the user, 'asked', or as the
+  # default) and whether it was used (it is not available for every fit:
+  # pm_sr_uncond() returns NULL; review-semireg-2 G)
+  unc <- c(requested = isTRUE(unconditional), used = FALSE, asked = asked)
   cov_idx <- function(blocks) {
     c(seq_len(length(betaHat)), unlist(lapply(blocks, function(b) (ci[match(b, names(ci)) - 1] + 1):ci[match(b, names(ci))])))
   }

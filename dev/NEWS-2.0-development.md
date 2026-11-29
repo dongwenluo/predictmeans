@@ -3556,3 +3556,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   (`pm_psp_state$sparse`, set by `pm_sm_build()`), dense otherwise, so a plain `mgcv::gam(..., bs = "pspline2d")`
   fits again (it failed with "argument 1 is not a vector" after the sparse change; REML 17.26 / 24.51 as before).
   Snapshots unchanged. Test: `test-genstat-grid.R`.
+* 2026-11-29 (block 2 review, finding 7): when the smoothing-parameter correction is not available, `semipred()`
+  says why it was wanted (`pm_sp_unc_why()`: "unconditional = TRUE" when asked, "the default for generalized fits"
+  otherwise; `unc` gains `asked`) and says it once, in settings and the `inference_fallback` advice: the message of
+  `pm_sr_uncond()` is dropped. Snapshots unchanged. Test: `test-semipred.R`.

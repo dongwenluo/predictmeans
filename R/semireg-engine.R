@@ -455,7 +455,7 @@ pm_sr_uncond <- function(semireg) {
     h <- numDeriv::hessian(devfun, th0)
     Vth <- 2 * pm_vc_inv(h)
   } else {
-    message("The smoothing-parameter correction is not available for this fit; the conditional covariance is used.")
+    # (semipred() says so in its settings and advice, inference_fallback)
     return(NULL)
   }
   coefs <- function(th) {

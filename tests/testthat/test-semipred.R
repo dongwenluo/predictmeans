@@ -481,10 +481,15 @@ test_that("settings and advice say what fell back: correction, Satterthwaite df 
   expect_null(r0$settings$fallback)
   # a fit whose correction cannot be computed (no deviance builder): before, the settings said "unconditional"
   fp2 <- fp; fp2$devfun0 <- NULL; fp2$cache <- new.env()
-  r <- suppressMessages(semipred(fp2, covariate = "x", at = c(0.5, 1.5), unconditional = TRUE))
+  expect_silent(r <- semipred(fp2, covariate = "x", at = c(0.5, 1.5), unconditional = TRUE))   # said once, below
   expect_false(r$settings$unconditional)
   expect_match(r$settings$vcov, "not available")
   expect_true("inference_fallback" %in% advice(r)$id)
+  expect_match(r$settings$fallback, "(unconditional = TRUE)", fixed = TRUE)
+  # the default for a GLMM, not asked for: said so, not "unconditional = TRUE"
+  rd <- semipred(fp2, covariate = "x", at = c(0.5, 1.5))
+  expect_match(rd$settings$fallback, "the default for generalized fits", fixed = TRUE)
+  expect_match(rd$settings$vcov, "the default for generalized fits", fixed = TRUE)
   expect_equal(r$means$std.error, semipred(fp, covariate = "x", at = c(0.5, 1.5), unconditional = FALSE)$means$std.error)
   # Satterthwaite not available at one point: normal there, said in the label and the advice
   fg <- semireg(y ~ s(x) + (1 | g), data = d)
