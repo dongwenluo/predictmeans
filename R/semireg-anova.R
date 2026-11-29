@@ -101,6 +101,10 @@ pm_sr_refit <- function(object, drop = character(0), random = NULL, whole = FALS
   grp <- vapply(bars, function(b) paste(all.vars(b[[3]]), collapse = ":"), "")
   other <- bars[!grp %in% names(r$smoothZ)]
   fixed <- pm_nobars(f)
+  # the stored offset is the fit's whole offset (the call's and the formula's
+  # offset() terms, as lme4 and TMB hold it): the offset() terms leave the
+  # formula, else the refit counts them twice
+  if (!is.null(r$offset)) fixed[[3]] <- pm_drop_offset(fixed[[3]])
   e <- new.env(parent = asNamespace("predictmeans"))
   other_txt <- c(vapply(other, function(b) paste0("(", paste(deparse(b, width.cutoff = 500L), collapse = " "), ")"), ""),
                  vapply(specials, function(b) paste(deparse(b, width.cutoff = 500L), collapse = " "), ""))

@@ -109,6 +109,10 @@ shows 1.1.1 and 2.0 code side by side.
   `varcomp(test = TRUE)` on `fit$semer`) refitted without the prior weights and offset, and ignored `.` in the
   new formula. It now keeps both and the fit's control, and `~ . - (1 | h)` works.
 
+* Refits of `semireg()` and `semireg_tmb()` fits with an `offset()` term in the formula (smooth tests of
+  `anova()`, `varcomp(test = TRUE)`, `update()`) counted that offset twice, so their likelihood-ratio tests were
+  wrong. The offset is now counted once.
+
 * Smooths on coordinates in small units (order 1e-5) lost a term of their fixed part (the x:w of a surface), a
   different model than the same data in other units; the check is now relative to each column. `semireg()` also
   stops with a plain message for a smooth of a covariate with one value, a smooth block that is zero at every

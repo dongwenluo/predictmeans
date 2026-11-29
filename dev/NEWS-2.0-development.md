@@ -3526,3 +3526,11 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   coordinates far from 0; `pm_psp_construct()` penalties as `Matrix::Diagonal()`. New tests (`test-genstat-grid.R`):
   off-grid SEs and estimates of a wide basis equal universal kriging to 1e-8; units; the stops. Snapshots
   unchanged. Not taken: the kit's stops for ordered-factor `by` (mgcv's convention kept) and lvis random curves.
+* 2026-11-29 (block 2 Rule no. 1 review, finding 1): `pm_sr_refit()` (`R/semireg-anova.R`) drops the formula's
+  `offset()` terms when `refit$offset` is stored, since that is the whole offset (lme4's `resp$offset`, TMB's
+  `data.tmb$offset`: call plus formula); before, a fit with `offset(o)` in the formula was refitted with the
+  offset twice (`anova()` smooth LRT 163 on the review data; `update()` logLik -116.6 vs -39.0).
+  `semireg_tmb()` now stores TMB's whole offset also without `offset =`. One helper `pm_drop_offset()`
+  (`R/working.R`, also used by `pm_working_formula()`; keeps parentheses, handles `- 1`). Snapshots unchanged.
+  Test: `test-semireg-engine.R` (nothing dropped = the fit, gaussian and poisson, formula and call offsets; null
+  model = `lmer()`; lm branch; `update()`).

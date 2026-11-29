@@ -348,3 +348,31 @@ test_that("update() of a gaussian fit keeps weights, offset and the smooth bases
   expect_equal(ll(q(update(f$semer, ~ . - (1 | s_x)))),
                ll(q(lme4::lmer(y ~ x + (1 | g) + (1 | h), data = d, weights = w, offset = o))), tolerance = 1e-6)
 })
+
+test_that("semireg() refits count an offset() term once (anova(), varcomp(), update())", {
+  skip_on_cran()
+  set.seed(9)
+  d <- data.frame(x = runif(80), g = gl(8, 10), h = gl(4, 1, 80), o = rnorm(80), o2 = rnorm(80))
+  d$y <- sin(3 * d$x) + d$o + 0.5 * d$o2 + rnorm(8, sd = 0.5)[d$g] + rnorm(80, sd = 0.3)
+  d$k <- rpois(80, exp(0.5 + d$x + 0.3 * d$o + 0.2 * d$o2 + rnorm(8, sd = 0.3)[d$g]))
+  ll <- function(m) as.numeric(logLik(m))
+  fits <- list(
+    term = semireg(y ~ s(x) + offset(o) + (1 | g) + (1 | h), data = d),
+    both = semireg(y ~ s(x) + offset(o) + (1 | g), data = d, offset = 0.5 * o2),
+    pois = semireg(k ~ s(x) + offset(0.3 * o) + (1 | g), data = d, family = poisson, offset = 0.2 * o2))
+  for (nm in names(fits)) {
+    m <- fits[[nm]]
+    expect_equal(ll(predictmeans:::pm_sr_refit(m)), ll(m$semer), tolerance = 1e-6, label = nm)
+  }
+  # the null model of the smooth test, fitted directly
+  m <- fits$term
+  red <- predictmeans:::pm_sr_refit(m, drop = "s_x")
+  expect_equal(ll(red), ll(lme4::lmer(y ~ x + offset(o) + (1 | g) + (1 | h), data = d)), tolerance = 1e-6)
+  # no random term left (lm on the REML scale)
+  lmr <- predictmeans:::pm_sr_refit(m, drop = "s_x", random = character(0))
+  expect_equal(ll(lmr), as.numeric(logLik(lm(y ~ x + offset(o), data = d), REML = TRUE)), tolerance = 1e-8)
+  # update(): dropping a random term, and '.' unchanged
+  expect_equal(ll(update(m$semer, ~ . - (1 | h))),
+               ll(semireg(y ~ s(x) + offset(o) + (1 | g), data = d)$semer), tolerance = 1e-6)
+  expect_equal(ll(update(m$semer, ~ .)), ll(m$semer), tolerance = 1e-6)
+})
