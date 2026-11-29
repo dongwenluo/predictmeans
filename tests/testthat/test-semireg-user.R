@@ -138,3 +138,26 @@ test_that("null = \"constant\" adds the constant only, not the covariate's line 
   expect_identical(names(lme4::fixef(f2$semer)), c("(Intercept)", "fb"))    # a constant per level of f
   expect_true("u" %in% names(lme4::fixef(q(semireg(y ~ s(u, bs = "os"), data = d))$semer)))   # the line stays
 })
+
+test_that("the formula keeps its environment: a basis local to the function that made it (review-semireg-2 F2)", {
+  set.seed(1)
+  d <- data.frame(u = runif(100))
+  d$y <- sin(3*d$u) + rnorm(100, sd = 0.2)
+  make <- function() {
+    bb <- function(x) cbind(sin(pi*x), sin(2*pi*x), sin(3*pi*x))
+    y ~ s(u, bs = "user", xt = list(basis = bb, null = "linear"))
+  }
+  fo <- make()
+  expect_false(exists("bb"))
+  f <- suppressMessages(semireg(fo, data = d))                # before: "object 'bb' not found"
+  g <- mgcv::gam(fo, data = d, method = "REML")
+  expect_equal(unname(fitted(f)), unname(fitted(g)), tolerance = 1e-4)
+  skip_on_cran()
+  ft <- suppressMessages(semireg_tmb(fo, data = d))
+  expect_equal(as.numeric(logLik(ft)), as.numeric(logLik(f)), tolerance = 1e-6)
+  # the smooth is predicted from the fit (the basis is kept with it)
+  expect_equal(semipred(f, covariate = "u", at = d$u[1:5])$means$estimate, unname(fitted(f))[1:5], tolerance = 1e-8)
+  # a formula given as a string: the caller's environment
+  expect_equal(as.numeric(logLik(suppressMessages(semireg("y ~ s(u)", data = d)))),
+               as.numeric(logLik(suppressMessages(semireg(y ~ s(u), data = d)))))
+})

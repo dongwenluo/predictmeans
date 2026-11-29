@@ -109,6 +109,17 @@ pm_sr_setup <- function(mc, data, smoothZ, env) {
        rows = mc[intersect(names(mc), c("subset", "weights", "offset"))])
 }
 
+## The formula keeps its own environment, where objects named in it (a basis
+## function or knots in xt, a variable outside the data) are found, as for
+## lm() and gam() (review-semireg-2 F2; before, it was replaced by the caller's
+## frame, so a basis function local to the function that made the formula was
+## not found). A formula without one (a character string) gets the caller's.
+pm_sr_formula <- function(formula, env) {
+  if (!inherits(formula, "formula")) return(stats::as.formula(formula, env = env))
+  if (is.null(environment(formula))) environment(formula) <- env
+  formula
+}
+
 ## Evaluate a builder call with the semireg data, in an environment of its
 ## own whose parent is the caller's (for weights, offsets, subsets that refer
 ## to other objects).

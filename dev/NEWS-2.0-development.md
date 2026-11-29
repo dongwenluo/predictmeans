@@ -3498,3 +3498,6 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   default to `lmerControl(optimizer = "bobyqa")` when `control` is missing (nloptwrap failed the check on 2 of 4
   test GLMMs, bobyqa on none, similar time). Snapshots: only the GLMM fits move (means 1e-4 relative). Vignette
   `smooth` re-precomputed (also picks up lme4 2.1.0 changes in its gaussian parts: same with and without F1).
+* 2026-11-29 (review-semireg-2 F2): `pm_sr_formula()` (`R/semireg-engine.R`) keeps the formula's environment
+  (a character formula, or one without, gets the caller's) in `semireg()` and `semireg_tmb()`; before,
+  `environment(formula) <- parent.frame()`. Snapshots unchanged. Test: `test-semireg-user.R`.

@@ -93,6 +93,9 @@ shows 1.1.1 and 2.0 code side by side.
   `bobyqa` optimizer unless `control` is given: with `nloptwrap` they often failed the check (one test fit stopped
   6e-6 short in logLik). GLMM results move slightly (about 1e-4 in the means).
 
+* `semireg()` and `semireg_tmb()` keep the formula's environment, as `lm()` and `gam()` do: a basis function or
+  knots defined inside the function that made the formula were not found ("object not found").
+
 * `bias_adjust = TRUE` with a wide random variation (e.g. a logit with `sigma = 5`) could give probabilities below
   0: when two quadrature rules disagreed, the second-order formula was used with a warning. The mean is now found by
   adaptive integration (equal to `integrate()` to 1e-10, also for a log with a wide SD), and it stops when no mean

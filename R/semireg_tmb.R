@@ -173,7 +173,7 @@ pm_semireg_tmb <- function(formula, data, family = gaussian(), smoothZ = list(),
   mc <- match.call()
   mc[[1]] <- as.name("semireg_tmb")
   env <- parent.frame()
-  environment(formula) <- env
+  formula <- pm_sr_formula(formula, env)
   mc$formula <- formula
   # a family named without glmmTMB attached (family = nbinom1): found in
   # glmmTMB, as 1.x did (the call is evaluated in the caller's environment)

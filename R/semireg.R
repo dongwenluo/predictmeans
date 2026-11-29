@@ -255,7 +255,7 @@ pm_semireg_lme4 <- function(formula, data, family = NULL, REML = TRUE,
   mc <- match.call()
   mc[[1]] <- as.name("semireg")
   env <- parent.frame()
-  environment(formula) <- env
+  formula <- pm_sr_formula(formula, env)
   mc$formula <- formula
   # lme4 has no covariance structures: lmer would fit ar1(t + 0 | id) as an
   # unstructured term
