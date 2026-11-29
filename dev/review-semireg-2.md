@@ -42,7 +42,10 @@ Each claim was checked against the code, and reproduced where possible
 Done (2026-11-29): A, J, B, C1, C2, D, E, O (block 1 complete) (bases `lvis`, `pspline2d`; product interaction and native Genstat defaults not yet checked against a Genstat run). Found during C1, still open: `update.semerMod()` (the random-part refit)
 drops prior weights (pre-existing).
 
-Block 2 done: F1 (2026-11-29; GLMMs default to bobyqa, the maintainer's choice), F2, F3, G, H, and `update.semerMod()` weights (block 2 complete).
+Block 2 done: F1 (2026-11-29; GLMMs default to bobyqa, the maintainer's choice), F2, F3, G, H, and `update.semerMod()` weights (block 2 complete). Its Rule no. 1 review (9 findings) closed: refits count a formula `offset()` once (also
+on main: `anova()` smooth tests); `update()` stops on a changed fixed part; GLMM convergence check with glmer's
+parameter count and `glmerControl()` accepted; convergence advice per engine; dense lvis/pspline2d penalties in
+plain `gam()`; correction fallback said once with its reason; semireg fits timed in CI (bobyqa kept).
 
 **Block 2. Reliability**
 7. **F1** Run lme4's `checkConv()` with `control$checkConv`; store the result; advice on failure.
