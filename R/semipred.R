@@ -82,11 +82,15 @@
 #' @param band \code{"pointwise"} (the default) or \code{"simultaneous"}: simultaneous confidence bands over the
 #'   whole curve(s) instead of pointwise limits; the critical value is the \code{1 - level} quantile of the largest
 #'   standardised deviation over the predicted points, from 10000 draws of the estimates' distribution (Ruppert,
-#'   Wand and Carroll, 2003); for gaussian fits a multivariate t with the df of each point (Details). The same argument as in \code{\link{covariatemeans}}, where lines of a parametric
-#'   model use Scheffe's critical value instead; for smooths that would be far too wide.
+#'   Wand and Carroll, 2003); for gaussian fits a multivariate t with the df of each point (Details). The band is
+#'   simultaneous over the predicted points (the grid or \code{at}, jointly over all curves; with \code{contr} over
+#'   the points of the difference), not over the continuum between them: a finer grid gives a slightly wider band.
+#'   \code{settings$band_points} holds the number of points. The same argument as in \code{\link{covariatemeans}},
+#'   where lines of a parametric model use Scheffe's critical value instead (over the whole line); for smooths that
+#'   would be far too wide.
 #' @param unconditional If \code{TRUE}, the covariance of the coefficients includes the uncertainty of the
-#'   smoothing parameters (the variances of the smooth terms), as mgcv's \code{unconditional = TRUE}: the first-order
-#'   correction \eqn{J V_\theta J'} is added, \eqn{J} the derivative of the estimated coefficients in the variance
+#'   smoothing parameters (the variances of the smooth terms): the first-order correction \eqn{J V_\theta J'} is
+#'   added (mgcv's \code{unconditional = TRUE} also adds a second-order term, so its SEs can be slightly larger), \eqn{J} the derivative of the estimated coefficients in the variance
 #'   parameters and \eqn{V_\theta} the covariance of their estimates (from the Hessian of the deviance; for
 #'   \code{semireg_tmb()} fits TMB's joint precision of all parameters). The default (\code{NULL}) is \code{TRUE}
 #'   for generalized models and \code{FALSE} for gaussian ones: in a simulation of the difference between two curves
@@ -553,7 +557,7 @@ pm_sp_curve_table <- function(opt, ds, cv, deriv) {
                                                 direction = character(0), stringsAsFactors = FALSE) else sig
   }
   list(curve_tab = curve_tab, pairs_tab = NULL, pred_df = pred_df, significant = significant, contr_lev = NULL,
-       curve_test = NULL, df_label = cv$df_label, df_fallback = cv$df_fallback)
+       curve_test = NULL, df_label = cv$df_label, df_fallback = cv$df_fallback, band_points = cv$sim_m$n)
 }
 
 ## semipred() stage 4 (contr): the difference between the two curves
@@ -630,7 +634,7 @@ pm_sp_contrast <- function(opt, ds, cv) {
   }
   if (one) attr(pred_df, "significant") <- res$significant
   list(curve_tab = NULL, pairs_tab = pairs_tab, pred_df = pred_df, significant = significant, contr_lev = contr_lev,
-       curve_test = curve_test, df_label = df_label, df_fallback = dfl$fallback)
+       curve_test = curve_test, df_label = df_label, df_fallback = dfl$fallback, band_points = sim_c$n)
 }
 
 ## semipred() stage 5: the classed result (settings, legacy columns, plot
@@ -646,6 +650,8 @@ pm_sp_result <- function(opt, ds, cv, tb, deriv) {
                                     "(the correction, ", pm_sp_unc_why(ds$des$unc), ", is not available for this fit)")
                                   else "conditional on the smoothing parameters",
                                 deriv = deriv, unconditional = cv$unc, boundary = !is.null(opt$boundary),
+                                # a simultaneous band holds over these points only (the grid or 'at')
+                                band_points = if (opt$simultaneous) tb$band_points,
                                 fallback = pm_sp_fallback(ds$des$unc, cv$unc, tb$df_fallback),
                                 sm_term = ds$des$sm_term,
                                 response = pm_response_label_info(semireg, opt$trans_arg, cv$glm_back, !is.null(cv$bt$h),

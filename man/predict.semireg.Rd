@@ -28,7 +28,7 @@ without the offset (\code{attr(, "offset")}).}
 \item{se.fit}{Return standard errors as well (a list with \code{fit} and \code{se.fit}). On the response
 scale by the delta method.}
 
-\item{unconditional}{Include the uncertainty of the smoothing parameters (first-order correction; see
+\item{unconditional}{Include the uncertainty of the smoothing parameters (the first-order correction of
 \code{semipred()}). \code{NULL}: as \code{semipred()}, with the correction for generalized fits only.}
 
 \item{sm_term}{The smooth blocks to include (default all; names as in \code{print(fit)}).}
@@ -45,6 +45,10 @@ the smooth terms, with the other random effects (and random curves \code{s(x) | 
 values with every random effect, use \code{fitted()}.
 }
 \details{
+\code{semipred()} answers another question: curves on a reference grid, averaged over the factors not in
+\code{modelterm}, with other covariates at reference values. \code{predict()} gives one value per row of
+\code{newdata}, from that row's own values; averaged over the same grid it gives \code{semipred()}'s means.
+
 The design is that of \code{semipred()} (\code{mgcv::PredictMat()} of the stored smooths, then the map to the
 fit's random-effect columns), so \code{predict()} at the points of a \code{semipred()} grid gives its estimates
 and SEs. Offsets written in the formula (\code{offset(o)}) are taken from \code{newdata}; an offset given as

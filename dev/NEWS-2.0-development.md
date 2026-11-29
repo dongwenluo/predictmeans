@@ -3588,3 +3588,13 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   one group), logit vs `integrate()` 3e-16, Monte Carlo of the fit 7e-4 (2e5 draws), semireg random curves vs
   lme4's Z Lambda Lambda' Z' 2e-15. Snapshots (predictmeans, covariatemeans, semireg, semipred) unchanged. Tests:
   `test-bias-adjust.R`, `test-back-transform.R`.
+* 2026-11-29 (review-semireg-2 block 3, M and N, with three points from an outside AI's view of `predict()`):
+  `?semipred`: `unconditional` is the first-order correction J V_theta J' (mgcv adds a second-order term);
+  `band = "simultaneous"` is simultaneous over the predicted points (jointly over all curves; with `contr` over the
+  difference's points), not the continuum; `pm_sim_crit(draws = TRUE)` returns `n` (points with a positive SE),
+  stored as `settings$band_points` (simultaneous only). `?predict.semireg` says how it differs from `semipred()`
+  (one value per row vs grid means), and the zero-inflated stop says "count part" (not "conditional", which reads
+  as conditional on random effects). Test: `predict()` averaged over semipred's grid (factor averaged, covariate at
+  its mean) = semipred's means to 1e-10; band points 15 (3 curves x 5) and 5 (contr). Snapshots: only the new
+  `band_points` setting differs. Deferred: predictions with a group's fitted random effects (`re_form`-like;
+  needs new-level and term rules; cross-validation within observed groups), noted in `dev/review-semireg-2.md`.

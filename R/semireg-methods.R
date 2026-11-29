@@ -136,6 +136,10 @@ fitted.semireg <- function(object, ...) stats::fitted(object$semer, ...)
 #' the smooth terms, with the other random effects (and random curves \code{s(x) | g}) at zero. For the fitted
 #' values with every random effect, use \code{fitted()}.
 #'
+#' \code{semipred()} answers another question: curves on a reference grid, averaged over the factors not in
+#' \code{modelterm}, with other covariates at reference values. \code{predict()} gives one value per row of
+#' \code{newdata}, from that row's own values; averaged over the same grid it gives \code{semipred()}'s means.
+#'
 #' The design is that of \code{semipred()} (\code{mgcv::PredictMat()} of the stored smooths, then the map to the
 #' fit's random-effect columns), so \code{predict()} at the points of a \code{semipred()} grid gives its estimates
 #' and SEs. Offsets written in the formula (\code{offset(o)}) are taken from \code{newdata}; an offset given as
@@ -149,7 +153,7 @@ fitted.semireg <- function(object, ...) stats::fitted(object$semer, ...)
 #'   without the offset (\code{attr(, "offset")}).
 #' @param se.fit Return standard errors as well (a list with \code{fit} and \code{se.fit}). On the response
 #'   scale by the delta method.
-#' @param unconditional Include the uncertainty of the smoothing parameters (first-order correction; see
+#' @param unconditional Include the uncertainty of the smoothing parameters (the first-order correction of
 #'   \code{semipred()}). \code{NULL}: as \code{semipred()}, with the correction for generalized fits only.
 #' @param sm_term The smooth blocks to include (default all; names as in \code{print(fit)}).
 #' @param ... Not used.
@@ -200,8 +204,8 @@ predict.semireg <- function(object, newdata = NULL, type = c("link", "response",
   inv <- function(e) e
   if (type == "response" && !pm_sr_gaussian(semer)) {
     if (inherits(semer, "glmmTMB") && !is.null(pm_zi_component(semer)))
-      stop("type = \"response\" of a zero-inflated fit: predict() gives the conditional model only; use ",
-           "type = \"link\", or predictmeans(type = \"response\") for overall means.", call. = FALSE)
+      stop("type = \"response\" of a zero-inflated fit: predict() gives the count part only (not the zero ",
+           "inflation); use type = \"link\", or predictmeans(type = \"response\") for overall means.", call. = FALSE)
     fam <- stats::family(semer)
     fit <- fam$linkinv(eta)
     d_mu <- abs(fam$mu.eta(eta))

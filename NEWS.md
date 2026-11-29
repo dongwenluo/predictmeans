@@ -317,6 +317,9 @@ shows 1.1.1 and 2.0 code side by side.
 
 ### Semiparametric models
 
+* `semipred()` help: the smoothing-parameter correction is first-order (mgcv also adds a second-order term), and
+  a simultaneous band holds over the predicted points only; their number is in `settings$band_points`.
+
 * `bias_adjust = TRUE` now averages over random slopes and random curves (`glmer`, `glmmTMB`, `semireg()`):
   each mean or curve point gets the variance of its own random part, z' Sigma z (before: a stop asking for
   `sigma`). Checked against closed forms, `integrate()` and lme4's own random-effect design.

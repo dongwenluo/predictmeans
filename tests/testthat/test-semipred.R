@@ -544,3 +544,25 @@ test_that("predict.semireg(): semipred()'s estimates and SEs, gam() for a gaussi
   expect_equal(unname(pt$fit), st$pred_df$y, tolerance = 1e-10)
   expect_equal(unname(pt$se.fit), st$pred_df$SE, tolerance = 1e-10)
 })
+
+test_that("predict() per row, averaged over semipred()'s grid, gives semipred()'s means; band points recorded", {
+  skip_on_cran()
+  set.seed(2)
+  d <- data.frame(x = runif(150), z = rnorm(150), f = gl(3, 50, labels = c("a", "b", "c")), h = gl(2, 1, 150),
+                  g = gl(15, 10))
+  d$y <- sin(3 * d$x) + as.numeric(d$f) / 3 + 0.4 * d$z + 0.3 * (d$h == "2") + rnorm(15, sd = 0.4)[d$g] +
+    rnorm(150, sd = 0.3)
+  fit <- semireg(y ~ f + h + z + s(x) + (1 | g), data = d)
+  sp <- semipred(fit, "f", "x", at = c(0.2, 0.7))
+  # semipred: h averaged with equal weights, z at its mean
+  nd <- expand.grid(f = levels(d$f), x = c(0.2, 0.7), h = levels(d$h))
+  nd$z <- mean(d$z)
+  est <- tapply(predict(fit, nd), paste(nd$f, nd$x), mean)
+  expect_equal(as.vector(est[paste(sp$means$f, sp$means$x)]), sp$means$estimate, tolerance = 1e-10)
+  # a simultaneous band is over the predicted points: their number is in the settings
+  expect_null(sp$settings$band_points)
+  ss <- semipred(fit, "f", "x", at = seq(0, 1, length.out = 5), band = "simultaneous")
+  expect_identical(ss$settings$band_points, 15L)
+  sc <- semipred(fit, "f", "x", at = seq(0, 1, length.out = 5), band = "simultaneous", contr = c("a", "b"))
+  expect_identical(sc$settings$band_points, 5L)
+})
