@@ -175,3 +175,18 @@ genotypes fixed (Piepho), half-sib families with plots (single-tree h2). R value
 - `ar1ar1-slatehall.gen` (2026-11-26, to run; data inline): reference for `corAR1xAR1()` (dev/review-ar1ar1.md, S4): Slate
   Hall, variety fixed, AR1 x AR1 residuals alone, with a nugget, with random replicates, and both; variance
   parameters, deviance, Wald d.d.f., variety means and all SEDs to 8 decimals (VPREDICT).
+
+## Spatial grid regression kit (2026-11-29; `tests/testthat/test-genstat-grid.R`)
+
+The maintainer uploaded a frozen regression kit (prepared with another AI). It uses the simulated 15 x 10
+trial (147 of 150 plots observed), with LVIS (3 variances and 1 variance) and R SpATS PSANOVA bases passed
+as `bs = "user"` smooths. The bases were projected off span{1, c, r, cr} on the planned grid; the
+workarounds are described in `dev/review-semireg-2.md` section 3.
+- Fixture: `tests/testthat/fixtures/genstat-grid-v1.rds`, plain data only.
+- Contents: the R results at commit 75ecf98, and the results of three Genstat 24.20 reruns
+  (`rerun_lvis_separate`, `rerun_lvis_common`, `boundary_psanova`). The positive-constrained PSANOVA
+  rerun is excluded.
+- Passes on the branch after step A: 211 checks, including the Genstat means, SEDs, surface,
+  variances and residual variogram.
+- To do: the raw Genstat output files of the three reruns should be added here, so that the Genstat
+  numbers rest on output files (CLAUDE.md), not only on the fixture.

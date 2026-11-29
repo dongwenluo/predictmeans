@@ -3429,3 +3429,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   resolves written terms by their basis name, stops when ambiguous; smooth table shows each block's label
   (t2 blocks "t2(x,z)"); advice `smooth_linear` reworded (variance 0 = unpenalised part; nothing for
   null = "none"). Test: `test-semireg-user.R`.
+* 2026-11-29: spatial grid regression kit added (maintainer's upload): `test-genstat-grid.R`,
+  `helper-genstat-grid.R`, `test-numeric-tolerance.R`, `helper-numeric-tolerance.R`, fixture
+  `genstat-grid-v1.rds` (LVIS 3/1 variances, PSANOVA via user bases; R and Genstat 24.20 references).
+  211 checks pass after step A; 0.3 s in CRAN mode. testthat >= 3.2.0 (local_mocked_bindings).

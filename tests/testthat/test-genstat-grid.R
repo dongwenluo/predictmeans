@@ -1,0 +1,120 @@
+# These are computational regression tests, not tests of a statistical null.
+# Every expected value is frozen; this file never rebuilds or rewrites it.
+
+test_that("the benchmark explicitly requests unadjusted covariance", {
+  # The original pinned semireg implementation ignored vcov_adjust and always
+  # returned FALSE. A numerical test on that build alone could not detect an
+  # omitted argument. Exercise the public-call contract with a TRUE default.
+  testthat::local_mocked_bindings(
+    predictmeans = function(model, modelterm, covariate, adj,
+                            vcov_adjust = TRUE, ...) {
+      expect_false(missing(vcov_adjust))
+      expect_identical(vcov_adjust, FALSE)
+      list(settings = list(vcov_adjust = vcov_adjust))
+    },
+    semipred = function(model, ..., unconditional = TRUE) {
+      expect_false(missing(unconditional))
+      expect_identical(unconditional, FALSE)
+      list(settings = list(unconditional = unconditional))
+    },
+    .package = "predictmeans"
+  )
+  pm_grid_predictions(NULL, list(data = data.frame(col = 8, row = 5)))
+})
+
+test_that("the frozen grid and lookup callbacks preserve observation identity", {
+  fixture <- pm_grid_fixture()
+  expect_equal(nrow(fixture$data), 150L)
+  expect_identical(as.integer(fixture$observed_indices), which(!is.na(fixture$data$y)))
+  expect_identical(which(is.na(fixture$data$y)), c(7L, 51L, 92L))
+  expect_identical(levels(fixture$data$trt), sprintf("T%02d", 1:10))
+  expect_identical(levels(fixture$data$block), as.character(1:3))
+  expect_identical(dim(fixture$fixed$X_all), c(150L, 15L))
+  expect_identical(dim(fixture$fixed$X_observed), c(147L, 15L))
+  expect_equal(qr(fixture$fixed$X_observed)$rank, 15L)
+  for (model in names(fixture$models)) {
+    spec <- fixture$models[[model]]
+    expect_identical(names(spec$callback_Z), names(spec$scale2))
+    for (component in names(spec$callback_Z)) {
+      B <- spec$callback_Z[[component]]
+      expect_true(all(is.finite(B)))
+      callback <- pm_grid_callback(B, fixture$data)
+      at <- c(150L, 7L, 1L, 7L, 51L, 92L)
+      expect_identical(callback(fixture$data$col[at], fixture$data$row[at]), B[at, , drop = FALSE])
+      expect_identical(callback(fixture$data$col[7L], fixture$data$row[7L]), B[7L, , drop = FALSE])
+      expect_error(callback(1.5, 1), "planned grid coordinates", fixed = TRUE)
+      scale2 <- sum(B[fixture$observed_indices, , drop = FALSE]^2) /
+        length(fixture$observed_indices)
+      expect_numeric_close(unname(spec$scale2[[component]]), unname(scale2),
+                           atol = 1e-12, rtol = 1e-12,
+                           label = paste(model, component, "observed-row normalization"))
+    }
+  }
+})
+
+for (model_name in c("lvis_separate", "lvis_common", "psanova")) {
+  local({
+    model <- model_name
+    test_that(paste(model, "refits and predicts against frozen R and clean Genstat results"), {
+      skip_on_cran()
+      fixture <- pm_grid_fixture()
+      spec <- fixture$models[[model]]
+      run <- pm_grid_fit(fixture, model)
+      fit <- run$fit
+      expect_true(length(run$unexpected_warnings) == 0L,
+                  info = paste(run$unexpected_warnings, collapse = "\n"))
+      expect_equal(stats::nobs(fit), 147L)
+      expect_true(lme4::isREML(fit$semer))
+      X <- lme4::getME(fit$semer, "X")
+      expect_identical(colnames(X), colnames(fixture$fixed$X_observed))
+      expect_numeric_close(unname(X), unname(fixture$fixed$X_observed),
+                           atol = 1e-12, rtol = 0,
+                           label = paste(model, "fixed design"))
+      expect_equal(length(fit$refit$smoothZ), length(spec$callback_Z))
+
+      # A valid zero component is allowed; unexplained optimizer trouble is not.
+      conv <- fit$semer@optinfo$conv
+      expect_true(is.null(conv$opt) || all(unlist(conv$opt) == 0),
+                  info = paste(model, "optimizer return code"))
+      messages <- as.character(unlist(conv$lme4$messages))
+      zero_case <- length(spec$declared_zero_components) > 0L
+      allowed <- zero_case & grepl("boundary (singular) fit", messages, fixed = TRUE)
+      expect_true(length(messages[!allowed]) == 0L,
+                  info = paste(messages[!allowed], collapse = "\n"))
+      expect_identical(lme4::isSingular(fit$semer), zero_case)
+      if (!zero_case) expect_length(run$singular_messages, 0L)
+
+      prediction <- pm_grid_predictions(fit, fixture)
+      expect_false(prediction$surface$settings$unconditional)
+      expect_false(prediction$treatment$settings$vcov_adjust)
+      pm_grid_expect_reference(fit, prediction, fixture, model, spec$expected_R, "R")
+      pm_grid_expect_reference(fit, prediction, fixture, model,
+                               spec$expected_Genstat, "clean Genstat")
+    })
+  })
+}
+
+test_that("residvariogram reproduces frozen Genstat residual calculations", {
+  skip_on_cran()
+  fixture <- pm_grid_fixture()
+  observed <- fixture$observed_indices
+  for (model in names(fixture$models)) {
+    ref <- fixture$models[[model]]$expected_Genstat
+    plots <- ref$plots[order(ref$plots$plot_id), , drop = FALSE]
+    expect_identical(as.integer(plots$plot_id), seq_len(nrow(fixture$data)))
+    actual <- predictmeans::residvariogram(
+      model = plots$residual[observed],
+      row = plots$row[observed], col = plots$col[observed],
+      max_lag = c(5, 7), min_pairs = 20,
+      robust = FALSE, nsim = 0, plot = FALSE
+    )
+    expected <- pm_grid_pool_genstat_variogram(ref$variogram)
+    key <- pm_grid_key(actual$lag_row, actual$lag_col)
+    i <- pm_grid_align(key, expected$key, paste(model, "variogram bins"))
+    expect_equal(nrow(actual), 47L)
+    expect_identical(as.integer(actual$n_pairs[i]), expected$n_pairs)
+    expect_numeric_close(unname(actual$gamma[i]), unname(expected$gamma),
+                         atol = 1e-12, rtol = 1e-12,
+                         label = paste(model, "same-residual variogram"))
+  }
+})
