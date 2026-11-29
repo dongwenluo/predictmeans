@@ -3565,3 +3565,13 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   took 3.5 s with bobyqa vs 0.9 s; on the timing data now in `dev/benchmarks-ci.R` and `dev/benchmarks.R`
   (`semireg_gaussian`, `semireg_binomial`: s(x, by = f), 200 rows) bobyqa takes 0.25 s and nloptwrap 0.58 s
   (6.7e-6 lower logLik), so CI now watches the GLMM fit time.
+* 2026-11-29 (review-semireg-2 block 3, I): `predict.semireg()` (`R/semireg-methods.R`): `type = "link"`,
+  `"response"` (inverse link, delta-method SEs; zero-inflated glmmTMB stops), `"lpmatrix"` (`[X, Z]` with attrs
+  `coef`, `offset`); `se.fit`, `unconditional`, `sm_term`; formula offsets from `newdata`. Fixed part through
+  `pm_grid_basis()` (Kmatrix's basis), smooths through `pm_sm_predict()`; covariance of (beta, u) in one helper
+  `pm_sr_coef_cov()` / `pm_sr_cov_idx()` (`R/semipred.R`), now also used by `pm_semi_design()`. Not offered:
+  `type = "terms"` (a smooth's unpenalised part is in the fixed part, so per-term splits need arbitrary choices;
+  `semipred(sm_term =)` gives a smooth's curve) and conditional predictions with other random effects (`fitted()`).
+  Checks: equal to `semipred()` to 1e-10 (gaussian lme4 and TMB, poisson with the correction), to
+  `mgcv::predict.gam(exclude = "s(g)")` to 1e-4 (REML optimum; 7e-6 observed). Snapshots unchanged. Test:
+  `test-semipred.R`.

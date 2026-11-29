@@ -130,6 +130,91 @@ coef.semireg <- function(object, ...) pm_coef(object$semer)
 vcov.semireg <- function(object, ...) pm_vcov(object$semer)
 #' @exportS3Method stats::fitted semireg
 fitted.semireg <- function(object, ...) stats::fitted(object$semer, ...)
+#' Predictions from a semireg fit
+#'
+#' Population predictions of a \code{semireg()} or \code{semireg_tmb()} fit at new data: the fixed effects and
+#' the smooth terms, with the other random effects (and random curves \code{s(x) | g}) at zero. For the fitted
+#' values with every random effect, use \code{fitted()}.
+#'
+#' The design is that of \code{semipred()} (\code{mgcv::PredictMat()} of the stored smooths, then the map to the
+#' fit's random-effect columns), so \code{predict()} at the points of a \code{semipred()} grid gives its estimates
+#' and SEs. Offsets written in the formula (\code{offset(o)}) are taken from \code{newdata}; an offset given as
+#' the \code{offset} argument of the fit is not (as \code{predict.gam()}).
+#' @param object A \code{semireg()} or \code{semireg_tmb()} fit (made with \code{predict_info = TRUE}).
+#' @param newdata A data frame with the variables of the fixed part and of the smooths; default: the data of
+#'   the fit.
+#' @param type \code{"link"} (the linear predictor), \code{"response"} (the inverse link of it; an identity
+#'   link gives the same), or \code{"lpmatrix"}: the matrix \code{[X, Z]} whose product with
+#'   \code{attr(, "coef")} (fixed effects, then the predicted smooth coefficients) is the linear predictor
+#'   without the offset (\code{attr(, "offset")}).
+#' @param se.fit Return standard errors as well (a list with \code{fit} and \code{se.fit}). On the response
+#'   scale by the delta method.
+#' @param unconditional Include the uncertainty of the smoothing parameters (first-order correction; see
+#'   \code{semipred()}). \code{NULL}: as \code{semipred()}, with the correction for generalized fits only.
+#' @param sm_term The smooth blocks to include (default all; names as in \code{print(fit)}).
+#' @param ... Not used.
+#' @return A vector of predictions, a list with \code{fit} and \code{se.fit}, or the \code{"lpmatrix"}.
+#'   The attribute \code{"unconditional"} says whether the correction was used.
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x = runif(100), g = gl(10, 10))
+#' d$y <- sin(2 * pi * d$x) + rnorm(10, sd = 0.3)[d$g] + rnorm(100, sd = 0.3)
+#' fit <- semireg(y ~ s(x) + (1 | g), data = d)
+#' predict(fit, data.frame(x = c(0.25, 0.5)), se.fit = TRUE)
+#' @exportS3Method stats::predict semireg
+predict.semireg <- function(object, newdata = NULL, type = c("link", "response", "lpmatrix"), se.fit = FALSE,
+                            unconditional = NULL, sm_term = NULL, ...) {
+  type <- match.arg(type)
+  semer <- object$semer
+  if (is.null(object$u_lst) || is.null(object$CovMat))
+    stop("predict() needs a fit made with predict_info = TRUE.", call. = FALSE)
+  if (is.null(object$smooths))
+    stop("This fit has its smooths in 'smoothZ' (smZ(), before 2.0): refit it with the smooths in the formula.",
+         call. = FALSE)
+  if (is.null(newdata)) newdata <- object$data
+  newdata <- as.data.frame(newdata)
+  blk <- intersect(names(object$u_lst), names(object$smooths$maps))
+  if (is.null(sm_term)) sm_term <- blk
+  bad <- setdiff(sm_term, blk)
+  if (length(bad)) stop("'sm_term' must be among the smooth blocks: ", paste(blk, collapse = ", "), call. = FALSE)
+  blocks <- blk[blk %in% sm_term]
+  # the fixed part: the basis Kmatrix() uses (pm_grid_basis(), R/Kmatrix.R),
+  # factor levels and contrasts of the fit, columns of the fit (aliased dropped)
+  info <- pm_model_info(object)
+  rec <- pm_recover_data(info)
+  basis <- pm_grid_basis(info, rec$data, list())
+  beta <- pm_coef(semer)
+  X <- basis$fun(newdata)
+  miss <- setdiff(names(beta), colnames(X))
+  if (length(miss)) stop("The new data do not give the fixed-effect column(s) ", paste(miss, collapse = ", "), ".",
+                         call. = FALSE)
+  X <- X[, names(beta), drop = FALSE]
+  off <- stats::model.offset(stats::model.frame(basis$Terms, newdata, na.action = stats::na.pass))
+  if (is.null(off)) off <- rep(0, nrow(X))
+  Z <- if (length(blocks)) do.call(cbind, pm_sm_predict(object$smooths, newdata, blocks)) else NULL
+  D <- cbind(X, as.matrix(Z))
+  b <- c(beta, unlist(unname(object$u_lst[blocks])))
+  if (type == "lpmatrix") return(structure(D, coef = b, offset = off))
+  eta <- as.numeric(D %*% b) + off
+  cc <- pm_sr_coef_cov(object, blocks, unconditional, cov = se.fit)
+  inv <- function(e) e
+  if (type == "response" && !pm_sr_gaussian(semer)) {
+    if (inherits(semer, "glmmTMB") && !is.null(pm_zi_component(semer)))
+      stop("type = \"response\" of a zero-inflated fit: predict() gives the conditional model only; use ",
+           "type = \"link\", or predictmeans(type = \"response\") for overall means.", call. = FALSE)
+    fam <- stats::family(semer)
+    fit <- fam$linkinv(eta)
+    d_mu <- abs(fam$mu.eta(eta))
+  } else {
+    fit <- eta
+    d_mu <- 1
+  }
+  names(fit) <- rownames(newdata)
+  if (!se.fit) return(structure(fit, unconditional = cc$unc[["used"]]))
+  se <- stats::sigma(semer) * sqrt(rowSums((D %*% as.matrix(cc$V)) * D)) * d_mu
+  names(se) <- names(fit)
+  structure(list(fit = fit, se.fit = se), unconditional = cc$unc[["used"]])
+}
 #' @exportS3Method stats::residuals semireg
 residuals.semireg <- function(object, ...) stats::residuals(object$semer, ...)
 #' @exportS3Method stats::logLik semireg

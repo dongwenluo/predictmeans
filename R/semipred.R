@@ -751,17 +751,47 @@ pm_sr_design_re <- function(semireg) {
 
 
 
+## The positions in CovMat of the fixed effects and of the smooth blocks
+## 'blocks' (the order of the fit: that of u_lst and of Z).
+pm_sr_cov_idx <- function(semireg, blocks) {
+  ci <- semireg$Cov_ind
+  p <- length(pm_coef(semireg$semer))
+  c(seq_len(p), unlist(lapply(blocks, function(b) (ci[match(b, names(ci)) - 1] + 1):ci[match(b, names(ci))])))
+}
+
+## The covariance (relative to sigma^2) of (beta, u of 'blocks') for
+## semipred() and predict.semireg(): with unconditional = TRUE the
+## smoothing-parameter correction (pm_sr_uncond(), R/semireg-engine.R;
+## computed once per fit), when it is available. NULL 'unconditional': the
+## default, with the correction for generalized models (not gaussian ones), as
+## the coverage simulation showed (dev/sim-curve-difference.R). 'unc' records
+## whether it was requested, used and asked for (review-semireg-2 G).
+## cov = FALSE: only 'unc' (the design only: derivatives).
+pm_sr_coef_cov <- function(semireg, blocks, unconditional = NULL, cov = TRUE) {
+  asked <- !is.null(unconditional)
+  if (is.null(unconditional)) unconditional <- !pm_sr_gaussian(semireg$semer)
+  unc <- c(requested = isTRUE(unconditional), used = FALSE, asked = asked)
+  if (!cov) return(list(V = NULL, unc = unc))
+  idx <- pm_sr_cov_idx(semireg, blocks)
+  V <- semireg$CovMat[idx, idx]
+  if (isTRUE(unconditional)) {
+    corr <- pm_sr_uncond_cached(semireg)
+    if (!is.null(corr)) {
+      V <- as.matrix(V) + corr[idx, idx]
+      unc[["used"]] <- TRUE
+    }
+  }
+  list(V = V, unc = unc)
+}
+
+
 ## The design of semipred(): rows D = [K, Z] of the fixed part and the smooth
 ## basis on the reference grid of 'modelterm' (and covariate values), the
 ## estimates (beta, u) and their covariance up to sigma^2. Also used by
 ## predictmeans() for semireg fits.
 pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, mod_df, unconditional = NULL,
                            cov = TRUE) {
-  semer <- semireg$semer 
-  vcov_indN <- semireg$Cov_indN
-  cov_lst <- semireg$cov_lst
-  fullCovMat <- semireg$CovMat
-  
+  semer <- semireg$semer
   if (inherits(semer, "glmmTMB")) betaHat <- fixef(semer)$cond else betaHat <- fixef(semer)
   sig.epsHat <- sigma(semer) 
   
@@ -778,35 +808,6 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
     response <- "response_y"
   }
   
-  # the rows of CovMat of the fixed effects and of the given smooth blocks, in
-  # the order of the fit (that of u_lst and of Z); with unconditional = TRUE
-  # the covariance includes the uncertainty of the smoothing parameters
-  # (pm_sr_uncond(), R/semireg-engine.R; computed once per fit)
-  ci <- semireg$Cov_ind
-  # default: with the correction for generalized models (not gaussian ones),
-  # as the coverage simulation showed (dev/sim-curve-difference.R)
-  asked <- !is.null(unconditional)
-  if (is.null(unconditional)) unconditional <- !pm_sr_gaussian(semer)
-  # whether the correction was requested (by the user, 'asked', or as the
-  # default) and whether it was used (it is not available for every fit:
-  # pm_sr_uncond() returns NULL; review-semireg-2 G)
-  unc <- c(requested = isTRUE(unconditional), used = FALSE, asked = asked)
-  cov_idx <- function(blocks) {
-    c(seq_len(length(betaHat)), unlist(lapply(blocks, function(b) (ci[match(b, names(ci)) - 1] + 1):ci[match(b, names(ci))])))
-  }
-  cov_of <- function(blocks) {
-    if (!cov) return(NULL)                     # (the design only: derivatives)
-    idx <- cov_idx(blocks)
-    V <- fullCovMat[idx, idx]
-    if (isTRUE(unconditional)) {
-      corr <- pm_sr_uncond_cached(semireg)
-      if (!is.null(corr)) {
-        V <- as.matrix(V) + corr[idx, idx]
-        unc[["used"]] <<- TRUE
-      }
-    }
-    V
-  }
   if (is.null(semireg$smooths)) {
     stop("This fit has its smooths in 'smoothZ' (smZ(), before 2.0): refit it with the smooths in the formula ",
          "(see vignette(\"migrating\")).", call. = FALSE)
@@ -819,12 +820,12 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
   bad <- setdiff(sm_term, blk)
   if (length(bad)) stop("'sm_term' must be among the smooth blocks: ", paste(blk, collapse = ", "), call. = FALSE)
   blocks <- blk[blk %in% sm_term]
-  sm_Cov <- cov_of(blocks)
+  cc <- pm_sr_coef_cov(semireg, blocks, unconditional, cov)
   smooth_basis <- function(nd) do.call(cbind, pm_sm_predict(semireg$smooths, nd, blocks))
   ZN <- pm_refgrid_average(KK$refgrid, smooth_basis)
   list(semer = semer, KK = KK, K = K, ZN = ZN, mod_df = mod_df, pred_df = pred_df, response = response,
        response0 = response0, D_mx = cbind(K, ZN), beta_u = c(betaHat, do.call("c", unname(semireg$u_lst[blocks]))),
-       sm_Cov = sm_Cov, sig.epsHat = sig.epsHat, cov_idx = cov_idx(blocks), sm_term = blocks, unc = unc)
+       sm_Cov = cc$V, sig.epsHat = sig.epsHat, cov_idx = pm_sr_cov_idx(semireg, blocks), sm_term = blocks, unc = cc$unc)
 }
 
 ## Derivatives of the curves of semipred(): the rows of the design D(x) on

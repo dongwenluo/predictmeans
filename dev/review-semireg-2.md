@@ -47,6 +47,8 @@ on main: `anova()` smooth tests); `update()` stops on a changed fixed part; GLMM
 parameter count and `glmerControl()` accepted; convergence advice per engine; dense lvis/pspline2d penalties in
 plain `gam()`; correction fallback said once with its reason; semireg fits timed in CI (bobyqa kept).
 
+Block 3: I done (2026-11-29; `predict.semireg()`, types link/response/lpmatrix; no `terms`, see the dev log).
+
 **Block 2. Reliability**
 7. **F1** Run lme4's `checkConv()` with `control$checkConv`; store the result; advice on failure.
 8. **F2** Keep the user's formula environment (for evaluating bases); the package's own evaluation uses an enclosure, not a replacement.

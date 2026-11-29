@@ -317,6 +317,11 @@ shows 1.1.1 and 2.0 code side by side.
 
 ### Semiparametric models
 
+* `predict()` for `semireg()` and `semireg_tmb()` fits: population predictions at new data (fixed effects and
+  smooths, other random effects at zero), on the link or response scale, with SEs (the smoothing-parameter
+  correction as in `semipred()`), or the prediction matrix (`type = "lpmatrix"`). Equal to `semipred()` at its
+  points; for a gaussian fit equal to `mgcv::predict.gam()` of the same model.
+
 * New spatial spline bases for `semireg()` (`?spatial_splines`): `s(col, row, bs = "lvis")` (linear variance with
   interaction splines: linear B-splines, first differences) and `s(col, row, bs = "pspline2d")` (cubic P-splines,
   second differences; product interaction as Genstat's TENSORSPLINE, or `xt$interaction = "sum"` as SpATS's
