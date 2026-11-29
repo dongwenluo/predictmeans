@@ -50,16 +50,14 @@ for each block: `dev/review-*.md` (decisions agreed, then code).
    it all under 2.0.0), or submit the resubmission state and bump `main` to
    2.1.0. Then win-builder R-devel (`devtools::check_win_devel()`), fill
    `cran-comments.md`, submit from the maintainer's computer.
-2. **SAS run** for the maintainer: `dev/sas/glimmix-trials.sas` (does GLIMMIX
-   count rows or trials for events/trials data?).
-3. **Article notes left by the maintainer** (`vignettes/articles/tree-improvement.Rmd`,
+2. **Article notes left by the maintainer** (`vignettes/articles/tree-improvement.Rmd`,
    example 5.2): `# check why diff` above Table 5.9 and `# check` above the site
    means, and commented-out `geom_abline` code in 5.1 and 5.2: look into the
    difference or remove them, as the maintainer decides.
-4. **Paper** (plan Part C): `dev/paper/outline.md` (design rules, evidence for
+3. **Paper** (plan Part C): `dev/paper/outline.md` (design rules, evidence for
    each default, SAS/Genstat checks, comparison with emmeans); journal to be
    chosen (JSS or The R Journal).
-5. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks
+4. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks
    tone and sends it.
 
 ## Done since the 2.0.0 release preparation (2026-11-24/26), by area
@@ -92,8 +90,8 @@ Details and file names in O16/O17; user-facing summary in NEWS.md.
   rows (the maintainer's decision; `dev/sim-df-io-trials.R`: rows 0-2.6%,
   trials 3.7-4.3% at 5%; overdispersed 9.25% vs rows 3.5%);
   `options(predictmeans.inner_outer_count = "rows")`; advice
-  `overdispersion_trials` says when to count rows. SAS check pending:
-  `dev/sas/glimmix-trials.sas`.
+  `overdispersion_trials` says when to count rows. SAS GLIMMIX counts rows
+  (DDFM=CONTAIN; run 2026-11-29, `dev/sas/README.md`).
 - **clm with nominal or scale effects** (B4 G1): class probabilities,
   = `predict.clm()` with SEs.
 - **clmm population-average probabilities** (B4 G2): `bias_adjust = TRUE`.
