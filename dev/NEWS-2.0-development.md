@@ -3632,3 +3632,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   (covariance sigma^2 Z Z'). Reference test: a rank-deficient user basis = `mgcv::gam()` with the same basis (fitted
   values and sigma^2 to 1e-3), and differs from the basis without the column. Snapshots unchanged. Tests:
   `test-semireg-user.R`.
+* 2026-11-29 (review-semireg-bases step 2, K): `pm_sm_parse()` keeps the tensor term as written (names of
+  `sp$tensors`); `pm_sm_build()` puts it on each t2 smooth (`pm_requested`); `pm_sr_smooth_table()` adds a
+  `requested` column only when a term was fitted as another (te -> t2), and `print()` says "te(x, z, k = 4) was
+  fitted as t2(x,z) (penalties as random effects)". Tables of other fits unchanged (no column), so snapshots
+  equal. Test: `test-semireg-tensor.R`. Step 3 (multi-block user basis) not done (maintainer: no use); the items
+  "not proposed" stay out.

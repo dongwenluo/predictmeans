@@ -38,8 +38,15 @@ pm_sr_smooth_table <- function(fit) {
     l <- unique(vapply(sm$maps[[b]], function(m) sm$sms[[m$sm]]$label, ""))
     if (length(l) > 3) paste(c(l[1:2], "..."), collapse = ", ") else paste(l, collapse = ", ")
   }, "")
-  data.frame(smooth = unname(labs), term = blocks,
-             covariate = unname(covs), basis = bas, basis_dim = dim, variance = var, linear = flat, row.names = NULL)
+  # the term as written when it is not the one fitted (te() is fitted as t2(); K)
+  asked <- vapply(blocks, function(b) {
+    r <- unique(unlist(lapply(sm$maps[[b]], function(m) sm$sms[[m$sm]]$pm_requested)))
+    if (length(r) && !startsWith(r[1], "t2(")) r[1] else NA_character_
+  }, "")
+  out <- data.frame(smooth = unname(labs), term = blocks,
+                    covariate = unname(covs), basis = bas, basis_dim = dim, variance = var, linear = flat, row.names = NULL)
+  if (any(!is.na(asked))) out$requested <- unname(asked)
+  out
 }
 
 #' @exportS3Method print semireg
@@ -77,6 +84,10 @@ pm_sr_print_smooths <- function(st) {
   p$variance <- signif(p$variance, 4)
   p$linear <- ifelse(p$linear, "yes", "")
   print(p, row.names = FALSE)
+  if (!is.null(st$requested)) {                 # (te() fitted as t2(): the term as written; K)
+    r <- unique(st[!is.na(st$requested), c("requested", "smooth")])
+    cat(paste0(r$requested, " was fitted as ", r$smooth, " (penalties as random effects)."), sep = "\n")
+  }
   ex <- st$smooth[1]
   cat(strwrap(paste0("semipred(): covariate = a 'covariate' above; sm_term = a 'smooth' or 'term' (e.g. \"", ex,
                       "\"), or a covariate for all its smooths; default every smooth."), width = 0.95 * getOption("width")),

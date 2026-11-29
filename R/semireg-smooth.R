@@ -92,6 +92,7 @@ pm_sm_parse <- function(formula, data = NULL) {
            "which contains the main effects, or s(x1, x2).", call. = FALSE)
     }
     if (fn %in% c("te", "t2")) {
+      asked <- deparse1l(e)                 # (as written: te() is recorded beside the t2() fitted; K)
       if (fn == "te") {
         e[[1]] <- as.name("t2")
         message("te() is fitted as t2(), the tensor product whose penalties are random effects (Wood, Scheipl ",
@@ -102,7 +103,7 @@ pm_sm_parse <- function(formula, data = NULL) {
       if (any(vapply(ta[tn == ""], is_factor, logical(1)))) {
         stop("A factor in t2() is not available: give it as 'by' (t2(x1, x2, by = f)): ", deparse1l(e), call. = FALSE)
       }
-      tensors <- c(tensors, deparse1l(e))
+      tensors <- c(tensors, stats::setNames(deparse1l(e), asked))
       vars <- c(vars, unlist(lapply(ta[tn == ""], all.vars)), if ("by" %in% tn) all.vars(ta[["by"]]))
       next
     }
@@ -211,15 +212,19 @@ pm_sm_build <- function(sp, data) {
   # no constraint the unpenalised part is exactly 1, x1, x2, x1:x2 (the
   # products of the marginal null spaces), the intercept is the model's, and
   # the design is that of PredictMat() at prediction
-  for (tc in sp$tensors) {
+  for (k in seq_along(sp$tensors)) {
+    tc <- sp$tensors[[k]]
     ce <- str2lang(tc)
     ce[[1]] <- quote(mgcv::t2)
     spec <- eval(ce, envir = environment(sp$formula))
     # mgcv's t2 constructor abbreviates a $ name (er$value): no partial-match
     # warning from it when the user has warnPartialMatchDollar on
     op <- options(warnPartialMatchDollar = FALSE)
-    sms <- c(sms, tryCatch(mgcv::smoothCon(spec, data = gd, knots = NULL, absorb.cons = FALSE),
-                           finally = options(op)))
+    new <- tryCatch(mgcv::smoothCon(spec, data = gd, knots = NULL, absorb.cons = FALSE), finally = options(op))
+    # the term as written (te() fitted as t2(): the table shows both)
+    asked <- names(sp$tensors)[k]
+    if (!is.null(asked) && nzchar(asked)) new <- lapply(new, function(sm) { sm$pm_requested <- asked; sm })
+    sms <- c(sms, new)
   }
   pm_sm_check_repeated(sms)
   sms <- pm_sm_unique_labels(sms, sp)

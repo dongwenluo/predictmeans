@@ -49,3 +49,8 @@ and a record), R CMD check, the pkgdown index check and one pull request.
 3. Check: does `mgcv::te()` have overlapping penalties that independent Gaussian random effects cannot represent, while `t2()` does not?
 4. Check: with REML, do a smooth's random-effect fit in lme4 and `mgcv::gam()` with the same basis and penalty reach the same optimum?
 5. Check: is a central difference with step h of a cubic B-spline design accurate to O(h^2) for slopes between its knots (so a small h gives about 1e-8)?
+
+## Done (2026-11-29)
+
+Step 1 (J) and step 2 (K) done; K adds the `requested` column only when a term was fitted as another, so other
+tables keep their layout. Step 3 not done (the maintainer has no use for it); step 4 items stay out.
