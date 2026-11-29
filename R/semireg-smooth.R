@@ -358,13 +358,17 @@ pm_sm_fixed_terms <- function(sm, Xf, data) {
   if (length(v) > 1) cands <- c(cands, list(c(v, attr(stats::terms(stats::as.formula(paste("~", paste(v, collapse = "*")))),
                                                      "term.labels"))))
   cands <- c(cands, list(c(cands[[length(cands)]], paste0("I(", v, "^2)"))))
+  # the smallest fixed part first: the constant alone (the model's intercept; a
+  # user basis with null = "constant", lvis) must not gain a slope because the
+  # covariate's line also spans it (review-semireg-2 C2)
+  cands <- c(list(character(0)), cands)
   spans <- function(trm) {
-    f <- stats::as.formula(paste("~", paste(trm, collapse = " + ")))
+    f <- stats::as.formula(paste("~", if (length(trm)) paste(trm, collapse = " + ") else "1"))
     M <- stats::model.matrix(f, data)
     max(abs(qr.resid(qr(M), Xf))) <= 1e-8 * max(1, max(abs(Xf)))
   }
   for (cand in cands) {
-    trm <- if (is.null(by)) cand else c(by, paste0(by, ":", cand))
+    trm <- if (is.null(by)) cand else c(by, if (length(cand)) paste0(by, ":", cand))
     if (spans(trm)) return(trm)
   }
   stop("Can't find the fixed part of the smooth ", sm$label, "; write it in the formula.", call. = FALSE)

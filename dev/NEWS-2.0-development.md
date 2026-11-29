@@ -3466,3 +3466,6 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   plots (LVIS surface 29 vs 8.5). The smooth table reads each block's own smooth and names lvis/pspline2d.
   Tests (`test-genstat-grid.R`): the three Genstat models via the built-in bases (REML 1e-8; means, SEs,
   surface 1e-6), product vs sum covariance, prediction outside the grid, 1-D pspline2d.
+* 2026-11-29 (review-semireg-2 step C2): `pm_sm_fixed_terms()` tries the constant alone first (the model's
+  intercept; with `by` the by-factor alone). A user basis with null = "constant" gets no slope, and 1-D lvis
+  gets none either; os and other bases are unchanged (snapshots identical). Test: `test-semireg-user.R`.

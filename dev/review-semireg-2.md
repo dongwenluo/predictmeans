@@ -39,7 +39,7 @@ Each claim was checked against the code, and reproduced where possible
 5. **D** `at`: match named columns to `covariate`, accept a data frame, stop on missing or duplicated names; position only for unnamed matrices.
 6. **E** Boundary: filter the points before the band and the test, so every table, the test and `pred_df` use the same points. The settings record the number of points.
 
-Done (2026-11-29): A, J, B, C1, O (bases `lvis`, `pspline2d`; product interaction and native Genstat defaults not yet checked against a Genstat run). Found during C1, still open: `update.semerMod()` (the random-part refit)
+Done (2026-11-29): A, J, B, C1, C2, O (bases `lvis`, `pspline2d`; product interaction and native Genstat defaults not yet checked against a Genstat run). Found during C1, still open: `update.semerMod()` (the random-part refit)
 drops prior weights (pre-existing).
 
 **Block 2. Reliability**

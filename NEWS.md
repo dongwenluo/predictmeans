@@ -97,6 +97,9 @@ shows 1.1.1 and 2.0 code side by side.
   rows are now chosen once (subset, then complete cases), and the smooths, weights and offset are built from them.
   A weights or offset vector given outside the data follows the same rows.
 
+* `semireg()`: a user basis with `xt = list(null = "constant")` also got the covariate's slope as a fixed term
+  (the line spans the constant). The smallest fixed part is now tried first, so it gets the constant only.
+
 * `anova(<lmer fit>, type = "I")` now uses Kenward-Roger df and F, like Types II and III, and `ddf =
   "Satterthwaite"` gives the previous table; both equal SAS PROC MIXED `HTYPE=1`. Type III tests a nested term
   (`A + A:B`) within each level of the outer factor, as SAS (it had 0 df), and the "empty cells" note no longer

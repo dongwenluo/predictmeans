@@ -117,3 +117,15 @@ test_that("smooths written alike keep their own blocks and labels; sm_term picks
   expect_identical(pm_sm_resolve(f2, "s(u)[2]"), "s_u_2")
   expect_error(pm_sm_resolve(f2, "s(u, k = 5)"), "several smooths written alike")
 })
+
+test_that("null = \"constant\" adds the constant only, not the covariate's line (review-semireg-2 C2)", {
+  set.seed(1)
+  d <- data.frame(u = runif(120), f = factor(rep(c("a", "b"), 60)))
+  d$y <- sin(3*d$u) + rnorm(120, sd = 0.2)
+  bc <- function(x) cbind(sin(pi*x), cos(pi*x))
+  f1 <- q(semireg(y ~ s(u, bs = "user", xt = list(basis = bc, null = "constant")), data = d))
+  expect_identical(names(lme4::fixef(f1$semer)), "(Intercept)")            # (before: "(Intercept)", "u")
+  f2 <- q(semireg(y ~ s(u, by = f, bs = "user", xt = list(basis = bc, null = "constant")), data = d))
+  expect_identical(names(lme4::fixef(f2$semer)), c("(Intercept)", "fb"))    # a constant per level of f
+  expect_true("u" %in% names(lme4::fixef(q(semireg(y ~ s(u, bs = "os"), data = d))$semer)))   # the line stays
+})
