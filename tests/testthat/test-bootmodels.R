@@ -97,11 +97,14 @@ test_that("clmm: parametric bootstrap and whole-cluster permutation of a between
   expect_true(is.finite(pp[1]))
   expect_true(all(is.na(pp[2:3])))
   expect_match(pr$notes$anova, "70 allocations, all used \\(exact p-value; 35 refits")
-  # reference: the exact p-value by hand, refitting all 70 allocations of the 8 clusters (4 + 4)
+  # reference: the exact p-value by hand, refitting the allocations of the 8 clusters (4 + 4) with plain clmm()
   st <- function(dd) suppressWarnings(pm_anova(ordinal::clmm(y ~ trt * W + (1 | clus), data = dd), type = "II",
                                                test_statistic = "Chisq")["trt", "Chisq"])
   obs <- st(d)
+  # (one allocation of each mirror pair, those with cluster 1 in group a: the two give the same statistic, and
+  # refitting both lets optimiser noise split a pair)
   al <- utils::combn(8, 4)
+  al <- al[, al[1, ] == 1, drop = FALSE]
   sims <- apply(al, 2, function(a) {
     dd <- d
     dd$trt <- factor(ifelse(as.integer(dd$clus) %in% a, "a", "b"))
