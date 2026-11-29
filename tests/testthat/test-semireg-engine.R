@@ -375,4 +375,9 @@ test_that("semireg() refits count an offset() term once (anova(), varcomp(), upd
   expect_equal(ll(update(m$semer, ~ . - (1 | h))),
                ll(semireg(y ~ s(x) + offset(o) + (1 | g), data = d)$semer), tolerance = 1e-6)
   expect_equal(ll(update(m$semer, ~ .)), ll(m$semer), tolerance = 1e-6)
+  # only the random part may change (before: a new fixed part was ignored silently)
+  expect_error(update(m$semer, ~ . - x), "only changes the random part")
+  expect_error(update(m$semer, ~ . + o2), "only changes the random part")
+  expect_error(update(m$semer, o2 ~ .), "only changes the random part")
+  expect_error(update(m$semer, ~ . - (1 | g) - (1 | h) - (1 | s_x)), "no random term")
 })

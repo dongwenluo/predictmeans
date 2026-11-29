@@ -108,6 +108,7 @@ shows 1.1.1 and 2.0 code side by side.
 * `update()` of a gaussian `semireg()` fit's `$semer` (a new random part, as `lmerTest::ranova()`; also used by
   `varcomp(test = TRUE)` on `fit$semer`) refitted without the prior weights and offset, and ignored `.` in the
   new formula. It now keeps both and the fit's control, and `~ . - (1 | h)` works.
+  A new response or fixed part, which `update()` cannot change, stops with a message instead of being ignored.
 
 * Refits of `semireg()` and `semireg_tmb()` fits with an `offset()` term in the formula (smooth tests of
   `anova()`, `varcomp(test = TRUE)`, `update()`) counted that offset twice, so their likelihood-ratio tests were

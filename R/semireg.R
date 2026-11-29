@@ -338,6 +338,15 @@ methods::setClass("semerMod", contains = "lmerMod", slots = c(semireg_info = "li
 ## lmerTest::ranova() does): the smooth terms (1 | name) still in the formula
 ## keep their spline bases, instead of being refitted as plain random
 ## intercepts. anova(fit) tests the smooth terms without it.
+## The response, fixed terms, intercept and offsets of a formula (to compare
+## fixed parts written differently, e.g. after update.formula()).
+pm_sr_fixed_key <- function(f) {
+  tt <- stats::terms(pm_nobars(f))
+  vars <- vapply(as.list(attr(tt, "variables"))[-1], pm_vc_dp, "")
+  list(response = if (attr(tt, "response")) vars[attr(tt, "response")], terms = sort(attr(tt, "term.labels")),
+       intercept = attr(tt, "intercept"), offset = sort(vars[attr(tt, "offset")]))
+}
+
 #' @exportS3Method update semerMod
 update.semerMod <- function(object, formula = NULL, ...) {
   info <- object@semireg_info
@@ -356,6 +365,12 @@ update.semerMod <- function(object, formula = NULL, ...) {
   # review-semireg-2 C1)
   # ('.' stands for the fit's formula, as in update(): ~ . - (1 | h))
   formula <- stats::update.formula(info$formula, formula)
+  # only the random part may change: a new response or fixed part would be
+  # ignored silently (review of block 2, 2026-11-29)
+  if (!identical(pm_sr_fixed_key(formula), pm_sr_fixed_key(info$formula)))
+    stop("update() of a semireg() fit only changes the random part; the response and fixed terms (",
+         pm_vc_dp(pm_nobars(info$formula)), ") must stay. Refit with semireg() for another fixed part.",
+         call. = FALSE)
   bars <- pm_findbars(formula)
   bar_grp <- vapply(bars, function(b) paste(all.vars(b[[3]]), collapse = ":"), character(1))
   sm_names <- names(info$smoothZ)
@@ -364,6 +379,8 @@ update.semerMod <- function(object, formula = NULL, ...) {
   r <- list(engine = "lme4", formula = info$formula, data = info$data, smoothZ = info$smoothZ, family = NULL,
             REML = info$REML, control = info$control, weights = object@resp$weights,
             offset = if (any(off != 0)) off)
+  if (!length(other) && !any(sm_names %in% bar_grp))
+    stop("update() would leave no random term; fit the fixed part with lm().", call. = FALSE)
   pm_sr_refit(list(refit = r), drop = setdiff(sm_names, bar_grp),
               random = vapply(other, function(b) paste0("(", paste(deparse(b, width.cutoff = 500L), collapse = " "), ")"),
                               character(1)))

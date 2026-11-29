@@ -3534,3 +3534,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   (`R/working.R`, also used by `pm_working_formula()`; keeps parentheses, handles `- 1`). Snapshots unchanged.
   Test: `test-semireg-engine.R` (nothing dropped = the fit, gaussian and poisson, formula and call offsets; null
   model = `lmer()`; lm branch; `update()`).
+* 2026-11-29 (block 2 review, finding 2): `update.semerMod()` stops when the new formula changes the response,
+  fixed terms, intercept or offsets (`pm_sr_fixed_key()`, `R/semireg.R`; before, `~ . - z` returned the unchanged
+  model once `.` was expanded) and when no random term would be left (was an lm list). Test:
+  `test-semireg-engine.R`.
