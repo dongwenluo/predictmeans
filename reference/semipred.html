@@ -152,8 +152,9 @@ for both); <code>trans = I</code> keeps the model scale.</p></dd>
 <dd><p>For back-transformed curves, as in <code><a href="covariatemeans.html">covariatemeans</a></code>: by default a curve is the
 back-transformed fitted value (the median for a transformed response, a typical cluster for a GLMM);
 <code>bias_adjust = TRUE</code> gives the mean of the response, over the residual variance (transformed response) and
-the variances of the random intercepts other than the smooths (the smooths' random effects are the curves
-themselves), or <code>sigma^2</code>.</p></dd>
+the random effects other than the smooths (the smooths' random effects are the curves themselves), at each
+point: random intercepts, slopes and random curves <code>(s(x) | g)</code> add \(z'\Sigma z\) for the point's
+random-effect design \(z\); or <code>sigma^2</code>.</p></dd>
 
 
 <dt id="arg-mean-type">mean_type<a class="anchor" aria-label="anchor" href="#arg-mean-type"></a></dt>
@@ -197,14 +198,18 @@ session, draws it; so does <code>plot_args = list(plotord = )</code>.</p></dd>
 <dd><p><code>"pointwise"</code> (the default) or <code>"simultaneous"</code>: simultaneous confidence bands over the
 whole curve(s) instead of pointwise limits; the critical value is the <code>1 - level</code> quantile of the largest
 standardised deviation over the predicted points, from 10000 draws of the estimates' distribution (Ruppert,
-Wand and Carroll, 2003); for gaussian fits a multivariate t with the df of each point (Details). The same argument as in <code><a href="covariatemeans.html">covariatemeans</a></code>, where lines of a parametric
-model use Scheffe's critical value instead; for smooths that would be far too wide.</p></dd>
+Wand and Carroll, 2003); for gaussian fits a multivariate t with the df of each point (Details). The band is
+simultaneous over the predicted points (the grid or <code>at</code>, jointly over all curves; with <code>contr</code> over
+the points of the difference), not over the continuum between them: a finer grid gives a slightly wider band.
+<code>settings$band_points</code> holds the number of points. The same argument as in <code><a href="covariatemeans.html">covariatemeans</a></code>,
+where lines of a parametric model use Scheffe's critical value instead (over the whole line); for smooths that
+would be far too wide.</p></dd>
 
 
 <dt id="arg-unconditional">unconditional<a class="anchor" aria-label="anchor" href="#arg-unconditional"></a></dt>
 <dd><p>If <code>TRUE</code>, the covariance of the coefficients includes the uncertainty of the
-smoothing parameters (the variances of the smooth terms), as mgcv's <code>unconditional = TRUE</code>: the first-order
-correction \(J V_\theta J'\) is added, \(J\) the derivative of the estimated coefficients in the variance
+smoothing parameters (the variances of the smooth terms): the first-order correction \(J V_\theta J'\) is
+added (mgcv's <code>unconditional = TRUE</code> also adds a second-order term, so its SEs can be slightly larger), \(J\) the derivative of the estimated coefficients in the variance
 parameters and \(V_\theta\) the covariance of their estimates (from the Hessian of the deviance; for
 <code><a href="semireg_tmb.html">semireg_tmb()</a></code> fits TMB's joint precision of all parameters). The default (<code>NULL</code>) is <code>TRUE</code>
 for generalized models and <code>FALSE</code> for gaussian ones: in a simulation of the difference between two curves

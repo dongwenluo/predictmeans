@@ -205,12 +205,20 @@ covariatemeans(model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL
   mean of the response instead (for a mixed model: averaged over the
   clusters), computed over the variation on the model scale: the
   residual variance for a transformed response plus the variances of the
-  random intercepts, or `sigma^2` when `sigma` is given (needed with
-  random slopes). It is exact (for a log the factor \\exp(\sigma^2/2)\\,
-  for a square root \\+ \sigma^2\\); `"taylor"` is the second-order
-  formula of emmeans. Use it for totals and expected amounts; ratios and
-  tests do not need it. The limits treat the variance as known. With
-  `contr` the response-scale difference is that of the adjusted lines.
+  random intercepts, plus for random slopes of `glmer` and `glmmTMB`
+  fits \\z'\Sigma z\\ at each point of the line (\\z = (1, x)\\ for
+  `(1 + x | g)`; also glmmTMB's `us()`, `ar1()`, ... terms), or
+  `sigma^2` when `sigma` is given (needed with random slopes of `lme`
+  fits, glmmTMB's `ou()`, [`exp()`](https://rdrr.io/r/base/Log.html),
+  `gau()`, `mat()` terms and slope variables not in the fixed part). It
+  is exact (for a log the factor \\exp(\sigma^2/2)\\, for a square root
+  \\+ \sigma^2\\); `"taylor"` is the second-order formula of emmeans.
+  Use it for totals and expected amounts; ratios and tests do not need
+  it while the SD is the same for all points (with random slopes it is
+  not: the ratio of two adjusted lines then differs from `ratio`, the
+  ratio of a typical cluster). The SD is in `settings$bias_adjust`. The
+  limits treat the variance as known. With `contr` the response-scale
+  difference is that of the adjusted lines.
 
 ## Value
 

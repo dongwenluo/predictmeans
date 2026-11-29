@@ -119,9 +119,11 @@ semipred(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL, at=NULL,
   by default a curve is the back-transformed fitted value (the median
   for a transformed response, a typical cluster for a GLMM);
   `bias_adjust = TRUE` gives the mean of the response, over the residual
-  variance (transformed response) and the variances of the random
-  intercepts other than the smooths (the smooths' random effects are the
-  curves themselves), or `sigma^2`.
+  variance (transformed response) and the random effects other than the
+  smooths (the smooths' random effects are the curves themselves), at
+  each point: random intercepts, slopes and random curves `(s(x) | g)`
+  add \\z'\Sigma z\\ for the point's random-effect design \\z\\; or
+  `sigma^2`.
 
 - mean_type:
 
@@ -181,17 +183,22 @@ semipred(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL, at=NULL,
   standardised deviation over the predicted points, from 10000 draws of
   the estimates' distribution (Ruppert, Wand and Carroll, 2003); for
   gaussian fits a multivariate t with the df of each point (Details).
-  The same argument as in
+  The band is simultaneous over the predicted points (the grid or `at`,
+  jointly over all curves; with `contr` over the points of the
+  difference), not over the continuum between them: a finer grid gives a
+  slightly wider band. `settings$band_points` holds the number of
+  points. The same argument as in
   [`covariatemeans`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
-  where lines of a parametric model use Scheffe's critical value
-  instead; for smooths that would be far too wide.
+  where lines of a parametric model use Scheffe's critical value instead
+  (over the whole line); for smooths that would be far too wide.
 
 - unconditional:
 
   If `TRUE`, the covariance of the coefficients includes the uncertainty
-  of the smoothing parameters (the variances of the smooth terms), as
-  mgcv's `unconditional = TRUE`: the first-order correction \\J
-  V\_\theta J'\\ is added, \\J\\ the derivative of the estimated
+  of the smoothing parameters (the variances of the smooth terms): the
+  first-order correction \\J V\_\theta J'\\ is added (mgcv's
+  `unconditional = TRUE` also adds a second-order term, so its SEs can
+  be slightly larger), \\J\\ the derivative of the estimated
   coefficients in the variance parameters and \\V\_\theta\\ the
   covariance of their estimates (from the Hessian of the deviance; for
   [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)

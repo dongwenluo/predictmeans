@@ -439,8 +439,15 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
   With `bias_adjust = TRUE`: the SD to adjust for. The default is the
   square root of the summed random-intercept variances (`glmer`,
   `glmmTMB`, `lme`), plus the residual variance for a transformed
-  response of a linear (mixed) model; models with random slopes need it
-  given.
+  response of a linear (mixed) model. Random slopes of `glmer` and
+  `glmmTMB` fits add \\z'\Sigma z\\ for the mean's random-effect design
+  \\z\\ (e.g. \\(1, \bar x)\\ for `(1 + x | g)`), so the SD can differ
+  between means (the settings then hold one per mean); so do glmmTMB's
+  `us()`, [`diag()`](https://rdrr.io/r/base/diag.html), `ar1()`, `cs()`
+  and `rr()` terms. Give `sigma` for random slopes of `lme` fits,
+  glmmTMB's `ou()`, [`exp()`](https://rdrr.io/r/base/Log.html), `gau()`
+  and `mat()` terms, a slope variable that is not in the fixed part (not
+  in the reference grid), or to choose the components to average over.
 
 - average:
 

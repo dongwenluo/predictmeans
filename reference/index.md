@@ -116,6 +116,8 @@ differences and derivatives.
   : Tests for a Semi-Parametric Model
 - [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
   : Predicted Curves and Surfaces of a Semiparametric Model
+- [`predict(`*`<semireg>`*`)`](https://dongwenluo.github.io/predictmeans/reference/predict.semireg.md)
+  : Predictions from a semireg fit
 - [`semiboundary()`](https://dongwenluo.github.io/predictmeans/reference/semiboundary.md)
   : Boundary of the region covered by two-dimensional data
 

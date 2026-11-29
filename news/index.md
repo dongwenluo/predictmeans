@@ -629,6 +629,41 @@ shows 1.1.1 and 2.0 code side by side.
 
 #### Semiparametric models
 
+- [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  help: the smoothing-parameter correction is first-order (mgcv also
+  adds a second-order term), and a simultaneous band holds over the
+  predicted points only; their number is in `settings$band_points`.
+
+- `bias_adjust = TRUE` now averages over random slopes and random curves
+  (`glmer`, `glmmTMB`,
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)):
+  each mean or curve point gets the variance of its own random part, z’
+  Sigma z (before: a stop asking for `sigma`), also for slopes on
+  `scale(x)`, `poly(x, 2)` or `ns(x)` (the fit’s centring, coefficients
+  and knots). The SD used is in `settings$bias_adjust` of
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
+  [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
+  and
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  (one per mean when it differs; then an advice line says the pairs’
+  ratio is a typical cluster’s). Checked against closed forms,
+  [`integrate()`](https://rdrr.io/r/stats/integrate.html) and lme4’s own
+  random-effect design.
+
+- [`predict()`](https://rdrr.io/r/stats/predict.html) for
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  and
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fits: population predictions at new data (fixed effects and smooths,
+  other random effects at zero), on the link or response scale, with SEs
+  (the smoothing-parameter correction as in
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)),
+  or the prediction matrix (`type = "lpmatrix"`). Equal to
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  at its points; for a gaussian fit equal to
+  [`mgcv::predict.gam()`](https://rdrr.io/pkg/mgcv/man/predict.gam.html)
+  of the same model.
+
 - New spatial spline bases for
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   ([`?spatial_splines`](https://dongwenluo.github.io/predictmeans/reference/spatial_splines.md)):
@@ -648,6 +683,7 @@ shows 1.1.1 and 2.0 code side by side.
   named by it (`s_col_row_smooth_col`, …). Slopes (`semipred(deriv = )`)
   are one-sided at the ends of the grid; `lvis` has none (piecewise
   linear).
+
 - [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   stops for two smooths of the same covariates and `by`
   (`s(u) + s(u, k = 5)`), whose variances are not identified (mgcv only
@@ -656,6 +692,7 @@ shows 1.1.1 and 2.0 code side by side.
   residual’s), and keeps lme4’s checks of the model’s own random terms
   next to bases wider than the data. `subset` takes negative indices and
   row names, as [`lm()`](https://rdrr.io/r/stats/lm.html).
+
 - Smooths in the formula of
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   and
@@ -663,11 +700,13 @@ shows 1.1.1 and 2.0 code side by side.
   mgcv bases, `by =`, `s(x, f)` and `s(x, f1*f2)` deviation curves,
   `bs = "os"`, `bs = "ztps"`, `bs = "user"`, `t2()` tensor products,
   random curves `(s(x) | g)`, glmmTMB covariance structures.
+
 - [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md):
   simultaneous bands, `deriv = 1, 2`, curve differences with a test,
   `bias_adjust`, `boundary`;
   [`semiboundary()`](https://dongwenluo.github.io/predictmeans/reference/semiboundary.md)
   for two-dimensional data.
+
 - [`anova()`](https://rdrr.io/r/stats/anova.html) of
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   fits with tests of smooth variances;
@@ -675,6 +714,7 @@ shows 1.1.1 and 2.0 code side by side.
   on
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   fits.
+
 - Fits print a short account of the smooth terms;
   [`coef()`](https://rdrr.io/r/stats/coef.html),
   [`vcov()`](https://rdrr.io/r/stats/vcov.html),
@@ -751,6 +791,16 @@ shows 1.1.1 and 2.0 code side by side.
   Wand’s examples.
 
 ### Bug fixes
+
+- [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  of a
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  or
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fit ignored `trans`, `bias_adjust` and `sigma` without a word. They
+  are now used, as in
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md);
+  `average = "response"` stops (not yet available for these fits).
 
 - Estimability checks (means, their pairs, empty-cell contrasts, slopes)
   no longer depend on the units of a covariate: with a site mean in

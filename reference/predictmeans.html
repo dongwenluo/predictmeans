@@ -380,7 +380,12 @@ latent means and pairs are not changed.</p></dd>
 <dt id="arg-sigma">sigma<a class="anchor" aria-label="anchor" href="#arg-sigma"></a></dt>
 <dd><p>With <code>bias_adjust = TRUE</code>: the SD to adjust for. The default is the square root of the summed
 random-intercept variances (<code>glmer</code>, <code>glmmTMB</code>, <code>lme</code>), plus the residual variance for a
-transformed response of a linear (mixed) model; models with random slopes need it given.</p></dd>
+transformed response of a linear (mixed) model. Random slopes of <code>glmer</code> and <code>glmmTMB</code> fits add
+\(z'\Sigma z\) for the mean's random-effect design \(z\) (e.g. \((1, \bar x)\) for <code>(1 + x | g)</code>),
+so the SD can differ between means (the settings then hold one per mean); so do glmmTMB's <code>us()</code>,
+<code><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag()</a></code>, <code>ar1()</code>, <code>cs()</code> and <code>rr()</code> terms. Give <code>sigma</code> for random slopes of
+<code>lme</code> fits, glmmTMB's <code>ou()</code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code>, <code>gau()</code> and <code>mat()</code> terms, a slope variable
+that is not in the fixed part (not in the reference grid), or to choose the components to average over.</p></dd>
 
 
 <dt id="arg-average">average<a class="anchor" aria-label="anchor" href="#arg-average"></a></dt>

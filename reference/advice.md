@@ -93,6 +93,7 @@ A data frame with columns `id` (stable, listed below), `level`
 | `variance_test_boundary` | varcomp | how to test a variance against zero (`test = TRUE`) |
 | `ranef_conditional_fixed` | se_ranef | conditional SEs of a random term that contains a fixed factor |
 | `smooth_linear` | semireg | a smooth with variance 0 (its unpenalised part only) |
+| `bias_ratio` | predictmeans, covariatemeans, semipred | bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means |
 | `not_converged` | semireg | the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite with no variance at zero; the remedy fits the engine |
 | `inference_fallback` | semipred | the smoothing-parameter correction or Satterthwaite df were not available (what was used instead) |
 | `extrapolation` | semipred, covariatemeans, pm_slopes | predictions beyond the range of the data |

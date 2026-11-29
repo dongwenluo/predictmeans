@@ -215,11 +215,15 @@ session, draws it as 1.x did; <code>plot_args = list(plotord = )</code> also dra
 for a transformed response (the geometric mean for a log), and the response of a typical cluster (random effects
 at zero) for a generalized linear mixed model. <code>bias_adjust = TRUE</code> gives the mean of the response
 instead (for a mixed model: averaged over the clusters), computed over the variation on the model scale:
-the residual variance for a transformed response plus the variances of the random intercepts, or
-<code>sigma^2</code> when <code>sigma</code> is given (needed with random slopes). It is exact (for a log the factor
+the residual variance for a transformed response plus the variances of the random intercepts, plus for random
+slopes of <code>glmer</code> and <code>glmmTMB</code> fits \(z'\Sigma z\) at each point of the line (\(z = (1, x)\)
+for <code>(1 + x | g)</code>; also glmmTMB's <code>us()</code>, <code>ar1()</code>, ... terms), or <code>sigma^2</code> when
+<code>sigma</code> is given (needed with random slopes of <code>lme</code> fits, glmmTMB's <code>ou()</code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code>,
+<code>gau()</code>, <code>mat()</code> terms and slope variables not in the fixed part). It is exact (for a log the factor
 \(exp(\sigma^2/2)\), for a square root \(+ \sigma^2\)); <code>"taylor"</code> is the second-order formula of
-emmeans. Use it for totals and expected amounts; ratios and tests do not need it. The limits treat the
-variance as known. With <code>contr</code> the response-scale difference is that of the adjusted lines.</p></dd>
+emmeans. Use it for totals and expected amounts; ratios and tests do not need it while the SD is the same for
+all points (with random slopes it is not: the ratio of two adjusted lines then differs from <code>ratio</code>, the
+ratio of a typical cluster). The SD is in <code>settings$bias_adjust</code>. The limits treat the variance as known. With <code>contr</code> the response-scale difference is that of the adjusted lines.</p></dd>
 
 </dl></div>
     <div class="section level2">
