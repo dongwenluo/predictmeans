@@ -3552,3 +3552,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   no line when a variance is at zero (`smooth_linear`/`singular_fit` say it), else `glmmTMBControl(optimizer =
   optim, optArgs = list(method = "BFGS"))`. The repeated "check (convergence: ..." wording is gone. Snapshots
   unchanged. Test: `test-semireg-engine.R`.
+* 2026-11-29 (block 2 review, finding 5): lvis/pspline2d penalties sparse only while semireg builds its smooths
+  (`pm_psp_state$sparse`, set by `pm_sm_build()`), dense otherwise, so a plain `mgcv::gam(..., bs = "pspline2d")`
+  fits again (it failed with "argument 1 is not a vector" after the sparse change; REML 17.26 / 24.51 as before).
+  Snapshots unchanged. Test: `test-genstat-grid.R`.

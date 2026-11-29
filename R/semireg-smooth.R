@@ -186,6 +186,10 @@ pm_sm_derive <- function(data, derived, levels = NULL) {
 ## data, for each block the smooths it comes from with the linear maps, the
 ## derived 'by' factors), vars (variables of the smooths)).
 pm_sm_build <- function(sp, data) {
+  # lvis/pspline2d penalties sparse here (R/semireg-spatial.R)
+  old_sparse <- pm_psp_state$sparse
+  pm_psp_state$sparse <- TRUE
+  on.exit(pm_psp_state$sparse <- old_sparse, add = TRUE)
   gd <- pm_sm_derive(data, sp$derived)
   lev <- lapply(sp$derived, function(x) NULL)
   for (nm in names(sp$derived)) lev[[nm]] <- levels(gd[[nm]])

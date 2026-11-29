@@ -321,3 +321,17 @@ test_that("coordinate units and degenerate smooths (cases from the outside splin
   dl <- expand.grid(x = 1:6 + 5e5, w = 1:5 + 5e6, r = 1:4); dl$y <- rnorm(nrow(dl))
   expect_error(semireg(y ~ s(x, w, bs = "pspline2d"), data = dl), "far from 0.*centre them")
 })
+
+test_that("lvis and pspline2d also work in a plain mgcv::gam() (dense penalties there, sparse in semireg)", {
+  set.seed(541)
+  d <- expand.grid(a = 1:6, b = 1:5)
+  d$y <- sin(d$a) * cos(d$b) + rnorm(30, sd = 0.2)
+  g <- mgcv::gam(y ~ s(a, b, bs = "pspline2d", xt = list(nseg = c(3, 3))), data = d, method = "REML")
+  expect_equal(g$gcv.ubre[[1]], 17.26352, tolerance = 1e-5)      # REML of the 2.0 build before sparse penalties
+  expect_true(is.matrix(g$smooth[[1]]$S[[1]]))
+  g2 <- mgcv::gam(y ~ s(a, bs = "lvis", xt = list(nseg = 3)), data = d, method = "REML")
+  expect_equal(g2$gcv.ubre[[1]], 24.50768, tolerance = 1e-5)
+  sp <- predictmeans:::pm_sm_parse(y ~ s(a, b, bs = "pspline2d", xt = list(nseg = c(3, 3))), d)
+  expect_s4_class(predictmeans:::pm_sm_build(sp, d)$smooths$sms[[1]]$S[[1]], "diagonalMatrix")
+  expect_false(predictmeans:::pm_psp_state$sparse)
+})
