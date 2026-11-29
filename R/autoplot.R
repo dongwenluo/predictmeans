@@ -494,7 +494,7 @@ print.summary.predictmeans <- function(x, ...) {
   fmt <- function(v) format(signif(v, x$digits))
   conf <- paste0((1 - s$level) * 100, "%")
   cat("Predicted means for '", s$modelterm, "' (", s$model_class, " model; df: ", s$df_method,
-      if (isTRUE(s$vcov_adjust)) ", Kenward-Roger adjusted SEs" else "",
+      if (isTRUE(s$vcov_adjust) && !identical(s$model_class, "semireg")) ", Kenward-Roger adjusted SEs" else "",
       if (!is.null(s$vcov) && !identical(s$vcov, "model")) paste0(", covariance: ", s$vcov) else "", ")\n", sep = "")
   cat("Confidence limits: ", conf, if (identical(s$df_method, "permutation"))
     " (the model's t limits of each mean; the permutation tests are of the comparisons)", "\n", sep = "")
@@ -510,6 +510,7 @@ print.summary.predictmeans <- function(x, ...) {
   cat("\n")
   if (!is.null(x$probs)) {
     cat(if (identical(attr(x$probs, "what"), "mean_class")) "Mean class" else "Class probabilities",
+        if (isTRUE(attr(x$probs, "population_average"))) " averaged over the random effects",
         " at each mean (delta-method SEs):\n", sep = "")
     print(x$probs, row.names = FALSE, digits = x$digits)
     cat("\n")

@@ -32,6 +32,10 @@ means include the smooth terms (as \code{\link{semipred}}), at the covariates' m
 tests with Satterthwaite df for the combination of fixed and smooth coefficients (the means include the smooths'
 random effects; SAS gives such df to estimates that involve random effects), from the design's variance
 components and the residual with the smoothing parameters held at their estimates (as \code{\link{semipred}});
+pairs that are contrasts of the fixed effects only (the smooths cancel) get the Kenward-Roger adjusted SEs and
+df of the REML mixed model, as an \code{lmer} fit, each such pair whatever the others (\code{vcov_adjust =
+FALSE}: unadjusted, Satterthwaite; \code{vcov()} of the result is the means' unadjusted covariance;
+\code{semipred()} differences of curves, which use the smooths, keep Satterthwaite);
 for generalized fits the inner-outer df of the design's strata (the GLMM default; normal-based without random
 terms besides the smooths).}
 
@@ -142,7 +146,8 @@ smooths. See \code{\link{Kmatrix}}.}
 \item{vcov_adjust}{For models fitted by REML (\code{lmer}, \code{lme}, \code{gls}) with Kenward-Roger df: if \code{TRUE} (the default), standard errors use the Kenward-Roger
 adjusted covariance matrix of the fixed effects, as SAS \code{DDFM=KR} and \pkg{emmeans} do, to go with the
 Kenward-Roger degrees of freedom. \code{FALSE} uses the unadjusted covariance and reproduces results of
-predictmeans 1.x. It has no effect for other models.}
+predictmeans 1.x. For gaussian \code{semireg} fits it applies to the pairs (fixed-effect contrasts). It has no
+effect for other models.}
 
 \item{weights}{Passed to \code{\link{Kmatrix}}: how the cells of the factors that are not in \code{modelterm} are weighted when averaging over them:
 \code{"equal"} (the default; equal weights), \code{"proportional"} (weights proportional to the frequencies of
@@ -206,7 +211,14 @@ effects at which each effect varies, \pkg{nlme}'s rule (Pinheiro and Bates 2000)
 extended to crossed random effects; a contrast gets the smallest df of the coefficients it uses, and the means of a
 term the df of the term. In simulations it rejected 6-8\% of true hypotheses for effects that vary between
 clusters, where the residual df (\code{"residual"}, predictmeans 1.x) rejected 8-15\%; \code{bootmodels()} is
-the check with few clusters. \code{"containment"} and \code{"between-within"} are also available for \code{glmer},
+the check with few clusters. Within clusters the cases count: the trials of aggregated binomial data and the
+case weights of \code{clmm} (\code{settings$df_cases}), so aggregated data and one row per case get the same
+df (counting rows rejected 0-2.6\% in simulations, counting trials 3.7-4.3\%). Trials assume binomial
+variation within clusters: with overdispersion the model leaves out they were too liberal (9.25\%, rows
+3.5\%). Count rows (\code{options(predictmeans.inner_outer_count = "rows")}, conservative) or add an
+observation-level random effect (\code{(1 | obs)}, whose df count rows) when the trials of a row are not
+independent (plants in a pot, animals in a pen) or the fit's Pearson test suggests overdispersion; the advice
+\code{overdispersion_trials} says so for the fit (p < 0.2). \code{"containment"} and \code{"between-within"} are also available for \code{glmer},
 and \code{"inner-outer"} for \code{lmer} and \code{lme}.
 \code{glm} models with a known dispersion (Poisson, binomial, negative binomial) get z tests
 (\code{"asymptotic (z)"}), as \pkg{emmeans} and SAS GLIMMIX; \code{"residual"} gives the t tests with the
@@ -237,7 +249,10 @@ Gauss-Hermite quadrature: \eqn{\exp(\eta + \sigma^2/2)} for a log, \eqn{\eta^2 +
 root. \code{"taylor"} gives the second-order approximation \eqn{h(\eta) + \sigma^2 h''(\eta)/2} (emmeans'
 \code{bias.adjust}), which is too low for a log when \eqn{\sigma} is large and off for a logit. The
 response-scale SEs follow by the delta method. \code{FALSE} (the default): the back-transformed mean is that
-of a unit with all random effects zero, or the median for a transformed response.}
+of a unit with all random effects zero, or the median for a transformed response. For \code{clmm} fits with
+\code{mean_type = "prob"} or \code{"mean_class"}, \code{TRUE} gives the class probabilities averaged over the
+random intercepts (population average; SEs include the random-effect variances; random slopes stop); the
+latent means and pairs are not changed.}
 
 \item{sigma}{With \code{bias_adjust = TRUE}: the SD to adjust for. The default is the square root of the summed
 random-intercept variances (\code{glmer}, \code{glmmTMB}, \code{lme}), plus the residual variance for a
@@ -264,16 +279,20 @@ stay on the link scale.}
   the observed one, so they differ slightly for the same model), whose
   means are on the latent scale, \eqn{x'\beta} minus the mean cut point (emmeans' \code{mode = "latent"});
   a difference (logit link) is the log odds ratio of a higher class, \eqn{\log[P(Y > j)/P(Y \le j)]}, the same at
-  every cut point \eqn{j}; all tests are on this scale (z tests). \code{trans}, \code{bias_adjust}, \code{sigma},
-  \code{vcov} and \code{permlist} are not available for these models.
+  every cut point \eqn{j}; all tests are on this scale (z tests). \code{trans}, \code{sigma} and \code{vcov} are not
+  available for these models; \code{bias_adjust} only for \code{clmm} class probabilities (population
+  averages; see \code{bias_adjust}) and \code{permlist} only for \code{clmm}, from \code{\link{bootmodels}}
+  (bootstrap p-values of the latent pairs).
   \code{"prob"} adds \code{probs}: the probability of each class at each mean, \code{"mean_class"} the expected
   class \eqn{\sum_j j P(Y = j)} (classes taken as equally spaced), each with delta-method SEs and limits
   (on the logit scale, so they stay within 0 to 1 and 1 to J). Means over other factors are averaged on the latent scale and then
   transformed; emmeans averages the probabilities instead (the same for the cells of the model).
 
-  Fits without a single latent scale, \code{nnet::multinom}, \code{VGAM::vglm} with \code{multinomial} and
-  ordinal vglm families whose slopes are not parallel (\code{parallel = FALSE}, or partly), have one linear
-  predictor per class, so each mean is a vector: the class (or predictor) becomes a factor of the means,
+  Fits without a single latent scale, \code{nnet::multinom}, \code{VGAM::vglm} with \code{multinomial},
+  ordinal vglm families whose slopes are not parallel (\code{parallel = FALSE}, or partly) and
+  \code{ordinal::clm} with nominal or scale effects (\code{nominal = }, \code{scale = }; \code{"link"} not with
+  scale effects, whose predictors are not linear in the coefficients), have one linear predictor per class, so
+  each mean is a vector: the class (or predictor) becomes a factor of the means,
   named after the response (\code{"predictor"} for \code{"link"}), and the pairs are within each class (an
   \code{atvar}; pairs of two classes are left out). \code{"prob"} (their default): the probability of each
   class on the logit scale, back-transformed in \code{response} with limits inside 0 to 1; pairs are log odds

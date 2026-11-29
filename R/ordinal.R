@@ -46,27 +46,45 @@ pm_ord_parts <- function(model) {
     if (inherits(model, "clmm") && !is.null(model$call$nominal)) {
       stop("clmm() does not fit nominal effects: it ignored 'nominal ='; refit without it.", call. = FALSE)
     }
-    if (length(model$nom.terms) || length(model$S.terms) || length(model$zeta)) {
-      stop("predictmeans handles clm fits with location effects only; nominal and scale effects ",
-           "(nominal = , scale = ) are not supported.", call. = FALSE)
-    }
-    if (!is.null(model$lambda) || model$link %in% c("Aranda-Ordaz", "log-gamma")) {
-      stop("The ", model$link, " link has an estimated parameter (lambda), which the standard errors would treat as ",
-           "known; use a logit, probit, cloglog, loglog or cauchit link.", call. = FALSE)
-    }
+    pm_clm_link_check(model)
     b <- model$beta
     alpha <- model$alpha
     J <- model$tJac
     link <- model$link
     lev <- model$y.levels
   }
-  V <- stats::vcov(model)
+  V <- pm_ord_vcov(model)
   nm <- c(names(b)[!is.na(b)], names(alpha))
   if (is.null(V) || anyNA(V) || !all(nm %in% rownames(V))) {
     stop("The ", class(model)[1], " fit has no usable covariance matrix of its coefficients.", call. = FALSE)
   }
   list(b = b, alpha = alpha, J = J, V = V[nm, nm, drop = FALSE], link = link, levels = lev, sb = 1, st = -1,
        family = "cumulative", probs = NULL)
+}
+
+## vcov() of an ordinal fit. A clmm whose random-effect SD is estimated at 0
+## on ordinal's log-SD route has a Hessian with a zero row (the SD), and
+## vcov() stops; the covariance of the other parameters is then the inverse
+## of their block, the SD treated as known (as ordinal does on its other
+## route, where SDs at 0 are left out); attribute "sd_fixed".
+pm_ord_vcov <- function(model) {
+  V <- tryCatch(stats::vcov(model), error = function(e) e)
+  if (!inherits(V, "error")) return(V)
+  sd <- if (inherits(model, "clmm")) vapply(model$ST, function(m) as.matrix(m)[1, 1], numeric(1))
+  H <- model$Hessian
+  st <- grepl("^ST[0-9]+$", rownames(H))
+  if (is.null(sd) || !any(sd <= 1e-3) || !any(st)) stop(conditionMessage(V), call. = FALSE)
+  out <- tryCatch(solve(H[!st, !st, drop = FALSE]), error = function(e) NULL)
+  if (is.null(out)) stop(conditionMessage(V), call. = FALSE)
+  structure(out, sd_fixed = TRUE)
+}
+
+## Links with an estimated parameter stop (clm).
+pm_clm_link_check <- function(model) {
+  if (!is.null(model$lambda) || model$link %in% c("Aranda-Ordaz", "log-gamma")) {
+    stop("The ", model$link, " link has an estimated parameter (lambda), which the standard errors would treat as ",
+         "known; use a logit, probit, cloglog, loglog or cauchit link.", call. = FALSE)
+  }
 }
 
 ## The parts of a vglm fit (B3a): ordinal families with parallel = TRUE only.
@@ -135,7 +153,10 @@ pm_ord_vglm_link <- function(fi) {
 pm_ord_check <- function(model, trans = NULL, bias_adjust = FALSE, sigma = NULL, vcov = NULL, permlist = NULL) {
   pm_ord_parts(model)
   pm_class_opt_stop(model, paste0("the means are on the latent scale; for the class scale use mean_type = \"prob\" ",
-                                  "or \"mean_class\" in predictmeans()"), trans, bias_adjust, sigma, vcov, permlist)
+                                  "or \"mean_class\" in predictmeans()",
+                                  if (inherits(model, "clmm") && !isFALSE(bias_adjust))
+                                    ", where bias_adjust = TRUE gives population-average class probabilities"),
+                    trans, bias_adjust, sigma, vcov, permlist)
   invisible(TRUE)
 }
 
@@ -231,15 +252,100 @@ pm_df_rule.vglm <- pm_df_rule.polr
 ## probabilities on the logit scale (they stay in (0, 1)), the mean class on
 ## its own scale. emmeans' mode = "prob" / "mean.class" give the same values
 ## for the cells of the model (they average probabilities over other factors).
-pm_ord_class <- function(model, K, what = c("prob", "mean_class"), conf_level = 0.95) {
+## The distribution function F of a cumulative link and its density.
+pm_ord_link_fd <- function(link) {
+  switch(link, logistic = , logit = list(stats::plogis, stats::dlogis),
+         probit = list(stats::pnorm, stats::dnorm),
+         cloglog = list(function(x) 1 - exp(-exp(x)), function(x) exp(x - exp(x))),
+         loglog = list(function(x) exp(-exp(-x)), function(x) exp(-x - exp(-x))),
+         cauchit = list(stats::pcauchy, stats::dcauchy),
+         stop("link '", link, "' is not supported.", call. = FALSE))
+}
+
+## Population-average class probabilities of a clmm (B4 G2, dev/review-b4.md):
+## P(Y <= j | x) = E F(z - s U), z = theta_j - x'b, U ~ N(0, 1), s^2 the sum of
+## the random-intercept variances (z' Sigma z for intercepts: one normal
+## number, so one integral; pm_ord_pop_int(): a 60-node Gauss-Hermite rule for
+## s <= 0.5, integrate() split where z - s u = 0 above, where a fixed rule was
+## off by up to 5e-3 at s = 5 for cloglog), with its derivatives in z and s. Returns s, its gradient in the
+## random-effect parameters of vcov() (named), which are log SDs for one
+## random intercept fitted the default way and SDs otherwise (decided from the
+## optimiser's values, model$optRes$par); SDs at 0 (below 1e-3, left out of
+## vcov() by ordinal) are fixed; V, the covariance of (alpha, b, those
+## parameters). Random slopes (any term other than an intercept) stop: the
+## variance then depends on the covariate values.
+pm_ord_pop <- function(model) {
+  if (!pm_ord_intercepts_only(model)) {
+    stop("Population-average probabilities (bias_adjust = TRUE) are available for random intercepts; this clmm ",
+         "has random slopes, whose variance depends on the covariate values. Use bias_adjust = FALSE (a typical ",
+         "subject).", call. = FALSE)
+  }
+  sd <- vapply(model$ST, function(m) as.matrix(m)[1, 1], numeric(1))
+  s <- sqrt(sum(sd^2))
+  par <- utils::tail(as.vector(model$optRes$par), length(sd))
+  logsd <- length(par) == length(sd) && all(abs(par - log(pmax(sd, 1e-300))) < abs(par - sd))
+  V <- pm_ord_vcov(model)
+  free <- sd > 1e-3 | (logsd & !isTRUE(attr(V, "sd_fixed")))
+  stn <- grep("^ST[0-9]+$", rownames(V), value = TRUE)
+  if (length(stn) != sum(free)) stop("internal: the random-effect parameters of the clmm fit are not matched.",
+                                     call. = FALSE)
+  ds <- if (s > 0) (sd / s * if (logsd) sd else 1)[free] else rep(0, sum(free))
+  list(s = s, ds = stats::setNames(ds, stn), V = V)
+}
+
+## TRUE when every random term of a clmm is an intercept, (1 | g) (a scalar
+## term (0 + x | g) has a 1 x 1 ST too, but its variance depends on x).
+pm_ord_intercepts_only <- function(model) {
+  f <- stats::formula(model)
+  bars <- pm_plain_bars(f, pm_special_terms(f))
+  all(vapply(bars, function(b) identical(deparse(b[[2]]), "1"), logical(1)))
+}
+
+## Gauss-Hermite rule for a standard normal (Golub-Welsch): E g(U) = sum w g(x).
+pm_gh_rule <- function(n = 60) {
+  k <- seq_len(n - 1)
+  J <- matrix(0, n, n)
+  J[cbind(k, k + 1)] <- J[cbind(k + 1, k)] <- sqrt(k)
+  e <- eigen(J, symmetric = TRUE)
+  list(x = e$values, w = e$vectors[1, ]^2)
+}
+
+## E F(z - s U), E f(z - s U) and d/ds E F(z - s U) = -E[U f(z - s U)] for
+## each z (Fd: the link's distribution function and density).
+pm_ord_pop_int <- function(z, s, Fd) {
+  if (s <= 0) return(list(F = Fd[[1]](z), f = Fd[[2]](z), ds = rep(0, length(z))))
+  if (s <= 0.5) {
+    # a small SD: the integrand is smooth, and a 60-node Gauss-Hermite rule is accurate to 2e-13 for every link
+    # (integrate() can stop with "roundoff error" there)
+    gh <- pm_gh_rule(60)
+    A <- outer(z, s * gh$x, "-")
+    return(list(F = drop(Fd[[1]](A) %*% gh$w), f = drop(Fd[[2]](A) %*% gh$w),
+                ds = -drop(Fd[[2]](A) %*% (gh$w * gh$x))))
+  }
+  # over |u| <= 12 (the normal tail beyond is below 1e-32), split where z - s u = 0 when that is inside (the
+  # step of F and the peak of f; with a small s it is outside and the integrand is smooth)
+  one <- function(g, z0) {
+    u0 <- z0 / s
+    br <- c(-12, if (abs(u0) < 12) u0, 12)
+    sum(vapply(seq_len(length(br) - 1), function(i) stats::integrate(function(u) g(u) * stats::dnorm(u), br[i], br[i + 1],
+                                                                     rel.tol = 1e-11, abs.tol = 1e-15,
+                                                                     subdivisions = 500L)$value, 0))
+  }
+  out <- lapply(z, function(z0) c(one(function(u) Fd[[1]](z0 - s * u), z0), one(function(u) Fd[[2]](z0 - s * u), z0),
+                                   -one(function(u) u * Fd[[2]](z0 - s * u), z0)))
+  out <- matrix(unlist(out), 3)
+  list(F = out[1, ], f = out[2, ], ds = out[3, ])
+}
+
+pm_ord_class <- function(model, K, what = c("prob", "mean_class"), conf_level = 0.95, pop = FALSE) {
   what <- match.arg(what)
   p <- pm_ord_parts(model)
-  Fd <- if (is.null(p$probs)) switch(p$link, logistic = , logit = list(stats::plogis, stats::dlogis),
-               probit = list(stats::pnorm, stats::dnorm),
-               cloglog = list(function(x) 1 - exp(-exp(x)), function(x) exp(x - exp(x))),
-               loglog = list(function(x) exp(-exp(-x)), function(x) exp(-x - exp(-x))),
-               cauchit = list(stats::pcauchy, stats::dcauchy),
-               stop("link '", p$link, "' is not supported.", call. = FALSE))
+  if (pop) {                                     # population average: (b, alpha) and the random-effect SDs
+    pp <- pm_ord_pop(model)
+    nm <- c(rownames(p$V), names(pp$ds))
+    p$V <- pp$V[nm, nm, drop = FALSE]
+  }
+  Fd <- if (is.null(p$probs)) pm_ord_link_fd(p$link)
   be <- p$b[!is.na(p$b)]
   X <- as.matrix(K)[, names(be), drop = FALSE]
   th <- as.vector(p$J %*% p$alpha)
@@ -250,10 +356,18 @@ pm_ord_class <- function(model, K, what = c("prob", "mean_class"), conf_level = 
     if (anyNA(x)) return(NULL)
     if (is.null(p$probs)) {
       zz <- th - sum(x * be)
-      f <- Fd[[2]](zz)
-      cum <- c(0, Fd[[1]](zz), 1)
-      # gradients of P(Y <= j) with respect to (b, alpha), j = 0, ..., J
-      G <- rbind(0, cbind(-outer(f, x), f * p$J), 0)
+      Gs <- NULL
+      if (pop) {                                 # E F(zz - s U), its derivatives in zz and in s
+        I <- pm_ord_pop_int(zz, pp$s, Fd)
+        f <- I$f
+        cum <- c(0, I$F, 1)
+        Gs <- outer(I$ds, pp$ds)
+      } else {
+        f <- Fd[[2]](zz)
+        cum <- c(0, Fd[[1]](zz), 1)
+      }
+      # gradients of P(Y <= j) with respect to (b, alpha[, random-effect SDs]), j = 0, ..., J
+      G <- rbind(0, cbind(-outer(f, x), f * p$J, Gs), 0)
       P <- diff(cum)
       GP <- G[-1, , drop = FALSE] - G[-(nj + 2), , drop = FALSE]
     } else {                                     # vglm: the family's linkinv; d eta / d(b, alpha) = [x 1', J]
@@ -279,24 +393,26 @@ pm_ord_class <- function(model, K, what = c("prob", "mean_class"), conf_level = 
     data.frame(row = k, class = factor(p$levels, levels = p$levels), estimate = P, std.error = se,
                conf.low = stats::plogis(lg - z * sl), conf.high = stats::plogis(lg + z * sl))
   })
-  do.call(rbind, rows)
+  structure(do.call(rbind, rows), s = if (pop) pp$s)
 }
 
 ## Add the class table to a predictmeans() result: $probs, rows in the order
 ## of the means (matched by their labels, not position: atvar re-sorts them),
 ## with the factor columns of modelterm in front.
-pm_ord_attach <- function(res, model, K, what, conf_level) {
+pm_ord_attach <- function(res, model, K, what, conf_level, pop = FALSE) {
   means <- res$means
   vars <- intersect(strsplit(res$settings$modelterm, ":")[[1]], names(means))
   key <- do.call(paste, c(lapply(means[vars], as.character), sep = ":"))
   rows <- match(key, rownames(K))
   if (anyNA(rows)) stop("internal: the means do not match the rows of K.", call. = FALSE)
-  tab <- pm_ord_class(model, K[rows, , drop = FALSE], what, conf_level)
+  tab <- pm_ord_class(model, K[rows, , drop = FALSE], what, conf_level, pop)
   out <- cbind(means[tab$row, vars, drop = FALSE], tab[setdiff(names(tab), "row")])
   rownames(out) <- NULL
   attr(out, "what") <- what
+  attr(out, "population_average") <- pop
   res$probs <- out
-  pm_add_advice(res, pm_ordinal_advice(model, res$settings$modelterm, what))
+  if (pop) res$settings$bias_adjust <- attr(tab, "s")           # (the SD averaged over, as for other models)
+  pm_add_advice(res, pm_ordinal_advice(model, res$settings$modelterm, what, pop))
 }
 
 ## What a difference of latent means is, for the summary line: the scale of

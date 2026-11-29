@@ -122,6 +122,12 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
                           df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"), joint=FALSE,
                           conf_level=0.95, vcov=NULL, equivalence=NULL, ...) {
   pm_defunct("contrastmeans", match.call(), strict = TRUE, formals_of = formals(sys.function()))
+  if (inherits(model, "semireg")) {
+    # (it took the fit as a plain model: SEs neither the semireg pairs' nor the mixed model's, df Inf as "residual")
+    stop("contrastmeans() does not handle semireg() fits: use predictmeans(fit, modelterm) for their pairs (smooths ",
+         "included, Kenward-Roger for fixed-effect contrasts), or contrastmeans(fit$semer, ...) for contrasts of the ",
+         "fixed effects with the smooths at their covariates' means.", call. = FALSE)
+  }
   level <- pm_conf_alpha(conf_level)
   vcov_adjust_default <- missing(vcov_adjust)
   dfa <- pm_df_arg(df_method, eval(formals(sys.function())$df_method))
@@ -302,12 +308,13 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   out$joint <- jt_raw
   out$settings <- list(modelterm = modelterm, level = level, adjust = adj,
                        df_method = if (!missing(permlist)) "permutation" else if (df_user) "user" else inf$label,
+                       df_cases = pm_df_cases(inf, user = df_user || !missing(permlist)),
                        vcov_adjust = isTRUE(inf$vcov_adjust),
                        vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
                        equivalence = eqm, nperm = if (!missing(permlist)) nsim else NA_integer_,
                        model_class = class(model)[1], version = as.character(utils::packageVersion("predictmeans")))
   class(out) <- "contrastmeans"
-  out <- pm_add_advice(out, pm_contrast_advice(model, tab, adj))
+  out <- pm_add_advice(out, pm_contrast_advice(model, tab, adj, out$settings$df_cases))
   out
 }
 

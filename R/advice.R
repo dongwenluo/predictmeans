@@ -64,6 +64,7 @@ pm_advice_get <- function(x) {
 #'   \code{bias_adjust} \tab predictmeans, covariatemeans \tab back-transformed means are a typical cluster's or a median, not the mean \cr
 #'   \code{contrast_common_cells} \tab contrastmeans \tab contrasts are estimated on the cells their means share \cr
 #'   \code{small_df} \tab predictmeans, contrastmeans \tab degrees of freedom below 5 \cr
+#'   \code{overdispersion_trials} \tab predictmeans, contrastmeans \tab inner-outer df count binomial trials and the Pearson test of the fit gives p < 0.2 (caution below 0.05): add an observation-level random effect or count rows \cr
 #'   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
 #'   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
 #'   \code{anova_unbalanced_typeI}, \code{_typeII}, \code{_typeIII} \tab anova \tab unbalanced data: what the type tests \cr
@@ -82,7 +83,7 @@ pm_advice_get <- function(x) {
 #'   \code{variogram_incomplete} \tab residvariogram \tab more than 10\% of the grid positions empty \cr
 #'   \code{ordinal_latent_average} \tab predictmeans \tab class probabilities at latent means averaged over other variables \cr
 #'   \code{ordinal_mean_class} \tab predictmeans \tab the mean class scores the classes as equally spaced \cr
-#'   \code{ordinal_typical_subject} \tab predictmeans \tab clmm class probabilities for a typical subject (random effects at 0) \cr
+#'   \code{ordinal_typical_subject} \tab predictmeans \tab clmm class probabilities for a typical subject (random effects at 0), or averaged over subjects with \code{bias_adjust = TRUE} \cr
 #'   \code{class_separation} \tab predictmeans \tab a class with no observations at some levels (probability at 0, SEs not usable) \cr
 #'   \code{class_prob_average} \tab predictmeans \tab class probabilities averaged over other variables on the probability scale \cr
 #'   \code{class_prob_near_bound} \tab predictmeans \tab differences of probabilities near 0 or 1 (\code{mean_type = "prob_diff"}) \cr
@@ -138,10 +139,40 @@ pm_advice_limits <- list(se_ratio = 3, min_df = 5, many_tests = 6)
 ## Rules shared by means and contrasts: singular fit, small df, many tests
 ## without adjustment. 'df': the df of the estimates; 'ntests': number of
 ## tests reported with p-values (0 when none).
-pm_advice_common <- function(model, df, ntests, adj, what = "pairs") {
+## Inner-outer df that count trials (pm_df_cases(); the default, the
+## maintainer's decision of 2026-11-26) assume binomial variation within
+## clusters: overdispersion the fit leaves out makes their tests too liberal
+## (9.25% at 5% for row SD 0.3, rows 3.5%: dev/sim-df/README.md), and the
+## fit's Pearson test has little power. When a df of this result ('df') is
+## the trials' stratum: a caution when the Pearson test (pm_check_dispersion())
+## gives p < 0.05, a note when p < 0.2 (4 x 6 binomial design, 400 fits each:
+## no overdispersion 0.75% / 6%, row SD 0.3 14% / 35%, SD 0.5 55% / 78%; a
+## ratio above 1 fired on 21% of correct fits); NULL otherwise. Both say when
+## to count rows instead.
+pm_advice_overdisp <- function(model, df, df_cases) {
+  tdf <- attr(df_cases, "df")
+  if (!length(tdf) || !any(abs(df - tdf) < 1e-8, na.rm = TRUE)) return(NULL)
+  dp <- tryCatch(pm_check_dispersion(model), error = function(e) NULL)
+  if (!identical(dp$kind, "tested") || !isTRUE(dp$p_over < 0.2)) return(NULL)
+  fix <- paste0("add an observation-level random effect, (1 | obs) with obs = factor(1:nrow(data)) (its df then ",
+                "count rows), or count rows: options(predictmeans.inner_outer_count = \"rows\") (conservative).")
+  if (isTRUE(dp$p_over < 0.05)) {
+    return(pm_advice("overdispersion_trials", paste0(
+      "The data vary more than binomially within clusters (Pearson chi-square / df ", format(signif(dp$ratio, 3)),
+      ", p ", format.pval(dp$p_over, digits = 2), ") and the df count trials: tests within clusters are too ",
+      "liberal. ", toupper(substring(fix, 1, 1)), substring(fix, 2)), "caution"))
+  }
+  pm_advice("overdispersion_trials", paste0(
+    "The df count trials, which assumes binomial variation within clusters; the Pearson chi-square / df is ",
+    format(signif(dp$ratio, 3)), " (p ", format.pval(dp$p_over, digits = 2), ": not significant, but the test has ",
+    "little power). If the trials of a row are not independent (plants in a pot, animals in a pen), ", fix), "note")
+}
+
+pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = NULL, singular = TRUE) {
   lim <- pm_advice_limits
   rows <- list()
-  if (isTRUE(pm_singular(model))) {
+  rows$od <- pm_advice_overdisp(model, df, df_cases)
+  if (singular && isTRUE(pm_singular(model))) {
     rows$sing <- pm_advice("singular_fit", paste(
       "The fit is singular (a variance estimated as zero or a correlation as +-1): SEs and df treat it as known.",
       "Consider simplifying the random effects."), "caution")
@@ -234,20 +265,21 @@ pm_means_advice <- function(v, parts) {
   pairs <- parts$pairs
   # only comparisons the user asked for (the pairs table is always there)
   ntests <- if (isTRUE(v$compare) && is.data.frame(pairs) && !is.null(pairs$p.value)) sum(!is.na(pairs$p.value)) else 0
-  rows <- c(rows, pm_advice_common(model, means$df, ntests, s$adjust, "pairs"))
+  rows <- c(rows, pm_advice_common(model, means$df, ntests, s$adjust, "pairs", s$df_cases))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }
 
 ## Advice for a contrastmeans() result.
-pm_contrast_advice <- function(model, tab, adj) {
+pm_contrast_advice <- function(model, tab, adj, df_cases = NULL) {
   rows <- list()
   if (!is.null(tab$over) && any(!is.na(tab$over))) {
     rows$over <- pm_advice("contrast_common_cells", paste0(
       "Contrasts with empty cells are estimated on the cells their means share (column 'over'): ",
       paste(utils::head(tab$contrast[!is.na(tab$over)], 5), collapse = ", "), "."), "note")
   }
-  rows <- c(rows, pm_advice_common(model, tab$df, if (nrow(tab) > 1) sum(!is.na(tab$p.value)) else 0, adj, "contrasts"))
+  rows <- c(rows, pm_advice_common(model, tab$df, if (nrow(tab) > 1) sum(!is.na(tab$p.value)) else 0, adj, "contrasts",
+                                   df_cases))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }
@@ -469,7 +501,9 @@ pm_covariatemeans_advice <- function(x, model) {
       ", not the mean; bias_adjust = TRUE gives the mean", if (pm_advice_slopes(model)) " (with 'sigma': random slopes)",
       "."), "note")
   }
-  rows <- c(rows, pm_advice_common(model, numeric(0), 0, "none"))
+  s <- x$settings
+  rows <- c(rows, pm_advice_common(model, c(x$means$df, if (is.data.frame(x$pairs)) x$pairs$df), 0, "none", "pairs",
+                                   s$df_cases))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }
@@ -519,7 +553,7 @@ pm_slopes_advice <- function(x, model) {
   }
   pairs <- x$pairs
   rows <- c(rows, pm_advice_common(model, x$slopes$df, if (is.data.frame(pairs)) nrow(pairs) else 0, s$adjust,
-                                   "pairs of slopes"))
+                                   "pairs of slopes", s$df_cases))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }
@@ -632,7 +666,7 @@ pm_variogram_advice <- function(x) {
 ## (R/ordinal.R): the means average over (or fix) other variables of the model,
 ## so the class probabilities are at the averaged latent mean (D2), not
 ## averages of probabilities; and the mean class scores the classes 1, 2, ...
-pm_ordinal_advice <- function(model, modelterm, what) {
+pm_ordinal_advice <- function(model, modelterm, what, pop = FALSE) {
   f <- pm_nobars(stats::formula(model))                       # (clmm: the fixed part only)
   others <- setdiff(all.vars(stats::delete.response(stats::terms(f))), strsplit(modelterm, ":")[[1]])
   rows <- list()
@@ -647,11 +681,14 @@ pm_ordinal_advice <- function(model, modelterm, what) {
     tryCatch(unlist(lapply(ordinal::VarCorr(model), function(v) sqrt(diag(as.matrix(v))))), error = function(e) NULL)
   }
   if (length(sds) && max(sds) >= 0.1) {        # (a random-effect SD near 0: typical = average)
-    rows$re <- pm_advice("ordinal_typical_subject", paste0(
+    rows$re <- pm_advice("ordinal_typical_subject", if (pop) paste0(
+      "The class probabilities are averages over subjects (random-effect SD ", format(signif(max(sds), 2)),
+      " on the latent scale): less extreme than for a typical subject (bias_adjust = FALSE); the comparisons on ",
+      "the latent scale (the pairs) are for a subject, not for these averages.") else paste0(
       "The class probabilities are for a typical subject (random effects at 0; random-effect SD ",
-      format(signif(max(sds), 2)), " on the latent scale): averaged over subjects they are less extreme. ",
-      "Population-average probabilities are not yet available; the comparisons on the latent scale (the pairs) ",
-      "hold for every subject."), "note")
+      format(signif(max(sds), 2)), " on the latent scale): averaged over subjects they are less extreme",
+      if (pm_ord_intercepts_only(model)) " (bias_adjust = TRUE)", ". The comparisons on the latent scale (the ",
+      "pairs) hold for every subject."), "note")
   }
   if (what == "mean_class") {
     rows$mc <- pm_advice("ordinal_mean_class", paste(

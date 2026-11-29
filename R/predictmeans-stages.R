@@ -167,9 +167,23 @@ pm_setup <- function(a) {
     }
   }
 
+  # clmm class probabilities: bias_adjust = TRUE averages them over the random effects (pm_ord_pop())
+  ord_pop <- inherits(model, "clmm") && isTRUE(a$bias_adjust) && mean_type %in% c("prob", "mean_class")
+  if (ord_pop && !is.null(a$sigma)) {
+    stop("'sigma' is not used for population-average class probabilities of a clmm: they average over the ",
+         "random-effect variances of the fit.", call. = FALSE)
+  }
   if (inherits(model, pm_ord_classes)) {
-    pm_ord_check(model, trans = if (isTRUE(a$trans_default)) NULL else a$trans, bias_adjust = a$bias_adjust,
-                 sigma = a$sigma, vcov = a$vcov, permlist = a$permlist)
+    # (clmm: bootstrap p-values of the latent pairs from bootmodels(), B4 G3; the whole-cluster
+    # permutations of permmodels() test only cluster-level terms, in its own table)
+    boot_clmm <- inherits(model, "clmm") && identical(attr(a$permlist, "resampling"), "parametric bootstrap")
+    if (inherits(model, "clmm") && !is.null(a$permlist) && !boot_clmm) {
+      stop("For a clmm, 'permlist' must come from bootmodels(): the permutations of permmodels() test only the ",
+           "terms constant within clusters, in its own table.", call. = FALSE)
+    }
+    pm_ord_check(model, trans = if (isTRUE(a$trans_default)) NULL else a$trans,
+                 bias_adjust = if (ord_pop) FALSE else a$bias_adjust, sigma = a$sigma, vcov = a$vcov,
+                 permlist = if (!boot_clmm) a$permlist)
   }
   if (mean_type %in% c("prob", "mean_class") && !inherits(model, c(pm_ord_classes, "pm_catfit"))) {
     stop("mean_type = \"", mean_type, "\" is for models of a class response (MASS::polr, ordinal::clm, ordinal::clmm, ",
@@ -180,7 +194,7 @@ pm_setup <- function(a) {
        covariate = a$covariate, cov_reduce = a$cov_reduce, exclude = a$exclude, weights = a$weights,
        meandecr = if (is.logical(a$meandecr)) a$meandecr else NULL, letter_ci = a$letter_ci,
        trans = trans, trans_by = trans_by, link_scale = link_scale, count = count,
-       bias_adjust = a$bias_adjust, sigma = a$sigma, average = average,
+       bias_adjust = if (ord_pop) FALSE else a$bias_adjust, ord_pop = ord_pop, sigma = a$sigma, average = average,
        permlist = permlist, ncore = a$ncore, ndecimal = 4L,
        df_method = a$df_method, vcov = a$vcov, vcov_adjust = a$vcov_adjust,
        vcov_adjust_default = a$vcov_adjust_default, equivalence = a$equivalence)
@@ -600,7 +614,8 @@ pm_compare_df <- function(inf, modelterm, K, rK, mt, Df) {
   }
   pm_df_raw <- inf$df(K, modelterm)
   if (is.null(rK)) {
-    term_df <- inf$per_row && !is.null(names(inf$mp$df)) && modelterm %in% names(inf$mp$df)
+    term_df <- inf$per_row && !is.null(names(inf$mp$df)) && modelterm %in% names(inf$mp$df) &&
+      is.finite(inf$mp$df[modelterm])
     Df <- if (term_df) unname(inf$mp$df[modelterm]) else if (inf$per_row) pm_pair_df_mean(inf, modelterm, K) else
       inf$df(K[1, , drop = FALSE] - K[2, , drop = FALSE], modelterm)
     if (isTRUE(Df == 0)) stop("You need provide Df for this model!")
@@ -610,8 +625,8 @@ pm_compare_df <- function(inf, modelterm, K, rK, mt, Df) {
   Df_diff <- inf$df(rK, modelterm)
   # pairs that cannot be estimated (confounded factors) have NA df: leave them out
   if (inf$per_row) {
-    Df <- if (!is.null(names(inf$mp$df)) && modelterm %in% names(inf$mp$df)) unname(inf$mp$df[modelterm]) else
-      mean(Df_diff, na.rm = TRUE)
+    Df <- if (!is.null(names(inf$mp$df)) && modelterm %in% names(inf$mp$df) && is.finite(inf$mp$df[modelterm]))
+      unname(inf$mp$df[modelterm]) else mean(Df_diff, na.rm = TRUE)
     pairDf <- round(mean(Df_diff, na.rm = TRUE), 2)
   } else {
     Df <- Df_diff[!is.na(Df_diff)][1]

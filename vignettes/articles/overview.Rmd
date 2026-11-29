@@ -24,7 +24,6 @@ local({
 #| label: setup
 library(tidyverse)
 library(predictmeans)
-library(lmerTest)   # t tests in summary(); predictmeans alone gives anova() F tests for lmer fits
 library(HRW)
 library(gridExtra)
 library(car)
@@ -131,12 +130,8 @@ Options of `residplot()`:
 Formal tests of the assumptions, for reference; with small samples they have little power, and with large ones they flag departures too small to matter, so read them with the plots. `pm_check(mod)` gives a table of checks with advice.
 
 ```{r}
-# Shapiro-Wilk test of normality of the residuals
-shapiro.test(resid(mod))
-
-# Bartlett and Levene tests of equal variance across treatment combinations
-bartlett.test(yield ~ interaction(nitro, Variety), data = Oats)
-car::leveneTest(yield ~ nitro:Variety, data = Oats)
+pm_check(mod) |> 
+  DT_df()
 ```
 
 
@@ -174,7 +169,7 @@ gt(predm_out$mean_table$Table,
 #| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
 
 ##### p-value Table & Plot
@@ -213,7 +208,7 @@ gt(predm_out$mean_table$Table,
 #| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
 
 ##### p-value Table & Plot
@@ -326,12 +321,8 @@ residplot(mod, group = "A")
 #### Test
 
 ```{r}
-# Shapiro-Wilk test of normality of the residuals
-shapiro.test(resid(mod))
-
-# Bartlett and Levene tests of equal variance across the A:B groups
-bartlett.test(ATP^1.5 ~ interaction(A, B), data = ATP)
-car::leveneTest(ATP^1.5 ~ A:B, data = ATP)
+pm_check(mod) |> 
+  DT_df()
 ```
 
 
@@ -368,9 +359,9 @@ gt(predm_out$mean_table$Table,
 ```{r}
 #| fig-width: 8
 #| fig-height: 7
-autoplot(predm_out)
-autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, x="time")
+autoplot(predm_out, type = "ci", data = TRUE, panel =NULL)
+autoplot(predm_out, type = "bar", x="time", interval = "comparison")
 ```
 
 ##### Pairwise Comparisons
@@ -405,9 +396,9 @@ gt(predm_out$mean_table$Table,
 ```{r}
 #| fig-width: 8
 #| fig-height: 7
-autoplot(predm_out)
+autoplot(predm_out, x="time")
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", x="time", interval = "comparison")
 ```
 
 ##### Pairwise Comparisons
@@ -420,7 +411,6 @@ as.data.frame(predm_out, what = "pairs") %>%
   mutate(across(where(is.numeric), ~ round(.x, 4))) %>%
   DT_df()
 ```
-
 
 
 #### Predicted Means for "A:B:time" {.tabset .tabset-pills}
@@ -442,7 +432,7 @@ gt(predm_out$mean_table$Table,
 ```{r}
 #| fig-width: 8
 #| fig-height: 7
-autoplot(predm_out)
+autoplot(predm_out, x="time", panel="A")
 autoplot(predm_out, type = "ci", data = TRUE)
 ```
 
@@ -506,6 +496,13 @@ mod <- glm(cbind(R, N-R) ~ log10Dose*Drug,
 summary(mod)
 ```
 
+#### Model Check
+
+```{r}
+pm_check(mod) |> 
+  DT_df()
+```
+
 #### Residual Plot
 
 ```{r}
@@ -553,7 +550,6 @@ autoplot(covariate_out, panel = character(0))
 # on the probit (model) scale, without the bands
 autoplot(covariate_out, scale = "model", panel = character(0), interval = "none")
 ```
-
 
 ### Highlights
 

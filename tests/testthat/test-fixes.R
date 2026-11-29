@@ -232,3 +232,16 @@ test_that("confounded factors in a mixed model: means over the combinations that
   expect_equal(p$means$estimate, pn$means$estimate, tolerance = 1e-6)
   expect_equal(p$pairs$estimate, pn$pairs$estimate, tolerance = 1e-6)
 })
+
+test_that("lmer: a term without estimable coefficients gives no NaN df (empty contrast matrix)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- expand.grid(A = factor(1:3), blk = factor(1:6))
+  d$B <- factor(c("a", "b", "c")[d$A])                      # B aliased with A: all its columns dropped
+  d$y <- as.numeric(d$A) + rnorm(6)[d$blk] + rnorm(nrow(d))
+  m <- suppressMessages(lme4::lmer(y ~ A + B + (1 | blk), data = d))
+  expect_equal(pm_satt_ddf(matrix(0, 0, 3), pm_satt_parts(m)), stats::setNames(numeric(0), character(0)))
+  p <- suppressWarnings(suppressMessages(predictmeans(m, "B")))
+  expect_false(any(is.nan(unlist(p$LSD))))
+  expect_false(any(is.nan(p$pairs$df)))
+})

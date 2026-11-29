@@ -3185,3 +3185,227 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   independent of row order to 1e-8). Used by residplot(), pm_check(),
   residvariogram(). Checked against nlme on group-sorted data (gls corAR1,
   corExp, lme corAR1) to 2e-15; test-cor-ar1xar1.R.
+* Inner-outer df of aggregated binomial GLMMs (2026-11-26, the maintainer's
+  decision after simulations): the residual stratum counts cases, not rows
+  (pm_io_cases(), R/df-innerouter.R: the sum of pm_freq_w() when it is whole
+  numbers; binomial trials of glmer/glmmTMB, case weights of clmm), so
+  cbind(r, m - r), r/m with weights = m and one row per trial give the same
+  df (test). Evidence: dev/sim-df-io-trials.R, t test of a within-block
+  contrast, 1000 data sets per design: rows (SAS GLIMMIX events/trials)
+  rejected 0-2.6% at 5%, trials 3.7-4.3% (z 3.8-5.3%); the maintainer's
+  outside simulation (56,000 data sets) agrees (0.85% vs 4.0% at 12 rows).
+  options(predictmeans.inner_outer_count = "rows") gives SAS's df. An
+  observation-level random effect makes the rows a stratum, so effects
+  within clusters then get the row df (38 in test-inner-outer.R) by the
+  same rule. test-inner-outer.R: within-cluster df 38 -> 470.
+* Inner-outer cases, Rule no. 1 review (9 findings, all addressed): overdispersion
+  that the fit leaves out makes trial-counted df too liberal (simulation: 9.25%
+  at 5%, rows 3.5%; with (1 | obs) the treatment gets the row df, 2.25%): new
+  advice overdispersion_trials (trials counted and the fit's Pearson test,
+  pm_check_dispersion(), rejects at 5%) in predictmeans() and contrastmeans();
+  rows with no trials are left out (an empty cluster no longer counts as a
+  level: = one row per trial); binomial weights that are not whole numbers
+  are summed as the "proportional" weights do (one rule, was: rows); counts
+  that cannot be matched to the rows give a warning (was silent);
+  settings$df_cases ("rows", "trials", "case weights", NA) and the semireg df
+  label say what was counted; the claim "rows = SAS" removed until a run
+  (dev/sas/glimmix-trials.sas); the outside simulation cited as reported, not
+  as a reference; the script checks its df against pm_inner_outer_df() and has
+  the overdispersed designs; tests for glmmTMB (cbind, proportion + weights),
+  clmm case weights (= one row per case), lmer and Poisson weights (rows),
+  zero trials, non-integer weights, settings, advice. Intercept df: still the
+  largest stratum (nlme's rule; means of terms use their term's df).
+* clm with nominal or scale effects (2026-11-26, B4 G1, dev/review-b4.md):
+  pm_cat_is() takes them to the class-probability path (R/categorical.R).
+  pm_clm_cat_parts(): theta in coef() order (alpha by nominal column, beta,
+  zeta; matched by position: clm names a variable in two formulas alike),
+  H from tJac (flexible, equidistant, symmetric cut points) and -1 for beta,
+  design columns location / "nominal:" / "scale:" from clm's own terms,
+  contrasts and xlevels (pm_basis.pm_catfit()); scale effects through
+  pt$scale: eta / exp(s'zeta) with d eta / d zeta = -eta s. pm_cat_eval()
+  now forms the Jacobian per predictor (d eta_m / d theta), used for all
+  classes. mean_type "link" refused with scale effects; aliased fits stop;
+  link with an estimated lambda stops (pm_clm_link_check(), shared with
+  pm_ord_parts()). Checks: probabilities and SEs = predict.clm(type = "prob",
+  se.fit = TRUE) to 1e-8 (nominal, scale, both with probit, equidistant);
+  nominal = vglm(cumulative(parallel = FALSE ~ z)) to 1e-5 (SEs within 2%:
+  vglm's expected information); averages over a scale factor = numDeriv
+  delta method to 1e-6; crossing curves NA / stop as for vglm.
+* Second review of the inner-outer cases and G1 (10 findings): (1) the
+  overdispersion advice has little power (conditional Pearson of glmer:
+  fires in 15% of the row-SD-0.3 data sets): left as a decision for the
+  maintainer (rows or trials by default); (2) binomial weights that are not
+  whole numbers are not trials: rows again (sampling weights of a 0/1
+  response had shrunk the df); (3) pm_check_dispersion() takes the trials
+  from pm_freq_w() (glmmTMB proportion + weights was called binary); (4)
+  settings$df_cases in contrastmeans(), covariatemeans(), pm_slopes() and
+  semireg means (pm_df_cases()), the advice there too (semireg means now
+  carry pm_advice_common()); (5) the advice only when a df of the result is
+  the trials' stratum (attr "df" of df_cases); (6) with an observation-level
+  random effect the label is "rows" (no coefficient in the trials' stratum);
+  (7) no false "not a term" note for factors of clm's nominal/scale formulas;
+  (8) clm(model = FALSE) case weights rebuilt from all three formulas; (9)
+  numbers in comments; (10) predict.clm() agreement stated for logit,
+  probit, cloglog, loglog (cauchit: ordinal's fitted values differ by 3e-6).
+* clmm population-average class probabilities (2026-11-26, B4 G2):
+  bias_adjust = TRUE with mean_type "prob"/"mean_class" (pm_setup(): ord_pop;
+  pm_ord_pop(), pm_gh_rule() in R/ordinal.R): E F(theta - x'b - s U) by a
+  40-node Gauss-Hermite rule, s^2 the sum of the random-intercept variances;
+  delta-method SEs over (b, alpha, random-effect parameters of vcov()), whose
+  scale (log SD for one intercept fitted the default way, SD otherwise) is
+  read from optRes$par; SDs at 0 (dropped from vcov() by ordinal) fixed;
+  random slopes stop. Checks: integrate() to 1e-10 (6e-14 seen), probit
+  closed form to 1e-12, numDeriv delta method to 1e-8, both vcov() routes
+  give the same SEs (to 4e-6, the fits' agreement). Advice
+  ordinal_typical_subject says which the probabilities are.
+* corAR1xAR1(by_group = TRUE) (2026-11-26, B4 G4): parameters stacked by group
+  (2 or 3 each, named phi_row.T1, ...), replicated from 'value' in
+  Initialize (groups required); corMatrix() takes each group's parameters by
+  name (pm_ar1x_par(object, g)). Check (test-cor-ar1xar1.R): Slate Hall and
+  a noisier copy as two trials, unsorted, trial / variety + varIdent: phi of
+  the separate fits (to 1e-5), logLik = sum of theirs, SEDs and KR df of the
+  trial-1 pairs = the separate fit's (1e-6 seen).
+* Third review (G2 and fixes, 13 findings): (1) random terms other than an
+  intercept stop for population averages (pm_ord_intercepts_only(): a
+  scalar (0 + x | g) has a 1 x 1 ST too and was taken as an intercept); (3)
+  the population-average integral by integrate() split at z/s
+  (pm_ord_pop_int(); the 40-node Gauss-Hermite rule was off by up to 5e-3
+  at SD 5, cloglog; now 1e-14 against integrate(rel.tol = 1e-13) for all
+  links at SD 0.5-5, derivatives too); (2, 4) semireg means keep df_cases
+  and give only the trials advice (pm_advice_overdisp(); no singular-fit
+  line for smooths at a straight line), print their advice and df label;
+  (5) covariatemeans() checks it; (6) df_cases NA for a user's df or
+  permutation df; (7) pm_counts(): one whole-number rule for the df and
+  pm_check_dispersion(); (8) settings$bias_adjust is the SD averaged over;
+  (9) help and article; (10) the advice suggests bias_adjust only for
+  random intercepts; (11) 'sigma' with population averages stops with its
+  own message; (12) intercept df with rows when no coefficient counts
+  cases; (13) vcov() read once less (pm_ord_pop() returns it).
+* clmm tests with few clusters (2026-11-26, B4 G3): bootmodels()
+  (pm_boot_fit.clmm(): the null fit's cut points and random intercepts, u
+  per level, the class from F(theta_j - u); refit with the response
+  replaced; Type II Wald; pm_coef_table() latent coefficients) and
+  permmodels() (pm_perm_raw.clmm(): method "raw", perms required and moving
+  whole clusters; p-values only for terms constant within clusters; note
+  with the distinct allocations). predictmeans() takes the bootstrap
+  permlist for clmm latent pairs. pm_ord_vcov(): a clmm whose SD is 0 on the
+  log-SD route has a zero Hessian row and vcov() fails (13% of null
+  bootstrap refits on wine); the covariance of the other parameters is then
+  the inverse of their Hessian block (the SD known).
+* Fourth review (G3 and the G2 fixes, 15 findings): (1) population-average
+  integral over |u| <= 12, split at z/s only when inside (a small SD lost
+  the mass: 0/1 with SE 0); tested against the probit closed form at SD
+  0.002-5; (2) clmm refits that did not converge (optRes$convergence, a
+  gradient above 1e-2) are failures, left out (pm_clmm_ok()); (3, 8, 4, 5)
+  the whole-cluster permutation redesigned: the cluster-level variables
+  of the tested terms are relabelled among the clusters of the coarsest
+  random effect that holds them (perms not used; case weights stop) -
+  exact for those terms whatever the within-cluster effects and cluster
+  sizes; when the distinct allocations (multinomial count over the
+  clusters' patterns) are at most nperm all are enumerated (exact
+  p-values; = 70 hand refits in the test); the note gives the count and
+  the floor (2/n with two equal groups); (6) predictmeans() takes only a
+  bootstrap permlist for clmm; (7) a clmm SD at 0 is a singular fit
+  (pm_singular()), so the advice says it is treated as known; (9) docs
+  say the bootstrap is under the global null; (10) docs and NEWS; (11)
+  message when test_statistic is replaced, "z" in the coefficient note;
+  (12) clmm rows without NA (pm_clmm_rows()); (13) references in tests:
+  clm() for the SD-0 fallback, the exact enumeration by hand, the probit
+  closed form; (14) s from pm_ord_class() (not recomputed); (15) semireg
+  means keep small_df and the other common advice, without singular_fit.
+* Fifth review (G3 redesign, 12 findings): (1) relabelling all cluster-level
+  variables at once also permuted fixed blocks (an RCBD was given 720
+  allocations instead of 8): redesigned as pm_perm_clmm() (R/perm-clmm.R),
+  one variable at a time (main-effect terms of a variable constant within
+  the clusters of the finest random effect that holds it), relabelled
+  within strata = the other variables constant within those clusters and
+  the coarser random effects they are nested in; null hypothesis: no effect
+  of the variable at all (said in the note); (2) refits that do not
+  converge count as at least as extreme (conservative), with a note,
+  instead of being dropped from an "exact" enumeration; the floor note of
+  permmodels() no longer subtracts failures twice (all classes); (3) the
+  population-average integral uses a 60-node Gauss-Hermite rule for SD <=
+  0.5 (integrate() stopped with "roundoff error" at tiny SDs; the rule is
+  within 2e-13 of integrate() and of the series at SD 1e-7), integrate()
+  above; (4) equal group sizes: one allocation per relabelling of the
+  levels (weight k!), so mirror ties are not broken by optimiser noise and
+  the work is divided by k!; near-ties (relative 1e-6) count as at least as
+  large for random allocations; (5) one floor statement per note; (6)
+  pm_clmm_ok() uses the gradient only (ucminf codes success 1 or 2); the
+  observed fit is checked too; (7) without 'seed' the user's stream is
+  used; (8) 'data' must hold the fit's rows; (9) 'exact' and 'perms' are
+  not used for clmm, with a message; (10) a bootstrap permlist given as
+  b$permlist is accepted; (11) semireg means count their pairs for the
+  many-tests advice; (12) plan O16.
+* Inner-outer count: the maintainer's decision (2026-11-26): trials by
+  default, with advice on when to count rows. overdispersion_trials has two
+  levels: a caution when the fit's Pearson test rejects, a note when its
+  ratio is above 1 without rejecting (the test has little power: it found
+  15% of the row-SD-0.3 data sets); both say to add (1 | obs) or count rows
+  (options(predictmeans.inner_outer_count = "rows"), conservative), e.g.
+  when the trials of a row are not independent (plants in a pot).
+* Sixth review (pm_perm_clmm, 10 findings): (1) the unit is the coarsest
+  random effect within which the variable is constant (a farm-level
+  treatment under (1 | farm/plot) was not tested); (2) only factors form
+  strata, numeric covariates stay with their clusters (a baseline covariate
+  blocked the treatment's test); (3) the relabelling reduction also for
+  two-valued variables (numeric 0/1 = factor: same p-value, tested), and
+  ties within a relative 1e-4 through pm_perm_p(rel_tol =) (one rule);
+  (4) robust = TRUE stops for clmm; (5) a coefficient's Perm_p_value only
+  when it alone is a tested term not in an interaction; (6) the few-resamples
+  advice for random allocations; (7) semireg means: ntests 0 again (their
+  pairs are always built); (8) enumeration when the classes (count / k!) are
+  at most nperm; the observed allocation is not refitted; (9) docs: the
+  "resampling" attribute, perms refused, integral comment, the failure note;
+  (10) tests: nested farm/plot, baseline covariate, numeric 0/1, random
+  allocations reproducible.
+* G3 simulation (dev/sim-clmm-few/README.md): 300 data sets each; size at 5%
+  with 6/8/12 clusters: inner-outer t 3.4/4.4/5.4%, z 10.5/10.8/8.7%,
+  bootstrap 4.7/5.1/3.7%, cluster permutation 0/3.4/2.7% (valid but coarse);
+  power at 8 clusters (effect 1.5): 34/47/31/11%.
+* semireg means (2026-11-26, maintainer's decision): pairs that are fixed-
+  effect contrasts get the Kenward-Roger adjusted SEs and df of the REML
+  mixed model (pm_sr_kr(), R/semireg-means.R; = predictmeans($semer) exactly;
+  Slate Hall mean SED 0.679, unadjusted 0.6675); means keep Satterthwaite
+  (they use the smooth's random coefficients, where KR is not defined);
+  vcov_adjust passed through (FALSE: unadjusted); settings$vcov_adjust says
+  which. summary() of semireg means: the means table carries 'estimable'.
+  corAR1xAR1 help: SEDs 0.617 vs 0.679 (both KR). CLAUDE.md: review effort
+  by kind of change; check the pkgdown index before and after each PR.
+* semireg KR evidence (dev/sim-semireg-kr/): coverage of 95% pair limits,
+  KR 94.9% / 94.9%, unadjusted 94.5% / 94.2% (Slate Hall with t2() trend, 200
+  sets; 4 groups x 6 blocks with s(x), 500 sets): the KR default stays.
+* Seventh review (13 findings): factor(block) strata from the model frame and
+  the basis on all rows (pm_perm_clmm()); KR per pair (pm_sr_kr() moved to
+  R/semireg-engine.R; rows with NA or smooth coefficients keep Satterthwaite;
+  a KR df failure falls back with a message); summary() header "(pairs of
+  fixed effects)" and settings$vcov for semireg means; trials note at
+  Pearson p < 0.2 (null 6%, ratio > 1 had 21%); "9.25%" instead of "9-12%";
+  AR1 SEDs 0.598 / 0.617 with nugget; few-resamples advice only for random
+  allocations; enumeration capped at 2e5 allocations; KR test with a fitted
+  curve and pbkrtest::vcovAdj() as outside reference; CLAUDE.md effort note.
+  Open (HANDOVER step 0): by= smooth Satterthwaite bug, sim README wording,
+  contrastmeans df label for semireg.
+* HANDOVER step 0 items: (1) the "by = smooth" error was predictmeans() of
+  fit$semer: an empty contrast matrix (a term without coefficients) reached
+  pm_satt_ddf() / pm_kr_ddf() (now 0 rows in, 0 out; older bug); the test's
+  data had empty g:h cells, which showed that semireg means of cells without
+  data were NaN silently (on main too): now NA, estimable FALSE, pairs NA,
+  with a message; per-pair KR checked on the by = g design; (2)
+  dev/sim-clmm-few/README.md wording (statistic, sets used, no power claim at
+  12 clusters); (3) contrastmeans() of semireg fits stops with a pointer
+  (it gave unadjusted SEs with df Inf labelled "residual").
+* Review of the step-0 fixes (6 findings): semireg pairs with a cell without
+  data are NA before the families, the adjustment and the letters (Bonferroni
+  had counted 22 pairs for 6), not counted for KR, and their means have df NA;
+  adj = "mvt" takes the correlation of the unadjusted pair covariance (the
+  partly KR-replaced block could be indefinite); an lmer term without
+  estimable coefficients has df NA (was NaN in the LSD table), and
+  pm_compare_df() uses a term df only when finite; the summary header says KR
+  once (in the df label); tests for these, the factor(bnum) stratum, the
+  0-row df and a firmer seed for the note test (p 0.08).
+* Articles overview and tree-improvement (2026-11-29, the maintainer's edits):
+  pm_check() tables instead of the formal tests, interval = "comparison" in
+  bar plots, plot options, covariatemeans() joint regression lines in
+  examples 5.1 and 5.2 (text updated to say so), lmerTest dropped from the
+  overview. Both render.

@@ -40,6 +40,8 @@ for each block: `dev/review-*.md` (decisions agreed, then code).
 
 ## Open: next steps, in order
 
+0. **Finish the B4 block** (branch `claude/wizardly-gauss-gpqwr4`): full suite, R CMD check,
+   `pkgdown::check_pkgdown()`, one PR, watch CI, merge when green.
 1. **CRAN.** The 2.0.0 resubmission fixes are on `main` (fewer slow tests,
    `\usage` for three pages, `cran-comments.md`). Since then `main` has grown
    (ordinal and categorical models, `residvariogram()`, `heritability()`,
@@ -47,14 +49,10 @@ for each block: `dev/review-*.md` (decisions agreed, then code).
    it all under 2.0.0), or submit the resubmission state and bump `main` to
    2.1.0. Then win-builder R-devel (`devtools::check_win_devel()`), fill
    `cran-comments.md`, submit from the maintainer's computer.
-2. **Small open items** (each one step with a test):
-   - inner-outer df of aggregated binomial GLMMs count rows (as SAS), not
-     trials: the maintainer decides (rows: 38, trials: 470 in test-inner-outer.R)
-     (df below 1 now report "not available" and fall back);
-3. **Next statistical block** (the maintainer chooses): `clm(nominal = ,
-   scale = )` (B3c; refused now); population-average probabilities for
-   `clmm`; LR/bootstrap tests for `clmm` with few clusters; AR1 x AR1 with a
-   phi per trial or AR2.
+2. **SAS run** for the maintainer: `dev/sas/glimmix-trials.sas` (does GLIMMIX
+   count rows or trials for events/trials data?).
+3. **B4 block** (`dev/review-b4.md`, agreed): G1-G4 done; one PR after the
+   remaining decisions (KR for semireg means; review effort). AR2 only if asked.
 4. **Paper** (plan Part C): `dev/paper/outline.md` (design rules, evidence for
    each default, SAS/Genstat checks, comparison with emmeans); journal to be
    chosen (JSS or The R Journal).
@@ -87,6 +85,17 @@ Details and file names in O16/O17; user-facing summary in NEWS.md.
 - **Weights**: `"proportional"` and the other schemes count cases where a row
   holds several (binomial trials, class-response case weights;
   `pm_freq_w()`); `settings$weights_by`.
+- **Inner-outer df of aggregated binomial GLMMs** count trials (cases), not
+  rows (the maintainer's decision; `dev/sim-df-io-trials.R`: rows 0-2.6%,
+  trials 3.7-4.3% at 5%; overdispersed 9.25% vs rows 3.5%);
+  `options(predictmeans.inner_outer_count = "rows")`; advice
+  `overdispersion_trials` says when to count rows. SAS check pending:
+  `dev/sas/glimmix-trials.sas`.
+- **clm with nominal or scale effects** (B4 G1): class probabilities,
+  = `predict.clm()` with SEs.
+- **clmm population-average probabilities** (B4 G2): `bias_adjust = TRUE`.
+- **corAR1xAR1(by_group = TRUE)** (B4 G4): a phi pair per trial.
+- **clmm with few clusters** (B4 G3): `bootmodels()`, whole-cluster `permmodels()`.
 - **corAR1xAR1()** (`R/cor-ar1xar1.R`): separable AR1 x AR1 field correlation
   for gls/lme with nugget and groups; Genstat's Slate Hall run reproduced
   (means and SEDs within 5e-6, KR-average d.d.f.). Kenward-Roger and

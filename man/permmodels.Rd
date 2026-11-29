@@ -10,7 +10,21 @@ permmodels(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
 }
 \arguments{
 \item{model}{Model object returned by \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer},
-\code{glmer} or \code{glmmTMB}.}
+\code{glmer}, \code{glmmTMB} or \code{ordinal::clmm}. For a \code{clmm}, each main-effect term of a variable
+applied to whole clusters (constant within the clusters of a random effect) is tested by re-randomising it:
+its values are relabelled among the clusters within strata (the other cluster-level variables, such as fixed
+blocks, and coarser random effects the clusters are nested in), the model refitted and its Wald chi-square
+compared. This is exact for the null hypothesis that the variable has no effect at all (main effect and
+interactions), whatever the within-cluster effects and cluster sizes. The clusters are those of the coarsest
+random effect within which the variable is constant; numeric covariates stay with their clusters. \code{perms}
+is refused and \code{exact} not used. When the allocations (one per relabelling of the values, which give the
+same statistic, for equal group sizes) are at most \code{nperm} all are used (exact p-values); refits that do
+not converge count as at least as extreme. A note gives, for each variable, the strata, the number of
+allocations and the smallest attainable p-value (6 clusters split 3/3: 20 allocations, p at least 0.1);
+other terms get none. The result's attribute \code{"resampling"} is \code{"cluster randomisation"}. In a
+simulation with 6-12 clusters (\code{dev/sim-clmm-few/}) it held the level but was weak (power 11\% where the
+inner-outer t test and \code{\link{bootmodels}} had 31-34\%; z tests rejected 9-11\% of true nulls).
+\code{\link{bootmodels}} tests every term, by a parametric bootstrap under the global null.}
 
 \item{nperm}{The number of permutations. The default is 4999.}
 

@@ -43,6 +43,26 @@ library(DT)
 library(gt)
 library(summarytools)
 library(knitr)
+
+# an HTML table with a CSV download button (choose 'All' entries to download every row)
+DT_df <- function(df, digits=4){
+  require(DT)
+  require(dplyr)
+  stopifnot(is.data.frame(df))
+  
+  df |>
+    mutate_if(is.numeric, round, digits = digits) |>
+    DT::datatable(
+      extensions = 'Buttons',
+      options = list(
+        dom = 'Blfrtip', # set DOM
+        buttons = c('csv'),
+        lengthMenu = list( c(10, 20, -1) # declare values
+                           , c(10, 20, "All") # declare titles
+        ), # end of lengthMenu customization
+        pageLength = 10
+      ), rownames= FALSE)
+}
 ```
 
 
@@ -89,23 +109,18 @@ fmtab2.3 <- lm(formula = dbh ~ seedlot , data = DataExam2.1)
 summary(fmtab2.3)
 ```
 
+#### Model Checking
+
+```{r}
+pm_check(fmtab2.3) |> 
+  DT_df()
+```
+
+
 #### Residual Plot
 
 ```{r}
 residplot(fmtab2.3) 
-```
-
-#### Test
-
-```{r}
-#perform shapiro-wilk test
-shapiro.test(resid(fmtab2.3))
-
-#perform bartlett test
-bartlett.test(dbh ~ seedlot , data = DataExam2.1)
-
-#perform levene test 
-car::leveneTest(dbh ~ seedlot , data = DataExam2.1)
 ```
 
 
@@ -115,10 +130,7 @@ car::leveneTest(dbh ~ seedlot , data = DataExam2.1)
 kable(anova(fmtab2.3), digits = 4)
 ```
 
-### Predicted Means {.tabset .tabset-pills}
-
-
-#### Mean Table
+### Predicted Means 
 
 ```{r}
 #| fig.show: hide
@@ -127,18 +139,6 @@ print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
-
-#### Mean Plot
-
-```{r}
-#| fig-width: 8
-#| fig-height: 7
-autoplot(predm_out)
-autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
-```
-
-
 
 ## **2.2 Example 2.2 (Pg. 26)**
 
@@ -182,25 +182,18 @@ fmtab2.5 <- lm(dbh ~ block + seedlot, data = DataExam2.2)
 summary(fmtab2.5)
 ```
 
+#### Model Checking
+
+```{r}
+pm_check(fmtab2.5) |> 
+  DT_df()
+```
+
 #### Residual Plot
 
 ```{r}
 residplot(fmtab2.5) 
 ```
-
-#### Test
-
-```{r}
-#perform shapiro-wilk test
-shapiro.test(resid(fmtab2.5))
-
-#perform bartlett test
-bartlett.test(dbh ~ seedlot, data = DataExam2.2)
-
-#perform levene test
-car::leveneTest(dbh ~ seedlot, data = DataExam2.2)
-```
-
 
 ### ANOVA
 
@@ -208,9 +201,7 @@ car::leveneTest(dbh ~ seedlot, data = DataExam2.2)
 kable(anova(fmtab2.5), digits = 4)
 ```
 
-### Predicted Means {.tabset .tabset-pills}
-
-#### Mean Table
+### Predicted Means 
 
 ```{r}
 #| fig.show: hide
@@ -219,18 +210,6 @@ print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
-
-#### Mean Plot
-
-```{r}
-#| fig-width: 8
-#| fig-height: 7
-autoplot(predm_out)
-autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
-```
-
-
 
 ## **3.1 Example 3.1 (Pg. 30)**
 
@@ -262,6 +241,13 @@ print(dfSummary(DataExam3.1,
 ```{r}
 fmtab3.3 <- aov(ht ~ Error(repl/PlotNo)+seedlot, data = DataExam3.1)
 summary(fmtab3.3)
+```
+
+#### Model Checking
+
+```{r}
+pm_check(fmtab3.3) |> 
+  DT_df()
 ```
 
 #### Residual Plot
@@ -299,9 +285,8 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 #| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
-
 
 ### Remove three outliers
 
@@ -316,6 +301,21 @@ DataExam3.1[c(28, 51, 76), ] %>%
 fmtab3.3N <- aov(ht ~ Error(repl/PlotNo/TreeNo)+seedlot, data = DataExam3.1[-c(28, 51, 76), ])
 summary(fmtab3.3N)
 ```
+
+-   Model Checking
+
+```{r}
+pm_check(fmtab3.3N) |> 
+  DT_df()
+```
+
+-  Predicted Means
+
+```{r}
+predictmeans(fmtab3.3N, "seedlot", adj="BH") |> 
+  summary()
+```
+
 
 ## **3.2 Example 3.1 (continued) (Pg. 39)**
 
@@ -339,8 +339,6 @@ print(dfSummary(DataExam3.1.1,
       method = 'render')
 ```
 
-
-
 ### Modelling {.tabset .tabset-pills}
 
 #### Model
@@ -348,6 +346,13 @@ print(dfSummary(DataExam3.1.1,
 ```{r}
 fmtab3.8 <- aov(ht ~ Error(repl)+seedlot, data = DataExam3.1.1)
 summary(fmtab3.8)
+```
+
+#### Model Checking
+
+```{r}
+pm_check(fmtab3.8) |> 
+  DT_df()
 ```
 
 #### Residual Plot
@@ -385,9 +390,8 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 #| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
-
 
 
 ## **4.1 Example 4.3 (Pg. 53)**
@@ -427,6 +431,14 @@ fm4.2 <- aov(percent ~ repl + contcomp + seedlot +
 kable(anova(fm4.2), digits = 4) 
 ```
 
+
+#### Model Checking
+
+```{r}
+pm_check(fm4.2) |> 
+  DT_df()
+```
+
 #### Residual Plot
 
 ```{r}
@@ -436,9 +448,7 @@ residplot(fm4.2)
 
 ### Predicted Means {.tabset .tabset-pills}
 
--   contcomp
-
-#### Mean Table
+-   contcomp (Mean Table)
 
 ```{r}
 #| fig.show: hide
@@ -447,17 +457,6 @@ print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
-
-#### Mean Plot
-
-```{r}
-#| fig-width: 8
-#| fig-height: 7
-autoplot(predm_out)
-autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
-```
-
 
 -   seedlot
 
@@ -487,9 +486,8 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 #| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
-
 
 -   treat/contcomp (treat)
 
@@ -519,9 +517,8 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 #| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
-
 
 -   contcomp/seedlot
 
@@ -552,7 +549,7 @@ for (i in 6:7){
 #| fig-height: 7
 autoplot(predm_out, lines = FALSE)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
 
 
@@ -608,6 +605,13 @@ fm4.4 <- aov(percent ~ repl + treat*seedlot, data = DataExam4.3N)
 kable(anova(fm4.4), digits = 4) 
 ```
 
+#### Model Checking
+
+```{r}
+pm_check(fm4.4) |> 
+  DT_df()
+```
+
 #### Residual Plot
 
 ```{r}
@@ -646,9 +650,8 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 #| fig-height: 7
 autoplot(predm_out, lines = FALSE)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
-
 
 -   seedlot
 
@@ -684,9 +687,8 @@ PMplot(predm_out$p_valueMatrix)
 #| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
-
 
 -   treat:seedlot
 
@@ -722,9 +724,8 @@ PMplot(predm_out$p_valueMatrix)
 #| fig-height: 7
 autoplot(predm_out, x = "seedlot", group = "treat")
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar", x = "seedlot", group = "treat")
+autoplot(predm_out, type = "bar", x = "seedlot", group = "treat", interval = "comparison")
 ```
-
 
 
 ## **4.2 Example 4.4 (Pg. 61)**
@@ -763,6 +764,13 @@ Error(repl/irrig:fert), data = DataExam4.4)
 summary(fm4.6)
 ```
 
+#### Model Checking
+
+```{r}
+pm_check(fm4.6) |> 
+  DT_df()
+```
+
 #### Residual Plot
 
 ```{r}
@@ -772,9 +780,7 @@ residplot(fm4.6)
 
 ### Predicted Means {.tabset .tabset-pills}
 
--   irrig
-
-#### Mean Table
+-   irrig (Mean Table)
 
 ```{r}
 #| fig.show: hide
@@ -784,20 +790,7 @@ gt(predm_out$mean_table$Table,
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
 
-#### Mean Plot
-
-```{r}
-#| fig-width: 8
-#| fig-height: 7
-autoplot(predm_out, lines = FALSE)
-autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
-```
-
-
--   fert
-
-#### Mean Table
+-   fert (Mean Table)
 
 ```{r}
 #| fig.show: hide
@@ -806,17 +799,6 @@ print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
-
-#### Mean Plot
-
-```{r}
-#| fig-width: 8
-#| fig-height: 7
-autoplot(predm_out, lines = FALSE)
-autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
-```
-
 
 -   seedlot
 
@@ -847,7 +829,7 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 #| fig-height: 7
 autoplot(predm_out, lines = FALSE)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
 
 
@@ -885,7 +867,7 @@ PMplot(predm_out$p_valueMatrix)
 #| fig-height: 7
 autoplot(predm_out, x = "seedlot", group = "fert")
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar", x = "seedlot", group = "fert")
+autoplot(predm_out, type = "bar", x = "seedlot", group = "fert", interval = "comparison")
 ```
 
 
@@ -1045,16 +1027,21 @@ predm_seedlot$reg_coef <- 1 + d - mean(d)
 gt(predm_seedlot)
 ```
 
--   Joint regression lines: each seedlot's line through its mean at the average site mean, with its slope.
-    (`covariatemeans()` is not used: with `site` in the model, a seedlot mean at any other value of
-    `sitemean` is not estimable.)
+-   Joint regression lines, drawn by `covariatemeans()` from `lm(ht ~ sitemean*seedlot)`: without `site` in the
+    model each seedlot's line can be evaluated at any site mean (with `site` in the model a seedlot mean at another
+    value of `sitemean` is not estimable). Its slopes are those of the separate regressions (Table 5.7).
 ```{r}
-xm <- mean(unique(DataExam5.1[c("site", "sitemean")])$sitemean)
-ggplot(predm_seedlot) +
-  geom_abline(aes(intercept = Mean - reg_coef*xm, slope = reg_coef), alpha = 0.4) +
-  scale_x_continuous(limits = range(DataExam5.1$sitemean)) +
-  scale_y_continuous(limits = range(DataExam5.1$ht, na.rm = TRUE)) +
-  theme_bw() +
+# xm <- mean(unique(DataExam5.1[c("site", "sitemean")])$sitemean)
+# ggplot(predm_seedlot) +
+#   geom_abline(aes(intercept = Mean - reg_coef*xm, slope = reg_coef), alpha = 0.4) +
+#   scale_x_continuous(limits = range(DataExam5.1$sitemean)) +
+#   scale_y_continuous(limits = range(DataExam5.1$ht, na.rm = TRUE)) +
+#   theme_bw() +
+#   labs(x = "Site mean", y = "Predicted height")
+
+mod_plot <- lm(ht ~ sitemean*seedlot, DataExam5.1)
+covm_out <-covariatemeans(mod_plot, "seedlot", "sitemean") 
+autoplot(covm_out, panel=character(0), interval = "none", jitter = 5, data= TRUE) +
   labs(x = "Site mean", y = "Predicted height")
 ```
 
@@ -1067,8 +1054,6 @@ predm_seedlot %>%
   labs(x = "\nSeedLot Mean", y = "Regression Coefficients\n")
 ```
 
-
-
 ## **5.3 Example 5.2 (Pg. 72)**
 
 ### Data {.tabset .tabset-pills}
@@ -1076,6 +1061,10 @@ predm_seedlot %>%
 
 ```{r}
 data(DataExam5.2, package="eda4treeR")
+DataExam5.2$seedlot <- factor(
+  as.character(DataExam5.2$seedlot),
+  levels = unique(as.character(DataExam5.2$seedlot))
+)
 str(DataExam5.2)
 ```
 
@@ -1097,8 +1086,7 @@ method = 'render')
 
 -   ANOVA
 
-One value per site and seedlot (a plot mean), so the full model leaves no residual: its F tests are
-empty (NaN) until the book's pooled residual mean square is added below.
+One value per site and seedlot (a plot mean), so the full model leaves no residual: its F tests are empty (NaN) until the book's pooled residual mean square is added below.
 
 ```{r}
 fm5.6 <- lm(ht ~ site*seedlot, DataExam5.2)
@@ -1117,6 +1105,7 @@ kable(fm5.6_aT, digits = 4)
 -   Table 5.9 Estimated height means and regression coefficients for data from Table 5.1 (Page 82)
 
 ```{r}
+# check why diff
 Tab5.9 <- DataExam5.2 %>%
   summarise(Mean = round(mean(ht, na.rm = TRUE), 0), .by = seedlot) %>%
   left_join(
@@ -1131,6 +1120,7 @@ gt(Tab5.9)
 
 Site:
 ```{r}
+# check
 fm5.6N <- lm(ht ~ site+seedlot, DataExam5.2)
 predictmeans(fm5.6N, "site", plot=FALSE)$mean_table %>% 
 gt()
@@ -1201,16 +1191,23 @@ predm_seedlotN$reg_coef <- 1 + d - mean(d)
 gt(predm_seedlotN)
 ```
 
--   Joint regression lines: each seedlot's line through its mean at the average site mean, with its slope.
-    (`covariatemeans()` is not used: with `site` in the model, a seedlot mean at any other value of
-    `sitemean` is not estimable.)
+-   Joint regression lines, drawn by `covariatemeans()` from `lm(ht ~ sitemean*seedlot)`: without `site` in the
+    model each seedlot's line can be evaluated at any site mean (with `site` in the model a seedlot mean at another
+    value of `sitemean` is not estimable). Its slopes are those of the separate regressions (Table 5.9), not the
+    adjusted slopes of the table above (here they differ by up to 0.11); `interval = "none"`, as its bands would use
+    this model's residual, not the pooled error mean square.
 ```{r}
-xm <- mean(unique(DataExam5.2[c("site", "sitemean")])$sitemean)
-ggplot(predm_seedlotN) +
-  geom_abline(aes(intercept = Mean - reg_coef*xm, slope = reg_coef), alpha = 0.4) +
-  scale_x_continuous(limits = range(DataExam5.2$sitemean)) +
-  scale_y_continuous(limits = range(DataExam5.2$ht, na.rm = TRUE)) +
-  theme_bw() +
+# xm <- mean(unique(DataExam5.2[c("site", "sitemean")])$sitemean)
+# ggplot(predm_seedlotN) +
+#   geom_abline(aes(intercept = Mean - reg_coef*xm, slope = reg_coef), alpha = 0.4) +
+#   scale_x_continuous(limits = range(DataExam5.2$sitemean)) +
+#   scale_y_continuous(limits = range(DataExam5.2$ht, na.rm = TRUE)) +
+#   theme_bw() +
+#   labs(x = "Site mean", y = "Predicted height")
+
+mod_plotN <- lm(ht ~ sitemean*seedlot, DataExam5.2)
+covm_outN <-covariatemeans(mod_plotN, "seedlot", "sitemean") 
+autoplot(covm_outN, panel=character(0), interval = "none", jitter = 5, data= TRUE) +
   labs(x = "Site mean", y = "Predicted height")
 ```
 
@@ -1222,9 +1219,6 @@ predm_seedlotN %>%
   theme_classic(17)+
   labs(x = "\nSeedLot Mean", y = "Regression Coefficients\n")
 ```
-
-
-
 
 ## **6.2 Example 6.2 (Pg. 94)**
 
