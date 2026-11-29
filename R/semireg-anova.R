@@ -24,6 +24,15 @@
 #'   the tests of the fixed effects. Type I is sequential (Kenward-Roger F for gaussian fits, Wald chi-square
 #'   otherwise); see \code{\link{anova.lmerMod}} for which type to use.
 #' @param smooth Logical: test the smooth terms (refits the model once per smooth block)? The default is TRUE.
+#' @param joint Joint tests of several smooth blocks (all their variances 0): \code{TRUE} (default) adds a row for
+#'   each smooth made of several blocks (a \code{t2()} term, the components of \code{lvis} or \code{pspline2d},
+#'   the levels of \code{s(x, by = f)}), which answers "is there any curve (surface, difference) at all?" where the
+#'   rows of single blocks do not; \code{FALSE} none; a named list of sets of block names (the \code{term} column)
+#'   tests those sets.
+#' @param joint_method The reference distribution of the joint tests: \code{"mixture"} (binomial(k, 1/2) weights of
+#'   \eqn{\chi^2_0, \ldots, \chi^2_k}, exact for orthogonal blocks) or \code{"bootstrap"} (the parametric
+#'   bootstrap of \code{varcomp(test = TRUE)}, \code{nboot} draws on \code{ncore} cores).
+#' @param nboot,ncore Draws and cores of the bootstrap.
 #' @param ... Not used.
 #' @return A list of class \code{"pm_semi_anova"} with \code{fixed} (the table of the fixed effects) and
 #'   \code{smooth} (a data frame: the variance of each smooth block, the log-likelihoods of the model with and without
@@ -42,14 +51,85 @@
 #' fm <- semireg(rate ~ s(pressure, QB, k = 6) + (1 | Subject), data = Dialyzer)
 #' anova(fm)
 #' @exportS3Method anova semireg
-anova.semireg <- function(object, type = c("III", "II", "I"), smooth = TRUE, ...) {
+anova.semireg <- function(object, type = c("III", "II", "I"), smooth = TRUE, joint = TRUE,
+                          joint_method = c("mixture", "bootstrap"), nboot = 999L, ncore = 1L, ...) {
   type <- pm_anova_type(type[1])
+  joint_method <- match.arg(joint_method)
   semer <- object$semer
   fixed <- if (type == "I") pm_anova_type1(semer) else if (inherits(semer, "lmerMod"))
     pm_anova(semer, type = type, test_statistic = "F") else pm_anova(semer, type = type, test_statistic = "Chisq")
   fixed <- pm_anova_add_advice(fixed, semer, type)
-  sm <- if (isTRUE(smooth)) pm_sr_smooth_tests(object)
+  sm <- NULL
+  if (isTRUE(smooth)) {
+    sm <- pm_sr_smooth_tests(object)
+    sets <- pm_sr_joint_sets(object, joint)
+    if (length(sets)) sm <- rbind(sm, pm_sr_joint_tests(object, sets, joint_method, nboot = nboot, ncore = ncore))
+  }
   structure(list(fixed = fixed, smooth = sm), class = "pm_semi_anova")
+}
+
+## The sets of smooth blocks tested together (anova.semireg(joint = )): TRUE,
+## every smooth of several blocks (a t2() term, the components of lvis or
+## pspline2d, the levels of s(x, by = f)); FALSE, none; a named list of block
+## names, those sets.
+pm_sr_joint_sets <- function(object, joint) {
+  blocks <- names(object$refit$smoothZ)
+  if (isFALSE(joint) || is.null(joint) || !length(blocks)) return(list())
+  if (is.list(joint)) {
+    if (is.null(names(joint)) || any(!nzchar(names(joint))))
+      stop("'joint' must be TRUE, FALSE or a named list of sets of smooth blocks.", call. = FALSE)
+    bad <- setdiff(unlist(joint), blocks)
+    if (length(bad)) stop("Unknown smooth block(s) in 'joint': ", paste(bad, collapse = ", "), ". The blocks: ",
+                          paste(blocks, collapse = ", "), ".", call. = FALSE)
+    if (any(lengths(joint) < 2)) stop("Each set in 'joint' needs two or more blocks (one block: its own row).",
+                                      call. = FALSE)
+    return(lapply(joint, unique))
+  }
+  if (!isTRUE(joint)) stop("'joint' must be TRUE, FALSE or a named list of sets of smooth blocks.", call. = FALSE)
+  sm <- object$smooths
+  # the smooth of each block: its covariates and 'by' variable (the levels of
+  # a by-factor smooth are separate mgcv smooths of one term)
+  key <- vapply(blocks, function(b) {
+    s <- sm$sms[[sm$maps[[b]][[1]]$sm]]
+    lab <- if (!is.null(s$by.level)) paste0(sub(":[^:]*$", "", s$label), ":", s$by) else s$label
+    lab
+  }, "")
+  sets <- split(blocks, factor(key, levels = unique(key)))
+  sets[lengths(sets) > 1]
+}
+
+## Joint likelihood ratio tests of sets of smooth blocks (all their variances
+## = 0, i.e. the term is its straight-line part): the fit against its refit
+## without the set (pm_sr_refit()). With k variances on the boundary the
+## statistic is a chi-bar-square mixture whose weights depend on the
+## information (Self and Liang 1987): "mixture" takes binomial(k, 1/2) weights
+## (exact for orthogonal components), "bootstrap" the parametric bootstrap of
+## varcomp(test = TRUE) (pm_vc_boot()). The default is chosen by simulation
+## (dev/review-semireg-joint.md).
+pm_sr_joint_tests <- function(object, sets, method = "mixture", nboot = 999L, ncore = 1L, seed = 2026L) {
+  semer <- object$semer
+  ll1 <- pm_vc_loglik(semer)
+  rows <- lapply(names(sets), function(nm) {
+    set <- sets[[nm]]
+    k <- length(set)
+    red <- tryCatch(pm_sr_refit(object, drop = set, whole = TRUE), error = function(e) NULL)
+    rm <- if (is.list(red) && !is.null(red$semer)) red$semer else red
+    ll0 <- if (is.null(rm)) NA_real_ else pm_vc_loglik(rm)
+    lrt <- max(0, 2 * (ll1 - ll0))
+    p <- if (is.na(lrt)) NA_real_ else
+      sum(stats::dbinom(0:k, k, 0.5) * c(as.numeric(lrt <= 0), stats::pchisq(lrt, 1:k, lower.tail = FALSE)))
+    test <- paste0("binomial mixture of chi2(0..", k, ")")
+    if (method == "bootstrap" && !is.null(red) && !is.na(lrt)) {
+      info <- list(engine = "semireg", fit = semer)
+      tab <- data.frame(key = "joint", LRT = lrt, p.value = p, test = test, note = "", stringsAsFactors = FALSE)
+      tab <- pm_vc_boot(object, info, tab, list(joint = list(fit = red)), nboot = nboot, ncore = ncore, seed = seed)
+      p <- tab$p.value
+      test <- tab$test
+    }
+    data.frame(term = paste0(nm, " (", k, " blocks jointly)"), variance = NA_real_, logLik = ll1,
+               logLik.without = ll0, LRT = lrt, p.value = p, test = test, stringsAsFactors = FALSE)
+  })
+  do.call(rbind, rows)
 }
 
 #' @exportS3Method print pm_semi_anova
@@ -58,7 +138,7 @@ print.pm_semi_anova <- function(x, digits = 4, ...) {
   if (!is.null(x$smooth)) {
     cat("\nSmooth terms: likelihood ratio tests of variance = 0 (the curve is its straight-line part);\n",
         "reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + ",
-        "0.5 chi2(1)\n", sep = "")
+        "0.5 chi2(1); rows 'jointly': all blocks of a smooth at once (column test)\n", sep = "")
     tab <- x$smooth
     tab$p.value <- format.pval(tab$p.value, digits = 3)
     print(format(tab, digits = digits), row.names = FALSE)

@@ -3651,3 +3651,11 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   the Satterthwaite df took 4.3 of semipred's 4.6 s (numerical Hessian over the variance parameters), the
   covariance solves 0.5 s; proposed: the analytic observed information already in `pm_vcov_kr()`, checked against
   the numerical Hessian first.
+* 2026-11-29 (review-semireg-joint step 1): `anova.semireg(joint = TRUE, joint_method = c("mixture", "bootstrap"),
+  nboot, ncore)`: `pm_sr_joint_sets()` (one set per smooth of several blocks: t2, lvis/pspline2d components, the
+  levels of a by-factor smooth; or a named list) and `pm_sr_joint_tests()` (`R/semireg-anova.R`): LRT against
+  `pm_sr_refit(drop = set)`, p from binomial(k, 1/2) weights of chi2(0..k) or the parametric bootstrap
+  (`pm_vc_boot()` with the set's refit). The statistic equals a direct refit without the set (1e-6). Single-block
+  rows unchanged; the semireg snapshot's printed anova gains the joint rows and a header clause. Information-based
+  weights (the note's third option) only if step 2's simulation needs them. The smooth vignette needs
+  re-precomputing at the end of the block. Tests: `test-semireg-engine.R`, `test-semireg-tensor.R`.

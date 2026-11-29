@@ -4,7 +4,16 @@
 \alias{anova.semireg}
 \title{Tests for a Semi-Parametric Model}
 \usage{
-\method{anova}{semireg}(object, type = c("III", "II", "I"), smooth = TRUE, ...)
+\method{anova}{semireg}(
+  object,
+  type = c("III", "II", "I"),
+  smooth = TRUE,
+  joint = TRUE,
+  joint_method = c("mixture", "bootstrap"),
+  nboot = 999L,
+  ncore = 1L,
+  ...
+)
 }
 \arguments{
 \item{object}{A \code{\link{semireg}} or \code{\link{semireg_tmb}} fit.}
@@ -14,6 +23,18 @@ the tests of the fixed effects. Type I is sequential (Kenward-Roger F for gaussi
 otherwise); see \code{\link{anova.lmerMod}} for which type to use.}
 
 \item{smooth}{Logical: test the smooth terms (refits the model once per smooth block)? The default is TRUE.}
+
+\item{joint}{Joint tests of several smooth blocks (all their variances 0): \code{TRUE} (default) adds a row for
+each smooth made of several blocks (a \code{t2()} term, the components of \code{lvis} or \code{pspline2d},
+the levels of \code{s(x, by = f)}), which answers "is there any curve (surface, difference) at all?" where the
+rows of single blocks do not; \code{FALSE} none; a named list of sets of block names (the \code{term} column)
+tests those sets.}
+
+\item{joint_method}{The reference distribution of the joint tests: \code{"mixture"} (binomial(k, 1/2) weights of
+\eqn{\chi^2_0, \ldots, \chi^2_k}, exact for orthogonal blocks) or \code{"bootstrap"} (the parametric
+bootstrap of \code{varcomp(test = TRUE)}, \code{nboot} draws on \code{ncore} cores).}
+
+\item{nboot, ncore}{Draws and cores of the bootstrap.}
 
 \item{...}{Not used.}
 }

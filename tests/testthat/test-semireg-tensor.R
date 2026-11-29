@@ -44,7 +44,9 @@ test_that("t2(..., by = f): a surface per level, fixed terms f + f:x + f:z + f:x
   expect_length(fb$u_lst, 6)
   pm <- q(predictmeans(fb, "A", covariate = c(x = 0.5, z = 0.5), pairwise = TRUE))
   expect_true(is.finite(pm$pairs$df) && pm$pairs$df > 10)
-  expect_equal(nrow(anova(fb)$smooth), 6)
+  sb <- anova(fb)$smooth
+  expect_equal(nrow(sb), 7)                       # 6 blocks, and all of them jointly (any surface at all)
+  expect_identical(sb$term[7], "t2(x,z):A (6 blocks jointly)")
   # te(): fitted as t2(), with a message
   expect_message(semireg(y ~ te(x, z) + (1 | g), data = d), "fitted as t2\\(\\)")
   ft <- q(semireg(y ~ te(x, z) + (1 | g), data = d))
