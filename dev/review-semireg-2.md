@@ -89,6 +89,18 @@ matrices were used as `bs = "user"` bases, one smooth per block, with fixed part
   ends of the data" at every fit. For a grid basis, slopes are not defined, so this warning should come only
   with `deriv`.
 
+A second outside example (maintainer's info, same data, at 75ecf98) reached the nlme REML of all three models
+(within 3e-8) by two workarounds, both made unnecessary by this plan:
+- a numeric `by` column of ones per block, against the name clash (fixed by step A);
+- a reparameterised basis: each block is projected off span{1, c, r, cr} on the full planned grid, and
+  its right singular vectors are kept (LVIS 13, 8, 125; one variance 146; PSANOVA 13, 8, 13, 8, 146).
+  This is exact for REML only, because the fixed part absorbs what is removed.
+
+Step J should make it unnecessary by fitting the wide blocks as given. If a reduction is ever needed, do it on
+the planned grid, never on the observed rows, so that prediction SEs at missing plots are kept. The same
+example reports the per-block scaling (sum of squares n) as the reason the variances differ from nlme's; the
+fit should store the scale factors and report variances on the user's scale (planned with O).
+
 Plan changes:
 - Step 15 (J) moves into block 1, after C1. It adds rank-deficient blocks, blocks wider than the data
   (lme4 checks off for smooth blocks only), and the null-space check on a declared null space.
