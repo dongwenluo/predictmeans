@@ -62,7 +62,9 @@ own variance.
 `?semireg` has the full table. `anova(fm)` gives the tests of the
 fixed effects (Type III, Kenward-Roger df) and, for each smooth term, the likelihood ratio
 test of its variance being zero: a significant smooth term means the curve is not a
-straight line.
+straight line. A smooth made of several blocks (here the
+curves of the two levels of `QB`; a `t2()` term) also gets a row "jointly": is there any curve at all?
+Its p-value is conservative; near your level use `anova(fm, joint_method = "bootstrap")`.
 
 ```{r}
 anova(fm)

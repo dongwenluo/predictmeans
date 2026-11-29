@@ -145,7 +145,7 @@ print.pm_semi_anova <- function(x, digits = 4, ...) {
   if (!is.null(x$smooth)) {
     cat("\nSmooth terms: likelihood ratio tests of variance = 0 (the curve is its straight-line part);\n",
         "reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + ",
-        "0.5 chi2(1); rows 'jointly': all blocks of a smooth at once (column test)\n", sep = "")
+        "0.5 chi2(1);\nrows 'jointly': all blocks of a smooth at once (reference in column test)\n", sep = "")
     tab <- x$smooth
     tab$p.value <- format.pval(tab$p.value, digits = 3)
     print(format(tab, digits = digits), row.names = FALSE)

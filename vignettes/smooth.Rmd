@@ -61,7 +61,9 @@ own variance.
 `?semireg` has the full table. `anova(fm)` gives the tests of the
 fixed effects (Type III, Kenward-Roger df) and, for each smooth term, the likelihood ratio
 test of its variance being zero: a significant smooth term means the curve is not a
-straight line.
+straight line. A smooth made of several blocks (here the
+curves of the two levels of `QB`; a `t2()` term) also gets a row "jointly": is there any curve at all?
+Its p-value is conservative; near your level use `anova(fm, joint_method = "bootstrap")`.
 
 
 ``` r
@@ -83,13 +85,16 @@ anova(fm)
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 #> 
 #> Smooth terms: likelihood ratio tests of variance = 0 (the curve is its straight-line part);
-#> reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + 0.5 chi2(1)
-#>              term variance logLik logLik.without   LRT p.value
-#>  s_pressure_QB200    28.92 -355.6         -476.4 241.5  <2e-16
-#>  s_pressure_QB300    24.53 -355.6         -468.3 225.3  <2e-16
-#>                       test
-#>  0.5 chi2(0) + 0.5 chi2(1)
-#>  0.5 chi2(0) + 0.5 chi2(1)
+#> reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + 0.5 chi2(1);
+#> rows 'jointly': all blocks of a smooth at once (reference in column test)
+#>                               term variance logLik logLik.without   LRT p.value
+#>                   s_pressure_QB200    28.92 -355.6         -476.4 241.5  <2e-16
+#>                   s_pressure_QB300    24.53 -355.6         -468.3 225.3  <2e-16
+#>  s(pressure):QB (2 blocks jointly)       NA -355.6         -505.2 299.2  <2e-16
+#>                            test
+#>       0.5 chi2(0) + 0.5 chi2(1)
+#>       0.5 chi2(0) + 0.5 chi2(1)
+#>  binomial mixture of chi2(0..2)
 ```
 
 ## Curves with confidence bands
@@ -489,16 +494,18 @@ data(ozoneCalif)
 fo <- semireg(ozone ~ t2(inversion.base.height, inversion.base.temp) +
                 s(daggett.pressure.gradient, bs = "os", k = 15), data = ozoneCalif)
 anova(fo)$smooth[c("term", "variance", "LRT", "p.value")]
-#>                                             term  variance          LRT
-#> 1                    s_daggett_pressure_gradient  4.591269 3.631529e+01
-#> 2 t2_inversion_base_height_inversion_base_temp_1  0.000000 2.162324e-10
-#> 3 t2_inversion_base_height_inversion_base_temp_2  1.124284 7.662851e-01
-#> 4 t2_inversion_base_height_inversion_base_temp_3 12.919219 8.407200e+00
-#>        p.value
-#> 1 8.392096e-10
-#> 2 4.999941e-01
-#> 3 1.906844e-01
-#> 4 1.868689e-03
+#>                                                               term  variance
+#> 1                                      s_daggett_pressure_gradient  4.591269
+#> 2                   t2_inversion_base_height_inversion_base_temp_1  0.000000
+#> 3                   t2_inversion_base_height_inversion_base_temp_2  1.124284
+#> 4                   t2_inversion_base_height_inversion_base_temp_3 12.919219
+#> 5 t2(inversion.base.height,inversion.base.temp) (3 blocks jointly)        NA
+#>            LRT      p.value
+#> 1 3.631529e+01 8.392096e-10
+#> 2 2.162324e-10 4.999941e-01
+#> 3 7.662851e-01 1.906844e-01
+#> 4 8.407200e+00 1.868689e-03
+#> 5 2.656744e+01 1.640430e-06
 autoplot(semipred(fo, covariate = c("inversion.base.height", "inversion.base.temp")))
 ```
 
