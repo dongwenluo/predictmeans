@@ -198,24 +198,33 @@ group:</p>
 <p>Here the replicate variance is estimated as 0 (Genstat, which allows
 negative components, gives -0.078), so the model is the same as
 <code>fB</code>.</p>
+<p>Several trials are analysed together with
+<code>form = ~ row + col | trial</code> (the same phi in every trial),
+or with <code>by_group = TRUE</code> a phi pair for each trial and,
+through <code><a href="https://rdrr.io/pkg/nlme/man/varIdent.html" class="external-link">varIdent()</a></code>, a residual variance for each:</p>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/gls.html" class="external-link">gls</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">trial</span> <span class="op">/</span> <span class="va">variety</span>, data <span class="op">=</span> <span class="va">trials</span>, weights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/nlme/man/varIdent.html" class="external-link">varIdent</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">trial</span><span class="op">)</span>,</span>
+<span>    correlation <span class="op">=</span> <span class="fu"><a href="../reference/corAR1xAR1.html">corAR1xAR1</a></span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="va">row</span> <span class="op">+</span> <span class="va">col</span> <span class="op">|</span> <span class="va">trial</span>, by_group <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>This gives each trial the estimates and SEDs of its own fit (checked
+in the tests), with the means of all trials in one table.</p>
 </div>
 <div class="section level2">
 <h2 id="a-smooth-trend-over-the-field">3. A smooth trend over the field<a class="anchor" aria-label="anchor" href="#a-smooth-trend-over-the-field"></a>
 </h2>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fT</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">variety</span> <span class="op">+</span> <span class="fu">t2</span><span class="op">(</span><span class="va">fieldrow</span>, <span class="va">fieldcolumn</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">rowf</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">colf</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span>
 <span><span class="va">pT</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fT</span>, <span class="st">"variety"</span><span class="op">)</span></span></code></pre></div>
 <p>A smooth surface over the field, as SpATS fits, with random row and
 column effects: often as good as AR1 x AR1 in practice. On this trial
 the AR1 x AR1 fit gives the more precise means:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sed</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">p</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">pairs</span><span class="op">$</span><span class="va">std.error</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"blocks (lm)"</span>, <span class="st">"AR1 x AR1 + nugget"</span>, <span class="st">"t2 trend"</span><span class="op">)</span>,</span>
 <span>           mean_SED <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu">sed</span><span class="op">(</span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">m0</span>, <span class="st">"variety"</span><span class="op">)</span><span class="op">)</span>, <span class="fu">sed</span><span class="op">(</span><span class="va">pB</span><span class="op">)</span>, <span class="fu">sed</span><span class="op">(</span><span class="va">pT</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##                model  mean_SED</span></span>
 <span><span class="co">## 1        blocks (lm) 1.0749362</span></span>
 <span><span class="co">## 2 AR1 x AR1 + nugget 0.6169224</span></span>
-<span><span class="co">## 3           t2 trend 0.6675034</span></span></code></pre>
+<span><span class="co">## 3           t2 trend 0.6789555</span></span></code></pre>
 </div>
 <div class="section level2">
 <h2 id="checks">Checks<a class="anchor" aria-label="anchor" href="#checks"></a>

@@ -97,15 +97,15 @@
 <span class="r-in"><span><span class="va">gm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/glmer.html" class="external-link">glmer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">Favorable</span>, <span class="va">Total</span> <span class="op">-</span> <span class="va">Favorable</span><span class="op">)</span> <span class="op">~</span> <span class="va">Treatment</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span><span class="op">|</span><span class="va">Clinic</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>            family <span class="op">=</span> <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">Clinical</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">gm</span>, <span class="st">"Treatment"</span><span class="op">)</span><span class="op">$</span><span class="va">means</span>   <span class="co"># probability scale</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Treatment   estimate std.error df  conf.low conf.high comparison.low</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   control -1.1964721 0.5528792  7 -2.503824 0.1108795     -1.5534398</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      drug -0.4582679 0.5472385  7 -1.752281 0.8357456     -0.8115937</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Treatment   estimate std.error  df  conf.low  conf.high comparison.low</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   control -1.1964721 0.5528792 264 -2.285086 -0.1078581     -1.4937142</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      drug -0.4582679 0.5472385 264 -1.535775  0.6192395     -0.7524775</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   comparison.high  response response.std.error response.conf.low</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      -0.8395044 0.2321034         0.09854045        0.07559056</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      -0.1049421 0.3873968         0.12987093        0.14775968</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      -0.8992299 0.2321034         0.09854045        0.09236569</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      -0.1640583 0.3873968         0.12987093        0.17715025</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   response.conf.high n estimable</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1          0.5276915 8      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2          0.6975684 8      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1          0.4730616 8      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2          0.6500456 8      TRUE</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

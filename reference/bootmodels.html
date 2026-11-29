@@ -90,7 +90,9 @@ Wald or F tests can be poor.</p>
 <dl><dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
 <dd><p>A model fitted by <code>lm</code>, <code>aov</code> (without <code>Error()</code>), <code>glm</code> (a family with a
 distribution: gaussian, binomial, Poisson, Gamma; also <code><a href="https://rdrr.io/pkg/MASS/man/glm.nb.html" class="external-link">MASS::glm.nb</a></code>), <code>gls</code>, <code>lme</code>,
-<code>lmer</code>, <code>glmer</code> or <code>glmmTMB</code>. Responses of <code>lme</code> and <code>gls</code> models are simulated from
+<code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code> or <code><a href="https://rdrr.io/pkg/ordinal/man/clmm.html" class="external-link">ordinal::clmm</a></code> (random intercepts, one row per
+observation; Type II Wald chi-square; its <code>permlist</code> gives bootstrap p-values of the latent pairs in
+<code><a href="predictmeans.html">predictmeans()</a></code>). Responses of <code>lme</code> and <code>gls</code> models are simulated from
 the null model's covariance of the data (random effects, correlation and variance structures).</p></dd>
 
 

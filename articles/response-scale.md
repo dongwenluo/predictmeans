@@ -168,12 +168,12 @@ fm_clin <- glmer(cbind(Favorable, Total - Favorable) ~ Treatment + (1 | Clinic),
 pm_clin <- predictmeans(fm_clin, "Treatment", pairwise = TRUE)
 pm_clin$means[, c("Treatment", "response", "response.conf.low", "response.conf.high")]
 #>   Treatment  response response.conf.low response.conf.high
-#> 1   control 0.2321034        0.07559056          0.5276915
-#> 2      drug 0.3873968        0.14775968          0.6975684
+#> 1   control 0.2321034        0.09236569          0.4730616
+#> 2      drug 0.3873968        0.17715025          0.6500456
 pm_clin$pairs[, c("level1", "level2", "p.value", "odds.ratio",
                   "odds.ratio.conf.low", "odds.ratio.conf.high")]
 #>    level1 level2    p.value odds.ratio odds.ratio.conf.low odds.ratio.conf.high
-#> 1 control   drug 0.04362228  0.4779715            0.234923            0.9724753
+#> 1 control   drug 0.01463252  0.4779715           0.2645683            0.8635078
 ```
 
 [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)

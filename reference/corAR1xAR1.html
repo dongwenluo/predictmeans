@@ -77,7 +77,8 @@ as Genstat's <code>VSTRUCTURE AR,AR</code> and ASReml's <code>ar1(row):ar1(col)<
 <span>  value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.5</span><span class="op">)</span>,</span>
 <span>  form <span class="op">=</span> <span class="op">~</span><span class="va">row</span> <span class="op">+</span> <span class="va">col</span>,</span>
 <span>  nugget <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  fixed <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  fixed <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  by_group <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -104,6 +105,13 @@ share of the plot variance.</p></dd>
 
 <dt id="arg-fixed">fixed<a class="anchor" aria-label="anchor" href="#arg-fixed"></a></dt>
 <dd><p>Keep the starting values (not estimated)?</p></dd>
+
+
+<dt id="arg-by-group">by_group<a class="anchor" aria-label="anchor" href="#arg-by-group"></a></dt>
+<dd><p>With <code>form = ~ row + col | trial</code>: a \(\phi_r\), \(\phi_c\) (and
+nugget share) for each group, as fitting each trial alone, while the fixed effects
+stay shared. For a residual variance of each trial add <code>weights = varIdent(form =
+~ 1 | trial)</code>. <code>value</code> gives the starting values of every group.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -134,13 +142,18 @@ group: a fit takes about a second for 150 plots, 10 s for 600 and minutes for
 <code>semireg(y ~ variety + t2(row, col) + (1 | rowf) + (1 | colf), data = d)</code>, a
 smooth surface over the field as SpATS fits, often as good as AR1 x AR1 in
 practice (on Slate Hall the AR1 x AR1 means are the more precise: average SED
-0.590 against 0.668). <code><a href="residvariogram.html">residvariogram()</a></code> shows whether a fit leaves
+0.598, 0.617 with a nugget, against 0.679, all Kenward-Roger adjusted). <code><a href="residvariogram.html">residvariogram()</a></code> shows whether a fit leaves
 spatial correlation.</p>
 <p>Checked against Genstat (REML Guide's Slate Hall trial): \(\phi\) and the
 variances to Genstat's printed digits; the 25 variety means and all 300 SEDs of
 each model within 5e-6 (tested to 1e-5); the Wald statistic; the d.d.f. of the
 variety test with <code>df_method = "KR-average"</code>. Kenward-Roger and
 Satterthwaite leave out variance components (and a nugget) estimated at 0.</p>
+<p>With <code>by_group = TRUE</code> the parameters are named by group
+(<code>phi_row.T1</code>, ...). Fitting <code>yield ~ trial / variety</code> with
+<code>weights = varIdent(form = ~ 1 | trial)</code> and a \(\phi\) pair per trial gives
+the estimates and log-likelihood of separate fits of each trial (checked in the
+tests).</p>
 <p>Normalized residuals (<code><a href="residplot.html">residplot()</a></code>, <code><a href="residvariogram.html">residvariogram()</a></code>) are whitened
 with the plots of each group in row and column order, so they do not depend on
 the order of the data.</p>

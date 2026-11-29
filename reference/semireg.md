@@ -404,9 +404,9 @@ varcomp(fm)     # variance components, the smooths' among them
 #> s_pressure_QB300.(Intercept) 24.5258 18.6606  8.3226 259.2940
 #> residual                      4.8277  0.7119  3.6879   6.5945
 predictmeans(fm, "QB", covariate = c(pressure = 1))$means
-#>    QB estimate std.error       df conf.low conf.high group
-#> 1 200 36.30263 0.9244804 36.54632 34.42867  38.17659     A
-#> 2 300 38.81293 0.9262667 36.79558 36.93578  40.69007     A
+#>    QB estimate std.error       df conf.low conf.high estimable group
+#> 1 200 36.30263 0.9244804 36.54632 34.42867  38.17659      TRUE     A
+#> 2 300 38.81293 0.9262667 36.79558 36.93578  40.69007      TRUE     A
 semipred(fm, "QB", "pressure", contr = c("300", "200"), band = "simultaneous")$plt
 
 
@@ -531,10 +531,10 @@ if (requireNamespace("HRW", quietly = TRUE)) {
   semipred(fw, "district", "construction.date", contr = c("Srodmiescie", "Mokotow"))$plt
   predictmeans(fw, "district", covariate = c(construction.date = 1980))$means
 }
-#>      district estimate std.error  df conf.low conf.high group
-#> 1     Mokotow 130.9225  3.510809 401 124.0207  137.8244    A 
-#> 2 Srodmiescie 138.2202  8.320780 401 121.8624  154.5780    A 
-#> 3        Wola 118.9150  3.389961 401 112.2507  125.5794     B
-#> 4    Zoliborz 131.6012  5.959483 401 119.8854  143.3169    AB
+#>      district estimate std.error  df conf.low conf.high estimable group
+#> 1     Mokotow 130.9225  3.510809 401 124.0207  137.8244      TRUE    A 
+#> 2 Srodmiescie 138.2202  8.320780 401 121.8624  154.5780      TRUE    A 
+#> 3        Wola 118.9150  3.389961 401 112.2507  125.5794      TRUE     B
+#> 4    Zoliborz 131.6012  5.959483 401 119.8854  143.3169      TRUE    AB
 # }
 ```

@@ -15,7 +15,7 @@ request.
 | model | fitted by | means (default) | other `mean_type` |
 |----|----|----|----|
 | cumulative link, parallel slopes | [`MASS::polr`](https://rdrr.io/pkg/MASS/man/polr.html), [`ordinal::clm`](https://rdrr.io/pkg/ordinal/man/clm.html), [`ordinal::clmm`](https://rdrr.io/pkg/ordinal/man/clmm.html), `VGAM::vglm(cumulative / propodds / acat / cratio / sratio, parallel = TRUE)` | the latent scale: one mean per level | `"prob"` and `"mean_class"` add a table of class probabilities or the mean class |
-| multinomial, or slopes that are not parallel | [`nnet::multinom`](https://rdrr.io/pkg/nnet/man/multinom.html), `VGAM::vglm(multinomial)`, `vglm(..., parallel = FALSE)` | `"prob"`: each class probability, compared within its class | `"prob_diff"`, `"link"`, `"mean_class"` (ordinal families) |
+| multinomial, slopes that are not parallel, or scale effects | [`nnet::multinom`](https://rdrr.io/pkg/nnet/man/multinom.html), `VGAM::vglm(multinomial)`, `vglm(..., parallel = FALSE)`, `clm(..., nominal = , scale = )` | `"prob"`: each class probability, compared within its class | `"prob_diff"`, `"link"`, `"mean_class"` (ordinal families) |
 
 All tests are z tests (these models have no dispersion to estimate),
 except `clmm`, which uses the inner-outer df of other mixed models.
@@ -108,13 +108,36 @@ pmm$means[, c("temp", "estimate", "std.error", "df")]
 advice(pmm)$text
 ```
 
-    ## [1] "The class probabilities are at the latent means, which average over (or fix) contact: not averages of the probabilities in each cell (as emmeans gives). Include contact in 'modelterm' for the probabilities of each cell."                                                                     
-    ## [2] "The class probabilities are for a typical subject (random effects at 0; random-effect SD 1.1 on the latent scale): averaged over subjects they are less extreme. Population-average probabilities are not yet available; the comparisons on the latent scale (the pairs) hold for every subject."
+    ## [1] "The class probabilities are at the latent means, which average over (or fix) contact: not averages of the probabilities in each cell (as emmeans gives). Include contact in 'modelterm' for the probabilities of each cell."                                  
+    ## [2] "The class probabilities are for a typical subject (random effects at 0; random-effect SD 1.1 on the latent scale): averaged over subjects they are less extreme (bias_adjust = TRUE). The comparisons on the latent scale (the pairs) hold for every subject."
 
 The means are for a typical judge (random effects at 0), and so are the
-class probabilities: averaged over judges they are less extreme. The df
-are inner-outer: with few judges, z tests reject a true null too often
-(11% at the 5% level with 6 clusters in a simulation).
+class probabilities: averaged over judges they are less extreme.
+`bias_adjust = TRUE` gives those averages (the population-average
+probabilities, integrated over the random effects), with SEs that
+include the uncertainty of the judges’ variance:
+
+``` r
+
+predictmeans(mm, "temp", mean_type = "prob", bias_adjust = TRUE)$probs
+```
+
+    ##    temp class    estimate   std.error    conf.low  conf.high
+    ## 1  cold     1 0.109548658 0.058966795 0.036258775 0.28688160
+    ## 2  cold     2 0.506840400 0.089673398 0.337200500 0.67491969
+    ## 3  cold     3 0.325550993 0.080929188 0.189880128 0.49850884
+    ## 4  cold     4 0.047669821 0.028366053 0.014496086 0.14554828
+    ## 5  cold     5 0.010390128 0.008316005 0.002146791 0.04874047
+    ## 6  warm     1 0.006819818 0.005861441 0.001257740 0.03609012
+    ## 7  warm     2 0.109218348 0.052401731 0.040917586 0.26055547
+    ## 8  warm     3 0.433064107 0.082827721 0.282809536 0.59672721
+    ## 9  warm     4 0.299048633 0.080695575 0.167096306 0.47568996
+    ## 10 warm     5 0.151849095 0.069258012 0.058737023 0.33935041
+
+The pairs stay on the latent scale: comparisons for a judge, the same
+for every judge. The df are inner-outer: with few judges, z tests reject
+a true null too often (11% at the 5% level with 6 clusters in a
+simulation).
 
 ## Multinomial and non-parallel fits: class probabilities
 
@@ -184,7 +207,7 @@ glm.
 autoplot(ph, scale = "response")
 ```
 
-![](ordinal_files/figure-html/unnamed-chunk-6-1.png)
+![](ordinal_files/figure-html/unnamed-chunk-7-1.png)
 
 Differences of probabilities, as emmeans’ `mode = "prob"`:
 
@@ -226,6 +249,28 @@ predictmeans(vh, "Infl", mean_type = "mean_class")$means
     ## 2        2.108959 24      TRUE
     ## 3        2.416483 24      TRUE
 
+`clm()` fits the same non-parallel model with `nominal =`, and with
+`scale =` a spread of the latent variable for each level of a factor
+(then the latent means of two levels are not on one scale, and the class
+probabilities are the means):
+
+``` r
+
+ch <- ordinal::clm(Sat ~ Type + Cont, nominal = ~ Infl, scale = ~ Type, weights = Freq, data = housing)
+predictmeans(ch, "Infl")$means[, c("Infl", "Sat", "response", "response.conf.low", "response.conf.high")]
+```
+
+    ##     Infl    Sat  response response.conf.low response.conf.high
+    ## 1    Low    Low 0.4591141         0.4190546          0.4997091
+    ## 2 Medium    Low 0.3213548         0.2850393          0.3599675
+    ## 3   High    Low 0.2077252         0.1685379          0.2532488
+    ## 4    Low Medium 0.2723893         0.2380739          0.3096407
+    ## 5 Medium Medium 0.2900147         0.2548405          0.3279075
+    ## 6   High Medium 0.2233721         0.1839585          0.2684522
+    ## 7    Low   High 0.2684966         0.2352591          0.3045598
+    ## 8 Medium   High 0.3886305         0.3509261          0.4277165
+    ## 9   High   High 0.5689027         0.5184875          0.6179291
+
 ## Things predictmeans checks
 
 - **Averaging over other factors.** Class probabilities are averaged
@@ -242,24 +287,38 @@ predictmeans(vh, "Infl", mean_type = "mean_class")$means
 - **Aggregated counts.** With `weights = "proportional"` the factor
   combinations are weighted by their number of cases (the sums of `Freq`
   here), so aggregated data and one row per case agree.
-- **Not available.** `trans`, `bias_adjust`, `vcov` and `permlist` stop
-  for these models, and
+- **Not available.** `trans` and `vcov` stop for these models;
+  `bias_adjust` works only for the class probabilities of `clmm`
+  (population averages, random intercepts) and `permlist` only for
+  `clmm`, from
+  [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
+  (bootstrap p-values of the latent pairs); and
   [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md),
   [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
   [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
-  and others stop for multinomial and non-parallel fits.
+  and others stop for multinomial and non-parallel fits and for `clm`
+  with nominal or scale effects.
 
 ## Checks
 
 - Latent means, pairs and class probabilities equal emmeans to 1e-6
-  (`polr`, `clm`, `clmm`).
+  (`polr`, `clm`, `clmm`). Population-average `clmm` probabilities are
+  computed by adaptive numerical integration, accurate to about 1e-10
+  for any random-effect SD and link (tested at SD 1.1 and 5 with logit
+  and cloglog); for a probit link they equal the closed form
+  Phi((theta - x’b) / sqrt(1 + s^2)); their SEs equal a numerical delta
+  method.
 - `clm` and `vglm` against SAS PROC LOGISTIC and GLIMMIX (logit, probit,
   cloglog, adjacent-category; class probabilities to 4e-7).
 - `multinom` class probabilities, SEs and both kinds of pairs equal
   emmeans to 1e-8; `vglm(multinomial)` equals `multinom`; non-parallel
   `cumulative`, `cratio` and `sratio` equal
   [`predict()`](https://rdrr.io/r/stats/predict.html) with SEs by a
-  numerical delta method.
+  numerical delta method. `clm` with nominal or scale effects (logit,
+  probit; flexible or equidistant cut points) equals
+  `predict.clm(type = "prob", se.fit = TRUE)` to 1e-8, and its nominal
+  fits equal `vglm(cumulative(parallel = FALSE ~ z))` (SEs within 2%:
+  vglm uses the expected information).
 
 The tests are in `tests/testthat/test-ordinal.R`, `test-ordinal-sas.R`
 and `test-categorical.R`.

@@ -19,7 +19,32 @@ permmodels(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
 - model:
 
   Model object returned by `aov`, `lm`, `glm`, `gls`, `lme`, `lmer`,
-  `glmer` or `glmmTMB`.
+  `glmer`, `glmmTMB` or
+  [`ordinal::clmm`](https://rdrr.io/pkg/ordinal/man/clmm.html). For a
+  `clmm`, each main-effect term of a variable applied to whole clusters
+  (constant within the clusters of a random effect) is tested by
+  re-randomising it: its values are relabelled among the clusters within
+  strata (the other cluster-level variables, such as fixed blocks, and
+  coarser random effects the clusters are nested in), the model refitted
+  and its Wald chi-square compared. This is exact for the null
+  hypothesis that the variable has no effect at all (main effect and
+  interactions), whatever the within-cluster effects and cluster sizes.
+  The clusters are those of the coarsest random effect within which the
+  variable is constant; numeric covariates stay with their clusters.
+  `perms` is refused and `exact` not used. When the allocations (one per
+  relabelling of the values, which give the same statistic, for equal
+  group sizes) are at most `nperm` all are used (exact p-values); refits
+  that do not converge count as at least as extreme. A note gives, for
+  each variable, the strata, the number of allocations and the smallest
+  attainable p-value (6 clusters split 3/3: 20 allocations, p at least
+  0.1); other terms get none. The result's attribute `"resampling"` is
+  `"cluster randomisation"`. In a simulation with 6-12 clusters
+  (`dev/sim-clmm-few/`) it held the level but was weak (power 11% where
+  the inner-outer t test and
+  [`bootmodels`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
+  had 31-34%; z tests rejected 9-11% of true nulls).
+  [`bootmodels`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
+  tests every term, by a parametric bootstrap under the global null.
 
 - nperm:
 

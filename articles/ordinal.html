@@ -130,10 +130,11 @@ request.</p>
 class probabilities or the mean class</td>
 </tr>
 <tr class="even">
-<td>multinomial, or slopes that are not parallel</td>
+<td>multinomial, slopes that are not parallel, or scale effects</td>
 <td>
 <code><a href="https://rdrr.io/pkg/nnet/man/multinom.html" class="external-link">nnet::multinom</a></code>, <code>VGAM::vglm(multinomial)</code>,
-<code>vglm(..., parallel = FALSE)</code>
+<code>vglm(..., parallel = FALSE)</code>,
+<code>clm(..., nominal = , scale = )</code>
 </td>
 <td>
 <code>"prob"</code>: each class probability, compared within its
@@ -215,12 +216,30 @@ advice says so.</p>
 <span><span class="co">## 2 warm  1.428690 0.5315304 58</span></span></code></pre>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/advice.html">advice</a></span><span class="op">(</span><span class="va">pmm</span><span class="op">)</span><span class="op">$</span><span class="va">text</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] "The class probabilities are at the latent means, which average over (or fix) contact: not averages of the probabilities in each cell (as emmeans gives). Include contact in 'modelterm' for the probabilities of each cell."                                                                     </span></span>
-<span><span class="co">## [2] "The class probabilities are for a typical subject (random effects at 0; random-effect SD 1.1 on the latent scale): averaged over subjects they are less extreme. Population-average probabilities are not yet available; the comparisons on the latent scale (the pairs) hold for every subject."</span></span></code></pre>
+<pre><code><span><span class="co">## [1] "The class probabilities are at the latent means, which average over (or fix) contact: not averages of the probabilities in each cell (as emmeans gives). Include contact in 'modelterm' for the probabilities of each cell."                                  </span></span>
+<span><span class="co">## [2] "The class probabilities are for a typical subject (random effects at 0; random-effect SD 1.1 on the latent scale): averaged over subjects they are less extreme (bias_adjust = TRUE). The comparisons on the latent scale (the pairs) hold for every subject."</span></span></code></pre>
 <p>The means are for a typical judge (random effects at 0), and so are
-the class probabilities: averaged over judges they are less extreme. The
-df are inner-outer: with few judges, z tests reject a true null too
-often (11% at the 5% level with 6 clusters in a simulation).</p>
+the class probabilities: averaged over judges they are less extreme.
+<code>bias_adjust = TRUE</code> gives those averages (the
+population-average probabilities, integrated over the random effects),
+with SEs that include the uncertainty of the judges’ variance:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">mm</span>, <span class="st">"temp"</span>, mean_type <span class="op">=</span> <span class="st">"prob"</span>, bias_adjust <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">probs</span></span></code></pre></div>
+<pre><code><span><span class="co">##    temp class    estimate   std.error    conf.low  conf.high</span></span>
+<span><span class="co">## 1  cold     1 0.109548658 0.058966795 0.036258775 0.28688160</span></span>
+<span><span class="co">## 2  cold     2 0.506840400 0.089673398 0.337200500 0.67491969</span></span>
+<span><span class="co">## 3  cold     3 0.325550993 0.080929188 0.189880128 0.49850884</span></span>
+<span><span class="co">## 4  cold     4 0.047669821 0.028366053 0.014496086 0.14554828</span></span>
+<span><span class="co">## 5  cold     5 0.010390128 0.008316005 0.002146791 0.04874047</span></span>
+<span><span class="co">## 6  warm     1 0.006819818 0.005861441 0.001257740 0.03609012</span></span>
+<span><span class="co">## 7  warm     2 0.109218348 0.052401731 0.040917586 0.26055547</span></span>
+<span><span class="co">## 8  warm     3 0.433064107 0.082827721 0.282809536 0.59672721</span></span>
+<span><span class="co">## 9  warm     4 0.299048633 0.080695575 0.167096306 0.47568996</span></span>
+<span><span class="co">## 10 warm     5 0.151849095 0.069258012 0.058737023 0.33935041</span></span></code></pre>
+<p>The pairs stay on the latent scale: comparisons for a judge, the same
+for every judge. The df are inner-outer: with few judges, z tests reject
+a true null too often (11% at the 5% level with 6 clusters in a
+simulation).</p>
 </div>
 </div>
 <div class="section level2">
@@ -228,7 +247,7 @@ often (11% at the 5% level with 6 clusters in a simulation).</p>
 </h2>
 <p>Satisfaction with housing (<code><a href="https://rdrr.io/pkg/MASS/man/housing.html" class="external-link">MASS::housing</a></code>, counts in
 <code>Freq</code>):</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">housing</span>, package <span class="op">=</span> <span class="st">"MASS"</span><span class="op">)</span></span>
 <span><span class="va">mh</span> <span class="op">&lt;-</span> <span class="fu">nnet</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nnet/man/multinom.html" class="external-link">multinom</a></span><span class="op">(</span><span class="va">Sat</span> <span class="op">~</span> <span class="va">Infl</span> <span class="op">+</span> <span class="va">Type</span> <span class="op">+</span> <span class="va">Cont</span>, weights <span class="op">=</span> <span class="va">Freq</span>, data <span class="op">=</span> <span class="va">housing</span>, trace <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">ph</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">mh</span>, <span class="st">"Infl"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -280,12 +299,12 @@ limits stay inside 0 to 1, and a pair is the odds ratio of that class
 against all the others (not the model’s coefficients, which compare
 classes with the reference class). With two classes the results are
 those of the binomial glm.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">ph</span>, scale <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ordinal_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
+<p><img src="ordinal_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
 <p>Differences of probabilities, as emmeans’
 <code>mode = "prob"</code>:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">mh</span>, <span class="st">"Infl"</span>, mean_type <span class="op">=</span> <span class="st">"prob_diff"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">pd</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"by"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"p.value"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##       level1     level2  by  estimate  std.error      p.value</span></span>
@@ -300,7 +319,7 @@ give exact Wald tests on the model scale, but for a multinomial model
 each depends on the reference class.</p>
 <p>A non-parallel cumulative fit (the effect of influence differs
 between cut points) gives the same tables, and also the mean class:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">vh</span> <span class="op">&lt;-</span> <span class="fu">VGAM</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/VGAM/man/vglm.html" class="external-link">vglm</a></span><span class="op">(</span><span class="va">Sat</span> <span class="op">~</span> <span class="va">Infl</span> <span class="op">+</span> <span class="va">Type</span> <span class="op">+</span> <span class="va">Cont</span>, <span class="fu">VGAM</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/VGAM/man/cumulative.html" class="external-link">cumulative</a></span><span class="op">(</span>parallel <span class="op">=</span> <span class="cn">FALSE</span> <span class="op">~</span> <span class="va">Infl</span><span class="op">)</span>, weights <span class="op">=</span> <span class="va">Freq</span>,</span>
 <span>                 data <span class="op">=</span> <span class="va">housing</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">vh</span>, <span class="st">"Infl"</span>, mean_type <span class="op">=</span> <span class="st">"mean_class"</span><span class="op">)</span><span class="op">$</span><span class="va">means</span></span></code></pre></div>
@@ -312,6 +331,24 @@ between cut points) gives the same tables, and also the mean class:</p>
 <span><span class="co">## 1        1.858972 24      TRUE</span></span>
 <span><span class="co">## 2        2.108959 24      TRUE</span></span>
 <span><span class="co">## 3        2.416483 24      TRUE</span></span></code></pre>
+<p><code>clm()</code> fits the same non-parallel model with
+<code>nominal =</code>, and with <code>scale =</code> a spread of the
+latent variable for each level of a factor (then the latent means of two
+levels are not on one scale, and the class probabilities are the
+means):</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ch</span> <span class="op">&lt;-</span> <span class="fu">ordinal</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/ordinal/man/clm.html" class="external-link">clm</a></span><span class="op">(</span><span class="va">Sat</span> <span class="op">~</span> <span class="va">Type</span> <span class="op">+</span> <span class="va">Cont</span>, nominal <span class="op">=</span> <span class="op">~</span> <span class="va">Infl</span>, scale <span class="op">=</span> <span class="op">~</span> <span class="va">Type</span>, weights <span class="op">=</span> <span class="va">Freq</span>, data <span class="op">=</span> <span class="va">housing</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">ch</span>, <span class="st">"Infl"</span><span class="op">)</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Infl"</span>, <span class="st">"Sat"</span>, <span class="st">"response"</span>, <span class="st">"response.conf.low"</span>, <span class="st">"response.conf.high"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<pre><code><span><span class="co">##     Infl    Sat  response response.conf.low response.conf.high</span></span>
+<span><span class="co">## 1    Low    Low 0.4591141         0.4190546          0.4997091</span></span>
+<span><span class="co">## 2 Medium    Low 0.3213548         0.2850393          0.3599675</span></span>
+<span><span class="co">## 3   High    Low 0.2077252         0.1685379          0.2532488</span></span>
+<span><span class="co">## 4    Low Medium 0.2723893         0.2380739          0.3096407</span></span>
+<span><span class="co">## 5 Medium Medium 0.2900147         0.2548405          0.3279075</span></span>
+<span><span class="co">## 6   High Medium 0.2233721         0.1839585          0.2684522</span></span>
+<span><span class="co">## 7    Low   High 0.2684966         0.2352591          0.3045598</span></span>
+<span><span class="co">## 8 Medium   High 0.3886305         0.3509261          0.4277165</span></span>
+<span><span class="co">## 9   High   High 0.5689027         0.5184875          0.6179291</span></span></code></pre>
 </div>
 <div class="section level2">
 <h2 id="things-predictmeans-checks">Things predictmeans checks<a class="anchor" aria-label="anchor" href="#things-predictmeans-checks"></a>
@@ -338,11 +375,15 @@ caution; the other means are kept.</li>
 weighted by their number of cases (the sums of <code>Freq</code> here),
 so aggregated data and one row per case agree.</li>
 <li>
-<strong>Not available.</strong> <code>trans</code>,
-<code>bias_adjust</code>, <code>vcov</code> and <code>permlist</code>
-stop for these models, and <code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>,
+<strong>Not available.</strong> <code>trans</code> and
+<code>vcov</code> stop for these models; <code>bias_adjust</code> works
+only for the class probabilities of <code>clmm</code> (population
+averages, random intercepts) and <code>permlist</code> only for
+<code>clmm</code>, from <code><a href="../reference/bootmodels.html">bootmodels()</a></code> (bootstrap p-values of
+the latent pairs); and <code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>,
 <code><a href="../reference/covariatemeans.html">covariatemeans()</a></code>, <code><a href="../reference/residplot.html">residplot()</a></code> and others stop
-for multinomial and non-parallel fits.</li>
+for multinomial and non-parallel fits and for <code>clm</code> with
+nominal or scale effects.</li>
 </ul>
 </div>
 <div class="section level2">
@@ -350,7 +391,12 @@ for multinomial and non-parallel fits.</li>
 </h2>
 <ul>
 <li>Latent means, pairs and class probabilities equal emmeans to 1e-6
-(<code>polr</code>, <code>clm</code>, <code>clmm</code>).</li>
+(<code>polr</code>, <code>clm</code>, <code>clmm</code>).
+Population-average <code>clmm</code> probabilities are computed by
+adaptive numerical integration, accurate to about 1e-10 for any
+random-effect SD and link (tested at SD 1.1 and 5 with logit and
+cloglog); for a probit link they equal the closed form Phi((theta - x’b)
+/ sqrt(1 + s^2)); their SEs equal a numerical delta method.</li>
 <li>
 <code>clm</code> and <code>vglm</code> against SAS PROC LOGISTIC and
 GLIMMIX (logit, probit, cloglog, adjacent-category; class probabilities
@@ -360,7 +406,11 @@ to 4e-7).</li>
 pairs equal emmeans to 1e-8; <code>vglm(multinomial)</code> equals
 <code>multinom</code>; non-parallel <code>cumulative</code>,
 <code>cratio</code> and <code>sratio</code> equal <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>
-with SEs by a numerical delta method.</li>
+with SEs by a numerical delta method. <code>clm</code> with nominal or
+scale effects (logit, probit; flexible or equidistant cut points) equals
+<code>predict.clm(type = "prob", se.fit = TRUE)</code> to 1e-8, and its
+nominal fits equal <code>vglm(cumulative(parallel = FALSE ~ z))</code>
+(SEs within 2%: vglm uses the expected information).</li>
 </ul>
 <p>The tests are in <code>tests/testthat/test-ordinal.R</code>,
 <code>test-ordinal-sas.R</code> and <code>test-categorical.R</code>.</p>

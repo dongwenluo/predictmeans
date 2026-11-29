@@ -60,6 +60,7 @@ A data frame with columns `id` (stable, listed below), `level`
 | `bias_adjust` | predictmeans, covariatemeans | back-transformed means are a typical cluster's or a median, not the mean |
 | `contrast_common_cells` | contrastmeans | contrasts are estimated on the cells their means share |
 | `small_df` | predictmeans, contrastmeans | degrees of freedom below 5 |
+| `overdispersion_trials` | predictmeans, contrastmeans | inner-outer df count binomial trials and the Pearson test of the fit gives p \< 0.2 (caution below 0.05): add an observation-level random effect or count rows |
 | `many_tests_unadjusted` | predictmeans, contrastmeans | 6 or more requested tests with `adj = "none"` |
 | `singular_fit` | predictmeans, contrastmeans, R2_model, semireg | a variance at zero or a correlation at +-1 |
 | `anova_unbalanced_typeI`, `_typeII`, `_typeIII` | anova | unbalanced data: what the type tests |
@@ -78,7 +79,7 @@ A data frame with columns `id` (stable, listed below), `level`
 | `variogram_incomplete` | residvariogram | more than 10% of the grid positions empty |
 | `ordinal_latent_average` | predictmeans | class probabilities at latent means averaged over other variables |
 | `ordinal_mean_class` | predictmeans | the mean class scores the classes as equally spaced |
-| `ordinal_typical_subject` | predictmeans | clmm class probabilities for a typical subject (random effects at 0) |
+| `ordinal_typical_subject` | predictmeans | clmm class probabilities for a typical subject (random effects at 0), or averaged over subjects with `bias_adjust = TRUE` |
 | `class_separation` | predictmeans | a class with no observations at some levels (probability at 0, SEs not usable) |
 | `class_prob_average` | predictmeans | class probabilities averaged over other variables on the probability scale |
 | `class_prob_near_bound` | predictmeans | differences of probabilities near 0 or 1 (`mean_type = "prob_diff"`) |

@@ -355,12 +355,12 @@ attr(rr$pred_df, "significant")
 #> 1 0.7241379  3         >
 predictmeans(fc, "trt", covariate = c(x = 1.5))$means
 #> The model has zero inflation (ziformula ~1): the means are those of the conditional (count) part, mu, as emmeans and predict(type = "conditional") give; the overall mean is (1 - pi) mu, with pi the probability of an extra zero. Ratios are of these means (the same for overall means only when pi is the same).
-#>   trt estimate std.error  df conf.low conf.high  response response.std.error
-#> 1 ctl 1.842115 0.1565336 469 1.534521  2.149709  6.309871           0.987707
-#> 2 trt 2.852923 0.1517429 469 2.554743  3.151103 17.338385           2.630977
-#>   response.conf.low response.conf.high group
-#> 1          4.639104           8.582363    A 
-#> 2         12.867989          23.361818     B
+#>   trt estimate std.error  df conf.low conf.high estimable  response
+#> 1 ctl 1.842115 0.1565336 469 1.534521  2.149709      TRUE  6.309871
+#> 2 trt 2.852923 0.1517429 469 2.554743  3.151103      TRUE 17.338385
+#>   response.std.error response.conf.low response.conf.high group
+#> 1           0.987707          4.639104           8.582363    A 
+#> 2           2.630977         12.867989          23.361818     B
 # \donttest{
 ## Repeated measures: curves over time, AR(1) correlation within subjects (the residual
 ## covariance, dispformula = ~0); means at a time with Satterthwaite df

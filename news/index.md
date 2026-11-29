@@ -278,6 +278,19 @@ shows 1.1.1 and 2.0 code side by side.
   (Genstat), `"Satterthwaite"`, `"containment"`, `"between-within"`,
   `"inner-outer"`, `"residual"` or a number, also for `lme` and `gls`.
 
+- Inner-outer df of aggregated binomial GLMMs (`cbind(y, m - y)`,
+  `weights` = trials) and of `clmm` with case weights count the cases in
+  the residual stratum, so aggregated data and one row per case get the
+  same df (`settings$df_cases`; weights that are not whole numbers count
+  rows). Counting rows rejected 0-2.6% of true null hypotheses at 5% in
+  simulations, counting trials 3.7-4.3%;
+  `options(predictmeans.inner_outer_count = "rows")` counts rows. Trials
+  assume binomial variation within clusters (with overdispersion the
+  model leaves out they gave 9.25%, rows 3.5%): the advice
+  `overdispersion_trials` (a caution when the fit’s Pearson test gives p
+  \< 0.05, a note when p \< 0.2) says to add an observation-level random
+  effect or to count rows.
+
 - [`anova()`](https://rdrr.io/r/stats/anova.html) of `lmer` fits with
   Kenward-Roger or Satterthwaite F tests, Types I, II, III, without
   lmerTest.
@@ -320,6 +333,36 @@ shows 1.1.1 and 2.0 code side by side.
   (negative probabilities), the means that use those points are NA with
   a caution.
 
+- [`ordinal::clm()`](https://rdrr.io/pkg/ordinal/man/clm.html) fits with
+  nominal or scale effects (`nominal =`, `scale =`), refused before:
+  class probabilities as for non-parallel vglm fits (`"link"` only
+  without scale effects); equal to `predict.clm()` with its SEs (logit,
+  probit, cloglog, loglog links).
+
+- [`ordinal::clmm()`](https://rdrr.io/pkg/ordinal/man/clmm.html):
+  `bias_adjust = TRUE` with `mean_type = "prob"` or `"mean_class"` gives
+  population-average class probabilities (integrated over the random
+  intercepts by adaptive numerical integration), with delta-method SEs
+  that include the random-effect variances; checked against numerical
+  integration and the probit closed form. Random slopes stop.
+
+- [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
+  and
+  [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
+  take [`ordinal::clmm()`](https://rdrr.io/pkg/ordinal/man/clmm.html)
+  fits (tests with few clusters): a parametric bootstrap of the Type II
+  Wald tests under the global null (random intercepts), whose `permlist`
+  gives bootstrap p-values of the latent pairs in
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md);
+  and re-randomisation of each variable applied to whole clusters,
+  within strata (fixed blocks, other cluster-level variables, coarser
+  random effects), exact (all allocations enumerated) when there are at
+  most `nperm`, with a note on the smallest attainable p-value (6
+  clusters split 3/3: 20 allocations, p at least 0.1). In simulations
+  with 6-12 clusters the default inner-outer t tests (3.4-5.4% at 5%)
+  and the bootstrap (3.7-5.1%) held the level, z tests did not (9-11%);
+  the permutation was valid but weak.
+
 - `weights = "proportional"` (and `"outer"`, `"cells"`, `"flat"`) count
   cases instead of rows where a row holds several: binomial and
   quasibinomial responses of any class (trials) and class responses
@@ -352,6 +395,26 @@ shows 1.1.1 and 2.0 code side by side.
   advice now points to it (or to a smooth `t2(row, col)` trend). New
   article “Spatial analysis of a field trial” (Slate Hall: variogram,
   AR1 x AR1 with and without a nugget, the `t2()` trend).
+
+- [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  of gaussian
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fits: pairs (fixed-effect contrasts) get Kenward-Roger adjusted SEs
+  and df, the same as the fit’s mixed model (`$semer`) gives (coverage
+  of 95% limits in simulations 94.9%, unadjusted 94.2-94.5%); the means
+  keep Satterthwaite df; `vcov_adjust = FALSE` for the unadjusted
+  results. [`summary()`](https://rdrr.io/r/base/summary.html) of these
+  results works (it failed: no `estimable` column); means of cells
+  without data are NA with a message (they were NaN).
+  [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+  of semireg fits stops with a pointer to `predictmeans(fit, )` or
+  `contrastmeans(fit$semer, )` (it gave unadjusted SEs with df Inf
+  labelled “residual”).
+
+- `corAR1xAR1(by_group = TRUE)` with `form = ~ row + col | trial`: a phi
+  pair (and nugget) for each trial; with `trial / variety` and
+  `varIdent(~ 1 | trial)` each trial gets the estimates, SEDs and
+  Kenward-Roger df of its own fit (checked against separate fits).
 
 - [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md),
   [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)

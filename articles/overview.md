@@ -6,7 +6,6 @@ Code
 
 library(tidyverse)
 library(predictmeans)
-library(lmerTest)   # t tests in summary(); predictmeans alone gives anova() F tests for lmer fits
 library(HRW)
 library(gridExtra)
 library(car)
@@ -136,8 +135,7 @@ mod <- lmer(yield ~ nitro*Variety+(1|Block/Whole_plot), data=Oats)
 summary(mod, corr=FALSE)
 ```
 
-    ## Linear mixed model fit by REML. t-tests use Satterthwaite's method [
-    ## lmerModLmerTest]
+    ## Linear mixed model fit by REML ['lmerMod']
     ## Formula: yield ~ nitro * Variety + (1 | Block/Whole_plot)
     ##    Data: Oats
     ## 
@@ -155,21 +153,19 @@ summary(mod, corr=FALSE)
     ## Number of obs: 72, groups:  Whole_plot:Block, 18; Block, 6
     ## 
     ## Fixed effects:
-    ##                            Estimate Std. Error      df t value Pr(>|t|)    
-    ## (Intercept)                 80.0000     9.1070 16.0816   8.784 1.55e-07 ***
-    ## nitro0.2                    18.5000     7.6829 45.0000   2.408   0.0202 *  
-    ## nitro0.4                    34.6667     7.6829 45.0000   4.512 4.58e-05 ***
-    ## nitro0.6                    44.8333     7.6829 45.0000   5.835 5.48e-07 ***
-    ## VarietyMarvellous            6.6667     9.7150 30.2308   0.686   0.4978    
-    ## VarietyVictory              -8.5000     9.7150 30.2308  -0.875   0.3885    
-    ## nitro0.2:VarietyMarvellous   3.3333    10.8653 45.0000   0.307   0.7604    
-    ## nitro0.4:VarietyMarvellous  -4.1667    10.8653 45.0000  -0.383   0.7032    
-    ## nitro0.6:VarietyMarvellous  -4.6667    10.8653 45.0000  -0.430   0.6696    
-    ## nitro0.2:VarietyVictory     -0.3333    10.8653 45.0000  -0.031   0.9757    
-    ## nitro0.4:VarietyVictory      4.6667    10.8653 45.0000   0.430   0.6696    
-    ## nitro0.6:VarietyVictory      2.1667    10.8653 45.0000   0.199   0.8428    
-    ## ---
-    ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+    ##                            Estimate Std. Error t value
+    ## (Intercept)                 80.0000     9.1070   8.784
+    ## nitro0.2                    18.5000     7.6829   2.408
+    ## nitro0.4                    34.6667     7.6829   4.512
+    ## nitro0.6                    44.8333     7.6829   5.835
+    ## VarietyMarvellous            6.6667     9.7150   0.686
+    ## VarietyVictory              -8.5000     9.7150  -0.875
+    ## nitro0.2:VarietyMarvellous   3.3333    10.8653   0.307
+    ## nitro0.4:VarietyMarvellous  -4.1667    10.8653  -0.383
+    ## nitro0.6:VarietyMarvellous  -4.6667    10.8653  -0.430
+    ## nitro0.2:VarietyVictory     -0.3333    10.8653  -0.031
+    ## nitro0.4:VarietyVictory      4.6667    10.8653   0.430
+    ## nitro0.6:VarietyVictory      2.1667    10.8653   0.199
 
 Code
 
@@ -199,41 +195,9 @@ Code
 
 ``` r
 
-# Shapiro-Wilk test of normality of the residuals
-shapiro.test(resid(mod))
+pm_check(mod) |> 
+  DT_df()
 ```
-
-    ## 
-    ##  Shapiro-Wilk normality test
-    ## 
-    ## data:  resid(mod)
-    ## W = 0.97896, p-value = 0.2698
-
-Code
-
-``` r
-
-# Bartlett and Levene tests of equal variance across treatment combinations
-bartlett.test(yield ~ interaction(nitro, Variety), data = Oats)
-```
-
-    ## 
-    ##  Bartlett test of homogeneity of variances
-    ## 
-    ## data:  yield by interaction(nitro, Variety)
-    ## Bartlett's K-squared = 9.182, df = 11, p-value = 0.6051
-
-Code
-
-``` r
-
-car::leveneTest(yield ~ nitro:Variety, data = Oats)
-```
-
-    ## Levene's Test for Homogeneity of Variance (center = median)
-    ##       Df F value Pr(>F)
-    ## group 11   0.766 0.6716
-    ##       60
 
 ### ANOVA and $`R^2`$
 
@@ -246,11 +210,12 @@ Code
 kable(anova(mod))
 ```
 
-|               |     Sum Sq |   Mean Sq | NumDF |    DenDF |   F value |   Pr(\>F) |
-|:--------------|-----------:|----------:|------:|---------:|----------:|----------:|
-| nitro         | 20020.5001 | 6673.5000 |     3 | 45.00004 | 37.685704 | 0.0000000 |
-| Variety       |   526.0575 |  263.0288 |     2 | 10.00002 |  1.485341 | 0.2723866 |
-| nitro:Variety |   321.7500 |   53.6250 |     6 | 45.00004 |  0.302824 | 0.9321985 |
+|               |          F |  Df |    Df.res |   Pr(\>F) |
+|:--------------|-----------:|----:|----------:|----------:|
+| (Intercept)   | 245.137360 |   1 |  4.999855 | 0.0000193 |
+| nitro         |  37.685704 |   3 | 45.000136 | 0.0000000 |
+| Variety       |   1.485341 |   2 | 10.000010 | 0.2723867 |
+| nitro:Variety |   0.302824 |   6 | 45.000136 | 0.9321985 |
 
 - **$`R^2`$**
 
@@ -369,7 +334,7 @@ Code
 
 ``` r
 
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
 
 ![](overview_files/figure-html/unnamed-chunk-11-3.png)
@@ -567,7 +532,7 @@ Code
 
 ``` r
 
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
 
 ![](overview_files/figure-html/unnamed-chunk-15-3.png)
@@ -846,8 +811,7 @@ mod <- lmer(ATP^1.5 ~ A*B*time+(1| heart), ATP)
 summary(mod)
 ```
 
-    ## Linear mixed model fit by REML. t-tests use Satterthwaite's method [
-    ## lmerModLmerTest]
+    ## Linear mixed model fit by REML ['lmerMod']
     ## Formula: ATP^1.5 ~ A * B * time + (1 | heart)
     ##    Data: ATP
     ## 
@@ -864,49 +828,47 @@ summary(mod)
     ## Number of obs: 230, groups:  heart, 23
     ## 
     ## Fixed effects:
-    ##              Estimate Std. Error       df t value Pr(>|t|)    
-    ## (Intercept)   683.499     42.840  108.492  15.955  < 2e-16 ***
-    ## A2             62.365     60.584  108.492   1.029  0.30559    
-    ## B2             88.640     63.541  108.492   1.395  0.16587    
-    ## time1         -57.830     51.088  171.000  -1.132  0.25924    
-    ## time2          24.225     51.088  171.000   0.474  0.63597    
-    ## time3         -32.107     51.088  171.000  -0.628  0.53053    
-    ## time4         -11.443     51.088  171.000  -0.224  0.82303    
-    ## time5         -64.479     51.088  171.000  -1.262  0.20862    
-    ## time6        -161.028     51.088  171.000  -3.152  0.00192 ** 
-    ## time8        -234.509     51.088  171.000  -4.590 8.54e-06 ***
-    ## time10       -341.140     51.088  171.000  -6.678 3.27e-10 ***
-    ## time12       -389.370     51.088  171.000  -7.622 1.65e-12 ***
-    ## A2:B2         -87.113     87.795  108.492  -0.992  0.32329    
-    ## A2:time1       87.231     72.249  171.000   1.207  0.22896    
-    ## A2:time2      -75.813     72.249  171.000  -1.049  0.29551    
-    ## A2:time3      -61.827     72.249  171.000  -0.856  0.39334    
-    ## A2:time4      -80.532     72.249  171.000  -1.115  0.26657    
-    ## A2:time5      -51.438     72.249  171.000  -0.712  0.47746    
-    ## A2:time6      -25.510     72.249  171.000  -0.353  0.72446    
-    ## A2:time8       61.754     72.249  171.000   0.855  0.39389    
-    ## A2:time10      77.537     72.249  171.000   1.073  0.28470    
-    ## A2:time12      72.968     72.249  171.000   1.010  0.31394    
-    ## B2:time1       19.313     75.776  171.000   0.255  0.79913    
-    ## B2:time2      -43.417     75.776  171.000  -0.573  0.56742    
-    ## B2:time3      -23.798     75.776  171.000  -0.314  0.75386    
-    ## B2:time4     -107.394     75.776  171.000  -1.417  0.15823    
-    ## B2:time5      -97.768     75.776  171.000  -1.290  0.19871    
-    ## B2:time6     -123.565     75.776  171.000  -1.631  0.10480    
-    ## B2:time8     -205.764     75.776  171.000  -2.715  0.00730 ** 
-    ## B2:time10    -130.902     75.776  171.000  -1.727  0.08588 .  
-    ## B2:time12    -125.918     75.776  171.000  -1.662  0.09840 .  
-    ## A2:B2:time1   -54.138    104.699  171.000  -0.517  0.60576    
-    ## A2:B2:time2     9.391    104.699  171.000   0.090  0.92864    
-    ## A2:B2:time3    28.233    104.699  171.000   0.270  0.78775    
-    ## A2:B2:time4    34.318    104.699  171.000   0.328  0.74348    
-    ## A2:B2:time5   -48.078    104.699  171.000  -0.459  0.64667    
-    ## A2:B2:time6    21.689    104.699  171.000   0.207  0.83614    
-    ## A2:B2:time8    72.676    104.699  171.000   0.694  0.48853    
-    ## A2:B2:time10   51.990    104.699  171.000   0.497  0.62013    
-    ## A2:B2:time12   75.359    104.699  171.000   0.720  0.47265    
-    ## ---
-    ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+    ##              Estimate Std. Error t value
+    ## (Intercept)   683.499     42.840  15.955
+    ## A2             62.365     60.584   1.029
+    ## B2             88.640     63.541   1.395
+    ## time1         -57.830     51.088  -1.132
+    ## time2          24.225     51.088   0.474
+    ## time3         -32.107     51.088  -0.628
+    ## time4         -11.443     51.088  -0.224
+    ## time5         -64.479     51.088  -1.262
+    ## time6        -161.028     51.088  -3.152
+    ## time8        -234.509     51.088  -4.590
+    ## time10       -341.140     51.088  -6.678
+    ## time12       -389.370     51.088  -7.622
+    ## A2:B2         -87.113     87.795  -0.992
+    ## A2:time1       87.231     72.249   1.207
+    ## A2:time2      -75.813     72.249  -1.049
+    ## A2:time3      -61.827     72.249  -0.856
+    ## A2:time4      -80.532     72.249  -1.115
+    ## A2:time5      -51.438     72.249  -0.712
+    ## A2:time6      -25.510     72.249  -0.353
+    ## A2:time8       61.754     72.249   0.855
+    ## A2:time10      77.537     72.249   1.073
+    ## A2:time12      72.968     72.249   1.010
+    ## B2:time1       19.313     75.776   0.255
+    ## B2:time2      -43.417     75.776  -0.573
+    ## B2:time3      -23.798     75.776  -0.314
+    ## B2:time4     -107.394     75.776  -1.417
+    ## B2:time5      -97.768     75.776  -1.290
+    ## B2:time6     -123.565     75.776  -1.631
+    ## B2:time8     -205.764     75.776  -2.715
+    ## B2:time10    -130.902     75.776  -1.727
+    ## B2:time12    -125.918     75.776  -1.662
+    ## A2:B2:time1   -54.138    104.699  -0.517
+    ## A2:B2:time2     9.391    104.699   0.090
+    ## A2:B2:time3    28.233    104.699   0.270
+    ## A2:B2:time4    34.318    104.699   0.328
+    ## A2:B2:time5   -48.078    104.699  -0.459
+    ## A2:B2:time6    21.689    104.699   0.207
+    ## A2:B2:time8    72.676    104.699   0.694
+    ## A2:B2:time10   51.990    104.699   0.497
+    ## A2:B2:time12   75.359    104.699   0.720
 
 Code
 
@@ -921,43 +883,9 @@ Code
 
 ``` r
 
-# Shapiro-Wilk test of normality of the residuals
-shapiro.test(resid(mod))
+pm_check(mod) |> 
+  DT_df()
 ```
-
-    ## 
-    ##  Shapiro-Wilk normality test
-    ## 
-    ## data:  resid(mod)
-    ## W = 0.99105, p-value = 0.1704
-
-Code
-
-``` r
-
-# Bartlett and Levene tests of equal variance across the A:B groups
-bartlett.test(ATP^1.5 ~ interaction(A, B), data = ATP)
-```
-
-    ## 
-    ##  Bartlett test of homogeneity of variances
-    ## 
-    ## data:  ATP^1.5 by interaction(A, B)
-    ## Bartlett's K-squared = 16.015, df = 3, p-value = 0.001126
-
-Code
-
-``` r
-
-car::leveneTest(ATP^1.5 ~ A:B, data = ATP)
-```
-
-    ## Levene's Test for Homogeneity of Variance (center = median)
-    ##        Df F value   Pr(>F)   
-    ## group   3  4.4718 0.004506 **
-    ##       226                    
-    ## ---
-    ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
 ### ANOVA and $`R^2`$
 
@@ -970,15 +898,16 @@ Code
 kable(anova(mod))
 ```
 
-|          |      Sum Sq |    Mean Sq | NumDF | DenDF |    F value |   Pr(\>F) |
-|:---------|------------:|-----------:|------:|------:|-----------:|----------:|
-| A        |    9372.542 |   9372.542 |     1 |    19 |  1.1970159 | 0.2875959 |
-| B        |    9666.108 |   9666.108 |     1 |    19 |  1.2345088 | 0.2803950 |
-| time     | 4338231.562 | 482025.729 |     9 |   171 | 61.5620077 | 0.0000000 |
-| A:B      |   13034.579 |  13034.579 |     1 |    19 |  1.6647138 | 0.2124504 |
-| A:time   |  299791.243 |  33310.138 |     9 |   171 |  4.2542106 | 0.0000540 |
-| B:time   |  168897.036 |  18766.337 |     9 |   171 |  2.3967463 | 0.0139325 |
-| A:B:time |   25392.525 |   2821.392 |     9 |   171 |  0.3603346 | 0.9522486 |
+|             |            F |  Df | Df.res |   Pr(\>F) |
+|:------------|-------------:|----:|-------:|----------:|
+| (Intercept) | 1896.3110913 |   1 |     19 | 0.0000000 |
+| A           |    1.1970159 |   1 |     19 | 0.2875959 |
+| B           |    1.2345088 |   1 |     19 | 0.2803950 |
+| time        |   61.5620077 |   9 |    171 | 0.0000000 |
+| A:B         |    1.6647138 |   1 |     19 | 0.2124504 |
+| A:time      |    4.2542106 |   9 |    171 | 0.0000540 |
+| B:time      |    2.3967463 |   9 |    171 | 0.0139325 |
+| A:B:time    |    0.3603346 |   9 |    171 | 0.9522486 |
 
 - **$`R^2`$**
 
@@ -1217,7 +1146,7 @@ Code
 
 ``` r
 
-autoplot(predm_out)
+autoplot(predm_out, x="time")
 ```
 
 ![](overview_files/figure-html/unnamed-chunk-30-1.png)
@@ -1226,7 +1155,7 @@ Code
 
 ``` r
 
-autoplot(predm_out, type = "ci", data = TRUE)
+autoplot(predm_out, type = "ci", data = TRUE, panel =NULL)
 ```
 
 ![](overview_files/figure-html/unnamed-chunk-30-2.png)
@@ -1235,7 +1164,7 @@ Code
 
 ``` r
 
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", x="time", interval = "comparison")
 ```
 
 ![](overview_files/figure-html/unnamed-chunk-30-3.png)
@@ -1475,7 +1404,7 @@ Code
 
 ``` r
 
-autoplot(predm_out)
+autoplot(predm_out, x="time")
 ```
 
 ![](overview_files/figure-html/unnamed-chunk-33-1.png)
@@ -1493,7 +1422,7 @@ Code
 
 ``` r
 
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", x="time", interval = "comparison")
 ```
 
 ![](overview_files/figure-html/unnamed-chunk-33-3.png)
@@ -1816,7 +1745,7 @@ Code
 
 ``` r
 
-autoplot(predm_out)
+autoplot(predm_out, x="time", panel="A")
 ```
 
 ![](overview_files/figure-html/unnamed-chunk-36-1.png)
@@ -1924,6 +1853,7 @@ summary(Drug)
 ### Modelling
 
 - Model
+- Model Check
 - Residual Plot
 
 Code
@@ -1966,10 +1896,18 @@ Code
 
 ``` r
 
+pm_check(mod) |> 
+  DT_df()
+```
+
+Code
+
+``` r
+
 residplot(mod) 
 ```
 
-![](overview_files/figure-html/unnamed-chunk-42-1.png)
+![](overview_files/figure-html/unnamed-chunk-43-1.png)
 
 ### ANOVA
 
@@ -2040,7 +1978,7 @@ Code
 autoplot(covariate_out)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-46-1.png)
+![](overview_files/figure-html/unnamed-chunk-47-1.png)
 
 Code
 
@@ -2050,7 +1988,7 @@ Code
 autoplot(covariate_out, panel = character(0))
 ```
 
-![](overview_files/figure-html/unnamed-chunk-46-2.png)
+![](overview_files/figure-html/unnamed-chunk-47-2.png)
 
 Code
 
@@ -2060,7 +1998,7 @@ Code
 autoplot(covariate_out, scale = "model", panel = character(0), interval = "none")
 ```
 
-![](overview_files/figure-html/unnamed-chunk-46-3.png)
+![](overview_files/figure-html/unnamed-chunk-47-3.png)
 
 ### Highlights
 
@@ -2123,7 +2061,7 @@ ggplot(WarsawApts, aes(x=construction.date, y=apartment.price, color=district))+
   theme_bw(15)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-48-1.png)
+![](overview_files/figure-html/unnamed-chunk-49-1.png)
 
 ### Smooth without Group
 
@@ -2147,7 +2085,7 @@ Code
 residplot(mod1$semer)  
 ```
 
-![](overview_files/figure-html/unnamed-chunk-50-1.png)
+![](overview_files/figure-html/unnamed-chunk-51-1.png)
 
 ### ANOVA, Smooth Tests and $`R^2`$
 
@@ -2212,7 +2150,7 @@ Code
 autoplot(pred_out1)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-55-1.png)
+![](overview_files/figure-html/unnamed-chunk-56-1.png)
 
 ### Smooth with Group
 
@@ -2236,7 +2174,7 @@ Code
 residplot(mod2$semer, group="district")  
 ```
 
-![](overview_files/figure-html/unnamed-chunk-57-1.png)
+![](overview_files/figure-html/unnamed-chunk-58-1.png)
 
 ### ANOVA, Smooth Tests and $`R^2`$
 
@@ -2313,7 +2251,7 @@ Code
 autoplot(pred_out2_1)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-62-1.png)
+![](overview_files/figure-html/unnamed-chunk-63-1.png)
 
 Code
 
@@ -2323,7 +2261,7 @@ Code
 autoplot(pred_out2_1, panel = character(0), data = FALSE)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-62-2.png)
+![](overview_files/figure-html/unnamed-chunk-63-2.png)
 
 The difference between the districts Mokotow and Srodmiescie along the
 construction date, with its 95% confidence band (`significant` marks the
@@ -2346,7 +2284,7 @@ Code
 autoplot(pred_out2_2)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-64-1.png)
+![](overview_files/figure-html/unnamed-chunk-65-1.png)
 
 ## Example 5: semiparametric regression with several covariates (Caschool data)
 
@@ -2425,7 +2363,7 @@ Code
 residplot(mod$semer)  
 ```
 
-![](overview_files/figure-html/unnamed-chunk-68-1.png)
+![](overview_files/figure-html/unnamed-chunk-69-1.png)
 
 ### ANOVA and $`R^2`$
 
@@ -2482,7 +2420,7 @@ Code
 autoplot(pred_out1)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-71-2.png)
+![](overview_files/figure-html/unnamed-chunk-72-2.png)
 
 Code
 
@@ -2500,7 +2438,7 @@ Code
 autoplot(pred_out2)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-72-2.png)
+![](overview_files/figure-html/unnamed-chunk-73-2.png)
 
 Code
 
@@ -2518,7 +2456,7 @@ Code
 autoplot(pred_out3)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-73-2.png)
+![](overview_files/figure-html/unnamed-chunk-74-2.png)
 
 Code
 
@@ -2527,7 +2465,7 @@ Code
 gridExtra::grid.arrange(autoplot(pred_out1), autoplot(pred_out2), autoplot(pred_out3), nrow = 1)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-74-1.png)
+![](overview_files/figure-html/unnamed-chunk-75-1.png)
 
 ## Example 6: semiparametric regression with a binary response (indonRespir data)
 
@@ -2622,7 +2560,7 @@ Code
 residplot(mod1$semer)  
 ```
 
-![](overview_files/figure-html/unnamed-chunk-78-1.png)
+![](overview_files/figure-html/unnamed-chunk-79-1.png)
 
 ### ANOVA and $`R^2`$
 
@@ -2690,7 +2628,7 @@ autoplot(pred_out1, data = FALSE) +
   coord_cartesian(ylim = c(0, 0.18))
 ```
 
-![](overview_files/figure-html/unnamed-chunk-82-1.png)
+![](overview_files/figure-html/unnamed-chunk-83-1.png)
 
 ### Smooth with Group
 
@@ -2714,7 +2652,7 @@ Code
 residplot(mod2$semer)  
 ```
 
-![](overview_files/figure-html/unnamed-chunk-84-1.png)
+![](overview_files/figure-html/unnamed-chunk-85-1.png)
 
 ### ANOVA and $`R^2`$
 
@@ -2786,7 +2724,7 @@ autoplot(pred_out2_1, data = FALSE) +
   coord_cartesian(ylim = c(0, 0.24))
 ```
 
-![](overview_files/figure-html/unnamed-chunk-88-1.png)
+![](overview_files/figure-html/unnamed-chunk-89-1.png)
 
 The difference in the probability of infection between boys and girls
 along age, with its 95% confidence band:
@@ -2808,7 +2746,7 @@ Code
 autoplot(pred_out2_2)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-90-1.png)
+![](overview_files/figure-html/unnamed-chunk-91-1.png)
 
 ## Example 7: semiparametric regression with a negative binomial response (ragweed data)
 
@@ -2885,7 +2823,7 @@ Code
 residplot(mod$semer)  
 ```
 
-![](overview_files/figure-html/unnamed-chunk-94-1.png)
+![](overview_files/figure-html/unnamed-chunk-95-1.png)
 
 ### ANOVA and $`R^2`$
 
@@ -2949,7 +2887,7 @@ Code
 autoplot(pred_out1_1, data = FALSE)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-98-1.png)
+![](overview_files/figure-html/unnamed-chunk-99-1.png)
 
 ## Example 8: semiparametric regression with a spatial surface (copper data)
 
@@ -3023,7 +2961,7 @@ Code
 residplot(mod$semer)  
 ```
 
-![](overview_files/figure-html/unnamed-chunk-103-1.png)
+![](overview_files/figure-html/unnamed-chunk-104-1.png)
 
 ### ANOVA, Smooth Tests and $`R^2`$
 
@@ -3097,7 +3035,7 @@ Code
 autoplot(pred_out1)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-108-1.png)
+![](overview_files/figure-html/unnamed-chunk-109-1.png)
 
 Code
 
@@ -3115,7 +3053,7 @@ Code
 autoplot(pred_out2)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-110-1.png)
+![](overview_files/figure-html/unnamed-chunk-111-1.png)
 
 Code
 

@@ -109,6 +109,10 @@ means include the smooth terms (as <code><a href="semipred.html">semipred</a></c
 tests with Satterthwaite df for the combination of fixed and smooth coefficients (the means include the smooths'
 random effects; SAS gives such df to estimates that involve random effects), from the design's variance
 components and the residual with the smoothing parameters held at their estimates (as <code><a href="semipred.html">semipred</a></code>);
+pairs that are contrasts of the fixed effects only (the smooths cancel) get the Kenward-Roger adjusted SEs and
+df of the REML mixed model, as an <code>lmer</code> fit, each such pair whatever the others (<code>vcov_adjust =
+FALSE</code>: unadjusted, Satterthwaite; <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> of the result is the means' unadjusted covariance;
+<code><a href="semipred.html">semipred()</a></code> differences of curves, which use the smooths, keep Satterthwaite);
 for generalized fits the inner-outer df of the design's strata (the GLMM default; normal-based without random
 terms besides the smooths).</p></dd>
 
@@ -251,7 +255,8 @@ smooths. See <code><a href="Kmatrix.html">Kmatrix</a></code>.</p></dd>
 <dd><p>For models fitted by REML (<code>lmer</code>, <code>lme</code>, <code>gls</code>) with Kenward-Roger df: if <code>TRUE</code> (the default), standard errors use the Kenward-Roger
 adjusted covariance matrix of the fixed effects, as SAS <code>DDFM=KR</code> and <span class="pkg">emmeans</span> do, to go with the
 Kenward-Roger degrees of freedom. <code>FALSE</code> uses the unadjusted covariance and reproduces results of
-predictmeans 1.x. It has no effect for other models.</p></dd>
+predictmeans 1.x. For gaussian <code>semireg</code> fits it applies to the pairs (fixed-effect contrasts). It has no
+effect for other models.</p></dd>
 
 
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
@@ -319,7 +324,14 @@ effects at which each effect varies, <span class="pkg">nlme</span>'s rule (Pinhe
 extended to crossed random effects; a contrast gets the smallest df of the coefficients it uses, and the means of a
 term the df of the term. In simulations it rejected 6-8% of true hypotheses for effects that vary between
 clusters, where the residual df (<code>"residual"</code>, predictmeans 1.x) rejected 8-15%; <code><a href="bootmodels.html">bootmodels()</a></code> is
-the check with few clusters. <code>"containment"</code> and <code>"between-within"</code> are also available for <code>glmer</code>,
+the check with few clusters. Within clusters the cases count: the trials of aggregated binomial data and the
+case weights of <code>clmm</code> (<code>settings$df_cases</code>), so aggregated data and one row per case get the same
+df (counting rows rejected 0-2.6% in simulations, counting trials 3.7-4.3%). Trials assume binomial
+variation within clusters: with overdispersion the model leaves out they were too liberal (9.25%, rows
+3.5%). Count rows (<code>options(predictmeans.inner_outer_count = "rows")</code>, conservative) or add an
+observation-level random effect (<code>(1 | obs)</code>, whose df count rows) when the trials of a row are not
+independent (plants in a pot, animals in a pen) or the fit's Pearson test suggests overdispersion; the advice
+<code>overdispersion_trials</code> says so for the fit (p &lt; 0.2). <code>"containment"</code> and <code>"between-within"</code> are also available for <code>glmer</code>,
 and <code>"inner-outer"</code> for <code>lmer</code> and <code>lme</code>.
 <code>glm</code> models with a known dispersion (Poisson, binomial, negative binomial) get z tests
 (<code>"asymptotic (z)"</code>), as <span class="pkg">emmeans</span> and SAS GLIMMIX; <code>"residual"</code> gives the t tests with the
@@ -356,7 +368,10 @@ Gauss-Hermite quadrature: \(\exp(\eta + \sigma^2/2)\) for a log, \(\eta^2 + \sig
 root. <code>"taylor"</code> gives the second-order approximation \(h(\eta) + \sigma^2 h''(\eta)/2\) (emmeans'
 <code>bias.adjust</code>), which is too low for a log when \(\sigma\) is large and off for a logit. The
 response-scale SEs follow by the delta method. <code>FALSE</code> (the default): the back-transformed mean is that
-of a unit with all random effects zero, or the median for a transformed response.</p></dd>
+of a unit with all random effects zero, or the median for a transformed response. For <code>clmm</code> fits with
+<code>mean_type = "prob"</code> or <code>"mean_class"</code>, <code>TRUE</code> gives the class probabilities averaged over the
+random intercepts (population average; SEs include the random-effect variances; random slopes stop); the
+latent means and pairs are not changed.</p></dd>
 
 
 <dt id="arg-sigma">sigma<a class="anchor" aria-label="anchor" href="#arg-sigma"></a></dt>
@@ -389,15 +404,19 @@ stay on the link scale.</p></dd>
   the observed one, so they differ slightly for the same model), whose
   means are on the latent scale, \(x'\beta\) minus the mean cut point (emmeans' <code>mode = "latent"</code>);
   a difference (logit link) is the log odds ratio of a higher class, \(\log[P(Y &gt; j)/P(Y \le j)]\), the same at
-  every cut point \(j\); all tests are on this scale (z tests). <code>trans</code>, <code>bias_adjust</code>, <code>sigma</code>,
-  <code>vcov</code> and <code>permlist</code> are not available for these models.
+  every cut point \(j\); all tests are on this scale (z tests). <code>trans</code>, <code>sigma</code> and <code>vcov</code> are not
+  available for these models; <code>bias_adjust</code> only for <code>clmm</code> class probabilities (population
+  averages; see <code>bias_adjust</code>) and <code>permlist</code> only for <code>clmm</code>, from <code><a href="bootmodels.html">bootmodels</a></code>
+  (bootstrap p-values of the latent pairs).
   <code>"prob"</code> adds <code>probs</code>: the probability of each class at each mean, <code>"mean_class"</code> the expected
   class \(\sum_j j P(Y = j)\) (classes taken as equally spaced), each with delta-method SEs and limits
   (on the logit scale, so they stay within 0 to 1 and 1 to J). Means over other factors are averaged on the latent scale and then
   transformed; emmeans averages the probabilities instead (the same for the cells of the model).</p>
-<p>Fits without a single latent scale, <code><a href="https://rdrr.io/pkg/nnet/man/multinom.html" class="external-link">nnet::multinom</a></code>, <code><a href="https://rdrr.io/pkg/VGAM/man/vglm.html" class="external-link">VGAM::vglm</a></code> with <code>multinomial</code> and
-  ordinal vglm families whose slopes are not parallel (<code>parallel = FALSE</code>, or partly), have one linear
-  predictor per class, so each mean is a vector: the class (or predictor) becomes a factor of the means,
+<p>Fits without a single latent scale, <code><a href="https://rdrr.io/pkg/nnet/man/multinom.html" class="external-link">nnet::multinom</a></code>, <code><a href="https://rdrr.io/pkg/VGAM/man/vglm.html" class="external-link">VGAM::vglm</a></code> with <code>multinomial</code>,
+  ordinal vglm families whose slopes are not parallel (<code>parallel = FALSE</code>, or partly) and
+  <code><a href="https://rdrr.io/pkg/ordinal/man/clm.html" class="external-link">ordinal::clm</a></code> with nominal or scale effects (<code>nominal = </code>, <code>scale = </code>; <code>"link"</code> not with
+  scale effects, whose predictors are not linear in the coefficients), have one linear predictor per class, so
+  each mean is a vector: the class (or predictor) becomes a factor of the means,
   named after the response (<code>"predictor"</code> for <code>"link"</code>), and the pairs are within each class (an
   <code>atvar</code>; pairs of two classes are left out). <code>"prob"</code> (their default): the probability of each
   class on the logit scale, back-transformed in <code>response</code> with limits inside 0 to 1; pairs are log odds
@@ -602,6 +621,9 @@ ratios of overall means only when \(\pi\) is the same. A message says so and <co
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $df_method</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Kenward-Roger"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $df_cases</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $vcov_adjust</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>

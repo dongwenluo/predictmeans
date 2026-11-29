@@ -163,6 +163,21 @@ VarCorr(fD)[1:2, ]
 Here the replicate variance is estimated as 0 (Genstat, which allows
 negative components, gives -0.078), so the model is the same as `fB`.
 
+Several trials are analysed together with `form = ~ row + col | trial`
+(the same phi in every trial), or with `by_group = TRUE` a phi pair for
+each trial and, through
+[`varIdent()`](https://rdrr.io/pkg/nlme/man/varIdent.html), a residual
+variance for each:
+
+``` r
+
+gls(yield ~ trial / variety, data = trials, weights = varIdent(form = ~ 1 | trial),
+    correlation = corAR1xAR1(form = ~ row + col | trial, by_group = TRUE))
+```
+
+This gives each trial the estimates and SEDs of its own fit (checked in
+the tests), with the means of all trials in one table.
+
 ## 3. A smooth trend over the field
 
 ``` r
@@ -185,7 +200,7 @@ data.frame(model = c("blocks (lm)", "AR1 x AR1 + nugget", "t2 trend"),
     ##                model  mean_SED
     ## 1        blocks (lm) 1.0749362
     ## 2 AR1 x AR1 + nugget 0.6169224
-    ## 3           t2 trend 0.6675034
+    ## 3           t2 trend 0.6789555
 
 ## Checks
 

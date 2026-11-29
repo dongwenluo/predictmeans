@@ -60,8 +60,16 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
   effects), from the design's variance components and the residual with
   the smoothing parameters held at their estimates (as
   [`semipred`](https://dongwenluo.github.io/predictmeans/reference/semipred.md));
-  for generalized fits the inner-outer df of the design's strata (the
-  GLMM default; normal-based without random terms besides the smooths).
+  pairs that are contrasts of the fixed effects only (the smooths
+  cancel) get the Kenward-Roger adjusted SEs and df of the REML mixed
+  model, as an `lmer` fit, each such pair whatever the others
+  (`vcov_adjust = FALSE`: unadjusted, Satterthwaite;
+  [`vcov()`](https://rdrr.io/r/stats/vcov.html) of the result is the
+  means' unadjusted covariance;
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  differences of curves, which use the smooths, keep Satterthwaite); for
+  generalized fits the inner-outer df of the design's strata (the GLMM
+  default; normal-based without random terms besides the smooths).
 
 - modelterm:
 
@@ -250,7 +258,8 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
   adjusted covariance matrix of the fixed effects, as SAS `DDFM=KR` and
   emmeans do, to go with the Kenward-Roger degrees of freedom. `FALSE`
   uses the unadjusted covariance and reproduces results of predictmeans
-  1.x. It has no effect for other models.
+  1.x. For gaussian `semireg` fits it applies to the pairs (fixed-effect
+  contrasts). It has no effect for other models.
 
 - weights:
 
@@ -352,14 +361,25 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
   hypotheses for effects that vary between clusters, where the residual
   df (`"residual"`, predictmeans 1.x) rejected 8-15%;
   [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
-  is the check with few clusters. `"containment"` and `"between-within"`
-  are also available for `glmer`, and `"inner-outer"` for `lmer` and
-  `lme`. `glm` models with a known dispersion (Poisson, binomial,
-  negative binomial) get z tests (`"asymptotic (z)"`), as emmeans and
-  SAS GLIMMIX; `"residual"` gives the t tests with the residual df of
-  predictmeans 1.x, which were conservative in simulations (0.3-4.5% of
-  true null hypotheses rejected at the 5% level, z tests 3.6-5.7%).
-  Other choices are ignored for other model classes.
+  is the check with few clusters. Within clusters the cases count: the
+  trials of aggregated binomial data and the case weights of `clmm`
+  (`settings$df_cases`), so aggregated data and one row per case get the
+  same df (counting rows rejected 0-2.6% in simulations, counting trials
+  3.7-4.3%). Trials assume binomial variation within clusters: with
+  overdispersion the model leaves out they were too liberal (9.25%, rows
+  3.5%). Count rows (`options(predictmeans.inner_outer_count = "rows")`,
+  conservative) or add an observation-level random effect (`(1 | obs)`,
+  whose df count rows) when the trials of a row are not independent
+  (plants in a pot, animals in a pen) or the fit's Pearson test suggests
+  overdispersion; the advice `overdispersion_trials` says so for the fit
+  (p \< 0.2). `"containment"` and `"between-within"` are also available
+  for `glmer`, and `"inner-outer"` for `lmer` and `lme`. `glm` models
+  with a known dispersion (Poisson, binomial, negative binomial) get z
+  tests (`"asymptotic (z)"`), as emmeans and SAS GLIMMIX; `"residual"`
+  gives the t tests with the residual df of predictmeans 1.x, which were
+  conservative in simulations (0.3-4.5% of true null hypotheses rejected
+  at the 5% level, z tests 3.6-5.7%). Other choices are ignored for
+  other model classes.
 
 - vcov:
 
@@ -403,7 +423,11 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
   is large and off for a logit. The response-scale SEs follow by the
   delta method. `FALSE` (the default): the back-transformed mean is that
   of a unit with all random effects zero, or the median for a
-  transformed response.
+  transformed response. For `clmm` fits with `mean_type = "prob"` or
+  `"mean_class"`, `TRUE` gives the class probabilities averaged over the
+  random intercepts (population average; SEs include the random-effect
+  variances; random slopes stop); the latent means and pairs are not
+  changed.
 
 - sigma:
 
@@ -451,27 +475,34 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
   `mode = "latent"`); a difference (logit link) is the log odds ratio of
   a higher class, \\\log\[P(Y \> j)/P(Y \le j)\]\\, the same at every
   cut point \\j\\; all tests are on this scale (z tests). `trans`,
-  `bias_adjust`, `sigma`, `vcov` and `permlist` are not available for
-  these models. `"prob"` adds `probs`: the probability of each class at
-  each mean, `"mean_class"` the expected class \\\sum_j j P(Y = j)\\
-  (classes taken as equally spaced), each with delta-method SEs and
-  limits (on the logit scale, so they stay within 0 to 1 and 1 to J).
-  Means over other factors are averaged on the latent scale and then
-  transformed; emmeans averages the probabilities instead (the same for
-  the cells of the model).
+  `sigma` and `vcov` are not available for these models; `bias_adjust`
+  only for `clmm` class probabilities (population averages; see
+  `bias_adjust`) and `permlist` only for `clmm`, from
+  [`bootmodels`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
+  (bootstrap p-values of the latent pairs). `"prob"` adds `probs`: the
+  probability of each class at each mean, `"mean_class"` the expected
+  class \\\sum_j j P(Y = j)\\ (classes taken as equally spaced), each
+  with delta-method SEs and limits (on the logit scale, so they stay
+  within 0 to 1 and 1 to J). Means over other factors are averaged on
+  the latent scale and then transformed; emmeans averages the
+  probabilities instead (the same for the cells of the model).
 
   Fits without a single latent scale,
   [`nnet::multinom`](https://rdrr.io/pkg/nnet/man/multinom.html),
   [`VGAM::vglm`](https://rdrr.io/pkg/VGAM/man/vglm.html) with
-  `multinomial` and ordinal vglm families whose slopes are not parallel
-  (`parallel = FALSE`, or partly), have one linear predictor per class,
-  so each mean is a vector: the class (or predictor) becomes a factor of
-  the means, named after the response (`"predictor"` for `"link"`), and
-  the pairs are within each class (an `atvar`; pairs of two classes are
-  left out). `"prob"` (their default): the probability of each class on
-  the logit scale, back-transformed in `response` with limits inside 0
-  to 1; pairs are log odds ratios of that class against all the others
-  (as a binomial glm: with two classes the results are the same; not the
+  `multinomial`, ordinal vglm families whose slopes are not parallel
+  (`parallel = FALSE`, or partly) and
+  [`ordinal::clm`](https://rdrr.io/pkg/ordinal/man/clm.html) with
+  nominal or scale effects (`nominal = `, `scale = `; `"link"` not with
+  scale effects, whose predictors are not linear in the coefficients),
+  have one linear predictor per class, so each mean is a vector: the
+  class (or predictor) becomes a factor of the means, named after the
+  response (`"predictor"` for `"link"`), and the pairs are within each
+  class (an `atvar`; pairs of two classes are left out). `"prob"` (their
+  default): the probability of each class on the logit scale,
+  back-transformed in `response` with limits inside 0 to 1; pairs are
+  log odds ratios of that class against all the others (as a binomial
+  glm: with two classes the results are the same; not the
   baseline-category odds ratios of the model's coefficients).
   `"prob_diff"`: probabilities and their differences on the probability
   scale (as emmeans' `mode = "prob"`; for two means the differences sum
@@ -731,6 +762,9 @@ Dongwen Luo, Siva Ganesh and John Koolaard
 #> 
 #> $df_method
 #> [1] "Kenward-Roger"
+#> 
+#> $df_cases
+#> [1] NA
 #> 
 #> $vcov_adjust
 #> [1] TRUE

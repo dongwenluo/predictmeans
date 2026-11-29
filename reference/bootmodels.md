@@ -23,9 +23,14 @@ bootmodels(model, nsim = 999, type = c("I", "II", "III", "1", "2", "3"), seed = 
   A model fitted by `lm`, `aov` (without `Error()`), `glm` (a family
   with a distribution: gaussian, binomial, Poisson, Gamma; also
   [`MASS::glm.nb`](https://rdrr.io/pkg/MASS/man/glm.nb.html)), `gls`,
-  `lme`, `lmer`, `glmer` or `glmmTMB`. Responses of `lme` and `gls`
-  models are simulated from the null model's covariance of the data
-  (random effects, correlation and variance structures).
+  `lme`, `lmer`, `glmer`, `glmmTMB` or
+  [`ordinal::clmm`](https://rdrr.io/pkg/ordinal/man/clmm.html) (random
+  intercepts, one row per observation; Type II Wald chi-square; its
+  `permlist` gives bootstrap p-values of the latent pairs in
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)).
+  Responses of `lme` and `gls` models are simulated from the null
+  model's covariance of the data (random effects, correlation and
+  variance structures).
 
 - nsim:
 

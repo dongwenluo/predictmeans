@@ -14,7 +14,8 @@ corAR1xAR1(
   value = c(0.5, 0.5),
   form = ~row + col,
   nugget = FALSE,
-  fixed = FALSE
+  fixed = FALSE,
+  by_group = FALSE
 )
 ```
 
@@ -40,6 +41,14 @@ corAR1xAR1(
 - fixed:
 
   Keep the starting values (not estimated)?
+
+- by_group:
+
+  With `form = ~ row + col | trial`: a \\\phi_r\\, \\\phi_c\\ (and
+  nugget share) for each group, as fitting each trial alone, while the
+  fixed effects stay shared. For a residual variance of each trial add
+  `weights = varIdent(form = ~ 1 | trial)`. `value` gives the starting
+  values of every group.
 
 ## Value
 
@@ -74,7 +83,8 @@ A smooth field trend is the other common spatial model:
 `semireg(y ~ variety + t2(row, col) + (1 | rowf) + (1 | colf), data = d)`,
 a smooth surface over the field as SpATS fits, often as good as AR1 x
 AR1 in practice (on Slate Hall the AR1 x AR1 means are the more precise:
-average SED 0.590 against 0.668).
+average SED 0.598, 0.617 with a nugget, against 0.679, all Kenward-Roger
+adjusted).
 [`residvariogram()`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md)
 shows whether a fit leaves spatial correlation.
 
@@ -84,6 +94,12 @@ the variances to Genstat's printed digits; the 25 variety means and all
 the d.d.f. of the variety test with `df_method = "KR-average"`.
 Kenward-Roger and Satterthwaite leave out variance components (and a
 nugget) estimated at 0.
+
+With `by_group = TRUE` the parameters are named by group (`phi_row.T1`,
+...). Fitting `yield ~ trial / variety` with
+`weights = varIdent(form = ~ 1 | trial)` and a \\\phi\\ pair per trial
+gives the estimates and log-likelihood of separate fits of each trial
+(checked in the tests).
 
 Normalized residuals
 ([`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md),
