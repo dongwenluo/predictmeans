@@ -148,6 +148,13 @@ Today both go through emmeans' basis (Step B), checked against emmeans only. Nat
 - be checked against SAS PROC PHREG (Efron and Breslow ties, strata) and PROC LIFEREG (Weibull, log-normal,
   exponential): LS-means, differences, SEs, limits and hazard ratios. Program `dev/sas/survival.sas` (data
   `dev/sas/lung.txt`, the survival package's lung data, complete cases), to be run by the maintainer.
+Clustered survival data (added after background notes from the maintainer, 2026-11-30; claims to be tested, not
+taken as given): four treatments that answer different questions, and the output must say which one a fit uses:
+`coxph(cluster = )` robust SEs (marginal effects), `strata()` (own baseline per cluster), `frailty()` shared frailty
+(penalized likelihood; SAS PHREG `RANDOM`), `coxme` Gaussian random effects (Laplace; no SAS equivalent: check against
+coxme's own output and emmeans). Hazard ratios of frailty models are conditional on the cluster effect (label as
+for GLMMs). Piecewise-exponential survival (Poisson glmer/glmmTMB with a log-exposure offset) is already native:
+an article example, no code.
 Open: SAS centres the Cox LS-means (covariates at their means); the baseline predictmeans reports must say the same.
 
 `pm_foreign(m, source)` forced on a native class puts "pm_foreign" first, so the fallback can still be checked

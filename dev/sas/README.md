@@ -1,7 +1,7 @@
 # SAS reference output for df methods
 
-`survival.sas` (to be run; Step C2): PROC PHREG (Efron, Breslow, strata) and PROC LIFEREG (Weibull, log-normal,
-exponential) on the lung data (`lung.txt`, inlined): LS-means of ph.ecog, differences, hazard ratios, parameter
+`survival.sas` (to be run; Step C2): PROC PHREG (Efron, Breslow, strata, robust SEs by institution, gamma and
+log-normal shared frailty) and PROC LIFEREG (Weibull, log-normal, exponential) on the lung data (`lung.txt`, inlined): LS-means of ph.ecog, differences, hazard ratios, parameter
 estimates and covariance, for native `coxph`/`survreg` adapters.
 
 
