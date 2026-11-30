@@ -1,0 +1,110 @@
+## Survival models (R/adapter-survival.R) against SAS PROC PHREG and PROC LIFEREG: dev/sas/survival.sas, run in
+## SAS OnDemand on 2026-11-30 (dev/sas/survival-results-2026-11-30.pdf; values below from its tables). Data: the
+## lung data of the survival package, 226 complete cases (dev/sas/lung.txt). Differences are ecog level1 - level2.
+
+q <- function(e) suppressWarnings(suppressMessages(e))
+surv_lung <- function() {
+  l <- survival::lung
+  l <- l[stats::complete.cases(l[, c("time", "status", "sex", "ph.ecog", "age", "inst")]), ]
+  data.frame(time = l$time, status = l$status, sex = factor(l$sex), ecog = factor(l$ph.ecog), age = l$age,
+             inst = factor(l$inst))
+}
+## the pairs of a result in SAS's order (0-1, 0-2, 0-3, 1-2, 1-3, 2-3)
+sas_order <- function(p) p[order(as.character(p$level1), as.character(p$level2)), ]
+## within one unit of SAS's last printed digit, or 3e-4 relative: contrasts with ecog 3 (one patient) sit on a flat
+## likelihood where SAS stops at GCONV = 1e-8 (coxph's estimates do not move with eps = 1e-12); they differ by up to
+## 1.5e-4 relative, every other value to the printed digit
+expect_sas <- function(r, s, digits) {
+  expect_true(all(abs(r - s) <= 10^(-digits) * 1.01 | abs(r - s) <= 3e-4 * abs(s)),
+              label = paste(round(r, digits + 1), collapse = " "))
+}
+
+test_that("coxph equals SAS PHREG: Efron and Breslow ties, strata, robust SEs by cluster", {
+  skip_on_cran()
+  skip_if_not_installed("survival")
+  d <- surv_lung()
+  S <- survival::Surv(d$time, d$status)
+  chk <- function(fit, est, se) {
+    p <- sas_order(q(predictmeans(fit, "ecog", pairwise = TRUE))$pairs)
+    expect_sas(p$estimate, est, 4)
+    expect_sas(p$std.error, se, 4)
+    expect_true(all(p$df == Inf))
+  }
+  f <- survival::coxph(S ~ ecog + sex + age, data = d)
+  chk(f, c(-0.4091, -0.9144, -1.9455, -0.5053, -1.5364, -1.0311), c(0.1996, 0.2292, 1.0297, 0.1909, 1.0209, 1.0238))
+  chk(survival::coxph(S ~ ecog + sex + age, data = d, ties = "breslow"),
+      c(-0.4087, -0.9126, -1.9470, -0.5039, -1.5383, -1.0343), c(0.1996, 0.2292, 1.0297, 0.1910, 1.0209, 1.0238))
+  chk(survival::coxph(S ~ ecog + age + strata(sex), data = d),
+      c(-0.3630, -0.9136, -1.8385, -0.5506, -1.4755, -0.9249), c(0.2011, 0.2295, 1.0329, 0.1937, 1.0234, 1.0271))
+  fr <- survival::coxph(S ~ ecog + sex + age, data = d, cluster = inst)
+  chk(fr, c(-0.4091, -0.9144, -1.9455, -0.5053, -1.5364, -1.0311), c(0.1049, 0.2345, 0.1527, 0.2109, 0.1605, 0.2903))
+  # hazard ratios: ecog 1 vs 0 1.505 (1.018, 2.226)
+  r <- q(predictmeans(f, "ecog", pairwise = TRUE))
+  expect_equal(r$settings$back_transform$estimate, "hazard relative to the baseline (covariates at 0, first levels)")
+  expect_sas(exp(-sas_order(r$pairs)$estimate[1]), 1.505, 3)
+  expect_true("survival_model" %in% advice(q(predictmeans(fr, "ecog")))$id)
+  expect_false("survival_model" %in% advice(r)$id)
+})
+
+test_that("coxph frailty equals SAS PHREG RANDOM at SAS's frailty variance (gamma, log-normal); labelled conditional", {
+  skip_if_not_installed("survival")
+  d <- surv_lung()
+  S <- survival::Surv(d$time, d$status)
+  fg <- survival::coxph(S ~ ecog + sex + age + frailty(inst, distribution = "gamma", theta = 0.01229), data = d)
+  p <- sas_order(q(predictmeans(fg, "ecog", pairwise = TRUE))$pairs)
+  expect_sas(p$estimate, c(-0.4149, -0.9466, -1.9972, -0.5317, -1.5823, -1.0506), 4)
+  expect_sas(p$std.error, c(0.2009, 0.2320, 1.0349, 0.1938, 1.0264, 1.0292), 4)
+  fl <- survival::coxph(S ~ ecog + sex + age + frailty(inst, distribution = "gaussian", theta = 0.02641), data = d)
+  p <- sas_order(q(predictmeans(fl, "ecog", pairwise = TRUE))$pairs)
+  expect_sas(p$estimate, c(-0.4188, -0.9734, -2.0421, -0.5547, -1.6233, -1.0686), 4)
+  # (SEs within 0.1%: SAS's log-normal frailty is REML-based and its variance is printed rounded; coxph's
+  # var2 is further away, so the difference is not the choice of covariance)
+  expect_equal(p$std.error, c(0.2022, 0.2343, 1.0391, 0.1962, 1.0309, 1.0335), tolerance = 1e-3)
+  r <- q(predictmeans(fg, "ecog"))
+  expect_match(r$settings$back_transform$estimate, "for a typical inst")
+  expect_match(advice(r)$text[advice(r)$id == "survival_model"], "conditional")
+})
+
+test_that("survreg equals SAS LIFEREG (Weibull, log-normal, exponential): means, differences, z tests", {
+  skip_if_not_installed("survival")
+  d <- surv_lung()
+  S <- survival::Surv(d$time, d$status)
+  chk <- function(dist, m, mse, est, se, label) {
+    r <- q(predictmeans(survival::survreg(S ~ ecog + sex + age, data = d, dist = dist), "ecog", pairwise = TRUE))
+    expect_sas(r$means$estimate, m, 4)
+    expect_sas(r$means$std.error, mse, 4)
+    p <- sas_order(r$pairs)
+    expect_sas(p$estimate, est, 4)
+    expect_sas(p$std.error, se, 4)
+    expect_true(all(r$means$df == Inf))
+    expect_equal(r$settings$back_transform$estimate, label)
+    expect_false("bias_adjust" %in% advice(r)$id)
+  }
+  chk("weibull", c(6.3807, 6.0896, 5.7083, 5.0272), c(0.1246, 0.08329, 0.1161, 0.7373),
+      c(0.2911, 0.6724, 1.3535, 0.3813, 1.0624, 0.6811), c(0.1459, 0.1688, 0.7455, 0.1405, 0.7402, 0.7437),
+      "characteristic survival time (63% have had the event; exp of the location)")
+  chk("lognormal", c(6.0007, 5.8088, 5.2543, 5.1741), c(0.1475, 0.1059, 0.1531, 1.0290),
+      c(0.1919, 0.7464, 0.8266, 0.5545, 0.6347, 0.08025), c(0.1766, 0.2106, 1.0378, 0.1853, 1.0332, 1.0378),
+      "median survival time")
+  chk("exponential", c(6.4631, 6.1250, 5.6527, 5.1036), c(0.1686, 0.1142, 0.1570, 1.0059),
+      c(0.3382, 0.8104, 1.3596, 0.4723, 1.0214, 0.5491), c(0.1984, 0.2278, 1.0174, 0.1905, 1.0098, 1.0142),
+      "mean survival time")
+  expect_error(q(predictmeans(survival::survreg(S ~ ecog + sex + age, data = d), "ecog", bias_adjust = TRUE)),
+               "characteristic survival time")
+})
+
+test_that("coxme: differences equal its fixed effects; conditional on the random effect", {
+  skip_on_cran()
+  skip_if_not_installed("coxme")
+  d <- surv_lung()
+  m <- coxme::coxme(survival::Surv(time, status) ~ ecog + sex + age + (1 | inst), data = d)
+  r <- q(predictmeans(m, "ecog", pairwise = TRUE))
+  b <- coxme::fixef(m)
+  V <- as.matrix(stats::vcov(m))
+  L <- rbind(c(-1, 0, 0, 0, 0), c(0, -1, 0, 0, 0), c(1, -1, 0, 0, 0))        # 0-1, 0-2, 1-2
+  p <- r$pairs[match(c("0 1", "0 2", "1 2"), paste(r$pairs$level1, r$pairs$level2)), ]
+  expect_equal(p$estimate, drop(L %*% b), tolerance = 1e-10)
+  expect_equal(p$std.error, sqrt(diag(L %*% V %*% t(L))), tolerance = 1e-10)
+  expect_equal(r$settings$source, "model")
+  expect_match(r$settings$back_transform$estimate, "for a typical inst")
+})

@@ -3864,3 +3864,18 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
     script guards each `predictmeans()` and counts fits with limits.
   - Wording of sections 1-4 made more logical: a roadmap; fitted phi quoted; block SED 1.08 as in the table. Every
     quoted number was checked against a render.
+* 2026-11-30 (Step C2, survival models): native adapters `R/adapter-survival.R`.
+  - coxph: design without intercept and without strata/frailty/cluster/tt terms (`pm_fixed_terms.coxph()`, now used
+    by `pm_model_info()`); vcov the robust one with `cluster =`.
+  - coxme: fixef/vcov; its `model.frame()` has no rows, so `pm_recover_data()` ignores an empty frame.
+  - survreg: vcov without Log(scale); exp back-transformation for log-time distributions.
+  - All three: z tests (`pm_df_rule_z()`); `pm_scale_name()` names the back-transformed scale (and the fallback's
+    label now goes through it); advice `survival_model` (robust: population-averaged; frailty/coxme: conditional);
+    no bias_adjust advice, and bias_adjust stops with the scale's name.
+  - SAS PHREG/LIFEREG run 2026-11-30 (`dev/sas/survival-results-2026-11-30.pdf`): every printed digit equal for
+    Efron, Breslow, strata, robust, Weibull, log-normal and exponential (contrasts with ecog 3, one patient: within
+    1.5e-4 relative, SAS stops at GCONV 1e-8 on a flat likelihood); gamma frailty equal at SAS's variance,
+    log-normal frailty estimates equal and SEs within 0.1% (REML-based in SAS; frailty variances themselves differ
+    by engine).
+  - `test-survival.R`; coxme in Suggests. `test-foreign.R` forces the fallback on survreg/coxph.
+  - Plots planned (P1-P4 in `dev/review-classes-2.md`).

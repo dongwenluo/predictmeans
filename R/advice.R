@@ -68,6 +68,7 @@ pm_advice_get <- function(x) {
 #'   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
 #'   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
 #'   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
+#'   \code{survival_model} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a Cox model with robust SEs by cluster (population-averaged hazard ratios) or a frailty / random effect (conditional ones) \cr
 #'   \code{foreign_basis} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a model class without an adapter in predictmeans, handled through emmeans or marginaleffects (\code{?pm_coef}) \cr
 #'   \code{anova_unbalanced_typeI}, \code{_typeII}, \code{_typeIII} \tab anova \tab unbalanced data: what the type tests \cr
 #'   \code{anova_nested_in_data} \tab anova \tab a factor nested in another in the data, without the nesting in the model \cr
@@ -180,6 +181,7 @@ pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = 
   rows <- list()
   rows$foreign <- pm_advice_foreign(model)
   rows$mmrm_kr <- pm_advice_mmrm_kr(model, user_vcov = !identical(vcov, "model"))
+  rows$surv <- pm_advice_survival(model, user_vcov = !identical(vcov, "model"))
   rows$od <- pm_advice_overdisp(model, df, df_cases)
   if (singular && isTRUE(pm_singular(model))) {
     rows$sing <- pm_advice("singular_fit", paste(
@@ -225,6 +227,25 @@ pm_advice_mmrm_kr <- function(model, user_vcov = FALSE) {
     "vcov = \"Kenward-Roger-Linear\" for the standard adjustment."), "note")
 }
 
+## Survival models (R/adapter-survival.R): robust SEs of coxph(cluster = ) give population-averaged hazard ratios;
+## a frailty or random effect makes them conditional on it.
+pm_advice_survival <- function(model, user_vcov = FALSE) {
+  if (!inherits(model, c("coxph", "coxme"))) return(NULL)
+  g <- pm_surv_groups(model)
+  if (length(g)) {
+    return(pm_advice("survival_model", paste0(
+      "Hazard ratios are conditional on the ", paste(g, collapse = " and "), " effect (a typical ", g[1],
+      "), not population-averaged; coxph(..., cluster = ", g[1], ") gives population-averaged ones."), "note"))
+  }
+  if (!user_vcov && !is.null(model$naive.var)) {
+    cl <- deparse(model$call$cluster)
+    return(pm_advice("survival_model", paste0(
+      "SEs are robust (sandwich) by ", if (length(cl) && cl != "NULL") cl else "cluster",
+      ": hazard ratios are population-averaged; the model-based SEs would ignore the clustering."), "note"))
+  }
+  NULL
+}
+
 ## Advice for a predictmeans() result. 'v': the flat list of the stages
 ## (pm_flat()); 'parts': pm_tidy_parts(). Returns rows of pm_advice() or NULL.
 pm_means_advice <- function(v, parts) {
@@ -268,7 +289,9 @@ pm_means_advice <- function(v, parts) {
     }
   }
   bt <- s$back_transform
-  if (!is.null(bt) && !isTRUE(all(is.finite(s$bias_adjust))) && !identical(s$average, "response")) {
+  # (not for classes that name their own scale, e.g. survival models: R/adapter-survival.R)
+  if (!is.null(bt) && !isTRUE(all(is.finite(s$bias_adjust))) && !identical(s$average, "response") &&
+      is.null(pm_scale_name(model))) {
     glmm <- grepl("typical cluster", bt$estimate)
     med <- grepl("^median", bt$estimate)
     if (glmm || med) {
@@ -617,7 +640,8 @@ pm_covariatemeans_advice <- function(x, model) {
       "band = \"simultaneous\" controls the error over the line."), "note")
   }
   bt <- s$back_transform
-  if (!is.null(bt) && (grepl("typical cluster", bt$estimate) || grepl("^median", bt$estimate))) {
+  if (!is.null(bt) && is.null(pm_scale_name(model)) &&
+      (grepl("typical cluster", bt$estimate) || grepl("^median", bt$estimate))) {
     rows$bias <- pm_advice("bias_adjust", paste0(
       "The back-transformed lines are the ", if (grepl("typical cluster", bt$estimate))
         "response of a typical cluster (random effects at zero)" else "median of the original scale",

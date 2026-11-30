@@ -88,7 +88,7 @@ pm_eval_response <- function(model, d) {
   env <- attr(tt, ".Environment")
   y <- tryCatch(eval(e, d, if (is.environment(env)) env else globalenv()), error = function(err) NULL)
   if (is.null(y) || NROW(y) != nrow(d)) {
-    fr <- tryCatch(stats::model.frame(model), error = function(err) NULL)
+    fr <- tryCatch(suppressWarnings(stats::model.frame(model)), error = function(err) NULL)
     y <- if (!is.null(fr) && nrow(fr) == nrow(d)) stats::model.response(fr)
   }
   y

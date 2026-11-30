@@ -1,6 +1,6 @@
 ## Classes without an adapter in predictmeans, through emmeans' basis (level 2) or marginaleffects'
 ## predictions (level 3) (R/foreign.R). References: emmeans itself, and level 3 against level 2. betareg and mmrm
-## have native adapters since Step C (R/adapter-mmrm-betareg.R); here the fallback is forced on them
+## (Step C) and survreg, coxph (Step C2) have native adapters; here the fallback is forced on them
 ## (pm_foreign(m, "emmeans")) and checked against emmeans and the native results.
 fb <- function(m, source = "emmeans") predictmeans:::pm_foreign(m, source)
 
@@ -73,14 +73,14 @@ test_that("rq and survreg: means, SEs and df equal emmeans'", {
   lu <- na.omit(survival::lung[, c("time", "status", "ph.ecog", "age")])
   lu$ecog <- factor(lu$ph.ecog)
   s <- survival::survreg(survival::Surv(time, status) ~ ecog + age, data = lu)
-  r <- q(predictmeans(s, "ecog"))
+  r <- q(predictmeans(fb(s), "ecog"))                # (native since C2, with z tests; test-survival.R)
   e <- as.data.frame(emmeans::emmeans(s, ~ ecog))
   expect_equal(r$means$estimate, e$emmean, tolerance = 1e-6)
   expect_equal(r$means$std.error, e$SE, tolerance = 1e-6)
-  expect_equal(r$means$df, e$df)
+  expect_equal(r$means$df, rep(Inf, 4))              # (survreg's own df rule, z, applies even when forced)
   # coxph: emmeans' name of the back-transformed scale
   cx <- survival::coxph(survival::Surv(time, status) ~ ecog + age, data = lu)
-  r <- q(predictmeans(cx, "ecog"))
+  r <- q(predictmeans(fb(cx), "ecog"))
   e <- as.data.frame(emmeans::emmeans(cx, ~ ecog, type = "response"))
   expect_equal(r$means$response, e$response, tolerance = 1e-6)
   expect_equal(r$settings$back_transform$estimate, "hazard relative to the baseline (covariates at 0, first levels)")

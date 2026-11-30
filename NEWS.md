@@ -419,7 +419,12 @@ shows 1.1.1 and 2.0 code side by side.
   `predictmeans()` ("infinite or missing values"); they now get z tests, labelled "Satterthwaite not available".
 * `bias_adjust = TRUE` stops for models without random effects on a link scale (`glm`, `betareg`, ...): the
   inverse link already gives the mean. Before, `sigma` was applied and the result was labelled a bias-adjusted mean.
-* Other model classes without an adapter (e.g. `rq`, `survreg`, `coxph`, `gee`) work in `predictmeans()`,
+* Survival models: `survival::coxph` (with strata, `cluster =` robust SEs and `frailty()` terms), `coxme::coxme` and
+  `survival::survreg`, with Wald z tests; equal to SAS PROC PHREG and LIFEREG on the same data. The results say what
+  the numbers are (log hazards against a stated baseline and hazard ratios; median, mean or characteristic survival
+  time for `survreg`), and an advice line says whether hazard ratios are conditional (frailty, random effect) or
+  population-averaged (robust SEs). Before, `survreg` went through emmeans with t tests on the residual df.
+* Other model classes without an adapter (e.g. `rq`, `gee`) work in `predictmeans()`,
   `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()` and `Kmatrix()` through emmeans' linear basis
   (with its df), else through the derivatives of marginaleffects' link-scale predictions when they are exactly
   linear. Means equal emmeans' for the same grid (offsets left out); `settings$source` and advice

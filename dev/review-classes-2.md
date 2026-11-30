@@ -155,7 +155,26 @@ taken as given): four treatments that answer different questions, and the output
 coxme's own output and emmeans). Hazard ratios of frailty models are conditional on the cluster effect (label as
 for GLMMs). Piecewise-exponential survival (Poisson glmer/glmmTMB with a log-exposure offset) is already native:
 an article example, no code.
-Open: SAS centres the Cox LS-means (covariates at their means); the baseline predictmeans reports must say the same.
+SAS run (2026-11-30, `dev/sas/survival-results-2026-11-30.pdf`): PHREG prints no LS-means (no intercept), only
+their differences and hazard ratios; predictmeans' Cox means are log relative hazards against the stated baseline
+(covariates at 0, first levels) and only their differences are compared with SAS. Native adapters
+(`R/adapter-survival.R`): equal to every printed digit for PHREG Efron, Breslow, strata, robust (sandwich) SEs, LIFEREG
+Weibull, log-normal and exponential (means and differences, z tests: before, the emmeans route gave t with 221 df);
+gamma and log-normal frailty equal SAS at SAS's frailty variance (the variances themselves differ by engine: R
+0.0116 / 0.0243, SAS 0.0123 / 0.0264); coxme equal to its own fixed effects (no SAS equivalent).
+
+**Plots for survival models (the maintainer, 2026-11-30)**, in this order:
+- P1 `autoplot(type = "pairs")`, for every class: a forest plot of the pairwise differences with their limits; on the
+  response scale the ratios (hazard ratios, time ratios, odds ratios) on a log axis with a line at 1.
+- P2 adjusted survival curves: a new `survmeans(model, modelterm, times)` giving S(t) for each level of the term,
+  averaged over the other factors as `predictmeans()` averages (direct adjustment), with pointwise limits (and the
+  median survival time with its limits); coxph through `survfit(model, newdata = )`, survreg analytically with the
+  delta method; drawn by `autoplot.pm_curves()` (time on the x axis, a step curve for Cox). Check: survfit() and
+  `predict(survreg, type = "quantile")`; SAS PHREG BASELINE / LIFEREG output on request.
+- P3 diagnostics: `residplot()` for coxph/survreg (martingale or deviance residuals against the linear predictor) and
+  the proportional-hazards check (`cox.zph()` scaled Schoenfeld residuals against time, one panel per term);
+  `pm_check()` reports the PH test.
+- P4 the article: a survival section with these plots.
 
 `pm_foreign(m, source)` forced on a native class puts "pm_foreign" first, so the fallback can still be checked
 against the native code (`test-foreign.R`).

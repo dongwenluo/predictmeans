@@ -86,7 +86,7 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
     builder != "gam" && (coef_na || length(setdiff(full_cols, coef_names)) > 0)
   }
 
-  Terms_full <- terms(model)
+  Terms_full <- pm_fixed_terms(model)       # (the fixed part: Cox models without strata/frailty terms, R/adapter-survival.R)
   envir <- attr(Terms_full, ".Environment")
   if (is.null(envir)) envir <- environment(formula(model))
   vars_expr <- attr(Terms_full, "variables")
@@ -147,7 +147,8 @@ pm_recover_data <- function(info) {
   needed <- unique(c(info$rhs_vars, info$extra_vars))
   wanted <- unique(c(needed, info$resp_vars))
   safe <- function(expr) tryCatch(expr, error = function(e) NULL)
-  frame <- safe(model.frame(model))
+  frame <- safe(suppressWarnings(model.frame(model)))
+  if (!is.null(frame) && nrow(frame) == 0) frame <- NULL       # (coxme: model.frame() has no rows)
   is_nlme <- inherits(model, "lme") || inherits(model, "gls")
   is_mer <- inherits(model, "mer") || inherits(model, "merMod")
 
