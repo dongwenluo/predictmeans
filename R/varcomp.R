@@ -588,17 +588,16 @@ pm_vc_nlme <- function(model, ci, level, information = "observed") {
 ## variance(s) and the correlation parameter(s) ("ar1", "hetar1", "cs",
 ## "homcs", "toep": rows "cor.group" or "cor.group.lag"); other structures:
 ## every (co)variance. Then the residual variance of a gaussian model. SEs
-## by the delta method from vcov(full = TRUE): the components are recomputed
+## by the delta method from pm_tmb_psi_vcov() (vcov(full = TRUE)): the components are recomputed
 ## by VarCorr() from perturbed parameters, so this works for every structure.
 pm_tmb_varcomp <- function(model, ci = "Satterthwaite", level = 0.95) {
   pf <- model$fit$parfull
-  keep <- !names(pf) %in% c("b", "bzi")   # vcov(full = TRUE) has these, in this order
-  pn <- names(pf)[keep]
-  V <- vcov(model, full = TRUE)
-  if (nrow(V) != length(pn)) stop("cannot match the parameters of this glmmTMB model to vcov(full = TRUE)")
   gaus <- stats::family(model)$family == "gaussian"
-  use <- pn %in% c("theta", "thetazi", if (gaus) c("betad", "betadisp"))
-  pos <- which(keep)[use]
+  ps <- pm_tmb_psi_vcov(model, extra = if (gaus) c("betad", "betadisp") else character(0))
+  if (is.null(ps$V)) stop("cannot match the parameters of this glmmTMB model to their covariance")
+  pn <- ps$pn
+  use <- ps$use
+  pos <- ps$pos
   on.exit(model$obj$env$report(model$fit$parfull))   # leave the TMB object as it was
 
   fun <- function(x) {
@@ -608,10 +607,22 @@ pm_tmb_varcomp <- function(model, ci = "Satterthwaite", level = 0.95) {
     vc <- glmmTMB::VarCorr(m)
     parts <- list()
     for (part in c("cond", "zi")) {
+      # each term's first theta (a propto() term has one, its log multiplier)
+      rs <- m$modelInfo$reStruc[[paste0(part, "ReStruc")]]
+      th <- m$fit$parfull[names(m$fit$parfull) == if (part == "cond") "theta" else "thetazi"]
+      first <- cumsum(c(1, vapply(rs, pm_tmb_ntheta, numeric(1))))
       for (j in seq_along(vc[[part]])) {
         v <- vc[[part]][[j]]
         code <- names(attr(v, "blockCode"))
         grp <- paste0(if (part == "zi") "zi.", names(vc[[part]])[j])
+        # a supplied covariance: equalto() has no parameter (no row); propto()
+        # one, the multiplier of the supplied matrix (VarCorr = exp(theta) C)
+        if (identical(code, "equalto")) next
+        if (identical(code, "propto")) {
+          parts[[grp]] <- structure(stats::setNames(exp(th[first[j]]), paste0(grp, ".scale")), type = "var",
+                                    pair = list())
+          next
+        }
         M <- matrix(as.numeric(v), nrow(v), dimnames = list(rownames(v), colnames(v)))
         if (identical(code, "diag") || nrow(M) == 1) {
           parts[[grp]] <- pm_vc_entries(stats::setNames(list(M), grp), stats::setNames(list(TRUE), grp))
@@ -632,7 +643,7 @@ pm_tmb_varcomp <- function(model, ci = "Satterthwaite", level = 0.95) {
     if (gaus) parts$residual <- structure(c(residual = stats::sigma(m)^2), type = "var", pair = list())
     do.call(pm_vc_c, unname(parts))
   }
-  pm_vc_delta(fun, pf[pos], V[use, use, drop = FALSE], ci, level)
+  pm_vc_delta(fun, pf[pos], ps$V, ci, level)
 }
 
 ## ---- the error term of lm, aov and glm ----

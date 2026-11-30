@@ -79,4 +79,50 @@ test_that("propto() term: Satterthwaite df from the free parameters' covariance 
   df1 <- q(predictmeans(f1, "variety"))$pairs$df
   expect_true(all(is.finite(df1) & df1 > 1))
   expect_equal(df1, q(predictmeans(f2, "variety"))$pairs$df, tolerance = 1e-4)
+  # varcomp(): one row for the multiplier of C (VarCorr = exp(theta) C), tested as one variance on its boundary
+  g <- f1$semer
+  expect_error(varcomp(g, test = TRUE), "inside a semireg_tmb")
+  vt <- q(varcomp(f1, test = TRUE))
+  expect_equal(vt["field.scale", "vcov"], glmmTMB::VarCorr(g)$cond$field[1, 1] / C[1, 1], tolerance = 1e-3)
+  expect_true(vt["field.scale", "p.value"] < 0.05)
+  expect_false(any(grepl("^field\\.plot", rownames(vt))))
+  # the real Slate Hall yields with a spline and AR1 x AR1 (the spatial article): a non-positive-definite
+  Cs <- 0.6827^abs(outer(d$fieldrow, d$fieldrow, "-")) * 0.8438^abs(outer(d$fieldcolumn, d$fieldcolumn, "-"))
+  dimnames(Cs) <- list(levels(d$plot), levels(d$plot))
+  fs <- q(semireg_tmb(yield ~ variety + s(fieldcolumn, fieldrow, bs = "pspline2d", xt = list(nseg = c(6, 4))) +
+                        propto(0 + plot | field, Cs), data = d))
+  # Hessian (spline variances near zero, held at their smoothing ratios for the df): the df use the free
+  # variances only (the propto() scale and the residual, positive definite); the fit's convergence caution
+  # is carried into the means
+  expect_false(fs$semer$sdr$pdHess)
+  ps <- q(predictmeans(fs, "variety"))
+  expect_true(all(is.finite(ps$pairs$df)))
+  expect_true("not_converged" %in% advice(ps)$id)
+})
+
+test_that("propto() Satterthwaite df = lmerTest's on the same model (lmer with Z L, L = chol(C)')", {
+  skip_on_cran()
+  skip_if_not_installed("lmerTest")
+  set.seed(3)
+  d <- expand.grid(r = 1:6, c = 1:6)
+  d$variety <- factor((d$r + 2 * d$c) %% 6 + 1)
+  d$rf <- factor(d$r)
+  d$plot <- factor(seq_len(36))
+  d$field <- factor(1)
+  C <- 0.6^abs(outer(d$r, d$r, "-")) * 0.5^abs(outer(d$c, d$c, "-"))
+  dimnames(C) <- list(levels(d$plot), levels(d$plot))
+  d <- rbind(d, d)                                  # two observations per plot
+  d$y <- as.numeric(d$variety) / 3 + rnorm(6)[d$rf] + drop(t(chol(C)) %*% rnorm(36))[d$plot] + rnorm(72, sd = 0.5)
+  g <- q(glmmTMB::glmmTMB(y ~ variety + (1 | rf) + propto(0 + plot | field, C), data = d, REML = TRUE))
+  L <- matrix(0, 1, 6)
+  L[2] <- -1
+  lf <- lme4::lFormula(y ~ variety + (1 | rf) + (1 | plot), data = d)
+  ip <- which(rep(names(lf$reTrms$cnms), diff(lf$reTrms$Gp)) == "plot")
+  Zt <- lf$reTrms$Zt
+  Zt[ip, ] <- Matrix::Matrix(t(as.matrix(Matrix::t(Zt[ip, ]) %*% t(chol(C)))), sparse = TRUE)
+  lf$reTrms$Zt <- Zt
+  dfun <- do.call(lme4::mkLmerDevfun, lf)
+  fm <- lme4::mkMerMod(environment(dfun), lme4::optimizeLmer(dfun), lf$reTrms, fr = lf$fr)
+  ref <- lmerTest::contest(lmerTest:::as_lmerModLT(fm, dfun), L, joint = FALSE)$df
+  expect_equal(pm_sr_satt_ddf_tmb(g, L, 1:6), ref, tolerance = 0.02)
 })

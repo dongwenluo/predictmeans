@@ -119,6 +119,14 @@ pm_vc_hypotheses <- function(model) {
     with_struct <- function(s) paste0(s, "(", pm_vc_dp(ft$lhs), " | ", ft$group, ")")
     lab_drop <- paste("drop", ft$text)
     code <- tm$code
+    # a supplied covariance: propto() estimates one multiplier (row as
+    # pm_tmb_varcomp() names it; dropping the term puts it on its boundary, a
+    # 50:50 mixture), equalto() nothing to test
+    if (isTRUE(unname(code) == "propto")) {
+      add(paste0(g, ".scale"), lab_drop, "drop", 1, drop_it)
+      next
+    }
+    if (isTRUE(unname(code) == "equalto")) next
     if (k == 1) {                           # one variance: the term dropped
       add(paste(g, tm$comps, sep = "."), lab_drop, "drop", 1, drop_it)
       next
@@ -242,6 +250,11 @@ pm_vc_test <- function(model, rows = NULL, method = c("auto", "mixture", "bootst
   if (is.null(pm_vc_engine(model))) {
     stop("Tests of variance components are available for lmer, glmer, glmmTMB and semireg fits.", call. = FALSE)
   }
+  # the glmmTMB fit inside a semireg_tmb() result: its call holds placeholders for the smooths (doFit = FALSE),
+  # so a refit from it is another model
+  if (inherits(model, "glmmTMB") && isFALSE(stats::getCall(model)$doFit))
+    stop("This is the glmmTMB fit inside a semireg_tmb() result: test its variances on the result itself, ",
+         "varcomp(fit, test = TRUE) or anova(fit).", call. = FALSE)
   hyp <- pm_vc_hypotheses(model)
   info <- attr(hyp, "info")
   if (!is.null(rows)) hyp <- hyp[vapply(hyp, function(h) h$row %in% rows, logical(1))]
@@ -323,7 +336,8 @@ pm_vc_pvalues <- function(tab, info, method = "auto", nsim = 10000L, seed = 2026
     np <- tab$npar[i]
     if (is.na(x) || k == "none") next
     j <- tab$term[i]
-    smooth <- !is.na(j) && isTRUE(info$terms[[j]]$smooth)
+    # (a smooth block or a propto() term: its "levels" are not those of a grouping factor)
+    smooth <- !is.na(j) && (isTRUE(info$terms[[j]]$smooth) || isTRUE(unname(info$terms[[j]]$code) == "propto"))
     nl <- if (!is.na(j) && !is.null(re_all)) re_all[[j]]$nl else NA
     notes <- c(if (!smooth && !is.na(nl) && nl < 6) sprintf("%d levels: asymptotic reference", nl),
                if (binary && !smooth && !is.na(nl) && nobs/nl < 5) "binary data, small clusters (Laplace)")

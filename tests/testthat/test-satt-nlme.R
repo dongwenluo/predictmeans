@@ -122,3 +122,24 @@ test_that("the observed information from its formula equals the Hessian of the l
     expect_equal(I, H / 2, tolerance = 1e-6)
   }
 })
+
+test_that("lme with pdBlocked random effects: Kenward-Roger = lmer's on the same model (design per block)", {
+  skip_on_cran()
+  d <- read.csv(system.file("extdata", "slatehall.csv", package = "predictmeans"))
+  d$variety <- factor(d$variety)
+  d$rep <- factor(d$replicates)
+  d$reprow <- interaction(d$rep, factor(d$fieldrow), drop = TRUE)
+  d$repcol <- interaction(d$rep, factor(d$fieldcolumn), drop = TRUE)
+  d$all <- factor(1)
+  # (formula() joins the blocks into ~ reprow + repcol - 1, whose model matrix has 59 columns for 60 effects)
+  fl <- suppressWarnings(nlme::lme(yield ~ variety + rep, data = d,
+                                   random = list(all = nlme::pdBlocked(list(nlme::pdIdent(~ reprow - 1),
+                                                                            nlme::pdIdent(~ repcol - 1))))))
+  fm <- lme4::lmer(yield ~ variety + rep + (1 | reprow) + (1 | repcol), data = d)
+  pl <- predictmeans(fl, "variety")
+  pm <- predictmeans(fm, "variety")
+  expect_match(pl$settings$df_method, "Kenward")
+  expect_equal(pl$pairs$std.error, pm$pairs$std.error, tolerance = 1e-3)
+  expect_equal(pl$pairs$df, pm$pairs$df, tolerance = 0.02)
+  expect_equal(nrow(as.data.frame(se_ranef(fl))), 60L)
+})

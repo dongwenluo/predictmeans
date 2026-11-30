@@ -129,7 +129,10 @@ pm_basis <- function(model, newdata, ...) UseMethod("pm_basis")
 pm_basis.default <- function(model, newdata, terms = NULL, contrasts = NULL, xlev = NULL, ...) {
   if (is.null(terms)) terms <- stats::delete.response(stats::terms(model))
   m <- stats::model.frame(terms, newdata, na.action = stats::na.pass, xlev = xlev)
-  stats::model.matrix(terms, m, contrasts.arg = contrasts)
+  # (only the fixed part's factors: lme keeps contrasts for the random factors too, which model.matrix()
+  # would ignore with a warning each)
+  if (length(contrasts)) contrasts <- contrasts[names(contrasts) %in% names(m)]
+  stats::model.matrix(terms, m, contrasts.arg = if (length(contrasts)) contrasts)
 }
 #' @exportS3Method pm_basis gam
 pm_basis.gam <- function(model, newdata, exclude = NULL, ...) {

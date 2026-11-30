@@ -7,7 +7,7 @@
 ## Results (2026-11-30, 100 data sets; error / root mean SED^2 / coverage):
 ##   blocks 0.462 / 0.470 / 0.955; AR1 x AR1 + nugget (gls) 0.319 / 0.314 / 0.945 (99 fits);
 ##   pspline2d + (1|row) + (1|col) 0.358 / 0.355 / 0.947; pspline2d + AR1 x AR1 by propto() with the gls phi
-##   0.322 / 0.306 / 0.936 (99 fits).
+##   0.322 / 0.306 / 0.936 (99 fits; 94 with a positive-definite Hessian). Monte Carlo SE of each coverage 0.003-0.004.
 suppressMessages(pkgload::load_all(".", quiet = TRUE)); library(nlme)
 d0 <- read.csv(system.file("extdata", "slatehall.csv", package = "predictmeans"))
 d0$variety <- factor(d0$variety); d0$rep <- factor(d0$replicates); d0$rowf <- factor(d0$fieldrow); d0$colf <- factor(d0$fieldcolumn)
@@ -28,7 +28,7 @@ one <- function(seed) {
   if (!is.null(fP)) out$pspline2d <- sc(predictmeans(fP, "variety"))
   if (!is.null(fB)) { ph <- coef(fB$modelStruct$corStruct, unconstrained = FALSE); C <- ar1ar1(d, ph[["phi_row"]], ph[["phi_col"]]); dimnames(C) <- list(levels(d$plot), levels(d$plot))
     fS <- tryCatch(suppressWarnings(suppressMessages(semireg_tmb(ysim ~ variety + s(fieldcolumn, fieldrow, bs = "pspline2d", xt = list(nseg = c(6, 4))) + propto(0 + plot | field, C), data = d))), error = function(e) NULL)
-    if (!is.null(fS)) out$spline_ar1ar1 <- sc(predictmeans(fS, "variety")) }
+    if (!is.null(fS)) out$spline_ar1ar1 <- c(sc(predictmeans(fS, "variety")), pdhess = isTRUE(fS$semer$sdr$pdHess)) }
   out
 }
 args <- commandArgs(TRUE)
@@ -41,5 +41,7 @@ cat(sum(vapply(r, is.null, NA)), "data sets failed
 for (mname in c("blocks", "ar1ar1", "pspline2d", "spline_ar1ar1")) {
   x <- do.call(rbind, lapply(r, function(z) z[[mname]]))
   if (is.null(x)) next
-  cat(sprintf("%-14s n=%3d  RMSE of pair estimates %.3f  root mean SED^2 %.3f  coverage %.3f\n", mname, nrow(x), sqrt(mean(x[, "sq"])), sqrt(mean(x[, "sed2"])), mean(x[, "cover"])))
+  cat(sprintf("%-14s n=%3d  RMSE of pair estimates %.3f  root mean SED^2 %.3f  coverage %.3f (MC SE %.3f)%s\n", mname,
+              nrow(x), sqrt(mean(x[, "sq"])), sqrt(mean(x[, "sed2"])), mean(x[, "cover"]), stats::sd(x[, "cover"])/sqrt(nrow(x)),
+              if ("pdhess" %in% colnames(x)) sprintf("; positive-definite Hessian in %d of %d fits", sum(x[, "pdhess"]), nrow(x)) else ""))
 }

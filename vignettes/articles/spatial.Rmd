@@ -102,59 +102,77 @@ gls(yield ~ trial / variety, data = trials, weights = varIdent(form = ~ 1 | tria
 This gives each trial the estimates and SEDs of its own fit (checked in the tests), with the means of all
 trials in one table.
 
-## 3. A smooth trend over the field
+## 3. Blocking first, then a spatial surface: choosing the model by AIC
 
-A smooth surface over the field, as SpATS fits, with random row and column effects, is often as good as AR1 x
-AR1 in practice. `semireg()` has several two-dimensional smooths:
+Williams (2026) recommends fitting the blocking of the design first and spatial terms as an enhancement
+(Piepho et al. 2015): without the blocks, field trend shows up as a spatial correlation close to 1. He compares
+by AIC a model with the blocks only, AR1 x AR1, the P-spline ANOVA of SpATS (`bs = "pspline2d"`; second
+differences, Rodríguez-Álvarez et al. 2018), the linear variance plus interaction splines of LVIS (`bs =
+"lvis"`; first differences, Piepho et al. 2022) and a thin-plate spline, each with and without the blocks.
 
-- `t2(row, col)`: a tensor product of two cubic splines (mgcv's `t2()`);
-- `s(col, row, bs = "pspline2d")`: the P-spline ANOVA of SpATS (Rodríguez-Álvarez et al. 2018), five parts
-  with their own variances: a smooth of each coordinate, two linear-by-smooth interactions and the smooth x
-  smooth interaction;
-- `s(col, row, bs = "lvis")`: the linear variance plus isotropic spline basis (as in Genstat);
-- `s(col, row, k = 30)`: a thin-plate spline.
+Each Slate Hall replicate is a 5 x 5 square, so the blocks are the replicates (fixed) and the rows and columns
+within them (random). REML likelihoods are comparable only between models with the same fixed effects, so every
+model has the same fixed part: the varieties, the replicates (with blocking), and the plane `fieldrow *
+fieldcolumn` (the null space of the splines, written in the formula for the others).
 
 ```{r}
-sm <- list(
-  `t2` = semireg(yield ~ variety + t2(fieldrow, fieldcolumn) + (1 | rowf) + (1 | colf), data = d),
-  `pspline2d` = semireg(yield ~ variety + s(fieldcolumn, fieldrow, bs = "pspline2d") + (1 | rowf) + (1 | colf),
-                        data = d),
-  `lvis` = semireg(yield ~ variety + s(fieldcolumn, fieldrow, bs = "lvis") + (1 | rowf) + (1 | colf), data = d),
-  `thin plate` = semireg(yield ~ variety + s(fieldcolumn, fieldrow, k = 30) + (1 | rowf) + (1 | colf), data = d))
-sed <- function(p) mean(p$pairs$std.error)
-data.frame(model = c("blocks (lm)", "AR1 x AR1 + nugget", names(sm)),
-           mean_SED = round(c(sed(predictmeans(m0, "variety")), sed(pB),
-                              vapply(sm, function(f) sed(predictmeans(f, "variety")), 0)), 3))
+d$reprow <- interaction(d$rep, d$rowf, drop = TRUE)      # rows within replicates
+d$repcol <- interaction(d$rep, d$colf, drop = TRUE)      # columns within replicates
+plane <- "fieldrow * fieldcolumn"
+fx <- function(blocks) paste("yield ~ variety +", if (blocks) "rep +", plane)
+re <- "+ (1 | reprow) + (1 | repcol)"
+fits <- list()
+for (b in c(TRUE, FALSE)) {
+  k <- if (b) "with blocking" else "no blocking"
+  fits[[k]]$`no spatial term` <- gls(as.formula(fx(b)), data = d)
+  if (b) fits[[k]]$`+ rows, columns in replicates` <- lme4::lmer(as.formula(paste(fx(b), re)), data = d)
+  # (with the blocks: lme, the within-replicate rows and columns as random effects of one field-wide group)
+  fits[[k]]$`AR1 x AR1 + nugget` <- if (b) {
+    lme(as.formula(fx(b)), data = d,
+        random = list(all = pdBlocked(list(pdIdent(~ reprow - 1), pdIdent(~ repcol - 1)))),
+        correlation = corAR1xAR1(form = ~ fieldrow + fieldcolumn | all, nugget = TRUE))
+  } else gls(as.formula(fx(b)), data = d, correlation = corAR1xAR1(form = ~ fieldrow + fieldcolumn, nugget = TRUE))
+  sm <- function(s) semireg(as.formula(paste(fx(b), "+", s, if (b) re)), data = d)
+  fits[[k]]$SpATS <- sm('s(fieldcolumn, fieldrow, bs = "pspline2d")')
+  fits[[k]]$LVIS <- sm('s(fieldcolumn, fieldrow, bs = "lvis")')
+  fits[[k]]$`thin plate` <- sm("s(fieldcolumn, fieldrow, k = 30)")
+}
+aic <- function(f) { ll <- logLik(if (inherits(f, "semireg")) f$semer else f); -2 * as.numeric(ll) + 2 * attr(ll, "df") }
+sed <- function(f) mean(predictmeans(f, "variety")$pairs$std.error)
+tab <- do.call(rbind, lapply(names(fits), function(k) data.frame(
+  blocking = k, model = names(fits[[k]]), AIC = round(vapply(fits[[k]], aic, 0), 1),
+  mean_SED = round(vapply(fits[[k]], sed, 0), 3), row.names = NULL)))
+tab
 ```
 
-Every spatial model is much more precise than the block analysis. Among the smooth trends `lvis` gives the
-smallest SEDs, as small as those of AR1 x AR1 with a nugget. Its residual variogram stays inside the envelope
-(the column variance of this fit is 0, as its advice says):
+As in Williams' trials, the rows and columns within replicates take out most of the trend: the AIC falls by
+about 66 and the mean SED from 1.08 to 0.63. A spatial term on top of them improves the fit by a further 13-21
+units, with SEDs a little smaller (0.60-0.62; SpATS 0.63). With the blocks, the thin-plate spline, LVIS and AR1 x
+AR1 are within three AIC units: they fit about equally well here, and SpATS is behind. Without the blocks every
+spatial model fits worse: AR1 x AR1 and LVIS by about 5 units, SpATS and the thin-plate spline by 18 and 31. There
+is no single best spatial model for every trial; the comparison is made on each one.
+
+The best model by AIC, the thin-plate spline with the blocks: its residual variogram stays inside the envelope,
+and `semipred()` gives the fitted trend over the field (the varieties averaged), drawn by `plot()` (or
+`autoplot()`) as filled contours with the plots marked, and as a 3-D surface (a plotly widget, `type = "3d"`; it
+can be turned with the mouse):
 
 ```{r, fig.height = 4}
-fL <- sm$lvis
-autoplot(residvariogram(fL, row = "fieldrow", col = "fieldcolumn", data = d, nsim = 39))
+best <- fits$`with blocking`$`thin plate`
+autoplot(residvariogram(best, row = "fieldrow", col = "fieldcolumn", data = d, nsim = 39))
 ```
-
-The joint test of the `pspline2d` parts says the trend is real (the row "jointly"), though not every part is
-needed (the smooth over rows alone has variance 0):
-
-```{r}
-anova(sm$pspline2d)$smooth[, c("term", "variance", "LRT", "p.value")]
-```
-
-The fitted trend of the `lvis` model, from `semipred()`: the surface over the field (the varieties averaged),
-drawn by `plot()` (or `autoplot()`) as filled contours with the plots marked, and as a 3-D surface (a plotly
-widget, `type = "3d"`; it can be turned with the mouse):
 
 ```{r, fig.height = 4.5}
-sL <- semipred(fL, covariate = c("fieldcolumn", "fieldrow"))
-plot(sL)
+sBest <- semipred(best, covariate = c("fieldcolumn", "fieldrow"))
+plot(sBest)
 ```
 
 ```{r, fig.height = 5}
-autoplot(sL, type = "3d")
+autoplot(sBest, type = "3d")
 ```
+
+The same models in Genstat (`VCOMPONENTS`, `TENSORSPLINE` for SpATS, `VAROWCOLUMN` for the selection) are in
+`dev/genstat/spatial-slatehall.gen`.
 
 ## 4. A smooth trend plus AR1 x AR1: a simulated trial
 
@@ -228,8 +246,10 @@ Over 100 simulated trials (`dev/sim-spatial-models.R`) they do not:
 | pspline2d + AR1 x AR1 (phi from `gls()`) | 0.322 | 0.306 | 0.936 |
 
 Every spatial model is more precise than the block analysis (errors 0.32-0.36 against 0.46), and the SEDs of
-each match its error. AR1 x AR1 alone does as well as the model with both parts, which here gains nothing and
-covers a little less, as its SEDs take the supplied correlations as known.
+each match its error (the Monte Carlo SE of each coverage is about 0.004). AR1 x AR1 alone does as well as the
+model with both parts, which here gains nothing; its coverage is a little lower (0.936), as expected of SEDs that
+take the supplied correlations as known, though the difference is within about twice its Monte Carlo SE. Five of
+its 99 fits had a Hessian that was not positive definite.
 
 Two points to keep in mind:
 
@@ -261,5 +281,12 @@ adjusted SEs are slightly larger. The tests are in `tests/testthat/test-cor-ar1x
 - Gilmour, A. R., Cullis, B. R. and Verbyla, A. P. (1997). Accounting for natural and extraneous variation in
   the analysis of field experiments. *Journal of Agricultural, Biological, and Environmental Statistics*, 2,
   269-293.
+- Piepho, H. P., Boer, M. P. and Williams, E. R. (2022). Two-dimensional P-spline smoothing for spatial analysis
+  of plant breeding trials. *Biometrical Journal*, 64, 835-857.
+- Piepho, H. P., Möhring, J., Pflugfelder, M., Hermann, W. and Williams, E. R. (2015). Problems in parameter
+  estimation for power and AR(1) models of spatial correlation in designed field experiments. *Communications in
+  Biometry and Crop Science*, 10, 3-16.
 - Rodríguez-Álvarez, M. X., Boer, M. P., van Eeuwijk, F. A. and Eilers, P. H. C. (2018). Correcting for
   spatial heterogeneity in plant breeding experiments with P-splines. *Spatial Statistics*, 23, 52-71.
+- Williams, E. R. (2026). Modern methods for the spatial analysis of field trials. VSNi blog, 4 November 2026.
+  <https://vsni.co.uk/modern-methods-for-the-spatial-analysis-of-field-trials/>

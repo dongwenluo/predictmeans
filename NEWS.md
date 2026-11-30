@@ -284,8 +284,18 @@ shows 1.1.1 and 2.0 code side by side.
   `trial / variety` and `varIdent(~ 1 | trial)` each trial gets the estimates, SEDs and Kenward-Roger df of
   its own fit (checked against separate fits).
 * `semireg_tmb()` fits with a `propto()` term (for example a spline plus an AR1 x AR1 plot effect with
-  supplied correlations): `predictmeans()` gives Satterthwaite df (they were Inf). The article "Spatial
-  analysis of a field trial" compares the spatial models on a simulated trial with a known truth.
+  supplied correlations): `predictmeans()` gives Satterthwaite df (they were Inf, checked against lmerTest on the
+  same model), `varcomp()` reports and tests the multiplier of the supplied matrix (it stopped), and the fit's
+  convergence caution is carried into `predictmeans()` and `semipred()`. `varcomp(fit$semer, test = TRUE)` on a
+  `semireg_tmb()` fit stops with a pointer to `varcomp(fit, test = TRUE)` (its refits were another model).
+* `lme` fits with `pdBlocked` random effects (e.g. rows and columns within replicates in one field-wide group,
+  with `corAR1xAR1()`): Kenward-Roger and `se_ranef()` work (they failed: the joined formula dropped a level);
+  equal to `lmer` on the same model. No more "contrast will be ignored" warnings for such fits.
+* `plot()` of `covariatemeans()` and `semipred()` results draws their `autoplot()` (it failed).
+* The article "Spatial analysis of a field trial" compares blocking and spatial models by AIC on a common fixed
+  part (AR1 x AR1, SpATS, LVIS, thin-plate spline, with and without blocking, after Williams' VSNi blog), draws the
+  best model's surface in 2-D and 3-D, and checks the models on a simulated trial with a known truth. Genstat code
+  for the same models: `dev/genstat/spatial-slatehall.gen`.
 * `residplot()`, `pm_check()` and `residvariogram()` of `gls` and `lme` fits with a grouped correlation: the
   normalized residuals were misplaced when the data were not sorted by the groups (nlme's
   `residuals(type = "normalized")`, off by up to 2 standard deviations); they are now whitened group by group.

@@ -3716,3 +3716,22 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   0.955 / 0.945 / 0.947 / 0.936; the propto fit's SEDs are conditional on the supplied phi). On the real yields
   the spline + AR1 x AR1 fit has three spline variances near zero and a non-positive-definite Hessian (said in
   the article).
+* 2026-11-30 (review of 255b32d, 7 findings, and the maintainer's requests): (1) the df of a `propto()` fit come
+  from the free variance parameters (smooth blocks held at their ratios); an indefinite block of them now gives
+  NA (label, advice); the fit's `not_converged` line is carried into `predictmeans()`/`semipred()`
+  (`pm_sr_fit_conv_advice()`). (2) Reference test: `propto()` df = lmerTest's on an lmer with Z L (L = chol(C)'),
+  within 2%. (3) One helper `pm_tmb_psi_vcov()` for the variance parameters and their covariance (df code and
+  `pm_tmb_varcomp()`); `varcomp()` of propto fits works (row "<group>.scale" = exp(theta), VarCorr = exp(theta) C),
+  equalto terms have no row. (4) Variance tests: a propto term one row, kind "drop" (0.5 chi2(0) + 0.5 chi2(1)),
+  no few-levels note; equalto none. (5) Base `chol()` before `pm_chol_lower()`. (6) The reference scale of the
+  boundary rule uses terms with estimated variances only. (7) Article: Monte Carlo SEs and the share of
+  non-positive-definite propto fits (5 of 99). Found on the way: `varcomp(fit$semer, test = TRUE)` of a
+  `semireg_tmb()` fit refitted from its doFit = FALSE call (another model): it stops with a pointer.
+  `lme` with `pdBlocked` (Kenward-Roger, se_ranef): `formula(reStruct)` joins the blocks into ~ a + b - 1, whose
+  model matrix has 59 columns for 60 effects; the design is now built per block (`pm_nlme_re_design()`), and
+  `pm_basis.default()` passes only the fixed part's contrasts. Test: `test-satt-nlme.R` (= lmer KR). `plot()` for
+  pm_curves results (`test-autoplot-curves.R`). Spatial article: section 3 after Williams (VSNi blog, 2026-11-04):
+  blocking first (replicates fixed, rows and columns within replicates random), then AR1 x AR1, SpATS, LVIS,
+  thin-plate, with and without blocks, AIC on a common fixed part (variety [+ rep] + row * col; REML likelihoods
+  comparable), the best model's surface by plot() and autoplot(type = "3d"). Genstat program
+  `dev/genstat/spatial-slatehall.gen` (VCOMPONENTS/TENSORSPLINE as earlier runs; V2DSPLINE/VAROWCOLUMN to check).
