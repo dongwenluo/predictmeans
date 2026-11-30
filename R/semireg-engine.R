@@ -637,10 +637,51 @@ pm_cov_given <- function(V, keep) {
   V[keep, keep, drop = FALSE] - V[keep, b, drop = FALSE] %*% pm_vc_inv(V[b, b, drop = FALSE]) %*% V[b, keep, drop = FALSE]
 }
 
+## glmmTMB's code of a covariance structure (glmmTMB:::.valid_covstruct; NA
+## when the installed version has no such structure).
+pm_tmb_code <- function(name) {
+  codes <- tryCatch(utils::getFromNamespace(".valid_covstruct", "glmmTMB"), error = function(e) NULL)
+  if (is.null(codes) || !name %in% names(codes)) NA_integer_ else as.integer(codes[[name]])
+}
+
+## The number of theta parameters a glmmTMB random term estimates: a propto()
+## term one (its scale) and an equalto() term none, though blockNumTheta
+## counts the supplied matrix's entries; other terms blockNumTheta.
+pm_tmb_ntheta <- function(r) {
+  code <- as.integer(r$blockCode)
+  if (identical(code, pm_tmb_code("propto"))) 1 else if (identical(code, pm_tmb_code("equalto"))) 0 else
+    as.numeric(r$blockNumTheta)
+}
+
+## The variance parameters of a glmmTMB fit (theta, thetazi and those named in
+## 'extra', e.g. the residual's betad/betadisp) and their covariance: pn the
+## names of parfull without b/bzi, use those that are variance parameters, pos
+## their positions in parfull, V their covariance (NULL when it cannot be
+## matched). vcov(full = TRUE) has one row per entry of pn, except with a
+## propto()/equalto() term, where it lists every entry of the supplied matrix
+## (mapped, not estimated); then TMB's cov.fixed (the free parameters, in the
+## order of fit$par) gives the same block. Used by pm_sr_satt_ddf_tmb() and
+## pm_tmb_varcomp().
+pm_tmb_psi_vcov <- function(m, extra = c("betad", "betadisp")) {
+  pf <- m$fit$parfull
+  keep <- !names(pf) %in% c("b", "bzi")
+  pn <- names(pf)[keep]
+  vp <- c("theta", "thetazi", extra)
+  use <- pn %in% vp
+  V <- tryCatch(stats::vcov(m, full = TRUE), error = function(e) NULL)
+  Vu <- if (!is.null(V) && nrow(V) == length(pn)) V[use, use, drop = FALSE] else {
+    cf <- m$sdr$cov.fixed
+    fp <- unname(names(m$fit$par))
+    k <- fp %in% vp
+    if (!is.null(cf) && identical(fp[k], pn[use])) cf[k, k, drop = FALSE]
+  }
+  list(pn = pn, use = use, pos = which(keep)[use], V = Vu)
+}
+
 ## The same for a gaussian semireg_tmb() fit (glmmTMB engine; dispformula ~1,
 ## or ~0 with a residual covariance structure such as ar1()): psi is
 ## glmmTMB's own vector (theta, and the log residual SD unless dispformula =
-## ~0), its covariance from vcov(full = TRUE); the covariances of the random
+## ~0), its covariance from vcov(full = TRUE) (or TMB's cov.fixed, below); the covariances of the random
 ## terms at a psi from VarCorr(), as pm_tmb_varcomp() does. (The df do not
 ## depend on the parameterisation.) Inf for other families, zero inflation
 ## or a dispersion model with covariates.
@@ -652,12 +693,12 @@ pm_sr_satt_ddf_tmb <- function(m, L, idx, hold = character(0)) {
   if (!dp(m$modelInfo$allForm$dispformula) %in% c("~1", "~0")) return(inf)
   if (!identical(dp(m$modelInfo$allForm$ziformula), "~0")) return(inf)
   pf <- m$fit$parfull
-  keep <- !names(pf) %in% c("b", "bzi")
-  pn <- names(pf)[keep]
-  V <- tryCatch(stats::vcov(m, full = TRUE), error = function(e) NULL)
-  if (is.null(V) || nrow(V) != length(pn)) return(inf)
-  use <- pn %in% c("theta", "betad", "betadisp")
-  pos <- which(keep)[use]
+  ps <- pm_tmb_psi_vcov(m)
+  pn <- ps$pn
+  use <- ps$use
+  pos <- ps$pos
+  Vu <- ps$V
+  if (is.null(Vu)) return(inf)
   on.exit(m$obj$env$report(m$fit$parfull))   # leave the TMB object as it was
   X <- glmmTMB::getME(m, "X")
   Z <- glmmTMB::getME(m, "Z")
@@ -680,7 +721,8 @@ pm_sr_satt_ddf_tmb <- function(m, L, idx, hold = character(0)) {
     s <- stats::sigma(mm)
     Lam <- Matrix::bdiag(lapply(seq_along(re), function(j) {
       G <- matrix(as.numeric(vc[[j]]), nrow(vc[[j]]))
-      kronecker(Matrix::Diagonal(re[[j]]$nl), Matrix::Matrix(pm_chol_lower(G), sparse = TRUE))
+      Lg <- tryCatch(t(chol(G)), error = function(e) pm_chol_lower(G))   # (pm_chol_lower(): semidefinite G; slow for large G)
+      kronecker(Matrix::Diagonal(re[[j]]$nl), Matrix::Matrix(Lg, sparse = TRUE))
     }))
     Ct <- cbind(X, Z %*% Lam)
     M <- Matrix::crossprod(Ct * (w/s^2), Ct) + Matrix::.bdiag(list(Matrix::Matrix(0, p, p), Matrix::Diagonal(q)))
@@ -697,10 +739,12 @@ pm_sr_satt_ddf_tmb <- function(m, L, idx, hold = character(0)) {
   # log-SD parameters sit far out on a flat likelihood)
   pu <- pn[use]
   th_pos <- which(pu == "theta")
-  nth <- vapply(m$modelInfo$reStruc$condReStruc, function(r) as.numeric(r$blockNumTheta), numeric(1))
+  nth <- vapply(m$modelInfo$reStruc$condReStruc, pm_tmb_ntheta, numeric(1))   # (a mismatch: no df)
+  if (sum(nth) != length(th_pos)) return(inf)
   vc0 <- glmmTMB::VarCorr(m)$cond
   sds <- lapply(vc0, function(x) attr(x, "stddev"))
-  ref <- max(unlist(sds), if (dp(m$modelInfo$allForm$dispformula) == "~1") stats::sigma(m))
+  # (the reference scale: terms with estimated variances; an equalto() term's supplied matrix has none)
+  ref <- max(unlist(sds[nth > 0]), if (dp(m$modelInfo$allForm$dispformula) == "~1") stats::sigma(m))
   at0 <- vapply(sds, function(x) max(x) < 1e-3*ref, logical(1))
   bnd <- th_pos[rep(at0, nth)]
   held <- setdiff(th_pos[rep(names(m$modelInfo$reTrms$cond$cnms) %in% hold, nth)], bnd)
@@ -721,9 +765,16 @@ pm_sr_satt_ddf_tmb <- function(m, L, idx, hold = character(0)) {
   G <- matrix(0, length(v0), length(x0))
   G[, move] <- pm_fd_jac(vmove, x0[move], scale = 1e-2)
   Ai <- solve(A)
-  Vphi <- Ai %*% V[use, use, drop = FALSE] %*% t(Ai)
+  Vphi <- Ai %*% Vu %*% t(Ai)
   G <- (G %*% A)[, free, drop = FALSE]
-  denom <- rowSums((G %*% pm_cov_given(Vphi, free)) * G)
+  Vf <- pm_cov_given(Vphi, free)
+  # The covariance of the free variance parameters (those at zero left out) is
+  # the inverse of the Hessian's free block: when it is not positive definite
+  # (glmmTMB's non-positive-definite Hessian, a variance near but not at zero)
+  # there are no df: NA (label and advice say so), never a number from it
+  if (length(free) && min(eigen(Vf, symmetric = TRUE, only.values = TRUE)$values) <= 0)
+    return(rep(NA_real_, nrow(L)))
+  denom <- rowSums((G %*% Vf) * G)
   df <- 2*v0^2/denom
   df[!is.finite(df) | df <= 0] <- NA_real_
   df

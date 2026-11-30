@@ -414,3 +414,65 @@ test_that("semireg() GLMMs: convergence check with glmer's parameter count; glme
                "must come from lme4::lmerControl")
   expect_error(semireg(r ~ s(x) + (1 | g), data = d, control = lme4::glmerControl()), "gaussian fit takes")
 })
+
+test_that("anova.semireg(joint = ): all blocks of a smooth tested at once (review-semireg-joint)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(x = runif(200), z = runif(200), f = gl(3, 1, 200))
+  d$y <- sin(3 * d$x) * cos(2 * d$z) + rnorm(200, sd = 0.3)
+  f <- semireg(y ~ t2(x, z, k = 4) + f + s(x, by = f, k = 6), data = d)
+  a <- anova(f)$smooth
+  jt <- a[grepl("jointly", a$term), ]
+  expect_identical(jt$term, c("s(x):f (3 blocks jointly)", "t2(x,z) (3 blocks jointly)"))
+  # the statistic: the fit against the model without the three t2 blocks, fitted directly
+  r <- semireg(y ~ x + z + x:z + f + s(x, by = f, k = 6), data = d)
+  t2r <- jt[2, ]
+  expect_equal(t2r$logLik.without, as.numeric(logLik(r$semer)), tolerance = 1e-6)
+  expect_equal(t2r$LRT, 2 * (as.numeric(logLik(f$semer)) - as.numeric(logLik(r$semer))), tolerance = 1e-6)
+  # the binomial(3, 1/2) mixture of chi2(0), ..., chi2(3)
+  expect_equal(t2r$p.value, sum(stats::dbinom(1:3, 3, 0.5) * stats::pchisq(t2r$LRT, 1:3, lower.tail = FALSE)))
+  # none, a set of one's own, and the stops
+  expect_false(any(grepl("jointly", anova(f, joint = FALSE)$smooth$term)))
+  own <- anova(f, joint = list(mine = c("t2_x_z_3", "s_x_f1")))$smooth
+  expect_identical(own$term[grepl("jointly", own$term)], "mine (2 blocks jointly)")
+  expect_error(anova(f, joint = list(a = c("t2_x_z_3", "nope"))), "Unknown smooth block")
+  expect_error(anova(f, joint = list(a = "t2_x_z_3")), "two or more blocks")
+  expect_error(anova(f, joint = list(c("t2_x_z_3", "s_x_f1"))), "named list")
+  # the parametric bootstrap of varcomp(test = TRUE)
+  b <- anova(f, joint = list(mine = c("t2_x_z_3", "s_x_f1")), joint_method = "bootstrap", nboot = 39)$smooth
+  b <- b[grepl("jointly", b$term), ]
+  expect_match(b$test, "parametric bootstrap")
+  expect_true(b$p.value > 0 && b$p.value <= 1)
+  # random curves have no joint row and do not stop anova(); by levels with ':' keep their joint row
+  set.seed(3)
+  dr <- data.frame(x = runif(150), z = runif(150), g = gl(5, 30), h = factor(rep(c("a:1", "b:2", "c:3"), 50)))
+  dr$y <- sin(2 * pi * dr$x) + rnorm(5)[dr$g] + rnorm(150, sd = 0.3)
+  fr <- semireg(y ~ s(x, k = 6) + (s(z, k = 5) | g), data = dr)
+  expect_identical(anova(fr)$smooth$term, c("s_x", "s_z_g"))
+  expect_identical(names(pm_sr_joint_sets(semireg(y ~ h + s(x, by = h, k = 6), data = dr), TRUE)), "s(x):h")
+  # semireg_tmb()
+  ft <- semireg_tmb(y ~ t2(x, z, k = 4), data = d)
+  at <- anova(ft)$smooth
+  expect_true(any(at$term == "t2(x,z) (3 blocks jointly)"))
+})
+
+test_that("advice joint_mixture: only for mixture joint rows with p in (0.05, 0.2]", {
+  sm <- data.frame(term = c("t2(x,z) (3 blocks jointly)", "s(x):f (3 blocks jointly)", "t2_x_z_1"),
+                   p.value = c(0.08, 0.5, 0.1),
+                   test = c("binomial mixture of chi2(0..3)", "binomial mixture of chi2(0..3)", "0.5 chi2(0) + 0.5 chi2(1)"),
+                   stringsAsFactors = FALSE)
+  a <- pm_advice_joint_mixture(sm)
+  expect_identical(a$id, "joint_mixture")
+  expect_match(a$text, "t2(x,z) (p 0.08) uses", fixed = TRUE)
+  expect_match(a$text, "joint_method = \"bootstrap\"", fixed = TRUE)
+  expect_null(pm_advice_joint_mixture(transform(sm, p.value = c(0.03, 0.5, 0.1))))
+  sm$test[1] <- "parametric bootstrap (99 draws)"
+  expect_null(pm_advice_joint_mixture(sm))
+  # Poisson fits: the mixture's 5% point is higher (up to 0.6)
+  sm$test[1] <- "binomial mixture of chi2(0..3)"
+  sm$p.value[1] <- 0.45
+  expect_null(pm_advice_joint_mixture(sm))
+  expect_match(pm_advice_joint_mixture(sm, gaussian = FALSE)$text, "Poisson")
+  x <- pm_add_advice(structure(list(fixed = NULL, smooth = NULL), class = "pm_semi_anova"), pm_advice_joint_mixture(NULL))
+  expect_identical(nrow(advice(x)), 0L)
+})

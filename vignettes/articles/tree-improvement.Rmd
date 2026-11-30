@@ -1099,31 +1099,37 @@ kable(fm5.6_aT, digits = 4)
 With an incomplete table the book fits the joint regression model $y_{ij} = a_j + b_j s_i$ to the observed cells
 by least squares, the site values $s_i$ estimated with the seedlot parameters (Digby 1979). Neither raw seedlot
 means nor separate regressions on the raw site means give its numbers: seedlot 13686, grown at two sites, has a
-raw mean of 726 but an estimated mean of 510. Below, the fit by alternating regressions. Its seedlot means, site
-means and deviations sum of squares (Table 5.10) are those of the book; the slopes are scaled to average 1, and the
-book's are about 2.6% larger (its site means 2.6% closer together): the same fit with another scaling.
+raw mean of 726 but an estimated mean of 510. Below, the book's Genstat program (Table C5.4) step by step: start
+from the site effects of the additive model; centre them; fit `seedlot + seedlot.xbeta` (the seedlot means $a_j$
+and slopes $b_j$); then `site.xalfa + seedlot` with the slopes as covariate (new site values $s_i$); stop when no
+slope changes by 0.001. The slopes are reported as fitted and the site means are $s_i$ + the mean of the $a_j$, as
+in Genstat (the site values of a joint regression are fixed only up to a linear change, so another start or
+scaling gives the same fitted values with other slopes). The iterations' slope changes (99.84, 0.137, 0.0169,
+0.0023, 0.00027) are Genstat's, and every number of Table 5.9 is reproduced; three means are exactly x.5 (220.5,
+230.5, 536.5), which Genstat rounds the other way.
 
 ```{r}
 d52 <- subset(DataExam5.2, !is.na(ht))
-s <- tapply(d52$ht, d52$site, mean)                      # start: raw site means
+fa <- lm(ht ~ seedlot + site, d52, contrasts = list(site = "contr.sum"))
+s <- coef(fa)[grep("^site", names(coef(fa)))]
+s <- setNames(c(s, -sum(s)), levels(d52$site))           # additive-model site effects
+old <- rep(100, nlevels(d52$seedlot))
 repeat {
-  ab <- t(sapply(split(d52, d52$seedlot), function(x) coef(lm(x$ht ~ s[x$site]))))
-  a <- ab[d52$seedlot, 1]; b <- ab[d52$seedlot, 2]
-  s_new <- tapply(b * (d52$ht - a), d52$site, sum) / tapply(b^2, d52$site, sum)
-  if (max(abs(s_new - s)) < 1e-8) break
-  s <- s_new
+  s <- s - mean(s)                                         # centred site effects
+  ab <- t(sapply(split(d52, d52$seedlot), function(x) coef(lm(x$ht ~ s[as.character(x$site)]))))
+  change <- max(abs(ab[, 2] - old)); old <- ab[, 2]
+  if (change < 0.001) break                                # Genstat: crit = .001
+  d52$xalfa <- ab[as.character(d52$seedlot), 2]            # slopes as covariate
+  cs <- coef(lm(ht ~ 0 + seedlot + site:xalfa, d52))[paste0("site", levels(d52$site), ":xalfa")]
+  s <- setNames(ifelse(is.na(cs), 0, cs), levels(d52$site))  # (one site value aliased: 0)
 }
-ab <- t(sapply(split(d52, d52$seedlot), function(x) coef(lm(x$ht ~ s[x$site]))))
-k <- mean(ab[, 2]); slope <- ab[, 2] / k                  # slopes average 1
-site_mean <- s * k + mean(ab[, 1])                        # site mean = mean over seedlots of the fitted values
-Tab5.9 <- data.frame(seedlot = rownames(ab),
-                     Mean = round(ab[, 1] - mean(ab[, 1]) * slope + slope * mean(site_mean), 0),
-                     Slope = round(slope, 2))
+Tab5.9 <- data.frame(seedlot = rownames(ab), Mean = round(ab[, 1], 1), Slope = round(ab[, 2], 2))
 gt(Tab5.9)
 ```
 
 Sites (Table 5.9 (b): 425, 620, 481, 359, 258, 198):
 ```{r}
+site_mean <- s + mean(ab[, 1])
 data.frame(site = names(site_mean), Mean = round(site_mean, 0)) %>% gt()
 ```
 
@@ -1138,7 +1144,7 @@ Tab5.9 %>%
 
 -   Deviations sum of squares (Table 5.10: 586390)
 ```{r}
-sum((d52$ht - (ab[d52$seedlot, 1] + ab[d52$seedlot, 2] * s[d52$site]))^2)
+sum((d52$ht - (ab[as.character(d52$seedlot), 1] + ab[as.character(d52$seedlot), 2] * s[as.character(d52$site)]))^2)
 ```
 
 #### My Way
@@ -1176,7 +1182,7 @@ kable(Table_5.10, digits = 4)
 
 Site means absorb the main slope on `sitemean` (it is constant within a site), so the model estimates only
 the differences between the seedlots' slopes (`sitemean:seedlot`). As in joint regression analysis, the
-slopes are scaled to average 1. The model takes the raw site means as known site values, so its slopes differ a little from the book's (Table 5.9), where the site values are estimated with the slopes.
+slopes are scaled to average 1. The model takes the raw site means as known site values and scales the slopes to average 1, so its slopes differ a little from the book's (Table 5.9), where the site values are estimated with the slopes.
 
 ```{r}
 predm_seedlotN <- predictmeans(mod_5.2, "seedlot", plot=FALSE)$mean_table

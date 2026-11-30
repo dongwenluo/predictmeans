@@ -42,6 +42,8 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   rows <- pm_advice_common(semireg$semer, c(means$df, if (is.data.frame(pairs)) pairs$df), 0, adj, "pairs",
                            settings$df_cases, singular = FALSE)
   rows$bias_ratio <- pm_advice_bias_ratio(out)
+  rows$conv <- pm_sr_fit_conv_advice(semireg)
+  rows <- Filter(Negate(is.null), rows)
   if (length(rows)) out <- pm_add_advice(out, do.call(rbind, unname(rows)))
   out
 }

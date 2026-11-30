@@ -97,8 +97,9 @@ pm_advice_get <- function(x) {
 #'   \code{variance_test_boundary} \tab varcomp \tab how to test a variance against zero (\code{test = TRUE}) \cr
 #'   \code{ranef_conditional_fixed} \tab se_ranef \tab conditional SEs of a random term that contains a fixed factor \cr
 #'   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
+#'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
-#'   \code{not_converged} \tab semireg \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite with no variance at zero; the remedy fits the engine \cr
+#'   \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite with no variance at zero; the remedy fits the engine \cr
 #'   \code{inference_fallback} \tab semipred \tab the smoothing-parameter correction or Satterthwaite df were not available (what was used instead) \cr
 #'   \code{extrapolation} \tab semipred, covariatemeans, pm_slopes \tab predictions beyond the range of the data \cr
 #'   \code{pointwise_regions} \tab semipred, covariatemeans \tab regions of difference read from pointwise limits \cr
@@ -361,6 +362,25 @@ pm_perm_advice <- function(out, nperm, exact = FALSE) {
   do.call(rbind, unname(rows))
 }
 
+## anova.semireg(): joint rows from the binomial mixture with a p-value
+## above 0.05 but below the mixture's simulated 5% point. The mixture is
+## conservative (dev/sim-semireg-joint.R, null data sets: a mixture p below
+## 0.1-0.2 was rejected 4-15% of the time for gaussian fits; Poisson fits,
+## whose Laplace ML fits often put the curves at their straight lines, reached
+## 5% only near 0.2 (t2) to 0.6 (by-factor curves)).
+pm_advice_joint_mixture <- function(sm, gaussian = TRUE) {
+  if (is.null(sm) || !nrow(sm)) return(NULL)
+  hi <- if (gaussian) 0.2 else 0.6
+  near <- grepl("^binomial mixture", sm$test) & !is.na(sm$p.value) & sm$p.value > 0.05 & sm$p.value <= hi
+  if (!any(near)) return(NULL)
+  pm_advice("joint_mixture", paste0(
+    "The joint test", if (sum(near) > 1) "s" else "", " of ", paste(sub(" \\(.*", "", sm$term[near]), collapse = ", "),
+    " (p ", paste(format(signif(sm$p.value[near], 2)), collapse = ", "), ") use", if (sum(near) > 1) "" else "s",
+    " the binomial mixture, which is conservative (in simulation its 5% point was a p of ",
+    if (gaussian) "0.1-0.2 for gaussian fits" else "0.2-0.6 for Poisson fits",
+    "). For a p-value near your level use anova(fit, joint_method = \"bootstrap\")."))
+}
+
 ## R2_model(): what the numbers are and are not.
 pm_r2_advice <- function(model, method) {
   model <- pm_fit(model)
@@ -427,6 +447,14 @@ pm_sr_block_vars <- function(fit) {
       stats::setNames(v$vcov[match(blocks, v$grp)], blocks)
     }
   }, error = function(e) NULL)
+}
+
+## The fit's not_converged line, carried into results computed from it
+## (predictmeans() and semipred() of a semireg fit): their SEs rest on it.
+pm_sr_fit_conv_advice <- function(semireg) {
+  a <- pm_advice_get(semireg)
+  a <- a[a$id == "not_converged", , drop = FALSE]
+  if (nrow(a)) a
 }
 
 ## The not_converged line of a semireg fit, with the remedy of its engine:

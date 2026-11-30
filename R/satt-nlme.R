@@ -20,6 +20,18 @@
 ## groups (subjects), so the work grows about linearly with the number of
 ## groups.
 
+## The random-effect design of one level of an lme fit (one row per data row,
+## the columns in the order of its pdMat). A pdBlocked level: formula() joins
+## the blocks into one formula, whose model matrix drops a level of the second
+## factor (~ a + b - 1: 59 columns for 2 x 30 levels); the design is each
+## block's own columns side by side, in the order of the blocks of D.
+pm_nlme_re_design <- function(pd, dat) {
+  if (inherits(pd, "pdBlocked")) {
+    return(do.call(cbind, lapply(pd, function(b) stats::model.matrix(stats::formula(b), dat))))
+  }
+  stats::model.matrix(stats::formula(pd), dat)
+}
+
 ## Covariance of the data relative to sigma^2, as a function of the
 ## unconstrained modelStruct parameters, rows in the order of the data used:
 ## a sparse symmetric matrix (random effects Z (I x D) Z' by level, plus the
@@ -42,7 +54,7 @@ pm_nlme_sigma <- function(model) {
     Zs <- lapply(names(re_f), function(lv) {
       # the groups of a nested level: its factor within those of the levels above it
       gq <- interaction(grps[seq_len(match(lv, names(grps)))], drop = TRUE)
-      Zq <- stats::model.matrix(re_f[[lv]], dat)
+      Zq <- pm_nlme_re_design(ms$reStruct[[lv]], dat)
       q <- ncol(Zq)
       gi <- as.integer(gq)
       list(Z = Matrix::sparseMatrix(i = rep(seq_len(n), q), j = (rep(gi, q) - 1L) * q + rep(seq_len(q), each = n),

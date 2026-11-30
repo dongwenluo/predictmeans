@@ -75,7 +75,7 @@ pm_vc_terms <- function(model) {
     }
     hit <- if (length(cand)) cand[1] else NA_integer_
     if (!is.na(hit)) used[hit] <- TRUE
-    npar <- if (tmb) as.numeric(fit$modelInfo$reStruc$condReStruc[[j]]$blockNumTheta) else
+    npar <- if (tmb) pm_tmb_ntheta(fit$modelInfo$reStruc$condReStruc[[j]]) else
       length(tm$comps)*(length(tm$comps) + 1)/2
     terms[[j]] <- list(group = vc_names[j], comps = tm$comps, k = length(tm$comps), code = codes[j], npar = npar,
                        smooth = tm$group %in% blocks && length(tm$comps) == 1,
@@ -119,6 +119,14 @@ pm_vc_hypotheses <- function(model) {
     with_struct <- function(s) paste0(s, "(", pm_vc_dp(ft$lhs), " | ", ft$group, ")")
     lab_drop <- paste("drop", ft$text)
     code <- tm$code
+    # a supplied covariance: propto() estimates one multiplier (row as
+    # pm_tmb_varcomp() names it; dropping the term puts it on its boundary, a
+    # 50:50 mixture), equalto() nothing to test
+    if (isTRUE(unname(code) == "propto")) {
+      add(paste0(g, ".scale"), lab_drop, "drop", 1, drop_it)
+      next
+    }
+    if (isTRUE(unname(code) == "equalto")) next
     if (k == 1) {                           # one variance: the term dropped
       add(paste(g, tm$comps, sep = "."), lab_drop, "drop", 1, drop_it)
       next
@@ -242,6 +250,11 @@ pm_vc_test <- function(model, rows = NULL, method = c("auto", "mixture", "bootst
   if (is.null(pm_vc_engine(model))) {
     stop("Tests of variance components are available for lmer, glmer, glmmTMB and semireg fits.", call. = FALSE)
   }
+  # the glmmTMB fit inside a semireg_tmb() result: its call holds placeholders for the smooths (doFit = FALSE),
+  # so a refit from it is another model
+  if (inherits(model, "glmmTMB") && isFALSE(stats::getCall(model)$doFit))
+    stop("This is the glmmTMB fit inside a semireg_tmb() result: test its variances on the result itself, ",
+         "varcomp(fit, test = TRUE) or anova(fit).", call. = FALSE)
   hyp <- pm_vc_hypotheses(model)
   info <- attr(hyp, "info")
   if (!is.null(rows)) hyp <- hyp[vapply(hyp, function(h) h$row %in% rows, logical(1))]
@@ -291,6 +304,8 @@ pm_vc_test <- function(model, rows = NULL, method = c("auto", "mixture", "bootst
 ##              rejected 7% in a crossed design and 0.5-4% for deviation curves
 ##              of s(x, f1*f2), where the mixture gave 5% and 0-2%; alone it
 ##              rejected 4.3%, the mixture 2-3% (dev/sim-vc-test.R)
+##   drop_set   several variances (blocks of one smooth) at once: binomial(k, 1/2)
+##              weights of chi2(0..k) (anova.semireg(joint = ))
 ##   reduce     a slope of a k-component term: 0.5 chi2(k-1) + 0.5 chi2(k)
 ##   drop_term  a whole multi-parameter term: chi2(npar), conservative (SAS
 ##              also reports a plain chi-square here)
@@ -321,7 +336,8 @@ pm_vc_pvalues <- function(tab, info, method = "auto", nsim = 10000L, seed = 2026
     np <- tab$npar[i]
     if (is.na(x) || k == "none") next
     j <- tab$term[i]
-    smooth <- !is.na(j) && isTRUE(info$terms[[j]]$smooth)
+    # (a smooth block or a propto() term: its "levels" are not those of a grouping factor)
+    smooth <- !is.na(j) && (isTRUE(info$terms[[j]]$smooth) || isTRUE(unname(info$terms[[j]]$code) == "propto"))
     nl <- if (!is.na(j) && !is.null(re_all)) re_all[[j]]$nl else NA
     notes <- c(if (!smooth && !is.na(nl) && nl < 6) sprintf("%d levels: asymptotic reference", nl),
                if (binary && !smooth && !is.na(nl) && nobs/nl < 5) "binary data, small clusters (Laplace)")
@@ -334,6 +350,12 @@ pm_vc_pvalues <- function(tab, info, method = "auto", nsim = 10000L, seed = 2026
     } else if (k == "drop") {
       tab$p.value[i] <- mix(x, 0, 1)
       tab$test[i] <- "0.5 chi2(0) + 0.5 chi2(1)"
+    } else if (k == "drop_set") {
+      # np variances of one smooth on the boundary together: binomial(np, 1/2)
+      # weights of chi2(0..np), exact for orthogonal blocks, conservative here
+      # (dev/sim-semireg-joint.R)
+      tab$p.value[i] <- sum(stats::dbinom(0:np, np, 0.5) * vapply(0:np, function(d) pchi(x, d), 0))
+      tab$test[i] <- sprintf("binomial mixture of chi2(0..%d)", np)
     } else if (k == "reduce") {
       tab$p.value[i] <- mix(x, np - 1, np)
       tab$test[i] <- sprintf("0.5 chi2(%d) + 0.5 chi2(%d)", np - 1, np)
@@ -516,7 +538,10 @@ pm_vc_boot <- function(model, info, tab, cache, nboot = 999L, ncore = 1L, seed =
     rows <- which(tab$key == key)
     obs <- tab$LRT[rows[1]]
     red <- tryCatch(pm_vc_boot_parts(cache[[key]]$fit), error = function(e) NULL)
-    if (is.null(red)) next
+    if (is.null(red)) {
+      tab$note[rows] <- "not bootstrapped: the reduced model cannot be simulated"
+      next
+    }
     one <- function(i) {
       set.seed(seeds[i])
       y <- red$sim()

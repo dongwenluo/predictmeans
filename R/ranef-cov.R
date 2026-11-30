@@ -108,14 +108,13 @@ pm_ranef_cov.lme <- function(model) {
     grps <- data.frame(grps)
     names(grps) <- names(Zs)[1]
   }
-  re_f <- stats::formula(model$modelStruct$reStruct)
   rows <- list()
   tab <- list()
   for (lv in names(Zs)) {
     gq <- interaction(grps[seq_len(match(lv, names(grps)))], drop = TRUE, sep = "/")
     rows[[lv]] <- gq
     Dl <- as.matrix(D[[lv]])
-    cm <- colnames(stats::model.matrix(re_f[[lv]], dat))
+    cm <- colnames(pm_nlme_re_design(model$modelStruct$reStruct[[lv]], dat))
     tab[[lv]] <- data.frame(group = lv, level = rep(levels(gq), each = length(cm)), term = rep(cm, nlevels(gq)),
                             variance = rep(diag(Dl) * s2, nlevels(gq)), stringsAsFactors = FALSE)
   }

@@ -10,6 +10,7 @@
 #' object (a \pkg{plotly} widget for \code{type = "3d"}): the curves with their bands and the data, surfaces as
 #' filled contours, slopes (\code{semipred(deriv = )}) with the line at zero, or the difference of two curves
 #' (\code{contr}). It reads the tables of the result only, so the layout can be changed without computing again.
+#' \code{plot(x, ...)} draws the same plot (it takes the arguments of \code{autoplot()}).
 #' \code{plot = TRUE} in \code{covariatemeans()} and \code{semipred()} prints it, and \code{$plt} of the result
 #' holds it; their \code{plot_args} (superseded) give the same arguments under their 1.x names. Those settings are
 #' kept in the result (\code{attr(x, "plot_args")}) and are the defaults of \code{autoplot(x)}; arguments given to
@@ -187,6 +188,13 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
     plt <- plt + ggplot2::labs(title = paste0(pm_wrap_title(title, 11), "\n"))
   }
   plt
+}
+
+#' @exportS3Method plot pm_curves
+plot.pm_curves <- function(x, ...) {
+  p <- autoplot.pm_curves(x, ...)
+  print(p)
+  invisible(p)
 }
 
 ## Which factors colour the curves and which make the panels. vars: the

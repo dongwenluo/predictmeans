@@ -47,7 +47,8 @@ dimension, smoothing variance and whether it is estimated as a straight line), t
 variance components and any advice. The \code{smooth}, \code{term} and \code{covariate} columns are the values
 \code{\link{semipred}} takes for \code{sm_term} and \code{covariate}. \code{summary()} adds the summary of the fitted
 mixed model (\code{summary(fit)$model}); \code{tidy(fit)} returns the smooth table and \code{tidy(fit, "fixed")} the
-fixed effects with standard errors. \code{coef()}, \code{fixef()}, \code{vcov()}, \code{fitted()},
+fixed effects with standard errors. A term fitted as another (\code{te()} as \code{t2()}) is printed below the
+table and kept in \code{attr(tidy(fit), "requested")} (the term as written and the call fitted). \code{coef()}, \code{fixef()}, \code{vcov()}, \code{fitted()},
 \code{residuals()}, \code{logLik()}, \code{AIC()}, \code{nobs()}, \code{family()}, \code{VarCorr()} and
 \code{ranef()} work as for the fitted mixed model, and \code{formula()} gives the formula as written.
 \code{anova()} tests the terms and smooths; notes on the fit are in \code{attr(, "advice")} (\code{\link{advice}}).
@@ -134,7 +135,12 @@ two calls, gives other rows for the same values on part of the data (knots or ra
 columns in the span of its fixed part. Linearly dependent columns, and more columns than observations (a spatial
 basis on a field grid with missing plots, e.g. the five blocks of \pkg{SpATS}'s PSANOVA, or LVIS), are allowed:
 the coefficients are penalised, so the fit stays defined (\code{semireg()} only; \code{semireg_tmb()} stops for
-blocks wider than the data). A basis defined only at the data's points (a lookup on a grid) is fitted, and
+blocks wider than the data). A dependent column is not neutral: with iid coefficients the curve's covariance is
+\eqn{\sigma_s^2 B B'} (\eqn{B} the basis, \eqn{\sigma_s^2} the smooth's variance), so an extra column (e.g. the
+sum of two others) changes the penalty and the fit, as in \code{mgcv::gam()} with the same basis. With as many
+independent columns as observations or more, the basis can contain the fixed part, which is then not checked:
+the fit is defined, but the fixed intercept and slope are confounded with the smooth (use \code{null = "none"}
+when the basis has them). A basis defined only at the data's points (a lookup on a grid) is fitted, and
 \code{semipred(deriv = )} says that slopes are not available. Its values are checked again at prediction.
 
 The penalised-spline examples fitted by \code{nlme::lme} in Wand's course scripts and in \pkg{HRW} (additive

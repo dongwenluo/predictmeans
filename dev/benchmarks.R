@@ -25,10 +25,10 @@ for (nb in c(10, 50, 250)) {
   L <- Kmatrix(m, "A:B")$K
   r <- data.frame(n = nrow(d),
     kr_vcov = tm(predictmeans:::pm_vcov_kr(m)),
-    kr_df = tm(df_term(m, ctrmatrix = L, type = "Kenward-Roger")),
-    satt_df = tm(df_term(m, ctrmatrix = L, type = "Satterthwaite")),
-    predictmeans = tm(predictmeans(m, "A:B", adj = "BH", plot = FALSE, prtnum = FALSE)),
-    containment = tm(predictmeans(m, "A:B", df_method = "containment", plot = FALSE, prtnum = FALSE)),
+    kr_df = tm(df_term(m, ctrmatrix = L, df_method = "Kenward-Roger")),
+    satt_df = tm(df_term(m, ctrmatrix = L, df_method = "Satterthwaite")),
+    predictmeans = tm(predictmeans(m, "A:B", adj = "BH", plot = FALSE)),
+    containment = tm(predictmeans(m, "A:B", df_method = "containment", plot = FALSE)),
     pbkrtest_vcov = if (has("pbkrtest") && nrow(d) <= 3000) tm(pbkrtest::vcovAdj(m), 1) else NA,
     lmerTest_satt = if (has("lmerTest")) tm({mt <- lmerTest::as_lmerModLmerTest(m); for (i in seq_len(nrow(L))) lmerTest::contest(mt, L[i, ], ddf = "Satterthwaite")}, 1) else NA)
   rows[[length(rows) + 1]] <- r
@@ -49,18 +49,18 @@ me <- lme4::lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = oe)
 mg <- glm(round(mpg) ~ wt + cyl, family = poisson, data = mtc)
 q <- function(x) suppressWarnings(suppressMessages(x))
 perm <- data.frame(
-  lm_raw_III = tm(q(permmodels(ml, nperm = 999, type = "III", seed = 1, method = "raw", prt = FALSE))),
-  lm_fl_III = tm(q(permmodels(ml, nperm = 999, type = "III", seed = 1, method = "freedman-lane", prt = FALSE))),
-  glm_III = tm(q(permmodels(mg, nperm = 199, type = "III", seed = 1, prt = FALSE))),
-  lmer_refit_III = tm(q(permmodels(mm, nperm = 49, type = "III", seed = 1, prt = FALSE)), 1),
-  lmer_norefit_III = tm(q(permmodels(mm, nperm = 999, type = "III", seed = 1, refit = FALSE, prt = FALSE))))
+  lm_raw_III = tm(q(permmodels(ml, nperm = 999, type = "III", seed = 1, method = "raw"))),
+  lm_fl_III = tm(q(permmodels(ml, nperm = 999, type = "III", seed = 1, method = "freedman-lane"))),
+  glm_III = tm(q(permmodels(mg, nperm = 199, type = "III", seed = 1))),
+  lmer_refit_III = tm(q(permmodels(mm, nperm = 49, type = "III", seed = 1)), 1),
+  lmer_norefit_III = tm(q(permmodels(mm, nperm = 999, type = "III", seed = 1, refit = FALSE))))
 cat("\nPermutation tests, seconds:\n"); print(perm, row.names = FALSE)
-pl <- q(permmodels(ml, nperm = 999, type = "II", seed = 1, method = "freedman-lane", prt = FALSE))
+pl <- q(permmodels(ml, nperm = 999, type = "II", seed = 1, method = "freedman-lane"))
 cells <- data.frame(
-  lmer_full = tm(q(predictmeans(mm, "nitro:Variety", plot = FALSE, prtnum = FALSE))),
-  lmer_empty_cell = tm(q(predictmeans(me, "nitro:Variety", plot = FALSE, prtnum = FALSE))),
-  lmer_empty_main = tm(q(predictmeans(me, "nitro", plot = FALSE, prtnum = FALSE))),
-  lm_permlist = tm(q(predictmeans(ml, "cyl:am", permlist = pl, plot = FALSE, prtnum = FALSE))))
+  lmer_full = tm(q(predictmeans(mm, "nitro:Variety", plot = FALSE))),
+  lmer_empty_cell = tm(q(predictmeans(me, "nitro:Variety", plot = FALSE))),
+  lmer_empty_main = tm(q(predictmeans(me, "nitro", plot = FALSE))),
+  lm_permlist = tm(q(predictmeans(ml, "cyl:am", permlist = pl, plot = FALSE))))
 cat("\npredictmeans(), seconds:\n"); print(cells, row.names = FALSE)
 # semireg fits (review of block 2, 2026-11-29: GLMM default optimizer bobyqa)
 set.seed(3)
@@ -73,3 +73,21 @@ sr <- data.frame(
   binomial_nloptwrap = tm(q(semireg(cbind(r, 10 - r) ~ f + s(x, by = f) + (1 | g), data = ds, family = binomial,
                                     control = lme4::glmerControl(optimizer = "nloptwrap")))))
 cat("\nsemireg(), seconds:\n"); print(sr, row.names = FALSE)
+# Satterthwaite / varcomp() variance-parameter derivatives (review of block 5, 2026-11-30): exact for a dense
+# lme4 factor (pspline2d, crossed effects), numDeriv for a sparse one (one grouping factor) (R/varpar-exact.R)
+set.seed(4)
+dp <- expand.grid(col = 1:20, row = 1:25)
+dp$trt <- factor(sample(rep(1:6, length.out = 500)))
+dp$y <- sin(dp$col / 3) + cos(dp$row / 4) + as.numeric(dp$trt) / 10 + rnorm(500, sd = 0.3)
+fp <- q(semireg(y ~ trt + s(col, row, bs = "pspline2d"), data = dp))
+d1 <- data.frame(f = gl(4, 1, 8000), g = gl(2000, 4))
+d1$y <- rnorm(2000)[d1$g] + rnorm(8000)
+m1 <- lme4::lmer(y ~ f + (1 | g), d1)
+d2 <- data.frame(f = gl(4, 1, 4000), g = factor(sample(500, 4000, TRUE)), h = factor(sample(500, 4000, TRUE)))
+d2$y <- rnorm(500)[d2$g] + rnorm(500)[d2$h] + rnorm(4000)
+m2 <- lme4::lmer(y ~ f + (1 | g) + (1 | h), d2)
+vp <- data.frame(
+  semipred_pspline2d = tm(q(semipred(fp, covariate = c("col", "row"))), reps = 1),
+  varcomp_2000_levels = tm(q(varcomp(m1))),
+  varcomp_1000_crossed = tm(q(varcomp(m2))))
+cat("\nvariance-parameter derivatives, seconds:\n"); print(vp, row.names = FALSE)

@@ -3620,3 +3620,130 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   semireg snapshot's semipred calls kept checking); fixed, and the pre-block build vs now are equal apart from
   the new settings (`bias_adjust`, `band_points`). Snapshots predictmeans, covariatemeans, semireg, semipred:
   equal at tolerance 0 apart from those fields. Tests: `test-bias-adjust.R`, `test-semipred.R`.
+* 2026-11-29 (block 4 of review-semireg-2): design note `dev/review-semireg-bases.md`. J was done in block 1;
+  O is covered by lvis/pspline2d and `id`; K is open. Checks: a rank-deficient user basis = `gam()` with the same
+  basis to 2e-4, and a dependent column changes the penalty (fitted values move by 0.002). Bug found: the fixed-part
+  check names "the constant" for a slope column of a rank-deficient basis (compares with ncol(B), not rank(B)).
+  Proposed: finish J (message, help line, gam reference test), K (requested term recorded), O multi-block user
+  basis only on a use; not proposed: null space as a function, derivative functions.
+* 2026-11-29 (review-semireg-bases step 1, J finished): `pm_user_basis_check()` compares `rank(cbind(1, B))` with
+  `rank(B) + 1` (not `ncol(B) + 1`), so with dependent columns a slope column is named as such, with the remedy
+  `null = "constant"` (before: "the constant", `null = "none"`). `?semireg`: a dependent column changes the penalty
+  (covariance sigma^2 Z Z'). Reference test: a rank-deficient user basis = `mgcv::gam()` with the same basis (fitted
+  values and sigma^2 to 1e-3), and differs from the basis without the column. Snapshots unchanged. Tests:
+  `test-semireg-user.R`.
+* 2026-11-29 (review-semireg-bases step 2, K): `pm_sm_parse()` keeps the tensor term as written (names of
+  `sp$tensors`); `pm_sm_build()` puts it on each t2 smooth (`pm_requested`); `pm_sr_smooth_table()` adds a
+  `requested` column only when a term was fitted as another (te -> t2), and `print()` says "te(x, z, k = 4) was
+  fitted as t2(x,z) (penalties as random effects)". Tables of other fits unchanged (no column), so snapshots
+  equal. Test: `test-semireg-tensor.R`. Step 3 (multi-block user basis) not done (maintainer: no use); the items
+  "not proposed" stay out.
+* 2026-11-29 (block 4 Rule no. 1 review, 7 findings, no wrong numbers): the smooth table keeps one layout; terms
+  fitted as another are in `attr(tidy(fit), "requested")` (requested, fitted call with k/bs/by), printed one
+  line per term (`pm_fitted` on the smooth); span message "a linear function of x[, z]; the constant is not";
+  `?semireg` defines sigma_s^2 B B', says a basis with as many columns as observations is not checked against
+  the fixed part (confounded; null = "none"), and documents the attribute; the gam reference (which shares the
+  package's constructor) gets a direct profile-REML fit as a second reference at 1e-6; design note wording.
+  Snapshots unchanged. Tests: `test-semireg-user.R`, `test-semireg-tensor.R`.
+* 2026-11-29 (review-semireg-2 block 5): design note `dev/review-semireg-joint.md`. Joint rows in `anova.semireg()`
+  for smooths of several blocks (and `joint =` sets), null distribution chosen by simulation among binomial
+  chi-bar-square weights, parametric bootstrap and information-based weights. Speed: on a 20 x 25 pspline2d fit
+  the Satterthwaite df took 4.3 of semipred's 4.6 s (numerical Hessian over the variance parameters), the
+  covariance solves 0.5 s; proposed: the analytic observed information already in `pm_vcov_kr()`, checked against
+  the numerical Hessian first.
+* 2026-11-29 (review-semireg-joint step 1): `anova.semireg(joint = TRUE, joint_method = c("mixture", "bootstrap"),
+  nboot, ncore)`: `pm_sr_joint_sets()` (one set per smooth of several blocks: t2, lvis/pspline2d components, the
+  levels of a by-factor smooth; or a named list) and `pm_sr_joint_tests()` (`R/semireg-anova.R`): LRT against
+  `pm_sr_refit(drop = set)`, p from binomial(k, 1/2) weights of chi2(0..k) or the parametric bootstrap
+  (`pm_vc_boot()` with the set's refit). The statistic equals a direct refit without the set (1e-6). Single-block
+  rows unchanged; the semireg snapshot's printed anova gains the joint rows and a header clause. Information-based
+  weights (the note's third option) only if step 2's simulation needs them. The smooth vignette needs
+  re-precomputing at the end of the block. Tests: `test-semireg-engine.R`, `test-semireg-tensor.R`.
+* 2026-11-29 (review-semireg-joint step 3): exact Hessian of the REML deviance and Jacobian of cov(beta) in
+  (theta, sigma) for lmer REML fits whose random terms have one variance each (`pm_lmer_varpar_exact()`,
+  `R/varpar-exact.R`): every term from A = Z'PZ and b = Z'Py of lme4's own system [X, Z Lambda] (valid at a
+  variance 0), residual terms from PVP = P, the chain rule with the gradient term; used by `pm_lmer_varpar()`
+  (Satterthwaite, varcomp(), heritability(), the smoothing-parameter correction) and `pm_satt_parts()`; other fits
+  keep numDeriv. Equal to numDeriv to 1e-11 (interior) and 1e-6 (variances at 0, where numDeriv is less accurate).
+  On the 20 x 25 pspline2d fit: 3.7 s -> 0.09 s. Snapshots: predictmeans and covariatemeans equal at tolerance 0,
+  semireg and semipred within 1e-6 (Satterthwaite df, correction). Test: `test-varpar-exact.R`.
+* 2026-11-29 (review-semireg-joint step 2): size and power of the joint tests (`dev/sim-semireg-joint.R`; t2,
+  s(x, by = f), pspline2d; gaussian and Poisson; 500 data sets). Binomial mixture, null rejection at 0.05: 0.026,
+  0.022, 0.016 (gaussian), 0.014, 0.004, 0.006 (Poisson; the LRT is 0 in 48-92% of the Poisson data sets: Laplace
+  ML puts the curves at their straight lines, as gam(method = "ML")); power 1.00, 0.85, 0.64 (gaussian), 1.00,
+  0.93, 0.24 (Poisson). Parametric bootstrap (nboot 99) on 100 data sets of t2 and by: size 0.04-0.07, power
+  1.00 and 0.92 where the mixture had 1.00 and 0.87 on the same sets. A mixture p below 0.1-0.2 had a null rate
+  near 0.05 for gaussian fits. Decision: the mixture stays the default (valid, fast, small power loss), the
+  bootstrap on request; information-based weights not added (they would not remove the Poisson shrinkage). New
+  advice `joint_mixture` when a mixture joint p is in (0.05, 0.2] (`pm_advice_joint_mixture()`, `R/advice.R`).
+  Test: `test-semireg-engine.R`.
+* 2026-11-30: tree-improvement article, example 5.2: Table 5.9 by the steps of the book's Genstat program (Table
+  C5.4, supplied by the maintainer): additive-model site effects as start, centred each cycle, `seedlot +
+  seedlot.xbeta` then `site.xalfa + seedlot`, stop at a slope change below 0.001; slopes as fitted, site means
+  s_i + mean(a_j). Genstat's iteration log (99.844933, 0.137336, 0.016859, 0.002328, 0.000272), all 37 slopes and
+  the 6 site means agree; three seedlot means are exactly x.5, rounded the other way by Genstat (shown to one decimal).
+  The earlier version scaled the slopes to average 1 (2.6% below the book's).
+* 2026-11-30 (block 5 Rule no. 1 review): (1) `anova()` of fits with random curves stopped by default (their
+  blocks have no smooth map): such blocks are their own set (`pm_sr_joint_sets()`); by-factor levels containing
+  ":" keep their joint row (exact suffix removed). (2) The exact Hessian formed dense (p+q)^2 inverses: now
+  sparse solves (Henderson's system by `Matrix::Cholesky()`, F from the q x p solve), and used only when lme4's
+  factor L is at least 5% filled or q <= 200, never above q = 5000 (`pm_varpar_exact_limits`): one grouping
+  factor with 2000 levels keeps numDeriv (0.04 s; the exact path 1.9 s), 1000 crossed levels 0.6 s against
+  1.8 s, the 20 x 25 pspline2d 0.09 s against 3.7 s. (3) Residuals from `resp$mu` (na.exclude gave recycling
+  warnings). (4) The advice range is set from the simulated 5% points (gaussian 0.1-0.2, Poisson 0.2-0.6;
+  `pm_advice_joint_mixture(gaussian =)`); the simulation script stores each data set's p-values. (5) The joint
+  reference is a kind (`"drop_set"`) of `pm_vc_pvalues()`, the one place for variance-test references. (7) No
+  deviance function is built on the exact path (`pm_lmer_varpar()`, `pm_satt_parts()`). (8) The joint header
+  line is printed only with joint rows. (9) Failed refits say so in the test column; a reduced model that cannot
+  be simulated is noted (`pm_vc_boot()`). (10) One bootstrap call for all sets. (11) `smooth` help; (12) the
+  exact path checks that Lambda is diagonal with theta per block. Benchmarks: `dev/benchmarks.R` "variance-parameter
+  derivatives". Tests: `test-varpar-exact.R` (fill rule, na.exclude), `test-semireg-engine.R` (random curves,
+  ':' levels, advice by family).
+  Benchmarks (`dev/benchmarks.R`, before block 5 -> now): semipred() on the 20 x 25 pspline2d fit 71.1 -> 4.4 s;
+  varcomp() 1000 crossed levels 1.00 -> 0.20 s, 2000 levels of one factor 0.07 -> 0.055 s (numDeriv kept);
+  Satterthwaite df n = 1200 0.059 -> 0.017 s; the rest unchanged. Snapshots against the step-3 build:
+  predictmeans and covariatemeans equal at tolerance 0, semipred and semireg within 1e-6 (only the anova header
+  text differs).
+* 2026-11-30: `semireg_tmb()` with a `propto()` term (spline + AR1 x AR1 with supplied correlations, the example
+  the maintainer passed on): `pm_sr_satt_ddf_tmb()` gave Inf df because `vcov(full = TRUE)` lists all n(n+1)/2
+  mapped entries of the supplied matrix (11360 rows for 150 plots) and `blockNumTheta` counts them too. Now the
+  variance parameters' block comes from TMB's `cov.fixed` (equal to `vcov(full = TRUE)`'s block on ordinary fits,
+  tested to 1e-8), and `pm_tmb_ntheta()` counts one theta for `propto()` and none for `equalto()` (also the
+  `npar` of variance tests, `R/vc-test.R`). Test: `test-semireg-covstruct.R` (finite df, invariant to the scale
+  of C). Spatial article, section 4: the Slate Hall layout with a simulated response (trend + AR1 x AR1 +
+  nugget): blocks, AR1 x AR1 + nugget, pspline2d trend, pspline2d + AR1 x AR1 by `propto()` with the gls phi;
+  over 100 trials (`dev/sim-spatial-models.R`) errors 0.46 / 0.32 / 0.36 / 0.32, SEDs matching (coverage
+  0.955 / 0.945 / 0.947 / 0.936; the propto fit's SEDs are conditional on the supplied phi). On the real yields
+  the spline + AR1 x AR1 fit has three spline variances near zero and a non-positive-definite Hessian (said in
+  the article).
+* 2026-11-30 (review of 255b32d, 7 findings, and the maintainer's requests): (1) the df of a `propto()` fit come
+  from the free variance parameters (smooth blocks held at their ratios); an indefinite block of them now gives
+  NA (label, advice); the fit's `not_converged` line is carried into `predictmeans()`/`semipred()`
+  (`pm_sr_fit_conv_advice()`). (2) Reference test: `propto()` df = lmerTest's on an lmer with Z L (L = chol(C)'),
+  within 2%. (3) One helper `pm_tmb_psi_vcov()` for the variance parameters and their covariance (df code and
+  `pm_tmb_varcomp()`); `varcomp()` of propto fits works (row "<group>.scale" = exp(theta), VarCorr = exp(theta) C),
+  equalto terms have no row. (4) Variance tests: a propto term one row, kind "drop" (0.5 chi2(0) + 0.5 chi2(1)),
+  no few-levels note; equalto none. (5) Base `chol()` before `pm_chol_lower()`. (6) The reference scale of the
+  boundary rule uses terms with estimated variances only. (7) Article: Monte Carlo SEs and the share of
+  non-positive-definite propto fits (5 of 99). Found on the way: `varcomp(fit$semer, test = TRUE)` of a
+  `semireg_tmb()` fit refitted from its doFit = FALSE call (another model): it stops with a pointer.
+  `lme` with `pdBlocked` (Kenward-Roger, se_ranef): `formula(reStruct)` joins the blocks into ~ a + b - 1, whose
+  model matrix has 59 columns for 60 effects; the design is now built per block (`pm_nlme_re_design()`), and
+  `pm_basis.default()` passes only the fixed part's contrasts. Test: `test-satt-nlme.R` (= lmer KR). `plot()` for
+  pm_curves results (`test-autoplot-curves.R`). Spatial article: section 3 after Williams (VSNi blog, 2026-11-04):
+  blocking first (replicates fixed, rows and columns within replicates random), then AR1 x AR1, SpATS, LVIS,
+  thin-plate, with and without blocks, AIC on a common fixed part (variety [+ rep] + row * col; REML likelihoods
+  comparable), the best model's surface by plot() and autoplot(type = "3d"). Genstat program
+  `dev/genstat/spatial-slatehall.gen` (VCOMPONENTS/TENSORSPLINE as earlier runs; V2DSPLINE/VAROWCOLUMN to check).
+* 2026-11-30: Genstat 24 run of `dev/genstat/spatial-slatehall.gen` (after three syntax fixes: quotes in a
+  caption, VAROWCOLUMNDESIGN's name, V2DSPLINE's options DIFFORDER/DEGREE/BASIS from its KB page, VDISPLAY's
+  PRINT). Against predictmeans, REML deviance and mean SED of the 300 variety differences (unadjusted): equal to
+  0.01 and 1e-4 for the blocks (with and without), AR1 x AR1 + nugget without blocks, SpATS (`center = FALSE`,
+  TENSORSPLINE 14 x 9) and LVIS (V2DSPLINE DIFFORDER=1, DEGREE=1) with and without blocks. AR1 x AR1 with blocks:
+  460.98 against 460.76 (Genstat's replicates.fieldcolumn variance -0.062; lme bounds it at 0). Thin-plate:
+  different bases (mgcv rank 30, Genstat's full THINPLATE). VAROWCOLUMNDESIGN (AR1 structures, no surfaces) chose
+  AR1 x AR1 + measurement error and dropped replicates. Test `test-genstat-spatial.R`; the article's Checks table.
+* 2026-11-30 (CI, PR #59): `test-semireg-user.R` checked that a user basis with a dependent column changes the fit
+  by a fixed threshold (fitted values > 1e-3 apart); on macOS the gap was 0.00079 (here 0.00219). Now each fit is
+  checked against its own direct REML fit (1e-6) and the two direct fits must differ (exact, 0.00219), so the
+  test no longer depends on where an optimiser stops.

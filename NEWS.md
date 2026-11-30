@@ -283,6 +283,20 @@ shows 1.1.1 and 2.0 code side by side.
 * `corAR1xAR1(by_group = TRUE)` with `form = ~ row + col | trial`: a phi pair (and nugget) for each trial; with
   `trial / variety` and `varIdent(~ 1 | trial)` each trial gets the estimates, SEDs and Kenward-Roger df of
   its own fit (checked against separate fits).
+* `semireg_tmb()` fits with a `propto()` term (for example a spline plus an AR1 x AR1 plot effect with
+  supplied correlations): `predictmeans()` gives Satterthwaite df (they were Inf, checked against lmerTest on the
+  same model), `varcomp()` reports and tests the multiplier of the supplied matrix (it stopped), and the fit's
+  convergence caution is carried into `predictmeans()` and `semipred()`. `varcomp(fit$semer, test = TRUE)` on a
+  `semireg_tmb()` fit stops with a pointer to `varcomp(fit, test = TRUE)` (its refits were another model).
+* `lme` fits with `pdBlocked` random effects (e.g. rows and columns within replicates in one field-wide group,
+  with `corAR1xAR1()`): Kenward-Roger and `se_ranef()` work (they failed: the joined formula dropped a level);
+  equal to `lmer` on the same model. No more "contrast will be ignored" warnings for such fits.
+* `plot()` of `covariatemeans()` and `semipred()` results draws their `autoplot()` (it failed).
+* The article "Spatial analysis of a field trial" compares blocking and spatial models by AIC on a common fixed
+  part (AR1 x AR1, SpATS, LVIS, thin-plate spline, with and without blocking, after Williams' VSNi blog), draws the
+  best model's surface in 2-D and 3-D, and checks the models on a simulated trial with a known truth. The same
+  models in Genstat 24 (`dev/genstat/spatial-slatehall.gen`) give the same deviances and SEDs (LVIS, SpATS, AR1 x
+  AR1, blocks).
 * `residplot()`, `pm_check()` and `residvariogram()` of `gls` and `lme` fits with a grouped correlation: the
   normalized residuals were misplaced when the data were not sorted by the groups (nlme's
   `residuals(type = "normalized")`, off by up to 2 standard deviations); they are now whitened group by group.
@@ -316,6 +330,10 @@ shows 1.1.1 and 2.0 code side by side.
 * `permindex()` and `perms` for restricted permutations; `permstats()`; `permcombine()`.
 
 ### Semiparametric models
+
+* Satterthwaite df of gaussian `semireg()` and `lmer` fits with one variance per random term use exact
+  derivatives of the REML deviance instead of numerical ones where that is faster (smooth bases, crossed random
+  effects): the same df (within 1e-6), a 20 x 25 spatial grid 3.7 s -> 0.1 s.
 
 * `semipred()` help: the smoothing-parameter correction is first-order (mgcv also adds a second-order term), and
   a simultaneous band holds over the predicted points only; their number is in `settings$band_points`.
@@ -351,8 +369,12 @@ shows 1.1.1 and 2.0 code side by side.
   curves `(s(x) | g)`, glmmTMB covariance structures.
 * `semipred()`: simultaneous bands, `deriv = 1, 2`, curve differences with a test, `bias_adjust`,
   `boundary`; `semiboundary()` for two-dimensional data.
-* `anova()` of `semireg()` fits with tests of smooth variances; `predictmeans()` on `semireg()` fits.
-* Fits print a short account of the smooth terms; `coef()`, `vcov()`, `fitted()` and other methods work.
+* `anova()` of `semireg()` fits with tests of smooth variances, and joint tests of all blocks of a smooth (a
+  `t2()` term, `lvis`/`pspline2d` components, the levels of `s(x, by = f)`; `joint =` for own sets). Their p-values
+  are conservative (simulation in `?anova.semireg`); near your level use `joint_method = "bootstrap"`.
+  `predictmeans()` on `semireg()` fits.
+* Fits print a short account of the smooth terms (a `te()` term is fitted as `t2()`; both are shown, and kept
+  in `attr(tidy(fit), "requested")`); `coef()`, `vcov()`, `fitted()` and other methods work.
 
 ### Plots
 

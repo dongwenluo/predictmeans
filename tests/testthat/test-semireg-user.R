@@ -70,8 +70,12 @@ test_that("bs = \"user\": the basis function is checked before the fit", {
   # dependent columns are allowed (the penalty keeps the fit defined; review-semireg-2 J)
   expect_s3_class(q(fit(one_row(function(B, x) cbind(B, B[, 1] + B[, 2])))), "semireg")
   expect_error(fit(one_row(function(B, x) cbind(1, B))), "span of the fixed part \\(the constant\\).*null = \"none\"")
-  expect_error(fit(one_row(function(B, x) cbind(x, B))), "the constant and the straight line.*null = \"constant\"")
+  expect_error(fit(one_row(function(B, x) cbind(x, B))), "a linear function of t; the constant is not.*null = \"constant\"")
   expect_s3_class(q(fit(list(basis = one_row(function(B, x) cbind(x, B)), null = "constant"))), "semireg")
+  # with dependent columns the message still names the column really in the span (before: "the constant")
+  expect_error(fit(one_row(function(B, x) cbind(x, B, B[, 1] + B[, 2]))),
+               "a linear function of t; the constant is not.*null = \"constant\"")
+  expect_error(fit(one_row(function(B, x) cbind(1, B, B[, 1] + B[, 2]))), "span of the fixed part \\(the constant\\)")
   # no fixed part: a periodic basis
   fr <- function(x) cbind(sin(2*pi*x/10), cos(2*pi*x/10), sin(4*pi*x/10), cos(4*pi*x/10))
   f0 <- q(fit(list(basis = fr, null = "none")))
@@ -160,4 +164,43 @@ test_that("the formula keeps its environment: a basis local to the function that
   # a formula given as a string: the caller's environment
   expect_equal(as.numeric(logLik(suppressMessages(semireg("y ~ s(u)", data = d)))),
                as.numeric(logLik(suppressMessages(semireg(y ~ s(u), data = d)))))
+})
+
+test_that("bs = \"user\" with dependent columns: the fit of mgcv::gam() with the same basis (review-semireg-bases J)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(x = runif(150, 0, 10))
+  d$y <- sin(d$x) + rnorm(150, sd = 0.3)
+  ob1 <- function(x) matrix(ZOSull(x, range.x = c(0, 10), intKnots = 1:9), nrow = length(x))
+  dep <- function(x) { B <- ob1(x); cbind(B, B[, 1] + B[, 2]) }
+  f1 <- semireg(y ~ s(x, bs = "user", xt = list(basis = dep)), data = d)
+  g1 <- mgcv::gam(y ~ s(x, bs = "user", xt = list(basis = dep)), data = d, method = "REML")
+  # (both at the REML optimum; the gap is the optimisers)
+  expect_equal(unname(fitted(f1)), unname(fitted(g1)), tolerance = 1e-3)
+  expect_equal(stats::sigma(f1$semer)^2, g1$sig2, tolerance = 1e-3)
+  # a direct REML fit of y = X b + B u + e, u ~ N(0, s2_s I): profile over lambda = s2_s / s2 (an outside
+  # check of the engine; gam's optimiser stops 1e-4 away)
+  X <- cbind(1, d$x)
+  n <- nrow(X); p <- ncol(X)
+  fit_direct <- function(Bm) {
+    reml <- function(ll) {
+      V <- diag(n) + exp(ll) * tcrossprod(Bm)
+      R <- chol(V)
+      Xs <- backsolve(R, X, transpose = TRUE); ys <- backsolve(R, d$y, transpose = TRUE)
+      b <- qr.coef(qr(Xs), ys); r2 <- sum((ys - Xs %*% b)^2)
+      2 * sum(log(diag(R))) + 2 * sum(log(abs(diag(qr.R(qr(Xs)))))) + (n - p) * log(r2 / (n - p))
+    }
+    ll <- stats::optimize(reml, c(-15, 10), tol = 1e-12)$minimum
+    V <- diag(n) + exp(ll) * tcrossprod(Bm)
+    b <- solve(crossprod(X, solve(V, X)), crossprod(X, solve(V, d$y)))
+    drop(X %*% b + exp(ll) * tcrossprod(Bm) %*% solve(V, d$y - X %*% b))
+  }
+  fit_ref <- fit_direct(dep(d$x))
+  expect_equal(unname(fitted(f1)), fit_ref, tolerance = 1e-6)
+  # the extra column changes the penalty, so the fit (it is not neutral): the two direct REML fits differ, and
+  # semireg reproduces each (the size of the change is a property of the models, not of an optimiser)
+  f0 <- semireg(y ~ s(x, bs = "user", xt = list(basis = ob1)), data = d)
+  fit_ref0 <- fit_direct(ob1(d$x))
+  expect_equal(unname(fitted(f0)), fit_ref0, tolerance = 1e-6)
+  expect_gt(max(abs(fit_ref - fit_ref0)), 1e-4)
 })

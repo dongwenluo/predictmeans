@@ -664,7 +664,7 @@ pm_sp_result <- function(opt, ds, cv, tb, deriv) {
                          fun = "semipred")
   attr(out, "plot_data") <- pm_curve_plot_data(semireg, c(opt$vars_tab, opt$covariate), trans = opt$trans_arg)
   out <- pm_add_advice(out, tryCatch(pm_semipred_advice(out, semireg), error = function(e) NULL),
-                       pm_sm_covariate_advice(semireg, ds$des$sm_term, opt$covariate))
+                       pm_sm_covariate_advice(semireg, ds$des$sm_term, opt$covariate), pm_sr_fit_conv_advice(semireg))
   pm_curve_add_plot(out, opt$pargs, opt$draw)
 }
 
