@@ -443,6 +443,13 @@ test_that("anova.semireg(joint = ): all blocks of a smooth tested at once (revie
   b <- b[grepl("jointly", b$term), ]
   expect_match(b$test, "parametric bootstrap")
   expect_true(b$p.value > 0 && b$p.value <= 1)
+  # random curves have no joint row and do not stop anova(); by levels with ':' keep their joint row
+  set.seed(3)
+  dr <- data.frame(x = runif(150), z = runif(150), g = gl(5, 30), h = factor(rep(c("a:1", "b:2", "c:3"), 50)))
+  dr$y <- sin(2 * pi * dr$x) + rnorm(5)[dr$g] + rnorm(150, sd = 0.3)
+  fr <- semireg(y ~ s(x, k = 6) + (s(z, k = 5) | g), data = dr)
+  expect_identical(anova(fr)$smooth$term, c("s_x", "s_z_g"))
+  expect_identical(names(pm_sr_joint_sets(semireg(y ~ h + s(x, by = h, k = 6), data = dr), TRUE)), "s(x):h")
   # semireg_tmb()
   ft <- semireg_tmb(y ~ t2(x, z, k = 4), data = d)
   at <- anova(ft)$smooth
@@ -461,6 +468,11 @@ test_that("advice joint_mixture: only for mixture joint rows with p in (0.05, 0.
   expect_null(pm_advice_joint_mixture(transform(sm, p.value = c(0.03, 0.5, 0.1))))
   sm$test[1] <- "parametric bootstrap (99 draws)"
   expect_null(pm_advice_joint_mixture(sm))
+  # Poisson fits: the mixture's 5% point is higher (up to 0.6)
+  sm$test[1] <- "binomial mixture of chi2(0..3)"
+  sm$p.value[1] <- 0.45
+  expect_null(pm_advice_joint_mixture(sm))
+  expect_match(pm_advice_joint_mixture(sm, gaussian = FALSE)$text, "Poisson")
   x <- pm_add_advice(structure(list(fixed = NULL, smooth = NULL), class = "pm_semi_anova"), pm_advice_joint_mixture(NULL))
   expect_identical(nrow(advice(x)), 0L)
 })

@@ -22,7 +22,8 @@
 the tests of the fixed effects. Type I is sequential (Kenward-Roger F for gaussian fits, Wald chi-square
 otherwise); see \code{\link{anova.lmerMod}} for which type to use.}
 
-\item{smooth}{Logical: test the smooth terms (refits the model once per smooth block)? The default is TRUE.}
+\item{smooth}{Logical: test the smooth terms (refits the model once per smooth block and once per joint set)?
+The default is TRUE.}
 
 \item{joint}{Joint tests of several smooth blocks (all their variances 0): \code{TRUE} (default) adds a row for
 each smooth made of several blocks (a \code{t2()} term, the components of \code{lvis} or \code{pspline2d},
@@ -36,9 +37,10 @@ bootstrap of \code{varcomp(test = TRUE)}, \code{nboot} draws on \code{ncore} cor
 (\code{t2()}, \code{s(x, by = f)} and \code{pspline2d}, gaussian and Poisson, 500 data sets each; script
 \code{dev/sim-semireg-joint.R} in the package sources) the mixture never rejected above the level (0.4-2.6\% at
 5\%): it is conservative, most for Poisson fits, whose Laplace (ML) fits often put the curves at their straight
-lines. The bootstrap held its level (4-7\% on 100 data sets) and had a little more power (0.92 against 0.87 for
-a difference between curves), at two refits per draw. The mixture is the default; for a p-value near your level
-use the bootstrap (advice \code{joint_mixture} says so).}
+lines. Its 5\% point was a p of 0.1-0.2 for gaussian fits and 0.2-0.6 for Poisson fits. The bootstrap held its
+level (4-7\% on 100 data sets) and had a little more power (0.92 against 0.87 for a difference between gaussian
+curves, 0.95 against 0.90 for Poisson curves), at two refits per draw. The mixture is the default; for a p-value
+near your level use the bootstrap (advice \code{joint_mixture} says so).}
 
 \item{nboot, ncore}{Draws and cores of the bootstrap.}
 

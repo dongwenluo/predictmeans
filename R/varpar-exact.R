@@ -19,34 +19,53 @@
 ## and Py = W e / sigma^2 with e the conditional residual. The chain rule to
 ## (theta, sigma) keeps the gradient term sum_j d_j d2 psi_j, which is not zero
 ## at a variance on its boundary.
-pm_lmer_varpar_exact <- function(model) {
+## When the exact path is used. It forms the dense q x q matrix Z'PZ (time
+## about q^2, memory 8 q^2 bytes), while each deviance evaluation of numDeriv
+## costs a sparse Cholesky. So: exact when lme4's factor L is dense enough
+## (smooth blocks, crossed random effects: L at least 5% filled) or q is
+## small; numDeriv when L stays sparse (one grouping factor: q = 2000 random
+## intercepts 0.04 s by numDeriv, 1.9 s exact; 1000 crossed levels 1.8 s by
+## numDeriv, 0.6 s exact; a 20 x 25 pspline2d 3.7 s, 0.09 s); never above
+## 5000 columns (200 MB).
+pm_varpar_exact_limits <- list(max_q = 5000L, small_q = 200L, min_fill = 0.05)
+
+pm_lmer_varpar_exact <- function(model, limits = pm_varpar_exact_limits) {
   if (!inherits(model, "lmerMod") || !isTRUE(lme4::getME(model, "is_REML"))) return(NULL)
   cnms <- lme4::getME(model, "cnms")
   if (any(lengths(cnms) != 1L)) return(NULL)
   theta <- unname(lme4::getME(model, "theta"))
   if (length(theta) != length(cnms)) return(NULL)
-  s <- stats::sigma(model)
-  s2 <- s^2
-  X <- lme4::getME(model, "X")
   Z <- lme4::getME(model, "Z")
+  q <- ncol(Z)
+  if (q > limits$max_q) return(NULL)
+  if (q > limits$small_q) {
+    fill <- length(methods::as(lme4::getME(model, "L"), "CsparseMatrix")@x) / q^2
+    if (fill < limits$min_fill) return(NULL)       # sparse factor: numDeriv is cheaper
+  }
   Gp <- lme4::getME(model, "Gp")
-  n <- nrow(X)
-  p <- ncol(X)
   K <- length(theta)
   idx <- lapply(seq_len(K), function(k) (Gp[k] + 1L):Gp[k + 1L])
   lam <- unlist(lapply(seq_len(K), function(k) rep(theta[k], length(idx[[k]]))))
+  # block k scaled by theta[k] alone (Lambda diagonal); any other mapping: NULL
+  if (max(abs(lme4::getME(model, "Lambdat") - Matrix::Diagonal(x = lam))) > 0) return(NULL)
+  s <- stats::sigma(model)
+  s2 <- s^2
+  X <- Matrix::Matrix(lme4::getME(model, "X"), sparse = TRUE)
+  n <- nrow(X)
+  p <- ncol(X)
   w <- model@resp$weights
-  W <- Matrix::Diagonal(x = w)
   Zs <- Z %*% Matrix::Diagonal(x = lam)
-  M <- cbind(Matrix::Matrix(X, sparse = TRUE), Zs)
-  C <- as.matrix(Matrix::crossprod(M, W %*% M)) + diag(c(rep(0, p), rep(1, ncol(Z))))
-  Ci <- solve(C)
-  ZWM <- as.matrix(Matrix::crossprod(Z, W %*% M))
-  A <- (as.matrix(Matrix::crossprod(Z, W %*% Z)) - ZWM %*% Ci %*% t(ZWM)) / s2   # Z'PZ
-  e <- model@resp$y - stats::fitted(model)                                       # conditional residual
-  r0 <- model@resp$y - model@resp$offset - drop(X %*% lme4::fixef(model))        # y - offset - X b
+  WZ <- Matrix::Diagonal(x = w) %*% Z
+  # Henderson's system C = M'WM + diag(0, I), M = [X, Z Lambda], by a sparse Cholesky
+  M <- cbind(X, Zs)
+  C <- Matrix::forceSymmetric(Matrix::crossprod(M, Matrix::Diagonal(x = w) %*% M) +
+                                Matrix::Diagonal(x = c(rep(0, p), rep(1, q))))
+  ZWM <- Matrix::crossprod(WZ, M)
+  A <- as.matrix(Matrix::crossprod(WZ, Z) - ZWM %*% Matrix::solve(Matrix::Cholesky(C), Matrix::t(ZWM))) / s2  # Z'PZ
+  e <- model@resp$y - model@resp$mu                                               # conditional residual
+  r0 <- model@resp$y - model@resp$offset - as.numeric(X %*% lme4::fixef(model))    # y - offset - X b
   Py <- w * e / s2
-  b <- as.numeric(Matrix::crossprod(Z, Py))                                       # Z'Py
+  b <- as.numeric(Matrix::crossprod(Z, Py))                                         # Z'Py
   ypy <- sum(r0 * Py)
   psi <- s2 * theta^2
   # the K smooth/random variances and the residual variance (index K + 1)
@@ -83,13 +102,12 @@ pm_lmer_varpar_exact <- function(model) {
   }
   H[K + 1, K + 1] <- H[K + 1, K + 1] + g[K + 1] * 2
   # cov(beta) = (X'V^-1 X)^-1 and its derivatives: d/dpsi_r = Cb F_r F_r' Cb,
-  # F = X'V^-1 Z; the residual's from X'V^-1 V V^-1 X = X'V^-1 X
+  # F = X'V^-1 Z (from Z'V^-1 X = (Z'WX - Z'W Zs Kz^-1 Zs'WX)/sigma^2, Kz = Zs'W Zs + I,
+  # the lower block of C); the residual's from X'V^-1 V V^-1 X = X'V^-1 X
   Cb <- as.matrix(stats::vcov(model))
-  XWZs <- as.matrix(Matrix::crossprod(X, W %*% Zs))
-  Kz <- as.matrix(Matrix::crossprod(Zs, W %*% Zs)) + diag(ncol(Z))
-  XWZ <- as.matrix(Matrix::crossprod(X, W %*% Z))
-  ZsWZ <- as.matrix(Matrix::crossprod(Zs, W %*% Z))
-  Fm <- (XWZ - XWZs %*% solve(Kz, ZsWZ)) / s2
+  ZsWX <- Matrix::crossprod(Zs, Matrix::Diagonal(x = w) %*% X)
+  Kz <- Matrix::forceSymmetric(C[p + seq_len(q), p + seq_len(q)])
+  Fm <- t(as.matrix(Matrix::crossprod(WZ, X) - Matrix::crossprod(WZ, Zs) %*% Matrix::solve(Kz, ZsWX))) / s2
   dpsi <- lapply(seq_len(K), function(k) { Fk <- Fm[, idx[[k]], drop = FALSE]; Cb %*% tcrossprod(Fk) %*% Cb })
   XVX <- solve(Cb)
   dres <- Cb %*% ((XVX - Reduce(`+`, lapply(seq_len(K), function(k) psi[k] * tcrossprod(Fm[, idx[[k]], drop = FALSE])),

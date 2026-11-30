@@ -429,25 +429,29 @@ pm_lmer_varpar <- function(model) {
   semer <- methods::is(model, "semerMod")
   if (is.environment(cache) && identical(cache$key, key)) {
     out <- cache$varpar
-    if (semer) out$devfun <- pm_sr_devfun(model)        # (a fit read back from a file: rebuilt)
+    if (semer && is.null(out$Jac)) out$devfun <- pm_sr_devfun(model)   # (a fit read back from a file: rebuilt)
     return(out)
   }
-  devfun <- if (semer) pm_sr_devfun(model)
-  if (is.null(devfun)) {
-    cl <- stats::getCall(model)
-    cl[[1]] <- quote(lme4::lmer)
-    cl$devFunOnly <- TRUE
-    if (is.null(cl$control)) cl$control <- lme4::lmerControl(check.rankX = "silent.drop.cols")
-    devfun <- eval(cl, pm_fit_env(model))
-  }
-  is_reml <- lme4::getME(model, "is_REML")
   varpar <- unname(c(lme4::getME(model, "theta"), stats::sigma(model)))
   # exact derivatives where available (REML fits with one variance per random
-  # term: smooth blocks, random intercepts; R/varpar-exact.R), else numDeriv
+  # term: smooth blocks, random intercepts; R/varpar-exact.R): no deviance
+  # function needed; else numDeriv on the deviance function
   ex <- tryCatch(pm_lmer_varpar_exact(model), error = function(e) NULL)
-  h <- if (!is.null(ex)) ex$H else numDeriv::hessian(func = devfun_vp, x = varpar, devfun = devfun, reml = is_reml)
-  devfun(varpar[-length(varpar)])             # leave the deviance function at the optimum
-  out <- list(devfun = devfun, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(h), Jac = if (!is.null(ex)) ex$Jac)
+  if (!is.null(ex)) {
+    out <- list(devfun = NULL, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(ex$H), Jac = ex$Jac)
+  } else {
+    devfun <- if (semer) pm_sr_devfun(model)
+    if (is.null(devfun)) {
+      cl <- stats::getCall(model)
+      cl[[1]] <- quote(lme4::lmer)
+      cl$devFunOnly <- TRUE
+      if (is.null(cl$control)) cl$control <- lme4::lmerControl(check.rankX = "silent.drop.cols")
+      devfun <- eval(cl, pm_fit_env(model))
+    }
+    h <- numDeriv::hessian(func = devfun_vp, x = varpar, devfun = devfun, reml = lme4::getME(model, "is_REML"))
+    devfun(varpar[-length(varpar)])             # leave the deviance function at the optimum
+    out <- list(devfun = devfun, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(h), Jac = NULL)
+  }
   if (is.environment(cache)) { cache$varpar <- out; cache$key <- key }
   out
 }

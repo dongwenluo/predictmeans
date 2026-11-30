@@ -3683,3 +3683,19 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   s_i + mean(a_j). Genstat's iteration log (99.844933, 0.137336, 0.016859, 0.002328, 0.000272), all 37 slopes and
   the 6 site means agree; three seedlot means are exactly x.5, rounded the other way by Genstat (shown to one decimal).
   The earlier version scaled the slopes to average 1 (2.6% below the book's).
+* 2026-11-30 (block 5 Rule no. 1 review): (1) `anova()` of fits with random curves stopped by default (their
+  blocks have no smooth map): such blocks are their own set (`pm_sr_joint_sets()`); by-factor levels containing
+  ":" keep their joint row (exact suffix removed). (2) The exact Hessian formed dense (p+q)^2 inverses: now
+  sparse solves (Henderson's system by `Matrix::Cholesky()`, F from the q x p solve), and used only when lme4's
+  factor L is at least 5% filled or q <= 200, never above q = 5000 (`pm_varpar_exact_limits`): one grouping
+  factor with 2000 levels keeps numDeriv (0.04 s; the exact path 1.9 s), 1000 crossed levels 0.6 s against
+  1.8 s, the 20 x 25 pspline2d 0.09 s against 3.7 s. (3) Residuals from `resp$mu` (na.exclude gave recycling
+  warnings). (4) The advice range is set from the simulated 5% points (gaussian 0.1-0.2, Poisson 0.2-0.6;
+  `pm_advice_joint_mixture(gaussian =)`); the simulation script stores each data set's p-values. (5) The joint
+  reference is a kind (`"drop_set"`) of `pm_vc_pvalues()`, the one place for variance-test references. (7) No
+  deviance function is built on the exact path (`pm_lmer_varpar()`, `pm_satt_parts()`). (8) The joint header
+  line is printed only with joint rows. (9) Failed refits say so in the test column; a reduced model that cannot
+  be simulated is noted (`pm_vc_boot()`). (10) One bootstrap call for all sets. (11) `smooth` help; (12) the
+  exact path checks that Lambda is diagonal with theta per block. Benchmarks: `dev/benchmarks.R` "variance-parameter
+  derivatives". Tests: `test-varpar-exact.R` (fill rule, na.exclude), `test-semireg-engine.R` (random curves,
+  ':' levels, advice by family).

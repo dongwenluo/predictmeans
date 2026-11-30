@@ -318,8 +318,8 @@ shows 1.1.1 and 2.0 code side by side.
 ### Semiparametric models
 
 * Satterthwaite df of gaussian `semireg()` and `lmer` fits with one variance per random term use exact
-  derivatives of the REML deviance instead of numerical ones: the same df (within 1e-6), much faster for large
-  smooth bases (a 20 x 25 spatial grid: 3.7 s -> 0.1 s).
+  derivatives of the REML deviance instead of numerical ones where that is faster (smooth bases, crossed random
+  effects): the same df (within 1e-6), a 20 x 25 spatial grid 3.7 s -> 0.1 s.
 
 * `semipred()` help: the smoothing-parameter correction is first-order (mgcv also adds a second-order term), and
   a simultaneous band holds over the predicted points only; their number is in `settings$band_points`.

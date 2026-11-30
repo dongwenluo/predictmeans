@@ -98,3 +98,6 @@ numerical derivatives.
   p is in (0.05, 0.2] (a mixture p of 0.1-0.2 was the 5% point of the gaussian fits). Information-based weights
   were not added: they would not change the Poisson shrinkage, the main source of conservatism.
 - Step 3: exact Hessian and Jacobian (`pm_lmer_varpar_exact()`), equal to numDeriv to 1e-6; 3.7 s -> 0.09 s.
+- Rule no. 1 review (2026-11-30): 12 findings, all fixed (dev/NEWS-2.0-development.md). The exact path is now used
+  only where it is cheaper than numDeriv (lme4's factor L at least 5% filled, or q <= 200); the advice range comes
+  from the simulated 5% points (gaussian 0.1-0.2, Poisson 0.2-0.6).

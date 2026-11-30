@@ -16,8 +16,13 @@
 ##   mixture, poisson       0.014  0.004  0.006    48-92%
 ##   bootstrap, gaussian    0.07   0.05   -
 ##   bootstrap, poisson     0.05   0.04   -
-##   power: mixture gaussian 1.00 0.85 0.64, poisson 1.00 0.93 0.24; bootstrap gaussian 1.00 0.92 (mixture 0.87
-##   on the same sets). Decision: mixture by default, bootstrap on request (dev/review-semireg-joint.md).
+##   power: mixture gaussian 1.00 0.85 0.64, poisson 1.00 0.93 0.24; bootstrap gaussian 1.00 0.92, poisson
+##   1.00 0.95 (mixture 0.87 and 0.90 on the same sets).
+##   The mixture's 5% point (null rejection rate of "mixture p < c", 300 data sets; columns p_lt_* below):
+##   c = 0.1 / 0.2 / 0.3: gaussian t2 0.060 / 0.147 / 0.19, by 0.053 / 0.107 / 0.173, psp 0.040 / 0.080 / 0.147;
+##   poisson t2 0.030 / 0.060 / 0.117, by 0.007 / 0.017 / 0.023 (0.040 at 0.5, 0.057 at 0.6).
+##   Decision: mixture by default, bootstrap on request; advice joint_mixture for a mixture p between 0.05 and
+##   0.2 (gaussian) or 0.6 (other families) (dev/review-semireg-joint.md).
 suppressMessages(pkgload::load_all(".", quiet = TRUE))
 args <- commandArgs(TRUE)
 nsim <- if (length(args)) as.integer(args[1]) else 500L
@@ -65,6 +70,7 @@ one <- function(case, fam, alt, seed, boot = FALSE) {
 grid <- expand.grid(case = cases, fam = c("gaussian", "poisson"), alt = c(FALSE, TRUE),
                     stringsAsFactors = FALSE)
 res <- list()
+ps <- list()                                     # each data set's p-values and LRT
 t0 <- Sys.time()
 for (i in seq_len(nrow(grid))) {
   g <- grid[i, ]
@@ -80,12 +86,15 @@ for (i in seq_len(nrow(grid))) {
   res[[i]] <- data.frame(g, k = r[ok, "k"][1], n = sum(ok), mixture = mean(r[ok, "mixture"] < 0.05),
                          n_boot = sum(okb), mixture_on_boot = if (any(okb)) mean(r[okb, "mixture"] < 0.05) else NA,
                          bootstrap = if (any(okb)) mean(r[okb, "bootstrap"] < 0.05) else NA,
-                         lrt0 = mean(r[ok, "LRT"] < 1e-6))
+                         lrt0 = mean(r[ok, "LRT"] < 1e-6),
+                         p_lt_0.1 = mean(r[ok, "mixture"] < 0.1), p_lt_0.2 = mean(r[ok, "mixture"] < 0.2),
+                         p_lt_0.3 = mean(r[ok, "mixture"] < 0.3), p_lt_0.6 = mean(r[ok, "mixture"] < 0.6))
+  ps[[i]] <- r
   cat(sprintf("%-4s %-8s %-5s k=%s n=%d  reject at 0.05: mixture %.3f | on %d boot sets: mixture %s bootstrap %s | LRT = 0: %.2f  (%.0f s)\n",
               g$case, g$fam, if (g$alt) "alt" else "null", res[[i]]$k, sum(ok), res[[i]]$mixture, sum(okb),
               format(round(res[[i]]$mixture_on_boot, 3)), format(round(res[[i]]$bootstrap, 3)), res[[i]]$lrt0,
               as.numeric(difftime(Sys.time(), t0, units = "secs"))))
-  saveRDS(do.call(rbind, res), out)
+  saveRDS(list(summary = do.call(rbind, res), pvalues = ps), out)
 }
 tab <- do.call(rbind, res)
 cat("\nMC SE at 0.05:", round(sqrt(0.05 * 0.95 / nsim), 3), "(mixture),", if (nbs) round(sqrt(0.05 * 0.95 / nbs), 3),

@@ -291,6 +291,8 @@ pm_vc_test <- function(model, rows = NULL, method = c("auto", "mixture", "bootst
 ##              rejected 7% in a crossed design and 0.5-4% for deviation curves
 ##              of s(x, f1*f2), where the mixture gave 5% and 0-2%; alone it
 ##              rejected 4.3%, the mixture 2-3% (dev/sim-vc-test.R)
+##   drop_set   several variances (blocks of one smooth) at once: binomial(k, 1/2)
+##              weights of chi2(0..k) (anova.semireg(joint = ))
 ##   reduce     a slope of a k-component term: 0.5 chi2(k-1) + 0.5 chi2(k)
 ##   drop_term  a whole multi-parameter term: chi2(npar), conservative (SAS
 ##              also reports a plain chi-square here)
@@ -334,6 +336,12 @@ pm_vc_pvalues <- function(tab, info, method = "auto", nsim = 10000L, seed = 2026
     } else if (k == "drop") {
       tab$p.value[i] <- mix(x, 0, 1)
       tab$test[i] <- "0.5 chi2(0) + 0.5 chi2(1)"
+    } else if (k == "drop_set") {
+      # np variances of one smooth on the boundary together: binomial(np, 1/2)
+      # weights of chi2(0..np), exact for orthogonal blocks, conservative here
+      # (dev/sim-semireg-joint.R)
+      tab$p.value[i] <- sum(stats::dbinom(0:np, np, 0.5) * vapply(0:np, function(d) pchi(x, d), 0))
+      tab$test[i] <- sprintf("binomial mixture of chi2(0..%d)", np)
     } else if (k == "reduce") {
       tab$p.value[i] <- mix(x, np - 1, np)
       tab$test[i] <- sprintf("0.5 chi2(%d) + 0.5 chi2(%d)", np - 1, np)
@@ -516,7 +524,10 @@ pm_vc_boot <- function(model, info, tab, cache, nboot = 999L, ncore = 1L, seed =
     rows <- which(tab$key == key)
     obs <- tab$LRT[rows[1]]
     red <- tryCatch(pm_vc_boot_parts(cache[[key]]$fit), error = function(e) NULL)
-    if (is.null(red)) next
+    if (is.null(red)) {
+      tab$note[rows] <- "not bootstrapped: the reduced model cannot be simulated"
+      next
+    }
     one <- function(i) {
       set.seed(seeds[i])
       y <- red$sim()
