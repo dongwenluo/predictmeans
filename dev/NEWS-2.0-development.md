@@ -3751,3 +3751,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `pm_varcomp_fit()`'s class ladder (12 branches) is now the internal generic `pm_vc_by_class()` with one method per
   class; `?varcomp` and the shared checks (profile intervals, information) are unchanged. Snapshots diag and semireg
   identical at tolerance 0; tests varcomp, vc-test, model-classes pass.
+* 2026-11-30 (Step A-b): `pm_r2_piepho()`'s class branches (9) moved into the internal generic
+  `pm_r2_mixed_parts()` (methods merMod and glmmTMB; X, beta, covB, Z, random terms, Lambda, residual weights, and
+  glmmTMB's working variance); the R2 arithmetic is unchanged. Snapshot diag identical at tolerance 0; R2_model() of
+  glmmTMB Poisson, nbinom2, 0/1 binomial, weighted gaussian and glmer Poisson identical at tolerance 0.
