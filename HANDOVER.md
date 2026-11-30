@@ -98,6 +98,12 @@ Details and file names in O16/O17; user-facing summary in NEWS.md.
 - **semireg means**: Kenward-Roger for pairs of fixed effects (= `predictmeans(fit$semer)`;
   coverage simulation `dev/sim-semireg-kr/`), NA for cells without data,
   `contrastmeans()` stops with a pointer. Merged in PR #54 (2026-11-29).
+- **semireg review** (`dev/review-semireg-2.md`, blocks 1-5, all done; 1-3 merged in PRs #56-#58, 4-5 on
+  `claude/wizardly-gauss-gpqwr4`, R CMD check OK 2026-11-30): bases `lvis`/`pspline2d`, unique blocks,
+  exact bias_adjust, `predict.semireg()`, row-wise bias variance, user-basis checks, te -> t2 record,
+  joint tests of a smooth's blocks in `anova()` (binomial mixture, bootstrap on request, by simulation),
+  exact REML derivatives for Satterthwaite where faster (`R/varpar-exact.R`). Deferred: `predict()` with a
+  group's fitted random effects (only on a concrete need).
 - **corAR1xAR1()** (`R/cor-ar1xar1.R`): separable AR1 x AR1 field correlation
   for gls/lme with nugget and groups; Genstat's Slate Hall run reproduced
   (means and SEDs within 5e-6, KR-average d.d.f.). Kenward-Roger and
