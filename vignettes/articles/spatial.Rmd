@@ -171,8 +171,7 @@ plot(sBest)
 autoplot(sBest, type = "3d")
 ```
 
-The same models in Genstat (`VCOMPONENTS`, `TENSORSPLINE` for SpATS, `VAROWCOLUMN` for the selection) are in
-`dev/genstat/spatial-slatehall.gen`.
+The same models in Genstat agree (see Checks below).
 
 ## 4. A smooth trend plus AR1 x AR1: a simulated trial
 
@@ -275,6 +274,26 @@ Two points to keep in mind:
 
 The SEDs agree with `vcov_adjust = FALSE` (Genstat's are not adjusted); the default Kenward-Roger
 adjusted SEs are slightly larger. The tests are in `tests/testthat/test-cor-ar1xar1.R`.
+
+The models of section 3 were run in Genstat 24 (`dev/genstat/spatial-slatehall.gen`: `VCOMPONENTS`, `TENSORSPLINE`
+for SpATS, `V2DSPLINE` for LVIS and the thin-plate spline, `VAROWCOLUMNDESIGN` for Genstat's own choice), with the
+same fixed parts. REML deviance (-2 log L) and mean SED of the 300 variety differences (unadjusted, as Genstat's):
+
+| model | blocking | predictmeans: deviance, SED | Genstat: deviance, SED |
+|---|---|---|---|
+| no spatial term | with / no | 555.86, 1.0843 / 571.31, 1.0933 | 555.86, 1.0843 / 571.31, 1.0933 |
+| rows, columns in replicates | with | 485.39, 0.6249 | 485.39, 0.6249 |
+| AR1 x AR1 + nugget | with / no | 460.98, 0.5914 / 479.52, 0.6043 | 460.76, 0.5918 / 479.52, 0.6043 |
+| SpATS (`xt = list(center = FALSE)`) | with / no | 460.97, 0.5951 / 491.09, 0.6271 | 460.96, 0.5951 / 491.09, 0.6272 |
+| LVIS | with / no | 459.13, 0.5898 / 477.89, 0.6022 | 459.13, 0.5898 / 477.89, 0.6022 |
+| thin-plate spline | with / no | 461.96, 0.6036 / 506.90, 0.7351 | 461.08, 0.5981 / 501.64, 0.6885 |
+
+They agree except where the models differ: Genstat lets the variance of columns within replicates go negative
+(-0.06) in the AR1 x AR1 fit with the blocks, where `lme()` keeps it at 0; and its thin-plate spline is the full
+`THINPLATE` basis, where `s(col, row, k = 30)` is mgcv's rank-30 one. Genstat's SpATS uses the raw coordinates for
+its linear-by-smooth terms, as `xt = list(center = FALSE)`; the article's default centres them. Genstat's automatic
+selection (`VAROWCOLUMNDESIGN`, which tries rows, columns and AR1 structures, not spline surfaces) also chose AR1 x
+AR1 with a nugget, and dropped the replicates. The test is `tests/testthat/test-genstat-spatial.R`.
 
 ## References
 

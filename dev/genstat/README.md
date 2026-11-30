@@ -194,6 +194,9 @@ workarounds are described in `dev/review-semireg-2.md` section 3.
 - To run (2026-11-29): `pspline2d-product-run.md`, Genstat's own cubic tensor spline (product interaction) on the
   same trial, the outside check still missing for the default `bs = "pspline2d"`.
 
-- `spatial-slatehall.gen` (2026-11-30, to run): the spatial models of the article "Spatial analysis of a field
-  trial", section 3 (after Williams, VSNi blog 2026-11-04), with and without blocking, AIC on a common fixed part,
-  variety means and SEDs. The V2DSPLINE and VAROWCOLUMN lines were written without the Genstat help.
+- `spatial-slatehall.gen` (2026-11-30, run by the maintainer, output `genstat-results-2026-11-30-spatial-slatehall.txt`):
+  the spatial models of the article "Spatial analysis of a field trial", section 3 (after Williams, VSNi blog
+  2026-11-04), with and without blocking, on a common fixed part. Deviance and mean SED equal predictmeans' for the
+  blocks, AR1 x AR1 without blocks, SpATS (`center = FALSE`) and LVIS (V2DSPLINE DIFFORDER=1, DEGREE=1); AR1 x AR1
+  with blocks differs by 0.22 (Genstat's negative column variance), thin-plate by design (full THINPLATE basis
+  against mgcv's rank 30). Test: `test-genstat-spatial.R`.

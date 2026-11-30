@@ -294,8 +294,9 @@ shows 1.1.1 and 2.0 code side by side.
 * `plot()` of `covariatemeans()` and `semipred()` results draws their `autoplot()` (it failed).
 * The article "Spatial analysis of a field trial" compares blocking and spatial models by AIC on a common fixed
   part (AR1 x AR1, SpATS, LVIS, thin-plate spline, with and without blocking, after Williams' VSNi blog), draws the
-  best model's surface in 2-D and 3-D, and checks the models on a simulated trial with a known truth. Genstat code
-  for the same models: `dev/genstat/spatial-slatehall.gen`.
+  best model's surface in 2-D and 3-D, and checks the models on a simulated trial with a known truth. The same
+  models in Genstat 24 (`dev/genstat/spatial-slatehall.gen`) give the same deviances and SEDs (LVIS, SpATS, AR1 x
+  AR1, blocks).
 * `residplot()`, `pm_check()` and `residvariogram()` of `gls` and `lme` fits with a grouped correlation: the
   normalized residuals were misplaced when the data were not sorted by the groups (nlme's
   `residuals(type = "normalized")`, off by up to 2 standard deviations); they are now whitened group by group.

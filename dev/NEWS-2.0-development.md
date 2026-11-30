@@ -3735,3 +3735,11 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   thin-plate, with and without blocks, AIC on a common fixed part (variety [+ rep] + row * col; REML likelihoods
   comparable), the best model's surface by plot() and autoplot(type = "3d"). Genstat program
   `dev/genstat/spatial-slatehall.gen` (VCOMPONENTS/TENSORSPLINE as earlier runs; V2DSPLINE/VAROWCOLUMN to check).
+* 2026-11-30: Genstat 24 run of `dev/genstat/spatial-slatehall.gen` (after three syntax fixes: quotes in a
+  caption, VAROWCOLUMNDESIGN's name, V2DSPLINE's options DIFFORDER/DEGREE/BASIS from its KB page, VDISPLAY's
+  PRINT). Against predictmeans, REML deviance and mean SED of the 300 variety differences (unadjusted): equal to
+  0.01 and 1e-4 for the blocks (with and without), AR1 x AR1 + nugget without blocks, SpATS (`center = FALSE`,
+  TENSORSPLINE 14 x 9) and LVIS (V2DSPLINE DIFFORDER=1, DEGREE=1) with and without blocks. AR1 x AR1 with blocks:
+  460.98 against 460.76 (Genstat's replicates.fieldcolumn variance -0.062; lme bounds it at 0). Thin-plate:
+  different bases (mgcv rank 30, Genstat's full THINPLATE). VAROWCOLUMNDESIGN (AR1 structures, no surfaces) chose
+  AR1 x AR1 + measurement error and dropped replicates. Test `test-genstat-spatial.R`; the article's Checks table.
