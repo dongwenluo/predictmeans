@@ -1,5 +1,9 @@
 # SAS reference output for df methods
 
+`survival.sas` (to be run; Step C2): PROC PHREG (Efron, Breslow, strata) and PROC LIFEREG (Weibull, log-normal,
+exponential) on the lung data (`lung.txt`, inlined): LS-means of ph.ecog, differences, hazard ratios, parameter
+estimates and covariance, for native `coxph`/`survreg` adapters.
+
 
 `Omega.sas` and `Tables 5 & 6 foot_mv in one go.sas`: Piepho's own %omega macro and Table 5/6 program (full model only), for reference.
 `piepho-table6.sas` (run 2026-11-23, `piepho-table6-results.csv`): Piepho (2023)

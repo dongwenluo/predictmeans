@@ -138,6 +138,18 @@ Done (2026-11-30), `R/adapter-mmrm-betareg.R`:
 - **glm.nb**: works through `glm` (z tests), equal to emmeans; a test, no code.
 - **asreml**: not done; needs reference outputs from the maintainer (no licence here).
 
+**C2 (planned 2026-11-30, the maintainer: survival analysis matters to the users): native `coxph` and `survreg`.**
+Today both go through emmeans' basis (Step B), checked against emmeans only. Native adapters would:
+- read the coefficients and covariance from the fit (coxph: robust/cluster covariance when the fit has one;
+  survreg: without the log(scale) row), with z tests, and handle strata (coxph) and the distribution (survreg);
+- say what the numbers are: coxph has no intercept, so its means are log relative hazards against a stated
+  baseline, and pairs are log hazard ratios (back-transformed: hazard ratios); survreg means are on the log-time
+  scale (back-transformed: the time scale of the distribution, not mean survival);
+- be checked against SAS PROC PHREG (Efron and Breslow ties, strata) and PROC LIFEREG (Weibull, log-normal,
+  exponential): LS-means, differences, SEs, limits and hazard ratios. Program `dev/sas/survival.sas` (data
+  `dev/sas/lung.txt`, the survival package's lung data, complete cases), to be run by the maintainer.
+Open: SAS centres the Cox LS-means (covariates at their means); the baseline predictmeans reports must say the same.
+
 `pm_foreign(m, source)` forced on a native class puts "pm_foreign" first, so the fallback can still be checked
 against the native code (`test-foreign.R`).
 
