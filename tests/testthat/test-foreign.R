@@ -1,5 +1,8 @@
 ## Classes without an adapter in predictmeans, through emmeans' basis (level 2) or marginaleffects'
-## predictions (level 3) (R/foreign.R). References: emmeans itself, and level 3 against level 2.
+## predictions (level 3) (R/foreign.R). References: emmeans itself, and level 3 against level 2. betareg and mmrm
+## have native adapters since Step C (R/adapter-mmrm-betareg.R); here the fallback is forced on them
+## (pm_foreign(m, "emmeans")) and checked against emmeans and the native results.
+fb <- function(m, source = "emmeans") predictmeans:::pm_foreign(m, source)
 
 q <- function(e) suppressWarnings(suppressMessages(e))
 
@@ -8,7 +11,8 @@ test_that("betareg: means, SEs and pairs equal emmeans' on the link and response
   skip_if_not_installed("emmeans")
   skip_if_not_installed("betareg")
   data("GasolineYield", package = "betareg")
-  m <- betareg::betareg(yield ~ batch + temp, data = GasolineYield)
+  m0 <- betareg::betareg(yield ~ batch + temp, data = GasolineYield)
+  m <- fb(m0)
   r <- q(predictmeans(m, "batch", pairwise = TRUE))
   e <- as.data.frame(emmeans::emmeans(m, ~ batch, mode = "link"))
   er <- as.data.frame(emmeans::emmeans(m, ~ batch, mode = "link", type = "response"))
@@ -27,6 +31,11 @@ test_that("betareg: means, SEs and pairs equal emmeans' on the link and response
   expect_equal(ct$contrasts$estimate, r$means$estimate[1] - r$means$estimate[2], tolerance = 1e-10)
   expect_equal(ct$contrasts$df, Inf)
   expect_equal(ncol(Kmatrix(m, "batch")$K), 11)          # the mean model only: no precision parameter
+  # the native adapter gives the same
+  rn <- q(predictmeans(m0, "batch", pairwise = TRUE))
+  expect_equal(rn$means[c("estimate", "std.error", "df", "response")], r$means[c("estimate", "std.error", "df", "response")],
+               tolerance = 1e-10)
+  expect_equal(rn$settings$source, "model")
 })
 
 test_that("level 3 (marginaleffects) equals level 2 (emmeans) for a linear predictor", {
@@ -37,14 +46,14 @@ test_that("level 3 (marginaleffects) equals level 2 (emmeans) for a linear predi
   skip_if_not_installed("betareg")
   data("GasolineYield", package = "betareg")
   m <- betareg::betareg(yield ~ batch + temp, data = GasolineYield)
-  r2 <- q(predictmeans(m, "batch", pairwise = TRUE))
-  r3 <- q(predictmeans(predictmeans:::pm_foreign(m, "marginaleffects"), "batch", pairwise = TRUE))
+  r2 <- q(predictmeans(fb(m), "batch", pairwise = TRUE))
+  r3 <- q(predictmeans(fb(m, "marginaleffects"), "batch", pairwise = TRUE))
   expect_equal(r3$means$estimate, r2$means$estimate, tolerance = 1e-8)
   expect_equal(r3$means$std.error, r2$means$std.error, tolerance = 1e-8)
   expect_equal(r3$pairs$std.error, r2$pairs$std.error, tolerance = 1e-8)
   expect_equal(r3$means$response, r2$means$response, tolerance = 1e-8)
   expect_equal(r3$settings$source, "marginaleffects")
-  expect_equal(r3$settings$df_method, "residual")             # the rule for any class without its own df
+  expect_equal(r3$settings$df_method, "asymptotic (z)")       # betareg's own df rule (pm_df_rule.betareg)
 })
 
 test_that("rq and survreg: means, SEs and df equal emmeans'", {
@@ -82,7 +91,7 @@ test_that("mmrm: means equal emmeans', with mmrm's Satterthwaite df for every me
   skip_if_not_installed("emmeans")
   skip_if_not_installed("mmrm")
   fev <- mmrm::fev_data
-  m <- mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev)
+  m <- fb(mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev))
   r <- q(predictmeans(m, "ARMCD:AVISIT", pairwise = TRUE))
   em <- emmeans::emmeans(m, ~ ARMCD * AVISIT)
   e <- merge(r$means, as.data.frame(em), by = c("ARMCD", "AVISIT"))
@@ -97,12 +106,11 @@ test_that("mmrm: means equal emmeans', with mmrm's Satterthwaite df for every me
   L <- t(sapply(1:4, function(i) replace(numeric(8), c(2 * i - 1, 2 * i), c(-1, 1))))
   cj <- q(contrastmeans(m, "ARMCD:AVISIT", ctrmatrix = L, joint = TRUE))
   expect_equal(cj$joint$df2, mmrm::df_md(m, L %*% Kmatrix(m, "ARMCD:AVISIT")$K)$denom_df, tolerance = 1e-6)
-  # df_method = "residual" replaces emmeans' df
-  expect_false(isTRUE(all.equal(q(predictmeans(m, "ARMCD", df_method = "residual"))$means$df,
-                                q(predictmeans(m, "ARMCD"))$means$df)))
+  # df_method = "residual": an mmrm fit keeps its own df (it has no residual df)
+  expect_equal(q(predictmeans(m, "ARMCD", df_method = "residual"))$means$df, q(predictmeans(m, "ARMCD"))$means$df)
   # an empty cell: emmeans' df functions take the estimable columns only
   fev2 <- fev[!(fev$ARMCD == "TRT" & fev$AVISIT == "VIS4"), ]
-  m2 <- mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev2)
+  m2 <- fb(mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev2))
   r2 <- q(predictmeans(m2, "ARMCD:AVISIT"))
   e2 <- merge(r2$means, as.data.frame(emmeans::emmeans(m2, ~ ARMCD * AVISIT)), by = c("ARMCD", "AVISIT"))
   expect_equal(nrow(e2), 7)
@@ -118,7 +126,7 @@ test_that("offsets, labels, bias_adjust and multivariate bases are said or refus
   data("GasolineYield", package = "betareg")
   g <- GasolineYield
   g$off <- seq(0, 1, length.out = nrow(g))
-  mo <- betareg::betareg(yield ~ batch + temp + offset(off), data = g)
+  mo <- fb(betareg::betareg(yield ~ batch + temp + offset(off), data = g))
   ro <- q(predictmeans(mo, "batch"))
   expect_match(advice(ro)$text[advice(ro)$id == "foreign_basis"], "offset is left out")
   # a transformed response of a quantile regression: no mean/median wording, no bias_adjust advice
@@ -147,4 +155,7 @@ test_that("native classes never use the fallback; a basis that is not linear sto
          dfargs = list(), misc = list())
   }, envir = ns)
   expect_error(predictmeans:::pm_foreign(pseudo), "not linear")
+  # the fallback is not forced on an S4 class
+  expect_error(predictmeans:::pm_foreign(lme4::lmer(Reaction ~ Days + (1 | Subject), lme4::sleepstudy), "emmeans"),
+               "S4")
 })

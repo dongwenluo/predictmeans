@@ -67,6 +67,7 @@ pm_advice_get <- function(x) {
 #'   \code{overdispersion_trials} \tab predictmeans, contrastmeans \tab inner-outer df count binomial trials and the Pearson test of the fit gives p < 0.2 (caution below 0.05): add an observation-level random effect or count rows \cr
 #'   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
 #'   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
+#'   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
 #'   \code{foreign_basis} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a model class without an adapter in predictmeans, handled through emmeans or marginaleffects (\code{?pm_coef}) \cr
 #'   \code{anova_unbalanced_typeI}, \code{_typeII}, \code{_typeIII} \tab anova \tab unbalanced data: what the type tests \cr
 #'   \code{anova_nested_in_data} \tab anova \tab a factor nested in another in the data, without the nesting in the model \cr
@@ -173,10 +174,12 @@ pm_advice_overdisp <- function(model, df, df_cases) {
     "little power). If the trials of a row are not independent (plants in a pot, animals in a pen), ", fix), "note")
 }
 
-pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = NULL, singular = TRUE) {
+pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = NULL, singular = TRUE,
+                             vcov = "model") {
   lim <- pm_advice_limits
   rows <- list()
   rows$foreign <- pm_advice_foreign(model)
+  rows$mmrm_kr <- pm_advice_mmrm_kr(model, user_vcov = !identical(vcov, "model"))
   rows$od <- pm_advice_overdisp(model, df, df_cases)
   if (singular && isTRUE(pm_singular(model))) {
     rows$sing <- pm_advice("singular_fit", paste(
@@ -211,6 +214,15 @@ pm_advice_foreign <- function(model) {
     if (isTRUE(fb$offset)) " The offset is left out (0), as for every class; emmeans adds its mean, so its means differ.",
     if (!is.null(fb$link_unknown)) paste0(" The means are on the '", fb$link_unknown, "' link scale: its inverse is not known, so there is no back-transformation.")),
     "note")
+}
+
+## An mmrm fit with mmrm's default Kenward-Roger covariance (vcov = "Kenward-Roger"), when the SEs use it (no user
+## 'vcov'): against SAS PROC MIXED (test-mmrm-betareg.R) it differs from DDFM=KR, which "Kenward-Roger-Linear" equals.
+pm_advice_mmrm_kr <- function(model, user_vcov = FALSE) {
+  if (user_vcov || !inherits(model, "mmrm") || !identical(model$vcov, "Kenward-Roger")) return(NULL)
+  pm_advice("mmrm_kr_parametrisation", paste(
+    "The SEs use mmrm's default Kenward-Roger covariance, which differs from SAS DDFM=KR; refit with",
+    "vcov = \"Kenward-Roger-Linear\" for the standard adjustment."), "note")
 }
 
 ## Advice for a predictmeans() result. 'v': the flat list of the stages
@@ -288,13 +300,13 @@ pm_means_advice <- function(v, parts) {
   pairs <- parts$pairs
   # only comparisons the user asked for (the pairs table is always there)
   ntests <- if (isTRUE(v$compare) && is.data.frame(pairs) && !is.null(pairs$p.value)) sum(!is.na(pairs$p.value)) else 0
-  rows <- c(rows, pm_advice_common(model, means$df, ntests, s$adjust, "pairs", s$df_cases))
+  rows <- c(rows, pm_advice_common(model, means$df, ntests, s$adjust, "pairs", s$df_cases, vcov = s$vcov))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }
 
 ## Advice for a contrastmeans() result.
-pm_contrast_advice <- function(model, tab, adj, df_cases = NULL) {
+pm_contrast_advice <- function(model, tab, adj, df_cases = NULL, vcov = "model") {
   rows <- list()
   if (!is.null(tab$over) && any(!is.na(tab$over))) {
     rows$over <- pm_advice("contrast_common_cells", paste0(
@@ -302,7 +314,7 @@ pm_contrast_advice <- function(model, tab, adj, df_cases = NULL) {
       paste(utils::head(tab$contrast[!is.na(tab$over)], 5), collapse = ", "), "."), "note")
   }
   rows <- c(rows, pm_advice_common(model, tab$df, if (nrow(tab) > 1) sum(!is.na(tab$p.value)) else 0, adj, "contrasts",
-                                   df_cases))
+                                   df_cases, vcov = vcov))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }
@@ -614,7 +626,7 @@ pm_covariatemeans_advice <- function(x, model) {
   }
   s <- x$settings
   rows <- c(rows, pm_advice_common(model, c(x$means$df, if (is.data.frame(x$pairs)) x$pairs$df), 0, "none", "pairs",
-                                   s$df_cases))
+                                   s$df_cases, vcov = if (is.null(s$vcov)) "model" else s$vcov))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }
@@ -664,7 +676,7 @@ pm_slopes_advice <- function(x, model) {
   }
   pairs <- x$pairs
   rows <- c(rows, pm_advice_common(model, x$slopes$df, if (is.data.frame(pairs)) nrow(pairs) else 0, s$adjust,
-                                   "pairs of slopes", s$df_cases))
+                                   "pairs of slopes", s$df_cases, vcov = s$vcov))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }

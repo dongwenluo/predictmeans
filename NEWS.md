@@ -409,11 +409,19 @@ shows 1.1.1 and 2.0 code side by side.
 * `?pm_coef` says what a new model class gets: means and pairs need `coef()`, `vcov()` and `terms()`;
   `residplot()` and `pm_check()` also `fitted()` and `residuals()` (else they stop and say so); the other
   functions list the classes they handle.
-* Model classes without an adapter (e.g. `betareg`, `rq`, `survreg`, `coxph`, `mmrm`) work in `predictmeans()`,
+* `mmrm` fits (repeated measures) are supported: mmrm's own df for every mean and pair (`df_1d()`) and joint tests
+  (`df_md()`, with the scaled Kenward-Roger F). They equal SAS PROC MIXED for an unstructured covariance and AR(1)
+  with missing values (Satterthwaite; Kenward-Roger with `vcov = "Kenward-Roger-Linear"`); advice
+  `mmrm_kr_parametrisation` when mmrm's default Kenward-Roger covariance is used.
+* `betareg` fits (proportions): the mean model with z tests, means back-transformed to proportions; equal to
+  emmeans. `MASS::glm.nb` is tested against emmeans too.
+* `bias_adjust = TRUE` stops for models without random effects on a link scale (`glm`, `betareg`, ...): the
+  inverse link already gives the mean. Before, `sigma` was applied and the result was labelled a bias-adjusted mean.
+* Other model classes without an adapter (e.g. `rq`, `survreg`, `coxph`, `gee`) work in `predictmeans()`,
   `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()` and `Kmatrix()` through emmeans' linear basis
-  (its df, e.g. Satterthwaite or Kenward-Roger for `mmrm`), else through the derivatives of marginaleffects'
-  link-scale predictions when they are exactly linear. Means equal emmeans' for the same grid (offsets left out);
-  `settings$source` and advice `foreign_basis` say which was used.
+  (with its df), else through the derivatives of marginaleffects' link-scale predictions when they are exactly
+  linear. Means equal emmeans' for the same grid (offsets left out); `settings$source` and advice
+  `foreign_basis` say which was used.
 * New data sets, including `Caschool`, `DataExam5.2`, `copper` and M. P. Wand's examples.
 
 ## Bug fixes
@@ -475,7 +483,8 @@ shows 1.1.1 and 2.0 code side by side.
 * Help pages written with roxygen2; `?advice` lists every advice id.
 * A pkgdown website with worked-example articles: an overview, tree improvement, and adjusted R² for GLMMs
   reproducing Piepho (2023).
-* Article "Other model classes: emmeans and marginaleffects": betareg, mmrm (Satterthwaite and Kenward-Roger df,
-  joint tests), survreg and coxph, and what stops and why.
+* `vignette("predictmeans")` and the README say when to use predictmeans and when emmeans or marginaleffects.
+* Article "Other model classes": mmrm (Satterthwaite and Kenward-Roger df, joint tests, the SAS check), betareg,
+  quantile regression through emmeans, survreg and coxph, and what stops and why.
 
 The full development log of 2.0.0 is in the package source, file `dev/NEWS-2.0-development.md`.

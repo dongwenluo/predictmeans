@@ -120,6 +120,28 @@ Rule no. 1:
 - **Dependencies:** both packages stay in Suggests.
 
 ### Step C: native classes where the inference is better or the audience needs it
+
+Done (2026-11-30), `R/adapter-mmrm-betareg.R`:
+- **mmrm**: `pm_coef`, `pm_vcov`, `pm_contrasts`, `pm_df` methods; df from the fit (`df_1d()` per row, `df_md()` for
+  joint tests with its F statistic: scaled for Kenward-Roger, through `attr(pm_df(joint = TRUE), "stat")` in
+  `pm_inference()`). Another `df_method` warns (a refit is needed). The label names the df method and mmrm's `vcov`.
+  - Checked against SAS PROC MIXED runs already in `dev/sas/`:
+    - Satterthwaite equals `DDFM=SATTERTHWAITE` in every printed value (unstructured 77/77; AR(1) with 5 missing
+      118/118: means, SEs, df, differences, Type 3 F);
+    - `vcov = "Kenward-Roger-Linear"` equals `DDFM=KR` (unstructured, linear in its parameters) and
+      `KR(FIRSTORDER)` (AR(1)), predictmeans' own Kenward-Roger rule.
+  - mmrm's default `vcov = "Kenward-Roger"` differs from SAS even for the unstructured covariance (mean SE 0.678
+    against 0.690 = unadjusted); it depends on mmrm's parametrisation. predictmeans keeps the user's fit and gives
+    advice `mmrm_kr_parametrisation`.
+- **betareg**: the mean model (`coef(model = "mean")`), its link, z tests (`pm_df_rule.betareg()`); with a precision
+  model too, equal to emmeans `mode = "link"` on both scales.
+- **glm.nb**: works through `glm` (z tests), equal to emmeans; a test, no code.
+- **asreml**: not done; needs reference outputs from the maintainer (no licence here).
+
+`pm_foreign(m, source)` forced on a native class puts "pm_foreign" first, so the fallback can still be checked
+against the native code (`test-foreign.R`).
+
+Planned:
 1. **`mmrm`** (repeated measures; Kenward-Roger and Satterthwaite built in): predictmeans takes mmrm's own df and
    covariance. Reference: the SAS PROC MIXED runs in `dev/sas/` (UN, AR(1), CS) and emmeans.
 2. **`betareg`** (proportions): the mean and precision models; the response-scale layer for means on (0, 1). Reference:

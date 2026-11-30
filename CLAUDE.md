@@ -161,6 +161,12 @@ effective**. Check every change against all four before it is done:
 - `semireg()` lme4 GLMM fits: `CovMat` is relative to sigma^2 (`semipred()`
   multiplies by it); lme4's working weights already hold 1/sigma^2, so
   `pm_sr_info(s2 = sigma^2)` divides it back (Gamma, inverse.gaussian).
+- mmrm fits (2026-11-30): predictmeans uses the fit's own df (`df_1d()`, `df_md()`) and covariance, never refits.
+  mmrm's `vcov = "Kenward-Roger-Linear"` equals SAS DDFM=KR / KR(FIRSTORDER) and predictmeans' own KR; its default
+  `"Kenward-Roger"` does not (parametrisation): advice `mmrm_kr_parametrisation` (`R/adapter-mmrm-betareg.R`).
+- Classes without an adapter go through `pm_foreign()` (`R/foreign.R`): emmeans' basis, else default methods,
+  else marginaleffects' exact link Jacobian; labelled (`settings$source`, advice `foreign_basis`), never for a
+  native class.
 - `R/p-adjust.R` decides multiplicity for every front end: families and their
   sizes (`pm_families()`), adjusted p-values (`pm_adjust_p()`) and the
   simultaneous limits that go with them (`pm_adjust_crit()`). In

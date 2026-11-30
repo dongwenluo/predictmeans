@@ -103,8 +103,9 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     d <- mp$df
     if (is.numeric(d) && length(d) == 1 && is.finite(d) && d > 0) d else Inf    # normal-based when unknown
   }
-  # (a pm_df() method: with df_method "auto" only; "residual" keeps the residual df)
-  df0 <- if (identical(df_method, "auto") && is.null(one_df) && !per_row_kr_satt && is.null(io) &&
+  # (a pm_df() method gives the model's own df; df_method = "residual" keeps the residual df, unless the class's
+  # rule says its own df are those (dfm$own: mmrm))
+  df0 <- if ((!identical(df_method, "residual") || isTRUE(dfm$own)) && is.null(one_df) && !per_row_kr_satt && is.null(io) &&
              !identical(df_type, "asymptotic")) {
     tryCatch(pm_df(model, matrix(0, 1, length(mp$coef))), error = function(e) NULL)
   }
@@ -155,9 +156,10 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
       ddf <- if (E > q) 2*E/(E - q) else NA_real_
     } else {
       # a pm_df() method may give the df of the joint test (e.g. mmrm's df_md() through emmeans); else the smallest
+      # (and its own F statistic: mmrm's Kenward-Roger F is scaled)
       dj <- if (custom) tryCatch(pm_df(model, L, joint = TRUE), error = function(e) NULL)
       ddf <- if (length(dj) == 1 && !is.na(dj)) as.numeric(dj) else min(df(L, terms))
-      Fv <- wald(mp$vcov)
+      Fv <- if (length(dj) == 1 && is.numeric(attr(dj, "stat"))) attr(dj, "stat") else wald(mp$vcov)
     }
     if (!is.null(V)) Fv <- wald(mp$vcov)    # the given covariance, with the df of the model's own test
     c(q, ddf, Fv, stats::pf(Fv, q, ddf, lower.tail = FALSE))
@@ -220,6 +222,7 @@ pm_df_method <- function(model, df_method) {
     return(pm_df_rule(model, "auto", kr_info))
   }
   if (identical(df_method, "residual")) {
+    if (inherits(model, "mmrm")) return(pm_df_rule(model, df_method, kr_info))   # the fit's own df (no df.residual())
     if (inherits(model, c("lmerMod", "lme"))) {
       warning("'df_method = \"residual\"' is for models without random effects and GLMMs; use \"containment\". ",
               "Ignored.", call. = FALSE)
