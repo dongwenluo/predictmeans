@@ -475,5 +475,7 @@ shows 1.1.1 and 2.0 code side by side.
 * Help pages written with roxygen2; `?advice` lists every advice id.
 * A pkgdown website with worked-example articles: an overview, tree improvement, and adjusted R² for GLMMs
   reproducing Piepho (2023).
+* Article "Other model classes: emmeans and marginaleffects": betareg, mmrm (Satterthwaite and Kenward-Roger df,
+  joint tests), survreg and coxph, and what stops and why.
 
 The full development log of 2.0.0 is in the package source, file `dev/NEWS-2.0-development.md`.

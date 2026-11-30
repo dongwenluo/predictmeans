@@ -67,6 +67,8 @@ navbar:
         href: articles/ordinal.html
       - text: Spatial analysis of a field trial
         href: articles/spatial.html
+      - text: "Other model classes: emmeans and marginaleffects"
+        href: articles/other-classes.html
     news:
       text: News
       href: news/index.html
@@ -99,6 +101,7 @@ articles:
   - articles/R2-GLMM
   - articles/ordinal
   - articles/spatial
+  - articles/other-classes
 
 reference:
 - title: Predicted means and comparisons

@@ -1,0 +1,133 @@
+---
+title: "Other model classes: emmeans and marginaleffects"
+author: "Dongwen Luo"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 7,
+                      fig.height = 3.5)
+```
+
+```{r setup}
+library(predictmeans)
+library(ggplot2)
+```
+
+predictmeans has its own code for `lm`, `aov`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB`, `gam`,
+`semireg()` fits and the ordinal and categorical models. For any other class, the means functions
+(`predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()`, `Kmatrix()`) take the
+linear basis from another package, chosen once in this order:
+
+| source | when | what predictmeans takes from it |
+|---|---|---|
+| **emmeans** | emmeans supports the class (`betareg`, `rq`, `survreg`, `coxph`, `mmrm`, `gee`, ...) | the design rows for predictmeans' grid, coefficients, covariance, the df of each mean, contrast and joint test, the link |
+| the default methods | `coef()` and `vcov()` work and agree | as for any new class (`?pm_coef`) |
+| **marginaleffects** | it can set the coefficients and predict on the link scale | the derivatives of those predictions, used only when they are exactly linear in the coefficients |
+
+The grid, weights, empty cells, pairs, adjustments, letters and plots are predictmeans' own, so the means equal
+emmeans' for the same grid and weights. Every result says where its basis came from: `settings$source` and the
+advice line `foreign_basis`.
+
+## Proportions: betareg
+
+Gasoline yield, a proportion, for 10 batches of crude oil and the temperature at which all gasoline has
+vaporised (`betareg::GasolineYield`).
+
+```{r}
+library(betareg)
+data("GasolineYield", package = "betareg")
+fit_beta <- betareg(yield ~ batch + temp, data = GasolineYield)
+pm_beta <- predictmeans(fit_beta, "batch", adj = "tukey")
+pm_beta$means[, c("batch", "estimate", "std.error", "response", "response.conf.low", "response.conf.high")]
+pm_beta$settings[c("source", "df_method")]
+advice(pm_beta)$text
+```
+
+The means are on the logit scale of the mean model (emmeans' `mode = "link"`), with the proportions
+(`response`) back-transformed by the inverse link. The tests are z tests: the model has no residual df.
+They equal emmeans':
+
+```{r}
+library(emmeans)
+em <- emmeans(fit_beta, ~ batch, mode = "link")
+all.equal(pm_beta$means$estimate, summary(em)$emmean)
+all.equal(pm_beta$means$response, summary(em, type = "response")$response)
+```
+
+```{r, fig.height = 3.5}
+autoplot(pm_beta, scale = "response")
+```
+
+## Repeated measures: mmrm
+
+FEV1 of patients in two arms over four visits, with an unstructured covariance of the visits within a
+patient (`mmrm::fev_data`). mmrm gives Satterthwaite (default) or Kenward-Roger df; predictmeans uses them for
+every mean, pair and joint test.
+
+```{r}
+library(mmrm)
+fit_mmrm <- mmrm(FEV1 ~ RACE + ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev_data)
+pm_mmrm <- predictmeans(fit_mmrm, "ARMCD:AVISIT", atvar = "AVISIT")
+subset(pm_mmrm$pairs, !is.na(by), c(by, level1, level2, estimate, std.error, df, p.value))   # within each visit
+pm_mmrm$settings$df_method
+```
+
+The treatment differences at all four visits in one joint F test, with mmrm's df for several contrasts
+(`mmrm::df_md()`):
+
+```{r}
+L <- t(sapply(1:4, function(i) replace(numeric(8), c(2 * i - 1, 2 * i), c(-1, 1))))
+contrastmeans(fit_mmrm, "ARMCD:AVISIT", ctrmatrix = L, joint = TRUE)$joint
+```
+
+With `method = "Kenward-Roger"` the covariance is mmrm's adjusted one and the df are Kenward-Roger's:
+
+```{r}
+fit_kr <- mmrm(FEV1 ~ RACE + ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev_data, method = "Kenward-Roger")
+pm_kr <- predictmeans(fit_kr, "ARMCD")
+pm_kr$means[, c("ARMCD", "estimate", "std.error", "df")]
+pm_kr$settings$df_method
+```
+
+## Survival: what the back-transformed values are
+
+For a Weibull `survreg` fit the means are of the linear predictor (log time); back-transformed they are the
+scale of the time distribution, not its mean. For `coxph` there is no intercept, so the back-transformed values
+are hazards relative to the baseline (all covariates at 0, first factor levels). predictmeans names them so and
+never calls them means.
+
+```{r}
+library(survival)
+lung2 <- na.omit(lung[, c("time", "status", "ph.ecog", "age")])
+lung2$ecog <- factor(lung2$ph.ecog)
+lung2$age_c <- lung2$age - 60                    # the baseline: a patient of 60
+pm_cox <- predictmeans(coxph(Surv(time, status) ~ ecog + age_c, data = lung2), "ecog")
+pm_cox$means[, c("ecog", "estimate", "response")]
+pm_cox$settings$back_transform$estimate
+predictmeans(survreg(Surv(time, status) ~ ecog + age_c, data = lung2), "ecog")$settings$back_transform$estimate
+```
+
+## What stops, and why
+
+predictmeans stops with a message when it cannot give a right answer:
+
+- emmeans gives a basis that is not linear in the coefficients (its response-scale modes, e.g. for `zeroinfl`),
+  or one with more rows than the grid (`rq` with several `tau`): fit one model per quantile.
+- Bayesian fits (`brmsfit`, `MCMCglmm`): their means come from posterior draws; use emmeans.
+- `bias_adjust = TRUE` without `sigma`: predictmeans cannot know whether the model is normal on its scale.
+- marginaleffects' link predictions that are not exactly linear, or hold an offset.
+
+```{r, error = TRUE}
+library(quantreg)
+predictmeans(rq(yield ~ batch + temp, data = GasolineYield, tau = c(0.25, 0.75)), "batch")
+```
+
+An offset is left out (set to 0), as for every class, where emmeans adds its mean; the advice line says so.
+Permutation tests, the bootstrap, `varcomp()`, `R2_model()`, `CookD()` and `anova()` still need code for the
+class and say which classes they handle.
+
+## A class neither package supports
+
+Write methods for the adapter generics `pm_coef()`, `pm_vcov()` and `pm_basis()` (and `pm_df()` for df of
+your own); see `?pm_coef` for a worked example. A class with its own methods always uses them, never the
+packages above.

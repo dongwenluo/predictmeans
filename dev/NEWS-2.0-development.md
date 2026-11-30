@@ -3817,3 +3817,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 
   `test-foreign.R` gains cases (1), (2), (3), (4), (5), (7) and (9). The six snapshots are identical without
   `settings$source`.
+* 2026-11-30 (Step B article): `vignettes/articles/other-classes.Rmd` (pkgdown only): how the source is chosen;
+  betareg (= emmeans, response scale, plot); mmrm (within-visit pairs with Satterthwaite df, joint test with
+  `df_md()`, Kenward-Roger fit); survreg/coxph labels; refusals (rqs); own adapter. Rendered with the branch build
+  without chunk errors; listed in `_pkgdown.yml`.
