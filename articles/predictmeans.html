@@ -63,7 +63,7 @@
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
-    <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: emmeans and marginaleffects</a></li>
+    <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
@@ -132,6 +132,86 @@ with what to do; read it with <code>advice(x)</code>, turn it off with
 <strong>Reproducible</strong>: permutation and bootstrap results are
 identical for any <code>ncore</code>.</li>
 </ul>
+</div>
+<div class="section level2">
+<h2 id="predictmeans-emmeans-and-marginaleffects">predictmeans, emmeans and marginaleffects<a class="anchor" aria-label="anchor" href="#predictmeans-emmeans-and-marginaleffects"></a>
+</h2>
+<p>predictmeans has been on CRAN since July 2014, before emmeans (2017;
+its predecessor lsmeans from 2012) and marginaleffects (2021). Version
+2.0 rewrote its inference and checked it against SAS, Genstat and
+emmeans. The three packages agree where they should: for linear and
+standard mixed models with equal weights, predictmeans’ means, SEs and
+pairs equal emmeans’ (checked in the tests).</p>
+<p><strong>Where predictmeans is the better choice: designed experiments
+and mixed models.</strong></p>
+<ul>
+<li>
+<em>Degrees of freedom for mixed models</em>, checked against SAS
+PROC MIXED and Genstat: Kenward–Roger by default for <code>lmer</code>,
+<code>lme</code> and <code>gls</code> (with prior weights and offsets),
+Satterthwaite, containment, between-within, and inner-outer df for
+GLMMs. emmeans takes Kenward–Roger and Satterthwaite from
+pbkrtest/lmerTest for <code>lmer</code> only; marginaleffects uses z
+tests unless told otherwise.</li>
+<li>
+<em>Outputs of designed experiments</em>: LSDs, letters, comparison
+intervals whose overlap matches the test, SED tables, and
+<code>aov</code> with <code>Error()</code> analysed by strata as Genstat
+does, missing plots included.</li>
+<li>
+<em>Unbalanced data</em>: a stated rule for empty cells, aliased
+covariates and factors confounded in the data, each with a warning,
+where emmeans often gives NA.</li>
+<li>
+<em>Permutation and bootstrap inference</em>: Freedman–Lane
+permutations for linear, mixed and generalized mixed models,
+Westfall–Young adjustment, permutation limits.</li>
+<li>
+<em>Smooth curves in mixed models</em>: <code><a href="../reference/semireg.html">semireg()</a></code> and
+<code><a href="../reference/semipred.html">semipred()</a></code> with curves, derivatives and tests of equal
+curves.</li>
+<li>
+<em>Advice from this fit and these data</em> stored in every result,
+and one package for variance components and their tests, heritability,
+R² of mixed models, diagnostics and variograms.</li>
+</ul>
+<p><strong>Where emmeans or marginaleffects is the better
+choice.</strong></p>
+<ul>
+<li>
+<em>Many more model classes.</em> predictmeans has its own code for
+about 20 (see the table below, plus <code>mmrm</code> and
+<code>betareg</code>); others are handled through emmeans’ basis (the
+article <a href="https://dongwenluo.github.io/predictmeans/articles/other-classes.html">Other
+model classes</a>), with means, pairs and contrasts but not permutation
+tests, <code><a href="../reference/varcomp.html">varcomp()</a></code> or R².</li>
+<li>
+<em>Quantities that are not linear in the coefficients</em>:
+marginaleffects gives response-scale contrasts, ratios, average marginal
+effects and counterfactual predictions for any function. predictmeans
+works on the linear predictor and back-transforms (zero-inflated
+<code>glmmTMB</code> means are the exception).</li>
+<li>
+<em>Bayesian fits</em> (<code>brms</code>, <code>rstanarm</code>),
+which predictmeans does not handle.</li>
+<li>
+<em>Contrast syntax</em>: emmeans’ nested contrasts, contrast
+families and <code>regrid</code> are richer.</li>
+<li>
+<em>Fewer dependencies</em>: marginaleffects is light; predictmeans
+imports lme4, nlme, glmmTMB, mgcv and ggplot2.</li>
+</ul>
+<p>Two differences are by design. With nested treatments or missing
+combinations predictmeans averages with equal weights over the
+combinations that exist, where emmeans weights by the nesting or gives
+NA (<code><a href="../articles/missing-cells.html">vignette("missing-cells")</a></code>); and its default df for
+mixed models is Kenward–Roger.</p>
+<p>In short: for field trials, animal and plant experiments and repeated
+measures, predictmeans is the natural default; for observational data,
+non-linear quantities, unusual model classes or Bayesian fits, use
+emmeans or marginaleffects. The packages work together: predictmeans can
+borrow emmeans’ basis, and its numbers can be checked against
+emmeans.</p>
 </div>
 <div class="section level2">
 <h2 id="a-split-plot-experiment">A split-plot experiment<a class="anchor" aria-label="anchor" href="#a-split-plot-experiment"></a>

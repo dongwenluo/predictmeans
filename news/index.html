@@ -41,7 +41,7 @@
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
-    <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: emmeans and marginaleffects</a></li>
+    <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -287,7 +287,13 @@
 <code><a href="../reference/pm_coef.html">pm_coef()</a></code> of an <code>aov</code> fit keeps its aliased coefficients as <code>NA</code>, as for <code>lm</code> and <code>glm</code>; every front end now reads a fit’s coefficients and covariance only through <code><a href="../reference/pm_coef.html">pm_coef()</a></code> and <code><a href="../reference/pm_coef.html">pm_vcov()</a></code>.</li>
 <li>
 <code><a href="../reference/pm_coef.html">?pm_coef</a></code> says what a new model class gets: means and pairs need <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code><a href="https://rdrr.io/r/stats/terms.html" class="external-link">terms()</a></code>; <code><a href="../reference/residplot.html">residplot()</a></code> and <code><a href="../reference/pm_check.html">pm_check()</a></code> also <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code> and <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code> (else they stop and say so); the other functions list the classes they handle.</li>
-<li>Model classes without an adapter (e.g. <code>betareg</code>, <code>rq</code>, <code>survreg</code>, <code>coxph</code>, <code>mmrm</code>) work in <code><a href="../reference/predictmeans.html">predictmeans()</a></code>, <code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>, <code><a href="../reference/covariatemeans.html">covariatemeans()</a></code>, <code><a href="../reference/pm_slopes.html">pm_slopes()</a></code>, <code><a href="../reference/pm_joint.html">pm_joint()</a></code> and <code><a href="../reference/Kmatrix.html">Kmatrix()</a></code> through emmeans’ linear basis (its df, e.g. Satterthwaite or Kenward-Roger for <code>mmrm</code>), else through the derivatives of marginaleffects’ link-scale predictions when they are exactly linear. Means equal emmeans’ for the same grid (offsets left out); <code>settings$source</code> and advice <code>foreign_basis</code> say which was used.</li>
+<li>
+<code>mmrm</code> fits (repeated measures) are supported: mmrm’s own df for every mean and pair (<code><a href="https://openpharma.github.io/mmrm/latest-tag/reference/df_1d.html" class="external-link">df_1d()</a></code>) and joint tests (<code><a href="https://openpharma.github.io/mmrm/latest-tag/reference/df_md.html" class="external-link">df_md()</a></code>, with the scaled Kenward-Roger F). They equal SAS PROC MIXED for an unstructured covariance and AR(1) with missing values (Satterthwaite; Kenward-Roger with <code>vcov = "Kenward-Roger-Linear"</code>); advice <code>mmrm_kr_parametrisation</code> when mmrm’s default Kenward-Roger covariance is used.</li>
+<li>
+<code>betareg</code> fits (proportions): the mean model with z tests, means back-transformed to proportions; equal to emmeans. <code><a href="https://rdrr.io/pkg/MASS/man/glm.nb.html" class="external-link">MASS::glm.nb</a></code> is tested against emmeans too.</li>
+<li>
+<code>bias_adjust = TRUE</code> stops for models without random effects on a link scale (<code>glm</code>, <code>betareg</code>, …): the inverse link already gives the mean. Before, <code>sigma</code> was applied and the result was labelled a bias-adjusted mean.</li>
+<li>Other model classes without an adapter (e.g. <code>rq</code>, <code>survreg</code>, <code>coxph</code>, <code>gee</code>) work in <code><a href="../reference/predictmeans.html">predictmeans()</a></code>, <code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>, <code><a href="../reference/covariatemeans.html">covariatemeans()</a></code>, <code><a href="../reference/pm_slopes.html">pm_slopes()</a></code>, <code><a href="../reference/pm_joint.html">pm_joint()</a></code> and <code><a href="../reference/Kmatrix.html">Kmatrix()</a></code> through emmeans’ linear basis (with its df), else through the derivatives of marginaleffects’ link-scale predictions when they are exactly linear. Means equal emmeans’ for the same grid (offsets left out); <code>settings$source</code> and advice <code>foreign_basis</code> say which was used.</li>
 <li>New data sets, including <code>Caschool</code>, <code>DataExam5.2</code>, <code>copper</code> and M. P. Wand’s examples.</li>
 </ul></div>
 </div>
@@ -330,7 +336,9 @@
 <code><a href="../articles/predictmeans.html">vignette("predictmeans")</a></code> rewritten, with a table of default df by model class.</li>
 <li>Help pages written with roxygen2; <code><a href="../reference/advice.html">?advice</a></code> lists every advice id.</li>
 <li>A pkgdown website with worked-example articles: an overview, tree improvement, and adjusted R² for GLMMs reproducing Piepho (2023).</li>
-<li>Article “Other model classes: emmeans and marginaleffects”: betareg, mmrm (Satterthwaite and Kenward-Roger df, joint tests), survreg and coxph, and what stops and why.</li>
+<li>
+<code><a href="../articles/predictmeans.html">vignette("predictmeans")</a></code> and the README say when to use predictmeans and when emmeans or marginaleffects.</li>
+<li>Article “Other model classes”: mmrm (Satterthwaite and Kenward-Roger df, joint tests, the SAS check), betareg, quantile regression through emmeans, survreg and coxph, and what stops and why.</li>
 </ul><p>The full development log of 2.0.0 is in the package source, file <code>dev/NEWS-2.0-development.md</code>.</p>
 </div>
 </div>

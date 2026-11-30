@@ -41,5 +41,5 @@
   responses](https://dongwenluo.github.io/predictmeans/articles/ordinal.md):
 - [Spatial analysis of a field
   trial](https://dongwenluo.github.io/predictmeans/articles/spatial.md):
-- [Other model classes: emmeans and
-  marginaleffects](https://dongwenluo.github.io/predictmeans/articles/other-classes.md):
+- [Other model classes: mmrm, betareg, and the emmeans / marginaleffects
+  fallback](https://dongwenluo.github.io/predictmeans/articles/other-classes.md):

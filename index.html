@@ -68,7 +68,7 @@
     <li><a class="dropdown-item" href="articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="articles/spatial.html">Spatial analysis of a field trial</a></li>
-    <li><a class="dropdown-item" href="articles/other-classes.html">Other model classes: emmeans and marginaleffects</a></li>
+    <li><a class="dropdown-item" href="articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">News</a></li>
@@ -90,7 +90,7 @@
 <img src="logo.png" class="logo" alt=""><h1 id="predictmeans-">predictmeans <a class="anchor" aria-label="anchor" href="#predictmeans-"></a>
 </h1>
 </div>
-<p>Predicted (least-squares) means, standard errors, LSDs, pairwise comparisons and contrasts for linear, generalized linear and mixed models — <code>aov</code>, <code>lm</code>, <code>glm</code>, <code>gls</code>, <code>lme</code>, <code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code>, <code>gam</code> and semiparametric <code>semireg</code> models — with Kenward–Roger, Satterthwaite or containment degrees of freedom, permutation and bootstrap tests, R² for mixed models and diagnostics.</p>
+<p>Predicted (least-squares) means, standard errors, LSDs, pairwise comparisons and contrasts for linear, generalized linear and mixed models — <code>aov</code>, <code>lm</code>, <code>glm</code>, <code>gls</code>, <code>lme</code>, <code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code>, <code>gam</code>, semiparametric <code>semireg</code>, ordinal and categorical models, <code>mmrm</code> and <code>betareg</code>, and other classes through emmeans — with Kenward–Roger, Satterthwaite or containment degrees of freedom, permutation and bootstrap tests, R² for mixed models and diagnostics. On CRAN since 2014.</p>
 <div class="section level2">
 <h2 id="why-predictmeans">Why predictmeans<a class="anchor" aria-label="anchor" href="#why-predictmeans"></a>
 </h2>
@@ -105,6 +105,8 @@
 <strong>Advice from the data</strong>: one line on what to do when this fit needs it (empty cells, singular fit, small df, …); <code>advice(x)</code> reads it, <code>options(predictmeans.advice = FALSE)</code> turns it off.</li>
 <li>
 <strong>Reproducible</strong>: resampling results are identical for any <code>ncore</code>.</li>
+<li>
+<strong>Compared with emmeans and marginaleffects</strong>: the same means and SEs where they should agree; predictmeans adds checked mixed-model df, LSDs and letters, rules for unbalanced data, permutation tests and smooth curves in mixed models, for designed experiments. emmeans and marginaleffects cover many more model classes, non-linear quantities and Bayesian fits. See “predictmeans, emmeans and marginaleffects” in <code><a href="articles/predictmeans.html">vignette("predictmeans")</a></code>.</li>
 </ul>
 </div>
 <div class="section level2">

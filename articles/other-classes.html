@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Other model classes: emmeans and marginaleffects • predictmeans</title>
+<title>Other model classes: mmrm, betareg, and the emmeans / marginaleffects fallback • predictmeans</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -15,7 +15,7 @@
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
-<meta property="og:title" content="Other model classes: emmeans and marginaleffects">
+<meta property="og:title" content="Other model classes: mmrm, betareg, and the emmeans / marginaleffects fallback">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -63,7 +63,7 @@
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
-    <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: emmeans and marginaleffects</a></li>
+    <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
@@ -85,7 +85,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Other model classes: emmeans and marginaleffects</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Other model classes: mmrm, betareg, and the emmeans / marginaleffects fallback</h1>
                         <h4 data-toc-skip class="author">Dongwen
 Luo</h4>
             
@@ -100,14 +100,15 @@ Luo</h4>
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dongwenluo.github.io/predictmeans/">predictmeans</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></code></pre></div>
 <p>predictmeans has its own code for <code>lm</code>, <code>aov</code>,
-<code>glm</code>, <code>gls</code>, <code>lme</code>, <code>lmer</code>,
-<code>glmer</code>, <code>glmmTMB</code>, <code>gam</code>,
-<code><a href="../reference/semireg.html">semireg()</a></code> fits and the ordinal and categorical models. For
-any other class, the means functions (<code><a href="../reference/predictmeans.html">predictmeans()</a></code>,
-<code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>, <code><a href="../reference/covariatemeans.html">covariatemeans()</a></code>,
-<code><a href="../reference/pm_slopes.html">pm_slopes()</a></code>, <code><a href="../reference/pm_joint.html">pm_joint()</a></code>,
-<code><a href="../reference/Kmatrix.html">Kmatrix()</a></code>) take the linear basis from another package,
-chosen once in this order:</p>
+<code>glm</code> (with <code><a href="https://rdrr.io/pkg/MASS/man/glm.nb.html" class="external-link">MASS::glm.nb</a></code>), <code>gls</code>,
+<code>lme</code>, <code>lmer</code>, <code>glmer</code>,
+<code>glmmTMB</code>, <code>gam</code>, <code><a href="../reference/semireg.html">semireg()</a></code> fits, the
+ordinal and categorical models, <code>mmrm</code> and
+<code>betareg</code>. For any other class, the means functions
+(<code><a href="../reference/predictmeans.html">predictmeans()</a></code>, <code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>,
+<code><a href="../reference/covariatemeans.html">covariatemeans()</a></code>, <code><a href="../reference/pm_slopes.html">pm_slopes()</a></code>,
+<code><a href="../reference/pm_joint.html">pm_joint()</a></code>, <code><a href="../reference/Kmatrix.html">Kmatrix()</a></code>) take the linear basis
+from another package, chosen once in this order:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -122,9 +123,8 @@ chosen once in this order:</p>
 <tbody>
 <tr class="odd">
 <td><strong>emmeans</strong></td>
-<td>emmeans supports the class (<code>betareg</code>, <code>rq</code>,
-<code>survreg</code>, <code>coxph</code>, <code>mmrm</code>,
-<code>gee</code>, …)</td>
+<td>emmeans supports the class (<code>rq</code>, <code>survreg</code>,
+<code>coxph</code>, <code>gee</code>, <code>geeglm</code>, …)</td>
 <td>the design rows for predictmeans’ grid, coefficients, covariance,
 the df of each mean, contrast and joint test, the link</td>
 </tr>
@@ -143,67 +143,20 @@ exactly linear in the coefficients</td>
 </tbody>
 </table>
 <p>The grid, weights, empty cells, pairs, adjustments, letters and plots
-are predictmeans’ own, so the means equal emmeans’ for the same grid and
-weights. Every result says where its basis came from:
-<code>settings$source</code> and the advice line
-<code>foreign_basis</code>.</p>
-<div class="section level2">
-<h2 id="proportions-betareg">Proportions: betareg<a class="anchor" aria-label="anchor" href="#proportions-betareg"></a>
-</h2>
-<p>Gasoline yield, a proportion, for 10 batches of crude oil and the
-temperature at which all gasoline has vaporised
-(<code><a href="https://rdrr.io/pkg/betareg/man/GasolineYield.html" class="external-link">betareg::GasolineYield</a></code>).</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://zeileis.codeberg.page/betareg/" class="external-link">betareg</a></span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"GasolineYield"</span>, package <span class="op">=</span> <span class="st">"betareg"</span><span class="op">)</span></span>
-<span><span class="va">fit_beta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/betareg/man/betareg.html" class="external-link">betareg</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">batch</span> <span class="op">+</span> <span class="va">temp</span>, data <span class="op">=</span> <span class="va">GasolineYield</span><span class="op">)</span></span>
-<span><span class="va">pm_beta</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit_beta</span>, <span class="st">"batch"</span>, adj <span class="op">=</span> <span class="st">"tukey"</span><span class="op">)</span></span>
-<span><span class="va">pm_beta</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"batch"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"response"</span>, <span class="st">"response.conf.low"</span>, <span class="st">"response.conf.high"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">##    batch   estimate  std.error   response response.conf.low response.conf.high</span></span>
-<span><span class="co">## 1      1 -0.7898118 0.05592246 0.31220908        0.28917015         0.33621537</span></span>
-<span><span class="co">## 2      2 -1.1949438 0.07771652 0.23237591        0.20631781         0.26064436</span></span>
-<span><span class="co">## 3      3 -0.9452308 0.07395256 0.27984496        0.25158530         0.30996425</span></span>
-<span><span class="co">## 4      4 -1.4578266 0.06175279 0.18879997        0.17095702         0.20803789</span></span>
-<span><span class="co">## 5      5 -1.3837889 0.06528241 0.20040118        0.18068106         0.22169124</span></span>
-<span><span class="co">## 6      6 -1.4773789 0.06888910 0.18582365        0.16625581         0.20712244</span></span>
-<span><span class="co">## 7      7 -1.9738484 0.07313270 0.12197613        0.10743763         0.13817741</span></span>
-<span><span class="co">## 8      8 -2.0216400 0.07775523 0.11694952        0.10210628         0.13362939</span></span>
-<span><span class="co">## 9      9 -2.1317477 0.09130198 0.10604919        0.09024096         0.12424846</span></span>
-<span><span class="co">## 10    10 -2.5175407 0.08457907 0.07463763        0.06396525         0.08692529</span></span></code></pre>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pm_beta</span><span class="op">$</span><span class="va">settings</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"source"</span>, <span class="st">"df_method"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">## $source</span></span>
-<span><span class="co">## [1] "emmeans"</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## $df_method</span></span>
-<span><span class="co">## [1] "asymptotic (z)"</span></span></code></pre>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/advice.html">advice</a></span><span class="op">(</span><span class="va">pm_beta</span><span class="op">)</span><span class="op">$</span><span class="va">text</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] "Class 'betareg' has no adapter in predictmeans: the means and SEs use emmeans' linear basis (mode = \"link\"); df: asymptotic (z)."</span></span></code></pre>
-<p>The means are on the logit scale of the mean model (emmeans’
-<code>mode = "link"</code>), with the proportions
-(<code>response</code>) back-transformed by the inverse link. The tests
-are z tests: the model has no residual df. They equal emmeans’:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://rvlenth.github.io/emmeans/" class="external-link">emmeans</a></span><span class="op">)</span></span>
-<span><span class="va">em</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rvlenth.github.io/emmeans/reference/emmeans.html" class="external-link">emmeans</a></span><span class="op">(</span><span class="va">fit_beta</span>, <span class="op">~</span> <span class="va">batch</span>, mode <span class="op">=</span> <span class="st">"link"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">pm_beta</span><span class="op">$</span><span class="va">means</span><span class="op">$</span><span class="va">estimate</span>, <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">em</span><span class="op">)</span><span class="op">$</span><span class="va">emmean</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] TRUE</span></span></code></pre>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">pm_beta</span><span class="op">$</span><span class="va">means</span><span class="op">$</span><span class="va">response</span>, <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">em</span>, type <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span><span class="op">$</span><span class="va">response</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] TRUE</span></span></code></pre>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pm_beta</span>, scale <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="other-classes_files/figure-html/unnamed-chunk-4-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
-</div>
+are always predictmeans’ own. Every result says where its basis came
+from: <code>settings$source</code> (<code>"model"</code>,
+<code>"emmeans"</code> or <code>"marginaleffects"</code>) and, for the
+last two, the advice line <code>foreign_basis</code>.</p>
 <div class="section level2">
 <h2 id="repeated-measures-mmrm">Repeated measures: mmrm<a class="anchor" aria-label="anchor" href="#repeated-measures-mmrm"></a>
 </h2>
 <p>FEV1 of patients in two arms over four visits, with an unstructured
 covariance of the visits within a patient (<code><a href="https://openpharma.github.io/mmrm/latest-tag/reference/fev_data.html" class="external-link">mmrm::fev_data</a></code>).
-mmrm gives Satterthwaite (default) or Kenward-Roger df; predictmeans
-uses them for every mean, pair and joint test.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+The df method is chosen when the model is fitted
+(<code>mmrm(method = )</code>); predictmeans uses mmrm’s df for every
+mean and pair (<code><a href="https://openpharma.github.io/mmrm/latest-tag/reference/df_1d.html" class="external-link">mmrm::df_1d()</a></code>) and for joint tests
+(<code><a href="https://openpharma.github.io/mmrm/latest-tag/reference/df_md.html" class="external-link">mmrm::df_md()</a></code>).</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://openpharma.github.io/mmrm/" class="external-link">mmrm</a></span><span class="op">)</span></span>
 <span><span class="va">fit_mmrm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://openpharma.github.io/mmrm/latest-tag/reference/mmrm.html" class="external-link">mmrm</a></span><span class="op">(</span><span class="va">FEV1</span> <span class="op">~</span> <span class="va">RACE</span> <span class="op">+</span> <span class="va">ARMCD</span> <span class="op">*</span> <span class="va">AVISIT</span> <span class="op">+</span> <span class="fu">us</span><span class="op">(</span><span class="va">AVISIT</span> <span class="op">|</span> <span class="va">USUBJID</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">fev_data</span><span class="op">)</span></span>
 <span><span class="va">pm_mmrm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit_mmrm</span>, <span class="st">"ARMCD:AVISIT"</span>, atvar <span class="op">=</span> <span class="st">"AVISIT"</span><span class="op">)</span></span>
@@ -213,28 +166,119 @@ uses them for every mean, pair and joint test.</p>
 <span><span class="co">## 2 VIS2 PBO:VIS2 TRT:VIS2 -3.758183 0.8530774 148.3047 2.011686e-05</span></span>
 <span><span class="co">## 3 VIS3 PBO:VIS3 TRT:VIS3 -3.108025 0.6893227 131.6525 1.426107e-05</span></span>
 <span><span class="co">## 4 VIS4 PBO:VIS4 TRT:VIS4 -4.406501 1.6808180 133.3393 9.767860e-03</span></span></code></pre>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pm_mmrm</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">df_method</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] "Satterthwaite (mmrm, through emmeans)"</span></span></code></pre>
-<p>The treatment differences at all four visits in one joint F test,
-with mmrm’s df for several contrasts (<code><a href="https://openpharma.github.io/mmrm/latest-tag/reference/df_md.html" class="external-link">mmrm::df_md()</a></code>):</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<pre><code><span><span class="co">## [1] "Satterthwaite (mmrm)"</span></span></code></pre>
+<p>The treatment differences at all four visits in one joint F test:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">L</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/replace.html" class="external-link">replace</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">i</span> <span class="op">-</span> <span class="fl">1</span>, <span class="fl">2</span> <span class="op">*</span> <span class="va">i</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/contrastmeans.html">contrastmeans</a></span><span class="op">(</span><span class="va">fit_mmrm</span>, <span class="st">"ARMCD:AVISIT"</span>, ctrmatrix <span class="op">=</span> <span class="va">L</span>, joint <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">joint</span></span></code></pre></div>
 <pre><code><span><span class="co">##   df1      df2  F.ratio     p.value</span></span>
 <span><span class="co">## 1   4 143.6541 28.23314 2.62429e-17</span></span></code></pre>
-<p>With <code>method = "Kenward-Roger"</code> the covariance is mmrm’s
-adjusted one and the df are Kenward-Roger’s:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_kr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://openpharma.github.io/mmrm/latest-tag/reference/mmrm.html" class="external-link">mmrm</a></span><span class="op">(</span><span class="va">FEV1</span> <span class="op">~</span> <span class="va">RACE</span> <span class="op">+</span> <span class="va">ARMCD</span> <span class="op">*</span> <span class="va">AVISIT</span> <span class="op">+</span> <span class="fu">us</span><span class="op">(</span><span class="va">AVISIT</span> <span class="op">|</span> <span class="va">USUBJID</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">fev_data</span>, method <span class="op">=</span> <span class="st">"Kenward-Roger"</span><span class="op">)</span></span>
+<p>These numbers were checked against SAS PROC MIXED
+(<code>tests/testthat/test-mmrm-betareg.R</code>): an unstructured
+covariance and an AR(1) covariance with 5 of 48 values missing give the
+same means, SEs, df and F tests as <code>DDFM=SATTERTHWAITE</code>, all
+77 and 118 printed values.</p>
+<p><strong>Kenward-Roger.</strong> Fit with
+<code>method = "Kenward-Roger", vcov = "Kenward-Roger-Linear"</code>:
+that equals SAS <code>DDFM=KR</code> (and <code>KR(FIRSTORDER)</code>
+for AR(1) and other covariances that are not linear in their
+parameters), the same rule as predictmeans’ own Kenward-Roger for
+<code>lmer</code>, <code>lme</code> and <code>gls</code>. mmrm’s default
+Kenward-Roger covariance depends on how mmrm parametrises the covariance
+(in the SAS check of an unstructured covariance its SEs were smaller
+than the unadjusted ones), and predictmeans says so.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_kr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://openpharma.github.io/mmrm/latest-tag/reference/mmrm.html" class="external-link">mmrm</a></span><span class="op">(</span><span class="va">FEV1</span> <span class="op">~</span> <span class="va">RACE</span> <span class="op">+</span> <span class="va">ARMCD</span> <span class="op">*</span> <span class="va">AVISIT</span> <span class="op">+</span> <span class="fu">us</span><span class="op">(</span><span class="va">AVISIT</span> <span class="op">|</span> <span class="va">USUBJID</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">fev_data</span>,</span>
+<span>               method <span class="op">=</span> <span class="st">"Kenward-Roger"</span>, vcov <span class="op">=</span> <span class="st">"Kenward-Roger-Linear"</span><span class="op">)</span></span>
 <span><span class="va">pm_kr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit_kr</span>, <span class="st">"ARMCD"</span><span class="op">)</span></span>
 <span><span class="va">pm_kr</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ARMCD"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"df"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">##   ARMCD estimate std.error       df</span></span>
-<span><span class="co">## 1   PBO 40.89386 0.4646352 178.9068</span></span>
-<span><span class="co">## 2   TRT 44.65593 0.4686525 158.0614</span></span></code></pre>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<span><span class="co">## 1   PBO 40.89386 0.4696595 178.9068</span></span>
+<span><span class="co">## 2   TRT 44.65593 0.4735666 158.0614</span></span></code></pre>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pm_kr</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">df_method</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] "Kenward-Roger (mmrm, through emmeans)"</span></span></code></pre>
+<pre><code><span><span class="co">## [1] "Kenward-Roger (mmrm, vcov = \"Kenward-Roger-Linear\")"</span></span></code></pre>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_kr_default</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://openpharma.github.io/mmrm/latest-tag/reference/mmrm.html" class="external-link">mmrm</a></span><span class="op">(</span><span class="va">FEV1</span> <span class="op">~</span> <span class="va">RACE</span> <span class="op">+</span> <span class="va">ARMCD</span> <span class="op">*</span> <span class="va">AVISIT</span> <span class="op">+</span> <span class="fu">us</span><span class="op">(</span><span class="va">AVISIT</span> <span class="op">|</span> <span class="va">USUBJID</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">fev_data</span>, method <span class="op">=</span> <span class="st">"Kenward-Roger"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/advice.html">advice</a></span><span class="op">(</span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit_kr_default</span>, <span class="st">"ARMCD"</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">text</span></span></code></pre></div>
+<pre><code><span><span class="co">## [1] "The SEs use mmrm's default Kenward-Roger covariance, which differs from SAS DDFM=KR; refit with vcov = \"Kenward-Roger-Linear\" for the standard adjustment."</span></span></code></pre>
+</div>
+<div class="section level2">
+<h2 id="proportions-betareg">Proportions: betareg<a class="anchor" aria-label="anchor" href="#proportions-betareg"></a>
+</h2>
+<p>Gasoline yield, a proportion, for 10 batches of crude oil and the
+temperature at which all gasoline has vaporised
+(<code><a href="https://rdrr.io/pkg/betareg/man/GasolineYield.html" class="external-link">betareg::GasolineYield</a></code>). The means are of the mean model,
+on its logit scale, with the mean proportions (<code>response</code>)
+back-transformed by the inverse link; a precision model
+(<code>| temp</code>) does not enter the means. The tests are z tests
+(an ML fit with no residual variance), as betareg’s summary and
+emmeans.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://zeileis.codeberg.page/betareg/" class="external-link">betareg</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"GasolineYield"</span>, package <span class="op">=</span> <span class="st">"betareg"</span><span class="op">)</span></span>
+<span><span class="va">fit_beta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/betareg/man/betareg.html" class="external-link">betareg</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">batch</span> <span class="op">+</span> <span class="va">temp</span> <span class="op">|</span> <span class="va">temp</span>, data <span class="op">=</span> <span class="va">GasolineYield</span><span class="op">)</span></span>
+<span><span class="va">pm_beta</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit_beta</span>, <span class="st">"batch"</span>, adj <span class="op">=</span> <span class="st">"tukey"</span><span class="op">)</span></span>
+<span><span class="va">pm_beta</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"batch"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"response"</span>, <span class="st">"response.conf.low"</span>, <span class="st">"response.conf.high"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<pre><code><span><span class="co">##    batch   estimate  std.error   response response.conf.low response.conf.high</span></span>
+<span><span class="co">## 1      1 -0.8809293 0.04815599 0.29298525        0.27382272         0.31291095</span></span>
+<span><span class="co">## 2      2 -1.1856508 0.08091871 0.23403770        0.20681226         0.26365584</span></span>
+<span><span class="co">## 3      3 -0.9175787 0.08027454 0.28545150        0.25446971         0.31859340</span></span>
+<span><span class="co">## 4      4 -1.4528450 0.04913602 0.18956410        0.17520909         0.20480318</span></span>
+<span><span class="co">## 5      5 -1.3287540 0.04925376 0.20936555        0.19383368         0.22579339</span></span>
+<span><span class="co">## 6      6 -1.4634724 0.05221534 0.18793681        0.17281417         0.20405635</span></span>
+<span><span class="co">## 7      7 -1.8606580 0.05443315 0.13462638        0.12267435         0.14754704</span></span>
+<span><span class="co">## 8      8 -1.9183340 0.05620417 0.12804746        0.11624373         0.14085873</span></span>
+<span><span class="co">## 9      9 -2.1234780 0.06008033 0.10683574        0.09610835         0.11860338</span></span>
+<span><span class="co">## 10    10 -2.4829170 0.05629735 0.07706447        0.06957360         0.08528794</span></span></code></pre>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pm_beta</span><span class="op">$</span><span class="va">settings</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"source"</span>, <span class="st">"df_method"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<pre><code><span><span class="co">## $source</span></span>
+<span><span class="co">## [1] "model"</span></span>
+<span><span class="co">## </span></span>
+<span><span class="co">## $df_method</span></span>
+<span><span class="co">## [1] "asymptotic (z)"</span></span></code></pre>
+<p>They equal emmeans’ (<code>mode = "link"</code>):</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://rvlenth.github.io/emmeans/" class="external-link">emmeans</a></span><span class="op">)</span></span>
+<span><span class="va">em</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rvlenth.github.io/emmeans/reference/emmeans.html" class="external-link">emmeans</a></span><span class="op">(</span><span class="va">fit_beta</span>, <span class="op">~</span> <span class="va">batch</span>, mode <span class="op">=</span> <span class="st">"link"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">pm_beta</span><span class="op">$</span><span class="va">means</span><span class="op">$</span><span class="va">estimate</span>, <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">em</span><span class="op">)</span><span class="op">$</span><span class="va">emmean</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">## [1] TRUE</span></span></code></pre>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">pm_beta</span><span class="op">$</span><span class="va">means</span><span class="op">$</span><span class="va">response</span>, <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">em</span>, type <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span><span class="op">$</span><span class="va">response</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">## [1] TRUE</span></span></code></pre>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pm_beta</span>, scale <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="other-classes_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
+</div>
+<div class="section level2">
+<h2 id="through-emmeans-quantile-regression">Through emmeans: quantile regression<a class="anchor" aria-label="anchor" href="#through-emmeans-quantile-regression"></a>
+</h2>
+<p>The median yield of each batch (<code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">quantreg::rq</a></code>,
+<code>tau = 0.5</code>). rq has no adapter in predictmeans, so the basis
+and the df (here one df for all rows, n - p) come from emmeans.</p>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://www.r-project.org" class="external-link">quantreg</a></span><span class="op">)</span></span>
+<span><span class="va">fit_rq</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">batch</span> <span class="op">+</span> <span class="va">temp</span>, data <span class="op">=</span> <span class="va">GasolineYield</span>, tau <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
+<span><span class="va">pm_rq</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit_rq</span>, <span class="st">"batch"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">pm_rq</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"batch"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"df"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">##   batch  estimate   std.error df</span></span>
+<span><span class="co">## 1     1 0.3262578 0.007807313 21</span></span>
+<span><span class="co">## 2     2 0.2420435 0.017534644 21</span></span>
+<span><span class="co">## 3     3 0.2785792 0.009962022 21</span></span>
+<span><span class="co">## 4     4 0.2071150 0.007946153 21</span></span></code></pre>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pm_rq</span><span class="op">$</span><span class="va">settings</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"source"</span>, <span class="st">"df_method"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<pre><code><span><span class="co">## $source</span></span>
+<span><span class="co">## [1] "emmeans"</span></span>
+<span><span class="co">## </span></span>
+<span><span class="co">## $df_method</span></span>
+<span><span class="co">## [1] "emmeans (one df for all rows)"</span></span></code></pre>
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/advice.html">advice</a></span><span class="op">(</span><span class="va">pm_rq</span><span class="op">)</span><span class="op">$</span><span class="va">text</span></span></code></pre></div>
+<pre><code><span><span class="co">## [1] "Class 'rq' has no adapter in predictmeans: the means and SEs use emmeans' linear basis; df: emmeans (one df for all rows)."</span></span></code></pre>
 </div>
 <div class="section level2">
 <h2 id="survival-what-the-back-transformed-values-are">Survival: what the back-transformed values are<a class="anchor" aria-label="anchor" href="#survival-what-the-back-transformed-values-are"></a>
@@ -245,7 +289,7 @@ distribution, not its mean. For <code>coxph</code> there is no
 intercept, so the back-transformed values are hazards relative to the
 baseline (all covariates at 0, first factor levels). predictmeans names
 them so and never calls them means.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/therneau/survival" class="external-link">survival</a></span><span class="op">)</span></span>
 <span><span class="va">lung2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span><span class="op">(</span><span class="va">lung</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"time"</span>, <span class="st">"status"</span>, <span class="st">"ph.ecog"</span>, <span class="st">"age"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">lung2</span><span class="op">$</span><span class="va">ecog</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">lung2</span><span class="op">$</span><span class="va">ph.ecog</span><span class="op">)</span></span>
@@ -257,10 +301,10 @@ them so and never calls them means.</p>
 <span><span class="co">## 2    1 0.38524714 1.469978</span></span>
 <span><span class="co">## 3    2 0.88332556 2.418931</span></span>
 <span><span class="co">## 4    3 2.13385581 8.447376</span></span></code></pre>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pm_cox</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">back_transform</span><span class="op">$</span><span class="va">estimate</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] "hazard relative to the baseline (covariates at 0, first levels)"</span></span></code></pre>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">status</span><span class="op">)</span> <span class="op">~</span> <span class="va">ecog</span> <span class="op">+</span> <span class="va">age_c</span>, data <span class="op">=</span> <span class="va">lung2</span><span class="op">)</span>, <span class="st">"ecog"</span><span class="op">)</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">back_transform</span><span class="op">$</span><span class="va">estimate</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] "inverse link of the linear predictor (the class's own quantity, not always a mean)"</span></span></code></pre>
 </div>
@@ -277,14 +321,14 @@ one model per quantile.</li>
 <li>Bayesian fits (<code>brmsfit</code>, <code>MCMCglmm</code>): their
 means come from posterior draws; use emmeans.</li>
 <li>
-<code>bias_adjust = TRUE</code> without <code>sigma</code>:
-predictmeans cannot know whether the model is normal on its scale.</li>
+<code>bias_adjust = TRUE</code> without <code>sigma</code> for a
+class without an adapter: predictmeans cannot know whether the model is
+normal on its scale.</li>
 <li>marginaleffects’ link predictions that are not exactly linear, or
 hold an offset.</li>
 </ul>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://www.r-project.org" class="external-link">quantreg</a></span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">batch</span> <span class="op">+</span> <span class="va">temp</span>, data <span class="op">=</span> <span class="va">GasolineYield</span>, tau <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.75</span><span class="op">)</span><span class="op">)</span>, <span class="st">"batch"</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">batch</span> <span class="op">+</span> <span class="va">temp</span>, data <span class="op">=</span> <span class="va">GasolineYield</span>, tau <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.75</span><span class="op">)</span><span class="op">)</span>, <span class="st">"batch"</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
 <span><span class="co">## <span style="color: #BBBB00;">!</span> For class 'rqs', emmeans' basis has 64 rows for 32 grid rows (a multivariate fit, e.g. several quantiles or responses): fit one model per response.</span></span></code></pre>
 <p>An offset is left out (set to 0), as for every class, where emmeans

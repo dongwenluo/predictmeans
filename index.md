@@ -3,9 +3,11 @@
 Predicted (least-squares) means, standard errors, LSDs, pairwise
 comparisons and contrasts for linear, generalized linear and mixed
 models — `aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB`,
-`gam` and semiparametric `semireg` models — with Kenward–Roger,
+`gam`, semiparametric `semireg`, ordinal and categorical models, `mmrm`
+and `betareg`, and other classes through emmeans — with Kenward–Roger,
 Satterthwaite or containment degrees of freedom, permutation and
-bootstrap tests, R² for mixed models and diagnostics.
+bootstrap tests, R² for mixed models and diagnostics. On CRAN since
+2014.
 
 ## Why predictmeans
 
@@ -23,6 +25,13 @@ bootstrap tests, R² for mixed models and diagnostics.
   it (empty cells, singular fit, small df, …); `advice(x)` reads it,
   `options(predictmeans.advice = FALSE)` turns it off.
 - **Reproducible**: resampling results are identical for any `ncore`.
+- **Compared with emmeans and marginaleffects**: the same means and SEs
+  where they should agree; predictmeans adds checked mixed-model df,
+  LSDs and letters, rules for unbalanced data, permutation tests and
+  smooth curves in mixed models, for designed experiments. emmeans and
+  marginaleffects cover many more model classes, non-linear quantities
+  and Bayesian fits. See “predictmeans, emmeans and marginaleffects” in
+  [`vignette("predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/predictmeans.md).
 
 ## Workflow
 

@@ -49,7 +49,7 @@ corresponding generic only; nothing inside predictmeans needs to change."><meta 
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
-    <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: emmeans and marginaleffects</a></li>
+    <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -178,14 +178,15 @@ its call (<code><a href="https://rdrr.io/r/stats/update.html" class="external-li
     <h2 id="classes-without-an-adapter-emmeans-marginaleffects-">Classes without an adapter (emmeans, marginaleffects)<a class="anchor" aria-label="anchor" href="#classes-without-an-adapter-emmeans-marginaleffects-"></a></h2>
 
 
-<p>For a class that predictmeans has no code for and that has no methods for these generics, the means functions
-take the linear basis from another package, chosen once in this order:</p><ol><li><p><span class="pkg">emmeans</span>, when it supports the class (<code>emm_basis()</code>; for example <code>betareg</code>, <code>rq</code>,
-  <code>survreg</code>, <code>coxph</code>, <code>mmrm</code>): its design rows for predictmeans' own grid, coefficients,
-  covariance, df of each mean and contrast (e.g. Satterthwaite for <code>mmrm</code>) and link. <code>betareg</code> uses
-  the mean model's link (<code>mode = "link"</code>). A basis that is not linear in the coefficients (emmeans'
+<p><code>mmrm</code> (df from the fit: <code><a href="https://openpharma.github.io/mmrm/latest-tag/reference/df_1d.html" class="external-link">mmrm::df_1d()</a></code>, <code>df_md()</code>) and <code>betareg</code> (the mean model, z
+tests) have adapters in predictmeans; <code><a href="https://rdrr.io/pkg/MASS/man/glm.nb.html" class="external-link">MASS::glm.nb</a></code> works as a <code>glm</code>. For a class that predictmeans
+has no code for and that has no methods for these generics, the means functions take the linear basis from
+another package, chosen once in this order:</p><ol><li><p><span class="pkg">emmeans</span>, when it supports the class (<code>emm_basis()</code>; for example <code>rq</code>, <code>survreg</code>,
+  <code>coxph</code>, <code>gee</code>): its design rows for predictmeans' own grid, coefficients, covariance, df of each
+  mean and contrast, and link. A basis that is not linear in the coefficients (emmeans'
   response-scale modes, e.g. of <code>zeroinfl</code>), a multivariate basis (<code>rq</code> with several <code>tau</code>) and
   fits summarised by posterior draws (<code>brmsfit</code>, <code>MCMCglmm</code>) stop with a message. A joint F test takes
-  the class's df for several rows when emmeans has them (<code>mmrm</code>: <code>df_md()</code>), else the smallest df.</p></li>
+  the class's df for several rows when emmeans has them, else the smallest df.</p></li>
 <li><p>the default methods above, when <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> agree in size (as before).</p></li>
 <li><p><span class="pkg">marginaleffects</span>: the basis is the derivative of its link-scale predictions with respect to the
   coefficients, used only when those predictions are exactly linear in them (checked on every grid; an offset

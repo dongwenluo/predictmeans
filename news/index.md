@@ -848,8 +848,26 @@ shows 1.1.1 and 2.0 code side by side.
   also [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) and
   [`residuals()`](https://rdrr.io/r/stats/residuals.html) (else they
   stop and say so); the other functions list the classes they handle.
-- Model classes without an adapter (e.g. `betareg`, `rq`, `survreg`,
-  `coxph`, `mmrm`) work in
+- `mmrm` fits (repeated measures) are supported: mmrm’s own df for every
+  mean and pair
+  ([`df_1d()`](https://openpharma.github.io/mmrm/latest-tag/reference/df_1d.html))
+  and joint tests
+  ([`df_md()`](https://openpharma.github.io/mmrm/latest-tag/reference/df_md.html),
+  with the scaled Kenward-Roger F). They equal SAS PROC MIXED for an
+  unstructured covariance and AR(1) with missing values (Satterthwaite;
+  Kenward-Roger with `vcov = "Kenward-Roger-Linear"`); advice
+  `mmrm_kr_parametrisation` when mmrm’s default Kenward-Roger covariance
+  is used.
+- `betareg` fits (proportions): the mean model with z tests, means
+  back-transformed to proportions; equal to emmeans.
+  [`MASS::glm.nb`](https://rdrr.io/pkg/MASS/man/glm.nb.html) is tested
+  against emmeans too.
+- `bias_adjust = TRUE` stops for models without random effects on a link
+  scale (`glm`, `betareg`, …): the inverse link already gives the mean.
+  Before, `sigma` was applied and the result was labelled a
+  bias-adjusted mean.
+- Other model classes without an adapter (e.g. `rq`, `survreg`, `coxph`,
+  `gee`) work in
   [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
   [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md),
   [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
@@ -857,11 +875,10 @@ shows 1.1.1 and 2.0 code side by side.
   [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
   and
   [`Kmatrix()`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md)
-  through emmeans’ linear basis (its df, e.g. Satterthwaite or
-  Kenward-Roger for `mmrm`), else through the derivatives of
-  marginaleffects’ link-scale predictions when they are exactly linear.
-  Means equal emmeans’ for the same grid (offsets left out);
-  `settings$source` and advice `foreign_basis` say which was used.
+  through emmeans’ linear basis (with its df), else through the
+  derivatives of marginaleffects’ link-scale predictions when they are
+  exactly linear. Means equal emmeans’ for the same grid (offsets left
+  out); `settings$source` and advice `foreign_basis` say which was used.
 - New data sets, including `Caschool`, `DataExam5.2`, `copper` and M. P.
   Wand’s examples.
 
@@ -1008,9 +1025,12 @@ shows 1.1.1 and 2.0 code side by side.
   lists every advice id.
 - A pkgdown website with worked-example articles: an overview, tree
   improvement, and adjusted R² for GLMMs reproducing Piepho (2023).
-- Article “Other model classes: emmeans and marginaleffects”: betareg,
-  mmrm (Satterthwaite and Kenward-Roger df, joint tests), survreg and
-  coxph, and what stops and why.
+- [`vignette("predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/predictmeans.md)
+  and the README say when to use predictmeans and when emmeans or
+  marginaleffects.
+- Article “Other model classes”: mmrm (Satterthwaite and Kenward-Roger
+  df, joint tests, the SAS check), betareg, quantile regression through
+  emmeans, survreg and coxph, and what stops and why.
 
 The full development log of 2.0.0 is in the package source, file
 `dev/NEWS-2.0-development.md`.
