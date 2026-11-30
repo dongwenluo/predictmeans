@@ -47,7 +47,7 @@ Done:
 - A-a: `pm_varcomp_fit()`'s class ladder is the internal generic `pm_vc_by_class()`. Snapshots diag and semireg are
   identical at tolerance 0.
 - A-b: `pm_r2_piepho()`'s class branches are the internal generic `pm_r2_mixed_parts()` (merMod, glmmTMB).
-- A-c: `permmodels()`'s class rules are `pm_perm_statistic()` and `pm_perm_raw_check()`.
+- A-c: `permmodels()`'s class rules are `pm_perm_statistic()` and `pm_perm_check()` (by scheme).
 - A-d: `pm_resid_data()` is a generic (class responses refused, aovlist by strata), with `pm_resid_kind()` for the
   residual type.
 - A-e: `pm_coef_table()` and the bootstrap parts of the variance tests (`pm_vc_boot_parts_fit()`) are generics.

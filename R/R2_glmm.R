@@ -14,10 +14,11 @@ pm_r2_mixed_parts.default <- function(model) {
 }
 ## The weight of the residual variance on the link scale: 1/latent variance
 ## for 0/1 binomial data (logit, probit, cloglog), else 'other'.
+## (a link without a fixed latent variance, e.g. cauchit, also takes 'other':
+## before 2026-11-30 it gave no weight, so a residual variance of 0 and R2 100%)
 pm_r2_binary_weight <- function(family_n, link_n, yobs, other) {
-  if (family_n == "binomial" && all(yobs %in% c(0, 1))) {
-    switch(link_n, "logit" = 3/(pi^2), "probit" = 1, "cloglog" = 6/(pi^2))
-  } else other()
+  lv <- if (family_n == "binomial" && all(yobs %in% c(0, 1))) pm_r2_latent_var(link_n)
+  if (!is.null(lv)) 1/lv else other()
 }
 #' @exportS3Method NULL
 pm_r2_mixed_parts.merMod <- function(model) {
@@ -50,7 +51,8 @@ pm_r2_mixed_parts.glmmTMB <- function(model) {
   yobs <- if (family_n == "binomial") unique(tmbf$data.tmb$yobs)
   Z <- getME(model, "Z")
   re <- pm_re_terms(model)
-  binary <- family_n == "binomial" && all(yobs %in% c(0, 1))
+  # (0/1 data with a link that has a fixed latent variance; any other link: the working variance)
+  binary <- family_n == "binomial" && all(yobs %in% c(0, 1)) && !is.null(pm_r2_latent_var(link_n))
   prior_weight <- if (family_n == "gaussian") tmbf$data.tmb$weights else
     pm_r2_binary_weight(family_n, link_n, yobs, function() {
       family_fun <- model$modelInfo$family
@@ -237,8 +239,8 @@ pm_r2_model <- function(model, method, over_disp) {
   fam <- if (inherits(model, "lmerMod")) list(family = "gaussian", link = "identity") else stats::family(model)
   var_obs <- if (identical(fam$family, "gaussian")) {
     stats::sigma(model)^2
-  } else if (identical(fam$family, "binomial") && fam$link %in% c("logit", "probit", "cloglog")) {
-    switch(fam$link, logit = pi^2/3, probit = 1, cloglog = pi^2/6)
+  } else if (identical(fam$family, "binomial") && !is.null(pm_r2_latent_var(fam$link))) {
+    pm_r2_latent_var(fam$link)
   } else {
     stop("method = \"nakagawa\" is available for gaussian and binomial models; use method = \"piepho\".", call. = FALSE)
   }

@@ -319,6 +319,8 @@ shows 1.1.1 and 2.0 code side by side.
 * `se_ranef()` for `lmer`, `glmer`, `glmmTMB`, `lme` and `semireg` fits, with any covariance structure; checked
   against SAS PROC MIXED; `predict = TRUE` adds the fixed part to each BLUP.
 * `R2_model()` with `method = "piepho"` or `"nakagawa"`, for every model class; reproduces Piepho (2023).
+* `R2_model()` of 0/1 binomial models with a link other than logit, probit or cloglog (e.g. cauchit) uses the
+  working variance; it reported a residual variance of 0 (R2 100%).
 
 ### Permutation and bootstrap
 

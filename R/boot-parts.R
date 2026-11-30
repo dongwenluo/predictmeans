@@ -16,7 +16,7 @@
 ## refit = function(y) -> fitted model, packages). null = FALSE: simulate
 ## from the model itself (residvariogram()); null_fit is then the model.
 pm_boot_parts <- function(model, null = TRUE) {
-  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+  quiet <- pm_quiet
   ff <- stats::formula(model)
   lhs <- paste(deparse(ff[[2]]), collapse = "")
   # random terms as written (a glmmTMB ar1() term stays ar1(), not unstructured)

@@ -252,7 +252,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
     if (ts_given && test_statistic != "F")
       message("test_statistic = \"", test_statistic, "\" is used only with method = \"raw\"; ",
               "Freedman-Lane permutes F (or t) statistics.")
-    if (class(model)[1] == "aovlist") pm_perm_raw_check(model)
+    pm_perm_check(model, "freedman-lane")
     return(pm_perm_fl(model, nperm, type, exact, seed, perms, refit, ncore))
   }
   asked <- test_statistic
@@ -263,7 +263,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   if (ts_given && test_statistic != asked)
     message("test_statistic = \"", asked, "\" is not available here; \"", test_statistic, "\" is used (",
             if (type %in% c("I", "1")) "Type I tests are F tests" else st$why, ").")
-  pm_perm_raw_check(model)
+  pm_perm_check(model, "raw")
 
   # each class sets the permutation indices, a function that refits to the
   # k-th permuted data set and returns its statistics (NULL if the refit
@@ -468,7 +468,7 @@ pm_perm_raw.lmerMod <- function(model, data, seed, perms, nperm, type, test_stat
 ## ('why' explains a statistic other than the one asked for).
 pm_perm_statistic <- function(model, stat) UseMethod("pm_perm_statistic")
 #' @exportS3Method NULL
-pm_perm_statistic.default <- function(model, stat) list(stat = stat, why = "glm tests are LR, Wald or F")
+pm_perm_statistic.default <- function(model, stat) list(stat = stat, why = NULL)
 #' @exportS3Method NULL
 pm_perm_statistic.glm <- function(model, stat) {
   list(stat = if (stat %in% c("LR", "Wald", "F")) stat else "LR", why = "glm tests are LR, Wald or F")
@@ -478,19 +478,23 @@ pm_perm_statistic.lme <- function(model, stat) list(stat = "Chisq", why = "gls/l
 #' @exportS3Method NULL
 pm_perm_statistic.gls <- pm_perm_statistic.lme
 
-## Classes permmodels() refuses for the scheme asked (the default passes).
-pm_perm_raw_check <- function(model) UseMethod("pm_perm_raw_check")
+## Classes permmodels() refuses, by scheme ("raw" or "freedman-lane"; the
+## default passes).
+pm_perm_check <- function(model, method) UseMethod("pm_perm_check")
 #' @exportS3Method NULL
-pm_perm_raw_check.default <- function(model) invisible(NULL)
+pm_perm_check.default <- function(model, method) invisible(NULL)
 #' @exportS3Method NULL
-pm_perm_raw_check.aovlist <- function(model) {
+pm_perm_check.aovlist <- function(model, method) {
   stop("permmodels() does not handle aov models with Error(): fit the error strata as random effects (lmer or ",
        "lme) instead.", call. = FALSE)
 }
 #' @exportS3Method NULL
-pm_perm_raw_check.glmerMod <- function(model) {
-  stop("For glmer and glmmTMB models use method = \"freedman-lane\" (permutations on the working scale).",
-       call. = FALSE)
+pm_perm_check.glmerMod <- function(model, method) {
+  if (identical(method, "raw")) {
+    stop("For glmer and glmmTMB models use method = \"freedman-lane\" (permutations on the working scale).",
+         call. = FALSE)
+  }
+  invisible(NULL)
 }
 #' @exportS3Method NULL
-pm_perm_raw_check.glmmTMB <- pm_perm_raw_check.glmerMod
+pm_perm_check.glmmTMB <- pm_perm_check.glmerMod

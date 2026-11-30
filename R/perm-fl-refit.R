@@ -25,7 +25,7 @@ pm_lmm_parts <- function(model) UseMethod("pm_lmm_parts")
 #' @exportS3Method NULL
 pm_lmm_parts.lmerMod <- function(model) {
   ctl <- lme4::lmerControl(calc.derivs = FALSE, check.conv.singular = "ignore")
-  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+  quiet <- pm_quiet
   resp <- model@resp
   X <- as.matrix(lme4::getME(model, "X"))
   y <- resp$y - resp$offset
@@ -55,7 +55,7 @@ pm_lmm_parts.lmerMod <- function(model) {
 #' @exportS3Method NULL
 pm_lmm_parts.default <- function(model) {
   ctl <- lme4::lmerControl(calc.derivs = FALSE, check.conv.singular = "ignore")
-  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+  quiet <- pm_quiet
 
   # lme and gls
   d <- as.data.frame(pm_get_data(model))

@@ -15,10 +15,13 @@
 ##   R2_model()          pm_r2_parts() (R/r2-classes.R), pm_r2_mixed_parts() (R/R2_glmm.R)
 ##   varcomp()           pm_vc_by_class() (R/varcomp.R), pm_vc_boot_parts_fit() (R/vc-test.R)
 ##   se_ranef()          pm_ranef_cov() (R/ranef-cov.R)
-##   permmodels()        pm_perm_raw(), pm_perm_statistic(), pm_perm_raw_check() (R/permmodels.R),
+##   permmodels()        pm_perm_raw(), pm_perm_statistic(), pm_perm_check() (R/permmodels.R),
 ##                       pm_fl_design() (R/perm-fl.R), pm_lmm_parts() (R/perm-fl-refit.R)
 ##   bootmodels()        pm_boot_fit(), pm_coef_table() (R/boot-parts.R)
 ##   CookD()             pm_cookd_setup() (R/CookD.R)
+##   frequency weights   pm_freq_w() (R/Kmatrix.R)
+## Still decided by class in place: anova() (R/anova.R), pm_check(), and some
+## option checks of pm_setup() and pm_model_info().
 
 #' Supporting a New Model Class
 #'
@@ -69,8 +72,10 @@
 #'   \code{residuals()} methods (residuals divided by their SD); without them they stop and say so.}
 #'   \item{The rest}{\code{anova()}, \code{CookD()}, \code{R2_model()}, \code{varcomp()}, \code{se_ranef()},
 #'   \code{permmodels()} and \code{bootmodels()} have their own code for the classes they list, and stop with
-#'   that list for any other class. That code is held in internal generics, one method per class (listed at the
-#'   top of the package's \file{R/adapter.R}), so extending them to a new class means adding methods there.}
+#'   that list for any other class. For package developers: most of that code is held in internal generics, one
+#'   method per class (\code{pm_vc_by_class()}, \code{pm_r2_parts()}, \code{pm_resid_data()}, ...; not exported), so
+#'   a new class is added there in the package's own code; \code{anova()}, \code{pm_check()} and some option checks
+#'   still decide by class directly.}
 #' }
 #' @param model A fitted model.
 #' @param newdata A data frame of predictor values (the reference grid).

@@ -92,7 +92,7 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
                                           look = look, status = if (look) "!" else if (info) "i" else "OK",
                                           note = note, stringsAsFactors = FALSE)
   }
-  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+  quiet <- pm_quiet
   d <- quiet(pm_resid_data(model))
   r <- d$resid
   ok <- is.finite(r)

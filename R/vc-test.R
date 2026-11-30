@@ -206,7 +206,7 @@ pm_vc_replace_fun <- function(i, new) {
 ## leave out). Returns the fit: merMod, glmmTMB, or lm/glm when no random
 ## term is left (an lm wrapped to give the REML log-likelihood of a REML fit).
 pm_vc_refit <- function(model, info, txt, drop_block = NULL, whole = FALSE) {
-  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+  quiet <- pm_quiet
   if (info$engine == "semireg") return(pm_sr_refit(model, drop = drop_block, random = txt, whole = whole))
   fit <- info$fit
   f <- info$formula
@@ -443,7 +443,7 @@ pm_vc_boot_parts_fit.default <- function(m, tmbf) {
 }
 #' @exportS3Method NULL
 pm_vc_boot_parts_fit.merMod <- function(m, tmbf) {
-  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+  quiet <- pm_quiet
   X <- lme4::getME(m, "X")
   Z <- lme4::getME(m, "Z")
   Lam <- lme4::getME(m, "Lambda")
@@ -470,7 +470,7 @@ pm_vc_boot_parts_fit.merMod <- function(m, tmbf) {
 }
 #' @exportS3Method NULL
 pm_vc_boot_parts_fit.glmmTMB <- function(m, tmbf) {
-  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+  quiet <- pm_quiet
   if (is.null(tmbf)) {
     cl <- stats::getCall(m)
     cl$doFit <- FALSE
@@ -508,7 +508,7 @@ pm_vc_boot_parts_fit.pm_lm_reml <- function(m, tmbf) {
 }
 #' @exportS3Method NULL
 pm_vc_boot_parts_fit.glm <- function(m, tmbf) {
-  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+  quiet <- pm_quiet
   X <- stats::model.matrix(m)
   w <- stats::weights(m, type = "prior")
   off <- if (is.null(m$offset)) rep(0, nrow(X)) else m$offset

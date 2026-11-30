@@ -72,8 +72,10 @@ its call (\code{getCall()}) or a \code{pm_data()} method so that the data can be
   \code{residuals()} methods (residuals divided by their SD); without them they stop and say so.}
   \item{The rest}{\code{anova()}, \code{CookD()}, \code{R2_model()}, \code{varcomp()}, \code{se_ranef()},
   \code{permmodels()} and \code{bootmodels()} have their own code for the classes they list, and stop with
-  that list for any other class. That code is held in internal generics, one method per class (listed at the
-  top of the package's \file{R/adapter.R}), so extending them to a new class means adding methods there.}
+  that list for any other class. For package developers: most of that code is held in internal generics, one
+  method per class (\code{pm_vc_by_class()}, \code{pm_r2_parts()}, \code{pm_resid_data()}, ...; not exported), so
+  a new class is added there in the package's own code; \code{anova()}, \code{pm_check()} and some option checks
+  still decide by class directly.}
 }
 }
 

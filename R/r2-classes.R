@@ -60,13 +60,20 @@ pm_r2_parts.lm <- function(model) {
        tr_resid = pm_trP_diag(if (is.null(w)) s2 else s2/w[keep], sum(keep)))
 }
 
-## The latent-scale variance of a binary response (as pm_r2_piepho()); for
-## other links, and other responses, the working variance.
+## The variance of the latent distribution of a 0/1 response: pi^2/3
+## (logistic, logit link), 1 (normal, probit), pi^2/6 (extreme value, cloglog);
+## NULL for any other link, which has no such fixed variance (the callers then
+## use the working variance). The one place for this rule (R2_model() of every
+## class, both methods).
+pm_r2_latent_var <- function(link) {
+  switch(link, logit = pi^2/3, probit = 1, cloglog = pi^2/6, NULL)
+}
+
+## The residual variance of a binary response on the latent scale; for other
+## links, and other responses, the working variance.
 pm_r2_resvar <- function(wk) {
-  if (wk$binary && wk$link %in% c("logit", "probit", "cloglog")) {
-    return(switch(wk$link, logit = pi^2/3, probit = 1, cloglog = pi^2/6))
-  }
-  wk$resvar
+  lv <- if (wk$binary) pm_r2_latent_var(wk$link)
+  if (!is.null(lv)) lv else wk$resvar
 }
 
 #' @exportS3Method NULL

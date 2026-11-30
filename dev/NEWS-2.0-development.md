@@ -3770,3 +3770,12 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 * 2026-11-30 (Step A7): the internal generics that hold class code are listed in the header of `R/adapter.R`;
   `?pm_coef` ("What a new class gets") points to them. Step A ends: `inherits()` calls 323 -> 290, the remaining
   ladders 3-6 branches each. No change in output (six snapshots identical at tolerance 0 through A-a to A-e).
+* 2026-11-30 (Step A Rule no. 1 review, 6 findings, all fixed): (1) `R2_model()` (piepho) of 0/1 binomial
+  lmer/glmer/glmmTMB fits with a link without a fixed latent variance (cauchit, log): the binary weight was NULL, so
+  the residual variance 0 and R2 100% (pre-existing); now the working variance, as `pm_r2_resvar()` did for glm
+  (cauchit glmer: 100% -> 8.6%). (2) One rule `pm_r2_latent_var()` (pi^2/3, 1, pi^2/6 or NULL) for piepho (mixed and
+  other classes) and nakagawa. (3) `?pm_coef` says the class generics are internal and that anova(), pm_check() and
+  some option checks still decide by class; the map in R/adapter.R adds `pm_freq_w()` and lists those. (4)
+  `pm_perm_check(model, method)`: aovlist refused for both schemes, glmer/glmmTMB for raw only (no caller guard);
+  the default "why" text is NULL. (5) `test-class-refusals.R`: the moved refusals and the cauchit R2. (6) One
+  `pm_quiet()` for the 11 local copies. Snapshots perm, diag, semireg identical at tolerance 0.
