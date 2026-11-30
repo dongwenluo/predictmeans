@@ -3850,3 +3850,17 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   - (7) the fallback is not forced on S4 classes.
 
   Tests in `test-mmrm-betareg.R`, `test-foreign.R`.
+* 2026-11-30 (spatial article review):
+  - `residvariogram()` draws its plot, so the article's extra `autoplot()` calls drew each variogram twice; now one
+    call each, with `autoplot(v)` / `type = "surface"` named in the text.
+  - Section 4 and `dev/sim-spatial-models.R` simulate with phi_row 0.84, phi_col 0.9 (maintainer). 100 trials,
+    all fitted:
+    - blocks 0.364 / 0.378 / 0.959;
+    - AR1 x AR1 0.186 / 0.184 / 0.946;
+    - pspline2d 0.198 / 0.196 / 0.946;
+    - pspline2d + AR1 x AR1 (propto) 0.188 / 0.182 / 0.941, 96 positive-definite Hessians.
+  - The first run lost 4 data sets to a bug: `pm_sr_satt_ddf_tmb()` failed in `eigen()` when glmmTMB's covariance
+    had NaN (Hessian not positive definite); now NA df (z, labelled), test in `test-semireg-covstruct.R`. The
+    script guards each `predictmeans()` and counts fits with limits.
+  - Wording of sections 1-4 made more logical: a roadmap; fitted phi quoted; block SED 1.08 as in the table. Every
+    quoted number was checked against a render.

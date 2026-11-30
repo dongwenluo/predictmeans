@@ -4,7 +4,12 @@
 ## set. For each model: the RMSE of the 300 estimated variety differences against the truth, the root mean
 ## squared SED (the precision the model claims) and the coverage of the 95% limits of the differences.
 ##   Rscript dev/sim-spatial-models.R [nsim] [out.rds]
-## Results: see the end of the run (filled in below after each run).
+## Results (2026-11-30, 100 data sets, all fitted; error / root mean SED^2 / coverage, Monte Carlo SE of each
+## coverage 0.003-0.004):
+##   blocks 0.364 / 0.378 / 0.959; AR1 x AR1 + nugget (gls) 0.186 / 0.184 / 0.946;
+##   pspline2d + (1|row) + (1|col) 0.198 / 0.196 / 0.946; pspline2d + AR1 x AR1 by propto() with the gls phi
+##   0.188 / 0.182 / 0.941 (96 of 100 with a positive-definite Hessian; the other 4 give z tests).
+##   (phi 0.6/0.4 before 2026-11-30: errors 0.46 / 0.32 / 0.36 / 0.32, coverages 0.936-0.955.)
 suppressMessages(pkgload::load_all(".", quiet = TRUE)); library(nlme)
 d0 <- read.csv(system.file("extdata", "slatehall.csv", package = "predictmeans"))
 d0$variety <- factor(d0$variety); d0$rep <- factor(d0$replicates); d0$rowf <- factor(d0$fieldrow); d0$colf <- factor(d0$fieldcolumn)
