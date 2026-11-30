@@ -130,8 +130,9 @@ as SAS PROC PHREG and LIFEREG; the results equal SAS on the same data (`tests/te
 
 ```{r}
 library(survival)
-lung2 <- na.omit(lung[, c("time", "status", "ph.ecog", "age", "inst")])
+lung2 <- na.omit(lung[, c("time", "status", "ph.ecog", "sex", "age", "inst")])
 lung2$ecog <- factor(lung2$ph.ecog)
+lung2$sex <- factor(lung2$sex)
 lung2$age_c <- lung2$age - 60                    # the baseline: a patient of 60
 pm_cox <- predictmeans(coxph(Surv(time, status) ~ ecog + age_c, data = lung2), "ecog", pairwise = TRUE)
 pm_cox$pairs[, c("level1", "level2", "estimate", "std.error", "p.value")]   # log hazard ratios
@@ -141,6 +142,33 @@ advice(pm_rob)$text
 pm_aft <- predictmeans(survreg(Surv(time, status) ~ ecog + age_c, data = lung2, dist = "lognormal"), "ecog")
 pm_aft$means[, c("ecog", "estimate", "response", "response.conf.low", "response.conf.high")]
 pm_aft$settings$back_transform$estimate
+```
+
+The hazard ratios of all pairs, with Tukey-adjusted simultaneous limits (filled points: significant after the
+adjustment):
+
+```{r, fig.height = 3.5}
+pm_hr <- predictmeans(coxph(Surv(time, status) ~ ecog + sex + age_c, data = lung2), "ecog", pairwise = TRUE,
+                      adj = "tukey")
+autoplot(pm_hr, type = "pairs")
+```
+
+Survival curves of the ecog levels for women of 60 (`survmeans()`; a curve averaged over sexes would have no exact
+limits, so the pattern is stated), with their median survival times:
+
+```{r, fig.height = 4}
+sm <- survmeans(coxph(Surv(time, status) ~ ecog + sex + age_c, data = lung2), "ecog", at = list(sex = "2"))
+sm$medians
+autoplot(sm)
+```
+
+Checks of the model: `pm_check()` tests proportional hazards (`cox.zph()`), and `residplot()` draws the deviance
+residuals and the scaled Schoenfeld residuals against time (a flat line: a hazard ratio constant in time):
+
+```{r, fig.height = 4.5, fig.width = 9}
+fit_cox <- coxph(Surv(time, status) ~ ecog + sex + age_c, data = lung2)
+pm_check(fit_cox)
+residplot(fit_cox)
 ```
 
 ## What stops, and why

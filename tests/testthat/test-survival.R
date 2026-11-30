@@ -108,3 +108,66 @@ test_that("coxme: differences equal its fixed effects; conditional on the random
   expect_equal(r$settings$source, "model")
   expect_match(r$settings$back_transform$estimate, "for a typical inst")
 })
+
+test_that("P1: autoplot(type = \"pairs\") draws hazard ratios on a log axis; differences otherwise", {
+  skip_if_not_installed("survival")
+  d <- surv_lung()
+  r <- q(predictmeans(survival::coxph(survival::Surv(time, status) ~ ecog + sex + age, data = d), "ecog",
+                      pairwise = TRUE, adj = "tukey"))
+  expect_equal(r$pairs$hazard.ratio, exp(r$pairs$estimate))
+  p <- ggplot2::autoplot(r, type = "pairs")
+  ld <- ggplot2::layer_data(p, 3)                                 # the points (log10 scale)
+  expect_equal(sort(10^ld$x), sort(r$pairs$hazard.ratio), tolerance = 1e-10)
+  expect_equal(sum(ld$shape == 16), sum(r$pairs$p.adj < 0.05))     # filled: significant after adjustment
+  expect_match(gsub("\n", " ", p$labels$title), "hazard ratios.*95% simultaneous limits \\(tukey\\)")
+  l <- q(predictmeans(lm(breaks ~ wool + tension, data = warpbreaks), "tension", pairwise = TRUE))
+  pl <- ggplot2::autoplot(l, type = "pairs")
+  expect_equal(sort(ggplot2::layer_data(pl, 3)$x), sort(l$pairs$estimate))
+  expect_equal(ggplot2::layer_data(pl, 1)$xintercept, 0)
+  expect_error(ggplot2::autoplot(l, type = "pairs", scale = "response"), "no ratio scale")
+})
+
+test_that("P2: survmeans() equals survfit() (coxph) and predict()/psurvreg() (survreg)", {
+  skip_if_not_installed("survival")
+  d <- surv_lung()
+  S <- survival::Surv(d$time, d$status)
+  nd <- data.frame(ecog = factor(0:3, levels = 0:3), sex = factor("2", levels = c("1", "2")), age = mean(d$age))
+  for (dist in c("weibull", "lognormal", "exponential")) {
+    m <- survival::survreg(S ~ ecog + sex + age, data = d, dist = dist)
+    sm <- survmeans(m, "ecog", at = list(sex = "2"), times = 200)
+    pq <- stats::predict(m, nd, type = "quantile", p = 0.5, se.fit = TRUE)
+    expect_equal(sm$medians$median, unname(pq$fit), tolerance = 1e-10)
+    se <- (log(sm$medians$conf.high) - log(sm$medians$median)) / stats::qnorm(0.975) * sm$medians$median
+    expect_equal(se, unname(pq$se.fit), tolerance = 1e-8)
+    s200 <- sm$curves$surv[sm$curves$time == 200]
+    expect_equal(s200, 1 - unname(survival::psurvreg(200, stats::predict(m, nd, type = "lp"), m$scale, dist)), tolerance = 1e-10)
+  }
+  mc <- survival::coxph(S ~ ecog + sex + age, data = d)
+  sc <- survmeans(mc, "ecog", at = list(sex = "2"))
+  sf <- survival::survfit(mc, newdata = nd)
+  expect_equal(sc$medians$median, unname(stats::quantile(sf, 0.5)$quantile[, 1]))
+  expect_s3_class(ggplot2::autoplot(sc), "ggplot")
+  expect_message(survmeans(mc, "ecog"), "sex = 1")
+  expect_error(survmeans(mc, "age"), "factors")
+})
+
+test_that("P3: pm_check() and residplot() of survival fits: PH tests of cox.zph, Cox-Snell residuals", {
+  skip_on_cran()
+  skip_if_not_installed("survival")
+  d <- surv_lung()
+  S <- survival::Surv(d$time, d$status)
+  m <- survival::coxph(S ~ ecog + sex + age, data = d)
+  ck <- pm_check(m)
+  z <- survival::cox.zph(m)$table
+  ph <- ck[ck$section == "Proportional hazards", ]
+  expect_equal(ph$p.value, unname(z[, "p"]))
+  expect_false(any(grepl("Normality|Spread", ck$check)))           # no normal-model checks
+  rp <- residplot(m, plot = FALSE)
+  expect_length(rp, 2)
+  s <- survival::survreg(S ~ ecog + sex + age, data = d)
+  cs <- predictmeans:::pm_surv_coxsnell(s)
+  r <- -log(1 - survival::psurvreg(d$time, stats::predict(s, type = "lp"), s$scale, "weibull"))
+  expect_equal(sort(unique(cs$r)), sort(unique(r)), tolerance = 1e-10)
+  expect_length(residplot(s, plot = FALSE), 2)
+  expect_true("Distribution" %in% pm_check(s)$section)
+})

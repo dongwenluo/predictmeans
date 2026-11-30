@@ -7,7 +7,7 @@
 \alias{print.summary.predictmeans}
 \title{Plots and Summary of Predicted Means}
 \usage{
-\method{autoplot}{predictmeans}(object, type = c("means", "bar", "ci", "pvalue"),
+\method{autoplot}{predictmeans}(object, type = c("means", "bar", "ci", "pvalue", "pairs"),
          interval = c("lsd", "sed", "ci", "comparison", "none"),
          scale = c("auto", "model", "response"),
          data = FALSE, x = NULL, group = NULL, panel = NULL,
@@ -27,7 +27,11 @@
 \code{"bar"}: a bar chart of the means; \code{"ci"}: each mean with its confidence limits, drawn horizontally
 (one row per mean; on the response scale when the means are back-transformed); \code{"pvalue"}: a square level
 plot of the adjusted pairwise p-values (the plot of \code{\link{PMplot}}; with \code{atvar} the comparisons
-within each of its levels are blocks down the diagonal), which needs the \code{pairs} table.
+within each of its levels are blocks down the diagonal), which needs the \code{pairs} table; \code{"pairs"}:
+a forest plot of the pairwise comparisons, one row per pair with its limits (simultaneous ones when \code{adj}
+gives them) and a reference line; when the differences are log ratios (log or logit link, Cox models,
+\code{survreg} on log time) the ratios (ratios of means, odds, hazard or time ratios) are drawn on a log axis
+(\code{scale = "model"}: the differences).
 (\code{"response"} of earlier 2.0 versions is \code{type = "ci"} or \code{scale = "response"}.)}
 
 \item{interval}{For \code{"means"} and \code{"bar"}: \code{"lsd"} (the default) draws one bar of the average LSD

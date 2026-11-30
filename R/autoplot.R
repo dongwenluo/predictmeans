@@ -14,7 +14,7 @@
 #' \code{plotly::ggplotly()}. Titles, labels and font sizes are changed with \pkg{ggplot2}, e.g.
 #' \code{autoplot(pm) + labs(title = "Yield") + theme_bw(14)}.
 #' @usage
-#' \method{autoplot}{predictmeans}(object, type = c("means", "bar", "ci", "pvalue"),
+#' \method{autoplot}{predictmeans}(object, type = c("means", "bar", "ci", "pvalue", "pairs"),
 #'          interval = c("lsd", "sed", "ci", "comparison", "none"),
 #'          scale = c("auto", "model", "response"),
 #'          data = FALSE, x = NULL, group = NULL, panel = NULL,
@@ -31,7 +31,11 @@
 #'   \code{"bar"}: a bar chart of the means; \code{"ci"}: each mean with its confidence limits, drawn horizontally
 #'   (one row per mean; on the response scale when the means are back-transformed); \code{"pvalue"}: a square level
 #'   plot of the adjusted pairwise p-values (the plot of \code{\link{PMplot}}; with \code{atvar} the comparisons
-#'   within each of its levels are blocks down the diagonal), which needs the \code{pairs} table.
+#'   within each of its levels are blocks down the diagonal), which needs the \code{pairs} table; \code{"pairs"}:
+#'   a forest plot of the pairwise comparisons, one row per pair with its limits (simultaneous ones when \code{adj}
+#'   gives them) and a reference line; when the differences are log ratios (log or logit link, Cox models,
+#'   \code{survreg} on log time) the ratios (ratios of means, odds, hazard or time ratios) are drawn on a log axis
+#'   (\code{scale = "model"}: the differences).
 #'   (\code{"response"} of earlier 2.0 versions is \code{type = "ci"} or \code{scale = "response"}.)
 #' @param interval For \code{"means"} and \code{"bar"}: \code{"lsd"} (the default) draws one bar of the average LSD
 #'   beside the means of each panel, as predictmeans 1.x: two means differ at the level of the result when they are
@@ -89,7 +93,7 @@
 NULL
 
 #' @exportS3Method ggplot2::autoplot predictmeans
-autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue"),
+autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue", "pairs"),
                                   interval = c("lsd", "sed", "ci", "comparison", "none"),
                                   scale = c("auto", "model", "response"), data = FALSE, x = NULL, group = NULL,
                                   panel = NULL, scales = c("fixed", "free_y"), lines = TRUE, jitter = 0.1,
@@ -102,6 +106,7 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
   scale <- match.arg(scale)
   scales <- match.arg(scales)
   if (type == "pvalue") return(pm_pvalue_plot(object, values = values))
+  if (type == "pairs") return(pm_pairs_plot(object, scale))
   s <- object$settings
   means <- object$means
   vars <- unlist(strsplit(s$modelterm, ":"))
@@ -574,4 +579,50 @@ print.summary.predictmeans <- function(x, ...) {
   if (x$nonestimable > 0) cat(x$nonestimable, "mean(s) cannot be estimated.\n")
   pm_print_advice(x)
   invisible(x)
+}
+
+## Forest plot of the pairs table: each pair's estimate with its limits (the simultaneous ones when the pairs are
+## adjusted and have them), a line at no difference; log ratios drawn as ratios on a log axis.
+pm_pairs_plot <- function(object, scale = "auto") {
+  pairs <- object$pairs
+  if (is.null(pairs) || nrow(pairs) == 0) {
+    stop("There are no pairwise comparisons to plot (one mean, or more than 100 means without pairwise = TRUE).",
+         call. = FALSE)
+  }
+  s <- object$settings
+  rcol <- intersect(c("hazard.ratio", "time.ratio", "odds.ratio", "ratio"), names(pairs))[1]
+  if (scale == "response" && is.na(rcol)) {
+    stop("These differences have no ratio scale (no log or logit link); use scale = \"model\".", call. = FALSE)
+  }
+  ratio <- !is.na(rcol) && scale != "model"
+  adj <- !identical(s$adjust, "none") && !is.null(pairs$adj.conf.low) && any(is.finite(pairs$adj.conf.low))
+  lo <- if (adj) pairs$adj.conf.low else pairs$conf.low
+  hi <- if (adj) pairs$adj.conf.high else pairs$conf.high
+  f <- if (ratio) exp else identity
+  if (!is.null(pairs$by) && any(!is.na(pairs$by))) pairs <- pairs[!is.na(pairs$by), , drop = FALSE]
+  d <- data.frame(est = f(pairs$estimate), lo = f(lo[seq_len(nrow(pairs))]), hi = f(hi[seq_len(nrow(pairs))]),
+                  sig = !is.na(pairs$p.adj) & pairs$p.adj < s$level,       # (settings$level: the significance level)
+                  row = paste(pairs$level1, if (ratio) "/" else "-", pairs$level2))
+  if (!is.null(pairs$by)) d$by <- pairs$by
+  d$row <- factor(d$row, levels = rev(unique(d$row)))
+  what <- if (ratio) switch(rcol, hazard.ratio = "hazard ratio", time.ratio = "time ratio",
+                            odds.ratio = "odds ratio", ratio = "ratio of the means") else "difference"
+  title <- pm_wrap_title(paste0("Pairwise ", sub("^ratio of", "ratios of", sub("(ratio|difference)$", "\\1s", what)),
+                                " for '", s$modelterm, "' with ", (1 - s$level) * 100, "% ",
+                                if (adj) paste0("simultaneous limits (", s$adjust, ")") else "confidence limits"), 14)
+  caption <- paste0("Filled points: ", if (identical(s$adjust, "none")) "p" else "adjusted p", " < ", s$level,
+                    if (!adj && !identical(s$adjust, "none")) "; the limits are not adjusted")
+  p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$est, y = .data$row)) +
+    ggplot2::geom_vline(xintercept = if (ratio) 1 else 0, linetype = 2, colour = "grey40") +
+    ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$lo, xmax = .data$hi), width = 0.2, orientation = "y",
+                           colour = "red", linewidth = 0.8, na.rm = TRUE) +
+    ggplot2::geom_point(ggplot2::aes(shape = .data$sig), colour = "red", size = 2) +
+    ggplot2::scale_shape_manual(values = c("TRUE" = 16, "FALSE" = 1), guide = "none") +
+    (if (ratio) ggplot2::scale_x_log10()) +
+    (if (!is.null(d$by)) ggplot2::facet_wrap(~ by, scales = "free_y")) +
+    ggplot2::labs(x = if (ratio) paste0(what, " (log axis)") else
+                    paste("difference,", pm_scale_label(s, "model")),
+                  y = NULL, title = title, caption = caption) +
+    ggplot2::theme_bw()
+  p
 }

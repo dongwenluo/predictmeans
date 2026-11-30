@@ -163,7 +163,8 @@ Weibull, log-normal and exponential (means and differences, z tests: before, the
 gamma and log-normal frailty equal SAS at SAS's frailty variance (the variances themselves differ by engine: R
 0.0116 / 0.0243, SAS 0.0123 / 0.0264); coxme equal to its own fixed effects (no SAS equivalent).
 
-**Plots for survival models (the maintainer, 2026-11-30)**, in this order:
+**Plots for survival models (the maintainer, 2026-11-30)**, done 2026-11-30 (see the dev log); survmeans() gives curves
+at a stated covariate pattern, not averaged over other factors (no exact limits for an average of curves):
 - P1 `autoplot(type = "pairs")`, for every class: a forest plot of the pairwise differences with their limits; on the
   response scale the ratios (hazard ratios, time ratios, odds ratios) on a log axis with a line at 1.
 - P2 adjusted survival curves: a new `survmeans(model, modelterm, times)` giving S(t) for each level of the term,

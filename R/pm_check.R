@@ -6,7 +6,9 @@
 #' variance (equal across factor levels, constant with the fitted values); the distribution of generalized models
 #' (over- and underdispersion, excess zeros, separation); the design (balance and empty cells, aliasing,
 #' collinearity, few levels of a random effect); and the terms (interactions, straight lines). For any model that
-#' \code{\link{predictmeans}} handles.
+#' \code{\link{predictmeans}} handles. Survival fits (\code{coxph}, \code{survreg}) are checked for what applies to them: outlying deviance
+#' residuals, proportional hazards (\code{survival::cox.zph()}, per term and global) for Cox models, and the
+#' Cox-Snell plot of \code{\link{residplot}} for the distribution of \code{survreg}; not normality or equal spread.
 #' @usage pm_check(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL)
 #' @param model A fitted model, as for \code{\link{residplot}}.
 #' @param plot \code{TRUE}: also draw the diagnostic plots of \code{\link{residplot}}.
@@ -77,7 +79,7 @@
 NULL
 
 ## The order of the sections of pm_check().
-pm_check_sections <- c("Fit", "Residuals", "Variance", "Distribution", "Design", "Terms")
+pm_check_sections <- c("Fit", "Residuals", "Proportional hazards", "Variance", "Distribution", "Design", "Terms")
 
 #' @export
 pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL) {
@@ -86,6 +88,7 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
     residvariogram(model, row = row, col = col, coords = coords, by = by, data = data, plot = FALSE)
   }
   model <- pm_fit(model)
+  if (pm_is_surv(model)) return(pm_check_survival(model, plot))      # (R/diag-survival.R)
   out <- list()
   add <- function(section, check, result, p = NA_real_, note = "", look = FALSE, info = FALSE) {
     out[[length(out) + 1]] <<- data.frame(section = section, check = check, result = result, p.value = p,

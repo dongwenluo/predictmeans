@@ -424,6 +424,15 @@ shows 1.1.1 and 2.0 code side by side.
   the numbers are (log hazards against a stated baseline and hazard ratios; median, mean or characteristic survival
   time for `survreg`), and an advice line says whether hazard ratios are conditional (frailty, random effect) or
   population-averaged (robust SEs). Before, `survreg` went through emmeans with t tests on the residual df.
+* `survmeans()`: survival curves S(t) of each level of a term at a stated covariate pattern, with pointwise limits
+  and the median survival time (Cox: `survfit()`; `survreg`: analytic with the delta method; checked against
+  `survfit()`, `predict()` and `psurvreg()`), drawn by `autoplot()`.
+* `autoplot(type = "pairs")`: a forest plot of the pairwise comparisons for any model, with simultaneous limits when
+  adjusted; ratios (hazard, time, odds ratios, ratios of means) on a log axis. Pairs of Cox models gain
+  `hazard.ratio` columns, of `survreg` `time.ratio`.
+* `residplot()` and `pm_check()` of survival fits check what applies: deviance residuals, proportional hazards
+  (`cox.zph()`, a test per term and global, scaled Schoenfeld plots) for Cox models, a Cox-Snell plot for `survreg`;
+  before, they tested Cox residuals for normality.
 * Other model classes without an adapter (e.g. `rq`, `gee`) work in `predictmeans()`,
   `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()` and `Kmatrix()` through emmeans' linear basis
   (with its df), else through the derivatives of marginaleffects' link-scale predictions when they are exactly

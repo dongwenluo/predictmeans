@@ -3879,3 +3879,19 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
     by engine).
   - `test-survival.R`; coxme in Suggests. `test-foreign.R` forces the fallback on survreg/coxph.
   - Plots planned (P1-P4 in `dev/review-classes-2.md`).
+* 2026-11-30 (Step C2 plots, P1-P4):
+  - P1 `autoplot(type = "pairs")` (`pm_pairs_plot()`, `R/autoplot.R`): forest plot of the pairs table, simultaneous
+    limits when adjusted, ratios on a log axis; `pm_ratio_kind()` adds `hazard.ratio` (coxph, coxme) and
+    `time.ratio` (survreg) columns. Hazard ratios equal SAS (0 vs 1 0.664, 0 vs 2 0.401).
+  - P2 `survmeans()` (`R/survmeans.R`): S(t) per level at a stated covariate pattern (other factors from `at`,
+    default first level with a message; covariates at means): coxph through `survfit()`, survreg analytic with
+    the delta method; medians with limits. Checked: survreg medians and SEs = `predict(type = "quantile")` to 1e-13,
+    S(t) = `psurvreg()`, delta SE = numerical gradient to 1e-11, Cox medians = `survfit()`. No averaging over other
+    factors (curve covariances are not available, so the limits would be approximate). `autoplot()` with panels
+    for a second factor.
+  - P3 `R/diag-survival.R`: residplot of coxph (deviance residuals vs lp; scaled Schoenfeld vs time per
+    coefficient) and survreg (deviance; Cox-Snell plot, residuals = -log S checked against `psurvreg()`);
+    `pm_check()` of survival fits: outliers, PH tests = `cox.zph()` table, Distribution info for survreg; the
+    normal-model checks are no longer run on them (before: Shapiro-Wilk on Cox residuals).
+  - P4 article: hazard-ratio forest plot, survival curves and medians, PH check.
+  - Tests in `test-survival.R` (74 expectations).
