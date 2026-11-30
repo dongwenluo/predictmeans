@@ -3699,3 +3699,8 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   exact path checks that Lambda is diagonal with theta per block. Benchmarks: `dev/benchmarks.R` "variance-parameter
   derivatives". Tests: `test-varpar-exact.R` (fill rule, na.exclude), `test-semireg-engine.R` (random curves,
   ':' levels, advice by family).
+  Benchmarks (`dev/benchmarks.R`, before block 5 -> now): semipred() on the 20 x 25 pspline2d fit 71.1 -> 4.4 s;
+  varcomp() 1000 crossed levels 1.00 -> 0.20 s, 2000 levels of one factor 0.07 -> 0.055 s (numDeriv kept);
+  Satterthwaite df n = 1200 0.059 -> 0.017 s; the rest unchanged. Snapshots against the step-3 build:
+  predictmeans and covariatemeans equal at tolerance 0, semipred and semireg within 1e-6 (only the anova header
+  text differs).

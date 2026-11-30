@@ -85,8 +85,8 @@ anova(fm)
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 #> 
 #> Smooth terms: likelihood ratio tests of variance = 0 (the curve is its straight-line part);
-#> reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + 0.5 chi2(1);
-#> rows 'jointly': all blocks of a smooth at once (reference in column test)
+#> reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + 0.5 chi2(1)
+#> rows 'jointly': a set of blocks (all blocks of a smooth by default) tested at once; reference in column test
 #>                               term variance logLik logLik.without   LRT p.value
 #>                   s_pressure_QB200    28.92 -355.6         -476.4 241.5  <2e-16
 #>                   s_pressure_QB300    24.53 -355.6         -468.3 225.3  <2e-16
