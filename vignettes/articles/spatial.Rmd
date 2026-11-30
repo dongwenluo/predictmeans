@@ -104,18 +104,56 @@ trials in one table.
 
 ## 3. A smooth trend over the field
 
+A smooth surface over the field, as SpATS fits, with random row and column effects, is often as good as AR1 x
+AR1 in practice. `semireg()` has several two-dimensional smooths:
+
+- `t2(row, col)`: a tensor product of two cubic splines (mgcv's `t2()`);
+- `s(col, row, bs = "pspline2d")`: the P-spline ANOVA of SpATS (Rodríguez-Álvarez et al. 2018), five parts
+  with their own variances: a smooth of each coordinate, two linear-by-smooth interactions and the smooth x
+  smooth interaction;
+- `s(col, row, bs = "lvis")`: the linear variance plus isotropic spline basis (as in Genstat);
+- `s(col, row, k = 30)`: a thin-plate spline.
+
 ```{r}
-fT <- semireg(yield ~ variety + t2(fieldrow, fieldcolumn) + (1 | rowf) + (1 | colf), data = d)
-pT <- predictmeans(fT, "variety")
+sm <- list(
+  `t2` = semireg(yield ~ variety + t2(fieldrow, fieldcolumn) + (1 | rowf) + (1 | colf), data = d),
+  `pspline2d` = semireg(yield ~ variety + s(fieldcolumn, fieldrow, bs = "pspline2d") + (1 | rowf) + (1 | colf),
+                        data = d),
+  `lvis` = semireg(yield ~ variety + s(fieldcolumn, fieldrow, bs = "lvis") + (1 | rowf) + (1 | colf), data = d),
+  `thin plate` = semireg(yield ~ variety + s(fieldcolumn, fieldrow, k = 30) + (1 | rowf) + (1 | colf), data = d))
+sed <- function(p) mean(p$pairs$std.error)
+data.frame(model = c("blocks (lm)", "AR1 x AR1 + nugget", names(sm)),
+           mean_SED = round(c(sed(predictmeans(m0, "variety")), sed(pB),
+                              vapply(sm, function(f) sed(predictmeans(f, "variety")), 0)), 3))
 ```
 
-A smooth surface over the field, as SpATS fits, with random row and column effects: often as good as AR1 x
-AR1 in practice. On this trial the AR1 x AR1 fit gives the more precise means:
+Every spatial model is much more precise than the block analysis. Among the smooth trends `lvis` gives the
+smallest SEDs, as small as those of AR1 x AR1 with a nugget. Its residual variogram stays inside the envelope
+(the column variance of this fit is 0, as its advice says):
+
+```{r, fig.height = 4}
+fL <- sm$lvis
+autoplot(residvariogram(fL, row = "fieldrow", col = "fieldcolumn", data = d, nsim = 39))
+```
+
+The joint test of the `pspline2d` parts says the trend is real (the row "jointly"), though not every part is
+needed (the smooth over rows alone has variance 0):
 
 ```{r}
-sed <- function(p) mean(p$pairs$std.error)
-data.frame(model = c("blocks (lm)", "AR1 x AR1 + nugget", "t2 trend"),
-           mean_SED = c(sed(predictmeans(m0, "variety")), sed(pB), sed(pT)))
+anova(sm$pspline2d)$smooth[, c("term", "variance", "LRT", "p.value")]
+```
+
+The fitted trend of the `lvis` model, from `semipred()`: the surface over the field (the varieties averaged),
+drawn by `plot()` (or `autoplot()`) as filled contours with the plots marked, and as a 3-D surface (a plotly
+widget, `type = "3d"`; it can be turned with the mouse):
+
+```{r, fig.height = 4.5}
+sL <- semipred(fL, covariate = c("fieldcolumn", "fieldrow"))
+plot(sL)
+```
+
+```{r, fig.height = 5}
+autoplot(sL, type = "3d")
 ```
 
 ## 4. A smooth trend plus AR1 x AR1: a simulated trial
