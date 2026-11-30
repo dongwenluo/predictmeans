@@ -77,7 +77,7 @@
 #'   a new class is added there in the package's own code; \code{anova()}, \code{pm_check()} and some option checks
 #'   still decide by class directly.}
 #' }
-#' @section Classes without an adapter: emmeans and marginaleffects:
+#' @section Classes without an adapter (emmeans, marginaleffects):
 #' For a class that predictmeans has no code for and that has no methods for these generics, the means functions
 #' take the linear basis from another package, chosen once in this order:
 #' \enumerate{
@@ -85,16 +85,21 @@
 #'   \code{survreg}, \code{coxph}, \code{mmrm}): its design rows for predictmeans' own grid, coefficients,
 #'   covariance, df of each mean and contrast (e.g. Satterthwaite for \code{mmrm}) and link. \code{betareg} uses
 #'   the mean model's link (\code{mode = "link"}). A basis that is not linear in the coefficients (emmeans'
-#'   response-scale modes, e.g. of \code{zeroinfl}) and Bayesian fits stop with a message.
+#'   response-scale modes, e.g. of \code{zeroinfl}), a multivariate basis (\code{rq} with several \code{tau}) and
+#'   fits summarised by posterior draws (\code{brmsfit}, \code{MCMCglmm}) stop with a message. A joint F test takes
+#'   the class's df for several rows when emmeans has them (\code{mmrm}: \code{df_md()}), else the smallest df.
 #'   \item the default methods above, when \code{coef()} and \code{vcov()} agree in size (as before).
 #'   \item \pkg{marginaleffects}: the basis is the derivative of its link-scale predictions with respect to the
 #'   coefficients, used only when those predictions are exactly linear in them (checked on every grid; an offset
 #'   or a non-linear predictor stops); df as for any class without its own (\code{df.residual()}, else normal).
 #' }
 #' Grid, weights, empty cells, pairs, adjustments and plots are predictmeans' own, so the means equal those of
-#' emmeans for the same grid and weights. The result says where the basis came from (\code{settings$source},
-#' advice \code{foreign_basis}). Permutation, bootstrap, \code{varcomp()} and the other functions of the section
-#' above still need code for the class.
+#' emmeans for the same grid and weights; an offset is left out (0), as for every class, where emmeans adds its mean.
+#' The back-transformed values are named by emmeans' scale (e.g. \code{"hazard"}) or as the inverse link of the
+#' class's linear predictor, never as a mean or median, and \code{bias_adjust} needs \code{sigma}. The result says
+#' where the basis came from (\code{settings$source}, advice \code{foreign_basis}); \code{df_method = "residual"}
+#' replaces emmeans' df. Permutation, bootstrap, \code{varcomp()} and the other functions of the section above
+#' still need code for the class.
 #' @param model A fitted model.
 #' @param newdata A data frame of predictor values (the reference grid).
 #' @param L A matrix of linear functions of the coefficients, one row per contrast or mean.

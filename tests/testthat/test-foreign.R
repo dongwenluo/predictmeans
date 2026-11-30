@@ -59,7 +59,7 @@ test_that("rq and survreg: means, SEs and df equal emmeans'", {
   expect_equal(r$means$estimate, e$emmean, tolerance = 1e-6)
   expect_equal(r$means$std.error, e$SE, tolerance = 1e-6)
   expect_equal(r$means$df, e$df)
-  expect_equal(r$settings$df_method, "emmeans")
+  expect_equal(r$settings$df_method, "emmeans (one df for all rows)")
 
   lu <- na.omit(survival::lung[, c("time", "status", "ph.ecog", "age")])
   lu$ecog <- factor(lu$ph.ecog)
@@ -74,10 +74,11 @@ test_that("rq and survreg: means, SEs and df equal emmeans'", {
   r <- q(predictmeans(cx, "ecog"))
   e <- as.data.frame(emmeans::emmeans(cx, ~ ecog, type = "response"))
   expect_equal(r$means$response, e$response, tolerance = 1e-6)
-  expect_equal(r$settings$back_transform$estimate, "hazard")
+  expect_equal(r$settings$back_transform$estimate, "hazard relative to the baseline (covariates at 0, first levels)")
 })
 
 test_that("mmrm: means equal emmeans', with mmrm's Satterthwaite df for every mean and pair", {
+  skip_on_cran()
   skip_if_not_installed("emmeans")
   skip_if_not_installed("mmrm")
   fev <- mmrm::fev_data
@@ -91,6 +92,44 @@ test_that("mmrm: means equal emmeans', with mmrm's Satterthwaite df for every me
   expect_equal(e$df.x, e$df.y, tolerance = 1e-6)
   p <- as.data.frame(pairs(em, adjust = "none"))
   expect_equal(sort(r$pairs$df), sort(p$df), tolerance = 1e-6)
+  expect_equal(r$settings$df_method, "Satterthwaite (mmrm, through emmeans)")
+  # the joint F test takes mmrm's df for several rows (df_md())
+  L <- t(sapply(1:4, function(i) replace(numeric(8), c(2 * i - 1, 2 * i), c(-1, 1))))
+  cj <- q(contrastmeans(m, "ARMCD:AVISIT", ctrmatrix = L, joint = TRUE))
+  expect_equal(cj$joint$df2, mmrm::df_md(m, L %*% Kmatrix(m, "ARMCD:AVISIT")$K)$denom_df, tolerance = 1e-6)
+  # df_method = "residual" replaces emmeans' df
+  expect_false(isTRUE(all.equal(q(predictmeans(m, "ARMCD", df_method = "residual"))$means$df,
+                                q(predictmeans(m, "ARMCD"))$means$df)))
+  # an empty cell: emmeans' df functions take the estimable columns only
+  fev2 <- fev[!(fev$ARMCD == "TRT" & fev$AVISIT == "VIS4"), ]
+  m2 <- mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev2)
+  r2 <- q(predictmeans(m2, "ARMCD:AVISIT"))
+  e2 <- merge(r2$means, as.data.frame(emmeans::emmeans(m2, ~ ARMCD * AVISIT)), by = c("ARMCD", "AVISIT"))
+  expect_equal(nrow(e2), 7)
+  expect_equal(e2$estimate, e2$emmean, tolerance = 1e-6)
+  expect_equal(e2$df.x, e2$df.y, tolerance = 1e-6)
+})
+
+test_that("offsets, labels, bias_adjust and multivariate bases are said or refused", {
+  skip_on_cran()
+  skip_if_not_installed("emmeans")
+  skip_if_not_installed("betareg")
+  skip_if_not_installed("quantreg")
+  data("GasolineYield", package = "betareg")
+  g <- GasolineYield
+  g$off <- seq(0, 1, length.out = nrow(g))
+  mo <- betareg::betareg(yield ~ batch + temp + offset(off), data = g)
+  ro <- q(predictmeans(mo, "batch"))
+  expect_match(advice(ro)$text[advice(ro)$id == "foreign_basis"], "offset is left out")
+  # a transformed response of a quantile regression: no mean/median wording, no bias_adjust advice
+  mq <- q(quantreg::rq(log(yield) ~ batch + temp, data = g, tau = 0.5))
+  rq1 <- q(predictmeans(mq, "batch"))
+  expect_match(rq1$settings$back_transform$estimate, "its own quantity")
+  expect_false("bias_adjust" %in% advice(rq1)$id)
+  expect_error(q(predictmeans(mq, "batch", bias_adjust = TRUE)), "give 'sigma'")
+  # several quantiles: emmeans' basis has a row per quantile
+  expect_error(q(predictmeans(quantreg::rq(yield ~ batch + temp, data = g, tau = c(0.25, 0.75)), "batch")),
+               "multivariate fit")
 })
 
 test_that("native classes never use the fallback; a basis that is not linear stops", {

@@ -410,9 +410,10 @@ shows 1.1.1 and 2.0 code side by side.
   `residplot()` and `pm_check()` also `fitted()` and `residuals()` (else they stop and say so); the other
   functions list the classes they handle.
 * Model classes without an adapter (e.g. `betareg`, `rq`, `survreg`, `coxph`, `mmrm`) work in `predictmeans()`,
-  `contrastmeans()`, `covariatemeans()` and `Kmatrix()` through emmeans' linear basis (its df, e.g. Satterthwaite
-  for `mmrm`), else through the derivatives of marginaleffects' link-scale predictions when they are exactly
-  linear. Means equal emmeans' for the same grid; `settings$source` and advice `foreign_basis` say which was used.
+  `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()` and `Kmatrix()` through emmeans' linear basis
+  (its df, e.g. Satterthwaite or Kenward-Roger for `mmrm`), else through the derivatives of marginaleffects'
+  link-scale predictions when they are exactly linear. Means equal emmeans' for the same grid (offsets left out);
+  `settings$source` and advice `foreign_basis` say which was used.
 * New data sets, including `Caschool`, `DataExam5.2`, `copper` and M. P. Wand's examples.
 
 ## Bug fixes

@@ -30,7 +30,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   zi <- pm_zi_component(semireg)
   if (!is.null(zi)) message(attr(zi, "note"))
   settings <- list(modelterm = modelterm, level = level, adjust = adj, atvar = atvar, df_method = d$df_label,
-                   vcov = "model", bias_adjust = bt$sd,
+                   vcov = "model", source = "model", bias_adjust = bt$sd,
                    df_cases = if (is.null(d$df_cases)) NA_character_ else d$df_cases,
                    vcov_adjust = !is.null(d$kr), nperm = NA_integer_, covariates = covariate, weights_by = NA_character_,
                    component = if (is.null(pm_zi_component(semireg))) NA_character_ else "conditional", model_class = "semireg",

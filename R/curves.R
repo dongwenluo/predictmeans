@@ -150,7 +150,8 @@ pm_curve_back_label <- function(model, trans_arg, bt) {
 pm_curve_settings <- function(model, modelterm, covariate, level, df_method, mean_type, back, contr = NULL,
                               band = NULL, test = NULL, vcov_adjust = NA, vcov = "model", ...) {
   c(list(modelterm = modelterm, covariate = covariate, level = level, contrast = contr, band = band,
-         df_method = df_method, vcov_adjust = vcov_adjust, vcov = vcov, back_transform = back, test = test),
+         df_method = df_method, vcov_adjust = vcov_adjust, vcov = vcov, source = pm_fb_label(model),
+         back_transform = back, test = test),
     Filter(Negate(is.null), list(...)),
     list(component = if (is.null(pm_zi_component(model))) NA_character_ else mean_type,
          model_class = class(model)[1],

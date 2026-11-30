@@ -3795,3 +3795,25 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `test-foreign.R`; the made-up class of `test-model-classes.R` had a `vcov()` that failed (5 names for 6 rows),
   fixed. Not linked to the fallback: `predictmeans(lm(y ~ factor(x)), "factor(x)")` stops ("undefined columns",
   `pm_estimate()` tables), open.
+* 2026-11-30 (Step B Rule no. 1 review, 15 findings):
+  - (1) emmeans' df functions get the estimable columns only, as emmeans calls them (mmrm with an empty cell stopped);
+  - (2) the joint F df from the class's own rule for several rows when it has one (mmrm: `df_md()`, through
+    `pm_df(joint = TRUE)` in `pm_inference()`), else the smallest;
+  - (3) offsets are left out (0) as for every class, and the advice says so;
+  - (4, 11) back-transformed values of a foreign class are named by emmeans' scale or "inverse link of the linear
+    predictor", relative to the baseline without an intercept, never mean/median (so no bias_adjust advice);
+  - (5) `bias_adjust` without `sigma` stops for these classes, and a non-finite variance stops anywhere;
+  - (6) an unknown link name falls back to `insight::link_inverse()`, else the advice gives the link scale;
+  - (7) `df_method = "residual"` replaces a `pm_df()` method;
+  - (8) the df label says how the df are made ("Satterthwaite (mmrm, through emmeans)", "emmeans (one df for all
+    rows)", "emmeans (per row)", "asymptotic (z)");
+  - (9) a basis with more rows than the grid (`rqs`) stops;
+  - (10) an S4 class takes the default methods when they work, else stops;
+  - (12) docs: section title, Bayesian classes named, offsets;
+  - (13) `settings$source` in contrastmeans, covariatemeans/semipred (`pm_curve_settings()`), pm_slopes and semireg
+    means; `?advice` row lists pm_slopes;
+  - (14) emmeans errors are wrapped in one message;
+  - (15) the mmrm test is skipped on CRAN.
+
+  `test-foreign.R` gains cases (1), (2), (3), (4), (5), (7) and (9). The six snapshots are identical without
+  `settings$source`.

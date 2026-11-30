@@ -23,8 +23,6 @@ pm_fb_emm_args <- list(betareg = list(mode = "link"))
 
 pm_foreign <- function(model, source = pm_fb_source(model)) {
   if (inherits(model, "pm_foreign") || source %in% c("native", "default")) return(model)
-  if (isS4(model)) stop("Class '", class(model)[1], "' is an S4 class: write pm_coef(), pm_vcov() and pm_basis() ",
-                        "methods for it (see ?pm_coef).", call. = FALSE)
   fb <- if (source == "emmeans") pm_fb_emmeans(model) else pm_fb_marginaleffects(model)
   fb$source <- source
   fb$class <- class(model)[1]
@@ -36,6 +34,11 @@ pm_foreign <- function(model, source = pm_fb_source(model)) {
 pm_fb_source <- function(model) {
   if (inherits(model, "pm_foreign")) return(attr(model, "pm_foreign")$source)
   if (inherits(model, pm_native_classes) || pm_fb_user_adapter(model)) return("native")
+  if (isS4(model)) {                       # (no class can be appended: the default methods, as before, or stop)
+    if (pm_fb_default_ok(model)) return("default")
+    stop("Class '", class(model)[1], "' is an S4 class without working coef() and vcov(): write pm_coef(), ",
+         "pm_vcov() and pm_basis() methods for it (see ?pm_coef).", call. = FALSE)
+  }
   if (pm_fb_has_emmeans(model)) return("emmeans")
   if (pm_fb_default_ok(model)) return("default")
   if (requireNamespace("marginaleffects", quietly = TRUE) && requireNamespace("insight", quietly = TRUE)) {
@@ -71,11 +74,14 @@ pm_fb_default_ok <- function(model) {
 }
 
 ## Level 2: emmeans' basis. emm_basis() gives the design rows for any grid, so predictmeans keeps its own grid,
-## weights and empty-cell rules; the factor levels are those of the fit (predictmeans' xlev first).
+## weights and empty-cell rules; the factor levels are those of the fit (predictmeans' xlev first). emmeans' df
+## functions take the estimable columns only, as emmeans calls them; a matrix gives the df of a joint test.
 pm_fb_emmeans <- function(model) {
-  rd <- emmeans::recover_data(model)
-  if (!is.data.frame(rd)) stop("emmeans could not recover the data of the model: ", paste(rd, collapse = " "),
-                               call. = FALSE)
+  cls <- class(model)[1]
+  fail <- function(e) if (grepl("^For class", conditionMessage(e))) stop(e) else stop("Class '", cls, "' could not be handled through emmeans (", conditionMessage(e), "): write ",
+                           "pm_coef(), pm_vcov() and pm_basis() methods for it (see ?pm_coef).", call. = FALSE)
+  rd <- tryCatch(emmeans::recover_data(model), error = fail)
+  if (!is.data.frame(rd)) fail(simpleError(paste(rd, collapse = " ")))
   trms <- attr(rd, "terms")
   misc <- attr(rd, "misc")
   cl <- intersect(class(model), names(pm_fb_emm_args))
@@ -85,47 +91,64 @@ pm_fb_emmeans <- function(model) {
   xlev0 <- lapply(mf[is_lev], function(z) if (is.factor(z)) levels(z) else sort(unique(z)))
   emm <- function(grid, xlev = NULL) {
     xl <- c(xlev, xlev0[setdiff(names(xlev0), names(xlev))])
-    pm_fb_quiet_contrasts(do.call(emmeans::emm_basis, c(list(model, trms, xl, grid, misc = misc, options = list()),
-                                                         args)))
+    b <- pm_fb_quiet_contrasts(do.call(emmeans::emm_basis, c(list(model, trms, xl, grid, misc = misc, options = list()),
+                                                              args)))
+    if (NROW(b$X) != nrow(grid)) {
+      stop("For class '", cls, "', emmeans' basis has ", NROW(b$X), " rows for ", nrow(grid), " grid rows (a ",
+           "multivariate fit, e.g. several quantiles or responses): fit one model per response.", call. = FALSE)
+    }
+    b
   }
-  b <- emm(rd)
+  b <- tryCatch(emm(rd), error = fail)
   p <- length(b$bhat)
   if (length(b$post.beta) && !all(is.na(b$post.beta))) {
-    stop("Class '", class(model)[1], "' is a Bayesian fit: its means come from posterior draws; use emmeans for it.",
-         call. = FALSE)
+    stop("Class '", cls, "' is a Bayesian fit: its means come from posterior draws; use emmeans for it.", call. = FALSE)
   }
   b1 <- emm(rd[1, , drop = FALSE])
   if (ncol(b$X) != p || ncol(b1$X) != p || !identical(b1$bhat, b$bhat)) {
-    stop("For class '", class(model)[1], "', emmeans gives a basis that is not linear in the model's coefficients ",
+    stop("For class '", cls, "', emmeans gives a basis that is not linear in the model's coefficients ",
          "(response-scale means by the delta method): predictmeans cannot use it. Use emmeans for this class, or ",
          "write pm_coef(), pm_vcov() and pm_basis() methods (see ?pm_coef).", call. = FALSE)
   }
   nm <- colnames(b$X)
   if (is.null(nm) || anyNA(nm) || anyDuplicated(nm)) nm <- if (!is.null(names(b$bhat))) names(b$bhat) else paste0("b", seq_len(p))
   bhat <- stats::setNames(as.numeric(b$bhat), nm)
-  V <- as.matrix(b$V)
-  if (!all(dim(V) == sum(!is.na(bhat)))) {
-    stop("emmeans gives a covariance that does not match the coefficients of class '", class(model)[1], "'.",
-         call. = FALSE)
-  }
-  dimnames(V) <- list(nm[!is.na(bhat)], nm[!is.na(bhat)])
   est <- !is.na(bhat)
-  df_row <- function(k) if (all(k == 0)) Inf else as.numeric(b$dffun(k, b$dfargs))
-  df <- function(L) {
-    L <- rbind(L)
-    if (ncol(L) == sum(est)) {                       # (columns of the estimable coefficients: emmeans' rows have all)
-      full <- matrix(0, nrow(L), p)
-      full[, est] <- L
-      L <- full
-    }
-    vapply(seq_len(nrow(L)), function(i) df_row(L[i, ]), numeric(1))
+  V <- as.matrix(b$V)
+  if (!all(dim(V) == sum(est))) {
+    stop("emmeans gives a covariance that does not match the coefficients of class '", cls, "'.", call. = FALSE)
   }
-  d1 <- df_row(b$X[1, ])
+  dimnames(V) <- list(nm[est], nm[est])
+  # rows of L in the estimable columns (pm_inference()) or in all columns (emmeans' design rows)
+  on_est <- function(L) { L <- rbind(L); if (ncol(L) == p) L[, est, drop = FALSE] else L }
+  df_row <- function(k) if (all(k == 0)) Inf else as.numeric(b$dffun(k, b$dfargs))
+  df <- function(L) { L <- on_est(L); vapply(seq_len(nrow(L)), function(i) df_row(L[i, ]), numeric(1)) }
+  df_joint <- function(L) {
+    L <- on_est(L)
+    if (nrow(L) == 1) return(df_row(L[1, ]))
+    d <- tryCatch(as.numeric(b$dffun(L, b$dfargs)), error = function(e) NULL)
+    if (length(d) == 1 && !is.na(d) && d > 0) d
+  }
+  # how the df are made, for settings$df_method: from three rows (a mean, another, their difference)
+  Xe <- b$X[, est, drop = FALSE]
+  d3 <- c(df_row(Xe[1, ]), df_row(Xe[nrow(Xe), ]), df_row(Xe[1, ] - Xe[nrow(Xe), ]))
+  mmrm_method <- if (inherits(model, "mmrm")) tryCatch(mmrm::component(model, "method"), error = function(e) NULL)
+  df_label <- if (all(d3 == Inf)) {
+    "asymptotic (z)"
+  } else if (is.character(mmrm_method)) {
+    paste0(mmrm_method, " (mmrm, through emmeans)")
+  } else if (isTRUE(all(d3 == d3[1]))) {
+    "emmeans (one df for all rows)"
+  } else {
+    "emmeans (per row)"
+  }
   tran <- b$misc$tran
   linkinv <- if (is.list(tran) && is.function(tran$linkinv)) {
     tran$linkinv
   } else if (is.character(tran)) {
-    tryCatch(stats::make.link(tran)$linkinv, error = function(e) NULL)
+    f <- tryCatch(stats::make.link(tran)$linkinv, error = function(e) NULL)
+    if (is.null(f) && requireNamespace("insight", quietly = TRUE)) f <- tryCatch(insight::link_inverse(model), error = function(e) NULL)
+    if (is.function(f)) f
   }
   list(coef = bhat, vcov = V,
        basis = function(newdata, xlev = NULL) {
@@ -134,10 +157,19 @@ pm_fb_emmeans <- function(model) {
          colnames(X) <- nm
          X
        },
-       df = df, df_label = if (is.finite(d1)) "emmeans" else "asymptotic (z)",
-       linkinv = linkinv, tran = if (is.character(tran)) tran else if (!is.null(linkinv)) "link",
-       inv_lbl = if (!is.null(linkinv) && is.character(b$misc$inv.lbl) && b$misc$inv.lbl != "response") b$misc$inv.lbl,
+       df = df, df_joint = df_joint, df_label = df_label,
+       linkinv = linkinv, link_unknown = if (is.null(linkinv) && is.character(tran)) tran,
+       scale_label = pm_fb_scale_label(if (is.character(b$misc$inv.lbl) && b$misc$inv.lbl != "response") b$misc$inv.lbl, nm),
+       offset = !is.null(attr(trms, "offset")) || !is.null(stats::getCall(model)$offset),
        mode = args$mode)
+}
+
+## What the back-transformed values of a class without an adapter are: emmeans' name of the scale (e.g. "hazard"),
+## else the inverse link of the class's linear predictor; without an intercept, relative to the baseline
+pm_fb_scale_label <- function(inv_lbl, coef_names) {
+  lab <- if (is.null(inv_lbl)) "inverse link of the linear predictor (the class's own quantity, not always a mean)" else inv_lbl
+  if (!"(Intercept)" %in% coef_names) lab <- paste(lab, "relative to the baseline (covariates at 0, first levels)")
+  lab
 }
 
 ## Level 3: the exact Jacobian of marginaleffects' link-scale predictions. A linear predictor is checked on every
@@ -177,7 +209,8 @@ pm_fb_marginaleffects <- function(model) {
     X
   }
   linkinv <- tryCatch(insight::link_inverse(model), error = function(e) NULL)
-  list(coef = b, vcov = V, basis = basis, df = NULL, linkinv = if (is.function(linkinv)) linkinv)
+  list(coef = b, vcov = V, basis = basis, df = NULL, linkinv = if (is.function(linkinv)) linkinv,
+       scale_label = pm_fb_scale_label(NULL, names(b)), offset = FALSE)
 }
 
 ## (model.frame() warns "contrasts dropped from factor" when a data column carries contrasts the formula does not use)
@@ -193,10 +226,13 @@ pm_coef.pm_foreign <- function(model, ...) attr(model, "pm_foreign")$coef
 pm_vcov.pm_foreign <- function(model, ...) attr(model, "pm_foreign")$vcov
 #' @exportS3Method pm_basis pm_foreign
 pm_basis.pm_foreign <- function(model, newdata, xlev = NULL, ...) attr(model, "pm_foreign")$basis(newdata, xlev)
+## (joint = TRUE: one df for the joint F test of the rows of L, or NULL; pm_inference() then takes the smallest)
 #' @exportS3Method pm_df pm_foreign
-pm_df.pm_foreign <- function(model, L, ...) {
-  f <- attr(model, "pm_foreign")$df
-  if (is.null(f)) NULL else structure(f(L), label = attr(model, "pm_foreign")$df_label)
+pm_df.pm_foreign <- function(model, L, joint = FALSE, ...) {
+  fb <- attr(model, "pm_foreign")
+  if (is.null(fb$df)) return(NULL)
+  if (joint) return(fb$df_joint(L))
+  structure(fb$df(L), label = fb$df_label)
 }
 #' @exportS3Method pm_linkinv pm_foreign
 pm_linkinv.pm_foreign <- function(model, ...) attr(model, "pm_foreign")$linkinv
