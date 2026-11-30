@@ -12,11 +12,11 @@
      B1        + replicates.fieldrow + replicates.fieldcolumn random (rows and columns within replicates)
      B2 / N2   (B1 +) AR1 x AR1 over the field + nugget (units)      R: lme (B2) or gls (N2), corAR1xAR1(nugget = TRUE)
      B3 / N3   (B1 +) SpATS: P-spline ANOVA, TENSORSPLINE             R: s(col, row, bs = pspline2d)
-     B4 / N4   (B1 +) LVIS                                            R: s(col, row, bs = lvis)
-     B5 / N5   (B1 +) thin-plate spline                               R: s(col, row, k = 30)
+     B4 / N4   (B1 +) LVIS, V2DSPLINE DIFFORDER=1, DEGREE=1          R: s(col, row, bs = lvis)
+     B5 / N5   (B1 +) thin-plate spline, V2DSPLINE BASIS=thinplate   R: s(col, row, k = 30)
   B0-B3, N0-N3 use the statements of earlier runs (ar1ar1-slatehall.gen, pspline2d-product.gen), which ran
-  as written. B4, B5, N4, N5 and the automatic selection use V2DSPLINE and VAROWCOLUMN; they were written
-  without the Genstat help at hand, so their option names may need small fixes on the first run.
+  as written. B4, B5, N4, N5 use V2DSPLINE and the automatic selection VAROWCOLUMNDESIGN, with the options of
+  their Genstat Knowledge Base pages (the selection as the page's own Slate Hall example, by AIC).
   The R side: TENSORSPLINE's linear terms are the raw coordinates, as semireg's
   s(col, row, bs = pspline2d, xt = list(center = FALSE)) (dev/genstat/pspline2d-product-run.md).
   Please send the whole Output window (.txt or .rtf/.pdf). "
@@ -97,15 +97,17 @@ VAIC [PRINT=deviance,aic,dffixed,dfrandom; LMETHOD=residual; INCLUDE=pi] SAVE=SB
 VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mB3; SED=sB3; SAVE=SB3] CLASSIFY=variety
 PRINT mB3; FIELDWIDTH=16; DECIMALS=8
 
+" LVIS (Piepho et al. 2022): first differences of linear B-splines (V2DSPLINE, DIFFORDER=1, DEGREE=1);
+  the linear plane is in FIXED, so LINEARPLANE=omit "
 CAPTION 'B4: + LVIS'; STYLE=major
-" V2DSPLINE: check the option names against the Genstat help (written without it) "
-V2DSPLINE [METHOD=lvis; ROWS=fieldrow; COLUMNS=fieldcolumn; FIXED=variety + replicates + R + C + RC; RANDOM=replicates.fieldrow + replicates.fieldcolumn; PRINT=model,components,deviance,aic] yield
-VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mB4; SED=sB4] CLASSIFY=variety
+V2DSPLINE [PRINT=model,components,deviance,aic; ROWS=fieldrow; COLUMNS=fieldcolumn; FIXED=variety + replicates + R + C + RC; RANDOM=replicates.fieldrow + replicates.fieldcolumn; DIFFORDER=1; DEGREE=1; LINEARPLANE=omit] yield; SAVE=SB4
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mB4; SED=sB4; SAVE=SB4] CLASSIFY=variety
+PRINT mB4; FIELDWIDTH=16; DECIMALS=8
 
 CAPTION 'B5: + thin-plate spline'; STYLE=major
-" V2DSPLINE: check the option names against the Genstat help (written without it) "
-V2DSPLINE [METHOD=thinplate; ROWS=fieldrow; COLUMNS=fieldcolumn; FIXED=variety + replicates + R + C + RC; RANDOM=replicates.fieldrow + replicates.fieldcolumn; PRINT=model,components,deviance,aic] yield
-VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mB5; SED=sB5] CLASSIFY=variety
+V2DSPLINE [PRINT=model,components,deviance,aic; ROWS=fieldrow; COLUMNS=fieldcolumn; FIXED=variety + replicates + R + C + RC; RANDOM=replicates.fieldrow + replicates.fieldcolumn; BASIS=thinplate] yield; SAVE=SB5
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mB5; SED=sB5; SAVE=SB5] CLASSIFY=variety
+PRINT mB5; FIELDWIDTH=16; DECIMALS=8
 
 CAPTION 'N0: variety + plane, no blocking, no spatial term'; STYLE=major
 VCOMPONENTS [FIXED=variety + R + C + RC]
@@ -131,17 +133,19 @@ VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mN3; SED=sN3; SAVE=SN3] CLASSIFY=
 PRINT mN3; FIELDWIDTH=16; DECIMALS=8
 
 CAPTION 'N4: LVIS, no blocking'; STYLE=major
-" V2DSPLINE: check the option names against the Genstat help (written without it) "
-V2DSPLINE [METHOD=lvis; ROWS=fieldrow; COLUMNS=fieldcolumn; FIXED=variety + R + C + RC; RANDOM=*; PRINT=model,components,deviance,aic] yield
-VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mN4; SED=sN4] CLASSIFY=variety
+V2DSPLINE [PRINT=model,components,deviance,aic; ROWS=fieldrow; COLUMNS=fieldcolumn; FIXED=variety + R + C + RC; DIFFORDER=1; DEGREE=1; LINEARPLANE=omit] yield; SAVE=SN4
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mN4; SED=sN4; SAVE=SN4] CLASSIFY=variety
+PRINT mN4; FIELDWIDTH=16; DECIMALS=8
 
 CAPTION 'N5: thin-plate spline, no blocking'; STYLE=major
-" V2DSPLINE: check the option names against the Genstat help (written without it) "
-V2DSPLINE [METHOD=thinplate; ROWS=fieldrow; COLUMNS=fieldcolumn; FIXED=variety + R + C + RC; RANDOM=*; PRINT=model,components,deviance,aic] yield
-VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mN5; SED=sN5] CLASSIFY=variety
+V2DSPLINE [PRINT=model,components,deviance,aic; ROWS=fieldrow; COLUMNS=fieldcolumn; FIXED=variety + R + C + RC; BASIS=thinplate] yield; SAVE=SN5
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mN5; SED=sN5; SAVE=SN5] CLASSIFY=variety
+PRINT mN5; FIELDWIDTH=16; DECIMALS=8
 
-CAPTION 'Automatic selection: VAROWCOLUMN, as the blog menu Try 2d-spatial surface'; STYLE=major
-" VAROWCOLUMN: check the option names against the Genstat help (written without it) "
-VAROWCOLUMN [PRINT=summary,model,components,aic; ROWS=fieldrow; COLUMNS=fieldcolumn; BLOCKS=replicates; FIXED=variety; SURFACES=lvis,spats,thinplate] yield
+CAPTION 'Automatic selection: VAROWCOLUMNDESIGN, best random and spatial model by AIC'; STYLE=major
+" as the Genstat KB example for these data; replicates and blocks within replicates are tried automatically "
+VAROWCOLUMNDESIGN [PRINT=best,description,deviance,aic,sic,dfrandom; PTRY=*; FIXED=variety; REPLICATES=replicates; ROWS=fieldrow; COLUMNS=fieldcolumn; TRYSPATIAL=always; TRYTRENDS=yes; RSTRATEGY=fastoptimal; METHOD=aic] Y=yield; BESTMODEL=bestmodel; SAVE=Sbest
+VDISPLAY [PRINT=model,components,deviance,aic,wald] Sbest
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mbest; SED=sbest; SAVE=Sbest] CLASSIFY=variety
 
 STOP
