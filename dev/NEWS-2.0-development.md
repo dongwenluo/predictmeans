@@ -3759,3 +3759,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   of the raw scheme: glm LR/Wald/F, gls/lme Chisq) and `pm_perm_raw_check()` (aovlist refused; glmer/glmmTMB need
   Freedman-Lane), the aovlist message once instead of twice. Snapshot perm identical at tolerance 0; permutation
   tests pass.
+* 2026-11-30 (Step A-d): `pm_resid_data()` is an internal generic (methods: polr, clm, clmm, multinom, vglm refuse
+  class responses; aovlist by strata; default), and the residual type and x axis come from `pm_resid_kind()`
+  (glm, glmerMod, glmmTMB, lme/gls, default). Snapshot diag identical at tolerance 0; residplot, pm_check,
+  model-classes, ordinal and categorical tests pass.
