@@ -39,6 +39,11 @@ pm_bias_setup <- function(bias_adjust, sigma, model, link_scale, need = TRUE, ex
   s2 <- 0
   terms <- NULL
   if (on && need) {
+    # without random effects the inverse link of the linear predictor already is the mean (glm, betareg, ...)
+    if (link_scale && !is.null(model) && !inherits(model, c("merMod", "glmmTMB", "lme", "semireg", "clmm"))) {
+      stop("bias_adjust does not apply to a '", class(model)[1], "' fit on its link scale: without random effects ",
+           "the inverse link already gives the mean.", call. = FALSE)
+    }
     if (is.null(sigma) && inherits(model, "pm_foreign")) {
       stop("bias_adjust: predictmeans cannot find the variance of a '", class(model)[1], "' fit (a class without an ",
            "adapter); give 'sigma' only if the model is normal on the transformed scale.", call. = FALSE)

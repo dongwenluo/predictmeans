@@ -124,8 +124,21 @@ test_that("mmrm: means equal emmeans', empty cells, joint test, df_method", {
               by = c("ARMCD", "AVISIT"))
   expect_equal(e2$estimate, e2$emmean, tolerance = 1e-6)
   expect_equal(e2$df.x, e2$df.y, tolerance = 1e-6)
-  # another df method needs a refit
+  # another df method needs a refit; one mmrm does not offer is not available; "residual" keeps the fit's df
   expect_warning(predictmeans(m, "ARMCD", df_method = "Kenward-Roger"), "refit with mmrm")
+  expect_warning(predictmeans(m, "ARMCD", df_method = "containment"), "not available for mmrm")
+  own <- q(predictmeans(m, "ARMCD"))$means$df
+  expect_equal(q(predictmeans(m, "ARMCD", df_method = "residual"))$means$df, own)
+  mr <- mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev, method = "Residual")
+  pr <- predictmeans(mr, "ARMCD", df_method = "residual")                       # no warning: the fit's method
+  expect_true(all(is.finite(pr$means$df)))
+  expect_equal(pr$settings$df_method, "Residual (mmrm, vcov = \"Empirical\")")   # mmrm's default vcov for "Residual"
+  mb <- mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev, method = "Between-Within")
+  expect_no_warning(predictmeans(mb, "ARMCD", df_method = "between-within"))
+  # the KR advice only when its covariance gives the SEs
+  mk <- mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev, method = "Kenward-Roger")
+  expect_true("mmrm_kr_parametrisation" %in% advice(q(predictmeans(mk, "ARMCD")))$id)
+  expect_false("mmrm_kr_parametrisation" %in% advice(q(predictmeans(mk, "ARMCD", vcov = as.matrix(vcov(m)))))$id)
 })
 
 test_that("betareg: the mean model, z tests, proportions; equal to emmeans with a precision model", {
@@ -145,6 +158,10 @@ test_that("betareg: the mean model, z tests, proportions; equal to emmeans with 
   expect_equal(r$settings[c("source", "df_method")], list(source = "model", df_method = "asymptotic (z)"))
   expect_equal(r$settings$back_transform$estimate, "mean")
   expect_warning(predictmeans(m, "batch", df_method = "Satterthwaite"), "betareg")
+  # the inverse link of a model without random effects already is the mean: no bias adjustment
+  expect_error(predictmeans(m, "batch", bias_adjust = TRUE), "already gives the mean")
+  expect_error(predictmeans(glm(breaks ~ tension, poisson, data = warpbreaks), "tension", bias_adjust = TRUE,
+                            sigma = 0.5), "already gives the mean")
 })
 
 test_that("glm.nb works through glm: means equal emmeans', z tests", {

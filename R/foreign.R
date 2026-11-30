@@ -30,6 +30,7 @@ pm_foreign <- function(model, source = pm_fb_source(model)) {
   # appended, so every other method of the class still works; first only when a source is forced on a class
   # with its own adapter (a check of the fallback against the native code)
   native <- inherits(model, pm_native_classes) || pm_fb_user_adapter(model)
+  if (native && isS4(model)) stop("The fallback cannot be forced on an S4 class ('", class(model)[1], "').", call. = FALSE)
   class(model) <- if (native) c("pm_foreign", class(model)) else c(class(model), "pm_foreign")
   model
 }

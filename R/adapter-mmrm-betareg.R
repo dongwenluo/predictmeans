@@ -3,7 +3,7 @@
 ## mmrm (repeated measures): coefficients, covariance and df come from the fit. Its df method is chosen when the
 ## model is fitted (mmrm(method = "Satterthwaite", "Kenward-Roger", ...)); for Kenward-Roger vcov() is already the
 ## adjusted covariance. The df of each row are mmrm::df_1d(); a joint F test takes mmrm::df_md() (df and, for
-## Kenward-Roger, its scaled F statistic). Checked against SAS PROC MIXED (test-mmrm.R).
+## Kenward-Roger, its scaled F statistic). Checked against SAS PROC MIXED (test-mmrm-betareg.R).
 ##
 ## betareg (proportions): the mean model only; its precision model does not enter the means. Wald z tests, as
 ## betareg's summary and emmeans (ML fit, no residual variance); the inverse link gives the mean proportion.
@@ -42,15 +42,20 @@ pm_df.mmrm <- function(model, L, joint = FALSE, ...) {
   structure(d, label = pm_mmrm_label(model))
 }
 
-## df_method: mmrm's df are those of the fit; another method needs a refit
+## df_method: mmrm's df are those of the fit (also for "residual": mmrm has no df.residual()); a method mmrm offers
+## needs a refit, the others are not available. own = TRUE: pm_inference() takes the df from pm_df() for any df_method.
 #' @exportS3Method NULL
 pm_df_rule.mmrm <- function(model, df_method, kr_info) {
   fitted_as <- pm_mmrm_method(model)
-  if (!df_method %in% c("auto", fitted_as)) {
-    warning("The mmrm fit uses ", fitted_as, " df; for '", df_method, "' refit with mmrm(method = ...). Ignored.",
-            call. = FALSE)
+  offered <- c("satterthwaite", "kenward-roger", "residual", "between-within")
+  if (df_method != "auto" && tolower(df_method) != tolower(fitted_as)) {
+    warning(if (tolower(df_method) %in% offered) {
+      paste0("The mmrm fit uses ", fitted_as, " df; for '", df_method, "' refit with mmrm(method = ...).")
+    } else {
+      paste0("'df_method = \"", df_method, "\"' is not available for mmrm fits; the fit's ", fitted_as, " df are used.")
+    }, call. = FALSE)
   }
-  list(df_type = NULL, vcov_adj = NULL)
+  list(df_type = NULL, vcov_adj = NULL, own = TRUE)
 }
 
 #' @exportS3Method pm_coef betareg

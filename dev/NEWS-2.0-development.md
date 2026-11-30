@@ -3837,3 +3837,16 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   - `pm_foreign(m, source)` forced on a native class prepends "pm_foreign" (fallback checks in `test-foreign.R`).
   - Article renamed "Other model classes: mmrm, betareg, emmeans and marginaleffects" (rq as the emmeans example).
   - `test-mmrm-betareg.R`.
+* 2026-11-30 (Step C Rule no. 1 review, 7 findings, all fixed):
+  - (1) mmrm with `df_method = "residual"` gave z tests labelled "residual" (mmrm has no `df.residual()`); now the
+    fit's own df (`pm_df_rule.mmrm()` returns `own = TRUE`, used by `pm_inference()`);
+  - (2) `bias_adjust` on link-scale models without random effects (glm, betareg) stops, since the inverse link
+    already is the mean (before: `sigma` applied and labelled "bias adjusted");
+  - (3) advice `mmrm_kr_parametrisation` only when mmrm's covariance gives the SEs (not with a user `vcov`;
+    `pm_advice_common(vcov = )`);
+  - (4) `pm_df_rule.mmrm()` compares methods case-insensitively; methods mmrm does not offer say "not available";
+  - (5) the advice text is one line;
+  - (6) test file named right in comments;
+  - (7) the fallback is not forced on S4 classes.
+
+  Tests in `test-mmrm-betareg.R`, `test-foreign.R`.

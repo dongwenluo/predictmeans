@@ -106,9 +106,8 @@ test_that("mmrm: means equal emmeans', with mmrm's Satterthwaite df for every me
   L <- t(sapply(1:4, function(i) replace(numeric(8), c(2 * i - 1, 2 * i), c(-1, 1))))
   cj <- q(contrastmeans(m, "ARMCD:AVISIT", ctrmatrix = L, joint = TRUE))
   expect_equal(cj$joint$df2, mmrm::df_md(m, L %*% Kmatrix(m, "ARMCD:AVISIT")$K)$denom_df, tolerance = 1e-6)
-  # df_method = "residual" replaces emmeans' df
-  expect_false(isTRUE(all.equal(q(predictmeans(m, "ARMCD", df_method = "residual"))$means$df,
-                                q(predictmeans(m, "ARMCD"))$means$df)))
+  # df_method = "residual": an mmrm fit keeps its own df (it has no residual df)
+  expect_equal(q(predictmeans(m, "ARMCD", df_method = "residual"))$means$df, q(predictmeans(m, "ARMCD"))$means$df)
   # an empty cell: emmeans' df functions take the estimable columns only
   fev2 <- fev[!(fev$ARMCD == "TRT" & fev$AVISIT == "VIS4"), ]
   m2 <- fb(mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev2))
@@ -156,4 +155,7 @@ test_that("native classes never use the fallback; a basis that is not linear sto
          dfargs = list(), misc = list())
   }, envir = ns)
   expect_error(predictmeans:::pm_foreign(pseudo), "not linear")
+  # the fallback is not forced on an S4 class
+  expect_error(predictmeans:::pm_foreign(lme4::lmer(Reaction ~ Days + (1 | Subject), lme4::sleepstudy), "emmeans"),
+               "S4")
 })

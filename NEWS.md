@@ -415,6 +415,8 @@ shows 1.1.1 and 2.0 code side by side.
   `mmrm_kr_parametrisation` when mmrm's default Kenward-Roger covariance is used.
 * `betareg` fits (proportions): the mean model with z tests, means back-transformed to proportions; equal to
   emmeans. `MASS::glm.nb` is tested against emmeans too.
+* `bias_adjust = TRUE` stops for models without random effects on a link scale (`glm`, `betareg`, ...): the
+  inverse link already gives the mean. Before, `sigma` was applied and the result was labelled a bias-adjusted mean.
 * Other model classes without an adapter (e.g. `rq`, `survreg`, `coxph`, `gee`) work in `predictmeans()`,
   `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()` and `Kmatrix()` through emmeans' linear basis
   (with its df), else through the derivatives of marginaleffects' link-scale predictions when they are exactly
