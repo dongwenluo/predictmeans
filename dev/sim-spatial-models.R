@@ -26,7 +26,8 @@ one <- function(seed) {
   if (!is.null(fP)) out$pspline2d <- sc(predictmeans(fP, "variety"))
   if (!is.null(fB)) { ph <- coef(fB$modelStruct$corStruct, unconstrained = FALSE); C <- ar1ar1(d, ph[["phi_row"]], ph[["phi_col"]]); dimnames(C) <- list(levels(d$plot), levels(d$plot))
     fS <- tryCatch(suppressWarnings(suppressMessages(semireg_tmb(ysim ~ variety + s(fieldcolumn, fieldrow, bs = "pspline2d", xt = list(nseg = c(6, 4))) + propto(0 + plot | field, C), data = d))), error = function(e) NULL)
-    if (!is.null(fS)) out$spline_ar1ar1 <- c(sc(predictmeans(fS, "variety")), pdhess = isTRUE(fS$semer$sdr$pdHess)) }
+    pS <- if (!is.null(fS)) tryCatch(predictmeans(fS, "variety"), error = function(e) NULL)
+    if (!is.null(pS)) out$spline_ar1ar1 <- c(sc(pS), pdhess = isTRUE(fS$semer$sdr$pdHess)) }
   out
 }
 args <- commandArgs(TRUE)
@@ -39,7 +40,8 @@ cat(sum(vapply(r, is.null, NA)), "data sets failed
 for (mname in c("blocks", "ar1ar1", "pspline2d", "spline_ar1ar1")) {
   x <- do.call(rbind, lapply(r, function(z) z[[mname]]))
   if (is.null(x)) next
-  cat(sprintf("%-14s n=%3d  RMSE of pair estimates %.3f  root mean SED^2 %.3f  coverage %.3f (MC SE %.3f)%s\n", mname,
-              nrow(x), sqrt(mean(x[, "sq"])), sqrt(mean(x[, "sed2"])), mean(x[, "cover"]), stats::sd(x[, "cover"])/sqrt(nrow(x)),
+  ok <- is.finite(x[, "cover"])                     # (no df, so no limits, when the Hessian is not positive definite)
+  cat(sprintf("%-14s n=%3d  RMSE of pair estimates %.3f  root mean SED^2 %.3f  coverage %.3f (MC SE %.3f; %d with limits)%s\n", mname,
+              nrow(x), sqrt(mean(x[, "sq"])), sqrt(mean(x[, "sed2"])), mean(x[ok, "cover"]), stats::sd(x[ok, "cover"])/sqrt(sum(ok)), sum(ok),
               if ("pdhess" %in% colnames(x)) sprintf("; positive-definite Hessian in %d of %d fits", sum(x[, "pdhess"]), nrow(x)) else ""))
 }
