@@ -1,5 +1,5 @@
 " predictmeans: Genstat reference for the spatial models of vignettes/articles/spatial.Rmd, section 3
-  (2026-11-30), following E. R. Williams, 'Modern methods for the spatial analysis of field trials' (VSNi blog,
+  (2026-11-30), following E. R. Williams, Modern methods for the spatial analysis of field trials (VSNi blog,
   4 November 2026): the blocking of the design first, then a spatial term as an enhancement, each model with and
   without the blocking, compared by AIC; SEDs of the variety means.
   Slate Hall Farm (Genstat REML Guide, chapter 3): 150 plots, 10 field rows x 15 field columns, 25 varieties,
@@ -10,15 +10,15 @@
   Models (with blocking: B, no blocking: N):
      B0 / N0   no spatial term
      B1        + replicates.fieldrow + replicates.fieldcolumn random (rows and columns within replicates)
-     B2 / N2   (B1 +) AR1 x AR1 over the field + nugget (units)      R: gls(corAR1xAR1(nugget = TRUE))
-     B3 / N3   (B1 +) SpATS: P-spline ANOVA, TENSORSPLINE             R: s(col, row, bs = "pspline2d")
-     B4 / N4   (B1 +) LVIS                                            R: s(col, row, bs = "lvis")
+     B2 / N2   (B1 +) AR1 x AR1 over the field + nugget (units)      R: gls with corAR1xAR1(nugget = TRUE)
+     B3 / N3   (B1 +) SpATS: P-spline ANOVA, TENSORSPLINE             R: s(col, row, bs = pspline2d)
+     B4 / N4   (B1 +) LVIS                                            R: s(col, row, bs = lvis)
      B5 / N5   (B1 +) thin-plate spline                               R: s(col, row, k = 30)
   B0-B3, N0-N3 use the statements of earlier runs (ar1ar1-slatehall.gen, pspline2d-product.gen), which ran
   as written. B4, B5, N4, N5 and the automatic selection use V2DSPLINE and VAROWCOLUMN; they were written
   without the Genstat help at hand, so their option names may need small fixes on the first run.
   The R side: TENSORSPLINE's linear terms are the raw coordinates, as semireg's
-  s(col, row, bs = "pspline2d", xt = list(center = FALSE)) (dev/genstat/pspline2d-product-run.md).
+  s(col, row, bs = pspline2d, xt = list(center = FALSE)) (dev/genstat/pspline2d-product-run.md).
   Please send the whole Output window (.txt or .rtf/.pdf). "
 
 UNITS [NVALUES=150]
@@ -140,8 +140,8 @@ CAPTION 'N5: thin-plate spline, no blocking'; STYLE=major
 V2DSPLINE [METHOD=thinplate; ROWS=fieldrow; COLUMNS=fieldcolumn; FIXED=variety + R + C + RC; RANDOM=*; PRINT=model,components,deviance,aic] yield
 VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mN5; SED=sN5] CLASSIFY=variety
 
-CAPTION 'Automatic selection (as the blog's VAROWCOLUMN menu with "Try 2d-spatial surface")'; STYLE=major
+CAPTION 'Automatic selection: VAROWCOLUMN, as the blog menu Try 2d-spatial surface'; STYLE=major
 " VAROWCOLUMN: check the option names against the Genstat help (written without it) "
-VAROWCOLUMN [PRINT=summary,model,components,aic; ROWS=fieldrow; COLUMNS=fieldcolumn; BLOCKS=replicates;             FIXED=variety; SURFACES=lvis,spats,thinplate] yield
+VAROWCOLUMN [PRINT=summary,model,components,aic; ROWS=fieldrow; COLUMNS=fieldcolumn; BLOCKS=replicates; FIXED=variety; SURFACES=lvis,spats,thinplate] yield
 
 STOP
