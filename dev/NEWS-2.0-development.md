@@ -3747,3 +3747,77 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   by a fixed threshold (fitted values > 1e-3 apart); on macOS the gap was 0.00079 (here 0.00219). Now each fit is
   checked against its own direct REML fit (1e-6) and the two direct fits must differ (exact, 0.00219), so the
   test no longer depends on where an optimiser stops.
+* 2026-11-30 (review-classes-2, Step A): A1 (one coefficient reader) and A4 (`pm_df_rule()`) were already done. A-a:
+  `pm_varcomp_fit()`'s class ladder (12 branches) is now the internal generic `pm_vc_by_class()` with one method per
+  class; `?varcomp` and the shared checks (profile intervals, information) are unchanged. Snapshots diag and semireg
+  identical at tolerance 0; tests varcomp, vc-test, model-classes pass.
+* 2026-11-30 (Step A-b): `pm_r2_piepho()`'s class branches (9) moved into the internal generic
+  `pm_r2_mixed_parts()` (methods merMod and glmmTMB; X, beta, covB, Z, random terms, Lambda, residual weights, and
+  glmmTMB's working variance); the R2 arithmetic is unchanged. Snapshot diag identical at tolerance 0; R2_model() of
+  glmmTMB Poisson, nbinom2, 0/1 binomial, weighted gaussian and glmer Poisson identical at tolerance 0.
+* 2026-11-30 (Step A-c): `permmodels()`'s class rules as two internal generics: `pm_perm_statistic()` (the statistic
+  of the raw scheme: glm LR/Wald/F, gls/lme Chisq) and `pm_perm_raw_check()` (aovlist refused; glmer/glmmTMB need
+  Freedman-Lane), the aovlist message once instead of twice. Snapshot perm identical at tolerance 0; permutation
+  tests pass.
+* 2026-11-30 (Step A-d): `pm_resid_data()` is an internal generic (methods: polr, clm, clmm, multinom, vglm refuse
+  class responses; aovlist by strata; default), and the residual type and x axis come from `pm_resid_kind()`
+  (glm, glmerMod, glmmTMB, lme/gls, default). Snapshot diag identical at tolerance 0; residplot, pm_check,
+  model-classes, ordinal and categorical tests pass.
+* 2026-11-30 (Step A-e): `pm_coef_table()` (boot-parts) and the parametric bootstrap parts of the variance tests
+  (`pm_vc_boot_parts_fit()`: merMod, glmmTMB, pm_lm_reml, glm; `pm_vc_boot_parts()` only unwraps semireg fits) are
+  internal generics. Snapshots perm and semireg identical at tolerance 0; vc-test (bootstrap), bootmodels, permutation,
+  semireg-engine and model-classes tests pass.
+* 2026-11-30 (Step A7): the internal generics that hold class code are listed in the header of `R/adapter.R`;
+  `?pm_coef` ("What a new class gets") points to them. Step A ends: `inherits()` calls 323 -> 290, the remaining
+  ladders 3-6 branches each. No change in output (six snapshots identical at tolerance 0 through A-a to A-e).
+* 2026-11-30 (Step A Rule no. 1 review, 6 findings, all fixed): (1) `R2_model()` (piepho) of 0/1 binomial
+  lmer/glmer/glmmTMB fits with a link without a fixed latent variance (cauchit, log): the binary weight was NULL, so
+  the residual variance 0 and R2 100% (pre-existing); now the working variance, as `pm_r2_resvar()` did for glm
+  (cauchit glmer: 100% -> 8.6%). (2) One rule `pm_r2_latent_var()` (pi^2/3, 1, pi^2/6 or NULL) for piepho (mixed and
+  other classes) and nakagawa. (3) `?pm_coef` says the class generics are internal and that anova(), pm_check() and
+  some option checks still decide by class; the map in R/adapter.R adds `pm_freq_w()` and lists those. (4)
+  `pm_perm_check(model, method)`: aovlist refused for both schemes, glmer/glmmTMB for raw only (no caller guard);
+  the default "why" text is NULL. (5) `test-class-refusals.R`: the moved refusals and the cauchit R2. (6) One
+  `pm_quiet()` for the 11 local copies. Snapshots perm, diag, semireg identical at tolerance 0.
+* 2026-11-30 (Step B): classes without an adapter through emmeans or marginaleffects (`R/foreign.R`).
+  `pm_means_model()` passes every model through `pm_foreign()`; the source is chosen once (`pm_fb_source()`):
+  native (`pm_native_classes`, or the user's own `pm_*` methods), emmeans (an `emm_basis` method found as emmeans
+  finds it), default (`coef()`/`vcov()` agree in size; as before), marginaleffects. The wrapped model keeps its
+  class with "pm_foreign" appended and the parts in `attr(, "pm_foreign")`. Level 2: `emm_basis()` rows for
+  predictmeans' grid (xlev of the fit), coefficients, covariance, per-row df (`pm_df()`; zero rows Inf), link from
+  `misc$tran`, scale name `misc$inv.lbl` (coxph "hazard"); betareg `mode = "link"`; a basis whose columns or
+  coefficients change with the grid (response-scale pseudo bases) or with posterior draws stops. Level 3: exact
+  Jacobian of `get_predict(type = "link")` by central differences, refused unless the second differences vanish and
+  the predictions equal X b (no offset). df label from `pm_df()`'s attribute (`pm_inference()`: "emmeans" or
+  "asymptotic (z)"); `settings$source`; advice `foreign_basis`. Checked against emmeans to 1e-6 (betareg link and
+  response scale, rq, survreg, coxph, mmrm incl. Satterthwaite df of means and pairs); level 3 = level 2 to 1e-13
+  on betareg and rq. Before: betareg, rq, survreg stopped; mmrm ran with normal df (Inf) instead of mmrm's.
+  `test-foreign.R`; the made-up class of `test-model-classes.R` had a `vcov()` that failed (5 names for 6 rows),
+  fixed. Not linked to the fallback: `predictmeans(lm(y ~ factor(x)), "factor(x)")` stops ("undefined columns",
+  `pm_estimate()` tables), open.
+* 2026-11-30 (Step B Rule no. 1 review, 15 findings):
+  - (1) emmeans' df functions get the estimable columns only, as emmeans calls them (mmrm with an empty cell stopped);
+  - (2) the joint F df from the class's own rule for several rows when it has one (mmrm: `df_md()`, through
+    `pm_df(joint = TRUE)` in `pm_inference()`), else the smallest;
+  - (3) offsets are left out (0) as for every class, and the advice says so;
+  - (4, 11) back-transformed values of a foreign class are named by emmeans' scale or "inverse link of the linear
+    predictor", relative to the baseline without an intercept, never mean/median (so no bias_adjust advice);
+  - (5) `bias_adjust` without `sigma` stops for these classes, and a non-finite variance stops anywhere;
+  - (6) an unknown link name falls back to `insight::link_inverse()`, else the advice gives the link scale;
+  - (7) `df_method = "residual"` replaces a `pm_df()` method;
+  - (8) the df label says how the df are made ("Satterthwaite (mmrm, through emmeans)", "emmeans (one df for all
+    rows)", "emmeans (per row)", "asymptotic (z)");
+  - (9) a basis with more rows than the grid (`rqs`) stops;
+  - (10) an S4 class takes the default methods when they work, else stops;
+  - (12) docs: section title, Bayesian classes named, offsets;
+  - (13) `settings$source` in contrastmeans, covariatemeans/semipred (`pm_curve_settings()`), pm_slopes and semireg
+    means; `?advice` row lists pm_slopes;
+  - (14) emmeans errors are wrapped in one message;
+  - (15) the mmrm test is skipped on CRAN.
+
+  `test-foreign.R` gains cases (1), (2), (3), (4), (5), (7) and (9). The six snapshots are identical without
+  `settings$source`.
+* 2026-11-30 (Step B article): `vignettes/articles/other-classes.Rmd` (pkgdown only): how the source is chosen;
+  betareg (= emmeans, response scale, plot); mmrm (within-visit pairs with Satterthwaite df, joint test with
+  `df_md()`, Kenward-Roger fit); survreg/coxph labels; refusals (rqs); own adapter. Rendered with the branch build
+  without chunk errors; listed in `_pkgdown.yml`.

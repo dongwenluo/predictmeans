@@ -319,6 +319,8 @@ shows 1.1.1 and 2.0 code side by side.
 * `se_ranef()` for `lmer`, `glmer`, `glmmTMB`, `lme` and `semireg` fits, with any covariance structure; checked
   against SAS PROC MIXED; `predict = TRUE` adds the fixed part to each BLUP.
 * `R2_model()` with `method = "piepho"` or `"nakagawa"`, for every model class; reproduces Piepho (2023).
+* `R2_model()` of 0/1 binomial models with a link other than logit, probit or cloglog (e.g. cauchit) uses the
+  working variance; it reported a residual variance of 0 (R2 100%).
 
 ### Permutation and bootstrap
 
@@ -407,6 +409,11 @@ shows 1.1.1 and 2.0 code side by side.
 * `?pm_coef` says what a new model class gets: means and pairs need `coef()`, `vcov()` and `terms()`;
   `residplot()` and `pm_check()` also `fitted()` and `residuals()` (else they stop and say so); the other
   functions list the classes they handle.
+* Model classes without an adapter (e.g. `betareg`, `rq`, `survreg`, `coxph`, `mmrm`) work in `predictmeans()`,
+  `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()` and `Kmatrix()` through emmeans' linear basis
+  (its df, e.g. Satterthwaite or Kenward-Roger for `mmrm`), else through the derivatives of marginaleffects'
+  link-scale predictions when they are exactly linear. Means equal emmeans' for the same grid (offsets left out);
+  `settings$source` and advice `foreign_basis` say which was used.
 * New data sets, including `Caschool`, `DataExam5.2`, `copper` and M. P. Wand's examples.
 
 ## Bug fixes
@@ -468,5 +475,7 @@ shows 1.1.1 and 2.0 code side by side.
 * Help pages written with roxygen2; `?advice` lists every advice id.
 * A pkgdown website with worked-example articles: an overview, tree improvement, and adjusted R² for GLMMs
   reproducing Piepho (2023).
+* Article "Other model classes: emmeans and marginaleffects": betareg, mmrm (Satterthwaite and Kenward-Roger df,
+  joint tests), survreg and coxph, and what stops and why.
 
 The full development log of 2.0.0 is in the package source, file `dev/NEWS-2.0-development.md`.

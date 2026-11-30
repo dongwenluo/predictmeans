@@ -210,7 +210,7 @@ pm_sr_refit <- function(object, drop = character(0), random = NULL, whole = FALS
   e$sr_Z <- r$smoothZ[keep]
   e$sr_w <- r$weights
   e$sr_off <- r$offset
-  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+  quiet <- pm_quiet
   if (identical(r$engine, "glmmTMB")) {
     cl <- call("pm_semireg_tmb", formula = f_new, data = quote(sr_data), smoothZ = quote(sr_Z), family = r$family,
                ziformula = r$ziformula, dispformula = r$dispformula, REML = r$REML, predict_info = FALSE)

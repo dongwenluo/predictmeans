@@ -103,8 +103,12 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     d <- mp$df
     if (is.numeric(d) && length(d) == 1 && is.finite(d) && d > 0) d else Inf    # normal-based when unknown
   }
-  custom <- is.null(one_df) && !per_row_kr_satt && is.null(io) && !identical(df_type, "asymptotic") &&
-    !is.null(tryCatch(pm_df(model, matrix(0, 1, length(mp$coef))), error = function(e) NULL))
+  # (a pm_df() method: with df_method "auto" only; "residual" keeps the residual df)
+  df0 <- if (identical(df_method, "auto") && is.null(one_df) && !per_row_kr_satt && is.null(io) &&
+             !identical(df_type, "asymptotic")) {
+    tryCatch(pm_df(model, matrix(0, 1, length(mp$coef))), error = function(e) NULL)
+  }
+  custom <- !is.null(df0)
 
   df <- function(L, terms) {
     L <- rbind(L)
@@ -150,7 +154,9 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
       E <- sum((nu/(nu - 2))[nu > 2])
       ddf <- if (E > q) 2*E/(E - q) else NA_real_
     } else {
-      ddf <- min(df(L, terms))
+      # a pm_df() method may give the df of the joint test (e.g. mmrm's df_md() through emmeans); else the smallest
+      dj <- if (custom) tryCatch(pm_df(model, L, joint = TRUE), error = function(e) NULL)
+      ddf <- if (length(dj) == 1 && !is.na(dj)) as.numeric(dj) else min(df(L, terms))
       Fv <- wald(mp$vcov)
     }
     if (!is.null(V)) Fv <- wald(mp$vcov)    # the given covariance, with the df of the model's own test
@@ -168,7 +174,7 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
   } else if (inherits(model, "lme")) {
     "containment (nlme)"
   } else if (custom) {
-    "model (pm_df)"
+    if (is.null(attr(df0, "label"))) "model (pm_df)" else attr(df0, "label")     # (e.g. "emmeans", R/foreign.R)
   } else {
     "residual"
   }

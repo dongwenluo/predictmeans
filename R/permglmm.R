@@ -42,7 +42,7 @@ pm_permglmm <- function(m0, m1, nperm, ncore, seed, perms, method, plot, labels)
   n <- length(W0$z)
   if (!is.null(perms)) nperm <- ncol(as.matrix(perms))
   idx <- pm_perm_source(n, seed, perms)(nperm)
-  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+  quiet <- pm_quiet
   lrt <- function(a1, a0) as.numeric(2 * (stats::logLik(a1) - stats::logLik(a0)))
 
   if (method == "working") {

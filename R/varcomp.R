@@ -205,16 +205,35 @@ pm_varcomp_fit <- function(model, ci, level, ci_method, information) {
       information <- "observed"
     }
   }
-  if (inherits(model, "lmerMod")) return(pm_vc_lmer(model, ci, level, information))
-  if (inherits(model, "glmerMod")) return(pm_vc_glmer(model, ci, level))
-  if (inherits(model, c("lme", "gls"))) return(pm_vc_nlme(model, ci, level, information))
-  if (inherits(model, "glmmTMB")) return(pm_tmb_varcomp(model, ci = ci, level = level))
-  if (inherits(model, "gam")) return(pm_vc_gam(model, ci, level))
-  if (inherits(model, "glm")) return(pm_vc_glm(model, ci, level))
-  if (inherits(model, "lm") && !inherits(model, "mlm")) return(pm_vc_lm(model, ci, level))
+  pm_vc_by_class(model, ci, level, information)
+}
+
+## The variance components of one model class (varcomp() without tests). A new
+## class adds a method; the default stops with the classes handled.
+pm_vc_by_class <- function(model, ci, level, information) UseMethod("pm_vc_by_class")
+#' @exportS3Method NULL
+pm_vc_by_class.default <- function(model, ci, level, information) {
   stop("varcomp() handles lm, aov (also with Error()), glm, gls, lme, lmer, glmer, glmmTMB, gam and semireg models.",
        call. = FALSE)
 }
+#' @exportS3Method NULL
+pm_vc_by_class.mlm <- pm_vc_by_class.default
+#' @exportS3Method NULL
+pm_vc_by_class.lmerMod <- function(model, ci, level, information) pm_vc_lmer(model, ci, level, information)
+#' @exportS3Method NULL
+pm_vc_by_class.glmerMod <- function(model, ci, level, information) pm_vc_glmer(model, ci, level)
+#' @exportS3Method NULL
+pm_vc_by_class.lme <- function(model, ci, level, information) pm_vc_nlme(model, ci, level, information)
+#' @exportS3Method NULL
+pm_vc_by_class.gls <- pm_vc_by_class.lme
+#' @exportS3Method NULL
+pm_vc_by_class.glmmTMB <- function(model, ci, level, information) pm_tmb_varcomp(model, ci = ci, level = level)
+#' @exportS3Method NULL
+pm_vc_by_class.gam <- function(model, ci, level, information) pm_vc_gam(model, ci, level)
+#' @exportS3Method NULL
+pm_vc_by_class.glm <- function(model, ci, level, information) pm_vc_glm(model, ci, level)
+#' @exportS3Method NULL
+pm_vc_by_class.lm <- function(model, ci, level, information) pm_vc_lm(model, ci, level)
 
 ## ---- tests (varcomp(test = TRUE); the engine in R/vc-test.R) ----
 

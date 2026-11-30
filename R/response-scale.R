@@ -39,6 +39,10 @@ pm_bias_setup <- function(bias_adjust, sigma, model, link_scale, need = TRUE, ex
   s2 <- 0
   terms <- NULL
   if (on && need) {
+    if (is.null(sigma) && inherits(model, "pm_foreign")) {
+      stop("bias_adjust: predictmeans cannot find the variance of a '", class(model)[1], "' fit (a class without an ",
+           "adapter); give 'sigma' only if the model is normal on the transformed scale.", call. = FALSE)
+    }
     if (!is.null(sigma)) s2 <- sigma^2 else {
       v <- pm_bias_sigma2(model, link_scale, exclude, smooths)
       s2 <- as.numeric(v)
@@ -77,6 +81,7 @@ pm_bias_sigma2 <- function(model, link_scale, exclude = NULL, smooths = NULL) {
     s2 <- sum(unlist(D)) * model$sigma^2
   }
   if (!link_scale) s2 <- s2 + stats::sigma(model)^2      # transformed response: the residual variance too
+  if (!is.finite(s2)) stop("bias_adjust: the variance of this fit is not available; give 'sigma'.", call. = FALSE)
   if (s2 == 0 && !length(terms))
     warning("bias_adjust: the model has no random effects; give 'sigma' for an adjustment.", call. = FALSE)
   structure(s2, terms = terms)

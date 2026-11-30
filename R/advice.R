@@ -67,6 +67,7 @@ pm_advice_get <- function(x) {
 #'   \code{overdispersion_trials} \tab predictmeans, contrastmeans \tab inner-outer df count binomial trials and the Pearson test of the fit gives p < 0.2 (caution below 0.05): add an observation-level random effect or count rows \cr
 #'   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
 #'   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
+#'   \code{foreign_basis} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a model class without an adapter in predictmeans, handled through emmeans or marginaleffects (\code{?pm_coef}) \cr
 #'   \code{anova_unbalanced_typeI}, \code{_typeII}, \code{_typeIII} \tab anova \tab unbalanced data: what the type tests \cr
 #'   \code{anova_nested_in_data} \tab anova \tab a factor nested in another in the data, without the nesting in the model \cr
 #'   \code{h2_standard_unbalanced} \tab heritability \tab the standard form with unequal plots per genotype or incomplete blocks \cr
@@ -175,6 +176,7 @@ pm_advice_overdisp <- function(model, df, df_cases) {
 pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = NULL, singular = TRUE) {
   lim <- pm_advice_limits
   rows <- list()
+  rows$foreign <- pm_advice_foreign(model)
   rows$od <- pm_advice_overdisp(model, df, df_cases)
   if (singular && isTRUE(pm_singular(model))) {
     rows$sing <- pm_advice("singular_fit", paste(
@@ -193,6 +195,22 @@ pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = 
       "use adj = \"holm\" (any design) or \"tukey\"/\"mvt\" (all pairs)."), "note")
   }
   rows
+}
+
+## A class handled through emmeans or marginaleffects (R/foreign.R): where the basis and the df come from.
+pm_advice_foreign <- function(model) {
+  if (!inherits(model, "pm_foreign")) return(NULL)
+  fb <- attr(model, "pm_foreign")
+  how <- if (fb$source == "emmeans") {
+    paste0("emmeans' linear basis", if (!is.null(fb$mode)) paste0(" (mode = \"", fb$mode, "\")"), "; df: ", fb$df_label)
+  } else {
+    "the derivatives of marginaleffects' link-scale predictions (checked linear); df: the model's residual df, else z"
+  }
+  pm_advice("foreign_basis", paste0(
+    "Class '", fb$class, "' has no adapter in predictmeans: the means and SEs use ", how, ".",
+    if (isTRUE(fb$offset)) " The offset is left out (0), as for every class; emmeans adds its mean, so its means differ.",
+    if (!is.null(fb$link_unknown)) paste0(" The means are on the '", fb$link_unknown, "' link scale: its inverse is not known, so there is no back-transformation.")),
+    "note")
 }
 
 ## Advice for a predictmeans() result. 'v': the flat list of the stages

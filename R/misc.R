@@ -884,3 +884,7 @@ pm_zi_component <- function(model) {
 ## Removed in 2.0: predictmeans(letter_ci = TRUE).
 #' @export
 ci_mcp <- function(...) pm_defunct_fun("ci_mcp")
+
+## Evaluate quietly (no warnings, no messages): for refits and fits whose
+## notes the caller reports in its own way.
+pm_quiet <- function(expr) suppressWarnings(suppressMessages(expr))

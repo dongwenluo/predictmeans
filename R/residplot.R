@@ -131,14 +131,30 @@ pm_print_grid <- function(plots) {
 ## The points of the plots: row label, fitted values (x axis of plot 1),
 ## residuals (standardized, normalized or randomized quantile), fitted and
 ## observed values on the response scale, with attributes saying which.
-pm_resid_data <- function(model) {
-  if (inherits(model, pm_ord_classes)) {
-    if (inherits(model, "vglm")) pm_ord_vglm_info(model)                # (a vglm of another family: its own message)
-    stop("residplot() and pm_check() do not yet handle models of a class response (", class(model)[1],
-         "): their residuals need their own definition (surrogate or randomized quantile residuals).", call. = FALSE)
-  }
-  qfam <- pm_qresid_family(model)
-  if (inherits(model, "aovlist")) {
+pm_resid_data <- function(model) UseMethod("pm_resid_data")
+
+## Models of a class response (ordinal, categorical): not yet.
+pm_resid_refuse_class <- function(model) {
+  stop("residplot() and pm_check() do not yet handle models of a class response (", class(model)[1],
+       "): their residuals need their own definition (surrogate or randomized quantile residuals).", call. = FALSE)
+}
+#' @exportS3Method NULL
+pm_resid_data.polr <- function(model) pm_resid_refuse_class(model)
+#' @exportS3Method NULL
+pm_resid_data.clm <- pm_resid_data.polr
+#' @exportS3Method NULL
+pm_resid_data.clmm <- pm_resid_data.polr
+#' @exportS3Method NULL
+pm_resid_data.multinom <- pm_resid_data.polr
+#' @exportS3Method NULL
+pm_resid_data.vglm <- function(model) {
+  pm_ord_vglm_info(model)                # (a vglm of another family: its own message)
+  pm_resid_refuse_class(model)
+}
+
+## aov with Error(): the residuals of the lowest stratum, standardized
+#' @exportS3Method NULL
+pm_resid_data.aovlist <- function(model) {
     pr <- stats::proj(model)
     low <- pr[[length(pr)]]
     res <- low[, "Residuals"]
@@ -150,7 +166,11 @@ pm_resid_data <- function(model) {
                                 observed = y),
                      xlab = "Fitted values", olab = pm_resid_ylab(model), rlab = paste0("Standardized residuals (", names(pr)[length(pr)],
                                                            " stratum)")))
-  }
+}
+
+#' @exportS3Method NULL
+pm_resid_data.default <- function(model) {
+  qfam <- pm_qresid_family(model)
   fitted_r <- as.vector(stats::fitted(model))
   if (!length(fitted_r) || is.null(stats::residuals(model))) {
     stop("residplot() and pm_check() need fitted() and residuals() for a ", class(model)[1], " model (methods of ",
@@ -165,16 +185,32 @@ pm_resid_data <- function(model) {
                      xlab = "Linear predictor", rlab = "Randomized quantile residuals", olab = attr(observed, "label")))
   }
   r <- pm_std_resid(model)                           # R/diag-adapter.R
-  glmlike <- inherits(model, c("glm", "glmerMod")) || (inherits(model, "glmmTMB") &&
-                                                         !identical(stats::family(model)$family, "gaussian"))
-  rlab <- if (inherits(model, "glm")) "Standardized deviance residuals" else
-    if (inherits(model, c("lme", "gls"))) "Normalized residuals" else
-      if (glmlike) "Pearson residuals" else "Standardized residuals"
+  kind <- pm_resid_kind(model)
+  glmlike <- kind$glmlike
+  rlab <- kind$rlab
   x <- if (glmlike) as.vector(pm_link_predict(model)) else fitted_r
   structure(data.frame(label = pm_resid_labels(r, attr(observed, "rows")), x = x, resid = as.vector(r), fitted = fitted_r,
                        observed = as.vector(observed)),
             xlab = if (glmlike) "Linear predictor" else "Fitted values", rlab = rlab, olab = attr(observed, "label"))
 }
+
+## Which residuals pm_std_resid() gives for a class, and whether the x axis is
+## the linear predictor (generalized models): list(glmlike, rlab).
+pm_resid_kind <- function(model) UseMethod("pm_resid_kind")
+#' @exportS3Method NULL
+pm_resid_kind.default <- function(model) list(glmlike = FALSE, rlab = "Standardized residuals")
+#' @exportS3Method NULL
+pm_resid_kind.glm <- function(model) list(glmlike = TRUE, rlab = "Standardized deviance residuals")
+#' @exportS3Method NULL
+pm_resid_kind.glmerMod <- function(model) list(glmlike = TRUE, rlab = "Pearson residuals")
+#' @exportS3Method NULL
+pm_resid_kind.glmmTMB <- function(model) {
+  if (identical(stats::family(model)$family, "gaussian")) NextMethod() else list(glmlike = TRUE, rlab = "Pearson residuals")
+}
+#' @exportS3Method NULL
+pm_resid_kind.lme <- function(model) list(glmlike = FALSE, rlab = "Normalized residuals")
+#' @exportS3Method NULL
+pm_resid_kind.gls <- pm_resid_kind.lme
 
 ## Point labels: the row names of the data the model was fitted to (pm_data(),
 ## rows with missing values dropped, so the labels are the original row

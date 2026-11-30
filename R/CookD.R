@@ -44,7 +44,7 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("CookD", match.call(), strict = TRUE, formals_of = formals(sys.function()))
 
-  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+  quiet <- pm_quiet
   # mixed models and gls by maximum likelihood (the REML criterion changes
   # with the fixed effects), each deletion refitted; the data rows (one method per class)
   st <- pm_cookd_setup(model, quiet)
