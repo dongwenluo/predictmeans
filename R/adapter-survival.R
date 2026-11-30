@@ -3,9 +3,9 @@
 ## variance), as SAS PROC PHREG and LIFEREG. Checked against SAS (dev/sas/survival.sas, test-survival.R).
 ##
 ## What the numbers are (pm_scale_name(), used by pm_back_label()):
-##   coxph, coxme  the means are log relative hazards against a baseline (no intercept: covariates at 0, first
-##                 levels); only their differences, log hazard ratios, do not depend on it. Back-transformed: hazards
-##                 relative to that baseline; with a frailty or random effect, for a typical cluster (conditional).
+##   coxph, coxme  the means are log hazards relative to the average linear predictor of the data (no intercept;
+##                 pm_surv_basis() centres the design); their differences are log hazard ratios. Back-transformed:
+##                 hazards relative to that average; with a frailty or random effect, for a typical cluster.
 ##   survreg       the means are on the log-time scale; back-transformed (exp) they are the median survival time
 ##                 (lognormal, loglogistic), the mean survival time (exponential) or the characteristic time at which
 ##                 63% have had the event (Weibull); differences are log time ratios.
@@ -14,9 +14,9 @@
 #' @exportS3Method NULL
 pm_fixed_terms.coxph <- function(model) {
   tt <- stats::terms(model)
-  sp <- unlist(attr(tt, "specials"))
-  if (!length(sp)) return(tt)
   fac <- attr(tt, "factors")
+  sp <- c(unlist(attr(tt, "specials")), pm_surv_frailty_rows(tt))
+  if (!length(sp) || !length(fac)) return(tt)
   drop <- which(colSums(fac[sp, , drop = FALSE]) > 0)
   if (!length(drop)) return(tt)
   if (length(drop) == ncol(fac)) stop("The Cox model has no fixed effects besides strata or frailty terms.", call. = FALSE)
@@ -25,11 +25,51 @@ pm_fixed_terms.coxph <- function(model) {
 #' @exportS3Method NULL
 pm_fixed_terms.survreg <- pm_fixed_terms.coxph
 
-## The design of a Cox model has no intercept (it is absorbed in the baseline hazard)
+## The design of a Cox model has no intercept (it is absorbed in the baseline hazard), so a mean needs a reference.
+## The rows are centred at the column means of the fit's design: a mean is then the log hazard relative to the
+## average linear predictor of the data, the same whatever the coding of the factors (contrasts) and never 0 by
+## construction. Differences (log hazard ratios) do not depend on the centre.
 pm_surv_basis <- function(model, newdata, contrasts = NULL, xlev = NULL) {
   tt <- stats::delete.response(pm_fixed_terms(model))
   X <- pm_basis.default(model, newdata, terms = tt, contrasts = contrasts, xlev = xlev)
-  X[, colnames(X) != "(Intercept)", drop = FALSE]
+  X <- X[, colnames(X) != "(Intercept)", drop = FALSE]
+  pm_surv_supported(model, colnames(X))
+  ctr <- pm_surv_centre(model)
+  k <- intersect(colnames(X), names(ctr))
+  X[, k] <- sweep(X[, k, drop = FALSE], 2, ctr[k])
+  X
+}
+
+## Rows of the terms' factors that are frailty terms coxph knows by function rather than as a special
+## (frailty.gaussian(), frailty.t(), frailty.gamma())
+pm_surv_frailty_rows <- function(tt) {
+  v <- vapply(as.list(attr(tt, "variables"))[-1], function(e) paste(deparse(e), collapse = ""), "")
+  which(grepl("^frailty\\.[a-z]+\\(", v))
+}
+
+## Coefficients that are not fixed effects of the formula (tt(), pspline(), ridge(), an interaction with strata(),
+## frailty(sparse = FALSE)): no mean can be built from them, so stop and name them
+pm_surv_supported <- function(model, cols) {
+  b <- pm_coef(model)
+  miss <- setdiff(names(b)[!is.na(b)], cols)
+  if (length(miss)) {
+    stop("predictmeans handles Cox and survreg models with fixed effects, strata(), cluster and sparse frailty ",
+         "terms; the coefficients ", paste(utils::head(miss, 4), collapse = ", "), if (length(miss) > 4) ", ...",
+         " come from a term it cannot build means from (tt(), pspline(), ridge(), an interaction with strata() ",
+         "or frailty(sparse = FALSE)). Refit without it, or with the covariate as an ordinary term.", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+## Column means of the design of a Cox fit (coxph sets them to 0 for 0/1 columns in $means, so they are taken from
+## the model matrix; coxme keeps the true ones)
+pm_surv_centre <- function(model) {
+  if (inherits(model, "coxme")) return(stats::setNames(model$means, names(coxme::fixef(model))))
+  X <- tryCatch(stats::model.matrix(model), error = function(e) NULL)
+  if (is.null(X)) return(NULL)
+  w <- model$weights
+  if (is.null(w) || length(w) != nrow(X)) w <- rep(1, nrow(X))
+  colSums(X * w) / sum(w)
 }
 
 #' @exportS3Method pm_basis coxph
@@ -70,7 +110,9 @@ pm_vcov.survreg <- function(model, ...) {
 #' @exportS3Method pm_basis survreg
 pm_basis.survreg <- function(model, newdata, contrasts = NULL, xlev = NULL, ...) {
   tt <- stats::delete.response(pm_fixed_terms(model))
-  pm_basis.default(model, newdata, terms = tt, contrasts = contrasts, xlev = xlev)
+  X <- pm_basis.default(model, newdata, terms = tt, contrasts = contrasts, xlev = xlev)
+  pm_surv_supported(model, colnames(X))
+  X
 }
 #' @exportS3Method pm_linkinv survreg
 pm_linkinv.survreg <- function(model, ...) {
@@ -97,7 +139,7 @@ pm_scale_name.default <- function(model) NULL
 pm_scale_name.pm_foreign <- function(model) attr(model, "pm_foreign")$scale_label
 #' @exportS3Method NULL
 pm_scale_name.coxph <- function(model) {
-  paste0("hazard relative to the baseline (covariates at 0, first levels)",
+  paste0("hazard relative to the data's average linear predictor",
          if (length(pm_surv_groups(model))) paste0(", for a typical ", paste(pm_surv_groups(model), collapse = " and ")))
 }
 #' @exportS3Method NULL
@@ -108,14 +150,19 @@ pm_scale_name.survreg <- function(model) {
          lognormal = , loglogistic = "median survival time",
          exponential = "mean survival time",
          weibull = "characteristic survival time (63% have had the event; exp of the location)",
-         "exp of the location (time scale)")
+         if (!is.null(pm_linkinv.survreg(model))) "exp of the location (time scale)")
 }
 
 ## Grouping factors of a frailty or random effect, whose effect the hazards are conditional on
 pm_surv_groups <- function(model) {
   if (inherits(model, "coxme")) return(names(coxme::VarCorr(model)))
+  pm_surv_special_vars(model, "frailty")
+}
+
+## The variables inside the strata() or frailty() terms of a coxph/survreg formula
+pm_surv_special_vars <- function(model, special = c("strata", "frailty", "cluster")) {
+  special <- match.arg(special)
   tt <- stats::terms(model)
-  i <- attr(tt, "specials")$frailty
-  if (!length(i)) return(character(0))
-  vapply(i, function(k) all.vars(attr(tt, "variables")[[k + 1]])[1], character(1))
+  i <- c(attr(tt, "specials")[[special]], if (special == "frailty") pm_surv_frailty_rows(tt))
+  unique(unlist(lapply(i, function(k) all.vars(attr(tt, "variables")[[k + 1]]))))
 }

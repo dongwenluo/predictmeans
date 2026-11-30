@@ -230,18 +230,23 @@ pm_advice_mmrm_kr <- function(model, user_vcov = FALSE) {
 ## Survival models (R/adapter-survival.R): robust SEs of coxph(cluster = ) give population-averaged hazard ratios;
 ## a frailty or random effect makes them conditional on it.
 pm_advice_survival <- function(model, user_vcov = FALSE) {
-  if (!inherits(model, c("coxph", "coxme"))) return(NULL)
-  g <- pm_surv_groups(model)
+  if (!inherits(model, c("coxph", "coxme", "survreg"))) return(NULL)
+  g <- if (!inherits(model, "survreg")) pm_surv_groups(model)
   if (length(g)) {
+    plain <- identical(make.names(g[1]), g[1])          # (a nested coxme term such as inst/ward has no simple call)
     return(pm_advice("survival_model", paste0(
-      "Hazard ratios are conditional on the ", paste(g, collapse = " and "), " effect (a typical ", g[1],
-      "), not population-averaged; coxph(..., cluster = ", g[1], ") gives population-averaged ones."), "note"))
+      "Hazard ratios are conditional on the ", paste(g, collapse = " and "), if (length(g) > 1) " effects" else " effect", " (a typical cluster), not ",
+      "population-averaged", if (plain) paste0("; coxph(..., cluster = ", g[1], ") gives population-averaged ones"),
+      "."), "note"))
   }
   if (!user_vcov && !is.null(model$naive.var)) {
-    cl <- deparse(model$call$cluster)
-    return(pm_advice("survival_model", paste0(
-      "SEs are robust (sandwich) by ", if (length(cl) && cl != "NULL") cl else "cluster",
-      ": hazard ratios are population-averaged; the model-based SEs would ignore the clustering."), "note"))
+    cl <- c(deparse(model$call$cluster), pm_surv_special_vars(model, "cluster"))
+    cl <- setdiff(cl, "NULL")
+    ratio <- if (inherits(model, "survreg")) "time ratios" else "hazard ratios"
+    return(pm_advice("survival_model", if (length(cl)) paste0(
+      "SEs are robust (sandwich) by ", cl[1], ": ", ratio, " are population-averaged; the model-based SEs would ",
+      "ignore the clustering.") else paste0(
+      "SEs are robust (sandwich) per observation (robust = TRUE without a cluster)."), "note"))
   }
   NULL
 }

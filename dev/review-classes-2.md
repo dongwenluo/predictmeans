@@ -156,8 +156,10 @@ coxme's own output and emmeans). Hazard ratios of frailty models are conditional
 for GLMMs). Piecewise-exponential survival (Poisson glmer/glmmTMB with a log-exposure offset) is already native:
 an article example, no code.
 SAS run (2026-11-30, `dev/sas/survival-results-2026-11-30.pdf`): PHREG prints no LS-means (no intercept), only
-their differences and hazard ratios; predictmeans' Cox means are log relative hazards against the stated baseline
-(covariates at 0, first levels) and only their differences are compared with SAS. Native adapters
+their differences and hazard ratios; predictmeans' Cox means are log hazards relative to the data's average linear
+predictor (design centred at its column means, so the same for any coding of the factors; first written against
+"covariates at 0, first levels", which changed with the coding: Rule no. 1 review) and only their differences are
+compared with SAS. Native adapters
 (`R/adapter-survival.R`): equal to every printed digit for PHREG Efron, Breslow, strata, robust (sandwich) SEs, LIFEREG
 Weibull, log-normal and exponential (means and differences, z tests: before, the emmeans route gave t with 221 df);
 gamma and log-normal frailty equal SAS at SAS's frailty variance (the variances themselves differ by engine: R
@@ -176,6 +178,12 @@ at a stated covariate pattern, not averaged over other factors (no exact limits 
   the proportional-hazards check (`cox.zph()` scaled Schoenfeld residuals against time, one panel per term);
   `pm_check()` reports the PH test.
 - P4 the article: a survival section with these plots.
+
+Rule no. 1 review of C2 (2026-11-30): 14 findings, all fixed (dev log): coding-invariant Cox means; terms without a
+mean (`tt()`, `pspline()`, `ridge()`, strata interactions, non-sparse frailty) stop by name; stratified Cox curves per
+stratum, NA past follow-up; stratified survreg refused where a single scale is needed; labels, ratio columns and
+advice wording; `na.exclude`, weights and frailty in the diagnostics; the pairs plot with `atvar`; a regression in
+`pm_recover_data()` (lost `poly()` predvars for other classes).
 
 `pm_foreign(m, source)` forced on a native class puts "pm_foreign" first, so the fallback can still be checked
 against the native code (`test-foreign.R`).

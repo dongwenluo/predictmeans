@@ -96,7 +96,7 @@ residplot <- function(model, group = "none", re_level = 1, slope = FALSE, id = 3
   model <- pm_fit(model)
   if (pm_is_surv(model)) return(pm_residplot_survival(model, plot = plot, id = id))   # (R/diag-survival.R)
   dense <- match.arg(dense)
-  nlab <- if (isTRUE(id)) 3L else if (isFALSE(id) || is.null(id)) 0L else as.integer(id)
+  nlab <- pm_id_count(id)
   d <- pm_resid_data(model)
   d$group <- pm_resid_group(model, group, d)
   re <- pm_resid_ranef(model, re_level, slope)

@@ -23,8 +23,8 @@ survmeans(
 
 \item{at}{A named list: levels of the other factors (one each), or values of numeric covariates.}
 
-\item{times}{The times at which to give S(t). Default: \code{coxph}, every event time; \code{survreg}, 100
-points from 0 to the largest time.}
+\item{times}{The times at which to give S(t). Default: \code{coxph}, every time of the data (events and
+censorings) up to the last; \code{survreg}, 101 points from 0 to the largest time.}
 
 \item{conf_level}{The confidence level of the limits.}
 
@@ -55,10 +55,13 @@ curves; it is not given, so that no limits are approximate. Give the factor in \
 for each of its levels.
 \itemize{
   \item \code{coxph}: \code{survival::survfit()} with that pattern as \code{newdata} (the Breslow or Efron
-  estimate of the baseline hazard of the fit, and its variance); a stratified model gives a curve per stratum.
-  The median and its limits are those of \code{quantile()} of the curve.
+  estimate of the baseline hazard of the fit, and its variance); in a stratified model the strata factor is one
+  of the pattern (in \code{modelterm} or \code{at}), and each curve uses the baseline hazard of its stratum.
+  The curves stop (\code{NA}) after the last follow-up time of the data (of the stratum). The median and its
+  limits are those of \code{quantile()} of the curve.
   \item \code{survreg}: S(t) = 1 - F((log t - eta) / sigma) for the fitted distribution, with the delta method
-  over the coefficients and log(sigma); the median is exp(eta + sigma q50).
+  over the coefficients and log(sigma); the median is exp(eta + sigma q50). Distributions on the log-time
+  scale only, and one scale (no \code{strata()}).
 }
 The limits are on the log survival scale (\code{conf.type = "log"}, as \code{survfit()}'s default), at
 \code{conf_level}; they are pointwise, not a band for the whole curve.

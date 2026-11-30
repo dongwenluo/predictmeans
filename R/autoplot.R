@@ -595,12 +595,17 @@ pm_pairs_plot <- function(object, scale = "auto") {
     stop("These differences have no ratio scale (no log or logit link); use scale = \"model\".", call. = FALSE)
   }
   ratio <- !is.na(rcol) && scale != "model"
+  # (with 'atvar' the pairs within each level; their limits are taken after this choice)
+  if (!is.null(pairs$by) && any(!is.na(pairs$by))) pairs <- pairs[!is.na(pairs$by), , drop = FALSE]
+  if (nrow(pairs) > 100) {
+    stop(nrow(pairs), " pairs are too many to draw; plot a subset (atvar = , or fewer levels), or use ",
+         "type = \"pvalue\".", call. = FALSE)
+  }
   adj <- !identical(s$adjust, "none") && !is.null(pairs$adj.conf.low) && any(is.finite(pairs$adj.conf.low))
   lo <- if (adj) pairs$adj.conf.low else pairs$conf.low
   hi <- if (adj) pairs$adj.conf.high else pairs$conf.high
   f <- if (ratio) exp else identity
-  if (!is.null(pairs$by) && any(!is.na(pairs$by))) pairs <- pairs[!is.na(pairs$by), , drop = FALSE]
-  d <- data.frame(est = f(pairs$estimate), lo = f(lo[seq_len(nrow(pairs))]), hi = f(hi[seq_len(nrow(pairs))]),
+  d <- data.frame(est = f(pairs$estimate), lo = f(lo), hi = f(hi),
                   sig = !is.na(pairs$p.adj) & pairs$p.adj < s$level,       # (settings$level: the significance level)
                   row = paste(pairs$level1, if (ratio) "/" else "-", pairs$level2))
   if (!is.null(pairs$by)) d$by <- pairs$by

@@ -81,6 +81,24 @@ NULL
 ## The order of the sections of pm_check().
 pm_check_sections <- c("Fit", "Residuals", "Proportional hazards", "Variance", "Distribution", "Design", "Terms")
 
+## One row of the pm_check() table, and the table from its rows (also R/diag-survival.R)
+pm_check_row <- function(section, check, result, p = NA_real_, note = "", look = FALSE, info = FALSE) {
+  data.frame(section = section, check = check, result = result, p.value = p, look = look,
+             status = if (look) "!" else if (info) "i" else "OK", note = note, stringsAsFactors = FALSE)
+}
+pm_check_finish <- function(out, model, n) {
+  res <- do.call(rbind, out)
+  res <- res[order(match(res$section, pm_check_sections)), , drop = FALSE]
+  row.names(res) <- NULL
+  attr(res, "model") <- class(model)[1]
+  attr(res, "n") <- n
+  class(res) <- c("pm_check", "data.frame")
+  pm_check_advice(res)
+}
+
+## How many points residplot()/CookD() label: id = TRUE (3), FALSE/NULL (0) or a number
+pm_id_count <- function(id) if (isTRUE(id)) 3L else if (isFALSE(id) || is.null(id)) 0L else as.integer(id)
+
 #' @export
 pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL) {
   # the spatial check needs the data of the call's model (a semireg fit keeps them)
@@ -90,11 +108,7 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
   model <- pm_fit(model)
   if (pm_is_surv(model)) return(pm_check_survival(model, plot))      # (R/diag-survival.R)
   out <- list()
-  add <- function(section, check, result, p = NA_real_, note = "", look = FALSE, info = FALSE) {
-    out[[length(out) + 1]] <<- data.frame(section = section, check = check, result = result, p.value = p,
-                                          look = look, status = if (look) "!" else if (info) "i" else "OK",
-                                          note = note, stringsAsFactors = FALSE)
-  }
+  add <- function(...) out[[length(out) + 1]] <<- pm_check_row(...)
   quiet <- pm_quiet
   d <- quiet(pm_resid_data(model))
   r <- d$resid
@@ -332,13 +346,7 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
         else paste0("The means of ", f, " are not on a straight line."))
   }
 
-  res <- do.call(rbind, out)
-  res <- res[order(match(res$section, pm_check_sections)), , drop = FALSE]
-  row.names(res) <- NULL
-  attr(res, "model") <- class(model)[1]
-  attr(res, "n") <- n
-  class(res) <- c("pm_check", "data.frame")
-  res <- pm_check_advice(res)
+  res <- pm_check_finish(out, model, n)
   if (plot) residplot(model)
   res
 }

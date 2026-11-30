@@ -40,7 +40,7 @@ test_that("coxph equals SAS PHREG: Efron and Breslow ties, strata, robust SEs by
   chk(fr, c(-0.4091, -0.9144, -1.9455, -0.5053, -1.5364, -1.0311), c(0.1049, 0.2345, 0.1527, 0.2109, 0.1605, 0.2903))
   # hazard ratios: ecog 1 vs 0 1.505 (1.018, 2.226)
   r <- q(predictmeans(f, "ecog", pairwise = TRUE))
-  expect_equal(r$settings$back_transform$estimate, "hazard relative to the baseline (covariates at 0, first levels)")
+  expect_equal(r$settings$back_transform$estimate, "hazard relative to the data's average linear predictor")
   expect_sas(exp(-sas_order(r$pairs)$estimate[1]), 1.505, 3)
   expect_true("survival_model" %in% advice(q(predictmeans(fr, "ecog")))$id)
   expect_false("survival_model" %in% advice(r)$id)
@@ -170,4 +170,106 @@ test_that("P3: pm_check() and residplot() of survival fits: PH tests of cox.zph,
   expect_equal(sort(unique(cs$r)), sort(unique(r)), tolerance = 1e-10)
   expect_length(residplot(s, plot = FALSE), 2)
   expect_true("Distribution" %in% pm_check(s)$section)
+})
+
+test_that("Cox means do not depend on the coding of the factors (centred at the data's average)", {
+  skip_if_not_installed("survival")
+  d <- surv_lung()
+  S <- survival::Surv(d$time, d$status)
+  a <- q(predictmeans(survival::coxph(S ~ ecog + sex + age, data = d), "ecog"))$means
+  d2 <- d
+  d2$ecog <- stats::relevel(d2$ecog, "2")
+  b <- q(predictmeans(survival::coxph(S ~ ecog + sex + age, data = d2), "ecog"))$means
+  b <- b[match(a$ecog, b$ecog), ]
+  op <- options(contrasts = c("contr.sum", "contr.poly"))
+  on.exit(options(op))
+  cs <- q(predictmeans(survival::coxph(S ~ ecog + sex + age, data = d), "ecog"))$means
+  expect_equal(unname(b$estimate), a$estimate, tolerance = 1e-8)
+  expect_equal(cs$estimate, a$estimate, tolerance = 1e-8)
+  expect_equal(unname(b$std.error), a$std.error, tolerance = 1e-8)
+})
+
+test_that("Cox terms without a mean (tt, pspline, ridge, strata interactions, non-sparse frailty) stop by name", {
+  skip_on_cran()
+  skip_if_not_installed("survival")
+  d <- surv_lung()
+  S <- survival::Surv(d$time, d$status)
+  msg <- "come from a term it cannot build means from"
+  expect_error(q(predictmeans(survival::coxph(S ~ ecog + age * strata(sex), data = d), "ecog")), msg)
+  expect_error(q(predictmeans(survival::coxph(S ~ ecog + survival::pspline(age), data = d), "ecog")), "ps\\(age\\)")
+  expect_error(q(predictmeans(survival::coxph(S ~ ecog + tt(age), data = d, tt = function(x, t, ...) x * log(t)),
+                              "ecog")), "tt\\(age\\)")
+  expect_error(q(survmeans(survival::coxph(S ~ ecog + survival::pspline(age), data = d), "ecog")), msg)
+  # frailty.gaussian() is a frailty: means work, labelled conditional on inst
+  g <- q(predictmeans(survival::coxph(S ~ ecog + age + survival::frailty.gaussian(inst), data = d), "ecog"))
+  expect_true(all(is.finite(g$means$estimate)))
+  expect_match(g$settings$back_transform$estimate, "for a typical inst")
+})
+
+test_that("survmeans(): stratified Cox curves equal survfit(); NA after follow-up; checks of 'at' and strata", {
+  skip_on_cran()
+  skip_if_not_installed("survival")
+  d <- surv_lung()
+  S <- survival::Surv(d$time, d$status)
+  f <- survival::coxph(S ~ ecog + age + strata(sex), data = d)
+  sm <- q(survmeans(f, "ecog:sex"))
+  nd <- data.frame(ecog = factor("1", levels(d$ecog)), sex = factor("2", levels(d$sex)), age = mean(d$age))
+  sf <- survival::survfit(f, newdata = nd)
+  med <- sm$medians[sm$medians$ecog == "1" & sm$medians$sex == "2", ]
+  expect_equal(med$median, as.numeric(stats::quantile(sf, 0.5, conf.int = FALSE)), tolerance = 1e-10)
+  cv <- sm$curves[sm$curves$ecog == "1" & sm$curves$sex == "2" & sm$curves$time %in% sf$time, ]
+  expect_equal(cv$surv, sf$surv[match(cv$time, sf$time)], tolerance = 1e-10)
+  # beyond the last follow-up time: not estimated
+  sm2 <- q(survmeans(survival::coxph(S ~ ecog + age, data = d), "ecog", times = c(100, 5000)))
+  expect_true(all(is.na(sm2$curves$surv[sm2$curves$time == 5000])))
+  expect_error(survmeans(survival::coxph(S ~ ecog + age, data = d), "ecog", at = list(agee = 50)), "agee")
+  expect_error(survmeans(survival::survreg(S ~ ecog + strata(sex), data = d), "ecog"), "scale per stratum")
+})
+
+test_that("labels, advice and pairs plot of survival fits", {
+  skip_on_cran()
+  skip_if_not_installed("survival")
+  d <- surv_lung()
+  S <- survival::Surv(d$time, d$status)
+  f <- survival::coxph(S ~ ecog + age, data = d)
+  r <- q(predictmeans(f, "ecog", pairwise = TRUE, trans = exp))
+  expect_true("hazard.ratio" %in% names(r$pairs))
+  expect_false("ratio" %in% names(r$pairs))
+  expect_equal(pm_scale_label(q(predictmeans(f, "ecog"))$settings, "response"), "Relative hazard")
+  ln <- q(predictmeans(survival::survreg(S ~ ecog + age, data = d, dist = "lognormal"), "ecog"))
+  expect_equal(pm_scale_label(ln$settings, "response"), "Median survival time")
+  # a gaussian survreg (on the time scale given) has no ratios and no survival-time name
+  gf <- survival::survreg(survival::Surv(log(time), status) ~ ecog, data = d, dist = "gaussian")
+  g <- q(predictmeans(gf, "ecog", pairwise = TRUE))
+  expect_null(pm_scale_name(gf))
+  expect_false(any(c("time.ratio", "ratio") %in% names(g$pairs)))
+  # advice: robust without a cluster, cluster() in the formula, survreg robust
+  adv <- function(m) advice(q(predictmeans(m, "ecog")))$text
+  expect_match(adv(survival::coxph(S ~ ecog + age, data = d, robust = TRUE)), "per observation", all = FALSE)
+  expect_match(adv(survival::coxph(S ~ ecog + age + cluster(inst), data = d)), "by inst: hazard ratios", all = FALSE)
+  expect_match(adv(survival::survreg(S ~ ecog + age, data = d, cluster = inst)), "by inst: time ratios", all = FALSE)
+  # pairs plot: with atvar, only the pairs within a level, with their own limits
+  d$grp <- factor(rep(c("a", "b"), length.out = nrow(d)))
+  d3 <- droplevels(d[d$ecog != "3", , drop = FALSE])
+  pa <- q(predictmeans(survival::coxph(survival::Surv(time, status) ~ ecog * grp, data = d3),
+                       "ecog:grp", atvar = "grp", pairwise = TRUE))
+  p <- autoplot(pa, type = "pairs")
+  w <- pa$pairs[!is.na(pa$pairs$by), ]
+  expect_equal(sort(p$data$hi), sort(exp(w$conf.high)), tolerance = 1e-10)
+})
+
+test_that("survival diagnostics: na.exclude rows, a survreg with a scale per stratum, frailty Schoenfeld panels", {
+  skip_on_cran()
+  skip_if_not_installed("survival")
+  d <- surv_lung()
+  d$age[3] <- NA
+  S <- survival::Surv(d$time, d$status)
+  s <- survival::survreg(S ~ ecog + age, data = d, na.action = na.exclude)
+  expect_equal(nrow(pm_surv_resid(s)), nrow(d) - 1)
+  expect_true(all(is.finite(pm_surv_resid(s)$lp)))
+  st <- q(pm_check(survival::survreg(S ~ ecog + strata(sex), data = d)))
+  expect_match(st$result[st$section == "Distribution"], "scale per stratum")
+  expect_length(q(residplot(survival::survreg(S ~ ecog + strata(sex), data = d), plot = FALSE)), 1)
+  fr <- survival::coxph(S ~ ecog + age + frailty(inst), data = d)
+  expect_length(q(residplot(fr, plot = FALSE)), 2)
 })

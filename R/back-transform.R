@@ -274,8 +274,9 @@ pm_back_label <- function(means, by, link_scale, model, bias_adjusted, average =
   estimate <- if (inherits(model, "pm_catfit")) {
     "probability of the class"
   } else if (!is.null(pm_scale_name(model))) {    # a class's own name of the scale (survival models, the fallback)
-    if (link_scale) pm_scale_name(model) else
-      "inverse of the response transformation of the class's linear predictor (its own quantity, e.g. a quantile for rq)"
+    if (link_scale) pm_scale_name(model) else if (inherits(model, "pm_foreign"))
+      "inverse of the response transformation of the class's linear predictor (its own quantity, e.g. a quantile for rq)" else
+      paste0("the user's 'trans' of the linear predictor (exp gives the ", pm_scale_name(model), ")")
   } else if (bias_adjusted) {
     "mean (bias adjusted)"
   } else if (user_on_link) {

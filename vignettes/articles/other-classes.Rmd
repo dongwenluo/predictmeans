@@ -119,11 +119,13 @@ advice(pm_rq)$text
 `coxph` (with strata, `cluster =` and `frailty()` terms), `coxme` and `survreg` have their own code, with Wald z tests
 as SAS PROC PHREG and LIFEREG; the results equal SAS on the same data (`tests/testthat/test-survival.R`).
 
-- A Cox model has no intercept, so its means are log hazards relative to a baseline (all covariates at 0, first
-  factor levels); only their differences, the log hazard ratios, do not depend on it. Back-transformed they are
-  hazards relative to that baseline. With a frailty (`frailty()`) or a random effect (`coxme`), the hazard ratios
-  are conditional on it (a typical cluster); with `cluster =`, the SEs are robust and the hazard ratios
+- A Cox model has no intercept, so its means are log hazards relative to the data's average linear predictor
+  (the same whatever the coding of the factors); their differences are log hazard ratios. Back-transformed they
+  are relative hazards. With a frailty (`frailty()`) or a random effect (`coxme`), the hazard ratios are
+  conditional on it (a typical cluster); with `cluster =`, the SEs are robust and the hazard ratios
   population-averaged. The advice line says which.
+- Terms that give no mean (`tt()`, `pspline()`, `ridge()`, an interaction with `strata()`, `frailty(sparse =
+  FALSE)`) stop with a message that names their coefficients.
 - A `survreg` fit's means are on the log-time scale; back-transformed they are the median survival time
   (log-normal, log-logistic), the mean survival time (exponential) or the characteristic time at which 63% have
   had the event (Weibull). Their differences are log time ratios.
@@ -133,7 +135,7 @@ library(survival)
 lung2 <- na.omit(lung[, c("time", "status", "ph.ecog", "sex", "age", "inst")])
 lung2$ecog <- factor(lung2$ph.ecog)
 lung2$sex <- factor(lung2$sex)
-lung2$age_c <- lung2$age - 60                    # the baseline: a patient of 60
+lung2$age_c <- lung2$age - 60                    # age in years from 60
 pm_cox <- predictmeans(coxph(Surv(time, status) ~ ecog + age_c, data = lung2), "ecog", pairwise = TRUE)
 pm_cox$pairs[, c("level1", "level2", "estimate", "std.error", "p.value")]   # log hazard ratios
 pm_cox$settings$back_transform$estimate
@@ -153,8 +155,9 @@ pm_hr <- predictmeans(coxph(Surv(time, status) ~ ecog + sex + age_c, data = lung
 autoplot(pm_hr, type = "pairs")
 ```
 
-Survival curves of the ecog levels for women of 60 (`survmeans()`; a curve averaged over sexes would have no exact
-limits, so the pattern is stated), with their median survival times:
+Survival curves of the ecog levels for women of average age (`survmeans()`; a curve averaged over sexes would have
+no exact limits, so the pattern is stated), with their median survival times. In a stratified Cox model each curve
+uses the baseline hazard of its stratum; the curves stop at the last follow-up time.
 
 ```{r, fig.height = 4}
 sm <- survmeans(coxph(Surv(time, status) ~ ecog + sex + age_c, data = lung2), "ecog", at = list(sex = "2"))

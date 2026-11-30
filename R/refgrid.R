@@ -86,7 +86,9 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
     builder != "gam" && (coef_na || length(setdiff(full_cols, coef_names)) > 0)
   }
 
-  Terms_full <- pm_fixed_terms(model)       # (the fixed part: Cox models without strata/frailty terms, R/adapter-survival.R)
+  # (survival fits: the fixed part without strata/frailty terms, R/adapter-survival.R; other classes keep terms(),
+  # whose 'predvars' rebuild poly()/scale() from the fit, not from the recovered data)
+  Terms_full <- if (pm_is_surv(model)) pm_fixed_terms(model) else terms(model)
   envir <- attr(Terms_full, ".Environment")
   if (is.null(envir)) envir <- environment(formula(model))
   vars_expr <- attr(Terms_full, "variables")

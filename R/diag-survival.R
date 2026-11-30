@@ -11,20 +11,26 @@
 pm_is_surv <- function(model) inherits(model, c("coxph", "survreg")) && !inherits(model, "coxme")
 
 ## The deviance residuals and linear predictor of a survival fit
+## (the rows used in the fit: residuals() pads rows dropped by na.exclude with NA, linear.predictors does not)
 pm_surv_resid <- function(model) {
   r <- stats::residuals(model, type = "deviance")
+  if (inherits(model$na.action, "exclude")) r <- r[-model$na.action]
   data.frame(label = if (is.null(names(r))) as.character(seq_along(r)) else names(r),
-             lp = as.numeric(stats::predict(model, type = "lp")), resid = as.numeric(r))
+             lp = as.numeric(model$linear.predictors), resid = as.numeric(r))
 }
 
-## cox.zph() of a Cox fit, or NULL when it cannot be computed (e.g. some penalized fits)
+## cox.zph() of a Cox fit, or NULL when it cannot be computed. Per coefficient (terms = FALSE) where it can be,
+## else per term (frailty fits allow only that)
 pm_surv_zph <- function(model, terms = TRUE) {
   if (!inherits(model, "coxph")) return(NULL)
-  tryCatch(survival::cox.zph(model, terms = terms), error = function(e) NULL)
+  z <- function(tm) tryCatch(survival::cox.zph(model, terms = tm), error = function(e) NULL)
+  if (terms) z(TRUE) else if (is.null(r <- z(FALSE))) z(TRUE) else r
 }
 
-## Cox-Snell residuals of a survreg fit and the Nelson-Aalen cumulative hazard of them
+## Cox-Snell residuals of a survreg fit and the (weighted) Nelson-Aalen cumulative hazard of them; NULL for a fit
+## with a scale per stratum
 pm_surv_coxsnell <- function(model) {
+  if (length(model$scale) > 1) return(NULL)
   y <- model$y
   if (is.null(y)) stop("The survreg fit keeps no response; refit with y = TRUE.", call. = FALSE)
   time <- if (ncol(y) == 2) y[, 1] else y[, 2]
@@ -32,15 +38,16 @@ pm_surv_coxsnell <- function(model) {
   dist <- survival::survreg.distributions[[model$dist]]
   base <- if (is.null(dist$dist)) dist else survival::survreg.distributions[[dist$dist]]
   tr <- if (is.null(dist$trans)) identity else dist$trans                # (model$y holds the times as given)
-  w <- (tr(time) - stats::predict(model, type = "lp")) / model$scale
+  w <- (tr(time) - model$linear.predictors) / model$scale
   r <- -log(base$density(w, model$parms)[, 2])
-  na <- survival::survfit(survival::Surv(r, status) ~ 1)
+  wt <- if (length(model$weights) == length(r)) model$weights else NULL
+  na <- survival::survfit(survival::Surv(r, status) ~ 1, weights = wt)
   data.frame(r = na$time, cumhaz = na$cumhaz)
 }
 
 pm_residplot_survival <- function(model, plot = TRUE, id = 3) {
   d <- pm_surv_resid(model)
-  nlab <- if (isTRUE(id)) 3L else if (isFALSE(id) || is.null(id)) 0L else as.integer(id)
+  nlab <- pm_id_count(id)
   lab <- d[order(abs(d$resid), decreasing = TRUE)[seq_len(min(nlab, nrow(d)))], , drop = FALSE]
   p1 <- ggplot2::ggplot(d, ggplot2::aes(x = .data$lp, y = .data$resid)) +
     ggplot2::geom_hline(yintercept = 0, linetype = 2, colour = "grey40") +
@@ -66,8 +73,7 @@ pm_residplot_survival <- function(model, plot = TRUE, id = 3) {
                       caption = "A flat line: the hazard ratio is constant in time") +
         ggplot2::theme_bw()
     }
-  } else {
-    cs <- pm_surv_coxsnell(model)
+  } else if (!is.null(cs <- pm_surv_coxsnell(model))) {
     ggplot2::ggplot(cs, ggplot2::aes(x = .data$r, y = .data$cumhaz)) +
       ggplot2::geom_abline(intercept = 0, slope = 1, linetype = 2, colour = "grey40") +
       ggplot2::geom_step(colour = "red", linewidth = 0.7) +
@@ -83,11 +89,7 @@ pm_residplot_survival <- function(model, plot = TRUE, id = 3) {
 
 pm_check_survival <- function(model, plot = FALSE) {
   out <- list()
-  add <- function(section, check, result, p = NA_real_, note = "", look = FALSE, info = FALSE) {
-    out[[length(out) + 1]] <<- data.frame(section = section, check = check, result = result, p.value = p,
-                                          look = look, status = if (look) "!" else if (info) "i" else "OK",
-                                          note = note, stringsAsFactors = FALSE)
-  }
+  add <- function(...) out[[length(out) + 1]] <<- pm_check_row(...)
   fit_issue <- pm_check_fit(model)
   if (length(fit_issue)) add("Fit", "Fit", fit_issue, look = TRUE) else add("Fit", "Fit", "no warnings")
   d <- pm_surv_resid(model)
@@ -120,17 +122,13 @@ pm_check_survival <- function(model, plot = FALSE) {
       }
     }
   } else {
-    add("Distribution", paste0("Distribution (", model$dist, ")"), "Cox-Snell plot in residplot()",
-        note = "The cumulative hazard of the Cox-Snell residuals follows the 45-degree line when the distribution fits.",
+    strat <- length(model$scale) > 1
+    add("Distribution", paste0("Distribution (", model$dist, ")"),
+        if (strat) "no Cox-Snell plot (a scale per stratum)" else "Cox-Snell plot in residplot()",
+        note = if (!strat) "The cumulative hazard of the Cox-Snell residuals follows the 45-degree line when the distribution fits." else "",
         info = TRUE)
   }
-  res <- do.call(rbind, out)
-  res <- res[order(match(res$section, pm_check_sections)), , drop = FALSE]
-  row.names(res) <- NULL
-  attr(res, "model") <- class(model)[1]
-  attr(res, "n") <- n
-  class(res) <- c("pm_check", "data.frame")
-  res <- pm_check_advice(res)
+  res <- pm_check_finish(out, model, n)
   if (plot) pm_residplot_survival(model)
   res
 }

@@ -96,7 +96,7 @@ pm_cookd_plot <- function(cd, id = 3, group = NULL) {
   grp <- !(is.null(group) || group %in% c("NULL", ""))
   d <- data.frame(case = seq_along(cd), cook = unname(cd), label = names(cd))
   ok <- is.finite(d$cook)
-  k <- if (isTRUE(id)) 3L else if (isFALSE(id) || is.null(id)) 0L else as.integer(id)
+  k <- pm_id_count(id)
   top <- if (k > 0 && any(ok)) utils::head(order(d$cook, decreasing = TRUE, na.last = NA), k) else integer(0)
   col <- "steelblue"
   p <- ggplot2::ggplot(d[ok, ], ggplot2::aes(x = .data$case, y = .data$cook)) +

@@ -421,11 +421,13 @@ shows 1.1.1 and 2.0 code side by side.
   inverse link already gives the mean. Before, `sigma` was applied and the result was labelled a bias-adjusted mean.
 * Survival models: `survival::coxph` (with strata, `cluster =` robust SEs and `frailty()` terms), `coxme::coxme` and
   `survival::survreg`, with Wald z tests; equal to SAS PROC PHREG and LIFEREG on the same data. The results say what
-  the numbers are (log hazards against a stated baseline and hazard ratios; median, mean or characteristic survival
-  time for `survreg`), and an advice line says whether hazard ratios are conditional (frailty, random effect) or
+  the numbers are (log hazards relative to the data's average linear predictor, the same for any coding of the
+  factors, and hazard ratios; median, mean or characteristic survival time for `survreg`); terms that give no mean
+  (`tt()`, `pspline()`, `ridge()`, interactions with `strata()`) stop by name; an advice line says whether hazard ratios are conditional (frailty, random effect) or
   population-averaged (robust SEs). Before, `survreg` went through emmeans with t tests on the residual df.
-* `survmeans()`: survival curves S(t) of each level of a term at a stated covariate pattern, with pointwise limits
-  and the median survival time (Cox: `survfit()`; `survreg`: analytic with the delta method; checked against
+* `survmeans()`: survival curves S(t) of each level of a term at a stated covariate pattern (stratified Cox models:
+  the baseline of each stratum; no values past the last follow-up time), with pointwise limits and the median
+  survival time (Cox: `survfit()`; `survreg`: analytic with the delta method; checked against
   `survfit()`, `predict()` and `psurvreg()`), drawn by `autoplot()`.
 * `autoplot(type = "pairs")`: a forest plot of the pairwise comparisons for any model, with simultaneous limits when
   adjusted; ratios (hazard, time, odds ratios, ratios of means) on a log axis. Pairs of Cox models gain

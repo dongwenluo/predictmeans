@@ -3895,3 +3895,26 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
     normal-model checks are no longer run on them (before: Shapiro-Wilk on Cox residuals).
   - P4 article: hazard-ratio forest plot, survival curves and medians, PH check.
   - Tests in `test-survival.R` (74 expectations).
+* 2026-11-30 (Step C2, Rule no. 1 review, 14 findings fixed):
+  - Cox means were relative to "covariates at 0, first levels", so they changed with the coding of the factors.
+    The design is now centred at the column means of the fit's design over the data (`pm_surv_centre()`; coxph
+    stores 0 for 0/1 columns in `$means`, so the model matrix is used; coxme keeps the true means). Means equal for
+    treatment, relevelled and sum coding (`test-survival.R`); hazard ratios unchanged (SAS checks still pass).
+  - Terms with coefficients outside the fixed design (`tt()`, `pspline()`, `ridge()`, interactions with `strata()`,
+    `frailty(sparse = FALSE)`) stop naming them (`pm_surv_supported()`); `frailty.gaussian()`/`frailty.t()` are
+    taken as frailties (`pm_surv_frailty_rows()`); strata/frailty/cluster variables from one helper
+    (`pm_surv_special_vars()`).
+  - `survmeans()`: stratified Cox models give one curve per row with its stratum's baseline (= `survfit()`), values
+    past the last follow-up time are NA (were carried forward), unknown names in `at` stop, stratified survreg
+    (a scale per stratum) stops; help on the default times corrected.
+  - Labels: survival axes and titles name the quantity (`pm_surv_axis()`); `trans = exp` on coxph gives
+    `hazard.ratio` columns; gaussian/logistic survreg have no survival-time name and no ratios.
+  - Advice: robust SEs without a cluster, `cluster()` in the formula, robust survreg; no invalid `cluster =` code
+    for nested coxme terms.
+  - Diagnostics: rows dropped by `na.exclude` left out, Cox-Snell Nelson-Aalen weighted and skipped for a scale per
+    stratum, Schoenfeld panels per term for frailty fits.
+  - `autoplot(type = "pairs")`: limits taken after the `atvar` filter; more than 100 pairs stop.
+  - Shared helpers: `pm_check_row()`, `pm_check_finish()`, `pm_id_count()`; `pm_df_rule.betareg()` calls
+    `pm_df_rule_z()`.
+  - Regression from the C2 work: `pm_recover_data()` used the survival fixed terms for every class, dropping the
+    `predvars` of `poly()`; only survival fits use them now (test in `test-adapter.R`).

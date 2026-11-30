@@ -13,18 +13,21 @@
 #' for each of its levels.
 #' \itemize{
 #'   \item \code{coxph}: \code{survival::survfit()} with that pattern as \code{newdata} (the Breslow or Efron
-#'   estimate of the baseline hazard of the fit, and its variance); a stratified model gives a curve per stratum.
-#'   The median and its limits are those of \code{quantile()} of the curve.
+#'   estimate of the baseline hazard of the fit, and its variance); in a stratified model the strata factor is one
+#'   of the pattern (in \code{modelterm} or \code{at}), and each curve uses the baseline hazard of its stratum.
+#'   The curves stop (\code{NA}) after the last follow-up time of the data (of the stratum). The median and its
+#'   limits are those of \code{quantile()} of the curve.
 #'   \item \code{survreg}: S(t) = 1 - F((log t - eta) / sigma) for the fitted distribution, with the delta method
-#'   over the coefficients and log(sigma); the median is exp(eta + sigma q50).
+#'   over the coefficients and log(sigma); the median is exp(eta + sigma q50). Distributions on the log-time
+#'   scale only, and one scale (no \code{strata()}).
 #' }
 #' The limits are on the log survival scale (\code{conf.type = "log"}, as \code{survfit()}'s default), at
 #' \code{conf_level}; they are pointwise, not a band for the whole curve.
 #' @param model A \code{coxph} or \code{survreg} fit.
 #' @param modelterm A factor of the model, or an interaction of factors (\code{"A:B"}), whose levels get a curve.
 #' @param at A named list: levels of the other factors (one each), or values of numeric covariates.
-#' @param times The times at which to give S(t). Default: \code{coxph}, every event time; \code{survreg}, 100
-#'   points from 0 to the largest time.
+#' @param times The times at which to give S(t). Default: \code{coxph}, every time of the data (events and
+#'   censorings) up to the last; \code{survreg}, 101 points from 0 to the largest time.
 #' @param conf_level The confidence level of the limits.
 #' @param data The data the model was fitted to, when they cannot be found.
 #' @return An object of class \code{pm_survmeans}: \code{curves} (the levels, \code{time}, \code{surv},
@@ -49,16 +52,21 @@ survmeans <- function(model, modelterm, at = NULL, times = NULL, conf_level = 0.
   if (!is.numeric(conf_level) || length(conf_level) != 1 || conf_level <= 0 || conf_level >= 1) {
     stop("'conf_level' must be a number between 0 and 1.", call. = FALSE)
   }
+  if (inherits(model, "survreg") && length(model$scale) > 1) {
+    stop("survmeans() of a survreg model with strata() (a scale per stratum) is not available; fit a model per ",
+         "stratum.", call. = FALSE)
+  }
+  strata_vars <- if (inherits(model, "coxph")) pm_surv_special_vars(model, "strata")
   info <- pm_model_info(model, data)
+  info$extra_vars <- unique(c(info$extra_vars, strata_vars))      # (left out of the fixed terms)
   d <- pm_recover_data(info)$data
   vars <- strsplit(modelterm, ":", fixed = TRUE)[[1]]
   tt <- stats::delete.response(pm_fixed_terms(model))
-  strata_vars <- if (inherits(model, "coxph")) {
-    i <- attr(stats::terms(model), "specials")$strata
-    unique(unlist(lapply(i, function(k) all.vars(attr(stats::terms(model), "variables")[[k + 1]]))))
-  }
   used <- unique(c(all.vars(tt), strata_vars))
   if (!all(vars %in% used)) stop("'", modelterm, "' is not made of variables of the model.", call. = FALSE)
+  bad <- setdiff(names(at), used)
+  if (length(bad)) stop("'at' names variables that are not in the model: ", paste(bad, collapse = ", "), ".",
+                        call. = FALSE)
   if (!all(vapply(d[vars], function(z) is.factor(z) || is.character(z), logical(1)))) {
     stop("'modelterm' must be made of factors; for a covariate give its values in 'at'.", call. = FALSE)
   }
@@ -85,6 +93,7 @@ survmeans <- function(model, modelterm, at = NULL, times = NULL, conf_level = 0.
   levs <- expand.grid(lapply(d[vars], function(z) levels(factor(z))), KEEP.OUT.ATTRS = FALSE, stringsAsFactors = TRUE)
   nd <- levs
   for (v in names(pat)) nd[[v]] <- rep(pat[[v]], nrow(nd))
+  pm_surv_basis_check(model, nd)
   z <- stats::qnorm(1 - (1 - conf_level) / 2)
   res <- if (inherits(model, "coxph")) pm_surv_cox(model, nd, levs, times, conf_level) else
     pm_surv_aft(model, nd, levs, times, z, d)
@@ -96,25 +105,31 @@ survmeans <- function(model, modelterm, at = NULL, times = NULL, conf_level = 0.
   out
 }
 
-## Cox: survfit() at each pattern (one curve per row of nd; a stratified fit gives a curve per row and stratum)
+## Cox: survfit() at each pattern, one row at a time (in a stratified fit each row has the baseline of its
+## stratum, with its own times); beyond the last follow-up time S(t) is not estimated (NA), not carried forward
 pm_surv_cox <- function(model, nd, levs, times, conf_level) {
-  sf <- survival::survfit(model, newdata = nd, conf.int = conf_level, conf.type = "log")
-  strata <- if (!is.null(sf$strata)) rep(names(sf$strata), sf$strata)
-  if (!is.null(strata)) stop("survmeans() of a stratified Cox model: give the strata factor in 'at'.", call. = FALSE)
-  tm <- if (is.null(times)) c(0, sf$time) else sort(unique(c(0, times)))
-  s <- summary(sf, times = tm, extend = TRUE)
-  k <- nrow(nd)
-  surv <- matrix(s$surv, ncol = k)
-  lo <- matrix(s$lower, ncol = k)
-  hi <- matrix(s$upper, ncol = k)
-  curves <- do.call(rbind, lapply(seq_len(k), function(j) {
-    data.frame(levs[rep(j, length(s$time)), , drop = FALSE], time = s$time, surv = surv[, j],
-               conf.low = lo[, j], conf.high = hi[, j], row.names = NULL)
-  }))
-  q <- stats::quantile(sf, probs = 0.5, conf.int = TRUE)
-  medians <- data.frame(levs, median = as.numeric(q$quantile), conf.low = as.numeric(q$lower),
-                        conf.high = as.numeric(q$upper), row.names = NULL)
-  list(curves = curves, medians = medians, method = paste0("survfit() of the Cox model (", model$method, " ties)"))
+  one <- lapply(seq_len(nrow(nd)), function(j) {
+    sf <- survival::survfit(model, newdata = nd[j, , drop = FALSE], conf.int = conf_level, conf.type = "log")
+    tmax <- max(sf$time)
+    tm <- if (is.null(times)) c(0, sf$time) else sort(unique(c(0, times)))
+    s <- summary(sf, times = pmin(tm, tmax), extend = TRUE)
+    out <- tm > tmax
+    q <- suppressWarnings(stats::quantile(sf, probs = 0.5, conf.int = TRUE))
+    list(curve = data.frame(levs[rep(j, length(tm)), , drop = FALSE], time = tm,
+                            surv = replace(s$surv, out, NA), conf.low = replace(s$lower, out, NA),
+                            conf.high = replace(s$upper, out, NA), row.names = NULL),
+         median = data.frame(levs[j, , drop = FALSE], median = as.numeric(q$quantile)[1],
+                             conf.low = as.numeric(q$lower)[1], conf.high = as.numeric(q$upper)[1], row.names = NULL))
+  })
+  list(curves = do.call(rbind, lapply(one, `[[`, "curve")), medians = do.call(rbind, lapply(one, `[[`, "median")),
+       method = paste0("survfit() of the Cox model (", model$method, " ties)"))
+}
+
+## The covariate pattern must give every coefficient a column (stops for tt(), pspline(), ...: R/adapter-survival.R)
+pm_surv_basis_check <- function(model, nd) {
+  X <- if (inherits(model, "coxph")) pm_surv_basis(model, nd, pm_contrasts(model)) else
+    pm_basis.survreg(model, nd, pm_contrasts(model))
+  invisible(X)
 }
 
 ## AFT: S(t) = 1 - F((log t - eta)/sigma), delta method over (beta, log sigma)
