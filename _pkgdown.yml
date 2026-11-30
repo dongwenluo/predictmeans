@@ -67,7 +67,7 @@ navbar:
         href: articles/ordinal.html
       - text: Spatial analysis of a field trial
         href: articles/spatial.html
-      - text: "Other model classes: emmeans and marginaleffects"
+      - text: "Other model classes: mmrm, betareg, emmeans and marginaleffects"
         href: articles/other-classes.html
     news:
       text: News

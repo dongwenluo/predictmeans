@@ -81,16 +81,17 @@ its call (\code{getCall()}) or a \code{pm_data()} method so that the data can be
 
 \section{Classes without an adapter (emmeans, marginaleffects)}{
 
-For a class that predictmeans has no code for and that has no methods for these generics, the means functions
-take the linear basis from another package, chosen once in this order:
+\code{mmrm} (df from the fit: \code{mmrm::df_1d()}, \code{df_md()}) and \code{betareg} (the mean model, z
+tests) have adapters in predictmeans; \code{MASS::glm.nb} works as a \code{glm}. For a class that predictmeans
+has no code for and that has no methods for these generics, the means functions take the linear basis from
+another package, chosen once in this order:
 \enumerate{
-  \item \pkg{emmeans}, when it supports the class (\code{emm_basis()}; for example \code{betareg}, \code{rq},
-  \code{survreg}, \code{coxph}, \code{mmrm}): its design rows for predictmeans' own grid, coefficients,
-  covariance, df of each mean and contrast (e.g. Satterthwaite for \code{mmrm}) and link. \code{betareg} uses
-  the mean model's link (\code{mode = "link"}). A basis that is not linear in the coefficients (emmeans'
+  \item \pkg{emmeans}, when it supports the class (\code{emm_basis()}; for example \code{rq}, \code{survreg},
+  \code{coxph}, \code{gee}): its design rows for predictmeans' own grid, coefficients, covariance, df of each
+  mean and contrast, and link. A basis that is not linear in the coefficients (emmeans'
   response-scale modes, e.g. of \code{zeroinfl}), a multivariate basis (\code{rq} with several \code{tau}) and
   fits summarised by posterior draws (\code{brmsfit}, \code{MCMCglmm}) stop with a message. A joint F test takes
-  the class's df for several rows when emmeans has them (\code{mmrm}: \code{df_md()}), else the smallest df.
+  the class's df for several rows when emmeans has them, else the smallest df.
   \item the default methods above, when \code{coef()} and \code{vcov()} agree in size (as before).
   \item \pkg{marginaleffects}: the basis is the derivative of its link-scale predictions with respect to the
   coefficients, used only when those predictions are exactly linear in them (checked on every grid; an offset

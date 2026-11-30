@@ -1,5 +1,5 @@
 ---
-title: "Other model classes: emmeans and marginaleffects"
+title: "Other model classes: mmrm, betareg, and the emmeans / marginaleffects fallback"
 author: "Dongwen Luo"
 ---
 
@@ -13,39 +13,80 @@ library(predictmeans)
 library(ggplot2)
 ```
 
-predictmeans has its own code for `lm`, `aov`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB`, `gam`,
-`semireg()` fits and the ordinal and categorical models. For any other class, the means functions
-(`predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()`, `Kmatrix()`) take the
-linear basis from another package, chosen once in this order:
+predictmeans has its own code for `lm`, `aov`, `glm` (with `MASS::glm.nb`), `gls`, `lme`, `lmer`, `glmer`,
+`glmmTMB`, `gam`, `semireg()` fits, the ordinal and categorical models, `mmrm` and `betareg`. For any other
+class, the means functions (`predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`,
+`pm_joint()`, `Kmatrix()`) take the linear basis from another package, chosen once in this order:
 
 | source | when | what predictmeans takes from it |
 |---|---|---|
-| **emmeans** | emmeans supports the class (`betareg`, `rq`, `survreg`, `coxph`, `mmrm`, `gee`, ...) | the design rows for predictmeans' grid, coefficients, covariance, the df of each mean, contrast and joint test, the link |
+| **emmeans** | emmeans supports the class (`rq`, `survreg`, `coxph`, `gee`, `geeglm`, ...) | the design rows for predictmeans' grid, coefficients, covariance, the df of each mean, contrast and joint test, the link |
 | the default methods | `coef()` and `vcov()` work and agree | as for any new class (`?pm_coef`) |
 | **marginaleffects** | it can set the coefficients and predict on the link scale | the derivatives of those predictions, used only when they are exactly linear in the coefficients |
 
-The grid, weights, empty cells, pairs, adjustments, letters and plots are predictmeans' own, so the means equal
-emmeans' for the same grid and weights. Every result says where its basis came from: `settings$source` and the
-advice line `foreign_basis`.
+The grid, weights, empty cells, pairs, adjustments, letters and plots are always predictmeans' own. Every result
+says where its basis came from: `settings$source` (`"model"`, `"emmeans"` or `"marginaleffects"`) and, for the
+last two, the advice line `foreign_basis`.
+
+## Repeated measures: mmrm
+
+FEV1 of patients in two arms over four visits, with an unstructured covariance of the visits within a
+patient (`mmrm::fev_data`). The df method is chosen when the model is fitted (`mmrm(method = )`);
+predictmeans uses mmrm's df for every mean and pair (`mmrm::df_1d()`) and for joint tests (`mmrm::df_md()`).
+
+```{r}
+library(mmrm)
+fit_mmrm <- mmrm(FEV1 ~ RACE + ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev_data)
+pm_mmrm <- predictmeans(fit_mmrm, "ARMCD:AVISIT", atvar = "AVISIT")
+subset(pm_mmrm$pairs, !is.na(by), c(by, level1, level2, estimate, std.error, df, p.value))   # within each visit
+pm_mmrm$settings$df_method
+```
+
+The treatment differences at all four visits in one joint F test:
+
+```{r}
+L <- t(sapply(1:4, function(i) replace(numeric(8), c(2 * i - 1, 2 * i), c(-1, 1))))
+contrastmeans(fit_mmrm, "ARMCD:AVISIT", ctrmatrix = L, joint = TRUE)$joint
+```
+
+These numbers were checked against SAS PROC MIXED (`tests/testthat/test-mmrm-betareg.R`): an unstructured
+covariance and an AR(1) covariance with 5 of 48 values missing give the same means, SEs, df and F tests as
+`DDFM=SATTERTHWAITE`, all 77 and 118 printed values.
+
+**Kenward-Roger.** Fit with `method = "Kenward-Roger", vcov = "Kenward-Roger-Linear"`: that equals SAS
+`DDFM=KR` (and `KR(FIRSTORDER)` for AR(1) and other covariances that are not linear in their parameters), the
+same rule as predictmeans' own Kenward-Roger for `lmer`, `lme` and `gls`. mmrm's default Kenward-Roger
+covariance depends on how mmrm parametrises the covariance (in the SAS check of an unstructured covariance its SEs
+were smaller than the unadjusted ones), and predictmeans says so.
+
+```{r}
+fit_kr <- mmrm(FEV1 ~ RACE + ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev_data,
+               method = "Kenward-Roger", vcov = "Kenward-Roger-Linear")
+pm_kr <- predictmeans(fit_kr, "ARMCD")
+pm_kr$means[, c("ARMCD", "estimate", "std.error", "df")]
+pm_kr$settings$df_method
+
+fit_kr_default <- mmrm(FEV1 ~ RACE + ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev_data, method = "Kenward-Roger")
+advice(predictmeans(fit_kr_default, "ARMCD"))$text
+```
 
 ## Proportions: betareg
 
 Gasoline yield, a proportion, for 10 batches of crude oil and the temperature at which all gasoline has
-vaporised (`betareg::GasolineYield`).
+vaporised (`betareg::GasolineYield`). The means are of the mean model, on its logit scale, with the mean
+proportions (`response`) back-transformed by the inverse link; a precision model (`| temp`) does not enter the
+means. The tests are z tests (an ML fit with no residual variance), as betareg's summary and emmeans.
 
 ```{r}
 library(betareg)
 data("GasolineYield", package = "betareg")
-fit_beta <- betareg(yield ~ batch + temp, data = GasolineYield)
+fit_beta <- betareg(yield ~ batch + temp | temp, data = GasolineYield)
 pm_beta <- predictmeans(fit_beta, "batch", adj = "tukey")
 pm_beta$means[, c("batch", "estimate", "std.error", "response", "response.conf.low", "response.conf.high")]
 pm_beta$settings[c("source", "df_method")]
-advice(pm_beta)$text
 ```
 
-The means are on the logit scale of the mean model (emmeans' `mode = "link"`), with the proportions
-(`response`) back-transformed by the inverse link. The tests are z tests: the model has no residual df.
-They equal emmeans':
+They equal emmeans' (`mode = "link"`):
 
 ```{r}
 library(emmeans)
@@ -58,35 +99,18 @@ all.equal(pm_beta$means$response, summary(em, type = "response")$response)
 autoplot(pm_beta, scale = "response")
 ```
 
-## Repeated measures: mmrm
+## Through emmeans: quantile regression
 
-FEV1 of patients in two arms over four visits, with an unstructured covariance of the visits within a
-patient (`mmrm::fev_data`). mmrm gives Satterthwaite (default) or Kenward-Roger df; predictmeans uses them for
-every mean, pair and joint test.
-
-```{r}
-library(mmrm)
-fit_mmrm <- mmrm(FEV1 ~ RACE + ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev_data)
-pm_mmrm <- predictmeans(fit_mmrm, "ARMCD:AVISIT", atvar = "AVISIT")
-subset(pm_mmrm$pairs, !is.na(by), c(by, level1, level2, estimate, std.error, df, p.value))   # within each visit
-pm_mmrm$settings$df_method
-```
-
-The treatment differences at all four visits in one joint F test, with mmrm's df for several contrasts
-(`mmrm::df_md()`):
+The median yield of each batch (`quantreg::rq`, `tau = 0.5`). rq has no adapter in predictmeans, so the basis
+and the df (here one df for all rows, n - p) come from emmeans.
 
 ```{r}
-L <- t(sapply(1:4, function(i) replace(numeric(8), c(2 * i - 1, 2 * i), c(-1, 1))))
-contrastmeans(fit_mmrm, "ARMCD:AVISIT", ctrmatrix = L, joint = TRUE)$joint
-```
-
-With `method = "Kenward-Roger"` the covariance is mmrm's adjusted one and the df are Kenward-Roger's:
-
-```{r}
-fit_kr <- mmrm(FEV1 ~ RACE + ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev_data, method = "Kenward-Roger")
-pm_kr <- predictmeans(fit_kr, "ARMCD")
-pm_kr$means[, c("ARMCD", "estimate", "std.error", "df")]
-pm_kr$settings$df_method
+library(quantreg)
+fit_rq <- rq(yield ~ batch + temp, data = GasolineYield, tau = 0.5)
+pm_rq <- predictmeans(fit_rq, "batch")
+head(pm_rq$means[, c("batch", "estimate", "std.error", "df")], 4)
+pm_rq$settings[c("source", "df_method")]
+advice(pm_rq)$text
 ```
 
 ## Survival: what the back-transformed values are
@@ -114,11 +138,11 @@ predictmeans stops with a message when it cannot give a right answer:
 - emmeans gives a basis that is not linear in the coefficients (its response-scale modes, e.g. for `zeroinfl`),
   or one with more rows than the grid (`rq` with several `tau`): fit one model per quantile.
 - Bayesian fits (`brmsfit`, `MCMCglmm`): their means come from posterior draws; use emmeans.
-- `bias_adjust = TRUE` without `sigma`: predictmeans cannot know whether the model is normal on its scale.
+- `bias_adjust = TRUE` without `sigma` for a class without an adapter: predictmeans cannot know whether the
+  model is normal on its scale.
 - marginaleffects' link predictions that are not exactly linear, or hold an offset.
 
 ```{r, error = TRUE}
-library(quantreg)
 predictmeans(rq(yield ~ batch + temp, data = GasolineYield, tau = c(0.25, 0.75)), "batch")
 ```
 

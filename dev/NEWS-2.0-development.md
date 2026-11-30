@@ -3821,3 +3821,19 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   betareg (= emmeans, response scale, plot); mmrm (within-visit pairs with Satterthwaite df, joint test with
   `df_md()`, Kenward-Roger fit); survreg/coxph labels; refusals (rqs); own adapter. Rendered with the branch build
   without chunk errors; listed in `_pkgdown.yml`.
+* 2026-11-30 (Step C): native adapters for mmrm and betareg (`R/adapter-mmrm-betareg.R`), both on
+  `pm_native_classes`.
+  - mmrm: coefficients (`complete = TRUE`), `vcov()` (mmrm's adjusted one for Kenward-Roger), contrasts of
+    `x_matrix`; `pm_df.mmrm()`: `df_1d()` per row, `df_md()` for joint tests with its F (`pm_inference()` takes
+    `attr(, "stat")`); `pm_df_rule.mmrm()` warns on another df method. Label "Satterthwaite (mmrm)",
+    "Kenward-Roger (mmrm, vcov = "...")".
+  - SAS PROC MIXED (`proc-mixed-reference.csv.gz` runs 12/16, `proc-mixed-ar1.csv.gz`): Satterthwaite 77/77
+    (UN) and 118/118 (AR(1), 5 missing); `vcov = "Kenward-Roger-Linear"` = DDFM=KR (UN) and KR(FIRSTORDER) (AR(1)),
+    all values. mmrm's default KR covariance differs (UN mean SE 0.678 vs SAS 0.690, below the unadjusted):
+    advice `mmrm_kr_parametrisation`.
+  - betareg: mean model, its link, z (`pm_df_rule.betareg()`); with `| temp` = emmeans to 1e-13. glm.nb = emmeans
+    (crossed model; nested models differ by the documented weighting rule).
+  - `pm_df()` methods now apply for any `df_method` but "residual" (so a fit's own method named explicitly is kept).
+  - `pm_foreign(m, source)` forced on a native class prepends "pm_foreign" (fallback checks in `test-foreign.R`).
+  - Article renamed "Other model classes: mmrm, betareg, emmeans and marginaleffects" (rq as the emmeans example).
+  - `test-mmrm-betareg.R`.
