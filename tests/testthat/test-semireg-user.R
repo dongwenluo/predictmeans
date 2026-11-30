@@ -181,21 +181,26 @@ test_that("bs = \"user\" with dependent columns: the fit of mgcv::gam() with the
   # a direct REML fit of y = X b + B u + e, u ~ N(0, s2_s I): profile over lambda = s2_s / s2 (an outside
   # check of the engine; gam's optimiser stops 1e-4 away)
   X <- cbind(1, d$x)
-  Bm <- dep(d$x)
   n <- nrow(X); p <- ncol(X)
-  reml <- function(ll) {
+  fit_direct <- function(Bm) {
+    reml <- function(ll) {
+      V <- diag(n) + exp(ll) * tcrossprod(Bm)
+      R <- chol(V)
+      Xs <- backsolve(R, X, transpose = TRUE); ys <- backsolve(R, d$y, transpose = TRUE)
+      b <- qr.coef(qr(Xs), ys); r2 <- sum((ys - Xs %*% b)^2)
+      2 * sum(log(diag(R))) + 2 * sum(log(abs(diag(qr.R(qr(Xs)))))) + (n - p) * log(r2 / (n - p))
+    }
+    ll <- stats::optimize(reml, c(-15, 10), tol = 1e-12)$minimum
     V <- diag(n) + exp(ll) * tcrossprod(Bm)
-    R <- chol(V)
-    Xs <- backsolve(R, X, transpose = TRUE); ys <- backsolve(R, d$y, transpose = TRUE)
-    b <- qr.coef(qr(Xs), ys); r2 <- sum((ys - Xs %*% b)^2)
-    2 * sum(log(diag(R))) + 2 * sum(log(abs(diag(qr.R(qr(Xs)))))) + (n - p) * log(r2 / (n - p))
+    b <- solve(crossprod(X, solve(V, X)), crossprod(X, solve(V, d$y)))
+    drop(X %*% b + exp(ll) * tcrossprod(Bm) %*% solve(V, d$y - X %*% b))
   }
-  ll <- stats::optimize(reml, c(-15, 10), tol = 1e-12)$minimum
-  V <- diag(n) + exp(ll) * tcrossprod(Bm)
-  b <- solve(crossprod(X, solve(V, X)), crossprod(X, solve(V, d$y)))
-  fit_ref <- drop(X %*% b + exp(ll) * tcrossprod(Bm) %*% solve(V, d$y - X %*% b))
+  fit_ref <- fit_direct(dep(d$x))
   expect_equal(unname(fitted(f1)), fit_ref, tolerance = 1e-6)
-  # the extra column changes the penalty, so the fit (it is not neutral)
+  # the extra column changes the penalty, so the fit (it is not neutral): the two direct REML fits differ, and
+  # semireg reproduces each (the size of the change is a property of the models, not of an optimiser)
   f0 <- semireg(y ~ s(x, bs = "user", xt = list(basis = ob1)), data = d)
-  expect_gt(max(abs(fitted(f1) - fitted(f0))), 1e-3)
+  fit_ref0 <- fit_direct(ob1(d$x))
+  expect_equal(unname(fitted(f0)), fit_ref0, tolerance = 1e-6)
+  expect_gt(max(abs(fit_ref - fit_ref0)), 1e-4)
 })

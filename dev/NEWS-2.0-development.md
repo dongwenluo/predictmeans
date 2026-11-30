@@ -3743,3 +3743,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   460.98 against 460.76 (Genstat's replicates.fieldcolumn variance -0.062; lme bounds it at 0). Thin-plate:
   different bases (mgcv rank 30, Genstat's full THINPLATE). VAROWCOLUMNDESIGN (AR1 structures, no surfaces) chose
   AR1 x AR1 + measurement error and dropped replicates. Test `test-genstat-spatial.R`; the article's Checks table.
+* 2026-11-30 (CI, PR #59): `test-semireg-user.R` checked that a user basis with a dependent column changes the fit
+  by a fixed threshold (fitted values > 1e-3 apart); on macOS the gap was 0.00079 (here 0.00219). Now each fit is
+  checked against its own direct REML fit (1e-6) and the two direct fits must differ (exact, 0.00219), so the
+  test no longer depends on where an optimiser stops.
