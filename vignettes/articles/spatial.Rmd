@@ -14,14 +14,18 @@ library(nlme)
 library(ggplot2)
 ```
 
-Plots next to each other in a field are often more alike than plots far apart. A model that ignores this
-gives standard errors that are wrong. This article checks a trial for it with `residvariogram()`, then fits
-the two usual spatial models: a separable AR1 x AR1 correlation (`corAR1xAR1()`) and a smooth trend over the
-field (`t2(row, col)` in `semireg()`). A simulated trial with a known truth then compares them with a model that
-has both (`semireg_tmb()` with a `propto()` term).
+Neighbouring plots in a field are usually more alike than plots far apart. A model that ignores this gives
+wrong standard errors and less precise variety comparisons. This article works through one trial:
 
-The Slate Hall Farm trial (Genstat's REML Guide, chapter 3): 25 wheat varieties in 6 replicates, 150 plots
-on a grid of 10 field rows by 15 field columns.
+1. check the block analysis for spatial correlation with a residual variogram (`residvariogram()`);
+2. fit an AR1 x AR1 correlation over the field (`corAR1xAR1()`);
+3. compare, by AIC, models that fit the blocking of the design first and then a spatial term (AR1 x AR1 or a smooth
+   surface: SpATS, LVIS, a thin-plate spline in `semireg()`), and look at the best one;
+4. on a simulated trial with a known truth, compare these models with one that has both a smooth trend and an
+   AR1 x AR1 correlation (`semireg_tmb()` with a `propto()` term).
+
+The data are the Slate Hall Farm trial (Genstat's REML Guide, chapter 3): 25 wheat varieties in 6 replicates, 150
+plots on a grid of 10 field rows by 15 field columns.
 
 ```{r}
 d <- read.csv(system.file("extdata", "slatehall.csv", package = "predictmeans"))
@@ -31,20 +35,21 @@ d$rowf <- factor(d$fieldrow)
 d$colf <- factor(d$fieldcolumn)
 ```
 
-## 1. The randomized complete block analysis and its variogram
+## 1. The block analysis and its residual variogram
 
-```{r}
+The design is a randomized complete block design, so the first model has the replicates and the varieties.
+`residvariogram()` draws the variogram of its residuals against the lag, with an envelope from data simulated
+under the fitted model:
+
+```{r, fig.height = 4}
 m0 <- lm(yield ~ rep + variety, data = d)
 v0 <- residvariogram(m0, row = "fieldrow", col = "fieldcolumn", data = d)
 advice(v0)$text
 ```
 
-```{r, fig.height = 4}
-autoplot(v0)
-```
-
-The variogram is below its envelope at the shortest lags: neighbouring plots are more alike than the block
-model allows, and the advice says what to fit.
+At the shortest lags the variogram is below its envelope: neighbouring plots are more alike than the block model
+allows, and the advice says what to fit. (`v0` keeps the variogram: `print(v0)` gives the test and the short lags,
+`autoplot(v0)` draws it again, `autoplot(v0, type = "surface")` as a surface over the row and column lags.)
 
 ## 2. AR1 x AR1 over the field
 
@@ -57,13 +62,13 @@ coef(fB$modelStruct$corStruct, unconstrained = FALSE)
 anova(fA, fB)
 ```
 
-The nugget (an independent plot error besides the AR1 x AR1 part) improves the fit (REML deviance 7.0
-lower). Its variogram stays inside the envelope:
+Both correlations are high (0.68 between rows, 0.84 between columns, with the nugget). The nugget, an independent
+plot error beside the AR1 x AR1 part, improves the fit: the REML deviance is 7.0 lower for one more parameter.
+The residual variogram of this model stays inside its envelope:
 
 ```{r, fig.height = 4}
 vB <- residvariogram(fB, row = "fieldrow", col = "fieldcolumn", data = d, nsim = 39)
 advice(vB)$text
-autoplot(vB)
 ```
 
 The variety means and their comparisons, with Kenward-Roger df:
@@ -74,9 +79,9 @@ head(pB$means[, c("variety", "estimate", "std.error", "df")])
 summary(pB$pairs$std.error)
 ```
 
-A single mean has a large SE with few df (about 1.0 on 4.6 df here): with strong correlation along the
-field (phi 0.84 between columns) the field's overall level is poorly known. Comparisons do not depend on it,
-and their SEDs (mean 0.62) are much smaller than those of the block analysis (1.07, below).
+A single mean has a large SE on few df (about 1.0 on 4.6 df here): with correlation this strong, the overall
+level of the field is poorly known. Comparisons between varieties do not depend on that level, and their SEDs
+(mean 0.62) are much smaller than those of the block analysis (1.08, section 3).
 
 Replicates can be added as random effects. In `lme()` a correlation acts only within the groups of the
 innermost random effect, so for an AR1 x AR1 over the whole field the replicate effects go in one group:
@@ -88,8 +93,8 @@ fD <- lme(yield ~ variety, random = list(all = pdIdent(~ rep - 1)), data = d,
 VarCorr(fD)[1:2, ]
 ```
 
-Here the replicate variance is estimated as 0 (Genstat, which allows negative components, gives -0.078), so
-the model is the same as `fB`.
+The replicate variance is estimated as 0 (Genstat, which allows negative components, gives -0.078), so this
+model is the same as `fB`.
 
 Several trials are analysed together with `form = ~ row + col | trial` (the same phi in every trial), or
 with `by_group = TRUE` a phi pair for each trial and, through `varIdent()`, a residual variance for each:
@@ -104,9 +109,9 @@ trials in one table.
 
 ## 3. Blocking first, then a spatial surface: choosing the model by AIC
 
-Williams (2026) recommends fitting the blocking of the design first and spatial terms as an enhancement
-(Piepho et al. 2015): without the blocks, field trend shows up as a spatial correlation close to 1. He compares
-by AIC a model with the blocks only, AR1 x AR1, the P-spline ANOVA of SpATS (`bs = "pspline2d"`; second
+Williams (2026) recommends fitting the blocking of the design first and adding a spatial term only as an
+enhancement (Piepho et al. 2015): without the blocks, the field trend appears as a spatial correlation close to 1.
+He compares by AIC a model with the blocks only, AR1 x AR1, the P-spline ANOVA of SpATS (`bs = "pspline2d"`; second
 differences, Rodríguez-Álvarez et al. 2018), the linear variance plus interaction splines of LVIS (`bs =
 "lvis"`; first differences, Piepho et al. 2022) and a thin-plate spline, each with and without the blocks.
 
@@ -152,15 +157,17 @@ AR1 are within three AIC units: they fit about equally well here, and SpATS is b
 spatial model fits worse: AR1 x AR1 and LVIS by about 5 units, SpATS and the thin-plate spline by 18 and 31. There
 is no single best spatial model for every trial; the comparison is made on each one.
 
-The best model by AIC, the thin-plate spline with the blocks: its residual variogram stays inside the envelope,
-and `semipred()` gives the fitted trend over the field (the varieties averaged), drawn by `plot()` (or
-`autoplot()`) as filled contours with the plots marked, and as a 3-D surface (a plotly widget, `type = "3d"`; it
-can be turned with the mouse):
+The model with the lowest AIC is the thin-plate spline with the blocks. Its residual variogram stays inside the
+envelope:
 
 ```{r, fig.height = 4}
 best <- fits$`with blocking`$`thin plate`
-autoplot(residvariogram(best, row = "fieldrow", col = "fieldcolumn", data = d, nsim = 39))
+vBest <- residvariogram(best, row = "fieldrow", col = "fieldcolumn", data = d, nsim = 39)
 ```
+
+`semipred()` gives its fitted trend over the field (the varieties averaged). `plot()` (or `autoplot()`) draws it as
+filled contours with the plots marked, and `autoplot(type = "3d")` as a 3-D surface (a plotly widget that can be
+turned with the mouse):
 
 ```{r, fig.height = 4.5}
 sBest <- semipred(best, covariate = c("fieldcolumn", "fieldrow"))
@@ -171,7 +178,7 @@ plot(sBest)
 autoplot(sBest, type = "3d")
 ```
 
-The same models in Genstat agree (see Checks below).
+Genstat gives the same deviances and SEDs for these models (see Checks below).
 
 ## 4. A smooth trend plus AR1 x AR1: a simulated trial
 
