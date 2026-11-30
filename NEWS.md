@@ -283,6 +283,9 @@ shows 1.1.1 and 2.0 code side by side.
 * `corAR1xAR1(by_group = TRUE)` with `form = ~ row + col | trial`: a phi pair (and nugget) for each trial; with
   `trial / variety` and `varIdent(~ 1 | trial)` each trial gets the estimates, SEDs and Kenward-Roger df of
   its own fit (checked against separate fits).
+* `semireg_tmb()` fits with a `propto()` term (for example a spline plus an AR1 x AR1 plot effect with
+  supplied correlations): `predictmeans()` gives Satterthwaite df (they were Inf). The article "Spatial
+  analysis of a field trial" compares the spatial models on a simulated trial with a known truth.
 * `residplot()`, `pm_check()` and `residvariogram()` of `gls` and `lme` fits with a grouped correlation: the
   normalized residuals were misplaced when the data were not sorted by the groups (nlme's
   `residuals(type = "normalized")`, off by up to 2 standard deviations); they are now whitened group by group.

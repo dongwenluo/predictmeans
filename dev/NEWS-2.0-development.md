@@ -3704,3 +3704,15 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   Satterthwaite df n = 1200 0.059 -> 0.017 s; the rest unchanged. Snapshots against the step-3 build:
   predictmeans and covariatemeans equal at tolerance 0, semipred and semireg within 1e-6 (only the anova header
   text differs).
+* 2026-11-30: `semireg_tmb()` with a `propto()` term (spline + AR1 x AR1 with supplied correlations, the example
+  the maintainer passed on): `pm_sr_satt_ddf_tmb()` gave Inf df because `vcov(full = TRUE)` lists all n(n+1)/2
+  mapped entries of the supplied matrix (11360 rows for 150 plots) and `blockNumTheta` counts them too. Now the
+  variance parameters' block comes from TMB's `cov.fixed` (equal to `vcov(full = TRUE)`'s block on ordinary fits,
+  tested to 1e-8), and `pm_tmb_ntheta()` counts one theta for `propto()` and none for `equalto()` (also the
+  `npar` of variance tests, `R/vc-test.R`). Test: `test-semireg-covstruct.R` (finite df, invariant to the scale
+  of C). Spatial article, section 4: the Slate Hall layout with a simulated response (trend + AR1 x AR1 +
+  nugget): blocks, AR1 x AR1 + nugget, pspline2d trend, pspline2d + AR1 x AR1 by `propto()` with the gls phi;
+  over 100 trials (`dev/sim-spatial-models.R`) errors 0.46 / 0.32 / 0.36 / 0.32, SEDs matching (coverage
+  0.955 / 0.945 / 0.947 / 0.936; the propto fit's SEDs are conditional on the supplied phi). On the real yields
+  the spline + AR1 x AR1 fit has three spline variances near zero and a non-positive-definite Hessian (said in
+  the article).

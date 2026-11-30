@@ -17,7 +17,8 @@ library(ggplot2)
 Plots next to each other in a field are often more alike than plots far apart. A model that ignores this
 gives standard errors that are wrong. This article checks a trial for it with `residvariogram()`, then fits
 the two usual spatial models: a separable AR1 x AR1 correlation (`corAR1xAR1()`) and a smooth trend over the
-field (`t2(row, col)` in `semireg()`).
+field (`t2(row, col)` in `semireg()`). A simulated trial with a known truth then compares them with a model that
+has both (`semireg_tmb()` with a `propto()` term).
 
 The Slate Hall Farm trial (Genstat's REML Guide, chapter 3): 25 wheat varieties in 6 replicates, 150 plots
 on a grid of 10 field rows by 15 field columns.
@@ -116,6 +117,91 @@ sed <- function(p) mean(p$pairs$std.error)
 data.frame(model = c("blocks (lm)", "AR1 x AR1 + nugget", "t2 trend"),
            mean_SED = c(sed(predictmeans(m0, "variety")), sed(pB), sed(pT)))
 ```
+
+## 4. A smooth trend plus AR1 x AR1: a simulated trial
+
+A field can have both: a smooth trend over the field and local correlation between neighbouring plots. The
+model is
+
+$$y = X\beta + \textstyle\sum_k Z_k b_k + u + \varepsilon, \qquad
+\mathrm{cov}(u_i, u_j) = \sigma^2_{sp}\, \phi_{row}^{|r_i - r_j|}\, \phi_{col}^{|c_i - c_j|},$$
+
+with the varieties in $X\beta$, the spline in $Z_k b_k$, an AR1 x AR1 plot effect $u$ and a nugget
+$\varepsilon$. To see how well each model does, the yields below are simulated on the Slate Hall layout from
+this model, so the true variety effects are known: a trend $0.8\sin(col/3) + 0.6\cos(row/2)$, $\phi_{row} =
+0.6$, $\phi_{col} = 0.4$, $\sigma_{sp} = 0.7$ and a nugget SD of 0.25.
+
+```{r}
+ar1ar1 <- function(phi_row, phi_col)
+  phi_row^abs(outer(d$fieldrow, d$fieldrow, "-")) * phi_col^abs(outer(d$fieldcolumn, d$fieldcolumn, "-"))
+set.seed(2026)
+eff <- setNames(rnorm(25, sd = 0.6), levels(d$variety))        # the true variety effects
+d$ysim <- 12 + eff[as.character(d$variety)] + 0.8 * sin(d$fieldcolumn / 3) + 0.6 * cos(d$fieldrow / 2) +
+  0.7 * drop(t(chol(ar1ar1(0.6, 0.4))) %*% rnorm(150)) + rnorm(150, sd = 0.25)
+```
+
+`semireg_tmb()` fits the spline with an AR1 x AR1 plot effect through glmmTMB's `propto()` term: one effect per
+plot, with covariance $\sigma^2_{sp} C$ for a given matrix $C$. Only the scale $\sigma^2_{sp}$ is estimated;
+the two correlations are supplied, here those of the `gls()` fit of section 2. The matrix is built from the
+plots' own row and column numbers, so a missing plot leaves the right distances between the others. Two
+separate `ar1()` terms would not do: their covariances add, and two plots one row and one column apart would
+get none, where AR1 x AR1 gives $\phi_{row}\phi_{col}$.
+
+```{r}
+fB_sim <- gls(ysim ~ variety, data = d, correlation = corAR1xAR1(form = ~ fieldrow + fieldcolumn, nugget = TRUE))
+phi <- coef(fB_sim$modelStruct$corStruct, unconstrained = FALSE)
+round(phi, 3)
+d$plot <- factor(seq_len(nrow(d)))
+d$field <- factor(1)
+C <- ar1ar1(phi[["phi_row"]], phi[["phi_col"]])
+dimnames(C) <- list(levels(d$plot), levels(d$plot))      # in the order of the plot effects
+fS_sim <- semireg_tmb(ysim ~ variety + s(fieldcolumn, fieldrow, bs = "pspline2d", xt = list(nseg = c(6, 4))) +
+                        propto(0 + plot | field, C), data = d)
+```
+
+(The spline basis is smaller than the default, `nseg = c(6, 4)`: `semireg_tmb()` needs fewer spline columns
+than plots. The residual variance of the fit is the nugget; `dispformula = ~ 0` leaves it out.)
+
+The four models against the truth, on the 300 differences between varieties: the error of the estimates
+(root mean square), the SED each model claims, and how many of the 95% limits contain the true difference:
+
+```{r}
+fP_sim <- semireg(ysim ~ variety + s(fieldcolumn, fieldrow, bs = "pspline2d", xt = list(nseg = c(6, 4))) +
+                    (1 | rowf) + (1 | colf), data = d)
+score <- function(fit) {
+  pr <- predictmeans(fit, "variety")$pairs
+  truth <- eff[as.character(pr$level1)] - eff[as.character(pr$level2)]
+  c(error = sqrt(mean((pr$estimate - truth)^2)), mean_SED = mean(pr$std.error),
+    coverage = mean(pr$conf.low <= truth & truth <= pr$conf.high), df = median(pr$df))
+}
+round(rbind(blocks = score(lm(ysim ~ rep + variety, data = d)), `AR1 x AR1 + nugget` = score(fB_sim),
+            `pspline2d trend` = score(fP_sim), `pspline2d + AR1 x AR1` = score(fS_sim)), 3)
+```
+
+One trial is one draw. In this one the AR1 x AR1 fit takes part of the trend into its correlations (phi 0.85
+and 0.84 against the true 0.6 and 0.4), and the spatial models claim SEDs smaller than their actual error.
+Over 100 simulated trials (`dev/sim-spatial-models.R`) they do not:
+
+| model | error of the differences | SED claimed (root mean square) | coverage of 95% limits |
+|---|---|---|---|
+| blocks | 0.462 | 0.470 | 0.955 |
+| AR1 x AR1 + nugget | 0.319 | 0.314 | 0.945 |
+| pspline2d trend | 0.358 | 0.355 | 0.947 |
+| pspline2d + AR1 x AR1 (phi from `gls()`) | 0.322 | 0.306 | 0.936 |
+
+Every spatial model is more precise than the block analysis (errors 0.32-0.36 against 0.46), and the SEDs of
+each match its error. AR1 x AR1 alone does as well as the model with both parts, which here gains nothing and
+covers a little less, as its SEDs take the supplied correlations as known.
+
+Two points to keep in mind:
+
+- The SEs and Satterthwaite df of the `propto()` fit are conditional on the supplied correlations; they do not
+  allow for the correlations being estimated. Estimating them in the same fit needs an outer search over
+  $(\phi_{row}, \phi_{col})$, a refit at each step.
+- The spline and the AR1 x AR1 effect compete for the same variation. On the real Slate Hall yields, with the
+  correlations of `fB`, three of the spline's five variances are estimated at about zero, glmmTMB warns that
+  the Hessian is not positive definite (so the SEs cannot be trusted), and the mean SED barely moves (0.605
+  against 0.617). There, fit one or the other (sections 2 and 3) and compare their SEDs and residual variograms.
 
 ## Checks
 

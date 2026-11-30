@@ -75,7 +75,7 @@ pm_vc_terms <- function(model) {
     }
     hit <- if (length(cand)) cand[1] else NA_integer_
     if (!is.na(hit)) used[hit] <- TRUE
-    npar <- if (tmb) as.numeric(fit$modelInfo$reStruc$condReStruc[[j]]$blockNumTheta) else
+    npar <- if (tmb) pm_tmb_ntheta(fit$modelInfo$reStruc$condReStruc[[j]]) else
       length(tm$comps)*(length(tm$comps) + 1)/2
     terms[[j]] <- list(group = vc_names[j], comps = tm$comps, k = length(tm$comps), code = codes[j], npar = npar,
                        smooth = tm$group %in% blocks && length(tm$comps) == 1,

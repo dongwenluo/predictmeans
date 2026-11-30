@@ -56,3 +56,27 @@ test_that("semireg() (lme4) refuses covariance structures; bootmodels() keeps th
   expect_equal(pm_random_terms(y ~ x + (1 | g) + ar1(tf + 0 | id)), c("(1 | g)", "ar1(tf + 0 | id)"))
   expect_equal(deparse(pm_nobars(y ~ x + (1 | g) + ar1(tf + 0 | id))), "y ~ x")
 })
+
+test_that("propto() term: Satterthwaite df from the free parameters' covariance (vcov(full = TRUE) lists the mapped matrix)", {
+  skip_on_cran()
+  d <- read.csv(system.file("extdata", "slatehall.csv", package = "predictmeans"))
+  d$variety <- factor(d$variety)
+  d$rowf <- factor(d$fieldrow)
+  d$plot <- factor(seq_len(nrow(d)))
+  d$field <- factor(1)
+  # the same quantity: on an ordinary fit, cov.fixed's variance block = vcov(full = TRUE)'s
+  m <- q(semireg_tmb(yield ~ variety + s(fieldcolumn, k = 6) + (1 | rowf), data = d))$semer
+  pn <- names(m$fit$parfull)[!names(m$fit$parfull) %in% c("b", "bzi")]
+  u <- pn %in% c("theta", "betad", "betadisp")
+  k <- names(m$fit$par) %in% c("theta", "betad", "betadisp")
+  expect_equal(unname(stats::vcov(m, full = TRUE)[u, u]), unname(m$sdr$cov.fixed[k, k]), tolerance = 1e-8)
+  # an AR1 x AR1 plot effect with supplied correlations: finite df (were Inf), invariant to the scale of C
+  C <- 0.5^abs(outer(d$fieldrow, d$fieldrow, "-")) * 0.8^abs(outer(d$fieldcolumn, d$fieldcolumn, "-"))
+  dimnames(C) <- list(levels(d$plot), levels(d$plot))
+  C2 <- 2 * C
+  f1 <- q(semireg_tmb(yield ~ variety + s(fieldcolumn, k = 6) + propto(0 + plot | field, C), data = d))
+  f2 <- q(semireg_tmb(yield ~ variety + s(fieldcolumn, k = 6) + propto(0 + plot | field, C2), data = d))
+  df1 <- q(predictmeans(f1, "variety"))$pairs$df
+  expect_true(all(is.finite(df1) & df1 > 1))
+  expect_equal(df1, q(predictmeans(f2, "variety"))$pairs$df, tolerance = 1e-4)
+})

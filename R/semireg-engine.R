@@ -637,10 +637,26 @@ pm_cov_given <- function(V, keep) {
   V[keep, keep, drop = FALSE] - V[keep, b, drop = FALSE] %*% pm_vc_inv(V[b, b, drop = FALSE]) %*% V[b, keep, drop = FALSE]
 }
 
+## glmmTMB's code of a covariance structure (glmmTMB:::.valid_covstruct; NA
+## when the installed version has no such structure).
+pm_tmb_code <- function(name) {
+  codes <- tryCatch(utils::getFromNamespace(".valid_covstruct", "glmmTMB"), error = function(e) NULL)
+  if (is.null(codes) || !name %in% names(codes)) NA_integer_ else as.integer(codes[[name]])
+}
+
+## The number of theta parameters a glmmTMB random term estimates: a propto()
+## term one (its scale) and an equalto() term none, though blockNumTheta
+## counts the supplied matrix's entries; other terms blockNumTheta.
+pm_tmb_ntheta <- function(r) {
+  code <- as.integer(r$blockCode)
+  if (identical(code, pm_tmb_code("propto"))) 1 else if (identical(code, pm_tmb_code("equalto"))) 0 else
+    as.numeric(r$blockNumTheta)
+}
+
 ## The same for a gaussian semireg_tmb() fit (glmmTMB engine; dispformula ~1,
 ## or ~0 with a residual covariance structure such as ar1()): psi is
 ## glmmTMB's own vector (theta, and the log residual SD unless dispformula =
-## ~0), its covariance from vcov(full = TRUE); the covariances of the random
+## ~0), its covariance from vcov(full = TRUE) (or TMB's cov.fixed, below); the covariances of the random
 ## terms at a psi from VarCorr(), as pm_tmb_varcomp() does. (The df do not
 ## depend on the parameterisation.) Inf for other families, zero inflation
 ## or a dispersion model with covariates.
@@ -655,8 +671,22 @@ pm_sr_satt_ddf_tmb <- function(m, L, idx, hold = character(0)) {
   keep <- !names(pf) %in% c("b", "bzi")
   pn <- names(pf)[keep]
   V <- tryCatch(stats::vcov(m, full = TRUE), error = function(e) NULL)
-  if (is.null(V) || nrow(V) != length(pn)) return(inf)
   use <- pn %in% c("theta", "betad", "betadisp")
+  # Only the variance parameters' block is used. With a propto()/equalto()
+  # term vcov(full = TRUE) lists every entry of the supplied matrix (mapped,
+  # not estimated); TMB's cov.fixed holds the free parameters (under REML the
+  # variance parameters alone), in the order of fit$par.
+  if (!is.null(V) && nrow(V) != length(pn)) {
+    cf <- m$sdr$cov.fixed
+    fp <- unname(names(m$fit$par))
+    V <- NULL
+    if (!is.null(cf) && identical(fp[fp %in% c("theta", "betad", "betadisp")], pn[use])) {
+      k <- fp %in% c("theta", "betad", "betadisp")
+      V <- matrix(NA_real_, length(pn), length(pn))
+      V[use, use] <- cf[k, k, drop = FALSE]
+    }
+  }
+  if (is.null(V) || nrow(V) != length(pn)) return(inf)
   pos <- which(keep)[use]
   on.exit(m$obj$env$report(m$fit$parfull))   # leave the TMB object as it was
   X <- glmmTMB::getME(m, "X")
@@ -697,7 +727,8 @@ pm_sr_satt_ddf_tmb <- function(m, L, idx, hold = character(0)) {
   # log-SD parameters sit far out on a flat likelihood)
   pu <- pn[use]
   th_pos <- which(pu == "theta")
-  nth <- vapply(m$modelInfo$reStruc$condReStruc, function(r) as.numeric(r$blockNumTheta), numeric(1))
+  nth <- vapply(m$modelInfo$reStruc$condReStruc, pm_tmb_ntheta, numeric(1))   # (a mismatch: no df)
+  if (sum(nth) != length(th_pos)) return(inf)
   vc0 <- glmmTMB::VarCorr(m)$cond
   sds <- lapply(vc0, function(x) attr(x, "stddev"))
   ref <- max(unlist(sds), if (dp(m$modelInfo$allForm$dispformula) == "~1") stats::sigma(m))
