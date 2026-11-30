@@ -145,7 +145,7 @@ PRINT mN5; FIELDWIDTH=16; DECIMALS=8
 CAPTION 'Automatic selection: VAROWCOLUMNDESIGN, best random and spatial model by AIC'; STYLE=major
 " as the Genstat KB example for these data; replicates and blocks within replicates are tried automatically "
 VAROWCOLUMNDESIGN [PRINT=best,description,deviance,aic,sic,dfrandom; PTRY=*; FIXED=variety; REPLICATES=replicates; ROWS=fieldrow; COLUMNS=fieldcolumn; TRYSPATIAL=always; TRYTRENDS=yes; RSTRATEGY=fastoptimal; METHOD=aic] Y=yield; BESTMODEL=bestmodel; SAVE=Sbest
-VDISPLAY [PRINT=model,components,deviance,aic,wald] Sbest
+VDISPLAY [PRINT=model,components,deviance,waldtests] Sbest
 VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mbest; SED=sbest; SAVE=Sbest] CLASSIFY=variety
 
 STOP
