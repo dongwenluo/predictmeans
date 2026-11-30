@@ -252,26 +252,18 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
     if (ts_given && test_statistic != "F")
       message("test_statistic = \"", test_statistic, "\" is used only with method = \"raw\"; ",
               "Freedman-Lane permutes F (or t) statistics.")
-    if (class(model)[1] == "aovlist") stop("permmodels() does not handle aov models with Error(): fit the error strata as random effects (lmer or ",
-                                                 "lme) instead.", call. = FALSE)
+    if (class(model)[1] == "aovlist") pm_perm_raw_check(model)
     return(pm_perm_fl(model, nperm, type, exact, seed, perms, refit, ncore))
   }
   asked <- test_statistic
-  if (inherits(model, "glm") && !(test_statistic %in% c("LR", "Wald", "F"))) test_statistic <- "LR"
-  if (any(inherits(model, "gls"), inherits(model, "lme"))) test_statistic <- "Chisq"
+  st <- pm_perm_statistic(model, test_statistic)
+  test_statistic <- st$stat
   if (type %in% c("I", "1")) test_statistic <- "F"
   # tell only a user who chose the statistic, not one who left the default
   if (ts_given && test_statistic != asked)
     message("test_statistic = \"", asked, "\" is not available here; \"", test_statistic, "\" is used (",
-            if (type %in% c("I", "1")) "Type I tests are F tests" else
-              if (inherits(model, c("gls", "lme"))) "gls/lme tests are Chisq" else
-                "glm tests are LR, Wald or F", ").")
-  if (class(model)[1]=="aovlist") stop("permmodels() does not handle aov models with Error(): fit the error strata as random effects (lmer or ",
-                                                 "lme) instead.", call. = FALSE)
-  if (inherits(model, c("glmerMod", "glmmTMB"))) {
-    stop("For glmer and glmmTMB models use method = \"freedman-lane\" (permutations on the working scale).",
-         call. = FALSE)
-  }
+            if (type %in% c("I", "1")) "Type I tests are F tests" else st$why, ").")
+  pm_perm_raw_check(model)
 
   # each class sets the permutation indices, a function that refits to the
   # k-th permuted data set and returns its statistics (NULL if the refit
@@ -471,3 +463,34 @@ pm_perm_raw.lmerMod <- function(model, data, seed, perms, nperm, type, test_stat
   packages <- "lme4"
   list(model = model, idx = idx, one = one, packages = packages)
 }
+
+## The test statistic of permmodels(method = "raw") by class: list(stat, why)
+## ('why' explains a statistic other than the one asked for).
+pm_perm_statistic <- function(model, stat) UseMethod("pm_perm_statistic")
+#' @exportS3Method NULL
+pm_perm_statistic.default <- function(model, stat) list(stat = stat, why = "glm tests are LR, Wald or F")
+#' @exportS3Method NULL
+pm_perm_statistic.glm <- function(model, stat) {
+  list(stat = if (stat %in% c("LR", "Wald", "F")) stat else "LR", why = "glm tests are LR, Wald or F")
+}
+#' @exportS3Method NULL
+pm_perm_statistic.lme <- function(model, stat) list(stat = "Chisq", why = "gls/lme tests are Chisq")
+#' @exportS3Method NULL
+pm_perm_statistic.gls <- pm_perm_statistic.lme
+
+## Classes permmodels() refuses for the scheme asked (the default passes).
+pm_perm_raw_check <- function(model) UseMethod("pm_perm_raw_check")
+#' @exportS3Method NULL
+pm_perm_raw_check.default <- function(model) invisible(NULL)
+#' @exportS3Method NULL
+pm_perm_raw_check.aovlist <- function(model) {
+  stop("permmodels() does not handle aov models with Error(): fit the error strata as random effects (lmer or ",
+       "lme) instead.", call. = FALSE)
+}
+#' @exportS3Method NULL
+pm_perm_raw_check.glmerMod <- function(model) {
+  stop("For glmer and glmmTMB models use method = \"freedman-lane\" (permutations on the working scale).",
+       call. = FALSE)
+}
+#' @exportS3Method NULL
+pm_perm_raw_check.glmmTMB <- pm_perm_raw_check.glmerMod

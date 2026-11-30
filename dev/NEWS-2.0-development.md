@@ -3755,3 +3755,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `pm_r2_mixed_parts()` (methods merMod and glmmTMB; X, beta, covB, Z, random terms, Lambda, residual weights, and
   glmmTMB's working variance); the R2 arithmetic is unchanged. Snapshot diag identical at tolerance 0; R2_model() of
   glmmTMB Poisson, nbinom2, 0/1 binomial, weighted gaussian and glmer Poisson identical at tolerance 0.
+* 2026-11-30 (Step A-c): `permmodels()`'s class rules as two internal generics: `pm_perm_statistic()` (the statistic
+  of the raw scheme: glm LR/Wald/F, gls/lme Chisq) and `pm_perm_raw_check()` (aovlist refused; glmer/glmmTMB need
+  Freedman-Lane), the aovlist message once instead of twice. Snapshot perm identical at tolerance 0; permutation
+  tests pass.

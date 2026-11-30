@@ -47,6 +47,7 @@ Done:
 - A-a: `pm_varcomp_fit()`'s class ladder is the internal generic `pm_vc_by_class()`. Snapshots diag and semireg are
   identical at tolerance 0.
 - A-b: `pm_r2_piepho()`'s class branches are the internal generic `pm_r2_mixed_parts()` (merMod, glmmTMB).
+- A-c: `permmodels()`'s class rules are `pm_perm_statistic()` and `pm_perm_raw_check()`.
 
 Planned steps:
 Each step is shown unchanged by the five snapshots at tolerance 0, `dev/benchmarks.R` and the related tests:
