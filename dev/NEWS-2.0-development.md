@@ -3677,3 +3677,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   bootstrap on request; information-based weights not added (they would not remove the Poisson shrinkage). New
   advice `joint_mixture` when a mixture joint p is in (0.05, 0.2] (`pm_advice_joint_mixture()`, `R/advice.R`).
   Test: `test-semireg-engine.R`.
+* 2026-11-30: tree-improvement article, example 5.2: Table 5.9 by the steps of the book's Genstat program (Table
+  C5.4, supplied by the maintainer): additive-model site effects as start, centred each cycle, `seedlot +
+  seedlot.xbeta` then `site.xalfa + seedlot`, stop at a slope change below 0.001; slopes as fitted, site means
+  s_i + mean(a_j). Genstat's iteration log (99.844933, 0.137336, 0.016859, 0.002328, 0.000272), all 37 slopes and
+  the 6 site means agree; three seedlot means are exactly x.5, rounded the other way by Genstat (shown to one decimal).
+  The earlier version scaled the slopes to average 1 (2.6% below the book's).
