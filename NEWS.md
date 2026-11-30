@@ -483,6 +483,7 @@ shows 1.1.1 and 2.0 code side by side.
 * Help pages written with roxygen2; `?advice` lists every advice id.
 * A pkgdown website with worked-example articles: an overview, tree improvement, and adjusted R² for GLMMs
   reproducing Piepho (2023).
+* `vignette("predictmeans")` and the README say when to use predictmeans and when emmeans or marginaleffects.
 * Article "Other model classes": mmrm (Satterthwaite and Kenward-Roger df, joint tests, the SAS check), betareg,
   quantile regression through emmeans, survreg and coxph, and what stops and why.
 
