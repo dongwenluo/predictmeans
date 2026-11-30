@@ -51,6 +51,14 @@ Done:
 - A-d: `pm_resid_data()` is a generic (class responses refused, aovlist by strata), with `pm_resid_kind()` for the
   residual type.
 - A-e: `pm_coef_table()` and the bootstrap parts of the variance tests (`pm_vc_boot_parts_fit()`) are generics.
+- A7: the map of the internal generics that hold class code is in the header of `R/adapter.R`, and `?pm_coef`
+  points to it. `inherits()` calls are down from 323 to 290 (these include checks on error objects); the remaining
+  ladders are small: `pm_model_info`, `pm_setup` (ordinal option checks), `pm_check`, 3-6 each. The made-up class
+  test of `test-model-classes.R` and the example in `?pm_coef` already cover the contract. The generics stay
+  internal (`@exportS3Method NULL`): exporting them waits until Step B shows which ones a fallback class needs.
+
+Step A ends here. A2 (one unwrapping helper) is not needed: `pm_fit()` already unwraps semireg fits for the front
+ends.
 
 Planned steps:
 Each step is shown unchanged by the five snapshots at tolerance 0, `dev/benchmarks.R` and the related tests:

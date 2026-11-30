@@ -5,6 +5,20 @@
 ## with the usual methods (coef, vcov, terms, df.residual, family); to support
 ## a class that lacks them, or that needs something special (e.g. per-contrast
 ## degrees of freedom), write methods for these generics only. See ?pm_coef.
+##
+## The other features keep their class code in internal generics, one method
+## per class (dev/review-classes-2.md, Step A); a new class adds methods there:
+##   df rules            pm_df_rule() (R/inference.R), pm_model_df() (R/mymodelparm.R)
+##   residual plots      pm_resid_data(), pm_resid_kind() (R/residplot.R), pm_std_resid(),
+##                       pm_ranef_list(), pm_re_levels(), pm_fixed_terms(), pm_fit_warnings()
+##                       (R/diag-adapter.R)
+##   R2_model()          pm_r2_parts() (R/r2-classes.R), pm_r2_mixed_parts() (R/R2_glmm.R)
+##   varcomp()           pm_vc_by_class() (R/varcomp.R), pm_vc_boot_parts_fit() (R/vc-test.R)
+##   se_ranef()          pm_ranef_cov() (R/ranef-cov.R)
+##   permmodels()        pm_perm_raw(), pm_perm_statistic(), pm_perm_raw_check() (R/permmodels.R),
+##                       pm_fl_design() (R/perm-fl.R), pm_lmm_parts() (R/perm-fl-refit.R)
+##   bootmodels()        pm_boot_fit(), pm_coef_table() (R/boot-parts.R)
+##   CookD()             pm_cookd_setup() (R/CookD.R)
 
 #' Supporting a New Model Class
 #'
@@ -55,7 +69,8 @@
 #'   \code{residuals()} methods (residuals divided by their SD); without them they stop and say so.}
 #'   \item{The rest}{\code{anova()}, \code{CookD()}, \code{R2_model()}, \code{varcomp()}, \code{se_ranef()},
 #'   \code{permmodels()} and \code{bootmodels()} have their own code for the classes they list, and stop with
-#'   that list for any other class.}
+#'   that list for any other class. That code is held in internal generics, one method per class (listed at the
+#'   top of the package's \file{R/adapter.R}), so extending them to a new class means adding methods there.}
 #' }
 #' @param model A fitted model.
 #' @param newdata A data frame of predictor values (the reference grid).

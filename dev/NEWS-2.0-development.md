@@ -3767,3 +3767,6 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   (`pm_vc_boot_parts_fit()`: merMod, glmmTMB, pm_lm_reml, glm; `pm_vc_boot_parts()` only unwraps semireg fits) are
   internal generics. Snapshots perm and semireg identical at tolerance 0; vc-test (bootstrap), bootmodels, permutation,
   semireg-engine and model-classes tests pass.
+* 2026-11-30 (Step A7): the internal generics that hold class code are listed in the header of `R/adapter.R`;
+  `?pm_coef` ("What a new class gets") points to them. Step A ends: `inherits()` calls 323 -> 290, the remaining
+  ladders 3-6 branches each. No change in output (six snapshots identical at tolerance 0 through A-a to A-e).
