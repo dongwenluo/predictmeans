@@ -1,7 +1,8 @@
 /* Reference output for predictmeans: survival models (dev/review-classes-2.md, Step C2).
    Cox proportional hazards (PROC PHREG) and accelerated failure time models (PROC LIFEREG):
-   LS-means of ph.ecog on the linear predictor scale, their pairwise differences with SEs
-   and Wald limits, hazard ratios (PHREG) and the parameter estimates with their covariance.
+   PHREG: differences of the ph.ecog LS-means (log hazard ratios) with SEs and Wald limits, hazard
+   ratios, parameter estimates and covariance (PHREG prints no LS-means table: a Cox model has no
+   intercept). LIFEREG: LS-means of ph.ecog on the log-time scale and their differences.
    predictmeans compares with survival::coxph() and survival::survreg() fits of the same models.
    Data: the NCCTG lung cancer data of R's survival package (survival::lung), the 226
    patients with time, status, sex, ph.ecog, age and institution (inst, 18 institutions)
@@ -74,14 +75,14 @@ run;
 /* 1-2. Cox model, Efron ties (as coxph's default) and Breslow ties */
 %macro cox(ties=);
   title "PHREG, ties=&ties: time = ecog sex age";
-  ods output ParameterEstimates=pe CovB=cb LSMeans=lsm Diffs=dif HazardRatios=hr;
+  ods output ParameterEstimates=pe CovB=cb Diffs=dif HazardRatios=hr;
   proc phreg data=lung;
     class ecog sex / param=glm;
     model time*status(1) = ecog sex age / ties=&ties covb;
     lsmeans ecog / diff cl;
     hazardratio ecog / diff=pairwise cl=wald;
   run;
-  %exp(pe, phreg_&ties._parms) %exp(cb, phreg_&ties._covb) %exp(lsm, phreg_&ties._lsmeans)
+  %exp(pe, phreg_&ties._parms) %exp(cb, phreg_&ties._covb)
   %exp(dif, phreg_&ties._diffs) %exp(hr, phreg_&ties._hr)
 %mend;
 %cox(ties=efron)
@@ -89,14 +90,14 @@ run;
 
 /* 3. Cox model stratified by sex (Efron ties) */
 title "PHREG, strata sex: time = ecog age";
-ods output ParameterEstimates=pe LSMeans=lsm Diffs=dif;
+ods output ParameterEstimates=pe Diffs=dif;
 proc phreg data=lung;
   class ecog / param=glm;
   model time*status(1) = ecog age / ties=efron;
   strata sex;
   lsmeans ecog / diff cl;
 run;
-%exp(pe, phreg_strata_parms) %exp(lsm, phreg_strata_lsmeans) %exp(dif, phreg_strata_diffs)
+%exp(pe, phreg_strata_parms) %exp(dif, phreg_strata_diffs)
 
 /* 4-6. Accelerated failure time models: Weibull, log-normal, exponential */
 %macro aft(dist=);
@@ -115,19 +116,19 @@ run;
 
 /* 7. Cox model with robust (sandwich) SEs by institution, as coxph(..., cluster = inst) */
 title "PHREG, covsandwich(aggregate) by inst: time = ecog sex age";
-ods output ParameterEstimates=pe CovB=cb LSMeans=lsm Diffs=dif;
+ods output ParameterEstimates=pe CovB=cb Diffs=dif;
 proc phreg data=lung covs(aggregate);
   class ecog sex / param=glm;
   model time*status(1) = ecog sex age / ties=efron covb;
   id inst;
   lsmeans ecog / diff cl;
 run;
-%exp(pe, phreg_robust_parms) %exp(cb, phreg_robust_covb) %exp(lsm, phreg_robust_lsmeans) %exp(dif, phreg_robust_diffs)
+%exp(pe, phreg_robust_parms) %exp(cb, phreg_robust_covb) %exp(dif, phreg_robust_diffs)
 
 /* 8-9. Shared frailty by institution: gamma and log-normal (penalized partial likelihood) */
 %macro frail(dist=);
   title "PHREG, random inst / dist=&dist: time = ecog sex age";
-  ods output ParameterEstimates=pe CovParms=cp LSMeans=lsm Diffs=dif;
+  ods output ParameterEstimates=pe CovParms=cp Diffs=dif;
   proc phreg data=lung;
     class ecog sex inst / param=glm;
     model time*status(1) = ecog sex age / ties=efron;
@@ -135,7 +136,7 @@ run;
     lsmeans ecog / diff cl;
   run;
   %exp(pe, phreg_frailty_&dist._parms) %exp(cp, phreg_frailty_&dist._covparms)
-  %exp(lsm, phreg_frailty_&dist._lsmeans) %exp(dif, phreg_frailty_&dist._diffs)
+  %exp(dif, phreg_frailty_&dist._diffs)
 %mend;
 %frail(dist=gamma)
 %frail(dist=lognormal)

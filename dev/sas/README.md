@@ -2,7 +2,10 @@
 
 `survival.sas` (to be run; Step C2): PROC PHREG (Efron, Breslow, strata, robust SEs by institution, gamma and
 log-normal shared frailty) and PROC LIFEREG (Weibull, log-normal, exponential) on the lung data (`lung.txt`, inlined): LS-means of ph.ecog, differences, hazard ratios, parameter
-estimates and covariance, for native `coxph`/`survreg` adapters.
+estimates and covariance, for native `coxph`/`survreg` adapters. Run 2026-11-30 (SAS OnDemand): PHREG writes no
+LS-means table (no intercept); the first version of the program then exported a stale LIFEREG table as
+`phreg_robust_lsmeans.csv` and `phreg_frailty_*_lsmeans.csv` (ignore them); the program now asks PHREG for differences
+and hazard ratios only.
 
 
 `Omega.sas` and `Tables 5 & 6 foot_mv in one go.sas`: Piepho's own %omega macro and Table 5/6 program (full model only), for reference.
