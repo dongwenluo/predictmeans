@@ -26,6 +26,28 @@ A new class gets means and pairs from the adapter, but df rules, refits (permuta
 ## 2. Proposal
 
 ### Step A: class code behind internal generics (no change in output)
+
+State found on starting (2026-11-30):
+- A1 is done: `pm_model_parm()` already reads coefficients and covariance through `pm_coef()`/`pm_vcov()`.
+- A4 is done: `pm_df_rule()` is a generic with methods per class; `pm_df_method()` keeps only the rules shared by all
+  classes.
+
+The functions that still dispatch through `inherits()` ladders, three or more branches each:
+
+| Function | Branches |
+|---|---|
+| `pm_varcomp_fit` | 12 |
+| `pm_r2_piepho` | 9 |
+| `permmodels` | 8 |
+| `pm_resid_data` | 7 |
+| `pm_model_info`, `pm_setup`, `pm_check` | 6 each |
+| `pm_inference`, `bootmodels`, `pm_coef_table` | 5 each |
+
+Done:
+- A-a: `pm_varcomp_fit()`'s class ladder is the internal generic `pm_vc_by_class()`. Snapshots diag and semireg are
+  identical at tolerance 0.
+
+Planned steps:
 Each step is shown unchanged by the five snapshots at tolerance 0, `dev/benchmarks.R` and the related tests:
 1. `mymodelparm()` folded into `pm_coef()`/`pm_vcov()`/`pm_residual_df()`.
 2. One unwrapping helper for semireg fits (`$semer`) and the aovlist carrier.

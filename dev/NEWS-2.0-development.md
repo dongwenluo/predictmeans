@@ -3747,3 +3747,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   by a fixed threshold (fitted values > 1e-3 apart); on macOS the gap was 0.00079 (here 0.00219). Now each fit is
   checked against its own direct REML fit (1e-6) and the two direct fits must differ (exact, 0.00219), so the
   test no longer depends on where an optimiser stops.
+* 2026-11-30 (review-classes-2, Step A): A1 (one coefficient reader) and A4 (`pm_df_rule()`) were already done. A-a:
+  `pm_varcomp_fit()`'s class ladder (12 branches) is now the internal generic `pm_vc_by_class()` with one method per
+  class; `?varcomp` and the shared checks (profile intervals, information) are unchanged. Snapshots diag and semireg
+  identical at tolerance 0; tests varcomp, vc-test, model-classes pass.
