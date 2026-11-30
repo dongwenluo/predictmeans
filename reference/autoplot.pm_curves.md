@@ -8,7 +8,8 @@ as a ggplot2 object (a plotly widget for `type = "3d"`): the curves with
 their bands and the data, surfaces as filled contours, slopes
 (`semipred(deriv = )`) with the line at zero, or the difference of two
 curves (`contr`). It reads the tables of the result only, so the layout
-can be changed without computing again. `plot = TRUE` in
+can be changed without computing again. `plot(x, ...)` draws the same
+plot (it takes the arguments of `autoplot()`). `plot = TRUE` in
 [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
 and
 [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)

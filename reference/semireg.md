@@ -126,7 +126,9 @@ takes for `sm_term` and `covariate`.
 [`summary()`](https://rdrr.io/r/base/summary.html) adds the summary of
 the fitted mixed model (`summary(fit)$model`); `tidy(fit)` returns the
 smooth table and `tidy(fit, "fixed")` the fixed effects with standard
-errors. [`coef()`](https://rdrr.io/r/stats/coef.html),
+errors. A term fitted as another (`te()` as `t2()`) is printed below the
+table and kept in `attr(tidy(fit), "requested")` (the term as written
+and the call fitted). [`coef()`](https://rdrr.io/r/stats/coef.html),
 [`fixef()`](https://rdrr.io/pkg/nlme/man/fixed.effects.html),
 [`vcov()`](https://rdrr.io/r/stats/vcov.html),
 [`fitted()`](https://rdrr.io/r/stats/fitted.values.html),
@@ -304,10 +306,18 @@ grid with missing plots, e.g. the five blocks of SpATS's PSANOVA, or
 LVIS), are allowed: the coefficients are penalised, so the fit stays
 defined (`semireg()` only;
 [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
-stops for blocks wider than the data). A basis defined only at the
-data's points (a lookup on a grid) is fitted, and `semipred(deriv = )`
-says that slopes are not available. Its values are checked again at
-prediction.
+stops for blocks wider than the data). A dependent column is not
+neutral: with iid coefficients the curve's covariance is \\\sigma_s^2 B
+B'\\ (\\B\\ the basis, \\\sigma_s^2\\ the smooth's variance), so an
+extra column (e.g. the sum of two others) changes the penalty and the
+fit, as in [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) with
+the same basis. With as many independent columns as observations or
+more, the basis can contain the fixed part, which is then not checked:
+the fit is defined, but the fixed intercept and slope are confounded
+with the smooth (use `null = "none"` when the basis has them). A basis
+defined only at the data's points (a lookup on a grid) is fitted, and
+`semipred(deriv = )` says that slopes are not available. Its values are
+checked again at prediction.
 
 The penalised-spline examples fitted by
 [`nlme::lme`](https://rdrr.io/pkg/nlme/man/lme.html) in Wand's course
@@ -408,12 +418,15 @@ anova(fm)       # fixed effects (Kenward-Roger df) and a likelihood ratio test o
 #> 
 #> Smooth terms: likelihood ratio tests of variance = 0 (the curve is its straight-line part);
 #> reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + 0.5 chi2(1)
-#>              term variance logLik logLik.without   LRT p.value
-#>  s_pressure_QB200    28.92 -355.6         -476.4 241.5  <2e-16
-#>  s_pressure_QB300    24.53 -355.6         -468.3 225.3  <2e-16
-#>                       test
-#>  0.5 chi2(0) + 0.5 chi2(1)
-#>  0.5 chi2(0) + 0.5 chi2(1)
+#> rows 'jointly': a set of blocks (all blocks of a smooth by default) tested at once; reference in column test
+#>                               term variance logLik logLik.without   LRT p.value
+#>                   s_pressure_QB200    28.92 -355.6         -476.4 241.5  <2e-16
+#>                   s_pressure_QB300    24.53 -355.6         -468.3 225.3  <2e-16
+#>  s(pressure):QB (2 blocks jointly)       NA -355.6         -505.2 299.2  <2e-16
+#>                            test
+#>       0.5 chi2(0) + 0.5 chi2(1)
+#>       0.5 chi2(0) + 0.5 chi2(1)
+#>  binomial mixture of chi2(0..2)
 varcomp(fm)     # variance components, the smooths' among them
 #>                                 vcov      SE   2.5 %   97.5 %
 #> Subject.(Intercept)           5.5166  2.7181  2.5401  19.7492
@@ -457,7 +470,7 @@ fx <- semireg(y ~ s(x, f1*f2, bs = "os", k = 6), data = dx)
 varcomp(fx, test = TRUE)
 #>                         vcov     SE  2.5 %      97.5 %     LRT   p.value
 #> s_x_f1_f2.(Intercept) 0.0000     NA 0.0000          NA  0.0000 1.0000000
-#> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 191055.2871  0.3757 0.2700000
+#> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 191055.2830  0.3757 0.2700000
 #> s_x_f1.(Intercept)    0.0532 0.0426 0.0173      0.6851 11.6162 0.0003269
 #> s_x.(Intercept)       0.3776 0.2198 0.1559      1.8653  7.1297 0.0037910
 #> residual              0.0345 0.0039 0.0280      0.0435      NA        NA
@@ -505,16 +518,24 @@ data(ozoneCalif)
 fo <- semireg(ozone ~ t2(inversion.base.height, inversion.base.temp) +
                 s(daggett.pressure.gradient, bs = "os", k = 15), data = ozoneCalif)
 anova(fo)$smooth          # a variance per penalty of the surface
-#>                                             term  variance    logLik
-#> 1                    s_daggett_pressure_gradient  4.591269 -1022.055
-#> 2 t2_inversion_base_height_inversion_base_temp_1  0.000000 -1022.055
-#> 3 t2_inversion_base_height_inversion_base_temp_2  1.124284 -1022.055
-#> 4 t2_inversion_base_height_inversion_base_temp_3 12.919219 -1022.055
-#>   logLik.without          LRT      p.value                      test
-#> 1      -1040.213 3.631529e+01 8.392096e-10 0.5 chi2(0) + 0.5 chi2(1)
-#> 2      -1022.055 2.171419e-10 4.999941e-01 0.5 chi2(0) + 0.5 chi2(1)
-#> 3      -1022.438 7.662851e-01 1.906844e-01 0.5 chi2(0) + 0.5 chi2(1)
-#> 4      -1026.259 8.407200e+00 1.868689e-03 0.5 chi2(0) + 0.5 chi2(1)
+#>                                                               term  variance
+#> 1                                      s_daggett_pressure_gradient  4.591269
+#> 2                   t2_inversion_base_height_inversion_base_temp_1  0.000000
+#> 3                   t2_inversion_base_height_inversion_base_temp_2  1.124284
+#> 4                   t2_inversion_base_height_inversion_base_temp_3 12.919219
+#> 5 t2(inversion.base.height,inversion.base.temp) (3 blocks jointly)        NA
+#>      logLik logLik.without          LRT      p.value
+#> 1 -1022.055      -1040.213 3.631529e+01 8.392096e-10
+#> 2 -1022.055      -1022.055 2.171419e-10 4.999941e-01
+#> 3 -1022.055      -1022.438 7.662851e-01 1.906844e-01
+#> 4 -1022.055      -1026.259 8.407200e+00 1.868689e-03
+#> 5 -1022.055      -1035.339 2.656744e+01 1.640430e-06
+#>                             test
+#> 1      0.5 chi2(0) + 0.5 chi2(1)
+#> 2      0.5 chi2(0) + 0.5 chi2(1)
+#> 3      0.5 chi2(0) + 0.5 chi2(1)
+#> 4      0.5 chi2(0) + 0.5 chi2(1)
+#> 5 binomial mixture of chi2(0..3)
 semipred(fo, covariate = c("inversion.base.height", "inversion.base.temp"))$plt
 
 # \donttest{

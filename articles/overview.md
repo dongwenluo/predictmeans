@@ -2208,6 +2208,7 @@ kable(anova(mod2)$smooth)
 | s_construction_date_districtSrodmiescie | 1612.747676 | -1751.525 | -1761.894 | 20.737475 | 0.0000026 | 0.5 chi2(0) + 0.5 chi2(1) |
 | s_construction_date_districtWola | 8.240899 | -1751.525 | -1752.495 | 1.939841 | 0.0818429 | 0.5 chi2(0) + 0.5 chi2(1) |
 | s_construction_date_districtZoliborz | 51.291075 | -1751.525 | -1760.028 | 17.004627 | 0.0000186 | 0.5 chi2(0) + 0.5 chi2(1) |
+| s(construction.date):district (4 blocks jointly) | NA | -1751.525 | -1812.510 | 121.968606 | 0.0000000 | binomial mixture of chi2(0..4) |
 
 - **$`R^2`$**
 

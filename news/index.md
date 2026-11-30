@@ -569,6 +569,48 @@ shows 1.1.1 and 2.0 code side by side.
   `varIdent(~ 1 | trial)` each trial gets the estimates, SEDs and
   Kenward-Roger df of its own fit (checked against separate fits).
 
+- [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fits with a `propto()` term (for example a spline plus an AR1 x AR1
+  plot effect with supplied correlations):
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  gives Satterthwaite df (they were Inf, checked against lmerTest on the
+  same model),
+  [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
+  reports and tests the multiplier of the supplied matrix (it stopped),
+  and the fit’s convergence caution is carried into
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  and
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md).
+  `varcomp(fit$semer, test = TRUE)` on a
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fit stops with a pointer to `varcomp(fit, test = TRUE)` (its refits
+  were another model).
+
+- `lme` fits with `pdBlocked` random effects (e.g. rows and columns
+  within replicates in one field-wide group, with
+  [`corAR1xAR1()`](https://dongwenluo.github.io/predictmeans/reference/corAR1xAR1.md)):
+  Kenward-Roger and
+  [`se_ranef()`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md)
+  work (they failed: the joined formula dropped a level); equal to
+  `lmer` on the same model. No more “contrast will be ignored” warnings
+  for such fits.
+
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) of
+  [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
+  and
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  results draws their
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  (it failed).
+
+- The article “Spatial analysis of a field trial” compares blocking and
+  spatial models by AIC on a common fixed part (AR1 x AR1, SpATS, LVIS,
+  thin-plate spline, with and without blocking, after Williams’ VSNi
+  blog), draws the best model’s surface in 2-D and 3-D, and checks the
+  models on a simulated trial with a known truth. The same models in
+  Genstat 24 (`dev/genstat/spatial-slatehall.gen`) give the same
+  deviances and SEDs (LVIS, SpATS, AR1 x AR1, blocks).
+
 - [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md),
   [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
   and
@@ -628,6 +670,13 @@ shows 1.1.1 and 2.0 code side by side.
   [`permcombine()`](https://dongwenluo.github.io/predictmeans/reference/permcombine.md).
 
 #### Semiparametric models
+
+- Satterthwaite df of gaussian
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  and `lmer` fits with one variance per random term use exact
+  derivatives of the REML deviance instead of numerical ones where that
+  is faster (smooth bases, crossed random effects): the same df (within
+  1e-6), a 20 x 25 spatial grid 3.7 s -\> 0.1 s.
 
 - [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
   help: the smoothing-parameter correction is first-order (mgcv also
@@ -709,13 +758,20 @@ shows 1.1.1 and 2.0 code side by side.
 
 - [`anova()`](https://rdrr.io/r/stats/anova.html) of
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
-  fits with tests of smooth variances;
+  fits with tests of smooth variances, and joint tests of all blocks of
+  a smooth (a `t2()` term, `lvis`/`pspline2d` components, the levels of
+  `s(x, by = f)`; `joint =` for own sets). Their p-values are
+  conservative (simulation in
+  [`?anova.semireg`](https://dongwenluo.github.io/predictmeans/reference/anova.semireg.md));
+  near your level use `joint_method = "bootstrap"`.
   [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
   on
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   fits.
 
-- Fits print a short account of the smooth terms;
+- Fits print a short account of the smooth terms (a `te()` term is
+  fitted as `t2()`; both are shown, and kept in
+  `attr(tidy(fit), "requested")`);
   [`coef()`](https://rdrr.io/r/stats/coef.html),
   [`vcov()`](https://rdrr.io/r/stats/vcov.html),
   [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) and other

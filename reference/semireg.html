@@ -138,7 +138,8 @@ dimension, smoothing variance and whether it is estimated as a straight line), t
 variance components and any advice. The <code>smooth</code>, <code>term</code> and <code>covariate</code> columns are the values
 <code><a href="semipred.html">semipred</a></code> takes for <code>sm_term</code> and <code>covariate</code>. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> adds the summary of the fitted
 mixed model (<code>summary(fit)$model</code>); <code>tidy(fit)</code> returns the smooth table and <code>tidy(fit, "fixed")</code> the
-fixed effects with standard errors. <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>,
+fixed effects with standard errors. A term fitted as another (<code>te()</code> as <code>t2()</code>) is printed below the
+table and kept in <code>attr(tidy(fit), "requested")</code> (the term as written and the call fitted). <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>,
 <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code>, <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code>, <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">family()</a></code>, <code><a href="https://rdrr.io/pkg/nlme/man/VarCorr.html" class="external-link">VarCorr()</a></code> and
 <code><a href="https://rdrr.io/pkg/nlme/man/random.effects.html" class="external-link">ranef()</a></code> work as for the fitted mixed model, and <code><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula()</a></code> gives the formula as written.
 <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> tests the terms and smooths; notes on the fit are in <code>attr(, "advice")</code> (<code><a href="advice.html">advice</a></code>).
@@ -230,7 +231,12 @@ two calls, gives other rows for the same values on part of the data (knots or ra
 columns in the span of its fixed part. Linearly dependent columns, and more columns than observations (a spatial
 basis on a field grid with missing plots, e.g. the five blocks of <span class="pkg">SpATS</span>'s PSANOVA, or LVIS), are allowed:
 the coefficients are penalised, so the fit stays defined (<code>semireg()</code> only; <code><a href="semireg_tmb.html">semireg_tmb()</a></code> stops for
-blocks wider than the data). A basis defined only at the data's points (a lookup on a grid) is fitted, and
+blocks wider than the data). A dependent column is not neutral: with iid coefficients the curve's covariance is
+\(\sigma_s^2 B B'\) (\(B\) the basis, \(\sigma_s^2\) the smooth's variance), so an extra column (e.g. the
+sum of two others) changes the penalty and the fit, as in <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">mgcv::gam()</a></code> with the same basis. With as many
+independent columns as observations or more, the basis can contain the fixed part, which is then not checked:
+the fit is defined, but the fixed intercept and slope are confounded with the smooth (use <code>null = "none"</code>
+when the basis has them). A basis defined only at the data's points (a lookup on a grid) is fitted, and
 <code>semipred(deriv = )</code> says that slopes are not available. Its values are checked again at prediction.</p>
 <p>The penalised-spline examples fitted by <code><a href="https://rdrr.io/pkg/nlme/man/lme.html" class="external-link">nlme::lme</a></code> in Wand's course scripts and in <span class="pkg">HRW</span> (additive
 models, additive mixed models, thin-plate surfaces with given knots, group-specific curves with a contrast curve)
@@ -295,12 +301,15 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Smooth terms: likelihood ratio tests of variance = 0 (the curve is its straight-line part);</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + 0.5 chi2(1)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              term variance logLik logLik.without   LRT p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  s_pressure_QB200    28.92 -355.6         -476.4 241.5  &lt;2e-16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  s_pressure_QB300    24.53 -355.6         -468.3 225.3  &lt;2e-16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                       test</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.5 chi2(0) + 0.5 chi2(1)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.5 chi2(0) + 0.5 chi2(1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> rows 'jointly': a set of blocks (all blocks of a smooth by default) tested at once; reference in column test</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                               term variance logLik logLik.without   LRT p.value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   s_pressure_QB200    28.92 -355.6         -476.4 241.5  &lt;2e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   s_pressure_QB300    24.53 -355.6         -468.3 225.3  &lt;2e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  s(pressure):QB (2 blocks jointly)       NA -355.6         -505.2 299.2  &lt;2e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                            test</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       0.5 chi2(0) + 0.5 chi2(1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       0.5 chi2(0) + 0.5 chi2(1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  binomial mixture of chi2(0..2)</span>
 <span class="r-in"><span><span class="fu"><a href="varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">fm</span><span class="op">)</span>     <span class="co"># variance components, the smooths' among them</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                 vcov      SE   2.5 %   97.5 %</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Subject.(Intercept)           5.5166  2.7181  2.5401  19.7492</span>
@@ -344,7 +353,7 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span><span class="fu"><a href="varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">fx</span>, test <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                         vcov     SE  2.5 %      97.5 %     LRT   p.value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f1_f2.(Intercept) 0.0000     NA 0.0000          NA  0.0000 1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 191055.2871  0.3757 0.2700000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 191055.2830  0.3757 0.2700000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f1.(Intercept)    0.0532 0.0426 0.0173      0.6851 11.6162 0.0003269</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> s_x.(Intercept)       0.3776 0.2198 0.1559      1.8653  7.1297 0.0037910</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> residual              0.0345 0.0039 0.0280      0.0435      NA        NA</span>
@@ -392,16 +401,24 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span><span class="va">fo</span> <span class="op">&lt;-</span> <span class="fu">semireg</span><span class="op">(</span><span class="va">ozone</span> <span class="op">~</span> <span class="fu">t2</span><span class="op">(</span><span class="va">inversion.base.height</span>, <span class="va">inversion.base.temp</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>                <span class="fu">s</span><span class="op">(</span><span class="va">daggett.pressure.gradient</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">15</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">ozoneCalif</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fo</span><span class="op">)</span><span class="op">$</span><span class="va">smooth</span>          <span class="co"># a variance per penalty of the surface</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                             term  variance    logLik</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1                    s_daggett_pressure_gradient  4.591269 -1022.055</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 t2_inversion_base_height_inversion_base_temp_1  0.000000 -1022.055</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 t2_inversion_base_height_inversion_base_temp_2  1.124284 -1022.055</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 t2_inversion_base_height_inversion_base_temp_3 12.919219 -1022.055</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   logLik.without          LRT      p.value                      test</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      -1040.213 3.631529e+01 8.392096e-10 0.5 chi2(0) + 0.5 chi2(1)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      -1022.055 2.171419e-10 4.999941e-01 0.5 chi2(0) + 0.5 chi2(1)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      -1022.438 7.662851e-01 1.906844e-01 0.5 chi2(0) + 0.5 chi2(1)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      -1026.259 8.407200e+00 1.868689e-03 0.5 chi2(0) + 0.5 chi2(1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                               term  variance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                                      s_daggett_pressure_gradient  4.591269</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2                   t2_inversion_base_height_inversion_base_temp_1  0.000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                   t2_inversion_base_height_inversion_base_temp_2  1.124284</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4                   t2_inversion_base_height_inversion_base_temp_3 12.919219</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 t2(inversion.base.height,inversion.base.temp) (3 blocks jointly)        NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      logLik logLik.without          LRT      p.value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -1022.055      -1040.213 3.631529e+01 8.392096e-10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -1022.055      -1022.055 2.171419e-10 4.999941e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -1022.055      -1022.438 7.662851e-01 1.906844e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -1022.055      -1026.259 8.407200e+00 1.868689e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -1022.055      -1035.339 2.656744e+01 1.640430e-06</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                             test</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      0.5 chi2(0) + 0.5 chi2(1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      0.5 chi2(0) + 0.5 chi2(1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      0.5 chi2(0) + 0.5 chi2(1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      0.5 chi2(0) + 0.5 chi2(1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 binomial mixture of chi2(0..3)</span>
 <span class="r-in"><span><span class="fu"><a href="semipred.html">semipred</a></span><span class="op">(</span><span class="va">fo</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"inversion.base.height"</span>, <span class="st">"inversion.base.temp"</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">plt</span></span></span>
 <span class="r-plt img"><img src="semireg-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>

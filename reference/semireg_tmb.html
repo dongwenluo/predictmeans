@@ -300,13 +300,13 @@ means and their ratios.</p>
 <span class="r-in"><span>                  dispformula <span class="op">=</span> <span class="op">~</span><span class="fl">0</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fa</span>, <span class="st">"A"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>t <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">pairs</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   level1 level2   estimate std.error       df  statistic   p.value     p.adj</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     a1     a2  0.2777639 0.4349906 14.05310  0.6385517 0.5333837 0.5333837</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     a1     a3 -0.1610702 0.4431463 14.79034 -0.3634696 0.7213969 0.7213969</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     a2     a3 -0.4388341 0.4381514 14.13977 -1.0015583 0.3333896 0.3333896</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     a1     a2  0.2777639 0.4349906 14.06831  0.6385517 0.5333728 0.5333728</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     a1     a3 -0.1610702 0.4431463 14.80006 -0.3634696 0.7213936 0.7213936</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3     a2     a3 -0.4388341 0.4381514 14.15316 -1.0015583 0.3333740 0.3333740</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     conf.low conf.high       lsd p.method</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -0.6548674 1.2103953 0.9326314        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -1.1067817 0.7846413 0.9457115        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -1.3777046 0.5000363 0.9388705        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -0.6547732 1.2103011 0.9325372        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -1.1067268 0.7845864 0.9456566        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -1.3776222 0.4999539 0.9387881        t</span>
 <span class="r-in"><span><span class="fu"><a href="varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">fa</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                       vcov     SE  2.5 %       97.5 %</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> id.(Intercept)      0.0737 0.2157 0.0079 7.071915e+11</span>

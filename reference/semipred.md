@@ -456,12 +456,15 @@ anova(fm)   # fixed effects (Kenward-Roger) and a test of each smooth term
 #> 
 #> Smooth terms: likelihood ratio tests of variance = 0 (the curve is its straight-line part);
 #> reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + 0.5 chi2(1)
-#>              term variance logLik logLik.without   LRT p.value
-#>  s_pressure_QB200    28.92 -355.6         -476.4 241.5  <2e-16
-#>  s_pressure_QB300    24.53 -355.6         -468.3 225.3  <2e-16
-#>                       test
-#>  0.5 chi2(0) + 0.5 chi2(1)
-#>  0.5 chi2(0) + 0.5 chi2(1)
+#> rows 'jointly': a set of blocks (all blocks of a smooth by default) tested at once; reference in column test
+#>                               term variance logLik logLik.without   LRT p.value
+#>                   s_pressure_QB200    28.92 -355.6         -476.4 241.5  <2e-16
+#>                   s_pressure_QB300    24.53 -355.6         -468.3 225.3  <2e-16
+#>  s(pressure):QB (2 blocks jointly)       NA -355.6         -505.2 299.2  <2e-16
+#>                            test
+#>       0.5 chi2(0) + 0.5 chi2(1)
+#>       0.5 chi2(0) + 0.5 chi2(1)
+#>  binomial mixture of chi2(0..2)
 
 # the curves with pointwise bands (t limits with Satterthwaite df), then simultaneous ones
 out <- semipred(fm, "QB", "pressure")

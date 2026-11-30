@@ -186,8 +186,11 @@ deviation</td>
 <p><code><a href="../reference/semireg.html">?semireg</a></code> has the full table. <code>anova(fm)</code>
 gives the tests of the fixed effects (Type III, Kenward-Roger df) and,
 for each smooth term, the likelihood ratio test of its variance being
-zero: a significant smooth term means the curve is not a straight
-line.</p>
+zero: a significant smooth term means the curve is not a straight line.
+A smooth made of several blocks (here the curves of the two levels of
+<code>QB</code>; a <code>t2()</code> term) also gets a row “jointly”: is
+there any curve at all? Its p-value is conservative; near your level use
+<code>anova(fm, joint_method = "bootstrap")</code>.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fm</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)</span></span>
@@ -208,12 +211,15 @@ line.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Smooth terms: likelihood ratio tests of variance = 0 (the curve is its straight-line part);</span></span>
 <span><span class="co">#&gt; reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + 0.5 chi2(1)</span></span>
-<span><span class="co">#&gt;              term variance logLik logLik.without   LRT p.value</span></span>
-<span><span class="co">#&gt;  s_pressure_QB200    28.92 -355.6         -476.4 241.5  &lt;2e-16</span></span>
-<span><span class="co">#&gt;  s_pressure_QB300    24.53 -355.6         -468.3 225.3  &lt;2e-16</span></span>
-<span><span class="co">#&gt;                       test</span></span>
-<span><span class="co">#&gt;  0.5 chi2(0) + 0.5 chi2(1)</span></span>
-<span><span class="co">#&gt;  0.5 chi2(0) + 0.5 chi2(1)</span></span></code></pre></div>
+<span><span class="co">#&gt; rows 'jointly': a set of blocks (all blocks of a smooth by default) tested at once; reference in column test</span></span>
+<span><span class="co">#&gt;                               term variance logLik logLik.without   LRT p.value</span></span>
+<span><span class="co">#&gt;                   s_pressure_QB200    28.92 -355.6         -476.4 241.5  &lt;2e-16</span></span>
+<span><span class="co">#&gt;                   s_pressure_QB300    24.53 -355.6         -468.3 225.3  &lt;2e-16</span></span>
+<span><span class="co">#&gt;  s(pressure):QB (2 blocks jointly)       NA -355.6         -505.2 299.2  &lt;2e-16</span></span>
+<span><span class="co">#&gt;                            test</span></span>
+<span><span class="co">#&gt;       0.5 chi2(0) + 0.5 chi2(1)</span></span>
+<span><span class="co">#&gt;       0.5 chi2(0) + 0.5 chi2(1)</span></span>
+<span><span class="co">#&gt;  binomial mixture of chi2(0..2)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="curves-with-confidence-bands">Curves with confidence bands<a class="anchor" aria-label="anchor" href="#curves-with-confidence-bands"></a>
@@ -604,16 +610,18 @@ to the fixed effects:</p>
 <span><span class="va">fo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">ozone</span> <span class="op">~</span> <span class="fu">t2</span><span class="op">(</span><span class="va">inversion.base.height</span>, <span class="va">inversion.base.temp</span><span class="op">)</span> <span class="op">+</span></span>
 <span>                <span class="fu">s</span><span class="op">(</span><span class="va">daggett.pressure.gradient</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">15</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">ozoneCalif</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fo</span><span class="op">)</span><span class="op">$</span><span class="va">smooth</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"term"</span>, <span class="st">"variance"</span>, <span class="st">"LRT"</span>, <span class="st">"p.value"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt;                                             term  variance          LRT</span></span>
-<span><span class="co">#&gt; 1                    s_daggett_pressure_gradient  4.591269 3.631529e+01</span></span>
-<span><span class="co">#&gt; 2 t2_inversion_base_height_inversion_base_temp_1  0.000000 2.162324e-10</span></span>
-<span><span class="co">#&gt; 3 t2_inversion_base_height_inversion_base_temp_2  1.124284 7.662851e-01</span></span>
-<span><span class="co">#&gt; 4 t2_inversion_base_height_inversion_base_temp_3 12.919219 8.407200e+00</span></span>
-<span><span class="co">#&gt;        p.value</span></span>
-<span><span class="co">#&gt; 1 8.392096e-10</span></span>
-<span><span class="co">#&gt; 2 4.999941e-01</span></span>
-<span><span class="co">#&gt; 3 1.906844e-01</span></span>
-<span><span class="co">#&gt; 4 1.868689e-03</span></span>
+<span><span class="co">#&gt;                                                               term  variance</span></span>
+<span><span class="co">#&gt; 1                                      s_daggett_pressure_gradient  4.591269</span></span>
+<span><span class="co">#&gt; 2                   t2_inversion_base_height_inversion_base_temp_1  0.000000</span></span>
+<span><span class="co">#&gt; 3                   t2_inversion_base_height_inversion_base_temp_2  1.124284</span></span>
+<span><span class="co">#&gt; 4                   t2_inversion_base_height_inversion_base_temp_3 12.919219</span></span>
+<span><span class="co">#&gt; 5 t2(inversion.base.height,inversion.base.temp) (3 blocks jointly)        NA</span></span>
+<span><span class="co">#&gt;            LRT      p.value</span></span>
+<span><span class="co">#&gt; 1 3.631529e+01 8.392096e-10</span></span>
+<span><span class="co">#&gt; 2 2.162324e-10 4.999941e-01</span></span>
+<span><span class="co">#&gt; 3 7.662851e-01 1.906844e-01</span></span>
+<span><span class="co">#&gt; 4 8.407200e+00 1.868689e-03</span></span>
+<span><span class="co">#&gt; 5 2.656744e+01 1.640430e-06</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/semipred.html">semipred</a></span><span class="op">(</span><span class="va">fo</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"inversion.base.height"</span>, <span class="st">"inversion.base.temp"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="smooth-unnamed-chunk-20-1.png" alt="plot of chunk unnamed-chunk-20"><div class="figcaption">plot of chunk unnamed-chunk-20</div>

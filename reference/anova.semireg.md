@@ -10,7 +10,16 @@ fit, with the package's own code (no lmerTest needed).
 
 ``` r
 # S3 method for class 'semireg'
-anova(object, type = c("III", "II", "I"), smooth = TRUE, ...)
+anova(
+  object,
+  type = c("III", "II", "I"),
+  smooth = TRUE,
+  joint = TRUE,
+  joint_method = c("mixture", "bootstrap"),
+  nboot = 999L,
+  ncore = 1L,
+  ...
+)
 ```
 
 ## Arguments
@@ -33,8 +42,40 @@ anova(object, type = c("III", "II", "I"), smooth = TRUE, ...)
 
 - smooth:
 
-  Logical: test the smooth terms (refits the model once per smooth
-  block)? The default is TRUE.
+  Logical: test the smooth terms (refits the model once per smooth block
+  and once per joint set)? The default is TRUE.
+
+- joint:
+
+  Joint tests of several smooth blocks (all their variances 0): `TRUE`
+  (default) adds a row for each smooth made of several blocks (a `t2()`
+  term, the components of `lvis` or `pspline2d`, the levels of
+  `s(x, by = f)`), which answers "is there any curve (surface,
+  difference) at all?" where the rows of single blocks do not; `FALSE`
+  none; a named list of sets of block names (the `term` column) tests
+  those sets.
+
+- joint_method:
+
+  The reference distribution of the joint tests: `"mixture"`
+  (binomial(k, 1/2) weights of \\\chi^2_0, \ldots, \chi^2_k\\, exact for
+  orthogonal blocks) or `"bootstrap"` (the parametric bootstrap of
+  `varcomp(test = TRUE)`, `nboot` draws on `ncore` cores). In a
+  simulation (`t2()`, `s(x, by = f)` and `pspline2d`, gaussian and
+  Poisson, 500 data sets each; script `dev/sim-semireg-joint.R` in the
+  package sources) the mixture never rejected above the level (0.4-2.6%
+  at 5%): it is conservative, most for Poisson fits, whose Laplace (ML)
+  fits often put the curves at their straight lines. Its 5% point was a
+  p of 0.1-0.2 for gaussian fits and 0.2-0.6 for Poisson fits. The
+  bootstrap held its level (4-7% on 100 data sets) and had a little more
+  power (0.92 against 0.87 for a difference between gaussian curves,
+  0.95 against 0.90 for Poisson curves), at two refits per draw. The
+  mixture is the default; for a p-value near your level use the
+  bootstrap (advice `joint_mixture` says so).
+
+- nboot, ncore:
+
+  Draws and cores of the bootstrap.
 
 - ...:
 
@@ -47,8 +88,8 @@ effects) and `smooth` (a data frame: the variance of each smooth block,
 the log-likelihoods of the model with and without it, the likelihood
 ratio statistic, its p-value and the reference distribution), printed
 together. Advice on the type of tests is kept as for
-[`anova.lmerMod`](https://dongwenluo.github.io/predictmeans/reference/anova.lmerMod.md)
-(see
+[`anova.lmerMod`](https://dongwenluo.github.io/predictmeans/reference/anova.lmerMod.md),
+advice on the joint tests on the list itself (see
 [`advice`](https://dongwenluo.github.io/predictmeans/reference/advice.md)).
 
 ## Details

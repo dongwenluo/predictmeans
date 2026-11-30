@@ -396,12 +396,15 @@ means and their ratios.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Smooth terms: likelihood ratio tests of variance = 0 (the curve is its straight-line part);</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + 0.5 chi2(1)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              term variance logLik logLik.without   LRT p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  s_pressure_QB200    28.92 -355.6         -476.4 241.5  &lt;2e-16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  s_pressure_QB300    24.53 -355.6         -468.3 225.3  &lt;2e-16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                       test</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.5 chi2(0) + 0.5 chi2(1)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.5 chi2(0) + 0.5 chi2(1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> rows 'jointly': a set of blocks (all blocks of a smooth by default) tested at once; reference in column test</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                               term variance logLik logLik.without   LRT p.value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   s_pressure_QB200    28.92 -355.6         -476.4 241.5  &lt;2e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   s_pressure_QB300    24.53 -355.6         -468.3 225.3  &lt;2e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  s(pressure):QB (2 blocks jointly)       NA -355.6         -505.2 299.2  &lt;2e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                            test</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       0.5 chi2(0) + 0.5 chi2(1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       0.5 chi2(0) + 0.5 chi2(1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  binomial mixture of chi2(0..2)</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># the curves with pointwise bands (t limits with Satterthwaite df), then simultaneous ones</span></span></span>
 <span class="r-in"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu">semipred</span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, <span class="st">"pressure"</span><span class="op">)</span></span></span>
