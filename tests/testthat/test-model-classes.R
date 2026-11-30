@@ -80,7 +80,7 @@ test_that("a new class's coefficients are matched to the design by name, or the 
   # coefficient names that are not columns of the design: stop, never guess
   bad_fit <- structure(list(fit = fl, call = quote(lm(y ~ A * B, d))), class = "pm_badmodel")
   registerS3method("coef", "pm_badmodel", function(object, ...) { b <- coef(object$fit); names(b) <- paste0("b", seq_along(b)); b })
-  registerS3method("vcov", "pm_badmodel", function(object, ...) { v <- vcov(object$fit); dimnames(v) <- list(paste0("b", 1:5), paste0("b", 1:5)); v })
+  registerS3method("vcov", "pm_badmodel", function(object, ...) { v <- vcov(object$fit); dimnames(v) <- list(paste0("b", 1:6), paste0("b", 1:6)); v })
   registerS3method("terms", "pm_badmodel", function(x, ...) terms(x$fit))
   registerS3method("df.residual", "pm_badmodel", function(object, ...) object$fit$df.residual)
   registerS3method("model.frame", "pm_badmodel", function(formula, ...) model.frame(formula$fit))

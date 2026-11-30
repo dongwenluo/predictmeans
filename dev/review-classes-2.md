@@ -73,6 +73,29 @@ Each step is shown unchanged by the five snapshots at tolerance 0, `dev/benchmar
    - what stops with a message when a method is missing.
 
 ### Step B: a fallback for classes predictmeans does not know
+
+Done (2026-11-30), `R/foreign.R`:
+- `pm_means_model()` passes every model through `pm_foreign()`. The source is chosen once by `pm_fb_source()`:
+  1. native: `pm_native_classes`, or a class with the user's own `pm_*` methods;
+  2. emmeans: an `emm_basis` method, found as emmeans finds it (`getAnywhere()`: emmeans keeps methods for other
+     packages' classes unregistered until attached, and mmrm keeps its own);
+  3. default: `coef()` and `vcov()` agree in size (unchanged);
+  4. marginaleffects.
+- The wrapped model keeps its class with "pm_foreign" appended, so the adapter methods are found first and every
+  other method of the class still works.
+- Level 2 calls `emm_basis()` on predictmeans' own grid rows (the fit's factor levels), not `ref_grid()`. So grid,
+  weights and empty cells stay predictmeans', and the df come per row (`pm_df()`).
+- betareg uses `mode = "link"`: its default is a response-scale pseudo basis. A pseudo basis (columns or
+  coefficients that change with the grid) or a Bayesian fit stops.
+- Level 3: the Jacobian of link predictions, accepted only when exactly linear (second differences and X b checked
+  on each grid), so it is exact to rounding (1e-13 against level 2), not a delta-method approximation.
+- df: as for any unknown class (`df.residual()`, else z). Offsets refused.
+- Results:
+  - equal to emmeans to 1e-6 for betareg (link and response), rq, survreg, coxph ("hazard"), and mmrm (with
+    Satterthwaite df per mean and pair; before it ran with z);
+  - permutation, bootstrap, `varcomp()` and the others still list their classes and stop.
+
+Design as planned:
 One internal generic, `pm_foreign_basis(model, grid)`, used only when there is no native `pm_coef()` method. It has two
 levels, chosen in one place.
 - **Level 2, emmeans** (`emmeans::emm_basis()`): exact linear means and SEDs; emmeans' df where it has them (about 50

@@ -350,7 +350,9 @@
 #'  link or \code{trans = exp} also \code{ratio} (of the back-transformed means, \code{exp(estimate)}),
 #'  \code{ratio.conf.low} and \code{ratio.conf.high}, and for a logit link \code{odds.ratio} with its limits.}
 #'  \item{settings}{A list with the options used: model term, significance level, adjustment method, \code{atvar},
-#'  degrees-of-freedom method, \code{vcov_adjust}, \code{vcov} (\code{"model"}, \code{"HC3"}, ...), \code{singular} (a
+#'  degrees-of-freedom method, \code{vcov_adjust}, \code{vcov} (\code{"model"}, \code{"HC3"}, ...), \code{source} (where
+#'  the basis comes from: \code{"model"}, or \code{"emmeans"} / \code{"marginaleffects"} for a class without an
+#'  adapter, see \code{\link{pm_coef}}), \code{singular} (a
 #'  singular lmer/glmer fit; a message says so too), number of permutations, covariate values, model class and
 #'  package version; \code{comparison}, the comparison intervals: the multiplier \code{mult} of the SE, its
 #'  confidence level, the number of pairs and how many of them are judged differently by their own tests, from the

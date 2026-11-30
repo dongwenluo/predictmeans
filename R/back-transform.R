@@ -273,6 +273,8 @@ pm_back_label <- function(means, by, link_scale, model, bias_adjusted, average =
   user_on_link <- !link_scale && !is.null(pm_link_trans(model))
   estimate <- if (inherits(model, "pm_catfit")) {
     "probability of the class"
+  } else if (!is.null(attr(model, "pm_foreign")$inv_lbl) && !bias_adjusted && link_scale) {
+    attr(model, "pm_foreign")$inv_lbl              # emmeans' name of the scale, e.g. "hazard" (R/foreign.R)
   } else if (bias_adjusted) {
     "mean (bias adjusted)"
   } else if (user_on_link) {

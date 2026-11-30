@@ -3779,3 +3779,19 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `pm_perm_check(model, method)`: aovlist refused for both schemes, glmer/glmmTMB for raw only (no caller guard);
   the default "why" text is NULL. (5) `test-class-refusals.R`: the moved refusals and the cauchit R2. (6) One
   `pm_quiet()` for the 11 local copies. Snapshots perm, diag, semireg identical at tolerance 0.
+* 2026-11-30 (Step B): classes without an adapter through emmeans or marginaleffects (`R/foreign.R`).
+  `pm_means_model()` passes every model through `pm_foreign()`; the source is chosen once (`pm_fb_source()`):
+  native (`pm_native_classes`, or the user's own `pm_*` methods), emmeans (an `emm_basis` method found as emmeans
+  finds it), default (`coef()`/`vcov()` agree in size; as before), marginaleffects. The wrapped model keeps its
+  class with "pm_foreign" appended and the parts in `attr(, "pm_foreign")`. Level 2: `emm_basis()` rows for
+  predictmeans' grid (xlev of the fit), coefficients, covariance, per-row df (`pm_df()`; zero rows Inf), link from
+  `misc$tran`, scale name `misc$inv.lbl` (coxph "hazard"); betareg `mode = "link"`; a basis whose columns or
+  coefficients change with the grid (response-scale pseudo bases) or with posterior draws stops. Level 3: exact
+  Jacobian of `get_predict(type = "link")` by central differences, refused unless the second differences vanish and
+  the predictions equal X b (no offset). df label from `pm_df()`'s attribute (`pm_inference()`: "emmeans" or
+  "asymptotic (z)"); `settings$source`; advice `foreign_basis`. Checked against emmeans to 1e-6 (betareg link and
+  response scale, rq, survreg, coxph, mmrm incl. Satterthwaite df of means and pairs); level 3 = level 2 to 1e-13
+  on betareg and rq. Before: betareg, rq, survreg stopped; mmrm ran with normal df (Inf) instead of mmrm's.
+  `test-foreign.R`; the made-up class of `test-model-classes.R` had a `vcov()` that failed (5 names for 6 rows),
+  fixed. Not linked to the fallback: `predictmeans(lm(y ~ factor(x)), "factor(x)")` stops ("undefined columns",
+  `pm_estimate()` tables), open.

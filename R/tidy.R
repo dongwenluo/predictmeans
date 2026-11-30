@@ -227,6 +227,7 @@ pm_tidy_parts <- function(e) {
     df_cases = pm_df_cases(g("inf"), user = perm || identical(df_method, "user")),           # inner-outer: what the residual stratum counts (R/df-innerouter.R)
     vcov_adjust = isTRUE(g("vcov_adjust")),
     vcov = if (is.null(g("vcov_label"))) "model" else g("vcov_label"),
+    source = pm_fb_label(model),                 # where the basis comes from (R/foreign.R)
     equivalence = pm_equiv_margins(g("equivalence")),
     comparison = cmp,
     back_transform = pm_back_label(means, g("trans_by"), isTRUE(g("link_scale")), model, ba, avg),

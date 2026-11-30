@@ -79,6 +79,27 @@ its call (\code{getCall()}) or a \code{pm_data()} method so that the data can be
 }
 }
 
+\section{Classes without an adapter}{
+ emmeans and marginaleffects:
+For a class that predictmeans has no code for and that has no methods for these generics, the means functions
+take the linear basis from another package, chosen once in this order:
+\enumerate{
+  \item \pkg{emmeans}, when it supports the class (\code{emm_basis()}; for example \code{betareg}, \code{rq},
+  \code{survreg}, \code{coxph}, \code{mmrm}): its design rows for predictmeans' own grid, coefficients,
+  covariance, df of each mean and contrast (e.g. Satterthwaite for \code{mmrm}) and link. \code{betareg} uses
+  the mean model's link (\code{mode = "link"}). A basis that is not linear in the coefficients (emmeans'
+  response-scale modes, e.g. of \code{zeroinfl}) and Bayesian fits stop with a message.
+  \item the default methods above, when \code{coef()} and \code{vcov()} agree in size (as before).
+  \item \pkg{marginaleffects}: the basis is the derivative of its link-scale predictions with respect to the
+  coefficients, used only when those predictions are exactly linear in them (checked on every grid; an offset
+  or a non-linear predictor stops); df as for any class without its own (\code{df.residual()}, else normal).
+}
+Grid, weights, empty cells, pairs, adjustments and plots are predictmeans' own, so the means equal those of
+emmeans for the same grid and weights. The result says where the basis came from (\code{settings$source},
+advice \code{foreign_basis}). Permutation, bootstrap, \code{varcomp()} and the other functions of the section
+above still need code for the class.
+}
+
 \examples{
   library(predictmeans)
   # A made-up model class that wraps lm() and has only four methods. (Methods are

@@ -1,0 +1,111 @@
+## Classes without an adapter in predictmeans, through emmeans' basis (level 2) or marginaleffects'
+## predictions (level 3) (R/foreign.R). References: emmeans itself, and level 3 against level 2.
+
+q <- function(e) suppressWarnings(suppressMessages(e))
+
+test_that("betareg: means, SEs and pairs equal emmeans' on the link and response scales", {
+  skip_on_cran()
+  skip_if_not_installed("emmeans")
+  skip_if_not_installed("betareg")
+  data("GasolineYield", package = "betareg")
+  m <- betareg::betareg(yield ~ batch + temp, data = GasolineYield)
+  r <- q(predictmeans(m, "batch", pairwise = TRUE))
+  e <- as.data.frame(emmeans::emmeans(m, ~ batch, mode = "link"))
+  er <- as.data.frame(emmeans::emmeans(m, ~ batch, mode = "link", type = "response"))
+  p <- as.data.frame(pairs(emmeans::emmeans(m, ~ batch, mode = "link"), adjust = "none"))
+  expect_equal(r$means$estimate, e$emmean, tolerance = 1e-6)
+  expect_equal(r$means$std.error, e$SE, tolerance = 1e-6)
+  expect_equal(r$means$df, e$df)
+  expect_equal(r$means$response, er$response, tolerance = 1e-6)
+  expect_equal(r$means$response.std.error, er$SE, tolerance = 1e-6)
+  expect_equal(sort(r$pairs$std.error), sort(p$SE), tolerance = 1e-6)
+  expect_equal(r$settings$source, "emmeans")
+  expect_equal(r$settings$df_method, "asymptotic (z)")
+  expect_true("foreign_basis" %in% advice(r)$id)
+  # the same basis in the other front ends
+  ct <- q(contrastmeans(m, "batch", ctrmatrix = rbind(c(1, -1, rep(0, 8)))))
+  expect_equal(ct$contrasts$estimate, r$means$estimate[1] - r$means$estimate[2], tolerance = 1e-10)
+  expect_equal(ct$contrasts$df, Inf)
+  expect_equal(ncol(Kmatrix(m, "batch")$K), 11)          # the mean model only: no precision parameter
+})
+
+test_that("level 3 (marginaleffects) equals level 2 (emmeans) for a linear predictor", {
+  skip_on_cran()
+  skip_if_not_installed("emmeans")
+  skip_if_not_installed("marginaleffects")
+  skip_if_not_installed("insight")
+  skip_if_not_installed("betareg")
+  data("GasolineYield", package = "betareg")
+  m <- betareg::betareg(yield ~ batch + temp, data = GasolineYield)
+  r2 <- q(predictmeans(m, "batch", pairwise = TRUE))
+  r3 <- q(predictmeans(predictmeans:::pm_foreign(m, "marginaleffects"), "batch", pairwise = TRUE))
+  expect_equal(r3$means$estimate, r2$means$estimate, tolerance = 1e-8)
+  expect_equal(r3$means$std.error, r2$means$std.error, tolerance = 1e-8)
+  expect_equal(r3$pairs$std.error, r2$pairs$std.error, tolerance = 1e-8)
+  expect_equal(r3$means$response, r2$means$response, tolerance = 1e-8)
+  expect_equal(r3$settings$source, "marginaleffects")
+  expect_equal(r3$settings$df_method, "residual")             # the rule for any class without its own df
+})
+
+test_that("rq and survreg: means, SEs and df equal emmeans'", {
+  skip_on_cran()
+  skip_if_not_installed("emmeans")
+  skip_if_not_installed("quantreg")
+  skip_if_not_installed("betareg")
+  data("GasolineYield", package = "betareg")
+  m <- q(quantreg::rq(yield ~ batch + temp, data = GasolineYield, tau = 0.5))
+  r <- q(predictmeans(m, "batch"))
+  e <- q(as.data.frame(emmeans::emmeans(m, ~ batch)))
+  expect_equal(r$means$estimate, e$emmean, tolerance = 1e-6)
+  expect_equal(r$means$std.error, e$SE, tolerance = 1e-6)
+  expect_equal(r$means$df, e$df)
+  expect_equal(r$settings$df_method, "emmeans")
+
+  lu <- na.omit(survival::lung[, c("time", "status", "ph.ecog", "age")])
+  lu$ecog <- factor(lu$ph.ecog)
+  s <- survival::survreg(survival::Surv(time, status) ~ ecog + age, data = lu)
+  r <- q(predictmeans(s, "ecog"))
+  e <- as.data.frame(emmeans::emmeans(s, ~ ecog))
+  expect_equal(r$means$estimate, e$emmean, tolerance = 1e-6)
+  expect_equal(r$means$std.error, e$SE, tolerance = 1e-6)
+  expect_equal(r$means$df, e$df)
+  # coxph: emmeans' name of the back-transformed scale
+  cx <- survival::coxph(survival::Surv(time, status) ~ ecog + age, data = lu)
+  r <- q(predictmeans(cx, "ecog"))
+  e <- as.data.frame(emmeans::emmeans(cx, ~ ecog, type = "response"))
+  expect_equal(r$means$response, e$response, tolerance = 1e-6)
+  expect_equal(r$settings$back_transform$estimate, "hazard")
+})
+
+test_that("mmrm: means equal emmeans', with mmrm's Satterthwaite df for every mean and pair", {
+  skip_if_not_installed("emmeans")
+  skip_if_not_installed("mmrm")
+  fev <- mmrm::fev_data
+  m <- mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev)
+  r <- q(predictmeans(m, "ARMCD:AVISIT", pairwise = TRUE))
+  em <- emmeans::emmeans(m, ~ ARMCD * AVISIT)
+  e <- merge(r$means, as.data.frame(em), by = c("ARMCD", "AVISIT"))
+  expect_equal(nrow(e), 8)
+  expect_equal(e$estimate, e$emmean, tolerance = 1e-6)
+  expect_equal(e$std.error, e$SE, tolerance = 1e-6)
+  expect_equal(e$df.x, e$df.y, tolerance = 1e-6)
+  p <- as.data.frame(pairs(em, adjust = "none"))
+  expect_equal(sort(r$pairs$df), sort(p$df), tolerance = 1e-6)
+})
+
+test_that("native classes never use the fallback; a basis that is not linear stops", {
+  skip_if_not_installed("emmeans")
+  fit <- lm(breaks ~ wool * tension, data = warpbreaks)
+  expect_equal(predictmeans:::pm_fb_source(fit), "native")
+  expect_identical(predictmeans:::pm_means_model(fit), fit)
+  # a made-up class whose emmeans basis is a response-scale pseudo basis (one column per grid row)
+  pseudo <- structure(list(fit = fit, call = fit$call), class = "pm_pseudofit")
+  ns <- asNamespace("emmeans")
+  registerS3method("recover_data", "pm_pseudofit", function(object, ...) emmeans::recover_data(object$fit, ...), envir = ns)
+  registerS3method("emm_basis", "pm_pseudofit", function(object, trms, xlev, grid, ...) {
+    n <- nrow(grid)
+    list(X = diag(n), bhat = rep(1, n), nbasis = matrix(NA), V = diag(n), dffun = function(k, dfargs) Inf,
+         dfargs = list(), misc = list())
+  }, envir = ns)
+  expect_error(predictmeans:::pm_foreign(pseudo), "not linear")
+})
