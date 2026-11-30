@@ -10,7 +10,7 @@
   Models (with blocking: B, no blocking: N):
      B0 / N0   no spatial term
      B1        + replicates.fieldrow + replicates.fieldcolumn random (rows and columns within replicates)
-     B2 / N2   (B1 +) AR1 x AR1 over the field + nugget (units)      R: gls with corAR1xAR1(nugget = TRUE)
+     B2 / N2   (B1 +) AR1 x AR1 over the field + nugget (units)      R: lme (B2) or gls (N2), corAR1xAR1(nugget = TRUE)
      B3 / N3   (B1 +) SpATS: P-spline ANOVA, TENSORSPLINE             R: s(col, row, bs = pspline2d)
      B4 / N4   (B1 +) LVIS                                            R: s(col, row, bs = lvis)
      B5 / N5   (B1 +) thin-plate spline                               R: s(col, row, k = 30)
