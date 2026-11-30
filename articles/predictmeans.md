@@ -129,7 +129,8 @@ head(pm$pairs)
 
 The same tables come from
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) or, with
-the generics package, `tidy()`:
+the generics package,
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html):
 
 ``` r
 

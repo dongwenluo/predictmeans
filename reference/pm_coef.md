@@ -149,7 +149,56 @@ method so that the data can be found.
   and
   [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
   have their own code for the classes they list, and stop with that list
-  for any other class.
+  for any other class. For package developers: most of that code is held
+  in internal generics, one method per class (`pm_vc_by_class()`,
+  `pm_r2_parts()`, `pm_resid_data()`, ...; not exported), so a new class
+  is added there in the package's own code;
+  [`anova()`](https://rdrr.io/r/stats/anova.html),
+  [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+  and some option checks still decide by class directly.
+
+## Classes without an adapter (emmeans, marginaleffects)
+
+For a class that predictmeans has no code for and that has no methods
+for these generics, the means functions take the linear basis from
+another package, chosen once in this order:
+
+1.  emmeans, when it supports the class (`emm_basis()`; for example
+    `betareg`, `rq`, `survreg`, `coxph`, `mmrm`): its design rows for
+    predictmeans' own grid, coefficients, covariance, df of each mean
+    and contrast (e.g. Satterthwaite for `mmrm`) and link. `betareg`
+    uses the mean model's link (`mode = "link"`). A basis that is not
+    linear in the coefficients (emmeans' response-scale modes, e.g. of
+    `zeroinfl`), a multivariate basis (`rq` with several `tau`) and fits
+    summarised by posterior draws (`brmsfit`, `MCMCglmm`) stop with a
+    message. A joint F test takes the class's df for several rows when
+    emmeans has them (`mmrm`: `df_md()`), else the smallest df.
+
+2.  the default methods above, when
+    [`coef()`](https://rdrr.io/r/stats/coef.html) and
+    [`vcov()`](https://rdrr.io/r/stats/vcov.html) agree in size (as
+    before).
+
+3.  marginaleffects: the basis is the derivative of its link-scale
+    predictions with respect to the coefficients, used only when those
+    predictions are exactly linear in them (checked on every grid; an
+    offset or a non-linear predictor stops); df as for any class without
+    its own
+    ([`df.residual()`](https://rdrr.io/r/stats/df.residual.html), else
+    normal).
+
+Grid, weights, empty cells, pairs, adjustments and plots are
+predictmeans' own, so the means equal those of emmeans for the same grid
+and weights; an offset is left out (0), as for every class, where
+emmeans adds its mean. The back-transformed values are named by emmeans'
+scale (e.g. `"hazard"`) or as the inverse link of the class's linear
+predictor, never as a mean or median, and `bias_adjust` needs `sigma`.
+The result says where the basis came from (`settings$source`, advice
+`foreign_basis`); `df_method = "residual"` replaces emmeans' df.
+Permutation, bootstrap,
+[`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
+and the other functions of the section above still need code for the
+class.
 
 ## See also
 

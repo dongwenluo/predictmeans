@@ -41,6 +41,7 @@
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
+    <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: emmeans and marginaleffects</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -192,7 +193,7 @@
 <h3 id="new-features-2-0-0">New features<a class="anchor" aria-label="anchor" href="#new-features-2-0-0"></a></h3>
 <div class="section level4">
 <h4 id="means-and-comparisons-2-0-0">Means and comparisons<a class="anchor" aria-label="anchor" href="#means-and-comparisons-2-0-0"></a></h4>
-<ul><li>Stable result tables <code>means</code>, <code>pairs</code> and <code>settings</code> with fixed column names; <code>tidy()</code>, <code>glance()</code>, <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> methods. The 1.x elements are kept.</li>
+<ul><li>Stable result tables <code>means</code>, <code>pairs</code> and <code>settings</code> with fixed column names; <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>, <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> methods. The 1.x elements are kept.</li>
 <li>
 <code>weights = "equal"</code>, <code>"proportional"</code> (SAS <code>OM</code>), <code>"outer"</code>, <code>"cells"</code>, <code>"flat"</code> for averaging cells.</li>
 <li>Adjustments <code>"sidak"</code>, <code>"scheffe"</code> and <code>"mvt"</code>; adjusted confidence limits <code>adj.conf.low</code>/<code>adj.conf.high</code>.</li>
@@ -238,6 +239,8 @@
 <code><a href="../reference/se_ranef.html">se_ranef()</a></code> for <code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code>, <code>lme</code> and <code>semireg</code> fits, with any covariance structure; checked against SAS PROC MIXED; <code>predict = TRUE</code> adds the fixed part to each BLUP.</li>
 <li>
 <code><a href="../reference/R2_model.html">R2_model()</a></code> with <code>method = "piepho"</code> or <code>"nakagawa"</code>, for every model class; reproduces Piepho (2023).</li>
+<li>
+<code><a href="../reference/R2_model.html">R2_model()</a></code> of 0/1 binomial models with a link other than logit, probit or cloglog (e.g. cauchit) uses the working variance; it reported a residual variance of 0 (R2 100%).</li>
 </ul></div>
 <div class="section level4">
 <h4 id="permutation-and-bootstrap-2-0-0">Permutation and bootstrap<a class="anchor" aria-label="anchor" href="#permutation-and-bootstrap-2-0-0"></a></h4>
@@ -284,6 +287,7 @@
 <code><a href="../reference/pm_coef.html">pm_coef()</a></code> of an <code>aov</code> fit keeps its aliased coefficients as <code>NA</code>, as for <code>lm</code> and <code>glm</code>; every front end now reads a fit’s coefficients and covariance only through <code><a href="../reference/pm_coef.html">pm_coef()</a></code> and <code><a href="../reference/pm_coef.html">pm_vcov()</a></code>.</li>
 <li>
 <code><a href="../reference/pm_coef.html">?pm_coef</a></code> says what a new model class gets: means and pairs need <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code><a href="https://rdrr.io/r/stats/terms.html" class="external-link">terms()</a></code>; <code><a href="../reference/residplot.html">residplot()</a></code> and <code><a href="../reference/pm_check.html">pm_check()</a></code> also <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code> and <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code> (else they stop and say so); the other functions list the classes they handle.</li>
+<li>Model classes without an adapter (e.g. <code>betareg</code>, <code>rq</code>, <code>survreg</code>, <code>coxph</code>, <code>mmrm</code>) work in <code><a href="../reference/predictmeans.html">predictmeans()</a></code>, <code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>, <code><a href="../reference/covariatemeans.html">covariatemeans()</a></code>, <code><a href="../reference/pm_slopes.html">pm_slopes()</a></code>, <code><a href="../reference/pm_joint.html">pm_joint()</a></code> and <code><a href="../reference/Kmatrix.html">Kmatrix()</a></code> through emmeans’ linear basis (its df, e.g. Satterthwaite or Kenward-Roger for <code>mmrm</code>), else through the derivatives of marginaleffects’ link-scale predictions when they are exactly linear. Means equal emmeans’ for the same grid (offsets left out); <code>settings$source</code> and advice <code>foreign_basis</code> say which was used.</li>
 <li>New data sets, including <code>Caschool</code>, <code>DataExam5.2</code>, <code>copper</code> and M. P. Wand’s examples.</li>
 </ul></div>
 </div>
@@ -326,6 +330,7 @@
 <code><a href="../articles/predictmeans.html">vignette("predictmeans")</a></code> rewritten, with a table of default df by model class.</li>
 <li>Help pages written with roxygen2; <code><a href="../reference/advice.html">?advice</a></code> lists every advice id.</li>
 <li>A pkgdown website with worked-example articles: an overview, tree improvement, and adjusted R² for GLMMs reproducing Piepho (2023).</li>
+<li>Article “Other model classes: emmeans and marginaleffects”: betareg, mmrm (Satterthwaite and Kenward-Roger df, joint tests), survreg and coxph, and what stops and why.</li>
 </ul><p>The full development log of 2.0.0 is in the package source, file <code>dev/NEWS-2.0-development.md</code>.</p>
 </div>
 </div>

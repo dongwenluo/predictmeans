@@ -382,7 +382,8 @@ shows 1.1.1 and 2.0 code side by side.
 #### Means and comparisons
 
 - Stable result tables `means`, `pairs` and `settings` with fixed column
-  names; `tidy()`, `glance()`,
+  names; [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+  [`glance()`](https://generics.r-lib.org/reference/glance.html),
   [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html),
   [`coef()`](https://rdrr.io/r/stats/coef.html) and
   [`vcov()`](https://rdrr.io/r/stats/vcov.html) methods. The 1.x
@@ -652,6 +653,10 @@ shows 1.1.1 and 2.0 code side by side.
 - [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
   with `method = "piepho"` or `"nakagawa"`, for every model class;
   reproduces Piepho (2023).
+- [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
+  of 0/1 binomial models with a link other than logit, probit or cloglog
+  (e.g. cauchit) uses the working variance; it reported a residual
+  variance of 0 (R2 100%).
 
 #### Permutation and bootstrap
 
@@ -843,6 +848,20 @@ shows 1.1.1 and 2.0 code side by side.
   also [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) and
   [`residuals()`](https://rdrr.io/r/stats/residuals.html) (else they
   stop and say so); the other functions list the classes they handle.
+- Model classes without an adapter (e.g. `betareg`, `rq`, `survreg`,
+  `coxph`, `mmrm`) work in
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
+  [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md),
+  [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
+  [`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md),
+  [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
+  and
+  [`Kmatrix()`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md)
+  through emmeans’ linear basis (its df, e.g. Satterthwaite or
+  Kenward-Roger for `mmrm`), else through the derivatives of
+  marginaleffects’ link-scale predictions when they are exactly linear.
+  Means equal emmeans’ for the same grid (offsets left out);
+  `settings$source` and advice `foreign_basis` say which was used.
 - New data sets, including `Caschool`, `DataExam5.2`, `copper` and M. P.
   Wand’s examples.
 
@@ -989,6 +1008,9 @@ shows 1.1.1 and 2.0 code side by side.
   lists every advice id.
 - A pkgdown website with worked-example articles: an overview, tree
   improvement, and adjusted R² for GLMMs reproducing Piepho (2023).
+- Article “Other model classes: emmeans and marginaleffects”: betareg,
+  mmrm (Satterthwaite and Kenward-Roger df, joint tests), survreg and
+  coxph, and what stops and why.
 
 The full development log of 2.0.0 is in the package source, file
 `dev/NEWS-2.0-development.md`.
