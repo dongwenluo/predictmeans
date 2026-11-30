@@ -73,12 +73,40 @@ Triggered by this fit only:
 | D3 | probability of direction, ROPE (`equivalence`), simultaneous bands | `bayestestR::p_direction()`, `rope()` |
 | D4 | `varcomp()` and R² from the draws | brms `VarCorr()`; `performance::r2_bayes()` |
 | D5 | `pm_draws()` exported for other classes; article | — |
+| D6 | survival quantities per draw: survival at t, median, restricted mean, marginal over random effects (section 7) | brms `posterior_epred()`; `survival::survfit()` of the frequentist fit |
 
 Check of sense: a model with flat priors and many observations gives means and intervals close to the frequentist
 fit of the same model (lmer with Kenward-Roger), within Monte Carlo error.
 
 Packages needed here (not installed now): brms or rstanarm, posterior, bayestestR; a Stan toolchain only to make the
 saved test fits.
+
+## 7. Survival models (added 2026-11-30, from background notes of the maintainer; claims to test, not given)
+
+Bayesian survival fits are a main reason to support brms: few clusters (where frequentist frailty variances are
+unstable), crossed and nested random effects, random slopes, and full posterior uncertainty for survival
+quantities.
+- **Families.** `brm(time | cens(censored) ~ x + (1 | site), family = weibull())` (also `lognormal()`,
+  `exponential()`, `gamma()`): accelerated failure time models on the log-time scale. `family = cox()` models
+  the baseline hazard with M-splines and a full likelihood, so it is not the partial likelihood of `coxph()` /
+  `coxme()`; numbers will differ from them.
+- **Censoring.** brms codes right censoring in `cens()` the other way round from `Surv()` (1 or "right" =
+  censored); the adapter reads the model, never guesses, and the article uses labelled censoring.
+- **What a mean is.** For the AFT families exp(beta) is a time ratio. With a common Weibull shape alpha, the
+  hazard ratio is exp(-alpha beta), so it is computed per draw (beta_s, alpha_s), which carries the uncertainty of
+  the shape. The output must say which ratio it gives (`settings$back_transform`).
+- **Conditional and marginal.** With random effects, exp(x'beta) at u = 0 is conditional (a typical cluster).
+  The population-averaged survival S(t | x) = integral of S(t | x, u) f(u) du is not the value at u = 0. Per draw
+  it is a one-dimensional integral (Gauss-Hermite for a random intercept), the Bayesian version of `bias_adjust`.
+  Marginal hazard ratios are not constant over time even when the conditional ones are, so they are reported at
+  stated times, if at all.
+- **Survival quantities.** Survival at time t, median survival time and restricted mean survival time are functions
+  of the draws (per draw, then summarised). They need a new kind of grid (time points); this is beyond the K-matrix
+  means and is a later step (D6), not part of D1-D5.
+- **Checks.** Frequentist counterparts with flat priors and many events: brms Weibull with `(1 | site)` against
+  `survreg()` with a frailty or `tramME::SurvregME()`; brms `cox()` against `coxme()` only loosely (different
+  baseline model). Proportional hazards: `cox.zph()` applies to the frequentist fits, not to brms; a posterior
+  predictive check of the survival curves instead.
 
 ## Questions for an outside check
 
@@ -92,3 +120,7 @@ saved test fits.
    design matrix built from the formula must use the uncentred intercept?
 5. Check: is a Monte Carlo error of quantile limits with 1,000 draws small enough (about 0.01 SD) for two-digit
    reporting?
+6. Check: for a brms Weibull model with log link and a common shape alpha, is the hazard ratio of a coefficient
+   beta equal to exp(-alpha beta)?
+7. Check: does `brms::cens()` treat 1 (or "right") as right-censored, the reverse of the event indicator of
+   `survival::Surv()`?
