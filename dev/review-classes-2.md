@@ -50,6 +50,7 @@ Done:
 - A-c: `permmodels()`'s class rules are `pm_perm_statistic()` and `pm_perm_raw_check()`.
 - A-d: `pm_resid_data()` is a generic (class responses refused, aovlist by strata), with `pm_resid_kind()` for the
   residual type.
+- A-e: `pm_coef_table()` and the bootstrap parts of the variance tests (`pm_vc_boot_parts_fit()`) are generics.
 
 Planned steps:
 Each step is shown unchanged by the five snapshots at tolerance 0, `dev/benchmarks.R` and the related tests:

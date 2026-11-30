@@ -3763,3 +3763,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   class responses; aovlist by strata; default), and the residual type and x axis come from `pm_resid_kind()`
   (glm, glmerMod, glmmTMB, lme/gls, default). Snapshot diag identical at tolerance 0; residplot, pm_check,
   model-classes, ordinal and categorical tests pass.
+* 2026-11-30 (Step A-e): `pm_coef_table()` (boot-parts) and the parametric bootstrap parts of the variance tests
+  (`pm_vc_boot_parts_fit()`: merMod, glmmTMB, pm_lm_reml, glm; `pm_vc_boot_parts()` only unwraps semireg fits) are
+  internal generics. Snapshots perm and semireg identical at tolerance 0; vc-test (bootstrap), bootmodels, permutation,
+  semireg-engine and model-classes tests pass.

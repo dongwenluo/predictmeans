@@ -173,15 +173,23 @@ pm_boot_stat_col <- function(aT) {
 }
 
 ## The coefficient table of a model (estimate, SE, statistic, p-value).
-pm_coef_table <- function(model) {
-  if (inherits(model, "glmmTMB")) return(summary(model)$coefficients$cond)
-  if (inherits(model, "clmm")) {                 # the latent coefficients (pm_model_parm(), R/ordinal.R)
-    mp <- pm_model_parm(model, df = 0)
-    se <- sqrt(diag(mp$vcov))
-    z <- mp$coef / se
-    return(cbind(Estimate = mp$coef, `Std. Error` = se, `z value` = z, `Pr(>|z|)` = 2 * stats::pnorm(-abs(z))))
-  }
-  if (inherits(model, c("lme", "gls"))) return(summary(model)$tTable)
-  if (inherits(model, "lm") && !inherits(model, "glm")) return(stats::coef(stats::summary.lm(model)))
-  stats::coef(summary(model))
+pm_coef_table <- function(model) UseMethod("pm_coef_table")
+#' @exportS3Method NULL
+pm_coef_table.default <- function(model) stats::coef(summary(model))
+#' @exportS3Method NULL
+pm_coef_table.glmmTMB <- function(model) summary(model)$coefficients$cond
+#' @exportS3Method NULL
+pm_coef_table.clmm <- function(model) {          # the latent coefficients (pm_model_parm(), R/ordinal.R)
+  mp <- pm_model_parm(model, df = 0)
+  se <- sqrt(diag(mp$vcov))
+  z <- mp$coef / se
+  cbind(Estimate = mp$coef, `Std. Error` = se, `z value` = z, `Pr(>|z|)` = 2 * stats::pnorm(-abs(z)))
 }
+#' @exportS3Method NULL
+pm_coef_table.lme <- function(model) summary(model)$tTable
+#' @exportS3Method NULL
+pm_coef_table.gls <- pm_coef_table.lme
+#' @exportS3Method NULL
+pm_coef_table.lm <- function(model) stats::coef(stats::summary.lm(model))
+#' @exportS3Method NULL
+pm_coef_table.glm <- pm_coef_table.default
