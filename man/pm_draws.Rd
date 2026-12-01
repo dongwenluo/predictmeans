@@ -36,8 +36,10 @@ none. A class whose \code{pm_draws()} gives draws is analysed by the draws in \c
 \code{\link{contrastmeans}}: posterior medians, posterior SDs, equal-tailed credible intervals and the probability
 of direction, with no df and no p-values.
 
-\code{brmsfit} (brms) and \code{stanreg} (rstanarm) fits have their own methods: the draws of the coefficients of
-the mean, named as the columns of its design. For another Bayesian class write a \code{pm_draws()} method, with
+\code{brmsfit} (brms), \code{stanreg} (rstanarm) and \code{MCMCglmm} fits have their own methods: the draws of the
+coefficients of the mean, named as the columns of its design. An MCMCglmm fit keeps no data: give them
+(\code{predictmeans(fit, ..., data = d)}) or store them once (\code{fit$data <- d}); families gaussian, poisson and
+categorical (two classes), random intercepts; its additive \code{units} variance enters \code{bias_adjust}. For another Bayesian class write a \code{pm_draws()} method, with
 \code{pm_coef()} (the posterior means), \code{pm_vcov()} and \code{pm_basis()}.
 }
 \section{What is done for Bayesian fits}{
@@ -56,10 +58,13 @@ the mean, named as the columns of its design. For another Bayesian class write a
   ratios exp(-k d) per draw (Weibull, exponential), and \code{\link{survmeans}()} curves and medians, of a typical
   cluster or averaged over the random effects (\code{marginal = TRUE}).
   \item brms \code{cox()}: hazard ratios per draw (means relative to the data's average linear predictor, as for
-  \code{coxph()}). Zero-inflated and hurdle families: the mean of the count (or non-zero) part, and with
+  \code{coxph()}), and survival curves from its spline baseline hazard (\code{\link{survmeans}()}; NA beyond the
+  spline's range). Zero-inflated and hurdle families: the mean of the count (or non-zero) part, and with
   \code{mean_type = "overall"} the overall mean per draw ((1 - zi) mu; (1 - hu) E(y | y > 0)) and the ratios of
-  overall means. \code{cumulative()}: latent means and odds ratios of a higher class (logit), and with
-  \code{mean_type = "prob"} or \code{"mean_class"} the class probabilities or the mean class per draw.
+  overall means; a zi or hu modelled by predictors is averaged with the means' weights (its variables not in the
+  mean: over their levels, equally). \code{cumulative()}, \code{sratio()}, \code{cratio()} and \code{acat()}
+  (logit): latent means (cumulative logit: odds ratios of a higher class), and with \code{mean_type = "prob"} or
+  \code{"mean_class"} the class probabilities or the mean class per draw.
   \item \code{pm_joint()} and \code{contrastmeans(joint = TRUE)}: the posterior region through 0 of several
   contrasts (\code{d2}, the Mahalanobis distance of 0 from the posterior, and \code{p.contour}, the share of draws at
   least as far from the posterior mean; Box and Tiao's contour probability), in place of the F test.
@@ -78,15 +83,15 @@ the mean, named as the columns of its design. For another Bayesian class write a
   \code{permlist}.
   \item brms: families other than gaussian, student, skew_normal, binomial, bernoulli, beta_binomial, poisson,
   negbinomial, geometric, gamma, inverse.gaussian, beta, lognormal, weibull, exponential, cox, cumulative, the
-  zero-inflated poisson, negbinomial, binomial and beta, and the hurdle poisson, negbinomial, lognormal and gamma
-  (so no sratio, cratio, acat, categorical, multinomial, mixture or zero-one-inflated models); a zi or hu modelled
-  by predictors (conditional means only); survival curves of \code{cox()} models (a spline baseline hazard);
-  multivariate and non-linear formulas; smooths,
+  zero-inflated poisson, negbinomial, binomial and beta, the hurdle poisson, negbinomial, lognormal and gamma, and
+  sratio, cratio, acat (so no categorical, multinomial, mixture or zero-one-inflated models); ordinal models with a
+  modelled disc or thresholds that are not flexible; multivariate and non-linear formulas; smooths,
   Gaussian processes, \code{mo()}, \code{me()}, \code{mi()}, category-specific and autocorrelation terms, offsets.
   A modelled \code{sigma} or \code{shape} leaves the means of \code{mu} as they are, but survival curves and hazard
   ratios need one shape or sigma for all rows.
   \item rstanarm: models other than \code{stan_glm()}, \code{stan_glmer()}, \code{stan_lmer()}, \code{stan_lm()},
-  \code{stan_glm.nb()}, \code{stan_glmer.nb()} and \code{stan_aov()}.
+  \code{stan_glm.nb()}, \code{stan_glmer.nb()} and \code{stan_aov()}. MCMCglmm: other families, several
+  responses, us() / idh() random structures; \code{R2_model()} of non-gaussian MCMCglmm fits.
   \item A random slope whose variable is not a column of the fixed-effect design (its value at the means is not
   known); \code{R2_model()} for families other than gaussian and binomial.
   \item Model checks of the data (posterior predictive checks): use \code{pp_check()} of brms or rstanarm.

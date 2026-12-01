@@ -34,8 +34,10 @@
 #'   \code{exponential()} family): \code{FALSE} gives the curves of a typical cluster (random effects at zero),
 #'   \code{TRUE} the curves averaged over the random effects of each draw (the survival of the population).
 #'   A Bayesian fit's curves and medians are posterior medians of each draw's S(t) and median, with equal-tailed
-#'   pointwise limits. Not available: brms \code{cox()} models (a spline baseline hazard) and a shape or sigma
-#'   modelled by predictors. With random slopes the variance at each pattern row is z' Sigma z. The average over the
+#'   pointwise limits. brms \code{cox()}: S(t) = exp(-H0(t) exp(eta)) with H0 the integrated spline baseline hazard of
+#'   each draw (the curves stop at the spline's upper boundary); medians whose draws partly lie beyond it are given
+#'   when fewer than half do, with their share in column \code{beyond}. Not available: a shape or sigma modelled by
+#'   predictors. With random slopes the variance at each pattern row is z' Sigma z. The average over the
 #'   random effects is the
 #'   checked quadrature of \code{bias_adjust} (Gauss-Hermite, then the trapezoid rule in z, then adaptive integration,
 #'   until two rules agree to 1e-8).

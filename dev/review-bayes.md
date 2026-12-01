@@ -58,12 +58,11 @@ Taken as proposed (2026-12-01, the maintainer asked for all steps D): median + e
 p-value; letters only with `adj` (simultaneous bands); brms and rstanarm in Suggests, tests on saved fits. Done:
 D1-D6 (dev log of 2026-12-01). The limits are documented for users in `?pm_draws` (sections "What is done", "What
 is not done", "Accuracy and checks"), `?R2_model`, `?varcomp`, `?survmeans` and the Limits sections of the bayesian
-and survival articles. Open items (after E1-E4, 2026-12-01):
-- the outside reference for the brms survival quantities: run dev/sas/survival-bayes.sas and add its values as tests
-  (predictmeans on SAS's own draws through a pm_draws() adapter, and the fits against the brms fixtures);
-- brms sratio, cratio and acat ordinal families; a zi or hu modelled by predictors (overall means); survival curves of
-  cox() models (a spline baseline hazard);
-- MCMCglmm and other classes: a `pm_draws()` method each.
+and survival articles. Open items (after E1-E9, 2026-12-01; E6 ordinal sratio/cratio/acat, E7 modelled zi/hu, E8 cox() curves and E9
+MCMCglmm done):
+- the outside reference for the brms survival quantities: run dev/sas/survival-bayes.sas and add its values as tests;
+- MCMCglmm us()/idh() structures, several responses, ordinal/threshold families; brms categorical and mixture
+  families.
 
 1. Default point summary and interval: posterior median with equal-tailed interval (invariant under the inverse link,
    so the back-transformed interval is the transformed interval), or mean with HPD (not invariant)?

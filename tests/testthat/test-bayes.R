@@ -480,3 +480,63 @@ test_that("cox(): hazard ratios per draw, close to coxph(); no survival curves",
   expect_equal(sm$curves$surv, fq$curves$surv, tolerance = 0.03)
   expect_true(all(is.na(q(survmeans(cx, "ecog", times = 5000))$curves$surv[-(1:3)])))   # (beyond the spline)
 })
+
+## E6: the other brms ordinal families (sratio, cratio, acat): class probabilities = posterior_epred()
+test_that("sratio, cratio and acat: class probabilities per draw equal posterior_epred()", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  skip_if_not_installed("ordinal")
+  data("wine", package = "ordinal", envir = environment())
+  nd <- data.frame(temp = factor(c("cold", "warm", "cold", "warm"), levels = levels(wine$temp)),
+                   contact = factor(c("no", "no", "yes", "yes"), levels = levels(wine$contact)))
+  for (f in c("sratio", "cratio", "acat")) {
+    co <- readRDS(test_path("_data", paste0("brms-", f, ".rds")))
+    r <- q(predictmeans(co, "temp:contact", mean_type = "prob"))
+    E <- brms::posterior_epred(co, newdata = nd, re_formula = NA)
+    ref <- apply(E, c(2, 3), stats::median)
+    key <- match(paste(r$probs$temp, r$probs$contact), paste(nd$temp, nd$contact))
+    expect_equal(r$probs$estimate, ref[cbind(key, as.integer(r$probs$class))], tolerance = 1e-10, label = f)
+    expect_match(r$settings$scale, f)
+    expect_false("odds.ratio" %in% names(q(predictmeans(co, "temp", pairwise = TRUE))$pairs))
+  }
+})
+
+## E7: zi / hu modelled by a factor of its own (B, not in the mean): the part's linear predictor averaged over B
+test_that("overall means with zi / hu modelled by predictors: by hand from the draws", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  for (f in c("zero_inflated", "hurdle")) {
+    z <- readRDS(test_path("_data", paste0("brms-", f, "-modelled.rds")))
+    ra <- q(predictmeans(z, "A", mean_type = "overall"))
+    A <- as.matrix(z)
+    pz <- if (f == "hurdle") "hu" else "zi"
+    p <- stats::plogis(A[, paste0("b_", pz, "_Intercept")] + A[, paste0("b_", pz, "_By")] / 2)   # (B: x, y equally)
+    mu <- exp(A[, "b_Intercept"])
+    ov <- if (f == "hurdle") (1 - p) * mu / (-expm1(-mu)) else (1 - p) * mu
+    expect_equal(ra$means$response[1], stats::median(ov), tolerance = 1e-10, label = f)
+  }
+})
+
+## E9: MCMCglmm through its draws (Sol); data stored in the fit or given
+test_that("MCMCglmm: means = emmeans' draws; bias_adjust includes the units variance; data needed", {
+  skip_on_cran()
+  skip_if_not_installed("MCMCglmm")
+  skip_if_not_installed("emmeans")
+  skip_if_not_installed("coda")
+  d <- lme4::cbpp
+  set.seed(1)
+  m <- MCMCglmm::MCMCglmm(incidence ~ period, random = ~ herd, family = "poisson", data = d, verbose = FALSE,
+                          nitt = 13000, burnin = 3000, thin = 10)
+  expect_error(predictmeans(m, "period"), "keeps no data")
+  r <- q(predictmeans(m, "period", data = d, pairwise = TRUE))
+  E <- as.matrix(coda::as.mcmc(emmeans::emmeans(m, ~ period, data = d)))
+  expect_equal(r$means$estimate, unname(apply(E, 2, stats::median)), tolerance = 1e-12)
+  m$data <- d
+  rb <- q(predictmeans(m, "period", bias_adjust = TRUE))
+  V <- as.matrix(m$VCV)
+  B <- as.matrix(m$Sol)
+  expect_equal(rb$means$response[1], stats::median(exp(B[, 1] + (V[, "herd"] + V[, "units"]) / 2)), tolerance = 1e-8)
+  expect_identical(rownames(predictmeans::varcomp(m)), "herd.(Intercept)")
+  expect_match(pm_check(m)$result[1], "1 chains")
+  expect_error(R2_model(m), "gaussian models")
+})

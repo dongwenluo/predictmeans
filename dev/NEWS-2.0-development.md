@@ -3999,3 +3999,10 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
     slopes, Bernoulli; an aggregated binomial differs by definition: performance's observation-level variance against
     the latent pi^2/3). Survival: `dev/sas/survival-bayes.sas` (LIFEREG and PHREG BAYES, PROC MCMC Weibull frailty,
     SAS-computed summaries of the same draws) written, to be run by the maintainer.
+* 2026-12-01 (E6-E9): brms `sratio()`, `cratio()`, `acat()` (logit) class probabilities per draw (= posterior_epred
+  exactly); overall means with zi / hu modelled by predictors (`pm_bayes_zi_part()`: the part's linear predictor at the
+  means' grid cells, averaged with W; its variables not in the mean averaged over their levels equally; = hand
+  computation); survival curves of brms `cox()` fits (`pm_bayes_cox_base()`: I-spline of brms' baseline basis times
+  the sbhaz draws; the construction reproduces brms' log_lik() to 2e-15; near survfit(); NA beyond the boundary knot;
+  medians with draws beyond reported with their share, column `beyond`); MCMCglmm through its Sol draws (data given or
+  stored, gaussian/poisson/categorical, random intercepts, units variance in bias_adjust; = emmeans' draws).
