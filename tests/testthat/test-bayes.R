@@ -464,5 +464,19 @@ test_that("cox(): hazard ratios per draw, close to coxph(); no survival curves",
   cp <- q(predictmeans(survival::coxph(survival::Surv(time, status) ~ ecog + sex + age, data = lung_bayes()), "ecog",
                        pairwise = TRUE))$pairs
   expect_equal(r$pairs$hazard.ratio, cp$hazard.ratio, tolerance = 0.05)
-  expect_error(survmeans(cx, "ecog"), "spline")
+  # E8: survival curves: S(t) = exp(-H0(t) exp(eta)), H0 the I-spline of brms' baseline basis times the draw's
+  # weights (the construction reproduces brms' log_lik(): dev check); by hand for ecog 0, women of mean age, t = 200
+  skip_if_not_installed("splines2")
+  sm <- q(survmeans(cx, "ecog", at = list(sex = "2"), times = c(0, 200)))
+  b <- cx$basis$dpars$mu$bhaz$basis_matrix
+  I <- splines2::iSpline(200, knots = attr(b, "knots"), Boundary.knots = attr(b, "Boundary.knots"),
+                         degree = attr(b, "degree"), intercept = attr(b, "intercept"))
+  H0 <- drop(A[, grep("^sbhaz", colnames(A))] %*% t(unclass(I)[, , drop = FALSE]))
+  eta <- A[, "b_Intercept"] + A[, "b_sex2"] + A[, "b_age"] * mean(cx$data$age)
+  expect_equal(sm$curves$surv[sm$curves$ecog == "0" & sm$curves$time == 200], stats::median(exp(-H0 * exp(eta))),
+               tolerance = 1e-10)
+  fq <- q(survmeans(survival::coxph(survival::Surv(time, status) ~ ecog + sex + age, data = lung_bayes()), "ecog",
+                    at = list(sex = "2"), times = c(0, 200)))
+  expect_equal(sm$curves$surv, fq$curves$surv, tolerance = 0.03)
+  expect_true(all(is.na(q(survmeans(cx, "ecog", times = 5000))$curves$surv[-(1:3)])))   # (beyond the spline)
 })

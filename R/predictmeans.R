@@ -468,6 +468,7 @@ predictmeans <- function (model, modelterm, data=NULL, pairwise=NULL, atvar=NULL
 
   # The stages (R/predictmeans-stages.R): each takes the results of those
   # before it and returns a named list.
+  if (inherits(model, "MCMCglmm") && is.data.frame(data)) attr(model, "pm_data") <- data   # (R/bayes.R)
   opt <- pm_setup(list(model = model, modelterm = modelterm, data = data, pairwise = pairwise, atvar = atvar,
                        adj = adj, Df = dfa$Df, level = level, covariate = covariate, meandecr = meandecr,
                        letter_ci = letter_ci, trans = trans, trans_default = missing(trans),

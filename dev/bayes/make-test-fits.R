@@ -47,3 +47,20 @@ co <- brm(rating ~ temp + contact + (1 | judge), data = wine, family = cumulativ
           warmup = 1000, refresh = 0, seed = 2026)
 co$fit@stanmodel <- methods::new("stanmodel")
 saveRDS(co, "tests/testthat/_data/brms-cumulative.rds", compress = "xz")
+
+## E6, E7 (2026-12-01): the other ordinal families on the wine data; zero-inflated and hurdle Poisson with zi / hu
+## modelled by a factor
+for (fam in c("sratio", "cratio", "acat")) {
+  f <- brm(rating ~ temp + contact + (1 | judge), data = wine, family = brmsfamily(fam, "logit"), chains = 2,
+           iter = 2000, warmup = 1000, refresh = 0, seed = 2026)
+  f$fit@stanmodel <- methods::new("stanmodel")
+  saveRDS(f, paste0("tests/testthat/_data/brms-", fam, ".rds"), compress = "xz")
+}
+zd$B <- factor(rep(c("x", "y"), each = 120))
+for (fam in c("zero_inflated_poisson", "hurdle_poisson")) {
+  pz <- if (startsWith(fam, "hurdle")) "hu" else "zi"
+  f <- brm(bf(y ~ A + (1 | g), stats::as.formula(paste(pz, "~ B"))), data = zd, family = brmsfamily(fam), chains = 2,
+           iter = 2000, warmup = 1000, refresh = 0, seed = 2026)
+  f$fit@stanmodel <- methods::new("stanmodel")
+  saveRDS(f, paste0("tests/testthat/_data/brms-", sub("_poisson", "", fam), "-modelled.rds"), compress = "xz")
+}
