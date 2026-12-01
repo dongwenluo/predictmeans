@@ -341,7 +341,9 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   if (length(covariate) == 1) colnames(pltdf)[colnames(pltdf)==covariate] <- "xvar"
 
   # delete empty factor combinations
-  mdf <- if (!is.null(data)) data else tryCatch(model.frame(model), error = function(e) ctr.matrix$data)
+  # (the model frame, else the recovered data: coxme's model.frame() has no rows)
+  mdf <- if (!is.null(data)) data else tryCatch(suppressWarnings(model.frame(model)), error = function(e) NULL)
+  if (is.null(mdf) || !nrow(mdf)) mdf <- ctr.matrix$data
   mdf <- cbind(mdf, preddf[, !names(preddf)%in%names(mdf), drop=FALSE])
   if (!setequal(modelterm, covariate)) {
     ndf <- data.frame(table(mdf[, vars, drop = FALSE]))

@@ -3918,3 +3918,10 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
     `pm_df_rule_z()`.
   - Regression from the C2 work: `pm_recover_data()` used the survival fixed terms for every class, dropping the
     `predvars` of `poly()`; only survival fits use them now (test in `test-adapter.R`).
+* 2026-12-01 (Step D, conformance matrix): `tests/testthat/helper-conformance.R` defines 27 classes (the 13 of
+  before plus glm.nb, semireg, polr, clm, clmm, multinom, vglm, mmrm, betareg, coxph, coxph with frailty, coxme,
+  survreg, rq), 15 functions and the refusals with their messages; `test-model-classes.R` runs the matrix (572
+  expectations) and compares means, SEs, differences with emmeans for 21 classes (1e-6; mixed 2%; Cox pairs only).
+  Table for the other-classes article from `dev/conformance-matrix.R`. Fixed: `pm_get_data()` of S4 fits whose
+  `model.frame()` fails (VGAM without VGAM attached; `pm_s4_na_action()`), `covariatemeans()` of coxme (empty model
+  frame), `permmodels()` of an unsupported class names the classes it handles (`pm_perm_auto_method()`).

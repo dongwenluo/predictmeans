@@ -435,6 +435,10 @@ shows 1.1.1 and 2.0 code side by side.
 * `residplot()` and `pm_check()` of survival fits check what applies: deviance residuals, proportional hazards
   (`cox.zph()`, a test per term and global, scaled Schoenfeld plots) for Cox models, a Cox-Snell plot for `survreg`;
   before, they tested Cox residuals for normality.
+* Every main function was run on 27 model classes (a table in the other-classes article; checked by the tests):
+  each works, or stops with a message that names the classes it handles. Fixed on the way: `pm_slopes()` of `vglm`
+  fits when VGAM is not attached, `covariatemeans()` of `coxme` fits, and `permmodels()` of an unsupported class
+  now says which classes it handles.
 * Other model classes without an adapter (e.g. `rq`, `gee`) work in `predictmeans()`,
   `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()` and `Kmatrix()` through emmeans' linear basis
   (with its df), else through the derivatives of marginaleffects' link-scale predictions when they are exactly
