@@ -29,6 +29,9 @@
 #' @param adj Adjustment of the p-values of the pairwise comparisons of slopes, as in \code{\link{predictmeans}}.
 #' @param df_method,vcov_adjust,weights,vcov As in \code{\link{predictmeans}}.
 #' @param ... Not used: \code{level} (before 2.0) stops with its 2.0 spelling.
+#' Bayesian fits (\code{brmsfit}, \code{stanreg}; see \code{\link{pm_draws}}): the slopes and their differences
+#' are summarised from the posterior draws (posterior median, posterior SD, equal-tailed interval, probability of
+#' direction; with \code{adj}, simultaneous bands); \code{df_method}, \code{vcov} and \code{vcov_adjust} do not apply.
 #' @return
 #' An object of class \code{"pm_slopes"}, a list in the layout of \code{\link{predictmeans}} (\code{tidy()} and
 #' \code{as.data.frame()} return its tables, \code{what = "slopes"} or \code{"pairs"}):
@@ -60,7 +63,6 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
                       df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
                       vcov_adjust = TRUE, weights = c("equal", "proportional", "outer", "cells", "flat"),
                       vcov = NULL, ...) {
-  pm_bayes_refuse(model, "pm_slopes()")                  # (Bayesian fits: R/bayes.R)
   pm_defunct("pm_slopes", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   level <- pm_conf_alpha(conf_level)
   vcov_adjust_default <- missing(vcov_adjust)
@@ -95,6 +97,9 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   L_full <- L
   L <- pm_K_cols(L, mp)
   rownames(L) <- levs
+  if (pm_is_bayes(model)) {                       # (the draws, R/bayes.R)
+    return(pm_bayes_slopes(model, L, lab, levs, est_ok, covariate, modelterm, at, level, adj))
+  }
   V <- as.matrix(mp$vcov)
   # one df per term: the smallest of the terms with the covariate
   cov_terms <- pm_terms_with(model, covariate)

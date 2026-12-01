@@ -441,7 +441,8 @@ shows 1.1.1 and 2.0 code side by side.
   averages over the random effects of each draw. With `adj`, simultaneous bands (Besag et al. 1995) and letters;
   `equivalence` gives the posterior probability within the margins. `varcomp()`, `R2_model()` (Nakagawa, per
   draw), `pm_check()` (Rhat, ESS, divergences) and `residplot()` (trace and density by chain) work on them;
-  `autoplot(type = "draws")` draws the posterior of each mean or difference. brms Weibull, log-normal and exponential
+  `autoplot(type = "draws")` draws the posterior of each mean or difference; `covariatemeans()` (curves and their
+  differences) and `pm_slopes()` work on them too. brms Weibull, log-normal and exponential
   models: time and hazard ratios per draw, and `survmeans()` curves (`marginal = TRUE`: averaged over the random
   effects). `pm_draws()` is the adapter generic for other Bayesian classes. Checked against emmeans' draws,
   bayestestR, brms and `survreg()`; new article.

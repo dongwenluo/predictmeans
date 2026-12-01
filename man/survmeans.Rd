@@ -36,7 +36,9 @@ censorings) up to the last; \code{survreg}, 101 points from 0 to the largest tim
 \code{TRUE} the curves averaged over the random effects of each draw (the survival of the population).
 A Bayesian fit's curves and medians are posterior medians of each draw's S(t) and median, with equal-tailed
 pointwise limits. Not available: brms \code{cox()} models, a shape or sigma modelled by predictors, and
-\code{marginal = TRUE} with random slopes (random intercepts only; Gauss-Hermite with 61 nodes per draw).}
+\code{marginal = TRUE} with random slopes (random intercepts only). The average over the random effect is the
+checked quadrature of \code{bias_adjust} (Gauss-Hermite, then the trapezoid rule in z, then adaptive integration,
+until two rules agree to 1e-8).}
 
 \item{object}{A \code{survmeans()} result.}
 

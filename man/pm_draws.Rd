@@ -43,7 +43,9 @@ the mean, named as the columns of its design. For another Bayesian class write a
 \section{What is done for Bayesian fits}{
 
 \itemize{
-  \item \code{predictmeans()} and \code{contrastmeans()}: means, pairs and contrasts from the draws; the inverse
+  \item \code{predictmeans()}, \code{contrastmeans()}, \code{covariatemeans()} (curves, and with \code{contr} the
+  difference of two curves, with a simultaneous band over the covariate for \code{band = "simultaneous"}) and
+  \code{pm_slopes()}: means, pairs, contrasts, curves and slopes from the draws; the inverse
   link (or \code{trans}) of each draw; \code{bias_adjust = TRUE}: the mean over the random effects of each draw;
   with \code{adj}, simultaneous bands (Besag et al. 1995) and letters; \code{equivalence}: the posterior
   probability within the margins (\code{p.rope}).
@@ -59,9 +61,10 @@ the mean, named as the columns of its design. For another Bayesian class write a
 \section{What is not done (it stops with a message)}{
 
 \itemize{
-  \item \code{covariatemeans()}, \code{pm_slopes()}, \code{pm_joint()}, \code{df_term()}, \code{permmodels()},
+  \item \code{pm_joint()}, \code{df_term()}, \code{permmodels()},
   \code{permlmer()}, \code{bootmodels()}, \code{CookD()}, \code{se_ranef()}, \code{heritability()},
-  \code{residvariogram()}, joint F tests (\code{contrastmeans(joint = TRUE)}), \code{varcomp(test = TRUE)},
+  \code{residvariogram()}, \code{semipred()}, joint F tests (\code{contrastmeans(joint = TRUE)}, the test of
+  equal curves of \code{covariatemeans(contr = )}), \code{varcomp(test = TRUE)},
   \code{permlist}.
   \item brms: families other than gaussian, student, skew_normal, binomial, bernoulli, beta_binomial, poisson,
   negbinomial, geometric, gamma, inverse.gaussian, beta, lognormal, weibull and exponential (so no zero-inflated,

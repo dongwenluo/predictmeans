@@ -143,6 +143,13 @@
 #' \code{"conditional"}. The two can order treatments differently when \eqn{\pi} differs between them.
 #' \code{mean_type = "overall"} (\code{predictmeans()}, \code{covariatemeans()}, \code{semipred()}) gives the overall
 #' means and their ratios.
+#' @section Bayesian fits:
+#' For \code{brmsfit} and \code{stanreg} fits (see \code{\link{pm_draws}}) each point of a curve, and with
+#' \code{contr} each difference, is summarised from the posterior draws: posterior median, posterior SD and
+#' equal-tailed pointwise interval (with \code{band = "simultaneous"} the Besag et al. (1995) band over the covariate
+#' values), and the probability of direction of the differences; the back-transformation is applied to each draw.
+#' There is no test of equal curves (no F test), and \code{df_method}, \code{vcov_adjust} and \code{mean_type} do not
+#' apply; the draws are in \code{attr(, "draws")}.
 #' @return
 #' An object of class \code{c("covariatemeans", "pm_curves")}, a list. Its tables have the layout of
 #' \code{\link{predictmeans}} (columns \code{estimate}, \code{std.error}, \code{df}, \code{conf.low},
@@ -186,7 +193,6 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
                             band=c("pointwise", "simultaneous"), bias_adjust=FALSE, sigma=NULL,
                             mean_type=c("conditional", "overall"), plot=getOption("predictmeans.plot", FALSE),
                             plot_args=list(), ...) {
-  pm_bayes_refuse(model, "covariatemeans()")                  # (Bayesian fits: R/bayes.R)
   # arguments removed in 2.0, conf_level, plot settings, zero inflation (one preamble)
   pre <- pm_curve_preamble("covariatemeans", match.call(), formals(sys.function()), conf_level, plot_args, plot,
                            model, mean_type)
@@ -246,6 +252,10 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
 
   # the difference between two levels along the covariate, with its own band
   if (!is.null(contr)) {
+    if (pm_is_bayes(model)) {                     # (the draws, R/bayes.R)
+      return(pm_bayes_curve_diff(contr, pm_K_cols(KK, mp), pltdf, vars, covariate, modelterm, model, level, trans,
+                                 match.arg(contr_scale), match.arg(band), bias_adjust, sigma, plot_data, pargs, draw))
+    }
     out <- pm_cov_difference(contr, pm_K_cols(KK, mp), pltdf, vars, covariate, modelterm, mp, inf,
                              level, Df, model, trans, match.arg(contr_scale), match.arg(band),
                              bias_adjust, sigma, mean_type = mean_type, rg = ctr.matrix$refgrid)
@@ -282,6 +292,11 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
 
   # We'll work only with the non-NA elements of bhat
   KK <- pm_K_cols(KK, mp)
+  if (pm_is_bayes(model)) {                       # (the draws, R/bayes.R)
+    mdf <- if (!is.null(data)) data else pm_data(model)
+    return(pm_bayes_curves(model, KK, pltdf, est, vars, covariate, modelterm, level, trans, bias_adjust, sigma, mdf,
+                           plot_data, pargs, draw))
+  }
   pltdf$yhat <- as.numeric(KK%*%bhat)
   pltdf$ses <- sqrt(rowSums((KK %*% mp$vcov) * KK))            # diag(K V K') without the m x m product
   pltdf$yhat[!est] <- pltdf$ses[!est] <- NA

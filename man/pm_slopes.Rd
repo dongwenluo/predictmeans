@@ -27,7 +27,10 @@ non-linearly); the default is its mean.}
 
 \item{df_method, vcov_adjust, weights, vcov}{As in \code{\link{predictmeans}}.}
 
-\item{...}{Not used: \code{level} (before 2.0) stops with its 2.0 spelling.}
+\item{...}{Not used: \code{level} (before 2.0) stops with its 2.0 spelling.
+Bayesian fits (\code{brmsfit}, \code{stanreg}; see \code{\link{pm_draws}}): the slopes and their differences
+are summarised from the posterior draws (posterior median, posterior SD, equal-tailed interval, probability of
+direction; with \code{adj}, simultaneous bands); \code{df_method}, \code{vcov} and \code{vcov_adjust} do not apply.}
 }
 \value{
 An object of class \code{"pm_slopes"}, a list in the layout of \code{\link{predictmeans}} (\code{tidy()} and

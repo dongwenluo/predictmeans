@@ -162,6 +162,7 @@ pm_scale_label <- function(settings, scale = c("model", "response"), what = c("a
     if (what == "axis") return(axis)
     return(paste0("Means of '", term, "' back-transformed by 'trans'"))
   }
+  est <- sub("^posterior median of ", "", est)          # (Bayesian fits: the quantity whose draws are summarised)
   noun <- if (identical(settings$component, "overall")) "overall mean" else if (grepl("bias adjusted", est)) "mean" else
     if (grepl("median", est)) "median" else if (prob) "probability" else "mean"
   axis <- paste0(noun, " of ", r$name)

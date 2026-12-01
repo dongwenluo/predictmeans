@@ -3977,3 +3977,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   dev/review-bayes.md section 5. While documenting, `survmeans(marginal = TRUE)` moved from a fixed 61-node
   Gauss-Hermite rule (no accuracy check, poor for wide random effects) to the checked quadrature of
   `pm_bayes_popmean()`, which now takes functions of the cell (each draw's shape and log time).
+* 2026-12-01 (next open item of the Bayesian note): `covariatemeans()` and `pm_slopes()` of Bayesian fits
+  (`pm_bayes_curves()`, `pm_bayes_curve_diff()`, `pm_bayes_slopes()`): each point, difference and slope from the
+  draws; simultaneous Besag band over the covariate with `band = "simultaneous"`; back-transformation per draw
+  (`pm_bayes_trans_opt()`, the rule of pm_setup()); equal to emmeans' and emtrends' draws (`test-bayes.R`).
+  The curve-difference plot accepts a table without SEs and df; curve titles say "credible interval"; axis labels
+  name the quantity whose posterior median is shown.

@@ -84,7 +84,7 @@ test_that("contrastmeans() of a Bayesian fit; joint tests and other functions re
   expect_equal(cm$contrasts$estimate, unname(apply(M %*% t(L), 2, stats::median)), tolerance = 1e-12)
   expect_equal(cm$contrasts$contrast, rownames(L))
   expect_error(contrastmeans(fit, "period", ctrmatrix = L, joint = TRUE), "Joint F tests do not apply")
-  for (f in list(function(m) covariatemeans(m, "period", covariate = "size"), function(m) pm_joint(m, "period"),
+  for (f in list(function(m) pm_joint(m, "period"),
                  function(m) permmodels(m, nperm = 5), function(m) CookD(m),
                  function(m) bootmodels(m, nsim = 5))) {
     expect_error(f(fit), "not available for Bayesian fits")
@@ -298,4 +298,34 @@ test_that("review: R2 and survival curves carry the advice on the draws (finding
   skip_if_not_installed("rstanarm")
   fit <- q(rstanarm::stan_glm(weight ~ group, data = PlantGrowth, chains = 1, iter = 600, refresh = 0, seed = 1))
   expect_true("posterior_few_draws" %in% advice(R2_model(fit))$id)
+})
+
+test_that("covariatemeans() and pm_slopes() of a Bayesian fit equal emmeans' and emtrends' draws", {
+  skip_on_cran()
+  skip_if_not_installed("rstanarm")
+  skip_if_not_installed("emmeans")
+  skip_if_not_installed("coda")
+  set.seed(5)
+  d <- data.frame(A = factor(rep(c("a", "b", "c"), 40)), x = stats::runif(120, 0, 4), g = factor(rep(1:8, 15)))
+  d$cnt <- stats::rpois(120, exp(0.2 + 0.3 * as.numeric(d$A) + (0.1 + 0.15 * (d$A == "c")) * d$x +
+                                   stats::rnorm(8, 0, 0.3)[d$g]))
+  f <- q(rstanarm::stan_glmer(cnt ~ A * x + (1 | g), data = d, family = stats::poisson, chains = 2, iter = 1000,
+                              refresh = 0, seed = 1))
+  cm <- q(covariatemeans(f, "A", covariate = "x", at = list(x = c(1, 3))))
+  E <- as.matrix(coda::as.mcmc(emmeans::emmeans(f, ~ A | x, at = list(x = c(1, 3)), data = d)))
+  expect_equal(sort(cm$means$estimate), sort(unname(apply(E, 2, stats::median))), tolerance = 1e-12)
+  expect_equal(cm$means$response, exp(cm$means$estimate), tolerance = 1e-6)
+  expect_identical(cm$settings$inference, "Bayesian")
+  # the difference of two curves: the draws of their difference; a simultaneous band holds jointly
+  cd <- q(covariatemeans(f, "A", covariate = "x", contr = c("c", "a"), at = list(x = c(0, 2, 4)),
+                         band = "simultaneous"))
+  D <- attr(cd, "draws")
+  inside <- rowSums(sweep(D, 2, cd$pairs$adj.conf.low, ">=") & sweep(D, 2, cd$pairs$adj.conf.high, "<=")) == ncol(D)
+  expect_gte(mean(inside), 0.95)
+  expect_s3_class(ggplot2::autoplot(q(covariatemeans(f, "A", covariate = "x"))), "ggplot")
+  sl <- q(pm_slopes(f, "x", "A", adj = "tukey"))
+  Tr <- as.matrix(coda::as.mcmc(emmeans::emtrends(f, ~ A, var = "x", data = d)))
+  expect_equal(sl$slopes$estimate, unname(apply(Tr, 2, stats::median)), tolerance = 1e-8)
+  expect_true(all(c("pd", "adj.conf.low") %in% names(sl$pairs)))
+  expect_error(pm_joint(f, "A"), "not available for Bayesian fits")
 })

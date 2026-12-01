@@ -99,11 +99,11 @@ pm_conf_refused <- local({
   lik <- c("polr", "clm", "multinom", "vglm", "mmrm", "betareg", "coxph", "coxph_frailty", "coxme", "survreg", "rq")
   cls <- c("polr", "clm", "clmm", "multinom", "vglm")
   list(
-    covariatemeans = list(c("multinom", "stanreg"), "vector of me|not available for Bayesian"),
-    cov_contr = list(c("multinom", "stanreg"), "vector of me|not available for Bayesian"),
+    covariatemeans = list("multinom", "vector of me"),
+    cov_contr = list("multinom", "vector of me"),
     contrastmeans = list("multinom", "vector of me"),
     pm_joint = list(c("multinom", "stanreg"), "vector of me|not available for Bayesian"),
-    pm_slopes = list(c("multinom", "stanreg"), "vector of me|not available for Bayesian"),
+    pm_slopes = list("multinom", "vector of me"),
     Kmatrix = list("multinom", "vector of me"),
     varcomp = list(c(lik, "clmm"), "varcomp\\(\\) handles"),
     R2_model = list(c(lik, "clmm"), "R2_model\\(\\) handles"),

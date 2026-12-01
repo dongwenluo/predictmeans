@@ -59,8 +59,8 @@ p-value; letters only with `adj` (simultaneous bands); brms and rstanarm in Sugg
 D1-D6 (dev log of 2026-12-01). The limits are documented for users in `?pm_draws` (sections "What is done", "What
 is not done", "Accuracy and checks"), `?R2_model`, `?varcomp`, `?survmeans` and the Limits sections of the bayesian
 and survival articles. Open items:
-- covariatemeans()/pm_slopes()/pm_joint() of Bayesian fits (they stop): curves and slopes are K rows too, so the
-  draws would give them directly.
+- pm_joint() of Bayesian fits (it stops): a joint F test has no counterpart here; a posterior region for several
+  contrasts could be. (covariatemeans() and pm_slopes() done on 2026-12-01: = emmeans' and emtrends' draws.)
 - brms `cox()` family; zero-inflated and hurdle families (the overall mean (1 - zi) mu per draw, as glmmTMB's
   mean_type = "overall"); ordinal families (class probabilities per draw).
 - Random slopes in bias_adjust, R2 and marginal survival curves.
