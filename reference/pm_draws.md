@@ -13,9 +13,15 @@ and
 posterior medians, posterior SDs, equal-tailed credible intervals and
 the probability of direction, with no df and no p-values.
 
-`brmsfit` (brms) and `stanreg` (rstanarm) fits have their own methods:
-the draws of the coefficients of the mean, named as the columns of its
-design. For another Bayesian class write a `pm_draws()` method, with
+`brmsfit` (brms), `stanreg` (rstanarm) and `MCMCglmm` fits have their
+own methods: the draws of the coefficients of the mean, named as the
+columns of its design. An MCMCglmm fit keeps no data: give them
+(`predictmeans(fit, ..., data = d)`) or store them once
+(`fit$data <- d`); families gaussian, poisson and categorical (two
+classes), random intercepts; for poisson and categorical the means are
+at `units` (the additive overdispersion) = 0, a typical observation, and
+`bias_adjust = TRUE` averages over `units` and the random effects (the
+mean). For another Bayesian class write a `pm_draws()` method, with
 [`pm_coef()`](https://dongwenluo.github.io/predictmeans/reference/pm_coef.md)
 (the posterior means),
 [`pm_vcov()`](https://dongwenluo.github.io/predictmeans/reference/pm_coef.md)
@@ -40,6 +46,9 @@ pm_draws(model, ...)
 pm_draws(model, ...)
 
 # S3 method for class 'stanreg'
+pm_draws(model, ...)
+
+# S3 method for class 'MCMCglmm'
 pm_draws(model, ...)
 ```
 
@@ -88,10 +97,42 @@ A numeric matrix (draws in rows, coefficients in columns), or `NULL`.
   curves and medians, of a typical cluster or averaged over the random
   effects (`marginal = TRUE`).
 
+- brms `cox()`: hazard ratios per draw (means relative to the data's
+  average linear predictor, as for `coxph()`), and survival curves from
+  its spline baseline hazard
+  ([`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md);
+  NA beyond the spline's range). Zero-inflated and hurdle families: the
+  mean of the count (or non-zero) part, and with `mean_type = "overall"`
+  the overall mean per draw ((1 - zi) mu; (1 - hu) E(y \| y \> 0); per
+  trial for `zero_inflated_binomial`) at each cell, averaged over the
+  cells on the response scale, and the pairs as ratios of overall means
+  (pd, bands and letters on their log); a zi or hu modelled by
+  predictors enters each cell (its variables not in the mean: over their
+  levels, equally), and `bias_adjust = TRUE` integrates over the random
+  effects of mu and of zi / hu (not when the two are correlated).
+  `cumulative()`, `sratio()`, `cratio()` and `acat()` (logit): latent
+  means x'b - mean(thresholds) (cumulative logit: odds ratios of a
+  higher class), and with `mean_type = "prob"` or `"mean_class"` the
+  class probabilities or the mean class per draw, each cell's
+  probabilities averaged over the cells of the mean (as
+  `posterior_epred()` averaged over the other factors, and as for `clm`
+  fits).
+
+- [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
+  and `contrastmeans(joint = TRUE)`: the posterior region through 0 of
+  several contrasts (`d2`, the Mahalanobis distance of 0 from the
+  posterior, and `p.contour` = (b + 1) / (S + 1), b of the S draws at
+  least as far from the posterior mean; Box and Tiao's contour
+  probability), in place of the F test.
+
+- Random intercepts and slopes in `bias_adjust`,
+  [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
+  and `survmeans(marginal = TRUE)`: the variance at a row is z' Sigma z
+  for each draw (z the row's values of the random-effect terms).
+
 ## What is not done (it stops with a message)
 
-- [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md),
-  [`df_term()`](https://dongwenluo.github.io/predictmeans/reference/df_term.md),
+- [`df_term()`](https://dongwenluo.github.io/predictmeans/reference/df_term.md),
   [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md),
   [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md),
   [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md),
@@ -100,27 +141,31 @@ A numeric matrix (draws in rows, coefficients in columns), or `NULL`.
   [`heritability()`](https://dongwenluo.github.io/predictmeans/reference/heritability.md),
   [`residvariogram()`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md),
   [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md),
-  joint F tests (`contrastmeans(joint = TRUE)`, the test of equal curves
-  of `covariatemeans(contr = )`), `varcomp(test = TRUE)`, `permlist`.
+  the test of equal curves of `covariatemeans(contr = )`,
+  `varcomp(test = TRUE)`, `permlist`.
 
 - brms: families other than gaussian, student, skew_normal, binomial,
   bernoulli, beta_binomial, poisson, negbinomial, geometric, gamma,
-  inverse.gaussian, beta, lognormal, weibull and exponential (so no
-  zero-inflated, hurdle, ordinal, categorical, mixture or `cox()`
-  models); multivariate and non-linear formulas; smooths, Gaussian
-  processes, `mo()`, `me()`, `mi()`, category-specific and
-  autocorrelation terms, offsets. A modelled `sigma` or `shape` leaves
-  the means of `mu` as they are, but survival curves and hazard ratios
-  need one shape or sigma for all rows.
+  inverse.gaussian, beta, lognormal, weibull, exponential, cox,
+  cumulative, the zero-inflated poisson, negbinomial, binomial and beta,
+  the hurdle poisson, negbinomial, lognormal and gamma, and sratio,
+  cratio, acat (so no categorical, multinomial, mixture or
+  zero-one-inflated models); ordinal models with a modelled disc or
+  thresholds that are not flexible; multivariate and non-linear
+  formulas; smooths, Gaussian processes, `mo()`, `me()`, `mi()`,
+  category-specific and autocorrelation terms, offsets. A modelled
+  `sigma` or `shape` leaves the means of `mu` as they are, but survival
+  curves and hazard ratios need one shape or sigma for all rows.
 
 - rstanarm: models other than `stan_glm()`, `stan_glmer()`,
   `stan_lmer()`, `stan_lm()`, `stan_glm.nb()`, `stan_glmer.nb()` and
-  `stan_aov()`.
-
-- `bias_adjust`,
+  `stan_aov()`. MCMCglmm: other families, several responses, us() /
+  idh() random structures;
   [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
-  and `survmeans(marginal = TRUE)` with random slopes (random intercepts
-  only);
+  of non-gaussian MCMCglmm fits.
+
+- A random slope whose variable is not a column of the fixed-effect
+  design (its value at the means is not known);
   [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
   for families other than gaussian and binomial.
 
@@ -140,16 +185,24 @@ draws: the advice says when the draws have not converged (Rhat above
 the limits (fewer than 1,000). Checked against emmeans' draws,
 bayestestR, brms'
 [`VarCorr()`](https://rdrr.io/pkg/nlme/man/VarCorr.html) and
-[`integrate()`](https://rdrr.io/r/stats/integrate.html)
-(`tests/testthat/test-bayes.R`). Two results have no outside reference:
-Nakagawa's R2 of each draw (checked by hand from the draws, and against
-[`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
-of `lmer` within 5% with weak priors) and the survival quantities of
-brms fits (checked against their closed forms per draw, against
+`posterior_epred()` (overall means of zero-inflated and hurdle models
+and class probabilities of ordinal ones, averaged over the other
+factors), [`integrate()`](https://rdrr.io/r/stats/integrate.html)
+(`tests/testthat/test-bayes.R`). Nakagawa's R2 of each draw equals
+[`performance::r2_nakagawa()`](https://easystats.github.io/performance/reference/r2_nakagawa.html)
+of a glmmTMB fit held at the draw's parameter values (gaussian with
+random slopes, Bernoulli); for an aggregated binomial response
+([`cbind()`](https://rdrr.io/r/base/cbind.html)) performance uses
+another observation-level variance, where predictmeans uses the latent
+pi^2/3. The survival quantities of brms fits are checked against their
+closed forms per draw,
 [`integrate()`](https://rdrr.io/r/stats/integrate.html) for the marginal
-curves, and against `survreg()` within 5% with flat priors); a check
-against SAS PROC PHREG / LIFEREG with a BAYES statement would be an
-outside reference.
+curves, and `survreg()` within 5% with flat priors, and against SAS's
+own Bayesian fits of the same data (LIFEREG and PHREG with a BAYES
+statement, PROC MCMC with a random institution effect;
+`dev/sas/survival-bayes.sas`): time ratios within 0.5%, hazard ratios
+within 1.1%, survival probabilities and medians of the frailty model
+within 4.5% (different samplers and priors).
 
 ## References
 

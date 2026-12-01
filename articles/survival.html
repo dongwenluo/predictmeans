@@ -565,15 +565,21 @@ random intercepts).</li>
 pattern, with pointwise limits (not a band for the whole curve). Cox
 curves stop at the last follow-up time; <code><a href="https://rdrr.io/pkg/coxme/man/coxme.html" class="external-link">coxme()</a></code> fits and
 stratified <code><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg()</a></code> fits have none.</li>
-<li>brms <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">cox()</a></code> models are not handled, nor a Weibull shape
-or log-normal sigma modelled by predictors. The proportional-hazards
-checks are for <code><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">coxph()</a></code> fits; brms fits are checked with
+<li>brms <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">cox()</a></code> models give hazard ratios and survival
+curves from their spline baseline hazard, up to the spline’s upper
+boundary; a Weibull shape or log-normal sigma modelled by predictors
+gives no curves. The proportional-hazards checks are for
+<code><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">coxph()</a></code> fits; brms fits are checked with
 <code><a href="https://mc-stan.org/bayesplot/reference/pp_check.html" class="external-link">pp_check()</a></code>.</li>
 <li>The SAS comparison covers the frequentist models. The brms results
-have no outside reference: they are checked against their closed forms
-per draw, <code><a href="https://rdrr.io/r/stats/integrate.html" class="external-link">integrate()</a></code>, and <code><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg()</a></code> within 5%
-with flat priors. A run of SAS PROC PHREG or LIFEREG with a
-<code>BAYES</code> statement would give one.</li>
+are checked against their closed forms per draw,
+<code><a href="https://rdrr.io/r/stats/integrate.html" class="external-link">integrate()</a></code>, and <code><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg()</a></code> within 5% with flat
+priors, and against SAS’s own Bayesian fits
+(<code>dev/sas/survival-bayes.sas</code>: LIFEREG and PHREG with a
+<code>BAYES</code> statement, and a PROC MCMC Weibull model with a
+random institution effect): time ratios within 0.5%, hazard ratios
+within 1.1%, survival probabilities and medians of the frailty model
+within 4.5%.</li>
 </ul>
 </div>
 <div class="section level2">

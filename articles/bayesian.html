@@ -451,27 +451,31 @@ effect for each draw):</p>
 <p>The help page <code><a href="../reference/pm_draws.html">?pm_draws</a></code> lists what is and is not
 available for Bayesian fits. In short:</p>
 <ul>
-<li>
-<code><a href="../reference/pm_joint.html">pm_joint()</a></code>, joint F tests, the permutation and
-bootstrap functions, <code><a href="../reference/semipred.html">semipred()</a></code>, <code><a href="../reference/CookD.html">CookD()</a></code>,
-<code><a href="../reference/se_ranef.html">se_ranef()</a></code>, <code><a href="../reference/heritability.html">heritability()</a></code> and
-<code><a href="../reference/residvariogram.html">residvariogram()</a></code> stop for Bayesian fits.</li>
-<li>brms: families whose mean parameter is the mean of the response
-(gaussian, student, binomial, poisson, negbinomial, gamma, beta, …) and
-the survival families; no zero-inflated, hurdle, ordinal, categorical,
-mixture or <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">cox()</a></code> models, no multivariate or non-linear
+<li>The permutation and bootstrap functions, <code><a href="../reference/semipred.html">semipred()</a></code>,
+<code><a href="../reference/CookD.html">CookD()</a></code>, <code><a href="../reference/se_ranef.html">se_ranef()</a></code>,
+<code><a href="../reference/heritability.html">heritability()</a></code> and <code><a href="../reference/residvariogram.html">residvariogram()</a></code> stop for
+Bayesian fits. <code><a href="../reference/pm_joint.html">pm_joint()</a></code> gives the posterior region
+through 0, not an F test.</li>
+<li>brms: the families whose mean parameter is the mean of the response,
+the survival families and <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">cox()</a></code> (with survival curves from
+its spline baseline), the ordinal <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">cumulative()</a></code>,
+<code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">sratio()</a></code>, <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">cratio()</a></code> and <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">acat()</a></code>
+(class probabilities with <code>mean_type = "prob"</code>), and the
+zero-inflated and hurdle families (overall means with
+<code>mean_type = "overall"</code>, also when zi or hu has predictors);
+no categorical or mixture models, no multivariate or non-linear
 formulas, no smooths or special terms. rstanarm:
 <code><a href="https://mc-stan.org/rstanarm/reference/stan_glm.html" class="external-link">stan_glm()</a></code>, <code><a href="https://mc-stan.org/rstanarm/reference/stan_glmer.html" class="external-link">stan_glmer()</a></code>,
 <code><a href="https://mc-stan.org/rstanarm/reference/stan_glmer.html" class="external-link">stan_lmer()</a></code>, <code><a href="https://mc-stan.org/rstanarm/reference/stan_lm.html" class="external-link">stan_lm()</a></code>, the <code>.nb</code>
-versions and <code><a href="https://mc-stan.org/rstanarm/reference/stan_lm.html" class="external-link">stan_aov()</a></code>.</li>
-<li>
-<code>bias_adjust</code>, <code><a href="../reference/R2_model.html">R2_model()</a></code> and
-<code>survmeans(marginal = TRUE)</code> handle random intercepts
-only.</li>
+versions and <code><a href="https://mc-stan.org/rstanarm/reference/stan_lm.html" class="external-link">stan_aov()</a></code>. MCMCglmm: gaussian, poisson and
+binary models with random intercepts (give the data:
+<code>fit$data &lt;- d</code>).</li>
 <li>The summaries are exact for the draws, with the Monte Carlo error of
 the draws; the advice says when there are too few or they have not
-converged. Nakagawa’s R² of each draw and the brms survival quantities
-have no outside reference (see the checks below).</li>
+converged. The brms survival quantities agree with SAS’s own Bayesian
+fits of the same data (LIFEREG and PHREG with a <code>BAYES</code>
+statement, PROC MCMC; <code>dev/sas/survival-bayes.sas</code>) within
+the Monte Carlo error and the effect of the different priors.</li>
 </ul>
 </div>
 <div class="section level2">
@@ -483,8 +487,12 @@ the same fits; that <code>pd</code>, the intervals and
 <code>p.rope</code> equal those of bayestestR; that the population means
 and the marginal survival curves equal <code><a href="https://rdrr.io/r/stats/integrate.html" class="external-link">integrate()</a></code> for
 every draw; that the variance components equal brms’
-<code><a href="https://rdrr.io/pkg/nlme/man/VarCorr.html" class="external-link">VarCorr()</a></code>; and that flat-prior fits agree with
-<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg()</a></code>.</p>
+<code><a href="https://rdrr.io/pkg/nlme/man/VarCorr.html" class="external-link">VarCorr()</a></code>; that the overall means of zero-inflated and
+hurdle models and the class probabilities of cumulative ones equal brms’
+<code><a href="https://mc-stan.org/rstantools/reference/posterior_epred.html" class="external-link">posterior_epred()</a></code>; that each draw’s R² equals
+<code><a href="https://easystats.github.io/performance/reference/r2_nakagawa.html" class="external-link">performance::r2_nakagawa()</a></code> of a glmmTMB fit held at that
+draw’s parameters; and that flat-prior fits agree with
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">coxph()</a></code> and <code><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg()</a></code>.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

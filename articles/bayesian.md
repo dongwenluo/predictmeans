@@ -407,8 +407,7 @@ The help page
 [`?pm_draws`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md)
 lists what is and is not available for Bayesian fits. In short:
 
-- [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md),
-  joint F tests, the permutation and bootstrap functions,
+- The permutation and bootstrap functions,
   [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md),
   [`CookD()`](https://dongwenluo.github.io/predictmeans/reference/CookD.md),
   [`se_ranef()`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md),
@@ -416,26 +415,36 @@ lists what is and is not available for Bayesian fits. In short:
   and
   [`residvariogram()`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md)
   stop for Bayesian fits.
-- brms: families whose mean parameter is the mean of the response
-  (gaussian, student, binomial, poisson, negbinomial, gamma, beta, …)
-  and the survival families; no zero-inflated, hurdle, ordinal,
-  categorical, mixture or
+  [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
+  gives the posterior region through 0, not an F test.
+- brms: the families whose mean parameter is the mean of the response,
+  the survival families and
   [`cox()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
-  models, no multivariate or non-linear formulas, no smooths or special
-  terms. rstanarm:
+  (with survival curves from its spline baseline), the ordinal
+  [`cumulative()`](https://paulbuerkner.com/brms/reference/brmsfamily.html),
+  [`sratio()`](https://paulbuerkner.com/brms/reference/brmsfamily.html),
+  [`cratio()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
+  and
+  [`acat()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
+  (class probabilities with `mean_type = "prob"`), and the zero-inflated
+  and hurdle families (overall means with `mean_type = "overall"`, also
+  when zi or hu has predictors); no categorical or mixture models, no
+  multivariate or non-linear formulas, no smooths or special terms.
+  rstanarm:
   [`stan_glm()`](https://mc-stan.org/rstanarm/reference/stan_glm.html),
   [`stan_glmer()`](https://mc-stan.org/rstanarm/reference/stan_glmer.html),
   [`stan_lmer()`](https://mc-stan.org/rstanarm/reference/stan_glmer.html),
   [`stan_lm()`](https://mc-stan.org/rstanarm/reference/stan_lm.html),
   the `.nb` versions and
   [`stan_aov()`](https://mc-stan.org/rstanarm/reference/stan_lm.html).
-- `bias_adjust`,
-  [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
-  and `survmeans(marginal = TRUE)` handle random intercepts only.
+  MCMCglmm: gaussian, poisson and binary models with random intercepts
+  (give the data: `fit$data <- d`).
 - The summaries are exact for the draws, with the Monte Carlo error of
   the draws; the advice says when there are too few or they have not
-  converged. Nakagawa’s R² of each draw and the brms survival quantities
-  have no outside reference (see the checks below).
+  converged. The brms survival quantities agree with SAS’s own Bayesian
+  fits of the same data (LIFEREG and PHREG with a `BAYES` statement,
+  PROC MCMC; `dev/sas/survival-bayes.sas`) within the Monte Carlo error
+  and the effect of the different priors.
 
 ## Checks of the numbers
 
@@ -445,6 +454,13 @@ that `pd`, the intervals and `p.rope` equal those of bayestestR; that
 the population means and the marginal survival curves equal
 [`integrate()`](https://rdrr.io/r/stats/integrate.html) for every draw;
 that the variance components equal brms’
-[`VarCorr()`](https://rdrr.io/pkg/nlme/man/VarCorr.html); and that
-flat-prior fits agree with [`lm()`](https://rdrr.io/r/stats/lm.html) and
+[`VarCorr()`](https://rdrr.io/pkg/nlme/man/VarCorr.html); that the
+overall means of zero-inflated and hurdle models and the class
+probabilities of cumulative ones equal brms’
+[`posterior_epred()`](https://mc-stan.org/rstantools/reference/posterior_epred.html);
+that each draw’s R² equals
+[`performance::r2_nakagawa()`](https://easystats.github.io/performance/reference/r2_nakagawa.html)
+of a glmmTMB fit held at that draw’s parameters; and that flat-prior
+fits agree with [`lm()`](https://rdrr.io/r/stats/lm.html),
+[`coxph()`](https://rdrr.io/pkg/survival/man/coxph.html) and
 [`survreg()`](https://rdrr.io/pkg/survival/man/survreg.html).

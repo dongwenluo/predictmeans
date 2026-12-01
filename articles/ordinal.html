@@ -228,17 +228,17 @@ population-average probabilities, integrated over the random effects),
 with SEs that include the uncertainty of the judges’ variance:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">mm</span>, <span class="st">"temp"</span>, mean_type <span class="op">=</span> <span class="st">"prob"</span>, bias_adjust <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">probs</span></span></code></pre></div>
-<pre><code><span><span class="co">##    temp class   estimate   std.error    conf.low  conf.high</span></span>
-<span><span class="co">## 1  cold     1 0.10954867 0.058967055 0.036258599 0.28688267</span></span>
-<span><span class="co">## 2  cold     2 0.50684038 0.089673678 0.337199993 0.67492015</span></span>
-<span><span class="co">## 3  cold     3 0.32555100 0.080929438 0.189879790 0.49850940</span></span>
-<span><span class="co">## 4  cold     4 0.04766982 0.028366257 0.014495961 0.14554937</span></span>
-<span><span class="co">## 5  cold     5 0.01039013 0.008316083 0.002146759 0.04874117</span></span>
-<span><span class="co">## 6  warm     1 0.00681982 0.005861458 0.001257735 0.03609029</span></span>
-<span><span class="co">## 7  warm     2 0.10921835 0.052401771 0.040917557 0.26055563</span></span>
-<span><span class="co">## 8  warm     3 0.43306411 0.082827989 0.282809107 0.59672774</span></span>
-<span><span class="co">## 9  warm     4 0.29904863 0.080695653 0.167096202 0.47569014</span></span>
-<span><span class="co">## 10 warm     5 0.15184909 0.069258245 0.058736821 0.33935120</span></span></code></pre>
+<pre><code><span><span class="co">##    temp class    estimate   std.error    conf.low  conf.high</span></span>
+<span><span class="co">## 1  cold     1 0.131695812 0.061958655 0.049831003 0.30489572</span></span>
+<span><span class="co">## 2  cold     2 0.472523247 0.080689315 0.322015096 0.62819729</span></span>
+<span><span class="co">## 3  cold     3 0.321668746 0.069369206 0.202745475 0.46928763</span></span>
+<span><span class="co">## 4  cold     4 0.059564038 0.031209956 0.020809741 0.15878738</span></span>
+<span><span class="co">## 5  cold     5 0.014548157 0.010892463 0.003319025 0.06142694</span></span>
+<span><span class="co">## 6  warm     1 0.009652532 0.007827704 0.001954321 0.04626877</span></span>
+<span><span class="co">## 7  warm     2 0.128986373 0.053357640 0.055159207 0.27306862</span></span>
+<span><span class="co">## 8  warm     3 0.405176109 0.071050090 0.276528453 0.54831387</span></span>
+<span><span class="co">## 9  warm     4 0.280182675 0.072322001 0.161597014 0.44010939</span></span>
+<span><span class="co">## 10 warm     5 0.176002311 0.069400791 0.077158506 0.35303031</span></span></code></pre>
 <p>The pairs stay on the latent scale: comparisons for a judge, the same
 for every judge. The df are inner-outer: with few judges, z tests reject
 a true null too often (11% at the 5% level with 6 clusters in a
@@ -360,9 +360,8 @@ means):</p>
 <li>
 <strong>Averaging over other factors.</strong> Class probabilities
 are averaged over the other factors on the probability scale (the share
-of each class over their levels), as emmeans. For parallel models the
-latent means are averaged instead and then turned into
-probabilities.</li>
+of each class over their levels), as emmeans, for every model; the
+latent means of parallel models are averaged on the latent scale.</li>
 <li>
 <strong>Separation.</strong> A class with no observations at some
 level puts its probability at 0, where the standard errors are not

@@ -167,6 +167,18 @@ Cornelius 1996), and with this basis they equal SAS's.
 <code><a href="https://rvlenth.github.io/emmeans/reference/joint_tests.html" class="external-link">emmeans::joint_tests()</a></code> gives a slightly different Kenward-Roger test (the unscaled F with its own df).</p>
     </div>
     <div class="section level2">
+    <h2 id="bayesian-fits">Bayesian fits<a class="anchor" aria-label="anchor" href="#bayesian-fits"></a></h2>
+
+
+<p>For <code>brmsfit</code> and <code>stanreg</code> fits (see <code><a href="pm_draws.html">pm_draws</a></code>) there is no F test: each set of contrasts
+gets the posterior region through 0. <code>d2</code> is the Mahalanobis distance of 0 from the posterior mean of the
+contrasts (in their posterior covariance) and <code>p.contour</code> = (b + 1) / (S + 1), b of the S draws at least as
+far from the posterior mean as 0 (Box and Tiao's contour probability; at least 1 / (S + 1)): small when 0 lies
+outside most of the posterior. For a normal linear model with flat priors it is close to the p-value of the F test
+(<code>d2</code> near <code>df1</code> times the F ratio; the posterior of the contrasts is then multivariate t), and with
+much data to that of the Wald test; it is not a frequentist p-value.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Kenward, M. G. and Roger, J. H. (1997), Small sample inference for fixed effects from restricted maximum likelihood,
 <em>Biometrics</em>, 53, 983-997.</p>

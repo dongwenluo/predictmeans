@@ -421,8 +421,9 @@ stay on the link scale.</p></dd>
   (bootstrap p-values of the latent pairs).
   <code>"prob"</code> adds <code>probs</code>: the probability of each class at each mean, <code>"mean_class"</code> the expected
   class \(\sum_j j P(Y = j)\) (classes taken as equally spaced), each with delta-method SEs and limits
-  (on the logit scale, so they stay within 0 to 1 and 1 to J). Means over other factors are averaged on the latent scale and then
-  transformed; emmeans averages the probabilities instead (the same for the cells of the model).</p>
+  (on the logit scale, so they stay within 0 to 1 and 1 to J). For a mean over other factors, the probabilities
+  of each cell are averaged over the cells with the means' weights (as emmeans' <code>mode = "prob"</code> and
+  <code>"mean.class"</code>). The latent means themselves are averaged on the latent scale.</p>
 <p>Fits without a single latent scale, <code><a href="https://rdrr.io/pkg/nnet/man/multinom.html" class="external-link">nnet::multinom</a></code>, <code><a href="https://rdrr.io/pkg/VGAM/man/vglm.html" class="external-link">VGAM::vglm</a></code> with <code>multinomial</code>,
   ordinal vglm families whose slopes are not parallel (<code>parallel = FALSE</code>, or partly) and
   <code><a href="https://rdrr.io/pkg/ordinal/man/clm.html" class="external-link">ordinal::clm</a></code> with nominal or scale effects (<code>nominal = </code>, <code>scale = </code>; <code>"link"</code> not with

@@ -122,17 +122,17 @@ include the uncertainty of the judges’ variance:
 predictmeans(mm, "temp", mean_type = "prob", bias_adjust = TRUE)$probs
 ```
 
-    ##    temp class   estimate   std.error    conf.low  conf.high
-    ## 1  cold     1 0.10954867 0.058967055 0.036258599 0.28688267
-    ## 2  cold     2 0.50684038 0.089673678 0.337199993 0.67492015
-    ## 3  cold     3 0.32555100 0.080929438 0.189879790 0.49850940
-    ## 4  cold     4 0.04766982 0.028366257 0.014495961 0.14554937
-    ## 5  cold     5 0.01039013 0.008316083 0.002146759 0.04874117
-    ## 6  warm     1 0.00681982 0.005861458 0.001257735 0.03609029
-    ## 7  warm     2 0.10921835 0.052401771 0.040917557 0.26055563
-    ## 8  warm     3 0.43306411 0.082827989 0.282809107 0.59672774
-    ## 9  warm     4 0.29904863 0.080695653 0.167096202 0.47569014
-    ## 10 warm     5 0.15184909 0.069258245 0.058736821 0.33935120
+    ##    temp class    estimate   std.error    conf.low  conf.high
+    ## 1  cold     1 0.131695812 0.061958655 0.049831003 0.30489572
+    ## 2  cold     2 0.472523247 0.080689315 0.322015096 0.62819729
+    ## 3  cold     3 0.321668746 0.069369206 0.202745475 0.46928763
+    ## 4  cold     4 0.059564038 0.031209956 0.020809741 0.15878738
+    ## 5  cold     5 0.014548157 0.010892463 0.003319025 0.06142694
+    ## 6  warm     1 0.009652532 0.007827704 0.001954321 0.04626877
+    ## 7  warm     2 0.128986373 0.053357640 0.055159207 0.27306862
+    ## 8  warm     3 0.405176109 0.071050090 0.276528453 0.54831387
+    ## 9  warm     4 0.280182675 0.072322001 0.161597014 0.44010939
+    ## 10 warm     5 0.176002311 0.069400791 0.077158506 0.35303031
 
 The pairs stay on the latent scale: comparisons for a judge, the same
 for every judge. The df are inner-outer: with few judges, z tests reject
@@ -275,8 +275,8 @@ predictmeans(ch, "Infl")$means[, c("Infl", "Sat", "response", "response.conf.low
 
 - **Averaging over other factors.** Class probabilities are averaged
   over the other factors on the probability scale (the share of each
-  class over their levels), as emmeans. For parallel models the latent
-  means are averaged instead and then turned into probabilities.
+  class over their levels), as emmeans, for every model; the latent
+  means of parallel models are averaged on the latent scale.
 - **Separation.** A class with no observations at some level puts its
   probability at 0, where the standard errors are not usable; a caution
   names the classes and levels.

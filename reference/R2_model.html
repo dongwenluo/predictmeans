@@ -111,7 +111,7 @@ random share; the model must have one. Default <code>FALSE</code>.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A named numeric vector of proportions (class <code>"pm_r2"</code>, printed as percentages). For <code>"nakagawa"</code>,
 <code>Marginal</code> and <code>Conditional</code>, with attribute <code>"variances"</code>: the fixed-effect, random-effect and
-observation-level variances. The Nakagawa values agree with <code>performance::r2_nakagawa()</code>
+observation-level variances. The Nakagawa values agree with <code><a href="https://easystats.github.io/performance/reference/r2_nakagawa.html" class="external-link">performance::r2_nakagawa()</a></code>
 (<code class="file">tests/testthat/test-r2-model.R</code>). Notes on the choice of method are kept in <code>attr(, "advice")</code>
 (<code><a href="advice.html">advice</a></code>).</p>
     </div>
@@ -130,9 +130,11 @@ of the latent distribution for binomial models: \(\pi^2/3\) (logit), 1 (probit) 
 families have several competing approximations; use <code>method = "piepho"</code> for them.</p>
 <p>Bayesian fits (<code>brmsfit</code>, <code>stanreg</code>; see <code><a href="pm_draws.html">pm_draws</a></code>): <code>"nakagawa"</code> for each posterior
 draw, summarised by its median, posterior SD and equal-tailed interval (class <code>"pm_bayes_r2"</code>, the draws in
-<code>attr(, "draws")</code>). Gaussian and binomial models with random intercepts only; <code>method = "piepho"</code> is not
-available for them. There is no outside reference for it: it is checked by hand from the draws and against the
-<code>lmer</code> value within 5% with weak priors.</p>
+<code>attr(, "draws")</code>). Gaussian and binomial models, random intercepts and slopes (Johnson 2014);
+<code>method = "piepho"</code> is not available for them. Each draw's R2 equals <code><a href="https://easystats.github.io/performance/reference/r2_nakagawa.html" class="external-link">performance::r2_nakagawa()</a></code> of a
+glmmTMB fit held at the draw's parameters (tests). For a binomial response given as <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind()</a></code> (several trials
+per row) predictmeans uses the latent-scale variance \(\pi^2/3\) of Nakagawa and Schielzeth (2013), as for a 0/1
+response; performance uses another observation-level variance there, so the two differ for such models.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

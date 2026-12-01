@@ -147,7 +147,9 @@ test with Kenward-Roger (REML fits, the scaled F of Kenward and Roger, 1997) or 
 denominator df, the residual df for other models (normal-based, i.e. chi-square /
 df1, when there is none). Contrasts that are linear combinations of others are dropped, so <code>df1</code> is the rank
 of <code>ctrmatrix</code>. With <code>permlist</code>, also a permutation p-value of the joint Wald F statistic, from the same
-permutations (for Freedman-Lane, the model with all the contrasts zero). The default is <code>FALSE</code>.</p></dd>
+permutations (for Freedman-Lane, the model with all the contrasts zero). For a Bayesian fit
+(<code><a href="pm_draws.html">pm_draws</a></code>): the posterior region through 0 in place of the F test (<code>df1</code>, <code>d2</code>,
+<code>p.contour</code>; see <code><a href="pm_joint.html">pm_joint</a></code>). The default is <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-conf-level">conf_level<a class="anchor" aria-label="anchor" href="#arg-conf-level"></a></dt>

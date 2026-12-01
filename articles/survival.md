@@ -564,17 +564,22 @@ flat-prior Weibull fit against
   none.
 - brms
   [`cox()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
-  models are not handled, nor a Weibull shape or log-normal sigma
-  modelled by predictors. The proportional-hazards checks are for
+  models give hazard ratios and survival curves from their spline
+  baseline hazard, up to the spline’s upper boundary; a Weibull shape or
+  log-normal sigma modelled by predictors gives no curves. The
+  proportional-hazards checks are for
   [`coxph()`](https://rdrr.io/pkg/survival/man/coxph.html) fits; brms
   fits are checked with
   [`pp_check()`](https://mc-stan.org/bayesplot/reference/pp_check.html).
-- The SAS comparison covers the frequentist models. The brms results
-  have no outside reference: they are checked against their closed forms
-  per draw, [`integrate()`](https://rdrr.io/r/stats/integrate.html), and
+- The SAS comparison covers the frequentist models. The brms results are
+  checked against their closed forms per draw,
+  [`integrate()`](https://rdrr.io/r/stats/integrate.html), and
   [`survreg()`](https://rdrr.io/pkg/survival/man/survreg.html) within 5%
-  with flat priors. A run of SAS PROC PHREG or LIFEREG with a `BAYES`
-  statement would give one.
+  with flat priors, and against SAS’s own Bayesian fits
+  (`dev/sas/survival-bayes.sas`: LIFEREG and PHREG with a `BAYES`
+  statement, and a PROC MCMC Weibull model with a random institution
+  effect): time ratios within 0.5%, hazard ratios within 1.1%, survival
+  probabilities and medians of the frailty model within 4.5%.
 
 ## References
 

@@ -109,7 +109,12 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
   are dropped, so `df1` is the rank of `ctrmatrix`. With `permlist`,
   also a permutation p-value of the joint Wald F statistic, from the
   same permutations (for Freedman-Lane, the model with all the contrasts
-  zero). The default is `FALSE`.
+  zero). For a Bayesian fit
+  ([`pm_draws`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md)):
+  the posterior region through 0 in place of the F test (`df1`, `d2`,
+  `p.contour`; see
+  [`pm_joint`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)).
+  The default is `FALSE`.
 
 - conf_level:
 

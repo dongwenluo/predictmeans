@@ -4,15 +4,19 @@ the fixed-effect coefficients, columns named as pm_coef() names them, or NULL fo
 none. A class whose pm_draws() gives draws is analysed by the draws in predictmeans and
 contrastmeans: posterior medians, posterior SDs, equal-tailed credible intervals and the probability
 of direction, with no df and no p-values.
-brmsfit (brms) and stanreg (rstanarm) fits have their own methods: the draws of the coefficients of
-the mean, named as the columns of its design. For another Bayesian class write a pm_draws() method, with
+brmsfit (brms), stanreg (rstanarm) and MCMCglmm fits have their own methods: the draws of the
+coefficients of the mean, named as the columns of its design. An MCMCglmm fit keeps no data: give them
+(predictmeans(fit, ..., data = d)) or store them once (fit$data &amp;lt;- d); families gaussian, poisson and
+categorical (two classes), random intercepts; for poisson and categorical the means are at units (the additive overdispersion) = 0, a typical observation, and bias_adjust = TRUE averages over units and the random effects (the mean). For another Bayesian class write a pm_draws() method, with
 pm_coef() (the posterior means), pm_vcov() and pm_basis()."><meta property="og:description" content="The adapter generic for Bayesian model classes (see pm_coef): an S x p matrix of posterior draws of
 the fixed-effect coefficients, columns named as pm_coef() names them, or NULL for a fit that has
 none. A class whose pm_draws() gives draws is analysed by the draws in predictmeans and
 contrastmeans: posterior medians, posterior SDs, equal-tailed credible intervals and the probability
 of direction, with no df and no p-values.
-brmsfit (brms) and stanreg (rstanarm) fits have their own methods: the draws of the coefficients of
-the mean, named as the columns of its design. For another Bayesian class write a pm_draws() method, with
+brmsfit (brms), stanreg (rstanarm) and MCMCglmm fits have their own methods: the draws of the
+coefficients of the mean, named as the columns of its design. An MCMCglmm fit keeps no data: give them
+(predictmeans(fit, ..., data = d)) or store them once (fit$data &amp;lt;- d); families gaussian, poisson and
+categorical (two classes), random intercepts; for poisson and categorical the means are at units (the additive overdispersion) = 0, a typical observation, and bias_adjust = TRUE averages over units and the random effects (the mean). For another Bayesian class write a pm_draws() method, with
 pm_coef() (the posterior means), pm_vcov() and pm_basis()."><meta property="og:image" content="https://dongwenluo.github.io/predictmeans/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -81,8 +85,10 @@ the fixed-effect coefficients, columns named as <code><a href="pm_coef.html">pm_
 none. A class whose <code>pm_draws()</code> gives draws is analysed by the draws in <code><a href="predictmeans.html">predictmeans</a></code> and
 <code><a href="contrastmeans.html">contrastmeans</a></code>: posterior medians, posterior SDs, equal-tailed credible intervals and the probability
 of direction, with no df and no p-values.</p>
-<p><code>brmsfit</code> (brms) and <code>stanreg</code> (rstanarm) fits have their own methods: the draws of the coefficients of
-the mean, named as the columns of its design. For another Bayesian class write a <code>pm_draws()</code> method, with
+<p><code>brmsfit</code> (brms), <code>stanreg</code> (rstanarm) and <code>MCMCglmm</code> fits have their own methods: the draws of the
+coefficients of the mean, named as the columns of its design. An MCMCglmm fit keeps no data: give them
+(<code>predictmeans(fit, ..., data = d)</code>) or store them once (<code>fit$data &lt;- d</code>); families gaussian, poisson and
+categorical (two classes), random intercepts; for poisson and categorical the means are at <code>units</code> (the additive overdispersion) = 0, a typical observation, and <code>bias_adjust = TRUE</code> averages over <code>units</code> and the random effects (the mean). For another Bayesian class write a <code>pm_draws()</code> method, with
 <code><a href="pm_coef.html">pm_coef()</a></code> (the posterior means), <code><a href="pm_coef.html">pm_vcov()</a></code> and <code><a href="pm_coef.html">pm_basis()</a></code>.</p>
     </div>
 
@@ -103,6 +109,9 @@ the mean, named as the columns of its design. For another Bayesian class write a
 <span><span class="fu">pm_draws</span><span class="op">(</span><span class="va">model</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'stanreg'</span></span>
+<span><span class="fu">pm_draws</span><span class="op">(</span><span class="va">model</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'MCMCglmm'</span></span>
 <span><span class="fu">pm_draws</span><span class="op">(</span><span class="va">model</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -138,26 +147,47 @@ the mean, named as the columns of its design. For another Bayesian class write a
 <li><p>brms <code>weibull()</code>, <code>exponential()</code> and <code>lognormal()</code> with <code>cens()</code>: time ratios, hazard
   ratios exp(-k d) per draw (Weibull, exponential), and <code><a href="survmeans.html">survmeans()</a></code> curves and medians, of a typical
   cluster or averaged over the random effects (<code>marginal = TRUE</code>).</p></li>
+<li><p>brms <code>cox()</code>: hazard ratios per draw (means relative to the data's average linear predictor, as for
+  <code>coxph()</code>), and survival curves from its spline baseline hazard (<code><a href="survmeans.html">survmeans()</a></code>; NA beyond the
+  spline's range). Zero-inflated and hurdle families: the mean of the count (or non-zero) part, and with
+  <code>mean_type = "overall"</code> the overall mean per draw ((1 - zi) mu; (1 - hu) E(y | y &gt; 0); per trial for
+  <code>zero_inflated_binomial</code>) at each cell, averaged over the cells on the response scale, and the pairs as
+  ratios of overall means (pd, bands and letters on their log); a zi or hu modelled by predictors enters each cell
+  (its variables not in the mean: over their levels, equally), and <code>bias_adjust = TRUE</code> integrates over the
+  random effects of mu and of zi / hu (not when the two are correlated). <code>cumulative()</code>, <code>sratio()</code>, <code>cratio()</code> and <code>acat()</code>
+  (logit): latent means x'b - mean(thresholds) (cumulative logit: odds ratios of a higher class), and with
+  <code>mean_type = "prob"</code> or <code>"mean_class"</code> the class probabilities or the mean class per draw, each
+  cell's probabilities averaged over the cells of the mean (as <code>posterior_epred()</code> averaged over the other
+  factors, and as for <code>clm</code> fits).</p></li>
+<li><p><code><a href="pm_joint.html">pm_joint()</a></code> and <code>contrastmeans(joint = TRUE)</code>: the posterior region through 0 of several
+  contrasts (<code>d2</code>, the Mahalanobis distance of 0 from the posterior, and <code>p.contour</code> = (b + 1) / (S + 1),
+  b of the S draws at least as far from the posterior mean; Box and Tiao's contour probability), in place of the F
+  test.</p></li>
+<li><p>Random intercepts and slopes in <code>bias_adjust</code>, <code><a href="R2_model.html">R2_model()</a></code> and <code>survmeans(marginal =
+  TRUE)</code>: the variance at a row is z' Sigma z for each draw (z the row's values of the random-effect terms).</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="what-is-not-done-it-stops-with-a-message-">What is not done (it stops with a message)<a class="anchor" aria-label="anchor" href="#what-is-not-done-it-stops-with-a-message-"></a></h2>
 
 
-<ul><li><p><code><a href="pm_joint.html">pm_joint()</a></code>, <code><a href="df_term.html">df_term()</a></code>, <code><a href="permmodels.html">permmodels()</a></code>,
+<ul><li><p><code><a href="df_term.html">df_term()</a></code>, <code><a href="permmodels.html">permmodels()</a></code>,
   <code><a href="permlmer.html">permlmer()</a></code>, <code><a href="bootmodels.html">bootmodels()</a></code>, <code><a href="CookD.html">CookD()</a></code>, <code><a href="se_ranef.html">se_ranef()</a></code>, <code><a href="heritability.html">heritability()</a></code>,
-  <code><a href="residvariogram.html">residvariogram()</a></code>, <code><a href="semipred.html">semipred()</a></code>, joint F tests (<code>contrastmeans(joint = TRUE)</code>, the test of
-  equal curves of <code>covariatemeans(contr = )</code>), <code>varcomp(test = TRUE)</code>,
+  <code><a href="residvariogram.html">residvariogram()</a></code>, <code><a href="semipred.html">semipred()</a></code>, the test of equal curves of <code>covariatemeans(contr = )</code>,
+  <code>varcomp(test = TRUE)</code>,
   <code>permlist</code>.</p></li>
 <li><p>brms: families other than gaussian, student, skew_normal, binomial, bernoulli, beta_binomial, poisson,
-  negbinomial, geometric, gamma, inverse.gaussian, beta, lognormal, weibull and exponential (so no zero-inflated,
-  hurdle, ordinal, categorical, mixture or <code>cox()</code> models); multivariate and non-linear formulas; smooths,
+  negbinomial, geometric, gamma, inverse.gaussian, beta, lognormal, weibull, exponential, cox, cumulative, the
+  zero-inflated poisson, negbinomial, binomial and beta, the hurdle poisson, negbinomial, lognormal and gamma, and
+  sratio, cratio, acat (so no categorical, multinomial, mixture or zero-one-inflated models); ordinal models with a
+  modelled disc or thresholds that are not flexible; multivariate and non-linear formulas; smooths,
   Gaussian processes, <code>mo()</code>, <code>me()</code>, <code>mi()</code>, category-specific and autocorrelation terms, offsets.
   A modelled <code>sigma</code> or <code>shape</code> leaves the means of <code>mu</code> as they are, but survival curves and hazard
   ratios need one shape or sigma for all rows.</p></li>
 <li><p>rstanarm: models other than <code>stan_glm()</code>, <code>stan_glmer()</code>, <code>stan_lmer()</code>, <code>stan_lm()</code>,
-  <code>stan_glm.nb()</code>, <code>stan_glmer.nb()</code> and <code>stan_aov()</code>.</p></li>
-<li><p><code>bias_adjust</code>, <code><a href="R2_model.html">R2_model()</a></code> and <code>survmeans(marginal = TRUE)</code> with random slopes (random
-  intercepts only); <code><a href="R2_model.html">R2_model()</a></code> for families other than gaussian and binomial.</p></li>
+  <code>stan_glm.nb()</code>, <code>stan_glmer.nb()</code> and <code>stan_aov()</code>. MCMCglmm: other families, several
+  responses, us() / idh() random structures; <code><a href="R2_model.html">R2_model()</a></code> of non-gaussian MCMCglmm fits.</p></li>
+<li><p>A random slope whose variable is not a column of the fixed-effect design (its value at the means is not
+  known); <code><a href="R2_model.html">R2_model()</a></code> for families other than gaussian and binomial.</p></li>
 <li><p>Model checks of the data (posterior predictive checks): use <code>pp_check()</code> of brms or rstanarm.</p></li>
 </ul></div>
     <div class="section level2">
@@ -169,12 +199,17 @@ the mean, named as the columns of its design. For another Bayesian class write a
 back-transformed quantity and the back-transformation of the median differ in the last digits. Their Monte Carlo
 error is that of the draws: the advice says when the draws have not converged (Rhat above 1.01, bulk or tail
 effective sample size below 400) or are too few for the limits (fewer than 1,000). Checked against emmeans'
-draws, bayestestR, brms' <code><a href="https://rdrr.io/pkg/nlme/man/VarCorr.html" class="external-link">VarCorr()</a></code> and <code><a href="https://rdrr.io/r/stats/integrate.html" class="external-link">integrate()</a></code> (<code>tests/testthat/test-bayes.R</code>). Two
-results have no outside reference: Nakagawa's R2 of each draw (checked by hand from the draws, and against
-<code><a href="R2_model.html">R2_model()</a></code> of <code>lmer</code> within 5% with weak priors) and the survival quantities of brms fits (checked
-against their closed forms per draw, against <code><a href="https://rdrr.io/r/stats/integrate.html" class="external-link">integrate()</a></code> for the marginal curves, and against
-<code>survreg()</code> within 5% with flat priors); a check against SAS PROC PHREG / LIFEREG with a BAYES statement
-would be an outside reference.</p>
+draws, bayestestR, brms' <code><a href="https://rdrr.io/pkg/nlme/man/VarCorr.html" class="external-link">VarCorr()</a></code> and <code>posterior_epred()</code> (overall means of zero-inflated and hurdle
+models and class probabilities of ordinal ones, averaged over the other factors), <code><a href="https://rdrr.io/r/stats/integrate.html" class="external-link">integrate()</a></code>
+(<code>tests/testthat/test-bayes.R</code>).
+Nakagawa's R2 of each draw equals <code><a href="https://easystats.github.io/performance/reference/r2_nakagawa.html" class="external-link">performance::r2_nakagawa()</a></code> of a glmmTMB fit held at the draw's parameter
+values (gaussian with random slopes, Bernoulli); for an aggregated binomial response (<code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind()</a></code>) performance
+uses another observation-level variance, where predictmeans uses the latent pi^2/3. The survival quantities of brms
+fits are checked against their closed forms per draw, <code><a href="https://rdrr.io/r/stats/integrate.html" class="external-link">integrate()</a></code> for the marginal curves, and
+<code>survreg()</code> within 5% with flat priors, and against SAS's own Bayesian fits of the same data (LIFEREG and
+PHREG with a BAYES statement, PROC MCMC with a random institution effect; <code>dev/sas/survival-bayes.sas</code>): time
+ratios within 0.5%, hazard ratios within 1.1%, survival probabilities and medians of the frailty model within
+4.5% (different samplers and priors).</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

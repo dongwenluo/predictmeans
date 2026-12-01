@@ -132,6 +132,21 @@ equal SAS's.
 gives a slightly different Kenward-Roger test (the unscaled F with its
 own df).
 
+## Bayesian fits
+
+For `brmsfit` and `stanreg` fits (see
+[`pm_draws`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md))
+there is no F test: each set of contrasts gets the posterior region
+through 0. `d2` is the Mahalanobis distance of 0 from the posterior mean
+of the contrasts (in their posterior covariance) and `p.contour` =
+(b + 1) / (S + 1), b of the S draws at least as far from the posterior
+mean as 0 (Box and Tiao's contour probability; at least 1 / (S + 1)):
+small when 0 lies outside most of the posterior. For a normal linear
+model with flat priors it is close to the p-value of the F test (`d2`
+near `df1` times the F ratio; the posterior of the contrasts is then
+multivariate t), and with much data to that of the Wald test; it is not
+a frequentist p-value.
+
 ## References
 
 Kenward, M. G. and Roger, J. H. (1997), Small sample inference for fixed

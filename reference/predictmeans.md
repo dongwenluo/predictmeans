@@ -495,9 +495,10 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
   probability of each class at each mean, `"mean_class"` the expected
   class \\\sum_j j P(Y = j)\\ (classes taken as equally spaced), each
   with delta-method SEs and limits (on the logit scale, so they stay
-  within 0 to 1 and 1 to J). Means over other factors are averaged on
-  the latent scale and then transformed; emmeans averages the
-  probabilities instead (the same for the cells of the model).
+  within 0 to 1 and 1 to J). For a mean over other factors, the
+  probabilities of each cell are averaged over the cells with the means'
+  weights (as emmeans' `mode = "prob"` and `"mean.class"`). The latent
+  means themselves are averaged on the latent scale.
 
   Fits without a single latent scale,
   [`nnet::multinom`](https://rdrr.io/pkg/nnet/man/multinom.html),

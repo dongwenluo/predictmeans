@@ -459,7 +459,8 @@ shows 1.1.1 and 2.0 code side by side.
   `mode = "latent"`), pairs as log odds ratios of a higher class, z
   tests; `mean_type = "prob"` adds the class probabilities at each mean
   and `mean_type = "mean_class"` the expected class, with delta-method
-  SEs. Also
+  SEs (over other factors: each cell’s probabilities averaged, as
+  emmeans). Also
   [`ordinal::clmm()`](https://rdrr.io/pkg/ordinal/man/clmm.html) fits,
   for a typical subject (random effects at 0), with the inner-outer df
   of GLMMs (z tests rejected 11% of true nulls at 5% with 6 clusters).
@@ -938,15 +939,27 @@ shows 1.1.1 and 2.0 code side by side.
   [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
   (curves and their differences) and
   [`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md)
-  work on them too. brms Weibull, log-normal and exponential models:
-  time and hazard ratios per draw, and
+  work on them too;
+  [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
+  gives the joint posterior region through 0 (contour probability
+  (b + 1) / (S + 1)). brms
+  [`cox()`](https://paulbuerkner.com/brms/reference/brmsfamily.html),
+  [`cumulative()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
+  (class probabilities with `mean_type = "prob"`), zero-inflated and
+  hurdle families (overall means with `mean_type = "overall"`: the
+  response averaged over the cells, as brms’
+  [`posterior_epred()`](https://mc-stan.org/rstantools/reference/posterior_epred.html),
+  and their ratios); random slopes in `bias_adjust`,
+  [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
+  and marginal survival curves. brms Weibull, log-normal and exponential
+  models: time and hazard ratios per draw, and
   [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
   curves (`marginal = TRUE`: averaged over the random effects).
   [`pm_draws()`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md)
   is the adapter generic for other Bayesian classes. Checked against
-  emmeans’ draws, bayestestR, brms and
-  [`survreg()`](https://rdrr.io/pkg/survival/man/survreg.html); new
-  article.
+  emmeans’ draws, bayestestR, brms,
+  [`survreg()`](https://rdrr.io/pkg/survival/man/survreg.html) and SAS’s
+  Bayesian LIFEREG, PHREG and MCMC fits; new article.
 - New article “Survival analysis of a clinical study”: Cox models and
   their checks, hazard ratios, forest plot and survival curves, ties,
   strata and robust SEs, frailty models and
