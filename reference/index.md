@@ -9,6 +9,9 @@ comparisons; contrasts, joint tests and slopes.
   : Predicted Means of a Linear Model
 - [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
   : Predicted Means of a Linear Model with Covariate Variable(s)
+- [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
+  [`autoplot(`*`<pm_survmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
+  : Survival Curves and Median Survival Times for the Levels of a Term
 - [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
   : Linear Contrast Tests for a Linear Model
 - [`specify_contrast()`](https://dongwenluo.github.io/predictmeans/reference/specify_contrast.md)

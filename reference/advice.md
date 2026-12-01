@@ -64,6 +64,7 @@ A data frame with columns `id` (stable, listed below), `level`
 | `many_tests_unadjusted` | predictmeans, contrastmeans | 6 or more requested tests with `adj = "none"` |
 | `singular_fit` | predictmeans, contrastmeans, R2_model, semireg | a variance at zero or a correlation at +-1 |
 | `mmrm_kr_parametrisation` | predictmeans, contrastmeans, covariatemeans, pm_slopes | the SEs use mmrm's default `vcov = "Kenward-Roger"`, which differs from SAS DDFM=KR; `"Kenward-Roger-Linear"` equals it |
+| `survival_model` | predictmeans, contrastmeans, covariatemeans, pm_slopes | a Cox model with robust SEs by cluster (population-averaged hazard ratios) or a frailty / random effect (conditional ones) |
 | `foreign_basis` | predictmeans, contrastmeans, covariatemeans, pm_slopes | a model class without an adapter in predictmeans, handled through emmeans or marginaleffects ([`?pm_coef`](https://dongwenluo.github.io/predictmeans/reference/pm_coef.md)) |
 | `anova_unbalanced_typeI`, `_typeII`, `_typeIII` | anova | unbalanced data: what the type tests |
 | `anova_nested_in_data` | anova | a factor nested in another in the data, without the nesting in the model |

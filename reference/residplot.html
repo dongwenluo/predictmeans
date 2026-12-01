@@ -3,11 +3,17 @@
 aov (also with Error() strata), glm, gls, lme, lmer, glmer,
 glmmTMB, mgcv::gam, semireg fits, and other classes with fitted() and
 residuals() methods. With interactive = TRUE they are shown with plotly: hovering a point gives
-its row of the data."><meta property="og:description" content="Four diagnostic plots, drawn with ggplot2, for any model that predictmeans handles: lm,
+its row of the data. Survival fits (survival::coxph, survreg) get their own two plots: deviance residuals against the
+linear predictor, and for a Cox model the proportional-hazards check of survival::cox.zph() (scaled
+Schoenfeld residuals against time, a panel per coefficient), for survreg the Cox-Snell plot (the
+cumulative hazard of the residuals follows the 45-degree line when the distribution fits)."><meta property="og:description" content="Four diagnostic plots, drawn with ggplot2, for any model that predictmeans handles: lm,
 aov (also with Error() strata), glm, gls, lme, lmer, glmer,
 glmmTMB, mgcv::gam, semireg fits, and other classes with fitted() and
 residuals() methods. With interactive = TRUE they are shown with plotly: hovering a point gives
-its row of the data."><meta property="og:image" content="https://dongwenluo.github.io/predictmeans/logo.png"></head><body>
+its row of the data. Survival fits (survival::coxph, survreg) get their own two plots: deviance residuals against the
+linear predictor, and for a Cox model the proportional-hazards check of survival::cox.zph() (scaled
+Schoenfeld residuals against time, a panel per coefficient), for survreg the Cox-Snell plot (the
+cumulative hazard of the residuals follows the 45-degree line when the distribution fits)."><meta property="og:image" content="https://dongwenluo.github.io/predictmeans/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -72,7 +78,10 @@ its row of the data."><meta property="og:image" content="https://dongwenluo.gith
 <code>aov</code> (also with <code>Error()</code> strata), <code>glm</code>, <code>gls</code>, <code>lme</code>, <code>lmer</code>, <code>glmer</code>,
 <code>glmmTMB</code>, <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">mgcv::gam</a></code>, <code><a href="semireg.html">semireg</a></code> fits, and other classes with <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code> and
 <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code> methods. With <code>interactive = TRUE</code> they are shown with <span class="pkg">plotly</span>: hovering a point gives
-its row of the data.</p>
+its row of the data. Survival fits (<code><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">survival::coxph</a></code>, <code>survreg</code>) get their own two plots: deviance residuals against the
+linear predictor, and for a Cox model the proportional-hazards check of <code><a href="https://rdrr.io/pkg/survival/man/cox.zph.html" class="external-link">survival::cox.zph()</a></code> (scaled
+Schoenfeld residuals against time, a panel per coefficient), for <code>survreg</code> the Cox-Snell plot (the
+cumulative hazard of the residuals follows the 45-degree line when the distribution fits).</p>
     </div>
 
     <div class="section level2">

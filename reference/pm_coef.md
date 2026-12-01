@@ -161,16 +161,21 @@ method so that the data can be found.
 
 `mmrm` (df from the fit:
 [`mmrm::df_1d()`](https://openpharma.github.io/mmrm/latest-tag/reference/df_1d.html),
-`df_md()`) and `betareg` (the mean model, z tests) have adapters in
+`df_md()`), `betareg` (the mean model, z tests) and the survival models
+[`survival::coxph`](https://rdrr.io/pkg/survival/man/coxph.html) (with
+strata, `cluster =` and `frailty()`),
+[`coxme::coxme`](https://rdrr.io/pkg/coxme/man/coxme.html) and
+[`survival::survreg`](https://rdrr.io/pkg/survival/man/survreg.html) (z
+tests; checked against SAS PHREG and LIFEREG) have adapters in
 predictmeans; [`MASS::glm.nb`](https://rdrr.io/pkg/MASS/man/glm.nb.html)
 works as a `glm`. For a class that predictmeans has no code for and that
 has no methods for these generics, the means functions take the linear
 basis from another package, chosen once in this order:
 
 1.  emmeans, when it supports the class (`emm_basis()`; for example
-    `rq`, `survreg`, `coxph`, `gee`): its design rows for predictmeans'
-    own grid, coefficients, covariance, df of each mean and contrast,
-    and link. A basis that is not linear in the coefficients (emmeans'
+    `rq`, `gee`, `geeglm`): its design rows for predictmeans' own grid,
+    coefficients, covariance, df of each mean and contrast, and link. A
+    basis that is not linear in the coefficients (emmeans'
     response-scale modes, e.g. of `zeroinfl`), a multivariate basis
     (`rq` with several `tau`) and fits summarised by posterior draws
     (`brmsfit`, `MCMCglmm`) stop with a message. A joint F test takes

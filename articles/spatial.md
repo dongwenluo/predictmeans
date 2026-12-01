@@ -7,23 +7,28 @@ library(nlme)
 library(ggplot2)
 ```
 
-Plots next to each other in a field are often more alike than plots far
-apart. A model that ignores this gives standard errors that are wrong.
-This article checks a trial for it with
-[`residvariogram()`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md),
-then fits the two usual spatial models: a separable AR1 x AR1
-correlation
-([`corAR1xAR1()`](https://dongwenluo.github.io/predictmeans/reference/corAR1xAR1.md))
-and a smooth trend over the field (`t2(row, col)` in
-[`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)).
-A simulated trial with a known truth then compares them with a model
-that has both
-([`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
-with a `propto()` term).
+Neighbouring plots in a field are usually more alike than plots far
+apart. A model that ignores this gives wrong standard errors and less
+precise variety comparisons. This article works through one trial:
 
-The Slate Hall Farm trial (Genstat’s REML Guide, chapter 3): 25 wheat
-varieties in 6 replicates, 150 plots on a grid of 10 field rows by 15
-field columns.
+1.  check the block analysis for spatial correlation with a residual
+    variogram
+    ([`residvariogram()`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md));
+2.  fit an AR1 x AR1 correlation over the field
+    ([`corAR1xAR1()`](https://dongwenluo.github.io/predictmeans/reference/corAR1xAR1.md));
+3.  compare, by AIC, models that fit the blocking of the design first
+    and then a spatial term (AR1 x AR1 or a smooth surface: SpATS, LVIS,
+    a thin-plate spline in
+    [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)),
+    and look at the best one;
+4.  on a simulated trial with a known truth, compare these models with
+    one that has both a smooth trend and an AR1 x AR1 correlation
+    ([`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+    with a `propto()` term).
+
+The data are the Slate Hall Farm trial (Genstat’s REML Guide, chapter
+3): 25 wheat varieties in 6 replicates, 150 plots on a grid of 10 field
+rows by 15 field columns.
 
 ``` r
 
@@ -34,7 +39,13 @@ d$rowf <- factor(d$fieldrow)
 d$colf <- factor(d$fieldcolumn)
 ```
 
-## 1. The randomized complete block analysis and its variogram
+## 1. The block analysis and its residual variogram
+
+The design is a randomized complete block design, so the first model has
+the replicates and the varieties.
+[`residvariogram()`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md)
+draws the variogram of its residuals against the lag, with an envelope
+from data simulated under the fitted model:
 
 ``` r
 
@@ -51,16 +62,12 @@ advice(v0)$text
 
     ## [1] "Plots next to each other in rows and columns are more alike than the model allows (the variogram is below the envelope at the shortest lag): the standard errors of the means ignore it. Fit a spatial covariance (gls() or lme() with corAR1xAR1(form = ~ row + col)) or a smooth surface t2(row, col) in semireg(), and check its variogram."
 
-``` r
-
-autoplot(v0)
-```
-
-![](spatial_files/figure-html/unnamed-chunk-4-1.png)
-
-The variogram is below its envelope at the shortest lags: neighbouring
+At the shortest lags the variogram is below its envelope: neighbouring
 plots are more alike than the block model allows, and the advice says
-what to fit.
+what to fit. (`v0` keeps the variogram: `print(v0)` gives the test and
+the short lags, `autoplot(v0)` draws it again,
+`autoplot(v0, type = "surface")` as a surface over the row and column
+lags.)
 
 ## 2. AR1 x AR1 over the field
 
@@ -92,30 +99,25 @@ anova(fA, fB)
     ## fA     1 28 535.0870 614.2798 -239.5435                        
     ## fB     2 29 530.0874 612.1085 -236.0437 1 vs 2 6.999567  0.0082
 
-The nugget (an independent plot error besides the AR1 x AR1 part)
-improves the fit (REML deviance 7.0 lower). Its variogram stays inside
-the envelope:
+Both correlations are high (0.68 between rows, 0.84 between columns,
+with the nugget). The nugget, an independent plot error beside the AR1 x
+AR1 part, improves the fit: the REML deviance is 7.0 lower for one more
+parameter. The residual variogram of this model stays inside its
+envelope:
 
 ``` r
 
 vB <- residvariogram(fB, row = "fieldrow", col = "fieldcolumn", data = d, nsim = 39)
 ```
 
-![](spatial_files/figure-html/unnamed-chunk-6-1.png)
+![](spatial_files/figure-html/unnamed-chunk-5-1.png)
 
 ``` r
 
-advice(vB)$text
+advice(vB)$text            # empty: nothing is flagged
 ```
 
     ## character(0)
-
-``` r
-
-autoplot(vB)
-```
-
-![](spatial_files/figure-html/unnamed-chunk-6-2.png)
 
 The variety means and their comparisons, with Kenward-Roger df:
 
@@ -141,11 +143,11 @@ summary(pB$pairs$std.error)
     ##    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
     ##  0.5791  0.6071  0.6180  0.6169  0.6250  0.6517
 
-A single mean has a large SE with few df (about 1.0 on 4.6 df here):
-with strong correlation along the field (phi 0.84 between columns) the
-field’s overall level is poorly known. Comparisons do not depend on it,
-and their SEDs (mean 0.62) are much smaller than those of the block
-analysis (1.07, below).
+A single mean has a large SE on few df (about 1.0 on 4.6 df here): with
+correlation this strong, the overall level of the field is poorly known.
+Comparisons between varieties do not depend on that level, and their
+SEDs (mean 0.62) are much smaller than those of the block analysis
+(1.08, section 3).
 
 Replicates can be added as random effects. In
 [`lme()`](https://rdrr.io/pkg/nlme/man/lme.html) a correlation acts only
@@ -164,8 +166,8 @@ VarCorr(fD)[1:2, ]
     ## rep1 "2.398791e-08" "0.0001548803"
     ## rep2 "2.398791e-08" "0.0001548803"
 
-Here the replicate variance is estimated as 0 (Genstat, which allows
-negative components, gives -0.078), so the model is the same as `fB`.
+The replicate variance is estimated as 0 (Genstat, which allows negative
+components, gives -0.078), so this model is the same as `fB`.
 
 Several trials are analysed together with `form = ~ row + col | trial`
 (the same phi in every trial), or with `by_group = TRUE` a phi pair for
@@ -185,10 +187,10 @@ the tests), with the means of all trials in one table.
 ## 3. Blocking first, then a spatial surface: choosing the model by AIC
 
 Williams (2026) recommends fitting the blocking of the design first and
-spatial terms as an enhancement (Piepho et al. 2015): without the
-blocks, field trend shows up as a spatial correlation close to 1. He
-compares by AIC a model with the blocks only, AR1 x AR1, the P-spline
-ANOVA of SpATS (`bs = "pspline2d"`; second differences,
+adding a spatial term only as an enhancement (Piepho et al. 2015):
+without the blocks, the field trend appears as a spatial correlation
+close to 1. He compares by AIC a model with the blocks only, AR1 x AR1,
+the P-spline ANOVA of SpATS (`bs = "pspline2d"`; second differences,
 Rodríguez-Álvarez et al. 2018), the linear variance plus interaction
 splines of LVIS (`bs = "lvis"`; first differences, Piepho et al. 2022)
 and a thin-plate spline, each with and without the blocks.
@@ -255,22 +257,24 @@ about 5 units, SpATS and the thin-plate spline by 18 and 31. There is no
 single best spatial model for every trial; the comparison is made on
 each one.
 
-The best model by AIC, the thin-plate spline with the blocks: its
-residual variogram stays inside the envelope, and
-[`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
-gives the fitted trend over the field (the varieties averaged), drawn by
-[`plot()`](https://rdrr.io/r/graphics/plot.default.html) (or
-[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html))
-as filled contours with the plots marked, and as a 3-D surface (a plotly
-widget, `type = "3d"`; it can be turned with the mouse):
+The model with the lowest AIC is the thin-plate spline with the blocks.
+Its residual variogram stays inside the envelope:
 
 ``` r
 
 best <- fits$`with blocking`$`thin plate`
-autoplot(residvariogram(best, row = "fieldrow", col = "fieldcolumn", data = d, nsim = 39))
+vBest <- residvariogram(best, row = "fieldrow", col = "fieldcolumn", data = d, nsim = 39)
 ```
 
-![](spatial_files/figure-html/unnamed-chunk-10-1.png)![](spatial_files/figure-html/unnamed-chunk-10-2.png)
+![](spatial_files/figure-html/unnamed-chunk-9-1.png)
+
+[`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+gives its fitted trend over the field (the varieties averaged).
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) (or
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html))
+draws it as filled contours with the plots marked, and
+`autoplot(type = "3d")` as a 3-D surface (a plotly widget that can be
+turned with the mouse):
 
 ``` r
 
@@ -278,19 +282,20 @@ sBest <- semipred(best, covariate = c("fieldcolumn", "fieldrow"))
 plot(sBest)
 ```
 
-![](spatial_files/figure-html/unnamed-chunk-11-1.png)
+![](spatial_files/figure-html/unnamed-chunk-10-1.png)
 
 ``` r
 
 autoplot(sBest, type = "3d")
 ```
 
-The same models in Genstat agree (see Checks below).
+Genstat gives the same deviances and SEDs for these models (see Checks
+below).
 
 ## 4. A smooth trend plus AR1 x AR1: a simulated trial
 
-A field can have both: a smooth trend over the field and local
-correlation between neighbouring plots. The model is
+A field can have both a smooth trend and local correlation between
+neighbouring plots. The model is then
 
 ``` math
 y = X\beta + \textstyle\sum_k Z_k b_k + u + \varepsilon, \qquad
@@ -298,12 +303,12 @@ y = X\beta + \textstyle\sum_k Z_k b_k + u + \varepsilon, \qquad
 ```
 
 with the varieties in $`X\beta`$, the spline in $`Z_k b_k`$, an AR1 x
-AR1 plot effect $`u`$ and a nugget $`\varepsilon`$. To see how well each
-model does, the yields below are simulated on the Slate Hall layout from
-this model, so the true variety effects are known: a trend
-$`0.8\sin(col/3) + 0.6\cos(row/2)`$, $`\phi_{row} =
-0.6`$, $`\phi_{col} = 0.4`$, $`\sigma_{sp} = 0.7`$ and a nugget SD of
-0.25.
+AR1 plot effect $`u`$ and a nugget $`\varepsilon`$. On real data the
+true variety effects are unknown, so to see how well each model does,
+the yields below are simulated on the Slate Hall layout from this model:
+a trend $`0.8\sin(col/3) + 0.6\cos(row/2)`$, strong correlations
+$`\phi_{row} = 0.84`$ and $`\phi_{col} = 0.9`$, $`\sigma_{sp} = 0.7`$
+and a nugget SD of 0.25.
 
 ``` r
 
@@ -312,20 +317,20 @@ ar1ar1 <- function(phi_row, phi_col)
 set.seed(2026)
 eff <- setNames(rnorm(25, sd = 0.6), levels(d$variety))        # the true variety effects
 d$ysim <- 12 + eff[as.character(d$variety)] + 0.8 * sin(d$fieldcolumn / 3) + 0.6 * cos(d$fieldrow / 2) +
-  0.7 * drop(t(chol(ar1ar1(0.6, 0.4))) %*% rnorm(150)) + rnorm(150, sd = 0.25)
+  0.7 * drop(t(chol(ar1ar1(0.84, 0.9))) %*% rnorm(150)) + rnorm(150, sd = 0.25)
 ```
 
 [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
-fits the spline with an AR1 x AR1 plot effect through glmmTMB’s
+fits the spline together with an AR1 x AR1 plot effect through glmmTMB’s
 `propto()` term: one effect per plot, with covariance
 $`\sigma^2_{sp} C`$ for a given matrix $`C`$. Only the scale
 $`\sigma^2_{sp}`$ is estimated; the two correlations are supplied, here
 those of the [`gls()`](https://rdrr.io/pkg/nlme/man/gls.html) fit of
-section 2. The matrix is built from the plots’ own row and column
-numbers, so a missing plot leaves the right distances between the
-others. Two separate `ar1()` terms would not do: their covariances add,
-and two plots one row and one column apart would get none, where AR1 x
-AR1 gives $`\phi_{row}\phi_{col}`$.
+section 2 on the simulated yields. $`C`$ is built from the plots’ own
+row and column numbers, so a missing plot still leaves the right
+distances between the others. Two separate `ar1()` terms would not do:
+their covariances add, so two plots one row and one column apart would
+get none, where AR1 x AR1 gives $`\phi_{row}\phi_{col}`$.
 
 ``` r
 
@@ -335,7 +340,7 @@ round(phi, 3)
 ```
 
     ## phi_row phi_col  nugget 
-    ##   0.850   0.839   0.105
+    ##   0.913   0.942   0.028
 
 ``` r
 
@@ -347,15 +352,15 @@ fS_sim <- semireg_tmb(ysim ~ variety + s(fieldcolumn, fieldrow, bs = "pspline2d"
                         propto(0 + plot | field, C), data = d)
 ```
 
-(The spline basis is smaller than the default, `nseg = c(6, 4)`:
+(The spline basis is smaller than the default, `nseg = c(6, 4)`, because
 [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
-needs fewer spline columns than plots. The residual variance of the fit
-is the nugget; `dispformula = ~ 0` leaves it out.)
+needs fewer spline columns than plots. The residual variance of this fit
+is the nugget; `dispformula = ~ 0` would leave it out.)
 
-The four models against the truth, on the 300 differences between
-varieties: the error of the estimates (root mean square), the SED each
-model claims, and how many of the 95% limits contain the true
-difference:
+Four models are scored against the truth on the 300 differences between
+varieties: the error of the estimated differences (root mean square),
+the SED the model claims, and the share of 95% limits that contain the
+true difference:
 
 ``` r
 
@@ -372,31 +377,36 @@ round(rbind(blocks = score(lm(ysim ~ rep + variety, data = d)), `AR1 x AR1 + nug
 ```
 
     ##                       error mean_SED coverage      df
-    ## blocks                0.480    0.485    0.957 120.000
-    ## AR1 x AR1 + nugget    0.379    0.267    0.830  86.906
-    ## pspline2d trend       0.384    0.283    0.857 100.959
-    ## pspline2d + AR1 x AR1 0.371    0.266    0.840  97.164
+    ## blocks                0.364    0.453    0.987 120.000
+    ## AR1 x AR1 + nugget    0.188    0.157    0.907  86.801
+    ## pspline2d trend       0.182    0.169    0.930  88.561
+    ## pspline2d + AR1 x AR1 0.185    0.156    0.897  92.569
 
-One trial is one draw. In this one the AR1 x AR1 fit takes part of the
-trend into its correlations (phi 0.85 and 0.84 against the true 0.6 and
-0.4), and the spatial models claim SEDs smaller than their actual error.
-Over 100 simulated trials (`dev/sim-spatial-models.R`) they do not:
+In this trial every spatial model halves the error of the block analysis
+(about 0.19 against 0.36). The AR1 x AR1 fit estimates the correlations
+a little too high (0.91 and 0.94 against the true 0.84 and 0.9), as it
+takes part of the trend into them, and here the spatial models claim
+SEDs somewhat smaller than their actual error. One trial is one draw,
+though. Over 100 simulated trials (`dev/sim-spatial-models.R`) the
+claimed SEDs match the errors:
 
 | model | error of the differences | SED claimed (root mean square) | coverage of 95% limits |
 |----|----|----|----|
-| blocks | 0.462 | 0.470 | 0.955 |
-| AR1 x AR1 + nugget | 0.319 | 0.314 | 0.945 |
-| pspline2d trend | 0.358 | 0.355 | 0.947 |
-| pspline2d + AR1 x AR1 (phi from [`gls()`](https://rdrr.io/pkg/nlme/man/gls.html)) | 0.322 | 0.306 | 0.936 |
+| blocks | 0.364 | 0.378 | 0.959 |
+| AR1 x AR1 + nugget | 0.186 | 0.184 | 0.946 |
+| pspline2d trend | 0.198 | 0.196 | 0.946 |
+| pspline2d + AR1 x AR1 (phi from [`gls()`](https://rdrr.io/pkg/nlme/man/gls.html)) | 0.188 | 0.182 | 0.941 |
 
-Every spatial model is more precise than the block analysis (errors
-0.32-0.36 against 0.46), and the SEDs of each match its error (the Monte
-Carlo SE of each coverage is about 0.004). AR1 x AR1 alone does as well
-as the model with both parts, which here gains nothing; its coverage is
-a little lower (0.936), as expected of SEDs that take the supplied
-correlations as known, though the difference is within about twice its
-Monte Carlo SE. Five of its 99 fits had a Hessian that was not positive
-definite.
+Each spatial model is about twice as precise as the block analysis
+(errors 0.19-0.20 against 0.36), and each model’s SEDs match its error;
+the coverages are within about one Monte Carlo SE (0.004) of 0.95, the
+block analysis being slightly conservative. With correlation this
+strong, AR1 x AR1 alone does as well as the model with both parts, which
+gains nothing. The combined model’s coverage is the lowest (0.941), as
+expected of SEDs that take the supplied correlations as known, though
+the difference is within about two Monte Carlo SEs. In 4 of its 100 fits
+glmmTMB’s Hessian was not positive definite; predictmeans then gives z
+tests and says so in `settings$df_method`.
 
 Two points to keep in mind:
 

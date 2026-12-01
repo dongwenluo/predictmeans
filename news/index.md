@@ -862,12 +862,58 @@ shows 1.1.1 and 2.0 code side by side.
   back-transformed to proportions; equal to emmeans.
   [`MASS::glm.nb`](https://rdrr.io/pkg/MASS/man/glm.nb.html) is tested
   against emmeans too.
+- [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fits with a `propto()` term whose glmmTMB Hessian is not positive
+  definite gave an error in
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  (“infinite or missing values”); they now get z tests, labelled
+  “Satterthwaite not available”.
 - `bias_adjust = TRUE` stops for models without random effects on a link
   scale (`glm`, `betareg`, …): the inverse link already gives the mean.
   Before, `sigma` was applied and the result was labelled a
   bias-adjusted mean.
-- Other model classes without an adapter (e.g. `rq`, `survreg`, `coxph`,
-  `gee`) work in
+- Survival models:
+  [`survival::coxph`](https://rdrr.io/pkg/survival/man/coxph.html) (with
+  strata, `cluster =` robust SEs and
+  [`frailty()`](https://rdrr.io/pkg/survival/man/frailty.html) terms),
+  [`coxme::coxme`](https://rdrr.io/pkg/coxme/man/coxme.html) and
+  [`survival::survreg`](https://rdrr.io/pkg/survival/man/survreg.html),
+  with Wald z tests; equal to SAS PROC PHREG and LIFEREG on the same
+  data. The results say what the numbers are (log hazards relative to
+  the data’s average linear predictor, the same for any coding of the
+  factors, and hazard ratios; median, mean or characteristic survival
+  time for `survreg`); terms that give no mean (`tt()`,
+  [`pspline()`](https://rdrr.io/pkg/survival/man/pspline.html),
+  [`ridge()`](https://rdrr.io/pkg/survival/man/ridge.html), interactions
+  with [`strata()`](https://rdrr.io/pkg/survival/man/strata.html)) stop
+  by name; an advice line says whether hazard ratios are conditional
+  (frailty, random effect) or population-averaged (robust SEs). Before,
+  `survreg` went through emmeans with t tests on the residual df.
+- [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md):
+  survival curves S(t) of each level of a term at a stated covariate
+  pattern (stratified Cox models: the baseline of each stratum; no
+  values past the last follow-up time), with pointwise limits and the
+  median survival time (Cox:
+  [`survfit()`](https://rdrr.io/pkg/survival/man/survfit.html);
+  `survreg`: analytic with the delta method; checked against
+  [`survfit()`](https://rdrr.io/pkg/survival/man/survfit.html),
+  [`predict()`](https://rdrr.io/r/stats/predict.html) and
+  [`psurvreg()`](https://rdrr.io/pkg/survival/man/dsurvreg.html)), drawn
+  by
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
+- `autoplot(type = "pairs")`: a forest plot of the pairwise comparisons
+  for any model, with simultaneous limits when adjusted; ratios (hazard,
+  time, odds ratios, ratios of means) on a log axis. Pairs of Cox models
+  gain `hazard.ratio` columns, of `survreg` `time.ratio`.
+- [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
+  and
+  [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+  of survival fits check what applies: deviance residuals, proportional
+  hazards ([`cox.zph()`](https://rdrr.io/pkg/survival/man/cox.zph.html),
+  a test per term and global, scaled Schoenfeld plots) for Cox models, a
+  Cox-Snell plot for `survreg`; before, they tested Cox residuals for
+  normality.
+- Other model classes without an adapter (e.g. `rq`, `gee`) work in
   [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
   [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md),
   [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),

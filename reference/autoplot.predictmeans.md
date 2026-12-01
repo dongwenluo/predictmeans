@@ -20,7 +20,7 @@ Titles, labels and font sizes are changed with ggplot2, e.g.
 
 ``` r
 # S3 method for class 'predictmeans'
-autoplot(object, type = c("means", "bar", "ci", "pvalue"),
+autoplot(object, type = c("means", "bar", "ci", "pvalue", "pairs"),
          interval = c("lsd", "sed", "ci", "comparison", "none"),
          scale = c("auto", "model", "response"),
          data = FALSE, x = NULL, group = NULL, panel = NULL,
@@ -53,8 +53,14 @@ print(x, ...)
   square level plot of the adjusted pairwise p-values (the plot of
   [`PMplot`](https://dongwenluo.github.io/predictmeans/reference/PMplot.md);
   with `atvar` the comparisons within each of its levels are blocks down
-  the diagonal), which needs the `pairs` table. (`"response"` of earlier
-  2.0 versions is `type = "ci"` or `scale = "response"`.)
+  the diagonal), which needs the `pairs` table; `"pairs"`: a forest plot
+  of the pairwise comparisons, one row per pair with its limits
+  (simultaneous ones when `adj` gives them) and a reference line; when
+  the differences are log ratios (log or logit link, Cox models,
+  `survreg` on log time) the ratios (ratios of means, odds, hazard or
+  time ratios) are drawn on a log axis (`scale = "model"`: the
+  differences). (`"response"` of earlier 2.0 versions is `type = "ci"`
+  or `scale = "response"`.)
 
 - interval:
 

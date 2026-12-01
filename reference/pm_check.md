@@ -9,7 +9,12 @@ underdispersion, excess zeros, separation); the design (balance and
 empty cells, aliasing, collinearity, few levels of a random effect); and
 the terms (interactions, straight lines). For any model that
 [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
-handles.
+handles. Survival fits (`coxph`, `survreg`) are checked for what applies
+to them: outlying deviance residuals, proportional hazards
+([`survival::cox.zph()`](https://rdrr.io/pkg/survival/man/cox.zph.html),
+per term and global) for Cox models, and the Cox-Snell plot of
+[`residplot`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
+for the distribution of `survreg`; not normality or equal spread.
 
 ## Usage
 

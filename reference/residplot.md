@@ -10,7 +10,14 @@ fits, and other classes with
 [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) and
 [`residuals()`](https://rdrr.io/r/stats/residuals.html) methods. With
 `interactive = TRUE` they are shown with plotly: hovering a point gives
-its row of the data.
+its row of the data. Survival fits
+([`survival::coxph`](https://rdrr.io/pkg/survival/man/coxph.html),
+`survreg`) get their own two plots: deviance residuals against the
+linear predictor, and for a Cox model the proportional-hazards check of
+[`survival::cox.zph()`](https://rdrr.io/pkg/survival/man/cox.zph.html)
+(scaled Schoenfeld residuals against time, a panel per coefficient), for
+`survreg` the Cox-Snell plot (the cumulative hazard of the residuals
+follows the 45-degree line when the distribution fits).
 
 ## Usage
 

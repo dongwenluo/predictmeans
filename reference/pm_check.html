@@ -4,12 +4,16 @@ itself (singular or not converged); the residuals (outliers, influence, normalit
 variance (equal across factor levels, constant with the fitted values); the distribution of generalized models
 (over- and underdispersion, excess zeros, separation); the design (balance and empty cells, aliasing,
 collinearity, few levels of a random effect); and the terms (interactions, straight lines). For any model that
-predictmeans handles."><meta property="og:description" content="A table of checks of a model's assumptions and structure, grouped in sections, with a plain note on each: the fit
+predictmeans handles. Survival fits (coxph, survreg) are checked for what applies to them: outlying deviance
+residuals, proportional hazards (survival::cox.zph(), per term and global) for Cox models, and the
+Cox-Snell plot of residplot for the distribution of survreg; not normality or equal spread."><meta property="og:description" content="A table of checks of a model's assumptions and structure, grouped in sections, with a plain note on each: the fit
 itself (singular or not converged); the residuals (outliers, influence, normality, a transformation); the
 variance (equal across factor levels, constant with the fitted values); the distribution of generalized models
 (over- and underdispersion, excess zeros, separation); the design (balance and empty cells, aliasing,
 collinearity, few levels of a random effect); and the terms (interactions, straight lines). For any model that
-predictmeans handles."><meta property="og:image" content="https://dongwenluo.github.io/predictmeans/logo.png"></head><body>
+predictmeans handles. Survival fits (coxph, survreg) are checked for what applies to them: outlying deviance
+residuals, proportional hazards (survival::cox.zph(), per term and global) for Cox models, and the
+Cox-Snell plot of residplot for the distribution of survreg; not normality or equal spread."><meta property="og:image" content="https://dongwenluo.github.io/predictmeans/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -75,7 +79,9 @@ itself (singular or not converged); the residuals (outliers, influence, normalit
 variance (equal across factor levels, constant with the fitted values); the distribution of generalized models
 (over- and underdispersion, excess zeros, separation); the design (balance and empty cells, aliasing,
 collinearity, few levels of a random effect); and the terms (interactions, straight lines). For any model that
-<code><a href="predictmeans.html">predictmeans</a></code> handles.</p>
+<code><a href="predictmeans.html">predictmeans</a></code> handles. Survival fits (<code>coxph</code>, <code>survreg</code>) are checked for what applies to them: outlying deviance
+residuals, proportional hazards (<code><a href="https://rdrr.io/pkg/survival/man/cox.zph.html" class="external-link">survival::cox.zph()</a></code>, per term and global) for Cox models, and the
+Cox-Snell plot of <code><a href="residplot.html">residplot</a></code> for the distribution of <code>survreg</code>; not normality or equal spread.</p>
     </div>
 
     <div class="section level2">

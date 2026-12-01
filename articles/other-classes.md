@@ -10,8 +10,9 @@ predictmeans has its own code for `lm`, `aov`, `glm` (with
 [`MASS::glm.nb`](https://rdrr.io/pkg/MASS/man/glm.nb.html)), `gls`,
 `lme`, `lmer`, `glmer`, `glmmTMB`, `gam`,
 [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
-fits, the ordinal and categorical models, `mmrm` and `betareg`. For any
-other class, the means functions
+fits, the ordinal and categorical models, `mmrm`, `betareg` and the
+survival models `coxph`, `coxme` and `survreg`. For any other class, the
+means functions
 ([`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
 [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md),
 [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
@@ -22,7 +23,7 @@ take the linear basis from another package, chosen once in this order:
 
 | source | when | what predictmeans takes from it |
 |----|----|----|
-| **emmeans** | emmeans supports the class (`rq`, `survreg`, `coxph`, `gee`, `geeglm`, …) | the design rows for predictmeans’ grid, coefficients, covariance, the df of each mean, contrast and joint test, the link |
+| **emmeans** | emmeans supports the class (`rq`, `gee`, `geeglm`, …) | the design rows for predictmeans’ grid, coefficients, covariance, the df of each mean, contrast and joint test, the link |
 | the default methods | [`coef()`](https://rdrr.io/r/stats/coef.html) and [`vcov()`](https://rdrr.io/r/stats/vcov.html) work and agree | as for any new class ([`?pm_coef`](https://dongwenluo.github.io/predictmeans/reference/pm_coef.md)) |
 | **marginaleffects** | it can set the coefficients and predict on the link scale | the derivatives of those predictions, used only when they are exactly linear in the coefficients |
 
@@ -223,43 +224,166 @@ advice(pm_rq)$text
 
     ## [1] "Class 'rq' has no adapter in predictmeans: the means and SEs use emmeans' linear basis; df: emmeans (one df for all rows)."
 
-## Survival: what the back-transformed values are
+## Survival models: what the numbers are
 
-For a Weibull `survreg` fit the means are of the linear predictor (log
-time); back-transformed they are the scale of the time distribution, not
-its mean. For `coxph` there is no intercept, so the back-transformed
-values are hazards relative to the baseline (all covariates at 0, first
-factor levels). predictmeans names them so and never calls them means.
+`coxph` (with strata, `cluster =` and
+[`frailty()`](https://rdrr.io/pkg/survival/man/frailty.html) terms),
+`coxme` and `survreg` have their own code, with Wald z tests as SAS PROC
+PHREG and LIFEREG; the results equal SAS on the same data
+(`tests/testthat/test-survival.R`).
+
+- A Cox model has no intercept, so its means are log hazards relative to
+  the data’s average linear predictor (the same whatever the coding of
+  the factors); their differences are log hazard ratios.
+  Back-transformed they are relative hazards. With a frailty
+  ([`frailty()`](https://rdrr.io/pkg/survival/man/frailty.html)) or a
+  random effect (`coxme`), the hazard ratios are conditional on it (a
+  typical cluster); with `cluster =`, the SEs are robust and the hazard
+  ratios population-averaged. The advice line says which.
+- Terms that give no mean (`tt()`,
+  [`pspline()`](https://rdrr.io/pkg/survival/man/pspline.html),
+  [`ridge()`](https://rdrr.io/pkg/survival/man/ridge.html), an
+  interaction with
+  [`strata()`](https://rdrr.io/pkg/survival/man/strata.html),
+  `frailty(sparse = FALSE)`) stop with a message that names their
+  coefficients.
+- A `survreg` fit’s means are on the log-time scale; back-transformed
+  they are the median survival time (log-normal, log-logistic), the mean
+  survival time (exponential) or the characteristic time at which 63%
+  have had the event (Weibull). Their differences are log time ratios.
 
 ``` r
 
 library(survival)
-lung2 <- na.omit(lung[, c("time", "status", "ph.ecog", "age")])
+lung2 <- na.omit(lung[, c("time", "status", "ph.ecog", "sex", "age", "inst")])
 lung2$ecog <- factor(lung2$ph.ecog)
-lung2$age_c <- lung2$age - 60                    # the baseline: a patient of 60
-pm_cox <- predictmeans(coxph(Surv(time, status) ~ ecog + age_c, data = lung2), "ecog")
-pm_cox$means[, c("ecog", "estimate", "response")]
+lung2$sex <- factor(lung2$sex)
+lung2$age_c <- lung2$age - 60                    # age in years from 60
+pm_cox <- predictmeans(coxph(Surv(time, status) ~ ecog + age_c, data = lung2), "ecog", pairwise = TRUE)
+pm_cox$pairs[, c("level1", "level2", "estimate", "std.error", "p.value")]   # log hazard ratios
 ```
 
-    ##   ecog   estimate response
-    ## 1    0 0.02652468 1.026880
-    ## 2    1 0.38524714 1.469978
-    ## 3    2 0.88332556 2.418931
-    ## 4    3 2.13385581 8.447376
+    ##   level1 level2   estimate std.error      p.value
+    ## 1      0      1 -0.3579785 0.1988484 0.0718198379
+    ## 2      0      2 -0.8607155 0.2313546 0.0001989626
+    ## 3      1      2 -0.5027370 0.1934471 0.0093540666
+    ## 4      0      3 -2.0996013 1.0292446 0.0413558943
+    ## 5      1      3 -1.7416229 1.0201821 0.0877907112
+    ## 6      2      3 -1.2388859 1.0219774 0.2254190352
 
 ``` r
 
 pm_cox$settings$back_transform$estimate
 ```
 
-    ## [1] "hazard relative to the baseline (covariates at 0, first levels)"
+    ## [1] "hazard relative to the data's average linear predictor"
 
 ``` r
 
-predictmeans(survreg(Surv(time, status) ~ ecog + age_c, data = lung2), "ecog")$settings$back_transform$estimate
+pm_rob <- predictmeans(coxph(Surv(time, status) ~ ecog + age_c, data = lung2, cluster = inst), "ecog")
+advice(pm_rob)$text
 ```
 
-    ## [1] "inverse link of the linear predictor (the class's own quantity, not always a mean)"
+    ## [1] "SEs are robust (sandwich) by inst: hazard ratios are population-averaged; the model-based SEs would ignore the clustering."
+
+``` r
+
+pm_aft <- predictmeans(survreg(Surv(time, status) ~ ecog + age_c, data = lung2, dist = "lognormal"), "ecog")
+pm_aft$means[, c("ecog", "estimate", "response", "response.conf.low", "response.conf.high")]
+```
+
+    ##   ecog estimate response response.conf.low response.conf.high
+    ## 1    0 5.934764 377.9508         283.16775           504.4599
+    ## 2    1 5.735281 309.6000         251.83139           380.6204
+    ## 3    2 5.220521 185.0305         136.33065           251.1269
+    ## 4    3 4.932399 138.7119          17.70219          1086.9273
+
+``` r
+
+pm_aft$settings$back_transform$estimate
+```
+
+    ## [1] "median survival time"
+
+The hazard ratios of all pairs, with Tukey-adjusted simultaneous limits
+(filled points: significant after the adjustment):
+
+``` r
+
+pm_hr <- predictmeans(coxph(Surv(time, status) ~ ecog + sex + age_c, data = lung2), "ecog", pairwise = TRUE,
+                      adj = "tukey")
+autoplot(pm_hr, type = "pairs")
+```
+
+![](other-classes_files/figure-html/unnamed-chunk-10-1.png)
+
+Survival curves of the ecog levels for women of average age
+([`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md);
+a curve averaged over sexes would have no exact limits, so the pattern
+is stated), with their median survival times. In a stratified Cox model
+each curve uses the baseline hazard of its stratum; the curves stop at
+the last follow-up time.
+
+``` r
+
+sm <- survmeans(coxph(Surv(time, status) ~ ecog + sex + age_c, data = lung2), "ecog", at = list(sex = "2"))
+sm$medians
+```
+
+    ##   ecog median conf.low conf.high
+    ## 1    0    567      433       814
+    ## 2    1    426      340       567
+    ## 3    2    286      212       394
+    ## 4    3    147       60        NA
+
+``` r
+
+autoplot(sm)
+```
+
+![](other-classes_files/figure-html/unnamed-chunk-11-1.png)
+
+Checks of the model:
+[`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+tests proportional hazards
+([`cox.zph()`](https://rdrr.io/pkg/survival/man/cox.zph.html)), and
+[`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
+draws the deviance residuals and the scaled Schoenfeld residuals against
+time (a flat line: a hazard ratio constant in time):
+
+``` r
+
+fit_cox <- coxph(Surv(time, status) ~ ecog + sex + age_c, data = lung2)
+pm_check(fit_cox)
+```
+
+    ## Checks of a coxph model (226 observations)
+    ## 
+    ## Fit
+    ##   OK Fit                                 no warnings                           
+    ## 
+    ## Residuals
+    ##   !  Outliers (|deviance residual| > 3)  1 of 226: 57 (3.2)                    
+    ## 
+    ## Proportional hazards
+    ##   OK Proportional hazards: ecog          3 df, km time                     0.11
+    ##   OK Proportional hazards: sex           1 df, km time                     0.11
+    ##   OK Proportional hazards: age_c         1 df, km time                     0.64
+    ##   OK Proportional hazards: all terms     5 df, km time                     0.13
+    ## 
+    ## Notes
+    ## ! Outliers (|deviance residual| > 3): Check these observations (times,
+    ##     censoring, covariates) before anything else.
+    ## 
+    ## 1 worth a look: Outliers (|deviance residual| > 3).
+    ## (! worth a look, i information, OK no concern.) Checks inform, they do not decide; see residplot().
+
+``` r
+
+residplot(fit_cox)
+```
+
+![](other-classes_files/figure-html/unnamed-chunk-12-1.png)
 
 ## What stops, and why
 
