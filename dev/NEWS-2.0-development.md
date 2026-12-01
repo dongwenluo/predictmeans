@@ -3946,3 +3946,27 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   coxme, brms), with a Checks table against the SAS run of 2026-11-30 (largest differences per run; values from
   `dev/sas/survival-results-2026-11-30.pdf`, tested in `test-survival.R`). The survival section of the
   other-classes article is shortened to a pointer.
+* 2026-12-01 (Rule no. 1 review of Step D and the Bayesian block, 15 findings, all fixed; `test-bayes.R` has a case
+  for each):
+  - rstanarm nested random effects (`g2:g1`) were split at the first colon, so `bias_adjust` and R2 used one variance
+    of two, and `varcomp()` named them as covariances: one parser of the random-effect draws, `pm_bayes_re()`, groups
+    matched by name; names equal `varcomp()` of glmer.
+  - rstanarm fits used every data row (also rows with a missing response or outside `subset`): the rows of the fit.
+  - `scale()`, `poly()`, `ns()` were recomputed on the grid: terms with the fit's `predvars` (rstanarm: from all
+    rows, as lm; brms: the rows used); R2 builds its design from the data rows.
+  - Weibull pair plots showed time ratios labelled "hazard ratio": the plotted ratio names the axis.
+  - brms families whose mu is not the mean (zero-inflated, hurdle, shifted, cox, ...) were not refused: allow-list
+    `pm_bayes_brms_families`; non-linear formulas (`btnl`), modelled distributional parameters (their coefficients
+    left out of the mean), `0 + Intercept` give clear stops.
+  - A transformed response (`log(y) ~`) was not seen: the response is kept in the formula, so it is detected and
+    back-transformed, labelled as the median of the original scale.
+  - Log-normal was always survival: survival only with `cens()`; `bias_adjust` gives exp(mu + sigma^2/2 + ...)
+    per draw for log-normal and the mean over the random effects for Weibull/exponential; ratios only on the exp
+    scale (`pm_bayes_ratio_kind()`).
+  - `pm_bayes_popmean()` took 23 s for wide random effects: Gauss-Hermite 31/61, then the trapezoid rule in z
+    (steps 0.02/0.01, exponential convergence), vectorised; 1.3 s, exact to 1e-15.
+  - `?pm_draws` example used an internal function: `pm_draws.brmsfit()`, `pm_draws.stanreg()`.
+  - `permlmer()` and `df_term()` refuse Bayesian fits clearly; advice on R2 and survmeans results; tail ESS in the
+    advice; parameters read by name (`pm_bayes_par()`), not every random effect; S(t) written once.
+  - R CMD check: the aovlist message of `permmodels()` restored (Step D's refusal came first), `stats::nobs`,
+    `what` documented.

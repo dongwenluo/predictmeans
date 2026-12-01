@@ -35,7 +35,7 @@
 #' if (requireNamespace("rstanarm", quietly = TRUE) && requireNamespace("emmeans", quietly = TRUE)) {
 #'   fit <- rstanarm::stan_glm(weight ~ group, data = PlantGrowth, chains = 1, iter = 1000, refresh = 0,
 #'                             seed = 1)
-#'   dim(pm_draws(pm_means_model(fit)))
+#'   dim(pm_draws(fit))
 #'   predictmeans(fit, "group", pairwise = TRUE)
 #' }
 #' }
@@ -109,23 +109,30 @@ pm_bayes_pd <- function(X) apply(X, 2, function(x) if (anyNA(x)) NA_real_ else m
 ## that does not use the draws refuses it (pm_bayes_refuse()); stanreg inherits lm and lmerMod, so it must never
 ## reach their code.
 pm_bayes_classes <- c("brmsfit", "stanreg")
+## brms families whose mu is the mean of the response on the link scale (or, log-normal, the mean of its log), and
+## the survival families; any other is refused (zero-inflated, hurdle, shifted, asymmetric Laplace, cox, ...)
+pm_bayes_brms_families <- c("gaussian", "student", "skew_normal", "binomial", "bernoulli", "beta_binomial", "poisson",
+                            "negbinomial", "geometric", "gamma", "inverse.gaussian", "beta", "lognormal", "weibull",
+                            "exponential")
 
 pm_bayes_wrap <- function(model) {
   cls <- class(model)[1]
+  dpars <- character(0)
+  cens <- FALSE
   if (inherits(model, "brmsfit")) {
     pm_need("brms", "brmsfit models")
     bt <- brms::brmsterms(model$formula)
-    if (is.null(bt$dpars$mu) || length(bt$responses) > 1 || !is.null(bt$terms)) {
+    mu <- bt$dpars$mu
+    if (!inherits(mu, "btl") || length(bt$responses) > 1 || !is.null(bt$terms)) {
       stop("predictmeans handles brms models with one response and one linear predictor of the mean; this one ",
            "is multivariate or non-linear: use emmeans for it.", call. = FALSE)
     }
     fam <- stats::family(model)
-    if (fam$family %in% c("cumulative", "sratio", "cratio", "acat", "categorical", "multinomial", "dirichlet",
-                          "logistic_normal", "mixture") || inherits(fam, "mixfamily")) {
-      stop("predictmeans does not yet handle brms '", fam$family, "' models (several linear predictors or ",
-           "thresholds): use emmeans for them.", call. = FALSE)
+    if (inherits(fam, "mixfamily") || !fam$family %in% pm_bayes_brms_families) {
+      stop("predictmeans handles brms families whose mean parameter is the mean of the response (", 
+           paste(pm_bayes_brms_families, collapse = ", "), "); '", fam$family, "' is not one of them: use emmeans ",
+           "for it.", call. = FALSE)
     }
-    mu <- bt$dpars$mu
     extra <- intersect(names(mu), c("sp", "cs", "sm", "gp", "ac", "offset"))
     if (length(extra)) {
       stop("predictmeans handles brms models whose mean has fixed and random effects only; this one has ",
@@ -133,11 +140,20 @@ pm_bayes_wrap <- function(model) {
                    gp = "Gaussian processes", ac = "autocorrelation terms", offset = "an offset")[extra],
                  collapse = ", "), ".", call. = FALSE)
     }
-    fe <- stats::formula(mu$fe)
-    data <- model$data
+    rhs <- stats::formula(mu$fe)
+    if ("Intercept" %in% all.vars(rhs)) {
+      stop("Write the intercept of the brms formula in the usual way (1 + ...), not as brms' 'Intercept' term.",
+           call. = FALSE)
+    }
+    fe <- stats::as.formula(paste(paste(deparse(bt$respform[[2]]), collapse = ""), "~",
+                                  paste(deparse(rhs[[length(rhs)]]), collapse = "")), env = environment(rhs))
+    data <- model$data                                   # (brms keeps the rows it used)
+    dpars <- setdiff(names(bt$dpars), "mu")             # modelled distributional parameters (sigma ~ x, ...)
     bnames <- rownames(brms::fixef(model))
-    draws <- as.matrix(model, variable = paste0("b_", bnames))
+    if (length(dpars)) bnames <- bnames[!grepl(paste0("^(", paste(dpars, collapse = "|"), ")_"), bnames)]
     vars <- paste0("b_", bnames)
+    draws <- as.matrix(model, variable = vars)
+    cens <- !is.null(bt$adforms$cens)
   } else {
     pm_need("rstanarm", "stanreg models")
     if (!is.null(model$stan_function) && !model$stan_function %in% c("stan_glm", "stan_glmer", "stan_lmer", "stan_lm",
@@ -146,15 +162,19 @@ pm_bayes_wrap <- function(model) {
            call. = FALSE)
     }
     fe <- pm_nobars(stats::formula(model))
-    fe <- stats::reformulate(attr(stats::terms(fe), "term.labels"), intercept = attr(stats::terms(fe), "intercept"))
-    data <- model$data
+    # the rows rstanarm used (not those with a missing value or left out by 'subset')
+    used <- rownames(stats::model.frame(model))
+    data <- if (all(used %in% rownames(model$data))) model$data[used, , drop = FALSE] else model$data
     bnames <- names(if (inherits(model, "lmerMod")) lme4::fixef(model) else stats::coef(model))
     draws <- as.matrix(model, pars = bnames)
     vars <- bnames
     fam <- stats::family(model)
   }
   environment(fe) <- list2env(list(data = data), parent = environment(fe))
-  tt <- stats::terms(fe)
+  # predvars (scale(), poly(), ns()) as the fit made them: rstanarm, as lm(), evaluates them on all the rows of its
+  # data before dropping incomplete ones (unless 'subset' was given); brms on the rows it used
+  base <- if (inherits(model, "stanreg") && is.null(stats::getCall(model)$subset)) model$data else data
+  tt <- attr(stats::model.frame(fe, base, na.action = stats::na.omit), "terms")
   mf <- stats::model.frame(tt, data, na.action = stats::na.omit)
   X <- stats::model.matrix(tt, mf)
   if (ncol(X) != ncol(draws)) {
@@ -171,17 +191,72 @@ pm_bayes_wrap <- function(model) {
                                                                      error = function(e) NULL)
   xlev <- lapply(mf[vapply(mf, function(z) is.factor(z) || is.character(z), NA)],
                  function(z) if (is.factor(z)) levels(z) else sort(unique(z)))
-  # survival families (brms): the means are on the log-time scale; exp gives the mean (Weibull, exponential: log
-  # link of the mean) or median (log-normal: mu is the mean of log time) survival time
-  surv <- if (inherits(model, "brmsfit") && fam$family %in% c("weibull", "lognormal", "exponential")) fam$family
-  if (identical(surv, "lognormal")) linkinv <- exp
+  # log-normal (brms): mu is the mean of log y, exp gives the median; survival: Weibull and exponential (log link
+  # of the mean time), and log-normal with censoring
+  lognormal <- inherits(model, "brmsfit") && identical(fam$family, "lognormal")
+  if (lognormal) linkinv <- exp
+  surv <- if (inherits(model, "brmsfit") && (fam$family %in% c("weibull", "exponential") || (lognormal && cens))) fam$family
   structure(list(fit = model, formula = fe, terms = tt, data = data, draws = unclass(draws)[, , drop = FALSE],
                  vars = vars, family = fam, link = fam$link,
-                 linkinv = if (!identical(fam$link, "identity") || !is.null(surv)) linkinv, surv = surv,
+                 linkinv = if (!identical(fam$link, "identity") || lognormal) linkinv, surv = surv,
+                 lognormal = lognormal, dpars = dpars,
                  contrasts = attr(X, "contrasts"), xlev = xlev, class0 = cls,
                  random = if (inherits(model, "brmsfit")) length(brms::ngrps(model)) > 0 else inherits(model, "lmerMod"),
                  call = call("pm_bayesfit", formula = fe, data = data)),
             class = "pm_bayesfit")
+}
+
+## Draws of named parameters of the fit (brms: variable names; rstanarm: pars), NULL when there are none
+pm_bayes_par <- function(model, names = NULL, regex = NULL) {
+  fit <- model$fit
+  tryCatch(if (inherits(fit, "brmsfit")) {
+    if (is.null(regex)) as.matrix(fit, variable = names) else as.matrix(fit, variable = regex, regex = TRUE)
+  } else {
+    if (is.null(regex)) as.matrix(fit, pars = names) else as.matrix(fit, regex_pars = regex)
+  }, error = function(e) NULL)
+}
+
+## The random-effect variance components of a brms or rstanarm fit, in one table: the varcomp() name (as the
+## frequentist one: "<group>.<a>" for a variance, "<group>.<a>.<b>" for a covariance), the group, the two terms, and
+## the draws (columns of 'draws'). rstanarm's groups are matched by name ("g2:g1" for nested ones), never split at
+## the first colon.
+pm_bayes_re <- function(model) {
+  fit <- model$fit
+  rows <- list()
+  if (inherits(fit, "brmsfit")) {
+    A <- pm_bayes_par(model, regex = "^(sd|cor)_")
+    if (is.null(A)) return(NULL)
+    cf <- function(x) ifelse(x == "Intercept", "(Intercept)", x)
+    sdn <- grep("^sd_", colnames(A), value = TRUE)
+    for (v in sdn) {
+      p <- strsplit(sub("^sd_", "", v), "__", fixed = TRUE)[[1]]
+      rows[[length(rows) + 1]] <- list(name = paste(p[1], cf(p[2]), sep = "."), group = p[1], a = cf(p[2]),
+                                       b = cf(p[2]), draws = A[, v]^2)
+    }
+    for (v in grep("^cor_", colnames(A), value = TRUE)) {
+      p <- strsplit(sub("^cor_", "", v), "__", fixed = TRUE)[[1]]
+      rows[[length(rows) + 1]] <- list(name = paste(p[1], cf(p[3]), cf(p[2]), sep = "."), group = p[1], a = cf(p[3]),
+                                       b = cf(p[2]), draws = A[, v] * A[, paste0("sd_", p[1], "__", p[2])] *
+                                         A[, paste0("sd_", p[1], "__", p[3])])
+    }
+  } else {
+    A <- pm_bayes_par(model, regex = "^Sigma")
+    if (is.null(A)) return(NULL)
+    groups <- names(fit$glmod$reTrms$cnms)
+    groups <- groups[order(-nchar(groups))]
+    for (v in grep("^Sigma\\[", colnames(A), value = TRUE)) {
+      inner <- sub("^Sigma\\[(.*)\\]$", "\\1", v)
+      g <- groups[startsWith(inner, paste0(groups, ":"))][1]
+      if (is.na(g)) next
+      p <- strsplit(substring(inner, nchar(g) + 2), ",", fixed = TRUE)[[1]]
+      rows[[length(rows) + 1]] <- list(name = if (p[1] == p[2]) paste(g, p[1], sep = ".") else paste(g, p[1], p[2], sep = "."),
+                                       group = g, a = p[1], b = p[2], draws = A[, v])
+    }
+  }
+  if (!length(rows)) return(NULL)
+  list(tab = data.frame(name = vapply(rows, `[[`, "", "name"), group = vapply(rows, `[[`, "", "group"),
+                        a = vapply(rows, `[[`, "", "a"), b = vapply(rows, `[[`, "", "b"), stringsAsFactors = FALSE),
+       draws = do.call(cbind, lapply(rows, `[[`, "draws")))
 }
 
 #' @exportS3Method stats::terms pm_bayesfit
@@ -214,16 +289,21 @@ pm_data.pm_bayesfit <- function(model, ...) model$data
 #' @rdname pm_draws
 #' @export
 pm_draws.pm_bayesfit <- function(model, ...) model$draws
+#' @rdname pm_draws
+#' @export
+pm_draws.brmsfit <- function(model, ...) pm_bayes_wrap(model)$draws
+#' @rdname pm_draws
+#' @export
+pm_draws.stanreg <- function(model, ...) pm_bayes_wrap(model)$draws
 
 ## Convergence of the draws of the coefficients: the largest Rhat and the smallest bulk ESS (posterior package), or
 ## NULL when they cannot be computed
 pm_bayes_diag <- function(model) {
   if (!inherits(model, "pm_bayesfit") || !requireNamespace("posterior", quietly = TRUE)) return(NULL)
   tryCatch({
-    a <- as.array(model$fit)
-    a <- a[, , intersect(model$vars, dimnames(a)[[3]]), drop = FALSE]
-    s <- posterior::summarise_draws(posterior::as_draws_array(a), "rhat", "ess_bulk")
-    list(rhat = max(s$rhat, na.rm = TRUE), ess = min(s$ess_bulk, na.rm = TRUE), chains = dim(a)[2])
+    a <- pm_bayes_chains(model)$array
+    s <- posterior::summarise_draws(posterior::as_draws_array(a), "rhat", "ess_bulk", "ess_tail")
+    list(rhat = max(s$rhat, na.rm = TRUE), ess = min(s$ess_bulk, s$ess_tail, na.rm = TRUE), chains = dim(a)[2])
   }, error = function(e) NULL)
 }
 
@@ -264,6 +344,16 @@ pm_bayes_compare <- function(D, level, band = FALSE, rope = NULL, families = rep
     out$adj.conf.high <- lim[, 2]
   }
   out
+}
+
+## Which ratios the pairs have: only when the means are back-transformed by exp (the link or trans = exp): time ratios
+## (survival families), ratios of medians (log-normal), else as for any model (pm_ratio_kind(): log, logit)
+pm_bayes_ratio_kind <- function(model, opt) {
+  exp_scale <- isTRUE(opt$link_scale) || identical(opt$trans, exp)
+  if (!inherits(model, "pm_bayesfit")) return(pm_ratio_kind(opt$trans, model, isTRUE(opt$link_scale)))
+  if (!is.null(model$surv)) return(if (exp_scale) "time")
+  if (isTRUE(model$lognormal)) return(if (exp_scale) "log")
+  pm_ratio_kind(opt$trans, model, isTRUE(opt$link_scale))
 }
 
 ## exp() of the summaries of a log-scale table: ratios (the median and the limits transform exactly)
@@ -326,9 +416,10 @@ pm_bayes_means <- function(opt, est) {
     if (!is.null(by)) pairs$by <- by[pp$j[keep]]
     if (any(cr$sub)) pairs$over <- cr$over
     pairs <- cbind(pairs, pm_bayes_compare(D, level, band = band, rope = rope, families = fam))
-    surv <- if (inherits(model, "pm_bayesfit")) model$surv
-    pairs <- pm_bayes_ratio(pairs, if (!is.null(surv)) "time" else pm_ratio_kind(opt$trans, model, isTRUE(opt$link_scale)))
-    if (!is.null(surv) && surv != "lognormal") pairs <- cbind(pairs, pm_bayes_hr(model, D, level))
+    pairs <- pm_bayes_ratio(pairs, pm_bayes_ratio_kind(model, opt))
+    if (identical(pm_bayes_ratio_kind(model, opt), "time") && model$surv != "lognormal") {
+      pairs <- cbind(pairs, pm_bayes_hr(model, D, level))
+    }
     if (band) {
       grp <- rep(NA_character_, n)
       for (f in unique(fam)) {
@@ -362,7 +453,7 @@ pm_bayes_advice <- function(model, S) {
   if (!is.null(dg) && (dg$rhat > 1.01 || dg$ess < 400)) {
     rows$conv <- pm_advice("posterior_not_converged", paste0(
       "The draws of the coefficients may not have converged (largest Rhat ", format(round(dg$rhat, 3)),
-      ", smallest bulk ESS ", format(round(dg$ess)), "; aim for Rhat <= 1.01 and ESS >= 400): run longer or more ",
+      ", smallest bulk or tail ESS ", format(round(dg$ess)), "; aim for Rhat <= 1.01 and ESS >= 400): run longer or more ",
       "chains before using these summaries."), "caution")
   }
   if (S < 1000) {
@@ -385,24 +476,34 @@ pm_bayes_back <- function(opt, model, M, level) {
   link <- isTRUE(opt$link_scale)
   random <- inherits(model, "pm_bayesfit") && isTRUE(model$random)
   surv <- if (inherits(model, "pm_bayesfit")) model$surv
-  if (!is.null(surv) && isTRUE(ba)) {
-    stop("bias_adjust is not available for survival families; survmeans(marginal = TRUE) gives the survival curves ",
-         "averaged over the random effects.", call. = FALSE)
-  }
+  lognormal <- inherits(model, "pm_bayesfit") && isTRUE(model$lognormal)
+  from_formula <- grepl("model formula", paste(opt$trans_by, collapse = ""))
   if (!is.null(opt$sigma)) warning("'sigma' does not apply to a Bayesian fit (its draws are used); ignored.", call. = FALSE)
   if (isTRUE(ba)) {
     s2 <- pm_bayes_s2(model, link)
     H <- pm_bayes_popmean(trans, M, s2)
-    what <- if (link) "the population mean: the inverse link averaged over the random effects of each draw" else
-      "the mean: 'trans' averaged over the random effects and residual variance of each draw"
+    what <- if (!is.null(surv)) {
+      paste0("the mean survival time: exp of each draw averaged over the ",
+             if (lognormal) "residual variance and the random effects" else "random effects")
+    } else if (lognormal) {
+      "the mean: exp of each draw averaged over the residual variance and the random effects"
+    } else if (link) {
+      "the population mean: the inverse link averaged over the random effects of each draw"
+    } else {
+      "the mean: the back-transformation of each draw averaged over the random effects and the residual variance"
+    }
   } else {
     if (!isFALSE(ba)) stop("For a Bayesian fit 'bias_adjust' is TRUE or FALSE (the mean over the random effects is ",
                            "computed for each draw).", call. = FALSE)
     H <- matrix(as.numeric(trans(as.vector(M))), nrow(M))
-    what <- paste0(if (!is.null(surv) && link) paste0("the ", if (surv == "lognormal") "median" else "mean",
+    what <- paste0(if (!is.null(surv) && link) paste0("the ", if (lognormal) "median" else "mean",
                                                        " survival time, exp of each draw") else
-      if (link) "the inverse link" else "'trans'", if (is.null(surv) || !link) " of each draw",
-                   if (random) " (random effects at zero: a typical cluster; bias_adjust = TRUE gives the population mean)")
+      if (lognormal && link) "the median of the response, exp of each draw" else
+      if (link) "the inverse link of each draw" else if (from_formula)
+        "the inverse of the response transformation of each draw: the median of the original scale" else
+      "'trans' of each draw",
+                   if (random) " (random effects at zero: a typical cluster)",
+                   if (random || lognormal || from_formula) "; bias_adjust = TRUE gives the mean")
   }
   tab <- pm_bayes_summary(H, level)
   names(tab) <- c("response", "response.posterior.sd", "response.conf.low", "response.conf.high")
@@ -420,6 +521,11 @@ pm_bayes_s2 <- function(model, link) {
     stop("bias_adjust for a Bayesian fit with random slopes (", v$slopes, ") is not available; use ",
          "bias_adjust = FALSE (a typical cluster).", call. = FALSE)
   }
+  re <- if (is.null(v$re)) 0 else v$re
+  if (link && isTRUE(model$lognormal)) {                 # (log-normal: the mean of y is exp(mu + sigma^2/2))
+    if (is.null(v$sigma2)) stop("bias_adjust of a log-normal model needs one sigma for all rows.", call. = FALSE)
+    return(v$sigma2 + re)
+  }
   if (link) {
     if (is.null(v$re)) stop("bias_adjust: a model without random effects on a link scale needs no adjustment (the ",
                             "inverse link of each draw is already the mean); use bias_adjust = FALSE.", call. = FALSE)
@@ -430,53 +536,57 @@ pm_bayes_s2 <- function(model, link) {
   v$sigma2 + if (is.null(v$re)) 0 else v$re
 }
 
-## Draws of the variance parameters of a brms or rstanarm fit: re (sum of the random-intercept variances), sigma2
-## (residual variance of a normal response), slopes (names of random slopes, if any), sd (the SD draws, named)
+## Draws of the variance parameters used by bias_adjust, R2 and survmeans(marginal = TRUE): re (the sum of the
+## random-intercept variances), slopes (names of random-slope variances, if any), sigma2 (the residual variance of a
+## normal response, or of log y for a log-normal one)
 pm_bayes_var <- function(model) {
-  fit <- model$fit
-  A <- as.matrix(fit)
+  re <- pm_bayes_re(model)
   out <- list()
-  if (inherits(fit, "brmsfit")) {
-    sdn <- grep("^sd_", colnames(A), value = TRUE)
-    if (length(sdn)) {
-      int <- grepl("__Intercept$", sdn)
-      if (any(!int)) out$slopes <- paste(sub("^sd_", "", sdn[!int]), collapse = ", ")
-      out$re <- rowSums(A[, sdn[int], drop = FALSE]^2)
-      out$sd <- A[, sdn, drop = FALSE]
-    }
-  } else {
-    vn <- grep("^Sigma\\[", colnames(A), value = TRUE)
-    if (length(vn)) {
-      inner <- sub("^Sigma\\[[^:]*:(.*)\\]$", "\\1", vn)
-      parts <- strsplit(inner, ",", fixed = TRUE)
-      diag <- vapply(parts, function(z) length(z) == 2 && z[1] == z[2], NA)
-      int <- diag & grepl("^\\(Intercept\\),\\(Intercept\\)$", inner)
-      if (any(diag & !int)) out$slopes <- paste(vn[diag & !int], collapse = ", ")
-      out$re <- rowSums(A[, vn[int], drop = FALSE])
-      out$sd <- sqrt(A[, vn[diag], drop = FALSE])
-    }
+  if (!is.null(re)) {
+    var <- re$tab$a == re$tab$b
+    int <- var & re$tab$a == "(Intercept)"
+    if (any(var & !int)) out$slopes <- paste(re$tab$name[var & !int], collapse = ", ")
+    if (any(int)) out$re <- rowSums(re$draws[, int, drop = FALSE])
   }
-  if ("sigma" %in% colnames(A) && identical(model$family$family, "gaussian")) out$sigma2 <- A[, "sigma"]^2
-  if (!is.null(out$re) && length(out$re) != nrow(model$draws)) out$re <- NULL
+  if (model$family$family %in% c("gaussian", "lognormal") && !"sigma" %in% model$dpars) {
+    sg <- pm_bayes_par(model, "sigma")
+    if (!is.null(sg)) out$sigma2 <- as.numeric(sg)^2
+  }
   out
 }
 
-## E h(m + s Z), Z standard normal, for every draw (rows of M) with its own s^2: Gauss-Hermite with 31 and 61 nodes,
-## and pm_normal_mean() (R/back-transform.R: poles, adaptive integration) where they differ
+## E h(m + s Z), Z standard normal, for every draw (rows of M) with its own s^2, vectorised over the cells:
+## Gauss-Hermite with 31 and 61 nodes; where they disagree (a wide s: h has poles near the real line, e.g. plogis,
+## and Gauss-Hermite converges slowly), the trapezoid rule in z on [-12, 12] with steps 0.02 and 0.01, which converges
+## exponentially for such integrands; the few cells left go to pm_normal_mean() (R/back-transform.R: poles,
+## adaptive integration)
 pm_bayes_popmean <- function(h, M, s2) {
-  s <- sqrt(s2)
-  q <- function(g) {
+  s <- matrix(sqrt(s2), nrow(M), ncol(M))
+  rule <- function(z, w, idx) {
     out <- 0
-    for (k in seq_along(g$z)) out <- out + g$w[k] * matrix(as.numeric(h(as.vector(M + s * g$z[k]))), nrow(M))
+    for (k in seq_along(z)) out <- out + w[k] * as.numeric(h(M[idx] + s[idx] * z[k]))
     out
   }
-  a <- q(pm_gauss_hermite(31))
-  v <- q(pm_gauss_hermite(61))
-  redo <- which(!(is.finite(a) & is.finite(v) & abs(a - v) <= 1e-8 * pmax(1, abs(v))) & !is.na(M), arr.ind = TRUE)
-  for (r in seq_len(nrow(redo))) {
-    i <- redo[r, 1]
-    j <- redo[r, 2]
-    v[i, j] <- pm_normal_mean(h, s[i], "mean")(M[i, j])
+  gh <- function(n) { g <- pm_gauss_hermite(n); function(idx) rule(g$z, g$w, idx) }
+  tz <- function(step) {
+    z <- seq(-12, 12, by = step)
+    function(idx) rule(z, step * stats::dnorm(z), idx)
+  }
+  idx <- which(!is.na(M))
+  v <- matrix(NA_real_, nrow(M), ncol(M))
+  for (pair in list(list(gh(31), gh(61)), list(tz(0.02), tz(0.01)))) {
+    if (!length(idx)) break
+    a <- pair[[1]](idx)
+    b <- pair[[2]](idx)
+    ok <- is.finite(a) & is.finite(b) & abs(a - b) <= 1e-8 * pmax(1, abs(b))
+    v[idx[ok]] <- b[ok]
+    idx <- idx[!ok]
+  }
+  for (k in idx) {
+    v[k] <- tryCatch(pm_normal_mean(h, s[k], "mean")(M[k]), error = function(e) {
+      stop("bias_adjust: the mean over the random effects does not exist for some draws (the back-transformation ",
+           "has a pole or overflows where the random effects have mass); use bias_adjust = FALSE.", call. = FALSE)
+    })
   }
   v
 }
@@ -511,6 +621,8 @@ as.data.frame.pm_bayesmeans <- function(x, row.names = NULL, optional = FALSE, w
 }
 
 #' @rdname autoplot.predictmeans
+#' @param what For a Bayesian result with \code{type = "draws"}: the posterior distributions of the \code{"means"}
+#'   or of the \code{"pairs"}.
 #' @exportS3Method ggplot2::autoplot pm_bayesmeans
 autoplot.pm_bayesmeans <- function(object, type = c("means", "pairs", "draws"), scale = c("auto", "model", "response"),
                                    what = c("means", "pairs"), ...) {
@@ -521,7 +633,7 @@ autoplot.pm_bayesmeans <- function(object, type = c("means", "pairs", "draws"), 
   if (type == "pairs") {
     p <- object$pairs
     if (is.null(p)) stop("There are no pairwise comparisons to plot (pairwise = TRUE).", call. = FALSE)
-    rcol <- intersect(c("hazard.ratio", "time.ratio", "odds.ratio", "ratio"), names(p))[1]
+    rcol <- intersect(c("time.ratio", "odds.ratio", "ratio"), names(p))[1]      # (columns that are exp(estimate))
     ratio <- !is.na(rcol) && scale != "model"
     band <- !is.null(p$adj.conf.low)
     f <- if (ratio) exp else identity
@@ -602,7 +714,7 @@ pm_bayes_draws_plot <- function(object, what, scale) {
   if (is.null(tab) || is.null(dr[[what]])) stop("There are no ", what, " to plot (pairwise = TRUE for pairs).", call. = FALSE)
   resp <- what == "means" && scale == "response" || (what == "means" && scale == "auto" && !is.null(dr$response))
   X <- if (resp) dr$response else dr[[what]]
-  rcol <- intersect(c("hazard.ratio", "time.ratio", "odds.ratio", "ratio"), names(tab))[1]
+  rcol <- intersect(c("time.ratio", "odds.ratio", "ratio"), names(tab))[1]    # (columns that are exp(estimate))
   ratio <- what == "pairs" && scale != "model" && !is.na(rcol)
   if (ratio) X <- exp(X)
   vars <- unlist(strsplit(s$modelterm, ":"))
@@ -642,32 +754,13 @@ pm_bayes_draws_plot <- function(object, what, scale) {
 
 ## ---- D4: variance components and R2 from the draws ------------------------------------------------------------
 
-## Draws of the variance components, named as varcomp() names them ("<group>.(Intercept)", "<group>.<b>.<a>" for a
-## covariance, "residual")
+## Draws of the variance components, named as varcomp() names them, with the residual variance of a normal response
 pm_bayes_vc_draws <- function(model) {
-  fit <- model$fit
-  A <- as.matrix(fit)
-  out <- list()
-  if (inherits(fit, "brmsfit")) {
-    cf <- function(x) ifelse(x == "Intercept", "(Intercept)", x)
-    for (v in grep("^sd_", colnames(A), value = TRUE)) {
-      p <- strsplit(sub("^sd_", "", v), "__", fixed = TRUE)[[1]]
-      out[[paste(p[1], cf(p[2]), sep = ".")]] <- A[, v]^2
-    }
-    for (v in grep("^cor_", colnames(A), value = TRUE)) {
-      p <- strsplit(sub("^cor_", "", v), "__", fixed = TRUE)[[1]]
-      out[[paste(p[1], cf(p[3]), cf(p[2]), sep = ".")]] <- A[, v] * A[, paste0("sd_", p[1], "__", p[2])] *
-        A[, paste0("sd_", p[1], "__", p[3])]
-    }
-  } else {
-    for (v in grep("^Sigma\\[", colnames(A), value = TRUE)) {
-      g <- sub("^Sigma\\[([^:]*):.*$", "\\1", v)
-      p <- strsplit(sub("^Sigma\\[[^:]*:(.*)\\]$", "\\1", v), ",", fixed = TRUE)[[1]]
-      out[[if (p[1] == p[2]) paste(g, p[1], sep = ".") else paste(g, p[1], p[2], sep = ".")]] <- A[, v]
-    }
-  }
-  if ("sigma" %in% colnames(A) && identical(model$family$family, "gaussian")) out$residual <- A[, "sigma"]^2
-  do.call(cbind, out)
+  re <- pm_bayes_re(model)
+  V <- if (!is.null(re)) structure(re$draws, dimnames = list(NULL, re$tab$name))
+  v <- pm_bayes_var(model)
+  if (!is.null(v$sigma2) && identical(model$family$family, "gaussian")) V <- cbind(V, residual = v$sigma2)
+  V
 }
 
 ## varcomp() of a Bayesian fit: posterior median, posterior SD and equal-tailed interval of each variance component
@@ -700,14 +793,16 @@ pm_bayes_r2 <- function(model, conf_level = 0.95) {
   } else {
     stop("R2_model() of a Bayesian fit is available for gaussian and binomial models.", call. = FALSE)
   }
-  X <- pm_fb_quiet_contrasts(pm_basis(model, stats::model.frame(model)))
+  X <- pm_fb_quiet_contrasts(pm_basis(model, model$data))          # (the rows of the fit, raw variables)
+  X <- X[stats::complete.cases(X), , drop = FALSE]
   eta <- model$draws[, colnames(X), drop = FALSE] %*% t(X)          # S x n: the fixed part for each draw
   var_fixed <- apply(eta, 1, stats::var)
   var_random <- if (is.null(v$re)) 0 else v$re
   tot <- var_fixed + var_random + var_obs
   R <- cbind(Marginal = var_fixed / tot, Conditional = (var_fixed + var_random) / tot)
   tab <- cbind(data.frame(R2 = colnames(R)), pm_bayes_summary(R, 1 - conf_level))
-  structure(tab, class = c("pm_bayes_r2", "data.frame"), draws = R, method = "nakagawa", conf_level = conf_level)
+  out <- structure(tab, class = c("pm_bayes_r2", "data.frame"), draws = R, method = "nakagawa", conf_level = conf_level)
+  do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, nrow(R))))
 }
 
 #' @exportS3Method print pm_bayes_r2
@@ -717,6 +812,7 @@ print.pm_bayes_r2 <- function(x, digits = 3, ...) {
   y <- as.data.frame(unclass(x))
   y[-1] <- lapply(y[-1], function(z) signif(z, digits))
   print(y, row.names = FALSE)
+  pm_print_advice(x)
   invisible(x)
 }
 
@@ -725,7 +821,8 @@ print.pm_bayes_r2 <- function(x, digits = 3, ...) {
 ## The draws of the coefficients by chain (iterations x chains x coefficients, named as the design columns), and the
 ## sampler's divergent transitions
 pm_bayes_chains <- function(model) {
-  a <- as.array(model$fit)
+  a <- if (inherits(model$fit, "brmsfit")) as.array(model$fit, variable = model$vars) else
+    as.array(model$fit, pars = model$vars)
   a <- a[, , model$vars, drop = FALSE]
   dimnames(a)[[3]] <- colnames(model$draws)
   sf <- if (inherits(model$fit, "brmsfit")) model$fit$fit else model$fit$stanfit
@@ -759,7 +856,7 @@ pm_bayes_check <- function(model, plot = FALSE) {
         look = ch$divergent > 0)
   }
   add("Fit", "Model checks", "posterior predictive checks: pp_check() of brms or rstanarm", info = TRUE)
-  res <- pm_check_finish(out, model$fit, nobs(model))
+  res <- pm_check_finish(out, model$fit, stats::nobs(model))
   if (plot) print(pm_bayes_trace(model))
   res
 }
@@ -798,12 +895,12 @@ pm_bayes_trace <- function(model, plot = FALSE) {
 pm_bayes_dpar <- function(model) {
   if (identical(model$surv, "exponential")) return(rep(1, nrow(model$draws)))
   nm <- if (identical(model$surv, "weibull")) "shape" else "sigma"
-  A <- as.matrix(model$fit)
-  if (!nm %in% colnames(A)) {
+  A <- if (!nm %in% model$dpars) pm_bayes_par(model, nm)
+  if (is.null(A)) {
     stop("The ", nm, " of this ", model$surv, " model is modelled by predictors: survival quantities need one ", nm,
          " for all rows.", call. = FALSE)
   }
-  A[, nm]
+  as.numeric(A)
 }
 
 ## Hazard ratios of the pairs of a Weibull (or exponential) fit: with a common shape k, the hazard ratio of a
@@ -815,15 +912,14 @@ pm_bayes_hr <- function(model, D, level) {
   data.frame(hazard.ratio = s$estimate, hazard.ratio.conf.low = s$conf.low, hazard.ratio.conf.high = s$conf.high)
 }
 
-## S(t) of each draw (rows of E: S x k linear predictors, columns: rows of the pattern) at time t; par: the shape or
-## sigma of each draw. brms: Weibull mu = exp(eta) is the mean, scale lambda = mu / gamma(1 + 1/k); exponential mu the
-## mean; log-normal eta the mean of log time.
-pm_bayes_surv_s <- function(surv, t, E, par) {
-  if (t <= 0) return(matrix(1, nrow(E), ncol(E)))
+## S(t) of each draw at log time lt (rows of E: S x k linear predictors, columns: rows of the pattern); par: the shape
+## or sigma of each draw. brms: Weibull mu = exp(eta) is the mean, scale lambda = mu / gamma(1 + 1/k); exponential mu
+## the mean; log-normal eta the mean of log time.
+pm_bayes_surv_s <- function(surv, lt, E, par) {
   switch(surv,
-         weibull = exp(-(t * gamma(1 + 1 / par) / exp(E))^par),
-         exponential = exp(-t / exp(E)),
-         lognormal = stats::pnorm((log(t) - E) / par, lower.tail = FALSE))
+         weibull = exp(-(exp(lt) * gamma(1 + 1 / par) / exp(E))^par),
+         exponential = exp(-exp(lt) / exp(E)),
+         lognormal = stats::pnorm((lt - E) / par, lower.tail = FALSE))
 }
 
 ## survmeans() of a brms survival fit: S(t) and the median survival time of each draw at the covariate pattern,
@@ -852,12 +948,14 @@ pm_bayes_survmeans <- function(model, modelterm, at, times, conf_level, marginal
     gh <- pm_gauss_hermite(61)
     sd_u <- sqrt(v$re)
   }
-  Sfun <- function(t) {
-    if (is.null(gh)) return(pm_bayes_surv_s(model$surv, t, E, par))
+  # S(t) of each draw at log time lt (a number or an S x k matrix): conditional, or averaged over the random effect
+  Slog <- function(lt) {
+    if (is.null(gh)) return(pm_bayes_surv_s(model$surv, lt, E, par))
     out <- 0
-    for (q in seq_along(gh$z)) out <- out + gh$w[q] * pm_bayes_surv_s(model$surv, t, E + sd_u * gh$z[q], par)
+    for (q in seq_along(gh$z)) out <- out + gh$w[q] * pm_bayes_surv_s(model$surv, lt, E + sd_u * gh$z[q], par)
     out
   }
+  Sfun <- function(t) if (t <= 0) matrix(1, nrow(E), ncol(E)) else Slog(log(t))
   resp <- all.vars(brms::brmsterms(model$fit$formula)$respform)[1]
   if (is.null(times)) times <- seq(0, max(d[[resp]], na.rm = TRUE), length.out = 101)
   times <- sort(unique(times))
@@ -879,15 +977,7 @@ pm_bayes_survmeans <- function(model, modelterm, at, times, conf_level, marginal
     hi <- matrix(max(E) + 20, nrow(E), ncol(E))
     for (it in 1:80) {
       mid <- (lo + hi) / 2
-      Sm <- 0
-      for (q in seq_along(gh$z)) {
-        e <- E + sd_u * gh$z[q]
-        Sm <- Sm + gh$w[q] * switch(model$surv,
-                                    weibull = exp(-(exp(mid) * gamma(1 + 1 / par) / exp(e))^par),
-                                    exponential = exp(-exp(mid) / exp(e)),
-                                    lognormal = stats::pnorm((mid - e) / par, lower.tail = FALSE))
-      }
-      above <- Sm > 0.5
+      above <- Slog(mid) > 0.5
       lo[above] <- mid[above]
       hi[!above] <- mid[!above]
     }
@@ -904,5 +994,5 @@ pm_bayes_survmeans <- function(model, modelterm, at, times, conf_level, marginal
                               marginal = !is.null(gh), draws = nrow(E), model_class = "brmsfit",
                               version = as.character(utils::packageVersion("predictmeans"))))
   class(out) <- "pm_survmeans"
-  out
+  do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, nrow(E))))
 }

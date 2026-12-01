@@ -167,6 +167,7 @@ print.pm_survmeans <- function(x, ...) {
   cat("\nMedian survival time:\n")
   print(x$medians, row.names = FALSE)
   cat("\n(", nrow(x$curves), " rows of S(t) in $curves; autoplot() draws them)\n", sep = "")
+  pm_print_advice(x)
   invisible(x)
 }
 

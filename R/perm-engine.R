@@ -285,7 +285,8 @@ pm_perm_auto_method <- function(model) {
   if (inherits(model, "clmm")) return("raw")                    # (clmm: whole clusters, R/perm-clmm.R)
   fl <- vapply(class(model), function(k) !is.null(utils::getS3method("pm_fl_design", k, optional = TRUE,
                                                                      envir = asNamespace("predictmeans"))), NA)
-  if (!any(fl) && !inherits(model, "semireg")) {
+  # (aov with Error() and semireg fits have their own messages and routes)
+  if (!any(fl) && !inherits(model, c("semireg", "aovlist"))) {
     stop("permmodels() handles lm, aov, glm, gls, lme, lmer, glmer, glmmTMB, gam, semireg and clmm models, not ",
          class(model)[1], " models.", call. = FALSE)
   }

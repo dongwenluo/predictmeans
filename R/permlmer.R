@@ -94,6 +94,8 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
                      method=c("auto", "working", "quantile"), ...){
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("permlmer", match.call(), strict = TRUE, formals_of = formals(sys.function()))
+  pm_bayes_refuse(model0, "permlmer()")                  # (Bayesian fits: R/bayes.R)
+  pm_bayes_refuse(model1, "permlmer()")
   lmer0 <- model0
   lmer1 <- model1
 
@@ -101,7 +103,6 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
     paste(deparse(..., width.cutoff = 500), collapse = "")
   lmernames <- vapply(as.list(sys.call()[-1L]), c_deparse, "")
   if (inherits(lmer0, c("glmerMod", "glmmTMB")) || inherits(lmer1, c("glmerMod", "glmmTMB"))) {
-  pm_bayes_refuse(model1, "permlmer()")                  # (Bayesian fits: R/bayes.R)
     return(pm_permglmm(lmer0, lmer1, nperm, ncore, if (missing(seed)) NULL else seed, perms,
                        match.arg(method), plot, lmernames[1:2]))
   }

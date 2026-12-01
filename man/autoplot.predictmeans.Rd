@@ -47,6 +47,9 @@ gives them) and a reference line; when the differences are log ratios (log or lo
 back-transformed means (needs them); \code{"auto"} (the default): \code{"response"} for \code{type = "ci"}
 when the means are back-transformed, else \code{"model"}. LSD and SED bars exist only on the model scale.}
 
+\item{what}{For a Bayesian result with \code{type = "draws"}: the posterior distributions of the \code{"means"}
+or of the \code{"pairs"}.}
+
 \item{\dots}{For \code{plot()}: arguments of \code{autoplot()}, with \code{xvar} for its \code{x} (in \code{plot()} \code{x} is the
 result). Otherwise not used.}
 

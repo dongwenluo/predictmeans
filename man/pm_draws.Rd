@@ -5,6 +5,8 @@
 \alias{pm_draws.default}
 \alias{pm_draws.pm_foreign}
 \alias{pm_draws.pm_bayesfit}
+\alias{pm_draws.brmsfit}
+\alias{pm_draws.stanreg}
 \title{Posterior draws of the coefficients of a Bayesian fit}
 \usage{
 pm_draws(model, ...)
@@ -14,6 +16,10 @@ pm_draws(model, ...)
 \method{pm_draws}{pm_foreign}(model, ...)
 
 \method{pm_draws}{pm_bayesfit}(model, ...)
+
+\method{pm_draws}{brmsfit}(model, ...)
+
+\method{pm_draws}{stanreg}(model, ...)
 }
 \arguments{
 \item{model}{A fitted model.}
@@ -39,7 +45,7 @@ another class.
 if (requireNamespace("rstanarm", quietly = TRUE) && requireNamespace("emmeans", quietly = TRUE)) {
   fit <- rstanarm::stan_glm(weight ~ group, data = PlantGrowth, chains = 1, iter = 1000, refresh = 0,
                             seed = 1)
-  dim(pm_draws(pm_means_model(fit)))
+  dim(pm_draws(fit))
   predictmeans(fit, "group", pairwise = TRUE)
 }
 }
