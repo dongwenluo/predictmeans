@@ -11,13 +11,14 @@ survmeans(
   at = NULL,
   times = NULL,
   conf_level = 0.95,
-  data = NULL
+  data = NULL,
+  marginal = FALSE
 )
 
 \method{autoplot}{pm_survmeans}(object, limits = TRUE, ...)
 }
 \arguments{
-\item{model}{A \code{coxph} or \code{survreg} fit.}
+\item{model}{A \code{coxph} or \code{survreg} fit, or a \code{brmsfit} of a survival family.}
 
 \item{modelterm}{A factor of the model, or an interaction of factors (\code{"A:B"}), whose levels get a curve.}
 
@@ -29,6 +30,12 @@ censorings) up to the last; \code{survreg}, 101 points from 0 to the largest tim
 \item{conf_level}{The confidence level of the limits.}
 
 \item{data}{The data the model was fitted to, when they cannot be found.}
+
+\item{marginal}{Bayesian fits only (\code{brms} with a \code{weibull()}, \code{lognormal()} or
+\code{exponential()} family): \code{FALSE} gives the curves of a typical cluster (random effects at zero),
+\code{TRUE} the curves averaged over the random effects of each draw (the survival of the population).
+A Bayesian fit's curves and medians are posterior medians of each draw's S(t) and median, with equal-tailed
+pointwise limits.}
 
 \item{object}{A \code{survmeans()} result.}
 

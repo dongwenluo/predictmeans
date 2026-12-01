@@ -171,8 +171,13 @@ pm_bayes_wrap <- function(model) {
                                                                      error = function(e) NULL)
   xlev <- lapply(mf[vapply(mf, function(z) is.factor(z) || is.character(z), NA)],
                  function(z) if (is.factor(z)) levels(z) else sort(unique(z)))
+  # survival families (brms): the means are on the log-time scale; exp gives the mean (Weibull, exponential: log
+  # link of the mean) or median (log-normal: mu is the mean of log time) survival time
+  surv <- if (inherits(model, "brmsfit") && fam$family %in% c("weibull", "lognormal", "exponential")) fam$family
+  if (identical(surv, "lognormal")) linkinv <- exp
   structure(list(fit = model, formula = fe, terms = tt, data = data, draws = unclass(draws)[, , drop = FALSE],
-                 vars = vars, family = fam, link = fam$link, linkinv = if (!identical(fam$link, "identity")) linkinv,
+                 vars = vars, family = fam, link = fam$link,
+                 linkinv = if (!identical(fam$link, "identity") || !is.null(surv)) linkinv, surv = surv,
                  contrasts = attr(X, "contrasts"), xlev = xlev, class0 = cls,
                  random = if (inherits(model, "brmsfit")) length(brms::ngrps(model)) > 0 else inherits(model, "lmerMod"),
                  call = call("pm_bayesfit", formula = fe, data = data)),
@@ -321,7 +326,9 @@ pm_bayes_means <- function(opt, est) {
     if (!is.null(by)) pairs$by <- by[pp$j[keep]]
     if (any(cr$sub)) pairs$over <- cr$over
     pairs <- cbind(pairs, pm_bayes_compare(D, level, band = band, rope = rope, families = fam))
-    pairs <- pm_bayes_ratio(pairs, pm_ratio_kind(opt$trans, model, isTRUE(opt$link_scale)))
+    surv <- if (inherits(model, "pm_bayesfit")) model$surv
+    pairs <- pm_bayes_ratio(pairs, if (!is.null(surv)) "time" else pm_ratio_kind(opt$trans, model, isTRUE(opt$link_scale)))
+    if (!is.null(surv) && surv != "lognormal") pairs <- cbind(pairs, pm_bayes_hr(model, D, level))
     if (band) {
       grp <- rep(NA_character_, n)
       for (f in unique(fam)) {
@@ -377,6 +384,11 @@ pm_bayes_back <- function(opt, model, M, level) {
   }
   link <- isTRUE(opt$link_scale)
   random <- inherits(model, "pm_bayesfit") && isTRUE(model$random)
+  surv <- if (inherits(model, "pm_bayesfit")) model$surv
+  if (!is.null(surv) && isTRUE(ba)) {
+    stop("bias_adjust is not available for survival families; survmeans(marginal = TRUE) gives the survival curves ",
+         "averaged over the random effects.", call. = FALSE)
+  }
   if (!is.null(opt$sigma)) warning("'sigma' does not apply to a Bayesian fit (its draws are used); ignored.", call. = FALSE)
   if (isTRUE(ba)) {
     s2 <- pm_bayes_s2(model, link)
@@ -387,7 +399,9 @@ pm_bayes_back <- function(opt, model, M, level) {
     if (!isFALSE(ba)) stop("For a Bayesian fit 'bias_adjust' is TRUE or FALSE (the mean over the random effects is ",
                            "computed for each draw).", call. = FALSE)
     H <- matrix(as.numeric(trans(as.vector(M))), nrow(M))
-    what <- paste0(if (link) "the inverse link" else "'trans'", " of each draw",
+    what <- paste0(if (!is.null(surv) && link) paste0("the ", if (surv == "lognormal") "median" else "mean",
+                                                       " survival time, exp of each draw") else
+      if (link) "the inverse link" else "'trans'", if (is.null(surv) || !link) " of each draw",
                    if (random) " (random effects at zero: a typical cluster; bias_adjust = TRUE gives the population mean)")
   }
   tab <- pm_bayes_summary(H, level)
@@ -776,4 +790,119 @@ pm_bayes_trace <- function(model, plot = FALSE) {
   plots <- list(p1, p2)
   if (plot) pm_print_grid(plots)
   invisible(structure(plots, class = c("pm_residplot", "list")))
+}
+
+## ---- D6: survival families (brms weibull, lognormal, exponential) ----------------------------------------------
+
+## The draws of the shape (Weibull) or sigma (log-normal) of a brms survival fit; a stop when it is modelled
+pm_bayes_dpar <- function(model) {
+  if (identical(model$surv, "exponential")) return(rep(1, nrow(model$draws)))
+  nm <- if (identical(model$surv, "weibull")) "shape" else "sigma"
+  A <- as.matrix(model$fit)
+  if (!nm %in% colnames(A)) {
+    stop("The ", nm, " of this ", model$surv, " model is modelled by predictors: survival quantities need one ", nm,
+         " for all rows.", call. = FALSE)
+  }
+  A[, nm]
+}
+
+## Hazard ratios of the pairs of a Weibull (or exponential) fit: with a common shape k, the hazard ratio of a
+## difference d of log mean times is exp(-k d), per draw (so the uncertainty of k is carried); summarised
+pm_bayes_hr <- function(model, D, level) {
+  k <- pm_bayes_dpar(model)
+  H <- exp(-k * D)
+  s <- pm_bayes_summary(H, level)
+  data.frame(hazard.ratio = s$estimate, hazard.ratio.conf.low = s$conf.low, hazard.ratio.conf.high = s$conf.high)
+}
+
+## S(t) of each draw (rows of E: S x k linear predictors, columns: rows of the pattern) at time t; par: the shape or
+## sigma of each draw. brms: Weibull mu = exp(eta) is the mean, scale lambda = mu / gamma(1 + 1/k); exponential mu the
+## mean; log-normal eta the mean of log time.
+pm_bayes_surv_s <- function(surv, t, E, par) {
+  if (t <= 0) return(matrix(1, nrow(E), ncol(E)))
+  switch(surv,
+         weibull = exp(-(t * gamma(1 + 1 / par) / exp(E))^par),
+         exponential = exp(-t / exp(E)),
+         lognormal = stats::pnorm((log(t) - E) / par, lower.tail = FALSE))
+}
+
+## survmeans() of a brms survival fit: S(t) and the median survival time of each draw at the covariate pattern,
+## summarised (posterior median, equal-tailed pointwise limits). marginal = TRUE averages S(t) over the random
+## effects of each draw (Gauss-Hermite, 61 nodes): the survival of the population, not of a typical cluster.
+pm_bayes_survmeans <- function(model, modelterm, at, times, conf_level, marginal) {
+  if (is.null(model$surv)) {
+    stop("survmeans() of a Bayesian fit needs a brms survival family: weibull(), lognormal() or exponential().",
+         call. = FALSE)
+  }
+  if (!is.numeric(conf_level) || length(conf_level) != 1 || conf_level <= 0 || conf_level >= 1) {
+    stop("'conf_level' must be a number between 0 and 1.", call. = FALSE)
+  }
+  level <- 1 - conf_level
+  d <- model$data
+  used <- all.vars(stats::delete.response(model$terms))
+  pt <- pm_surv_pattern(d, modelterm, used, at)
+  X <- pm_fb_quiet_contrasts(pm_basis(model, pt$nd))
+  E <- model$draws[, colnames(X), drop = FALSE] %*% t(X)
+  par <- pm_bayes_dpar(model)
+  gh <- NULL
+  if (isTRUE(marginal)) {
+    v <- pm_bayes_var(model)
+    if (!is.null(v$slopes)) stop("marginal = TRUE with random slopes (", v$slopes, ") is not available.", call. = FALSE)
+    if (is.null(v$re)) stop("marginal = TRUE needs random effects to average over; this fit has none.", call. = FALSE)
+    gh <- pm_gauss_hermite(61)
+    sd_u <- sqrt(v$re)
+  }
+  Sfun <- function(t) {
+    if (is.null(gh)) return(pm_bayes_surv_s(model$surv, t, E, par))
+    out <- 0
+    for (q in seq_along(gh$z)) out <- out + gh$w[q] * pm_bayes_surv_s(model$surv, t, E + sd_u * gh$z[q], par)
+    out
+  }
+  resp <- all.vars(brms::brmsterms(model$fit$formula)$respform)[1]
+  if (is.null(times)) times <- seq(0, max(d[[resp]], na.rm = TRUE), length.out = 101)
+  times <- sort(unique(times))
+  Sl <- lapply(times, Sfun)                                         # each S x k
+  qf <- function(x, p) stats::quantile(x, p, names = FALSE)
+  curves <- do.call(rbind, lapply(seq_len(ncol(E)), function(j) {
+    Sj <- vapply(Sl, function(m) m[, j], numeric(nrow(E)))         # S x times
+    data.frame(pt$levs[rep(j, length(times)), , drop = FALSE], time = times, surv = apply(Sj, 2, stats::median),
+               conf.low = apply(Sj, 2, qf, level / 2), conf.high = apply(Sj, 2, qf, 1 - level / 2), row.names = NULL)
+  }))
+  # median survival time of each draw: closed form when conditional; bisection on log t of S(t) = 1/2 when marginal
+  med <- if (is.null(gh)) {
+    switch(model$surv,
+           weibull = exp(E) / gamma(1 + 1 / par) * log(2)^(1 / par),
+           exponential = exp(E) * log(2),
+           lognormal = exp(E))
+  } else {
+    lo <- matrix(log(1e-8) + min(E) - 20, nrow(E), ncol(E))
+    hi <- matrix(max(E) + 20, nrow(E), ncol(E))
+    for (it in 1:80) {
+      mid <- (lo + hi) / 2
+      Sm <- 0
+      for (q in seq_along(gh$z)) {
+        e <- E + sd_u * gh$z[q]
+        Sm <- Sm + gh$w[q] * switch(model$surv,
+                                    weibull = exp(-(exp(mid) * gamma(1 + 1 / par) / exp(e))^par),
+                                    exponential = exp(-exp(mid) / exp(e)),
+                                    lognormal = stats::pnorm((mid - e) / par, lower.tail = FALSE))
+      }
+      above <- Sm > 0.5
+      lo[above] <- mid[above]
+      hi[!above] <- mid[!above]
+    }
+    exp((lo + hi) / 2)
+  }
+  ms <- pm_bayes_summary(med, level)
+  medians <- data.frame(pt$levs, median = ms$estimate, conf.low = ms$conf.low, conf.high = ms$conf.high, row.names = NULL)
+  out <- list(curves = curves, medians = medians,
+              settings = list(modelterm = modelterm, at = pt$pat, conf_level = conf_level,
+                              method = paste0("posterior draws (brms ", model$surv,
+                                              if (!is.null(gh)) "; averaged over the random effects" else
+                                                if (isTRUE(model$random)) "; random effects at zero: a typical cluster",
+                                              "); posterior medians"),
+                              marginal = !is.null(gh), draws = nrow(E), model_class = "brmsfit",
+                              version = as.character(utils::packageVersion("predictmeans"))))
+  class(out) <- "pm_survmeans"
+  out
 }

@@ -159,3 +159,67 @@ test_that("pm_check() and residplot() of a Bayesian fit: convergence of the draw
   for (tp in c("means", "pairs", "draws")) expect_s3_class(ggplot2::autoplot(r, type = tp), "ggplot")
   expect_s3_class(ggplot2::autoplot(r, type = "draws", what = "pairs"), "ggplot")
 })
+
+## D6: brms Weibull fits of the lung data (dev/bayes/make-test-fits.R): ecog 0-2, censoring cens = status == 1
+lung_bayes <- function() {
+  l <- survival::lung
+  l <- l[stats::complete.cases(l[, c("time", "status", "ph.ecog", "sex", "age", "inst")]) & l$ph.ecog < 3, ]
+  data.frame(time = l$time, status = l$status, ecog = factor(l$ph.ecog), sex = factor(l$sex), age = l$age,
+             inst = factor(l$inst))
+}
+
+test_that("Weibull (brms): time and hazard ratios per draw agree with survreg (flat priors, D6)", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  w0 <- readRDS(test_path("_data", "brms-weibull.rds"))
+  r <- q(predictmeans(w0, "ecog", pairwise = TRUE))
+  expect_match(r$settings$back_transform$estimate, "mean survival time")
+  expect_true(all(c("time.ratio", "hazard.ratio") %in% names(r$pairs)))
+  sr <- survival::survreg(survival::Surv(time, status) ~ ecog + sex + age, data = lung_bayes(), dist = "weibull")
+  ps <- q(predictmeans(sr, "ecog", pairwise = TRUE))$pairs
+  expect_equal(r$pairs$estimate, ps$estimate, tolerance = 0.05)                 # log time ratios
+  expect_equal(r$pairs$posterior.sd, ps$std.error, tolerance = 0.1)
+  expect_equal(r$pairs$hazard.ratio, exp(-ps$estimate / sr$scale), tolerance = 0.05)
+  # the hazard ratio of each draw: exp(-shape x difference)
+  A <- as.matrix(w0)
+  d1 <- -A[, "b_ecog1"]                                                         # level 0 - level 1
+  expect_equal(r$pairs$hazard.ratio[1], stats::median(exp(-A[, "shape"] * d1)), tolerance = 1e-12)
+})
+
+test_that("survmeans() of brms Weibull fits: S(t) and medians per draw; marginal curves (integrate()) (D6)", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  w0 <- readRDS(test_path("_data", "brms-weibull.rds"))
+  sm <- q(survmeans(w0, "ecog", at = list(sex = "2"), times = c(0, 200, 400)))
+  A <- as.matrix(w0)
+  age <- mean(lung_bayes()$age)
+  eta <- A[, "b_Intercept"] + A[, "b_sex2"] + A[, "b_age"] * age                # ecog 0, sex 2
+  k <- A[, "shape"]
+  lam <- exp(eta) / gamma(1 + 1 / k)
+  expect_equal(sm$medians$median[1], stats::median(lam * log(2)^(1 / k)), tolerance = 1e-10)
+  expect_equal(sm$curves$surv[sm$curves$ecog == "0" & sm$curves$time == 200],
+               stats::median(exp(-(200 / lam)^k)), tolerance = 1e-10)
+  # close to survreg's curve and median (flat priors)
+  sr <- survival::survreg(survival::Surv(time, status) ~ ecog + sex + age, data = lung_bayes(), dist = "weibull")
+  ss <- q(survmeans(sr, "ecog", at = list(sex = "2"), times = c(0, 200, 400)))
+  expect_equal(sm$curves$surv, ss$curves$surv, tolerance = 0.03)
+  expect_equal(sm$medians$median, ss$medians$median, tolerance = 0.05)
+  expect_error(survmeans(sr, "ecog", marginal = TRUE), "for Bayesian fits")
+  expect_error(survmeans(w0, "ecog", marginal = TRUE), "needs random effects")
+  # with a random institution effect: the marginal curve of each draw is the integral over it
+  w1 <- readRDS(test_path("_data", "brms-weibull-inst.rds"))
+  mg <- q(survmeans(w1, "ecog", at = list(sex = "2"), times = c(0, 300), marginal = TRUE))
+  B <- as.matrix(w1)
+  e1 <- B[, "b_Intercept"] + B[, "b_sex2"] + B[, "b_age"] * age
+  k1 <- B[, "shape"]
+  su <- B[, "sd_inst__Intercept"]
+  # (on the standard normal scale: some draws have an SD near 0, whose narrow density integrate() misses on the raw one)
+  Sm <- vapply(seq_along(e1), function(i) stats::integrate(function(z) exp(-(300 * gamma(1 + 1 / k1[i]) /
+                                                                               exp(e1[i] + su[i] * z))^k1[i]) *
+                                                              stats::dnorm(z), -12, 12, rel.tol = 1e-12)$value, 0)
+  expect_equal(mg$curves$surv[mg$curves$ecog == "0" & mg$curves$time == 300], stats::median(Sm), tolerance = 1e-7)
+  expect_true(mg$settings$marginal)
+  cd <- q(survmeans(w1, "ecog", at = list(sex = "2"), times = c(0, 300)))
+  expect_match(cd$settings$method, "typical cluster")
+  expect_s3_class(ggplot2::autoplot(mg), "ggplot")
+})

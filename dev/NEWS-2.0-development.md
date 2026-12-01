@@ -3925,3 +3925,19 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   Table for the other-classes article from `dev/conformance-matrix.R`. Fixed: `pm_get_data()` of S4 fits whose
   `model.frame()` fails (VGAM without VGAM attached; `pm_s4_na_action()`), `covariatemeans()` of coxme (empty model
   frame), `permmodels()` of an unsupported class names the classes it handles (`pm_perm_auto_method()`).
+* 2026-12-01 (Bayesian fits, dev/review-bayes.md D1-D6; the maintainer asked for all steps and plots; decisions of
+  section 5 taken as proposed): `R/bayes.R`. brmsfit and stanreg are wrapped by `pm_bayes_wrap()` (fixed part of
+  the mean, data, coefficient draws named as the design, link; stanreg inherits lm/lmerMod and never reaches their
+  code); `pm_inference()` has a posterior branch (`pm_inference_posterior()`: posterior mean and covariance, no df);
+  `predictmeans()` and `contrastmeans()` build their tables from the draws (`pm_bayes_means()`,
+  `pm_bayes_contrasts()`): median, posterior.sd, equal-tailed limits, pd; back-transformation per draw;
+  `bias_adjust` per draw (`pm_bayes_popmean()`: Gauss-Hermite 31/61, `pm_normal_mean()` where they differ);
+  simultaneous bands (`pm_bayes_band()`, Besag et al. 1995) and letters only with `adj`; `p.rope` with
+  `equivalence`; empty cells compared on common cells (`pm_common_rows()`); `autoplot()` types means, pairs, draws.
+  D4: `varcomp()` (names as frequentist) and Nakagawa `R2_model()` per draw. D5: `pm_check()` (Rhat, bulk/tail ESS,
+  divergences), `residplot()` (trace, density by chain), advice ids posterior_not_converged and
+  posterior_few_draws, `pm_draws()` exported, article `bayesian`, stanreg in the class matrix. D6: brms weibull,
+  lognormal, exponential: time ratios, hazard ratios exp(-k d) per draw, `survmeans()` per draw (conditional or
+  `marginal = TRUE`). Other front ends stop (`pm_bayes_refuse()`). References: emmeans' draws (1e-12), bayestestR
+  eti/p_direction/rope (exact), integrate() per draw, brms VarCorr(), survreg() and lm() as checks of sense
+  (`test-bayes.R`; fixtures `tests/testthat/_data/brms-*.rds` from `dev/bayes/make-test-fits.R`).

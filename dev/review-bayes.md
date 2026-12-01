@@ -54,6 +54,11 @@ Triggered by this fit only:
 
 ## 5. Decisions for the maintainer
 
+Taken as proposed (2026-12-01, the maintainer asked for all steps D): median + equal-tailed interval; pd, no
+p-value; letters only with `adj` (simultaneous bands); brms and rstanarm in Suggests, tests on saved fits. Done:
+D1-D6 (dev log of 2026-12-01). Not done: covariatemeans()/pm_slopes()/pm_joint() of Bayesian fits (they stop);
+brms `cox()` family; MCMCglmm (no adapter yet: `pm_draws()` method needed).
+
 1. Default point summary and interval: posterior median with equal-tailed interval (invariant under the inverse link,
    so the back-transformed interval is the transformed interval), or mean with HPD (not invariant)?
    Proposal: median + equal-tailed.

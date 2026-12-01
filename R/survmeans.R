@@ -23,13 +23,18 @@
 #' }
 #' The limits are on the log survival scale (\code{conf.type = "log"}, as \code{survfit()}'s default), at
 #' \code{conf_level}; they are pointwise, not a band for the whole curve.
-#' @param model A \code{coxph} or \code{survreg} fit.
+#' @param model A \code{coxph} or \code{survreg} fit, or a \code{brmsfit} of a survival family.
 #' @param modelterm A factor of the model, or an interaction of factors (\code{"A:B"}), whose levels get a curve.
 #' @param at A named list: levels of the other factors (one each), or values of numeric covariates.
 #' @param times The times at which to give S(t). Default: \code{coxph}, every time of the data (events and
 #'   censorings) up to the last; \code{survreg}, 101 points from 0 to the largest time.
 #' @param conf_level The confidence level of the limits.
 #' @param data The data the model was fitted to, when they cannot be found.
+#' @param marginal Bayesian fits only (\code{brms} with a \code{weibull()}, \code{lognormal()} or
+#'   \code{exponential()} family): \code{FALSE} gives the curves of a typical cluster (random effects at zero),
+#'   \code{TRUE} the curves averaged over the random effects of each draw (the survival of the population).
+#'   A Bayesian fit's curves and medians are posterior medians of each draw's S(t) and median, with equal-tailed
+#'   pointwise limits.
 #' @return An object of class \code{pm_survmeans}: \code{curves} (the levels, \code{time}, \code{surv},
 #'   \code{conf.low}, \code{conf.high}), \code{medians} (the levels, \code{median}, \code{conf.low},
 #'   \code{conf.high}; \code{NA} when the curve does not fall to 0.5) and \code{settings} (the pattern of the other
@@ -44,8 +49,13 @@
 #' sm$medians
 #' ggplot2::autoplot(sm)
 #' @export
-survmeans <- function(model, modelterm, at = NULL, times = NULL, conf_level = 0.95, data = NULL) {
-  pm_bayes_refuse(model, "survmeans()")                  # (Bayesian fits: R/bayes.R)
+survmeans <- function(model, modelterm, at = NULL, times = NULL, conf_level = 0.95, data = NULL, marginal = FALSE) {
+  if (inherits(model, pm_bayes_classes)) {                # (Bayesian fits: curves for each draw, R/bayes.R)
+    return(pm_bayes_survmeans(pm_bayes_wrap(model), modelterm, at, times, conf_level, marginal))
+  }
+  if (!isFALSE(marginal)) {
+    stop("'marginal' is for Bayesian fits (survival averaged over the random effects of each draw).", call. = FALSE)
+  }
   pm_need("survival", "survival models")
   if (!inherits(model, c("coxph", "survreg")) || inherits(model, "coxme")) {
     stop("survmeans() handles coxph and survreg fits (coxme has no survival curves for new data).", call. = FALSE)
@@ -61,39 +71,12 @@ survmeans <- function(model, modelterm, at = NULL, times = NULL, conf_level = 0.
   info <- pm_model_info(model, data)
   info$extra_vars <- unique(c(info$extra_vars, strata_vars))      # (left out of the fixed terms)
   d <- pm_recover_data(info)$data
-  vars <- strsplit(modelterm, ":", fixed = TRUE)[[1]]
   tt <- stats::delete.response(pm_fixed_terms(model))
   used <- unique(c(all.vars(tt), strata_vars))
-  if (!all(vars %in% used)) stop("'", modelterm, "' is not made of variables of the model.", call. = FALSE)
-  bad <- setdiff(names(at), used)
-  if (length(bad)) stop("'at' names variables that are not in the model: ", paste(bad, collapse = ", "), ".",
-                        call. = FALSE)
-  if (!all(vapply(d[vars], function(z) is.factor(z) || is.character(z), logical(1)))) {
-    stop("'modelterm' must be made of factors; for a covariate give its values in 'at'.", call. = FALSE)
-  }
-  # the covariate pattern of the other variables: 'at', numeric means, first levels (said)
-  other <- setdiff(used, vars)
-  pat <- list()
-  first <- character(0)
-  for (v in other) {
-    x <- d[[v]]
-    if (!is.null(at[[v]])) {
-      if (length(at[[v]]) != 1) stop("'at' gives one value per variable.", call. = FALSE)
-      pat[[v]] <- if (is.factor(x)) factor(at[[v]], levels = levels(x)) else at[[v]]
-      if (is.factor(x) && is.na(pat[[v]])) stop("'", at[[v]], "' is not a level of '", v, "'.", call. = FALSE)
-    } else if (is.factor(x) || is.character(x)) {
-      x <- factor(x)
-      pat[[v]] <- factor(levels(x)[1], levels = levels(x))
-      first <- c(first, paste0(v, " = ", levels(x)[1]))
-    } else {
-      pat[[v]] <- mean(x, na.rm = TRUE)
-    }
-  }
-  if (length(first)) message("survmeans(): curves at ", paste(first, collapse = ", "),
-                             " (the first level; give 'at' or include the factor in 'modelterm').")
-  levs <- expand.grid(lapply(d[vars], function(z) levels(factor(z))), KEEP.OUT.ATTRS = FALSE, stringsAsFactors = TRUE)
-  nd <- levs
-  for (v in names(pat)) nd[[v]] <- rep(pat[[v]], nrow(nd))
+  pt <- pm_surv_pattern(d, modelterm, used, at)
+  pat <- pt$pat
+  levs <- pt$levs
+  nd <- pt$nd
   pm_surv_basis_check(model, nd)
   z <- stats::qnorm(1 - (1 - conf_level) / 2)
   res <- if (inherits(model, "coxph")) pm_surv_cox(model, nd, levs, times, conf_level) else
@@ -229,4 +212,41 @@ autoplot.pm_survmeans <- function(object, limits = TRUE, ...) {
 pm_surv_at_text <- function(at) {
   paste(names(at), vapply(at, function(v) if (is.numeric(v)) format(signif(v, 4)) else as.character(v), ""),
         sep = " = ", collapse = ", ")
+}
+
+## The covariate pattern of the curves: the levels of 'modelterm', the other variables at 'at', numeric ones at their
+## means, factors at their first level (said). Returns list(pat, levs, nd).
+pm_surv_pattern <- function(d, modelterm, used, at) {
+  vars <- strsplit(modelterm, ":", fixed = TRUE)[[1]]
+  if (!all(vars %in% used)) stop("'", modelterm, "' is not made of variables of the model.", call. = FALSE)
+  bad <- setdiff(names(at), used)
+  if (length(bad)) stop("'at' names variables that are not in the model: ", paste(bad, collapse = ", "), ".",
+                        call. = FALSE)
+  if (!all(vapply(d[vars], function(z) is.factor(z) || is.character(z), logical(1)))) {
+    stop("'modelterm' must be made of factors; for a covariate give its values in 'at'.", call. = FALSE)
+  }
+  # the covariate pattern of the other variables: 'at', numeric means, first levels (said)
+  other <- setdiff(used, vars)
+  pat <- list()
+  first <- character(0)
+  for (v in other) {
+    x <- d[[v]]
+    if (!is.null(at[[v]])) {
+      if (length(at[[v]]) != 1) stop("'at' gives one value per variable.", call. = FALSE)
+      pat[[v]] <- if (is.factor(x)) factor(at[[v]], levels = levels(x)) else at[[v]]
+      if (is.factor(x) && is.na(pat[[v]])) stop("'", at[[v]], "' is not a level of '", v, "'.", call. = FALSE)
+    } else if (is.factor(x) || is.character(x)) {
+      x <- factor(x)
+      pat[[v]] <- factor(levels(x)[1], levels = levels(x))
+      first <- c(first, paste0(v, " = ", levels(x)[1]))
+    } else {
+      pat[[v]] <- mean(x, na.rm = TRUE)
+    }
+  }
+  if (length(first)) message("survmeans(): curves at ", paste(first, collapse = ", "),
+                             " (the first level; give 'at' or include the factor in 'modelterm').")
+  levs <- expand.grid(lapply(d[vars], function(z) levels(factor(z))), KEEP.OUT.ATTRS = FALSE, stringsAsFactors = TRUE)
+  nd <- levs
+  for (v in names(pat)) nd[[v]] <- rep(pat[[v]], nrow(nd))
+  list(pat = pat, levs = levs, nd = nd)
 }
