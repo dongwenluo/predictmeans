@@ -766,8 +766,11 @@ pm_sr_satt_ddf_tmb <- function(m, L, idx, hold = character(0)) {
   G[, move] <- pm_fd_jac(vmove, x0[move], scale = 1e-2)
   Ai <- solve(A)
   Vphi <- Ai %*% Vu %*% t(Ai)
+  # (glmmTMB's covariance has NaN when its Hessian is not positive definite: no df, as below)
+  if (!all(is.finite(Vphi))) return(rep(NA_real_, nrow(L)))
   G <- (G %*% A)[, free, drop = FALSE]
-  Vf <- pm_cov_given(Vphi, free)
+  Vf <- tryCatch(pm_cov_given(Vphi, free), error = function(e) NULL)
+  if (is.null(Vf)) return(rep(NA_real_, nrow(L)))
   # The covariance of the free variance parameters (those at zero left out) is
   # the inverse of the Hessian's free block: when it is not positive definite
   # (glmmTMB's non-positive-definite Hessian, a variance near but not at zero)

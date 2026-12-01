@@ -415,9 +415,27 @@ shows 1.1.1 and 2.0 code side by side.
   `mmrm_kr_parametrisation` when mmrm's default Kenward-Roger covariance is used.
 * `betareg` fits (proportions): the mean model with z tests, means back-transformed to proportions; equal to
   emmeans. `MASS::glm.nb` is tested against emmeans too.
+* `semireg_tmb()` fits with a `propto()` term whose glmmTMB Hessian is not positive definite gave an error in
+  `predictmeans()` ("infinite or missing values"); they now get z tests, labelled "Satterthwaite not available".
 * `bias_adjust = TRUE` stops for models without random effects on a link scale (`glm`, `betareg`, ...): the
   inverse link already gives the mean. Before, `sigma` was applied and the result was labelled a bias-adjusted mean.
-* Other model classes without an adapter (e.g. `rq`, `survreg`, `coxph`, `gee`) work in `predictmeans()`,
+* Survival models: `survival::coxph` (with strata, `cluster =` robust SEs and `frailty()` terms), `coxme::coxme` and
+  `survival::survreg`, with Wald z tests; equal to SAS PROC PHREG and LIFEREG on the same data. The results say what
+  the numbers are (log hazards relative to the data's average linear predictor, the same for any coding of the
+  factors, and hazard ratios; median, mean or characteristic survival time for `survreg`); terms that give no mean
+  (`tt()`, `pspline()`, `ridge()`, interactions with `strata()`) stop by name; an advice line says whether hazard ratios are conditional (frailty, random effect) or
+  population-averaged (robust SEs). Before, `survreg` went through emmeans with t tests on the residual df.
+* `survmeans()`: survival curves S(t) of each level of a term at a stated covariate pattern (stratified Cox models:
+  the baseline of each stratum; no values past the last follow-up time), with pointwise limits and the median
+  survival time (Cox: `survfit()`; `survreg`: analytic with the delta method; checked against
+  `survfit()`, `predict()` and `psurvreg()`), drawn by `autoplot()`.
+* `autoplot(type = "pairs")`: a forest plot of the pairwise comparisons for any model, with simultaneous limits when
+  adjusted; ratios (hazard, time, odds ratios, ratios of means) on a log axis. Pairs of Cox models gain
+  `hazard.ratio` columns, of `survreg` `time.ratio`.
+* `residplot()` and `pm_check()` of survival fits check what applies: deviance residuals, proportional hazards
+  (`cox.zph()`, a test per term and global, scaled Schoenfeld plots) for Cox models, a Cox-Snell plot for `survreg`;
+  before, they tested Cox residuals for normality.
+* Other model classes without an adapter (e.g. `rq`, `gee`) work in `predictmeans()`,
   `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()` and `Kmatrix()` through emmeans' linear basis
   (with its df), else through the derivatives of marginaleffects' link-scale predictions when they are exactly
   linear. Means equal emmeans' for the same grid (offsets left out); `settings$source` and advice

@@ -88,7 +88,7 @@ pm_eval_response <- function(model, d) {
   env <- attr(tt, ".Environment")
   y <- tryCatch(eval(e, d, if (is.environment(env)) env else globalenv()), error = function(err) NULL)
   if (is.null(y) || NROW(y) != nrow(d)) {
-    fr <- tryCatch(stats::model.frame(model), error = function(err) NULL)
+    fr <- tryCatch(suppressWarnings(stats::model.frame(model)), error = function(err) NULL)
     y <- if (!is.null(fr) && nrow(fr) == nrow(d)) stats::model.response(fr)
   }
   y
@@ -141,6 +141,11 @@ pm_scale_label <- function(settings, scale = c("model", "response"), what = c("a
     return(if (what == "axis") (if (scale == "model") "Predicted mean" else "Back-transformed mean") else
       paste0("Predicted means for '", term, "'"))
   }
+  if (!is.null(r$surv)) {
+    lab <- r$surv[[if (scale == "model" || is.na(r$back)) "model" else "response"]]
+    return(if (what == "axis") pm_ucfirst(lab) else
+      paste0(pm_ucfirst(lab), if (!grepl(")$", lab)) "s", " for '", term, "'"))
+  }
   prob <- isTRUE(r$family %in% c("binomial", "quasibinomial", "betabinomial", "beta", "beta_family")) ||
     isTRUE(r$link %in% c("logit", "probit", "cloglog", "cauchit"))
   if (scale == "model" || is.na(r$back)) {
@@ -186,5 +191,16 @@ pm_response_label_info <- function(model, trans, link_scale, back_transformed, f
     r$classes <- list(what = model$what, var = model$var, family = model$parts$family)
     r$family <- model$parts$family           # the fit's family, not the carrier's binomial
   }
+  r$surv <- pm_surv_axis(model)
   r
+}
+
+## Axis names of survival fits, whose response Surv(time, status) is not what the means are of
+pm_surv_axis <- function(model) {
+  if (inherits(model, c("coxph", "coxme"))) return(c(model = "log relative hazard", response = "relative hazard"))
+  if (inherits(model, "survreg")) {
+    nm <- pm_scale_name(model)
+    return(c(model = "location (log time)", response = if (is.null(nm)) "location" else sub(" \\(.*", "", nm)))
+  }
+  NULL
 }

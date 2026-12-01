@@ -194,7 +194,7 @@ pm_tidy_parts <- function(e) {
     kind <- pm_ratio_kind(trans, model, isTRUE(g("link_scale")))
     if (!is.null(kind)) {
       crit_p <- crit
-      pre <- if (kind == "log") "ratio" else "odds.ratio"
+      pre <- switch(kind, log = "ratio", logit = "odds.ratio", hazard = "hazard.ratio", time = "time.ratio")
       pairs[[pre]] <- exp(cm)
       pairs[[paste0(pre, ".conf.low")]] <- exp(cm - crit_p*ci_se)
       pairs[[paste0(pre, ".conf.high")]] <- exp(cm + crit_p*ci_se)
@@ -291,8 +291,12 @@ pm_back_deriv <- function(trans, eta, model, link_scale) {
 }
 
 ## "log" when differences of the means are log ratios (log link or
-## trans = exp), "logit" for log odds ratios, else NULL.
+## trans = exp), "logit" for log odds ratios, "hazard" for log hazard ratios
+## (Cox models), "time" for log time ratios (survreg on log time), else NULL.
 pm_ratio_kind <- function(trans, model, link_scale) {
+  ex <- link_scale || identical(trans, exp)
+  if (inherits(model, c("coxph", "coxme"))) return(if (ex) "hazard")
+  if (inherits(model, "survreg")) return(if (ex && !is.null(pm_linkinv.survreg(model))) "time")
   if (link_scale) {
     fam <- tryCatch(stats::family(model), error = function(e) NULL)
     link <- if (is.list(fam)) fam$link else ""

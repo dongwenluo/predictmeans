@@ -68,10 +68,4 @@ pm_contrasts.betareg <- function(model, ...) model$contrasts$mean
 pm_linkinv.betareg <- function(model, ...) model$link$mean$linkinv
 
 #' @exportS3Method NULL
-pm_df_rule.betareg <- function(model, df_method, kr_info) {
-  if (df_method != "auto") {
-    warning("'df_method = \"", df_method, "\"' does not apply to betareg models (Wald z tests); ignored.",
-            call. = FALSE)
-  }
-  list(df_type = "asymptotic", vcov_adj = NULL)
-}
+pm_df_rule.betareg <- function(model, df_method, kr_info) pm_df_rule_z(model, df_method)

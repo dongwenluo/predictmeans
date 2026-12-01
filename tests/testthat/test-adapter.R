@@ -115,3 +115,15 @@ test_that("a class with the required methods only: means work, every other funct
   reg("residuals", "toyonly", function(object, ...) residuals(object$fit))
   expect_s3_class(residplot(fit, plot = FALSE), "pm_residplot")
 })
+
+test_that("poly() terms keep the fit's basis when the data have missing responses (terms' predvars)", {
+  skip_if_not_installed("lme4")
+  set.seed(3)
+  d <- data.frame(A = factor(rep(c("a", "b"), 30)), x = runif(60), g = factor(rep(1:6, each = 10)))
+  d$y <- 1 + d$x + d$x^2 + rnorm(60, sd = 0.3)
+  d$y[c(2, 9, 40)] <- NA
+  m <- lme4::lmer(y ~ A + poly(x, 2) + (1 | g), data = d)
+  r <- suppressMessages(predictmeans(m, "A"))$means
+  nd <- data.frame(A = factor(c("a", "b")), x = mean(d$x[!is.na(d$y)]))
+  expect_equal(r$estimate, unname(predict(m, newdata = nd, re.form = NA)), tolerance = 1e-8)
+})

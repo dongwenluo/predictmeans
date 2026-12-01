@@ -78,13 +78,15 @@
 #'   still decide by class directly.}
 #' }
 #' @section Classes without an adapter (emmeans, marginaleffects):
-#' \code{mmrm} (df from the fit: \code{mmrm::df_1d()}, \code{df_md()}) and \code{betareg} (the mean model, z
-#' tests) have adapters in predictmeans; \code{MASS::glm.nb} works as a \code{glm}. For a class that predictmeans
+#' \code{mmrm} (df from the fit: \code{mmrm::df_1d()}, \code{df_md()}), \code{betareg} (the mean model, z
+#' tests) and the survival models \code{survival::coxph} (with strata, \code{cluster =} and \code{frailty()}),
+#' \code{coxme::coxme} and \code{survival::survreg} (z tests; checked against SAS PHREG and LIFEREG) have adapters
+#' in predictmeans; \code{MASS::glm.nb} works as a \code{glm}. For a class that predictmeans
 #' has no code for and that has no methods for these generics, the means functions take the linear basis from
 #' another package, chosen once in this order:
 #' \enumerate{
-#'   \item \pkg{emmeans}, when it supports the class (\code{emm_basis()}; for example \code{rq}, \code{survreg},
-#'   \code{coxph}, \code{gee}): its design rows for predictmeans' own grid, coefficients, covariance, df of each
+#'   \item \pkg{emmeans}, when it supports the class (\code{emm_basis()}; for example \code{rq}, \code{gee},
+#'   \code{geeglm}): its design rows for predictmeans' own grid, coefficients, covariance, df of each
 #'   mean and contrast, and link. A basis that is not linear in the coefficients (emmeans'
 #'   response-scale modes, e.g. of \code{zeroinfl}), a multivariate basis (\code{rq} with several \code{tau}) and
 #'   fits summarised by posterior draws (\code{brmsfit}, \code{MCMCglmm}) stop with a message. A joint F test takes

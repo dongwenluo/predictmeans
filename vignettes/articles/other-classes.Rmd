@@ -14,13 +14,14 @@ library(ggplot2)
 ```
 
 predictmeans has its own code for `lm`, `aov`, `glm` (with `MASS::glm.nb`), `gls`, `lme`, `lmer`, `glmer`,
-`glmmTMB`, `gam`, `semireg()` fits, the ordinal and categorical models, `mmrm` and `betareg`. For any other
+`glmmTMB`, `gam`, `semireg()` fits, the ordinal and categorical models, `mmrm`, `betareg` and the survival
+models `coxph`, `coxme` and `survreg`. For any other
 class, the means functions (`predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`,
 `pm_joint()`, `Kmatrix()`) take the linear basis from another package, chosen once in this order:
 
 | source | when | what predictmeans takes from it |
 |---|---|---|
-| **emmeans** | emmeans supports the class (`rq`, `survreg`, `coxph`, `gee`, `geeglm`, ...) | the design rows for predictmeans' grid, coefficients, covariance, the df of each mean, contrast and joint test, the link |
+| **emmeans** | emmeans supports the class (`rq`, `gee`, `geeglm`, ...) | the design rows for predictmeans' grid, coefficients, covariance, the df of each mean, contrast and joint test, the link |
 | the default methods | `coef()` and `vcov()` work and agree | as for any new class (`?pm_coef`) |
 | **marginaleffects** | it can set the coefficients and predict on the link scale | the derivatives of those predictions, used only when they are exactly linear in the coefficients |
 
@@ -113,22 +114,64 @@ pm_rq$settings[c("source", "df_method")]
 advice(pm_rq)$text
 ```
 
-## Survival: what the back-transformed values are
+## Survival models: what the numbers are
 
-For a Weibull `survreg` fit the means are of the linear predictor (log time); back-transformed they are the
-scale of the time distribution, not its mean. For `coxph` there is no intercept, so the back-transformed values
-are hazards relative to the baseline (all covariates at 0, first factor levels). predictmeans names them so and
-never calls them means.
+`coxph` (with strata, `cluster =` and `frailty()` terms), `coxme` and `survreg` have their own code, with Wald z tests
+as SAS PROC PHREG and LIFEREG; the results equal SAS on the same data (`tests/testthat/test-survival.R`).
+
+- A Cox model has no intercept, so its means are log hazards relative to the data's average linear predictor
+  (the same whatever the coding of the factors); their differences are log hazard ratios. Back-transformed they
+  are relative hazards. With a frailty (`frailty()`) or a random effect (`coxme`), the hazard ratios are
+  conditional on it (a typical cluster); with `cluster =`, the SEs are robust and the hazard ratios
+  population-averaged. The advice line says which.
+- Terms that give no mean (`tt()`, `pspline()`, `ridge()`, an interaction with `strata()`, `frailty(sparse =
+  FALSE)`) stop with a message that names their coefficients.
+- A `survreg` fit's means are on the log-time scale; back-transformed they are the median survival time
+  (log-normal, log-logistic), the mean survival time (exponential) or the characteristic time at which 63% have
+  had the event (Weibull). Their differences are log time ratios.
 
 ```{r}
 library(survival)
-lung2 <- na.omit(lung[, c("time", "status", "ph.ecog", "age")])
+lung2 <- na.omit(lung[, c("time", "status", "ph.ecog", "sex", "age", "inst")])
 lung2$ecog <- factor(lung2$ph.ecog)
-lung2$age_c <- lung2$age - 60                    # the baseline: a patient of 60
-pm_cox <- predictmeans(coxph(Surv(time, status) ~ ecog + age_c, data = lung2), "ecog")
-pm_cox$means[, c("ecog", "estimate", "response")]
+lung2$sex <- factor(lung2$sex)
+lung2$age_c <- lung2$age - 60                    # age in years from 60
+pm_cox <- predictmeans(coxph(Surv(time, status) ~ ecog + age_c, data = lung2), "ecog", pairwise = TRUE)
+pm_cox$pairs[, c("level1", "level2", "estimate", "std.error", "p.value")]   # log hazard ratios
 pm_cox$settings$back_transform$estimate
-predictmeans(survreg(Surv(time, status) ~ ecog + age_c, data = lung2), "ecog")$settings$back_transform$estimate
+pm_rob <- predictmeans(coxph(Surv(time, status) ~ ecog + age_c, data = lung2, cluster = inst), "ecog")
+advice(pm_rob)$text
+pm_aft <- predictmeans(survreg(Surv(time, status) ~ ecog + age_c, data = lung2, dist = "lognormal"), "ecog")
+pm_aft$means[, c("ecog", "estimate", "response", "response.conf.low", "response.conf.high")]
+pm_aft$settings$back_transform$estimate
+```
+
+The hazard ratios of all pairs, with Tukey-adjusted simultaneous limits (filled points: significant after the
+adjustment):
+
+```{r, fig.height = 3.5}
+pm_hr <- predictmeans(coxph(Surv(time, status) ~ ecog + sex + age_c, data = lung2), "ecog", pairwise = TRUE,
+                      adj = "tukey")
+autoplot(pm_hr, type = "pairs")
+```
+
+Survival curves of the ecog levels for women of average age (`survmeans()`; a curve averaged over sexes would have
+no exact limits, so the pattern is stated), with their median survival times. In a stratified Cox model each curve
+uses the baseline hazard of its stratum; the curves stop at the last follow-up time.
+
+```{r, fig.height = 4}
+sm <- survmeans(coxph(Surv(time, status) ~ ecog + sex + age_c, data = lung2), "ecog", at = list(sex = "2"))
+sm$medians
+autoplot(sm)
+```
+
+Checks of the model: `pm_check()` tests proportional hazards (`cox.zph()`), and `residplot()` draws the deviance
+residuals and the scaled Schoenfeld residuals against time (a flat line: a hazard ratio constant in time):
+
+```{r, fig.height = 4.5, fig.width = 9}
+fit_cox <- coxph(Surv(time, status) ~ ecog + sex + age_c, data = lung2)
+pm_check(fit_cox)
+residplot(fit_cox)
 ```
 
 ## What stops, and why

@@ -3850,3 +3850,71 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   - (7) the fallback is not forced on S4 classes.
 
   Tests in `test-mmrm-betareg.R`, `test-foreign.R`.
+* 2026-11-30 (spatial article review):
+  - `residvariogram()` draws its plot, so the article's extra `autoplot()` calls drew each variogram twice; now one
+    call each, with `autoplot(v)` / `type = "surface"` named in the text.
+  - Section 4 and `dev/sim-spatial-models.R` simulate with phi_row 0.84, phi_col 0.9 (maintainer). 100 trials,
+    all fitted:
+    - blocks 0.364 / 0.378 / 0.959;
+    - AR1 x AR1 0.186 / 0.184 / 0.946;
+    - pspline2d 0.198 / 0.196 / 0.946;
+    - pspline2d + AR1 x AR1 (propto) 0.188 / 0.182 / 0.941, 96 positive-definite Hessians.
+  - The first run lost 4 data sets to a bug: `pm_sr_satt_ddf_tmb()` failed in `eigen()` when glmmTMB's covariance
+    had NaN (Hessian not positive definite); now NA df (z, labelled), test in `test-semireg-covstruct.R`. The
+    script guards each `predictmeans()` and counts fits with limits.
+  - Wording of sections 1-4 made more logical: a roadmap; fitted phi quoted; block SED 1.08 as in the table. Every
+    quoted number was checked against a render.
+* 2026-11-30 (Step C2, survival models): native adapters `R/adapter-survival.R`.
+  - coxph: design without intercept and without strata/frailty/cluster/tt terms (`pm_fixed_terms.coxph()`, now used
+    by `pm_model_info()`); vcov the robust one with `cluster =`.
+  - coxme: fixef/vcov; its `model.frame()` has no rows, so `pm_recover_data()` ignores an empty frame.
+  - survreg: vcov without Log(scale); exp back-transformation for log-time distributions.
+  - All three: z tests (`pm_df_rule_z()`); `pm_scale_name()` names the back-transformed scale (and the fallback's
+    label now goes through it); advice `survival_model` (robust: population-averaged; frailty/coxme: conditional);
+    no bias_adjust advice, and bias_adjust stops with the scale's name.
+  - SAS PHREG/LIFEREG run 2026-11-30 (`dev/sas/survival-results-2026-11-30.pdf`): every printed digit equal for
+    Efron, Breslow, strata, robust, Weibull, log-normal and exponential (contrasts with ecog 3, one patient: within
+    1.5e-4 relative, SAS stops at GCONV 1e-8 on a flat likelihood); gamma frailty equal at SAS's variance,
+    log-normal frailty estimates equal and SEs within 0.1% (REML-based in SAS; frailty variances themselves differ
+    by engine).
+  - `test-survival.R`; coxme in Suggests. `test-foreign.R` forces the fallback on survreg/coxph.
+  - Plots planned (P1-P4 in `dev/review-classes-2.md`).
+* 2026-11-30 (Step C2 plots, P1-P4):
+  - P1 `autoplot(type = "pairs")` (`pm_pairs_plot()`, `R/autoplot.R`): forest plot of the pairs table, simultaneous
+    limits when adjusted, ratios on a log axis; `pm_ratio_kind()` adds `hazard.ratio` (coxph, coxme) and
+    `time.ratio` (survreg) columns. Hazard ratios equal SAS (0 vs 1 0.664, 0 vs 2 0.401).
+  - P2 `survmeans()` (`R/survmeans.R`): S(t) per level at a stated covariate pattern (other factors from `at`,
+    default first level with a message; covariates at means): coxph through `survfit()`, survreg analytic with
+    the delta method; medians with limits. Checked: survreg medians and SEs = `predict(type = "quantile")` to 1e-13,
+    S(t) = `psurvreg()`, delta SE = numerical gradient to 1e-11, Cox medians = `survfit()`. No averaging over other
+    factors (curve covariances are not available, so the limits would be approximate). `autoplot()` with panels
+    for a second factor.
+  - P3 `R/diag-survival.R`: residplot of coxph (deviance residuals vs lp; scaled Schoenfeld vs time per
+    coefficient) and survreg (deviance; Cox-Snell plot, residuals = -log S checked against `psurvreg()`);
+    `pm_check()` of survival fits: outliers, PH tests = `cox.zph()` table, Distribution info for survreg; the
+    normal-model checks are no longer run on them (before: Shapiro-Wilk on Cox residuals).
+  - P4 article: hazard-ratio forest plot, survival curves and medians, PH check.
+  - Tests in `test-survival.R` (74 expectations).
+* 2026-11-30 (Step C2, Rule no. 1 review, 14 findings fixed):
+  - Cox means were relative to "covariates at 0, first levels", so they changed with the coding of the factors.
+    The design is now centred at the column means of the fit's design over the data (`pm_surv_centre()`; coxph
+    stores 0 for 0/1 columns in `$means`, so the model matrix is used; coxme keeps the true means). Means equal for
+    treatment, relevelled and sum coding (`test-survival.R`); hazard ratios unchanged (SAS checks still pass).
+  - Terms with coefficients outside the fixed design (`tt()`, `pspline()`, `ridge()`, interactions with `strata()`,
+    `frailty(sparse = FALSE)`) stop naming them (`pm_surv_supported()`); `frailty.gaussian()`/`frailty.t()` are
+    taken as frailties (`pm_surv_frailty_rows()`); strata/frailty/cluster variables from one helper
+    (`pm_surv_special_vars()`).
+  - `survmeans()`: stratified Cox models give one curve per row with its stratum's baseline (= `survfit()`), values
+    past the last follow-up time are NA (were carried forward), unknown names in `at` stop, stratified survreg
+    (a scale per stratum) stops; help on the default times corrected.
+  - Labels: survival axes and titles name the quantity (`pm_surv_axis()`); `trans = exp` on coxph gives
+    `hazard.ratio` columns; gaussian/logistic survreg have no survival-time name and no ratios.
+  - Advice: robust SEs without a cluster, `cluster()` in the formula, robust survreg; no invalid `cluster =` code
+    for nested coxme terms.
+  - Diagnostics: rows dropped by `na.exclude` left out, Cox-Snell Nelson-Aalen weighted and skipped for a scale per
+    stratum, Schoenfeld panels per term for frailty fits.
+  - `autoplot(type = "pairs")`: limits taken after the `atvar` filter; more than 100 pairs stop.
+  - Shared helpers: `pm_check_row()`, `pm_check_finish()`, `pm_id_count()`; `pm_df_rule.betareg()` calls
+    `pm_df_rule_z()`.
+  - Regression from the C2 work: `pm_recover_data()` used the survival fixed terms for every class, dropping the
+    `predvars` of `poly()`; only survival fits use them now (test in `test-adapter.R`).

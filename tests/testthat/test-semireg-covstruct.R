@@ -126,3 +126,25 @@ test_that("propto() Satterthwaite df = lmerTest's on the same model (lmer with Z
   ref <- lmerTest::contest(lmerTest:::as_lmerModLT(fm, dfun), L, joint = FALSE)$df
   expect_equal(pm_sr_satt_ddf_tmb(g, L, 1:6), ref, tolerance = 0.02)
 })
+
+test_that("propto() fit whose glmmTMB covariance has NaN (Hessian not positive definite): z tests, labelled, no error", {
+  skip_on_cran()
+  # simulated Slate Hall trial of dev/sim-spatial-models.R (seed 107): the spline's variances go to zero
+  d <- read.csv(system.file("extdata", "slatehall.csv", package = "predictmeans"))
+  d$variety <- factor(d$variety); d$plot <- factor(seq_len(150)); d$field <- factor(1)
+  ar <- function(a, b) a^abs(outer(d$fieldrow, d$fieldrow, "-")) * b^abs(outer(d$fieldcolumn, d$fieldcolumn, "-"))
+  set.seed(107)
+  eff <- rnorm(25, sd = 0.6)
+  d$y <- 12 + eff[as.integer(d$variety)] + 0.8 * sin(d$fieldcolumn / 3) + 0.6 * cos(d$fieldrow / 2) +
+    0.7 * drop(t(chol(ar(0.84, 0.9))) %*% rnorm(150)) + rnorm(150, sd = 0.25)
+  g <- nlme::gls(y ~ variety, d, correlation = corAR1xAR1(form = ~ fieldrow + fieldcolumn, nugget = TRUE))
+  ph <- coef(g$modelStruct$corStruct, unconstrained = FALSE)
+  C <- ar(ph[["phi_row"]], ph[["phi_col"]])
+  dimnames(C) <- list(levels(d$plot), levels(d$plot))
+  f <- suppressWarnings(suppressMessages(semireg_tmb(y ~ variety + s(fieldcolumn, fieldrow, bs = "pspline2d",
+                                                      xt = list(nseg = c(6, 4))) + propto(0 + plot | field, C), data = d)))
+  skip_if(isTRUE(f$semer$sdr$pdHess), "this glmmTMB version found a positive-definite Hessian")
+  p <- suppressWarnings(suppressMessages(predictmeans(f, "variety")))
+  expect_true(all(p$means$df == Inf))
+  expect_match(p$settings$df_method, "Satterthwaite not available")
+})

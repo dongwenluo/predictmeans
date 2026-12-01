@@ -26,7 +26,9 @@ itself (singular or not converged); the residuals (outliers, influence, normalit
 variance (equal across factor levels, constant with the fitted values); the distribution of generalized models
 (over- and underdispersion, excess zeros, separation); the design (balance and empty cells, aliasing,
 collinearity, few levels of a random effect); and the terms (interactions, straight lines). For any model that
-\code{\link{predictmeans}} handles.
+\code{\link{predictmeans}} handles. Survival fits (\code{coxph}, \code{survreg}) are checked for what applies to them: outlying deviance
+residuals, proportional hazards (\code{survival::cox.zph()}, per term and global) for Cox models, and the
+Cox-Snell plot of \code{\link{residplot}} for the distribution of \code{survreg}; not normality or equal spread.
 }
 \details{
 The checks inform; they do not decide. Rows marked \code{!} are worth a look at the plots of
