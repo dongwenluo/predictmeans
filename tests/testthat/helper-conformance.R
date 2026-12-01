@@ -66,7 +66,11 @@ pm_conf_classes <- list(
   coxme = list(pkg = "coxme", mixed = TRUE,
                fit = function(d) coxme::coxme(survival::Surv(time, status) ~ A * x + B + (1 | Blk), d)),
   survreg = list(pkg = "survival", fit = function(d) survival::survreg(survival::Surv(time, status) ~ A * x + B, d)),
-  rq = list(pkg = "quantreg", fit = function(d) quantreg::rq(y ~ A * x + B, data = d, tau = 0.5))
+  rq = list(pkg = "quantreg", fit = function(d) quantreg::rq(y ~ A * x + B, data = d, tau = 0.5)),
+  # (a Bayesian fit: summaries of the posterior draws, R/bayes.R; emmeans' means are the posterior medians)
+  stanreg = list(pkg = "rstanarm", ref = NA,
+                 fit = function(d) rstanarm::stan_glmer(y ~ A * x + B + (1 | Blk), data = d, chains = 1, iter = 1000,
+                                                        refresh = 0, seed = 1))
 )
 
 ## The functions, each on a fit (the data have factors A, B, Blk and covariate x)
@@ -95,20 +99,20 @@ pm_conf_refused <- local({
   lik <- c("polr", "clm", "multinom", "vglm", "mmrm", "betareg", "coxph", "coxph_frailty", "coxme", "survreg", "rq")
   cls <- c("polr", "clm", "clmm", "multinom", "vglm")
   list(
-    covariatemeans = list("multinom", "vector of me"),
-    cov_contr = list("multinom", "vector of me"),
+    covariatemeans = list(c("multinom", "stanreg"), "vector of me|not available for Bayesian"),
+    cov_contr = list(c("multinom", "stanreg"), "vector of me|not available for Bayesian"),
     contrastmeans = list("multinom", "vector of me"),
-    pm_joint = list("multinom", "vector of me"),
-    pm_slopes = list("multinom", "vector of me"),
+    pm_joint = list(c("multinom", "stanreg"), "vector of me|not available for Bayesian"),
+    pm_slopes = list(c("multinom", "stanreg"), "vector of me|not available for Bayesian"),
     Kmatrix = list("multinom", "vector of me"),
     varcomp = list(c(lik, "clmm"), "varcomp\\(\\) handles"),
     R2_model = list(c(lik, "clmm"), "R2_model\\(\\) handles"),
     residplot = list(c(cls, "coxme"), "residplot\\(\\) and pm_check\\(\\) (do not yet handle|need)"),
     pm_check = list(c(cls, "coxme"), "residplot\\(\\) and pm_check\\(\\) (do not yet handle|need)"),
-    CookD = list(c("aovlist", lik, "clmm"), "CookD\\(\\) (handles|does not handle)"),
+    CookD = list(c("aovlist", lik, "clmm", "stanreg"), "CookD\\(\\) (handles|does not handle)|not available for Bayesian"),
     # (clmm: these data have no cluster-level treatment to re-randomise)
-    permmodels = list(c("aovlist", lik, "clmm"), "permmodels\\(\\) (handles|does not handle)|no treatment of whole clusters"),
-    bootmodels = list(c("aovlist", "gam", lik), "bootmodels\\(\\) (handles|does not handle)"))
+    permmodels = list(c("aovlist", lik, "clmm", "stanreg"), "permmodels\\(\\) (handles|does not handle)|no treatment of whole clusters|not available for Bayesian"),
+    bootmodels = list(c("aovlist", "gam", lik, "stanreg"), "bootmodels\\(\\) (handles|does not handle)|not available for Bayesian"))
 })
 
 pm_conf_expect <- function(fn, cls) {

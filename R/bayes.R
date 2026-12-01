@@ -705,3 +705,75 @@ print.pm_bayes_r2 <- function(x, digits = 3, ...) {
   print(y, row.names = FALSE)
   invisible(x)
 }
+
+## ---- D5: checks and plots of the draws ----------------------------------------------------------------------------
+
+## The draws of the coefficients by chain (iterations x chains x coefficients, named as the design columns), and the
+## sampler's divergent transitions
+pm_bayes_chains <- function(model) {
+  a <- as.array(model$fit)
+  a <- a[, , model$vars, drop = FALSE]
+  dimnames(a)[[3]] <- colnames(model$draws)
+  sf <- if (inherits(model$fit, "brmsfit")) model$fit$fit else model$fit$stanfit
+  div <- tryCatch(sum(rstan::get_divergent_iterations(sf)), error = function(e) NA_integer_)
+  list(array = a, divergent = div)
+}
+
+## pm_check() of a Bayesian fit: is the posterior sample good enough to summarise (Rhat, bulk and tail ESS of the
+## coefficients, divergent transitions)? The model checks of a frequentist fit (residual patterns) are posterior
+## predictive checks here (brms::pp_check(), rstanarm::pp_check()), not done by predictmeans.
+pm_bayes_check <- function(model, plot = FALSE) {
+  pm_need("posterior", "the checks of Bayesian fits")
+  ch <- pm_bayes_chains(model)
+  s <- posterior::summarise_draws(posterior::as_draws_array(ch$array), "rhat", "ess_bulk", "ess_tail")
+  S <- prod(dim(ch$array)[1:2])
+  out <- list()
+  add <- function(...) out[[length(out) + 1]] <<- pm_check_row(...)
+  i <- which.max(s$rhat)
+  add("Fit", "Convergence (Rhat)", paste0("largest ", format(round(s$rhat[i], 3)), " (", s$variable[i], "), ",
+                                          dim(ch$array)[2], " chains"),
+      note = if (s$rhat[i] > 1.01) "Rhat above 1.01: the chains have not mixed; run longer chains." else "",
+      look = s$rhat[i] > 1.01)
+  eb <- min(s$ess_bulk)
+  et <- min(s$ess_tail)
+  add("Fit", "Effective sample size", paste0("smallest bulk ", round(eb), ", tail ", round(et), " of ", S, " draws"),
+      note = if (min(eb, et) < 400) "Below 400: medians and limits have a large Monte Carlo error; draw more." else "",
+      look = min(eb, et) < 400)
+  if (!is.na(ch$divergent)) {
+    add("Fit", "Divergent transitions", paste0(ch$divergent, " of ", S),
+        note = if (ch$divergent > 0) "The sampler did not explore the whole posterior: raise adapt_delta or reparametrise." else "",
+        look = ch$divergent > 0)
+  }
+  add("Fit", "Model checks", "posterior predictive checks: pp_check() of brms or rstanarm", info = TRUE)
+  res <- pm_check_finish(out, model$fit, nobs(model))
+  if (plot) print(pm_bayes_trace(model))
+  res
+}
+
+## residplot() of a Bayesian fit: the trace of each coefficient by chain, and its density by chain (chains that
+## agree overlap)
+pm_bayes_trace <- function(model, plot = FALSE) {
+  a <- pm_bayes_chains(model)$array
+  d <- do.call(rbind, lapply(dimnames(a)[[3]], function(p) {
+    data.frame(parameter = p, iteration = rep(seq_len(dim(a)[1]), dim(a)[2]),
+               chain = factor(rep(seq_len(dim(a)[2]), each = dim(a)[1])), value = as.vector(a[, , p]))
+  }))
+  d$parameter <- factor(d$parameter, levels = dimnames(a)[[3]])
+  p1 <- ggplot2::ggplot(d, ggplot2::aes(x = .data$iteration, y = .data$value, colour = .data$chain)) +
+    ggplot2::geom_line(linewidth = 0.25, alpha = 0.7) +
+    ggplot2::facet_wrap(~ parameter, scales = "free_y") +
+    ggplot2::guides(colour = "none") +
+    ggplot2::labs(x = "Iteration (after warm-up)", y = NULL, title = "Trace of the coefficients",
+                  caption = "One colour per chain: well-mixed chains overlap with no trend") +
+    ggplot2::theme_bw()
+  p2 <- ggplot2::ggplot(d, ggplot2::aes(x = .data$value, colour = .data$chain)) +
+    ggplot2::geom_density(linewidth = 0.5) +
+    ggplot2::facet_wrap(~ parameter, scales = "free") +
+    ggplot2::guides(colour = "none") +
+    ggplot2::labs(x = NULL, y = "Density", title = "Posterior density of the coefficients by chain",
+                  caption = "Chains that agree give the same curve") +
+    ggplot2::theme_bw()
+  plots <- list(p1, p2)
+  if (plot) pm_print_grid(plots)
+  invisible(structure(plots, class = c("pm_residplot", "list")))
+}

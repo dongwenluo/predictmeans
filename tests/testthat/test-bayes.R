@@ -83,7 +83,7 @@ test_that("contrastmeans() of a Bayesian fit; joint tests and other functions re
   expect_equal(cm$contrasts$contrast, rownames(L))
   expect_error(contrastmeans(fit, "period", ctrmatrix = L, joint = TRUE), "Joint F tests do not apply")
   for (f in list(function(m) covariatemeans(m, "period", covariate = "size"), function(m) pm_joint(m, "period"),
-                 function(m) residplot(m), function(m) permmodels(m, nperm = 5), function(m) CookD(m),
+                 function(m) permmodels(m, nperm = 5), function(m) CookD(m),
                  function(m) bootmodels(m, nsim = 5))) {
     expect_error(f(fit), "not available for Bayesian fits")
   }
@@ -140,4 +140,22 @@ test_that("varcomp() and R2_model() from the draws (D4): brms VarCorr(), lmer as
   expect_equal(R2_model(s)$estimate, as.numeric(unclass(R2_model(lme4::lmer(Reaction ~ Days + (1 | Subject),
                                                                         lme4::sleepstudy), method = "nakagawa"))),
                tolerance = 0.05)
+})
+
+test_that("pm_check() and residplot() of a Bayesian fit: convergence of the draws, trace and density plots (D5)", {
+  skip_on_cran()
+  skip_if_not_installed("posterior")
+  fit <- brms_fit()
+  ch <- pm_check(fit)
+  s <- posterior::summarise_draws(posterior::as_draws_array(as.array(fit)[, , c("b_Intercept", "b_period2", "b_period3",
+                                                                                 "b_period4")]), "rhat", "ess_bulk")
+  expect_match(ch$result[ch$check == "Convergence (Rhat)"], format(round(max(s$rhat), 3)), fixed = TRUE)
+  expect_match(ch$result[ch$check == "Effective sample size"], paste("bulk", round(min(s$ess_bulk))), fixed = TRUE)
+  expect_identical(attr(ch, "n"), nrow(lme4::cbpp))
+  p <- residplot(fit, plot = FALSE)
+  expect_length(p, 2)
+  expect_identical(levels(p[[1]]$data$parameter), c("(Intercept)", "period2", "period3", "period4"))
+  r <- q(predictmeans(fit, "period", pairwise = TRUE))
+  for (tp in c("means", "pairs", "draws")) expect_s3_class(ggplot2::autoplot(r, type = tp), "ggplot")
+  expect_s3_class(ggplot2::autoplot(r, type = "draws", what = "pairs"), "ggplot")
 })
