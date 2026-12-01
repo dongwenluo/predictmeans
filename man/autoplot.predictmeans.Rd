@@ -23,8 +23,9 @@
 
 \method{autoplot}{pm_bayesmeans}(
   object,
-  type = c("means", "pairs"),
+  type = c("means", "pairs", "draws"),
   scale = c("auto", "model", "response"),
+  what = c("means", "pairs"),
   ...
 )
 }

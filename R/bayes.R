@@ -3,7 +3,8 @@
 ## The reference grid and the K matrix do not change: a mean is K beta. The fit gives S draws of beta (an S x p
 ## matrix, pm_draws()); every quantity is computed per draw and summarised:
 ##   estimate     the posterior median (invariant under the back-transformation: the median of h(K beta) is
-##                h of the median for monotone h)
+##                h of the median for monotone h; with an even number of draws the median averages the two middle
+##                draws, so the two differ in the last digits)
 ##   posterior.sd the posterior SD (never called std.error: it is not a frequentist SE)
 ##   conf.low/.high  the equal-tailed credible interval at conf_level (quantiles of the draws, type 7, as
 ##                bayestestR::eti())
@@ -332,8 +333,10 @@ pm_bayes_means <- function(opt, est) {
   }
   settings <- pm_bayes_settings(model, opt$modelterm, level, if (band) "simultaneous (Besag et al. 1995)" else "none",
                                 opt$atvar, back$label, rope, nrow(draws))
-  out <- structure(list(means = means, pairs = pairs, settings = settings), class = "pm_bayesmeans")
-  pm_add_advice(out, pm_bayes_advice(model, nrow(draws)))
+  # the draws, for autoplot(type = "draws") and further use (columns: the rows of means and pairs)
+  out <- structure(list(means = means, pairs = pairs, settings = settings), class = "pm_bayesmeans",
+                   draws = list(means = M, pairs = if (!is.null(pairs)) D, response = back$draws))
+  do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, nrow(draws))))
 }
 
 ## The settings of a Bayesian result
@@ -367,16 +370,101 @@ pm_bayes_advice <- function(model, S) {
 ## and the limits are those of the link scale transformed (monotone h); the SD is of the transformed draws.
 pm_bayes_back <- function(opt, model, M, level) {
   trans <- opt$trans
-  if (!is.function(trans) || identical(trans, I)) return(list(tab = NULL, label = NULL))
-  H <- matrix(as.numeric(trans(as.vector(M))), nrow(M))
+  ba <- opt$bias_adjust
+  if (!is.function(trans) || identical(trans, I)) {
+    if (!isFALSE(ba)) warning("'bias_adjust' applies to back-transformed means; ignored.", call. = FALSE)
+    return(list(tab = NULL, label = NULL))
+  }
+  link <- isTRUE(opt$link_scale)
+  random <- inherits(model, "pm_bayesfit") && isTRUE(model$random)
+  if (!is.null(opt$sigma)) warning("'sigma' does not apply to a Bayesian fit (its draws are used); ignored.", call. = FALSE)
+  if (isTRUE(ba)) {
+    s2 <- pm_bayes_s2(model, link)
+    H <- pm_bayes_popmean(trans, M, s2)
+    what <- if (link) "the population mean: the inverse link averaged over the random effects of each draw" else
+      "the mean: 'trans' averaged over the random effects and residual variance of each draw"
+  } else {
+    if (!isFALSE(ba)) stop("For a Bayesian fit 'bias_adjust' is TRUE or FALSE (the mean over the random effects is ",
+                           "computed for each draw).", call. = FALSE)
+    H <- matrix(as.numeric(trans(as.vector(M))), nrow(M))
+    what <- paste0(if (link) "the inverse link" else "'trans'", " of each draw",
+                   if (random) " (random effects at zero: a typical cluster; bias_adjust = TRUE gives the population mean)")
+  }
   tab <- pm_bayes_summary(H, level)
   names(tab) <- c("response", "response.posterior.sd", "response.conf.low", "response.conf.high")
-  random <- inherits(model, "pm_bayesfit") && isTRUE(model$random)
-  label <- list(by = if (isTRUE(opt$link_scale)) "the inverse link" else "trans",
-                estimate = paste0("posterior median of ", if (isTRUE(opt$link_scale)) "the inverse link" else "'trans'",
-                                  " of each draw", if (random) " (random effects at zero: a typical cluster)"),
+  label <- list(by = if (link) "the inverse link" else "trans", estimate = paste0("posterior median of ", what),
                 average = "link")
-  list(tab = tab, label = label)
+  list(tab = tab, label = label, draws = H)
+}
+
+## The variance averaged over by bias_adjust, one per draw: the random-intercept variances (summed over the grouping
+## factors), plus the residual variance for a transformed normal response. Random slopes: the variance depends on the
+## covariate values, not handled here (stop).
+pm_bayes_s2 <- function(model, link) {
+  v <- pm_bayes_var(model)
+  if (!is.null(v$slopes)) {
+    stop("bias_adjust for a Bayesian fit with random slopes (", v$slopes, ") is not available; use ",
+         "bias_adjust = FALSE (a typical cluster).", call. = FALSE)
+  }
+  if (link) {
+    if (is.null(v$re)) stop("bias_adjust: a model without random effects on a link scale needs no adjustment (the ",
+                            "inverse link of each draw is already the mean); use bias_adjust = FALSE.", call. = FALSE)
+    return(v$re)
+  }
+  if (is.null(v$sigma2)) stop("bias_adjust with 'trans' needs a normal response with a residual SD ('sigma').",
+                              call. = FALSE)
+  v$sigma2 + if (is.null(v$re)) 0 else v$re
+}
+
+## Draws of the variance parameters of a brms or rstanarm fit: re (sum of the random-intercept variances), sigma2
+## (residual variance of a normal response), slopes (names of random slopes, if any), sd (the SD draws, named)
+pm_bayes_var <- function(model) {
+  fit <- model$fit
+  A <- as.matrix(fit)
+  out <- list()
+  if (inherits(fit, "brmsfit")) {
+    sdn <- grep("^sd_", colnames(A), value = TRUE)
+    if (length(sdn)) {
+      int <- grepl("__Intercept$", sdn)
+      if (any(!int)) out$slopes <- paste(sub("^sd_", "", sdn[!int]), collapse = ", ")
+      out$re <- rowSums(A[, sdn[int], drop = FALSE]^2)
+      out$sd <- A[, sdn, drop = FALSE]
+    }
+  } else {
+    vn <- grep("^Sigma\\[", colnames(A), value = TRUE)
+    if (length(vn)) {
+      inner <- sub("^Sigma\\[[^:]*:(.*)\\]$", "\\1", vn)
+      parts <- strsplit(inner, ",", fixed = TRUE)
+      diag <- vapply(parts, function(z) length(z) == 2 && z[1] == z[2], NA)
+      int <- diag & grepl("^\\(Intercept\\),\\(Intercept\\)$", inner)
+      if (any(diag & !int)) out$slopes <- paste(vn[diag & !int], collapse = ", ")
+      out$re <- rowSums(A[, vn[int], drop = FALSE])
+      out$sd <- sqrt(A[, vn[diag], drop = FALSE])
+    }
+  }
+  if ("sigma" %in% colnames(A) && identical(model$family$family, "gaussian")) out$sigma2 <- A[, "sigma"]^2
+  if (!is.null(out$re) && length(out$re) != nrow(model$draws)) out$re <- NULL
+  out
+}
+
+## E h(m + s Z), Z standard normal, for every draw (rows of M) with its own s^2: Gauss-Hermite with 31 and 61 nodes,
+## and pm_normal_mean() (R/back-transform.R: poles, adaptive integration) where they differ
+pm_bayes_popmean <- function(h, M, s2) {
+  s <- sqrt(s2)
+  q <- function(g) {
+    out <- 0
+    for (k in seq_along(g$z)) out <- out + g$w[k] * matrix(as.numeric(h(as.vector(M + s * g$z[k]))), nrow(M))
+    out
+  }
+  a <- q(pm_gauss_hermite(31))
+  v <- q(pm_gauss_hermite(61))
+  redo <- which(!(is.finite(a) & is.finite(v) & abs(a - v) <= 1e-8 * pmax(1, abs(v))) & !is.na(M), arr.ind = TRUE)
+  for (r in seq_len(nrow(redo))) {
+    i <- redo[r, 1]
+    j <- redo[r, 2]
+    v[i, j] <- pm_normal_mean(h, s[i], "mean")(M[i, j])
+  }
+  v
 }
 
 #' @exportS3Method print pm_bayesmeans
@@ -410,10 +498,12 @@ as.data.frame.pm_bayesmeans <- function(x, row.names = NULL, optional = FALSE, w
 
 #' @rdname autoplot.predictmeans
 #' @exportS3Method ggplot2::autoplot pm_bayesmeans
-autoplot.pm_bayesmeans <- function(object, type = c("means", "pairs"), scale = c("auto", "model", "response"), ...) {
+autoplot.pm_bayesmeans <- function(object, type = c("means", "pairs", "draws"), scale = c("auto", "model", "response"),
+                                   what = c("means", "pairs"), ...) {
   type <- match.arg(type)
   scale <- match.arg(scale)
   s <- object$settings
+  if (type == "draws") return(pm_bayes_draws_plot(object, match.arg(what), scale))
   if (type == "pairs") {
     p <- object$pairs
     if (is.null(p)) stop("There are no pairwise comparisons to plot (pairwise = TRUE).", call. = FALSE)
@@ -468,7 +558,7 @@ pm_bayes_contrasts <- function(model, rK, ctrmatrix, cr, modelterm, adj, level, 
   settings <- pm_bayes_settings(model, modelterm, level, if (band) "simultaneous (Besag et al. 1995)" else "none",
                                 NULL, NULL, rope, nrow(draws))
   out <- structure(list(contrasts = tab, settings = settings), class = "pm_bayescontrasts")
-  pm_add_advice(out, pm_bayes_advice(model, nrow(draws)))
+  do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, nrow(draws))))
 }
 
 #' @exportS3Method print pm_bayescontrasts
@@ -487,3 +577,51 @@ print.pm_bayescontrasts <- function(x, digits = 4, ...) {
 tidy.pm_bayescontrasts <- function(x, ...) x$contrasts
 #' @exportS3Method as.data.frame pm_bayescontrasts
 as.data.frame.pm_bayescontrasts <- function(x, row.names = NULL, optional = FALSE, ...) x$contrasts
+
+## Posterior densities of the means or pairs (autoplot(type = "draws")): one half-eye per row, the density of its
+## draws above a line for the credible interval (thick: the central 66%) and a point at the median. Ratios of a
+## log-scale pair on a log axis.
+pm_bayes_draws_plot <- function(object, what, scale) {
+  s <- object$settings
+  dr <- attr(object, "draws")
+  tab <- object[[what]]
+  if (is.null(tab) || is.null(dr[[what]])) stop("There are no ", what, " to plot (pairwise = TRUE for pairs).", call. = FALSE)
+  resp <- what == "means" && scale == "response" || (what == "means" && scale == "auto" && !is.null(dr$response))
+  X <- if (resp) dr$response else dr[[what]]
+  rcol <- intersect(c("hazard.ratio", "time.ratio", "odds.ratio", "ratio"), names(tab))[1]
+  ratio <- what == "pairs" && scale != "model" && !is.na(rcol)
+  if (ratio) X <- exp(X)
+  vars <- unlist(strsplit(s$modelterm, ":"))
+  lab <- if (what == "means") do.call(paste, c(lapply(tab[vars], as.character), sep = ":")) else
+    paste(tab$level1, if (ratio) "/" else "-", tab$level2)
+  ok <- colSums(is.na(X)) == 0
+  tf <- if (ratio) log else identity
+  itf <- if (ratio) exp else identity
+  dens <- do.call(rbind, lapply(which(ok), function(j) {
+    d <- stats::density(tf(X[, j]), n = 256)
+    data.frame(row = j, x = itf(d$x), h = d$y / max(d$y) * 0.85)
+  }))
+  q <- function(p) apply(X[, ok, drop = FALSE], 2, stats::quantile, p, names = FALSE)
+  iv <- data.frame(row = which(ok), med = q(0.5), lo = q(s$level / 2), hi = q(1 - s$level / 2), lo66 = q(0.17),
+                   hi66 = q(0.83))
+  p <- ggplot2::ggplot() +
+    ggplot2::geom_ribbon(ggplot2::aes(x = .data$x, ymin = .data$row, ymax = .data$row + .data$h, group = .data$row),
+                         data = dens, fill = "grey75", colour = NA) +
+    ggplot2::geom_segment(ggplot2::aes(x = .data$lo, xend = .data$hi, y = .data$row, yend = .data$row), data = iv,
+                          colour = "red", linewidth = 0.6) +
+    ggplot2::geom_segment(ggplot2::aes(x = .data$lo66, xend = .data$hi66, y = .data$row, yend = .data$row), data = iv,
+                          colour = "red", linewidth = 1.6) +
+    ggplot2::geom_point(ggplot2::aes(x = .data$med, y = .data$row), data = iv, colour = "red", size = 2) +
+    (if (what == "pairs") ggplot2::geom_vline(xintercept = if (ratio) 1 else 0, linetype = 2, colour = "grey40")) +
+    (if (ratio) ggplot2::scale_x_log10()) +
+    ggplot2::scale_y_continuous(breaks = seq_along(lab), labels = lab, expand = ggplot2::expansion(add = c(0.3, 0.9))) +
+    ggplot2::labs(x = if (what == "pairs") (if (ratio) paste0(sub(".", " ", rcol, fixed = TRUE), " (log axis)") else "difference") else
+                    if (resp) "response scale" else "model scale",
+                  y = NULL,
+                  title = pm_wrap_title(paste0("Posterior distributions of the ", if (what == "pairs") "pairwise ",
+                                               if (what == "pairs") (if (ratio) "ratios" else "differences") else "means",
+                                               " for '", s$modelterm, "'"), 14),
+                  caption = paste0("Point: median; lines: 66% and ", (1 - s$level) * 100, "% equal-tailed intervals")) +
+    ggplot2::theme_bw()
+  p
+}
