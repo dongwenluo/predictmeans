@@ -19,7 +19,7 @@ followed by hand (see "How a block is finished").
 - GitHub `dongwenluo/predictmeans`, default branch `main`. Work goes on a branch and reaches `main` by pull
   request; CI on every PR: R CMD check (Ubuntu release/devel, "as on CRAN", macOS, Windows), pkgdown, timings
   (fails above 1.5 x the base's time). Merge only when all checks are green and the maintainer says so.
-- **Working branch now: `claude/wizardly-gauss-gpqwr4`**, 8 commits ahead of `main` (last merge: PR #63,
+- **Working branch now: `claude/wizardly-gauss-gpqwr4`**, 9 commits ahead of `main` (the last, `d8b974d`, this handover) (last merge: PR #63,
   `78a5a8f`). No pull request is open for them yet; open one only when the maintainer asks.
 
   | commit | content |
@@ -30,8 +30,8 @@ followed by hand (see "How a block is finished").
   | `d85e4c1` | the 12 review findings of E5-E9; SAS BAYES reference for the survival quantities |
   | `a9e014b` | class probabilities averaged over the cells (ordinal and Bayesian; the maintainer's decision) |
 
-- Checks: R CMD check (NOT_CRAN=true, so the full test suite runs) Status OK on `ae8072f` and `d85e4c1`; the run
-  on `a9e014b` was started at handover (re-run it if no result is recorded in the dev log); `test-bayes.R`,
+- Checks: R CMD check (NOT_CRAN=true, so the full test suite runs) Status OK on `ae8072f`, `d85e4c1` and
+  `a9e014b` (the code head; `d8b974d` after it changes only these handover files); `test-bayes.R`,
   `test-ordinal.R`, `test-categorical.R`, `test-ordinal-sas.R`, `test-model-classes.R`, `test-empty-cells.R`,
   `test-nested.R` pass on `a9e014b`; `pkgdown::check_pkgdown()` clean.
 - `AGENTS.md`, `CLAUDE.md` and `HANDOVER.md` are in the package root, excluded by `.Rbuildignore`; pkgdown
@@ -40,7 +40,7 @@ followed by hand (see "How a block is finished").
 
 ## Open: next steps, in order
 
-1. **Finish the block**: confirm R CMD check on the branch head, then (when the maintainer says "open PR") a pull
+1. **Finish the block**: R CMD check is OK on the branch head; when the maintainer says "open PR", a pull
    request from `claude/wizardly-gauss-gpqwr4` to `main`, CI green, merge on the maintainer's word.
 2. **SAS same-draws check (E4, part a)** — waits for the maintainer: upload the CSV files of
    `dev/sas/survival-bayes.sas` (`~/pm_sas_out/bayes_lifereg_draws.csv`, `bayes_phreg_draws.csv`,
