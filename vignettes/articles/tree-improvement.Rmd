@@ -1021,7 +1021,7 @@ the differences between the seedlots' slopes (`sitemean:seedlot`). As in joint r
 slopes are scaled to average 1. For this complete table they equal the book's Table 5.7.
 
 ```{r}
-predm_seedlot <- predictmeans(mod_5.1, "seedlot", plot=FALSE)$mean_table
+predm_seedlot <- predictmeans(mod_5.1, "seedlot")$mean_table
 d <- c(0, coef(mod_5.1)[grep("^sitemean:seedlot", names(coef(mod_5.1)))])   # slope differences from the first seedlot
 predm_seedlot$reg_coef <- 1 + d - mean(d)
 gt(predm_seedlot)
@@ -1185,7 +1185,7 @@ the differences between the seedlots' slopes (`sitemean:seedlot`). As in joint r
 slopes are scaled to average 1. The model takes the raw site means as known site values and scales the slopes to average 1, so its slopes differ a little from the book's (Table 5.9), where the site values are estimated with the slopes.
 
 ```{r}
-predm_seedlotN <- predictmeans(mod_5.2, "seedlot", plot=FALSE)$mean_table
+predm_seedlotN <- predictmeans(mod_5.2, "seedlot")$mean_table
 d <- c(0, coef(mod_5.2)[grep("^sitemean:seedlot", names(coef(mod_5.2)))])   # slope differences from the first seedlot
 predm_seedlotN$reg_coef <- 1 + d - mean(d)
 gt(predm_seedlotN)
@@ -1345,21 +1345,21 @@ residplot(fm8.2)
 
 -   inoc
 ```{r}
-predm_out <- predictmeans(fm8.2, "inoc", plot=FALSE)
+predm_out <- predictmeans(fm8.2, "inoc")
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
 
 -   country
 ```{r}
-predm_out <- predictmeans(fm8.2, "country", plot=FALSE)
+predm_out <- predictmeans(fm8.2, "country")
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
 
 -   inoc:country
 ```{r}
-predm_out <- predictmeans(fm8.2, "inoc:country", plot=FALSE)
+predm_out <- predictmeans(fm8.2, "inoc:country")
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
@@ -1413,21 +1413,21 @@ kable(varcomp(fm8.4), digits = 4)
 
 -   repl
 ```{r}
-predm_out <- predictmeans(fm8.4, "repl", plot=FALSE)
+predm_out <- predictmeans(fm8.4, "repl")
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
 
 -   col
 ```{r}
-predm_out <- predictmeans(fm8.4, "col", plot=FALSE)
+predm_out <- predictmeans(fm8.4, "col")
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
 
 -   prov
 ```{r}
-predm_out <- predictmeans(fm8.4, "prov", plot=FALSE)
+predm_out <- predictmeans(fm8.4, "prov")
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
@@ -1455,7 +1455,7 @@ residplot(fm8.6)
 
 -   country
 ```{r}
-predm_out <- predictmeans(fm8.6, "country", plot=FALSE)
+predm_out <- predictmeans(fm8.6, "country")
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
@@ -1537,12 +1537,12 @@ gt(varcomp(fm8.7), rownames_to_stub=TRUE)
 
 -   repl
 ```{r}
-predictmeans(fm8.7, "repl", plot=FALSE)
+predictmeans(fm8.7, "repl")
 ```
 
 -   column
 ```{r}
-predictmeans(fm8.7, "column", plot=FALSE)
+predictmeans(fm8.7, "column")
 ```
 
 -   standard|contcompf
@@ -1550,7 +1550,7 @@ predictmeans(fm8.7, "column", plot=FALSE)
 
 #### Mean
 ```{r}
-predm_out <- predictmeans(fm8.7, "contcompf:standard", atvar="contcompf", plot=FALSE)
+predm_out <- predictmeans(fm8.7, "contcompf:standard", atvar="contcompf")
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, groupname_col = "contcompf")
 ```

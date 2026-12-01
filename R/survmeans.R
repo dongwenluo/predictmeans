@@ -51,7 +51,8 @@
 #' lung2 <- na.omit(lung[, c("time", "status", "ph.ecog", "sex", "age")])
 #' lung2$ecog <- factor(lung2$ph.ecog)
 #' lung2$sex <- factor(lung2$sex)
-#' sm <- survmeans(coxph(Surv(time, status) ~ ecog + sex + age, data = lung2), "ecog", at = list(sex = "2"))
+#' sm <- survmeans(coxph(Surv(time, status) ~ ecog + sex + age, data = lung2), "ecog",
+#'                 at = list(sex = "2"))
 #' sm$medians
 #' ggplot2::autoplot(sm)
 #' @export

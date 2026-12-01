@@ -39,7 +39,7 @@ linear (mixed) model for counts and proportions.
   Oats <- as.data.frame(nlme::Oats)
   Oats$nitro <- factor(Oats$nitro)
   fm <- lm(pm_boxcox(yield, 0.5) ~ Block + nitro, data = Oats)
-  predictmeans(fm, "nitro", plot = FALSE)$means
+  predictmeans(fm, "nitro")$means
 }
 \references{
 Box, G. E. P. and Cox, D. R. (1964), \emph{An analysis of transformations}, Journal of the Royal Statistical

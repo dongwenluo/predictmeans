@@ -9,7 +9,9 @@
 #' \code{\link{predictmeans}} handles. Survival fits (\code{coxph}, \code{survreg}) are checked for what applies to them: outlying deviance
 #' residuals, proportional hazards (\code{survival::cox.zph()}, per term and global) for Cox models, and the
 #' Cox-Snell plot of \code{\link{residplot}} for the distribution of \code{survreg}; not normality or equal spread.
-#' @usage pm_check(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL)
+#' @usage
+#' pm_check(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL,
+#'          data = NULL)
 #' @param model A fitted model, as for \code{\link{residplot}}.
 #' @param plot \code{TRUE}: also draw the diagnostic plots of \code{\link{residplot}}.
 #' @param row,col,coords,by,data The layout of the plots, as in \code{\link{residvariogram}}: when given, a row checks

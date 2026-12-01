@@ -4047,3 +4047,20 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 * 2026-12-01 (handover; the maintainer moves to another AI): HANDOVER.md rewritten for the state at a9e014b
   (branch, commits not yet in a PR, open steps in order, the Bayesian block's map, lessons); AGENTS.md made
   assistant-neutral (the Rule no. 1 review checklist `.claude/agents/rule1-reviewer.md` followed by hand).
+* 2026-12-02 (Rule 1 review of a9e014b): advice `ordinal_latent_average` still said the probabilities were at the
+  latent means, not cell averages; replaced by `ordinal_cell_average` ("averages over the cells of ..."), `?advice`
+  table and tests updated. New reference test: vglm cumulative(parallel = TRUE) probabilities and mean class over
+  contact = emmeans mode = "prob" / "mean.class" of the same clm model (estimates 1e-6, SEs 2%: expected vs
+  observed information). Bayesian empty-cell case (finding 3) left open: no fixture.
+* 2026-12-02: `coef<-.corAR1xAR1` (`R/cor-ar1xar1.R`) gets `@exportS3Method NULL` beside its `@rawNamespace`
+  registration, which silences roxygen's "needs @export" warning; NAMESPACE unchanged (roxygen's
+  `@exportS3Method nlme::coef<-` writes an unparsable line for a replacement generic).
+* 2026-12-02 (R CMD check NOTEs): the internal adapter methods `pm_coef`, `pm_vcov`, `pm_basis`, `pm_contrasts`,
+  `pm_linkinv` for `pm_catfit` and `multinom` (`R/categorical.R`) are registered (`@exportS3Method`): their
+  generics are exported, so check reported them as unregistered methods. Dispatch is unchanged (the generics live
+  in the same namespace); test-categorical.R and test-ordinal.R pass. Example and usage lines of `corAR1xAR1`,
+  `pm_check`, `pm_draws`, `spatial_splines` and `survmeans` wrapped under 100 / 90 characters.
+* 2026-12-02 (examples against current arguments): every help-page example, vignette and article parsed and each
+  predictmeans call checked against the function's arguments and `pm_defunct_table`. Only `predictmeans(plot =
+  FALSE)` was stale (accepted, does nothing): removed from `?DataExam5.2`, `?pm_boxcox` and the tree-improvement
+  article. The 1.x calls in `vignettes/migrating.Rmd` stay (they show the stop, inside try()).

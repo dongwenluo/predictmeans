@@ -88,7 +88,8 @@ the order of the data.
 \donttest{
 d <- read.csv(system.file("extdata", "slatehall.csv", package = "predictmeans"))
 d$variety <- factor(d$variety)
-fit <- nlme::gls(yield ~ variety, data = d, correlation = corAR1xAR1(form = ~ fieldrow + fieldcolumn))
+fit <- nlme::gls(yield ~ variety, data = d,
+                 correlation = corAR1xAR1(form = ~ fieldrow + fieldcolumn))
 coef(fit$modelStruct$corStruct, unconstrained = FALSE)    # Genstat: 0.4586, 0.6838
 pm <- predictmeans(fit, "variety")
 head(pm$means)

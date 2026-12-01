@@ -59,7 +59,7 @@ for. \code{advice()} returns it as a data frame, for code and AI assistants.
   \code{variogram_neighbours} \tab residvariogram \tab neighbouring plots less alike than the model allows (competition) \cr
   \code{variogram_trend} \tab residvariogram \tab the variogram leaves the envelope at longer lags only \cr
   \code{variogram_incomplete} \tab residvariogram \tab more than 10\% of the grid positions empty \cr
-  \code{ordinal_latent_average} \tab predictmeans \tab class probabilities at latent means averaged over other variables \cr
+  \code{ordinal_cell_average} \tab predictmeans \tab class probabilities averaged over the cells of other variables \cr
   \code{ordinal_mean_class} \tab predictmeans \tab the mean class scores the classes as equally spaced \cr
   \code{ordinal_typical_subject} \tab predictmeans \tab clmm class probabilities for a typical subject (random effects at 0), or averaged over subjects with \code{bias_adjust = TRUE} \cr
   \code{class_separation} \tab predictmeans \tab a class with no observations at some levels (probability at 0, SEs not usable) \cr

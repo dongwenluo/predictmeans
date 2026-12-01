@@ -40,7 +40,7 @@
 #'   Oats <- as.data.frame(nlme::Oats)
 #'   Oats$nitro <- factor(Oats$nitro)
 #'   fm <- lm(pm_boxcox(yield, 0.5) ~ Block + nitro, data = Oats)
-#'   predictmeans(fm, "nitro", plot = FALSE)$means
+#'   predictmeans(fm, "nitro")$means
 #' @name pm_boxcox
 #' @aliases pm_yeojohnson
 NULL

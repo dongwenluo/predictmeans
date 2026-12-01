@@ -129,8 +129,8 @@ ratios within 0.5\%, hazard ratios within 1.1\%, survival probabilities and medi
 \examples{
 \donttest{
 if (requireNamespace("rstanarm", quietly = TRUE) && requireNamespace("emmeans", quietly = TRUE)) {
-  fit <- rstanarm::stan_glm(weight ~ group, data = PlantGrowth, chains = 1, iter = 1000, refresh = 0,
-                            seed = 1)
+  fit <- rstanarm::stan_glm(weight ~ group, data = PlantGrowth, chains = 1, iter = 1000,
+                            refresh = 0, seed = 1)
   dim(pm_draws(fit))
   predictmeans(fit, "group", pairwise = TRUE)
 }

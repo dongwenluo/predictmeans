@@ -211,9 +211,9 @@ NULL
 #' @examples
 #' data(DataExam5.2)
 #' fit <- lm(ht ~ site + sitemean * seedlot, data = DataExam5.2)
-#' head(predictmeans(fit, "seedlot", plot = FALSE)$mean_table)
+#' head(predictmeans(fit, "seedlot")$mean_table)
 #' # each seedlot averaged over the sites where it was measured
-#' head(predictmeans(fit, "seedlot", plot = FALSE, weights = "cells")$mean_table)
+#' head(predictmeans(fit, "seedlot", weights = "cells")$mean_table)
 #' @name DataExam5.2
 #' @docType data
 NULL

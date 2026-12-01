@@ -64,7 +64,8 @@ d$y <- sin(d$col/3) + cos(d$row/2) + as.numeric(d$trt)/4 + rnorm(nrow(d), sd = 0
 d$y[c(5, 40)] <- NA
 grid <- list(col = 1:12, row = 1:8)
 fl <- semireg(y ~ trt + col * row + s(col, row, bs = "lvis", xt = list(grid = grid)), data = d)
-fp <- semireg(y ~ trt + s(col, row, bs = "pspline2d", xt = list(grid = grid, nseg = c(6, 4))), data = d)
+fp <- semireg(y ~ trt + s(col, row, bs = "pspline2d", xt = list(grid = grid, nseg = c(6, 4))),
+              data = d)
 predictmeans(fl, "trt", covariate = c(col = 6, row = 4))$means
 }
 }

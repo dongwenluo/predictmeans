@@ -1,4 +1,4 @@
-# Handover: predictmeans (state at 2026-12-01)
+# Handover: predictmeans (state at 2026-12-02)
 
 Read first: `CLAUDE.md` (the maintainer's rules and every decision already made), then this file, then
 `AGENTS.md` (how to work here, testing traps). Look up details on demand in row **O16** of
@@ -19,8 +19,9 @@ followed by hand (see "How a block is finished").
 - GitHub `dongwenluo/predictmeans`, default branch `main`. Work goes on a branch and reaches `main` by pull
   request; CI on every PR: R CMD check (Ubuntu release/devel, "as on CRAN", macOS, Windows), pkgdown, timings
   (fails above 1.5 x the base's time). Merge only when all checks are green and the maintainer says so.
-- **Working branch now: `claude/wizardly-gauss-gpqwr4`**, ahead of `main` by the commits below plus the handover commits after them (last merge: PR #63,
-  `78a5a8f`). No pull request is open for them yet; open one only when the maintainer asks.
+- **The Bayesian block is merged into `main`** (PR #64 from `claude/wizardly-gauss-gpqwr4`, then PR #65 back to
+  `main`; head `7258073`). Local working branch: **`local-dev`**, level with `main` at handover except the review
+  fixes of 2026-12-02 (below, not yet committed). Commits of the block, for reference:
 
   | commit | content |
   |---|---|
@@ -40,8 +41,12 @@ followed by hand (see "How a block is finished").
 
 ## Open: next steps, in order
 
-1. **Finish the block**: R CMD check is OK on the branch head; when the maintainer says "open PR", a pull
-   request from `claude/wizardly-gauss-gpqwr4` to `main`, CI green, merge on the maintainer's word.
+1. **Finish the review block of 2026-12-02** (Rule 1 review of `a9e014b`, by hand from the checklist):
+   finding 1 fixed (advice `ordinal_latent_average` described the old method; now `ordinal_cell_average`), finding 2
+   fixed (vglm averaged probabilities and mean class tested against emmeans of the same clm model), finding 3 open
+   (`pm_bayes_probs()`, `R/bayes.R` ~816: brms ordinal probabilities with an empty or aliased cell untested; needs a
+   new fixture via its own section of `dev/bayes/make-test-fits.R`). Then R CMD check, `pkgdown::check_pkgdown()`,
+   one commit on `local-dev`, PR when the maintainer says "open PR".
 2. **SAS same-draws check (E4, part a)** — waits for the maintainer: upload the CSV files of
    `dev/sas/survival-bayes.sas` (`~/pm_sas_out/bayes_lifereg_draws.csv`, `bayes_phreg_draws.csv`,
    `bayes_mcmc_draws.csv`, `bayes_mcmc_summaries.csv`). Then read SAS's draws through a small `pm_draws()` adapter

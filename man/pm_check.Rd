@@ -4,7 +4,8 @@
 \alias{pm_check}
 \title{Checks of a Fitted Model}
 \usage{
-pm_check(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL)
+pm_check(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL,
+         data = NULL)
 }
 \arguments{
 \item{model}{A fitted model, as for \code{\link{residplot}}.}

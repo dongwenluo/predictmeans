@@ -86,7 +86,7 @@ pm_advice_get <- function(x) {
 #'   \code{variogram_neighbours} \tab residvariogram \tab neighbouring plots less alike than the model allows (competition) \cr
 #'   \code{variogram_trend} \tab residvariogram \tab the variogram leaves the envelope at longer lags only \cr
 #'   \code{variogram_incomplete} \tab residvariogram \tab more than 10\% of the grid positions empty \cr
-#'   \code{ordinal_latent_average} \tab predictmeans \tab class probabilities at latent means averaged over other variables \cr
+#'   \code{ordinal_cell_average} \tab predictmeans \tab class probabilities averaged over the cells of other variables \cr
 #'   \code{ordinal_mean_class} \tab predictmeans \tab the mean class scores the classes as equally spaced \cr
 #'   \code{ordinal_typical_subject} \tab predictmeans \tab clmm class probabilities for a typical subject (random effects at 0), or averaged over subjects with \code{bias_adjust = TRUE} \cr
 #'   \code{class_separation} \tab predictmeans \tab a class with no observations at some levels (probability at 0, SEs not usable) \cr
@@ -817,19 +817,18 @@ pm_variogram_advice <- function(x) {
 }
 
 ## Advice of predictmeans(mean_type = "prob" / "mean_class") for ordinal models
-## (R/ordinal.R): the means average over (or fix) other variables of the model,
-## so the class probabilities are at the averaged latent mean (D2), not
-## averages of probabilities; and the mean class scores the classes 1, 2, ...
+## (R/ordinal.R): the class probabilities of each cell are averaged over (or
+## fixed at) the other variables of the model (pm_ord_class(), = emmeans);
+## and the mean class scores the classes 1, 2, ...
 pm_ordinal_advice <- function(model, modelterm, what, pop = FALSE) {
   f <- pm_nobars(stats::formula(model))                       # (clmm: the fixed part only)
   others <- setdiff(all.vars(stats::delete.response(stats::terms(f))), strsplit(modelterm, ":")[[1]])
   rows <- list()
   if (length(others)) {
-    rows$avg <- pm_advice("ordinal_latent_average", paste0(
-      "The ", if (what == "prob") "class probabilities" else "mean classes", " are at the latent means, which ",
-      "average over (or fix) ", paste(others, collapse = ", "), ": not averages of the probabilities in each cell ",
-      "(as emmeans gives). Include ", paste(others, collapse = ", "), " in 'modelterm' for the probabilities of ",
-      "each cell."), "note")
+    rows$avg <- pm_advice("ordinal_cell_average", paste0(
+      "The ", if (what == "prob") "class probabilities" else "mean classes", " are averages over the cells of ",
+      paste(others, collapse = ", "), " (or at their fixed values). Include ", paste(others, collapse = ", "),
+      " in 'modelterm' for each cell."), "note")
   }
   sds <- if (inherits(model, "clmm")) {
     tryCatch(unlist(lapply(ordinal::VarCorr(model), function(v) sqrt(diag(as.matrix(v))))), error = function(e) NULL)
