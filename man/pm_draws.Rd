@@ -55,27 +55,40 @@ the mean, named as the columns of its design. For another Bayesian class write a
   \item brms \code{weibull()}, \code{exponential()} and \code{lognormal()} with \code{cens()}: time ratios, hazard
   ratios exp(-k d) per draw (Weibull, exponential), and \code{\link{survmeans}()} curves and medians, of a typical
   cluster or averaged over the random effects (\code{marginal = TRUE}).
+  \item brms \code{cox()}: hazard ratios per draw (means relative to the data's average linear predictor, as for
+  \code{coxph()}). Zero-inflated and hurdle families: the mean of the count (or non-zero) part, and with
+  \code{mean_type = "overall"} the overall mean per draw ((1 - zi) mu; (1 - hu) E(y | y > 0)) and the ratios of
+  overall means. \code{cumulative()}: latent means and odds ratios of a higher class (logit), and with
+  \code{mean_type = "prob"} or \code{"mean_class"} the class probabilities or the mean class per draw.
+  \item \code{pm_joint()} and \code{contrastmeans(joint = TRUE)}: the posterior region through 0 of several
+  contrasts (\code{d2}, the Mahalanobis distance of 0 from the posterior, and \code{p.contour}, the share of draws at
+  least as far from the posterior mean; Box and Tiao's contour probability), in place of the F test.
+  \item Random intercepts and slopes in \code{bias_adjust}, \code{R2_model()} and \code{survmeans(marginal =
+  TRUE)}: the variance at a row is z' Sigma z for each draw (z the row's values of the random-effect terms).
 }
 }
 
 \section{What is not done (it stops with a message)}{
 
 \itemize{
-  \item \code{pm_joint()}, \code{df_term()}, \code{permmodels()},
+  \item \code{df_term()}, \code{permmodels()},
   \code{permlmer()}, \code{bootmodels()}, \code{CookD()}, \code{se_ranef()}, \code{heritability()},
-  \code{residvariogram()}, \code{semipred()}, joint F tests (\code{contrastmeans(joint = TRUE)}, the test of
-  equal curves of \code{covariatemeans(contr = )}), \code{varcomp(test = TRUE)},
+  \code{residvariogram()}, \code{semipred()}, the test of equal curves of \code{covariatemeans(contr = )},
+  \code{varcomp(test = TRUE)},
   \code{permlist}.
   \item brms: families other than gaussian, student, skew_normal, binomial, bernoulli, beta_binomial, poisson,
-  negbinomial, geometric, gamma, inverse.gaussian, beta, lognormal, weibull and exponential (so no zero-inflated,
-  hurdle, ordinal, categorical, mixture or \code{cox()} models); multivariate and non-linear formulas; smooths,
+  negbinomial, geometric, gamma, inverse.gaussian, beta, lognormal, weibull, exponential, cox, cumulative, the
+  zero-inflated poisson, negbinomial, binomial and beta, and the hurdle poisson, negbinomial, lognormal and gamma
+  (so no sratio, cratio, acat, categorical, multinomial, mixture or zero-one-inflated models); a zi or hu modelled
+  by predictors (conditional means only); survival curves of \code{cox()} models (a spline baseline hazard);
+  multivariate and non-linear formulas; smooths,
   Gaussian processes, \code{mo()}, \code{me()}, \code{mi()}, category-specific and autocorrelation terms, offsets.
   A modelled \code{sigma} or \code{shape} leaves the means of \code{mu} as they are, but survival curves and hazard
   ratios need one shape or sigma for all rows.
   \item rstanarm: models other than \code{stan_glm()}, \code{stan_glmer()}, \code{stan_lmer()}, \code{stan_lm()},
   \code{stan_glm.nb()}, \code{stan_glmer.nb()} and \code{stan_aov()}.
-  \item \code{bias_adjust}, \code{R2_model()} and \code{survmeans(marginal = TRUE)} with random slopes (random
-  intercepts only); \code{R2_model()} for families other than gaussian and binomial.
+  \item A random slope whose variable is not a column of the fixed-effect design (its value at the means is not
+  known); \code{R2_model()} for families other than gaussian and binomial.
   \item Model checks of the data (posterior predictive checks): use \code{pp_check()} of brms or rstanarm.
 }
 }
@@ -87,12 +100,14 @@ The summaries are exact for the draws: medians and quantiles of the draws of eac
 back-transformed quantity and the back-transformation of the median differ in the last digits. Their Monte Carlo
 error is that of the draws: the advice says when the draws have not converged (Rhat above 1.01, bulk or tail
 effective sample size below 400) or are too few for the limits (fewer than 1,000). Checked against emmeans'
-draws, bayestestR, brms' \code{VarCorr()} and \code{integrate()} (\code{tests/testthat/test-bayes.R}). Two
-results have no outside reference: Nakagawa's R2 of each draw (checked by hand from the draws, and against
-\code{R2_model()} of \code{lmer} within 5\% with weak priors) and the survival quantities of brms fits (checked
-against their closed forms per draw, against \code{integrate()} for the marginal curves, and against
-\code{survreg()} within 5\% with flat priors); a check against SAS PROC PHREG / LIFEREG with a BAYES statement
-would be an outside reference.
+draws, bayestestR, brms' \code{VarCorr()} and \code{posterior_epred()} (overall means of zero-inflated and hurdle
+models, class probabilities of cumulative ones), \code{integrate()} (\code{tests/testthat/test-bayes.R}).
+Nakagawa's R2 of each draw equals \code{performance::r2_nakagawa()} of a glmmTMB fit held at the draw's parameter
+values (gaussian with random slopes, Bernoulli); for an aggregated binomial response (\code{cbind()}) performance
+uses another observation-level variance, where predictmeans uses the latent pi^2/3. The survival quantities of brms
+fits are checked against their closed forms per draw, \code{integrate()} for the marginal curves, and
+\code{survreg()} within 5\% with flat priors; \code{dev/sas/survival-bayes.sas} (SAS LIFEREG, PHREG and MCMC with
+Bayesian estimation) is to give the outside reference.
 }
 
 \examples{

@@ -184,20 +184,22 @@ swm$medians
 
 The help page `?pm_draws` lists what is and is not available for Bayesian fits. In short:
 
-- `pm_joint()`, joint F tests, the permutation and bootstrap functions, `semipred()`, `CookD()`, `se_ranef()`,
-  `heritability()` and `residvariogram()` stop for Bayesian fits.
-- brms: families whose mean parameter is the mean of the response (gaussian, student, binomial, poisson,
-  negbinomial, gamma, beta, ...) and the survival families; no zero-inflated, hurdle, ordinal, categorical, mixture or
-  `cox()` models, no multivariate or non-linear formulas, no smooths or special terms. rstanarm: `stan_glm()`,
-  `stan_glmer()`, `stan_lmer()`, `stan_lm()`, the `.nb` versions and `stan_aov()`.
-- `bias_adjust`, `R2_model()` and `survmeans(marginal = TRUE)` handle random intercepts only.
+- The permutation and bootstrap functions, `semipred()`, `CookD()`, `se_ranef()`, `heritability()` and
+  `residvariogram()` stop for Bayesian fits. `pm_joint()` gives the posterior region through 0, not an F test.
+- brms: the families whose mean parameter is the mean of the response, the survival families and `cox()`,
+  `cumulative()`, and the zero-inflated and hurdle families (overall means with `mean_type = "overall"`, class
+  probabilities with `mean_type = "prob"`); no sratio, cratio, acat, categorical or mixture models, no multivariate
+  or non-linear formulas, no smooths or special terms. rstanarm: `stan_glm()`, `stan_glmer()`, `stan_lmer()`,
+  `stan_lm()`, the `.nb` versions and `stan_aov()`.
 - The summaries are exact for the draws, with the Monte Carlo error of the draws; the advice says when there are
-  too few or they have not converged. Nakagawa's R² of each draw and the brms survival quantities have no outside
-  reference (see the checks below).
+  too few or they have not converged. The brms survival quantities wait for an outside reference (the SAS program
+  `dev/sas/survival-bayes.sas`).
 
 ## Checks of the numbers
 
 `tests/testthat/test-bayes.R` checks that the medians, SDs and quantiles of the means and pairs equal those of
 emmeans' draws of the same fits; that `pd`, the intervals and `p.rope` equal those of bayestestR; that the population
 means and the marginal survival curves equal `integrate()` for every draw; that the variance components equal brms'
-`VarCorr()`; and that flat-prior fits agree with `lm()` and `survreg()`.
+`VarCorr()`; that the overall means of zero-inflated and hurdle models and the class probabilities of cumulative ones
+equal brms' `posterior_epred()`; that each draw's R² equals `performance::r2_nakagawa()` of a glmmTMB fit held at
+that draw's parameters; and that flat-prior fits agree with `lm()`, `coxph()` and `survreg()`.

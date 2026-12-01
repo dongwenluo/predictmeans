@@ -3983,3 +3983,19 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   (`pm_bayes_trans_opt()`, the rule of pm_setup()); equal to emmeans' and emtrends' draws (`test-bayes.R`).
   The curve-difference plot accepts a table without SEs and df; curve titles say "credible interval"; axis labels
   name the quantity whose posterior median is shown.
+* 2026-12-01 (the maintainer: the four open items of the Bayesian note):
+  - E1: `pm_joint()` and `contrastmeans(joint = TRUE)` of Bayesian fits give the posterior region through 0
+    (`pm_bayes_joint()`: d2, the Mahalanobis distance of 0, and p.contour, Box and Tiao's contour probability); by
+    hand, and near the F test with a flat prior and n = 600.
+  - E2: brms `cox()` (hazard ratios; design centred as coxph), `cumulative()` (latent means, odds ratios of a higher
+    class; `mean_type = "prob"` / `"mean_class"` per draw, also averaged over the random effects with bias_adjust),
+    zero-inflated (poisson, negbinomial, binomial, beta) and hurdle (poisson, negbinomial, lognormal, gamma) families
+    (conditional means of mu; `mean_type = "overall"` per draw, ratios of overall means). Overall means and class
+    probabilities equal brms' `posterior_epred()`; cox() hazard ratios near coxph(). Fixtures
+    `tests/testthat/_data/brms-{zero_inflated,hurdle,cox,cumulative}.rds`.
+  - E3: random slopes in bias_adjust, R2 (Johnson 2014) and marginal survival curves: `pm_bayes_zvar()`, z' Sigma z
+    per draw and row; checked by hand (exp(eta + s2/2)) and against lmer's R2 with slopes.
+  - E4: Nakagawa's R2 per draw equals `performance::r2_nakagawa()` of glmmTMB held at the draw (gaussian with random
+    slopes, Bernoulli; an aggregated binomial differs by definition: performance's observation-level variance against
+    the latent pi^2/3). Survival: `dev/sas/survival-bayes.sas` (LIFEREG and PHREG BAYES, PROC MCMC Weibull frailty,
+    SAS-computed summaries of the same draws) written, to be run by the maintainer.

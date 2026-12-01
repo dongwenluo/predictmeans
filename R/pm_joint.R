@@ -48,6 +48,13 @@
 #' @param weights How the means average over other factors, as in \code{\link{predictmeans}}.
 #' @param vcov Optional covariance of the coefficients, as in \code{\link{predictmeans}}: the F statistic is then
 #'   the Wald F with this covariance, and the denominator df those of the model's own test.
+#' @section Bayesian fits:
+#' For \code{brmsfit} and \code{stanreg} fits (see \code{\link{pm_draws}}) there is no F test: each set of contrasts
+#' gets the posterior region through 0. \code{d2} is the Mahalanobis distance of 0 from the posterior mean of the
+#' contrasts (in their posterior covariance) and \code{p.contour} the share of draws at least as far from the
+#' posterior mean (Box and Tiao's contour probability): small when 0 lies outside most of the posterior. With a flat
+#' prior and much data it approaches the p-value of the Wald chi-square test (\code{d2} near \code{df1} times the F
+#' ratio); it is not a frequentist p-value.
 #' @return
 #' A data frame with one row per test: the \code{by} levels (if any), \code{df1}, \code{df2}, \code{F.ratio} and
 #' \code{p.value}. Attribute \code{"df_method"} says how \code{df2} was found.

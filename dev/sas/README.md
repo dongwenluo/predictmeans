@@ -310,3 +310,11 @@ and Trt:W (for Trt predictmeans keeps the 6 between-cluster df). DDFM=BETWITHIN:
 three terms, with events/trials and with one row per trial (480 rows; covariance 0.1443).
 So SAS counts rows; no SAS option counts trials (predictmeans' default, 470, chosen on the
 simulation `dev/sim-df-io-trials.R`).
+
+## survival-bayes.sas (2026-12-01, to be run)
+
+Bayesian survival models for the outside reference of predictmeans' Bayesian survival quantities
+(dev/review-bayes.md, E4): LIFEREG and PHREG with BAYES statements and a PROC MCMC Weibull model with a random
+institution effect, on the lung data with ecog < 3. Please upload the results PDF and the CSV files of `~/pm_sas_out`
+(`bayes_*_draws.csv`, `bayes_mcmc_summaries.csv`). predictmeans reads the draws through a `pm_draws()` adapter and must
+reproduce the summaries computed in SAS from the same draws; the fits are compared with the brms fixtures.

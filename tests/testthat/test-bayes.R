@@ -265,7 +265,7 @@ test_that("review: refused families and structures, plot labels, ratios only on 
   skip_on_cran()
   fit <- brms_fit()
   zi <- fit
-  zi$family <- zi$formula$family <- brms::zero_inflated_binomial()
+  zi$family <- zi$formula$family <- brms::zero_inflated_beta_binomial()
   expect_error(predictmeans(zi, "period"), "is not one of them")
   nl <- fit
   nl$formula <- brms::bf(incidence | trials(size) ~ a * exp(b), a + b ~ 1, nl = TRUE, family = stats::binomial())
@@ -409,4 +409,60 @@ test_that("R2 of each draw equals performance::r2_nakagawa() of glmmTMB held at 
                            map = list(beta = factor(rep(NA, 2)), theta = factor(NA))))
   pb <- performance::r2_nakagawa(mb)
   expect_equal(unname(Rb[s, ]), unname(c(pb$R2_marginal, pb$R2_conditional)), tolerance = 1e-8)
+})
+
+## E2: more brms families; reference: brms' posterior_epred() (the family's mean, or class probabilities), coxph()
+test_that("zero-inflated and hurdle Poisson: conditional and overall means; overall = posterior_epred()", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  nd <- data.frame(A = factor(c("a", "b", "c")))
+  for (f in c("zero_inflated", "hurdle")) {
+    z <- readRDS(test_path("_data", paste0("brms-", f, ".rds")))
+    r <- q(predictmeans(z, "A", pairwise = TRUE))
+    expect_match(r$settings$back_transform$estimate, "mean_type = \"overall\"")
+    ro <- q(predictmeans(z, "A", pairwise = TRUE, mean_type = "overall"))
+    E <- brms::posterior_epred(z, newdata = nd, re_formula = NA)
+    expect_equal(ro$means$response, unname(apply(E, 2, stats::median)), tolerance = 1e-10)
+    expect_equal(ro$pairs$ratio[1], stats::median(E[, 1] / E[, 2]), tolerance = 1e-10)
+  }
+  # the overall mean over the groups (bias_adjust): (1 - zi) exp(eta + s^2 / 2) for a zero-inflated Poisson
+  z <- readRDS(test_path("_data", "brms-zero_inflated.rds"))
+  A <- as.matrix(z)
+  rb <- q(predictmeans(z, "A", mean_type = "overall", bias_adjust = TRUE))
+  expect_equal(rb$means$response[1], stats::median((1 - A[, "zi"]) * exp(A[, "b_Intercept"] + A[, "sd_g__Intercept"]^2 / 2)),
+               tolerance = 1e-8)
+  expect_error(predictmeans(brms_fit(), "period", mean_type = "overall"), "zero-inflated and hurdle")
+})
+
+test_that("cumulative (ordinal): latent means, class probabilities and the mean class = posterior_epred()", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  skip_if_not_installed("ordinal")
+  co <- readRDS(test_path("_data", "brms-cumulative.rds"))
+  r <- q(predictmeans(co, "temp:contact", pairwise = TRUE, mean_type = "prob"))
+  data("wine", package = "ordinal", envir = environment())
+  nd <- data.frame(temp = factor(c("cold", "warm", "cold", "warm"), levels = levels(wine$temp)),
+                   contact = factor(c("no", "no", "yes", "yes"), levels = levels(wine$contact)))
+  E <- brms::posterior_epred(co, newdata = nd, re_formula = NA)
+  ref <- apply(E, c(2, 3), stats::median)
+  key <- match(paste(r$probs$temp, r$probs$contact), paste(nd$temp, nd$contact))
+  expect_equal(r$probs$estimate, ref[cbind(key, as.integer(r$probs$class))], tolerance = 1e-10)
+  expect_true("odds.ratio" %in% names(r$pairs))
+  rm <- q(predictmeans(co, "temp:contact", mean_type = "mean_class"))
+  mc <- apply(E, 2, function(P) stats::median(P %*% seq_len(ncol(P))))
+  expect_equal(rm$probs$estimate, unname(mc[match(paste(rm$probs$temp, rm$probs$contact), paste(nd$temp, nd$contact))]),
+               tolerance = 1e-10)
+})
+
+test_that("cox(): hazard ratios per draw, close to coxph(); no survival curves", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  cx <- readRDS(test_path("_data", "brms-cox.rds"))
+  r <- q(predictmeans(cx, "ecog", pairwise = TRUE))
+  A <- as.matrix(cx)
+  expect_equal(r$pairs$hazard.ratio[1], stats::median(exp(-A[, "b_ecog1"])), tolerance = 1e-8)   # (even S: median)
+  cp <- q(predictmeans(survival::coxph(survival::Surv(time, status) ~ ecog + sex + age, data = lung_bayes()), "ecog",
+                       pairwise = TRUE))$pairs
+  expect_equal(r$pairs$hazard.ratio, cp$hazard.ratio, tolerance = 0.05)
+  expect_error(survmeans(cx, "ecog"), "spline")
 })

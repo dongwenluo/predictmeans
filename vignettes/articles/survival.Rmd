@@ -278,11 +278,13 @@ against `survreg()`.
   random effects only from brms fits (`survmeans(marginal = TRUE)`, random intercepts).
 - `survmeans()` gives curves at one stated covariate pattern, with pointwise limits (not a band for the whole
   curve). Cox curves stop at the last follow-up time; `coxme()` fits and stratified `survreg()` fits have none.
-- brms `cox()` models are not handled, nor a Weibull shape or log-normal sigma modelled by predictors. The
+- brms `cox()` models give hazard ratios but no survival curves (their baseline hazard is a spline); a Weibull
+  shape or log-normal sigma modelled by predictors gives no curves either. The
   proportional-hazards checks are for `coxph()` fits; brms fits are checked with `pp_check()`.
-- The SAS comparison covers the frequentist models. The brms results have no outside reference: they are checked
-  against their closed forms per draw, `integrate()`, and `survreg()` within 5% with flat priors. A run of SAS
-  PROC PHREG or LIFEREG with a `BAYES` statement would give one.
+- The SAS comparison covers the frequentist models. The brms results are checked against their closed forms per
+  draw, `integrate()`, and `survreg()` within 5% with flat priors; the SAS program `dev/sas/survival-bayes.sas`
+  (LIFEREG and PHREG with a `BAYES` statement, and a PROC MCMC Weibull model with a random institution effect) is to
+  give the outside reference once it has been run.
 
 ## References
 

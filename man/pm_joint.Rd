@@ -66,6 +66,16 @@ Kenward-Roger F tests do not depend on the basis, but the Satterthwaite df of a 
 Cornelius 1996), and with this basis they equal SAS's.
 \code{emmeans::joint_tests()} gives a slightly different Kenward-Roger test (the unscaled F with its own df).
 }
+\section{Bayesian fits}{
+
+For \code{brmsfit} and \code{stanreg} fits (see \code{\link{pm_draws}}) there is no F test: each set of contrasts
+gets the posterior region through 0. \code{d2} is the Mahalanobis distance of 0 from the posterior mean of the
+contrasts (in their posterior covariance) and \code{p.contour} the share of draws at least as far from the
+posterior mean (Box and Tiao's contour probability): small when 0 lies outside most of the posterior. With a flat
+prior and much data it approaches the p-value of the Wald chi-square test (\code{d2} near \code{df1} times the F
+ratio); it is not a frequentist p-value.
+}
+
 \examples{
   library(predictmeans)
   Oats$nitro <- factor(Oats$nitro)

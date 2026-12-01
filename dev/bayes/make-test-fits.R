@@ -25,3 +25,25 @@ w1 <- brm(time | cens(cens) ~ ecog + sex + age + (1 | inst), data = l, family = 
           warmup = 1000, refresh = 0, seed = 2026)
 w1$fit@stanmodel <- methods::new("stanmodel")
 saveRDS(w1, "tests/testthat/_data/brms-weibull-inst.rds", compress = "xz")
+
+## E2 (2026-12-01): more brms families. Zero-inflated and hurdle Poisson (counts with a random group effect),
+## cox() of the lung data, cumulative logit of ordinal's wine data (random judge effect).
+set.seed(11)
+zd <- data.frame(A = factor(rep(c("a", "b", "c"), 80)), g = factor(rep(1:12, each = 20)))
+zd$y <- ifelse(stats::runif(240) < 0.3, 0, stats::rpois(240, exp(0.5 + 0.4 * as.numeric(zd$A) +
+                                                              stats::rnorm(12, 0, 0.3)[zd$g])))
+for (fam in c("zero_inflated_poisson", "hurdle_poisson")) {
+  f <- brm(y ~ A + (1 | g), data = zd, family = brmsfamily(fam), chains = 2, iter = 2000, warmup = 1000,
+           refresh = 0, seed = 2026)
+  f$fit@stanmodel <- methods::new("stanmodel")
+  saveRDS(f, paste0("tests/testthat/_data/brms-", sub("_poisson", "", fam), ".rds"), compress = "xz")
+}
+cx <- brm(time | cens(cens) ~ ecog + sex + age, data = l, family = cox(), chains = 2, iter = 2000, warmup = 1000,
+          refresh = 0, seed = 2026)
+cx$fit@stanmodel <- methods::new("stanmodel")
+saveRDS(cx, "tests/testthat/_data/brms-cox.rds", compress = "xz")
+data(wine, package = "ordinal")
+co <- brm(rating ~ temp + contact + (1 | judge), data = wine, family = cumulative("logit"), chains = 2, iter = 2000,
+          warmup = 1000, refresh = 0, seed = 2026)
+co$fit@stanmodel <- methods::new("stanmodel")
+saveRDS(co, "tests/testthat/_data/brms-cumulative.rds", compress = "xz")
