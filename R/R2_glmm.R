@@ -207,7 +207,12 @@ NULL
 
 #' @export
 R2_model <- function(model, method = c("piepho", "nakagawa"), over_disp = FALSE) {
-  pm_bayes_refuse(model, "R2_model()")                  # (Bayesian fits: R/bayes.R)
+  if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: Nakagawa per draw, R/bayes.R)
+    if (!missing(method) && !identical(match.arg(method), "nakagawa")) {
+      stop("A Bayesian fit has R2_model(method = \"nakagawa\"), computed for each posterior draw.", call. = FALSE)
+    }
+    return(pm_bayes_r2(pm_bayes_wrap(model)))
+  }
   method <- match.arg(method)
   pm_add_advice(pm_r2_model(model, method, over_disp), pm_r2_advice(model, method))
 }

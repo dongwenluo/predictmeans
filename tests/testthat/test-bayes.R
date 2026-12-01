@@ -110,3 +110,33 @@ test_that("advice: few draws", {
   fit <- q(rstanarm::stan_glm(weight ~ group, data = PlantGrowth, chains = 1, iter = 600, refresh = 0, seed = 1))
   expect_true("posterior_few_draws" %in% advice(q(predictmeans(fit, "group")))$id)
 })
+
+test_that("varcomp() and R2_model() from the draws (D4): brms VarCorr(), lmer as a check of sense", {
+  skip_on_cran()
+  fit <- brms_fit()
+  v <- varcomp(fit)
+  vc <- brms::VarCorr(fit)$herd$sd
+  expect_equal(v[["2.5 %"]], unname(vc[, "Q2.5"]^2), tolerance = 1e-10)
+  expect_equal(v[["97.5 %"]], unname(vc[, "Q97.5"]^2), tolerance = 1e-10)
+  expect_identical(rownames(v), "herd.(Intercept)")
+  expect_error(varcomp(fit, test = TRUE), "do not apply to a Bayesian fit")
+  r2 <- R2_model(fit)
+  expect_s3_class(r2, "pm_bayes_r2")
+  expect_true(all(r2$conf.low < r2$estimate & r2$estimate < r2$conf.high))
+  # by hand for one draw
+  A <- as.matrix(fit)
+  X <- stats::model.matrix(~ period, lme4::cbpp)
+  vf <- stats::var(drop(X %*% A[1, c("b_Intercept", "b_period2", "b_period3", "b_period4")]))
+  vr <- A[1, "sd_herd__Intercept"]^2
+  expect_equal(unname(attr(r2, "draws")[1, ]), c(vf, vf + vr) / (vf + vr + pi^2 / 3), tolerance = 1e-12)
+  skip_if_not_installed("rstanarm")
+  s <- q(rstanarm::stan_glmer(Reaction ~ Days + (1 | Subject), data = lme4::sleepstudy, chains = 2, iter = 1500,
+                              refresh = 0, seed = 1))
+  vb <- varcomp(s)
+  vl <- varcomp(lme4::lmer(Reaction ~ Days + (1 | Subject), lme4::sleepstudy), ci = FALSE)
+  expect_identical(rownames(vb), rownames(vl))
+  expect_equal(vb$vcov, vl$vcov, tolerance = 0.25)                  # (weak priors, 18 subjects)
+  expect_equal(R2_model(s)$estimate, unname(unclass(R2_model(lme4::lmer(Reaction ~ Days + (1 | Subject),
+                                                                        lme4::sleepstudy), method = "nakagawa"))),
+               tolerance = 0.05)
+})

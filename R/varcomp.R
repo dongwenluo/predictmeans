@@ -169,7 +169,11 @@ NULL
 varcomp <- function(model, ci = TRUE, conf_level = 0.95, ci_method = c("Satterthwaite", "Wald", "profile"),
                     information = c("observed", "average", "expected"), test = FALSE,
                     test_method = c("auto", "mixture", "bootstrap"), nsim = 10000, nboot = 999, ncore = 1, ...) {
-  pm_bayes_refuse(model, "varcomp()")                  # (Bayesian fits: R/bayes.R)
+  if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: the draws, R/bayes.R)
+    if (isTRUE(test)) stop("Tests of variance components do not apply to a Bayesian fit; its posterior is summarised.",
+                           call. = FALSE)
+    return(pm_bayes_varcomp(pm_bayes_wrap(model), ci, conf_level))
+  }
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("varcomp", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   pm_conf_alpha(conf_level)                        # (checks it)

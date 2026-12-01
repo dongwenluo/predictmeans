@@ -625,3 +625,83 @@ pm_bayes_draws_plot <- function(object, what, scale) {
     ggplot2::theme_bw()
   p
 }
+
+## ---- D4: variance components and R2 from the draws ------------------------------------------------------------
+
+## Draws of the variance components, named as varcomp() names them ("<group>.(Intercept)", "<group>.<b>.<a>" for a
+## covariance, "residual")
+pm_bayes_vc_draws <- function(model) {
+  fit <- model$fit
+  A <- as.matrix(fit)
+  out <- list()
+  if (inherits(fit, "brmsfit")) {
+    cf <- function(x) ifelse(x == "Intercept", "(Intercept)", x)
+    for (v in grep("^sd_", colnames(A), value = TRUE)) {
+      p <- strsplit(sub("^sd_", "", v), "__", fixed = TRUE)[[1]]
+      out[[paste(p[1], cf(p[2]), sep = ".")]] <- A[, v]^2
+    }
+    for (v in grep("^cor_", colnames(A), value = TRUE)) {
+      p <- strsplit(sub("^cor_", "", v), "__", fixed = TRUE)[[1]]
+      out[[paste(p[1], cf(p[3]), cf(p[2]), sep = ".")]] <- A[, v] * A[, paste0("sd_", p[1], "__", p[2])] *
+        A[, paste0("sd_", p[1], "__", p[3])]
+    }
+  } else {
+    for (v in grep("^Sigma\\[", colnames(A), value = TRUE)) {
+      g <- sub("^Sigma\\[([^:]*):.*$", "\\1", v)
+      p <- strsplit(sub("^Sigma\\[[^:]*:(.*)\\]$", "\\1", v), ",", fixed = TRUE)[[1]]
+      out[[if (p[1] == p[2]) paste(g, p[1], sep = ".") else paste(g, p[1], p[2], sep = ".")]] <- A[, v]
+    }
+  }
+  if ("sigma" %in% colnames(A) && identical(model$family$family, "gaussian")) out$residual <- A[, "sigma"]^2
+  do.call(cbind, out)
+}
+
+## varcomp() of a Bayesian fit: posterior median, posterior SD and equal-tailed interval of each variance component
+pm_bayes_varcomp <- function(model, ci = TRUE, conf_level = 0.95) {
+  V <- pm_bayes_vc_draws(model)
+  if (is.null(V)) stop("The ", model$class0, " fit has no variance parameters to summarise.", call. = FALSE)
+  level <- 1 - conf_level
+  s <- pm_bayes_summary(V, level)
+  tab <- data.frame(vcov = s$estimate, posterior.sd = s$posterior.sd, row.names = colnames(V))
+  if (ci) {
+    tab[[paste(format(100 * level / 2), "%")]] <- s$conf.low
+    tab[[paste(format(100 * (1 - level / 2)), "%")]] <- s$conf.high
+  }
+  attr(tab, "draws") <- V
+  attr(tab, "note") <- paste0("Posterior medians of ", nrow(V), " draws (", model$class0, "); limits: ", conf_level * 100,
+                              "% equal-tailed credible intervals.")
+  do.call(pm_add_advice, c(list(tab), pm_bayes_advice(model, nrow(V))))
+}
+
+## R2_model() of a Bayesian fit: Nakagawa & Schielzeth's marginal and conditional R2 for each draw (random
+## intercepts; gaussian and binomial models, as R2_model(method = "nakagawa")), summarised
+pm_bayes_r2 <- function(model, conf_level = 0.95) {
+  v <- pm_bayes_var(model)
+  if (!is.null(v$slopes)) stop("R2_model() of a Bayesian fit with random slopes (", v$slopes, ") is not available.",
+                               call. = FALSE)
+  fam <- model$family
+  var_obs <- if (identical(fam$family, "gaussian")) v$sigma2 else if (identical(fam$family, "binomial") &&
+                                                                       !is.null(pm_r2_latent_var(fam$link))) {
+    rep(pm_r2_latent_var(fam$link), nrow(model$draws))
+  } else {
+    stop("R2_model() of a Bayesian fit is available for gaussian and binomial models.", call. = FALSE)
+  }
+  X <- pm_fb_quiet_contrasts(pm_basis(model, stats::model.frame(model)))
+  eta <- model$draws[, colnames(X), drop = FALSE] %*% t(X)          # S x n: the fixed part for each draw
+  var_fixed <- apply(eta, 1, stats::var)
+  var_random <- if (is.null(v$re)) 0 else v$re
+  tot <- var_fixed + var_random + var_obs
+  R <- cbind(Marginal = var_fixed / tot, Conditional = (var_fixed + var_random) / tot)
+  tab <- cbind(data.frame(R2 = colnames(R)), pm_bayes_summary(R, 1 - conf_level))
+  structure(tab, class = c("pm_bayes_r2", "data.frame"), draws = R, method = "nakagawa", conf_level = conf_level)
+}
+
+#' @exportS3Method print pm_bayes_r2
+print.pm_bayes_r2 <- function(x, digits = 3, ...) {
+  cat("Nakagawa R2 of each posterior draw (", nrow(attr(x, "draws")), " draws): median, posterior SD and ",
+      attr(x, "conf_level") * 100, "% equal-tailed interval\n", sep = "")
+  y <- as.data.frame(unclass(x))
+  y[-1] <- lapply(y[-1], function(z) signif(z, digits))
+  print(y, row.names = FALSE)
+  invisible(x)
+}
