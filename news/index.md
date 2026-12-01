@@ -473,19 +473,19 @@ shows 1.1.1 and 2.0 code side by side.
   with t tests before, now stop with a message.
   [`nnet::multinom()`](https://rdrr.io/pkg/nnet/man/multinom.html),
   [`VGAM::vglm()`](https://rdrr.io/pkg/VGAM/man/vglm.html) with
-  `multinomial()` and ordinal vglm fits with non-parallel slopes: the
-  class is a factor of the means, pairs within each class.
-  `mean_type = "prob"` (default): class probabilities on the logit
-  scale, back-transformed with limits inside 0-1, pairs as log odds
-  ratios (with two classes the same as a binomial glm); `"prob_diff"`:
-  differences of probabilities (as emmeans’ `mode = "prob"`); `"link"`:
-  the model’s linear predictors; `"mean_class"` for ordinal families.
-  Probabilities averaged over other factors on the probability scale;
-  delta-method SEs, z tests; advice on separation (a class absent at
-  some levels). Checked against emmeans; other functions stop for these
-  fits. Where the cumulative curves of a non-parallel fit cross
-  (negative probabilities), the means that use those points are NA with
-  a caution.
+  [`multinomial()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
+  and ordinal vglm fits with non-parallel slopes: the class is a factor
+  of the means, pairs within each class. `mean_type = "prob"` (default):
+  class probabilities on the logit scale, back-transformed with limits
+  inside 0-1, pairs as log odds ratios (with two classes the same as a
+  binomial glm); `"prob_diff"`: differences of probabilities (as
+  emmeans’ `mode = "prob"`); `"link"`: the model’s linear predictors;
+  `"mean_class"` for ordinal families. Probabilities averaged over other
+  factors on the probability scale; delta-method SEs, z tests; advice on
+  separation (a class absent at some levels). Checked against emmeans;
+  other functions stop for these fits. Where the cumulative curves of a
+  non-parallel fit cross (negative probabilities), the means that use
+  those points are NA with a caution.
 
 - [`ordinal::clm()`](https://rdrr.io/pkg/ordinal/man/clm.html) fits with
   nominal or scale effects (`nominal =`, `scale =`), refused before:
@@ -548,7 +548,8 @@ shows 1.1.1 and 2.0 code side by side.
   [`residvariogram()`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md)
   advice now points to it (or to a smooth `t2(row, col)` trend). New
   article “Spatial analysis of a field trial” (Slate Hall: variogram,
-  AR1 x AR1 with and without a nugget, the `t2()` trend).
+  AR1 x AR1 with and without a nugget, the
+  [`t2()`](https://paulbuerkner.com/brms/reference/s.html) trend).
 
 - [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
   of gaussian
@@ -752,8 +753,9 @@ shows 1.1.1 and 2.0 code side by side.
   and
   [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md):
   mgcv bases, `by =`, `s(x, f)` and `s(x, f1*f2)` deviation curves,
-  `bs = "os"`, `bs = "ztps"`, `bs = "user"`, `t2()` tensor products,
-  random curves `(s(x) | g)`, glmmTMB covariance structures.
+  `bs = "os"`, `bs = "ztps"`, `bs = "user"`,
+  [`t2()`](https://paulbuerkner.com/brms/reference/s.html) tensor
+  products, random curves `(s(x) | g)`, glmmTMB covariance structures.
 
 - [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md):
   simultaneous bands, `deriv = 1, 2`, curve differences with a test,
@@ -764,9 +766,10 @@ shows 1.1.1 and 2.0 code side by side.
 - [`anova()`](https://rdrr.io/r/stats/anova.html) of
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   fits with tests of smooth variances, and joint tests of all blocks of
-  a smooth (a `t2()` term, `lvis`/`pspline2d` components, the levels of
-  `s(x, by = f)`; `joint =` for own sets). Their p-values are
-  conservative (simulation in
+  a smooth (a [`t2()`](https://paulbuerkner.com/brms/reference/s.html)
+  term, `lvis`/`pspline2d` components, the levels of `s(x, by = f)`;
+  `joint =` for own sets). Their p-values are conservative (simulation
+  in
   [`?anova.semireg`](https://dongwenluo.github.io/predictmeans/reference/anova.semireg.md));
   near your level use `joint_method = "bootstrap"`.
   [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
@@ -775,8 +778,8 @@ shows 1.1.1 and 2.0 code side by side.
   fits.
 
 - Fits print a short account of the smooth terms (a `te()` term is
-  fitted as `t2()`; both are shown, and kept in
-  `attr(tidy(fit), "requested")`);
+  fitted as [`t2()`](https://paulbuerkner.com/brms/reference/s.html);
+  both are shown, and kept in `attr(tidy(fit), "requested")`);
   [`coef()`](https://rdrr.io/r/stats/coef.html),
   [`vcov()`](https://rdrr.io/r/stats/vcov.html),
   [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) and other
@@ -913,6 +916,52 @@ shows 1.1.1 and 2.0 code side by side.
   a test per term and global, scaled Schoenfeld plots) for Cox models, a
   Cox-Snell plot for `survreg`; before, they tested Cox residuals for
   normality.
+- Bayesian fits (`brmsfit`, `stanreg`):
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  and
+  [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+  summarise the posterior draws of every mean, difference and contrast
+  through the same K matrix (posterior median, posterior SD,
+  equal-tailed credible interval, probability of direction; no df, no
+  p-values). Back-transformation per draw; `bias_adjust = TRUE` averages
+  over the random effects of each draw. With `adj`, simultaneous bands
+  (Besag et al. 1995) and letters; `equivalence` gives the posterior
+  probability within the margins.
+  [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md),
+  [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
+  (Nakagawa, per draw),
+  [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+  (Rhat, ESS, divergences) and
+  [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
+  (trace and density by chain) work on them; `autoplot(type = "draws")`
+  draws the posterior of each mean or difference;
+  [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
+  (curves and their differences) and
+  [`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md)
+  work on them too. brms Weibull, log-normal and exponential models:
+  time and hazard ratios per draw, and
+  [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
+  curves (`marginal = TRUE`: averaged over the random effects).
+  [`pm_draws()`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md)
+  is the adapter generic for other Bayesian classes. Checked against
+  emmeans’ draws, bayestestR, brms and
+  [`survreg()`](https://rdrr.io/pkg/survival/man/survreg.html); new
+  article.
+- New article “Survival analysis of a clinical study”: Cox models and
+  their checks, hazard ratios, forest plot and survival curves, ties,
+  strata and robust SEs, frailty models and
+  [`coxme()`](https://rdrr.io/pkg/coxme/man/coxme.html), accelerated
+  failure time models with Cox-Snell plots, a Bayesian Weibull frailty
+  model, and the comparison with SAS PROC PHREG and LIFEREG.
+- Every main function was run on 27 model classes (a table in the
+  other-classes article; checked by the tests): each works, or stops
+  with a message that names the classes it handles. Fixed on the way:
+  [`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md)
+  of `vglm` fits when VGAM is not attached,
+  [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
+  of `coxme` fits, and
+  [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
+  of an unsupported class now says which classes it handles.
 - Other model classes without an adapter (e.g. `rq`, `gee`) work in
   [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
   [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md),

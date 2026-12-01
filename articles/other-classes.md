@@ -224,166 +224,90 @@ advice(pm_rq)$text
 
     ## [1] "Class 'rq' has no adapter in predictmeans: the means and SEs use emmeans' linear basis; df: emmeans (one df for all rows)."
 
-## Survival models: what the numbers are
+## Survival models
 
-`coxph` (with strata, `cluster =` and
-[`frailty()`](https://rdrr.io/pkg/survival/man/frailty.html) terms),
-`coxme` and `survreg` have their own code, with Wald z tests as SAS PROC
-PHREG and LIFEREG; the results equal SAS on the same data
-(`tests/testthat/test-survival.R`).
-
-- A Cox model has no intercept, so its means are log hazards relative to
-  the data’s average linear predictor (the same whatever the coding of
-  the factors); their differences are log hazard ratios.
-  Back-transformed they are relative hazards. With a frailty
-  ([`frailty()`](https://rdrr.io/pkg/survival/man/frailty.html)) or a
-  random effect (`coxme`), the hazard ratios are conditional on it (a
-  typical cluster); with `cluster =`, the SEs are robust and the hazard
-  ratios population-averaged. The advice line says which.
-- Terms that give no mean (`tt()`,
-  [`pspline()`](https://rdrr.io/pkg/survival/man/pspline.html),
-  [`ridge()`](https://rdrr.io/pkg/survival/man/ridge.html), an
-  interaction with
-  [`strata()`](https://rdrr.io/pkg/survival/man/strata.html),
-  `frailty(sparse = FALSE)`) stop with a message that names their
-  coefficients.
-- A `survreg` fit’s means are on the log-time scale; back-transformed
-  they are the median survival time (log-normal, log-logistic), the mean
-  survival time (exponential) or the characteristic time at which 63%
-  have had the event (Weibull). Their differences are log time ratios.
+`coxph` (with strata, `cluster =` and frailty terms), `coxme` and
+`survreg` have their own code, with Wald z tests as SAS PROC PHREG and
+LIFEREG; the results equal SAS on the same data. Cox means are log
+hazards relative to the data’s average linear predictor and their
+differences log hazard ratios; `survreg` means are on the log-time scale
+and their differences log time ratios. The survival article works
+through a study with these models, their checks
+([`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md),
+[`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)),
+survival curves
+([`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)),
+random effects and the comparison with SAS.
 
 ``` r
 
 library(survival)
-lung2 <- na.omit(lung[, c("time", "status", "ph.ecog", "sex", "age", "inst")])
+lung2 <- na.omit(lung[, c("time", "status", "ph.ecog", "sex", "age")])
 lung2$ecog <- factor(lung2$ph.ecog)
-lung2$sex <- factor(lung2$sex)
-lung2$age_c <- lung2$age - 60                    # age in years from 60
-pm_cox <- predictmeans(coxph(Surv(time, status) ~ ecog + age_c, data = lung2), "ecog", pairwise = TRUE)
-pm_cox$pairs[, c("level1", "level2", "estimate", "std.error", "p.value")]   # log hazard ratios
+pm_cox <- predictmeans(coxph(Surv(time, status) ~ ecog + sex + age, data = lung2), "ecog", pairwise = TRUE)
+pm_cox$pairs[, c("level1", "level2", "hazard.ratio", "hazard.ratio.conf.low", "hazard.ratio.conf.high")]
 ```
 
-    ##   level1 level2   estimate std.error      p.value
-    ## 1      0      1 -0.3579785 0.1988484 0.0718198379
-    ## 2      0      2 -0.8607155 0.2313546 0.0001989626
-    ## 3      1      2 -0.5027370 0.1934471 0.0093540666
-    ## 4      0      3 -2.0996013 1.0292446 0.0413558943
-    ## 5      1      3 -1.7416229 1.0201821 0.0877907112
-    ## 6      2      3 -1.2388859 1.0219774 0.2254190352
+    ##   level1 level2 hazard.ratio hazard.ratio.conf.low hazard.ratio.conf.high
+    ## 1      0      1    0.6636184            0.44876086              0.9813453
+    ## 2      0      2    0.4052290            0.25915508              0.6336380
+    ## 3      1      2    0.6106355            0.42099925              0.8856922
+    ## 4      0      3    0.1416291            0.01882215              1.0657023
+    ## 5      1      3    0.2134195            0.02885106              1.5787255
+    ## 6      2      3    0.3495040            0.04701957              2.5979186
 
-``` r
+## What works for which class
 
-pm_cox$settings$back_transform$estimate
-```
-
-    ## [1] "hazard relative to the data's average linear predictor"
-
-``` r
-
-pm_rob <- predictmeans(coxph(Surv(time, status) ~ ecog + age_c, data = lung2, cluster = inst), "ecog")
-advice(pm_rob)$text
-```
-
-    ## [1] "SEs are robust (sandwich) by inst: hazard ratios are population-averaged; the model-based SEs would ignore the clustering."
-
-``` r
-
-pm_aft <- predictmeans(survreg(Surv(time, status) ~ ecog + age_c, data = lung2, dist = "lognormal"), "ecog")
-pm_aft$means[, c("ecog", "estimate", "response", "response.conf.low", "response.conf.high")]
-```
-
-    ##   ecog estimate response response.conf.low response.conf.high
-    ## 1    0 5.934764 377.9508         283.16775           504.4599
-    ## 2    1 5.735281 309.6000         251.83139           380.6204
-    ## 3    2 5.220521 185.0305         136.33065           251.1269
-    ## 4    3 4.932399 138.7119          17.70219          1086.9273
-
-``` r
-
-pm_aft$settings$back_transform$estimate
-```
-
-    ## [1] "median survival time"
-
-The hazard ratios of all pairs, with Tukey-adjusted simultaneous limits
-(filled points: significant after the adjustment):
-
-``` r
-
-pm_hr <- predictmeans(coxph(Surv(time, status) ~ ecog + sex + age_c, data = lung2), "ecog", pairwise = TRUE,
-                      adj = "tukey")
-autoplot(pm_hr, type = "pairs")
-```
-
-![](other-classes_files/figure-html/unnamed-chunk-10-1.png)
-
-Survival curves of the ecog levels for women of average age
-([`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md);
-a curve averaged over sexes would have no exact limits, so the pattern
-is stated), with their median survival times. In a stratified Cox model
-each curve uses the baseline hazard of its stratum; the curves stop at
-the last follow-up time.
-
-``` r
-
-sm <- survmeans(coxph(Surv(time, status) ~ ecog + sex + age_c, data = lung2), "ecog", at = list(sex = "2"))
-sm$medians
-```
-
-    ##   ecog median conf.low conf.high
-    ## 1    0    567      433       814
-    ## 2    1    426      340       567
-    ## 3    2    286      212       394
-    ## 4    3    147       60        NA
-
-``` r
-
-autoplot(sm)
-```
-
-![](other-classes_files/figure-html/unnamed-chunk-11-1.png)
-
-Checks of the model:
+Each main function on each class (`yes`), or a stop with a message that
+names the classes it handles (`-`). The table is checked by the
+package’s tests on one data set with every kind of response
+(`tests/testthat/helper-conformance.R`; written by
+`dev/conformance-matrix.R`);
+[`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
+[`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
+and
+[`Kmatrix()`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md)
+go with
+[`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md),
 [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
-tests proportional hazards
-([`cox.zph()`](https://rdrr.io/pkg/survival/man/cox.zph.html)), and
-[`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
-draws the deviance residuals and the scaled Schoenfeld residuals against
-time (a flat line: a hazard ratio constant in time):
+with
+[`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md).
+For every class emmeans supports, the means and differences equal
+emmeans’ (to 1e-6, mixed models to 2%; Cox means differ from emmeans’ by
+a constant, since predictmeans centres them at the data’s average).
+[`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
+of a `clmm` needs a treatment applied to whole clusters, which these
+test data lack.
 
-``` r
-
-fit_cox <- coxph(Surv(time, status) ~ ecog + sex + age_c, data = lung2)
-pm_check(fit_cox)
-```
-
-    ## Checks of a coxph model (226 observations)
-    ## 
-    ## Fit
-    ##   OK Fit                                 no warnings                           
-    ## 
-    ## Residuals
-    ##   !  Outliers (|deviance residual| > 3)  1 of 226: 57 (3.2)                    
-    ## 
-    ## Proportional hazards
-    ##   OK Proportional hazards: ecog          3 df, km time                     0.11
-    ##   OK Proportional hazards: sex           1 df, km time                     0.11
-    ##   OK Proportional hazards: age_c         1 df, km time                     0.64
-    ##   OK Proportional hazards: all terms     5 df, km time                     0.13
-    ## 
-    ## Notes
-    ## ! Outliers (|deviance residual| > 3): Check these observations (times,
-    ##     censoring, covariates) before anything else.
-    ## 
-    ## 1 worth a look: Outliers (|deviance residual| > 3).
-    ## (! worth a look, i information, OK no concern.) Checks inform, they do not decide; see residplot().
-
-``` r
-
-residplot(fit_cox)
-```
-
-![](other-classes_files/figure-html/unnamed-chunk-12-1.png)
+| class | predictmeans | covariatemeans | contrastmeans | pm_joint | pm_slopes | varcomp | R2_model | residplot | CookD | permmodels | bootmodels |
+|----|----|----|----|----|----|----|----|----|----|----|----|
+| lm | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| aov | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| aovlist | yes | yes | yes | yes | yes | yes | yes | yes | \- | \- | \- |
+| glm_pois | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| glm_bin | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| glm_nb | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| gls | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| lme | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| lmer | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| glmer_pois | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| glmer_bin | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| tmb_pois | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| tmb_nb | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| gam | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | \- |
+| semireg | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| polr | yes | yes | yes | yes | yes | \- | \- | \- | \- | \- | \- |
+| clm | yes | yes | yes | yes | yes | \- | \- | \- | \- | \- | \- |
+| clmm | yes | yes | yes | yes | yes | \- | \- | \- | \- | \- | yes |
+| multinom | yes | \- | \- | \- | \- | \- | \- | \- | \- | \- | \- |
+| vglm | yes | yes | yes | yes | yes | \- | \- | \- | \- | \- | \- |
+| mmrm | yes | yes | yes | yes | yes | \- | \- | yes | \- | \- | \- |
+| betareg | yes | yes | yes | yes | yes | \- | \- | yes | \- | \- | \- |
+| coxph | yes | yes | yes | yes | yes | \- | \- | yes | \- | \- | \- |
+| coxph_frailty | yes | yes | yes | yes | yes | \- | \- | yes | \- | \- | \- |
+| coxme | yes | yes | yes | yes | yes | \- | \- | \- | \- | \- | \- |
+| survreg | yes | yes | yes | yes | yes | \- | \- | yes | \- | \- | \- |
+| rq | yes | yes | yes | yes | yes | \- | \- | yes | \- | \- | \- |
 
 ## What stops, and why
 

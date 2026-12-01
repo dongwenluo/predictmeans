@@ -35,6 +35,15 @@ summary(object, digits = 4, ...)
 
 # S3 method for class 'summary.predictmeans'
 print(x, ...)
+
+# S3 method for class 'pm_bayesmeans'
+autoplot(
+  object,
+  type = c("means", "pairs", "draws"),
+  scale = c("auto", "model", "response"),
+  what = c("means", "pairs"),
+  ...
+)
 ```
 
 ## Arguments
@@ -62,6 +71,26 @@ print(x, ...)
   differences). (`"response"` of earlier 2.0 versions is `type = "ci"`
   or `scale = "response"`.)
 
+- scale:
+
+  `"model"`: the scale of the model (e.g. `log(y + 1)` or the link);
+  `"response"`: the back-transformed means (needs them); `"auto"` (the
+  default): `"response"` for `type = "ci"` when the means are
+  back-transformed, else `"model"`. LSD and SED bars exist only on the
+  model scale.
+
+- what:
+
+  For a Bayesian result with `type = "draws"`: the posterior
+  distributions of the `"means"` or of the `"pairs"`.
+
+- ...:
+
+  For [`plot()`](https://rdrr.io/r/graphics/plot.default.html):
+  arguments of `autoplot()`, with `xvar` for its `x` (in
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) `x` is the
+  result). Otherwise not used.
+
 - interval:
 
   For `"means"` and `"bar"`: `"lsd"` (the default) draws one bar of the
@@ -81,14 +110,6 @@ print(x, ...)
   `"none"`. One LSD bar replaces the half-LSD bars on each mean of
   earlier 2.0 versions: those said the same when the SEDs are equal, and
   looked like confidence limits.
-
-- scale:
-
-  `"model"`: the scale of the model (e.g. `log(y + 1)` or the link);
-  `"response"`: the back-transformed means (needs them); `"auto"` (the
-  default): `"response"` for `type = "ci"` when the means are
-  back-transformed, else `"model"`. LSD and SED bars exist only on the
-  model scale.
 
 - scales:
 
@@ -134,13 +155,6 @@ print(x, ...)
 - digits:
 
   Number of significant digits printed (plus two).
-
-- ...:
-
-  For [`plot()`](https://rdrr.io/r/graphics/plot.default.html):
-  arguments of `autoplot()`, with `xvar` for its `x` (in
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) `x` is the
-  result). Otherwise not used.
 
 ## Value
 

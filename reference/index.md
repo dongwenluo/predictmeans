@@ -44,6 +44,7 @@ advice kept with every result.
   [`plot(`*`<predictmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
   [`summary(`*`<predictmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
   [`print(`*`<summary.predictmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
+  [`autoplot(`*`<pm_bayesmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
   : Plots and Summary of Predicted Means
 - [`autoplot(`*`<pm_curves>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.pm_curves.md)
   : Plots of Curves, Surfaces and Their Differences
@@ -135,6 +136,8 @@ differences and derivatives.
   : Supporting a New Model Class
 - [`pm_data()`](https://dongwenluo.github.io/predictmeans/reference/pm_data.md)
   : Data of a Fitted Model, with the Response on Both Scales
+- [`pm_draws()`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md)
+  : Posterior draws of the coefficients of a Bayesian fit
 
 ## Data
 

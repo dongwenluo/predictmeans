@@ -16,7 +16,8 @@ survmeans(
   at = NULL,
   times = NULL,
   conf_level = 0.95,
-  data = NULL
+  data = NULL,
+  marginal = FALSE
 )
 
 # S3 method for class 'pm_survmeans'
@@ -27,7 +28,7 @@ autoplot(object, limits = TRUE, ...)
 
 - model:
 
-  A `coxph` or `survreg` fit.
+  A `coxph` or `survreg` fit, or a `brmsfit` of a survival family.
 
 - modelterm:
 
@@ -52,6 +53,20 @@ autoplot(object, limits = TRUE, ...)
 - data:
 
   The data the model was fitted to, when they cannot be found.
+
+- marginal:
+
+  Bayesian fits only (`brms` with a `weibull()`, `lognormal()` or
+  `exponential()` family): `FALSE` gives the curves of a typical cluster
+  (random effects at zero), `TRUE` the curves averaged over the random
+  effects of each draw (the survival of the population). A Bayesian
+  fit's curves and medians are posterior medians of each draw's S(t) and
+  median, with equal-tailed pointwise limits. Not available: brms
+  `cox()` models, a shape or sigma modelled by predictors, and
+  `marginal = TRUE` with random slopes (random intercepts only). The
+  average over the random effect is the checked quadrature of
+  `bias_adjust` (Gauss-Hermite, then the trapezoid rule in z, then
+  adaptive integration, until two rules agree to 1e-8).
 
 - object:
 

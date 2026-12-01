@@ -73,6 +73,15 @@ binomial models: \\\pi^2/3\\ (logit), 1 (probit) or \\\pi^2/6\\
 (cloglog). Other families have several competing approximations; use
 `method = "piepho"` for them.
 
+Bayesian fits (`brmsfit`, `stanreg`; see
+[`pm_draws`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md)):
+`"nakagawa"` for each posterior draw, summarised by its median,
+posterior SD and equal-tailed interval (class `"pm_bayes_r2"`, the draws
+in `attr(, "draws")`). Gaussian and binomial models with random
+intercepts only; `method = "piepho"` is not available for them. There is
+no outside reference for it: it is checked by hand from the draws and
+against the `lmer` value within 5% with weak priors.
+
 ## References
 
 Piepho, H.-P. (2023), An adjusted coefficient of determination (R2) for

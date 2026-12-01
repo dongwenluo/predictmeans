@@ -852,7 +852,9 @@ pm$means
   [`vignette("contrasts")`](https://dongwenluo.github.io/predictmeans/articles/contrasts.md).
 - **Response scale**: back-transformation detected from the formula or
   the link, delta-method SEs, ratios and odds ratios.
-- **Smooth models**: smooths in the formula (`s()`, `t2()`, `by =`),
+- **Smooth models**: smooths in the formula
+  ([`s()`](https://paulbuerkner.com/brms/reference/s.html),
+  [`t2()`](https://paulbuerkner.com/brms/reference/s.html), `by =`),
   [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
   with simultaneous bands, derivatives and curve differences,
   [`anova()`](https://rdrr.io/r/stats/anova.html) of smooth terms.

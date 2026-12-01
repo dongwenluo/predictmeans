@@ -58,7 +58,13 @@ pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none
 
 - ...:
 
-  Not used: `level` (before 2.0) stops with its 2.0 spelling.
+  Not used: `level` (before 2.0) stops with its 2.0 spelling. Bayesian
+  fits (`brmsfit`, `stanreg`; see
+  [`pm_draws`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md)):
+  the slopes and their differences are summarised from the posterior
+  draws (posterior median, posterior SD, equal-tailed interval,
+  probability of direction; with `adj`, simultaneous bands);
+  `df_method`, `vcov` and `vcov_adjust` do not apply.
 
 ## Value
 

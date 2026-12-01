@@ -64,6 +64,8 @@
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
@@ -282,118 +284,458 @@ and the df (here one df for all rows, n - p) come from emmeans.</p>
 <pre><code><span><span class="co">## [1] "Class 'rq' has no adapter in predictmeans: the means and SEs use emmeans' linear basis; df: emmeans (one df for all rows)."</span></span></code></pre>
 </div>
 <div class="section level2">
-<h2 id="survival-models-what-the-numbers-are">Survival models: what the numbers are<a class="anchor" aria-label="anchor" href="#survival-models-what-the-numbers-are"></a>
+<h2 id="survival-models">Survival models<a class="anchor" aria-label="anchor" href="#survival-models"></a>
 </h2>
-<p><code>coxph</code> (with strata, <code>cluster =</code> and
-<code><a href="https://rdrr.io/pkg/survival/man/frailty.html" class="external-link">frailty()</a></code> terms), <code>coxme</code> and
-<code>survreg</code> have their own code, with Wald z tests as SAS PROC
-PHREG and LIFEREG; the results equal SAS on the same data
-(<code>tests/testthat/test-survival.R</code>).</p>
-<ul>
-<li>A Cox model has no intercept, so its means are log hazards relative
-to the data’s average linear predictor (the same whatever the coding of
-the factors); their differences are log hazard ratios. Back-transformed
-they are relative hazards. With a frailty (<code><a href="https://rdrr.io/pkg/survival/man/frailty.html" class="external-link">frailty()</a></code>) or a
-random effect (<code>coxme</code>), the hazard ratios are conditional on
-it (a typical cluster); with <code>cluster =</code>, the SEs are robust
-and the hazard ratios population-averaged. The advice line says
-which.</li>
-<li>Terms that give no mean (<code>tt()</code>, <code><a href="https://rdrr.io/pkg/survival/man/pspline.html" class="external-link">pspline()</a></code>,
-<code><a href="https://rdrr.io/pkg/survival/man/ridge.html" class="external-link">ridge()</a></code>, an interaction with <code><a href="https://rdrr.io/pkg/survival/man/strata.html" class="external-link">strata()</a></code>,
-<code>frailty(sparse = FALSE)</code>) stop with a message that names
-their coefficients.</li>
-<li>A <code>survreg</code> fit’s means are on the log-time scale;
-back-transformed they are the median survival time (log-normal,
-log-logistic), the mean survival time (exponential) or the
-characteristic time at which 63% have had the event (Weibull). Their
-differences are log time ratios.</li>
-</ul>
+<p><code>coxph</code> (with strata, <code>cluster =</code> and frailty
+terms), <code>coxme</code> and <code>survreg</code> have their own code,
+with Wald z tests as SAS PROC PHREG and LIFEREG; the results equal SAS
+on the same data. Cox means are log hazards relative to the data’s
+average linear predictor and their differences log hazard ratios;
+<code>survreg</code> means are on the log-time scale and their
+differences log time ratios. The survival article works through a study
+with these models, their checks (<code><a href="../reference/pm_check.html">pm_check()</a></code>,
+<code><a href="../reference/residplot.html">residplot()</a></code>), survival curves (<code><a href="../reference/survmeans.html">survmeans()</a></code>),
+random effects and the comparison with SAS.</p>
 <div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/therneau/survival" class="external-link">survival</a></span><span class="op">)</span></span>
-<span><span class="va">lung2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span><span class="op">(</span><span class="va">lung</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"time"</span>, <span class="st">"status"</span>, <span class="st">"ph.ecog"</span>, <span class="st">"sex"</span>, <span class="st">"age"</span>, <span class="st">"inst"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">lung2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span><span class="op">(</span><span class="va">lung</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"time"</span>, <span class="st">"status"</span>, <span class="st">"ph.ecog"</span>, <span class="st">"sex"</span>, <span class="st">"age"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">lung2</span><span class="op">$</span><span class="va">ecog</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">lung2</span><span class="op">$</span><span class="va">ph.ecog</span><span class="op">)</span></span>
-<span><span class="va">lung2</span><span class="op">$</span><span class="va">sex</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">lung2</span><span class="op">$</span><span class="va">sex</span><span class="op">)</span></span>
-<span><span class="va">lung2</span><span class="op">$</span><span class="va">age_c</span> <span class="op">&lt;-</span> <span class="va">lung2</span><span class="op">$</span><span class="va">age</span> <span class="op">-</span> <span class="fl">60</span>                    <span class="co"># age in years from 60</span></span>
-<span><span class="va">pm_cox</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">coxph</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">status</span><span class="op">)</span> <span class="op">~</span> <span class="va">ecog</span> <span class="op">+</span> <span class="va">age_c</span>, data <span class="op">=</span> <span class="va">lung2</span><span class="op">)</span>, <span class="st">"ecog"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">pm_cox</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"p.value"</span><span class="op">)</span><span class="op">]</span>   <span class="co"># log hazard ratios</span></span></code></pre></div>
-<pre><code><span><span class="co">##   level1 level2   estimate std.error      p.value</span></span>
-<span><span class="co">## 1      0      1 -0.3579785 0.1988484 0.0718198379</span></span>
-<span><span class="co">## 2      0      2 -0.8607155 0.2313546 0.0001989626</span></span>
-<span><span class="co">## 3      1      2 -0.5027370 0.1934471 0.0093540666</span></span>
-<span><span class="co">## 4      0      3 -2.0996013 1.0292446 0.0413558943</span></span>
-<span><span class="co">## 5      1      3 -1.7416229 1.0201821 0.0877907112</span></span>
-<span><span class="co">## 6      2      3 -1.2388859 1.0219774 0.2254190352</span></span></code></pre>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pm_cox</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">back_transform</span><span class="op">$</span><span class="va">estimate</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] "hazard relative to the data's average linear predictor"</span></span></code></pre>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pm_rob</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">coxph</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">status</span><span class="op">)</span> <span class="op">~</span> <span class="va">ecog</span> <span class="op">+</span> <span class="va">age_c</span>, data <span class="op">=</span> <span class="va">lung2</span>, cluster <span class="op">=</span> <span class="va">inst</span><span class="op">)</span>, <span class="st">"ecog"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/advice.html">advice</a></span><span class="op">(</span><span class="va">pm_rob</span><span class="op">)</span><span class="op">$</span><span class="va">text</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] "SEs are robust (sandwich) by inst: hazard ratios are population-averaged; the model-based SEs would ignore the clustering."</span></span></code></pre>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pm_aft</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">status</span><span class="op">)</span> <span class="op">~</span> <span class="va">ecog</span> <span class="op">+</span> <span class="va">age_c</span>, data <span class="op">=</span> <span class="va">lung2</span>, dist <span class="op">=</span> <span class="st">"lognormal"</span><span class="op">)</span>, <span class="st">"ecog"</span><span class="op">)</span></span>
-<span><span class="va">pm_aft</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ecog"</span>, <span class="st">"estimate"</span>, <span class="st">"response"</span>, <span class="st">"response.conf.low"</span>, <span class="st">"response.conf.high"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">##   ecog estimate response response.conf.low response.conf.high</span></span>
-<span><span class="co">## 1    0 5.934764 377.9508         283.16775           504.4599</span></span>
-<span><span class="co">## 2    1 5.735281 309.6000         251.83139           380.6204</span></span>
-<span><span class="co">## 3    2 5.220521 185.0305         136.33065           251.1269</span></span>
-<span><span class="co">## 4    3 4.932399 138.7119          17.70219          1086.9273</span></span></code></pre>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pm_aft</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">back_transform</span><span class="op">$</span><span class="va">estimate</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] "median survival time"</span></span></code></pre>
-<p>The hazard ratios of all pairs, with Tukey-adjusted simultaneous
-limits (filled points: significant after the adjustment):</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pm_hr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">coxph</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">status</span><span class="op">)</span> <span class="op">~</span> <span class="va">ecog</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">age_c</span>, data <span class="op">=</span> <span class="va">lung2</span><span class="op">)</span>, <span class="st">"ecog"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>                      adj <span class="op">=</span> <span class="st">"tukey"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pm_hr</span>, type <span class="op">=</span> <span class="st">"pairs"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="other-classes_files/figure-html/unnamed-chunk-10-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
-<p>Survival curves of the ecog levels for women of average age
-(<code><a href="../reference/survmeans.html">survmeans()</a></code>; a curve averaged over sexes would have no
-exact limits, so the pattern is stated), with their median survival
-times. In a stratified Cox model each curve uses the baseline hazard of
-its stratum; the curves stop at the last follow-up time.</p>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">sm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/survmeans.html">survmeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">coxph</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">status</span><span class="op">)</span> <span class="op">~</span> <span class="va">ecog</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">age_c</span>, data <span class="op">=</span> <span class="va">lung2</span><span class="op">)</span>, <span class="st">"ecog"</span>, at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sex <span class="op">=</span> <span class="st">"2"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">sm</span><span class="op">$</span><span class="va">medians</span></span></code></pre></div>
-<pre><code><span><span class="co">##   ecog median conf.low conf.high</span></span>
-<span><span class="co">## 1    0    567      433       814</span></span>
-<span><span class="co">## 2    1    426      340       567</span></span>
-<span><span class="co">## 3    2    286      212       394</span></span>
-<span><span class="co">## 4    3    147       60        NA</span></span></code></pre>
-<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">sm</span><span class="op">)</span></span></code></pre></div>
-<p><img src="other-classes_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
-<p>Checks of the model: <code><a href="../reference/pm_check.html">pm_check()</a></code> tests proportional
-hazards (<code><a href="https://rdrr.io/pkg/survival/man/cox.zph.html" class="external-link">cox.zph()</a></code>), and <code><a href="../reference/residplot.html">residplot()</a></code> draws the
-deviance residuals and the scaled Schoenfeld residuals against time (a
-flat line: a hazard ratio constant in time):</p>
-<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_cox</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">coxph</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">status</span><span class="op">)</span> <span class="op">~</span> <span class="va">ecog</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">age_c</span>, data <span class="op">=</span> <span class="va">lung2</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/pm_check.html">pm_check</a></span><span class="op">(</span><span class="va">fit_cox</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## Checks of a coxph model (226 observations)</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Fit</span></span>
-<span><span class="co">##   OK Fit                                 no warnings                           </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Residuals</span></span>
-<span><span class="co">##   !  Outliers (|deviance residual| &gt; 3)  1 of 226: 57 (3.2)                    </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Proportional hazards</span></span>
-<span><span class="co">##   OK Proportional hazards: ecog          3 df, km time                     0.11</span></span>
-<span><span class="co">##   OK Proportional hazards: sex           1 df, km time                     0.11</span></span>
-<span><span class="co">##   OK Proportional hazards: age_c         1 df, km time                     0.64</span></span>
-<span><span class="co">##   OK Proportional hazards: all terms     5 df, km time                     0.13</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Notes</span></span>
-<span><span class="co">## ! Outliers (|deviance residual| &gt; 3): Check these observations (times,</span></span>
-<span><span class="co">##     censoring, covariates) before anything else.</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## 1 worth a look: Outliers (|deviance residual| &gt; 3).</span></span>
-<span><span class="co">## (! worth a look, i information, OK no concern.) Checks inform, they do not decide; see residplot().</span></span></code></pre>
-<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/residplot.html">residplot</a></span><span class="op">(</span><span class="va">fit_cox</span><span class="op">)</span></span></code></pre></div>
-<p><img src="other-classes_files/figure-html/unnamed-chunk-12-1.png" class="r-plt" alt="" width="864" style="display: block; margin: auto;"></p>
+<span><span class="va">pm_cox</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">coxph</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">status</span><span class="op">)</span> <span class="op">~</span> <span class="va">ecog</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">age</span>, data <span class="op">=</span> <span class="va">lung2</span><span class="op">)</span>, <span class="st">"ecog"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">pm_cox</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"hazard.ratio"</span>, <span class="st">"hazard.ratio.conf.low"</span>, <span class="st">"hazard.ratio.conf.high"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<pre><code><span><span class="co">##   level1 level2 hazard.ratio hazard.ratio.conf.low hazard.ratio.conf.high</span></span>
+<span><span class="co">## 1      0      1    0.6636184            0.44876086              0.9813453</span></span>
+<span><span class="co">## 2      0      2    0.4052290            0.25915508              0.6336380</span></span>
+<span><span class="co">## 3      1      2    0.6106355            0.42099925              0.8856922</span></span>
+<span><span class="co">## 4      0      3    0.1416291            0.01882215              1.0657023</span></span>
+<span><span class="co">## 5      1      3    0.2134195            0.02885106              1.5787255</span></span>
+<span><span class="co">## 6      2      3    0.3495040            0.04701957              2.5979186</span></span></code></pre>
+</div>
+<div class="section level2">
+<h2 id="what-works-for-which-class">What works for which class<a class="anchor" aria-label="anchor" href="#what-works-for-which-class"></a>
+</h2>
+<p>Each main function on each class (<code>yes</code>), or a stop with a
+message that names the classes it handles (<code>-</code>). The table is
+checked by the package’s tests on one data set with every kind of
+response (<code>tests/testthat/helper-conformance.R</code>; written by
+<code>dev/conformance-matrix.R</code>); <code><a href="../reference/covariatemeans.html">covariatemeans()</a></code>,
+<code><a href="../reference/pm_joint.html">pm_joint()</a></code> and <code><a href="../reference/Kmatrix.html">Kmatrix()</a></code> go with
+<code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>, <code><a href="../reference/pm_check.html">pm_check()</a></code> with
+<code><a href="../reference/residplot.html">residplot()</a></code>. For every class emmeans supports, the means
+and differences equal emmeans’ (to 1e-6, mixed models to 2%; Cox means
+differ from emmeans’ by a constant, since predictmeans centres them at
+the data’s average). <code><a href="../reference/permmodels.html">permmodels()</a></code> of a <code>clmm</code>
+needs a treatment applied to whole clusters, which these test data
+lack.</p>
+<table class="table">
+<colgroup>
+<col width="8%">
+<col width="8%">
+<col width="8%">
+<col width="8%">
+<col width="8%">
+<col width="8%">
+<col width="8%">
+<col width="8%">
+<col width="8%">
+<col width="8%">
+<col width="8%">
+<col width="8%">
+</colgroup>
+<thead><tr class="header">
+<th>class</th>
+<th>predictmeans</th>
+<th>covariatemeans</th>
+<th>contrastmeans</th>
+<th>pm_joint</th>
+<th>pm_slopes</th>
+<th>varcomp</th>
+<th>R2_model</th>
+<th>residplot</th>
+<th>CookD</th>
+<th>permmodels</th>
+<th>bootmodels</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>lm</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr class="even">
+<td>aov</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr class="odd">
+<td>aovlist</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr class="even">
+<td>glm_pois</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr class="odd">
+<td>glm_bin</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr class="even">
+<td>glm_nb</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr class="odd">
+<td>gls</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr class="even">
+<td>lme</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr class="odd">
+<td>lmer</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr class="even">
+<td>glmer_pois</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr class="odd">
+<td>glmer_bin</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr class="even">
+<td>tmb_pois</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr class="odd">
+<td>tmb_nb</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr class="even">
+<td>gam</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>-</td>
+</tr>
+<tr class="odd">
+<td>semireg</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr class="even">
+<td>polr</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr class="odd">
+<td>clm</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr class="even">
+<td>clmm</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>yes</td>
+</tr>
+<tr class="odd">
+<td>multinom</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr class="even">
+<td>vglm</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr class="odd">
+<td>mmrm</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr class="even">
+<td>betareg</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr class="odd">
+<td>coxph</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr class="even">
+<td>coxph_frailty</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr class="odd">
+<td>coxme</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr class="even">
+<td>survreg</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr class="odd">
+<td>rq</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>yes</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2">
 <h2 id="what-stops-and-why">What stops, and why<a class="anchor" aria-label="anchor" href="#what-stops-and-why"></a>
@@ -414,7 +756,7 @@ normal on its scale.</li>
 <li>marginaleffects’ link predictions that are not exactly linear, or
 hold an offset.</li>
 </ul>
-<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">batch</span> <span class="op">+</span> <span class="va">temp</span>, data <span class="op">=</span> <span class="va">GasolineYield</span>, tau <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.75</span><span class="op">)</span><span class="op">)</span>, <span class="st">"batch"</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
 <span><span class="co">## <span style="color: #BBBB00;">!</span> For class 'rqs', emmeans' basis has 64 rows for 32 grid rows (a multivariate fit, e.g. several quantiles or responses): fit one model per response.</span></span></code></pre>

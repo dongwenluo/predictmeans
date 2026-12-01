@@ -54,7 +54,7 @@ variance.
 | `s(x, f)` | common curve + a deviation curve per level of `f` |
 | `s(x, f1*f2)` | common curve + deviations for `f1`, `f2`, `f1:f2`, a variance each |
 | `s(x1, x2)`, `s(x1, x2, bs = "ztps")` | surface |
-| `t2(x1, x2)` | tensor-product surface (covariates on different scales), a variance per penalty; `te()` is fitted as `t2()` |
+| `t2(x1, x2)` | tensor-product surface (covariates on different scales), a variance per penalty; `te()` is fitted as [`t2()`](https://paulbuerkner.com/brms/reference/s.html) |
 | `s(x, bs = "user", xt = list(basis = f))` | a basis of your own, `f(x)` (checked before the fit) |
 | `(s(x, k = 10) \| g)` | random curve per subject: `(x \| g)` + a spline deviation |
 
@@ -63,9 +63,10 @@ has the full table. `anova(fm)` gives the tests of the fixed effects
 (Type III, Kenward-Roger df) and, for each smooth term, the likelihood
 ratio test of its variance being zero: a significant smooth term means
 the curve is not a straight line. A smooth made of several blocks (here
-the curves of the two levels of `QB`; a `t2()` term) also gets a row
-“jointly”: is there any curve at all? Its p-value is conservative; near
-your level use `anova(fm, joint_method = "bootstrap")`.
+the curves of the two levels of `QB`; a
+[`t2()`](https://paulbuerkner.com/brms/reference/s.html) term) also gets
+a row “jointly”: is there any curve at all? Its p-value is conservative;
+near your level use `anova(fm, joint_method = "bootstrap")`.
 
 ``` r
 
@@ -553,9 +554,11 @@ predictmeans(far, "A", covariate = c(t = 4), pairwise = TRUE)$pairs[
 
 **A tensor-product surface.** Two covariates on different scales
 (`data(ozoneCalif)`: inversion base height in feet, its temperature in
-degrees F) call for `t2()`, whose smoothness differs by direction; each
-of its penalties is a random effect with its own variance, and
-`x1 + x2 + x1:x2` are added to the fixed effects:
+degrees F) call for
+[`t2()`](https://paulbuerkner.com/brms/reference/s.html), whose
+smoothness differs by direction; each of its penalties is a random
+effect with its own variance, and `x1 + x2 + x1:x2` are added to the
+fixed effects:
 
 ``` r
 
