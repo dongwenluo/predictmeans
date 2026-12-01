@@ -83,9 +83,8 @@ test_that("contrastmeans() of a Bayesian fit; joint tests and other functions re
   M <- attr(q(predictmeans(fit, "period")), "draws")$means
   expect_equal(cm$contrasts$estimate, unname(apply(M %*% t(L), 2, stats::median)), tolerance = 1e-12)
   expect_equal(cm$contrasts$contrast, rownames(L))
-  expect_error(contrastmeans(fit, "period", ctrmatrix = L, joint = TRUE), "Joint F tests do not apply")
-  for (f in list(function(m) pm_joint(m, "period"),
-                 function(m) permmodels(m, nperm = 5), function(m) CookD(m),
+  expect_true(all(c("d2", "p.contour") %in% names(q(contrastmeans(fit, "period", ctrmatrix = L, joint = TRUE))$joint)))
+  for (f in list(function(m) permmodels(m, nperm = 5), function(m) CookD(m),
                  function(m) bootmodels(m, nsim = 5))) {
     expect_error(f(fit), "not available for Bayesian fits")
   }
@@ -327,5 +326,87 @@ test_that("covariatemeans() and pm_slopes() of a Bayesian fit equal emmeans' and
   Tr <- as.matrix(coda::as.mcmc(emmeans::emtrends(f, ~ A, var = "x", data = d)))
   expect_equal(sl$slopes$estimate, unname(apply(Tr, 2, stats::median)), tolerance = 1e-8)
   expect_true(all(c("pd", "adj.conf.low") %in% names(sl$pairs)))
-  expect_error(pm_joint(f, "A"), "not available for Bayesian fits")
+})
+
+## E1: the joint posterior region through 0 (pm_joint(), contrastmeans(joint = TRUE))
+test_that("pm_joint() of a Bayesian fit: the contour probability, by hand and near the F test with a flat prior", {
+  skip_on_cran()
+  skip_if_not_installed("rstanarm")
+  set.seed(4)
+  d <- data.frame(A = factor(rep(c("a", "b", "c"), each = 200)), B = factor(rep(c("x", "y"), 300)))
+  d$y <- c(1, 1.15, 1.3)[d$A] + 0.2 * (d$B == "y") + stats::rnorm(600)
+  fb <- q(rstanarm::stan_glm(y ~ A * B, data = d, prior = NULL, prior_intercept = NULL, prior_aux = NULL, chains = 4,
+                             iter = 4000, refresh = 0, seed = 1))
+  j <- q(pm_joint(fb, "A"))
+  # by hand: the draws of the two contrasts a - c, b - c (pm_joint()'s basis: each level against the last)
+  M <- attr(q(predictmeans(fb, "A")), "draws")$means
+  D <- cbind(M[, 1] - M[, 3], M[, 2] - M[, 3])
+  m <- colMeans(D)
+  V <- stats::cov(D)
+  Dc <- sweep(D, 2, m)
+  d0 <- drop(m %*% solve(V, m))
+  expect_equal(j$d2, d0, tolerance = 1e-10)
+  expect_equal(j$p.contour, mean(rowSums((Dc %*% solve(V)) * Dc) >= d0), tolerance = 1e-12)
+  fq <- pm_joint(lm(y ~ A * B, d), "A")
+  expect_equal(j$p.contour, fq$p.value, tolerance = 0.25)               # (flat prior, n = 600: near the F test)
+  expect_equal(j$d2 / j$df1, fq$F.ratio, tolerance = 0.1)
+  cm <- q(contrastmeans(fb, "A", ctrmatrix = rbind(c(1, 0, -1), c(0, 1, -1)), joint = TRUE))
+  expect_equal(cm$joint$p.contour, j$p.contour, tolerance = 1e-12)
+})
+
+## E3: random slopes in bias_adjust, R2 (and survmeans(marginal = TRUE), same code: pm_bayes_zvar())
+test_that("random slopes: the variance at each row is z' Sigma z for each draw (bias_adjust, R2)", {
+  skip_on_cran()
+  skip_if_not_installed("rstanarm")
+  set.seed(7)
+  d <- data.frame(g = factor(rep(1:12, each = 15)), A = factor(rep(c("a", "b", "c"), 60)), x = stats::runif(180, 0, 2))
+  u <- cbind(stats::rnorm(12, 0, 0.5), stats::rnorm(12, 0, 0.4))
+  d$cnt <- stats::rpois(180, exp(0.3 + 0.2 * as.numeric(d$A) + 0.4 * d$x + u[d$g, 1] + u[d$g, 2] * d$x))
+  f <- q(rstanarm::stan_glmer(cnt ~ A + x + (1 + x | g), data = d, family = stats::poisson, chains = 2, iter = 1000,
+                              refresh = 0, seed = 1))
+  r <- q(predictmeans(f, "A", bias_adjust = TRUE))
+  A <- as.matrix(f)
+  xb <- mean(d$x)
+  s2 <- A[, "Sigma[g:(Intercept),(Intercept)]"] + 2 * xb * A[, "Sigma[g:x,(Intercept)]"] + xb^2 * A[, "Sigma[g:x,x]"]
+  expect_equal(r$means$response[1], stats::median(exp(A[, "(Intercept)"] + A[, "x"] * xb + s2 / 2)), tolerance = 1e-8)
+})
+
+## E4: outside reference for Nakagawa's R2 of each draw: glmmTMB with every parameter held at the draw's values, and
+## performance::r2_nakagawa() of it (another implementation of the same formula); random slopes and binomial
+test_that("R2 of each draw equals performance::r2_nakagawa() of glmmTMB held at that draw", {
+  skip_on_cran()
+  skip_if_not_installed("rstanarm")
+  skip_if_not_installed("performance")
+  skip_if_not_installed("glmmTMB")
+  fl <- q(rstanarm::stan_glmer(Reaction ~ Days + (Days | Subject), data = lme4::sleepstudy, chains = 2, iter = 600,
+                               refresh = 0, seed = 1))
+  R <- attr(R2_model(fl), "draws")
+  A <- as.matrix(fl)
+  for (s in c(1, 300)) {
+    sd1 <- sqrt(A[s, "Sigma[Subject:(Intercept),(Intercept)]"])
+    sd2 <- sqrt(A[s, "Sigma[Subject:Days,Days]"])
+    rho <- A[s, "Sigma[Subject:Days,(Intercept)]"] / (sd1 * sd2)
+    m <- q(glmmTMB::glmmTMB(Reaction ~ Days + (Days | Subject), data = lme4::sleepstudy,
+                            start = list(beta = unname(A[s, c("(Intercept)", "Days")]),
+                                         theta = c(log(sd1), log(sd2), rho / sqrt(1 - rho^2)), betadisp = log(A[s, "sigma"])),
+                            map = list(beta = factor(c(NA, NA)), theta = factor(rep(NA, 3)), betadisp = factor(NA))))
+    p <- performance::r2_nakagawa(m)
+    expect_equal(unname(R[s, ]), unname(c(p$R2_marginal, p$R2_conditional)), tolerance = 1e-8)
+  }
+  # binomial (logit) with a 0/1 response; for an aggregated binomial (cbind()) performance uses another
+  # observation-level variance, where predictmeans uses the latent pi^2/3 of Nakagawa and Schielzeth (2013)
+  set.seed(1)
+  d <- data.frame(g = factor(rep(1:20, each = 20)), x = stats::rnorm(400))
+  d$y <- stats::rbinom(400, 1, stats::plogis(-0.5 + 0.8 * d$x + stats::rnorm(20, 0, 0.8)[d$g]))
+  fb <- q(rstanarm::stan_glmer(y ~ x + (1 | g), data = d, family = stats::binomial, chains = 2, iter = 600,
+                               refresh = 0, seed = 1))
+  Rb <- attr(R2_model(fb), "draws")
+  B <- as.matrix(fb)
+  s <- 10
+  mb <- q(glmmTMB::glmmTMB(y ~ x + (1 | g), data = d, family = stats::binomial,
+                           start = list(beta = unname(B[s, c("(Intercept)", "x")]),
+                                        theta = log(sqrt(B[s, "Sigma[g:(Intercept),(Intercept)]"]))),
+                           map = list(beta = factor(rep(NA, 2)), theta = factor(NA))))
+  pb <- performance::r2_nakagawa(mb)
+  expect_equal(unname(Rb[s, ]), unname(c(pb$R2_marginal, pb$R2_conditional)), tolerance = 1e-8)
 })
