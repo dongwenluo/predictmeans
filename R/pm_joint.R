@@ -48,6 +48,14 @@
 #' @param weights How the means average over other factors, as in \code{\link{predictmeans}}.
 #' @param vcov Optional covariance of the coefficients, as in \code{\link{predictmeans}}: the F statistic is then
 #'   the Wald F with this covariance, and the denominator df those of the model's own test.
+#' @section Bayesian fits:
+#' For \code{brmsfit} and \code{stanreg} fits (see \code{\link{pm_draws}}) there is no F test: each set of contrasts
+#' gets the posterior region through 0. \code{d2} is the Mahalanobis distance of 0 from the posterior mean of the
+#' contrasts (in their posterior covariance) and \code{p.contour} = (b + 1) / (S + 1), b of the S draws at least as
+#' far from the posterior mean as 0 (Box and Tiao's contour probability; at least 1 / (S + 1)): small when 0 lies
+#' outside most of the posterior. For a normal linear model with flat priors it is close to the p-value of the F test
+#' (\code{d2} near \code{df1} times the F ratio; the posterior of the contrasts is then multivariate t), and with
+#' much data to that of the Wald test; it is not a frequentist p-value.
 #' @return
 #' A data frame with one row per test: the \code{by} levels (if any), \code{df1}, \code{df2}, \code{F.ratio} and
 #' \code{p.value}. Attribute \code{"df_method"} says how \code{df2} was found.
@@ -74,7 +82,6 @@ NULL
 pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
                      df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
                      weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL) {
-  pm_bayes_refuse(model, "pm_joint()")                  # (Bayesian fits: R/bayes.R)
   df_method <- match.arg(df_method)
   weights <- match.arg(weights)
   model <- pm_means_model(model)
@@ -126,6 +133,7 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
 
   ## Model parameters, covariance and df (R/inference.R)
   inf <- pm_inference(model, df_method, vcov_adjust = FALSE, vcov = vcov)
+  bayes <- pm_is_bayes(model)                     # (the posterior region through 0, R/bayes.R)
   K <- pm_K_cols(KK, inf$mp)
   K[!est_flag, ] <- 0
   # a set with a mean over empty cells: tested on the cells all its means have (R/empty-cells.R)
@@ -135,9 +143,11 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
     cr <- pm_common_rows(km$empty_cells, C, C %*% K, colnames(K), together = TRUE)
     if (any(cr$sub)) over[s] <<- if (any(cr$na)) "none" else cr$over[which(cr$sub)[1]]
     if (any(cr$na)) return(c(qr(t(C))$rank, NA, NA, NA))
+    if (bayes) return(c(pm_bayes_joint(pm_draws(model), structure(cr$L, dimnames = list(NULL, colnames(K)))), NA))
     inf$ftest(cr$L, modelterm)
   }, numeric(4)))
-  out <- data.frame(df1 = res[, 1], df2 = res[, 2], F.ratio = res[, 3], p.value = res[, 4])
+  out <- if (bayes) data.frame(df1 = res[, 1], d2 = res[, 2], p.contour = res[, 3]) else
+    data.frame(df1 = res[, 1], df2 = res[, 2], F.ratio = res[, 3], p.value = res[, 4])
   if (any(!is.na(over))) {
     out$over <- over          # tested on the cells common to the means (empty cells)
     message("Means over empty cells: tested on the cells all the compared means have (column 'over'; ",
@@ -145,6 +155,9 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
   }
   if (!is.null(by_tab)) out <- cbind(by_tab, out)
   attr(out, "df_method") <- inf$label
+  if (bayes) attr(out, "method") <- paste0("posterior region through 0 (", nrow(pm_draws(model)), " draws): ",
+                                           "p.contour = (b + 1) / (S + 1), b draws at least as far from the posterior mean as 0; ",
+                                           "smallest possible ", signif(1 / (nrow(pm_draws(model)) + 1), 2))
   if (!is.null(inf$vcov_label)) attr(out, "vcov") <- inf$vcov_label
   out
 }

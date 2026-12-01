@@ -102,7 +102,7 @@ pm_conf_refused <- local({
     covariatemeans = list("multinom", "vector of me"),
     cov_contr = list("multinom", "vector of me"),
     contrastmeans = list("multinom", "vector of me"),
-    pm_joint = list(c("multinom", "stanreg"), "vector of me|not available for Bayesian"),
+    pm_joint = list("multinom", "vector of me"),
     pm_slopes = list("multinom", "vector of me"),
     Kmatrix = list("multinom", "vector of me"),
     varcomp = list(c(lik, "clmm"), "varcomp\\(\\) handles"),

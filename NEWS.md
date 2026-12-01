@@ -229,7 +229,8 @@ shows 1.1.1 and 2.0 code side by side.
 
 * Ordinal models: `MASS::polr()` and `ordinal::clm()` fits (location effects). Means on the latent scale (as
   emmeans' `mode = "latent"`), pairs as log odds ratios of a higher class, z tests; `mean_type = "prob"` adds the class
-  probabilities at each mean and `mean_type = "mean_class"` the expected class, with delta-method SEs. Also
+  probabilities at each mean and `mean_type = "mean_class"` the expected class, with delta-method SEs (over other
+  factors: each cell's probabilities averaged, as emmeans). Also
   `ordinal::clmm()` fits, for a typical subject (random effects at 0), with the inner-outer df of GLMMs (z tests
   rejected 11% of true nulls at 5% with 6 clusters). Checked against emmeans. Summaries say "z tests" when the df
   are infinite. `VGAM::vglm()` fits of the ordinal families `cumulative`, `propodds`, `acat`, `cratio` and `sratio`
@@ -442,10 +443,13 @@ shows 1.1.1 and 2.0 code side by side.
   `equivalence` gives the posterior probability within the margins. `varcomp()`, `R2_model()` (Nakagawa, per
   draw), `pm_check()` (Rhat, ESS, divergences) and `residplot()` (trace and density by chain) work on them;
   `autoplot(type = "draws")` draws the posterior of each mean or difference; `covariatemeans()` (curves and their
-  differences) and `pm_slopes()` work on them too. brms Weibull, log-normal and exponential
+  differences) and `pm_slopes()` work on them too; `pm_joint()` gives the joint posterior region through 0 (contour probability (b + 1) / (S + 1)). brms
+  `cox()`, `cumulative()` (class probabilities with `mean_type = "prob"`), zero-inflated and hurdle families
+  (overall means with `mean_type = "overall"`: the response averaged over the cells, as brms' `posterior_epred()`, and their ratios); random slopes in `bias_adjust`, `R2_model()` and marginal survival
+  curves. brms Weibull, log-normal and exponential
   models: time and hazard ratios per draw, and `survmeans()` curves (`marginal = TRUE`: averaged over the random
   effects). `pm_draws()` is the adapter generic for other Bayesian classes. Checked against emmeans' draws,
-  bayestestR, brms and `survreg()`; new article.
+  bayestestR, brms, `survreg()` and SAS's Bayesian LIFEREG, PHREG and MCMC fits; new article.
 * New article "Survival analysis of a clinical study": Cox models and their checks, hazard ratios, forest plot and
   survival curves, ties, strata and robust SEs, frailty models and `coxme()`, accelerated failure time models with
   Cox-Snell plots, a Bayesian Weibull frailty model, and the comparison with SAS PROC PHREG and LIFEREG.

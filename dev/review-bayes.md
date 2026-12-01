@@ -58,15 +58,12 @@ Taken as proposed (2026-12-01, the maintainer asked for all steps D): median + e
 p-value; letters only with `adj` (simultaneous bands); brms and rstanarm in Suggests, tests on saved fits. Done:
 D1-D6 (dev log of 2026-12-01). The limits are documented for users in `?pm_draws` (sections "What is done", "What
 is not done", "Accuracy and checks"), `?R2_model`, `?varcomp`, `?survmeans` and the Limits sections of the bayesian
-and survival articles. Open items:
-- pm_joint() of Bayesian fits (it stops): a joint F test has no counterpart here; a posterior region for several
-  contrasts could be. (covariatemeans() and pm_slopes() done on 2026-12-01: = emmeans' and emtrends' draws.)
-- brms `cox()` family; zero-inflated and hurdle families (the overall mean (1 - zi) mu per draw, as glmmTMB's
-  mean_type = "overall"); ordinal families (class probabilities per draw).
-- Random slopes in bias_adjust, R2 and marginal survival curves.
-- MCMCglmm and other classes: a `pm_draws()` method each.
-- Outside references for Nakagawa's R2 per draw and the brms survival quantities: a SAS PROC PHREG / LIFEREG run
-  with a BAYES statement on the lung data (dev/sas/) would be one for the survival part.
+and survival articles. Open items (after E1-E9, 2026-12-01; E6 ordinal sratio/cratio/acat, E7 modelled zi/hu, E8 cox() curves and E9
+MCMCglmm done; E5, the 15 review findings of E1-E4, fixed: dev log of 2026-12-01):
+- the outside reference for the brms survival quantities: dev/sas/survival-bayes.sas run on 2026-12-01, its posterior
+  summaries tested against the brms fits (test-bayes.R); the same-draws check needs the CSV files of the draws;
+- MCMCglmm us()/idh() structures, several responses, ordinal/threshold families; brms categorical and mixture
+  families.
 
 1. Default point summary and interval: posterior median with equal-tailed interval (invariant under the inverse link,
    so the back-transformed interval is the transformed interval), or mean with HPD (not invariant)?

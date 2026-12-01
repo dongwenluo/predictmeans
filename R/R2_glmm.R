@@ -169,9 +169,11 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
 #'
 #' Bayesian fits (\code{brmsfit}, \code{stanreg}; see \code{\link{pm_draws}}): \code{"nakagawa"} for each posterior
 #' draw, summarised by its median, posterior SD and equal-tailed interval (class \code{"pm_bayes_r2"}, the draws in
-#' \code{attr(, "draws")}). Gaussian and binomial models with random intercepts only; \code{method = "piepho"} is not
-#' available for them. There is no outside reference for it: it is checked by hand from the draws and against the
-#' \code{lmer} value within 5\% with weak priors.
+#' \code{attr(, "draws")}). Gaussian and binomial models, random intercepts and slopes (Johnson 2014);
+#' \code{method = "piepho"} is not available for them. Each draw's R2 equals \code{performance::r2_nakagawa()} of a
+#' glmmTMB fit held at the draw's parameters (tests). For a binomial response given as \code{cbind()} (several trials
+#' per row) predictmeans uses the latent-scale variance \eqn{\pi^2/3} of Nakagawa and Schielzeth (2013), as for a 0/1
+#' response; performance uses another observation-level variance there, so the two differ for such models.
 #' @usage
 #' R2_model(model, method = c("piepho", "nakagawa"), over_disp = FALSE)
 #' @param model A model of any class \code{\link{predictmeans}} handles: \code{lm}, \code{aov} (also with

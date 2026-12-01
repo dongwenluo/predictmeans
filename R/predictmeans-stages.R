@@ -150,7 +150,8 @@ pm_setup <- function(a) {
   level <- a$level
 
   # zero-inflated glmmTMB fits: the overall means (1 - pi) mu (R/zero-inflation.R)
-  if (identical(mean_type, "overall")) {
+  # (Bayesian fits: mean_type is checked by pm_bayes_means(), R/bayes.R)
+  if (identical(mean_type, "overall") && !inherits(model, "pm_bayesfit")) {
     if (is.null(pm_zi_component(model))) {
       message("mean_type = \"overall\" applies to glmmTMB models with zero inflation; this model has none, so the ",
               "means are the usual ones.")
@@ -185,7 +186,7 @@ pm_setup <- function(a) {
                  bias_adjust = if (ord_pop) FALSE else a$bias_adjust, sigma = a$sigma, vcov = a$vcov,
                  permlist = if (!boot_clmm) a$permlist)
   }
-  if (mean_type %in% c("prob", "mean_class") && !inherits(model, c(pm_ord_classes, "pm_catfit"))) {
+  if (mean_type %in% c("prob", "mean_class") && !inherits(model, c(pm_ord_classes, "pm_catfit", "pm_bayesfit"))) {
     stop("mean_type = \"", mean_type, "\" is for models of a class response (MASS::polr, ordinal::clm, ordinal::clmm, ",
          "VGAM::vglm, nnet::multinom).", call. = FALSE)
   }
@@ -207,7 +208,8 @@ pm_estimate <- function(opt) {
                         cov_reduce=opt$cov_reduce, exclude=opt$exclude, weights=opt$weights,
                         refgrid=identical(opt$average, "response") || identical(opt$mean_type, "overall") ||
                           pm_bias_needs_grid(opt$model, opt$bias_adjust, opt$sigma) ||
-                          (inherits(opt$model, "pm_catfit") && opt$mean_type != "link"))
+                          (inherits(opt$model, "pm_catfit") && opt$mean_type != "link") ||
+                          opt$mean_type %in% c("prob", "mean_class"))
   KK <- ctr.matrix$K
   if (anyDuplicated(ctr.matrix$fctnames[seq_along(opt$vars)])) {
     stop("predictmeans() gives one mean for each combination of the levels of '", opt$modelterm, "': give one value ",
@@ -225,7 +227,7 @@ pm_estimate <- function(opt) {
        mt = est$mt, bkmt = est$mt,    # bkmt: for back transformed
        mean.table = est$mean.table, se.table = est$se.table)
   # the overall means of a zero-inflated model, on the log scale (R/zero-inflation.R)
-  if (identical(opt$mean_type, "overall")) out <- pm_zi_overall_est(opt, out)
+  if (identical(opt$mean_type, "overall") && !pm_is_bayes(opt$model)) out <- pm_zi_overall_est(opt, out)
   if (inherits(opt$model, "pm_catfit")) out <- pm_cat_est(opt, out)       # R/categorical.R
   out
 }

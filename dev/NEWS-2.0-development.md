@@ -3983,3 +3983,67 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   (`pm_bayes_trans_opt()`, the rule of pm_setup()); equal to emmeans' and emtrends' draws (`test-bayes.R`).
   The curve-difference plot accepts a table without SEs and df; curve titles say "credible interval"; axis labels
   name the quantity whose posterior median is shown.
+* 2026-12-01 (the maintainer: the four open items of the Bayesian note):
+  - E1: `pm_joint()` and `contrastmeans(joint = TRUE)` of Bayesian fits give the posterior region through 0
+    (`pm_bayes_joint()`: d2, the Mahalanobis distance of 0, and p.contour, Box and Tiao's contour probability); by
+    hand, and near the F test with a flat prior and n = 600.
+  - E2: brms `cox()` (hazard ratios; design centred as coxph), `cumulative()` (latent means, odds ratios of a higher
+    class; `mean_type = "prob"` / `"mean_class"` per draw, also averaged over the random effects with bias_adjust),
+    zero-inflated (poisson, negbinomial, binomial, beta) and hurdle (poisson, negbinomial, lognormal, gamma) families
+    (conditional means of mu; `mean_type = "overall"` per draw, ratios of overall means). Overall means and class
+    probabilities equal brms' `posterior_epred()`; cox() hazard ratios near coxph(). Fixtures
+    `tests/testthat/_data/brms-{zero_inflated,hurdle,cox,cumulative}.rds`.
+  - E3: random slopes in bias_adjust, R2 (Johnson 2014) and marginal survival curves: `pm_bayes_zvar()`, z' Sigma z
+    per draw and row; checked by hand (exp(eta + s2/2)) and against lmer's R2 with slopes.
+  - E4: Nakagawa's R2 per draw equals `performance::r2_nakagawa()` of glmmTMB held at the draw (gaussian with random
+    slopes, Bernoulli; an aggregated binomial differs by definition: performance's observation-level variance against
+    the latent pi^2/3). Survival: `dev/sas/survival-bayes.sas` (LIFEREG and PHREG BAYES, PROC MCMC Weibull frailty,
+    SAS-computed summaries of the same draws) written, to be run by the maintainer.
+* 2026-12-01 (E6-E9): brms `sratio()`, `cratio()`, `acat()` (logit) class probabilities per draw (= posterior_epred
+  exactly); overall means with zi / hu modelled by predictors (`pm_bayes_zi_part()`: the part's linear predictor at the
+  means' grid cells, averaged with W; its variables not in the mean averaged over their levels equally; = hand
+  computation); survival curves of brms `cox()` fits (`pm_bayes_cox_base()`: I-spline of brms' baseline basis times
+  the sbhaz draws; the construction reproduces brms' log_lik() to 2e-15; near survfit(); NA beyond the boundary knot;
+  medians with draws beyond reported with their share, column `beyond`); MCMCglmm through its Sol draws (data given or
+  stored, gaussian/poisson/categorical, random intercepts, units variance in bias_adjust; = emmeans' draws).
+* 2026-12-01 (E5, Rule no. 1 review of E1-E4, 15 findings): overall means of zero-inflated / hurdle fits are now
+  computed at every cell of the reference grid with the family's inverse link (was exp / plogis whatever the link)
+  and averaged over the cells with the means' weights on the response scale (was: the link-scale mean put through the
+  formula), so they equal brms' posterior_epred() averaged over the other factors (new fixtures brms-zip-softplus.rds,
+  softplus link, and brms-hurdle-nb.rds, both y ~ A + B + (1 | g); to 1e-10); a modelled zi / hu is averaged as a
+  probability over the variables the mean lacks. Ordinal latent means are x'b - mean(thresholds), as clm and emmeans
+  (differences unchanged; probabilities from x'b). p.contour = (b + 1) / (S + 1) with its smallest value printed; the
+  test against lm's F p-value is within 3 Monte Carlo SEs. Random effects of distributional parameters (sigma, zi)
+  are left out of the mean's variance (kept in varcomp()); cox() random slopes use the uncentred variable. Clear stops:
+  modelled disc (checked before the draws are read), modelled shape / sigma of a hurdle negbinomial / lognormal with
+  mean_type = "overall", grouped thresholds; class labels from the factor's levels or 1..K. Labels: overall pairs
+  (estimate: linear predictor of mu; ratio: overall means), conditional zi / hu means with bias_adjust, "(random
+  effects at zero)" only with random effects; settings$bias_adjust. tidy(what = "probs"), tidy(what = "joint");
+  contrastmeans(joint =) documented for Bayesian fits. One check for missing random effects (pm_bayes_zvar(need =)).
+  dev/sas/survival-bayes.sas: percentiles by PROC UNIVARIATE (PROC MEANS has no 2.5 / 97.5), notes on the percentile
+  definition (SAS default = R type 2) and the intercept (SAS log scale vs brms log mean), header and comment fixed.
+  The maintainer's re-run of dev/sas/pm-reference-ar1.sas (15 CSV files) equals the stored reference exactly.
+* 2026-12-01 (Rule no. 1 review of E5-E9, 12 findings): overall means of zero-inflated / hurdle fits: the pairs are
+  the log ratios of the overall means (was: differences of the mu part, so pd, bands and letters judged mu next to
+  overall means; autoplot drew exp of the mu difference as "ratio"), on the cells both means have when cells are
+  empty (pm_bayes_overall_pairs(), from the comparison weights pm_common_rows()$W, new in R/empty-cells.R);
+  bias_adjust integrates the random effects of zi / hu as well (pm_bayes_re(part =); stop when mu and zi effects are
+  correlated); new fixture brms-zi-re.rds (= hand integration; a/c ratio on the common cell = by hand). MCMCglmm:
+  categorical fits (stored as "multinomial") accepted with two classes (= emmeans' draws), means at units = 0
+  labelled as not the mean, pm_draws.MCMCglmm(), grouping factors with a dot. Fixture brms-zip-sqrt.rds replaced by
+  brms-zip-softplus.rds (the sqrt link left the sign of each cell's eta unidentified: Rhat 1.8; the test now checks
+  Rhat). cox(): log_lik() reference test (censored rows, 1e-10); NA below the spline's lower boundary. Class
+  probabilities labelled "at each mean's latent predictor (factors not in the mean averaged on the latent scale, as
+  for clm)" (maintainer's question: average the probabilities over the cells instead?). zero_inflated_binomial
+  overall means labelled per trial. E4: the maintainer's SAS run of dev/sas/survival-bayes.sas (LIFEREG, PHREG, MCMC
+  with BAYES) agrees with predictmeans on the brms fits: log time ratios within 0.005, hazard ratios within 1.1%,
+  frailty-model S(t), marginal S(t) and medians within 4.5% (PROC MCMC intercept ESS 14); test-bayes.R.
+* 2026-12-01 (the maintainer: class probabilities averaged over the cells): `mean_type = "prob"` and `"mean_class"`
+  of polr, clm, clmm and parallel vglm fits (`pm_ord_class()`, `R/ordinal.R`) and of brms ordinal fits
+  (`pm_bayes_probs()`) average each reference-grid cell's probabilities (and their gradients) with the means' weights,
+  replacing D2's average of the latent predictor; = emmeans' mode = "prob" / "mean.class" over contact (estimates and
+  SEs to 1e-6, polr/clm/clm-probit) and = posterior_epred() averaged over contact; clmm population averages per cell
+  (= integrate()). The latent means are unchanged. Kmatrix builds the grid for these mean types.
+* 2026-12-01 (handover; the maintainer moves to another AI): HANDOVER.md rewritten for the state at a9e014b
+  (branch, commits not yet in a PR, open steps in order, the Bayesian block's map, lessons); AGENTS.md made
+  assistant-neutral (the Rule no. 1 review checklist `.claude/agents/rule1-reviewer.md` followed by hand).

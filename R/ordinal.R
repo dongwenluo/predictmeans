@@ -246,12 +246,13 @@ pm_df_rule.clmm <- pm_df_rule.polr
 pm_df_rule.vglm <- pm_df_rule.polr
 
 ## Class probabilities P(Y = j) (mean_type = "prob") or the mean class
-## sum_j j P(Y = j) (mean_type = "mean_class") at each mean: rows of K (the
-## latent means; averages over other factors are taken on the latent scale,
-## D2), with delta-method SEs from the covariance of (b, alpha). Limits:
-## probabilities on the logit scale (they stay in (0, 1)), the mean class on
-## its own scale. emmeans' mode = "prob" / "mean.class" give the same values
-## for the cells of the model (they average probabilities over other factors).
+## sum_j j P(Y = j) (mean_type = "mean_class") of each mean: the probabilities
+## of each cell of the reference grid averaged over the other factors with the
+## means' weights (the maintainer's decision of 2026-12-01, replacing D2's
+## average on the latent scale), with delta-method SEs from the covariance of
+## (b, alpha). Limits: probabilities on the logit scale (they stay in (0, 1)),
+## the mean class on its own scale. Equal to emmeans' mode = "prob" /
+## "mean.class", which also average probabilities over other factors.
 ## The distribution function F of a cumulative link and its density.
 pm_ord_link_fd <- function(link) {
   switch(link, logistic = , logit = list(stats::plogis, stats::dlogis),
@@ -337,7 +338,12 @@ pm_ord_pop_int <- function(z, s, Fd) {
   list(F = out[1, ], f = out[2, ], ds = out[3, ])
 }
 
-pm_ord_class <- function(model, K, what = c("prob", "mean_class"), conf_level = 0.95, pop = FALSE) {
+## Class probabilities (or the mean class) of each mean with their delta-method SEs. With the means' reference grid
+## (Xg: the design of its cells, W: the means' weights over them, Kmatrix()$refgrid), the probabilities of each cell
+## averaged with W: the probabilities of the response over the cells (as brms' posterior_epred() averaged over the
+## other factors, and as multinomial fits, R/categorical.R); without it (W = NULL), at each row of K.
+pm_ord_class <- function(model, K, what = c("prob", "mean_class"), conf_level = 0.95, pop = FALSE, W = NULL,
+                         Xg = NULL) {
   what <- match.arg(what)
   p <- pm_ord_parts(model)
   if (pop) {                                     # population average: (b, alpha) and the random-effect SDs
@@ -348,12 +354,12 @@ pm_ord_class <- function(model, K, what = c("prob", "mean_class"), conf_level = 
   Fd <- if (is.null(p$probs)) pm_ord_link_fd(p$link)
   be <- p$b[!is.na(p$b)]
   X <- as.matrix(K)[, names(be), drop = FALSE]
+  if (!is.null(W)) Xg <- as.matrix(Xg)[, names(be), drop = FALSE]
   th <- as.vector(p$J %*% p$alpha)
   nj <- length(p$levels) - 1
   z <- pm_ci_crit(1 - conf_level, Inf)                          # z: the df of these models (pm_df_rule)
-  rows <- lapply(seq_len(nrow(X)), function(k) {
-    x <- X[k, ]
-    if (anyNA(x)) return(NULL)
+  # the probabilities P of one row x of the design and their gradients GP with respect to (b, alpha[, SDs])
+  cell <- function(x) {
     if (is.null(p$probs)) {
       zz <- th - sum(x * be)
       Gs <- NULL
@@ -368,14 +374,25 @@ pm_ord_class <- function(model, K, what = c("prob", "mean_class"), conf_level = 
       }
       # gradients of P(Y <= j) with respect to (b, alpha[, random-effect SDs]), j = 0, ..., J
       G <- rbind(0, cbind(-outer(f, x), f * p$J, Gs), 0)
-      P <- diff(cum)
-      GP <- G[-1, , drop = FALSE] - G[-(nj + 2), , drop = FALSE]
+      list(P = diff(cum), GP = G[-1, , drop = FALSE] - G[-(nj + 2), , drop = FALSE])
     } else {                                     # vglm: the family's linkinv; d eta / d(b, alpha) = [x 1', J]
       eta <- as.vector(p$J %*% p$alpha) + sum(x * be)
-      P <- p$probs(be, p$alpha, x)
-      De <- p$deta(eta)
-      GP <- De %*% cbind(matrix(x, length(eta), length(x), byrow = TRUE), p$J)
+      list(P = p$probs(be, p$alpha, x),
+           GP = p$deta(eta) %*% cbind(matrix(x, length(eta), length(x), byrow = TRUE), p$J))
     }
+  }
+  cells <- if (!is.null(W)) lapply(seq_len(nrow(Xg)), function(c) if (any(W[, c] != 0)) cell(Xg[c, ]))
+  rows <- lapply(seq_len(nrow(X)), function(k) {
+    if (anyNA(X[k, ])) return(NULL)
+    if (is.null(W)) {
+      pc <- cell(X[k, ])
+    } else {
+      use <- which(W[k, ] != 0)
+      pc <- list(P = Reduce(`+`, Map(function(c, w) w * cells[[c]]$P, use, W[k, use])),
+                 GP = Reduce(`+`, Map(function(c, w) w * cells[[c]]$GP, use, W[k, use])))
+    }
+    P <- pc$P
+    GP <- pc$GP
     if (what == "mean_class") {
       g <- colSums(seq_along(P) * GP)
       m <- sum(seq_along(P) * P)
@@ -399,13 +416,21 @@ pm_ord_class <- function(model, K, what = c("prob", "mean_class"), conf_level = 
 ## Add the class table to a predictmeans() result: $probs, rows in the order
 ## of the means (matched by their labels, not position: atvar re-sorts them),
 ## with the factor columns of modelterm in front.
-pm_ord_attach <- function(res, model, K, what, conf_level, pop = FALSE) {
+pm_ord_attach <- function(res, model, K, what, conf_level, pop = FALSE, refgrid = NULL, grid_rows = NULL) {
   means <- res$means
   vars <- intersect(strsplit(res$settings$modelterm, ":")[[1]], names(means))
   key <- do.call(paste, c(lapply(means[vars], as.character), sep = ":"))
   rows <- match(key, rownames(K))
   if (anyNA(rows)) stop("internal: the means do not match the rows of K.", call. = FALSE)
-  tab <- pm_ord_class(model, K[rows, , drop = FALSE], what, conf_level, pop)
+  # (the cells of the reference grid, averaged with the means' weights: grid_rows, the rows of its W for K's rows)
+  W <- Xg <- NULL
+  if (!is.null(refgrid)) {
+    W <- as.matrix(refgrid$W[grid_rows[rows], , drop = FALSE])
+    used <- which(colSums(W != 0) > 0)
+    Xg <- matrix(0, nrow(refgrid$grid), ncol(K), dimnames = list(NULL, colnames(K)))
+    Xg[used, ] <- as.matrix(refgrid$basis(refgrid$grid[used, , drop = FALSE]))[, colnames(K), drop = FALSE]
+  }
+  tab <- pm_ord_class(model, K[rows, , drop = FALSE], what, conf_level, pop, W, Xg)
   out <- cbind(means[tab$row, vars, drop = FALSE], tab[setdiff(names(tab), "row")])
   rownames(out) <- NULL
   attr(out, "what") <- what

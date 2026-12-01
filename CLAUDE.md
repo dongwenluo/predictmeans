@@ -72,6 +72,9 @@ effective**. Check every change against all four before it is done:
   (simulated); never a Wald F test of the shrunken smooth coefficients.
 - Back-transformation of curves: one rule for `covariatemeans()` and
   `semipred()`, `pm_cov_back()` (`R/covariatemeans.R`).
+- Class probabilities and the mean class of ordinal fits (native and Bayesian) over other factors: each cell's
+  probabilities averaged with the means' weights, as emmeans and brms' posterior_epred() (the maintainer's decision
+  of 2026-12-01); latent means keep the link-scale average. Overall means of zero-inflated fits likewise.
 - Means over empty cells keep the 1.x rule: the average of the observed
   cells, with a warning (the maintainer's decision of 2026-11-13, replacing
   an earlier "NA by default"). Combinations absent by design (nested
