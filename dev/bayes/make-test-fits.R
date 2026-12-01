@@ -65,19 +65,34 @@ for (fam in c("zero_inflated_poisson", "hurdle_poisson")) {
   saveRDS(f, paste0("tests/testthat/_data/brms-", sub("_poisson", "", fam), "-modelled.rds"), compress = "xz")
 }
 
-## E5 (review of E1-E4): a non-default link and a mean averaged over another factor (zero-inflated Poisson, sqrt
-## link), and a hurdle negative binomial (zero truncation with a shape), both y ~ A + B + (1 | g)
+## E5 (review of E1-E4): a non-default link and a mean averaged over another factor (zero-inflated Poisson, softplus
+## link log(1 + exp(eta))), and a hurdle negative binomial (zero truncation with a shape), both y ~ A + B + (1 | g).
+## (Not sqrt: mu = eta^2 does not identify the sign of each cell's eta, and the chains settle at opposite signs.)
 set.seed(12)
 zb <- data.frame(A = factor(rep(c("a", "b", "c"), 80)), B = factor(rep(c("x", "y"), each = 120)),
                  g = factor(rep(1:12, each = 20)))
 zb$y <- ifelse(stats::runif(240) < 0.25, 0, stats::rnbinom(240, size = 3, mu = exp(0.6 + 0.4 * as.numeric(zb$A) +
                                                                                     0.5 * (zb$B == "y") +
                                                                                     stats::rnorm(12, 0, 0.3)[zb$g])))
-f <- brm(y ~ A + B + (1 | g), data = zb, family = zero_inflated_poisson(link = "sqrt"), chains = 2, iter = 2000,
+f <- brm(y ~ A + B + (1 | g), data = zb, family = zero_inflated_poisson(link = "softplus"), chains = 2, iter = 2000,
          warmup = 1000, refresh = 0, seed = 2026)
 f$fit@stanmodel <- methods::new("stanmodel")
-saveRDS(f, "tests/testthat/_data/brms-zip-sqrt.rds", compress = "xz")
+saveRDS(f, "tests/testthat/_data/brms-zip-softplus.rds", compress = "xz")
 f <- brm(y ~ A + B + (1 | g), data = zb, family = hurdle_negbinomial(), chains = 2, iter = 2000, warmup = 1000,
          refresh = 0, seed = 2026)
 f$fit@stanmodel <- methods::new("stanmodel")
 saveRDS(f, "tests/testthat/_data/brms-hurdle-nb.rds", compress = "xz")
+
+## Review of E5-E9: zi modelled with its own random effect and an empty cell (c:y): population overall means
+## integrate the zi random effect; pairs on the common cells
+set.seed(5)
+d <- data.frame(A = factor(rep(c("a", "b", "c"), 160)), B = factor(rep(c("x", "y"), each = 240)),
+                g = factor(rep(1:24, each = 20)))
+uz <- rnorm(24, 0, 1.2); um <- rnorm(24, 0, 0.3)
+pz <- plogis(-1 + 1.5 * (d$A == "c") + uz[d$g])
+d$y <- ifelse(runif(480) < pz, 0, rpois(480, exp(1 + 0.2 * (d$A == "b") + um[d$g])))
+d <- d[!(d$A == "c" & d$B == "y"), ]
+f <- brm(bf(y ~ A * B + (1 | g), zi ~ A + (1 | g)), data = d, family = zero_inflated_poisson(),
+         chains = 2, iter = 1500, warmup = 750, refresh = 0, seed = 1)
+f$fit@stanmodel <- methods::new("stanmodel")
+saveRDS(f, "tests/testthat/_data/brms-zi-re.rds", compress = "xz")

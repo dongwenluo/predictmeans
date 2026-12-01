@@ -194,8 +194,9 @@ The help page `?pm_draws` lists what is and is not available for Bayesian fits. 
   `stan_lm()`, the `.nb` versions and `stan_aov()`. MCMCglmm: gaussian, poisson and binary models with random
   intercepts (give the data: `fit$data <- d`).
 - The summaries are exact for the draws, with the Monte Carlo error of the draws; the advice says when there are
-  too few or they have not converged. The brms survival quantities wait for an outside reference (the SAS program
-  `dev/sas/survival-bayes.sas`).
+  too few or they have not converged. The brms survival quantities agree with SAS's own Bayesian fits of the same
+  data (LIFEREG and PHREG with a `BAYES` statement, PROC MCMC; `dev/sas/survival-bayes.sas`) within the Monte Carlo
+  error and the effect of the different priors.
 
 ## Checks of the numbers
 

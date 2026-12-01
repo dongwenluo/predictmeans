@@ -7,6 +7,7 @@
 \alias{pm_draws.pm_bayesfit}
 \alias{pm_draws.brmsfit}
 \alias{pm_draws.stanreg}
+\alias{pm_draws.MCMCglmm}
 \title{Posterior draws of the coefficients of a Bayesian fit}
 \usage{
 pm_draws(model, ...)
@@ -20,6 +21,8 @@ pm_draws(model, ...)
 \method{pm_draws}{brmsfit}(model, ...)
 
 \method{pm_draws}{stanreg}(model, ...)
+
+\method{pm_draws}{MCMCglmm}(model, ...)
 }
 \arguments{
 \item{model}{A fitted model.}
@@ -39,7 +42,7 @@ of direction, with no df and no p-values.
 \code{brmsfit} (brms), \code{stanreg} (rstanarm) and \code{MCMCglmm} fits have their own methods: the draws of the
 coefficients of the mean, named as the columns of its design. An MCMCglmm fit keeps no data: give them
 (\code{predictmeans(fit, ..., data = d)}) or store them once (\code{fit$data <- d}); families gaussian, poisson and
-categorical (two classes), random intercepts; its additive \code{units} variance enters \code{bias_adjust}. For another Bayesian class write a \code{pm_draws()} method, with
+categorical (two classes), random intercepts; for poisson and categorical the means are at \code{units} (the additive overdispersion) = 0, a typical observation, and \code{bias_adjust = TRUE} averages over \code{units} and the random effects (the mean). For another Bayesian class write a \code{pm_draws()} method, with
 \code{pm_coef()} (the posterior means), \code{pm_vcov()} and \code{pm_basis()}.
 }
 \section{What is done for Bayesian fits}{
@@ -60,11 +63,14 @@ categorical (two classes), random intercepts; its additive \code{units} variance
   \item brms \code{cox()}: hazard ratios per draw (means relative to the data's average linear predictor, as for
   \code{coxph()}), and survival curves from its spline baseline hazard (\code{\link{survmeans}()}; NA beyond the
   spline's range). Zero-inflated and hurdle families: the mean of the count (or non-zero) part, and with
-  \code{mean_type = "overall"} the overall mean per draw ((1 - zi) mu; (1 - hu) E(y | y > 0)) and the ratios of
-  overall means; a zi or hu modelled by predictors is averaged with the means' weights (its variables not in the
-  mean: over their levels, equally). \code{cumulative()}, \code{sratio()}, \code{cratio()} and \code{acat()}
-  (logit): latent means (cumulative logit: odds ratios of a higher class), and with \code{mean_type = "prob"} or
-  \code{"mean_class"} the class probabilities or the mean class per draw.
+  \code{mean_type = "overall"} the overall mean per draw ((1 - zi) mu; (1 - hu) E(y | y > 0); per trial for
+  \code{zero_inflated_binomial}) at each cell, averaged over the cells on the response scale, and the pairs as
+  ratios of overall means (pd, bands and letters on their log); a zi or hu modelled by predictors enters each cell
+  (its variables not in the mean: over their levels, equally), and \code{bias_adjust = TRUE} integrates over the
+  random effects of mu and of zi / hu (not when the two are correlated). \code{cumulative()}, \code{sratio()}, \code{cratio()} and \code{acat()}
+  (logit): latent means x'b - mean(thresholds) (cumulative logit: odds ratios of a higher class), and with
+  \code{mean_type = "prob"} or \code{"mean_class"} the class probabilities or the mean class per draw at each
+  mean's latent predictor (factors not in the mean averaged on the latent scale, as for \code{clm} fits).
   \item \code{pm_joint()} and \code{contrastmeans(joint = TRUE)}: the posterior region through 0 of several
   contrasts (\code{d2}, the Mahalanobis distance of 0 from the posterior, and \code{p.contour} = (b + 1) / (S + 1),
   b of the S draws at least as far from the posterior mean; Box and Tiao's contour probability), in place of the F
@@ -107,13 +113,16 @@ back-transformed quantity and the back-transformation of the median differ in th
 error is that of the draws: the advice says when the draws have not converged (Rhat above 1.01, bulk or tail
 effective sample size below 400) or are too few for the limits (fewer than 1,000). Checked against emmeans'
 draws, bayestestR, brms' \code{VarCorr()} and \code{posterior_epred()} (overall means of zero-inflated and hurdle
-models, class probabilities of cumulative ones), \code{integrate()} (\code{tests/testthat/test-bayes.R}).
+models averaged over the other factors, class probabilities of ordinal ones at full cells), \code{integrate()}
+(\code{tests/testthat/test-bayes.R}).
 Nakagawa's R2 of each draw equals \code{performance::r2_nakagawa()} of a glmmTMB fit held at the draw's parameter
 values (gaussian with random slopes, Bernoulli); for an aggregated binomial response (\code{cbind()}) performance
 uses another observation-level variance, where predictmeans uses the latent pi^2/3. The survival quantities of brms
 fits are checked against their closed forms per draw, \code{integrate()} for the marginal curves, and
-\code{survreg()} within 5\% with flat priors; \code{dev/sas/survival-bayes.sas} (SAS LIFEREG, PHREG and MCMC with
-Bayesian estimation) is to give the outside reference.
+\code{survreg()} within 5\% with flat priors, and against SAS's own Bayesian fits of the same data (LIFEREG and
+PHREG with a BAYES statement, PROC MCMC with a random institution effect; \code{dev/sas/survival-bayes.sas}): time
+ratios within 0.5\%, hazard ratios within 1.1\%, survival probabilities and medians of the frailty model within
+4.5\% (different samplers and priors).
 }
 
 \examples{

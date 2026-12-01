@@ -60,7 +60,8 @@ D1-D6 (dev log of 2026-12-01). The limits are documented for users in `?pm_draws
 is not done", "Accuracy and checks"), `?R2_model`, `?varcomp`, `?survmeans` and the Limits sections of the bayesian
 and survival articles. Open items (after E1-E9, 2026-12-01; E6 ordinal sratio/cratio/acat, E7 modelled zi/hu, E8 cox() curves and E9
 MCMCglmm done; E5, the 15 review findings of E1-E4, fixed: dev log of 2026-12-01):
-- the outside reference for the brms survival quantities: run dev/sas/survival-bayes.sas and add its values as tests;
+- the outside reference for the brms survival quantities: dev/sas/survival-bayes.sas run on 2026-12-01, its posterior
+  summaries tested against the brms fits (test-bayes.R); the same-draws check needs the CSV files of the draws;
 - MCMCglmm us()/idh() structures, several responses, ordinal/threshold families; brms categorical and mixture
   families.
 

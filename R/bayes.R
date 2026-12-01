@@ -27,7 +27,7 @@
 #' \code{brmsfit} (brms), \code{stanreg} (rstanarm) and \code{MCMCglmm} fits have their own methods: the draws of the
 #' coefficients of the mean, named as the columns of its design. An MCMCglmm fit keeps no data: give them
 #' (\code{predictmeans(fit, ..., data = d)}) or store them once (\code{fit$data <- d}); families gaussian, poisson and
-#' categorical (two classes), random intercepts; its additive \code{units} variance enters \code{bias_adjust}. For another Bayesian class write a \code{pm_draws()} method, with
+#' categorical (two classes), random intercepts; for poisson and categorical the means are at \code{units} (the additive overdispersion) = 0, a typical observation, and \code{bias_adjust = TRUE} averages over \code{units} and the random effects (the mean). For another Bayesian class write a \code{pm_draws()} method, with
 #' \code{pm_coef()} (the posterior means), \code{pm_vcov()} and \code{pm_basis()}.
 #'
 #' @section What is done for Bayesian fits:
@@ -47,11 +47,14 @@
 #'   \item brms \code{cox()}: hazard ratios per draw (means relative to the data's average linear predictor, as for
 #'   \code{coxph()}), and survival curves from its spline baseline hazard (\code{\link{survmeans}()}; NA beyond the
 #'   spline's range). Zero-inflated and hurdle families: the mean of the count (or non-zero) part, and with
-#'   \code{mean_type = "overall"} the overall mean per draw ((1 - zi) mu; (1 - hu) E(y | y > 0)) and the ratios of
-#'   overall means; a zi or hu modelled by predictors is averaged with the means' weights (its variables not in the
-#'   mean: over their levels, equally). \code{cumulative()}, \code{sratio()}, \code{cratio()} and \code{acat()}
-#'   (logit): latent means (cumulative logit: odds ratios of a higher class), and with \code{mean_type = "prob"} or
-#'   \code{"mean_class"} the class probabilities or the mean class per draw.
+#'   \code{mean_type = "overall"} the overall mean per draw ((1 - zi) mu; (1 - hu) E(y | y > 0); per trial for
+#'   \code{zero_inflated_binomial}) at each cell, averaged over the cells on the response scale, and the pairs as
+#'   ratios of overall means (pd, bands and letters on their log); a zi or hu modelled by predictors enters each cell
+#'   (its variables not in the mean: over their levels, equally), and \code{bias_adjust = TRUE} integrates over the
+#'   random effects of mu and of zi / hu (not when the two are correlated). \code{cumulative()}, \code{sratio()}, \code{cratio()} and \code{acat()}
+#'   (logit): latent means x'b - mean(thresholds) (cumulative logit: odds ratios of a higher class), and with
+#'   \code{mean_type = "prob"} or \code{"mean_class"} the class probabilities or the mean class per draw at each
+#'   mean's latent predictor (factors not in the mean averaged on the latent scale, as for \code{clm} fits).
 #'   \item \code{pm_joint()} and \code{contrastmeans(joint = TRUE)}: the posterior region through 0 of several
 #'   contrasts (\code{d2}, the Mahalanobis distance of 0 from the posterior, and \code{p.contour} = (b + 1) / (S + 1),
 #'   b of the S draws at least as far from the posterior mean; Box and Tiao's contour probability), in place of the F
@@ -88,13 +91,16 @@
 #' error is that of the draws: the advice says when the draws have not converged (Rhat above 1.01, bulk or tail
 #' effective sample size below 400) or are too few for the limits (fewer than 1,000). Checked against emmeans'
 #' draws, bayestestR, brms' \code{VarCorr()} and \code{posterior_epred()} (overall means of zero-inflated and hurdle
-#' models, class probabilities of cumulative ones), \code{integrate()} (\code{tests/testthat/test-bayes.R}).
+#' models averaged over the other factors, class probabilities of ordinal ones at full cells), \code{integrate()}
+#' (\code{tests/testthat/test-bayes.R}).
 #' Nakagawa's R2 of each draw equals \code{performance::r2_nakagawa()} of a glmmTMB fit held at the draw's parameter
 #' values (gaussian with random slopes, Bernoulli); for an aggregated binomial response (\code{cbind()}) performance
 #' uses another observation-level variance, where predictmeans uses the latent pi^2/3. The survival quantities of brms
 #' fits are checked against their closed forms per draw, \code{integrate()} for the marginal curves, and
-#' \code{survreg()} within 5\% with flat priors; \code{dev/sas/survival-bayes.sas} (SAS LIFEREG, PHREG and MCMC with
-#' Bayesian estimation) is to give the outside reference.
+#' \code{survreg()} within 5\% with flat priors, and against SAS's own Bayesian fits of the same data (LIFEREG and
+#' PHREG with a BAYES statement, PROC MCMC with a random institution effect; \code{dev/sas/survival-bayes.sas}): time
+#' ratios within 0.5\%, hazard ratios within 1.1\%, survival probabilities and medians of the frailty model within
+#' 4.5\% (different samplers and priors).
 #' @references Besag, J., Green, P., Higdon, D. and Mengersen, K. (1995). Bayesian computation and stochastic
 #'   systems. \emph{Statistical Science}, 10, 3-41.
 #' @param model A fitted model.
@@ -247,7 +253,8 @@ pm_bayes_wrap <- function(model) {
     # families gaussian (identity), poisson (log) and a binary categorical / ordinal-free logit ("categorical" with
     # two classes). Poisson and categorical have an additive residual ("units"): the means are those of a typical
     # observation (units at zero), and bias_adjust averages over units and the random effects.
-    fam_name <- unique(model$family)
+    # (MCMCglmm stores family = "categorical" as "multinomial")
+    fam_name <- sub("^multinomial$", "categorical", unique(model$family))
     if (length(fam_name) != 1 || !fam_name %in% c("gaussian", "poisson", "categorical")) {
       stop("predictmeans handles MCMCglmm models with one response of family gaussian, poisson or categorical (two ",
            "classes); this one is ", paste(fam_name, collapse = ", "), ".", call. = FALSE)
@@ -257,6 +264,10 @@ pm_bayes_wrap <- function(model) {
     if (!is.data.frame(data)) {
       stop("An MCMCglmm fit keeps no data: give them (predictmeans(fit, ..., data = d)), or store them in the fit ",
            "once (fit$data <- d).", call. = FALSE)
+    }
+    if (fam_name == "categorical" && length(unique(stats::na.omit(data[[all.vars(fe)[1]]]))) != 2) {
+      stop("predictmeans handles MCMCglmm categorical models with two classes (one latent trait); this response ",
+           "has more.", call. = FALSE)
     }
     draws <- as.matrix(model$Sol)[, seq_len(model$Fixed$nfl), drop = FALSE]
     bnames <- colnames(draws)
@@ -372,16 +383,19 @@ pm_bayes_par <- function(model, names = NULL, regex = NULL) {
 ## frequentist one: "<group>.<a>" for a variance, "<group>.<a>.<b>" for a covariance), the group, the two terms, and
 ## the draws (columns of 'draws'). rstanarm's groups are matched by name ("g2:g1" for nested ones), never split at
 ## the first colon.
-pm_bayes_re <- function(model, mean_only = FALSE) {
+pm_bayes_re <- function(model, part = NULL) {
   fit <- model$fit
   rows <- list()
+  cross <- FALSE
   if (inherits(fit, "MCMCglmm")) {
-    # (random intercepts named by their grouping factor; us()/idh() structures, named "a:b.g", are not parsed)
+    # (random intercepts named by their grouping factor, a variable of the random formula; us()/idh() structures,
+    # named "a:b.g", are not parsed)
     V <- as.matrix(fit$VCV)
     g <- setdiff(colnames(V), "units")
-    if (any(grepl("[:.]", g))) {
+    plain <- g %in% all.vars(fit$Random$formula)
+    if (!all(plain)) {
       stop("predictmeans reads MCMCglmm random intercepts (random = ~ g); this fit has other structures (",
-           paste(g[grepl("[:.]", g)], collapse = ", "), ").", call. = FALSE)
+           paste(g[!plain], collapse = ", "), ").", call. = FALSE)
     }
     rows <- lapply(g, function(k) list(name = paste(k, "(Intercept)", sep = "."), group = k, a = "(Intercept)",
                                        b = "(Intercept)", draws = V[, k]))
@@ -389,20 +403,27 @@ pm_bayes_re <- function(model, mean_only = FALSE) {
     A <- pm_bayes_par(model, regex = "^(sd|cor)_")
     if (is.null(A)) return(NULL)
     cf <- function(x) ifelse(x == "Intercept", "(Intercept)", x)
-    # (mean_only: random effects of distributional parameters, sd_g__sigma_x or sd_g__zi_Intercept, left out)
-    dp <- if (length(model$dpars)) paste0("__(", paste(model$dpars, collapse = "|"), ")_") else NULL
-    if (mean_only && !is.null(dp)) A <- A[, !grepl(dp, colnames(A)), drop = FALSE]
-    if (!ncol(A)) return(NULL)
-    sdn <- grep("^sd_", colnames(A), value = TRUE)
-    for (v in sdn) {
+    # the part of each term: "mu", or a distributional parameter (sd_g__sigma_x, sd_g__zi_Intercept); part = NULL
+    # keeps every term under its brms name (varcomp()), else the part's terms with the part's prefix removed
+    dp <- model$dpars
+    part_of <- function(x) {
+      hit <- dp[startsWith(x, paste0(dp, "_"))]
+      if (length(hit)) hit[1] else "mu"
+    }
+    term <- function(x) cf(if (is.null(part) || part == "mu") x else sub(paste0("^", part, "_"), "", x))
+    for (v in grep("^sd_", colnames(A), value = TRUE)) {
       p <- strsplit(sub("^sd_", "", v), "__", fixed = TRUE)[[1]]
-      rows[[length(rows) + 1]] <- list(name = paste(p[1], cf(p[2]), sep = "."), group = p[1], a = cf(p[2]),
-                                       b = cf(p[2]), draws = A[, v]^2)
+      if (!is.null(part) && part_of(p[2]) != part) next
+      rows[[length(rows) + 1]] <- list(name = paste(p[1], cf(p[2]), sep = "."), group = p[1], a = term(p[2]),
+                                       b = term(p[2]), draws = A[, v]^2)
     }
     for (v in grep("^cor_", colnames(A), value = TRUE)) {
       p <- strsplit(sub("^cor_", "", v), "__", fixed = TRUE)[[1]]
-      rows[[length(rows) + 1]] <- list(name = paste(p[1], cf(p[3]), cf(p[2]), sep = "."), group = p[1], a = cf(p[3]),
-                                       b = cf(p[2]), draws = A[, v] * A[, paste0("sd_", p[1], "__", p[2])] *
+      if (part_of(p[2]) != part_of(p[3])) cross <- TRUE           # (a correlation between two parts)
+      if (!is.null(part) && (part_of(p[2]) != part || part_of(p[3]) != part)) next
+      rows[[length(rows) + 1]] <- list(name = paste(p[1], cf(p[3]), cf(p[2]), sep = "."), group = p[1],
+                                       a = term(p[3]), b = term(p[2]),
+                                       draws = A[, v] * A[, paste0("sd_", p[1], "__", p[2])] *
                                          A[, paste0("sd_", p[1], "__", p[3])])
     }
   } else {
@@ -419,8 +440,8 @@ pm_bayes_re <- function(model, mean_only = FALSE) {
                                        group = g, a = p[1], b = p[2], draws = A[, v])
     }
   }
-  if (!length(rows)) return(NULL)
-  list(tab = data.frame(name = vapply(rows, `[[`, "", "name"), group = vapply(rows, `[[`, "", "group"),
+  if (!length(rows)) return(if (cross) list(cross = TRUE))
+  list(cross = cross, tab = data.frame(name = vapply(rows, `[[`, "", "name"), group = vapply(rows, `[[`, "", "group"),
                         a = vapply(rows, `[[`, "", "a"), b = vapply(rows, `[[`, "", "b"), stringsAsFactors = FALSE),
        draws = do.call(cbind, lapply(rows, `[[`, "draws")))
 }
@@ -465,6 +486,9 @@ pm_draws.brmsfit <- function(model, ...) pm_bayes_wrap(model)$draws
 #' @rdname pm_draws
 #' @export
 pm_draws.stanreg <- function(model, ...) pm_bayes_wrap(model)$draws
+#' @rdname pm_draws
+#' @export
+pm_draws.MCMCglmm <- function(model, ...) as.matrix(model$Sol)[, seq_len(model$Fixed$nfl), drop = FALSE]
 
 ## Convergence of the draws of the coefficients: the largest Rhat and the smallest bulk ESS (posterior package), or
 ## NULL when they cannot be computed
@@ -596,24 +620,15 @@ pm_bayes_means <- function(opt, est) {
     C <- pm_pair_matrix(n)[keep, , drop = FALSE]
     colnames(C) <- rownames(K)
     cr <- pm_common_rows(est$ctr.matrix$empty_cells, C, C %*% K, colnames(K))     # (R/empty-cells.R)
-    D <- pm_bayes_lin(draws, structure(cr$L, dimnames = list(NULL, colnames(K))), !cr$na)
+    # (overall means: the log of the ratio of the two overall means, so pd, the band and the letters are theirs)
+    D <- if (mt == "overall") pm_bayes_overall_pairs(back, back$draws, pp$j[keep], pp$i[keep], cr) else
+      pm_bayes_lin(draws, structure(cr$L, dimnames = list(NULL, colnames(K))), !cr$na)
     fam <- if (is.null(by)) rep(1L, ncol(D)) else match(by[pp$j[keep]], unique(by))
     pairs <- data.frame(level1 = rownames(K)[pp$j[keep]], level2 = rownames(K)[pp$i[keep]], stringsAsFactors = FALSE)
     if (!is.null(by)) pairs$by <- by[pp$j[keep]]
     if (any(cr$sub)) pairs$over <- cr$over
     pairs <- cbind(pairs, pm_bayes_compare(D, level, band = band, rope = rope, families = fam))
-    if (mt == "overall") {
-      # ratios of the overall means, from their draws (not exp of the difference of the count parts: with a hurdle
-      # the two differ)
-      H <- back$draws
-      Rr <- H[, pp$j[keep], drop = FALSE] / H[, pp$i[keep], drop = FALSE]
-      rs <- pm_bayes_summary(Rr, level)
-      pairs$ratio <- rs$estimate
-      pairs$ratio.conf.low <- rs$conf.low
-      pairs$ratio.conf.high <- rs$conf.high
-    } else {
-      pairs <- pm_bayes_ratio(pairs, pm_bayes_ratio_kind(model, opt))
-    }
+    pairs <- pm_bayes_ratio(pairs, if (mt == "overall") "log" else pm_bayes_ratio_kind(model, opt))
     if (identical(pm_bayes_ratio_kind(model, opt), "time") && model$surv != "lognormal") {
       pairs <- cbind(pairs, pm_bayes_hr(model, D, level))
     }
@@ -632,8 +647,7 @@ pm_bayes_means <- function(opt, est) {
   settings$mean_type <- mt
   settings$bias_adjust <- isTRUE(opt$bias_adjust)
   if (mt == "overall") {
-    settings$pairs_scale <- paste0("estimate: difference of the linear predictors of mu (the ",
-                                   if (model$zih$type == "zi") "count" else "non-zero", " part); ratio: of the overall means")
+    settings$pairs_scale <- "estimate: log of the ratio of the overall means; ratio: their ratio"
   }
   if (!is.null(model$ord)) settings$scale <- pm_bayes_ord_scale(model)
   out <- structure(list(means = means, pairs = pairs, settings = settings), class = "pm_bayesmeans",
@@ -692,40 +706,68 @@ pm_bayes_overall_fun <- function(model, P) {
 }
 
 ## The table of overall means, as pm_bayes_back()'s result: for each draw the overall mean at every cell of the
-## reference grid (bias_adjust = TRUE: averaged over the random effects of the draw), then averaged over the cells
-## with the weights of the means (W, Kmatrix()$refgrid): the mean of the response over the cells, as glmmTMB's
-## overall means (R/zero-inflation.R) and brms' posterior_epred() averaged over the other factors. rows: the rows of
-## W that are the means; ok: the estimable means.
+## reference grid, then averaged over the cells with the weights of the means (W, Kmatrix()$refgrid): the mean of the
+## response over the cells, as glmmTMB's overall means (R/zero-inflation.R) and brms' posterior_epred() averaged over
+## the other factors. bias_adjust = TRUE: each cell's mean over the random effects of the draw, those of mu and those
+## of zi / hu (independent: the overall mean is (1 - E zi) E mu, and as a product for a hurdle). rows: the rows of W
+## that are the means; ok: the estimable means. Also returns the cells' draws (Hc, S x cells) for the pairs.
 pm_bayes_overall_tab <- function(model, draws, refgrid, rows, ok, level, bias) {
   if (is.null(refgrid)) stop("The reference grid of the means is needed for mean_type = \"overall\".", call. = FALSE)
+  z <- model$zih
   W <- as.matrix(refgrid$W[rows, , drop = FALSE])
   cells <- which(colSums(W[ok, , drop = FALSE]) > 0)
   Xg <- as.matrix(refgrid$basis(refgrid$grid[cells, , drop = FALSE]))[, colnames(draws), drop = FALSE]
   S <- nrow(draws)
   Mg <- draws %*% t(Xg)
-  P <- pm_bayes_zi_part(model, refgrid, cells, S)
+  zre <- !is.null(z$part) && !is.null(pm_bayes_re(model, z$type)$tab)       # (random effects in zi / hu)
+  if (bias && isTRUE(pm_bayes_re(model)$cross)) {
+    stop("bias_adjust = TRUE: the random effects of mu and ", z$type, " are correlated (the |ID| syntax), which ",
+         "predictmeans does not integrate; use bias_adjust = FALSE.", call. = FALSE)
+  }
+  P <- pm_bayes_zi_part(model, refgrid, cells, S, bias)
   h <- pm_bayes_overall_fun(model, P)
-  Hc <- if (bias) pm_bayes_popmean(h, Mg, pm_bayes_zvar(model, Xg, "bias_adjust = TRUE")) else
-    matrix(h(as.vector(Mg), seq_along(Mg)), S)
+  Hc <- if (bias) {
+    zv <- pm_bayes_zvar(model, Xg)
+    if (is.null(zv) && !zre) stop("bias_adjust = TRUE needs random effects to average over; this fit has none.",
+                                  call. = FALSE)
+    pm_bayes_popmean(h, Mg, if (is.null(zv)) matrix(0, S, length(cells)) else zv)
+  } else matrix(h(as.vector(Mg), seq_along(Mg)), S)
   H <- Hc %*% t(W[, cells, drop = FALSE])
   H[, !ok] <- NA
   tab <- pm_bayes_summary(H, level)
   names(tab) <- c("response", "response.posterior.sd", "response.conf.low", "response.conf.high")
-  z <- model$zih
-  list(tab = tab, draws = H,
+  list(tab = tab, draws = H, cells = cells, Hc = Hc,
        label = list(by = "the overall mean", average = "response",
                     estimate = paste0("posterior median of the overall mean ",
                                       if (z$type == "zi") "(1 - zi) mu" else "(1 - hu) E(y | y > 0)",
+                                      if (z$dist == "binomial") " (per trial: a proportion)",
                                       " averaged over the cells of the mean",
-                                      if (bias) " and the random effects of each draw" else
-                                        if (isTRUE(model$random)) " (random effects at zero: a typical cluster)")))
+                                      if (bias) paste0(" and the random effects of each draw (", if (zre) "mu and " else
+                                        "", if (zre) z$type else "mu", ")") else
+                                        if (isTRUE(model$random) || zre) " (random effects at zero: a typical cluster)")))
+}
+
+## The pairs of overall means, from the draws of each cell (pm_bayes_overall_tab()): the log of the ratio of the two
+## overall means for each draw, over all the cells of each mean, or, when the pair is compared on the cells both
+## means have (empty cells: cr$W, the comparison's weights over the grid rows), over those cells only. S x pairs.
+pm_bayes_overall_pairs <- function(back, H, j, i, cr) {
+  D <- log(H[, j, drop = FALSE]) - log(H[, i, drop = FALSE])
+  if (any(cr$sub)) {
+    Wp <- as.matrix(cr$W[, back$cells, drop = FALSE])
+    for (r in which(cr$sub & !cr$na)) {
+      D[, r] <- log(back$Hc %*% pmax(Wp[r, ], 0)) - log(back$Hc %*% pmax(-Wp[r, ], 0))
+    }
+  }
+  D[, cr$na] <- NA
+  D
 }
 
 ## zi / hu of each draw at the cells 'cells' of the means' reference grid (S x length(cells)): one parameter, or,
-## when modelled by predictors, the inverse link of its linear predictor (random effects of that part at zero).
-## Variables of the zi / hu part that the grid lacks (not in the mean's formula): each cell over all their levels
-## (factors, equal weights, as predictmeans averages; zi / hu averaged as a probability) or at their mean (covariates)
-pm_bayes_zi_part <- function(model, refgrid, cells, S) {
+## when modelled by predictors, the inverse link of its linear predictor (bias = TRUE: averaged over the random
+## effects of that part, per draw; else at zero). Variables of the zi / hu part that the grid lacks (not in the
+## mean's formula): each cell over all their levels (factors, equal weights, as predictmeans averages; zi / hu
+## averaged as a probability) or at their mean (covariates)
+pm_bayes_zi_part <- function(model, refgrid, cells, S, bias = FALSE) {
   pt <- model$zih$part
   if (is.null(pt)) return(matrix(model$zih$p, S, length(cells)))
   tt <- stats::delete.response(stats::terms(pt$formula))
@@ -745,7 +787,10 @@ pm_bayes_zi_part <- function(model, refgrid, cells, S) {
     stop("The coefficients of the ", model$zih$type, " part (", paste(pt$names, collapse = ", "), ") do not match its ",
          "design on the grid.", call. = FALSE)
   }
-  Pb <- pt$linkinv(pt$draws %*% t(Xb[, pt$names, drop = FALSE]))
+  Xb <- Xb[, pt$names, drop = FALSE]
+  Zb <- pt$draws %*% t(Xb)
+  zv <- if (bias) pm_bayes_zvar(model, Xb, part = model$zih$type)
+  Pb <- if (is.null(zv)) pt$linkinv(Zb) else pm_bayes_popmean(pt$linkinv, Zb, zv)
   t(rowsum(t(Pb), rep(seq_len(nrow(grid)), each = nrow(ex)))) / nrow(ex)
 }
 
@@ -840,6 +885,7 @@ pm_bayes_back <- function(opt, model, M, level, K) {
   }
   link <- isTRUE(opt$link_scale)
   random <- inherits(model, "pm_bayesfit") && isTRUE(model$random)
+  units <- inherits(model, "pm_bayesfit") && !is.null(pm_bayes_var(model)$units)   # (MCMCglmm non-gaussian)
   surv <- if (inherits(model, "pm_bayesfit")) model$surv
   lognormal <- inherits(model, "pm_bayesfit") && isTRUE(model$lognormal)
   from_formula <- grepl("model formula", paste(opt$trans_by, collapse = ""))
@@ -868,7 +914,8 @@ pm_bayes_back <- function(opt, model, M, level, K) {
         "the inverse of the response transformation of each draw: the median of the original scale" else
       "'trans' of each draw",
                    if (random) " (random effects at zero: a typical cluster)",
-                   if (random || lognormal || from_formula) "; bias_adjust = TRUE gives the mean")
+                   if (units) " (the additive overdispersion 'units' at zero: not the mean)",
+                   if (random || units || lognormal || from_formula) "; bias_adjust = TRUE gives the mean")
   }
   # (families whose mu is a part of the model: say which)
   if (isFALSE(ba) && link && isTRUE(model$cox)) {
@@ -891,11 +938,11 @@ pm_bayes_back <- function(opt, model, M, level, K) {
 ## averaged over the cells of a factor, the averaged row: the variance at the link-scale mean). S x nrow(K), or NULL
 ## without random effects (need: the option that needs them, for the message). (Random intercepts only: the sum of
 ## their variances in every column.)
-pm_bayes_zvar <- function(model, K, need = NULL) {
-  re <- pm_bayes_re(model, mean_only = TRUE)
-  if (is.null(re) && !is.null(need)) stop(need, " needs random effects to average over; this fit has none.",
-                                           call. = FALSE)
-  if (is.null(re)) return(NULL)
+pm_bayes_zvar <- function(model, K, need = NULL, part = "mu") {
+  re <- pm_bayes_re(model, part)
+  if (is.null(re$tab) && !is.null(need)) stop(need, " needs random effects to average over; this fit has none.",
+                                               call. = FALSE)
+  if (is.null(re$tab)) return(NULL)
   K <- rbind(K)
   # (cox(): K is centred at the data's means, the random slopes act on the variable itself)
   ctr <- if (!is.null(model$centre)) model$centre else numeric(0)
@@ -1013,7 +1060,9 @@ print.pm_bayesmeans <- function(x, digits = 4, ...) {
   if (!is.null(x$probs)) {
     cat("\n", if (identical(attr(x$probs, "what"), "mean_class")) "Mean class" else "Class probabilities",
         if (isTRUE(attr(x$probs, "population_average"))) " averaged over the random effects" else
-          if (isTRUE(attr(x$probs, "random"))) " (random effects at zero)", " at each mean:\n", sep = "")
+          if (isTRUE(attr(x$probs, "random"))) " (random effects at zero)",
+        " at each mean's latent predictor (factors not in the mean averaged on the latent scale, as for clm):\n",
+        sep = "")
     print(num(x$probs), row.names = FALSE)
   }
   pm_print_advice(x)
@@ -1379,7 +1428,8 @@ pm_bayes_survmeans <- function(model, modelterm, at, times, conf_level, marginal
     hcell <- function(x, idx, lt) {
       H0 <- rowSums(cb$I(exp(lt)) * cb$sb[(idx - 1) %% S + 1, , drop = FALSE])
       out <- exp(-H0 * exp(x))
-      out[exp(lt) > cb$upper * (1 + 1e-9)] <- NA_real_          # (beyond the spline: not estimated)
+      # (outside the spline's range: not estimated)
+      out[exp(lt) > cb$upper * (1 + 1e-9) | exp(lt) < cb$lower * (1 - 1e-9)] <- NA_real_
       out
     }
   } else {
@@ -1421,7 +1471,7 @@ pm_bayes_survmeans <- function(model, modelterm, at, times, conf_level, marginal
            lognormal = exp(E))
   } else {
     top <- if (cox) log(cb$upper) else max(E) + 20
-    lo <- matrix(min(log(1e-8), min(E) - 20), S, ncol(E))
+    lo <- matrix(if (cox && cb$lower > 0) log(cb$lower) else min(log(1e-8), min(E) - 20), S, ncol(E))
     hi <- matrix(top, S, ncol(E))
     never <- Slog(top) > 0.5
     for (it in 1:80) {
@@ -1468,8 +1518,8 @@ pm_bayes_cox_base <- function(model) {
   int <- pm_bayes_par(model, "b_Intercept")
   if (is.null(A) || is.null(int)) stop("The baseline hazard draws of this cox() fit were not found.", call. = FALSE)
   a <- attributes(b)
-  list(int = as.numeric(int), sb = A, upper = a$Boundary.knots[2],
-       I = function(t) unclass(splines2::iSpline(pmin(t, a$Boundary.knots[2]), knots = a$knots,
+  list(int = as.numeric(int), sb = A, lower = a$Boundary.knots[1], upper = a$Boundary.knots[2],
+       I = function(t) unclass(splines2::iSpline(pmin(pmax(t, a$Boundary.knots[1]), a$Boundary.knots[2]), knots = a$knots,
                                                  Boundary.knots = a$Boundary.knots, degree = a$degree,
                                                  intercept = a$intercept))[, , drop = FALSE])
 }

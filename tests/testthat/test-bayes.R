@@ -425,7 +425,7 @@ test_that("zero-inflated and hurdle Poisson: conditional and overall means; over
     ro <- q(predictmeans(z, "A", pairwise = TRUE, mean_type = "overall"))
     E <- brms::posterior_epred(z, newdata = nd, re_formula = NA)
     expect_equal(ro$means$response, unname(apply(E, 2, stats::median)), tolerance = 1e-10)
-    expect_equal(ro$pairs$ratio[1], stats::median(E[, 1] / E[, 2]), tolerance = 1e-10)
+    expect_equal(ro$pairs$ratio[1], stats::median(E[, 1] / E[, 2]), tolerance = 1e-6)          # (even S: exp(median log ratio))
   }
   # the overall mean over the groups (bias_adjust): (1 - zi) exp(eta + s^2 / 2) for a zero-inflated Poisson
   z <- readRDS(test_path("_data", "brms-zero_inflated.rds"))
@@ -527,19 +527,21 @@ test_that("overall means with zi / hu modelled by predictors: by hand from the d
 
 ## E5 (review of E1-E4): overall means with a non-default link, averaged over another factor, and with a zero-truncated
 ## negative binomial: posterior_epred() of each cell averaged over B, per draw
-test_that("overall means = posterior_epred() averaged over the other factor (sqrt link; hurdle negative binomial)", {
+test_that("overall means = posterior_epred() averaged over the other factor (softplus link; hurdle negative binomial)", {
   skip_on_cran()
   skip_if_not_installed("brms")
-  for (f in c("zip-sqrt", "hurdle-nb")) {
+  for (f in c("zip-softplus", "hurdle-nb")) {
     z <- readRDS(test_path("_data", paste0("brms-", f, ".rds")))
+    expect_lt(pm_bayes_diag(pm_bayes_wrap(z))$rhat, 1.01)          # (a reference needs converged draws)
     r <- q(predictmeans(z, "A", pairwise = TRUE, mean_type = "overall"))
     nd <- expand.grid(A = levels(z$data$A), B = levels(z$data$B))
     E <- brms::posterior_epred(z, newdata = nd, re_formula = NA)
     H <- (E[, nd$B == "x"] + E[, nd$B == "y"]) / 2
     expect_equal(r$means$response, unname(apply(H, 2, stats::median)), tolerance = 1e-10, label = f)
     ij <- match(c(r$pairs$level1[1], r$pairs$level2[1]), levels(z$data$A))
-    expect_equal(r$pairs$ratio[1], stats::median(H[, ij[1]] / H[, ij[2]]), tolerance = 1e-10, label = f)
-    expect_match(r$settings$pairs_scale, "ratio: of the overall means")
+    expect_equal(r$pairs$ratio[1], stats::median(H[, ij[1]] / H[, ij[2]]), tolerance = 1e-6, label = f)   # (even S)
+    expect_match(r$settings$pairs_scale, "log of the ratio of the overall means")
+    expect_equal(r$pairs$estimate, log(r$pairs$ratio), tolerance = 1e-10)        # (pd, band, letters: on the log)
   }
   # a modelled shape of a hurdle negative binomial: no overall mean (the truncation needs one shape)
   m <- list(zih = list(type = "hu", dist = "negbinomial", aux = NULL))
@@ -605,4 +607,105 @@ test_that("MCMCglmm: means = emmeans' draws; bias_adjust includes the units vari
   expect_identical(rownames(predictmeans::varcomp(m)), "herd.(Intercept)")
   expect_match(pm_check(m)$result[1], "1 chains")
   expect_error(R2_model(m), "gaussian models")
+})
+
+## Review of E5-E9: zi with its own random effect, an empty cell (c:y)
+test_that("overall means: zi random effects integrated with bias_adjust; pairs as ratios on the common cells", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  f <- readRDS(test_path("_data", "brms-zi-re.rds"))
+  A <- as.matrix(f)
+  # population mean of A = a: (1 - E_v plogis(zi + v)) E_u exp(eta + u), averaged over B (x, y), per draw
+  z <- seq(-8, 8, by = 0.01)
+  w <- stats::dnorm(z) * 0.01
+  pzi <- vapply(seq_len(nrow(A)), function(k) sum(w * stats::plogis(A[k, "b_zi_Intercept"] +
+                                                                        A[k, "sd_g__zi_Intercept"] * z)), 0)
+  mu <- exp(A[, "b_Intercept"] + A[, "sd_g__Intercept"]^2 / 2)
+  mux <- exp(A[, "b_Intercept"] + A[, "b_By"] + A[, "sd_g__Intercept"]^2 / 2)
+  rb <- q(predictmeans(f, "A", mean_type = "overall", bias_adjust = TRUE))
+  expect_equal(rb$means$response[1], stats::median((1 - pzi) * (mu + mux) / 2), tolerance = 1e-7)
+  expect_match(rb$settings$back_transform$estimate, "random effects of each draw \\(mu and zi\\)")
+  # pairs: log ratios of the overall means; a vs c on the cell they share (B = x), random effects at zero
+  r <- q(predictmeans(f, "A", mean_type = "overall", pairwise = TRUE, adj = "bonferroni"))
+  ha <- (1 - stats::plogis(A[, "b_zi_Intercept"])) * exp(A[, "b_Intercept"])
+  hc <- (1 - stats::plogis(A[, "b_zi_Intercept"] + A[, "b_zi_Ac"])) * exp(A[, "b_Intercept"] + A[, "b_Ac"])
+  k <- which(r$pairs$level1 == "a" & r$pairs$level2 == "c")
+  expect_false(is.na(r$pairs$over[k]))
+  expect_equal(r$pairs$ratio[k], stats::median(ha / hc), tolerance = 1e-6)        # (even S: exp(median log))
+  D <- attr(r, "draws")$pairs[, k]
+  expect_equal(r$pairs$pd[k], max(mean(D > 0), mean(D < 0)), tolerance = 1e-12)
+  expect_match(r$settings$back_transform$estimate, "random effects at zero")
+})
+
+test_that("cox(): the baseline construction reproduces brms' log_lik() of the censored rows", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  skip_if_not_installed("splines2")
+  cx <- readRDS(test_path("_data", "brms-cox.rds"))
+  w <- pm_bayes_wrap(cx)
+  cb <- pm_bayes_cox_base(w)
+  d <- cx$data
+  X <- stats::model.matrix(~ ecog + sex + age, d)[, colnames(w$draws), drop = FALSE]
+  eta <- cb$int + w$draws %*% t(X)                                  # S x n, the full linear predictor
+  H0 <- cb$sb %*% t(cb$I(d$time))                                   # S x n
+  cens <- d$cens == 1
+  expect_equal(unname(brms::log_lik(cx)[, cens]), unname((-H0 * exp(eta))[, cens]), tolerance = 1e-10)
+})
+
+test_that("MCMCglmm: two-class categorical fits (stored as multinomial); means at units = 0 say so", {
+  skip_on_cran()
+  skip_if_not_installed("MCMCglmm")
+  skip_if_not_installed("emmeans")
+  d <- lme4::cbpp
+  d$y <- factor(ifelse(d$incidence > 1, "yes", "no"))
+  set.seed(1)
+  m <- q(MCMCglmm::MCMCglmm(y ~ period, family = "categorical", data = d, verbose = FALSE, nitt = 6000,
+                            prior = list(R = list(V = 1, fix = 1))))
+  r <- q(predictmeans(m, "period", data = d))
+  E <- as.matrix(emmeans::as.mcmc.emmGrid(emmeans::emmeans(m, ~ period, data = d)))
+  expect_equal(r$means$estimate, unname(apply(E, 2, stats::median)), tolerance = 1e-10)
+  expect_match(r$settings$back_transform$estimate, "'units' at zero: not the mean")
+  expect_equal(pm_draws(m), as.matrix(m$Sol)[, 1:4])
+})
+
+## E4: SAS reference (dev/sas/survival-bayes.sas, run by the maintainer on 2026-12-01; results PDF
+## dev/sas/survival-bayes-results-2026-12-01.pdf): posterior medians of SAS's own Bayesian fits of the same data against
+## predictmeans on the brms fits. Different samplers and priors (SAS uniform coefficients, gamma / inverse gamma scale,
+## uniform institution SD; brms flat coefficients, Student t intercept, shape and SD), so agreement within Monte Carlo
+## error and the priors' effect: 0.02 on the log scale for LIFEREG, 3% for PHREG hazard ratios (brms' cox() uses a
+## spline baseline hazard, PHREG the partial likelihood), 5% for PROC MCMC (its intercept had an ESS of 14).
+test_that("Bayesian survival quantities agree with SAS LIFEREG, PHREG and MCMC (BAYES)", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  sas <- read.csv(test_path("_data", "sas", "survival-bayes-results.csv"), stringsAsFactors = FALSE)
+  v <- function(run, what, stat = "median") {
+    vapply(what, function(w) sas$value[sas$run == run & sas$quantity == w & sas$statistic == stat], 0, USE.NAMES = FALSE)
+  }
+  # LIFEREG Weibull: SAS's ecog0, ecog1 are the log time ratios of 0 and 1 against 2
+  w0 <- readRDS(test_path("_data", "brms-weibull.rds"))
+  p <- q(predictmeans(w0, "ecog", pairwise = TRUE))$pairs
+  k02 <- which(p$level1 == "0" & p$level2 == "2")
+  k12 <- which(p$level1 == "1" & p$level2 == "2")
+  expect_lt(abs(p$estimate[k02] - v("lifereg", "ecog0")), 0.02)
+  expect_lt(abs(p$estimate[k12] - v("lifereg", "ecog1")), 0.02)
+  expect_lt(abs(p$conf.low[k02] - v("lifereg", "ecog0", "low")), 0.03)
+  expect_lt(abs(p$conf.high[k02] - v("lifereg", "ecog0", "high")), 0.03)
+  # PHREG Cox: hazard ratios of ecog
+  cx <- readRDS(test_path("_data", "brms-cox.rds"))
+  h <- q(predictmeans(cx, "ecog", pairwise = TRUE))$pairs
+  hr <- function(a, b) h$hazard.ratio[h$level1 == a & h$level2 == b]
+  expect_equal(c(hr("0", "1"), hr("0", "2"), hr("1", "2")),
+               c(v("phreg", "hr_0_vs_1"), v("phreg", "hr_0_vs_2"), v("phreg", "hr_1_vs_2")), tolerance = 0.03)
+  # PROC MCMC Weibull with a normal institution effect: time ratios (1 vs 0, 2 vs 0), S(t) of women of mean age at
+  # ecog 0, 1, 2 for a typical institution (t = 200, 400) and averaged over institutions (t = 200), median survival
+  wi <- readRDS(test_path("_data", "brms-weibull-inst.rds"))
+  pi <- q(predictmeans(wi, "ecog", pairwise = TRUE))$pairs
+  tr <- function(a, b) 1 / pi$time.ratio[pi$level1 == b & pi$level2 == a]        # (time ratio of a against b)
+  expect_equal(c(tr("1", "0"), tr("2", "0")), c(v("mcmc", "tr1"), v("mcmc", "tr2")), tolerance = 0.05)
+  s <- q(survmeans(wi, "ecog", at = list(sex = "2"), times = c(200, 400)))
+  expect_equal(s$curves$surv[s$curves$time == 200], v("mcmc", paste0("s200_", 0:2)), tolerance = 0.05)
+  expect_equal(s$curves$surv[s$curves$time == 400], v("mcmc", paste0("s400_", 0:2)), tolerance = 0.05)
+  expect_equal(s$medians$median, v("mcmc", paste0("med_", 0:2)), tolerance = 0.05)
+  sm <- q(survmeans(wi, "ecog", at = list(sex = "2"), times = 200, marginal = TRUE))
+  expect_equal(sm$curves$surv, v("mcmc", paste0("m200_", 0:2)), tolerance = 0.05)
 })

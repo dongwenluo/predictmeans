@@ -225,8 +225,8 @@ pm_empty_cells <- function(rg, rule, basis, coef_names, N, labels, modelterm) {
     L <- matrix(NA_real_, nr, length(coef_names), dimnames = list(rownames(C), coef_names))
     estimable <- rep(TRUE, nr)
     ok <- sub & !na
+    Wc <- if (any(ok)) Matrix::sparseMatrix(i = ii, j = jj, x = xx, dims = c(nr, nrow(rg$grid)))
     if (any(ok)) {
-      Wc <- Matrix::sparseMatrix(i = ii, j = jj, x = xx, dims = c(nr, nrow(rg$grid)))
       Lf <- as.matrix(pm_refgrid_average(list(grid = rg$grid, W = Wc, empty = rep(FALSE, nr)), basis))
       if (!is.null(N)) {
         np <- Lf[, rownames(N), drop = FALSE] %*% N
@@ -236,7 +236,9 @@ pm_empty_cells <- function(rg, rule, basis, coef_names, N, labels, modelterm) {
       L[ok, ] <- Lf[ok, coef_names, drop = FALSE]
     }
     estimable[na] <- FALSE
-    list(L = L, sub = sub, na = na, estimable = estimable, over = over)
+    # (W: the weights of each comparison over the grid rows, for comparisons made on another scale, e.g. the
+    # overall means of a Bayesian zero-inflated fit)
+    list(L = L, sub = sub, na = na, estimable = estimable, over = over, W = Wc)
   }
   short <- function(x) paste(if (length(x) > 6) c(x[1:6], "...") else x, collapse = ", ")
   # the means by their factor levels (without covariate values in the grid)
@@ -298,7 +300,7 @@ pm_common_rows <- function(cells, C, L, cols, together = FALSE) {
   ok <- cc$sub & !cc$na
   if (any(ok)) L[ok, ] <- cc$L[ok, cols, drop = FALSE]
   na <- cc$na | (cc$sub & !cc$estimable)
-  list(L = L, sub = cc$sub, na = na, over = cc$over)
+  list(L = L, sub = cc$sub, na = na, over = cc$over, W = cc$W)
 }
 
 ## Pairs of factors that may be confounded in the data: they share no term
