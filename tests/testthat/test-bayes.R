@@ -500,6 +500,11 @@ test_that("sratio, cratio and acat: class probabilities per draw equal posterior
     expect_equal(r$probs$estimate, ref[cbind(key, as.integer(r$probs$class))], tolerance = 1e-10, label = f)
     expect_match(r$settings$scale, f)
     expect_false("odds.ratio" %in% names(q(predictmeans(co, "temp", pairwise = TRUE))$pairs))
+    # over contact: each cell's probabilities averaged (the maintainer's decision of 2026-12-01)
+    rt <- q(predictmeans(co, "temp", mean_type = "prob"))
+    Et <- (E[, nd$temp == "cold" & nd$contact == "no", ] + E[, nd$temp == "cold" & nd$contact == "yes", ]) / 2
+    expect_equal(rt$probs$estimate[rt$probs$temp == "cold"], unname(apply(Et, 2, stats::median)), tolerance = 1e-10,
+                 label = f)
   }
 })
 

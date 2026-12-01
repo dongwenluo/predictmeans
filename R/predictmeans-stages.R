@@ -208,7 +208,8 @@ pm_estimate <- function(opt) {
                         cov_reduce=opt$cov_reduce, exclude=opt$exclude, weights=opt$weights,
                         refgrid=identical(opt$average, "response") || identical(opt$mean_type, "overall") ||
                           pm_bias_needs_grid(opt$model, opt$bias_adjust, opt$sigma) ||
-                          (inherits(opt$model, "pm_catfit") && opt$mean_type != "link"))
+                          (inherits(opt$model, "pm_catfit") && opt$mean_type != "link") ||
+                          opt$mean_type %in% c("prob", "mean_class"))
   KK <- ctr.matrix$K
   if (anyDuplicated(ctr.matrix$fctnames[seq_along(opt$vars)])) {
     stop("predictmeans() gives one mean for each combination of the levels of '", opt$modelterm, "': give one value ",

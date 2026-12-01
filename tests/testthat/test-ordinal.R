@@ -32,7 +32,7 @@ test_that("latent means, SEs and pairs equal emmeans (mode = 'latent', z tests)"
   }
 })
 
-test_that("class probabilities and the mean class equal emmeans for the cells; averaged on the latent scale", {
+test_that("class probabilities and the mean class equal emmeans for the cells and averaged over a factor", {
   skip_on_cran()
   skip_if_not_installed("emmeans")
   for (m in ord_fits()) {
@@ -50,12 +50,26 @@ test_that("class probabilities and the mean class equal emmeans for the cells; a
     expect_equal(r$probs$std.error, em$SE, tolerance = 1e-6)
     expect_true(all(r$probs$conf.low >= 1 & r$probs$conf.high <= 5))
   }
-  # over contact: probabilities at the latent mean (D2), by hand
+  # over contact: each cell's probabilities averaged (the maintainer's decision of 2026-12-01; was D2's latent
+  # average), = emmeans, which averages probabilities over the other factors; by hand for polr
+  for (m in ord_fits()) {
+    r <- predictmeans(m, "temp", mean_type = "prob")
+    ep <- as.data.frame(emmeans::emmeans(m, ~ rating | temp, mode = "prob"))
+    ep <- ep[order(ep$temp, ep$rating), ]
+    expect_equal(r$probs$estimate, ep$prob, tolerance = 1e-6)
+    expect_equal(r$probs$std.error, ep$SE, tolerance = 1e-6)
+    em <- as.data.frame(emmeans::emmeans(m, ~ temp, mode = "mean.class"))
+    r <- predictmeans(m, "temp", mean_type = "mean_class")
+    expect_equal(r$probs$estimate, em$mean.class[order(em$temp)], tolerance = 1e-6)
+    expect_equal(r$probs$std.error, em$SE[order(em$temp)], tolerance = 1e-6)
+  }
   m <- ord_fits()$polr
   r <- predictmeans(m, "temp", mean_type = "prob")
-  lat <- r$means$estimate                                  # x'b - mean(theta)
   th <- m$zeta
-  P <- t(sapply(lat + mean(th), function(eta) diff(c(0, plogis(th - eta), 1))))
+  pc <- function(eta) diff(c(0, plogis(th - eta), 1))
+  b <- m$coefficients
+  P <- rbind((pc(0) + pc(b[["contactyes"]])) / 2,                                   # cold: contact no, yes
+             (pc(b[["tempwarm"]]) + pc(b[["tempwarm"]] + b[["contactyes"]] + b[["tempwarm:contactyes"]])) / 2)
   expect_equal(r$probs$estimate, as.vector(t(P)), tolerance = 1e-10)
 })
 
@@ -278,10 +292,11 @@ test_that("clmm population-average class probabilities (bias_adjust = TRUE): qua
   pr <- predictmeans(m, "temp", mean_type = "prob", bias_adjust = TRUE)$probs
   expect_true(attr(pr, "population_average"))
   s <- m$ST$judge[1, 1]
-  # the latent mean of each temp (contact averaged on the latent scale), integrated over the judges
-  xb <- c(0, m$beta[["tempwarm"]]) + m$beta[["contactyes"]] / 2
-  ref <- unlist(lapply(xb, function(v) diff(c(0, vapply(m$alpha, function(t) stats::integrate(function(u)
-    stats::plogis(t - v - u) * stats::dnorm(u, 0, s), -Inf, Inf, rel.tol = 1e-12)$value, 0), 1))))
+  # each cell (temp x contact) integrated over the judges, then averaged over contact
+  pop <- function(v) diff(c(0, vapply(m$alpha, function(t) stats::integrate(function(u)
+    stats::plogis(t - v - u) * stats::dnorm(u, 0, s), -Inf, Inf, rel.tol = 1e-12)$value, 0), 1))
+  xb <- c(0, m$beta[["tempwarm"]])
+  ref <- unlist(lapply(xb, function(v) (pop(v) + pop(v + m$beta[["contactyes"]])) / 2))
   expect_equal(pr$estimate, unname(ref), tolerance = 1e-10)
   # delta-method SEs over (alpha, beta, log SD): vcov() of the default fit is for the log SD
   k <- 1:59                                           # Gauss-Hermite, 60 nodes (Golub-Welsch)
@@ -289,8 +304,9 @@ test_that("clmm population-average class probabilities (bias_adjust = TRUE): qua
   J[cbind(k, k + 1)] <- J[cbind(k + 1, k)] <- sqrt(k)
   e <- eigen(J, symmetric = TRUE)
   gh <- list(x = e$values, w = e$vectors[1, ]^2)
-  f <- function(th) unlist(lapply(c(0, th[5]) + th[6] / 2, function(v)
-    diff(c(0, vapply(th[1:4], function(t) sum(gh$w * stats::plogis(t - v - exp(th[7]) * gh$x)), 0), 1))))
+  cellp <- function(th, v) diff(c(0, vapply(th[1:4], function(t) sum(gh$w * stats::plogis(t - v - exp(th[7]) * gh$x)),
+                                             0), 1))
+  f <- function(th) unlist(lapply(c(0, th[5]), function(v) (cellp(th, v) + cellp(th, v + th[6])) / 2))
   D <- numDeriv::jacobian(f, c(m$alpha, m$beta, log(s)))
   expect_equal(pr$std.error, sqrt(diag(D %*% stats::vcov(m) %*% t(D))), tolerance = 1e-8)
   # useMatrix = TRUE: vcov() for the SD itself; the same probabilities and SEs (to the fits' agreement)
@@ -302,8 +318,9 @@ test_that("clmm population-average class probabilities (bias_adjust = TRUE): qua
   mp <- ordinal::clmm(rating ~ temp + contact + (1 | judge), data = wine, link = "probit")
   pp <- predictmeans(mp, "temp", mean_type = "prob", bias_adjust = TRUE)$probs
   sp <- mp$ST$judge[1, 1]
-  xp <- c(0, mp$beta[["tempwarm"]]) + mp$beta[["contactyes"]] / 2
-  expect_equal(pp$estimate, unname(unlist(lapply(xp, function(v) diff(c(0, stats::pnorm((mp$alpha - v) / sqrt(1 + sp^2)), 1))))),
+  xp <- c(0, mp$beta[["tempwarm"]])
+  cp <- function(v) diff(c(0, stats::pnorm((mp$alpha - v) / sqrt(1 + sp^2)), 1))
+  expect_equal(pp$estimate, unname(unlist(lapply(xp, function(v) (cp(v) + cp(v + mp$beta[["contactyes"]])) / 2))),
                tolerance = 1e-12)
   # less extreme than for a typical subject; the advice says which it is
   pt <- predictmeans(m, "temp", mean_type = "prob")

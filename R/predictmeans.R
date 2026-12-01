@@ -270,8 +270,9 @@
 #'   (bootstrap p-values of the latent pairs).
 #'   \code{"prob"} adds \code{probs}: the probability of each class at each mean, \code{"mean_class"} the expected
 #'   class \eqn{\sum_j j P(Y = j)} (classes taken as equally spaced), each with delta-method SEs and limits
-#'   (on the logit scale, so they stay within 0 to 1 and 1 to J). Means over other factors are averaged on the latent scale and then
-#'   transformed; emmeans averages the probabilities instead (the same for the cells of the model).
+#'   (on the logit scale, so they stay within 0 to 1 and 1 to J). For a mean over other factors, the probabilities
+#'   of each cell are averaged over the cells with the means' weights (as emmeans' \code{mode = "prob"} and
+#'   \code{"mean.class"}). The latent means themselves are averaged on the latent scale.
 #'
 #'   Fits without a single latent scale, \code{nnet::multinom}, \code{VGAM::vglm} with \code{multinomial},
 #'   ordinal vglm families whose slopes are not parallel (\code{parallel = FALSE}, or partly) and
@@ -486,7 +487,9 @@ predictmeans <- function (model, modelterm, data=NULL, pairwise=NULL, atvar=NULL
   res <- pm_assemble(v)
   # ordinal models: class probabilities or the mean class at each mean (R/ordinal.R)
   if (inherits(opt$model, "pm_catfit")) return(pm_cat_attach(res, opt, est))     # (R/categorical.R)
-  if (opt$mean_type %in% c("prob", "mean_class")) res <- pm_ord_attach(res, opt$model, est$K, opt$mean_type, conf_level,
-                                                                       isTRUE(opt$ord_pop))
+  if (opt$mean_type %in% c("prob", "mean_class")) {
+    res <- pm_ord_attach(res, opt$model, est$K, opt$mean_type, conf_level, isTRUE(opt$ord_pop),
+                         est$ctr.matrix$refgrid, match(rownames(est$K), rownames(est$KK)))
+  }
   res
 }

@@ -4038,3 +4038,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   overall means labelled per trial. E4: the maintainer's SAS run of dev/sas/survival-bayes.sas (LIFEREG, PHREG, MCMC
   with BAYES) agrees with predictmeans on the brms fits: log time ratios within 0.005, hazard ratios within 1.1%,
   frailty-model S(t), marginal S(t) and medians within 4.5% (PROC MCMC intercept ESS 14); test-bayes.R.
+* 2026-12-01 (the maintainer: class probabilities averaged over the cells): `mean_type = "prob"` and `"mean_class"`
+  of polr, clm, clmm and parallel vglm fits (`pm_ord_class()`, `R/ordinal.R`) and of brms ordinal fits
+  (`pm_bayes_probs()`) average each reference-grid cell's probabilities (and their gradients) with the means' weights,
+  replacing D2's average of the latent predictor; = emmeans' mode = "prob" / "mean.class" over contact (estimates and
+  SEs to 1e-6, polr/clm/clm-probit) and = posterior_epred() averaged over contact; clmm population averages per cell
+  (= integrate()). The latent means are unchanged. Kmatrix builds the grid for these mean types.

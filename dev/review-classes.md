@@ -42,6 +42,8 @@ the model's effects are linear and the same for every cut point.
 **D2. Averaging over other factors.** Proposal: average eta (the link scale), then
 transform, the rule predictmeans uses for GLMs. Averaging probabilities instead is
 what `weights`/`bias_adjust` style options do; leave for later.
+*Changed on 2026-12-01 (the maintainer): class probabilities average each cell's probabilities over the other
+factors (as emmeans and brms' posterior_epred()); the latent means keep the link-scale average.*
 
 **D3. Degrees of freedom.** `polr`/`clm`: asymptotic (z), as emmeans and the
 fixed-dispersion GLM rule (simulation `dev/sim-df-glm/`). `clmm`: z first; the

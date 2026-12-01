@@ -127,8 +127,8 @@ predictmeans(ch, "Infl")$means[, c("Infl", "Sat", "response", "response.conf.low
 ## Things predictmeans checks
 
 - **Averaging over other factors.** Class probabilities are averaged over the other factors on the
-  probability scale (the share of each class over their levels), as emmeans. For parallel models the
-  latent means are averaged instead and then turned into probabilities.
+  probability scale (the share of each class over their levels), as emmeans, for every model; the latent
+  means of parallel models are averaged on the latent scale.
 - **Separation.** A class with no observations at some level puts its probability at 0, where the
   standard errors are not usable; a caution names the classes and levels.
 - **Crossing curves.** In non-parallel cumulative fits the cumulative curves can cross, giving negative

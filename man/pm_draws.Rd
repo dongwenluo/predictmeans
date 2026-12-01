@@ -69,8 +69,9 @@ categorical (two classes), random intercepts; for poisson and categorical the me
   (its variables not in the mean: over their levels, equally), and \code{bias_adjust = TRUE} integrates over the
   random effects of mu and of zi / hu (not when the two are correlated). \code{cumulative()}, \code{sratio()}, \code{cratio()} and \code{acat()}
   (logit): latent means x'b - mean(thresholds) (cumulative logit: odds ratios of a higher class), and with
-  \code{mean_type = "prob"} or \code{"mean_class"} the class probabilities or the mean class per draw at each
-  mean's latent predictor (factors not in the mean averaged on the latent scale, as for \code{clm} fits).
+  \code{mean_type = "prob"} or \code{"mean_class"} the class probabilities or the mean class per draw, each
+  cell's probabilities averaged over the cells of the mean (as \code{posterior_epred()} averaged over the other
+  factors, and as for \code{clm} fits).
   \item \code{pm_joint()} and \code{contrastmeans(joint = TRUE)}: the posterior region through 0 of several
   contrasts (\code{d2}, the Mahalanobis distance of 0 from the posterior, and \code{p.contour} = (b + 1) / (S + 1),
   b of the S draws at least as far from the posterior mean; Box and Tiao's contour probability), in place of the F
@@ -113,7 +114,7 @@ back-transformed quantity and the back-transformation of the median differ in th
 error is that of the draws: the advice says when the draws have not converged (Rhat above 1.01, bulk or tail
 effective sample size below 400) or are too few for the limits (fewer than 1,000). Checked against emmeans'
 draws, bayestestR, brms' \code{VarCorr()} and \code{posterior_epred()} (overall means of zero-inflated and hurdle
-models averaged over the other factors, class probabilities of ordinal ones at full cells), \code{integrate()}
+models and class probabilities of ordinal ones, averaged over the other factors), \code{integrate()}
 (\code{tests/testthat/test-bayes.R}).
 Nakagawa's R2 of each draw equals \code{performance::r2_nakagawa()} of a glmmTMB fit held at the draw's parameter
 values (gaussian with random slopes, Bernoulli); for an aggregated binomial response (\code{cbind()}) performance

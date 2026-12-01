@@ -53,8 +53,9 @@
 #'   (its variables not in the mean: over their levels, equally), and \code{bias_adjust = TRUE} integrates over the
 #'   random effects of mu and of zi / hu (not when the two are correlated). \code{cumulative()}, \code{sratio()}, \code{cratio()} and \code{acat()}
 #'   (logit): latent means x'b - mean(thresholds) (cumulative logit: odds ratios of a higher class), and with
-#'   \code{mean_type = "prob"} or \code{"mean_class"} the class probabilities or the mean class per draw at each
-#'   mean's latent predictor (factors not in the mean averaged on the latent scale, as for \code{clm} fits).
+#'   \code{mean_type = "prob"} or \code{"mean_class"} the class probabilities or the mean class per draw, each
+#'   cell's probabilities averaged over the cells of the mean (as \code{posterior_epred()} averaged over the other
+#'   factors, and as for \code{clm} fits).
 #'   \item \code{pm_joint()} and \code{contrastmeans(joint = TRUE)}: the posterior region through 0 of several
 #'   contrasts (\code{d2}, the Mahalanobis distance of 0 from the posterior, and \code{p.contour} = (b + 1) / (S + 1),
 #'   b of the S draws at least as far from the posterior mean; Box and Tiao's contour probability), in place of the F
@@ -91,7 +92,7 @@
 #' error is that of the draws: the advice says when the draws have not converged (Rhat above 1.01, bulk or tail
 #' effective sample size below 400) or are too few for the limits (fewer than 1,000). Checked against emmeans'
 #' draws, bayestestR, brms' \code{VarCorr()} and \code{posterior_epred()} (overall means of zero-inflated and hurdle
-#' models averaged over the other factors, class probabilities of ordinal ones at full cells), \code{integrate()}
+#' models and class probabilities of ordinal ones, averaged over the other factors), \code{integrate()}
 #' (\code{tests/testthat/test-bayes.R}).
 #' Nakagawa's R2 of each draw equals \code{performance::r2_nakagawa()} of a glmmTMB fit held at the draw's parameter
 #' values (gaussian with random slopes, Bernoulli); for an aggregated binomial response (\code{cbind()}) performance
@@ -584,7 +585,7 @@ pm_bayes_means <- function(opt, est) {
   ok <- if (is.null(flag)) rep(TRUE, nrow(K)) else unname(flag[rownames(K)])
   M <- pm_bayes_lin(draws, K, ok)
   # ordinal: the latent mean x'b - mean(thresholds), as clm and emmeans' latent mode (R/ordinal.R); differences are
-  # those of x'b, the class probabilities use x'b itself
+  # those of x'b (the class probabilities: pm_bayes_probs(), from the cells)
   thr0 <- if (!is.null(model$ord)) rowMeans(model$ord$thr) else 0
   M <- M - thr0
   means <- est$label
@@ -654,7 +655,8 @@ pm_bayes_means <- function(opt, est) {
                    draws = list(means = M, pairs = if (!is.null(pairs)) D, response = back$draws))
   # class probabilities or the mean class of a cumulative model, for each mean
   if (mt %in% c("prob", "mean_class")) {
-    out$probs <- pm_bayes_probs(model, M + thr0, K, means[opt$vars], level, isTRUE(opt$bias_adjust), mt)
+    out$probs <- pm_bayes_probs(model, draws, est$ctr.matrix$refgrid, match(rownames(K), rownames(KK)), ok,
+                                means[opt$vars], level, isTRUE(opt$bias_adjust), mt)
   }
   do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, nrow(draws))))
 }
@@ -802,15 +804,22 @@ pm_bayes_ord_scale <- function(model) {
            "; exp(difference): the odds ratio of a higher class")
 }
 
-## Class probabilities (or the mean class) of a cumulative model at each mean, for each draw: P(Y = k) =
-## F(tau_k - eta) - F(tau_(k-1) - eta), tau the draw's thresholds; bias_adjust = TRUE averages them over the random
-## effects of the draw (the population of clusters), else a typical cluster
-pm_bayes_probs <- function(model, M, K, lab, level, bias, what) {
+## Class probabilities (or the mean class) of an ordinal model at each mean, for each draw: at each cell of the
+## means' reference grid (cumulative: P(Y = k) = F(tau_k - eta) - F(tau_(k-1) - eta), tau the draw's thresholds),
+## averaged over the cells of the mean with its weights; bias_adjust = TRUE averages each cell over the random effects
+## of the draw (the population of clusters), else a typical cluster. rows: the rows of W that are the means
+pm_bayes_probs <- function(model, draws, refgrid, rows, ok, lab, level, bias, what) {
   o <- model$ord
   F <- stats::make.link(o$link)$linkinv
+  if (is.null(refgrid)) stop("The reference grid of the means is needed for class probabilities.", call. = FALSE)
+  # the cells of the means' reference grid: x'b of each draw and cell (the probabilities use x'b itself)
+  W <- as.matrix(refgrid$W[rows, , drop = FALSE])
+  cells <- which(colSums(W[ok, , drop = FALSE] != 0) > 0)
+  Xg <- as.matrix(refgrid$basis(refgrid$grid[cells, , drop = FALSE]))[, colnames(draws), drop = FALSE]
+  M <- draws %*% t(Xg)
   S <- nrow(M)
   nk <- ncol(o$thr) + 1
-  zv <- if (bias) pm_bayes_zvar(model, K, "bias_adjust = TRUE")
+  zv <- if (bias) pm_bayes_zvar(model, Xg, "bias_adjust = TRUE")
   # P(Y = k) at linear predictor x for the draws of cells idx, as brms defines each family: cumulative
   # P(Y <= k) = F(tau_k - eta); sratio P(Y = k | Y >= k) = F(tau_k - eta); cratio P(Y > k | Y >= k) = F(eta - tau_k);
   # acat (logit) log(P(Y = k + 1) / P(Y = k)) = eta - tau_k
@@ -830,9 +839,15 @@ pm_bayes_probs <- function(model, M, K, lab, level, bias, what) {
              e[, k] / rowSums(e)
            })
   }
+  # each cell's probabilities, then averaged over the cells of each mean with its weights (as posterior_epred()
+  # averaged over the other factors)
+  Wc <- t(W[, cells, drop = FALSE])
   P <- lapply(seq_len(nk), function(k) {
     h <- structure(function(x, idx) pk(k, x, idx), cells = TRUE)
-    if (bias) pm_bayes_popmean(h, M, zv) else matrix(h(as.vector(M), seq_along(M)), S)
+    Pc <- if (bias) pm_bayes_popmean(h, M, zv) else matrix(h(as.vector(M), seq_along(M)), S)
+    out <- Pc %*% Wc
+    out[, !ok] <- NA
+    out
   })
   if (what == "mean_class") {
     E <- Reduce(`+`, lapply(seq_len(nk), function(k) k * P[[k]]))
@@ -1061,8 +1076,7 @@ print.pm_bayesmeans <- function(x, digits = 4, ...) {
     cat("\n", if (identical(attr(x$probs, "what"), "mean_class")) "Mean class" else "Class probabilities",
         if (isTRUE(attr(x$probs, "population_average"))) " averaged over the random effects" else
           if (isTRUE(attr(x$probs, "random"))) " (random effects at zero)",
-        " at each mean's latent predictor (factors not in the mean averaged on the latent scale, as for clm):\n",
-        sep = "")
+        " at each mean (averaged over the cells of the mean):\n", sep = "")
     print(num(x$probs), row.names = FALSE)
   }
   pm_print_advice(x)
