@@ -4044,3 +4044,6 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   replacing D2's average of the latent predictor; = emmeans' mode = "prob" / "mean.class" over contact (estimates and
   SEs to 1e-6, polr/clm/clm-probit) and = posterior_epred() averaged over contact; clmm population averages per cell
   (= integrate()). The latent means are unchanged. Kmatrix builds the grid for these mean types.
+* 2026-12-01 (handover; the maintainer moves to another AI): HANDOVER.md rewritten for the state at a9e014b
+  (branch, commits not yet in a PR, open steps in order, the Bayesian block's map, lessons); AGENTS.md made
+  assistant-neutral (the Rule no. 1 review checklist `.claude/agents/rule1-reviewer.md` followed by hand).
