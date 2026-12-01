@@ -116,8 +116,9 @@ test_that("varcomp() and R2_model() from the draws (D4): brms VarCorr(), lmer as
   fit <- brms_fit()
   v <- varcomp(fit)
   vc <- brms::VarCorr(fit)$herd$sd
-  expect_equal(v[["2.5 %"]], unname(vc[, "Q2.5"]^2), tolerance = 1e-10)
-  expect_equal(v[["97.5 %"]], unname(vc[, "Q97.5"]^2), tolerance = 1e-10)
+  # (a quantile interpolates between two draws, so that of sd^2 and the square of that of sd differ slightly)
+  expect_equal(v[["2.5 %"]], unname(vc[, "Q2.5"]^2), tolerance = 1e-6)
+  expect_equal(v[["97.5 %"]], unname(vc[, "Q97.5"]^2), tolerance = 1e-6)
   expect_identical(rownames(v), "herd.(Intercept)")
   expect_error(varcomp(fit, test = TRUE), "do not apply to a Bayesian fit")
   r2 <- R2_model(fit)
@@ -136,7 +137,7 @@ test_that("varcomp() and R2_model() from the draws (D4): brms VarCorr(), lmer as
   vl <- varcomp(lme4::lmer(Reaction ~ Days + (1 | Subject), lme4::sleepstudy), ci = FALSE)
   expect_identical(rownames(vb), rownames(vl))
   expect_equal(vb$vcov, vl$vcov, tolerance = 0.25)                  # (weak priors, 18 subjects)
-  expect_equal(R2_model(s)$estimate, unname(unclass(R2_model(lme4::lmer(Reaction ~ Days + (1 | Subject),
+  expect_equal(R2_model(s)$estimate, as.numeric(unclass(R2_model(lme4::lmer(Reaction ~ Days + (1 | Subject),
                                                                         lme4::sleepstudy), method = "nakagawa"))),
                tolerance = 0.05)
 })
