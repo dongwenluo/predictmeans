@@ -88,6 +88,11 @@
 #' \code{gls} from the REML (ML) log-likelihood in their unconstrained \code{modelStruct} parameters (any
 #' \code{pdMat}, \code{corStruct} and \code{varFunc}), \code{glmmTMB} from \code{vcov(full = TRUE)}.
 #'
+#' Bayesian fits (\code{brmsfit}, \code{stanreg}; see \code{\link{pm_draws}}): the posterior median, posterior SD
+#' (column \code{posterior.sd}, not \code{SE}) and equal-tailed credible interval of each component, named as for
+#' \code{lmer}; the draws are in \code{attr(, "draws")}. \code{ci_method}, \code{information} and \code{test} do not
+#' apply (\code{test = TRUE} stops).
+#'
 #' Intervals of variances: Satterthwaite's chi-square interval
 #' \eqn{[\nu \hat\sigma^2/\chi^2_{\nu, 1-\alpha/2}, \nu \hat\sigma^2/\chi^2_{\nu, \alpha/2}]} with
 #' \eqn{\nu = 2 (\hat\sigma^2/SE)^2} (positive and skewed as the sampling distribution of a variance; for the
@@ -169,6 +174,11 @@ NULL
 varcomp <- function(model, ci = TRUE, conf_level = 0.95, ci_method = c("Satterthwaite", "Wald", "profile"),
                     information = c("observed", "average", "expected"), test = FALSE,
                     test_method = c("auto", "mixture", "bootstrap"), nsim = 10000, nboot = 999, ncore = 1, ...) {
+  if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: the draws, R/bayes.R)
+    if (isTRUE(test)) stop("Tests of variance components do not apply to a Bayesian fit; its posterior is summarised.",
+                           call. = FALSE)
+    return(pm_bayes_varcomp(pm_bayes_wrap(model), ci, conf_level))
+  }
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("varcomp", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   pm_conf_alpha(conf_level)                        # (checks it)

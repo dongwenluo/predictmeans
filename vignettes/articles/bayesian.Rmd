@@ -1,0 +1,203 @@
+---
+title: "Bayesian fits: brms and rstanarm"
+author: "Dongwen Luo"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 7,
+                      fig.height = 3.5)
+```
+
+```{r setup}
+library(predictmeans)
+library(ggplot2)
+library(rstanarm)
+```
+
+A Bayesian fit gives posterior draws of the coefficients, β_1, ..., β_S, in place of an estimate with a covariance
+and df. predictmeans keeps its own grid, weights, empty-cell rules and contrasts, the K matrix of every mean, and
+works through the draws: each draw gives K β_s, a draw of every mean, and so of every difference, contrast and
+back-transformed mean. This is the same idea as a `permlist`, which gives many copies of a test statistic. But
+permutations are copies under the null hypothesis, used only for p-values; posterior draws are copies of the
+quantity itself, so they give its estimate and interval directly:
+
+| | frequentist fit | Bayesian fit |
+|---|---|---|
+| estimate | K b | posterior median of K β_s |
+| spread | SE, sqrt(diag(K V K')) | posterior SD (`posterior.sd`, never called a standard error) |
+| interval | t limits with df | equal-tailed credible interval (quantiles of the draws); no df |
+| test | p-value, `adj` | probability of direction `pd`; with `adj`, a simultaneous band |
+| `equivalence` | two one-sided tests | `p.rope`, the posterior probability within the margins |
+| back-transformation | inverse link of the mean, delta-method SE | inverse link of each draw (exact) |
+| `bias_adjust` | the variance estimate | the integral over the random effects, for each draw |
+
+`brmsfit` (brms) and `stanreg` (rstanarm) fits work this way in `predictmeans()`, `contrastmeans()`, `varcomp()`,
+`R2_model()`, `pm_check()`, `residplot()` and (brms survival families) `survmeans()`; the other functions stop and
+say so. Other Bayesian classes need a
+`pm_draws()` method (`?pm_draws`).
+
+## Means and pairs
+
+Contagious bovine pleuropneumonia in 15 herds over four periods (`lme4::cbpp`), a binomial GLMM with a random herd
+effect. rstanarm's models are compiled already, so the fit takes seconds (brms compiles each model first, then the
+calls are the same):
+
+```{r}
+fit <- stan_glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), data = lme4::cbpp,
+                  family = binomial, chains = 4, iter = 2000, refresh = 0, seed = 1)
+pm <- predictmeans(fit, "period", pairwise = TRUE)
+pm
+```
+
+The means are on the logit scale; `response` is the inverse link of each draw, the incidence of a typical herd
+(random effect zero). The pairs are differences of log odds, with their odds ratios. `pd` is the posterior
+probability that a difference has the sign of its median: 0.5 means no evidence of direction, 1 certainty.
+
+The frequentist fit of the same model, for comparison:
+
+```{r}
+fq <- lme4::glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), data = lme4::cbpp, family = binomial)
+cbind(bayes = pm$means$estimate, glmer = predictmeans(fq, "period")$means$estimate)
+```
+
+## The mean over the herds
+
+`bias_adjust = TRUE` gives the mean incidence over the herds: for each draw, the inverse link averaged over the
+herd effect with that draw's variance (an exact integral), then summarised. It is higher than that of a typical herd,
+as the logistic curve is skewed at these low incidences:
+
+```{r}
+pa <- predictmeans(fit, "period", bias_adjust = TRUE)
+cbind(typical_herd = pm$means$response, all_herds = pa$means$response)
+pa$settings$back_transform$estimate
+```
+
+## Simultaneous bands, letters and equivalence
+
+With `adj` (any value), the pairs get a simultaneous band (Besag et al. 1995): the smallest set of equal-tailed
+intervals that hold for all pairs together in 95% of the draws. Letters come from these bands only (pointwise
+intervals would not make letters that hold jointly). `equivalence = 0.5` adds the posterior probability that a
+difference lies within ±0.5 on the logit scale:
+
+```{r}
+pb <- predictmeans(fit, "period", pairwise = TRUE, adj = "tukey", equivalence = 0.5)
+pb$pairs[, c("level1", "level2", "estimate", "conf.low", "conf.high", "adj.conf.low", "adj.conf.high", "pd", "p.rope")]
+pb$means[, c("period", "response", "group")]
+```
+
+## Plots
+
+The means with their credible intervals, the pairs (odds ratios on a log axis, with the simultaneous bands), and the
+posterior distribution of each mean or difference (`type = "draws"`):
+
+```{r, fig.height = 3}
+autoplot(pb)
+autoplot(pb, type = "pairs")
+```
+
+```{r, fig.height = 4}
+autoplot(pb, type = "draws")
+autoplot(pb, type = "draws", what = "pairs")
+```
+
+## Contrasts
+
+Period 1 against the mean of the later periods, from the same draws:
+
+```{r}
+contrastmeans(fit, "period", ctrmatrix = rbind(`1 vs later` = c(1, -1/3, -1/3, -1/3)))
+```
+
+## Curves and slopes
+
+`covariatemeans()` and `pm_slopes()` work the same way: each point of a curve, or each slope, is a row of the K
+matrix, so the draws give it. Incidence against herd size, by period, from a model with that covariate:
+
+```{r, fig.height = 3}
+fit_s <- stan_glmer(cbind(incidence, size - incidence) ~ period + size + (1 | herd), data = lme4::cbpp,
+                    family = binomial, chains = 4, iter = 2000, refresh = 0, seed = 1)
+autoplot(covariatemeans(fit_s, "period", covariate = "size"))
+pm_slopes(fit_s, "size", "period")
+```
+
+## Variance components and R²
+
+The herd variance (posterior median and interval), and Nakagawa's marginal and conditional R² of each draw:
+
+```{r}
+varcomp(fit)
+R2_model(fit)
+```
+
+## Are the draws good enough?
+
+The summaries are only as good as the draws. `pm_check()` reports the largest Rhat, the smallest bulk and tail
+effective sample sizes and divergent transitions; `residplot()` draws the trace and the density of each coefficient
+by chain. Checks of the model itself (does it reproduce the data?) are posterior predictive checks, `pp_check()` of
+brms and rstanarm.
+
+```{r, fig.height = 6}
+pm_check(fit)
+residplot(fit)
+```
+
+An advice line says when the draws have not converged (Rhat above 1.01, effective sample size below 400) or are too
+few for the tail quantiles of the limits (fewer than 1,000).
+
+## Survival models (brms)
+
+brms fits accelerated failure time models with `weibull()`, `lognormal()` or `exponential()` and right censoring
+in `cens()`, which codes censored rows as 1 (the opposite of `Surv()`'s status). The means are on the log-time scale;
+back-transformed they are the mean survival time (Weibull, exponential) or the median (log-normal). Pairs are time
+ratios and, for Weibull and exponential models, hazard ratios exp(-k d), computed per draw with that draw's shape
+k, so the uncertainty of the shape is carried. brms compiles each model first (about a minute):
+
+```{r, results = "hide"}
+library(brms)
+lung2 <- subset(survival::lung, !is.na(ph.ecog) & ph.ecog < 3 & !is.na(inst))
+lung2$ecog <- factor(lung2$ph.ecog)
+lung2$sex <- factor(lung2$sex)
+lung2$inst <- factor(lung2$inst)
+lung2$censored <- as.integer(lung2$status == 1)
+wfit <- brm(time | cens(censored) ~ ecog + sex + age + (1 | inst), data = lung2, family = weibull(),
+            chains = 2, iter = 2000, refresh = 0, seed = 1)
+```
+
+```{r}
+pw <- predictmeans(wfit, "ecog", pairwise = TRUE)
+pw$pairs[, c("level1", "level2", "time.ratio", "time.ratio.conf.low", "time.ratio.conf.high", "hazard.ratio",
+             "hazard.ratio.conf.low", "hazard.ratio.conf.high", "pd")]
+```
+
+Survival curves of the ecog levels for women of average age: of a typical institution (random effect zero), and
+averaged over the institutions (`marginal = TRUE`, the integral over the random effect for each draw):
+
+```{r, fig.height = 4}
+sw <- survmeans(wfit, "ecog", at = list(sex = "2"))
+sw$medians
+autoplot(sw)
+swm <- survmeans(wfit, "ecog", at = list(sex = "2"), marginal = TRUE)
+swm$medians
+```
+
+## Limits
+
+The help page `?pm_draws` lists what is and is not available for Bayesian fits. In short:
+
+- `pm_joint()`, joint F tests, the permutation and bootstrap functions, `semipred()`, `CookD()`, `se_ranef()`,
+  `heritability()` and `residvariogram()` stop for Bayesian fits.
+- brms: families whose mean parameter is the mean of the response (gaussian, student, binomial, poisson,
+  negbinomial, gamma, beta, ...) and the survival families; no zero-inflated, hurdle, ordinal, categorical, mixture or
+  `cox()` models, no multivariate or non-linear formulas, no smooths or special terms. rstanarm: `stan_glm()`,
+  `stan_glmer()`, `stan_lmer()`, `stan_lm()`, the `.nb` versions and `stan_aov()`.
+- `bias_adjust`, `R2_model()` and `survmeans(marginal = TRUE)` handle random intercepts only.
+- The summaries are exact for the draws, with the Monte Carlo error of the draws; the advice says when there are
+  too few or they have not converged. Nakagawa's R² of each draw and the brms survival quantities have no outside
+  reference (see the checks below).
+
+## Checks of the numbers
+
+`tests/testthat/test-bayes.R` checks that the medians, SDs and quantiles of the means and pairs equal those of
+emmeans' draws of the same fits; that `pd`, the intervals and `p.rope` equal those of bayestestR; that the population
+means and the marginal survival curves equal `integrate()` for every draw; that the variance components equal brms'
+`VarCorr()`; and that flat-prior fits agree with `lm()` and `survreg()`.

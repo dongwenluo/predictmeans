@@ -282,7 +282,15 @@ pm_perm_vcov_adjust <- function(model, permlist, vcov_adjust, vcov_adjust_defaul
 ## 1b; raw permutation of a GLM response tests only the global null, and is
 ## not available for GLMMs).
 pm_perm_auto_method <- function(model) {
-  if (inherits(model, "clmm")) "raw" else "freedman-lane"      # (clmm: whole clusters, R/perm-clmm.R)
+  if (inherits(model, "clmm")) return("raw")                    # (clmm: whole clusters, R/perm-clmm.R)
+  fl <- vapply(class(model), function(k) !is.null(utils::getS3method("pm_fl_design", k, optional = TRUE,
+                                                                     envir = asNamespace("predictmeans"))), NA)
+  # (aov with Error() and semireg fits have their own messages and routes)
+  if (!any(fl) && !inherits(model, c("semireg", "aovlist"))) {
+    stop("permmodels() handles lm, aov, glm, gls, lme, lmer, glmer, glmmTMB, gam, semireg and clmm models, not ",
+         class(model)[1], " models.", call. = FALSE)
+  }
+  "freedman-lane"
 }
 
 ## ---- Multiplicity: Westfall-Young max-|t| -------------------------------------

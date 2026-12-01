@@ -1,0 +1,297 @@
+---
+title: "Survival analysis of a clinical study"
+author: "Dongwen Luo"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 7,
+                      fig.height = 3.5)
+```
+
+```{r setup}
+library(predictmeans)
+library(survival)
+library(ggplot2)
+```
+
+Patients treated at one institution are often more alike than patients from different institutions, and a
+survival model that ignores this can give the wrong standard errors, or hazard ratios that answer a different
+question from the one asked. This article works through one study:
+
+1. fit a Cox model and check it: proportional hazards and outliers (`pm_check()`, `residplot()`);
+2. compare the performance scores: hazard ratios with simultaneous limits, a forest plot and survival curves
+   (`predictmeans()`, `autoplot()`, `survmeans()`);
+3. see how the hazard ratios change with the handling of ties, a baseline per sex and robust SEs by institution;
+4. model the institutions as random effects (frailty models and `coxme()`): conditional against population-averaged
+   hazard ratios;
+5. fit accelerated failure time models, choose the distribution with a Cox-Snell plot, and read time ratios and
+   median survival times;
+6. fit a Bayesian Weibull model with a random institution effect (brms): ratios per posterior draw, and the survival
+   of a typical institution against that of all institutions.
+
+The numbers that SAS can also give were checked against PROC PHREG and PROC LIFEREG (Checks).
+
+The data are the lung cancer study of the North Central Cancer Treatment Group (Loprinzi et al. 1994), in the
+survival package: survival time in days of patients with advanced lung cancer at 18 institutions, with the ECOG
+performance score (0 fully active to 3 in bed most of the day), sex and age; `status` is 1 for a censored time and
+2 for a death. The 226 patients with all these variables are used:
+
+```{r}
+lung2 <- lung[complete.cases(lung[, c("time", "status", "ph.ecog", "sex", "age", "inst")]), ]
+lung2$ecog <- factor(lung2$ph.ecog)
+lung2$sex <- factor(lung2$sex, labels = c("male", "female"))
+lung2$inst <- factor(lung2$inst)
+table(ecog = lung2$ecog, status = lung2$status)
+```
+
+One patient has ecog 3. The comparisons with that level are estimated, but with SEs five times the others, and
+the output flags them.
+
+## 1. A Cox model and its checks
+
+```{r}
+cox <- coxph(Surv(time, status) ~ ecog + sex + age, data = lung2)
+```
+
+A Cox model assumes that the hazard ratios do not change in time. `pm_check()` gives the test of Grambsch and
+Therneau (1994) for each term (`cox.zph()`) and counts the deviance residuals beyond 3; `residplot()` draws the
+deviance residuals against the linear predictor and the scaled Schoenfeld residuals against time, one panel per
+coefficient:
+
+```{r, fig.height = 5, fig.width = 9}
+pm_check(cox)
+residplot(cox)
+```
+
+No term departs from proportional hazards (p = 0.11, 0.11 and 0.64; 0.13 for all terms together), and the
+Schoenfeld residuals are flat in time. One patient (row 57) has a deviance residual of 3.2, a death much earlier than
+the model expects; it is worth a look, not a reason to drop it.
+
+## 2. Hazard ratios and survival curves
+
+A Cox model has no intercept, so its means are log hazards relative to the data's average linear predictor, the
+same whatever the coding of the factors; their differences are the log hazard ratios. With `adj = "tukey"` the
+p-values and limits are simultaneous over the six pairs of scores:
+
+```{r}
+pm_cox <- predictmeans(cox, "ecog", pairwise = TRUE, adj = "tukey")
+pm_cox$pairs[, c("level1", "level2", "estimate", "std.error", "p.adj", "hazard.ratio", "adj.conf.low",
+                 "adj.conf.high")]
+advice(pm_cox)$text
+```
+
+The rows are level1 against level2, so a hazard ratio below 1 is a lower hazard for the better score. Against
+ecog 0, a patient with ecog 1 has 1.51 times the hazard (1/0.664) and one with ecog 2 has 2.5 times
+(adjusted p = 0.0004); ecog 1 and 2 also differ (p = 0.04). The advice says what to make of ecog 3 and that the
+average LSD misleads here: read each pair's own test.
+
+The forest plot of the hazard ratios, on a log axis with the simultaneous limits (filled points: significant after
+the adjustment):
+
+```{r}
+autoplot(pm_cox, type = "pairs")
+```
+
+`survmeans()` gives the survival curve of each score for one covariate pattern, here women of average age, from
+`survfit()` of the fitted model, with pointwise limits and the median survival time. (A curve averaged over the
+sexes would have no exact limits, so the pattern is stated rather than averaged over.)
+
+```{r, fig.height = 4}
+sm_cox <- survmeans(cox, "ecog", at = list(sex = "female"))
+sm_cox$medians
+autoplot(sm_cox)
+```
+
+The median survival falls from 567 days for ecog 0 to 426 and 286 days for ecog 1 and 2.
+
+## 3. Ties, strata and robust SEs
+
+The same hazard ratios under three variations of the model: Breslow's approximation for tied times (Efron's is
+coxph's default and SAS's choice here), a baseline hazard of its own for each sex (`strata(sex)`), and robust
+(sandwich) SEs by institution, which allow for patients of one institution being alike without modelling it:
+
+```{r}
+hr <- function(fit) {
+  p <- predictmeans(fit, "ecog", pairwise = TRUE)$pairs
+  p <- p[p$level1 != "3" & p$level2 != "3", ]
+  setNames(round(p$hazard.ratio, 3), paste(p$level1, p$level2, sep = "/"))
+}
+rob <- coxph(Surv(time, status) ~ ecog + sex + age, data = lung2, cluster = inst)
+rbind(Efron = hr(cox),
+      Breslow = hr(coxph(Surv(time, status) ~ ecog + sex + age, data = lung2, ties = "breslow")),
+      `strata(sex)` = hr(coxph(Surv(time, status) ~ ecog + age + strata(sex), data = lung2)),
+      `robust by inst` = hr(rob))
+predictmeans(rob, "ecog", pairwise = TRUE)$pairs[1:3, c("level1", "level2", "estimate", "std.error")]
+advice(predictmeans(rob, "ecog"))$text
+```
+
+The ties hardly matter (there are few), and stratifying by sex moves the 0/1 ratio from 0.664 to 0.696. The robust
+SEs leave the hazard ratios as they are and change their SEs: smaller for ecog 0 against 1 (0.105 against 0.200),
+larger for 1 against 2. The advice line says that they are population-averaged.
+
+## 4. Institutions as random effects
+
+A shared frailty puts the institutions in the model: each has a random effect on the log hazard, gamma
+(`frailty()`), log-normal (`frailty.gaussian()`) or normal on the log hazard in `coxme()` (Therneau and Grambsch
+2000). The hazard ratios are then conditional on the institution, those of a typical institution, and
+predictmeans says so:
+
+```{r}
+library(coxme)
+fr_gamma <- coxph(Surv(time, status) ~ ecog + sex + age + frailty(inst), data = lung2)
+fr_lnorm <- coxph(Surv(time, status) ~ ecog + sex + age + frailty.gaussian(inst), data = lung2)
+fr_coxme <- coxme(Surv(time, status) ~ ecog + sex + age + (1 | inst), data = lung2)
+pm_fr <- predictmeans(fr_coxme, "ecog", pairwise = TRUE)
+pm_fr$settings$back_transform$estimate
+advice(pm_fr)$text[grepl("conditional", advice(pm_fr)$text)]
+rbind(`no frailty` = hr(cox), `gamma frailty` = hr(fr_gamma), `log-normal frailty` = hr(fr_lnorm),
+      coxme = hr(fr_coxme))
+```
+
+The institution variance is small (gamma 0.012, log-normal 0.024, coxme `r signif(coxme::VarCorr(fr_coxme)$inst, 2)`),
+so the conditional hazard ratios are only a little further from 1 than those of the model without it. With a
+larger variance they move further away, while the population-averaged ratios of section 3 do not: a conditional
+ratio compares two patients of the same institution, a population-averaged one two patients drawn from all of them.
+The checks work for frailty fits too; the proportional-hazards test is then by term:
+
+```{r}
+pm_check(fr_gamma)[, c("check", "result", "p.value")]
+```
+
+## 5. Accelerated failure time models
+
+`survreg()` models log time, so a positive difference is a longer survival and its exponential a time ratio.
+Back-transformed, a mean is the median survival time (log-normal), the mean time (exponential) or the time by which
+63% have died (Weibull), and the output names it. Which distribution? The Cox-Snell plot of `residplot()` (Cox and
+Snell 1968): the cumulative hazard of the residuals follows the 45-degree line when the distribution fits.
+
+```{r, fig.height = 4, fig.width = 9}
+wb <- survreg(Surv(time, status) ~ ecog + sex + age, data = lung2, dist = "weibull")
+aft <- survreg(Surv(time, status) ~ ecog + sex + age, data = lung2, dist = "lognormal")
+residplot(wb)
+residplot(aft)
+```
+
+The Weibull curve stays on the line up to its last few steps, where few deaths remain; the log-normal one lies below
+the line for small residuals and above it beyond about 1.3. The Weibull distribution fits better. The log-normal
+model is shown as well, for its medians:
+
+```{r}
+pm_aft <- predictmeans(aft, "ecog", pairwise = TRUE)
+pm_aft$means[, c("ecog", "estimate", "std.error", "response", "response.conf.low", "response.conf.high")]
+pm_aft$settings$back_transform$estimate
+pm_aft$pairs[1:3, c("level1", "level2", "time.ratio", "time.ratio.conf.low", "time.ratio.conf.high", "p.value")]
+```
+
+Patients with ecog 0 live 2.1 times as long as those with ecog 2 (median 404 against 191 days, averaged over the
+sexes on the log-time scale, at the average age). For a Weibull model the hazard ratio of a difference d of log times is
+exp(-d / scale), so its hazard ratios can be set beside the Cox model's:
+
+```{r}
+pw <- predictmeans(wb, "ecog", pairwise = TRUE)$pairs
+pw <- pw[pw$level1 != "3" & pw$level2 != "3", ]
+rbind(`Weibull, exp(-d / scale)` = round(exp(-pw$estimate / wb$scale), 3), Cox = hr(cox))
+```
+
+The two agree to about 0.01. The survival curves of the log-normal model, with delta-method limits:
+
+```{r, fig.height = 4}
+autoplot(survmeans(aft, "ecog", at = list(sex = "female")))
+```
+
+## 6. A Bayesian Weibull model with a random institution effect
+
+With 18 institutions and a variance near zero, the frequentist frailty variance is poorly determined. A Bayesian
+model carries the uncertainty of that variance, and of the Weibull shape, into every result. brms (Bürkner 2017)
+codes right censoring the other way round from `Surv()` (1 = censored), and compiles the model before sampling:
+
+```{r, results = "hide"}
+library(brms)
+lung2$censored <- as.integer(lung2$status == 1)
+bw <- brm(time | cens(censored) ~ ecog + sex + age + (1 | inst), data = lung2, family = weibull(),
+          chains = 2, iter = 2000, refresh = 0, seed = 1)
+```
+
+The same calls give posterior medians, equal-tailed credible intervals and the probability of direction (`pd`);
+the time ratios and the hazard ratios exp(-k d) are computed for each draw, with that draw's shape k:
+
+```{r}
+pm_check(bw)[, c("check", "result")]
+pb <- predictmeans(bw, "ecog", pairwise = TRUE)
+pb$pairs[1:3, c("level1", "level2", "time.ratio", "hazard.ratio", "hazard.ratio.conf.low",
+                "hazard.ratio.conf.high", "pd")]
+varcomp(bw)
+```
+
+The chains have converged (largest Rhat 1.008). The hazard ratios are close to the frequentist ones (0.68, 0.38,
+0.57), with the institution variance estimated at 0.013 but anywhere from about 0 to 0.10. The survival of a typical
+institution and the survival of all institutions (`marginal = TRUE`, S(t) averaged over the institution effect for
+each draw) differ by only a few days here, as the institutions differ little:
+
+```{r, fig.height = 4}
+sb <- survmeans(bw, "ecog", at = list(sex = "female"))
+sbm <- survmeans(bw, "ecog", at = list(sex = "female"), marginal = TRUE)
+cbind(sb$medians[, c("ecog", "median")], marginal = sbm$medians$median)
+autoplot(sbm)
+```
+
+The article on Bayesian fits has more on these results.
+
+## Checks
+
+The SAS program `dev/sas/survival.sas` fits the models of sections 1-5 to the same 226 patients with PROC PHREG
+and PROC LIFEREG (SAS OnDemand, 30 November 2026; output `dev/sas/survival-results-2026-11-30.pdf`).
+predictmeans gives the same log hazard ratios, log time ratios and SEs:
+
+| SAS run | hazard ratio 1 vs 0 (SE of log) | largest difference over the six pairs: estimate, SE |
+|---|---|---|
+| PHREG, Efron ties | 1.505 (0.1996) | 2e-5, 5e-5 |
+| PHREG, Breslow ties | 1.505 (0.1996) | 5e-5, 4e-5 |
+| PHREG, `strata sex` | 1.438 (0.2011) | 4e-5, 4e-5 |
+| PHREG, `covs(aggregate)` by institution | 1.505 (0.1049) | 2e-5, 5e-5 |
+| PHREG, `random inst / dist = gamma` | 1.514 (0.2009) | 1e-5, 2e-5 |
+| PHREG, `random inst / dist = lognormal` | 1.520 (0.2022) | 5e-5, 2e-4 |
+| LIFEREG, Weibull, log-normal, exponential: four means and six pairs each | | 5e-5, 5e-5 |
+
+The SAS values are printed to four decimals, so a difference below 5e-5 is agreement to every printed digit. The
+table leaves out the three pairs with ecog 3 (one patient): there the likelihood is flat, SAS stops at its
+convergence criterion (GCONV = 1e-8) before coxph does, and they differ by up to 3e-4. The frailty variances are
+estimated differently (SAS 0.0123 gamma, 0.0264 log-normal; coxph 0.0116 and 0.0243), so the frailty rows compare
+coxph fitted at SAS's variances (`frailty(inst, theta = 0.01229)`); the log-normal SEs then agree within 0.1%, the
+rounding of the printed variance. The tests are in `tests/testthat/test-survival.R`.
+
+The survival curves and medians of `survmeans()` equal `survfit()` (Cox) and `predict()` / `psurvreg()` (AFT) to
+1e-10. The brms results are summaries of the draws, checked in `tests/testthat/test-bayes.R`: the hazard ratio of
+each draw and the closed-form S(t) by hand, the marginal curves against `integrate()`, and a flat-prior Weibull fit
+against `survreg()`.
+
+## Limits
+
+- A Cox mean is relative to the data's average linear predictor; only the differences between means, the log
+  hazard ratios, answer a question. Terms that give no mean (`tt()`, `pspline()`, `ridge()`, an interaction with
+  `strata()`, `frailty(sparse = FALSE)`) stop with a message that names their coefficients.
+- The tests are Wald z tests, as SAS's. With very few events in a level (ecog 3: one patient) they are unreliable,
+  and the advice says so; a likelihood-ratio test of the model is then better.
+- A frailty model's hazard ratios use the fitted frailty variance as if it were known; with few clusters that
+  understates their uncertainty. The Bayesian model of section 6 carries it.
+- Population-averaged hazard ratios come only from robust SEs (`cluster =`); survival curves averaged over the
+  random effects only from brms fits (`survmeans(marginal = TRUE)`, random intercepts).
+- `survmeans()` gives curves at one stated covariate pattern, with pointwise limits (not a band for the whole
+  curve). Cox curves stop at the last follow-up time; `coxme()` fits and stratified `survreg()` fits have none.
+- brms `cox()` models are not handled, nor a Weibull shape or log-normal sigma modelled by predictors. The
+  proportional-hazards checks are for `coxph()` fits; brms fits are checked with `pp_check()`.
+- The SAS comparison covers the frequentist models. The brms results have no outside reference: they are checked
+  against their closed forms per draw, `integrate()`, and `survreg()` within 5% with flat priors. A run of SAS
+  PROC PHREG or LIFEREG with a `BAYES` statement would give one.
+
+## References
+
+- Bürkner, P.-C. (2017). brms: An R package for Bayesian multilevel models using Stan. *Journal of Statistical
+  Software*, 80(1), 1-28.
+- Cox, D. R. and Snell, E. J. (1968). A general definition of residuals. *Journal of the Royal Statistical Society,
+  Series B*, 30, 248-275.
+- Grambsch, P. M. and Therneau, T. M. (1994). Proportional hazards tests and diagnostics based on weighted
+  residuals. *Biometrika*, 81, 515-526.
+- Loprinzi, C. L., Laurie, J. A., Wieand, H. S., et al. (1994). Prospective evaluation of prognostic variables from
+  patient-completed questionnaires. *Journal of Clinical Oncology*, 12, 601-607.
+- Therneau, T. M. and Grambsch, P. M. (2000). *Modeling Survival Data: Extending the Cox Model*. Springer, New York.

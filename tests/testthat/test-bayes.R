@@ -1,0 +1,331 @@
+## Bayesian fits (R/bayes.R; dev/review-bayes.md, D1-D3): means, pairs and contrasts from the posterior draws.
+## References: emmeans' draws of the same fits (as.mcmc()), bayestestR (eti(), p_direction(), rope()), integrate()
+## for the population means, and, as a check of sense, lm() for a flat-prior fit with many observations.
+## brms fit: tests/testthat/_data/brms-cbpp.rds (dev/bayes/make-test-fits.R); rstanarm fits are made here (~1 s).
+
+q <- function(e) suppressWarnings(suppressMessages(e))
+brms_fit <- function() {
+  skip_if_not_installed("brms")
+  readRDS(test_path("_data", "brms-cbpp.rds"))
+}
+stan_fit <- function() {
+  skip_if_not_installed("rstanarm")
+  q(rstanarm::stan_glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), data = lme4::cbpp,
+                         family = stats::binomial, chains = 2, iter = 1000, refresh = 0, seed = 1))
+}
+
+test_that("means and pairs are the summaries of emmeans' draws (brms and rstanarm)", {
+  skip_on_cran()
+  skip_if_not_installed("emmeans")
+  skip_if_not_installed("coda")
+  skip_if_not_installed("bayestestR")
+  for (fit in list(brms_fit(), stan_fit())) {
+    r <- q(predictmeans(fit, "period", pairwise = TRUE))
+    e <- q(emmeans::emmeans(fit, ~ period, data = lme4::cbpp))
+    E <- as.matrix(coda::as.mcmc(e))
+    expect_equal(r$means$estimate, unname(apply(E, 2, stats::median)), tolerance = 1e-12)
+    expect_equal(r$means$posterior.sd, unname(apply(E, 2, stats::sd)), tolerance = 1e-10)
+    expect_equal(r$means$conf.low, unname(apply(E, 2, stats::quantile, 0.025)), tolerance = 1e-12)
+    expect_equal(r$means$conf.high, unname(apply(E, 2, stats::quantile, 0.975)), tolerance = 1e-12)
+    expect_false(any(c("std.error", "df", "p.value") %in% c(names(r$means), names(r$pairs))))
+    # pairs: level1 - level2 (1 - 2, 1 - 3, 2 - 3, ...), emmeans' pairs() gives 1 - 2, 1 - 3, 1 - 4, 2 - 3, ...
+    P <- as.matrix(coda::as.mcmc(graphics::pairs(e)))
+    o <- match(paste0("contrast period", r$pairs$level1, " - period", r$pairs$level2), colnames(P))
+    expect_equal(r$pairs$estimate, unname(apply(P[, o], 2, stats::median)), tolerance = 1e-12)
+    expect_equal(r$pairs$pd, vapply(o, function(j) as.numeric(bayestestR::p_direction(P[, j])), 0), tolerance = 1e-12)
+    expect_equal(r$pairs$conf.low, vapply(o, function(j) bayestestR::eti(P[, j])$CI_low, 0), tolerance = 1e-12)
+    expect_equal(r$pairs$odds.ratio, exp(r$pairs$estimate))
+    expect_identical(r$settings$inference, "Bayesian")
+    expect_identical(r$settings$df_method, "none (posterior draws)")
+  }
+})
+
+test_that("back-transformation per draw; bias_adjust = the population mean of each draw (integrate())", {
+  skip_on_cran()
+  fit <- brms_fit()
+  r0 <- q(predictmeans(fit, "period"))
+  expect_equal(r0$means$response, stats::plogis(r0$means$estimate), tolerance = 1e-6)   # (median of plogis = plogis of median; even S)
+  expect_match(r0$settings$back_transform$estimate, "typical cluster")
+  r1 <- q(predictmeans(fit, "period", bias_adjust = TRUE))
+  A <- as.matrix(fit)
+  s <- A[, "sd_herd__Intercept"]
+  eta <- A[, "b_Intercept"]
+  pm <- vapply(seq_along(s), function(i) stats::integrate(function(u) stats::plogis(eta[i] + u) * stats::dnorm(u, 0, s[i]),
+                                                          -Inf, Inf, rel.tol = 1e-12)$value, 0)
+  expect_equal(r1$means$response[1], stats::median(pm), tolerance = 1e-8)
+  expect_equal(r1$means$response.conf.high[1], unname(stats::quantile(pm, 0.975)), tolerance = 1e-8)
+  expect_match(r1$settings$back_transform$estimate, "population mean")
+  expect_warning(predictmeans(fit, "period", sigma = 1), "does not apply")
+})
+
+test_that("simultaneous bands hold jointly, ROPE equals bayestestR, letters only from bands", {
+  skip_on_cran()
+  skip_if_not_installed("bayestestR")
+  fit <- brms_fit()
+  r <- q(predictmeans(fit, "period", pairwise = TRUE, adj = "tukey", equivalence = 0.5))
+  D <- attr(r, "draws")$pairs
+  inside <- rowSums(sweep(D, 2, r$pairs$adj.conf.low, ">=") & sweep(D, 2, r$pairs$adj.conf.high, "<=")) == ncol(D)
+  expect_gte(mean(inside), 0.95)
+  expect_lt(mean(inside), 0.95 + 4 * ncol(D) / nrow(D))           # (the smallest band with that coverage)
+  expect_true(all(r$pairs$adj.conf.low <= r$pairs$conf.low & r$pairs$adj.conf.high >= r$pairs$conf.high))
+  rope <- vapply(seq_len(ncol(D)), function(j) as.numeric(bayestestR::rope(D[, j], range = c(-0.5, 0.5), ci = 1)$ROPE_Percentage), 0)
+  expect_equal(r$pairs$p.rope, rope, tolerance = 1e-12)
+  expect_true("group" %in% names(r$means))
+  expect_false("group" %in% names(q(predictmeans(fit, "period", pairwise = TRUE))$means))
+  expect_identical(r$settings$adjust, "simultaneous (Besag et al. 1995)")
+})
+
+test_that("contrastmeans() of a Bayesian fit; joint tests and other functions refuse it", {
+  skip_on_cran()
+  fit <- brms_fit()
+  L <- rbind(`1 vs rest` = c(1, -1/3, -1/3, -1/3), `2 vs 4` = c(0, 1, 0, -1))
+  cm <- q(contrastmeans(fit, "period", ctrmatrix = L))
+  M <- attr(q(predictmeans(fit, "period")), "draws")$means
+  expect_equal(cm$contrasts$estimate, unname(apply(M %*% t(L), 2, stats::median)), tolerance = 1e-12)
+  expect_equal(cm$contrasts$contrast, rownames(L))
+  expect_error(contrastmeans(fit, "period", ctrmatrix = L, joint = TRUE), "Joint F tests do not apply")
+  for (f in list(function(m) pm_joint(m, "period"),
+                 function(m) permmodels(m, nperm = 5), function(m) CookD(m),
+                 function(m) bootmodels(m, nsim = 5))) {
+    expect_error(f(fit), "not available for Bayesian fits")
+  }
+  expect_error(q(predictmeans(fit, "period", permlist = list())), "do not apply to a Bayesian fit")
+})
+
+test_that("a flat-prior fit with many observations agrees with lm (check of sense)", {
+  skip_on_cran()
+  skip_if_not_installed("rstanarm")
+  set.seed(4)
+  d <- data.frame(A = factor(rep(c("a", "b", "c"), each = 200)))
+  d$y <- c(1, 1.5, 3)[d$A] + stats::rnorm(600)
+  fb <- q(rstanarm::stan_glm(y ~ A, data = d, prior = NULL, prior_intercept = NULL, prior_aux = NULL, chains = 2,
+                             iter = 2000, refresh = 0, seed = 1))
+  rb <- q(predictmeans(fb, "A"))
+  rl <- q(predictmeans(lm(y ~ A, d), "A"))
+  expect_equal(rb$means$estimate, rl$means$estimate, tolerance = 0.1 * max(rl$means$std.error) / max(abs(rl$means$estimate)))
+  expect_equal(rb$means$posterior.sd, rl$means$std.error, tolerance = 0.1)
+})
+
+test_that("advice: few draws", {
+  skip_on_cran()
+  skip_if_not_installed("rstanarm")
+  fit <- q(rstanarm::stan_glm(weight ~ group, data = PlantGrowth, chains = 1, iter = 600, refresh = 0, seed = 1))
+  expect_true("posterior_few_draws" %in% advice(q(predictmeans(fit, "group")))$id)
+})
+
+test_that("varcomp() and R2_model() from the draws (D4): brms VarCorr(), lmer as a check of sense", {
+  skip_on_cran()
+  fit <- brms_fit()
+  v <- varcomp(fit)
+  vc <- brms::VarCorr(fit)$herd$sd
+  # (a quantile interpolates between two draws, so that of sd^2 and the square of that of sd differ slightly)
+  expect_equal(v[["2.5 %"]], unname(vc[, "Q2.5"]^2), tolerance = 1e-6)
+  expect_equal(v[["97.5 %"]], unname(vc[, "Q97.5"]^2), tolerance = 1e-6)
+  expect_identical(rownames(v), "herd.(Intercept)")
+  expect_error(varcomp(fit, test = TRUE), "do not apply to a Bayesian fit")
+  r2 <- R2_model(fit)
+  expect_s3_class(r2, "pm_bayes_r2")
+  expect_true(all(r2$conf.low < r2$estimate & r2$estimate < r2$conf.high))
+  # by hand for one draw
+  A <- as.matrix(fit)
+  X <- stats::model.matrix(~ period, lme4::cbpp)
+  vf <- stats::var(drop(X %*% A[1, c("b_Intercept", "b_period2", "b_period3", "b_period4")]))
+  vr <- A[1, "sd_herd__Intercept"]^2
+  expect_equal(unname(attr(r2, "draws")[1, ]), c(vf, vf + vr) / (vf + vr + pi^2 / 3), tolerance = 1e-12)
+  skip_if_not_installed("rstanarm")
+  s <- q(rstanarm::stan_glmer(Reaction ~ Days + (1 | Subject), data = lme4::sleepstudy, chains = 2, iter = 1500,
+                              refresh = 0, seed = 1))
+  vb <- varcomp(s)
+  vl <- varcomp(lme4::lmer(Reaction ~ Days + (1 | Subject), lme4::sleepstudy), ci = FALSE)
+  expect_identical(rownames(vb), rownames(vl))
+  expect_equal(vb$vcov, vl$vcov, tolerance = 0.25)                  # (weak priors, 18 subjects)
+  expect_equal(R2_model(s)$estimate, as.numeric(unclass(R2_model(lme4::lmer(Reaction ~ Days + (1 | Subject),
+                                                                        lme4::sleepstudy), method = "nakagawa"))),
+               tolerance = 0.05)
+})
+
+test_that("pm_check() and residplot() of a Bayesian fit: convergence of the draws, trace and density plots (D5)", {
+  skip_on_cran()
+  skip_if_not_installed("posterior")
+  fit <- brms_fit()
+  ch <- pm_check(fit)
+  s <- posterior::summarise_draws(posterior::as_draws_array(as.array(fit)[, , c("b_Intercept", "b_period2", "b_period3",
+                                                                                 "b_period4")]), "rhat", "ess_bulk")
+  expect_match(ch$result[ch$check == "Convergence (Rhat)"], format(round(max(s$rhat), 3)), fixed = TRUE)
+  expect_match(ch$result[ch$check == "Effective sample size"], paste("bulk", round(min(s$ess_bulk))), fixed = TRUE)
+  expect_identical(attr(ch, "n"), nrow(lme4::cbpp))
+  p <- residplot(fit, plot = FALSE)
+  expect_length(p, 2)
+  expect_identical(levels(p[[1]]$data$parameter), c("(Intercept)", "period2", "period3", "period4"))
+  r <- q(predictmeans(fit, "period", pairwise = TRUE))
+  for (tp in c("means", "pairs", "draws")) expect_s3_class(ggplot2::autoplot(r, type = tp), "ggplot")
+  expect_s3_class(ggplot2::autoplot(r, type = "draws", what = "pairs"), "ggplot")
+})
+
+## D6: brms Weibull fits of the lung data (dev/bayes/make-test-fits.R): ecog 0-2, censoring cens = status == 1
+lung_bayes <- function() {
+  l <- survival::lung
+  l <- l[stats::complete.cases(l[, c("time", "status", "ph.ecog", "sex", "age", "inst")]) & l$ph.ecog < 3, ]
+  data.frame(time = l$time, status = l$status, ecog = factor(l$ph.ecog), sex = factor(l$sex), age = l$age,
+             inst = factor(l$inst))
+}
+
+test_that("Weibull (brms): time and hazard ratios per draw agree with survreg (flat priors, D6)", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  w0 <- readRDS(test_path("_data", "brms-weibull.rds"))
+  r <- q(predictmeans(w0, "ecog", pairwise = TRUE))
+  expect_match(r$settings$back_transform$estimate, "mean survival time")
+  expect_true(all(c("time.ratio", "hazard.ratio") %in% names(r$pairs)))
+  sr <- survival::survreg(survival::Surv(time, status) ~ ecog + sex + age, data = lung_bayes(), dist = "weibull")
+  ps <- q(predictmeans(sr, "ecog", pairwise = TRUE))$pairs
+  expect_equal(r$pairs$estimate, ps$estimate, tolerance = 0.05)                 # log time ratios
+  expect_equal(r$pairs$posterior.sd, ps$std.error, tolerance = 0.1)
+  expect_equal(r$pairs$hazard.ratio, exp(-ps$estimate / sr$scale), tolerance = 0.05)
+  # the hazard ratio of each draw: exp(-shape x difference)
+  A <- as.matrix(w0)
+  d1 <- -A[, "b_ecog1"]                                                         # level 0 - level 1
+  expect_equal(r$pairs$hazard.ratio[1], stats::median(exp(-A[, "shape"] * d1)), tolerance = 1e-12)
+})
+
+test_that("survmeans() of brms Weibull fits: S(t) and medians per draw; marginal curves (integrate()) (D6)", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  w0 <- readRDS(test_path("_data", "brms-weibull.rds"))
+  sm <- q(survmeans(w0, "ecog", at = list(sex = "2"), times = c(0, 200, 400)))
+  A <- as.matrix(w0)
+  age <- mean(lung_bayes()$age)
+  eta <- A[, "b_Intercept"] + A[, "b_sex2"] + A[, "b_age"] * age                # ecog 0, sex 2
+  k <- A[, "shape"]
+  lam <- exp(eta) / gamma(1 + 1 / k)
+  expect_equal(sm$medians$median[1], stats::median(lam * log(2)^(1 / k)), tolerance = 1e-10)
+  expect_equal(sm$curves$surv[sm$curves$ecog == "0" & sm$curves$time == 200],
+               stats::median(exp(-(200 / lam)^k)), tolerance = 1e-10)
+  # close to survreg's curve and median (flat priors)
+  sr <- survival::survreg(survival::Surv(time, status) ~ ecog + sex + age, data = lung_bayes(), dist = "weibull")
+  ss <- q(survmeans(sr, "ecog", at = list(sex = "2"), times = c(0, 200, 400)))
+  expect_equal(sm$curves$surv, ss$curves$surv, tolerance = 0.03)
+  expect_equal(sm$medians$median, ss$medians$median, tolerance = 0.05)
+  expect_error(survmeans(sr, "ecog", marginal = TRUE), "for Bayesian fits")
+  expect_error(survmeans(w0, "ecog", marginal = TRUE), "needs random effects")
+  # with a random institution effect: the marginal curve of each draw is the integral over it
+  w1 <- readRDS(test_path("_data", "brms-weibull-inst.rds"))
+  mg <- q(survmeans(w1, "ecog", at = list(sex = "2"), times = c(0, 300), marginal = TRUE))
+  B <- as.matrix(w1)
+  e1 <- B[, "b_Intercept"] + B[, "b_sex2"] + B[, "b_age"] * age
+  k1 <- B[, "shape"]
+  su <- B[, "sd_inst__Intercept"]
+  # (on the standard normal scale: some draws have an SD near 0, whose narrow density integrate() misses on the raw one)
+  Sm <- vapply(seq_along(e1), function(i) stats::integrate(function(z) exp(-(300 * gamma(1 + 1 / k1[i]) /
+                                                                               exp(e1[i] + su[i] * z))^k1[i]) *
+                                                              stats::dnorm(z), -12, 12, rel.tol = 1e-12)$value, 0)
+  expect_equal(mg$curves$surv[mg$curves$ecog == "0" & mg$curves$time == 300], stats::median(Sm), tolerance = 1e-7)
+  expect_true(mg$settings$marginal)
+  cd <- q(survmeans(w1, "ecog", at = list(sex = "2"), times = c(0, 300)))
+  expect_match(cd$settings$method, "typical cluster")
+  expect_s3_class(ggplot2::autoplot(mg), "ggplot")
+})
+
+## Rule no. 1 review of the Bayesian block (2026-12-01): each finding's failing case
+test_that("review: nested rstanarm effects, rows used, fit-time predvars, transformed responses (findings 1-3, 6)", {
+  skip_on_cran()
+  skip_if_not_installed("rstanarm")
+  set.seed(2)
+  d <- data.frame(g1 = factor(rep(1:6, each = 20)), g2 = factor(rep(1:4, 30)), A = factor(rep(c("a", "b"), 60)),
+                  x = stats::runif(120, 0, 10))
+  u1 <- stats::rnorm(6)
+  u2 <- stats::rnorm(24, 0, 1.2)
+  d$cnt <- stats::rpois(120, exp(0.5 + 0.3 * (d$A == "b") + u1[d$g1] + u2[as.integer(interaction(d$g1, d$g2))]))
+  f1 <- q(rstanarm::stan_glmer(cnt ~ A + (1 | g1/g2), data = d, family = stats::poisson, chains = 2, iter = 1000,
+                               refresh = 0, seed = 1))
+  vl <- varcomp(q(lme4::glmer(cnt ~ A + (1 | g1/g2), d, family = stats::poisson)), ci = FALSE)
+  expect_identical(rownames(varcomp(f1)), rownames(vl))
+  expect_equal(pm_bayes_var(pm_bayes_wrap(f1))$re, unname(rowSums(as.matrix(f1, regex_pars = "^Sigma"))))
+  # rows with a missing response are not the fit's; scale() as the fit computed it (all rows, as lm)
+  d$y <- 2 + (d$A == "b") + 0.3 * d$x + stats::rnorm(120)
+  d$y[d$x > 7] <- NA
+  fit_flat <- function(f) q(rstanarm::stan_glm(f, data = d, chains = 2, iter = 2000, refresh = 0, seed = 1,
+                                                prior = NULL, prior_intercept = NULL))
+  f2 <- fit_flat(y ~ A + x)
+  expect_identical(nrow(pm_bayes_wrap(f2)$data), sum(!is.na(d$y)))
+  for (f in list(y ~ A + x, y ~ A + scale(x), y ~ A + poly(x, 2))) {
+    rb <- q(predictmeans(fit_flat(f), "A"))$means
+    rl <- q(predictmeans(lm(f, d), "A"))$means
+    expect_equal(rb$estimate, rl$estimate, tolerance = 0.05)
+  }
+  expect_s3_class(R2_model(fit_flat(y ~ A + log(x))), "pm_bayes_r2")
+  # a log response: detected, back-transformed and labelled as the median of the original scale
+  d$z <- exp(d$y / 3)
+  f4 <- q(rstanarm::stan_glmer(log(z) ~ A + (1 | g1), data = d, chains = 2, iter = 1000, refresh = 0, seed = 1))
+  expect_message(r4 <- predictmeans(f4, "A"), "The response is log\\(z\\)")
+  expect_match(r4$settings$back_transform$estimate, "median of the original scale")
+  expect_match(q(predictmeans(f4, "A", bias_adjust = TRUE))$settings$back_transform$estimate, "the mean")
+})
+
+test_that("review: refused families and structures, plot labels, ratios only on the exp scale (findings 4, 5, 9-11)", {
+  skip_on_cran()
+  fit <- brms_fit()
+  zi <- fit
+  zi$family <- zi$formula$family <- brms::zero_inflated_binomial()
+  expect_error(predictmeans(zi, "period"), "is not one of them")
+  nl <- fit
+  nl$formula <- brms::bf(incidence | trials(size) ~ a * exp(b), a + b ~ 1, nl = TRUE, family = stats::binomial())
+  expect_error(predictmeans(nl, "period"), "non-linear")
+  expect_error(permlmer(fit, fit), "not available for Bayesian fits")
+  expect_error(df_term(fit, "period"), "not available for Bayesian fits")
+  w0 <- readRDS(test_path("_data", "brms-weibull.rds"))
+  r <- q(predictmeans(w0, "ecog", pairwise = TRUE))
+  p <- ggplot2::autoplot(r, type = "pairs")
+  expect_equal(sort(p$data$est), sort(r$pairs$time.ratio), tolerance = 1e-12)
+  expect_match(p$labels$x, "time ratio")
+  expect_match(ggplot2::autoplot(r, type = "draws", what = "pairs")$labels$x, "time ratio")
+  ri <- q(predictmeans(w0, "ecog", pairwise = TRUE, trans = I))
+  expect_false(any(c("time.ratio", "hazard.ratio") %in% names(ri$pairs)))
+})
+
+test_that("review: population means are fast and exact for wide random effects (finding 7)", {
+  set.seed(3)
+  M <- matrix(stats::rnorm(8000, -2, 1), 2000)
+  el <- system.time(P <- pm_bayes_popmean(stats::plogis, M, rep(16, 2000)))[["elapsed"]]
+  expect_lt(el, 10)
+  ref <- vapply(1:5, function(i) stats::integrate(function(z) stats::plogis(M[i, 2] + 4 * z) * stats::dnorm(z), -12, 12,
+                                                  rel.tol = 1e-12)$value, 0)
+  expect_equal(P[1:5, 2], ref, tolerance = 1e-10)
+})
+
+test_that("review: R2 and survival curves carry the advice on the draws (finding 12)", {
+  skip_on_cran()
+  skip_if_not_installed("rstanarm")
+  fit <- q(rstanarm::stan_glm(weight ~ group, data = PlantGrowth, chains = 1, iter = 600, refresh = 0, seed = 1))
+  expect_true("posterior_few_draws" %in% advice(R2_model(fit))$id)
+})
+
+test_that("covariatemeans() and pm_slopes() of a Bayesian fit equal emmeans' and emtrends' draws", {
+  skip_on_cran()
+  skip_if_not_installed("rstanarm")
+  skip_if_not_installed("emmeans")
+  skip_if_not_installed("coda")
+  set.seed(5)
+  d <- data.frame(A = factor(rep(c("a", "b", "c"), 40)), x = stats::runif(120, 0, 4), g = factor(rep(1:8, 15)))
+  d$cnt <- stats::rpois(120, exp(0.2 + 0.3 * as.numeric(d$A) + (0.1 + 0.15 * (d$A == "c")) * d$x +
+                                   stats::rnorm(8, 0, 0.3)[d$g]))
+  f <- q(rstanarm::stan_glmer(cnt ~ A * x + (1 | g), data = d, family = stats::poisson, chains = 2, iter = 1000,
+                              refresh = 0, seed = 1))
+  cm <- q(covariatemeans(f, "A", covariate = "x", at = list(x = c(1, 3))))
+  E <- as.matrix(coda::as.mcmc(emmeans::emmeans(f, ~ A | x, at = list(x = c(1, 3)), data = d)))
+  expect_equal(sort(cm$means$estimate), sort(unname(apply(E, 2, stats::median))), tolerance = 1e-12)
+  expect_equal(cm$means$response, exp(cm$means$estimate), tolerance = 1e-6)
+  expect_identical(cm$settings$inference, "Bayesian")
+  # the difference of two curves: the draws of their difference; a simultaneous band holds jointly
+  cd <- q(covariatemeans(f, "A", covariate = "x", contr = c("c", "a"), at = list(x = c(0, 2, 4)),
+                         band = "simultaneous"))
+  D <- attr(cd, "draws")
+  inside <- rowSums(sweep(D, 2, cd$pairs$adj.conf.low, ">=") & sweep(D, 2, cd$pairs$adj.conf.high, "<=")) == ncol(D)
+  expect_gte(mean(inside), 0.95)
+  expect_s3_class(ggplot2::autoplot(q(covariatemeans(f, "A", covariate = "x"))), "ggplot")
+  sl <- q(pm_slopes(f, "x", "A", adj = "tukey"))
+  Tr <- as.matrix(coda::as.mcmc(emmeans::emtrends(f, ~ A, var = "x", data = d)))
+  expect_equal(sl$slopes$estimate, unname(apply(Tr, 2, stats::median)), tolerance = 1e-8)
+  expect_true(all(c("pd", "adj.conf.low") %in% names(sl$pairs)))
+  expect_error(pm_joint(f, "A"), "not available for Bayesian fits")
+})

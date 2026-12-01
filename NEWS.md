@@ -435,6 +435,24 @@ shows 1.1.1 and 2.0 code side by side.
 * `residplot()` and `pm_check()` of survival fits check what applies: deviance residuals, proportional hazards
   (`cox.zph()`, a test per term and global, scaled Schoenfeld plots) for Cox models, a Cox-Snell plot for `survreg`;
   before, they tested Cox residuals for normality.
+* Bayesian fits (`brmsfit`, `stanreg`): `predictmeans()` and `contrastmeans()` summarise the posterior draws of every
+  mean, difference and contrast through the same K matrix (posterior median, posterior SD, equal-tailed credible
+  interval, probability of direction; no df, no p-values). Back-transformation per draw; `bias_adjust = TRUE`
+  averages over the random effects of each draw. With `adj`, simultaneous bands (Besag et al. 1995) and letters;
+  `equivalence` gives the posterior probability within the margins. `varcomp()`, `R2_model()` (Nakagawa, per
+  draw), `pm_check()` (Rhat, ESS, divergences) and `residplot()` (trace and density by chain) work on them;
+  `autoplot(type = "draws")` draws the posterior of each mean or difference; `covariatemeans()` (curves and their
+  differences) and `pm_slopes()` work on them too. brms Weibull, log-normal and exponential
+  models: time and hazard ratios per draw, and `survmeans()` curves (`marginal = TRUE`: averaged over the random
+  effects). `pm_draws()` is the adapter generic for other Bayesian classes. Checked against emmeans' draws,
+  bayestestR, brms and `survreg()`; new article.
+* New article "Survival analysis of a clinical study": Cox models and their checks, hazard ratios, forest plot and
+  survival curves, ties, strata and robust SEs, frailty models and `coxme()`, accelerated failure time models with
+  Cox-Snell plots, a Bayesian Weibull frailty model, and the comparison with SAS PROC PHREG and LIFEREG.
+* Every main function was run on 27 model classes (a table in the other-classes article; checked by the tests):
+  each works, or stops with a message that names the classes it handles. Fixed on the way: `pm_slopes()` of `vglm`
+  fits when VGAM is not attached, `covariatemeans()` of `coxme` fits, and `permmodels()` of an unsupported class
+  now says which classes it handles.
 * Other model classes without an adapter (e.g. `rq`, `gee`) work in `predictmeans()`,
   `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()` and `Kmatrix()` through emmeans' linear basis
   (with its df), else through the derivatives of marginaleffects' link-scale predictions when they are exactly

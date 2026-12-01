@@ -220,6 +220,12 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
             paste0(cn[cr$sub], ": ", ifelse(cr$na[cr$sub], "none (NA)", cr$over[cr$sub]), collapse = "; "))
   }
 
+  # Bayesian fits: the contrasts summarised from the draws (R/bayes.R)
+  if (pm_is_bayes(model)) {
+    if (isTRUE(joint)) stop("Joint F tests do not apply to a Bayesian fit; each contrast is summarised from its draws.",
+                            call. = FALSE)
+    return(pm_bayes_contrasts(model, rK, ctrmatrix, cr, modelterm, adj, level, equivalence))
+  }
   if (missing(permlist) && !df_user) Df <- inf$df(rK, modelterm)
 
   cm <- rK%*%mp$coef

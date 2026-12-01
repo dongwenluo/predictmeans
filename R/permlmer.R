@@ -94,6 +94,8 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
                      method=c("auto", "working", "quantile"), ...){
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("permlmer", match.call(), strict = TRUE, formals_of = formals(sys.function()))
+  pm_bayes_refuse(model0, "permlmer()")                  # (Bayesian fits: R/bayes.R)
+  pm_bayes_refuse(model1, "permlmer()")
   lmer0 <- model0
   lmer1 <- model1
 

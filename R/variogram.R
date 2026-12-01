@@ -98,6 +98,7 @@
 residvariogram <- function(model, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL, max_lag = NULL,
                            step = NULL, directions = NULL, segment = 45, lonlat = FALSE, robust = FALSE,
                            min_pairs = 20, nsim = 99, conf_level = 0.95, seed = 2026, ncore = 1, plot = TRUE) {
+  pm_bayes_refuse(model, "residvariogram()")                  # (Bayesian fits: R/bayes.R)
   grid <- !is.null(row) || !is.null(col)
   if (grid == !is.null(coords)) stop("Give either 'row' and 'col' (a row x column grid) or 'coords'.", call. = FALSE)
   if (grid && (is.null(row) || is.null(col))) stop("Give both 'row' and 'col'.", call. = FALSE)

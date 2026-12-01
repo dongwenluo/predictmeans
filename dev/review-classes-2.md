@@ -205,6 +205,10 @@ would need their own note.
 gets its expected refusals. emmeans and marginaleffects are outside references where they support the class (equal
 means and SEs to 1e-6 for linear models, the 2% mixed-model rule otherwise).
 
+Done 2026-12-01: 27 classes x 15 functions (`tests/testthat/helper-conformance.R`), emmeans references for 21
+classes; the matrix found three faults, fixed (vglm slopes without VGAM attached, coxme curves, the permmodels
+refusal message). The table is in the other-classes article.
+
 ## 3. Order and cost
 
 | Step | What | Size | Prerequisite |

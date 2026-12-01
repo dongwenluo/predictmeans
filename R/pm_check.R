@@ -101,6 +101,7 @@ pm_id_count <- function(id) if (isTRUE(id)) 3L else if (isFALSE(id) || is.null(i
 
 #' @export
 pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL) {
+  if (inherits(model, pm_bayes_classes)) return(pm_bayes_check(pm_bayes_wrap(model), plot))   # (R/bayes.R)
   # the spatial check needs the data of the call's model (a semireg fit keeps them)
   vario <- if (!is.null(row) || !is.null(col) || !is.null(coords)) {
     residvariogram(model, row = row, col = col, coords = coords, by = by, data = data, plot = FALSE)

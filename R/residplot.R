@@ -91,6 +91,7 @@ NULL
 #' @export
 residplot <- function(model, group = "none", re_level = 1, slope = FALSE, id = 3, interactive = FALSE, plot = TRUE,
                       dense = c("auto", "points", "bins"), ...) {
+  if (inherits(model, pm_bayes_classes)) return(pm_bayes_trace(pm_bayes_wrap(model), plot))   # (R/bayes.R)
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("residplot", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   model <- pm_fit(model)

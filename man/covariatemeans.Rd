@@ -190,6 +190,16 @@ ratios of overall means only when \eqn{\pi} is the same. A message says so and \
 means and their ratios.
 }
 
+\section{Bayesian fits}{
+
+For \code{brmsfit} and \code{stanreg} fits (see \code{\link{pm_draws}}) each point of a curve, and with
+\code{contr} each difference, is summarised from the posterior draws: posterior median, posterior SD and
+equal-tailed pointwise interval (with \code{band = "simultaneous"} the Besag et al. (1995) band over the covariate
+values), and the probability of direction of the differences; the back-transformation is applied to each draw.
+There is no test of equal curves (no F test), and \code{df_method}, \code{vcov_adjust} and \code{mean_type} do not
+apply; the draws are in \code{attr(, "draws")}.
+}
+
 \examples{
   library(predictmeans)
   data(Oats, package="nlme")
