@@ -206,7 +206,7 @@ pm_sim_crit <- function(D, C, level, nsim = 10000, df = Inf, draws = FALSE) {
   tdist <- any(is.finite(df[ok]))
   if (!any(ok)) {
     cr <- if (tdist) stats::qt(1 - level/2, df) else stats::qnorm(1 - level/2)
-    return(if (draws) list(crit = cr, M = NULL, tdist = tdist) else cr)
+    return(if (draws) list(crit = cr, M = NULL, tdist = tdist, n = 0L) else cr)
   }
   e <- eigen(C, symmetric = TRUE)
   A <- e$vectors * rep(sqrt(pmax(e$values, 0)), each = nrow(e$vectors))   # columns scaled
@@ -231,5 +231,10 @@ pm_sim_crit <- function(D, C, level, nsim = 10000, df = Inf, draws = FALSE) {
     }
   })
   cr <- if (!tdist) as.numeric(stats::quantile(M, 1 - level)) else stats::qt(as.numeric(stats::quantile(M, 1 - level)), df)
-  if (draws) list(crit = cr, M = M, tdist = tdist) else cr
+  # (n: the number of points the maximum is taken over, those with a positive SE)
+  if (draws) list(crit = cr, M = M, tdist = tdist, n = sum(ok)) else cr
 }
+
+## Several independent tests of one question, one per trial (residvariogram(by =)):
+## Holm's adjustment, so that a caution on any trial keeps the familywise level.
+pm_adjust_trials <- function(p) stats::p.adjust(p, method = "holm")

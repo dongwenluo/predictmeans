@@ -75,7 +75,7 @@ pm_vc_terms <- function(model) {
     }
     hit <- if (length(cand)) cand[1] else NA_integer_
     if (!is.na(hit)) used[hit] <- TRUE
-    npar <- if (tmb) as.numeric(fit$modelInfo$reStruc$condReStruc[[j]]$blockNumTheta) else
+    npar <- if (tmb) pm_tmb_ntheta(fit$modelInfo$reStruc$condReStruc[[j]]) else
       length(tm$comps)*(length(tm$comps) + 1)/2
     terms[[j]] <- list(group = vc_names[j], comps = tm$comps, k = length(tm$comps), code = codes[j], npar = npar,
                        smooth = tm$group %in% blocks && length(tm$comps) == 1,
@@ -119,6 +119,14 @@ pm_vc_hypotheses <- function(model) {
     with_struct <- function(s) paste0(s, "(", pm_vc_dp(ft$lhs), " | ", ft$group, ")")
     lab_drop <- paste("drop", ft$text)
     code <- tm$code
+    # a supplied covariance: propto() estimates one multiplier (row as
+    # pm_tmb_varcomp() names it; dropping the term puts it on its boundary, a
+    # 50:50 mixture), equalto() nothing to test
+    if (isTRUE(unname(code) == "propto")) {
+      add(paste0(g, ".scale"), lab_drop, "drop", 1, drop_it)
+      next
+    }
+    if (isTRUE(unname(code) == "equalto")) next
     if (k == 1) {                           # one variance: the term dropped
       add(paste(g, tm$comps, sep = "."), lab_drop, "drop", 1, drop_it)
       next
@@ -198,7 +206,7 @@ pm_vc_replace_fun <- function(i, new) {
 ## leave out). Returns the fit: merMod, glmmTMB, or lm/glm when no random
 ## term is left (an lm wrapped to give the REML log-likelihood of a REML fit).
 pm_vc_refit <- function(model, info, txt, drop_block = NULL, whole = FALSE) {
-  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+  quiet <- pm_quiet
   if (info$engine == "semireg") return(pm_sr_refit(model, drop = drop_block, random = txt, whole = whole))
   fit <- info$fit
   f <- info$formula
@@ -242,6 +250,11 @@ pm_vc_test <- function(model, rows = NULL, method = c("auto", "mixture", "bootst
   if (is.null(pm_vc_engine(model))) {
     stop("Tests of variance components are available for lmer, glmer, glmmTMB and semireg fits.", call. = FALSE)
   }
+  # the glmmTMB fit inside a semireg_tmb() result: its call holds placeholders for the smooths (doFit = FALSE),
+  # so a refit from it is another model
+  if (inherits(model, "glmmTMB") && isFALSE(stats::getCall(model)$doFit))
+    stop("This is the glmmTMB fit inside a semireg_tmb() result: test its variances on the result itself, ",
+         "varcomp(fit, test = TRUE) or anova(fit).", call. = FALSE)
   hyp <- pm_vc_hypotheses(model)
   info <- attr(hyp, "info")
   if (!is.null(rows)) hyp <- hyp[vapply(hyp, function(h) h$row %in% rows, logical(1))]
@@ -291,6 +304,8 @@ pm_vc_test <- function(model, rows = NULL, method = c("auto", "mixture", "bootst
 ##              rejected 7% in a crossed design and 0.5-4% for deviation curves
 ##              of s(x, f1*f2), where the mixture gave 5% and 0-2%; alone it
 ##              rejected 4.3%, the mixture 2-3% (dev/sim-vc-test.R)
+##   drop_set   several variances (blocks of one smooth) at once: binomial(k, 1/2)
+##              weights of chi2(0..k) (anova.semireg(joint = ))
 ##   reduce     a slope of a k-component term: 0.5 chi2(k-1) + 0.5 chi2(k)
 ##   drop_term  a whole multi-parameter term: chi2(npar), conservative (SAS
 ##              also reports a plain chi-square here)
@@ -321,7 +336,8 @@ pm_vc_pvalues <- function(tab, info, method = "auto", nsim = 10000L, seed = 2026
     np <- tab$npar[i]
     if (is.na(x) || k == "none") next
     j <- tab$term[i]
-    smooth <- !is.na(j) && isTRUE(info$terms[[j]]$smooth)
+    # (a smooth block or a propto() term: its "levels" are not those of a grouping factor)
+    smooth <- !is.na(j) && (isTRUE(info$terms[[j]]$smooth) || isTRUE(unname(info$terms[[j]]$code) == "propto"))
     nl <- if (!is.na(j) && !is.null(re_all)) re_all[[j]]$nl else NA
     notes <- c(if (!smooth && !is.na(nl) && nl < 6) sprintf("%d levels: asymptotic reference", nl),
                if (binary && !smooth && !is.na(nl) && nobs/nl < 5) "binary data, small clusters (Laplace)")
@@ -334,6 +350,12 @@ pm_vc_pvalues <- function(tab, info, method = "auto", nsim = 10000L, seed = 2026
     } else if (k == "drop") {
       tab$p.value[i] <- mix(x, 0, 1)
       tab$test[i] <- "0.5 chi2(0) + 0.5 chi2(1)"
+    } else if (k == "drop_set") {
+      # np variances of one smooth on the boundary together: binomial(np, 1/2)
+      # weights of chi2(0..np), exact for orthogonal blocks, conservative here
+      # (dev/sim-semireg-joint.R)
+      tab$p.value[i] <- sum(stats::dbinom(0:np, np, 0.5) * vapply(0:np, function(d) pchi(x, d), 0))
+      tab$test[i] <- sprintf("binomial mixture of chi2(0..%d)", np)
     } else if (k == "reduce") {
       tab$p.value[i] <- mix(x, np - 1, np)
       tab$test[i] <- sprintf("0.5 chi2(%d) + 0.5 chi2(%d)", np - 1, np)
@@ -408,87 +430,98 @@ pm_rlrt_null <- function(X, Z, w = NULL, nsim = 10000L, seed = 2026L, ngrid = 20
 ## Simulation from a fit and the log-likelihood of a fit of the same model
 ## to a new response: list(sim = function() y, ll = function(y) logLik).
 pm_vc_boot_parts <- function(m) {
-  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
-  if (is.list(m) && !is.null(m$semer)) {
-    tmbf <- m$tmbf
-    m <- m$semer
-  } else tmbf <- NULL
-  if (inherits(m, "merMod")) {
-    X <- lme4::getME(m, "X")
-    Z <- lme4::getME(m, "Z")
-    Lam <- lme4::getME(m, "Lambda")
-    off <- lme4::getME(m, "offset")
-    w <- stats::weights(m)
-    fam <- stats::family(m)
-    s <- stats::sigma(m)
-    eta0 <- drop(X %*% lme4::fixef(m)) + off
-    if (!fam$family %in% c("gaussian", "binomial", "poisson")) {
-      stop("The parametric bootstrap is for gaussian, binomial and Poisson lme4 fits.", call. = FALSE)
-    }
-    sim <- function() {
-      eta <- eta0 + drop(as.matrix(Z %*% (Lam %*% stats::rnorm(ncol(Z)))))
-      switch(fam$family,
-             gaussian = eta + s*stats::rnorm(length(eta))/sqrt(w),
-             binomial = stats::rbinom(length(eta), size = w, prob = fam$linkinv(eta))/w,
-             poisson = stats::rpois(length(eta), fam$linkinv(eta)))
-    }
-    # binomial with trials > 1: refit() needs cbind(successes, failures) (a
-    # proportion would lose the weights)
-    resp <- if (fam$family == "binomial" && any(w != 1)) function(y) cbind(round(y*w), round(w - y*w)) else
-      function(y) y
-    return(list(sim = sim, ll = function(y) as.numeric(stats::logLik(quiet(lme4::refit(m, newresp = resp(y)))))))
-  }
-  if (inherits(m, "glmmTMB")) {
-    if (is.null(tmbf)) {
-      cl <- stats::getCall(m)
-      cl$doFit <- FALSE
-      tmbf <- eval(cl, pm_fit_env(m))
-    }
-    par <- m$obj$env$last.par.best
-    # an own TMB object (the fit's would be changed in place): for each new
-    # response it is re-recorded with the data (retape()) and optimised from
-    # glmmTMB's default start, as fitTMB() does (equal to fitTMB(); 5 times
-    # faster; from the fitted values the optimiser could stop at a worse
-    # optimum)
-    obj <- quiet(glmmTMB::fitTMB(tmbf, doOptim = FALSE))
-    p0 <- obj$par
-    return(list(sim = function() m$obj$simulate(par = par)$yobs,
-                ll = function(y) {
-                  obj$env$data$yobs <- y
-                  quiet(obj$retape())
-                  -quiet(stats::nlminb(p0, obj$fn, obj$gr, control = list(eval.max = 1000, iter.max = 1000)))$objective
-                }))
-  }
-  if (inherits(m, "pm_lm_reml")) {
-    f0 <- m$fit
-    X <- stats::model.matrix(f0)
-    w <- if (is.null(stats::weights(f0))) rep(1, nrow(X)) else stats::weights(f0)
-    mu <- stats::fitted(f0)
-    s <- stats::sigma(f0)
-    reml <- isTRUE(attr(m, "REML"))
-    return(list(sim = function() mu + s*stats::rnorm(length(mu))/sqrt(w),
-                ll = function(y) {
-                  f <- stats::lm.wfit(X, y, w)
-                  class(f) <- "lm"
-                  as.numeric(stats::logLik(f, REML = reml))
-                }))
-  }
-  if (inherits(m, "glm")) {
-    X <- stats::model.matrix(m)
-    w <- stats::weights(m, type = "prior")
-    off <- if (is.null(m$offset)) rep(0, nrow(X)) else m$offset
-    fam <- stats::family(m)
-    mu <- stats::fitted(m)
-    if (!fam$family %in% c("binomial", "poisson")) stop("The parametric bootstrap is for binomial and Poisson glm.",
-                                                       call. = FALSE)
-    return(list(sim = function() if (fam$family == "binomial") stats::rbinom(length(mu), w, mu)/w else
-      stats::rpois(length(mu), mu),
-      ll = function(y) {
-        f <- quiet(stats::glm.fit(X, y, weights = w, offset = off, family = fam))
-        f$rank - f$aic/2
-      }))
-  }
+  # a semireg fit (or its refit): the fitted engine object, and for glmmTMB the structure it was built from
+  if (is.list(m) && !is.null(m$semer)) return(pm_vc_boot_parts_fit(m$semer, m$tmbf))
+  pm_vc_boot_parts_fit(m, NULL)
+}
+
+## The same by class of the fit; 'tmbf' is glmmTMB's structure (doFit = FALSE) when known.
+pm_vc_boot_parts_fit <- function(m, tmbf) UseMethod("pm_vc_boot_parts_fit")
+#' @exportS3Method NULL
+pm_vc_boot_parts_fit.default <- function(m, tmbf) {
   stop("The parametric bootstrap is not available for this model.", call. = FALSE)
+}
+#' @exportS3Method NULL
+pm_vc_boot_parts_fit.merMod <- function(m, tmbf) {
+  quiet <- pm_quiet
+  X <- lme4::getME(m, "X")
+  Z <- lme4::getME(m, "Z")
+  Lam <- lme4::getME(m, "Lambda")
+  off <- lme4::getME(m, "offset")
+  w <- stats::weights(m)
+  fam <- stats::family(m)
+  s <- stats::sigma(m)
+  eta0 <- drop(X %*% lme4::fixef(m)) + off
+  if (!fam$family %in% c("gaussian", "binomial", "poisson")) {
+    stop("The parametric bootstrap is for gaussian, binomial and Poisson lme4 fits.", call. = FALSE)
+  }
+  sim <- function() {
+    eta <- eta0 + drop(as.matrix(Z %*% (Lam %*% stats::rnorm(ncol(Z)))))
+    switch(fam$family,
+           gaussian = eta + s*stats::rnorm(length(eta))/sqrt(w),
+           binomial = stats::rbinom(length(eta), size = w, prob = fam$linkinv(eta))/w,
+           poisson = stats::rpois(length(eta), fam$linkinv(eta)))
+  }
+  # binomial with trials > 1: refit() needs cbind(successes, failures) (a
+  # proportion would lose the weights)
+  resp <- if (fam$family == "binomial" && any(w != 1)) function(y) cbind(round(y*w), round(w - y*w)) else
+    function(y) y
+  return(list(sim = sim, ll = function(y) as.numeric(stats::logLik(quiet(pm_mer_refit(m, resp(y)))))))
+}
+#' @exportS3Method NULL
+pm_vc_boot_parts_fit.glmmTMB <- function(m, tmbf) {
+  quiet <- pm_quiet
+  if (is.null(tmbf)) {
+    cl <- stats::getCall(m)
+    cl$doFit <- FALSE
+    tmbf <- eval(cl, pm_fit_env(m))
+  }
+  par <- m$obj$env$last.par.best
+  # an own TMB object (the fit's would be changed in place): for each new
+  # response it is re-recorded with the data (retape()) and optimised from
+  # glmmTMB's default start, as fitTMB() does (equal to fitTMB(); 5 times
+  # faster; from the fitted values the optimiser could stop at a worse
+  # optimum)
+  obj <- quiet(glmmTMB::fitTMB(tmbf, doOptim = FALSE))
+  p0 <- obj$par
+  return(list(sim = function() m$obj$simulate(par = par)$yobs,
+              ll = function(y) {
+                obj$env$data$yobs <- y
+                quiet(obj$retape())
+                -quiet(stats::nlminb(p0, obj$fn, obj$gr, control = list(eval.max = 1000, iter.max = 1000)))$objective
+              }))
+}
+#' @exportS3Method NULL
+pm_vc_boot_parts_fit.pm_lm_reml <- function(m, tmbf) {
+  f0 <- m$fit
+  X <- stats::model.matrix(f0)
+  w <- if (is.null(stats::weights(f0))) rep(1, nrow(X)) else stats::weights(f0)
+  mu <- stats::fitted(f0)
+  s <- stats::sigma(f0)
+  reml <- isTRUE(attr(m, "REML"))
+  return(list(sim = function() mu + s*stats::rnorm(length(mu))/sqrt(w),
+              ll = function(y) {
+                f <- stats::lm.wfit(X, y, w)
+                class(f) <- "lm"
+                as.numeric(stats::logLik(f, REML = reml))
+              }))
+}
+#' @exportS3Method NULL
+pm_vc_boot_parts_fit.glm <- function(m, tmbf) {
+  quiet <- pm_quiet
+  X <- stats::model.matrix(m)
+  w <- stats::weights(m, type = "prior")
+  off <- if (is.null(m$offset)) rep(0, nrow(X)) else m$offset
+  fam <- stats::family(m)
+  mu <- stats::fitted(m)
+  if (!fam$family %in% c("binomial", "poisson")) stop("The parametric bootstrap is for binomial and Poisson glm.",
+                                                     call. = FALSE)
+  return(list(sim = function() if (fam$family == "binomial") stats::rbinom(length(mu), w, mu)/w else
+    stats::rpois(length(mu), mu),
+    ll = function(y) {
+      f <- quiet(stats::glm.fit(X, y, weights = w, offset = off, family = fam))
+      f$rank - f$aic/2
+    }))
 }
 
 ## Parametric bootstrap p-values of the variance-component tests. Draw i
@@ -516,7 +549,10 @@ pm_vc_boot <- function(model, info, tab, cache, nboot = 999L, ncore = 1L, seed =
     rows <- which(tab$key == key)
     obs <- tab$LRT[rows[1]]
     red <- tryCatch(pm_vc_boot_parts(cache[[key]]$fit), error = function(e) NULL)
-    if (is.null(red)) next
+    if (is.null(red)) {
+      tab$note[rows] <- "not bootstrapped: the reduced model cannot be simulated"
+      next
+    }
     one <- function(i) {
       set.seed(seeds[i])
       y <- red$sim()

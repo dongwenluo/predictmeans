@@ -144,10 +144,11 @@ pm_perm_exact <- function(exact, perms) {
 ## the +1 terms when 'exact' is TRUE (all permutations enumerated).
 ## Simulated statistics that are NA are left out; an NA observed statistic
 ## gives an NA p-value.
-pm_perm_p <- function(obs, sims, exact = FALSE, digits = 6) {
+pm_perm_p <- function(obs, sims, exact = FALSE, digits = 6, rel_tol = NULL) {
   sims <- matrix(sims, nrow = length(obs))
   ok <- !is.na(sims)
-  ge <- round(sims, digits) >= round(obs, digits)
+  # ties: equal to 'digits'; or, for statistics from iterative refits (clmm), within a relative 'rel_tol'
+  ge <- if (is.null(rel_tol)) round(sims, digits) >= round(obs, digits) else sims >= obs * (1 - rel_tol) - 1e-10
   ge[!ok] <- FALSE
   p <- (rowSums(ge) + !exact) / (rowSums(ok) + !exact)
   p[is.na(obs)] <- NA
@@ -281,6 +282,14 @@ pm_perm_vcov_adjust <- function(model, permlist, vcov_adjust, vcov_adjust_defaul
 ## 1b; raw permutation of a GLM response tests only the global null, and is
 ## not available for GLMMs).
 pm_perm_auto_method <- function(model) {
+  if (inherits(model, "clmm")) return("raw")                    # (clmm: whole clusters, R/perm-clmm.R)
+  fl <- vapply(class(model), function(k) !is.null(utils::getS3method("pm_fl_design", k, optional = TRUE,
+                                                                     envir = asNamespace("predictmeans"))), NA)
+  # (aov with Error() and semireg fits have their own messages and routes)
+  if (!any(fl) && !inherits(model, c("semireg", "aovlist"))) {
+    stop("permmodels() handles lm, aov, glm, gls, lme, lmer, glmer, glmmTMB, gam, semireg and clmm models, not ",
+         class(model)[1], " models.", call. = FALSE)
+  }
   "freedman-lane"
 }
 
@@ -342,7 +351,7 @@ pm_perm_family <- function(permlist, L, model, obs, ncore = 1, joint = FALSE) {
     refits <- permlist[[1]]
     Tm <- pm_perm_tstats(refits, L)
     Lr <- pm_indep_rows(L)
-    mp <- mymodelparm(model, df = 0)
+    mp <- pm_model_parm(model, df = 0)
     Fs <- vapply(refits, function(x) pm_waldF(Lr, x$coef, x$vcov), numeric(1))
     return(list(p = pm_perm_p(obs, Tm), obs = obs, T = Tm, Fobs = pm_waldF(Lr, mp$coef, mp$vcov), F = Fs,
                 exact = FALSE))

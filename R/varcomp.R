@@ -88,6 +88,11 @@
 #' \code{gls} from the REML (ML) log-likelihood in their unconstrained \code{modelStruct} parameters (any
 #' \code{pdMat}, \code{corStruct} and \code{varFunc}), \code{glmmTMB} from \code{vcov(full = TRUE)}.
 #'
+#' Bayesian fits (\code{brmsfit}, \code{stanreg}; see \code{\link{pm_draws}}): the posterior median, posterior SD
+#' (column \code{posterior.sd}, not \code{SE}) and equal-tailed credible interval of each component, named as for
+#' \code{lmer}; the draws are in \code{attr(, "draws")}. \code{ci_method}, \code{information} and \code{test} do not
+#' apply (\code{test = TRUE} stops).
+#'
 #' Intervals of variances: Satterthwaite's chi-square interval
 #' \eqn{[\nu \hat\sigma^2/\chi^2_{\nu, 1-\alpha/2}, \nu \hat\sigma^2/\chi^2_{\nu, \alpha/2}]} with
 #' \eqn{\nu = 2 (\hat\sigma^2/SE)^2} (positive and skewed as the sampling distribution of a variance; for the
@@ -169,6 +174,11 @@ NULL
 varcomp <- function(model, ci = TRUE, conf_level = 0.95, ci_method = c("Satterthwaite", "Wald", "profile"),
                     information = c("observed", "average", "expected"), test = FALSE,
                     test_method = c("auto", "mixture", "bootstrap"), nsim = 10000, nboot = 999, ncore = 1, ...) {
+  if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: the draws, R/bayes.R)
+    if (isTRUE(test)) stop("Tests of variance components do not apply to a Bayesian fit; its posterior is summarised.",
+                           call. = FALSE)
+    return(pm_bayes_varcomp(pm_bayes_wrap(model), ci, conf_level))
+  }
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("varcomp", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   pm_conf_alpha(conf_level)                        # (checks it)
@@ -190,7 +200,7 @@ varcomp <- function(model, ci = TRUE, conf_level = 0.95, ci_method = c("Satterth
 
 ## The table of varcomp() (no tests): by model class.
 pm_varcomp_fit <- function(model, ci, level, ci_method, information) {
-  if (inherits(model, "semireg")) model <- model$semer
+  model <- pm_fit(model)
   if (ci_method == "profile" && !inherits(model, c("lmerMod", "glmerMod"))) {
     message("Profile intervals are for lmer and glmer models; Satterthwaite intervals instead.")
     ci_method <- "Satterthwaite"
@@ -205,16 +215,35 @@ pm_varcomp_fit <- function(model, ci, level, ci_method, information) {
       information <- "observed"
     }
   }
-  if (inherits(model, "lmerMod")) return(pm_vc_lmer(model, ci, level, information))
-  if (inherits(model, "glmerMod")) return(pm_vc_glmer(model, ci, level))
-  if (inherits(model, c("lme", "gls"))) return(pm_vc_nlme(model, ci, level, information))
-  if (inherits(model, "glmmTMB")) return(pm_tmb_varcomp(model, ci = ci, level = level))
-  if (inherits(model, "gam")) return(pm_vc_gam(model, ci, level))
-  if (inherits(model, "glm")) return(pm_vc_glm(model, ci, level))
-  if (inherits(model, "lm") && !inherits(model, "mlm")) return(pm_vc_lm(model, ci, level))
+  pm_vc_by_class(model, ci, level, information)
+}
+
+## The variance components of one model class (varcomp() without tests). A new
+## class adds a method; the default stops with the classes handled.
+pm_vc_by_class <- function(model, ci, level, information) UseMethod("pm_vc_by_class")
+#' @exportS3Method NULL
+pm_vc_by_class.default <- function(model, ci, level, information) {
   stop("varcomp() handles lm, aov (also with Error()), glm, gls, lme, lmer, glmer, glmmTMB, gam and semireg models.",
        call. = FALSE)
 }
+#' @exportS3Method NULL
+pm_vc_by_class.mlm <- pm_vc_by_class.default
+#' @exportS3Method NULL
+pm_vc_by_class.lmerMod <- function(model, ci, level, information) pm_vc_lmer(model, ci, level, information)
+#' @exportS3Method NULL
+pm_vc_by_class.glmerMod <- function(model, ci, level, information) pm_vc_glmer(model, ci, level)
+#' @exportS3Method NULL
+pm_vc_by_class.lme <- function(model, ci, level, information) pm_vc_nlme(model, ci, level, information)
+#' @exportS3Method NULL
+pm_vc_by_class.gls <- pm_vc_by_class.lme
+#' @exportS3Method NULL
+pm_vc_by_class.glmmTMB <- function(model, ci, level, information) pm_tmb_varcomp(model, ci = ci, level = level)
+#' @exportS3Method NULL
+pm_vc_by_class.gam <- function(model, ci, level, information) pm_vc_gam(model, ci, level)
+#' @exportS3Method NULL
+pm_vc_by_class.glm <- function(model, ci, level, information) pm_vc_glm(model, ci, level)
+#' @exportS3Method NULL
+pm_vc_by_class.lm <- function(model, ci, level, information) pm_vc_lm(model, ci, level)
 
 ## ---- tests (varcomp(test = TRUE); the engine in R/vc-test.R) ----
 
@@ -426,20 +455,32 @@ pm_lmer_varpar <- function(model) {
   # varcomp() calls), keyed by the fit's variance parameters
   cache <- if (methods::is(model, "semerMod")) model@semireg_info$cache
   key <- unname(c(lme4::getME(model, "theta"), stats::sigma(model)))
-  if (is.environment(cache) && identical(cache$key, key)) return(cache$varpar)
-  devfun <- if (methods::is(model, "semerMod")) model@semireg_info$devfun
-  if (is.null(devfun)) {
-    cl <- stats::getCall(model)
-    cl[[1]] <- quote(lme4::lmer)
-    cl$devFunOnly <- TRUE
-    if (is.null(cl$control)) cl$control <- lme4::lmerControl(check.rankX = "silent.drop.cols")
-    devfun <- eval(cl, pm_fit_env(model))
+  semer <- methods::is(model, "semerMod")
+  if (is.environment(cache) && identical(cache$key, key)) {
+    out <- cache$varpar
+    if (semer && is.null(out$Jac)) out$devfun <- pm_sr_devfun(model)   # (a fit read back from a file: rebuilt)
+    return(out)
   }
-  is_reml <- lme4::getME(model, "is_REML")
   varpar <- unname(c(lme4::getME(model, "theta"), stats::sigma(model)))
-  h <- numDeriv::hessian(func = devfun_vp, x = varpar, devfun = devfun, reml = is_reml)
-  devfun(varpar[-length(varpar)])             # leave the deviance function at the optimum
-  out <- list(devfun = devfun, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(h))
+  # exact derivatives where available (REML fits with one variance per random
+  # term: smooth blocks, random intercepts; R/varpar-exact.R): no deviance
+  # function needed; else numDeriv on the deviance function
+  ex <- tryCatch(pm_lmer_varpar_exact(model), error = function(e) NULL)
+  if (!is.null(ex)) {
+    out <- list(devfun = NULL, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(ex$H), Jac = ex$Jac)
+  } else {
+    devfun <- if (semer) pm_sr_devfun(model)
+    if (is.null(devfun)) {
+      cl <- stats::getCall(model)
+      cl[[1]] <- quote(lme4::lmer)
+      cl$devFunOnly <- TRUE
+      if (is.null(cl$control)) cl$control <- lme4::lmerControl(check.rankX = "silent.drop.cols")
+      devfun <- eval(cl, pm_fit_env(model))
+    }
+    h <- numDeriv::hessian(func = devfun_vp, x = varpar, devfun = devfun, reml = lme4::getME(model, "is_REML"))
+    devfun(varpar[-length(varpar)])             # leave the deviance function at the optimum
+    out <- list(devfun = devfun, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(h), Jac = NULL)
+  }
   if (is.environment(cache)) { cache$varpar <- out; cache$key <- key }
   out
 }
@@ -576,17 +617,16 @@ pm_vc_nlme <- function(model, ci, level, information = "observed") {
 ## variance(s) and the correlation parameter(s) ("ar1", "hetar1", "cs",
 ## "homcs", "toep": rows "cor.group" or "cor.group.lag"); other structures:
 ## every (co)variance. Then the residual variance of a gaussian model. SEs
-## by the delta method from vcov(full = TRUE): the components are recomputed
+## by the delta method from pm_tmb_psi_vcov() (vcov(full = TRUE)): the components are recomputed
 ## by VarCorr() from perturbed parameters, so this works for every structure.
 pm_tmb_varcomp <- function(model, ci = "Satterthwaite", level = 0.95) {
   pf <- model$fit$parfull
-  keep <- !names(pf) %in% c("b", "bzi")   # vcov(full = TRUE) has these, in this order
-  pn <- names(pf)[keep]
-  V <- vcov(model, full = TRUE)
-  if (nrow(V) != length(pn)) stop("cannot match the parameters of this glmmTMB model to vcov(full = TRUE)")
   gaus <- stats::family(model)$family == "gaussian"
-  use <- pn %in% c("theta", "thetazi", if (gaus) c("betad", "betadisp"))
-  pos <- which(keep)[use]
+  ps <- pm_tmb_psi_vcov(model, extra = if (gaus) c("betad", "betadisp") else character(0))
+  if (is.null(ps$V)) stop("cannot match the parameters of this glmmTMB model to their covariance")
+  pn <- ps$pn
+  use <- ps$use
+  pos <- ps$pos
   on.exit(model$obj$env$report(model$fit$parfull))   # leave the TMB object as it was
 
   fun <- function(x) {
@@ -596,10 +636,22 @@ pm_tmb_varcomp <- function(model, ci = "Satterthwaite", level = 0.95) {
     vc <- glmmTMB::VarCorr(m)
     parts <- list()
     for (part in c("cond", "zi")) {
+      # each term's first theta (a propto() term has one, its log multiplier)
+      rs <- m$modelInfo$reStruc[[paste0(part, "ReStruc")]]
+      th <- m$fit$parfull[names(m$fit$parfull) == if (part == "cond") "theta" else "thetazi"]
+      first <- cumsum(c(1, vapply(rs, pm_tmb_ntheta, numeric(1))))
       for (j in seq_along(vc[[part]])) {
         v <- vc[[part]][[j]]
         code <- names(attr(v, "blockCode"))
         grp <- paste0(if (part == "zi") "zi.", names(vc[[part]])[j])
+        # a supplied covariance: equalto() has no parameter (no row); propto()
+        # one, the multiplier of the supplied matrix (VarCorr = exp(theta) C)
+        if (identical(code, "equalto")) next
+        if (identical(code, "propto")) {
+          parts[[grp]] <- structure(stats::setNames(exp(th[first[j]]), paste0(grp, ".scale")), type = "var",
+                                    pair = list())
+          next
+        }
         M <- matrix(as.numeric(v), nrow(v), dimnames = list(rownames(v), colnames(v)))
         if (identical(code, "diag") || nrow(M) == 1) {
           parts[[grp]] <- pm_vc_entries(stats::setNames(list(M), grp), stats::setNames(list(TRUE), grp))
@@ -620,7 +672,7 @@ pm_tmb_varcomp <- function(model, ci = "Satterthwaite", level = 0.95) {
     if (gaus) parts$residual <- structure(c(residual = stats::sigma(m)^2), type = "var", pair = list())
     do.call(pm_vc_c, unname(parts))
   }
-  pm_vc_delta(fun, pf[pos], V[use, use, drop = FALSE], ci, level)
+  pm_vc_delta(fun, pf[pos], ps$V, ci, level)
 }
 
 ## ---- the error term of lm, aov and glm ----

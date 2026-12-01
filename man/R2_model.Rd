@@ -47,6 +47,14 @@ except random-effect smooths (\code{bs = "re"}).
 For \code{"nakagawa"} the observation-level variance is the residual variance for gaussian models and the variance
 of the latent distribution for binomial models: \eqn{\pi^2/3} (logit), 1 (probit) or \eqn{\pi^2/6} (cloglog). Other
 families have several competing approximations; use \code{method = "piepho"} for them.
+
+Bayesian fits (\code{brmsfit}, \code{stanreg}; see \code{\link{pm_draws}}): \code{"nakagawa"} for each posterior
+draw, summarised by its median, posterior SD and equal-tailed interval (class \code{"pm_bayes_r2"}, the draws in
+\code{attr(, "draws")}). Gaussian and binomial models, random intercepts and slopes (Johnson 2014);
+\code{method = "piepho"} is not available for them. Each draw's R2 equals \code{performance::r2_nakagawa()} of a
+glmmTMB fit held at the draw's parameters (tests). For a binomial response given as \code{cbind()} (several trials
+per row) predictmeans uses the latent-scale variance \eqn{\pi^2/3} of Nakagawa and Schielzeth (2013), as for a 0/1
+response; performance uses another observation-level variance there, so the two differ for such models.
 }
 \examples{
   library(predictmeans)

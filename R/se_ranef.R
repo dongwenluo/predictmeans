@@ -63,13 +63,11 @@
 #' se_ranef(fm, "Block", type = "conditional")     # 1.x numbers
 #' se_ranef(fm, "Variety:Block", predict = TRUE)   # cell values
 #' as.list(se_ranef(fm, type = "conditional"))     # 1.x list of matrices
-#' @name se_ranef
 #' @aliases print.pm_ranef tidy.pm_ranef as.data.frame.pm_ranef as.list.pm_ranef
-NULL
-
 #' @export
 se_ranef <- function(object, rand_term = NULL, type = c("prediction", "conditional"), predict = FALSE,
                      conf_level = 0.95) {
+  pm_bayes_refuse(object, "se_ranef()")                  # (Bayesian fits: R/bayes.R)
   type <- match.arg(type)
   stopifnot(is.numeric(conf_level), length(conf_level) == 1, conf_level > 0, conf_level < 1)
   rc <- pm_ranef_cov(object)
@@ -101,7 +99,7 @@ se_ranef <- function(object, rand_term = NULL, type = c("prediction", "condition
     type = type, conf_level = conf_level, rand_term = rand_term, predict = predict,
     limits = paste0("normal ", if (type == "prediction") "prediction intervals of u" else
       "intervals from the conditional SE"),
-    model_class = class(if (inherits(object, "semireg")) object$semer else object)[1],
+    model_class = class(pm_fit(object))[1],
     scale = if (!resp) "identity" else paste0("link (", link$link, ")"),
     conditional = rc$cond_label)
   pm_add_advice(out, pm_ranef_advice(object, rc, out, type))
@@ -118,7 +116,7 @@ pm_ranef_predict <- function(object, rc, out, keep, z, resp) {
     if (!length(rows_g)) next
     gf <- rc$rows[[g]]
     vars <- intersect(all.vars(str2lang(paste0("~", gsub("/", ":", g)))), names(rc$data))
-    if (inherits(object, "lme") || (inherits(object, "semireg") && inherits(object$semer, "lme"))) {
+    if (inherits(pm_fit(object), "lme")) {
       vars <- intersect(all.vars(nlme::getGroupsFormula(object)), names(rc$data))
       vars <- vars[seq_len(match(g, vars))]
     }
@@ -133,7 +131,7 @@ pm_ranef_predict <- function(object, rc, out, keep, z, resp) {
     } else {
       K <- if (length(rc$fixed)) colMeans(Kmatrix(object, rc$fixed[1])$K[, names(rc$beta), drop = FALSE]) else {
         X <- if (inherits(object, "lme")) stats::model.matrix(stats::formula(object), rc$data) else
-          lme4::getME(if (inherits(object, "semireg")) object$semer else object, "X")
+          lme4::getME(pm_fit(object), "X")
         colMeans(as.matrix(X))[names(rc$beta)]
       }
       Kr <- matrix(K, length(rows_g), p, byrow = TRUE)
@@ -193,6 +191,7 @@ pm_ranef_advice <- function(object, rc, out, type) {
   do.call(rbind, unname(rows))
 }
 
+#' @rdname se_ranef
 #' @exportS3Method print pm_ranef
 print.pm_ranef <- function(x, n = 10, digits = 4, ...) {
   s <- attr(x, "settings")

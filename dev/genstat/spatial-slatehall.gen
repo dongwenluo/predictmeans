@@ -1,0 +1,151 @@
+" predictmeans: Genstat reference for the spatial models of vignettes/articles/spatial.Rmd, section 3
+  (2026-11-30), following E. R. Williams, Modern methods for the spatial analysis of field trials (VSNi blog,
+  4 November 2026): the blocking of the design first, then a spatial term as an enhancement, each model with and
+  without the blocking, compared by AIC; SEDs of the variety means.
+  Slate Hall Farm (Genstat REML Guide, chapter 3): 150 plots, 10 field rows x 15 field columns, 25 varieties,
+  6 replicates, each a 5 x 5 square. The data are read below; nothing needs to be loaded first.
+  Every model has the same fixed part, so the REML likelihoods (and AICs) are comparable:
+     with blocking:  variety + replicates + R + C + R.C    (R, C: field row and column as variates)
+     no blocking:    variety + R + C + R.C
+  Models (with blocking: B, no blocking: N):
+     B0 / N0   no spatial term
+     B1        + replicates.fieldrow + replicates.fieldcolumn random (rows and columns within replicates)
+     B2 / N2   (B1 +) AR1 x AR1 over the field + nugget (units)      R: lme (B2) or gls (N2), corAR1xAR1(nugget = TRUE)
+     B3 / N3   (B1 +) SpATS: P-spline ANOVA, TENSORSPLINE             R: s(col, row, bs = pspline2d)
+     B4 / N4   (B1 +) LVIS, V2DSPLINE DIFFORDER=1, DEGREE=1          R: s(col, row, bs = lvis)
+     B5 / N5   (B1 +) thin-plate spline, V2DSPLINE BASIS=thinplate   R: s(col, row, k = 30)
+  B0-B3, N0-N3 use the statements of earlier runs (ar1ar1-slatehall.gen, pspline2d-product.gen), which ran
+  as written. B4, B5, N4, N5 use V2DSPLINE and the automatic selection VAROWCOLUMNDESIGN, with the options of
+  their Genstat Knowledge Base pages (the selection as the page's own Slate Hall example, by AIC).
+  The R side: TENSORSPLINE's linear terms are the raw coordinates, as semireg's
+  s(col, row, bs = pspline2d, xt = list(center = FALSE)) (dev/genstat/pspline2d-product-run.md).
+  Please send the whole Output window (.txt or .rtf/.pdf). "
+
+UNITS [NVALUES=150]
+FACTOR [LEVELS=6] replicates
+FACTOR [LEVELS=25] variety
+FACTOR [LEVELS=10] fieldrow
+FACTOR [LEVELS=15] fieldcolumn
+VARIATE yield
+READ replicates, variety, fieldrow, fieldcolumn, yield
+1 1 1 1 10.03  1 2 1 2 13.56  1 4 1 3 14.12  1 3 1 4 12.39  1 5 1 5 15.08
+2 19 1 6 19.67  2 23 1 7 15.72  2 2 1 8 19.69  2 6 1 9 17.47  2 15 1 10 15.98
+3 18 1 11 16.3  3 25 1 12 16.33  3 9 1 13 12.55  3 11 1 14 12.77  3 2 1 15 15.72
+1 6 2 1 15.31  1 7 2 2 15.4  1 9 2 3 12.5  1 8 2 4 16.58  1 10 2 5 11.85
+2 8 2 6 16.05  2 12 2 7 15.5  2 16 2 8 15  2 25 2 9 16.42  2 4 2 10 15.04
+3 5 2 11 16.8  3 7 2 12 15.26  3 16 2 13 14.52  3 23 2 14 14.8  3 14 2 15 14.82
+1 21 3 1 11.26  1 22 3 2 14  1 24 3 3 13.29  1 23 3 4 12.87  1 25 3 5 15.55
+2 11 3 6 13.95  2 20 3 7 16.96  2 24 3 8 15.7  2 3 3 9 14.04  2 7 3 10 12.85
+3 6 3 11 14.73  3 13 3 12 17.61  3 22 3 13 16.95  3 4 3 14 13.64  3 20 3 15 17.9
+1 11 4 1 12.61  1 12 4 2 14.23  1 14 4 3 11.1  1 13 4 4 17.35  1 15 4 5 16.17
+2 22 4 6 18.2  2 1 4 7 13.51  2 10 4 8 12.97  2 14 4 9 14.12  2 18 4 10 15.06
+3 24 4 11 15.12  3 1 4 12 13.55  3 15 4 13 15.24  3 17 4 14 14.78  3 8 4 15 13.71
+1 16 5 1 14.58  1 17 5 2 20.36  1 19 5 3 21.19  1 18 5 4 19.12  1 20 5 5 18.93
+2 5 5 6 17.48  2 9 5 7 14.5  2 13 5 8 17.4  2 17 5 9 14.5  2 21 5 10 15.23
+3 12 5 11 13.64  3 19 5 12 16.9  3 3 5 13 13.34  3 10 5 14 12.39  3 21 5 15 15.57
+4 3 6 1 16.23  4 18 6 2 18.62  4 8 6 3 16.45  4 13 6 4 18.88  4 23 6 5 15.27
+5 16 6 6 16.06  5 24 6 7 18.42  5 10 6 8 11.86  5 13 6 9 14.62  5 2 6 10 12.42
+6 10 6 11 10.82  6 4 6 12 13.04  6 17 6 13 12.67  6 11 6 14 12.66  6 23 6 15 12
+4 1 7 1 13.31  4 16 7 2 14.17  4 6 7 3 16.11  4 11 7 4 14.54  4 21 7 5 17.9
+5 12 7 6 17.67  5 20 7 7 19.17  5 1 7 8 12.64  5 9 7 9 10.6  5 23 7 10 9.51
+6 12 7 11 11.3  6 6 7 12 12.66  6 24 7 13 12.89  6 18 7 14 12.6  6 5 7 15 11.74
+4 5 8 1 12.11  4 20 8 2 14.11  4 10 8 3 11.83  4 15 8 4 15.5  4 25 8 5 16.6
+5 4 8 6 15.26  5 7 8 7 16.81  5 18 8 8 15.45  5 21 8 9 12.9  5 15 8 10 9.76
+6 19 8 11 12.4  6 13 8 12 11.81  6 1 8 13 9.17  6 25 8 14 12.87  6 7 8 15 9.75
+4 2 9 1 13.88  4 17 9 2 14.53  4 7 9 3 13.84  4 12 9 4 16.69  4 22 9 5 17.38
+5 25 9 6 18.45  5 3 9 7 17  5 14 9 8 15.28  5 17 9 9 13.73  5 6 9 10 12.4
+6 21 9 11 12.52  6 20 9 12 15.91  6 8 9 13 14.28  6 2 9 14 15.09  6 14 9 15 12.73
+4 4 10 1 14.43  4 19 10 2 16.67  4 9 10 3 15.49  4 14 10 4 14.59  4 24 10 5 17.22
+5 8 10 6 15.83  5 11 10 7 14.9  5 22 10 8 16.07  5 5 10 9 13.15  5 19 10 10 11.74
+6 3 10 11 14.43  6 22 10 12 16.49  6 15 10 13 14.07  6 9 10 14 13.15  6 16 10 15 13.18
+:
+
+" field row and column as variates, and their product, for the fixed plane "
+VARIATE R, C, RC
+CALCULATE R = fieldrow
+CALCULATE C = fieldcolumn
+CALCULATE RC = R*C
+FACTOR [LEVELS=150; VALUES=1...150] units
+
+CAPTION 'B0: variety + replicates + plane, no spatial term'; STYLE=major
+VCOMPONENTS [FIXED=variety + replicates + R + C + RC]
+REML [PRINT=model,components,deviance; MAXCYCLE=200] yield; SAVE=SB0
+VAIC [PRINT=deviance,aic,dffixed,dfrandom; LMETHOD=residual; INCLUDE=pi] SAVE=SB0
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mB0; SED=sB0; SAVE=SB0] CLASSIFY=variety
+PRINT mB0; FIELDWIDTH=16; DECIMALS=8
+
+CAPTION 'B1: + rows and columns within replicates'; STYLE=major
+VCOMPONENTS [FIXED=variety + replicates + R + C + RC] RANDOM=replicates.fieldrow + replicates.fieldcolumn
+REML [PRINT=model,components,deviance; MAXCYCLE=200] yield; SAVE=SB1
+VAIC [PRINT=deviance,aic,dffixed,dfrandom; LMETHOD=residual; INCLUDE=pi] SAVE=SB1
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mB1; SED=sB1; SAVE=SB1] CLASSIFY=variety
+PRINT mB1; FIELDWIDTH=16; DECIMALS=8
+
+CAPTION 'B2: + AR1 x AR1 + nugget'; STYLE=major
+VCOMPONENTS [FIXED=variety + replicates + R + C + RC] RANDOM=replicates.fieldrow + replicates.fieldcolumn + units + fieldrow.fieldcolumn
+VSTRUCTURE [fieldrow.fieldcolumn] AR,AR; FACTOR=fieldrow,fieldcolumn; ORDER=1,1
+REML [PRINT=model,components,deviance; MAXCYCLE=200] yield; SAVE=SB2
+VAIC [PRINT=deviance,aic,dffixed,dfrandom; LMETHOD=residual; INCLUDE=pi] SAVE=SB2
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mB2; SED=sB2; SAVE=SB2] CLASSIFY=variety
+PRINT mB2; FIELDWIDTH=16; DECIMALS=8
+
+CAPTION 'B3: + SpATS (TENSORSPLINE, 14 x 9 segments)'; STYLE=major
+TENSORSPLINE [NX1SEGMENTS=14; NX2SEGMENTS=9; ORTHOGONALIZATION=none] X1=C; X2=R; XFIXED=XFB3; XRANDOM=XRB3
+VCOMPONENTS [FIXED=variety + replicates + R + C + RC] RANDOM=replicates.fieldrow + replicates.fieldcolumn + XRB3[]
+REML [PRINT=model,components,deviance; MAXCYCLE=200] yield; SAVE=SB3
+VAIC [PRINT=deviance,aic,dffixed,dfrandom; LMETHOD=residual; INCLUDE=pi] SAVE=SB3
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mB3; SED=sB3; SAVE=SB3] CLASSIFY=variety
+PRINT mB3; FIELDWIDTH=16; DECIMALS=8
+
+" LVIS (Piepho et al. 2022): first differences of linear B-splines (V2DSPLINE, DIFFORDER=1, DEGREE=1);
+  the linear plane is in FIXED, so LINEARPLANE=omit "
+CAPTION 'B4: + LVIS'; STYLE=major
+V2DSPLINE [PRINT=model,components,deviance,aic; ROWS=fieldrow; COLUMNS=fieldcolumn; FIXED=variety + replicates + R + C + RC; RANDOM=replicates.fieldrow + replicates.fieldcolumn; DIFFORDER=1; DEGREE=1; LINEARPLANE=omit] yield; SAVE=SB4
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mB4; SED=sB4; SAVE=SB4] CLASSIFY=variety
+PRINT mB4; FIELDWIDTH=16; DECIMALS=8
+
+CAPTION 'B5: + thin-plate spline'; STYLE=major
+V2DSPLINE [PRINT=model,components,deviance,aic; ROWS=fieldrow; COLUMNS=fieldcolumn; FIXED=variety + replicates + R + C + RC; RANDOM=replicates.fieldrow + replicates.fieldcolumn; BASIS=thinplate] yield; SAVE=SB5
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mB5; SED=sB5; SAVE=SB5] CLASSIFY=variety
+PRINT mB5; FIELDWIDTH=16; DECIMALS=8
+
+CAPTION 'N0: variety + plane, no blocking, no spatial term'; STYLE=major
+VCOMPONENTS [FIXED=variety + R + C + RC]
+REML [PRINT=model,components,deviance; MAXCYCLE=200] yield; SAVE=SN0
+VAIC [PRINT=deviance,aic,dffixed,dfrandom; LMETHOD=residual; INCLUDE=pi] SAVE=SN0
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mN0; SED=sN0; SAVE=SN0] CLASSIFY=variety
+PRINT mN0; FIELDWIDTH=16; DECIMALS=8
+
+CAPTION 'N2: AR1 x AR1 + nugget, no blocking'; STYLE=major
+VCOMPONENTS [FIXED=variety + R + C + RC] RANDOM=units + fieldrow.fieldcolumn
+VSTRUCTURE [fieldrow.fieldcolumn] AR,AR; FACTOR=fieldrow,fieldcolumn; ORDER=1,1
+REML [PRINT=model,components,deviance; MAXCYCLE=200] yield; SAVE=SN2
+VAIC [PRINT=deviance,aic,dffixed,dfrandom; LMETHOD=residual; INCLUDE=pi] SAVE=SN2
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mN2; SED=sN2; SAVE=SN2] CLASSIFY=variety
+PRINT mN2; FIELDWIDTH=16; DECIMALS=8
+
+CAPTION 'N3: SpATS, no blocking'; STYLE=major
+TENSORSPLINE [NX1SEGMENTS=14; NX2SEGMENTS=9; ORTHOGONALIZATION=none] X1=C; X2=R; XFIXED=XFN3; XRANDOM=XRN3
+VCOMPONENTS [FIXED=variety + R + C + RC] RANDOM=XRN3[]
+REML [PRINT=model,components,deviance; MAXCYCLE=200] yield; SAVE=SN3
+VAIC [PRINT=deviance,aic,dffixed,dfrandom; LMETHOD=residual; INCLUDE=pi] SAVE=SN3
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mN3; SED=sN3; SAVE=SN3] CLASSIFY=variety
+PRINT mN3; FIELDWIDTH=16; DECIMALS=8
+
+CAPTION 'N4: LVIS, no blocking'; STYLE=major
+V2DSPLINE [PRINT=model,components,deviance,aic; ROWS=fieldrow; COLUMNS=fieldcolumn; FIXED=variety + R + C + RC; DIFFORDER=1; DEGREE=1; LINEARPLANE=omit] yield; SAVE=SN4
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mN4; SED=sN4; SAVE=SN4] CLASSIFY=variety
+PRINT mN4; FIELDWIDTH=16; DECIMALS=8
+
+CAPTION 'N5: thin-plate spline, no blocking'; STYLE=major
+V2DSPLINE [PRINT=model,components,deviance,aic; ROWS=fieldrow; COLUMNS=fieldcolumn; FIXED=variety + R + C + RC; BASIS=thinplate] yield; SAVE=SN5
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mN5; SED=sN5; SAVE=SN5] CLASSIFY=variety
+PRINT mN5; FIELDWIDTH=16; DECIMALS=8
+
+CAPTION 'Automatic selection: VAROWCOLUMNDESIGN, best random and spatial model by AIC'; STYLE=major
+" as the Genstat KB example for these data; replicates and blocks within replicates are tried automatically "
+VAROWCOLUMNDESIGN [PRINT=best,description,deviance,aic,sic,dfrandom; PTRY=*; FIXED=variety; REPLICATES=replicates; ROWS=fieldrow; COLUMNS=fieldcolumn; TRYSPATIAL=always; TRYTRENDS=yes; RSTRATEGY=fastoptimal; METHOD=aic] Y=yield; BESTMODEL=bestmodel; SAVE=Sbest
+VDISPLAY [PRINT=model,components,deviance,waldtests] Sbest
+VPREDICT [PRINT=prediction,se,sed; PREDICTIONS=mbest; SED=sbest; SAVE=Sbest] CLASSIFY=variety
+
+STOP

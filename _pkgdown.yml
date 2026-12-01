@@ -63,6 +63,16 @@ navbar:
         href: articles/tree-improvement.html
       - text: "Adjusted R² for GLMMs: Piepho (2023) examples"
         href: articles/R2-GLMM.html
+      - text: Ordinal and categorical responses
+        href: articles/ordinal.html
+      - text: Spatial analysis of a field trial
+        href: articles/spatial.html
+      - text: "Other model classes: mmrm, betareg, emmeans and marginaleffects"
+        href: articles/other-classes.html
+      - text: "Bayesian fits: brms and rstanarm"
+        href: articles/bayesian.html
+      - text: "Survival analysis: Cox, frailty and AFT models"
+        href: articles/survival.html
     news:
       text: News
       href: news/index.html
@@ -93,6 +103,11 @@ articles:
   - articles/overview
   - articles/tree-improvement
   - articles/R2-GLMM
+  - articles/ordinal
+  - articles/spatial
+  - articles/other-classes
+  - articles/bayesian
+  - articles/survival
 
 reference:
 - title: Predicted means and comparisons
@@ -100,6 +115,7 @@ reference:
   contents:
   - predictmeans
   - covariatemeans
+  - survmeans
   - contrastmeans
   - specify_contrast
   - contrast_family
@@ -123,7 +139,11 @@ reference:
   - R2_model
   - varcomp
   - se_ranef
+  - heritability
   - residplot
+  - residvariogram
+  - corAR1xAR1
+  - autoplot.pm_variogram
   - CookD
   - pm_check
   - pm_boxcox
@@ -139,14 +159,17 @@ reference:
   desc: Penalized splines and surfaces fitted as mixed models, with predictions, differences and derivatives.
   contents:
   - semireg
+  - spatial_splines
   - semireg_tmb
   - anova.semireg
   - semipred
+  - predict.semireg
   - semiboundary
 - title: Extending to new model classes
   contents:
   - pm_coef
   - pm_data
+  - pm_draws
 - title: Data
   contents:
   - ATP

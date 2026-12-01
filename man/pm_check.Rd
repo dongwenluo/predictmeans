@@ -4,12 +4,15 @@
 \alias{pm_check}
 \title{Checks of a Fitted Model}
 \usage{
-pm_check(model, plot = FALSE)
+pm_check(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL)
 }
 \arguments{
 \item{model}{A fitted model, as for \code{\link{residplot}}.}
 
 \item{plot}{\code{TRUE}: also draw the diagnostic plots of \code{\link{residplot}}.}
+
+\item{row, col, coords, by, data}{The layout of the plots, as in \code{\link{residvariogram}}: when given, a row checks
+for spatial pattern in the residuals (the global test of the residual variogram, 99 simulations).}
 }
 \value{
 A data frame of class \code{"pm_check"}: \code{section}, \code{check}, \code{result}, \code{p.value},
@@ -23,7 +26,9 @@ itself (singular or not converged); the residuals (outliers, influence, normalit
 variance (equal across factor levels, constant with the fitted values); the distribution of generalized models
 (over- and underdispersion, excess zeros, separation); the design (balance and empty cells, aliasing,
 collinearity, few levels of a random effect); and the terms (interactions, straight lines). For any model that
-\code{\link{predictmeans}} handles.
+\code{\link{predictmeans}} handles. Survival fits (\code{coxph}, \code{survreg}) are checked for what applies to them: outlying deviance
+residuals, proportional hazards (\code{survival::cox.zph()}, per term and global) for Cox models, and the
+Cox-Snell plot of \code{\link{residplot}} for the distribution of \code{survreg}; not normality or equal spread.
 }
 \details{
 The checks inform; they do not decide. Rows marked \code{!} are worth a look at the plots of
@@ -84,7 +89,7 @@ Fox, J. and Monette, G. (1992). Generalized collinearity diagnostics. \emph{Jour
 Association}, 87, 178-183.
 }
 \seealso{
-\code{\link{residplot}}, \code{\link{CookD}}, \code{\link{advice}}, \code{\link{pm_boxcox}}
+\code{\link{residplot}}, \code{\link{CookD}}, \code{\link{advice}}, \code{\link{pm_boxcox}}, \code{\link{residvariogram}}
 }
 \author{
 Dongwen Luo, Siva Ganesh and John Koolaard

@@ -95,9 +95,19 @@ pm_get_data <- function(model) {
     keep <- eval(cl$subset, d, pm_fit_env(model))
     d <- d[keep, , drop = FALSE]
   }
-  na_act <- if (isS4(model)) attr(stats::model.frame(model), "na.action") else model$na.action
-  if (!is.null(na_act) && inherits(na_act, "omit")) d <- d[-na_act, , drop = FALSE]
+  na_act <- if (isS4(model)) pm_s4_na_action(model) else model$na.action
+  if (!is.null(na_act) && inherits(na_act, c("omit", "exclude"))) d <- d[-na_act, , drop = FALSE]   # (na.exclude too)
   d
+}
+
+## The rows an S4 fit dropped: its model frame's na.action, else its na.action slot (VGAM's model.frame() refits
+## through vlm(), found only when VGAM is attached)
+pm_s4_na_action <- function(model) {
+  tryCatch(attr(stats::model.frame(model), "na.action"), error = function(e) {
+    if (!methods::.hasSlot(model, "na.action")) return(NULL)
+    na <- methods::slot(model, "na.action")
+    if (is.list(na)) (if (length(na)) na[[1]]) else na
+  })
 }
 
 ## Fixed-effect estimates for any supported model class.
@@ -117,4 +127,15 @@ pm_mer_data <- function(model) {
   fr <- stats::model.frame(model)
   fr <- fr[, !grepl("^\\(", names(fr)), drop = FALSE]
   as.data.frame(lapply(fr, function(v) if (is.matrix(v)) as.vector(v) else v))
+}
+
+## lme4::refit() with a new response for the rows the fit used. lme4 1.1-35
+## (and other versions before the fix) drops the fit's NA rows again from a
+## response that has none ("replacement has 58 rows, data has 59"), unless
+## the response carries an "na.action" attribute: so mark it as subset. All
+## refits of lme4 fits with a new response go through here.
+pm_mer_refit <- function(model, y, ...) {
+  na <- attr(model@frame, "na.action")
+  if (!is.null(na) && is.null(dim(y)) && is.null(attr(y, "na.action"))) attr(y, "na.action") <- na
+  lme4::refit(model, newresp = y, ...)
 }

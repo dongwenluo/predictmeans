@@ -16,11 +16,11 @@ one <- function(seed, k) {
   set.seed(seed)
   d <- data.frame(x = c(0, 10, runif(148, 0, 10)))
   d$y <- sin(d$x/1.5) + rnorm(150, 0, 0.3)
-  f <- q(semireg(y ~ s(x, bs = "os", k = k), data = d, prt = FALSE))
+  f <- q(semireg(y ~ s(x, bs = "os", k = k), data = d))
   out <- NULL
   for (dv in 1:2) for (band in c("pointwise", "simultaneous")) {
-    p <- q(semipred(f, covariate = "x", covariateV = xs, deriv = dv, band = band, prt = FALSE))$pred_df
-    inside <- p$LL <= truth[[dv]](xs) & p$UL >= truth[[dv]](xs)
+    p <- q(semipred(f, covariate = "x", at = xs, deriv = dv, band = band))$slopes
+    inside <- p$conf.low <= truth[[dv]](xs) & p$conf.high >= truth[[dv]](xs)
     out <- c(out, if (band == "pointwise") mean(inside) else all(inside))
   }
   stats::setNames(out, c("d1_pw", "d1_sim", "d2_pw", "d2_sim"))

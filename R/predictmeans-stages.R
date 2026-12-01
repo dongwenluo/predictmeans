@@ -47,12 +47,23 @@ pm_setup <- function(a) {
   model <- a$model
   modelterm <- a$modelterm
   pm_check_modelterm(model, modelterm)
-  pm_note_not_a_term(model, modelterm)
+  # (class probabilities are not additive across factors that do not interact; their predictors are)
+  if (!pm_cat_is(model) || identical(a$mean_type, "link")) pm_note_not_a_term(model, modelterm)
   adj <- pm_match_adj(a$adj, westfall = TRUE)
 
   trans <- if (is.null(a$trans)) I else a$trans
-  if (inherits(model, "aovlist")){
-    model <- pm_aov_carrier(model)
+  model <- pm_means_model(model)
+  # multinomial and non-parallel fits: stacked class means through a carrier (R/categorical.R)
+  mean_type <- if (is.null(a$mean_type)) "conditional" else a$mean_type
+  average <- a$average
+  if (pm_cat_is(model)) {
+    ck <- pm_cat_check(model, a)
+    mean_type <- ck$mean_type
+    model <- pm_cat_carrier(model, mean_type, strsplit(modelterm, ":", fixed = TRUE)[[1]], ck$parts)
+    average <- "link"          # (pm_cat_est() averages the probabilities itself; settings say "response")
+  } else if (mean_type %in% c("prob_diff", "link")) {
+    stop("mean_type = \"", mean_type, "\" is for multinomial and non-parallel fits (nnet::multinom, VGAM::vglm).",
+         call. = FALSE)
   }
 
   # Models with a link function other than the identity: means are
@@ -92,7 +103,7 @@ pm_setup <- function(a) {
   vars <- unlist(strsplit(modelterm, "\\:"))
   # Model frame; for model classes without one, the data recovered by
   # Kmatrix() are used instead (pm_estimate()).
-  mdf <- tryCatch(model.frame(model), error = function(e) NULL)
+  mdf <- tryCatch(suppressWarnings(model.frame(model)), error = function(e) NULL)
 
   # predictmeans() tabulates by factors: a covariate is set with 'covariate',
   # and means along a covariate come from covariatemeans() or Kmatrix()
@@ -139,8 +150,8 @@ pm_setup <- function(a) {
   level <- a$level
 
   # zero-inflated glmmTMB fits: the overall means (1 - pi) mu (R/zero-inflation.R)
-  mean_type <- if (is.null(a$mean_type)) "conditional" else a$mean_type
-  if (identical(mean_type, "overall")) {
+  # (Bayesian fits: mean_type is checked by pm_bayes_means(), R/bayes.R)
+  if (identical(mean_type, "overall") && !inherits(model, "pm_bayesfit")) {
     if (is.null(pm_zi_component(model))) {
       message("mean_type = \"overall\" applies to glmmTMB models with zero inflation; this model has none, so the ",
               "means are the usual ones.")
@@ -157,12 +168,34 @@ pm_setup <- function(a) {
     }
   }
 
+  # clmm class probabilities: bias_adjust = TRUE averages them over the random effects (pm_ord_pop())
+  ord_pop <- inherits(model, "clmm") && isTRUE(a$bias_adjust) && mean_type %in% c("prob", "mean_class")
+  if (ord_pop && !is.null(a$sigma)) {
+    stop("'sigma' is not used for population-average class probabilities of a clmm: they average over the ",
+         "random-effect variances of the fit.", call. = FALSE)
+  }
+  if (inherits(model, pm_ord_classes)) {
+    # (clmm: bootstrap p-values of the latent pairs from bootmodels(), B4 G3; the whole-cluster
+    # permutations of permmodels() test only cluster-level terms, in its own table)
+    boot_clmm <- inherits(model, "clmm") && identical(attr(a$permlist, "resampling"), "parametric bootstrap")
+    if (inherits(model, "clmm") && !is.null(a$permlist) && !boot_clmm) {
+      stop("For a clmm, 'permlist' must come from bootmodels(): the permutations of permmodels() test only the ",
+           "terms constant within clusters, in its own table.", call. = FALSE)
+    }
+    pm_ord_check(model, trans = if (isTRUE(a$trans_default)) NULL else a$trans,
+                 bias_adjust = if (ord_pop) FALSE else a$bias_adjust, sigma = a$sigma, vcov = a$vcov,
+                 permlist = if (!boot_clmm) a$permlist)
+  }
+  if (mean_type %in% c("prob", "mean_class") && !inherits(model, c(pm_ord_classes, "pm_catfit", "pm_bayesfit"))) {
+    stop("mean_type = \"", mean_type, "\" is for models of a class response (MASS::polr, ordinal::clm, ordinal::clmm, ",
+         "VGAM::vglm, nnet::multinom).", call. = FALSE)
+  }
   list(model = model, modelterm = modelterm, data = a$data, vars = vars, mdf = mdf, mean_type = mean_type,
        pairwise = pairwise, compare = compare, atvar = atvar, adj = adj, Df = a$Df, level = level, slevel = level,
        covariate = a$covariate, cov_reduce = a$cov_reduce, exclude = a$exclude, weights = a$weights,
        meandecr = if (is.logical(a$meandecr)) a$meandecr else NULL, letter_ci = a$letter_ci,
        trans = trans, trans_by = trans_by, link_scale = link_scale, count = count,
-       bias_adjust = a$bias_adjust, sigma = a$sigma, average = a$average,
+       bias_adjust = if (ord_pop) FALSE else a$bias_adjust, ord_pop = ord_pop, sigma = a$sigma, average = average,
        permlist = permlist, ncore = a$ncore, ndecimal = 4L,
        df_method = a$df_method, vcov = a$vcov, vcov_adjust = a$vcov_adjust,
        vcov_adjust_default = a$vcov_adjust_default, equivalence = a$equivalence)
@@ -173,7 +206,10 @@ pm_estimate <- function(opt) {
   # (the grid of all combinations is only needed to average on the response scale)
   ctr.matrix <- Kmatrix(opt$model, opt$modelterm, opt$covariate, data=opt$data,
                         cov_reduce=opt$cov_reduce, exclude=opt$exclude, weights=opt$weights,
-                        refgrid=identical(opt$average, "response") || identical(opt$mean_type, "overall"))
+                        refgrid=identical(opt$average, "response") || identical(opt$mean_type, "overall") ||
+                          pm_bias_needs_grid(opt$model, opt$bias_adjust, opt$sigma) ||
+                          (inherits(opt$model, "pm_catfit") && opt$mean_type != "link") ||
+                          opt$mean_type %in% c("prob", "mean_class"))
   KK <- ctr.matrix$K
   if (anyDuplicated(ctr.matrix$fctnames[seq_along(opt$vars)])) {
     stop("predictmeans() gives one mean for each combination of the levels of '", opt$modelterm, "': give one value ",
@@ -191,7 +227,8 @@ pm_estimate <- function(opt) {
        mt = est$mt, bkmt = est$mt,    # bkmt: for back transformed
        mean.table = est$mean.table, se.table = est$se.table)
   # the overall means of a zero-inflated model, on the log scale (R/zero-inflation.R)
-  if (identical(opt$mean_type, "overall")) out <- pm_zi_overall_est(opt, out)
+  if (identical(opt$mean_type, "overall") && !pm_is_bayes(opt$model)) out <- pm_zi_overall_est(opt, out)
+  if (inherits(opt$model, "pm_catfit")) out <- pm_cat_est(opt, out)       # R/categorical.R
   out
 }
 
@@ -205,7 +242,7 @@ pm_estimate_means <- function(KK, fctnames, mdf, vars, mp, ndecimal) {
   n.table <- table(mdf[, vars, drop = FALSE])
   ndf <- data.frame(n.table)       ## To obtain info from model
 
-  K <- KK[, mp$estimable, drop = FALSE]          # To match coef names
+  K <- pm_K_cols(KK, mp)          # columns of the coefficients (R/mymodelparm.R)
   est_flag <- attr(KK, "estimable")
 
   # Combinations of levels without data are left out, unless their mean can
@@ -336,6 +373,13 @@ pm_compare <- function(opt, est) {
   }
   SED.out <- s[["SED.out"]]
   dses.m <- s[["dses.m"]]
+  if (inherits(opt$model, "pm_catfit") && opt$model$var %in% colnames(dses.m)) {
+    # class probabilities: the SEDs of pairs within a class only (R/categorical.R)
+    SED.out[c("Max.SED", "Min.SED", "Aveg.SED")] <- dses.m[c("Max.SED", "Min.SED", "Aveg.SED"), opt$model$var]
+    # the same level of another factor means two classes: those columns are left out (also of the LSDs)
+    dses.m <- dses.m[, opt$model$var, drop = FALSE]
+    attr(SED.out, "For the Same Level of Factor") <- dses.m
+  }
   atvar <- s[["atvar"]]              # NULL when a factor has no pairs within its levels (nested factors)
 
   if (!perm) {
@@ -459,8 +503,8 @@ pm_compare_sed <- function(K, KK, label, fctnames, vars, coef, vcovm, atvar, cel
   if (!is.null(null_proj) && all(rnK %in% rownames(null_proj))) {
     np <- null_proj[rnK, , drop = FALSE]
     pd <- np[pp$j, , drop = FALSE] - np[pp$i, , drop = FALSE]
-    scale_r <- pmax(1, apply(abs(rK), 1, max))
-    non_est_pair <- apply(abs(pd), 1, max) > 1e-6 * scale_r
+    attr(pd, "scale") <- attr(null_proj, "scale")
+    non_est_pair <- !pm_estimable_rows(pd, rK)
   }
   # pairs with a mean over empty cells: on the cells both means have
   pair_over <- rep(NA_character_, nrow(rK))
@@ -573,7 +617,8 @@ pm_compare_df <- function(inf, modelterm, K, rK, mt, Df) {
   }
   pm_df_raw <- inf$df(K, modelterm)
   if (is.null(rK)) {
-    term_df <- inf$per_row && !is.null(names(inf$mp$df)) && modelterm %in% names(inf$mp$df)
+    term_df <- inf$per_row && !is.null(names(inf$mp$df)) && modelterm %in% names(inf$mp$df) &&
+      is.finite(inf$mp$df[modelterm])
     Df <- if (term_df) unname(inf$mp$df[modelterm]) else if (inf$per_row) pm_pair_df_mean(inf, modelterm, K) else
       inf$df(K[1, , drop = FALSE] - K[2, , drop = FALSE], modelterm)
     if (isTRUE(Df == 0)) stop("You need provide Df for this model!")
@@ -583,8 +628,8 @@ pm_compare_df <- function(inf, modelterm, K, rK, mt, Df) {
   Df_diff <- inf$df(rK, modelterm)
   # pairs that cannot be estimated (confounded factors) have NA df: leave them out
   if (inf$per_row) {
-    Df <- if (!is.null(names(inf$mp$df)) && modelterm %in% names(inf$mp$df)) unname(inf$mp$df[modelterm]) else
-      mean(Df_diff, na.rm = TRUE)
+    Df <- if (!is.null(names(inf$mp$df)) && modelterm %in% names(inf$mp$df) && is.finite(inf$mp$df[modelterm]))
+      unname(inf$mp$df[modelterm]) else mean(Df_diff, na.rm = TRUE)
     pairDf <- round(mean(Df_diff, na.rm = TRUE), 2)
   } else {
     Df <- Df_diff[!is.na(Df_diff)][1]

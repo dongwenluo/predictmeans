@@ -6,10 +6,14 @@
 #' variance (equal across factor levels, constant with the fitted values); the distribution of generalized models
 #' (over- and underdispersion, excess zeros, separation); the design (balance and empty cells, aliasing,
 #' collinearity, few levels of a random effect); and the terms (interactions, straight lines). For any model that
-#' \code{\link{predictmeans}} handles.
-#' @usage pm_check(model, plot = FALSE)
+#' \code{\link{predictmeans}} handles. Survival fits (\code{coxph}, \code{survreg}) are checked for what applies to them: outlying deviance
+#' residuals, proportional hazards (\code{survival::cox.zph()}, per term and global) for Cox models, and the
+#' Cox-Snell plot of \code{\link{residplot}} for the distribution of \code{survreg}; not normality or equal spread.
+#' @usage pm_check(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL)
 #' @param model A fitted model, as for \code{\link{residplot}}.
 #' @param plot \code{TRUE}: also draw the diagnostic plots of \code{\link{residplot}}.
+#' @param row,col,coords,by,data The layout of the plots, as in \code{\link{residvariogram}}: when given, a row checks
+#'   for spatial pattern in the residuals (the global test of the residual variogram, 99 simulations).
 #' @details
 #' The checks inform; they do not decide. Rows marked \code{!} are worth a look at the plots of
 #' \code{\link{residplot}}; rows marked \code{i} are information. Keep the terms the design calls for (blocks, whole
@@ -59,7 +63,7 @@
 #' @references
 #' Fox, J. and Monette, G. (1992). Generalized collinearity diagnostics. \emph{Journal of the American Statistical
 #' Association}, 87, 178-183.
-#' @seealso \code{\link{residplot}}, \code{\link{CookD}}, \code{\link{advice}}, \code{\link{pm_boxcox}}
+#' @seealso \code{\link{residplot}}, \code{\link{CookD}}, \code{\link{advice}}, \code{\link{pm_boxcox}}, \code{\link{residvariogram}}
 #' @author Dongwen Luo, Siva Ganesh and John Koolaard
 #' @examples
 #' library(predictmeans)
@@ -75,18 +79,38 @@
 NULL
 
 ## The order of the sections of pm_check().
-pm_check_sections <- c("Fit", "Residuals", "Variance", "Distribution", "Design", "Terms")
+pm_check_sections <- c("Fit", "Residuals", "Proportional hazards", "Variance", "Distribution", "Design", "Terms")
+
+## One row of the pm_check() table, and the table from its rows (also R/diag-survival.R)
+pm_check_row <- function(section, check, result, p = NA_real_, note = "", look = FALSE, info = FALSE) {
+  data.frame(section = section, check = check, result = result, p.value = p, look = look,
+             status = if (look) "!" else if (info) "i" else "OK", note = note, stringsAsFactors = FALSE)
+}
+pm_check_finish <- function(out, model, n) {
+  res <- do.call(rbind, out)
+  res <- res[order(match(res$section, pm_check_sections)), , drop = FALSE]
+  row.names(res) <- NULL
+  attr(res, "model") <- class(model)[1]
+  attr(res, "n") <- n
+  class(res) <- c("pm_check", "data.frame")
+  pm_check_advice(res)
+}
+
+## How many points residplot()/CookD() label: id = TRUE (3), FALSE/NULL (0) or a number
+pm_id_count <- function(id) if (isTRUE(id)) 3L else if (isFALSE(id) || is.null(id)) 0L else as.integer(id)
 
 #' @export
-pm_check <- function(model, plot = FALSE) {
-  if (inherits(model, "semireg")) model <- model$semer
-  out <- list()
-  add <- function(section, check, result, p = NA_real_, note = "", look = FALSE, info = FALSE) {
-    out[[length(out) + 1]] <<- data.frame(section = section, check = check, result = result, p.value = p,
-                                          look = look, status = if (look) "!" else if (info) "i" else "OK",
-                                          note = note, stringsAsFactors = FALSE)
+pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL) {
+  if (inherits(model, pm_bayes_classes)) return(pm_bayes_check(pm_bayes_wrap(model), plot))   # (R/bayes.R)
+  # the spatial check needs the data of the call's model (a semireg fit keeps them)
+  vario <- if (!is.null(row) || !is.null(col) || !is.null(coords)) {
+    residvariogram(model, row = row, col = col, coords = coords, by = by, data = data, plot = FALSE)
   }
-  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+  model <- pm_fit(model)
+  if (pm_is_surv(model)) return(pm_check_survival(model, plot))      # (R/diag-survival.R)
+  out <- list()
+  add <- function(...) out[[length(out) + 1]] <<- pm_check_row(...)
+  quiet <- pm_quiet
   d <- quiet(pm_resid_data(model))
   r <- d$resid
   ok <- is.finite(r)
@@ -114,6 +138,18 @@ pm_check <- function(model, plot = FALSE) {
              if (length(ord) > 3) ", ..."),
       note = if (length(big)) "Check these observations (data entry, unusual units) before anything else." else "",
       look = length(big) > 0 && (p_count < 0.01 || pmax_r < 0.01))
+
+  ## spatial pattern (only with a layout): the residual variogram's global test
+  if (!is.null(vario)) {
+    tst <- attr(vario, "test")
+    # several trials: the smallest Holm-adjusted p, the one the advice uses
+    p_sp <- if (attr(vario, "nsim") > 0) min(if (is.null(tst$p.adj)) tst$p.value else tst$p.adj) else NA_real_
+    a <- pm_advice_get(vario)
+    a <- a[a$id %in% c("variogram_spatial", "variogram_neighbours", "variogram_trend"), , drop = FALSE]
+    add("Residuals", "Spatial pattern (residual variogram)",
+        if (is.na(p_sp)) "no envelope for this class" else paste0("global envelope, ", attr(vario, "nsim"), " simulations"),
+        p_sp, note = if (nrow(a)) paste(a$text, collapse = " ") else "", look = nrow(a) > 0, info = is.na(p_sp))
+  }
 
   ## influence (models with closed-form Cook's distances)
   if (inherits(model, "lm") && !inherits(model, c("aovlist", "gam"))) {
@@ -279,8 +315,7 @@ pm_check <- function(model, plot = FALSE) {
   }
 
   ## interactions and straight lines
-  tl <- tryCatch(attr(stats::terms(if (inherits(model, "merMod")) stats::formula(model, fixed.only = TRUE)
-                                   else model), "term.labels"), error = function(e) NULL)
+  tl <- tryCatch(attr(pm_fixed_terms(model), "term.labels"), error = function(e) NULL)
   if (inherits(model, "aovlist")) tl <- NULL
   inter <- tl[grepl(":", tl)]
   if (length(inter)) {
@@ -312,13 +347,7 @@ pm_check <- function(model, plot = FALSE) {
         else paste0("The means of ", f, " are not on a straight line."))
   }
 
-  res <- do.call(rbind, out)
-  res <- res[order(match(res$section, pm_check_sections)), , drop = FALSE]
-  row.names(res) <- NULL
-  attr(res, "model") <- class(model)[1]
-  attr(res, "n") <- n
-  class(res) <- c("pm_check", "data.frame")
-  res <- pm_check_advice(res)
+  res <- pm_check_finish(out, model, n)
   if (plot) residplot(model)
   res
 }
@@ -386,38 +415,15 @@ summary.pm_check <- function(object, ...) {
 
 ## Warnings about the fit: singular, not converged.
 pm_check_fit <- function(model) {
-  out <- character(0)
-  if (inherits(model, "merMod")) {
-    if (isTRUE(pm_singular(model))) out <- c(out, "singular (a variance component is zero)")
-    msg <- model@optinfo$conv$lme4$messages
-    if (length(msg)) out <- c(out, paste("convergence:", msg[1]))
-  } else if (inherits(model, "glmmTMB")) {
-    if (isFALSE(model$sdr$pdHess)) out <- c(out, "Hessian not positive definite")
-  } else if (inherits(model, "lme")) {
-    if (is.character(model$apVar)) out <- c(out, "variance parameters: approximate covariance not positive definite")
-  }
+  out <- pm_fit_warnings(model)                       # R/diag-adapter.R
   paste(out, collapse = "; ")[length(out) > 0]
 }
 
 ## Number of random-effect terms.
-pm_check_nre <- function(model) {
-  re <- tryCatch(if (inherits(model, "lme")) {
-    r <- nlme::ranef(model); if (is.data.frame(r)) 1L else length(r)
-  } else if (inherits(model, "merMod")) length(lme4::ranef(model))
-  else if (inherits(model, "glmmTMB")) length(lme4::ranef(model)[["cond"]]) else 0L, error = function(e) 0L)
-  re
-}
+pm_check_nre <- function(model) tryCatch(length(pm_ranef_list(model)), error = function(e) 0L)
 
 ## Number of levels of each grouping factor of the random effects (NULL if none).
-pm_check_re_levels <- function(model) {
-  tryCatch({
-    if (inherits(model, "merMod")) lme4::ngrps(model)
-    else if (inherits(model, "lme")) {
-      g <- model$dims$ngrps
-      g[setdiff(names(g), c("X", "y"))]
-    } else if (inherits(model, "glmmTMB")) vapply(model$modelInfo$reTrms$cond$flist, nlevels, 1L)
-  }, error = function(e) NULL)
-}
+pm_check_re_levels <- function(model) tryCatch(pm_re_levels(model), error = function(e) NULL)
 
 ## The data rows of the residuals (NULL if they cannot be matched).
 pm_check_frame <- function(model, n) {
@@ -433,8 +439,7 @@ pm_check_frame <- function(model, n) {
 
 ## The factors of the fixed effects (variables in the frame).
 pm_check_factors <- function(model, frame) {
-  vars <- tryCatch(all.vars(stats::delete.response(stats::terms(
-    if (inherits(model, "merMod")) stats::formula(model, fixed.only = TRUE) else model))), error = function(e) character(0))
+  vars <- tryCatch(all.vars(stats::delete.response(pm_fixed_terms(model))), error = function(e) character(0))
   vars <- intersect(vars, names(frame))
   vars[vapply(vars, function(v) is.factor(frame[[v]]) || is.character(frame[[v]]), logical(1))]
 }
@@ -482,12 +487,8 @@ pm_check_dispersion <- function(model) {
     return(list(kind = "estimated", family = fam, ratio = phi))
   }
   if (kind == "binomial") {
-    w <- tryCatch(stats::weights(model), error = function(e) NULL)
-    if (inherits(model, "glmmTMB")) {
-      yy <- stats::model.response(stats::model.frame(model))
-      w <- if (is.matrix(yy)) rowSums(yy) else NULL
-    }
-    if (is.null(w) || all(w <= 1)) return(list(kind = "binary"))
+    w <- tryCatch(pm_freq_w(model), error = function(e) NULL)       # trials (R/Kmatrix.R), one rule
+    if (is.null(w) || all(w <= 1) || !pm_counts(w)) return(list(kind = "binary"))
   }
   pr <- tryCatch(stats::residuals(model, type = "pearson"), error = function(e) NULL)
   dfr <- tryCatch(stats::df.residual(model), error = function(e) NA)
@@ -533,8 +534,7 @@ pm_check_separation <- function(model) {
 ## intercept.
 pm_check_gvif <- function(model) {
   if (inherits(model, c("aovlist", "gam"))) return(NULL)
-  tl <- attr(stats::terms(if (inherits(model, "merMod")) stats::formula(model, fixed.only = TRUE) else model),
-             "term.labels")
+  tl <- attr(pm_fixed_terms(model), "term.labels")
   if (length(tl) < 2 || any(grepl(":", tl))) return(NULL)
   b <- pm_coef(model)
   b <- b[!is.na(b)]

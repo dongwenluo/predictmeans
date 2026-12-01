@@ -50,7 +50,10 @@ Four diagnostic plots, drawn with \pkg{ggplot2}, for any model that \code{\link{
 \code{aov} (also with \code{Error()} strata), \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
 \code{glmmTMB}, \code{mgcv::gam}, \code{\link{semireg}} fits, and other classes with \code{fitted()} and
 \code{residuals()} methods. With \code{interactive = TRUE} they are shown with \pkg{plotly}: hovering a point gives
-its row of the data.
+its row of the data. Survival fits (\code{survival::coxph}, \code{survreg}) get their own two plots: deviance residuals against the
+linear predictor, and for a Cox model the proportional-hazards check of \code{survival::cox.zph()} (scaled
+Schoenfeld residuals against time, a panel per coefficient), for \code{survreg} the Cox-Snell plot (the
+cumulative hazard of the residuals follows the 45-degree line when the distribution fits).
 }
 \details{
 The plots:

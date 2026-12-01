@@ -88,7 +88,7 @@ sc <- list(
     d$id <- interaction(d$f1, d$f2, d$rep)
     d$y <- sin(2*pi*d$x) + 1.5*(d$f1 == "q")*sin(pi*d$x)^2 + if (alt) 1.0*(d$f2 == "w")*sin(pi*d$x)^2 else 0
     d$y <- d$y + rnorm(nlevels(d$id), 0, 0.2)[d$id] + rnorm(nrow(d), 0, 0.25)
-    pv(q(semireg(y ~ s(x, f1*f2, bs = "os", k = 8) + (1 | id), data = d, prt = FALSE)), "s_x_f2.(Intercept)")
+    pv(q(semireg(y ~ s(x, f1*f2, bs = "os", k = 8) + (1 | id), data = d)), "s_x_f2.(Intercept)")
   })
 for (s in which_sc) {
   logf <- file.path(outdir, paste0("sim-vc-", s, ".log"))

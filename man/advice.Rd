@@ -8,7 +8,7 @@ advice(x)
 }
 \arguments{
 \item{x}{A result of \code{predictmeans()}, \code{contrastmeans()}, \code{anova()} of an \code{lmer} or
-\code{semireg} fit, \code{pm_check()}, \code{permmodels()}, \code{bootmodels()}, \code{R2_model()},
+\code{semireg} fit, \code{pm_check()}, \code{permmodels()}, \code{bootmodels()}, \code{R2_model()}, \code{residvariogram()}, \code{heritability()},
 \code{varcomp()}, \code{se_ranef()}, \code{semireg()}, \code{semipred()}, \code{covariatemeans()} or \code{pm_slopes()}.}
 }
 \value{
@@ -29,7 +29,7 @@ for. \code{advice()} returns it as a data frame, for code and AI assistants.
 
 \tabular{lll}{
   \strong{id} \tab \strong{from} \tab \strong{when} \cr
-  \code{nonestimable_means} \tab predictmeans \tab some means cannot be estimated (NA) \cr
+  \code{nonestimable_means} \tab predictmeans, covariatemeans \tab some means cannot be estimated (NA) \cr
   \code{empty_cells} \tab predictmeans \tab means average over the observed cells only \cr
   \code{aliased_covariate} \tab predictmeans \tab a covariate is constant within a factor's levels \cr
   \code{large_se} \tab predictmeans \tab a mean's SE is over 3 times the median SE \cr
@@ -37,22 +37,52 @@ for. \code{advice()} returns it as a data frame, for code and AI assistants.
   \code{bias_adjust} \tab predictmeans, covariatemeans \tab back-transformed means are a typical cluster's or a median, not the mean \cr
   \code{contrast_common_cells} \tab contrastmeans \tab contrasts are estimated on the cells their means share \cr
   \code{small_df} \tab predictmeans, contrastmeans \tab degrees of freedom below 5 \cr
+  \code{overdispersion_trials} \tab predictmeans, contrastmeans \tab inner-outer df count binomial trials and the Pearson test of the fit gives p < 0.2 (caution below 0.05): add an observation-level random effect or count rows \cr
   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
+  \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
+  \code{survival_model} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a Cox model with robust SEs by cluster (population-averaged hazard ratios) or a frailty / random effect (conditional ones) \cr
+  \code{posterior_not_converged} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 \cr
+  \code{posterior_few_draws} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab fewer than 1,000 posterior draws: the interval limits have a large Monte Carlo error \cr
+  \code{foreign_basis} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a model class without an adapter in predictmeans, handled through emmeans or marginaleffects (\code{?pm_coef}) \cr
   \code{anova_unbalanced_typeI}, \code{_typeII}, \code{_typeIII} \tab anova \tab unbalanced data: what the type tests \cr
+  \code{anova_nested_in_data} \tab anova \tab a factor nested in another in the data, without the nesting in the model \cr
+  \code{h2_standard_unbalanced} \tab heritability \tab the standard form with unequal plots per genotype or incomplete blocks \cr
+  \code{h2_forms_differ} \tab heritability \tab the forms differ by more than 0.1 \cr
+  \code{h2_above_one} \tab heritability \tab a family heritability above 1 (beyond or within its sampling error) \cr
+  \code{h2_genotype_zero} \tab heritability \tab the genotypic variance estimated as 0 \cr
+  \code{h2_genotype_nested} \tab heritability \tab genotypes nested in a fixed factor \cr
   \code{anova_empty_cells} \tab anova \tab empty cells: no type tests a main effect over all cells \cr
   \code{anova_covariate_zero} \tab anova \tab Type III with a covariate in an interaction (tests at covariate = 0) \cr
   \code{check_<name>} \tab pm_check \tab a check worth a look (the note of its row) \cr
+  \code{variogram_spatial} \tab residvariogram \tab neighbouring plots more alike than the model allows \cr
+  \code{variogram_neighbours} \tab residvariogram \tab neighbouring plots less alike than the model allows (competition) \cr
+  \code{variogram_trend} \tab residvariogram \tab the variogram leaves the envelope at longer lags only \cr
+  \code{variogram_incomplete} \tab residvariogram \tab more than 10\% of the grid positions empty \cr
+  \code{ordinal_latent_average} \tab predictmeans \tab class probabilities at latent means averaged over other variables \cr
+  \code{ordinal_mean_class} \tab predictmeans \tab the mean class scores the classes as equally spaced \cr
+  \code{ordinal_typical_subject} \tab predictmeans \tab clmm class probabilities for a typical subject (random effects at 0), or averaged over subjects with \code{bias_adjust = TRUE} \cr
+  \code{class_separation} \tab predictmeans \tab a class with no observations at some levels (probability at 0, SEs not usable) \cr
+  \code{class_prob_average} \tab predictmeans \tab class probabilities averaged over other variables on the probability scale \cr
+  \code{class_prob_near_bound} \tab predictmeans \tab differences of probabilities near 0 or 1 (\code{mean_type = "prob_diff"}) \cr
+  \code{class_reference} \tab predictmeans \tab multinomial linear predictors depend on the reference class \cr
+  \code{class_crossing} \tab predictmeans \tab cumulative curves of a non-parallel fit cross: the means that use those points are NA \cr
+  \code{class_mean_outside} \tab predictmeans \tab limits of a mean class outside 1 to J (Wald limits on the class scale) \cr
   \code{few_permutations} \tab permmodels, bootmodels \tab fewer than 999 resamples and a p-value at the floor or near 0.05 \cr
   \code{r2_latent_scale} \tab R2_model \tab a non-gaussian model: R2 on the link scale \cr
   \code{variance_at_zero} \tab varcomp, se_ranef \tab a variance estimated as zero \cr
   \code{few_re_levels} \tab varcomp, se_ranef \tab a random effect with fewer than 5 levels \cr
   \code{variance_test_boundary} \tab varcomp \tab how to test a variance against zero (\code{test = TRUE}) \cr
   \code{ranef_conditional_fixed} \tab se_ranef \tab conditional SEs of a random term that contains a fixed factor \cr
-  \code{smooth_linear} \tab semireg \tab a smooth estimated as a straight line (variance 0) \cr
+  \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
+  \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
+  \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
+  \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite with no variance at zero; the remedy fits the engine \cr
+  \code{inference_fallback} \tab semipred \tab the smoothing-parameter correction or Satterthwaite df were not available (what was used instead) \cr
   \code{extrapolation} \tab semipred, covariatemeans, pm_slopes \tab predictions beyond the range of the data \cr
   \code{pointwise_regions} \tab semipred, covariatemeans \tab regions of difference read from pointwise limits \cr
   \code{smooth_other_covariate} \tab semipred \tab a smooth in the prediction does not involve \code{covariate} (adds a constant) \cr
+  \code{nonestimable_slopes} \tab pm_slopes \tab the covariate is aliased with a factor: slopes NA, their differences kept \cr
   \code{slopes_equal_by_model} \tab pm_slopes \tab no covariate x term interaction: the slopes are equal by assumption \cr
   \code{slopes_at_value} \tab pm_slopes \tab a curved term or a link: the slopes depend on \code{at} \cr
 }

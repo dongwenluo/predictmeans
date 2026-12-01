@@ -155,3 +155,48 @@ intercept, Genstat estimated a negative slope variance (−0.245), which lme4
 and SAS do not allow: not comparable. Random intercept + AR(1): 252.19 −
 252.11 = 0.08, φ = 0.0472, as SAS and predictmeans (0.0770). The deviance
 omits constants, so only differences compare with lme4's.
+
+`type1-exam8.2.gen` (first run 2026-11-25 with covariates centred, Genstat's default:
+`genstat-results-2026-11-25-type1-centred.txt`, a different model, not a reference; rerun with CADJUST=none: `genstat-results-2026-11-25-type1.txt`, the reference; all Wald statistics of both orders
+= `type1_basis = "fitted"`; every d.d.f. Genstat prints is the term's Type II (KR, average information) d.d.f.): Genstat REML Wald tests of the Exam 8.2 clone trial (data inline),
+parallel to `dev/sas/type1-exam8.2.sas`, for `anova(type = "I", type1_basis = "fitted", ddf = "KR-average")`
+and `anova(type = "II", ddf = "KR-average")`; two orders of the fixed terms. R values in the header.
+
+`heritability.gen` (runs 1 and 2, 2026-11-25, `genstat-results-2026-11-25-heritability.txt` and `-run2.txt`: components, BLUE variance 2.212, BLUP variance 1.760 and VHERITABILITY 0.7988 (= Cullis, Oakey) agree; all in `test-heritability.R`): REML of two simulated data sets (data inline) for `heritability()`:
+genotypes random with the average variance of differences of BLUPs (Cullis) and VHERITABILITY if available,
+genotypes fixed (Piepho), half-sib families with plots (single-tree h2). R values in the header.
+
+
+- `variogram-slatehall.gen` -> `genstat-results-2026-11-25-variogram-slatehall.txt` (run by the maintainer
+  2026-11-25): Slate Hall residuals (regression on replicates + variety; AR1 x AR1 REML, components as the REML
+  Guide) and FVARIOGRAM in grid and directional forms. Reference for `residvariogram()` on a row x column grid
+  (`test-variogram.R`; data in `tests/testthat/_data/variogram/`): 47 lags, counts exact, gamma to 6e-9.
+
+- `ar1ar1-slatehall.gen` (2026-11-26, to run; data inline): reference for `corAR1xAR1()` (dev/review-ar1ar1.md, S4): Slate
+  Hall, variety fixed, AR1 x AR1 residuals alone, with a nugget, with random replicates, and both; variance
+  parameters, deviance, Wald d.d.f., variety means and all SEDs to 8 decimals (VPREDICT).
+
+## Spatial grid regression kit (2026-11-29; `tests/testthat/test-genstat-grid.R`)
+
+The maintainer uploaded a frozen regression kit (prepared with another AI). It uses the simulated 15 x 10
+trial (147 of 150 plots observed), with LVIS (3 variances and 1 variance) and R SpATS PSANOVA bases passed
+as `bs = "user"` smooths. The bases were projected off span{1, c, r, cr} on the planned grid; the
+workarounds are described in `dev/review-semireg-2.md` section 3.
+- Fixture: `tests/testthat/fixtures/genstat-grid-v1.rds`, plain data only.
+- Contents: the R results at commit 75ecf98, and the results of three Genstat 24.20 reruns
+  (`rerun_lvis_separate`, `rerun_lvis_common`, `boundary_psanova`). The positive-constrained PSANOVA
+  rerun is excluded.
+- Passes on the branch after step A: 211 checks, including the Genstat means, SEDs, surface,
+  variances and residual variogram.
+- Genstat output: `spatial-grid-2026-11-29/04_convergence_rerun_output.txt`, the Output window of the reruns.
+  Uploaded 2026-11-29 together with the `boundary_psanova_*.csv` exports. The PSANOVA means and SEs in the
+  CSVs equal the fixture's Genstat values exactly.
+- To run (2026-11-29): `pspline2d-product-run.md`, Genstat's own cubic tensor spline (product interaction) on the
+  same trial, the outside check still missing for the default `bs = "pspline2d"`.
+
+- `spatial-slatehall.gen` (2026-11-30, run by the maintainer, output `genstat-results-2026-11-30-spatial-slatehall.txt`):
+  the spatial models of the article "Spatial analysis of a field trial", section 3 (after Williams, VSNi blog
+  2026-11-04), with and without blocking, on a common fixed part. Deviance and mean SED equal predictmeans' for the
+  blocks, AR1 x AR1 without blocks, SpATS (`center = FALSE`) and LVIS (V2DSPLINE DIFFORDER=1, DEGREE=1); AR1 x AR1
+  with blocks differs by 0.22 (Genstat's negative column variance), thin-plate by design (full THINPLATE basis
+  against mgcv's rank 30). Test: `test-genstat-spatial.R`.

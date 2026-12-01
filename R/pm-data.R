@@ -82,13 +82,13 @@ pm_fit_rows <- function(model, data = NULL) {
 
 ## The response as modelled, evaluated in the rows 'd' (NULL if it cannot be).
 pm_eval_response <- function(model, d) {
-  tt <- tryCatch(stats::terms(if (inherits(model, "semireg")) model$semer else model), error = function(e) NULL)
+  tt <- tryCatch(stats::terms(pm_fit(model)), error = function(e) NULL)
   e <- if (!is.null(tt) && isTRUE(attr(tt, "response") > 0)) attr(tt, "variables")[[attr(tt, "response") + 1]]
   if (is.null(e)) return(NULL)
   env <- attr(tt, ".Environment")
   y <- tryCatch(eval(e, d, if (is.environment(env)) env else globalenv()), error = function(err) NULL)
   if (is.null(y) || NROW(y) != nrow(d)) {
-    fr <- tryCatch(stats::model.frame(model), error = function(err) NULL)
+    fr <- tryCatch(suppressWarnings(stats::model.frame(model)), error = function(err) NULL)
     y <- if (!is.null(fr) && nrow(fr) == nrow(d)) stats::model.response(fr)
   }
   y
@@ -100,7 +100,7 @@ pm_eval_response <- function(model, d) {
 ## back (what back-transforms the means): "link", "formula", "trans" (the
 ## user's), or NA (none).
 pm_response_info <- function(model, trans = NULL, link_scale = NULL) {
-  m <- if (inherits(model, "semireg")) model$semer else model
+  m <- pm_fit(model)
   tt <- tryCatch(stats::terms(m), error = function(e) NULL)
   e <- if (!is.null(tt) && isTRUE(attr(tt, "response") > 0)) attr(tt, "variables")[[attr(tt, "response") + 1]]
   expr <- if (is.null(e)) "response" else paste(deparse(e), collapse = "")
@@ -117,6 +117,15 @@ pm_response_info <- function(model, trans = NULL, link_scale = NULL) {
   scale <- if (linked) "link" else if (!is.null(rt)) "transformed" else "identity"
   back <- if (link_scale) "link" else if (user) "trans" else if (!is.null(rt)) "formula" else NA_character_
   inverse <- if (user) trans else if (!is.null(rt)) rt$fun else NULL
+  if (inherits(m, pm_ord_classes)) {
+    # cumulative link models (R/ordinal.R): means on the latent scale, not back-transformed
+    # (vglm: link and family only, without the covariance)
+    op <- if (inherits(m, "vglm")) { fi <- pm_ord_vglm_info(m); list(link = pm_ord_vglm_link(fi), family = fi$family) }
+          else pm_ord_parts(m)
+    lk <- op$link
+    return(list(expr = expr, name = name, scale = "latent", link = if (lk == "logistic") "logit" else lk,
+                family = op$family, back = if (user) "trans" else NA_character_, inverse = if (user) trans))
+  }
   list(expr = expr, name = name, scale = scale, link = if (linked) link else NULL, family = family, back = back,
        inverse = inverse)
 }
@@ -132,12 +141,18 @@ pm_scale_label <- function(settings, scale = c("model", "response"), what = c("a
     return(if (what == "axis") (if (scale == "model") "Predicted mean" else "Back-transformed mean") else
       paste0("Predicted means for '", term, "'"))
   }
+  if (!is.null(r$surv)) {
+    lab <- r$surv[[if (scale == "model" || is.na(r$back)) "model" else "response"]]
+    return(if (what == "axis") pm_ucfirst(lab) else
+      paste0(pm_ucfirst(lab), if (!grepl(")$", lab)) "s", " for '", term, "'"))
+  }
   prob <- isTRUE(r$family %in% c("binomial", "quasibinomial", "betabinomial", "beta", "beta_family")) ||
     isTRUE(r$link %in% c("logit", "probit", "cloglog", "cauchit"))
   if (scale == "model" || is.na(r$back)) {
-    axis <- if (r$scale == "link") paste0(r$link, "(", if (prob) "probability" else "mean", " of ", r$name, ")") else
+    axis <- if (r$scale == "latent") paste0("Latent mean of ", r$name, " (", r$link, ")") else if (r$scale == "link") paste0(r$link, "(", if (prob) "probability" else "mean", " of ", r$name, ")") else
       r$expr
     if (what == "axis") return(axis)
+    if (r$scale == "latent") return(paste0("Latent means of ", r$name, " for '", term, "' (", r$link, ")"))
     return(paste0("Means of ", axis, " for '", term, "'"))
   }
   bt <- settings$back_transform
@@ -147,6 +162,7 @@ pm_scale_label <- function(settings, scale = c("model", "response"), what = c("a
     if (what == "axis") return(axis)
     return(paste0("Means of '", term, "' back-transformed by 'trans'"))
   }
+  est <- sub("^posterior median of ", "", est)          # (Bayesian fits: the quantity whose draws are summarised)
   noun <- if (identical(settings$component, "overall")) "overall mean" else if (grepl("bias adjusted", est)) "mean" else
     if (grepl("median", est)) "median" else if (prob) "probability" else "mean"
   axis <- paste0(noun, " of ", r$name)
@@ -171,5 +187,21 @@ pm_response_label_info <- function(model, trans, link_scale, back_transformed, f
   if (is.null(r)) return(NULL)
   if (!back_transformed) r$back <- NA_character_
   r$inverse <- NULL
+  # class means of multinomial and non-parallel fits (R/categorical.R)
+  if (inherits(model, "pm_catfit")) {
+    r$classes <- list(what = model$what, var = model$var, family = model$parts$family)
+    r$family <- model$parts$family           # the fit's family, not the carrier's binomial
+  }
+  r$surv <- pm_surv_axis(model)
   r
+}
+
+## Axis names of survival fits, whose response Surv(time, status) is not what the means are of
+pm_surv_axis <- function(model) {
+  if (inherits(model, c("coxph", "coxme"))) return(c(model = "log relative hazard", response = "relative hazard"))
+  if (inherits(model, "survreg")) {
+    nm <- pm_scale_name(model)
+    return(c(model = "location (log time)", response = if (is.null(nm)) "location" else sub(" \\(.*", "", nm)))
+  }
+  NULL
 }

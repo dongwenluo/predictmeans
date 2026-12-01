@@ -45,7 +45,9 @@
 #'   denominator df, the residual df for other models (normal-based, i.e. chi-square /
 #'   df1, when there is none). Contrasts that are linear combinations of others are dropped, so \code{df1} is the rank
 #'   of \code{ctrmatrix}. With \code{permlist}, also a permutation p-value of the joint Wald F statistic, from the same
-#'   permutations (for Freedman-Lane, the model with all the contrasts zero). The default is \code{FALSE}.
+#'   permutations (for Freedman-Lane, the model with all the contrasts zero). For a Bayesian fit
+#'   (\code{\link{pm_draws}}): the posterior region through 0 in place of the F test (\code{df1}, \code{d2},
+#'   \code{p.contour}; see \code{\link{pm_joint}}). The default is \code{FALSE}.
 #' @param conf_level Confidence level of the limits of the contrasts (\code{level = 0.05} before 2.0); the tests
 #'   are at the significance level \code{1 - conf_level}. The limits are t limits of each contrast, or with \code{permlist} permutation-t limits:
 #'   estimate +- c SE, with c the critical value of the permutation test (the k-th largest permuted |t|,
@@ -122,6 +124,12 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
                           df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"), joint=FALSE,
                           conf_level=0.95, vcov=NULL, equivalence=NULL, ...) {
   pm_defunct("contrastmeans", match.call(), strict = TRUE, formals_of = formals(sys.function()))
+  if (inherits(model, "semireg")) {
+    # (it took the fit as a plain model: SEs neither the semireg pairs' nor the mixed model's, df Inf as "residual")
+    stop("contrastmeans() does not handle semireg() fits: use predictmeans(fit, modelterm) for their pairs (smooths ",
+         "included, Kenward-Roger for fixed-effect contrasts), or contrastmeans(fit$semer, ...) for contrasts of the ",
+         "fixed effects with the smooths at their covariates' means.", call. = FALSE)
+  }
   level <- pm_conf_alpha(conf_level)
   vcov_adjust_default <- missing(vcov_adjust)
   dfa <- pm_df_arg(df_method, eval(formals(sys.function())$df_method))
@@ -133,9 +141,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   op <- options(scipen = 6)
   on.exit(options(op), add = TRUE)
 
-  if (inherits(model, "aovlist")) {
-    model <- pm_aov_carrier(model)
-  }
+  model <- pm_means_model(model)
 
   if (is.null(ctrnames) || all(ctrnames%in%c("NULL", ""))) {
     ctrnames <- NULL
@@ -205,7 +211,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   inf <- pm_inference(model, df_method, vcov_adjust, vcov_adjust_default, vcov,
                       permlist = if (!missing(permlist)) permlist)          # R/inference.R
   mp <- inf$mp
-  K <- KK[, mp$estimable, drop=FALSE]
+  K <- pm_K_cols(KK, mp)
   rK <- ctrmatrix%*%K
   # contrasts with a mean over empty cells: on the cells all their means have (R/empty-cells.R)
   cr <- pm_common_rows(km$empty_cells, ctrmatrix, rK, colnames(K))
@@ -216,6 +222,10 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
             paste0(cn[cr$sub], ": ", ifelse(cr$na[cr$sub], "none (NA)", cr$over[cr$sub]), collapse = "; "))
   }
 
+  # Bayesian fits: the contrasts summarised from the draws (R/bayes.R)
+  if (pm_is_bayes(model)) {
+    return(pm_bayes_contrasts(model, rK, ctrmatrix, cr, modelterm, adj, level, equivalence, joint = isTRUE(joint)))
+  }
   if (missing(permlist) && !df_user) Df <- inf$df(rK, modelterm)
 
   cm <- rK%*%mp$coef
@@ -304,12 +314,14 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   out$joint <- jt_raw
   out$settings <- list(modelterm = modelterm, level = level, adjust = adj,
                        df_method = if (!missing(permlist)) "permutation" else if (df_user) "user" else inf$label,
+                       df_cases = pm_df_cases(inf, user = df_user || !missing(permlist)),
                        vcov_adjust = isTRUE(inf$vcov_adjust),
                        vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
+                       source = pm_fb_label(model),
                        equivalence = eqm, nperm = if (!missing(permlist)) nsim else NA_integer_,
                        model_class = class(model)[1], version = as.character(utils::packageVersion("predictmeans")))
   class(out) <- "contrastmeans"
-  out <- pm_add_advice(out, pm_contrast_advice(model, tab, adj))
+  out <- pm_add_advice(out, pm_contrast_advice(model, tab, adj, out$settings$df_cases, out$settings$vcov))
   out
 }
 

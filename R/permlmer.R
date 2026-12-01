@@ -94,6 +94,8 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
                      method=c("auto", "working", "quantile"), ...){
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("permlmer", match.call(), strict = TRUE, formals_of = formals(sys.function()))
+  pm_bayes_refuse(model0, "permlmer()")                  # (Bayesian fits: R/bayes.R)
+  pm_bayes_refuse(model1, "permlmer()")
   lmer0 <- model0
   lmer1 <- model1
 
@@ -195,7 +197,7 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   lrtest2 <- pm_perm_map(seq_len(nperm), function(k) {
     y <- permy(k)
     nconv <- 0L
-    quiet_refit <- function(m) withCallingHandlers(suppressMessages(refit(m, y)), warning = function(w) {
+    quiet_refit <- function(m) withCallingHandlers(suppressMessages(pm_mer_refit(m, y)), warning = function(w) {
       if (grepl("converge", conditionMessage(w))) { nconv <<- nconv + 1L; invokeRestart("muffleWarning") }
     })
     lr <- as.numeric(2*(logLik(quiet_refit(lmer1), REML=ref) - logLik(quiet_refit(lmer0), REML=ref)))

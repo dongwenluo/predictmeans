@@ -70,8 +70,6 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
     stop("Can't handle a nonlinear mixed model")
   }
   coef_vals <- tryCatch(pm_coef(model), error = function(e) NULL)
-  # (coef() of an aov model leaves out its aliased coefficients)
-  if (inherits(model, "lm") && is.numeric(model$coefficients) && !is.matrix(model$coefficients)) coef_vals <- model$coefficients
   if (!is.numeric(coef_vals) || is.null(names(coef_vals))) {
     stop("Can't handle a model of class ", sQuote(class(model)[1]),
          ": it needs named fixed-effect estimates from coef() or a pm_coef() method (see ?pm_coef).",
@@ -88,7 +86,9 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
     builder != "gam" && (coef_na || length(setdiff(full_cols, coef_names)) > 0)
   }
 
-  Terms_full <- terms(model)
+  # (survival fits: the fixed part without strata/frailty terms, R/adapter-survival.R; other classes keep terms(),
+  # whose 'predvars' rebuild poly()/scale() from the fit, not from the recovered data)
+  Terms_full <- if (pm_is_surv(model)) pm_fixed_terms(model) else terms(model)
   envir <- attr(Terms_full, ".Environment")
   if (is.null(envir)) envir <- environment(formula(model))
   vars_expr <- attr(Terms_full, "variables")
@@ -149,7 +149,8 @@ pm_recover_data <- function(info) {
   needed <- unique(c(info$rhs_vars, info$extra_vars))
   wanted <- unique(c(needed, info$resp_vars))
   safe <- function(expr) tryCatch(expr, error = function(e) NULL)
-  frame <- safe(model.frame(model))
+  frame <- safe(suppressWarnings(model.frame(model)))
+  if (!is.null(frame) && nrow(frame) == 0) frame <- NULL       # (coxme: model.frame() has no rows)
   is_nlme <- inherits(model, "lme") || inherits(model, "gls")
   is_mer <- inherits(model, "mer") || inherits(model, "merMod")
 

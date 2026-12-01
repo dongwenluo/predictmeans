@@ -28,8 +28,7 @@ one <- function(seed, sd_plot) {
   d <- expand.grid(t = 0:10, A = factor(c("a1", "a2", "a3")), Block = factor(1:6))
   eta <- 1 + sin(d$t/2)/2 + rnorm(6, 0, 0.3)[d$Block] + rnorm(18, 0, sd_plot)[interaction(d$Block, d$A)]
   d$y <- rpois(nrow(d), exp(eta))
-  f <- q(semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A), family = poisson, data = d,
-                 prt = FALSE))
+  f <- q(semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A), family = poisson, data = d))
   pm <- q(predictmeans(f, "A", covariate = c(t = 5), pairwise = TRUE))
   pr <- pm$pairs[1, ]
   out <- c(rej_z = 2*pnorm(-abs(pr$estimate/pr$std.error)) < 0.05, rej_t = pr$p.value < 0.05, df_pair = pr$df)

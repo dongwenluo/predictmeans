@@ -3,71 +3,86 @@
 #' @export
 R2_glmm <- function(...) pm_defunct_fun("R2_glmm")
 
-## Piepho's R2 in percent: Total, Fixed, Random and each random component.
-pm_r2_piepho <- function(model, over_disp=FALSE){
-
-  stopifnot(any(
-    inherits(model, "lmerMod"),
-    inherits(model, "glmerMod"),
-    inherits(model, "glmmTMB")))
-
-  if (inherits(model, "glmmTMB")){
-    # Rebuild the model structure (without fitting) where the model was fitted,
-    # so the data are found even when they are not in the global environment.
-    fit_env <- environment(formula(model))
-    tmb_call <- model$call
-    tmb_call$doFit <- FALSE
-	tmbf <- try(eval(tmb_call, model$frame, fit_env), TRUE)
-	if (inherits(tmbf, "try-error")) {
-	  tmb_call$data <- base::merge(eval(tmb_call$data, fit_env), model$frame, sort=FALSE)
-	  tmbf <- eval(tmb_call, fit_env)
-	}
-    weights <- tmbf$data.tmb$weights
-    X <- as.matrix(getME(model, "X"))
-    # conditional-model fixed effects (getME(, "beta") also holds the
-    # dispersion and zero-inflation parameters); columns glmmTMB dropped as
-    # aliased are not in X
-    beta <- fixef(model)$cond[colnames(X)]
-    covB <- vcov(model)$cond[colnames(X), colnames(X), drop = FALSE]
-    family_n <- model$modelInfo$family$family
-    if (family_n=="binomial") yobs <- unique(tmbf$data.tmb$yobs)
-    link_n <- model$modelInfo$family$link
-  }else{
-    weights <- model@resp$weights
-    Lambda <- getME(model, "Lambda")
-    beta <- getME(model, "beta")
-    if (inherits(model, "lmerMod")) family_n <- "gaussian" else family_n <- model@resp$family$family
-    if (family_n=="binomial") yobs <- unique(model@resp$y)
-    if (inherits(model, "glmerMod")) link_n <- model@resp$family$link
-    covB <- vcov(model)
-    X <- as.matrix(getME(model, "X"))
+## The pieces of a mixed model for pm_r2_piepho(), by class: X, beta, covB
+## (conditional-model fixed effects), Z, the random terms (pm_re_terms()),
+## Lambda (relative covariance factor), prior_weight (working weights of the
+## residual variance s^2/w) and, where the class knows it better, resid_var.
+pm_r2_mixed_parts <- function(model) UseMethod("pm_r2_mixed_parts")
+#' @exportS3Method NULL
+pm_r2_mixed_parts.default <- function(model) {
+  stop("pm_r2_piepho() is for lmer, glmer and glmmTMB models.", call. = FALSE)
+}
+## The weight of the residual variance on the link scale: 1/latent variance
+## for 0/1 binomial data (logit, probit, cloglog), else 'other'.
+## (a link without a fixed latent variance, e.g. cauchit, also takes 'other':
+## before 2026-11-30 it gave no weight, so a residual variance of 0 and R2 100%)
+pm_r2_binary_weight <- function(family_n, link_n, yobs, other) {
+  lv <- if (family_n == "binomial" && all(yobs %in% c(0, 1))) pm_r2_latent_var(link_n)
+  if (!is.null(lv)) 1/lv else other()
+}
+#' @exportS3Method NULL
+pm_r2_mixed_parts.merMod <- function(model) {
+  weights <- model@resp$weights
+  family_n <- if (inherits(model, "lmerMod")) "gaussian" else model@resp$family$family
+  prior_weight <- if (family_n == "gaussian") weights else
+    pm_r2_binary_weight(family_n, model@resp$family$link, unique(model@resp$y), function() model@resp$sqrtWrkWt()^2)
+  list(X = as.matrix(getME(model, "X")), beta = getME(model, "beta"), covB = vcov(model), Z = getME(model, "Z"),
+       re = pm_re_terms(model), Lambda = getME(model, "Lambda"), prior_weight = prior_weight, resid_var = NULL)
+}
+#' @exportS3Method NULL
+pm_r2_mixed_parts.glmmTMB <- function(model) {
+  # Rebuild the model structure (without fitting) where the model was fitted,
+  # so the data are found even when they are not in the global environment.
+  fit_env <- environment(formula(model))
+  tmb_call <- model$call
+  tmb_call$doFit <- FALSE
+  tmbf <- try(eval(tmb_call, model$frame, fit_env), TRUE)
+  if (inherits(tmbf, "try-error")) {
+    tmb_call$data <- base::merge(eval(tmb_call$data, fit_env), model$frame, sort=FALSE)
+    tmbf <- eval(tmb_call, fit_env)
   }
-
+  X <- as.matrix(getME(model, "X"))
+  # conditional-model fixed effects (getME(, "beta") also holds the dispersion
+  # and zero-inflation parameters); columns glmmTMB dropped as aliased are not in X
+  beta <- fixef(model)$cond[colnames(X)]
+  covB <- vcov(model)$cond[colnames(X), colnames(X), drop = FALSE]
+  family_n <- model$modelInfo$family$family
+  link_n <- model$modelInfo$family$link
+  yobs <- if (family_n == "binomial") unique(tmbf$data.tmb$yobs)
   Z <- getME(model, "Z")
   re <- pm_re_terms(model)
-  if (inherits(model, "glmmTMB")) Lambda <- pm_tmb_lambda(model, re)
+  # (0/1 data with a link that has a fixed latent variance; any other link: the working variance)
+  binary <- family_n == "binomial" && all(yobs %in% c(0, 1)) && !is.null(pm_r2_latent_var(link_n))
+  prior_weight <- if (family_n == "gaussian") tmbf$data.tmb$weights else
+    pm_r2_binary_weight(family_n, link_n, yobs, function() {
+      family_fun <- model$modelInfo$family
+      # getME(, "b") also holds the zero-inflation random effects (after those of the conditional model)
+      y_hat <- as.vector(cbind(X, Z) %*% c(beta, getME(model, "b")[seq_len(ncol(Z))]))
+      pw <- as.vector(family_fun$mu.eta(y_hat)^2/family_fun$variance(family_fun$linkinv(y_hat))) * tmbf$data.tmb$weights
+      if (length(tmbf$data.tmb$size) > 0) pw <- pw * tmbf$data.tmb$size
+      pw
+    })
+  # the working variance of pm_working() (checked against simulate()): s^2/w is
+  # wrong for nbinom1, nbinom2 and beta (sigma() is not a variance scale there)
+  # and ignored offsets
+  resid_var <- if (family_n != "gaussian" && !binary) {
+    wk <- tryCatch(pm_working_tmb(model), error = function(e) NULL)
+    if (!is.null(wk)) wk$resvar
+  }
+  list(X = X, beta = beta, covB = covB, Z = Z, re = re, Lambda = pm_tmb_lambda(model, re),
+       prior_weight = prior_weight, resid_var = resid_var)
+}
 
-  if (family_n != "gaussian"){
-    if (family_n =="binomial" && all(yobs%in%c(0,1))){
-      prior_weight <- switch(link_n,
-                             "logit" = 3/(pi^2),
-                             "probit" = 1,
-                             "cloglog" = 6/(pi^2))
-    }else{
-      if (inherits(model, "glmmTMB")) {
-        weight_fun <- function(eta, mod){
-          family_fun <- mod$modelInfo$family
-          family_fun$mu.eta(eta)^2/family_fun$variance(family_fun$linkinv(eta))
-        }
-        # getME(, "b") also holds the zero-inflation random effects (after
-        # those of the conditional model)
-        y_hat <- as.vector(cbind(X, Z)%*%c(beta, getME(model, "b")[seq_len(ncol(Z))]))
-        prior_weight <- as.vector(weight_fun(y_hat, model))*tmbf$data.tmb$weights
-        if (length(tmbf$data.tmb$size) > 0) prior_weight <- prior_weight*tmbf$data.tmb$size
-      }else prior_weight <- model@resp$sqrtWrkWt()^2
-    }
-  }else prior_weight <- weights
-
+## Piepho's R2 in percent: Total, Fixed, Random and each random component.
+pm_r2_piepho <- function(model, over_disp=FALSE){
+  pp <- pm_r2_mixed_parts(model)
+  X <- pp$X
+  beta <- pp$beta
+  covB <- pp$covB
+  Z <- pp$Z
+  re <- pp$re
+  Lambda <- pp$Lambda
+  prior_weight <- pp$prior_weight
   n <- nrow(X)
   s <- sigma(model)
 
@@ -81,14 +96,7 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
     B <- ZL[, cols, drop = FALSE]
     s^2 * (sum(B^2) - sum(Matrix::colSums(B)^2)/n)
   }
-  resid_var <- s^2/prior_weight
-  # glmmTMB: the working variance of pm_working() (checked against simulate()):
-  # the formula above is wrong for nbinom1, nbinom2 and beta (sigma() is not a
-  # variance scale there) and ignored offsets
-  if (inherits(model, "glmmTMB") && family_n != "gaussian" && !(family_n == "binomial" && all(yobs %in% c(0, 1)))) {
-    wk <- tryCatch(pm_working_tmb(model), error = function(e) NULL)
-    if (!is.null(wk)) resid_var <- wk$resvar
-  }
+  resid_var <- if (is.null(pp$resid_var)) s^2/prior_weight else pp$resid_var
   sum_resid <- if (length(resid_var) == 1) n*resid_var else sum(resid_var)
   all_cols <- seq_len(ncol(ZL))
 
@@ -158,6 +166,14 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
 #' For \code{"nakagawa"} the observation-level variance is the residual variance for gaussian models and the variance
 #' of the latent distribution for binomial models: \eqn{\pi^2/3} (logit), 1 (probit) or \eqn{\pi^2/6} (cloglog). Other
 #' families have several competing approximations; use \code{method = "piepho"} for them.
+#'
+#' Bayesian fits (\code{brmsfit}, \code{stanreg}; see \code{\link{pm_draws}}): \code{"nakagawa"} for each posterior
+#' draw, summarised by its median, posterior SD and equal-tailed interval (class \code{"pm_bayes_r2"}, the draws in
+#' \code{attr(, "draws")}). Gaussian and binomial models, random intercepts and slopes (Johnson 2014);
+#' \code{method = "piepho"} is not available for them. Each draw's R2 equals \code{performance::r2_nakagawa()} of a
+#' glmmTMB fit held at the draw's parameters (tests). For a binomial response given as \code{cbind()} (several trials
+#' per row) predictmeans uses the latent-scale variance \eqn{\pi^2/3} of Nakagawa and Schielzeth (2013), as for a 0/1
+#' response; performance uses another observation-level variance there, so the two differ for such models.
 #' @usage
 #' R2_model(model, method = c("piepho", "nakagawa"), over_disp = FALSE)
 #' @param model A model of any class \code{\link{predictmeans}} handles: \code{lm}, \code{aov} (also with
@@ -199,13 +215,19 @@ NULL
 
 #' @export
 R2_model <- function(model, method = c("piepho", "nakagawa"), over_disp = FALSE) {
+  if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: Nakagawa per draw, R/bayes.R)
+    if (!missing(method) && !identical(match.arg(method), "nakagawa")) {
+      stop("A Bayesian fit has R2_model(method = \"nakagawa\"), computed for each posterior draw.", call. = FALSE)
+    }
+    return(pm_bayes_r2(pm_bayes_wrap(model)))
+  }
   method <- match.arg(method)
   pm_add_advice(pm_r2_model(model, method, over_disp), pm_r2_advice(model, method))
 }
 
 ## R2_model() without the advice.
 pm_r2_model <- function(model, method, over_disp) {
-  if (inherits(model, "semireg")) model <- model$semer
+  model <- pm_fit(model)
   if (method == "nakagawa" && inherits(model, "lme")) return(pm_r2_nakagawa_lme(model))
   if (!inherits(model, c("lmerMod", "glmerMod", "glmmTMB"))) {
     if (method == "nakagawa") {
@@ -231,8 +253,8 @@ pm_r2_model <- function(model, method, over_disp) {
   fam <- if (inherits(model, "lmerMod")) list(family = "gaussian", link = "identity") else stats::family(model)
   var_obs <- if (identical(fam$family, "gaussian")) {
     stats::sigma(model)^2
-  } else if (identical(fam$family, "binomial") && fam$link %in% c("logit", "probit", "cloglog")) {
-    switch(fam$link, logit = pi^2/3, probit = 1, cloglog = pi^2/6)
+  } else if (identical(fam$family, "binomial") && !is.null(pm_r2_latent_var(fam$link))) {
+    pm_r2_latent_var(fam$link)
   } else {
     stop("method = \"nakagawa\" is available for gaussian and binomial models; use method = \"piepho\".", call. = FALSE)
   }

@@ -29,6 +29,7 @@ test_that("gls with an unstructured covariance: Satterthwaite df equal SAS", {
 })
 
 test_that("ML fits of lme and gls: Satterthwaite from the ML log-likelihood, as ML lmer (lmerTest)", {
+  skip_on_cran()
   o <- as.data.frame(nlme::Oats)
   o$nitro <- factor(o$nitro)
   o$Variety <- factor(o$Variety, ordered = FALSE)
@@ -53,6 +54,7 @@ test_that("ML fits of lme and gls: Satterthwaite from the ML log-likelihood, as 
 })
 
 test_that("Kenward-Roger for gls and lme: SAS DDFM=KR F tests, and lme equals lmer", {
+  skip_on_cran()
   r <- rep_data()
   g <- nlme::gls(Y ~ Group * Time, data = r, correlation = nlme::corSymm(form = ~ as.integer(Time) | Subj),
                  weights = nlme::varIdent(form = ~ 1 | Time))
@@ -99,6 +101,7 @@ test_that("lme: Satterthwaite df equal lmer's (and SAS's) for the split plot wit
 })
 
 test_that("the observed information from its formula equals the Hessian of the log-likelihood", {
+  skip_on_cran()
   # pm_nlme_info(): T/2 - expected + 2 average, the second derivatives of the
   # covariance from its pieces only; against numDeriv's Hessian of -2 logLik
   r <- rep_data()
@@ -118,4 +121,25 @@ test_that("the observed information from its formula equals the Hessian of the l
     H <- numDeriv::hessian(R$reml2, R$th0)
     expect_equal(I, H / 2, tolerance = 1e-6)
   }
+})
+
+test_that("lme with pdBlocked random effects: Kenward-Roger = lmer's on the same model (design per block)", {
+  skip_on_cran()
+  d <- read.csv(system.file("extdata", "slatehall.csv", package = "predictmeans"))
+  d$variety <- factor(d$variety)
+  d$rep <- factor(d$replicates)
+  d$reprow <- interaction(d$rep, factor(d$fieldrow), drop = TRUE)
+  d$repcol <- interaction(d$rep, factor(d$fieldcolumn), drop = TRUE)
+  d$all <- factor(1)
+  # (formula() joins the blocks into ~ reprow + repcol - 1, whose model matrix has 59 columns for 60 effects)
+  fl <- suppressWarnings(nlme::lme(yield ~ variety + rep, data = d,
+                                   random = list(all = nlme::pdBlocked(list(nlme::pdIdent(~ reprow - 1),
+                                                                            nlme::pdIdent(~ repcol - 1))))))
+  fm <- lme4::lmer(yield ~ variety + rep + (1 | reprow) + (1 | repcol), data = d)
+  pl <- predictmeans(fl, "variety")
+  pm <- predictmeans(fm, "variety")
+  expect_match(pl$settings$df_method, "Kenward")
+  expect_equal(pl$pairs$std.error, pm$pairs$std.error, tolerance = 1e-3)
+  expect_equal(pl$pairs$df, pm$pairs$df, tolerance = 0.02)
+  expect_equal(nrow(as.data.frame(se_ranef(fl))), 60L)
 })

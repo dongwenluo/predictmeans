@@ -14,6 +14,7 @@ test_that("permlmer() gives p = 1 when the tested variance is estimated at 0", {
 })
 
 test_that("permlmer() and permmodels(method = \"raw\") use the prior weights and offset of lmer fits", {
+  skip_on_cran()
   set.seed(6121)
   d <- data.frame(g = gl(12, 5), x = rnorm(60), w = runif(60, 0.3, 3), o = rnorm(60))
   d$y <- 1 + 0.4 * d$x + rnorm(12)[d$g] + rnorm(60)/sqrt(d$w) + d$o
@@ -48,6 +49,7 @@ test_that("permlmer() and permmodels(method = \"raw\") use the prior weights and
 })
 
 test_that("permlmer(): different fixed effects are tested by the ML likelihood ratio that anova() prints", {
+  skip_on_cran()
   Oats <- as.data.frame(nlme::Oats)
   Oats$nitro <- factor(Oats$nitro)
   m0 <- lmer(yield ~ Variety + (1 | Block/Variety), Oats)
@@ -65,4 +67,19 @@ test_that("permlmer(): different fixed effects are tested by the ML likelihood r
   expect_equal(permlmer(refitML(m0), refitML(m1), perms = id[, rep(1, 3)])$Chisq[2], chisq_ml, tolerance = 1e-6)
   a <- permlmer(m0, m1, nperm = 19, seed = 1)
   expect_equal(a$`Perm-p`[2], 1/20)
+})
+
+test_that("refits of lmer fits with a missing response work with every lme4 version", {
+  # lme4 1.1-35 refit() dropped the NA rows twice ("replacement has 58 rows, data has 59")
+  set.seed(3)
+  d <- data.frame(g = gl(10, 6), x = rnorm(60))
+  d$y <- d$x + rnorm(10)[d$g] + rnorm(60)
+  d$y[c(3, 17)] <- NA
+  m <- lmer(y ~ x + (1 | g), d)
+  r <- predictmeans:::pm_mer_refit(m, lme4::getME(m, "y"))
+  expect_equal(lme4::fixef(r), lme4::fixef(m), tolerance = 1e-6)
+  expect_identical(nobs(r), nobs(m))
+  m0 <- lmer(y ~ 1 + (1 | g), d, REML = FALSE)
+  res <- suppressMessages(permlmer(m0, update(m, REML = FALSE), nperm = 9, seed = 1))
+  expect_true(is.finite(res$`Perm-p`[2]))
 })

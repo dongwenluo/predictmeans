@@ -173,7 +173,7 @@ pm_semireg_tmb <- function(formula, data, family = gaussian(), smoothZ = list(),
   mc <- match.call()
   mc[[1]] <- as.name("semireg_tmb")
   env <- parent.frame()
-  environment(formula) <- env
+  formula <- pm_sr_formula(formula, env)
   mc$formula <- formula
   # a family named without glmmTMB attached (family = nbinom1): found in
   # glmmTMB, as 1.x did (the call is evaluated in the caller's environment)
@@ -198,6 +198,8 @@ pm_semireg_tmb <- function(formula, data, family = gaussian(), smoothZ = list(),
     if (is.list(fam) && identical(fam$family, "gaussian")) glmmTMBcall$REML <- TRUE
   }
   if (!length(st$Zt)) return(eval.parent(glmmTMBcall))
+  glmmTMBcall$subset <- glmmTMBcall$weights <- glmmTMBcall$offset <- NULL   # (rows chosen in pm_sr_setup())
+  glmmTMBcall[names(st$rows)] <- st$rows
 
   # the structure without fitting, the smooth designs in Z, one fit
   fit <- pm_sr_fit_tmb(glmmTMBcall, st, env)
@@ -243,12 +245,12 @@ pm_semireg_tmb <- function(formula, data, family = gaussian(), smoothZ = list(),
   mi <- semer$modelInfo
   # prior weights and offset of the rows used, for refits (anova(), varcomp()
   # tests): before 2.0.0 they were left out, so the LRT compared a weighted
-  # fit with an unweighted one. The offset of the call ('offset ='); an
-  # offset() term stays in the formula. From TMB's data: model.offset() of
-  # glmmTMB's frame counts the call's offset twice (columns "offset(o)" and
-  # "(offset)").
+  # fit with an unweighted one. The offset is the whole offset from TMB's
+  # data (the call's plus the formula's offset() terms; pm_sr_refit() drops
+  # those terms): model.offset() of glmmTMB's frame counts the call's offset
+  # twice (columns "offset(o)" and "(offset)").
   w_fit <- tmbf$data.tmb$weights
-  off_fit <- if (!is.null(mc$offset)) as.numeric(tmbf$data.tmb$offset) else NULL
+  off_fit <- as.numeric(tmbf$data.tmb$offset)
   refit <- list(engine = "glmmTMB", formula = st$formula, data = st$data, smoothZ = st$smoothZN,
                 family = mi$family, ziformula = mi$allForm$ziformula, dispformula = mi$allForm$dispformula,
                 REML = isTRUE(mi$REML), weights = if (any(w_fit != 1)) w_fit,

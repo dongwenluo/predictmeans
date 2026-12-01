@@ -20,11 +20,22 @@ local({
 ```
 
 
+This article gives R code for the worked examples of the book *Experimental Design and Analysis for Tree
+Improvement* (Williams, Harwood and Matheson, 2024). The data sets come with the package
+[eda4treeR](https://CRAN.R-project.org/package=eda4treeR) (Yaseen et al., 2023). Each example follows the
+book: the data, the model, a check of the residuals, the analysis of variance and the predicted means with
+their pairwise comparisons, computed with predictmeans. Section titles give the book's example number and
+page. Where the analysis here differs from the book's, the text says why. The code of each step is folded:
+click **Code** to see it.
+
+Mixed models are fitted with `lme4::lmer()` (attached with predictmeans). Their F tests (`anova()`) and
+predicted means use Kenward-Roger standard errors and degrees of freedom, as SAS PROC MIXED `DDFM=KR`
+(Kenward and Roger, 1997); variance components are from `varcomp()`.
+
 ```{r}
 #| label: setup
 library(tidyverse)
 library(predictmeans)
-library(lmerTest)   # summary() with t tests; anova() of lmer fits has F tests with predictmeans 2.0 alone
 library(eda4treeR)
 library(gridExtra)
 library(car)
@@ -32,6 +43,26 @@ library(DT)
 library(gt)
 library(summarytools)
 library(knitr)
+
+# an HTML table with a CSV download button (choose 'All' entries to download every row)
+DT_df <- function(df, digits=4){
+  require(DT)
+  require(dplyr)
+  stopifnot(is.data.frame(df))
+  
+  df |>
+    mutate_if(is.numeric, round, digits = digits) |>
+    DT::datatable(
+      extensions = 'Buttons',
+      options = list(
+        dom = 'Blfrtip', # set DOM
+        buttons = c('csv'),
+        lengthMenu = list( c(10, 20, -1) # declare values
+                           , c(10, 20, "All") # declare titles
+        ), # end of lengthMenu customization
+        pageLength = 10
+      ), rownames= FALSE)
+}
 ```
 
 
@@ -78,23 +109,18 @@ fmtab2.3 <- lm(formula = dbh ~ seedlot , data = DataExam2.1)
 summary(fmtab2.3)
 ```
 
+#### Model Checking
+
+```{r}
+pm_check(fmtab2.3) |> 
+  DT_df()
+```
+
+
 #### Residual Plot
 
 ```{r}
 residplot(fmtab2.3) 
-```
-
-#### Test
-
-```{r}
-#perform shapiro-wilk test
-shapiro.test(resid(fmtab2.3))
-
-#perform bartlett test
-bartlett.test(dbh ~ seedlot , data = DataExam2.1)
-
-#perform levene test 
-car::leveneTest(dbh ~ seedlot , data = DataExam2.1)
 ```
 
 
@@ -104,10 +130,7 @@ car::leveneTest(dbh ~ seedlot , data = DataExam2.1)
 kable(anova(fmtab2.3), digits = 4)
 ```
 
-### Predicted Means {.tabset .tabset-pills}
-
-
-#### Mean Table
+### Predicted Means 
 
 ```{r}
 #| fig.show: hide
@@ -116,18 +139,6 @@ print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
-
-#### Mean Plot
-
-```{r}
-#| fig-width: 8
-#| fig-height: 7
-autoplot(predm_out)
-autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
-```
-
-
 
 ## **2.2 Example 2.2 (Pg. 26)**
 
@@ -171,25 +182,18 @@ fmtab2.5 <- lm(dbh ~ block + seedlot, data = DataExam2.2)
 summary(fmtab2.5)
 ```
 
+#### Model Checking
+
+```{r}
+pm_check(fmtab2.5) |> 
+  DT_df()
+```
+
 #### Residual Plot
 
 ```{r}
 residplot(fmtab2.5) 
 ```
-
-#### Test
-
-```{r}
-#perform shapiro-wilk test
-shapiro.test(resid(fmtab2.5))
-
-#perform bartlett test
-bartlett.test(dbh ~ seedlot, data = DataExam2.2)
-
-#perform levene test
-car::leveneTest(dbh ~ seedlot, data = DataExam2.2)
-```
-
 
 ### ANOVA
 
@@ -197,9 +201,7 @@ car::leveneTest(dbh ~ seedlot, data = DataExam2.2)
 kable(anova(fmtab2.5), digits = 4)
 ```
 
-### Predicted Means {.tabset .tabset-pills}
-
-#### Mean Table
+### Predicted Means 
 
 ```{r}
 #| fig.show: hide
@@ -208,18 +210,6 @@ print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
-
-#### Mean Plot
-
-```{r}
-#| fig-width: 8
-#| fig-height: 7
-autoplot(predm_out)
-autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
-```
-
-
 
 ## **3.1 Example 3.1 (Pg. 30)**
 
@@ -251,6 +241,13 @@ print(dfSummary(DataExam3.1,
 ```{r}
 fmtab3.3 <- aov(ht ~ Error(repl/PlotNo)+seedlot, data = DataExam3.1)
 summary(fmtab3.3)
+```
+
+#### Model Checking
+
+```{r}
+pm_check(fmtab3.3) |> 
+  DT_df()
 ```
 
 #### Residual Plot
@@ -288,9 +285,8 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 #| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
-
 
 ### Remove three outliers
 
@@ -305,6 +301,21 @@ DataExam3.1[c(28, 51, 76), ] %>%
 fmtab3.3N <- aov(ht ~ Error(repl/PlotNo/TreeNo)+seedlot, data = DataExam3.1[-c(28, 51, 76), ])
 summary(fmtab3.3N)
 ```
+
+-   Model Checking
+
+```{r}
+pm_check(fmtab3.3N) |> 
+  DT_df()
+```
+
+-  Predicted Means
+
+```{r}
+predictmeans(fmtab3.3N, "seedlot", adj="BH") |> 
+  summary()
+```
+
 
 ## **3.2 Example 3.1 (continued) (Pg. 39)**
 
@@ -328,8 +339,6 @@ print(dfSummary(DataExam3.1.1,
       method = 'render')
 ```
 
-
-
 ### Modelling {.tabset .tabset-pills}
 
 #### Model
@@ -337,6 +346,13 @@ print(dfSummary(DataExam3.1.1,
 ```{r}
 fmtab3.8 <- aov(ht ~ Error(repl)+seedlot, data = DataExam3.1.1)
 summary(fmtab3.8)
+```
+
+#### Model Checking
+
+```{r}
+pm_check(fmtab3.8) |> 
+  DT_df()
 ```
 
 #### Residual Plot
@@ -374,9 +390,8 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 #| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
-
 
 
 ## **4.1 Example 4.3 (Pg. 53)**
@@ -416,6 +431,14 @@ fm4.2 <- aov(percent ~ repl + contcomp + seedlot +
 kable(anova(fm4.2), digits = 4) 
 ```
 
+
+#### Model Checking
+
+```{r}
+pm_check(fm4.2) |> 
+  DT_df()
+```
+
 #### Residual Plot
 
 ```{r}
@@ -425,9 +448,7 @@ residplot(fm4.2)
 
 ### Predicted Means {.tabset .tabset-pills}
 
--   contcomp
-
-#### Mean Table
+-   contcomp (Mean Table)
 
 ```{r}
 #| fig.show: hide
@@ -436,17 +457,6 @@ print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
-
-#### Mean Plot
-
-```{r}
-#| fig-width: 8
-#| fig-height: 7
-autoplot(predm_out)
-autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
-```
-
 
 -   seedlot
 
@@ -476,9 +486,8 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 #| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
-
 
 -   treat/contcomp (treat)
 
@@ -508,9 +517,8 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 #| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
-
 
 -   contcomp/seedlot
 
@@ -541,7 +549,7 @@ for (i in 6:7){
 #| fig-height: 7
 autoplot(predm_out, lines = FALSE)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
 
 
@@ -597,6 +605,13 @@ fm4.4 <- aov(percent ~ repl + treat*seedlot, data = DataExam4.3N)
 kable(anova(fm4.4), digits = 4) 
 ```
 
+#### Model Checking
+
+```{r}
+pm_check(fm4.4) |> 
+  DT_df()
+```
+
 #### Residual Plot
 
 ```{r}
@@ -635,9 +650,8 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 #| fig-height: 7
 autoplot(predm_out, lines = FALSE)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
-
 
 -   seedlot
 
@@ -673,9 +687,8 @@ PMplot(predm_out$p_valueMatrix)
 #| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
-
 
 -   treat:seedlot
 
@@ -711,9 +724,8 @@ PMplot(predm_out$p_valueMatrix)
 #| fig-height: 7
 autoplot(predm_out, x = "seedlot", group = "treat")
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar", x = "seedlot", group = "treat")
+autoplot(predm_out, type = "bar", x = "seedlot", group = "treat", interval = "comparison")
 ```
-
 
 
 ## **4.2 Example 4.4 (Pg. 61)**
@@ -752,6 +764,13 @@ Error(repl/irrig:fert), data = DataExam4.4)
 summary(fm4.6)
 ```
 
+#### Model Checking
+
+```{r}
+pm_check(fm4.6) |> 
+  DT_df()
+```
+
 #### Residual Plot
 
 ```{r}
@@ -761,9 +780,7 @@ residplot(fm4.6)
 
 ### Predicted Means {.tabset .tabset-pills}
 
--   irrig
-
-#### Mean Table
+-   irrig (Mean Table)
 
 ```{r}
 #| fig.show: hide
@@ -773,20 +790,7 @@ gt(predm_out$mean_table$Table,
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
 
-#### Mean Plot
-
-```{r}
-#| fig-width: 8
-#| fig-height: 7
-autoplot(predm_out, lines = FALSE)
-autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
-```
-
-
--   fert
-
-#### Mean Table
+-   fert (Mean Table)
 
 ```{r}
 #| fig.show: hide
@@ -795,17 +799,6 @@ print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
-
-#### Mean Plot
-
-```{r}
-#| fig-width: 8
-#| fig-height: 7
-autoplot(predm_out, lines = FALSE)
-autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
-```
-
 
 -   seedlot
 
@@ -836,7 +829,7 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 #| fig-height: 7
 autoplot(predm_out, lines = FALSE)
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar")
+autoplot(predm_out, type = "bar", interval = "comparison")
 ```
 
 
@@ -874,7 +867,7 @@ PMplot(predm_out$p_valueMatrix)
 #| fig-height: 7
 autoplot(predm_out, x = "seedlot", group = "fert")
 autoplot(predm_out, type = "ci", data = TRUE)
-autoplot(predm_out, type = "bar", x = "seedlot", group = "fert")
+autoplot(predm_out, type = "bar", x = "seedlot", group = "fert", interval = "comparison")
 ```
 
 
@@ -905,6 +898,9 @@ print(dfSummary(DataExam5.1,
 ### Modelling
 
 -   ANOVA
+One value per site and seedlot (a plot mean), so the full model leaves no residual: its F tests are
+empty (NaN) until the book's pooled residual mean square is added below.
+
 ```{r}
 fm5.2 <- lm(ht ~ site*seedlot, DataExam5.1)
 kable(anova(fm5.2), digits = 4) 
@@ -932,8 +928,7 @@ gt(data.frame(seedlot_mean[, 19:27, drop=FALSE], check.names = FALSE, row.names 
 fm5.2_aT <- anova(fm5.2)
 fm5.2_aT["Residuals", c("Df", "Sum Sq", "Mean Sq")] <- c(208, 208* 1040, 1040)
 fm5.2_aT$`F value`[3] <- fm5.2_aT$`Mean Sq`[3]/fm5.2_aT$`Mean Sq`[4]
-fm5.2_aT$`Pr(>F)`[3] <- df(fm5.2_aT$`F value`[3], fm5.2_aT$Df[3]
-, fm5.2_aT$Df[4])
+fm5.2_aT$`Pr(>F)`[3] <- pf(fm5.2_aT$`F value`[3], fm5.2_aT$Df[3], fm5.2_aT$Df[4], lower.tail = FALSE)
 kable(fm5.2_aT, digits = 4)
 ```
 
@@ -1015,21 +1010,31 @@ Table_5.8 <- fm5.2_aT[1:3,] %>%
   bind_rows(mod_5.1_aTN) %>% 
   bind_rows(fm5.2_aT[4,])
 Table_5.8$`F value`[5] <- Table_5.8$`Mean Sq`[5]/Table_5.8$`Mean Sq`[6]
-Table_5.8$`Pr(>F)`[5] <- df(Table_5.8$`F value`[5], Table_5.8$Df[5]
-, Table_5.8$Df[6])
+Table_5.8$`Pr(>F)`[5] <- pf(Table_5.8$`F value`[5], Table_5.8$Df[5], Table_5.8$Df[6], lower.tail = FALSE)
 kable(Table_5.8, digits = 4)
 ```
 
--   Regression Plot
-```{r}
-autoplot(covariatemeans(mod_5.1, "seedlot", "sitemean", plot_args = list(trellis = FALSE, ci = FALSE)))
-```
-
 -   Table of seedlot mean and regression coefficients
+
+Site means absorb the main slope on `sitemean` (it is constant within a site), so the model estimates only
+the differences between the seedlots' slopes (`sitemean:seedlot`). As in joint regression analysis, the
+slopes are scaled to average 1. For this complete table they equal the book's Table 5.7.
+
 ```{r}
 predm_seedlot <- predictmeans(mod_5.1, "seedlot", plot=FALSE)$mean_table
-predm_seedlot$reg_coef <- c(NA, coef(mod_5.1)[-1:-31])
+d <- c(0, coef(mod_5.1)[grep("^sitemean:seedlot", names(coef(mod_5.1)))])   # slope differences from the first seedlot
+predm_seedlot$reg_coef <- 1 + d - mean(d)
 gt(predm_seedlot)
+```
+
+-   Joint regression lines, drawn by `covariatemeans()` from `lm(ht ~ sitemean*seedlot)`: without `site` in the
+    model each seedlot's line can be evaluated at any site mean (with `site` in the model a seedlot mean at another
+    value of `sitemean` is not estimable). Its slopes are those of the separate regressions (Table 5.7).
+```{r}
+mod_plot <- lm(ht ~ sitemean*seedlot, DataExam5.1)
+covm_out <-covariatemeans(mod_plot, "seedlot", "sitemean") 
+autoplot(covm_out, panel=character(0), interval = "none", jitter = 5, data= TRUE) +
+  labs(x = "Site mean", y = "Predicted height")
 ```
 
 -   Plot of regression coefficients versus height means for individual seedlots.
@@ -1041,8 +1046,6 @@ predm_seedlot %>%
   labs(x = "\nSeedLot Mean", y = "Regression Coefficients\n")
 ```
 
-
-
 ## **5.3 Example 5.2 (Pg. 72)**
 
 ### Data {.tabset .tabset-pills}
@@ -1050,6 +1053,10 @@ predm_seedlot %>%
 
 ```{r}
 data(DataExam5.2, package="eda4treeR")
+DataExam5.2$seedlot <- factor(
+  as.character(DataExam5.2$seedlot),
+  levels = unique(as.character(DataExam5.2$seedlot))
+)
 str(DataExam5.2)
 ```
 
@@ -1071,6 +1078,8 @@ method = 'render')
 
 -   ANOVA
 
+One value per site and seedlot (a plot mean), so the full model leaves no residual: its F tests are empty (NaN) until the book's pooled residual mean square is added below.
+
 ```{r}
 fm5.6 <- lm(ht ~ site*seedlot, DataExam5.2)
 kable(anova(fm5.6), digits = 4) 
@@ -1081,31 +1090,47 @@ kable(anova(fm5.6), digits = 4)
 fm5.6_aT <- anova(fm5.6)
 fm5.6_aT["Residuals", c("Df", "Sum Sq", "Mean Sq")] <- c(384, 384*964, 964)
 fm5.6_aT$`F value`[3] <- fm5.6_aT$`Mean Sq`[3]/fm5.6_aT$`Mean Sq`[4]
-fm5.6_aT$`Pr(>F)`[3] <- df(fm5.6_aT$`F value`[3], fm5.6_aT$Df[3]
-, fm5.6_aT$Df[4])
+fm5.6_aT$`Pr(>F)`[3] <- pf(fm5.6_aT$`F value`[3], fm5.6_aT$Df[3], fm5.6_aT$Df[4], lower.tail = FALSE)
 kable(fm5.6_aT, digits = 4)
 ```
 
 -   Table 5.9 Estimated height means and regression coefficients for data from Table 5.1 (Page 82)
 
+With an incomplete table the book fits the joint regression model $y_{ij} = a_j + b_j s_i$ to the observed cells
+by least squares, the site values $s_i$ estimated with the seedlot parameters (Digby 1979). Neither raw seedlot
+means nor separate regressions on the raw site means give its numbers: seedlot 13686, grown at two sites, has a
+raw mean of 726 but an estimated mean of 510. Below, the book's Genstat program (Table C5.4) step by step: start
+from the site effects of the additive model; centre them; fit `seedlot + seedlot.xbeta` (the seedlot means $a_j$
+and slopes $b_j$); then `site.xalfa + seedlot` with the slopes as covariate (new site values $s_i$); stop when no
+slope changes by 0.001. The slopes are reported as fitted and the site means are $s_i$ + the mean of the $a_j$, as
+in Genstat (the site values of a joint regression are fixed only up to a linear change, so another start or
+scaling gives the same fitted values with other slopes). The iterations' slope changes (99.84, 0.137, 0.0169,
+0.0023, 0.00027) are Genstat's, and every number of Table 5.9 is reproduced; three means are exactly x.5 (220.5,
+230.5, 536.5), which Genstat rounds the other way.
+
 ```{r}
-Tab5.9 <- DataExam5.2 %>%
-  summarise(Mean = round(mean(ht, na.rm = TRUE), 0), .by = seedlot) %>%
-  left_join(
-    DataExam5.2 %>%
-      nest_by(seedlot) %>%
-      mutate(fm2 = list(lm(ht ~ sitemean , data = data))) %>%
-      summarise(Slope = round(coef(fm2)[2], 2)), 
-    by = "seedlot") %>%
-  as.data.frame ()
+d52 <- subset(DataExam5.2, !is.na(ht))
+fa <- lm(ht ~ seedlot + site, d52, contrasts = list(site = "contr.sum"))
+s <- coef(fa)[grep("^site", names(coef(fa)))]
+s <- setNames(c(s, -sum(s)), levels(d52$site))           # additive-model site effects
+old <- rep(100, nlevels(d52$seedlot))
+repeat {
+  s <- s - mean(s)                                         # centred site effects
+  ab <- t(sapply(split(d52, d52$seedlot), function(x) coef(lm(x$ht ~ s[as.character(x$site)]))))
+  change <- max(abs(ab[, 2] - old)); old <- ab[, 2]
+  if (change < 0.001) break                                # Genstat: crit = .001
+  d52$xalfa <- ab[as.character(d52$seedlot), 2]            # slopes as covariate
+  cs <- coef(lm(ht ~ 0 + seedlot + site:xalfa, d52))[paste0("site", levels(d52$site), ":xalfa")]
+  s <- setNames(ifelse(is.na(cs), 0, cs), levels(d52$site))  # (one site value aliased: 0)
+}
+Tab5.9 <- data.frame(seedlot = rownames(ab), Mean = round(ab[, 1], 1), Slope = round(ab[, 2], 2))
 gt(Tab5.9)
 ```
 
-Site:
+Sites (Table 5.9 (b): 425, 620, 481, 359, 258, 198):
 ```{r}
-fm5.6N <- lm(ht ~ site+seedlot, DataExam5.2)
-predictmeans(fm5.6N, "site", plot=FALSE)$mean_table %>% 
-gt()
+site_mean <- s + mean(ab[, 1])
+data.frame(site = names(site_mean), Mean = round(site_mean, 0)) %>% gt()
 ```
 
 -   Fig. 5.3. Plot of regression coefficients versus height means for individual seedlots
@@ -1117,16 +1142,9 @@ Tab5.9 %>%
     labs(x = "\nSeedLot Mean", y = "Regression Coefficients\n")
 ```
 
--   Regression Deviance SS
+-   Deviations sum of squares (Table 5.10: 586390)
 ```{r}
-DevSSN <- DataExam5.2 %>%
-  nest_by(seedlot) %>%
-  mutate(fm1 = list(lm(ht ~ sitemean , data = data))) %>%
-  summarise(SSE = anova(fm1)[2, 2]) %>%
-  ungroup () %>%
-  summarise(Dev = sum(SSE)) %>%
-  as.numeric()
-print(DevSSN)
+sum((d52$ht - (ab[as.character(d52$seedlot), 1] + ab[as.character(d52$seedlot), 2] * s[as.character(d52$site)]))^2)
 ```
 
 #### My Way
@@ -1156,21 +1174,33 @@ Table_5.10 <- fm5.6_aT[1:3,] %>%
   bind_rows(mod_5.2_aTN) %>% 
   bind_rows(fm5.6_aT[4,])
 Table_5.10$`F value`[5] <- Table_5.10$`Mean Sq`[5]/Table_5.10$`Mean Sq`[6]
-Table_5.10$`Pr(>F)`[5] <- df(Table_5.10$`F value`[5], Table_5.10$Df[5]
-, Table_5.10$Df[6])
+Table_5.10$`Pr(>F)`[5] <- pf(Table_5.10$`F value`[5], Table_5.10$Df[5], Table_5.10$Df[6], lower.tail = FALSE)
 kable(Table_5.10, digits = 4)
 ```
 
--   Regression Plot
-```{r}
-autoplot(covariatemeans(mod_5.2, "seedlot", "sitemean", plot_args = list(trellis = FALSE, ci = FALSE)))
-```
-
 -   Table of seedlot mean and regression coefficients
+
+Site means absorb the main slope on `sitemean` (it is constant within a site), so the model estimates only
+the differences between the seedlots' slopes (`sitemean:seedlot`). As in joint regression analysis, the
+slopes are scaled to average 1. The model takes the raw site means as known site values and scales the slopes to average 1, so its slopes differ a little from the book's (Table 5.9), where the site values are estimated with the slopes.
+
 ```{r}
 predm_seedlotN <- predictmeans(mod_5.2, "seedlot", plot=FALSE)$mean_table
-predm_seedlotN$reg_coef <- c(NA, coef(mod_5.2)[-1:-43])
+d <- c(0, coef(mod_5.2)[grep("^sitemean:seedlot", names(coef(mod_5.2)))])   # slope differences from the first seedlot
+predm_seedlotN$reg_coef <- 1 + d - mean(d)
 gt(predm_seedlotN)
+```
+
+-   Joint regression lines, drawn by `covariatemeans()` from `lm(ht ~ sitemean*seedlot)`: without `site` in the
+    model each seedlot's line can be evaluated at any site mean (with `site` in the model a seedlot mean at another
+    value of `sitemean` is not estimable). Its slopes are those of separate regressions on the raw site means, not the
+    adjusted slopes of the table above (here they differ by up to 0.11); `interval = "none"`, as its bands would use
+    this model's residual, not the pooled error mean square.
+```{r}
+mod_plotN <- lm(ht ~ sitemean*seedlot, DataExam5.2)
+covm_outN <-covariatemeans(mod_plotN, "seedlot", "sitemean") 
+autoplot(covm_outN, panel=character(0), interval = "none", jitter = 5, data= TRUE) +
+  labs(x = "Site mean", y = "Predicted height")
 ```
 
 -   Plot of regression coefficients versus height means for individual seedlots.
@@ -1182,7 +1212,86 @@ predm_seedlotN %>%
   labs(x = "\nSeedLot Mean", y = "Regression Coefficients\n")
 ```
 
+## **6.2 Example 6.2 (Pg. 94)**
 
+### Data Info {.tabset .tabset-pills}
+
+Open-pollinated families from three provenance regions (PNG, Sabah, Queensland), 48 families in four
+replicates, one plot per family and replicate. The data are plot means of diameter (`Dbh.mean`) with the
+variance among the trees of each plot (`Dbh.variance`) and their number (`Dbh.count`).
+
+#### Structure
+
+```{r}
+data(DataExam6.2, package = "eda4treeR")
+DataExam6.2.1 <- droplevels(subset(DataExam6.2, Province == "PNG"))
+str(DataExam6.2)
+```
+
+#### Summary
+
+```{r}
+print(dfSummary(DataExam6.2,
+                varnumbers   = FALSE,
+                valid.col    = FALSE,
+                graph.magnif = 0.76),
+      method = 'render')
+```
+
+### Modelling {.tabset .tabset-pills}
+
+#### Model (PNG families)
+
+Families are random; replicates fixed.
+
+```{r}
+fm6.3.1 <- lmer(Dbh.mean ~ Replication + (1 | Family), data = DataExam6.2.1)
+gt(varcomp(fm6.3.1), rownames_to_stub = TRUE)
+```
+
+#### Residual Plot
+
+```{r}
+residplot(fm6.3.1)
+```
+
+### Heritability {.tabset .tabset-pills}
+
+#### Single tree (Pg. 104)
+
+Narrow-sense heritability of a single tree: the additive variance is the family variance divided by the
+coefficient of relationship among members of an open-pollinated family, taken as 0.3 in the book (between
+half-sibs, 0.25, and full-sibs, 0.5). Plot means hold only 1/n of the variance among trees within a plot, so the
+single-tree variance needs that variance (`within_variance`) and the number of trees per plot (`within_n`,
+harmonic mean): \(\sigma^2_P = \sigma^2_f + \sigma^2_m + \sigma^2_w\), with plot variance
+\(\sigma^2_m = \sigma^2_e - \sigma^2_w/n\).
+
+```{r}
+heritability(fm6.3.1, "Family", method = "family", relationship = 0.3,
+             within_variance = "Dbh.variance", within_n = "Dbh.count")
+```
+
+#### Family means
+
+The heritability of family means (the precision of the family ranking in this trial). The data are balanced,
+so the standard, Cullis, Piepho and Oakey forms agree; the mean reliability is a little lower (it leaves out the
+covariances of the prediction errors), and the simulated form differs by its Monte Carlo error (printed below
+the table).
+
+```{r}
+heritability(fm6.3.1, "Family", method = "all", seed = 1)
+```
+
+#### All provenances (Pg. 107)
+
+With all three provenances, provenance is a fixed effect, so the family variance is that within provenances.
+
+```{r}
+fm6.4.1 <- lmer(Dbh.mean ~ Replication + Province + (1 | Family), data = DataExam6.2)
+gt(varcomp(fm6.4.1), rownames_to_stub = TRUE)
+heritability(fm6.4.1, "Family", method = "family", relationship = 0.3,
+             within_variance = "Dbh.variance", within_n = "Dbh.count")
+```
 
 
 ## **8.1 Example 8.1 (Pg. 139)**
@@ -1215,21 +1324,19 @@ print(dfSummary(DataExam8.1,
 
 #### Model
 
+Inoculation was applied to whole replicates, so it is tested in the replicate stratum (2 df). Each
+row-by-column position within a replicate is one plot, the residual unit, so `Error(repl)` gives the two
+strata (`Error(repl/(row:col))` adds a stratum that is the residual itself). The means and SEDs below are
+computed by strata and agree with Genstat.
+
 ```{r}
-fm8.2 <- aov(dbh ~ inoc*(country/prov) + Error(repl/(row:col))
-, data = DataExam8.1)
+fm8.2 <- aov(dbh ~ inoc*(country/prov) + Error(repl), data = DataExam8.1)
 summary(fm8.2)
 ```
 
 #### Residual Plot
 
 ```{r}
-fm8.2 <- lmer(dbh ~ inoc*(country/prov) + (1|repl/(row:col)), 
-              control=lmerControl(check.nobs.vs.nlev = "ignore",
-                                  check.nobs.vs.rankZ = "ignore",
-                                  check.nobs.vs.nRE="ignore",
-                                  optimizer ="Nelder_Mead"),
-              data = DataExam8.1)
 residplot(fm8.2) 
 ```
 
@@ -1288,7 +1395,7 @@ residplot(fm8.4)
 
 -   ANOVA
 ```{r}
-kable(anova(fm8.4, type=1, ddf = "Kenward-Roger"), digits = 4)
+kable(anova(fm8.4, type = 1), digits = 4)
 ```
 
 -   adjusted $R^2$
@@ -1334,8 +1441,7 @@ fm8.6 <- aov(dbh ~ country + country:prov, data = DataExam8.1)
 fm8.6_aT <- anova(fm8.6)
 fm8.6_aT["Residuals", c("Df", "Sum Sq", "Mean Sq")] <- c(119, 119* 0.1951, 0.1951)
 fm8.6_aT$`F value`[1:2] <- fm8.6_aT$`Mean Sq`[1:2]/fm8.6_aT$`Mean Sq`[3]
-fm8.6_aT$`Pr(>F)`[1:2] <- df(fm8.6_aT$`F value`[1:2], fm8.6_aT$Df[1:2]
-, rep(fm8.6_aT$Df[3], 2))
+fm8.6_aT$`Pr(>F)`[1:2] <- pf(fm8.6_aT$`F value`[1:2], fm8.6_aT$Df[1:2], rep(fm8.6_aT$Df[3], 2), lower.tail = FALSE)
 kable(fm8.6_aT, digits = 4)
 ```
 
@@ -1384,9 +1490,16 @@ print(dfSummary(DataExam8.2,
 
 
 #### Model
+
+Clone effects are random for the test clones only (`contcompf` = 1); the four standards are fixed effects
+(`contcompf:standard`). This is Genstat's `contcompv.clone` with `contcompv` = 1 for test clones and 0 for
+standards. `(1 | contcompv:clone)` would instead add one more random "clone" holding all 20 standard plots
+(their `clone` is `"0"`), confounded with the fixed `contcompf` effect: it changes the test of `contcompf`
+(F 4.8 on 43 df instead of 73 on 255).
+
 ```{r}
-fm8.7 <- lmer(dbh ~ repl + column +
-contcompf + contcompf:standard + (1| repl:row) + (1| repl:column) +(1| contcompv:clone), data = DataExam8.2)
+fm8.7 <- lmer(dbh ~ repl + column + contcompf + contcompf:standard + (1 | repl:row) + (1 | repl:column) +
+                (0 + dummy(contcompf, "1") | clone), data = DataExam8.2)
 summary(fm8.7, corr=FALSE)
 ```
 
@@ -1399,8 +1512,15 @@ residplot(fm8.7)
 ### ANOVA, adjusted $R^2$, Varcomp
 
 -   ANOVA
+
+Sequential (Type I) tests with Kenward-Roger df, = SAS PROC MIXED (`HTYPE=1`, `DDFM=KR`). Genstat's
+"sequentially adding terms" tests the same hypotheses for `repl` and `contcompf.standard` and different ones
+for `column` and `contcompf`, because it builds them from the fitted variances; it also uses an F without
+Kenward-Roger's adjustment (see `?anova.lmerMod`). Genstat's Wald and F statistics:
+
 ```{r}
-kable(anova(fm8.7, type=1), digits=4)
+kable(anova(fm8.7, type = 1), digits = 4)
+kable(anova(fm8.7, type = 1, type1_basis = "fitted", ddf = "KR-average"), digits = 4)
 ```
 
 -   Adjusted $R^2$
@@ -1449,7 +1569,25 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 
 
 
-## **Reference**
+## **References**
+
+-   Williams, E. R., Harwood, C. E. and Matheson, A. C. (2024). *Experimental Design and Analysis for Tree
+Improvement* (3rd ed.). CSIRO Publishing. <https://doi.org/10.1071/9781486317110>.
+
+-   Yaseen, M., Ullah, S., Eskridge, K. M. and Williams, E. (2023). eda4treeR: Experimental Design and
+Analysis for Tree Improvement. R package. <https://CRAN.R-project.org/package=eda4treeR>.
+
+-   Cullis, B. R., Smith, A. B. and Coombes, N. E. (2006). On the design of early generation variety trials
+with correlated data. *Journal of Agricultural, Biological, and Environmental Statistics*, 11, 381--393.
+
+-   Piepho, H.-P. and Möhring, J. (2007). Computing heritability and selection response from unbalanced plant
+breeding trials. *Genetics*, 177, 1881--1888.
+
+-   Schmidt, P., Hartung, J., Bennewitz, J. and Piepho, H.-P. (2019). Heritability in plant breeding on a
+genotype-difference basis. *Genetics*, 212(4), 991--1008 (August 2019). <https://doi.org/10.1534/genetics.119.302134>.
+
+-   Kenward, M. G. and Roger, J. H. (1997). Small sample inference for fixed effects from restricted maximum
+likelihood. *Biometrics*, 53, 983--997. <https://doi.org/10.2307/2533558>.
 
 -   Benjamini, Y., and Hochberg, Y. (1995). Controlling the false
 discovery rate: a practical and powerful approach to multiple
@@ -1463,8 +1601,8 @@ testing. Journal of the Royal Statistical Society Series B, 57,
 Fitting Linear Mixed-Effects Models Using lme4. Journal of
 Statistical Software, 67(1), 1-48. <https://doi.org/10.18637/jss.v067.i01>.
 
--   Luo, D., Ganesh, S., & Koolaard, J. (2022). Predictmeans: calculate
-predicted means for linear models [R package version 1.0.8].
+-   Luo, D., Ganesh, S. and Koolaard, J. (2026). predictmeans: predicted means for linear and
+semiparametric models. R package version 2.0.0.
 <https://CRAN.R-project.org/package=predictmeans>.
 
 -   Piepho HP. An adjusted coefficient of determination (R2 ) for generalized linear mixed models in one go. Biom J. 2023 Oct;65(7):e2200290. <https://doi.org/10.1002/bimj.202200290>. Epub 2023 May 1. PMID: 37127864.

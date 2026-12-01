@@ -10,7 +10,21 @@
 #'   test_statistic=c("Chisq", "F", "LR", "Wald"), exact=FALSE, data=NULL, ncore=1, seed,
 #'   method=c("auto", "raw", "freedman-lane"), perms=NULL, refit=TRUE, robust=FALSE, ...)
 #' @param model Model object returned by \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer},
-#'   \code{glmer} or \code{glmmTMB}.
+#'   \code{glmer}, \code{glmmTMB} or \code{ordinal::clmm}. For a \code{clmm}, each main-effect term of a variable
+#'   applied to whole clusters (constant within the clusters of a random effect) is tested by re-randomising it:
+#'   its values are relabelled among the clusters within strata (the other cluster-level variables, such as fixed
+#'   blocks, and coarser random effects the clusters are nested in), the model refitted and its Wald chi-square
+#'   compared. This is exact for the null hypothesis that the variable has no effect at all (main effect and
+#'   interactions), whatever the within-cluster effects and cluster sizes. The clusters are those of the coarsest
+#'   random effect within which the variable is constant; numeric covariates stay with their clusters. \code{perms}
+#'   is refused and \code{exact} not used. When the allocations (one per relabelling of the values, which give the
+#'   same statistic, for equal group sizes) are at most \code{nperm} all are used (exact p-values); refits that do
+#'   not converge count as at least as extreme. A note gives, for each variable, the strata, the number of
+#'   allocations and the smallest attainable p-value (6 clusters split 3/3: 20 allocations, p at least 0.1);
+#'   other terms get none. The result's attribute \code{"resampling"} is \code{"cluster randomisation"}. In a
+#'   simulation with 6-12 clusters (\code{dev/sim-clmm-few/}) it held the level but was weak (power 11\% where the
+#'   inner-outer t test and \code{\link{bootmodels}} had 31-34\%; z tests rejected 9-11\% of true nulls).
+#'   \code{\link{bootmodels}} tests every term, by a parametric bootstrap under the global null.
 #' @param nperm The number of permutations. The default is 4999.
 #' @param type The type of the tests: "I", "II" or "III" (or 1, 2, 3).
 #'   Type III tests are those of sum-to-zero contrasts whatever contrasts the model was fitted with (as SAS Type 3);
@@ -181,7 +195,7 @@ NULL
 ## calling summary(), which would compute it again. 'map3': the Type III map
 ## of the observed fit (R/anova.R), the same for every refit.
 pm_perm_stats <- function(rfitmodel, type, test_statistic, Ls = NULL, map3 = NULL) {
-  mp <- mymodelparm(rfitmodel, df = 0)[1:2]
+  mp <- pm_model_parm(rfitmodel, df = 0)[1:2]
   if (type %in% c("I", "1")) {
     # lmer: lmerTest's type I F (Wald tests of the hypotheses Ls), as in the observed table
     aT <- if (!is.null(Ls)) pm_type1_F(Ls, mp$coef, mp$vcov) else pm_anova_seq(rfitmodel)
@@ -189,7 +203,7 @@ pm_perm_stats <- function(rfitmodel, type, test_statistic, Ls = NULL, map3 = NUL
   if (inherits(rfitmodel, "lmerMod")) {
     se <- sqrt(diag(mp$vcov))
     coefT <- cbind("Estimate" = mp$coef, "Std. Error" = se, "t value" = mp$coef/se)
-  } else coefT <- coef(summary(rfitmodel))
+  } else coefT <- pm_coef_table(rfitmodel)                     # (R/boot-parts.R; clmm: latent coefficients)
   list(mp, aT, coefT)
 }
 
@@ -197,6 +211,7 @@ pm_perm_stats <- function(rfitmodel, type, test_statistic, Ls = NULL, map3 = NUL
 permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
                        test_statistic=c("Chisq", "F", "LR", "Wald"), exact=FALSE, data=NULL, ncore=1, seed,
                        method=c("auto", "raw", "freedman-lane"), perms=NULL, refit=TRUE, robust=FALSE, ...) {
+  pm_bayes_refuse(model, "permmodels()")                  # (Bayesian fits: R/bayes.R)
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("permmodels", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   # a model whose formula is held in a variable (lm(f, data)) is refitted in
@@ -212,6 +227,22 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   method <- match.arg(method)
   if (method == "auto") method <- pm_perm_auto_method(model)
   seed <- if (missing(seed)) NULL else seed
+  if (inherits(model, "clmm")) {                # randomisation of whole clusters (R/perm-clmm.R)
+    if (isTRUE(robust)) stop("robust = TRUE needs method = \"freedman-lane\", which clmm models do not have.",
+                             call. = FALSE)
+    if (!is.null(perms)) stop("permmodels() of a clmm permutes the treatments of whole clusters itself; leave ",
+                              "'perms' out.", call. = FALSE)
+    if (method != "raw") stop("clmm models are permuted as whole clusters (method = \"raw\").", call. = FALSE)
+    if (type %in% c("I", "1")) {
+      message("clmm models have no sequential (Type I) tests; Type II Wald tests are used.")
+      type <- "II"
+    }
+    if (ts_given && test_statistic != "Chisq") message("clmm tests are Wald chi-square; test_statistic = \"",
+                                                        test_statistic, "\" is not used.")
+    if (!missing(exact)) message("For clmm the allocations are enumerated (exact) whenever there are at most ",
+                                 "'nperm'; 'exact' is not used.")
+    return(pm_perm_clmm(model, nperm, type, data, seed, ncore))
+  }
   if (!is.null(perms)) nperm <- ncol(as.matrix(perms))
   exact <- pm_perm_exact(exact, perms)
   if (isTRUE(robust)) {
@@ -222,114 +253,32 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
     if (ts_given && test_statistic != "F")
       message("test_statistic = \"", test_statistic, "\" is used only with method = \"raw\"; ",
               "Freedman-Lane permutes F (or t) statistics.")
-    if (class(model)[1] == "aovlist") stop("permmodels() does not handle aov models with Error(): fit the error strata as random effects (lmer or ",
-                                                 "lme) instead.", call. = FALSE)
+    pm_perm_check(model, "freedman-lane")
     return(pm_perm_fl(model, nperm, type, exact, seed, perms, refit, ncore))
   }
   asked <- test_statistic
-  if (inherits(model, "glm") && !(test_statistic %in% c("LR", "Wald", "F"))) test_statistic <- "LR"
-  if (any(inherits(model, "gls"), inherits(model, "lme"))) test_statistic <- "Chisq"
+  st <- pm_perm_statistic(model, test_statistic)
+  test_statistic <- st$stat
   if (type %in% c("I", "1")) test_statistic <- "F"
   # tell only a user who chose the statistic, not one who left the default
   if (ts_given && test_statistic != asked)
     message("test_statistic = \"", asked, "\" is not available here; \"", test_statistic, "\" is used (",
-            if (type %in% c("I", "1")) "Type I tests are F tests" else
-              if (inherits(model, c("gls", "lme"))) "gls/lme tests are Chisq" else
-                "glm tests are LR, Wald or F", ").")
-  if (class(model)[1]=="aovlist") stop("permmodels() does not handle aov models with Error(): fit the error strata as random effects (lmer or ",
-                                                 "lme) instead.", call. = FALSE)
-  if (inherits(model, c("glmerMod", "glmmTMB"))) {
-    stop("For glmer and glmmTMB models use method = \"freedman-lane\" (permutations on the working scale).",
-         call. = FALSE)
-  }
+            if (type %in% c("I", "1")) "Type I tests are F tests" else st$why, ").")
+  pm_perm_check(model, "raw")
 
-  # Each branch sets 'idx' (permutation indices, one column per permutation),
-  # 'one' (refit to the k-th permuted data set and return its statistics, or
-  # NULL if the refit failed) and the packages a Windows worker needs.
-  if (any(inherits(model, "lm"), inherits(model, "aov"), inherits(model, "glm"))) {
-    # the response is permuted
-    if (!is.null(data)) mod_df <- data else {
-    if (inherits(model, "glm")) mod_df <- as.data.frame(model$data) else mod_df <- as.data.frame(model.frame(model))
-	}
-    if (inherits(model, "mlm")) stop("permmodels() handles models with one response.", call. = FALSE)
-    # the variables in the response, permuted together (log(y): y;
-    # cbind(R, N - R) or cbind(R, F): both columns)
-    yname <- all.vars(attr(terms(model), "variables")[[2]])
-    if (!all(yname %in% names(mod_df))) {
-      stop("Can't find the response variable(s) ", paste(sQuote(yname), collapse = ", "),
-           " in the data; please give the data used to fit the model in 'data'.", call. = FALSE)
-    }
-    idx <- pm_perm_source(nrow(mod_df), seed, perms)(nperm)
-    one <- function(k) {
-      d <- mod_df
-      d[yname] <- mod_df[idx[, k], yname, drop = FALSE]
-      rfitmodel <- pm_refit(model, data = d)
-      if (class(rfitmodel)[1] == class(model)[1]) pm_perm_stats(rfitmodel, type, test_statistic, map3 = map3)
-    }
-    packages <- character()
-  }
-  
-  if (any(inherits(model, "gls"), inherits(model, "lme"))) { 
-    # fitted values and decorrelated residuals are permuted together
-    model <- pm_refit(model, data=as.data.frame(pm_get_data(model)), na.action=na.omit, check=TRUE)
-    mod_df <- as.data.frame(pm_get_data(model))
-    X <- model.matrix(model)
-    if (inherits(model, "gls")) beta <- coef(model) else beta <- nlme::fixef(model)
-    # check for columns dropped from model
-    col_names <- names(beta)
-    if (ncol(X) != length(col_names)) X <- X[,col_names,drop=FALSE]    
-    Terms <- terms(model)
-    yname <- as.character(attr(Terms, "variables"))[[2]]
-    y <- nlme::getResponse(model)
-    # rows by group, and the order-invariant square root of the block-diagonal V (R/whiten.R)
-    nw <- pm_nlme_whiten(model, cbind(X, y))
-    X_y <- nw$B
-    mod_df <- mod_df[nw$ord, ]
-    xbeta <- as.vector(X_y[, col_names]%*%beta)
-    errors <- X_y[, "y"] - xbeta
-    W <- nw$W
-    wterrors <- W$solve(errors)    
-    idx <- pm_perm_source(length(errors), seed, perms)(nperm)
-    if (!is.null(perms)) {
-      # the data were reordered by group: map the user's permutations
-      ord <- nw$ord
-      idx <- matrix(order(ord)[idx[ord, , drop = FALSE]], nrow = length(ord))
-    }
-    one <- function(k) {
-      r <- idx[, k]
-      d <- mod_df
-      d[, yname] <- xbeta[r] + W$mult(wterrors[r])
-      rfitmodel <- pm_refit(model, data = d)
-      if (class(rfitmodel)[1] == class(model)[1]) pm_perm_stats(rfitmodel, type, test_statistic, map3 = map3)
-    }
-    packages <- "nlme"
-  }
-  
-  if (inherits(model, "lmerMod")) { 
-    # fitted values and decorrelated residuals are permuted together. refit()
-    # replaces only the response of the rows used, so prior weights, offsets and
-    # NA handling stay as fitted (2.0 refitted to the formula variables: weights lost)
-    # V = Z Lambda Lambda' Z' + diag(1/w); W its order-invariant square root (R/whiten.R)
-    pp <- pm_mer_perm_parts(model)
-    W <- pp$W
-    xbeta <- pp$xbeta
-    wterrors <- pp$wterrors
-    idx <- pm_perm_source(length(xbeta), seed, perms)(nperm)
-    Ls <- if (type %in% c("I", "1")) pm_type1_L(getME(model, "X"), attr(terms(model), "term.labels")) else NULL
-    one <- function(k) {
-      r <- idx[, k]
-      rfitmodel <- refit(model, xbeta[r] + W$mult(wterrors[r]))
-      if (class(rfitmodel)[1] %in% c("lmerMod", "glmerMod")) pm_perm_stats(rfitmodel, type, test_statistic, Ls, map3)
-    }
-    packages <- "lme4"
-  }
+  # each class sets the permutation indices, a function that refits to the
+  # k-th permuted data set and returns its statistics (NULL if the refit
+  # failed), and the packages a Windows worker needs (pm_perm_raw())
+  parts <- pm_perm_raw(model, data, seed, perms, nperm, type, test_statistic)
+  model <- parts$model
 
   # the Type III map depends only on the design, which the refits share
   map3 <- if (type %in% c("III", "3")) tryCatch({
     b0 <- pm_coef(model)
     pm_type3_map(model, names(b0)[!is.na(b0)])
   }, error = function(e) NULL)
-  permmod <- pm_perm_drop(pm_perm_map(seq_len(nperm), one, ncore, packages))
+  one <- function(k) parts$one(k, map3)
+  permmod <- pm_perm_drop(pm_perm_map(seq_len(nperm), one, ncore, parts$packages))
   failures <- permmod$failures
   permmod <- permmod$res
   nperm <- length(permmod)
@@ -340,7 +289,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   # the model was fitted (R/anova.R)
   lt <- if (inherits(model, "lmerMod")) tryCatch(pm_lmer_tables(model), error = function(e) NULL)
   if (!(inherits(model, "aov"))) {
-	model_tTable <- if (!is.null(lt)) lt$coef else coef(summary(model))
+	model_tTable <- if (!is.null(lt)) lt$coef else pm_coef_table(model)
     Tvalue <- colnames(model_tTable)[grep("value", colnames(model_tTable))][1] 
     Tper.p <- pm_perm_p(abs(model_tTable[, Tvalue]), sapply(permmod, function(x) abs(x[[3]][, Tvalue])), exact)
 	if ("(Intercept)" %in% rownames(model_tTable)) Tper.p[1] <- NA
@@ -368,7 +317,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
     if (!is.null(COEFFICENTS)) paste0("Note: Perm_p_value of t test is obtained using ", sQuote(nperm), " permutations",
                                       failnote, "."),
     paste0("Note: Perm_p_value of ", test_statistic, " test is obtained using ", sQuote(nperm), " permutations",
-           failnote, "."), nperm = nperm - failures, exact = exact)
+           failnote, "."), nperm = nperm, exact = exact)
   if (failures > 0) attr(out, "failures") <- failures
   out
 }
@@ -383,3 +332,170 @@ pm_formula_is_object <- function(model) {
   # for the workers; anything else (a name, a call) runs on one core
   !(inherits(f, "formula") || (is.call(f) && identical(f[[1]], as.name("~"))))
 }
+
+## The raw permutation scheme of permmodels() for each class: the model (nlme
+## fits are refitted on their complete rows first), the permutation indices
+## 'idx' (one column per permutation), one(k, map3) refitting the model to the
+## k-th permuted data set and returning its statistics (NULL if the refit
+## failed), and the packages a Windows worker needs.
+pm_perm_raw <- function(model, data, seed, perms, nperm, type, test_statistic) UseMethod("pm_perm_raw")
+
+#' @exportS3Method NULL
+pm_perm_raw.default <- function(model, data, seed, perms, nperm, type, test_statistic) {
+  stop("permmodels() handles lm, aov, glm, gls, lme and lmer models with method = \"raw\"; use method = ",
+       "\"freedman-lane\" for glmer and glmmTMB.", call. = FALSE)
+}
+
+#' @exportS3Method NULL
+pm_perm_raw.lm <- function(model, data, seed, perms, nperm, type, test_statistic) {
+  # the response is permuted
+  if (!is.null(data)) mod_df <- data else {
+  if (inherits(model, "glm")) mod_df <- as.data.frame(model$data) else mod_df <- as.data.frame(model.frame(model))
+	}
+  if (inherits(model, "mlm")) stop("permmodels() handles models with one response.", call. = FALSE)
+  # the variables in the response, permuted together (log(y): y;
+  # cbind(R, N - R) or cbind(R, F): both columns)
+  yname <- all.vars(attr(terms(model), "variables")[[2]])
+  if (!all(yname %in% names(mod_df))) {
+    stop("Can't find the response variable(s) ", paste(sQuote(yname), collapse = ", "),
+         " in the data; please give the data used to fit the model in 'data'.", call. = FALSE)
+  }
+  idx <- pm_perm_source(nrow(mod_df), seed, perms)(nperm)
+  one <- function(k, map3) {
+    d <- mod_df
+    d[yname] <- mod_df[idx[, k], yname, drop = FALSE]
+    rfitmodel <- pm_refit(model, data = d)
+    if (class(rfitmodel)[1] == class(model)[1]) pm_perm_stats(rfitmodel, type, test_statistic, map3 = map3)
+  }
+  packages <- character()
+  list(model = model, idx = idx, one = one, packages = packages)
+}
+
+#' @exportS3Method NULL
+pm_perm_raw.lme <- function(model, data, seed, perms, nperm, type, test_statistic) {
+  # fitted values and decorrelated residuals are permuted together
+  model <- pm_refit(model, data=as.data.frame(pm_get_data(model)), na.action=na.omit, check=TRUE)
+  mod_df <- as.data.frame(pm_get_data(model))
+  X <- model.matrix(model)
+  if (inherits(model, "gls")) beta <- coef(model) else beta <- nlme::fixef(model)
+  # check for columns dropped from model
+  col_names <- names(beta)
+  if (ncol(X) != length(col_names)) X <- X[,col_names,drop=FALSE]    
+  Terms <- terms(model)
+  yname <- as.character(attr(Terms, "variables"))[[2]]
+  y <- nlme::getResponse(model)
+  # rows by group, and the order-invariant square root of the block-diagonal V (R/whiten.R)
+  nw <- pm_nlme_whiten(model, cbind(X, y))
+  X_y <- nw$B
+  mod_df <- mod_df[nw$ord, ]
+  xbeta <- as.vector(X_y[, col_names]%*%beta)
+  errors <- X_y[, "y"] - xbeta
+  W <- nw$W
+  wterrors <- W$solve(errors)    
+  idx <- pm_perm_source(length(errors), seed, perms)(nperm)
+  if (!is.null(perms)) {
+    # the data were reordered by group: map the user's permutations
+    ord <- nw$ord
+    idx <- matrix(order(ord)[idx[ord, , drop = FALSE]], nrow = length(ord))
+  }
+  one <- function(k, map3) {
+    r <- idx[, k]
+    d <- mod_df
+    d[, yname] <- xbeta[r] + W$mult(wterrors[r])
+    rfitmodel <- pm_refit(model, data = d)
+    if (class(rfitmodel)[1] == class(model)[1]) pm_perm_stats(rfitmodel, type, test_statistic, map3 = map3)
+  }
+  packages <- "nlme"
+  list(model = model, idx = idx, one = one, packages = packages)
+}
+
+#' @exportS3Method NULL
+pm_perm_raw.gls <- pm_perm_raw.lme
+
+## The distinct orderings of a multiset (integers 1..k with repeats), one per
+## column.
+pm_multiset_perms <- function(v) {
+  rec <- function(left) {
+    if (!length(left)) return(list(integer(0)))
+    out <- list()
+    for (u in unique(left)) {
+      rest <- left[-match(u, left)]
+      out <- c(out, lapply(rec(rest), function(r) c(u, r)))
+    }
+    out
+  }
+  do.call(cbind, rec(sort(v)))
+}
+
+## A clmm refit that converged (a gradient near 0): refits that did not are
+## failures (left out), not statistics.
+pm_clmm_ok <- function(fit) {
+  # (the gradient only: optimisers code success differently, e.g. nlminb 0, ucminf 1 or 2)
+  inherits(fit, "clmm") && all(is.finite(fit$gradient)) && max(abs(fit$gradient)) < 1e-2
+}
+
+## The rows a clmm was fitted to (its data without the rows it dropped for NA).
+pm_clmm_rows <- function(model) {
+  d <- as.data.frame(pm_get_data(model))
+  n <- length(model$gfList[[1]])
+  if (nrow(d) != n && !is.null(model$na.action)) d <- d[-as.integer(model$na.action), , drop = FALSE]
+  if (nrow(d) != n) stop("predictmeans could not find the rows the clmm was fitted to; give its data without ",
+                         "missing values.", call. = FALSE)
+  d
+}
+
+#' @exportS3Method NULL
+pm_perm_raw.lmerMod <- function(model, data, seed, perms, nperm, type, test_statistic) {
+  # fitted values and decorrelated residuals are permuted together. refit()
+  # replaces only the response of the rows used, so prior weights, offsets and
+  # NA handling stay as fitted (2.0 refitted to the formula variables: weights lost)
+  # V = Z Lambda Lambda' Z' + diag(1/w); W its order-invariant square root (R/whiten.R)
+  pp <- pm_mer_perm_parts(model)
+  W <- pp$W
+  xbeta <- pp$xbeta
+  wterrors <- pp$wterrors
+  idx <- pm_perm_source(length(xbeta), seed, perms)(nperm)
+  Ls <- if (type %in% c("I", "1")) pm_type1_L(getME(model, "X"), attr(terms(model), "term.labels")) else NULL
+  one <- function(k, map3) {
+    r <- idx[, k]
+    rfitmodel <- pm_mer_refit(model, xbeta[r] + W$mult(wterrors[r]))
+    if (class(rfitmodel)[1] %in% c("lmerMod", "glmerMod")) pm_perm_stats(rfitmodel, type, test_statistic, Ls, map3)
+  }
+  packages <- "lme4"
+  list(model = model, idx = idx, one = one, packages = packages)
+}
+
+## The test statistic of permmodels(method = "raw") by class: list(stat, why)
+## ('why' explains a statistic other than the one asked for).
+pm_perm_statistic <- function(model, stat) UseMethod("pm_perm_statistic")
+#' @exportS3Method NULL
+pm_perm_statistic.default <- function(model, stat) list(stat = stat, why = NULL)
+#' @exportS3Method NULL
+pm_perm_statistic.glm <- function(model, stat) {
+  list(stat = if (stat %in% c("LR", "Wald", "F")) stat else "LR", why = "glm tests are LR, Wald or F")
+}
+#' @exportS3Method NULL
+pm_perm_statistic.lme <- function(model, stat) list(stat = "Chisq", why = "gls/lme tests are Chisq")
+#' @exportS3Method NULL
+pm_perm_statistic.gls <- pm_perm_statistic.lme
+
+## Classes permmodels() refuses, by scheme ("raw" or "freedman-lane"; the
+## default passes).
+pm_perm_check <- function(model, method) UseMethod("pm_perm_check")
+#' @exportS3Method NULL
+pm_perm_check.default <- function(model, method) invisible(NULL)
+#' @exportS3Method NULL
+pm_perm_check.aovlist <- function(model, method) {
+  stop("permmodels() does not handle aov models with Error(): fit the error strata as random effects (lmer or ",
+       "lme) instead.", call. = FALSE)
+}
+#' @exportS3Method NULL
+pm_perm_check.glmerMod <- function(model, method) {
+  if (identical(method, "raw")) {
+    stop("For glmer and glmmTMB models use method = \"freedman-lane\" (permutations on the working scale).",
+         call. = FALSE)
+  }
+  invisible(NULL)
+}
+#' @exportS3Method NULL
+pm_perm_check.glmmTMB <- pm_perm_check.glmerMod

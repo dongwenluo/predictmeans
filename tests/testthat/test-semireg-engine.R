@@ -3,6 +3,7 @@
 ## Lambda, the data kept out of the caller's frame.
 
 test_that("semireg(): Satterthwaite df and variance components equal the same model fitted by lme", {
+  skip_on_cran()
   skip_if_not_installed("HRW")
   data("WarsawApts", package = "HRW", envir = environment())
   fit <- semireg(areaPerMzloty ~ s(construction.date, bs = "os", k = 25), data = WarsawApts)
@@ -34,6 +35,7 @@ test_that("semireg(): Satterthwaite df and variance components equal the same mo
 })
 
 test_that("semireg(): a smooth with its variance at zero (a straight line) and a negative binomial fit", {
+  skip_on_cran()
   set.seed(3)
   n <- 300
   d <- data.frame(x = runif(n, 0, 3), g = gl(2, n/2, labels = c("a", "b")), id = gl(20, 1, n))
@@ -74,6 +76,7 @@ test_that("semireg(): the covariance of the coefficients is (C'WC + D)^-1 when L
 })
 
 test_that("semireg(): cbind() responses, data as an expression, nothing written into the caller's frame", {
+  skip_on_cran()
   data(cbpp, package = "lme4", envir = environment())
   set.seed(1)
   cbpp$x <- runif(nrow(cbpp))
@@ -136,6 +139,7 @@ test_that("unconditional = TRUE: the smoothing-parameter correction, close to mg
 })
 
 test_that("anova() of a semireg fit: Kenward-Roger with a smooth variance at zero, smooth LRTs, no lmerTest", {
+  skip_on_cran()
   q <- function(e) suppressWarnings(suppressMessages(e))
   data(Dialyzer, package = "nlme", envir = environment())
   fit <- q(semireg(rate ~ s(pressure, QB, k = 6) + (1 | Subject), data = Dialyzer))
@@ -161,6 +165,7 @@ test_that("anova() of a semireg fit: Kenward-Roger with a smooth variance at zer
 })
 
 test_that("semireg_tmb(): a glmmTMB family named without glmmTMB attached (family = nbinom1), as in 1.x", {
+  skip_on_cran()
   set.seed(4)
   d <- data.frame(x = runif(120, 0, 3), g = gl(6, 20))
   d$y <- rnbinom(120, mu = exp(1 + sin(d$x)), size = 3)
@@ -194,6 +199,7 @@ test_that("semireg(): the deviance function cannot move the fitted model (df, va
 })
 
 test_that("semireg_tmb() refits keep the prior weights and offset (anova(), varcomp() LRTs)", {
+  skip_on_cran()
   set.seed(8812)
   d <- data.frame(x = runif(120), g = gl(12, 10), w = runif(120, 0.3, 3), o = rnorm(120, sd = 0.5))
   d$y <- sin(2 * pi * d$x) + rnorm(12, sd = 0.5)[d$g] + rnorm(120)/sqrt(d$w) + d$o
@@ -216,4 +222,257 @@ test_that("semireg_tmb() refits keep the prior weights and offset (anova(), varc
   expect_equal(sm$logLik, as.numeric(logLik(fits$both$semer)), tolerance = 1e-6)
   # Type III Wald tests with an offset (the rebuilt design leaves it out)
   expect_s3_class(anova(fits$offset_term), "pm_semi_anova")
+})
+
+test_that("semireg_tmb(): a quick fit and its curve (runs on CRAN)", {
+  fit <- semireg_tmb(rate ~ s(pressure, bs = "os", k = 4) + (1 | Subject), data = nlme::Dialyzer)
+  expect_s3_class(fit, "semireg")
+  cur <- semipred(fit, covariate = "pressure", at = c(0.5, 1.5, 2.5))
+  expect_equal(nrow(cur$means), 3)
+  expect_true(all(is.finite(cur$means$std.error)))
+})
+
+test_that("subset, weights and offset choose the rows once: = the fit on prefiltered data (review-semireg-2 C1)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(x = runif(60), g = factor(rep(1:6, 10)))
+  d$y <- sin(3*d$x) + rnorm(6)[d$g]*0.3 + rnorm(60, sd = 0.2)
+  d$w <- runif(60, 0.5, 2); d$o <- rnorm(60, sd = 0.1); d$cnt <- rpois(60, exp(1 + sin(3*d$x)))
+  same <- function(a, b) {
+    expect_equal(nobs(a), nobs(b))
+    expect_equal(as.numeric(logLik(a)), as.numeric(logLik(b)), tolerance = 1e-8)
+    expect_equal(unlist(coef(a)), unlist(coef(b)), tolerance = 1e-8)
+  }
+  q <- function(e) suppressMessages(suppressWarnings(e))
+  b <- q(semireg(y ~ s(x) + (1 | g), data = d[d$x > 0.2, ], weights = w))
+  # (before: "all(dim(Zt[rowsi, ]) == dim(smoothZt[[i]])) is not TRUE", the basis built on all rows)
+  same(q(semireg(y ~ s(x) + (1 | g), data = d, subset = x > 0.2, weights = w)), b)
+  ww <- d$w                                                   # a weights vector outside the data
+  same(q(semireg(y ~ s(x) + (1 | g), data = d, subset = x > 0.2, weights = ww)), b)
+  same(q(semireg(cnt ~ s(x), family = poisson, data = d, subset = g != "3", offset = o)),
+       q(semireg(cnt ~ s(x), family = poisson, data = d[d$g != "3", ], offset = o)))
+  oo <- d$o; d2 <- d; d2$x[5] <- NA                           # an offset vector and a missing covariate
+  same(q(semireg_tmb(cnt ~ s(x), family = poisson, data = d2, offset = oo)),
+       q(semireg_tmb(cnt ~ s(x), family = poisson, data = d2[-5, ], offset = o)))
+  expect_error(semireg(y ~ s(x), data = d, weights = ww[-1]), "one value per row of 'data' \\(60\\), not 59")
+  # negative indices and row names, as lm()'s subset (before: every row dropped)
+  same(q(semireg(y ~ s(x) + (1 | g), data = d, subset = -(1:20))), q(semireg(y ~ s(x) + (1 | g), data = d[-(1:20), ])))
+  same(q(semireg(y ~ s(x) + (1 | g), data = d, subset = as.character(21:60))), q(semireg(y ~ s(x) + (1 | g), data = d[21:60, ])))
+  expect_error(semireg(y ~ s(x), data = d, subset = c(1:30, 1)), "a row twice")
+})
+
+test_that("wide smooth blocks: lme4's checks stay for the model's own terms; a plot-lookup block stops (review of block 1)", {
+  skip_on_cran()
+  set.seed(5)
+  d <- expand.grid(col = 1:6, row = 1:5)
+  d$trt <- factor(rep(1:3, 10)); d$x <- rnorm(30); d$y <- as.numeric(d$trt) + rnorm(30)
+  d <- d[-c(4, 17, 25), ]
+  # one column per plot: Z Z' = I, the variance is the residual's (lmer(y ~ trt + (1 | plot)) stops too)
+  plotZ <- function(col, row) { M <- matrix(0, length(col), 30); M[cbind(seq_along(col), (row - 1)*6 + col)] <- 1; M }
+  expect_error(semireg(y ~ trt + s(col, row, bs = "user", xt = list(basis = plotZ, null = "none")), data = d),
+               "cannot be told apart from the residual variance")
+  # (1 + x | id2) has 28 random effects for 28 observations: lme4's stop, also next to a wide block
+  d2 <- expand.grid(col = 1:6, row = 1:5)[-c(3, 9), ]
+  d2$x <- rnorm(28); d2$y <- rnorm(28); d2$id2 <- factor(rep(1:14, 2))
+  expect_error(suppressMessages(semireg(y ~ x + (1 + x | id2) + s(col, row, bs = "lvis",
+                                        xt = list(grid = list(col = 1:6, row = 1:5))), data = d2)),
+               "number of random effects \\(=28\\)")
+})
+
+test_that("lme4's convergence check is run and stored; generalized fits default to bobyqa (review-semireg-2 F1)", {
+  skip_on_cran()
+  set.seed(1)
+  n <- 240
+  d <- data.frame(x = runif(n, 0, 3), z = runif(n, 0, 2), f = factor(rep(c("a", "b"), each = n/2)),
+                  g = factor(rep(1:12, length.out = n)))
+  d$y <- sin(2*d$x) + d$z + rnorm(12)[d$g]*0.3 + rnorm(n, sd = 0.3)
+  d$r <- rbinom(n, 5, plogis(sin(d$x)))
+  f <- semireg(y ~ f + s(x, by = f) + s(z) + (1 | g), data = d)
+  expect_identical(f$semer@optinfo$conv$lme4, list())        # checked, passed
+  # stopped after 3 evaluations: lme4's warning, stored, read by pm_check() and advice()
+  w <- character()
+  f3 <- withCallingHandlers(semireg(y ~ f + s(x, by = f) + s(z) + (1 | g), data = d,
+                                    control = lme4::lmerControl(optimizer = "nloptwrap", optCtrl = list(maxeval = 3))),
+                            warning = function(e) { w <<- c(w, conditionMessage(e)); invokeRestart("muffleWarning") })
+  expect_true(any(grepl("failed to converge", w)))
+  expect_true(length(f3$semer@optinfo$conv$lme4$messages) > 0)
+  expect_match(pm_check_fit(f3$semer), "convergence")
+  expect_true("not_converged" %in% advice(f3)$id)
+  a3 <- advice(f3)$text[advice(f3)$id == "not_converged"]
+  expect_match(a3, "lmerControl(optimizer = \"bobyqa\")", fixed = TRUE)   # not the optimizer that failed
+  expect_false(grepl("check (convergence", a3, fixed = TRUE))
+  # glmmTMB: a Hessian not positive definite with a smooth variance at zero is expected at the boundary (no line);
+  # without it, the remedy is glmmTMB's control
+  set.seed(9)
+  dt <- data.frame(x = runif(100), z = runif(100), g = factor(rep(1:10, length.out = 100)))
+  dt$y <- 1 + 2 * dt$x + 0.5 * dt$z + rnorm(100, sd = 0.3)
+  ft <- suppressWarnings(semireg_tmb(y ~ s(x) + s(z) + (1 | g), data = dt))
+  skip_if(isTRUE(ft$semer$sdr$pdHess))
+  expect_false("not_converged" %in% advice(ft)$id)
+  expect_true("smooth_linear" %in% advice(ft)$id)
+  ft$semer$sdr$pdHess <- FALSE
+  expect_match(predictmeans:::pm_sr_conv_advice(ft, boundary = FALSE)$text, "glmmTMBControl", fixed = TRUE)
+  # binomial: nloptwrap stopped 6e-6 short of the optimum and failed the check; the default (bobyqa) passes
+  fb <- semireg(cbind(r, 5 - r) ~ f + s(x, by = f), data = d, family = binomial())
+  expect_identical(fb$semer@optinfo$optimizer, "bobyqa")
+  expect_length(fb$semer@optinfo$conv$lme4$messages, 0)
+  fn <- suppressWarnings(semireg(cbind(r, 5 - r) ~ f + s(x, by = f), data = d, family = binomial(),
+                                 control = lme4::lmerControl(optimizer = "nloptwrap")))
+  expect_gte(as.numeric(logLik(fb)), as.numeric(logLik(fn)) - 1e-8)
+  # a singular fit is semireg's own advice (smooth_linear), not lme4's message
+  expect_no_message(semireg(y ~ s(x) + s(z, bs = "cr", k = 5), data = transform(d, y = x + z + rnorm(n, sd = 0.3))))
+})
+
+test_that("a fit read back from a file: deviance function rebuilt from R data (review-semireg-2 F3)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(x = runif(60), g = factor(rep(1:6, 10)), f = factor(rep(c("a", "b"), 30)))
+  d$y <- sin(3*d$x) + rnorm(6)[d$g] + rnorm(60, sd = 0.3)
+  d$w <- runif(60, 0.5, 2); d$o <- rnorm(60, sd = 0.1)
+  fit <- semireg(y ~ f + s(x) + (1 | g), data = d, weights = w, offset = o)
+  path <- tempfile(fileext = ".rds")
+  on.exit(unlink(path))
+  saveRDS(fit, path)                                  # saved before anything is cached
+  back <- readRDS(path)                               # its C++ objects are gone ("NULL value passed as symbol address")
+  v0 <- varcomp(fit)
+  expect_equal(as.data.frame(varcomp(back)), as.data.frame(v0), tolerance = 0)
+  s0 <- semipred(fit, covariate = "x", at = c(0.2, 0.7), unconditional = TRUE)$means
+  expect_equal(semipred(back, covariate = "x", at = c(0.2, 0.7), unconditional = TRUE)$means, s0, tolerance = 0)
+  p0 <- predictmeans(fit, "f")$means
+  expect_equal(predictmeans(back, "f")$means, p0, tolerance = 0)
+  # saved after the cache was filled (the cached Hessian keeps a deviance function too)
+  saveRDS(fit, path)
+  back2 <- readRDS(path)
+  expect_equal(predictmeans(back2, "f")$means, p0, tolerance = 0)
+  expect_equal(as.data.frame(varcomp(back2)), as.data.frame(v0), tolerance = 0)
+})
+
+test_that("update() of a gaussian fit keeps weights, offset and the smooth bases (before: dropped)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(x = runif(80), g = factor(rep(1:8, 10)), h = factor(rep(1:4, 20)))
+  d$y <- sin(3*d$x) + rnorm(8)[d$g]*0.5 + rnorm(80, sd = 0.3)
+  d$w <- runif(80, 0.5, 2); d$o <- rnorm(80, sd = 0.1)
+  q <- function(e) suppressMessages(suppressWarnings(e))
+  f <- q(semireg(y ~ s(x) + (1 | g) + (1 | h), data = d, weights = w, offset = o))
+  ll <- function(m) as.numeric(logLik(m))
+  ref <- q(semireg(y ~ s(x) + (1 | g), data = d, weights = w, offset = o))
+  expect_equal(ll(q(update(f$semer, ~ . - (1 | h)))), ll(ref), tolerance = 1e-6)              # was -48.2 vs -25.9
+  expect_equal(ll(q(update(f$semer, y ~ x + (1 | s_x) + (1 | g)))), ll(ref), tolerance = 1e-6)  # written in full
+  expect_equal(ll(q(update(f$semer, ~ . - (1 | s_x)))),
+               ll(q(lme4::lmer(y ~ x + (1 | g) + (1 | h), data = d, weights = w, offset = o))), tolerance = 1e-6)
+})
+
+test_that("semireg() refits count an offset() term once (anova(), varcomp(), update())", {
+  skip_on_cran()
+  set.seed(9)
+  d <- data.frame(x = runif(80), g = gl(8, 10), h = gl(4, 1, 80), o = rnorm(80), o2 = rnorm(80))
+  d$y <- sin(3 * d$x) + d$o + 0.5 * d$o2 + rnorm(8, sd = 0.5)[d$g] + rnorm(80, sd = 0.3)
+  d$k <- rpois(80, exp(0.5 + d$x + 0.3 * d$o + 0.2 * d$o2 + rnorm(8, sd = 0.3)[d$g]))
+  ll <- function(m) as.numeric(logLik(m))
+  fits <- list(
+    term = semireg(y ~ s(x) + offset(o) + (1 | g) + (1 | h), data = d),
+    both = semireg(y ~ s(x) + offset(o) + (1 | g), data = d, offset = 0.5 * o2),
+    pois = semireg(k ~ s(x) + offset(0.3 * o) + (1 | g), data = d, family = poisson, offset = 0.2 * o2))
+  for (nm in names(fits)) {
+    m <- fits[[nm]]
+    expect_equal(ll(predictmeans:::pm_sr_refit(m)), ll(m$semer), tolerance = 1e-6, label = nm)
+  }
+  # the null model of the smooth test, fitted directly
+  m <- fits$term
+  red <- predictmeans:::pm_sr_refit(m, drop = "s_x")
+  expect_equal(ll(red), ll(lme4::lmer(y ~ x + offset(o) + (1 | g) + (1 | h), data = d)), tolerance = 1e-6)
+  # no random term left (lm on the REML scale)
+  lmr <- predictmeans:::pm_sr_refit(m, drop = "s_x", random = character(0))
+  expect_equal(ll(lmr), as.numeric(logLik(lm(y ~ x + offset(o), data = d), REML = TRUE)), tolerance = 1e-8)
+  # update(): dropping a random term, and '.' unchanged
+  expect_equal(ll(update(m$semer, ~ . - (1 | h))),
+               ll(semireg(y ~ s(x) + offset(o) + (1 | g), data = d)$semer), tolerance = 1e-6)
+  expect_equal(ll(update(m$semer, ~ .)), ll(m$semer), tolerance = 1e-6)
+  # only the random part may change (before: a new fixed part was ignored silently)
+  expect_error(update(m$semer, ~ . - x), "only changes the random part")
+  expect_error(update(m$semer, ~ . + o2), "only changes the random part")
+  expect_error(update(m$semer, o2 ~ .), "only changes the random part")
+  expect_error(update(m$semer, ~ . - (1 | g) - (1 | h) - (1 | s_x)), "no random term")
+})
+
+test_that("semireg() GLMMs: convergence check with glmer's parameter count; glmerControl() taken", {
+  skip_on_cran()
+  set.seed(3)
+  d <- data.frame(x = runif(200), f = gl(4, 50), g = gl(20, 10))
+  d$r <- rbinom(200, 10, plogis(sin(3 * d$x) + as.numeric(d$f) / 4 + rnorm(20, sd = 0.4)[d$g]))
+  # 5 variance parameters + 8 fixed effects: more than lmerControl()'s 10, so
+  # before the check was skipped (NULL) after the derivatives were computed
+  m <- semireg(cbind(r, 10 - r) ~ f + s(x, by = f) + (1 | g), data = d, family = binomial)
+  expect_identical(m$semer@optinfo$conv$lme4, list())
+  expect_s3_class(m$refit$control, "glmerControl")
+  # glmerControl()'s two optimizers (bobyqa, Nelder_Mead) reach the same fit
+  m2 <- semireg(cbind(r, 10 - r) ~ f + s(x, by = f) + (1 | g), data = d, family = binomial,
+                control = lme4::glmerControl())
+  expect_equal(as.numeric(logLik(m2$semer)), as.numeric(logLik(m$semer)), tolerance = 1e-6)
+  expect_error(semireg(cbind(r, 10 - r) ~ s(x) + (1 | g), data = d, family = binomial, control = list()),
+               "must come from lme4::lmerControl")
+  expect_error(semireg(r ~ s(x) + (1 | g), data = d, control = lme4::glmerControl()), "gaussian fit takes")
+})
+
+test_that("anova.semireg(joint = ): all blocks of a smooth tested at once (review-semireg-joint)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(x = runif(200), z = runif(200), f = gl(3, 1, 200))
+  d$y <- sin(3 * d$x) * cos(2 * d$z) + rnorm(200, sd = 0.3)
+  f <- semireg(y ~ t2(x, z, k = 4) + f + s(x, by = f, k = 6), data = d)
+  a <- anova(f)$smooth
+  jt <- a[grepl("jointly", a$term), ]
+  expect_identical(jt$term, c("s(x):f (3 blocks jointly)", "t2(x,z) (3 blocks jointly)"))
+  # the statistic: the fit against the model without the three t2 blocks, fitted directly
+  r <- semireg(y ~ x + z + x:z + f + s(x, by = f, k = 6), data = d)
+  t2r <- jt[2, ]
+  expect_equal(t2r$logLik.without, as.numeric(logLik(r$semer)), tolerance = 1e-6)
+  expect_equal(t2r$LRT, 2 * (as.numeric(logLik(f$semer)) - as.numeric(logLik(r$semer))), tolerance = 1e-6)
+  # the binomial(3, 1/2) mixture of chi2(0), ..., chi2(3)
+  expect_equal(t2r$p.value, sum(stats::dbinom(1:3, 3, 0.5) * stats::pchisq(t2r$LRT, 1:3, lower.tail = FALSE)))
+  # none, a set of one's own, and the stops
+  expect_false(any(grepl("jointly", anova(f, joint = FALSE)$smooth$term)))
+  own <- anova(f, joint = list(mine = c("t2_x_z_3", "s_x_f1")))$smooth
+  expect_identical(own$term[grepl("jointly", own$term)], "mine (2 blocks jointly)")
+  expect_error(anova(f, joint = list(a = c("t2_x_z_3", "nope"))), "Unknown smooth block")
+  expect_error(anova(f, joint = list(a = "t2_x_z_3")), "two or more blocks")
+  expect_error(anova(f, joint = list(c("t2_x_z_3", "s_x_f1"))), "named list")
+  # the parametric bootstrap of varcomp(test = TRUE)
+  b <- anova(f, joint = list(mine = c("t2_x_z_3", "s_x_f1")), joint_method = "bootstrap", nboot = 39)$smooth
+  b <- b[grepl("jointly", b$term), ]
+  expect_match(b$test, "parametric bootstrap")
+  expect_true(b$p.value > 0 && b$p.value <= 1)
+  # random curves have no joint row and do not stop anova(); by levels with ':' keep their joint row
+  set.seed(3)
+  dr <- data.frame(x = runif(150), z = runif(150), g = gl(5, 30), h = factor(rep(c("a:1", "b:2", "c:3"), 50)))
+  dr$y <- sin(2 * pi * dr$x) + rnorm(5)[dr$g] + rnorm(150, sd = 0.3)
+  fr <- semireg(y ~ s(x, k = 6) + (s(z, k = 5) | g), data = dr)
+  expect_identical(anova(fr)$smooth$term, c("s_x", "s_z_g"))
+  expect_identical(names(pm_sr_joint_sets(semireg(y ~ h + s(x, by = h, k = 6), data = dr), TRUE)), "s(x):h")
+  # semireg_tmb()
+  ft <- semireg_tmb(y ~ t2(x, z, k = 4), data = d)
+  at <- anova(ft)$smooth
+  expect_true(any(at$term == "t2(x,z) (3 blocks jointly)"))
+})
+
+test_that("advice joint_mixture: only for mixture joint rows with p in (0.05, 0.2]", {
+  sm <- data.frame(term = c("t2(x,z) (3 blocks jointly)", "s(x):f (3 blocks jointly)", "t2_x_z_1"),
+                   p.value = c(0.08, 0.5, 0.1),
+                   test = c("binomial mixture of chi2(0..3)", "binomial mixture of chi2(0..3)", "0.5 chi2(0) + 0.5 chi2(1)"),
+                   stringsAsFactors = FALSE)
+  a <- pm_advice_joint_mixture(sm)
+  expect_identical(a$id, "joint_mixture")
+  expect_match(a$text, "t2(x,z) (p 0.08) uses", fixed = TRUE)
+  expect_match(a$text, "joint_method = \"bootstrap\"", fixed = TRUE)
+  expect_null(pm_advice_joint_mixture(transform(sm, p.value = c(0.03, 0.5, 0.1))))
+  sm$test[1] <- "parametric bootstrap (99 draws)"
+  expect_null(pm_advice_joint_mixture(sm))
+  # Poisson fits: the mixture's 5% point is higher (up to 0.6)
+  sm$test[1] <- "binomial mixture of chi2(0..3)"
+  sm$p.value[1] <- 0.45
+  expect_null(pm_advice_joint_mixture(sm))
+  expect_match(pm_advice_joint_mixture(sm, gaussian = FALSE)$text, "Poisson")
+  x <- pm_add_advice(structure(list(fixed = NULL, smooth = NULL), class = "pm_semi_anova"), pm_advice_joint_mixture(NULL))
+  expect_identical(nrow(advice(x)), 0L)
 })

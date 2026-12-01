@@ -17,17 +17,19 @@
 ## Returns list(beta, u, V (p + q square), cond (q), tab (group, level, term,
 ## variance: the term's variance component), rows (per group: the factor of
 ## the data rows), data, fixed (fixed-effect factors), family).
-pm_ranef_cov <- function(model) {
-  if (inherits(model, "semireg")) model <- model$semer
-  if (inherits(model, "merMod")) return(pm_ranef_cov_mer(model))
-  if (inherits(model, "glmmTMB")) return(pm_ranef_cov_tmb(model))
-  if (inherits(model, "lme")) return(pm_ranef_cov_lme(model))
-  if (inherits(model, "aovlist")) {
-    stop("se_ranef() needs a model with random effects; an aov with Error() has strata, not predicted random ",
-         "effects: fit the strata as random effects (lmer(), lme()).", call. = FALSE)
-  }
-  stop("se_ranef() needs a model with random effects (lmer, glmer, glmmTMB, lme or semireg); a ", class(model)[1],
-       " model has none.", call. = FALSE)
+## (One method per class: merMod, glmmTMB, lme; semireg passes on its fit.)
+pm_ranef_cov <- function(model) UseMethod("pm_ranef_cov")
+#' @exportS3Method NULL
+pm_ranef_cov.semireg <- function(model) pm_ranef_cov(pm_fit(model))
+#' @exportS3Method NULL
+pm_ranef_cov.aovlist <- function(model) {
+  stop("se_ranef() needs a model with random effects; an aov with Error() has strata, not predicted random ",
+       "effects: fit the strata as random effects (lmer(), lme()).", call. = FALSE)
+}
+#' @exportS3Method NULL
+pm_ranef_cov.default <- function(model) {
+  stop("se_ranef() handles models with random effects fitted by lmer, glmer, glmmTMB, lme or semireg; a ",
+       class(model)[1], " model is not covered.", call. = FALSE)
 }
 
 ## Rows of the table of random effects for lme4 and glmmTMB fits: Z columns run
@@ -43,7 +45,8 @@ pm_ranef_tab_mer <- function(model, flist, re) {
   }))
 }
 
-pm_ranef_cov_mer <- function(model) {
+#' @exportS3Method NULL
+pm_ranef_cov.merMod <- function(model) {
   X <- lme4::getME(model, "X")
   Z <- lme4::getME(model, "Z")
   Lambda <- lme4::getME(model, "Lambda")
@@ -68,7 +71,8 @@ pm_ranef_cov_mer <- function(model) {
        family = stats::family(model), cond_label = "lme4 condVar: Var(u | y), fixed effects known")
 }
 
-pm_ranef_cov_tmb <- function(model) {
+#' @exportS3Method NULL
+pm_ranef_cov.glmmTMB <- function(model) {
   pm_need("TMB", "se_ranef() of glmmTMB fits")
   X <- lme4::getME(model, "X")
   q <- ncol(lme4::getME(model, "Z"))
@@ -90,7 +94,8 @@ pm_ranef_cov_tmb <- function(model) {
        cond_label = "glmmTMB condVar (TMB sdreport): includes the uncertainty of the fixed effects and variance parameters")
 }
 
-pm_ranef_cov_lme <- function(model) {
+#' @exportS3Method NULL
+pm_ranef_cov.lme <- function(model) {
   R <- pm_nlme_reml(model)                     # stops when V cannot be rebuilt
   Srel <- R$Srel
   Zs <- attr(Srel, "Zs")
@@ -103,14 +108,13 @@ pm_ranef_cov_lme <- function(model) {
     grps <- data.frame(grps)
     names(grps) <- names(Zs)[1]
   }
-  re_f <- stats::formula(model$modelStruct$reStruct)
   rows <- list()
   tab <- list()
   for (lv in names(Zs)) {
     gq <- interaction(grps[seq_len(match(lv, names(grps)))], drop = TRUE, sep = "/")
     rows[[lv]] <- gq
     Dl <- as.matrix(D[[lv]])
-    cm <- colnames(stats::model.matrix(re_f[[lv]], dat))
+    cm <- colnames(pm_nlme_re_design(model$modelStruct$reStruct[[lv]], dat))
     tab[[lv]] <- data.frame(group = lv, level = rep(levels(gq), each = length(cm)), term = rep(cm, nlevels(gq)),
                             variance = rep(diag(Dl) * s2, nlevels(gq)), stringsAsFactors = FALSE)
   }

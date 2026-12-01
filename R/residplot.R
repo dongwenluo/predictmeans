@@ -5,7 +5,10 @@
 #' \code{aov} (also with \code{Error()} strata), \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
 #' \code{glmmTMB}, \code{mgcv::gam}, \code{\link{semireg}} fits, and other classes with \code{fitted()} and
 #' \code{residuals()} methods. With \code{interactive = TRUE} they are shown with \pkg{plotly}: hovering a point gives
-#' its row of the data.
+#' its row of the data. Survival fits (\code{survival::coxph}, \code{survreg}) get their own two plots: deviance residuals against the
+#' linear predictor, and for a Cox model the proportional-hazards check of \code{survival::cox.zph()} (scaled
+#' Schoenfeld residuals against time, a panel per coefficient), for \code{survreg} the Cox-Snell plot (the
+#' cumulative hazard of the residuals follows the 45-degree line when the distribution fits).
 #' @usage
 #' residplot(model, group = "none", re_level = 1, slope = FALSE, id = 3,
 #'     interactive = FALSE, plot = TRUE, dense = c("auto", "points", "bins"), ...)
@@ -88,11 +91,13 @@ NULL
 #' @export
 residplot <- function(model, group = "none", re_level = 1, slope = FALSE, id = 3, interactive = FALSE, plot = TRUE,
                       dense = c("auto", "points", "bins"), ...) {
+  if (inherits(model, pm_bayes_classes)) return(pm_bayes_trace(pm_bayes_wrap(model), plot))   # (R/bayes.R)
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("residplot", match.call(), strict = TRUE, formals_of = formals(sys.function()))
-  if (inherits(model, "semireg")) model <- model$semer
+  model <- pm_fit(model)
+  if (pm_is_surv(model)) return(pm_residplot_survival(model, plot = plot, id = id))   # (R/diag-survival.R)
   dense <- match.arg(dense)
-  nlab <- if (isTRUE(id)) 3L else if (isFALSE(id) || is.null(id)) 0L else as.integer(id)
+  nlab <- pm_id_count(id)
   d <- pm_resid_data(model)
   d$group <- pm_resid_group(model, group, d)
   re <- pm_resid_ranef(model, re_level, slope)
@@ -131,9 +136,30 @@ pm_print_grid <- function(plots) {
 ## The points of the plots: row label, fitted values (x axis of plot 1),
 ## residuals (standardized, normalized or randomized quantile), fitted and
 ## observed values on the response scale, with attributes saying which.
-pm_resid_data <- function(model) {
-  qfam <- pm_qresid_family(model)
-  if (inherits(model, "aovlist")) {
+pm_resid_data <- function(model) UseMethod("pm_resid_data")
+
+## Models of a class response (ordinal, categorical): not yet.
+pm_resid_refuse_class <- function(model) {
+  stop("residplot() and pm_check() do not yet handle models of a class response (", class(model)[1],
+       "): their residuals need their own definition (surrogate or randomized quantile residuals).", call. = FALSE)
+}
+#' @exportS3Method NULL
+pm_resid_data.polr <- function(model) pm_resid_refuse_class(model)
+#' @exportS3Method NULL
+pm_resid_data.clm <- pm_resid_data.polr
+#' @exportS3Method NULL
+pm_resid_data.clmm <- pm_resid_data.polr
+#' @exportS3Method NULL
+pm_resid_data.multinom <- pm_resid_data.polr
+#' @exportS3Method NULL
+pm_resid_data.vglm <- function(model) {
+  pm_ord_vglm_info(model)                # (a vglm of another family: its own message)
+  pm_resid_refuse_class(model)
+}
+
+## aov with Error(): the residuals of the lowest stratum, standardized
+#' @exportS3Method NULL
+pm_resid_data.aovlist <- function(model) {
     pr <- stats::proj(model)
     low <- pr[[length(pr)]]
     res <- low[, "Residuals"]
@@ -145,8 +171,16 @@ pm_resid_data <- function(model) {
                                 observed = y),
                      xlab = "Fitted values", olab = pm_resid_ylab(model), rlab = paste0("Standardized residuals (", names(pr)[length(pr)],
                                                            " stratum)")))
-  }
+}
+
+#' @exportS3Method NULL
+pm_resid_data.default <- function(model) {
+  qfam <- pm_qresid_family(model)
   fitted_r <- as.vector(stats::fitted(model))
+  if (!length(fitted_r) || is.null(stats::residuals(model))) {
+    stop("residplot() and pm_check() need fitted() and residuals() for a ", class(model)[1], " model (methods of ",
+         "those generics; see ?pm_coef).", call. = FALSE)
+  }
   observed <- pm_resid_observed(model, length(fitted_r))
   if (!is.null(qfam)) {
     r <- pm_qresid(model, qfam, fitted_r)
@@ -155,32 +189,33 @@ pm_resid_data <- function(model) {
                                 observed = as.vector(observed)),
                      xlab = "Linear predictor", rlab = "Randomized quantile residuals", olab = attr(observed, "label")))
   }
-  r <- if (inherits(model, "gam")) {                   # mgcv: before glm, which gam objects also are
-    stats::residuals(model, type = "deviance") / sqrt(model$scale)
-  } else if (inherits(model, "glm")) {
-    stats::rstandard(model, type = "deviance")
-  } else if (inherits(model, "lm")) {
-    stats::rstandard(model)
-  } else if (inherits(model, c("lme", "gls"))) {
-    stats::residuals(model, type = "normalized")
-  } else if (inherits(model, "merMod")) {
-    if (lme4::isLMM(model)) stats::residuals(model, scaled = TRUE) else stats::residuals(model, type = "pearson")
-  } else if (inherits(model, "glmmTMB")) {
-    stats::residuals(model, type = "pearson")
-  } else {
-    rr <- stats::residuals(model)
-    rr / stats::sd(rr, na.rm = TRUE)
-  }
-  glmlike <- inherits(model, c("glm", "glmerMod")) || (inherits(model, "glmmTMB") &&
-                                                         !identical(stats::family(model)$family, "gaussian"))
-  rlab <- if (inherits(model, "glm")) "Standardized deviance residuals" else
-    if (inherits(model, c("lme", "gls"))) "Normalized residuals" else
-      if (glmlike) "Pearson residuals" else "Standardized residuals"
+  r <- pm_std_resid(model)                           # R/diag-adapter.R
+  kind <- pm_resid_kind(model)
+  glmlike <- kind$glmlike
+  rlab <- kind$rlab
   x <- if (glmlike) as.vector(pm_link_predict(model)) else fitted_r
   structure(data.frame(label = pm_resid_labels(r, attr(observed, "rows")), x = x, resid = as.vector(r), fitted = fitted_r,
                        observed = as.vector(observed)),
             xlab = if (glmlike) "Linear predictor" else "Fitted values", rlab = rlab, olab = attr(observed, "label"))
 }
+
+## Which residuals pm_std_resid() gives for a class, and whether the x axis is
+## the linear predictor (generalized models): list(glmlike, rlab).
+pm_resid_kind <- function(model) UseMethod("pm_resid_kind")
+#' @exportS3Method NULL
+pm_resid_kind.default <- function(model) list(glmlike = FALSE, rlab = "Standardized residuals")
+#' @exportS3Method NULL
+pm_resid_kind.glm <- function(model) list(glmlike = TRUE, rlab = "Standardized deviance residuals")
+#' @exportS3Method NULL
+pm_resid_kind.glmerMod <- function(model) list(glmlike = TRUE, rlab = "Pearson residuals")
+#' @exportS3Method NULL
+pm_resid_kind.glmmTMB <- function(model) {
+  if (identical(stats::family(model)$family, "gaussian")) NextMethod() else list(glmlike = TRUE, rlab = "Pearson residuals")
+}
+#' @exportS3Method NULL
+pm_resid_kind.lme <- function(model) list(glmlike = FALSE, rlab = "Normalized residuals")
+#' @exportS3Method NULL
+pm_resid_kind.gls <- pm_resid_kind.lme
 
 ## Point labels: the row names of the data the model was fitted to (pm_data(),
 ## rows with missing values dropped, so the labels are the original row
@@ -309,14 +344,7 @@ pm_resid_group <- function(model, group, d) {
 
 ## The random effects of term number 're_level' (column 2 with slope = TRUE), or NULL.
 pm_resid_ranef <- function(model, level, slope) {
-  re <- tryCatch({
-    if (inherits(model, "lme")) {
-      r <- nlme::ranef(model)
-      if (is.data.frame(r)) r <- list(r)
-      r
-    } else if (inherits(model, "merMod")) lme4::ranef(model)
-    else if (inherits(model, "glmmTMB")) lme4::ranef(model)[["cond"]]
-  }, error = function(e) NULL)
+  re <- tryCatch(pm_ranef_list(model), error = function(e) NULL)
   if (is.null(re) || !length(re)) return(NULL)
   if (level > length(re)) stop("'re_level' is larger than the number of random-effect terms (", length(re), ").",
                                call. = FALSE)

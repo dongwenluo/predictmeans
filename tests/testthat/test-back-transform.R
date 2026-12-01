@@ -103,9 +103,10 @@ test_that("bias_adjust gives the mean of the back-transformed response: exact fo
   truth <- sapply(eta, function(e) integrate(function(z) plogis(e + s*z)*dnorm(z), -Inf, Inf)$value)
   expect_equal(exact, truth, tolerance = 1e-6)
   expect_gt(max(abs(pm_bias_funs(bf, s^2, "taylor")$h(eta) - truth)), 0.005)
-  # a reciprocal near zero has no finite mean: the second-order formula, with a warning
+  # a reciprocal near zero has no finite mean: a stop (the second-order formula only when asked)
   bfr <- pm_back_funs(function(x) 1/x, function(x) 1/x, NULL, FALSE)
-  expect_warning(pm_bias_funs(bfr, 4)$h(0.5), "second-order formula")
+  expect_error(pm_bias_funs(bfr, 4)$h(0.5), "does not exist")
+  expect_true(is.finite(pm_bias_funs(bfr, 4, "taylor")$h(0.5)))
 })
 
 test_that("summary() says what the back-transformed means are", {
@@ -120,6 +121,7 @@ test_that("summary() says what the back-transformed means are", {
 })
 
 test_that("pm_check() gives the Box-Cox power the residuals suggest", {
+  skip_on_cran()
   set.seed(2)
   d <- data.frame(A = factor(rep(1:4, each = 15)))
   d$y <- exp(1 + 0.3*as.numeric(d$A) + rnorm(60, sd = 0.5))
@@ -275,6 +277,7 @@ test_that("covariatemeans(contr = ): simultaneous band, joint test and the range
 })
 
 test_that("covariatemeans(bias_adjust = ): the mean of the response, as predictmeans()", {
+  skip_on_cran()
   O <- as.data.frame(nlme::Oats)
   grDevices::pdf(NULL); on.exit(grDevices::dev.off())
   cm <- function(...) suppressMessages(covariatemeans(...))
@@ -365,7 +368,7 @@ test_that("a user's trans is used for models with a link (as covariatemeans()), 
 test_that("bias_adjust: one rule for predictmeans() and covariatemeans() (pm_bias_setup())", {
   expect_snapshot(predictmeans:::pm_bias_setup("yes", NULL, NULL, TRUE), error = TRUE)
   expect_identical(predictmeans:::pm_bias_setup(FALSE, NULL, NULL, TRUE)$s2, 0)
-  expect_identical(predictmeans:::pm_bias_setup(TRUE, 0.3, NULL, TRUE), list(on = TRUE, method = "exact", s2 = 0.09))
+  expect_identical(predictmeans:::pm_bias_setup(TRUE, 0.3, NULL, TRUE), list(on = TRUE, method = "exact", s2 = 0.09, terms = NULL))
   expect_identical(predictmeans:::pm_bias_setup("taylor", 0.3, NULL, TRUE)$method, "taylor")
   # aov() with Error(), unbalanced: the sum of the stratum components, unrounded
   # (before 2.0.0 predictmeans() used the carrier lm's residual variance, 0.0427 here)
@@ -383,4 +386,36 @@ test_that("bias_adjust: one rule for predictmeans() and covariatemeans() (pm_bia
   cb <- predictmeans:::pm_cov_back(car, NULL, bias_adjust = TRUE)
   eta <- p$means$estimate
   expect_equal(cb$h(eta), p$means$response, tolerance = 1e-8)
+})
+
+test_that("bias_adjust: the exact mean is found for any SD and stays a probability (review-semireg-2 B)", {
+  ref <- function(h, x, s) vapply(x, function(e) stats::integrate(function(z) h(e + s*z) * stats::dnorm(z),
+                                                                  -Inf, Inf, rel.tol = 1e-12)$value, 0)
+  x <- c(-3, 0, 0.86, 3)
+  for (s in c(0.3, 5, 20)) {                      # (two Gauss-Hermite rules disagree for s = 5, 20: integrate())
+    m <- pm_normal_mean(stats::plogis, s, "mean")(x)
+    expect_equal(m, ref(stats::plogis, x, s), tolerance = 1e-10)
+    expect_true(all(m > 0 & m < 1))
+  }
+  expect_equal(pm_normal_mean(stats::pnorm, 5, "mean")(x), stats::pnorm(x/sqrt(26)), tolerance = 1e-10)
+  expect_equal(pm_normal_mean(exp, 1, "mean")(x), exp(x + 0.5), tolerance = 1e-10)
+  expect_identical(pm_normal_mean(exp, 1, "mean")(c(NA, 0))[1], NA_real_)
+  # no mean: a pole or a domain left within the random variation; the approximation only when asked
+  expect_error(pm_normal_mean(function(e) 1/e, 1, "mean")(0.5), "does not exist.*bias_adjust = \"taylor\"")
+  # however far the pole (before: numbers at 2 and 5 SDs), also an even pole; a domain left
+  for (e in c(2, 5)) expect_error(pm_normal_mean(function(v) 1/v, 1, "mean")(e), "does not exist")
+  expect_error(pm_normal_mean(function(v) 1/v^2, 0.5, "mean")(3), "does not exist")
+  expect_error(pm_normal_mean(sqrt, 1, "mean")(2), "does not exist")
+  # a wide SD on the log scale: the mass near z = s (before: "does not exist" from s = 6, 10^x from s = 3)
+  for (s in c(6, 8, 12)) expect_equal(pm_normal_mean(exp, s, "mean")(0), exp(s^2/2), tolerance = 1e-10)
+  expect_equal(pm_normal_mean(function(v) 10^v, 3, "mean")(0), exp((3*log(10))^2/2), tolerance = 1e-10)
+  # the reported case: a binomial smooth, sigma = 5 gave -0.36 (the second-order formula used silently)
+  skip_on_cran()
+  set.seed(3)
+  d <- data.frame(x = seq(0, 1, length = 120))
+  d$z <- rbinom(120, 1, plogis(sin(3*d$x)))
+  fb <- suppressMessages(semireg(z ~ s(x), family = binomial, data = d))
+  r <- semipred(fb, covariate = "x", at = c(.2, .5, .8), bias_adjust = TRUE, sigma = 5, unconditional = FALSE)
+  expect_equal(r$means$response, ref(stats::plogis, r$means$estimate, 5), tolerance = 1e-8)
+  expect_true(all(r$means$response > 0 & r$means$response < 1))
 })

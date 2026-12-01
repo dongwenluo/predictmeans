@@ -1,32 +1,47 @@
-# predictmeans: start here
+# predictmeans: start here (any AI assistant)
 
-Package version 2.0.0, ready for CRAN. Before any work, read `CLAUDE.md`
-(the maintainer's rules) and `HANDOVER.md` (state of the package, what was
-done, the open next steps in order). Look up details on demand in row O16 of
-`dev/predictmeans-2.0-plan.md` and in `dev/NEWS-2.0-development.md`; don't read
-them in full.
+Package version 2.0.0 (not yet on CRAN). Before any work, read `CLAUDE.md` (the maintainer's rules and every
+decision already made; it applies to every assistant, not only Claude) and `HANDOVER.md` (state of the package,
+the working branch, the open next steps in order). Look up details on demand in row O16 of
+`dev/predictmeans-2.0-plan.md` and in `dev/NEWS-2.0-development.md`; don't read them in full.
 
-## Working rules (short form)
+## Working rules (short form; full text in CLAUDE.md)
 
-- One step per message; run only the related tests while working.
-- Every change: a short user-facing NEWS.md entry (2.0.0 release note) and an
-  O16 update.
-- Full test suite, R CMD check and one git commit at the end of a block.
+- Rule no. 1: every change correct (checked against an outside reference), accurate, robust (clear stop, never a
+  silent wrong answer), effective (each decision in one place), explained (advice through `R/advice.R`).
+- One step per message; run only the related tests while working. Keep explanations short and plain.
+- Every change: a short user-facing NEWS.md entry (2.0.0 release note), a `dev/NEWS-2.0-development.md` entry and
+  an O16 update.
+- End of a block: review against Rule no. 1 with the checklist in `.claude/agents/rule1-reviewer.md` (Claude runs
+  it as an agent; another assistant follows it by hand on `git diff <base>..HEAD`), fix or answer every finding,
+  then R CMD check, `pkgdown::check_pkgdown()` and one git commit.
+- Pull requests only when the maintainer says "open PR"; merge only on "all green, merge", after checking the CI
+  runs of the head commit. Work on the branch named in HANDOVER.md; never push to `main` directly.
+- Reference values only from real runs (SAS/Genstat output uploaded by the maintainer, emmeans, simulations); the
+  maintainer runs SAS and Genstat on request from scripts in `dev/sas/` and `dev/genstat/`. Never commit the
+  maintainer's research data.
 - Argument names are snake_case; result columns keep broom names.
-- Help pages come from roxygen in `R/*.R`: edit there, then `devtools::document()`.
-- AGENTS.md, CLAUDE.md, HANDOVER.md stay in the root but are kept out of the
-  package (`.Rbuildignore`) and the site: build it with `dev/build-site.R`
-  (pkgdown publishes every top-level `.md`; the GitHub workflow removes them too).
+- Help pages come from roxygen in `R/*.R`: edit there, then `devtools::document()`; NAMESPACE only from roxygen.
+- AGENTS.md, CLAUDE.md, HANDOVER.md stay in the root but are kept out of the package (`.Rbuildignore`) and the
+  site: build it with `dev/build-site.R` (pkgdown publishes every top-level `.md`; the GitHub workflow removes
+  them too).
+- `vignettes/resampling.Rmd` and `vignettes/smooth.Rmd` are generated: edit the `.Rmd.orig` files, then
+  `Rscript dev/precompute-vignettes.R` (CRAN check time).
+- A new slow test (over 0.5 s) starts with `skip_on_cran()`.
 
 ## Testing traps
 
-- Run `options(warnPartialMatchDollar = FALSE)` first: if an earlier session
-  left it on, tests warn from inside glmmTMB and mgcv.
-- Keep the global environment clear of test-like objects (`b`, `d`, ...):
-  tests run in the live session can find them. A fresh R session is safest.
+- Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` in cloud sessions (renv would activate an empty library).
+- Run `options(warnPartialMatchDollar = FALSE)` first: if an earlier session left it on, tests warn from inside
+  glmmTMB and mgcv.
+- Keep the global environment clear of test-like objects (`b`, `d`, ...): tests run in the live session can find
+  them. A fresh R session is safest.
 - `Sys.setenv(NOT_CRAN = "true")`; one file with
   `testthat::test_file(path, package = "predictmeans", load_package = "source")`;
   full suite with `devtools::test(reporter = "silent")`, printing totals only.
+- Bayesian tests use saved brms/rstanarm fits in `tests/testthat/_data/`; remake one only with its section of
+  `dev/bayes/make-test-fits.R` (the whole script overwrites every fixture), and check it converged (Rhat < 1.01).
+- With MCMCglmm attached, ape masks `varcomp()`: call `predictmeans::varcomp()`.
 - Reinstall the dev build before rendering articles or the site
-  (`devtools::install(dependencies = FALSE, upgrade = FALSE)`): eda4treeR pulls
-  CRAN predictmeans 1.1.1 into the library.
+  (`devtools::install(dependencies = FALSE, upgrade = FALSE)`): eda4treeR pulls CRAN predictmeans 1.1.1 into the
+  library.

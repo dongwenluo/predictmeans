@@ -55,7 +55,9 @@ test with Kenward-Roger (REML fits, the scaled F of Kenward and Roger, 1997) or 
 denominator df, the residual df for other models (normal-based, i.e. chi-square /
 df1, when there is none). Contrasts that are linear combinations of others are dropped, so \code{df1} is the rank
 of \code{ctrmatrix}. With \code{permlist}, also a permutation p-value of the joint Wald F statistic, from the same
-permutations (for Freedman-Lane, the model with all the contrasts zero). The default is \code{FALSE}.}
+permutations (for Freedman-Lane, the model with all the contrasts zero). For a Bayesian fit
+(\code{\link{pm_draws}}): the posterior region through 0 in place of the F test (\code{df1}, \code{d2},
+\code{p.contour}; see \code{\link{pm_joint}}). The default is \code{FALSE}.}
 
 \item{conf_level}{Confidence level of the limits of the contrasts (\code{level = 0.05} before 2.0); the tests
 are at the significance level \code{1 - conf_level}. The limits are t limits of each contrast, or with \code{permlist} permutation-t limits:

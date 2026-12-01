@@ -49,14 +49,14 @@ pm_advice_get <- function(x) {
 #'
 #' \code{options(predictmeans.advice = FALSE)} stops the printing; the advice is still stored.
 #' @param x A result of \code{predictmeans()}, \code{contrastmeans()}, \code{anova()} of an \code{lmer} or
-#'   \code{semireg} fit, \code{pm_check()}, \code{permmodels()}, \code{bootmodels()}, \code{R2_model()},
+#'   \code{semireg} fit, \code{pm_check()}, \code{permmodels()}, \code{bootmodels()}, \code{R2_model()}, \code{residvariogram()}, \code{heritability()},
 #'   \code{varcomp()}, \code{se_ranef()}, \code{semireg()}, \code{semipred()}, \code{covariatemeans()} or \code{pm_slopes()}.
 #' @return A data frame with columns \code{id} (stable, listed below), \code{level} (\code{"caution"} or
 #'   \code{"note"}) and \code{text}; zero rows when there is no advice.
 #' @section Advice ids:
 #' \tabular{lll}{
 #'   \strong{id} \tab \strong{from} \tab \strong{when} \cr
-#'   \code{nonestimable_means} \tab predictmeans \tab some means cannot be estimated (NA) \cr
+#'   \code{nonestimable_means} \tab predictmeans, covariatemeans \tab some means cannot be estimated (NA) \cr
 #'   \code{empty_cells} \tab predictmeans \tab means average over the observed cells only \cr
 #'   \code{aliased_covariate} \tab predictmeans \tab a covariate is constant within a factor's levels \cr
 #'   \code{large_se} \tab predictmeans \tab a mean's SE is over 3 times the median SE \cr
@@ -64,22 +64,52 @@ pm_advice_get <- function(x) {
 #'   \code{bias_adjust} \tab predictmeans, covariatemeans \tab back-transformed means are a typical cluster's or a median, not the mean \cr
 #'   \code{contrast_common_cells} \tab contrastmeans \tab contrasts are estimated on the cells their means share \cr
 #'   \code{small_df} \tab predictmeans, contrastmeans \tab degrees of freedom below 5 \cr
+#'   \code{overdispersion_trials} \tab predictmeans, contrastmeans \tab inner-outer df count binomial trials and the Pearson test of the fit gives p < 0.2 (caution below 0.05): add an observation-level random effect or count rows \cr
 #'   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
 #'   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
+#'   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
+#'   \code{survival_model} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a Cox model with robust SEs by cluster (population-averaged hazard ratios) or a frailty / random effect (conditional ones) \cr
+#'   \code{posterior_not_converged} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 \cr
+#'   \code{posterior_few_draws} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab fewer than 1,000 posterior draws: the interval limits have a large Monte Carlo error \cr
+#'   \code{foreign_basis} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a model class without an adapter in predictmeans, handled through emmeans or marginaleffects (\code{?pm_coef}) \cr
 #'   \code{anova_unbalanced_typeI}, \code{_typeII}, \code{_typeIII} \tab anova \tab unbalanced data: what the type tests \cr
+#'   \code{anova_nested_in_data} \tab anova \tab a factor nested in another in the data, without the nesting in the model \cr
+#'   \code{h2_standard_unbalanced} \tab heritability \tab the standard form with unequal plots per genotype or incomplete blocks \cr
+#'   \code{h2_forms_differ} \tab heritability \tab the forms differ by more than 0.1 \cr
+#'   \code{h2_above_one} \tab heritability \tab a family heritability above 1 (beyond or within its sampling error) \cr
+#'   \code{h2_genotype_zero} \tab heritability \tab the genotypic variance estimated as 0 \cr
+#'   \code{h2_genotype_nested} \tab heritability \tab genotypes nested in a fixed factor \cr
 #'   \code{anova_empty_cells} \tab anova \tab empty cells: no type tests a main effect over all cells \cr
 #'   \code{anova_covariate_zero} \tab anova \tab Type III with a covariate in an interaction (tests at covariate = 0) \cr
 #'   \code{check_<name>} \tab pm_check \tab a check worth a look (the note of its row) \cr
+#'   \code{variogram_spatial} \tab residvariogram \tab neighbouring plots more alike than the model allows \cr
+#'   \code{variogram_neighbours} \tab residvariogram \tab neighbouring plots less alike than the model allows (competition) \cr
+#'   \code{variogram_trend} \tab residvariogram \tab the variogram leaves the envelope at longer lags only \cr
+#'   \code{variogram_incomplete} \tab residvariogram \tab more than 10\% of the grid positions empty \cr
+#'   \code{ordinal_latent_average} \tab predictmeans \tab class probabilities at latent means averaged over other variables \cr
+#'   \code{ordinal_mean_class} \tab predictmeans \tab the mean class scores the classes as equally spaced \cr
+#'   \code{ordinal_typical_subject} \tab predictmeans \tab clmm class probabilities for a typical subject (random effects at 0), or averaged over subjects with \code{bias_adjust = TRUE} \cr
+#'   \code{class_separation} \tab predictmeans \tab a class with no observations at some levels (probability at 0, SEs not usable) \cr
+#'   \code{class_prob_average} \tab predictmeans \tab class probabilities averaged over other variables on the probability scale \cr
+#'   \code{class_prob_near_bound} \tab predictmeans \tab differences of probabilities near 0 or 1 (\code{mean_type = "prob_diff"}) \cr
+#'   \code{class_reference} \tab predictmeans \tab multinomial linear predictors depend on the reference class \cr
+#'   \code{class_crossing} \tab predictmeans \tab cumulative curves of a non-parallel fit cross: the means that use those points are NA \cr
+#'   \code{class_mean_outside} \tab predictmeans \tab limits of a mean class outside 1 to J (Wald limits on the class scale) \cr
 #'   \code{few_permutations} \tab permmodels, bootmodels \tab fewer than 999 resamples and a p-value at the floor or near 0.05 \cr
 #'   \code{r2_latent_scale} \tab R2_model \tab a non-gaussian model: R2 on the link scale \cr
 #'   \code{variance_at_zero} \tab varcomp, se_ranef \tab a variance estimated as zero \cr
 #'   \code{few_re_levels} \tab varcomp, se_ranef \tab a random effect with fewer than 5 levels \cr
 #'   \code{variance_test_boundary} \tab varcomp \tab how to test a variance against zero (\code{test = TRUE}) \cr
 #'   \code{ranef_conditional_fixed} \tab se_ranef \tab conditional SEs of a random term that contains a fixed factor \cr
-#'   \code{smooth_linear} \tab semireg \tab a smooth estimated as a straight line (variance 0) \cr
+#'   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
+#'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
+#'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
+#'   \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite with no variance at zero; the remedy fits the engine \cr
+#'   \code{inference_fallback} \tab semipred \tab the smoothing-parameter correction or Satterthwaite df were not available (what was used instead) \cr
 #'   \code{extrapolation} \tab semipred, covariatemeans, pm_slopes \tab predictions beyond the range of the data \cr
 #'   \code{pointwise_regions} \tab semipred, covariatemeans \tab regions of difference read from pointwise limits \cr
 #'   \code{smooth_other_covariate} \tab semipred \tab a smooth in the prediction does not involve \code{covariate} (adds a constant) \cr
+#'   \code{nonestimable_slopes} \tab pm_slopes \tab the covariate is aliased with a factor: slopes NA, their differences kept \cr
 #'   \code{slopes_equal_by_model} \tab pm_slopes \tab no covariate x term interaction: the slopes are equal by assumption \cr
 #'   \code{slopes_at_value} \tab pm_slopes \tab a curved term or a link: the slopes depend on \code{at} \cr
 #' }
@@ -118,10 +148,44 @@ pm_advice_limits <- list(se_ratio = 3, min_df = 5, many_tests = 6)
 ## Rules shared by means and contrasts: singular fit, small df, many tests
 ## without adjustment. 'df': the df of the estimates; 'ntests': number of
 ## tests reported with p-values (0 when none).
-pm_advice_common <- function(model, df, ntests, adj, what = "pairs") {
+## Inner-outer df that count trials (pm_df_cases(); the default, the
+## maintainer's decision of 2026-11-26) assume binomial variation within
+## clusters: overdispersion the fit leaves out makes their tests too liberal
+## (9.25% at 5% for row SD 0.3, rows 3.5%: dev/sim-df/README.md), and the
+## fit's Pearson test has little power. When a df of this result ('df') is
+## the trials' stratum: a caution when the Pearson test (pm_check_dispersion())
+## gives p < 0.05, a note when p < 0.2 (4 x 6 binomial design, 400 fits each:
+## no overdispersion 0.75% / 6%, row SD 0.3 14% / 35%, SD 0.5 55% / 78%; a
+## ratio above 1 fired on 21% of correct fits); NULL otherwise. Both say when
+## to count rows instead.
+pm_advice_overdisp <- function(model, df, df_cases) {
+  tdf <- attr(df_cases, "df")
+  if (!length(tdf) || !any(abs(df - tdf) < 1e-8, na.rm = TRUE)) return(NULL)
+  dp <- tryCatch(pm_check_dispersion(model), error = function(e) NULL)
+  if (!identical(dp$kind, "tested") || !isTRUE(dp$p_over < 0.2)) return(NULL)
+  fix <- paste0("add an observation-level random effect, (1 | obs) with obs = factor(1:nrow(data)) (its df then ",
+                "count rows), or count rows: options(predictmeans.inner_outer_count = \"rows\") (conservative).")
+  if (isTRUE(dp$p_over < 0.05)) {
+    return(pm_advice("overdispersion_trials", paste0(
+      "The data vary more than binomially within clusters (Pearson chi-square / df ", format(signif(dp$ratio, 3)),
+      ", p ", format.pval(dp$p_over, digits = 2), ") and the df count trials: tests within clusters are too ",
+      "liberal. ", toupper(substring(fix, 1, 1)), substring(fix, 2)), "caution"))
+  }
+  pm_advice("overdispersion_trials", paste0(
+    "The df count trials, which assumes binomial variation within clusters; the Pearson chi-square / df is ",
+    format(signif(dp$ratio, 3)), " (p ", format.pval(dp$p_over, digits = 2), ": not significant, but the test has ",
+    "little power). If the trials of a row are not independent (plants in a pot, animals in a pen), ", fix), "note")
+}
+
+pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = NULL, singular = TRUE,
+                             vcov = "model") {
   lim <- pm_advice_limits
   rows <- list()
-  if (isTRUE(pm_singular(model))) {
+  rows$foreign <- pm_advice_foreign(model)
+  rows$mmrm_kr <- pm_advice_mmrm_kr(model, user_vcov = !identical(vcov, "model"))
+  rows$surv <- pm_advice_survival(model, user_vcov = !identical(vcov, "model"))
+  rows$od <- pm_advice_overdisp(model, df, df_cases)
+  if (singular && isTRUE(pm_singular(model))) {
     rows$sing <- pm_advice("singular_fit", paste(
       "The fit is singular (a variance estimated as zero or a correlation as +-1): SEs and df treat it as known.",
       "Consider simplifying the random effects."), "caution")
@@ -140,6 +204,55 @@ pm_advice_common <- function(model, df, ntests, adj, what = "pairs") {
   rows
 }
 
+## A class handled through emmeans or marginaleffects (R/foreign.R): where the basis and the df come from.
+pm_advice_foreign <- function(model) {
+  if (!inherits(model, "pm_foreign")) return(NULL)
+  fb <- attr(model, "pm_foreign")
+  how <- if (fb$source == "emmeans") {
+    paste0("emmeans' linear basis", if (!is.null(fb$mode)) paste0(" (mode = \"", fb$mode, "\")"), "; df: ", fb$df_label)
+  } else {
+    "the derivatives of marginaleffects' link-scale predictions (checked linear); df: the model's residual df, else z"
+  }
+  pm_advice("foreign_basis", paste0(
+    "Class '", fb$class, "' has no adapter in predictmeans: the means and SEs use ", how, ".",
+    if (isTRUE(fb$offset)) " The offset is left out (0), as for every class; emmeans adds its mean, so its means differ.",
+    if (!is.null(fb$link_unknown)) paste0(" The means are on the '", fb$link_unknown, "' link scale: its inverse is not known, so there is no back-transformation.")),
+    "note")
+}
+
+## An mmrm fit with mmrm's default Kenward-Roger covariance (vcov = "Kenward-Roger"), when the SEs use it (no user
+## 'vcov'): against SAS PROC MIXED (test-mmrm-betareg.R) it differs from DDFM=KR, which "Kenward-Roger-Linear" equals.
+pm_advice_mmrm_kr <- function(model, user_vcov = FALSE) {
+  if (user_vcov || !inherits(model, "mmrm") || !identical(model$vcov, "Kenward-Roger")) return(NULL)
+  pm_advice("mmrm_kr_parametrisation", paste(
+    "The SEs use mmrm's default Kenward-Roger covariance, which differs from SAS DDFM=KR; refit with",
+    "vcov = \"Kenward-Roger-Linear\" for the standard adjustment."), "note")
+}
+
+## Survival models (R/adapter-survival.R): robust SEs of coxph(cluster = ) give population-averaged hazard ratios;
+## a frailty or random effect makes them conditional on it.
+pm_advice_survival <- function(model, user_vcov = FALSE) {
+  if (!inherits(model, c("coxph", "coxme", "survreg"))) return(NULL)
+  g <- if (!inherits(model, "survreg")) pm_surv_groups(model)
+  if (length(g)) {
+    plain <- identical(make.names(g[1]), g[1])          # (a nested coxme term such as inst/ward has no simple call)
+    return(pm_advice("survival_model", paste0(
+      "Hazard ratios are conditional on the ", paste(g, collapse = " and "), if (length(g) > 1) " effects" else " effect", " (a typical cluster), not ",
+      "population-averaged", if (plain) paste0("; coxph(..., cluster = ", g[1], ") gives population-averaged ones"),
+      "."), "note"))
+  }
+  if (!user_vcov && !is.null(model$naive.var)) {
+    cl <- c(deparse(model$call$cluster), pm_surv_special_vars(model, "cluster"))
+    cl <- setdiff(cl, "NULL")
+    ratio <- if (inherits(model, "survreg")) "time ratios" else "hazard ratios"
+    return(pm_advice("survival_model", if (length(cl)) paste0(
+      "SEs are robust (sandwich) by ", cl[1], ": ", ratio, " are population-averaged; the model-based SEs would ",
+      "ignore the clustering.") else paste0(
+      "SEs are robust (sandwich) per observation (robust = TRUE without a cluster)."), "note"))
+  }
+  NULL
+}
+
 ## Advice for a predictmeans() result. 'v': the flat list of the stages
 ## (pm_flat()); 'parts': pm_tidy_parts(). Returns rows of pm_advice() or NULL.
 pm_means_advice <- function(v, parts) {
@@ -148,6 +261,7 @@ pm_means_advice <- function(v, parts) {
   model <- v$model
   km <- v$ctr.matrix
   rows <- list()
+  rows$bias_ratio <- pm_advice_bias_ratio(parts)
   if (any(!means$estimable)) {
     rows$na <- pm_advice("nonestimable_means", paste0(
       sum(!means$estimable), " mean(s) cannot be estimated (NA): the data do not identify them under this model. ",
@@ -182,7 +296,9 @@ pm_means_advice <- function(v, parts) {
     }
   }
   bt <- s$back_transform
-  if (!is.null(bt) && !isTRUE(is.finite(s$bias_adjust)) && !identical(s$average, "response")) {
+  # (not for classes that name their own scale, e.g. survival models: R/adapter-survival.R)
+  if (!is.null(bt) && !isTRUE(all(is.finite(s$bias_adjust))) && !identical(s$average, "response") &&
+      is.null(pm_scale_name(model))) {
     glmm <- grepl("typical cluster", bt$estimate)
     med <- grepl("^median", bt$estimate)
     if (glmm || med) {
@@ -190,7 +306,7 @@ pm_means_advice <- function(v, parts) {
         "'response' is the ", if (glmm) "response of a typical cluster (random effects at zero)" else
           "median of the original scale (the geometric mean for a log)",
         ", not the mean. If the mean on the original scale is wanted (totals, averages to report), use ",
-        "bias_adjust = TRUE", if (pm_advice_slopes(model)) " with 'sigma' (the model has random slopes)", "."), "note")
+        "bias_adjust = TRUE", if (pm_advice_slopes(model)) " with 'sigma' (its random terms cannot be averaged over by the package)", "."), "note")
     }
   }
   # LSDs that differ between the pairs compared: advice only when the one
@@ -214,20 +330,21 @@ pm_means_advice <- function(v, parts) {
   pairs <- parts$pairs
   # only comparisons the user asked for (the pairs table is always there)
   ntests <- if (isTRUE(v$compare) && is.data.frame(pairs) && !is.null(pairs$p.value)) sum(!is.na(pairs$p.value)) else 0
-  rows <- c(rows, pm_advice_common(model, means$df, ntests, s$adjust, "pairs"))
+  rows <- c(rows, pm_advice_common(model, means$df, ntests, s$adjust, "pairs", s$df_cases, vcov = s$vcov))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }
 
 ## Advice for a contrastmeans() result.
-pm_contrast_advice <- function(model, tab, adj) {
+pm_contrast_advice <- function(model, tab, adj, df_cases = NULL, vcov = "model") {
   rows <- list()
   if (!is.null(tab$over) && any(!is.na(tab$over))) {
     rows$over <- pm_advice("contrast_common_cells", paste0(
       "Contrasts with empty cells are estimated on the cells their means share (column 'over'): ",
       paste(utils::head(tab$contrast[!is.na(tab$over)], 5), collapse = ", "), "."), "note")
   }
-  rows <- c(rows, pm_advice_common(model, tab$df, if (nrow(tab) > 1) sum(!is.na(tab$p.value)) else 0, adj, "contrasts"))
+  rows <- c(rows, pm_advice_common(model, tab$df, if (nrow(tab) > 1) sum(!is.na(tab$p.value)) else 0, adj, "contrasts",
+                                   df_cases, vcov = vcov))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }
@@ -238,14 +355,36 @@ pm_advice_labels <- function(means, modelterm) {
   do.call(paste, c(lapply(means[vars], as.character), sep = ":"))
 }
 
-## Does a mixed model have random slopes (bias_adjust then needs 'sigma')?
+## bias_adjust with an SD that differs between the means or points (random
+## slopes or curves): the pairs' ratio (or odds ratio) is exp of the
+## model-scale difference, a typical cluster's ratio, not the ratio of the
+## bias-adjusted means (with one SD the factor cancels for a log link).
+pm_advice_bias_ratio <- function(x) {
+  sd <- x$settings$bias_adjust
+  pr <- x$pairs
+  kind <- intersect(c("ratio", "odds.ratio"), names(pr))
+  if (length(unique(stats::na.omit(sd))) < 2L || !is.data.frame(pr) || !length(kind)) return(NULL)
+  pm_advice("bias_ratio", paste0(
+    "bias_adjust: the SD averaged over differs between the means (random slopes; settings$bias_adjust), so the ",
+    "pairs' ", kind[1], " is that of a typical cluster (exp of the model-scale difference), not the ", kind[1],
+    " of the adjusted means. Compare the adjusted means by their difference ('response' columns), or use their ",
+    "quotient."), "note")
+}
+
+## Does bias_adjust need 'sigma' for this model? Random slopes of lme fits;
+## random terms of lme4/glmmTMB fits whose design cannot be rebuilt (glmmTMB's
+## ou(), exp(), gau(), mat() on numFactor coordinates) or whose variables are
+## not in the fixed part (so not in the reference grid). Other slopes, curves
+## and structures (us, diag, ar1, cs, rr) are handled row by row
+## (pm_bias_re_terms(), R/response-scale.R).
 pm_advice_slopes <- function(model) {
   isTRUE(tryCatch({
-    if (inherits(model, "merMod")) {
-      vc <- as.data.frame(lme4::VarCorr(model))
-      any(vc$grp != "Residual" & (vc$var1 != "(Intercept)" | !is.na(vc$var2)))
-    } else if (inherits(model, "glmmTMB")) {
-      any(vapply(glmmTMB::VarCorr(model)$cond, function(m) nrow(as.matrix(m)) != 1, logical(1)))
+    if (inherits(model, "merMod") || inherits(model, "glmmTMB")) {
+      re <- tryCatch(pm_bias_re_terms(model), error = function(e) e)
+      if (inherits(re, "error")) return(TRUE)
+      f <- if (inherits(model, "glmmTMB")) stats::formula(model, component = "cond") else stats::formula(model)
+      fixed <- all.vars(pm_nobars(f))
+      any(vapply(re$terms, function(t) length(setdiff(t$vars, fixed)) > 0, logical(1)))
     } else if (inherits(model, "lme")) {
       any(vapply(nlme::pdMatrix(model$modelStruct$reStruct), nrow, integer(1)) != 1)
     } else FALSE
@@ -283,9 +422,28 @@ pm_perm_advice <- function(out, nperm, exact = FALSE) {
   do.call(rbind, unname(rows))
 }
 
+## anova.semireg(): joint rows from the binomial mixture with a p-value
+## above 0.05 but below the mixture's simulated 5% point. The mixture is
+## conservative (dev/sim-semireg-joint.R, null data sets: a mixture p below
+## 0.1-0.2 was rejected 4-15% of the time for gaussian fits; Poisson fits,
+## whose Laplace ML fits often put the curves at their straight lines, reached
+## 5% only near 0.2 (t2) to 0.6 (by-factor curves)).
+pm_advice_joint_mixture <- function(sm, gaussian = TRUE) {
+  if (is.null(sm) || !nrow(sm)) return(NULL)
+  hi <- if (gaussian) 0.2 else 0.6
+  near <- grepl("^binomial mixture", sm$test) & !is.na(sm$p.value) & sm$p.value > 0.05 & sm$p.value <= hi
+  if (!any(near)) return(NULL)
+  pm_advice("joint_mixture", paste0(
+    "The joint test", if (sum(near) > 1) "s" else "", " of ", paste(sub(" \\(.*", "", sm$term[near]), collapse = ", "),
+    " (p ", paste(format(signif(sm$p.value[near], 2)), collapse = ", "), ") use", if (sum(near) > 1) "" else "s",
+    " the binomial mixture, which is conservative (in simulation its 5% point was a p of ",
+    if (gaussian) "0.1-0.2 for gaussian fits" else "0.2-0.6 for Poisson fits",
+    "). For a p-value near your level use anova(fit, joint_method = \"bootstrap\")."))
+}
+
 ## R2_model(): what the numbers are and are not.
 pm_r2_advice <- function(model, method) {
-  if (inherits(model, "semireg")) model <- model$semer
+  model <- pm_fit(model)
   rows <- list()
   fam <- tryCatch(stats::family(model)$family, error = function(e) "gaussian")
   if (!identical(fam, "gaussian") && !inherits(model, c("lmerMod", "lme", "gls"))) {
@@ -304,7 +462,7 @@ pm_r2_advice <- function(model, method) {
 
 ## varcomp(): estimates at zero (boundary), few levels, tests on the boundary.
 pm_varcomp_advice <- function(model, tab, test = FALSE) {
-  if (inherits(model, "semireg")) model <- model$semer
+  model <- pm_fit(model)
   rows <- list()
   zero <- isTRUE(pm_singular(model))
   if (!zero && is.data.frame(tab) && "vcov" %in% names(tab)) {
@@ -351,15 +509,59 @@ pm_sr_block_vars <- function(fit) {
   }, error = function(e) NULL)
 }
 
-## semireg(): smooths estimated as straight lines, other variances at zero.
+## The fit's not_converged line, carried into results computed from it
+## (predictmeans() and semipred() of a semireg fit): their SEs rest on it.
+pm_sr_fit_conv_advice <- function(semireg) {
+  a <- pm_advice_get(semireg)
+  a <- a[a$id == "not_converged", , drop = FALSE]
+  if (nrow(a)) a
+}
+
+## The not_converged line of a semireg fit, with the remedy of its engine:
+## lme4's gradient check -> another optimizer of the fit's own control
+## function; lme4's "nearly unidentifiable" -> rescale covariates; glmmTMB's
+## Hessian not positive definite -> none when a variance is at zero (expected
+## at the boundary; smooth_linear or singular_fit says so), else another
+## optimizer. NULL when the fit passed.
+pm_sr_conv_advice <- function(fit, boundary = FALSE) {
+  semer <- fit$semer
+  if (inherits(semer, "glmmTMB")) {
+    if (!isFALSE(semer$sdr$pdHess) || boundary) return(NULL)
+    return(pm_advice("not_converged", paste0(
+      "glmmTMB's Hessian is not positive definite, so the SEs may be wrong. Refit with control = ",
+      "glmmTMB::glmmTMBControl(optimizer = optim, optArgs = list(method = \"BFGS\")) and compare logLik(), ",
+      "or simplify the random part."), "caution"))
+  }
+  msg <- semer@optinfo$conv$lme4$messages
+  if (!length(msg)) return(NULL)
+  msg <- sub("\\s*See \\?lme4.*$", "", gsub("\\n", " ", msg[1]))
+  if (grepl("unidentifiable|[Rr]escale", msg)) {
+    todo <- "Centre and scale the covariates (large or very different scales), then refit."
+  } else {
+    ctl <- fit$refit$control
+    glmm <- inherits(ctl, "glmerControl")
+    used <- if (is.null(ctl$optimizer)) "" else ctl$optimizer[[length(ctl$optimizer)]]
+    alt <- if (identical(used, "bobyqa")) "Nelder_Mead" else "bobyqa"
+    todo <- paste0("Refit with another optimizer, e.g. control = lme4::", if (glmm) "glmerControl" else "lmerControl",
+                   "(optimizer = \"", alt, "\"), and compare logLik(): if they agree, the fit is at its optimum.")
+  }
+  pm_advice("not_converged", paste0("lme4's convergence check: ", msg, ". ", todo), "caution")
+}
+
+## semireg(): smooths estimated as straight lines, other variances at zero,
+## a failed convergence check (lme4's checkConv(), run by the engine; glmmTMB's
+## Hessian).
 pm_semireg_advice <- function(fit) {
   rows <- list()
   bv <- pm_sr_block_vars(fit)
   flat <- names(bv)[!is.na(bv) & bv < 1e-8 * max(1, abs(bv), na.rm = TRUE)]
+  conv <- pm_sr_conv_advice(fit, boundary = length(flat) > 0 || isTRUE(pm_singular(fit$semer)))
+  if (!is.null(conv)) rows$conv <- conv
   if (length(flat)) {
     rows$flat <- pm_advice("smooth_linear", paste0(
-      "Smooth term(s) ", paste(flat, collapse = ", "), " estimated as a straight line (variance 0): the data show ",
-      "no curvature there. The fit is still valid; anova(fit) tests each smooth."), "note")
+      "Smooth term(s) ", paste(flat, collapse = ", "), " have variance 0: each is reduced to its unpenalised part ",
+      "(a straight line for most bases; nothing for a user basis with null = \"none\"). The fit is still valid; ",
+      "anova(fit) tests each smooth."), "note")
   }
   semer <- fit$semer
   if (isTRUE(pm_singular(semer)) && !length(flat)) {
@@ -376,6 +578,8 @@ pm_semireg_advice <- function(fit) {
 pm_semipred_advice <- function(x, fit) {
   s <- x$settings
   rows <- list()
+  rows$bias_ratio <- pm_advice_bias_ratio(x)
+  if (length(s$fallback)) rows$fallback <- pm_advice("inference_fallback", paste(s$fallback, collapse = " "), "caution")
   tab <- if (!is.null(x$means)) x$means else if (!is.null(x$slopes)) x$slopes else x$pairs
   cv <- intersect(s$covariate, names(tab))
   out_cv <- character(0)
@@ -422,6 +626,7 @@ pm_advice_outside <- function(tab, data, covs) {
 pm_covariatemeans_advice <- function(x, model) {
   s <- x$settings
   rows <- list()
+  rows$bias_ratio <- pm_advice_bias_ratio(x)
   tab <- if (!is.null(x$means)) x$means else x$pairs
   dat <- tryCatch(pm_get_data(model), error = function(e) NULL)
   out_cv <- if (is.data.frame(dat) && is.data.frame(tab)) pm_advice_outside(tab, dat, s$covariate) else character(0)
@@ -430,6 +635,11 @@ pm_covariatemeans_advice <- function(x, model) {
       "Lines beyond the range of the data for ", paste(out_cv, collapse = ", "), ": the model's straight line (or ",
       "polynomial) is assumed there and nothing checks it; restrict the covariate values to the data."), "caution")
   }
+  if (is.data.frame(x$means) && anyNA(x$means$estimate)) {
+    rows$na <- pm_advice("nonestimable_means", paste0(
+      sum(is.na(x$means$estimate)), " point(s) of the curves cannot be estimated (NA): the data do not identify ",
+      "them under this model."), "caution")
+  }
   sig <- x$significant
   if (!is.null(x$pairs) && !identical(s$band, "simultaneous") && is.data.frame(sig) && nrow(sig) > 0) {
     rows$band <- pm_advice("pointwise_regions", paste(
@@ -437,14 +647,17 @@ pm_covariatemeans_advice <- function(x, model) {
       "band = \"simultaneous\" controls the error over the line."), "note")
   }
   bt <- s$back_transform
-  if (!is.null(bt) && (grepl("typical cluster", bt$estimate) || grepl("^median", bt$estimate))) {
+  if (!is.null(bt) && is.null(pm_scale_name(model)) &&
+      (grepl("typical cluster", bt$estimate) || grepl("^median", bt$estimate))) {
     rows$bias <- pm_advice("bias_adjust", paste0(
       "The back-transformed lines are the ", if (grepl("typical cluster", bt$estimate))
         "response of a typical cluster (random effects at zero)" else "median of the original scale",
-      ", not the mean; bias_adjust = TRUE gives the mean", if (pm_advice_slopes(model)) " (with 'sigma': random slopes)",
+      ", not the mean; bias_adjust = TRUE gives the mean", if (pm_advice_slopes(model)) " (with 'sigma' for this model)",
       "."), "note")
   }
-  rows <- c(rows, pm_advice_common(model, numeric(0), 0, "none"))
+  s <- x$settings
+  rows <- c(rows, pm_advice_common(model, c(x$means$df, if (is.data.frame(x$pairs)) x$pairs$df), 0, "none", "pairs",
+                                   s$df_cases, vcov = if (is.null(s$vcov)) "model" else s$vcov))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }
@@ -465,6 +678,13 @@ pm_slopes_advice <- function(x, model) {
     p <- trimws(p)
     s$covariate %in% all.vars(str2lang(p)) && p != s$covariate
   }, logical(1))), logical(1)))
+  if (isTRUE(any(!x$slopes$estimable))) {
+    rows$na <- pm_advice("nonestimable_slopes", paste0(
+      sum(!x$slopes$estimable), " slope(s) cannot be estimated (NA): ", s$covariate, " is aliased with a factor of ",
+      "the model (e.g. constant within its levels)",
+      if (!is.null(x$pairs)) ", so only differences between slopes are estimable; they are in the pairs", "."),
+      "caution")
+  }
   if (nrow(x$slopes) > 1 && !any(inter)) {
     rows$same <- pm_advice("slopes_equal_by_model", paste0(
       "The model has no ", s$covariate, " x ", s$modelterm, " interaction, so the slopes are equal by assumption; ",
@@ -487,7 +707,196 @@ pm_slopes_advice <- function(x, model) {
   }
   pairs <- x$pairs
   rows <- c(rows, pm_advice_common(model, x$slopes$df, if (is.data.frame(pairs)) nrow(pairs) else 0, s$adjust,
-                                   "pairs of slopes"))
+                                   "pairs of slopes", s$df_cases, vcov = s$vcov))
+  if (!length(rows)) return(NULL)
+  do.call(rbind, unname(rows))
+}
+
+## heritability(): the standard form on unbalanced data, forms that disagree,
+## a family heritability above 1, mixed-model forms without SEs.
+pm_heritability_advice <- function(x, comp, nboot) {
+  rows <- list()
+  m <- x$method
+  if (comp$s2g <= 0) {
+    rows$zero <- pm_advice("h2_genotype_zero", paste(
+      "The genotypic variance is estimated as 0 (a boundary fit): every form is 0. The data show no genetic",
+      "differences beyond the error; varcomp(test = TRUE) tests it."), "caution")
+    return(do.call(rbind, unname(rows)))
+  }
+  if ("standard" %in% m && (isTRUE(comp$unequal) || isTRUE(comp$incomplete))) {
+    rows$unbal <- pm_advice("h2_standard_unbalanced", paste0(
+      if (isTRUE(comp$unequal)) "The genotypes have unequal numbers of plots: the standard form uses their harmonic mean" else
+        "The blocks are incomplete: the standard form ignores the block adjustment of the genotype means",
+      " and is approximate; method = \"cullis\" or \"piepho\" use the precision of each comparison."), "caution")
+  }
+  if (!is.null(comp$nested_in) && any(m %in% c("cullis", "piepho", "oakey", "reliability", "simulated"))) {
+    rows$nested <- pm_advice("h2_genotype_nested", paste0(
+      "The genotypes are nested in the fixed factor ", comp$nested_in, ": comparisons across its levels are ",
+      "confounded with it. Cullis averages all pairs, Oakey only the comparisons within ", comp$nested_in,
+      ", and Piepho is not defined (NA); for selection within ", comp$nested_in, ", fit each level alone."), "caution")
+  }
+  lm_forms <- x$estimate[m %in% c("standard", "cullis", "piepho", "oakey", "simulated")]
+  lm_forms <- lm_forms[is.finite(lm_forms)]
+  if (length(lm_forms) > 1 && diff(range(lm_forms)) > 0.1) {
+    rows$differ <- pm_advice("h2_forms_differ", paste(
+      "The line-mean forms differ by more than 0.1: the trial is far from balanced; report the Cullis or",
+      "Piepho form (Schmidt et al. 2019) and say which."), "caution")
+  }
+  fam <- x[m == "family", , drop = FALSE]
+  if (nrow(fam) && isTRUE(fam$estimate > 1)) {
+    rows$above <- if (isTRUE(fam$conf.low > 1)) {
+      pm_advice("h2_above_one", paste(
+        "The family heritability is above 1 beyond its sampling error: the family variance divided by",
+        "'relationship' exceeds the phenotypic variance; check 'relationship' for this material (e.g. 1/3 rather",
+        "than 1/4 for open-pollinated progeny) and the model."), "caution")
+    } else {
+      pm_advice("h2_above_one", paste(
+        "The family heritability is above 1, within its sampling error (see the limits): report it with its",
+        "limits rather than as 1."), "note")
+    }
+  }
+  if (!length(rows)) return(NULL)
+  do.call(rbind, unname(rows))
+}
+
+
+## Advice of residvariogram() (a residual variogram with its global
+## envelope): plots next to each other more alike than the model allows (lag
+## 1 below the envelope), a pattern only at longer lags, a grid with many
+## positions empty. Only when the user gave a layout and asked for it.
+pm_variogram_advice <- function(x) {
+  rows <- list()
+  test <- attr(x, "test")
+  d <- structure(x, class = "data.frame")
+  if (is.null(d$trial)) d$trial <- test$trial[1]
+  grid <- attr(x, "layout") == "grid"
+  p <- if (is.null(test$p.adj)) test$p.value else test$p.adj        # several trials: adjusted (Holm)
+  sig <- test$trial[is.finite(p) & p <= 1 - attr(x, "conf_level")]
+  where <- function(tr) if (isTRUE(attr(x, "by"))) paste0(" (", paste(tr, collapse = ", "), ")") else ""
+  out <- d[d$trial %in% sig & d$outside %in% TRUE, , drop = FALSE]
+  # the shortest lag: the grid neighbours, or the first distance class of each direction
+  first <- if (grid) out$lag_row + out$lag_col == 1 else
+    out$lag == stats::ave(d$lag, d$trial, if (is.null(d$direction)) 0 else d$direction, FUN = min)[
+      match(rownames(out), rownames(d))]
+  low <- out[first & out$gamma < out$lower, , drop = FALSE]
+  high <- out[first & out$gamma > out$upper, , drop = FALSE]
+  near <- if (grid) "row, col" else "x, y"
+  if (nrow(low)) {
+    dirs <- if (grid) unique(ifelse(low$lag_col == 0, "the same column", "the same row")) else NULL
+    rows$sp <- pm_advice("variogram_spatial", paste0(
+      "Plots next to each other", if (grid) { if (length(dirs) == 2) " in rows and columns" else paste0(" in ", dirs) },
+      " are more alike than the model allows (the variogram is below the envelope at the shortest lag",
+      where(unique(low$trial)), "): the standard errors of the means ignore it. Fit a spatial covariance (",
+      if (grid) paste0("gls() or lme() with corAR1xAR1(form = ~ row + col", if (isTRUE(attr(x, "by"))) " | trial", ")")
+      else paste0("gls() or lme() with corExp(form = ~ x + y", if (isTRUE(attr(x, "by"))) " | trial", ")"),
+      ") or a smooth surface ", if (grid) "t2(row, col)" else paste0("s(", near, ")"),
+      " in semireg(), and check its variogram."), "caution")
+  }
+  if (nrow(high)) {
+    rows$nb <- pm_advice("variogram_neighbours", paste0(
+      "Plots next to each other differ more than the model allows (the variogram is above the envelope at the ",
+      "shortest lag", where(unique(high$trial)), "): competition between neighbours, or effects that alternate ",
+      "between rows or columns. Add the rows and columns to the model, or a covariate for the neighbouring plots."),
+      "caution")
+  }
+  if (nrow(out) && !nrow(low) && !nrow(high)) {
+    rows$tr <- pm_advice("variogram_trend", paste0(
+      "The variogram leaves the envelope at longer lags only", where(unique(out$trial)), ": a trend or pattern ",
+      "across the field. Add the rows and columns, or a smooth surface ", if (grid) "t2(row, col)" else
+        paste0("s(", near, ")"), " in semireg(), to the model."),
+      "caution")
+  }
+  gaps <- test$trial[test$missing > 0.1]
+  if (grid && length(gaps)) {
+    rows$gap <- pm_advice("variogram_incomplete", paste0(
+      "More than 10% of the row x column positions have no plot", where(gaps), ": some lags have fewer pairs and ",
+      "vary more."), "note")
+  }
+  if (!length(rows)) return(NULL)
+  do.call(rbind, unname(rows))
+}
+
+## Advice of predictmeans(mean_type = "prob" / "mean_class") for ordinal models
+## (R/ordinal.R): the means average over (or fix) other variables of the model,
+## so the class probabilities are at the averaged latent mean (D2), not
+## averages of probabilities; and the mean class scores the classes 1, 2, ...
+pm_ordinal_advice <- function(model, modelterm, what, pop = FALSE) {
+  f <- pm_nobars(stats::formula(model))                       # (clmm: the fixed part only)
+  others <- setdiff(all.vars(stats::delete.response(stats::terms(f))), strsplit(modelterm, ":")[[1]])
+  rows <- list()
+  if (length(others)) {
+    rows$avg <- pm_advice("ordinal_latent_average", paste0(
+      "The ", if (what == "prob") "class probabilities" else "mean classes", " are at the latent means, which ",
+      "average over (or fix) ", paste(others, collapse = ", "), ": not averages of the probabilities in each cell ",
+      "(as emmeans gives). Include ", paste(others, collapse = ", "), " in 'modelterm' for the probabilities of ",
+      "each cell."), "note")
+  }
+  sds <- if (inherits(model, "clmm")) {
+    tryCatch(unlist(lapply(ordinal::VarCorr(model), function(v) sqrt(diag(as.matrix(v))))), error = function(e) NULL)
+  }
+  if (length(sds) && max(sds) >= 0.1) {        # (a random-effect SD near 0: typical = average)
+    rows$re <- pm_advice("ordinal_typical_subject", if (pop) paste0(
+      "The class probabilities are averages over subjects (random-effect SD ", format(signif(max(sds), 2)),
+      " on the latent scale): less extreme than for a typical subject (bias_adjust = FALSE); the comparisons on ",
+      "the latent scale (the pairs) are for a subject, not for these averages.") else paste0(
+      "The class probabilities are for a typical subject (random effects at 0; random-effect SD ",
+      format(signif(max(sds), 2)), " on the latent scale): averaged over subjects they are less extreme",
+      if (pm_ord_intercepts_only(model)) " (bias_adjust = TRUE)", ". The comparisons on the latent scale (the ",
+      "pairs) hold for every subject."), "note")
+  }
+  if (what == "mean_class") {
+    rows$mc <- pm_advice("ordinal_mean_class", paste(
+      "The mean class scores the classes 1, 2, 3, ... as equally spaced; use mean_type = \"prob\" when they are not."),
+      "note")
+  }
+  if (!length(rows)) return(NULL)
+  do.call(rbind, unname(rows))
+}
+
+## Advice of predictmeans() for multinomial and non-parallel fits
+## (R/categorical.R): separation (classes absent at some levels: 'sep', the
+## means and classes), the averaging over 'others' on the probability scale,
+## probability differences near 0 or 1 ('p': the probabilities compared, for
+## "prob" and "prob_diff"), and the reference class of multinomial predictors.
+pm_cat_advice_rows <- function(what, parts, others, sep, p = NULL, weights = "equal", outside = FALSE, cross = NULL) {
+  rows <- list()
+  if (length(cross)) {
+    rows$cross <- pm_advice("class_crossing", paste0(
+      "The fitted cumulative probabilities cross (", cross$where, "): the non-parallel model is not valid there, so ",
+      "the means that use it are NA, or left out if they have no data (", paste(utils::head(cross$means, 6), collapse = ", "),
+      if (length(cross$means) > 6) ", ...", "). Take the means elsewhere (other covariate values or levels), or make ",
+      "the slopes parallel."), "caution")
+  }
+  if (length(sep)) {
+    rows$sep <- pm_advice("class_separation", paste0(
+      "No or almost no observations of some classes at some levels (", paste(utils::head(sep, 6), collapse = ", "),
+      if (length(sep) > 6) ", ...", "): their probabilities are estimated at about 0 (separation), where the ",
+      "standard errors and tests are not usable. Merge rare classes or levels, or leave the factor out."), "caution")
+  }
+  if (length(others) && what != "link") {
+    rows$avg <- pm_advice("class_prob_average", paste0(
+      "The ", if (what == "mean_class") "mean classes" else "class probabilities", " average those of each cell ",
+      "over ", paste(others, collapse = ", "), " on the probability scale (as emmeans' mode = \"prob\"; ",
+      if (identical(weights, "equal")) "equal weights" else paste0("weights = \"", weights, "\""), "), not ",
+      "the probabilities at an average linear predictor."), "note")
+  }
+  if (outside) {
+    rows$out <- pm_advice("class_mean_outside", paste0(
+      "Some limits of the mean class fall outside 1 to ", length(parts$levels), ": they are Wald limits on the ",
+      "class scale (as its pairs); mean_type = \"prob\" gives the class probabilities with limits inside 0-1."),
+      "note")
+  }
+  if (what == "prob_diff" && length(p) && any(p < 0.05 | p > 0.95, na.rm = TRUE)) {
+    rows$bound <- pm_advice("class_prob_near_bound", paste(
+      "Some probabilities are below 0.05 or above 0.95: differences of probabilities are Wald tests on the",
+      "probability scale, less exact there (and their limits can leave 0-1); mean_type = \"prob\" compares on",
+      "the logit scale (odds ratios)."), "note")
+  }
+  if (what == "link" && identical(parts$family, "multinomial")) {
+    rows$ref <- pm_advice("class_reference", paste0(
+      "Each predictor is the log odds of a class against the reference class '", parts$reference, "': its means ",
+      "and pairs depend on that choice; the class probabilities (mean_type = \"prob\") do not."), "note")
+  }
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }

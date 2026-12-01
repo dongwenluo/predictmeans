@@ -21,14 +21,32 @@
 #' samples \code{\link{permlmer}} or \code{\link{bootmodels}} on \code{fit$semer} give resampling tests.
 #' @param object A \code{\link{semireg}} or \code{\link{semireg_tmb}} fit.
 #' @param type \code{"III"} (default), \code{"II"} or \code{"I"} (also \code{3}, \code{2}, \code{1}): the type of
-#'   the tests of the fixed effects. Type I is sequential (Satterthwaite F for gaussian fits, Wald chi-square
+#'   the tests of the fixed effects. Type I is sequential (Kenward-Roger F for gaussian fits, Wald chi-square
 #'   otherwise); see \code{\link{anova.lmerMod}} for which type to use.
-#' @param smooth Logical: test the smooth terms (refits the model once per smooth block)? The default is TRUE.
+#' @param smooth Logical: test the smooth terms (refits the model once per smooth block and once per joint set)?
+#'   The default is TRUE.
+#' @param joint Joint tests of several smooth blocks (all their variances 0): \code{TRUE} (default) adds a row for
+#'   each smooth made of several blocks (a \code{t2()} term, the components of \code{lvis} or \code{pspline2d},
+#'   the levels of \code{s(x, by = f)}), which answers "is there any curve (surface, difference) at all?" where the
+#'   rows of single blocks do not; \code{FALSE} none; a named list of sets of block names (the \code{term} column)
+#'   tests those sets.
+#' @param joint_method The reference distribution of the joint tests: \code{"mixture"} (binomial(k, 1/2) weights of
+#'   \eqn{\chi^2_0, \ldots, \chi^2_k}, exact for orthogonal blocks) or \code{"bootstrap"} (the parametric
+#'   bootstrap of \code{varcomp(test = TRUE)}, \code{nboot} draws on \code{ncore} cores). In a simulation
+#'   (\code{t2()}, \code{s(x, by = f)} and \code{pspline2d}, gaussian and Poisson, 500 data sets each; script
+#'   \code{dev/sim-semireg-joint.R} in the package sources) the mixture never rejected above the level (0.4-2.6\% at
+#'   5\%): it is conservative, most for Poisson fits, whose Laplace (ML) fits often put the curves at their straight
+#'   lines. Its 5\% point was a p of 0.1-0.2 for gaussian fits and 0.2-0.6 for Poisson fits. The bootstrap held its
+#'   level (4-7\% on 100 data sets) and had a little more power (0.92 against 0.87 for a difference between gaussian
+#'   curves, 0.95 against 0.90 for Poisson curves), at two refits per draw. The mixture is the default; for a p-value
+#'   near your level use the bootstrap (advice \code{joint_mixture} says so).
+#' @param nboot,ncore Draws and cores of the bootstrap.
 #' @param ... Not used.
 #' @return A list of class \code{"pm_semi_anova"} with \code{fixed} (the table of the fixed effects) and
 #'   \code{smooth} (a data frame: the variance of each smooth block, the log-likelihoods of the model with and without
 #'   it, the likelihood ratio statistic, its p-value and the reference distribution), printed together. Advice on the
-#'   type of tests is kept as for \code{\link{anova.lmerMod}} (see \code{\link{advice}}).
+#'   type of tests is kept as for \code{\link{anova.lmerMod}}, advice on the joint tests on the list itself (see
+#'   \code{\link{advice}}).
 #' @seealso \code{\link{anova.lmerMod}}, \code{\link{varcomp}}, \code{\link{semipred}}
 #' @references
 #' Crainiceanu, C. M. and Ruppert, D. (2004). Likelihood ratio tests in linear mixed models with one variance
@@ -41,18 +59,88 @@
 #' data(Dialyzer, package = "nlme")
 #' fm <- semireg(rate ~ s(pressure, QB, k = 6) + (1 | Subject), data = Dialyzer)
 #' anova(fm)
-#' @name anova.semireg
-NULL
-
 #' @exportS3Method anova semireg
-anova.semireg <- function(object, type = c("III", "II", "I"), smooth = TRUE, ...) {
+anova.semireg <- function(object, type = c("III", "II", "I"), smooth = TRUE, joint = TRUE,
+                          joint_method = c("mixture", "bootstrap"), nboot = 999L, ncore = 1L, ...) {
   type <- pm_anova_type(type[1])
+  joint_method <- match.arg(joint_method)
   semer <- object$semer
   fixed <- if (type == "I") pm_anova_type1(semer) else if (inherits(semer, "lmerMod"))
     pm_anova(semer, type = type, test_statistic = "F") else pm_anova(semer, type = type, test_statistic = "Chisq")
   fixed <- pm_anova_add_advice(fixed, semer, type)
-  sm <- if (isTRUE(smooth)) pm_sr_smooth_tests(object)
-  structure(list(fixed = fixed, smooth = sm), class = "pm_semi_anova")
+  sm <- NULL
+  if (isTRUE(smooth)) {
+    sm <- pm_sr_smooth_tests(object)
+    sets <- pm_sr_joint_sets(object, joint)
+    if (length(sets)) sm <- rbind(sm, pm_sr_joint_tests(object, sets, joint_method, nboot = nboot, ncore = ncore))
+  }
+  pm_add_advice(structure(list(fixed = fixed, smooth = sm), class = "pm_semi_anova"),
+                pm_advice_joint_mixture(sm, gaussian = pm_sr_gaussian(semer)))
+}
+
+## The sets of smooth blocks tested together (anova.semireg(joint = )): TRUE,
+## every smooth of several blocks (a t2() term, the components of lvis or
+## pspline2d, the levels of s(x, by = f)); FALSE, none; a named list of block
+## names, those sets.
+pm_sr_joint_sets <- function(object, joint) {
+  blocks <- names(object$refit$smoothZ)
+  if (isFALSE(joint) || is.null(joint) || !length(blocks)) return(list())
+  if (is.list(joint)) {
+    if (is.null(names(joint)) || any(!nzchar(names(joint))))
+      stop("'joint' must be TRUE, FALSE or a named list of sets of smooth blocks.", call. = FALSE)
+    bad <- setdiff(unlist(joint), blocks)
+    if (length(bad)) stop("Unknown smooth block(s) in 'joint': ", paste(bad, collapse = ", "), ". The blocks: ",
+                          paste(blocks, collapse = ", "), ".", call. = FALSE)
+    if (any(lengths(joint) < 2)) stop("Each set in 'joint' needs two or more blocks (one block: its own row).",
+                                      call. = FALSE)
+    return(lapply(joint, unique))
+  }
+  if (!isTRUE(joint)) stop("'joint' must be TRUE, FALSE or a named list of sets of smooth blocks.", call. = FALSE)
+  sm <- object$smooths
+  # the smooth of each block: its covariates and 'by' variable (the levels of
+  # a by-factor smooth are separate mgcv smooths of one term)
+  # (blocks of random curves have no map: each is its own set, so no joint row)
+  key <- vapply(blocks, function(b) {
+    if (is.null(sm$maps[[b]])) return(b)
+    s <- sm$sms[[sm$maps[[b]][[1]]$sm]]
+    if (is.null(s$by.level)) return(s$label)
+    suffix <- paste0(":", s$by, s$by.level)          # mgcv's label of a level: "<smooth>:<by><level>"
+    paste0(substr(s$label, 1, nchar(s$label) - nchar(suffix)), ":", s$by)
+  }, "")
+  sets <- split(blocks, factor(key, levels = unique(key)))
+  sets[lengths(sets) > 1]
+}
+
+## Joint likelihood ratio tests of sets of smooth blocks (all their variances
+## = 0, i.e. the term is its straight-line part): the fit against its refit
+## without the set (pm_sr_refit()). With k variances on the boundary the
+## statistic is a chi-bar-square mixture whose weights depend on the
+## information (Self and Liang 1987): "mixture" takes binomial(k, 1/2) weights
+## (exact for orthogonal components), "bootstrap" the parametric bootstrap of
+## varcomp(test = TRUE) (pm_vc_boot()). The mixture is the default: never
+## above the level in simulation, conservative (dev/review-semireg-joint.md).
+pm_sr_joint_tests <- function(object, sets, method = "mixture", nboot = 999L, ncore = 1L, seed = 2026L) {
+  semer <- object$semer
+  ll1 <- pm_vc_loglik(semer)
+  red <- lapply(sets, function(set) tryCatch(pm_sr_refit(object, drop = set, whole = TRUE), error = function(e) NULL))
+  ll0 <- vapply(red, function(r) {
+    rm <- if (is.list(r) && !is.null(r$semer)) r$semer else r
+    if (is.null(rm)) NA_real_ else pm_vc_loglik(rm)
+  }, 0)
+  tab <- data.frame(key = names(sets), term = NA_character_, kind = "drop_set", npar = lengths(sets),
+                    LRT = pmax(0, 2 * (ll1 - ll0)), stringsAsFactors = FALSE)
+  info <- list(engine = "semireg", fit = semer)
+  tab <- pm_vc_pvalues(tab, info)
+  if (method == "bootstrap") {
+    # one call for every set: the full model's parts and the workers are made once
+    cache <- lapply(red, function(r) list(fit = r))
+    tab <- pm_vc_boot(object, info, tab, cache, nboot = nboot, ncore = ncore, seed = seed)
+  }
+  tab$test[is.na(ll0)] <- "refit without the set failed"
+  test <- ifelse(nzchar(tab$note), paste0(tab$test, " (", tab$note, ")"), tab$test)
+  data.frame(term = paste0(names(sets), " (", lengths(sets), " blocks jointly)"), variance = NA_real_, logLik = ll1,
+             logLik.without = ll0, LRT = tab$LRT, p.value = tab$p.value, test = test, stringsAsFactors = FALSE,
+             row.names = NULL)
 }
 
 #' @exportS3Method print pm_semi_anova
@@ -63,9 +151,12 @@ print.pm_semi_anova <- function(x, digits = 4, ...) {
         "reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + ",
         "0.5 chi2(1)\n", sep = "")
     tab <- x$smooth
+    if (any(grepl(" jointly)$", tab$term)))
+      cat("rows 'jointly': a set of blocks (all blocks of a smooth by default) tested at once; reference in column test\n")
     tab$p.value <- format.pval(tab$p.value, digits = 3)
     print(format(tab, digits = digits), row.names = FALSE)
   }
+  pm_print_advice(x)
   invisible(x)
 }
 
@@ -104,6 +195,10 @@ pm_sr_refit <- function(object, drop = character(0), random = NULL, whole = FALS
   grp <- vapply(bars, function(b) paste(all.vars(b[[3]]), collapse = ":"), "")
   other <- bars[!grp %in% names(r$smoothZ)]
   fixed <- pm_nobars(f)
+  # the stored offset is the fit's whole offset (the call's and the formula's
+  # offset() terms, as lme4 and TMB hold it): the offset() terms leave the
+  # formula, else the refit counts them twice
+  if (!is.null(r$offset)) fixed[[3]] <- pm_drop_offset(fixed[[3]])
   e <- new.env(parent = asNamespace("predictmeans"))
   other_txt <- c(vapply(other, function(b) paste0("(", paste(deparse(b, width.cutoff = 500L), collapse = " "), ")"), ""),
                  vapply(specials, function(b) paste(deparse(b, width.cutoff = 500L), collapse = " "), ""))
@@ -115,7 +210,7 @@ pm_sr_refit <- function(object, drop = character(0), random = NULL, whole = FALS
   e$sr_Z <- r$smoothZ[keep]
   e$sr_w <- r$weights
   e$sr_off <- r$offset
-  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+  quiet <- pm_quiet
   if (identical(r$engine, "glmmTMB")) {
     cl <- call("pm_semireg_tmb", formula = f_new, data = quote(sr_data), smoothZ = quote(sr_Z), family = r$family,
                ziformula = r$ziformula, dispformula = r$dispformula, REML = r$REML, predict_info = FALSE)

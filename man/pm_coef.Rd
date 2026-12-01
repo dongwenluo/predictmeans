@@ -42,7 +42,8 @@ corresponding generic only; nothing inside predictmeans needs to change.
   Default: \code{coef(model)}; methods for \code{lme}, \code{merMod} and \code{glmmTMB} return the fixed effects.}
   \item{\code{pm_vcov(model)}}{Covariance matrix of the non-aliased estimates. Default: \code{vcov(model)}.}
   \item{\code{pm_basis(model, newdata, ...)}}{Design matrix of the fixed effects for \code{newdata}, with columns
-  named as in \code{pm_coef(model)}. Default: \code{model.matrix()} of the model's terms (with their stored
+  named as in \code{pm_coef(model)}: the columns are matched to the coefficients by name, and a coefficient
+  without a column stops with a message (a column for an aliased coefficient may be there or not). Default: \code{model.matrix()} of the model's terms (with their stored
   \code{predvars}, so \code{poly()}, \code{ns()}, \code{scale()} etc. use the fitted basis), contrasts and factor
   levels. The \code{gam} method uses the linear predictor matrix of package \pkg{mgcv}.}
   \item{\code{pm_data(model)}}{The data used to fit the model. The default method (see \code{\link{pm_data}})
@@ -60,6 +61,53 @@ corresponding generic only; nothing inside predictmeans needs to change.
 The model also needs a \code{terms()} method for its fixed effects (used to find the variables in the model), and
 its call (\code{getCall()}) or a \code{pm_data()} method so that the data can be found.
 }
+\section{What a new class gets}{
+
+\describe{
+  \item{Means, pairs and contrasts}{\code{predictmeans()}, \code{contrastmeans()}, \code{pm_joint()},
+  \code{pm_slopes()}, \code{Kmatrix()} need \code{coef()} (or \code{pm_coef()}), \code{vcov()} (or
+  \code{pm_vcov()}) and \code{terms()}, plus the data (found from the call, or a \code{pm_data()} method).
+  The columns of \code{pm_basis()} are matched to the coefficients by name.}
+  \item{Residual plots}{\code{residplot()} and \code{pm_check()} also need \code{fitted()} and
+  \code{residuals()} methods (residuals divided by their SD); without them they stop and say so.}
+  \item{The rest}{\code{anova()}, \code{CookD()}, \code{R2_model()}, \code{varcomp()}, \code{se_ranef()},
+  \code{permmodels()} and \code{bootmodels()} have their own code for the classes they list, and stop with
+  that list for any other class. For package developers: most of that code is held in internal generics, one
+  method per class (\code{pm_vc_by_class()}, \code{pm_r2_parts()}, \code{pm_resid_data()}, ...; not exported), so
+  a new class is added there in the package's own code; \code{anova()}, \code{pm_check()} and some option checks
+  still decide by class directly.}
+}
+}
+
+\section{Classes without an adapter (emmeans, marginaleffects)}{
+
+\code{mmrm} (df from the fit: \code{mmrm::df_1d()}, \code{df_md()}), \code{betareg} (the mean model, z
+tests) and the survival models \code{survival::coxph} (with strata, \code{cluster =} and \code{frailty()}),
+\code{coxme::coxme} and \code{survival::survreg} (z tests; checked against SAS PHREG and LIFEREG) have adapters
+in predictmeans; \code{MASS::glm.nb} works as a \code{glm}. For a class that predictmeans
+has no code for and that has no methods for these generics, the means functions take the linear basis from
+another package, chosen once in this order:
+\enumerate{
+  \item \pkg{emmeans}, when it supports the class (\code{emm_basis()}; for example \code{rq}, \code{gee},
+  \code{geeglm}): its design rows for predictmeans' own grid, coefficients, covariance, df of each
+  mean and contrast, and link. A basis that is not linear in the coefficients (emmeans'
+  response-scale modes, e.g. of \code{zeroinfl}), a multivariate basis (\code{rq} with several \code{tau}) and
+  fits summarised by posterior draws (\code{brmsfit}, \code{MCMCglmm}) stop with a message. A joint F test takes
+  the class's df for several rows when emmeans has them, else the smallest df.
+  \item the default methods above, when \code{coef()} and \code{vcov()} agree in size (as before).
+  \item \pkg{marginaleffects}: the basis is the derivative of its link-scale predictions with respect to the
+  coefficients, used only when those predictions are exactly linear in them (checked on every grid; an offset
+  or a non-linear predictor stops); df as for any class without its own (\code{df.residual()}, else normal).
+}
+Grid, weights, empty cells, pairs, adjustments and plots are predictmeans' own, so the means equal those of
+emmeans for the same grid and weights; an offset is left out (0), as for every class, where emmeans adds its mean.
+The back-transformed values are named by emmeans' scale (e.g. \code{"hazard"}) or as the inverse link of the
+class's linear predictor, never as a mean or median, and \code{bias_adjust} needs \code{sigma}. The result says
+where the basis came from (\code{settings$source}, advice \code{foreign_basis}); \code{df_method = "residual"}
+replaces emmeans' df. Permutation, bootstrap, \code{varcomp()} and the other functions of the section above
+still need code for the class.
+}
+
 \examples{
   library(predictmeans)
   # A made-up model class that wraps lm() and has only four methods. (Methods are

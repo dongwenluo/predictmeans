@@ -5,6 +5,23 @@
 ## with the usual methods (coef, vcov, terms, df.residual, family); to support
 ## a class that lacks them, or that needs something special (e.g. per-contrast
 ## degrees of freedom), write methods for these generics only. See ?pm_coef.
+##
+## The other features keep their class code in internal generics, one method
+## per class (dev/review-classes-2.md, Step A); a new class adds methods there:
+##   df rules            pm_df_rule() (R/inference.R), pm_model_df() (R/mymodelparm.R)
+##   residual plots      pm_resid_data(), pm_resid_kind() (R/residplot.R), pm_std_resid(),
+##                       pm_ranef_list(), pm_re_levels(), pm_fixed_terms(), pm_fit_warnings()
+##                       (R/diag-adapter.R)
+##   R2_model()          pm_r2_parts() (R/r2-classes.R), pm_r2_mixed_parts() (R/R2_glmm.R)
+##   varcomp()           pm_vc_by_class() (R/varcomp.R), pm_vc_boot_parts_fit() (R/vc-test.R)
+##   se_ranef()          pm_ranef_cov() (R/ranef-cov.R)
+##   permmodels()        pm_perm_raw(), pm_perm_statistic(), pm_perm_check() (R/permmodels.R),
+##                       pm_fl_design() (R/perm-fl.R), pm_lmm_parts() (R/perm-fl-refit.R)
+##   bootmodels()        pm_boot_fit(), pm_coef_table() (R/boot-parts.R)
+##   CookD()             pm_cookd_setup() (R/CookD.R)
+##   frequency weights   pm_freq_w() (R/Kmatrix.R)
+## Still decided by class in place: anova() (R/anova.R), pm_check(), and some
+## option checks of pm_setup() and pm_model_info().
 
 #' Supporting a New Model Class
 #'
@@ -20,7 +37,8 @@
 #'   Default: \code{coef(model)}; methods for \code{lme}, \code{merMod} and \code{glmmTMB} return the fixed effects.}
 #'   \item{\code{pm_vcov(model)}}{Covariance matrix of the non-aliased estimates. Default: \code{vcov(model)}.}
 #'   \item{\code{pm_basis(model, newdata, ...)}}{Design matrix of the fixed effects for \code{newdata}, with columns
-#'   named as in \code{pm_coef(model)}. Default: \code{model.matrix()} of the model's terms (with their stored
+#'   named as in \code{pm_coef(model)}: the columns are matched to the coefficients by name, and a coefficient
+#'   without a column stops with a message (a column for an aliased coefficient may be there or not). Default: \code{model.matrix()} of the model's terms (with their stored
 #'   \code{predvars}, so \code{poly()}, \code{ns()}, \code{scale()} etc. use the fitted basis), contrasts and factor
 #'   levels. The \code{gam} method uses the linear predictor matrix of package \pkg{mgcv}.}
 #'   \item{\code{pm_data(model)}}{The data used to fit the model. The default method (see \code{\link{pm_data}})
@@ -44,6 +62,47 @@
 #' pm_df(model, L, ...)
 #' pm_linkinv(model, ...)
 #' pm_contrasts(model, ...)
+#' @section What a new class gets:
+#' \describe{
+#'   \item{Means, pairs and contrasts}{\code{predictmeans()}, \code{contrastmeans()}, \code{pm_joint()},
+#'   \code{pm_slopes()}, \code{Kmatrix()} need \code{coef()} (or \code{pm_coef()}), \code{vcov()} (or
+#'   \code{pm_vcov()}) and \code{terms()}, plus the data (found from the call, or a \code{pm_data()} method).
+#'   The columns of \code{pm_basis()} are matched to the coefficients by name.}
+#'   \item{Residual plots}{\code{residplot()} and \code{pm_check()} also need \code{fitted()} and
+#'   \code{residuals()} methods (residuals divided by their SD); without them they stop and say so.}
+#'   \item{The rest}{\code{anova()}, \code{CookD()}, \code{R2_model()}, \code{varcomp()}, \code{se_ranef()},
+#'   \code{permmodels()} and \code{bootmodels()} have their own code for the classes they list, and stop with
+#'   that list for any other class. For package developers: most of that code is held in internal generics, one
+#'   method per class (\code{pm_vc_by_class()}, \code{pm_r2_parts()}, \code{pm_resid_data()}, ...; not exported), so
+#'   a new class is added there in the package's own code; \code{anova()}, \code{pm_check()} and some option checks
+#'   still decide by class directly.}
+#' }
+#' @section Classes without an adapter (emmeans, marginaleffects):
+#' \code{mmrm} (df from the fit: \code{mmrm::df_1d()}, \code{df_md()}), \code{betareg} (the mean model, z
+#' tests) and the survival models \code{survival::coxph} (with strata, \code{cluster =} and \code{frailty()}),
+#' \code{coxme::coxme} and \code{survival::survreg} (z tests; checked against SAS PHREG and LIFEREG) have adapters
+#' in predictmeans; \code{MASS::glm.nb} works as a \code{glm}. For a class that predictmeans
+#' has no code for and that has no methods for these generics, the means functions take the linear basis from
+#' another package, chosen once in this order:
+#' \enumerate{
+#'   \item \pkg{emmeans}, when it supports the class (\code{emm_basis()}; for example \code{rq}, \code{gee},
+#'   \code{geeglm}): its design rows for predictmeans' own grid, coefficients, covariance, df of each
+#'   mean and contrast, and link. A basis that is not linear in the coefficients (emmeans'
+#'   response-scale modes, e.g. of \code{zeroinfl}), a multivariate basis (\code{rq} with several \code{tau}) and
+#'   fits summarised by posterior draws (\code{brmsfit}, \code{MCMCglmm}) stop with a message. A joint F test takes
+#'   the class's df for several rows when emmeans has them, else the smallest df.
+#'   \item the default methods above, when \code{coef()} and \code{vcov()} agree in size (as before).
+#'   \item \pkg{marginaleffects}: the basis is the derivative of its link-scale predictions with respect to the
+#'   coefficients, used only when those predictions are exactly linear in them (checked on every grid; an offset
+#'   or a non-linear predictor stops); df as for any class without its own (\code{df.residual()}, else normal).
+#' }
+#' Grid, weights, empty cells, pairs, adjustments and plots are predictmeans' own, so the means equal those of
+#' emmeans for the same grid and weights; an offset is left out (0), as for every class, where emmeans adds its mean.
+#' The back-transformed values are named by emmeans' scale (e.g. \code{"hazard"}) or as the inverse link of the
+#' class's linear predictor, never as a mean or median, and \code{bias_adjust} needs \code{sigma}. The result says
+#' where the basis came from (\code{settings$source}, advice \code{foreign_basis}); \code{df_method = "residual"}
+#' replaces emmeans' df. Permutation, bootstrap, \code{varcomp()} and the other functions of the section above
+#' still need code for the class.
 #' @param model A fitted model.
 #' @param newdata A data frame of predictor values (the reference grid).
 #' @param L A matrix of linear functions of the coefficients, one row per contrast or mean.
@@ -84,6 +143,13 @@ NULL
 pm_coef <- function(model, ...) UseMethod("pm_coef")
 #' @exportS3Method pm_coef default
 pm_coef.default <- function(model, ...) stats::coef(model)
+#' @exportS3Method pm_coef lm
+pm_coef.lm <- function(model, ...) {
+  # lm, glm, aov: the stored estimates keep the aliased ones as NA (coef() of an
+  # aov fit leaves them out); a multivariate lm has a matrix, left to coef()
+  b <- model$coefficients
+  if (is.numeric(b) && !is.matrix(b)) b else stats::coef(model)
+}
 #' @exportS3Method pm_coef lme
 pm_coef.lme <- function(model, ...) nlme::fixef(model)
 #' @exportS3Method pm_coef merMod
@@ -109,7 +175,10 @@ pm_basis <- function(model, newdata, ...) UseMethod("pm_basis")
 pm_basis.default <- function(model, newdata, terms = NULL, contrasts = NULL, xlev = NULL, ...) {
   if (is.null(terms)) terms <- stats::delete.response(stats::terms(model))
   m <- stats::model.frame(terms, newdata, na.action = stats::na.pass, xlev = xlev)
-  stats::model.matrix(terms, m, contrasts.arg = contrasts)
+  # (only the fixed part's factors: lme keeps contrasts for the random factors too, which model.matrix()
+  # would ignore with a warning each)
+  if (length(contrasts)) contrasts <- contrasts[names(contrasts) %in% names(m)]
+  stats::model.matrix(terms, m, contrasts.arg = if (length(contrasts)) contrasts)
 }
 #' @exportS3Method pm_basis gam
 pm_basis.gam <- function(model, newdata, exclude = NULL, ...) {
@@ -178,10 +247,24 @@ pm_contrasts.gls <- function(model, ...) model$contrasts
 #' @exportS3Method pm_contrasts lm
 pm_contrasts.lm <- function(model, ...) model$contrasts
 
+## The model as fitted by its engine: a semireg() / semireg_tmb() fit holds its
+## lme4 or glmmTMB model in $semer; any other model is its own fit.
+pm_fit <- function(model) if (inherits(model, "semireg")) model$semer else model
+
+## The model the means functions work on: an aov fit with Error() strata is
+## analysed through its carrier (the fixed part as an lm, holding the strata;
+## R/aovlist.R); a class predictmeans has no adapter for through emmeans or
+## marginaleffects (R/foreign.R); any other model as it is.
+pm_means_model <- function(model) {
+  if (inherits(model, "aovlist")) return(pm_aov_carrier(model))
+  if (inherits(model, pm_bayes_classes)) return(pm_bayes_wrap(model))          # (R/bayes.R)
+  pm_foreign(model)
+}
+
 ## Names of the columns of the fixed-effects design, in its order: the names
 ## of pm_coef(). (glmmTMB: the columns of its model matrix; with a
-## rank-deficient fit, fixef() also lists the dropped columns, as NA, which
-## mymodelparm() leaves out.)
+## rank-deficient fit, fixef() also lists the dropped columns, as NA;
+## pm_K_cols() matches the columns to the coefficients by name.)
 pm_coef_names <- function(model, coef_vals = pm_coef(model)) {
   if (inherits(model, "glmmTMB")) return(colnames(stats::model.matrix(model)))
   names(coef_vals)

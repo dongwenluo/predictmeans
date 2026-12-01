@@ -15,3 +15,5 @@
 ^AGENTS\.md$
 ^CLAUDE\.md$
 ^HANDOVER\.md$
+^vignettes/.*\.Rmd\.orig$
+^\.claude$

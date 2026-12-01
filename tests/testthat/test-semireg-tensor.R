@@ -9,6 +9,7 @@ tensor_data <- function() {
 }
 
 test_that("t2(): the same model as gam() with the unconstrained t2 basis and its penalties (paraPen)", {
+  skip_on_cran()
   d <- tensor_data()
   fs <- q(semireg(y ~ t2(x, z) + (1 | g), data = d))
   expect_equal(sort(names(fs$u_lst)), c("t2_x_z_1", "t2_x_z_2", "t2_x_z_3"))
@@ -34,6 +35,7 @@ test_that("t2(): the same model as gam() with the unconstrained t2 basis and its
 })
 
 test_that("t2(..., by = f): a surface per level, fixed terms f + f:x + f:z + f:x:z; te() and ti()", {
+  skip_on_cran()
   set.seed(1)
   d <- data.frame(x = runif(400), z = runif(400), A = gl(2, 200, labels = c("a1", "a2")), g = gl(20, 20))
   d$y <- sin(3*d$x)*cos(2*d$z) + 0.5*(d$A == "a2")*d$x*d$z + rnorm(20, 0, 0.3)[d$g] + rnorm(400, 0, 0.2)
@@ -42,7 +44,9 @@ test_that("t2(..., by = f): a surface per level, fixed terms f + f:x + f:z + f:x
   expect_length(fb$u_lst, 6)
   pm <- q(predictmeans(fb, "A", covariate = c(x = 0.5, z = 0.5), pairwise = TRUE))
   expect_true(is.finite(pm$pairs$df) && pm$pairs$df > 10)
-  expect_equal(nrow(anova(fb)$smooth), 6)
+  sb <- anova(fb)$smooth
+  expect_equal(nrow(sb), 7)                       # 6 blocks, and all of them jointly (any surface at all)
+  expect_identical(sb$term[7], "t2(x,z):A (6 blocks jointly)")
   # te(): fitted as t2(), with a message
   expect_message(semireg(y ~ te(x, z) + (1 | g), data = d), "fitted as t2\\(\\)")
   ft <- q(semireg(y ~ te(x, z) + (1 | g), data = d))
@@ -50,4 +54,23 @@ test_that("t2(..., by = f): a surface per level, fixed terms f + f:x + f:z + f:x
   expect_equal(as.numeric(logLik(ft$semer)), as.numeric(logLik(f2$semer)))
   expect_error(semireg(y ~ ti(x, z), data = d), "ti\\(\\) is not available")
   expect_error(semireg(y ~ t2(x, A), data = d), "give it as 'by'")
+})
+
+test_that("te() fitted as t2(): the term as written is kept in the smooth table and printed (review-semireg-bases K)", {
+  set.seed(1)
+  d <- data.frame(x = runif(200), z = runif(200))
+  d$y <- sin(3 * d$x) * cos(2 * d$z) + rnorm(200, sd = 0.2)
+  f <- suppressMessages(semireg(y ~ te(x, z, k = 4), data = d))
+  st <- generics::tidy(f)
+  expect_identical(attr(st, "requested"), data.frame(requested = "te(x, z, k = 4)", fitted = "t2(x, z, k = 4)"))
+  expect_output(print(f), "te(x, z, k = 4) was fitted as t2(x, z, k = 4)", fixed = TRUE)
+  # one line per term, with its by variable; the table keeps one layout
+  d$f <- gl(2, 100)
+  fb <- suppressMessages(semireg(y ~ f + te(x, z, k = 4, by = f), data = d))
+  expect_identical(attr(generics::tidy(fb), "requested")$fitted, "t2(x, z, k = 4, by = f)")
+  expect_identical(names(generics::tidy(fb)), names(st))
+  # written as t2(): nothing recorded
+  f2 <- semireg(y ~ t2(x, z, k = 4) + s(x, k = 5), data = d)
+  expect_null(attr(generics::tidy(f2), "requested"))
+  expect_identical(names(generics::tidy(f2)), names(st))
 })

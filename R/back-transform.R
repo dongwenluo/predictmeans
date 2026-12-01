@@ -177,37 +177,89 @@ pm_gauss_hermite <- function(n = 31) {
 ##   "taylor"  h + s2/2 h'' (second order, as emmeans' bias.adjust): too low
 ##             for a log when s2 is large
 ## bf: pm_back_funs(). Returns list(h, d).
+## s2: one variance, or one per element of x (random slopes: the variance
+## depends on the row, pm_bias_rows(), R/response-scale.R); the functions
+## take it as their second argument (default s2).
 pm_bias_funs <- function(bf, s2, method = c("exact", "taylor")) {
   method <- match.arg(method)
-  taylor <- list(h = function(x) bf$h(x) + s2/2 * bf$d2(x), d = function(x) bf$d1(x) + s2/2 * bf$d3(x))
-  if (method == "taylor" || !isTRUE(s2 > 0)) return(taylor)
-  gh <- pm_gauss_hermite(31)
-  gh2 <- pm_gauss_hermite(21)
-  s <- sqrt(s2)
-  avg <- function(f, q) function(x) {
-    vapply(x, function(xi) if (is.na(xi)) NA_real_ else sum(q$w * f(xi + s*q$z)), numeric(1))
+  one <- function(f, f2, what) function(x, v = s2) {
+    v <- rep_len(v, length(x))
+    out <- numeric(length(x))
+    for (u in unique(v)) {
+      i <- which(v == u | (is.na(v) & is.na(u)))
+      out[i] <- if (method == "exact" && isTRUE(u > 0)) pm_normal_mean(f, sqrt(u), what)(x[i]) else
+        f(x[i]) + u/2 * f2(x[i])                   # second order (and u = 0: f itself)
+    }
+    out
   }
-  # the integral exists and is found when two rules agree; not for a
-  # back-transformation with a pole within the random variation (a
-  # reciprocal near zero), where the mean does not exist
-  settled <- function(a, b, x) {
-    ok <- is.finite(x)
-    all(is.finite(a[ok]) & is.finite(b[ok])) && all(abs(a[ok] - b[ok]) <= 1e-4 * pmax(1, abs(a[ok])))
+  list(h = one(bf$h, bf$d2, "mean"), d = one(bf$d1, bf$d3, "derivative of the mean"))
+}
+
+## E f(x + s Z), Z standard normal, for each x. The mean exists only when f is
+## finite and has no pole where the normal has mass: f is first scanned on a
+## grid of z in [-38, 38] (beyond, the normal density is 0 in double
+## precision), a step of 0.05. Non-finite values (outside the domain, an
+## overflow) stop; so does a pole between grid points, found where |f| has a
+## local peak or changes sign: |f| maximised in that bracket (optimize())
+## exceeding 1000 times its ends is a pole (1/x: the mean does not exist for
+## any s > 0, however far the pole), while a smooth zero or bump stays at the
+## size of the ends. The value: Gauss-Hermite quadrature with 31 and 61 nodes;
+## where they differ (a wide s, steep parts) adaptive integration over the
+## grid's range where f(x + s z) dnorm(z) is not negligible, split at its peak
+## (for exp the mass is near z = s, which integrate() on (-Inf, Inf) misses).
+## A bounded h (a probability) always has a mean in its range; a stop offers
+## the second-order approximation (bias_adjust = "taylor"). (Before 2.0.0 was
+## released: a silent fallback to the second-order formula, which gave
+## probabilities below 0; review-semireg-2 B.)
+pm_normal_mean <- function(f, s, what) {
+  g1 <- pm_gauss_hermite(31)
+  g2 <- pm_gauss_hermite(61)
+  zg <- seq(-38, 38, by = 0.05)
+  nz <- length(zg)
+  fail <- function(x, why) {
+    stop("bias_adjust: the ", what, " of the back-transformed response does not exist at ", signif(x, 4),
+         " on the model scale with SD ", signif(s, 3), " (the back-transformation ", why, " within 38 SDs of the ",
+         "random variation). Use bias_adjust = \"taylor\" for the second-order approximation, or bias_adjust = FALSE.",
+         call. = FALSE)
   }
-  list(h = function(x) {
-         v <- avg(bf$h, gh)(x)
-         if (!settled(v, avg(bf$h, gh2)(x), x)) {
-           warning("bias_adjust: the mean of the back-transformed response is not finite over the range of the ",
-                   "random variation; the second-order formula is used.", call. = FALSE)
-           return(taylor$h(x))
-         }
-         v
-       },
-       d = function(x) {
-         v <- avg(bf$d1, gh)(x)
-         if (!settled(v, avg(bf$d1, gh2)(x), x) || !settled(avg(bf$h, gh)(x), avg(bf$h, gh2)(x), x)) return(taylor$d(x))
-         v
-       })
+  pole <- function(x, Fv) {
+    a <- abs(Fv)
+    inner <- 2:(nz - 1)
+    peak <- inner[a[inner] > a[inner - 1] & a[inner] >= a[inner + 1]]
+    flip <- which(Fv[-nz] * Fv[-1] < 0)
+    br <- rbind(cbind(peak - 1, peak + 1), cbind(flip, flip + 1))
+    for (k in seq_len(nrow(br))) {
+      lim <- zg[br[k, ]]
+      top <- suppressWarnings(stats::optimize(function(z) abs(f(x + s*z)), lim, maximum = TRUE, tol = 1e-12)$objective)
+      if (!is.finite(top) || top > 1000 * max(a[br[k, ]])) return(TRUE)
+    }
+    FALSE
+  }
+  function(x) {
+    out <- rep(NA_real_, length(x))
+    ok <- !is.na(x)
+    if (!any(ok)) return(out)
+    xs <- x[ok]
+    Fg <- matrix(suppressWarnings(f(outer(s*zg, xs, "+"))), nz)
+    for (k in seq_along(xs)) {
+      if (!all(is.finite(Fg[, k])) || pole(xs[k], Fg[, k])) fail(xs[k], "has a pole, leaves its domain or overflows")
+    }
+    q <- function(g) colSums(g$w * matrix(f(outer(s*g$z, xs, "+")), length(g$z)))
+    a <- q(g1)
+    v <- q(g2)
+    redo <- !(is.finite(a) & is.finite(v) & abs(a - v) <= 1e-8 * pmax(1, abs(v)))
+    for (k in which(redo)) {
+      g <- abs(Fg[, k]) * stats::dnorm(zg)
+      m <- which.max(g)
+      on <- which(g > 1e-17 * g[m])
+      lim <- zg[c(max(1, min(on) - 1), m, min(nz, max(on) + 1))]
+      h <- function(z) f(xs[k] + s*z) * stats::dnorm(z)
+      piece <- function(lo, hi) if (hi > lo) stats::integrate(h, lo, hi, rel.tol = 1e-10, subdivisions = 1000L)$value else 0
+      v[k] <- tryCatch(piece(lim[1], lim[2]) + piece(lim[2], lim[3]), error = function(e) fail(xs[k], "is too steep to integrate"))
+    }
+    out[ok] <- v
+    out
+  }
 }
 
 ## What the back-transformed means are (settings$back_transform): NULL when
@@ -219,7 +271,13 @@ pm_back_label <- function(means, by, link_scale, model, bias_adjusted, average =
   if (is.null(means$response)) return(NULL)
   random <- inherits(model, c("merMod", "glmmTMB", "lme"))
   user_on_link <- !link_scale && !is.null(pm_link_trans(model))
-  estimate <- if (bias_adjusted) {
+  estimate <- if (inherits(model, "pm_catfit")) {
+    "probability of the class"
+  } else if (!is.null(pm_scale_name(model))) {    # a class's own name of the scale (survival models, the fallback)
+    if (link_scale) pm_scale_name(model) else if (inherits(model, "pm_foreign"))
+      "inverse of the response transformation of the class's linear predictor (its own quantity, e.g. a quantile for rq)" else
+      paste0("the user's 'trans' of the linear predictor (exp gives the ", pm_scale_name(model), ")")
+  } else if (bias_adjusted) {
     "mean (bias adjusted)"
   } else if (user_on_link) {
     "the user's 'trans' of the link-scale mean (not the model's inverse link)"

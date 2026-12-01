@@ -525,6 +525,116 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   its model matrix but lists them in `fixef()` as NA. The coefficients are
   now matched to the model matrix (`mymodelparm()`); the means equal those
   of the lmer ML fit of the same model.
+* The columns of a K matrix are matched to the model's coefficients by name
+  in one place (`pm_K_cols()`, `R/mymodelparm.R`, used by `predictmeans()`,
+  `contrastmeans()`, `covariatemeans()`, `pm_joint()` and `pm_slopes()`),
+  not by position: a class that lists its coefficients in another order, or
+  lists aliased ones its design leaves out (glmmTMB), gives the right means;
+  names that do not match stop with a message naming the coefficients
+  (`Kmatrix()` says the same, with both causes: empty factor levels, or a
+  new class whose `pm_coef()` and `pm_basis()` names differ). Replaces the
+  glmmTMB-only fix above. `covariatemeans(mean_type = "overall")` used
+  `mp$coef[mp$estimable]`, wrong when coefficients are aliased. Test: a
+  made-up class with reversed, partly aliased coefficients equals `lm()`;
+  mismatched names stop (`test-model-classes.R`). All 107 results of
+  `dev/snapshot-*.R` identical to main at tolerance 0.
+* Checks on an older stack (R 4.3.3, lme4 1.1-35, ggplot2 3.4.4, glmmTMB
+  1.1.8) after merging the local Copilot work (2026-11-24) found two faults
+  and two version-dependent tolerances:
+  - `autoplot()` with `data = TRUE` and a grouping factor used
+    `position_jitterdodge()` with only `group`, which ggplot2 < 3.5 refuses;
+    the points now also map `fill` (open circles draw no fill;
+    `show.legend = FALSE`, so no extra legend).
+  - lme4 1.1-35 `refit()` drops a fit's NA rows again from the new response
+    unless it carries an "na.action" attribute, so every permutation,
+    bootstrap and variance-component refit of an `lmer`/`glmer` fit with
+    missing values failed ("permutation can't produce useful data!"). All
+    such refits now go through `pm_mer_refit()` (`R/utils-refit.R`), which
+    sets the attribute. Test: `test-permlmer.R`.
+  - Tolerances: Piepho's Table 2 binomial GLMM to 0.01 (as the Poisson
+    one); `se_ranef(type = "conditional")` against lme4's glmer `condVar`
+    to 1e-4 (1e-6 with lme4 2.1-0, 3e-5 with 1.1-35).
+* CRAN pre-tests of the 2.0.0 submission (2026-11-24): "Rd files without
+  \usage: anova.lmerMod.Rd, anova.semireg.Rd, se_ranef.Rd" (r-devel Debian).
+  Their roxygen blocks were detached (`@name x` + `NULL`); now on the
+  functions, so roxygen writes `\usage` (`\method{anova}{lmerMod}` etc.).
+* CRAN pre-test "Overall checktime 21 min > 10 min" (r-devel-windows; tests
+  13 min). Tests timed as CRAN runs them (`NOT_CRAN` unset): 430 s here, 4
+  tests took 166 s. The 114 tests over 0.5 s now start with
+  `skip_on_cran()` (they still run on GitHub, locally and with `NOT_CRAN`):
+  CRAN-mode tests 58 s, 0 failures. Every exported function is still
+  called by a test CRAN runs (checked by tracing all exports); two quick
+  tests added for the four that were not (`semireg_tmb()`, the removed
+  `permanova.lmer()`/`permglmer()`/`permglmmTMB()` stubs).
+* Vignettes `resampling` (31 s) and `smooth` (28 s), 74% of the vignette
+  build time, are precomputed (maintainer's choice, 2026-11-24): sources in
+  `vignettes/*.Rmd.orig`, knitted by `dev/precompute-vignettes.R` into the
+  `.Rmd` with results and 16 figures (696 KB; the HTML size is unchanged,
+  960 KB). Their build now takes 2.6 s. Rule in CLAUDE.md and AGENTS.md.
+* `se_ranef` help: with `\usage` (above), R CMD check warned "Documented
+  arguments not in \usage: x, n, digits, ..." (the print method's);
+  `print.pm_ranef` now shares the page (`@rdname`), with its usage line.
+* Part A1 of the post-2.0 plan (2026-11-24): the S3 generic `mymodelparm()`
+  and its seven class methods are one function, `pm_model_parm()`
+  (`R/mymodelparm.R`), reading coefficients and covariance only through
+  `pm_coef()`/`pm_vcov()`; the df rules moved unchanged into
+  `pm_model_df()` (a generic in A4). Removed: the `[["cond"]]` indexing that
+  worked for glmmTMB only through a special method, and a dead branch for a
+  class "parm". New `pm_coef.lm()` (lm, glm, aov: `$coefficients`, aliased
+  as NA) replaces the aov special case in `pm_model_info()` (`R/refgrid.R`).
+  Snapshots: all 107 results identical to main at tolerance 0.
+* Part A2 (2026-11-24): two helpers in `R/adapter.R`. `pm_fit(model)` (a
+  semireg fit's lme4/glmmTMB model, else the model) replaces 14 copies of the
+  semireg unwrap (R2, advice, residplot, pm_check, varcomp, se_ranef, ranef
+  covariance, pm_data, zero inflation); `pm_means_model(model)` (the carrier
+  of an aov fit with Error(), else the model) replaces the block in 6 front
+  ends (predictmeans, contrastmeans, covariatemeans, Kmatrix, pm_joint,
+  pm_slopes). Snapshots identical to main; 17 related test files pass.
+* Part A3 (2026-11-24): `pm_ranef_cov()` (`R/ranef-cov.R`; methods merMod,
+  glmmTMB, lme, semireg, aovlist and default refusals) and `pm_r2_parts()`
+  (`R/r2-classes.R`; aovlist, gam, glm, lm, mlm refusal, lme, gls, default)
+  are internal S3 generics instead of class ladders; the workers became the
+  methods. Snapshots identical to main; `R2_model()` and `se_ranef()` on 12
+  fits of every class identical to main, refusals included.
+* Part A4 (2026-11-24): the df rules. `pm_df_method()` (`R/inference.R`)
+  keeps the rules for every class (inner-outer, residual) and hands the rest
+  to the internal generic `pm_df_rule()` (methods glm, glmerMod, glmmTMB,
+  lme, gls, lmerMod, default; NextMethod() where the old code fell through);
+  the model's df (`pm_model_df()`, `R/mymodelparm.R`) is a generic too.
+  Checks: snapshots identical to main; 108 cases (12 classes x 9 df_method
+  values) give the same df, adjustment and the same 58 warnings and
+  messages as main; 18 df-related test files pass (SAS, Genstat, tree
+  examples included). S3 dispatch on lme4's S4 fits follows their S4 classes
+  (semerMod reaches the lmerMod method).
+* Part A5 (2026-11-24): refit ladders as internal S3 generics, one method per
+  class: `pm_perm_raw()` (permmodels(method = "raw"): lm, lme/gls, lmerMod;
+  the default now stops with a clear message instead of "object 'one' not
+  found"), `pm_boot_fit()` (bootmodels: merMod, lme/gls, lm/glmmTMB),
+  `pm_fl_design()` (Freedman-Lane: lm, glm/glmerMod/glmmTMB, lmerMod,
+  lme/gls) and `pm_lmm_parts()` (lmerMod, nlme). The refits themselves go
+  through `pm_mer_refit()` and `pm_refit()` (`R/utils-refit.R`). Checks:
+  snapshots identical; permmodels() raw and Freedman-Lane and bootmodels()
+  on 8 classes (24 cases) identical to main with fixed seeds, refusals
+  included; 15 permutation/bootstrap test files pass.
+* Part A6 (2026-11-24): diagnostics. New `R/diag-adapter.R` with internal
+  generics `pm_std_resid()`, `pm_ranef_list()`, `pm_re_levels()`,
+  `pm_fixed_terms()` and `pm_fit_warnings()`, used by `residplot()` and
+  `pm_check()` (their class branches 27 -> 16 and 27 -> 13; the rest decide
+  what a plot shows, not how to read a fit); `CookD()`'s class set-up is
+  `pm_cookd_setup()`. Checks: snapshots identical; residplot(), pm_check()
+  and CookD() on 11 classes (33 cases) identical to main, refusals included;
+  diagnostic tests pass.
+* Part A7 (2026-11-24): wrap-up. Class branches outside methods: 340 on
+  main -> 252 (90 internal S3 methods; the largest left: residplot 19,
+  permmodels 18, anova 16, pm_check 16, varcomp 15; most decide what to show
+  or test, not how to read a fit). A made-up class with only `coef`, `vcov`,
+  `terms` was run through every front end: means, pairs, `Kmatrix()` work;
+  `residplot()`/`pm_check()` stopped with "attempt to set an attribute on
+  NULL" and now stop with a message naming `fitted()`/`residuals()`
+  (`pm_resid_data()`); with those two methods they work. The other functions
+  stop with the list of classes they handle. Contract written in `?pm_coef`
+  (section "What a new class gets"); test in `test-adapter.R`. The internal
+  generics stay internal until Part B (new classes) has used them.
   - Checked: 52 calls of `dev/snapshot-predictmeans.R` written both ways give
     identical results (tolerance 0), except `trans = exp, transOff = 1`
     (above; `response.std.error` within 4e-10, from a numerical derivative).
@@ -2688,3 +2798,1252 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 * `HRW::pointsInPoly()` is replaced by an internal copy. It also closes open
   polygons correctly; HRW's version adds a spurious vertex when the last
   vertex does not repeat the first.
+* anova() of lmer fits (2026-11-25), from the maintainer's question on the
+  tree-improvement article (Exam 8.2, `fm8.7`): (1) the article's model
+  `(1 | contcompv:clone)` added one random "clone" for all 20 standard plots
+  (clone "0"), confounded with `contcompf` (F 4.8 on 43 df); now
+  `(0 + dummy(contcompf, "1") | clone)` = Genstat's contcompv.clone. (2)
+  `anova(type = "I")` ignored `ddf` (always Satterthwaite): now
+  `pm_lmer_type1()` with Kenward-Roger by default. SAS run
+  (`dev/sas/type1-exam8.2.sas`, output PDF): SAS builds Type 1 hypotheses from
+  X'X, as lmerTest, and ours equals it with KR (2.05/26.5, 1.48/19.3,
+  73.36/255, 16.86/207) and Satterthwaite (1.49, 74.49, 17.25). Genstat's
+  "sequentially adding terms" uses X'V^-1X (Wald 8.20, 7.99, 72.66, 51.75,
+  reproduced exactly) with KR-average d.d.f.; kept as a documented
+  difference: X'X hypotheses depend on the design only, KR assumes a fixed
+  hypothesis. (3) Type III: a nested term (factors without a lower-order term,
+  `pm_type3_nested_C()`) is tested within the outer levels (3 df, = SAS
+  16.86/207); it had 0 df. (4) `pm_design_balance()`: "empty" only for cells
+  of interaction terms not absent by design (nested pairs). Test in
+  `test-tree-examples.R`.
+* Article tree-improvement (2026-11-25): no lmerTest (anova() is
+  predictmeans' KR table); introduction and the book (Williams, Matheson and
+  Harwood 2002), eda4treeR and Kenward-Roger in the references; p-values of
+  the hand-made tables used the F density `df()`, now `pf(lower.tail =
+  FALSE)` (5 tables); Example 8.1 by strata with `Error(repl)` (= Genstat,
+  the reference test) instead of an lmer refit with a plot term equal to the
+  residual (lme4 checks switched off); the seedlot "regression coefficients"
+  of Examples 5.1/5.2 were slope differences from the first seedlot (NA for
+  it), now slopes scaled to average 1 (= Table 5.7 for the complete table);
+  notes for the saturated site x seedlot models. Rendered here without errors.
+  Found: `pm_slopes()` gives 0 with SE 0 for a slope that is not estimable
+  (sitemean aliased with site) - to fix.
+* `pm_slopes()` (2026-11-25): estimability check, the one Kmatrix() uses
+  (projection of K(at+h) - K(at-h) on the design's null space,
+  `pm_slope_null_proj()`, `pm_estimable_rows()`); non-estimable slopes and
+  pairs NA; advice id `nonestimable_slopes`; column `estimable`. Example 5.1
+  (`ht ~ site + sitemean*seedlot`) gave the first seedlot 0 with SE 0; pairs
+  = coefficient differences. Test in `test-pm-slopes.R`.
+* anova() Type I option (2026-11-25, maintainer's request): `type1_basis =
+  "fitted"` (`pm_type1_L_fitted()`: rows of chol(vcov^-1) per term, the
+  sequential GLS parts) and `ddf = "KR-average"` (Wald/q from the unadjusted
+  covariance, KR df from the average information; also for Types II/III in
+  `pm_anova_wald()`). Exam 8.2: Genstat's sequential Wald 8.20 7.99 72.66
+  51.75 and d.d.f. 26.6 254.0 208.2, and its drop-term table (= Type II,
+  column 7.77 on 19.7), reproduced; Genstat prints the drop-term d.d.f. for
+  column in its sequential table (19.7; the sequential hypothesis gives
+  19.4). Defaults unchanged (= SAS). Test in `test-tree-examples.R`.
+* Genstat run of `dev/genstat/type1-exam8.2.gen` (2026-11-25, CADJUST=none;
+  the first run centred contcompv, a different model): sequential Wald of
+  both orders = `type1_basis = "fitted"` (8.20 7.99 72.66 51.75; 70.34 8.20
+  10.32 51.75); dropping = Type II; Genstat prints each term's Type II
+  KR-average d.d.f. in every table and order (contcompf 254.0 also when
+  first, where its sequential hypothesis gives 254.6). Kept: each test with
+  the d.d.f. of its own hypothesis; documented in ?anova.lmerMod. The test
+  now reads from this output, not the table pasted in chat.
+* Rule no. 1 review of PR #43 (rule1-reviewer agent, 2026-11-25), 10
+  findings, fixed: (1) estimability depended on the covariate's units -
+  `pm_null_space()` on X with unit-length columns and `pm_estimable_rows()`
+  in scaled units, used by Kmatrix(), pm_empty_cells(), the pairs of
+  predictmeans() and pm_slopes() (scale 1e-3..1e6 same answer); (2) Type III
+  of a factor nested in another only in the data: within it, = G/T
+  (`pm_type3_nested_C()` with data nesting), advice `anova_nested_in_data`
+  (Type II of G there is not well defined; said so); (3) ML lmer: anova()
+  uses Satterthwaite with a message (`pm_anova_ddf()`); (4) balance over the
+  combinations that can exist; (5) "agree for the first and last term" ->
+  the last term; (6) article: joint regression lines instead of
+  covariatemeans() for an aliased covariate (covariatemeans() itself: next
+  step); (7) pm_slopes(): no pairs when slopes are equal by the model;
+  (8) pm_lmer_tables() uses pm_lmer_type1() (one Type I table);
+  permmodels() keeps Satterthwaite (decision of 2026-11-14);
+  get_contrasts_type1() left (used by df rules; identical hypotheses);
+  (9) Types II/III through pm_try_vcov_kr(); (10) NEWS and article wording.
+  Snapshots (5 scripts) identical to main at tolerance 0.
+* covariatemeans() estimability (2026-11-25, finding 6 of the review): the
+  rows of Kmatrix() carry `estimable`; covariatemeans() ignored it. Now: no
+  estimable point -> stop naming the cause and contr = / pm_slopes(); some
+  points -> NA (advice `nonestimable_means`, now also for covariatemeans).
+  `contr =` differences stay (= coefficient differences, test). Found two
+  silent cases in our own tests: test-autoplot-curves.R used
+  `site + sitemean*seedlot`, and an Oats model whose factors C, D (by row
+  position) were functions of nitro (curves estimable only at mean nitro);
+  both tests now use models whose curves exist. Snapshots of
+  covariatemeans() and semipred() identical to main.
+* heritability(), step 1 (2026-11-25; maintainer's decisions H1-H6 in
+  dev/review-heritability.md): `R/heritability.R` for lmer. Pieces from one
+  place each: components (VarCorr; SE of the standard form by the delta
+  method on pm_lmer_varpar(), as varcomp()), the prediction error covariance
+  of the genotype BLUPs (pm_ranef_cov()), vBLUE from the fixed-genotype refit
+  (Kmatrix() means, unadjusted covariance). Checks: balanced - standard =
+  Cullis = Piepho = Oakey (1e-6; inti::H2cal 0.837 for standard and Piepho);
+  unbalanced - Cullis = Henderson's equations by hand (1e-8), Piepho =
+  emmeans unadjusted (inti 0.797 uses emmeans's KR covariance, ours 0.7982 =
+  Piepho and Möhring's unadjusted), Oakey = mean of the non-zero eigenvalues
+  of I - C/s2g (one exactly zero, the genotype mean with the intercept) =
+  Cullis for independent genotypes; several environments - the standard form
+  by hand. inti's Cullis (0.823 balanced) is an approximation (2 x mean
+  conditional variance, covariances ignored). Next: bootstrap SE for the
+  mixed-model forms, family and repeatability forms, advice, more classes.
+* heritability(), step 2 (2026-11-25): `"family"` ((s2f/rho) / (s2f + terms
+  with the family + residual); design terms such as blocks left out of the
+  single-plant variance; = by hand 1e-10) and `"repeatability"`; SEs of the
+  component forms by the delta method on pm_lmer_varpar() (family SE = 4 x
+  repeatability SE for rho = 1/4, checked), logit limits; parametric
+  bootstrap for Cullis/Piepho/Oakey (`nboot`, seeds per draw, identical for
+  ncore 1 and 2, percentile limits; 50 draws 4.8 s); vBLUE refit takes the
+  response as a column (also transformed responses and bootstrap draws);
+  advice ids h2_standard_unbalanced, h2_forms_differ, h2_above_one, h2_no_se.
+* heritability(), references (2026-11-25): Piepho and Möhring (2007, PDF
+  from the maintainer) Example 1, the John and Williams (1995) oats alpha
+  design (tests/testthat/_data/john-alpha.csv, from agridat::john.alpha):
+  Piepho 0.803 and Cullis 0.809 as published, 0.780 without blocks; the paper's
+  Eq. 19 uses REML BLUE variances without KR (= ours; heritable/inti 0.797
+  use emmeans's KR covariance). heritable 0.1.0 (CRAN; Suggests) = ours for
+  standard, Cullis and Oakey (1e-6). Advice h2_standard_unbalanced now also for
+  incomplete blocks (standard 0.840 there). P&M's main proposal, simulated
+  response to selection on BLUPs and r2(g, g-hat) (their Eqs. 15-17), is a
+  possible later method.
+* heritability(), Schmidt et al. (2019, Genetics 212: 991-1008, PDF from the
+  maintainer): Piepho form now with the variance components fixed at those of
+  the random-genotype fit by default (`pm_h2_vblue_fixed()`: Woodbury form,
+  sparse, no refit; 0.808 as Schmidt et al. Example 2), `piepho = "refit"` the
+  2007 way (0.803, P&M Example 1); new `"reliability"` (mean r2, Eq. 44) and
+  `"simulated"` (P&M Eqs. 15-17 / Schmidt Eq. 41; eigen decomposition of the
+  singular Omega, batches of 2000 draws). Every value of Schmidt et al.
+  Figure 1 for Examples 1 and 2 reproduced (0.58/0.556/0.578; 0.84, 0.809,
+  0.808, 0.809, 0.775, 0.804). Bootstrap draws seeded per draw (also inside,
+  for the simulated form): identical for ncore 1 and 2. Two AI summaries of
+  the papers sent by the maintainer were checked against the PDFs; errors
+  listed in the conversation (Oakey under kinship is low, not high; no
+  synthetic simulation studies; P&M Example 3 used a pedigree).
+* heritability() and the article (2026-11-25): `within_variance`, `within_n`
+  for plot means (single-plant variance s2f + terms + (s2e - s2w/n) + s2w);
+  Example 6.2 of the book (tests/testthat/_data/tree/ex6.2.csv): single-tree
+  h2 0.1933 (PNG, page 104) and 0.2638 (all provenances, page 107) = the book's
+  calculation (eda4treeR's code), s2f 0.2584 and 0.3514; new article section
+  "6.2 Example 6.2" (single tree, family means, all provenances). Genstat run
+  1 of dev/genstat/heritability.gen: components and the BLUE variance (2.212,
+  refit) agree; A1 to rerun (METHOD=Fisher for SEDs of BLUPs; VHERITABILITY
+  without PRINT=*).
+* Genstat run 2 of heritability.gen (2026-11-25): average variance of
+  differences of the BLUPs 1.760 (ours 1.75987) and VHERITABILITY's
+  generalized heritability 0.7988 (= our Cullis and Oakey, 0.79879). With run
+  1 every number of the script agrees; tests added.
+* Rule no. 1 review of heritability() (rule1-reviewer, 2026-11-25), 13
+  findings fixed: refit keeps weights and offset and evaluates covariates in
+  the call's data (= weighted emmeans 1e-6); n_env/n_rep stop with several
+  G x E terms, n_rep alone used; family limits on the logit of h2 x rho, so
+  within (0, 1/rho); h2_above_one a caution only when the lower limit is above
+  1, else a note; incomplete rule also for fixed block terms and only on the
+  user's variables (no semireg smooth groups); zero genotypic variance gives 0
+  with advice (bootstrap draws count as 0, not dropped); genotypes nested in a
+  fixed factor: Piepho NA, advice h2_genotype_nested, help corrected (Oakey =
+  Cullis only when the intercept is the one confounded effect); aliased vs
+  coded genotype columns told apart (no-intercept models); genotype as an
+  interaction and with a slope term found; C (PEV) only for the forms that use
+  it; Monte Carlo SE of the simulated form printed; generic h2_no_se removed;
+  subsets print as tables; plan row O16 complete.
+
+
+* residvariogram() (2026-11-25; decisions V1-V6 in dev/review-variogram.md,
+  maintainer: positions must count over the whole field, not within blocks):
+  `R/variogram.R`. Grid lags by shifting the residual matrix (both diagonals,
+  pair counts found once), default lags up to half the field; distance classes
+  [k, k+1) x step with directions (+-segment/2, angles mod 180) and haversine
+  km; Matheron or Cressie-Hawkins. Residuals of residplot(), scaled per trial.
+  Envelope: global scaled MAD envelope (Myllymaki et al. 2017; centre and
+  spread from all B + 1 curves) from data simulated from the fitted model:
+  lm/aov exactly (D (I - H) z), other classes simulate + refit through
+  pm_boot_fit(); permuting residuals was rejected: 15% false alarms at 5% in a
+  blocked trial (block residuals sum to 0). Simulation (12 x 10 field, 4
+  blocks): size 5.75% (lm, 400 trials), 4.5% (lmer, 200); power at AR1 phi 0.5
+  57-58%. Advice variogram_spatial, variogram_trend, variogram_incomplete
+  (`pm_variogram_advice()`, R/advice.R); pm_check(row, col, coords, by) adds
+  the row. Checks: Genstat Example 8.3.1 (Brooms Barn, 48 entries; data from
+  the maintainer in tests/testthat/_data/variogram), brute force over all
+  pairs (grid, robust), haversine, lm simulation = refits; test-variogram.R.
+* residvariogram(), Rule no. 1 review (2026-11-25, 13 findings): advice by
+  where the outside lags are (new variogram_neighbours when lag 1 is above
+  the envelope; trend only when every outside lag is longer); several trials:
+  Holm over trials (`pm_adjust_trials()`, R/p-adjust.R) for the advice and
+  pm_check(), which shows status i when no envelope; clear stops for no lag
+  with min_pairs pairs, max_lag < 1, nsim too small for conf_level, zero
+  weights; na.exclude fits work (`pm_vario_used()`, leverages from the QR);
+  directions with no pairs dropped; antimeridian in lonlat directions;
+  "no envelope" message gives the reason (pm_boot_parts(null = FALSE) simulates
+  from the model itself: no extra refit, helpers not copied; its messages no
+  longer name bootmodels()); pm_check(data =); help says simulations; source
+  line on the Genstat reference file. Not changed: plot = TRUE default (as
+  residplot()). Open: a Genstat run of the row x column variogram (Slate
+  Hall) as an outside reference for the grid case.
+* residvariogram(), outside reference for the grid (2026-11-25): Genstat run of
+  dev/genstat/variogram-slatehall.gen on Slate Hall (data from the maintainer):
+  AR1 x AR1 components as the REML Guide (3.876, 0.4586, 0.6838; deviance
+  249.35); FVARIOGRAM grid form (signed row lag, so the two diagonals apart)
+  pooled by pairs equals the grid variogram for both residual sets: 47 lags,
+  counts exact, gamma to 6e-9; lm residuals = Genstat's to 3e-9. The RCB fit
+  gets variogram_spatial, as the guide's conclusion (fit AR1 x AR1).
+* B1, ordinal models (2026-11-25; D1-D6 of dev/review-classes.md agreed):
+  `R/ordinal.R`. polr and clm (location effects; nominal/scale stop in
+  pm_setup()): coefficients ((Intercept) = -mean(theta), b) and their
+  covariance by the linear map of (b, alpha) (clm thresholds through tJac),
+  so the model's design gives the latent means of emmeans' mode "latent";
+  pm_linkinv NULL; pm_df_rule z (as fixed-dispersion GLMs). mean_type =
+  "prob" / "mean_class": `pm_ord_class()` with delta SEs (probability limits
+  on the logit scale), averaged over other factors on the latent scale (D2;
+  emmeans averages probabilities: same for the cells). Summary prints the
+  scale line and the class table; pm_response_info() scale "latent".
+  test-ordinal.R: emmeans to 1e-6 (latent means, SEs, pairs, probabilities,
+  mean class; polr logit, clm logit, clm probit equidistant), D2 by hand.
+* B1 Rule no. 1 review (2026-11-25, 13 findings, all fixed): probs matched
+  to the means by label (atvar re-sorted them: values on the wrong rows);
+  aliased clm coefficients NA in pm_coef, left out of vcov (empty cells
+  crashed); wording: a latent difference is the log odds ratio of a higher
+  class (P(Y > j)), checked against predict.polr; trans, bias_adjust, sigma,
+  vcov, permlist stop for polr/clm; polr without Hess stops (no silent
+  refits); Aranda-Ordaz / log-gamma links stop (estimated lambda); mean-class
+  limits on the logit of (m - 1)/(J - 1); autoplot(data = TRUE) message for
+  latent means; advice ordinal_latent_average, ordinal_mean_class; critical
+  value from pm_ci_crit(); tests: atvar, aliased, sign, Hess, loglog vs
+  predict.polr (emmeans differs there), slow ones skip_on_cran().
+* B2, clmm (2026-11-25): one class list `pm_ord_classes` (R/ordinal.R) for
+  every check; clmm uses the clm adapter (beta, alpha, tJac; vcov block
+  without ST), random effects at 0 (D4), z (D3); summary says "random effects
+  at 0 (a typical subject)", advice ordinal_typical_subject; the latent-average
+  advice ignores random terms (pm_nobars). se_ranef() message for classes
+  not covered no longer says the model has no random effects. emmeans to
+  1e-6 (latent means, SEs, pairs, probabilities). Open: population-average
+  probabilities (bias_adjust, D4) and a df simulation (D3).
+* B2 Rule no. 1 review (2026-11-25, 9 findings, all fixed): clmm df: the
+  inner-outer df of GLMMs (pm_io_parts() clmm branch: fixed design with its
+  contrasts, gfList); simulation through predictmeans (3 classes, cluster SD
+  1, between-cluster treatment): 3.7% (6 clusters, df 4), 7.3% (10, df 8),
+  7.75% (20, df 18) vs z 11.4% / 9.8% (reviewer's run); fallback and
+  df_method = "residual" give z with a warning; pm_contrasts.clmm (sum
+  contrasts failed); pm_ord_check() shared by pm_setup() and pm_cov_back()
+  (covariatemeans() let trans/bias_adjust through); summary: "within a
+  subject (random effects at 0)" in the differences clause, "z tests" when
+  every df is infinite (also glm, polr, clm); clmm nominal = message; advice
+  ordinal_typical_subject gives the random-effect SD, silent below 0.1;
+  tests: random slope, crossed, symmetric thresholds, sum contrasts, a
+  between-cluster treatment (df 4), stops.
+* B3a, vglm (2026-11-25; E1-E6 of dev/review-vglm.md agreed): ordinal
+  families cumulative, propodds, acat, cratio, sratio with parallel = TRUE
+  (all slope constraints a column of 1s; else a stop naming B3b).
+  pm_ord_parts_vglm(): coefficients (Intercept):j as alpha, slopes b, sign s
+  found from the fit (a larger eta raises the mean class), latent mean
+  s (x'b + mean(alpha)) = clm's for cumulative; probabilities by the family's
+  linkinv, gradients by pm_fd_jac(); pm_contrasts.vglm (S4 slot); summary
+  names the family's scale (pm_ord_scale_text()); residplot()/pm_check()
+  stop for every ordinal class (S4 `$` error before). Checks: = clm (same
+  model) to 1e-4 for means, pairs, probabilities; SEs within 2% (vglm uses
+  the expected information, clm the observed); acat/cratio/sratio cell
+  probabilities = predict() to 1e-8, SEs = numDeriv delta method on vglm's
+  vcov to 1e-5; sign for every family. VGAM added to Suggests.
+* B3a Rule no. 1 review (2026-11-25, 10 findings, all fixed): intercept
+  constraints used (J = the intercept constraint matrix; equidistant cut
+  points gave wrong means; now = clm(threshold = "equidistant")); VGAM smart
+  terms (sm.*) stop (NaN or wrong means: not rebuilt on the grid);
+  probability gradients by finite differences in eta (step scaled to eta)
+  and the chain rule [x 1', J] (the coefficient step gave SEs wrong by up to
+  360% for covariates near 5e5; now = analytic to 1e-6 at x ~ 5000) and 10x
+  fewer linkinv calls; acat(reverse = TRUE) linkinv with two rows; the sign
+  found at the average linear predictor of the data (the cut points alone can
+  be far from the data); link unnamed and given in clm's convention (a
+  cumulative cloglog with reverse = TRUE is clm's loglog); labels from
+  pm_ord_vglm_info() without the covariance; help text for acat/cratio/sratio
+  and the expected information; NEWS: other vglm families now stop; tests at
+  1e-6 with vglm.control(epsilon = 1e-12), exact SEs K V K', reverse for all
+  families, probit, loglog, equidistant, large covariate, sm.* and poissonff.
+* Ordinal models against SAS (dev/sas/ordinal.sas, run 2026-11-26):
+  test-ordinal-sas.R. clm = PROC LOGISTIC Newton, vglm = Fisher scoring (the
+  vglm/clm SE difference is expected vs observed information), probabilities
+  to 4e-7, probit/cloglog/adjacent-category, clmm = GLIMMIX Laplace. clmm df:
+  the residual stratum now subtracts the J - 2 extra cut points (57 for wine,
+  = GLIMMIX; was 60); between-cluster terms keep the inner-outer df (GLIMMIX
+  containment 53 vs predictmeans 4, chosen by the simulation).
+* B3b, multinomial and non-parallel fits (2026-11-26; E2 of
+  dev/review-vglm.md, with the maintainer's choice of scale: logit by
+  default, probability differences on request). R/categorical.R:
+  nnet::multinom, vglm multinomial() and ordinal vglm families with
+  non-parallel slopes (pm_cat_is()). pm_cat_parts(): eta(x) = H (theta *
+  x[col]) for any constraint matrices; probabilities by softmax (multinom)
+  or the family's linkinv, Jacobian analytic or by pm_fd_jac(). predictmeans()
+  works on a carrier (class pm_catfit: the design columns for Kmatrix()'s
+  grid and weights) and pm_cat_est() replaces the estimates by the stacked
+  means (mean x class, as the zero-inflation overall means): K = I, the
+  means as coefficients, covariance D V D'; the class is a factor of the
+  means and an atvar (pm_cat_opt()), pairs across classes are dropped (tidy)
+  and the SEDs are those within a class. mean_type: "prob" (logit,
+  back-transformed as a binomial glm: family.pm_catfit), "prob_diff",
+  "link", "mean_class" (ordinal only). Probabilities averaged over the grid
+  on the probability scale (as emmeans). z df whatever df_method. Stops:
+  Kmatrix(), contrastmeans(), covariatemeans(), residplot() (pm_cat_stop(),
+  pm_coef.multinom), mean_type conditional/overall, mean_class for
+  multinomial, trans/bias_adjust/sigma/vcov/permlist, decay > 0, empty
+  cells. Advice: class_separation (logit SE > 5 at a mean),
+  class_prob_average, class_prob_near_bound, class_reference. Summary scale
+  line (pm_cat_scale_text()); autoplot(data = TRUE) says the data are classes.
+  Checks (test-categorical.R): multinom = emmeans to 1e-8 (probabilities,
+  SEs, logit pairs via regrid, probability pairs); link means = K B by hand;
+  vglm multinomial = multinom to 1e-5; two classes = binomial glm to 1e-5;
+  non-parallel cumulative: probabilities and predictors = predict(), SEs =
+  numerical delta method (1e-6) and predict(se.fit = TRUE) (1e-8); count-matrix
+  response = factor response. nnet added to Suggests.
+* B3b Rule no. 1 review (2026-11-26, 14 findings, all fixed or answered):
+  aliased multinom designs (nnet keeps arbitrary coefficients, vcov() a
+  g-inverse: two fits with the same logLik gave P = 0.39 and 0.53) now stop
+  naming the aliased columns; autoplot(type = "pvalue") on class means
+  (labels with the class); settings$average "response" and the fit's family,
+  average = "response" no longer crashes; no "not a term: differences the
+  same" message for probabilities (true for "link" only); multinom vcov()
+  (its Hessian rebuilt from the data) computed once; SED/LSD "same level"
+  tables keep only the class column (others were across classes);
+  class_prob_average names the factors averaged and the weights, silent when
+  only covariates are held; the crossing stop gives the right value and the
+  grid point by name, and the separation check on averaged design rows no
+  longer stops "link"; slow stop tests skip_on_cran(); one option check
+  (pm_class_opt_stop()) and one smart-term stop (pm_vglm_smart_stop()) for
+  ordinal and categorical fits; probabilities and their derivatives on the
+  whole grid at once (2M linkinv calls instead of 2M per row; multinom
+  analytic); new advice class_mean_outside for mean-class limits outside
+  1..J; tests added: aliasing, settings, p-value plot, advice, a covariate
+  and proportional weights = emmeans, user atvar with Tukey, multinomial
+  refLevel 2 partly parallel, cratio, sratio (= predict(), numerical delta
+  method). Open: with frequency weights (weights = Freq) "proportional"
+  counts rows (as every predictmeans model), emmeans the weights.
+* After B3b (2026-11-26, the maintainer's decisions): (1) means over grid
+  points where non-parallel cumulative curves cross are NA (Kn estimable
+  FALSE and a null projection, so their pairs are NA), caution
+  class_crossing, the generic nonestimable_means line removed; the call
+  stops only when every mean is affected. (2) pm_freq_weights()
+  (R/Kmatrix.R): the weights schemes count the prior weights for fits whose
+  weights are case or trial counts (multinom, vglm, polr, clm, clmm, binomial
+  glm, glmer), rows otherwise (lm/lme/gls weights are precisions);
+  settings$weights_by. Checks: aggregated housing = one row per household for
+  multinom, clm, polr, vglm, binomial glm (<= 1e-8); multinom = emmeans
+  proportional to 1e-16 (test-categorical.R).
+* Review of the two follow-ups (13 findings): the case-count rule is now
+  by response (pm_freq_w() generic: glm and gam binomial/quasibinomial,
+  glmer via @resp$weights (unpadded under na.exclude), glmmTMB cbind trials,
+  multinom, vglm, polr/clm/clmm with the frame rebuilt from the call when
+  model = FALSE); docs: covariates still from rows, n counts rows; summary
+  counts non-estimable pairs and gives SEDs without them; the class factor
+  is renamed (e.g. y_class) when it would collide with table or plot columns;
+  grid labels unpadded; predictmeans(semireg, weights != "equal") stops (was
+  ignored) and semireg settings have weights_by; inner-outer df below 1
+  (aggregated binomial rows) are unavailable (message, fallback) instead of
+  NaN limits. Open: inner-outer df for aggregated binomial GLMMs count rows,
+  not trials.
+* Article vignettes/articles/ordinal.Rmd (2026-11-26): clm and clmm on wine,
+  multinom and non-parallel vglm on housing (prob, prob_diff, mean class),
+  cautions and references; in the pkgdown "Worked examples" menu.
+* corAR1xAR1() (2026-11-26; R/cor-ar1xar1.R, dev/review-ar1ar1.md D1-D7):
+  nlme corStruct (Initialize, corMatrix with both branches, corFactor, coef,
+  coef<-), atanh/logit parameters, nugget share, groups, missing plots by
+  coordinates. Checks (test-cor-ar1xar1.R, Genstat run
+  genstat-results-2026-11-26-ar1ar1-slatehall.txt; reference data in
+  _data/ar1xar1/): one row = corAR1 (1e-10); model A phi 0.4586/0.6838,
+  sigma^2 3.876; model B phi 0.6827/0.8438, units 0.486, ratio 9.420;
+  deviance A - B 7.00; 25 means and 300 SEDs of A and B (vcov_adjust = FALSE)
+  to 1e-6; KR-average d.d.f. 79.99/75.67 (Genstat 80.0/75.7); lme with
+  replicates in one group reaches the boundary = gls A; variogram of the fit
+  within its envelope. residvariogram() advice names corAR1xAR1 and t2().
+  inst/extdata/slatehall.csv for the example.
+* corAR1xAR1 Rule no. 1 review (10 findings, fixed): two plots at one
+  position stop (several trials without '| trial': with a nugget it fitted a
+  wrong model silently) and the variogram advice adds '| trial' when split by
+  trial; coef<- registered (rawNamespace S3method(nlme::"coef<-")); the factor
+  cached (was computed twice per likelihood); transformations in form stop;
+  help: agreement stated as measured (means and SEDs within 5e-6, phi to the
+  printed digits), times (1 s for 150 plots, 10 s for 600; message above 1000),
+  row order of normalized residuals. Existing nlme df code: Kenward-Roger and
+  Satterthwaite leave out parameters at a boundary (pm_nlme_keep(): covariance
+  derivative below 1e-4 of the residual one; lme with replicates at 0 had KR
+  mean df 17.8 against 79.9, a nugget at 0 failed), a failed KR falls back to
+  Satterthwaite (was the residual df), pm_get_data() drops na.exclude rows
+  (KR failed). Tests: tier (i) fixed at Genstat's phi, two trials, boundary
+  df lme = gls, nugget at 0, na.exclude, registration, simulated field.
+  variogram_trend wording t2(row, col). KR/Satterthwaite/SAS/Genstat
+  reference tests unchanged.
+* Normalized residuals of nlme fits (2026-11-26): nlme's
+  residuals(type = "normalized") are misplaced for gls and lme with a grouped
+  correlation when the data are not sorted by the groups (gls corAR1(~ t | rep)
+  on field-sorted Slate Hall: up to 2.2 from the hand computation; lme: 1.7).
+  pm_nlme_normalized() (R/diag-adapter.R) whitens group by group with
+  corMatrix(), mapped by group name; corAR1xAR1 in row-column order (residuals
+  independent of row order to 1e-8). Used by residplot(), pm_check(),
+  residvariogram(). Checked against nlme on group-sorted data (gls corAR1,
+  corExp, lme corAR1) to 2e-15; test-cor-ar1xar1.R.
+* Inner-outer df of aggregated binomial GLMMs (2026-11-26, the maintainer's
+  decision after simulations): the residual stratum counts cases, not rows
+  (pm_io_cases(), R/df-innerouter.R: the sum of pm_freq_w() when it is whole
+  numbers; binomial trials of glmer/glmmTMB, case weights of clmm), so
+  cbind(r, m - r), r/m with weights = m and one row per trial give the same
+  df (test). Evidence: dev/sim-df-io-trials.R, t test of a within-block
+  contrast, 1000 data sets per design: rows (SAS GLIMMIX events/trials)
+  rejected 0-2.6% at 5%, trials 3.7-4.3% (z 3.8-5.3%); the maintainer's
+  outside simulation (56,000 data sets) agrees (0.85% vs 4.0% at 12 rows).
+  options(predictmeans.inner_outer_count = "rows") gives SAS's df. An
+  observation-level random effect makes the rows a stratum, so effects
+  within clusters then get the row df (38 in test-inner-outer.R) by the
+  same rule. test-inner-outer.R: within-cluster df 38 -> 470.
+* Inner-outer cases, Rule no. 1 review (9 findings, all addressed): overdispersion
+  that the fit leaves out makes trial-counted df too liberal (simulation: 9.25%
+  at 5%, rows 3.5%; with (1 | obs) the treatment gets the row df, 2.25%): new
+  advice overdispersion_trials (trials counted and the fit's Pearson test,
+  pm_check_dispersion(), rejects at 5%) in predictmeans() and contrastmeans();
+  rows with no trials are left out (an empty cluster no longer counts as a
+  level: = one row per trial); binomial weights that are not whole numbers
+  are summed as the "proportional" weights do (one rule, was: rows); counts
+  that cannot be matched to the rows give a warning (was silent);
+  settings$df_cases ("rows", "trials", "case weights", NA) and the semireg df
+  label say what was counted; the claim "rows = SAS" removed until a run
+  (dev/sas/glimmix-trials.sas); the outside simulation cited as reported, not
+  as a reference; the script checks its df against pm_inner_outer_df() and has
+  the overdispersed designs; tests for glmmTMB (cbind, proportion + weights),
+  clmm case weights (= one row per case), lmer and Poisson weights (rows),
+  zero trials, non-integer weights, settings, advice. Intercept df: still the
+  largest stratum (nlme's rule; means of terms use their term's df).
+* clm with nominal or scale effects (2026-11-26, B4 G1, dev/review-b4.md):
+  pm_cat_is() takes them to the class-probability path (R/categorical.R).
+  pm_clm_cat_parts(): theta in coef() order (alpha by nominal column, beta,
+  zeta; matched by position: clm names a variable in two formulas alike),
+  H from tJac (flexible, equidistant, symmetric cut points) and -1 for beta,
+  design columns location / "nominal:" / "scale:" from clm's own terms,
+  contrasts and xlevels (pm_basis.pm_catfit()); scale effects through
+  pt$scale: eta / exp(s'zeta) with d eta / d zeta = -eta s. pm_cat_eval()
+  now forms the Jacobian per predictor (d eta_m / d theta), used for all
+  classes. mean_type "link" refused with scale effects; aliased fits stop;
+  link with an estimated lambda stops (pm_clm_link_check(), shared with
+  pm_ord_parts()). Checks: probabilities and SEs = predict.clm(type = "prob",
+  se.fit = TRUE) to 1e-8 (nominal, scale, both with probit, equidistant);
+  nominal = vglm(cumulative(parallel = FALSE ~ z)) to 1e-5 (SEs within 2%:
+  vglm's expected information); averages over a scale factor = numDeriv
+  delta method to 1e-6; crossing curves NA / stop as for vglm.
+* Second review of the inner-outer cases and G1 (10 findings): (1) the
+  overdispersion advice has little power (conditional Pearson of glmer:
+  fires in 15% of the row-SD-0.3 data sets): left as a decision for the
+  maintainer (rows or trials by default); (2) binomial weights that are not
+  whole numbers are not trials: rows again (sampling weights of a 0/1
+  response had shrunk the df); (3) pm_check_dispersion() takes the trials
+  from pm_freq_w() (glmmTMB proportion + weights was called binary); (4)
+  settings$df_cases in contrastmeans(), covariatemeans(), pm_slopes() and
+  semireg means (pm_df_cases()), the advice there too (semireg means now
+  carry pm_advice_common()); (5) the advice only when a df of the result is
+  the trials' stratum (attr "df" of df_cases); (6) with an observation-level
+  random effect the label is "rows" (no coefficient in the trials' stratum);
+  (7) no false "not a term" note for factors of clm's nominal/scale formulas;
+  (8) clm(model = FALSE) case weights rebuilt from all three formulas; (9)
+  numbers in comments; (10) predict.clm() agreement stated for logit,
+  probit, cloglog, loglog (cauchit: ordinal's fitted values differ by 3e-6).
+* clmm population-average class probabilities (2026-11-26, B4 G2):
+  bias_adjust = TRUE with mean_type "prob"/"mean_class" (pm_setup(): ord_pop;
+  pm_ord_pop(), pm_gh_rule() in R/ordinal.R): E F(theta - x'b - s U) by a
+  40-node Gauss-Hermite rule, s^2 the sum of the random-intercept variances;
+  delta-method SEs over (b, alpha, random-effect parameters of vcov()), whose
+  scale (log SD for one intercept fitted the default way, SD otherwise) is
+  read from optRes$par; SDs at 0 (dropped from vcov() by ordinal) fixed;
+  random slopes stop. Checks: integrate() to 1e-10 (6e-14 seen), probit
+  closed form to 1e-12, numDeriv delta method to 1e-8, both vcov() routes
+  give the same SEs (to 4e-6, the fits' agreement). Advice
+  ordinal_typical_subject says which the probabilities are.
+* corAR1xAR1(by_group = TRUE) (2026-11-26, B4 G4): parameters stacked by group
+  (2 or 3 each, named phi_row.T1, ...), replicated from 'value' in
+  Initialize (groups required); corMatrix() takes each group's parameters by
+  name (pm_ar1x_par(object, g)). Check (test-cor-ar1xar1.R): Slate Hall and
+  a noisier copy as two trials, unsorted, trial / variety + varIdent: phi of
+  the separate fits (to 1e-5), logLik = sum of theirs, SEDs and KR df of the
+  trial-1 pairs = the separate fit's (1e-6 seen).
+* Third review (G2 and fixes, 13 findings): (1) random terms other than an
+  intercept stop for population averages (pm_ord_intercepts_only(): a
+  scalar (0 + x | g) has a 1 x 1 ST too and was taken as an intercept); (3)
+  the population-average integral by integrate() split at z/s
+  (pm_ord_pop_int(); the 40-node Gauss-Hermite rule was off by up to 5e-3
+  at SD 5, cloglog; now 1e-14 against integrate(rel.tol = 1e-13) for all
+  links at SD 0.5-5, derivatives too); (2, 4) semireg means keep df_cases
+  and give only the trials advice (pm_advice_overdisp(); no singular-fit
+  line for smooths at a straight line), print their advice and df label;
+  (5) covariatemeans() checks it; (6) df_cases NA for a user's df or
+  permutation df; (7) pm_counts(): one whole-number rule for the df and
+  pm_check_dispersion(); (8) settings$bias_adjust is the SD averaged over;
+  (9) help and article; (10) the advice suggests bias_adjust only for
+  random intercepts; (11) 'sigma' with population averages stops with its
+  own message; (12) intercept df with rows when no coefficient counts
+  cases; (13) vcov() read once less (pm_ord_pop() returns it).
+* clmm tests with few clusters (2026-11-26, B4 G3): bootmodels()
+  (pm_boot_fit.clmm(): the null fit's cut points and random intercepts, u
+  per level, the class from F(theta_j - u); refit with the response
+  replaced; Type II Wald; pm_coef_table() latent coefficients) and
+  permmodels() (pm_perm_raw.clmm(): method "raw", perms required and moving
+  whole clusters; p-values only for terms constant within clusters; note
+  with the distinct allocations). predictmeans() takes the bootstrap
+  permlist for clmm latent pairs. pm_ord_vcov(): a clmm whose SD is 0 on the
+  log-SD route has a zero Hessian row and vcov() fails (13% of null
+  bootstrap refits on wine); the covariance of the other parameters is then
+  the inverse of their Hessian block (the SD known).
+* Fourth review (G3 and the G2 fixes, 15 findings): (1) population-average
+  integral over |u| <= 12, split at z/s only when inside (a small SD lost
+  the mass: 0/1 with SE 0); tested against the probit closed form at SD
+  0.002-5; (2) clmm refits that did not converge (optRes$convergence, a
+  gradient above 1e-2) are failures, left out (pm_clmm_ok()); (3, 8, 4, 5)
+  the whole-cluster permutation redesigned: the cluster-level variables
+  of the tested terms are relabelled among the clusters of the coarsest
+  random effect that holds them (perms not used; case weights stop) -
+  exact for those terms whatever the within-cluster effects and cluster
+  sizes; when the distinct allocations (multinomial count over the
+  clusters' patterns) are at most nperm all are enumerated (exact
+  p-values; = 70 hand refits in the test); the note gives the count and
+  the floor (2/n with two equal groups); (6) predictmeans() takes only a
+  bootstrap permlist for clmm; (7) a clmm SD at 0 is a singular fit
+  (pm_singular()), so the advice says it is treated as known; (9) docs
+  say the bootstrap is under the global null; (10) docs and NEWS; (11)
+  message when test_statistic is replaced, "z" in the coefficient note;
+  (12) clmm rows without NA (pm_clmm_rows()); (13) references in tests:
+  clm() for the SD-0 fallback, the exact enumeration by hand, the probit
+  closed form; (14) s from pm_ord_class() (not recomputed); (15) semireg
+  means keep small_df and the other common advice, without singular_fit.
+* Fifth review (G3 redesign, 12 findings): (1) relabelling all cluster-level
+  variables at once also permuted fixed blocks (an RCBD was given 720
+  allocations instead of 8): redesigned as pm_perm_clmm() (R/perm-clmm.R),
+  one variable at a time (main-effect terms of a variable constant within
+  the clusters of the finest random effect that holds it), relabelled
+  within strata = the other variables constant within those clusters and
+  the coarser random effects they are nested in; null hypothesis: no effect
+  of the variable at all (said in the note); (2) refits that do not
+  converge count as at least as extreme (conservative), with a note,
+  instead of being dropped from an "exact" enumeration; the floor note of
+  permmodels() no longer subtracts failures twice (all classes); (3) the
+  population-average integral uses a 60-node Gauss-Hermite rule for SD <=
+  0.5 (integrate() stopped with "roundoff error" at tiny SDs; the rule is
+  within 2e-13 of integrate() and of the series at SD 1e-7), integrate()
+  above; (4) equal group sizes: one allocation per relabelling of the
+  levels (weight k!), so mirror ties are not broken by optimiser noise and
+  the work is divided by k!; near-ties (relative 1e-6) count as at least as
+  large for random allocations; (5) one floor statement per note; (6)
+  pm_clmm_ok() uses the gradient only (ucminf codes success 1 or 2); the
+  observed fit is checked too; (7) without 'seed' the user's stream is
+  used; (8) 'data' must hold the fit's rows; (9) 'exact' and 'perms' are
+  not used for clmm, with a message; (10) a bootstrap permlist given as
+  b$permlist is accepted; (11) semireg means count their pairs for the
+  many-tests advice; (12) plan O16.
+* Inner-outer count: the maintainer's decision (2026-11-26): trials by
+  default, with advice on when to count rows. overdispersion_trials has two
+  levels: a caution when the fit's Pearson test rejects, a note when its
+  ratio is above 1 without rejecting (the test has little power: it found
+  15% of the row-SD-0.3 data sets); both say to add (1 | obs) or count rows
+  (options(predictmeans.inner_outer_count = "rows"), conservative), e.g.
+  when the trials of a row are not independent (plants in a pot).
+* Sixth review (pm_perm_clmm, 10 findings): (1) the unit is the coarsest
+  random effect within which the variable is constant (a farm-level
+  treatment under (1 | farm/plot) was not tested); (2) only factors form
+  strata, numeric covariates stay with their clusters (a baseline covariate
+  blocked the treatment's test); (3) the relabelling reduction also for
+  two-valued variables (numeric 0/1 = factor: same p-value, tested), and
+  ties within a relative 1e-4 through pm_perm_p(rel_tol =) (one rule);
+  (4) robust = TRUE stops for clmm; (5) a coefficient's Perm_p_value only
+  when it alone is a tested term not in an interaction; (6) the few-resamples
+  advice for random allocations; (7) semireg means: ntests 0 again (their
+  pairs are always built); (8) enumeration when the classes (count / k!) are
+  at most nperm; the observed allocation is not refitted; (9) docs: the
+  "resampling" attribute, perms refused, integral comment, the failure note;
+  (10) tests: nested farm/plot, baseline covariate, numeric 0/1, random
+  allocations reproducible.
+* G3 simulation (dev/sim-clmm-few/README.md): 300 data sets each; size at 5%
+  with 6/8/12 clusters: inner-outer t 3.4/4.4/5.4%, z 10.5/10.8/8.7%,
+  bootstrap 4.7/5.1/3.7%, cluster permutation 0/3.4/2.7% (valid but coarse);
+  power at 8 clusters (effect 1.5): 34/47/31/11%.
+* semireg means (2026-11-26, maintainer's decision): pairs that are fixed-
+  effect contrasts get the Kenward-Roger adjusted SEs and df of the REML
+  mixed model (pm_sr_kr(), R/semireg-means.R; = predictmeans($semer) exactly;
+  Slate Hall mean SED 0.679, unadjusted 0.6675); means keep Satterthwaite
+  (they use the smooth's random coefficients, where KR is not defined);
+  vcov_adjust passed through (FALSE: unadjusted); settings$vcov_adjust says
+  which. summary() of semireg means: the means table carries 'estimable'.
+  corAR1xAR1 help: SEDs 0.617 vs 0.679 (both KR). CLAUDE.md: review effort
+  by kind of change; check the pkgdown index before and after each PR.
+* semireg KR evidence (dev/sim-semireg-kr/): coverage of 95% pair limits,
+  KR 94.9% / 94.9%, unadjusted 94.5% / 94.2% (Slate Hall with t2() trend, 200
+  sets; 4 groups x 6 blocks with s(x), 500 sets): the KR default stays.
+* Seventh review (13 findings): factor(block) strata from the model frame and
+  the basis on all rows (pm_perm_clmm()); KR per pair (pm_sr_kr() moved to
+  R/semireg-engine.R; rows with NA or smooth coefficients keep Satterthwaite;
+  a KR df failure falls back with a message); summary() header "(pairs of
+  fixed effects)" and settings$vcov for semireg means; trials note at
+  Pearson p < 0.2 (null 6%, ratio > 1 had 21%); "9.25%" instead of "9-12%";
+  AR1 SEDs 0.598 / 0.617 with nugget; few-resamples advice only for random
+  allocations; enumeration capped at 2e5 allocations; KR test with a fitted
+  curve and pbkrtest::vcovAdj() as outside reference; CLAUDE.md effort note.
+  Open (HANDOVER step 0): by= smooth Satterthwaite bug, sim README wording,
+  contrastmeans df label for semireg.
+* HANDOVER step 0 items: (1) the "by = smooth" error was predictmeans() of
+  fit$semer: an empty contrast matrix (a term without coefficients) reached
+  pm_satt_ddf() / pm_kr_ddf() (now 0 rows in, 0 out; older bug); the test's
+  data had empty g:h cells, which showed that semireg means of cells without
+  data were NaN silently (on main too): now NA, estimable FALSE, pairs NA,
+  with a message; per-pair KR checked on the by = g design; (2)
+  dev/sim-clmm-few/README.md wording (statistic, sets used, no power claim at
+  12 clusters); (3) contrastmeans() of semireg fits stops with a pointer
+  (it gave unadjusted SEs with df Inf labelled "residual").
+* Review of the step-0 fixes (6 findings): semireg pairs with a cell without
+  data are NA before the families, the adjustment and the letters (Bonferroni
+  had counted 22 pairs for 6), not counted for KR, and their means have df NA;
+  adj = "mvt" takes the correlation of the unadjusted pair covariance (the
+  partly KR-replaced block could be indefinite); an lmer term without
+  estimable coefficients has df NA (was NaN in the LSD table), and
+  pm_compare_df() uses a term df only when finite; the summary header says KR
+  once (in the df label); tests for these, the factor(bnum) stratum, the
+  0-row df and a firmer seed for the note test (p 0.08).
+* Articles overview and tree-improvement (2026-11-29, the maintainer's edits):
+  pm_check() tables instead of the formal tests, interval = "comparison" in
+  bar plots, plot options, covariatemeans() joint regression lines in
+  examples 5.1 and 5.2 (text updated to say so), lmerTest dropped from the
+  overview. Both render.
+
+* 2026-11-29: SAS GLIMMIX run (`dev/sas/glimmix-trials.sas`): events/trials df count rows
+  (DDFM=CONTAIN 38 = `inner_outer_count = "rows"`; BETWITHIN 6 for every term); reference test in
+  `test-inner-outer.R`. Tree-improvement article, example 5.2: Table 5.9 is the book's joint
+  regression of the incomplete table (Digby 1979: y = a_j + b_j s_i by least squares on observed cells,
+  site values estimated); the article now fits it (means and deviations SS 586390 as the book; slopes
+  differ only by the book's scaling, about 2.6%); the maintainer's `# check` notes and commented
+  `geom_abline` code removed.
+* 2026-11-29: semireg clean-up before the semireg work, output unchanged (`dev/snapshot-semireg.R`, new:
+  9 fits, methods, anova, varcomp, predictmeans incl. tukey/atvar/mvt, 13 semipred calls; old = new at
+  tolerance 0; `dev/snapshot-semipred.R` likewise): `semipred()` in stages (`pm_sp_setup()`,
+  `pm_sp_design()`, `pm_sp_curves()`, `pm_sp_curve_table()`/`pm_sp_contrast()`, `pm_sp_result()`);
+  `pm_semireg_means()` in steps (`pm_srm_design()`, `pm_srm_df()`, `pm_srm_means()`, `pm_srm_pairs()`);
+  the gaussian / default-unconditional rule in one place, `pm_sr_gaussian()`.
+* 2026-11-29 (review-semireg-2 step A): smooths with the same mgcv label get a tag
+  (`pm_sm_unique_labels()`: basis function name, else order) and block names unique against the data and
+  earlier blocks (`pm_sm_build()`); 3 user bases on (u, v) = gam() REML (logLik 3e-5, fitted 1e-4); sm_term
+  resolves written terms by their basis name, stops when ambiguous; smooth table shows each block's label
+  (t2 blocks "t2(x,z)"); advice `smooth_linear` reworded (variance 0 = unpenalised part; nothing for
+  null = "none"). Test: `test-semireg-user.R`.
+* 2026-11-29: spatial grid regression kit added (maintainer's upload): `test-genstat-grid.R`,
+  `helper-genstat-grid.R`, `test-numeric-tolerance.R`, `helper-numeric-tolerance.R`, fixture
+  `genstat-grid-v1.rds` (LVIS 3/1 variances, PSANOVA via user bases; R and Genstat 24.20 references).
+  211 checks pass after step A; 0.3 s in CRAN mode. testthat >= 3.2.0 (local_mocked_bindings).
+* 2026-11-29 (review-semireg-2 step J): user bases may have dependent columns or more columns than
+  observations. Changes:
+  - `pm_user_basis_check()`: no rank stop; the null-space check only when the basis leaves room for the
+    fixed part on the data.
+  - Placeholder factors keep all q levels (`pm_sr_setup()`).
+  - Wide blocks: lme4's nlev/nRE checks off for `lFormula()`, `mkReTrms(drop.unused.levels = FALSE)`, and
+    the model's own grouping factors still checked (`pm_sr_check_nlev()`).
+  - `semireg_tmb()` stops for wide blocks.
+  - Grid-lookup bases: no warning at the fit (`pm_ends_ok`); `semipred(deriv)` stops with the reason.
+
+  Reference: the unreduced LVIS (3 and 1 variances) and PSANOVA bases of the kit give the REML and the Genstat
+  24 means and SEs of the reduced fits (1e-6). So the outside projection + SVD was an exact
+  reparameterisation, and semireg now fits SpATS's own matrices. Genstat output in
+  `dev/genstat/spatial-grid-2026-11-29/`. Tests: `test-genstat-grid.R`, `test-semireg-user.R`.
+* 2026-11-29 (review-semireg-2 step B): `pm_bias_funs()` exact branch via `pm_normal_mean()`
+  (`R/back-transform.R`). It tries Gauss-Hermite 31 and 61 first, then `integrate()` where they differ, and
+  stops when the mean does not exist; the silent Taylor fallback is removed. Logit, probit, log and cloglog
+  equal integrate() to 1e-14 for SDs 0.3-20. The reported binomial case (sigma = 5: -0.36) is now 0.56.
+  Snapshots of predictmeans, covariatemeans, semipred and semireg are unchanged. Tests: `test-back-transform.R`.
+* 2026-11-29 (review-semireg-2 step C1): `pm_sr_setup()` chooses the rows once. It takes weights and offset
+  vectors into the data, applies `subset`, then takes complete cases. The builder calls get the rows' columns
+  and no subset (`st$rows`, used by `semireg()` and `semireg_tmb()`). The fits equal those on prefiltered data
+  (lmer with weights, glmer with offset, glmmTMB with an outside offset and NA). Snapshots unchanged.
+  Test: `test-semireg-engine.R`. Noted, not changed: `update.semerMod()` refits without the weights (as before).
+* 2026-11-29 (review-semireg-2 step O): `bs = "lvis"` and `bs = "pspline2d"` (`R/semireg-spatial.R`, help
+  `?spatial_splines`). Adapted from the constructor in the maintainer's upload (an outside AI's kit; names
+  chosen by the maintainer, no aliases). They are an mgcv smooth class with disjoint diagonal penalties and their
+  own `smooth2random()` (exact `trans.A`). Engine fix found with it: `pm_sm_map()` uses the exact map
+  (`trans.A`, or `trans.U`/`trans.D`) before solving on the data's rows, and solves only when the basis has
+  full column rank there. Before, a wide basis got a map that fitted the data rows but was wrong at missing
+  plots (LVIS surface 29 vs 8.5). The smooth table reads each block's own smooth and names lvis/pspline2d.
+  Tests (`test-genstat-grid.R`): the three Genstat models via the built-in bases (REML 1e-8; means, SEs,
+  surface 1e-6), product vs sum covariance, prediction outside the grid, 1-D pspline2d.
+* 2026-11-29 (review-semireg-2 step C2): `pm_sm_fixed_terms()` tries the constant alone first (the model's
+  intercept; with `by` the by-factor alone). A user basis with null = "constant" gets no slope, and 1-D lvis
+  gets none either; os and other bases are unchanged (snapshots identical). Test: `test-semireg-user.R`.
+* 2026-11-29 (review-semireg-2 step D): `pm_sp_at()` (`R/semipred.R`) matches named columns of `at` to the
+  covariates, accepts a data frame, and stops on missing, extra or repeated names; an unnamed matrix is taken
+  positionally. Snapshots unchanged. Test: `test-semipred.R`.
+* 2026-11-29 (review-semireg-2 step E): `pm_sp_design()` drops the points outside `boundary` before the bands,
+  df, the max-|t| test and the tables; the filters in `pm_sp_curve_table()` and `pm_sp_contrast()` are removed.
+  A call with a boundary now equals the call with `at` = the points inside (test and pairs). Snapshots unchanged.
+  Test: `test-semipred.R`. Block 1 (A, B, C1, C2, D, E, with J and O) complete.
+* 2026-11-29 (Rule no. 1 review of review-semireg-2 block 1, 14 findings): wide blocks in one helper
+  `pm_sr_wide()`; `pm_sr_check_nlev()` also applies lme4's nRE check to the model's own terms;
+  `pm_sr_check_wide()` stops for a block with Z Z' proportional to diag(1/w) (two probe vectors), as lmer for
+  `(1 | plot)`; `pm_normal_mean()` scans f on z in [-38, 38] (non-finite values, poles found by optimize() at local
+  peaks and sign changes of |f|) and integrates over the range with mass, split at its peak (exp with SD 12 exact;
+  before: numbers for 1/x at 2 and 5 SDs, and a false stop for exp from SD 6); `pm_sm_xt_name()` reads `xt = b1`
+  and `xt = list(basis = b1)`; `pm_semi_deriv()` one-sided three-point differences at the ends of a pspline2d grid,
+  stops for lvis; `xt$penalty = "semiconstrained"` stops outside 2-D pspline2d; lvis/pspline2d blocks named by
+  component, smooth table gives each component's columns; `subset` by negative index or row name (stops on rows
+  named twice or not in the data); `pm_sm_check_repeated()` stops for two non-user smooths of the same covariates
+  and `by` (mgcv's warning muffled); `pm_sp_at()` stops for a several-column matrix with one covariate. NEWS no
+  longer claims a Genstat check of the product pspline2d.
+* 2026-11-29 (Genstat 24.2 TENSORSPLINE run, `dev/genstat/pspline2d-product.gen`): same margins (B U S^-1), knots,
+  penalty and product as `pspline2d`, but raw coordinates in the linear-by-smooth terms (semireg centred them at
+  the grid midpoint). `xt$center = FALSE` gives Genstat's model: REML at Genstat's estimates 296.596 (printed
+  296.60), semireg's optimum 296.586, SEDs to 3e-4; the default stays centred (shift-invariant, tested).
+* 2026-11-29 (review-semireg-2 F1): `pm_sr_fit_lme4()` computes derivatives (lme4's rule, `calc.derivs`) and runs
+  `lme4::checkConv()` with the control's `checkConv` (singular check off: semireg's own advice), stored by
+  `mkMerMod(lme4conv =)`; advice id `not_converged` (`pm_semireg_advice()`, via `pm_fit_warnings()`). GLMMs
+  default to `lmerControl(optimizer = "bobyqa")` when `control` is missing (nloptwrap failed the check on 2 of 4
+  test GLMMs, bobyqa on none, similar time). Snapshots: only the GLMM fits move (means 1e-4 relative). Vignette
+  `smooth` re-precomputed (also picks up lme4 2.1.0 changes in its gaussian parts: same with and without F1).
+* 2026-11-29 (review-semireg-2 F2): `pm_sr_formula()` (`R/semireg-engine.R`) keeps the formula's environment
+  (a character formula, or one without, gets the caller's) in `semireg()` and `semireg_tmb()`; before,
+  `environment(formula) <- parent.frame()`. Snapshots unchanged. Test: `test-semireg-user.R`.
+* 2026-11-29 (review-semireg-2 F3): `pm_sr_devfun()` (`R/semireg-engine.R`): the stored deviance function of a
+  `semerMod` while it evaluates, else one rebuilt by `lme4::mkLmerDevfun()` from the fit's frame (weights,
+  offset), X, Zt, Lambdat, theta, kept in the fit's cache; used by `pm_lmer_varpar()` (also for its cached
+  result) and `pm_sr_uncond()`. GLMM fits already rebuild from R data (`devfun0`). After `saveRDS()`/`readRDS()`:
+  varcomp, unconditional semipred and predictmeans equal the original at tolerance 0. Snapshots unchanged. Test:
+  `test-semireg-engine.R`.
+* 2026-11-29 (review-semireg-2 G): `pm_semi_design()` returns `unc = c(requested, used)` (used only when
+  `pm_sr_uncond_cached()` gave the correction); `semipred()` settings `unconditional` and `vcov` follow `used`;
+  `pm_sr_ddf()` (gaussian) marks Satterthwaite failures (NA rows; label "normal at k of n rows", attr
+  `df_fallback`); `pm_sp_fallback()` puts both in `settings$fallback`, read by `pm_semipred_advice()` (id
+  `inference_fallback`). Snapshots unchanged. Test: `test-semipred.R` (mocked Satterthwaite failure).
+* 2026-11-29 (review-semireg-2 H): the nine semireg simulation scripts in `dev/` run on the 2.0 API (removed
+  arguments replaced, 2.0 tables, `pm_vc_test(method = "auto")`), report failed data sets instead of hiding them,
+  and were smoke-tested with two replications each (`dev/sim-semireg-smoke.md`).
+* 2026-11-29 (found in review-semireg-2 C1): `update.semerMod()` (`R/semireg.R`) refits through `pm_sr_refit()`
+  with the fit's weights, offset and control (before: its own refit without them, logLik -48.2 vs -25.9 on the
+  test data) and expands `.` by `update.formula()`. Snapshots unchanged. Test: `test-semireg-engine.R` (vs direct
+  weighted fits and `lmer()`).
+* 2026-11-29 (the maintainer's outside spline kit, reviewed: its 26 tests run against `lvis`/`pspline2d`):
+  `pm_sm_fixed_terms()` tests the span per column relative to its size (the absolute floor dropped x:w for
+  coordinates of order 1e-5); `pm_sm_build()` stops for a covariate with one value, a block zero on the data or of
+  one column (before: lme4's "grouping factors must have > 1 sampled level"); the fixed-part stop names
+  coordinates far from 0; `pm_psp_construct()` penalties as `Matrix::Diagonal()`. New tests (`test-genstat-grid.R`):
+  off-grid SEs and estimates of a wide basis equal universal kriging to 1e-8; units; the stops. Snapshots
+  unchanged. Not taken: the kit's stops for ordered-factor `by` (mgcv's convention kept) and lvis random curves.
+* 2026-11-29 (block 2 Rule no. 1 review, finding 1): `pm_sr_refit()` (`R/semireg-anova.R`) drops the formula's
+  `offset()` terms when `refit$offset` is stored, since that is the whole offset (lme4's `resp$offset`, TMB's
+  `data.tmb$offset`: call plus formula); before, a fit with `offset(o)` in the formula was refitted with the
+  offset twice (`anova()` smooth LRT 163 on the review data; `update()` logLik -116.6 vs -39.0).
+  `semireg_tmb()` now stores TMB's whole offset also without `offset =`. One helper `pm_drop_offset()`
+  (`R/working.R`, also used by `pm_working_formula()`; keeps parentheses, handles `- 1`). Snapshots unchanged.
+  Test: `test-semireg-engine.R` (nothing dropped = the fit, gaussian and poisson, formula and call offsets; null
+  model = `lmer()`; lm branch; `update()`).
+* 2026-11-29 (block 2 review, finding 2): `update.semerMod()` stops when the new formula changes the response,
+  fixed terms, intercept or offsets (`pm_sr_fixed_key()`, `R/semireg.R`; before, `~ . - z` returned the unchanged
+  model once `.` was expanded) and when no random term would be left (was an lm list). Test:
+  `test-semireg-engine.R`.
+* 2026-11-29 (block 2 review, findings 3 and 8): GLMM default control `glmerControl(optimizer = "bobyqa")` (same
+  optimizer in both stages, glmer's `check.conv.nparmax` 20); derivatives and `checkConv()` gated on theta + beta
+  as `glmer()` (before: gated on theta, so with lmerControl's limit 10 the derivatives were computed and the
+  check returned NULL for e.g. a 4-level `s(x, by = f)` binomial); `glmerControl()` taken: one optimizer per
+  stage, its PIRLS settings (`mkGlmerDevfun(control =)`), `restart_edge`/`boundary.tol` in stage 2 (before: any
+  glmerControl() stopped with "'length = 2' in coercion to 'logical(1)'"); `control` not from lme4's control
+  functions, or glmerControl() for a gaussian fit, stops plainly. Snapshots unchanged. Test:
+  `test-semireg-engine.R`.
+* 2026-11-29 (block 2 review, findings 4 and 9): `pm_sr_conv_advice()` (`R/advice.R`) words `not_converged` per
+  engine: lme4 gradient -> the other optimizer in the fit's own control function (`lmerControl`/`glmerControl`);
+  lme4 "nearly unidentifiable"/"Rescale" -> centre and scale covariates; glmmTMB Hessian not positive definite ->
+  no line when a variance is at zero (`smooth_linear`/`singular_fit` say it), else `glmmTMBControl(optimizer =
+  optim, optArgs = list(method = "BFGS"))`. The repeated "check (convergence: ..." wording is gone. Snapshots
+  unchanged. Test: `test-semireg-engine.R`.
+* 2026-11-29 (block 2 review, finding 5): lvis/pspline2d penalties sparse only while semireg builds its smooths
+  (`pm_psp_state$sparse`, set by `pm_sm_build()`), dense otherwise, so a plain `mgcv::gam(..., bs = "pspline2d")`
+  fits again (it failed with "argument 1 is not a vector" after the sparse change; REML 17.26 / 24.51 as before).
+  Snapshots unchanged. Test: `test-genstat-grid.R`.
+* 2026-11-29 (block 2 review, finding 7): when the smoothing-parameter correction is not available, `semipred()`
+  says why it was wanted (`pm_sp_unc_why()`: "unconditional = TRUE" when asked, "the default for generalized fits"
+  otherwise; `unc` gains `asked`) and says it once, in settings and the `inference_fallback` advice: the message of
+  `pm_sr_uncond()` is dropped. Snapshots unchanged. Test: `test-semipred.R`.
+* 2026-11-29 (block 2 review, finding 6, answered): GLMM default optimizer stays bobyqa (the maintainer's choice:
+  nloptwrap stopped short without a flag on the review's data, 2e-4 in logLik). The reviewer's 4-level binomial
+  took 3.5 s with bobyqa vs 0.9 s; on the timing data now in `dev/benchmarks-ci.R` and `dev/benchmarks.R`
+  (`semireg_gaussian`, `semireg_binomial`: s(x, by = f), 200 rows) bobyqa takes 0.25 s and nloptwrap 0.58 s
+  (6.7e-6 lower logLik), so CI now watches the GLMM fit time.
+* 2026-11-29 (review-semireg-2 block 3, I): `predict.semireg()` (`R/semireg-methods.R`): `type = "link"`,
+  `"response"` (inverse link, delta-method SEs; zero-inflated glmmTMB stops), `"lpmatrix"` (`[X, Z]` with attrs
+  `coef`, `offset`); `se.fit`, `unconditional`, `sm_term`; formula offsets from `newdata`. Fixed part through
+  `pm_grid_basis()` (Kmatrix's basis), smooths through `pm_sm_predict()`; covariance of (beta, u) in one helper
+  `pm_sr_coef_cov()` / `pm_sr_cov_idx()` (`R/semipred.R`), now also used by `pm_semi_design()`. Not offered:
+  `type = "terms"` (a smooth's unpenalised part is in the fixed part, so per-term splits need arbitrary choices;
+  `semipred(sm_term =)` gives a smooth's curve) and conditional predictions with other random effects (`fitted()`).
+  Checks: equal to `semipred()` to 1e-10 (gaussian lme4 and TMB, poisson with the correction), to
+  `mgcv::predict.gam(exclude = "s(g)")` to 1e-4 (REML optimum; 7e-6 observed). Snapshots unchanged. Test:
+  `test-semipred.R`.
+* 2026-11-29 (review-semireg-2 block 3, L): row-wise mixing variance for `bias_adjust` (`R/response-scale.R`):
+  `pm_bias_re_terms()` gives the random-intercept total and, for slopes (any left-hand side whose model matrix
+  matches the term's columns; lme4's "g.1" names handled) and semireg random curves (basis `PredictMat() %*% A`,
+  Sigma = s2 I), each term's Sigma and design function; `pm_bias_rows()` (z-bar' Sigma z-bar of the K rows, z-bar
+  averaged over the reference grid with its weights), `pm_bias_grid()` (grid rows, `average = "response"`),
+  `pm_bias_needs_grid()` (Kmatrix builds the grid only then). `pm_bias_funs()` takes the variance per element
+  (`h(x, v)`); `pm_cov_back(rg =, rows =)` binds it to the curve rows and returns `hv`, `dv`, `v` for differences
+  (`pm_diff_table(va =, vb =)`); semipred passes the rows kept inside `boundary`. Settings: one SD, or one per mean.
+  lme slopes and covariance structures still need `sigma` (`pm_advice_slopes()` now says so only then). Checks:
+  log closed form exp(eta + z' Sigma z/2) to 1e-15 (predictmeans, covariatemeans, contr, glmmTMB, two terms of
+  one group), logit vs `integrate()` 3e-16, Monte Carlo of the fit 7e-4 (2e5 draws), semireg random curves vs
+  lme4's Z Lambda Lambda' Z' 2e-15. Snapshots (predictmeans, covariatemeans, semireg, semipred) unchanged. Tests:
+  `test-bias-adjust.R`, `test-back-transform.R`.
+* 2026-11-29 (review-semireg-2 block 3, M and N, with three points from an outside AI's view of `predict()`):
+  `?semipred`: `unconditional` is the first-order correction J V_theta J' (mgcv adds a second-order term);
+  `band = "simultaneous"` is simultaneous over the predicted points (jointly over all curves; with `contr` over the
+  difference's points), not the continuum; `pm_sim_crit(draws = TRUE)` returns `n` (points with a positive SE),
+  stored as `settings$band_points` (simultaneous only). `?predict.semireg` says how it differs from `semipred()`
+  (one value per row vs grid means), and the zero-inflated stop says "count part" (not "conditional", which reads
+  as conditional on random effects). Test: `predict()` averaged over semipred's grid (factor averaged, covariate at
+  its mean) = semipred's means to 1e-10; band points 15 (3 curves x 5) and 5 (contr). Snapshots: only the new
+  `band_points` setting differs. Deferred: predictions with a group's fitted random effects (`re_form`-like;
+  needs new-level and term rules; cross-validation within observed groups), noted in `dev/review-semireg-2.md`.
+* 2026-11-29 (block 3 Rule no. 1 review, 12 findings): (1) random-slope designs rebuilt from the frame's
+  `predvars` (`pm_bias_lhs()`, `R/response-scale.R`: each frame variable as its column for matching, as its
+  predvars for new rows), so `scale(x)`, `poly(x, 2)`, `ns(x)` slopes use the fit's centring, coefficients and
+  knots (before: NaN for scale() on one grid row, poly 10% off); = hand values to 1e-10. (2) `predict.semireg(type =
+  "response")`: the link decides, not the family (gaussian log of semireg_tmb() gave link values); = semipred.
+  (3) `predictmeans()` of semireg fits: `trans`, `bias_adjust`, `sigma` passed to `pm_semireg_means()` through
+  `pm_cov_back()` (as semipred), `average = "response"` stops (before: all ignored silently, older than the
+  block). (4) advice `bias_ratio` (`pm_advice_bias_ratio()`; predictmeans, covariatemeans, semipred, semireg means)
+  when the SD differs between means: the pairs' ratio is a typical cluster's; help of covariatemeans corrected.
+  (5) `average = "response"` with slopes: `settings$bias_adjust` NA (each grid cell its own SD). (6) help and
+  comments: glmmTMB us/diag/ar1/cs/rr are computed; sigma needed for lme slopes, ou/exp/gau/mat and slope
+  variables not in the fixed part; `pm_advice_slopes()` checks that too (terms carry `vars`). (7) `predict()`: NA
+  in a smooth covariate gives NA (smooths on complete rows). (8) help/stop no longer cite the defunct
+  `predict_info`. (9) curves record the SD (`pm_cov_back()$sd` -> `settings$bias_adjust`). (12) the prediction
+  design is sparse (`lpmatrix` a sparse Matrix; `as.numeric()` of its product). Answered, not changed: (10)
+  poisson/Gamma conditional SEs 3-4.5% below `mgcv::gam(REML)`: predict = semipred to 1e-15, the gap is the
+  fit (Laplace ML of lme4/TMB vs gam's PQL-REML), not the prediction; (11) `pm_bias_re_terms()` runs 2-3 times
+  per call (0.001 s each): left. Also: `dev/snapshot-semipred.R` translated calls only when `semipred()` had
+  `conf.level` (renamed `conf_level` on 2026-11-23), so 15 of its 16 calls recorded errors since then (the
+  semireg snapshot's semipred calls kept checking); fixed, and the pre-block build vs now are equal apart from
+  the new settings (`bias_adjust`, `band_points`). Snapshots predictmeans, covariatemeans, semireg, semipred:
+  equal at tolerance 0 apart from those fields. Tests: `test-bias-adjust.R`, `test-semipred.R`.
+* 2026-11-29 (block 4 of review-semireg-2): design note `dev/review-semireg-bases.md`. J was done in block 1;
+  O is covered by lvis/pspline2d and `id`; K is open. Checks: a rank-deficient user basis = `gam()` with the same
+  basis to 2e-4, and a dependent column changes the penalty (fitted values move by 0.002). Bug found: the fixed-part
+  check names "the constant" for a slope column of a rank-deficient basis (compares with ncol(B), not rank(B)).
+  Proposed: finish J (message, help line, gam reference test), K (requested term recorded), O multi-block user
+  basis only on a use; not proposed: null space as a function, derivative functions.
+* 2026-11-29 (review-semireg-bases step 1, J finished): `pm_user_basis_check()` compares `rank(cbind(1, B))` with
+  `rank(B) + 1` (not `ncol(B) + 1`), so with dependent columns a slope column is named as such, with the remedy
+  `null = "constant"` (before: "the constant", `null = "none"`). `?semireg`: a dependent column changes the penalty
+  (covariance sigma^2 Z Z'). Reference test: a rank-deficient user basis = `mgcv::gam()` with the same basis (fitted
+  values and sigma^2 to 1e-3), and differs from the basis without the column. Snapshots unchanged. Tests:
+  `test-semireg-user.R`.
+* 2026-11-29 (review-semireg-bases step 2, K): `pm_sm_parse()` keeps the tensor term as written (names of
+  `sp$tensors`); `pm_sm_build()` puts it on each t2 smooth (`pm_requested`); `pm_sr_smooth_table()` adds a
+  `requested` column only when a term was fitted as another (te -> t2), and `print()` says "te(x, z, k = 4) was
+  fitted as t2(x,z) (penalties as random effects)". Tables of other fits unchanged (no column), so snapshots
+  equal. Test: `test-semireg-tensor.R`. Step 3 (multi-block user basis) not done (maintainer: no use); the items
+  "not proposed" stay out.
+* 2026-11-29 (block 4 Rule no. 1 review, 7 findings, no wrong numbers): the smooth table keeps one layout; terms
+  fitted as another are in `attr(tidy(fit), "requested")` (requested, fitted call with k/bs/by), printed one
+  line per term (`pm_fitted` on the smooth); span message "a linear function of x[, z]; the constant is not";
+  `?semireg` defines sigma_s^2 B B', says a basis with as many columns as observations is not checked against
+  the fixed part (confounded; null = "none"), and documents the attribute; the gam reference (which shares the
+  package's constructor) gets a direct profile-REML fit as a second reference at 1e-6; design note wording.
+  Snapshots unchanged. Tests: `test-semireg-user.R`, `test-semireg-tensor.R`.
+* 2026-11-29 (review-semireg-2 block 5): design note `dev/review-semireg-joint.md`. Joint rows in `anova.semireg()`
+  for smooths of several blocks (and `joint =` sets), null distribution chosen by simulation among binomial
+  chi-bar-square weights, parametric bootstrap and information-based weights. Speed: on a 20 x 25 pspline2d fit
+  the Satterthwaite df took 4.3 of semipred's 4.6 s (numerical Hessian over the variance parameters), the
+  covariance solves 0.5 s; proposed: the analytic observed information already in `pm_vcov_kr()`, checked against
+  the numerical Hessian first.
+* 2026-11-29 (review-semireg-joint step 1): `anova.semireg(joint = TRUE, joint_method = c("mixture", "bootstrap"),
+  nboot, ncore)`: `pm_sr_joint_sets()` (one set per smooth of several blocks: t2, lvis/pspline2d components, the
+  levels of a by-factor smooth; or a named list) and `pm_sr_joint_tests()` (`R/semireg-anova.R`): LRT against
+  `pm_sr_refit(drop = set)`, p from binomial(k, 1/2) weights of chi2(0..k) or the parametric bootstrap
+  (`pm_vc_boot()` with the set's refit). The statistic equals a direct refit without the set (1e-6). Single-block
+  rows unchanged; the semireg snapshot's printed anova gains the joint rows and a header clause. Information-based
+  weights (the note's third option) only if step 2's simulation needs them. The smooth vignette needs
+  re-precomputing at the end of the block. Tests: `test-semireg-engine.R`, `test-semireg-tensor.R`.
+* 2026-11-29 (review-semireg-joint step 3): exact Hessian of the REML deviance and Jacobian of cov(beta) in
+  (theta, sigma) for lmer REML fits whose random terms have one variance each (`pm_lmer_varpar_exact()`,
+  `R/varpar-exact.R`): every term from A = Z'PZ and b = Z'Py of lme4's own system [X, Z Lambda] (valid at a
+  variance 0), residual terms from PVP = P, the chain rule with the gradient term; used by `pm_lmer_varpar()`
+  (Satterthwaite, varcomp(), heritability(), the smoothing-parameter correction) and `pm_satt_parts()`; other fits
+  keep numDeriv. Equal to numDeriv to 1e-11 (interior) and 1e-6 (variances at 0, where numDeriv is less accurate).
+  On the 20 x 25 pspline2d fit: 3.7 s -> 0.09 s. Snapshots: predictmeans and covariatemeans equal at tolerance 0,
+  semireg and semipred within 1e-6 (Satterthwaite df, correction). Test: `test-varpar-exact.R`.
+* 2026-11-29 (review-semireg-joint step 2): size and power of the joint tests (`dev/sim-semireg-joint.R`; t2,
+  s(x, by = f), pspline2d; gaussian and Poisson; 500 data sets). Binomial mixture, null rejection at 0.05: 0.026,
+  0.022, 0.016 (gaussian), 0.014, 0.004, 0.006 (Poisson; the LRT is 0 in 48-92% of the Poisson data sets: Laplace
+  ML puts the curves at their straight lines, as gam(method = "ML")); power 1.00, 0.85, 0.64 (gaussian), 1.00,
+  0.93, 0.24 (Poisson). Parametric bootstrap (nboot 99) on 100 data sets of t2 and by: size 0.04-0.07, power
+  1.00 and 0.92 where the mixture had 1.00 and 0.87 on the same sets. A mixture p below 0.1-0.2 had a null rate
+  near 0.05 for gaussian fits. Decision: the mixture stays the default (valid, fast, small power loss), the
+  bootstrap on request; information-based weights not added (they would not remove the Poisson shrinkage). New
+  advice `joint_mixture` when a mixture joint p is in (0.05, 0.2] (`pm_advice_joint_mixture()`, `R/advice.R`).
+  Test: `test-semireg-engine.R`.
+* 2026-11-30: tree-improvement article, example 5.2: Table 5.9 by the steps of the book's Genstat program (Table
+  C5.4, supplied by the maintainer): additive-model site effects as start, centred each cycle, `seedlot +
+  seedlot.xbeta` then `site.xalfa + seedlot`, stop at a slope change below 0.001; slopes as fitted, site means
+  s_i + mean(a_j). Genstat's iteration log (99.844933, 0.137336, 0.016859, 0.002328, 0.000272), all 37 slopes and
+  the 6 site means agree; three seedlot means are exactly x.5, rounded the other way by Genstat (shown to one decimal).
+  The earlier version scaled the slopes to average 1 (2.6% below the book's).
+* 2026-11-30 (block 5 Rule no. 1 review): (1) `anova()` of fits with random curves stopped by default (their
+  blocks have no smooth map): such blocks are their own set (`pm_sr_joint_sets()`); by-factor levels containing
+  ":" keep their joint row (exact suffix removed). (2) The exact Hessian formed dense (p+q)^2 inverses: now
+  sparse solves (Henderson's system by `Matrix::Cholesky()`, F from the q x p solve), and used only when lme4's
+  factor L is at least 5% filled or q <= 200, never above q = 5000 (`pm_varpar_exact_limits`): one grouping
+  factor with 2000 levels keeps numDeriv (0.04 s; the exact path 1.9 s), 1000 crossed levels 0.6 s against
+  1.8 s, the 20 x 25 pspline2d 0.09 s against 3.7 s. (3) Residuals from `resp$mu` (na.exclude gave recycling
+  warnings). (4) The advice range is set from the simulated 5% points (gaussian 0.1-0.2, Poisson 0.2-0.6;
+  `pm_advice_joint_mixture(gaussian =)`); the simulation script stores each data set's p-values. (5) The joint
+  reference is a kind (`"drop_set"`) of `pm_vc_pvalues()`, the one place for variance-test references. (7) No
+  deviance function is built on the exact path (`pm_lmer_varpar()`, `pm_satt_parts()`). (8) The joint header
+  line is printed only with joint rows. (9) Failed refits say so in the test column; a reduced model that cannot
+  be simulated is noted (`pm_vc_boot()`). (10) One bootstrap call for all sets. (11) `smooth` help; (12) the
+  exact path checks that Lambda is diagonal with theta per block. Benchmarks: `dev/benchmarks.R` "variance-parameter
+  derivatives". Tests: `test-varpar-exact.R` (fill rule, na.exclude), `test-semireg-engine.R` (random curves,
+  ':' levels, advice by family).
+  Benchmarks (`dev/benchmarks.R`, before block 5 -> now): semipred() on the 20 x 25 pspline2d fit 71.1 -> 4.4 s;
+  varcomp() 1000 crossed levels 1.00 -> 0.20 s, 2000 levels of one factor 0.07 -> 0.055 s (numDeriv kept);
+  Satterthwaite df n = 1200 0.059 -> 0.017 s; the rest unchanged. Snapshots against the step-3 build:
+  predictmeans and covariatemeans equal at tolerance 0, semipred and semireg within 1e-6 (only the anova header
+  text differs).
+* 2026-11-30: `semireg_tmb()` with a `propto()` term (spline + AR1 x AR1 with supplied correlations, the example
+  the maintainer passed on): `pm_sr_satt_ddf_tmb()` gave Inf df because `vcov(full = TRUE)` lists all n(n+1)/2
+  mapped entries of the supplied matrix (11360 rows for 150 plots) and `blockNumTheta` counts them too. Now the
+  variance parameters' block comes from TMB's `cov.fixed` (equal to `vcov(full = TRUE)`'s block on ordinary fits,
+  tested to 1e-8), and `pm_tmb_ntheta()` counts one theta for `propto()` and none for `equalto()` (also the
+  `npar` of variance tests, `R/vc-test.R`). Test: `test-semireg-covstruct.R` (finite df, invariant to the scale
+  of C). Spatial article, section 4: the Slate Hall layout with a simulated response (trend + AR1 x AR1 +
+  nugget): blocks, AR1 x AR1 + nugget, pspline2d trend, pspline2d + AR1 x AR1 by `propto()` with the gls phi;
+  over 100 trials (`dev/sim-spatial-models.R`) errors 0.46 / 0.32 / 0.36 / 0.32, SEDs matching (coverage
+  0.955 / 0.945 / 0.947 / 0.936; the propto fit's SEDs are conditional on the supplied phi). On the real yields
+  the spline + AR1 x AR1 fit has three spline variances near zero and a non-positive-definite Hessian (said in
+  the article).
+* 2026-11-30 (review of 255b32d, 7 findings, and the maintainer's requests): (1) the df of a `propto()` fit come
+  from the free variance parameters (smooth blocks held at their ratios); an indefinite block of them now gives
+  NA (label, advice); the fit's `not_converged` line is carried into `predictmeans()`/`semipred()`
+  (`pm_sr_fit_conv_advice()`). (2) Reference test: `propto()` df = lmerTest's on an lmer with Z L (L = chol(C)'),
+  within 2%. (3) One helper `pm_tmb_psi_vcov()` for the variance parameters and their covariance (df code and
+  `pm_tmb_varcomp()`); `varcomp()` of propto fits works (row "<group>.scale" = exp(theta), VarCorr = exp(theta) C),
+  equalto terms have no row. (4) Variance tests: a propto term one row, kind "drop" (0.5 chi2(0) + 0.5 chi2(1)),
+  no few-levels note; equalto none. (5) Base `chol()` before `pm_chol_lower()`. (6) The reference scale of the
+  boundary rule uses terms with estimated variances only. (7) Article: Monte Carlo SEs and the share of
+  non-positive-definite propto fits (5 of 99). Found on the way: `varcomp(fit$semer, test = TRUE)` of a
+  `semireg_tmb()` fit refitted from its doFit = FALSE call (another model): it stops with a pointer.
+  `lme` with `pdBlocked` (Kenward-Roger, se_ranef): `formula(reStruct)` joins the blocks into ~ a + b - 1, whose
+  model matrix has 59 columns for 60 effects; the design is now built per block (`pm_nlme_re_design()`), and
+  `pm_basis.default()` passes only the fixed part's contrasts. Test: `test-satt-nlme.R` (= lmer KR). `plot()` for
+  pm_curves results (`test-autoplot-curves.R`). Spatial article: section 3 after Williams (VSNi blog, 2026-11-04):
+  blocking first (replicates fixed, rows and columns within replicates random), then AR1 x AR1, SpATS, LVIS,
+  thin-plate, with and without blocks, AIC on a common fixed part (variety [+ rep] + row * col; REML likelihoods
+  comparable), the best model's surface by plot() and autoplot(type = "3d"). Genstat program
+  `dev/genstat/spatial-slatehall.gen` (VCOMPONENTS/TENSORSPLINE as earlier runs; V2DSPLINE/VAROWCOLUMN to check).
+* 2026-11-30: Genstat 24 run of `dev/genstat/spatial-slatehall.gen` (after three syntax fixes: quotes in a
+  caption, VAROWCOLUMNDESIGN's name, V2DSPLINE's options DIFFORDER/DEGREE/BASIS from its KB page, VDISPLAY's
+  PRINT). Against predictmeans, REML deviance and mean SED of the 300 variety differences (unadjusted): equal to
+  0.01 and 1e-4 for the blocks (with and without), AR1 x AR1 + nugget without blocks, SpATS (`center = FALSE`,
+  TENSORSPLINE 14 x 9) and LVIS (V2DSPLINE DIFFORDER=1, DEGREE=1) with and without blocks. AR1 x AR1 with blocks:
+  460.98 against 460.76 (Genstat's replicates.fieldcolumn variance -0.062; lme bounds it at 0). Thin-plate:
+  different bases (mgcv rank 30, Genstat's full THINPLATE). VAROWCOLUMNDESIGN (AR1 structures, no surfaces) chose
+  AR1 x AR1 + measurement error and dropped replicates. Test `test-genstat-spatial.R`; the article's Checks table.
+* 2026-11-30 (CI, PR #59): `test-semireg-user.R` checked that a user basis with a dependent column changes the fit
+  by a fixed threshold (fitted values > 1e-3 apart); on macOS the gap was 0.00079 (here 0.00219). Now each fit is
+  checked against its own direct REML fit (1e-6) and the two direct fits must differ (exact, 0.00219), so the
+  test no longer depends on where an optimiser stops.
+* 2026-11-30 (review-classes-2, Step A): A1 (one coefficient reader) and A4 (`pm_df_rule()`) were already done. A-a:
+  `pm_varcomp_fit()`'s class ladder (12 branches) is now the internal generic `pm_vc_by_class()` with one method per
+  class; `?varcomp` and the shared checks (profile intervals, information) are unchanged. Snapshots diag and semireg
+  identical at tolerance 0; tests varcomp, vc-test, model-classes pass.
+* 2026-11-30 (Step A-b): `pm_r2_piepho()`'s class branches (9) moved into the internal generic
+  `pm_r2_mixed_parts()` (methods merMod and glmmTMB; X, beta, covB, Z, random terms, Lambda, residual weights, and
+  glmmTMB's working variance); the R2 arithmetic is unchanged. Snapshot diag identical at tolerance 0; R2_model() of
+  glmmTMB Poisson, nbinom2, 0/1 binomial, weighted gaussian and glmer Poisson identical at tolerance 0.
+* 2026-11-30 (Step A-c): `permmodels()`'s class rules as two internal generics: `pm_perm_statistic()` (the statistic
+  of the raw scheme: glm LR/Wald/F, gls/lme Chisq) and `pm_perm_raw_check()` (aovlist refused; glmer/glmmTMB need
+  Freedman-Lane), the aovlist message once instead of twice. Snapshot perm identical at tolerance 0; permutation
+  tests pass.
+* 2026-11-30 (Step A-d): `pm_resid_data()` is an internal generic (methods: polr, clm, clmm, multinom, vglm refuse
+  class responses; aovlist by strata; default), and the residual type and x axis come from `pm_resid_kind()`
+  (glm, glmerMod, glmmTMB, lme/gls, default). Snapshot diag identical at tolerance 0; residplot, pm_check,
+  model-classes, ordinal and categorical tests pass.
+* 2026-11-30 (Step A-e): `pm_coef_table()` (boot-parts) and the parametric bootstrap parts of the variance tests
+  (`pm_vc_boot_parts_fit()`: merMod, glmmTMB, pm_lm_reml, glm; `pm_vc_boot_parts()` only unwraps semireg fits) are
+  internal generics. Snapshots perm and semireg identical at tolerance 0; vc-test (bootstrap), bootmodels, permutation,
+  semireg-engine and model-classes tests pass.
+* 2026-11-30 (Step A7): the internal generics that hold class code are listed in the header of `R/adapter.R`;
+  `?pm_coef` ("What a new class gets") points to them. Step A ends: `inherits()` calls 323 -> 290, the remaining
+  ladders 3-6 branches each. No change in output (six snapshots identical at tolerance 0 through A-a to A-e).
+* 2026-11-30 (Step A Rule no. 1 review, 6 findings, all fixed): (1) `R2_model()` (piepho) of 0/1 binomial
+  lmer/glmer/glmmTMB fits with a link without a fixed latent variance (cauchit, log): the binary weight was NULL, so
+  the residual variance 0 and R2 100% (pre-existing); now the working variance, as `pm_r2_resvar()` did for glm
+  (cauchit glmer: 100% -> 8.6%). (2) One rule `pm_r2_latent_var()` (pi^2/3, 1, pi^2/6 or NULL) for piepho (mixed and
+  other classes) and nakagawa. (3) `?pm_coef` says the class generics are internal and that anova(), pm_check() and
+  some option checks still decide by class; the map in R/adapter.R adds `pm_freq_w()` and lists those. (4)
+  `pm_perm_check(model, method)`: aovlist refused for both schemes, glmer/glmmTMB for raw only (no caller guard);
+  the default "why" text is NULL. (5) `test-class-refusals.R`: the moved refusals and the cauchit R2. (6) One
+  `pm_quiet()` for the 11 local copies. Snapshots perm, diag, semireg identical at tolerance 0.
+* 2026-11-30 (Step B): classes without an adapter through emmeans or marginaleffects (`R/foreign.R`).
+  `pm_means_model()` passes every model through `pm_foreign()`; the source is chosen once (`pm_fb_source()`):
+  native (`pm_native_classes`, or the user's own `pm_*` methods), emmeans (an `emm_basis` method found as emmeans
+  finds it), default (`coef()`/`vcov()` agree in size; as before), marginaleffects. The wrapped model keeps its
+  class with "pm_foreign" appended and the parts in `attr(, "pm_foreign")`. Level 2: `emm_basis()` rows for
+  predictmeans' grid (xlev of the fit), coefficients, covariance, per-row df (`pm_df()`; zero rows Inf), link from
+  `misc$tran`, scale name `misc$inv.lbl` (coxph "hazard"); betareg `mode = "link"`; a basis whose columns or
+  coefficients change with the grid (response-scale pseudo bases) or with posterior draws stops. Level 3: exact
+  Jacobian of `get_predict(type = "link")` by central differences, refused unless the second differences vanish and
+  the predictions equal X b (no offset). df label from `pm_df()`'s attribute (`pm_inference()`: "emmeans" or
+  "asymptotic (z)"); `settings$source`; advice `foreign_basis`. Checked against emmeans to 1e-6 (betareg link and
+  response scale, rq, survreg, coxph, mmrm incl. Satterthwaite df of means and pairs); level 3 = level 2 to 1e-13
+  on betareg and rq. Before: betareg, rq, survreg stopped; mmrm ran with normal df (Inf) instead of mmrm's.
+  `test-foreign.R`; the made-up class of `test-model-classes.R` had a `vcov()` that failed (5 names for 6 rows),
+  fixed. Not linked to the fallback: `predictmeans(lm(y ~ factor(x)), "factor(x)")` stops ("undefined columns",
+  `pm_estimate()` tables), open.
+* 2026-11-30 (Step B Rule no. 1 review, 15 findings):
+  - (1) emmeans' df functions get the estimable columns only, as emmeans calls them (mmrm with an empty cell stopped);
+  - (2) the joint F df from the class's own rule for several rows when it has one (mmrm: `df_md()`, through
+    `pm_df(joint = TRUE)` in `pm_inference()`), else the smallest;
+  - (3) offsets are left out (0) as for every class, and the advice says so;
+  - (4, 11) back-transformed values of a foreign class are named by emmeans' scale or "inverse link of the linear
+    predictor", relative to the baseline without an intercept, never mean/median (so no bias_adjust advice);
+  - (5) `bias_adjust` without `sigma` stops for these classes, and a non-finite variance stops anywhere;
+  - (6) an unknown link name falls back to `insight::link_inverse()`, else the advice gives the link scale;
+  - (7) `df_method = "residual"` replaces a `pm_df()` method;
+  - (8) the df label says how the df are made ("Satterthwaite (mmrm, through emmeans)", "emmeans (one df for all
+    rows)", "emmeans (per row)", "asymptotic (z)");
+  - (9) a basis with more rows than the grid (`rqs`) stops;
+  - (10) an S4 class takes the default methods when they work, else stops;
+  - (12) docs: section title, Bayesian classes named, offsets;
+  - (13) `settings$source` in contrastmeans, covariatemeans/semipred (`pm_curve_settings()`), pm_slopes and semireg
+    means; `?advice` row lists pm_slopes;
+  - (14) emmeans errors are wrapped in one message;
+  - (15) the mmrm test is skipped on CRAN.
+
+  `test-foreign.R` gains cases (1), (2), (3), (4), (5), (7) and (9). The six snapshots are identical without
+  `settings$source`.
+* 2026-11-30 (Step B article): `vignettes/articles/other-classes.Rmd` (pkgdown only): how the source is chosen;
+  betareg (= emmeans, response scale, plot); mmrm (within-visit pairs with Satterthwaite df, joint test with
+  `df_md()`, Kenward-Roger fit); survreg/coxph labels; refusals (rqs); own adapter. Rendered with the branch build
+  without chunk errors; listed in `_pkgdown.yml`.
+* 2026-11-30 (Step C): native adapters for mmrm and betareg (`R/adapter-mmrm-betareg.R`), both on
+  `pm_native_classes`.
+  - mmrm: coefficients (`complete = TRUE`), `vcov()` (mmrm's adjusted one for Kenward-Roger), contrasts of
+    `x_matrix`; `pm_df.mmrm()`: `df_1d()` per row, `df_md()` for joint tests with its F (`pm_inference()` takes
+    `attr(, "stat")`); `pm_df_rule.mmrm()` warns on another df method. Label "Satterthwaite (mmrm)",
+    "Kenward-Roger (mmrm, vcov = "...")".
+  - SAS PROC MIXED (`proc-mixed-reference.csv.gz` runs 12/16, `proc-mixed-ar1.csv.gz`): Satterthwaite 77/77
+    (UN) and 118/118 (AR(1), 5 missing); `vcov = "Kenward-Roger-Linear"` = DDFM=KR (UN) and KR(FIRSTORDER) (AR(1)),
+    all values. mmrm's default KR covariance differs (UN mean SE 0.678 vs SAS 0.690, below the unadjusted):
+    advice `mmrm_kr_parametrisation`.
+  - betareg: mean model, its link, z (`pm_df_rule.betareg()`); with `| temp` = emmeans to 1e-13. glm.nb = emmeans
+    (crossed model; nested models differ by the documented weighting rule).
+  - `pm_df()` methods now apply for any `df_method` but "residual" (so a fit's own method named explicitly is kept).
+  - `pm_foreign(m, source)` forced on a native class prepends "pm_foreign" (fallback checks in `test-foreign.R`).
+  - Article renamed "Other model classes: mmrm, betareg, emmeans and marginaleffects" (rq as the emmeans example).
+  - `test-mmrm-betareg.R`.
+* 2026-11-30 (Step C Rule no. 1 review, 7 findings, all fixed):
+  - (1) mmrm with `df_method = "residual"` gave z tests labelled "residual" (mmrm has no `df.residual()`); now the
+    fit's own df (`pm_df_rule.mmrm()` returns `own = TRUE`, used by `pm_inference()`);
+  - (2) `bias_adjust` on link-scale models without random effects (glm, betareg) stops, since the inverse link
+    already is the mean (before: `sigma` applied and labelled "bias adjusted");
+  - (3) advice `mmrm_kr_parametrisation` only when mmrm's covariance gives the SEs (not with a user `vcov`;
+    `pm_advice_common(vcov = )`);
+  - (4) `pm_df_rule.mmrm()` compares methods case-insensitively; methods mmrm does not offer say "not available";
+  - (5) the advice text is one line;
+  - (6) test file named right in comments;
+  - (7) the fallback is not forced on S4 classes.
+
+  Tests in `test-mmrm-betareg.R`, `test-foreign.R`.
+* 2026-11-30 (spatial article review):
+  - `residvariogram()` draws its plot, so the article's extra `autoplot()` calls drew each variogram twice; now one
+    call each, with `autoplot(v)` / `type = "surface"` named in the text.
+  - Section 4 and `dev/sim-spatial-models.R` simulate with phi_row 0.84, phi_col 0.9 (maintainer). 100 trials,
+    all fitted:
+    - blocks 0.364 / 0.378 / 0.959;
+    - AR1 x AR1 0.186 / 0.184 / 0.946;
+    - pspline2d 0.198 / 0.196 / 0.946;
+    - pspline2d + AR1 x AR1 (propto) 0.188 / 0.182 / 0.941, 96 positive-definite Hessians.
+  - The first run lost 4 data sets to a bug: `pm_sr_satt_ddf_tmb()` failed in `eigen()` when glmmTMB's covariance
+    had NaN (Hessian not positive definite); now NA df (z, labelled), test in `test-semireg-covstruct.R`. The
+    script guards each `predictmeans()` and counts fits with limits.
+  - Wording of sections 1-4 made more logical: a roadmap; fitted phi quoted; block SED 1.08 as in the table. Every
+    quoted number was checked against a render.
+* 2026-11-30 (Step C2, survival models): native adapters `R/adapter-survival.R`.
+  - coxph: design without intercept and without strata/frailty/cluster/tt terms (`pm_fixed_terms.coxph()`, now used
+    by `pm_model_info()`); vcov the robust one with `cluster =`.
+  - coxme: fixef/vcov; its `model.frame()` has no rows, so `pm_recover_data()` ignores an empty frame.
+  - survreg: vcov without Log(scale); exp back-transformation for log-time distributions.
+  - All three: z tests (`pm_df_rule_z()`); `pm_scale_name()` names the back-transformed scale (and the fallback's
+    label now goes through it); advice `survival_model` (robust: population-averaged; frailty/coxme: conditional);
+    no bias_adjust advice, and bias_adjust stops with the scale's name.
+  - SAS PHREG/LIFEREG run 2026-11-30 (`dev/sas/survival-results-2026-11-30.pdf`): every printed digit equal for
+    Efron, Breslow, strata, robust, Weibull, log-normal and exponential (contrasts with ecog 3, one patient: within
+    1.5e-4 relative, SAS stops at GCONV 1e-8 on a flat likelihood); gamma frailty equal at SAS's variance,
+    log-normal frailty estimates equal and SEs within 0.1% (REML-based in SAS; frailty variances themselves differ
+    by engine).
+  - `test-survival.R`; coxme in Suggests. `test-foreign.R` forces the fallback on survreg/coxph.
+  - Plots planned (P1-P4 in `dev/review-classes-2.md`).
+* 2026-11-30 (Step C2 plots, P1-P4):
+  - P1 `autoplot(type = "pairs")` (`pm_pairs_plot()`, `R/autoplot.R`): forest plot of the pairs table, simultaneous
+    limits when adjusted, ratios on a log axis; `pm_ratio_kind()` adds `hazard.ratio` (coxph, coxme) and
+    `time.ratio` (survreg) columns. Hazard ratios equal SAS (0 vs 1 0.664, 0 vs 2 0.401).
+  - P2 `survmeans()` (`R/survmeans.R`): S(t) per level at a stated covariate pattern (other factors from `at`,
+    default first level with a message; covariates at means): coxph through `survfit()`, survreg analytic with
+    the delta method; medians with limits. Checked: survreg medians and SEs = `predict(type = "quantile")` to 1e-13,
+    S(t) = `psurvreg()`, delta SE = numerical gradient to 1e-11, Cox medians = `survfit()`. No averaging over other
+    factors (curve covariances are not available, so the limits would be approximate). `autoplot()` with panels
+    for a second factor.
+  - P3 `R/diag-survival.R`: residplot of coxph (deviance residuals vs lp; scaled Schoenfeld vs time per
+    coefficient) and survreg (deviance; Cox-Snell plot, residuals = -log S checked against `psurvreg()`);
+    `pm_check()` of survival fits: outliers, PH tests = `cox.zph()` table, Distribution info for survreg; the
+    normal-model checks are no longer run on them (before: Shapiro-Wilk on Cox residuals).
+  - P4 article: hazard-ratio forest plot, survival curves and medians, PH check.
+  - Tests in `test-survival.R` (74 expectations).
+* 2026-11-30 (Step C2, Rule no. 1 review, 14 findings fixed):
+  - Cox means were relative to "covariates at 0, first levels", so they changed with the coding of the factors.
+    The design is now centred at the column means of the fit's design over the data (`pm_surv_centre()`; coxph
+    stores 0 for 0/1 columns in `$means`, so the model matrix is used; coxme keeps the true means). Means equal for
+    treatment, relevelled and sum coding (`test-survival.R`); hazard ratios unchanged (SAS checks still pass).
+  - Terms with coefficients outside the fixed design (`tt()`, `pspline()`, `ridge()`, interactions with `strata()`,
+    `frailty(sparse = FALSE)`) stop naming them (`pm_surv_supported()`); `frailty.gaussian()`/`frailty.t()` are
+    taken as frailties (`pm_surv_frailty_rows()`); strata/frailty/cluster variables from one helper
+    (`pm_surv_special_vars()`).
+  - `survmeans()`: stratified Cox models give one curve per row with its stratum's baseline (= `survfit()`), values
+    past the last follow-up time are NA (were carried forward), unknown names in `at` stop, stratified survreg
+    (a scale per stratum) stops; help on the default times corrected.
+  - Labels: survival axes and titles name the quantity (`pm_surv_axis()`); `trans = exp` on coxph gives
+    `hazard.ratio` columns; gaussian/logistic survreg have no survival-time name and no ratios.
+  - Advice: robust SEs without a cluster, `cluster()` in the formula, robust survreg; no invalid `cluster =` code
+    for nested coxme terms.
+  - Diagnostics: rows dropped by `na.exclude` left out, Cox-Snell Nelson-Aalen weighted and skipped for a scale per
+    stratum, Schoenfeld panels per term for frailty fits.
+  - `autoplot(type = "pairs")`: limits taken after the `atvar` filter; more than 100 pairs stop.
+  - Shared helpers: `pm_check_row()`, `pm_check_finish()`, `pm_id_count()`; `pm_df_rule.betareg()` calls
+    `pm_df_rule_z()`.
+  - Regression from the C2 work: `pm_recover_data()` used the survival fixed terms for every class, dropping the
+    `predvars` of `poly()`; only survival fits use them now (test in `test-adapter.R`).
+* 2026-12-01 (Step D, conformance matrix): `tests/testthat/helper-conformance.R` defines 27 classes (the 13 of
+  before plus glm.nb, semireg, polr, clm, clmm, multinom, vglm, mmrm, betareg, coxph, coxph with frailty, coxme,
+  survreg, rq), 15 functions and the refusals with their messages; `test-model-classes.R` runs the matrix (572
+  expectations) and compares means, SEs, differences with emmeans for 21 classes (1e-6; mixed 2%; Cox pairs only).
+  Table for the other-classes article from `dev/conformance-matrix.R`. Fixed: `pm_get_data()` of S4 fits whose
+  `model.frame()` fails (VGAM without VGAM attached; `pm_s4_na_action()`), `covariatemeans()` of coxme (empty model
+  frame), `permmodels()` of an unsupported class names the classes it handles (`pm_perm_auto_method()`).
+* 2026-12-01 (Bayesian fits, dev/review-bayes.md D1-D6; the maintainer asked for all steps and plots; decisions of
+  section 5 taken as proposed): `R/bayes.R`. brmsfit and stanreg are wrapped by `pm_bayes_wrap()` (fixed part of
+  the mean, data, coefficient draws named as the design, link; stanreg inherits lm/lmerMod and never reaches their
+  code); `pm_inference()` has a posterior branch (`pm_inference_posterior()`: posterior mean and covariance, no df);
+  `predictmeans()` and `contrastmeans()` build their tables from the draws (`pm_bayes_means()`,
+  `pm_bayes_contrasts()`): median, posterior.sd, equal-tailed limits, pd; back-transformation per draw;
+  `bias_adjust` per draw (`pm_bayes_popmean()`: Gauss-Hermite 31/61, `pm_normal_mean()` where they differ);
+  simultaneous bands (`pm_bayes_band()`, Besag et al. 1995) and letters only with `adj`; `p.rope` with
+  `equivalence`; empty cells compared on common cells (`pm_common_rows()`); `autoplot()` types means, pairs, draws.
+  D4: `varcomp()` (names as frequentist) and Nakagawa `R2_model()` per draw. D5: `pm_check()` (Rhat, bulk/tail ESS,
+  divergences), `residplot()` (trace, density by chain), advice ids posterior_not_converged and
+  posterior_few_draws, `pm_draws()` exported, article `bayesian`, stanreg in the class matrix. D6: brms weibull,
+  lognormal, exponential: time ratios, hazard ratios exp(-k d) per draw, `survmeans()` per draw (conditional or
+  `marginal = TRUE`). Other front ends stop (`pm_bayes_refuse()`). References: emmeans' draws (1e-12), bayestestR
+  eti/p_direction/rope (exact), integrate() per draw, brms VarCorr(), survreg() and lm() as checks of sense
+  (`test-bayes.R`; fixtures `tests/testthat/_data/brms-*.rds` from `dev/bayes/make-test-fits.R`).
+* 2026-12-01 (the maintainer: an article for survival analysis, in the style of the spatial article):
+  `vignettes/articles/survival.Rmd`, the lung study from data to checks, results, plots and random effects (frailty,
+  coxme, brms), with a Checks table against the SAS run of 2026-11-30 (largest differences per run; values from
+  `dev/sas/survival-results-2026-11-30.pdf`, tested in `test-survival.R`). The survival section of the
+  other-classes article is shortened to a pointer.
+* 2026-12-01 (Rule no. 1 review of Step D and the Bayesian block, 15 findings, all fixed; `test-bayes.R` has a case
+  for each):
+  - rstanarm nested random effects (`g2:g1`) were split at the first colon, so `bias_adjust` and R2 used one variance
+    of two, and `varcomp()` named them as covariances: one parser of the random-effect draws, `pm_bayes_re()`, groups
+    matched by name; names equal `varcomp()` of glmer.
+  - rstanarm fits used every data row (also rows with a missing response or outside `subset`): the rows of the fit.
+  - `scale()`, `poly()`, `ns()` were recomputed on the grid: terms with the fit's `predvars` (rstanarm: from all
+    rows, as lm; brms: the rows used); R2 builds its design from the data rows.
+  - Weibull pair plots showed time ratios labelled "hazard ratio": the plotted ratio names the axis.
+  - brms families whose mu is not the mean (zero-inflated, hurdle, shifted, cox, ...) were not refused: allow-list
+    `pm_bayes_brms_families`; non-linear formulas (`btnl`), modelled distributional parameters (their coefficients
+    left out of the mean), `0 + Intercept` give clear stops.
+  - A transformed response (`log(y) ~`) was not seen: the response is kept in the formula, so it is detected and
+    back-transformed, labelled as the median of the original scale.
+  - Log-normal was always survival: survival only with `cens()`; `bias_adjust` gives exp(mu + sigma^2/2 + ...)
+    per draw for log-normal and the mean over the random effects for Weibull/exponential; ratios only on the exp
+    scale (`pm_bayes_ratio_kind()`).
+  - `pm_bayes_popmean()` took 23 s for wide random effects: Gauss-Hermite 31/61, then the trapezoid rule in z
+    (steps 0.02/0.01, exponential convergence), vectorised; 1.3 s, exact to 1e-15.
+  - `?pm_draws` example used an internal function: `pm_draws.brmsfit()`, `pm_draws.stanreg()`.
+  - `permlmer()` and `df_term()` refuse Bayesian fits clearly; advice on R2 and survmeans results; tail ESS in the
+    advice; parameters read by name (`pm_bayes_par()`), not every random effect; S(t) written once.
+  - R CMD check: the aovlist message of `permmodels()` restored (Step D's refusal came first), `stats::nobs`,
+    `what` documented.
+* 2026-12-01 (the maintainer: document the limits that remain): `?pm_draws` gains the sections "What is done for
+  Bayesian fits", "What is not done" and "Accuracy and checks" (no outside reference for Nakagawa's R2 per draw
+  and the brms survival quantities; a SAS BAYES run would be one); `?R2_model`, `?varcomp` and `?survmeans` say what
+  they do for Bayesian fits; Limits sections in the bayesian and survival articles; open items in
+  dev/review-bayes.md section 5. While documenting, `survmeans(marginal = TRUE)` moved from a fixed 61-node
+  Gauss-Hermite rule (no accuracy check, poor for wide random effects) to the checked quadrature of
+  `pm_bayes_popmean()`, which now takes functions of the cell (each draw's shape and log time).
+* 2026-12-01 (next open item of the Bayesian note): `covariatemeans()` and `pm_slopes()` of Bayesian fits
+  (`pm_bayes_curves()`, `pm_bayes_curve_diff()`, `pm_bayes_slopes()`): each point, difference and slope from the
+  draws; simultaneous Besag band over the covariate with `band = "simultaneous"`; back-transformation per draw
+  (`pm_bayes_trans_opt()`, the rule of pm_setup()); equal to emmeans' and emtrends' draws (`test-bayes.R`).
+  The curve-difference plot accepts a table without SEs and df; curve titles say "credible interval"; axis labels
+  name the quantity whose posterior median is shown.
+* 2026-12-01 (the maintainer: the four open items of the Bayesian note):
+  - E1: `pm_joint()` and `contrastmeans(joint = TRUE)` of Bayesian fits give the posterior region through 0
+    (`pm_bayes_joint()`: d2, the Mahalanobis distance of 0, and p.contour, Box and Tiao's contour probability); by
+    hand, and near the F test with a flat prior and n = 600.
+  - E2: brms `cox()` (hazard ratios; design centred as coxph), `cumulative()` (latent means, odds ratios of a higher
+    class; `mean_type = "prob"` / `"mean_class"` per draw, also averaged over the random effects with bias_adjust),
+    zero-inflated (poisson, negbinomial, binomial, beta) and hurdle (poisson, negbinomial, lognormal, gamma) families
+    (conditional means of mu; `mean_type = "overall"` per draw, ratios of overall means). Overall means and class
+    probabilities equal brms' `posterior_epred()`; cox() hazard ratios near coxph(). Fixtures
+    `tests/testthat/_data/brms-{zero_inflated,hurdle,cox,cumulative}.rds`.
+  - E3: random slopes in bias_adjust, R2 (Johnson 2014) and marginal survival curves: `pm_bayes_zvar()`, z' Sigma z
+    per draw and row; checked by hand (exp(eta + s2/2)) and against lmer's R2 with slopes.
+  - E4: Nakagawa's R2 per draw equals `performance::r2_nakagawa()` of glmmTMB held at the draw (gaussian with random
+    slopes, Bernoulli; an aggregated binomial differs by definition: performance's observation-level variance against
+    the latent pi^2/3). Survival: `dev/sas/survival-bayes.sas` (LIFEREG and PHREG BAYES, PROC MCMC Weibull frailty,
+    SAS-computed summaries of the same draws) written, to be run by the maintainer.
+* 2026-12-01 (E6-E9): brms `sratio()`, `cratio()`, `acat()` (logit) class probabilities per draw (= posterior_epred
+  exactly); overall means with zi / hu modelled by predictors (`pm_bayes_zi_part()`: the part's linear predictor at the
+  means' grid cells, averaged with W; its variables not in the mean averaged over their levels equally; = hand
+  computation); survival curves of brms `cox()` fits (`pm_bayes_cox_base()`: I-spline of brms' baseline basis times
+  the sbhaz draws; the construction reproduces brms' log_lik() to 2e-15; near survfit(); NA beyond the boundary knot;
+  medians with draws beyond reported with their share, column `beyond`); MCMCglmm through its Sol draws (data given or
+  stored, gaussian/poisson/categorical, random intercepts, units variance in bias_adjust; = emmeans' draws).
+* 2026-12-01 (E5, Rule no. 1 review of E1-E4, 15 findings): overall means of zero-inflated / hurdle fits are now
+  computed at every cell of the reference grid with the family's inverse link (was exp / plogis whatever the link)
+  and averaged over the cells with the means' weights on the response scale (was: the link-scale mean put through the
+  formula), so they equal brms' posterior_epred() averaged over the other factors (new fixtures brms-zip-softplus.rds,
+  softplus link, and brms-hurdle-nb.rds, both y ~ A + B + (1 | g); to 1e-10); a modelled zi / hu is averaged as a
+  probability over the variables the mean lacks. Ordinal latent means are x'b - mean(thresholds), as clm and emmeans
+  (differences unchanged; probabilities from x'b). p.contour = (b + 1) / (S + 1) with its smallest value printed; the
+  test against lm's F p-value is within 3 Monte Carlo SEs. Random effects of distributional parameters (sigma, zi)
+  are left out of the mean's variance (kept in varcomp()); cox() random slopes use the uncentred variable. Clear stops:
+  modelled disc (checked before the draws are read), modelled shape / sigma of a hurdle negbinomial / lognormal with
+  mean_type = "overall", grouped thresholds; class labels from the factor's levels or 1..K. Labels: overall pairs
+  (estimate: linear predictor of mu; ratio: overall means), conditional zi / hu means with bias_adjust, "(random
+  effects at zero)" only with random effects; settings$bias_adjust. tidy(what = "probs"), tidy(what = "joint");
+  contrastmeans(joint =) documented for Bayesian fits. One check for missing random effects (pm_bayes_zvar(need =)).
+  dev/sas/survival-bayes.sas: percentiles by PROC UNIVARIATE (PROC MEANS has no 2.5 / 97.5), notes on the percentile
+  definition (SAS default = R type 2) and the intercept (SAS log scale vs brms log mean), header and comment fixed.
+  The maintainer's re-run of dev/sas/pm-reference-ar1.sas (15 CSV files) equals the stored reference exactly.
+* 2026-12-01 (Rule no. 1 review of E5-E9, 12 findings): overall means of zero-inflated / hurdle fits: the pairs are
+  the log ratios of the overall means (was: differences of the mu part, so pd, bands and letters judged mu next to
+  overall means; autoplot drew exp of the mu difference as "ratio"), on the cells both means have when cells are
+  empty (pm_bayes_overall_pairs(), from the comparison weights pm_common_rows()$W, new in R/empty-cells.R);
+  bias_adjust integrates the random effects of zi / hu as well (pm_bayes_re(part =); stop when mu and zi effects are
+  correlated); new fixture brms-zi-re.rds (= hand integration; a/c ratio on the common cell = by hand). MCMCglmm:
+  categorical fits (stored as "multinomial") accepted with two classes (= emmeans' draws), means at units = 0
+  labelled as not the mean, pm_draws.MCMCglmm(), grouping factors with a dot. Fixture brms-zip-sqrt.rds replaced by
+  brms-zip-softplus.rds (the sqrt link left the sign of each cell's eta unidentified: Rhat 1.8; the test now checks
+  Rhat). cox(): log_lik() reference test (censored rows, 1e-10); NA below the spline's lower boundary. Class
+  probabilities labelled "at each mean's latent predictor (factors not in the mean averaged on the latent scale, as
+  for clm)" (maintainer's question: average the probabilities over the cells instead?). zero_inflated_binomial
+  overall means labelled per trial. E4: the maintainer's SAS run of dev/sas/survival-bayes.sas (LIFEREG, PHREG, MCMC
+  with BAYES) agrees with predictmeans on the brms fits: log time ratios within 0.005, hazard ratios within 1.1%,
+  frailty-model S(t), marginal S(t) and medians within 4.5% (PROC MCMC intercept ESS 14); test-bayes.R.
+* 2026-12-01 (the maintainer: class probabilities averaged over the cells): `mean_type = "prob"` and `"mean_class"`
+  of polr, clm, clmm and parallel vglm fits (`pm_ord_class()`, `R/ordinal.R`) and of brms ordinal fits
+  (`pm_bayes_probs()`) average each reference-grid cell's probabilities (and their gradients) with the means' weights,
+  replacing D2's average of the latent predictor; = emmeans' mode = "prob" / "mean.class" over contact (estimates and
+  SEs to 1e-6, polr/clm/clm-probit) and = posterior_epred() averaged over contact; clmm population averages per cell
+  (= integrate()). The latent means are unchanged. Kmatrix builds the grid for these mean types.
+* 2026-12-01 (handover; the maintainer moves to another AI): HANDOVER.md rewritten for the state at a9e014b
+  (branch, commits not yet in a PR, open steps in order, the Bayesian block's map, lessons); AGENTS.md made
+  assistant-neutral (the Rule no. 1 review checklist `.claude/agents/rule1-reviewer.md` followed by hand).

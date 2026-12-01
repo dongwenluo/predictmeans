@@ -1,5 +1,12 @@
 # SAS reference output for df methods
 
+`survival.sas` (to be run; Step C2): PROC PHREG (Efron, Breslow, strata, robust SEs by institution, gamma and
+log-normal shared frailty) and PROC LIFEREG (Weibull, log-normal, exponential) on the lung data (`lung.txt`, inlined): LS-means of ph.ecog, differences, hazard ratios, parameter
+estimates and covariance, for native `coxph`/`survreg` adapters. Run 2026-11-30 (SAS OnDemand): PHREG writes no
+LS-means table (no intercept); the first version of the program then exported a stale LIFEREG table as
+`phreg_robust_lsmeans.csv` and `phreg_frailty_*_lsmeans.csv` (ignore them); the program now asks PHREG for differences
+and hazard ratios only.
+
 
 `Omega.sas` and `Tables 5 & 6 foot_mv in one go.sas`: Piepho's own %omega macro and Table 5/6 program (full model only), for reference.
 `piepho-table6.sas` (run 2026-11-23, `piepho-table6-results.csv`): Piepho (2023)
@@ -18,6 +25,9 @@ inline). At SAS's variance estimates (Block 284.80, Block:Variety 110.97, residu
 `se_ranef(type = "prediction")` equals Std Err Pred for all 23 levels to 1e-4 (SAS's 4
 decimals), and the BLUPs to 2e-4. At lme4's own REML fit (284.96, 110.97, 171.53) the SEs
 agree to 1.7e-4 relative. Test: `test-se-ranef.R`.
+`type1-exam8.2.sas` (runs 1-3 2026-11-25, `type1-exam8.2-sas-output.pdf`; test in `test-tree-examples.R`): Type 1 tests of the Exam 8.2 clone trial (data inline), to see whether
+PROC MIXED builds sequential hypotheses from X'V^-1X (as Genstat) or from X'X (as lmerTest): X'X. `anova(type = "I")`
+equals SAS with DDFM=KR and SATTERTHWAITE; Type 3 too, the nested term contcompf*std included.
 `pm-reference-emptycells.sas` (run 2026-11-18, `sas-results-2026-11-18-emptycells.txt`; every value agrees, and the hypotheses equal SAS Type IV here): Type III F tests
 with an empty cell (oats without Victory x 0.6), written as contrasts on the
 cell means, for `anova()` (`R/anova.R`, `pm_type3_map_cells()`; the same
@@ -266,3 +276,51 @@ Oats Block 0.0128 and Block×Variety 0.0028 (½χ²₀ + ½χ²₁); cbpp herd <
 `zerog` (drop the whole term, 3 df) is reported as a standard test (unadjusted
 χ²₃). `covtest indep` did not test the covariance: it gave the zero-G test
 again (66.53, 3 df); the covariance reference is PROC MIXED's `type=vc` fit.
+
+## ordinal.sas (run 2026-11-26: ordinal-results-2026-11-26.pdf; test-ordinal-sas.R)
+
+Reference for the ordinal models of B1-B3a (`R/ordinal.R`): PROC LOGISTIC cumulative
+logit (Newton = observed information, as `clm`; Fisher = expected, as `vglm`), probit,
+cloglog and adjacent-category links, and PROC GLIMMIX (Laplace) for `clmm` with its
+containment df, on `ordinal::wine` and the 6-cluster data of `test-ordinal.R` (data
+inline). Output: parameter estimates and covariances to 16 digits (HTML, saved as
+PDF); every predictmeans number for these models is computed from them in R.
+
+Results: clm = Newton and vglm = Fisher scoring to SAS's 4 decimals (estimates, SEs: the
+vglm/clm SE difference is expected vs observed information); class probabilities to 4e-7;
+probit, cloglog, adjacent-category (= minus vglm acat) to 1e-4; clmm = GLIMMIX Laplace to
+6e-5 (variance 2.6e-6). df: GLIMMIX containment gives 57 within judges (predictmeans had
+60: the 3 extra cut points were not subtracted; fixed) and 53 for a treatment between 6
+clusters, where predictmeans keeps the inner-outer 4 (z-like df rejected 11% at 5% in the
+simulation). The `%show` macro's 16-digit tables did not print; the
+procedures' own tables were enough at 1e-4. Cause (2026-11-26): the titles contain
+commas, so SAS read several arguments and stopped the macro; the calls now quote
+their titles with `%str()`.
+
+## glimmix-trials.sas (run 2026-11-29: glimmix-trials-results-2026-11-29.pdf; test-inner-outer.R)
+
+Question: for events/trials data, does GLIMMIX count rows or trials in the df within
+clusters? Data `io_clusters()` of `test-inner-outer.R` (8 clusters, Trt between, W within,
+48 rows of 10 trials), quadrature with 3 points.
+
+Results: covariance 0.1450 (SE 0.1095), -2 log L 183.51, F 0.05 / 1.27 / 0.89 for Trt, W,
+Trt*W; `glmer(nAGQ = 3)` gives the same (test). DDFM=CONTAIN: Den DF 38 for all three terms
+(rows: 48 - 8 - 2), = predictmeans `options(predictmeans.inner_outer_count = "rows")` for W
+and Trt:W (for Trt predictmeans keeps the 6 between-cluster df). DDFM=BETWITHIN: 6 for all
+three terms, with events/trials and with one row per trial (480 rows; covariance 0.1443).
+So SAS counts rows; no SAS option counts trials (predictmeans' default, 470, chosen on the
+simulation `dev/sim-df-io-trials.R`).
+
+## survival-bayes.sas (2026-12-01, run 2026-12-01)
+
+Bayesian survival models for the outside reference of predictmeans' Bayesian survival quantities
+(dev/review-bayes.md, E4): LIFEREG and PHREG with BAYES statements and a PROC MCMC Weibull model with a random
+institution effect, on the lung data with ecog < 3. Please upload the results PDF and the CSV files of `~/pm_sas_out`
+(`bayes_*_draws.csv`, `bayes_mcmc_summaries.csv`). predictmeans reads the draws through a `pm_draws()` adapter and must
+reproduce the summaries computed in SAS from the same draws; the fits are compared with the brms fixtures.
+
+Run on 2026-12-01: results page `survival-bayes-results-2026-12-01.pdf`; its posterior medians and intervals in
+`survival-bayes-results.csv` (copied to `tests/testthat/_data/sas/`), tested in `test-bayes.R` against predictmeans on
+the brms fits (b): LIFEREG log time ratios within 0.005, PHREG hazard ratios within 1.1%, PROC MCMC time ratios,
+S(t) and medians within 4.5% (its intercept and age coefficient mixed poorly: ESS 14 and 15 of 4000). The CSV files
+of the draws were not uploaded, so the same-draws check (a) is still open.

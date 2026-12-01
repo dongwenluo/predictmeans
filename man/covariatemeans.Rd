@@ -66,7 +66,9 @@ smooths. See \code{\link{Kmatrix}}.}
 \code{"equal"} (the default; equal weights), \code{"proportional"} (weights proportional to the frequencies of
 those cells in the data, the same for every mean, as SAS \code{LSMEANS / OM}), \code{"outer"} (products of each
 factor's own frequencies), \code{"cells"} (each mean weights the cells by their own frequencies) or
-\code{"flat"} (equal weights over the non-empty cells). The definitions are those of \pkg{emmeans}.}
+\code{"flat"} (equal weights over the non-empty cells). The definitions are those of \pkg{emmeans}. The
+frequencies are cases (trials, or the case weights of class responses) where a row holds several, else rows;
+see \code{\link{Kmatrix}} and \code{settings$weights_by}.}
 
 \item{df_method, vcov_adjust}{As in \code{\link{predictmeans}} (a number in \code{df_method} is a fixed df, \code{Df} before 2.0): by default Kenward-Roger df (each point of the curves
 has its own) and adjusted standard errors for models fitted by REML (\code{lmer}, \code{lme}, \code{gls}).
@@ -104,11 +106,15 @@ session, draws it as 1.x did; \code{plot_args = list(plotord = )} also draws it.
 for a transformed response (the geometric mean for a log), and the response of a typical cluster (random effects
 at zero) for a generalized linear mixed model. \code{bias_adjust = TRUE} gives the mean of the response
 instead (for a mixed model: averaged over the clusters), computed over the variation on the model scale:
-the residual variance for a transformed response plus the variances of the random intercepts, or
-\code{sigma^2} when \code{sigma} is given (needed with random slopes). It is exact (for a log the factor
+the residual variance for a transformed response plus the variances of the random intercepts, plus for random
+slopes of \code{glmer} and \code{glmmTMB} fits \eqn{z'\Sigma z} at each point of the line (\eqn{z = (1, x)}
+for \code{(1 + x | g)}; also glmmTMB's \code{us()}, \code{ar1()}, ... terms), or \code{sigma^2} when
+\code{sigma} is given (needed with random slopes of \code{lme} fits, glmmTMB's \code{ou()}, \code{exp()},
+\code{gau()}, \code{mat()} terms and slope variables not in the fixed part). It is exact (for a log the factor
 \eqn{exp(\sigma^2/2)}, for a square root \eqn{+ \sigma^2}); \code{"taylor"} is the second-order formula of
-emmeans. Use it for totals and expected amounts; ratios and tests do not need it. The limits treat the
-variance as known. With \code{contr} the response-scale difference is that of the adjusted lines.}
+emmeans. Use it for totals and expected amounts; ratios and tests do not need it while the SD is the same for
+all points (with random slopes it is not: the ratio of two adjusted lines then differs from \code{ratio}, the
+ratio of a typical cluster). The SD is in \code{settings$bias_adjust}. The limits treat the variance as known. With \code{contr} the response-scale difference is that of the adjusted lines.}
 }
 \value{
 An object of class \code{c("covariatemeans", "pm_curves")}, a list. Its tables have the layout of
@@ -182,6 +188,16 @@ ratios of overall means only when \eqn{\pi} is the same. A message says so and \
 \code{"conditional"}. The two can order treatments differently when \eqn{\pi} differs between them.
 \code{mean_type = "overall"} (\code{predictmeans()}, \code{covariatemeans()}, \code{semipred()}) gives the overall
 means and their ratios.
+}
+
+\section{Bayesian fits}{
+
+For \code{brmsfit} and \code{stanreg} fits (see \code{\link{pm_draws}}) each point of a curve, and with
+\code{contr} each difference, is summarised from the posterior draws: posterior median, posterior SD and
+equal-tailed pointwise interval (with \code{band = "simultaneous"} the Besag et al. (1995) band over the covariate
+values), and the probability of direction of the differences; the back-transformation is applied to each draw.
+There is no test of equal curves (no F test), and \code{df_method}, \code{vcov_adjust} and \code{mean_type} do not
+apply; the draws are in \code{attr(, "draws")}.
 }
 
 \examples{

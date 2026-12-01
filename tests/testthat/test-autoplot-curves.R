@@ -4,11 +4,15 @@ q <- function(e) suppressWarnings(suppressMessages(e))
 built <- function(p) { ggplot2::ggplot_build(p); TRUE }
 
 test_that("covariatemeans(): one to four factors, default and chosen layouts", {
+  skip_on_cran()
   O <- as.data.frame(nlme::Oats)
   O$B <- factor(O$Block %in% c("I", "II", "III"), labels = c("late", "early"))
-  O$C <- factor(rep(1:2, length.out = nrow(O)))
-  O$D <- factor(rep(1:2, each = 2, length.out = nrow(O)))
-  fm <- lm(yield ~ nitro * Variety * B * C * D, O)
+  # C and D independent of nitro (by row position they would be functions of
+  # nitro, and the curves not estimable)
+  set.seed(1)
+  O$C <- factor(sample(1:2, nrow(O), TRUE))
+  O$D <- factor(sample(1:2, nrow(O), TRUE))
+  fm <- lm(yield ~ nitro * Variety + B + C + D, O)
   terms <- c("Variety", "Variety:B", "Variety:B:C", "Variety:B:C:D")
   for (t in terms) {
     r <- q(covariatemeans(fm, t, covariate = "nitro", at = c(0, 0.3, 0.6)))
@@ -72,6 +76,7 @@ test_that("covariatemeans(): two covariates need a matrix 'at'; surface plots", 
 })
 
 test_that("semipred(): layouts for two factors, slopes, differences, surfaces, 3d", {
+  skip_on_cran()
   set.seed(1)
   dd <- expand.grid(x = seq(0, 1, length = 15), f1 = factor(c("p", "q")), f2 = factor(c("u", "v", "w")), rep = 1:3)
   dd$id <- interaction(dd$f1, dd$f2, dd$rep)
@@ -94,6 +99,12 @@ test_that("semipred(): layouts for two factors, slopes, differences, surfaces, 3
   f2 <- q(semireg(w ~ G + s(u, v, by = G, bs = "ztps", k = 5), data = d2))
   sr <- q(semipred(f2, "G", c("u", "v")))
   expect_true(built(ggplot2::autoplot(sr)))
+  # plot() draws autoplot()'s plot, with its arguments (it failed: plot.default on a list)
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  expect_s3_class(pp <- plot(sr), "ggplot")
+  expect_equal(pp$labels, ggplot2::autoplot(sr)$labels)
+  expect_s3_class(plot(sr, type = "surface", data = FALSE), "ggplot")
   expect_true(built(ggplot2::autoplot(q(semipred(f2, "G", c("u", "v"), contr = c(2, 1))))))
   skip_if_not_installed("plotly")
   w <- ggplot2::autoplot(sr, type = "3d")
@@ -105,6 +116,7 @@ test_that("semipred(): layouts for two factors, slopes, differences, surfaces, 3
 })
 
 test_that("semipred(): sm_term as block names, labels, terms as written or covariates; advice", {
+  skip_on_cran()
   set.seed(2)
   da <- data.frame(x1 = runif(150), x2 = runif(150), z = rnorm(150))
   da$y <- sin(3*da$x1) + da$z*sin(2*pi*da$x2) + rnorm(150, 0, 0.3)
@@ -147,8 +159,9 @@ test_that("marks where the band leaves out the reference are drawn, also on the 
 })
 
 test_that("autoplot() takes the plot settings of the call; one legend for many groups", {
+  skip_on_cran()
   d <- get(utils::data(DataExam5.2, package = "predictmeans", envir = environment()))
-  m <- lm(ht ~ site + sitemean * seedlot, data = d)
+  m <- lm(ht ~ sitemean * seedlot, data = d)       # (with site in the model the curves are not estimable)
   cm <- suppressWarnings(covariatemeans(m, "seedlot", "sitemean", plot_args = list(trellis = FALSE, ci = FALSE)))
   p <- ggplot2::autoplot(cm)
   geoms <- vapply(p$layers, function(l) class(l$geom)[1], "")

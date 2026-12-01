@@ -97,6 +97,7 @@ test_that("semipred(): two-sided t limits with Satterthwaite df; simultaneous ba
 })
 
 test_that("semipred(contr = ): the difference of two curves as covariatemeans(contr = ); GLMMs on both scales", {
+  skip_on_cran()
   skip_if_not_installed("HRW")
   data("WarsawApts", package = "HRW", envir = environment())
   W <- WarsawApts
@@ -148,6 +149,7 @@ test_that("semipred(contr = ): the difference of two curves as covariatemeans(co
 })
 
 test_that("the covariance behind semipred()'s bands is that of the fitted model, for every family", {
+  skip_on_cran()
   # sigma^2 CovMat is the covariance of (fixed, random - their true values)
   # given the variance parameters: its fixed-effect block must equal the
   # model's own vcov() (lme4's, from the penalised least squares fit)
@@ -239,6 +241,7 @@ test_that("semipred(contr = ) with two covariates: the difference of two surface
 })
 
 test_that("semipred(deriv = ): slopes and curvatures equal the exact derivatives of the O'Sullivan basis", {
+  skip_on_cran()
   set.seed(3)
   d <- data.frame(x = runif(150, 0, 10))
   d$y <- sin(d$x/1.5) + rnorm(150, 0, 0.3)
@@ -277,6 +280,7 @@ test_that("semipred(deriv = ): slopes and curvatures equal the exact derivatives
 })
 
 test_that("semipred(deriv = , contr = ): the difference of two slopes; generalized fits on the link scale", {
+  skip_on_cran()
   set.seed(11)
   sp <- expand.grid(t = 0:10, A = factor(c("a1", "a2", "a3")), Block = factor(1:6))
   sp$y <- 2 + sin(sp$t/2) + 0.08*(sp$A == "a2")*sp$t + rnorm(6, 0, 0.5)[sp$Block] + rnorm(nrow(sp), 0, 0.3)
@@ -300,6 +304,7 @@ test_that("semipred(deriv = , contr = ): the difference of two slopes; generaliz
 })
 
 test_that("plot_args sets the colours: band under its line, reference line, bars where a difference is clear", {
+  skip_on_cran()
   data(Dialyzer, package = "nlme", envir = environment())
   fm <- suppressMessages(semireg(rate ~ s(pressure, by = QB, bs = "os", k = 4) + (pressure | Subject),
                                  data = Dialyzer))
@@ -330,6 +335,7 @@ test_that("generalized fits: SE on the link scale next to SE_mu, the limits h(et
 })
 
 test_that("CovMat of a Gamma semireg() fit is relative to sigma^2 (no double scaling)", {
+  skip_on_cran()
   set.seed(2291)
   d <- data.frame(x = runif(200), g = gl(20, 10))
   d$y <- rgamma(200, shape = 2, rate = 2/exp(1 + sin(2 * pi * d$x) + rnorm(20, sd = 0.3)[d$g]))
@@ -367,6 +373,7 @@ test_that("ZOSull() gives a matrix for one value, and O'Sullivan predictions out
 })
 
 test_that("the unconditional correction is computed once per fit (fit$cache) and gives the same curves", {
+  skip_on_cran()
   set.seed(2291)
   d <- data.frame(x = runif(200), g = gl(20, 10))
   d$y <- rpois(200, exp(1 + sin(2 * pi * d$x) + rnorm(20, sd = 0.3)[d$g]))
@@ -392,6 +399,7 @@ test_that("the unconditional correction is computed once per fit (fit$cache) and
 })
 
 test_that("semipred(contr = ): the max-|t| test of equal curves; one back-transformation with covariatemeans()", {
+  skip_on_cran()
   set.seed(4421)
   d <- data.frame(x = rep(seq(0, 1, length = 30), 2), g = factor(rep(c("a", "b"), each = 30)))
   d$y <- sin(3 * d$x) + 0.6 * (d$g == "b") * d$x + rnorm(60, sd = 0.15)
@@ -419,4 +427,161 @@ test_that("semipred(contr = ): the max-|t| test of equal curves; one back-transf
   s3 <- semipred(flog, "g", "x", bias_adjust = TRUE)
   expect_equal(s3$means$response, s1$means$response * exp(sigma(flog$semer)^2 / 2))
   expect_match(s3$settings$back_transform$estimate, "bias adjusted")
+})
+
+test_that("semipred(at = ): named columns are matched by name; a data frame works (review-semireg-2 D)", {
+  set.seed(5)
+  d <- data.frame(u = runif(100), v = runif(100))
+  d$y <- sin(3*d$u) + d$v^2 + rnorm(100, sd = 0.2)
+  f <- suppressMessages(semireg(y ~ s(u, v, bs = "ztps", k = 5), data = d))
+  ref <- semipred(f, covariate = c("u", "v"), at = cbind(u = 0.8, v = 0.2))$means
+  # (before: cbind(v = .2, u = .8) predicted at u = .2, v = .8)
+  expect_equal(semipred(f, covariate = c("u", "v"), at = cbind(v = 0.2, u = 0.8))$means, ref)
+  expect_equal(semipred(f, covariate = c("u", "v"), at = data.frame(v = 0.2, u = 0.8))$means, ref)
+  expect_equal(semipred(f, covariate = c("u", "v"), at = matrix(c(0.8, 0.2), 1))$means, ref)   # unnamed: in order
+  expect_error(semipred(f, covariate = c("u", "v"), at = cbind(u = 0.8, w = 0.2)), "not matched: v, w")
+  expect_error(semipred(f, covariate = c("u", "v"), at = cbind(u = 0.8, u = 0.2)), "repeated: u")
+  expect_error(semipred(f, covariate = "u", at = matrix(1:4/5, 2)), "one column")
+  f1 <- suppressMessages(semireg(y ~ s(u) + v, data = d))
+  expect_equal(semipred(f1, covariate = "u", at = data.frame(u = c(0.2, 0.5)))$means,
+               semipred(f1, covariate = "u", at = c(0.2, 0.5))$means)
+})
+
+test_that("boundary: the test of equal surfaces, the band and every table use the points inside (review-semireg-2 E)", {
+  skip_on_cran()
+  set.seed(7)
+  d <- expand.grid(u = seq(0, 1, length = 12), v = seq(0, 1, length = 12), g = factor(c("a", "b")))
+  # the surfaces differ only where u > 0.7
+  d$y <- sin(2*d$u) + d$v + (d$g == "b") * 3 * pmax(d$u - 0.7, 0) + rnorm(nrow(d), sd = 0.1)
+  f <- suppressMessages(semireg(y ~ g + s(u, v, by = g, bs = "ztps", k = 6), data = d))
+  pts <- cbind(u = c(0.2, 0.4, 0.9, 0.95), v = c(0.3, 0.6, 0.4, 0.7))
+  poly <- cbind(u = c(0, 0.5, 0.5, 0), v = c(0, 0, 1, 1))              # keeps the first two points
+  set.seed(1); wb <- semipred(f, "g", c("u", "v"), at = pts, contr = c("b", "a"), boundary = poly)
+  set.seed(1); wi <- semipred(f, "g", c("u", "v"), at = pts[1:2, ], contr = c("b", "a"))
+  expect_equal(nrow(wb$pairs), 2)
+  expect_equal(nrow(as.data.frame(wb)), 2)                                 # pred_df: the same points (before: 4)
+  expect_equal(wb$settings$test$points, 2)
+  expect_equal(wb$settings$test$p.value, wi$settings$test$p.value)        # (before: the test used all 4)
+  expect_equal(wb$pairs[, c("estimate", "std.error")], wi$pairs[, c("estimate", "std.error")])
+  set.seed(1); mb <- semipred(f, "g", c("u", "v"), at = pts, boundary = poly, band = "simultaneous")
+  set.seed(1); mi <- semipred(f, "g", c("u", "v"), at = pts[1:2, ], band = "simultaneous")
+  expect_equal(mb$means, mi$means)
+  expect_error(semipred(f, "g", c("u", "v"), at = pts[3:4, ], boundary = poly), "No prediction point is inside")
+})
+
+test_that("settings and advice say what fell back: correction, Satterthwaite df (review-semireg-2 G)", {
+  skip_on_cran()
+  set.seed(1)
+  n <- 120
+  d <- data.frame(x = runif(n, 0, 3), g = factor(rep(1:12, length.out = n)))
+  d$cnt <- rpois(n, exp(0.3 + sin(d$x)/2)); d$y <- sin(d$x) + rnorm(12)[d$g]*0.3 + rnorm(n, sd = 0.3)
+  fp <- semireg(cnt ~ s(x) + (1 | g), data = d, family = poisson())
+  r0 <- semipred(fp, covariate = "x", at = c(0.5, 1.5))
+  expect_true(r0$settings$unconditional)
+  expect_null(r0$settings$fallback)
+  # a fit whose correction cannot be computed (no deviance builder): before, the settings said "unconditional"
+  fp2 <- fp; fp2$devfun0 <- NULL; fp2$cache <- new.env()
+  expect_silent(r <- semipred(fp2, covariate = "x", at = c(0.5, 1.5), unconditional = TRUE))   # said once, below
+  expect_false(r$settings$unconditional)
+  expect_match(r$settings$vcov, "not available")
+  expect_true("inference_fallback" %in% advice(r)$id)
+  expect_match(r$settings$fallback, "(unconditional = TRUE)", fixed = TRUE)
+  # the default for a GLMM, not asked for: said so, not "unconditional = TRUE"
+  rd <- semipred(fp2, covariate = "x", at = c(0.5, 1.5))
+  expect_match(rd$settings$fallback, "the default for generalized fits", fixed = TRUE)
+  expect_match(rd$settings$vcov, "the default for generalized fits", fixed = TRUE)
+  expect_equal(r$means$std.error, semipred(fp, covariate = "x", at = c(0.5, 1.5), unconditional = FALSE)$means$std.error)
+  # Satterthwaite not available at one point: normal there, said in the label and the advice
+  fg <- semireg(y ~ s(x) + (1 | g), data = d)
+  testthat::local_mocked_bindings(pm_sr_satt_ddf = function(semireg, L, idx, ...) c(NA, rep(20, nrow(L) - 1)),
+                                  .package = "predictmeans")
+  rg <- semipred(fg, covariate = "x", at = c(0.5, 1, 1.5))
+  expect_identical(rg$means$df, c(Inf, 20, 20))
+  expect_match(rg$settings$df_method, "normal at 1 of 3 rows")
+  expect_match(advice(rg)$text[advice(rg)$id == "inference_fallback"], "1 of 3 points")
+})
+
+test_that("predict.semireg(): semipred()'s estimates and SEs, gam() for a gaussian fit, lpmatrix, offsets", {
+  skip_on_cran()
+  set.seed(2)
+  d <- data.frame(x = runif(150), f = gl(3, 50, labels = c("a", "b", "c")), g = gl(15, 10), o = rnorm(150, sd = 0.2))
+  d$y <- sin(3 * d$x) + as.numeric(d$f) / 3 + rnorm(15, sd = 0.4)[d$g] + rnorm(150, sd = 0.3)
+  d$k <- rpois(150, exp(0.3 + sin(3 * d$x) + as.numeric(d$f) / 5 + rnorm(15, sd = 0.3)[d$g]))
+  fit <- semireg(y ~ f + s(x, by = f) + (1 | g), data = d)
+  sp <- semipred(fit, "f", "x")
+  nd <- sp$pred_df[, c("f", "x")]
+  p <- predict(fit, nd, se.fit = TRUE)
+  expect_equal(unname(p$fit), sp$pred_df$y, tolerance = 1e-10)
+  expect_equal(unname(p$se.fit), sp$pred_df$SE, tolerance = 1e-10)
+  expect_false(attr(p, "unconditional"))
+  # the same model by mgcv (REML; the random effect left out of the prediction)
+  g <- mgcv::gam(y ~ f + s(x, by = f) + s(g, bs = "re"), data = d, method = "REML")
+  pg <- predict(g, cbind(nd, g = d$g[1]), se.fit = TRUE, exclude = "s(g)")
+  expect_equal(unname(p$fit), as.vector(pg$fit), tolerance = 1e-4)
+  expect_equal(unname(p$se.fit), as.vector(pg$se.fit), tolerance = 1e-4)
+  expect_length(predict(fit), nrow(d))
+  # poisson with an offset in the formula: link and response, the correction by default
+  fp <- semireg(k ~ f + s(x) + offset(o) + (1 | g), data = d, family = poisson)
+  spp <- semipred(fp, "f", "x")
+  ndp <- cbind(spp$pred_df[, c("f", "x")], o = 0)
+  pp <- predict(fp, ndp, se.fit = TRUE)
+  expect_equal(unname(pp$fit), spp$means$estimate, tolerance = 1e-10)
+  expect_equal(unname(pp$se.fit), spp$means$std.error, tolerance = 1e-10)
+  expect_true(attr(pp, "unconditional"))
+  pr <- predict(fp, ndp, type = "response", se.fit = TRUE)
+  expect_equal(pr$fit, exp(pp$fit))
+  expect_equal(pr$se.fit, exp(pp$fit) * pp$se.fit)
+  expect_equal(predict(fp, transform(ndp, o = 0.5))[1:3], pp$fit[1:3] + 0.5)
+  lp <- predict(fp, ndp[1:3, ], type = "lpmatrix")
+  expect_equal(as.numeric(lp %*% attr(lp, "coef")) + attr(lp, "offset"), unname(pp$fit[1:3]))
+  # one smooth block only, and the stops
+  expect_error(predict(fit, nd, sm_term = "s_z"), "must be among the smooth blocks")
+  expect_error(predict(fit, data.frame(x = 0.5)), "f")
+  # semireg_tmb()
+  ft <- semireg_tmb(y ~ f + s(x, by = f) + (1 | g), data = d)
+  st <- semipred(ft, "f", "x")
+  pt <- predict(ft, st$pred_df[, c("f", "x")], se.fit = TRUE)
+  expect_equal(unname(pt$fit), st$pred_df$y, tolerance = 1e-10)
+  expect_equal(unname(pt$se.fit), st$pred_df$SE, tolerance = 1e-10)
+})
+
+test_that("predict() per row, averaged over semipred()'s grid, gives semipred()'s means; band points recorded", {
+  skip_on_cran()
+  set.seed(2)
+  d <- data.frame(x = runif(150), z = rnorm(150), f = gl(3, 50, labels = c("a", "b", "c")), h = gl(2, 1, 150),
+                  g = gl(15, 10))
+  d$y <- sin(3 * d$x) + as.numeric(d$f) / 3 + 0.4 * d$z + 0.3 * (d$h == "2") + rnorm(15, sd = 0.4)[d$g] +
+    rnorm(150, sd = 0.3)
+  fit <- semireg(y ~ f + h + z + s(x) + (1 | g), data = d)
+  sp <- semipred(fit, "f", "x", at = c(0.2, 0.7))
+  # semipred: h averaged with equal weights, z at its mean
+  nd <- expand.grid(f = levels(d$f), x = c(0.2, 0.7), h = levels(d$h))
+  nd$z <- mean(d$z)
+  est <- tapply(predict(fit, nd), paste(nd$f, nd$x), mean)
+  expect_equal(as.vector(est[paste(sp$means$f, sp$means$x)]), sp$means$estimate, tolerance = 1e-10)
+  # a simultaneous band is over the predicted points: their number is in the settings
+  expect_null(sp$settings$band_points)
+  ss <- semipred(fit, "f", "x", at = seq(0, 1, length.out = 5), band = "simultaneous")
+  expect_identical(ss$settings$band_points, 15L)
+  sc <- semipred(fit, "f", "x", at = seq(0, 1, length.out = 5), band = "simultaneous", contr = c("a", "b"))
+  expect_identical(sc$settings$band_points, 5L)
+})
+
+test_that("predict.semireg(): the link decides the response scale; NA rows; sparse lpmatrix (block 3 review)", {
+  skip_on_cran()
+  set.seed(3)
+  d <- data.frame(x = runif(200), z = rnorm(200), g = gl(20, 10))
+  d$y <- exp(1 + sin(3 * d$x) + rnorm(20, sd = 0.2)[d$g]) + rnorm(200, sd = 0.3)
+  ft <- semireg_tmb(y ~ s(x) + (1 | g), data = d, family = gaussian(link = "log"))
+  sp <- semipred(ft, covariate = "x", at = c(0.2, 0.6))
+  pr <- predict(ft, data.frame(x = c(0.2, 0.6)), type = "response", se.fit = TRUE)
+  expect_equal(unname(pr$fit), sp$means$response, tolerance = 1e-10)
+  expect_equal(unname(pr$se.fit), sp$means$response.std.error, tolerance = 1e-10)
+  f <- semireg(y ~ z + s(x) + (1 | g), data = d)
+  p <- predict(f, data.frame(x = c(0.2, NA, 0.6), z = c(0, 0, NA)), se.fit = TRUE)
+  expect_true(is.finite(p$fit[1]) && all(is.na(p$fit[2:3])) && all(is.na(p$se.fit[2:3])))
+  expect_equal(p$fit[[1]], predict(f, data.frame(x = 0.2, z = 0))[[1]])
+  lp <- predict(f, data.frame(x = 0.2, z = 0), type = "lpmatrix")
+  expect_s4_class(lp, "sparseMatrix")
+  expect_equal(as.numeric(lp %*% attr(lp, "coef")), p$fit[[1]])
 })
