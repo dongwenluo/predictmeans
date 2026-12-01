@@ -114,6 +114,7 @@ heritability <- function(model, genotype,
                          relationship = NULL, within_variance = NULL, within_n = NULL,
                          n_env = NULL, n_rep = NULL, piepho = c("fixed", "refit"),
                          nsim = 10000, nboot = 0, ncore = 1, seed = NULL, conf_level = 0.95) {
+  pm_bayes_refuse(model, "heritability()")                  # (Bayesian fits: R/bayes.R)
   method <- match.arg(method)
   piepho <- match.arg(piepho)
   methods <- if (method == "all") c("standard", "cullis", "piepho", "oakey", "reliability", "simulated") else method

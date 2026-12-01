@@ -255,7 +255,11 @@ pm_fit <- function(model) if (inherits(model, "semireg")) model$semer else model
 ## analysed through its carrier (the fixed part as an lm, holding the strata;
 ## R/aovlist.R); a class predictmeans has no adapter for through emmeans or
 ## marginaleffects (R/foreign.R); any other model as it is.
-pm_means_model <- function(model) if (inherits(model, "aovlist")) pm_aov_carrier(model) else pm_foreign(model)
+pm_means_model <- function(model) {
+  if (inherits(model, "aovlist")) return(pm_aov_carrier(model))
+  if (inherits(model, pm_bayes_classes)) return(pm_bayes_wrap(model))          # (R/bayes.R)
+  pm_foreign(model)
+}
 
 ## Names of the columns of the fixed-effects design, in its order: the names
 ## of pm_coef(). (glmmTMB: the columns of its model matrix; with a

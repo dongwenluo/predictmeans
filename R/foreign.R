@@ -16,7 +16,8 @@
 
 ## Classes with their own methods in predictmeans (any class that inherits one is native too)
 pm_native_classes <- c("lm", "gls", "lme", "merMod", "glmmTMB", "gam", "semireg", "aovlist", "polr", "clm", "clmm",
-                       "vglm", "multinom", "pm_catfit", "pm_lm_reml", "mmrm", "betareg", "coxph", "coxme", "survreg")
+                       "vglm", "multinom", "pm_catfit", "pm_lm_reml", "mmrm", "betareg", "coxph", "coxme", "survreg",
+                       "pm_bayesfit")
 pm_adapter_generics <- c("pm_coef", "pm_vcov", "pm_basis", "pm_df", "pm_linkinv", "pm_contrasts", "pm_data")
 ## emmeans' arguments for classes whose default basis is not the linear predictor of the mean
 pm_fb_emm_args <- list(betareg = list(mode = "link"))

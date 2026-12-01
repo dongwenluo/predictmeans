@@ -45,6 +45,7 @@
 #' ggplot2::autoplot(sm)
 #' @export
 survmeans <- function(model, modelterm, at = NULL, times = NULL, conf_level = 0.95, data = NULL) {
+  pm_bayes_refuse(model, "survmeans()")                  # (Bayesian fits: R/bayes.R)
   pm_need("survival", "survival models")
   if (!inherits(model, c("coxph", "survreg")) || inherits(model, "coxme")) {
     stop("survmeans() handles coxph and survreg fits (coxme has no survival curves for new data).", call. = FALSE)

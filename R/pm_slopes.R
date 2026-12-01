@@ -60,6 +60,7 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
                       df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
                       vcov_adjust = TRUE, weights = c("equal", "proportional", "outer", "cells", "flat"),
                       vcov = NULL, ...) {
+  pm_bayes_refuse(model, "pm_slopes()")                  # (Bayesian fits: R/bayes.R)
   pm_defunct("pm_slopes", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   level <- pm_conf_alpha(conf_level)
   vcov_adjust_default <- missing(vcov_adjust)

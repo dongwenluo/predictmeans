@@ -211,6 +211,7 @@ pm_perm_stats <- function(rfitmodel, type, test_statistic, Ls = NULL, map3 = NUL
 permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
                        test_statistic=c("Chisq", "F", "LR", "Wald"), exact=FALSE, data=NULL, ncore=1, seed,
                        method=c("auto", "raw", "freedman-lane"), perms=NULL, refit=TRUE, robust=FALSE, ...) {
+  pm_bayes_refuse(model, "permmodels()")                  # (Bayesian fits: R/bayes.R)
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("permmodels", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   # a model whose formula is held in a variable (lm(f, data)) is refitted in

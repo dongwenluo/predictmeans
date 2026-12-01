@@ -1,0 +1,489 @@
+## Bayesian fits (dev/review-bayes.md, steps D1-D5): means, pairs and contrasts from posterior draws.
+##
+## The reference grid and the K matrix do not change: a mean is K beta. The fit gives S draws of beta (an S x p
+## matrix, pm_draws()); every quantity is computed per draw and summarised:
+##   estimate     the posterior median (invariant under the back-transformation: the median of h(K beta) is
+##                h of the median for monotone h)
+##   posterior.sd the posterior SD (never called std.error: it is not a frequentist SE)
+##   conf.low/.high  the equal-tailed credible interval at conf_level (quantiles of the draws, type 7, as
+##                bayestestR::eti())
+##   pd           the probability of direction, max(P(d > 0), P(d < 0)) (bayestestR::p_direction()); no p-value
+## There are no df: the posterior carries the uncertainty of the variance parameters. pm_inference() returns the
+## posterior mean and covariance of the draws (exact for the posterior mean and SD of any linear function), so the
+## K matrix checks run as for any fit; the tables are made here, in one place (pm_bayes_summary()).
+## The decisions of the maintainer's note (section 5): median + equal-tailed interval; pd, no p-value; letters only
+## from simultaneous intervals (adj given); brms and rstanarm in Suggests.
+
+#' Posterior draws of the coefficients of a Bayesian fit
+#'
+#' @description
+#' The adapter generic for Bayesian model classes (see \code{\link{pm_coef}}): an S x p matrix of posterior draws of
+#' the fixed-effect coefficients, columns named as \code{pm_coef()} names them, or \code{NULL} for a fit that has
+#' none. A class whose \code{pm_draws()} gives draws is analysed by the draws in \code{\link{predictmeans}} and
+#' \code{\link{contrastmeans}}: posterior medians, posterior SDs, equal-tailed credible intervals and the probability
+#' of direction, with no df and no p-values.
+#'
+#' \code{brmsfit} (brms) and \code{stanreg} (rstanarm) fits get their draws through emmeans (installed); write a
+#' \code{pm_draws()} method, with \code{pm_coef()} (the posterior means), \code{pm_vcov()} and \code{pm_basis()}, for
+#' another class.
+#' @param model A fitted model.
+#' @param ... Not used.
+#' @return A numeric matrix (draws in rows, coefficients in columns), or \code{NULL}.
+#' @examples
+#' \donttest{
+#' if (requireNamespace("rstanarm", quietly = TRUE) && requireNamespace("emmeans", quietly = TRUE)) {
+#'   fit <- rstanarm::stan_glm(weight ~ group, data = PlantGrowth, chains = 1, iter = 1000, refresh = 0,
+#'                             seed = 1)
+#'   dim(pm_draws(pm_means_model(fit)))
+#'   predictmeans(fit, "group", pairwise = TRUE)
+#' }
+#' }
+#' @export
+pm_draws <- function(model, ...) UseMethod("pm_draws")
+#' @rdname pm_draws
+#' @export
+pm_draws.default <- function(model, ...) NULL
+#' @rdname pm_draws
+#' @export
+pm_draws.pm_foreign <- function(model, ...) attr(model, "pm_foreign")$draws
+
+## TRUE for a fit analysed by its posterior draws
+pm_is_bayes <- function(model) !is.null(pm_draws(model))
+
+## The posterior branch of pm_inference(): the posterior mean and covariance of the draws, no df. Options that
+## belong to frequentist inference are refused or ignored here, once.
+pm_inference_posterior <- function(model, draws, df_method = "auto", vcov = NULL, permlist = NULL) {
+  if (!is.null(permlist)) {
+    stop("Permutation tests do not apply to a Bayesian fit: its comparisons are summaries of the posterior draws.",
+         call. = FALSE)
+  }
+  if (!is.null(vcov)) warning("'vcov' does not apply to a Bayesian fit (the draws are used); ignored.", call. = FALSE)
+  if (!identical(df_method, "auto")) {
+    warning("'df_method' does not apply to a Bayesian fit (no df: the draws are used); ignored.", call. = FALSE)
+  }
+  b <- colMeans(draws)
+  mp <- structure(list(coef = b, vcov = stats::cov(draws), df = Inf, estimable = rep(TRUE, length(b))),
+                  class = "mymodelparm")
+  structure(list(mp = mp, df_type = "posterior", vcov_adj = NULL, vcov_adjust = FALSE, vcov_label = NULL,
+                 per_row = FALSE, label = "none (posterior draws)",
+                 df = function(L, terms = NULL) rep(Inf, nrow(rbind(L))),
+                 ftest = function(...) stop("Joint F tests do not apply to a Bayesian fit; compare its means with ",
+                                            "predictmeans() or contrastmeans().", call. = FALSE),
+                 draws = draws),
+            class = "pm_inference")
+}
+
+## A function that is not yet available for Bayesian fits stops here, with what to use instead
+pm_bayes_refuse <- function(model, what) {
+  if (inherits(model, pm_bayes_classes) || pm_is_bayes(model)) {
+    stop(what, " is not available for Bayesian fits (", class(model)[1], "); predictmeans() and contrastmeans() ",
+         "summarise their posterior draws.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+## Draws of the linear functions in the rows of L (S x nrow(L)); rows that are not estimable: NA
+pm_bayes_lin <- function(draws, L, estimable = rep(TRUE, nrow(L))) {
+  L <- rbind(L)
+  out <- draws[, colnames(L), drop = FALSE] %*% t(L)
+  out[, !estimable] <- NA_real_
+  colnames(out) <- rownames(L)
+  out
+}
+
+## Posterior summaries of each column of X (S x k): median, SD, equal-tailed interval at 1 - level
+pm_bayes_summary <- function(X, level) {
+  q <- function(x, p) if (anyNA(x)) NA_real_ else stats::quantile(x, p, names = FALSE)
+  data.frame(estimate = apply(X, 2, q, 0.5), posterior.sd = apply(X, 2, stats::sd),
+             conf.low = apply(X, 2, q, level / 2), conf.high = apply(X, 2, q, 1 - level / 2), row.names = NULL)
+}
+
+## Probability of direction of each column (bayestestR::p_direction(): the share of draws on the side of the median)
+pm_bayes_pd <- function(X) apply(X, 2, function(x) if (anyNA(x)) NA_real_ else max(mean(x > 0), mean(x < 0)))
+
+## ---- brms and rstanarm fits -------------------------------------------------------------------------------------
+## pm_means_model() turns a brmsfit or stanreg into a "pm_bayesfit": the fixed part of the mean (mu) as an ordinary
+## formula, the data, the draws of its coefficients named as the columns of model.matrix() (brms names them
+## "b_<name>", the intercept "Intercept"; rstanarm as lm), the link and the contrasts. Every predictmeans function
+## that does not use the draws refuses it (pm_bayes_refuse()); stanreg inherits lm and lmerMod, so it must never
+## reach their code.
+pm_bayes_classes <- c("brmsfit", "stanreg")
+
+pm_bayes_wrap <- function(model) {
+  cls <- class(model)[1]
+  if (inherits(model, "brmsfit")) {
+    pm_need("brms", "brmsfit models")
+    bt <- brms::brmsterms(model$formula)
+    if (is.null(bt$dpars$mu) || length(bt$responses) > 1 || !is.null(bt$terms)) {
+      stop("predictmeans handles brms models with one response and one linear predictor of the mean; this one ",
+           "is multivariate or non-linear: use emmeans for it.", call. = FALSE)
+    }
+    fam <- stats::family(model)
+    if (fam$family %in% c("cumulative", "sratio", "cratio", "acat", "categorical", "multinomial", "dirichlet",
+                          "logistic_normal", "mixture") || inherits(fam, "mixfamily")) {
+      stop("predictmeans does not yet handle brms '", fam$family, "' models (several linear predictors or ",
+           "thresholds): use emmeans for them.", call. = FALSE)
+    }
+    mu <- bt$dpars$mu
+    extra <- intersect(names(mu), c("sp", "cs", "sm", "gp", "ac", "offset"))
+    if (length(extra)) {
+      stop("predictmeans handles brms models whose mean has fixed and random effects only; this one has ",
+           paste(c(sp = "special terms (mo(), me(), mi())", cs = "category-specific effects", sm = "smooths",
+                   gp = "Gaussian processes", ac = "autocorrelation terms", offset = "an offset")[extra],
+                 collapse = ", "), ".", call. = FALSE)
+    }
+    fe <- stats::formula(mu$fe)
+    data <- model$data
+    bnames <- rownames(brms::fixef(model))
+    draws <- as.matrix(model, variable = paste0("b_", bnames))
+    vars <- paste0("b_", bnames)
+  } else {
+    pm_need("rstanarm", "stanreg models")
+    if (!is.null(model$stan_function) && !model$stan_function %in% c("stan_glm", "stan_glmer", "stan_lmer", "stan_lm",
+                                                                       "stan_glm.nb", "stan_glmer.nb", "stan_aov")) {
+      stop("predictmeans does not handle rstanarm '", model$stan_function, "' models: use emmeans for them.",
+           call. = FALSE)
+    }
+    fe <- pm_nobars(stats::formula(model))
+    fe <- stats::reformulate(attr(stats::terms(fe), "term.labels"), intercept = attr(stats::terms(fe), "intercept"))
+    data <- model$data
+    bnames <- names(if (inherits(model, "lmerMod")) lme4::fixef(model) else stats::coef(model))
+    draws <- as.matrix(model, pars = bnames)
+    vars <- bnames
+    fam <- stats::family(model)
+  }
+  environment(fe) <- list2env(list(data = data), parent = environment(fe))
+  tt <- stats::terms(fe)
+  mf <- stats::model.frame(tt, data, na.action = stats::na.omit)
+  X <- stats::model.matrix(tt, mf)
+  if (ncol(X) != ncol(draws)) {
+    stop("The design of the mean of this ", cls, " fit has ", ncol(X), " columns and the fit ", ncol(draws),
+         " coefficients: predictmeans cannot match them; use emmeans for it.", call. = FALSE)
+  }
+  same <- function(a, b) gsub("[^[:alnum:]]", "", a) == gsub("[^[:alnum:]]", "", b)
+  if (!all(same(sub("^\\(Intercept\\)$", "Intercept", colnames(X)), sub("^\\(Intercept\\)$", "Intercept", bnames)))) {
+    stop("The coefficients of this ", cls, " fit (", paste(utils::head(bnames, 4), collapse = ", "), ") do not match ",
+         "the columns of its design (", paste(utils::head(colnames(X), 4), collapse = ", "), ").", call. = FALSE)
+  }
+  colnames(draws) <- colnames(X)
+  linkinv <- if (is.function(fam$linkinv)) fam$linkinv else tryCatch(stats::make.link(fam$link)$linkinv,
+                                                                     error = function(e) NULL)
+  xlev <- lapply(mf[vapply(mf, function(z) is.factor(z) || is.character(z), NA)],
+                 function(z) if (is.factor(z)) levels(z) else sort(unique(z)))
+  structure(list(fit = model, formula = fe, terms = tt, data = data, draws = unclass(draws)[, , drop = FALSE],
+                 vars = vars, family = fam, link = fam$link, linkinv = if (!identical(fam$link, "identity")) linkinv,
+                 contrasts = attr(X, "contrasts"), xlev = xlev, class0 = cls,
+                 random = if (inherits(model, "brmsfit")) length(brms::ngrps(model)) > 0 else inherits(model, "lmerMod"),
+                 call = call("pm_bayesfit", formula = fe, data = data)),
+            class = "pm_bayesfit")
+}
+
+#' @exportS3Method stats::terms pm_bayesfit
+terms.pm_bayesfit <- function(x, ...) x$terms
+#' @exportS3Method stats::formula pm_bayesfit
+formula.pm_bayesfit <- function(x, ...) x$formula
+#' @exportS3Method stats::family pm_bayesfit
+family.pm_bayesfit <- function(object, ...) object$family
+#' @exportS3Method stats::model.frame pm_bayesfit
+model.frame.pm_bayesfit <- function(formula, ...) stats::model.frame(formula$terms, formula$data, na.action = stats::na.omit)
+#' @exportS3Method stats::nobs pm_bayesfit
+nobs.pm_bayesfit <- function(object, ...) nrow(stats::model.frame(object))
+#' @exportS3Method pm_coef pm_bayesfit
+pm_coef.pm_bayesfit <- function(model, ...) colMeans(model$draws)
+#' @exportS3Method pm_vcov pm_bayesfit
+pm_vcov.pm_bayesfit <- function(model, ...) stats::cov(model$draws)
+#' @exportS3Method pm_basis pm_bayesfit
+pm_basis.pm_bayesfit <- function(model, newdata, xlev = NULL, ...) {
+  tt <- stats::delete.response(model$terms)
+  xl <- c(xlev, model$xlev[setdiff(names(model$xlev), names(xlev))])
+  mf <- stats::model.frame(tt, newdata, xlev = xl, na.action = stats::na.pass)
+  stats::model.matrix(tt, mf, contrasts.arg = model$contrasts)
+}
+#' @exportS3Method pm_contrasts pm_bayesfit
+pm_contrasts.pm_bayesfit <- function(model, ...) model$contrasts
+#' @exportS3Method pm_linkinv pm_bayesfit
+pm_linkinv.pm_bayesfit <- function(model, ...) model$linkinv
+#' @exportS3Method pm_data pm_bayesfit
+pm_data.pm_bayesfit <- function(model, ...) model$data
+#' @rdname pm_draws
+#' @export
+pm_draws.pm_bayesfit <- function(model, ...) model$draws
+
+## Convergence of the draws of the coefficients: the largest Rhat and the smallest bulk ESS (posterior package), or
+## NULL when they cannot be computed
+pm_bayes_diag <- function(model) {
+  if (!inherits(model, "pm_bayesfit") || !requireNamespace("posterior", quietly = TRUE)) return(NULL)
+  tryCatch({
+    a <- as.array(model$fit)
+    a <- a[, , intersect(model$vars, dimnames(a)[[3]]), drop = FALSE]
+    s <- posterior::summarise_draws(posterior::as_draws_array(a), "rhat", "ess_bulk")
+    list(rhat = max(s$rhat, na.rm = TRUE), ess = min(s$ess_bulk, na.rm = TRUE), chains = dim(a)[2])
+  }, error = function(e) NULL)
+}
+
+## ---- Tables -------------------------------------------------------------------------------------------------------
+
+## Simultaneous equal-tailed band over the columns of X (Besag et al. 1995): the order statistics k and S + 1 - k
+## of every column, with k the largest for which at least 1 - level of the draws lie inside all the columns'
+## intervals. Exact for the draws, invariant under monotone transformations, no normal approximation.
+pm_bayes_band <- function(X, level) {
+  ok <- colSums(is.na(X)) == 0
+  out <- matrix(NA_real_, ncol(X), 2)
+  if (!any(ok)) return(out)
+  Y <- X[, ok, drop = FALSE]
+  S <- nrow(Y)
+  R <- apply(Y, 2, rank, ties.method = "first")
+  srt <- apply(Y, 2, sort)
+  # draw s is inside the band of k when k <= min rank and max rank <= S + 1 - k: k <= min(min rank, S + 1 - max rank)
+  depth <- pmin(apply(R, 1, min), S + 1 - apply(R, 1, max))
+  k <- max(1, sort(depth, decreasing = TRUE)[ceiling((1 - level) * S)])
+  out[ok, ] <- cbind(srt[k, ], srt[S + 1 - k, ])
+  out
+}
+
+## Summaries of draws of comparisons D (S x m): estimate, SD, interval, pd; with 'band' the simultaneous limits;
+## with 'rope' (margins) the posterior probability inside them
+pm_bayes_compare <- function(D, level, band = FALSE, rope = NULL, families = rep(1L, ncol(D))) {
+  out <- cbind(pm_bayes_summary(D, level), pd = pm_bayes_pd(D))
+  if (!is.null(rope)) {
+    out$p.rope <- apply(D, 2, function(x) if (anyNA(x)) NA_real_ else mean(x > rope[1] & x < rope[2]))
+  }
+  if (band) {
+    lim <- matrix(NA_real_, ncol(D), 2)
+    for (f in unique(families)) {
+      j <- which(families == f)
+      lim[j, ] <- pm_bayes_band(D[, j, drop = FALSE], level)
+    }
+    out$adj.conf.low <- lim[, 1]
+    out$adj.conf.high <- lim[, 2]
+  }
+  out
+}
+
+## exp() of the summaries of a log-scale table: ratios (the median and the limits transform exactly)
+pm_bayes_ratio <- function(tab, kind) {
+  if (is.null(kind)) return(tab)
+  pre <- switch(kind, log = "ratio", logit = "odds.ratio", hazard = "hazard.ratio", time = "time.ratio")
+  tab[[pre]] <- exp(tab$estimate)
+  tab[[paste0(pre, ".conf.low")]] <- exp(tab$conf.low)
+  tab[[paste0(pre, ".conf.high")]] <- exp(tab$conf.high)
+  tab
+}
+
+## Letters from the simultaneous intervals of the pairs: two means share a letter when the band of their
+## difference holds 0 (only with 'adj': pointwise intervals would not make a set of letters that holds jointly)
+pm_bayes_letters <- function(pairs, labels) {
+  sig <- !is.na(pairs$adj.conf.low) & (pairs$adj.conf.low > 0 | pairs$adj.conf.high < 0)
+  P <- matrix(1, length(labels), length(labels), dimnames = list(labels, labels))
+  P[cbind(pairs$level1, pairs$level2)] <- P[cbind(pairs$level2, pairs$level1)] <- ifelse(sig, 0, 1)
+  as.character(multcompLetters(P, Letters = LETTERS, threshold = 0.5)[labels])
+}
+
+## predictmeans() of a Bayesian fit: called after the K matrix is made (pm_estimate())
+pm_bayes_means <- function(opt, est) {
+  model <- opt$model
+  draws <- pm_draws(model)
+  level <- opt$slevel
+  if (!is.null(opt$permlist)) stop("Permutation tests do not apply to a Bayesian fit.", call. = FALSE)
+  if (isTRUE(opt$letter_ci)) warning("'letter_ci' does not apply to a Bayesian fit; ignored.", call. = FALSE)
+  K <- est$K
+  KK <- est$KK
+  flag <- attr(KK, "estimable")
+  ok <- if (is.null(flag)) rep(TRUE, nrow(K)) else unname(flag[rownames(K)])
+  M <- pm_bayes_lin(draws, K, ok)
+  means <- est$label
+  rownames(means) <- NULL
+  for (v in names(means)) if (is.matrix(means[[v]])) means[[v]] <- as.vector(means[[v]])
+  means <- cbind(means, pm_bayes_summary(M, level))
+  back <- pm_bayes_back(opt, model, M, level)
+  if (!is.null(back$tab)) means <- cbind(means, back$tab)
+  if (is.data.frame(est$ndf)) {
+    key <- function(df) do.call(paste, c(lapply(df[opt$vars], as.character), sep = "\r"))
+    means$n <- est$ndf$Freq[match(key(means), key(est$ndf))]
+  }
+  means$estimable <- ok
+  # pairs: within each level of 'atvar' when given (the families), all pairs otherwise
+  pairs <- NULL
+  n <- nrow(K)
+  band <- !identical(opt$adj, "none")
+  rope <- pm_equiv_margins(opt$equivalence)
+  if (n > 1 && isTRUE(opt$compare)) {
+    pp <- pm_pair_index(n)
+    by <- if (!is.null(opt$atvar)) do.call(paste, c(lapply(means[opt$atvar], as.character), sep = " : "))
+    keep <- if (is.null(by)) rep(TRUE, length(pp$i)) else by[pp$i] == by[pp$j]
+    C <- pm_pair_matrix(n)[keep, , drop = FALSE]
+    colnames(C) <- rownames(K)
+    cr <- pm_common_rows(est$ctr.matrix$empty_cells, C, C %*% K, colnames(K))     # (R/empty-cells.R)
+    D <- pm_bayes_lin(draws, structure(cr$L, dimnames = list(NULL, colnames(K))), !cr$na)
+    fam <- if (is.null(by)) rep(1L, ncol(D)) else match(by[pp$j[keep]], unique(by))
+    pairs <- data.frame(level1 = rownames(K)[pp$j[keep]], level2 = rownames(K)[pp$i[keep]], stringsAsFactors = FALSE)
+    if (!is.null(by)) pairs$by <- by[pp$j[keep]]
+    if (any(cr$sub)) pairs$over <- cr$over
+    pairs <- cbind(pairs, pm_bayes_compare(D, level, band = band, rope = rope, families = fam))
+    pairs <- pm_bayes_ratio(pairs, pm_ratio_kind(opt$trans, model, isTRUE(opt$link_scale)))
+    if (band) {
+      grp <- rep(NA_character_, n)
+      for (f in unique(fam)) {
+        idx <- sort(unique(c(pp$j[keep][fam == f], pp$i[keep][fam == f])))
+        grp[idx] <- pm_bayes_letters(pairs[fam == f, , drop = FALSE], rownames(K)[idx])
+      }
+      means$group <- grp
+    }
+  }
+  settings <- pm_bayes_settings(model, opt$modelterm, level, if (band) "simultaneous (Besag et al. 1995)" else "none",
+                                opt$atvar, back$label, rope, nrow(draws))
+  out <- structure(list(means = means, pairs = pairs, settings = settings), class = "pm_bayesmeans")
+  pm_add_advice(out, pm_bayes_advice(model, nrow(draws)))
+}
+
+## The settings of a Bayesian result
+pm_bayes_settings <- function(model, modelterm, level, adjust, atvar, back_label, rope, S) {
+  list(modelterm = modelterm, level = level, adjust = adjust, atvar = atvar, inference = "Bayesian",
+       estimate = "posterior median", interval = "equal-tailed", draws = S, df_method = "none (posterior draws)",
+       equivalence = rope, back_transform = back_label, source = "model",
+       model_class = if (inherits(model, "pm_bayesfit")) model$class0 else class(model)[1],
+       version = as.character(utils::packageVersion("predictmeans")))
+}
+
+## Advice of a Bayesian fit (R/advice.R): draws that have not converged, or too few for the limits
+pm_bayes_advice <- function(model, S) {
+  rows <- list()
+  dg <- pm_bayes_diag(model)
+  if (!is.null(dg) && (dg$rhat > 1.01 || dg$ess < 400)) {
+    rows$conv <- pm_advice("posterior_not_converged", paste0(
+      "The draws of the coefficients may not have converged (largest Rhat ", format(round(dg$rhat, 3)),
+      ", smallest bulk ESS ", format(round(dg$ess)), "; aim for Rhat <= 1.01 and ESS >= 400): run longer or more ",
+      "chains before using these summaries."), "caution")
+  }
+  if (S < 1000) {
+    rows$few <- pm_advice("posterior_few_draws", paste0(
+      "Only ", S, " posterior draws: the interval limits (tail quantiles) have a large Monte Carlo error; use at ",
+      "least 1,000 (e.g. 4 chains of 500 kept draws)."), "note")
+  }
+  rows
+}
+
+## Back-transformed summaries: the inverse link (or the user's 'trans') of each draw, then summarised. The median
+## and the limits are those of the link scale transformed (monotone h); the SD is of the transformed draws.
+pm_bayes_back <- function(opt, model, M, level) {
+  trans <- opt$trans
+  if (!is.function(trans) || identical(trans, I)) return(list(tab = NULL, label = NULL))
+  H <- matrix(as.numeric(trans(as.vector(M))), nrow(M))
+  tab <- pm_bayes_summary(H, level)
+  names(tab) <- c("response", "response.posterior.sd", "response.conf.low", "response.conf.high")
+  random <- inherits(model, "pm_bayesfit") && isTRUE(model$random)
+  label <- list(by = if (isTRUE(opt$link_scale)) "the inverse link" else "trans",
+                estimate = paste0("posterior median of ", if (isTRUE(opt$link_scale)) "the inverse link" else "'trans'",
+                                  " of each draw", if (random) " (random effects at zero: a typical cluster)"),
+                average = "link")
+  list(tab = tab, label = label)
+}
+
+#' @exportS3Method print pm_bayesmeans
+print.pm_bayesmeans <- function(x, digits = 4, ...) {
+  s <- x$settings
+  cat("Posterior summaries of the means of '", s$modelterm, "' (", s$model_class, " model, ", s$draws, " draws)\n",
+      "Estimate: posterior median; limits: ", (1 - s$level) * 100, "% equal-tailed credible interval; no df\n",
+      sep = "")
+  if (!is.null(s$back_transform)) cat("Response scale: ", s$back_transform$estimate, "\n", sep = "")
+  cat("\n")
+  num <- function(d) { d[] <- lapply(d, function(z) if (is.numeric(z)) signif(z, digits) else z); d }
+  print(num(x$means[setdiff(names(x$means), "estimable")]), row.names = FALSE)
+  if (!is.null(x$pairs)) {
+    cat("\nPairwise differences", if (!is.null(s$atvar)) paste0(" within each level of ", paste(s$atvar, collapse = " and ")),
+        " (pd: probability of direction", if (!is.null(s$equivalence)) paste0("; p.rope: posterior probability within (",
+        paste(format(s$equivalence), collapse = ", "), ")"), if (s$adjust != "none") "; adj.conf: simultaneous band",
+        "):\n", sep = "")
+    print(num(x$pairs), row.names = FALSE)
+    if ("group" %in% names(x$means)) cat("Means sharing a letter: the simultaneous band of their difference holds 0.\n")
+  }
+  pm_print_advice(x)
+  invisible(x)
+}
+
+#' @exportS3Method generics::tidy pm_bayesmeans
+tidy.pm_bayesmeans <- function(x, what = c("means", "pairs"), ...) x[[match.arg(what)]]
+#' @exportS3Method as.data.frame pm_bayesmeans
+as.data.frame.pm_bayesmeans <- function(x, row.names = NULL, optional = FALSE, what = c("means", "pairs"), ...) {
+  x[[match.arg(what)]]
+}
+
+#' @rdname autoplot.predictmeans
+#' @exportS3Method ggplot2::autoplot pm_bayesmeans
+autoplot.pm_bayesmeans <- function(object, type = c("means", "pairs"), scale = c("auto", "model", "response"), ...) {
+  type <- match.arg(type)
+  scale <- match.arg(scale)
+  s <- object$settings
+  if (type == "pairs") {
+    p <- object$pairs
+    if (is.null(p)) stop("There are no pairwise comparisons to plot (pairwise = TRUE).", call. = FALSE)
+    rcol <- intersect(c("hazard.ratio", "time.ratio", "odds.ratio", "ratio"), names(p))[1]
+    ratio <- !is.na(rcol) && scale != "model"
+    band <- !is.null(p$adj.conf.low)
+    f <- if (ratio) exp else identity
+    d <- data.frame(est = f(p$estimate), lo = f(if (band) p$adj.conf.low else p$conf.low),
+                    hi = f(if (band) p$adj.conf.high else p$conf.high),
+                    row = factor(paste(p$level1, if (ratio) "/" else "-", p$level2)))
+    d$row <- factor(d$row, levels = rev(unique(d$row)))
+    if (!is.null(p$by)) d$by <- p$by
+    return(ggplot2::ggplot(d, ggplot2::aes(x = .data$est, y = .data$row)) +
+      ggplot2::geom_vline(xintercept = if (ratio) 1 else 0, linetype = 2, colour = "grey40") +
+      ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$lo, xmax = .data$hi), width = 0.2, orientation = "y",
+                             colour = "red", linewidth = 0.8, na.rm = TRUE) +
+      ggplot2::geom_point(colour = "red", size = 2) +
+      (if (ratio) ggplot2::scale_x_log10()) +
+      (if (!is.null(d$by)) ggplot2::facet_wrap(~ by, scales = "free_y")) +
+      ggplot2::labs(x = if (ratio) paste0(sub("\\.", " ", sub("\\.?ratio$", " ratio", rcol)), " (log axis)") else "difference",
+                    y = NULL, title = pm_wrap_title(paste0("Posterior medians of the pairwise ", if (ratio) "ratios" else "differences",
+                                                           " for '", s$modelterm, "' with ", (1 - s$level) * 100, "% ",
+                                                           if (band) "simultaneous bands" else "credible intervals"), 14)) +
+      ggplot2::theme_bw())
+  }
+  m <- object$means
+  resp <- scale != "model" && !is.null(m$response)
+  vars <- unlist(strsplit(s$modelterm, ":"))
+  m$row <- factor(do.call(paste, c(lapply(m[vars], as.character), sep = ":")), levels = unique(do.call(paste, c(lapply(m[vars], as.character), sep = ":"))))
+  m$y <- if (resp) m$response else m$estimate
+  m$lo <- if (resp) m$response.conf.low else m$conf.low
+  m$hi <- if (resp) m$response.conf.high else m$conf.high
+  ggplot2::ggplot(m, ggplot2::aes(x = .data$row, y = .data$y)) +
+    ggplot2::geom_errorbar(ggplot2::aes(ymin = .data$lo, ymax = .data$hi), width = 0.15, colour = "red", na.rm = TRUE) +
+    ggplot2::geom_point(colour = "red", size = 2) +
+    ggplot2::labs(x = s$modelterm, y = if (resp) "Posterior median (response scale)" else "Posterior median",
+                  title = pm_wrap_title(paste0("Posterior medians for '", s$modelterm, "' with ", (1 - s$level) * 100,
+                                               "% credible intervals"), 14)) +
+    ggplot2::theme_bw()
+}
+
+## contrastmeans() of a Bayesian fit: each row of rK (contrasts in coefficient space) from the draws
+pm_bayes_contrasts <- function(model, rK, ctrmatrix, cr, modelterm, adj, level, equivalence) {
+  draws <- pm_draws(model)
+  rope <- pm_equiv_margins(equivalence)
+  band <- !identical(adj, "none") && nrow(rK) > 1
+  D <- pm_bayes_lin(draws, structure(rK, dimnames = list(NULL, colnames(rK))), !cr$na)
+  cn <- if (is.null(rownames(ctrmatrix))) paste("contrast", seq_len(nrow(ctrmatrix))) else rownames(ctrmatrix)
+  tab <- cbind(data.frame(contrast = cn, stringsAsFactors = FALSE),
+               pm_bayes_compare(D, level, band = band, rope = rope))
+  if (any(cr$sub)) tab$over <- cr$over
+  settings <- pm_bayes_settings(model, modelterm, level, if (band) "simultaneous (Besag et al. 1995)" else "none",
+                                NULL, NULL, rope, nrow(draws))
+  out <- structure(list(contrasts = tab, settings = settings), class = "pm_bayescontrasts")
+  pm_add_advice(out, pm_bayes_advice(model, nrow(draws)))
+}
+
+#' @exportS3Method print pm_bayescontrasts
+print.pm_bayescontrasts <- function(x, digits = 4, ...) {
+  s <- x$settings
+  cat("Posterior summaries of contrasts of '", s$modelterm, "' (", s$model_class, " model, ", s$draws, " draws)\n",
+      "Estimate: posterior median; limits: ", (1 - s$level) * 100, "% equal-tailed credible interval",
+      if (s$adjust != "none") "; adj.conf: simultaneous band", "; pd: probability of direction\n\n", sep = "")
+  d <- x$contrasts
+  d[] <- lapply(d, function(z) if (is.numeric(z)) signif(z, digits) else z)
+  print(d, row.names = FALSE)
+  pm_print_advice(x)
+  invisible(x)
+}
+#' @exportS3Method generics::tidy pm_bayescontrasts
+tidy.pm_bayescontrasts <- function(x, ...) x$contrasts
+#' @exportS3Method as.data.frame pm_bayescontrasts
+as.data.frame.pm_bayescontrasts <- function(x, row.names = NULL, optional = FALSE, ...) x$contrasts

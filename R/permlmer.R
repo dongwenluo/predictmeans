@@ -101,6 +101,7 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
     paste(deparse(..., width.cutoff = 500), collapse = "")
   lmernames <- vapply(as.list(sys.call()[-1L]), c_deparse, "")
   if (inherits(lmer0, c("glmerMod", "glmmTMB")) || inherits(lmer1, c("glmerMod", "glmmTMB"))) {
+  pm_bayes_refuse(model1, "permlmer()")                  # (Bayesian fits: R/bayes.R)
     return(pm_permglmm(lmer0, lmer1, nperm, ncore, if (missing(seed)) NULL else seed, perms,
                        match.arg(method), plot, lmernames[1:2]))
   }

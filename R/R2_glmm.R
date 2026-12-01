@@ -207,6 +207,7 @@ NULL
 
 #' @export
 R2_model <- function(model, method = c("piepho", "nakagawa"), over_disp = FALSE) {
+  pm_bayes_refuse(model, "R2_model()")                  # (Bayesian fits: R/bayes.R)
   method <- match.arg(method)
   pm_add_advice(pm_r2_model(model, method, over_disp), pm_r2_advice(model, method))
 }

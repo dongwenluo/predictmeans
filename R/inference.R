@@ -50,6 +50,9 @@
 ##   ftest(L, terms)  F test of L beta = 0: c(df1, df2, F, p)
 pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adjust_default = TRUE,
                          vcov = NULL, permlist = NULL, term_df = FALSE) {
+  ## Bayesian fits: the posterior draws, no df (R/bayes.R)
+  draws <- pm_draws(model)
+  if (!is.null(draws)) return(pm_inference_posterior(model, draws, df_method, vcov, permlist))
   ## covariance: which one
   if (df_method %in% c("containment", "between-within") && vcov_adjust_default) vcov_adjust <- FALSE
   vcov_adjust <- pm_perm_vcov_adjust(model, permlist, vcov_adjust, vcov_adjust_default)

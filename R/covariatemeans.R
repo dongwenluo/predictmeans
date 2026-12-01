@@ -186,6 +186,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
                             band=c("pointwise", "simultaneous"), bias_adjust=FALSE, sigma=NULL,
                             mean_type=c("conditional", "overall"), plot=getOption("predictmeans.plot", FALSE),
                             plot_args=list(), ...) {
+  pm_bayes_refuse(model, "covariatemeans()")                  # (Bayesian fits: R/bayes.R)
   # arguments removed in 2.0, conf_level, plot settings, zero inflation (one preamble)
   pre <- pm_curve_preamble("covariatemeans", match.call(), formals(sys.function()), conf_level, plot_args, plot,
                            model, mean_type)
