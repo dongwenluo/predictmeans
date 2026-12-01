@@ -445,6 +445,9 @@ shows 1.1.1 and 2.0 code side by side.
   models: time and hazard ratios per draw, and `survmeans()` curves (`marginal = TRUE`: averaged over the random
   effects). `pm_draws()` is the adapter generic for other Bayesian classes. Checked against emmeans' draws,
   bayestestR, brms and `survreg()`; new article.
+* New article "Survival analysis of a clinical study": Cox models and their checks, hazard ratios, forest plot and
+  survival curves, ties, strata and robust SEs, frailty models and `coxme()`, accelerated failure time models with
+  Cox-Snell plots, a Bayesian Weibull frailty model, and the comparison with SAS PROC PHREG and LIFEREG.
 * Every main function was run on 27 model classes (a table in the other-classes article; checked by the tests):
   each works, or stops with a message that names the classes it handles. Fixed on the way: `pm_slopes()` of `vglm`
   fits when VGAM is not attached, `covariatemeans()` of `coxme` fits, and `permmodels()` of an unsupported class

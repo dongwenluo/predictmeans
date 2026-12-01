@@ -3941,3 +3941,8 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `marginal = TRUE`). Other front ends stop (`pm_bayes_refuse()`). References: emmeans' draws (1e-12), bayestestR
   eti/p_direction/rope (exact), integrate() per draw, brms VarCorr(), survreg() and lm() as checks of sense
   (`test-bayes.R`; fixtures `tests/testthat/_data/brms-*.rds` from `dev/bayes/make-test-fits.R`).
+* 2026-12-01 (the maintainer: an article for survival analysis, in the style of the spatial article):
+  `vignettes/articles/survival.Rmd`, the lung study from data to checks, results, plots and random effects (frailty,
+  coxme, brms), with a Checks table against the SAS run of 2026-11-30 (largest differences per run; values from
+  `dev/sas/survival-results-2026-11-30.pdf`, tested in `test-survival.R`). The survival section of the
+  other-classes article is shortened to a pointer.
