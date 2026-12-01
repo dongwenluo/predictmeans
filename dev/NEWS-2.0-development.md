@@ -3970,3 +3970,10 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
     advice; parameters read by name (`pm_bayes_par()`), not every random effect; S(t) written once.
   - R CMD check: the aovlist message of `permmodels()` restored (Step D's refusal came first), `stats::nobs`,
     `what` documented.
+* 2026-12-01 (the maintainer: document the limits that remain): `?pm_draws` gains the sections "What is done for
+  Bayesian fits", "What is not done" and "Accuracy and checks" (no outside reference for Nakagawa's R2 per draw
+  and the brms survival quantities; a SAS BAYES run would be one); `?R2_model`, `?varcomp` and `?survmeans` say what
+  they do for Bayesian fits; Limits sections in the bayesian and survival articles; open items in
+  dev/review-bayes.md section 5. While documenting, `survmeans(marginal = TRUE)` moved from a fixed 61-node
+  Gauss-Hermite rule (no accuracy check, poor for wide random effects) to the checked quadrature of
+  `pm_bayes_popmean()`, which now takes functions of the cell (each draw's shape and log time).

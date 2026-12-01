@@ -34,7 +34,10 @@
 #'   \code{exponential()} family): \code{FALSE} gives the curves of a typical cluster (random effects at zero),
 #'   \code{TRUE} the curves averaged over the random effects of each draw (the survival of the population).
 #'   A Bayesian fit's curves and medians are posterior medians of each draw's S(t) and median, with equal-tailed
-#'   pointwise limits.
+#'   pointwise limits. Not available: brms \code{cox()} models, a shape or sigma modelled by predictors, and
+#'   \code{marginal = TRUE} with random slopes (random intercepts only). The average over the random effect is the
+#'   checked quadrature of \code{bias_adjust} (Gauss-Hermite, then the trapezoid rule in z, then adaptive integration,
+#'   until two rules agree to 1e-8).
 #' @return An object of class \code{pm_survmeans}: \code{curves} (the levels, \code{time}, \code{surv},
 #'   \code{conf.low}, \code{conf.high}), \code{medians} (the levels, \code{median}, \code{conf.low},
 #'   \code{conf.high}; \code{NA} when the curve does not fall to 0.5) and \code{settings} (the pattern of the other

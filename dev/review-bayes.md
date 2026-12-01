@@ -56,8 +56,17 @@ Triggered by this fit only:
 
 Taken as proposed (2026-12-01, the maintainer asked for all steps D): median + equal-tailed interval; pd, no
 p-value; letters only with `adj` (simultaneous bands); brms and rstanarm in Suggests, tests on saved fits. Done:
-D1-D6 (dev log of 2026-12-01). Not done: covariatemeans()/pm_slopes()/pm_joint() of Bayesian fits (they stop);
-brms `cox()` family; MCMCglmm (no adapter yet: `pm_draws()` method needed).
+D1-D6 (dev log of 2026-12-01). The limits are documented for users in `?pm_draws` (sections "What is done", "What
+is not done", "Accuracy and checks"), `?R2_model`, `?varcomp`, `?survmeans` and the Limits sections of the bayesian
+and survival articles. Open items:
+- covariatemeans()/pm_slopes()/pm_joint() of Bayesian fits (they stop): curves and slopes are K rows too, so the
+  draws would give them directly.
+- brms `cox()` family; zero-inflated and hurdle families (the overall mean (1 - zi) mu per draw, as glmmTMB's
+  mean_type = "overall"); ordinal families (class probabilities per draw).
+- Random slopes in bias_adjust, R2 and marginal survival curves.
+- MCMCglmm and other classes: a `pm_draws()` method each.
+- Outside references for Nakagawa's R2 per draw and the brms survival quantities: a SAS PROC PHREG / LIFEREG run
+  with a BAYES statement on the lung data (dev/sas/) would be one for the survival part.
 
 1. Default point summary and interval: posterior median with equal-tailed interval (invariant under the inverse link,
    so the back-transformed interval is the transformed interval), or mean with HPD (not invariant)?

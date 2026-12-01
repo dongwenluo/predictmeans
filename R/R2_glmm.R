@@ -166,6 +166,12 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
 #' For \code{"nakagawa"} the observation-level variance is the residual variance for gaussian models and the variance
 #' of the latent distribution for binomial models: \eqn{\pi^2/3} (logit), 1 (probit) or \eqn{\pi^2/6} (cloglog). Other
 #' families have several competing approximations; use \code{method = "piepho"} for them.
+#'
+#' Bayesian fits (\code{brmsfit}, \code{stanreg}; see \code{\link{pm_draws}}): \code{"nakagawa"} for each posterior
+#' draw, summarised by its median, posterior SD and equal-tailed interval (class \code{"pm_bayes_r2"}, the draws in
+#' \code{attr(, "draws")}). Gaussian and binomial models with random intercepts only; \code{method = "piepho"} is not
+#' available for them. There is no outside reference for it: it is checked by hand from the draws and against the
+#' \code{lmer} value within 5\% with weak priors.
 #' @usage
 #' R2_model(model, method = c("piepho", "nakagawa"), over_disp = FALSE)
 #' @param model A model of any class \code{\link{predictmeans}} handles: \code{lm}, \code{aov} (also with

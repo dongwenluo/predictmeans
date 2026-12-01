@@ -24,9 +24,55 @@
 #' \code{\link{contrastmeans}}: posterior medians, posterior SDs, equal-tailed credible intervals and the probability
 #' of direction, with no df and no p-values.
 #'
-#' \code{brmsfit} (brms) and \code{stanreg} (rstanarm) fits get their draws through emmeans (installed); write a
-#' \code{pm_draws()} method, with \code{pm_coef()} (the posterior means), \code{pm_vcov()} and \code{pm_basis()}, for
-#' another class.
+#' \code{brmsfit} (brms) and \code{stanreg} (rstanarm) fits have their own methods: the draws of the coefficients of
+#' the mean, named as the columns of its design. For another Bayesian class write a \code{pm_draws()} method, with
+#' \code{pm_coef()} (the posterior means), \code{pm_vcov()} and \code{pm_basis()}.
+#'
+#' @section What is done for Bayesian fits:
+#' \itemize{
+#'   \item \code{predictmeans()} and \code{contrastmeans()}: means, pairs and contrasts from the draws; the inverse
+#'   link (or \code{trans}) of each draw; \code{bias_adjust = TRUE}: the mean over the random effects of each draw;
+#'   with \code{adj}, simultaneous bands (Besag et al. 1995) and letters; \code{equivalence}: the posterior
+#'   probability within the margins (\code{p.rope}).
+#'   \item \code{varcomp()}: the variance components; \code{R2_model()}: Nakagawa's R2 of each draw;
+#'   \code{pm_check()}: Rhat, effective sample sizes, divergent transitions; \code{residplot()}: trace and density of
+#'   each coefficient by chain; \code{autoplot()}: means, pairs and the posterior of each (\code{type = "draws"}).
+#'   \item brms \code{weibull()}, \code{exponential()} and \code{lognormal()} with \code{cens()}: time ratios, hazard
+#'   ratios exp(-k d) per draw (Weibull, exponential), and \code{\link{survmeans}()} curves and medians, of a typical
+#'   cluster or averaged over the random effects (\code{marginal = TRUE}).
+#' }
+#' @section What is not done (it stops with a message):
+#' \itemize{
+#'   \item \code{covariatemeans()}, \code{pm_slopes()}, \code{pm_joint()}, \code{df_term()}, \code{permmodels()},
+#'   \code{permlmer()}, \code{bootmodels()}, \code{CookD()}, \code{se_ranef()}, \code{heritability()},
+#'   \code{residvariogram()}, joint F tests (\code{contrastmeans(joint = TRUE)}), \code{varcomp(test = TRUE)},
+#'   \code{permlist}.
+#'   \item brms: families other than gaussian, student, skew_normal, binomial, bernoulli, beta_binomial, poisson,
+#'   negbinomial, geometric, gamma, inverse.gaussian, beta, lognormal, weibull and exponential (so no zero-inflated,
+#'   hurdle, ordinal, categorical, mixture or \code{cox()} models); multivariate and non-linear formulas; smooths,
+#'   Gaussian processes, \code{mo()}, \code{me()}, \code{mi()}, category-specific and autocorrelation terms, offsets.
+#'   A modelled \code{sigma} or \code{shape} leaves the means of \code{mu} as they are, but survival curves and hazard
+#'   ratios need one shape or sigma for all rows.
+#'   \item rstanarm: models other than \code{stan_glm()}, \code{stan_glmer()}, \code{stan_lmer()}, \code{stan_lm()},
+#'   \code{stan_glm.nb()}, \code{stan_glmer.nb()} and \code{stan_aov()}.
+#'   \item \code{bias_adjust}, \code{R2_model()} and \code{survmeans(marginal = TRUE)} with random slopes (random
+#'   intercepts only); \code{R2_model()} for families other than gaussian and binomial.
+#'   \item Model checks of the data (posterior predictive checks): use \code{pp_check()} of brms or rstanarm.
+#' }
+#' @section Accuracy and checks:
+#' The summaries are exact for the draws: medians and quantiles of the draws of each quantity (type 7, as
+#' \code{bayestestR::eti()}); with an even number of draws the median averages two draws, so the median of a
+#' back-transformed quantity and the back-transformation of the median differ in the last digits. Their Monte Carlo
+#' error is that of the draws: the advice says when the draws have not converged (Rhat above 1.01, bulk or tail
+#' effective sample size below 400) or are too few for the limits (fewer than 1,000). Checked against emmeans'
+#' draws, bayestestR, brms' \code{VarCorr()} and \code{integrate()} (\code{tests/testthat/test-bayes.R}). Two
+#' results have no outside reference: Nakagawa's R2 of each draw (checked by hand from the draws, and against
+#' \code{R2_model()} of \code{lmer} within 5\% with weak priors) and the survival quantities of brms fits (checked
+#' against their closed forms per draw, against \code{integrate()} for the marginal curves, and against
+#' \code{survreg()} within 5\% with flat priors); a check against SAS PROC PHREG / LIFEREG with a BAYES statement
+#' would be an outside reference.
+#' @references Besag, J., Green, P., Higdon, D. and Mengersen, K. (1995). Bayesian computation and stochastic
+#'   systems. \emph{Statistical Science}, 10, 3-41.
 #' @param model A fitted model.
 #' @param ... Not used.
 #' @return A numeric matrix (draws in rows, coefficients in columns), or \code{NULL}.
@@ -560,11 +606,13 @@ pm_bayes_var <- function(model) {
 ## and Gauss-Hermite converges slowly), the trapezoid rule in z on [-12, 12] with steps 0.02 and 0.01, which converges
 ## exponentially for such integrands; the few cells left go to pm_normal_mean() (R/back-transform.R: poles,
 ## adaptive integration)
+## h(x) of a vector, or h(x, idx) when it depends on the cell (idx: positions in M, e.g. a draw's own shape).
 pm_bayes_popmean <- function(h, M, s2) {
   s <- matrix(sqrt(s2), nrow(M), ncol(M))
+  hh <- if (length(formals(h)) >= 2 && !is.null(attr(h, "cells"))) h else function(x, idx) h(x)
   rule <- function(z, w, idx) {
     out <- 0
-    for (k in seq_along(z)) out <- out + w[k] * as.numeric(h(M[idx] + s[idx] * z[k]))
+    for (k in seq_along(z)) out <- out + w[k] * as.numeric(hh(M[idx] + s[idx] * z[k], idx))
     out
   }
   gh <- function(n) { g <- pm_gauss_hermite(n); function(idx) rule(g$z, g$w, idx) }
@@ -583,7 +631,7 @@ pm_bayes_popmean <- function(h, M, s2) {
     idx <- idx[!ok]
   }
   for (k in idx) {
-    v[k] <- tryCatch(pm_normal_mean(h, s[k], "mean")(M[k]), error = function(e) {
+    v[k] <- tryCatch(pm_normal_mean(function(x) hh(x, rep(k, length(x))), s[k], "mean")(M[k]), error = function(e) {
       stop("bias_adjust: the mean over the random effects does not exist for some draws (the back-transformation ",
            "has a pole or overflows where the random effects have mass); use bias_adjust = FALSE.", call. = FALSE)
     })
@@ -945,15 +993,17 @@ pm_bayes_survmeans <- function(model, modelterm, at, times, conf_level, marginal
     v <- pm_bayes_var(model)
     if (!is.null(v$slopes)) stop("marginal = TRUE with random slopes (", v$slopes, ") is not available.", call. = FALSE)
     if (is.null(v$re)) stop("marginal = TRUE needs random effects to average over; this fit has none.", call. = FALSE)
-    gh <- pm_gauss_hermite(61)
+    gh <- TRUE
     sd_u <- sqrt(v$re)
   }
   # S(t) of each draw at log time lt (a number or an S x k matrix): conditional, or averaged over the random effect
+  # (marginal: the checked quadrature of pm_bayes_popmean(), with each cell's draw-specific shape and log time)
   Slog <- function(lt) {
     if (is.null(gh)) return(pm_bayes_surv_s(model$surv, lt, E, par))
-    out <- 0
-    for (q in seq_along(gh$z)) out <- out + gh$w[q] * pm_bayes_surv_s(model$surv, lt, E + sd_u * gh$z[q], par)
-    out
+    LT <- matrix(lt, nrow(E), ncol(E))
+    PAR <- matrix(par, nrow(E), ncol(E))
+    h <- structure(function(x, idx) pm_bayes_surv_s(model$surv, LT[idx], x, PAR[idx]), cells = TRUE)
+    pm_bayes_popmean(h, E, sd_u^2)
   }
   Sfun <- function(t) if (t <= 0) matrix(1, nrow(E), ncol(E)) else Slog(log(t))
   resp <- all.vars(brms::brmsterms(model$fit$formula)$respform)[1]

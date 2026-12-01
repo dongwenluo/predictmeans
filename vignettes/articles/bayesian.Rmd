@@ -168,6 +168,21 @@ swm <- survmeans(wfit, "ecog", at = list(sex = "2"), marginal = TRUE)
 swm$medians
 ```
 
+## Limits
+
+The help page `?pm_draws` lists what is and is not available for Bayesian fits. In short:
+
+- `covariatemeans()`, `pm_slopes()`, `pm_joint()`, joint F tests, the permutation and bootstrap functions,
+  `CookD()`, `se_ranef()`, `heritability()` and `residvariogram()` stop for Bayesian fits.
+- brms: families whose mean parameter is the mean of the response (gaussian, student, binomial, poisson,
+  negbinomial, gamma, beta, ...) and the survival families; no zero-inflated, hurdle, ordinal, categorical, mixture or
+  `cox()` models, no multivariate or non-linear formulas, no smooths or special terms. rstanarm: `stan_glm()`,
+  `stan_glmer()`, `stan_lmer()`, `stan_lm()`, the `.nb` versions and `stan_aov()`.
+- `bias_adjust`, `R2_model()` and `survmeans(marginal = TRUE)` handle random intercepts only.
+- The summaries are exact for the draws, with the Monte Carlo error of the draws; the advice says when there are
+  too few or they have not converged. Nakagawa's R² of each draw and the brms survival quantities have no outside
+  reference (see the checks below).
+
 ## Checks of the numbers
 
 `tests/testthat/test-bayes.R` checks that the medians, SDs and quantiles of the means and pairs equal those of

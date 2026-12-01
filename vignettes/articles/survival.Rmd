@@ -265,6 +265,25 @@ The survival curves and medians of `survmeans()` equal `survfit()` (Cox) and `pr
 each draw and the closed-form S(t) by hand, the marginal curves against `integrate()`, and a flat-prior Weibull fit
 against `survreg()`.
 
+## Limits
+
+- A Cox mean is relative to the data's average linear predictor; only the differences between means, the log
+  hazard ratios, answer a question. Terms that give no mean (`tt()`, `pspline()`, `ridge()`, an interaction with
+  `strata()`, `frailty(sparse = FALSE)`) stop with a message that names their coefficients.
+- The tests are Wald z tests, as SAS's. With very few events in a level (ecog 3: one patient) they are unreliable,
+  and the advice says so; a likelihood-ratio test of the model is then better.
+- A frailty model's hazard ratios use the fitted frailty variance as if it were known; with few clusters that
+  understates their uncertainty. The Bayesian model of section 6 carries it.
+- Population-averaged hazard ratios come only from robust SEs (`cluster =`); survival curves averaged over the
+  random effects only from brms fits (`survmeans(marginal = TRUE)`, random intercepts).
+- `survmeans()` gives curves at one stated covariate pattern, with pointwise limits (not a band for the whole
+  curve). Cox curves stop at the last follow-up time; `coxme()` fits and stratified `survreg()` fits have none.
+- brms `cox()` models are not handled, nor a Weibull shape or log-normal sigma modelled by predictors. The
+  proportional-hazards checks are for `coxph()` fits; brms fits are checked with `pp_check()`.
+- The SAS comparison covers the frequentist models. The brms results have no outside reference: they are checked
+  against their closed forms per draw, `integrate()`, and `survreg()` within 5% with flat priors. A run of SAS
+  PROC PHREG or LIFEREG with a `BAYES` statement would give one.
+
 ## References
 
 - Bürkner, P.-C. (2017). brms: An R package for Bayesian multilevel models using Stan. *Journal of Statistical
