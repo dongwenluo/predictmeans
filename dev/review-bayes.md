@@ -59,7 +59,7 @@ p-value; letters only with `adj` (simultaneous bands); brms and rstanarm in Sugg
 D1-D6 (dev log of 2026-12-01). The limits are documented for users in `?pm_draws` (sections "What is done", "What
 is not done", "Accuracy and checks"), `?R2_model`, `?varcomp`, `?survmeans` and the Limits sections of the bayesian
 and survival articles. Open items (after E1-E9, 2026-12-01; E6 ordinal sratio/cratio/acat, E7 modelled zi/hu, E8 cox() curves and E9
-MCMCglmm done):
+MCMCglmm done; E5, the 15 review findings of E1-E4, fixed: dev log of 2026-12-01):
 - the outside reference for the brms survival quantities: run dev/sas/survival-bayes.sas and add its values as tests;
 - MCMCglmm us()/idh() structures, several responses, ordinal/threshold families; brms categorical and mixture
   families.

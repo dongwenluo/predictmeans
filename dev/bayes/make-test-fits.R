@@ -64,3 +64,20 @@ for (fam in c("zero_inflated_poisson", "hurdle_poisson")) {
   f$fit@stanmodel <- methods::new("stanmodel")
   saveRDS(f, paste0("tests/testthat/_data/brms-", sub("_poisson", "", fam), "-modelled.rds"), compress = "xz")
 }
+
+## E5 (review of E1-E4): a non-default link and a mean averaged over another factor (zero-inflated Poisson, sqrt
+## link), and a hurdle negative binomial (zero truncation with a shape), both y ~ A + B + (1 | g)
+set.seed(12)
+zb <- data.frame(A = factor(rep(c("a", "b", "c"), 80)), B = factor(rep(c("x", "y"), each = 120)),
+                 g = factor(rep(1:12, each = 20)))
+zb$y <- ifelse(stats::runif(240) < 0.25, 0, stats::rnbinom(240, size = 3, mu = exp(0.6 + 0.4 * as.numeric(zb$A) +
+                                                                                    0.5 * (zb$B == "y") +
+                                                                                    stats::rnorm(12, 0, 0.3)[zb$g])))
+f <- brm(y ~ A + B + (1 | g), data = zb, family = zero_inflated_poisson(link = "sqrt"), chains = 2, iter = 2000,
+         warmup = 1000, refresh = 0, seed = 2026)
+f$fit@stanmodel <- methods::new("stanmodel")
+saveRDS(f, "tests/testthat/_data/brms-zip-sqrt.rds", compress = "xz")
+f <- brm(y ~ A + B + (1 | g), data = zb, family = hurdle_negbinomial(), chains = 2, iter = 2000, warmup = 1000,
+         refresh = 0, seed = 2026)
+f$fit@stanmodel <- methods::new("stanmodel")
+saveRDS(f, "tests/testthat/_data/brms-hurdle-nb.rds", compress = "xz")

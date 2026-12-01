@@ -9,12 +9,17 @@
    (b) the fits: SAS's posterior summaries against the brms fits (flat priors on the coefficients in both; agreement
        within Monte Carlo error and the small effect of the other priors).
    Runs:
-   1. PROC LIFEREG Weibull, BAYES with uniform priors on the coefficients: draws, and from each draw the time ratios
-      and hazard ratios of ecog, S(t) at t = 200 and 400 days and the median survival time of women of mean age.
+   1. PROC LIFEREG Weibull, BAYES with uniform priors on the coefficients: its posterior summaries and draws (the
+      derived quantities of each draw are computed from these draws in R, by predictmeans and by hand).
    2. PROC PHREG Cox, BAYES (uniform priors): hazard ratios of ecog (HAZARDRATIO statements) and draws.
    3. PROC MCMC Weibull with a normal random institution effect (frailty on the log-time scale), as brms
       weibull() with (1 | inst): coefficients, institution SD, and the S(t) of women of mean age for a typical
       institution (random effect 0) and averaged over institutions (integrated over the random effect, per draw).
+   Parametrisation: SAS's Weibull intercept b0 is the log scale (log T = b0 + x'b + sigma W); brms' weibull() mu is
+   the log of the mean time, so its intercept is b0 + log Gamma(1 + sigma) and its shape 1 / sigma. The other
+   coefficients (log time ratios) are the same in both.
+   Percentiles: PROC UNIVARIATE's default definition (PCTLDEF=5) is R's quantile(type = 2); predictmeans uses type 7,
+   so the reference test compares the draws' quantiles with type = 2.
    Output: CSV files in &out (please upload all of them, and the results PDF). */
 
 %let out = ~/pm_sas_out;
@@ -138,7 +143,7 @@ proc export data=mc_post outfile="&out/bayes_mcmc_draws.csv" dbms=csv replace; r
 
 /* 4. Summaries computed in SAS from the draws (the reference for (a)): ecog 1 vs 0 and 2 vs 0 time ratios exp(b),
    hazard ratios exp(-b / sigma), S(t) and the median survival of women of mean age for each ecog level; for the
-   MCMC fit also S(t) averaged over the institution effect (Gauss-Hermite free: 200 equally spaced z on [-6, 6]) */
+   MCMC fit also S(t) averaged over the institution effect (trapezoid rule on 401 equally spaced z in [-6, 6]) */
 data mc_derived;
   set mc_post;
   array s200[0:2] s200_0-s200_2;
@@ -163,8 +168,19 @@ data mc_derived;
   tr1 = exp(b1); tr2 = exp(b2);
   hr1 = exp(-b1/sigma); hr2 = exp(-b2/sigma);
   run;
-proc means data=mc_derived n median p5 p95 p2_5 p97_5;
-  var tr1 tr2 hr1 hr2 s200_0-s200_2 s400_0-s400_2 m200_0-m200_2 med_0-med_2 sd_inst;
-  output out=mc_summ median= p2_5= p97_5= / autoname;
-  run;
+/* posterior median and 2.5% / 97.5% quantiles of each quantity (PROC MEANS has no 2.5 and 97.5 percentiles) */
+%macro summ(vars);
+  %local i v;
+  %do i = 1 %to %sysfunc(countw(&vars));
+    %let v = %scan(&vars, &i);
+    proc univariate data=mc_derived noprint;
+      var &v;
+      output out=q_&i n=n pctlpts=2.5 50 97.5 pctlpre=p_;
+      run;
+    data q_&i; length quantity $ 8; set q_&i; quantity = "&v"; run;
+  %end;
+  data mc_summ; set %do i = 1 %to %sysfunc(countw(&vars)); q_&i %end;; run;
+%mend;
+%summ(tr1 tr2 hr1 hr2 s200_0 s200_1 s200_2 s400_0 s400_1 s400_2 m200_0 m200_1 m200_2 med_0 med_1 med_2 sd_inst)
+proc print data=mc_summ; run;
 proc export data=mc_summ outfile="&out/bayes_mcmc_summaries.csv" dbms=csv replace; run;

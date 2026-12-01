@@ -239,7 +239,8 @@ test_that("review: nested rstanarm effects, rows used, fit-time predvars, transf
                                refresh = 0, seed = 1))
   vl <- varcomp(q(lme4::glmer(cnt ~ A + (1 | g1/g2), d, family = stats::poisson)), ci = FALSE)
   expect_identical(rownames(varcomp(f1)), rownames(vl))
-  expect_equal(pm_bayes_var(pm_bayes_wrap(f1))$re, unname(rowSums(as.matrix(f1, regex_pars = "^Sigma"))))
+  expect_equal(as.vector(pm_bayes_zvar(pm_bayes_wrap(f1), cbind("(Intercept)" = 1))),
+               unname(rowSums(as.matrix(f1, regex_pars = "^Sigma"))))
   # rows with a missing response are not the fit's; scale() as the fit computed it (all rows, as lm)
   d$y <- 2 + (d$A == "b") + 0.3 * d$x + stats::rnorm(120)
   d$y[d$x > 7] <- NA
@@ -346,9 +347,10 @@ test_that("pm_joint() of a Bayesian fit: the contour probability, by hand and ne
   Dc <- sweep(D, 2, m)
   d0 <- drop(m %*% solve(V, m))
   expect_equal(j$d2, d0, tolerance = 1e-10)
-  expect_equal(j$p.contour, mean(rowSums((Dc %*% solve(V)) * Dc) >= d0), tolerance = 1e-12)
+  expect_equal(j$p.contour, (sum(rowSums((Dc %*% solve(V)) * Dc) >= d0) + 1) / (nrow(Dc) + 1), tolerance = 1e-12)
   fq <- pm_joint(lm(y ~ A * B, d), "A")
-  expect_equal(j$p.contour, fq$p.value, tolerance = 0.25)               # (flat prior, n = 600: near the F test)
+  # (flat priors, normal model: near the F test's p-value, within 3 Monte Carlo SEs and 0.005 for the t scale)
+  expect_lt(abs(j$p.contour - fq$p.value), 3 * sqrt(fq$p.value * (1 - fq$p.value) / nrow(M)) + 0.005)
   expect_equal(j$d2 / j$df1, fq$F.ratio, tolerance = 0.1)
   cm <- q(contrastmeans(fb, "A", ctrmatrix = rbind(c(1, 0, -1), c(0, 1, -1)), joint = TRUE))
   expect_equal(cm$joint$p.contour, j$p.contour, tolerance = 1e-12)
@@ -510,11 +512,75 @@ test_that("overall means with zi / hu modelled by predictors: by hand from the d
     ra <- q(predictmeans(z, "A", mean_type = "overall"))
     A <- as.matrix(z)
     pz <- if (f == "hurdle") "hu" else "zi"
-    p <- stats::plogis(A[, paste0("b_", pz, "_Intercept")] + A[, paste0("b_", pz, "_By")] / 2)   # (B: x, y equally)
+    # (B: x and y equally, zi / hu averaged as a probability: the mean of the response over B)
+    p <- (stats::plogis(A[, paste0("b_", pz, "_Intercept")]) +
+            stats::plogis(A[, paste0("b_", pz, "_Intercept")] + A[, paste0("b_", pz, "_By")])) / 2
     mu <- exp(A[, "b_Intercept"])
     ov <- if (f == "hurdle") (1 - p) * mu / (-expm1(-mu)) else (1 - p) * mu
     expect_equal(ra$means$response[1], stats::median(ov), tolerance = 1e-10, label = f)
+    nd <- expand.grid(A = levels(z$data$A), B = levels(factor(z$data$B)))
+    E <- brms::posterior_epred(z, newdata = nd, re_formula = NA)
+    expect_equal(ra$means$response, unname(apply((E[, nd$B == "x"] + E[, nd$B == "y"]) / 2, 2, stats::median)),
+                 tolerance = 1e-10, label = f)
   }
+})
+
+## E5 (review of E1-E4): overall means with a non-default link, averaged over another factor, and with a zero-truncated
+## negative binomial: posterior_epred() of each cell averaged over B, per draw
+test_that("overall means = posterior_epred() averaged over the other factor (sqrt link; hurdle negative binomial)", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  for (f in c("zip-sqrt", "hurdle-nb")) {
+    z <- readRDS(test_path("_data", paste0("brms-", f, ".rds")))
+    r <- q(predictmeans(z, "A", pairwise = TRUE, mean_type = "overall"))
+    nd <- expand.grid(A = levels(z$data$A), B = levels(z$data$B))
+    E <- brms::posterior_epred(z, newdata = nd, re_formula = NA)
+    H <- (E[, nd$B == "x"] + E[, nd$B == "y"]) / 2
+    expect_equal(r$means$response, unname(apply(H, 2, stats::median)), tolerance = 1e-10, label = f)
+    ij <- match(c(r$pairs$level1[1], r$pairs$level2[1]), levels(z$data$A))
+    expect_equal(r$pairs$ratio[1], stats::median(H[, ij[1]] / H[, ij[2]]), tolerance = 1e-10, label = f)
+    expect_match(r$settings$pairs_scale, "ratio: of the overall means")
+  }
+  # a modelled shape of a hurdle negative binomial: no overall mean (the truncation needs one shape)
+  m <- list(zih = list(type = "hu", dist = "negbinomial", aux = NULL))
+  expect_error(pm_bayes_mean_type(m, "overall"), "needs one shape")
+})
+
+test_that("ordinal: latent means x'b - mean(thresholds); population-average class probabilities", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  skip_if_not_installed("ordinal")
+  co <- readRDS(test_path("_data", "brms-cumulative.rds"))
+  r <- q(predictmeans(co, "temp:contact", mean_type = "prob", bias_adjust = TRUE))
+  A <- as.matrix(co)
+  thr <- rowMeans(A[, grep("^b_Intercept\\[", colnames(A))])
+  # warm, yes: x'b = b_tempwarm + b_contactyes
+  eta <- A[, "b_tempwarm"] + A[, "b_contactyes"]
+  i <- which(r$means$temp == "warm" & r$means$contact == "yes")
+  expect_equal(r$means$estimate[i], stats::median(eta - thr), tolerance = 1e-10)
+  # the native clm latent mean (same centring), close for this data
+  data("wine", package = "ordinal", envir = environment())
+  cl <- q(predictmeans(ordinal::clmm(rating ~ temp + contact + (1 | judge), data = wine), "temp:contact"))
+  expect_equal(r$means$estimate, cl$means$estimate, tolerance = 0.1)
+  # population-average P(Y = 1) at warm, yes: E_u F(tau_1 - eta - u), u ~ N(0, sd^2), by a fine grid per draw
+  sd <- A[, "sd_judge__Intercept"]
+  z <- seq(-8, 8, by = 0.01)
+  w <- stats::dnorm(z) * 0.01
+  p1 <- vapply(seq_len(nrow(A)), function(k) sum(w * stats::plogis(A[k, "b_Intercept[1]"] - eta[k] - sd[k] * z)), 0)
+  expect_equal(r$probs$estimate[r$probs$temp == "warm" & r$probs$contact == "yes" & r$probs$class == "1"],
+               stats::median(p1), tolerance = 1e-7)
+  expect_true(r$settings$bias_adjust)
+  expect_null(r$means$response)                                  # (no inverse link of a latent mean)
+})
+
+test_that("brms ordinal models with a modelled disc stop", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  skip_if_not_installed("ordinal")
+  data("wine", package = "ordinal", envir = environment())
+  f <- q(brms::brm(brms::bf(rating ~ temp + contact, disc ~ temp), data = wine, family = brms::cumulative(),
+                   empty = TRUE))                                # (no sampling: the check comes first)
+  expect_error(pm_bayes_wrap(f), "disc = 1")
 })
 
 ## E9: MCMCglmm through its draws (Sol); data stored in the fit or given

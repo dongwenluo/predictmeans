@@ -51,10 +51,11 @@
 #' @section Bayesian fits:
 #' For \code{brmsfit} and \code{stanreg} fits (see \code{\link{pm_draws}}) there is no F test: each set of contrasts
 #' gets the posterior region through 0. \code{d2} is the Mahalanobis distance of 0 from the posterior mean of the
-#' contrasts (in their posterior covariance) and \code{p.contour} the share of draws at least as far from the
-#' posterior mean (Box and Tiao's contour probability): small when 0 lies outside most of the posterior. With a flat
-#' prior and much data it approaches the p-value of the Wald chi-square test (\code{d2} near \code{df1} times the F
-#' ratio); it is not a frequentist p-value.
+#' contrasts (in their posterior covariance) and \code{p.contour} = (b + 1) / (S + 1), b of the S draws at least as
+#' far from the posterior mean as 0 (Box and Tiao's contour probability; at least 1 / (S + 1)): small when 0 lies
+#' outside most of the posterior. For a normal linear model with flat priors it is close to the p-value of the F test
+#' (\code{d2} near \code{df1} times the F ratio; the posterior of the contrasts is then multivariate t), and with
+#' much data to that of the Wald test; it is not a frequentist p-value.
 #' @return
 #' A data frame with one row per test: the \code{by} levels (if any), \code{df1}, \code{df2}, \code{F.ratio} and
 #' \code{p.value}. Attribute \code{"df_method"} says how \code{df2} was found.
@@ -155,7 +156,8 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
   if (!is.null(by_tab)) out <- cbind(by_tab, out)
   attr(out, "df_method") <- inf$label
   if (bayes) attr(out, "method") <- paste0("posterior region through 0 (", nrow(pm_draws(model)), " draws): ",
-                                           "p.contour = share of draws at least as far from the posterior mean as 0")
+                                           "p.contour = (b + 1) / (S + 1), b draws at least as far from the posterior mean as 0; ",
+                                           "smallest possible ", signif(1 / (nrow(pm_draws(model)) + 1), 2))
   if (!is.null(inf$vcov_label)) attr(out, "vcov") <- inf$vcov_label
   out
 }

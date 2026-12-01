@@ -4006,3 +4006,20 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   the sbhaz draws; the construction reproduces brms' log_lik() to 2e-15; near survfit(); NA beyond the boundary knot;
   medians with draws beyond reported with their share, column `beyond`); MCMCglmm through its Sol draws (data given or
   stored, gaussian/poisson/categorical, random intercepts, units variance in bias_adjust; = emmeans' draws).
+* 2026-12-01 (E5, Rule no. 1 review of E1-E4, 15 findings): overall means of zero-inflated / hurdle fits are now
+  computed at every cell of the reference grid with the family's inverse link (was exp / plogis whatever the link)
+  and averaged over the cells with the means' weights on the response scale (was: the link-scale mean put through the
+  formula), so they equal brms' posterior_epred() averaged over the other factors (new fixtures brms-zip-sqrt.rds,
+  sqrt link, and brms-hurdle-nb.rds, both y ~ A + B + (1 | g); to 1e-10); a modelled zi / hu is averaged as a
+  probability over the variables the mean lacks. Ordinal latent means are x'b - mean(thresholds), as clm and emmeans
+  (differences unchanged; probabilities from x'b). p.contour = (b + 1) / (S + 1) with its smallest value printed; the
+  test against lm's F p-value is within 3 Monte Carlo SEs. Random effects of distributional parameters (sigma, zi)
+  are left out of the mean's variance (kept in varcomp()); cox() random slopes use the uncentred variable. Clear stops:
+  modelled disc (checked before the draws are read), modelled shape / sigma of a hurdle negbinomial / lognormal with
+  mean_type = "overall", grouped thresholds; class labels from the factor's levels or 1..K. Labels: overall pairs
+  (estimate: linear predictor of mu; ratio: overall means), conditional zi / hu means with bias_adjust, "(random
+  effects at zero)" only with random effects; settings$bias_adjust. tidy(what = "probs"), tidy(what = "joint");
+  contrastmeans(joint =) documented for Bayesian fits. One check for missing random effects (pm_bayes_zvar(need =)).
+  dev/sas/survival-bayes.sas: percentiles by PROC UNIVARIATE (PROC MEANS has no 2.5 / 97.5), notes on the percentile
+  definition (SAS default = R type 2) and the intercept (SAS log scale vs brms log mean), header and comment fixed.
+  The maintainer's re-run of dev/sas/pm-reference-ar1.sas (15 CSV files) equals the stored reference exactly.

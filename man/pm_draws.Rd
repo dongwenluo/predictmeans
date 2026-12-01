@@ -66,8 +66,9 @@ categorical (two classes), random intercepts; its additive \code{units} variance
   (logit): latent means (cumulative logit: odds ratios of a higher class), and with \code{mean_type = "prob"} or
   \code{"mean_class"} the class probabilities or the mean class per draw.
   \item \code{pm_joint()} and \code{contrastmeans(joint = TRUE)}: the posterior region through 0 of several
-  contrasts (\code{d2}, the Mahalanobis distance of 0 from the posterior, and \code{p.contour}, the share of draws at
-  least as far from the posterior mean; Box and Tiao's contour probability), in place of the F test.
+  contrasts (\code{d2}, the Mahalanobis distance of 0 from the posterior, and \code{p.contour} = (b + 1) / (S + 1),
+  b of the S draws at least as far from the posterior mean; Box and Tiao's contour probability), in place of the F
+  test.
   \item Random intercepts and slopes in \code{bias_adjust}, \code{R2_model()} and \code{survmeans(marginal =
   TRUE)}: the variance at a row is z' Sigma z for each draw (z the row's values of the random-effect terms).
 }

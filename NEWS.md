@@ -442,9 +442,9 @@ shows 1.1.1 and 2.0 code side by side.
   `equivalence` gives the posterior probability within the margins. `varcomp()`, `R2_model()` (Nakagawa, per
   draw), `pm_check()` (Rhat, ESS, divergences) and `residplot()` (trace and density by chain) work on them;
   `autoplot(type = "draws")` draws the posterior of each mean or difference; `covariatemeans()` (curves and their
-  differences) and `pm_slopes()` work on them too; `pm_joint()` gives the joint posterior region through 0. brms
+  differences) and `pm_slopes()` work on them too; `pm_joint()` gives the joint posterior region through 0 (contour probability (b + 1) / (S + 1)). brms
   `cox()`, `cumulative()` (class probabilities with `mean_type = "prob"`), zero-inflated and hurdle families
-  (overall means with `mean_type = "overall"`); random slopes in `bias_adjust`, `R2_model()` and marginal survival
+  (overall means with `mean_type = "overall"`: the response averaged over the cells, as brms' `posterior_epred()`); random slopes in `bias_adjust`, `R2_model()` and marginal survival
   curves. brms Weibull, log-normal and exponential
   models: time and hazard ratios per draw, and `survmeans()` curves (`marginal = TRUE`: averaged over the random
   effects). `pm_draws()` is the adapter generic for other Bayesian classes. Checked against emmeans' draws,
