@@ -931,3 +931,41 @@ test_that("brms categorical() with random effects: typical cluster = posterior_e
   expect_equal(r1$means$response, as.vector(apply(avg(E1, ndg$A), c(3, 2), stats::median)), tolerance = 0.01)
   expect_error(predictmeans(cr, "A", mean_type = "link", bias_adjust = TRUE), "applies to the class probabilities")
 })
+
+test_that("brms mixture(): overall mean = posterior_epred(); component means only for ordered components", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  # two gaussian components, y ~ A in both (dev/bayes/make-test-fits.R, block F5); simulated means 1 + (0, .5, -.5)
+  # and 6 + (0, 1.5, 3), proportions .65 / .35
+  mx <- readRDS(test_path("_data", "brms-mixture.rds"))
+  r <- predictmeans(mx, "A", pairwise = TRUE)
+  E <- brms::posterior_epred(mx, newdata = data.frame(A = levels(mx$data$A)))
+  expect_equal(r$means$estimate, apply(E, 2, stats::median), tolerance = 1e-10, ignore_attr = TRUE)
+  expect_equal(r$pairs$estimate[1], stats::median(E[, 1] - E[, 2]), tolerance = 1e-10)
+  expect_match(r$settings$scale, "overall mean of the mixture")
+  rc <- predictmeans(mx, "A", mean_type = "conditional")
+  A <- as.matrix(mx, variable = c("b_mu1_Intercept", "b_mu2_Intercept"))
+  expect_equal(rc$means$estimate[c(1, 4)], apply(A, 2, stats::median), tolerance = 1e-10, ignore_attr = TRUE)
+  expect_equal(rc$means$estimate, c(1, 1.5, 0.5, 6, 7.5, 9), tolerance = 0.1)        # (the simulated truth)
+  # every cell of each component against posterior_epred(dpar = "mu1" / "mu2")
+  nd <- data.frame(A = levels(mx$data$A))
+  Em <- cbind(brms::posterior_epred(mx, newdata = nd, dpar = "mu1"), brms::posterior_epred(mx, newdata = nd, dpar = "mu2"))
+  expect_equal(rc$means$estimate, apply(Em, 2, stats::median), tolerance = 1e-10, ignore_attr = TRUE)
+  # with a random intercept in both components: a typical cluster = posterior_epred(re_formula = NA)
+  mr <- readRDS(test_path("_data", "brms-mixture-re.rds"))
+  rr <- predictmeans(mr, "A")
+  Er <- brms::posterior_epred(mr, newdata = nd, re_formula = NA)
+  expect_equal(rr$means$estimate, apply(Er, 2, stats::median), tolerance = 1e-10, ignore_attr = TRUE)
+  expect_match(rr$settings$scale, "random effects at zero")
+  # other functions stop clearly
+  for (fn in list(function() R2_model(mx), function() predictmeans::varcomp(mx), function() pm_check(mx),
+                  function() residplot(mx))) {
+    expect_error(fn(), "not available for brms mixture")
+  }
+  # unordered components: the component means are not identified
+  w <- pm_bayes_wrap(mx)
+  w$cat$mixture$ordered <- FALSE
+  expect_error(pm_bayes_mix_means(list(model = w, mean_type = "conditional", mean_type_default = FALSE), list()),
+               "not ordered")
+  expect_error(contrastmeans(mx, "A", ctrmatrix = rbind(c(1, -1, 0))), "not available for brms mixture")
+})

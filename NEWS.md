@@ -449,7 +449,7 @@ shows 1.1.1 and 2.0 code side by side.
   curves. brms Weibull, log-normal and exponential
   models: time and hazard ratios per draw, and `survmeans()` curves (`marginal = TRUE`: averaged over the random
   effects). brms `categorical()`: class probabilities as for `multinom` fits (with `bias_adjust = TRUE`, averaged over the
-  random effects). MCMCglmm: `us()` and `idh()` random
+  random effects); `mixture()`: the overall mean, and the means of ordered components. MCMCglmm: `us()` and `idh()` random
   structures, and ordinal fits (class probabilities of an observation). `pm_draws()` is the adapter generic for other Bayesian classes. Checked against emmeans' draws,
   bayestestR, brms, `survreg()` and SAS's Bayesian LIFEREG, PHREG and MCMC fits; new article.
 * New article "Survival analysis of a clinical study": Cox models and their checks, hazard ratios, forest plot and

@@ -131,3 +131,25 @@ cr <- brm(y ~ A + B + (1 | g), data = d, family = categorical(), chains = 2, ite
           seed = 2026, backend = if (nzchar(Sys.getenv("CMDSTAN"))) "cmdstanr" else "rstan")
 cr$fit@stanmodel <- methods::new("stanmodel")
 saveRDS(cr, "tests/testthat/_data/brms-categorical-re.rds", compress = "xz")
+
+## Block F5 (2026-12-02): a two-component gaussian mixture, y ~ A in both components, components ordered by their
+## intercepts (brms default for one family)
+set.seed(2613)
+dm <- data.frame(A = factor(rep(c("a1", "a2", "a3"), each = 120)))
+z <- rbinom(360, 1, 0.35)
+dm$y <- ifelse(z == 1, 6 + 1.5 * (dm$A == "a2") + 3 * (dm$A == "a3"), 1 + 0.5 * (dm$A == "a2") - 0.5 * (dm$A == "a3")) +
+  rnorm(360, 0, 0.8)
+mx <- brm(bf(y ~ A), data = dm, family = mixture(gaussian, gaussian), chains = 2, iter = 2000, warmup = 1000,
+          refresh = 0, seed = 2026, init = 0, backend = if (nzchar(Sys.getenv("CMDSTAN"))) "cmdstanr" else "rstan")
+mx$fit@stanmodel <- methods::new("stanmodel")
+saveRDS(mx, "tests/testthat/_data/brms-mixture.rds", compress = "xz")
+
+## Block F5 review: the same mixture with a random intercept per group in both components (typical cluster)
+set.seed(2614)
+dm$g <- factor(rep(1:20, length.out = 360))
+dm$y2 <- dm$y + rnorm(20, 0, 0.4)[dm$g]
+mr <- brm(bf(y2 ~ A + (1 | g)), data = dm, family = mixture(gaussian, gaussian), chains = 2, iter = 2000,
+          warmup = 1000, refresh = 0, seed = 2026, init = 0,
+          backend = if (nzchar(Sys.getenv("CMDSTAN"))) "cmdstanr" else "rstan")
+mr$fit@stanmodel <- methods::new("stanmodel")
+saveRDS(mr, "tests/testthat/_data/brms-mixture-re.rds", compress = "xz")

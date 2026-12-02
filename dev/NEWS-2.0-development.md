@@ -4103,3 +4103,17 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   posterior_epred(re_formula = NA) to 1e-10; the quadrature = nested integrate() for one draw to 1e-8; population
   means within 1% of brms' simulation of 400 new groups. Fixture brms-categorical-re.rds (simulated, 3 classes,
   (1 | g)).
+* 2026-12-02 (F5, the maintainer's decision; F4 several MCMCglmm responses stays a documented limit): brms
+  mixture(). pm_bayes_wrap() reads the components (mu1, mu2, ...: same formula, their families, links and sigma /
+  shape / phi), the mixing proportions theta (fixed) and whether the components are ordered (brms order = "mu").
+  pm_bayes_mix_means(): mean_type = "overall" (default) the overall mean sum_k theta_k E_k per draw at each cell,
+  averaged over the cells (label-free); "conditional" the mean of each component (component a factor of the means,
+  its theta beside it), only for ordered components, else a stop (labels can switch). Other front ends stop.
+  Checked: = posterior_epred() to 1e-10; component means = the draws of b_mu1/b_mu2; near the simulated truth.
+  Fixture brms-mixture.rds (two gaussian components).
+* 2026-12-02 (Rule 1 review of F5, 9 findings): (1) pm_draws() of a mixture labels its draws as the first
+  component's; (2, 3, 7) R2_model(), varcomp(), pm_check(), residplot() of a mixture stop clearly
+  (pm_bayes_cat_refuse()); (4) binomial components with trials() stop; (5) only a lognormal component's sigma is
+  read, a modelled one stops; (6) a mixture with random effects: fixture brms-mixture-re.rds, typical cluster =
+  posterior_epred(re_formula = NA) to 1e-10; (8) the label says brms orders the intercepts; (9) every component cell
+  against posterior_epred(dpar = "mu1"/"mu2") to 1e-10.

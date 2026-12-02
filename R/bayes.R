@@ -73,7 +73,7 @@
 #'   \item brms: families other than gaussian, student, skew_normal, binomial, bernoulli, beta_binomial, poisson,
 #'   negbinomial, geometric, gamma, inverse.gaussian, beta, lognormal, weibull, exponential, cox, cumulative, the
 #'   zero-inflated poisson, negbinomial, binomial and beta, the hurdle poisson, negbinomial, lognormal and gamma, and
-#'   sratio, cratio, acat, categorical (class probabilities as for \code{nnet::multinom} fits: the class a factor of the means, \code{mean_type = "prob"}, \code{"prob_diff"} or \code{"link"}; random effects at zero, or with \code{bias_adjust = TRUE} averaged over them for up to 4 classes), so no mixture or zero-one-inflated models; ordinal models with a
+#'   sratio, cratio, acat, categorical (class probabilities as for \code{nnet::multinom} fits: the class a factor of the means, \code{mean_type = "prob"}, \code{"prob_diff"} or \code{"link"}; random effects at zero, or with \code{bias_adjust = TRUE} averaged over them for up to 4 classes), and \code{mixture()} (the overall mean sum_k theta_k E_k by default; with \code{mean_type = "conditional"} the mean of each component, only for ordered components; fixed mixing proportions), so no zero-one-inflated models; ordinal models with a
 #'   modelled disc or thresholds that are not flexible; multivariate and non-linear formulas; smooths,
 #'   Gaussian processes, \code{mo()}, \code{me()}, \code{mi()}, category-specific and autocorrelation terms, offsets.
 #'   A modelled \code{sigma} or \code{shape} leaves the means of \code{mu} as they are, but survival curves and hazard
@@ -204,12 +204,54 @@ pm_bayes_wrap <- function(model) {
   if (inherits(model, "brmsfit")) {
     pm_need("brms", "brmsfit models")
     fam <- stats::family(model)
-    if (inherits(fam, "mixfamily") || !fam$family %in% pm_bayes_brms_families) {
+    mixf <- NULL
+    if (inherits(fam, "mixfamily")) {
+      # mixture (F5, dev/review-bayes-2.md): components mu1, mu2, ... each with its family and link, mixing
+      # proportions theta (fixed per draw, not modelled); the overall mean sum_k theta_k E_k per draw
+      comp <- vapply(fam$mix, function(x) x$family, "")
+      okf <- c("gaussian", "student", "poisson", "negbinomial", "binomial", "bernoulli", "gamma", "beta", "lognormal",
+               "exponential", "weibull")
+      if (!all(comp %in% okf)) {
+        stop("predictmeans handles brms mixture() components of families ", paste(okf, collapse = ", "), "; this one ",
+             "has ", paste(setdiff(comp, okf), collapse = ", "), ".", call. = FALSE)
+      }
+      bt0 <- brms::brmsterms(model$formula)
+      pn <- paste0("mu", seq_along(comp))
+      fes <- lapply(bt0$dpars[pn], function(p) if (inherits(p, "btl")) stats::formula(p$fe))
+      if (any(vapply(fes, is.null, NA)) || length(unique(vapply(fes, function(f) paste(deparse(f), collapse = ""), ""))) > 1) {
+        stop("predictmeans handles brms mixture() models whose components all have the same formula.", call. = FALSE)
+      }
+      if (any(grepl("^theta", names(bt0$dpars)))) {
+        stop("predictmeans handles brms mixture() models with fixed mixing proportions (theta not modelled).",
+             call. = FALSE)
+      }
+      # only lognormal's mean needs its sigma; a modelled sigma<k> of a lognormal component stops
+      if (any(comp == "lognormal" & paste0("sigma", seq_along(comp)) %in% names(bt0$dpars))) {
+        stop("predictmeans needs one sigma for the lognormal components of a brms mixture() (here it is modelled by ",
+             "predictors).", call. = FALSE)
+      }
+      if (any(comp == "binomial") && !is.null(bt0$adforms$trials)) {
+        stop("predictmeans handles binomial components of a brms mixture() as proportions (no trials(); the ",
+             "overall mean of counts needs the number of trials of each cell).", call. = FALSE)
+      }
+      mixf <- list(dpars = pn, families = comp, links = vapply(fam$mix, function(x) x$link, ""),
+                   ordered = !identical(fam$order, "none") && !isFALSE(fam$order),
+                   theta = as.matrix(model, variable = paste0("theta", seq_along(comp))),
+                   aux = lapply(seq_along(comp), function(k) {
+                     if (comp[k] == "lognormal") as.numeric(as.matrix(model, variable = paste0("sigma", k)))
+                   }))
+      fam <- fam$mix[[1]]
+    }
+    if (is.null(mixf) && !fam$family %in% pm_bayes_brms_families) {
       stop("predictmeans handles the brms families ", paste(pm_bayes_brms_families, collapse = ", "), "; '",
            fam$family, "' is not one of them: use emmeans for it.", call. = FALSE)
     }
     bt <- brms::brmsterms(model$formula)
     catf <- NULL
+    if (!is.null(mixf)) {
+      catf <- list(dpars = mixf$dpars, mixture = mixf)
+      bt$dpars$mu <- bt$dpars[[mixf$dpars[1]]]
+    }
     if (identical(fam$family, "categorical")) {
       # categorical (F1, dev/review-bayes-2.md): one linear predictor mu<class> per class except the reference, all
       # with the same formula; the draws of each, named as the design columns below; the means are class
@@ -539,7 +581,12 @@ pm_data.pm_bayesfit <- function(model, ...) model$data
 pm_draws.pm_bayesfit <- function(model, ...) model$draws
 #' @rdname pm_draws
 #' @export
-pm_draws.brmsfit <- function(model, ...) pm_bayes_wrap(model)$draws
+pm_draws.brmsfit <- function(model, ...) {
+  w <- pm_bayes_wrap(model)
+  # (mixture: the draws of the first component's coefficients; predictmeans() reads every component itself)
+  if (!is.null(w$cat$mixture)) attr(w$draws, "component") <- "mu1 (the first mixture component)"
+  w$draws
+}
 #' @rdname pm_draws
 #' @export
 pm_draws.stanreg <- function(model, ...) pm_bayes_wrap(model)$draws
@@ -631,6 +678,7 @@ pm_bayes_letters <- function(pairs, labels) {
 ## predictmeans() of a Bayesian fit: called after the K matrix is made (pm_estimate())
 pm_bayes_means <- function(opt, est) {
   model <- opt$model
+  if (!is.null(model$cat$mixture)) return(pm_bayes_mix_means(opt, est))   # (brms mixture())
   if (!is.null(model$cat)) return(pm_bayes_cat_means(opt, est))      # (brms categorical: class probabilities)
   draws <- pm_draws(model)
   level <- opt$slevel
@@ -863,11 +911,129 @@ pm_bayes_zi_part <- function(model, refgrid, cells, S, bias = FALSE) {
 pm_bayes_cat_refuse <- function(model, what) {
   m <- if (inherits(model, "brmsfit")) tryCatch(pm_bayes_wrap(model), error = function(e) NULL) else model
   if (inherits(m, "pm_bayesfit") && !is.null(m$cat)) {
+    if (!is.null(m$cat$mixture)) {
+      stop(what, " is not available for brms mixture() fits (a mean is a mixture of components); use predictmeans().",
+           call. = FALSE)
+    }
     stop(what, " is not available for brms categorical() fits (a mean is one probability per class); use ",
          "predictmeans(), whose pairs compare each class.", call. = FALSE)
   }
   invisible(NULL)
 }
+## ---- F5: brms mixture() (dev/review-bayes-2.md) ----------------------------------------------------------------
+
+## The mean of one mixture component at linear predictor x (S x cells), its family's mean on the response scale;
+## aux: the draws of its sigma / shape / phi where the mean needs them
+pm_bayes_mix_mean <- function(family, link, x, aux) {
+  inv <- stats::make.link(link)$linkinv
+  switch(family,
+         lognormal = exp(x + aux^2 / 2),
+         weibull = exp(x),                                  # (brms: mu is the mean)
+         inv(x))
+}
+
+## predictmeans() of a brms mixture() fit. mean_type = "overall" (the default here): the overall mean
+## sum_k theta_k E_k per draw at each cell of the reference grid, averaged over the cells of the mean (as
+## posterior_epred()); it does not depend on the components' labels. mean_type = "conditional": the mean of each
+## component (the component a factor of the means), only for ordered components (brms order = "mu", the default for one
+## family), since labels can switch between chains otherwise. Random effects at zero (a typical cluster).
+pm_bayes_mix_means <- function(opt, est) {
+  model <- opt$model
+  mf <- model$cat$mixture
+  mt <- if (isTRUE(opt$mean_type_default) || is.null(opt$mean_type)) "overall" else opt$mean_type
+  if (!mt %in% c("overall", "conditional")) {
+    stop("mean_type = \"", mt, "\" does not apply to a brms mixture() fit; use \"overall\" (the default) or ",
+         "\"conditional\" (the mean of each component).", call. = FALSE)
+  }
+  if (mt == "conditional" && !mf$ordered) {
+    stop("The components of this mixture are not ordered (order = \"none\"), so their labels can switch between ",
+         "chains and the mean of each component is not identified; use mean_type = \"overall\", or refit with ",
+         "order = \"mu\".", call. = FALSE)
+  }
+  if (isTRUE(opt$bias_adjust)) {
+    stop("'bias_adjust' is not available for brms mixture() fits (the means are those of a typical cluster).",
+         call. = FALSE)
+  }
+  if (!is.null(opt$permlist)) stop("Permutation tests do not apply to a Bayesian fit.", call. = FALSE)
+  level <- opt$slevel
+  K <- est$K
+  KK <- est$KK
+  flag <- attr(KK, "estimable")
+  ok <- if (is.null(flag)) rep(TRUE, nrow(K)) else unname(flag[rownames(K)])
+  if (!all(ok)) stop("Means over empty or aliased cells cannot be estimated for brms mixture() fits.", call. = FALSE)
+  n <- nrow(K)
+  draws <- model$cat$draws
+  S <- nrow(draws[[1]])
+  rg <- est$ctr.matrix$refgrid
+  W <- as.matrix(rg$W[match(rownames(K), rownames(KK)), , drop = FALSE])
+  cells <- which(colSums(W != 0) > 0)
+  Xg <- as.matrix(rg$basis(rg$grid[cells, , drop = FALSE]))[, colnames(draws[[1]]), drop = FALSE]
+  Wc <- t(W[, cells, drop = FALSE])
+  # the mean of each component at each cell (S x cells), then averaged over the cells of each mean
+  Ec <- lapply(seq_along(draws), function(k) {
+    pm_bayes_mix_mean(mf$families[k], mf$links[k], draws[[k]] %*% t(Xg), mf$aux[[k]])
+  })
+  lab0 <- est$label
+  rownames(lab0) <- NULL
+  for (v in names(lab0)) if (is.matrix(lab0[[v]])) lab0[[v]] <- as.vector(lab0[[v]])
+  if (mt == "overall") {
+    H <- Reduce(`+`, lapply(seq_along(Ec), function(k) mf$theta[, k] * Ec[[k]])) %*% Wc
+    means <- cbind(lab0, pm_bayes_summary(H, level))
+    keys <- seq_len(n)
+    by0 <- if (!is.null(opt$atvar)) do.call(paste, c(lapply(lab0[opt$atvar], as.character), sep = " : "))
+    var <- NULL
+  } else {
+    H <- do.call(cbind, lapply(Ec, function(e) e %*% Wc))
+    var <- "component"
+    means <- lab0[rep(seq_len(n), length(Ec)), , drop = FALSE]
+    means[[var]] <- factor(rep(seq_along(Ec), each = n))
+    means <- cbind(means, pm_bayes_summary(H, level))
+    th <- pm_bayes_summary(mf$theta, level)
+    means$theta <- rep(th$estimate, each = n)
+    by0 <- NULL
+  }
+  if (is.data.frame(est$ndf)) {
+    key <- function(df) do.call(paste, c(lapply(df[opt$vars], as.character), sep = "\r"))
+    means$n <- est$ndf$Freq[match(key(means), key(est$ndf))]
+  }
+  rownames(means) <- NULL
+  pairs <- NULL
+  D <- NULL
+  band <- !identical(opt$adj, "none")
+  rope <- pm_equiv_margins(opt$equivalence)
+  if (n > 1 && isTRUE(opt$compare)) {
+    pp <- pm_pair_index(n)
+    keep <- if (is.null(by0)) rep(TRUE, length(pp$i)) else by0[pp$i] == by0[pp$j]
+    ii <- pp$i[keep]
+    jj <- pp$j[keep]
+    nb <- ncol(H) / n
+    D <- do.call(cbind, lapply(seq_len(nb), function(c0) H[, (c0 - 1) * n + jj, drop = FALSE] -
+                                 H[, (c0 - 1) * n + ii, drop = FALSE]))
+    rn <- rownames(K)
+    pairs <- data.frame(level1 = rep(rn[jj], nb), level2 = rep(rn[ii], nb), stringsAsFactors = FALSE)
+    byp <- if (!is.null(var)) paste0(var, " = ", rep(seq_len(nb), each = length(ii))) else
+      if (!is.null(by0)) by0[jj]
+    if (!is.null(byp)) pairs$by <- byp
+    fam <- if (is.null(byp)) rep(1L, ncol(D)) else match(byp, unique(byp))
+    pairs <- cbind(pairs, pm_bayes_compare(D, level, band = band, rope = rope, families = fam))
+  }
+  settings <- pm_bayes_settings(model, opt$modelterm, level, if (band) "simultaneous (Besag et al. 1995)" else "none",
+                                c(var, opt$atvar), NULL, rope, S)
+  settings$mean_type <- mt
+  settings$scale <- if (mt == "overall") {
+    paste0("overall mean of the mixture sum_k theta_k E_k (components: ", paste(mf$families, collapse = ", "),
+           "), per draw at each cell, averaged over the cells of the mean",
+           if (isTRUE(model$random)) " (random effects at zero: a typical cluster)", "; pairs: differences")
+  } else {
+    paste0("mean of each mixture component (column 'component'; brms orders the components by their intercepts, ",
+           "order = \"mu\", which fixes their labels; theta: its posterior median mixing proportion), averaged over ",
+           "the cells of the mean; pairs within a component")
+  }
+  out <- structure(list(means = means, pairs = pairs, settings = settings), class = "pm_bayesmeans",
+                   draws = list(means = H, pairs = D))
+  do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, S)))
+}
+
 ## ---- F1: brms categorical() (dev/review-bayes-2.md) ---------------------------------------------------------------
 
 ## predictmeans() of a brms categorical fit: the probability of each class at each mean, per draw: the softmax of the
