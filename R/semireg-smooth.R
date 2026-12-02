@@ -83,13 +83,15 @@ pm_sm_parse <- function(formula, data = NULL) {
   tensors <- character(0)
   for (e in sm_calls) {
     # tensor products: t2() (Wood, Scheipl and Faraway 2013), whose penalties
-    # make independent random effects; te() has overlapping penalties, which
-    # random effects cannot represent: it is fitted as t2() with a message;
-    # ti() (the interaction alone, with its own constraints) is refused
+    # make independent random effects (one variance per block); te() has
+    # overlapping penalties, which such blocks cannot represent: it is fitted
+    # as t2() with a message; ti() (the interaction alone, overlapping
+    # penalties) is refused and pointed to t2() or mgcv::gam()
     fn <- as.character(e[[1]])
     if (fn == "ti") {
-      stop("ti() is not available in semireg(): its penalties cannot be written as random effects. Use t2(x1, x2), ",
-           "which contains the main effects, or s(x1, x2).", call. = FALSE)
+      stop("ti() is not available in semireg(): its penalties overlap, and semireg() fits each smooth as ",
+           "independent random-effect blocks. Use t2(x1, x2) (main effects and interaction in one smooth), ",
+           "s(x1, x2), or fit the ti() model with mgcv::gam(), which predictmeans() also accepts.", call. = FALSE)
     }
     if (fn %in% c("te", "t2")) {
       asked <- deparse1l(e)                 # (as written: te() is recorded beside the t2() fitted; K)

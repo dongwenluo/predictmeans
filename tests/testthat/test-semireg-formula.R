@@ -35,6 +35,11 @@ test_that("formula smooths: the same fit as gam(method = 'REML'), fixed parts ad
     list(y ~ s(x, bs = "ps", k = 15), y ~ s(x, bs = "ps", k = 15), "x"),
     list(y ~ f + s(x, f, bs = "fs", k = 6), y ~ f + s(x, f, bs = "fs", k = 6), "f"),
     list(y ~ s(x, bs = "cs"), y ~ s(x, bs = "cs"), character(0)),
+    # shrinkage thin plate, cyclic cubic and cyclic P-spline (splines block 4): all null space penalised
+    # ("ts") or only the constant ("cc", "cp"), so no fixed slope is added
+    list(y ~ s(x, bs = "ts"), y ~ s(x, bs = "ts"), character(0)),
+    list(y ~ s(x, bs = "cc", k = 10), y ~ s(x, bs = "cc", k = 10), character(0)),
+    list(y ~ s(x, bs = "cp", k = 10), y ~ s(x, bs = "cp", k = 10), character(0)),
     list(y ~ s(x, by = f) + (1 | id), y ~ f + s(x, by = f) + s(id, bs = "re"), c("f", "f:x")))
   for (cs in cases) {
     s <- q(semireg(cs[[1]], data = d))
@@ -120,7 +125,7 @@ test_that("formula smooths: refusals with a message", {
   # tensor products: t2() is fitted, te() as t2() with a message, ti() refused (test-semireg-tensor.R)
   expect_s3_class(suppressWarnings(semireg(y ~ t2(x, z), data = d)), "semireg")
   expect_message(suppressWarnings(semireg(y ~ te(x, z), data = d)), "fitted as t2")
-  expect_error(semireg(y ~ ti(x, z), data = d), "ti\\(\\) is not available")
+  expect_error(semireg(y ~ ti(x, z), data = d), "ti\\(\\) is not available.*mgcv::gam\\(\\)")
   expect_error(semireg(y ~ s(x), smoothZ = list(), data = d), "'smoothZ' was removed in predictmeans 2.0")
   expect_error(semireg(y ~ s(x):f, data = d), "term of its own")
 })
@@ -297,4 +302,25 @@ test_that("extractors of a semireg fit are those of its mixed model", {
   ft <- semireg_tmb(rate ~ s(pressure, bs = "os") + (1 | Subject), data = nlme::Dialyzer)
   expect_identical(coef(ft), glmmTMB::fixef(ft$semer)$cond)
   expect_s3_class(VarCorr(ft), "VarCorr.glmmTMB")
+})
+
+test_that("ts, cc and cp smooths: predictmeans() of semireg and semireg_tmb fits equals predict.gam() (REML)", {
+  skip_on_cran()
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  set.seed(5309)
+  n <- 150
+  d <- data.frame(g = factor(rep(c("a", "b", "c"), n/3)), x = runif(n, 0, 2*pi))
+  d$y <- with(d, sin(x) + as.numeric(g)/2 + rnorm(n, sd = 0.3))
+  nd <- data.frame(g = factor(levels(d$g), levels(d$g)), x = 1.37)
+  for (b in c("ts", "cc", "cp")) {
+    f <- stats::as.formula(sprintf('y ~ g + s(x, bs = "%s", k = 10)', b))
+    gm <- mgcv::gam(f, data = d, method = "REML")
+    ref <- predict(gm, nd, se.fit = TRUE)
+    s <- q(semireg(f, data = d))
+    pm <- q(predictmeans(s, "g", covariate = c(x = 1.37)))
+    expect_equal(pm$means$estimate, as.vector(ref$fit), tolerance = 1e-6, label = b)
+    expect_equal(pm$means$std.error, as.vector(ref$se.fit), tolerance = 1e-6, label = b)
+    st <- q(semireg_tmb(f, data = d))
+    expect_equal(as.vector(predict(st, newdata = nd, re.form = NA)), as.vector(ref$fit), tolerance = 1e-6, label = b)
+  }
 })

@@ -4227,3 +4227,29 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 * Not covered: "so"/"sw"/"sf" (soap film: needs a boundary), "sos" (sphere), "mrf" (needs a neighbourhood
   structure), shape-constrained "sc" (from the outside review, not verified in the installed mgcv); multi-predictor families
   (gaulss, ziplss, multinom) not checked. The review's count of mgcv selectors is not used in docs.
+
+## Splines block 4: more semireg bases, ti() message, df of gam means (2026-12-03)
+
+* `semireg()`/`semireg_tmb()` with `s(bs = "ts")`, `"cc"`, `"cp"` (and `"cr"`, `"ps"`, `"cs"` again): fitted
+  values, predictmeans() means and SEs at a new x equal `gam(method = "REML")`/`predict.gam()` to 5e-8 (lme4) and
+  5e-8 (TMB); residual sigma equal. The -2 REML log-likelihoods differ for "cr" (3.70) and "ps" (4.18) and
+  agree for "ts", "cs", "cc", "cp" (no unpenalised slope). The fits are the same; the cause is likely the REML
+  term of the slope moved to the fixed part (lme4 vs mgcv parametrisation), not verified. Tests in
+  `test-semireg-formula.R`. No code change.
+* `ti()` error reworded: the limit is semireg's independent random-effect blocks (overlapping penalties), not
+  random effects in general; names `t2()`, `s(x1, x2)` and `mgcv::gam()` (accepted by predictmeans).
+* df of `gam()` means (question from block 3). predictmeans uses the residual df n - sum(edf), the same as
+  emmeans (equal in every simulated fit). Simulation (`gam(y ~ g + s(x, bs = "cr", k = 10))`, f = sin(2x),
+  sd 0.5, 1000 fits each, Monte Carlo SE about 0.007), coverage of nominal 95% intervals:
+
+  | n | df | mean at x = 1.2: t(residual) | z | pair b - a: t | z |
+  |---|---|---|---|---|---|
+  | 24 | 17.4 | 0.910 | 0.887 | 0.962 | 0.944 |
+  | 45 | 37.6 | 0.954 | 0.948 | 0.942 | 0.937 |
+  | 90 | 81.8 | 0.967 | 0.965 | 0.936 | 0.934 |
+
+  The df matter only at small n, where t is closer to 95% than z. The remaining error (0.91 at n = 24, 0.967 at
+  n = 90 for the mean at one x) comes from the smooth's bias and its Bayesian covariance (pointwise coverage of
+  these intervals is known to vary along x; their average over x is near nominal, Nychka 1988, Marra and Wood
+  2012), not from the df. Decision proposed: keep the residual df (= emmeans); no change. Not tested: the
+  smoothing-parameter-corrected covariance `vcov(fit, unconditional = TRUE)`.

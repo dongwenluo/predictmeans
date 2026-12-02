@@ -531,7 +531,8 @@ shows 1.1.1 and 2.0 code side by side.
 
 * Tests now check `predictmeans()` and `covariatemeans()` of `mgcv::gam()` fits against `predict.gam()` for the
   common smooth types (thin-plate, cubic, cyclic, P-, B-, Duchon, adaptive, Gaussian-process, tensor, factor
-  `by`, random-effect and factor smooths).
+  `by`, random-effect and factor smooths), and `semireg()` with shrinkage and cyclic smooths (`bs = "ts"`, `"cc"`,
+  `"cp"`) against `mgcv::gam()`. The `ti()` error of `semireg()` now says why and points to `mgcv::gam()`.
 
 * The help pages of `anova()` for `lmer` and `semireg` fits and of `se_ranef()` show their usage (CRAN
   pre-test: "Rd files without \usage").
