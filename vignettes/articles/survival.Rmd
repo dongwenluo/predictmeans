@@ -235,7 +235,7 @@ cbind(sb$medians[, c("ecog", "median")], marginal = sbm$medians$median)
 autoplot(sbm)
 ```
 
-The article on Bayesian fits has more on these results.
+The [article on Bayesian fits](bayesian.html) covers the rest: convergence checks, R², joint regions and limits.
 
 ## Checks
 

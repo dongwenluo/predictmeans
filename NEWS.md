@@ -532,7 +532,8 @@ shows 1.1.1 and 2.0 code side by side.
 * Vignettes reordered so each starts with what a reader needs first: `vignette("predictmeans")` goes from the
   example to the comparison with emmeans and marginaleffects (now near the end, and no longer saying Bayesian fits
   are not handled); `vignette("resampling")` starts with the table of which test to use; `vignette("missing-cells")`
-  defines a cell before the first example.
+  defines a cell before the first example. Worked examples of contrasts, permutation tests and survival models
+  each have one home (`vignette("contrasts")`, `vignette("resampling")`, the survival article); other pages link to it.
 * New data sets `yates_missing`, `harvey_lsmeans` and `john_alpha` (copied from agridat, MIT licence, so no new dependency), each analysed in a vignette and checked against a SAS PROC MIXED `DDFM=KR` run:
   `vignette("missing-cells")` has Yates' NPK trial with 9 missing plots, `vignette("sas")` Harvey's LS-means
   example, and `vignette("checking")` an alpha lattice.

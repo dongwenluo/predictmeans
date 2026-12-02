@@ -4142,3 +4142,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   data/ as yates_missing (n, p, k stored as factors), harvey_lsmeans and john_alpha, with help pages in R/data.R
   (source and MIT credit to agridat 1.27 / Kevin Wright, original references) and in _pkgdown.yml. Tests and
   vignettes load them with data(); no conditional chunks left.
+* 2026-12-02 (docs, duplicates D5/D6/D15): specify_contrast() example moved from predictmeans.Rmd to contrasts.Rmd
+  (predictmeans.Rmd keeps a short "Contrasts" paragraph with the link); the brms Weibull survival example removed from
+  the bayesian article (it repeated section 6 of the survival article; now a paragraph and an anchor link); the coxph
+  example removed from other-classes (link to the survival article); migrating.Rmd permutation section links to
+  vignette("resampling"); the survival article links back to the bayesian article. bayesian.Rmd and survival.Rmd not
+  re-rendered here (brms fits); the edited lines are prose and links.

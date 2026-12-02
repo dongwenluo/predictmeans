@@ -146,39 +146,12 @@ few for the tail quantiles of the limits (fewer than 1,000).
 
 ## Survival models (brms)
 
-brms fits accelerated failure time models with `weibull()`, `lognormal()` or `exponential()` and right censoring
-in `cens()`, which codes censored rows as 1 (the opposite of `Surv()`'s status). The means are on the log-time scale;
-back-transformed they are the mean survival time (Weibull, exponential) or the median (log-normal). Pairs are time
-ratios and, for Weibull and exponential models, hazard ratios exp(-k d), computed per draw with that draw's shape
-k, so the uncertainty of the shape is carried. brms compiles each model first (about a minute):
-
-```{r, results = "hide"}
-library(brms)
-lung2 <- subset(survival::lung, !is.na(ph.ecog) & ph.ecog < 3 & !is.na(inst))
-lung2$ecog <- factor(lung2$ph.ecog)
-lung2$sex <- factor(lung2$sex)
-lung2$inst <- factor(lung2$inst)
-lung2$censored <- as.integer(lung2$status == 1)
-wfit <- brm(time | cens(censored) ~ ecog + sex + age + (1 | inst), data = lung2, family = weibull(),
-            chains = 2, iter = 2000, refresh = 0, seed = 1)
-```
-
-```{r}
-pw <- predictmeans(wfit, "ecog", pairwise = TRUE)
-pw$pairs[, c("level1", "level2", "time.ratio", "time.ratio.conf.low", "time.ratio.conf.high", "hazard.ratio",
-             "hazard.ratio.conf.low", "hazard.ratio.conf.high", "pd")]
-```
-
-Survival curves of the ecog levels for women of average age: of a typical institution (random effect zero), and
-averaged over the institutions (`marginal = TRUE`, the integral over the random effect for each draw):
-
-```{r, fig.height = 4}
-sw <- survmeans(wfit, "ecog", at = list(sex = "2"))
-sw$medians
-autoplot(sw)
-swm <- survmeans(wfit, "ecog", at = list(sex = "2"), marginal = TRUE)
-swm$medians
-```
+brms survival families (`weibull()`, `lognormal()`, `exponential()` with `cens()`, and `cox()`) give means on the
+log-time scale, time ratios and, for Weibull and exponential models, hazard ratios exp(-k d) computed per draw with
+that draw's shape k. `survmeans()` gives survival curves of a typical cluster or, with `marginal = TRUE`, averaged
+over the random effects. The worked example, a Weibull model of the lung cancer data with a random institution effect
+beside its frequentist versions, is section 6 of the
+[survival article](survival.html#a-bayesian-weibull-model-with-a-random-institution-effect).
 
 ## Limits
 
