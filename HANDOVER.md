@@ -41,12 +41,15 @@ followed by hand (see "How a block is finished").
 
 ## Open: next steps, in order
 
-1. **Finish the review block of 2026-12-02** (Rule 1 review of `a9e014b`, by hand from the checklist):
-   finding 1 fixed (advice `ordinal_latent_average` described the old method; now `ordinal_cell_average`), finding 2
-   fixed (vglm averaged probabilities and mean class tested against emmeans of the same clm model), finding 3 open
-   (`pm_bayes_probs()`, `R/bayes.R` ~816: brms ordinal probabilities with an empty or aliased cell untested; needs a
-   new fixture via its own section of `dev/bayes/make-test-fits.R`). Then R CMD check, `pkgdown::check_pkgdown()`,
-   one commit on `local-dev`, PR when the maintainer says "open PR".
+1. **Review block of 2026-12-02 done** (Rule 1 review of `a9e014b`, by hand from the checklist), on `local-dev`
+   (pushed): finding 1 fixed (advice `ordinal_latent_average` -> `ordinal_cell_average`), finding 2 fixed (vglm
+   averaged probabilities and mean class against emmeans), finding 3 fixed (brms fixture
+   `brms-cumulative-empty.rds`: probabilities over observed cells = `posterior_epred()`); R CMD check NOTEs fixed,
+   stale `predictmeans(plot = FALSE)` removed from examples. R CMD check 0/0/0 before the last two commits (examples,
+   fixture); run it once more in the cloud, then "open PR" from `local-dev` when the maintainer says so.
+   Windows note: on the maintainer's machine brms compiles with cmdstanr only (`CMDSTAN` set in `~/.Renviron`, outside
+   the repo); `make-test-fits.R` picks cmdstanr when `CMDSTAN` is set, else rstan. Nothing machine-specific is in the
+   repo.
 2. **SAS same-draws check (E4, part a)** — waits for the maintainer: upload the CSV files of
    `dev/sas/survival-bayes.sas` (`~/pm_sas_out/bayes_lifereg_draws.csv`, `bayes_phreg_draws.csv`,
    `bayes_mcmc_draws.csv`, `bayes_mcmc_summaries.csv`). Then read SAS's draws through a small `pm_draws()` adapter

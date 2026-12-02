@@ -456,6 +456,23 @@ test_that("cumulative (ordinal): latent means, class probabilities and the mean 
                tolerance = 1e-10)
 })
 
+test_that("cumulative with an empty cell: probabilities average the observed cells = posterior_epred()", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  # wine without warm:yes; the interaction coefficient is not identified (large Rhat) and unused by the means
+  co <- readRDS(test_path("_data", "brms-cumulative-empty.rds"))
+  expect_warning(r <- predictmeans(co, "temp", mean_type = "prob"), "No data for temp:contact warm:yes")
+  lv <- function(v, x) factor(x, levels = levels(co$data[[v]]))
+  nd <- data.frame(temp = lv("temp", c("cold", "cold", "warm")), contact = lv("contact", c("no", "yes", "no")))
+  E <- brms::posterior_epred(co, newdata = nd, re_formula = NA)
+  P <- list(cold = (E[, 1, ] + E[, 2, ]) / 2, warm = E[, 3, ])                  # (warm: its one observed cell)
+  ref <- t(sapply(P, function(p) apply(p, 2, stats::median)))
+  expect_equal(r$probs$estimate, ref[cbind(as.character(r$probs$temp), as.integer(r$probs$class))], tolerance = 1e-10)
+  m <- q(predictmeans(co, "temp", mean_type = "mean_class"))$probs
+  expect_equal(m$estimate, unname(sapply(P, function(p) stats::median(p %*% 1:5)))[match(m$temp, names(P))],
+               tolerance = 1e-10)
+})
+
 test_that("cox(): hazard ratios per draw, close to coxph(); no survival curves", {
   skip_on_cran()
   skip_if_not_installed("brms")

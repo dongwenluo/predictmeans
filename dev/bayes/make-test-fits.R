@@ -96,3 +96,14 @@ f <- brm(bf(y ~ A * B + (1 | g), zi ~ A + (1 | g)), data = d, family = zero_infl
          chains = 2, iter = 1500, warmup = 750, refresh = 0, seed = 1)
 f$fit@stanmodel <- methods::new("stanmodel")
 saveRDS(f, "tests/testthat/_data/brms-zi-re.rds", compress = "xz")
+
+## Review of a9e014b (finding 3): cumulative logit with an empty cell (warm:yes removed from the wine data), no
+## random effect: class probabilities of temp average the observed cells only (the 1.x rule, with a warning). The
+## coefficient of the empty cell is not identified (large Rhat, never used by the means). Backend: cmdstanr where
+## CMDSTAN is set (the maintainer's Windows machine, in ~/.Renviron), else rstan as for the other fits.
+data(wine, package = "ordinal")
+we <- droplevels(wine[!(wine$temp == "warm" & wine$contact == "yes"), ])
+ce <- brm(rating ~ temp * contact, data = we, family = cumulative("logit"), chains = 2, iter = 2000, warmup = 1000,
+          refresh = 0, seed = 2026, backend = if (nzchar(Sys.getenv("CMDSTAN"))) "cmdstanr" else "rstan")
+ce$fit@stanmodel <- methods::new("stanmodel")
+saveRDS(ce, "tests/testthat/_data/brms-cumulative-empty.rds", compress = "xz")

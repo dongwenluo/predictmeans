@@ -4064,3 +4064,8 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   predictmeans call checked against the function's arguments and `pm_defunct_table`. Only `predictmeans(plot =
   FALSE)` was stale (accepted, does nothing): removed from `?DataExam5.2`, `?pm_boxcox` and the tree-improvement
   article. The 1.x calls in `vignettes/migrating.Rmd` stay (they show the stop, inside try()).
+* 2026-12-02 (review finding 3 closed): brms cumulative logit fixture with an empty cell
+  (`_data/brms-cumulative-empty.rds`, wine without warm:yes; identified coefficients Rhat <= 1.003, the empty-cell
+  interaction 1.26 as expected). `pm_bayes_probs()` averages the observed cells with the 1.x warning; class
+  probabilities and mean class of temp = posterior_epred() averaged over the same cells, to 1e-10 (test-bayes.R).
+  Fitted on Windows with backend cmdstanr (chosen in make-test-fits.R when CMDSTAN is set; rstan otherwise).
