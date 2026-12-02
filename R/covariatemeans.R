@@ -60,9 +60,9 @@
 #'   has its own) and adjusted standard errors for models fitted by REML (\code{lmer}, \code{lme}, \code{gls}).
 #'   predictmeans 1.x used the unadjusted covariance and, for \code{lmer}, one df per term; \code{vcov_adjust = FALSE}
 #'   and, for \code{lme} and \code{gls}, \code{df_method = "containment"} give its results.
-#' @param vcov Optional covariance of the coefficients to use instead of the model's, as in \code{\link{predictmeans}},
-#'   e.g. \code{vcov(fit, unconditional = TRUE)} for a \code{gam} fit (corrected for the estimated smoothing
-#'   parameters).
+#' @param vcov Optional covariance of the coefficients to use instead of the model's, as in \code{\link{predictmeans}}
+#'   (whose help also gives the default for \code{gam} fits: corrected for the estimated smoothing parameters for
+#'   non-gaussian families).
 #' @param contr Two levels of \code{modelterm}, by their names as in the data (e.g.
 #'   \code{c("Golden Rain", "Victory")}) or by their numbers (\code{c(1, 3)}; for a term with several factors the combined labels such as
 #'   \code{"a:x"}): the difference between the first and the second along the covariate, with its confidence

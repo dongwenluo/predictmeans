@@ -78,6 +78,12 @@ shows 1.1.1 and 2.0 code side by side.
 
 ## Changes that affect results
 
+* `gam` fits of non-gaussian families (binomial, Poisson, ...): means, curves and comparisons now use the
+  covariance corrected for the estimated smoothing parameters, `vcov(fit, unconditional = TRUE)`, as `semipred()`
+  does for `semireg()` fits; standard errors are a few percent larger. `vcov = vcov(fit)` or
+  `options(predictmeans.semi_unconditional = FALSE)` gives the earlier ones. Gaussian, `bam()` and multi-predictor
+  (e.g. `gaulss`) fits are unchanged.
+
 * `semireg()`: smooths written alike (two `bs = "user"` bases on the same covariates, `s(x) + s(x, k = 5)`) were
   merged into one random-effect block, so the fit silently held one smooth; each now has its own block and a
   tagged label (`"s(u,v)[b1]"`, the basis function's name, else `"s(x)[2]"`), equal to `gam()` with the same

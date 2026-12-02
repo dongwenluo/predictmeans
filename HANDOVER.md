@@ -101,10 +101,10 @@ background only, each claim checked). Rule in CLAUDE.md ("Splines, build or reus
   without `makepredictcall()`); `xt$penalty` for `bs = "user"` (`pm_user_penalty()`, `R/semireg-smooth.R`; null
   space up to quadratic becomes fixed terms; = gam `bs = "ps"`, `m = c(2, 1:3)`); `covariatemeans(vcov = )` (e.g.
   `vcov(fit, unconditional = TRUE)` for gam; `predictmeans()` and `pm_slopes()` already took it).
-- **Open for the maintainer**: df and covariance of gam means. Residual df (= emmeans) and `vcov(fit)` kept;
-  coverage simulations in the dev log ("Splines block 4", "4b"): near nominal from n = 45, low at n = 24 (0.91;
-  0.93 with the unconditional covariance). Proposed: keep, with `vcov = vcov(fit, unconditional = TRUE)` as the
-  documented option.
+- **Decided (maintainer, splines block 7)**: gam fits of non-gaussian families use `vcov(fit, unconditional = TRUE)`
+  by default (`pm_vcov_gam_default()`, `R/vcov.R`; bam, gaulss-type and no-Vc fits keep `vcov(fit)`); residual df
+  kept. Simulations in the dev log ("Splines block 4", "4b", "7"). Open: predictmeans() of gaulss fits differs
+  from predict.gam()'s first linear predictor (older than this block).
 - **Not covered** (dev log): gam soap film, sphere, mrf, shape-constrained smooths, multi-predictor families;
   rms `rcs()` and lspline (not in Suggests); `ti()` in semireg (refused; use gam).
 - **Lessons**: a wrapper returning an `"ns"` object fails inside `lm()` itself (splines looks it up by name);

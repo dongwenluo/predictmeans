@@ -75,9 +75,9 @@ has its own) and adjusted standard errors for models fitted by REML (\code{lmer}
 predictmeans 1.x used the unadjusted covariance and, for \code{lmer}, one df per term; \code{vcov_adjust = FALSE}
 and, for \code{lme} and \code{gls}, \code{df_method = "containment"} give its results.}
 
-\item{vcov}{Optional covariance of the coefficients to use instead of the model's, as in \code{\link{predictmeans}},
-e.g. \code{vcov(fit, unconditional = TRUE)} for a \code{gam} fit (corrected for the estimated smoothing
-parameters).}
+\item{vcov}{Optional covariance of the coefficients to use instead of the model's, as in \code{\link{predictmeans}}
+(whose help also gives the default for \code{gam} fits: corrected for the estimated smoothing parameters for
+non-gaussian families).}
 
 \item{contr}{Two levels of \code{modelterm}, by their names as in the data (e.g.
 \code{c("Golden Rain", "Victory")}) or by their numbers (\code{c(1, 3)}; for a term with several factors the combined labels such as

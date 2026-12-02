@@ -4315,3 +4315,34 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   Added `vcov = NULL`, passed to `pm_inference()` (the one place, as `pm_slopes()`); curves, curve SEs and curve
   differences (`contr`) equal the lpmatrix SEs with Vu; an lm check (V x 1.3 -> SE x sqrt(1.3)). Test in
   `test-gam-smooths.R`.
+
+## Splines block 7: default covariance of gam fits (2026-12-03, the maintainer's decision)
+
+* Simulation (`gam(y ~ g + s(x, bs = "cr", k = 10))`, eta = g effect + sin(2x), 1000 fits each, 15 x values,
+  z intervals; gaussian rows from block 4b with t):
+
+  | family, n | curve over x: vcov(fit) | unconditional | pair b - a at x = 1.2: vcov(fit) | unconditional | SE ratio |
+  |---|---|---|---|---|---|
+  | poisson 60 | 0.951 | 0.959 | 0.960 | 0.961 | 1.04 |
+  | poisson 150 | 0.957 | 0.961 | 0.946 | 0.946 | 1.02 |
+  | poisson 300 | 0.959 | 0.962 | 0.956 | 0.956 | 1.02 |
+  | binomial 60 | 0.918 | 0.933 | 0.945 | 0.946 | 1.09 |
+  | binomial 150 | 0.894 | 0.913 | 0.943 | 0.946 | 1.09 |
+  | binomial 300 | 0.911 | 0.929 | 0.941 | 0.942 | 1.08 |
+
+  Pairs (no smoothing bias): the same. Binomial curves under-cover with both; the correction gives about +0.02.
+* Decision (maintainer, from three options): the rule of `semipred()` for semireg: unconditional for
+  non-gaussian, plain for gaussian; same option `predictmeans.semi_unconditional`. New `pm_vcov_gam_default()`
+  (`R/vcov.R`), called in `pm_inference()` when no `vcov` is given, so predictmeans(), covariatemeans(),
+  contrastmeans(), pm_slopes() and pm_joint() all use it; `settings$vcov` "unconditional (smoothing parameters)".
+  Fits without `Vc` (no smoothing-parameter covariance from mgcv) keep `vcov(fit)`.
+* Checks: SEs = `predict.gam(se.fit = TRUE, unconditional = TRUE)` (binomial test in `test-gam-smooths.R`);
+  option FALSE and `vcov = vcov(fit)` give `predict.gam()`'s plain SEs; gaussian unchanged; full suite 702 tests,
+  0 failures (no existing reference used a non-gaussian gam).
+* Rule 1 review (3 findings, fixed): (1) `stats::family()` has no method for `gamm()$gam`, so every gamm fit
+  stopped: now `model$family$family`; (2) `bam()` stores `Vc`, but `predict.bam(unconditional = TRUE)` says the
+  correction is not available (SEs differed by 5e-4): bam keeps `vcov(fit)`; (3) several linear predictors
+  (gaulss, ...): no reference, and predictmeans' SEs already differed from predict.gam() there (0.040, a separate
+  open point): kept on `vcov(fit)` (`fam$nlp > 1`). Tests for all three. The reviewer also matched nb() and tw()
+  to predict.gam(unconditional = TRUE) exactly, and found GCV/UBRE and quasi fits (no Vc) labelled "model".
+* Open (older than this block): predictmeans() of gaulss fits differs from predict.gam()'s first linear predictor.

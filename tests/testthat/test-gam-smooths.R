@@ -51,7 +51,8 @@ test_that("binomial gam: link means and SEs equal predict.gam(); response-scale 
   d$yb <- rbinom(nrow(d), 1, plogis(d$y - 2))
   fit <- mgcv::gam(yb ~ g + s(x, bs = "cr"), family = binomial, data = d, method = "REML")
   lv <- levels(d$g)
-  ref <- predict(fit, data.frame(g = factor(lv, lv), x = 1.37), se.fit = TRUE)
+  # default for non-gaussian gam fits: the covariance corrected for the smoothing parameters, as predict.gam(unconditional = TRUE)
+  ref <- predict(fit, data.frame(g = factor(lv, lv), x = 1.37), se.fit = TRUE, unconditional = TRUE)
   pm <- suppressMessages(predictmeans(fit, "g", covariate = c(x = 1.37)))
   expect_equal(pm$means$estimate, as.vector(ref$fit), tolerance = 1e-8)
   expect_equal(pm$means$std.error, as.vector(ref$se.fit), tolerance = 1e-8)
@@ -59,6 +60,16 @@ test_that("binomial gam: link means and SEs equal predict.gam(); response-scale 
   # delta method: d plogis / d eta = p (1 - p)
   p <- plogis(ref$fit)
   expect_equal(pm$means$response.std.error, as.vector(p*(1 - p)*ref$se.fit), tolerance = 1e-8)
+  expect_equal(pm$settings$vcov, "unconditional (smoothing parameters)")
+  # plain covariance by the option or by vcov = vcov(fit)
+  ref0 <- predict(fit, data.frame(g = factor(lv, lv), x = 1.37), se.fit = TRUE)
+  op <- options(predictmeans.semi_unconditional = FALSE)
+  on.exit(options(op), add = TRUE)
+  expect_equal(suppressMessages(predictmeans(fit, "g", covariate = c(x = 1.37)))$means$std.error,
+               as.vector(ref0$se.fit), tolerance = 1e-8)
+  options(op)
+  expect_equal(suppressMessages(predictmeans(fit, "g", covariate = c(x = 1.37), vcov = stats::vcov(fit)))$means$std.error,
+               as.vector(ref0$se.fit), tolerance = 1e-8)
 })
 
 test_that("vcov = vcov(fit, unconditional = TRUE) is used by predictmeans(), covariatemeans() and pm_slopes()", {
@@ -76,4 +87,19 @@ test_that("vcov = vcov(fit, unconditional = TRUE) is used by predictmeans(), cov
   expect_equal(cm$means$std.error[cm$means$g == "a"],
                unname(se_ref(data.frame(g = factor("a", lv), x = c(0.5, 2)))), tolerance = 1e-8)
   expect_equal(cm$settings$vcov, "user matrix")
+})
+
+test_that("the gam default covariance: gamm()$gam, bam() and several linear predictors keep vcov(fit)", {
+  skip_on_cran()
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  set.seed(3391)
+  d <- data.frame(f = factor(rep(c("a", "b", "c"), 50)), x = runif(150, 0, 3))
+  d$yp <- rpois(150, exp(sin(2*d$x) + as.numeric(d$f)/3))
+  d$y <- sin(2*d$x) + rnorm(150)
+  gm <- mgcv::gamm(yp ~ f + s(x), family = poisson, data = d, verbosePQL = FALSE)$gam   # (no family() method)
+  expect_equal(q(predictmeans(gm, "f", covariate = c(x = 1)))$settings$vcov, "model")
+  bm <- mgcv::bam(yp ~ f + s(x), family = poisson, data = d)
+  expect_equal(q(predictmeans(bm, "f", covariate = c(x = 1)))$settings$vcov, "model")
+  gl <- mgcv::gam(list(y ~ f + s(x), ~ s(x)), family = mgcv::gaulss(), data = d)
+  expect_equal(q(predictmeans(gl, "f", covariate = c(x = 1)))$settings$vcov, "model")
 })

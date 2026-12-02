@@ -190,6 +190,11 @@ effective**. Check every change against all four before it is done:
   in `semireg()`; other packages' fitted models through an adapter (`pm_basis()` etc.). Never copy a basis
   another package provides, and never call an I-/C-spline basis a monotone/convex fit without constrained
   fitting.
+- gam covariance (maintainer, 2026-12-03): with no `vcov`, `gam` fits of non-gaussian families use
+  `vcov(fit, unconditional = TRUE)` (smoothing-parameter correction), gaussian ones `vcov(fit)`: the rule of
+  `semipred()` for semireg, one option `predictmeans.semi_unconditional` for both; set only in
+  `pm_vcov_gam_default()` (`R/vcov.R`, called by `pm_inference()`); bam, several linear predictors and fits without
+  `Vc` keep `vcov(fit)`. df stay the residual df (= emmeans).
 
 ## Layout
 - `R/predictmeans.R` calls the stages in `R/predictmeans-stages.R`, ordinary

@@ -216,7 +216,10 @@
 #'   degrees of freedom stay those of the model (the residual df; for \code{lmer} Kenward-Roger or Satterthwaite df
 #'   computed from the model), and \code{vcov_adjust} is not used. With a \code{permlist}, \code{vcov} is not used
 #'   (for robust permutation tests see \code{permmodels(robust = TRUE)}). The default \code{NULL} uses the model's
-#'   covariance.
+#'   covariance; for \code{gam} fits of non-gaussian families it is \code{vcov(fit, unconditional = TRUE)}, corrected
+#'   for the estimated smoothing parameters (the rule of \code{semipred()}; curves under-covered without it in
+#'   simulations of binary data). \code{options(predictmeans.semi_unconditional = TRUE)} or \code{FALSE} sets it for
+#'   every family; \code{vcov = vcov(fit)} gives mgcv's default covariance.
 #' @param equivalence Optional equivalence margins for equivalence tests (two one-sided t tests, TOST) of the
 #'   differences: a positive number \eqn{d} (equivalence region \eqn{-d} to \eqn{d}) or \code{c(lower, upper)}, on the
 #'   scale of the comparisons (the link scale for GLMs: e.g. log ratios). The TOST p-value is the larger of the two
