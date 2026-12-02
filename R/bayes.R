@@ -101,7 +101,8 @@
 #' \code{survreg()} within 5\% with flat priors, and against SAS's own Bayesian fits of the same data (LIFEREG and
 #' PHREG with a BAYES statement, PROC MCMC with a random institution effect; \code{dev/sas/survival-bayes.sas}): time
 #' ratios within 0.5\%, hazard ratios within 1.1\%, survival probabilities and medians of the frailty model within
-#' 4.5\% (different samplers and priors).
+#' 4.5\% (different samplers and priors). On SAS's own draws (PROC MCMC, PHREG), predictmeans' survival formulas
+#' reproduce SAS's time ratios, hazard ratios, S(t), marginal S(t) and medians to SAS's printed digits.
 #' @references Besag, J., Green, P., Higdon, D. and Mengersen, K. (1995). Bayesian computation and stochastic
 #'   systems. \emph{Statistical Science}, 10, 3-41.
 #' @param model A fitted model.

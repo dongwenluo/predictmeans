@@ -31,3 +31,10 @@ in `dev/sas/sas-results-2026-11-14-varcomp.txt`, parsed by
 intercept and slope (unstructured), a random intercept with AR(1),
 unstructured repeated measures, AR(1) with missing values, Dyestuff,
 Dyestuff2 (a component at zero) and Penicillin (crossed).
+
+## Bayesian survival, same draws (2026-12-02)
+
+`bayes-mcmc-draws.csv.gz` (PROC MCMC draws b0-b4, sigma, sd_inst), `bayes-phreg-draws.csv.gz` (PROC PHREG BAYES
+draws of ecog1, ecog2) and `bayes-mcmc-summaries.csv` (SAS's DATA-step summaries of the derived quantities) from
+`dev/sas/survival-bayes.sas`, run by the maintainer 2026-12-02 (OUTPOST files exported with PROC EXPORT; columns the
+test uses kept). Checked by the "SAS same draws" test in `test-bayes.R`.

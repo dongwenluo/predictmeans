@@ -50,7 +50,9 @@ followed by hand (see "How a block is finished").
    Windows note: on the maintainer's machine brms compiles with cmdstanr only (`CMDSTAN` set in `~/.Renviron`, outside
    the repo); `make-test-fits.R` picks cmdstanr when `CMDSTAN` is set, else rstan. Nothing machine-specific is in the
    repo.
-2. **SAS same-draws check (E4, part a)** — waits for the maintainer: upload the CSV files of
+2. **SAS same-draws check (E4, part a)** — done 2026-12-02: predictmeans' survival formulas on SAS's PROC MCMC and
+   PHREG draws reproduce SAS's own summaries (`tests/testthat/_data/sas/bayes-*`, test-bayes.R). Former text:
+   upload the CSV files of
    `dev/sas/survival-bayes.sas` (`~/pm_sas_out/bayes_lifereg_draws.csv`, `bayes_phreg_draws.csv`,
    `bayes_mcmc_draws.csv`, `bayes_mcmc_summaries.csv`). Then read SAS's draws through a small `pm_draws()` adapter
    and test that predictmeans reproduces SAS's own derived quantities (time ratios, hazard ratios, S(t), medians)

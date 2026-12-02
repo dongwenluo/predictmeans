@@ -4069,3 +4069,11 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   interaction 1.26 as expected). `pm_bayes_probs()` averages the observed cells with the 1.x warning; class
   probabilities and mean class of temp = posterior_epred() averaged over the same cells, to 1e-10 (test-bayes.R).
   Fitted on Windows with backend cmdstanr (chosen in make-test-fits.R when CMDSTAN is set; rstan otherwise).
+* 2026-12-02 (E4 part a, SAS same draws): the maintainer's CSVs of `dev/sas/survival-bayes.sas` (PROC MCMC and PHREG
+  BAYES draws, DATA-step summaries). predictmeans' own survival formulas (`pm_bayes_surv_s()`, the closed-form
+  median, `pm_bayes_popmean()` for the marginal S(t), hazard ratios exp(-k d)) applied to SAS's draws, mapped to the
+  brms parametrisation (E = b0 + lgamma(1 + sigma) + x'b, k = 1/sigma), reproduce all 17 SAS summaries (2.5%, 50%,
+  97.5%, quantile type 2 = PCTLDEF=5) within 8e-4 relative (sd_inst 2.5e-3: OUTPOST rounding), and PHREG's
+  HAZARDRATIO medians and limits to the printed 4 decimals. Draws in `tests/testthat/_data/sas/`; test in
+  test-bayes.R. No adapter class added: pm_draws() on these draws worked in a prototype, but the test checks the
+  formulas directly.

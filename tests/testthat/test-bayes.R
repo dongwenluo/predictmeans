@@ -731,3 +731,42 @@ test_that("Bayesian survival quantities agree with SAS LIFEREG, PHREG and MCMC (
   sm <- q(survmeans(wi, "ecog", at = list(sex = "2"), times = 200, marginal = TRUE))
   expect_equal(sm$curves$surv, v("mcmc", paste0("m200_", 0:2)), tolerance = 0.05)
 })
+
+test_that("SAS same draws: predictmeans' survival formulas on SAS's draws reproduce SAS's own summaries", {
+  skip_on_cran()
+  # dev/sas/survival-bayes.sas, run by the maintainer 2026-12-02: PROC MCMC Weibull with a random institution effect
+  # (draws b0..b4, sigma, sd_inst) and its DATA-step summaries (PROC UNIVARIATE, PCTLDEF=5 = quantile type 2);
+  # PROC PHREG BAYES draws. SAS: log T = b0 + x'b + sigma W; brms (predictmeans): log mean time
+  # E = b0 + lgamma(1 + sigma) + x'b, shape k = 1 / sigma.
+  mc <- utils::read.csv(test_path("_data", "sas", "bayes-mcmc-draws.csv.gz"))
+  ph <- utils::read.csv(test_path("_data", "sas", "bayes-phreg-draws.csv.gz"))
+  sm <- utils::read.csv(test_path("_data", "sas", "bayes-mcmc-summaries.csv"))
+  q2 <- function(x) stats::quantile(x, c(0.025, 0.5, 0.975), type = 2, names = FALSE)
+  lung <- survival::lung
+  ab <- mean(lung$age[!is.na(lung$ph.ecog) & lung$ph.ecog < 3])
+  k <- 1 / mc$sigma
+  E <- sapply(0:2, function(j) mc$b0 + lgamma(1 + mc$sigma) + mc$b1 * (j == 1) + mc$b2 * (j == 2) + mc$b3 +
+                mc$b4 * ab)
+  pm <- list(tr1 = exp(E[, 2] - E[, 1]), tr2 = exp(E[, 3] - E[, 1]), sd_inst = mc$sd_inst)
+  for (j in 0:2) {
+    pm[[paste0("s200_", j)]] <- pm_bayes_surv_s("weibull", log(200), E[, j + 1], k)
+    pm[[paste0("s400_", j)]] <- pm_bayes_surv_s("weibull", log(400), E[, j + 1], k)
+    pm[[paste0("med_", j)]] <- exp(E[, j + 1]) / gamma(1 + 1 / k) * log(2)^(1 / k)
+    h <- structure(function(x, idx) pm_bayes_surv_s("weibull", log(200), x, k[idx]), cells = TRUE)
+    pm[[paste0("m200_", j)]] <- as.numeric(pm_bayes_popmean(h, matrix(E[, j + 1]), mc$sd_inst^2))
+  }
+  # hazard ratios exp(-k d) per draw, as pm_bayes_hr()
+  pm$hr1 <- exp(-k * (E[, 2] - E[, 1]))
+  pm$hr2 <- exp(-k * (E[, 3] - E[, 1]))
+  res <- t(vapply(sm$quantity, function(q) q2(pm[[q]]), numeric(3)))
+  # SAS's CSV keeps 10 significant digits; the draws 4-6 (rounded by OUTPOST): 1e-3 relative (sd_inst, read as is: 3e-3)
+  expect_equal(unname(res), unname(as.matrix(sm[, c("p_2_5", "p_50", "p_97_5")])), tolerance = 3e-3)
+  # PHREG hazard ratios (HAZARDRATIO statement, printed to 4 decimals): 0 vs 1, 0 vs 2, 1 vs 2
+  ref <- utils::read.csv(test_path("_data", "sas", "survival-bayes-results.csv"))
+  ref <- ref[ref$run == "phreg", ]
+  d <- list(hr_0_vs_1 = exp(-ph$ecog1), hr_0_vs_2 = exp(-ph$ecog2), hr_1_vs_2 = exp(ph$ecog1 - ph$ecog2))
+  got <- vapply(seq_len(nrow(ref)), function(i) {
+    q2(d[[ref$quantity[i]]])[match(ref$statistic[i], c("low", "median", "high"))]
+  }, 0)
+  expect_equal(got, ref$value, tolerance = 1e-3)
+})
