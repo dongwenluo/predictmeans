@@ -21,7 +21,7 @@
 #'   \code{s(x1, x2)} \tab isotropic surface (thin plate) \tab \code{x1 + x2} \cr
 #'   \code{s(x, bs = "os", k = 10)} \tab O'Sullivan spline with \code{k} interior knots (1.x \code{smZ(x, k = 10)}); \code{xt = list(knots = , range = )} sets the interior knots and the range \tab \code{x} \cr
 #'   \code{s(x1, x2, bs = "ztps", k = 6)} \tab low-rank thin plate with \code{k} knots (1.x \code{smZ(cbind(x1, x2), type = "Ztps", k = 6)}); \code{xt = list(knots = )} sets the knots (a two-column matrix) \tab \code{x1 + x2} \cr
-#'   \code{s(x, bs = "user", xt = list(basis = f))} \tab a basis of your own: \code{f(x)} (\code{f(x1, x2)} for two covariates) returns a matrix with a row per value, whose columns get iid random coefficients with one variance (as a matrix in \code{smoothZ}); checked before the fit (see below); \code{xt = list(basis = f, null = "constant")} or \code{"none"} for a smaller fixed part \tab \code{x} (\code{x1 + x2}) \cr
+#'   \code{s(x, bs = "user", xt = list(basis = f))} \tab a basis of your own: \code{f(x)} (\code{f(x1, x2)} for two covariates) returns a matrix with a row per value, whose columns get iid random coefficients with one variance (as a matrix in \code{smoothZ}); checked before the fit (see below); \code{xt = list(basis = f, null = "constant")} or \code{"none"} for a smaller fixed part; \code{xt = list(basis = f, penalty = S)} for a penalty of your own (see below) \tab \code{x} (\code{x1 + x2}); with a penalty, its null space \cr
 #'   \code{t2(x1, x2)}, \code{t2(x1, x2, bs = c("cr", "ps"), k = c(6, 8))} \tab tensor-product surface (covariates on different scales), a variance per penalty; \code{te()} is fitted as \code{t2()} \tab \code{x1 + x2 + x1:x2} \cr
 #'   \code{s(x, bs = "cs")}, \code{"ts"} \tab shrinkage smooths (no unpenalised part) \tab none \cr
 #'   \code{s(x, f)} \tab common curve + a deviation curve per level of \code{f}, one variance for the deviations \tab \code{x + f + f:x} \cr
@@ -71,6 +71,16 @@
 #' the fit is defined, but the fixed intercept and slope are confounded with the smooth (use \code{null = "none"}
 #' when the basis has them). A basis defined only at the data's points (a lookup on a grid) is fitted, and
 #' \code{semipred(deriv = )} says that slopes are not available. Its values are checked again at prediction.
+#'
+#' Without a penalty the basis's coefficients are iid (a ridge penalty, shrinking the curve towards its fixed part).
+#' \code{xt = list(basis = f, penalty = S)} gives them the penalty \eqn{\lambda\beta' S\beta} instead (\eqn{S} a
+#' symmetric positive semi-definite matrix, one row and column per basis column), as \code{mgcv::gam(paraPen = )}:
+#' e.g. a P-spline from any B-spline basis with \code{S = crossprod(diff(diag(k), differences = 2))}. The penalty's
+#' null space (functions it leaves alone: the straight line for second differences, the constant for first, the
+#' quadratic for third; larger or non-polynomial null spaces stop) is then
+#' the smooth's fixed part, found from the basis as for the mgcv smooths, so \code{xt$null} must be left out or
+#' \code{"none"}. The basis then has no columns removed: a B-spline basis spans the constant, which the penalty's
+#' null space and the model's intercept share (as \code{s(x, bs = "ps")}).
 #'
 #' The penalised-spline examples fitted by \code{nlme::lme} in Wand's course scripts and in \pkg{HRW} (additive
 #' models, additive mixed models, thin-plate surfaces with given knots, group-specific curves with a contrast curve)

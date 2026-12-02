@@ -4253,3 +4253,48 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   these intervals is known to vary along x; their average over x is near nominal, Nychka 1988, Marra and Wood
   2012), not from the df. Decision proposed: keep the residual df (= emmeans); no change. Not tested: the
   smoothing-parameter-corrected covariance `vcov(fit, unconditional = TRUE)`.
+
+## Splines block 4b: user basis with its own penalty; gam coverage (2026-12-03)
+
+* `s(x, bs = "user", xt = list(basis = f, penalty = S))`: the basis columns get the penalty lambda b'S b instead
+  of iid coefficients. `pm_user_penalty()` (`R/semireg-smooth.R`) checks S (size, finite, symmetric, positive
+  semi-definite, at least 2 penalised directions) and scales it; the smooth's `S` is it, `rank` its rank, and
+  `null.space.dim` its null space, so `smooth2random()` turns the penalised part into a random-effect block and
+  the null space into fixed terms (`pm_sm_fixed_terms()`: the line for second differences, the constant only for
+  first differences), as for mgcv's own bases. With a penalty `xt$null` defaults to "none"; any other value
+  stops (the null space already is the fixed part). The span check against the fixed part is not run then
+  (N empty): a B-spline basis spans the constant, which the penalty's null space shares with the intercept,
+  handled by smooth2random()/the fixed-term search as for `s(bs = "ps")`.
+* Check (`test-semireg-user-penalty.R`): mgcv's own "ps" B-spline basis (`splineDesign()` on its knots) with
+  `crossprod(diff(diag(12), differences = m))`, m = 1, 2, equals `gam(s(x, bs = "ps", k = 12, m = c(2, m)))`
+  (REML, with a random block effect): curves and SEs (semipred) to 3e-8, semireg_tmb means to 6e-9, slopes
+  (deriv = 1) vs central differences of predict.gam() to 1e-5; m = 1 has no fixed slope. The plan named
+  `mgcv::gam(paraPen = )` as reference; in a prototype paraPen with the same basis/penalty (sum-to-zero by a QR
+  of the column sums) also matched to 1e-7, but the test uses the simpler "ps" equivalence.
+* Fixed on the way (found by the prototype, older than this block): an expression with an empty argument in the
+  formula, e.g. `xt = list(basis = function(x) cbind(...)[, -1])`, stopped semireg() with "argument "a" is
+  missing" in `pm_special_terms()` (`R/misc.R`); the same walker in `pm_coerced_vars()` (`R/refgrid.R`). Both
+  now skip empty arguments (index loop; `for (a in as.list(e))` itself fails on the empty symbol).
+* gam coverage (question from block 4): `gam(y ~ g + s(x, bs = "cr", k = 10))`, f = sin(2x), sd 0.5, 1000 fits
+  each, 15 x values on (0.1, 2.9), t with residual df. Coverage of nominal 95% (MC SE about 0.007 for single x;
+  less for the average over x):
+
+  | n | averaged over x: vcov | unconditional | z | at x = 1.2: vcov | unconditional | SE ratio unc/cond |
+  |---|---|---|---|---|---|---|
+  | 24 | 0.908 | 0.929 | 0.886 | 0.897 | 0.926 | 1.09 |
+  | 45 | 0.948 | 0.958 | 0.941 | 0.951 | 0.964 | 1.05 |
+  | 90 | 0.957 | 0.962 | 0.954 | 0.960 | 0.965 | 1.03 |
+
+  Averaged over x the intervals are near nominal from n = 45 (as Nychka's result says); at n = 24 both are low,
+  the smoothing-parameter-corrected covariance helps (0.908 -> 0.929) but does not reach 95%. Not adopted as a
+  default (one design; at n >= 45 it over-covers slightly). Proposed: keep `vcov(fit)` and the residual df;
+  possibly offer `vcov = vcov(fit, unconditional = TRUE)` through the existing `vcov` argument (not checked
+  whether predictmeans passes a user vcov for gam).
+* Rule 1 review of block 4b (4 findings): (1) a penalty whose null space is beyond the quadratic (4th
+  differences, or a non-polynomial null space) stopped with "write it in the formula": the message now names
+  xt$penalty and the null spaces allowed (`pm_sm_fixed_terms()`, flag `sm$pm_user_penalised`), and the help says
+  so; (2) the penalty was checked twice: now once, its size against the basis after the basis check;
+  (3) tests added: 3rd differences (I(x^2) fixed, = gam ps m = c(2, 3)), factor `by` (= gam s(x, by = g, bs =
+  "ps")), sparse `Matrix` penalty (= dense), the 4th-difference stop; (4) S stored dense (mgcv's smooth objects
+  hold dense S; left as is). The reviewer also matched a two-covariate tensor B-spline with a Kronecker penalty to
+  gam(paraPen =) (1.7158 / 0.7427) and ran random curves, id sharing, varcomp(), anova() and deriv with a penalty.

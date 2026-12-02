@@ -829,7 +829,9 @@ pm_special_terms <- function(f) {
       out[[length(out) + 1L]] <<- e
       return(invisible())
     }
-    for (a in as.list(e)[-1]) walk(a)
+    # (an empty argument, as in x[, 1], is the empty symbol: skipped, not passed on)
+    args <- as.list(e)[-1]
+    for (i in seq_along(args)) if (!identical(args[[i]], quote(expr = ))) walk(args[[i]])
   }
   walk(f[[length(f)]])
   out

@@ -443,7 +443,12 @@ pm_sm_fixed_terms <- function(sm, Xf, data) {
     r <- range(data[[v]], na.rm = TRUE)
     diff(r) > 0 && max(abs(r)) > 1e4 * diff(r)
   }, v)
-  stop("Can't find the fixed part of the smooth ", sm$label, "; write it in the formula.",
+  stop("Can't find the fixed part of the smooth ", sm$label,
+       if (isTRUE(sm$pm_user_penalised)) {
+         paste0(": the null space of its xt$penalty (the functions it leaves unpenalised) must be spanned by the ",
+                "constant, the covariates, their interaction and squares (penalties of up to third differences); ",
+                "use a penalty with such a null space")
+       } else "; write it in the formula", ".",
        if (length(far)) paste0(" The coordinate(s) ", paste(far, collapse = ", "), " are far from 0 for their range, ",
                                "so their polynomial columns are numerically ill-conditioned: centre them (x - mean(x)) ",
                                "and translate xt$grid with them."), call. = FALSE)
@@ -611,19 +616,31 @@ smooth.construct.user.smooth.spec <- function(object, data, knots) {
     stop("bs = \"user\" needs the basis function: s(x, bs = \"user\", xt = list(basis = function(x) ...)).",
          call. = FALSE)
   }
-  null <- if (is.list(xt) && !is.null(xt$null)) xt$null else "linear"
+  null <- if (is.list(xt) && !is.null(xt$null)) xt$null else if (is.list(xt) && !is.null(xt$penalty)) "none" else
+    "linear"
   if (!null %in% c("linear", "constant", "none")) {
     stop("xt$null of bs = \"user\" must be \"linear\", \"constant\" or \"none\".", call. = FALSE)
   }
   x <- lapply(object$term, function(v) data[[v]])
+  # the penalty is checked once, before the basis (its messages first); its size against the basis after
+  P <- pm_user_penalty(if (is.list(xt)) xt$penalty, NULL, null, object$term)
   B <- pm_user_basis_check(f, x, object$term, null)
   object$pm_ends_ok <- attr(B, "ends_ok")
   attr(B, "ends_ok") <- NULL
   N <- pm_user_null(x, null)
+  if (is.null(P)) {
+    P <- structure(diag(ncol(B)), rank = ncol(B))
+  } else if (ncol(P) != ncol(B)) {
+    stop("xt$penalty of s(", paste(object$term, collapse = ", "), ", bs = \"user\") is ", ncol(P), " x ", ncol(P),
+         " but the basis has ", ncol(B), " columns: one row and column per basis column.", call. = FALSE)
+  }
+  object$pm_user_penalised <- is.list(xt) && !is.null(xt$penalty)
   object$X <- cbind(N, B)
-  object$S <- list(diag(c(rep(0, ncol(N)), rep(1, ncol(B))), ncol(N) + ncol(B)))
-  object$rank <- ncol(B)
-  object$null.space.dim <- ncol(N)
+  # the penalty of the basis columns: iid coefficients (the identity) unless xt$penalty is given; its null space
+  # becomes fixed terms through smooth2random() (pm_sm_fixed_terms()), as for mgcv's own bases
+  object$S <- list(as.matrix(Matrix::bdiag(matrix(0, ncol(N), ncol(N)), P)))
+  object$rank <- attr(P, "rank")
+  object$null.space.dim <- ncol(N) + ncol(B) - attr(P, "rank")
   object$C <- matrix(0, 0, ncol(object$X))
   object$bs.dim <- ncol(object$X)
   object$df <- ncol(object$X)
@@ -653,6 +670,41 @@ Predict.matrix.user.smooth <- function(object, data) {
 pm_user_null <- function(x, null) {
   n <- length(x[[1]])
   switch(null, linear = cbind(1, do.call(cbind, x)), constant = matrix(1, n, 1), none = matrix(0, n, 0))
+}
+
+## The penalty of a user basis's columns (xt$penalty): a symmetric positive
+## semi-definite matrix of the basis's size, e.g. crossprod(diff(diag(k),
+## differences = 2)) for a P-spline; without it the identity (iid
+## coefficients). Its null space (functions not penalised, e.g. straight
+## lines) is fitted as fixed effects, so the basis must not also get a fixed
+## part from xt$null: with a penalty xt$null is "none" (the default then).
+## NULL without a penalty (the caller uses the identity); its size is checked
+## against the basis by the caller.
+pm_user_penalty <- function(P, k, null, term) {
+  lab <- paste0("s(", paste(term, collapse = ", "), ", bs = \"user\")")
+  if (is.null(P)) return(NULL)
+  if (inherits(P, "Matrix")) P <- as.matrix(P)
+  if (!is.matrix(P) || !is.numeric(P) || any(!is.finite(P)) || nrow(P) != ncol(P)) {
+    stop("xt$penalty of ", lab, " must be a finite numeric square matrix (one row and column per basis ",
+         "column).", call. = FALSE)
+  }
+  if (null != "none") {
+    stop("With xt$penalty, the fixed part of ", lab, " is the penalty's null space (e.g. the straight line of a ",
+         "second-difference penalty): leave out xt$null or set it to \"none\".", call. = FALSE)
+  }
+  sc <- max(abs(P))
+  if (sc == 0 || max(abs(P - t(P))) > 1e-8 * sc) {
+    stop("xt$penalty of ", lab, " must be symmetric and not zero.", call. = FALSE)
+  }
+  P <- (P + t(P))/2
+  ev <- eigen(P, symmetric = TRUE, only.values = TRUE)$values
+  if (min(ev) < -1e-8 * max(ev)) {
+    stop("xt$penalty of ", lab, " must be positive semi-definite (smallest eigenvalue ", signif(min(ev), 3), ").",
+         call. = FALSE)
+  }
+  r <- sum(ev > 1e-8 * max(ev))
+  if (r < 2) stop("xt$penalty of ", lab, " penalises fewer than 2 directions: nothing to smooth.", call. = FALSE)
+  structure(P/sc, rank = r)
 }
 
 ## The user's basis at x, as a numeric matrix (a sparse Matrix or a data frame

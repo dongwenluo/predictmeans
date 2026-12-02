@@ -334,6 +334,13 @@ shows 1.1.1 and 2.0 code side by side.
 
 ### Semiparametric models
 
+* `s(x, bs = "user", xt = list(basis = f, penalty = S))` in `semireg()`/`semireg_tmb()`: a basis from any package
+  with a penalty of your own, e.g. a P-spline from a B-spline basis and a difference penalty (the same fit as
+  `mgcv::gam()`'s `bs = "ps"`). The penalty's null space (e.g. the straight line) becomes the fixed part. Without
+  `penalty` the coefficients stay iid, as before.
+* An expression with an empty index in the formula (e.g. `cbind(...)[, -1]` in a user basis) no longer stops
+  `semireg()` with "argument "a" is missing".
+
 * Satterthwaite df of gaussian `semireg()` and `lmer` fits with one variance per random term use exact
   derivatives of the REML deviance instead of numerical ones where that is faster (smooth bases, crossed random
   effects): the same df (within 1e-6), a 20 x 25 spatial grid 3.7 s -> 0.1 s.
