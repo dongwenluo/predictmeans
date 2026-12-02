@@ -29,6 +29,12 @@ the working branch, the open next steps in order). Look up details on demand in 
   `Rscript dev/precompute-vignettes.R` (CRAN check time).
 - A new slow test (over 0.5 s) starts with `skip_on_cran()`.
 
+## Generic R-package skills (e.g. Posit Assistant's `r-package-development`)
+
+The rules above win where they differ. In particular: don't run `air format .` (no `air.toml`; it would reformat
+the whole package); use `expect_snapshot()` only in new tests, leaving existing ones as they are; run tests in the
+console with the settings below rather than `Rscript -e "devtools::test()"`; NEWS.md keeps its own style.
+
 ## Testing traps
 
 - Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` in cloud sessions (renv would activate an empty library).
