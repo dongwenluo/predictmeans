@@ -529,6 +529,10 @@ shows 1.1.1 and 2.0 code side by side.
 * Examples are kept in one place each, with links from elsewhere: the R² vignette is a short start that links to
   the Piepho (2023) article; the overview article is a short tour with a table of where each task is shown, and its
   five semiparametric examples moved to a new article "Semiparametric regression: worked examples".
+* Vignettes reordered so each starts with what a reader needs first: `vignette("predictmeans")` goes from the
+  example to the comparison with emmeans and marginaleffects (now near the end, and no longer saying Bayesian fits
+  are not handled); `vignette("resampling")` starts with the table of which test to use; `vignette("missing-cells")`
+  defines a cell before the first example.
 * Article "Other model classes": mmrm (Satterthwaite and Kenward-Roger df, joint tests, the SAS check), betareg,
   quantile regression through emmeans, survreg and coxph, and what stops and why.
 

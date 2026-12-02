@@ -4124,3 +4124,10 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   R/data.R. Help pane showed no vignettes: the install had been run without build_vignettes = TRUE (AGENTS.md
   updated). dev/sas/pm-reference-agridat.sas: PROC MIXED KR references for agridat yates.missing, harvey.lsmeans
   and john.alpha, for the coming real-data examples.
+* 2026-12-02 (docs, structure): predictmeans.Rmd: Why -> example -> means/tables/plots/df/weights/contrasts ->
+  "Covariates and the reference grid" (was "Models with covariates") -> "When to use predictmeans, emmeans or
+  marginaleffects" (moved from before the example) -> "Where to go next" (was "More"); the stale line "Bayesian fits
+  ..., which predictmeans does not handle" corrected. resampling.Rmd.orig: "Which to use" moved after the setup;
+  the two "Testing random effects" sections grouped under one heading (varcomp / permlmer subsections); outputs
+  unchanged (re-knit). missing-cells.Rmd: "What counts as a cell" before "An empty cell". smooth.Rmd not re-knit
+  (only optimizer-level digits differed).
