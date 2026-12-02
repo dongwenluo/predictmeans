@@ -1,4 +1,4 @@
-# Handover: predictmeans (state at 2026-12-02, evening)
+# Handover: predictmeans (state at 2026-12-02, night)
 
 Read first: `CLAUDE.md` (the maintainer's rules and every decision already made), then this file, then
 `AGENTS.md` (how to work here, testing traps). Look up details on demand in row **O16** of
@@ -20,7 +20,7 @@ followed by hand (see "How a block is finished").
   request; CI on every PR: R CMD check (Ubuntu release/devel, "as on CRAN", macOS, Windows), pkgdown, timings
   (fails above 1.5 x the base's time). Merge only when all checks are green and the maintainer says so.
 - **Working branch: `local-dev`** (pushed to GitHub). `main` is at `7258073` (the Bayesian block, PRs #64 and #65).
-  `local-dev` is 6 commits ahead of `main`, none in a pull request yet; the maintainer opens the PR from the cloud:
+  `local-dev` is 15 commits ahead of `main`, none in a pull request yet; the maintainer opens the PR:
 
   | commit | content |
   |---|---|
@@ -30,19 +30,29 @@ followed by hand (see "How a block is finished").
   | `1362c96` | block F: brms categorical(), MCMCglmm us()/idh() and ordinal (`dev/review-bayes-2.md`) |
   | `f3be0d9` | brms categorical() with random effects: `bias_adjust` by Gauss-Hermite |
   | `23fe861` | brms mixture(): overall mean, component means only for ordered components |
+  | `d48c78e` | handover at 2026-12-02 evening |
+  | `03bab13` | docs: R2 vignette short (article R2-GLMM is the home), overview a short tour, new article `semireg-examples` |
+  | `fd334e9` | docs: predictmeans, resampling, missing-cells vignettes reordered; stale "no Bayesian fits" line fixed |
+  | `6ecf4f3` | real-data examples checked against SAS PROC MIXED KR (`test-sas-agridat.R`) |
+  | `9d85d14` | data `yates_missing`, `harvey_lsmeans`, `john_alpha` copied from agridat (MIT); no agridat dependency |
+  | `cb4ad0a` | docs: contrasts, permutation and survival examples in one home each, links elsewhere |
+  | `6a1a590` | docs: clear headings; tree-improvement headings by the book's example numbers |
+  | `f5fa708` | survival article uses cmdstanr when installed; test suite, R CMD check and site build pass |
 
-- Checks: R CMD check (NOT_CRAN=true, full suite) 0 errors / 0 warnings / 0 notes on `23fe861` (Windows);
-  `pkgdown::check_pkgdown()` clean; every block had its Rule 1 review, findings fixed (dev log of 2026-12-02).
+- Checks on `f5fa708` (Windows): `devtools::test()` 682 tests, 0 failures; R CMD check (NOT_CRAN=true) 0 errors /
+  0 warnings / 0 notes; `pkgdown::check_pkgdown()` clean; `dev/build-site.R` builds the whole site. The docs block
+  (`03bab13`..`f5fa708`) had no Rule 1 review, by the maintainer's decision (documentation only, except the three
+  data sets and their SAS test).
 - `AGENTS.md`, `CLAUDE.md` and `HANDOVER.md` are in the package root, excluded by `.Rbuildignore`; pkgdown
   publishes every top-level `.md`, so build the site with `dev/build-site.R`. Never add other private notes to
   the root.
 
 ## Open: next steps, in order
 
-1. **Pull request** of `local-dev` into `main`: run R CMD check once more in the cloud (Linux), then "open PR" when
-   the maintainer says so; merge only on "all green, merge". Windows note: on the maintainer's machine brms compiles
-   with cmdstanr only (`CMDSTAN` in `~/.Renviron`, outside the repo); `make-test-fits.R` picks cmdstanr when
-   `CMDSTAN` is set, else rstan. Nothing machine-specific is in the repo.
+1. **Pull request** of `local-dev` into `main`: "open PR" when the maintainer says so; merge only on "all green,
+   merge". Windows note: on the maintainer's machine brms compiles with cmdstanr only (`CMDSTAN` in `~/.Renviron`,
+   outside the repo); `make-test-fits.R` and the survival article pick cmdstanr when it is installed, else rstan.
+   Nothing machine-specific is in the repo.
 2. **SAS same-draws check** — done (`88f620f`).
 3. **Remaining Bayesian limits** — done (block F, `dev/review-bayes-2.md`). One documented limit stays, the
    maintainer's decision: MCMCglmm models with several responses (F4; in `?pm_draws` "What is not done").
@@ -54,6 +64,26 @@ followed by hand (see "How a block is finished").
 6. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks tone and sends it.
 
 No decision is pending with the maintainer at handover.
+
+## The documentation block (2026-12-02): where things are
+
+- Rule: each worked example has one home; other pages link to it. Homes: Oats split plot -> `predictmeans.Rmd`;
+  checks -> `checking`; contrasts and `specify_contrast()` -> `contrasts`; permutation/bootstrap -> `resampling`;
+  survival (incl. brms Weibull, section 6) -> article `survival`; R² examples -> article `R2-GLMM`; semireg
+  examples -> article `semireg-examples`. The overview article is a tour with a "where each task is shown" table
+  plus the ATP and Drug examples only.
+- New data (in `R/data.R`, credit to agridat 1.27 / Kevin Wright, MIT): `yates_missing` (missing plots, no empty
+  cell; in `missing-cells`), `harvey_lsmeans` (in `sas`), `john_alpha` (in `checking`). SAS reference:
+  `dev/sas/pm-reference-agridat.sas` and its results PDF. Load with `data()`: the package has no LazyData.
+- Help pane showed no vignettes because the dev build was installed without `build_vignettes = TRUE`
+  (AGENTS.md now says so).
+- Precomputed vignettes: re-knitting `smooth` changes only optimizer-level digits; don't commit that unless its
+  source changed.
+- Left from the duplicate inventory (small): `df_method` shown in both `sas` and `migrating`; the Drug GLM in
+  `predictmeans`, `response-scale` and the overview; `migrating.Rmd`'s 480-line `smZ()` section could move to
+  `smooth`. More agridat candidates (copy into data/ as above, check against SAS): gilmour.serpentine (spatial),
+  kenward.cattle (repeated measures), beall.webworms (counts, zero-inflation), jansen.strawberry (ordinal),
+  yates.oats / gomez.splitsplit (strata), pearce.apple (covariate), federer.diagcheck (augmented design).
 
 ## The Bayesian block (2026-11-30 to 2026-12-01): where things are
 
