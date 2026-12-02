@@ -893,3 +893,41 @@ test_that("brms categorical(): front ends other than predictmeans() stop (one pr
   expect_error(contrastmeans(ca, "Infl", ctrmatrix = rbind(c(1, -1, 0))), "not available for brms categorical")
   expect_error(pm_joint(ca, "Infl"), "not available for brms categorical")
 })
+
+test_that("brms categorical() with random effects: typical cluster = posterior_epred(re_formula = NA); bias_adjust", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  # simulated, 3 classes, (1 | g) on each class predictor (dev/bayes/make-test-fits.R, block F1 follow-up)
+  cr <- readRDS(test_path("_data", "brms-categorical-re.rds"))
+  nd <- expand.grid(A = levels(cr$data$A), B = levels(cr$data$B))
+  avg <- function(E, A) sapply(levels(nd$A), function(l) apply(E[, A == l, , drop = FALSE], c(1, 3), mean),
+                               simplify = "array")
+  r0 <- predictmeans(cr, "A")
+  E0 <- brms::posterior_epred(cr, newdata = nd, re_formula = NA)
+  expect_equal(r0$means$response, as.vector(apply(avg(E0, nd$A), c(3, 2), stats::median)), tolerance = 1e-10)
+  expect_match(r0$settings$scale, "random effects at zero")
+  # population of clusters: per draw, the quadrature against the mean over a fixed draw of 0 random effects done by
+  # hand for one draw and cell (integrate() over the two independent random intercepts)
+  r1 <- predictmeans(cr, "A", bias_adjust = TRUE)
+  expect_match(r1$settings$scale, "random effects of each draw")
+  w <- pm_bayes_wrap(cr)
+  sdv <- as.matrix(cr, variable = c("sd_g__muc2_Intercept", "sd_g__muc3_Intercept"))
+  X <- cbind(1, 0, 0, 0)                                             # (a1, b1)
+  e2 <- drop(w$cat$draws[[1]][1, ] %*% X[1, ])
+  e3 <- drop(w$cat$draws[[2]][1, ] %*% X[1, ])
+  f1 <- function(u2) vapply(u2, function(a) stats::integrate(function(u3) {
+    1 / (1 + exp(e2 + a) + exp(e3 + u3)) * stats::dnorm(u3, 0, sdv[1, 2])
+  }, -Inf, Inf, rel.tol = 1e-10)$value, 0) * stats::dnorm(u2, 0, sdv[1, 1])
+  p1 <- stats::integrate(f1, -Inf, Inf, rel.tol = 1e-10)$value
+  Xg <- matrix(c(1, 0, 0, 0), 1, dimnames = list(NULL, colnames(w$cat$draws[[1]])))
+  pp <- pm_bayes_cat_popprob(w, lapply(w$cat$draws, function(d) d[1, , drop = FALSE] %*% t(Xg)), Xg, rows = 1)
+  expect_equal(pp[[1]][1, 1], p1, tolerance = 1e-8)
+  # flat-ish priors: close to brms' simulation of new groups (Monte Carlo error of 400 groups)
+  set.seed(1)
+  G <- 400
+  ndg <- nd[rep(seq_len(nrow(nd)), G), ]
+  ndg$g <- factor(rep(paste0("new", 1:G), each = nrow(nd)))
+  E1 <- brms::posterior_epred(cr, newdata = ndg, allow_new_levels = TRUE, sample_new_levels = "gaussian")
+  expect_equal(r1$means$response, as.vector(apply(avg(E1, ndg$A), c(3, 2), stats::median)), tolerance = 0.01)
+  expect_error(predictmeans(cr, "A", mean_type = "link", bias_adjust = TRUE), "applies to the class probabilities")
+})

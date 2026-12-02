@@ -73,7 +73,7 @@
 #'   \item brms: families other than gaussian, student, skew_normal, binomial, bernoulli, beta_binomial, poisson,
 #'   negbinomial, geometric, gamma, inverse.gaussian, beta, lognormal, weibull, exponential, cox, cumulative, the
 #'   zero-inflated poisson, negbinomial, binomial and beta, the hurdle poisson, negbinomial, lognormal and gamma, and
-#'   sratio, cratio, acat, categorical (class probabilities as for \code{nnet::multinom} fits: the class a factor of the means, \code{mean_type = "prob"}, \code{"prob_diff"} or \code{"link"}; random effects at zero), so no mixture or zero-one-inflated models; ordinal models with a
+#'   sratio, cratio, acat, categorical (class probabilities as for \code{nnet::multinom} fits: the class a factor of the means, \code{mean_type = "prob"}, \code{"prob_diff"} or \code{"link"}; random effects at zero, or with \code{bias_adjust = TRUE} averaged over them for up to 4 classes), so no mixture or zero-one-inflated models; ordinal models with a
 #'   modelled disc or thresholds that are not flexible; multivariate and non-linear formulas; smooths,
 #'   Gaussian processes, \code{mo()}, \code{me()}, \code{mi()}, category-specific and autocorrelation terms, offsets.
 #'   A modelled \code{sigma} or \code{shape} leaves the means of \code{mu} as they are, but survival curves and hazard
@@ -462,7 +462,7 @@ pm_bayes_re <- function(model, part = NULL) {
     cf <- function(x) ifelse(x == "Intercept", "(Intercept)", x)
     # the part of each term: "mu", or a distributional parameter (sd_g__sigma_x, sd_g__zi_Intercept); part = NULL
     # keeps every term under its brms name (varcomp()), else the part's terms with the part's prefix removed
-    dp <- model$dpars
+    dp <- c(model$dpars, model$cat$dpars)          # (categorical: the class predictors are parts, as muc2)
     part_of <- function(x) {
       hit <- dp[startsWith(x, paste0(dp, "_"))]
       if (length(hit)) hit[1] else "mu"
@@ -886,9 +886,13 @@ pm_bayes_cat_means <- function(opt, est) {
     stop("mean_type = \"", mt, "\" does not apply to a brms categorical() fit (a mean is one probability per class); ",
          "use \"prob\" (the default), \"prob_diff\" or \"link\".", call. = FALSE)
   }
-  if (!isFALSE(opt$bias_adjust) && !is.null(opt$bias_adjust)) {
-    stop("'bias_adjust' is not available for brms categorical() fits; the class probabilities are those of a ",
-         "typical cluster (random effects at zero).", call. = FALSE)
+  ba <- isTRUE(opt$bias_adjust)
+  if (!isFALSE(opt$bias_adjust) && !is.null(opt$bias_adjust) && !ba) {
+    stop("For a Bayesian fit 'bias_adjust' is TRUE or FALSE.", call. = FALSE)
+  }
+  if (ba && mt == "link") {
+    stop("'bias_adjust' applies to the class probabilities (mean_type = \"prob\" or \"prob_diff\"), not to the ",
+         "class predictors.", call. = FALSE)
   }
   if (!is.null(opt$permlist)) stop("Permutation tests do not apply to a Bayesian fit.", call. = FALSE)
   level <- opt$slevel
@@ -914,13 +918,9 @@ pm_bayes_cat_means <- function(opt, est) {
     cells <- which(colSums(W != 0) > 0)
     Xg <- as.matrix(rg$basis(rg$grid[cells, , drop = FALSE]))[, colnames(cf$draws[[1]]), drop = FALSE]
     eta <- lapply(cf$draws, function(d) d %*% t(Xg))                       # each S x cells
-    E <- array(0, c(S, length(cells), length(lev)), dimnames = list(NULL, NULL, lev))
-    for (i in seq_along(others)) E[, , others[i]] <- eta[[i]]
-    mx <- apply(E, c(1, 2), max)
-    E <- exp(sweep(E, c(1, 2), mx))
-    tot <- apply(E, c(1, 2), sum)
     Wc <- t(W[, cells, drop = FALSE])
-    Q <- lapply(lev, function(k) (E[, , k] / tot) %*% Wc)
+    Pc <- if (ba) pm_bayes_cat_popprob(model, eta, Xg) else pm_bayes_softmax(eta)   # (classes: S x cells each)
+    Q <- lapply(Pc, function(p) p %*% Wc)
     names(Q) <- lev
   }
   cls <- names(Q)
@@ -972,18 +972,132 @@ pm_bayes_cat_means <- function(opt, est) {
   settings <- pm_bayes_settings(model, opt$modelterm, level, if (band) "simultaneous (Besag et al. 1995)" else "none",
                                 c(var, opt$atvar), NULL, rope, S)
   settings$mean_type <- mt
+  settings$bias_adjust <- ba
   settings$scale <- switch(mt,
     prob = paste0("logit of the probability of each class of ", cf$response, " (column '", var, "'), back-",
                   "transformed in 'response': the probabilities of each cell averaged over the cells of the mean",
-                  if (isTRUE(model$random)) " (random effects at zero: a typical cluster)",
+                  if (ba) " and over the random effects of each draw (the population of clusters)" else
+                    if (isTRUE(model$random)) " (random effects at zero: a typical cluster; bias_adjust = TRUE averages over them)",
                   "; pairs within a class: log odds ratios of that class"),
-    prob_diff = paste0("probability of each class (column '", var, "'), averaged over the cells of the mean; pairs ",
+    prob_diff = paste0("probability of each class (column '", var, "'), averaged over the cells of the mean",
+                       if (ba) " and the random effects of each draw" else if (isTRUE(model$random)) " (random effects at zero)",
+                       "; pairs ",
                        "within a class: differences of probabilities"),
     link = paste0("the class predictors log(P[class] / P[", cf$reference, "]) (column '", var, "'); pairs within a ",
                   "predictor"))
   out <- structure(list(means = means, pairs = pairs, settings = settings), class = "pm_bayesmeans",
                    draws = list(means = D0, pairs = if (!is.null(pairs)) D))
   do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, S)))
+}
+
+## Softmax of the class predictors (a list, one S x cells matrix per class other than the reference): the class
+## probabilities, reference class first, as a list of S x cells matrices
+pm_bayes_softmax <- function(eta) {
+  E <- c(list(matrix(0, nrow(eta[[1]]), ncol(eta[[1]]))), eta)
+  mx <- Reduce(pmax, E)
+  E <- lapply(E, function(e) exp(e - mx))
+  tot <- Reduce(`+`, E)
+  lapply(E, function(e) e / tot)
+}
+
+## bias_adjust = TRUE of a brms categorical fit: each cell's class probabilities averaged over the random effects of
+## the draw, the population of clusters. The class predictors' random effects at a cell form a normal vector with
+## covariance Sigma (z' Sigma z per pair of predictors, so correlated terms (1 | p | g) are included); the mean of the
+## softmax over it by a product Gauss-Hermite rule on its Cholesky factor (21 and 31 points per predictor must agree
+## to 1e-6, else an error; closed-form Cholesky over all draws at once for up to 3 classes, a loop over draws beyond;
+## the grid has 31^(classes - 1) points, so more than 4 classes stop).
+pm_bayes_cat_popprob <- function(model, eta, Xg, rows = NULL) {
+  cf <- model$cat
+  re <- pm_bayes_re(model)
+  if (is.null(re$tab)) stop("bias_adjust = TRUE needs random effects to average over; this fit has none.", call. = FALSE)
+  M <- length(eta)
+  if (M > 3) {
+    stop("bias_adjust = TRUE of a brms categorical() fit is available for up to 4 classes (the average over the ",
+         "random effects is a ", M, "-dimensional integral here); use bias_adjust = FALSE.", call. = FALSE)
+  }
+  S <- nrow(eta[[1]])
+  nc <- ncol(eta[[1]])
+  # covariance of the M class predictors' random effects at each cell, per draw: S x nc x M x M
+  part <- function(x) {
+    hit <- cf$dpars[startsWith(x, paste0(cf$dpars, "_"))]
+    if (length(hit)) match(hit[1], cf$dpars) else NA_integer_
+  }
+  zval <- function(term) {
+    t0 <- sub("^[^_]+_", "", term)
+    if (t0 == "Intercept") return(rep(1, nc))
+    if (t0 %in% colnames(Xg)) return(Xg[, t0])
+    stop("The random-effect term '", t0, "' is not a column of the fixed-effect design (bias_adjust of a categorical ",
+         "fit).", call. = FALSE)
+  }
+  Sig <- array(0, c(S, nc, M, M))
+  for (i in seq_len(nrow(re$tab))) {
+    a <- re$tab$a[i]
+    b <- re$tab$b[i]
+    pa <- part(a)
+    pb <- part(b)
+    if (is.na(pa) || is.na(pb)) next
+    v <- outer(if (is.null(rows)) re$draws[, i] else re$draws[rows, i], zval(a) * zval(b))
+    Sig[, , pa, pb] <- Sig[, , pa, pb] + v
+    if (pa != pb || a != b) Sig[, , pb, pa] <- Sig[, , pb, pa] + v
+  }
+  rule <- function(n) {
+    g <- pm_gauss_hermite(n)
+    Z <- as.matrix(expand.grid(rep(list(g$z), M)))
+    w <- apply(as.matrix(expand.grid(rep(list(g$w), M))), 1, prod)
+    out <- lapply(seq_len(M + 1), function(k) matrix(0, S, nc))
+    for (j in seq_len(nc)) {
+      # each draw's Cholesky factor (lower triangle), vectorised over the draws: M = 1 or 2 in closed form
+      if (M == 1) {
+        L11 <- sqrt(pmax(Sig[, j, 1, 1], 0))
+        U <- TRUE
+      } else if (M == 2) {
+        a11 <- pmax(Sig[, j, 1, 1], 0)
+        L11 <- sqrt(a11)
+        L21 <- ifelse(L11 > 0, Sig[, j, 2, 1] / L11, 0)
+        L22 <- sqrt(pmax(Sig[, j, 2, 2] - L21^2, 0))
+        U <- TRUE
+      } else {
+        U <- NULL
+      }
+      if (!is.null(U)) {
+        # all nodes at once: each class predictor as an S x nodes matrix (eta + the node's random effects)
+        e0 <- matrix(vapply(eta, function(e) e[, j], numeric(S)), S)     # S x M
+        R <- nrow(Z)
+        Ek <- lapply(seq_len(M), function(m) {
+          b <- if (M == 1) outer(L11, Z[, 1]) else if (m == 1) outer(L11, Z[, 1]) else
+            outer(L21, Z[, 1]) + outer(L22, Z[, 2])
+          e0[, m] + b
+        })
+        mx <- Reduce(pmax, c(list(matrix(0, S, R)), Ek))
+        Ex <- c(list(exp(-mx)), lapply(Ek, function(e) exp(e - mx)))
+        tot <- Reduce(`+`, Ex)
+        for (k in seq_len(M + 1)) out[[k]][, j] <- drop((Ex[[k]] / tot) %*% w)
+        next
+      }
+      for (s in seq_len(S)) {
+        C <- matrix(Sig[s, j, , ], M, M)
+        L <- tryCatch(t(chol(C)), error = function(e) {
+          ev <- eigen(C, symmetric = TRUE)
+          ev$vectors %*% diag(sqrt(pmax(ev$values, 0)), M)
+        })
+        U <- Z %*% t(L)                                   # nodes of the random effects (points x M)
+        E <- cbind(0, sweep(U, 2, vapply(eta, function(e) e[s, j], 0), "+"))
+        E <- exp(E - apply(E, 1, max))
+        p <- colSums(E / rowSums(E) * w)
+        for (k in seq_len(M + 1)) out[[k]][s, j] <- p[k]
+      }
+    }
+    out
+  }
+  # (the mean of a softmax over normal random effects: Gauss-Hermite with 21 and 31 points per class predictor agree
+  # to 1e-10 for random-effect SDs near 1 and to 1e-7 at 2.5)
+  a <- rule(21)
+  b <- rule(31)
+  if (max(abs(unlist(a) - unlist(b))) > 1e-6) {
+    stop("bias_adjust: the average over the random effects did not converge (random-effect variances too large for ",
+         "the quadrature); use bias_adjust = FALSE.", call. = FALSE)
+  }
+  b
 }
 
 ## The name of the class column: the response's name (if it is not taken), as pm_cat_carrier()

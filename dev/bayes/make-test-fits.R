@@ -116,3 +116,18 @@ ca <- brm(Sat | weights(Freq) ~ Infl + Cont, data = hs, family = categorical(), 
           refresh = 0, seed = 2026, backend = if (nzchar(Sys.getenv("CMDSTAN"))) "cmdstanr" else "rstan")
 ca$fit@stanmodel <- methods::new("stanmodel")
 saveRDS(ca, "tests/testthat/_data/brms-categorical.rds", compress = "xz")
+
+## Block F1 follow-up (2026-12-02): brms categorical() with a random intercept per class predictor (independent, the
+## default (1 | g)); simulated: 3 classes, factors A (3 levels) and B (2), 30 groups. For the class probabilities of a
+## typical group and averaged over groups (bias_adjust = TRUE).
+set.seed(2612)
+d <- expand.grid(rep = 1:8, A = factor(c("a1", "a2", "a3")), B = factor(c("b1", "b2")), g = factor(1:30))
+u2 <- rnorm(30, 0, 0.8); u3 <- rnorm(30, 0, 0.5)
+e2 <- -0.2 + 0.6 * (d$A == "a2") + 1.0 * (d$A == "a3") + 0.4 * (d$B == "b2") + u2[d$g]
+e3 <- -0.5 + 0.2 * (d$A == "a2") + 1.2 * (d$A == "a3") - 0.3 * (d$B == "b2") + u3[d$g]
+P <- cbind(1, exp(e2), exp(e3)); P <- P / rowSums(P)
+d$y <- factor(c("c1", "c2", "c3")[apply(P, 1, function(p) sample(3, 1, prob = p))])
+cr <- brm(y ~ A + B + (1 | g), data = d, family = categorical(), chains = 2, iter = 2000, warmup = 1000, refresh = 0,
+          seed = 2026, backend = if (nzchar(Sys.getenv("CMDSTAN"))) "cmdstanr" else "rstan")
+cr$fit@stanmodel <- methods::new("stanmodel")
+saveRDS(cr, "tests/testthat/_data/brms-categorical-re.rds", compress = "xz")

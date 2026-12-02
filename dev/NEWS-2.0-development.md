@@ -4095,3 +4095,11 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   medians); (5) the stop for a factor in us(f):g names the coding difference; (6) brms categorical with random
   effects: untested, documented as "random effects at zero" only (no bias_adjust); (7) ?pm_draws wording for the
   ordinal probabilities with bias_adjust.
+* 2026-12-02 (block F follow-up, the maintainer's request): brms categorical() with random effects. The class
+  predictors' random effects enter pm_bayes_re() as parts (sd_g__muc2_...); bias_adjust = TRUE averages each cell's
+  softmax over the normal random-effect vector of the draw (covariance z' Sigma z across predictors, so correlated
+  terms are included) by a product Gauss-Hermite rule (21 and 31 points per predictor must agree to 1e-6; up to 4
+  classes; vectorised over draws and nodes, about 5 s for 2,000 draws, 6 cells). Checked: typical cluster =
+  posterior_epred(re_formula = NA) to 1e-10; the quadrature = nested integrate() for one draw to 1e-8; population
+  means within 1% of brms' simulation of 400 new groups. Fixture brms-categorical-re.rds (simulated, 3 classes,
+  (1 | g)).

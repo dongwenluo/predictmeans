@@ -58,7 +58,7 @@ followed by hand (see "How a block is finished").
    and test that predictmeans reproduces SAS's own derived quantities (time ratios, hazard ratios, S(t), medians)
    from the same draws, to the printed digits. Part (b), SAS's fits against the brms fits, is done (below).
    Note on percentiles: SAS's default (PCTLDEF=5) is R's `quantile(type = 2)`; predictmeans uses type 7.
-3. **Remaining Bayesian limits** — block F done 2026-12-02 (brms categorical, MCMCglmm us()/idh() and ordinal; dev/review-bayes-2.md); still open: MCMCglmm several responses, brms mixture(), brms categorical with bias_adjust. Former text: (documented for users in `?pm_draws` "What is not done", and in
+3. **Remaining Bayesian limits** — block F done 2026-12-02 (brms categorical, MCMCglmm us()/idh() and ordinal; dev/review-bayes-2.md); still open: MCMCglmm several responses, brms mixture() (categorical bias_adjust done 2026-12-02). Former text: (documented for users in `?pm_draws` "What is not done", and in
    `dev/review-bayes.md` §5): MCMCglmm us()/idh() structures, several responses, ordinal (threshold) families;
    brms categorical and mixture families; correlated mu/zi random effects (`|ID|`) with `bias_adjust`; modelled
    shape/sigma of hurdle negbinomial/lognormal with `mean_type = "overall"`. Only on the maintainer's request.
