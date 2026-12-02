@@ -4148,3 +4148,12 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   example removed from other-classes (link to the survival article); migrating.Rmd permutation section links to
   vignette("resampling"); the survival article links back to the bayesian article. bayesian.Rmd and survival.Rmd not
   re-rendered here (brms fits); the edited lines are prose and links.
+* 2026-12-02 (docs, headings): tree-improvement: headings "Example x.y (p. n)" by the book's example numbers (the
+  invented section numbers 2.1 ... 8.5 dropped; they skipped and did not match the examples), "continued" and "(p. n)"
+  written one way, bold markup removed, tabs "Book Way" / "My Way" -> "As in the book" / "With predictmeans".
+  Vague headings: ordinal "Things predictmeans checks" / "Checks" -> "What predictmeans guards against" / "How the
+  numbers were checked"; bayesian "Checks of the numbers" / "Limits" -> "How the numbers were checked" / "What is not
+  supported"; survival "Checks" / "Limits" -> "Checked against SAS" / "What is not supported"; spatial "Checks" ->
+  "Checked against Genstat"; smooth "More situations" / "More" -> "Other model forms" / "Further reading" (.orig and
+  knitted .Rmd edited alike, no re-knit); response-scale and contrasts "More" -> "Further reading". No in-page
+  anchors pointed at the old headings.

@@ -270,7 +270,7 @@ autoplot(semipred(fg, "age", "age"))
 The population curve leaves out the subjects' curves; `anova(fg)` would test whether
 they are needed beyond straight lines.
 
-## More situations
+## Other model forms
 
 Each example below is complete; the data are simulated unless named.
 
@@ -412,7 +412,7 @@ since 1.x: the optimizer is `nloptwrap` (`control = lmerControl(optimizer = "bob
 `semipred()` limits are 95% (1.x: 90%), `anova(fit)` replaces lmerTest, and generalized fits include the
 uncertainty of the smoothing parameters in their bands.
 
-## More
+## Further reading
 
 - `?semireg`, `?semipred`; `semireg_tmb()` fits the same models with
   glmmTMB, which also allows negative binomial and other families.

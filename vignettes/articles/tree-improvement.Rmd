@@ -66,7 +66,7 @@ DT_df <- function(df, digits=4){
 ```
 
 
-## **2.1 Example 2.1 (Pg. 24)**
+## Example 2.1 (p. 24)
 
 A field trial was planted to compare a seedlot derived from a seed orchard (SO) with one collected from a routine plantation (P). There were eight plots of each seedlot, thinned at seven years of age. Tree diameters at breast height (dbh) were measured at 15 years and plot means calculated.
 
@@ -140,7 +140,7 @@ gt(predm_out$mean_table$Table,
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
 
-## **2.2 Example 2.2 (Pg. 26)**
+## Example 2.2 (p. 26)
 
 ### Data Info {.tabset .tabset-pills}
 
@@ -211,7 +211,7 @@ gt(predm_out$mean_table$Table,
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
 
-## **3.1 Example 3.1 (Pg. 30)**
+## Example 3.1 (p. 30)
 
 We illustrate the recommended layout for data sheets with one of the trials conducted by the Australian Centre for International Agricultural Research (ACIAR) in Queensland, Australia (Experiment 309). This was a species trial planted in 1985; survival was poor. For our example we will examine only part of the data from this experiment. Five of the species with good survival have been extracted at random, namely Acacia, Angophora, Casuarina, Melaleuca and Petalostigma.
 
@@ -317,7 +317,7 @@ predictmeans(fmtab3.3N, "seedlot", adj="BH") |>
 ```
 
 
-## **3.2 Example 3.1 (continued) (Pg. 39)**
+## Example 3.1, continued (p. 39)
 
 ### Data Info {.tabset .tabset-pills}
 
@@ -394,7 +394,7 @@ autoplot(predm_out, type = "bar", interval = "comparison")
 ```
 
 
-## **4.1 Example 4.3 (Pg. 53)**
+## Example 4.3 (p. 53)
 
 ### Data Info {.tabset .tabset-pills}
 
@@ -728,7 +728,7 @@ autoplot(predm_out, type = "bar", x = "seedlot", group = "treat", interval = "co
 ```
 
 
-## **4.2 Example 4.4 (Pg. 61)**
+## Example 4.4 (p. 61)
 
 ### Data Info {.tabset .tabset-pills}
 
@@ -871,7 +871,7 @@ autoplot(predm_out, type = "bar", x = "seedlot", group = "fert", interval = "com
 ```
 
 
-## **5.2 Example 5.1 (Pg. 68)**
+## Example 5.1 (p. 68)
 
 ### Data Info {.tabset .tabset-pills}
 
@@ -932,9 +932,9 @@ fm5.2_aT$`Pr(>F)`[3] <- pf(fm5.2_aT$`F value`[3], fm5.2_aT$Df[3], fm5.2_aT$Df[4]
 kable(fm5.2_aT, digits = 4)
 ```
 
-### Example 5.1 (continued) Page 78 {.tabset .tabset-pills}
+### Example 5.1, continued (p. 78) {.tabset .tabset-pills}
 
-#### Book Way
+#### As in the book
 
 -   Fig. 5.1. Plot of mean height of two seedlots versus mean height of all seedlots at each of four sites.
 ```{r}
@@ -983,7 +983,7 @@ DevSS <- DataExam5.1 %>%
 print(DevSS)
 ```
 
-#### My Way
+#### With predictmeans
 
 -   Model
 ```{r}
@@ -1046,7 +1046,7 @@ predm_seedlot %>%
   labs(x = "\nSeedLot Mean", y = "Regression Coefficients\n")
 ```
 
-## **5.3 Example 5.2 (Pg. 72)**
+## Example 5.2 (p. 72)
 
 ### Data {.tabset .tabset-pills}
 #### Structure
@@ -1074,7 +1074,7 @@ method = 'render')
 
 ### Modelling {.tabset .tabset-pills}
 
-#### Book Way
+#### As in the book
 
 -   ANOVA
 
@@ -1147,7 +1147,7 @@ Tab5.9 %>%
 sum((d52$ht - (ab[as.character(d52$seedlot), 1] + ab[as.character(d52$seedlot), 2] * s[as.character(d52$site)]))^2)
 ```
 
-#### My Way
+#### With predictmeans
 
 -   Model
 ```{r}
@@ -1212,7 +1212,7 @@ predm_seedlotN %>%
   labs(x = "\nSeedLot Mean", y = "Regression Coefficients\n")
 ```
 
-## **6.2 Example 6.2 (Pg. 94)**
+## Example 6.2 (p. 94)
 
 ### Data Info {.tabset .tabset-pills}
 
@@ -1257,7 +1257,7 @@ residplot(fm6.3.1)
 
 ### Heritability {.tabset .tabset-pills}
 
-#### Single tree (Pg. 104)
+#### Single tree (p. 104)
 
 Narrow-sense heritability of a single tree: the additive variance is the family variance divided by the
 coefficient of relationship among members of an open-pollinated family, taken as 0.3 in the book (between
@@ -1282,7 +1282,7 @@ the table).
 heritability(fm6.3.1, "Family", method = "all", seed = 1)
 ```
 
-#### All provenances (Pg. 107)
+#### All provenances (p. 107)
 
 With all three provenances, provenance is a fixed effect, so the family variance is that within provenances.
 
@@ -1294,7 +1294,7 @@ heritability(fm6.4.1, "Family", method = "family", relationship = 0.3,
 ```
 
 
-## **8.1 Example 8.1 (Pg. 139)**
+## Example 8.1 (p. 139)
 
 ### Data Info {.tabset .tabset-pills}
 
@@ -1364,7 +1364,7 @@ print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
 
-### Example 8.1a (Pg. 145) {.tabset .tabset-pills}
+### Example 8.1a (p. 145) {.tabset .tabset-pills}
 
 
 #### Model
@@ -1378,7 +1378,7 @@ residplot(fm8.3)
 ```
 
 
-### Example 8.1 (continued) (Pg. 147) {.tabset .tabset-pills}
+### Example 8.1, continued (p. 147) {.tabset .tabset-pills}
 
 #### Model
 ```{r}
@@ -1432,7 +1432,7 @@ print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
 
-### Example 8.1 (continued) (Pg. 155) {.tabset .tabset-pills}
+### Example 8.1, continued (p. 155) {.tabset .tabset-pills}
 
 #### Model
 ```{r}
@@ -1461,7 +1461,7 @@ gt(predm_out$mean_table)
 ```
 
 
-## **8.5 Example 8.2 (Pg. 157)**
+## Example 8.2 (p. 157)
 
 ### Data Info {.tabset .tabset-pills}
 
@@ -1569,7 +1569,7 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 
 
 
-## **References**
+## References
 
 -   Williams, E. R., Harwood, C. E. and Matheson, A. C. (2024). *Experimental Design and Analysis for Tree
 Improvement* (3rd ed.). CSIRO Publishing. <https://doi.org/10.1071/9781486317110>.

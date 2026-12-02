@@ -153,7 +153,7 @@ over the random effects. The worked example, a Weibull model of the lung cancer 
 beside its frequentist versions, is section 6 of the
 [survival article](survival.html#a-bayesian-weibull-model-with-a-random-institution-effect).
 
-## Limits
+## What is not supported
 
 The help page `?pm_draws` lists what is and is not available for Bayesian fits. In short:
 
@@ -171,7 +171,7 @@ The help page `?pm_draws` lists what is and is not available for Bayesian fits. 
   data (LIFEREG and PHREG with a `BAYES` statement, PROC MCMC; `dev/sas/survival-bayes.sas`) within the Monte Carlo
   error and the effect of the different priors.
 
-## Checks of the numbers
+## How the numbers were checked
 
 `tests/testthat/test-bayes.R` checks that the medians, SDs and quantiles of the means and pairs equal those of
 emmeans' draws of the same fits; that `pd`, the intervals and `p.rope` equal those of bayestestR; that the population

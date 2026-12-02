@@ -124,7 +124,7 @@ ch <- ordinal::clm(Sat ~ Type + Cont, nominal = ~ Infl, scale = ~ Type, weights 
 predictmeans(ch, "Infl")$means[, c("Infl", "Sat", "response", "response.conf.low", "response.conf.high")]
 ```
 
-## Things predictmeans checks
+## What predictmeans guards against
 
 - **Averaging over other factors.** Class probabilities are averaged over the other factors on the
   probability scale (the share of each class over their levels), as emmeans, for every model; the latent
@@ -142,7 +142,7 @@ predictmeans(ch, "Infl")$means[, c("Infl", "Sat", "response", "response.conf.low
   `contrastmeans()`, `covariatemeans()`, `residplot()` and others stop for multinomial and non-parallel fits
   and for `clm` with nominal or scale effects.
 
-## Checks
+## How the numbers were checked
 
 - Latent means, pairs and class probabilities equal emmeans to 1e-6 (`polr`, `clm`, `clmm`). Population-average
   `clmm` probabilities are computed by adaptive numerical integration, accurate to about 1e-10 for any
