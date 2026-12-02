@@ -1,4 +1,4 @@
-# Handover: predictmeans (state at 2026-12-02)
+# Handover: predictmeans (state at 2026-12-02, evening)
 
 Read first: `CLAUDE.md` (the maintainer's rules and every decision already made), then this file, then
 `AGENTS.md` (how to work here, testing traps). Look up details on demand in row **O16** of
@@ -19,49 +19,33 @@ followed by hand (see "How a block is finished").
 - GitHub `dongwenluo/predictmeans`, default branch `main`. Work goes on a branch and reaches `main` by pull
   request; CI on every PR: R CMD check (Ubuntu release/devel, "as on CRAN", macOS, Windows), pkgdown, timings
   (fails above 1.5 x the base's time). Merge only when all checks are green and the maintainer says so.
-- **The Bayesian block is merged into `main`** (PR #64 from `claude/wizardly-gauss-gpqwr4`, then PR #65 back to
-  `main`; head `7258073`). Local working branch: **`local-dev`**, level with `main` at handover except the review
-  fixes of 2026-12-02 (below, not yet committed). Commits of the block, for reference:
+- **Working branch: `local-dev`** (pushed to GitHub). `main` is at `7258073` (the Bayesian block, PRs #64 and #65).
+  `local-dev` is 6 commits ahead of `main`, none in a pull request yet; the maintainer opens the PR from the cloud:
 
   | commit | content |
   |---|---|
-  | `12aa0bb`, `c5046b2`, `3357177` | Bayesian E1-E4: joint posterior region, brms cox / cumulative / zero-inflated / hurdle, random slopes, R² reference |
-  | `8b7c2b6`, `952e305` | E6-E9: brms sratio/cratio/acat, modelled zi/hu, cox() survival curves, MCMCglmm |
-  | `ae8072f` | E5: the 15 review findings of E1-E4 |
-  | `d85e4c1` | the 12 review findings of E5-E9; SAS BAYES reference for the survival quantities |
-  | `a9e014b` | class probabilities averaged over the cells (ordinal and Bayesian; the maintainer's decision) |
+  | `d9985cf` | Rule 1 review of `a9e014b` (advice `ordinal_cell_average`, vglm vs emmeans), R CMD check NOTEs, examples |
+  | `dfa92c8` | brms ordinal probabilities with an empty cell (fixture `brms-cumulative-empty.rds`) |
+  | `88f620f` | SAS same-draws check: survival formulas on SAS's PROC MCMC / PHREG draws = SAS's summaries |
+  | `1362c96` | block F: brms categorical(), MCMCglmm us()/idh() and ordinal (`dev/review-bayes-2.md`) |
+  | `f3be0d9` | brms categorical() with random effects: `bias_adjust` by Gauss-Hermite |
+  | `23fe861` | brms mixture(): overall mean, component means only for ordered components |
 
-- Checks: R CMD check (NOT_CRAN=true, so the full test suite runs) Status OK on `ae8072f`, `d85e4c1` and
-  `a9e014b` (the code head; the commits after it change only the handover files); `test-bayes.R`,
-  `test-ordinal.R`, `test-categorical.R`, `test-ordinal-sas.R`, `test-model-classes.R`, `test-empty-cells.R`,
-  `test-nested.R` pass on `a9e014b`; `pkgdown::check_pkgdown()` clean.
+- Checks: R CMD check (NOT_CRAN=true, full suite) 0 errors / 0 warnings / 0 notes on `23fe861` (Windows);
+  `pkgdown::check_pkgdown()` clean; every block had its Rule 1 review, findings fixed (dev log of 2026-12-02).
 - `AGENTS.md`, `CLAUDE.md` and `HANDOVER.md` are in the package root, excluded by `.Rbuildignore`; pkgdown
   publishes every top-level `.md`, so build the site with `dev/build-site.R`. Never add other private notes to
   the root.
 
 ## Open: next steps, in order
 
-1. **Review block of 2026-12-02 done** (Rule 1 review of `a9e014b`, by hand from the checklist), on `local-dev`
-   (pushed): finding 1 fixed (advice `ordinal_latent_average` -> `ordinal_cell_average`), finding 2 fixed (vglm
-   averaged probabilities and mean class against emmeans), finding 3 fixed (brms fixture
-   `brms-cumulative-empty.rds`: probabilities over observed cells = `posterior_epred()`); R CMD check NOTEs fixed,
-   stale `predictmeans(plot = FALSE)` removed from examples. R CMD check 0/0/0 before the last two commits (examples,
-   fixture); run it once more in the cloud, then "open PR" from `local-dev` when the maintainer says so.
-   Windows note: on the maintainer's machine brms compiles with cmdstanr only (`CMDSTAN` set in `~/.Renviron`, outside
-   the repo); `make-test-fits.R` picks cmdstanr when `CMDSTAN` is set, else rstan. Nothing machine-specific is in the
-   repo.
-2. **SAS same-draws check (E4, part a)** — done 2026-12-02: predictmeans' survival formulas on SAS's PROC MCMC and
-   PHREG draws reproduce SAS's own summaries (`tests/testthat/_data/sas/bayes-*`, test-bayes.R). Former text:
-   upload the CSV files of
-   `dev/sas/survival-bayes.sas` (`~/pm_sas_out/bayes_lifereg_draws.csv`, `bayes_phreg_draws.csv`,
-   `bayes_mcmc_draws.csv`, `bayes_mcmc_summaries.csv`). Then read SAS's draws through a small `pm_draws()` adapter
-   and test that predictmeans reproduces SAS's own derived quantities (time ratios, hazard ratios, S(t), medians)
-   from the same draws, to the printed digits. Part (b), SAS's fits against the brms fits, is done (below).
-   Note on percentiles: SAS's default (PCTLDEF=5) is R's `quantile(type = 2)`; predictmeans uses type 7.
-3. **Remaining Bayesian limits** — block F done 2026-12-02 (brms categorical, MCMCglmm us()/idh() and ordinal; dev/review-bayes-2.md); brms mixture() done 2026-12-02 (overall mean; component means for ordered components); still open (documented limit, the maintainer's decision): MCMCglmm several responses. Former text: (documented for users in `?pm_draws` "What is not done", and in
-   `dev/review-bayes.md` §5): MCMCglmm us()/idh() structures, several responses, ordinal (threshold) families;
-   brms categorical and mixture families; correlated mu/zi random effects (`|ID|`) with `bias_adjust`; modelled
-   shape/sigma of hurdle negbinomial/lognormal with `mean_type = "overall"`. Only on the maintainer's request.
+1. **Pull request** of `local-dev` into `main`: run R CMD check once more in the cloud (Linux), then "open PR" when
+   the maintainer says so; merge only on "all green, merge". Windows note: on the maintainer's machine brms compiles
+   with cmdstanr only (`CMDSTAN` in `~/.Renviron`, outside the repo); `make-test-fits.R` picks cmdstanr when
+   `CMDSTAN` is set, else rstan. Nothing machine-specific is in the repo.
+2. **SAS same-draws check** — done (`88f620f`).
+3. **Remaining Bayesian limits** — done (block F, `dev/review-bayes-2.md`). One documented limit stays, the
+   maintainer's decision: MCMCglmm models with several responses (F4; in `?pm_draws` "What is not done").
 4. **CRAN.** The 2.0.0 resubmission fixes are on `main`; `main` has grown a lot since (ordinal and categorical
    models, survival and Bayesian fits, heritability, variograms, ...). Decide: submit `main` as 2.0.0 (NEWS.md
    lists it all under 2.0.0) or bump to 2.1.0. Then win-builder R-devel (`devtools::check_win_devel()`), fill
