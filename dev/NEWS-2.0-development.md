@@ -4157,3 +4157,8 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   "Checked against Genstat"; smooth "More situations" / "More" -> "Other model forms" / "Further reading" (.orig and
   knitted .Rmd edited alike, no re-knit); response-scale and contrasts "More" -> "Further reading". No in-page
   anchors pointed at the old headings.
+* 2026-12-02 (end of the docs block): devtools::test() 682 tests, 0 failures/errors, 2 skips (Windows; glmmTMB
+  Hessian positive definite), 3 expected warnings; R CMD check 0 errors, 0 warnings, 0 notes (18 min);
+  dev/build-site.R builds the site. Survival article: brm() failed to compile through rstan on Windows ("invalid
+  connection" from sink), so the chunk sets options(brms.backend = "cmdstanr") when cmdstanr is installed; its
+  prose figures updated to that run (largest Rhat 1.003; institution variance 0.015, 95% up to 0.11).
