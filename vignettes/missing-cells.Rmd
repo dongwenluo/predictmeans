@@ -44,6 +44,7 @@ In short:
 
 ```{r, message = FALSE, warning = FALSE}
 library(predictmeans)
+has_agridat <- requireNamespace("agridat", quietly = TRUE)
 ```
 
 ## What counts as a cell
@@ -69,6 +70,28 @@ estimated: no empty cell, no warning. (An average over farm F1 only would make B
 worse than A just because F1 is the poorer farm.) With a farm × treatment interaction in
 the model (`date/farm*trt`) the same combination is an empty cell, and the rule of the
 next section applies.
+
+## Missing plots without an empty cell
+
+Real trials lose plots. In Yates' 2³ NPK potato trial (`agridat::yates.missing`), 9 of the
+80 plots are missing, but every n × p × k combination still has data, so there is no empty
+cell: all means are estimable, nothing is averaged over a subset, and no warning is given.
+The missing plots only make the design unbalanced, so the means have different standard
+errors and the Kenward–Roger df differ from pair to pair:
+
+```{r, eval = has_agridat}
+ym <- agridat::yates.missing
+ym[c("n", "p", "k")] <- lapply(ym[c("n", "p", "k")], factor)
+with(ym[!is.na(ym$y), ], table(n, p, k))
+fy <- lmer(y ~ n * p * k + (1 | block), data = ym)
+pm_np <- predictmeans(fy, "n:p", pairwise = TRUE)
+pm_np$means[, c("n", "p", "estimate", "std.error", "df", "n")]
+pm_np$pairs[, c("level1", "level2", "estimate", "std.error", "df", "p.value")]
+```
+
+These are the values of SAS PROC MIXED with `DDFM=KR` (`dev/sas/pm-reference-agridat.sas`,
+checked in `tests/testthat/test-sas-agridat.R`). Losing plots is a cause for care only when
+a whole cell goes, as below.
 
 ## An empty cell
 

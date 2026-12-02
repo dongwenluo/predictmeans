@@ -4131,3 +4131,10 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   the two "Testing random effects" sections grouped under one heading (varcomp / permlmer subsections); outputs
   unchanged (re-knit). missing-cells.Rmd: "What counts as a cell" before "An empty cell". smooth.Rmd not re-knit
   (only optimizer-level digits differed).
+* 2026-12-02 (docs, real-data examples): SAS run of dev/sas/pm-reference-agridat.sas (results PDF in dev/sas/).
+  predictmeans = SAS (REML, DDFM=KR) for agridat yates.missing (9 missing plots, no empty cell; F, means, SEs, KR
+  df, pairs), harvey.lsmeans (sire(line) random, covariate at its mean; F, line and damage LS-means, pair df) and
+  john.alpha (variance components, F for gen, means, SED mean/min/max 0.2708/0.2618/0.2773 to 1e-5). New
+  tests/testthat/test-sas-agridat.R (skip_if_not_installed("agridat")). agridat added to Suggests. Examples:
+  missing-cells "Missing plots without an empty cell" (yates.missing), sas "Harvey's LS-means example",
+  checking "Incomplete blocks: an alpha lattice" (john.alpha); chunks run only when agridat is installed.

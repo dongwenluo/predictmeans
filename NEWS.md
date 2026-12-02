@@ -533,6 +533,9 @@ shows 1.1.1 and 2.0 code side by side.
   example to the comparison with emmeans and marginaleffects (now near the end, and no longer saying Bayesian fits
   are not handled); `vignette("resampling")` starts with the table of which test to use; `vignette("missing-cells")`
   defines a cell before the first example.
+* Real-data examples from agridat (in Suggests), each checked against a SAS PROC MIXED `DDFM=KR` run:
+  `vignette("missing-cells")` has Yates' NPK trial with 9 missing plots (`yates.missing`), `vignette("sas")`
+  Harvey's LS-means example (`harvey.lsmeans`), and `vignette("checking")` an alpha lattice (`john.alpha`).
 * Article "Other model classes": mmrm (Satterthwaite and Kenward-Roger df, joint tests, the SAS check), betareg,
   quantile regression through emmeans, survreg and coxph, and what stops and why.
 

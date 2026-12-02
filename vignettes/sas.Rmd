@@ -55,6 +55,36 @@ round(dfs, 2)
 The SAS values for these pairs are, in the same order: containment 9, 9, 9; between-within
 9, 9, 9; Satterthwaite 8.35, 8.35, 8.10 (as here); Kenward–Roger 8.35, 8.35, 8.10.
 
+## Harvey's LS-means example
+
+Harvey's steer data (`agridat::harvey.lsmeans`) are the classic example of least-squares
+means: average daily gain of 65 steers from 9 sires in 3 lines, with age of dam (3 classes)
+and weaning age as a covariate. Nothing is balanced: sires have 3 to 13 steers, and lines
+and age-of-dam classes are crossed unevenly. The SAS program is
+
+```
+proc mixed method=reml;
+  class line sire damage;
+  model adg = line damage weanage / ddfm=kr;
+  random sire(line);
+  lsmeans line damage / cl diff;
+```
+
+```{r, eval = requireNamespace("agridat", quietly = TRUE)}
+fh <- lmer(adg ~ line + damage + weanage + (1 | line:sire), data = agridat::harvey.lsmeans)
+anova(fh)
+ph <- predictmeans(fh, "line", pairwise = TRUE)
+ph$means[, c("line", "weanage", "estimate", "std.error", "df")]
+ph$pairs[, c("level1", "level2", "estimate", "std.error", "df", "p.value")]
+```
+
+The covariate is held at its mean (176.6 days), as in SAS's `LSMEANS`. Line means are
+compared with the sires as the error: about 7 df from 9 sires in 3 lines, not the 59
+residual df. The F tests, LS-means, differences and their Kenward–Roger df are those of SAS
+(`dev/sas/pm-reference-agridat.sas`; SAS gives line means 2.4360, 2.4976, 2.4029 with
+6.67, 7.37, 7.13 df), checked in `tests/testthat/test-sas-agridat.R` together with
+`agridat::yates.missing` (missing plots) and `agridat::john.alpha` (an alpha lattice).
+
 ## What was checked
 
 The SAS program `dev/sas/pm-reference.sas` (in the package sources) fits four data sets —

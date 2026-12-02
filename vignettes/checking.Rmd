@@ -22,7 +22,7 @@ them. Before reading them, two functions help check the model:
 Both work for every model class that `predictmeans()` handles: `lm`, `aov` (also with
 `Error()`), `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB` and `gam`.
 
-## A split plot
+## A split plot: the basic checks
 
 Yates' oats: varieties on whole plots within blocks, nitrogen rates on sub-plots.
 
@@ -76,6 +76,37 @@ quantile residuals** (Dunn and Smyth 1996) for Poisson, binomial and negative bi
 models. Raw or Pearson residuals of counts are not normal even for a correct model,
 while quantile residuals are exactly normal, so the plots read the same way as for a
 normal model.
+
+## Incomplete blocks: an alpha lattice
+
+24 oat genotypes in 3 replicates, each of 6 incomplete blocks of 4 plots
+(`agridat::john.alpha`; John and Williams 1995, *Cyclic and Computer Generated Designs*, Chapman & Hall). A block holds only 4 of the 24 genotypes,
+so the blocks are random and the genotype means borrow information between blocks:
+
+```{r, eval = requireNamespace("agridat", quietly = TRUE)}
+fa <- lmer(yield ~ rep + gen + (1 | rep:block), data = agridat::john.alpha)
+pm_check(fa)
+```
+
+Nothing is flagged. The normality test of the residuals gives p = 0.013, but with 72
+residuals the Q–Q plot is the better guide: two or three large positive residuals in the
+upper tail, not a skewed distribution. "Equal variances: gen" reports an SD ratio of 18.8,
+but with 3 plots per genotype these SDs are each from 3 values, and the test (p = 0.84)
+finds no evidence against equal variances.
+
+```{r, fig.alt = "Four diagnostic plots of the alpha-lattice model"}
+residplot(fa)
+```
+
+Block R2:B1 has the lowest predicted block effect, labelled in panel 3. Since the genotypes
+are compared within blocks, the standard errors of differences depend on whether two
+genotypes met in a block; they range from 0.262 to 0.277 (mean 0.271, as SAS PROC MIXED
+with `DDFM=KR`):
+
+```{r, eval = requireNamespace("agridat", quietly = TRUE)}
+pa <- predictmeans(fa, "gen", pairwise = TRUE)
+summary(pa$pairs$std.error)
+```
 
 ## Counts: overdispersion
 
