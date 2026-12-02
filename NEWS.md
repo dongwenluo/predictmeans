@@ -491,6 +491,10 @@ shows 1.1.1 and 2.0 code side by side.
 
 ## Bug fixes
 
+* `gam` fits with several linear predictors (`gaulss`, `gammals`, `twlss`, `ziplss`, ...) gave wrong means: the
+  other predictors (scale, shape, zero part) were added in. The means are now those of the first (location)
+  predictor, as `predict.gam()[, 1]`, with a note saying so.
+
 * `predictmeans()` of a `semireg()` or `semireg_tmb()` fit ignored `trans`, `bias_adjust` and `sigma` without a
   word. They are now used, as in `semipred()`; `average = "response"` stops (not yet available for these fits).
 * `predictmeans()` of a `semireg()` or `semireg_tmb()` fit ignored `cov_reduce` (covariates were always at their

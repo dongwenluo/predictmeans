@@ -183,7 +183,12 @@ pm_basis.default <- function(model, newdata, terms = NULL, contrasts = NULL, xle
 #' @exportS3Method pm_basis gam
 pm_basis.gam <- function(model, newdata, exclude = NULL, ...) {
   pm_need("mgcv", "'gam' models")
-  mgcv::predict.gam(model, newdata = newdata, type = "lpmatrix", exclude = exclude)
+  X <- mgcv::predict.gam(model, newdata = newdata, type = "lpmatrix", exclude = exclude)
+  # several linear predictors (gaulss, gammals, twlss, ziplss, ...): lpmatrix has the columns of all of them; the
+  # means are those of the first (the location), so the others' columns are 0 (before: added in, silently wrong)
+  lpi <- attr(X, "lpi")
+  if (length(lpi) > 1) X[, setdiff(seq_len(ncol(X)), lpi[[1]])] <- 0
+  X
 }
 
 ## The data the model was fitted to: pm_data() (R/pm-data.R) is the generic;

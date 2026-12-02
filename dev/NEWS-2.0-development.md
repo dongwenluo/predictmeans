@@ -4345,4 +4345,24 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   (gaulss, ...): no reference, and predictmeans' SEs already differed from predict.gam() there (0.040, a separate
   open point): kept on `vcov(fit)` (`fam$nlp > 1`). Tests for all three. The reviewer also matched nb() and tw()
   to predict.gam(unconditional = TRUE) exactly, and found GCV/UBRE and quasi fits (no Vc) labelled "model".
-* Open (older than this block): predictmeans() of gaulss fits differs from predict.gam()'s first linear predictor.
+* Open (older than this block): predictmeans() of gaulss fits differs from predict.gam()'s first linear predictor
+  (solved in splines block 8).
+
+## Splines block 8: gam fits with several linear predictors (2026-12-03)
+
+* Cause: for families with several linear predictors (gaulss, gammals, gevlss, shash, twlss, ziplss),
+  `predict.gam(type = "lpmatrix")` has the columns of all of them (`attr(, "lpi")`), and `pm_basis.gam()` used
+  the whole row, so each mean added the scale predictor's value at that row: gaulss mean 0.565 vs
+  predict.gam()[, 1] 1.270, SEs 0.164 vs 0.118. A silently wrong answer since gam support began.
+* Fix in `pm_basis.gam()` (`R/adapter.R`): the columns of the other predictors are set to 0, so every front end
+  gives means of the first (location) predictor on its link scale. New advice `gam_first_predictor`
+  (`R/advice.R`, in `?advice`) says so, and that it is not back-transformed when the link is not the identity.
+* Checks: gaulss means, SEs, pair SEs and covariatemeans curves equal `predict.gam()[, 1]` and the first block of
+  `vcov()` (1e-8); ziplss and twlss means and SEs equal `predict.gam()[, 1]` (exactly). Independent program:
+  the parametric location-scale model `gam(list(y ~ f + x, ~ x), gaulss)` vs `glmmTMB(y ~ f + x, dispformula
+  = ~ x)` (ML both): means within 2e-5, SEs within 4e-6, and glmmTMB's equal emmeans. Test in
+  `test-gam-smooths.R`.
+* No SAS/Genstat run needed: this is a fault in assembling the design row; the reference is mgcv's own
+  prediction of the first predictor, and glmmTMB/emmeans as a second program for the same model.
+* Not done: means of the scale/shape predictors, response-scale means for these families (e.g. twlss mean,
+  ziplss overall mean), multinom/mvn (nlp handled differently; not checked).

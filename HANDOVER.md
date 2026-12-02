@@ -103,8 +103,8 @@ background only, each claim checked). Rule in CLAUDE.md ("Splines, build or reus
   `vcov(fit, unconditional = TRUE)` for gam; `predictmeans()` and `pm_slopes()` already took it).
 - **Decided (maintainer, splines block 7)**: gam fits of non-gaussian families use `vcov(fit, unconditional = TRUE)`
   by default (`pm_vcov_gam_default()`, `R/vcov.R`; bam, gaulss-type and no-Vc fits keep `vcov(fit)`); residual df
-  kept. Simulations in the dev log ("Splines block 4", "4b", "7"). Open: predictmeans() of gaulss fits differs
-  from predict.gam()'s first linear predictor (older than this block).
+  kept. Simulations in the dev log ("Splines block 4", "4b", "7"). Fixed in block 8: gaulss-type fits gave wrong
+  means (all predictors' columns added); now the first predictor, advice `gam_first_predictor`.
 - **Not covered** (dev log): gam soap film, sphere, mrf, shape-constrained smooths, multi-predictor families;
   rms `rcs()` and lspline (not in Suggests); `ti()` in semireg (refused; use gam).
 - **Lessons**: a wrapper returning an `"ns"` object fails inside `lm()` itself (splines looks it up by name);

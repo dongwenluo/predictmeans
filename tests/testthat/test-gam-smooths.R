@@ -103,3 +103,30 @@ test_that("the gam default covariance: gamm()$gam, bam() and several linear pred
   gl <- mgcv::gam(list(y ~ f + s(x), ~ s(x)), family = mgcv::gaulss(), data = d)
   expect_equal(q(predictmeans(gl, "f", covariate = c(x = 1)))$settings$vcov, "model")
 })
+
+test_that("several linear predictors (gaulss): means of the first equal predict.gam()[, 1], and glmmTMB", {
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  set.seed(3391)
+  d <- data.frame(f = factor(rep(c("a", "b", "c"), 50)), x = runif(150, 0, 3))
+  d$y <- sin(2*d$x) + as.numeric(d$f)/3 + rnorm(150, sd = exp(-1 + 0.3*d$x))
+  lv <- levels(d$f)
+  nd <- data.frame(f = factor(lv, lv), x = 1)
+  gl <- mgcv::gam(list(y ~ f + s(x), ~ s(x)), family = mgcv::gaulss(), data = d)
+  ref <- predict(gl, nd, se.fit = TRUE)
+  pm <- q(predictmeans(gl, "f", covariate = c(x = 1), pairwise = TRUE))
+  # (before: the scale predictor's columns were added in, a silently wrong mean)
+  expect_equal(pm$means$estimate, as.vector(ref$fit[, 1]), tolerance = 1e-8)
+  expect_equal(pm$means$std.error, as.vector(ref$se.fit[, 1]), tolerance = 1e-8)
+  X <- predict(gl, nd, type = "lpmatrix")
+  i1 <- attr(X, "lpi")[[1]]
+  L <- (X[2, ] - X[1, ])[i1]
+  expect_equal(pm$pairs$std.error[1], sqrt(drop(L %*% stats::vcov(gl)[i1, i1] %*% L)), tolerance = 1e-8)
+  expect_true("gam_first_predictor" %in% advice(pm)$id)
+  # another program, the same parametric location-scale model: glmmTMB with dispformula (ML both)
+  gp <- mgcv::gam(list(y ~ f + x, ~ x), family = mgcv::gaulss(), data = d)
+  tm <- glmmTMB::glmmTMB(y ~ f + x, dispformula = ~ x, data = d)
+  a <- q(predictmeans(gp, "f", covariate = c(x = 1)))$means
+  b <- q(predictmeans(tm, "f", covariate = c(x = 1)))$means
+  expect_equal(a$estimate, b$estimate, tolerance = 1e-4)
+  expect_equal(a$std.error, b$std.error, tolerance = 1e-3)
+})
