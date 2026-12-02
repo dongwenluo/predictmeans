@@ -19,12 +19,14 @@ followed by hand (see "How a block is finished").
 - GitHub `dongwenluo/predictmeans`, default branch `main`. Work goes on a branch and reaches `main` by pull
   request; CI on every PR: R CMD check (Ubuntu release/devel, "as on CRAN", macOS, Windows), pkgdown, timings
   (fails above 1.5 x the base's time). Merge only when all checks are green and the maintainer says so.
-- **Working branch: `local-dev`** (pushed to GitHub up to `615718b`; `a888a5f` is local only). `origin/main` is at
-  `9f606b2` (the Bayesian block, PRs #64 and #65). `local-dev` is 18 commits ahead of `origin/main`, none in a pull
-  request yet; the maintainer opens the PR:
+- **Working branch: `local-dev`** (pushed to GitHub, at `fb58cf3`). `origin/main` is at `9f606b2` (the Bayesian
+  block, PRs #64 and #65). `local-dev` is 20 commits ahead of `origin/main`, none in a pull request yet; the
+  maintainer opens the PR:
 
   | commit | content |
   |---|---|
+  | `fb58cf3` | articles updated (maintainer): tree-improvement article, `workflow.png` (both copies), smooth vignette re-knit |
+  | `4ef33a3` | handover after the plot style block |
   | `a888a5f` | plot style block (`dev/review-plot-style.md`): one style list, bar intervals cut at 0, plot() for every autoplot() class |
   | `615718b` | AGENTS.md: how generic R-package skills apply here |
   | `7e8bea8` | handover at 2026-12-02 night |
@@ -48,9 +50,9 @@ followed by hand (see "How a block is finished").
   re-run); `pkgdown::check_pkgdown()` clean; related test files pass. Full suite last run on `f5fa708`: 682 tests,
   0 failures; R CMD check 0/0/0. `dev/build-site.R` on `a888a5f` builds the whole site with no warnings (private
   pages removed).
-- Uncommitted on purpose: `vignettes/smooth.Rmd` (re-knit changed only optimizer digits, see below; restore with
-  `git checkout -- vignettes/smooth.Rmd`), and `man/figures/workflow.png`, `vignettes/articles/figures/workflow.png`
-  (modified before the plot block; the maintainer decides).
+- Nothing uncommitted. `fb58cf3` includes the re-knit `vignettes/smooth.Rmd`, whose text changed only in
+  optimizer-level digits (e.g. 212.0373 -> 212.0341), with its figures in the new plot style; the checks above ran
+  before that commit.
 - R on the maintainer's machine: `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` is set in `~/.Renviron`, so the console
   uses `C:/R/win-library` (every Suggests installed). renv's project library holds only a partial set. The docs block
   (`03bab13`..`f5fa708`) had no Rule 1 review, by the maintainer's decision (documentation only, except the three
