@@ -38,6 +38,8 @@ console with the settings below rather than `Rscript -e "devtools::test()"`; NEW
 ## Testing traps
 
 - Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` in cloud sessions (renv would activate an empty library).
+  On the maintainer's Windows machine it is set in `~/.Renviron`, so the console uses `C:/R/win-library` (every
+  Suggests installed); if `.libPaths()` shows an renv library instead, R was started without it: restart R.
 - Run `options(warnPartialMatchDollar = FALSE)` first: if an earlier session left it on, tests warn from inside
   glmmTMB and mgcv.
 - Keep the global environment clear of test-like objects (`b`, `d`, ...): tests run in the live session can find
