@@ -1,4 +1,4 @@
-# Handover: predictmeans (state at 2026-12-02, night)
+# Handover: predictmeans (state at 2026-12-02, late night)
 
 Read first: `CLAUDE.md` (the maintainer's rules and every decision already made), then this file, then
 `AGENTS.md` (how to work here, testing traps). Look up details on demand in row **O16** of
@@ -19,11 +19,15 @@ followed by hand (see "How a block is finished").
 - GitHub `dongwenluo/predictmeans`, default branch `main`. Work goes on a branch and reaches `main` by pull
   request; CI on every PR: R CMD check (Ubuntu release/devel, "as on CRAN", macOS, Windows), pkgdown, timings
   (fails above 1.5 x the base's time). Merge only when all checks are green and the maintainer says so.
-- **Working branch: `local-dev`** (pushed to GitHub). `main` is at `7258073` (the Bayesian block, PRs #64 and #65).
-  `local-dev` is 15 commits ahead of `main`, none in a pull request yet; the maintainer opens the PR:
+- **Working branch: `local-dev`** (pushed to GitHub up to `615718b`; `a888a5f` is local only). `origin/main` is at
+  `9f606b2` (the Bayesian block, PRs #64 and #65). `local-dev` is 18 commits ahead of `origin/main`, none in a pull
+  request yet; the maintainer opens the PR:
 
   | commit | content |
   |---|---|
+  | `a888a5f` | plot style block (`dev/review-plot-style.md`): one style list, bar intervals cut at 0, plot() for every autoplot() class |
+  | `615718b` | AGENTS.md: how generic R-package skills apply here |
+  | `7e8bea8` | handover at 2026-12-02 night |
   | `d9985cf` | Rule 1 review of `a9e014b` (advice `ordinal_cell_average`, vglm vs emmeans), R CMD check NOTEs, examples |
   | `dfa92c8` | brms ordinal probabilities with an empty cell (fixture `brms-cumulative-empty.rds`) |
   | `88f620f` | SAS same-draws check: survival formulas on SAS's PROC MCMC / PHREG draws = SAS's summaries |
@@ -39,8 +43,16 @@ followed by hand (see "How a block is finished").
   | `6a1a590` | docs: clear headings; tree-improvement headings by the book's example numbers |
   | `f5fa708` | survival article uses cmdstanr when installed; test suite, R CMD check and site build pass |
 
-- Checks on `f5fa708` (Windows): `devtools::test()` 682 tests, 0 failures; R CMD check (NOT_CRAN=true) 0 errors /
-  0 warnings / 0 notes; `pkgdown::check_pkgdown()` clean; `dev/build-site.R` builds the whole site. The docs block
+- Checks on `a888a5f` (Windows, local library `C:/R/win-library`, renv autoloader off): R CMD check (NOT_CRAN=true)
+  0 errors / 0 warnings / 1 note (a stray `Rplots.pdf` left in the root by a test or example; moved away, check not
+  re-run); `pkgdown::check_pkgdown()` clean; related test files pass. Full suite last run on `f5fa708`: 682 tests,
+  0 failures; R CMD check 0/0/0. `dev/build-site.R` on `a888a5f` builds the whole site with no warnings (private
+  pages removed).
+- Uncommitted on purpose: `vignettes/smooth.Rmd` (re-knit changed only optimizer digits, see below; restore with
+  `git checkout -- vignettes/smooth.Rmd`), and `man/figures/workflow.png`, `vignettes/articles/figures/workflow.png`
+  (modified before the plot block; the maintainer decides).
+- R on the maintainer's machine: `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` is set in `~/.Renviron`, so the console
+  uses `C:/R/win-library` (every Suggests installed). renv's project library holds only a partial set. The docs block
   (`03bab13`..`f5fa708`) had no Rule 1 review, by the maintainer's decision (documentation only, except the three
   data sets and their SAS test).
 - `AGENTS.md`, `CLAUDE.md` and `HANDOVER.md` are in the package root, excluded by `.Rbuildignore`; pkgdown
@@ -64,6 +76,26 @@ followed by hand (see "How a block is finished").
 6. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks tone and sends it.
 
 No decision is pending with the maintainer at handover.
+
+## The plot style block (2026-12-02): where things are
+
+Design note `dev/review-plot-style.md` (decisions, audit table, Rule 1 review findings).
+
+- **One style list** `pm_style_defaults` in `R/plot-style.R`: every colour, alpha and width; no hex colour elsewhere.
+  `pm_curve_style_defaults` is the subset that `plot_args`/`style` of curve plots accept. `pm_theme(base_size, open)`
+  ends every ggplot (`open = TRUE` for bar charts). `pm_point_alpha(n)`, `pm_base_par()` (base graphics of
+  `permlmer(plot = TRUE)` in `R/permlmer.R` and `R/permglmm.R`).
+- **Tokens with a meaning**: `line` estimates (dark blue), `ref` the dashed red line of no difference (0.8 wide),
+  `guide` grey residual/QQ/1:1 and median lines, `trend` orange smooths, `lsd` grey20 LSD/SED bar, `palette`
+  Okabe-Ito with black fifth (orange, sky blue, yellow are below 3:1 on white; tested with colorspace).
+- **Bar intervals cut at 0** (`pm_bar_clip()`, used in `autoplot.predictmeans()` for `type = "bar"` with `ci` or
+  `comparison`): only when the compared bars share a sign (within each `atvar` level, else the whole plot); cut ends
+  have no cap; caption wording in `pm_plot_cut_text()` (`R/advice.R`). Across signs a cut can hide an overlap.
+- **plot() = autoplot()** for every class, through `pm_plot_via_autoplot(.object, ...)` (`.object`, because
+  `autoplot.predictmeans()` has an argument `x`); `plot.pm_residplot()` = its print. `test-plot-methods.R` fails when
+  a class gains `autoplot()` without `plot()`.
+- Possible next step (not asked yet): autoplots for other results with plottable data (`pm_slopes`, `se_ranef()`,
+  permutation results).
 
 ## The documentation block (2026-12-02): where things are
 
