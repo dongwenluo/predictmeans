@@ -694,7 +694,34 @@ pm_grid_basis <- function(info, model_data, xlev) {
   mxlev <- lapply(mf_fit[is_lev], function(z) if (is.factor(z)) levels(z) else sort(unique(z)))
   mxlev <- mxlev[!names(mxlev) %in% names(xlev)]
   xlev_all <- c(xlev, mxlev)
-  list(fun = function(nd) pm_basis(model, nd, terms = Terms, contrasts = contrasts, xlev = xlev_all), Terms = Terms)
+  fun <- function(nd) pm_basis(model, nd, terms = Terms, contrasts = contrasts, xlev = xlev_all)
+  pm_basis_stable_check(fun, model_data[stats::complete.cases(model_data[intersect(all.vars(Terms), names(model_data))]), ,
+                                        drop = FALSE])
+  list(fun = fun, Terms = Terms)
+}
+
+## A term whose basis depends on the rows it is given (a function wrapping ns(), bs(), poly() or scale() without
+## makepredictcall(), so 'predvars' cannot keep its knots or centre) gives a different basis on every grid: a
+## silently wrong mean or curve (lm's predict() has the same flaw). Found by trying: the basis of the first half
+## of the data must equal those rows of the basis of all the data.
+pm_basis_stable_check <- function(fun, md) {
+  n <- nrow(md)
+  if (n < 4) return(invisible())
+  if (n > 4000) md <- md[unique(round(seq(1, n, length.out = 4000))), , drop = FALSE]
+  half <- seq_len(nrow(md) %/% 2)
+  full <- tryCatch(as.matrix(fun(md)), error = function(e) NULL)
+  if (is.null(full)) return(invisible())         # (other checks report errors on the data itself)
+  part <- tryCatch(as.matrix(fun(md[half, , drop = FALSE])), error = function(e) NULL)
+  if (is.null(part)) return(invisible())         # (half the rows may be too few for the basis: no verdict)
+  ok <- identical(dim(part), dim(full[half, , drop = FALSE])) &&
+    isTRUE(all.equal(unname(part), unname(full[half, , drop = FALSE]), tolerance = 1e-8, check.attributes = FALSE))
+  if (!ok) {
+    stop("A term of the model computes its basis from the rows it is given (e.g. a function wrapping ns(), bs(), ",
+         "poly() or scale(), whose knots or centre are then not kept with the fit): predictions on new values ",
+         "would use a different basis and be wrong. Write the basis function in the formula (ns(x, df = 4)), or ",
+         "give the wrapper a makepredictcall() method.", call. = FALSE)
+  }
+  invisible()
 }
 
 ## The sets of variables that share columns of the basis: the variables of

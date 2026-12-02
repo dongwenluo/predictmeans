@@ -4182,3 +4182,34 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   through `pm_plot_via_autoplot()`. `test-plot-methods.R` fails if a class gains `autoplot()` without `plot()`.
 * Tests: `test-plot-style.R` (clip rule, overlap kept for same-sign bars by simulation, WCAG contrast and
   deutan/protan separation with colorspace), `test-plot-methods.R`. colorspace and vdiffr in Suggests.
+
+## Splines block 1: cov_reduce for semireg means (2026-12-03; plan `.posit/assistant/plans/2026-12-02-0038-plan.md`)
+
+* `predictmeans()` of `semireg()`/`semireg_tmb()` fits ignored `cov_reduce`: the semireg branch called
+  `pm_semireg_means()` without it, so covariates were always at their means. Now passed through
+  `pm_srm_design()` -> `pm_semi_design()` -> `Kmatrix()`; the smooth basis is averaged over the same reference-grid
+  rows (`pm_refgrid_average()`), so fixed and smooth parts use the same rows and weights.
+* Check (`test-semireg-cases.R`): `cov_reduce = median` equals `predict(fit, re.form = NA)` at the median;
+  `"average"` equals the mean of `predict()` over the data rows (1e-8). Before the fix both returned the mean-x value.
+* Source of the finding: an outside review given by the maintainer, checked against `R/predictmeans.R` before the fix.
+
+## Splines block 2: spline bases in the formula (2026-12-03)
+
+* Checked, not changed: `bs()`, `ns()`, splines2 `bSpline()`, `naturalSpline()`, `mSpline()`, `iSpline()` and
+  `poly(raw = TRUE)` in lm, lmer and glmmTMB give `predict(re.form = NA)`'s means at a new x and averaged over the
+  data (`cov_reduce = "average"`) to 1e-15; `ns()` curves and SEs equal `predict(se.fit = TRUE)`; slopes equal the
+  central difference of `predict()` (emtrends differs by about 0.004 through its larger default step, so it is
+  not the reference). New `tests/testthat/test-spline-bases.R`.
+* Found: a wrapper (`myns <- function(x) ns(x, df = 4)`) has no `makepredictcall()`, so `predvars` cannot keep
+  its knots; every grid then gets its own knots (curves off by 0.22 here; `predict.lm()` has the same flaw).
+  New `pm_basis_stable_check()` (`R/Kmatrix.R`, called by `pm_grid_basis()`): the basis of the first half of the
+  data must equal those rows of the full basis, else stop. Cost about 5 ms per `Kmatrix()`; full suite 694 tests,
+  0 failures (no false stops).
+* Outside-review claims tested: "every listed basis has makepredictcall" holds for splines/splines2 (tests);
+  rms::rcs and lspline not tested (not installed as Suggests), so not claimed.
+* Rule added to CLAUDE.md: when to build a spline into predictmeans and when to reuse other packages.
+* Rule 1 review (blocks 1-2, uncommitted diff): (1) the wrapper test failed with "object 'myns' not found": a
+  wrapper returning an "ns" object fails inside lm() itself (splines' makepredictcall.ns() looks the wrapper up
+  by name), not in predictmeans; the test now uses a plain-matrix wrapper and a centring wrapper (both stop with
+  the message). (2) an error on half the rows (too few values for the basis) was reported as an unstable basis;
+  now no verdict. R CMD check 0/0/0; check_pkgdown() clean.

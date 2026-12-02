@@ -127,3 +127,17 @@ test_that("semireg_tmb() with AR(1) residuals: means at a time with Satterthwait
   expect_true(all(is.finite(pm$pairs$df) & pm$pairs$df > 2 & pm$pairs$df < 60))
   expect_equal(pm$pairs$p.value, 2*pt(-abs(pm$pairs$estimate/pm$pairs$std.error), pm$pairs$df))
 })
+
+test_that("predictmeans() of a semireg fit uses cov_reduce (median, \"average\") on the fixed and smooth parts", {
+  skip_on_cran()
+  set.seed(3817)
+  d <- data.frame(g = factor(rep(c("a", "b"), 60)), x = runif(120, 0, 3), blk = factor(rep(1:6, each = 20)))
+  d$y <- with(d, sin(2*x) + (g == "b") + rnorm(120, sd = 0.3) + as.numeric(blk)/10)
+  fit <- q(semireg(y ~ g + s(x, bs = "os", k = 8) + (1 | blk), data = d))
+  at_l <- function(l, nd) predict(fit, newdata = transform(nd, g = factor(l, levels(d$g))), re.form = NA)
+  # reference: predict() at the median, and the mean of predict() over the data rows
+  ref_med <- sapply(levels(d$g), function(l) at_l(l, data.frame(x = median(d$x), blk = d$blk[1])))
+  ref_avg <- sapply(levels(d$g), function(l) mean(at_l(l, d)))
+  expect_equal(q(predictmeans(fit, "g", cov_reduce = median))$means$estimate, unname(ref_med), tolerance = 1e-8)
+  expect_equal(q(predictmeans(fit, "g", cov_reduce = "average"))$means$estimate, unname(ref_avg), tolerance = 1e-8)
+})

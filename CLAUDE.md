@@ -180,6 +180,16 @@ effective**. Check every change against all four before it is done:
   `dev/sas/` and `dev/genstat/`. Reference values come only from real runs
   (uploaded results pages, output or CSV files). Do not use SAS tables typed into chat as references
   (see `dev/sas/README.md`).
+- Splines, build or reuse (2026-12-03): build a spline into predictmeans only if it must be fitted inside
+  `semireg()` (REML smoothing, KR/Satterthwaite df, derivatives), no package gives it in a form `semireg()` can
+  fit (independent random-effect blocks), it can be checked against an outside reference (published
+  parameterisation, Genstat/SAS run, mgcv at a fixed smoothing parameter), and it adds no hard dependency (own
+  bases so far: `os`, `ztps`, `lvis`, `pspline2d`, the `user` hook). Otherwise reuse: unpenalised bases
+  (`bs`, `ns`, splines2, `poly`) in the formula of lm/lmer/glmmTMB through their saved `predvars`
+  (`pm_basis_stable_check()` stops a basis that cannot be rebuilt); penalised smooths from mgcv's constructors
+  in `semireg()`; other packages' fitted models through an adapter (`pm_basis()` etc.). Never copy a basis
+  another package provides, and never call an I-/C-spline basis a monotone/convex fit without constrained
+  fitting.
 
 ## Layout
 - `R/predictmeans.R` calls the stages in `R/predictmeans-stages.R`, ordinary

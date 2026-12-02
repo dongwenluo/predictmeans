@@ -461,7 +461,7 @@ predictmeans <- function (model, modelterm, data=NULL, pairwise=NULL, atvar=NULL
     # (before: trans, bias_adjust and sigma were ignored for semireg fits without a word; review of block 3)
     return(pm_semireg_means(model, modelterm, covariate = covariate, level = level, adj = adj, atvar = atvar,
                             vcov_adjust = vcov_adjust, trans = if (missing(trans)) NULL else trans,
-                            bias_adjust = bias_adjust, sigma = sigma))
+                            bias_adjust = bias_adjust, sigma = sigma, cov_reduce = cov_reduce))
   }
 
   weights <- match.arg(weights)

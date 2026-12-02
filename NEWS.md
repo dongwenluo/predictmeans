@@ -477,6 +477,12 @@ shows 1.1.1 and 2.0 code side by side.
 
 * `predictmeans()` of a `semireg()` or `semireg_tmb()` fit ignored `trans`, `bias_adjust` and `sigma` without a
   word. They are now used, as in `semipred()`; `average = "response"` stops (not yet available for these fits).
+* `predictmeans()` of a `semireg()` or `semireg_tmb()` fit ignored `cov_reduce` (covariates were always at their
+  means). It is now used for the fixed and smooth parts alike; with splines the mean at the mean covariate and the
+  average of the curve over the data differ.
+* A term whose basis is recomputed from the rows it is given (e.g. a function wrapping `ns()` or `poly()` without
+  `makepredictcall()`) now stops with advice: its means and curves were silently wrong (as is `predict()` for such
+  fits). Spline bases written in the formula (`bs()`, `ns()`, splines2) are checked against `predict()`.
 
 * Estimability checks (means, their pairs, empty-cell contrasts, slopes) no longer depend on the units of a
   covariate: with a site mean in large units an aliased slope was reported as 0 with SE 0.
