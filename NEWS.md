@@ -529,6 +529,10 @@ shows 1.1.1 and 2.0 code side by side.
 
 ## Documentation
 
+* Tests now check `predictmeans()` and `covariatemeans()` of `mgcv::gam()` fits against `predict.gam()` for the
+  common smooth types (thin-plate, cubic, cyclic, P-, B-, Duchon, adaptive, Gaussian-process, tensor, factor
+  `by`, random-effect and factor smooths).
+
 * The help pages of `anova()` for `lmer` and `semireg` fits and of `se_ranef()` show their usage (CRAN
   pre-test: "Rd files without \usage").
 * New vignettes: "Migrating from predictmeans 1.x", "Checking the model", "Missing cells and non-estimable

@@ -4213,3 +4213,17 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   by name), not in predictmeans; the test now uses a plain-matrix wrapper and a centring wrapper (both stop with
   the message). (2) an error on half the rows (too few values for the basis) was reported as an unstable basis;
   now no verdict. R CMD check 0/0/0; check_pkgdown() clean.
+
+## Splines block 3: mgcv gam smooth types (2026-12-03)
+
+* Checked, no code change: for `gam()` fits with `s(bs = "tp", "ts", "cr", "cs", "cc", "ps", "cp", "ds", "bs",
+  "ad", "gp")`, `s(x, by = g)`, `te()`, `ti()`, `t2()`, 2-d `s(x, z)`, and `s(blk, bs = "re")` /
+  `s(x, blk, bs = "fs")` (left out by default), `predictmeans()` means and SEs at new x (and z) and
+  `covariatemeans()` curves and SEs equal `predict.gam(se.fit = TRUE, exclude = )` to 1e-15. Binomial: link
+  means and SEs equal predict.gam(), response means its inverse link, response SEs p(1 - p) SE (delta method).
+  New `tests/testthat/test-gam-smooths.R` (main test `skip_on_cran()`, about 7 s).
+* df: gam means use the residual df (`settings$df_method = "residual"`, n minus the total edf, about 223-234
+  here); binomial: z (Inf). Unchanged in this block; whether gam means should use another df is an open question for the maintainer.
+* Not covered: "so"/"sw"/"sf" (soap film: needs a boundary), "sos" (sphere), "mrf" (needs a neighbourhood
+  structure), shape-constrained "sc" (from the outside review, not verified in the installed mgcv); multi-predictor families
+  (gaulss, ziplss, multinom) not checked. The review's count of mgcv selectors is not used in docs.

@@ -1,0 +1,62 @@
+## mgcv gam smooths through predictmeans() and covariatemeans() (splines block 3): means, SEs, curves and curve
+## SEs equal predict.gam() on new covariate values for each smooth type; random-effect smooths ("re", "fs") are
+## left out by default, as predict.gam(exclude = ).
+
+gam_data <- function() {
+  set.seed(4471)
+  n <- 240
+  d <- data.frame(g = factor(rep(c("a", "b", "c"), n/3)), x = runif(n, 0, 4), z = runif(n, 0, 2),
+                  blk = factor(rep(1:12, each = n/12)))
+  d$y <- with(d, sin(x) + cos(z) + as.numeric(g)/2 + rnorm(12, sd = 0.3)[blk] + rnorm(n, sd = 0.3))
+  d
+}
+
+test_that("each mgcv smooth type gives predict.gam()'s means, SEs, curves and curve SEs", {
+  skip_on_cran()
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  d <- gam_data()
+  lv <- levels(d$g)
+  forms <- list(y ~ g + s(x, bs = "tp"), y ~ g + s(x, bs = "ts"), y ~ g + s(x, bs = "cr"),
+                y ~ g + s(x, bs = "cs"), y ~ g + s(x, bs = "cc"), y ~ g + s(x, bs = "ps"),
+                y ~ g + s(x, bs = "cp"), y ~ g + s(x, bs = "ds"), y ~ g + s(x, bs = "bs"),
+                y ~ g + s(x, bs = "ad"), y ~ g + s(x, bs = "gp"), y ~ g + s(x, by = g, bs = "cr"),
+                y ~ g + te(x, z), y ~ g + s(x) + s(z) + ti(x, z), y ~ g + t2(x, z), y ~ g + s(x, z),
+                y ~ g + s(x) + s(blk, bs = "re"), y ~ g + s(x) + s(x, blk, bs = "fs", k = 5))
+  x0 <- 1.37
+  xs <- c(0.3, 2, 3.7)
+  for (f in forms) {
+    fit <- q(mgcv::gam(f, data = d, method = "REML"))
+    lab <- deparse1(f[[3]])
+    has_z <- "z" %in% all.vars(f)
+    labs <- vapply(fit$smooth, `[[`, "", "label")
+    ex <- grep("blk", labs, value = TRUE)
+    if (!length(ex)) ex <- NULL
+    nd <- data.frame(g = factor(lv, lv), x = x0, z = 0.81, blk = d$blk[1])
+    ref <- predict(fit, nd, se.fit = TRUE, exclude = ex)
+    pm <- q(predictmeans(fit, "g", covariate = if (has_z) c(x = x0, z = 0.81) else c(x = x0)))
+    expect_equal(pm$means$estimate, as.vector(ref$fit), tolerance = 1e-8, label = lab)
+    expect_equal(pm$means$std.error, as.vector(ref$se.fit), tolerance = 1e-8, label = lab)
+    cm <- q(covariatemeans(fit, "g", covariate = "x", at = xs, plot = FALSE))$means
+    cm <- cm[order(cm$g, cm$x), ]
+    refc <- predict(fit, data.frame(g = factor(rep(lv, each = 3), lv), x = rep(xs, 3), z = mean(d$z),
+                                    blk = d$blk[1]), se.fit = TRUE, exclude = ex)
+    expect_equal(cm$estimate, as.vector(refc$fit), tolerance = 1e-8, label = lab)
+    expect_equal(cm$std.error, as.vector(refc$se.fit), tolerance = 1e-8, label = lab)
+  }
+})
+
+test_that("binomial gam: link means and SEs equal predict.gam(); response-scale means its inverse link", {
+  d <- gam_data()
+  set.seed(4471)
+  d$yb <- rbinom(nrow(d), 1, plogis(d$y - 2))
+  fit <- mgcv::gam(yb ~ g + s(x, bs = "cr"), family = binomial, data = d, method = "REML")
+  lv <- levels(d$g)
+  ref <- predict(fit, data.frame(g = factor(lv, lv), x = 1.37), se.fit = TRUE)
+  pm <- suppressMessages(predictmeans(fit, "g", covariate = c(x = 1.37)))
+  expect_equal(pm$means$estimate, as.vector(ref$fit), tolerance = 1e-8)
+  expect_equal(pm$means$std.error, as.vector(ref$se.fit), tolerance = 1e-8)
+  expect_equal(pm$means$response, as.vector(plogis(ref$fit)), tolerance = 1e-8)
+  # delta method: d plogis / d eta = p (1 - p)
+  p <- plogis(ref$fit)
+  expect_equal(pm$means$response.std.error, as.vector(p*(1 - p)*ref$se.fit), tolerance = 1e-8)
+})
