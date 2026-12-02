@@ -130,3 +130,55 @@ test_that("several linear predictors (gaulss): means of the first equal predict.
   expect_equal(a$estimate, b$estimate, tolerance = 1e-4)
   expect_equal(a$std.error, b$std.error, tolerance = 1e-3)
 })
+
+test_that("response-scale means of twlss, gammals and ziplss (mean_type = \"overall\") equal predict(type = \"response\")", {
+  skip_on_cran()
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  set.seed(11)
+  n <- 300
+  d <- data.frame(f = factor(rep(c("a", "b", "c"), 100)), x = runif(n, 0, 3), h = factor(rep(c("u", "v"), each = 150)))
+  d$y <- rpois(n, exp(0.5 + sin(d$x) + as.numeric(d$f)/4)) * rbinom(n, 1, 0.7)
+  d$yg <- rgamma(n, shape = 3, rate = 3/exp(0.5 + sin(d$x)))
+  lv <- levels(d$f)
+  nd <- data.frame(f = factor(lv, lv), x = 1)
+  # twlss: exp of the first predictor; SEs as predict.gam(type = "response", se.fit = TRUE)
+  # (twlss() calls ldTweedie() unqualified: mgcv must be attached to fit it)
+  tw <- local({ suppressPackageStartupMessages(require(mgcv)); gam(list(y ~ f + s(x), ~ 1, ~ 1), family = twlss(), data = d) })
+  rt <- predict(tw, nd, type = "response", se.fit = TRUE)
+  pt <- q(predictmeans(tw, "f", covariate = c(x = 1)))
+  expect_equal(pt$means$response, as.vector(rt$fit[, 1]), tolerance = 1e-8)
+  expect_equal(pt$means$response.std.error, as.vector(rt$se.fit[, 1]), tolerance = 1e-8)
+  gml <- mgcv::gam(list(yg ~ f + s(x), ~ 1), family = mgcv::gammals(), data = d)
+  rg <- as.matrix(predict(gml, nd, type = "response"))
+  expect_equal(q(predictmeans(gml, "f", covariate = c(x = 1)))$means$response, as.vector(rg[, 1]), tolerance = 1e-8)
+  # ziplss overall: the hurdle mean; SEs = delta method on all coefficients (mgcv's own response SEs leave out the
+  # variance of the presence predictor: they use the location block twice in mgcv 1.9-5, so not the reference)
+  z <- mgcv::gam(list(y ~ f + s(x), ~ s(x)), family = mgcv::ziplss(), data = d)
+  pz <- q(predictmeans(z, "f", covariate = c(x = 1), mean_type = "overall", pairwise = TRUE))
+  expect_equal(pz$means$response, as.vector(predict(z, nd, type = "response")), tolerance = 1e-8)
+  X <- predict(z, nd, type = "lpmatrix")
+  lpi <- attr(X, "lpi")
+  hm <- function(b) {
+    lam <- exp(X[, lpi[[1]]] %*% b[lpi[[1]]])
+    drop((1 - exp(-exp(X[, lpi[[2]]] %*% b[lpi[[2]]]))) * lam/(1 - exp(-lam)))
+  }
+  J <- numDeriv::jacobian(hm, stats::coef(z))
+  expect_equal(pz$means$response.std.error, sqrt(rowSums((J %*% stats::vcov(z)) * J)), tolerance = 1e-6)
+  lr <- function(b) { m <- hm(b); log(m[2]/m[1]) }
+  g <- numDeriv::grad(lr, stats::coef(z))
+  expect_equal(abs(pz$pairs$estimate[1]), abs(unname(lr(stats::coef(z)))), tolerance = 1e-8)
+  expect_equal(pz$pairs$std.error[1], sqrt(drop(g %*% stats::vcov(z) %*% g)), tolerance = 1e-6)
+  expect_equal(pz$settings$component, "overall")
+  # averaged over another factor: the mean of the cells' response means
+  z2 <- mgcv::gam(list(y ~ f + h + s(x), ~ h), family = mgcv::ziplss(), data = d)
+  g2 <- expand.grid(f = factor(lv, lv), h = factor(levels(d$h)), x = 1)
+  expect_equal(q(predictmeans(z2, "f", covariate = c(x = 1), mean_type = "overall"))$means$response,
+               as.vector(tapply(predict(z2, g2, type = "response"), g2$f, mean)), tolerance = 1e-8)
+  # a second program: the same parametric hurdle model in glmmTMB (truncated Poisson + ziformula)
+  zp <- mgcv::gam(list(y ~ f + x, ~ x), family = mgcv::ziplss(), data = d)
+  tm <- glmmTMB::glmmTMB(y ~ f + x, ziformula = ~ x, family = glmmTMB::truncated_poisson(), data = d)
+  pp <- q(predictmeans(zp, "f", covariate = c(x = 1), mean_type = "overall"))$means
+  rp <- predict(tm, nd, type = "response", se.fit = TRUE)
+  expect_equal(pp$response, as.vector(rp$fit), tolerance = 1e-3)
+  expect_equal(pp$response.std.error, as.vector(rp$se.fit), tolerance = 0.01)
+})

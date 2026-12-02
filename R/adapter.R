@@ -181,13 +181,14 @@ pm_basis.default <- function(model, newdata, terms = NULL, contrasts = NULL, xle
   stats::model.matrix(terms, m, contrasts.arg = if (length(contrasts)) contrasts)
 }
 #' @exportS3Method pm_basis gam
-pm_basis.gam <- function(model, newdata, exclude = NULL, ...) {
+pm_basis.gam <- function(model, newdata, exclude = NULL, lp = 1L, ...) {
   pm_need("mgcv", "'gam' models")
   X <- mgcv::predict.gam(model, newdata = newdata, type = "lpmatrix", exclude = exclude)
   # several linear predictors (gaulss, gammals, twlss, ziplss, ...): lpmatrix has the columns of all of them; the
-  # means are those of the first (the location), so the others' columns are 0 (before: added in, silently wrong)
+  # means are those of the first (the location), so the others' columns are 0 (before: added in, silently wrong).
+  # lp = NULL: all of them (the overall means of ziplss, R/zero-inflation.R)
   lpi <- attr(X, "lpi")
-  if (length(lpi) > 1) X[, setdiff(seq_len(ncol(X)), lpi[[1]])] <- 0
+  if (length(lpi) > 1 && !is.null(lp)) X[, setdiff(seq_len(ncol(X)), lpi[[lp]])] <- 0
   X
 }
 
@@ -223,6 +224,16 @@ pm_linkinv.glm <- function(model, ...) model$family$linkinv
 pm_linkinv.glmerMod <- function(model, ...) slot(model, "resp")$family$linkinv
 #' @exportS3Method pm_linkinv glmmTMB
 pm_linkinv.glmmTMB <- function(model, ...) model$modelInfo$family$linkinv
+## gam with several linear predictors: the inverse link of the first, only where its scale is known and checked
+## against predict.gam(type = "response"): twlss and gammals, whose first predictor is the log mean (gammals
+## reports an "identity" link for it). ziplss: none (its first predictor is the log Poisson parameter; the mean of
+## the response is mean_type = "overall"). Others: none (gaulss, shash: identity).
+#' @exportS3Method pm_linkinv gam
+pm_linkinv.gam <- function(model, ...) {
+  fam <- model$family
+  if (!isTRUE(fam$nlp > 1)) return(NextMethod())
+  if (fam$family %in% c("twlss", "gammals")) exp else NULL
+}
 
 ## The inverse link when it is not the identity (the means are then
 ## back-transformed with it), else NULL. With an identity link, e.g. a

@@ -72,6 +72,8 @@ pm_setup <- function(a) {
   # pm_cov_back()): then theirs is used, with a message, and trans = I keeps
   # the link scale. (Before 2.0.0 a user's 'trans' was silently replaced.)
   linkinv <- pm_link_trans(model)
+  # ziplss overall means are stored as their logs (pm_zi_overall_est()), as glmmTMB's with its log link
+  if (pm_is_ziplss(model) && identical(a$mean_type, "overall")) linkinv <- exp
   user_trans <- !isTRUE(a$trans_default) && !is.null(a$trans)
   link_scale <- !is.null(linkinv) && !user_trans
   trans_by <- if (identical(trans, I)) NA_character_ else "trans"
@@ -149,12 +151,16 @@ pm_setup <- function(a) {
   # mean table with a permlist (model t limits, pm_perm_ci_df()) 'ci_level' (pm_tables())
   level <- a$level
 
-  # zero-inflated glmmTMB fits: the overall means (1 - pi) mu (R/zero-inflation.R)
+  # zero-inflated glmmTMB fits and mgcv ziplss (hurdle) fits: the overall means (R/zero-inflation.R)
   # (Bayesian fits: mean_type is checked by pm_bayes_means(), R/bayes.R)
   if (identical(mean_type, "overall") && !inherits(model, "pm_bayesfit")) {
-    if (is.null(pm_zi_component(model))) {
-      message("mean_type = \"overall\" applies to glmmTMB models with zero inflation; this model has none, so the ",
-              "means are the usual ones.")
+    if (pm_is_ziplss(model)) {
+      if (!is.null(a$permlist) || isTRUE(a$bias_adjust) || identical(a$bias_adjust, "taylor")) {
+        stop("mean_type = \"overall\" cannot be combined with 'permlist' or 'bias_adjust'.", call. = FALSE)
+      }
+    } else if (is.null(pm_zi_component(model))) {
+      message("mean_type = \"overall\" applies to glmmTMB models with zero inflation and mgcv ziplss fits; this model ",
+              "has none, so the means are the usual ones.")
       mean_type <- "conditional"
     } else {
       fam <- stats::family(model)

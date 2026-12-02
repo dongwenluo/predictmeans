@@ -259,6 +259,10 @@
 #'   averaged over the cells of the grid as \code{average = "response"} does; \code{estimate} is their log and the
 #'   pairs are their ratios. Equal to glmmTMB's \code{predict(type = "response")} and to emmeans with
 #'   \code{component = "response"}. For log-link count families (poisson, nbinom1, nbinom2, ...).
+#'   Also for \code{mgcv::gam(family = ziplss())} (a hurdle Poisson): the means of the response
+#'   \eqn{p\lambda/(1 - e^{-\lambda})} from both linear predictors, as \code{predict(type = "response")}, with
+#'   delta-method SEs; \code{"conditional"} then gives the first predictor (the log Poisson parameter). For
+#'   \code{twlss} and \code{gammals} fits the means are always of the response (exp of the first predictor).
 #'   \code{"prob"} and \code{"mean_class"}: for cumulative link models (\code{MASS::polr}, \code{ordinal::clm},
 #'   \code{ordinal::clmm}: random effects at 0, a typical subject; \code{VGAM::vglm} with \code{cumulative},
 #'   \code{propodds}, \code{acat}, \code{cratio} or \code{sratio} and \code{parallel = TRUE}: for acat the

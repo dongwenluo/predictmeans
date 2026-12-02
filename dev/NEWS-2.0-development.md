@@ -4366,3 +4366,30 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   prediction of the first predictor, and glmmTMB/emmeans as a second program for the same model.
 * Not done: means of the scale/shape predictors, response-scale means for these families (e.g. twlss mean,
   ziplss overall mean), multinom/mvn (nlp handled differently; not checked).
+
+## Splines block 9: response-scale means of twlss, gammals and ziplss gam fits (2026-12-03)
+
+* twlss and gammals: the first predictor is the log mean (gammals reports an "identity" link for it, but
+  predict(type = "response") is exp of it, checked). New `pm_linkinv.gam()` (`R/adapter.R`) gives exp for them, so
+  `response` columns, ratios and delta-method SEs follow the usual back-transformation; twlss response SEs equal
+  predict.gam(type = "response", se.fit = TRUE) (1e-8).
+* ziplss (a hurdle Poisson): `mean_type = "overall"` gives the mean of the response p lambda / (1 - exp(-lambda)),
+  lambda = exp(first predictor), p = 1 - exp(-exp(second)), per grid cell then averaged with the means' weights
+  (`pm_ziplss_overall()`, `R/zero-inflation.R`, through `pm_zi_overall_est()`, as glmmTMB's overall means: log
+  means, ratios, exp back). Gradient over both predictors' coefficients; covariance mp$vcov (the default of block 7).
+  `mean_type = "conditional"` (default) stays the first predictor, with advice saying it is not the response mean.
+* References: means = predict(type = "response") (1e-8, also averaged over a second factor); SEs and log-ratio SEs
+  = numDeriv delta method on all coefficients (1e-6). mgcv 1.9-5's own response SEs for ziplss are not used: its
+  `ziplss()$predict` computes v.e from the first block twice (the variance of the presence predictor is left out),
+  so they are smaller (0.253 vs 0.269); posterior simulation of the hurdle mean (20,000 draws) gave 0.270,
+  agreeing with ours. Second program: the parametric hurdle model in glmmTMB (truncated_poisson + ziformula):
+  means within 3e-4, SEs within 1%.
+* Single-link assumptions fixed: `pm_back_deriv()` and `pm_ratio_kind()` (`R/tidy.R`) read `family()$link`, a
+  vector for these families (an error); now `pm_means_family()`, the family of the scale the means are on.
+* Advice `gam_first_predictor` now says per family what the means are (twlss/gammals: mean of the response;
+  ziplss conditional: log Poisson parameter, not the response mean; ziplss overall: response means). Settings
+  `component` is "overall"/"conditional" for ziplss.
+* Test: twlss needs mgcv attached to fit (its ll calls ldTweedie() unqualified); the test attaches it.
+* Not done: gaulss/shash response means (location is the mean for gaulss already, identity link); twlss power
+  and scale; covariatemeans() curves of ziplss overall means (says "applies to glmmTMB" and gives the
+  conditional curves: clear, not wrong; could be added later).

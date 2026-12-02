@@ -72,7 +72,7 @@ pm_advice_get <- function(x) {
 #'   \code{posterior_not_converged} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 \cr
 #'   \code{posterior_few_draws} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab fewer than 1,000 posterior draws: the interval limits have a large Monte Carlo error \cr
 #'   \code{foreign_basis} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a model class without an adapter in predictmeans, handled through emmeans or marginaleffects (\code{?pm_coef}) \cr
-#'   \code{gam_first_predictor} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{gam} family with several linear predictors (\code{gaulss}, \code{gammals}, \code{twlss}, \code{ziplss}, ...): the means are of the first, on its link scale \cr
+#'   \code{gam_first_predictor} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{gam} family with several linear predictors (\code{gaulss}, \code{gammals}, \code{twlss}, \code{ziplss}, ...): which predictor the means are of, and their scale \cr
 #'   \code{anova_unbalanced_typeI}, \code{_typeII}, \code{_typeIII} \tab anova \tab unbalanced data: what the type tests \cr
 #'   \code{anova_nested_in_data} \tab anova \tab a factor nested in another in the data, without the nesting in the model \cr
 #'   \code{h2_standard_unbalanced} \tab heritability \tab the standard form with unequal plots per genotype or incomplete blocks \cr
@@ -187,11 +187,11 @@ pm_advice_overdisp <- function(model, df, df_cases) {
 }
 
 pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = NULL, singular = TRUE,
-                             vcov = "model") {
+                             vcov = "model", component = NA_character_) {
   lim <- pm_advice_limits
   rows <- list()
   rows$foreign <- pm_advice_foreign(model)
-  rows$gam_lp <- pm_advice_gam_lp(model)
+  rows$gam_lp <- pm_advice_gam_lp(model, component)
   rows$mmrm_kr <- pm_advice_mmrm_kr(model, user_vcov = !identical(vcov, "model"))
   rows$surv <- pm_advice_survival(model, user_vcov = !identical(vcov, "model"))
   rows$od <- pm_advice_overdisp(model, df, df_cases)
@@ -214,15 +214,22 @@ pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = 
   rows
 }
 
-## A gam with several linear predictors (gaulss, gammals, twlss, ziplss, ...): the means are of the first one,
-## on its link scale (pm_basis.gam()); the others (scale, shape, zero part) are not in them.
-pm_advice_gam_lp <- function(model) {
+## A gam with several linear predictors (gaulss, gammals, twlss, ziplss, ...): what the means are
+## (pm_basis.gam(), pm_linkinv.gam(), pm_ziplss_overall()); 'component' the settings' (ziplss "overall").
+pm_advice_gam_lp <- function(model, component = NA_character_) {
   if (!inherits(model, "gam") || !isTRUE(model$family$nlp > 1)) return(NULL)
-  lk <- model$family$link[1]
-  pm_advice("gam_first_predictor", paste0(
-    "The '", model$family$family, "' family has ", model$family$nlp, " linear predictors: the means are of the first ",
-    "(the location: for ziplss the log Poisson mean), on its '", lk, "' link scale", if (!identical(lk, "identity")) ", not back-transformed",
-    "; the others (scale, shape or zero part) are not in them."), "note")
+  fam <- model$family$family
+  what <- switch(fam,
+    twlss = "the first (log mean), back-transformed with exp to the mean of the response; the power and scale predictors are not in them",
+    gammals = "the first (log mean), back-transformed with exp to the mean of the response; the scale predictor is not in them",
+    ziplss = if (identical(component, "overall")) {
+      "the means of the response, p lambda / (1 - exp(-lambda)), from both predictors (as predict(type = \"response\")); 'estimate' is their log, the pairs their ratios"
+    } else {
+      "the first: the log of the Poisson parameter of the counts given presence, not the mean of the response; mean_type = \"overall\" gives that"
+    },
+    "the first (the location) on its own scale; the others (scale, shape) are not in them")
+  pm_advice("gam_first_predictor", paste0("The '", fam, "' family has ", model$family$nlp,
+                                          " linear predictors: the means are ", what, "."), "note")
 }
 
 ## A class handled through emmeans or marginaleffects (R/foreign.R): where the basis and the df come from.
@@ -351,7 +358,8 @@ pm_means_advice <- function(v, parts) {
   pairs <- parts$pairs
   # only comparisons the user asked for (the pairs table is always there)
   ntests <- if (isTRUE(v$compare) && is.data.frame(pairs) && !is.null(pairs$p.value)) sum(!is.na(pairs$p.value)) else 0
-  rows <- c(rows, pm_advice_common(model, means$df, ntests, s$adjust, "pairs", s$df_cases, vcov = s$vcov))
+  rows <- c(rows, pm_advice_common(model, means$df, ntests, s$adjust, "pairs", s$df_cases, vcov = s$vcov,
+                                   component = if (is.null(s$component)) NA_character_ else s$component))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }

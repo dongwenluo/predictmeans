@@ -239,7 +239,7 @@ pm_tidy_parts <- function(e) {
     weights_by = g("ctr.matrix")$weights_by,     # what "proportional" etc. count: rows or frequency weights
     nperm = if (perm) pm_perm_n(permlist) else NA_integer_,
     covariates = if (length(cov_cols)) unique(label[cov_cols]) else NULL,
-    component = if (is.null(pm_zi_component(model))) NA_character_ else g("mean_type"),
+    component = if (is.null(pm_zi_component(model)) && !pm_is_ziplss(model)) NA_character_ else g("mean_type"),
     model_class = class(pm_cat_fit(model))[1],     # (the fit, not predictmeans' carrier: R/categorical.R)
     version = as.character(utils::packageVersion("predictmeans"))
   )
@@ -277,7 +277,7 @@ pm_tidy_parts <- function(e) {
 ## pm_back_funs()).
 pm_back_deriv <- function(trans, eta, model, link_scale) {
   if (link_scale) {
-    fam <- tryCatch(stats::family(model), error = function(e) NULL)
+    fam <- pm_means_family(model)
     link <- if (is.list(fam)) fam$link else NULL
     if (is.character(link) && link %in% c("logit", "probit", "cauchit", "cloglog", "identity", "log", "sqrt",
                                           "1/mu^2", "inverse")) {
@@ -298,7 +298,7 @@ pm_ratio_kind <- function(trans, model, link_scale) {
   if (inherits(model, c("coxph", "coxme"))) return(if (ex) "hazard")
   if (inherits(model, "survreg")) return(if (ex && !is.null(pm_linkinv.survreg(model))) "time")
   if (link_scale) {
-    fam <- tryCatch(stats::family(model), error = function(e) NULL)
+    fam <- pm_means_family(model)
     link <- if (is.list(fam)) fam$link else ""
     if (identical(link, "log")) return("log")
     if (identical(link, "logit")) return("logit")
@@ -307,7 +307,17 @@ pm_ratio_kind <- function(trans, model, link_scale) {
   if (identical(trans, exp)) "log" else NULL
 }
 
-## Add the stable slots and set the class.
+## (pm_finish(): add the stable slots and set the class.)
+## The family of the scale the means are on, for the link's name and derivative: family(model), except for a
+## gam with several linear predictors (pm_linkinv.gam(), R/adapter.R), whose means are of the first predictor
+## (or the log overall means of ziplss): a log link where the means are back-transformed with exp, else none.
+pm_means_family <- function(model) {
+  if (inherits(model, "gam") && isTRUE(model$family$nlp > 1)) {
+    return(if (model$family$family %in% c("twlss", "gammals", "ziplss")) list(link = "log") else NULL)
+  }
+  tryCatch(stats::family(model), error = function(e) NULL)
+}
+
 pm_finish <- function(outputlist, parts) {
   outputlist$means <- parts$means
   outputlist$pairs <- parts$pairs
