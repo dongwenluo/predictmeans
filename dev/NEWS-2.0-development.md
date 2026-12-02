@@ -4298,3 +4298,11 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   "ps")), sparse `Matrix` penalty (= dense), the 4th-difference stop; (4) S stored dense (mgcv's smooth objects
   hold dense S; left as is). The reviewer also matched a two-covariate tensor B-spline with a Kronecker penalty to
   gam(paraPen =) (1.7158 / 0.7427) and ran random curves, id sharing, varcomp(), anova() and deriv with a penalty.
+
+## Splines block 5: vignette (2026-12-03)
+
+* `vignettes/smooth.Rmd.orig`: example of `bs = "user"` with `xt$penalty` (cubic B-splines from `splines` and a
+  second-difference penalty; its means and SEs equal `mgcv::gam(paraPen = )` on the same basis to 1e-7, checked
+  by hand, not in the vignette), and a section "Which spline, where": the three routes (formula basis / gam /
+  semireg), each row as tested in blocks 2-4b, with cautions (wrappers, I-splines are not monotone fits, te()/ti(),
+  iid user bases). Re-knit with `dev/precompute-vignettes.R` (figure chunk numbers shift by one). Docs only.

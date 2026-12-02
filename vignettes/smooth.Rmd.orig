@@ -362,6 +362,47 @@ fs <- semireg(y ~ day + s(day, bs = "user", xt = list(basis = season, null = "no
 autoplot(semipred(fs, covariate = "day"))
 ```
 
+**A basis and a penalty of your own.** Without a penalty the basis's coefficients are
+independent (a ridge penalty). `xt = list(basis = , penalty = )` gives them a penalty of
+your own; a cubic B-spline basis from `splines` with a second-difference penalty is the
+P-spline of Eilers and Marx, the same fit as `s(x, bs = "ps")`. The straight line, which
+the penalty leaves alone, becomes the fixed part:
+
+```{r}
+set.seed(5)
+dp <- data.frame(x = runif(150, 0, 3), g = factor(rep(c("a", "b"), 75)))
+dp$y <- sin(2*dp$x) + 0.5*(dp$g == "b") + rnorm(150, 0, 0.3)
+kn <- seq(-0.75, 3.75, by = 0.25)          # knots fixed in the function, not taken from the data
+bsp <- function(x) splines::splineDesign(kn, x, ord = 4, outer.ok = TRUE)
+P2 <- crossprod(diff(diag(length(kn) - 4), differences = 2))
+fp <- semireg(y ~ g + s(x, bs = "user", xt = list(basis = bsp, penalty = P2)), data = dp)
+predictmeans(fp, "g", covariate = c(x = 1.5))$means[c("g", "estimate", "std.error", "df")]
+```
+
+## Which spline, where
+
+A spline enters a predictmeans analysis in one of three ways. Each row of the table is
+checked in the tests against the program that fitted the model (`predict()`,
+`predict.gam()`, or `mgcv::gam()` for the same model).
+
+| The spline | Fit with | What predictmeans does |
+|---|---|---|
+| `bs()`, `ns()`, `poly()`; splines2's `bSpline()`, `naturalSpline()`, `mSpline()`, `iSpline()` (no penalty) | `lm()`, `glm()`, `lmer()`, `glmmTMB()` | means, curves, slopes from the fitted basis (its knots kept) |
+| `s()` with `bs = "tp"`, `"ts"`, `"cr"`, `"cs"`, `"cc"`, `"ps"`, `"cp"`, `"ds"`, `"bs"`, `"ad"`, `"gp"`; `by`; `te()`, `ti()`, `t2()`; `"re"`, `"fs"` | `mgcv::gam()` | means, curves and SEs from `predict.gam()`'s matrix; random-effect smooths left out |
+| `s()` with `bs = "tp"`, `"ts"`, `"cr"`, `"cs"`, `"cc"`, `"ps"`, `"cp"`, `"os"`, `"ztps"`, `"lvis"`, `"pspline2d"`, `"user"`; `t2()` | `semireg()`, `semireg_tmb()` | the smoothing variances by REML with the other variance components; Satterthwaite df (gaussian fits); derivatives; simultaneous bands |
+
+Some cautions:
+
+- A function that wraps a basis (`f <- function(x) ns(x, df = 4)`) loses its knots on new
+  data; predictmeans stops instead of giving a wrong curve. Write `ns()` in the formula.
+- An I-spline basis gives a monotone curve only with non-negative coefficients, which
+  none of these fits impose.
+- `semireg()` fits `te()` as `t2()` and refuses `ti()`: their penalties overlap, while
+  `semireg()` fits each smooth as independent random-effect blocks. Fit them with
+  `mgcv::gam()` when you need them as written.
+- Without `penalty`, a `bs = "user"` basis has iid coefficients: the curve is shrunk
+  towards its fixed part, and the result depends on the basis chosen.
+
 ## Examples from the semiparametric regression literature
 
 The package has the data of M. P. Wand's examples, which `semireg()` reproduces
