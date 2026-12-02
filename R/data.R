@@ -148,7 +148,7 @@ NULL
 #'
 #' @description
 #' Copper grade at sampling points with their X, Y and Z coordinates within a designated
-#' area. Used in the overview article to fit a semiparametric model with a smooth in Z and a
+#' area. Used in the semiparametric examples article to fit a semiparametric model with a smooth in Z and a
 #' thin-plate spline in X and Y.
 #' @usage
 #' data(copper)
@@ -410,8 +410,8 @@ NULL
 #' @description
 #' Test scores, school characteristics and student demographics of 420 school districts in California, 1998-1999
 #' (kindergarten to grade 6 or 8), as used by Stock and Watson (2007) and in package \pkg{Ecdat}. The data of the
-#' semiparametric example with several smooth terms and two random intercepts in the overview article
-#' (\code{vignettes/articles/overview.Rmd}).
+#' semiparametric example with several smooth terms and two random intercepts in the semiparametric examples article
+#' (\code{vignettes/articles/semireg-examples.Rmd}).
 #' @usage
 #' data(Caschool)
 #' @format

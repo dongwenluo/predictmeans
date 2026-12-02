@@ -59,6 +59,8 @@ navbar:
       menu:
       - text: Overview of predictmeans
         href: articles/overview.html
+      - text: "Semiparametric regression: worked examples"
+        href: articles/semireg-examples.html
       - text: Experimental design and analysis for tree improvement
         href: articles/tree-improvement.html
       - text: "Adjusted R² for GLMMs: Piepho (2023) examples"
@@ -101,6 +103,7 @@ articles:
   navbar: ~
   contents:
   - articles/overview
+  - articles/semireg-examples
   - articles/tree-improvement
   - articles/R2-GLMM
   - articles/ordinal

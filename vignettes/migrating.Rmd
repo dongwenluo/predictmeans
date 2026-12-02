@@ -528,7 +528,7 @@ Notes:
 
 ### The models of the overview article
 
-The smooth models of the overview article (`vignettes/articles/overview.Rmd`), in its 1.1.1 version and
+The smooth models of the overview article (now `vignettes/articles/semireg-examples.Rmd`), in its 1.1.1 version and
 in 2.0:
 
 <div class="pm-cols"><div>

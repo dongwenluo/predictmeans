@@ -526,6 +526,9 @@ shows 1.1.1 and 2.0 code side by side.
 * A pkgdown website with worked-example articles: an overview, tree improvement, and adjusted R² for GLMMs
   reproducing Piepho (2023).
 * `vignette("predictmeans")` and the README say when to use predictmeans and when emmeans or marginaleffects.
+* Examples are kept in one place each, with links from elsewhere: the R² vignette is a short start that links to
+  the Piepho (2023) article; the overview article is a short tour with a table of where each task is shown, and its
+  five semiparametric examples moved to a new article "Semiparametric regression: worked examples".
 * Article "Other model classes": mmrm (Satterthwaite and Kenward-Roger df, joint tests, the SAS check), betareg,
   quantile regression through emmeans, survreg and coxph, and what stops and why.
 

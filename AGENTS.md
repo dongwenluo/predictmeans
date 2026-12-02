@@ -43,5 +43,6 @@ the working branch, the open next steps in order). Look up details on demand in 
   `dev/bayes/make-test-fits.R` (the whole script overwrites every fixture), and check it converged (Rhat < 1.01).
 - With MCMCglmm attached, ape masks `varcomp()`: call `predictmeans::varcomp()`.
 - Reinstall the dev build before rendering articles or the site
-  (`devtools::install(dependencies = FALSE, upgrade = FALSE)`): eda4treeR pulls CRAN predictmeans 1.1.1 into the
+  (`devtools::install(build_vignettes = TRUE, dependencies = FALSE, upgrade = FALSE)`; without
+  `build_vignettes = TRUE` the Help pane shows no vignettes): eda4treeR pulls CRAN predictmeans 1.1.1 into the
   library.

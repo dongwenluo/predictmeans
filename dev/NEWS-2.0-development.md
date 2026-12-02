@@ -4117,3 +4117,10 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   read, a modelled one stops; (6) a mixture with random effects: fixture brms-mixture-re.rds, typical cluster =
   posterior_epred(re_formula = NA) to 1e-10; (8) the label says brms orders the intercepts; (9) every component cell
   against posterior_epred(dpar = "mu1"/"mu2") to 1e-10.
+* 2026-12-02 (docs, examples in one place): vignette R2_glmm cut to a short start linking to article R2-GLMM (its
+  Examples 1, 2 and 4 were copies); article overview cut from 1177 to ~410 lines: a table of where each task is
+  shown, keeping only ATP (repeated measures) and Drug (GLM with covariate); its semireg Examples 4-8 moved
+  unchanged to the new article semireg-examples (pkgdown menu and index). References updated in migrating.Rmd and
+  R/data.R. Help pane showed no vignettes: the install had been run without build_vignettes = TRUE (AGENTS.md
+  updated). dev/sas/pm-reference-agridat.sas: PROC MIXED KR references for agridat yates.missing, harvey.lsmeans
+  and john.alpha, for the coming real-data examples.
