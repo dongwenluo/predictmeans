@@ -6,6 +6,7 @@
 \alias{summary.predictmeans}
 \alias{print.summary.predictmeans}
 \alias{autoplot.pm_bayesmeans}
+\alias{plot.pm_bayesmeans}
 \title{Plots and Summary of Predicted Means}
 \usage{
 \method{autoplot}{predictmeans}(object, type = c("means", "bar", "ci", "pvalue", "pairs"),
@@ -16,6 +17,8 @@
          jitter = 0.1, values = FALSE, ...)
 
 \method{plot}{predictmeans}(x, ...)
+
+\method{plot}{pm_bayesmeans}(x, ...)
 
 \method{summary}{predictmeans}(object, digits = 4, ...)
 
@@ -28,6 +31,8 @@
   what = c("means", "pairs"),
   ...
 )
+
+\method{plot}{pm_bayesmeans}(x, ...)
 }
 \arguments{
 \item{object}{A result of \code{\link{predictmeans}}.}
@@ -53,6 +58,10 @@ or of the \code{"pairs"}.}
 \item{\dots}{For \code{plot()}: arguments of \code{autoplot()}, with \code{xvar} for its \code{x} (in \code{plot()} \code{x} is the
 result). Otherwise not used.}
 
+\item{x, group, panel}{Names of factors of \code{modelterm} for the x axis, the lines (colours) and the panels.
+The defaults: with \code{atvar}, the panels are its levels and x the first other factor; else x is the first
+factor, group the second and the panels the rest. These replace \code{plotord} of predictmeans 1.x.}
+
 \item{interval}{For \code{"means"} and \code{"bar"}: \code{"lsd"} (the default) draws one bar of the average LSD
 beside the means of each panel, as predictmeans 1.x: two means differ at the level of the result when they are
 further apart than the bar (exactly so when all the LSDs are equal; the caption gives their range when they are
@@ -73,10 +82,6 @@ then read within their panel only: the caption says so).}
 scale shown: the transformed response on the model scale, the original response on the response scale. For a
 link function the data are shown only on the response scale. A data frame can be given instead (with the
 factors of \code{modelterm} and the response).}
-
-\item{x, group, panel}{Names of factors of \code{modelterm} for the x axis, the lines (colours) and the panels.
-The defaults: with \code{atvar}, the panels are its levels and x the first other factor; else x is the first
-factor, group the second and the panels the rest. These replace \code{plotord} of predictmeans 1.x.}
 
 \item{lines}{For \code{type = "means"}: join the means of a group by lines (\code{TRUE}) or not.}
 

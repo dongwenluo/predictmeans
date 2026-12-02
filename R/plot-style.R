@@ -1,19 +1,103 @@
-## Colours and sizes of the curve plots of semipred() and of the difference
-## plots of semipred(contr = ) and covariatemeans(contr = ), in one place.
+## Colours, transparency and sizes of every predictmeans plot, in one place
+## (dev/review-plot-style.md). No colour is set outside this file.
 ## A band is drawn first, its line on top in a darker shade of the same hue
 ## (a band drawn over its line hides it); the reference line (0, or 1 for
 ## ratios) is dashed red, as in 1.x, and the stretches where the band leaves
 ## out the reference are marked under the curve. Groups take a palette that
 ## colour-blind readers can tell apart (Okabe and Ito).
-pm_curve_style_defaults <- list(
-  line = "#08519C", band = "#6BAED6",             # one curve: dark and light blue
+pm_style_defaults <- list(
+  line = "#08519C", band = "#6BAED6",             # one curve or estimate: dark and light blue
   diff_line = "#00441B", diff_band = "#74C476",   # a difference of two curves: dark and light green
   ref = "#CB181D",                                # the reference line and the marks: red
-  alpha = 0.35, linewidth = 1,
+  alpha = 0.30, linewidth = 1,
   points = "grey30", point_alpha = 0.6, point_size = 1.3,
-  palette = c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#F0E442", "#000000"),
-  surface_points = "red"
+  # Okabe-Ito, black moved up: the first five have 3:1 contrast on white, the last three (orange, sky blue,
+  # yellow) do not and come only with six or more groups
+  palette = c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#000000", "#E69F00", "#56B4E9", "#F0E442"),
+  surface_points = "#CB181D",
+  ref_linewidth = 0.8, ref_linetype = 2,          # thicker than ggplot's 0.5 (maintainer, 2026-12-02)
+  guide = "grey40",                               # residual, QQ and 1:1 guide lines (not tests)
+  trend = "#D55E00",                              # smooths through residuals (orange: apart from the red reference)
+  bar_fill = "#9ECAE1",                           # bars of means
+  lsd = "grey20",                                 # the LSD/SED bar: a ruler, not a line of no difference
+  seq_low = "#F7FBFF", seq_high = "#08306B",      # sequential fills (bins, surfaces)
+  p_bands4 = c("#0D0DFF", "#5D5DFF", "#A1A1FF", "#E4E4FF"), p_bands2 = c("#0D0DFF", "#C9C9FF")  # p-value tiles
 )
+
+## The names 'plot_args' of semipred()/covariatemeans() and 'style' of
+## autoplot.pm_curves() accept (those of 1.x and 2.0 curve plots).
+pm_curve_style_defaults <- pm_style_defaults[c("line", "band", "diff_line", "diff_band", "ref", "alpha", "linewidth",
+                                               "points", "point_alpha", "point_size", "palette", "surface_points")]
+
+## The theme of every ggplot: theme_bw() with a light major grid, no minor
+## grid and the legend on top; 'open' for bar charts (axis lines, no grid,
+## no box).
+pm_theme <- function(base_size = 11, open = FALSE) {
+  th <- ggplot2::theme_bw(base_size = base_size) +
+    ggplot2::theme(panel.grid.minor = ggplot2::element_blank(),
+                   panel.grid.major = ggplot2::element_line(colour = "grey92", linewidth = 0.3),
+                   strip.background = ggplot2::element_rect(fill = "grey95", colour = "grey70"),
+                   legend.position = "top")
+  if (open) th <- th + ggplot2::theme(panel.border = ggplot2::element_blank(), panel.grid.major = ggplot2::element_blank(),
+                                      axis.line = ggplot2::element_line(colour = "grey20"))
+  th
+}
+
+## Transparency of 'n' points: the style's, lowered for many points so dense
+## regions show (n > 200: 20 / sqrt(n), at least 0.15).
+pm_point_alpha <- function(n, style = pm_style_defaults) {
+  if (n > 200) max(0.15, 20 / sqrt(n)) else style$point_alpha
+}
+
+## Intervals of bars cut at the bar's baseline 0: a bar of a positive mean
+## shows [max(lo, 0), hi], of a negative mean [lo, min(hi, 0)]. For plots
+## only; the tables keep the full limits. Returns lo, hi and which ends were
+## cut (those are drawn without a cap).
+pm_clip_interval <- function(y, lo, hi) {
+  if (length(lo) != length(y) || length(hi) != length(y)) stop("y, lo and hi must have the same length.", call. = FALSE)
+  pos <- !is.na(y) & y >= 0
+  neg <- !is.na(y) & y < 0
+  cut_lo <- pos & !is.na(lo) & lo < 0
+  cut_hi <- neg & !is.na(hi) & hi > 0
+  lo[cut_lo] <- 0
+  hi[cut_hi] <- 0
+  list(lo = lo, hi = hi, cut_lo = cut_lo, cut_hi = cut_hi)
+}
+
+## The intervals of a bar chart cut at 0 panel by panel (maintainer's choice
+## (a), dev/review-plot-style.md): only in panels where all bars have the same
+## sign; across signs a cut could hide an overlap of comparison intervals.
+## 'key': the panel of each row. Returns the means with lo, hi, cap_lo, cap_hi
+## (NA at a cut end: drawn without a cap) and attr "status": "cut" when an
+## interval was cut, "mixed" when a panel crossing 0 was left whole, else "".
+pm_bar_clip <- function(means, key) {
+  same <- tapply(means$y, key, function(v) all(v >= 0, na.rm = TRUE) || all(v < 0, na.rm = TRUE))[key]
+  cl <- pm_clip_interval(means$y, means$lo, means$hi)
+  ok <- same & !is.na(same)
+  would <- cl$cut_lo | cl$cut_hi
+  means$lo <- ifelse(ok, cl$lo, means$lo)
+  means$hi <- ifelse(ok, cl$hi, means$hi)
+  means$cap_lo <- ifelse(ok & cl$cut_lo, NA_real_, means$lo)
+  means$cap_hi <- ifelse(ok & cl$cut_hi, NA_real_, means$hi)
+  attr(means, "status") <- c(if (any(ok & would)) "cut", if (any(!ok & would)) "mixed")
+  means
+}
+
+## plot() of every class with an autoplot() method: draw the ggplot and
+## return it invisibly (one place; dev/review-plot-style.md, decision 7).
+## The object is '.object': autoplot.predictmeans() has an argument 'x'.
+pm_plot_via_autoplot <- function(.object, ...) {
+  p <- ggplot2::autoplot(.object, ...)
+  print(p)
+  invisible(p)
+}
+
+## The same colours and widths for base-graphics plots (permlmer(plot = TRUE)).
+## ggplot draws linewidth in mm, base lwd in units of 1/96 inch: lwd = linewidth * .pt.
+pm_base_par <- function(style = pm_style_defaults) {
+  list(col = style$line, lwd = style$linewidth * ggplot2::.pt, ref = style$ref,
+       ref_lwd = style$ref_linewidth * ggplot2::.pt, ref_lty = style$ref_linetype)
+}
 
 ## The plot settings of semipred() ('plot_args', with the colours above).
 pm_semi_plot_defaults <- list(trellis = TRUE, scales = "fixed", plotord = NULL, ci = TRUE, point = TRUE, jitterv = 0,

@@ -4162,3 +4162,23 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   dev/build-site.R builds the site. Survival article: brm() failed to compile through rstan on Windows ("invalid
   connection" from sink), so the chunk sets options(brms.backend = "cmdstanr") when cmdstanr is installed; its
   prose figures updated to that run (largest Rhat 1.003; institution variance 0.015, 95% up to 0.11).
+
+## Plot style (2026-12-02; design note `dev/review-plot-style.md`)
+
+* One style list `pm_style_defaults` in `R/plot-style.R` holds every colour, transparency and width; no colour is set
+  elsewhere (except the names `pm_curve_style_defaults` keeps for `plot_args`/`style`). `pm_theme()` (theme_bw, light
+  major grid, no minor grid, legend on top; `open = TRUE` for bar charts) ends every ggplot. Estimates dark blue
+  `#08519C`; group colours Okabe-Ito with black moved to fifth (orange, sky blue and yellow are below 3:1 contrast on
+  white); smooths through residuals orange (`trend`); guide lines (0 of residuals, QQ, 1:1) grey40; the reference
+  line of no difference dashed red `#CB181D`, linewidth 0.8 (was 0.5) in pairs, differences, variograms and
+  Bayesian pairs. Band alpha 0.30; point alpha by `pm_point_alpha(n)` (residplot's rule for n > 200, now shared by
+  the survival diagnostics, whose points were ten times lighter).
+* Bar charts cut intervals at 0 (`pm_bar_clip()`, maintainer's choice (a)): only in panels whose bars share a sign,
+  since across signs a cut can hide an overlap of comparison intervals (1656 of 10000 simulated opposite-sign
+  pairs); the cut end has no cap; captions from `pm_plot_cut_text()` (`R/advice.R`). Tables unchanged.
+* Base graphics of `permlmer(plot = TRUE)` (`R/permlmer.R`, `R/permglmm.R`) take colours and widths from
+  `pm_base_par()` (lwd = linewidth * .pt); the observed-statistic line is now dashed.
+* `plot()` methods for `pm_bayesmeans`, `pm_survmeans`, `pm_variogram` and `pm_residplot`; all `plot()` methods go
+  through `pm_plot_via_autoplot()`. `test-plot-methods.R` fails if a class gains `autoplot()` without `plot()`.
+* Tests: `test-plot-style.R` (clip rule, overlap kept for same-sign bars by simulation, WCAG contrast and
+  deutan/protan separation with colorspace), `test-plot-methods.R`. colorspace and vdiffr in Suggests.

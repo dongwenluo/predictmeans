@@ -191,6 +191,7 @@ autoplot.pm_survmeans <- function(object, limits = TRUE, ...) {
   cv$curve <- factor(cv[[vars[1]]])
   panel <- vars[-1]
   cox <- grepl("^survfit", s$method)
+  sty <- pm_style_defaults
   p <- ggplot2::ggplot(cv, ggplot2::aes(x = .data$time, y = .data$surv, colour = .data$curve))
   if (limits) {
     p <- p + if (cox) {
@@ -198,13 +199,13 @@ autoplot.pm_survmeans <- function(object, limits = TRUE, ...) {
            ggplot2::geom_step(ggplot2::aes(y = .data$conf.high), linetype = 3, na.rm = TRUE))
     } else {
       ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$conf.low, ymax = .data$conf.high, fill = .data$curve),
-                           colour = NA, alpha = 0.15, na.rm = TRUE)
+                           colour = NA, alpha = sty$alpha / 2, na.rm = TRUE)
     }
   }
   p <- p + (if (cox) ggplot2::geom_step(linewidth = 0.8) else ggplot2::geom_line(linewidth = 0.8)) +
-    ggplot2::geom_hline(yintercept = 0.5, linetype = 2, colour = "grey50") +
+    ggplot2::geom_hline(yintercept = 0.5, linetype = 2, colour = sty$guide) +
     ggplot2::scale_y_continuous(limits = c(0, 1)) +
-    ggplot2::guides(fill = "none") +
+    ggplot2::guides(fill = "none") + pm_group_scales(sty, nlevels(cv$curve)) +
     (if (length(panel)) ggplot2::facet_wrap(stats::as.formula(paste("~", paste(sprintf("`%s`", panel), collapse = "+"))),
                                             labeller = ggplot2::label_both)) +
     ggplot2::labs(x = "time", y = "survival probability", colour = vars[1],
@@ -212,9 +213,14 @@ autoplot.pm_survmeans <- function(object, limits = TRUE, ...) {
                                                if (limits) paste0(" with ", s$conf_level * 100, "% pointwise limits")), 14),
                   caption = pm_wrap_title(paste0(if (length(s$at)) paste0("At ", pm_surv_at_text(s$at), "; "),
                                           "dashed line: median survival"), 11, rel = 1)) +
-    ggplot2::theme_bw() + ggplot2::theme(legend.position = "top")
+    pm_theme()
   p
 }
+
+#' @rdname survmeans
+#' @param x A \code{survmeans()} result, for \code{plot()}: it draws \code{autoplot()} and returns it invisibly.
+#' @exportS3Method plot pm_survmeans
+plot.pm_survmeans <- function(x, ...) pm_plot_via_autoplot(x, ...)
 
 ## "sex = 2, age = 62.43": the covariate pattern of the curves
 pm_surv_at_text <- function(at) {

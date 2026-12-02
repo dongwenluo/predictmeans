@@ -654,11 +654,12 @@ pm_diff_plot <- function(res, covariate, levs, modelterm, level, band, contr_sca
   plt <- ggplot2::ggplot(pd, ggplot2::aes(x = .data$x, y = .data$y)) +
     ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lo, ymax = .data$hi), fill = style$diff_band, alpha = style$alpha,
                          colour = NA) +
-    ggplot2::geom_hline(yintercept = ref, linetype = 2, colour = style$ref) +
+    ggplot2::geom_hline(yintercept = ref, linetype = pm_style_defaults$ref_linetype, colour = style$ref,
+                        linewidth = pm_style_defaults$ref_linewidth) +
     ggplot2::geom_line(colour = style$diff_line, linewidth = style$linewidth) +
     ggplot2::labs(title = paste0(pm_wrap_title(mtitle, 11), "\n"), x = covariate, y = ylab,
                   subtitle = if (length(sub)) pm_wrap_title(paste(sub, collapse = "; "), 11, rel = 1)) +
-    ggplot2::theme_bw()
+    pm_theme()
   if (ref == 1) plt <- plt + ggplot2::scale_y_log10()            # ratios: a log axis
   # marks under the curve where the band leaves out the reference (on the
   # model scale for response-scale plots)

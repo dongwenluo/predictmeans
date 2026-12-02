@@ -2,9 +2,12 @@
 % Please edit documentation in R/variogram.R
 \name{autoplot.pm_variogram}
 \alias{autoplot.pm_variogram}
+\alias{plot.pm_variogram}
 \title{Plot a Residual Variogram}
 \usage{
 \method{autoplot}{pm_variogram}(object, type = c("edges", "surface"), ...)
+
+\method{plot}{pm_variogram}(x, ...)
 }
 \arguments{
 \item{object}{A result of \code{residvariogram()}.}
@@ -12,9 +15,11 @@
 \item{type}{\code{"edges"} or \code{"surface"} (grid layouts only).}
 
 \item{...}{Not used.}
+
+\item{x}{A result of \code{residvariogram()}, for \code{plot()}.}
 }
 \value{
-A \code{ggplot} object.
+A \code{ggplot} object; \code{plot()} draws it and returns it invisibly.
 }
 \description{
 \code{autoplot()} of \code{\link{residvariogram}}: the semivariance against the lag with the global envelope

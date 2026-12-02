@@ -387,6 +387,13 @@ shows 1.1.1 and 2.0 code side by side.
   `residplot(interactive = TRUE)` uses plotly. Many overlapping points are
   drawn as transparent open circles (or, with `dense = "bins"`, as shaded bins with the outstanding points on top); the Q-Q plot
   of many residuals keeps every tail point.
+* One look for every plot: one colour set with 3:1 contrast on white (Okabe-Ito colours for groups, ordered so the
+  first five pass), transparent bands and points, a lighter `theme_bw()`, and the 1.x dashed red reference line,
+  now thicker, on every line of no difference.
+* Bar charts (`autoplot(type = "bar")`) cut confidence and comparison intervals at the bars' base 0 when all bars
+  of a panel have the same sign; the caption says so, and the means table keeps the full limits.
+* `plot()` works on every result `autoplot()` draws: also Bayesian means, `survmeans()`, `residvariogram()` and
+  `residplot()` results.
 
 ### Model checking and advice
 

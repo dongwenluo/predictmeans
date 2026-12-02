@@ -1600,17 +1600,18 @@ autoplot.pm_bayesmeans <- function(object, type = c("means", "pairs", "draws"), 
     d$row <- factor(d$row, levels = rev(unique(d$row)))
     if (!is.null(p$by)) d$by <- p$by
     return(ggplot2::ggplot(d, ggplot2::aes(x = .data$est, y = .data$row)) +
-      ggplot2::geom_vline(xintercept = if (ratio) 1 else 0, linetype = 2, colour = "grey40") +
+      ggplot2::geom_vline(xintercept = if (ratio) 1 else 0, linetype = pm_style_defaults$ref_linetype,
+                        colour = pm_style_defaults$ref, linewidth = pm_style_defaults$ref_linewidth) +
       ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$lo, xmax = .data$hi), width = 0.2, orientation = "y",
-                             colour = "red", linewidth = 0.8, na.rm = TRUE) +
-      ggplot2::geom_point(colour = "red", size = 2) +
+                             colour = pm_style_defaults$line, linewidth = 0.8, na.rm = TRUE) +
+      ggplot2::geom_point(colour = pm_style_defaults$line, size = 2) +
       (if (ratio) ggplot2::scale_x_log10()) +
       (if (!is.null(d$by)) ggplot2::facet_wrap(~ by, scales = "free_y")) +
       ggplot2::labs(x = if (ratio) paste0(sub("\\.", " ", sub("\\.?ratio$", " ratio", rcol)), " (log axis)") else "difference",
                     y = NULL, title = pm_wrap_title(paste0("Posterior medians of the pairwise ", if (ratio) "ratios" else "differences",
                                                            " for '", s$modelterm, "' with ", (1 - s$level) * 100, "% ",
                                                            if (band) "simultaneous bands" else "credible intervals"), 14)) +
-      ggplot2::theme_bw())
+      pm_theme())
   }
   m <- object$means
   resp <- scale != "model" && !is.null(m$response)
@@ -1620,13 +1621,17 @@ autoplot.pm_bayesmeans <- function(object, type = c("means", "pairs", "draws"), 
   m$lo <- if (resp) m$response.conf.low else m$conf.low
   m$hi <- if (resp) m$response.conf.high else m$conf.high
   ggplot2::ggplot(m, ggplot2::aes(x = .data$row, y = .data$y)) +
-    ggplot2::geom_errorbar(ggplot2::aes(ymin = .data$lo, ymax = .data$hi), width = 0.15, colour = "red", na.rm = TRUE) +
-    ggplot2::geom_point(colour = "red", size = 2) +
+    ggplot2::geom_errorbar(ggplot2::aes(ymin = .data$lo, ymax = .data$hi), width = 0.15, colour = pm_style_defaults$line, na.rm = TRUE) +
+    ggplot2::geom_point(colour = pm_style_defaults$line, size = 2) +
     ggplot2::labs(x = s$modelterm, y = if (resp) "Posterior median (response scale)" else "Posterior median",
                   title = pm_wrap_title(paste0("Posterior medians for '", s$modelterm, "' with ", (1 - s$level) * 100,
                                                "% credible intervals"), 14)) +
-    ggplot2::theme_bw()
+    pm_theme()
 }
+
+#' @rdname autoplot.predictmeans
+#' @exportS3Method plot pm_bayesmeans
+plot.pm_bayesmeans <- function(x, ...) pm_plot_via_autoplot(x, ...)
 
 ## contrastmeans() of a Bayesian fit: each row of rK (contrasts in coefficient space) from the draws
 pm_bayes_contrasts <- function(model, rK, ctrmatrix, cr, modelterm, adj, level, equivalence, joint = FALSE) {
@@ -1702,13 +1707,14 @@ pm_bayes_draws_plot <- function(object, what, scale) {
                    hi66 = q(0.83))
   p <- ggplot2::ggplot() +
     ggplot2::geom_ribbon(ggplot2::aes(x = .data$x, ymin = .data$row, ymax = .data$row + .data$h, group = .data$row),
-                         data = dens, fill = "grey75", colour = NA) +
+                         data = dens, fill = pm_style_defaults$band, alpha = pm_style_defaults$alpha, colour = NA) +
     ggplot2::geom_segment(ggplot2::aes(x = .data$lo, xend = .data$hi, y = .data$row, yend = .data$row), data = iv,
-                          colour = "red", linewidth = 0.6) +
+                          colour = pm_style_defaults$line, linewidth = 0.6) +
     ggplot2::geom_segment(ggplot2::aes(x = .data$lo66, xend = .data$hi66, y = .data$row, yend = .data$row), data = iv,
-                          colour = "red", linewidth = 1.6) +
-    ggplot2::geom_point(ggplot2::aes(x = .data$med, y = .data$row), data = iv, colour = "red", size = 2) +
-    (if (what == "pairs") ggplot2::geom_vline(xintercept = if (ratio) 1 else 0, linetype = 2, colour = "grey40")) +
+                          colour = pm_style_defaults$line, linewidth = 1.6) +
+    ggplot2::geom_point(ggplot2::aes(x = .data$med, y = .data$row), data = iv, colour = pm_style_defaults$line, size = 2) +
+    (if (what == "pairs") ggplot2::geom_vline(xintercept = if (ratio) 1 else 0, linetype = pm_style_defaults$ref_linetype,
+                        colour = pm_style_defaults$ref, linewidth = pm_style_defaults$ref_linewidth)) +
     (if (ratio) ggplot2::scale_x_log10()) +
     ggplot2::scale_y_continuous(breaks = seq_along(lab), labels = lab, expand = ggplot2::expansion(add = c(0.3, 0.9))) +
     ggplot2::labs(x = if (what == "pairs") (if (ratio) paste0(sub(".", " ", rcol, fixed = TRUE), " (log axis)") else "difference") else
@@ -1718,7 +1724,7 @@ pm_bayes_draws_plot <- function(object, what, scale) {
                                                if (what == "pairs") (if (ratio) "ratios" else "differences") else "means",
                                                " for '", s$modelterm, "'"), 14),
                   caption = paste0("Point: median; lines: 66% and ", (1 - s$level) * 100, "% equal-tailed intervals")) +
-    ggplot2::theme_bw()
+    pm_theme()
   p
 }
 
@@ -1852,17 +1858,17 @@ pm_bayes_trace <- function(model, plot = FALSE) {
   p1 <- ggplot2::ggplot(d, ggplot2::aes(x = .data$iteration, y = .data$value, colour = .data$chain)) +
     ggplot2::geom_line(linewidth = 0.25, alpha = 0.7) +
     ggplot2::facet_wrap(~ parameter, scales = "free_y") +
-    ggplot2::guides(colour = "none") +
+    ggplot2::guides(colour = "none") + pm_group_scales(pm_style_defaults, nlevels(factor(d$chain)))[[1]] +
     ggplot2::labs(x = "Iteration (after warm-up)", y = NULL, title = "Trace of the coefficients",
                   caption = "One colour per chain: well-mixed chains overlap with no trend") +
-    ggplot2::theme_bw()
+    pm_theme()
   p2 <- ggplot2::ggplot(d, ggplot2::aes(x = .data$value, colour = .data$chain)) +
     ggplot2::geom_density(linewidth = 0.5) +
     ggplot2::facet_wrap(~ parameter, scales = "free") +
-    ggplot2::guides(colour = "none") +
+    ggplot2::guides(colour = "none") + pm_group_scales(pm_style_defaults, nlevels(factor(d$chain)))[[1]] +
     ggplot2::labs(x = NULL, y = "Density", title = "Posterior density of the coefficients by chain",
                   caption = "Chains that agree give the same curve") +
-    ggplot2::theme_bw()
+    pm_theme()
   plots <- list(p1, p2)
   if (plot) pm_print_grid(plots)
   invisible(structure(plots, class = c("pm_residplot", "list")))

@@ -141,6 +141,14 @@ pm_format_advice <- function(a, width = 0.95 * getOption("width")) {
   paste0("\nAdvice:\n", paste(lines, collapse = "\n"), "\n")
 }
 
+## ---- Captions of plots (a ggplot carries no advice; the wording lives here) ----
+## 'status' of pm_bar_clip(): "cut" and/or "mixed".
+pm_plot_cut_text <- function(status) {
+  c(if ("cut" %in% status) "intervals cut at 0 (the bars' base); the means table has the full limits",
+    if ("mixed" %in% status) paste("intervals not cut at 0 where a panel has bars of both signs: a cut could hide an",
+                                   "overlap"))
+}
+
 ## ---- Rules of predictmeans() and contrastmeans() ----
 ## Thresholds in one place.
 pm_advice_limits <- list(se_ratio = 3, min_df = 5, many_tests = 6)

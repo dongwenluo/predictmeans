@@ -86,10 +86,10 @@ PMplot <- function(pmatrix, conf_level=0.95, mtitle=NULL, xylabel=NULL, values=F
 pm_p_bands <- function(level) {
   if (isTRUE(all.equal(level, 0.05))) {
     list(breaks = c(0.01, 0.05, 0.1), labels = c("p <= 0.01", "0.01 < p <= 0.05", "0.05 < p <= 0.1", "p > 0.1"),
-         colours = c("#0D0DFF", "#5D5DFF", "#A1A1FF", "#E4E4FF"), title = "p-value")
+         colours = pm_style_defaults$p_bands4, title = "p-value")
   } else {
     lv <- format(round(level, 4), scientific = FALSE, drop0trailing = TRUE)
-    list(breaks = level, labels = c(paste("p <=", lv), paste("p >", lv)), colours = c("#0D0DFF", "#C9C9FF"),
+    list(breaks = level, labels = c(paste("p <=", lv), paste("p >", lv)), colours = pm_style_defaults$p_bands2,
          title = "p-value")
   }
 }
@@ -131,7 +131,7 @@ pm_ptile_plot <- function(P, labs, level = 0.05, title = NULL, legend_title = NU
     ggplot2::scale_x_discrete(labels = unid, expand = c(0, 0)) +
     ggplot2::scale_y_discrete(labels = unid, expand = c(0, 0)) +
     ggplot2::labs(x = NULL, y = NULL, title = pm_wrap_title(title, basesz)) +
-    ggplot2::theme_bw(base_size = basesz) +
+    pm_theme(base_size = basesz) +
     ggplot2::theme(panel.grid = ggplot2::element_blank(), axis.ticks = ggplot2::element_blank(),
                    aspect.ratio = 1,
                    axis.text.x = if (long) ggplot2::element_text(angle = 90, hjust = 1, vjust = 0.5) else
