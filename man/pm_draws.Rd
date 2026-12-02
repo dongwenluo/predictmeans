@@ -42,7 +42,7 @@ of direction, with no df and no p-values.
 \code{brmsfit} (brms), \code{stanreg} (rstanarm) and \code{MCMCglmm} fits have their own methods: the draws of the
 coefficients of the mean, named as the columns of its design. An MCMCglmm fit keeps no data: give them
 (\code{predictmeans(fit, ..., data = d)}) or store them once (\code{fit$data <- d}); families gaussian, poisson and
-categorical (two classes), random intercepts; for poisson and categorical the means are at \code{units} (the additive overdispersion) = 0, a typical observation, and \code{bias_adjust = TRUE} averages over \code{units} and the random effects (the mean). For another Bayesian class write a \code{pm_draws()} method, with
+categorical (two classes) and ordinal (the \code{units} variance fixed in the prior; latent means on the standard probit scale; class probabilities of an observation, on the latent sd sqrt(1 + units), and with \code{bias_adjust = TRUE} also over the random effects), random intercepts and \code{us()} / \code{idh()} structures; for poisson and categorical the means are at \code{units} (the additive overdispersion) = 0, a typical observation, and \code{bias_adjust = TRUE} averages over \code{units} and the random effects (the mean). For another Bayesian class write a \code{pm_draws()} method, with
 \code{pm_coef()} (the posterior means), \code{pm_vcov()} and \code{pm_basis()}.
 }
 \section{What is done for Bayesian fits}{
@@ -92,14 +92,14 @@ categorical (two classes), random intercepts; for poisson and categorical the me
   \item brms: families other than gaussian, student, skew_normal, binomial, bernoulli, beta_binomial, poisson,
   negbinomial, geometric, gamma, inverse.gaussian, beta, lognormal, weibull, exponential, cox, cumulative, the
   zero-inflated poisson, negbinomial, binomial and beta, the hurdle poisson, negbinomial, lognormal and gamma, and
-  sratio, cratio, acat (so no categorical, multinomial, mixture or zero-one-inflated models); ordinal models with a
+  sratio, cratio, acat, categorical (class probabilities as for \code{nnet::multinom} fits: the class a factor of the means, \code{mean_type = "prob"}, \code{"prob_diff"} or \code{"link"}; random effects at zero), so no mixture or zero-one-inflated models; ordinal models with a
   modelled disc or thresholds that are not flexible; multivariate and non-linear formulas; smooths,
   Gaussian processes, \code{mo()}, \code{me()}, \code{mi()}, category-specific and autocorrelation terms, offsets.
   A modelled \code{sigma} or \code{shape} leaves the means of \code{mu} as they are, but survival curves and hazard
   ratios need one shape or sigma for all rows.
   \item rstanarm: models other than \code{stan_glm()}, \code{stan_glmer()}, \code{stan_lmer()}, \code{stan_lm()},
   \code{stan_glm.nb()}, \code{stan_glmer.nb()} and \code{stan_aov()}. MCMCglmm: other families, several
-  responses, us() / idh() random structures; \code{R2_model()} of non-gaussian MCMCglmm fits.
+  responses, other random structures than intercepts, us() and idh(); \code{R2_model()} of non-gaussian MCMCglmm fits.
   \item A random slope whose variable is not a column of the fixed-effect design (its value at the means is not
   known); \code{R2_model()} for families other than gaussian and binomial.
   \item Model checks of the data (posterior predictive checks): use \code{pp_check()} of brms or rstanarm.

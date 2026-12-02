@@ -27,7 +27,7 @@
 #' \code{brmsfit} (brms), \code{stanreg} (rstanarm) and \code{MCMCglmm} fits have their own methods: the draws of the
 #' coefficients of the mean, named as the columns of its design. An MCMCglmm fit keeps no data: give them
 #' (\code{predictmeans(fit, ..., data = d)}) or store them once (\code{fit$data <- d}); families gaussian, poisson and
-#' categorical (two classes), random intercepts; for poisson and categorical the means are at \code{units} (the additive overdispersion) = 0, a typical observation, and \code{bias_adjust = TRUE} averages over \code{units} and the random effects (the mean). For another Bayesian class write a \code{pm_draws()} method, with
+#' categorical (two classes) and ordinal (the \code{units} variance fixed in the prior; latent means on the standard probit scale; class probabilities of an observation, on the latent sd sqrt(1 + units), and with \code{bias_adjust = TRUE} also over the random effects), random intercepts and \code{us()} / \code{idh()} structures; for poisson and categorical the means are at \code{units} (the additive overdispersion) = 0, a typical observation, and \code{bias_adjust = TRUE} averages over \code{units} and the random effects (the mean). For another Bayesian class write a \code{pm_draws()} method, with
 #' \code{pm_coef()} (the posterior means), \code{pm_vcov()} and \code{pm_basis()}.
 #'
 #' @section What is done for Bayesian fits:
@@ -73,14 +73,14 @@
 #'   \item brms: families other than gaussian, student, skew_normal, binomial, bernoulli, beta_binomial, poisson,
 #'   negbinomial, geometric, gamma, inverse.gaussian, beta, lognormal, weibull, exponential, cox, cumulative, the
 #'   zero-inflated poisson, negbinomial, binomial and beta, the hurdle poisson, negbinomial, lognormal and gamma, and
-#'   sratio, cratio, acat (so no categorical, multinomial, mixture or zero-one-inflated models); ordinal models with a
+#'   sratio, cratio, acat, categorical (class probabilities as for \code{nnet::multinom} fits: the class a factor of the means, \code{mean_type = "prob"}, \code{"prob_diff"} or \code{"link"}; random effects at zero), so no mixture or zero-one-inflated models; ordinal models with a
 #'   modelled disc or thresholds that are not flexible; multivariate and non-linear formulas; smooths,
 #'   Gaussian processes, \code{mo()}, \code{me()}, \code{mi()}, category-specific and autocorrelation terms, offsets.
 #'   A modelled \code{sigma} or \code{shape} leaves the means of \code{mu} as they are, but survival curves and hazard
 #'   ratios need one shape or sigma for all rows.
 #'   \item rstanarm: models other than \code{stan_glm()}, \code{stan_glmer()}, \code{stan_lmer()}, \code{stan_lm()},
 #'   \code{stan_glm.nb()}, \code{stan_glmer.nb()} and \code{stan_aov()}. MCMCglmm: other families, several
-#'   responses, us() / idh() random structures; \code{R2_model()} of non-gaussian MCMCglmm fits.
+#'   responses, other random structures than intercepts, us() and idh(); \code{R2_model()} of non-gaussian MCMCglmm fits.
 #'   \item A random slope whose variable is not a column of the fixed-effect design (its value at the means is not
 #'   known); \code{R2_model()} for families other than gaussian and binomial.
 #'   \item Model checks of the data (posterior predictive checks): use \code{pp_check()} of brms or rstanarm.
@@ -194,11 +194,12 @@ pm_bayes_brms_families <- c("gaussian", "student", "skew_normal", "binomial", "b
                             "exponential", "cox", "cumulative", "sratio", "cratio", "acat",
                             "zero_inflated_poisson", "zero_inflated_negbinomial", "zero_inflated_binomial",
                             "zero_inflated_beta", "hurdle_poisson", "hurdle_negbinomial", "hurdle_lognormal",
-                            "hurdle_gamma")
+                            "hurdle_gamma", "categorical")
 
 pm_bayes_wrap <- function(model) {
   cls <- class(model)[1]
   dpars <- character(0)
+  mord <- NULL
   cens <- FALSE
   if (inherits(model, "brmsfit")) {
     pm_need("brms", "brmsfit models")
@@ -208,6 +209,21 @@ pm_bayes_wrap <- function(model) {
            fam$family, "' is not one of them: use emmeans for it.", call. = FALSE)
     }
     bt <- brms::brmsterms(model$formula)
+    catf <- NULL
+    if (identical(fam$family, "categorical")) {
+      # categorical (F1, dev/review-bayes-2.md): one linear predictor mu<class> per class except the reference, all
+      # with the same formula; the draws of each, named as the design columns below; the means are class
+      # probabilities (softmax), so 'mu' is the first predictor's formula
+      pn <- fam$dpars
+      fes <- lapply(bt$dpars[pn], function(p) if (inherits(p, "btl")) stats::formula(p$fe))
+      if (any(vapply(fes, is.null, NA)) || length(unique(vapply(fes, function(f) paste(deparse(f), collapse = ""), ""))) > 1 ||
+          length(setdiff(names(bt$dpars), pn))) {
+        stop("predictmeans handles brms categorical() models whose class predictors all have the same formula and ",
+             "no other modelled parameters.", call. = FALSE)
+      }
+      catf <- list(dpars = pn, levels = fam$cats, reference = fam$refcat, response = all.vars(bt$respform)[1])
+      bt$dpars$mu <- bt$dpars[[pn[1]]]
+    }
     mu <- bt$dpars$mu
     if (!inherits(mu, "btl") || length(bt$responses) > 1 || !is.null(bt$terms)) {
       stop("predictmeans handles brms models with one response and one linear predictor of the mean; this one ",
@@ -228,10 +244,18 @@ pm_bayes_wrap <- function(model) {
     fe <- stats::as.formula(paste(paste(deparse(bt$respform[[2]]), collapse = ""), "~",
                                   paste(deparse(rhs[[length(rhs)]]), collapse = "")), env = environment(rhs))
     data <- model$data                                   # (brms keeps the rows it used)
-    dpars <- setdiff(names(bt$dpars), "mu")             # modelled distributional parameters (sigma ~ x, ...)
+    dpars <- setdiff(names(bt$dpars), c("mu", catf$dpars))   # modelled distributional parameters (sigma ~ x, ...)
     if ("disc" %in% dpars) stop("predictmeans needs brms ordinal models with disc = 1 (not modelled).", call. = FALSE)
     bnames <- rownames(brms::fixef(model))
     if (length(dpars)) bnames <- bnames[!grepl(paste0("^(", paste(dpars, collapse = "|"), ")_"), bnames)]
+    if (!is.null(catf)) {
+      # the coefficients of each class predictor (b_muMedium_x), the first class's as 'draws'
+      bn <- lapply(pn, function(p) sub(paste0("^", p, "_"), "", bnames[startsWith(bnames, paste0(p, "_"))]))
+      catf$draws <- lapply(seq_along(pn), function(i) {
+        as.matrix(model, variable = paste0("b_", pn[i], "_", bn[[i]]))
+      })
+      bnames <- bn[[1]]
+    }
     # cumulative: the thresholds Intercept[k] are not in the mean (the latent scale has no intercept); cox(): the
     # intercept goes with the baseline hazard
     thr <- NULL
@@ -248,7 +272,7 @@ pm_bayes_wrap <- function(model) {
     }
     if (fam$family == "cox") bnames <- setdiff(bnames, "Intercept")
     vars <- paste0("b_", bnames)
-    draws <- as.matrix(model, variable = vars)
+    draws <- if (!is.null(catf)) catf$draws[[1]] else as.matrix(model, variable = vars)
     cens <- !is.null(bt$adforms$cens)
   } else if (inherits(model, "MCMCglmm")) {
     # MCMCglmm: the fixed-effect draws are the first nfl columns of Sol; the data are found through the call;
@@ -257,9 +281,9 @@ pm_bayes_wrap <- function(model) {
     # observation (units at zero), and bias_adjust averages over units and the random effects.
     # (MCMCglmm stores family = "categorical" as "multinomial")
     fam_name <- sub("^multinomial$", "categorical", unique(model$family))
-    if (length(fam_name) != 1 || !fam_name %in% c("gaussian", "poisson", "categorical")) {
-      stop("predictmeans handles MCMCglmm models with one response of family gaussian, poisson or categorical (two ",
-           "classes); this one is ", paste(fam_name, collapse = ", "), ".", call. = FALSE)
+    if (length(fam_name) != 1 || !fam_name %in% c("gaussian", "poisson", "categorical", "ordinal")) {
+      stop("predictmeans handles MCMCglmm models with one response of family gaussian, poisson, categorical (two ",
+           "classes) or ordinal; this one is ", paste(fam_name, collapse = ", "), ".", call. = FALSE)
     }
     fe <- model$Fixed$formula
     data <- if (is.data.frame(model$data)) model$data else attr(model, "pm_data")
@@ -274,7 +298,9 @@ pm_bayes_wrap <- function(model) {
     draws <- as.matrix(model$Sol)[, seq_len(model$Fixed$nfl), drop = FALSE]
     bnames <- colnames(draws)
     vars <- bnames
-    fam <- switch(fam_name, gaussian = stats::gaussian(), poisson = stats::poisson(), categorical = stats::binomial())
+    fam <- switch(fam_name, gaussian = stats::gaussian(), poisson = stats::poisson(), categorical = stats::binomial(),
+                  ordinal = stats::binomial("probit"))
+    mord <- if (fam_name == "ordinal") pm_mcmc_ord(model, data, fe)
   } else {
     pm_need("rstanarm", "stanreg models")
     if (!is.null(model$stan_function) && !model$stan_function %in% c("stan_glm", "stan_glmer", "stan_lmer", "stan_lm",
@@ -310,6 +336,9 @@ pm_bayes_wrap <- function(model) {
          "the columns of its design (", paste(utils::head(colnames(X), 4), collapse = ", "), ").", call. = FALSE)
   }
   colnames(draws) <- colnames(X)
+  if (inherits(model, "brmsfit") && !is.null(catf)) {
+    catf$draws <- lapply(catf$draws, function(d) { d <- unclass(d)[, , drop = FALSE]; colnames(d) <- colnames(X); d })
+  } else catf <- NULL
   linkinv <- if (is.function(fam$linkinv)) fam$linkinv else tryCatch(stats::make.link(fam$link)$linkinv,
                                                                      error = function(e) NULL)
   rhs <- all.vars(stats::delete.response(tt))
@@ -340,7 +369,8 @@ pm_bayes_wrap <- function(model) {
                        linkinv = stats::make.link(if (is.null(zl)) "logit" else zl)$linkinv)
     }
   }
-  ord <- if (inherits(model, "brmsfit") && fam$family %in% c("cumulative", "sratio", "cratio", "acat")) {
+  ord <- if (!is.null(mord)) mord else
+    if (inherits(model, "brmsfit") && fam$family %in% c("cumulative", "sratio", "cratio", "acat")) {
     # the classes: the levels of a factor response (unused ones kept, as brms counts them), 1, ..., K of an integer
     # one (brms: K = the largest value)
     yr <- stats::model.response(stats::model.frame(stats::update(fe, . ~ 1), data))
@@ -355,7 +385,8 @@ pm_bayes_wrap <- function(model) {
                  vars = vars, family = fam, link = fam$link, no_int = no_int, zih = zih, ord = ord,
                  cox = inherits(model, "brmsfit") && fam$family == "cox",
                  centre = if (inherits(model, "brmsfit") && fam$family == "cox") colMeans(X),
-                 linkinv = if (!is.null(ord)) NULL else if (!identical(fam$link, "identity") || lognormal) linkinv,
+                 cat = catf,
+                 linkinv = if (!is.null(ord) || !is.null(catf)) NULL else if (!identical(fam$link, "identity") || lognormal) linkinv,
                  surv = surv,
                  lognormal = lognormal, dpars = dpars,
                  contrasts = attr(X, "contrasts"), xlev = xlev, class0 = cls,
@@ -390,17 +421,41 @@ pm_bayes_re <- function(model, part = NULL) {
   rows <- list()
   cross <- FALSE
   if (inherits(fit, "MCMCglmm")) {
-    # (random intercepts named by their grouping factor, a variable of the random formula; us()/idh() structures,
-    # named "a:b.g", are not parsed)
+    # random intercepts named by their grouping factor (random = ~ g); us(1 + x):g gives the full matrix as
+    # "a:b.g" (both triangles), idh(1 + x):g the variances as "a.g" (F2, dev/review-bayes-2.md)
     V <- as.matrix(fit$VCV)
     g <- setdiff(colnames(V), "units")
-    plain <- g %in% all.vars(fit$Random$formula)
-    if (!all(plain)) {
-      stop("predictmeans reads MCMCglmm random intercepts (random = ~ g); this fit has other structures (",
-           paste(g[!plain], collapse = ", "), ").", call. = FALSE)
+    rf <- fit$Random$formula
+    gv <- all.vars(rf)
+    # the variance structures used: us() and idh() are read; corg(), corgh(), ante...(), cor() and others have names
+    # like us()'s but other meanings (fixed correlations, antedependence parameters), so they stop here
+    fn <- setdiff(all.names(rf), c(gv, "~", "+", ":", "(", "1", "-"))
+    bad <- setdiff(fn, c("us", "idh"))
+    if (length(bad)) {
+      stop("predictmeans reads MCMCglmm random intercepts (random = ~ g) and us() / idh() structures; this fit uses ",
+           paste0(bad, "()", collapse = ", "), ".", call. = FALSE)
     }
-    rows <- lapply(g, function(k) list(name = paste(k, "(Intercept)", sep = "."), group = k, a = "(Intercept)",
-                                       b = "(Intercept)", draws = V[, k]))
+    rows <- list()
+    for (k in g) {
+      if (k %in% gv) {
+        rows[[length(rows) + 1]] <- list(name = paste(k, "(Intercept)", sep = "."), group = k, a = "(Intercept)",
+                                         b = "(Intercept)", draws = V[, k])
+        next
+      }
+      m <- regmatches(k, regexec("^(.+)\\.([^.]+)$", k))[[1]]
+      if (length(m) != 3 || !m[3] %in% gv) {
+        stop("predictmeans reads MCMCglmm random intercepts (random = ~ g) and us() / idh() structures; this fit has ",
+             "a term it cannot read (", k, ").", call. = FALSE)
+      }
+      ab <- strsplit(m[2], ":", fixed = TRUE)[[1]]
+      if (length(ab) == 1) ab <- c(ab, ab)
+      if (length(ab) != 2) stop("predictmeans cannot read the MCMCglmm random term '", k, "'.", call. = FALSE)
+      if (ab[1] != ab[2] && any(vapply(rows, function(r) r$group == m[3] && r$a == ab[2] && r$b == ab[1], NA))) {
+        next                                                    # (us(): the other triangle, already stored)
+      }
+      rows[[length(rows) + 1]] <- list(name = if (ab[1] == ab[2]) paste(m[3], ab[1], sep = ".") else
+        paste(m[3], ab[1], ab[2], sep = "."), group = m[3], a = ab[1], b = ab[2], draws = V[, k])
+    }
   } else if (inherits(fit, "brmsfit")) {
     A <- pm_bayes_par(model, regex = "^(sd|cor)_")
     if (is.null(A)) return(NULL)
@@ -576,6 +631,7 @@ pm_bayes_letters <- function(pairs, labels) {
 ## predictmeans() of a Bayesian fit: called after the K matrix is made (pm_estimate())
 pm_bayes_means <- function(opt, est) {
   model <- opt$model
+  if (!is.null(model$cat)) return(pm_bayes_cat_means(opt, est))      # (brms categorical: class probabilities)
   draws <- pm_draws(model)
   level <- opt$slevel
   if (!is.null(opt$permlist)) stop("Permutation tests do not apply to a Bayesian fit.", call. = FALSE)
@@ -589,6 +645,9 @@ pm_bayes_means <- function(opt, est) {
   # those of x'b (the class probabilities: pm_bayes_probs(), from the cells)
   thr0 <- if (!is.null(model$ord)) rowMeans(model$ord$thr) else 0
   M <- M - thr0
+  # MCMCglmm ordinal: on the standard probit scale (latent sd 1), as clm(link = "probit") and brms: divided by
+  # sqrt(1 + units) per draw (MCMCglmm's latent residual sd)
+  if (!is.null(model$ord$scale)) M <- M / model$ord$scale
   means <- est$label
   rownames(means) <- NULL
   for (v in names(means)) if (is.matrix(means[[v]])) means[[v]] <- as.vector(means[[v]])
@@ -625,6 +684,7 @@ pm_bayes_means <- function(opt, est) {
     # (overall means: the log of the ratio of the two overall means, so pd, the band and the letters are theirs)
     D <- if (mt == "overall") pm_bayes_overall_pairs(back, back$draws, pp$j[keep], pp$i[keep], cr) else
       pm_bayes_lin(draws, structure(cr$L, dimnames = list(NULL, colnames(K))), !cr$na)
+    if (!is.null(model$ord$scale) && mt != "overall") D <- D / model$ord$scale    # (MCMCglmm ordinal, as the means)
     fam <- if (is.null(by)) rep(1L, ncol(D)) else match(by[pp$j[keep]], unique(by))
     pairs <- data.frame(level1 = rownames(K)[pp$j[keep]], level2 = rownames(K)[pp$i[keep]], stringsAsFactors = FALSE)
     if (!is.null(by)) pairs$by <- by[pp$j[keep]]
@@ -797,9 +857,149 @@ pm_bayes_zi_part <- function(model, refgrid, cells, S, bias = FALSE) {
   t(rowsum(t(Pb), rep(seq_len(nrow(grid)), each = nrow(ex)))) / nrow(ex)
 }
 
+
+## brms categorical(): a mean is one probability per class, so only predictmeans() handles it (the other front ends
+## would use one class predictor's draws); one check for all of them
+pm_bayes_cat_refuse <- function(model, what) {
+  m <- if (inherits(model, "brmsfit")) tryCatch(pm_bayes_wrap(model), error = function(e) NULL) else model
+  if (inherits(m, "pm_bayesfit") && !is.null(m$cat)) {
+    stop(what, " is not available for brms categorical() fits (a mean is one probability per class); use ",
+         "predictmeans(), whose pairs compare each class.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+## ---- F1: brms categorical() (dev/review-bayes-2.md) ---------------------------------------------------------------
+
+## predictmeans() of a brms categorical fit: the probability of each class at each mean, per draw: the softmax of the
+## class predictors (reference class 0) at each cell of the means' reference grid, averaged over the cells of the mean
+## with its weights (as posterior_epred() averaged over the other factors; the rule of the class means of multinom
+## fits, R/categorical.R). The class is a factor of the means (column named after the response) and the pairs are
+## within each class, as for multinom fits. mean_type = "prob" (default): pairs as log odds ratios of the class
+## (logit of each probability); "prob_diff": differences of probabilities; "link": the class predictors at the means
+## (log(P[class] / P[reference])).
+pm_bayes_cat_means <- function(opt, est) {
+  model <- opt$model
+  cf <- model$cat
+  mt <- if (isTRUE(opt$mean_type_default) || is.null(opt$mean_type) || identical(opt$mean_type, "conditional")) "prob" else
+    opt$mean_type
+  if (!mt %in% c("prob", "prob_diff", "link")) {
+    stop("mean_type = \"", mt, "\" does not apply to a brms categorical() fit (a mean is one probability per class); ",
+         "use \"prob\" (the default), \"prob_diff\" or \"link\".", call. = FALSE)
+  }
+  if (!isFALSE(opt$bias_adjust) && !is.null(opt$bias_adjust)) {
+    stop("'bias_adjust' is not available for brms categorical() fits; the class probabilities are those of a ",
+         "typical cluster (random effects at zero).", call. = FALSE)
+  }
+  if (!is.null(opt$permlist)) stop("Permutation tests do not apply to a Bayesian fit.", call. = FALSE)
+  level <- opt$slevel
+  K <- est$K
+  KK <- est$KK
+  flag <- attr(KK, "estimable")
+  ok <- if (is.null(flag)) rep(TRUE, nrow(K)) else unname(flag[rownames(K)])
+  if (!all(ok)) {
+    stop("Means over empty or aliased cells cannot be estimated for brms categorical() fits; leave out the ",
+         "interaction or the empty cells.", call. = FALSE)
+  }
+  n <- nrow(K)
+  S <- nrow(cf$draws[[1]])
+  lev <- cf$levels
+  others <- setdiff(lev, cf$reference)
+  # draws of each class predictor at the means (link) or of each class probability averaged over the cells (prob)
+  if (mt == "link") {
+    Q <- lapply(cf$draws, function(d) pm_bayes_lin(d, K))
+    names(Q) <- paste0("log(P[", others, "]/P[", cf$reference, "])")
+  } else {
+    rg <- est$ctr.matrix$refgrid
+    W <- as.matrix(rg$W[match(rownames(K), rownames(KK)), , drop = FALSE])
+    cells <- which(colSums(W != 0) > 0)
+    Xg <- as.matrix(rg$basis(rg$grid[cells, , drop = FALSE]))[, colnames(cf$draws[[1]]), drop = FALSE]
+    eta <- lapply(cf$draws, function(d) d %*% t(Xg))                       # each S x cells
+    E <- array(0, c(S, length(cells), length(lev)), dimnames = list(NULL, NULL, lev))
+    for (i in seq_along(others)) E[, , others[i]] <- eta[[i]]
+    mx <- apply(E, c(1, 2), max)
+    E <- exp(sweep(E, c(1, 2), mx))
+    tot <- apply(E, c(1, 2), sum)
+    Wc <- t(W[, cells, drop = FALSE])
+    Q <- lapply(lev, function(k) (E[, , k] / tot) %*% Wc)
+    names(Q) <- lev
+  }
+  cls <- names(Q)
+  M <- do.call(cbind, Q)                                                   # S x (n * classes), class by class
+  # the labels: the means' factors, then the class
+  lab0 <- est$label
+  rownames(lab0) <- NULL
+  for (v in names(lab0)) if (is.matrix(lab0[[v]])) lab0[[v]] <- as.vector(lab0[[v]])
+  var <- pm_bayes_cat_var(model, opt$vars, mt)
+  means <- lab0[rep(seq_len(n), length(cls)), , drop = FALSE]
+  means[[var]] <- factor(rep(cls, each = n), levels = cls)
+  if (mt == "prob") {
+    Lg <- stats::qlogis(M)                                                 # (logit scale: pairs as log odds ratios)
+    means <- cbind(means, pm_bayes_summary(Lg, level))
+    resp <- pm_bayes_summary(M, level)
+    names(resp) <- c("response", "response.posterior.sd", "response.conf.low", "response.conf.high")
+    means <- cbind(means, resp)
+    D0 <- Lg
+  } else {
+    means <- cbind(means, pm_bayes_summary(M, level))
+    D0 <- M
+  }
+  if (is.data.frame(est$ndf)) {
+    key <- function(df) do.call(paste, c(lapply(df[opt$vars], as.character), sep = "\r"))
+    means$n <- est$ndf$Freq[match(key(means), key(est$ndf))]
+  }
+  rownames(means) <- NULL
+  # pairs within each class (and each level of the user's atvar)
+  pairs <- NULL
+  band <- !identical(opt$adj, "none")
+  rope <- pm_equiv_margins(opt$equivalence)
+  if (n > 1 && isTRUE(opt$compare)) {
+    by0 <- if (!is.null(opt$atvar)) do.call(paste, c(lapply(lab0[opt$atvar], as.character), sep = " : "))
+    pp <- pm_pair_index(n)
+    keep <- if (is.null(by0)) rep(TRUE, length(pp$i)) else by0[pp$i] == by0[pp$j]
+    ii <- pp$i[keep]
+    jj <- pp$j[keep]
+    rn <- rownames(K)
+    D <- do.call(cbind, lapply(seq_along(cls), function(c0) D0[, (c0 - 1) * n + jj, drop = FALSE] -
+                                 D0[, (c0 - 1) * n + ii, drop = FALSE]))
+    byp <- paste0(var, " = ", rep(cls, each = length(ii)))
+    if (!is.null(by0)) byp <- paste(byp, by0[rep(jj, length(cls))], sep = " : ")
+    pairs <- data.frame(level1 = rep(rn[jj], length(cls)), level2 = rep(rn[ii], length(cls)), by = byp,
+                        stringsAsFactors = FALSE)
+    fam <- match(byp, unique(byp))
+    pairs <- cbind(pairs, pm_bayes_compare(D, level, band = band, rope = rope, families = fam))
+    if (mt == "prob") pairs <- pm_bayes_ratio(pairs, "logit")
+  }
+  settings <- pm_bayes_settings(model, opt$modelterm, level, if (band) "simultaneous (Besag et al. 1995)" else "none",
+                                c(var, opt$atvar), NULL, rope, S)
+  settings$mean_type <- mt
+  settings$scale <- switch(mt,
+    prob = paste0("logit of the probability of each class of ", cf$response, " (column '", var, "'), back-",
+                  "transformed in 'response': the probabilities of each cell averaged over the cells of the mean",
+                  if (isTRUE(model$random)) " (random effects at zero: a typical cluster)",
+                  "; pairs within a class: log odds ratios of that class"),
+    prob_diff = paste0("probability of each class (column '", var, "'), averaged over the cells of the mean; pairs ",
+                       "within a class: differences of probabilities"),
+    link = paste0("the class predictors log(P[class] / P[", cf$reference, "]) (column '", var, "'); pairs within a ",
+                  "predictor"))
+  out <- structure(list(means = means, pairs = pairs, settings = settings), class = "pm_bayesmeans",
+                   draws = list(means = D0, pairs = if (!is.null(pairs)) D))
+  do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, S)))
+}
+
+## The name of the class column: the response's name (if it is not taken), as pm_cat_carrier()
+pm_bayes_cat_var <- function(model, vars, mt) {
+  if (mt == "link") return("predictor")
+  y <- model$cat$response
+  if (is.null(y) || !identical(make.names(y), y)) y <- "class"
+  if (y %in% c(vars, "y", "estimate", "response", "n", "by", "level1", "level2")) y <- paste0(y, "_class")
+  y
+}
+
 ## The latent scale of a cumulative model (settings$scale)
 pm_bayes_ord_scale <- function(model) {
   paste0("latent mean x'b - mean(thresholds) (", model$ord$family, ", ", model$ord$link,
+         if (isTRUE(model$ord$units)) paste0("; MCMCglmm: thresholds with tau_1 = 0, on the standard probit scale ",
+                                             "(divided by sqrt(1 + units) per draw); class probabilities of an observation"),
          "); a positive difference: higher classes more likely",
          if (identical(model$ord$link, "logit") && model$ord$family == "cumulative")
            "; exp(difference): the odds ratio of a higher class")
@@ -826,6 +1026,11 @@ pm_bayes_probs <- function(model, draws, refgrid, rows, ok, lab, level, bias, wh
   # acat (logit) log(P(Y = k + 1) / P(Y = k)) = eta - tau_k
   pk <- function(k, x, idx) {
     th <- o$thr[(idx - 1) %% S + 1, , drop = FALSE]
+    if (!is.null(o$scale)) {                           # (MCMCglmm ordinal: on the scale sqrt(1 + units))
+      sc <- o$scale[(idx - 1) %% S + 1]
+      th <- th / sc
+      x <- x / sc
+    }
     switch(o$family,
            cumulative = (if (k < nk) F(th[, k] - x) else 1) - (if (k > 1) F(th[, k - 1] - x) else 0),
            sratio = (if (k < nk) F(th[, k] - x) else 1) *
@@ -965,9 +1170,9 @@ pm_bayes_zvar <- function(model, K, need = NULL, part = "mu") {
   zval <- function(term) {
     if (term == "(Intercept)") return(rep(1, nrow(K)))
     if (term %in% colnames(K)) return(K[, term] + if (term %in% names(ctr)) ctr[[term]] else 0)
-    stop("The random slope '", term, "' is not a column of the fixed-effect design, so its value at the means is ",
-         "not known: put the same term in the fixed part of the model (a factor slope with the same coding).",
-         call. = FALSE)
+    stop("The random-effect term '", term, "' is not a column of the fixed-effect design, so its value at the means ",
+         "is not known: put the same term in the fixed part of the model with the same coding (a factor in ",
+         "MCMCglmm us(f):g or idh(f):g is coded without an intercept, unlike the fixed part).", call. = FALSE)
   }
   out <- matrix(0, nrow(re$draws), nrow(K))
   for (i in seq_len(nrow(re$tab))) {
@@ -1712,4 +1917,31 @@ pm_bayes_joint <- function(draws, L) {
   d2 <- rowSums((Dc %*% solve(V)) * Dc)
   d0 <- drop(m %*% solve(V, m))
   c(nrow(L), d0, (sum(d2 >= d0) + 1) / (length(d2) + 1))     # (0 counted as one more draw: never 0)
+}
+
+## ---- F3: MCMCglmm ordinal (dev/review-bayes-2.md) ------------------------------------------------------------------
+
+## The classes and cut points of an MCMCglmm family = "ordinal" fit, as the 'ord' part of a pm_bayesfit (a cumulative
+## probit model): P(Y <= k) = pnorm((tau_k - eta) / s), tau_1 = 0 fixed and the others in CP; s = sqrt(1 + units),
+## the probit residual plus MCMCglmm's additive 'units' variance (folded in: the probabilities of an observation, the
+## maintainer's decision of 2026-12-02; as predict.MCMCglmm). 'scale' holds s per draw.
+pm_mcmc_ord <- function(model, data, fe) {
+  yr <- stats::model.response(stats::model.frame(stats::update(fe, . ~ 1), data))
+  lev <- if (is.factor(yr)) levels(droplevels(yr)) else as.character(sort(unique(yr)))
+  cp <- if (is.null(model$CP)) NULL else as.matrix(model$CP)
+  if (length(unique(sub("[.][0-9]+$", "", colnames(cp)))) > 1) {
+    stop("predictmeans handles MCMCglmm ordinal models with one response.", call. = FALSE)
+  }
+  thr <- cbind(0, cp)
+  if (ncol(thr) != length(lev) - 1) {
+    stop("The MCMCglmm ordinal fit has ", ncol(thr), " cut points for ", length(lev), " classes.", call. = FALSE)
+  }
+  u <- as.numeric(as.matrix(model$VCV)[, "units"])
+  # (the latent scale of an ordinal probit model is identified only with 'units' fixed: prior R = list(V = 1, fix = 1))
+  if (stats::sd(u) > 1e-8 * max(1, abs(mean(u)))) {
+    stop("The 'units' variance of this MCMCglmm ordinal fit is not fixed, so its latent scale is not identified: refit ",
+         "with prior = list(R = list(V = 1, fix = 1), ...).", call. = FALSE)
+  }
+  list(thr = unname(thr), link = "probit", family = "cumulative", levels = lev, scale = sqrt(1 + u),
+       units = TRUE)
 }

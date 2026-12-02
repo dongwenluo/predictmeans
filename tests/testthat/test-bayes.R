@@ -770,3 +770,126 @@ test_that("SAS same draws: predictmeans' survival formulas on SAS's draws reprod
   }, 0)
   expect_equal(got, ref$value, tolerance = 1e-3)
 })
+
+test_that("brms categorical(): class probabilities = posterior_epred() averaged over the cells; pairs within class", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  # MASS::housing, Sat unordered (dev/bayes/make-test-fits.R, block F1)
+  ca <- readRDS(test_path("_data", "brms-categorical.rds"))
+  r <- predictmeans(ca, "Infl", pairwise = TRUE)
+  nd <- expand.grid(Infl = levels(ca$data$Infl), Cont = levels(ca$data$Cont))
+  E <- brms::posterior_epred(ca, newdata = nd)                         # S x rows x classes
+  P <- sapply(levels(ca$data$Infl), function(l) apply(E[, nd$Infl == l, , drop = FALSE], c(1, 3), mean),
+              simplify = "array")                                       # S x classes x Infl
+  expect_equal(r$means$response, as.vector(apply(P, c(3, 2), stats::median)), tolerance = 1e-10)
+  expect_equal(levels(r$means$Sat), c("Low", "Medium", "High"))
+  # pairs within a class: log odds ratios of the class
+  lo <- stats::qlogis(P[, "Low", "Low"]) - stats::qlogis(P[, "Low", "Medium"])
+  expect_equal(r$pairs$estimate[1], stats::median(lo), tolerance = 1e-10)
+  expect_true(all(c("by", "odds.ratio") %in% names(r$pairs)))
+  # prob_diff and link
+  d <- predictmeans(ca, "Infl", mean_type = "prob_diff", pairwise = TRUE)
+  expect_equal(d$means$estimate, r$means$response, tolerance = 1e-12)
+  expect_equal(d$pairs$estimate[1], stats::median(P[, "Low", "Low"] - P[, "Low", "Medium"]), tolerance = 1e-10)
+  l <- predictmeans(ca, "Infl", mean_type = "link")
+  A <- as.matrix(ca, variable = c("b_muMedium_Intercept", "b_muMedium_ContHigh"))
+  expect_equal(l$means$estimate[1], stats::median(A[, 1] + A[, 2] / 2), tolerance = 1e-10)
+  # flat priors: close to nnet::multinom of the same model (Monte Carlo error)
+  skip_if_not_installed("nnet")
+  data(housing, package = "MASS", envir = environment())
+  hs <- transform(housing, Sat = factor(Sat, ordered = FALSE))
+  m <- nnet::multinom(Sat ~ Infl + Cont, weights = Freq, data = hs, trace = FALSE)
+  expect_equal(r$means$response, predictmeans(m, "Infl")$means$response, tolerance = 0.01)
+  expect_error(predictmeans(ca, "Infl", mean_type = "mean_class"), "does not apply to a brms categorical")
+})
+
+test_that("MCMCglmm us() and idh() random structures: varcomp() and the variance at a row z' Sigma z", {
+  skip_on_cran()
+  skip_if_not_installed("MCMCglmm")
+  d <- lme4::sleepstudy
+  pr <- list(G = list(G1 = list(V = diag(2), nu = 2)), R = list(V = 1, nu = 0.002))
+  set.seed(4411)
+  fit <- function(r) {
+    m <- q(MCMCglmm::MCMCglmm(Reaction ~ Days, random = r, data = d, prior = pr, verbose = FALSE, nitt = 6000,
+                              burnin = 1000, thin = 5))
+    m$data <- d
+    m
+  }
+  mu <- fit(~ us(1 + Days):Subject)
+  mi <- fit(~ idh(1 + Days):Subject)
+  V <- mu$VCV
+  vu <- predictmeans::varcomp(mu)
+  expect_equal(rownames(vu), c("Subject.(Intercept)", "Subject.Days.(Intercept)", "Subject.Days", "residual"))
+  expect_equal(vu[1:3, "vcov"], c(stats::median(V[, "(Intercept):(Intercept).Subject"]),
+                                  stats::median(V[, "(Intercept):Days.Subject"]),
+                                  stats::median(V[, "Days:Days.Subject"])), tolerance = 1e-12, ignore_attr = TRUE)
+  expect_equal(rownames(predictmeans::varcomp(mi)), c("Subject.(Intercept)", "Subject.Days", "residual"))
+  K <- cbind("(Intercept)" = 1, Days = c(0, 4.5, 9))
+  zv <- pm_bayes_zvar(pm_bayes_wrap(mu), K)
+  hand <- sapply(K[, 2], function(x) V[, "(Intercept):(Intercept).Subject"] + 2 * x * V[, "(Intercept):Days.Subject"] +
+                   x^2 * V[, "Days:Days.Subject"])
+  expect_equal(zv, unname(hand), tolerance = 1e-12, ignore_attr = TRUE)
+  expect_s3_class(R2_model(mu), "pm_bayes_r2")
+  # outside reference: lme4 of the same model (weak priors; a posterior median of a variance is skewed: 35%)
+  lv <- as.data.frame(lme4::VarCorr(lme4::lmer(Reaction ~ Days + (Days | Subject), d)))
+  expect_equal(vu["Subject.Days", "vcov"], lv$vcov[2], tolerance = 0.35)
+  expect_error(predictmeans::varcomp(fit(~ corg(1 + Days):Subject)), "this fit uses corg()", fixed = TRUE)
+})
+
+test_that("MCMCglmm ordinal: class probabilities on the latent sd sqrt(1 + units) (= predict.MCMCglmm's formula)", {
+  skip_on_cran()
+  skip_if_not_installed("MCMCglmm")
+  data(wine, package = "ordinal", envir = environment())
+  pr <- list(R = list(V = 1, fix = 1), G = list(G1 = list(V = 1, nu = 0.002)))
+  set.seed(4411)
+  m <- q(MCMCglmm::MCMCglmm(rating ~ temp * contact, random = ~ judge, family = "ordinal", data = wine, prior = pr,
+                            verbose = FALSE, nitt = 8000, burnin = 2000, thin = 6))
+  m$data <- wine
+  r <- q(predictmeans(m, "temp:contact", mean_type = "prob"))
+  rp <- q(predictmeans(m, "temp:contact", mean_type = "mean_class", bias_adjust = TRUE))
+  i <- match(paste(r$means$temp, r$means$contact), paste(wine$temp, wine$contact))
+  X <- stats::model.matrix(~ temp * contact, wine)[i, ]
+  eta <- m$Sol[, 1:4] %*% t(X)
+  cp <- cbind(-Inf, 0, m$CP, Inf)
+  pcl <- function(s) lapply(1:5, function(k) stats::pnorm(cp[, k + 1] - eta, sd = s) - stats::pnorm(cp[, k] - eta, sd = s))
+  Pt <- pcl(sqrt(1 + m$VCV[, "units"]))                                 # (a typical judge)
+  ref <- unlist(lapply(seq_len(4), function(j) vapply(Pt, function(p) stats::median(p[, j]), 0)))
+  expect_equal(r$probs$estimate, ref, tolerance = 1e-10)
+  Pp <- pcl(sqrt(1 + rowSums(m$VCV)))                                   # (averaged over judges: predict(marginal = ))
+  E <- Reduce(`+`, Map(`*`, Pp, 1:5))
+  expect_equal(rp$probs$estimate, apply(E, 2, stats::median), tolerance = 1e-6, ignore_attr = TRUE)
+  expect_match(r$settings$scale, "sqrt(1 + units)", fixed = TRUE)
+  # outside references: predict.MCMCglmm(type = "response", marginal = ~ judge) (the mean class scored 0, ..., K - 1,
+  # averaged over judges) and the latent difference on the probit scale against ordinal::clm(link = "probit")
+  mp <- q(MCMCglmm::MCMCglmm(rating ~ temp * contact, random = ~ judge, family = "ordinal", data = wine, prior = pr,
+                             verbose = FALSE, nitt = 8000, burnin = 2000, thin = 6, pr = TRUE))
+  pe <- stats::predict(mp, type = "response", marginal = ~ judge)
+  cp <- cbind(-Inf, 0, mp$CP, Inf)
+  eta <- mp$Sol[, 1:4] %*% t(X)
+  s <- sqrt(1 + rowSums(mp$VCV))
+  Em <- Reduce(`+`, lapply(1:5, function(k) {
+    (k - 1) * (stats::pnorm(cp[, k + 1] - eta, sd = s) - stats::pnorm(cp[, k] - eta, sd = s))
+  }))
+  expect_equal(unname(colMeans(Em)), unname(pe[i, 1]), tolerance = 1e-10)
+  set.seed(4411)
+  m0 <- q(MCMCglmm::MCMCglmm(rating ~ temp + contact, family = "ordinal", data = wine,
+                             prior = list(R = list(V = 1, fix = 1)), verbose = FALSE, nitt = 13000, burnin = 3000,
+                             thin = 10))
+  m0$data <- wine
+  d0 <- q(predictmeans(m0, "temp", pairwise = TRUE))$pairs$estimate
+  dc <- stats::coef(ordinal::clm(rating ~ temp + contact, data = wine, link = "probit"))[["tempwarm"]]
+  expect_equal(abs(d0), dc, tolerance = 0.1)
+  # 'units' not fixed: the latent scale is not identified
+  mu0 <- q(MCMCglmm::MCMCglmm(rating ~ temp, family = "ordinal", data = wine, verbose = FALSE, nitt = 1500,
+                              burnin = 500))
+  mu0$data <- wine
+  expect_error(q(predictmeans(mu0, "temp")), "not fixed")
+})
+
+test_that("brms categorical(): front ends other than predictmeans() stop (one probability per class)", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  ca <- readRDS(test_path("_data", "brms-categorical.rds"))
+  expect_error(contrastmeans(ca, "Infl", ctrmatrix = rbind(c(1, -1, 0))), "not available for brms categorical")
+  expect_error(pm_joint(ca, "Infl"), "not available for brms categorical")
+})

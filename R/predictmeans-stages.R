@@ -61,7 +61,7 @@ pm_setup <- function(a) {
     mean_type <- ck$mean_type
     model <- pm_cat_carrier(model, mean_type, strsplit(modelterm, ":", fixed = TRUE)[[1]], ck$parts)
     average <- "link"          # (pm_cat_est() averages the probabilities itself; settings say "response")
-  } else if (mean_type %in% c("prob_diff", "link")) {
+  } else if (mean_type %in% c("prob_diff", "link") && !(inherits(model, "pm_bayesfit") && !is.null(model$cat))) {
     stop("mean_type = \"", mean_type, "\" is for multinomial and non-parallel fits (nnet::multinom, VGAM::vglm).",
          call. = FALSE)
   }
@@ -198,7 +198,7 @@ pm_setup <- function(a) {
        bias_adjust = if (ord_pop) FALSE else a$bias_adjust, ord_pop = ord_pop, sigma = a$sigma, average = average,
        permlist = permlist, ncore = a$ncore, ndecimal = 4L,
        df_method = a$df_method, vcov = a$vcov, vcov_adjust = a$vcov_adjust,
-       vcov_adjust_default = a$vcov_adjust_default, equivalence = a$equivalence)
+       vcov_adjust_default = a$vcov_adjust_default, equivalence = a$equivalence, mean_type_default = isTRUE(a$mean_type_default))
 }
 
 ## K matrix, predicted means, standard errors and the legacy mean/SE tables.
@@ -209,7 +209,8 @@ pm_estimate <- function(opt) {
                         refgrid=identical(opt$average, "response") || identical(opt$mean_type, "overall") ||
                           pm_bias_needs_grid(opt$model, opt$bias_adjust, opt$sigma) ||
                           (inherits(opt$model, "pm_catfit") && opt$mean_type != "link") ||
-                          opt$mean_type %in% c("prob", "mean_class"))
+                          opt$mean_type %in% c("prob", "mean_class") ||
+                          (inherits(opt$model, "pm_bayesfit") && !is.null(opt$model$cat)))
   KK <- ctr.matrix$K
   if (anyDuplicated(ctr.matrix$fctnames[seq_along(opt$vars)])) {
     stop("predictmeans() gives one mean for each combination of the levels of '", opt$modelterm, "': give one value ",

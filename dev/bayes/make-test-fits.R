@@ -107,3 +107,12 @@ ce <- brm(rating ~ temp * contact, data = we, family = cumulative("logit"), chai
           refresh = 0, seed = 2026, backend = if (nzchar(Sys.getenv("CMDSTAN"))) "cmdstanr" else "rstan")
 ce$fit@stanmodel <- methods::new("stanmodel")
 saveRDS(ce, "tests/testthat/_data/brms-cumulative-empty.rds", compress = "xz")
+
+## Block F1 (dev/review-bayes-2.md, 2026-12-02): brms categorical() of MASS::housing (Sat unordered, counts as
+## weights), the reference for class probabilities: posterior_epred() and nnet::multinom() of the same model
+data(housing, package = "MASS")
+hs <- transform(housing, Sat = factor(Sat, ordered = FALSE))
+ca <- brm(Sat | weights(Freq) ~ Infl + Cont, data = hs, family = categorical(), chains = 2, iter = 2000, warmup = 1000,
+          refresh = 0, seed = 2026, backend = if (nzchar(Sys.getenv("CMDSTAN"))) "cmdstanr" else "rstan")
+ca$fit@stanmodel <- methods::new("stanmodel")
+saveRDS(ca, "tests/testthat/_data/brms-categorical.rds", compress = "xz")

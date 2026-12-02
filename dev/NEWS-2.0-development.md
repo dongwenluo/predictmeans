@@ -4077,3 +4077,21 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   HAZARDRATIO medians and limits to the printed 4 decimals. Draws in `tests/testthat/_data/sas/`; test in
   test-bayes.R. No adapter class added: pm_draws() on these draws worked in a prototype, but the test checks the
   formulas directly.
+* 2026-12-02 (block F, dev/review-bayes-2.md; the maintainer agreed F1-F3, F4 several responses and F5 mixtures stay
+  limits): F1 brms categorical(): class probabilities per draw (softmax at each cell, averaged over the cells of the
+  mean), the multinom layout (class a factor of the means, pairs within a class; mean_type "prob" with log odds
+  ratios, "prob_diff", "link"); = posterior_epred() averaged over Cont to 1e-10, within 1% of nnet::multinom (flat
+  priors); fixture brms-categorical.rds (housing). F2 MCMCglmm us() and idh(): pm_bayes_re() reads "a:b.g" and "a.g";
+  varcomp() rows as lme4's, z' Sigma z exact against the VCV by hand. F3 MCMCglmm ordinal: a cumulative probit with
+  tau_1 = 0 and latent sd sqrt(1 + units) (the probabilities of an observation; the maintainer's decision), = the
+  formula of predict.MCMCglmm (checked to 0 against predict(marginal = ~ judge)); bias_adjust adds the random-effect
+  variance.
+* 2026-12-02 (Rule 1 review of block F, 7 findings): (1) contrastmeans(), pm_joint(), pm_slopes(), covariatemeans()
+  of a brms categorical fit used the first class predictor only: now stop (pm_bayes_cat_refuse()); (2) MCMCglmm
+  corg()/corgh()/ante*() structures were read as us(): now stop, naming the function; (3) MCMCglmm ordinal latent
+  means and pairs were in units of sqrt(1 + units): divided per draw (standard probit scale; within MC error of
+  clm(link = "probit")), label says so; a fit whose 'units' is not fixed stops (not identified); (4) outside
+  references added: predict.MCMCglmm(marginal = ) (to 1e-10), clm probit (10%), lme4 VarCorr (35%, skewed variance
+  medians); (5) the stop for a factor in us(f):g names the coding difference; (6) brms categorical with random
+  effects: untested, documented as "random effects at zero" only (no bias_adjust); (7) ?pm_draws wording for the
+  ordinal probabilities with bias_adjust.
