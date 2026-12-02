@@ -454,3 +454,94 @@ NULL
 #' @name Caschool
 #' @docType data
 NULL
+
+#' Potato Infection in an NPK Trial with Missing Plots
+#'
+#' @description
+#' Yates' (1933) \eqn{2^3} factorial of nitrogen, phosphorus and potassium on potatoes in 10
+#' randomized blocks of 8 plots; 9 of the 80 plots are missing, but every treatment has data.
+#' The response is the intensity of infection of tubers inoculated with
+#' \emph{Phytophthora erythroseptica}. Used in \code{vignette("missing-cells")}.
+#' @usage
+#' data(yates_missing)
+#' @format
+#' A data frame with 80 rows and 6 columns:
+#' \describe{
+#' \item{trt}{factor, treatment combination (8 levels).}
+#' \item{block}{factor, block (10 levels).}
+#' \item{y}{infection intensity; \code{NA} for the 9 missing plots.}
+#' \item{n, p, k}{factors, nitrogen, phosphorus and potassium (levels 0, 1).}
+#' }
+#' @source
+#' Copied from \code{yates.missing} of the agridat package 1.27 (Kevin Wright, MIT licence),
+#' with \code{n}, \code{p} and \code{k} as factors.
+#' Yates, F. (1933). The analysis of replicated experiments when the field results are
+#' incomplete. \emph{Empire Journal of Experimental Agriculture}, 1, 129--142.
+#' @examples
+#' data(yates_missing)
+#' fm <- lmer(y ~ n * p * k + (1 | block), data = yates_missing)
+#' predictmeans(fm, "n:p")$means
+#' @name yates_missing
+#' @docType data
+NULL
+
+#' Average Daily Gain of Steers (Harvey's LS-Means Data)
+#'
+#' @description
+#' Average daily gain of 65 Hereford steers by 9 sires in 3 lines, with the age class of the
+#' dam, weaning age and initial weight; unbalanced throughout. Harvey (1960) used these data
+#' to introduce least-squares means. Used in \code{vignette("sas")}.
+#' @usage
+#' data(harvey_lsmeans)
+#' @format
+#' A data frame with 65 rows and 7 columns:
+#' \describe{
+#' \item{line}{factor, line of the dam (3 levels).}
+#' \item{sire}{factor, sire (9 levels, each within one line).}
+#' \item{damage}{factor, age class of the dam (A3, A4, A5).}
+#' \item{calf}{factor, calf (65 levels).}
+#' \item{weanage}{calf age at weaning (days).}
+#' \item{weight}{calf weight at the start of feeding (pounds).}
+#' \item{adg}{average daily gain (pounds per day).}
+#' }
+#' @source
+#' Copied from \code{harvey.lsmeans} of the agridat package 1.27 (Kevin Wright, MIT licence).
+#' Harvey, W. R. (1960). \emph{Least-squares Analysis of Data with Unequal Subclass Numbers}.
+#' Technical Report ARS 20-8, USDA Agricultural Research Service, pp. 101--102.
+#' @examples
+#' data(harvey_lsmeans)
+#' fm <- lmer(adg ~ line + damage + weanage + (1 | line:sire), data = harvey_lsmeans)
+#' predictmeans(fm, "line")$means
+#' @name harvey_lsmeans
+#' @docType data
+NULL
+
+#' Alpha Lattice Trial of Spring Oats
+#'
+#' @description
+#' Dry matter yield of 24 oat varieties in a resolvable alpha design at Craibstone, near
+#' Aberdeen: 3 replicates, each of 6 incomplete blocks of 4 plots. The plots were laid out
+#' in a single line. Used in \code{vignette("checking")}.
+#' @usage
+#' data(john_alpha)
+#' @format
+#' A data frame with 72 rows and 7 columns:
+#' \describe{
+#' \item{plot}{plot number.}
+#' \item{rep}{factor, replicate (3 levels).}
+#' \item{block}{factor, incomplete block within replicate (6 levels).}
+#' \item{gen}{factor, genotype (24 levels).}
+#' \item{yield}{dry matter yield (tonnes/ha).}
+#' \item{row, col}{plot coordinates.}
+#' }
+#' @source
+#' Copied from \code{john.alpha} of the agridat package 1.27 (Kevin Wright, MIT licence).
+#' John, J. A. and Williams, E. R. (1995). \emph{Cyclic and Computer Generated Designs}.
+#' Chapman and Hall, London, p. 146.
+#' @examples
+#' data(john_alpha)
+#' fm <- lmer(yield ~ rep + gen + (1 | rep:block), data = john_alpha)
+#' head(predictmeans(fm, "gen")$means)
+#' @name john_alpha
+#' @docType data
+NULL

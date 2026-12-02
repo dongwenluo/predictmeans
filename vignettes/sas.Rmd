@@ -57,7 +57,7 @@ The SAS values for these pairs are, in the same order: containment 9, 9, 9; betw
 
 ## Harvey's LS-means example
 
-Harvey's steer data (`agridat::harvey.lsmeans`) are the classic example of least-squares
+Harvey's steer data (`data(harvey_lsmeans)`, from the agridat package) are the classic example of least-squares
 means: average daily gain of 65 steers from 9 sires in 3 lines, with age of dam (3 classes)
 and weaning age as a covariate. Nothing is balanced: sires have 3 to 13 steers, and lines
 and age-of-dam classes are crossed unevenly. The SAS program is
@@ -70,8 +70,9 @@ proc mixed method=reml;
   lsmeans line damage / cl diff;
 ```
 
-```{r, eval = requireNamespace("agridat", quietly = TRUE)}
-fh <- lmer(adg ~ line + damage + weanage + (1 | line:sire), data = agridat::harvey.lsmeans)
+```{r}
+data(harvey_lsmeans)
+fh <- lmer(adg ~ line + damage + weanage + (1 | line:sire), data = harvey_lsmeans)
 anova(fh)
 ph <- predictmeans(fh, "line", pairwise = TRUE)
 ph$means[, c("line", "weanage", "estimate", "std.error", "df")]
@@ -83,7 +84,7 @@ compared with the sires as the error: about 7 df from 9 sires in 3 lines, not th
 residual df. The F tests, LS-means, differences and their Kenward–Roger df are those of SAS
 (`dev/sas/pm-reference-agridat.sas`; SAS gives line means 2.4360, 2.4976, 2.4029 with
 6.67, 7.37, 7.13 df), checked in `tests/testthat/test-sas-agridat.R` together with
-`agridat::yates.missing` (missing plots) and `agridat::john.alpha` (an alpha lattice).
+`yates_missing` (missing plots) and `john_alpha` (an alpha lattice).
 
 ## What was checked
 

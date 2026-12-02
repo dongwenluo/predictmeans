@@ -44,7 +44,6 @@ In short:
 
 ```{r, message = FALSE, warning = FALSE}
 library(predictmeans)
-has_agridat <- requireNamespace("agridat", quietly = TRUE)
 ```
 
 ## What counts as a cell
@@ -73,15 +72,15 @@ next section applies.
 
 ## Missing plots without an empty cell
 
-Real trials lose plots. In Yates' 2³ NPK potato trial (`agridat::yates.missing`), 9 of the
+Real trials lose plots. In Yates' 2³ NPK potato trial (`data(yates_missing)`, from the agridat package), 9 of the
 80 plots are missing, but every n × p × k combination still has data, so there is no empty
 cell: all means are estimable, nothing is averaged over a subset, and no warning is given.
 The missing plots only make the design unbalanced, so the means have different standard
 errors and the Kenward–Roger df differ from pair to pair:
 
-```{r, eval = has_agridat}
-ym <- agridat::yates.missing
-ym[c("n", "p", "k")] <- lapply(ym[c("n", "p", "k")], factor)
+```{r}
+data(yates_missing)
+ym <- yates_missing
 with(ym[!is.na(ym$y), ], table(n, p, k))
 fy <- lmer(y ~ n * p * k + (1 | block), data = ym)
 pm_np <- predictmeans(fy, "n:p", pairwise = TRUE)

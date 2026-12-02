@@ -4138,3 +4138,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   tests/testthat/test-sas-agridat.R (skip_if_not_installed("agridat")). agridat added to Suggests. Examples:
   missing-cells "Missing plots without an empty cell" (yates.missing), sas "Harvey's LS-means example",
   checking "Incomplete blocks: an alpha lattice" (john.alpha); chunks run only when agridat is installed.
+* 2026-12-02 (maintainer: fewer dependencies): agridat removed from Suggests; the three data sets copied into
+  data/ as yates_missing (n, p, k stored as factors), harvey_lsmeans and john_alpha, with help pages in R/data.R
+  (source and MIT credit to agridat 1.27 / Kevin Wright, original references) and in _pkgdown.yml. Tests and
+  vignettes load them with data(); no conditional chunks left.

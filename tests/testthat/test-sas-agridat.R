@@ -1,11 +1,10 @@
-## Real data from agridat 1.27, against SAS PROC MIXED (REML, DDFM=KR) runs of
+## Real data copied from agridat 1.27 (data sets yates_missing, harvey_lsmeans, john_alpha), against SAS PROC MIXED (REML, DDFM=KR) runs of
 ## dev/sas/pm-reference-agridat.sas (output: dev/sas/pm-reference-agridat-sas
 ## Results.pdf, 2026-12-02). Values as SAS prints them.
 
 test_that("yates.missing (missing plots, no empty cell) = SAS", {
-  skip_if_not_installed("agridat")
-  d <- agridat::yates.missing
-  d[c("n", "p", "k")] <- lapply(d[c("n", "p", "k")], factor)
+  data("yates_missing", package = "predictmeans", envir = environment())
+  d <- yates_missing
   m <- lme4::lmer(y ~ n * p * k + (1 | block), data = d)
   a <- suppressMessages(anova(m))
   expect_equal(a[c("n", "n:k", "p:k", "n:p:k"), "F"], c(1.62, 4.21, 6.48, 3.80), tolerance = 0.01)
@@ -20,8 +19,8 @@ test_that("yates.missing (missing plots, no empty cell) = SAS", {
 })
 
 test_that("harvey.lsmeans (unbalanced sires in lines, covariate) = SAS", {
-  skip_if_not_installed("agridat")
-  m <- lme4::lmer(adg ~ line + damage + weanage + (1 | line:sire), data = agridat::harvey.lsmeans)
+  data("harvey_lsmeans", package = "predictmeans", envir = environment())
+  m <- lme4::lmer(adg ~ line + damage + weanage + (1 | line:sire), data = harvey_lsmeans)
   a <- suppressMessages(anova(m))
   expect_equal(a[c("line", "damage", "weanage"), "F"], c(0.22, 1.02, 3.00), tolerance = 0.02)
   expect_equal(a[c("line", "damage"), "Df.res"], c(6.91, 55.8), tolerance = 0.002)
@@ -37,8 +36,8 @@ test_that("harvey.lsmeans (unbalanced sires in lines, covariate) = SAS", {
 })
 
 test_that("john.alpha (alpha lattice, incomplete blocks) = SAS", {
-  skip_if_not_installed("agridat")
-  m <- lme4::lmer(yield ~ rep + gen + (1 | rep:block), data = agridat::john.alpha)
+  data("john_alpha", package = "predictmeans", envir = environment())
+  m <- lme4::lmer(yield ~ rep + gen + (1 | rep:block), data = john_alpha)
   vc <- as.data.frame(lme4::VarCorr(m))
   expect_equal(vc$vcov, c(0.06194, 0.08523), tolerance = 1e-3)
   a <- suppressMessages(anova(m))

@@ -183,11 +183,14 @@ reference:
   - DataExam5.2
   - Drug
   - growthIndiana
+  - harvey_lsmeans
+  - john_alpha
   - ozoneCalif
   - Poisson_ind
   - SBMDfem
   - scallop
   - wageTUnion
+  - yates_missing
 - title: Package
   contents:
   - predictmeans-package

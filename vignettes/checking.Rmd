@@ -80,11 +80,12 @@ normal model.
 ## Incomplete blocks: an alpha lattice
 
 24 oat genotypes in 3 replicates, each of 6 incomplete blocks of 4 plots
-(`agridat::john.alpha`; John and Williams 1995, *Cyclic and Computer Generated Designs*, Chapman & Hall). A block holds only 4 of the 24 genotypes,
+(`data(john_alpha)`, from the agridat package; John and Williams 1995, *Cyclic and Computer Generated Designs*, Chapman & Hall). A block holds only 4 of the 24 genotypes,
 so the blocks are random and the genotype means borrow information between blocks:
 
-```{r, eval = requireNamespace("agridat", quietly = TRUE)}
-fa <- lmer(yield ~ rep + gen + (1 | rep:block), data = agridat::john.alpha)
+```{r}
+data(john_alpha)
+fa <- lmer(yield ~ rep + gen + (1 | rep:block), data = john_alpha)
 pm_check(fa)
 ```
 
@@ -103,7 +104,7 @@ are compared within blocks, the standard errors of differences depend on whether
 genotypes met in a block; they range from 0.262 to 0.277 (mean 0.271, as SAS PROC MIXED
 with `DDFM=KR`):
 
-```{r, eval = requireNamespace("agridat", quietly = TRUE)}
+```{r}
 pa <- predictmeans(fa, "gen", pairwise = TRUE)
 summary(pa$pairs$std.error)
 ```
