@@ -11,8 +11,8 @@ covariatemeans(model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL
     "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
   vcov_adjust=TRUE, contr=NULL, contr_scale=c("model", "response"),
   band=c("pointwise", "simultaneous"), bias_adjust=FALSE, sigma=NULL,
-  mean_type=c("conditional", "overall"), plot=getOption("predictmeans.plot", FALSE),
-  plot_args=list(), ...)
+  mean_type=c("conditional", "overall"), vcov=NULL,
+  plot=getOption("predictmeans.plot", FALSE), plot_args=list(), ...)
 }
 \arguments{
 \item{model}{A fitted model, as for \code{\link{predictmeans}} (\code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam}).}
@@ -74,6 +74,10 @@ see \code{\link{Kmatrix}} and \code{settings$weights_by}.}
 has its own) and adjusted standard errors for models fitted by REML (\code{lmer}, \code{lme}, \code{gls}).
 predictmeans 1.x used the unadjusted covariance and, for \code{lmer}, one df per term; \code{vcov_adjust = FALSE}
 and, for \code{lme} and \code{gls}, \code{df_method = "containment"} give its results.}
+
+\item{vcov}{Optional covariance of the coefficients to use instead of the model's, as in \code{\link{predictmeans}},
+e.g. \code{vcov(fit, unconditional = TRUE)} for a \code{gam} fit (corrected for the estimated smoothing
+parameters).}
 
 \item{contr}{Two levels of \code{modelterm}, by their names as in the data (e.g.
 \code{c("Golden Rain", "Victory")}) or by their numbers (\code{c(1, 3)}; for a term with several factors the combined labels such as

@@ -334,6 +334,9 @@ shows 1.1.1 and 2.0 code side by side.
 
 ### Semiparametric models
 
+* `covariatemeans()` has a `vcov` argument, as `predictmeans()` and `pm_slopes()`: e.g.
+  `vcov = vcov(fit, unconditional = TRUE)` for a `gam` fit, corrected for the estimated smoothing parameters.
+
 * `s(x, bs = "user", xt = list(basis = f, penalty = S))` in `semireg()`/`semireg_tmb()`: a basis from any package
   with a penalty of your own, e.g. a P-spline from a B-spline basis and a difference penalty (the same fit as
   `mgcv::gam()`'s `bs = "ps"`). The penalty's null space (e.g. the straight line) becomes the fixed part. Without

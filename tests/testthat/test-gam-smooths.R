@@ -60,3 +60,20 @@ test_that("binomial gam: link means and SEs equal predict.gam(); response-scale 
   p <- plogis(ref$fit)
   expect_equal(pm$means$response.std.error, as.vector(p*(1 - p)*ref$se.fit), tolerance = 1e-8)
 })
+
+test_that("vcov = vcov(fit, unconditional = TRUE) is used by predictmeans(), covariatemeans() and pm_slopes()", {
+  set.seed(4471)
+  d <- data.frame(g = factor(rep(c("a", "b", "c"), 30)), x = runif(90, 0, 3))
+  d$y <- with(d, sin(2*x) + as.numeric(g)/2 + rnorm(90, sd = 0.5))
+  fit <- mgcv::gam(y ~ g + s(x, bs = "cr"), data = d, method = "REML")
+  Vu <- mgcv::vcov.gam(fit, unconditional = TRUE)
+  lv <- levels(d$g)
+  se_ref <- function(nd) { X <- predict(fit, nd, type = "lpmatrix"); sqrt(rowSums((X %*% Vu) * X)) }
+  pm <- suppressMessages(predictmeans(fit, "g", covariate = c(x = 1.2), vcov = Vu))
+  expect_equal(pm$means$std.error, unname(se_ref(data.frame(g = factor(lv, lv), x = 1.2))), tolerance = 1e-8)
+  expect_equal(pm$settings$vcov, "user matrix")
+  cm <- suppressMessages(covariatemeans(fit, "g", covariate = "x", at = c(0.5, 2), vcov = Vu, plot = FALSE))
+  expect_equal(cm$means$std.error[cm$means$g == "a"],
+               unname(se_ref(data.frame(g = factor("a", lv), x = c(0.5, 2)))), tolerance = 1e-8)
+  expect_equal(cm$settings$vcov, "user matrix")
+})

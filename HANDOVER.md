@@ -1,4 +1,4 @@
-# Handover: predictmeans (state at 2026-12-02, late night)
+# Handover: predictmeans (state at 2026-12-03)
 
 Read first: `CLAUDE.md` (the maintainer's rules and every decision already made), then this file, then
 `AGENTS.md` (how to work here, testing traps). Look up details on demand in row **O16** of
@@ -19,12 +19,19 @@ followed by hand (see "How a block is finished").
 - GitHub `dongwenluo/predictmeans`, default branch `main`. Work goes on a branch and reaches `main` by pull
   request; CI on every PR: R CMD check (Ubuntu release/devel, "as on CRAN", macOS, Windows), pkgdown, timings
   (fails above 1.5 x the base's time). Merge only when all checks are green and the maintainer says so.
-- **Working branch: `local-dev`** (pushed to GitHub, at `fb58cf3`). `origin/main` is at `9f606b2` (the Bayesian
-  block, PRs #64 and #65). `local-dev` is 20 commits ahead of `origin/main`, none in a pull request yet; the
+- **Working branch: `local-dev`** (pushed to GitHub with the splines block). `origin/main` is at `9f606b2` (the Bayesian
+  block, PRs #64 and #65). `local-dev` is 27 commits ahead of `origin/main`, none in a pull request yet; the
   maintainer opens the PR:
 
   | commit | content |
   |---|---|
+  | (last) | splines block 6: `covariatemeans(vcov = )`; this handover |
+  | `4c352d3` | splines block 5: smooth vignette, user basis with a penalty, "Which spline, where" table |
+  | `1ee0f89` | splines block 4b: `bs = "user"` with `xt$penalty`; empty-argument fix in formula walkers |
+  | `d089582` | splines block 4: semireg ts/cc/cp = gam REML; `ti()` message; df of gam means studied |
+  | `a338e10` | splines block 3: mgcv gam smooth types = `predict.gam()` (tests only) |
+  | `dfff22f` | splines blocks 1-2: semireg means use `cov_reduce`; formula spline bases = `predict()`; `pm_basis_stable_check()` |
+  | `9e7f35d` | AGENTS.md: renv autoloader off on the maintainer's machine via `~/.Renviron` |
   | `fb58cf3` | articles updated (maintainer): tree-improvement article, `workflow.png` (both copies), smooth vignette re-knit |
   | `4ef33a3` | handover after the plot style block |
   | `a888a5f` | plot style block (`dev/review-plot-style.md`): one style list, bar intervals cut at 0, plot() for every autoplot() class |
@@ -78,6 +85,31 @@ followed by hand (see "How a block is finished").
 6. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks tone and sends it.
 
 No decision is pending with the maintainer at handover.
+
+## The splines block (2026-12-03): where things are
+
+Plan `.posit/assistant/plans/2026-12-02-0038-plan.md` (made with Posit Assistant; two outside AI reviews were
+background only, each claim checked). Rule in CLAUDE.md ("Splines, build or reuse").
+
+- **Three routes** (table in `vignette("smooth")`, "Which spline, where"): formula bases (`bs`, `ns`, splines2,
+  `poly`) in lm/lmer/glmmTMB through `predvars` (`test-spline-bases.R`); `mgcv::gam()` smooths through
+  `predict.gam(type = "lpmatrix")` (`test-gam-smooths.R`); `semireg()`/`semireg_tmb()` smooths
+  (`test-semireg-formula.R`, `test-semireg-user-penalty.R`).
+- **Fixed**: `cov_reduce` was ignored for semireg means (now `pm_semireg_means()` -> `pm_semi_design()` ->
+  `Kmatrix()`); `x[, -1]` in a formula stopped `semireg()` (`pm_special_terms()`, `pm_coerced_vars()`).
+- **New**: `pm_basis_stable_check()` (`R/Kmatrix.R`) stops a basis recomputed from the rows given (a wrapper
+  without `makepredictcall()`); `xt$penalty` for `bs = "user"` (`pm_user_penalty()`, `R/semireg-smooth.R`; null
+  space up to quadratic becomes fixed terms; = gam `bs = "ps"`, `m = c(2, 1:3)`); `covariatemeans(vcov = )` (e.g.
+  `vcov(fit, unconditional = TRUE)` for gam; `predictmeans()` and `pm_slopes()` already took it).
+- **Open for the maintainer**: df and covariance of gam means. Residual df (= emmeans) and `vcov(fit)` kept;
+  coverage simulations in the dev log ("Splines block 4", "4b"): near nominal from n = 45, low at n = 24 (0.91;
+  0.93 with the unconditional covariance). Proposed: keep, with `vcov = vcov(fit, unconditional = TRUE)` as the
+  documented option.
+- **Not covered** (dev log): gam soap film, sphere, mrf, shape-constrained smooths, multi-predictor families;
+  rms `rcs()` and lspline (not in Suggests); `ti()` in semireg (refused; use gam).
+- **Lessons**: a wrapper returning an `"ns"` object fails inside `lm()` itself (splines looks it up by name);
+  `for (a in as.list(e))` fails on the empty symbol, use an index loop; `predict.gam()` returns 1-d arrays
+  (compare with `as.vector()`); emtrends' default step is too large for a slope reference.
 
 ## The plot style block (2026-12-02): where things are
 

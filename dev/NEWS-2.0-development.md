@@ -4306,3 +4306,12 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   by hand, not in the vignette), and a section "Which spline, where": the three routes (formula basis / gam /
   semireg), each row as tested in blocks 2-4b, with cautions (wrappers, I-splines are not monotone fits, te()/ti(),
   iid user bases). Re-knit with `dev/precompute-vignettes.R` (figure chunk numbers shift by one). Docs only.
+
+## Splines block 6: covariatemeans(vcov = ) (2026-12-03)
+
+* Checked: `predictmeans(vcov = vcov(fit, unconditional = TRUE))` and `pm_slopes(vcov = )` already used a user
+  covariance for gam fits (SEs of means and pairs = X Vu X' from the lpmatrix; `settings$vcov` "user matrix").
+  `covariatemeans()` had no `vcov` argument: it went to `...` and stopped with "the condition has length > 1".
+  Added `vcov = NULL`, passed to `pm_inference()` (the one place, as `pm_slopes()`); curves, curve SEs and curve
+  differences (`contr`) equal the lpmatrix SEs with Vu; an lm check (V x 1.3 -> SE x sqrt(1.3)). Test in
+  `test-gam-smooths.R`.
