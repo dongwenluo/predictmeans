@@ -65,7 +65,7 @@ DT_df <- function(df){
 
 ## The workflow
 
-![The workflow of predictmeans](figures/workflow.png){width=1031px style="max-width:100%"}
+![The workflow of predictmeans](../man/figures/workflow.png){width=1031px style="max-width:100%"}
 
 ## Where each task is shown
 

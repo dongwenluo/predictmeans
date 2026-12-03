@@ -12,58 +12,17 @@ followed by hand (see "How a block is finished").
 
 ## Repository and branch
 
-- R package **predictmeans**, DESCRIPTION 2.0.1 (2.0.0 on CRAN since 2026-11-24; see Open step 4). Maintainer: Windows 11,
+- R package **predictmeans**, DESCRIPTION 2.0.1. Maintainer: Windows 11,
   R 4.6.2, Positron, renv (`renv.lock` includes Suggests). Cloud sessions: R 4.6.2, all Suggests installed (brms,
   rstanarm, MCMCglmm, posterior, bayestestR, splines2 too). Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE`
   (inside the repo renv would otherwise activate an empty library).
 - GitHub `dongwenluo/predictmeans`, default branch `main`. Work goes on a branch and reaches `main` by pull
   request; CI on every PR: R CMD check (Ubuntu release/devel, "as on CRAN", macOS, Windows), pkgdown, timings
   (fails above 1.5 x the base's time). Merge only when all checks are green and the maintainer says so.
-- **Working branch: `local-dev`** (pushed to GitHub with the splines blocks 1-10). `origin/main` is at `9f606b2` (the Bayesian
-  block, PRs #64 and #65). `local-dev` is 37 commits ahead of `origin/main`, none in a pull request yet; the
-  maintainer opens the PR:
-
-  | commit | content |
-  |---|---|
-  | (next) | handover for a new conversation |
-  | `262e727` | splines housekeeping: handover, smooth vignette row and gaulss example for multi-predictor gam fits |
-  | `a62dd47` | final Rule 1 review of the splines branch: glmmTMB overall + vcov stops, lpK note, skip_on_cran |
-  | `6f94ed1` | splines block 10: ziplss overall curves; `mean_type = "lp2"`, ...; multinom/mvn first predictor |
-  | `04c48fa` | NAMESPACE: `pm_linkinv.gam` |
-  | `e821200` | splines block 9: response-scale means of twlss, gammals, ziplss (`mean_type = "overall"`) |
-  | `18d2092` | splines block 8: gam fits with several linear predictors gave wrong means (fixed) |
-  | `05ddba4` | splines block 7: gam default covariance unconditional for non-gaussian families (maintainer's decision) |
-  | `fc3402e` | splines block 6: `covariatemeans(vcov = )`; handover |
-  | `4c352d3` | splines block 5: smooth vignette, user basis with a penalty, "Which spline, where" table |
-  | `1ee0f89` | splines block 4b: `bs = "user"` with `xt$penalty`; empty-argument fix in formula walkers |
-  | `d089582` | splines block 4: semireg ts/cc/cp = gam REML; `ti()` message; df of gam means studied |
-  | `a338e10` | splines block 3: mgcv gam smooth types = `predict.gam()` (tests only) |
-  | `dfff22f` | splines blocks 1-2: semireg means use `cov_reduce`; formula spline bases = `predict()`; `pm_basis_stable_check()` |
-  | `9e7f35d` | AGENTS.md: renv autoloader off on the maintainer's machine via `~/.Renviron` |
-  | `fb58cf3` | articles updated (maintainer): tree-improvement article, `workflow.png` (both copies), smooth vignette re-knit |
-  | `4ef33a3` | handover after the plot style block |
-  | `a888a5f` | plot style block (`dev/review-plot-style.md`): one style list, bar intervals cut at 0, plot() for every autoplot() class |
-  | `615718b` | AGENTS.md: how generic R-package skills apply here |
-  | `7e8bea8` | handover at 2026-12-02 night |
-  | `d9985cf` | Rule 1 review of `a9e014b` (advice `ordinal_cell_average`, vglm vs emmeans), R CMD check NOTEs, examples |
-  | `dfa92c8` | brms ordinal probabilities with an empty cell (fixture `brms-cumulative-empty.rds`) |
-  | `88f620f` | SAS same-draws check: survival formulas on SAS's PROC MCMC / PHREG draws = SAS's summaries |
-  | `1362c96` | block F: brms categorical(), MCMCglmm us()/idh() and ordinal (`dev/review-bayes-2.md`) |
-  | `f3be0d9` | brms categorical() with random effects: `bias_adjust` by Gauss-Hermite |
-  | `23fe861` | brms mixture(): overall mean, component means only for ordered components |
-  | `d48c78e` | handover at 2026-12-02 evening |
-  | `03bab13` | docs: R2 vignette short (article R2-GLMM is the home), overview a short tour, new article `semireg-examples` |
-  | `fd334e9` | docs: predictmeans, resampling, missing-cells vignettes reordered; stale "no Bayesian fits" line fixed |
-  | `6ecf4f3` | real-data examples checked against SAS PROC MIXED KR (`test-sas-agridat.R`) |
-  | `9d85d14` | data `yates_missing`, `harvey_lsmeans`, `john_alpha` copied from agridat (MIT); no agridat dependency |
-  | `cb4ad0a` | docs: contrasts, permutation and survival examples in one home each, links elsewhere |
-  | `6a1a590` | docs: clear headings; tree-improvement headings by the book's example numbers |
-  | `f5fa708` | survival article uses cmdstanr when installed; test suite, R CMD check and site build pass |
-
-- Checks on `262e727` (Windows, `C:/R/win-library`, renv autoloader off): full suite 708 tests, 0 failures
-  (NOT_CRAN=true, on `a62dd47`); R CMD check 0 errors / 0 warnings / 0 notes; `pkgdown::check_pkgdown()` clean.
-  `dev/build-site.R` not run since `a888a5f` (the site builds in CI on the PR).
-- Uncommitted: only the two `workflow.png` files (see "Pending with the maintainer" below).
+- **Working branch:** none open; start each piece of work from a new branch off `main`. `main` has everything up to
+  predictmeans 2.0.1 (PR #66, the splines blocks 1-10 and the earlier blocks; the commit table that was here is in
+  `git log`). The brms test fits `tests/testthat/_data/brms-*.rds` (14 MB) are in git but are left out of the
+  package tarball; `test-bayes.R` skips when a fit file is absent (`read_fit()`).
 - R on the maintainer's machine: `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` is set in `~/.Renviron`, so the console
   uses `C:/R/win-library` (every Suggests installed). renv's project library holds only a partial set. The docs block
   (`03bab13`..`f5fa708`) had no Rule 1 review, by the maintainer's decision (documentation only, except the three
@@ -74,18 +33,15 @@ followed by hand (see "How a block is finished").
 
 ## Open: next steps, in order
 
-1. **Pull request** of `local-dev` into `main`: "open PR" when the maintainer says so; merge only on "all green,
+1. **Pull requests**: "open PR" when the maintainer says so; merge only on "all green,
    merge". Windows note: on the maintainer's machine brms compiles with cmdstanr only (`CMDSTAN` in `~/.Renviron`,
    outside the repo); `make-test-fits.R` and the survival article pick cmdstanr when it is installed, else rstan.
    Nothing machine-specific is in the repo.
 2. **SAS same-draws check** — done (`88f620f`).
 3. **Remaining Bayesian limits** — done (block F, `dev/review-bayes-2.md`). One documented limit stays, the
    maintainer's decision: MCMCglmm models with several responses (F4; in `?pm_draws` "What is not done").
-4. **CRAN.** Decided 2026-12-03: version 2.0.1, an update of CRAN 2.0.0 (2026-11-24). After the PR
-   merge: win-builder R-devel/release and mac-builder, fill `cran-comments.md`, submit from the maintainer's
-   computer.
-5. **Paper** (plan Part C): `dev/paper/outline.md`; journal to be chosen (JSS or The R Journal).
-6. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks tone and sends it.
+4. **Paper** (plan Part C): `dev/paper/outline.md`; journal to be chosen (JSS or The R Journal).
+5. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks tone and sends it.
 
 Pending with the maintainer:
 - Optional spline items, not started (dev log "Splines block 3", "8"-"10"): `mean_type = "lp2"` in
