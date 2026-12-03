@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,6 +59,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
@@ -392,61 +393,20 @@ quantiles of the limits (fewer than 1,000).</p>
 <div class="section level2">
 <h2 id="survival-models-brms">Survival models (brms)<a class="anchor" aria-label="anchor" href="#survival-models-brms"></a>
 </h2>
-<p>brms fits accelerated failure time models with
-<code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">weibull()</a></code>, <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">lognormal()</a></code> or
-<code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">exponential()</a></code> and right censoring in <code>cens()</code>,
-which codes censored rows as 1 (the opposite of <code><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv()</a></code>’s
-status). The means are on the log-time scale; back-transformed they are
-the mean survival time (Weibull, exponential) or the median
-(log-normal). Pairs are time ratios and, for Weibull and exponential
-models, hazard ratios exp(-k d), computed per draw with that draw’s
-shape k, so the uncertainty of the shape is carried. brms compiles each
-model first (about a minute):</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/paul-buerkner/brms" class="external-link">brms</a></span><span class="op">)</span></span>
-<span><span class="va">lung2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="fu">survival</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/survival/man/lung.html" class="external-link">lung</a></span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">ph.ecog</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">ph.ecog</span> <span class="op">&lt;</span> <span class="fl">3</span> <span class="op">&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">inst</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">lung2</span><span class="op">$</span><span class="va">ecog</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">lung2</span><span class="op">$</span><span class="va">ph.ecog</span><span class="op">)</span></span>
-<span><span class="va">lung2</span><span class="op">$</span><span class="va">sex</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">lung2</span><span class="op">$</span><span class="va">sex</span><span class="op">)</span></span>
-<span><span class="va">lung2</span><span class="op">$</span><span class="va">inst</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">lung2</span><span class="op">$</span><span class="va">inst</span><span class="op">)</span></span>
-<span><span class="va">lung2</span><span class="op">$</span><span class="va">censored</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">lung2</span><span class="op">$</span><span class="va">status</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">wfit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">brm</a></span><span class="op">(</span><span class="va">time</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censored</span><span class="op">)</span> <span class="op">~</span> <span class="va">ecog</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">inst</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">lung2</span>, family <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">weibull</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>            chains <span class="op">=</span> <span class="fl">2</span>, iter <span class="op">=</span> <span class="fl">2000</span>, refresh <span class="op">=</span> <span class="fl">0</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">wfit</span>, <span class="st">"ecog"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">pw</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"time.ratio"</span>, <span class="st">"time.ratio.conf.low"</span>, <span class="st">"time.ratio.conf.high"</span>, <span class="st">"hazard.ratio"</span>,</span>
-<span>             <span class="st">"hazard.ratio.conf.low"</span>, <span class="st">"hazard.ratio.conf.high"</span>, <span class="st">"pd"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">##   level1 level2 time.ratio time.ratio.conf.low time.ratio.conf.high</span></span>
-<span><span class="co">## 1      0      1   1.355950            1.021044             1.834880</span></span>
-<span><span class="co">## 2      0      2   2.053793            1.473603             2.954224</span></span>
-<span><span class="co">## 3      1      2   1.519399            1.109732             2.071431</span></span>
-<span><span class="co">##   hazard.ratio hazard.ratio.conf.low hazard.ratio.conf.high     pd</span></span>
-<span><span class="co">## 1    0.6620861             0.4480725              0.9697466 0.9835</span></span>
-<span><span class="co">## 2    0.3814061             0.2362482              0.5940774 1.0000</span></span>
-<span><span class="co">## 3    0.5709757             0.3769697              0.8719118 0.9975</span></span></code></pre>
-<p>Survival curves of the ecog levels for women of average age: of a
-typical institution (random effect zero), and averaged over the
-institutions (<code>marginal = TRUE</code>, the integral over the random
-effect for each draw):</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">sw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/survmeans.html">survmeans</a></span><span class="op">(</span><span class="va">wfit</span>, <span class="st">"ecog"</span>, at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sex <span class="op">=</span> <span class="st">"2"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">sw</span><span class="op">$</span><span class="va">medians</span></span></code></pre></div>
-<pre><code><span><span class="co">##   ecog   median conf.low conf.high</span></span>
-<span><span class="co">## 1    0 566.4674 419.2163  795.4035</span></span>
-<span><span class="co">## 2    1 418.6686 327.6978  543.2172</span></span>
-<span><span class="co">## 3    2 275.7535 201.7534  378.3975</span></span></code></pre>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">sw</span><span class="op">)</span></span></code></pre></div>
-<p><img src="bayesian_files/figure-html/unnamed-chunk-14-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">swm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/survmeans.html">survmeans</a></span><span class="op">(</span><span class="va">wfit</span>, <span class="st">"ecog"</span>, at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sex <span class="op">=</span> <span class="st">"2"</span><span class="op">)</span>, marginal <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">swm</span><span class="op">$</span><span class="va">medians</span></span></code></pre></div>
-<pre><code><span><span class="co">##   ecog   median conf.low conf.high</span></span>
-<span><span class="co">## 1    0 563.4018 416.9704  788.7694</span></span>
-<span><span class="co">## 2    1 416.6793 325.7899  539.6293</span></span>
-<span><span class="co">## 3    2 274.5074 201.0622  376.5402</span></span></code></pre>
+<p>brms survival families (<code>weibull()</code>,
+<code>lognormal()</code>, <code><a href="https://mc-stan.org/rstanarm/reference/priors.html" class="external-link">exponential()</a></code> with
+<code>cens()</code>, and <code>cox()</code>) give means on the log-time
+scale, time ratios and, for Weibull and exponential models, hazard
+ratios exp(-k d) computed per draw with that draw’s shape k.
+<code><a href="../reference/survmeans.html">survmeans()</a></code> gives survival curves of a typical cluster or,
+with <code>marginal = TRUE</code>, averaged over the random effects. The
+worked example, a Weibull model of the lung cancer data with a random
+institution effect beside its frequentist versions, is section 6 of the
+<a href="survival.html#a-bayesian-weibull-model-with-a-random-institution-effect">survival
+article</a>.</p>
 </div>
 <div class="section level2">
-<h2 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
+<h2 id="what-is-not-supported">What is not supported<a class="anchor" aria-label="anchor" href="#what-is-not-supported"></a>
 </h2>
 <p>The help page <code><a href="../reference/pm_draws.html">?pm_draws</a></code> lists what is and is not
 available for Bayesian fits. In short:</p>
@@ -457,9 +417,9 @@ available for Bayesian fits. In short:</p>
 Bayesian fits. <code><a href="../reference/pm_joint.html">pm_joint()</a></code> gives the posterior region
 through 0, not an F test.</li>
 <li>brms: the families whose mean parameter is the mean of the response,
-the survival families and <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">cox()</a></code> (with survival curves from
-its spline baseline), the ordinal <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">cumulative()</a></code>,
-<code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">sratio()</a></code>, <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">cratio()</a></code> and <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">acat()</a></code>
+the survival families and <code>cox()</code> (with survival curves from
+its spline baseline), the ordinal <code>cumulative()</code>,
+<code>sratio()</code>, <code>cratio()</code> and <code>acat()</code>
 (class probabilities with <code>mean_type = "prob"</code>), and the
 zero-inflated and hurdle families (overall means with
 <code>mean_type = "overall"</code>, also when zi or hu has predictors);
@@ -479,7 +439,7 @@ the Monte Carlo error and the effect of the different priors.</li>
 </ul>
 </div>
 <div class="section level2">
-<h2 id="checks-of-the-numbers">Checks of the numbers<a class="anchor" aria-label="anchor" href="#checks-of-the-numbers"></a>
+<h2 id="how-the-numbers-were-checked">How the numbers were checked<a class="anchor" aria-label="anchor" href="#how-the-numbers-were-checked"></a>
 </h2>
 <p><code>tests/testthat/test-bayes.R</code> checks that the medians, SDs
 and quantiles of the means and pairs equal those of emmeans’ draws of

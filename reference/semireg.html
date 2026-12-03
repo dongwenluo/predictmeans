@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,6 +37,7 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples"><li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
@@ -201,7 +202,7 @@ Its elements:</p>
 constraints) and split, as in <span class="pkg">gamm4</span>, into an unpenalised part, which is added to the fixed effects as
 ordinary terms, and penalised parts, each a block of random effects with one variance. The fixed terms are
 added automatically (terms already written are not doubled), so a smooth by a factor cannot lose its group
-slopes:</p><table class="table table"><tr><td><strong>Written</strong></td><td><strong>Meaning</strong></td><td><strong>Fixed terms added</strong></td></tr><tr><td><code>s(x)</code>, <code>s(x, bs = "cr", k = 12)</code></td><td>one curve</td><td><code>x</code></td></tr><tr><td><code>s(x, by = f)</code></td><td>a curve per level of <code>f</code>, a variance each (<code>id = 1</code>: one shared)</td><td><code>f + f:x</code></td></tr><tr><td><code>s(x, by = z)</code>, <code>z</code> numeric</td><td>varying coefficient \(f(x) z\)</td><td><code>z + z:x</code></td></tr><tr><td><code>s(x, f, bs = "fs")</code></td><td>random curves per level, one variance</td><td>none</td></tr><tr><td><code>(s(x, k = 10) | g)</code></td><td>random curve per level of <code>g</code>: <code>(x | g)</code> (correlated intercepts and slopes) plus a spline deviation per level, one variance</td><td>none</td></tr><tr><td><code>s(x1, x2)</code></td><td>isotropic surface (thin plate)</td><td><code>x1 + x2</code></td></tr><tr><td><code>s(x, bs = "os", k = 10)</code></td><td>O'Sullivan spline with <code>k</code> interior knots (1.x <code>smZ(x, k = 10)</code>); <code>xt = list(knots = , range = )</code> sets the interior knots and the range</td><td><code>x</code></td></tr><tr><td><code>s(x1, x2, bs = "ztps", k = 6)</code></td><td>low-rank thin plate with <code>k</code> knots (1.x <code>smZ(cbind(x1, x2), type = "Ztps", k = 6)</code>); <code>xt = list(knots = )</code> sets the knots (a two-column matrix)</td><td><code>x1 + x2</code></td></tr><tr><td><code>s(x, bs = "user", xt = list(basis = f))</code></td><td>a basis of your own: <code>f(x)</code> (<code>f(x1, x2)</code> for two covariates) returns a matrix with a row per value, whose columns get iid random coefficients with one variance (as a matrix in <code>smoothZ</code>); checked before the fit (see below); <code>xt = list(basis = f, null = "constant")</code> or <code>"none"</code> for a smaller fixed part</td><td><code>x</code> (<code>x1 + x2</code>)</td></tr><tr><td><code>t2(x1, x2)</code>, <code>t2(x1, x2, bs = c("cr", "ps"), k = c(6, 8))</code></td><td>tensor-product surface (covariates on different scales), a variance per penalty; <code>te()</code> is fitted as <code>t2()</code></td><td><code>x1 + x2 + x1:x2</code></td></tr><tr><td><code>s(x, bs = "cs")</code>, <code>"ts"</code></td><td>shrinkage smooths (no unpenalised part)</td><td>none</td></tr><tr><td><code>s(x, f)</code></td><td>common curve + a deviation curve per level of <code>f</code>, one variance for the deviations</td><td><code>x + f + f:x</code></td></tr><tr><td><code>s(x, f1:f2)</code></td><td>the same with the cells of <code>f1:f2</code></td><td><code>x + f1:f2 + f1:f2:x</code></td></tr><tr><td><code>s(x, f1*f2)</code></td><td>common curve + deviation curves for <code>f1</code>, <code>f2</code> and <code>f1:f2</code>, a variance each</td><td><code>x + f1*f2 + f1:x + f2:x + f1:f2:x</code></td></tr><tr><td><code>s(x1, x2, f)</code></td><td>common surface + a deviation surface per level</td><td><code>x1 + x2 + f + f:x1 + f:x2</code></td></tr></table><p>A factor term among the arguments of <code>s()</code> gives this ANOVA-like split (not an mgcv form): the deviation
+slopes:</p><table class="table table"><tr><td><strong>Written</strong></td><td><strong>Meaning</strong></td><td><strong>Fixed terms added</strong></td></tr><tr><td><code>s(x)</code>, <code>s(x, bs = "cr", k = 12)</code></td><td>one curve</td><td><code>x</code></td></tr><tr><td><code>s(x, by = f)</code></td><td>a curve per level of <code>f</code>, a variance each (<code>id = 1</code>: one shared)</td><td><code>f + f:x</code></td></tr><tr><td><code>s(x, by = z)</code>, <code>z</code> numeric</td><td>varying coefficient \(f(x) z\)</td><td><code>z + z:x</code></td></tr><tr><td><code>s(x, f, bs = "fs")</code></td><td>random curves per level, one variance</td><td>none</td></tr><tr><td><code>(s(x, k = 10) | g)</code></td><td>random curve per level of <code>g</code>: <code>(x | g)</code> (correlated intercepts and slopes) plus a spline deviation per level, one variance</td><td>none</td></tr><tr><td><code>s(x1, x2)</code></td><td>isotropic surface (thin plate)</td><td><code>x1 + x2</code></td></tr><tr><td><code>s(x, bs = "os", k = 10)</code></td><td>O'Sullivan spline with <code>k</code> interior knots (1.x <code>smZ(x, k = 10)</code>); <code>xt = list(knots = , range = )</code> sets the interior knots and the range</td><td><code>x</code></td></tr><tr><td><code>s(x1, x2, bs = "ztps", k = 6)</code></td><td>low-rank thin plate with <code>k</code> knots (1.x <code>smZ(cbind(x1, x2), type = "Ztps", k = 6)</code>); <code>xt = list(knots = )</code> sets the knots (a two-column matrix)</td><td><code>x1 + x2</code></td></tr><tr><td><code>s(x, bs = "user", xt = list(basis = f))</code></td><td>a basis of your own: <code>f(x)</code> (<code>f(x1, x2)</code> for two covariates) returns a matrix with a row per value, whose columns get iid random coefficients with one variance (as a matrix in <code>smoothZ</code>); checked before the fit (see below); <code>xt = list(basis = f, null = "constant")</code> or <code>"none"</code> for a smaller fixed part; <code>xt = list(basis = f, penalty = S)</code> for a penalty of your own (see below)</td><td><code>x</code> (<code>x1 + x2</code>); with a penalty, its null space</td></tr><tr><td><code>t2(x1, x2)</code>, <code>t2(x1, x2, bs = c("cr", "ps"), k = c(6, 8))</code></td><td>tensor-product surface (covariates on different scales), a variance per penalty; <code>te()</code> is fitted as <code>t2()</code></td><td><code>x1 + x2 + x1:x2</code></td></tr><tr><td><code>s(x, bs = "cs")</code>, <code>"ts"</code></td><td>shrinkage smooths (no unpenalised part)</td><td>none</td></tr><tr><td><code>s(x, f)</code></td><td>common curve + a deviation curve per level of <code>f</code>, one variance for the deviations</td><td><code>x + f + f:x</code></td></tr><tr><td><code>s(x, f1:f2)</code></td><td>the same with the cells of <code>f1:f2</code></td><td><code>x + f1:f2 + f1:f2:x</code></td></tr><tr><td><code>s(x, f1*f2)</code></td><td>common curve + deviation curves for <code>f1</code>, <code>f2</code> and <code>f1:f2</code>, a variance each</td><td><code>x + f1*f2 + f1:x + f2:x + f1:f2:x</code></td></tr><tr><td><code>s(x1, x2, f)</code></td><td>common surface + a deviation surface per level</td><td><code>x1 + x2 + f + f:x1 + f:x2</code></td></tr></table><p>A factor term among the arguments of <code>s()</code> gives this ANOVA-like split (not an mgcv form): the deviation
 curves of a factor term are random effects with one variance, so <code><a href="varcomp.html">varcomp()</a></code> shows how much the curves differ
 by <code>f1</code>, by <code>f2</code> and by their interaction, and a variance of zero means the curves of that term have the
 same shape (their levels still differ by the fixed terms). The pieces are set up without constraints between them:
@@ -241,6 +242,15 @@ independent columns as observations or more, the basis can contain the fixed par
 the fit is defined, but the fixed intercept and slope are confounded with the smooth (use <code>null = "none"</code>
 when the basis has them). A basis defined only at the data's points (a lookup on a grid) is fitted, and
 <code>semipred(deriv = )</code> says that slopes are not available. Its values are checked again at prediction.</p>
+<p>Without a penalty the basis's coefficients are iid (a ridge penalty, shrinking the curve towards its fixed part).
+<code>xt = list(basis = f, penalty = S)</code> gives them the penalty \(\lambda\beta' S\beta\) instead (\(S\) a
+symmetric positive semi-definite matrix, one row and column per basis column), as <code>mgcv::gam(paraPen = )</code>:
+e.g. a P-spline from any B-spline basis with <code>S = crossprod(diff(diag(k), differences = 2))</code>. The penalty's
+null space (functions it leaves alone: the straight line for second differences, the constant for first, the
+quadratic for third; larger or non-polynomial null spaces stop) is then
+the smooth's fixed part, found from the basis as for the mgcv smooths, so <code>xt$null</code> must be left out or
+<code>"none"</code>. The basis then has no columns removed: a B-spline basis spans the constant, which the penalty's
+null space and the model's intercept share (as <code>s(x, bs = "ps")</code>).</p>
 <p>The penalised-spline examples fitted by <code><a href="https://rdrr.io/pkg/nlme/man/lme.html" class="external-link">nlme::lme</a></code> in Wand's course scripts and in <span class="pkg">HRW</span> (additive
 models, additive mixed models, thin-plate surfaces with given knots, group-specific curves with a contrast curve)
 give the same REML log-likelihood and fitted values with <code>semireg()</code> (<code>tests/testthat/test-semireg-golden.R</code>);
@@ -338,7 +348,7 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span>               data <span class="op">=</span> <span class="va">sp</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fsp</span>, <span class="st">"A"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>t <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">pairs</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   level1 level2   estimate std.error       df  statistic    p.value      p.adj</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     a1     a2 -0.2449559 0.1611056 25.50375 -1.5204680 0.14069551 0.14069551</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     a1     a2 -0.2449559 0.1611056 25.50375 -1.5204680 0.14069552 0.14069552</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2     a1     a3  0.1291968 0.1602868 25.01663  0.8060353 0.42781848 0.42781848</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3     a2     a3  0.3741527 0.1615742 25.78521  2.3156705 0.02879782 0.02879782</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      conf.low  conf.high       lsd p.method</span>
@@ -356,7 +366,7 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span><span class="fu"><a href="varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">fx</span>, test <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                         vcov     SE  2.5 %      97.5 %     LRT   p.value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f1_f2.(Intercept) 0.0000     NA 0.0000          NA  0.0000 1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 191055.2830  0.3757 0.2700000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 191055.5291  0.3757 0.2700000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f1.(Intercept)    0.0532 0.0426 0.0173      0.6851 11.6162 0.0003269</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> s_x.(Intercept)       0.3776 0.2198 0.1559      1.8653  7.1297 0.0037910</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> residual              0.0345 0.0039 0.0280      0.0435      NA        NA</span>
@@ -412,7 +422,7 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 t2(inversion.base.height,inversion.base.temp) (3 blocks jointly)        NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      logLik logLik.without          LRT      p.value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 -1022.055      -1040.213 3.631529e+01 8.392096e-10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -1022.055      -1022.055 2.171419e-10 4.999941e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -1022.055      -1022.055 2.169145e-10 4.999941e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 -1022.055      -1022.438 7.662851e-01 1.906844e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 -1022.055      -1026.259 8.407200e+00 1.868689e-03</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 -1022.055      -1035.339 2.656744e+01 1.640430e-06</span>
@@ -458,10 +468,10 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span>  <span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fw</span>, <span class="st">"district"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>construction.date <span class="op">=</span> <span class="fl">1980</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">means</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      district estimate std.error  df conf.low conf.high estimable group</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     Mokotow 130.9224  3.510868 401 124.0204  137.8244      TRUE    A </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Srodmiescie 138.2199  8.320740 401 121.8621  154.5776      TRUE    A </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3        Wola 118.9151  3.389983 401 112.2507  125.5795      TRUE     B</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    Zoliborz 131.6010  5.959415 401 119.8854  143.3166      TRUE    AB</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     Mokotow 130.9225  3.510809 401 124.0207  137.8244      TRUE    A </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Srodmiescie 138.2202  8.320780 401 121.8624  154.5780      TRUE    A </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3        Wola 118.9150  3.389961 401 112.2507  125.5794      TRUE     B</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    Zoliborz 131.6012  5.959483 401 119.8854  143.3169      TRUE    AB</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

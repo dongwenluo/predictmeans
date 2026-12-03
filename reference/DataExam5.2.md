@@ -57,7 +57,7 @@ reproduces the means and slopes of the book's Table 5.7
 ``` r
 data(DataExam5.2)
 fit <- lm(ht ~ site + sitemean * seedlot, data = DataExam5.2)
-head(predictmeans(fit, "seedlot", plot = FALSE)$mean_table)
+head(predictmeans(fit, "seedlot")$mean_table)
 #> Covariate sitemean is constant within the levels of site: each mean uses the value of each level averaged over.
 #>   seedlot     Mean       SE  Df  LL(95%)  UL(95%)
 #> 1   13877 291.0000 30.20294 114 231.1682 350.8318
@@ -67,7 +67,7 @@ head(predictmeans(fit, "seedlot", plot = FALSE)$mean_table)
 #> 5   13861 538.5000 30.20294 114 478.6682 598.3318
 #> 6   13854 536.5000 30.20294 114 476.6682 596.3318
 # each seedlot averaged over the sites where it was measured
-head(predictmeans(fit, "seedlot", plot = FALSE, weights = "cells")$mean_table)
+head(predictmeans(fit, "seedlot", weights = "cells")$mean_table)
 #> Covariate sitemean is constant within the levels of site: each mean uses the value of each level averaged over.
 #>   seedlot     Mean       SE  Df  LL(95%)  UL(95%)
 #> 1   13877 291.0000 30.20294 114 231.1682 350.8318

@@ -417,6 +417,8 @@ and compiles the model before sampling:
 ``` r
 
 library(brms)
+# cmdstanr compiles where rstan's toolchain does not (e.g. Windows); brms uses rstan otherwise
+if (requireNamespace("cmdstanr", quietly = TRUE)) options(brms.backend = "cmdstanr")
 lung2$censored <- as.integer(lung2$status == 1)
 bw <- brm(time | cens(censored) ~ ecog + sex + age + (1 | inst), data = lung2, family = weibull(),
           chains = 2, iter = 2000, refresh = 0, seed = 1)
@@ -466,9 +468,9 @@ varcomp(bw)
     ##                        vcov posterior.sd        2.5 %    97.5 %
     ## inst.(Intercept) 0.01531895   0.03177885 3.618634e-05 0.1119273
 
-The chains have converged (largest Rhat 1.008). The hazard ratios are
+The chains have converged (largest Rhat 1.003). The hazard ratios are
 close to the frequentist ones (0.68, 0.38, 0.57), with the institution
-variance estimated at 0.013 but anywhere from about 0 to 0.10. The
+variance estimated at 0.015 but anywhere from about 0 to 0.11. The
 survival of a typical institution and the survival of all institutions
 (`marginal = TRUE`, S(t) averaged over the institution effect for each
 draw) differ by only a few days here, as the institutions differ little:
@@ -493,9 +495,11 @@ autoplot(sbm)
 
 ![](survival_files/figure-html/unnamed-chunk-17-1.png)
 
-The article on Bayesian fits has more on these results.
+The [article on Bayesian
+fits](https://dongwenluo.github.io/predictmeans/articles/bayesian.md)
+covers the rest: convergence checks, R², joint regions and limits.
 
-## Checks
+## Checked against SAS
 
 The SAS program `dev/sas/survival.sas` fits the models of sections 1-5
 to the same 226 patients with PROC PHREG and PROC LIFEREG (SAS OnDemand,
@@ -535,7 +539,7 @@ closed-form S(t) by hand, the marginal curves against
 flat-prior Weibull fit against
 [`survreg()`](https://rdrr.io/pkg/survival/man/survreg.html).
 
-## Limits
+## What is not supported
 
 - A Cox mean is relative to the data’s average linear predictor; only
   the differences between means, the log hazard ratios, answer a

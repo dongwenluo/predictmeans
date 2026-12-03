@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,6 +59,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
@@ -134,6 +135,99 @@ own random number stream.</p>
 <span><span class="va">Oats</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">nlme</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/nlme/man/Oats.html" class="external-link">Oats</a></span><span class="op">)</span></span>
 <span><span class="va">Oats</span><span class="op">$</span><span class="va">nitro</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">Oats</span><span class="op">$</span><span class="va">nitro</span><span class="op">)</span></span>
 <span><span class="va">fm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">nitro</span> <span class="op">*</span> <span class="va">Variety</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">Block</span><span class="op">/</span><span class="va">Variety</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">Oats</span><span class="op">)</span></span></code></pre></div>
+<div class="section level2">
+<h2 id="which-to-use">Which to use<a class="anchor" aria-label="anchor" href="#which-to-use"></a>
+</h2>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Model</th>
+<th>Terms, coefficients, pairs, contrasts</th>
+<th>Random effects, nested models</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>
+<code>lm</code>, <code>aov</code>
+</td>
+<td>
+<code><a href="../reference/permmodels.html">permmodels()</a></code> (Freedman–Lane)</td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td><code>glm</code></td>
+<td>
+<code><a href="../reference/permmodels.html">permmodels()</a></code> (Freedman–Lane on the working scale)</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>
+<code>lmer</code>, <code>lme</code>, <code>gls</code>
+</td>
+<td>
+<code><a href="../reference/permmodels.html">permmodels()</a></code> (Freedman–Lane with refits); or the
+Kenward–Roger F test</td>
+<td>
+<code>varcomp(test = TRUE)</code> (<code>lmer</code>);
+<code>test_method = "bootstrap"</code> for small data;
+<code><a href="../reference/permlmer.html">permlmer()</a></code>
+</td>
+</tr>
+<tr class="even">
+<td>
+<code>glmer</code>, <code>glmmTMB</code>
+</td>
+<td>
+<code><a href="../reference/permmodels.html">permmodels()</a></code> (Freedman–Lane on the working scale, with
+refits)</td>
+<td>
+<code>varcomp(test = TRUE)</code>,
+<code>test_method = "bootstrap"</code> for small data;
+<code><a href="../reference/permlmer.html">permlmer()</a></code>: working scale; quantile residuals for 0/1
+responses</td>
+</tr>
+<tr class="odd">
+<td>designed experiments</td>
+<td>
+<code>permmodels(perms = permindex(...))</code> for a randomisation
+test</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>
+<code>lm</code>, <code>glm</code> with unequal variances</td>
+<td>
+<code>permmodels(robust = TRUE)</code> (HC3 statistics, sign
+flips)</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>several responses, same units</td>
+<td>
+<code><a href="../reference/permcombine.html">permcombine()</a></code> of <code><a href="../reference/permmodels.html">permmodels()</a></code> results with
+the same <code>seed</code>
+</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>With large samples and well-behaved residuals the F and t tests
+(with Kenward–Roger df for <code>lmer</code>) agree closely with these,
+at a fraction of the time.</li>
+<li>
+<code><a href="../reference/bootmodels.html">bootmodels()</a></code> simulates from the global null model; it
+is useful as a check for GLMMs and very small samples.</li>
+<li>The choices come from simulation studies of the type I error and
+power of each scheme (in the package sources:
+<code>dev/permutation-plan.md</code> and
+<code>dev/sim-study/</code>).</li>
+</ul>
+</div>
 <div class="section level2">
 <h2 id="how-the-data-are-permuted">How the data are permuted<a class="anchor" aria-label="anchor" href="#how-the-data-are-permuted"></a>
 </h2>
@@ -321,8 +415,13 @@ GLMM):</p>
 <span><span class="co">#&gt;   'seed' makes it reproducible.</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="testing-random-effects-varcomptest-true">Testing random effects: <code>varcomp(test = TRUE)</code><a class="anchor" aria-label="anchor" href="#testing-random-effects-varcomptest-true"></a>
+<h2 id="testing-random-effects">Testing random effects<a class="anchor" aria-label="anchor" href="#testing-random-effects"></a>
 </h2>
+<p>Two routes: a likelihood-ratio test of each variance component in one
+fit, or a permutation test comparing two nested models.</p>
+<div class="section level3">
+<h3 id="one-fit-varcomptest-true">One fit: <code>varcomp(test = TRUE)</code><a class="anchor" aria-label="anchor" href="#one-fit-varcomptest-true"></a>
+</h3>
 <p>The quickest way to ask whether each random effect is needed is
 <code>varcomp(test = TRUE)</code> (<code>lmer</code>,
 <code>glmer</code>, <code>glmmTMB</code> and <code><a href="../reference/semireg.html">semireg()</a></code>
@@ -376,9 +475,9 @@ four cores; glmmTMB fits are slower).</p>
 without it; <code><a href="../reference/permlmer.html">permlmer()</a></code>, below, compares any two nested
 models the user writes.</p>
 </div>
-<div class="section level2">
-<h2 id="testing-random-effects-permlmer">Testing random effects: <code>permlmer()</code><a class="anchor" aria-label="anchor" href="#testing-random-effects-permlmer"></a>
-</h2>
+<div class="section level3">
+<h3 id="two-nested-models-permlmer">Two nested models: <code>permlmer()</code><a class="anchor" aria-label="anchor" href="#two-nested-models-permlmer"></a>
+</h3>
 <p><code><a href="../reference/permlmer.html">permlmer()</a></code> compares two nested mixed models with a
 permutation likelihood-ratio test (Lee and Braun 2012). This is useful
 for random effects, where the usual chi-square reference distribution is
@@ -415,6 +514,7 @@ vary between locations, beyond the variation between broods?</p>
 <p>For an ANOVA table of the fixed terms of an <code>lmer</code> or
 <code>glmer</code> model with permutation p-values, use
 <code><a href="../reference/permmodels.html">permmodels()</a></code> (above).</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="permutations-restricted-by-the-design-permindex">Permutations restricted by the design: <code>permindex()</code><a class="anchor" aria-label="anchor" href="#permutations-restricted-by-the-design-permindex"></a>
@@ -549,99 +649,6 @@ model.</p>
 difference at each of several time points,
 <code>contrastmeans(..., permlist = , adj = "westfall")</code> gives the
 max-statistic (step-down max-|t|) adjustment over the time points.</p>
-</div>
-<div class="section level2">
-<h2 id="which-to-use">Which to use<a class="anchor" aria-label="anchor" href="#which-to-use"></a>
-</h2>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th>Model</th>
-<th>Terms, coefficients, pairs, contrasts</th>
-<th>Random effects, nested models</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td>
-<code>lm</code>, <code>aov</code>
-</td>
-<td>
-<code><a href="../reference/permmodels.html">permmodels()</a></code> (Freedman–Lane)</td>
-<td>—</td>
-</tr>
-<tr class="even">
-<td><code>glm</code></td>
-<td>
-<code><a href="../reference/permmodels.html">permmodels()</a></code> (Freedman–Lane on the working scale)</td>
-<td>—</td>
-</tr>
-<tr class="odd">
-<td>
-<code>lmer</code>, <code>lme</code>, <code>gls</code>
-</td>
-<td>
-<code><a href="../reference/permmodels.html">permmodels()</a></code> (Freedman–Lane with refits); or the
-Kenward–Roger F test</td>
-<td>
-<code>varcomp(test = TRUE)</code> (<code>lmer</code>);
-<code>test_method = "bootstrap"</code> for small data;
-<code><a href="../reference/permlmer.html">permlmer()</a></code>
-</td>
-</tr>
-<tr class="even">
-<td>
-<code>glmer</code>, <code>glmmTMB</code>
-</td>
-<td>
-<code><a href="../reference/permmodels.html">permmodels()</a></code> (Freedman–Lane on the working scale, with
-refits)</td>
-<td>
-<code>varcomp(test = TRUE)</code>,
-<code>test_method = "bootstrap"</code> for small data;
-<code><a href="../reference/permlmer.html">permlmer()</a></code>: working scale; quantile residuals for 0/1
-responses</td>
-</tr>
-<tr class="odd">
-<td>designed experiments</td>
-<td>
-<code>permmodels(perms = permindex(...))</code> for a randomisation
-test</td>
-<td></td>
-</tr>
-<tr class="even">
-<td>
-<code>lm</code>, <code>glm</code> with unequal variances</td>
-<td>
-<code>permmodels(robust = TRUE)</code> (HC3 statistics, sign
-flips)</td>
-<td></td>
-</tr>
-<tr class="odd">
-<td>several responses, same units</td>
-<td>
-<code><a href="../reference/permcombine.html">permcombine()</a></code> of <code><a href="../reference/permmodels.html">permmodels()</a></code> results with
-the same <code>seed</code>
-</td>
-<td></td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li>With large samples and well-behaved residuals the F and t tests
-(with Kenward–Roger df for <code>lmer</code>) agree closely with these,
-at a fraction of the time.</li>
-<li>
-<code><a href="../reference/bootmodels.html">bootmodels()</a></code> simulates from the global null model; it
-is useful as a check for GLMMs and very small samples.</li>
-<li>The choices come from simulation studies of the type I error and
-power of each scheme (in the package sources:
-<code>dev/permutation-plan.md</code> and
-<code>dev/sim-study/</code>).</li>
-</ul>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

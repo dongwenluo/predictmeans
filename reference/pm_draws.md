@@ -18,10 +18,14 @@ own methods: the draws of the coefficients of the mean, named as the
 columns of its design. An MCMCglmm fit keeps no data: give them
 (`predictmeans(fit, ..., data = d)`) or store them once
 (`fit$data <- d`); families gaussian, poisson and categorical (two
-classes), random intercepts; for poisson and categorical the means are
-at `units` (the additive overdispersion) = 0, a typical observation, and
-`bias_adjust = TRUE` averages over `units` and the random effects (the
-mean). For another Bayesian class write a `pm_draws()` method, with
+classes) and ordinal (the `units` variance fixed in the prior; latent
+means on the standard probit scale; class probabilities of an
+observation, on the latent sd sqrt(1 + units), and with
+`bias_adjust = TRUE` also over the random effects), random intercepts
+and `us()` / `idh()` structures; for poisson and categorical the means
+are at `units` (the additive overdispersion) = 0, a typical observation,
+and `bias_adjust = TRUE` averages over `units` and the random effects
+(the mean). For another Bayesian class write a `pm_draws()` method, with
 [`pm_coef()`](https://dongwenluo.github.io/predictmeans/reference/pm_coef.md)
 (the posterior means),
 [`pm_vcov()`](https://dongwenluo.github.io/predictmeans/reference/pm_coef.md)
@@ -149,18 +153,25 @@ A numeric matrix (draws in rows, coefficients in columns), or `NULL`.
   inverse.gaussian, beta, lognormal, weibull, exponential, cox,
   cumulative, the zero-inflated poisson, negbinomial, binomial and beta,
   the hurdle poisson, negbinomial, lognormal and gamma, and sratio,
-  cratio, acat (so no categorical, multinomial, mixture or
-  zero-one-inflated models); ordinal models with a modelled disc or
-  thresholds that are not flexible; multivariate and non-linear
-  formulas; smooths, Gaussian processes, `mo()`, `me()`, `mi()`,
-  category-specific and autocorrelation terms, offsets. A modelled
-  `sigma` or `shape` leaves the means of `mu` as they are, but survival
-  curves and hazard ratios need one shape or sigma for all rows.
+  cratio, acat, categorical (class probabilities as for
+  [`nnet::multinom`](https://rdrr.io/pkg/nnet/man/multinom.html) fits:
+  the class a factor of the means, `mean_type = "prob"`, `"prob_diff"`
+  or `"link"`; random effects at zero, or with `bias_adjust = TRUE`
+  averaged over them for up to 4 classes), and `mixture()` (the overall
+  mean sum_k theta_k E_k by default; with `mean_type = "conditional"`
+  the mean of each component, only for ordered components; fixed mixing
+  proportions), so no zero-one-inflated models; ordinal models with a
+  modelled disc or thresholds that are not flexible; multivariate and
+  non-linear formulas; smooths, Gaussian processes, `mo()`, `me()`,
+  `mi()`, category-specific and autocorrelation terms, offsets. A
+  modelled `sigma` or `shape` leaves the means of `mu` as they are, but
+  survival curves and hazard ratios need one shape or sigma for all
+  rows.
 
 - rstanarm: models other than `stan_glm()`, `stan_glmer()`,
   `stan_lmer()`, `stan_lm()`, `stan_glm.nb()`, `stan_glmer.nb()` and
-  `stan_aov()`. MCMCglmm: other families, several responses, us() /
-  idh() random structures;
+  `stan_aov()`. MCMCglmm: other families, several responses, other
+  random structures than intercepts, us() and idh();
   [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
   of non-gaussian MCMCglmm fits.
 
@@ -202,7 +213,10 @@ own Bayesian fits of the same data (LIFEREG and PHREG with a BAYES
 statement, PROC MCMC with a random institution effect;
 `dev/sas/survival-bayes.sas`): time ratios within 0.5%, hazard ratios
 within 1.1%, survival probabilities and medians of the frailty model
-within 4.5% (different samplers and priors).
+within 4.5% (different samplers and priors). On SAS's own draws (PROC
+MCMC, PHREG), predictmeans' survival formulas reproduce SAS's time
+ratios, hazard ratios, S(t), marginal S(t) and medians to SAS's printed
+digits.
 
 ## References
 
@@ -214,8 +228,8 @@ computation and stochastic systems. *Statistical Science*, 10, 3-41.
 ``` r
 # \donttest{
 if (requireNamespace("rstanarm", quietly = TRUE) && requireNamespace("emmeans", quietly = TRUE)) {
-  fit <- rstanarm::stan_glm(weight ~ group, data = PlantGrowth, chains = 1, iter = 1000, refresh = 0,
-                            seed = 1)
+  fit <- rstanarm::stan_glm(weight ~ group, data = PlantGrowth, chains = 1, iter = 1000,
+                            refresh = 0, seed = 1)
   dim(pm_draws(fit))
   predictmeans(fit, "group", pairwise = TRUE)
 }

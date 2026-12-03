@@ -1,13 +1,17 @@
 # Changelog
 
-## predictmeans 2.0.0
+## predictmeans 2.0.1
 
-predictmeans 2.0.0 is a major release. Defaults changed where
-simulations or the literature showed a more reliable method; each such
-change names the argument that gives the 1.x result. Results are checked
-in the tests against SAS PROC MIXED and Genstat runs, pbkrtest, nlme and
-emmeans. Every removed argument or function stops with its 2.0 spelling,
-the value given filled in; nothing is silently ignored.
+First CRAN release of the 2.x series; 2.0.0 went through CRAN pre-tests
+only and was not published. The notes below cover all changes since
+1.1.1.
+
+predictmeans 2.0 is a major release. Defaults changed where simulations
+or the literature showed a more reliable method; each such change names
+the argument that gives the 1.x result. Results are checked in the tests
+against SAS PROC MIXED and Genstat runs, pbkrtest, nlme and emmeans.
+Every removed argument or function stops with its 2.0 spelling, the
+value given filled in; nothing is silently ignored.
 [`vignette("migrating")`](https://dongwenluo.github.io/predictmeans/articles/migrating.md)
 shows 1.1.1 and 2.0 code side by side.
 
@@ -150,13 +154,25 @@ shows 1.1.1 and 2.0 code side by side.
 
 ### Changes that affect results
 
+- `gam` fits of non-gaussian families (binomial, Poisson, …): means,
+  curves and comparisons now use the covariance corrected for the
+  estimated smoothing parameters, `vcov(fit, unconditional = TRUE)`, as
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  does for
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fits; standard errors are a few percent larger. `vcov = vcov(fit)` or
+  `options(predictmeans.semi_unconditional = FALSE)` gives the earlier
+  ones. Gaussian, [`bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) and
+  multi-predictor (e.g. `gaulss`) fits are unchanged.
+
 - [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md):
   smooths written alike (two `bs = "user"` bases on the same covariates,
   `s(x) + s(x, k = 5)`) were merged into one random-effect block, so the
   fit silently held one smooth; each now has its own block and a tagged
   label (`"s(u,v)[b1]"`, the basis function’s name, else `"s(x)[2]"`),
-  equal to `gam()` with the same bases. `sm_term` picks them by label,
-  block or term as written. The smooth table shows each block’s label.
+  equal to [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) with the
+  same bases. `sm_term` picks them by label, block or term as written.
+  The smooth table shows each block’s label.
 
 - [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   fits user bases with dependent columns or with more columns than
@@ -189,9 +205,10 @@ shows 1.1.1 and 2.0 code side by side.
   and
   [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
   keep the formula’s environment, as
-  [`lm()`](https://rdrr.io/r/stats/lm.html) and `gam()` do: a basis
-  function or knots defined inside the function that made the formula
-  were not found (“object not found”).
+  [`lm()`](https://rdrr.io/r/stats/lm.html) and
+  [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) do: a basis function
+  or knots defined inside the function that made the formula were not
+  found (“object not found”).
 
 - A gaussian
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
@@ -460,7 +477,7 @@ shows 1.1.1 and 2.0 code side by side.
   tests; `mean_type = "prob"` adds the class probabilities at each mean
   and `mean_type = "mean_class"` the expected class, with delta-method
   SEs (over other factors: each cell’s probabilities averaged, as
-  emmeans). Also
+  emmeans; advice `ordinal_cell_average` says so). Also
   [`ordinal::clmm()`](https://rdrr.io/pkg/ordinal/man/clmm.html) fits,
   for a typical subject (random effects at 0), with the inner-outer df
   of GLMMs (z tests rejected 11% of true nulls at 5% with 6 clusters).
@@ -678,6 +695,27 @@ shows 1.1.1 and 2.0 code side by side.
 
 #### Semiparametric models
 
+- [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
+  has a `vcov` argument, as
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  and
+  [`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md):
+  e.g. `vcov = vcov(fit, unconditional = TRUE)` for a `gam` fit,
+  corrected for the estimated smoothing parameters.
+
+- `s(x, bs = "user", xt = list(basis = f, penalty = S))` in
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)/[`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md):
+  a basis from any package with a penalty of your own, e.g. a P-spline
+  from a B-spline basis and a difference penalty (the same fit as
+  [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html)’s `bs = "ps"`).
+  The penalty’s null space (e.g. the straight line) becomes the fixed
+  part. Without `penalty` the coefficients stay iid, as before.
+
+- An expression with an empty index in the formula
+  (e.g. `cbind(...)[, -1]` in a user basis) no longer stops
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  with “argument”a” is missing”.
+
 - Satterthwaite df of gaussian
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   and `lmer` fits with one variance per random term use exact
@@ -778,9 +816,10 @@ shows 1.1.1 and 2.0 code side by side.
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   fits.
 
-- Fits print a short account of the smooth terms (a `te()` term is
-  fitted as [`t2()`](https://paulbuerkner.com/brms/reference/s.html);
-  both are shown, and kept in `attr(tidy(fit), "requested")`);
+- Fits print a short account of the smooth terms (a
+  [`te()`](https://rdrr.io/pkg/mgcv/man/te.html) term is fitted as
+  [`t2()`](https://paulbuerkner.com/brms/reference/s.html); both are
+  shown, and kept in `attr(tidy(fit), "requested")`);
   [`coef()`](https://rdrr.io/r/stats/coef.html),
   [`vcov()`](https://rdrr.io/r/stats/vcov.html),
   [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) and other
@@ -801,6 +840,24 @@ shows 1.1.1 and 2.0 code side by side.
   are drawn as transparent open circles (or, with `dense = "bins"`, as
   shaded bins with the outstanding points on top); the Q-Q plot of many
   residuals keeps every tail point.
+- One look for every plot: one colour set with 3:1 contrast on white
+  (Okabe-Ito colours for groups, ordered so the first five pass),
+  transparent bands and points, a lighter
+  [`theme_bw()`](https://ggplot2.tidyverse.org/reference/ggtheme.html),
+  and the 1.x dashed red reference line, now thicker, on every line of
+  no difference.
+- Bar charts (`autoplot(type = "bar")`) cut confidence and comparison
+  intervals at the bars’ base 0 when all bars of a panel have the same
+  sign; the caption says so, and the means table keeps the full limits.
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) works on
+  every result
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  draws: also Bayesian means,
+  [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md),
+  [`residvariogram()`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md)
+  and
+  [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
+  results.
 
 #### Model checking and advice
 
@@ -954,7 +1011,14 @@ shows 1.1.1 and 2.0 code side by side.
   and marginal survival curves. brms Weibull, log-normal and exponential
   models: time and hazard ratios per draw, and
   [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
-  curves (`marginal = TRUE`: averaged over the random effects).
+  curves (`marginal = TRUE`: averaged over the random effects). brms
+  [`categorical()`](https://paulbuerkner.com/brms/reference/brmsfamily.html):
+  class probabilities as for `multinom` fits (with `bias_adjust = TRUE`,
+  averaged over the random effects);
+  [`mixture()`](https://paulbuerkner.com/brms/reference/mixture.html):
+  the overall mean, and the means of ordered components. MCMCglmm:
+  `us()` and `idh()` random structures, and ordinal fits (class
+  probabilities of an observation).
   [`pm_draws()`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md)
   is the adapter generic for other Bayesian classes. Checked against
   emmeans’ draws, bayestestR, brms,
@@ -992,6 +1056,22 @@ shows 1.1.1 and 2.0 code side by side.
 
 ### Bug fixes
 
+- `gam` fits with several linear predictors (`gaulss`, `gammals`,
+  `twlss`, `ziplss`, `multinom`, `mvn`, …) gave wrong means: the other
+  predictors (scale, shape, zero part) were added in. The means are now
+  those of the first (location) predictor, as `predict.gam()[, 1]`, with
+  a note saying so.
+
+- Response-scale means of `gam` fits with `twlss` and `gammals` (the
+  mean of the response, as `predict(type = "response")`), and of
+  `ziplss` (hurdle Poisson) with `mean_type = "overall"`: the mean p
+  lambda / (1 - exp(-lambda)), with delta-method SEs from both linear
+  predictors, and ratios of these means.
+  `covariatemeans(mean_type = "overall")` gives their curves.
+  `mean_type = "lp2"`, `"lp3"`, … gives the means of another linear
+  predictor (e.g. the standard deviation of `gaulss`, on mgcv’s “logb”
+  scale) on its own scale.
+
 - [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
   of a
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
@@ -1001,6 +1081,25 @@ shows 1.1.1 and 2.0 code side by side.
   are now used, as in
   [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md);
   `average = "response"` stops (not yet available for these fits).
+
+- [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  of a
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  or
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fit ignored `cov_reduce` (covariates were always at their means). It
+  is now used for the fixed and smooth parts alike; with splines the
+  mean at the mean covariate and the average of the curve over the data
+  differ.
+
+- A term whose basis is recomputed from the rows it is given (e.g. a
+  function wrapping `ns()` or
+  [`poly()`](https://rdrr.io/r/stats/poly.html) without
+  [`makepredictcall()`](https://rdrr.io/r/stats/makepredictcall.html))
+  now stops with advice: its means and curves were silently wrong (as is
+  [`predict()`](https://rdrr.io/r/stats/predict.html) for such fits).
+  Spline bases written in the formula (`bs()`, `ns()`, splines2) are
+  checked against [`predict()`](https://rdrr.io/r/stats/predict.html).
 
 - Estimability checks (means, their pairs, empty-cell contrasts, slopes)
   no longer depend on the units of a covariate: with a site mean in
@@ -1117,25 +1216,83 @@ shows 1.1.1 and 2.0 code side by side.
 
 ### Documentation
 
+- Tests now check
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  and
+  [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
+  of [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) fits against
+  [`predict.gam()`](https://rdrr.io/pkg/mgcv/man/predict.gam.html) for
+  the common smooth types (thin-plate, cubic, cyclic, P-, B-, Duchon,
+  adaptive, Gaussian-process, tensor, factor `by`, random-effect and
+  factor smooths), and
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  with shrinkage and cyclic smooths (`bs = "ts"`, `"cc"`, `"cp"`)
+  against [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html). The
+  [`ti()`](https://rdrr.io/pkg/mgcv/man/te.html) error of
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  now says why and points to
+  [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html).
+
+- [`vignette("smooth")`](https://dongwenluo.github.io/predictmeans/articles/smooth.md):
+  which spline to use with which model, and a basis with a penalty of
+  your own.
+
 - The help pages of [`anova()`](https://rdrr.io/r/stats/anova.html) for
   `lmer` and `semireg` fits and of
   [`se_ranef()`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md)
   show their usage (CRAN pre-test: “Rd files without ”).
+
 - New vignettes: “Migrating from predictmeans 1.x”, “Checking the
   model”, “Missing cells and non-estimable means”, “Smooth curves in
   mixed models”, “Permutation and bootstrap tests”, “Link and response
   scale”, “Contrasts, joint tests and slopes”, and “Matching SAS PROC
   MIXED” (the SAS and Genstat reference runs).
+
 - [`vignette("predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/predictmeans.md)
   rewritten, with a table of default df by model class.
+
 - Help pages written with roxygen2;
   [`?advice`](https://dongwenluo.github.io/predictmeans/reference/advice.md)
   lists every advice id.
+
 - A pkgdown website with worked-example articles: an overview, tree
   improvement, and adjusted R² for GLMMs reproducing Piepho (2023).
+
 - [`vignette("predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/predictmeans.md)
   and the README say when to use predictmeans and when emmeans or
   marginaleffects.
+
+- Examples are kept in one place each, with links from elsewhere: the R²
+  vignette is a short start that links to the Piepho (2023) article; the
+  overview article is a short tour with a table of where each task is
+  shown, and its five semiparametric examples moved to a new article
+  “Semiparametric regression: worked examples”.
+
+- Vignettes reordered so each starts with what a reader needs first:
+  [`vignette("predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/predictmeans.md)
+  goes from the example to the comparison with emmeans and
+  marginaleffects (now near the end, and no longer saying Bayesian fits
+  are not handled);
+  [`vignette("resampling")`](https://dongwenluo.github.io/predictmeans/articles/resampling.md)
+  starts with the table of which test to use;
+  [`vignette("missing-cells")`](https://dongwenluo.github.io/predictmeans/articles/missing-cells.md)
+  defines a cell before the first example. Worked examples of contrasts,
+  permutation tests and survival models each have one home
+  ([`vignette("contrasts")`](https://dongwenluo.github.io/predictmeans/articles/contrasts.md),
+  [`vignette("resampling")`](https://dongwenluo.github.io/predictmeans/articles/resampling.md),
+  the survival article); other pages link to it.
+
+- New data sets `yates_missing`, `harvey_lsmeans` and `john_alpha`
+  (copied from agridat, MIT licence, so no new dependency), each
+  analysed in a vignette and checked against a SAS PROC MIXED `DDFM=KR`
+  run:
+  [`vignette("missing-cells")`](https://dongwenluo.github.io/predictmeans/articles/missing-cells.md)
+  has Yates’ NPK trial with 9 missing plots,
+  [`vignette("sas")`](https://dongwenluo.github.io/predictmeans/articles/sas.md)
+  Harvey’s LS-means example, and
+  [`vignette("checking")`](https://dongwenluo.github.io/predictmeans/articles/checking.md)
+  an alpha lattice.
+
 - Article “Other model classes”: mmrm (Satterthwaite and Kenward-Roger
   df, joint tests, the SAS check), betareg, quantile regression through
   emmeans, survreg and coxph, and what stops and why.

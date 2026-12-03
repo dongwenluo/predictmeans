@@ -73,7 +73,7 @@ Dongwen Luo, Siva Ganesh and John Koolaard
   Oats <- as.data.frame(nlme::Oats)
   Oats$nitro <- factor(Oats$nitro)
   fm <- lm(pm_boxcox(yield, 0.5) ~ Block + nitro, data = Oats)
-  predictmeans(fm, "nitro", plot = FALSE)$means
+  predictmeans(fm, "nitro")$means
 #> The response is pm_boxcox(yield, 0.5): the means are also given back-transformed to the original scale (trans = I for the model scale only).
 #>   nitro estimate std.error df conf.low conf.high comparison.low comparison.high
 #> 1     0 15.69863 0.3751289 63 14.94899  16.44826       15.16855        16.22870

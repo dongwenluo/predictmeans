@@ -6,14 +6,11 @@ Code
 
 library(tidyverse)
 library(predictmeans)
-library(HRW)
-library(gridExtra)
 library(car)
 library(DT)
 library(gt)
 library(knitr)
 
-data(copper, package = "predictmeans")
 
 # an HTML table with a CSV download button (choose 'All' entries to download every row)
 DT_df <- function(df){
@@ -34,7 +31,7 @@ DT_df <- function(df){
 }
 ```
 
-## **Motivation**
+## Why predictmeans
 
 - **Mixed-effects models** are needed for split-plot experiments,
   repeated measurements, meta-analysis and many other designs. The
@@ -64,683 +61,32 @@ DT_df <- function(df){
   ([`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md)).
   <https://CRAN.R-project.org/package=predictmeans>
 
-## **Overview**
-
-### **Main Functions Flowchart**
+## The workflow
 
 ![The workflow of predictmeans](figures/workflow.png)
 
 The workflow of predictmeans
 
-## Example 1: split-plot design (Oats data)
-
-The treatments are three oat varieties (Victory, Golden Rain and
-Marvellous) and four rates of nitrogen (0, 0.2, 0.4 and 0.6 cwt per
-acre). Fertiliser can be applied to smaller plots than a variety can be
-sown in, so each of the six blocks was split into three whole plots, and
-each whole plot into four subplots. The varieties were randomized to the
-whole plots within each block, and the nitrogen rates to the subplots
-within each whole plot. The model therefore has two error strata:
-blocks, and whole plots within blocks.
-
-### Data Info
-
-- Structure
-- Plot
-
-Code
-
-``` r
-
-data(Oats, package="nlme")
-Oats$Block <- factor(Oats$Block, levels=unique(Oats$Block), ordered = TRUE)
-Oats <- data.frame(Oats)
-str(Oats)
-```
-
-    ## 'data.frame':    72 obs. of  4 variables:
-    ##  $ Block  : Ord.factor w/ 6 levels "I"<"II"<"III"<..: 1 1 1 1 1 1 1 1 1 1 ...
-    ##  $ Variety: Factor w/ 3 levels "Golden Rain",..: 3 3 3 3 1 1 1 1 2 2 ...
-    ##  $ nitro  : num  0 0.2 0.4 0.6 0 0.2 0.4 0.6 0 0.2 ...
-    ##  $ yield  : num  111 130 157 174 117 114 161 141 105 140 ...
-
-Code
-
-``` r
-
-Oats %>% 
-  ggplot(aes(x=nitro, y=yield, col=Variety))+
-  geom_point(size=2)+
-  geom_line(linewidth=1)+
-  facet_wrap(vars(Block))+
-  theme_bw(9)
-```
-
-![](overview_files/figure-html/unnamed-chunk-4-1.png)
-
-### Modelling
-
-- Model
-- Residual Plot
-- Highlights
-- Test
-
-Code
-
-``` r
-
-Oats$nitro <- factor(Oats$nitro)
-Oats$Whole_plot <- Oats$Variety
-mod <- lmer(yield ~ nitro*Variety+(1|Block/Whole_plot), data=Oats)
-summary(mod, corr=FALSE)
-```
-
-    ## Linear mixed model fit by REML ['lmerMod']
-    ## Formula: yield ~ nitro * Variety + (1 | Block/Whole_plot)
-    ##    Data: Oats
-    ## 
-    ## REML criterion at convergence: 529
-    ## 
-    ## Scaled residuals: 
-    ##      Min       1Q   Median       3Q      Max 
-    ## -1.81301 -0.56145  0.01758  0.63865  1.57034 
-    ## 
-    ## Random effects:
-    ##  Groups           Name        Variance Std.Dev.
-    ##  Whole_plot:Block (Intercept) 106.1    10.30   
-    ##  Block            (Intercept) 214.5    14.65   
-    ##  Residual                     177.1    13.31   
-    ## Number of obs: 72, groups:  Whole_plot:Block, 18; Block, 6
-    ## 
-    ## Fixed effects:
-    ##                            Estimate Std. Error t value
-    ## (Intercept)                 80.0000     9.1070   8.784
-    ## nitro0.2                    18.5000     7.6829   2.408
-    ## nitro0.4                    34.6667     7.6829   4.512
-    ## nitro0.6                    44.8333     7.6829   5.835
-    ## VarietyMarvellous            6.6667     9.7150   0.686
-    ## VarietyVictory              -8.5000     9.7150  -0.875
-    ## nitro0.2:VarietyMarvellous   3.3333    10.8653   0.307
-    ## nitro0.4:VarietyMarvellous  -4.1667    10.8653  -0.383
-    ## nitro0.6:VarietyMarvellous  -4.6667    10.8653  -0.430
-    ## nitro0.2:VarietyVictory     -0.3333    10.8653  -0.031
-    ## nitro0.4:VarietyVictory      4.6667    10.8653   0.430
-    ## nitro0.6:VarietyVictory      2.1667    10.8653   0.199
-
-Code
-
-``` r
-
-residplot(mod, group = "nitro")
-```
-
-![](overview_files/figure-html/unnamed-chunk-6-1.png)
-
-Options of
-[`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md):
-
-- `id = 3` (the default) labels the three most extreme points with their
-  row numbers in the data, so outliers can be found;
-  `interactive = TRUE` shows every point’s row on hover.
-
-- `group = "nitro"` colours the points by nitrogen rate, to show whether
-  the spread differs between groups.
-
-Formal tests of the assumptions, for reference; with small samples they
-have little power, and with large ones they flag departures too small to
-matter, so read them with the plots. `pm_check(mod)` gives a table of
-checks with advice.
-
-Code
-
-``` r
-
-pm_check(mod) |> 
-  DT_df()
-```
-
-### ANOVA and $`R^2`$
-
-- **ANOVA**
-
-Code
-
-``` r
-
-kable(anova(mod))
-```
-
-|               |          F |  Df |    Df.res |   Pr(\>F) |
-|:--------------|-----------:|----:|----------:|----------:|
-| (Intercept)   | 245.137360 |   1 |  4.999855 | 0.0000193 |
-| nitro         |  37.685704 |   3 | 45.000136 | 0.0000000 |
-| Variety       |   1.485341 |   2 | 10.000010 | 0.2723867 |
-| nitro:Variety |   0.302824 |   6 | 45.000136 | 0.9321985 |
-
-- **$`R^2`$**
-
-Code
-
-``` r
-
-R2_model(mod)
-```
-
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##            Total            Fixed           Random Whole_plot:Block 
-    ##           75.81%           37.19%           38.63%           13.87% 
-    ##            Block 
-    ##           24.75%
-
-### Predicted Means
-
-#### Predicted Means for “nitro”
-
-- Mean Table
-- Mean Plot
-- p-value Table & Plot
-
-Code
-
-``` r
-
-predm_out <- predictmeans(mod, "nitro", meandecr=TRUE, adj="BH")
-predm_out
-```
-
-    ## $`Predicted Means`
-    ## nitro
-    ##        0      0.2      0.4      0.6 
-    ##  79.3889  98.8889 114.2222 123.3889 
-    ## 
-    ## $`Standard Error of Means`
-    ## All means have the same SE 
-    ##                    7.17475 
-    ## 
-    ## $`Standard Error of Differences`
-    ##  Max.SED  Min.SED Aveg.SED 
-    ## 4.435752 4.435752 4.435752 
-    ## 
-    ## $LSD
-    ##  Max.LSD  Min.LSD Aveg.LSD 
-    ##  8.93406  8.93406  8.93406 
-    ## attr(,"Significant level")
-    ## [1] 0.05
-    ## attr(,"Degree of freedom")
-    ## [1] 45
-    ## attr(,"Note")
-    ## [1] "These LSDs are not adjusted: 'BH' is a step-wise method and has no critical value for all pairs. Use the adjusted p-values for the comparisons."
-    ## attr(,"equal")
-    ## [1] TRUE
-    ## 
-    ## $`Pairwise p-value`
-    ##          0     0.2     0.4     0.6
-    ## 0   1.0000 -4.3961 -7.8529 -9.9194
-    ## 0.2 0.0001  1.0000 -3.4568 -5.5233
-    ## 0.4 0.0000  0.0014  1.0000 -2.0665
-    ## 0.6 0.0000  0.0000  0.0446  1.0000
-    ## attr(,"Note")
-    ## [1] "The matrix has t-value above the diagonal, p-value (adjusted by 'BH' method) below the diagonal"
-    ## 
-    ## $mean_table
-    ## $mean_table$Table
-    ##   nitro     Mean      SE   Df  LL(95%)  UL(95%) LetterGrp
-    ## 4   0.6 123.3889 7.17475 6.79 106.3163 140.4614      A   
-    ## 3   0.4 114.2222 7.17475 6.79  97.1497 131.2948       B  
-    ## 2   0.2  98.8889 7.17475 6.79  81.8163 115.9614        C 
-    ## 1     0  79.3889 7.17475 6.79  62.3163  96.4614         D
-    ## 
-    ## $mean_table$Note
-    ## [1] "Letter-based representation of pairwise comparisons at significant level '0.05'"
-
-Code
-
-``` r
-
-gt(predm_out$mean_table$Table, 
-   caption = "Means sharing a letter are not significantly different (BH-adjusted p-values, 5% level)")
-```
-
-| nitro | Mean     | SE      | Df   | LL(95%)  | UL(95%)  | LetterGrp |
-|-------|----------|---------|------|----------|----------|-----------|
-| 0.6   | 123.3889 | 7.17475 | 6.79 | 106.3163 | 140.4614 | A         |
-| 0.4   | 114.2222 | 7.17475 | 6.79 | 97.1497  | 131.2948 | B         |
-| 0.2   | 98.8889  | 7.17475 | 6.79 | 81.8163  | 115.9614 | C         |
-| 0     | 79.3889  | 7.17475 | 6.79 | 62.3163  | 96.4614  | D         |
-
-Means sharing a letter are not significantly different (BH-adjusted
-p-values, 5% level) {.table .gt_table quarto-disable-processing="false"
-quarto-bootstrap="false"}
-
-Code
-
-``` r
-
-autoplot(predm_out)
-```
-
-![](overview_files/figure-html/unnamed-chunk-11-1.png)
-
-Code
-
-``` r
-
-autoplot(predm_out, type = "ci", data = TRUE)
-```
-
-![](overview_files/figure-html/unnamed-chunk-11-2.png)
-
-Code
-
-``` r
-
-autoplot(predm_out, type = "bar", interval = "comparison")
-```
-
-![](overview_files/figure-html/unnamed-chunk-11-3.png)
-
-Code
-
-``` r
-
-gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE), 
-   rownames_to_stub=TRUE, 
-   caption = "t values above the diagonal; BH-adjusted p-values below") %>% 
-  cols_width(everything() ~ px(130))
-```
-
-|     | 0     | 0.2     | 0.4     | 0.6     |
-|-----|-------|---------|---------|---------|
-| 0   | 1e+00 | -4.3961 | -7.8529 | -9.9194 |
-| 0.2 | 1e-04 | 1.0000  | -3.4568 | -5.5233 |
-| 0.4 | 0e+00 | 0.0014  | 1.0000  | -2.0665 |
-| 0.6 | 0e+00 | 0.0000  | 0.0446  | 1.0000  |
-
-t values above the diagonal; BH-adjusted p-values below {.table
-.gt_table style="table-layout:fixed;width:0px;"
-quarto-disable-processing="false" quarto-bootstrap="false"}
-
-Code
-
-``` r
-
-PMplot(predm_out$p_valueMatrix)
-```
-
-![](overview_files/figure-html/unnamed-chunk-13-1.png)
-
-#### Predicted Means for “nitro:Variety”
-
-- Mean Table
-- Mean Plot
-- p-value Table & Plot
-
-Code
-
-``` r
-
-predm_out <- predictmeans(mod, "nitro:Variety", meandecr=TRUE, adj="BH")
-predm_out
-```
-
-    ## $`Predicted Means`
-    ##       Variety Golden Rain Marvellous  Victory
-    ## nitro                                        
-    ## 0                 80.0000    86.6667  71.5000
-    ## 0.2               98.5000   108.5000  89.6667
-    ## 0.4              114.6667   117.1667 110.8333
-    ## 0.6              124.8333   126.8333 118.5000
-    ## 
-    ## $`Standard Error of Means`
-    ## All means have the same SE 
-    ##                    9.10701 
-    ## 
-    ## $`Standard Error of Differences`
-    ##  Max.SED  Min.SED Aveg.SED 
-    ## 9.715020 7.682948 9.160819 
-    ## attr(,"For the Same Level of Factor")
-    ##            nitro  Variety
-    ## Aveg.SED 9.71502 7.682948
-    ## Min.SED  9.71502 7.682948
-    ## Max.SED  9.71502 7.682948
-    ## 
-    ## $LSD
-    ##  Max.LSD  Min.LSD Aveg.LSD 
-    ## 19.56705 15.47425 18.45083 
-    ## attr(,"For the Same Level of Factor")
-    ##             nitro  Variety
-    ## Aveg.LSD 19.56705 15.47425
-    ## Min.LSD  19.56705 15.47425
-    ## Max.LSD  19.56705 15.47425
-    ## attr(,"Significant level")
-    ## [1] 0.05
-    ## attr(,"Degree of freedom")
-    ## [1] 45
-    ## attr(,"Note")
-    ## [1] "These LSDs are not adjusted: 'BH' is a step-wise method and has no critical value for all pairs. Use the adjusted p-values for the comparisons. The LSDs differ between pairs (15.47 to 19.57): no single LSD tests every pair; use the p-values, or each pair's LSD (pairs$lsd)."
-    ## attr(,"equal")
-    ## [1] FALSE
-    ## 
-    ## $`Pairwise p-value`
-    ##                 0:Golden Rain 0:Marvellous 0:Victory 0.2:Golden Rain
-    ## 0:Golden Rain          1.0000      -0.6862    0.8749         -2.4079
-    ## 0:Marvellous           0.5867       1.0000    1.5612         -1.2180
-    ## 0:Victory              0.4838       0.2127    1.0000         -2.7792
-    ## 0.2:Golden Rain        0.0430       0.3338    0.0219          1.0000
-    ## 0.2:Marvellous         0.0185       0.0185    0.0025          0.4196
-    ## 0.2:Victory            0.4240       0.8086    0.0449          0.4701
-    ## 0.4:Golden Rain        0.0004       0.0190    0.0007          0.0795
-    ## 0.4:Marvellous         0.0025       0.0015    0.0004          0.1144
-    ## 0.4:Victory            0.0108       0.0409    0.0001          0.3222
-    ## 0.6:Golden Rain        0.0000       0.0023    0.0001          0.0046
-    ## 0.6:Marvellous         0.0004       0.0001    0.0001          0.0185
-    ## 0.6:Victory            0.0023       0.0087    0.0000          0.0910
-    ##                 0.2:Marvellous 0.2:Victory 0.4:Golden Rain 0.4:Marvellous
-    ## 0:Golden Rain          -2.9336     -0.9950         -4.5122        -3.8257
-    ## 0:Marvellous           -2.8418     -0.3088         -2.8821        -3.9698
-    ## 0:Victory              -3.8085     -2.3645         -4.4433        -4.7006
-    ## 0.2:Golden Rain        -1.0293      0.9092         -2.1042        -1.9214
-    ## 0.2:Marvellous          1.0000      1.9386         -0.6348        -1.1280
-    ## 0.2:Victory             0.1136      1.0000         -2.5733        -2.8307
-    ## 0.4:Golden Rain         0.5933      0.0346          1.0000        -0.2573
-    ## 0.4:Marvellous          0.3725      0.0206          0.8367         1.0000
-    ## 0.4:Victory             0.8372      0.0206          0.7530         0.5910
-    ## 0.6:Golden Rain         0.1789      0.0039          0.3024         0.5234
-    ## 0.6:Marvellous          0.0439      0.0025          0.3227         0.3222
-    ## 0.6:Victory             0.4196      0.0024          0.7530         0.8917
-    ##                 0.4:Victory 0.6:Golden Rain 0.6:Marvellous 0.6:Victory
-    ## 0:Golden Rain       -3.1738         -5.8354        -4.8207     -3.9629
-    ## 0:Marvellous        -2.4876         -3.9286        -5.2280     -3.2767
-    ## 0:Victory           -5.1196         -5.4898        -5.6956     -6.1174
-    ## 0.2:Golden Rain     -1.2695         -3.4275        -2.9164     -2.0587
-    ## 0.2:Marvellous      -0.2402         -1.6812        -2.3862     -1.0293
-    ## 0.2:Victory         -2.7550         -3.6198        -3.8257     -3.7529
-    ## 0.4:Golden Rain      0.3946         -1.3233        -1.2524     -0.3946
-    ## 0.4:Marvellous       0.6519         -0.7892        -1.2582     -0.1372
-    ## 0.4:Victory          1.0000         -1.4411        -1.6469     -0.9979
-    ## 0.6:Golden Rain      0.2573          1.0000        -0.2059      0.6519
-    ## 0.6:Marvellous       0.1860          0.8512         1.0000      0.8578
-    ## 0.6:Victory          0.4240          0.5910         0.4862      1.0000
-    ## attr(,"Note")
-    ## [1] "The matrix has t-value above the diagonal, p-value (adjusted by 'BH' method) below the diagonal"
-    ## 
-    ## $mean_table
-    ## $mean_table$Table
-    ##    nitro     Variety     Mean      SE    Df  LL(95%)  UL(95%) LetterGrp
-    ## 11   0.6  Marvellous 126.8333 9.10701 16.08 107.5351 146.1315   A      
-    ## 10   0.6 Golden Rain 124.8333 9.10701 16.08 105.5351 144.1315   AB     
-    ## 12   0.6     Victory 118.5000 9.10701 16.08  99.2018 137.7982   ABC    
-    ## 8    0.4  Marvellous 117.1667 9.10701 16.08  97.8685 136.4649   ABC    
-    ## 7    0.4 Golden Rain 114.6667 9.10701 16.08  95.3685 133.9649   ABC    
-    ## 9    0.4     Victory 110.8333 9.10701 16.08  91.5351 130.1315   ABC    
-    ## 5    0.2  Marvellous 108.5000 9.10701 16.08  89.2018 127.7982    BCD   
-    ## 4    0.2 Golden Rain  98.5000 9.10701 16.08  79.2018 117.7982     CDE  
-    ## 6    0.2     Victory  89.6667 9.10701 16.08  70.3685 108.9649      DEF 
-    ## 2      0  Marvellous  86.6667 9.10701 16.08  67.3685 105.9649       EFG
-    ## 1      0 Golden Rain  80.0000 9.10701 16.08  60.7018  99.2982        FG
-    ## 3      0     Victory  71.5000 9.10701 16.08  52.2018  90.7982         G
-    ## 
-    ## $mean_table$Note
-    ## [1] "Letter-based representation of pairwise comparisons at significant level '0.05'"
-
-Code
-
-``` r
-
-gt(predm_out$mean_table$Table, 
-   caption = "Means sharing a letter are not significantly different (BH-adjusted p-values, 5% level)")
-```
-
-| nitro | Variety     | Mean     | SE      | Df    | LL(95%)  | UL(95%)  | LetterGrp |
-|-------|-------------|----------|---------|-------|----------|----------|-----------|
-| 0.6   | Marvellous  | 126.8333 | 9.10701 | 16.08 | 107.5351 | 146.1315 | A         |
-| 0.6   | Golden Rain | 124.8333 | 9.10701 | 16.08 | 105.5351 | 144.1315 | AB        |
-| 0.6   | Victory     | 118.5000 | 9.10701 | 16.08 | 99.2018  | 137.7982 | ABC       |
-| 0.4   | Marvellous  | 117.1667 | 9.10701 | 16.08 | 97.8685  | 136.4649 | ABC       |
-| 0.4   | Golden Rain | 114.6667 | 9.10701 | 16.08 | 95.3685  | 133.9649 | ABC       |
-| 0.4   | Victory     | 110.8333 | 9.10701 | 16.08 | 91.5351  | 130.1315 | ABC       |
-| 0.2   | Marvellous  | 108.5000 | 9.10701 | 16.08 | 89.2018  | 127.7982 | BCD       |
-| 0.2   | Golden Rain | 98.5000  | 9.10701 | 16.08 | 79.2018  | 117.7982 | CDE       |
-| 0.2   | Victory     | 89.6667  | 9.10701 | 16.08 | 70.3685  | 108.9649 | DEF       |
-| 0     | Marvellous  | 86.6667  | 9.10701 | 16.08 | 67.3685  | 105.9649 | EFG       |
-| 0     | Golden Rain | 80.0000  | 9.10701 | 16.08 | 60.7018  | 99.2982  | FG        |
-| 0     | Victory     | 71.5000  | 9.10701 | 16.08 | 52.2018  | 90.7982  | G         |
-
-Means sharing a letter are not significantly different (BH-adjusted
-p-values, 5% level) {.table .gt_table quarto-disable-processing="false"
-quarto-bootstrap="false"}
-
-Code
-
-``` r
-
-autoplot(predm_out)
-```
-
-![](overview_files/figure-html/unnamed-chunk-15-1.png)
-
-Code
-
-``` r
-
-autoplot(predm_out, type = "ci", data = TRUE)
-```
-
-![](overview_files/figure-html/unnamed-chunk-15-2.png)
-
-Code
-
-``` r
-
-autoplot(predm_out, type = "bar", interval = "comparison")
-```
-
-![](overview_files/figure-html/unnamed-chunk-15-3.png)
-
-Code
-
-``` r
-
-gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE), 
-   rownames_to_stub=TRUE,
-   caption = "t values above the diagonal; BH-adjusted p-values below") %>% 
-  cols_width(everything() ~ px(130))
-```
-
-|  | 0:Golden Rain | 0:Marvellous | 0:Victory | 0.2:Golden Rain | 0.2:Marvellous | 0.2:Victory | 0.4:Golden Rain | 0.4:Marvellous | 0.4:Victory | 0.6:Golden Rain | 0.6:Marvellous | 0.6:Victory |
-|----|----|----|----|----|----|----|----|----|----|----|----|----|
-| 0:Golden Rain | 1.0000 | -0.6862 | 0.8749 | -2.4079 | -2.9336 | -0.9950 | -4.5122 | -3.8257 | -3.1738 | -5.8354 | -4.8207 | -3.9629 |
-| 0:Marvellous | 0.5867 | 1.0000 | 1.5612 | -1.2180 | -2.8418 | -0.3088 | -2.8821 | -3.9698 | -2.4876 | -3.9286 | -5.2280 | -3.2767 |
-| 0:Victory | 0.4838 | 0.2127 | 1.0000 | -2.7792 | -3.8085 | -2.3645 | -4.4433 | -4.7006 | -5.1196 | -5.4898 | -5.6956 | -6.1174 |
-| 0.2:Golden Rain | 0.0430 | 0.3338 | 0.0219 | 1.0000 | -1.0293 | 0.9092 | -2.1042 | -1.9214 | -1.2695 | -3.4275 | -2.9164 | -2.0587 |
-| 0.2:Marvellous | 0.0185 | 0.0185 | 0.0025 | 0.4196 | 1.0000 | 1.9386 | -0.6348 | -1.1280 | -0.2402 | -1.6812 | -2.3862 | -1.0293 |
-| 0.2:Victory | 0.4240 | 0.8086 | 0.0449 | 0.4701 | 0.1136 | 1.0000 | -2.5733 | -2.8307 | -2.7550 | -3.6198 | -3.8257 | -3.7529 |
-| 0.4:Golden Rain | 0.0004 | 0.0190 | 0.0007 | 0.0795 | 0.5933 | 0.0346 | 1.0000 | -0.2573 | 0.3946 | -1.3233 | -1.2524 | -0.3946 |
-| 0.4:Marvellous | 0.0025 | 0.0015 | 0.0004 | 0.1144 | 0.3725 | 0.0206 | 0.8367 | 1.0000 | 0.6519 | -0.7892 | -1.2582 | -0.1372 |
-| 0.4:Victory | 0.0108 | 0.0409 | 0.0001 | 0.3222 | 0.8372 | 0.0206 | 0.7530 | 0.5910 | 1.0000 | -1.4411 | -1.6469 | -0.9979 |
-| 0.6:Golden Rain | 0.0000 | 0.0023 | 0.0001 | 0.0046 | 0.1789 | 0.0039 | 0.3024 | 0.5234 | 0.2573 | 1.0000 | -0.2059 | 0.6519 |
-| 0.6:Marvellous | 0.0004 | 0.0001 | 0.0001 | 0.0185 | 0.0439 | 0.0025 | 0.3227 | 0.3222 | 0.1860 | 0.8512 | 1.0000 | 0.8578 |
-| 0.6:Victory | 0.0023 | 0.0087 | 0.0000 | 0.0910 | 0.4196 | 0.0024 | 0.7530 | 0.8917 | 0.4240 | 0.5910 | 0.4862 | 1.0000 |
-
-t values above the diagonal; BH-adjusted p-values below {.table
-.gt_table style="table-layout:fixed;width:0px;"
-quarto-disable-processing="false" quarto-bootstrap="false"}
-
-Code
-
-``` r
-
-PMplot(predm_out$p_valueMatrix)
-```
-
-![](overview_files/figure-html/unnamed-chunk-17-1.png)
-
-#### Highlights
-
-Options of
-[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md):
-
-- `pairwise = TRUE` compares every pair of means with unadjusted
-  p-values (`adj = "none"`, the default).
-
-- `adj = "BH"` compares the pairs with p-values adjusted by the
-  Benjamini-Hochberg method (false discovery rate); any `adj` other than
-  `"none"` turns the comparisons on. `"tukey"`, `"holm"`, `"bonferroni"`
-  and others are available.
-
-- `meandecr = TRUE` sorts `mean_table` by decreasing mean, `FALSE` by
-  increasing mean.
-
-- Plots are drawn from the result: `autoplot(predm_out)` (means with one
-  LSD bar), `type = "bar"`, `type = "ci"` (each mean with its confidence
-  limits; `data = TRUE` adds the observations) and `type = "pvalue"`.
-  `plot(predm_out)` draws the first.
-
-- The LSD is the least significant difference at the chosen adjustment;
-  when the standard errors of the differences are not all equal it is
-  shown as a range.
-
-### Permutation Test
-
-- For Model Term
-- For Multiple Comparisons
-- For Contrasts
-
-Code
-
-``` r
-
-# permutation tests of the model terms (999 permutations; the seed makes them repeatable)
-permlme <- permmodels(model = mod, nperm = 999, seed = 3581)
-permlme
-```
-
-    ## 
-    ## Coefficients of (fixed) effects:
-    ##                            Estimate Std. Error t value Perm_p_value
-    ## (Intercept)                 80.0000     9.1070  8.7844           NA
-    ## nitro0.2                    18.5000     7.6829  2.4079        0.025
-    ## nitro0.4                    34.6667     7.6829  4.5122        0.001
-    ## nitro0.6                    44.8333     7.6829  5.8354        0.001
-    ## VarietyMarvellous            6.6667     9.7150  0.6862        0.513
-    ## VarietyVictory              -8.5000     9.7150 -0.8749        0.402
-    ## nitro0.2:VarietyMarvellous   3.3333    10.8653  0.3068        0.772
-    ## nitro0.4:VarietyMarvellous  -4.1667    10.8653 -0.3835        0.702
-    ## nitro0.6:VarietyMarvellous  -4.6667    10.8653 -0.4295        0.667
-    ## nitro0.2:VarietyVictory     -0.3333    10.8653 -0.0307        0.972
-    ## nitro0.4:VarietyVictory      4.6667    10.8653  0.4295        0.656
-    ## nitro0.6:VarietyVictory      2.1667    10.8653  0.1994        0.827
-    ## 
-    ## Note: Perm_p_value of t test is obtained using '999' Freedman-Lane permutations. The smallest attainable p-value is 1/(999 + 1) = 0.001.
-    ## 
-    ## ANOVA:
-    ## Type I F tests (Freedman-Lane permutations; the model refitted to each permuted data set)
-    ##               Df F value Perm_p_value
-    ## nitro          3 37.6857        0.001
-    ## Variety        2  1.4853        0.265
-    ## nitro:Variety  6  0.3028        0.938
-    ## 
-    ## Note: Perm_p_value of F test is obtained using '999' Freedman-Lane permutations. The smallest attainable p-value is 1/(999 + 1) = 0.001.
-
-Code
-
-``` r
-
-# permutation p-values for the pairwise comparisons of nitrogen within each variety
-predictmeans(model = mod, modelterm = "nitro:Variety", atvar = "Variety", adj = "BH", permlist = permlme)
-```
-
-    ## $`Predicted Means`
-    ##       Variety Golden Rain Marvellous  Victory
-    ## nitro                                        
-    ## 0                 80.0000    86.6667  71.5000
-    ## 0.2               98.5000   108.5000  89.6667
-    ## 0.4              114.6667   117.1667 110.8333
-    ## 0.6              124.8333   126.8333 118.5000
-    ## 
-    ## $`Standard Error of Means`
-    ## All means have the same SE 
-    ##                    9.10701 
-    ## 
-    ## $`Standard Error of Differences`
-    ##  Max.SED  Min.SED Aveg.SED 
-    ## 9.715020 7.682948 9.160819 
-    ## attr(,"For the Same Level of Factor")
-    ##            nitro  Variety
-    ## Aveg.SED 9.71502 7.682948
-    ## Min.SED  9.71502 7.682948
-    ## Max.SED  9.71502 7.682948
-    ## 
-    ## $`Approximated LSD`
-    ##  Max.LSD  Min.LSD Aveg.LSD 
-    ## 19.43004 15.36590 18.32164 
-    ## attr(,"For the Same Level of Factor")
-    ##             nitro Variety
-    ## Aveg.LSD 19.43004 15.3659
-    ## Min.LSD  19.43004 15.3659
-    ## Max.LSD  19.43004 15.3659
-    ## attr(,"Note")
-    ## [1] "This is a approximate LSD (i.e. 2*SED) at 0.05 level."
-    ## 
-    ## $`Pairwise '999' times permuted p-value (adjusted by 'BH' method)`
-    ## [1] "For variable 'nitro' at each level of 'Variety'"
-    ## 
-    ## $`Golden Rain`
-    ##     0     0.2   0.4   0.6 Group
-    ## 0   1                     A    
-    ## 0.2 0.042 1                B   
-    ## 0.4 0.003 0.048 1           C  
-    ## 0.6 0.003 0.008 0.198 1     C  
-    ## 
-    ## $Marvellous
-    ##     0     0.2    0.4   0.6 Group
-    ## 0   1                      A    
-    ## 0.2 0.018 1                 B   
-    ## 0.4 0.003 0.269  1          BC  
-    ## 0.6 0.003 0.0345 0.269 1     C  
-    ## 
-    ## $Victory
-    ##     0     0.2   0.4   0.6 Group
-    ## 0   1                     A    
-    ## 0.2 0.024 1                B   
-    ## 0.4 0.002 0.015 1           C  
-    ## 0.6 0.002 0.002 0.315 1     C  
-    ## 
-    ## $mean_table
-    ## $mean_table$Table
-    ##        Variety nitro     Mean      SE Df  LL(95%)  UL(95%) LetterGrp
-    ## 1  Golden Rain     0  80.0000 9.10701 NA  60.7019  99.2981       A  
-    ## 4  Golden Rain   0.2  98.5000 9.10701 NA  79.2019 117.7981        B 
-    ## 7  Golden Rain   0.4 114.6667 9.10701 NA  95.3686 133.9647         C
-    ## 10 Golden Rain   0.6 124.8333 9.10701 NA 105.5353 144.1314         C
-    ## 2   Marvellous     0  86.6667 9.10701 NA  67.3686 105.9647       A  
-    ## 5   Marvellous   0.2 108.5000 9.10701 NA  89.2019 127.7981        B 
-    ## 8   Marvellous   0.4 117.1667 9.10701 NA  97.8686 136.4647        BC
-    ## 11  Marvellous   0.6 126.8333 9.10701 NA 107.5353 146.1314         C
-    ## 3      Victory     0  71.5000 9.10701 NA  52.2019  90.7981       A  
-    ## 6      Victory   0.2  89.6667 9.10701 NA  70.3686 108.9647        B 
-    ## 9      Victory   0.4 110.8333 9.10701 NA  91.5353 130.1314         C
-    ## 12     Victory   0.6 118.5000 9.10701 NA  99.2019 137.7981         C
-    ## 
-    ## $mean_table$Note
-    ## [1] "Letter-based representation of pairwise comparisons at significant level '0.05' at each level of Variety"
-
-Code
-
-``` r
-
-# permutation p-values for two contrasts of the 12 nitro:Variety means
-cm <- rbind(c(-1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-            c(0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0))
-contrastmeans(model=mod, modelterm="nitro:Variety", ctrmatrix=cm, permlist=permlme)
-```
-
-    ## Contrasts of 'nitro:Variety' (95% limits; p.adj: none; 999 permutations)
-    ##    contrast estimate std.error df statistic p.value p.adj conf.low conf.high
-    ##  contrast 1    -8.50     9.715 NA   -0.8749   0.403 0.403   -28.92     11.92
-    ##  contrast 2   -45.67     9.715 NA   -4.7006   0.001 0.001   -66.30    -25.03
-
-## Example 2: repeated measurements (ATP data)
+## Where each task is shown
+
+Each task has one worked home; this page links to it rather than
+repeating it.
+
+| Task | Where |
+|----|----|
+| A split-plot mixed model: means, LSDs, letters, plots (Oats) | [Getting started](https://dongwenluo.github.io/predictmeans/articles/predictmeans.md) |
+| Residual plots and [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md) | [Checking the model](https://dongwenluo.github.io/predictmeans/articles/checking.md) |
+| Contrasts, joint tests, slopes | [Contrasts](https://dongwenluo.github.io/predictmeans/articles/contrasts.md) |
+| Permutation tests of terms, pairs and contrasts | [Permutation and bootstrap tests](https://dongwenluo.github.io/predictmeans/articles/resampling.md) |
+| Means on the response scale (GLM, GLMM, transformed responses) | [Link and response scale](https://dongwenluo.github.io/predictmeans/articles/response-scale.md) |
+| Empty cells and non-estimable means | [Missing cells](https://dongwenluo.github.io/predictmeans/articles/missing-cells.md) |
+| Smooth curves and surfaces with [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) | [Smooth curves](https://dongwenluo.github.io/predictmeans/articles/smooth.md) and [semiparametric worked examples](https://dongwenluo.github.io/predictmeans/articles/semireg-examples.md) |
+| Adjusted R² for mixed models | [Adjusted R² for GLMMs](https://dongwenluo.github.io/predictmeans/articles/R2-GLMM.md) |
+
+The two examples below are not covered elsewhere: repeated measurements
+over time, and a GLM with a covariate.
+
+## Example 1: repeated measurements (ATP data)
 
 The ATP data come from an experiment on the effect of preserving liquids
 on the enzyme content of dog hearts. Twenty-three hearts were assigned
@@ -782,7 +128,7 @@ ATP %>%
   facet_wrap(vars(heart))
 ```
 
-![](overview_files/figure-html/unnamed-chunk-22-1.png)
+![](overview_files/figure-html/unnamed-chunk-4-1.png)
 
 Code
 
@@ -795,7 +141,7 @@ ATP %>%
   facet_grid(vars(A), vars(B))
 ```
 
-![](overview_files/figure-html/unnamed-chunk-23-1.png)
+![](overview_files/figure-html/unnamed-chunk-5-1.png)
 
 ### Modelling
 
@@ -877,7 +223,7 @@ Code
 residplot(mod, group = "A")
 ```
 
-![](overview_files/figure-html/unnamed-chunk-25-1.png)
+![](overview_files/figure-html/unnamed-chunk-7-1.png)
 
 Code
 
@@ -1149,7 +495,7 @@ Code
 autoplot(predm_out, x="time")
 ```
 
-![](overview_files/figure-html/unnamed-chunk-30-1.png)
+![](overview_files/figure-html/unnamed-chunk-12-1.png)
 
 Code
 
@@ -1158,7 +504,7 @@ Code
 autoplot(predm_out, type = "ci", data = TRUE, panel =NULL)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-30-2.png)
+![](overview_files/figure-html/unnamed-chunk-12-2.png)
 
 Code
 
@@ -1167,7 +513,7 @@ Code
 autoplot(predm_out, type = "bar", x="time", interval = "comparison")
 ```
 
-![](overview_files/figure-html/unnamed-chunk-30-3.png)
+![](overview_files/figure-html/unnamed-chunk-12-3.png)
 
 The pairwise comparisons within each time, one row per pair (`by` is the
 time; `p.adj` is BH-adjusted within each time):
@@ -1407,7 +753,7 @@ Code
 autoplot(predm_out, x="time")
 ```
 
-![](overview_files/figure-html/unnamed-chunk-33-1.png)
+![](overview_files/figure-html/unnamed-chunk-15-1.png)
 
 Code
 
@@ -1416,7 +762,7 @@ Code
 autoplot(predm_out, type = "ci", data = TRUE)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-33-2.png)
+![](overview_files/figure-html/unnamed-chunk-15-2.png)
 
 Code
 
@@ -1425,7 +771,7 @@ Code
 autoplot(predm_out, type = "bar", x="time", interval = "comparison")
 ```
 
-![](overview_files/figure-html/unnamed-chunk-33-3.png)
+![](overview_files/figure-html/unnamed-chunk-15-3.png)
 
 The pairwise comparisons within each time, one row per pair (`by` is the
 time; `p.adj` is BH-adjusted within each time):
@@ -1748,7 +1094,7 @@ Code
 autoplot(predm_out, x="time", panel="A")
 ```
 
-![](overview_files/figure-html/unnamed-chunk-36-1.png)
+![](overview_files/figure-html/unnamed-chunk-18-1.png)
 
 Code
 
@@ -1757,7 +1103,7 @@ Code
 autoplot(predm_out, type = "ci", data = TRUE)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-36-2.png)
+![](overview_files/figure-html/unnamed-chunk-18-2.png)
 
 The pairwise comparisons within each time, one row per pair (`by` is the
 time; `p.adj` is BH-adjusted within each time):
@@ -1779,9 +1125,9 @@ Code
 PMplot(predm_out$p_valueMatrix)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-38-1.png)
+![](overview_files/figure-html/unnamed-chunk-20-1.png)
 
-#### Highlights
+#### Notes
 
 Options of
 [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md):
@@ -1800,7 +1146,7 @@ Options of
   transformed in the model formula, such as `log(y)` or `sqrt(y)`, and
   for any GLM, the back-transformation is found automatically.
 
-## Example 3: a GLM with a covariate (Drug data)
+## Example 2: a GLM with a covariate (Drug data)
 
 The effectiveness of three analgesic drugs was compared with that of a
 standard drug, morphine (Finney, *Probit Analysis*, 3rd edition, 1971,
@@ -1907,7 +1253,7 @@ Code
 residplot(mod) 
 ```
 
-![](overview_files/figure-html/unnamed-chunk-43-1.png)
+![](overview_files/figure-html/unnamed-chunk-25-1.png)
 
 ### ANOVA
 
@@ -1978,7 +1324,7 @@ Code
 autoplot(covariate_out)
 ```
 
-![](overview_files/figure-html/unnamed-chunk-47-1.png)
+![](overview_files/figure-html/unnamed-chunk-29-1.png)
 
 Code
 
@@ -1988,7 +1334,7 @@ Code
 autoplot(covariate_out, panel = character(0))
 ```
 
-![](overview_files/figure-html/unnamed-chunk-47-2.png)
+![](overview_files/figure-html/unnamed-chunk-29-2.png)
 
 Code
 
@@ -1998,9 +1344,9 @@ Code
 autoplot(covariate_out, scale = "model", panel = character(0), interval = "none")
 ```
 
-![](overview_files/figure-html/unnamed-chunk-47-3.png)
+![](overview_files/figure-html/unnamed-chunk-29-3.png)
 
-### Highlights
+### Notes
 
 Options of
 [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md):
@@ -2023,1048 +1369,7 @@ Options of
 HTML table with a CSV download button; choose ‘All’ entries to download
 every row.
 
-## Example 4: semiparametric regression with groups (WarsawApts data)
-
-`WarsawApts` (package HRW) is a subset of the data set `apartments` in
-the package PBImisc: the prices of apartments sold in Warsaw, Poland,
-from 2007 to 2009, with their construction dates and districts.
-
-### Data Info
-
-- Structure
-- Plot
-
-Code
-
-``` r
-
-data(WarsawApts, package="HRW")
-WarsawApts$district <- factor(WarsawApts$district)
-names(WarsawApts)[c(6)] <- c("apartment.price")
-str(WarsawApts)
-```
-
-    ## 'data.frame':    409 obs. of  6 variables:
-    ##  $ surface          : num  20 27 28 28 30 32 32 36 36 37 ...
-    ##  $ district         : Factor w/ 4 levels "Mokotow","Srodmiescie",..: 2 3 1 1 2 1 2 3 3 1 ...
-    ##  $ n.rooms          : int  1 1 1 2 1 2 1 2 2 2 ...
-    ##  $ floor            : int  7 1 1 4 1 3 7 6 5 7 ...
-    ##  $ construction.date: int  1970 1962 1950 1968 1952 2007 1961 1965 1968 1972 ...
-    ##  $ apartment.price  : num  95.2 117.4 114.3 114.3 93.8 ...
-
-Code
-
-``` r
-
-ggplot(WarsawApts, aes(x=construction.date, y=apartment.price, color=district))+
-  geom_point(size=1.6)+
-  theme_bw(15)
-```
-
-![](overview_files/figure-html/unnamed-chunk-49-1.png)
-
-### Smooth without Group
-
-- Model
-- Residual Plot
-
-Code
-
-``` r
-
-# an O'Sullivan spline with 25 interior knots for the non-linear relationship;
-# its straight line (construction.date) is added to the fixed effects
-mod1 <- semireg(apartment.price ~ s(construction.date, bs = "os", k = 25),
-                data = WarsawApts)
-```
-
-Code
-
-``` r
-
-residplot(mod1$semer)  
-```
-
-![](overview_files/figure-html/unnamed-chunk-51-1.png)
-
-### ANOVA, Smooth Tests and $`R^2`$
-
-- **ANOVA**
-
-Code
-
-``` r
-
-kable(anova(mod1$semer))
-```
-
-|                   |         F |  Df |  Df.res |   Pr(\>F) |
-|:------------------|----------:|----:|--------:|----------:|
-| (Intercept)       | 0.0427881 |   1 | 149.228 | 0.8364068 |
-| construction.date | 1.4569482 |   1 | 149.742 | 0.2293196 |
-
-- **Tests of the smooth terms**
-
-Code
-
-``` r
-
-kable(anova(mod1)$smooth)
-```
-
-| term | variance | logLik | logLik.without | LRT | p.value | test |
-|:---|---:|---:|---:|---:|---:|:---|
-| s_construction_date | 2098.633 | -1772.452 | -1844.882 | 144.859 | 1e-04 | exact restricted LRT (10000 simulations) |
-
-- **$`R^2`$**
-
-Code
-
-``` r
-
-R2_model(mod1$semer)
-```
-
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##               Total               Fixed              Random s_construction_date 
-    ##              86.14%               0.03%              86.11%              86.11%
-
-### Prediction
-
-- Predict Table
-- Predict Plot
-
-Code
-
-``` r
-
-pred_out1 <- semipred(mod1, covariate="construction.date")
-DT_df(pred_out1$pred_df %>% 
-        mutate_if(is.numeric, round, digits = 4))
-```
-
-Code
-
-``` r
-
-autoplot(pred_out1)
-```
-
-![](overview_files/figure-html/unnamed-chunk-56-1.png)
-
-### Smooth with Group
-
-- Model
-- Residual Plot
-
-Code
-
-``` r
-
-# a curve per district, each with its own smoothing variance; district and the
-# district slopes (district + district:construction.date) are added automatically
-mod2 <- semireg(apartment.price ~ s(construction.date, by = district, bs = "os", k = 10),
-                data = WarsawApts)
-```
-
-Code
-
-``` r
-
-residplot(mod2$semer, group="district")  
-```
-
-![](overview_files/figure-html/unnamed-chunk-58-1.png)
-
-### ANOVA, Smooth Tests and $`R^2`$
-
-- **ANOVA**
-
-Code
-
-``` r
-
-kable(anova(mod2$semer))
-```
-
-|                            |        F |  Df |   Df.res |   Pr(\>F) |
-|:---------------------------|---------:|----:|---------:|----------:|
-| (Intercept)                | 3.387549 |   1 | 15.38809 | 0.0850560 |
-| district                   | 1.548635 |   3 | 19.12871 | 0.2343749 |
-| district:construction.date | 1.219447 |   4 | 26.47655 | 0.3261956 |
-
-- **Tests of the smooth terms**
-
-Code
-
-``` r
-
-kable(anova(mod2)$smooth)
-```
-
-| term | variance | logLik | logLik.without | LRT | p.value | test |
-|:---|---:|---:|---:|---:|---:|:---|
-| s_construction_date_districtMokotow | 893.678898 | -1751.525 | -1800.940 | 98.829583 | 0.0000000 | 0.5 chi2(0) + 0.5 chi2(1) |
-| s_construction_date_districtSrodmiescie | 1612.747676 | -1751.525 | -1761.894 | 20.737475 | 0.0000026 | 0.5 chi2(0) + 0.5 chi2(1) |
-| s_construction_date_districtWola | 8.240899 | -1751.525 | -1752.495 | 1.939841 | 0.0818429 | 0.5 chi2(0) + 0.5 chi2(1) |
-| s_construction_date_districtZoliborz | 51.291075 | -1751.525 | -1760.028 | 17.004627 | 0.0000186 | 0.5 chi2(0) + 0.5 chi2(1) |
-| s(construction.date):district (4 blocks jointly) | NA | -1751.525 | -1812.510 | 121.968606 | 0.0000000 | binomial mixture of chi2(0..4) |
-
-- **$`R^2`$**
-
-Code
-
-``` r
-
-R2_model(mod2$semer)
-```
-
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##                                   Total                                   Fixed 
-    ##                                  89.98%                                   0.69% 
-    ##                                  Random     s_construction_date_districtMokotow 
-    ##                                  89.29%                                  31.79% 
-    ## s_construction_date_districtSrodmiescie        s_construction_date_districtWola 
-    ##                                  55.41%                                   0.27% 
-    ##    s_construction_date_districtZoliborz 
-    ##                                   1.81%
-
-### Prediction with Group
-
-- Predict Table
-- Predict Plot
-- Contrast Table
-- Contrast Plot
-
-Code
-
-``` r
-
-pred_out2_1 <- semipred(mod2, "district", "construction.date")
-DT_df(pred_out2_1$pred_df %>% 
-        mutate_if(is.numeric, round, digits = 4))
-```
-
-Code
-
-``` r
-
-autoplot(pred_out2_1)
-```
-
-![](overview_files/figure-html/unnamed-chunk-63-1.png)
-
-Code
-
-``` r
-
-# all districts in one panel
-autoplot(pred_out2_1, panel = character(0), data = FALSE)
-```
-
-![](overview_files/figure-html/unnamed-chunk-63-2.png)
-
-The difference between the districts Mokotow and Srodmiescie along the
-construction date, with its 95% confidence band (`significant` marks the
-dates where the band excludes zero):
-
-Code
-
-``` r
-
-pred_out2_2 <- semipred(mod2, "district", "construction.date", contr=c('Mokotow', 'Srodmiescie'))
-as.data.frame(pred_out2_2, what = "pairs") %>% 
-  mutate(across(where(is.numeric), ~ round(.x, 4))) %>% 
-  DT_df()
-```
-
-Code
-
-``` r
-
-autoplot(pred_out2_2)
-```
-
-![](overview_files/figure-html/unnamed-chunk-65-1.png)
-
-## Example 5: semiparametric regression with several covariates (Caschool data)
-
-The `Caschool` data are a cross-section of 420 Californian school
-districts in 1998-1999: county, grade span of the district, percentage
-of pupils qualifying for CalWORKs (income assistance), computers per
-student, average district income and average mathematics score.
-
-### Data Info
-
-- Structure
-- Summary
-
-Code
-
-``` r
-
-data(Caschool, package="predictmeans")
-Caschool <- Caschool %>% 
-  select(county, grspan, calwpct, compstu, avginc, mathscr) %>% 
-  mutate(log.avginc = log(Caschool$avginc))
-str(Caschool)
-```
-
-    ## 'data.frame':    420 obs. of  7 variables:
-    ##  $ county    : Factor w/ 45 levels "Alameda","Butte",..: 1 2 2 2 2 6 29 11 6 25 ...
-    ##  $ grspan    : Factor w/ 2 levels "KK-06","KK-08": 2 2 2 2 2 2 2 2 2 1 ...
-    ##  $ calwpct   : num  0.51 15.42 55.03 36.48 33.11 ...
-    ##  $ compstu   : num  0.344 0.421 0.109 0.35 0.128 ...
-    ##  $ avginc    : num  22.69 9.82 8.98 8.98 9.08 ...
-    ##  $ mathscr   : num  690 662 651 644 640 ...
-    ##  $ log.avginc: num  3.12 2.28 2.19 2.19 2.21 ...
-
-Code
-
-``` r
-
-summary(Caschool)
-```
-
-    ##          county      grspan       calwpct          compstu       
-    ##  Sonoma     : 29   KK-06: 61   Min.   : 0.000   Min.   :0.00000  
-    ##  Kern       : 27   KK-08:359   1st Qu.: 4.395   1st Qu.:0.09377  
-    ##  Los Angeles: 27               Median :10.520   Median :0.12546  
-    ##  Tulare     : 24               Mean   :13.246   Mean   :0.13593  
-    ##  San Diego  : 21               3rd Qu.:18.981   3rd Qu.:0.16447  
-    ##  Santa Clara: 20               Max.   :78.994   Max.   :0.42083  
-    ##  (Other)    :272                                                 
-    ##      avginc          mathscr        log.avginc   
-    ##  Min.   : 5.335   Min.   :605.4   Min.   :1.674  
-    ##  1st Qu.:10.639   1st Qu.:639.4   1st Qu.:2.365  
-    ##  Median :13.728   Median :652.4   Median :2.619  
-    ##  Mean   :15.317   Mean   :653.3   Mean   :2.645  
-    ##  3rd Qu.:17.629   3rd Qu.:665.8   3rd Qu.:2.870  
-    ##  Max.   :55.328   Max.   :709.5   Max.   :4.013  
-    ## 
-
-### Smooth Modelling
-
-- Model
-- Residual Plot
-
-Code
-
-``` r
-
-mod <- semireg_tmb(mathscr ~ s(calwpct, bs = "os", k = 12) + s(log.avginc, bs = "os", k = 5) +
-                     s(compstu, bs = "os", k = 12) + (1 | county) + (1 | grspan),
-                   data = Caschool)
-```
-
-Code
-
-``` r
-
-residplot(mod$semer)  
-```
-
-![](overview_files/figure-html/unnamed-chunk-69-1.png)
-
-### ANOVA and $`R^2`$
-
-- **ANOVA**
-
-Code
-
-``` r
-
-kable(Anova(mod$semer))
-```
-
-|            |     Chisq |  Df | Pr(\>Chisq) |
-|:-----------|----------:|----:|------------:|
-| calwpct    | 35.005795 |   1 |   0.0000000 |
-| log.avginc | 90.020820 |   1 |   0.0000000 |
-| compstu    |  1.896853 |   1 |   0.1684309 |
-
-- **$`R^2`$**
-
-Code
-
-``` r
-
-R2_model(mod$semer)
-```
-
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##        Total        Fixed       Random       county       grspan    s_calwpct 
-    ##       72.60%       50.87%       21.73%        8.90%        0.03%        9.12% 
-    ## s_log_avginc    s_compstu 
-    ##        2.97%        0.72%
-
-### Prediction
-
-- calwpct
-- log.avginc
-- compstu
-- Joint Plot
-
-Code
-
-``` r
-
-pred_out1 <- semipred(mod, covariate = "calwpct")
-DT_df(pred_out1$pred_df %>% 
-        mutate_if(is.numeric, round, digits = 4))
-```
-
-Code
-
-``` r
-
-autoplot(pred_out1)
-```
-
-![](overview_files/figure-html/unnamed-chunk-72-2.png)
-
-Code
-
-``` r
-
-pred_out2 <- semipred(mod, covariate = "log.avginc")
-DT_df(pred_out2$pred_df %>% 
-        mutate_if(is.numeric, round, digits = 4))
-```
-
-Code
-
-``` r
-
-autoplot(pred_out2)
-```
-
-![](overview_files/figure-html/unnamed-chunk-73-2.png)
-
-Code
-
-``` r
-
-pred_out3 <- semipred(mod, covariate = "compstu")
-DT_df(pred_out3$pred_df %>% 
-        mutate_if(is.numeric, round, digits = 4))
-```
-
-Code
-
-``` r
-
-autoplot(pred_out3)
-```
-
-![](overview_files/figure-html/unnamed-chunk-74-2.png)
-
-Code
-
-``` r
-
-gridExtra::grid.arrange(autoplot(pred_out1), autoplot(pred_out2), autoplot(pred_out3), nrow = 1)
-```
-
-![](overview_files/figure-html/unnamed-chunk-75-1.png)
-
-## Example 6: semiparametric regression with a binary response (indonRespir data)
-
-The Indonesian Children’s Health Study followed a cohort of 275 children
-for respiratory infections. The data are longitudinal: each child was
-examined between one and six times. The curves below are the probability
-of infection for a typical child (random effect zero); the pink ticks
-mark the ages of the children without (bottom) and with (top) an
-infection.
-
-### Data Info
-
-- Structure
-- Summary
-
-Code
-
-``` r
-
-data(indonRespir, package="HRW")
-indonRespir[, c(1,5)] <- lapply(indonRespir[, c(1,5)], factor)
-indonRespir$sex <- indonRespir$female
-levels(indonRespir$sex) <- c("male", "female")
-str(indonRespir)
-```
-
-    ## 'data.frame':    1200 obs. of  13 variables:
-    ##  $ idnum      : Factor w/ 275 levels "1","2","3","4",..: 1 1 1 1 1 1 2 2 2 2 ...
-    ##  $ respirInfec: int  0 0 0 0 1 0 0 0 0 0 ...
-    ##  $ age        : num  5.58 5.83 6.08 6.33 6.58 ...
-    ##  $ vitAdefic  : int  0 0 0 0 0 0 0 0 0 0 ...
-    ##  $ female     : Factor w/ 2 levels "0","1": 1 1 1 1 1 1 2 2 2 2 ...
-    ##  $ height     : int  -3 -3 -2 -2 -2 -3 2 0 -1 -2 ...
-    ##  $ stunted    : int  0 0 0 0 0 0 0 0 0 0 ...
-    ##  $ visit2     : int  0 1 0 0 0 0 0 1 0 0 ...
-    ##  $ visit3     : int  0 0 1 0 0 0 0 0 1 0 ...
-    ##  $ visit4     : int  0 0 0 1 0 0 0 0 0 1 ...
-    ##  $ visit5     : int  0 0 0 0 1 0 0 0 0 0 ...
-    ##  $ visit6     : int  0 0 0 0 0 1 0 0 0 0 ...
-    ##  $ sex        : Factor w/ 2 levels "male","female": 1 1 1 1 1 1 2 2 2 2 ...
-
-Code
-
-``` r
-
-summary(indonRespir)
-```
-
-    ##      idnum       respirInfec           age           vitAdefic       female 
-    ##  1      :   6   Min.   :0.00000   Min.   :0.3333   Min.   :0.00000   0:708  
-    ##  2      :   6   1st Qu.:0.00000   1st Qu.:1.7500   1st Qu.:0.00000   1:492  
-    ##  3      :   6   Median :0.00000   Median :3.2500   Median :0.00000          
-    ##  5      :   6   Mean   :0.08917   Mean   :3.2669   Mean   :0.04583          
-    ##  10     :   6   3rd Qu.:0.00000   3rd Qu.:4.5833   3rd Qu.:0.00000          
-    ##  11     :   6   Max.   :1.00000   Max.   :7.1667   Max.   :1.00000          
-    ##  (Other):1164                                                               
-    ##      height            stunted           visit2           visit3      
-    ##  Min.   :-23.0000   Min.   :0.0000   Min.   :0.0000   Min.   :0.0000  
-    ##  1st Qu.: -3.0000   1st Qu.:0.0000   1st Qu.:0.0000   1st Qu.:0.0000  
-    ##  Median :  1.0000   Median :0.0000   Median :0.0000   Median :0.0000  
-    ##  Mean   :  0.9058   Mean   :0.1233   Mean   :0.1783   Mean   :0.1475  
-    ##  3rd Qu.:  4.0000   3rd Qu.:0.0000   3rd Qu.:0.0000   3rd Qu.:0.0000  
-    ##  Max.   : 25.0000   Max.   :1.0000   Max.   :1.0000   Max.   :1.0000  
-    ##                                                                       
-    ##      visit4           visit5           visit6           sex     
-    ##  Min.   :0.0000   Min.   :0.0000   Min.   :0.0000   male  :708  
-    ##  1st Qu.:0.0000   1st Qu.:0.0000   1st Qu.:0.0000   female:492  
-    ##  Median :0.0000   Median :0.0000   Median :0.0000               
-    ##  Mean   :0.1525   Mean   :0.1625   Mean   :0.1675               
-    ##  3rd Qu.:0.0000   3rd Qu.:0.0000   3rd Qu.:0.0000               
-    ##  Max.   :1.0000   Max.   :1.0000   Max.   :1.0000               
-    ## 
-
-### Smooth without Group
-
-- Model
-- Residual Plot
-
-Code
-
-``` r
-
-mod1 <- semireg_tmb(respirInfec ~ s(age, bs = "os", k = 25) + vitAdefic + sex + height + stunted +
-                      visit2 + visit3 + visit4 + visit5 + visit6 + (1 | idnum),
-                    family = binomial, data = indonRespir)
-```
-
-Code
-
-``` r
-
-residplot(mod1$semer)  
-```
-
-![](overview_files/figure-html/unnamed-chunk-79-1.png)
-
-### ANOVA and $`R^2`$
-
-- **ANOVA**
-
-Code
-
-``` r
-
-kable(car::Anova(mod1$semer))
-```
-
-|           |      Chisq |  Df | Pr(\>Chisq) |
-|:----------|-----------:|----:|------------:|
-| vitAdefic |  1.7004525 |   1 |   0.1922288 |
-| sex       |  3.6344237 |   1 |   0.0565962 |
-| height    |  1.4758603 |   1 |   0.2244233 |
-| stunted   |  0.9708859 |   1 |   0.3244593 |
-| visit2    |  7.8007540 |   1 |   0.0052224 |
-| visit3    |  2.2953732 |   1 |   0.1297600 |
-| visit4    |  7.6881957 |   1 |   0.0055583 |
-| visit5    |  2.0926505 |   1 |   0.1480091 |
-| visit6    |  0.0000633 |   1 |   0.9936497 |
-| age       | 15.5045938 |   1 |   0.0000823 |
-
-- **$`R^2`$**
-
-Code
-
-``` r
-
-R2_model(mod1$semer)
-```
-
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##  Total  Fixed Random  idnum  s_age 
-    ## 33.80% 17.33% 16.47% 13.99%  2.48% 
-    ## 
-    ## Advice:
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
-
-### Prediction
-
-- Predict Table
-- Predict Plot
-
-Code
-
-``` r
-
-pred_out1 <- semipred(mod1, covariate = "age")
-DT_df(pred_out1$pred_df %>% 
-        mutate_if(is.numeric, round, digits = 4))
-```
-
-Code
-
-``` r
-
-autoplot(pred_out1, data = FALSE) +
-  geom_rug(data = subset(indonRespir, respirInfec==0), sides = "b", col="deeppink")+
-  geom_rug(data = subset(indonRespir, respirInfec==1), sides = "t", col="deeppink")+
-  coord_cartesian(ylim = c(0, 0.18))
-```
-
-![](overview_files/figure-html/unnamed-chunk-83-1.png)
-
-### Smooth with Group
-
-- Model
-- Residual Plot
-
-Code
-
-``` r
-
-# a curve of age for each sex (sex and sex:age are added to the fixed effects)
-mod2 <- semireg_tmb(respirInfec ~ s(age, by = sex, bs = "os", k = 25) + vitAdefic + height + stunted +
-                      visit2 + visit3 + visit4 + visit5 + visit6 + (1 | idnum),
-                    family = binomial, data = indonRespir)
-```
-
-Code
-
-``` r
-
-residplot(mod2$semer)  
-```
-
-![](overview_files/figure-html/unnamed-chunk-85-1.png)
-
-### ANOVA and $`R^2`$
-
-- **ANOVA**
-
-Code
-
-``` r
-
-kable(Anova(mod2$semer))
-```
-
-|           |      Chisq |  Df | Pr(\>Chisq) |
-|:----------|-----------:|----:|------------:|
-| vitAdefic |  1.5282678 |   1 |   0.2163726 |
-| height    |  1.6518437 |   1 |   0.1987082 |
-| stunted   |  0.9757535 |   1 |   0.3232495 |
-| visit2    |  7.5616474 |   1 |   0.0059623 |
-| visit3    |  1.9898132 |   1 |   0.1583604 |
-| visit4    |  7.0981395 |   1 |   0.0077164 |
-| visit5    |  2.7020790 |   1 |   0.1002175 |
-| visit6    |  0.0332517 |   1 |   0.8553077 |
-| sex       |  0.8920972 |   1 |   0.3449096 |
-| sex:age   | 20.0324865 |   2 |   0.0000447 |
-
-- **$`R^2`$**
-
-Code
-
-``` r
-
-R2_model(mod2$semer)
-```
-
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##           Total           Fixed          Random           idnum   s_age_sexmale 
-    ##          33.67%          16.27%          17.40%          14.70%           2.70% 
-    ## s_age_sexfemale 
-    ##           0.00% 
-    ## 
-    ## Advice:
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
-
-### Prediction with Group
-
-- Predict Table
-- Predict Plot
-- Contrast Table
-- Contrast Plot
-
-Code
-
-``` r
-
-pred_out2_1 <- semipred(mod2, "sex", "age")
-DT_df(pred_out2_1$pred_df %>% 
-        mutate_if(is.numeric, round, digits = 4))
-```
-
-Code
-
-``` r
-
-autoplot(pred_out2_1, data = FALSE) +
-  geom_rug(data = subset(indonRespir, respirInfec==0), sides = "b", col="deeppink") +
-  geom_rug(data = subset(indonRespir, respirInfec==1), sides = "t", col="deeppink")+
-  coord_cartesian(ylim = c(0, 0.24))
-```
-
-![](overview_files/figure-html/unnamed-chunk-89-1.png)
-
-The difference in the probability of infection between boys and girls
-along age, with its 95% confidence band:
-
-Code
-
-``` r
-
-pred_out2_2 <- semipred(mod2, "sex", "age", contr=c('male', 'female'))
-as.data.frame(pred_out2_2, what = "pairs") %>% 
-  mutate(across(where(is.numeric), ~ round(.x, 4))) %>% 
-  DT_df()
-```
-
-Code
-
-``` r
-
-autoplot(pred_out2_2)
-```
-
-![](overview_files/figure-html/unnamed-chunk-91-1.png)
-
-## Example 7: semiparametric regression with a negative binomial response (ragweed data)
-
-The `ragweed` data (package HRW) give daily ragweed pollen counts and
-weather measurements for 334 days in Kalamazoo, Michigan, USA, over four
-years. The counts are overdispersed, so a negative binomial model is
-used.
-
-### Data Info
-
-- Structure
-- Summary
-
-Code
-
-``` r
-
-data(ragweed, package="HRW")
-ragweed$year <- factor(ragweed$year)
-str(ragweed)
-```
-
-    ## 'data.frame':    334 obs. of  7 variables:
-    ##  $ pollenCount        : int  7 7 2 5 4 0 0 0 13 62 ...
-    ##  $ year               : Factor w/ 4 levels "1991","1992",..: 1 1 1 1 1 1 1 1 1 1 ...
-    ##  $ dayInSeason        : int  1 2 3 4 5 6 7 8 9 10 ...
-    ##  $ temperature        : num  72.4 67.1 68.5 73.4 80.5 ...
-    ##  $ temperatureResidual: num  0.649 -4.796 -3.521 1.207 8.14 ...
-    ##  $ rain               : int  1 0 1 1 1 1 1 1 1 1 ...
-    ##  $ windSpeed          : num  10.4 9.4 8.2 11.8 7.2 7.8 5.4 10.2 5.3 8.8 ...
-
-Code
-
-``` r
-
-summary(ragweed)
-```
-
-    ##   pollenCount       year     dayInSeason     temperature    temperatureResidual
-    ##  Min.   :  0.00   1991:92   Min.   : 1.00   Min.   :37.31   Min.   :-13.98210  
-    ##  1st Qu.:  1.00   1992:81   1st Qu.:22.00   1st Qu.:55.47   1st Qu.: -4.31318  
-    ##  Median :  9.00   1993:87   Median :43.50   Median :64.66   Median : -0.05665  
-    ##  Mean   : 44.45   1994:74   Mean   :43.29   Mean   :63.29   Mean   :  0.01246  
-    ##  3rd Qu.: 56.00             3rd Qu.:64.00   3rd Qu.:71.89   3rd Qu.:  4.16160  
-    ##  Max.   :440.00             Max.   :92.00   Max.   :84.33   Max.   : 16.43900  
-    ##       rain          windSpeed     
-    ##  Min.   :0.0000   Min.   : 0.000  
-    ##  1st Qu.:1.0000   1st Qu.: 6.850  
-    ##  Median :1.0000   Median : 9.200  
-    ##  Mean   :0.8982   Mean   : 8.865  
-    ##  3rd Qu.:1.0000   3rd Qu.:10.800  
-    ##  Max.   :1.0000   Max.   :17.800
-
-### Smooth Modelling
-
-- Model
-- Residual Plot
-
-Code
-
-``` r
-
-# a seasonal curve for each year (with year and year:dayInSeason as fixed terms),
-# and curves in temperature and wind speed
-mod <- semireg_tmb(pollenCount ~ rain + s(dayInSeason, by = year, bs = "os") +
-                     s(temperatureResidual, bs = "os") + s(windSpeed, bs = "os"),
-                   family = nbinom1, data = ragweed)
-```
-
-Code
-
-``` r
-
-residplot(mod$semer)  
-```
-
-![](overview_files/figure-html/unnamed-chunk-95-1.png)
-
-### ANOVA and $`R^2`$
-
-- **ANOVA**
-
-Code
-
-``` r
-
-kable(car::Anova(mod$semer))
-```
-
-|                     |    Chisq |  Df | Pr(\>Chisq) |
-|:--------------------|---------:|----:|------------:|
-| rain                | 29.05128 |   1 |     1.0e-07 |
-| year                | 25.70815 |   3 |     1.1e-05 |
-| temperatureResidual | 72.10172 |   1 |     0.0e+00 |
-| windSpeed           | 76.13483 |   1 |     0.0e+00 |
-| year:dayInSeason    | 45.61101 |   4 |     0.0e+00 |
-
-- **$`R^2`$**
-
-Code
-
-``` r
-
-R2_model(mod$semer)
-```
-
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##                  Total                  Fixed                 Random 
-    ##                 60.26%                 16.37%                 43.89% 
-    ## s_dayInSeason_year1991 s_dayInSeason_year1992 s_dayInSeason_year1993 
-    ##                 13.61%                 11.43%                 12.32% 
-    ## s_dayInSeason_year1994  s_temperatureResidual            s_windSpeed 
-    ##                  6.53%                  0.00%                  0.00% 
-    ## 
-    ## Advice:
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
-
-### Prediction by Day in Season
-
-- Predict Table
-- Predict Plot
-
-Code
-
-``` r
-
-pred_out1_1 <- semipred(mod, "year", "dayInSeason")   # other covariates at their means
-DT_df(pred_out1_1$pred_df %>% 
-        mutate_if(is.numeric, round, digits = 4))
-```
-
-Code
-
-``` r
-
-autoplot(pred_out1_1, data = FALSE)
-```
-
-![](overview_files/figure-html/unnamed-chunk-99-1.png)
-
-## Example 8: semiparametric regression with a spatial surface (copper data)
-
-The `copper` data give the copper grade of ore samples with the X, Y and
-Z coordinates of each sampling point in a mining area. The model has a
-curve in depth and a surface over the plane, on the log scale; the
-predictions are back-transformed with `trans = exp` (medians on the
-grade scale).
-
-### Data Info
-
-- Structure
-- Summary
-- Data
-
-Code
-
-``` r
-
-str(copper)
-```
-
-    ## 'data.frame':    439 obs. of  4 variables:
-    ##  $ xcoord: int  220 220 220 220 220 220 220 220 220 270 ...
-    ##  $ ycoord: int  625 625 625 625 625 625 625 625 625 625 ...
-    ##  $ zcoord: int  122 117 112 107 102 97 92 87 82 122 ...
-    ##  $ grade : num  1.34 0.98 1.29 1.18 1.1 0.46 1.18 0.96 1.27 0.64 ...
-
-Code
-
-``` r
-
-summary(copper)
-```
-
-    ##      xcoord          ycoord          zcoord          grade      
-    ##  Min.   : 65.0   Min.   :220.0   Min.   : 77.0   Min.   :0.370  
-    ##  1st Qu.:365.0   1st Qu.:320.0   1st Qu.: 87.0   1st Qu.:0.740  
-    ##  Median :465.0   Median :425.0   Median :102.0   Median :0.970  
-    ##  Mean   :469.5   Mean   :427.8   Mean   :100.4   Mean   :1.058  
-    ##  3rd Qu.:610.0   3rd Qu.:525.0   3rd Qu.:112.0   3rd Qu.:1.245  
-    ##  Max.   :665.0   Max.   :625.0   Max.   :122.0   Max.   :3.200
-
-Code
-
-``` r
-
-DT_df(copper)
-```
-
-### Modelling
-
-- Model
-- Residual Plot
-
-Code
-
-``` r
-
-# an O'Sullivan spline in depth, a thin-plate surface over the plane (their linear
-# terms are added to the fixed effects), and the pairwise interactions of the coordinates
-mod <- semireg(log(grade) ~ s(zcoord, bs = "os") + s(xcoord, ycoord, bs = "ztps", k = 6) +
-                 xcoord:ycoord + xcoord:zcoord + ycoord:zcoord,
-               data = copper)
-```
-
-Code
-
-``` r
-
-residplot(mod$semer)  
-```
-
-![](overview_files/figure-html/unnamed-chunk-104-1.png)
-
-### ANOVA, Smooth Tests and $`R^2`$
-
-- **ANOVA**
-
-Code
-
-``` r
-
-kable(anova(mod$semer))
-```
-
-|               |          F |  Df |    Df.res |   Pr(\>F) |
-|:--------------|-----------:|----:|----------:|----------:|
-| (Intercept)   |  0.8534314 |   1 |  14.25096 | 0.3709616 |
-| zcoord        | 26.5094686 |   1 | 417.28577 | 0.0000004 |
-| xcoord        |  0.0247375 |   1 |  13.95960 | 0.8772752 |
-| ycoord        |  1.4111370 |   1 |  14.17006 | 0.2543982 |
-| xcoord:ycoord |  0.2820408 |   1 |  15.46128 | 0.6029130 |
-| xcoord:zcoord |  3.9173411 |   1 | 416.02554 | 0.0484493 |
-| ycoord:zcoord | 25.9679209 |   1 | 413.16877 | 0.0000005 |
-
-- **Tests of the smooth terms**
-
-Code
-
-``` r
-
-kable(anova(mod)$smooth)
-```
-
-| term | variance | logLik | logLik.without | LRT | p.value | test |
-|:---|---:|---:|---:|---:|---:|:---|
-| s_zcoord | 0.0789849 | -159.2031 | -199.6525 | 80.89885 | 0 | 0.5 chi2(0) + 0.5 chi2(1) |
-| s_xcoord_ycoord | 1.7857080 | -159.2031 | -207.6783 | 96.95054 | 0 | 0.5 chi2(0) + 0.5 chi2(1) |
-
-- **$`R^2`$**
-
-Code
-
-``` r
-
-R2_model(mod$semer)
-```
-
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##           Total           Fixed          Random s_xcoord_ycoord        s_zcoord 
-    ##          79.20%        -135.63%         214.83%         196.83%          18.00%
-
-### Semiparametric prediction
-
-- Z Table
-- Z Plot
-- X, Y Table
-- X, Y 2D Plot
-- X, Y 3D Plot
-
-Code
-
-``` r
-
-pred_out1 <- semipred(mod, covariate="zcoord", trans=exp)
-DT_df(pred_out1$pred_df %>% 
-        mutate_if(is.numeric, round, digits = 4))
-```
-
-Code
-
-``` r
-
-autoplot(pred_out1)
-```
-
-![](overview_files/figure-html/unnamed-chunk-109-1.png)
-
-Code
-
-``` r
-
-pred_out2 <- semipred(mod, covariate = c("xcoord", "ycoord"), trans = exp)
-DT_df(pred_out2$pred_df %>% 
-        mutate_if(is.numeric, round, digits = 4))
-```
-
-Code
-
-``` r
-
-autoplot(pred_out2)
-```
-
-![](overview_files/figure-html/unnamed-chunk-111-1.png)
-
-Code
-
-``` r
-
-# the same surface in 3-D (plotly; drag to rotate)
-autoplot(pred_out2, type = "3d", data = FALSE)
-```
-
-## **References**
+## References
 
 - Benjamini, Y., and Hochberg, Y. (1995). Controlling the false
   discovery rate: a practical and powerful approach to multiple testing.

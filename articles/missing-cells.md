@@ -46,6 +46,89 @@ In short:
 library(predictmeans)
 ```
 
+## What counts as a cell
+
+A cell is a combination of the factors of one interaction term. In
+`y ~ date/farm + date*trt` the cells are date × farm and date ×
+treatment; farm and treatment do not interact. Suppose treatment B has
+no data on farm F2 at date d2:
+
+``` r
+
+set.seed(11)
+dft <- expand.grid(rep = 1:3, trt = factor(c("A", "B")), farm = factor(c("F1", "F2")),
+                   date = factor(c("d1", "d2")))
+dft <- dft[!(dft$date == "d2" & dft$farm == "F2" & dft$trt == "B"), ]
+dft$y <- 5 + as.integer(dft$farm) * as.integer(dft$date) + 0.5 * (dft$trt == "B") +
+  rnorm(nrow(dft), 0, 0.3)
+fd <- lm(y ~ date/farm + date*trt, data = dft)
+predictmeans(fd, "date:trt")$means[, c("date", "trt", "estimate", "n")]
+#>   date trt estimate n
+#> 1   d1   A 6.491091 6
+#> 2   d1   B 6.835039 6
+#> 3   d2   A 7.756290 6
+#> 4   d2   B 8.618384 3
+```
+
+Every date × farm and every date × treatment cell has data, and the
+model says the treatment effect is the same on both farms, so the mean
+of B at d2 over both farms can be estimated: no empty cell, no warning.
+(An average over farm F1 only would make B look worse than A just
+because F1 is the poorer farm.) With a farm × treatment interaction in
+the model (`date/farm*trt`) the same combination is an empty cell, and
+the rule of the next section applies.
+
+## Missing plots without an empty cell
+
+Real trials lose plots. In Yates’ 2³ NPK potato trial
+(`data(yates_missing)`, from the agridat package), 9 of the 80 plots are
+missing, but every n × p × k combination still has data, so there is no
+empty cell: all means are estimable, nothing is averaged over a subset,
+and no warning is given. The missing plots only make the design
+unbalanced, so the means have different standard errors and the
+Kenward–Roger df differ from pair to pair:
+
+``` r
+
+data(yates_missing)
+ym <- yates_missing
+with(ym[!is.na(ym$y), ], table(n, p, k))
+#> , , k = 0
+#> 
+#>    p
+#> n    0  1
+#>   0  8  9
+#>   1  9 10
+#> 
+#> , , k = 1
+#> 
+#>    p
+#> n    0  1
+#>   0  8  9
+#>   1  9  9
+fy <- lmer(y ~ n * p * k + (1 | block), data = ym)
+pm_np <- predictmeans(fy, "n:p", pairwise = TRUE)
+pm_np$means[, c("n", "p", "estimate", "std.error", "df", "n")]
+#>    n p estimate std.error       df n.1
+#> 1 16 0 3.179596 0.1711402 34.60857  16
+#> 2 18 1 2.979014 0.1638002 30.99225  18
+#> 3 18 0 3.323840 0.1638246 30.97986  18
+#> 4 19 1 3.183937 0.1607008 29.49587  19
+pm_np$pairs[, c("level1", "level2", "estimate", "std.error", "df", "p.value")]
+#>   level1 level2     estimate std.error       df    p.value
+#> 1    0:0    0:1  0.200582471 0.1982042 54.45540 0.31601404
+#> 2    0:0    1:0 -0.144243179 0.1974750 54.09403 0.46827452
+#> 3    0:1    1:0 -0.344825650 0.1923619 54.51820 0.07858773
+#> 4    0:0    1:1 -0.004340693 0.1960976 54.57129 0.98242071
+#> 5    0:1    1:1 -0.204923164 0.1895423 54.28522 0.28441126
+#> 6    1:0    1:1  0.139902486 0.1895726 54.31343 0.46369790
+```
+
+These are the values of SAS PROC MIXED with `DDFM=KR`
+(`dev/sas/pm-reference-agridat.sas`, checked in
+`tests/testthat/test-sas-agridat.R`). Losing plots is a cause for care
+only when a whole cell goes, as below.
+
 ## An empty cell
 
 Suppose the plots of Victory at the highest nitrogen level were lost in
@@ -183,7 +266,7 @@ interval (its pairs are on common cells), letters from the p-values with
 ggplot2::autoplot(pm_n2, interval = "comparison")
 ```
 
-![](missing-cells_files/figure-html/unnamed-chunk-8-1.png)
+![](missing-cells_files/figure-html/unnamed-chunk-10-1.png)
 
 Other comparisons that stay within the observed cells are sound too,
 e.g. nitrogen levels within each variety:
@@ -218,38 +301,6 @@ contrastmeans(fm, "N:Variety", ctrmatrix = cm)[[1]]
 #> attr(,"Note")
 #> [1] "The p-value is adjusted by 'none' method, if p-value = 0 means p-value < 0.0001."
 ```
-
-## What counts as a cell
-
-A cell is a combination of the factors of one interaction term. In
-`y ~ date/farm + date*trt` the cells are date × farm and date ×
-treatment; farm and treatment do not interact. Suppose treatment B has
-no data on farm F2 at date d2:
-
-``` r
-
-set.seed(11)
-dft <- expand.grid(rep = 1:3, trt = factor(c("A", "B")), farm = factor(c("F1", "F2")),
-                   date = factor(c("d1", "d2")))
-dft <- dft[!(dft$date == "d2" & dft$farm == "F2" & dft$trt == "B"), ]
-dft$y <- 5 + as.integer(dft$farm) * as.integer(dft$date) + 0.5 * (dft$trt == "B") +
-  rnorm(nrow(dft), 0, 0.3)
-fd <- lm(y ~ date/farm + date*trt, data = dft)
-predictmeans(fd, "date:trt")$means[, c("date", "trt", "estimate", "n")]
-#>   date trt estimate n
-#> 1   d1   A 6.491091 6
-#> 2   d1   B 6.835039 6
-#> 3   d2   A 7.756290 6
-#> 4   d2   B 8.618384 3
-```
-
-Every date × farm and every date × treatment cell has data, and the
-model says the treatment effect is the same on both farms, so the mean
-of B at d2 over both farms can be estimated: no empty cell, no warning.
-(An average over farm F1 only would make B look worse than A just
-because F1 is the poorer farm.) With a farm × treatment interaction in
-the model (`date/farm*trt`) the same combination is an empty cell, and
-the rule of the first section applies.
 
 ## Confounded factors
 

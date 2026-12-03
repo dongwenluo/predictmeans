@@ -235,7 +235,7 @@ its group slopes:
 | `s(x1, x2)` | isotropic surface (thin plate) | `x1 + x2` |
 | `s(x, bs = "os", k = 10)` | O'Sullivan spline with `k` interior knots (1.x `smZ(x, k = 10)`); `xt = list(knots = , range = )` sets the interior knots and the range | `x` |
 | `s(x1, x2, bs = "ztps", k = 6)` | low-rank thin plate with `k` knots (1.x `smZ(cbind(x1, x2), type = "Ztps", k = 6)`); `xt = list(knots = )` sets the knots (a two-column matrix) | `x1 + x2` |
-| `s(x, bs = "user", xt = list(basis = f))` | a basis of your own: `f(x)` (`f(x1, x2)` for two covariates) returns a matrix with a row per value, whose columns get iid random coefficients with one variance (as a matrix in `smoothZ`); checked before the fit (see below); `xt = list(basis = f, null = "constant")` or `"none"` for a smaller fixed part | `x` (`x1 + x2`) |
+| `s(x, bs = "user", xt = list(basis = f))` | a basis of your own: `f(x)` (`f(x1, x2)` for two covariates) returns a matrix with a row per value, whose columns get iid random coefficients with one variance (as a matrix in `smoothZ`); checked before the fit (see below); `xt = list(basis = f, null = "constant")` or `"none"` for a smaller fixed part; `xt = list(basis = f, penalty = S)` for a penalty of your own (see below) | `x` (`x1 + x2`); with a penalty, its null space |
 | `t2(x1, x2)`, `t2(x1, x2, bs = c("cr", "ps"), k = c(6, 8))` | tensor-product surface (covariates on different scales), a variance per penalty; `te()` is fitted as `t2()` | `x1 + x2 + x1:x2` |
 | `s(x, bs = "cs")`, `"ts"` | shrinkage smooths (no unpenalised part) | none |
 | `s(x, f)` | common curve + a deviation curve per level of `f`, one variance for the deviations | `x + f + f:x` |
@@ -318,6 +318,21 @@ with the smooth (use `null = "none"` when the basis has them). A basis
 defined only at the data's points (a lookup on a grid) is fitted, and
 `semipred(deriv = )` says that slopes are not available. Its values are
 checked again at prediction.
+
+Without a penalty the basis's coefficients are iid (a ridge penalty,
+shrinking the curve towards its fixed part).
+`xt = list(basis = f, penalty = S)` gives them the penalty
+\\\lambda\beta' S\beta\\ instead (\\S\\ a symmetric positive
+semi-definite matrix, one row and column per basis column), as
+`mgcv::gam(paraPen = )`: e.g. a P-spline from any B-spline basis with
+`S = crossprod(diff(diag(k), differences = 2))`. The penalty's null
+space (functions it leaves alone: the straight line for second
+differences, the constant for first, the quadratic for third; larger or
+non-polynomial null spaces stop) is then the smooth's fixed part, found
+from the basis as for the mgcv smooths, so `xt$null` must be left out or
+`"none"`. The basis then has no columns removed: a B-spline basis spans
+the constant, which the penalty's null space and the model's intercept
+share (as `s(x, bs = "ps")`).
 
 The penalised-spline examples fitted by
 [`nlme::lme`](https://rdrr.io/pkg/nlme/man/lme.html) in Wand's course
@@ -452,7 +467,7 @@ fsp <- semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A),
                data = sp)
 predictmeans(fsp, "A", covariate = c(t = 5), pairwise = TRUE)$pairs
 #>   level1 level2   estimate std.error       df  statistic    p.value      p.adj
-#> 1     a1     a2 -0.2449559 0.1611056 25.50375 -1.5204680 0.14069551 0.14069551
+#> 1     a1     a2 -0.2449559 0.1611056 25.50375 -1.5204680 0.14069552 0.14069552
 #> 2     a1     a3  0.1291968 0.1602868 25.01663  0.8060353 0.42781848 0.42781848
 #> 3     a2     a3  0.3741527 0.1615742 25.78521  2.3156705 0.02879782 0.02879782
 #>      conf.low  conf.high       lsd p.method
@@ -470,7 +485,7 @@ fx <- semireg(y ~ s(x, f1*f2, bs = "os", k = 6), data = dx)
 varcomp(fx, test = TRUE)
 #>                         vcov     SE  2.5 %      97.5 %     LRT   p.value
 #> s_x_f1_f2.(Intercept) 0.0000     NA 0.0000          NA  0.0000 1.0000000
-#> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 191055.2830  0.3757 0.2700000
+#> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 191055.5291  0.3757 0.2700000
 #> s_x_f1.(Intercept)    0.0532 0.0426 0.0173      0.6851 11.6162 0.0003269
 #> s_x.(Intercept)       0.3776 0.2198 0.1559      1.8653  7.1297 0.0037910
 #> residual              0.0345 0.0039 0.0280      0.0435      NA        NA
@@ -526,7 +541,7 @@ anova(fo)$smooth          # a variance per penalty of the surface
 #> 5 t2(inversion.base.height,inversion.base.temp) (3 blocks jointly)        NA
 #>      logLik logLik.without          LRT      p.value
 #> 1 -1022.055      -1040.213 3.631529e+01 8.392096e-10
-#> 2 -1022.055      -1022.055 2.171419e-10 4.999941e-01
+#> 2 -1022.055      -1022.055 2.169145e-10 4.999941e-01
 #> 3 -1022.055      -1022.438 7.662851e-01 1.906844e-01
 #> 4 -1022.055      -1026.259 8.407200e+00 1.868689e-03
 #> 5 -1022.055      -1035.339 2.656744e+01 1.640430e-06
@@ -572,9 +587,9 @@ if (requireNamespace("HRW", quietly = TRUE)) {
   predictmeans(fw, "district", covariate = c(construction.date = 1980))$means
 }
 #>      district estimate std.error  df conf.low conf.high estimable group
-#> 1     Mokotow 130.9224  3.510868 401 124.0204  137.8244      TRUE    A 
-#> 2 Srodmiescie 138.2199  8.320740 401 121.8621  154.5776      TRUE    A 
-#> 3        Wola 118.9151  3.389983 401 112.2507  125.5795      TRUE     B
-#> 4    Zoliborz 131.6010  5.959415 401 119.8854  143.3166      TRUE    AB
+#> 1     Mokotow 130.9225  3.510809 401 124.0207  137.8244      TRUE    A 
+#> 2 Srodmiescie 138.2202  8.320780 401 121.8624  154.5780      TRUE    A 
+#> 3        Wola 118.9150  3.389961 401 112.2507  125.5794      TRUE     B
+#> 4    Zoliborz 131.6012  5.959483 401 119.8854  143.3169      TRUE    AB
 # }
 ```

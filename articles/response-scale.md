@@ -313,7 +313,7 @@ The pointwise band is narrower and would call a longer range
 significant; it is right only for a single value of the covariate chosen
 before seeing the data.
 
-## More
+## Further reading
 
 - [`vignette("R2_glmm", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/R2_glmm.md):
   adjusted R² for mixed models.

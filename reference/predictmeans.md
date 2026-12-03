@@ -398,7 +398,13 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
   computed from the model), and `vcov_adjust` is not used. With a
   `permlist`, `vcov` is not used (for robust permutation tests see
   `permmodels(robust = TRUE)`). The default `NULL` uses the model's
-  covariance.
+  covariance; for `gam` fits of non-gaussian families it is
+  `vcov(fit, unconditional = TRUE)`, corrected for the estimated
+  smoothing parameters (the rule of
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md);
+  curves under-covered without it in simulations of binary data).
+  `options(predictmeans.semi_unconditional = TRUE)` or `FALSE` sets it
+  for every family; `vcov = vcov(fit)` gives mgcv's default covariance.
 
 - equivalence:
 
@@ -471,8 +477,20 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
   does; `estimate` is their log and the pairs are their ratios. Equal to
   glmmTMB's `predict(type = "response")` and to emmeans with
   `component = "response"`. For log-link count families (poisson,
-  nbinom1, nbinom2, ...). `"prob"` and `"mean_class"`: for cumulative
-  link models ([`MASS::polr`](https://rdrr.io/pkg/MASS/man/polr.html),
+  nbinom1, nbinom2, ...). Also for `mgcv::gam(family = ziplss())` (a
+  hurdle Poisson): the means of the response \\p\lambda/(1 -
+  e^{-\lambda})\\ from both linear predictors, as
+  `predict(type = "response")`, with delta-method SEs; `"conditional"`
+  then gives the first predictor (the log Poisson parameter). For
+  `twlss` and `gammals` fits the means are always of the response (exp
+  of the first predictor). `"lp2"`, `"lp3"`, ...: for `gam` fits with
+  several linear predictors, the means of that predictor (e.g. the
+  standard deviation of `gaulss` on mgcv's "logb" scale, the presence
+  predictor of `ziplss`), on its own scale, not back-transformed (also
+  in
+  [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)).
+  `"prob"` and `"mean_class"`: for cumulative link models
+  ([`MASS::polr`](https://rdrr.io/pkg/MASS/man/polr.html),
   [`ordinal::clm`](https://rdrr.io/pkg/ordinal/man/clm.html),
   [`ordinal::clmm`](https://rdrr.io/pkg/ordinal/man/clmm.html): random
   effects at 0, a typical subject;
@@ -874,7 +892,7 @@ Dongwen Luo, Siva Ganesh and John Koolaard
 #> [1] "lmerMod"
 #> 
 #> $version
-#> [1] "2.0.0"
+#> [1] "2.0.1"
 #> 
   summary(pm)
 #> Predicted means for 'nitro' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
@@ -915,17 +933,17 @@ Dongwen Luo, Siva Ganesh and John Koolaard
   fl <- lme(yield ~ nitro*Variety, random=~1|Block/Variety, data=Oats)
   predictmeans(fl, "nitro", adj="BH")$pairs
 #>   level1 level2   estimate std.error       df statistic      p.value
-#> 1      0    0.2 -19.500000  4.435758 44.99995 -4.396092 6.656854e-05
-#> 2      0    0.4 -34.833333  4.435758 44.99995 -7.852849 5.649186e-10
+#> 1      0    0.2 -19.500000  4.435758 44.99995 -4.396092 6.656859e-05
+#> 2      0    0.4 -34.833333  4.435758 44.99995 -7.852848 5.649197e-10
 #> 3    0.2    0.4 -15.333333  4.435758 44.99995 -3.456756 1.205064e-03
-#> 4      0    0.6 -44.000000  4.435758 44.99995 -9.919388 6.697176e-13
-#> 5    0.2    0.6 -24.500000  4.435758 44.99995 -5.523296 1.583358e-06
-#> 6    0.4    0.6  -9.166667  4.435758 44.99995 -2.066539 4.456098e-02
+#> 4      0    0.6 -44.000000  4.435758 44.99995 -9.919388 6.697195e-13
+#> 5    0.2    0.6 -24.500000  4.435758 44.99995 -5.523295 1.583360e-06
+#> 6    0.4    0.6  -9.166667  4.435758 44.99995 -2.066539 4.456099e-02
 #>          p.adj  conf.low   conf.high      lsd p.method
-#> 1 9.985280e-05 -28.43407 -10.5659255 8.934075        t
-#> 2 1.694756e-09 -43.76741 -25.8992588 8.934075        t
-#> 3 1.446076e-03 -24.26741  -6.3992588 8.934075        t
-#> 4 4.018305e-12 -52.93407 -35.0659255 8.934075        t
-#> 5 3.166715e-06 -33.43407 -15.5659255 8.934075        t
-#> 6 4.456098e-02 -18.10074  -0.2325921 8.934075        t
+#> 1 9.985289e-05 -28.43407 -10.5659250 8.934075        t
+#> 2 1.694759e-09 -43.76741 -25.8992584 8.934075        t
+#> 3 1.446077e-03 -24.26741  -6.3992584 8.934075        t
+#> 4 4.018317e-12 -52.93407 -35.0659250 8.934075        t
+#> 5 3.166719e-06 -33.43407 -15.5659250 8.934075        t
+#> 6 4.456099e-02 -18.10074  -0.2325917 8.934075        t
 ```

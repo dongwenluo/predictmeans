@@ -13,7 +13,7 @@ as Genstat's VSTRUCTURE AR,AR and ASReml's ar1(row):ar1(col)."><meta property="o
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,6 +43,7 @@ as Genstat's VSTRUCTURE AR,AR and ASReml's ar1(row):ar1(col)."><meta property="o
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples"><li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
@@ -177,7 +178,8 @@ the analysis of field experiments. <em>Journal of Agricultural, Biological, and 
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"slatehall.csv"</span>, package <span class="op">=</span> <span class="st">"predictmeans"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">d</span><span class="op">$</span><span class="va">variety</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">variety</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">nlme</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/gls.html" class="external-link">gls</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">variety</span>, data <span class="op">=</span> <span class="va">d</span>, correlation <span class="op">=</span> <span class="fu">corAR1xAR1</span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="va">fieldrow</span> <span class="op">+</span> <span class="va">fieldcolumn</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">nlme</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/gls.html" class="external-link">gls</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">variety</span>, data <span class="op">=</span> <span class="va">d</span>,</span></span>
+<span class="r-in"><span>                 correlation <span class="op">=</span> <span class="fu">corAR1xAR1</span><span class="op">(</span>form <span class="op">=</span> <span class="op">~</span> <span class="va">fieldrow</span> <span class="op">+</span> <span class="va">fieldcolumn</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">modelStruct</span><span class="op">$</span><span class="va">corStruct</span>, unconstrained <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>    <span class="co"># Genstat: 0.4586, 0.6838</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   phi_row   phi_col </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.4586104 0.6837671 </span>

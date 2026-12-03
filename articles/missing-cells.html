@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,6 +59,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
@@ -146,11 +147,88 @@ and the number of observations, <code>n</code>.</li>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dongwenluo.github.io/predictmeans/">predictmeans</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
+<h2 id="what-counts-as-a-cell">What counts as a cell<a class="anchor" aria-label="anchor" href="#what-counts-as-a-cell"></a>
+</h2>
+<p>A cell is a combination of the factors of one interaction term. In
+<code>y ~ date/farm + date*trt</code> the cells are date × farm and date
+× treatment; farm and treatment do not interact. Suppose treatment B has
+no data on farm F2 at date d2:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">11</span><span class="op">)</span></span>
+<span><span class="va">dft</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>rep <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, trt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span><span class="op">)</span><span class="op">)</span>, farm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"F1"</span>, <span class="st">"F2"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                   date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"d1"</span>, <span class="st">"d2"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">dft</span> <span class="op">&lt;-</span> <span class="va">dft</span><span class="op">[</span><span class="op">!</span><span class="op">(</span><span class="va">dft</span><span class="op">$</span><span class="va">date</span> <span class="op">==</span> <span class="st">"d2"</span> <span class="op">&amp;</span> <span class="va">dft</span><span class="op">$</span><span class="va">farm</span> <span class="op">==</span> <span class="st">"F2"</span> <span class="op">&amp;</span> <span class="va">dft</span><span class="op">$</span><span class="va">trt</span> <span class="op">==</span> <span class="st">"B"</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="va">dft</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">5</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">dft</span><span class="op">$</span><span class="va">farm</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">dft</span><span class="op">$</span><span class="va">date</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="op">(</span><span class="va">dft</span><span class="op">$</span><span class="va">trt</span> <span class="op">==</span> <span class="st">"B"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dft</span><span class="op">)</span>, <span class="fl">0</span>, <span class="fl">0.3</span><span class="op">)</span></span>
+<span><span class="va">fd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">date</span><span class="op">/</span><span class="va">farm</span> <span class="op">+</span> <span class="va">date</span><span class="op">*</span><span class="va">trt</span>, data <span class="op">=</span> <span class="va">dft</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fd</span>, <span class="st">"date:trt"</span><span class="op">)</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"date"</span>, <span class="st">"trt"</span>, <span class="st">"estimate"</span>, <span class="st">"n"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;   date trt estimate n</span></span>
+<span><span class="co">#&gt; 1   d1   A 6.491091 6</span></span>
+<span><span class="co">#&gt; 2   d1   B 6.835039 6</span></span>
+<span><span class="co">#&gt; 3   d2   A 7.756290 6</span></span>
+<span><span class="co">#&gt; 4   d2   B 8.618384 3</span></span></code></pre></div>
+<p>Every date × farm and every date × treatment cell has data, and the
+model says the treatment effect is the same on both farms, so the mean
+of B at d2 over both farms can be estimated: no empty cell, no warning.
+(An average over farm F1 only would make B look worse than A just
+because F1 is the poorer farm.) With a farm × treatment interaction in
+the model (<code>date/farm*trt</code>) the same combination is an empty
+cell, and the rule of the next section applies.</p>
+</div>
+<div class="section level2">
+<h2 id="missing-plots-without-an-empty-cell">Missing plots without an empty cell<a class="anchor" aria-label="anchor" href="#missing-plots-without-an-empty-cell"></a>
+</h2>
+<p>Real trials lose plots. In Yates’ 2³ NPK potato trial
+(<code>data(yates_missing)</code>, from the agridat package), 9 of the
+80 plots are missing, but every n × p × k combination still has data, so
+there is no empty cell: all means are estimable, nothing is averaged
+over a subset, and no warning is given. The missing plots only make the
+design unbalanced, so the means have different standard errors and the
+Kenward–Roger df differ from pair to pair:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">yates_missing</span><span class="op">)</span></span>
+<span><span class="va">ym</span> <span class="op">&lt;-</span> <span class="va">yates_missing</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">ym</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">ym</span><span class="op">$</span><span class="va">y</span><span class="op">)</span>, <span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">n</span>, <span class="va">p</span>, <span class="va">k</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; , , k = 0</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;    p</span></span>
+<span><span class="co">#&gt; n    0  1</span></span>
+<span><span class="co">#&gt;   0  8  9</span></span>
+<span><span class="co">#&gt;   1  9 10</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; , , k = 1</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;    p</span></span>
+<span><span class="co">#&gt; n    0  1</span></span>
+<span><span class="co">#&gt;   0  8  9</span></span>
+<span><span class="co">#&gt;   1  9  9</span></span>
+<span><span class="va">fy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">n</span> <span class="op">*</span> <span class="va">p</span> <span class="op">*</span> <span class="va">k</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">block</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">ym</span><span class="op">)</span></span>
+<span><span class="va">pm_np</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fy</span>, <span class="st">"n:p"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">pm_np</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"n"</span>, <span class="st">"p"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"df"</span>, <span class="st">"n"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    n p estimate std.error       df n.1</span></span>
+<span><span class="co">#&gt; 1 16 0 3.179596 0.1711402 34.60857  16</span></span>
+<span><span class="co">#&gt; 2 18 1 2.979014 0.1638002 30.99225  18</span></span>
+<span><span class="co">#&gt; 3 18 0 3.323840 0.1638246 30.97986  18</span></span>
+<span><span class="co">#&gt; 4 19 1 3.183937 0.1607008 29.49587  19</span></span>
+<span><span class="va">pm_np</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"df"</span>, <span class="st">"p.value"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;   level1 level2     estimate std.error       df    p.value</span></span>
+<span><span class="co">#&gt; 1    0:0    0:1  0.200582471 0.1982042 54.45540 0.31601404</span></span>
+<span><span class="co">#&gt; 2    0:0    1:0 -0.144243179 0.1974750 54.09403 0.46827452</span></span>
+<span><span class="co">#&gt; 3    0:1    1:0 -0.344825650 0.1923619 54.51820 0.07858773</span></span>
+<span><span class="co">#&gt; 4    0:0    1:1 -0.004340693 0.1960976 54.57129 0.98242071</span></span>
+<span><span class="co">#&gt; 5    0:1    1:1 -0.204923164 0.1895423 54.28522 0.28441126</span></span>
+<span><span class="co">#&gt; 6    1:0    1:1  0.139902486 0.1895726 54.31343 0.46369790</span></span></code></pre></div>
+<p>These are the values of SAS PROC MIXED with <code>DDFM=KR</code>
+(<code>dev/sas/pm-reference-agridat.sas</code>, checked in
+<code>tests/testthat/test-sas-agridat.R</code>). Losing plots is a cause
+for care only when a whole cell goes, as below.</p>
+</div>
+<div class="section level2">
 <h2 id="an-empty-cell">An empty cell<a class="anchor" aria-label="anchor" href="#an-empty-cell"></a>
 </h2>
 <p>Suppose the plots of Victory at the highest nitrogen level were lost
 in the oats split plot:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">Oats</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">nlme</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/nlme/man/Oats.html" class="external-link">Oats</a></span><span class="op">)</span></span>
 <span><span class="va">Oats</span><span class="op">$</span><span class="va">N</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">Oats</span><span class="op">$</span><span class="va">nitro</span><span class="op">)</span></span>
 <span><span class="va">Om</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">Oats</span>, <span class="op">!</span><span class="op">(</span><span class="va">Variety</span> <span class="op">==</span> <span class="st">"Victory"</span> <span class="op">&amp;</span> <span class="va">N</span> <span class="op">==</span> <span class="st">"0.6"</span><span class="op">)</span><span class="op">)</span></span>
@@ -164,14 +242,14 @@ in the oats split plot:</p>
 <span><span class="co">#&gt; fixed-effect model matrix is rank deficient so dropping 1 column / coefficient</span></span></code></pre></div>
 <p>The model with the interaction has one coefficient fewer (lme4 drops
 it). The cell means are those of the 11 combinations with data:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pm_cells</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"N:Variety"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">pm_cells</span><span class="op">$</span><span class="va">means</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 11</span></span></code></pre></div>
 <p>The nitrogen means average over the varieties. For N = 0.6 only two
 varieties have data, so its mean is their average, and predictmeans
 warns:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pm_n</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"N"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: No data for N:Variety 0.6:Victory. The mean of N = 0.6 averages only</span></span>
 <span><span class="co">#&gt; its observed cells; its pairs use the cells both means have (column 'over').</span></span>
@@ -191,7 +269,7 @@ each other level on the varieties both have, Golden Rain and Marvellous
 (column <code>over</code>): 0.6 − 0 is the average of their two
 differences, 42.5. Pairs among the complete levels are the differences
 of the means as usual:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pm_n2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"N"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">pm_n2</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"over"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"p.value"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   level1 level2                            over   estimate std.error</span></span>
@@ -220,7 +298,7 @@ compares on the cells the means of each contrast have in common.
 <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> does the same for its Type III tests: the
 interaction keeps the contrasts that use no empty cell (5 df here, not
 6), and the main effects are the <code><a href="../reference/pm_joint.html">pm_joint()</a></code> tests:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fm</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -253,12 +331,12 @@ Readings that treat the means as comparable are switched off for it
 instead: no comparison interval (its pairs are on common cells), letters
 from the p-values with <code>letter_ci = TRUE</code>, an open point in
 <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pm_n2</span>, interval <span class="op">=</span> <span class="st">"comparison"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="missing-cells_files/figure-html/unnamed-chunk-8-1.png" class="r-plt" alt="" width="480"></p>
+<p><img src="missing-cells_files/figure-html/unnamed-chunk-10-1.png" class="r-plt" alt="" width="480"></p>
 <p>Other comparisons that stay within the observed cells are sound too,
 e.g. nitrogen levels within each variety:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pm_v</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"N:Variety"</span>, atvar <span class="op">=</span> <span class="st">"Variety"</span>, adj <span class="op">=</span> <span class="st">"tukey"</span><span class="op">)</span></span>
 <span><span class="va">within</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">pm_v</span><span class="op">$</span><span class="va">pairs</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">by</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">within</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"by"</span>, <span class="st">"estimate"</span>, <span class="st">"p.adj"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
@@ -271,7 +349,7 @@ e.g. nitrogen levels within each variety:</p>
 <span><span class="co">#&gt; 6 0.4:Golden Rain 0.6:Golden Rain Golden Rain -10.16667 5.601008e-01</span></span></code></pre></div>
 <p>or contrasts written with <code><a href="../reference/specify_contrast.html">specify_contrast()</a></code>, which
 refuses means that cannot be estimated:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/specify_contrast.html">specify_contrast</a></span><span class="op">(</span><span class="fu"><a href="../reference/Kmatrix.html">Kmatrix</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"N:Variety"</span><span class="op">)</span>,</span>
 <span>  N_effect_GR_and_M <span class="op">=</span> <span class="op">(</span><span class="va">`0.6:Golden Rain`</span> <span class="op">+</span> <span class="va">`0.6:Marvellous`</span><span class="op">)</span><span class="op">/</span><span class="fl">2</span> <span class="op">-</span> <span class="op">(</span><span class="va">`0:Golden Rain`</span> <span class="op">+</span> <span class="va">`0:Marvellous`</span><span class="op">)</span><span class="op">/</span><span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/contrastmeans.html">contrastmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"N:Variety"</span>, ctrmatrix <span class="op">=</span> <span class="va">cm</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
@@ -283,40 +361,11 @@ refuses means that cannot be estimated:</p>
 <span><span class="co">#&gt; [1] "The p-value is adjusted by 'none' method, if p-value = 0 means p-value &lt; 0.0001."</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="what-counts-as-a-cell">What counts as a cell<a class="anchor" aria-label="anchor" href="#what-counts-as-a-cell"></a>
-</h2>
-<p>A cell is a combination of the factors of one interaction term. In
-<code>y ~ date/farm + date*trt</code> the cells are date × farm and date
-× treatment; farm and treatment do not interact. Suppose treatment B has
-no data on farm F2 at date d2:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">11</span><span class="op">)</span></span>
-<span><span class="va">dft</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>rep <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, trt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span><span class="op">)</span><span class="op">)</span>, farm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"F1"</span>, <span class="st">"F2"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                   date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"d1"</span>, <span class="st">"d2"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">dft</span> <span class="op">&lt;-</span> <span class="va">dft</span><span class="op">[</span><span class="op">!</span><span class="op">(</span><span class="va">dft</span><span class="op">$</span><span class="va">date</span> <span class="op">==</span> <span class="st">"d2"</span> <span class="op">&amp;</span> <span class="va">dft</span><span class="op">$</span><span class="va">farm</span> <span class="op">==</span> <span class="st">"F2"</span> <span class="op">&amp;</span> <span class="va">dft</span><span class="op">$</span><span class="va">trt</span> <span class="op">==</span> <span class="st">"B"</span><span class="op">)</span>, <span class="op">]</span></span>
-<span><span class="va">dft</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">5</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">dft</span><span class="op">$</span><span class="va">farm</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">dft</span><span class="op">$</span><span class="va">date</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="op">(</span><span class="va">dft</span><span class="op">$</span><span class="va">trt</span> <span class="op">==</span> <span class="st">"B"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dft</span><span class="op">)</span>, <span class="fl">0</span>, <span class="fl">0.3</span><span class="op">)</span></span>
-<span><span class="va">fd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">date</span><span class="op">/</span><span class="va">farm</span> <span class="op">+</span> <span class="va">date</span><span class="op">*</span><span class="va">trt</span>, data <span class="op">=</span> <span class="va">dft</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fd</span>, <span class="st">"date:trt"</span><span class="op">)</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"date"</span>, <span class="st">"trt"</span>, <span class="st">"estimate"</span>, <span class="st">"n"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt;   date trt estimate n</span></span>
-<span><span class="co">#&gt; 1   d1   A 6.491091 6</span></span>
-<span><span class="co">#&gt; 2   d1   B 6.835039 6</span></span>
-<span><span class="co">#&gt; 3   d2   A 7.756290 6</span></span>
-<span><span class="co">#&gt; 4   d2   B 8.618384 3</span></span></code></pre></div>
-<p>Every date × farm and every date × treatment cell has data, and the
-model says the treatment effect is the same on both farms, so the mean
-of B at d2 over both farms can be estimated: no empty cell, no warning.
-(An average over farm F1 only would make B look worse than A just
-because F1 is the poorer farm.) With a farm × treatment interaction in
-the model (<code>date/farm*trt</code>) the same combination is an empty
-cell, and the rule of the first section applies.</p>
-</div>
-<div class="section level2">
 <h2 id="confounded-factors">Confounded factors<a class="anchor" aria-label="anchor" href="#confounded-factors"></a>
 </h2>
 <p>In this spray trial the highest spray volume was used only with fine
 droplets, and the other two volumes only with medium droplets:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">spray</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  droplet <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"medium"</span>, <span class="st">"fine"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"medium"</span>, <span class="st">"fine"</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -334,7 +383,7 @@ factors, the effect of volume 400 cannot be told apart from that of fine
 droplets. A volume mean averaged over both droplet sizes needs both, so
 it cannot be estimated. <code><a href="../reference/predictmeans.html">predictmeans()</a></code> then averages over
 the droplet–volume combinations that exist and says so:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">droplet</span> <span class="op">+</span> <span class="va">conc</span> <span class="op">+</span> <span class="va">vol</span>, data <span class="op">=</span> <span class="va">spray</span><span class="op">)</span></span>
 <span><span class="va">pv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fs</span>, <span class="st">"vol"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: 'droplet' and 'vol' are confounded in the data: the means average over</span></span>
@@ -388,7 +437,7 @@ factors</td>
 <p>The first two change the formula, not the fit: the fitted values and
 the likelihood are the same. Stating the structure in the model is the
 better record of the design:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fs2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">conc</span> <span class="op">+</span> <span class="va">droplet</span><span class="op">/</span><span class="va">vol</span>, data <span class="op">=</span> <span class="va">spray</span><span class="op">)</span></span>
 <span><span class="va">pn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fs2</span>, <span class="st">"vol"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; 'vol' is not a term of the model: its factors do not interact there, so these means are the sums of their effects (the differences between the levels of one factor are the same at every level of the others).</span></span>
@@ -406,7 +455,7 @@ better record of the design:</p>
 grazing trial sampled on several dates, each pasture type is on one farm
 at a date, but a pasture type can be on another farm at a later
 date:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span></span>
 <span><span class="va">past</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"d1"</span>, <span class="st">"d2"</span><span class="op">)</span>, pasture <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"P1"</span>, <span class="st">"P2"</span>, <span class="st">"P3"</span>, <span class="st">"P4"</span><span class="op">)</span>,</span>
 <span>                          trt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span><span class="op">)</span>, rep <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">)</span>,</span>
@@ -433,7 +482,7 @@ by trying: it leaves out the combinations without data of one pair at a
 time (first pairs among the factors averaged over) and keeps the first
 choice with which every mean can be estimated. The means equal those of
 the model without <code>farm</code>:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fp0</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">date</span><span class="op">/</span><span class="op">(</span><span class="va">trt</span> <span class="op">+</span> <span class="va">pasture</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span>, data <span class="op">=</span> <span class="va">past</span><span class="op">)</span></span>
 <span><span class="va">p0</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fp0</span>, <span class="st">"date:trt"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">pp</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"date"</span>, <span class="st">"trt"</span>, <span class="st">"estimate"</span><span class="op">)</span><span class="op">]</span>, without_farm <span class="op">=</span> <span class="va">p0</span><span class="op">$</span><span class="va">means</span><span class="op">$</span><span class="va">estimate</span><span class="op">)</span></span>

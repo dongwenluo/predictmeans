@@ -30,6 +30,9 @@ autoplot(object, type = c("means", "bar", "ci", "pvalue", "pairs"),
 # S3 method for class 'predictmeans'
 plot(x, ...)
 
+# S3 method for class 'pm_bayesmeans'
+plot(x, ...)
+
 # S3 method for class 'predictmeans'
 summary(object, digits = 4, ...)
 
@@ -44,6 +47,9 @@ autoplot(
   what = c("means", "pairs"),
   ...
 )
+
+# S3 method for class 'pm_bayesmeans'
+plot(x, ...)
 ```
 
 ## Arguments
@@ -91,6 +97,14 @@ autoplot(
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html) `x` is the
   result). Otherwise not used.
 
+- x, group, panel:
+
+  Names of factors of `modelterm` for the x axis, the lines (colours)
+  and the panels. The defaults: with `atvar`, the panels are its levels
+  and x the first other factor; else x is the first factor, group the
+  second and the panels the rest. These replace `plotord` of
+  predictmeans 1.x.
+
 - interval:
 
   For `"means"` and `"bar"`: `"lsd"` (the default) draws one bar of the
@@ -129,14 +143,6 @@ autoplot(
   function the data are shown only on the response scale. A data frame
   can be given instead (with the factors of `modelterm` and the
   response).
-
-- x, group, panel:
-
-  Names of factors of `modelterm` for the x axis, the lines (colours)
-  and the panels. The defaults: with `atvar`, the panels are its levels
-  and x the first other factor; else x is the first factor, group the
-  second and the panels the rest. These replace `plotord` of
-  predictmeans 1.x.
 
 - lines:
 

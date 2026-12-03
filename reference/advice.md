@@ -68,6 +68,7 @@ A data frame with columns `id` (stable, listed below), `level`
 | `posterior_not_converged` | predictmeans, contrastmeans, varcomp (Bayesian fits) | the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 |
 | `posterior_few_draws` | predictmeans, contrastmeans, varcomp (Bayesian fits) | fewer than 1,000 posterior draws: the interval limits have a large Monte Carlo error |
 | `foreign_basis` | predictmeans, contrastmeans, covariatemeans, pm_slopes | a model class without an adapter in predictmeans, handled through emmeans or marginaleffects ([`?pm_coef`](https://dongwenluo.github.io/predictmeans/reference/pm_coef.md)) |
+| `gam_first_predictor` | predictmeans, contrastmeans, covariatemeans, pm_slopes | a `gam` family with several linear predictors (`gaulss`, `gammals`, `twlss`, `ziplss`, ...): which predictor the means are of, and their scale |
 | `anova_unbalanced_typeI`, `_typeII`, `_typeIII` | anova | unbalanced data: what the type tests |
 | `anova_nested_in_data` | anova | a factor nested in another in the data, without the nesting in the model |
 | `h2_standard_unbalanced` | heritability | the standard form with unequal plots per genotype or incomplete blocks |
@@ -82,7 +83,7 @@ A data frame with columns `id` (stable, listed below), `level`
 | `variogram_neighbours` | residvariogram | neighbouring plots less alike than the model allows (competition) |
 | `variogram_trend` | residvariogram | the variogram leaves the envelope at longer lags only |
 | `variogram_incomplete` | residvariogram | more than 10% of the grid positions empty |
-| `ordinal_latent_average` | predictmeans | class probabilities at latent means averaged over other variables |
+| `ordinal_cell_average` | predictmeans | class probabilities averaged over the cells of other variables |
 | `ordinal_mean_class` | predictmeans | the mean class scores the classes as equally spaced |
 | `ordinal_typical_subject` | predictmeans | clmm class probabilities for a typical subject (random effects at 0), or averaged over subjects with `bias_adjust = TRUE` |
 | `class_separation` | predictmeans | a class with no observations at some levels (probability at 0, SEs not usable) |

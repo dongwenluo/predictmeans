@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,6 +59,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
@@ -405,6 +406,8 @@ from <code><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-
 sampling:</p>
 <div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/paul-buerkner/brms" class="external-link">brms</a></span><span class="op">)</span></span>
+<span><span class="co"># cmdstanr compiles where rstan's toolchain does not (e.g. Windows); brms uses rstan otherwise</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"cmdstanr"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>brms.backend <span class="op">=</span> <span class="st">"cmdstanr"</span><span class="op">)</span></span>
 <span><span class="va">lung2</span><span class="op">$</span><span class="va">censored</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">lung2</span><span class="op">$</span><span class="va">status</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">bw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">brm</a></span><span class="op">(</span><span class="va">time</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censored</span><span class="op">)</span> <span class="op">~</span> <span class="va">ecog</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">inst</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">lung2</span>, family <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">weibull</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>          chains <span class="op">=</span> <span class="fl">2</span>, iter <span class="op">=</span> <span class="fl">2000</span>, refresh <span class="op">=</span> <span class="fl">0</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
@@ -440,9 +443,9 @@ that draw’s shape k:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">bw</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##                        vcov posterior.sd        2.5 %    97.5 %</span></span>
 <span><span class="co">## inst.(Intercept) 0.01531895   0.03177885 3.618634e-05 0.1119273</span></span></code></pre>
-<p>The chains have converged (largest Rhat 1.008). The hazard ratios are
+<p>The chains have converged (largest Rhat 1.003). The hazard ratios are
 close to the frequentist ones (0.68, 0.38, 0.57), with the institution
-variance estimated at 0.013 but anywhere from about 0 to 0.10. The
+variance estimated at 0.015 but anywhere from about 0 to 0.11. The
 survival of a typical institution and the survival of all institutions
 (<code>marginal = TRUE</code>, S(t) averaged over the institution effect
 for each draw) differ by only a few days here, as the institutions
@@ -459,10 +462,11 @@ differ little:</p>
 <div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">sbm</span><span class="op">)</span></span></code></pre></div>
 <p><img src="survival_files/figure-html/unnamed-chunk-17-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
-<p>The article on Bayesian fits has more on these results.</p>
+<p>The <a href="bayesian.html">article on Bayesian fits</a> covers the
+rest: convergence checks, R², joint regions and limits.</p>
 </div>
 <div class="section level2">
-<h2 id="checks">Checks<a class="anchor" aria-label="anchor" href="#checks"></a>
+<h2 id="checked-against-sas">Checked against SAS<a class="anchor" aria-label="anchor" href="#checked-against-sas"></a>
 </h2>
 <p>The SAS program <code>dev/sas/survival.sas</code> fits the models of
 sections 1-5 to the same 226 patients with PROC PHREG and PROC LIFEREG
@@ -541,7 +545,7 @@ curves against <code><a href="https://rdrr.io/r/stats/integrate.html" class="ext
 against <code><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg()</a></code>.</p>
 </div>
 <div class="section level2">
-<h2 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
+<h2 id="what-is-not-supported">What is not supported<a class="anchor" aria-label="anchor" href="#what-is-not-supported"></a>
 </h2>
 <ul>
 <li>A Cox mean is relative to the data’s average linear predictor; only

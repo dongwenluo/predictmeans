@@ -54,7 +54,7 @@ variance.
 | `s(x, f)` | common curve + a deviation curve per level of `f` |
 | `s(x, f1*f2)` | common curve + deviations for `f1`, `f2`, `f1:f2`, a variance each |
 | `s(x1, x2)`, `s(x1, x2, bs = "ztps")` | surface |
-| `t2(x1, x2)` | tensor-product surface (covariates on different scales), a variance per penalty; `te()` is fitted as [`t2()`](https://paulbuerkner.com/brms/reference/s.html) |
+| `t2(x1, x2)` | tensor-product surface (covariates on different scales), a variance per penalty; [`te()`](https://rdrr.io/pkg/mgcv/man/te.html) is fitted as [`t2()`](https://rdrr.io/pkg/mgcv/man/t2.html) |
 | `s(x, bs = "user", xt = list(basis = f))` | a basis of your own, `f(x)` (checked before the fit) |
 | `(s(x, k = 10) \| g)` | random curve per subject: `(x \| g)` + a spline deviation |
 
@@ -64,9 +64,9 @@ has the full table. `anova(fm)` gives the tests of the fixed effects
 ratio test of its variance being zero: a significant smooth term means
 the curve is not a straight line. A smooth made of several blocks (here
 the curves of the two levels of `QB`; a
-[`t2()`](https://paulbuerkner.com/brms/reference/s.html) term) also gets
-a row “jointly”: is there any curve at all? Its p-value is conservative;
-near your level use `anova(fm, joint_method = "bootstrap")`.
+[`t2()`](https://rdrr.io/pkg/mgcv/man/t2.html) term) also gets a row
+“jointly”: is there any curve at all? Its p-value is conservative; near
+your level use `anova(fm, joint_method = "bootstrap")`.
 
 ``` r
 
@@ -81,9 +81,9 @@ anova(fm)
 #>   value.
 #> 
 #>                    F Df Df.res    Pr(>F)    
-#> (Intercept) 212.0373  1 19.128 8.347e-12 ***
-#> QB            7.4996  1 19.128     0.013 *  
-#> QB:pressure 850.4371  2 19.132 < 2.2e-16 ***
+#> (Intercept) 212.0341  1 19.128 8.352e-12 ***
+#> QB            7.4995  1 19.128     0.013 *  
+#> QB:pressure 850.3973  2 19.130 < 2.2e-16 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 #> 
@@ -110,14 +110,14 @@ cur
 #> 95% limits; Satterthwaite (fixed + smooth coefficients) df
 #>   QB pressure estimate std.error    df conf.low conf.high
 #>  200    0.235    2.720    1.0383 40.53   0.6225     4.818
-#>  200    0.240    3.030    1.0224 38.63   0.9612     5.099
+#>  200    0.240    3.030    1.0224 38.63   0.9612     5.098
 #>  200    0.245    3.340    1.0080 36.95   1.2971     5.382
 #>  200    0.250    3.650    0.9950 35.47   1.6305     5.669
-#>  200    0.255    3.960    0.9833 34.17   1.9617     5.957
+#>  200    0.255    3.960    0.9833 34.17   1.9616     5.957
 #>  200    0.260    4.270    0.9727 33.02   2.2906     6.248
 #>  200    0.280    5.508    0.9396 29.67   3.5886     7.428
 #>  200    0.285    5.818    0.9332 29.07   3.9093     7.726
-#>  200    0.290    6.127    0.9275 28.55   4.2287     8.025
+#>  200    0.290    6.127    0.9275 28.55   4.2286     8.025
 #>  200    0.292    6.253    0.9252 28.35   4.3586     8.147
 #> ... 220 more rows: as.data.frame(x) gives the table.
 #> autoplot(x) draws the plot (layouts: ?autoplot.pm_curves).
@@ -153,12 +153,12 @@ p <- sim$means
 head(data.frame(pressure = p$pressure, df = p$df, pointwise = qt(0.975, p$df),
                 simultaneous = (p$adj.conf.high - p$estimate) / p$std.error))
 #>   pressure       df pointwise simultaneous
-#> 1    0.235 40.52936  2.020253     3.086423
-#> 2    0.240 38.62777  2.023314     3.095751
-#> 3    0.245 36.94856  2.026288     3.104834
-#> 4    0.250 35.46880  2.029149     3.113596
-#> 5    0.255 34.16676  2.031879     3.121974
-#> 6    0.260 33.02220  2.034463     3.129921
+#> 1    0.235 40.52902  2.020254     3.086432
+#> 2    0.240 38.62740  2.023315     3.095760
+#> 3    0.245 36.94818  2.026288     3.104843
+#> 4    0.250 35.46844  2.029150     3.113605
+#> 5    0.255 34.16641  2.031880     3.121983
+#> 6    0.260 33.02188  2.034464     3.129931
 autoplot(sim)
 ```
 
@@ -265,18 +265,18 @@ predictmeans(fm, "QB")
 #> 
 #>   QB estimate std.error    df conf.low conf.high estimable group
 #>  200    44.66    0.9740 29.45    42.66     46.65      TRUE    A 
-#>  300    51.21    0.9723 29.26    49.22     53.20      TRUE     B
+#>  300    51.21    0.9723 29.27    49.22     53.20      TRUE     B
 #> 
 #> Pairwise comparisons (t tests, Satterthwaite (fixed + smooth coefficients) df; p.adj: none)
 #> 
 #>  level1 level2 estimate std.error    df statistic   p.value     p.adj conf.low
-#>     200    300   -6.557     1.376 29.36    -4.764 4.749e-05 4.749e-05    -9.37
+#>     200    300   -6.557     1.376 29.36    -4.764 4.748e-05 4.748e-05    -9.37
 #>  conf.high   lsd p.method
 #>     -3.744 2.813        t
 predictmeans(fm, "QB", covariate = c(pressure = 1))$means
 #>    QB estimate std.error       df conf.low conf.high estimable group
-#> 1 200 36.30263 0.9244872 36.54526 34.42865  38.17660      TRUE     A
-#> 2 300 38.81293 0.9262742 36.79462 36.93576  40.69009      TRUE     A
+#> 1 200 36.30263 0.9244783 36.54661 34.42867  38.17658      TRUE     A
+#> 2 300 38.81293 0.9262650 36.79594 36.93579  40.69007      TRUE     A
 ```
 
 For gaussian fits the tests are t tests with Satterthwaite df (next
@@ -350,10 +350,10 @@ dd$y <- sin(2*pi*dd$x) + (dd$f1 == "q")*1.5*sin(pi*dd$x)^2 +
 fx <- semireg(y ~ s(x, f1*f2, bs = "os", k = 8) + (1 | id), data = dd)
 anova(fx)$smooth[c("term", "variance", "LRT", "p.value")]
 #>        term     variance        LRT      p.value
-#> 1       s_x 0.3163341461  5.7060122 8.453452e-03
-#> 2    s_x_f1 0.0927825403 26.9861473 1.024594e-07
+#> 1       s_x 0.3163463738  5.7060123 8.453451e-03
+#> 2    s_x_f1 0.0927805115 26.9861474 1.024594e-07
 #> 3    s_x_f2 0.0000000000  0.0000000 1.000000e+00
-#> 4 s_x_f1_f2 0.0002387765  0.1328027 3.577718e-01
+#> 4 s_x_f1_f2 0.0002386151  0.1328028 3.577718e-01
 ```
 
 The curves of all six combinations are computed at once;
@@ -442,7 +442,7 @@ plot of chunk unnamed-chunk-15
 The population curve leaves out the subjects’ curves; `anova(fg)` would
 test whether they are needed beyond straight lines.
 
-## More situations
+## Other model forms
 
 Each example below is complete; the data are simulated unless named.
 
@@ -519,12 +519,12 @@ plot of chunk unnamed-chunk-18
 head(as.data.frame(semipred(fbin, "g", "x", contr = c("b", "a")))[
   c("x", "odds.ratio", "odds.ratio.conf.low", "odds.ratio.conf.high")])
 #>            x odds.ratio odds.ratio.conf.low odds.ratio.conf.high
-#> 1 0.00000000  0.6343059           0.1770304             2.272740
-#> 2 0.02040816  0.7153854           0.2423427             2.111787
-#> 3 0.04081633  0.8013880           0.3170116             2.025865
-#> 4 0.04166667  0.8050530           0.3202508             2.023759
-#> 5 0.06122449  0.8904422           0.3950419             2.007097
-#> 6 0.08163265  0.9800029           0.4675640             2.054063
+#> 1 0.00000000  0.6343056           0.1770303             2.272739
+#> 2 0.02040816  0.7153851           0.2423426             2.111786
+#> 3 0.04081633  0.8013877           0.3170115             2.025865
+#> 4 0.04166667  0.8050527           0.3202506             2.023758
+#> 5 0.06122449  0.8904419           0.3950418             2.007096
+#> 6 0.08163265  0.9800026           0.4675638             2.054062
 ```
 
 **Repeated measures with serial correlation.** Curves over time for
@@ -547,16 +547,15 @@ far <- semireg_tmb(y ~ s(t, by = A, bs = "os", k = 4) + (1 | id) + ar1(tf + 0 | 
 predictmeans(far, "A", covariate = c(t = 4), pairwise = TRUE)$pairs[
   c("level1", "level2", "estimate", "std.error", "df", "p.value")]
 #>   level1 level2    estimate std.error       df   p.value
-#> 1     a1     a2 -0.21464779 0.3486296 20.27872 0.5449482
-#> 2     a1     a3 -0.30286816 0.3191345 17.23801 0.3557219
-#> 3     a2     a3 -0.08822037 0.3358212 19.10052 0.7955942
+#> 1     a1     a2 -0.21464990 0.3486300 20.50562 0.5448696
+#> 2     a1     a3 -0.30286254 0.3191333 17.43516 0.3555827
+#> 3     a2     a3 -0.08821265 0.3358205 19.20085 0.7955966
 ```
 
 **A tensor-product surface.** Two covariates on different scales
 (`data(ozoneCalif)`: inversion base height in feet, its temperature in
-degrees F) call for
-[`t2()`](https://paulbuerkner.com/brms/reference/s.html), whose
-smoothness differs by direction; each of its penalties is a random
+degrees F) call for [`t2()`](https://rdrr.io/pkg/mgcv/man/t2.html),
+whose smoothness differs by direction; each of its penalties is a random
 effect with its own variance, and `x1 + x2 + x1:x2` are added to the
 fixed effects:
 
@@ -574,7 +573,7 @@ anova(fo)$smooth[c("term", "variance", "LRT", "p.value")]
 #> 5 t2(inversion.base.height,inversion.base.temp) (3 blocks jointly)        NA
 #>            LRT      p.value
 #> 1 3.631529e+01 8.392096e-10
-#> 2 2.162324e-10 4.999941e-01
+#> 2 2.160050e-10 4.999941e-01
 #> 3 7.662851e-01 1.906844e-01
 #> 4 8.407200e+00 1.868689e-03
 #> 5 2.656744e+01 1.640430e-06
@@ -606,6 +605,95 @@ autoplot(semipred(fs, covariate = "day"))
 
 plot of chunk unnamed-chunk-21
 
+**A basis and a penalty of your own.** Without a penalty the basis’s
+coefficients are independent (a ridge penalty).
+`xt = list(basis = , penalty = )` gives them a penalty of your own; a
+cubic B-spline basis from `splines` with a second-difference penalty is
+the P-spline of Eilers and Marx, the same fit as `s(x, bs = "ps")`. The
+straight line, which the penalty leaves alone, becomes the fixed part:
+
+``` r
+
+set.seed(5)
+dp <- data.frame(x = runif(150, 0, 3), g = factor(rep(c("a", "b"), 75)))
+dp$y <- sin(2*dp$x) + 0.5*(dp$g == "b") + rnorm(150, 0, 0.3)
+kn <- seq(-0.75, 3.75, by = 0.25)          # knots fixed in the function, not taken from the data
+bsp <- function(x) splines::splineDesign(kn, x, ord = 4, outer.ok = TRUE)
+P2 <- crossprod(diff(diag(length(kn) - 4), differences = 2))
+fp <- semireg(y ~ g + s(x, bs = "user", xt = list(basis = bsp, penalty = P2)), data = dp)
+predictmeans(fp, "g", covariate = c(x = 1.5))$means[c("g", "estimate", "std.error", "df")]
+#>   g  estimate  std.error  df
+#> 1 a 0.1759214 0.06883714 147
+#> 2 b 0.6847442 0.06933698 147
+```
+
+## Which spline, where
+
+A spline enters a predictmeans analysis in one of three ways. Each row
+of the table is checked in the tests against the program that fitted the
+model ([`predict()`](https://rdrr.io/r/stats/predict.html),
+[`predict.gam()`](https://rdrr.io/pkg/mgcv/man/predict.gam.html), or
+[`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) for the same
+model).
+
+| The spline | Fit with | What predictmeans does |
+|----|----|----|
+| `bs()`, `ns()`, [`poly()`](https://rdrr.io/r/stats/poly.html); splines2’s `bSpline()`, `naturalSpline()`, `mSpline()`, `iSpline()` (no penalty) | [`lm()`](https://rdrr.io/r/stats/lm.html), [`glm()`](https://rdrr.io/r/stats/glm.html), [`lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html), `glmmTMB()` | means, curves, slopes from the fitted basis (its knots kept) |
+| [`s()`](https://rdrr.io/pkg/mgcv/man/s.html) with `bs = "tp"`, `"ts"`, `"cr"`, `"cs"`, `"cc"`, `"ps"`, `"cp"`, `"ds"`, `"bs"`, `"ad"`, `"gp"`; `by`; [`te()`](https://rdrr.io/pkg/mgcv/man/te.html), [`ti()`](https://rdrr.io/pkg/mgcv/man/te.html), [`t2()`](https://rdrr.io/pkg/mgcv/man/t2.html); `"re"`, `"fs"` | [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) | means, curves and SEs from [`predict.gam()`](https://rdrr.io/pkg/mgcv/man/predict.gam.html)’s matrix; random-effect smooths left out |
+| [`s()`](https://rdrr.io/pkg/mgcv/man/s.html) with `bs = "tp"`, `"ts"`, `"cr"`, `"cs"`, `"cc"`, `"ps"`, `"cp"`, `"os"`, `"ztps"`, `"lvis"`, `"pspline2d"`, `"user"`; [`t2()`](https://rdrr.io/pkg/mgcv/man/t2.html) | [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md), [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md) | the smoothing variances by REML with the other variance components; Satterthwaite df (gaussian fits); derivatives; simultaneous bands |
+| smooths in each linear predictor of `gaulss`, `gammals`, `twlss`, `ziplss`, `shash`, `multinom`, `mvn` families | [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) with a list of formulas | means of the first predictor (the location); `twlss`, `gammals`: also as means of the response; `ziplss`: `mean_type = "overall"` for the mean of the response; `mean_type = "lp2"`, … for the other predictors |
+
+Some cautions:
+
+- A function that wraps a basis (`f <- function(x) ns(x, df = 4)`) loses
+  its knots on new data; predictmeans stops instead of giving a wrong
+  curve. Write `ns()` in the formula.
+- An I-spline basis gives a monotone curve only with non-negative
+  coefficients, which none of these fits impose.
+- [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fits [`te()`](https://rdrr.io/pkg/mgcv/man/te.html) as
+  [`t2()`](https://rdrr.io/pkg/mgcv/man/t2.html) and refuses
+  [`ti()`](https://rdrr.io/pkg/mgcv/man/te.html): their penalties
+  overlap, while
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fits each smooth as independent random-effect blocks. Fit them with
+  [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) when you need
+  them as written.
+- Without `penalty`, a `bs = "user"` basis has iid coefficients: the
+  curve is shrunk towards its fixed part, and the result depends on the
+  basis chosen.
+- For [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) fits of
+  non-gaussian families the standard errors include the uncertainty of
+  the smoothing parameters (`vcov(fit, unconditional = TRUE)`), as
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  does for
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fits; `vcov = vcov(fit)` gives mgcv’s default.
+
+**Several linear predictors.** A location-scale model, `gaulss`, with a
+smooth in the mean and one in the standard deviation (mgcv’s “logb”
+link: log(sd - b), b small). The means are of the first predictor;
+`mean_type = "lp2"` gives those of the second:
+
+``` r
+
+library(mgcv)
+set.seed(8)
+dl <- data.frame(g = factor(rep(c("a", "b", "c"), 100)), x = runif(300, 0, 3))
+dl$y <- sin(2*dl$x) + as.numeric(dl$g)/3 + rnorm(300, 0, exp(-1 + 0.4*dl$x))
+fl <- gam(list(y ~ g + s(x), ~ s(x)), family = gaulss(), data = dl)
+predictmeans(fl, "g", covariate = c(x = 1.5))$means[c("g", "estimate", "std.error")]
+#>   g  estimate std.error
+#> 1 a 0.4084568 0.1130320
+#> 2 b 0.7655892 0.1063521
+#> 3 c 1.0428999 0.1138361
+predictmeans(fl, "g", covariate = c(x = 1.5), mean_type = "lp2")$means[c("g", "estimate", "std.error")]
+#>   g   estimate  std.error
+#> 1 a -0.4209793 0.07768672
+#> 2 b -0.4209793 0.07768672
+#> 3 c -0.4209793 0.07768672
+```
+
 ## Examples from the semiparametric regression literature
 
 The package has the data of M. P. Wand’s examples, which
@@ -631,7 +719,7 @@ pm_sb$means
 #> 1     Asian 0.9918785 0.01647278 274.8882 0.9594497  1.024307      TRUE    A 
 #> 2     Black 1.0980570 0.01440646 274.1369 1.0696956  1.126418      TRUE     B
 #> 3  Hispanic 1.0050416 0.01642609 289.7213 0.9727120  1.037371      TRUE    A 
-#> 4     White 1.0179401 0.01610810 264.8706 0.9862239  1.049656      TRUE    A
+#> 4     White 1.0179401 0.01610810 264.8705 0.9862239  1.049656      TRUE    A
 ```
 
 **Scallop catches over the sea floor** (`scallop`): a thin-plate surface
@@ -648,9 +736,9 @@ autoplot(semipred(fsc, covariate = c("longitude", "latitude"), boundary = scallo
                   trans = sinh))
 ```
 
-![plot of chunk unnamed-chunk-23](smooth-unnamed-chunk-23-1.png)
+![plot of chunk unnamed-chunk-25](smooth-unnamed-chunk-25-1.png)
 
-plot of chunk unnamed-chunk-23
+plot of chunk unnamed-chunk-25
 
 **Union membership over the wage** (`wageTUnion`): penalised spline
 logistic regression, the probability with its band:
@@ -663,9 +751,9 @@ fw <- semireg(unionMember ~ s(wage, bs = "os", k = 15), family = binomial,
 autoplot(semipred(fw, "wage", "wage"))
 ```
 
-![plot of chunk unnamed-chunk-24](smooth-unnamed-chunk-24-1.png)
+![plot of chunk unnamed-chunk-26](smooth-unnamed-chunk-26-1.png)
 
-plot of chunk unnamed-chunk-24
+plot of chunk unnamed-chunk-26
 
 ## From 1.x
 
@@ -681,7 +769,7 @@ limits are 95% (1.x: 90%), `anova(fit)` replaces lmerTest, and
 generalized fits include the uncertainty of the smoothing parameters in
 their bands.
 
-## More
+## Further reading
 
 - [`?semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md),
   [`?semipred`](https://dongwenluo.github.io/predictmeans/reference/semipred.md);

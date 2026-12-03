@@ -7,7 +7,7 @@ of direction, with no df and no p-values.
 brmsfit (brms), stanreg (rstanarm) and MCMCglmm fits have their own methods: the draws of the
 coefficients of the mean, named as the columns of its design. An MCMCglmm fit keeps no data: give them
 (predictmeans(fit, ..., data = d)) or store them once (fit$data &amp;lt;- d); families gaussian, poisson and
-categorical (two classes), random intercepts; for poisson and categorical the means are at units (the additive overdispersion) = 0, a typical observation, and bias_adjust = TRUE averages over units and the random effects (the mean). For another Bayesian class write a pm_draws() method, with
+categorical (two classes) and ordinal (the units variance fixed in the prior; latent means on the standard probit scale; class probabilities of an observation, on the latent sd sqrt(1 + units), and with bias_adjust = TRUE also over the random effects), random intercepts and us() / idh() structures; for poisson and categorical the means are at units (the additive overdispersion) = 0, a typical observation, and bias_adjust = TRUE averages over units and the random effects (the mean). For another Bayesian class write a pm_draws() method, with
 pm_coef() (the posterior means), pm_vcov() and pm_basis()."><meta property="og:description" content="The adapter generic for Bayesian model classes (see pm_coef): an S x p matrix of posterior draws of
 the fixed-effect coefficients, columns named as pm_coef() names them, or NULL for a fit that has
 none. A class whose pm_draws() gives draws is analysed by the draws in predictmeans and
@@ -16,7 +16,7 @@ of direction, with no df and no p-values.
 brmsfit (brms), stanreg (rstanarm) and MCMCglmm fits have their own methods: the draws of the
 coefficients of the mean, named as the columns of its design. An MCMCglmm fit keeps no data: give them
 (predictmeans(fit, ..., data = d)) or store them once (fit$data &amp;lt;- d); families gaussian, poisson and
-categorical (two classes), random intercepts; for poisson and categorical the means are at units (the additive overdispersion) = 0, a typical observation, and bias_adjust = TRUE averages over units and the random effects (the mean). For another Bayesian class write a pm_draws() method, with
+categorical (two classes) and ordinal (the units variance fixed in the prior; latent means on the standard probit scale; class probabilities of an observation, on the latent sd sqrt(1 + units), and with bias_adjust = TRUE also over the random effects), random intercepts and us() / idh() structures; for poisson and categorical the means are at units (the additive overdispersion) = 0, a typical observation, and bias_adjust = TRUE averages over units and the random effects (the mean). For another Bayesian class write a pm_draws() method, with
 pm_coef() (the posterior means), pm_vcov() and pm_basis()."><meta property="og:image" content="https://dongwenluo.github.io/predictmeans/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -25,7 +25,7 @@ pm_coef() (the posterior means), pm_vcov() and pm_basis()."><meta property="og:i
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,6 +55,7 @@ pm_coef() (the posterior means), pm_vcov() and pm_basis()."><meta property="og:i
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples"><li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
@@ -88,7 +89,7 @@ of direction, with no df and no p-values.</p>
 <p><code>brmsfit</code> (brms), <code>stanreg</code> (rstanarm) and <code>MCMCglmm</code> fits have their own methods: the draws of the
 coefficients of the mean, named as the columns of its design. An MCMCglmm fit keeps no data: give them
 (<code>predictmeans(fit, ..., data = d)</code>) or store them once (<code>fit$data &lt;- d</code>); families gaussian, poisson and
-categorical (two classes), random intercepts; for poisson and categorical the means are at <code>units</code> (the additive overdispersion) = 0, a typical observation, and <code>bias_adjust = TRUE</code> averages over <code>units</code> and the random effects (the mean). For another Bayesian class write a <code>pm_draws()</code> method, with
+categorical (two classes) and ordinal (the <code>units</code> variance fixed in the prior; latent means on the standard probit scale; class probabilities of an observation, on the latent sd sqrt(1 + units), and with <code>bias_adjust = TRUE</code> also over the random effects), random intercepts and <code>us()</code> / <code>idh()</code> structures; for poisson and categorical the means are at <code>units</code> (the additive overdispersion) = 0, a typical observation, and <code>bias_adjust = TRUE</code> averages over <code>units</code> and the random effects (the mean). For another Bayesian class write a <code>pm_draws()</code> method, with
 <code><a href="pm_coef.html">pm_coef()</a></code> (the posterior means), <code><a href="pm_coef.html">pm_vcov()</a></code> and <code><a href="pm_coef.html">pm_basis()</a></code>.</p>
     </div>
 
@@ -178,14 +179,14 @@ categorical (two classes), random intercepts; for poisson and categorical the me
 <li><p>brms: families other than gaussian, student, skew_normal, binomial, bernoulli, beta_binomial, poisson,
   negbinomial, geometric, gamma, inverse.gaussian, beta, lognormal, weibull, exponential, cox, cumulative, the
   zero-inflated poisson, negbinomial, binomial and beta, the hurdle poisson, negbinomial, lognormal and gamma, and
-  sratio, cratio, acat (so no categorical, multinomial, mixture or zero-one-inflated models); ordinal models with a
+  sratio, cratio, acat, categorical (class probabilities as for <code><a href="https://rdrr.io/pkg/nnet/man/multinom.html" class="external-link">nnet::multinom</a></code> fits: the class a factor of the means, <code>mean_type = "prob"</code>, <code>"prob_diff"</code> or <code>"link"</code>; random effects at zero, or with <code>bias_adjust = TRUE</code> averaged over them for up to 4 classes), and <code>mixture()</code> (the overall mean sum_k theta_k E_k by default; with <code>mean_type = "conditional"</code> the mean of each component, only for ordered components; fixed mixing proportions), so no zero-one-inflated models; ordinal models with a
   modelled disc or thresholds that are not flexible; multivariate and non-linear formulas; smooths,
   Gaussian processes, <code>mo()</code>, <code>me()</code>, <code>mi()</code>, category-specific and autocorrelation terms, offsets.
   A modelled <code>sigma</code> or <code>shape</code> leaves the means of <code>mu</code> as they are, but survival curves and hazard
   ratios need one shape or sigma for all rows.</p></li>
 <li><p>rstanarm: models other than <code>stan_glm()</code>, <code>stan_glmer()</code>, <code>stan_lmer()</code>, <code>stan_lm()</code>,
   <code>stan_glm.nb()</code>, <code>stan_glmer.nb()</code> and <code>stan_aov()</code>. MCMCglmm: other families, several
-  responses, us() / idh() random structures; <code><a href="R2_model.html">R2_model()</a></code> of non-gaussian MCMCglmm fits.</p></li>
+  responses, other random structures than intercepts, us() and idh(); <code><a href="R2_model.html">R2_model()</a></code> of non-gaussian MCMCglmm fits.</p></li>
 <li><p>A random slope whose variable is not a column of the fixed-effect design (its value at the means is not
   known); <code><a href="R2_model.html">R2_model()</a></code> for families other than gaussian and binomial.</p></li>
 <li><p>Model checks of the data (posterior predictive checks): use <code>pp_check()</code> of brms or rstanarm.</p></li>
@@ -209,7 +210,8 @@ fits are checked against their closed forms per draw, <code><a href="https://rdr
 <code>survreg()</code> within 5% with flat priors, and against SAS's own Bayesian fits of the same data (LIFEREG and
 PHREG with a BAYES statement, PROC MCMC with a random institution effect; <code>dev/sas/survival-bayes.sas</code>): time
 ratios within 0.5%, hazard ratios within 1.1%, survival probabilities and medians of the frailty model within
-4.5% (different samplers and priors).</p>
+4.5% (different samplers and priors). On SAS's own draws (PROC MCMC, PHREG), predictmeans' survival formulas
+reproduce SAS's time ratios, hazard ratios, S(t), marginal S(t) and medians to SAS's printed digits.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -221,8 +223,8 @@ ratios within 0.5%, hazard ratios within 1.1%, survival probabilities and median
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"rstanarm"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"emmeans"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">rstanarm</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/rstanarm/reference/stan_glm.html" class="external-link">stan_glm</a></span><span class="op">(</span><span class="va">weight</span> <span class="op">~</span> <span class="va">group</span>, data <span class="op">=</span> <span class="va">PlantGrowth</span>, chains <span class="op">=</span> <span class="fl">1</span>, iter <span class="op">=</span> <span class="fl">1000</span>, refresh <span class="op">=</span> <span class="fl">0</span>,</span></span>
-<span class="r-in"><span>                            seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">rstanarm</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/rstanarm/reference/stan_glm.html" class="external-link">stan_glm</a></span><span class="op">(</span><span class="va">weight</span> <span class="op">~</span> <span class="va">group</span>, data <span class="op">=</span> <span class="va">PlantGrowth</span>, chains <span class="op">=</span> <span class="fl">1</span>, iter <span class="op">=</span> <span class="fl">1000</span>,</span></span>
+<span class="r-in"><span>                            refresh <span class="op">=</span> <span class="fl">0</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="fu">pm_draws</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"group"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>

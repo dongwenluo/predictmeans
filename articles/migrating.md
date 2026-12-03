@@ -189,7 +189,9 @@ permstats(..., conf_level = 0.95)
 [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
 uses Freedman–Lane permutations, so its p-values are not those of
 [`permanova.lmer()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans-defunct.md)’s
-refits ([Results that change](#results-that-change)).
+refits ([Results that change](#results-that-change)). Worked examples of
+every permutation and bootstrap test are in
+[`vignette("resampling")`](https://dongwenluo.github.io/predictmeans/articles/resampling.md).
 
 ### Diagnostics, R² and letters
 
@@ -500,8 +502,9 @@ Notes:
 
 ### The models of the overview article
 
-The smooth models of the overview article
-(`vignettes/articles/overview.Rmd`), in its 1.1.1 version and in 2.0:
+The smooth models of the overview article (now
+`vignettes/articles/semireg-examples.Rmd`), in its 1.1.1 version and in
+2.0:
 
 1.1.1
 
@@ -852,9 +855,7 @@ pm$means
   [`vignette("contrasts")`](https://dongwenluo.github.io/predictmeans/articles/contrasts.md).
 - **Response scale**: back-transformation detected from the formula or
   the link, delta-method SEs, ratios and odds ratios.
-- **Smooth models**: smooths in the formula
-  ([`s()`](https://paulbuerkner.com/brms/reference/s.html),
-  [`t2()`](https://paulbuerkner.com/brms/reference/s.html), `by =`),
+- **Smooth models**: smooths in the formula (`s()`, `t2()`, `by =`),
   [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
   with simultaneous bands, derivatives and curve differences,
   [`anova()`](https://rdrr.io/r/stats/anova.html) of smooth terms.

@@ -19,7 +19,8 @@ for the distribution of `survreg`; not normality or equal spread.
 ## Usage
 
 ``` r
-pm_check(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL)
+pm_check(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL,
+         data = NULL)
 ```
 
 ## Arguments

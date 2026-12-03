@@ -12,6 +12,9 @@ lag as tiles.
 ``` r
 # S3 method for class 'pm_variogram'
 autoplot(object, type = c("edges", "surface"), ...)
+
+# S3 method for class 'pm_variogram'
+plot(x, ...)
 ```
 
 ## Arguments
@@ -29,9 +32,17 @@ autoplot(object, type = c("edges", "surface"), ...)
 
   Not used.
 
+- x:
+
+  A result of
+  [`residvariogram()`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md),
+  for [`plot()`](https://rdrr.io/r/graphics/plot.default.html).
+
 ## Value
 
-A `ggplot` object.
+A `ggplot` object;
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws it and
+returns it invisibly.
 
 ## See also
 

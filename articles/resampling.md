@@ -42,6 +42,28 @@ Oats$nitro <- factor(Oats$nitro)
 fm <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Oats)
 ```
 
+## Which to use
+
+| Model | Terms, coefficients, pairs, contrasts | Random effects, nested models |
+|----|----|----|
+| `lm`, `aov` | [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md) (Freedman–Lane) | — |
+| `glm` | [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md) (Freedman–Lane on the working scale) | — |
+| `lmer`, `lme`, `gls` | [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md) (Freedman–Lane with refits); or the Kenward–Roger F test | `varcomp(test = TRUE)` (`lmer`); `test_method = "bootstrap"` for small data; [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md) |
+| `glmer`, `glmmTMB` | [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md) (Freedman–Lane on the working scale, with refits) | `varcomp(test = TRUE)`, `test_method = "bootstrap"` for small data; [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md): working scale; quantile residuals for 0/1 responses |
+| designed experiments | `permmodels(perms = permindex(...))` for a randomisation test |  |
+| `lm`, `glm` with unequal variances | `permmodels(robust = TRUE)` (HC3 statistics, sign flips) |  |
+| several responses, same units | [`permcombine()`](https://dongwenluo.github.io/predictmeans/reference/permcombine.md) of [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md) results with the same `seed` |  |
+
+- With large samples and well-behaved residuals the F and t tests (with
+  Kenward–Roger df for `lmer`) agree closely with these, at a fraction
+  of the time.
+- [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
+  simulates from the global null model; it is useful as a check for
+  GLMMs and very small samples.
+- The choices come from simulation studies of the type I error and power
+  of each scheme (in the package sources: `dev/permutation-plan.md` and
+  `dev/sim-study/`).
+
 ## How the data are permuted
 
 [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
@@ -242,7 +264,12 @@ perm_clin
 #>   'seed' makes it reproducible.
 ```
 
-## Testing random effects: `varcomp(test = TRUE)`
+## Testing random effects
+
+Two routes: a likelihood-ratio test of each variance component in one
+fit, or a permutation test comparing two nested models.
+
+### One fit: `varcomp(test = TRUE)`
 
 The quickest way to ask whether each random effect is needed is
 `varcomp(test = TRUE)` (`lmer`, `glmer`, `glmmTMB` and
@@ -307,7 +334,7 @@ glmmTMB fits are slower).
 [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md),
 below, compares any two nested models the user writes.
 
-## Testing random effects: `permlmer()`
+### Two nested models: `permlmer()`
 
 [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md)
 compares two nested mixed models with a permutation likelihood-ratio
@@ -513,28 +540,6 @@ For many comparisons within one response, such as a treatment difference
 at each of several time points,
 `contrastmeans(..., permlist = , adj = "westfall")` gives the
 max-statistic (step-down max-\|t\|) adjustment over the time points.
-
-## Which to use
-
-| Model | Terms, coefficients, pairs, contrasts | Random effects, nested models |
-|----|----|----|
-| `lm`, `aov` | [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md) (Freedman–Lane) | — |
-| `glm` | [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md) (Freedman–Lane on the working scale) | — |
-| `lmer`, `lme`, `gls` | [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md) (Freedman–Lane with refits); or the Kenward–Roger F test | `varcomp(test = TRUE)` (`lmer`); `test_method = "bootstrap"` for small data; [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md) |
-| `glmer`, `glmmTMB` | [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md) (Freedman–Lane on the working scale, with refits) | `varcomp(test = TRUE)`, `test_method = "bootstrap"` for small data; [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md): working scale; quantile residuals for 0/1 responses |
-| designed experiments | `permmodels(perms = permindex(...))` for a randomisation test |  |
-| `lm`, `glm` with unequal variances | `permmodels(robust = TRUE)` (HC3 statistics, sign flips) |  |
-| several responses, same units | [`permcombine()`](https://dongwenluo.github.io/predictmeans/reference/permcombine.md) of [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md) results with the same `seed` |  |
-
-- With large samples and well-behaved residuals the F and t tests (with
-  Kenward–Roger df for `lmer`) agree closely with these, at a fraction
-  of the time.
-- [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
-  simulates from the global null model; it is useful as a check for
-  GLMMs and very small samples.
-- The choices come from simulation studies of the type I error and power
-  of each scheme (in the package sources: `dev/permutation-plan.md` and
-  `dev/sim-study/`).
 
 ## References
 

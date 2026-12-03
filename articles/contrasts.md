@@ -40,7 +40,7 @@ data.frame(pair = paste(pm$pairs$level1, "-", pm$pairs$level2), signif(p, 3))
 #> 1   0 - 0.2 6.66e-05 3.76e-04 3.66e-04 3.99e-04 1.01e-03 2.00e-04
 #> 2   0 - 0.4 5.65e-10 3.36e-09 1.32e-09 3.39e-09 1.55e-08 2.82e-09
 #> 3 0.2 - 0.4 1.21e-03 6.39e-03 6.38e-03 7.21e-03 1.34e-02 2.41e-03
-#> 4   0 - 0.6 6.70e-13 4.26e-12 1.73e-13 4.02e-12 2.15e-11 4.02e-12
+#> 4   0 - 0.6 6.70e-13 4.27e-12 1.73e-13 4.02e-12 2.15e-11 4.02e-12
 #> 5 0.2 - 0.6 1.58e-06 9.24e-06 5.43e-06 9.50e-06 3.12e-05 6.33e-06
 #> 6 0.4 - 0.6 4.46e-02 1.80e-01 1.80e-01 2.39e-01 2.48e-01 4.46e-02
 ```
@@ -81,7 +81,7 @@ pt[c("level1", "level2", "estimate", "conf.low", "conf.high", "adj.conf.low",
 #> 1 3.764251e-04
 #> 2 3.362209e-09
 #> 3 6.390152e-03
-#> 4 4.263923e-12
+#> 4 4.265699e-12
 #> 5 9.244650e-06
 #> 6 1.797189e-01
 ```
@@ -160,9 +160,27 @@ The result prints its table;
 `p.adj` adjusted. The 1.x table (rounded, with the adjusted p-value in
 `Pr(>|t|)`) is still the first element, `[[1]]`.
 
-[`specify_contrast()`](https://dongwenluo.github.io/predictmeans/reference/specify_contrast.md)
-(see the getting-started vignette) writes any other contrast by the
-names of the means.
+Any other contrast is written by the names of the means with
+[`specify_contrast()`](https://dongwenluo.github.io/predictmeans/reference/specify_contrast.md);
+it refuses names that are not means of the term. The nitrogen effect
+(0.6 against 0) in Victory, and how much it differs from the average
+effect in the other two varieties:
+
+``` r
+
+cm <- specify_contrast(K2,
+  N_effect_Victory = `0.6:Victory` - `0:Victory`,
+  N_effect_Victory_vs_others = (`0.6:Victory` - `0:Victory`) -
+    ((`0.6:Golden Rain` - `0:Golden Rain`) + (`0.6:Marvellous` - `0:Marvellous`)) / 2)
+contrastmeans(fm, "N:Variety", ctrmatrix = cm)
+#> Contrasts of 'N:Variety' (95% limits; p.adj: none; Kenward-Roger df)
+#>                    contrast estimate std.error df statistic   p.value     p.adj
+#>            N_effect_Victory     47.0     7.683 45    6.1174 2.090e-07 2.090e-07
+#>  N_effect_Victory_vs_others      4.5     9.410 45    0.4782 6.348e-01 6.348e-01
+#>  conf.low conf.high
+#>     31.53     62.47
+#>    -14.45     23.45
+```
 
 ## Joint tests and slices
 
@@ -357,7 +375,7 @@ For any model, including mixed models, `vcov` also takes a covariance
 matrix of the coefficients or a function that returns one (e.g. from the
 clubSandwich package).
 
-## More
+## Further reading
 
 - [`vignette("predictmeans", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/predictmeans.md):
   getting started.

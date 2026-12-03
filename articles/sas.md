@@ -59,6 +59,63 @@ The SAS values for these pairs are, in the same order: containment 9, 9,
 9; between-within 9, 9, 9; Satterthwaite 8.35, 8.35, 8.10 (as here);
 Kenward–Roger 8.35, 8.35, 8.10.
 
+## Harvey’s LS-means example
+
+Harvey’s steer data (`data(harvey_lsmeans)`, from the agridat package)
+are the classic example of least-squares means: average daily gain of 65
+steers from 9 sires in 3 lines, with age of dam (3 classes) and weaning
+age as a covariate. Nothing is balanced: sires have 3 to 13 steers, and
+lines and age-of-dam classes are crossed unevenly. The SAS program is
+
+    proc mixed method=reml;
+      class line sire damage;
+      model adg = line damage weanage / ddfm=kr;
+      random sire(line);
+      lsmeans line damage / cl diff;
+
+``` r
+
+data(harvey_lsmeans)
+fh <- lmer(adg ~ line + damage + weanage + (1 | line:sire), data = harvey_lsmeans)
+anova(fh)
+#> Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)
+#> 
+#> Response: adg
+#> 
+#> Advice:
+#> i Unbalanced data: Type III tests compare equally weighted cell means
+#>   (contrasts as sum-to-zero), meaningful with an interaction present. With
+#>   no interaction, Type II tests of main effects are more powerful.
+#> 
+#>                   F Df Df.res    Pr(>F)    
+#> (Intercept) 43.0524  1 58.914 1.497e-08 ***
+#> line         0.2237  2  6.903   0.80515    
+#> damage       1.0241  2 55.826   0.36575    
+#> weanage      2.9993  1 58.999   0.08853 .  
+#> ---
+#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+ph <- predictmeans(fh, "line", pairwise = TRUE)
+ph$means[, c("line", "weanage", "estimate", "std.error", "df")]
+#>   line  weanage estimate  std.error       df
+#> 1   L1 176.6462 2.435966 0.08922062 6.663217
+#> 2   L2 176.6462 2.497607 0.11207502 7.366029
+#> 3   L3 176.6462 2.402903 0.07891465 7.128694
+ph$pairs[, c("level1", "level2", "estimate", "std.error", "df", "p.value")]
+#>   level1 level2    estimate std.error       df   p.value
+#> 1     L1     L2 -0.06164155 0.1419981 6.895377 0.6774736
+#> 2     L1     L3  0.03306276 0.1162595 6.229064 0.7853319
+#> 3     L2     L3  0.09470431 0.1415601 8.085918 0.5221313
+```
+
+The covariate is held at its mean (176.6 days), as in SAS’s `LSMEANS`.
+Line means are compared with the sires as the error: about 7 df from 9
+sires in 3 lines, not the 59 residual df. The F tests, LS-means,
+differences and their Kenward–Roger df are those of SAS
+(`dev/sas/pm-reference-agridat.sas`; SAS gives line means 2.4360,
+2.4976, 2.4029 with 6.67, 7.37, 7.13 df), checked in
+`tests/testthat/test-sas-agridat.R` together with `yates_missing`
+(missing plots) and `john_alpha` (an alpha lattice).
+
 ## What was checked
 
 The SAS program `dev/sas/pm-reference.sas` (in the package sources) fits

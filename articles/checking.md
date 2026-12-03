@@ -16,7 +16,7 @@ Both work for every model class that
 handles: `lm`, `aov` (also with `Error()`), `glm`, `gls`, `lme`, `lmer`,
 `glmer`, `glmmTMB` and `gam`.
 
-## A split plot
+## A split plot: the basic checks
 
 Yates’ oats: varieties on whole plots within blocks, nitrogen rates on
 sub-plots.
@@ -118,6 +118,70 @@ residuals of counts are not normal even for a correct model, while
 quantile residuals are exactly normal, so the plots read the same way as
 for a normal model.
 
+## Incomplete blocks: an alpha lattice
+
+24 oat genotypes in 3 replicates, each of 6 incomplete blocks of 4 plots
+(`data(john_alpha)`, from the agridat package; John and Williams 1995,
+*Cyclic and Computer Generated Designs*, Chapman & Hall). A block holds
+only 4 of the 24 genotypes, so the blocks are random and the genotype
+means borrow information between blocks:
+
+``` r
+
+data(john_alpha)
+fa <- lmer(yield ~ rep + gen + (1 | rep:block), data = john_alpha)
+pm_check(fa)
+#> Checks of a lmerMod model (72 observations)
+#> 
+#> Fit
+#>   OK Fit                                     no warnings                       
+#> 
+#> Residuals
+#>   OK Outliers (|residual| > 3)               0 of 72 (expected 0.2)            
+#>   OK Normality of residuals                  Shapiro-Wilk                 0.013
+#>   OK Normality of random effects: rep:block  Shapiro-Wilk, 18 levels      0.253
+#> 
+#> Variance
+#>   OK Equal variances: rep                    SD ratio 1.93 (R1 / R3)      0.187
+#>   OK Equal variances: gen                    SD ratio 18.79 (G05 / G07)   0.837
+#>   OK Spread vs fitted values                 Spearman rho 0.01            0.932
+#> 
+#> Design
+#>   OK Balance of cells                        balanced (1 per cell)             
+#>   OK Collinearity (GVIF^(1/(2 df)))          largest 1.00 (gen)                
+#> 
+#> Nothing flagged.
+#> (! worth a look, i information, OK no concern.) Checks inform, they do not decide; see residplot().
+```
+
+Nothing is flagged. The normality test of the residuals gives p = 0.013,
+but with 72 residuals the Q–Q plot is the better guide: two or three
+large positive residuals in the upper tail, not a skewed distribution.
+“Equal variances: gen” reports an SD ratio of 18.8, but with 3 plots per
+genotype these SDs are each from 3 values, and the test (p = 0.84) finds
+no evidence against equal variances.
+
+``` r
+
+residplot(fa)
+```
+
+![Four diagnostic plots of the alpha-lattice
+model](checking_files/figure-html/unnamed-chunk-5-1.png)
+
+Block R2:B1 has the lowest predicted block effect, labelled in panel 3.
+Since the genotypes are compared within blocks, the standard errors of
+differences depend on whether two genotypes met in a block; they range
+from 0.262 to 0.277 (mean 0.271, as SAS PROC MIXED with `DDFM=KR`):
+
+``` r
+
+pa <- predictmeans(fa, "gen", pairwise = TRUE)
+summary(pa$pairs$std.error)
+#>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+#>  0.2618  0.2631  0.2748  0.2708  0.2761  0.2773
+```
+
 ## Counts: overdispersion
 
 The number of warp breaks per loom, for two wools and three tensions, as
@@ -177,7 +241,7 @@ residplot(gm)
 ```
 
 ![Diagnostic plots of the Poisson
-model](checking_files/figure-html/unnamed-chunk-5-1.png)
+model](checking_files/figure-html/unnamed-chunk-8-1.png)
 
 A negative binomial model lets the variance grow faster than the mean:
 

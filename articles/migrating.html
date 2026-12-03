@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,6 +59,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
@@ -139,7 +140,7 @@ any model. Every 2.0 line below is run by
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fm0</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">nitro</span> <span class="op">+</span> <span class="va">Variety</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">Block</span><span class="op">/</span><span class="va">Variety</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">Oats</span><span class="op">)</span></span>
 <span><span class="va">fmc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">nitro</span> <span class="op">*</span> <span class="va">Variety</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">Block</span><span class="op">/</span><span class="va">Variety</span><span class="op">)</span>, data <span class="op">=</span> <span class="fu">nlme</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/nlme/man/Oats.html" class="external-link">Oats</a></span><span class="op">)</span></span>
-<span><span class="va">fs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">rate</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">pressure</span>, by <span class="op">=</span> <span class="va">QB</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="va">pressure</span> <span class="op">|</span> <span class="va">Subject</span><span class="op">)</span>,</span>
+<span><span class="va">fs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">rate</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">pressure</span>, by <span class="op">=</span> <span class="va">QB</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="va">pressure</span> <span class="op">|</span> <span class="va">Subject</span><span class="op">)</span>,</span>
 <span>              data <span class="op">=</span> <span class="fu">nlme</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/nlme/man/Dialyzer.html" class="external-link">Dialyzer</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="means-and-comparisons">Means and comparisons<a class="anchor" aria-label="anchor" href="#means-and-comparisons"></a>
@@ -289,7 +290,9 @@ need no <code>count = TRUE</code>.</li>
 </div>
 </div>
 <p><code><a href="../reference/permmodels.html">permmodels()</a></code> uses Freedman–Lane permutations, so its
-p-values are not those of <code><a href="../reference/predictmeans-defunct.html">permanova.lmer()</a></code>’s refits (<a href="#results-that-change">Results that change</a>).</p>
+p-values are not those of <code><a href="../reference/predictmeans-defunct.html">permanova.lmer()</a></code>’s refits (<a href="#results-that-change">Results that change</a>). Worked examples of
+every permutation and bootstrap test are in
+<code><a href="../articles/resampling.html">vignette("resampling")</a></code>.</p>
 </div>
 <div class="section level3">
 <h3 id="diagnostics-r²-and-letters">Diagnostics, R² and letters<a class="anchor" aria-label="anchor" href="#diagnostics-r%C2%B2-and-letters"></a>
@@ -636,7 +639,7 @@ otherwise.</p>
 <div>
 <p>2.0</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">x</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <div class="pm-cols">
@@ -649,7 +652,7 @@ otherwise.</p>
 <div>
 <p>2.0</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">x</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -664,7 +667,7 @@ otherwise.</p>
 <div>
 <p>2.0</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">x</span>, by <span class="op">=</span> <span class="va">f</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, by <span class="op">=</span> <span class="va">f</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -679,7 +682,7 @@ otherwise.</p>
 <p>2.0</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># one variance for all levels</span></span>
-<span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">x</span>, by <span class="op">=</span> <span class="va">f</span>, bs <span class="op">=</span> <span class="st">"os"</span>, id <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
+<span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, by <span class="op">=</span> <span class="va">f</span>, bs <span class="op">=</span> <span class="st">"os"</span>, id <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -693,8 +696,8 @@ otherwise.</p>
 <div>
 <p>2.0</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">x</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">z</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">s</span><span class="op">(</span><span class="va">z</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <div class="pm-cols">
@@ -707,7 +710,7 @@ otherwise.</p>
 <div>
 <p>2.0</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">x</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">id</span><span class="op">)</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">id</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -722,7 +725,7 @@ otherwise.</p>
 <div>
 <p>2.0</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">z</span>, bs <span class="op">=</span> <span class="st">"ztps"</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, <span class="va">z</span>, bs <span class="op">=</span> <span class="st">"ztps"</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -738,7 +741,7 @@ otherwise.</p>
 <div>
 <p>2.0</p>
 <div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">cnt</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">x</span>, by <span class="op">=</span> <span class="va">f</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">cnt</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, by <span class="op">=</span> <span class="va">f</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span>,</span>
 <span>  family <span class="op">=</span> <span class="va">poisson</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -754,7 +757,7 @@ otherwise.</p>
 <div>
 <p>2.0</p>
 <div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg_tmb.html">semireg_tmb</a></span><span class="op">(</span><span class="va">cnt</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">x</span>, by <span class="op">=</span> <span class="va">f</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg_tmb.html">semireg_tmb</a></span><span class="op">(</span><span class="va">cnt</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, by <span class="op">=</span> <span class="va">f</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span>,</span>
 <span>  family <span class="op">=</span> <span class="va">poisson</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -769,7 +772,7 @@ otherwise.</p>
 <div>
 <p>2.0</p>
 <div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">x</span>, bs <span class="op">=</span> <span class="st">"os"</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, bs <span class="op">=</span> <span class="st">"os"</span>,</span>
 <span>  xt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>knots <span class="op">=</span> <span class="va">kn</span>, range <span class="op">=</span> <span class="va">r</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -814,9 +817,9 @@ it.</li>
 <div class="section level3">
 <h3 id="the-models-of-the-overview-article">The models of the overview article<a class="anchor" aria-label="anchor" href="#the-models-of-the-overview-article"></a>
 </h3>
-<p>The smooth models of the overview article
-(<code>vignettes/articles/overview.Rmd</code>), in its 1.1.1 version and
-in 2.0:</p>
+<p>The smooth models of the overview article (now
+<code>vignettes/articles/semireg-examples.Rmd</code>), in its 1.1.1
+version and in 2.0:</p>
 <div class="pm-cols">
 <div>
 <p>1.1.1</p>
@@ -832,7 +835,7 @@ in 2.0:</p>
 <div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span></span>
 <span>  <span class="va">apartment.price</span> <span class="op">~</span></span>
-<span>    <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">construction.date</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">25</span><span class="op">)</span>,</span>
+<span>    <span class="fu">s</span><span class="op">(</span><span class="va">construction.date</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">25</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">WarsawApts</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -853,7 +856,7 @@ in 2.0:</p>
 <div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span></span>
 <span>  <span class="va">apartment.price</span> <span class="op">~</span></span>
-<span>    <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">construction.date</span>, by <span class="op">=</span> <span class="va">district</span>,</span>
+<span>    <span class="fu">s</span><span class="op">(</span><span class="va">construction.date</span>, by <span class="op">=</span> <span class="va">district</span>,</span>
 <span>      bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">WarsawApts</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -875,9 +878,9 @@ in 2.0:</p>
 <p>2.0</p>
 <div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg_tmb.html">semireg_tmb</a></span><span class="op">(</span></span>
-<span>  <span class="va">mathscr</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">calwpct</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">log.avginc</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">compstu</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="va">mathscr</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">calwpct</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu">s</span><span class="op">(</span><span class="va">log.avginc</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu">s</span><span class="op">(</span><span class="va">compstu</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">county</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">grspan</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">Caschool</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -897,7 +900,7 @@ in 2.0:</p>
 <p>2.0</p>
 <div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg_tmb.html">semireg_tmb</a></span><span class="op">(</span></span>
-<span>  <span class="va">respirInfec</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">age</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">25</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="va">respirInfec</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">age</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">25</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="va">vitAdefic</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">height</span> <span class="op">+</span> <span class="va">stunted</span> <span class="op">+</span></span>
 <span>    <span class="va">visit2</span> <span class="op">+</span> <span class="va">visit3</span> <span class="op">+</span> <span class="va">visit4</span> <span class="op">+</span> <span class="va">visit5</span> <span class="op">+</span></span>
 <span>    <span class="va">visit6</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">idnum</span><span class="op">)</span>,</span>
@@ -921,7 +924,7 @@ in 2.0:</p>
 <div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg_tmb.html">semireg_tmb</a></span><span class="op">(</span></span>
 <span>  <span class="va">respirInfec</span> <span class="op">~</span></span>
-<span>    <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">age</span>, by <span class="op">=</span> <span class="va">sex</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">25</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu">s</span><span class="op">(</span><span class="va">age</span>, by <span class="op">=</span> <span class="va">sex</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">25</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="va">vitAdefic</span> <span class="op">+</span> <span class="va">height</span> <span class="op">+</span> <span class="va">stunted</span> <span class="op">+</span></span>
 <span>    <span class="va">visit2</span> <span class="op">+</span> <span class="va">visit3</span> <span class="op">+</span> <span class="va">visit4</span> <span class="op">+</span> <span class="va">visit5</span> <span class="op">+</span></span>
 <span>    <span class="va">visit6</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">idnum</span><span class="op">)</span>,</span>
@@ -948,9 +951,9 @@ in 2.0:</p>
 <div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg_tmb.html">semireg_tmb</a></span><span class="op">(</span></span>
 <span>  <span class="va">pollenCount</span> <span class="op">~</span> <span class="va">rain</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">dayInSeason</span>, by <span class="op">=</span> <span class="va">year</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">temperatureResidual</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">windSpeed</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span>,</span>
+<span>    <span class="fu">s</span><span class="op">(</span><span class="va">dayInSeason</span>, by <span class="op">=</span> <span class="va">year</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu">s</span><span class="op">(</span><span class="va">temperatureResidual</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu">s</span><span class="op">(</span><span class="va">windSpeed</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span>,</span>
 <span>  family <span class="op">=</span> <span class="va">nbinom1</span>, data <span class="op">=</span> <span class="va">ragweed</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -970,8 +973,8 @@ in 2.0:</p>
 <p>2.0</p>
 <div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">grade</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">zcoord</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">xcoord</span>, <span class="va">ycoord</span>, bs <span class="op">=</span> <span class="st">"ztps"</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">grade</span><span class="op">)</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">zcoord</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu">s</span><span class="op">(</span><span class="va">xcoord</span>, <span class="va">ycoord</span>, bs <span class="op">=</span> <span class="st">"ztps"</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="va">xcoord</span><span class="op">:</span><span class="va">ycoord</span> <span class="op">+</span> <span class="va">xcoord</span><span class="op">:</span><span class="va">zcoord</span> <span class="op">+</span></span>
 <span>    <span class="va">ycoord</span><span class="op">:</span><span class="va">zcoord</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">copper</span><span class="op">)</span></span></code></pre></div>
@@ -1318,7 +1321,7 @@ and <code>letter_ci</code>. See <code><a href="../articles/contrasts.html">vigne
 the formula or the link, delta-method SEs, ratios and odds ratios.</li>
 <li>
 <strong>Smooth models</strong>: smooths in the formula
-(<code><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s()</a></code>, <code><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">t2()</a></code>, <code>by =</code>),
+(<code>s()</code>, <code>t2()</code>, <code>by =</code>),
 <code><a href="../reference/semipred.html">semipred()</a></code> with simultaneous bands, derivatives and curve
 differences, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of smooth terms.</li>
 <li>

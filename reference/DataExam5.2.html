@@ -11,7 +11,7 @@ the site mean (Finlay-Wilkinson regression). 30 site-seedlot combinations have n
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,6 +41,7 @@ the site mean (Finlay-Wilkinson regression). 30 site-seedlot combinations have n
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples"><li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
@@ -110,7 +111,7 @@ recomputed for them) <code><a href="predictmeans.html">predictmeans()</a></code>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">DataExam5.2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">ht</span> <span class="op">~</span> <span class="va">site</span> <span class="op">+</span> <span class="va">sitemean</span> <span class="op">*</span> <span class="va">seedlot</span>, data <span class="op">=</span> <span class="va">DataExam5.2</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"seedlot"</span>, plot <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">$</span><span class="va">mean_table</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"seedlot"</span><span class="op">)</span><span class="op">$</span><span class="va">mean_table</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Covariate sitemean is constant within the levels of site: each mean uses the value of each level averaged over.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   seedlot     Mean       SE  Df  LL(95%)  UL(95%)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1   13877 291.0000 30.20294 114 231.1682 350.8318</span>
@@ -120,7 +121,7 @@ recomputed for them) <code><a href="predictmeans.html">predictmeans()</a></code>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5   13861 538.5000 30.20294 114 478.6682 598.3318</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6   13854 536.5000 30.20294 114 476.6682 596.3318</span>
 <span class="r-in"><span><span class="co"># each seedlot averaged over the sites where it was measured</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"seedlot"</span>, plot <span class="op">=</span> <span class="cn">FALSE</span>, weights <span class="op">=</span> <span class="st">"cells"</span><span class="op">)</span><span class="op">$</span><span class="va">mean_table</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"seedlot"</span>, weights <span class="op">=</span> <span class="st">"cells"</span><span class="op">)</span><span class="op">$</span><span class="va">mean_table</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Covariate sitemean is constant within the levels of site: each mean uses the value of each level averaged over.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   seedlot     Mean       SE  Df  LL(95%)  UL(95%)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1   13877 291.0000 30.20294 114 231.1682 350.8318</span>

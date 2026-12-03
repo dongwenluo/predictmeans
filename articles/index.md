@@ -33,6 +33,8 @@
 
 - [Overview of
   predictmeans](https://dongwenluo.github.io/predictmeans/articles/overview.md):
+- [Semiparametric regression: worked
+  examples](https://dongwenluo.github.io/predictmeans/articles/semireg-examples.md):
 - [Experimental design and analysis for tree
   improvement](https://dongwenluo.github.io/predictmeans/articles/tree-improvement.md):
 - [Adjusted R² for generalized linear mixed

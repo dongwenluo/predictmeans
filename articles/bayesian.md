@@ -325,83 +325,19 @@ of the limits (fewer than 1,000).
 
 ## Survival models (brms)
 
-brms fits accelerated failure time models with
-[`weibull()`](https://paulbuerkner.com/brms/reference/brmsfamily.html),
-[`lognormal()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
-or
-[`exponential()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
-and right censoring in `cens()`, which codes censored rows as 1 (the
-opposite of [`Surv()`](https://rdrr.io/pkg/survival/man/Surv.html)’s
-status). The means are on the log-time scale; back-transformed they are
-the mean survival time (Weibull, exponential) or the median
-(log-normal). Pairs are time ratios and, for Weibull and exponential
-models, hazard ratios exp(-k d), computed per draw with that draw’s
-shape k, so the uncertainty of the shape is carried. brms compiles each
-model first (about a minute):
+brms survival families (`weibull()`, `lognormal()`,
+[`exponential()`](https://mc-stan.org/rstanarm/reference/priors.html)
+with `cens()`, and `cox()`) give means on the log-time scale, time
+ratios and, for Weibull and exponential models, hazard ratios exp(-k d)
+computed per draw with that draw’s shape k.
+[`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
+gives survival curves of a typical cluster or, with `marginal = TRUE`,
+averaged over the random effects. The worked example, a Weibull model of
+the lung cancer data with a random institution effect beside its
+frequentist versions, is section 6 of the [survival
+article](https://dongwenluo.github.io/predictmeans/articles/survival.html#a-bayesian-weibull-model-with-a-random-institution-effect).
 
-``` r
-
-library(brms)
-lung2 <- subset(survival::lung, !is.na(ph.ecog) & ph.ecog < 3 & !is.na(inst))
-lung2$ecog <- factor(lung2$ph.ecog)
-lung2$sex <- factor(lung2$sex)
-lung2$inst <- factor(lung2$inst)
-lung2$censored <- as.integer(lung2$status == 1)
-wfit <- brm(time | cens(censored) ~ ecog + sex + age + (1 | inst), data = lung2, family = weibull(),
-            chains = 2, iter = 2000, refresh = 0, seed = 1)
-```
-
-``` r
-
-pw <- predictmeans(wfit, "ecog", pairwise = TRUE)
-pw$pairs[, c("level1", "level2", "time.ratio", "time.ratio.conf.low", "time.ratio.conf.high", "hazard.ratio",
-             "hazard.ratio.conf.low", "hazard.ratio.conf.high", "pd")]
-```
-
-    ##   level1 level2 time.ratio time.ratio.conf.low time.ratio.conf.high
-    ## 1      0      1   1.355950            1.021044             1.834880
-    ## 2      0      2   2.053793            1.473603             2.954224
-    ## 3      1      2   1.519399            1.109732             2.071431
-    ##   hazard.ratio hazard.ratio.conf.low hazard.ratio.conf.high     pd
-    ## 1    0.6620861             0.4480725              0.9697466 0.9835
-    ## 2    0.3814061             0.2362482              0.5940774 1.0000
-    ## 3    0.5709757             0.3769697              0.8719118 0.9975
-
-Survival curves of the ecog levels for women of average age: of a
-typical institution (random effect zero), and averaged over the
-institutions (`marginal = TRUE`, the integral over the random effect for
-each draw):
-
-``` r
-
-sw <- survmeans(wfit, "ecog", at = list(sex = "2"))
-sw$medians
-```
-
-    ##   ecog   median conf.low conf.high
-    ## 1    0 566.4674 419.2163  795.4035
-    ## 2    1 418.6686 327.6978  543.2172
-    ## 3    2 275.7535 201.7534  378.3975
-
-``` r
-
-autoplot(sw)
-```
-
-![](bayesian_files/figure-html/unnamed-chunk-14-1.png)
-
-``` r
-
-swm <- survmeans(wfit, "ecog", at = list(sex = "2"), marginal = TRUE)
-swm$medians
-```
-
-    ##   ecog   median conf.low conf.high
-    ## 1    0 563.4018 416.9704  788.7694
-    ## 2    1 416.6793 325.7899  539.6293
-    ## 3    2 274.5074 201.0622  376.5402
-
-## Limits
+## What is not supported
 
 The help page
 [`?pm_draws`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md)
@@ -418,19 +354,13 @@ lists what is and is not available for Bayesian fits. In short:
   [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
   gives the posterior region through 0, not an F test.
 - brms: the families whose mean parameter is the mean of the response,
-  the survival families and
-  [`cox()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
-  (with survival curves from its spline baseline), the ordinal
-  [`cumulative()`](https://paulbuerkner.com/brms/reference/brmsfamily.html),
-  [`sratio()`](https://paulbuerkner.com/brms/reference/brmsfamily.html),
-  [`cratio()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
-  and
-  [`acat()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
-  (class probabilities with `mean_type = "prob"`), and the zero-inflated
-  and hurdle families (overall means with `mean_type = "overall"`, also
-  when zi or hu has predictors); no categorical or mixture models, no
-  multivariate or non-linear formulas, no smooths or special terms.
-  rstanarm:
+  the survival families and `cox()` (with survival curves from its
+  spline baseline), the ordinal `cumulative()`, `sratio()`, `cratio()`
+  and `acat()` (class probabilities with `mean_type = "prob"`), and the
+  zero-inflated and hurdle families (overall means with
+  `mean_type = "overall"`, also when zi or hu has predictors); no
+  categorical or mixture models, no multivariate or non-linear formulas,
+  no smooths or special terms. rstanarm:
   [`stan_glm()`](https://mc-stan.org/rstanarm/reference/stan_glm.html),
   [`stan_glmer()`](https://mc-stan.org/rstanarm/reference/stan_glmer.html),
   [`stan_lmer()`](https://mc-stan.org/rstanarm/reference/stan_glmer.html),
@@ -446,7 +376,7 @@ lists what is and is not available for Bayesian fits. In short:
   PROC MCMC; `dev/sas/survival-bayes.sas`) within the Monte Carlo error
   and the effect of the different priors.
 
-## Checks of the numbers
+## How the numbers were checked
 
 `tests/testthat/test-bayes.R` checks that the medians, SDs and quantiles
 of the means and pairs equal those of emmeans’ draws of the same fits;

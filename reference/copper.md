@@ -1,8 +1,9 @@
 # Copper Grade at Sampling Points
 
 Copper grade at sampling points with their X, Y and Z coordinates within
-a designated area. Used in the overview article to fit a semiparametric
-model with a smooth in Z and a thin-plate spline in X and Y.
+a designated area. Used in the semiparametric examples article to fit a
+semiparametric model with a smooth in Z and a thin-plate spline in X and
+Y.
 
 ## Usage
 

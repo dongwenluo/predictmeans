@@ -231,30 +231,14 @@ advice(pm_rq)$text
 LIFEREG; the results equal SAS on the same data. Cox means are log
 hazards relative to the data’s average linear predictor and their
 differences log hazard ratios; `survreg` means are on the log-time scale
-and their differences log time ratios. The survival article works
-through a study with these models, their checks
+and their differences log time ratios. The [survival
+article](https://dongwenluo.github.io/predictmeans/articles/survival.md)
+works through these models on one study: their checks
 ([`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md),
 [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)),
-survival curves
+hazard ratios, survival curves
 ([`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)),
 random effects and the comparison with SAS.
-
-``` r
-
-library(survival)
-lung2 <- na.omit(lung[, c("time", "status", "ph.ecog", "sex", "age")])
-lung2$ecog <- factor(lung2$ph.ecog)
-pm_cox <- predictmeans(coxph(Surv(time, status) ~ ecog + sex + age, data = lung2), "ecog", pairwise = TRUE)
-pm_cox$pairs[, c("level1", "level2", "hazard.ratio", "hazard.ratio.conf.low", "hazard.ratio.conf.high")]
-```
-
-    ##   level1 level2 hazard.ratio hazard.ratio.conf.low hazard.ratio.conf.high
-    ## 1      0      1    0.6636184            0.44876086              0.9813453
-    ## 2      0      2    0.4052290            0.25915508              0.6336380
-    ## 3      1      2    0.6106355            0.42099925              0.8856922
-    ## 4      0      3    0.1416291            0.01882215              1.0657023
-    ## 5      1      3    0.2134195            0.02885106              1.5787255
-    ## 6      2      3    0.3495040            0.04701957              2.5979186
 
 ## What works for which class
 

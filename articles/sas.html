@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,6 +59,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
@@ -220,6 +221,61 @@ expected information rejected 8.5% of true hypotheses.</p>
 <p>The SAS values for these pairs are, in the same order: containment 9,
 9, 9; between-within 9, 9, 9; Satterthwaite 8.35, 8.35, 8.10 (as here);
 Kenward–Roger 8.35, 8.35, 8.10.</p>
+</div>
+<div class="section level2">
+<h2 id="harveys-ls-means-example">Harvey’s LS-means example<a class="anchor" aria-label="anchor" href="#harveys-ls-means-example"></a>
+</h2>
+<p>Harvey’s steer data (<code>data(harvey_lsmeans)</code>, from the
+agridat package) are the classic example of least-squares means: average
+daily gain of 65 steers from 9 sires in 3 lines, with age of dam (3
+classes) and weaning age as a covariate. Nothing is balanced: sires have
+3 to 13 steers, and lines and age-of-dam classes are crossed unevenly.
+The SAS program is</p>
+<pre><code>proc mixed method=reml;
+  class line sire damage;
+  model adg = line damage weanage / ddfm=kr;
+  random sire(line);
+  lsmeans line damage / cl diff;</code></pre>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">harvey_lsmeans</span><span class="op">)</span></span>
+<span><span class="va">fh</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">adg</span> <span class="op">~</span> <span class="va">line</span> <span class="op">+</span> <span class="va">damage</span> <span class="op">+</span> <span class="va">weanage</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">line</span><span class="op">:</span><span class="va">sire</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">harvey_lsmeans</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fh</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Response: adg</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Advice:</span></span>
+<span><span class="co">#&gt; i Unbalanced data: Type III tests compare equally weighted cell means</span></span>
+<span><span class="co">#&gt;   (contrasts as sum-to-zero), meaningful with an interaction present. With</span></span>
+<span><span class="co">#&gt;   no interaction, Type II tests of main effects are more powerful.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;                   F Df Df.res    Pr(&gt;F)    </span></span>
+<span><span class="co">#&gt; (Intercept) 43.0524  1 58.914 1.497e-08 ***</span></span>
+<span><span class="co">#&gt; line         0.2237  2  6.903   0.80515    </span></span>
+<span><span class="co">#&gt; damage       1.0241  2 55.826   0.36575    </span></span>
+<span><span class="co">#&gt; weanage      2.9993  1 58.999   0.08853 .  </span></span>
+<span><span class="co">#&gt; ---</span></span>
+<span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
+<span><span class="va">ph</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fh</span>, <span class="st">"line"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">ph</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"line"</span>, <span class="st">"weanage"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"df"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;   line  weanage estimate  std.error       df</span></span>
+<span><span class="co">#&gt; 1   L1 176.6462 2.435966 0.08922062 6.663217</span></span>
+<span><span class="co">#&gt; 2   L2 176.6462 2.497607 0.11207502 7.366029</span></span>
+<span><span class="co">#&gt; 3   L3 176.6462 2.402903 0.07891465 7.128694</span></span>
+<span><span class="va">ph</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"df"</span>, <span class="st">"p.value"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;   level1 level2    estimate std.error       df   p.value</span></span>
+<span><span class="co">#&gt; 1     L1     L2 -0.06164155 0.1419981 6.895377 0.6774736</span></span>
+<span><span class="co">#&gt; 2     L1     L3  0.03306276 0.1162595 6.229064 0.7853319</span></span>
+<span><span class="co">#&gt; 3     L2     L3  0.09470431 0.1415601 8.085918 0.5221313</span></span></code></pre></div>
+<p>The covariate is held at its mean (176.6 days), as in SAS’s
+<code>LSMEANS</code>. Line means are compared with the sires as the
+error: about 7 df from 9 sires in 3 lines, not the 59 residual df. The F
+tests, LS-means, differences and their Kenward–Roger df are those of SAS
+(<code>dev/sas/pm-reference-agridat.sas</code>; SAS gives line means
+2.4360, 2.4976, 2.4029 with 6.67, 7.37, 7.13 df), checked in
+<code>tests/testthat/test-sas-agridat.R</code> together with
+<code>yates_missing</code> (missing plots) and <code>john_alpha</code>
+(an alpha lattice).</p>
 </div>
 <div class="section level2">
 <h2 id="what-was-checked">What was checked<a class="anchor" aria-label="anchor" href="#what-was-checked"></a>

@@ -22,6 +22,9 @@ survmeans(
 
 # S3 method for class 'pm_survmeans'
 autoplot(object, limits = TRUE, ...)
+
+# S3 method for class 'pm_survmeans'
+plot(x, ...)
 ```
 
 ## Arguments
@@ -83,6 +86,13 @@ autoplot(object, limits = TRUE, ...)
 
   Not used.
 
+- x:
+
+  A `survmeans()` result, for
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html): it draws
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  and returns it invisibly.
+
 ## Value
 
 An object of class `pm_survmeans`: `curves` (the levels, `time`, `surv`,
@@ -135,7 +145,8 @@ library(survival)
 lung2 <- na.omit(lung[, c("time", "status", "ph.ecog", "sex", "age")])
 lung2$ecog <- factor(lung2$ph.ecog)
 lung2$sex <- factor(lung2$sex)
-sm <- survmeans(coxph(Surv(time, status) ~ ecog + sex + age, data = lung2), "ecog", at = list(sex = "2"))
+sm <- survmeans(coxph(Surv(time, status) ~ ecog + sex + age, data = lung2), "ecog",
+                at = list(sex = "2"))
 sm$medians
 #>   ecog median conf.low conf.high
 #> 1    0    567      433       814

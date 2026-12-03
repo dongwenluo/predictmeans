@@ -111,6 +111,7 @@ comparisons; contrasts, joint tests and slopes.
   : Predicted Means of a Linear Model with Covariate Variable(s)
 - [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
   [`autoplot(`*`<pm_survmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
+  [`plot(`*`<pm_survmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
   : Survival Curves and Median Survival Times for the Levels of a Term
 - [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
   : Linear Contrast Tests for a Linear Model
@@ -142,6 +143,7 @@ advice kept with every result.
   : Curves and Their Differences as Data Frames
 - [`autoplot(`*`<predictmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
   [`plot(`*`<predictmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
+  [`plot(`*`<pm_bayesmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
   [`summary(`*`<predictmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
   [`print(`*`<summary.predictmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
   [`autoplot(`*`<pm_bayesmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
@@ -179,6 +181,7 @@ checks.
 - [`corAR1xAR1()`](https://dongwenluo.github.io/predictmeans/reference/corAR1xAR1.md)
   : Separable AR1 x AR1 correlation for field trials
 - [`autoplot(`*`<pm_variogram>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.pm_variogram.md)
+  [`plot(`*`<pm_variogram>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.pm_variogram.md)
   : Plot a Residual Variogram
 - [`CookD()`](https://dongwenluo.github.io/predictmeans/reference/CookD.md)
   : Cook's Distances of a Linear (Mixed) Model
@@ -258,6 +261,10 @@ differences and derivatives.
   : Potency of Analgesic Drugs in Mice
 - [`growthIndiana`](https://dongwenluo.github.io/predictmeans/reference/growthIndiana.md)
   : Growth of Indiana Children
+- [`harvey_lsmeans`](https://dongwenluo.github.io/predictmeans/reference/harvey_lsmeans.md)
+  : Average Daily Gain of Steers (Harvey's LS-Means Data)
+- [`john_alpha`](https://dongwenluo.github.io/predictmeans/reference/john_alpha.md)
+  : Alpha Lattice Trial of Spring Oats
 - [`ozoneCalif`](https://dongwenluo.github.io/predictmeans/reference/ozoneCalif.md)
   : Ozone Concentration and Meteorology in California
 - [`Poisson_ind`](https://dongwenluo.github.io/predictmeans/reference/Poisson_ind.md)
@@ -270,6 +277,8 @@ differences and derivatives.
   : Scallop Abundance off Long Island
 - [`wageTUnion`](https://dongwenluo.github.io/predictmeans/reference/wageTUnion.md)
   : Trade Union Membership and Wages
+- [`yates_missing`](https://dongwenluo.github.io/predictmeans/reference/yates_missing.md)
+  : Potato Infection in an NPK Trial with Missing Plots
 
 ## Package
 
@@ -319,6 +328,8 @@ differences and derivatives.
 
 - [Overview of
   predictmeans](https://dongwenluo.github.io/predictmeans/articles/overview.md):
+- [Semiparametric regression: worked
+  examples](https://dongwenluo.github.io/predictmeans/articles/semireg-examples.md):
 - [Experimental design and analysis for tree
   improvement](https://dongwenluo.github.io/predictmeans/articles/tree-improvement.md):
 - [Adjusted R² for generalized linear mixed
