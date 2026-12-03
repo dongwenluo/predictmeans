@@ -4,6 +4,10 @@ on:
   push:
     branches: [main, master]
   pull_request:
+    # Text-only pull requests need no site build (about 1 h); pushes to main
+    # still rebuild, so NEWS.md and README.md reach the site
+    paths-ignore:
+      - "**.md"
   release:
     types: [published]
   workflow_dispatch:
