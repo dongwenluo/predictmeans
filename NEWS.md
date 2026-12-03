@@ -1,6 +1,9 @@
-# predictmeans 2.0.0
+# predictmeans 2.0.1
 
-predictmeans 2.0.0 is a major release. Defaults changed where simulations or the literature showed a more
+First CRAN release of the 2.x series; 2.0.0 went through CRAN pre-tests only and was not
+published. The notes below cover all changes since 1.1.1.
+
+predictmeans 2.0 is a major release. Defaults changed where simulations or the literature showed a more
 reliable method; each such change names the argument that gives the 1.x result. Results are checked in the
 tests against SAS PROC MIXED and Genstat runs, pbkrtest, nlme and emmeans. Every removed argument or function
 stops with its 2.0 spelling, the value given filled in; nothing is silently ignored. `vignette("migrating")`

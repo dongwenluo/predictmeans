@@ -1,6 +1,6 @@
 # predictmeans: start here (any AI assistant)
 
-Package version 2.0.0 (not yet on CRAN). Before any work, read `CLAUDE.md` (the maintainer's rules and every
+Package version 2.0.1 (submitted to CRAN; 2.0.0 never published). Before any work, read `CLAUDE.md` (the maintainer's rules and every
 decision already made; it applies to every assistant, not only Claude) and `HANDOVER.md` (state of the package,
 the working branch, the open next steps in order). Look up details on demand in row O16 of
 `dev/predictmeans-2.0-plan.md` and in `dev/NEWS-2.0-development.md`; don't read them in full.
@@ -10,7 +10,7 @@ the working branch, the open next steps in order). Look up details on demand in 
 - Rule no. 1: every change correct (checked against an outside reference), accurate, robust (clear stop, never a
   silent wrong answer), effective (each decision in one place), explained (advice through `R/advice.R`).
 - One step per message; run only the related tests while working. Keep explanations short and plain.
-- Every change: a short user-facing NEWS.md entry (2.0.0 release note), a `dev/NEWS-2.0-development.md` entry and
+- Every change: a short user-facing NEWS.md entry (2.0.1 release note), a `dev/NEWS-2.0-development.md` entry and
   an O16 update.
 - End of a block: review against Rule no. 1 with the checklist in `.claude/agents/rule1-reviewer.md` (Claude runs
   it as an agent; another assistant follows it by hand on `git diff <base>..HEAD`), fix or answer every finding,

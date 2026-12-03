@@ -1579,7 +1579,7 @@ Fitting Linear Mixed-Effects Models Using lme4. Journal of
 Statistical Software, 67(1), 1-48. <https://doi.org/10.18637/jss.v067.i01>.
 
 -   Luo, D., Ganesh, S. and Koolaard, J. (2026). predictmeans: predicted means for linear and
-semiparametric models. R package version 2.0.0.
+semiparametric models. R package version 2.0.1.
 <https://CRAN.R-project.org/package=predictmeans>.
 
 -   Piepho HP. An adjusted coefficient of determination (R2 ) for generalized linear mixed models in one go. Biom J. 2023 Oct;65(7):e2200290. <https://doi.org/10.1002/bimj.202200290>. Epub 2023 May 1. PMID: 37127864.

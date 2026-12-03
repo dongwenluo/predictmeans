@@ -1,10 +1,10 @@
 # predictmeans — notes for Claude Code
 
 R package for predicted means, pairwise comparisons, permutation tests and
-semiparametric models. Version 2.0.0 is ready for CRAN. Read `HANDOVER.md`
+semiparametric models. Version 2.0.1 is ready for CRAN (2.0.0 never published). Read `HANDOVER.md`
 next (state, open steps in order); details in `dev/predictmeans-2.0-plan.md`
 (aims, decisions, row O16 = every recent change) and
-`dev/NEWS-2.0-development.md` (full log). `NEWS.md` is the short 2.0.0 release
+`dev/NEWS-2.0-development.md` (full log). `NEWS.md` is the short 2.0.1 release
 note for users.
 
 ## Rule no. 1 (from the maintainer)
@@ -256,7 +256,7 @@ effective**. Check every change against all four before it is done:
   (maintainer, 2026-11-26).
 - Run `R CMD check` once, at the end of a block (with `cran = TRUE` before a
   release); during the work run only the related tests.
-- Add a short user-facing entry to the 2.0.0 note in `NEWS.md` (in its right
+- Add a short user-facing entry to the 2.0.1 note in `NEWS.md` (in its right
   section) and update row O16 of the plan with each change.
 - The type of tests (I/II/III, 1/2/3) is parsed only by `pm_anova_type()`
   (`R/anova.R`); advice on the type by `pm_anova_advice()`, with the design's

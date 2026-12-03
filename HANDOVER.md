@@ -12,7 +12,7 @@ followed by hand (see "How a block is finished").
 
 ## Repository and branch
 
-- R package **predictmeans**, DESCRIPTION 2.0.0 (not yet on CRAN; see Open step 4). Maintainer: Windows 11,
+- R package **predictmeans**, DESCRIPTION 2.0.1 (2.0.0 never published; see Open step 4). Maintainer: Windows 11,
   R 4.6.2, Positron, renv (`renv.lock` includes Suggests). Cloud sessions: R 4.6.2, all Suggests installed (brms,
   rstanarm, MCMCglmm, posterior, bayestestR, splines2 too). Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE`
   (inside the repo renv would otherwise activate an empty library).
@@ -81,17 +81,13 @@ followed by hand (see "How a block is finished").
 2. **SAS same-draws check** — done (`88f620f`).
 3. **Remaining Bayesian limits** — done (block F, `dev/review-bayes-2.md`). One documented limit stays, the
    maintainer's decision: MCMCglmm models with several responses (F4; in `?pm_draws` "What is not done").
-4. **CRAN.** The 2.0.0 resubmission fixes are on `main`; `main` has grown a lot since (ordinal and categorical
-   models, survival and Bayesian fits, heritability, variograms, ...). Decide: submit `main` as 2.0.0 (NEWS.md
-   lists it all under 2.0.0) or bump to 2.1.0. Then win-builder R-devel (`devtools::check_win_devel()`), fill
-   `cran-comments.md`, submit from the maintainer's computer.
+4. **CRAN.** Decided 2026-12-03: version 2.0.1 (2.0.0 passed only pre-tests, never published). After the PR
+   merge: win-builder R-devel/release and mac-builder, fill `cran-comments.md`, submit from the maintainer's
+   computer.
 5. **Paper** (plan Part C): `dev/paper/outline.md`; journal to be chosen (JSS or The R Journal).
 6. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks tone and sends it.
 
 Pending with the maintainer:
-- `man/figures/workflow.png` and `vignettes/articles/figures/workflow.png` are modified in the working tree
-  (changed 2026-12-03 11:13, not by the splines work): commit them if they are the maintainer's edits, else
-  restore them. Left uncommitted on purpose.
 - Optional spline items, not started (dev log "Splines block 3", "8"-"10"): `mean_type = "lp2"` in
   `contrastmeans()`, `pm_slopes()`, `pm_joint()`; gam soap film / sphere / mrf / shape-constrained smooths;
   adapters for scam, gss, SpATS, fields and brms smooths (only when a user needs one); rms `rcs()` and lspline
