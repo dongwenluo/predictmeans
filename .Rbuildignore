@@ -17,3 +17,4 @@
 ^HANDOVER\.md$
 ^vignettes/.*\.Rmd\.orig$
 ^\.claude$
+^CRAN-SUBMISSION$
