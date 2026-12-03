@@ -36,6 +36,7 @@ test_that("bs, ns, splines2 and raw poly bases give predict()'s means at a value
 })
 
 test_that("ns() curves and SEs equal predict(); slopes equal the exact derivative of the fitted curve", {
+  skip_on_cran()
   skip_if_not_installed("emmeans")
   d <- spline_data()
   fit <- lm(y ~ g * splines::ns(x, df = 4), d)

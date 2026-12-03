@@ -215,6 +215,11 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   if (identical(mean_type, "overall") && !isFALSE(bias_adjust)) {
     stop("mean_type = \"overall\" cannot be combined with 'bias_adjust'.", call. = FALSE)
   }
+  # (as predictmeans(): glmmTMB's overall means use the joint covariance of both parts, vcov(full = TRUE), so a
+  # user's 'vcov' would be silently dropped; ziplss overall means use it)
+  if (identical(mean_type, "overall") && !is.null(vcov) && !pm_is_ziplss(model)) {
+    stop("mean_type = \"overall\" cannot be combined with 'vcov' for glmmTMB fits.", call. = FALSE)
+  }
 
   if (is.null(modelterm) || all(modelterm%in%c("NULL", ""))) {
     modelterm <- covariate

@@ -42,6 +42,7 @@ test_that("a B-spline basis with a difference penalty equals gam's P-spline: cur
 })
 
 test_that("xt$penalty: refusals with a message", {
+  skip_on_cran()
   d <- user_pen_data()
   k <- 6
   bfun <- function(x) splines::bs(x, df = k, Boundary.knots = c(0, 3), knots = c(0.75, 1.5, 2.25), intercept = TRUE)[, 1:k]

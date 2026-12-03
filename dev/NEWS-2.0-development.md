@@ -4421,3 +4421,8 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   (that commit's code run from `git archive`). multinom and mvn (nlp = 2) changed: they had the same fault as
   gaulss (both predictors added); now = predict.gam()[, 1] (e.g. mvn means 0.21 -> 1.25, the first response's
   mean), and `mean_type = "lp2"` gives the second. Advice text for them says what the first predictor is.
+* Final Rule 1 review of the splines branch (`9e7f35d..HEAD`; blocks 4 and 6 had not been reviewed): (1) the
+  `mean_type = "lpK"` note printed "link ''" for multinom/mvn: now "the log odds of class k against class 0" /
+  "the mean of response k"; (2) `covariatemeans(mean_type = "overall", vcov = )` for glmmTMB silently dropped the
+  user's vcov (labelled "user matrix"): now stops, as predictmeans() does (ziplss uses it, unchanged); (3)-(4)
+  three new tests over 0.5 s without CRAN mode now start with `skip_on_cran()`. Test for (1)-(2).

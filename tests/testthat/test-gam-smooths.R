@@ -46,6 +46,7 @@ test_that("each mgcv smooth type gives predict.gam()'s means, SEs, curves and cu
 })
 
 test_that("binomial gam: link means and SEs equal predict.gam(); response-scale means its inverse link", {
+  skip_on_cran()
   d <- gam_data()
   set.seed(4471)
   d$yb <- rbinom(nrow(d), 1, plogis(d$y - 2))
@@ -249,4 +250,20 @@ test_that("multinom and mvn gam fits: means of the first linear predictor (befor
     expect_equal(p2$means$estimate, as.vector(r$fit[, 2]), tolerance = 1e-8)
   }
   expect_match(advice(q(predictmeans(mn, "f", covariate = c(x = 1))))$text, "log odds of class 1")
+})
+
+test_that("covariatemeans(): glmmTMB overall means refuse a user vcov (it would be dropped); multinom lp2 note", {
+  skip_on_cran()
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  set.seed(77)
+  d <- data.frame(A = factor(rep(c("a", "b"), 60)), x = runif(120))
+  d$y <- rpois(120, exp(0.5 + d$x)) * rbinom(120, 1, 0.7)
+  m <- glmmTMB::glmmTMB(y ~ A + x, ziformula = ~ 1, family = poisson, data = d)
+  expect_error(q(covariatemeans(m, "A", covariate = "x", at = c(0.2, 0.8), mean_type = "overall",
+                                vcov = 4 * stats::vcov(m)$cond, plot = FALSE)), "cannot be combined with 'vcov'")
+  d$cl <- sample(0:3, 120, replace = TRUE)
+  g <- mgcv::gam(list(cl ~ A + s(x, k = 5), ~ A + s(x, k = 5), ~ A + s(x, k = 5)), family = mgcv::multinom(K = 3),
+                 data = d)
+  expect_match(advice(q(predictmeans(g, "A", covariate = c(x = 0.5), mean_type = "lp2")))$text,
+               "log odds of class 2 against class 0")
 })

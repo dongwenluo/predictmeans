@@ -221,10 +221,17 @@ pm_advice_gam_lp <- function(model, component = NA_character_, has_mean_type = F
   fam <- model$family$family
   k <- pm_gam_lp(model)
   if (k > 1) {
+    lk <- model$family$link[k]
+    scale <- if (identical(fam, "multinom")) {
+      paste0("the log odds of class ", k, " against class 0")
+    } else if (identical(fam, "Multivariate normal")) {
+      paste0("the mean of response ", k)
+    } else if (is.character(lk) && nzchar(lk)) {
+      paste0("on its own scale (link '", lk, "' in mgcv's terms)")
+    } else "on its own scale"
     return(pm_advice("gam_first_predictor", paste0(
       "The '", fam, "' family has ", model$family$nlp, " linear predictors: the means are of predictor ", k,
-      " (mean_type = \"lp", k, "\"), on its own scale (link '", model$family$link[k], "' in mgcv's terms), not ",
-      "back-transformed; see mgcv's help for ", fam, "() for what it is."), "note"))
+      " (mean_type = \"lp", k, "\"): ", scale, ", not back-transformed; see mgcv's help for ", fam, "()."), "note"))
   }
   # (mean_type is an argument of predictmeans() and covariatemeans() only: elsewhere it is not offered)
   mt <- function(s) if (has_mean_type) s else ""
