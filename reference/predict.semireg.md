@@ -106,12 +106,12 @@ d$y <- sin(2 * pi * d$x) + rnorm(10, sd = 0.3)[d$g] + rnorm(100, sd = 0.3)
 fit <- semireg(y ~ s(x) + (1 | g), data = d)
 predict(fit, data.frame(x = c(0.25, 0.5)), se.fit = TRUE)
 #> $fit
-#>          1          2 
-#> 1.05672742 0.08005958 
+#>         1         2 
+#> 1.0567273 0.0800596 
 #> 
 #> $se.fit
 #>         1         2 
-#> 0.1217640 0.1214769 
+#> 0.1217641 0.1214769 
 #> 
 #> attr(,"unconditional")
 #> [1] FALSE
