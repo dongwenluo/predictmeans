@@ -4,10 +4,13 @@ on:
   push:
     branches: [main, master]
   pull_request:
-    # Text-only pull requests need no site build (about 1 h); pushes to main
-    # still rebuild, so NEWS.md and README.md reach the site
+    # No site build (about 1 h) when only text or files the site does not use change; pushes to main
+    # still rebuild and deploy, so NEWS.md and README.md reach the site
     paths-ignore:
       - "**.md"
+      - "dev/**"
+      - "tests/**"
+      - ".github/workflows/revdep-check.yaml"
   release:
     types: [published]
   workflow_dispatch:
