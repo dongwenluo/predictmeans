@@ -465,12 +465,12 @@ means and their ratios.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5    300    200    0.255 -0.9843485  1.436166 38.11365 -0.6854001 0.4972393</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6    300    200    0.260 -0.9690517  1.417671 36.61803 -0.6835519 0.4985610</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    p.adj  conf.low conf.high adj.conf.low adj.conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.9813 -4.119735  2.029805    -5.272979      3.183048</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.9812 -4.057153  1.997367    -5.196513      3.136726</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.9811 -3.998448  1.968912    -5.125290      3.095755</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.9811 -3.943306  1.944133    -5.058868      3.059695</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.9813 -3.891430  1.922733    -4.996828      3.028131</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.9815 -3.842538  1.904434    -4.938770      3.000667</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.9806 -4.119735  2.029805    -5.310165      3.220235</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.9802 -4.057153  1.997367    -5.233305      3.173518</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.9801 -3.998448  1.968912    -5.161730      3.132195</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.9801 -3.943306  1.944133    -5.094995      3.095822</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.9806 -3.891430  1.922733    -5.032675      3.063979</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.9810 -3.842538  1.904434    -4.974370      3.036266</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># slopes of the curves, and where they differ from zero over the whole range</span></span></span>
 <span class="r-in"><span><span class="va">slp</span> <span class="op">&lt;-</span> <span class="fu">semipred</span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, <span class="st">"pressure"</span>, deriv <span class="op">=</span> <span class="fl">1</span>, band <span class="op">=</span> <span class="st">"simultaneous"</span><span class="op">)</span></span></span>
@@ -497,27 +497,27 @@ means and their ratios.</p>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu">semipred</span><span class="op">(</span><span class="va">fbin</span>, <span class="st">"g"</span>, <span class="st">"x"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="semipred-7.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">semipred</span><span class="op">(</span><span class="va">fbin</span>, <span class="st">"g"</span>, <span class="st">"x"</span>, contr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"b"</span>, <span class="st">"a"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   level1 level2          x    estimate std.error  df   statistic   p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      b      a 0.00000000 -0.45522412 0.6497924 585 -0.70056859 0.4838508</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      b      a 0.02040816 -0.33493402 0.5511473 585 -0.60770326 0.5436201</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      b      a 0.04081633 -0.22141011 0.4721966 585 -0.46889396 0.6393201</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      b      a 0.04166667 -0.21684724 0.4693437 585 -0.46202230 0.6442371</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      b      a 0.06122449 -0.11603714 0.4138060 585 -0.28041434 0.7792588</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6      b      a 0.08163265 -0.02019985 0.3767867 585 -0.05361084 0.9572635</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   level1 level2          x    estimate std.error  df  statistic   p.value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      b      a 0.00000000 -0.45522449 0.6497924 585 -0.7005691 0.4838505</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      b      a 0.02040816 -0.33493435 0.5511473 585 -0.6077038 0.5436197</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      b      a 0.04081633 -0.22141040 0.4721966 585 -0.4688946 0.6393197</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      b      a 0.04166667 -0.21684753 0.4693437 585 -0.4620229 0.6442367</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      b      a 0.06122449 -0.11603739 0.4138060 585 -0.2804149 0.7792583</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      b      a 0.08163265 -0.02020006 0.3767867 585 -0.0536114 0.9572631</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     conf.low conf.high odds.ratio odds.ratio.conf.low odds.ratio.conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -1.7314341 0.8209859  0.6343058           0.1770303             2.272739</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -1.4174025 0.7475344  0.7153853           0.2423427             2.111787</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -1.1488171 0.7059969  0.8013880           0.3170115             2.025865</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -1.1386510 0.7049566  0.8050529           0.3202507             2.023759</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -0.9287635 0.6966892  0.8904421           0.3950419             2.007097</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -0.7602192 0.7198195  0.9800028           0.4675639             2.054062</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -1.7314346 0.8209856  0.6343056           0.1770303             2.272739</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -1.4174028 0.7475341  0.7153851           0.2423426             2.111786</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -1.1488174 0.7059966  0.8013877           0.3170114             2.025865</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -1.1386514 0.7049563  0.8050527           0.3202506             2.023758</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -0.9287638 0.6966890  0.8904419           0.3950418             2.007096</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -0.7602194 0.7198193  0.9800026           0.4675638             2.054062</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       response response.std.error response.conf.low response.conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -0.085618698         0.11998814        -0.3212787          0.1500413</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -0.068759175         0.11204130        -0.2888114          0.1512930</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -0.048832448         0.10372461        -0.2525504          0.1548855</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -0.047952032         0.10338740        -0.2510077          0.1551037</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -0.027041774         0.09632573        -0.2162282          0.1621446</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -0.004892247         0.09124611        -0.1841021          0.1743176</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -0.085618776         0.11998816        -0.3212788          0.1500413</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -0.068759247         0.11204131        -0.2888114          0.1512930</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -0.048832514         0.10372462        -0.2525505          0.1548855</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -0.047952098         0.10338741        -0.2510078          0.1551036</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -0.027041833         0.09632574        -0.2162282          0.1621446</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -0.004892298         0.09124611        -0.1841022          0.1743176</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
