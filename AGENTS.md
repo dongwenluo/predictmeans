@@ -1,6 +1,6 @@
 # predictmeans: start here (any AI assistant)
 
-Package version 2.0.1. Before any work, read `CLAUDE.md` (the maintainer's rules and every
+Package version 2.0.1.9000 (CRAN: 2.0.1). Before any work, read `CLAUDE.md` (the maintainer's rules and every
 decision already made; it applies to every assistant, not only Claude) and `HANDOVER.md` (state of the package, which
 branch is active, the branch rules, the open next steps in order). Start every session on your dev branch with
 `git fetch` and `git merge origin/main`; after a merge into `main`, sync the other dev branch as HANDOVER.md says.
@@ -12,7 +12,7 @@ Look up details on demand in row O16 of
 - Rule no. 1: every change correct (checked against an outside reference), accurate, robust (clear stop, never a
   silent wrong answer), effective (each decision in one place), explained (advice through `R/advice.R`).
 - One step per message; run only the related tests while working. Keep explanations short and plain.
-- Every change: a short user-facing NEWS.md entry (2.0.1 release note), a `dev/NEWS-2.0-development.md` entry and
+- Every change: a short user-facing NEWS.md entry (development-version section), a `dev/NEWS-2.0-development.md` entry and
   an O16 update.
 - Small change blocks: one commit each, related tests only, with the NEWS.md, dev-log and O16 entries. The Rule no. 1
   review waits until several blocks have accumulated: before the pull request to `main` (and always before a

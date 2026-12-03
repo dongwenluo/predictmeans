@@ -14,7 +14,7 @@ followed by hand (see "How a block is finished").
 
 ### Shared state (whoever finishes a PR updates this part)
 
-- R package **predictmeans**, DESCRIPTION 2.0.1. GitHub `dongwenluo/predictmeans`, default branch `main`: the
+- R package **predictmeans**, DESCRIPTION 2.0.1.9000 (CRAN has 2.0.1; tag `v2.0.1`). GitHub `dongwenluo/predictmeans`, default branch `main`: the
   complete, reliable copy of the package. Everything needed to develop, test and build it is in `main`.
 - **Branches kept:** `main`, `local-dev` (local work, the maintainer's Windows machine), `claude/wizardly-gauss-gpqwr4`
   (cloud work), and `gh-pages` (the published site; never touch it by hand). Short-lived branches for one PR are
@@ -53,7 +53,7 @@ Work on one of the two dev branches, never both at the same time. The **active b
   holds only a partial set. brms compiles with cmdstanr only (`CMDSTAN` in `~/.Renviron`, outside the repo);
   `make-test-fits.R` and the survival article pick cmdstanr when it is installed, else rstan. Nothing
   machine-specific is in the repo.
-- Last done: predictmeans 2.0.1 (splines blocks 1-10, plot style, Bayesian block F, docs); PRs #66-#71.
+- Last done: predictmeans 2.0.1 released on CRAN (2026-12-03; tag `v2.0.1` on `a8147de`): splines blocks 1-10, plot style, Bayesian block F, docs (PRs #66-#74). Development version 2.0.1.9000 started.
 - Next: see "Open: next steps" below; start the next piece from `main`.
 
 ### Cloud (branch `claude/wizardly-gauss-gpqwr4`)
@@ -62,7 +62,7 @@ Work on one of the two dev branches, never both at the same time. The **active b
   Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` (inside the repo renv would otherwise activate an empty library).
 - A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
   `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
-- Last done: nothing of its own; level with `main` at 2.0.1.
+- Last done: nothing of its own; level with `main` (2.0.1.9000).
 - Next: see "Open: next steps" below.
 
 ## Open: next steps, in order
