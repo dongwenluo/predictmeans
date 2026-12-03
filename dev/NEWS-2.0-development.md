@@ -4433,3 +4433,11 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   fits with several linear predictors in "Which spline, where", a caution on the gam default covariance, and a
   gaulss example (means = predict.gam()[, 1] and [, 2], checked). Wording: gaulss's second predictor is the sd on
   mgcv's "logb" scale, log(sd - b), not the log sd (mgcv's ?gaulss); corrected in the help, NEWS and this log.
+
+## Website build without Stan packages (2026-12-04)
+
+* The pkgdown job on GitHub compiled all 253 packages from source (no binaries for Ubuntu 26.04 and R 4.6 yet): rstanarm took
+  21 minutes and failed once, so a PR check took about an hour. The articles `bayesian` (rstanarm) and `survival` (brms, section 6) are
+  now precomputed like the resampling and smooth vignettes: sources `vignettes/articles/*.Rmd.orig`, output by
+  `dev/precompute-vignettes.R`, figures in `vignettes/articles/figures/`. The workflow removes brms, rstanarm and rstan from the
+  Suggests of the runner copy of DESCRIPTION, so they are not installed there. No user-visible change, no NEWS.md entry.

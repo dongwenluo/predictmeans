@@ -30,8 +30,9 @@ Look up details on demand in row O16 of
 - AGENTS.md, CLAUDE.md, HANDOVER.md stay in the root but are kept out of the package (`.Rbuildignore`) and the
   site: build it with `dev/build-site.R` (pkgdown publishes every top-level `.md`; the GitHub workflow removes
   them too).
-- `vignettes/resampling.Rmd` and `vignettes/smooth.Rmd` are generated: edit the `.Rmd.orig` files, then
-  `Rscript dev/precompute-vignettes.R` (CRAN check time).
+- `vignettes/resampling.Rmd`, `vignettes/smooth.Rmd` and the articles `vignettes/articles/bayesian.Rmd` and `survival.Rmd`
+  are generated: edit the `.Rmd.orig` files, then `Rscript dev/precompute-vignettes.R` (CRAN check time; the website
+  build installs no Stan packages). Commit the `.Rmd` and the figure files.
 - A new slow test (over 0.5 s) starts with `skip_on_cran()`.
 
 ## Generic R-package skills (e.g. Posit Assistant's `r-package-development`)

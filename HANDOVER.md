@@ -43,7 +43,9 @@ Work on one of the two dev branches, never both at the same time. The **active b
 - The sync pushes are fast-forwards only: never `--force`. If a fast-forward is refused, a dev branch has commits
   `main` lacks: stop and ask the maintainer (merge that branch into `main` first, or `git merge origin/main` into it
   and fix the conflicts).
-- `main` changes only by pull request. Branch protection is off, so this is a rule, not a setting.
+- `main` is protected by the ruleset `protect-main` (GitHub: Settings > Rules): changes only by pull request (0 approvals,
+  merge commits only), no force-push, no deletion; the maintainer can bypass. Required status checks are off on purpose
+  (pkgdown is skipped for some PRs; runners fail now and then), so "all checks green" stays our rule.
 - When you finish: update your own section below (and the shared part above if `main` changed), commit, PR when asked.
 
 ### Local (branch `local-dev`)
@@ -53,7 +55,7 @@ Work on one of the two dev branches, never both at the same time. The **active b
   holds only a partial set. brms compiles with cmdstanr only (`CMDSTAN` in `~/.Renviron`, outside the repo);
   `make-test-fits.R` and the survival article pick cmdstanr when it is installed, else rstan. Nothing
   machine-specific is in the repo.
-- Last done: predictmeans 2.0.1 released on CRAN (2026-12-03; tag `v2.0.1` on `a8147de`): splines blocks 1-10, plot style, Bayesian block F, docs (PRs #66-#74). Development version 2.0.1.9000 started.
+- Last done: predictmeans 2.0.1 released on CRAN (2026-12-03; tag `v2.0.1` on `a8147de`): splines blocks 1-10, plot style, Bayesian block F, docs (PRs #66-#74). Development version 2.0.1.9000 started. The articles `bayesian` and `survival` are now precomputed (website build installs no Stan packages).
 - Next: see "Open: next steps" below; start the next piece from `main`.
 
 ### Cloud (branch `claude/wizardly-gauss-gpqwr4`)
