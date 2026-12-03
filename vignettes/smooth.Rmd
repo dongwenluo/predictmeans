@@ -561,6 +561,7 @@ checked in the tests against the program that fitted the model (`predict()`,
 | `bs()`, `ns()`, `poly()`; splines2's `bSpline()`, `naturalSpline()`, `mSpline()`, `iSpline()` (no penalty) | `lm()`, `glm()`, `lmer()`, `glmmTMB()` | means, curves, slopes from the fitted basis (its knots kept) |
 | `s()` with `bs = "tp"`, `"ts"`, `"cr"`, `"cs"`, `"cc"`, `"ps"`, `"cp"`, `"ds"`, `"bs"`, `"ad"`, `"gp"`; `by`; `te()`, `ti()`, `t2()`; `"re"`, `"fs"` | `mgcv::gam()` | means, curves and SEs from `predict.gam()`'s matrix; random-effect smooths left out |
 | `s()` with `bs = "tp"`, `"ts"`, `"cr"`, `"cs"`, `"cc"`, `"ps"`, `"cp"`, `"os"`, `"ztps"`, `"lvis"`, `"pspline2d"`, `"user"`; `t2()` | `semireg()`, `semireg_tmb()` | the smoothing variances by REML with the other variance components; Satterthwaite df (gaussian fits); derivatives; simultaneous bands |
+| smooths in each linear predictor of `gaulss`, `gammals`, `twlss`, `ziplss`, `shash`, `multinom`, `mvn` families | `mgcv::gam()` with a list of formulas | means of the first predictor (the location); `twlss`, `gammals`: also as means of the response; `ziplss`: `mean_type = "overall"` for the mean of the response; `mean_type = "lp2"`, ... for the other predictors |
 
 Some cautions:
 
@@ -573,6 +574,32 @@ Some cautions:
   `mgcv::gam()` when you need them as written.
 - Without `penalty`, a `bs = "user"` basis has iid coefficients: the curve is shrunk
   towards its fixed part, and the result depends on the basis chosen.
+- For `gam()` fits of non-gaussian families the standard errors include the uncertainty of
+  the smoothing parameters (`vcov(fit, unconditional = TRUE)`), as `semipred()` does for
+  `semireg()` fits; `vcov = vcov(fit)` gives mgcv's default.
+
+**Several linear predictors.** A location-scale model, `gaulss`, with a smooth in the mean
+and one in the standard deviation (mgcv's "logb" link: log(sd - b), b small). The means are of
+the first predictor; `mean_type = "lp2"` gives those of the second:
+
+
+``` r
+library(mgcv)
+set.seed(8)
+dl <- data.frame(g = factor(rep(c("a", "b", "c"), 100)), x = runif(300, 0, 3))
+dl$y <- sin(2*dl$x) + as.numeric(dl$g)/3 + rnorm(300, 0, exp(-1 + 0.4*dl$x))
+fl <- gam(list(y ~ g + s(x), ~ s(x)), family = gaulss(), data = dl)
+predictmeans(fl, "g", covariate = c(x = 1.5))$means[c("g", "estimate", "std.error")]
+#>   g  estimate std.error
+#> 1 a 0.4084568 0.1130320
+#> 2 b 0.7655892 0.1063521
+#> 3 c 1.0428999 0.1138361
+predictmeans(fl, "g", covariate = c(x = 1.5), mean_type = "lp2")$means[c("g", "estimate", "std.error")]
+#>   g   estimate  std.error
+#> 1 a -0.4209793 0.07768672
+#> 2 b -0.4209793 0.07768672
+#> 3 c -0.4209793 0.07768672
+```
 
 ## Examples from the semiparametric regression literature
 
@@ -613,7 +640,7 @@ autoplot(semipred(fsc, covariate = c("longitude", "latitude"), boundary = scallo
                   trans = sinh))
 ```
 
-![plot of chunk unnamed-chunk-24](smooth-unnamed-chunk-24-1.png)
+![plot of chunk unnamed-chunk-25](smooth-unnamed-chunk-25-1.png)
 
 **Union membership over the wage** (`wageTUnion`): penalised spline logistic regression,
 the probability with its band:
@@ -626,7 +653,7 @@ fw <- semireg(unionMember ~ s(wage, bs = "os", k = 15), family = binomial,
 autoplot(semipred(fw, "wage", "wage"))
 ```
 
-![plot of chunk unnamed-chunk-25](smooth-unnamed-chunk-25-1.png)
+![plot of chunk unnamed-chunk-26](smooth-unnamed-chunk-26-1.png)
 
 ## From 1.x
 

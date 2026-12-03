@@ -19,13 +19,20 @@ followed by hand (see "How a block is finished").
 - GitHub `dongwenluo/predictmeans`, default branch `main`. Work goes on a branch and reaches `main` by pull
   request; CI on every PR: R CMD check (Ubuntu release/devel, "as on CRAN", macOS, Windows), pkgdown, timings
   (fails above 1.5 x the base's time). Merge only when all checks are green and the maintainer says so.
-- **Working branch: `local-dev`** (pushed to GitHub with the splines block). `origin/main` is at `9f606b2` (the Bayesian
-  block, PRs #64 and #65). `local-dev` is 27 commits ahead of `origin/main`, none in a pull request yet; the
+- **Working branch: `local-dev`** (pushed to GitHub with the splines blocks 1-10). `origin/main` is at `9f606b2` (the Bayesian
+  block, PRs #64 and #65). `local-dev` is 35 commits ahead of `origin/main`, none in a pull request yet; the
   maintainer opens the PR:
 
   | commit | content |
   |---|---|
-  | (last) | splines block 6: `covariatemeans(vcov = )`; this handover |
+  | (next) | housekeeping: this handover, smooth vignette row for multi-predictor gam fits |
+  | `a62dd47` | final Rule 1 review of the splines branch: glmmTMB overall + vcov stops, lpK note, skip_on_cran |
+  | `6f94ed1` | splines block 10: ziplss overall curves; `mean_type = "lp2"`, ...; multinom/mvn first predictor |
+  | `04c48fa` | NAMESPACE: `pm_linkinv.gam` |
+  | `e821200` | splines block 9: response-scale means of twlss, gammals, ziplss (`mean_type = "overall"`) |
+  | `18d2092` | splines block 8: gam fits with several linear predictors gave wrong means (fixed) |
+  | `05ddba4` | splines block 7: gam default covariance unconditional for non-gaussian families (maintainer's decision) |
+  | `fc3402e` | splines block 6: `covariatemeans(vcov = )`; handover |
   | `4c352d3` | splines block 5: smooth vignette, user basis with a penalty, "Which spline, where" table |
   | `1ee0f89` | splines block 4b: `bs = "user"` with `xt$penalty`; empty-argument fix in formula walkers |
   | `d089582` | splines block 4: semireg ts/cc/cp = gam REML; `ti()` message; df of gam means studied |
@@ -106,7 +113,9 @@ background only, each claim checked). Rule in CLAUDE.md ("Splines, build or reus
   kept. Simulations in the dev log ("Splines block 4", "4b", "7"). Fixed in block 8: gaulss-type fits gave wrong
   means (all predictors' columns added); now the first predictor, advice `gam_first_predictor`.
   Block 9: response-scale means for twlss/gammals (exp) and ziplss (`mean_type = "overall"`, `pm_ziplss_overall()`).
-  Block 10: ziplss overall curves in covariatemeans(); `mean_type = "lp2"`, ... for the other predictors.
+  Block 10: ziplss overall curves in covariatemeans(); `mean_type = "lp2"`, ... for the other predictors; multinom
+  and mvn had the gaulss fault too (fixed; single-predictor families identical to `05ddba4`). Every block had the
+  Rule 1 review except 3 (tests) and 5 (docs); final review of the whole branch: `a62dd47`.
 - **Not covered** (dev log): gam soap film, sphere, mrf, shape-constrained smooths, multi-predictor families;
   rms `rcs()` and lspline (not in Suggests); `ti()` in semireg (refused; use gam).
 - **Lessons**: a wrapper returning an `"ns"` object fails inside `lm()` itself (splines looks it up by name);

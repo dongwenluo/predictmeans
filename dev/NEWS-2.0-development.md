@@ -4402,7 +4402,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   plus a constant column), back-transformed with exp: curves = predict(type = "response"), SEs and the `contr`
   log ratios and their SEs = numDeriv delta method (1e-6). `settings$component` "overall".
 * `mean_type = "lp2"`, `"lp3"`, ... (the maintainer's choice of API over a new argument): means and curves of
-  that linear predictor of a gam with several (gaulss log sd, ziplss presence, twlss power/scale, ...), on its
+  that linear predictor of a gam with several (gaulss sd on the logb scale, ziplss presence, twlss power/scale, ...), on its
   own scale, not back-transformed; `pm_gam_set_lp()` (`R/adapter.R`) tags the model, `pm_basis.gam()` keeps
   that predictor's columns, `pm_linkinv.gam()` and `pm_means_family()` give no back-transformation for k > 1.
   gaulss lp2 means, SEs and curves = predict.gam()[, 2] (1e-8). Stops for k beyond the fit or one-predictor
@@ -4426,3 +4426,10 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   "the mean of response k"; (2) `covariatemeans(mean_type = "overall", vcov = )` for glmmTMB silently dropped the
   user's vcov (labelled "user matrix"): now stops, as predictmeans() does (ziplss uses it, unchanged); (3)-(4)
   three new tests over 0.5 s without CRAN mode now start with `skip_on_cran()`. Test for (1)-(2).
+
+## Splines housekeeping (2026-12-03)
+
+* HANDOVER.md: commit table and block 10 line (multinom/mvn, review status). `vignette("smooth")`: a row for gam
+  fits with several linear predictors in "Which spline, where", a caution on the gam default covariance, and a
+  gaulss example (means = predict.gam()[, 1] and [, 2], checked). Wording: gaulss's second predictor is the sd on
+  mgcv's "logb" scale, log(sd - b), not the log sd (mgcv's ?gaulss); corrected in the help, NEWS and this log.
