@@ -1,4 +1,4 @@
-# Handover: predictmeans (state at 2026-12-03)
+# Handover: predictmeans (state at 2026-12-04)
 
 Read first: `CLAUDE.md` (the maintainer's rules and every decision already made), then this file, then
 `AGENTS.md` (how to work here, testing traps). Look up details on demand in row **O16** of
@@ -10,33 +10,65 @@ The next sessions may be run by an AI other than Claude. Everything needed is in
 Claude-only tools except the review agent, whose checklist is in `.claude/agents/rule1-reviewer.md` and can be
 followed by hand (see "How a block is finished").
 
-## Repository and branch
+## Repository, branches and where you work
 
-- R package **predictmeans**, DESCRIPTION 2.0.1. Maintainer: Windows 11,
-  R 4.6.2, Positron, renv (`renv.lock` includes Suggests). Cloud sessions: R 4.6.2, all Suggests installed (brms,
-  rstanarm, MCMCglmm, posterior, bayestestR, splines2 too). Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE`
-  (inside the repo renv would otherwise activate an empty library).
-- GitHub `dongwenluo/predictmeans`, default branch `main`. Work goes on a branch and reaches `main` by pull
-  request; CI on every PR: R CMD check (Ubuntu release/devel, "as on CRAN", macOS, Windows), pkgdown, timings
-  (fails above 1.5 x the base's time). Merge only when all checks are green and the maintainer says so.
-- **Working branch:** none open; start each piece of work from a new branch off `main`. `main` has everything up to
-  predictmeans 2.0.1 (PR #66, the splines blocks 1-10 and the earlier blocks; the commit table that was here is in
-  `git log`). The brms test fits `tests/testthat/_data/brms-*.rds` (14 MB) are in git but are left out of the
-  package tarball; `test-bayes.R` skips when a fit file is absent (`read_fit()`).
-- R on the maintainer's machine: `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` is set in `~/.Renviron`, so the console
-  uses `C:/R/win-library` (every Suggests installed). renv's project library holds only a partial set. The docs block
-  (`03bab13`..`f5fa708`) had no Rule 1 review, by the maintainer's decision (documentation only, except the three
-  data sets and their SAS test).
+### Shared state (whoever finishes a PR updates this part)
+
+- R package **predictmeans**, DESCRIPTION 2.0.1. GitHub `dongwenluo/predictmeans`, default branch `main`: the
+  complete, reliable copy of the package. Everything needed to develop, test and build it is in `main`.
+- **Branches kept:** `main`, `local-dev` (local work, the maintainer's Windows machine), `claude/wizardly-gauss-gpqwr4`
+  (cloud work), and `gh-pages` (the published site; never touch it by hand). Short-lived branches for one PR are
+  deleted after the merge.
+- CI on every PR: R CMD check (Ubuntu release/devel, "as on CRAN", macOS, Windows), pkgdown (skipped for PRs that
+  change only `.md` files), timings (fails above 1.5 x the base's time). Merge only when all checks of the head commit
+  are green and the maintainer says so; merge commit, never squash.
+- The brms test fits `tests/testthat/_data/brms-*.rds` (14 MB) are in git; `test-bayes.R` skips when a fit file is
+  absent (`read_fit()`), so they can be left out of a built package.
+- The docs block (`03bab13`..`f5fa708`) had no Rule 1 review, by the maintainer's decision (documentation only,
+  except the three data sets and their SAS test).
 - `AGENTS.md`, `CLAUDE.md` and `HANDOVER.md` are in the package root, excluded by `.Rbuildignore`; pkgdown
   publishes every top-level `.md`, so build the site with `dev/build-site.R`. Never add other private notes to
   the root.
 
+### Branch rules: every change reaches `main`, `local-dev` and the cloud branch
+
+Work on one of the two dev branches, never both at the same time. The **active branch** now: `local-dev`
+(change this line when you switch).
+
+| You work on | Do this |
+|---|---|
+| `local-dev` | Start: `git fetch`, `git merge origin/main`, read this file. Work, commit, push. When asked: PR `local-dev` -> `main`; after the merge on "all green, merge": `git fetch`, `git merge --ff-only origin/main`, `git push`, then bring the cloud branch up: `git push origin origin/main:refs/heads/claude/wizardly-gauss-gpqwr4`. |
+| `claude/wizardly-gauss-gpqwr4` | Start: `git fetch`, `git merge origin/main`, read this file. Work, commit, push. When asked: PR cloud branch -> `main`; after the merge: bring `local-dev` up (`git switch local-dev`, `git merge --ff-only origin/main`, `git push`) and the cloud branch (`git merge --ff-only origin/main` there). |
+
+- The sync pushes are fast-forwards only: never `--force`. If a fast-forward is refused, a dev branch has commits
+  `main` lacks: stop and ask the maintainer (merge that branch into `main` first, or `git merge origin/main` into it
+  and fix the conflicts).
+- `main` changes only by pull request. Branch protection is off, so this is a rule, not a setting.
+- When you finish: update your own section below (and the shared part above if `main` changed), commit, PR when asked.
+
+### Local (branch `local-dev`)
+
+- Maintainer: Windows 11, R 4.6.2, Positron, renv (`renv.lock` includes Suggests). `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE`
+  is set in `~/.Renviron`, so the console uses `C:/R/win-library` (every Suggests installed); renv's project library
+  holds only a partial set. brms compiles with cmdstanr only (`CMDSTAN` in `~/.Renviron`, outside the repo);
+  `make-test-fits.R` and the survival article pick cmdstanr when it is installed, else rstan. Nothing
+  machine-specific is in the repo.
+- Last done: predictmeans 2.0.1 (splines blocks 1-10, plot style, Bayesian block F, docs); PRs #66-#71.
+- Next: see "Open: next steps" below; start the next piece from `main`.
+
+### Cloud (branch `claude/wizardly-gauss-gpqwr4`)
+
+- Cloud sessions: R 4.6.2, all Suggests installed (brms, rstanarm, MCMCglmm, posterior, bayestestR, splines2 too).
+  Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` (inside the repo renv would otherwise activate an empty library).
+- A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
+  `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
+- Last done: nothing of its own; level with `main` at 2.0.1.
+- Next: see "Open: next steps" below.
+
 ## Open: next steps, in order
 
-1. **Pull requests**: "open PR" when the maintainer says so; merge only on "all green,
-   merge". Windows note: on the maintainer's machine brms compiles with cmdstanr only (`CMDSTAN` in `~/.Renviron`,
-   outside the repo); `make-test-fits.R` and the survival article pick cmdstanr when it is installed, else rstan.
-   Nothing machine-specific is in the repo.
+1. **Pull requests**: only when the maintainer says "open PR"; merge only on "all green, merge"; then sync the
+   branches (see "Branch rules").
 2. **SAS same-draws check** — done (`88f620f`).
 3. **Remaining Bayesian limits** — done (block F, `dev/review-bayes-2.md`). One documented limit stays, the
    maintainer's decision: MCMCglmm models with several responses (F4; in `?pm_draws` "What is not done").
@@ -186,10 +218,18 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 1. Design note `dev/review-<topic>.md` with "Questions for an outside check" (yes/no claims); the maintainer
    agrees; then code, one step per message, related tests only.
 2. Each change: NEWS.md line (right section), dev-log entry, O16 update, roxygen + `devtools::document()`.
-3. Review against Rule no. 1: follow `.claude/agents/rule1-reviewer.md` (read-only review of
-   `git diff <base>..HEAD`: correct with an outside reference, accurate, robust on edge cases and other classes,
-   effective, explained), at most 15 findings, each confirmed by running code; fix or answer every finding.
-4. R CMD check (NOT_CRAN=true) and `pkgdown::check_pkgdown()`; one commit; PR only when asked; merge only on
-   "all green, merge", after checking the CI runs of the head commit.
+3. Commit the block (one commit per small block, related tests only). The Rule no. 1 review is not run per block: it waits
+   until several blocks have accumulated (maintainer, 2026-12-04).
+4. Before the pull request to `main` (and always before a release): review against Rule no. 1, following
+   `.claude/agents/rule1-reviewer.md` (read-only review of `git diff <last reviewed commit>..HEAD`: correct with an
+   outside reference, accurate, robust on edge cases and other classes, effective, explained), at most 15 findings,
+   each confirmed by running code; fix or answer every finding; then R CMD check (NOT_CRAN=true) and
+   `pkgdown::check_pkgdown()`. PR only when asked; merge only on "all green, merge", after checking the CI runs of
+   the head commit. Then update the "Last reviewed commit" line below.
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
+
+**Last reviewed commit (Rule no. 1):** `a62dd47` (final review of the splines branch). The commits after it change
+no statistics (version 2.0.1, docs, CI, packaging, one help line in `R/predictmeans.R`), so nothing is waiting for
+review. The next review covers `git diff a62dd47..HEAD` once several new blocks have accumulated; then update this
+line.
