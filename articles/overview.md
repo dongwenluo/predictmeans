@@ -63,7 +63,7 @@ DT_df <- function(df){
 
 ## The workflow
 
-![The workflow of predictmeans](figures/workflow.png)
+![The workflow of predictmeans](../reference/figures/workflow.png)
 
 The workflow of predictmeans
 
