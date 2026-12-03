@@ -138,9 +138,13 @@ pm_zi_augment <- function(K, b, Kz, bz, V) {
 ## The checks of mean_type = "overall" (one place): returns the type to use.
 pm_zi_check <- function(model, mean_type, deriv = 0) {
   if (!identical(mean_type, "overall")) return("conditional")
+  if (pm_is_ziplss(model)) {
+    if (deriv > 0) stop("mean_type = \"overall\" is for the curves, not their derivatives.", call. = FALSE)
+    return("overall")
+  }
   if (is.null(pm_zi_component(model))) {
-    message("mean_type = \"overall\" applies to glmmTMB models with zero inflation; this model has none, so the ",
-            "means are the usual ones.")
+    message("mean_type = \"overall\" applies to glmmTMB models with zero inflation and mgcv ziplss fits; this model ",
+            "has none, so the means are the usual ones.")
     return("conditional")
   }
   m <- pm_fit(model)

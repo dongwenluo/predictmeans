@@ -286,6 +286,9 @@ stay on the link scale.}
   \eqn{p\lambda/(1 - e^{-\lambda})} from both linear predictors, as \code{predict(type = "response")}, with
   delta-method SEs; \code{"conditional"} then gives the first predictor (the log Poisson parameter). For
   \code{twlss} and \code{gammals} fits the means are always of the response (exp of the first predictor).
+  \code{"lp2"}, \code{"lp3"}, ...: for \code{gam} fits with several linear predictors, the means of that
+  predictor (e.g. the log standard deviation of \code{gaulss}, the presence predictor of \code{ziplss}), on its
+  own scale, not back-transformed (also in \code{covariatemeans()}).
   \code{"prob"} and \code{"mean_class"}: for cumulative link models (\code{MASS::polr}, \code{ordinal::clm},
   \code{ordinal::clmm}: random effects at 0, a typical subject; \code{VGAM::vglm} with \code{cumulative},
   \code{propodds}, \code{acat}, \code{cratio} or \code{sratio} and \code{parallel = TRUE}: for acat the

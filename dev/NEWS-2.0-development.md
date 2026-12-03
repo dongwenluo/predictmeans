@@ -4392,4 +4392,32 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 * Test: twlss needs mgcv attached to fit (its ll calls ldTweedie() unqualified); the test attaches it.
 * Not done: gaulss/shash response means (location is the mean for gaulss already, identity link); twlss power
   and scale; covariatemeans() curves of ziplss overall means (says "applies to glmmTMB" and gives the
-  conditional curves: clear, not wrong; could be added later).
+  conditional curves: closed in splines block 10).
+
+## Splines block 10: ziplss overall curves; means of other linear predictors (2026-12-03)
+
+* `covariatemeans(mean_type = "overall")` for ziplss: before, a message said "overall" was for glmmTMB only and
+  the first-predictor curves were given. Now `pm_zi_check()` accepts ziplss, and covariatemeans() builds each
+  curve point from `pm_ziplss_overall()` (one grid row each) as a linear predictor in all coefficients (rows J/m
+  plus a constant column), back-transformed with exp: curves = predict(type = "response"), SEs and the `contr`
+  log ratios and their SEs = numDeriv delta method (1e-6). `settings$component` "overall".
+* `mean_type = "lp2"`, `"lp3"`, ... (the maintainer's choice of API over a new argument): means and curves of
+  that linear predictor of a gam with several (gaulss log sd, ziplss presence, twlss power/scale, ...), on its
+  own scale, not back-transformed; `pm_gam_set_lp()` (`R/adapter.R`) tags the model, `pm_basis.gam()` keeps
+  that predictor's columns, `pm_linkinv.gam()` and `pm_means_family()` give no back-transformation for k > 1.
+  gaulss lp2 means, SEs and curves = predict.gam()[, 2] (1e-8). Stops for k beyond the fit or one-predictor
+  models. predictmeans() and covariatemeans() only (contrastmeans, pm_slopes, pm_joint have no mean_type).
+* `pm_cov_back()` read `family(model)$link` (a vector here): now `pm_means_family()`.
+* Rule 1 review of blocks 8-10 (4 findings): (1) CONFIRMED: the gam_first_predictor note offered
+  `mean_type = ...` in contrastmeans() and pm_slopes(), which have no such argument: the pointer is now given only
+  for predictmeans() and the curve functions (`has_mean_type`); (2) twlss lp2 SE 64164 on gamSim data: checked,
+  equal to predict.gam(se.fit = TRUE)[, 2] (a poorly determined intercept-only power predictor), not a fault;
+  (3) user vcov with ziplss overall: used (vcov x 2 -> SE x sqrt(2)); a wrong size stops with the size message;
+  (4) ziplss overall SEs already have an outside reference in the tests (numDeriv delta method, 1e-6). The
+  reviewer's gammals "7.2039 vs 7.2027" did not reproduce at fixed covariates (exp(eta1) = predict(type =
+  "response") exactly; the difference was covariate averaging).
+* Single-predictor gam families unchanged by blocks 8-10: predictmeans() means and pairs and covariatemeans()
+  curves of binomial, poisson, nb, tw, betar, ocat and cox.ph fits are identical (tolerance 0) to `05ddba4`
+  (that commit's code run from `git archive`). multinom and mvn (nlp = 2) changed: they had the same fault as
+  gaulss (both predictors added); now = predict.gam()[, 1] (e.g. mvn means 0.21 -> 1.25, the first response's
+  mean), and `mean_type = "lp2"` gives the second. Advice text for them says what the first predictor is.

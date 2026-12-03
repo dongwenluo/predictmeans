@@ -181,15 +181,40 @@ pm_basis.default <- function(model, newdata, terms = NULL, contrasts = NULL, xle
   stats::model.matrix(terms, m, contrasts.arg = if (length(contrasts)) contrasts)
 }
 #' @exportS3Method pm_basis gam
-pm_basis.gam <- function(model, newdata, exclude = NULL, lp = 1L, ...) {
+pm_basis.gam <- function(model, newdata, exclude = NULL, lp = pm_gam_lp(model), ...) {
   pm_need("mgcv", "'gam' models")
   X <- mgcv::predict.gam(model, newdata = newdata, type = "lpmatrix", exclude = exclude)
   # several linear predictors (gaulss, gammals, twlss, ziplss, ...): lpmatrix has the columns of all of them; the
-  # means are those of the first (the location), so the others' columns are 0 (before: added in, silently wrong).
-  # lp = NULL: all of them (the overall means of ziplss, R/zero-inflation.R)
+  # means are those of one (the first, the location, unless mean_type = "lp2", ... chose another: pm_gam_lp()), so
+  # the others' columns are 0 (before: added in, silently wrong). lp = NULL: all of them (ziplss overall means)
   lpi <- attr(X, "lpi")
   if (length(lpi) > 1 && !is.null(lp)) X[, setdiff(seq_len(ncol(X)), lpi[[lp]])] <- 0
   X
+}
+
+## The linear predictor whose means are given for a gam with several (1 unless predictmeans(mean_type = "lp2",
+## ...) set another, pm_gam_set_lp()).
+pm_gam_lp <- function(model) {
+  lp <- attr(model, "pm_lp")
+  if (is.null(lp)) 1L else lp
+}
+
+## mean_type = "lp2", "lp3", ...: the number k, checked against the fit (a gam with at least k linear predictors);
+## returns the model tagged with it. Other mean_types: the model unchanged. One place for every front end.
+pm_gam_set_lp <- function(model, mean_type) {
+  if (!is.character(mean_type) || !grepl("^lp[0-9]+$", mean_type)) return(model)
+  k <- as.integer(sub("^lp", "", mean_type))
+  nlp <- if (inherits(model, "gam") && !is.null(model$family$nlp)) model$family$nlp else 1L
+  if (nlp < 2) {
+    stop("mean_type = \"", mean_type, "\" is for mgcv gam fits with several linear predictors (gaulss, gammals, ",
+         "twlss, ziplss, shash, ...); this model has one.", call. = FALSE)
+  }
+  if (k < 1 || k > nlp) {
+    stop("mean_type = \"", mean_type, "\": the '", model$family$family, "' fit has ", nlp, " linear predictors ",
+         "(\"lp1\" to \"lp", nlp, "\").", call. = FALSE)
+  }
+  attr(model, "pm_lp") <- k
+  model
 }
 
 ## The data the model was fitted to: pm_data() (R/pm-data.R) is the generic;
@@ -232,7 +257,8 @@ pm_linkinv.glmmTMB <- function(model, ...) model$modelInfo$family$linkinv
 pm_linkinv.gam <- function(model, ...) {
   fam <- model$family
   if (!isTRUE(fam$nlp > 1)) return(NextMethod())
-  if (fam$family %in% c("twlss", "gammals")) exp else NULL
+  # (other predictors than the first: on their own scale, not back-transformed)
+  if (pm_gam_lp(model) == 1L && fam$family %in% c("twlss", "gammals")) exp else NULL
 }
 
 ## The inverse link when it is not the identity (the means are then

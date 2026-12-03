@@ -263,6 +263,9 @@
 #'   \eqn{p\lambda/(1 - e^{-\lambda})} from both linear predictors, as \code{predict(type = "response")}, with
 #'   delta-method SEs; \code{"conditional"} then gives the first predictor (the log Poisson parameter). For
 #'   \code{twlss} and \code{gammals} fits the means are always of the response (exp of the first predictor).
+#'   \code{"lp2"}, \code{"lp3"}, ...: for \code{gam} fits with several linear predictors, the means of that
+#'   predictor (e.g. the log standard deviation of \code{gaulss}, the presence predictor of \code{ziplss}), on its
+#'   own scale, not back-transformed (also in \code{covariatemeans()}).
 #'   \code{"prob"} and \code{"mean_class"}: for cumulative link models (\code{MASS::polr}, \code{ordinal::clm},
 #'   \code{ordinal::clmm}: random effects at 0, a typical subject; \code{VGAM::vglm} with \code{cumulative},
 #'   \code{propodds}, \code{acat}, \code{cratio} or \code{sratio} and \code{parallel = TRUE}: for acat the
@@ -443,6 +446,11 @@ predictmeans <- function (model, modelterm, data=NULL, pairwise=NULL, atvar=NULL
   level <- pm_conf_alpha(conf_level)
   average <- match.arg(average)
   mean_type_default <- missing(mean_type)
+  # "lp2", "lp3", ...: a linear predictor of a gam with several (R/adapter.R); the model is tagged with it
+  if (is.character(mean_type) && length(mean_type) == 1 && grepl("^lp[0-9]+$", mean_type)) {
+    model <- pm_gam_set_lp(model, mean_type)
+    mean_type <- "conditional"
+  }
   mean_type <- match.arg(mean_type)
   pm_equiv_margins(equivalence)                  # check early
   pm_note_singular(model)

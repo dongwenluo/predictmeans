@@ -191,7 +191,7 @@ pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = 
   lim <- pm_advice_limits
   rows <- list()
   rows$foreign <- pm_advice_foreign(model)
-  rows$gam_lp <- pm_advice_gam_lp(model, component)
+  rows$gam_lp <- pm_advice_gam_lp(model, component, has_mean_type = what %in% c("pairs", "curves"))
   rows$mmrm_kr <- pm_advice_mmrm_kr(model, user_vcov = !identical(vcov, "model"))
   rows$surv <- pm_advice_survival(model, user_vcov = !identical(vcov, "model"))
   rows$od <- pm_advice_overdisp(model, df, df_cases)
@@ -216,18 +216,32 @@ pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = 
 
 ## A gam with several linear predictors (gaulss, gammals, twlss, ziplss, ...): what the means are
 ## (pm_basis.gam(), pm_linkinv.gam(), pm_ziplss_overall()); 'component' the settings' (ziplss "overall").
-pm_advice_gam_lp <- function(model, component = NA_character_) {
+pm_advice_gam_lp <- function(model, component = NA_character_, has_mean_type = FALSE) {
   if (!inherits(model, "gam") || !isTRUE(model$family$nlp > 1)) return(NULL)
   fam <- model$family$family
+  k <- pm_gam_lp(model)
+  if (k > 1) {
+    return(pm_advice("gam_first_predictor", paste0(
+      "The '", fam, "' family has ", model$family$nlp, " linear predictors: the means are of predictor ", k,
+      " (mean_type = \"lp", k, "\"), on its own scale (link '", model$family$link[k], "' in mgcv's terms), not ",
+      "back-transformed; see mgcv's help for ", fam, "() for what it is."), "note"))
+  }
+  # (mean_type is an argument of predictmeans() and covariatemeans() only: elsewhere it is not offered)
+  mt <- function(s) if (has_mean_type) s else ""
   what <- switch(fam,
     twlss = "the first (log mean), back-transformed with exp to the mean of the response; the power and scale predictors are not in them",
     gammals = "the first (log mean), back-transformed with exp to the mean of the response; the scale predictor is not in them",
     ziplss = if (identical(component, "overall")) {
       "the means of the response, p lambda / (1 - exp(-lambda)), from both predictors (as predict(type = \"response\")); 'estimate' is their log, the pairs their ratios"
     } else {
-      "the first: the log of the Poisson parameter of the counts given presence, not the mean of the response; mean_type = \"overall\" gives that"
+      paste0("the first: the log of the Poisson parameter of the counts given presence, not the mean of the response",
+             mt("; mean_type = \"overall\" gives that"))
     },
-    "the first (the location) on its own scale; the others (scale, shape) are not in them")
+    multinom = paste0("the first: the log odds of class 1 against class 0, not class probabilities",
+                      mt(" (mean_type = \"lp2\", ... gives the other classes)")),
+    "Multivariate normal" = paste0("of the first response only", mt(" (mean_type = \"lp2\", ... gives the others)")),
+    paste0("the first (the location) on its own scale; the others (scale, shape) are not in them",
+           mt(" (mean_type = \"lp2\", ... gives them)")))
   pm_advice("gam_first_predictor", paste0("The '", fam, "' family has ", model$family$nlp,
                                           " linear predictors: the means are ", what, "."), "note")
 }

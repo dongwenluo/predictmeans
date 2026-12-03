@@ -99,7 +99,9 @@ for other models): \code{"conditional"} (default), curves of the means of the co
 \code{"overall"}, curves of the overall means \eqn{(1 - \pi)\mu} (\eqn{\pi} the probability of an extra zero),
 their bands \eqn{\exp(\log m \mp crit\,SE)} with the SE of \eqn{\log m} from the joint covariance of the
 count and zero-inflation coefficients (delta method), and with \code{contr} the ratio and the difference of the
-overall means. Log-link count families only.}
+overall means. Log-link count families only. Also for \code{mgcv::gam(family = ziplss())}: curves of the
+means of the response (see \code{\link{predictmeans}}). \code{"lp2"}, \code{"lp3"}, ...: for \code{gam}
+fits with several linear predictors, curves of that predictor on its own scale.}
 
 \item{plot}{Draw the plot now? The default is \code{FALSE} (since 2.0; 1.x drew it): \code{autoplot()} of the
 result draws it (\code{\link{autoplot.pm_curves}}: layouts, scales, data), and \code{$plt} holds the default plot. \code{plot = TRUE}, or \code{options(predictmeans.plot = TRUE)} for a whole

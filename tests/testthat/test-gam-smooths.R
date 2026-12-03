@@ -182,3 +182,71 @@ test_that("response-scale means of twlss, gammals and ziplss (mean_type = \"over
   expect_equal(pp$response, as.vector(rp$fit), tolerance = 1e-3)
   expect_equal(pp$response.std.error, as.vector(rp$se.fit), tolerance = 0.01)
 })
+
+test_that("covariatemeans(mean_type = \"overall\") for ziplss and mean_type = \"lp2\" for other predictors", {
+  skip_on_cran()
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  set.seed(11)
+  d <- data.frame(f = factor(rep(c("a", "b", "c"), 100)), x = runif(300, 0, 3))
+  d$y <- rpois(300, exp(0.5 + sin(d$x) + as.numeric(d$f)/4)) * rbinom(300, 1, 0.7)
+  lv <- levels(d$f)
+  z <- mgcv::gam(list(y ~ f + s(x), ~ s(x)), family = mgcv::ziplss(), data = d)
+  xs <- c(0.5, 1.5, 2.5)
+  cm <- q(covariatemeans(z, "f", covariate = "x", at = xs, mean_type = "overall", plot = FALSE))
+  m <- cm$means[order(cm$means$f, cm$means$x), ]
+  nd <- data.frame(f = factor(rep(lv, each = 3), lv), x = rep(xs, 3))
+  X <- predict(z, nd, type = "lpmatrix")
+  lpi <- attr(X, "lpi")
+  hm <- function(b) {
+    lam <- exp(X[, lpi[[1]]] %*% b[lpi[[1]]])
+    drop((1 - exp(-exp(X[, lpi[[2]]] %*% b[lpi[[2]]]))) * lam/(1 - exp(-lam)))
+  }
+  J <- numDeriv::jacobian(hm, stats::coef(z))
+  expect_equal(m$response, as.vector(predict(z, nd, type = "response")), tolerance = 1e-8)
+  expect_equal(m$response.std.error, sqrt(rowSums((J %*% stats::vcov(z)) * J)), tolerance = 1e-6)
+  expect_equal(cm$settings$component, "overall")
+  dd <- q(covariatemeans(z, "f", covariate = "x", at = xs, mean_type = "overall", contr = c("b", "a"),
+                         plot = FALSE))$pairs
+  lr <- function(b) { v <- hm(b); log(v[4:6]/v[1:3]) }
+  Jr <- numDeriv::jacobian(lr, stats::coef(z))
+  expect_equal(dd$estimate, unname(lr(stats::coef(z))), tolerance = 1e-8)
+  expect_equal(dd$std.error, sqrt(rowSums((Jr %*% stats::vcov(z)) * Jr)), tolerance = 1e-6)
+  # the second predictor of gaulss (log sd): means and curves as predict.gam()[, 2]
+  set.seed(5)
+  d$yn <- sin(d$x) + rnorm(300, sd = exp(-0.5 + 0.3*as.numeric(d$f)))
+  gl <- mgcv::gam(list(yn ~ f + s(x), ~ f + s(x)), family = mgcv::gaulss(), data = d)
+  ref <- predict(gl, data.frame(f = factor(lv, lv), x = 1), se.fit = TRUE)
+  p2 <- q(predictmeans(gl, "f", covariate = c(x = 1), mean_type = "lp2"))
+  expect_equal(p2$means$estimate, as.vector(ref$fit[, 2]), tolerance = 1e-8)
+  expect_equal(p2$means$std.error, as.vector(ref$se.fit[, 2]), tolerance = 1e-8)
+  expect_false("response" %in% names(p2$means))
+  c2 <- q(covariatemeans(gl, "f", covariate = "x", at = c(1, 2), mean_type = "lp2", plot = FALSE))$means
+  r2 <- predict(gl, data.frame(f = factor("a", lv), x = c(1, 2)), se.fit = TRUE)
+  expect_equal(c2$estimate[c2$f == "a"], as.vector(r2$fit[, 2]), tolerance = 1e-8)
+  expect_error(predictmeans(gl, "f", mean_type = "lp3"), "has 2 linear predictors")
+  expect_error(predictmeans(lm(yn ~ f, d), "f", mean_type = "lp2"), "this model has one")
+})
+
+test_that("multinom and mvn gam fits: means of the first linear predictor (before block 8 all were added)", {
+  skip_on_cran()
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  set.seed(4021)
+  n <- 240
+  d <- data.frame(f = factor(rep(c("a", "b", "c"), n/3)), x = runif(n, 0, 3))
+  eta <- 0.3 + sin(d$x) + as.numeric(d$f)/4
+  d$ym <- sample(0:2, n, replace = TRUE)
+  d$y1 <- eta + rnorm(n)
+  d$y2 <- -eta + rnorm(n)
+  nd <- data.frame(f = factor(c("a", "b", "c")), x = 1)
+  mn <- mgcv::gam(list(ym ~ f + s(x), ~ f + s(x)), family = mgcv::multinom(K = 2), data = d)
+  mv <- mgcv::gam(list(y1 ~ f + s(x), y2 ~ f + s(x)), family = mgcv::mvn(d = 2), data = d)
+  for (m in list(mn, mv)) {
+    r <- predict(m, nd, se.fit = TRUE)
+    p <- q(predictmeans(m, "f", covariate = c(x = 1)))
+    expect_equal(p$means$estimate, as.vector(r$fit[, 1]), tolerance = 1e-8)
+    expect_equal(p$means$std.error, as.vector(r$se.fit[, 1]), tolerance = 1e-8)
+    p2 <- q(predictmeans(m, "f", covariate = c(x = 1), mean_type = "lp2"))
+    expect_equal(p2$means$estimate, as.vector(r$fit[, 2]), tolerance = 1e-8)
+  }
+  expect_match(advice(q(predictmeans(mn, "f", covariate = c(x = 1))))$text, "log odds of class 1")
+})

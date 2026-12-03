@@ -106,6 +106,7 @@ background only, each claim checked). Rule in CLAUDE.md ("Splines, build or reus
   kept. Simulations in the dev log ("Splines block 4", "4b", "7"). Fixed in block 8: gaulss-type fits gave wrong
   means (all predictors' columns added); now the first predictor, advice `gam_first_predictor`.
   Block 9: response-scale means for twlss/gammals (exp) and ziplss (`mean_type = "overall"`, `pm_ziplss_overall()`).
+  Block 10: ziplss overall curves in covariatemeans(); `mean_type = "lp2"`, ... for the other predictors.
 - **Not covered** (dev log): gam soap film, sphere, mrf, shape-constrained smooths, multi-predictor families;
   rms `rcs()` and lspline (not in Suggests); `ti()` in semireg (refused; use gam).
 - **Lessons**: a wrapper returning an `"ns"` object fails inside `lm()` itself (splines looks it up by name);

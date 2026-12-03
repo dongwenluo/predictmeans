@@ -313,7 +313,7 @@ pm_ratio_kind <- function(trans, model, link_scale) {
 ## (or the log overall means of ziplss): a log link where the means are back-transformed with exp, else none.
 pm_means_family <- function(model) {
   if (inherits(model, "gam") && isTRUE(model$family$nlp > 1)) {
-    return(if (model$family$family %in% c("twlss", "gammals", "ziplss")) list(link = "log") else NULL)
+    return(if (pm_gam_lp(model) == 1L && model$family$family %in% c("twlss", "gammals", "ziplss")) list(link = "log"))
   }
   tryCatch(stats::family(model), error = function(e) NULL)
 }

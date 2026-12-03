@@ -491,12 +491,14 @@ shows 1.1.1 and 2.0 code side by side.
 
 ## Bug fixes
 
-* `gam` fits with several linear predictors (`gaulss`, `gammals`, `twlss`, `ziplss`, ...) gave wrong means: the
+* `gam` fits with several linear predictors (`gaulss`, `gammals`, `twlss`, `ziplss`, `multinom`, `mvn`, ...) gave wrong means: the
   other predictors (scale, shape, zero part) were added in. The means are now those of the first (location)
   predictor, as `predict.gam()[, 1]`, with a note saying so.
 * Response-scale means of `gam` fits with `twlss` and `gammals` (the mean of the response, as
   `predict(type = "response")`), and of `ziplss` (hurdle Poisson) with `mean_type = "overall"`: the mean
   p lambda / (1 - exp(-lambda)), with delta-method SEs from both linear predictors, and ratios of these means.
+  `covariatemeans(mean_type = "overall")` gives their curves. `mean_type = "lp2"`, `"lp3"`, ... gives the means
+  of another linear predictor (e.g. the log standard deviation of `gaulss`) on its own scale.
 
 * `predictmeans()` of a `semireg()` or `semireg_tmb()` fit ignored `trans`, `bias_adjust` and `sigma` without a
   word. They are now used, as in `semipred()`; `average = "response"` stops (not yet available for these fits).

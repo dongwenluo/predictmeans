@@ -153,7 +153,7 @@ pm_curve_settings <- function(model, modelterm, covariate, level, df_method, mea
          df_method = df_method, vcov_adjust = vcov_adjust, vcov = vcov, source = pm_fb_label(model),
          back_transform = back, test = test),
     Filter(Negate(is.null), list(...)),
-    list(component = if (is.null(pm_zi_component(model))) NA_character_ else mean_type,
+    list(component = if (is.null(pm_zi_component(model)) && !pm_is_ziplss(model)) NA_character_ else mean_type,
          model_class = class(model)[1],
          version = as.character(utils::packageVersion("predictmeans"))))
 }
