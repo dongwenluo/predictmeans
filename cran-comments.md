@@ -25,7 +25,9 @@ GitHub Actions (all five platforms): 0 errors | 0 warnings.
 
 win-builder R-release (R 4.6.2, 2026-10-29 ucrt): Status OK (no errors, warnings or notes).
 win-builder R-devel (2026-11-17 r90926 ucrt): Status OK (no errors, warnings or notes).
-mac-builder R-release: (pending)
+mac-builder R-release (R 4.6.1, 2026-12-03): stopped at "checking package dependencies" because its
+library lacked lme4, glmmTMB, ggplot2, numDeriv and knitr (a problem of the builder; the package was not
+built or checked there). The macOS check on GitHub Actions (R-release, `--as-cran`) passes.
 
 ## Reverse dependencies
 
