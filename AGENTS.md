@@ -1,8 +1,10 @@
 # predictmeans: start here (any AI assistant)
 
 Package version 2.0.1. Before any work, read `CLAUDE.md` (the maintainer's rules and every
-decision already made; it applies to every assistant, not only Claude) and `HANDOVER.md` (state of the package,
-the working branch, the open next steps in order). Look up details on demand in row O16 of
+decision already made; it applies to every assistant, not only Claude) and `HANDOVER.md` (state of the package, which
+branch is active, the branch rules, the open next steps in order). Start every session on your dev branch with
+`git fetch` and `git merge origin/main`; after a merge into `main`, sync the other dev branch as HANDOVER.md says.
+Look up details on demand in row O16 of
 `dev/predictmeans-2.0-plan.md` and in `dev/NEWS-2.0-development.md`; don't read them in full.
 
 ## Working rules (short form; full text in CLAUDE.md)
@@ -12,11 +14,13 @@ the working branch, the open next steps in order). Look up details on demand in 
 - One step per message; run only the related tests while working. Keep explanations short and plain.
 - Every change: a short user-facing NEWS.md entry (2.0.1 release note), a `dev/NEWS-2.0-development.md` entry and
   an O16 update.
-- End of a block: review against Rule no. 1 with the checklist in `.claude/agents/rule1-reviewer.md` (Claude runs
-  it as an agent; another assistant follows it by hand on `git diff <base>..HEAD`), fix or answer every finding,
-  then R CMD check, `pkgdown::check_pkgdown()` and one git commit.
+- Small change blocks: one commit each, related tests only, with the NEWS.md, dev-log and O16 entries. The Rule no. 1
+  review waits until several blocks have accumulated: before the pull request to `main` (and always before a
+  release) review `git diff <last reviewed commit>..HEAD` with the checklist in `.claude/agents/rule1-reviewer.md`
+  (Claude runs it as an agent; another assistant follows it by hand), fix or answer every finding, then R CMD check,
+  `pkgdown::check_pkgdown()` and a commit. HANDOVER.md names the last reviewed commit.
 - Pull requests only when the maintainer says "open PR"; merge only on "all green, merge", after checking the CI
-  runs of the head commit. Work on the branch named in HANDOVER.md; never push to `main` directly.
+  runs of the head commit. Work on the active branch named in HANDOVER.md (`local-dev` or the cloud branch); never push to `main` directly.
 - Reference values only from real runs (SAS/Genstat output uploaded by the maintainer, emmeans, simulations); the
   maintainer runs SAS and Genstat on request from scripts in `dev/sas/` and `dev/genstat/`. Never commit the
   maintainer's research data.

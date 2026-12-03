@@ -247,14 +247,16 @@ effective**. Check every change against all four before it is done:
   the script after any change that can change their output, and commit the
   `.Rmd` and `vignettes/<name>-*.png`. Tests run on CRAN only when under
   0.5 s; slower ones start with `skip_on_cran()` (CRAN-mode suite about 60 s).
-- At the end of a block, before R CMD check and the pull request, run the `rule1-reviewer` agent
-  (`.claude/agents/rule1-reviewer.md`, read-only) on the block's commits; fix or answer each finding. Effort
+- Small change blocks are committed one by one (related tests only); the Rule 1 review waits until several
+  blocks have accumulated (maintainer, 2026-12-04). Before the pull request to `main`, and always before a release,
+  run the `rule1-reviewer` agent (`.claude/agents/rule1-reviewer.md`, read-only) on `git diff <last reviewed
+  commit>..HEAD` (the commit is named in HANDOVER.md); fix or answer each finding, then update that commit. Effort
   (2026-11-26): high for statistical changes (the agent's default), medium for docs-only changes and refactors
   shown unchanged by the snapshot comparison (pass effort = "medium" when calling it).
 - Before and after every pull request check the pkgdown reference index: every help topic must be listed in
   `_pkgdown.yml` (`Rscript -e 'pkgdown::check_pkgdown()'`); a missing topic fails the site build in CI
   (maintainer, 2026-11-26).
-- Run `R CMD check` once, at the end of a block (with `cran = TRUE` before a
+- Run `R CMD check` once, with the Rule 1 review before the pull request (with `cran = TRUE` before a
   release); during the work run only the related tests.
 - Add a short user-facing entry to the 2.0.1 note in `NEWS.md` (in its right
   section) and update row O16 of the plan with each change.
@@ -271,7 +273,7 @@ effective**. Check every change against all four before it is done:
 
 ## Working style the maintainer asked for
 - One step per message; run only the tests related to the change, and
-  R CMD check at the end of a block of work, then one commit.
+  R CMD check with the Rule 1 review before the pull request; one commit per small block.
 - Each design note (`dev/review-*.md`) ends with "Questions for an outside
   check": 3-5 short claims that can be answered yes or no (e.g. "Check: can
   non-parallel cumulative fits give negative probabilities?"). The maintainer
