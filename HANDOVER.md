@@ -12,7 +12,7 @@ followed by hand (see "How a block is finished").
 
 ## Repository and branch
 
-- R package **predictmeans**, DESCRIPTION 2.0.1 (2.0.0 never published; see Open step 4). Maintainer: Windows 11,
+- R package **predictmeans**, DESCRIPTION 2.0.1 (2.0.0 on CRAN since 2026-11-24; see Open step 4). Maintainer: Windows 11,
   R 4.6.2, Positron, renv (`renv.lock` includes Suggests). Cloud sessions: R 4.6.2, all Suggests installed (brms,
   rstanarm, MCMCglmm, posterior, bayestestR, splines2 too). Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE`
   (inside the repo renv would otherwise activate an empty library).
@@ -81,7 +81,7 @@ followed by hand (see "How a block is finished").
 2. **SAS same-draws check** — done (`88f620f`).
 3. **Remaining Bayesian limits** — done (block F, `dev/review-bayes-2.md`). One documented limit stays, the
    maintainer's decision: MCMCglmm models with several responses (F4; in `?pm_draws` "What is not done").
-4. **CRAN.** Decided 2026-12-03: version 2.0.1 (2.0.0 passed only pre-tests, never published). After the PR
+4. **CRAN.** Decided 2026-12-03: version 2.0.1, an update of CRAN 2.0.0 (2026-11-24). After the PR
    merge: win-builder R-devel/release and mac-builder, fill `cran-comments.md`, submit from the maintainer's
    computer.
 5. **Paper** (plan Part C): `dev/paper/outline.md`; journal to be chosen (JSS or The R Journal).

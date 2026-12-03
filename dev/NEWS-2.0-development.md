@@ -4436,6 +4436,6 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 
 ## Version 2.0.1 (2026-12-03)
 
-* DESCRIPTION 2.0.1 (maintainer's decision): 2.0.0 passed only CRAN pre-tests and was never published, so the
-  first CRAN 2.x release is 2.0.1. NEWS.md heading and note, cran-comments.md, citation in the tree-improvement
+* DESCRIPTION 2.0.1 (maintainer's decision): 2.0.0 is on CRAN (2026-11-24); 2.0.1 is the
+  update. NEWS.md: a 2.0.1 section with what came after 2.0.0, the 2.0.0 section as on CRAN; cran-comments.md, citation in the tree-improvement
   article, AGENTS.md, CLAUDE.md, HANDOVER.md updated. No code change.
