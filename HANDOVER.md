@@ -20,12 +20,13 @@ followed by hand (see "How a block is finished").
   request; CI on every PR: R CMD check (Ubuntu release/devel, "as on CRAN", macOS, Windows), pkgdown, timings
   (fails above 1.5 x the base's time). Merge only when all checks are green and the maintainer says so.
 - **Working branch: `local-dev`** (pushed to GitHub with the splines blocks 1-10). `origin/main` is at `9f606b2` (the Bayesian
-  block, PRs #64 and #65). `local-dev` is 35 commits ahead of `origin/main`, none in a pull request yet; the
+  block, PRs #64 and #65). `local-dev` is 37 commits ahead of `origin/main`, none in a pull request yet; the
   maintainer opens the PR:
 
   | commit | content |
   |---|---|
-  | (next) | housekeeping: this handover, smooth vignette row for multi-predictor gam fits |
+  | (next) | handover for a new conversation |
+  | `262e727` | splines housekeeping: handover, smooth vignette row and gaulss example for multi-predictor gam fits |
   | `a62dd47` | final Rule 1 review of the splines branch: glmmTMB overall + vcov stops, lpK note, skip_on_cran |
   | `6f94ed1` | splines block 10: ziplss overall curves; `mean_type = "lp2"`, ...; multinom/mvn first predictor |
   | `04c48fa` | NAMESPACE: `pm_linkinv.gam` |
@@ -59,14 +60,10 @@ followed by hand (see "How a block is finished").
   | `6a1a590` | docs: clear headings; tree-improvement headings by the book's example numbers |
   | `f5fa708` | survival article uses cmdstanr when installed; test suite, R CMD check and site build pass |
 
-- Checks on `a888a5f` (Windows, local library `C:/R/win-library`, renv autoloader off): R CMD check (NOT_CRAN=true)
-  0 errors / 0 warnings / 1 note (a stray `Rplots.pdf` left in the root by a test or example; moved away, check not
-  re-run); `pkgdown::check_pkgdown()` clean; related test files pass. Full suite last run on `f5fa708`: 682 tests,
-  0 failures; R CMD check 0/0/0. `dev/build-site.R` on `a888a5f` builds the whole site with no warnings (private
-  pages removed).
-- Nothing uncommitted. `fb58cf3` includes the re-knit `vignettes/smooth.Rmd`, whose text changed only in
-  optimizer-level digits (e.g. 212.0373 -> 212.0341), with its figures in the new plot style; the checks above ran
-  before that commit.
+- Checks on `262e727` (Windows, `C:/R/win-library`, renv autoloader off): full suite 708 tests, 0 failures
+  (NOT_CRAN=true, on `a62dd47`); R CMD check 0 errors / 0 warnings / 0 notes; `pkgdown::check_pkgdown()` clean.
+  `dev/build-site.R` not run since `a888a5f` (the site builds in CI on the PR).
+- Uncommitted: only the two `workflow.png` files (see "Pending with the maintainer" below).
 - R on the maintainer's machine: `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` is set in `~/.Renviron`, so the console
   uses `C:/R/win-library` (every Suggests installed). renv's project library holds only a partial set. The docs block
   (`03bab13`..`f5fa708`) had no Rule 1 review, by the maintainer's decision (documentation only, except the three
@@ -91,7 +88,14 @@ followed by hand (see "How a block is finished").
 5. **Paper** (plan Part C): `dev/paper/outline.md`; journal to be chosen (JSS or The R Journal).
 6. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks tone and sends it.
 
-No decision is pending with the maintainer at handover.
+Pending with the maintainer:
+- `man/figures/workflow.png` and `vignettes/articles/figures/workflow.png` are modified in the working tree
+  (changed 2026-12-03 11:13, not by the splines work): commit them if they are the maintainer's edits, else
+  restore them. Left uncommitted on purpose.
+- Optional spline items, not started (dev log "Splines block 3", "8"-"10"): `mean_type = "lp2"` in
+  `contrastmeans()`, `pm_slopes()`, `pm_joint()`; gam soap film / sphere / mrf / shape-constrained smooths;
+  adapters for scam, gss, SpATS, fields and brms smooths (only when a user needs one); rms `rcs()` and lspline
+  tests (not in Suggests). None is a known wrong answer.
 
 ## The splines block (2026-12-03): where things are
 
