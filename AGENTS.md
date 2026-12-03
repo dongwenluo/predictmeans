@@ -1,6 +1,6 @@
 # predictmeans: start here (any AI assistant)
 
-Package version 2.0.1 (submitted to CRAN; 2.0.0 never published). Before any work, read `CLAUDE.md` (the maintainer's rules and every
+Package version 2.0.1 (update of 2.0.0, on CRAN since 2026-11-24). Before any work, read `CLAUDE.md` (the maintainer's rules and every
 decision already made; it applies to every assistant, not only Claude) and `HANDOVER.md` (state of the package,
 the working branch, the open next steps in order). Look up details on demand in row O16 of
 `dev/predictmeans-2.0-plan.md` and in `dev/NEWS-2.0-development.md`; don't read them in full.
