@@ -4,9 +4,15 @@
 ## brms fit: tests/testthat/_data/brms-cbpp.rds (dev/bayes/make-test-fits.R); rstanarm fits are made here (~1 s).
 
 q <- function(e) suppressWarnings(suppressMessages(e))
+# The saved brms fits are not in the CRAN tarball (size); the tests that use them skip when a file is absent
+read_fit <- function(name) {
+  path <- test_path("_data", name)
+  skip_if_not(file.exists(path), paste("saved fit", name, "is not installed"))
+  readRDS(path)
+}
 brms_fit <- function() {
   skip_if_not_installed("brms")
-  readRDS(test_path("_data", "brms-cbpp.rds"))
+  read_fit("brms-cbpp.rds")
 }
 stan_fit <- function() {
   skip_if_not_installed("rstanarm")
@@ -172,7 +178,7 @@ lung_bayes <- function() {
 test_that("Weibull (brms): time and hazard ratios per draw agree with survreg (flat priors, D6)", {
   skip_on_cran()
   skip_if_not_installed("brms")
-  w0 <- readRDS(test_path("_data", "brms-weibull.rds"))
+  w0 <- read_fit("brms-weibull.rds")
   r <- q(predictmeans(w0, "ecog", pairwise = TRUE))
   expect_match(r$settings$back_transform$estimate, "mean survival time")
   expect_true(all(c("time.ratio", "hazard.ratio") %in% names(r$pairs)))
@@ -190,7 +196,7 @@ test_that("Weibull (brms): time and hazard ratios per draw agree with survreg (f
 test_that("survmeans() of brms Weibull fits: S(t) and medians per draw; marginal curves (integrate()) (D6)", {
   skip_on_cran()
   skip_if_not_installed("brms")
-  w0 <- readRDS(test_path("_data", "brms-weibull.rds"))
+  w0 <- read_fit("brms-weibull.rds")
   sm <- q(survmeans(w0, "ecog", at = list(sex = "2"), times = c(0, 200, 400)))
   A <- as.matrix(w0)
   age <- mean(lung_bayes()$age)
@@ -208,7 +214,7 @@ test_that("survmeans() of brms Weibull fits: S(t) and medians per draw; marginal
   expect_error(survmeans(sr, "ecog", marginal = TRUE), "for Bayesian fits")
   expect_error(survmeans(w0, "ecog", marginal = TRUE), "needs random effects")
   # with a random institution effect: the marginal curve of each draw is the integral over it
-  w1 <- readRDS(test_path("_data", "brms-weibull-inst.rds"))
+  w1 <- read_fit("brms-weibull-inst.rds")
   mg <- q(survmeans(w1, "ecog", at = list(sex = "2"), times = c(0, 300), marginal = TRUE))
   B <- as.matrix(w1)
   e1 <- B[, "b_Intercept"] + B[, "b_sex2"] + B[, "b_age"] * age
@@ -273,7 +279,7 @@ test_that("review: refused families and structures, plot labels, ratios only on 
   expect_error(predictmeans(nl, "period"), "non-linear")
   expect_error(permlmer(fit, fit), "not available for Bayesian fits")
   expect_error(df_term(fit, "period"), "not available for Bayesian fits")
-  w0 <- readRDS(test_path("_data", "brms-weibull.rds"))
+  w0 <- read_fit("brms-weibull.rds")
   r <- q(predictmeans(w0, "ecog", pairwise = TRUE))
   p <- ggplot2::autoplot(r, type = "pairs")
   expect_equal(sort(p$data$est), sort(r$pairs$time.ratio), tolerance = 1e-12)
@@ -419,7 +425,7 @@ test_that("zero-inflated and hurdle Poisson: conditional and overall means; over
   skip_if_not_installed("brms")
   nd <- data.frame(A = factor(c("a", "b", "c")))
   for (f in c("zero_inflated", "hurdle")) {
-    z <- readRDS(test_path("_data", paste0("brms-", f, ".rds")))
+    z <- read_fit(paste0("brms-", f, ".rds"))
     r <- q(predictmeans(z, "A", pairwise = TRUE))
     expect_match(r$settings$back_transform$estimate, "mean_type = \"overall\"")
     ro <- q(predictmeans(z, "A", pairwise = TRUE, mean_type = "overall"))
@@ -428,7 +434,7 @@ test_that("zero-inflated and hurdle Poisson: conditional and overall means; over
     expect_equal(ro$pairs$ratio[1], stats::median(E[, 1] / E[, 2]), tolerance = 1e-6)          # (even S: exp(median log ratio))
   }
   # the overall mean over the groups (bias_adjust): (1 - zi) exp(eta + s^2 / 2) for a zero-inflated Poisson
-  z <- readRDS(test_path("_data", "brms-zero_inflated.rds"))
+  z <- read_fit("brms-zero_inflated.rds")
   A <- as.matrix(z)
   rb <- q(predictmeans(z, "A", mean_type = "overall", bias_adjust = TRUE))
   expect_equal(rb$means$response[1], stats::median((1 - A[, "zi"]) * exp(A[, "b_Intercept"] + A[, "sd_g__Intercept"]^2 / 2)),
@@ -440,7 +446,7 @@ test_that("cumulative (ordinal): latent means, class probabilities and the mean 
   skip_on_cran()
   skip_if_not_installed("brms")
   skip_if_not_installed("ordinal")
-  co <- readRDS(test_path("_data", "brms-cumulative.rds"))
+  co <- read_fit("brms-cumulative.rds")
   r <- q(predictmeans(co, "temp:contact", pairwise = TRUE, mean_type = "prob"))
   data("wine", package = "ordinal", envir = environment())
   nd <- data.frame(temp = factor(c("cold", "warm", "cold", "warm"), levels = levels(wine$temp)),
@@ -460,7 +466,7 @@ test_that("cumulative with an empty cell: probabilities average the observed cel
   skip_on_cran()
   skip_if_not_installed("brms")
   # wine without warm:yes; the interaction coefficient is not identified (large Rhat) and unused by the means
-  co <- readRDS(test_path("_data", "brms-cumulative-empty.rds"))
+  co <- read_fit("brms-cumulative-empty.rds")
   expect_warning(r <- predictmeans(co, "temp", mean_type = "prob"), "No data for temp:contact warm:yes")
   lv <- function(v, x) factor(x, levels = levels(co$data[[v]]))
   nd <- data.frame(temp = lv("temp", c("cold", "cold", "warm")), contact = lv("contact", c("no", "yes", "no")))
@@ -476,7 +482,7 @@ test_that("cumulative with an empty cell: probabilities average the observed cel
 test_that("cox(): hazard ratios per draw, close to coxph(); no survival curves", {
   skip_on_cran()
   skip_if_not_installed("brms")
-  cx <- readRDS(test_path("_data", "brms-cox.rds"))
+  cx <- read_fit("brms-cox.rds")
   r <- q(predictmeans(cx, "ecog", pairwise = TRUE))
   A <- as.matrix(cx)
   expect_equal(r$pairs$hazard.ratio[1], stats::median(exp(-A[, "b_ecog1"])), tolerance = 1e-8)   # (even S: median)
@@ -509,7 +515,7 @@ test_that("sratio, cratio and acat: class probabilities per draw equal posterior
   nd <- data.frame(temp = factor(c("cold", "warm", "cold", "warm"), levels = levels(wine$temp)),
                    contact = factor(c("no", "no", "yes", "yes"), levels = levels(wine$contact)))
   for (f in c("sratio", "cratio", "acat")) {
-    co <- readRDS(test_path("_data", paste0("brms-", f, ".rds")))
+    co <- read_fit(paste0("brms-", f, ".rds"))
     r <- q(predictmeans(co, "temp:contact", mean_type = "prob"))
     E <- brms::posterior_epred(co, newdata = nd, re_formula = NA)
     ref <- apply(E, c(2, 3), stats::median)
@@ -530,7 +536,7 @@ test_that("overall means with zi / hu modelled by predictors: by hand from the d
   skip_on_cran()
   skip_if_not_installed("brms")
   for (f in c("zero_inflated", "hurdle")) {
-    z <- readRDS(test_path("_data", paste0("brms-", f, "-modelled.rds")))
+    z <- read_fit(paste0("brms-", f, "-modelled.rds"))
     ra <- q(predictmeans(z, "A", mean_type = "overall"))
     A <- as.matrix(z)
     pz <- if (f == "hurdle") "hu" else "zi"
@@ -553,7 +559,7 @@ test_that("overall means = posterior_epred() averaged over the other factor (sof
   skip_on_cran()
   skip_if_not_installed("brms")
   for (f in c("zip-softplus", "hurdle-nb")) {
-    z <- readRDS(test_path("_data", paste0("brms-", f, ".rds")))
+    z <- read_fit(paste0("brms-", f, ".rds"))
     expect_lt(pm_bayes_diag(pm_bayes_wrap(z))$rhat, 1.01)          # (a reference needs converged draws)
     r <- q(predictmeans(z, "A", pairwise = TRUE, mean_type = "overall"))
     nd <- expand.grid(A = levels(z$data$A), B = levels(z$data$B))
@@ -574,7 +580,7 @@ test_that("ordinal: latent means x'b - mean(thresholds); population-average clas
   skip_on_cran()
   skip_if_not_installed("brms")
   skip_if_not_installed("ordinal")
-  co <- readRDS(test_path("_data", "brms-cumulative.rds"))
+  co <- read_fit("brms-cumulative.rds")
   r <- q(predictmeans(co, "temp:contact", mean_type = "prob", bias_adjust = TRUE))
   A <- as.matrix(co)
   thr <- rowMeans(A[, grep("^b_Intercept\\[", colnames(A))])
@@ -635,7 +641,7 @@ test_that("MCMCglmm: means = emmeans' draws; bias_adjust includes the units vari
 test_that("overall means: zi random effects integrated with bias_adjust; pairs as ratios on the common cells", {
   skip_on_cran()
   skip_if_not_installed("brms")
-  f <- readRDS(test_path("_data", "brms-zi-re.rds"))
+  f <- read_fit("brms-zi-re.rds")
   A <- as.matrix(f)
   # population mean of A = a: (1 - E_v plogis(zi + v)) E_u exp(eta + u), averaged over B (x, y), per draw
   z <- seq(-8, 8, by = 0.01)
@@ -663,7 +669,7 @@ test_that("cox(): the baseline construction reproduces brms' log_lik() of the ce
   skip_on_cran()
   skip_if_not_installed("brms")
   skip_if_not_installed("splines2")
-  cx <- readRDS(test_path("_data", "brms-cox.rds"))
+  cx <- read_fit("brms-cox.rds")
   w <- pm_bayes_wrap(cx)
   cb <- pm_bayes_cox_base(w)
   d <- cx$data
@@ -704,7 +710,7 @@ test_that("Bayesian survival quantities agree with SAS LIFEREG, PHREG and MCMC (
     vapply(what, function(w) sas$value[sas$run == run & sas$quantity == w & sas$statistic == stat], 0, USE.NAMES = FALSE)
   }
   # LIFEREG Weibull: SAS's ecog0, ecog1 are the log time ratios of 0 and 1 against 2
-  w0 <- readRDS(test_path("_data", "brms-weibull.rds"))
+  w0 <- read_fit("brms-weibull.rds")
   p <- q(predictmeans(w0, "ecog", pairwise = TRUE))$pairs
   k02 <- which(p$level1 == "0" & p$level2 == "2")
   k12 <- which(p$level1 == "1" & p$level2 == "2")
@@ -713,14 +719,14 @@ test_that("Bayesian survival quantities agree with SAS LIFEREG, PHREG and MCMC (
   expect_lt(abs(p$conf.low[k02] - v("lifereg", "ecog0", "low")), 0.03)
   expect_lt(abs(p$conf.high[k02] - v("lifereg", "ecog0", "high")), 0.03)
   # PHREG Cox: hazard ratios of ecog
-  cx <- readRDS(test_path("_data", "brms-cox.rds"))
+  cx <- read_fit("brms-cox.rds")
   h <- q(predictmeans(cx, "ecog", pairwise = TRUE))$pairs
   hr <- function(a, b) h$hazard.ratio[h$level1 == a & h$level2 == b]
   expect_equal(c(hr("0", "1"), hr("0", "2"), hr("1", "2")),
                c(v("phreg", "hr_0_vs_1"), v("phreg", "hr_0_vs_2"), v("phreg", "hr_1_vs_2")), tolerance = 0.03)
   # PROC MCMC Weibull with a normal institution effect: time ratios (1 vs 0, 2 vs 0), S(t) of women of mean age at
   # ecog 0, 1, 2 for a typical institution (t = 200, 400) and averaged over institutions (t = 200), median survival
-  wi <- readRDS(test_path("_data", "brms-weibull-inst.rds"))
+  wi <- read_fit("brms-weibull-inst.rds")
   pi <- q(predictmeans(wi, "ecog", pairwise = TRUE))$pairs
   tr <- function(a, b) 1 / pi$time.ratio[pi$level1 == b & pi$level2 == a]        # (time ratio of a against b)
   expect_equal(c(tr("1", "0"), tr("2", "0")), c(v("mcmc", "tr1"), v("mcmc", "tr2")), tolerance = 0.05)
@@ -775,7 +781,7 @@ test_that("brms categorical(): class probabilities = posterior_epred() averaged 
   skip_on_cran()
   skip_if_not_installed("brms")
   # MASS::housing, Sat unordered (dev/bayes/make-test-fits.R, block F1)
-  ca <- readRDS(test_path("_data", "brms-categorical.rds"))
+  ca <- read_fit("brms-categorical.rds")
   r <- predictmeans(ca, "Infl", pairwise = TRUE)
   nd <- expand.grid(Infl = levels(ca$data$Infl), Cont = levels(ca$data$Cont))
   E <- brms::posterior_epred(ca, newdata = nd)                         # S x rows x classes
@@ -889,7 +895,7 @@ test_that("MCMCglmm ordinal: class probabilities on the latent sd sqrt(1 + units
 test_that("brms categorical(): front ends other than predictmeans() stop (one probability per class)", {
   skip_on_cran()
   skip_if_not_installed("brms")
-  ca <- readRDS(test_path("_data", "brms-categorical.rds"))
+  ca <- read_fit("brms-categorical.rds")
   expect_error(contrastmeans(ca, "Infl", ctrmatrix = rbind(c(1, -1, 0))), "not available for brms categorical")
   expect_error(pm_joint(ca, "Infl"), "not available for brms categorical")
 })
@@ -898,7 +904,7 @@ test_that("brms categorical() with random effects: typical cluster = posterior_e
   skip_on_cran()
   skip_if_not_installed("brms")
   # simulated, 3 classes, (1 | g) on each class predictor (dev/bayes/make-test-fits.R, block F1 follow-up)
-  cr <- readRDS(test_path("_data", "brms-categorical-re.rds"))
+  cr <- read_fit("brms-categorical-re.rds")
   nd <- expand.grid(A = levels(cr$data$A), B = levels(cr$data$B))
   avg <- function(E, A) sapply(levels(nd$A), function(l) apply(E[, A == l, , drop = FALSE], c(1, 3), mean),
                                simplify = "array")
@@ -937,7 +943,7 @@ test_that("brms mixture(): overall mean = posterior_epred(); component means onl
   skip_if_not_installed("brms")
   # two gaussian components, y ~ A in both (dev/bayes/make-test-fits.R, block F5); simulated means 1 + (0, .5, -.5)
   # and 6 + (0, 1.5, 3), proportions .65 / .35
-  mx <- readRDS(test_path("_data", "brms-mixture.rds"))
+  mx <- read_fit("brms-mixture.rds")
   r <- predictmeans(mx, "A", pairwise = TRUE)
   E <- brms::posterior_epred(mx, newdata = data.frame(A = levels(mx$data$A)))
   expect_equal(r$means$estimate, apply(E, 2, stats::median), tolerance = 1e-10, ignore_attr = TRUE)
@@ -952,7 +958,7 @@ test_that("brms mixture(): overall mean = posterior_epred(); component means onl
   Em <- cbind(brms::posterior_epred(mx, newdata = nd, dpar = "mu1"), brms::posterior_epred(mx, newdata = nd, dpar = "mu2"))
   expect_equal(rc$means$estimate, apply(Em, 2, stats::median), tolerance = 1e-10, ignore_attr = TRUE)
   # with a random intercept in both components: a typical cluster = posterior_epred(re_formula = NA)
-  mr <- readRDS(test_path("_data", "brms-mixture-re.rds"))
+  mr <- read_fit("brms-mixture-re.rds")
   rr <- predictmeans(mr, "A")
   Er <- brms::posterior_epred(mr, newdata = nd, re_formula = NA)
   expect_equal(rr$means$estimate, apply(Er, 2, stats::median), tolerance = 1e-10, ignore_attr = TRUE)

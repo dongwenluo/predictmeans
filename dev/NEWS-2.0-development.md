@@ -4433,9 +4433,3 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   fits with several linear predictors in "Which spline, where", a caution on the gam default covariance, and a
   gaulss example (means = predict.gam()[, 1] and [, 2], checked). Wording: gaulss's second predictor is the sd on
   mgcv's "logb" scale, log(sd - b), not the log sd (mgcv's ?gaulss); corrected in the help, NEWS and this log.
-
-## Version 2.0.1 (2026-12-03)
-
-* DESCRIPTION 2.0.1 (maintainer's decision): 2.0.0 is on CRAN (2026-11-24); 2.0.1 is the
-  update. NEWS.md: a 2.0.1 section with what came after 2.0.0, the 2.0.0 section as on CRAN; cran-comments.md, citation in the tree-improvement
-  article, AGENTS.md, CLAUDE.md, HANDOVER.md updated. No code change.
