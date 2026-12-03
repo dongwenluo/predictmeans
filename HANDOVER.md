@@ -67,8 +67,9 @@ Work on one of the two dev branches, never both at the same time. The **active b
 
 ## Open: next steps, in order
 
-1. **Pull requests**: only when the maintainer says "open PR"; merge only on "all green, merge"; then sync the
-   branches (see "Branch rules").
+1. **Pull requests**: one PR per batch of finished blocks, only when the maintainer says "open PR" (small changes are
+   committed and pushed to the dev branch meanwhile; later small changes are added to the open PR); merge only on
+   "all green, merge"; then sync the branches (see "Branch rules").
 2. **SAS same-draws check** — done (`88f620f`).
 3. **Remaining Bayesian limits** — done (block F, `dev/review-bayes-2.md`). One documented limit stays, the
    maintainer's decision: MCMCglmm models with several responses (F4; in `?pm_draws` "What is not done").

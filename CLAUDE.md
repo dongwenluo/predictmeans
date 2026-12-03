@@ -4,8 +4,8 @@ R package for predicted means, pairwise comparisons, permutation tests and
 semiparametric models. Version 2.0.1. Read `HANDOVER.md`
 next (state, open steps in order); details in `dev/predictmeans-2.0-plan.md`
 (aims, decisions, row O16 = every recent change) and
-`dev/NEWS-2.0-development.md` (full log). `NEWS.md` is the short 2.0.1 release
-note for users.
+`dev/NEWS-2.0-development.md` (full log). `NEWS.md` is the short release note for users (newest
+section first).
 
 ## Rule no. 1 (from the maintainer)
 predictmeans must be **statistically correct, accurate, robust and

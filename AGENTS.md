@@ -19,7 +19,8 @@ Look up details on demand in row O16 of
   release) review `git diff <last reviewed commit>..HEAD` with the checklist in `.claude/agents/rule1-reviewer.md`
   (Claude runs it as an agent; another assistant follows it by hand), fix or answer every finding, then R CMD check,
   `pkgdown::check_pkgdown()` and a commit. HANDOVER.md names the last reviewed commit.
-- Pull requests only when the maintainer says "open PR"; merge only on "all green, merge", after checking the CI
+- One pull request per batch of finished blocks, opened only when the maintainer says "open PR" (not one per small
+  change: commit and push to your dev branch meanwhile; CI runs only on a PR); merge only on "all green, merge", after checking the CI
   runs of the head commit. Work on the active branch named in HANDOVER.md (`local-dev` or the cloud branch); never push to `main` directly.
 - Reference values only from real runs (SAS/Genstat output uploaded by the maintainer, emmeans, simulations); the
   maintainer runs SAS and Genstat on request from scripts in `dev/sas/` and `dev/genstat/`. Never commit the
