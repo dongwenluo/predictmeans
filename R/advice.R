@@ -72,6 +72,7 @@ pm_advice_get <- function(x) {
 #'   \code{posterior_not_converged} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 \cr
 #'   \code{posterior_few_draws} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab fewer than 1,000 posterior draws: the interval limits have a large Monte Carlo error \cr
 #'   \code{foreign_basis} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a model class without an adapter in predictmeans, handled through emmeans or marginaleffects (\code{?pm_coef}) \cr
+#'   \code{gam_first_predictor} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{gam} family with several linear predictors (\code{gaulss}, \code{gammals}, \code{twlss}, \code{ziplss}, ...): which predictor the means are of, and their scale \cr
 #'   \code{anova_unbalanced_typeI}, \code{_typeII}, \code{_typeIII} \tab anova \tab unbalanced data: what the type tests \cr
 #'   \code{anova_nested_in_data} \tab anova \tab a factor nested in another in the data, without the nesting in the model \cr
 #'   \code{h2_standard_unbalanced} \tab heritability \tab the standard form with unequal plots per genotype or incomplete blocks \cr
@@ -86,7 +87,7 @@ pm_advice_get <- function(x) {
 #'   \code{variogram_neighbours} \tab residvariogram \tab neighbouring plots less alike than the model allows (competition) \cr
 #'   \code{variogram_trend} \tab residvariogram \tab the variogram leaves the envelope at longer lags only \cr
 #'   \code{variogram_incomplete} \tab residvariogram \tab more than 10\% of the grid positions empty \cr
-#'   \code{ordinal_latent_average} \tab predictmeans \tab class probabilities at latent means averaged over other variables \cr
+#'   \code{ordinal_cell_average} \tab predictmeans \tab class probabilities averaged over the cells of other variables \cr
 #'   \code{ordinal_mean_class} \tab predictmeans \tab the mean class scores the classes as equally spaced \cr
 #'   \code{ordinal_typical_subject} \tab predictmeans \tab clmm class probabilities for a typical subject (random effects at 0), or averaged over subjects with \code{bias_adjust = TRUE} \cr
 #'   \code{class_separation} \tab predictmeans \tab a class with no observations at some levels (probability at 0, SEs not usable) \cr
@@ -141,6 +142,14 @@ pm_format_advice <- function(a, width = 0.95 * getOption("width")) {
   paste0("\nAdvice:\n", paste(lines, collapse = "\n"), "\n")
 }
 
+## ---- Captions of plots (a ggplot carries no advice; the wording lives here) ----
+## 'status' of pm_bar_clip(): "cut" and/or "mixed".
+pm_plot_cut_text <- function(status) {
+  c(if ("cut" %in% status) "intervals cut at 0 (the bars' base); the means table has the full limits",
+    if ("mixed" %in% status) paste("intervals not cut at 0 where a panel has bars of both signs: a cut could hide an",
+                                   "overlap"))
+}
+
 ## ---- Rules of predictmeans() and contrastmeans() ----
 ## Thresholds in one place.
 pm_advice_limits <- list(se_ratio = 3, min_df = 5, many_tests = 6)
@@ -178,10 +187,11 @@ pm_advice_overdisp <- function(model, df, df_cases) {
 }
 
 pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = NULL, singular = TRUE,
-                             vcov = "model") {
+                             vcov = "model", component = NA_character_) {
   lim <- pm_advice_limits
   rows <- list()
   rows$foreign <- pm_advice_foreign(model)
+  rows$gam_lp <- pm_advice_gam_lp(model, component, has_mean_type = what %in% c("pairs", "curves"))
   rows$mmrm_kr <- pm_advice_mmrm_kr(model, user_vcov = !identical(vcov, "model"))
   rows$surv <- pm_advice_survival(model, user_vcov = !identical(vcov, "model"))
   rows$od <- pm_advice_overdisp(model, df, df_cases)
@@ -202,6 +212,45 @@ pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = 
       "use adj = \"holm\" (any design) or \"tukey\"/\"mvt\" (all pairs)."), "note")
   }
   rows
+}
+
+## A gam with several linear predictors (gaulss, gammals, twlss, ziplss, ...): what the means are
+## (pm_basis.gam(), pm_linkinv.gam(), pm_ziplss_overall()); 'component' the settings' (ziplss "overall").
+pm_advice_gam_lp <- function(model, component = NA_character_, has_mean_type = FALSE) {
+  if (!inherits(model, "gam") || !isTRUE(model$family$nlp > 1)) return(NULL)
+  fam <- model$family$family
+  k <- pm_gam_lp(model)
+  if (k > 1) {
+    lk <- model$family$link[k]
+    scale <- if (identical(fam, "multinom")) {
+      paste0("the log odds of class ", k, " against class 0")
+    } else if (identical(fam, "Multivariate normal")) {
+      paste0("the mean of response ", k)
+    } else if (is.character(lk) && nzchar(lk)) {
+      paste0("on its own scale (link '", lk, "' in mgcv's terms)")
+    } else "on its own scale"
+    return(pm_advice("gam_first_predictor", paste0(
+      "The '", fam, "' family has ", model$family$nlp, " linear predictors: the means are of predictor ", k,
+      " (mean_type = \"lp", k, "\"): ", scale, ", not back-transformed; see mgcv's help for ", fam, "()."), "note"))
+  }
+  # (mean_type is an argument of predictmeans() and covariatemeans() only: elsewhere it is not offered)
+  mt <- function(s) if (has_mean_type) s else ""
+  what <- switch(fam,
+    twlss = "the first (log mean), back-transformed with exp to the mean of the response; the power and scale predictors are not in them",
+    gammals = "the first (log mean), back-transformed with exp to the mean of the response; the scale predictor is not in them",
+    ziplss = if (identical(component, "overall")) {
+      "the means of the response, p lambda / (1 - exp(-lambda)), from both predictors (as predict(type = \"response\")); 'estimate' is their log, the pairs their ratios"
+    } else {
+      paste0("the first: the log of the Poisson parameter of the counts given presence, not the mean of the response",
+             mt("; mean_type = \"overall\" gives that"))
+    },
+    multinom = paste0("the first: the log odds of class 1 against class 0, not class probabilities",
+                      mt(" (mean_type = \"lp2\", ... gives the other classes)")),
+    "Multivariate normal" = paste0("of the first response only", mt(" (mean_type = \"lp2\", ... gives the others)")),
+    paste0("the first (the location) on its own scale; the others (scale, shape) are not in them",
+           mt(" (mean_type = \"lp2\", ... gives them)")))
+  pm_advice("gam_first_predictor", paste0("The '", fam, "' family has ", model$family$nlp,
+                                          " linear predictors: the means are ", what, "."), "note")
 }
 
 ## A class handled through emmeans or marginaleffects (R/foreign.R): where the basis and the df come from.
@@ -330,7 +379,8 @@ pm_means_advice <- function(v, parts) {
   pairs <- parts$pairs
   # only comparisons the user asked for (the pairs table is always there)
   ntests <- if (isTRUE(v$compare) && is.data.frame(pairs) && !is.null(pairs$p.value)) sum(!is.na(pairs$p.value)) else 0
-  rows <- c(rows, pm_advice_common(model, means$df, ntests, s$adjust, "pairs", s$df_cases, vcov = s$vcov))
+  rows <- c(rows, pm_advice_common(model, means$df, ntests, s$adjust, "pairs", s$df_cases, vcov = s$vcov,
+                                   component = if (is.null(s$component)) NA_character_ else s$component))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }
@@ -817,19 +867,18 @@ pm_variogram_advice <- function(x) {
 }
 
 ## Advice of predictmeans(mean_type = "prob" / "mean_class") for ordinal models
-## (R/ordinal.R): the means average over (or fix) other variables of the model,
-## so the class probabilities are at the averaged latent mean (D2), not
-## averages of probabilities; and the mean class scores the classes 1, 2, ...
+## (R/ordinal.R): the class probabilities of each cell are averaged over (or
+## fixed at) the other variables of the model (pm_ord_class(), = emmeans);
+## and the mean class scores the classes 1, 2, ...
 pm_ordinal_advice <- function(model, modelterm, what, pop = FALSE) {
   f <- pm_nobars(stats::formula(model))                       # (clmm: the fixed part only)
   others <- setdiff(all.vars(stats::delete.response(stats::terms(f))), strsplit(modelterm, ":")[[1]])
   rows <- list()
   if (length(others)) {
-    rows$avg <- pm_advice("ordinal_latent_average", paste0(
-      "The ", if (what == "prob") "class probabilities" else "mean classes", " are at the latent means, which ",
-      "average over (or fix) ", paste(others, collapse = ", "), ": not averages of the probabilities in each cell ",
-      "(as emmeans gives). Include ", paste(others, collapse = ", "), " in 'modelterm' for the probabilities of ",
-      "each cell."), "note")
+    rows$avg <- pm_advice("ordinal_cell_average", paste0(
+      "The ", if (what == "prob") "class probabilities" else "mean classes", " are averages over the cells of ",
+      paste(others, collapse = ", "), " (or at their fixed values). Include ", paste(others, collapse = ", "),
+      " in 'modelterm' for each cell."), "note")
   }
   sds <- if (inherits(model, "clmm")) {
     tryCatch(unlist(lapply(ordinal::VarCorr(model), function(v) sqrt(diag(as.matrix(v))))), error = function(e) NULL)

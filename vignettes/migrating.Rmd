@@ -201,7 +201,8 @@ permstats(..., conf_level = 0.95)
 </div></div>
 
 `permmodels()` uses Freedman–Lane permutations, so its p-values are not those of `permanova.lmer()`'s refits
-([Results that change](#results-that-change)).
+([Results that change](#results-that-change)). Worked examples of every permutation and bootstrap test are in
+`vignette("resampling")`.
 
 ### Diagnostics, R² and letters
 
@@ -528,7 +529,7 @@ Notes:
 
 ### The models of the overview article
 
-The smooth models of the overview article (`vignettes/articles/overview.Rmd`), in its 1.1.1 version and
+The smooth models of the overview article (now `vignettes/articles/semireg-examples.Rmd`), in its 1.1.1 version and
 in 2.0:
 
 <div class="pm-cols"><div>

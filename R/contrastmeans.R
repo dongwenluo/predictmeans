@@ -224,6 +224,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
 
   # Bayesian fits: the contrasts summarised from the draws (R/bayes.R)
   if (pm_is_bayes(model)) {
+    pm_bayes_cat_refuse(model, "contrastmeans()")
     return(pm_bayes_contrasts(model, rK, ctrmatrix, cr, modelterm, adj, level, equivalence, joint = isTRUE(joint)))
   }
   if (missing(permlist) && !df_user) Df <- inf$df(rK, modelterm)

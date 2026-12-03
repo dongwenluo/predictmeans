@@ -1,6 +1,6 @@
 ## Resubmission
 
-This is a resubmission of predictmeans 2.0.0. The CRAN pre-tests of the
+This is a resubmission of predictmeans, now as version 2.0.1 (2.0.0 was not published). The CRAN pre-tests of the
 first submission (2026-11-24) gave three NOTEs; in this version:
 
 * "Overall checktime 21 min > 10 min" (r-devel-windows): the tests took
@@ -47,7 +47,7 @@ failures and 0 warnings. All URLs checked with `urlchecker::url_check()`.
 One reverse dependency, eda4treeR 1.1.0, checked with
 `.github/workflows/revdep-check.yaml` (`dev/revdep-check.R`) on 2026-11-24
 (R 4.6.2, Ubuntu): `R CMD check` status OK with predictmeans 1.1.1 (CRAN) and
-OK with 2.0.0. No new problems.
+OK with 2.0.1 (re-run pending). No new problems.
 
 ## Notes for CRAN
 

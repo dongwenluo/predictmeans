@@ -221,9 +221,11 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   }
 
   if (plot) {
-    dev.new()
-    plot (density(c(lrtest1, lrtest), kernel = "epanechnikov"), col="blue", lwd=2, xlab = "", main = "LR Test's density kernels")
-    abline(v=lrtest1, col="red")
+    grDevices::dev.new()
+    bp <- pm_base_par()
+    graphics::plot(stats::density(c(lrtest1, lrtest), kernel = "epanechnikov"), col = bp$col, lwd = bp$lwd, xlab = "",
+                   main = "LR Test's density kernels")
+    graphics::abline(v = lrtest1, col = bp$ref, lwd = bp$ref_lwd, lty = bp$ref_lty)
   }
   return(aod)
 }

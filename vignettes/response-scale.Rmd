@@ -181,7 +181,7 @@ The table has the columns of `predictmeans()$pairs`: `estimate` (the log ratio),
 The pointwise band is narrower and would call a longer range significant; it is right
 only for a single value of the covariate chosen before seeing the data.
 
-## More
+## Further reading
 
 - `vignette("R2_glmm", package = "predictmeans")`: adjusted R² for mixed models.
 - `vignette("contrasts", package = "predictmeans")`: contrasts, joint tests and slopes;

@@ -803,14 +803,16 @@ pm_sr_coef_cov <- function(semireg, blocks, unconditional = NULL, cov = TRUE) {
 ## estimates (beta, u) and their covariance up to sigma^2. Also used by
 ## predictmeans() for semireg fits.
 pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, mod_df, unconditional = NULL,
-                           cov = TRUE) {
+                           cov = TRUE, cov_reduce = mean) {
   semer <- semireg$semer
   if (inherits(semer, "glmmTMB")) betaHat <- fixef(semer)$cond else betaHat <- fixef(semer)
   sig.epsHat <- sigma(semer) 
   
   # Kmatrix() understands 'semireg' objects directly: it uses the semireg
-  # data and carries smooth-only covariates in its reference grid.
-  KK <- Kmatrix(semireg, modelterm, covariate, covariateV)
+  # data and carries smooth-only covariates in its reference grid. The smooth
+  # basis below is averaged over the same grid rows (pm_refgrid_average()), so
+  # cov_reduce acts on the fixed and smooth parts alike.
+  KK <- Kmatrix(semireg, modelterm, covariate, covariateV, cov_reduce = cov_reduce)
 
   response <- response0 <- KK$response
   K <- KK$K[, colnames(model.matrix(semer)), drop=FALSE]

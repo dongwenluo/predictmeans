@@ -1,6 +1,9 @@
-# predictmeans 2.0.0
+# predictmeans 2.0.1
 
-predictmeans 2.0.0 is a major release. Defaults changed where simulations or the literature showed a more
+First CRAN release of the 2.x series; 2.0.0 went through CRAN pre-tests only and was not
+published. The notes below cover all changes since 1.1.1.
+
+predictmeans 2.0 is a major release. Defaults changed where simulations or the literature showed a more
 reliable method; each such change names the argument that gives the 1.x result. Results are checked in the
 tests against SAS PROC MIXED and Genstat runs, pbkrtest, nlme and emmeans. Every removed argument or function
 stops with its 2.0 spelling, the value given filled in; nothing is silently ignored. `vignette("migrating")`
@@ -77,6 +80,12 @@ shows 1.1.1 and 2.0 code side by side.
 * `residplot(id)` defaults to 3: the three largest residuals are labelled.
 
 ## Changes that affect results
+
+* `gam` fits of non-gaussian families (binomial, Poisson, ...): means, curves and comparisons now use the
+  covariance corrected for the estimated smoothing parameters, `vcov(fit, unconditional = TRUE)`, as `semipred()`
+  does for `semireg()` fits; standard errors are a few percent larger. `vcov = vcov(fit)` or
+  `options(predictmeans.semi_unconditional = FALSE)` gives the earlier ones. Gaussian, `bam()` and multi-predictor
+  (e.g. `gaulss`) fits are unchanged.
 
 * `semireg()`: smooths written alike (two `bs = "user"` bases on the same covariates, `s(x) + s(x, k = 5)`) were
   merged into one random-effect block, so the fit silently held one smooth; each now has its own block and a
@@ -230,7 +239,7 @@ shows 1.1.1 and 2.0 code side by side.
 * Ordinal models: `MASS::polr()` and `ordinal::clm()` fits (location effects). Means on the latent scale (as
   emmeans' `mode = "latent"`), pairs as log odds ratios of a higher class, z tests; `mean_type = "prob"` adds the class
   probabilities at each mean and `mean_type = "mean_class"` the expected class, with delta-method SEs (over other
-  factors: each cell's probabilities averaged, as emmeans). Also
+  factors: each cell's probabilities averaged, as emmeans; advice `ordinal_cell_average` says so). Also
   `ordinal::clmm()` fits, for a typical subject (random effects at 0), with the inner-outer df of GLMMs (z tests
   rejected 11% of true nulls at 5% with 6 clusters). Checked against emmeans. Summaries say "z tests" when the df
   are infinite. `VGAM::vglm()` fits of the ordinal families `cumulative`, `propodds`, `acat`, `cratio` and `sratio`
@@ -334,6 +343,16 @@ shows 1.1.1 and 2.0 code side by side.
 
 ### Semiparametric models
 
+* `covariatemeans()` has a `vcov` argument, as `predictmeans()` and `pm_slopes()`: e.g.
+  `vcov = vcov(fit, unconditional = TRUE)` for a `gam` fit, corrected for the estimated smoothing parameters.
+
+* `s(x, bs = "user", xt = list(basis = f, penalty = S))` in `semireg()`/`semireg_tmb()`: a basis from any package
+  with a penalty of your own, e.g. a P-spline from a B-spline basis and a difference penalty (the same fit as
+  `mgcv::gam()`'s `bs = "ps"`). The penalty's null space (e.g. the straight line) becomes the fixed part. Without
+  `penalty` the coefficients stay iid, as before.
+* An expression with an empty index in the formula (e.g. `cbind(...)[, -1]` in a user basis) no longer stops
+  `semireg()` with "argument "a" is missing".
+
 * Satterthwaite df of gaussian `semireg()` and `lmer` fits with one variance per random term use exact
   derivatives of the REML deviance instead of numerical ones where that is faster (smooth bases, crossed random
   effects): the same df (within 1e-6), a 20 x 25 spatial grid 3.7 s -> 0.1 s.
@@ -387,6 +406,13 @@ shows 1.1.1 and 2.0 code side by side.
   `residplot(interactive = TRUE)` uses plotly. Many overlapping points are
   drawn as transparent open circles (or, with `dense = "bins"`, as shaded bins with the outstanding points on top); the Q-Q plot
   of many residuals keeps every tail point.
+* One look for every plot: one colour set with 3:1 contrast on white (Okabe-Ito colours for groups, ordered so the
+  first five pass), transparent bands and points, a lighter `theme_bw()`, and the 1.x dashed red reference line,
+  now thicker, on every line of no difference.
+* Bar charts (`autoplot(type = "bar")`) cut confidence and comparison intervals at the bars' base 0 when all bars
+  of a panel have the same sign; the caption says so, and the means table keeps the full limits.
+* `plot()` works on every result `autoplot()` draws: also Bayesian means, `survmeans()`, `residvariogram()` and
+  `residplot()` results.
 
 ### Model checking and advice
 
@@ -448,7 +474,9 @@ shows 1.1.1 and 2.0 code side by side.
   (overall means with `mean_type = "overall"`: the response averaged over the cells, as brms' `posterior_epred()`, and their ratios); random slopes in `bias_adjust`, `R2_model()` and marginal survival
   curves. brms Weibull, log-normal and exponential
   models: time and hazard ratios per draw, and `survmeans()` curves (`marginal = TRUE`: averaged over the random
-  effects). `pm_draws()` is the adapter generic for other Bayesian classes. Checked against emmeans' draws,
+  effects). brms `categorical()`: class probabilities as for `multinom` fits (with `bias_adjust = TRUE`, averaged over the
+  random effects); `mixture()`: the overall mean, and the means of ordered components. MCMCglmm: `us()` and `idh()` random
+  structures, and ordinal fits (class probabilities of an observation). `pm_draws()` is the adapter generic for other Bayesian classes. Checked against emmeans' draws,
   bayestestR, brms, `survreg()` and SAS's Bayesian LIFEREG, PHREG and MCMC fits; new article.
 * New article "Survival analysis of a clinical study": Cox models and their checks, hazard ratios, forest plot and
   survival curves, ties, strata and robust SEs, frailty models and `coxme()`, accelerated failure time models with
@@ -466,8 +494,23 @@ shows 1.1.1 and 2.0 code side by side.
 
 ## Bug fixes
 
+* `gam` fits with several linear predictors (`gaulss`, `gammals`, `twlss`, `ziplss`, `multinom`, `mvn`, ...) gave wrong means: the
+  other predictors (scale, shape, zero part) were added in. The means are now those of the first (location)
+  predictor, as `predict.gam()[, 1]`, with a note saying so.
+* Response-scale means of `gam` fits with `twlss` and `gammals` (the mean of the response, as
+  `predict(type = "response")`), and of `ziplss` (hurdle Poisson) with `mean_type = "overall"`: the mean
+  p lambda / (1 - exp(-lambda)), with delta-method SEs from both linear predictors, and ratios of these means.
+  `covariatemeans(mean_type = "overall")` gives their curves. `mean_type = "lp2"`, `"lp3"`, ... gives the means
+  of another linear predictor (e.g. the standard deviation of `gaulss`, on mgcv's "logb" scale) on its own scale.
+
 * `predictmeans()` of a `semireg()` or `semireg_tmb()` fit ignored `trans`, `bias_adjust` and `sigma` without a
   word. They are now used, as in `semipred()`; `average = "response"` stops (not yet available for these fits).
+* `predictmeans()` of a `semireg()` or `semireg_tmb()` fit ignored `cov_reduce` (covariates were always at their
+  means). It is now used for the fixed and smooth parts alike; with splines the mean at the mean covariate and the
+  average of the curve over the data differ.
+* A term whose basis is recomputed from the rows it is given (e.g. a function wrapping `ns()` or `poly()` without
+  `makepredictcall()`) now stops with advice: its means and curves were silently wrong (as is `predict()` for such
+  fits). Spline bases written in the formula (`bs()`, `ns()`, splines2) are checked against `predict()`.
 
 * Estimability checks (means, their pairs, empty-cell contrasts, slopes) no longer depend on the units of a
   covariate: with a site mean in large units an aliased slope was reported as 0 with SE 0.
@@ -514,6 +557,12 @@ shows 1.1.1 and 2.0 code side by side.
 
 ## Documentation
 
+* Tests now check `predictmeans()` and `covariatemeans()` of `mgcv::gam()` fits against `predict.gam()` for the
+  common smooth types (thin-plate, cubic, cyclic, P-, B-, Duchon, adaptive, Gaussian-process, tensor, factor
+  `by`, random-effect and factor smooths), and `semireg()` with shrinkage and cyclic smooths (`bs = "ts"`, `"cc"`,
+  `"cp"`) against `mgcv::gam()`. The `ti()` error of `semireg()` now says why and points to `mgcv::gam()`.
+* `vignette("smooth")`: which spline to use with which model, and a basis with a penalty of your own.
+
 * The help pages of `anova()` for `lmer` and `semireg` fits and of `se_ranef()` show their usage (CRAN
   pre-test: "Rd files without \usage").
 * New vignettes: "Migrating from predictmeans 1.x", "Checking the model", "Missing cells and non-estimable
@@ -524,6 +573,17 @@ shows 1.1.1 and 2.0 code side by side.
 * A pkgdown website with worked-example articles: an overview, tree improvement, and adjusted R² for GLMMs
   reproducing Piepho (2023).
 * `vignette("predictmeans")` and the README say when to use predictmeans and when emmeans or marginaleffects.
+* Examples are kept in one place each, with links from elsewhere: the R² vignette is a short start that links to
+  the Piepho (2023) article; the overview article is a short tour with a table of where each task is shown, and its
+  five semiparametric examples moved to a new article "Semiparametric regression: worked examples".
+* Vignettes reordered so each starts with what a reader needs first: `vignette("predictmeans")` goes from the
+  example to the comparison with emmeans and marginaleffects (now near the end, and no longer saying Bayesian fits
+  are not handled); `vignette("resampling")` starts with the table of which test to use; `vignette("missing-cells")`
+  defines a cell before the first example. Worked examples of contrasts, permutation tests and survival models
+  each have one home (`vignette("contrasts")`, `vignette("resampling")`, the survival article); other pages link to it.
+* New data sets `yates_missing`, `harvey_lsmeans` and `john_alpha` (copied from agridat, MIT licence, so no new dependency), each analysed in a vignette and checked against a SAS PROC MIXED `DDFM=KR` run:
+  `vignette("missing-cells")` has Yates' NPK trial with 9 missing plots, `vignette("sas")` Harvey's LS-means
+  example, and `vignette("checking")` an alpha lattice.
 * Article "Other model classes": mmrm (Satterthwaite and Kenward-Roger df, joint tests, the SAS check), betareg,
   quantile regression through emmeans, survreg and coxph, and what stops and why.
 

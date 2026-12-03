@@ -78,7 +78,8 @@
 #' \donttest{
 #' d <- read.csv(system.file("extdata", "slatehall.csv", package = "predictmeans"))
 #' d$variety <- factor(d$variety)
-#' fit <- nlme::gls(yield ~ variety, data = d, correlation = corAR1xAR1(form = ~ fieldrow + fieldcolumn))
+#' fit <- nlme::gls(yield ~ variety, data = d,
+#'                  correlation = corAR1xAR1(form = ~ fieldrow + fieldcolumn))
 #' coef(fit$modelStruct$corStruct, unconstrained = FALSE)    # Genstat: 0.4586, 0.6838
 #' pm <- predictmeans(fit, "variety")
 #' head(pm$means)
@@ -228,6 +229,7 @@ coef.corAR1xAR1 <- function(object, unconstrained = TRUE, ...) {
 }
 
 #' @rawNamespace S3method(nlme::"coef<-", corAR1xAR1)
+#' @exportS3Method NULL
 `coef<-.corAR1xAR1` <- function(object, ..., value) {
   if (length(value) != length(object)) stop("cannot change the length of the parameter of a corAR1xAR1 object.", call. = FALSE)
   object[] <- value

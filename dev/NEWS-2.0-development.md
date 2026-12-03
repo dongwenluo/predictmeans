@@ -4047,3 +4047,395 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 * 2026-12-01 (handover; the maintainer moves to another AI): HANDOVER.md rewritten for the state at a9e014b
   (branch, commits not yet in a PR, open steps in order, the Bayesian block's map, lessons); AGENTS.md made
   assistant-neutral (the Rule no. 1 review checklist `.claude/agents/rule1-reviewer.md` followed by hand).
+* 2026-12-02 (Rule 1 review of a9e014b): advice `ordinal_latent_average` still said the probabilities were at the
+  latent means, not cell averages; replaced by `ordinal_cell_average` ("averages over the cells of ..."), `?advice`
+  table and tests updated. New reference test: vglm cumulative(parallel = TRUE) probabilities and mean class over
+  contact = emmeans mode = "prob" / "mean.class" of the same clm model (estimates 1e-6, SEs 2%: expected vs
+  observed information). Bayesian empty-cell case (finding 3) left open: no fixture.
+* 2026-12-02: `coef<-.corAR1xAR1` (`R/cor-ar1xar1.R`) gets `@exportS3Method NULL` beside its `@rawNamespace`
+  registration, which silences roxygen's "needs @export" warning; NAMESPACE unchanged (roxygen's
+  `@exportS3Method nlme::coef<-` writes an unparsable line for a replacement generic).
+* 2026-12-02 (R CMD check NOTEs): the internal adapter methods `pm_coef`, `pm_vcov`, `pm_basis`, `pm_contrasts`,
+  `pm_linkinv` for `pm_catfit` and `multinom` (`R/categorical.R`) are registered (`@exportS3Method`): their
+  generics are exported, so check reported them as unregistered methods. Dispatch is unchanged (the generics live
+  in the same namespace); test-categorical.R and test-ordinal.R pass. Example and usage lines of `corAR1xAR1`,
+  `pm_check`, `pm_draws`, `spatial_splines` and `survmeans` wrapped under 100 / 90 characters.
+* 2026-12-02 (examples against current arguments): every help-page example, vignette and article parsed and each
+  predictmeans call checked against the function's arguments and `pm_defunct_table`. Only `predictmeans(plot =
+  FALSE)` was stale (accepted, does nothing): removed from `?DataExam5.2`, `?pm_boxcox` and the tree-improvement
+  article. The 1.x calls in `vignettes/migrating.Rmd` stay (they show the stop, inside try()).
+* 2026-12-02 (review finding 3 closed): brms cumulative logit fixture with an empty cell
+  (`_data/brms-cumulative-empty.rds`, wine without warm:yes; identified coefficients Rhat <= 1.003, the empty-cell
+  interaction 1.26 as expected). `pm_bayes_probs()` averages the observed cells with the 1.x warning; class
+  probabilities and mean class of temp = posterior_epred() averaged over the same cells, to 1e-10 (test-bayes.R).
+  Fitted on Windows with backend cmdstanr (chosen in make-test-fits.R when CMDSTAN is set; rstan otherwise).
+* 2026-12-02 (E4 part a, SAS same draws): the maintainer's CSVs of `dev/sas/survival-bayes.sas` (PROC MCMC and PHREG
+  BAYES draws, DATA-step summaries). predictmeans' own survival formulas (`pm_bayes_surv_s()`, the closed-form
+  median, `pm_bayes_popmean()` for the marginal S(t), hazard ratios exp(-k d)) applied to SAS's draws, mapped to the
+  brms parametrisation (E = b0 + lgamma(1 + sigma) + x'b, k = 1/sigma), reproduce all 17 SAS summaries (2.5%, 50%,
+  97.5%, quantile type 2 = PCTLDEF=5) within 8e-4 relative (sd_inst 2.5e-3: OUTPOST rounding), and PHREG's
+  HAZARDRATIO medians and limits to the printed 4 decimals. Draws in `tests/testthat/_data/sas/`; test in
+  test-bayes.R. No adapter class added: pm_draws() on these draws worked in a prototype, but the test checks the
+  formulas directly.
+* 2026-12-02 (block F, dev/review-bayes-2.md; the maintainer agreed F1-F3, F4 several responses and F5 mixtures stay
+  limits): F1 brms categorical(): class probabilities per draw (softmax at each cell, averaged over the cells of the
+  mean), the multinom layout (class a factor of the means, pairs within a class; mean_type "prob" with log odds
+  ratios, "prob_diff", "link"); = posterior_epred() averaged over Cont to 1e-10, within 1% of nnet::multinom (flat
+  priors); fixture brms-categorical.rds (housing). F2 MCMCglmm us() and idh(): pm_bayes_re() reads "a:b.g" and "a.g";
+  varcomp() rows as lme4's, z' Sigma z exact against the VCV by hand. F3 MCMCglmm ordinal: a cumulative probit with
+  tau_1 = 0 and latent sd sqrt(1 + units) (the probabilities of an observation; the maintainer's decision), = the
+  formula of predict.MCMCglmm (checked to 0 against predict(marginal = ~ judge)); bias_adjust adds the random-effect
+  variance.
+* 2026-12-02 (Rule 1 review of block F, 7 findings): (1) contrastmeans(), pm_joint(), pm_slopes(), covariatemeans()
+  of a brms categorical fit used the first class predictor only: now stop (pm_bayes_cat_refuse()); (2) MCMCglmm
+  corg()/corgh()/ante*() structures were read as us(): now stop, naming the function; (3) MCMCglmm ordinal latent
+  means and pairs were in units of sqrt(1 + units): divided per draw (standard probit scale; within MC error of
+  clm(link = "probit")), label says so; a fit whose 'units' is not fixed stops (not identified); (4) outside
+  references added: predict.MCMCglmm(marginal = ) (to 1e-10), clm probit (10%), lme4 VarCorr (35%, skewed variance
+  medians); (5) the stop for a factor in us(f):g names the coding difference; (6) brms categorical with random
+  effects: untested, documented as "random effects at zero" only (no bias_adjust); (7) ?pm_draws wording for the
+  ordinal probabilities with bias_adjust.
+* 2026-12-02 (block F follow-up, the maintainer's request): brms categorical() with random effects. The class
+  predictors' random effects enter pm_bayes_re() as parts (sd_g__muc2_...); bias_adjust = TRUE averages each cell's
+  softmax over the normal random-effect vector of the draw (covariance z' Sigma z across predictors, so correlated
+  terms are included) by a product Gauss-Hermite rule (21 and 31 points per predictor must agree to 1e-6; up to 4
+  classes; vectorised over draws and nodes, about 5 s for 2,000 draws, 6 cells). Checked: typical cluster =
+  posterior_epred(re_formula = NA) to 1e-10; the quadrature = nested integrate() for one draw to 1e-8; population
+  means within 1% of brms' simulation of 400 new groups. Fixture brms-categorical-re.rds (simulated, 3 classes,
+  (1 | g)).
+* 2026-12-02 (F5, the maintainer's decision; F4 several MCMCglmm responses stays a documented limit): brms
+  mixture(). pm_bayes_wrap() reads the components (mu1, mu2, ...: same formula, their families, links and sigma /
+  shape / phi), the mixing proportions theta (fixed) and whether the components are ordered (brms order = "mu").
+  pm_bayes_mix_means(): mean_type = "overall" (default) the overall mean sum_k theta_k E_k per draw at each cell,
+  averaged over the cells (label-free); "conditional" the mean of each component (component a factor of the means,
+  its theta beside it), only for ordered components, else a stop (labels can switch). Other front ends stop.
+  Checked: = posterior_epred() to 1e-10; component means = the draws of b_mu1/b_mu2; near the simulated truth.
+  Fixture brms-mixture.rds (two gaussian components).
+* 2026-12-02 (Rule 1 review of F5, 9 findings): (1) pm_draws() of a mixture labels its draws as the first
+  component's; (2, 3, 7) R2_model(), varcomp(), pm_check(), residplot() of a mixture stop clearly
+  (pm_bayes_cat_refuse()); (4) binomial components with trials() stop; (5) only a lognormal component's sigma is
+  read, a modelled one stops; (6) a mixture with random effects: fixture brms-mixture-re.rds, typical cluster =
+  posterior_epred(re_formula = NA) to 1e-10; (8) the label says brms orders the intercepts; (9) every component cell
+  against posterior_epred(dpar = "mu1"/"mu2") to 1e-10.
+* 2026-12-02 (docs, examples in one place): vignette R2_glmm cut to a short start linking to article R2-GLMM (its
+  Examples 1, 2 and 4 were copies); article overview cut from 1177 to ~410 lines: a table of where each task is
+  shown, keeping only ATP (repeated measures) and Drug (GLM with covariate); its semireg Examples 4-8 moved
+  unchanged to the new article semireg-examples (pkgdown menu and index). References updated in migrating.Rmd and
+  R/data.R. Help pane showed no vignettes: the install had been run without build_vignettes = TRUE (AGENTS.md
+  updated). dev/sas/pm-reference-agridat.sas: PROC MIXED KR references for agridat yates.missing, harvey.lsmeans
+  and john.alpha, for the coming real-data examples.
+* 2026-12-02 (docs, structure): predictmeans.Rmd: Why -> example -> means/tables/plots/df/weights/contrasts ->
+  "Covariates and the reference grid" (was "Models with covariates") -> "When to use predictmeans, emmeans or
+  marginaleffects" (moved from before the example) -> "Where to go next" (was "More"); the stale line "Bayesian fits
+  ..., which predictmeans does not handle" corrected. resampling.Rmd.orig: "Which to use" moved after the setup;
+  the two "Testing random effects" sections grouped under one heading (varcomp / permlmer subsections); outputs
+  unchanged (re-knit). missing-cells.Rmd: "What counts as a cell" before "An empty cell". smooth.Rmd not re-knit
+  (only optimizer-level digits differed).
+* 2026-12-02 (docs, real-data examples): SAS run of dev/sas/pm-reference-agridat.sas (results PDF in dev/sas/).
+  predictmeans = SAS (REML, DDFM=KR) for agridat yates.missing (9 missing plots, no empty cell; F, means, SEs, KR
+  df, pairs), harvey.lsmeans (sire(line) random, covariate at its mean; F, line and damage LS-means, pair df) and
+  john.alpha (variance components, F for gen, means, SED mean/min/max 0.2708/0.2618/0.2773 to 1e-5). New
+  tests/testthat/test-sas-agridat.R (skip_if_not_installed("agridat")). agridat added to Suggests. Examples:
+  missing-cells "Missing plots without an empty cell" (yates.missing), sas "Harvey's LS-means example",
+  checking "Incomplete blocks: an alpha lattice" (john.alpha); chunks run only when agridat is installed.
+* 2026-12-02 (maintainer: fewer dependencies): agridat removed from Suggests; the three data sets copied into
+  data/ as yates_missing (n, p, k stored as factors), harvey_lsmeans and john_alpha, with help pages in R/data.R
+  (source and MIT credit to agridat 1.27 / Kevin Wright, original references) and in _pkgdown.yml. Tests and
+  vignettes load them with data(); no conditional chunks left.
+* 2026-12-02 (docs, duplicates D5/D6/D15): specify_contrast() example moved from predictmeans.Rmd to contrasts.Rmd
+  (predictmeans.Rmd keeps a short "Contrasts" paragraph with the link); the brms Weibull survival example removed from
+  the bayesian article (it repeated section 6 of the survival article; now a paragraph and an anchor link); the coxph
+  example removed from other-classes (link to the survival article); migrating.Rmd permutation section links to
+  vignette("resampling"); the survival article links back to the bayesian article. bayesian.Rmd and survival.Rmd not
+  re-rendered here (brms fits); the edited lines are prose and links.
+* 2026-12-02 (docs, headings): tree-improvement: headings "Example x.y (p. n)" by the book's example numbers (the
+  invented section numbers 2.1 ... 8.5 dropped; they skipped and did not match the examples), "continued" and "(p. n)"
+  written one way, bold markup removed, tabs "Book Way" / "My Way" -> "As in the book" / "With predictmeans".
+  Vague headings: ordinal "Things predictmeans checks" / "Checks" -> "What predictmeans guards against" / "How the
+  numbers were checked"; bayesian "Checks of the numbers" / "Limits" -> "How the numbers were checked" / "What is not
+  supported"; survival "Checks" / "Limits" -> "Checked against SAS" / "What is not supported"; spatial "Checks" ->
+  "Checked against Genstat"; smooth "More situations" / "More" -> "Other model forms" / "Further reading" (.orig and
+  knitted .Rmd edited alike, no re-knit); response-scale and contrasts "More" -> "Further reading". No in-page
+  anchors pointed at the old headings.
+* 2026-12-02 (end of the docs block): devtools::test() 682 tests, 0 failures/errors, 2 skips (Windows; glmmTMB
+  Hessian positive definite), 3 expected warnings; R CMD check 0 errors, 0 warnings, 0 notes (18 min);
+  dev/build-site.R builds the site. Survival article: brm() failed to compile through rstan on Windows ("invalid
+  connection" from sink), so the chunk sets options(brms.backend = "cmdstanr") when cmdstanr is installed; its
+  prose figures updated to that run (largest Rhat 1.003; institution variance 0.015, 95% up to 0.11).
+
+## Plot style (2026-12-02; design note `dev/review-plot-style.md`)
+
+* One style list `pm_style_defaults` in `R/plot-style.R` holds every colour, transparency and width; no colour is set
+  elsewhere (except the names `pm_curve_style_defaults` keeps for `plot_args`/`style`). `pm_theme()` (theme_bw, light
+  major grid, no minor grid, legend on top; `open = TRUE` for bar charts) ends every ggplot. Estimates dark blue
+  `#08519C`; group colours Okabe-Ito with black moved to fifth (orange, sky blue and yellow are below 3:1 contrast on
+  white); smooths through residuals orange (`trend`); guide lines (0 of residuals, QQ, 1:1) grey40; the reference
+  line of no difference dashed red `#CB181D`, linewidth 0.8 (was 0.5) in pairs, differences, variograms and
+  Bayesian pairs. Band alpha 0.30; point alpha by `pm_point_alpha(n)` (residplot's rule for n > 200, now shared by
+  the survival diagnostics, whose points were ten times lighter).
+* Bar charts cut intervals at 0 (`pm_bar_clip()`, maintainer's choice (a)): only in panels whose bars share a sign,
+  since across signs a cut can hide an overlap of comparison intervals (1656 of 10000 simulated opposite-sign
+  pairs); the cut end has no cap; captions from `pm_plot_cut_text()` (`R/advice.R`). Tables unchanged.
+* Base graphics of `permlmer(plot = TRUE)` (`R/permlmer.R`, `R/permglmm.R`) take colours and widths from
+  `pm_base_par()` (lwd = linewidth * .pt); the observed-statistic line is now dashed.
+* `plot()` methods for `pm_bayesmeans`, `pm_survmeans`, `pm_variogram` and `pm_residplot`; all `plot()` methods go
+  through `pm_plot_via_autoplot()`. `test-plot-methods.R` fails if a class gains `autoplot()` without `plot()`.
+* Tests: `test-plot-style.R` (clip rule, overlap kept for same-sign bars by simulation, WCAG contrast and
+  deutan/protan separation with colorspace), `test-plot-methods.R`. colorspace and vdiffr in Suggests.
+
+## Splines block 1: cov_reduce for semireg means (2026-12-03; plan `.posit/assistant/plans/2026-12-02-0038-plan.md`)
+
+* `predictmeans()` of `semireg()`/`semireg_tmb()` fits ignored `cov_reduce`: the semireg branch called
+  `pm_semireg_means()` without it, so covariates were always at their means. Now passed through
+  `pm_srm_design()` -> `pm_semi_design()` -> `Kmatrix()`; the smooth basis is averaged over the same reference-grid
+  rows (`pm_refgrid_average()`), so fixed and smooth parts use the same rows and weights.
+* Check (`test-semireg-cases.R`): `cov_reduce = median` equals `predict(fit, re.form = NA)` at the median;
+  `"average"` equals the mean of `predict()` over the data rows (1e-8). Before the fix both returned the mean-x value.
+* Source of the finding: an outside review given by the maintainer, checked against `R/predictmeans.R` before the fix.
+
+## Splines block 2: spline bases in the formula (2026-12-03)
+
+* Checked, not changed: `bs()`, `ns()`, splines2 `bSpline()`, `naturalSpline()`, `mSpline()`, `iSpline()` and
+  `poly(raw = TRUE)` in lm, lmer and glmmTMB give `predict(re.form = NA)`'s means at a new x and averaged over the
+  data (`cov_reduce = "average"`) to 1e-15; `ns()` curves and SEs equal `predict(se.fit = TRUE)`; slopes equal the
+  central difference of `predict()` (emtrends differs by about 0.004 through its larger default step, so it is
+  not the reference). New `tests/testthat/test-spline-bases.R`.
+* Found: a wrapper (`myns <- function(x) ns(x, df = 4)`) has no `makepredictcall()`, so `predvars` cannot keep
+  its knots; every grid then gets its own knots (curves off by 0.22 here; `predict.lm()` has the same flaw).
+  New `pm_basis_stable_check()` (`R/Kmatrix.R`, called by `pm_grid_basis()`): the basis of the first half of the
+  data must equal those rows of the full basis, else stop. Cost about 5 ms per `Kmatrix()`; full suite 694 tests,
+  0 failures (no false stops).
+* Outside-review claims tested: "every listed basis has makepredictcall" holds for splines/splines2 (tests);
+  rms::rcs and lspline not tested (not installed as Suggests), so not claimed.
+* Rule added to CLAUDE.md: when to build a spline into predictmeans and when to reuse other packages.
+* Rule 1 review (blocks 1-2, uncommitted diff): (1) the wrapper test failed with "object 'myns' not found": a
+  wrapper returning an "ns" object fails inside lm() itself (splines' makepredictcall.ns() looks the wrapper up
+  by name), not in predictmeans; the test now uses a plain-matrix wrapper and a centring wrapper (both stop with
+  the message). (2) an error on half the rows (too few values for the basis) was reported as an unstable basis;
+  now no verdict. R CMD check 0/0/0; check_pkgdown() clean.
+
+## Splines block 3: mgcv gam smooth types (2026-12-03)
+
+* Checked, no code change: for `gam()` fits with `s(bs = "tp", "ts", "cr", "cs", "cc", "ps", "cp", "ds", "bs",
+  "ad", "gp")`, `s(x, by = g)`, `te()`, `ti()`, `t2()`, 2-d `s(x, z)`, and `s(blk, bs = "re")` /
+  `s(x, blk, bs = "fs")` (left out by default), `predictmeans()` means and SEs at new x (and z) and
+  `covariatemeans()` curves and SEs equal `predict.gam(se.fit = TRUE, exclude = )` to 1e-15. Binomial: link
+  means and SEs equal predict.gam(), response means its inverse link, response SEs p(1 - p) SE (delta method).
+  New `tests/testthat/test-gam-smooths.R` (main test `skip_on_cran()`, about 7 s).
+* df: gam means use the residual df (`settings$df_method = "residual"`, n minus the total edf, about 223-234
+  here); binomial: z (Inf). Unchanged in this block; whether gam means should use another df is an open question for the maintainer.
+* Not covered: "so"/"sw"/"sf" (soap film: needs a boundary), "sos" (sphere), "mrf" (needs a neighbourhood
+  structure), shape-constrained "sc" (from the outside review, not verified in the installed mgcv); multi-predictor families
+  (gaulss, ziplss, multinom) not checked. The review's count of mgcv selectors is not used in docs.
+
+## Splines block 4: more semireg bases, ti() message, df of gam means (2026-12-03)
+
+* `semireg()`/`semireg_tmb()` with `s(bs = "ts")`, `"cc"`, `"cp"` (and `"cr"`, `"ps"`, `"cs"` again): fitted
+  values, predictmeans() means and SEs at a new x equal `gam(method = "REML")`/`predict.gam()` to 5e-8 (lme4) and
+  5e-8 (TMB); residual sigma equal. The -2 REML log-likelihoods differ for "cr" (3.70) and "ps" (4.18) and
+  agree for "ts", "cs", "cc", "cp" (no unpenalised slope). The fits are the same; the cause is likely the REML
+  term of the slope moved to the fixed part (lme4 vs mgcv parametrisation), not verified. Tests in
+  `test-semireg-formula.R`. No code change.
+* `ti()` error reworded: the limit is semireg's independent random-effect blocks (overlapping penalties), not
+  random effects in general; names `t2()`, `s(x1, x2)` and `mgcv::gam()` (accepted by predictmeans).
+* df of `gam()` means (question from block 3). predictmeans uses the residual df n - sum(edf), the same as
+  emmeans (equal in every simulated fit). Simulation (`gam(y ~ g + s(x, bs = "cr", k = 10))`, f = sin(2x),
+  sd 0.5, 1000 fits each, Monte Carlo SE about 0.007), coverage of nominal 95% intervals:
+
+  | n | df | mean at x = 1.2: t(residual) | z | pair b - a: t | z |
+  |---|---|---|---|---|---|
+  | 24 | 17.4 | 0.910 | 0.887 | 0.962 | 0.944 |
+  | 45 | 37.6 | 0.954 | 0.948 | 0.942 | 0.937 |
+  | 90 | 81.8 | 0.967 | 0.965 | 0.936 | 0.934 |
+
+  The df matter only at small n, where t is closer to 95% than z. The remaining error (0.91 at n = 24, 0.967 at
+  n = 90 for the mean at one x) comes from the smooth's bias and its Bayesian covariance (pointwise coverage of
+  these intervals is known to vary along x; their average over x is near nominal, Nychka 1988, Marra and Wood
+  2012), not from the df. Decision proposed: keep the residual df (= emmeans); no change. Not tested: the
+  smoothing-parameter-corrected covariance `vcov(fit, unconditional = TRUE)`.
+
+## Splines block 4b: user basis with its own penalty; gam coverage (2026-12-03)
+
+* `s(x, bs = "user", xt = list(basis = f, penalty = S))`: the basis columns get the penalty lambda b'S b instead
+  of iid coefficients. `pm_user_penalty()` (`R/semireg-smooth.R`) checks S (size, finite, symmetric, positive
+  semi-definite, at least 2 penalised directions) and scales it; the smooth's `S` is it, `rank` its rank, and
+  `null.space.dim` its null space, so `smooth2random()` turns the penalised part into a random-effect block and
+  the null space into fixed terms (`pm_sm_fixed_terms()`: the line for second differences, the constant only for
+  first differences), as for mgcv's own bases. With a penalty `xt$null` defaults to "none"; any other value
+  stops (the null space already is the fixed part). The span check against the fixed part is not run then
+  (N empty): a B-spline basis spans the constant, which the penalty's null space shares with the intercept,
+  handled by smooth2random()/the fixed-term search as for `s(bs = "ps")`.
+* Check (`test-semireg-user-penalty.R`): mgcv's own "ps" B-spline basis (`splineDesign()` on its knots) with
+  `crossprod(diff(diag(12), differences = m))`, m = 1, 2, equals `gam(s(x, bs = "ps", k = 12, m = c(2, m)))`
+  (REML, with a random block effect): curves and SEs (semipred) to 3e-8, semireg_tmb means to 6e-9, slopes
+  (deriv = 1) vs central differences of predict.gam() to 1e-5; m = 1 has no fixed slope. The plan named
+  `mgcv::gam(paraPen = )` as reference; in a prototype paraPen with the same basis/penalty (sum-to-zero by a QR
+  of the column sums) also matched to 1e-7, but the test uses the simpler "ps" equivalence.
+* Fixed on the way (found by the prototype, older than this block): an expression with an empty argument in the
+  formula, e.g. `xt = list(basis = function(x) cbind(...)[, -1])`, stopped semireg() with "argument "a" is
+  missing" in `pm_special_terms()` (`R/misc.R`); the same walker in `pm_coerced_vars()` (`R/refgrid.R`). Both
+  now skip empty arguments (index loop; `for (a in as.list(e))` itself fails on the empty symbol).
+* gam coverage (question from block 4): `gam(y ~ g + s(x, bs = "cr", k = 10))`, f = sin(2x), sd 0.5, 1000 fits
+  each, 15 x values on (0.1, 2.9), t with residual df. Coverage of nominal 95% (MC SE about 0.007 for single x;
+  less for the average over x):
+
+  | n | averaged over x: vcov | unconditional | z | at x = 1.2: vcov | unconditional | SE ratio unc/cond |
+  |---|---|---|---|---|---|---|
+  | 24 | 0.908 | 0.929 | 0.886 | 0.897 | 0.926 | 1.09 |
+  | 45 | 0.948 | 0.958 | 0.941 | 0.951 | 0.964 | 1.05 |
+  | 90 | 0.957 | 0.962 | 0.954 | 0.960 | 0.965 | 1.03 |
+
+  Averaged over x the intervals are near nominal from n = 45 (as Nychka's result says); at n = 24 both are low,
+  the smoothing-parameter-corrected covariance helps (0.908 -> 0.929) but does not reach 95%. Not adopted as a
+  default (one design; at n >= 45 it over-covers slightly). Proposed: keep `vcov(fit)` and the residual df;
+  possibly offer `vcov = vcov(fit, unconditional = TRUE)` through the existing `vcov` argument (not checked
+  whether predictmeans passes a user vcov for gam).
+* Rule 1 review of block 4b (4 findings): (1) a penalty whose null space is beyond the quadratic (4th
+  differences, or a non-polynomial null space) stopped with "write it in the formula": the message now names
+  xt$penalty and the null spaces allowed (`pm_sm_fixed_terms()`, flag `sm$pm_user_penalised`), and the help says
+  so; (2) the penalty was checked twice: now once, its size against the basis after the basis check;
+  (3) tests added: 3rd differences (I(x^2) fixed, = gam ps m = c(2, 3)), factor `by` (= gam s(x, by = g, bs =
+  "ps")), sparse `Matrix` penalty (= dense), the 4th-difference stop; (4) S stored dense (mgcv's smooth objects
+  hold dense S; left as is). The reviewer also matched a two-covariate tensor B-spline with a Kronecker penalty to
+  gam(paraPen =) (1.7158 / 0.7427) and ran random curves, id sharing, varcomp(), anova() and deriv with a penalty.
+
+## Splines block 5: vignette (2026-12-03)
+
+* `vignettes/smooth.Rmd.orig`: example of `bs = "user"` with `xt$penalty` (cubic B-splines from `splines` and a
+  second-difference penalty; its means and SEs equal `mgcv::gam(paraPen = )` on the same basis to 1e-7, checked
+  by hand, not in the vignette), and a section "Which spline, where": the three routes (formula basis / gam /
+  semireg), each row as tested in blocks 2-4b, with cautions (wrappers, I-splines are not monotone fits, te()/ti(),
+  iid user bases). Re-knit with `dev/precompute-vignettes.R` (figure chunk numbers shift by one). Docs only.
+
+## Splines block 6: covariatemeans(vcov = ) (2026-12-03)
+
+* Checked: `predictmeans(vcov = vcov(fit, unconditional = TRUE))` and `pm_slopes(vcov = )` already used a user
+  covariance for gam fits (SEs of means and pairs = X Vu X' from the lpmatrix; `settings$vcov` "user matrix").
+  `covariatemeans()` had no `vcov` argument: it went to `...` and stopped with "the condition has length > 1".
+  Added `vcov = NULL`, passed to `pm_inference()` (the one place, as `pm_slopes()`); curves, curve SEs and curve
+  differences (`contr`) equal the lpmatrix SEs with Vu; an lm check (V x 1.3 -> SE x sqrt(1.3)). Test in
+  `test-gam-smooths.R`.
+
+## Splines block 7: default covariance of gam fits (2026-12-03, the maintainer's decision)
+
+* Simulation (`gam(y ~ g + s(x, bs = "cr", k = 10))`, eta = g effect + sin(2x), 1000 fits each, 15 x values,
+  z intervals; gaussian rows from block 4b with t):
+
+  | family, n | curve over x: vcov(fit) | unconditional | pair b - a at x = 1.2: vcov(fit) | unconditional | SE ratio |
+  |---|---|---|---|---|---|
+  | poisson 60 | 0.951 | 0.959 | 0.960 | 0.961 | 1.04 |
+  | poisson 150 | 0.957 | 0.961 | 0.946 | 0.946 | 1.02 |
+  | poisson 300 | 0.959 | 0.962 | 0.956 | 0.956 | 1.02 |
+  | binomial 60 | 0.918 | 0.933 | 0.945 | 0.946 | 1.09 |
+  | binomial 150 | 0.894 | 0.913 | 0.943 | 0.946 | 1.09 |
+  | binomial 300 | 0.911 | 0.929 | 0.941 | 0.942 | 1.08 |
+
+  Pairs (no smoothing bias): the same. Binomial curves under-cover with both; the correction gives about +0.02.
+* Decision (maintainer, from three options): the rule of `semipred()` for semireg: unconditional for
+  non-gaussian, plain for gaussian; same option `predictmeans.semi_unconditional`. New `pm_vcov_gam_default()`
+  (`R/vcov.R`), called in `pm_inference()` when no `vcov` is given, so predictmeans(), covariatemeans(),
+  contrastmeans(), pm_slopes() and pm_joint() all use it; `settings$vcov` "unconditional (smoothing parameters)".
+  Fits without `Vc` (no smoothing-parameter covariance from mgcv) keep `vcov(fit)`.
+* Checks: SEs = `predict.gam(se.fit = TRUE, unconditional = TRUE)` (binomial test in `test-gam-smooths.R`);
+  option FALSE and `vcov = vcov(fit)` give `predict.gam()`'s plain SEs; gaussian unchanged; full suite 702 tests,
+  0 failures (no existing reference used a non-gaussian gam).
+* Rule 1 review (3 findings, fixed): (1) `stats::family()` has no method for `gamm()$gam`, so every gamm fit
+  stopped: now `model$family$family`; (2) `bam()` stores `Vc`, but `predict.bam(unconditional = TRUE)` says the
+  correction is not available (SEs differed by 5e-4): bam keeps `vcov(fit)`; (3) several linear predictors
+  (gaulss, ...): no reference, and predictmeans' SEs already differed from predict.gam() there (0.040, a separate
+  open point): kept on `vcov(fit)` (`fam$nlp > 1`). Tests for all three. The reviewer also matched nb() and tw()
+  to predict.gam(unconditional = TRUE) exactly, and found GCV/UBRE and quasi fits (no Vc) labelled "model".
+* Open (older than this block): predictmeans() of gaulss fits differs from predict.gam()'s first linear predictor
+  (solved in splines block 8).
+
+## Splines block 8: gam fits with several linear predictors (2026-12-03)
+
+* Cause: for families with several linear predictors (gaulss, gammals, gevlss, shash, twlss, ziplss),
+  `predict.gam(type = "lpmatrix")` has the columns of all of them (`attr(, "lpi")`), and `pm_basis.gam()` used
+  the whole row, so each mean added the scale predictor's value at that row: gaulss mean 0.565 vs
+  predict.gam()[, 1] 1.270, SEs 0.164 vs 0.118. A silently wrong answer since gam support began.
+* Fix in `pm_basis.gam()` (`R/adapter.R`): the columns of the other predictors are set to 0, so every front end
+  gives means of the first (location) predictor on its link scale. New advice `gam_first_predictor`
+  (`R/advice.R`, in `?advice`) says so, and that it is not back-transformed when the link is not the identity.
+* Checks: gaulss means, SEs, pair SEs and covariatemeans curves equal `predict.gam()[, 1]` and the first block of
+  `vcov()` (1e-8); ziplss and twlss means and SEs equal `predict.gam()[, 1]` (exactly). Independent program:
+  the parametric location-scale model `gam(list(y ~ f + x, ~ x), gaulss)` vs `glmmTMB(y ~ f + x, dispformula
+  = ~ x)` (ML both): means within 2e-5, SEs within 4e-6, and glmmTMB's equal emmeans. Test in
+  `test-gam-smooths.R`.
+* No SAS/Genstat run needed: this is a fault in assembling the design row; the reference is mgcv's own
+  prediction of the first predictor, and glmmTMB/emmeans as a second program for the same model.
+* Not done: means of the scale/shape predictors, response-scale means for these families (e.g. twlss mean,
+  ziplss overall mean), multinom/mvn (nlp handled differently; not checked).
+
+## Splines block 9: response-scale means of twlss, gammals and ziplss gam fits (2026-12-03)
+
+* twlss and gammals: the first predictor is the log mean (gammals reports an "identity" link for it, but
+  predict(type = "response") is exp of it, checked). New `pm_linkinv.gam()` (`R/adapter.R`) gives exp for them, so
+  `response` columns, ratios and delta-method SEs follow the usual back-transformation; twlss response SEs equal
+  predict.gam(type = "response", se.fit = TRUE) (1e-8).
+* ziplss (a hurdle Poisson): `mean_type = "overall"` gives the mean of the response p lambda / (1 - exp(-lambda)),
+  lambda = exp(first predictor), p = 1 - exp(-exp(second)), per grid cell then averaged with the means' weights
+  (`pm_ziplss_overall()`, `R/zero-inflation.R`, through `pm_zi_overall_est()`, as glmmTMB's overall means: log
+  means, ratios, exp back). Gradient over both predictors' coefficients; covariance mp$vcov (the default of block 7).
+  `mean_type = "conditional"` (default) stays the first predictor, with advice saying it is not the response mean.
+* References: means = predict(type = "response") (1e-8, also averaged over a second factor); SEs and log-ratio SEs
+  = numDeriv delta method on all coefficients (1e-6). mgcv 1.9-5's own response SEs for ziplss are not used: its
+  `ziplss()$predict` computes v.e from the first block twice (the variance of the presence predictor is left out),
+  so they are smaller (0.253 vs 0.269); posterior simulation of the hurdle mean (20,000 draws) gave 0.270,
+  agreeing with ours. Second program: the parametric hurdle model in glmmTMB (truncated_poisson + ziformula):
+  means within 3e-4, SEs within 1%.
+* Single-link assumptions fixed: `pm_back_deriv()` and `pm_ratio_kind()` (`R/tidy.R`) read `family()$link`, a
+  vector for these families (an error); now `pm_means_family()`, the family of the scale the means are on.
+* Advice `gam_first_predictor` now says per family what the means are (twlss/gammals: mean of the response;
+  ziplss conditional: log Poisson parameter, not the response mean; ziplss overall: response means). Settings
+  `component` is "overall"/"conditional" for ziplss.
+* Test: twlss needs mgcv attached to fit (its ll calls ldTweedie() unqualified); the test attaches it.
+* Not done: gaulss/shash response means (location is the mean for gaulss already, identity link); twlss power
+  and scale; covariatemeans() curves of ziplss overall means (says "applies to glmmTMB" and gives the
+  conditional curves: closed in splines block 10).
+
+## Splines block 10: ziplss overall curves; means of other linear predictors (2026-12-03)
+
+* `covariatemeans(mean_type = "overall")` for ziplss: before, a message said "overall" was for glmmTMB only and
+  the first-predictor curves were given. Now `pm_zi_check()` accepts ziplss, and covariatemeans() builds each
+  curve point from `pm_ziplss_overall()` (one grid row each) as a linear predictor in all coefficients (rows J/m
+  plus a constant column), back-transformed with exp: curves = predict(type = "response"), SEs and the `contr`
+  log ratios and their SEs = numDeriv delta method (1e-6). `settings$component` "overall".
+* `mean_type = "lp2"`, `"lp3"`, ... (the maintainer's choice of API over a new argument): means and curves of
+  that linear predictor of a gam with several (gaulss sd on the logb scale, ziplss presence, twlss power/scale, ...), on its
+  own scale, not back-transformed; `pm_gam_set_lp()` (`R/adapter.R`) tags the model, `pm_basis.gam()` keeps
+  that predictor's columns, `pm_linkinv.gam()` and `pm_means_family()` give no back-transformation for k > 1.
+  gaulss lp2 means, SEs and curves = predict.gam()[, 2] (1e-8). Stops for k beyond the fit or one-predictor
+  models. predictmeans() and covariatemeans() only (contrastmeans, pm_slopes, pm_joint have no mean_type).
+* `pm_cov_back()` read `family(model)$link` (a vector here): now `pm_means_family()`.
+* Rule 1 review of blocks 8-10 (4 findings): (1) CONFIRMED: the gam_first_predictor note offered
+  `mean_type = ...` in contrastmeans() and pm_slopes(), which have no such argument: the pointer is now given only
+  for predictmeans() and the curve functions (`has_mean_type`); (2) twlss lp2 SE 64164 on gamSim data: checked,
+  equal to predict.gam(se.fit = TRUE)[, 2] (a poorly determined intercept-only power predictor), not a fault;
+  (3) user vcov with ziplss overall: used (vcov x 2 -> SE x sqrt(2)); a wrong size stops with the size message;
+  (4) ziplss overall SEs already have an outside reference in the tests (numDeriv delta method, 1e-6). The
+  reviewer's gammals "7.2039 vs 7.2027" did not reproduce at fixed covariates (exp(eta1) = predict(type =
+  "response") exactly; the difference was covariate averaging).
+* Single-predictor gam families unchanged by blocks 8-10: predictmeans() means and pairs and covariatemeans()
+  curves of binomial, poisson, nb, tw, betar, ocat and cox.ph fits are identical (tolerance 0) to `05ddba4`
+  (that commit's code run from `git archive`). multinom and mvn (nlp = 2) changed: they had the same fault as
+  gaulss (both predictors added); now = predict.gam()[, 1] (e.g. mvn means 0.21 -> 1.25, the first response's
+  mean), and `mean_type = "lp2"` gives the second. Advice text for them says what the first predictor is.
+* Final Rule 1 review of the splines branch (`9e7f35d..HEAD`; blocks 4 and 6 had not been reviewed): (1) the
+  `mean_type = "lpK"` note printed "link ''" for multinom/mvn: now "the log odds of class k against class 0" /
+  "the mean of response k"; (2) `covariatemeans(mean_type = "overall", vcov = )` for glmmTMB silently dropped the
+  user's vcov (labelled "user matrix"): now stops, as predictmeans() does (ziplss uses it, unchanged); (3)-(4)
+  three new tests over 0.5 s without CRAN mode now start with `skip_on_cran()`. Test for (1)-(2).
+
+## Splines housekeeping (2026-12-03)
+
+* HANDOVER.md: commit table and block 10 line (multinom/mvn, review status). `vignette("smooth")`: a row for gam
+  fits with several linear predictors in "Which spline, where", a caution on the gam default covariance, and a
+  gaulss example (means = predict.gam()[, 1] and [, 2], checked). Wording: gaulss's second predictor is the sd on
+  mgcv's "logb" scale, log(sd - b), not the log sd (mgcv's ?gaulss); corrected in the help, NEWS and this log.
+
+## Version 2.0.1 (2026-12-03)
+
+* DESCRIPTION 2.0.1 (maintainer's decision): 2.0.0 passed only CRAN pre-tests and was never published, so the
+  first CRAN 2.x release is 2.0.1. NEWS.md heading and note, cran-comments.md, citation in the tree-improvement
+  article, AGENTS.md, CLAUDE.md, HANDOVER.md updated. No code change.

@@ -90,6 +90,7 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     }
   }
   V <- pm_vcov_resolve(model, vcov, names(mp$coef))
+  if (is.null(V)) V <- pm_vcov_gam_default(model, names(mp$coef))
   if (!is.null(V)) mp$vcov <- V
 
   ## df

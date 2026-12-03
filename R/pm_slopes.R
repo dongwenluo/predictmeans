@@ -98,6 +98,7 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   L <- pm_K_cols(L, mp)
   rownames(L) <- levs
   if (pm_is_bayes(model)) {                       # (the draws, R/bayes.R)
+    pm_bayes_cat_refuse(model, "pm_slopes()")
     return(pm_bayes_slopes(model, L, lab, levs, est_ok, covariate, modelterm, at, level, adj))
   }
   V <- as.matrix(mp$vcov)

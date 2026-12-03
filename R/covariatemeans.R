@@ -12,8 +12,8 @@
 #'     "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
 #'   vcov_adjust=TRUE, contr=NULL, contr_scale=c("model", "response"),
 #'   band=c("pointwise", "simultaneous"), bias_adjust=FALSE, sigma=NULL,
-#'   mean_type=c("conditional", "overall"), plot=getOption("predictmeans.plot", FALSE),
-#'   plot_args=list(), ...)
+#'   mean_type=c("conditional", "overall"), vcov=NULL,
+#'   plot=getOption("predictmeans.plot", FALSE), plot_args=list(), ...)
 #' @param model A fitted model, as for \code{\link{predictmeans}} (\code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam}).
 #' @param modelterm Name (in "quotes") of the factor term whose lines are predicted, e.g. "A" or "A:B",
 #'   given exactly as it appears in the printed model.
@@ -60,6 +60,9 @@
 #'   has its own) and adjusted standard errors for models fitted by REML (\code{lmer}, \code{lme}, \code{gls}).
 #'   predictmeans 1.x used the unadjusted covariance and, for \code{lmer}, one df per term; \code{vcov_adjust = FALSE}
 #'   and, for \code{lme} and \code{gls}, \code{df_method = "containment"} give its results.
+#' @param vcov Optional covariance of the coefficients to use instead of the model's, as in \code{\link{predictmeans}}
+#'   (whose help also gives the default for \code{gam} fits: corrected for the estimated smoothing parameters for
+#'   non-gaussian families).
 #' @param contr Two levels of \code{modelterm}, by their names as in the data (e.g.
 #'   \code{c("Golden Rain", "Victory")}) or by their numbers (\code{c(1, 3)}; for a term with several factors the combined labels such as
 #'   \code{"a:x"}): the difference between the first and the second along the covariate, with its confidence
@@ -77,7 +80,9 @@
 #'   \code{"overall"}, curves of the overall means \eqn{(1 - \pi)\mu} (\eqn{\pi} the probability of an extra zero),
 #'   their bands \eqn{\exp(\log m \mp crit\,SE)} with the SE of \eqn{\log m} from the joint covariance of the
 #'   count and zero-inflation coefficients (delta method), and with \code{contr} the ratio and the difference of the
-#'   overall means. Log-link count families only.
+#'   overall means. Log-link count families only. Also for \code{mgcv::gam(family = ziplss())}: curves of the
+#'   means of the response (see \code{\link{predictmeans}}). \code{"lp2"}, \code{"lp3"}, ...: for \code{gam}
+#'   fits with several linear predictors, curves of that predictor on its own scale.
 #' @param plot Draw the plot now? The default is \code{FALSE} (since 2.0; 1.x drew it): \code{autoplot()} of the
 #'   result draws it (\code{\link{autoplot.pm_curves}}: layouts, scales, data), and \code{$plt} holds the default plot. \code{plot = TRUE}, or \code{options(predictmeans.plot = TRUE)} for a whole
 #'   session, draws it as 1.x did; \code{plot_args = list(plotord = )} also draws it.
@@ -191,9 +196,13 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
                             df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
                             vcov_adjust=TRUE, contr=NULL, contr_scale=c("model", "response"),
                             band=c("pointwise", "simultaneous"), bias_adjust=FALSE, sigma=NULL,
-                            mean_type=c("conditional", "overall"), plot=getOption("predictmeans.plot", FALSE),
+                            mean_type=c("conditional", "overall"), vcov=NULL, plot=getOption("predictmeans.plot", FALSE),
                             plot_args=list(), ...) {
   # arguments removed in 2.0, conf_level, plot settings, zero inflation (one preamble)
+  if (is.character(mean_type) && length(mean_type) == 1 && grepl("^lp[0-9]+$", mean_type)) {
+    model <- pm_gam_set_lp(model, mean_type)          # a linear predictor of a gam with several (R/adapter.R)
+    mean_type <- "conditional"
+  }
   pre <- pm_curve_preamble("covariatemeans", match.call(), formals(sys.function()), conf_level, plot_args, plot,
                            model, mean_type)
   level <- pre$level; mean_type <- pre$mean_type; draw <- pre$draw
@@ -205,6 +214,11 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   model <- pm_means_model(model)     # by strata (R/aovlist.R)
   if (identical(mean_type, "overall") && !isFALSE(bias_adjust)) {
     stop("mean_type = \"overall\" cannot be combined with 'bias_adjust'.", call. = FALSE)
+  }
+  # (as predictmeans(): glmmTMB's overall means use the joint covariance of both parts, vcov(full = TRUE), so a
+  # user's 'vcov' would be silently dropped; ziplss overall means use it)
+  if (identical(mean_type, "overall") && !is.null(vcov) && !pm_is_ziplss(model)) {
+    stop("mean_type = \"overall\" cannot be combined with 'vcov' for glmmTMB fits.", call. = FALSE)
   }
 
   if (is.null(modelterm) || all(modelterm%in%c("NULL", ""))) {
@@ -231,9 +245,29 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   KK <- ctr.matrix$K
   pltdf <- ctr.matrix$fctnames
   preddf <- ctr.matrix$preddf
-  inf <- pm_inference(model, df_method, vcov_adjust, vcov_adjust_default)     # R/inference.R
+  inf <- pm_inference(model, df_method, vcov_adjust, vcov_adjust_default, vcov)     # R/inference.R
   mp <- inf$mp
-  if (mean_type == "overall") {
+  if (mean_type == "overall" && pm_is_ziplss(model)) {
+    # ziplss (hurdle Poisson): each curve point is one grid row; log m and its gradient (R/zero-inflation.R) as a
+    # linear predictor in all coefficients: rows J/m, coefficients b, plus a constant column log m - (J/m) b, so
+    # K coef = log m and K V K' its delta-method variance; exp gives m and the SE of m. df from the first predictor.
+    rg1 <- list(grid = pltdf, W = diag(nrow(pltdf)))
+    ex <- pm_model_info(model, data, exclude)$gam_exclude   # (the smooths the curves leave out)
+    o <- pm_ziplss_overall(model, rg1, seq_len(nrow(pltdf)), mp$vcov, exclude = if (length(ex)) ex)
+    Jl <- o$J / o$m
+    b <- mp$coef
+    nm <- c(names(b), "(log m - offset)")
+    KK <- cbind(Jl, log(o$m) - as.vector(Jl %*% b))
+    colnames(KK) <- nm
+    mp$coef <- stats::setNames(c(b, 1), nm)
+    mp$vcov <- rbind(cbind(mp$vcov, 0), 0)
+    dimnames(mp$vcov) <- list(nm, nm)
+    mp$estimable <- rep(TRUE, length(nm))
+    df0 <- inf$df
+    inf$df <- function(L, terms) df0(as.matrix(L)[, seq_along(b), drop = FALSE], terms)   # (gam: residual df)
+    inf$mp <- mp
+    if (is.null(trans)) trans <- exp
+  } else if (mean_type == "overall") {
     # the curves of overall means (1 - pi) mu, as log m (R/zero-inflation.R);
     # df from the count model's columns
     bz <- glmmTMB::fixef(model)$zi
@@ -254,6 +288,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   # the difference between two levels along the covariate, with its own band
   if (!is.null(contr)) {
     if (pm_is_bayes(model)) {                     # (the draws, R/bayes.R)
+      pm_bayes_cat_refuse(model, "covariatemeans()")
       return(pm_bayes_curve_diff(contr, pm_K_cols(KK, mp), pltdf, vars, covariate, modelterm, model, level, trans,
                                  match.arg(contr_scale), match.arg(band), bias_adjust, sigma, plot_data, pargs, draw))
     }
@@ -294,6 +329,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   # We'll work only with the non-NA elements of bhat
   KK <- pm_K_cols(KK, mp)
   if (pm_is_bayes(model)) {                       # (the draws, R/bayes.R)
+    pm_bayes_cat_refuse(model, "covariatemeans()")
     mdf <- if (!is.null(data)) data else pm_data(model)
     return(pm_bayes_curves(model, KK, pltdf, est, vars, covariate, modelterm, level, trans, bias_adjust, sigma, mdf,
                            plot_data, pargs, draw))
@@ -529,7 +565,7 @@ pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude
                     call. = FALSE)
     return(list(h = NULL, d = NULL, kind = "none", link_scale = FALSE, adjusted = FALSE))
   }
-  link_name <- if (link_scale) tryCatch(stats::family(model)$link, error = function(e) NA_character_) else NA_character_
+  link_name <- if (link_scale) { f <- pm_means_family(model); if (is.list(f)) f$link else NA_character_ } else NA_character_
   kind <- if (identical(trans, exp) || identical(link_name, "log")) "ratio" else
     if (identical(trans, stats::plogis) || identical(link_name, "logit")) "odds.ratio" else "none"
   bf <- pm_back_funs(trans, trans, model, link_scale)
@@ -652,11 +688,12 @@ pm_diff_plot <- function(res, covariate, levs, modelterm, level, band, contr_sca
   plt <- ggplot2::ggplot(pd, ggplot2::aes(x = .data$x, y = .data$y)) +
     ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lo, ymax = .data$hi), fill = style$diff_band, alpha = style$alpha,
                          colour = NA) +
-    ggplot2::geom_hline(yintercept = ref, linetype = 2, colour = style$ref) +
+    ggplot2::geom_hline(yintercept = ref, linetype = pm_style_defaults$ref_linetype, colour = style$ref,
+                        linewidth = pm_style_defaults$ref_linewidth) +
     ggplot2::geom_line(colour = style$diff_line, linewidth = style$linewidth) +
     ggplot2::labs(title = paste0(pm_wrap_title(mtitle, 11), "\n"), x = covariate, y = ylab,
                   subtitle = if (length(sub)) pm_wrap_title(paste(sub, collapse = "; "), 11, rel = 1)) +
-    ggplot2::theme_bw()
+    pm_theme()
   if (ref == 1) plt <- plt + ggplot2::scale_y_log10()            # ratios: a log axis
   # marks under the curve where the band leaves out the reference (on the
   # model scale for response-scale plots)

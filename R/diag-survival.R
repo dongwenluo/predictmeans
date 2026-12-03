@@ -48,15 +48,16 @@ pm_surv_coxsnell <- function(model) {
 pm_residplot_survival <- function(model, plot = TRUE, id = 3) {
   d <- pm_surv_resid(model)
   nlab <- pm_id_count(id)
+  sty <- pm_style_defaults
   lab <- d[order(abs(d$resid), decreasing = TRUE)[seq_len(min(nlab, nrow(d)))], , drop = FALSE]
   p1 <- ggplot2::ggplot(d, ggplot2::aes(x = .data$lp, y = .data$resid)) +
-    ggplot2::geom_hline(yintercept = 0, linetype = 2, colour = "grey40") +
-    ggplot2::geom_point(shape = 1, alpha = if (nrow(d) > 200) max(0.15, 20 / sqrt(nrow(d)) / 10) else 0.8) +
-    ggplot2::geom_smooth(method = "loess", formula = y ~ x, se = FALSE, colour = "red", linewidth = 0.7) +
+    ggplot2::geom_hline(yintercept = 0, linetype = 2, colour = sty$guide) +
+    ggplot2::geom_point(shape = 1, colour = sty$line, alpha = pm_point_alpha(nrow(d), sty)) +
+    ggplot2::geom_smooth(method = "loess", formula = y ~ x, se = FALSE, colour = sty$trend, linewidth = 0.7) +
     ggplot2::geom_text(data = lab, ggplot2::aes(label = .data$label), size = 3, vjust = -0.6) +
     ggplot2::labs(x = "Linear predictor", y = "Deviance residuals",
                   title = "Residuals against the linear predictor") +
-    ggplot2::theme_bw()
+    pm_theme()
   p2 <- if (inherits(model, "coxph")) {
     z <- pm_surv_zph(model, terms = FALSE)
     if (is.null(z)) {
@@ -64,23 +65,23 @@ pm_residplot_survival <- function(model, plot = TRUE, id = 3) {
     } else {
       zd <- do.call(rbind, lapply(colnames(z$y), function(k) data.frame(term = k, time = z$x, y = z$y[, k])))
       ggplot2::ggplot(zd, ggplot2::aes(x = .data$time, y = .data$y)) +
-        ggplot2::geom_hline(yintercept = 0, linetype = 2, colour = "grey40") +
-        ggplot2::geom_point(shape = 1, alpha = 0.4) +
-        ggplot2::geom_smooth(method = "loess", formula = y ~ x, colour = "red", linewidth = 0.7) +
+        ggplot2::geom_hline(yintercept = 0, linetype = 2, colour = sty$guide) +
+        ggplot2::geom_point(shape = 1, colour = sty$line, alpha = pm_point_alpha(nrow(zd), sty)) +
+        ggplot2::geom_smooth(method = "loess", formula = y ~ x, colour = sty$trend, linewidth = 0.7) +
         ggplot2::facet_wrap(~ term, scales = "free_y") +
         ggplot2::labs(x = paste0("Time (", z$transform, " scale)"), y = "Scaled Schoenfeld residual (beta(t))",
                       title = "Proportional hazards (cox.zph)",
                       caption = "A flat line: the hazard ratio is constant in time") +
-        ggplot2::theme_bw()
+        pm_theme()
     }
   } else if (!is.null(cs <- pm_surv_coxsnell(model))) {
     ggplot2::ggplot(cs, ggplot2::aes(x = .data$r, y = .data$cumhaz)) +
-      ggplot2::geom_abline(intercept = 0, slope = 1, linetype = 2, colour = "grey40") +
-      ggplot2::geom_step(colour = "red", linewidth = 0.7) +
+      ggplot2::geom_abline(intercept = 0, slope = 1, linetype = 2, colour = sty$guide) +
+      ggplot2::geom_step(colour = sty$line, linewidth = 0.8) +
       ggplot2::labs(x = "Cox-Snell residual", y = "Cumulative hazard of the residuals",
                     title = paste0("Distribution (", model$dist, "): Cox-Snell plot"),
                     caption = "The curve follows the line when the distribution fits") +
-      ggplot2::theme_bw()
+      pm_theme()
   }
   plots <- Filter(Negate(is.null), list(p1, p2))
   if (plot) pm_print_grid(plots)

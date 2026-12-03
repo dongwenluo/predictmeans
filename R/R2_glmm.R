@@ -219,6 +219,7 @@ R2_model <- function(model, method = c("piepho", "nakagawa"), over_disp = FALSE)
     if (!missing(method) && !identical(match.arg(method), "nakagawa")) {
       stop("A Bayesian fit has R2_model(method = \"nakagawa\"), computed for each posterior draw.", call. = FALSE)
     }
+    pm_bayes_cat_refuse(model, "R2_model()")
     return(pm_bayes_r2(pm_bayes_wrap(model)))
   }
   method <- match.arg(method)

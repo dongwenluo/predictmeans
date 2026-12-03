@@ -177,6 +177,7 @@ varcomp <- function(model, ci = TRUE, conf_level = 0.95, ci_method = c("Satterth
   if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: the draws, R/bayes.R)
     if (isTRUE(test)) stop("Tests of variance components do not apply to a Bayesian fit; its posterior is summarised.",
                            call. = FALSE)
+    pm_bayes_cat_refuse(model, "varcomp()")
     return(pm_bayes_varcomp(pm_bayes_wrap(model), ci, conf_level))
   }
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)

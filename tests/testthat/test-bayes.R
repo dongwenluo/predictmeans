@@ -456,6 +456,23 @@ test_that("cumulative (ordinal): latent means, class probabilities and the mean 
                tolerance = 1e-10)
 })
 
+test_that("cumulative with an empty cell: probabilities average the observed cells = posterior_epred()", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  # wine without warm:yes; the interaction coefficient is not identified (large Rhat) and unused by the means
+  co <- readRDS(test_path("_data", "brms-cumulative-empty.rds"))
+  expect_warning(r <- predictmeans(co, "temp", mean_type = "prob"), "No data for temp:contact warm:yes")
+  lv <- function(v, x) factor(x, levels = levels(co$data[[v]]))
+  nd <- data.frame(temp = lv("temp", c("cold", "cold", "warm")), contact = lv("contact", c("no", "yes", "no")))
+  E <- brms::posterior_epred(co, newdata = nd, re_formula = NA)
+  P <- list(cold = (E[, 1, ] + E[, 2, ]) / 2, warm = E[, 3, ])                  # (warm: its one observed cell)
+  ref <- t(sapply(P, function(p) apply(p, 2, stats::median)))
+  expect_equal(r$probs$estimate, ref[cbind(as.character(r$probs$temp), as.integer(r$probs$class))], tolerance = 1e-10)
+  m <- q(predictmeans(co, "temp", mean_type = "mean_class"))$probs
+  expect_equal(m$estimate, unname(sapply(P, function(p) stats::median(p %*% 1:5)))[match(m$temp, names(P))],
+               tolerance = 1e-10)
+})
+
 test_that("cox(): hazard ratios per draw, close to coxph(); no survival curves", {
   skip_on_cran()
   skip_if_not_installed("brms")
@@ -713,4 +730,242 @@ test_that("Bayesian survival quantities agree with SAS LIFEREG, PHREG and MCMC (
   expect_equal(s$medians$median, v("mcmc", paste0("med_", 0:2)), tolerance = 0.05)
   sm <- q(survmeans(wi, "ecog", at = list(sex = "2"), times = 200, marginal = TRUE))
   expect_equal(sm$curves$surv, v("mcmc", paste0("m200_", 0:2)), tolerance = 0.05)
+})
+
+test_that("SAS same draws: predictmeans' survival formulas on SAS's draws reproduce SAS's own summaries", {
+  skip_on_cran()
+  # dev/sas/survival-bayes.sas, run by the maintainer 2026-12-02: PROC MCMC Weibull with a random institution effect
+  # (draws b0..b4, sigma, sd_inst) and its DATA-step summaries (PROC UNIVARIATE, PCTLDEF=5 = quantile type 2);
+  # PROC PHREG BAYES draws. SAS: log T = b0 + x'b + sigma W; brms (predictmeans): log mean time
+  # E = b0 + lgamma(1 + sigma) + x'b, shape k = 1 / sigma.
+  mc <- utils::read.csv(test_path("_data", "sas", "bayes-mcmc-draws.csv.gz"))
+  ph <- utils::read.csv(test_path("_data", "sas", "bayes-phreg-draws.csv.gz"))
+  sm <- utils::read.csv(test_path("_data", "sas", "bayes-mcmc-summaries.csv"))
+  q2 <- function(x) stats::quantile(x, c(0.025, 0.5, 0.975), type = 2, names = FALSE)
+  lung <- survival::lung
+  ab <- mean(lung$age[!is.na(lung$ph.ecog) & lung$ph.ecog < 3])
+  k <- 1 / mc$sigma
+  E <- sapply(0:2, function(j) mc$b0 + lgamma(1 + mc$sigma) + mc$b1 * (j == 1) + mc$b2 * (j == 2) + mc$b3 +
+                mc$b4 * ab)
+  pm <- list(tr1 = exp(E[, 2] - E[, 1]), tr2 = exp(E[, 3] - E[, 1]), sd_inst = mc$sd_inst)
+  for (j in 0:2) {
+    pm[[paste0("s200_", j)]] <- pm_bayes_surv_s("weibull", log(200), E[, j + 1], k)
+    pm[[paste0("s400_", j)]] <- pm_bayes_surv_s("weibull", log(400), E[, j + 1], k)
+    pm[[paste0("med_", j)]] <- exp(E[, j + 1]) / gamma(1 + 1 / k) * log(2)^(1 / k)
+    h <- structure(function(x, idx) pm_bayes_surv_s("weibull", log(200), x, k[idx]), cells = TRUE)
+    pm[[paste0("m200_", j)]] <- as.numeric(pm_bayes_popmean(h, matrix(E[, j + 1]), mc$sd_inst^2))
+  }
+  # hazard ratios exp(-k d) per draw, as pm_bayes_hr()
+  pm$hr1 <- exp(-k * (E[, 2] - E[, 1]))
+  pm$hr2 <- exp(-k * (E[, 3] - E[, 1]))
+  res <- t(vapply(sm$quantity, function(q) q2(pm[[q]]), numeric(3)))
+  # SAS's CSV keeps 10 significant digits; the draws 4-6 (rounded by OUTPOST): 1e-3 relative (sd_inst, read as is: 3e-3)
+  expect_equal(unname(res), unname(as.matrix(sm[, c("p_2_5", "p_50", "p_97_5")])), tolerance = 3e-3)
+  # PHREG hazard ratios (HAZARDRATIO statement, printed to 4 decimals): 0 vs 1, 0 vs 2, 1 vs 2
+  ref <- utils::read.csv(test_path("_data", "sas", "survival-bayes-results.csv"))
+  ref <- ref[ref$run == "phreg", ]
+  d <- list(hr_0_vs_1 = exp(-ph$ecog1), hr_0_vs_2 = exp(-ph$ecog2), hr_1_vs_2 = exp(ph$ecog1 - ph$ecog2))
+  got <- vapply(seq_len(nrow(ref)), function(i) {
+    q2(d[[ref$quantity[i]]])[match(ref$statistic[i], c("low", "median", "high"))]
+  }, 0)
+  expect_equal(got, ref$value, tolerance = 1e-3)
+})
+
+test_that("brms categorical(): class probabilities = posterior_epred() averaged over the cells; pairs within class", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  # MASS::housing, Sat unordered (dev/bayes/make-test-fits.R, block F1)
+  ca <- readRDS(test_path("_data", "brms-categorical.rds"))
+  r <- predictmeans(ca, "Infl", pairwise = TRUE)
+  nd <- expand.grid(Infl = levels(ca$data$Infl), Cont = levels(ca$data$Cont))
+  E <- brms::posterior_epred(ca, newdata = nd)                         # S x rows x classes
+  P <- sapply(levels(ca$data$Infl), function(l) apply(E[, nd$Infl == l, , drop = FALSE], c(1, 3), mean),
+              simplify = "array")                                       # S x classes x Infl
+  expect_equal(r$means$response, as.vector(apply(P, c(3, 2), stats::median)), tolerance = 1e-10)
+  expect_equal(levels(r$means$Sat), c("Low", "Medium", "High"))
+  # pairs within a class: log odds ratios of the class
+  lo <- stats::qlogis(P[, "Low", "Low"]) - stats::qlogis(P[, "Low", "Medium"])
+  expect_equal(r$pairs$estimate[1], stats::median(lo), tolerance = 1e-10)
+  expect_true(all(c("by", "odds.ratio") %in% names(r$pairs)))
+  # prob_diff and link
+  d <- predictmeans(ca, "Infl", mean_type = "prob_diff", pairwise = TRUE)
+  expect_equal(d$means$estimate, r$means$response, tolerance = 1e-12)
+  expect_equal(d$pairs$estimate[1], stats::median(P[, "Low", "Low"] - P[, "Low", "Medium"]), tolerance = 1e-10)
+  l <- predictmeans(ca, "Infl", mean_type = "link")
+  A <- as.matrix(ca, variable = c("b_muMedium_Intercept", "b_muMedium_ContHigh"))
+  expect_equal(l$means$estimate[1], stats::median(A[, 1] + A[, 2] / 2), tolerance = 1e-10)
+  # flat priors: close to nnet::multinom of the same model (Monte Carlo error)
+  skip_if_not_installed("nnet")
+  data(housing, package = "MASS", envir = environment())
+  hs <- transform(housing, Sat = factor(Sat, ordered = FALSE))
+  m <- nnet::multinom(Sat ~ Infl + Cont, weights = Freq, data = hs, trace = FALSE)
+  expect_equal(r$means$response, predictmeans(m, "Infl")$means$response, tolerance = 0.01)
+  expect_error(predictmeans(ca, "Infl", mean_type = "mean_class"), "does not apply to a brms categorical")
+})
+
+test_that("MCMCglmm us() and idh() random structures: varcomp() and the variance at a row z' Sigma z", {
+  skip_on_cran()
+  skip_if_not_installed("MCMCglmm")
+  d <- lme4::sleepstudy
+  pr <- list(G = list(G1 = list(V = diag(2), nu = 2)), R = list(V = 1, nu = 0.002))
+  set.seed(4411)
+  fit <- function(r) {
+    m <- q(MCMCglmm::MCMCglmm(Reaction ~ Days, random = r, data = d, prior = pr, verbose = FALSE, nitt = 6000,
+                              burnin = 1000, thin = 5))
+    m$data <- d
+    m
+  }
+  mu <- fit(~ us(1 + Days):Subject)
+  mi <- fit(~ idh(1 + Days):Subject)
+  V <- mu$VCV
+  vu <- predictmeans::varcomp(mu)
+  expect_equal(rownames(vu), c("Subject.(Intercept)", "Subject.Days.(Intercept)", "Subject.Days", "residual"))
+  expect_equal(vu[1:3, "vcov"], c(stats::median(V[, "(Intercept):(Intercept).Subject"]),
+                                  stats::median(V[, "(Intercept):Days.Subject"]),
+                                  stats::median(V[, "Days:Days.Subject"])), tolerance = 1e-12, ignore_attr = TRUE)
+  expect_equal(rownames(predictmeans::varcomp(mi)), c("Subject.(Intercept)", "Subject.Days", "residual"))
+  K <- cbind("(Intercept)" = 1, Days = c(0, 4.5, 9))
+  zv <- pm_bayes_zvar(pm_bayes_wrap(mu), K)
+  hand <- sapply(K[, 2], function(x) V[, "(Intercept):(Intercept).Subject"] + 2 * x * V[, "(Intercept):Days.Subject"] +
+                   x^2 * V[, "Days:Days.Subject"])
+  expect_equal(zv, unname(hand), tolerance = 1e-12, ignore_attr = TRUE)
+  expect_s3_class(R2_model(mu), "pm_bayes_r2")
+  # outside reference: lme4 of the same model (weak priors; a posterior median of a variance is skewed: 35%)
+  lv <- as.data.frame(lme4::VarCorr(lme4::lmer(Reaction ~ Days + (Days | Subject), d)))
+  expect_equal(vu["Subject.Days", "vcov"], lv$vcov[2], tolerance = 0.35)
+  expect_error(predictmeans::varcomp(fit(~ corg(1 + Days):Subject)), "this fit uses corg()", fixed = TRUE)
+})
+
+test_that("MCMCglmm ordinal: class probabilities on the latent sd sqrt(1 + units) (= predict.MCMCglmm's formula)", {
+  skip_on_cran()
+  skip_if_not_installed("MCMCglmm")
+  data(wine, package = "ordinal", envir = environment())
+  pr <- list(R = list(V = 1, fix = 1), G = list(G1 = list(V = 1, nu = 0.002)))
+  set.seed(4411)
+  m <- q(MCMCglmm::MCMCglmm(rating ~ temp * contact, random = ~ judge, family = "ordinal", data = wine, prior = pr,
+                            verbose = FALSE, nitt = 8000, burnin = 2000, thin = 6))
+  m$data <- wine
+  r <- q(predictmeans(m, "temp:contact", mean_type = "prob"))
+  rp <- q(predictmeans(m, "temp:contact", mean_type = "mean_class", bias_adjust = TRUE))
+  i <- match(paste(r$means$temp, r$means$contact), paste(wine$temp, wine$contact))
+  X <- stats::model.matrix(~ temp * contact, wine)[i, ]
+  eta <- m$Sol[, 1:4] %*% t(X)
+  cp <- cbind(-Inf, 0, m$CP, Inf)
+  pcl <- function(s) lapply(1:5, function(k) stats::pnorm(cp[, k + 1] - eta, sd = s) - stats::pnorm(cp[, k] - eta, sd = s))
+  Pt <- pcl(sqrt(1 + m$VCV[, "units"]))                                 # (a typical judge)
+  ref <- unlist(lapply(seq_len(4), function(j) vapply(Pt, function(p) stats::median(p[, j]), 0)))
+  expect_equal(r$probs$estimate, ref, tolerance = 1e-10)
+  Pp <- pcl(sqrt(1 + rowSums(m$VCV)))                                   # (averaged over judges: predict(marginal = ))
+  E <- Reduce(`+`, Map(`*`, Pp, 1:5))
+  expect_equal(rp$probs$estimate, apply(E, 2, stats::median), tolerance = 1e-6, ignore_attr = TRUE)
+  expect_match(r$settings$scale, "sqrt(1 + units)", fixed = TRUE)
+  # outside references: predict.MCMCglmm(type = "response", marginal = ~ judge) (the mean class scored 0, ..., K - 1,
+  # averaged over judges) and the latent difference on the probit scale against ordinal::clm(link = "probit")
+  mp <- q(MCMCglmm::MCMCglmm(rating ~ temp * contact, random = ~ judge, family = "ordinal", data = wine, prior = pr,
+                             verbose = FALSE, nitt = 8000, burnin = 2000, thin = 6, pr = TRUE))
+  pe <- stats::predict(mp, type = "response", marginal = ~ judge)
+  cp <- cbind(-Inf, 0, mp$CP, Inf)
+  eta <- mp$Sol[, 1:4] %*% t(X)
+  s <- sqrt(1 + rowSums(mp$VCV))
+  Em <- Reduce(`+`, lapply(1:5, function(k) {
+    (k - 1) * (stats::pnorm(cp[, k + 1] - eta, sd = s) - stats::pnorm(cp[, k] - eta, sd = s))
+  }))
+  expect_equal(unname(colMeans(Em)), unname(pe[i, 1]), tolerance = 1e-10)
+  set.seed(4411)
+  m0 <- q(MCMCglmm::MCMCglmm(rating ~ temp + contact, family = "ordinal", data = wine,
+                             prior = list(R = list(V = 1, fix = 1)), verbose = FALSE, nitt = 13000, burnin = 3000,
+                             thin = 10))
+  m0$data <- wine
+  d0 <- q(predictmeans(m0, "temp", pairwise = TRUE))$pairs$estimate
+  dc <- stats::coef(ordinal::clm(rating ~ temp + contact, data = wine, link = "probit"))[["tempwarm"]]
+  expect_equal(abs(d0), dc, tolerance = 0.1)
+  # 'units' not fixed: the latent scale is not identified
+  mu0 <- q(MCMCglmm::MCMCglmm(rating ~ temp, family = "ordinal", data = wine, verbose = FALSE, nitt = 1500,
+                              burnin = 500))
+  mu0$data <- wine
+  expect_error(q(predictmeans(mu0, "temp")), "not fixed")
+})
+
+test_that("brms categorical(): front ends other than predictmeans() stop (one probability per class)", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  ca <- readRDS(test_path("_data", "brms-categorical.rds"))
+  expect_error(contrastmeans(ca, "Infl", ctrmatrix = rbind(c(1, -1, 0))), "not available for brms categorical")
+  expect_error(pm_joint(ca, "Infl"), "not available for brms categorical")
+})
+
+test_that("brms categorical() with random effects: typical cluster = posterior_epred(re_formula = NA); bias_adjust", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  # simulated, 3 classes, (1 | g) on each class predictor (dev/bayes/make-test-fits.R, block F1 follow-up)
+  cr <- readRDS(test_path("_data", "brms-categorical-re.rds"))
+  nd <- expand.grid(A = levels(cr$data$A), B = levels(cr$data$B))
+  avg <- function(E, A) sapply(levels(nd$A), function(l) apply(E[, A == l, , drop = FALSE], c(1, 3), mean),
+                               simplify = "array")
+  r0 <- predictmeans(cr, "A")
+  E0 <- brms::posterior_epred(cr, newdata = nd, re_formula = NA)
+  expect_equal(r0$means$response, as.vector(apply(avg(E0, nd$A), c(3, 2), stats::median)), tolerance = 1e-10)
+  expect_match(r0$settings$scale, "random effects at zero")
+  # population of clusters: per draw, the quadrature against the mean over a fixed draw of 0 random effects done by
+  # hand for one draw and cell (integrate() over the two independent random intercepts)
+  r1 <- predictmeans(cr, "A", bias_adjust = TRUE)
+  expect_match(r1$settings$scale, "random effects of each draw")
+  w <- pm_bayes_wrap(cr)
+  sdv <- as.matrix(cr, variable = c("sd_g__muc2_Intercept", "sd_g__muc3_Intercept"))
+  X <- cbind(1, 0, 0, 0)                                             # (a1, b1)
+  e2 <- drop(w$cat$draws[[1]][1, ] %*% X[1, ])
+  e3 <- drop(w$cat$draws[[2]][1, ] %*% X[1, ])
+  f1 <- function(u2) vapply(u2, function(a) stats::integrate(function(u3) {
+    1 / (1 + exp(e2 + a) + exp(e3 + u3)) * stats::dnorm(u3, 0, sdv[1, 2])
+  }, -Inf, Inf, rel.tol = 1e-10)$value, 0) * stats::dnorm(u2, 0, sdv[1, 1])
+  p1 <- stats::integrate(f1, -Inf, Inf, rel.tol = 1e-10)$value
+  Xg <- matrix(c(1, 0, 0, 0), 1, dimnames = list(NULL, colnames(w$cat$draws[[1]])))
+  pp <- pm_bayes_cat_popprob(w, lapply(w$cat$draws, function(d) d[1, , drop = FALSE] %*% t(Xg)), Xg, rows = 1)
+  expect_equal(pp[[1]][1, 1], p1, tolerance = 1e-8)
+  # flat-ish priors: close to brms' simulation of new groups (Monte Carlo error of 400 groups)
+  set.seed(1)
+  G <- 400
+  ndg <- nd[rep(seq_len(nrow(nd)), G), ]
+  ndg$g <- factor(rep(paste0("new", 1:G), each = nrow(nd)))
+  E1 <- brms::posterior_epred(cr, newdata = ndg, allow_new_levels = TRUE, sample_new_levels = "gaussian")
+  expect_equal(r1$means$response, as.vector(apply(avg(E1, ndg$A), c(3, 2), stats::median)), tolerance = 0.01)
+  expect_error(predictmeans(cr, "A", mean_type = "link", bias_adjust = TRUE), "applies to the class probabilities")
+})
+
+test_that("brms mixture(): overall mean = posterior_epred(); component means only for ordered components", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  # two gaussian components, y ~ A in both (dev/bayes/make-test-fits.R, block F5); simulated means 1 + (0, .5, -.5)
+  # and 6 + (0, 1.5, 3), proportions .65 / .35
+  mx <- readRDS(test_path("_data", "brms-mixture.rds"))
+  r <- predictmeans(mx, "A", pairwise = TRUE)
+  E <- brms::posterior_epred(mx, newdata = data.frame(A = levels(mx$data$A)))
+  expect_equal(r$means$estimate, apply(E, 2, stats::median), tolerance = 1e-10, ignore_attr = TRUE)
+  expect_equal(r$pairs$estimate[1], stats::median(E[, 1] - E[, 2]), tolerance = 1e-10)
+  expect_match(r$settings$scale, "overall mean of the mixture")
+  rc <- predictmeans(mx, "A", mean_type = "conditional")
+  A <- as.matrix(mx, variable = c("b_mu1_Intercept", "b_mu2_Intercept"))
+  expect_equal(rc$means$estimate[c(1, 4)], apply(A, 2, stats::median), tolerance = 1e-10, ignore_attr = TRUE)
+  expect_equal(rc$means$estimate, c(1, 1.5, 0.5, 6, 7.5, 9), tolerance = 0.1)        # (the simulated truth)
+  # every cell of each component against posterior_epred(dpar = "mu1" / "mu2")
+  nd <- data.frame(A = levels(mx$data$A))
+  Em <- cbind(brms::posterior_epred(mx, newdata = nd, dpar = "mu1"), brms::posterior_epred(mx, newdata = nd, dpar = "mu2"))
+  expect_equal(rc$means$estimate, apply(Em, 2, stats::median), tolerance = 1e-10, ignore_attr = TRUE)
+  # with a random intercept in both components: a typical cluster = posterior_epred(re_formula = NA)
+  mr <- readRDS(test_path("_data", "brms-mixture-re.rds"))
+  rr <- predictmeans(mr, "A")
+  Er <- brms::posterior_epred(mr, newdata = nd, re_formula = NA)
+  expect_equal(rr$means$estimate, apply(Er, 2, stats::median), tolerance = 1e-10, ignore_attr = TRUE)
+  expect_match(rr$settings$scale, "random effects at zero")
+  # other functions stop clearly
+  for (fn in list(function() R2_model(mx), function() predictmeans::varcomp(mx), function() pm_check(mx),
+                  function() residplot(mx))) {
+    expect_error(fn(), "not available for brms mixture")
+  }
+  # unordered components: the component means are not identified
+  w <- pm_bayes_wrap(mx)
+  w$cat$mixture$ordered <- FALSE
+  expect_error(pm_bayes_mix_means(list(model = w, mean_type = "conditional", mean_type_default = FALSE), list()),
+               "not ordered")
+  expect_error(contrastmeans(mx, "A", ctrmatrix = rbind(c(1, -1, 0))), "not available for brms mixture")
 })

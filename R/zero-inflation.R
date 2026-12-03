@@ -51,7 +51,10 @@ pm_zi_overall_est <- function(opt, est) {
   K0 <- est$K
   KK <- est$KK
   rows <- match(rownames(K0), rownames(KK))
-  o <- pm_zi_overall(opt$model, est$ctr.matrix$refgrid, rows)
+  o <- if (pm_is_ziplss(opt$model)) {
+    ex <- pm_model_info(opt$model, opt$data, opt$exclude)$gam_exclude   # (the smooths the means leave out)
+    pm_ziplss_overall(opt$model, est$ctr.matrix$refgrid, rows, est$mp$vcov, exclude = if (length(ex)) ex)
+  } else pm_zi_overall(opt$model, est$ctr.matrix$refgrid, rows)
   nm <- rownames(K0)
   Jl <- o$J / o$m
   C <- Jl %*% o$V %*% t(Jl)
@@ -135,9 +138,13 @@ pm_zi_augment <- function(K, b, Kz, bz, V) {
 ## The checks of mean_type = "overall" (one place): returns the type to use.
 pm_zi_check <- function(model, mean_type, deriv = 0) {
   if (!identical(mean_type, "overall")) return("conditional")
+  if (pm_is_ziplss(model)) {
+    if (deriv > 0) stop("mean_type = \"overall\" is for the curves, not their derivatives.", call. = FALSE)
+    return("overall")
+  }
   if (is.null(pm_zi_component(model))) {
-    message("mean_type = \"overall\" applies to glmmTMB models with zero inflation; this model has none, so the ",
-            "means are the usual ones.")
+    message("mean_type = \"overall\" applies to glmmTMB models with zero inflation and mgcv ziplss fits; this model ",
+            "has none, so the means are the usual ones.")
     return("conditional")
   }
   m <- pm_fit(model)
@@ -158,3 +165,34 @@ pm_zi_message <- function(model, mean_type) {
     "The model has zero inflation: the curves are of the overall means (1 - pi) mu (mean_type = \"overall\")." else
     paste(attr(zi, "note"), "mean_type = \"overall\" gives the overall means."))
 }
+
+## Overall means of an mgcv ziplss fit (a hurdle Poisson): the first linear predictor gamma = log lambda (the
+## Poisson parameter of the counts given presence), the second eta = cloglog of the probability of presence,
+## p = 1 - exp(-exp(eta)); mean of the response p lambda / (1 - exp(-lambda)) (mgcv's predict(type = "response")).
+## Per cell of the grid, averaged with the weights of the means (as pm_zi_overall()); the gradient with respect to
+## both predictors' coefficients; V the covariance of all coefficients in use (mp$vcov). Returns list(m, J, V).
+pm_ziplss_overall <- function(model, rg, rows, V, exclude = NULL) {
+  X <- mgcv::predict.gam(model, newdata = rg$grid, type = "lpmatrix", exclude = exclude)
+  lpi <- attr(X, "lpi")
+  X <- as.matrix(X)
+  b <- stats::coef(model)
+  X1 <- X[, lpi[[1]], drop = FALSE]
+  X2 <- X[, lpi[[2]], drop = FALSE]
+  g <- as.vector(X1 %*% b[lpi[[1]]])
+  e <- as.vector(X2 %*% b[lpi[[2]]])
+  lam <- exp(g)
+  p <- -expm1(-exp(e))
+  q <- -expm1(-lam)                                  # 1 - exp(-lambda)
+  mu <- lam/q                                        # mean of the zero-truncated Poisson
+  # d mu / d gamma = lambda (q - lambda exp(-lambda)) / q^2; d p / d eta = exp(eta - exp(eta))
+  dmu <- lam*(q - lam*exp(-lam))/q^2
+  dp <- exp(e - exp(e))
+  W <- as.matrix(rg$W[rows, , drop = FALSE])
+  J <- matrix(0, nrow(W), length(b))
+  J[, lpi[[1]]] <- W %*% ((p*dmu) * X1)
+  J[, lpi[[2]]] <- W %*% ((mu*dp) * X2)
+  list(m = as.vector(W %*% (p*mu)), J = J, V = V)
+}
+
+## Is this an mgcv ziplss fit (overall means by pm_ziplss_overall())?
+pm_is_ziplss <- function(model) inherits(model, "gam") && identical(model$family$family, "ziplss")

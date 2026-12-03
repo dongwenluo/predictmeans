@@ -9,7 +9,9 @@
 #' \code{\link{predictmeans}} handles. Survival fits (\code{coxph}, \code{survreg}) are checked for what applies to them: outlying deviance
 #' residuals, proportional hazards (\code{survival::cox.zph()}, per term and global) for Cox models, and the
 #' Cox-Snell plot of \code{\link{residplot}} for the distribution of \code{survreg}; not normality or equal spread.
-#' @usage pm_check(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL)
+#' @usage
+#' pm_check(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL,
+#'          data = NULL)
 #' @param model A fitted model, as for \code{\link{residplot}}.
 #' @param plot \code{TRUE}: also draw the diagnostic plots of \code{\link{residplot}}.
 #' @param row,col,coords,by,data The layout of the plots, as in \code{\link{residvariogram}}: when given, a row checks
@@ -101,7 +103,10 @@ pm_id_count <- function(id) if (isTRUE(id)) 3L else if (isFALSE(id) || is.null(i
 
 #' @export
 pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL) {
-  if (inherits(model, pm_bayes_classes)) return(pm_bayes_check(pm_bayes_wrap(model), plot))   # (R/bayes.R)
+  if (inherits(model, pm_bayes_classes)) {
+    pm_bayes_cat_refuse(model, "pm_check()")
+    return(pm_bayes_check(pm_bayes_wrap(model), plot))   # (R/bayes.R)
+  }
   # the spatial check needs the data of the call's model (a semireg fit keeps them)
   vario <- if (!is.null(row) || !is.null(col) || !is.null(coords)) {
     residvariogram(model, row = row, col = col, coords = coords, by = by, data = data, plot = FALSE)

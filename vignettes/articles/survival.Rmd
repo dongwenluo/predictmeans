@@ -207,6 +207,8 @@ codes right censoring the other way round from `Surv()` (1 = censored), and comp
 
 ```{r, results = "hide"}
 library(brms)
+# cmdstanr compiles where rstan's toolchain does not (e.g. Windows); brms uses rstan otherwise
+if (requireNamespace("cmdstanr", quietly = TRUE)) options(brms.backend = "cmdstanr")
 lung2$censored <- as.integer(lung2$status == 1)
 bw <- brm(time | cens(censored) ~ ecog + sex + age + (1 | inst), data = lung2, family = weibull(),
           chains = 2, iter = 2000, refresh = 0, seed = 1)
@@ -223,8 +225,8 @@ pb$pairs[1:3, c("level1", "level2", "time.ratio", "hazard.ratio", "hazard.ratio.
 varcomp(bw)
 ```
 
-The chains have converged (largest Rhat 1.008). The hazard ratios are close to the frequentist ones (0.68, 0.38,
-0.57), with the institution variance estimated at 0.013 but anywhere from about 0 to 0.10. The survival of a typical
+The chains have converged (largest Rhat 1.003). The hazard ratios are close to the frequentist ones (0.68, 0.38,
+0.57), with the institution variance estimated at 0.015 but anywhere from about 0 to 0.11. The survival of a typical
 institution and the survival of all institutions (`marginal = TRUE`, S(t) averaged over the institution effect for
 each draw) differ by only a few days here, as the institutions differ little:
 
@@ -235,9 +237,9 @@ cbind(sb$medians[, c("ecog", "median")], marginal = sbm$medians$median)
 autoplot(sbm)
 ```
 
-The article on Bayesian fits has more on these results.
+The [article on Bayesian fits](bayesian.html) covers the rest: convergence checks, R², joint regions and limits.
 
-## Checks
+## Checked against SAS
 
 The SAS program `dev/sas/survival.sas` fits the models of sections 1-5 to the same 226 patients with PROC PHREG
 and PROC LIFEREG (SAS OnDemand, 30 November 2026; output `dev/sas/survival-results-2026-11-30.pdf`).
@@ -265,7 +267,7 @@ The survival curves and medians of `survmeans()` equal `survfit()` (Cox) and `pr
 each draw and the closed-form S(t) by hand, the marginal curves against `integrate()`, and a flat-prior Weibull fit
 against `survreg()`.
 
-## Limits
+## What is not supported
 
 - A Cox mean is relative to the data's average linear predictor; only the differences between means, the log
   hazard ratios, answer a question. Terms that give no mean (`tt()`, `pspline()`, `ridge()`, an interaction with

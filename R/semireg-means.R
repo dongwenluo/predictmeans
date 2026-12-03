@@ -8,9 +8,9 @@
 ## settings).
 pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05, adj = "none", atvar = NULL,
                              unconditional = getOption("predictmeans.semi_unconditional"), vcov_adjust = TRUE,
-                             trans = NULL, bias_adjust = FALSE, sigma = NULL) {
+                             trans = NULL, bias_adjust = FALSE, sigma = NULL, cov_reduce = mean) {
   adj <- pm_match_adj(adj)
-  g <- pm_srm_design(semireg, modelterm, covariate, unconditional)
+  g <- pm_srm_design(semireg, modelterm, covariate, unconditional, cov_reduce)
   d <- pm_srm_df(semireg, g, modelterm, vcov_adjust)
   fam <- tryCatch(stats::family(g$des$semer), error = function(e) NULL)
   # the back-transformation: one rule with covariatemeans() and semipred()
@@ -50,7 +50,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
 
 ## pm_semireg_means() step 1: the rows of the means (pm_semi_design()), their
 ## estimates and covariance; cells without data marked.
-pm_srm_design <- function(semireg, modelterm, covariate, unconditional) {
+pm_srm_design <- function(semireg, modelterm, covariate, unconditional, cov_reduce = mean) {
   mod_df <- semireg$data
   cov_names <- covV <- NULL
   if (!is.null(covariate)) {
@@ -62,7 +62,8 @@ pm_srm_design <- function(semireg, modelterm, covariate, unconditional) {
     covV <- covariate
     covV <- if (length(covV) == 1) unname(covV) else matrix(covV, nrow = 1, dimnames = list(NULL, cov_names))
   }
-  des <- pm_semi_design(semireg, modelterm, cov_names, covV, NULL, mod_df, unconditional = unconditional)
+  des <- pm_semi_design(semireg, modelterm, cov_names, covV, NULL, mod_df, unconditional = unconditional,
+                        cov_reduce = cov_reduce)
   vars <- unlist(strsplit(modelterm, ":"))
   lab <- des$pred_df[vars]
   rownames(lab) <- NULL

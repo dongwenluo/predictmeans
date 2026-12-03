@@ -1,4 +1,4 @@
-# Handover: predictmeans (state at 2026-12-01)
+# Handover: predictmeans (state at 2026-12-03)
 
 Read first: `CLAUDE.md` (the maintainer's rules and every decision already made), then this file, then
 `AGENTS.md` (how to work here, testing traps). Look up details on demand in row **O16** of
@@ -12,54 +12,155 @@ followed by hand (see "How a block is finished").
 
 ## Repository and branch
 
-- R package **predictmeans**, DESCRIPTION 2.0.0 (not yet on CRAN; see Open step 4). Maintainer: Windows 11,
+- R package **predictmeans**, DESCRIPTION 2.0.1 (2.0.0 never published; see Open step 4). Maintainer: Windows 11,
   R 4.6.2, Positron, renv (`renv.lock` includes Suggests). Cloud sessions: R 4.6.2, all Suggests installed (brms,
   rstanarm, MCMCglmm, posterior, bayestestR, splines2 too). Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE`
   (inside the repo renv would otherwise activate an empty library).
 - GitHub `dongwenluo/predictmeans`, default branch `main`. Work goes on a branch and reaches `main` by pull
   request; CI on every PR: R CMD check (Ubuntu release/devel, "as on CRAN", macOS, Windows), pkgdown, timings
   (fails above 1.5 x the base's time). Merge only when all checks are green and the maintainer says so.
-- **Working branch now: `claude/wizardly-gauss-gpqwr4`**, ahead of `main` by the commits below plus the handover commits after them (last merge: PR #63,
-  `78a5a8f`). No pull request is open for them yet; open one only when the maintainer asks.
+- **Working branch: `local-dev`** (pushed to GitHub with the splines blocks 1-10). `origin/main` is at `9f606b2` (the Bayesian
+  block, PRs #64 and #65). `local-dev` is 37 commits ahead of `origin/main`, none in a pull request yet; the
+  maintainer opens the PR:
 
   | commit | content |
   |---|---|
-  | `12aa0bb`, `c5046b2`, `3357177` | Bayesian E1-E4: joint posterior region, brms cox / cumulative / zero-inflated / hurdle, random slopes, R² reference |
-  | `8b7c2b6`, `952e305` | E6-E9: brms sratio/cratio/acat, modelled zi/hu, cox() survival curves, MCMCglmm |
-  | `ae8072f` | E5: the 15 review findings of E1-E4 |
-  | `d85e4c1` | the 12 review findings of E5-E9; SAS BAYES reference for the survival quantities |
-  | `a9e014b` | class probabilities averaged over the cells (ordinal and Bayesian; the maintainer's decision) |
+  | (next) | handover for a new conversation |
+  | `262e727` | splines housekeeping: handover, smooth vignette row and gaulss example for multi-predictor gam fits |
+  | `a62dd47` | final Rule 1 review of the splines branch: glmmTMB overall + vcov stops, lpK note, skip_on_cran |
+  | `6f94ed1` | splines block 10: ziplss overall curves; `mean_type = "lp2"`, ...; multinom/mvn first predictor |
+  | `04c48fa` | NAMESPACE: `pm_linkinv.gam` |
+  | `e821200` | splines block 9: response-scale means of twlss, gammals, ziplss (`mean_type = "overall"`) |
+  | `18d2092` | splines block 8: gam fits with several linear predictors gave wrong means (fixed) |
+  | `05ddba4` | splines block 7: gam default covariance unconditional for non-gaussian families (maintainer's decision) |
+  | `fc3402e` | splines block 6: `covariatemeans(vcov = )`; handover |
+  | `4c352d3` | splines block 5: smooth vignette, user basis with a penalty, "Which spline, where" table |
+  | `1ee0f89` | splines block 4b: `bs = "user"` with `xt$penalty`; empty-argument fix in formula walkers |
+  | `d089582` | splines block 4: semireg ts/cc/cp = gam REML; `ti()` message; df of gam means studied |
+  | `a338e10` | splines block 3: mgcv gam smooth types = `predict.gam()` (tests only) |
+  | `dfff22f` | splines blocks 1-2: semireg means use `cov_reduce`; formula spline bases = `predict()`; `pm_basis_stable_check()` |
+  | `9e7f35d` | AGENTS.md: renv autoloader off on the maintainer's machine via `~/.Renviron` |
+  | `fb58cf3` | articles updated (maintainer): tree-improvement article, `workflow.png` (both copies), smooth vignette re-knit |
+  | `4ef33a3` | handover after the plot style block |
+  | `a888a5f` | plot style block (`dev/review-plot-style.md`): one style list, bar intervals cut at 0, plot() for every autoplot() class |
+  | `615718b` | AGENTS.md: how generic R-package skills apply here |
+  | `7e8bea8` | handover at 2026-12-02 night |
+  | `d9985cf` | Rule 1 review of `a9e014b` (advice `ordinal_cell_average`, vglm vs emmeans), R CMD check NOTEs, examples |
+  | `dfa92c8` | brms ordinal probabilities with an empty cell (fixture `brms-cumulative-empty.rds`) |
+  | `88f620f` | SAS same-draws check: survival formulas on SAS's PROC MCMC / PHREG draws = SAS's summaries |
+  | `1362c96` | block F: brms categorical(), MCMCglmm us()/idh() and ordinal (`dev/review-bayes-2.md`) |
+  | `f3be0d9` | brms categorical() with random effects: `bias_adjust` by Gauss-Hermite |
+  | `23fe861` | brms mixture(): overall mean, component means only for ordered components |
+  | `d48c78e` | handover at 2026-12-02 evening |
+  | `03bab13` | docs: R2 vignette short (article R2-GLMM is the home), overview a short tour, new article `semireg-examples` |
+  | `fd334e9` | docs: predictmeans, resampling, missing-cells vignettes reordered; stale "no Bayesian fits" line fixed |
+  | `6ecf4f3` | real-data examples checked against SAS PROC MIXED KR (`test-sas-agridat.R`) |
+  | `9d85d14` | data `yates_missing`, `harvey_lsmeans`, `john_alpha` copied from agridat (MIT); no agridat dependency |
+  | `cb4ad0a` | docs: contrasts, permutation and survival examples in one home each, links elsewhere |
+  | `6a1a590` | docs: clear headings; tree-improvement headings by the book's example numbers |
+  | `f5fa708` | survival article uses cmdstanr when installed; test suite, R CMD check and site build pass |
 
-- Checks: R CMD check (NOT_CRAN=true, so the full test suite runs) Status OK on `ae8072f`, `d85e4c1` and
-  `a9e014b` (the code head; the commits after it change only the handover files); `test-bayes.R`,
-  `test-ordinal.R`, `test-categorical.R`, `test-ordinal-sas.R`, `test-model-classes.R`, `test-empty-cells.R`,
-  `test-nested.R` pass on `a9e014b`; `pkgdown::check_pkgdown()` clean.
+- Checks on `262e727` (Windows, `C:/R/win-library`, renv autoloader off): full suite 708 tests, 0 failures
+  (NOT_CRAN=true, on `a62dd47`); R CMD check 0 errors / 0 warnings / 0 notes; `pkgdown::check_pkgdown()` clean.
+  `dev/build-site.R` not run since `a888a5f` (the site builds in CI on the PR).
+- Uncommitted: only the two `workflow.png` files (see "Pending with the maintainer" below).
+- R on the maintainer's machine: `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` is set in `~/.Renviron`, so the console
+  uses `C:/R/win-library` (every Suggests installed). renv's project library holds only a partial set. The docs block
+  (`03bab13`..`f5fa708`) had no Rule 1 review, by the maintainer's decision (documentation only, except the three
+  data sets and their SAS test).
 - `AGENTS.md`, `CLAUDE.md` and `HANDOVER.md` are in the package root, excluded by `.Rbuildignore`; pkgdown
   publishes every top-level `.md`, so build the site with `dev/build-site.R`. Never add other private notes to
   the root.
 
 ## Open: next steps, in order
 
-1. **Finish the block**: R CMD check is OK on the branch head; when the maintainer says "open PR", a pull
-   request from `claude/wizardly-gauss-gpqwr4` to `main`, CI green, merge on the maintainer's word.
-2. **SAS same-draws check (E4, part a)** — waits for the maintainer: upload the CSV files of
-   `dev/sas/survival-bayes.sas` (`~/pm_sas_out/bayes_lifereg_draws.csv`, `bayes_phreg_draws.csv`,
-   `bayes_mcmc_draws.csv`, `bayes_mcmc_summaries.csv`). Then read SAS's draws through a small `pm_draws()` adapter
-   and test that predictmeans reproduces SAS's own derived quantities (time ratios, hazard ratios, S(t), medians)
-   from the same draws, to the printed digits. Part (b), SAS's fits against the brms fits, is done (below).
-   Note on percentiles: SAS's default (PCTLDEF=5) is R's `quantile(type = 2)`; predictmeans uses type 7.
-3. **Remaining Bayesian limits** (documented for users in `?pm_draws` "What is not done", and in
-   `dev/review-bayes.md` §5): MCMCglmm us()/idh() structures, several responses, ordinal (threshold) families;
-   brms categorical and mixture families; correlated mu/zi random effects (`|ID|`) with `bias_adjust`; modelled
-   shape/sigma of hurdle negbinomial/lognormal with `mean_type = "overall"`. Only on the maintainer's request.
-4. **CRAN.** The 2.0.0 resubmission fixes are on `main`; `main` has grown a lot since (ordinal and categorical
-   models, survival and Bayesian fits, heritability, variograms, ...). Decide: submit `main` as 2.0.0 (NEWS.md
-   lists it all under 2.0.0) or bump to 2.1.0. Then win-builder R-devel (`devtools::check_win_devel()`), fill
-   `cran-comments.md`, submit from the maintainer's computer.
+1. **Pull request** of `local-dev` into `main`: "open PR" when the maintainer says so; merge only on "all green,
+   merge". Windows note: on the maintainer's machine brms compiles with cmdstanr only (`CMDSTAN` in `~/.Renviron`,
+   outside the repo); `make-test-fits.R` and the survival article pick cmdstanr when it is installed, else rstan.
+   Nothing machine-specific is in the repo.
+2. **SAS same-draws check** — done (`88f620f`).
+3. **Remaining Bayesian limits** — done (block F, `dev/review-bayes-2.md`). One documented limit stays, the
+   maintainer's decision: MCMCglmm models with several responses (F4; in `?pm_draws` "What is not done").
+4. **CRAN.** Decided 2026-12-03: version 2.0.1 (2.0.0 passed only pre-tests, never published). After the PR
+   merge: win-builder R-devel/release and mac-builder, fill `cran-comments.md`, submit from the maintainer's
+   computer.
 5. **Paper** (plan Part C): `dev/paper/outline.md`; journal to be chosen (JSS or The R Journal).
 6. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks tone and sends it.
 
-No decision is pending with the maintainer at handover.
+Pending with the maintainer:
+- Optional spline items, not started (dev log "Splines block 3", "8"-"10"): `mean_type = "lp2"` in
+  `contrastmeans()`, `pm_slopes()`, `pm_joint()`; gam soap film / sphere / mrf / shape-constrained smooths;
+  adapters for scam, gss, SpATS, fields and brms smooths (only when a user needs one); rms `rcs()` and lspline
+  tests (not in Suggests). None is a known wrong answer.
+
+## The splines block (2026-12-03): where things are
+
+Plan `.posit/assistant/plans/2026-12-02-0038-plan.md` (made with Posit Assistant; two outside AI reviews were
+background only, each claim checked). Rule in CLAUDE.md ("Splines, build or reuse").
+
+- **Three routes** (table in `vignette("smooth")`, "Which spline, where"): formula bases (`bs`, `ns`, splines2,
+  `poly`) in lm/lmer/glmmTMB through `predvars` (`test-spline-bases.R`); `mgcv::gam()` smooths through
+  `predict.gam(type = "lpmatrix")` (`test-gam-smooths.R`); `semireg()`/`semireg_tmb()` smooths
+  (`test-semireg-formula.R`, `test-semireg-user-penalty.R`).
+- **Fixed**: `cov_reduce` was ignored for semireg means (now `pm_semireg_means()` -> `pm_semi_design()` ->
+  `Kmatrix()`); `x[, -1]` in a formula stopped `semireg()` (`pm_special_terms()`, `pm_coerced_vars()`).
+- **New**: `pm_basis_stable_check()` (`R/Kmatrix.R`) stops a basis recomputed from the rows given (a wrapper
+  without `makepredictcall()`); `xt$penalty` for `bs = "user"` (`pm_user_penalty()`, `R/semireg-smooth.R`; null
+  space up to quadratic becomes fixed terms; = gam `bs = "ps"`, `m = c(2, 1:3)`); `covariatemeans(vcov = )` (e.g.
+  `vcov(fit, unconditional = TRUE)` for gam; `predictmeans()` and `pm_slopes()` already took it).
+- **Decided (maintainer, splines block 7)**: gam fits of non-gaussian families use `vcov(fit, unconditional = TRUE)`
+  by default (`pm_vcov_gam_default()`, `R/vcov.R`; bam, gaulss-type and no-Vc fits keep `vcov(fit)`); residual df
+  kept. Simulations in the dev log ("Splines block 4", "4b", "7"). Fixed in block 8: gaulss-type fits gave wrong
+  means (all predictors' columns added); now the first predictor, advice `gam_first_predictor`.
+  Block 9: response-scale means for twlss/gammals (exp) and ziplss (`mean_type = "overall"`, `pm_ziplss_overall()`).
+  Block 10: ziplss overall curves in covariatemeans(); `mean_type = "lp2"`, ... for the other predictors; multinom
+  and mvn had the gaulss fault too (fixed; single-predictor families identical to `05ddba4`). Every block had the
+  Rule 1 review except 3 (tests) and 5 (docs); final review of the whole branch: `a62dd47`.
+- **Not covered** (dev log): gam soap film, sphere, mrf, shape-constrained smooths, multi-predictor families;
+  rms `rcs()` and lspline (not in Suggests); `ti()` in semireg (refused; use gam).
+- **Lessons**: a wrapper returning an `"ns"` object fails inside `lm()` itself (splines looks it up by name);
+  `for (a in as.list(e))` fails on the empty symbol, use an index loop; `predict.gam()` returns 1-d arrays
+  (compare with `as.vector()`); emtrends' default step is too large for a slope reference.
+
+## The plot style block (2026-12-02): where things are
+
+Design note `dev/review-plot-style.md` (decisions, audit table, Rule 1 review findings).
+
+- **One style list** `pm_style_defaults` in `R/plot-style.R`: every colour, alpha and width; no hex colour elsewhere.
+  `pm_curve_style_defaults` is the subset that `plot_args`/`style` of curve plots accept. `pm_theme(base_size, open)`
+  ends every ggplot (`open = TRUE` for bar charts). `pm_point_alpha(n)`, `pm_base_par()` (base graphics of
+  `permlmer(plot = TRUE)` in `R/permlmer.R` and `R/permglmm.R`).
+- **Tokens with a meaning**: `line` estimates (dark blue), `ref` the dashed red line of no difference (0.8 wide),
+  `guide` grey residual/QQ/1:1 and median lines, `trend` orange smooths, `lsd` grey20 LSD/SED bar, `palette`
+  Okabe-Ito with black fifth (orange, sky blue, yellow are below 3:1 on white; tested with colorspace).
+- **Bar intervals cut at 0** (`pm_bar_clip()`, used in `autoplot.predictmeans()` for `type = "bar"` with `ci` or
+  `comparison`): only when the compared bars share a sign (within each `atvar` level, else the whole plot); cut ends
+  have no cap; caption wording in `pm_plot_cut_text()` (`R/advice.R`). Across signs a cut can hide an overlap.
+- **plot() = autoplot()** for every class, through `pm_plot_via_autoplot(.object, ...)` (`.object`, because
+  `autoplot.predictmeans()` has an argument `x`); `plot.pm_residplot()` = its print. `test-plot-methods.R` fails when
+  a class gains `autoplot()` without `plot()`.
+- Possible next step (not asked yet): autoplots for other results with plottable data (`pm_slopes`, `se_ranef()`,
+  permutation results).
+
+## The documentation block (2026-12-02): where things are
+
+- Rule: each worked example has one home; other pages link to it. Homes: Oats split plot -> `predictmeans.Rmd`;
+  checks -> `checking`; contrasts and `specify_contrast()` -> `contrasts`; permutation/bootstrap -> `resampling`;
+  survival (incl. brms Weibull, section 6) -> article `survival`; R² examples -> article `R2-GLMM`; semireg
+  examples -> article `semireg-examples`. The overview article is a tour with a "where each task is shown" table
+  plus the ATP and Drug examples only.
+- New data (in `R/data.R`, credit to agridat 1.27 / Kevin Wright, MIT): `yates_missing` (missing plots, no empty
+  cell; in `missing-cells`), `harvey_lsmeans` (in `sas`), `john_alpha` (in `checking`). SAS reference:
+  `dev/sas/pm-reference-agridat.sas` and its results PDF. Load with `data()`: the package has no LazyData.
+- Help pane showed no vignettes because the dev build was installed without `build_vignettes = TRUE`
+  (AGENTS.md now says so).
+- Precomputed vignettes: re-knitting `smooth` changes only optimizer-level digits; don't commit that unless its
+  source changed.
+- Left from the duplicate inventory (small): `df_method` shown in both `sas` and `migrating`; the Drug GLM in
+  `predictmeans`, `response-scale` and the overview; `migrating.Rmd`'s 480-line `smZ()` section could move to
+  `smooth`. More agridat candidates (copy into data/ as above, check against SAS): gilmour.serpentine (spatial),
+  kenward.cattle (repeated measures), beall.webworms (counts, zero-inflation), jansen.strawberry (ordinal),
+  yates.oats / gomez.splitsplit (strata), pearce.apple (covariate), federer.diagcheck (augmented design).
 
 ## The Bayesian block (2026-11-30 to 2026-12-01): where things are
 

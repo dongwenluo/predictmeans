@@ -1,10 +1,10 @@
 # predictmeans — notes for Claude Code
 
 R package for predicted means, pairwise comparisons, permutation tests and
-semiparametric models. Version 2.0.0 is ready for CRAN. Read `HANDOVER.md`
+semiparametric models. Version 2.0.1 is ready for CRAN (2.0.0 never published). Read `HANDOVER.md`
 next (state, open steps in order); details in `dev/predictmeans-2.0-plan.md`
 (aims, decisions, row O16 = every recent change) and
-`dev/NEWS-2.0-development.md` (full log). `NEWS.md` is the short 2.0.0 release
+`dev/NEWS-2.0-development.md` (full log). `NEWS.md` is the short 2.0.1 release
 note for users.
 
 ## Rule no. 1 (from the maintainer)
@@ -180,6 +180,21 @@ effective**. Check every change against all four before it is done:
   `dev/sas/` and `dev/genstat/`. Reference values come only from real runs
   (uploaded results pages, output or CSV files). Do not use SAS tables typed into chat as references
   (see `dev/sas/README.md`).
+- Splines, build or reuse (2026-12-03): build a spline into predictmeans only if it must be fitted inside
+  `semireg()` (REML smoothing, KR/Satterthwaite df, derivatives), no package gives it in a form `semireg()` can
+  fit (independent random-effect blocks), it can be checked against an outside reference (published
+  parameterisation, Genstat/SAS run, mgcv at a fixed smoothing parameter), and it adds no hard dependency (own
+  bases so far: `os`, `ztps`, `lvis`, `pspline2d`, the `user` hook). Otherwise reuse: unpenalised bases
+  (`bs`, `ns`, splines2, `poly`) in the formula of lm/lmer/glmmTMB through their saved `predvars`
+  (`pm_basis_stable_check()` stops a basis that cannot be rebuilt); penalised smooths from mgcv's constructors
+  in `semireg()`; other packages' fitted models through an adapter (`pm_basis()` etc.). Never copy a basis
+  another package provides, and never call an I-/C-spline basis a monotone/convex fit without constrained
+  fitting.
+- gam covariance (maintainer, 2026-12-03): with no `vcov`, `gam` fits of non-gaussian families use
+  `vcov(fit, unconditional = TRUE)` (smoothing-parameter correction), gaussian ones `vcov(fit)`: the rule of
+  `semipred()` for semireg, one option `predictmeans.semi_unconditional` for both; set only in
+  `pm_vcov_gam_default()` (`R/vcov.R`, called by `pm_inference()`); bam, several linear predictors and fits without
+  `Vc` keep `vcov(fit)`. df stay the residual df (= emmeans).
 
 ## Layout
 - `R/predictmeans.R` calls the stages in `R/predictmeans-stages.R`, ordinary
@@ -241,7 +256,7 @@ effective**. Check every change against all four before it is done:
   (maintainer, 2026-11-26).
 - Run `R CMD check` once, at the end of a block (with `cran = TRUE` before a
   release); during the work run only the related tests.
-- Add a short user-facing entry to the 2.0.0 note in `NEWS.md` (in its right
+- Add a short user-facing entry to the 2.0.1 note in `NEWS.md` (in its right
   section) and update row O16 of the plan with each change.
 - The type of tests (I/II/III, 1/2/3) is parsed only by `pm_anova_type()`
   (`R/anova.R`); advice on the type by `pm_anova_advice()`, with the design's

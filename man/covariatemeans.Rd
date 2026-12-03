@@ -11,8 +11,8 @@ covariatemeans(model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL
     "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
   vcov_adjust=TRUE, contr=NULL, contr_scale=c("model", "response"),
   band=c("pointwise", "simultaneous"), bias_adjust=FALSE, sigma=NULL,
-  mean_type=c("conditional", "overall"), plot=getOption("predictmeans.plot", FALSE),
-  plot_args=list(), ...)
+  mean_type=c("conditional", "overall"), vcov=NULL,
+  plot=getOption("predictmeans.plot", FALSE), plot_args=list(), ...)
 }
 \arguments{
 \item{model}{A fitted model, as for \code{\link{predictmeans}} (\code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam}).}
@@ -75,6 +75,10 @@ has its own) and adjusted standard errors for models fitted by REML (\code{lmer}
 predictmeans 1.x used the unadjusted covariance and, for \code{lmer}, one df per term; \code{vcov_adjust = FALSE}
 and, for \code{lme} and \code{gls}, \code{df_method = "containment"} give its results.}
 
+\item{vcov}{Optional covariance of the coefficients to use instead of the model's, as in \code{\link{predictmeans}}
+(whose help also gives the default for \code{gam} fits: corrected for the estimated smoothing parameters for
+non-gaussian families).}
+
 \item{contr}{Two levels of \code{modelterm}, by their names as in the data (e.g.
 \code{c("Golden Rain", "Victory")}) or by their numbers (\code{c(1, 3)}; for a term with several factors the combined labels such as
 \code{"a:x"}): the difference between the first and the second along the covariate, with its confidence
@@ -95,7 +99,9 @@ for other models): \code{"conditional"} (default), curves of the means of the co
 \code{"overall"}, curves of the overall means \eqn{(1 - \pi)\mu} (\eqn{\pi} the probability of an extra zero),
 their bands \eqn{\exp(\log m \mp crit\,SE)} with the SE of \eqn{\log m} from the joint covariance of the
 count and zero-inflation coefficients (delta method), and with \code{contr} the ratio and the difference of the
-overall means. Log-link count families only.}
+overall means. Log-link count families only. Also for \code{mgcv::gam(family = ziplss())}: curves of the
+means of the response (see \code{\link{predictmeans}}). \code{"lp2"}, \code{"lp3"}, ...: for \code{gam}
+fits with several linear predictors, curves of that predictor on its own scale.}
 
 \item{plot}{Draw the plot now? The default is \code{FALSE} (since 2.0; 1.x drew it): \code{autoplot()} of the
 result draws it (\code{\link{autoplot.pm_curves}}: layouts, scales, data), and \code{$plt} holds the default plot. \code{plot = TRUE}, or \code{options(predictmeans.plot = TRUE)} for a whole

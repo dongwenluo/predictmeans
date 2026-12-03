@@ -36,8 +36,8 @@ data(Caschool)
 \description{
 Test scores, school characteristics and student demographics of 420 school districts in California, 1998-1999
 (kindergarten to grade 6 or 8), as used by Stock and Watson (2007) and in package \pkg{Ecdat}. The data of the
-semiparametric example with several smooth terms and two random intercepts in the overview article
-(\code{vignettes/articles/overview.Rmd}).
+semiparametric example with several smooth terms and two random intercepts in the semiparametric examples article
+(\code{vignettes/articles/semireg-examples.Rmd}).
 }
 \examples{
 data(Caschool)

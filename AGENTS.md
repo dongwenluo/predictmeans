@@ -1,6 +1,6 @@
 # predictmeans: start here (any AI assistant)
 
-Package version 2.0.0 (not yet on CRAN). Before any work, read `CLAUDE.md` (the maintainer's rules and every
+Package version 2.0.1 (submitted to CRAN; 2.0.0 never published). Before any work, read `CLAUDE.md` (the maintainer's rules and every
 decision already made; it applies to every assistant, not only Claude) and `HANDOVER.md` (state of the package,
 the working branch, the open next steps in order). Look up details on demand in row O16 of
 `dev/predictmeans-2.0-plan.md` and in `dev/NEWS-2.0-development.md`; don't read them in full.
@@ -10,7 +10,7 @@ the working branch, the open next steps in order). Look up details on demand in 
 - Rule no. 1: every change correct (checked against an outside reference), accurate, robust (clear stop, never a
   silent wrong answer), effective (each decision in one place), explained (advice through `R/advice.R`).
 - One step per message; run only the related tests while working. Keep explanations short and plain.
-- Every change: a short user-facing NEWS.md entry (2.0.0 release note), a `dev/NEWS-2.0-development.md` entry and
+- Every change: a short user-facing NEWS.md entry (2.0.1 release note), a `dev/NEWS-2.0-development.md` entry and
   an O16 update.
 - End of a block: review against Rule no. 1 with the checklist in `.claude/agents/rule1-reviewer.md` (Claude runs
   it as an agent; another assistant follows it by hand on `git diff <base>..HEAD`), fix or answer every finding,
@@ -29,9 +29,17 @@ the working branch, the open next steps in order). Look up details on demand in 
   `Rscript dev/precompute-vignettes.R` (CRAN check time).
 - A new slow test (over 0.5 s) starts with `skip_on_cran()`.
 
+## Generic R-package skills (e.g. Posit Assistant's `r-package-development`)
+
+The rules above win where they differ. In particular: don't run `air format .` (no `air.toml`; it would reformat
+the whole package); use `expect_snapshot()` only in new tests, leaving existing ones as they are; run tests in the
+console with the settings below rather than `Rscript -e "devtools::test()"`; NEWS.md keeps its own style.
+
 ## Testing traps
 
 - Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` in cloud sessions (renv would activate an empty library).
+  On the maintainer's Windows machine it is set in `~/.Renviron`, so the console uses `C:/R/win-library` (every
+  Suggests installed); if `.libPaths()` shows an renv library instead, R was started without it: restart R.
 - Run `options(warnPartialMatchDollar = FALSE)` first: if an earlier session left it on, tests warn from inside
   glmmTMB and mgcv.
 - Keep the global environment clear of test-like objects (`b`, `d`, ...): tests run in the live session can find
@@ -43,5 +51,6 @@ the working branch, the open next steps in order). Look up details on demand in 
   `dev/bayes/make-test-fits.R` (the whole script overwrites every fixture), and check it converged (Rhat < 1.01).
 - With MCMCglmm attached, ape masks `varcomp()`: call `predictmeans::varcomp()`.
 - Reinstall the dev build before rendering articles or the site
-  (`devtools::install(dependencies = FALSE, upgrade = FALSE)`): eda4treeR pulls CRAN predictmeans 1.1.1 into the
+  (`devtools::install(build_vignettes = TRUE, dependencies = FALSE, upgrade = FALSE)`; without
+  `build_vignettes = TRUE` the Help pane shows no vignettes): eda4treeR pulls CRAN predictmeans 1.1.1 into the
   library.

@@ -465,23 +465,24 @@ print.pm_variogram <- function(x, digits = 3, ...) {
 #' @param object A result of \code{residvariogram()}.
 #' @param type \code{"edges"} or \code{"surface"} (grid layouts only).
 #' @param ... Not used.
-#' @return A \code{ggplot} object.
+#' @return A \code{ggplot} object; \code{plot()} draws it and returns it invisibly.
 #' @seealso \code{\link{residvariogram}}
+#' @name autoplot.pm_variogram
 #' @exportS3Method ggplot2::autoplot pm_variogram
 autoplot.pm_variogram <- function(object, type = c("edges", "surface"), ...) {
   type <- match.arg(type)
-  st <- pm_curve_style_defaults
+  st <- pm_style_defaults
   d <- structure(object, class = "data.frame")
   grid <- attr(object, "layout") == "grid"
   by <- isTRUE(attr(object, "by"))
   ylab <- if (isTRUE(attr(object, "raw"))) "Semivariance" else "Semivariance (relative to residual variance)"
-  ref <- if (isTRUE(attr(object, "raw"))) NULL else ggplot2::geom_hline(yintercept = 1, linetype = "dashed",
-                                                                         colour = "grey50")
-  th <- ggplot2::theme_bw(base_size = 10)
+  ref <- if (isTRUE(attr(object, "raw"))) NULL else ggplot2::geom_hline(yintercept = 1, linetype = st$ref_linetype,
+                                                                         colour = st$ref, linewidth = st$ref_linewidth)
+  th <- pm_theme(base_size = 10)
   if (grid && type == "surface") {
     p <- ggplot2::ggplot(d, ggplot2::aes(.data$lag_col, .data$lag_row, fill = .data$gamma)) +
       ggplot2::geom_tile(colour = "white") +
-      ggplot2::scale_fill_gradient(low = "#F7FBFF", high = st$line, name = "Semi-\nvariance") +
+      ggplot2::scale_fill_gradient(low = st$seq_low, high = st$line, name = "Semi-\nvariance") +
       ggplot2::scale_y_reverse() +
       ggplot2::labs(x = "Column lag", y = "Row lag") + th
     if (any(d$outside, na.rm = TRUE)) {
@@ -515,3 +516,8 @@ autoplot.pm_variogram <- function(object, type = c("edges", "surface"), ...) {
   }
   p + panel + ggplot2::labs(x = xlab, y = ylab) + th
 }
+
+#' @rdname autoplot.pm_variogram
+#' @param x A result of \code{residvariogram()}, for \code{plot()}.
+#' @exportS3Method plot pm_variogram
+plot.pm_variogram <- function(x, ...) pm_plot_via_autoplot(x, ...)

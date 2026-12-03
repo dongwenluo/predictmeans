@@ -128,13 +128,13 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
     plt <- ggplot2::ggplot(pd, ggplot2::aes(x = .data[[cv[1]]], y = .data[[cv[2]]])) +
       ggplot2::geom_contour_filled(ggplot2::aes(z = .data$.y)) +
       ggplot2::labs(x = cv[1], y = cv[2], fill = ylab) +
-      ggplot2::theme_bw()
+      pm_theme()
     if (!is.null(obs)) plt <- plt + ggplot2::geom_point(data = obs, ggplot2::aes(x = .data[[cv[1]]], y = .data[[cv[2]]]),
                                                         colour = sty$surface_points, size = 1.5, inherit.aes = FALSE)
   } else {
     grp <- !is.null(pd$.group)
     plt <- ggplot2::ggplot(pd, ggplot2::aes(x = .data[[cv]])) +
-      ggplot2::labs(x = cv, y = ylab) + ggplot2::theme_bw()
+      ggplot2::labs(x = cv, y = ylab) + pm_theme()
     if (!is.null(obs)) {
       plt <- plt + if (grp && !is.null(obs$.group)) {
         ggplot2::geom_point(data = obs, ggplot2::aes(x = .data[[cv]], y = .data$.y, colour = .data$.group),
@@ -174,7 +174,8 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
       }
     }
     if (slopes) {
-      plt <- plt + ggplot2::geom_hline(yintercept = 0, linetype = 2, colour = sty$ref)
+      plt <- plt + ggplot2::geom_hline(yintercept = 0, linetype = sty$ref_linetype, colour = sty$ref,
+                                                     linewidth = pm_style_defaults$ref_linewidth)
       if (!length(vars)) plt <- plt + pm_sig_bars(object$significant, pd[[cv]], sty)
     }
   }
@@ -192,11 +193,7 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
 }
 
 #' @exportS3Method plot pm_curves
-plot.pm_curves <- function(x, ...) {
-  p <- autoplot.pm_curves(x, ...)
-  print(p)
-  invisible(p)
-}
+plot.pm_curves <- function(x, ...) pm_plot_via_autoplot(x, ...)
 
 ## Which factors colour the curves and which make the panels. vars: the
 ## factors of modelterm; group, panel: the user's (NULL: default).
@@ -349,7 +346,7 @@ pm_curve_diff_plot <- function(x, scale, interval, title, sty) {
                           size = 2.5, shape = 22, inherit.aes = FALSE) +
       ggplot2::labs(x = cv[1], y = cv[2], fill = paste0("Difference (", lev[1], " - ", lev[2], ")",
                                                         if (resp) ", response scale")) +
-      ggplot2::theme_bw() + ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5))
+      pm_theme() + ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5))
     if (!is.null(ttl)) plt <- plt + ggplot2::ggtitle(pm_wrap_title(ttl, 11))
     return(plt)
   }

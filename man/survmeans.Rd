@@ -3,6 +3,7 @@
 \name{survmeans}
 \alias{survmeans}
 \alias{autoplot.pm_survmeans}
+\alias{plot.pm_survmeans}
 \title{Survival Curves and Median Survival Times for the Levels of a Term}
 \usage{
 survmeans(
@@ -16,6 +17,8 @@ survmeans(
 )
 
 \method{autoplot}{pm_survmeans}(object, limits = TRUE, ...)
+
+\method{plot}{pm_survmeans}(x, ...)
 }
 \arguments{
 \item{model}{A \code{coxph} or \code{survreg} fit, or a \code{brmsfit} of a survival family.}
@@ -48,6 +51,8 @@ until two rules agree to 1e-8).}
 \item{limits}{Draw the pointwise limits as bands.}
 
 \item{\dots}{Not used.}
+
+\item{x}{A \code{survmeans()} result, for \code{plot()}: it draws \code{autoplot()} and returns it invisibly.}
 }
 \value{
 An object of class \code{pm_survmeans}: \code{curves} (the levels, \code{time}, \code{surv},
@@ -84,7 +89,8 @@ library(survival)
 lung2 <- na.omit(lung[, c("time", "status", "ph.ecog", "sex", "age")])
 lung2$ecog <- factor(lung2$ph.ecog)
 lung2$sex <- factor(lung2$sex)
-sm <- survmeans(coxph(Surv(time, status) ~ ecog + sex + age, data = lung2), "ecog", at = list(sex = "2"))
+sm <- survmeans(coxph(Surv(time, status) ~ ecog + sex + age, data = lung2), "ecog",
+                at = list(sex = "2"))
 sm$medians
 ggplot2::autoplot(sm)
 }

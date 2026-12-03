@@ -46,6 +46,52 @@ In short:
 library(predictmeans)
 ```
 
+## What counts as a cell
+
+A cell is a combination of the factors of one interaction term. In
+`y ~ date/farm + date*trt` the cells are date × farm and date × treatment; farm and
+treatment do not interact. Suppose treatment B has no data on farm F2 at date d2:
+
+```{r}
+set.seed(11)
+dft <- expand.grid(rep = 1:3, trt = factor(c("A", "B")), farm = factor(c("F1", "F2")),
+                   date = factor(c("d1", "d2")))
+dft <- dft[!(dft$date == "d2" & dft$farm == "F2" & dft$trt == "B"), ]
+dft$y <- 5 + as.integer(dft$farm) * as.integer(dft$date) + 0.5 * (dft$trt == "B") +
+  rnorm(nrow(dft), 0, 0.3)
+fd <- lm(y ~ date/farm + date*trt, data = dft)
+predictmeans(fd, "date:trt")$means[, c("date", "trt", "estimate", "n")]
+```
+
+Every date × farm and every date × treatment cell has data, and the model says the
+treatment effect is the same on both farms, so the mean of B at d2 over both farms can be
+estimated: no empty cell, no warning. (An average over farm F1 only would make B look
+worse than A just because F1 is the poorer farm.) With a farm × treatment interaction in
+the model (`date/farm*trt`) the same combination is an empty cell, and the rule of the
+next section applies.
+
+## Missing plots without an empty cell
+
+Real trials lose plots. In Yates' 2³ NPK potato trial (`data(yates_missing)`, from the agridat package), 9 of the
+80 plots are missing, but every n × p × k combination still has data, so there is no empty
+cell: all means are estimable, nothing is averaged over a subset, and no warning is given.
+The missing plots only make the design unbalanced, so the means have different standard
+errors and the Kenward–Roger df differ from pair to pair:
+
+```{r}
+data(yates_missing)
+ym <- yates_missing
+with(ym[!is.na(ym$y), ], table(n, p, k))
+fy <- lmer(y ~ n * p * k + (1 | block), data = ym)
+pm_np <- predictmeans(fy, "n:p", pairwise = TRUE)
+pm_np$means[, c("n", "p", "estimate", "std.error", "df", "n")]
+pm_np$pairs[, c("level1", "level2", "estimate", "std.error", "df", "p.value")]
+```
+
+These are the values of SAS PROC MIXED with `DDFM=KR` (`dev/sas/pm-reference-agridat.sas`,
+checked in `tests/testthat/test-sas-agridat.R`). Losing plots is a cause for care only when
+a whole cell goes, as below.
+
 ## An empty cell
 
 Suppose the plots of Victory at the highest nitrogen level were lost in the oats split
@@ -132,30 +178,6 @@ cm <- specify_contrast(Kmatrix(fm, "N:Variety"),
   N_effect_GR_and_M = (`0.6:Golden Rain` + `0.6:Marvellous`)/2 - (`0:Golden Rain` + `0:Marvellous`)/2)
 contrastmeans(fm, "N:Variety", ctrmatrix = cm)[[1]]
 ```
-
-## What counts as a cell
-
-A cell is a combination of the factors of one interaction term. In
-`y ~ date/farm + date*trt` the cells are date × farm and date × treatment; farm and
-treatment do not interact. Suppose treatment B has no data on farm F2 at date d2:
-
-```{r}
-set.seed(11)
-dft <- expand.grid(rep = 1:3, trt = factor(c("A", "B")), farm = factor(c("F1", "F2")),
-                   date = factor(c("d1", "d2")))
-dft <- dft[!(dft$date == "d2" & dft$farm == "F2" & dft$trt == "B"), ]
-dft$y <- 5 + as.integer(dft$farm) * as.integer(dft$date) + 0.5 * (dft$trt == "B") +
-  rnorm(nrow(dft), 0, 0.3)
-fd <- lm(y ~ date/farm + date*trt, data = dft)
-predictmeans(fd, "date:trt")$means[, c("date", "trt", "estimate", "n")]
-```
-
-Every date × farm and every date × treatment cell has data, and the model says the
-treatment effect is the same on both farms, so the mean of B at d2 over both farms can be
-estimated: no empty cell, no warning. (An average over farm F1 only would make B look
-worse than A just because F1 is the poorer farm.) With a farm × treatment interaction in
-the model (`date/farm*trt`) the same combination is an empty cell, and the rule of the
-first section applies.
 
 ## Confounded factors
 

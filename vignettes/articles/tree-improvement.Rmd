@@ -66,7 +66,7 @@ DT_df <- function(df, digits=4){
 ```
 
 
-## **2.1 Example 2.1 (Pg. 24)**
+## Example 2.1 (p. 24)
 
 A field trial was planted to compare a seedlot derived from a seed orchard (SO) with one collected from a routine plantation (P). There were eight plots of each seedlot, thinned at seven years of age. Tree diameters at breast height (dbh) were measured at 15 years and plot means calculated.
 
@@ -90,8 +90,6 @@ print(dfSummary(DataExam2.1,
 #### Plot
 
 ```{r}
-#| fig-width: 8
-#| fig-height: 7
 DataExam2.1 %>% 
   ggplot(aes(x=seedlot, y=dbh, col=seedlot, fill=seedlot))+
   geom_boxplot(width=0.3, alpha=0.4)+
@@ -140,7 +138,7 @@ gt(predm_out$mean_table$Table,
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
 
-## **2.2 Example 2.2 (Pg. 26)**
+## Example 2.2 (p. 26)
 
 ### Data Info {.tabset .tabset-pills}
 
@@ -163,8 +161,6 @@ print(dfSummary(DataExam2.2,
 #### Plot
 
 ```{r}
-#| fig-width: 8
-#| fig-height: 7
 DataExam2.2 %>% 
   ggplot(aes(x=seedlot, y=dbh, col=seedlot, fill=seedlot))+
   geom_boxplot(width=0.3, alpha=0.4)+
@@ -211,7 +207,7 @@ gt(predm_out$mean_table$Table,
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
 
-## **3.1 Example 3.1 (Pg. 30)**
+## Example 3.1 (p. 30)
 
 We illustrate the recommended layout for data sheets with one of the trials conducted by the Australian Centre for International Agricultural Research (ACIAR) in Queensland, Australia (Experiment 309). This was a species trial planted in 1985; survival was poor. For our example we will examine only part of the data from this experiment. Five of the species with good survival have been extracted at random, namely Acacia, Angophora, Casuarina, Melaleuca and Petalostigma.
 
@@ -281,8 +277,6 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 #### Mean Plot
 
 ```{r}
-#| fig-width: 8
-#| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
 autoplot(predm_out, type = "bar", interval = "comparison")
@@ -290,26 +284,28 @@ autoplot(predm_out, type = "bar", interval = "comparison")
 
 ### Remove three outliers
 
--   Outliers:
+#### Outliers:
 ```{r}
 DataExam3.1[c(28, 51, 76), ] %>% 
   gt(rownames_to_stub=TRUE)
 ```
 
--   Model:
+#### Modelling {.tabset .tabset-pills}
+
+##### Model
 ```{r}
 fmtab3.3N <- aov(ht ~ Error(repl/PlotNo/TreeNo)+seedlot, data = DataExam3.1[-c(28, 51, 76), ])
 summary(fmtab3.3N)
 ```
 
--   Model Checking
+##### Model Checking
 
 ```{r}
 pm_check(fmtab3.3N) |> 
   DT_df()
 ```
 
--  Predicted Means
+#### Predicted Means
 
 ```{r}
 predictmeans(fmtab3.3N, "seedlot", adj="BH") |> 
@@ -317,7 +313,7 @@ predictmeans(fmtab3.3N, "seedlot", adj="BH") |>
 ```
 
 
-## **3.2 Example 3.1 (continued) (Pg. 39)**
+## Example 3.1, continued (p. 39)
 
 ### Data Info {.tabset .tabset-pills}
 
@@ -386,15 +382,13 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 #### Mean Plot
 
 ```{r}
-#| fig-width: 8
-#| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
 autoplot(predm_out, type = "bar", interval = "comparison")
 ```
 
 
-## **4.1 Example 4.3 (Pg. 53)**
+## Example 4.3 (p. 53)
 
 ### Data Info {.tabset .tabset-pills}
 
@@ -446,10 +440,11 @@ residplot(fm4.2)
 ```
 
 
-### Predicted Means {.tabset .tabset-pills}
+### Predicted Means
 
--   contcomp (Mean Table)
+#### contcomp 
 
+Mean Table
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fm4.2, "contcomp", adj="BH")
@@ -458,9 +453,9 @@ gt(predm_out$mean_table$Table,
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
 
--   seedlot
+#### seedlot {.tabset .tabset-pills}
 
-#### Mean Table
+##### Mean Table
 
 -   Mean
 ```{r}
@@ -479,19 +474,17 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
   cols_width(everything() ~ px(100))
 ```
 
-#### Mean Plot
+##### Mean Plot
 
 ```{r}
-#| fig-width: 8
-#| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
 autoplot(predm_out, type = "bar", interval = "comparison")
 ```
 
--   treat/contcomp (treat)
+#### treat/contcomp (treat) {.tabset .tabset-pills}
 
-#### Mean Table
+##### Mean Table
 
 -   Mean
 ```{r}
@@ -510,19 +503,17 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
   cols_width(everything() ~ px(80))
 ```
 
-#### Mean Plot
+##### Mean Plot
 
 ```{r}
-#| fig-width: 8
-#| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
 autoplot(predm_out, type = "bar", interval = "comparison")
 ```
 
--   contcomp/seedlot
+#### contcomp/seedlot {.tabset .tabset-pills}
 
-#### Mean Table
+##### Mean Table
 
 -   Mean
 ```{r}
@@ -542,20 +533,18 @@ for (i in 6:7){
   print(gt(as.data.frame.matrix(predm_out[[i]], check.names=FALSE), rownames_to_stub = TRUE))
 }
 ```
-#### Mean Plot
+
+##### Mean Plot
 
 ```{r}
-#| fig-width: 8
-#| fig-height: 7
 autoplot(predm_out, lines = FALSE)
 autoplot(predm_out, type = "ci", data = TRUE)
 autoplot(predm_out, type = "bar", interval = "comparison")
 ```
 
+#### treat/contcomp/seedlot {.tabset .tabset-pills}
 
--   treat/contcomp/seedlot
-
-#### Mean Table
+##### Mean Table
 
 -   Mean
 ```{r}
@@ -576,11 +565,9 @@ for (i in c(6, 11:13)){
 }
 ```
 
-#### Mean Plot
+##### Mean Plot
 
 ```{r}
-#| fig-width: 8
-#| fig-height: 7
 autoplot(predm_out, lines = FALSE)
 autoplot(predm_out, type = "ci", data = TRUE)
 ```
@@ -619,12 +606,13 @@ residplot(fm4.4)
 ```
 
 
-### Predicted Means {.tabset .tabset-pills}
+### Predicted Means
 
--   treat
+#### treat {.tabset .tabset-pills}
 
-#### Mean Table
+##### Mean Table
 
+- Mean
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fm4.4, "treat", adj="BH")
@@ -633,7 +621,7 @@ gt(predm_out$mean_table$Table,
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
 
-#### p-value Table
+- p-value Table
 
 ```{r}
 gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE), 
@@ -642,20 +630,17 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
   cols_width(everything() ~ px(80))
 ```
 
-
-#### Mean Plot
+##### Mean Plot
 
 ```{r}
-#| fig-width: 8
-#| fig-height: 7
 autoplot(predm_out, lines = FALSE)
 autoplot(predm_out, type = "ci", data = TRUE)
 autoplot(predm_out, type = "bar", interval = "comparison")
 ```
 
--   seedlot
+#### seedlot {.tabset .tabset-pills}
 
-#### Mean Table
+##### Mean Table
 
 ```{r}
 #| fig.show: hide
@@ -665,7 +650,7 @@ gt(predm_out$mean_table$Table,
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
 
-#### p-value Table & Plot
+##### p-value Table & Plot
 
 ```{r}
 gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE), 
@@ -675,24 +660,20 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 ```
 
 ```{r}
-#| fig-width: 7
-#| fig-height: 6
 PMplot(predm_out$p_valueMatrix)
 ```
 
-#### Mean Plot
+##### Mean Plot
 
 ```{r}
-#| fig-width: 8
-#| fig-height: 7
 autoplot(predm_out)
 autoplot(predm_out, type = "ci", data = TRUE)
 autoplot(predm_out, type = "bar", interval = "comparison")
 ```
 
--   treat:seedlot
+#### treat/seedlot {.tabset .tabset-pills}
 
-#### Mean Table
+##### Mean Table
 
 ```{r}
 #| fig.show: hide
@@ -702,7 +683,7 @@ gt(predm_out$mean_table$Table,
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
 
-#### p-value Table & Plot
+##### p-value Table & Plot
 
 ```{r}
 gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE), 
@@ -712,23 +693,19 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 ```
 
 ```{r}
-#| fig-width: 7
-#| fig-height: 6
 PMplot(predm_out$p_valueMatrix)
 ```
 
-#### Mean Plot
+##### Mean Plot
 
 ```{r}
-#| fig-width: 8
-#| fig-height: 7
 autoplot(predm_out, x = "seedlot", group = "treat")
 autoplot(predm_out, type = "ci", data = TRUE)
 autoplot(predm_out, type = "bar", x = "seedlot", group = "treat", interval = "comparison")
 ```
 
 
-## **4.2 Example 4.4 (Pg. 61)**
+## Example 4.4 (p. 61)
 
 ### Data Info {.tabset .tabset-pills}
 
@@ -778,9 +755,12 @@ residplot(fm4.6)
 ```
 
 
-### Predicted Means {.tabset .tabset-pills}
+### Predicted Means
 
--   irrig (Mean Table)
+
+#### irrig
+
+##### Mean Table
 
 ```{r}
 #| fig.show: hide
@@ -790,7 +770,9 @@ gt(predm_out$mean_table$Table,
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
 
--   fert (Mean Table)
+#### fert
+
+##### Mean Table
 
 ```{r}
 #| fig.show: hide
@@ -800,9 +782,9 @@ gt(predm_out$mean_table$Table,
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
 
--   seedlot
+#### seedlot {.tabset .tabset-pills}
 
-#### Mean Table
+##### Mean Table
 
 ```{r}
 #| fig.show: hide
@@ -812,7 +794,7 @@ gt(predm_out$mean_table$Table,
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
 
-#### p-value Table
+##### p-value Table
 
 ```{r}
 gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE), 
@@ -821,21 +803,17 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
   cols_width(everything() ~ px(120))
 ```
 
-
-#### Mean Plot
+##### Mean Plot
 
 ```{r}
-#| fig-width: 8
-#| fig-height: 7
 autoplot(predm_out, lines = FALSE)
 autoplot(predm_out, type = "ci", data = TRUE)
 autoplot(predm_out, type = "bar", interval = "comparison")
 ```
 
+#### fert:seedlot {.tabset .tabset-pills}
 
--   fert:seedlot
-
-#### Mean Table
+##### Mean Table
 
 ```{r}
 #| fig.show: hide
@@ -845,7 +823,7 @@ gt(predm_out$mean_table$Table,
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
 ```
 
-#### p-value Table & Plot
+##### p-value Table & Plot
 
 ```{r}
 gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE), 
@@ -855,23 +833,19 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 ```
 
 ```{r}
-#| fig-width: 7
-#| fig-height: 6
 PMplot(predm_out$p_valueMatrix)
 ```
 
-#### Mean Plot
+##### Mean Plot
 
 ```{r}
-#| fig-width: 8
-#| fig-height: 7
 autoplot(predm_out, x = "seedlot", group = "fert")
 autoplot(predm_out, type = "ci", data = TRUE)
 autoplot(predm_out, type = "bar", x = "seedlot", group = "fert", interval = "comparison")
 ```
 
 
-## **5.2 Example 5.1 (Pg. 68)**
+## Example 5.1 (p. 68)
 
 ### Data Info {.tabset .tabset-pills}
 
@@ -898,6 +872,7 @@ print(dfSummary(DataExam5.1,
 ### Modelling
 
 -   ANOVA
+
 One value per site and seedlot (a plot mean), so the full model leaves no residual: its F tests are
 empty (NaN) until the book's pooled residual mean square is added below.
 
@@ -932,9 +907,9 @@ fm5.2_aT$`Pr(>F)`[3] <- pf(fm5.2_aT$`F value`[3], fm5.2_aT$Df[3], fm5.2_aT$Df[4]
 kable(fm5.2_aT, digits = 4)
 ```
 
-### Example 5.1 (continued) Page 78 {.tabset .tabset-pills}
+### Example 5.1, continued (p. 78) {.tabset .tabset-pills}
 
-#### Book Way
+#### As in the book
 
 -   Fig. 5.1. Plot of mean height of two seedlots versus mean height of all seedlots at each of four sites.
 ```{r}
@@ -983,7 +958,7 @@ DevSS <- DataExam5.1 %>%
 print(DevSS)
 ```
 
-#### My Way
+#### With predictmeans
 
 -   Model
 ```{r}
@@ -1021,7 +996,7 @@ the differences between the seedlots' slopes (`sitemean:seedlot`). As in joint r
 slopes are scaled to average 1. For this complete table they equal the book's Table 5.7.
 
 ```{r}
-predm_seedlot <- predictmeans(mod_5.1, "seedlot", plot=FALSE)$mean_table
+predm_seedlot <- predictmeans(mod_5.1, "seedlot")$mean_table
 d <- c(0, coef(mod_5.1)[grep("^sitemean:seedlot", names(coef(mod_5.1)))])   # slope differences from the first seedlot
 predm_seedlot$reg_coef <- 1 + d - mean(d)
 gt(predm_seedlot)
@@ -1034,7 +1009,8 @@ gt(predm_seedlot)
 mod_plot <- lm(ht ~ sitemean*seedlot, DataExam5.1)
 covm_out <-covariatemeans(mod_plot, "seedlot", "sitemean") 
 autoplot(covm_out, panel=character(0), interval = "none", jitter = 5, data= TRUE) +
-  labs(x = "Site mean", y = "Predicted height")
+  labs(x = "Site mean", y = "Predicted height")+
+  theme(legend.position = "right")
 ```
 
 -   Plot of regression coefficients versus height means for individual seedlots.
@@ -1046,7 +1022,7 @@ predm_seedlot %>%
   labs(x = "\nSeedLot Mean", y = "Regression Coefficients\n")
 ```
 
-## **5.3 Example 5.2 (Pg. 72)**
+## Example 5.2 (p. 72)
 
 ### Data {.tabset .tabset-pills}
 #### Structure
@@ -1074,7 +1050,7 @@ method = 'render')
 
 ### Modelling {.tabset .tabset-pills}
 
-#### Book Way
+#### As in the book
 
 -   ANOVA
 
@@ -1147,7 +1123,7 @@ Tab5.9 %>%
 sum((d52$ht - (ab[as.character(d52$seedlot), 1] + ab[as.character(d52$seedlot), 2] * s[as.character(d52$site)]))^2)
 ```
 
-#### My Way
+#### With predictmeans
 
 -   Model
 ```{r}
@@ -1185,7 +1161,7 @@ the differences between the seedlots' slopes (`sitemean:seedlot`). As in joint r
 slopes are scaled to average 1. The model takes the raw site means as known site values and scales the slopes to average 1, so its slopes differ a little from the book's (Table 5.9), where the site values are estimated with the slopes.
 
 ```{r}
-predm_seedlotN <- predictmeans(mod_5.2, "seedlot", plot=FALSE)$mean_table
+predm_seedlotN <- predictmeans(mod_5.2, "seedlot")$mean_table
 d <- c(0, coef(mod_5.2)[grep("^sitemean:seedlot", names(coef(mod_5.2)))])   # slope differences from the first seedlot
 predm_seedlotN$reg_coef <- 1 + d - mean(d)
 gt(predm_seedlotN)
@@ -1200,7 +1176,8 @@ gt(predm_seedlotN)
 mod_plotN <- lm(ht ~ sitemean*seedlot, DataExam5.2)
 covm_outN <-covariatemeans(mod_plotN, "seedlot", "sitemean") 
 autoplot(covm_outN, panel=character(0), interval = "none", jitter = 5, data= TRUE) +
-  labs(x = "Site mean", y = "Predicted height")
+  labs(x = "Site mean", y = "Predicted height") +
+  theme(legend.position = "right")
 ```
 
 -   Plot of regression coefficients versus height means for individual seedlots.
@@ -1209,10 +1186,10 @@ predm_seedlotN %>%
   ggplot(aes(x=Mean, y=reg_coef))+
   geom_point(size=3)+
   theme_classic(17)+
-  labs(x = "\nSeedLot Mean", y = "Regression Coefficients\n")
+  labs(x = "\nSeedLot Mean", y = "Regression Coefficients\n") 
 ```
 
-## **6.2 Example 6.2 (Pg. 94)**
+## Example 6.2 (p. 94)
 
 ### Data Info {.tabset .tabset-pills}
 
@@ -1257,7 +1234,7 @@ residplot(fm6.3.1)
 
 ### Heritability {.tabset .tabset-pills}
 
-#### Single tree (Pg. 104)
+#### Single tree (p. 104)
 
 Narrow-sense heritability of a single tree: the additive variance is the family variance divided by the
 coefficient of relationship among members of an open-pollinated family, taken as 0.3 in the book (between
@@ -1282,7 +1259,7 @@ the table).
 heritability(fm6.3.1, "Family", method = "all", seed = 1)
 ```
 
-#### All provenances (Pg. 107)
+#### All provenances (p. 107)
 
 With all three provenances, provenance is a fixed effect, so the family variance is that within provenances.
 
@@ -1294,7 +1271,7 @@ heritability(fm6.4.1, "Family", method = "family", relationship = 0.3,
 ```
 
 
-## **8.1 Example 8.1 (Pg. 139)**
+## Example 8.1 (p. 139)
 
 ### Data Info {.tabset .tabset-pills}
 
@@ -1345,26 +1322,26 @@ residplot(fm8.2)
 
 -   inoc
 ```{r}
-predm_out <- predictmeans(fm8.2, "inoc", plot=FALSE)
+predm_out <- predictmeans(fm8.2, "inoc")
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
 
 -   country
 ```{r}
-predm_out <- predictmeans(fm8.2, "country", plot=FALSE)
+predm_out <- predictmeans(fm8.2, "country")
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
 
 -   inoc:country
 ```{r}
-predm_out <- predictmeans(fm8.2, "inoc:country", plot=FALSE)
+predm_out <- predictmeans(fm8.2, "inoc:country")
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
 
-### Example 8.1a (Pg. 145) {.tabset .tabset-pills}
+### Example 8.1a (p. 145) {.tabset .tabset-pills}
 
 
 #### Model
@@ -1378,7 +1355,7 @@ residplot(fm8.3)
 ```
 
 
-### Example 8.1 (continued) (Pg. 147) {.tabset .tabset-pills}
+### Example 8.1, continued (p. 147) {.tabset .tabset-pills}
 
 #### Model
 ```{r}
@@ -1413,26 +1390,26 @@ kable(varcomp(fm8.4), digits = 4)
 
 -   repl
 ```{r}
-predm_out <- predictmeans(fm8.4, "repl", plot=FALSE)
+predm_out <- predictmeans(fm8.4, "repl")
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
 
 -   col
 ```{r}
-predm_out <- predictmeans(fm8.4, "col", plot=FALSE)
+predm_out <- predictmeans(fm8.4, "col")
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
 
 -   prov
 ```{r}
-predm_out <- predictmeans(fm8.4, "prov", plot=FALSE)
+predm_out <- predictmeans(fm8.4, "prov")
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
 
-### Example 8.1 (continued) (Pg. 155) {.tabset .tabset-pills}
+### Example 8.1, continued (p. 155) {.tabset .tabset-pills}
 
 #### Model
 ```{r}
@@ -1455,13 +1432,13 @@ residplot(fm8.6)
 
 -   country
 ```{r}
-predm_out <- predictmeans(fm8.6, "country", plot=FALSE)
+predm_out <- predictmeans(fm8.6, "country")
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
 
 
-## **8.5 Example 8.2 (Pg. 157)**
+## Example 8.2 (p. 157)
 
 ### Data Info {.tabset .tabset-pills}
 
@@ -1537,12 +1514,12 @@ gt(varcomp(fm8.7), rownames_to_stub=TRUE)
 
 -   repl
 ```{r}
-predictmeans(fm8.7, "repl", plot=FALSE)
+predictmeans(fm8.7, "repl")
 ```
 
 -   column
 ```{r}
-predictmeans(fm8.7, "column", plot=FALSE)
+predictmeans(fm8.7, "column")
 ```
 
 -   standard|contcompf
@@ -1550,7 +1527,7 @@ predictmeans(fm8.7, "column", plot=FALSE)
 
 #### Mean
 ```{r}
-predm_out <- predictmeans(fm8.7, "contcompf:standard", atvar="contcompf", plot=FALSE)
+predm_out <- predictmeans(fm8.7, "contcompf:standard", atvar="contcompf")
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, groupname_col = "contcompf")
 ```
@@ -1569,7 +1546,7 @@ gt(data.frame(predm_out$`Pairwise p-value`, check.names=FALSE),
 
 
 
-## **References**
+## References
 
 -   Williams, E. R., Harwood, C. E. and Matheson, A. C. (2024). *Experimental Design and Analysis for Tree
 Improvement* (3rd ed.). CSIRO Publishing. <https://doi.org/10.1071/9781486317110>.
@@ -1602,7 +1579,7 @@ Fitting Linear Mixed-Effects Models Using lme4. Journal of
 Statistical Software, 67(1), 1-48. <https://doi.org/10.18637/jss.v067.i01>.
 
 -   Luo, D., Ganesh, S. and Koolaard, J. (2026). predictmeans: predicted means for linear and
-semiparametric models. R package version 2.0.0.
+semiparametric models. R package version 2.0.1.
 <https://CRAN.R-project.org/package=predictmeans>.
 
 -   Piepho HP. An adjusted coefficient of determination (R2 ) for generalized linear mixed models in one go. Biom J. 2023 Oct;65(7):e2200290. <https://doi.org/10.1002/bimj.202200290>. Epub 2023 May 1. PMID: 37127864.

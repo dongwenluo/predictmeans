@@ -145,3 +145,24 @@ pm_tost <- function(est, se, df, margins) {
   p_hi <- stats::pt((est - margins[2]) / se, df)
   pmax(p_lo, p_hi)
 }
+
+## The default covariance of a gam fit (no 'vcov' given): corrected for the estimated smoothing parameters
+## (mgcv's vcov(fit, unconditional = TRUE)) for non-gaussian families, the plain Bayesian covariance for gaussian
+## ones: the rule of semipred() for semireg fits, set by the same option, predictmeans.semi_unconditional
+## (TRUE/FALSE for every family). Simulations in dev/NEWS-2.0-development.md ("Splines block 7"): binomial
+## curves 0.89-0.92 -> 0.91-0.93, gaussian curves near nominal without it from n = 45. NULL: keep the model's.
+## Left out (plain covariance, as before): bam() fits (predict.bam() says the correction is not available for
+## them), fits with several linear predictors (gaulss, ziplss, multinom, mvn: not checked against a reference),
+## and fits without Vc (GCV/UBRE). The family from model$family: gamm()'s $gam has no family() method.
+pm_vcov_gam_default <- function(model, coef_names) {
+  if (!inherits(model, "gam") || inherits(model, "bam")) return(NULL)
+  fam <- model$family
+  if (is.null(fam) || isTRUE(fam$nlp > 1)) return(NULL)
+  unc <- getOption("predictmeans.semi_unconditional")
+  if (is.null(unc)) unc <- !identical(fam$family, "gaussian")
+  if (!isTRUE(unc) || is.null(model$Vc)) return(NULL)        # (Vc: only fits by REML/ML or GCV have it)
+  V <- as.matrix(stats::vcov(model, unconditional = TRUE))
+  V <- V[coef_names, coef_names, drop = FALSE]
+  attr(V, "label") <- "unconditional (smoothing parameters)"
+  V
+}

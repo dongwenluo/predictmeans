@@ -245,22 +245,22 @@ formula.pm_catfit <- function(x, ...) stats::formula(x$terms)
 #' @exportS3Method stats::model.frame
 model.frame.pm_catfit <- function(formula, ...) stats::model.frame(formula$fit)
 ## the design columns only (the values are not used: pm_cat_est() replaces the means)
-#' @exportS3Method NULL
+#' @exportS3Method
 pm_coef.pm_catfit <- function(model, ...) stats::setNames(rep(0, length(model$parts$xnames)), model$parts$xnames)
-#' @exportS3Method NULL
+#' @exportS3Method
 pm_vcov.pm_catfit <- function(model, ...) {
   n <- model$parts$xnames
   matrix(0, length(n), length(n), dimnames = list(n, n))
 }
-#' @exportS3Method NULL
+#' @exportS3Method
 pm_contrasts.pm_catfit <- function(model, ...) model$contrasts
 ## the fit's own design columns when it has several design matrices (clm)
-#' @exportS3Method NULL
+#' @exportS3Method
 pm_basis.pm_catfit <- function(model, newdata, ...) {
   if (is.null(model$parts$basis)) pm_basis.default(model, newdata, ...) else model$parts$basis(newdata)
 }
 ## mean_type = "prob": the means are logits of the class probabilities, back-transformed as a binomial glm's
-#' @exportS3Method NULL
+#' @exportS3Method
 pm_linkinv.pm_catfit <- function(model, ...) if (model$what == "prob") stats::plogis
 #' @exportS3Method stats::family
 family.pm_catfit <- function(object, ...) {
@@ -425,9 +425,9 @@ pm_cat_stop <- function(model) {
        "this function does not handle them.", call. = FALSE)
 }
 
-#' @exportS3Method NULL
+#' @exportS3Method
 pm_coef.multinom <- function(model, ...) pm_cat_stop(model)
-#' @exportS3Method NULL
+#' @exportS3Method
 pm_vcov.multinom <- function(model, ...) pm_cat_stop(model)
 
 ## ---- clm with nominal or scale effects (B4 G1) -----------------------

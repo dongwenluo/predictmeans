@@ -25,7 +25,8 @@ pm_coerced_vars <- function(expr) {
           as.character(fn) %in% c("factor", "as.factor", "ordered", "as.ordered")) {
         out <<- c(out, all.vars(e))
       } else {
-        for (a in as.list(e)[-1]) walk(a)
+        args <- as.list(e)[-1]                      # (x[, 1]: an empty argument, skipped)
+        for (i in seq_along(args)) if (!identical(args[[i]], quote(expr = ))) walk(args[[i]])
       }
     }
   }

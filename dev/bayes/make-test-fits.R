@@ -96,3 +96,60 @@ f <- brm(bf(y ~ A * B + (1 | g), zi ~ A + (1 | g)), data = d, family = zero_infl
          chains = 2, iter = 1500, warmup = 750, refresh = 0, seed = 1)
 f$fit@stanmodel <- methods::new("stanmodel")
 saveRDS(f, "tests/testthat/_data/brms-zi-re.rds", compress = "xz")
+
+## Review of a9e014b (finding 3): cumulative logit with an empty cell (warm:yes removed from the wine data), no
+## random effect: class probabilities of temp average the observed cells only (the 1.x rule, with a warning). The
+## coefficient of the empty cell is not identified (large Rhat, never used by the means). Backend: cmdstanr where
+## CMDSTAN is set (the maintainer's Windows machine, in ~/.Renviron), else rstan as for the other fits.
+data(wine, package = "ordinal")
+we <- droplevels(wine[!(wine$temp == "warm" & wine$contact == "yes"), ])
+ce <- brm(rating ~ temp * contact, data = we, family = cumulative("logit"), chains = 2, iter = 2000, warmup = 1000,
+          refresh = 0, seed = 2026, backend = if (nzchar(Sys.getenv("CMDSTAN"))) "cmdstanr" else "rstan")
+ce$fit@stanmodel <- methods::new("stanmodel")
+saveRDS(ce, "tests/testthat/_data/brms-cumulative-empty.rds", compress = "xz")
+
+## Block F1 (dev/review-bayes-2.md, 2026-12-02): brms categorical() of MASS::housing (Sat unordered, counts as
+## weights), the reference for class probabilities: posterior_epred() and nnet::multinom() of the same model
+data(housing, package = "MASS")
+hs <- transform(housing, Sat = factor(Sat, ordered = FALSE))
+ca <- brm(Sat | weights(Freq) ~ Infl + Cont, data = hs, family = categorical(), chains = 2, iter = 2000, warmup = 1000,
+          refresh = 0, seed = 2026, backend = if (nzchar(Sys.getenv("CMDSTAN"))) "cmdstanr" else "rstan")
+ca$fit@stanmodel <- methods::new("stanmodel")
+saveRDS(ca, "tests/testthat/_data/brms-categorical.rds", compress = "xz")
+
+## Block F1 follow-up (2026-12-02): brms categorical() with a random intercept per class predictor (independent, the
+## default (1 | g)); simulated: 3 classes, factors A (3 levels) and B (2), 30 groups. For the class probabilities of a
+## typical group and averaged over groups (bias_adjust = TRUE).
+set.seed(2612)
+d <- expand.grid(rep = 1:8, A = factor(c("a1", "a2", "a3")), B = factor(c("b1", "b2")), g = factor(1:30))
+u2 <- rnorm(30, 0, 0.8); u3 <- rnorm(30, 0, 0.5)
+e2 <- -0.2 + 0.6 * (d$A == "a2") + 1.0 * (d$A == "a3") + 0.4 * (d$B == "b2") + u2[d$g]
+e3 <- -0.5 + 0.2 * (d$A == "a2") + 1.2 * (d$A == "a3") - 0.3 * (d$B == "b2") + u3[d$g]
+P <- cbind(1, exp(e2), exp(e3)); P <- P / rowSums(P)
+d$y <- factor(c("c1", "c2", "c3")[apply(P, 1, function(p) sample(3, 1, prob = p))])
+cr <- brm(y ~ A + B + (1 | g), data = d, family = categorical(), chains = 2, iter = 2000, warmup = 1000, refresh = 0,
+          seed = 2026, backend = if (nzchar(Sys.getenv("CMDSTAN"))) "cmdstanr" else "rstan")
+cr$fit@stanmodel <- methods::new("stanmodel")
+saveRDS(cr, "tests/testthat/_data/brms-categorical-re.rds", compress = "xz")
+
+## Block F5 (2026-12-02): a two-component gaussian mixture, y ~ A in both components, components ordered by their
+## intercepts (brms default for one family)
+set.seed(2613)
+dm <- data.frame(A = factor(rep(c("a1", "a2", "a3"), each = 120)))
+z <- rbinom(360, 1, 0.35)
+dm$y <- ifelse(z == 1, 6 + 1.5 * (dm$A == "a2") + 3 * (dm$A == "a3"), 1 + 0.5 * (dm$A == "a2") - 0.5 * (dm$A == "a3")) +
+  rnorm(360, 0, 0.8)
+mx <- brm(bf(y ~ A), data = dm, family = mixture(gaussian, gaussian), chains = 2, iter = 2000, warmup = 1000,
+          refresh = 0, seed = 2026, init = 0, backend = if (nzchar(Sys.getenv("CMDSTAN"))) "cmdstanr" else "rstan")
+mx$fit@stanmodel <- methods::new("stanmodel")
+saveRDS(mx, "tests/testthat/_data/brms-mixture.rds", compress = "xz")
+
+## Block F5 review: the same mixture with a random intercept per group in both components (typical cluster)
+set.seed(2614)
+dm$g <- factor(rep(1:20, length.out = 360))
+dm$y2 <- dm$y + rnorm(20, 0, 0.4)[dm$g]
+mr <- brm(bf(y2 ~ A + (1 | g)), data = dm, family = mixture(gaussian, gaussian), chains = 2, iter = 2000,
+          warmup = 1000, refresh = 0, seed = 2026, init = 0,
+          backend = if (nzchar(Sys.getenv("CMDSTAN"))) "cmdstanr" else "rstan")
+mr$fit@stanmodel <- methods::new("stanmodel")
+saveRDS(mr, "tests/testthat/_data/brms-mixture-re.rds", compress = "xz")

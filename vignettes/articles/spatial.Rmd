@@ -270,7 +270,7 @@ Two points to keep in mind:
   the Hessian is not positive definite (so the SEs cannot be trusted), and the mean SED barely moves (0.605
   against 0.617). There, fit one or the other (sections 2 and 3) and compare their SEDs and residual variograms.
 
-## Checks
+## Checked against Genstat
 
 `corAR1xAR1()` was checked against a Genstat run of these models (`dev/genstat/ar1ar1-slatehall.gen`):
 

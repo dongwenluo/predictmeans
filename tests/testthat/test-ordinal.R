@@ -125,11 +125,13 @@ test_that("atvar keeps each class row with its mean; aliased clm coefficients; l
   expect_error(predictmeans(ma, "temp"), "lambda")
 })
 
-test_that("advice: probabilities at averaged latent means; mean class spacing; plots without data", {
+test_that("advice: probabilities averaged over cells; mean class spacing; plots without data", {
   data(wine, package = "ordinal", envir = environment())
   m <- ordinal::clm(rating ~ temp + contact, data = wine)
-  expect_true("ordinal_latent_average" %in% advice(predictmeans(m, "temp", mean_type = "prob"))$id)
-  expect_false("ordinal_latent_average" %in% advice(predictmeans(m, "temp:contact", mean_type = "prob"))$id)
+  a <- advice(predictmeans(m, "temp", mean_type = "prob"))
+  expect_match(a$text[a$id == "ordinal_cell_average"], "averages over the cells of contact")
+  expect_false("ordinal_latent_average" %in% a$id)
+  expect_false("ordinal_cell_average" %in% advice(predictmeans(m, "temp:contact", mean_type = "prob"))$id)
   expect_true("ordinal_mean_class" %in% advice(predictmeans(m, "temp:contact", mean_type = "mean_class"))$id)
   expect_message(ggplot2::autoplot(predictmeans(m, "temp"), data = TRUE), "not shown with latent means")
 })
@@ -158,7 +160,7 @@ test_that("clmm: latent means and class probabilities equal emmeans; inner-outer
   expect_equal(p$probs$std.error, eq$SE, tolerance = 1e-6)
   expect_true("ordinal_typical_subject" %in% advice(p)$id)
   expect_match(advice(p)$text[advice(p)$id == "ordinal_typical_subject"], "random-effect SD 1.1")
-  expect_false("ordinal_latent_average" %in% advice(p)$id)              # judge is a random term, not averaged over
+  expect_false("ordinal_cell_average" %in% advice(p)$id)                # judge is a random term, not averaged over
   expect_output(print(summary(p)), "within a subject \\(random effects at 0\\)")
 })
 
@@ -223,6 +225,20 @@ test_that("vglm (parallel): the same model as clm; exact SEs on vglm's covarianc
     expect_equal(r$means$std.error, rc$means$std.error, tolerance = 0.02)
     expect_equal(predictmeans(m, "temp:contact", mean_type = "prob")$probs$estimate, pc$estimate, tolerance = 1e-6)
     expect_output(print(summary(r)), "log odds ratios of a higher class")
+  }
+  # averaged over contact: = emmeans mode = "prob" / "mean.class" of the same model (clm; emmeans has no vglm
+  # method); SEs within 2% (vglm expected, clm observed information)
+  if (requireNamespace("emmeans", quietly = TRUE)) {
+    m <- VGAM::vglm(rating ~ temp * contact, VGAM::cumulative(parallel = TRUE), data = wine, control = ctl)
+    p <- predictmeans(m, "temp", mean_type = "prob")$probs
+    e <- as.data.frame(emmeans::emmeans(cm, ~ rating | temp, mode = "prob"))
+    e <- e[order(e$temp, e$rating), ]
+    expect_equal(p$estimate, e$prob, tolerance = 1e-6)
+    expect_equal(p$std.error, e$SE, tolerance = 0.02)
+    q <- predictmeans(m, "temp", mean_type = "mean_class")$probs
+    ec <- as.data.frame(emmeans::emmeans(cm, ~ temp, mode = "mean.class"))
+    expect_equal(q$estimate, ec$mean.class, tolerance = 1e-6)
+    expect_equal(q$std.error, ec$SE, tolerance = 0.02)
   }
   # other links: cloglog with reverse = TRUE is clm's loglog
   ml <- VGAM::vglm(rating ~ temp * contact, VGAM::cumulative(link = "clogloglink", parallel = TRUE, reverse = TRUE),

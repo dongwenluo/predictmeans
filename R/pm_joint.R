@@ -134,6 +134,7 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
   ## Model parameters, covariance and df (R/inference.R)
   inf <- pm_inference(model, df_method, vcov_adjust = FALSE, vcov = vcov)
   bayes <- pm_is_bayes(model)                     # (the posterior region through 0, R/bayes.R)
+  if (bayes) pm_bayes_cat_refuse(model, "pm_joint()")
   K <- pm_K_cols(KK, inf$mp)
   K[!est_flag, ] <- 0
   # a set with a mean over empty cells: tested on the cells all its means have (R/empty-cells.R)

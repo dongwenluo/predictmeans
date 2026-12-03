@@ -99,7 +99,7 @@ pm_cookd_plot <- function(cd, id = 3, group = NULL) {
   ok <- is.finite(d$cook)
   k <- pm_id_count(id)
   top <- if (k > 0 && any(ok)) utils::head(order(d$cook, decreasing = TRUE, na.last = NA), k) else integer(0)
-  col <- "steelblue"
+  col <- pm_style_defaults$line
   p <- ggplot2::ggplot(d[ok, ], ggplot2::aes(x = .data$case, y = .data$cook)) +
     ggplot2::geom_segment(ggplot2::aes(xend = .data$case, yend = 0), colour = col) +
     ggplot2::geom_point(data = d[top, , drop = FALSE], colour = col, size = 2) +
@@ -108,7 +108,7 @@ pm_cookd_plot <- function(cd, id = 3, group = NULL) {
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.1))) +
     ggplot2::labs(title = "Cook's distance", x = if (grp) paste("Level of", group) else "Observation",
                   y = "Cook's distance") +
-    ggplot2::theme_bw()
+    pm_theme()
   # few groups: name them on the axis
   if (grp && nrow(d) <= 30) p <- p + ggplot2::scale_x_continuous(breaks = d$case, labels = d$label)
   p

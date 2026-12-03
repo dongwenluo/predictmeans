@@ -181,9 +181,40 @@ pm_basis.default <- function(model, newdata, terms = NULL, contrasts = NULL, xle
   stats::model.matrix(terms, m, contrasts.arg = if (length(contrasts)) contrasts)
 }
 #' @exportS3Method pm_basis gam
-pm_basis.gam <- function(model, newdata, exclude = NULL, ...) {
+pm_basis.gam <- function(model, newdata, exclude = NULL, lp = pm_gam_lp(model), ...) {
   pm_need("mgcv", "'gam' models")
-  mgcv::predict.gam(model, newdata = newdata, type = "lpmatrix", exclude = exclude)
+  X <- mgcv::predict.gam(model, newdata = newdata, type = "lpmatrix", exclude = exclude)
+  # several linear predictors (gaulss, gammals, twlss, ziplss, ...): lpmatrix has the columns of all of them; the
+  # means are those of one (the first, the location, unless mean_type = "lp2", ... chose another: pm_gam_lp()), so
+  # the others' columns are 0 (before: added in, silently wrong). lp = NULL: all of them (ziplss overall means)
+  lpi <- attr(X, "lpi")
+  if (length(lpi) > 1 && !is.null(lp)) X[, setdiff(seq_len(ncol(X)), lpi[[lp]])] <- 0
+  X
+}
+
+## The linear predictor whose means are given for a gam with several (1 unless predictmeans(mean_type = "lp2",
+## ...) set another, pm_gam_set_lp()).
+pm_gam_lp <- function(model) {
+  lp <- attr(model, "pm_lp")
+  if (is.null(lp)) 1L else lp
+}
+
+## mean_type = "lp2", "lp3", ...: the number k, checked against the fit (a gam with at least k linear predictors);
+## returns the model tagged with it. Other mean_types: the model unchanged. One place for every front end.
+pm_gam_set_lp <- function(model, mean_type) {
+  if (!is.character(mean_type) || !grepl("^lp[0-9]+$", mean_type)) return(model)
+  k <- as.integer(sub("^lp", "", mean_type))
+  nlp <- if (inherits(model, "gam") && !is.null(model$family$nlp)) model$family$nlp else 1L
+  if (nlp < 2) {
+    stop("mean_type = \"", mean_type, "\" is for mgcv gam fits with several linear predictors (gaulss, gammals, ",
+         "twlss, ziplss, shash, ...); this model has one.", call. = FALSE)
+  }
+  if (k < 1 || k > nlp) {
+    stop("mean_type = \"", mean_type, "\": the '", model$family$family, "' fit has ", nlp, " linear predictors ",
+         "(\"lp1\" to \"lp", nlp, "\").", call. = FALSE)
+  }
+  attr(model, "pm_lp") <- k
+  model
 }
 
 ## The data the model was fitted to: pm_data() (R/pm-data.R) is the generic;
@@ -218,6 +249,17 @@ pm_linkinv.glm <- function(model, ...) model$family$linkinv
 pm_linkinv.glmerMod <- function(model, ...) slot(model, "resp")$family$linkinv
 #' @exportS3Method pm_linkinv glmmTMB
 pm_linkinv.glmmTMB <- function(model, ...) model$modelInfo$family$linkinv
+## gam with several linear predictors: the inverse link of the first, only where its scale is known and checked
+## against predict.gam(type = "response"): twlss and gammals, whose first predictor is the log mean (gammals
+## reports an "identity" link for it). ziplss: none (its first predictor is the log Poisson parameter; the mean of
+## the response is mean_type = "overall"). Others: none (gaulss, shash: identity).
+#' @exportS3Method pm_linkinv gam
+pm_linkinv.gam <- function(model, ...) {
+  fam <- model$family
+  if (!isTRUE(fam$nlp > 1)) return(NextMethod())
+  # (other predictors than the first: on their own scale, not back-transformed)
+  if (pm_gam_lp(model) == 1L && fam$family %in% c("twlss", "gammals")) exp else NULL
+}
 
 ## The inverse link when it is not the identity (the means are then
 ## back-transformed with it), else NULL. With an identity link, e.g. a

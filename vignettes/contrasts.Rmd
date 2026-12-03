@@ -99,8 +99,17 @@ The result prints its table; `as.data.frame()` (or `$contrasts`) returns it unro
 with `p.value` unadjusted and `p.adj` adjusted. The 1.x table (rounded, with the
 adjusted p-value in `Pr(>|t|)`) is still the first element, `[[1]]`.
 
-`specify_contrast()` (see the getting-started vignette) writes any other contrast by
-the names of the means.
+Any other contrast is written by the names of the means with `specify_contrast()`; it
+refuses names that are not means of the term. The nitrogen effect (0.6 against 0) in
+Victory, and how much it differs from the average effect in the other two varieties:
+
+```{r}
+cm <- specify_contrast(K2,
+  N_effect_Victory = `0.6:Victory` - `0:Victory`,
+  N_effect_Victory_vs_others = (`0.6:Victory` - `0:Victory`) -
+    ((`0.6:Golden Rain` - `0:Golden Rain`) + (`0.6:Marvellous` - `0:Marvellous`)) / 2)
+contrastmeans(fm, "N:Variety", ctrmatrix = cm)
+```
 
 ## Joint tests and slices
 
@@ -206,7 +215,7 @@ contrastmeans(fl, "N", ctrmatrix = rbind(c(-1, 1, 0, 0), c(0, -1, 1, 0)), vcov =
 For any model, including mixed models, `vcov` also takes a covariance matrix of the
 coefficients or a function that returns one (e.g. from the clubSandwich package).
 
-## More
+## Further reading
 
 - `vignette("predictmeans", package = "predictmeans")`: getting started.
 - `?contrastmeans`, `?specify_contrast`, `?contrast_family`, `?pm_joint`, `?pm_slopes`.

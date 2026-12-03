@@ -119,16 +119,9 @@ advice(pm_rq)$text
 `coxph` (with strata, `cluster =` and frailty terms), `coxme` and `survreg` have their own code, with Wald z tests as
 SAS PROC PHREG and LIFEREG; the results equal SAS on the same data. Cox means are log hazards relative to the data's
 average linear predictor and their differences log hazard ratios; `survreg` means are on the log-time scale and
-their differences log time ratios. The survival article works through a study with these models, their checks
-(`pm_check()`, `residplot()`), survival curves (`survmeans()`), random effects and the comparison with SAS.
-
-```{r}
-library(survival)
-lung2 <- na.omit(lung[, c("time", "status", "ph.ecog", "sex", "age")])
-lung2$ecog <- factor(lung2$ph.ecog)
-pm_cox <- predictmeans(coxph(Surv(time, status) ~ ecog + sex + age, data = lung2), "ecog", pairwise = TRUE)
-pm_cox$pairs[, c("level1", "level2", "hazard.ratio", "hazard.ratio.conf.low", "hazard.ratio.conf.high")]
-```
+their differences log time ratios. The [survival article](survival.html) works through these models on one study:
+their checks (`pm_check()`, `residplot()`), hazard ratios, survival curves (`survmeans()`), random effects and the
+comparison with SAS.
 
 ## What works for which class
 
