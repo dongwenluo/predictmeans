@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -184,7 +184,11 @@ one panel per coefficient:</p>
 <span><span class="co">## (! worth a look, i information, OK no concern.) Checks inform, they do not decide; see residplot().</span></span></code></pre>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/residplot.html">residplot</a></span><span class="op">(</span><span class="va">cox</span><span class="op">)</span></span></code></pre></div>
-<p><img src="survival_files/figure-html/unnamed-chunk-4-1.png" class="r-plt" alt="" width="864" style="display: block; margin: auto;"></p>
+<div class="figure" style="text-align: center">
+<img src="figures/survival-unnamed-chunk-4-1.png" alt="plot of chunk unnamed-chunk-4"><p class="caption">
+plot of chunk unnamed-chunk-4
+</p>
+</div>
 <p>No term departs from proportional hazards (p = 0.11, 0.11 and 0.64;
 0.13 for all terms together), and the Schoenfeld residuals are flat in
 time. One patient (row 57) has a deviance residual of 3.2, a death much
@@ -232,7 +236,11 @@ simultaneous limits (filled points: significant after the
 adjustment):</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pm_cox</span>, type <span class="op">=</span> <span class="st">"pairs"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="survival_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
+<div class="figure" style="text-align: center">
+<img src="figures/survival-unnamed-chunk-6-1.png" alt="plot of chunk unnamed-chunk-6"><p class="caption">
+plot of chunk unnamed-chunk-6
+</p>
+</div>
 <p><code><a href="../reference/survmeans.html">survmeans()</a></code> gives the survival curve of each score for
 one covariate pattern, here women of average age, from
 <code><a href="https://rdrr.io/pkg/survival/man/survfit.html" class="external-link">survfit()</a></code> of the fitted model, with pointwise limits and
@@ -248,7 +256,11 @@ exact limits, so the pattern is stated rather than averaged over.)</p>
 <span><span class="co">## 4    3    147       60        NA</span></span></code></pre>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">sm_cox</span><span class="op">)</span></span></code></pre></div>
-<p><img src="survival_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
+<div class="figure" style="text-align: center">
+<img src="figures/survival-unnamed-chunk-7-1.png" alt="plot of chunk unnamed-chunk-7"><p class="caption">
+plot of chunk unnamed-chunk-7
+</p>
+</div>
 <p>The median survival falls from 567 days for ecog 0 to 426 and 286
 days for ecog 1 and 2.</p>
 </div>
@@ -352,10 +364,18 @@ the residuals follows the 45-degree line when the distribution fits.</p>
 <code class="sourceCode R"><span><span class="va">wb</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">status</span><span class="op">)</span> <span class="op">~</span> <span class="va">ecog</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">age</span>, data <span class="op">=</span> <span class="va">lung2</span>, dist <span class="op">=</span> <span class="st">"weibull"</span><span class="op">)</span></span>
 <span><span class="va">aft</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">status</span><span class="op">)</span> <span class="op">~</span> <span class="va">ecog</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">age</span>, data <span class="op">=</span> <span class="va">lung2</span>, dist <span class="op">=</span> <span class="st">"lognormal"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/residplot.html">residplot</a></span><span class="op">(</span><span class="va">wb</span><span class="op">)</span></span></code></pre></div>
-<p><img src="survival_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="" width="864" style="display: block; margin: auto;"></p>
+<div class="figure" style="text-align: center">
+<img src="figures/survival-unnamed-chunk-11-1.png" alt="plot of chunk unnamed-chunk-11"><p class="caption">
+plot of chunk unnamed-chunk-11
+</p>
+</div>
 <div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/residplot.html">residplot</a></span><span class="op">(</span><span class="va">aft</span><span class="op">)</span></span></code></pre></div>
-<p><img src="survival_files/figure-html/unnamed-chunk-11-2.png" class="r-plt" alt="" width="864" style="display: block; margin: auto;"></p>
+<div class="figure" style="text-align: center">
+<img src="figures/survival-unnamed-chunk-11-2.png" alt="plot of chunk unnamed-chunk-11"><p class="caption">
+plot of chunk unnamed-chunk-11
+</p>
+</div>
 <p>The Weibull curve stays on the line up to its last few steps, where
 few deaths remain; the log-normal one lies below the line for small
 residuals and above it beyond about 1.3. The Weibull distribution fits
@@ -393,7 +413,11 @@ be set beside the Cox model’s:</p>
 model, with delta-method limits:</p>
 <div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/survmeans.html">survmeans</a></span><span class="op">(</span><span class="va">aft</span>, <span class="st">"ecog"</span>, at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sex <span class="op">=</span> <span class="st">"female"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="survival_files/figure-html/unnamed-chunk-14-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
+<div class="figure" style="text-align: center">
+<img src="figures/survival-unnamed-chunk-14-1.png" alt="plot of chunk unnamed-chunk-14"><p class="caption">
+plot of chunk unnamed-chunk-14
+</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="a-bayesian-weibull-model-with-a-random-institution-effect">6. A Bayesian Weibull model with a random institution effect<a class="anchor" aria-label="anchor" href="#a-bayesian-weibull-model-with-a-random-institution-effect"></a>
@@ -409,7 +433,7 @@ sampling:</p>
 <span><span class="co"># cmdstanr compiles where rstan's toolchain does not (e.g. Windows); brms uses rstan otherwise</span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"cmdstanr"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>brms.backend <span class="op">=</span> <span class="st">"cmdstanr"</span><span class="op">)</span></span>
 <span><span class="va">lung2</span><span class="op">$</span><span class="va">censored</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">lung2</span><span class="op">$</span><span class="va">status</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">bw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">brm</a></span><span class="op">(</span><span class="va">time</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censored</span><span class="op">)</span> <span class="op">~</span> <span class="va">ecog</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">inst</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">lung2</span>, family <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">weibull</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span><span class="va">bw</span> <span class="op">&lt;-</span> <span class="fu">brm</span><span class="op">(</span><span class="va">time</span> <span class="op">|</span> <span class="fu">cens</span><span class="op">(</span><span class="va">censored</span><span class="op">)</span> <span class="op">~</span> <span class="va">ecog</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">inst</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">lung2</span>, family <span class="op">=</span> <span class="fu">weibull</span><span class="op">(</span><span class="op">)</span>,</span>
 <span>          chains <span class="op">=</span> <span class="fl">2</span>, iter <span class="op">=</span> <span class="fl">2000</span>, refresh <span class="op">=</span> <span class="fl">0</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 <p>The same calls give posterior medians, equal-tailed credible
 intervals and the probability of direction (<code>pd</code>); the time
@@ -423,8 +447,8 @@ that draw’s shape k:</p>
 <span><span class="co">## 3 Divergent transitions</span></span>
 <span><span class="co">## 4          Model checks</span></span>
 <span><span class="co">##                                                        result</span></span>
-<span><span class="co">## 1                       largest 1.005 ((Intercept)), 2 chains</span></span>
-<span><span class="co">## 2                  smallest bulk 1591, tail 845 of 2000 draws</span></span>
+<span><span class="co">## 1                         largest 1.003 (sexfemale), 2 chains</span></span>
+<span><span class="co">## 2                 smallest bulk 1901, tail 1039 of 2000 draws</span></span>
 <span><span class="co">## 3                                                   0 of 2000</span></span>
 <span><span class="co">## 4 posterior predictive checks: pp_check() of brms or rstanarm</span></span></code></pre>
 <div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
@@ -432,17 +456,17 @@ that draw’s shape k:</p>
 <span><span class="va">pb</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"time.ratio"</span>, <span class="st">"hazard.ratio"</span>, <span class="st">"hazard.ratio.conf.low"</span>,</span>
 <span>                <span class="st">"hazard.ratio.conf.high"</span>, <span class="st">"pd"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">##   level1 level2 time.ratio hazard.ratio hazard.ratio.conf.low</span></span>
-<span><span class="co">## 1      0      1   1.349948    0.6721993             0.4377133</span></span>
-<span><span class="co">## 2      0      2   2.049246    0.3845128             0.2341943</span></span>
-<span><span class="co">## 3      1      2   1.525758    0.5702736             0.3809564</span></span>
-<span><span class="co">##   hazard.ratio.conf.high    pd</span></span>
-<span><span class="co">## 1              0.9993705 0.975</span></span>
-<span><span class="co">## 2              0.6120753 1.000</span></span>
-<span><span class="co">## 3              0.8706542 0.995</span></span></code></pre>
+<span><span class="co">## 1      0      1   1.350609    0.6682899             0.4421597</span></span>
+<span><span class="co">## 2      0      2   2.063149    0.3788215             0.2340553</span></span>
+<span><span class="co">## 3      1      2   1.513507    0.5726082             0.3902866</span></span>
+<span><span class="co">##   hazard.ratio.conf.high     pd</span></span>
+<span><span class="co">## 1              0.9933809 0.9775</span></span>
+<span><span class="co">## 2              0.6225996 1.0000</span></span>
+<span><span class="co">## 3              0.8411816 0.9985</span></span></code></pre>
 <div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">bw</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">##                        vcov posterior.sd        2.5 %    97.5 %</span></span>
-<span><span class="co">## inst.(Intercept) 0.01531895   0.03177885 3.618634e-05 0.1119273</span></span></code></pre>
+<pre><code><span><span class="co">##                        vcov posterior.sd        2.5 %   97.5 %</span></span>
+<span><span class="co">## inst.(Intercept) 0.01505504   0.03167563 8.511708e-05 0.114769</span></span></code></pre>
 <p>The chains have converged (largest Rhat 1.003). The hazard ratios are
 close to the frequentist ones (0.68, 0.38, 0.57), with the institution
 variance estimated at 0.015 but anywhere from about 0 to 0.11. The
@@ -455,13 +479,17 @@ differ little:</p>
 <span><span class="va">sbm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/survmeans.html">survmeans</a></span><span class="op">(</span><span class="va">bw</span>, <span class="st">"ecog"</span>, at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sex <span class="op">=</span> <span class="st">"female"</span><span class="op">)</span>, marginal <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">sb</span><span class="op">$</span><span class="va">medians</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ecog"</span>, <span class="st">"median"</span><span class="op">)</span><span class="op">]</span>, marginal <span class="op">=</span> <span class="va">sbm</span><span class="op">$</span><span class="va">medians</span><span class="op">$</span><span class="va">median</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##   ecog   median marginal</span></span>
-<span><span class="co">## 1    0 562.1060 558.8352</span></span>
-<span><span class="co">## 2    1 417.5052 415.3554</span></span>
-<span><span class="co">## 3    2 274.7898 273.4620</span></span>
-<span><span class="co">## 4    3 182.7856 181.5540</span></span></code></pre>
+<span><span class="co">## 1    0 565.6109 562.3549</span></span>
+<span><span class="co">## 2    1 418.5344 416.6677</span></span>
+<span><span class="co">## 3    2 275.7496 274.4512</span></span>
+<span><span class="co">## 4    3 176.7338 176.1324</span></span></code></pre>
 <div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">sbm</span><span class="op">)</span></span></code></pre></div>
-<p><img src="survival_files/figure-html/unnamed-chunk-17-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
+<div class="figure" style="text-align: center">
+<img src="figures/survival-unnamed-chunk-17-1.png" alt="plot of chunk unnamed-chunk-17"><p class="caption">
+plot of chunk unnamed-chunk-17
+</p>
+</div>
 <p>The <a href="bayesian.html">article on Bayesian fits</a> covers the
 rest: convergence checks, R², joint regions and limits.</p>
 </div>
@@ -569,12 +597,12 @@ random intercepts).</li>
 pattern, with pointwise limits (not a band for the whole curve). Cox
 curves stop at the last follow-up time; <code><a href="https://rdrr.io/pkg/coxme/man/coxme.html" class="external-link">coxme()</a></code> fits and
 stratified <code><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg()</a></code> fits have none.</li>
-<li>brms <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">cox()</a></code> models give hazard ratios and survival
+<li>brms <code>cox()</code> models give hazard ratios and survival
 curves from their spline baseline hazard, up to the spline’s upper
 boundary; a Weibull shape or log-normal sigma modelled by predictors
 gives no curves. The proportional-hazards checks are for
 <code><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">coxph()</a></code> fits; brms fits are checked with
-<code><a href="https://mc-stan.org/bayesplot/reference/pp_check.html" class="external-link">pp_check()</a></code>.</li>
+<code>pp_check()</code>.</li>
 <li>The SAS comparison covers the frequentist models. The brms results
 are checked against their closed forms per draw,
 <code><a href="https://rdrr.io/r/stats/integrate.html" class="external-link">integrate()</a></code>, and <code><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg()</a></code> within 5% with flat

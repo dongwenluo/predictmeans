@@ -233,27 +233,5 @@ if (requireNamespace("rstanarm", quietly = TRUE) && requireNamespace("emmeans", 
   dim(pm_draws(fit))
   predictmeans(fit, "group", pairwise = TRUE)
 }
-#> Posterior summaries of the means of 'group' (stanreg model, 500 draws)
-#> Estimate: posterior median; limits: 95% equal-tailed credible interval; no df
-#> 
-#>  group estimate posterior.sd conf.low conf.high  n
-#>   ctrl    5.018       0.2048    4.634     5.433 10
-#>   trt1    4.657       0.2253    4.195     5.072 10
-#>   trt2    5.513       0.2186    5.098     5.959 10
-#> 
-#> Pairwise differences (pd: probability of direction):
-#>  level1 level2 estimate posterior.sd conf.low conf.high    pd
-#>    ctrl   trt1   0.3658       0.2950  -0.2202   0.91610 0.900
-#>    ctrl   trt2  -0.4770       0.3168  -1.2040   0.09079 0.950
-#>    trt1   trt2  -0.8591       0.3084  -1.5050  -0.31450 0.996
-#> Means sharing a letter: the simultaneous band of their difference holds 0.
-#> 
-#> Advice:
-#> ! The draws of the coefficients may not have converged (largest Rhat 1.009,
-#>   smallest bulk or tail ESS 127; aim for Rhat <= 1.01 and ESS >= 400): run
-#>   longer or more chains before using these summaries.
-#> i Only 500 posterior draws: the interval limits (tail quantiles) have a
-#>   large Monte Carlo error; use at least 1,000 (e.g. 4 chains of 500 kept
-#>   draws).
 # }
 ```

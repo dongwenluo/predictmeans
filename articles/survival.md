@@ -107,7 +107,9 @@ pm_check(cox)
 residplot(cox)
 ```
 
-![](survival_files/figure-html/unnamed-chunk-4-1.png)
+![plot of chunk unnamed-chunk-4](figures/survival-unnamed-chunk-4-1.png)
+
+plot of chunk unnamed-chunk-4
 
 No term departs from proportional hazards (p = 0.11, 0.11 and 0.64; 0.13
 for all terms together), and the Schoenfeld residuals are flat in time.
@@ -168,7 +170,9 @@ simultaneous limits (filled points: significant after the adjustment):
 autoplot(pm_cox, type = "pairs")
 ```
 
-![](survival_files/figure-html/unnamed-chunk-6-1.png)
+![plot of chunk unnamed-chunk-6](figures/survival-unnamed-chunk-6-1.png)
+
+plot of chunk unnamed-chunk-6
 
 [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
 gives the survival curve of each score for one covariate pattern, here
@@ -195,7 +199,9 @@ sm_cox$medians
 autoplot(sm_cox)
 ```
 
-![](survival_files/figure-html/unnamed-chunk-7-1.png)
+![plot of chunk unnamed-chunk-7](figures/survival-unnamed-chunk-7-1.png)
+
+plot of chunk unnamed-chunk-7
 
 The median survival falls from 567 days for ecog 0 to 426 and 286 days
 for ecog 1 and 2.
@@ -335,14 +341,20 @@ aft <- survreg(Surv(time, status) ~ ecog + sex + age, data = lung2, dist = "logn
 residplot(wb)
 ```
 
-![](survival_files/figure-html/unnamed-chunk-11-1.png)
+![plot of chunk
+unnamed-chunk-11](figures/survival-unnamed-chunk-11-1.png)
+
+plot of chunk unnamed-chunk-11
 
 ``` r
 
 residplot(aft)
 ```
 
-![](survival_files/figure-html/unnamed-chunk-11-2.png)
+![plot of chunk
+unnamed-chunk-11](figures/survival-unnamed-chunk-11-2.png)
+
+plot of chunk unnamed-chunk-11
 
 The Weibull curve stays on the line up to its last few steps, where few
 deaths remain; the log-normal one lies below the line for small
@@ -403,7 +415,10 @@ model, with delta-method limits:
 autoplot(survmeans(aft, "ecog", at = list(sex = "female")))
 ```
 
-![](survival_files/figure-html/unnamed-chunk-14-1.png)
+![plot of chunk
+unnamed-chunk-14](figures/survival-unnamed-chunk-14-1.png)
+
+plot of chunk unnamed-chunk-14
 
 ## 6. A Bayesian Weibull model with a random institution effect
 
@@ -439,8 +454,8 @@ pm_check(bw)[, c("check", "result")]
     ## 3 Divergent transitions
     ## 4          Model checks
     ##                                                        result
-    ## 1                       largest 1.005 ((Intercept)), 2 chains
-    ## 2                  smallest bulk 1591, tail 845 of 2000 draws
+    ## 1                         largest 1.003 (sexfemale), 2 chains
+    ## 2                 smallest bulk 1901, tail 1039 of 2000 draws
     ## 3                                                   0 of 2000
     ## 4 posterior predictive checks: pp_check() of brms or rstanarm
 
@@ -452,21 +467,21 @@ pb$pairs[1:3, c("level1", "level2", "time.ratio", "hazard.ratio", "hazard.ratio.
 ```
 
     ##   level1 level2 time.ratio hazard.ratio hazard.ratio.conf.low
-    ## 1      0      1   1.349948    0.6721993             0.4377133
-    ## 2      0      2   2.049246    0.3845128             0.2341943
-    ## 3      1      2   1.525758    0.5702736             0.3809564
-    ##   hazard.ratio.conf.high    pd
-    ## 1              0.9993705 0.975
-    ## 2              0.6120753 1.000
-    ## 3              0.8706542 0.995
+    ## 1      0      1   1.350609    0.6682899             0.4421597
+    ## 2      0      2   2.063149    0.3788215             0.2340553
+    ## 3      1      2   1.513507    0.5726082             0.3902866
+    ##   hazard.ratio.conf.high     pd
+    ## 1              0.9933809 0.9775
+    ## 2              0.6225996 1.0000
+    ## 3              0.8411816 0.9985
 
 ``` r
 
 varcomp(bw)
 ```
 
-    ##                        vcov posterior.sd        2.5 %    97.5 %
-    ## inst.(Intercept) 0.01531895   0.03177885 3.618634e-05 0.1119273
+    ##                        vcov posterior.sd        2.5 %   97.5 %
+    ## inst.(Intercept) 0.01505504   0.03167563 8.511708e-05 0.114769
 
 The chains have converged (largest Rhat 1.003). The hazard ratios are
 close to the frequentist ones (0.68, 0.38, 0.57), with the institution
@@ -483,17 +498,20 @@ cbind(sb$medians[, c("ecog", "median")], marginal = sbm$medians$median)
 ```
 
     ##   ecog   median marginal
-    ## 1    0 562.1060 558.8352
-    ## 2    1 417.5052 415.3554
-    ## 3    2 274.7898 273.4620
-    ## 4    3 182.7856 181.5540
+    ## 1    0 565.6109 562.3549
+    ## 2    1 418.5344 416.6677
+    ## 3    2 275.7496 274.4512
+    ## 4    3 176.7338 176.1324
 
 ``` r
 
 autoplot(sbm)
 ```
 
-![](survival_files/figure-html/unnamed-chunk-17-1.png)
+![plot of chunk
+unnamed-chunk-17](figures/survival-unnamed-chunk-17-1.png)
+
+plot of chunk unnamed-chunk-17
 
 The [article on Bayesian
 fits](https://dongwenluo.github.io/predictmeans/articles/bayesian.md)
@@ -566,15 +584,12 @@ flat-prior Weibull fit against
   fits and stratified
   [`survreg()`](https://rdrr.io/pkg/survival/man/survreg.html) fits have
   none.
-- brms
-  [`cox()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
-  models give hazard ratios and survival curves from their spline
-  baseline hazard, up to the spline’s upper boundary; a Weibull shape or
-  log-normal sigma modelled by predictors gives no curves. The
+- brms `cox()` models give hazard ratios and survival curves from their
+  spline baseline hazard, up to the spline’s upper boundary; a Weibull
+  shape or log-normal sigma modelled by predictors gives no curves. The
   proportional-hazards checks are for
   [`coxph()`](https://rdrr.io/pkg/survival/man/coxph.html) fits; brms
-  fits are checked with
-  [`pp_check()`](https://mc-stan.org/bayesplot/reference/pp_check.html).
+  fits are checked with `pp_check()`.
 - The SAS comparison covers the frequentist models. The brms results are
   checked against their closed forms per draw,
   [`integrate()`](https://rdrr.io/r/stats/integrate.html), and

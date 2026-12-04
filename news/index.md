@@ -1,5 +1,10 @@
 # Changelog
 
+## predictmeans (development version)
+
+Nothing yet. Add new entries here; the 2.0.1 notes below are the CRAN
+release of 2026-12-03.
+
 ## predictmeans 2.0.1
 
 Changes since 2.0.0 (CRAN, 2026-11-24).
@@ -203,19 +208,19 @@ Changes since 2.0.0 (CRAN, 2026-11-24).
   with t tests before, now stop with a message.
   [`nnet::multinom()`](https://rdrr.io/pkg/nnet/man/multinom.html),
   [`VGAM::vglm()`](https://rdrr.io/pkg/VGAM/man/vglm.html) with
-  [`multinomial()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
-  and ordinal vglm fits with non-parallel slopes: the class is a factor
-  of the means, pairs within each class. `mean_type = "prob"` (default):
-  class probabilities on the logit scale, back-transformed with limits
-  inside 0-1, pairs as log odds ratios (with two classes the same as a
-  binomial glm); `"prob_diff"`: differences of probabilities (as
-  emmeans’ `mode = "prob"`); `"link"`: the model’s linear predictors;
-  `"mean_class"` for ordinal families. Probabilities averaged over other
-  factors on the probability scale; delta-method SEs, z tests; advice on
-  separation (a class absent at some levels). Checked against emmeans;
-  other functions stop for these fits. Where the cumulative curves of a
-  non-parallel fit cross (negative probabilities), the means that use
-  those points are NA with a caution.
+  `multinomial()` and ordinal vglm fits with non-parallel slopes: the
+  class is a factor of the means, pairs within each class.
+  `mean_type = "prob"` (default): class probabilities on the logit
+  scale, back-transformed with limits inside 0-1, pairs as log odds
+  ratios (with two classes the same as a binomial glm); `"prob_diff"`:
+  differences of probabilities (as emmeans’ `mode = "prob"`); `"link"`:
+  the model’s linear predictors; `"mean_class"` for ordinal families.
+  Probabilities averaged over other factors on the probability scale;
+  delta-method SEs, z tests; advice on separation (a class absent at
+  some levels). Checked against emmeans; other functions stop for these
+  fits. Where the cumulative curves of a non-parallel fit cross
+  (negative probabilities), the means that use those points are NA with
+  a caution.
 
 - [`ordinal::clm()`](https://rdrr.io/pkg/ordinal/man/clm.html) fits with
   nominal or scale effects (`nominal =`, `scale =`), refused before:
@@ -279,7 +284,7 @@ Changes since 2.0.0 (CRAN, 2026-11-24).
   advice now points to it (or to a smooth `t2(row, col)` trend). New
   article “Spatial analysis of a field trial” (Slate Hall: variogram,
   AR1 x AR1 with and without a nugget, the
-  [`t2()`](https://paulbuerkner.com/brms/reference/s.html) trend).
+  [`t2()`](https://rdrr.io/pkg/mgcv/man/t2.html) trend).
 
 - [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
   of gaussian
@@ -475,10 +480,9 @@ Changes since 2.0.0 (CRAN, 2026-11-24).
 - [`anova()`](https://rdrr.io/r/stats/anova.html) of
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   fits with tests of smooth variances, and joint tests of all blocks of
-  a smooth (a [`t2()`](https://paulbuerkner.com/brms/reference/s.html)
-  term, `lvis`/`pspline2d` components, the levels of `s(x, by = f)`;
-  `joint =` for own sets). Their p-values are conservative (simulation
-  in
+  a smooth (a [`t2()`](https://rdrr.io/pkg/mgcv/man/t2.html) term,
+  `lvis`/`pspline2d` components, the levels of `s(x, by = f)`; `joint =`
+  for own sets). Their p-values are conservative (simulation in
   [`?anova.semireg`](https://dongwenluo.github.io/predictmeans/reference/anova.semireg.md));
   near your level use `joint_method = "bootstrap"`.
   [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
@@ -488,8 +492,8 @@ Changes since 2.0.0 (CRAN, 2026-11-24).
 
 - Fits print a short account of the smooth terms (a
   [`te()`](https://rdrr.io/pkg/mgcv/man/te.html) term is fitted as
-  [`t2()`](https://paulbuerkner.com/brms/reference/s.html); both are
-  shown, and kept in `attr(tidy(fit), "requested")`);
+  [`t2()`](https://rdrr.io/pkg/mgcv/man/t2.html); both are shown, and
+  kept in `attr(tidy(fit), "requested")`);
   [`coef()`](https://rdrr.io/r/stats/coef.html),
   [`vcov()`](https://rdrr.io/r/stats/vcov.html),
   [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) and other
@@ -639,23 +643,18 @@ Changes since 2.0.0 (CRAN, 2026-11-24).
   work on them too;
   [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
   gives the joint posterior region through 0 (contour probability
-  (b + 1) / (S + 1)). brms
-  [`cox()`](https://paulbuerkner.com/brms/reference/brmsfamily.html),
-  [`cumulative()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
-  (class probabilities with `mean_type = "prob"`), zero-inflated and
-  hurdle families (overall means with `mean_type = "overall"`: the
-  response averaged over the cells, as brms’
-  [`posterior_epred()`](https://mc-stan.org/rstantools/reference/posterior_epred.html),
-  and their ratios); random slopes in `bias_adjust`,
+  (b + 1) / (S + 1)). brms `cox()`, `cumulative()` (class probabilities
+  with `mean_type = "prob"`), zero-inflated and hurdle families (overall
+  means with `mean_type = "overall"`: the response averaged over the
+  cells, as brms’ `posterior_epred()`, and their ratios); random slopes
+  in `bias_adjust`,
   [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
   and marginal survival curves. brms Weibull, log-normal and exponential
   models: time and hazard ratios per draw, and
   [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
   curves (`marginal = TRUE`: averaged over the random effects). brms
-  [`categorical()`](https://paulbuerkner.com/brms/reference/brmsfamily.html):
-  class probabilities as for `multinom` fits (with `bias_adjust = TRUE`,
-  averaged over the random effects);
-  [`mixture()`](https://paulbuerkner.com/brms/reference/mixture.html):
+  `categorical()`: class probabilities as for `multinom` fits (with
+  `bias_adjust = TRUE`, averaged over the random effects); `mixture()`:
   the overall mean, and the means of ordered components. MCMCglmm:
   `us()` and `idh()` random structures, and ordinal fits (class
   probabilities of an observation).
@@ -1140,8 +1139,8 @@ shows 1.1.1 and 2.0 code side by side.
   [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md):
   mgcv bases, `by =`, `s(x, f)` and `s(x, f1*f2)` deviation curves,
   `bs = "os"`, `bs = "ztps"`, `bs = "user"`,
-  [`t2()`](https://paulbuerkner.com/brms/reference/s.html) tensor
-  products, random curves `(s(x) | g)`, glmmTMB covariance structures.
+  [`t2()`](https://rdrr.io/pkg/mgcv/man/t2.html) tensor products, random
+  curves `(s(x) | g)`, glmmTMB covariance structures.
 - [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md):
   simultaneous bands, `deriv = 1, 2`, curve differences with a test,
   `bias_adjust`, `boundary`;

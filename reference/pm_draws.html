@@ -25,7 +25,7 @@ pm_coef() (the posterior means), pm_vcov() and pm_basis()."><meta property="og:i
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -223,33 +223,11 @@ reproduce SAS's time ratios, hazard ratios, S(t), marginal S(t) and medians to S
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"rstanarm"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"emmeans"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">rstanarm</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/rstanarm/reference/stan_glm.html" class="external-link">stan_glm</a></span><span class="op">(</span><span class="va">weight</span> <span class="op">~</span> <span class="va">group</span>, data <span class="op">=</span> <span class="va">PlantGrowth</span>, chains <span class="op">=</span> <span class="fl">1</span>, iter <span class="op">=</span> <span class="fl">1000</span>,</span></span>
+<span class="r-in"><span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">rstanarm</span><span class="fu">::</span><span class="fu">stan_glm</span><span class="op">(</span><span class="va">weight</span> <span class="op">~</span> <span class="va">group</span>, data <span class="op">=</span> <span class="va">PlantGrowth</span>, chains <span class="op">=</span> <span class="fl">1</span>, iter <span class="op">=</span> <span class="fl">1000</span>,</span></span>
 <span class="r-in"><span>                            refresh <span class="op">=</span> <span class="fl">0</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="fu">pm_draws</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"group"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Posterior summaries of the means of 'group' (stanreg model, 500 draws)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: posterior median; limits: 95% equal-tailed credible interval; no df</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  group estimate posterior.sd conf.low conf.high  n</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ctrl    5.018       0.2048    4.634     5.433 10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   trt1    4.657       0.2253    4.195     5.072 10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   trt2    5.513       0.2186    5.098     5.959 10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise differences (pd: probability of direction):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  level1 level2 estimate posterior.sd conf.low conf.high    pd</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    ctrl   trt1   0.3658       0.2950  -0.2202   0.91610 0.900</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    ctrl   trt2  -0.4770       0.3168  -1.2040   0.09079 0.950</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    trt1   trt2  -0.8591       0.3084  -1.5050  -0.31450 0.996</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Means sharing a letter: the simultaneous band of their difference holds 0.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Advice:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ! The draws of the coefficients may not have converged (largest Rhat 1.009,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   smallest bulk or tail ESS 127; aim for Rhat &lt;= 1.01 and ESS &gt;= 400): run</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   longer or more chains before using these summaries.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> i Only 500 posterior draws: the interval limits (tail quantiles) have a</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   large Monte Carlo error; use at least 1,000 (e.g. 4 chains of 500 kept</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   draws).</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

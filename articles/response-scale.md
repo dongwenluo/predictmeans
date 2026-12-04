@@ -92,14 +92,14 @@ pm_egg <- predictmeans(fm_egg, "Treatment", pairwise = TRUE)
 pm_egg$means[, c("Treatment", "estimate", "response", "response.std.error",
                  "response.conf.low", "response.conf.high")]
 #>   Treatment estimate response response.std.error response.conf.low
-#> 1       Exp 1.790814 5.994327          0.9834990          4.341871
-#> 2      Cont 1.282368 3.605166          0.5965019          2.604225
+#> 1       Exp 1.790814 5.994327          0.9834967          4.341874
+#> 2      Cont 1.282368 3.605166          0.5965005          2.604227
 #>   response.conf.high
-#> 1           8.275686
-#> 2           4.990820
+#> 1           8.275680
+#> 2           4.990817
 pm_egg$pairs[, c("level1", "level2", "p.value", "ratio", "ratio.conf.low", "ratio.conf.high")]
-#>   level1 level2     p.value    ratio ratio.conf.low ratio.conf.high
-#> 1    Exp   Cont 1.59407e-21 1.662705        1.50571        1.836069
+#>   level1 level2      p.value    ratio ratio.conf.low ratio.conf.high
+#> 1    Exp   Cont 1.594058e-21 1.662705        1.50571        1.836069
 ```
 
 The `ratio` is the expected count under `Exp` divided by that under
@@ -123,8 +123,8 @@ back-transforming the average on the link scale:
 pm_pop <- predictmeans(fm_egg, "Treatment", bias_adjust = TRUE, average = "response")
 pm_pop$means[, c("Treatment", "response", "response.std.error")]
 #>   Treatment response response.std.error
-#> 1       Exp 7.428952          1.2188717
-#> 2      Cont 4.467991          0.7392531
+#> 1       Exp 7.428952          1.2188688
+#> 2      Cont 4.467991          0.7392514
 pm_pop$settings[c("bias_adjust", "average")]
 #> $bias_adjust
 #> [1] 0.6532427
