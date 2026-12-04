@@ -32,8 +32,8 @@ followed by hand (see "How a block is finished").
 
 ### Branch rules: every change reaches `main`, `local-dev` and the cloud branch
 
-Work on one of the two dev branches, never both at the same time. The **active branch** now: `local-dev`
-(change this line when you switch).
+Work on one of the two dev branches, never both at the same time. The **active branch** now: `claude/wizardly-gauss-gpqwr4` (cloud)
+(change this line when you switch; set 2026-12-04, the maintainer moved development to the cloud).
 
 | You work on | Do this |
 |---|---|
@@ -56,7 +56,7 @@ Work on one of the two dev branches, never both at the same time. The **active b
   `make-test-fits.R` and the survival article pick cmdstanr when it is installed, else rstan. Nothing
   machine-specific is in the repo.
 - Last done: predictmeans 2.0.1 released on CRAN (2026-12-03; tag `v2.0.1` on `a8147de`): splines blocks 1-10, plot style, Bayesian block F, docs (PRs #66-#74). Development version 2.0.1.9000 started. The articles `bayesian` and `survival` are now precomputed (website build installs no Stan packages).
-- Next: see "Open: next steps" below; start the next piece from `main`.
+- Next: nothing running here; the cloud is active (see "Active branch"). Before working here again: merge the cloud work into `main` by PR, then `git merge --ff-only origin/main` on `local-dev`.
 
 ### Cloud (branch `claude/wizardly-gauss-gpqwr4`)
 
@@ -65,7 +65,7 @@ Work on one of the two dev branches, never both at the same time. The **active b
 - A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
   `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
 - Last done: nothing of its own; level with `main` (2.0.1.9000).
-- Next: see "Open: next steps" below.
+- Next: see "Open: next steps" below; start from the latest `main`, name the branch in the first message.
 
 ## Open: next steps, in order
 
