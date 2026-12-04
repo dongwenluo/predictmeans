@@ -1,6 +1,6 @@
 # predictmeans: start here (any AI assistant)
 
-Package version 2.0.1. Before any work, read `CLAUDE.md` (the maintainer's rules and every
+Package version 2.0.1.9000 (CRAN: 2.0.1). Before any work, read `CLAUDE.md` (the maintainer's rules and every
 decision already made; it applies to every assistant, not only Claude) and `HANDOVER.md` (state of the package, which
 branch is active, the branch rules, the open next steps in order). Start every session on your dev branch with
 `git fetch` and `git merge origin/main`; after a merge into `main`, sync the other dev branch as HANDOVER.md says.
@@ -12,14 +12,15 @@ Look up details on demand in row O16 of
 - Rule no. 1: every change correct (checked against an outside reference), accurate, robust (clear stop, never a
   silent wrong answer), effective (each decision in one place), explained (advice through `R/advice.R`).
 - One step per message; run only the related tests while working. Keep explanations short and plain.
-- Every change: a short user-facing NEWS.md entry (2.0.1 release note), a `dev/NEWS-2.0-development.md` entry and
+- Every change: a short user-facing NEWS.md entry (development-version section), a `dev/NEWS-2.0-development.md` entry and
   an O16 update.
 - Small change blocks: one commit each, related tests only, with the NEWS.md, dev-log and O16 entries. The Rule no. 1
   review waits until several blocks have accumulated: before the pull request to `main` (and always before a
   release) review `git diff <last reviewed commit>..HEAD` with the checklist in `.claude/agents/rule1-reviewer.md`
   (Claude runs it as an agent; another assistant follows it by hand), fix or answer every finding, then R CMD check,
   `pkgdown::check_pkgdown()` and a commit. HANDOVER.md names the last reviewed commit.
-- Pull requests only when the maintainer says "open PR"; merge only on "all green, merge", after checking the CI
+- One pull request per batch of finished blocks, opened only when the maintainer says "open PR" (not one per small
+  change: commit and push to your dev branch meanwhile; CI runs only on a PR); merge only on "all green, merge", after checking the CI
   runs of the head commit. Work on the active branch named in HANDOVER.md (`local-dev` or the cloud branch); never push to `main` directly.
 - Reference values only from real runs (SAS/Genstat output uploaded by the maintainer, emmeans, simulations); the
   maintainer runs SAS and Genstat on request from scripts in `dev/sas/` and `dev/genstat/`. Never commit the
@@ -29,8 +30,9 @@ Look up details on demand in row O16 of
 - AGENTS.md, CLAUDE.md, HANDOVER.md stay in the root but are kept out of the package (`.Rbuildignore`) and the
   site: build it with `dev/build-site.R` (pkgdown publishes every top-level `.md`; the GitHub workflow removes
   them too).
-- `vignettes/resampling.Rmd` and `vignettes/smooth.Rmd` are generated: edit the `.Rmd.orig` files, then
-  `Rscript dev/precompute-vignettes.R` (CRAN check time).
+- `vignettes/resampling.Rmd`, `vignettes/smooth.Rmd` and the articles `vignettes/articles/bayesian.Rmd` and `survival.Rmd`
+  are generated: edit the `.Rmd.orig` files, then `Rscript dev/precompute-vignettes.R` (CRAN check time; the website
+  build installs no Stan packages). Commit the `.Rmd` and the figure files.
 - A new slow test (over 0.5 s) starts with `skip_on_cran()`.
 
 ## Generic R-package skills (e.g. Posit Assistant's `r-package-development`)

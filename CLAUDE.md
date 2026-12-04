@@ -4,8 +4,8 @@ R package for predicted means, pairwise comparisons, permutation tests and
 semiparametric models. Version 2.0.1. Read `HANDOVER.md`
 next (state, open steps in order); details in `dev/predictmeans-2.0-plan.md`
 (aims, decisions, row O16 = every recent change) and
-`dev/NEWS-2.0-development.md` (full log). `NEWS.md` is the short 2.0.1 release
-note for users.
+`dev/NEWS-2.0-development.md` (full log). `NEWS.md` is the short release note for users (newest
+section first).
 
 ## Rule no. 1 (from the maintainer)
 predictmeans must be **statistically correct, accurate, robust and
@@ -245,7 +245,10 @@ effective**. Check every change against all four before it is done:
   package); `Rscript dev/precompute-vignettes.R` writes `vignettes/<name>.Rmd`
   with results and figures. Never edit those two `.Rmd` files by hand; re-run
   the script after any change that can change their output, and commit the
-  `.Rmd` and `vignettes/<name>-*.png`. Tests run on CRAN only when under
+  `.Rmd` and `vignettes/<name>-*.png`. The articles `bayesian` and `survival` (Stan models, which the website build
+  does not install; maintainer, 2026-12-04) are generated the same way: edit `vignettes/articles/<name>.Rmd.orig`, run
+  the script (needs rstanarm, brms and cmdstanr or rstan; about 7 minutes), commit the `.Rmd` and
+  `vignettes/articles/figures/<name>-*.png`. Tests run on CRAN only when under
   0.5 s; slower ones start with `skip_on_cran()` (CRAN-mode suite about 60 s).
 - Small change blocks are committed one by one (related tests only); the Rule 1 review waits until several
   blocks have accumulated (maintainer, 2026-12-04). Before the pull request to `main`, and always before a release,
@@ -258,7 +261,7 @@ effective**. Check every change against all four before it is done:
   (maintainer, 2026-11-26).
 - Run `R CMD check` once, with the Rule 1 review before the pull request (with `cran = TRUE` before a
   release); during the work run only the related tests.
-- Add a short user-facing entry to the 2.0.1 note in `NEWS.md` (in its right
+- Add a short user-facing entry to the "development version" section of `NEWS.md` (in its right
   section) and update row O16 of the plan with each change.
 - The type of tests (I/II/III, 1/2/3) is parsed only by `pm_anova_type()`
   (`R/anova.R`); advice on the type by `pm_anova_advice()`, with the design's

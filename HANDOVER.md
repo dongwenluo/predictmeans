@@ -14,7 +14,7 @@ followed by hand (see "How a block is finished").
 
 ### Shared state (whoever finishes a PR updates this part)
 
-- R package **predictmeans**, DESCRIPTION 2.0.1. GitHub `dongwenluo/predictmeans`, default branch `main`: the
+- R package **predictmeans**, DESCRIPTION 2.0.1.9000 (CRAN has 2.0.1; tag `v2.0.1`). GitHub `dongwenluo/predictmeans`, default branch `main`: the
   complete, reliable copy of the package. Everything needed to develop, test and build it is in `main`.
 - **Branches kept:** `main`, `local-dev` (local work, the maintainer's Windows machine), `claude/wizardly-gauss-gpqwr4`
   (cloud work), and `gh-pages` (the published site; never touch it by hand). Short-lived branches for one PR are
@@ -43,7 +43,9 @@ Work on one of the two dev branches, never both at the same time. The **active b
 - The sync pushes are fast-forwards only: never `--force`. If a fast-forward is refused, a dev branch has commits
   `main` lacks: stop and ask the maintainer (merge that branch into `main` first, or `git merge origin/main` into it
   and fix the conflicts).
-- `main` changes only by pull request. Branch protection is off, so this is a rule, not a setting.
+- `main` is protected by the ruleset `protect-main` (GitHub: Settings > Rules): changes only by pull request (0 approvals,
+  merge commits only), no force-push, no deletion; the maintainer can bypass. Required status checks are off on purpose
+  (pkgdown is skipped for some PRs; runners fail now and then), so "all checks green" stays our rule.
 - When you finish: update your own section below (and the shared part above if `main` changed), commit, PR when asked.
 
 ### Local (branch `local-dev`)
@@ -53,7 +55,7 @@ Work on one of the two dev branches, never both at the same time. The **active b
   holds only a partial set. brms compiles with cmdstanr only (`CMDSTAN` in `~/.Renviron`, outside the repo);
   `make-test-fits.R` and the survival article pick cmdstanr when it is installed, else rstan. Nothing
   machine-specific is in the repo.
-- Last done: predictmeans 2.0.1 (splines blocks 1-10, plot style, Bayesian block F, docs); PRs #66-#71.
+- Last done: predictmeans 2.0.1 released on CRAN (2026-12-03; tag `v2.0.1` on `a8147de`): splines blocks 1-10, plot style, Bayesian block F, docs (PRs #66-#74). Development version 2.0.1.9000 started. The articles `bayesian` and `survival` are now precomputed (website build installs no Stan packages).
 - Next: see "Open: next steps" below; start the next piece from `main`.
 
 ### Cloud (branch `claude/wizardly-gauss-gpqwr4`)
@@ -62,13 +64,14 @@ Work on one of the two dev branches, never both at the same time. The **active b
   Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` (inside the repo renv would otherwise activate an empty library).
 - A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
   `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
-- Last done: nothing of its own; level with `main` at 2.0.1.
+- Last done: nothing of its own; level with `main` (2.0.1.9000).
 - Next: see "Open: next steps" below.
 
 ## Open: next steps, in order
 
-1. **Pull requests**: only when the maintainer says "open PR"; merge only on "all green, merge"; then sync the
-   branches (see "Branch rules").
+1. **Pull requests**: one PR per batch of finished blocks, only when the maintainer says "open PR" (small changes are
+   committed and pushed to the dev branch meanwhile; later small changes are added to the open PR); merge only on
+   "all green, merge"; then sync the branches (see "Branch rules").
 2. **SAS same-draws check** — done (`88f620f`).
 3. **Remaining Bayesian limits** — done (block F, `dev/review-bayes-2.md`). One documented limit stays, the
    maintainer's decision: MCMCglmm models with several responses (F4; in `?pm_draws` "What is not done").

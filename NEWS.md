@@ -1,3 +1,7 @@
+# predictmeans (development version)
+
+Nothing yet. Add new entries here; the 2.0.1 notes below are the CRAN release of 2026-12-03.
+
 # predictmeans 2.0.1
 
 Changes since 2.0.0 (CRAN, 2026-11-24).
