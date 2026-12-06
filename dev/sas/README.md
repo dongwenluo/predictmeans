@@ -11,7 +11,7 @@ empty cell). predictmeans' values are in `semireg-reference-predictmeans.csv` (v
 fit; estimates and SEs conditional on the variances, `unconditional = FALSE`). Expect: variances, estimates and SEs
 to SAS's printed digits; gaussian df may differ (semipred holds the smoothing variances; SAS frees them). In
 model 2 three smoothing variances are 0 in lme4; GLIMMIX may report them at 0 or warn: compare the others and
-the estimates. Upload the exported `semi_*_cov.csv` and `semi_*_est.csv`.
+the estimates. The program prints four tables at full precision (PROC PRINT; PROC EXPORT is refused on some SAS Studio servers): save the Results (Output) window as text or PDF and upload it, not the log.
 
 
 `survival.sas` (to be run; Step C2): PROC PHREG (Efron, Breslow, strata, robust SEs by institution, gamma and
