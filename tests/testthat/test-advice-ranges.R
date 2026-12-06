@@ -61,6 +61,7 @@ test_that("marginal curves: cells averaged over without data are reported with t
 
 test_that("surfaces (copper): points outside the data's outline, by level and overall; boundary = TRUE silences", {
   skip_on_cran()
+  data(copper, package = "predictmeans", envir = environment())
   cu <- copper
   f <- q(semireg(log(grade) ~ s(zcoord, bs = "os") + s(xcoord, ycoord, bs = "ztps", k = 6), data = cu))
   s1 <- q(semipred(f, covariate = c("xcoord", "ycoord")))
@@ -75,6 +76,30 @@ test_that("surfaces (copper): points outside the data's outline, by level and ov
   fz <- q(semireg(log(grade) ~ s(zcoord, bs = "os") + s(xcoord, ycoord, by = zone, bs = "ztps", k = 6), data = cu))
   a <- advice(q(semipred(fz, "zone", c("xcoord", "ycoord"))))
   expect_match(a$text[a$id == "extrapolation_cell"], "surfaces go beyond the data of their own zone level")
+})
+
+test_that("no false alarms: additive blocks, level covariates; pairs of levels; factors made in the formula", {
+  set.seed(1)
+  rb <- expand.grid(rep = 1:5, Trt = factor(c("A", "B", "C")), Block = factor(1:4))
+  rb$x <- runif(60, 0, 10)
+  rb$y <- rnorm(60) + rb$x
+  m <- lm(y ~ Block + Trt + x, rb)
+  # an additive block shifts each cell's line alike: its cells need no data along x
+  new <- c("extrapolation_cell", "contr_overlap", "covariate_confounded", "low_df_contrast")
+  expect_false(any(new %in% ids(covariatemeans(m, "Trt", "x"))))
+  expect_false(any(new %in% ids(covariatemeans(m, "Trt", "x", contr = c("A", "B")))))
+  # a covariate constant within each level: aliasing, not this rule
+  rb$xl <- c(2, 5, 8)[rb$Trt]
+  expect_null(pm_advice_confounded(rb, "Trt", "xl"))
+  # pairs: a and b disjoint, c covering both
+  abc <- data.frame(g = factor(rep(c("a", "b", "c"), each = 20)), x = c(runif(20, 0, 1), runif(20, 9, 10), runif(20, 0, 10)))
+  a <- pm_advice_confounded(abc, "g", "x")
+  expect_match(a$text, "g and x: 3 of 3 pairs")
+  # factors in terms with the covariate; factor() in the formula counts
+  rb$B2 <- as.integer(rb$Block)
+  fm <- lm(y ~ factor(B2) + Trt * x, rb)
+  expect_setequal(pm_fixed_factors(fm, rb), c("B2", "Trt"))
+  expect_equal(pm_fixed_factors(fm, rb, "x"), "Trt")
 })
 
 test_that("semipred and covariatemeans: the rules fire on confounded data and stay silent on balanced data", {
