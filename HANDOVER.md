@@ -232,7 +232,7 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `a62dd47` (final review of the splines branch). The commits after it change
-no statistics (version 2.0.1, docs, CI, packaging, one help line in `R/predictmeans.R`), so nothing is waiting for
-review. The next review covers `git diff a62dd47..HEAD` once several new blocks have accumulated; then update this
+**Last reviewed commit (Rule no. 1):** `031da1b` (2026-12-07: review of b53f510..HEAD, semipred empty cells and docs; 7 findings fixed or answered; R CMD check 0/0/0). The commits after it change
+nothing yet. Pending: the SAS run of `dev/sas/semireg-reference.sas` (then tests from its output); nothing else is waiting for
+review. The next review covers `git diff 031da1b..HEAD` once several new blocks have accumulated; then update this
 line.
