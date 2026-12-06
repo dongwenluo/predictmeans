@@ -86,7 +86,9 @@ band, is returned and plotted instead of the lines. See \sQuote{Comparing two li
 
 \item{contr_scale}{With \code{contr}: what is plotted. \code{"model"} (the default) is the difference on
 the scale of the model, where the test is made; for a log link or a log response it is shown as the ratio
-of the two lines and for a logit link as the odds ratio (exact: exp of the difference and of its limits).
+of the two lines and for a logit link as the odds ratio (exact: exp of the difference and of its limits),
+drawn on a log axis with the reference line at 1; the difference itself stays in the table (\code{diff},
+\code{LL}, \code{UL}).
 \code{"response"} is the difference of the back-transformed lines, in the units of the response, with a
 delta-method band; it describes the size of the difference, the test stays on the model scale.}
 

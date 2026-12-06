@@ -1,6 +1,10 @@
 # predictmeans (development version)
 
-Nothing yet. Add new entries here; the 2.0.1 notes below are the CRAN release of 2026-12-03.
+* `covariatemeans()`/`semipred()` with `contr`: the help for `contr_scale` now says that `"model"` plots the
+  exponentiated difference (ratio or odds ratio) on a log axis with the line at 1, and the y-axis label of
+  those plots says "log axis".
+
+The 2.0.1 notes below are the CRAN release of 2026-12-03.
 
 # predictmeans 2.0.1
 

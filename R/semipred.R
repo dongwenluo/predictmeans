@@ -102,7 +102,9 @@
 #'   second derivatives along \code{covariate}, one covariate), with bands as for the curves, and with \code{contr}
 #'   the difference of the slopes (curvatures) of two curves. See \sQuote{Slopes and curvature}.
 #' @param contr_scale With \code{contr} and a generalized model: \code{"model"} (the default) plots the difference
-#'   on the link scale, as the ratio (log link) or the odds ratio (logit link) of the two curves;
+#'   on the link scale, shown as its exponential: the ratio (log link) or the odds ratio (logit link) of the two
+#'   curves, on a log axis with the reference line at 1 (the log-scale difference, \code{diff}, \code{LL} and
+#'   \code{UL}, is in \code{pred_df});
 #'   \code{"response"} the difference of the back-transformed curves with a delta-method band. See
 #'   \sQuote{Comparing two lines} in \code{\link{covariatemeans}}: the test is on the model scale.
 #' @section Slopes and curvature:
