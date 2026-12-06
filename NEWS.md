@@ -17,6 +17,10 @@
   pointing to `s(x, f1:f2)`, `s(x, f1*f2)` or a combined factor; it failed later in `semipred()`. A random curve
   written with `||` stops with "Write a random curve with '|'".
 
+* Documentation: the smooth vignette's table showed the random curve with a stray backslash before `|`; it now
+  reads `(s(x, k = 10) | g)`. New vignette section and `?semipred` example on curves by two factors with an empty
+  cell, and on reading `contr` plots (ratio on a log axis, response scale).
+
 The 2.0.1 notes below are the CRAN release of 2026-12-03.
 
 # predictmeans 2.0.1

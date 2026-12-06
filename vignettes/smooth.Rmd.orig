@@ -57,7 +57,7 @@ own variance.
 | `s(x1, x2)`, `s(x1, x2, bs = "ztps")` | surface |
 | `t2(x1, x2)` | tensor-product surface (covariates on different scales), a variance per penalty; `te()` is fitted as `t2()` |
 | `s(x, bs = "user", xt = list(basis = f))` | a basis of your own, `f(x)` (checked before the fit) |
-| `(s(x, k = 10) \| g)` | random curve per subject: `(x \| g)` + a spline deviation |
+| <code>(s(x, k = 10) &#124; g)</code> | random curve per subject: <code>(x &#124; g)</code> + a spline deviation |
 
 `?semireg` has the full table. `anova(fm)` gives the tests of the
 fixed effects (Type III, Kenward-Roger df) and, for each smooth term, the likelihood ratio
@@ -315,6 +315,46 @@ autoplot(semipred(fbin, "g", "x"))
 head(as.data.frame(semipred(fbin, "g", "x", contr = c("b", "a")))[
   c("x", "odds.ratio", "odds.ratio.conf.low", "odds.ratio.conf.high")])
 ```
+
+With a log or logit link, `contr` plots the ratio (or odds ratio) of the two curves on a log
+axis with the line at 1: the exponential of the difference on the model scale, whose values are
+in the columns `diff`, `ses` (also as `SE_contr`), `LL` and `UL`. `contr_scale = "response"`
+plots the difference of the back-transformed curves instead, with a delta-method band; the marks
+under it still show where the curves differ on the model scale, where the test is made, so the
+band can include 0 where the marks are.
+
+**Curves by two factors, and an empty cell.** A curve for each cell of two factors can be
+written three ways; they are different models:
+
+| Written | Curves | Variances |
+|---|---|---|
+| `s(x, by = AB)`, `AB` one factor of the cells | a curve per cell, each on its own | one per cell |
+| `s(x, A:B)` | common curve + a deviation per cell | one for the deviations |
+| `s(x, A*B)` | common curve + deviations for `A`, `B` and `A:B` | one each |
+
+`by` takes one variable: `s(x, by = A:B)` stops with a message. Below, one cell has no data.
+The fit drops its fixed columns; `semipred()` gives that cell's curve as NA, the curves of `A`
+average the cells each level has (with a warning), and `contr` compares the two levels of `A`
+on the cells both have (column `over`), as `predictmeans()` does:
+
+```{r}
+set.seed(2061)
+d2 <- data.frame(x = runif(480, -2, 2), A = gl(2, 240, labels = c("a", "b")),
+                 B = factor(sample(c("u", "v"), 480, TRUE)), id = gl(24, 20))
+d2$y <- rpois(480, exp(1 + 0.6*sin(1.5*d2$x)*(d2$A == "b") + 0.4*d2$x*(d2$B == "v") +
+                         rnorm(24, 0, 0.2)[d2$id]))
+d2 <- subset(d2, !(A == "a" & B == "v"))          # no data for the cell a:v
+f2 <- semireg(y ~ s(x, A*B, bs = "os", k = 6) + (1 | id), family = poisson, data = d2)
+autoplot(semipred(f2, "A:B", "x"))
+dA <- semipred(f2, "A", "x", contr = c("a", "b"))
+dA$significant
+head(as.data.frame(dA)[c("x", "ratio", "ratio.conf.low", "ratio.conf.high", "over")], 3)
+```
+
+`over` says the levels of `A` are compared at `B = u`: `B` has effects of its own in
+`s(x, A*B)`, so comparing on the cell both levels have removes them. With `s(x, A:B)` the cells
+have no shared effect of `B` to remove, and each level's curve averages its own observed cells.
+`semireg_tmb()` fits these models too.
 
 **Repeated measures with serial correlation.** Curves over time for three treatments,
 twelve subjects, AR(1) correlation of the residuals within a subject (`semireg_tmb()`,

@@ -105,7 +105,11 @@ curves of a factor term are random effects with one variance, so \code{varcomp()
 by \code{f1}, by \code{f2} and by their interaction, and a variance of zero means the curves of that term have the
 same shape (their levels still differ by the fixed terms). The pieces are set up without constraints between them:
 the mixed model separates them by their variances, as nested random effects. Each level's curve is the fixed part
-plus the common curve plus its deviations.
+plus the common curve plus its deviations. \code{by} takes one variable: for a curve per cell of two factors
+write \code{s(x, f1:f2)} or \code{s(x, f1*f2)}, or make one factor of the cells
+(\code{interaction(f1, f2, sep = ":")}) and use it as \code{by} (\code{s(x, by = f1:f2)} stops). With a
+combination of factor levels that has no data the fit drops its fixed columns (rank deficient); \code{semipred()}
+then gives its curve as \code{NA} and compares curves on the cells they share.
 
 A random curve \code{(s(x) | g)} (O'Sullivan basis unless \code{bs} is given) is the group-specific curve model of
 Durban et al. (2005) and Harezlak, Ruppert and Wand (2018, section 9.2): each level of \code{g} (a subject) has its
