@@ -80,11 +80,26 @@ test_that("contr with a curve over an empty cell: the cells compared follow the 
   expect_equal(q(predictmeans(g, "A"))$pairs$over, "B u")
 })
 
+test_that("an empty cell with deriv or overall means: a clear stop for contr, NA-safe ranges", {
+  skip_on_cran()
+  d <- sc_data()
+  d2 <- d[!(d$A == "a" & d$B == "v"), ]
+  f4 <- q(semireg(y ~ s(x, A * B, bs = "os", k = 5) + (1 | id), family = poisson, data = d2))
+  # (the common-cell rows are basis rows: rebuilt for derivatives they would give the curve difference)
+  expect_error(q(semipred(f4, "A", "x", contr = c(1, 2), deriv = 1)), "not available with 'deriv'")
+  r <- q(semipred(f4, "A:B", "x", deriv = 1, at = c(-1, 0, 1)))
+  expect_true(all(is.na(r$pred_df$y[r$pred_df$A == "a" & r$pred_df$B == "v"])))
+  fz <- q(semireg_tmb(y ~ s(x, A * B, bs = "os", k = 5) + (1 | id), ziformula = ~1, family = poisson, data = d2))
+  expect_error(q(semipred(fz, "A", "x", contr = c(1, 2), mean_type = "overall")), "mean_type = \"overall\"")
+})
+
 test_that("'by' takes one variable; a random curve needs '|'", {
   d <- sc_data()
   expect_error(semireg(y ~ s(x, by = A:B) + (1 | id), data = d), "'by' must be one variable")
   expect_error(semireg_tmb(y ~ s(x, by = A * B) + (1 | id), data = d), "'by' must be one variable")
   expect_error(semireg(y ~ s(x) + (s(x, k = 5) || id), data = d), "with '\\|'")
+  # one variable in a call is still one variable (as mgcv)
+  expect_equal(pm_sm_parse(y ~ s(x, by = factor(B)), d)$vars, c("x", "B"))
 })
 
 test_that("s(x, A*B) and a combined factor as 'by': curves per cell, contr between cells", {

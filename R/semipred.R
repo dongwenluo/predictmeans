@@ -293,7 +293,7 @@ semipred <- function(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL,
                      match.arg(band), deriv, pre)
   ds <- pm_sp_design(opt, sm_term, unconditional, deriv)
   cv <- pm_sp_curves(opt, ds, deriv, unconditional, bias_adjust, sigma)
-  tb <- if (is.null(opt$contr)) pm_sp_curve_table(opt, ds, cv, deriv) else pm_sp_contrast(opt, ds, cv)
+  tb <- if (is.null(opt$contr)) pm_sp_curve_table(opt, ds, cv, deriv) else pm_sp_contrast(opt, ds, cv, deriv)
   pm_sp_result(opt, ds, cv, tb, deriv)
 }
 
@@ -584,7 +584,7 @@ pm_sp_curve_table <- function(opt, ds, cv, deriv) {
 ## (surfaces): the one calculation of covariatemeans(contr = ) (pm_diff_table(),
 ## R/covariatemeans.R), with the covariance of the fixed and smooth
 ## coefficients; and the max-|t| test of equal curves.
-pm_sp_contrast <- function(opt, ds, cv) {
+pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
   covariate <- opt$covariate; modelterm <- opt$modelterm; contr <- opt$contr; level <- opt$level
   pred_df <- cv$pred_df; response <- cv$response; bt <- cv$bt
   significant <- NULL
@@ -599,7 +599,8 @@ pm_sp_contrast <- function(opt, ds, cv) {
   D_b <- D_mx_lst[[grp_fct_levl[contr[2]]]]
   # a level whose curve averages over an empty cell: the two curves compared on
   # the cells both have, as predictmeans() pairs (R/empty-cells.R)
-  cc <- pm_sp_common_cells(ds, which(grp_fct == grp_fct_levl[contr[1]]), which(grp_fct == grp_fct_levl[contr[2]]))
+  cc <- pm_sp_common_cells(ds, which(grp_fct == grp_fct_levl[contr[1]]), which(grp_fct == grp_fct_levl[contr[2]]),
+                           opt, deriv, !is.null(bt$v))
   if (!is.null(cc)) {
     D_a <- cc$D_a
     D_b <- cc$D_b
@@ -674,10 +675,21 @@ pm_sp_contrast <- function(opt, ds, cv) {
 ## comparisons of Kmatrix() (pm_empty_cells()$compare(), R/empty-cells.R), so
 ## the difference is that of predictmeans() pairs. 'ia', 'ib': the grid rows
 ## of the two levels (same covariate values, same order). NULL when neither
-## curve averages over an empty cell; a stop when they share no cell.
-pm_sp_common_cells <- function(ds, ia, ib) {
+## curve averages over an empty cell; a stop when they share no cell, and
+## where the common-cell rows are not built (derivatives, overall means of a
+## zero-inflated fit, row-wise bias_adjust variances, a surface's boundary):
+## the rows of D there are not plain basis rows, so rebuilding them from the
+## basis would compare the wrong quantity.
+pm_sp_common_cells <- function(ds, ia, ib, opt, deriv = 0, row_var = FALSE) {
   ec <- ds$des$KK$empty_cells
   if (is.null(ec) || !any(ec$affected[c(ia, ib)])) return(NULL)
+  why <- c(if (deriv > 0) "'deriv'", if (opt$mean_type == "overall") "mean_type = \"overall\"",
+           if (row_var) "bias_adjust with random slopes or curves", if (!is.null(ds$des$keep)) "'boundary'")
+  if (length(why)) {
+    stop("A curve of 'contr' averages over an empty cell (no data), so the two curves are compared on the cells ",
+         "both have; this is not available with ", paste(why, collapse = " or "), ". Compare two cells of the ",
+         "full factor term instead (e.g. modelterm = \"A:B\" with a factor of the cells).", call. = FALSE)
+  }
   rg <- ds$des$KK$refgrid
   nr <- length(ia)
   C <- Matrix::sparseMatrix(i = c(seq_len(nr), seq_len(nr)), j = c(ia, ib), x = rep(c(1, -1), each = nr),
@@ -963,7 +975,7 @@ pm_deriv_ranges <- function(pred_df, by, covariate) {
     runs <- rle(d$significant)
     end <- cumsum(runs$lengths)
     start <- end - runs$lengths + 1L
-    k <- runs$values
+    k <- runs$values %in% TRUE                       # (NA: the curve of an empty cell)
     if (!any(k)) return(NULL)
     data.frame(level = g, from = d[[covariate]][start[k]], to = d[[covariate]][end[k]],
                direction = ifelse(d$LL[start[k]] > 0, "> 0", "< 0"), stringsAsFactors = FALSE)

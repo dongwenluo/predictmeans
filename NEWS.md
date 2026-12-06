@@ -11,9 +11,10 @@
   `semipred()` stopped with "NA subscripts" (glmmTMB) or "missing value where TRUE/FALSE needed" (lme4). The
   curves of observed cells now equal those of the same model without the empty cell, the empty cell's curve is NA,
   marginal curves average the observed cells with the missing-cell warning, and `contr` compares two curves on
-  the cells both have, as `predictmeans()` pairs (column `over`).
+  the cells both have, as `predictmeans()` pairs (column `over`). With `deriv`, `mean_type = "overall"`,
+  `boundary` or row-wise `bias_adjust` such a comparison stops with a message.
 
-* `semireg()`/`semireg_tmb()`: `s(x, by = f1:f2)` (or any `by` that is not one variable) now stops with a message
+* `semireg()`/`semireg_tmb()`: a `by` of two or more variables (`s(x, by = f1:f2)`) now stops with a message
   pointing to `s(x, f1:f2)`, `s(x, f1*f2)` or a combined factor; it failed later in `semipred()`. A random curve
   written with `||` stops with "Write a random curve with '|'".
 

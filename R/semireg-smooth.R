@@ -117,7 +117,7 @@ pm_sm_parse <- function(formula, data = NULL) {
     nms <- if (is.null(names(args))) rep("", length(args)) else names(args)
     bs <- if ("bs" %in% nms) eval(args[["bs"]]) else "tp"
     unnamed <- args[nms == ""]
-    if ("by" %in% nms && !is.name(args[["by"]])) {
+    if ("by" %in% nms && length(all.vars(args[["by"]])) > 1) {
       stop("'by' must be one variable, not ", deparse1l(args[["by"]]), ": ", deparse1l(e), ". For a curve per cell of ",
            "two factors write s(x, f1:f2) or s(x, f1*f2), or make one factor (interaction(f1, f2, sep = \":\")) and ",
            "use it as 'by'.", call. = FALSE)
