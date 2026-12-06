@@ -24,6 +24,15 @@ followed by hand (see "How a block is finished").
   are green and the maintainer says so; merge commit, never squash.
 - The brms test fits `tests/testthat/_data/brms-*.rds` (14 MB) are in git; `test-bayes.R` skips when a fit file is
   absent (`read_fit()`), so they can be left out of a built package.
+- CRAN tarball: `Rscript dev/build-cran.R main [check]` builds `predictmeans_<version>.tar.gz` from a commit
+  (`git archive`: the committed files only) without the brms fits (about 4 MB) into `c:/Work 2022/predictmeans-cran`
+  (`options(pm.out = )` for another folder); `check` runs R CMD check --as-cran on it with NOT_CRAN=false. The
+  brms fits stay in git and in the tarball CI builds, so CI keeps running the Bayesian tests. Release steps: merge to
+  `main` with CI green; bump DESCRIPTION and the NEWS heading; write `cran-comments.md` in the output folder; run the
+  script with `check`; win-builder and mac-builder (`devtools::check_win_devel()`, `check_win_release()`,
+  `check_mac_release()` on the repo); the revdep workflow on `main`; submit the tarball at
+  https://cran.r-project.org/submit.html (upload the file, paste `cran-comments.md` as the comment; the old
+  `predictmeans-cran/build-tarball.R` copy step is no longer needed: `dev/build-cran.R` replaces it); tag `v<version>`.
 - The docs block (`03bab13`..`f5fa708`) had no Rule 1 review, by the maintainer's decision (documentation only,
   except the three data sets and their SAS test).
 - `AGENTS.md`, `CLAUDE.md` and `HANDOVER.md` are in the package root, excluded by `.Rbuildignore`; pkgdown
