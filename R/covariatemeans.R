@@ -502,7 +502,8 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
                                 bias_adjust = bt$sd)
   out <- pm_curve_result(pairs = pairs, settings = settings,
                          legacy = list(plt = FALSE, pred_df = out, test = test, significant = res$significant))
-  pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model), error = function(e) NULL))
+  curve_df <- tryCatch(inf$df(rbind(Ka, Kb), modelterm), error = function(e) NULL)
+  pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, curve_df), error = function(e) NULL))
 }
 
 ## The plot settings of covariatemeans() ('plot_args', superseded by the

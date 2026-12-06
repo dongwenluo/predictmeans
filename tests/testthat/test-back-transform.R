@@ -269,7 +269,7 @@ test_that("covariatemeans(contr = ): simultaneous band, joint test and the range
   O <- as.data.frame(nlme::Oats)
   fm <- lm(yield ~ Block + nitro*Variety, data = O)
   ro <- covariatemeans(fm, "Variety", covariate = "nitro", contr = c(1, 3), band = "simultaneous")
-  expect_output(print(ro), "simultaneous band include no difference")
+  expect_output(print(ro), "simultaneous band include 0 \\(no difference\\)")
   expect_gt(ro$test[["p.value"]], 0.05)
   expect_equal(nrow(ro$significant), 0)
   expect_equal(anova(lm(yield ~ Block + nitro + I(Variety == "Marvellous") + I(Variety == "Marvellous"):nitro, O), fm)$F[2],

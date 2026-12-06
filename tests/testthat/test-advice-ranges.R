@@ -1,0 +1,64 @@
+# Advice on covariate ranges by factor level: curves beyond their cell's data, contrasts of curves with different
+# ranges, factors confounded with the covariate, contrasts with few df. Numbers checked against ranges by hand.
+
+rng_data <- function() {
+  set.seed(3391)
+  n <- 400
+  d <- data.frame(G = factor(rep(c("R", "S"), each = n/2)), A = factor(sample(c("L", "E"), n, TRUE)))
+  d$x <- ifelse(d$G == "R", runif(n, -70, -25), runif(n, -30, 55))
+  d$col <- factor(paste(d$A, sample(1:3, n, TRUE)))
+  d$y <- rpois(n, exp(2 + 0.01 * d$x + 0.8 * (d$A == "L") + rnorm(6, 0, 0.2)[as.integer(d$col)]))
+  d
+}
+ids <- function(x) advice(x)$id
+q <- function(e) suppressWarnings(suppressMessages(e))
+
+test_that("helpers: cell regions, overlap and confounding against ranges by hand", {
+  d <- rng_data()
+  reg <- pm_cell_regions(d, d$G, "x")
+  expect_equal(reg$R$r, range(d$x[d$G == "R"]))
+  expect_equal(reg$S$r, range(d$x[d$G == "S"]))
+  a <- pm_advice_confounded(d, c("G", "A"), "x")
+  expect_equal(a$id, "covariate_confounded")
+  expect_match(a$text, "G and x")
+  expect_false(grepl("A and x", a$text))                     # A covers the whole range in both groups
+  # overlap of R and S: from max of the minima to min of the maxima
+  o <- pm_advice_contr_overlap(data.frame(x = seq(-60, 50, 10)), c("R", "S"), "G", "x", d)
+  lo <- max(reg$R$r[1], reg$S$r[1]); hi <- min(reg$R$r[2], reg$S$r[2])
+  expect_match(o$text, paste0("from ", format(signif(lo, 4)), " to ", format(signif(hi, 4))), fixed = TRUE)
+  expect_match(o$text, "overlap is small")
+  # surfaces: semiboundary() region of each cell; points far outside are outside
+  set.seed(5)
+  s <- data.frame(u = runif(200), v = runif(200), g = factor(rep(c("a", "b"), each = 100)))
+  s$u[s$g == "b"] <- s$u[s$g == "b"] + 2
+  r2 <- pm_cell_regions(s, s$g, c("u", "v"))
+  expect_equal(r2$a$kind, "outline")
+  expect_equal(pm_in_region(cbind(c(0.5, 2.5), c(0.5, 0.5)), r2$a), c(TRUE, FALSE))
+  tab <- expand.grid(u = seq(0, 3, 0.5), v = 0.5, g = factor(c("a", "b")))
+  expect_equal(pm_advice_cell_ranges(tab, "g", c("u", "v"), s)$id, "extrapolation_cell")
+})
+
+test_that("semipred and covariatemeans: the rules fire on confounded data and stay silent on balanced data", {
+  skip_on_cran()
+  d <- rng_data()
+  fn <- q(semireg(y ~ s(x, A * G, bs = "os", k = 6) + (1 | col), family = poisson, data = d))
+  expect_true(all(c("extrapolation_cell", "covariate_confounded") %in% ids(q(semipred(fn, "A:G", "x")))))
+  r <- q(semipred(fn, "A", "x", contr = c("L", "E")))
+  expect_true("low_df_contrast" %in% ids(r))
+  expect_true(min(r$pairs$df) < 5)
+  # within the overlap of G: no curve beyond its data, the confounding is still said
+  r3 <- q(semipred(fn, "A:G", "x", at = seq(-29, -26, 1)))
+  expect_false("extrapolation_cell" %in% ids(r3))
+  expect_true("covariate_confounded" %in% ids(r3))
+  fl <- q(lme4::lmer(log(y + 1) ~ A * G * x + (1 | col), data = d))
+  expect_true(all(c("extrapolation_cell", "covariate_confounded") %in% ids(q(covariatemeans(fl, "A:G", "x")))))
+  expect_true("contr_overlap" %in% ids(q(covariatemeans(fl, "A:G", "x", contr = c("L:R", "L:S")))))
+  # balanced: every group over the whole range
+  set.seed(77)
+  db <- data.frame(x = runif(300), g = gl(3, 100), cl = gl(15, 20))
+  db$y <- rpois(300, exp(1 + db$x))
+  fb <- q(semireg(y ~ s(x, by = g, bs = "os", k = 5) + (1 | cl), family = poisson, data = db))
+  new <- c("extrapolation_cell", "contr_overlap", "covariate_confounded", "low_df_contrast")
+  expect_false(any(new %in% ids(semipred(fb, "g", "x"))))
+  expect_false(any(new %in% ids(semipred(fb, "g", "x", contr = c(1, 2)))))
+})

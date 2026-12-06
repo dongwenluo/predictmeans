@@ -22,6 +22,15 @@
   reads `(s(x, k = 10) | g)`. New vignette section and `?semipred` example on curves by two factors with an empty
   cell, and on reading `contr` plots (ratio on a log axis, response scale).
 
+* New advice for curves (`semipred()`, `covariatemeans()`): `extrapolation_cell` when curves run beyond the data
+  of their own factor level (for a surface, the region `semiboundary()` draws around each level's data);
+  `contr_overlap` when the two curves of `contr` have data over different ranges (where both have data, and a
+  stronger note below 20% overlap); `covariate_confounded` when a factor's levels cover nearly disjoint ranges of
+  the covariate (what to do: use one of them, or compare the factor without the covariate when the covariate is
+  an outcome of it); `low_df_contrast` when a difference of curves has fewer than 5 df (levels that differ between
+  the groups of a random effect). Printed results with `contr` now say the limits include "0 (no difference)".
+  New section in `vignette("smooth")`.
+
 The 2.0.1 notes below are the CRAN release of 2026-12-03.
 
 # predictmeans 2.0.1

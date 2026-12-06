@@ -81,6 +81,10 @@ for. \code{advice()} returns it as a data frame, for code and AI assistants.
   \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite with no variance at zero; the remedy fits the engine \cr
   \code{inference_fallback} \tab semipred \tab the smoothing-parameter correction or Satterthwaite df were not available (what was used instead) \cr
   \code{extrapolation} \tab semipred, covariatemeans, pm_slopes \tab predictions beyond the range of the data \cr
+  \code{extrapolation_cell} \tab semipred, covariatemeans \tab curves beyond the data of their own factor level (range, or for a surface the region of \code{semiboundary()}): at least 10\% of a level's points more than 10\% of the covariate's range outside \cr
+  \code{contr_overlap} \tab semipred, covariatemeans \tab the two curves of \code{contr} have data over different covariate ranges (at least 10\% of the points outside both): where both have data (stronger below 20\% overlap) \cr
+  \code{covariate_confounded} \tab semipred, covariatemeans \tab a factor of the model whose levels cover nearly disjoint ranges of the covariate (overlap below 20\%): what to do \cr
+  \code{low_df_contrast} \tab semipred, covariatemeans \tab a difference of curves with fewer than 5 df (usually levels that differ between the groups of a random effect) \cr
   \code{pointwise_regions} \tab semipred, covariatemeans \tab regions of difference read from pointwise limits \cr
   \code{smooth_other_covariate} \tab semipred \tab a smooth in the prediction does not involve \code{covariate} (adds a constant) \cr
   \code{nonestimable_slopes} \tab pm_slopes \tab the covariate is aliased with a factor: slopes NA, their differences kept \cr

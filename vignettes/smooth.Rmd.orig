@@ -356,6 +356,42 @@ head(as.data.frame(dA)[c("x", "ratio", "ratio.conf.low", "ratio.conf.high", "ove
 have no shared effect of `B` to remove, and each level's curve averages its own observed cells.
 `semireg_tmb()` fits these models too.
 
+**A factor and a covariate that carry the same information.** When the levels of a factor
+cover different ranges of the covariate (animals of a resistant line have low breeding
+values, those of a susceptible line high ones), the factor's curves are estimated only
+where the ranges overlap; elsewhere each curve is the model's extrapolation. `semipred()`
+and `covariatemeans()` then say so (advice `covariate_confounded`, `extrapolation_cell`,
+`contr_overlap`). Which model to fit depends on how the two are related:
+
+- the factor is defined from the covariate (a cut of it): use one of them, the covariate
+  with a smooth for the shape, or the factor for the groups;
+- the covariate is an outcome of the factor (measured after the factor was set, as a
+  breeding value of a selection line): compare the factor's levels without the covariate,
+  and study the covariate's effect within each level;
+- otherwise compare levels only where their ranges overlap, with `at`, and compare other
+  factors within each level of this one (each with its own range).
+
+```{r}
+set.seed(3391)
+dc <- data.frame(G = factor(rep(c("R", "S"), each = 200)), A = factor(sample(c("L", "E"), 400, TRUE)))
+dc$x <- ifelse(dc$G == "R", runif(400, -70, -25), runif(400, -30, 55))
+dc$col <- factor(paste(dc$A, sample(1:3, 400, TRUE)))
+dc$y <- rpois(400, exp(2 + 0.01*dc$x + 0.8*(dc$A == "L") + rnorm(6, 0, 0.2)[as.integer(dc$col)]))
+fc2 <- semireg(y ~ s(x, A*G, bs = "os", k = 6) + (1 | col), family = poisson, data = dc)
+advice(semipred(fc2, "A:G", "x"))$id
+# A within each G, over the range both levels of A have there (contr needs one factor: the cells)
+dc$AG <- interaction(dc$A, dc$G, sep = ":")
+fc3 <- semireg(y ~ s(x, AG, bs = "os", k = 6) + (1 | col), family = poisson, data = dc)
+rS <- with(subset(dc, G == "S"), c(max(tapply(x, A, min)), min(tapply(x, A, max))))
+dcS <- semipred(fc3, "AG", "x", contr = c("L:S", "E:S"), at = seq(rS[1], rS[2], length.out = 40))
+dcS$settings$test
+```
+
+Within one group the comparison is free of the confounding: its points lie where both
+curves have data. In data where a factor's levels sit in different groups of a random
+effect (each group one level), its comparison has few df; the advice `low_df_contrast`
+says why when they fall below 5.
+
 **Repeated measures with serial correlation.** Curves over time for three treatments,
 twelve subjects, AR(1) correlation of the residuals within a subject (`semireg_tmb()`,
 glmmTMB's `ar1()` as the residual covariance, `dispformula = ~0`); treatment means at a

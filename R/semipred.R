@@ -607,6 +607,8 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
   }
   dfl <- pm_sp_df(opt, ds, D_a - D_b)
   df_c <- dfl$df
+  # (the df of the two curves themselves, for the advice on a difference judged between groups)
+  curve_df <- tryCatch(pm_sp_df(opt, ds, rbind(D_a, D_b))$df, error = function(e) NULL)
   df_label <- if (!is.null(dfl$label)) dfl$label else cv$df_label
   sim_c <- pm_sp_sim(opt, ds, D_a - D_b, df_c)
   crit_c <- sim_c$crit
@@ -666,7 +668,8 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
     pairs_tab$over <- cc$over
   }
   list(curve_tab = NULL, pairs_tab = pairs_tab, pred_df = pred_df, significant = significant, contr_lev = contr_lev,
-       curve_test = curve_test, df_label = df_label, df_fallback = dfl$fallback, band_points = sim_c$n)
+       curve_test = curve_test, df_label = df_label, df_fallback = dfl$fallback, band_points = sim_c$n,
+       curve_df = curve_df)
 }
 
 ## semipred(contr = ) when a curve averages over an empty cell: the rows of
@@ -736,7 +739,7 @@ pm_sp_result <- function(opt, ds, cv, tb, deriv) {
                          legacy = list(plt = FALSE, pred_df = pred_df, significant = tb$significant),
                          fun = "semipred")
   attr(out, "plot_data") <- pm_curve_plot_data(semireg, c(opt$vars_tab, opt$covariate), trans = opt$trans_arg)
-  out <- pm_add_advice(out, tryCatch(pm_semipred_advice(out, semireg), error = function(e) NULL),
+  out <- pm_add_advice(out, tryCatch(pm_semipred_advice(out, semireg, curve_df = if (is.null(opt$contr)) cv$df_mx else tb$curve_df), error = function(e) NULL),
                        pm_sm_covariate_advice(semireg, ds$des$sm_term, opt$covariate), pm_sr_fit_conv_advice(semireg))
   pm_curve_add_plot(out, opt$pargs, opt$draw)
 }
