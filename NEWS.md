@@ -7,6 +7,16 @@
 * `semipred()` with `contr`: the help now says that `SE_contr` always equals `ses` (the standard error of the
   difference on the model scale; both are kept so every model has `SE_contr`).
 
+* `semipred()` and `semireg()`/`semireg_tmb()` fits with an empty cell (fixed columns dropped as rank deficient):
+  `semipred()` stopped with "NA subscripts" (glmmTMB) or "missing value where TRUE/FALSE needed" (lme4). The
+  curves of observed cells now equal those of the same model without the empty cell, the empty cell's curve is NA,
+  marginal curves average the observed cells with the missing-cell warning, and `contr` compares two curves on
+  the cells both have, as `predictmeans()` pairs (column `over`).
+
+* `semireg()`/`semireg_tmb()`: `s(x, by = f1:f2)` (or any `by` that is not one variable) now stops with a message
+  pointing to `s(x, f1:f2)`, `s(x, f1*f2)` or a combined factor; it failed later in `semipred()`. A random curve
+  written with `||` stops with "Write a random curve with '|'".
+
 The 2.0.1 notes below are the CRAN release of 2026-12-03.
 
 # predictmeans 2.0.1

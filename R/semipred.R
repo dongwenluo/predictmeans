@@ -379,7 +379,7 @@ pm_sp_design <- function(opt, sm_term, unconditional, deriv) {
     # zero-inflation coefficients from TMB's joint precision (unconditional:
     # its whole inverse) (R/zero-inflation.R)
     nzc <- ncol(lme4::getME(semer, "Z"))
-    nb <- length(glmmTMB::fixef(semer)$cond)
+    nb <- length(pm_sr_beta(semer))
     bz <- glmmTMB::fixef(semer)$zi
     Vj <- pm_tmb_cond_cov(semer, nzc, zi = TRUE, full = if (is.null(unconditional)) TRUE else isTRUE(unconditional))
     idx <- c(des$cov_idx, nb + nzc + seq_along(bz))
@@ -581,6 +581,13 @@ pm_sp_contrast <- function(opt, ds, cv) {
   D_mx_lst <- lapply(split(data.frame(as.matrix(ds$D_mx)), grp_fct), as.matrix)
   D_a <- D_mx_lst[[grp_fct_levl[contr[1]]]]
   D_b <- D_mx_lst[[grp_fct_levl[contr[2]]]]
+  # a level whose curve averages over an empty cell: the two curves compared on
+  # the cells both have, as predictmeans() pairs (R/empty-cells.R)
+  cc <- pm_sp_common_cells(ds, which(grp_fct == grp_fct_levl[contr[1]]), which(grp_fct == grp_fct_levl[contr[2]]))
+  if (!is.null(cc)) {
+    D_a <- cc$D_a
+    D_b <- cc$D_b
+  }
   dfl <- pm_sp_df(opt, ds, D_a - D_b)
   df_c <- dfl$df
   df_label <- if (!is.null(dfl$label)) dfl$label else cv$df_label
@@ -637,8 +644,42 @@ pm_sp_contrast <- function(opt, ds, cv) {
     pred_df$significant <- tab$significant
   }
   if (one) attr(pred_df, "significant") <- res$significant
+  if (!is.null(cc)) {
+    pred_df$over <- cc$over
+    pairs_tab$over <- cc$over
+  }
   list(curve_tab = NULL, pairs_tab = pairs_tab, pred_df = pred_df, significant = significant, contr_lev = contr_lev,
        curve_test = curve_test, df_label = df_label, df_fallback = dfl$fallback, band_points = sim_c$n)
+}
+
+## semipred(contr = ) when a curve averages over an empty cell: the rows of
+## the two curves' designs (fixed part and smooth basis) on the cells both
+## levels have, point by point, from the weights of the common-cell
+## comparisons of Kmatrix() (pm_empty_cells()$compare(), R/empty-cells.R), so
+## the difference is that of predictmeans() pairs. 'ia', 'ib': the grid rows
+## of the two levels (same covariate values, same order). NULL when neither
+## curve averages over an empty cell; a stop when they share no cell.
+pm_sp_common_cells <- function(ds, ia, ib) {
+  ec <- ds$des$KK$empty_cells
+  if (is.null(ec) || !any(ec$affected[c(ia, ib)])) return(NULL)
+  rg <- ds$des$KK$refgrid
+  nr <- length(ia)
+  C <- Matrix::sparseMatrix(i = c(seq_len(nr), seq_len(nr)), j = c(ia, ib), x = rep(c(1, -1), each = nr),
+                            dims = c(nr, length(ec$affected)))
+  cm <- ec$compare(as.matrix(C))
+  if (any(cm$na)) stop("The two curves of 'contr' have no cell in common (empty cells), so they cannot be compared.",
+                       call. = FALSE)
+  pos <- function(W) { W@x[W@x < 0] <- 0; Matrix::drop0(W) }
+  smooth_basis <- function(nd) do.call(cbind, pm_sm_predict(ds$des$semireg$smooths, nd, ds$des$sm_term))
+  design <- function(W) {
+    g <- list(grid = rg$grid, W = W, empty = rep(FALSE, nr))
+    cbind(as.matrix(pm_refgrid_average(g, rg$basis))[, colnames(ds$des$K), drop = FALSE],
+          as.matrix(pm_refgrid_average(g, smooth_basis)))
+  }
+  D_a <- design(pos(cm$W))
+  D_b <- design(pos(-cm$W))
+  colnames(D_a) <- colnames(D_b) <- colnames(as.matrix(ds$D_mx))
+  list(D_a = D_a, D_b = D_b, over = cm$over)
 }
 
 ## semipred() stage 5: the classed result (settings, legacy columns, plot
@@ -772,7 +813,7 @@ pm_sr_design_re <- function(semireg) {
 ## 'blocks' (the order of the fit: that of u_lst and of Z).
 pm_sr_cov_idx <- function(semireg, blocks) {
   ci <- semireg$Cov_ind
-  p <- length(pm_coef(semireg$semer))
+  p <- length(pm_sr_beta(semireg$semer))
   c(seq_len(p), unlist(lapply(blocks, function(b) (ci[match(b, names(ci)) - 1] + 1):ci[match(b, names(ci))])))
 }
 
@@ -809,7 +850,7 @@ pm_sr_coef_cov <- function(semireg, blocks, unconditional = NULL, cov = TRUE) {
 pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, mod_df, unconditional = NULL,
                            cov = TRUE, cov_reduce = mean) {
   semer <- semireg$semer
-  if (inherits(semer, "glmmTMB")) betaHat <- fixef(semer)$cond else betaHat <- fixef(semer)
+  betaHat <- pm_sr_beta(semer)
   sig.epsHat <- sigma(semer) 
   
   # Kmatrix() understands 'semireg' objects directly: it uses the semireg
@@ -842,7 +883,7 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
   cc <- pm_sr_coef_cov(semireg, blocks, unconditional, cov)
   smooth_basis <- function(nd) do.call(cbind, pm_sm_predict(semireg$smooths, nd, blocks))
   ZN <- pm_refgrid_average(KK$refgrid, smooth_basis)
-  list(semer = semer, KK = KK, K = K, ZN = ZN, mod_df = mod_df, pred_df = pred_df, response = response,
+  list(semer = semer, semireg = semireg, KK = KK, K = K, ZN = ZN, mod_df = mod_df, pred_df = pred_df, response = response,
        response0 = response0, D_mx = cbind(K, ZN), beta_u = c(betaHat, do.call("c", unname(semireg$u_lst[blocks]))),
        sm_Cov = cc$V, sig.epsHat = sig.epsHat, cov_idx = pm_sr_cov_idx(semireg, blocks), sm_term = blocks, unc = cc$unc)
 }

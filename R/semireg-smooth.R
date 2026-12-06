@@ -35,6 +35,10 @@
 pm_sm_parse <- function(formula, data = NULL) {
   # glmmTMB covariance-structure terms (ar1(), ou(), ...) are kept as written
   specials <- pm_special_terms(formula)
+  # (lme4's findbars() splits '||' into '|' terms, so the random curve's '||' is caught here)
+  dbl <- function(e) is.call(e) && (identical(e[[1]], as.name("||")) && is.call(e[[2]]) &&
+                                      identical(e[[2]][[1]], as.name("s")) || any(vapply(as.list(e)[-1], dbl, TRUE)))
+  if (dbl(formula[[length(formula)]])) stop("Write a random curve with '|': (s(x) | g).", call. = FALSE)
   bars <- pm_plain_bars(formula, specials)
   deparse1l <- function(e) paste(deparse(e, width.cutoff = 500L), collapse = " ")
   # random curves (s(x) | g): (x | g), the straight lines per level with
@@ -113,6 +117,11 @@ pm_sm_parse <- function(formula, data = NULL) {
     nms <- if (is.null(names(args))) rep("", length(args)) else names(args)
     bs <- if ("bs" %in% nms) eval(args[["bs"]]) else "tp"
     unnamed <- args[nms == ""]
+    if ("by" %in% nms && !is.name(args[["by"]])) {
+      stop("'by' must be one variable, not ", deparse1l(args[["by"]]), ": ", deparse1l(e), ". For a curve per cell of ",
+           "two factors write s(x, f1:f2) or s(x, f1*f2), or make one factor (interaction(f1, f2, sep = \":\")) and ",
+           "use it as 'by'.", call. = FALSE)
+    }
     fac <- if (any(bs %in% c("fs", "re", "sz", "mrf"))) logical(length(unnamed)) else
       vapply(unnamed, is_factor, logical(1))
     vars <- c(vars, unlist(lapply(unnamed, all.vars)), if ("by" %in% nms) all.vars(args[["by"]]))
