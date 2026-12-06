@@ -4,6 +4,9 @@
   exponentiated difference (ratio or odds ratio) on a log axis with the line at 1, and the y-axis label of
   those plots says "log axis".
 
+* `semipred()` with `contr`: the help now says that `SE_contr` always equals `ses` (the standard error of the
+  difference on the model scale; both are kept so every model has `SE_contr`).
+
 The 2.0.1 notes below are the CRAN release of 2026-12-03.
 
 # predictmeans 2.0.1

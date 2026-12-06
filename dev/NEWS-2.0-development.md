@@ -4443,3 +4443,5 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   Suggests of the runner copy of DESCRIPTION, so they are not installed there. No user-visible change, no NEWS.md entry.
 
 * `contr_scale` help and ratio plot label (2026-12-06): with `contr`, `"model"` plots exp(difference) (ratio or odds ratio) on a log axis with the line at 1; the help of `covariatemeans()` and `semipred()` says so and points to `diff`, `LL`, `UL` for the log-scale difference, and the y label of `pm_diff_plot()` ends with "log axis". No `contr_scale = "link"`: the log-scale difference is the same picture as the ratio plot. Text only; no change in results.
+
+* `semipred(contr = )` columns `ses` and `SE_contr` (2026-12-06): both are set from `tab$ses` in `R/semipred.R`, so they never differ; the help says so. `SE_contr` is kept for linear models and 1.x scripts (`test-semipred.R`, `test-curves.R`, `test-reference-v1.R` use it). Text only.

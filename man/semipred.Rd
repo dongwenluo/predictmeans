@@ -194,7 +194,9 @@ the indicators \code{includes0} (the limits include zero) and \code{significant}
 has the columns of \code{covariatemeans(contr = )}: \code{diff}, \code{ses}, \code{LL}, \code{UL} and
 \code{includes0} on the link scale; the \code{ratio} or \code{odds.ratio} with its limits and
 \code{..includes1}; \code{response.diff}, \code{response.ses}, \code{response.LL}, \code{response.UL} and
-\code{response.includes0} on the response scale; and \code{significant} (the link scale). Before 2.0 the band of
+\code{response.includes0} on the response scale; and \code{significant} (the link scale). \code{SE_contr} is
+also there, always equal to \code{ses} (the standard error of the difference on the model scale; it keeps the
+name that linear models and 1.x scripts use). Before 2.0 the band of
 a generalized model's difference used the standard error of the link-scale difference multiplied by a weight
 evaluated at the difference of the means, which is not a standard error of any difference. The same difference
 is in the table \code{pairs} in the layout of \code{predictmeans()}. The ranges of the
