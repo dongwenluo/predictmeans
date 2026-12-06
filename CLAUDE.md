@@ -179,7 +179,9 @@ effective**. Check every change against all four before it is done:
 - The maintainer can run SAS and Genstat on request: scripts go in
   `dev/sas/` and `dev/genstat/`. Reference values come only from real runs
   (uploaded results pages, output or CSV files). Do not use SAS tables typed into chat as references
-  (see `dev/sas/README.md`).
+  (see `dev/sas/README.md`). SAS runs only through SAS OnDemand for Academics (https://welcome.oda.sas.com/,
+  SAS Studio in the browser): server files are not writable, so SAS programs print their tables (PROC PRINT, full
+  precision) and the maintainer uploads the saved Results window, not the log; no `;` inside SAS comments.
 - Splines, build or reuse (2026-12-03): build a spline into predictmeans only if it must be fitted inside
   `semireg()` (REML smoothing, KR/Satterthwaite df, derivatives), no package gives it in a form `semireg()` can
   fit (independent random-effect blocks), it can be checked against an outside reference (published
