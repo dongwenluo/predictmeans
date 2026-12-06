@@ -1,0 +1,31 @@
+"model","quantity","estimate","std.error","df"
+"semi_gauss","variance id",0.174208882068789,NA,NA
+"semi_gauss","variance s_x_Aa",0.00367892636256156,NA,NA
+"semi_gauss","variance s_x_Ab",0.11120120876287,NA,NA
+"semi_gauss","variance Residual",0.0765710597623709,NA,NA
+"semi_gauss","a -1",0.057843353729875,0.176619455067888,NA
+"semi_gauss","a 0",0.371468614680885,0.17676078463962,NA
+"semi_gauss","a 1",0.562008955929576,0.175209803266008,NA
+"semi_gauss","b -1",-1.06347528132568,0.178477568707822,NA
+"semi_gauss","b 0",0.0806190107186148,0.178972141149739,NA
+"semi_gauss","b 1",1.27935280323604,0.180750499276092,NA
+"semi_gauss","b - a at x=-1",-1.12131863505556,0.251094951045085,NA
+"semi_gauss","b - a at x=0",-0.29084960396227,0.251546024206579,NA
+"semi_gauss","b - a at x=1",0.717343847306464,0.251732433645469,NA
+"semi_pois","variance s_x_A_B",0,NA,NA
+"semi_pois","variance id",0.0304001218876249,NA,NA
+"semi_pois","variance s_x_B",0,NA,NA
+"semi_pois","variance s_x_A",0.0355653467082506,NA,NA
+"semi_pois","variance s_x",0,NA,NA
+"semi_pois","a u -1",1.05420863570829,0.106082162723726,NA
+"semi_pois","a u 0",1.11214581905874,0.0974868294681882,NA
+"semi_pois","a u 1",1.19243607826028,0.100483818041935,NA
+"semi_pois","b u -1",0.631159555871525,0.125565869242582,NA
+"semi_pois","b u 0",0.979477257701537,0.0980389795065928,NA
+"semi_pois","b u 1",1.35545678850349,0.0992474962247617,NA
+"semi_pois","b v -1",0.447827640615967,0.114310276563349,NA
+"semi_pois","b v 0",1.16027301516441,0.0955193429305859,NA
+"semi_pois","b v 1",1.90038021868479,0.0913305508164334,NA
+"semi_pois","a - b at B=u, x=-1",0.423049079836766,0.164191436719346,NA
+"semi_pois","a - b at B=u, x=0",0.132668561357203,0.138275139073928,NA
+"semi_pois","a - b at B=u, x=1",-0.163020710243212,0.141684633698886,NA
