@@ -208,43 +208,84 @@ pm_cell_factor <- function(df, vars) {
   interaction(lapply(df[vars], as.character), sep = ":", drop = TRUE, lex.order = TRUE)
 }
 
-## Rule extrapolation_cell: points of a result outside the data of their own
-## cell. 'tab': the result's table (factor columns + covariates); 'vars': the
-## factors of the curves; 'data': the model's data. NULL or an advice row.
-pm_advice_cell_ranges <- function(tab, vars, covs, data) {
-  if (!length(vars) || !is.data.frame(tab) || !all(covs %in% names(tab)) || !all(covs %in% names(data))) return(NULL)
+## Rule extrapolation_cell: points of a result outside the data of the cells
+## they are made of. A curve of 'vars' is the average over the cells of 'vars'
+## x the factors averaged over ('avg': other fixed factors of the model); a
+## point is beyond the data of a cell when it lies outside that cell's range
+## (two covariates: its semiboundary() region), with the margin of
+## pm_in_region(). Reported per level of 'vars': the points where some of its
+## cells are beyond their data, and the share of cells. With no factor at all
+## (a surface over the whole data) the one cell is the data. 'tab': the
+## result's table (factor columns + covariates); 'data': the model's data.
+## NULL or an advice row.
+pm_advice_cell_ranges <- function(tab, vars, covs, data, avg = character(0)) {
+  if (!is.data.frame(tab) || !all(covs %in% names(tab)) || !all(covs %in% names(data))) return(NULL)
   if (!all(vapply(data[covs], is.numeric, logical(1)))) return(NULL)
-  cd <- pm_cell_factor(data, vars)
-  ct <- pm_cell_factor(tab, vars)
-  if (is.null(cd) || is.null(ct)) return(NULL)
+  avg <- setdiff(intersect(avg, names(data)), vars)
+  if (!length(vars) && !length(avg) && length(covs) == 1) return(NULL)  # (one curve over the data: 'extrapolation')
+  full <- c(vars, avg)
+  cd <- if (length(full)) pm_cell_factor(data, full) else factor(rep("all", nrow(data)))
+  if (is.null(cd)) return(NULL)
+  kd <- if (length(vars)) pm_cell_factor(data, vars) else factor(rep("all", nrow(data)))
+  kt <- if (length(vars)) pm_cell_factor(tab, vars) else factor(rep("all", nrow(tab)))
+  if (is.null(kd) || is.null(kt)) return(NULL)
   reg <- pm_cell_regions(data, cd, covs)
-  if (length(reg) < 2) return(NULL)
+  if (length(reg) < 2 && length(full)) return(NULL)
+  # the cells of each level of 'vars' (those with data)
+  own <- tapply(as.character(cd), kd, function(z) unique(z), simplify = FALSE)
   span <- vapply(covs, function(v) diff(range(data[[v]], na.rm = TRUE)), 0)
-  # (points beyond the whole data are said by 'extrapolation'; here only those inside it)
+  # (points beyond the whole data are said by 'extrapolation'; here only those inside its range or box)
   inside <- pm_in_region(tab[covs], list(kind = if (length(covs) == 1) "range" else "box",
                                          r = vapply(data[covs], range, numeric(2), na.rm = TRUE)))
-  out <- vapply(levels(ct), function(l) {
-    i <- which(ct == l & inside)
-    if (!length(i) || is.null(reg[[l]])) return(NA_real_)
-    sum(!pm_in_region(tab[i, covs, drop = FALSE], reg[[l]], span))
-  }, numeric(1))
-  n <- as.vector(table(ct)[levels(ct)])
+  pts <- as.matrix(tab[covs])
+  share <- rep(0, nrow(tab))
+  for (l in levels(kt)) {
+    i <- which(kt == l & inside)
+    cells <- own[[l]]
+    if (!length(i) || !length(cells)) next
+    outm <- vapply(cells, function(c) !pm_in_region(pts[i, , drop = FALSE], reg[[c]], span), logical(length(i)))
+    share[i] <- rowMeans(matrix(outm, nrow = length(i)))
+  }
+  n <- as.vector(table(kt)[levels(kt)])
+  hit <- vapply(levels(kt), function(l) sum(share[kt == l] > 0), numeric(1))
   # (a level whose data stop a little short of the grid's ends is not flagged: beyond the margin, and for at
   # least range_points of its points)
-  bad <- which(out > 0 & out >= pm_advice_limits$range_points * n)
+  bad <- which(hit > 0 & hit >= pm_advice_limits$range_points * n)
   if (!length(bad)) return(NULL)
+  if (!length(full)) {
+    return(pm_advice("extrapolation_cell", paste0(
+      hit[1], " of ", n[1], " points of the surface lie outside the region of the data (the outline semiboundary() ",
+      "draws), though inside its range: there the surface is the model's extrapolation. Use boundary = TRUE (or a ",
+      "boundary of your own) to leave them out."), "caution"))
+  }
   desc <- vapply(bad, function(k) {
-    l <- levels(ct)[k]
-    r <- reg[[l]]
-    where <- if (r$kind == "range") paste0("data ", format(signif(r$r[1], 4)), " to ", format(signif(r$r[2], 4))) else
-      paste0("outside its data region")
-    paste0(l, ": ", out[k], " of ", n[k], " points (", where, ")")
+    l <- levels(kt)[k]
+    if (!length(avg)) {
+      r <- reg[[own[[l]][1]]]
+      where <- if (r$kind == "range") paste0("data ", format(signif(r$r[1], 4)), " to ", format(signif(r$r[2], 4)))
+        else "outside its data region"
+      return(paste0(l, ": ", hit[k], " of ", n[k], " points (", where, ")"))
+    }
+    sh <- share[kt == l & share > 0]
+    paste0(l, ": ", hit[k], " of ", n[k], " points, where ", format(round(100 * mean(sh))), "% of its ",
+           length(own[[l]]), " cells (up to ", format(round(100 * max(sh))), "%) have no data")
   }, "")
+  lab <- if (length(vars)) paste(vars, collapse = ":") else "the curve"
+  what <- if (length(covs) == 2) "surfaces" else "curves"
+  if (!length(avg)) {
+    return(pm_advice("extrapolation_cell", paste0(
+      "Some ", what, " go beyond the data of their own ", lab, " level (", paste(utils::head(desc, 4), collapse = "; "),
+      if (length(desc) > 4) "; ..." else "", "): there each is the model's extrapolation, and comparisons ",
+      "with other levels rest on it. ", if (length(covs) == 2) paste0("A boundary is drawn around all the data, ",
+      "not each level's: give each level's own (semiboundary() of its data) or predict at points of its data.") else
+        "Restrict 'at' to each level's data."), "caution"))
+  }
   pm_advice("extrapolation_cell", paste0(
-    "Some curves go beyond the data of their own ", paste(vars, collapse = ":"), " level (",
-    paste(utils::head(desc, 4), collapse = "; "), if (length(desc) > 4) "; ..." else "",
-    "): there each curve is the model's extrapolation, and comparisons with other levels rest on it. Restrict 'at' ",
-    "to each level's data", if (length(covs) == 2) " or use boundary" else "", "."), "caution")
+    "The ", what, " of ", lab, " average over the cells of ", paste(avg, collapse = ":"), ", and some of those cells ",
+    "have no data at points of the ", what, " (", paste(utils::head(desc, 4), collapse = "; "),
+    if (length(desc) > 4) "; ..." else "", "): there the average includes the model's extrapolation of those ",
+    "cells. Compare within each level of ", paste(avg, collapse = ":"), " (a factor of the cells as modelterm, ",
+    "with 'at' in its data), or restrict 'at' to where every cell has data."), "caution")
 }
 
 ## Rule contr_overlap: the two curves of a contrast with data over different
@@ -855,10 +896,25 @@ pm_advice_ranges <- function(x, data, facs) {
   covs <- s$covariate
   vars <- if (!setequal(s$modelterm, covs)) strsplit(s$modelterm, ":", fixed = TRUE)[[1]] else character(0)
   rows <- list()
+  # the factors averaged over: the model's other fixed factors (those that interact with the covariate matter;
+  # others shift every cell's curve alike, but their cells still need data along it)
+  avg <- setdiff(facs, vars)
   tab <- if (!is.null(x$means)) x$means else x$slopes
-  if (is.data.frame(tab)) rows$cell <- pm_advice_cell_ranges(tab, vars, covs, data)
+  if (is.data.frame(tab)) {
+    rows$cell <- pm_advice_cell_ranges(tab, vars, covs, data, avg)
+    # a surface with no factor: inside its outline? (not when boundary = TRUE already keeps the points inside)
+    if (is.null(rows$cell) && !length(vars) && length(covs) == 2 && !isTRUE(s$boundary)) {
+      rows$cell <- pm_advice_cell_ranges(tab, character(0), covs, data)
+    }
+  }
   if (is.data.frame(x$pairs) && length(s$contrast) == 2 && all(covs %in% names(x$pairs))) {
     rows$overlap <- pm_advice_contr_overlap(unique(x$pairs[covs]), s$contrast, vars, covs, data)
+    # the two curves of the contrast, made of their cells: rows of both levels at the contrast's points
+    if (length(avg) && length(vars) == 1) {
+      pt <- unique(x$pairs[covs])
+      tc <- do.call(rbind, lapply(s$contrast, function(l) cbind(stats::setNames(data.frame(l), vars), pt)))
+      rows$cell <- pm_advice_cell_ranges(tc, vars, covs, data, avg)
+    }
   }
   rows$conf <- pm_advice_confounded(data, facs, covs)
   rows

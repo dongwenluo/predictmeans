@@ -29,7 +29,9 @@
   the covariate (what to do: use one of them, or compare the factor without the covariate when the covariate is
   an outcome of it); `low_df_contrast` when a difference of curves has fewer than 5 df (levels that differ between
   the groups of a random effect). Printed results with `contr` now say the limits include "0 (no difference)".
-  New section in `vignette("smooth")`.
+  New section in `vignette("smooth")`. `extrapolation_cell` also covers marginal curves (cells of the factors averaged
+  over without data at the curve's points, with their share) and surfaces (points inside the data's range but
+  outside its outline, when `boundary` is not used).
 
 The 2.0.1 notes below are the CRAN release of 2026-12-03.
 

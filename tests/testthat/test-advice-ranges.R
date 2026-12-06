@@ -38,6 +38,45 @@ test_that("helpers: cell regions, overlap and confounding against ranges by hand
   expect_equal(pm_advice_cell_ranges(tab, "g", c("u", "v"), s)$id, "extrapolation_cell")
 })
 
+test_that("marginal curves: cells averaged over without data are reported with their share", {
+  skip_on_cran()
+  d <- rng_data()
+  fn <- q(semireg(y ~ s(x, A * G, bs = "os", k = 6) + (1 | col), family = poisson, data = d))
+  a <- advice(q(semipred(fn, "A", "x")))
+  expect_true("extrapolation_cell" %in% a$id)
+  txt <- a$text[a$id == "extrapolation_cell"]
+  expect_match(txt, "average over the cells of G")
+  # by hand: a grid point of A = L misses data for one of its 2 G cells when outside that cell's range (+ margin)
+  tab <- q(semipred(fn, "A", "x"))$means
+  m <- 0.1 * diff(range(d$x))
+  rr <- tapply(d$x[d$A == "L"], d$G[d$A == "L"], range)
+  xl <- tab$x[tab$A == "L"]
+  miss <- (xl < rr$R[1] - m | xl > rr$R[2] + m) | (xl < rr$S[1] - m | xl > rr$S[2] + m)
+  expect_match(txt, paste0("L: ", sum(miss), " of ", length(xl), " points, where 50% of its 2 cells"), fixed = TRUE)
+  # the contrast of A's curves says the same
+  expect_true("extrapolation_cell" %in% ids(q(semipred(fn, "A", "x", contr = c("L", "E")))))
+  # within G's overlap no cell lacks data: silent
+  expect_false("extrapolation_cell" %in% ids(q(semipred(fn, "A", "x", at = c(-28, -27)))))
+})
+
+test_that("surfaces (copper): points outside the data's outline, by level and overall; boundary = TRUE silences", {
+  skip_on_cran()
+  cu <- copper
+  f <- q(semireg(log(grade) ~ s(zcoord, bs = "os") + s(xcoord, ycoord, bs = "ztps", k = 6), data = cu))
+  s1 <- q(semipred(f, covariate = c("xcoord", "ycoord")))
+  expect_true("extrapolation_cell" %in% ids(s1))
+  b <- semiboundary(cu[c("xcoord", "ycoord")])
+  inbox <- pm_in_region(s1$means[c("xcoord", "ycoord")], list(kind = "box", r = apply(cu[c("xcoord", "ycoord")], 2, range)))
+  n_out <- sum(inbox & !pm_points_in_poly(s1$means[c("xcoord", "ycoord")], b))
+  expect_match(advice(s1)$text[ids(s1) == "extrapolation_cell"], paste0("^", n_out, " of ", nrow(s1$means), " points"))
+  expect_false("extrapolation_cell" %in% ids(q(semipred(f, covariate = c("xcoord", "ycoord"), boundary = TRUE))))
+  # a surface per zone (west, east): each zone's surface beyond its own data
+  cu$zone <- factor(ifelse(cu$xcoord < stats::median(cu$xcoord), "west", "east"))
+  fz <- q(semireg(log(grade) ~ s(zcoord, bs = "os") + s(xcoord, ycoord, by = zone, bs = "ztps", k = 6), data = cu))
+  a <- advice(q(semipred(fz, "zone", c("xcoord", "ycoord"))))
+  expect_match(a$text[a$id == "extrapolation_cell"], "surfaces go beyond the data of their own zone level")
+})
+
 test_that("semipred and covariatemeans: the rules fire on confounded data and stay silent on balanced data", {
   skip_on_cran()
   d <- rng_data()
