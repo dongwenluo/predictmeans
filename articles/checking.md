@@ -148,7 +148,7 @@ pm_check(fa)
 #> 
 #> Design
 #>   OK Balance of cells                        balanced (1 per cell)             
-#>   OK Collinearity (GVIF^(1/(2 df)))          largest 1.00 (rep)                
+#>   OK Collinearity (GVIF^(1/(2 df)))          largest 1.00 (gen)                
 #> 
 #> Nothing flagged.
 #> (! worth a look, i information, OK no concern.) Checks inform, they do not decide; see residplot().

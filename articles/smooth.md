@@ -590,6 +590,58 @@ remove, and each level’s curve averages its own observed cells.
 [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
 fits these models too.
 
+**Comparing two cells: `contr` on `"A:B"`, or a factor of the cells?**
+`contr` takes two cells of a term of several factors, by position in the
+table of curves or by label (`contr = c("b:u", "b:v")`). A factor of the
+cells, `C <- interaction(A, B, sep = ":")`, gives the same cells, but
+`s(x, C)` is a different model from `s(x, A*B)`, and its comparisons
+differ:
+
+- `s(x, A*B)` has a common curve and deviation curves for `A`, `B` and
+  `A:B`, each with its own variance. When the shape changes with `A`
+  only, the `B` and `A:B` variances are estimated near zero: the two `B`
+  levels within a level of `A` share the shape, which the data of both
+  levels estimate together.
+- `s(x, C)` has one deviation curve per cell with one variance for all
+  of them: each cell’s shape is estimated from its own data, shrunk
+  alike towards the common curve.
+
+So the estimated curves differ a little, and the SEs of differences
+within a level of `A` can differ a lot. Here the shape changes with `A`
+only:
+
+``` r
+
+set.seed(4417)
+dd <- data.frame(x = runif(480, 0, 3), A = gl(2, 240, labels = c("a", "b")),
+                 B = factor(sample(c("u", "v"), 480, TRUE)), id = gl(24, 20))
+dd$y <- 2 + sin(2*dd$x)*(dd$A == "b") + 0.5*(dd$B == "v") + rnorm(24, 0, 0.3)[dd$id] +
+  rnorm(480, 0, 0.5)
+dd$C <- interaction(dd$A, dd$B, sep = ":", lex.order = TRUE)
+g1 <- semireg(y ~ s(x, A*B, bs = "os", k = 8) + (1 | id), data = dd)
+g2 <- semireg(y ~ s(x, C, bs = "os", k = 8) + (1 | id), data = dd)
+c(AIC(g1$semer), AIC(g2$semer))
+#> [1] 778.7239 789.6951
+at <- c(0.5, 1.5, 2.5)
+q1 <- semipred(g1, "A:B", "x", contr = c("b:u", "b:v"), at = at)$pairs
+q2 <- semipred(g2, "C", "x", contr = c("b:u", "b:v"), at = at)$pairs
+data.frame(x = at, AxB = q1$estimate, C = q2$estimate, se.AxB = q1$std.error, se.C = q2$std.error)
+#>     x        AxB          C     se.AxB      se.C
+#> 1 0.5 -0.5604436 -0.5383332 0.09963188 0.1422201
+#> 2 1.5 -0.6284892 -0.6829029 0.07561568 0.1341998
+#> 3 2.5 -0.7161307 -0.7073659 0.10268987 0.1356761
+```
+
+The difference b:u - b:v is about -0.5 in both (the `B` shift); its SEs
+are 25% to 45% smaller under `s(x, A*B)`, which uses that the two curves
+have the same shape. Which is right depends on the question and the
+data, not on the function: choose the model
+([`anova()`](https://rdrr.io/r/stats/anova.html) of the smooths,
+[`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md),
+AIC; here 779 against 790 favours `A*B`), then compare cells of it with
+`contr`. Do not fit `s(x, C)` only to make a contrast; it changes the
+model.
+
 **A factor and a covariate that carry the same information.** When the
 levels of a factor cover different ranges of the covariate (animals of a
 resistant line have low breeding values, those of a susceptible line
@@ -622,14 +674,13 @@ dc$y <- rpois(400, exp(2 + 0.01*dc$x + 0.8*(dc$A == "L") + rnorm(6, 0, 0.2)[as.i
 fc2 <- semireg(y ~ s(x, A*G, bs = "os", k = 6) + (1 | col), family = poisson, data = dc)
 advice(semipred(fc2, "A:G", "x"))$id
 #> [1] "extrapolation_cell"   "covariate_confounded"
-# A within each G, over the range both levels of A have there (contr needs one factor: the cells)
-dc$AG <- interaction(dc$A, dc$G, sep = ":")
-fc3 <- semireg(y ~ s(x, AG, bs = "os", k = 6) + (1 | col), family = poisson, data = dc)
+# A within the group S, over the range both levels of A have there: contr takes two cells of "A:G"
+# (positions in the table of curves, or labels)
 rS <- with(subset(dc, G == "S"), c(max(tapply(x, A, min)), min(tapply(x, A, max))))
-dcS <- semipred(fc3, "AG", "x", contr = c("L:S", "E:S"), at = seq(rS[1], rS[2], length.out = 40))
+dcS <- semipred(fc2, "A:G", "x", contr = c("L:S", "E:S"), at = seq(rS[1], rS[2], length.out = 40))
 dcS$settings$test
 #>   statistic              method points p.value
-#> 1  12.14516 max-|t| (simulated)     40   1e-04
+#> 1  12.14366 max-|t| (simulated)     40   7e-04
 ```
 
 Within one group the comparison is free of the confounding: its points
@@ -691,9 +742,9 @@ anova(fo)$smooth[c("term", "variance", "LRT", "p.value")]
 autoplot(semipred(fo, covariate = c("inversion.base.height", "inversion.base.temp")))
 ```
 
-![plot of chunk unnamed-chunk-22](smooth-unnamed-chunk-22-1.png)
+![plot of chunk unnamed-chunk-23](smooth-unnamed-chunk-23-1.png)
 
-plot of chunk unnamed-chunk-22
+plot of chunk unnamed-chunk-23
 
 **A basis of your own.** A seasonal cycle on a straight trend: two years
 of daily values and a Fourier basis (`bs = "user"`, with no fixed part
@@ -712,9 +763,9 @@ fs <- semireg(y ~ day + s(day, bs = "user", xt = list(basis = season, null = "no
 autoplot(semipred(fs, covariate = "day"))
 ```
 
-![plot of chunk unnamed-chunk-23](smooth-unnamed-chunk-23-1.png)
+![plot of chunk unnamed-chunk-24](smooth-unnamed-chunk-24-1.png)
 
-plot of chunk unnamed-chunk-23
+plot of chunk unnamed-chunk-24
 
 **A basis and a penalty of your own.** Without a penalty the basis’s
 coefficients are independent (a ridge penalty).
@@ -847,9 +898,9 @@ autoplot(semipred(fsc, covariate = c("longitude", "latitude"), boundary = scallo
                   trans = sinh))
 ```
 
-![plot of chunk unnamed-chunk-27](smooth-unnamed-chunk-27-1.png)
+![plot of chunk unnamed-chunk-28](smooth-unnamed-chunk-28-1.png)
 
-plot of chunk unnamed-chunk-27
+plot of chunk unnamed-chunk-28
 
 **Union membership over the wage** (`wageTUnion`): penalised spline
 logistic regression, the probability with its band:
@@ -862,9 +913,9 @@ fw <- semireg(unionMember ~ s(wage, bs = "os", k = 15), family = binomial,
 autoplot(semipred(fw, "wage", "wage"))
 ```
 
-![plot of chunk unnamed-chunk-28](smooth-unnamed-chunk-28-1.png)
+![plot of chunk unnamed-chunk-29](smooth-unnamed-chunk-29-1.png)
 
-plot of chunk unnamed-chunk-28
+plot of chunk unnamed-chunk-29
 
 ## From 1.x
 
