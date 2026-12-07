@@ -7,7 +7,7 @@ Poisson `s(x, A*B)`, GLIMMIX Laplace, empty cell a:v): NOT comparable. lme4 had 
 (an almost flat likelihood: different stopping points, SAS "G matrix not positive definite", fixed-effect SEs
 printed as 0 and Infty t values), so the curves differed by up to 3% and the SEs by 25-45% (SAS smaller: its
 fixed effects were confounded with the zero-variance blocks). The program was changed to a Poisson `s(x, A:B)`
-with all variances well above 0 (seed 1000, 600 rows); that version has to be run again.
+with all variances well above 0 (seed 1000, 600 rows): run 2026-12-07 (3:31 PM), agrees with `semipred()` (see below).
 HOW TO RUN SAS: the maintainer can only use SAS through SAS OnDemand for Academics, https://welcome.oda.sas.com/
 (SAS Studio in the browser). Server files are not writable (PROC EXPORT fails with "Insufficient authorization"):
 programs print their tables with PROC PRINT (FORMAT _NUMERIC_ BEST16.) and the maintainer saves the Results
@@ -20,7 +20,7 @@ dev/sas/parse-sas-results.py.
 fits refitted from their own design columns, data inline. A semireg fit is a mixed model with known design: the
 fixed columns `x1..` and, per smooth block, basis columns with iid random coefficients and one variance
 (`RANDOM z1-zq / TYPE=TOEP(1)`). Model 1 (run, see above): gaussian `y ~ s(x, by = A, bs = "os", k = 6) + (1 | id)`, PROC MIXED REML.
-Model 2 (to be run again): Poisson `y ~ s(x, A:B, bs = "os", k = 6) + (1 | id)` with no data for the cell a:v (not the vignette's
+Model 2 (run 2026-12-07): Poisson `y ~ s(x, A:B, bs = "os", k = 6) + (1 | id)` with no data for the cell a:v (not the vignette's
 example), PROC GLIMMIX METHOD=LAPLACE (= lme4's Laplace fit). ESTIMATE rows are `semipred()`'s design rows: the curves
 at x = -1, 0, 1 and differences of two curves (model 2: a - b on the common cell B = u, the rule of `contr` with an
 empty cell). predictmeans' values are in `semireg-reference-predictmeans.csv` (variance components as scaled in the
