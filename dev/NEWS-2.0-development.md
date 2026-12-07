@@ -4590,4 +4590,22 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   reference `detectseparation::detect_infinite_estimates()` 0.4.0 names the same infinite coefficients as
   `param_at_boundary` on three binomial glm cases, none on a clean fit (`dev/sim-advice-health.R`, case 8; it does
   not cover Poisson); other rows equal glm's own Wald values to 1e-6 (`test-fit-health.R`).
+* 2026-12-07 (Rule 1 review of f728d53..f17970a, 14 findings, all fixed): (1) the boundary rule only on links whose
+  scale does not depend on the units (`pm_health_scale_free()`: log, logit, probit, cloglog, cauchit, loglog and
+  polr/VGAM names); survreg's link from its distribution (`survreg.distributions[[dist]]$trans`: gaussian,
+  logistic, t, extreme are identity), so a Gamma fit in kg or a gaussian survreg no longer loses its SEs; (2, 3, 5)
+  `pm_boundary_na(se, h, L, scale)` judges the rows `L` on the model's own covariance (`h$V_cond`), so a user's
+  `vcov` cannot hide a separated level, NAs rows that load on a coefficient with a degenerate SE, and scales by a
+  contrast's positive weights (25 (a - b) as a - b); class-probability fits (polr, clm, multinom, vglm) keep their
+  SEs and the advice says so instead of promising NA; (4) atvar LSDs leave out pairs without SED; (6) the SED summary
+  without a pairs table skips boundary means (same SEDs as with the table); (7) semipred's separation stop matches
+  each factor with its own level; (8) the curves print says "No limits at k of n points" and no longer "the limits
+  include 0" for them; (9) summary() counts "not estimable" (estimate NA) and "without SE: at the boundary"
+  separately; (10) Scheffe in contrastmeans with the rank of the tested contrasts; (11) glmmPQL has no likelihood by
+  design: no `loglik_na`, and "refit after the changes above" only after other rows; (12) the reference-level
+  sentence only with treatment coding (contr.treatment's first level, contr.SAS's last); (13) simultaneous bands of
+  semipred curves and differences over the points that have limits (rows at the boundary set to 0 for
+  `pm_sim_crit()`), covariatemeans' Scheffe rank and F test over the rows kept (no test when any is at the boundary);
+  (14) the quasi-separation semireg_tmb test checks `param_at_boundary` against the fit's own finding. Tests for each
+  in `test-fit-health.R`.
 

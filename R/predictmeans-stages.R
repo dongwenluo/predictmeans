@@ -279,7 +279,7 @@ pm_estimate_means <- function(KK, fctnames, mdf, vars, mp, ndecimal, health = NU
     }
   }
   # means that use a fitted cell at the boundary (separation, R/fit-health.R): estimate kept, SE (and so limits) NA
-  ses[pm_boundary_na(ses, health)] <- NA
+  ses[pm_boundary_na(ses, health, K)] <- NA
   mt <- data.frame(pm, ses, label)
 
   # xtabs() drops NA rows and then fails when levels go unused: give it 0s
@@ -382,7 +382,7 @@ pm_compare <- function(opt, est) {
     rK <- s[["rK"]]; cm <- s[["cm"]]; dses <- s[["dses"]]; dses.df <- s[["dses.df"]]
     KKvarndiff <- s[["KKvarndiff"]]; labKK <- s[["labKK"]]; pair_over <- s[["pair_over"]]
   } else {
-    s <- pm_sed_summary(K, label, vars, est$vcovm, atvar)
+    s <- pm_sed_summary(K, label, vars, est$vcovm, atvar, skip = as.vector(is.na(est$ses) & !is.na(est$pm)))
   }
   SED.out <- s[["SED.out"]]
   dses.m <- s[["dses.m"]]
@@ -535,7 +535,7 @@ pm_compare_sed <- function(K, KK, label, fctnames, vars, coef, vcovm, atvar, cel
   cm[non_est_pair] <- NA
   dses[non_est_pair] <- NA
   # pairs that use a fitted cell at the boundary (separation): estimate kept, SED and test NA (R/fit-health.R)
-  dses[pm_boundary_na(dses, health)] <- NA
+  dses[pm_boundary_na(dses, health, rK)] <- NA
 
   SED.out <- if (all(is.na(dses))) c(Max.SED = NA_real_, Min.SED = NA_real_, Aveg.SED = NA_real_) else
     c(Max.SED = max(dses, na.rm = TRUE), Min.SED = min(dses, na.rm = TRUE), Aveg.SED = mean(dses, na.rm = TRUE))
@@ -579,12 +579,14 @@ pm_max_means <- function() {
 ## (maximum, minimum, average; within the levels of each factor as an
 ## attribute), dses.m and 'atvar' (NULL when a factor has no pairs within its
 ## levels).
-pm_sed_summary <- function(K, label, vars, vcovm, atvar) {
+pm_sed_summary <- function(K, label, vars, vcovm, atvar, skip = NULL) {
   C <- K %*% tcrossprod(as.matrix(vcovm), K)
   d <- diag(C)
   S <- sqrt(pmax(outer(d, d, "+") - 2*C, 0))
   low <- lower.tri(S)
-  s3 <- function(x) c(max(x), min(x), mean(x))
+  # (means at the boundary of the parameter space, R/fit-health.R: their pairs have no SED, as in the pairs table)
+  if (any(skip)) low <- low & outer(!skip, !skip)
+  s3 <- function(x) if (length(x)) c(max(x), min(x), mean(x)) else rep(NA_real_, 3)
   SED.out <- stats::setNames(s3(S[low]), c("Max.SED", "Min.SED", "Aveg.SED"))
   dses.m <- NULL
   if (length(vars) > 1) {
@@ -708,7 +710,8 @@ pm_compare_lsd <- function(SED.out, dses.m, vars, crit, Df, slevel, ndecimal, pe
 ## same over all the levels (max, min, mean, df = mean df). NULL without
 ## within-level pairs.
 pm_family_lsd <- function(pair_tab) {
-  pt <- pair_tab[!is.na(pair_tab$by) & !is.na(pair_tab$estimate), , drop = FALSE]
+  # (pairs with an SED only: not those at the boundary of the parameter space, R/fit-health.R)
+  pt <- pair_tab[!is.na(pair_tab$by) & !is.na(pair_tab$estimate) & !is.na(pair_tab$std.error), , drop = FALSE]
   if (!nrow(pt)) return(NULL)
   crit <- if (!is.null(pt$crit_adj)) pt$crit_adj else pt$crit
   lsd <- crit * pt$std.error

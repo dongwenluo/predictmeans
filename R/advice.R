@@ -468,6 +468,9 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
     sp <- h$sparse
     kind <- if (is.null(h$kind)) "other" else h$kind
     complete <- NROW(h$separated) > 0
+    # (class probabilities of ordinal and multinomial fits keep their SEs: pm_boundary_na() is not applied to them)
+    fit0 <- if (!is.null(model)) tryCatch(pm_fit(model), error = function(e) model)
+    catfit <- kind == "ordinal" || inherits(fit0, c("multinom", "vglm"))
     cause <- switch(kind,
                     ordinal = "a level with all its responses in the lowest or highest classes",
                     cox = "a level with no events: monotone likelihood",
@@ -485,8 +488,9 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
       "Fitted values at the boundary of the parameter space (", cond$link[1], " link; ",
       if (complete) "complete separation" else "quasi-separation", ": ", cause, "): ",
       paste(utils::head(lab, 4), collapse = ", "), if (length(lab) > 4) ", ...", ". Their Wald SEs are meaningless: ",
-      "means, curve points, pairs and contrasts that use them get NA SEs, limits and p-values (estimates kept), and ",
-      "other tests that include them (anova, pm_joint, slopes, survival curves) are not reliable.",
+      if (catfit) "the SEs and p-values of the class probabilities and pairs that use them are not set to NA; read them as not estimable." else
+        paste0("means, curve points, pairs and contrasts that use them get NA SEs, limits and p-values (estimates ",
+               "kept), and other tests that include them (anova, pm_joint, slopes, survival curves) are not reliable."),
       if (NROW(sp)) paste0(" Few responses of one kind: ", paste(utils::head(paste0(
         sp$factor, " ", sp$level, " ", sp$k, " ", sp$what, " of ", sp$n), 4), collapse = ", "), "."),
       if (length(h$separated_smooths)) paste0(" The smooth(s) ", paste(h$separated_smooths, collapse = ", "),
@@ -520,7 +524,7 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
     rows$loglik <- pm_advice("loglik_na", paste0(
       "logLik, AIC and BIC of this fit are NA: the likelihood cannot be evaluated at its estimates",
       if (!is.null(b)) " (parameters at the boundary above)", ". No comparison by AIC or likelihood-ratio test is ",
-      "possible with this fit; refit after the changes above."), "caution")
+      "possible with this fit", if (!is.null(b)) "; refit after the changes above", "."), "caution")
   }
   # 4. the covariance
   if (length(h$vcov_bad)) {

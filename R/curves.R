@@ -280,11 +280,18 @@ print.pm_curves <- function(x, n = 10, digits = 4, ...) {
     }
   }
   sig <- x$significant
-  if (is.data.frame(sig) && length(s$covariate) == 1) {
+  # points with an estimate but no limits: fitted cells at the boundary of the parameter space (R/fit-health.R)
+  nolim <- if (is.data.frame(tab) && !is.null(tab$conf.low)) sum(is.na(tab$conf.low) & !is.na(tab$estimate)) else 0
+  if (nolim) {
+    cat("No limits at ", nolim, " of ", nrow(tab), " points (fitted cells at the boundary: see the advice)",
+        if (nolim == nrow(tab) || is.null(tst)) "; no test of the curves" else "", ".\n", sep = "")
+  }
+  if (is.data.frame(sig) && length(s$covariate) == 1 && nolim < nrow(tab)) {
     bw <- if (simult) "simultaneous band" else "pointwise limits"
     ref <- if (what == "pairs") "0 (no difference)" else "0"
     lev <- if (!is.null(sig$level) && any(nzchar(sig$level))) paste0(sig$level, ": ") else ""
-    cat(if (!nrow(sig)) paste0("The ", bw, " include ", ref, " at every value of ", cv, " shown.\n") else
+    cat(if (!nrow(sig)) paste0("The ", bw, " include ", ref, " at every value of ", cv, " shown",
+                               if (nolim) " that has limits", ".\n") else
       paste0(if (what == "pairs") "They differ" else paste(if (d == 1) "Slope" else "Curvature", "differs from 0"),
              " (", bw, ") for ", cv, ": ", paste0(lev, format(sig$from, digits = 4), " to ",
                                                   format(sig$to, digits = 4), " (", sig$direction, ")", collapse = "; "),

@@ -573,9 +573,13 @@ print.summary.predictmeans <- function(x, ...) {
   }
   if (!is.null(p) && nrow(p) > 0) {
     within <- if (!is.null(s$atvar)) paste0(" within each level of ", paste(s$atvar, collapse = " and ")) else ""
-    ne <- sum(is.na(p$std.error))                          # pairs of non-estimable means
-    cat(nrow(p), " pairwise comparisons", within, if (ne) paste0(" (", ne, " not estimable)"), ".\n", sep = "")
-    if (ne < nrow(p)) cat("SED: min ", fmt(min(p$std.error, na.rm = TRUE)), ", mean ", fmt(mean(p$std.error, na.rm = TRUE)),
+    ne <- sum(is.na(p$estimate))                           # pairs of non-estimable means
+    nb <- sum(is.na(p$std.error) & !is.na(p$estimate))     # pairs at the boundary of the parameter space: no SE
+    cat(nrow(p), " pairwise comparisons", within,
+        if (ne || nb) paste0(" (", paste(c(if (ne) paste(ne, "not estimable"),
+                                           if (nb) paste(nb, "without SE: at the boundary")), collapse = ", "), ")"),
+        ".\n", sep = "")
+    if (ne + nb < nrow(p)) cat("SED: min ", fmt(min(p$std.error, na.rm = TRUE)), ", mean ", fmt(mean(p$std.error, na.rm = TRUE)),
                           ", max ", fmt(max(p$std.error, na.rm = TRUE)), "\n", sep = "")
     # the LSDs that go with the p-values: adjusted when 'adj' has a critical value
     adj_lsd <- !is.null(p$adj.conf.high)

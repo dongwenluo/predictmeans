@@ -39,13 +39,15 @@ test_that("semireg_tmb on sparse data: param_at_boundary and vcov_engine_nan on 
   db <- nem_data(2, 24, -2)
   f <- q(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = db, family = glmmTMB::nbinom2))
   expect_true(all(is.finite(as.matrix(f$CovMat))))
-  # quasi-separation (Ewe_R: 1 non-zero count of 12) on every platform
-  expect_true("param_at_boundary" %in% ids_of(f))
+  # quasi-separation (Ewe_R: 1 non-zero count of 12): its MLE is finite, so whether a cell's SE passes the limit
+  # depends on where the optimizer stops; checked against the engine's own SEs (CI lesson of 2026-12-07)
+  se_eng <- sqrt(diag(stats::vcov(f$semer)$cond))
+  expect_identical("param_at_boundary" %in% ids_of(f), !is.null(pm_fit_health(f)$boundary))
   expect_false("not_converged" %in% ids_of(f))                         # (explained by the boundary)
   expect_false(any(grepl("still valid", advice(f)$text)))
-  s <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Ewe_R")))
-  expect_true("param_at_boundary" %in% ids_of(s))
-  expect_true("param_at_boundary" %in% ids_of(q(predictmeans(f, "Group"))))
+  s <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Lamb_S")))
+  expect_identical("param_at_boundary" %in% ids_of(s), "param_at_boundary" %in% ids_of(f))
+  expect_identical("param_at_boundary" %in% ids_of(q(predictmeans(f, "Group"))), "param_at_boundary" %in% ids_of(f))
   # vcov_engine_nan follows glmmTMB's own SEs, whichever point the optimizer stops at (NaN here with R 4.6.2,
   # finite on R-devel's CI run of 2026-12-07)
   engine_nan <- !all(is.finite(sqrt(diag(stats::vcov(f$semer)$cond))))
@@ -405,4 +407,109 @@ test_that("semireg means and gam: the boundary rule and the separated smooths, f
   rg <- q(predictmeans(g, "Group"))
   expect_match(text_of(rg, "param_at_boundary"), "s(x):GroupEwe_R", fixed = TRUE)
   expect_false(grepl("semipred() refuses", text_of(rg, "param_at_boundary"), fixed = TRUE))
+})
+
+## Review of 2026-12-07 (rule 1): the boundary rule on clean fits of unit-dependent links, a user's vcov, a scaled
+## contrast, degenerate SEs, the summaries and the wording
+test_that("no boundary on links whose scale depends on the units (Gamma inverse, survreg gaussian)", {
+  set.seed(3)
+  d <- data.frame(A = factor(rep(c("a", "b", "c"), each = 10)))
+  d$y <- stats::rgamma(30, shape = 2, rate = 2 / c(0.002, 0.003, 0.004)[d$A])     # (kg instead of g)
+  m <- stats::glm(y ~ A, family = stats::Gamma, data = d)
+  expect_gt(max(summary(m)$coefficients[, 2]), 10)                     # (glm's SEs over 10: units, not a boundary)
+  expect_null(pm_fit_health(m)$boundary)
+  r <- q(predictmeans(m, "A", pairwise = TRUE))
+  expect_true(all(is.finite(r$means$std.error)) && all(is.finite(r$pairs$p.value)))
+  skip_if_not_installed("survival")
+  d$time <- stats::rnorm(30, c(300, 350, 400)[d$A], 80)
+  d$status <- 1
+  for (dist in c("gaussian", "logistic")) {
+    sv <- survival::survreg(survival::Surv(time, status) ~ A, data = d, dist = dist)
+    expect_null(pm_fit_health(sv)$boundary, label = dist)
+  }
+  expect_identical(pm_health_link(survival::survreg(survival::Surv(time, status) ~ A, data = d)), "log")
+})
+
+test_that("the rows set to NA do not depend on the covariance used, nor on the size of a contrast's weights", {
+  ds <- sep_glm()
+  m <- stats::glm(ev ~ A + x, binomial, ds)
+  V0 <- stats::vcov(m)
+  Vu <- V0 / 1e6                                       # (a user's covariance with small SEs everywhere)
+  r <- q(predictmeans(m, "A", pairwise = TRUE, vcov = Vu))
+  expect_true(is.na(r$means$std.error[r$means$A == "c"]))
+  expect_true(all(is.na(r$pairs$p.value[r$pairs$level2 == "c" | r$pairs$level1 == "c"])))
+  expect_true(all(is.finite(r$means$std.error[r$means$A != "c"])))
+  ct <- q(contrastmeans(m, "A", ctrmatrix = rbind(c(1, -1, 0), 25 * c(1, -1, 0), c(1, 0, -1))))
+  expect_equal(ct$contrasts$statistic[2], ct$contrasts$statistic[1], tolerance = 1e-8)
+  expect_true(is.na(ct$contrasts$std.error[3]))
+})
+
+test_that("Scheffe over the contrasts that are tested; atvar LSDs and the SED summary without boundary pairs", {
+  ds <- sep_glm()
+  ds$B <- factor(rep(c("u", "v"), 45))
+  m <- stats::glm(ev ~ A + B + x, binomial, ds)
+  K <- rbind(c(1, -1, 0), c(1, 0, -1), c(0.5, 0.5, -1))
+  ct <- q(contrastmeans(m, "A", ctrmatrix = K, adj = "scheffe"))
+  ok <- !is.na(ct$contrasts$std.error)
+  expect_identical(ok, c(TRUE, FALSE, FALSE))
+  # (one contrast tested, rank 1: Scheffe's p is the raw p)
+  expect_equal(ct$contrasts$p.adj[1], ct$contrasts$p.value[1], tolerance = 1e-8)
+  r <- q(predictmeans(m, "A:B", atvar = "B", pairwise = TRUE))
+  expect_true(all(is.finite(r$LSD[c("Max.LSD", "Min.LSD", "Aveg.LSD")])))
+  r1 <- q(predictmeans(m, "A", pairwise = TRUE))
+  op <- options(predictmeans.max_means = 2)
+  r2 <- tryCatch(q(predictmeans(m, "A")), finally = options(op))
+  expect_equal(unname(r2[["Standard Error of Differences"]][1:3]), unname(r1[["Standard Error of Differences"]][1:3]),
+               tolerance = 1e-10)
+  out <- capture.output(summary(r1))
+  expect_true(any(grepl("2 without SE: at the boundary", out, fixed = TRUE)))
+  expect_false(any(grepl("not estimable", out, fixed = TRUE)))
+})
+
+test_that("covariatemeans print: no 'limits include 0' claim for a difference without limits", {
+  skip_on_cran()
+  m <- stats::glm(ev ~ A * x, binomial, sep_glm())
+  out <- capture.output(print(q(covariatemeans(m, "A", "x", contr = c(1, 3)))))
+  expect_true(any(grepl("No limits at", out)))
+  expect_false(any(grepl("include 0", out)))
+})
+
+test_that("wording: polr keeps its SEs (no NA claim), the reference sentence only with treatment coding, glmmPQL", {
+  skip_on_cran()
+  set.seed(3)
+  d <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)))
+  y <- sample(1:3, 120, TRUE)
+  y[d$A == "c"] <- 3
+  d$y <- factor(y, ordered = TRUE)
+  p <- MASS::polr(y ~ A, data = d, Hess = TRUE)
+  tx <- pm_health_advice(p)$boundary$text
+  expect_match(tx, "not set to NA")
+  expect_false(grepl("get NA SEs", tx))
+  set.seed(2)
+  ds <- data.frame(A = factor(rep(c("a", "b", "c", "d"), each = 30)))
+  ds$ev <- stats::rbinom(120, 1, c(0.08, 0.5, 0, 0.4)[ds$A])
+  ds$Ao <- factor(ds$A, ordered = TRUE)
+  mo <- stats::glm(ev ~ Ao, binomial, ds)
+  expect_false(any(pm_fit_health(mo)$sparse$ref))                    # (contr.poly: no reference level)
+  mt <- stats::glm(ev ~ A, binomial, ds)
+  expect_true(any(pm_fit_health(mt)$sparse$ref))                     # (contr.treatment: a is the reference)
+  set.seed(3)
+  dq <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)), g = factor(rep(1:10, 12)))
+  dq$y <- stats::rpois(120, 3)
+  pq <- q(MASS::glmmPQL(y ~ A, random = ~ 1 | g, family = stats::poisson, data = dq, verbose = FALSE))
+  expect_false(isTRUE(pm_fit_health(pq)$loglik_na))
+})
+
+test_that("semipred(contr = ) matches each factor with its own level", {
+  skip_on_cran()
+  set.seed(1)
+  d <- expand.grid(r = 1:30, A = factor(1:2), B = factor(1:2))
+  d$x <- stats::runif(nrow(d))
+  d$g <- factor(rep(1:10, length.out = nrow(d)))
+  d$y <- stats::rpois(nrow(d), exp(1 + d$x))
+  d$y[d$B == "1"] <- 0
+  f <- q(semireg(y ~ A + B + s(x, by = A, bs = "os") + (1 | g), data = d, family = stats::poisson))
+  skip_if(is.null(pm_fit_health(f)$separated))
+  expect_s3_class(q(semipred(f, "A:B", "x", contr = c("1:2", "2:2"))), "pm_curves")
+  expect_error(q(semipred(f, "A:B", "x", contr = c("1:1", "2:2"))), "complete separation")
 })

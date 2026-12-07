@@ -14,7 +14,8 @@
   `semipred(contr = )` stops for a level with complete separation (no responses of one kind).
 
 * Means, curve points, pairs and contrasts that use a fitted cell at the boundary (separation: a link-scale SE over
-  10) now have NA SEs, limits and p-values in `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `semipred()`
+  10 on a log, logit, probit or cloglog link, judged on the model's own covariance whatever `vcov` is given) now have
+  NA SEs, limits and p-values in `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `semipred()`
   and semireg means; the estimates are kept, letters leave them out, and the test of two curves is not given when
   points of their difference are at the boundary. Every other row is unchanged. Clean fits are not affected. The
   smooths of separated levels are also named for mgcv `gam(s(x, by = g))` fits. `semireg()` fits no longer say "The fit is still valid" when a smooth is reduced to a straight line, and

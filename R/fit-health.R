@@ -103,8 +103,13 @@ pm_health_tmb_extra <- function(model) {
 }
 
 pm_health_link <- function(fit) {
-  # (survival models: the linear predictor is a log hazard or a log time)
-  if (inherits(fit, c("coxph", "coxme", "survreg"))) return("log")
+  # (survival models: the linear predictor is a log hazard, or for survreg the time on the distribution's scale:
+  # log for weibull, exponential, lognormal and loglogistic, the time itself for gaussian, logistic, t, extreme)
+  if (inherits(fit, c("coxph", "coxme"))) return("log")
+  if (inherits(fit, "survreg")) {
+    d <- if (is.character(fit$dist)) survival::survreg.distributions[[fit$dist]]
+    return(if (!is.null(d) && is.function(d$trans)) "log" else "identity")
+  }
   if (inherits(fit, "betareg")) return(as.character(fit$link$mean$name))
   l <- tryCatch(stats::family(fit)$link, error = function(e) NULL)
   if (is.null(l) && inherits(fit, c("polr", "clm", "clmm"))) l <- if (inherits(fit, "polr")) fit$method else fit$link
@@ -127,13 +132,15 @@ pm_health_X <- function(fit) {
 ## a degenerate coefficient SE; without a design, a coefficient over boundary_est with SE over boundary_se_eta.
 pm_health_boundary_block <- function(bl) {
   lim <- pm_advice_limits
-  if (identical(bl$link, "identity") || !length(bl$est) || isFALSE(bl$known)) return(NULL)
+  # (only links whose scale does not depend on the response's units: an SE over 10 on a log or logit scale is a
+  # boundary whatever the data; on an identity, inverse or sqrt scale it is a matter of units)
+  if (!pm_health_scale_free(bl$link) || !length(bl$est) || isFALSE(bl$known)) return(NULL)
   est <- bl$est
   if (bl$part == "disp") {
     # (negative binomial: log size above boundary_est is a size near infinity, a Poisson)
     if (est[[1]] <= lim$boundary_est) return(NULL)
     return(data.frame(part = "disp", term = "size", estimate = unname(est[[1]]), se = NA_real_, link = bl$link,
-                      stringsAsFactors = FALSE))
+                      degenerate = FALSE, stringsAsFactors = FALSE))
   }
   V <- bl$V
   # (a negative variance is no SE: NaN, as the SEs that use it)
@@ -158,7 +165,15 @@ pm_health_boundary_block <- function(bl) {
   big <- degenerate | if (use_cells) (cell_bad & (!is.finite(se) | se > lim$boundary_se_eta)) else huge
   if (!isTRUE(any(big))) return(NULL)
   data.frame(part = bl$part, term = paste0(if (!is.null(bl$label)) paste0(bl$label, ": "), names(est)[big]),
-             estimate = unname(est[big]), se = unname(se[big]), link = bl$link, stringsAsFactors = FALSE)
+             estimate = unname(est[big]), se = unname(se[big]), link = bl$link, degenerate = unname(degenerate[big]),
+             stringsAsFactors = FALSE)
+}
+
+## Links on which a coefficient's size and SE do not depend on the response's units (the boundary rule's links)
+pm_health_scale_free <- function(link) {
+  length(link) == 1 && !is.na(link) &&
+    link %in% c("log", "logit", "probit", "cloglog", "cauchit", "loglog", "logistic", "logitlink", "loglink",
+                "probitlink", "clogloglink", "cauchitlink", "logloglink")
 }
 
 ## The kind of response, for the wording and the sparse levels: "ordinal", "cox", "binomial", "count" or "other"
@@ -215,13 +230,15 @@ pm_fit_health_ <- function(model) {
     }, logical(1))
     sep_sm <- vapply(fit$smooth, `[[`, "", "label")[hit]
   }
-  # (a class without a logLik method, or a quasi family, is not a failed fit: only an NA from the method counts)
-  ll <- if (pm_health_family(fit) %in% c("quasi", "quasibinomial", "quasipoisson")) NULL else
+  # (a class without a logLik method, a quasi family or glmmPQL (no likelihood by design) is not a failed fit: only
+  # an NA from the method counts)
+  ll <- if (pm_health_family(fit) %in% c("quasi", "quasibinomial", "quasipoisson") || inherits(fit, "glmmPQL")) NULL else
     tryCatch(suppressWarnings(as.numeric(stats::logLik(fit))), error = function(e) NULL)
   list(aliased = pm_health_aliased(model, fit), boundary = bnd, vcov_bad = vcov_bad, engine_nan = engine_nan,
        few_levels = if (length(few)) few, kind = kind,
        pdHess = if (inherits(fit, "glmmTMB")) isTRUE(fit$sdr$pdHess) else NA,
        sparse = sparse, separated = if (NROW(sep)) sep, separated_smooths = sep_sm,
+       V_cond = if (isTRUE(!is.null(cond$V) && !isFALSE(cond$known))) cond$V,   # (the model's covariance: pm_boundary_na())
        loglik_na = length(ll) == 1 && is.na(ll))
 }
 
@@ -264,28 +281,50 @@ pm_health_sparse <- function(model, fit, kind = pm_health_kind(fit)) {
     non <- if (kind == "binomial") y < 1
   }
   facs <- pm_fixed_factors(model, mf)
+  # (a factor's coefficients are differences from one level only with treatment coding: contr.treatment's first
+  # level, contr.SAS's last; with other codings (contr.sum, contr.poly) no level is a reference)
+  ctr <- tryCatch(attr(pm_health_X(fit), "contrasts"), error = function(e) NULL)
+  if (is.null(ctr)) ctr <- tryCatch(fit$contrasts, error = function(e) NULL)
+  ref_level <- function(f, g) {
+    cf <- ctr[[f]]
+    if (is.null(cf)) cf <- if (is.ordered(mf[[f]])) "contr.poly" else "contr.treatment"
+    if (identical(cf, "contr.treatment")) levels(g)[1] else if (identical(cf, "contr.SAS")) utils::tail(levels(g), 1)
+    else NA_character_
+  }
   do.call(rbind, lapply(facs, function(f) {
     g <- factor(mf[[f]])
+    rl <- ref_level(f, g)
     n <- tapply(rep(1, length(g)), g, sum)
     a <- tapply(ev, g, sum)
     rows <- data.frame(factor = f, level = names(a), what = if (kind == "count") "non-zero" else "events",
-                       k = as.integer(a), n = as.integer(n), ref = names(a) == levels(g)[1], stringsAsFactors = FALSE)
+                       k = as.integer(a), n = as.integer(n), ref = names(a) %in% rl, stringsAsFactors = FALSE)
     if (!is.null(non)) {
       b <- tapply(non, g, sum)
       rows <- rbind(rows, data.frame(factor = f, level = names(b), what = "non-events", k = as.integer(b),
-                                     n = as.integer(n), ref = names(b) == levels(g)[1], stringsAsFactors = FALSE))
+                                     n = as.integer(n), ref = names(b) %in% rl, stringsAsFactors = FALSE))
     }
     rows[rows$k < pm_advice_limits$sparse_min, , drop = FALSE]
   }))
 }
 
 ## The rows of a result (means, curve points, pairs, contrasts) that use a fitted cell at the boundary of the
-## parameter space: their link-scale SE exceeds boundary_se_eta, the criterion that flags a cell in
-## pm_health_boundary_block(). Only when the fit has a conditional boundary finding (h from pm_fit_health()); their
-## SEs, limits and tests are then set to NA by the front ends (estimates kept). 'se_link': SEs on the link scale.
-pm_boundary_na <- function(se_link, h) {
-  se_link <- as.vector(se_link)
-  if (is.null(h) || is.null(h$boundary) || !any(h$boundary$part == "cond")) return(rep(FALSE, length(se_link)))
-  !is.na(se_link) & se_link > pm_advice_limits$boundary_se_eta
+## parameter space; the front ends set their SEs, limits and tests to NA (estimates kept). Only when the fit has a
+## conditional boundary finding (h from pm_fit_health()). One decision whatever covariance the result uses: with the
+## rows 'L' in the coefficients' columns, the link-scale SE comes from the model's own covariance (h$V_cond), not
+## from a user's 'vcov'; otherwise 'se_link' (the SEs on the link scale) is used. A row is at the boundary when that
+## SE exceeds boundary_se_eta (the cell rule of pm_health_boundary_block()) times 'scale' (the size of a user's
+## contrast weights, so that 25 * (a - b) is judged as a - b), or when it loads on a coefficient with a degenerate SE.
+pm_boundary_na <- function(se_link, h, L = NULL, scale = 1) {
+  se <- as.vector(se_link)
+  b <- if (!is.null(h)) h$boundary
+  if (is.null(b) || !any(b$part == "cond")) return(rep(FALSE, length(se)))
+  load <- FALSE
+  V <- h$V_cond
+  if (!is.null(L) && !is.null(V) && !is.null(colnames(L)) && all(colnames(L) %in% rownames(V))) {
+    L <- as.matrix(L)
+    se <- sqrt(pmax(rowSums((L %*% V[colnames(L), colnames(L), drop = FALSE]) * L), 0))
+    deg <- intersect(b$term[b$part == "cond" & b$degenerate %in% TRUE], colnames(L))
+    if (length(deg)) load <- rowSums(abs(L[, deg, drop = FALSE])) > 1e-8
+  }
+  (!is.na(se) & se > pm_advice_limits$boundary_se_eta * scale) | load
 }
-

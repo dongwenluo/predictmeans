@@ -341,7 +341,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   pltdf$yhat[!est] <- pltdf$ses[!est] <- NA
   # points that use a fitted cell at the boundary (separation): fitted value kept, SE and limits NA (R/fit-health.R)
   health <- pm_fit_health(model)
-  pltdf$ses[pm_boundary_na(pltdf$ses, health)] <- NA
+  pltdf$ses[pm_boundary_na(pltdf$ses, health, KK)] <- NA
 
   Df_arg <- Df
   if (is.null(Df) || all(Df%in%c("NULL", ""))) {
@@ -466,10 +466,15 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
   Kb <- KK[b, , drop = FALSE]
   L <- Ka - Kb
   df <- if (is.null(Df) || all(Df %in% c("NULL", ""))) inf$df(L, modelterm) else rep_len(Df, nrow(L))
+  # (differences at the boundary of the parameter space, R/fit-health.R: no test, and the Scheffe band's rank is
+  # that of the other rows)
+  health <- pm_fit_health(model)
+  bndL <- pm_boundary_na(sqrt(pmax(rowSums((L %*% as.matrix(mp$vcov)) * L), 0)), health, L)
   # the lines differ anywhere? the joint F test of the differences (a basis of L)
-  qL <- qr(t(L))
+  Lk <- L[!bndL, , drop = FALSE]
+  qL <- qr(t(Lk))
   r <- qL$rank
-  test <- tryCatch(stats::setNames(inf$ftest(L[qL$pivot[seq_len(r)], , drop = FALSE], modelterm),
+  test <- if (any(bndL)) NULL else tryCatch(stats::setNames(inf$ftest(Lk[qL$pivot[seq_len(r)], , drop = FALSE], modelterm),
                                    c("numDF", "denDF", "F", "p.value")), error = function(e) NULL)
   # pointwise: t; simultaneous over the covariate: Scheffe with the rank of L
   # (straight lines: Working-Hotelling), from pm_adjust_crit() (R/p-adjust.R)
@@ -480,14 +485,11 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
 
   # the back-transformation: the inverse link, the response transformation
   # in the formula, or 'trans' (trans = I: the model scale only)
-  health <- pm_fit_health(model)
   bt <- pm_cov_back(model, trans, bias_adjust, sigma, rg = rg)
   res <- if (is.null(bt$v)) pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = bt$h, d1 = bt$d, kind = bt$kind,
                                           health = health)
     else pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = bt$hv, d1 = bt$dv, kind = bt$kind,
                        va = bt$v[a], vb = bt$v[b], health = health)
-  # (no test of the lines when points of their difference are at the boundary: SEs NA, R/fit-health.R)
-  if (any(is.na(res$table$ses) & !is.na(res$table$diff))) test <- NULL
   # the stable table (R/curves.R): pointwise limits, and with a simultaneous
   # band the Scheffe p-values and limits
   simult <- band == "simultaneous"
@@ -627,7 +629,7 @@ pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kin
   L <- Ka - Kb
   out <- data.frame(xvar = x, diff = as.numeric(L %*% coef), ses = sqrt(rowSums((L %*% V) * L)))
   # differences that use a fitted cell at the boundary (separation): estimate kept, SE and limits NA (R/fit-health.R)
-  bnd <- pm_boundary_na(out$ses, health)
+  bnd <- pm_boundary_na(out$ses, health, L)
   out$ses[bnd] <- NA
   out$Df <- df
   out$LL <- out$diff - crit*out$ses

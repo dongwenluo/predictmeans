@@ -468,21 +468,23 @@ pm_sp_curves <- function(opt, ds, deriv, unconditional, bias_adjust, sigma) {
   df_fallback <- NULL
   # (with contr only the difference of two curves is reported: its own df
   # and critical value, pm_sp_contrast())
+  stderr <- ds$sig.epsHat*sqrt(rowSums(as.matrix(D_mx %*% ds$sm_Cov) * as.matrix(D_mx)))
+  # points that use a fitted cell at the boundary (separation): curve kept, SE and limits NA (R/fit-health.R); a
+  # simultaneous band is taken over the other points (pm_sp_sim(): rows set to 0 are left out)
+  bnd <- if (deriv == 0) pm_boundary_na(stderr, opt$health) else rep(FALSE, length(stderr))
+  stderr[bnd] <- NA
   if (is.null(opt$contr)) {
     dfl <- pm_sp_df(opt, ds, D_mx)
     df_fallback <- dfl$fallback
     df_mx <- dfl$df
     if (!is.null(dfl$label)) df_label <- dfl$label
-    sim_m <- pm_sp_sim(opt, ds, D_mx, df_mx)
+    sim_m <- pm_sp_sim(opt, ds, if (any(bnd)) D_mx * !bnd else D_mx, df_mx)
     crit <- sim_m$crit
   } else {
     df_mx <- rep(Inf, nrow(D_mx))
     sim_m <- NULL
     crit <- stats::qnorm(1 - level/2)
   }
-  stderr <- ds$sig.epsHat*sqrt(rowSums(as.matrix(D_mx %*% ds$sm_Cov) * as.matrix(D_mx)))
-  # points that use a fitted cell at the boundary (separation): curve kept, SE and limits NA (R/fit-health.R)
-  if (deriv == 0) stderr[pm_boundary_na(stderr, opt$health)] <- NA
   y_hat <- as.numeric(D_mx%*%ds$beta_u)
   eta_hat <- y_hat                                 # the model scale, for the stable tables
   # (overall means of a zero-inflated fit: TMB's joint inverse, always available)
@@ -623,8 +625,9 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
   sep <- opt$health$separated
   if (NROW(sep)) {
     for (k in contr) {
-      parts <- strsplit(grp_fct_levl[k], ":", fixed = TRUE)[[1]]
-      hit <- sep[sep$level %in% parts & sep$factor %in% vars, , drop = FALSE]
+      # (each factor with its own level: "1:2" is A = 1, B = 2, not B = 1)
+      cell <- pred_df[match(grp_fct_levl[k], lab), vars, drop = FALSE]
+      hit <- sep[paste(sep$factor, sep$level) %in% paste(vars, vapply(cell, as.character, "")), , drop = FALSE]
       if (nrow(hit)) {
         stop("No contrast with '", grp_fct_levl[k], "': ", hit$factor[1], " ", hit$level[1], " has ", hit$k[1], " ",
              hit$what[1], " of ", hit$n[1], " (complete separation), so its curve and the SEs of a difference are ",
@@ -652,7 +655,11 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
   # (the df of the two curves themselves, for the advice on a difference judged between groups)
   curve_df <- tryCatch(pm_sp_df(opt, ds, rbind(D_a, D_b))$df, error = function(e) NULL)
   df_label <- if (!is.null(dfl$label)) dfl$label else cv$df_label
-  sim_c <- pm_sp_sim(opt, ds, D_a - D_b, df_c)
+  # (points of the difference at the boundary, R/fit-health.R: left out of the simultaneous band)
+  D_d <- D_a - D_b
+  bnd_c <- if (deriv == 0) pm_boundary_na(ds$sig.epsHat*sqrt(rowSums(as.matrix(D_d %*% ds$sm_Cov) * as.matrix(D_d))),
+                                          opt$health) else rep(FALSE, nrow(D_d))
+  sim_c <- pm_sp_sim(opt, ds, if (any(bnd_c)) D_d * !bnd_c else D_d, df_c)
   crit_c <- sim_c$crit
   one <- length(covariate) == 1
   # (random slopes or curves with bias_adjust: each row its own variance, pm_cov_back())

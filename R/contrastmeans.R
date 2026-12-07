@@ -232,7 +232,8 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   ses[cr$na] <- NA
   # contrasts that use a fitted cell at the boundary (separation): estimate kept, SE and test NA (R/fit-health.R)
   health <- pm_fit_health(model)
-  ses[pm_boundary_na(ses, health)] <- NA
+  # (judged on the model's covariance, with each contrast's weights scaled to 1: 25 * (a - b) as a - b)
+  ses[pm_boundary_na(ses, health, rK, scale = pmax(1, rowSums(pmax(ctrmatrix, 0))))] <- NA
   t.v <- cm/ses
   nr <- nrow(rK)
   dv <- t(1/ses)
@@ -243,7 +244,9 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
 	t.p.value <- apply(cbind(t.v, Df), 1, function(x) 2*pt(-abs(x[1]), x[2]))
     p_raw <- t.p.value
     # one family (R/p-adjust.R); Scheffe with the rank of ctrmatrix
-    fams <- pm_families(rep("all", nr), est = !is.na(as.vector(cm)) & !is.na(ses), rank = qr(ctrmatrix)$rank)
+    ok_c <- !is.na(as.vector(cm)) & !is.na(ses)
+    # (Scheffe: the rank of the contrasts that are tested)
+    fams <- pm_families(rep("all", nr), est = ok_c, rank = if (any(ok_c)) qr(ctrmatrix[ok_c, , drop = FALSE])$rank else 0)
     t.p.value <- pm_adjust_p(adj, t.v, t.p.value, rep_len(Df, nr), fams, R = cor.contr)
     crit <- stats::qt(1 - level/2, Df)
     # simultaneous limits that agree with the adjusted p-values (R/p-adjust.R)
