@@ -232,6 +232,12 @@ anova(fm)
 #> Response: yield
 #> 
 #> Empty cells: each term is tested on the cells with data (see ?anova.lmerMod)
+#>                 F Df Df.res    Pr(>F)    
+#> N         22.3912  3 40.064 1.123e-08 ***
+#> Variety    1.9414  2 11.843    0.1865    
+#> N:Variety  0.3295  5 40.064    0.8922    
+#> ---
+#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 #> 
 #> Advice:
 #> ! Empty cells: no type of test answers the question of a main effect over
@@ -241,13 +247,6 @@ anova(fm)
 #> i Unbalanced data: Type III tests compare equally weighted cell means
 #>   (contrasts as sum-to-zero), meaningful with an interaction present. With
 #>   no interaction, Type II tests of main effects are more powerful.
-#> 
-#>                 F Df Df.res    Pr(>F)    
-#> N         22.3912  3 40.064 1.123e-08 ***
-#> Variety    1.9414  2 11.843    0.1865    
-#> N:Variety  0.3295  5 40.064    0.8922    
-#> ---
-#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
 
 The mean of N = 0.6 stays in the table, labelled by `over`, because it

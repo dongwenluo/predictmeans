@@ -13,7 +13,7 @@ rows are tested together.
 pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
          df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-         weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL)
+         weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL, advice = TRUE)
 ```
 
 ## Arguments
@@ -62,11 +62,20 @@ pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
   the F statistic is then the Wald F with this covariance, and the
   denominator df those of the model's own test.
 
+- advice:
+
+  Attach the advice on the fit and the tests
+  ([`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md));
+  `FALSE` skips it (used by `contrastmeans(joint = TRUE)`, whose own
+  advice covers the fit).
+
 ## Value
 
-A data frame with one row per test: the `by` levels (if any), `df1`,
-`df2`, `F.ratio` and `p.value`. Attribute `"df_method"` says how `df2`
-was found.
+A data frame (class `"pm_joint"`) with one row per test: the `by` levels
+(if any), `df1`, `df2`, `F.ratio` and `p.value`. Attribute `"df_method"`
+says how `df2` was found;
+[`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md)
+reads the cautions on the fit and the tests (printed below the table).
 
 ## Details
 

@@ -2,6 +2,50 @@
 
 ## predictmeans (development version)
 
+- New fit-health advice for every model class (`R/fit-health.R`,
+  [`?advice`](https://dongwenluo.github.io/predictmeans/reference/advice.md)),
+  from one check of the fit: `param_at_boundary` when fitted values on a
+  log, logit or other non-identity link are at the boundary (a fitted
+  cell with a link-scale SE over 10, or a degenerate SE:
+  quasi-separation in glm, glmer, glmmTMB, polr, Cox, multinom, vglm and
+  semireg fits; a zero-inflation part at its bound; a negative binomial
+  size going to infinity), naming the coefficients and the factor levels
+  with few responses of one kind and saying that their SEs and p-values
+  are meaningless (it replaces the generic `large_se` there);
+  `aliased_fixed` naming coefficients the fit dropped and the factors
+  confounded in the data; `vcov_not_usable` when the covariance has no
+  finite SE; and for
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fits `vcov_engine_nan` when glmmTMB’s own SEs are NaN (variances at 0)
+  while the covariance predictmeans uses is finite.
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fits no longer say “The fit is still valid” when a smooth is reduced
+  to a straight line, and glmmTMB’s Hessian caution is left out only
+  when one of these lines explains it. Plots of a result with such a
+  caution
+  ([`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  of means and curves) say so in their caption. Also: separation in
+  [`MASS::polr()`](https://rdrr.io/pkg/MASS/man/polr.html) (a degenerate
+  SE) and monotone likelihood in Cox models; `few_re_levels` (a random
+  factor with fewer than 5 levels) now on every front end of a mixed
+  model;
+  [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
+  and
+  [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
+  results carry advice, and the advice of
+  [`anova()`](https://rdrr.io/r/stats/anova.html) tables is printed
+  below the table when printed (so
+  `options(predictmeans.advice = FALSE)` set later applies).
+
+- Advice wording: one sentence per fact for `singular_fit`,
+  `variance_at_zero`, `nonestimable_means`, `pointwise_regions`,
+  `bias_adjust` and `extrapolation` across front ends.
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  and
+  [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+  no longer print a message for a singular fit or for contrasts on
+  common cells: the advice lines say it once.
+
 - [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)/[`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
   with `contr`: the help for `contr_scale` now says that `"model"` plots
   the exponentiated difference (ratio or odds ratio) on a log axis with

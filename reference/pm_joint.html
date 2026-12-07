@@ -80,7 +80,7 @@ compared within each level of the <code>by</code> factor(s): the test of <code>n
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pm_joint</span><span class="op">(</span><span class="va">model</span>, <span class="va">modelterm</span>, by <span class="op">=</span> <span class="cn">NULL</span>, ctrmatrix <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>         df_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"Kenward-Roger"</span>, <span class="st">"Satterthwaite"</span>, <span class="st">"containment"</span>,</span>
 <span>           <span class="st">"between-within"</span>, <span class="st">"KR-expected"</span>, <span class="st">"KR-average"</span>, <span class="st">"inner-outer"</span>, <span class="st">"residual"</span><span class="op">)</span>,</span>
-<span>         weights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"equal"</span>, <span class="st">"proportional"</span>, <span class="st">"outer"</span>, <span class="st">"cells"</span>, <span class="st">"flat"</span><span class="op">)</span>, vcov <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+<span>         weights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"equal"</span>, <span class="st">"proportional"</span>, <span class="st">"outer"</span>, <span class="st">"cells"</span>, <span class="st">"flat"</span><span class="op">)</span>, vcov <span class="op">=</span> <span class="cn">NULL</span>, advice <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -119,11 +119,17 @@ denominator df (see Details).</p></dd>
 <dd><p>Optional covariance of the coefficients, as in <code><a href="predictmeans.html">predictmeans</a></code>: the F statistic is then
 the Wald F with this covariance, and the denominator df those of the model's own test.</p></dd>
 
+
+<dt id="arg-advice">advice<a class="anchor" aria-label="anchor" href="#arg-advice"></a></dt>
+<dd><p>Attach the advice on the fit and the tests (<code><a href="advice.html">advice()</a></code>); <code>FALSE</code> skips it (used
+by <code>contrastmeans(joint = TRUE)</code>, whose own advice covers the fit).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame with one row per test: the <code>by</code> levels (if any), <code>df1</code>, <code>df2</code>, <code>F.ratio</code> and
-<code>p.value</code>. Attribute <code>"df_method"</code> says how <code>df2</code> was found.</p>
+    <p>A data frame (class <code>"pm_joint"</code>) with one row per test: the <code>by</code> levels (if any), <code>df1</code>,
+<code>df2</code>, <code>F.ratio</code> and <code>p.value</code>. Attribute <code>"df_method"</code> says how <code>df2</code> was found;
+<code><a href="advice.html">advice()</a></code> reads the cautions on the fit and the tests (printed below the table).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

@@ -81,12 +81,6 @@ anova(fh)
 #> Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)
 #> 
 #> Response: adg
-#> 
-#> Advice:
-#> i Unbalanced data: Type III tests compare equally weighted cell means
-#>   (contrasts as sum-to-zero), meaningful with an interaction present. With
-#>   no interaction, Type II tests of main effects are more powerful.
-#> 
 #>                   F Df Df.res    Pr(>F)    
 #> (Intercept) 43.0524  1 58.914 1.497e-08 ***
 #> line         0.2237  2  6.903   0.80515    
@@ -94,6 +88,11 @@ anova(fh)
 #> weanage      2.9993  1 58.999   0.08853 .  
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+#> 
+#> Advice:
+#> i Unbalanced data: Type III tests compare equally weighted cell means
+#>   (contrasts as sum-to-zero), meaningful with an interaction present. With
+#>   no interaction, Type II tests of main effects are more powerful.
 ph <- predictmeans(fh, "line", pairwise = TRUE)
 ph$means[, c("line", "weanage", "estimate", "std.error", "df")]
 #>   line  weanage estimate  std.error       df

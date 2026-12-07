@@ -74,18 +74,17 @@ anova(fm)
 #> Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)
 #> 
 #> Response: rate
+#>                    F Df Df.res    Pr(>F)    
+#> (Intercept) 212.0373  1 19.128 8.347e-12 ***
+#> QB            7.4996  1 19.128     0.013 *  
+#> QB:pressure 850.4371  2 19.132 < 2.2e-16 ***
+#> ---
+#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 #> 
 #> Advice:
 #> ! A numeric covariate is in an interaction: Type III tests of the other
 #>   terms are at covariate = 0; centre the covariate if 0 is not a meaningful
 #>   value.
-#> 
-#>                    F Df Df.res    Pr(>F)    
-#> (Intercept) 212.0341  1 19.128 8.352e-12 ***
-#> QB            7.4995  1 19.128     0.013 *  
-#> QB:pressure 850.3973  2 19.130 < 2.2e-16 ***
-#> ---
-#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 #> 
 #> Smooth terms: likelihood ratio tests of variance = 0 (the curve is its straight-line part);
 #> reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + 0.5 chi2(1)
@@ -110,14 +109,14 @@ cur
 #> 95% limits; Satterthwaite (fixed + smooth coefficients) df
 #>   QB pressure estimate std.error    df conf.low conf.high
 #>  200    0.235    2.720    1.0383 40.53   0.6225     4.818
-#>  200    0.240    3.030    1.0224 38.63   0.9612     5.098
+#>  200    0.240    3.030    1.0224 38.63   0.9612     5.099
 #>  200    0.245    3.340    1.0080 36.95   1.2971     5.382
 #>  200    0.250    3.650    0.9950 35.47   1.6305     5.669
-#>  200    0.255    3.960    0.9833 34.17   1.9616     5.957
+#>  200    0.255    3.960    0.9833 34.17   1.9617     5.957
 #>  200    0.260    4.270    0.9727 33.02   2.2906     6.248
 #>  200    0.280    5.508    0.9396 29.67   3.5886     7.428
 #>  200    0.285    5.818    0.9332 29.07   3.9093     7.726
-#>  200    0.290    6.127    0.9275 28.55   4.2286     8.025
+#>  200    0.290    6.127    0.9275 28.55   4.2287     8.025
 #>  200    0.292    6.253    0.9252 28.35   4.3586     8.147
 #> ... 220 more rows: as.data.frame(x) gives the table.
 #> autoplot(x) draws the plot (layouts: ?autoplot.pm_curves).
@@ -153,12 +152,12 @@ p <- sim$means
 head(data.frame(pressure = p$pressure, df = p$df, pointwise = qt(0.975, p$df),
                 simultaneous = (p$adj.conf.high - p$estimate) / p$std.error))
 #>   pressure       df pointwise simultaneous
-#> 1    0.235 40.52902  2.020254     3.086432
-#> 2    0.240 38.62740  2.023315     3.095760
-#> 3    0.245 36.94818  2.026288     3.104843
-#> 4    0.250 35.46844  2.029150     3.113605
-#> 5    0.255 34.16641  2.031880     3.121983
-#> 6    0.260 33.02188  2.034464     3.129931
+#> 1    0.235 40.52936  2.020253     3.086423
+#> 2    0.240 38.62777  2.023314     3.095751
+#> 3    0.245 36.94856  2.026288     3.104834
+#> 4    0.250 35.46880  2.029149     3.113596
+#> 5    0.255 34.16676  2.031879     3.121974
+#> 6    0.260 33.02220  2.034463     3.129921
 autoplot(sim)
 ```
 
@@ -265,18 +264,18 @@ predictmeans(fm, "QB")
 #> 
 #>   QB estimate std.error    df conf.low conf.high estimable group
 #>  200    44.66    0.9740 29.45    42.66     46.65      TRUE    A 
-#>  300    51.21    0.9723 29.27    49.22     53.20      TRUE     B
+#>  300    51.21    0.9723 29.26    49.22     53.20      TRUE     B
 #> 
 #> Pairwise comparisons (t tests, Satterthwaite (fixed + smooth coefficients) df; p.adj: none)
 #> 
 #>  level1 level2 estimate std.error    df statistic   p.value     p.adj conf.low
-#>     200    300   -6.557     1.376 29.36    -4.764 4.748e-05 4.748e-05    -9.37
+#>     200    300   -6.557     1.376 29.36    -4.764 4.749e-05 4.749e-05    -9.37
 #>  conf.high   lsd p.method
 #>     -3.744 2.813        t
 predictmeans(fm, "QB", covariate = c(pressure = 1))$means
 #>    QB estimate std.error       df conf.low conf.high estimable group
-#> 1 200 36.30263 0.9244783 36.54661 34.42867  38.17658      TRUE     A
-#> 2 300 38.81293 0.9262650 36.79594 36.93579  40.69007      TRUE     A
+#> 1 200 36.30263 0.9244872 36.54526 34.42865  38.17660      TRUE     A
+#> 2 300 38.81293 0.9262742 36.79462 36.93576  40.69009      TRUE     A
 ```
 
 For gaussian fits the tests are t tests with Satterthwaite df (next
@@ -350,10 +349,10 @@ dd$y <- sin(2*pi*dd$x) + (dd$f1 == "q")*1.5*sin(pi*dd$x)^2 +
 fx <- semireg(y ~ s(x, f1*f2, bs = "os", k = 8) + (1 | id), data = dd)
 anova(fx)$smooth[c("term", "variance", "LRT", "p.value")]
 #>        term     variance        LRT      p.value
-#> 1       s_x 0.3163463738  5.7060123 8.453451e-03
-#> 2    s_x_f1 0.0927805115 26.9861474 1.024594e-07
+#> 1       s_x 0.3163341461  5.7060122 8.453452e-03
+#> 2    s_x_f1 0.0927825403 26.9861473 1.024594e-07
 #> 3    s_x_f2 0.0000000000  0.0000000 1.000000e+00
-#> 4 s_x_f1_f2 0.0002386151  0.1328028 3.577718e-01
+#> 4 s_x_f1_f2 0.0002387765  0.1328027 3.577718e-01
 ```
 
 The curves of all six combinations are computed at once;
@@ -519,12 +518,12 @@ plot of chunk unnamed-chunk-18
 head(as.data.frame(semipred(fbin, "g", "x", contr = c("b", "a")))[
   c("x", "odds.ratio", "odds.ratio.conf.low", "odds.ratio.conf.high")])
 #>            x odds.ratio odds.ratio.conf.low odds.ratio.conf.high
-#> 1 0.00000000  0.6343056           0.1770303             2.272739
-#> 2 0.02040816  0.7153851           0.2423426             2.111786
-#> 3 0.04081633  0.8013877           0.3170115             2.025865
-#> 4 0.04166667  0.8050527           0.3202506             2.023758
-#> 5 0.06122449  0.8904419           0.3950418             2.007096
-#> 6 0.08163265  0.9800026           0.4675638             2.054062
+#> 1 0.00000000  0.6343059           0.1770304             2.272740
+#> 2 0.02040816  0.7153854           0.2423427             2.111787
+#> 3 0.04081633  0.8013880           0.3170116             2.025865
+#> 4 0.04166667  0.8050530           0.3202508             2.023759
+#> 5 0.06122449  0.8904422           0.3950419             2.007097
+#> 6 0.08163265  0.9800029           0.4675640             2.054063
 ```
 
 With a log or logit link, `contr` plots the ratio (or odds ratio) of the
@@ -578,9 +577,9 @@ dA$significant
 #> 1 -1.74837 -0.440324         >
 head(as.data.frame(dA)[c("x", "ratio", "ratio.conf.low", "ratio.conf.high", "over")], 3)
 #>           x    ratio ratio.conf.low ratio.conf.high over
-#> 1 -1.992076 1.679225      0.8943013        3.153072  B u
-#> 2 -1.982049 1.677302      0.8996704        3.127080  B u
-#> 3 -1.980352 1.676976      0.9005723        3.122734  B u
+#> 1 -1.992076 1.679218      0.8942971        3.153061  B u
+#> 2 -1.982049 1.677295      0.8996663        3.127069  B u
+#> 3 -1.980352 1.676969      0.9005682        3.122724  B u
 ```
 
 `over` says the levels of `A` are compared at `B = u`: `B` has effects
@@ -627,9 +626,9 @@ q1 <- semipred(g1, "A:B", "x", contr = c("b:u", "b:v"), at = at)$pairs
 q2 <- semipred(g2, "C", "x", contr = c("b:u", "b:v"), at = at)$pairs
 data.frame(x = at, AxB = q1$estimate, C = q2$estimate, se.AxB = q1$std.error, se.C = q2$std.error)
 #>     x        AxB          C     se.AxB      se.C
-#> 1 0.5 -0.5604436 -0.5383332 0.09963188 0.1422201
-#> 2 1.5 -0.6284892 -0.6829029 0.07561568 0.1341998
-#> 3 2.5 -0.7161307 -0.7073659 0.10268987 0.1356761
+#> 1 0.5 -0.5604447 -0.5383332 0.09963183 0.1422201
+#> 2 1.5 -0.6284862 -0.6829029 0.07561529 0.1341998
+#> 3 2.5 -0.7161324 -0.7073659 0.10268978 0.1356761
 ```
 
 The difference b:u - b:v is about -0.5 in both (the `B` shift); its SEs
@@ -680,7 +679,7 @@ rS <- with(subset(dc, G == "S"), c(max(tapply(x, A, min)), min(tapply(x, A, max)
 dcS <- semipred(fc2, "A:G", "x", contr = c("L:S", "E:S"), at = seq(rS[1], rS[2], length.out = 40))
 dcS$settings$test
 #>   statistic              method points p.value
-#> 1  12.14366 max-|t| (simulated)     40   7e-04
+#> 1  12.14755 max-|t| (simulated)     40   8e-04
 ```
 
 Within one group the comparison is free of the confounding: its points
@@ -709,9 +708,9 @@ far <- semireg_tmb(y ~ s(t, by = A, bs = "os", k = 4) + (1 | id) + ar1(tf + 0 | 
 predictmeans(far, "A", covariate = c(t = 4), pairwise = TRUE)$pairs[
   c("level1", "level2", "estimate", "std.error", "df", "p.value")]
 #>   level1 level2    estimate std.error       df   p.value
-#> 1     a1     a2 -0.21464990 0.3486300 20.50562 0.5448696
-#> 2     a1     a3 -0.30286254 0.3191333 17.43516 0.3555827
-#> 3     a2     a3 -0.08821265 0.3358205 19.20085 0.7955966
+#> 1     a1     a2 -0.21464779 0.3486296 20.31444 0.5449362
+#> 2     a1     a3 -0.30286816 0.3191345 17.27065 0.3556974
+#> 3     a2     a3 -0.08822037 0.3358212 19.11296 0.7955923
 ```
 
 **A tensor-product surface.** Two covariates on different scales
@@ -735,7 +734,7 @@ anova(fo)$smooth[c("term", "variance", "LRT", "p.value")]
 #> 5 t2(inversion.base.height,inversion.base.temp) (3 blocks jointly)        NA
 #>            LRT      p.value
 #> 1 3.631529e+01 8.392096e-10
-#> 2 2.160050e-10 4.999941e-01
+#> 2 2.162324e-10 4.999941e-01
 #> 3 7.662851e-01 1.906844e-01
 #> 4 8.407200e+00 1.868689e-03
 #> 5 2.656744e+01 1.640430e-06
@@ -881,7 +880,7 @@ pm_sb$means
 #> 1     Asian 0.9918785 0.01647278 274.8882 0.9594497  1.024307      TRUE    A 
 #> 2     Black 1.0980570 0.01440646 274.1369 1.0696956  1.126418      TRUE     B
 #> 3  Hispanic 1.0050416 0.01642609 289.7213 0.9727120  1.037371      TRUE    A 
-#> 4     White 1.0179401 0.01610810 264.8705 0.9862239  1.049656      TRUE    A
+#> 4     White 1.0179401 0.01610810 264.8706 0.9862239  1.049656      TRUE    A
 ```
 
 **Scallop catches over the sea floor** (`scallop`): a thin-plate surface

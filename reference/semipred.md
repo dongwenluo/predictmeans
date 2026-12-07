@@ -461,18 +461,17 @@ anova(fm)   # fixed effects (Kenward-Roger) and a test of each smooth term
 #> Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)
 #> 
 #> Response: rate
-#> 
-#> Advice:
-#> ! A numeric covariate is in an interaction: Type III tests of the other
-#>   terms are at covariate = 0; centre the covariate if 0 is not a meaningful
-#>   value.
-#> 
 #>                    F Df Df.res    Pr(>F)    
 #> (Intercept) 212.0416  1 19.129  8.34e-12 ***
 #> QB            7.4998  1 19.129     0.013 *  
 #> QB:pressure 850.3744  2 19.129 < 2.2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+#> 
+#> Advice:
+#> ! A numeric covariate is in an interaction: Type III tests of the other
+#>   terms are at covariate = 0; centre the covariate if 0 is not a meaningful
+#>   value.
 #> 
 #> Smooth terms: likelihood ratio tests of variance = 0 (the curve is its straight-line part);
 #> reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + 0.5 chi2(1)

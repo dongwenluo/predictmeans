@@ -434,9 +434,9 @@ R2_model(fit_clinic("cloglog"))
     ##           69.09% 
     ## 
     ## Advice:
-    ## ! The fit is singular: a variance estimated as zero gives no share to its
-    ##   random effect, so the random part of R2 may be understated. Consider
-    ##   simplifying the random effects.
+    ## ! The fit is singular (a variance estimated as zero or a correlation as
+    ##   +-1): that random effect gets no share, so the random part of R2 may be
+    ##   understated. Consider simplifying the random effects.
     ## i For a non-gaussian model the R2 is on the link (latent) scale: not
     ##   comparable with an lm R2 or across families and links; use it to compare
     ##   models of the same family.
@@ -550,9 +550,9 @@ R2_model(fit_patient("cloglog"))
     ##           35.74% 
     ## 
     ## Advice:
-    ## ! The fit is singular: a variance estimated as zero gives no share to its
-    ##   random effect, so the random part of R2 may be understated. Consider
-    ##   simplifying the random effects.
+    ## ! The fit is singular (a variance estimated as zero or a correlation as
+    ##   +-1): that random effect gets no share, so the random part of R2 may be
+    ##   understated. Consider simplifying the random effects.
     ## i For a non-gaussian model the R2 is on the link (latent) scale: not
     ##   comparable with an lm R2 or across families and links; use it to compare
     ##   models of the same family.

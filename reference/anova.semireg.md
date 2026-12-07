@@ -150,12 +150,6 @@ anova(fm)
 #> Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)
 #> 
 #> Response: rate
-#> 
-#> Advice:
-#> ! A numeric covariate is in an interaction: Type III tests of the other
-#>   terms are at covariate = 0; centre the covariate if 0 is not a meaningful
-#>   value.
-#> 
 #>                    F Df  Df.res  Pr(>F)    
 #> (Intercept)   6.5438  1 116.395 0.01181 *  
 #> pressure    183.8452  1 109.641 < 2e-16 ***
@@ -163,6 +157,11 @@ anova(fm)
 #> pressure:QB 219.5102  1 114.064 < 2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+#> 
+#> Advice:
+#> ! A numeric covariate is in an interaction: Type III tests of the other
+#>   terms are at covariate = 0; centre the covariate if 0 is not a meaningful
+#>   value.
 #> 
 #> Smooth terms: likelihood ratio tests of variance = 0 (the curve is its straight-line part);
 #> reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + 0.5 chi2(1)

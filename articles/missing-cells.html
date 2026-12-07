@@ -305,6 +305,12 @@ interaction keeps the contrasts that use no empty cell (5 df here, not
 <span><span class="co">#&gt; Response: yield</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Empty cells: each term is tested on the cells with data (see ?anova.lmerMod)</span></span>
+<span><span class="co">#&gt;                 F Df Df.res    Pr(&gt;F)    </span></span>
+<span><span class="co">#&gt; N         22.3912  3 40.064 1.123e-08 ***</span></span>
+<span><span class="co">#&gt; Variety    1.9414  2 11.843    0.1865    </span></span>
+<span><span class="co">#&gt; N:Variety  0.3295  5 40.064    0.8922    </span></span>
+<span><span class="co">#&gt; ---</span></span>
+<span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Advice:</span></span>
 <span><span class="co">#&gt; ! Empty cells: no type of test answers the question of a main effect over</span></span>
@@ -313,14 +319,7 @@ interaction keeps the contrasts that use no empty cell (5 df here, not
 <span><span class="co">#&gt;   predictmeans(pairwise = TRUE)).</span></span>
 <span><span class="co">#&gt; i Unbalanced data: Type III tests compare equally weighted cell means</span></span>
 <span><span class="co">#&gt;   (contrasts as sum-to-zero), meaningful with an interaction present. With</span></span>
-<span><span class="co">#&gt;   no interaction, Type II tests of main effects are more powerful.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;                 F Df Df.res    Pr(&gt;F)    </span></span>
-<span><span class="co">#&gt; N         22.3912  3 40.064 1.123e-08 ***</span></span>
-<span><span class="co">#&gt; Variety    1.9414  2 11.843    0.1865    </span></span>
-<span><span class="co">#&gt; N:Variety  0.3295  5 40.064    0.8922    </span></span>
-<span><span class="co">#&gt; ---</span></span>
-<span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span></code></pre></div>
+<span><span class="co">#&gt;   no interaction, Type II tests of main effects are more powerful.</span></span></code></pre></div>
 <p>The mean of N = 0.6 stays in the table, labelled by
 <code>over</code>, because it is the honest estimate of its own quantity
 (the average over the varieties that have it). A table of means over the
