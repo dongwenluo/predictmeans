@@ -865,7 +865,7 @@ pm_semireg_advice <- function(fit) {
 ## semipred(): predictions outside the data, pointwise bands read as regions.
 ## 'x': the result; 'fit': the semireg fit; 'curve_df': the df of the curves
 ## (for a difference: those of its two curves).
-pm_semipred_advice <- function(x, fit, curve_df = NULL) {
+pm_semipred_advice <- function(x, fit, curve_df = NULL, cells = NULL) {
   s <- x$settings
   rows <- list()
   rows$bias_ratio <- pm_advice_bias_ratio(x)
@@ -885,7 +885,7 @@ pm_semipred_advice <- function(x, fit, curve_df = NULL) {
       "Predictions beyond the range of the data for ", paste(out_cv, collapse = ", "), ": a spline there follows ",
       "its straight-line part only and the band understates the uncertainty; restrict 'at' to the data."), "caution")
   }
-  rows <- c(rows, pm_advice_ranges(x, fit$data, fit$semer))
+  rows <- c(rows, pm_advice_ranges(x, fit$data, fit$semer, cells))
   if (!is.null(x$pairs)) rows$low_df <- pm_advice_low_df(x$pairs$df, curve_df)
   sig <- x$significant
   if (!identical(s$band, "simultaneous") && is.data.frame(sig) && nrow(sig) > 0) {
@@ -902,7 +902,7 @@ pm_semipred_advice <- function(x, fit, curve_df = NULL) {
 ## pm_slopes): curves beyond their own cell's data, a contrast of curves with
 ## different ranges, a factor of the model confounded with the covariate.
 ## 'model': for its fixed factors (pm_fixed_factors()).
-pm_advice_ranges <- function(x, data, model) {
+pm_advice_ranges <- function(x, data, model, cells = NULL) {
   s <- x$settings
   if (!is.data.frame(data)) return(list())
   covs <- s$covariate
@@ -931,12 +931,18 @@ pm_advice_ranges <- function(x, data, model) {
   }
   if (is.data.frame(x$pairs) && length(s$contrast) == 2 && all(covs %in% names(x$pairs))) {
     rows$overlap <- pm_advice_contr_overlap(unique(x$pairs[covs]), s$contrast, vars, covs, data, region)
-    # the two curves of the contrast, made of their cells: rows of both levels at the contrast's points
+    # the two curves of the contrast, made of their cells: rows of both levels at the contrast's points ('cells':
+    # their factor levels from the grid; otherwise the labels split at ":", when that is unambiguous)
     if (length(avg) && length(vars) >= 1) {
       pt <- unique(x$pairs[covs])
-      parts <- lapply(s$contrast, function(l) strsplit(l, ":", fixed = TRUE)[[1]])
-      if (all(lengths(parts) == length(vars))) {
-        tc <- do.call(rbind, lapply(parts, function(p) cbind(stats::setNames(as.data.frame(as.list(p)), vars), pt)))
+      if (is.null(cells)) {
+        parts <- lapply(s$contrast, function(l) strsplit(l, ":", fixed = TRUE)[[1]])
+        if (all(lengths(parts) == length(vars))) {
+          cells <- do.call(rbind, lapply(parts, function(p) stats::setNames(as.data.frame(as.list(p)), vars)))
+        }
+      }
+      if (!is.null(cells)) {
+        tc <- do.call(rbind, lapply(seq_len(nrow(cells)), function(i) cbind(cells[rep(i, nrow(pt)), vars, drop = FALSE], pt)))
         rows$cell <- pm_advice_cell_ranges(tc, vars, covs, data, avg, region)
       }
     }

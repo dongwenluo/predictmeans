@@ -36,7 +36,8 @@
 * `semipred(contr = )` with several factors (`modelterm = "A:B"`) compares two cells of the table of curves, by
   position (first factor varies slowest) or label (`"Lamb:Resistant"`), any two cells; it stopped before with "must
   be a single factor", so a combined factor had to be made and the model refitted. A wrong value lists the cells; a
-  cell without data stops with a clear message.
+  cell without data stops with a clear message. `vignette("smooth")` shows why a factor of the cells (`s(x, C)`) is a
+  different model from `s(x, A*B)`, whose SEs can differ a lot: choose the model, then compare its cells.
 
 The 2.0.1 notes below are the CRAN release of 2026-12-03.
 

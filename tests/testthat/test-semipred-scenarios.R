@@ -117,28 +117,27 @@ test_that("s(x, A*B) and a combined factor as 'by': curves per cell, contr betwe
   expect_match(r5$plt$labels$y %||% "Ratio, log axis", "log axis")
 })
 
-test_that("contr between two cells of a multi-factor modelterm: by position or label, equal to a combined factor", {
+test_that("contr between two cells of a multi-factor modelterm: by position or label; the same fit's difference", {
   skip_on_cran()
   d <- sc_data()
-  d$C <- interaction(d$A, d$B, sep = ":", lex.order = TRUE)
   at <- c(-1, 0, 1)
   for (eng in list(semireg, semireg_tmb)) {
     f <- q(eng(y ~ s(x, A * B, bs = "os", k = 5) + (1 | id), family = poisson, data = d))
-    fc <- q(eng(y ~ s(x, C, bs = "os", k = 5) + (1 | id), family = poisson, data = d))
     # positions in the table of curves (a:u, a:v, b:u, b:v) or labels: the same result
     r1 <- semipred(f, "A:B", "x", at = at, contr = c(3, 4), unconditional = FALSE)
     r2 <- semipred(f, "A:B", "x", at = at, contr = c("b:u", "b:v"), unconditional = FALSE)
     expect_equal(r1$pred_df, r2$pred_df)
     expect_equal(r1$settings$contrast, c("b:u", "b:v"))
     expect_equal(r1$pairs$level1, rep("b:u", 3))
-    # the difference of the two cells' curves, and the fit with one factor of the cells
-    cur <- semipred(f, "A:B", "x", at = at, unconditional = FALSE)$means
-    cell <- paste(cur$A, cur$B, sep = ":")
-    expect_equal(r1$pairs$estimate, log(cur$response[cell == "b:u"]) - log(cur$response[cell == "b:v"]),
-                 tolerance = 1e-8)
-    rc <- semipred(fc, "C", "x", at = at, contr = c("b:u", "b:v"), unconditional = FALSE)
-    expect_equal(r1$pairs$estimate, rc$pairs$estimate, tolerance = 2e-2)
-    expect_equal(r1$pairs$std.error, rc$pairs$std.error, tolerance = 2e-2)
+    # the same fit computed another way: predict(type = "lpmatrix") rows of the two cells (fixed part and smooth
+    # blocks), L b and sqrt(L V L') with V the covariance of those coefficients
+    nd <- data.frame(x = rep(at, 2), A = factor("b", levels(d$A)), B = factor(rep(c("u", "v"), each = 3), levels(d$B)))
+    Lm <- predict(f, nd, type = "lpmatrix")
+    L <- as.matrix(Lm)[1:3, ] - as.matrix(Lm)[4:6, ]
+    blk <- intersect(names(f$u_lst), names(f$smooths$maps))
+    V <- as.matrix(pm_sr_coef_cov(f, blk, unconditional = FALSE)$V) * stats::sigma(f$semer)^2
+    expect_equal(r1$pairs$estimate, unname(drop(L %*% attr(Lm, "coef"))), tolerance = 1e-8)
+    expect_equal(r1$pairs$std.error, unname(sqrt(diag(L %*% V %*% t(L)))), tolerance = 1e-6)
     expect_equal(r1$pred_df$ses, r1$pred_df$SE_contr)
     # cells differing in both factors are fine; clear stops otherwise
     expect_equal(semipred(f, "A:B", "x", at = at, contr = c("a:u", "b:v"))$settings$contrast, c("a:u", "b:v"))
@@ -146,12 +145,44 @@ test_that("contr between two cells of a multi-factor modelterm: by position or l
     expect_error(semipred(f, "A:B", "x", contr = c(3, 3)), "two different positions")
     expect_error(semipred(f, "A:B", "x", contr = c(1, 7)), "two different positions")
   }
-  # one factor: unchanged
+  # one factor: positions and labels name the same levels of the table of curves
   f1 <- q(semireg(y ~ s(x, by = A, bs = "os", k = 5) + (1 | id), family = poisson, data = d))
-  expect_equal(semipred(f1, "A", "x", at = at, contr = c("a", "b"))$settings$contrast, c("a", "b"))
+  expect_equal(semipred(f1, "A", "x", at = at, contr = c(2, 1))$pred_df,
+               semipred(f1, "A", "x", at = at, contr = c("b", "a"))$pred_df)
   # an empty cell has no curve to compare
   d2 <- d[!(d$A == "a" & d$B == "v"), ]
   f2 <- q(semireg(y ~ s(x, A * B, bs = "os", k = 5) + (1 | id), family = poisson, data = d2))
   expect_error(q(semipred(f2, "A:B", "x", contr = c("a:u", "a:v"))), "cannot be estimated")
   expect_equal(q(semipred(f2, "A:B", "x", at = at, contr = c("a:u", "b:v")))$settings$contrast, c("a:u", "b:v"))
+  # levels containing ':' would give two cells one label: a clear stop
+  d3 <- d
+  d3$A <- factor(ifelse(d3$A == "a", "a", "a:1"))
+  d3$B <- factor(ifelse(d3$B == "u", "1", "1:1"))
+  f3 <- q(semireg(y ~ s(x, A * B, bs = "os", k = 5) + (1 | id), family = poisson, data = d3))
+  expect_error(semipred(f3, "A:B", "x", contr = c(1, 2)), "contain ':'")
+})
+
+test_that("contr between cells, gaussian: estimates, SEs and slopes equal mgcv::gam() (REML) with the same smooths", {
+  skip_on_cran()
+  set.seed(812)
+  dg <- data.frame(x = runif(400, -2, 2), A = gl(2, 200, labels = c("a", "b")), B = factor(sample(c("u", "v"), 400, TRUE)))
+  dg$y <- sin(dg$x) * (dg$A == "b") + 0.4 * dg$x * (dg$B == "v") + rnorm(400, sd = 0.3)
+  dg$C <- interaction(dg$A, dg$B, sep = ":", lex.order = TRUE)
+  at <- c(-1, 0, 1)
+  gs <- q(semireg(y ~ s(x, by = C, bs = "cr", k = 8), data = dg))
+  gm <- mgcv::gam(y ~ C + s(x, by = C, bs = "cr", k = 8), data = dg, method = "REML")
+  nd <- data.frame(x = rep(at, 2), C = factor(rep(c("b:u", "a:v"), each = 3), levels(dg$C)))
+  Xp <- predict(gm, nd, type = "lpmatrix")
+  L <- Xp[1:3, ] - Xp[4:6, ]
+  sp <- semipred(gs, "C", "x", at = at, contr = c("b:u", "a:v"), unconditional = FALSE)$pairs
+  expect_equal(sp$estimate, unname(drop(L %*% stats::coef(gm))), tolerance = 1e-4)
+  expect_equal(sp$std.error, unname(sqrt(diag(L %*% stats::vcov(gm, unconditional = FALSE) %*% t(L)))), tolerance = 1e-4)
+  # slopes of the difference against a central difference of mgcv's predictions
+  dfun <- function(xx) {
+    p <- predict(gm, data.frame(x = rep(xx, 2), C = factor(rep(c("b:u", "a:v"), each = length(xx)), levels(dg$C))))
+    p[seq_along(xx)] - p[-seq_along(xx)]
+  }
+  h <- 1e-4
+  s1 <- semipred(gs, "C", "x", at = at, contr = c("b:u", "a:v"), deriv = 1, unconditional = FALSE)$pairs
+  expect_equal(s1$estimate, as.vector((dfun(at + h) - dfun(at - h)) / (2 * h)), tolerance = 1e-4)
 })

@@ -27,7 +27,7 @@
 #'   with a tag: the name of the basis function (\code{"s(u,v)[b1]"}, term \code{s_u_v_b1}), else their order
 #'   (\code{"s(x)[2]"}); a term as written then picks its own basis, and an ambiguous one stops with the labels.
 #'   \code{settings$sm_term} records the blocks used.
-#' @param contr Two levels of \code{modelterm} (numbers or names, e.g. \code{c(4, 1)} or \code{c("d", "a")}): the difference of their curves (level 4 minus level 1), with limits, along \code{covariate}. With several factors (\code{modelterm = "A:B"}) the two are cells of the table of curves, as positions in it (the first factor varies slowest: \code{a:u, a:v, b:u, b:v}) or as labels such as \code{"Lamb:Resistant"}; any two cells can be compared, also ones that differ in both factors. The stop for a wrong value lists the cells with their positions.
+#' @param contr Two levels of \code{modelterm} (numbers or names, e.g. \code{c(4, 1)} or \code{c("d", "a")}): the difference of their curves (level 4 minus level 1), with limits, along \code{covariate}. With several factors (\code{modelterm = "A:B"}) the two are cells of the table of curves, as positions in it (the first factor varies slowest: \code{a:u, a:v, b:u, b:v}) or as labels such as \code{"Lamb:Resistant"}; any two cells can be compared, also ones that differ in both factors. The stop for a wrong value lists the cells with their positions. Compare cells of the model fitted: a factor of the cells (\code{interaction(A, B)}) in \code{s(x, C)} is a different model from \code{s(x, A*B)} (one variance for all cell deviations instead of one per term), whose curves and, above all, SEs can differ (\code{vignette("smooth")}).
 #' @param at The values of \code{covariate} to predict at (\code{covariateV} before 2.0): a numeric vector (one
 #'   covariate), or a matrix or data frame with one column per covariate (two covariates, e.g. a surface), each row
 #'   one prediction point. Named columns are matched to \code{covariate} by name; an unnamed matrix is taken in the
@@ -333,15 +333,8 @@ pm_sp_setup <- function(model, modelterm, covariate, contr, covariateV, boundary
            call. = FALSE)
     }
     if (length(contr) != 2) stop("'contr' must name two levels of '", modelterm, "'.", call. = FALSE)
-    # one factor: the levels of the data; several factors: two cells (positions in the table of curves, or labels
-    # such as "Lamb:Resistant"), resolved against the grid in pm_sp_contrast()
-    if (length(vars_tab) == 1 && is.character(contr)) {
-      grp_fct_levl <- levels(factor(mod_df[[modelterm]]))
-      i <- match(contr, grp_fct_levl)
-      if (anyNA(i)) stop("'contr' must be two levels of '", modelterm, "': ", paste(grp_fct_levl, collapse = ", "),
-                         "; not ", paste(contr[is.na(i)], collapse = ", "), ".", call. = FALSE)
-      contr <- i
-    }
+    # one factor or several: positions or labels are resolved against the cells of the table of curves in
+    # pm_sp_contrast() (one rule; the levels of the grid, so numbers and labels name the same curves)
   }
   if (!is.null(covariateV)) covariateV <- pm_sp_at(covariateV, covariate)
   list(semireg = semireg, modelterm = modelterm, covariate = covariate, covariateV = covariateV,
@@ -598,6 +591,11 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
   vars <- opt$vars_tab
   lab <- do.call(paste, c(lapply(pred_df[vars], as.character), sep = ":"))
   grp_fct_levl <- unique(lab)
+  # (levels that contain ":" could paste two cells to one label: the cells are then not identified by labels)
+  if (length(grp_fct_levl) != nrow(unique(pred_df[vars]))) {
+    stop("The levels of ", paste(vars, collapse = ", "), " contain ':' so that two cells of '", modelterm, "' have the ",
+         "same label; rename the levels (without ':') to compare cells.", call. = FALSE)
+  }
   grp_fct <- factor(lab, levels = grp_fct_levl)
   if (is.character(contr)) {
     i <- match(contr, grp_fct_levl)
@@ -610,9 +608,9 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
     stop("'contr' must be two different positions among the cells of '", modelterm, "': ",
          paste(paste0(seq_along(grp_fct_levl), " = ", grp_fct_levl), collapse = ", "), ".", call. = FALSE)
   }
-  # a cell without data has no curve (NA): it cannot be compared
+  # a cell without data has no curve: its model-scale estimate is NA (whatever the response column is called)
   for (k in contr) {
-    if (all(is.na(pred_df[[response]][grp_fct == grp_fct_levl[k]]))) {
+    if (all(is.na(cv$eta_hat[grp_fct == grp_fct_levl[k]]))) {
       stop("The curve of '", grp_fct_levl[k], "' cannot be estimated (no data in this cell): choose another cell.",
            call. = FALSE)
     }
@@ -652,6 +650,8 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
                              p_adj = if (opt$simultaneous) pm_sim_padj(sim_c, tab$diff/tab$ses, df_c),
                              x = plt_df_contr[, covariate, drop = FALSE])
   contr_lev <- grp_fct_levl[contr]
+  # the factor levels of the two cells (rows of the grid), for the advice on their data
+  contr_cells <- pred_df[match(contr_lev, lab), vars, drop = FALSE]
   # do the curves differ anywhere? The max-|t| test over the covariate
   # values: the p-value is the smallest level at which the simultaneous band
   # of the difference leaves out zero somewhere (simulated with the
@@ -696,7 +696,7 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
   }
   list(curve_tab = NULL, pairs_tab = pairs_tab, pred_df = pred_df, significant = significant, contr_lev = contr_lev,
        curve_test = curve_test, df_label = df_label, df_fallback = dfl$fallback, band_points = sim_c$n,
-       curve_df = curve_df)
+       curve_df = curve_df, contr_cells = contr_cells)
 }
 
 ## semipred(contr = ) when a curve averages over an empty cell: the rows of
@@ -766,7 +766,8 @@ pm_sp_result <- function(opt, ds, cv, tb, deriv) {
                          legacy = list(plt = FALSE, pred_df = pred_df, significant = tb$significant),
                          fun = "semipred")
   attr(out, "plot_data") <- pm_curve_plot_data(semireg, c(opt$vars_tab, opt$covariate), trans = opt$trans_arg)
-  out <- pm_add_advice(out, tryCatch(pm_semipred_advice(out, semireg, curve_df = if (is.null(opt$contr)) cv$df_mx else tb$curve_df), error = function(e) NULL),
+  out <- pm_add_advice(out, tryCatch(pm_semipred_advice(out, semireg, curve_df = if (is.null(opt$contr)) cv$df_mx else
+    tb$curve_df, cells = tb$contr_cells), error = function(e) NULL),
                        pm_sm_covariate_advice(semireg, ds$des$sm_term, opt$covariate), pm_sr_fit_conv_advice(semireg))
   pm_curve_add_plot(out, opt$pargs, opt$draw)
 }
