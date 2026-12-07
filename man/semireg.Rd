@@ -197,7 +197,7 @@ sp$y <- 2 + sin(sp$t/2) + 0.08*(sp$A == "a2")*sp$t + rnorm(6, 0, 0.5)[sp$Block] 
   rnorm(18, 0, 0.3)[interaction(sp$Block, sp$A)] + rnorm(nrow(sp), 0, 0.3)
 fsp <- semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A),
                data = sp)
-predictmeans(fsp, "A", covariate = c(t = 5), pairwise = TRUE)$pairs
+predictmeans(fsp, "A", covariate = c(t = 5), adj = "none")$pairs
 
 ## 3. Two crossed factors: a common curve and deviation curves for f1, f2 and f1:f2, each
 ##    with its own variance; which deviations are needed?

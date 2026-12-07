@@ -113,6 +113,14 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
   if (!is.null(obs)) for (k in intersect(c(".group", ".row", ".col"), names(obs))) {
     obs[[k]] <- factor(as.character(obs[[k]]), levels = levels(pd[[k]]))
   }
+  # (a band far wider than the curves and data is clipped at the edge of the view: per panel with free y scales)
+  clipped <- FALSE
+  if (type == "lines" && interval == "ci") {
+    by <- if (scales %in% c("free", "free_y")) intersect(c(".row", ".col"), names(pd))
+    cl <- pm_clip_band(pd, obs, by)
+    pd <- cl$pd
+    clipped <- cl$clipped
+  }
   ylab <- if (slopes) {
     paste0(if (s$deriv == 1) "Slope" else "Curvature", " (d", if (s$deriv == 2) "2", "/d", cv, if (s$deriv == 2) "2",
            if (!is.null(s$response$link)) ", link scale", ")")
@@ -180,22 +188,6 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
     }
   }
   plt <- plt + pm_curve_facets(lay, scales)
-  # a very wide band (few data near the boundary, an extrapolated end) is clipped at the edge of the view, not
-  # dropped: the view covers the curves and the data, widened by the bands up to 3 times that range, so one sparse
-  # level cannot squash the other curves (not with free y scales: one view per panel)
-  clipped <- FALSE
-  if (type == "lines" && interval == "ci" && !scales %in% c("free", "free_y")) {
-    core <- range(c(pd$.y, if (!is.null(obs)) obs$.y), finite = TRUE)
-    w <- diff(core)
-    if (all(is.finite(core)) && w > 0) {
-      view <- c(core[1] - w, core[2] + w)
-      lims <- range(c(core, pd$.lo, pd$.hi), finite = TRUE)
-      if (lims[1] < view[1] || lims[2] > view[2]) {
-        clipped <- TRUE
-        plt <- plt + ggplot2::coord_cartesian(ylim = c(max(lims[1], view[1]), min(lims[2], view[2])))
-      }
-    }
-  }
   if (type == "lines") {
     # small panels: fewer breaks, and labels that would overlap are dropped
     nb <- if (length(lay$panel)) 4 else 6
@@ -206,9 +198,7 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
     plt <- plt + ggplot2::labs(title = paste0(pm_wrap_title(title, 11), "\n"))
   }
   cap <- pm_advice_plot_caption(object)
-  if (clipped) {
-    cap <- paste0(if (!is.null(cap)) paste0(sub("\\.$", "", cap), ". "), "Bands clipped at the edge of the view.")
-  }
+  cap <- pm_clip_caption(cap, clipped)
   if (!is.null(cap)) plt <- plt + ggplot2::labs(caption = pm_wrap_title(cap, 11, rel = 1))
   plt
 }
@@ -385,6 +375,7 @@ pm_curve_diff_plot <- function(x, scale, interval, title, sty) {
   typical <- !is.null(bt) && grepl("typical cluster", bt$estimate)
   plt <- pm_diff_plot(res, cv, s$contrast, s$modelterm, s$level, if (simult) "simultaneous" else "pointwise", scale,
                       test, mtitle = if (!isFALSE(title)) title, typical = typical, adjusted = adjusted, style = sty)
+  clipped <- isTRUE(attr(plt, "pm_clipped"))
   if (isFALSE(title)) plt <- plt + ggplot2::labs(title = NULL)
   d <- s$deriv
   if (!is.null(d) && d > 0) {
@@ -396,9 +387,48 @@ pm_curve_diff_plot <- function(x, scale, interval, title, sty) {
                                         plt$labels$title))
     }
   }
-  cap <- pm_advice_plot_caption(x)
+  cap <- pm_clip_caption(pm_advice_plot_caption(x), clipped)
   if (!is.null(cap)) plt <- plt + ggplot2::labs(caption = pm_wrap_title(cap, 11, rel = 1))
   plt
+}
+
+## A band far wider than the others is clipped at the edge of the view, not dropped and not allowed to squash the
+## rest. The margin is the larger of the range of the estimates and data (columns .y of 'pd' and 'obs', and 'ref', a
+## reference line) over the whole plot and the median width of the bands; the view of each panel is the range of its
+## own estimates and data widened by that margin on each side, and limits beyond it are set to its edge. 'by': the
+## columns of the panels with free y scales (otherwise one view); 'log': on a log axis. list(pd, clipped).
+pm_clip_band <- function(pd, obs = NULL, by = NULL, ref = NULL, log = FALSE, y = ".y", lo = ".lo", hi = ".hi") {
+  tr <- if (log) function(z) log10(pmax(z, 0)) else identity
+  inv <- if (log) function(z) 10^z else identity
+  key <- if (length(by)) do.call(paste, c(lapply(pd[by], as.character), sep = "\r")) else rep("", nrow(pd))
+  okey <- if (!is.null(obs) && length(by) && all(by %in% names(obs)))
+    do.call(paste, c(lapply(obs[by], as.character), sep = "\r")) else if (!is.null(obs)) rep("", nrow(obs))
+  oy <- if (!is.null(obs)) tr(obs$.y)
+  core <- function(r, ro) suppressWarnings(range(c(tr(pd[[y]][r]), oy[ro], tr(ref)), finite = TRUE))
+  all_core <- core(rep(TRUE, nrow(pd)), rep(TRUE, length(oy)))
+  width <- tr(pd[[hi]]) - tr(pd[[lo]])
+  w <- max(diff(all_core), stats::median(width[is.finite(width)]), na.rm = TRUE)
+  clipped <- FALSE
+  if (!is.finite(w) || w <= 0) return(list(pd = pd, clipped = clipped))
+  for (k in unique(key)) {
+    r <- key == k
+    ck <- core(r, okey == k)
+    if (!all(is.finite(ck))) next
+    view <- inv(c(ck[1] - w, ck[2] + w))
+    l <- pd[[lo]][r]
+    h <- pd[[hi]][r]
+    if (any(l < view[1] | h > view[2], na.rm = TRUE)) {
+      clipped <- TRUE
+      pd[[lo]][r] <- pmax(l, view[1])
+      pd[[hi]][r] <- pmin(h, view[2])
+    }
+  }
+  list(pd = pd, clipped = clipped)
+}
+
+pm_clip_caption <- function(cap, clipped) {
+  if (!clipped) return(cap)
+  paste0(if (!is.null(cap)) paste0(sub("\\.$", "", cap), ". "), "Bands clipped at the edge of the view.")
 }
 
 ## plot_args of covariatemeans() and semipred() (1.x names, superseded) as

@@ -31,7 +31,11 @@ test_that("quasi-separation in a log-link count GLMM: param_at_boundary names th
   expect_false("large_se" %in% ids_of(r))
   expect_match(text_of(r, "param_at_boundary"), "Group Ewe_R 1 non-zero of 12")
   expect_match(text_of(r, "component_at_boundary"), "reduces to a Poisson")
-  expect_match(text_of(r, "param_at_boundary"), "almost no non-zero responses")
+  # (Ewe_R's only non-zero count is at its largest x: with a slope per group the fit runs to the boundary along x
+  # there (glm's coefficients keep moving), on its rows other than the two at that x: complete separation)
+  expect_match(text_of(r, "param_at_boundary"), "No maximum likelihood estimate exists for 10 of 48 rows, along a covariate within Group Ewe_R", fixed = TRUE)
+  expect_true(is.na(r$means$std.error[r$means$Group == "Ewe_R"]))
+  expect_true(is.finite(r$means$std.error[r$means$Group == "Lamb_S"]))
 })
 
 test_that("semireg_tmb on sparse data: param_at_boundary and vcov_engine_nan on the fit, carried into semipred", {
@@ -142,10 +146,10 @@ test_that("a covariance without finite SEs: NaN SEs with vcov_not_usable; plots 
   db <- nem_data(2, 24, -2)
   g <- q(glmmTMB::glmmTMB(y ~ Group * x + (1 | VID), data = db, family = glmmTMB::nbinom2))
   r <- q(predictmeans(g, "Group", adj = "none"))
-  expect_match(ggplot2::autoplot(r)$labels$caption, "Caution: (fitted values near the boundary|complete separation)")
+  expect_match(ggplot2::autoplot(r)$labels$caption, "Caution: (fitted values at the boundary in this fit|complete separation)")
   f <- q(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = db, family = glmmTMB::nbinom2))
   s <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Ewe_R")))
-  expect_match(ggplot2::autoplot(s)$labels$caption, "Caution: (fitted values near the boundary|complete separation)")
+  expect_match(ggplot2::autoplot(s)$labels$caption, "Caution: (fitted values at the boundary in this fit|complete separation)")
   # a clean fit: no caption from the advice
   expect_null(pm_advice_plot_caption(q(predictmeans(m, "tension"))))
 })
@@ -274,7 +278,8 @@ advice_rows <- function(h) do.call(rbind, unname(pm_health_advice(NULL, h)))
 test_that("fit-health rows: separation, component, logLik, covariance, in that order, with the right levels", {
   sp <- sparse_rows(0)
   a <- advice_rows(health_h(sparse = sp, separated = sp[1, ], separated_smooths = "s_FEC1BV_GroupEwe_R",
-                            loglik_na = TRUE, engine_nan = TRUE))
+                            loglik_na = TRUE, engine_nan = TRUE, sep_label = "Group Ewe_R",
+                            sep_dir = matrix(1, 1, 1, dimnames = list("GroupEwe_R", "separation"))))
   expect_identical(a$id, c("param_at_boundary", "component_at_boundary", "loglik_na", "vcov_engine_nan"))
   expect_identical(a$level, c("caution", "caution", "caution", "note"))
   t1 <- a$text[1]
@@ -353,7 +358,7 @@ test_that("pm_separated_rows(): the separated level's means, slopes and pairs; n
   ds$B <- factor(rep(c("u", "v"), 45))
   m <- stats::glm(ev ~ A + B + x, binomial, ds)
   h <- pm_fit_health(m)
-  expect_identical(colnames(h$sep_dir), "A c")
+  expect_identical(h$sep_label, "A c")
   cn <- names(stats::coef(m))
   L <- rbind(mean_c = c(1, 0, 1, 0.5, 0), mean_b = c(1, 1, 0, 0.5, 0), c_minus_a = c(0, 0, 1, 0, 0),
              a_minus_b = 25 * c(0, -1, 0, 0, 0), B_within_c = c(0, 0, 0, 1, 0), over_A = c(1, 1/3, 1/3, 0.5, 0))
@@ -458,8 +463,13 @@ test_that("plots: a separated curve has no band and no warning; a wide band is c
   expect_true(all(is.finite(cq$means$std.error)))
   p <- ggplot2::autoplot(cq, scale = "model")
   expect_match(p$labels$caption, "Bands clipped at the edge of the view", fixed = TRUE)
-  expect_s3_class(p$coordinates, "CoordCartesian")
-  expect_true(is.finite(p$coordinates$limits$y[2]))
+  rib <- ggplot2::ggplot_build(p)$data[[which(vapply(p$layers, function(l) inherits(l$geom, "GeomRibbon"), TRUE))[1]]]
+  expect_gt(min(rib$ymin), min(cq$means$conf.low))                     # (clipped, not dropped)
+  expect_true(all(is.finite(rib$ymin)))
+  # free y scales: each panel its own view, the margin of the whole plot (a usual band is not clipped)
+  pf <- ggplot2::autoplot(cq, scale = "model", scales = "free_y")
+  rf <- ggplot2::ggplot_build(pf)$data[[which(vapply(pf$layers, function(l) inherits(l$geom, "GeomRibbon"), TRUE))[1]]]
+  expect_equal(range(rf$ymin[rf$PANEL == "1"]), range(cq$means$conf.low[cq$means$A == "a"]), tolerance = 1e-8)
 })
 
 ## Review of 2026-12-07 (rule 1): the boundary rule on clean fits of unit-dependent links, a user's vcov, a scaled
@@ -567,4 +577,49 @@ test_that("semipred(contr = ): a cell of the separated level has no limits; anot
   expect_true(all(is.finite(ok$pairs$std.error)))
   no <- q(semipred(f, "A:B", "x", contr = c("1:1", "2:2")))
   expect_true(all(is.na(no$pairs$std.error)))
+})
+
+test_that("the coefficients without a finite MLE are those of detectseparation (binomial) or analytic (Poisson)", {
+  skip_on_cran()
+  ref <- utils::read.csv(test_path("ref-separation.csv"), stringsAsFactors = FALSE)   # (dev/separation-reference.R)
+  dat <- utils::read.csv(test_path("ref-separation-data.csv"), stringsAsFactors = TRUE)
+  for (i in seq_len(nrow(ref))) {
+    d <- dat[dat$case == ref$case[i], ]
+    m <- suppressWarnings(stats::glm(stats::as.formula(ref$formula[i]), family = ref$family[i], data = d))
+    D <- pm_fit_health(m)$sep_dir
+    ours <- if (is.null(D)) character(0) else rownames(D)[rowSums(abs(D)) > 1e-8]
+    expect_setequal(ours, strsplit(ref$infinite[i], " ")[[1]])
+  }
+})
+
+test_that("review 2 of 2026-12-07: weights, zero-inflated overall means, pm_slopes", {
+  skip_on_cran()
+  # rows with prior weight 0 carry no data: c's events there do not count
+  ds <- sep_glm()
+  ds$w <- 1
+  i <- which(ds$A == "c")[1:3]
+  ds$ev[i] <- 1
+  ds$w[i] <- 0
+  h <- pm_fit_health(stats::glm(ev ~ A + x, binomial, ds, weights = w))
+  expect_identical(h$sep_label, "A c")
+  # overall means of a zero-inflated fit: a separated cell adds its boundary value 0; a mean over other cells too
+  # keeps its SE (the refit without the level: 2/3 of its mean, the same log-scale SE)
+  set.seed(5)
+  d <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)), B = factor(rep(c("u", "v"), 60)),
+                  g = factor(rep(1:10, 12)))
+  d$y <- stats::rpois(120, c(2, 3, 0)[d$A])
+  m <- q(glmmTMB::glmmTMB(y ~ A + B + (1 | g), ziformula = ~1, family = poisson, data = d))
+  rb <- q(predictmeans(m, "B", mean_type = "overall"))
+  ra <- q(predictmeans(m, "A", mean_type = "overall", adj = "none"))
+  m2 <- q(glmmTMB::glmmTMB(y ~ B + (1 | g), ziformula = ~1, family = poisson, data = d[d$A != "c", ]))
+  r2 <- q(predictmeans(m2, "B", mean_type = "overall"))
+  expect_equal(rb$means$response, r2$means$response * 2/3, tolerance = 0.02)
+  expect_equal(rb$means$std.error, r2$means$std.error, tolerance = 0.02)
+  expect_true(is.na(ra$means$std.error[ra$means$A == "c"]))
+  expect_true(all(is.finite(ra$means$std.error[ra$means$A != "c"])))
+  # pm_slopes(): the slope of the separated level and its pairs have no SE
+  s <- q(pm_slopes(stats::glm(ev ~ A * x, binomial, sep_glm()), "x", "A"))
+  expect_true(is.na(s$slopes$std.error[s$slopes$A == "c"]))
+  expect_true(all(is.finite(s$slopes$std.error[s$slopes$A != "c"])))
+  expect_identical(is.na(s$pairs$std.error), s$pairs$level1 == "c" | s$pairs$level2 == "c")
 })

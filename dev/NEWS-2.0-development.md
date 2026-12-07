@@ -4638,3 +4638,19 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   pairs and matrices; snapshot of 52 reference calls identical except the Poisson rounding change. Tests, vignettes
   (`.Rmd.orig` and their generated `.Rmd`: code lines only, same results), examples, messages and
   `inst/llms-context.md` moved to `adj`; `test-pairwise.R` covers the deprecated forms.
+* 2026-12-07 (Rule 1 review of 3ec0cd2..d9ac8bc, 9 findings, all fixed): separated rows S found from the data by
+  `pm_health_sep_rows()` (`R/fit-health.R`): fixed-step IRLS (`.lm.fit`) of the fixed-effect design on its distinct
+  rows (random projection key), binomial logit or Poisson log (offset log(rows) over equal rows), gam with its penalty
+  (`pm_health_gam_penalty()`), from the fit's coefficients, 6 + 3 steps; S = rows that keep moving (> 1e-6) or reach
+  |eta| = 500; prior weights 0 left out; cox: the rows of levels with no events; failure: NULL (quasi wording).
+  `pm_health_sep_dir(cond, S)`: null(X without S) by the SVD of the R of a QR; `pm_health_sep_label()`: levels, cells,
+  "k of n rows, along a covariate within <factor> <levels>", "every row". Advice names the label; `separated` keeps
+  the k = 0 levels whose rows are all in S (smooth names). zi overall means: NA only when all weight is on separated
+  cells (`pm_zi_overall_est()`; `pm_zi_overall()`/`pm_ziplss_overall()` return Xc, W). `pm_slopes()` applies
+  `pm_separated_rows()` to slopes and pairs and passes its health to the advice. Plot caption: "complete separation"
+  when the result has rows with NA (not NaN) SE and an estimate, else "fitted values at the boundary in this fit".
+  Clipping: `pm_clip_band()` (margin = max(plot-wide range of estimates and data, median band width); per panel with
+  free y scales; log axis for ratios), also in `pm_diff_plot()`; `pm_clip_caption()`. Reference:
+  `dev/separation-reference.R`, `tests/testthat/ref-separation*.csv` (detectseparation 0.4.0, analytic Poisson).
+  Tests (`test-fit-health.R`): the reference cases, weights 0, zi overall = refit without the level (2%), pm_slopes,
+  free-y clipping. The NB `Group * x` test case is complete separation along x (relabelled).

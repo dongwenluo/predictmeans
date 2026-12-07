@@ -215,8 +215,16 @@ pm_fit_health_ <- function(model) {
   few <- ng[!is.na(ng) & ng < lim$min_re_levels]
   kind <- pm_health_kind(fit)
   sparse <- if (!is.null(bnd) && any(bnd$part == "cond")) pm_health_sparse(model, fit, kind)
-  # complete separation: levels with no response of one kind; for semireg fits, the smooths of those levels
-  sep <- if (!is.null(sparse)) sparse[sparse$k == 0, , drop = FALSE]
+  # complete separation: the rows where the fit runs to the boundary (pm_health_sep_rows()); the levels with no
+  # response of one kind among them name it, and for semireg and gam fits the smooths of those levels
+  mf <- if (!is.null(bnd) && any(bnd$part == "cond") && kind %in% c("binomial", "count", "cox"))
+    tryCatch(stats::model.frame(fit), error = function(e) NULL)
+  S <- if (!is.null(mf)) tryCatch(pm_health_sep_rows(fit, cond, kind, mf, sparse), error = function(e) NULL)
+  sep <- if (!is.null(sparse) && !is.null(S)) {
+    sp <- sparse[sparse$k == 0, , drop = FALSE]
+    sp[vapply(seq_len(nrow(sp)), function(i) all(S[as.character(mf[[sp$factor[i]]]) == sp$level[i] &
+                                                     attr(S, "keep")]), logical(1)), , drop = FALSE]
+  }
   sep_sm <- character(0)
   if (inherits(model, "semireg") && NROW(sep)) {
     bl <- names(pm_sr_block_vars(model))
@@ -238,7 +246,8 @@ pm_fit_health_ <- function(model) {
        few_levels = if (length(few)) few, kind = kind,
        pdHess = if (inherits(fit, "glmmTMB")) isTRUE(fit$sdr$pdHess) else NA,
        sparse = sparse, separated = if (NROW(sep)) sep, separated_smooths = sep_sm,
-       sep_dir = if (NROW(sep)) pm_health_sep_dir(model, fit, cond, sep),   # (pm_separated_rows())
+       sep_dir = if (!is.null(S)) pm_health_sep_dir(cond, S),               # (pm_separated_rows())
+       sep_label = if (!is.null(S)) pm_health_sep_label(model, mf, S),
        loglik_na = length(ll) == 1 && is.na(ll))
 }
 
@@ -307,34 +316,169 @@ pm_health_sparse <- function(model, fit, kind = pm_health_kind(fit)) {
   }))
 }
 
-## Complete separation: for each level with no responses of one kind (rows of 'sep'), the directions in the
-## coefficients that change the fit only on that level's rows (the null space of X without those rows): along them
-## the likelihood keeps rising towards the boundary, so every coefficient combination with a component there (the
-## level's mean, its slope, a pair with it) has no finite MLE. One SVD per level on the distinct rows of X. A matrix
-## with orthonormal columns (one or more per level), rows named by coefficient; NULL when there is none.
-pm_health_sep_dir <- function(model, fit, cond, sep) {
+## Complete separation, from the data: the rows where the fit runs to the boundary. Fixed-step IRLS of the fixed-effect
+## design on its distinct rows (binomial: logit, for any link of that family; counts: Poisson log), 25 steps and 25
+## more: at a finite maximum likelihood estimate the linear predictor has converged (moves < 1e-6), on separated rows
+## it keeps moving (about 1 per step), whatever the level, cell or covariate that separates them. Random effects are
+## penalised and offsets finite, so neither changes which rows separate; rows with prior weight 0 carry no data.
+## Agrees with detectseparation's linear program on binomial fits (dev/sim-advice-health.R). Cox fits: the rows of
+## levels with no events. A logical vector over the rows of the model frame, or NULL.
+pm_health_sep_rows <- function(fit, cond, kind, mf, sparse) {
   X <- cond$X
-  mf <- tryCatch(stats::model.frame(fit), error = function(e) NULL)
-  if (is.null(X) || is.null(mf) || nrow(X) != nrow(mf)) return(NULL)
+  if (is.null(X) || nrow(X) != nrow(mf)) return(NULL)
   X <- X[, colnames(X) %in% names(cond$est), drop = FALSE]
   if (!ncol(X)) return(NULL)
-  dirs <- lapply(seq_len(nrow(sep)), function(i) {
-    off <- as.character(mf[[sep$factor[i]]]) != sep$level[i]
-    Xo <- X[off, , drop = FALSE]
-    Xo <- Xo[!duplicated(Xo), , drop = FALSE]
-    sv <- svd(Xo, nu = 0, nv = ncol(X))
-    dv <- c(sv$d, rep(0, ncol(X) - length(sv$d)))
+  w <- mf[["(weights)"]]
+  if (is.null(w)) w <- rep(1, nrow(mf))
+  keep <- is.finite(w) & w > 0
+  if (kind == "cox") {
+    sp <- sparse[sparse$k == 0, , drop = FALSE]
+    if (!NROW(sp)) return(NULL)
+    S <- Reduce(`|`, lapply(seq_len(nrow(sp)), function(i) as.character(mf[[sp$factor[i]]]) == sp$level[i])) & keep
+    return(structure(S, keep = keep))
+  }
+  y <- stats::model.response(mf)
+  if (is.matrix(y)) {
+    s <- as.numeric(y[, 1])
+    n <- s + as.numeric(y[, 2])
+  } else if (kind == "binomial") {
+    y <- as.numeric(y)
+    n <- if (all(y %in% c(0, 1))) rep(1, length(y)) else w
+    s <- y * n
+  } else {
+    s <- as.numeric(y)
+    n <- rep(1, length(s))
+  }
+  keep <- keep & is.finite(s) & n > 0
+  # (distinct rows by a random projection: equal rows give equal values exactly, others differ almost surely)
+  key <- drop(X[keep, , drop = FALSE] %*% stats::runif(ncol(X), 1, 2) * pi)
+  g <- match(key, unique(key))
+  Xd <- X[keep, , drop = FALSE][!duplicated(key), , drop = FALSE]
+  sd <- as.vector(tapply(s[keep], g, sum))
+  nd <- as.vector(tapply(n[keep], g, sum))
+  f <- if (kind == "binomial") stats::binomial() else stats::poisson()
+  yy <- if (kind == "binomial") sd / nd else sd
+  wd <- if (kind == "binomial") nd else rep(1, length(sd))
+  off <- if (kind == "binomial") rep(0, length(sd)) else log(nd)        # (counts summed over equal rows)
+  # (gam: the smooths are penalised, so only their unpenalised part can run to the boundary: the penalty at the
+  # fitted smoothing parameters is added as extra rows; a linear predictor is capped at 500, where it counts as run)
+  Pr <- pm_health_gam_penalty(fit, colnames(Xd))
+  Xa <- rbind(Xd, Pr)
+  irls <- function(eta, k) {
+    for (it in seq_len(k)) {
+      mu <- f$linkinv(eta)
+      me <- f$mu.eta(eta)
+      z <- eta - off + (yy - mu) / me
+      ww <- wd * me^2 / f$variance(mu)
+      bad <- !is.finite(z) | !is.finite(ww)
+      z[bad] <- (eta - off)[bad]
+      ww[bad] <- 0
+      sw <- sqrt(c(ww, rep(1, NROW(Pr))))
+      q <- .lm.fit(Xa * sw, c(z, rep(0, NROW(Pr))) * sw)
+      b <- rep(0, ncol(Xa))
+      r <- seq_len(q$rank)
+      b[q$pivot[r]] <- q$coefficients[r]
+      eta <- pmin(pmax(drop(Xd %*% b) + off, -500), 500)
+    }
+    eta
+  }
+  # (from the fit's own fixed coefficients, where a finite part has (nearly) converged: 6 steps to converge, then 3)
+  b0 <- cond$est[colnames(Xd)]
+  e0 <- if (all(is.finite(b0))) pmin(pmax(drop(Xd %*% b0) + off, -500), 500) else
+    f$linkfun(if (kind == "binomial") (wd * yy + 0.5) / (wd + 1) else yy + 0.1)
+  e1 <- irls(e0, 6)
+  e2 <- irls(e1, 3)
+  mv <- abs(e2 - e1) > 1e-6 | abs(e2) >= 500
+  if (!any(mv)) return(NULL)
+  S <- rep(FALSE, nrow(mf))
+  S[keep] <- mv[g]
+  structure(S, keep = keep)
+}
+
+## The penalty of a gam at its fitted smoothing parameters as rows R with R'R = sum sp_j S_j (columns 'cols'), or NULL
+pm_health_gam_penalty <- function(fit, cols) {
+  if (!inherits(fit, "gam") || !length(fit$smooth)) return(NULL)
+  P <- matrix(0, length(cols), length(cols), dimnames = list(cols, cols))
+  k <- 0
+  for (sm in fit$smooth) {
+    idx <- match(names(stats::coef(fit))[sm$first.para:sm$last.para], cols)
+    for (S in sm$S) {
+      k <- k + 1
+      if (anyNA(idx)) next
+      P[idx, idx] <- P[idx, idx] + fit$sp[k] * S
+    }
+  }
+  e <- eigen(P, symmetric = TRUE)
+  keep <- e$values > 1e-10 * max(e$values, 1e-300)
+  if (!any(keep)) return(NULL)
+  R <- sqrt(e$values[keep]) * t(e$vectors[, keep, drop = FALSE])
+  colnames(R) <- cols
+  R
+}
+
+## The directions in which the fit runs to the boundary: the null space of X without the separated rows S (one SVD of
+## the R of a QR of the distinct rows: same right singular vectors). Along them the likelihood keeps rising, so every
+## combination with a component there (a separated level's mean, its slope, a pair with it) has no finite MLE; every
+## combination in the row space of the other rows has the finite MLE of the fit to those rows (Clarkson and Jennrich
+## 1991). A matrix with orthonormal columns, rows named by coefficient; NULL when there is none.
+pm_health_sep_dir <- function(cond, S) {
+  X <- cond$X[, colnames(cond$X) %in% names(cond$est), drop = FALSE]
+  keep <- attr(S, "keep")
+  if (is.null(keep)) keep <- rep(TRUE, length(S))
+  Xo <- X[keep & !S, , drop = FALSE]
+  Xo <- Xo[!duplicated(Xo), , drop = FALSE]
+  p <- ncol(X)
+  D <- if (!nrow(Xo)) diag(p) else {
+    q <- qr(Xo)
+    sv <- svd(qr.R(q)[, order(q$pivot), drop = FALSE], nu = 0, nv = p)
+    dv <- c(sv$d, rep(0, p - length(sv$d)))
     sv$v[, dv <= 1e-8 * max(dv, 1), drop = FALSE]
-  })
-  D <- do.call(cbind, dirs)
+  }
   if (!NCOL(D)) return(NULL)
-  rownames(D) <- colnames(X)
-  colnames(D) <- rep(paste(sep$factor, sep$level), vapply(dirs, NCOL, 1L))
+  dimnames(D) <- list(colnames(X), rep("separation", ncol(D)))
   D
 }
 
-## The rows of a result (means, curve points, slopes, pairs, contrasts) that use a completely separated level: their
-## component along its directions (pm_health_sep_dir()) is not 0. A mean or slope of that level, or a mean averaged
+## What separates, in words: levels of a model factor all of whose rows are separated, then cells of the factors,
+## then the rows left ("k of n rows: along a covariate").
+pm_health_sep_label <- function(model, mf, S) {
+  keep <- attr(S, "keep")
+  if (is.null(keep)) keep <- rep(TRUE, length(S))
+  if (all(S[keep])) return("every row (the response is split by the covariates)")
+  facs <- intersect(pm_fixed_factors(model, mf), names(mf))
+  lab <- character(0)
+  cov <- rep(FALSE, length(S))
+  for (f in facs) {
+    g <- as.character(mf[[f]])
+    for (l in unique(g[S])) {
+      r <- g == l & keep
+      if (all(S[r])) {
+        lab <- c(lab, paste(f, l))
+        cov <- cov | r
+      }
+    }
+  }
+  if (any(S & !cov) && length(facs) > 1) {
+    g <- do.call(paste, c(lapply(mf[facs], as.character), sep = ":"))
+    for (l in unique(g[S & !cov])) {
+      r <- g == l & keep
+      if (all(S[r])) {
+        lab <- c(lab, paste(paste(facs, collapse = ":"), l))
+        cov <- cov | r
+      }
+    }
+  }
+  left <- S & !cov
+  if (any(left)) {
+    within <- if (length(facs)) paste0(" within ", facs[1], " ", paste(unique(as.character(mf[[facs[1]]][left])),
+                                                                        collapse = ", "))
+    lab <- c(lab, paste0(sum(left), " of ", sum(keep), " rows, along a covariate", within))
+  }
+  lab
+}
+
+## The rows of a result (means, curve points, slopes, pairs, contrasts) that use the separated rows: their component
+## along the directions of pm_health_sep_dir() is not 0. A mean or slope of that level, or a mean averaged
 ## over it, is affected; c:u - c:v within the level (the B effect, in A + B) and 25 (a - b) are not. The front ends set their SEs, limits and tests to NA
 ## and keep the estimates: the MLE is at infinity, so no Wald value is valid there. A data rule: no SE threshold, the
 ## same rows whatever covariance is used. 'L' with columns named by coefficient (columns not among them count 0).

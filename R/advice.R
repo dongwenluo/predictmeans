@@ -111,7 +111,7 @@ pm_advice_get <- function(x) {
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
 #'   \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
-#'   \code{param_at_boundary} \tab every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) \tab fitted values on a log, logit, probit or cloglog link at the boundary: a fitted cell with a link-scale SE over 10, or a coefficient over 10 with a degenerate SE (complete or quasi-separation in glm, glmer, glmmTMB, polr, clm, Cox, betareg, multinom, vglm, gam and semireg fits); names the factor levels with fewer than 5 responses of one kind, a sparse reference level, and the smooths of separated levels. Complete separation (a level with none of one kind: no maximum likelihood estimate): the means, curve points, slopes, pairs and contrasts that use that level get NA SEs, limits and p-values (estimates kept). Quasi-separation: the Wald numbers are kept (large SEs are the uncertainty) with this caution \cr
+#'   \code{param_at_boundary} \tab every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) \tab fitted values on a log, logit, probit or cloglog link at the boundary: a fitted cell with a link-scale SE over 10, or a coefficient over 10 with a degenerate SE (complete or quasi-separation in glm, glmer, glmmTMB, polr, clm, Cox, betareg, multinom, vglm, gam and semireg fits); names the factor levels with fewer than 5 responses of one kind, a sparse reference level, and the smooths of separated levels. Complete separation (no maximum likelihood estimate: the rows whose linear predictor keeps moving when the fit is iterated further, a level, an interaction cell or along a covariate; agrees with detectseparation): the means, curve points, slopes, pairs and contrasts that use those rows get NA SEs, limits and p-values (estimates kept; overall means of zero-inflated fits over other cells too keep theirs). Quasi-separation: the Wald numbers are kept (large SEs are the uncertainty) with this caution \cr
 #'   \code{component_at_boundary} \tab every front end of a fit \tab a zero-inflation part or a negative binomial size at its bound (a row of its own; a caution when the fit failed, else a note): refit without it and compare \cr
 #'   \code{loglik_na} \tab every front end of a fit \tab the fit's logLik, AIC and BIC are NA: no comparison by AIC or likelihood-ratio test with it \cr
 #'   \code{vcov_not_usable} \tab every front end of a fit \tab the covariance used has no finite SE for some estimated coefficients \cr
@@ -467,7 +467,7 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
     lab <- paste0(cond$term, " ", fmt(cond$estimate), " (SE ", ifelse(is.finite(cond$se), fmt(cond$se), "NaN"), ")")
     sp <- h$sparse
     kind <- if (is.null(h$kind)) "other" else h$kind
-    complete <- NROW(h$separated) > 0
+    complete <- !is.null(h$sep_dir)          # (rows where the fit runs to the boundary: pm_health_sep_rows())
     # (class probabilities of ordinal and multinomial fits keep their SEs: pm_separated_rows() is not applied to them)
     fit0 <- if (!is.null(model)) tryCatch(pm_fit(model), error = function(e) model)
     catfit <- kind == "ordinal" || inherits(fit0, c("multinom", "vglm"))
@@ -475,8 +475,9 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
     cause <- switch(kind,
                     ordinal = "a level with all its responses in the lowest or highest classes",
                     cox = "a level with no events: monotone likelihood",
-                    binomial = "a level or cell with no events or only events",
-                    count = if (complete) "a level with no non-zero responses" else
+                    binomial = if (complete) "a level, cell or covariate range with no events or only events" else
+                      "a level or cell with few events or few non-events",
+                    count = if (complete) "a level or cell with no non-zero responses" else
                       "a level or cell with almost no non-zero responses",
                     "a level or cell whose fitted mean is pushed to the edge of its range")
     remedy <- switch(kind,
@@ -491,7 +492,7 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
       paste(utils::head(lab, 4), collapse = ", "), if (length(lab) > 4) ", ...", ". ",
       if (catfit) paste0("Their Wald SEs are meaningless: the SEs and p-values of the class probabilities and pairs ",
                          "that use them are not set to NA; read them as not estimable.") else
-      if (na_rows) paste0("No maximum likelihood estimate exists for ", paste(unique(colnames(h$sep_dir)),
+      if (na_rows) paste0("No maximum likelihood estimate exists for ", paste(utils::head(h$sep_label, 4),
                                                                            collapse = ", "),
                           " (the fit runs to infinity): the means, curve points, slopes, pairs and contrasts that use ",
                           "it get NA SEs, limits and p-values (estimates kept; on the response scale the estimate is ",
@@ -631,10 +632,13 @@ pm_advice_plot_caption <- function(x) {
   a <- pm_advice_get(x)
   a <- a[a$level == "caution" & a$id %in% c("param_at_boundary", "vcov_not_usable"), , drop = FALSE]
   if (!nrow(a)) return(NULL)
-  # (complete separation, read from the advice text: no limits there; else wide limits and unreliable Wald p-values)
-  sep <- any(grepl("No maximum likelihood estimate exists", a$text, fixed = TRUE))
+  # (what the plot shows: rows of this result without limits because of separation (NA, not the NaN of an unusable
+  # covariance, with an estimate); else wide limits and unreliable Wald p-values)
+  nolim <- function(t) is.data.frame(t) && !is.null(t$std.error) && !is.null(t$estimate) &&
+    any(is.na(t$std.error) & !is.nan(t$std.error) & is.finite(t$estimate))
+  sep <- any(vapply(list(x$means, x$pairs, x$slopes), nolim, logical(1)))
   txt <- c(param_at_boundary = if (sep) "complete separation: no limits where no maximum likelihood estimate exists"
-           else "fitted values near the boundary: wide limits, Wald p-values unreliable",
+           else "fitted values at the boundary in this fit: limits may be wide, Wald p-values unreliable",
            vcov_not_usable = "the covariance is not usable")
   paste0("Caution: ", paste(txt[a$id], collapse = "; "), " (advice())")
 }
@@ -1243,7 +1247,7 @@ pm_covariatemeans_advice <- function(x, model, curve_df = NULL, health = TRUE) {
 
 ## pm_slopes(): slopes that are the same by the model's form, the point
 ## where slopes are compared, the scale, and the common rules.
-pm_slopes_advice <- function(x, model) {
+pm_slopes_advice <- function(x, model, health = TRUE) {
   s <- x$settings
   rows <- list()
   vars <- strsplit(s$modelterm, ":")[[1]]
@@ -1286,7 +1290,8 @@ pm_slopes_advice <- function(x, model) {
   }
   pairs <- x$pairs
   rows <- c(rows, pm_advice_common(model, x$slopes$df, if (is.data.frame(pairs)) nrow(pairs) else 0, s$adjust,
-                                   "pairs of slopes", s$df_cases, vcov = s$vcov))
+                                   "pairs of slopes", s$df_cases, vcov = s$vcov,
+                                   health = if (is.null(health)) FALSE else health))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }

@@ -352,7 +352,7 @@ when no \code{adj} is given; \code{FALSE} hides the p-value matrices and letters
  (letters, when pairwise comparisons are made), \code{n} (number of observations) and \code{estimable}. Values are
  not rounded. Also returned by \code{tidy()} and \code{as.data.frame()}.}
  \item{pairs}{A data frame with one row per pairwise comparison (\code{NULL} with one mean, or with more than
- 100 means when no comparison was asked for; see \code{pairwise}): \code{level1}, \code{level2}, \code{by} (the
+ 100 means when no comparison was asked for; see \code{adj}): \code{level1}, \code{level2}, \code{by} (the
  level of \code{atvar}, when given; \code{NA} for pairs across levels), \code{estimate} (mean of \code{level1}
  minus mean of \code{level2}), \code{std.error}, \code{df}, \code{statistic} (t), \code{p.value}, \code{p.adj}
  (adjusted by \code{adj}, within each level of \code{atvar} when given), \code{p.equiv} (with

@@ -679,6 +679,9 @@ pm_diff_plot <- function(res, covariate, levs, modelterm, level, band, contr_sca
     diff = data.frame(y = out$diff, lo = out$LL, hi = out$UL),
     data.frame(y = out[[what]], lo = out[[paste0(what, ".LL")]], hi = out[[paste0(what, ".UL")]]))
   pd$x <- out$xvar
+  cl <- pm_clip_band(pd, ref = if (length(ratio) && what != "response") 1 else 0,
+                     log = length(ratio) > 0 && what != "response", y = "y", lo = "lo", hi = "hi")
+  pd <- cl$pd
   pair <- paste0(levs[1], if (what %in% c("ratio", "odds.ratio")) " / " else " - ", levs[2])
   ylab <- switch(what, response = paste0("Difference (", pair, "), response scale"),
                  diff = paste0("Difference (", pair, ")", if (res$back) ", model scale" else ""),
@@ -716,5 +719,5 @@ pm_diff_plot <- function(res, covariate, levs, modelterm, level, band, contr_sca
   # marks under the curve where the band leaves out the reference (on the
   # model scale for response-scale plots)
   plt <- plt + pm_sig_bars(res$significant, pd$x, style)
-  plt
+  structure(plt, pm_clipped = cl$clipped)
 }

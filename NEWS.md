@@ -21,14 +21,17 @@
   `vcov_engine_nan` when glmmTMB's own SEs are NaN (variances at 0, parameters at the boundary) while the
   covariance predictmeans uses is finite (reliable only for coefficients not at the boundary).
 
-* Complete separation (a factor level with no responses of one kind: no maximum likelihood estimate, the Wald SEs
-  and p-values are artefacts): the means, curve points, slopes, pairs and contrasts that use that level now have NA
-  SEs, limits and p-values in `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `semipred()` and semireg
-  means; the estimates are kept, letters leave them out, and the test of two curves is not given. The rows are found
-  from the data (they change along the direction in which the fit runs to infinity), not from the size of an SE:
-  an effect within the level (A + B: B within the separated level of A) keeps its test. Large but finite SEs
-  (quasi-separation, few data, extrapolated ends) keep their Wald numbers and bands, with the caution; a band too
-  wide for the view is clipped, with "Bands clipped at the edge of the view" in the caption.
+* Complete separation (no maximum likelihood estimate: the Wald SEs and p-values are artefacts): the means, curve
+  points, slopes, pairs and contrasts that use the separated rows now have NA SEs, limits and p-values in
+  `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `semipred()` and semireg means; the
+  estimates are kept, letters leave them out, and the test of two curves is not given. The separated rows are found
+  from the data (the rows whose linear predictor keeps moving when the fit is iterated further: a level, an
+  interaction cell, or along a covariate; prior weights of 0 left out), not from the size of an SE, and agree with
+  detectseparation on binomial fits; an effect within a separated level (A + B: B within it) keeps its test.
+  Zero-inflated overall means over separated and other cells keep their SEs (the separated cells add their boundary
+  value 0). Large but finite SEs (quasi-separation, few data, extrapolated ends) keep their Wald numbers and bands,
+  with the caution; a band much wider than the rest is clipped at the edge of the view (each panel with free y
+  scales, and in difference plots), with "Bands clipped at the edge of the view" in the caption.
   `semipred(contr = )` gives NA rows for a separated level instead of stopping. Every other row is unchanged.
   Clean fits are not affected. The
   smooths of separated levels are also named for mgcv `gam(s(x, by = g))` fits. `semireg()` fits no longer say "The fit is still valid" when a smooth is reduced to a straight line, and

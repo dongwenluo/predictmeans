@@ -34,7 +34,7 @@ SBMDfem$idnum <- factor(SBMDfem$idnum)
 fit <- semireg(spnbmd ~ s(age, bs = "os", k = 15) + ethnicity + (1 | idnum), data = SBMDfem)
 anova(fit)       # ethnicity: F test with Kenward-Roger df; the smooth: likelihood ratio test
 # the ethnic groups at age 15, compared in pairs
-predictmeans(fit, "ethnicity", covariate = c(age = 15), pairwise = TRUE, adj = "tukey")$pairs
+predictmeans(fit, "ethnicity", covariate = c(age = 15), adj = "tukey")$pairs
 # growth of bone density: where is the curve rising?
 attr(semipred(fit, "age", "age", deriv = 1)$pred_df, "significant")
 }

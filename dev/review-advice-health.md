@@ -54,9 +54,20 @@ the optimizer. Now:
 - large finite SEs keep their Wald numbers and bands with the caution (Hauck-Donner; compare by a likelihood-ratio
   test of refits); a band too wide for the view is clipped by `coord_cartesian()` and the caption says so.
 - `semipred(contr = )` no longer stops: a difference with the separated level is an NA row.
-Outside reference: detectseparation's linear-programming check names the same infinite coefficients on binomial
-glm fits. Open: a zero cell only inside an interaction (each level has responses of both kinds) is not found by
-the level rule; it stays quasi (Wald numbers with the caution).
+Rule 1 review of this round (9 findings): the level rule missed separation in an interaction cell or along a
+covariate (labelled quasi, Wald kept) and took the whole null space as infinite where a level could not be pushed one
+way (B + A:x); prior weights were ignored; zi overall means over separated and other cells lost their SEs; pm_slopes
+did not apply the rule; the plot caption read the advice text; clipping missed free y scales and difference plots;
+the outside reference was only claimed; the SVD was slow on large X. Fixed by finding the separated rows S from the
+data: fixed-step IRLS of the fixed-effect design (binomial: logit; counts: Poisson log with log(rows) as offset over
+equal rows; gam: with its penalty at the fitted smoothing parameters), from the fit's own coefficients, 6 steps then
+3: a finite MLE has converged, separated rows keep moving (by about 1 per step) or reach the cap of 500. Then
+D = null(X without S) (Clarkson and Jennrich 1991: combinations in the row space of the other rows have the finite
+MLE of the fit to them; others none). Reference: `dev/separation-reference.R` (detectseparation 0.4.0 on 9 binomial
+cases, the analytic answer on 3 Poisson cases), frozen in `tests/testthat/ref-separation*.csv`; all agree. Time:
+n = 2e5, p = 62: 18 s against 25 s for the glm fit itself (only fits with a boundary finding). One case of the old
+tests was relabelled: NB `Group * x` with Ewe_R's only non-zero count at its largest x is complete separation along
+x (glm's coefficients keep moving), not quasi.
 
 ## Questions for an outside check
 1. Check: for a log-link count model in which one factor level has a single non-zero count, does the maximum
@@ -79,5 +90,8 @@ the level rule; it stays quasi (Wald numbers with the caution).
 9. Check: is the Wald test of a coefficient whose MLE is at infinity (complete separation) invalid whatever its
    numbers, while for a finite but large estimate (quasi-separation) the Wald interval is valid but the test loses
    power (Hauck-Donner)?
-10. Check: with complete separation in level l of a factor, are the linear combinations L b that stay finite exactly
-   those with L d = 0 for every d in the null space of the design rows outside level l?
+10. Check: with S the largest set of rows that a direction d (X d >= 0 on events, <= 0 on non-events, strict on S)
+   can separate, are the combinations L b with a finite maximum likelihood estimate exactly those in the row space
+   of the design rows outside S?
+11. Check: is a row in S exactly when its linear predictor keeps changing under further Newton-Raphson iterations
+   from the fitted estimates, while every other row's converges?

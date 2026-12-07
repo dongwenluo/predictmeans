@@ -27,5 +27,5 @@ intervals during a twelve hour period following initial preservation.
 \examples{
 data(ATP)
 fm <- lmer(ATP ~ A*B*time + (1|heart), data = ATP)
-predictmeans(fm, "A:B", pairwise = TRUE)$means
+predictmeans(fm, "A:B", adj = "none")$means
 }
