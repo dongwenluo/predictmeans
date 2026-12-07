@@ -1,7 +1,8 @@
 ## Outside reference for the separation rule (pm_health_sep_rows(), R/fit-health.R): which coefficients have no
 ## finite maximum likelihood estimate, by detectseparation's linear program (Kosmidis and Schumacher; binomial
 ## fits) and by the analytic rule for Poisson log-linear fits with a zero cell (detectseparation does not cover
-## them: the coefficient of an all-zero level or cell goes to -Inf). Writes the data and the reference to
+## them: the coefficient of an all-zero level or cell goes to -Inf), with the sign of each infinite coefficient (the
+## sign of detectseparation's direction: a check of pm_separated_limit() where the limit is determined). Writes the data and the reference to
 ## tests/testthat/ref-separation-*.csv, read by test-fit-health.R. Run: Rscript dev/separation-reference.R
 ## (needs detectseparation; simulated data only).
 library(detectseparation)
@@ -30,13 +31,16 @@ ref <- do.call(rbind, lapply(names(cases), function(k) {
   if (cs$fam == "binomial") {
     ds <- glm(as.formula(cs$form), binomial, d, method = "detect_infinite_estimates")
     inf <- names(coef(ds))[is.infinite(coef(ds))]
+    sgn <- ifelse(coef(ds)[inf] > 0, "+", "-")
     src <- paste("detectseparation", packageVersion("detectseparation"))
   } else {
-    # (analytic: the all-zero level or cell; its coefficient alone, under treatment coding)
+    # (analytic: the all-zero level or cell; its coefficient alone, under treatment coding, to -Inf)
     inf <- switch(k, pois_level_c = "Ac", pois_cell_AxB = "Ab:Bv", character(0))
+    sgn <- rep("-", length(inf))
     src <- "analytic"
   }
-  data.frame(case = k, formula = cs$form, family = cs$fam, infinite = paste(inf, collapse = " "), source = src)
+  data.frame(case = k, formula = cs$form, family = cs$fam, infinite = paste(inf, collapse = " "),
+             sign = paste(sgn, collapse = " "), source = src)
 }))
 print(ref)
 write.csv(dat, "tests/testthat/ref-separation-data.csv", row.names = FALSE)

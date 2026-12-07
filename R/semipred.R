@@ -486,6 +486,7 @@ pm_sp_curves <- function(opt, ds, deriv, unconditional, bias_adjust, sigma) {
     crit <- stats::qnorm(1 - level/2)
   }
   y_hat <- as.numeric(D_mx%*%ds$beta_u)
+  y_hat <- pm_separated_apply(D_mx, opt$health, y_hat, stderr)$est   # (separated points: their limit)
   eta_hat <- y_hat                                 # the model scale, for the stable tables
   # (overall means of a zero-inflated fit: TMB's joint inverse, always available)
   unc <- if (opt$mean_type == "overall") isTRUE(ds$des$unc[["requested"]]) else isTRUE(ds$des$unc[["used"]])
@@ -513,7 +514,7 @@ pm_sp_curves <- function(opt, ds, deriv, unconditional, bias_adjust, sigma) {
       # h'(eta)^2 / V(mu), which is |h'(eta)| only for canonical links.)
       stderr_mu <- abs(fam$mu.eta(y_hat))*stderr
       lim <- cbind(fam$linkinv(LL), fam$linkinv(UL))
-      y_hat <- fam$linkinv(y_hat)
+      y_hat <- pm_limit_fix(y_hat, fam$linkinv(y_hat))
       LL <- pmin(lim[, 1], lim[, 2])
       UL <- pmax(lim[, 1], lim[, 2])
       pred_df$SE <- stderr                         # the link scale (the limits are h(eta -+ crit SE))

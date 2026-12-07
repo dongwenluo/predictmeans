@@ -336,7 +336,8 @@ test_that("complete separation in a semireg_tmb fit with a zero-inflation part: 
   expect_identical("loglik_na" %in% a$id, ll_na)
   # (a difference with the separated level: estimates, no limits and no test; others as usual)
   se <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Ewe_R")))
-  expect_true(all(is.na(se$pairs$std.error)) && all(is.finite(se$pairs$estimate)))
+  expect_true(all(is.na(se$pairs$std.error)) && !all(is.na(se$pairs$estimate)))
+  expect_true(all(se$pairs$estimate[!is.na(se$pairs$estimate)] == Inf))     # (Lamb_R - Ewe_R, Ewe_R at -Inf)
   expect_null(se$settings$test)
   s <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Lamb_S")))
   expect_true(all(is.finite(s$pairs$std.error)))
@@ -378,12 +379,13 @@ test_that("predictmeans and contrastmeans: NA SEs and tests for a separated leve
   m <- stats::glm(ev ~ A + x, binomial, ds)
   r <- q(predictmeans(m, "A", adj = "none"))
   mc <- r$means[r$means$A == "c", ]
-  expect_true(is.finite(mc$estimate) && mc$estimate < -10)
+  expect_identical(mc$estimate, -Inf)                    # (its limit: no events)
+  expect_identical(mc$response, 0)
   expect_true(is.na(mc$std.error) && is.na(mc$conf.low) && is.na(mc$response.conf.high))
   expect_true(is.na(r$mean_table$Table$LetterGrp[3]))
   expect_true(is.na(r[["Standard Error of Means"]][["c"]]))
   pc <- r$pairs[r$pairs$level2 == "c" | r$pairs$level1 == "c", ]
-  expect_true(all(is.finite(pc$estimate)) && all(is.na(pc$std.error)) && all(is.na(pc$p.value)))
+  expect_true(all(pc$estimate == Inf) && all(is.na(pc$std.error)) && all(is.na(pc$p.value)))
   # (a - b: glm's own Wald test, A = a the reference level)
   ab <- r$pairs[r$pairs$level1 == "a" & r$pairs$level2 == "b", ]
   cf <- summary(m)$coefficients
@@ -405,7 +407,10 @@ test_that("covariatemeans: curve points and differences at the boundary have NA 
   expect_true(all(is.na(cm$means$std.error[cm$means$A == "c"])))
   expect_true(all(is.finite(cm$means$std.error[cm$means$A != "c"])))
   d1 <- q(covariatemeans(m, "A", "x", contr = c(1, 3)))
-  expect_true(all(is.na(d1$pairs$std.error)) && all(is.finite(d1$pairs$estimate)))
+  # (a - c: +Inf over the range of c's data; beyond it the sign is not determined (the slope of c has none): NA)
+  xc <- range(ds$x[ds$A == "c"])
+  inr <- d1$pairs$x >= xc[1] & d1$pairs$x <= xc[2]
+  expect_true(all(is.na(d1$pairs$std.error)) && all(d1$pairs$estimate[inr] == Inf) && all(is.na(d1$pairs$estimate[!inr])))
   expect_null(d1$settings$test)
   d2 <- q(covariatemeans(m, "A", "x", contr = c(1, 2)))
   expect_true(all(is.finite(d2$pairs$std.error)))
@@ -579,16 +584,25 @@ test_that("semipred(contr = ): a cell of the separated level has no limits; anot
   expect_true(all(is.na(no$pairs$std.error)))
 })
 
-test_that("the coefficients without a finite MLE are those of detectseparation (binomial) or analytic (Poisson)", {
+test_that("the coefficients without a finite MLE, and their signs, are those of detectseparation or analytic", {
   skip_on_cran()
   ref <- utils::read.csv(test_path("ref-separation.csv"), stringsAsFactors = FALSE)   # (dev/separation-reference.R)
   dat <- utils::read.csv(test_path("ref-separation-data.csv"), stringsAsFactors = TRUE)
   for (i in seq_len(nrow(ref))) {
     d <- dat[dat$case == ref$case[i], ]
     m <- suppressWarnings(stats::glm(stats::as.formula(ref$formula[i]), family = ref$family[i], data = d))
-    D <- pm_fit_health(m)$sep_dir
+    h <- pm_fit_health(m)
+    D <- h$sep_dir
     ours <- if (is.null(D)) character(0) else rownames(D)[rowSums(abs(D)) > 1e-8]
-    expect_setequal(ours, strsplit(ref$infinite[i], " ")[[1]])
+    inf <- strsplit(ref$infinite[i], " ")[[1]]
+    expect_setequal(ours, inf)
+    # the limit where it is determined has detectseparation's sign (NA: it depends on the direction the fit takes)
+    I <- diag(length(stats::coef(m)))
+    colnames(I) <- names(stats::coef(m))
+    lim <- stats::setNames(pm_separated_limit(I, h), names(stats::coef(m)))[inf]
+    sg <- stats::setNames(strsplit(ref$sign[i], " ")[[1]], inf)
+    det <- !is.na(lim)
+    expect_identical(as.character(ifelse(lim[det] > 0, "+", "-")), unname(sg[det]))
   }
 })
 
@@ -680,4 +694,66 @@ test_that("review 3 of 2026-12-07: separation found from the fixed-effect fit fo
   s1 <- .Random.seed
   invisible(q(pm_fit_health(m1)))
   expect_identical(s1, .Random.seed)
+})
+
+test_that("complete separation: estimates are their limits (-Inf, +Inf, 0 or 1), NA where the sign is not determined", {
+  skip_on_cran()
+  set.seed(2)
+  d <- data.frame(A = factor(rep(c("a", "b", "c", "d"), each = 30)), B = factor(rep(c("u", "v"), 60)),
+                  x = stats::rnorm(120))
+  d$ev <- stats::rbinom(120, 1, c(0.3, 0.5, 0, 1)[d$A])
+  m <- q(stats::glm(ev ~ A + B + x, binomial, d))
+  r <- q(predictmeans(m, "A", adj = "none"))
+  expect_identical(r$means$estimate[3:4], c(-Inf, Inf))
+  expect_identical(r$means$response[3:4], c(0, 1))                          # (exact, not glm's eps)
+  pr <- function(res, l1, l2) res$pairs$estimate[res$pairs$level1 == l1 & res$pairs$level2 == l2]
+  expect_identical(c(pr(r, "a", "c"), pr(r, "a", "d"), pr(r, "c", "d")), c(Inf, -Inf, -Inf))
+  ab <- pr(r, "a", "b")
+  expect_equal(abs(ab), abs(stats::coef(m)[["Ab"]]), tolerance = 1e-6)
+  # B within A (A + B): finite and tested; B averaged over A on the link scale runs with c and d: no sign
+  rb <- q(predictmeans(m, "A:B", adj = "none"))
+  expect_true(all(is.finite(rb$pairs$std.error[rb$pairs$level1 == "c:u" & rb$pairs$level2 == "c:v"])))
+  expect_true(all(is.na(q(predictmeans(m, "B"))$means$estimate)))
+  # two levels with no events: each -Inf, their difference has no limit of one sign
+  d$ev[d$A == "d"] <- 0
+  r2 <- q(predictmeans(q(stats::glm(ev ~ A + x, binomial, d)), "A", adj = "none"))
+  expect_identical(r2$means$estimate[3:4], c(-Inf, -Inf))
+  expect_true(is.na(pr(r2, "c", "d")))
+  # B averaged over A when only c is separated: -Inf on the link scale, 0 on the response scale
+  d$ev[d$A == "d"] <- stats::rbinom(30, 1, 0.5)
+  rb2 <- q(predictmeans(q(stats::glm(ev ~ A + B, binomial, d[d$A != "d", ])), "B"))
+  expect_identical(rb2$means$estimate, c(-Inf, -Inf))
+  # the slope of a level with no events: no limit of one sign (NA)
+  s <- q(pm_slopes(q(stats::glm(ev ~ A * x, binomial, d)), "x", "A"))
+  expect_true(is.na(s$slopes$estimate[s$slopes$A == "c"]))
+  # Poisson: a level of zeros has mean 0 and ratios 0 or Inf
+  set.seed(3)
+  dp <- data.frame(A = factor(rep(c("a", "b", "c"), each = 20)))
+  dp$y <- stats::rpois(60, 3)
+  dp$y[dp$A == "c"] <- 0
+  rp <- q(predictmeans(q(stats::glm(y ~ A, poisson, dp)), "A", adj = "none"))
+  expect_identical(rp$means$response[3], 0)
+  expect_identical(rp$pairs$ratio[rp$pairs$level2 == "c"], c(Inf, Inf))
+  # Cox: the reference level with no events runs to -Inf, the pairs with it too
+  set.seed(4)
+  dc <- data.frame(A = factor(rep(c("a", "b", "c"), each = 30)), time = stats::rexp(90))
+  dc$status <- stats::rbinom(90, 1, 0.7)
+  dc$status[dc$A == "a"] <- 0
+  rc <- q(predictmeans(q(survival::coxph(survival::Surv(time, status) ~ A, data = dc)), "A", adj = "none"))
+  expect_identical(rc$pairs$estimate[rc$pairs$level1 == "a"], c(-Inf, -Inf))
+  expect_true(is.finite(rc$pairs$std.error[rc$pairs$level1 == "b"]))
+  # zero-inflated overall mean of a level of zeros: 0
+  set.seed(5)
+  dz <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)), g = factor(rep(1:10, 12)))
+  dz$y <- stats::rpois(120, c(2, 3, 0)[dz$A])
+  rz <- q(predictmeans(q(glmmTMB::glmmTMB(y ~ A + (1 | g), ziformula = ~1, family = poisson, data = dz)), "A",
+                       mean_type = "overall"))
+  expect_identical(rz$means$response[3], 0)
+  # plots: the limits as open triangles at the edge, no warnings; the caption says so
+  for (p in list(ggplot2::autoplot(r), ggplot2::autoplot(r, type = "pairs"), ggplot2::autoplot(rp, type = "pairs"))) {
+    expect_no_warning(b <- ggplot2::ggplot_build(p))
+    expect_match(p$labels$caption, "triangles at the edge")
+  }
+  sh <- ggplot2::ggplot_build(ggplot2::autoplot(r))$data
+  expect_true(any(vapply(sh, function(l) any(l$shape %in% c(2, 6)), logical(1))))
 })

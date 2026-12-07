@@ -67,11 +67,8 @@ pm_tidy_parts <- function(e) {
   }
 
   back <- function(x) {
-    if (identical(trans, stats::make.link("log")$linkinv) || identical(trans, exp)) {
-      exp(x)
-    } else {
-      as.numeric(trans(x))
-    }
+    y <- if (identical(trans, stats::make.link("log")$linkinv) || identical(trans, exp)) exp(x) else as.numeric(trans(x))
+    pm_limit_fix(x, y)                      # (a separated mean at -Inf/+Inf: exactly 0 or 1, R/fit-health.R)
   }
   resp <- if (is.function(trans)) back(est) else est
   if (!isTRUE(all.equal(resp, est))) {
@@ -116,7 +113,7 @@ pm_tidy_parts <- function(e) {
         means$response.conf.low <- ra$mu - crit*ra$se
         means$response.conf.high <- ra$mu + crit*ra$se
       } else {
-        means$response <- hb(est, v_)
+        means$response <- pm_limit_fix(est, hb(est, v_), back)
         means$response.std.error <- abs(db(est, v_))*se
         lo <- hb(means$conf.low, v_)
         hi <- hb(means$conf.high, v_)

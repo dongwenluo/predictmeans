@@ -230,9 +230,11 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   ses <- sqrt(diag(vcov.contr))
   cm[cr$na] <- NA                 # no cells in common
   ses[cr$na] <- NA
-  # contrasts that use a completely separated level: estimate kept, SE and test NA (R/fit-health.R)
+  # contrasts that use completely separated rows: the estimate is its limit, no SE or test (R/fit-health.R)
   health <- pm_fit_health(model)
-  ses[pm_separated_rows(rK, health)] <- NA
+  sa <- pm_separated_apply(rK, health, cm, ses)
+  cm <- sa$est
+  ses <- sa$se
   t.v <- cm/ses
   nr <- nrow(rK)
   dv <- t(1/ses)

@@ -110,9 +110,11 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   se <- sqrt(rowSums((L %*% V) * L))
   dfs <- df_of(L)
   est[!est_ok] <- se[!est_ok] <- NA
-  # slopes of separated rows have no finite MLE: no SE, limits or test (pm_separated_rows(), R/fit-health.R)
+  # slopes of separated rows have no finite MLE: the estimate is its limit, no SE, limits or test (R/fit-health.R)
   health <- pm_fit_health(model)
-  se[pm_separated_rows(L, health)] <- NA
+  sa <- pm_separated_apply(L, health, est, se)
+  est <- sa$est
+  se <- sa$se
   crit <- stats::qt(1 - level/2, dfs)
   # the layout of predictmeans(): estimate, std.error, df, statistic, p.value, limits
   slopes <- cbind(lab, estimate = est, std.error = se, df = dfs, statistic = est/se,
@@ -129,7 +131,9 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
     pe <- drop(rL %*% mp$coef)
     pV <- rL %*% V %*% t(rL)
     pse <- sqrt(diag(pV))
-    pse[pm_separated_rows(rL, health)] <- NA
+    sa <- pm_separated_apply(rL, health, pe, pse)
+    pe <- sa$est
+    pse <- sa$se
     pdf <- df_of(rL)
     if (!is.null(np)) {
       pok <- pm_estimable_rows(structure(pm_pair_matrix(n) %*% np, scale = attr(np, "scale")),

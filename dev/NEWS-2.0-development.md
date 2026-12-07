@@ -4673,3 +4673,19 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   random effects, ZIP with 95% extra zeros, offsets (term and argument), factor response, gam `id = 1`, Cox
   reference level, the random-number state; zi overall means = refit of `y ~ A + B` without the level (1e-5); the
   `skip_if()` on a missed separation removed. Reviewer's cases (e1-e16) all right; snapshot unchanged.
+* 2026-12-07 (maintainer: separated rows show their limit): the estimate of a row that uses separated rows is its
+  limit, not where the optimizer stopped. `pm_health_sep_sign()` (t = -1 for rows with no events or zero counts or a
+  Cox level without events, +1 for only events), `pm_health_sep_cone()` (N = null(X_notS; gam penalty), constraint
+  rows t_i x_i'N; Cox with an intercept column), `pm_separated_limit()`: +Inf when L N is a non-negative combination
+  of the constraint rows (Farkas: then L r > 0 in the interior of the cone, where every separated row runs to its
+  limit), -Inf when -L N is, NA otherwise; checked by `pm_nnls_resid()` (Lawson-Hanson active set, exact). An
+  enumeration of the cone's rays was tried first and dropped: covariate separation gave too many subsets.
+  `pm_separated_apply()` (NA SE, limit estimate) replaces the NA-only lines in every front end; semireg means keep
+  the finite estimates for their pairs (`g$est_lim`). Response scale exact: `pm_limit_fix()` (family linkinv stops
+  at eps; bias-adjusted values take the unadjusted limit) in `R/tidy.R`, `pm_back_transform()`, `pm_cov_back()` and
+  `semipred()`. zi overall means: a mean wholly on separated cells is 0 (cone -I). Plots: shapes -Inf/+Inf (6/2,
+  `pm_shape_values`), a ratio of 0 at the left edge of the log axis; caption names the limits. Curves print counts
+  points at -Inf/+Inf and without an estimate, and says "include 0" only when some point has limits. Reference: the
+  signs of detectseparation 0.4.0 (`dev/separation-reference.R`, column `sign` of `ref-separation.csv`) agree
+  wherever the limit is determined. Tests: means, pairs, two separated levels, B over A, slope, Poisson ratios, Cox
+  reference level, zi overall, plots.

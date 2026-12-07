@@ -271,8 +271,10 @@ pm_estimate_means <- function(KK, fctnames, mdf, vars, mp, ndecimal, health = NU
               " (their estimable differences are kept; see vignette(\"missing-cells\")).")
     }
   }
-  # means that use a completely separated level (R/fit-health.R): estimate kept, SE (and so limits) NA
-  ses[pm_separated_rows(K, health)] <- NA
+  # means that use completely separated rows (R/fit-health.R): the estimate is its limit (-Inf, +Inf or NA), no SE
+  sa <- pm_separated_apply(K, health, pm, ses)
+  pm <- sa$est
+  ses <- sa$se
   mt <- data.frame(pm, ses, label)
 
   # xtabs() drops NA rows and then fails when levels go unused: give it 0s
@@ -527,8 +529,10 @@ pm_compare_sed <- function(K, KK, label, fctnames, vars, coef, vcovm, atvar, cel
   dses <- sqrt(rowSums((rK %*% vcovm) * rK))       # the diagonal of rK V rK' only
   cm[non_est_pair] <- NA
   dses[non_est_pair] <- NA
-  # pairs that use a completely separated level: estimate kept, SED and test NA (R/fit-health.R)
-  dses[pm_separated_rows(rK, health)] <- NA
+  # pairs that use completely separated rows: the estimate is its limit, no SED or test (R/fit-health.R)
+  sa <- pm_separated_apply(rK, health, cm, dses)
+  cm <- sa$est
+  dses <- sa$se
 
   SED.out <- if (all(is.na(dses))) c(Max.SED = NA_real_, Min.SED = NA_real_, Aveg.SED = NA_real_) else
     c(Max.SED = max(dses, na.rm = TRUE), Min.SED = min(dses, na.rm = TRUE), Aveg.SED = mean(dses, na.rm = TRUE))
@@ -988,6 +992,7 @@ pm_back_transform <- function(bkmt, trans, perm, slevel, ndecimal, cmp = NULL, c
   if (identical(trans, make.link("log")$linkinv) || identical(trans, exp)){
     bkmt$Mean <- exp(bkmt$pm)
   }
+  bkmt$Mean <- pm_limit_fix(bkmt$pm, bkmt$Mean)
 
   mult <- if (!is.null(cmp)) cmp$mult else pm_ci_crit(slevel, if (perm) ci_df else bkmt$Df)
   bkmt$LL <- trans(bkmt$pm - mult * bkmt$ses)

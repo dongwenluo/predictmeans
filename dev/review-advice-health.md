@@ -79,6 +79,13 @@ responses of one kind; Cox: null space of [1, X]. Random effects are penalised, 
 what makes the fixed estimates diverge; zero inflation does not change it (a level with only zeros still runs to
 -infinity). Distinct rows by a deterministic key (no random draws). n = 3e5, p = 61: 7.9 s (was 18.9 s).
 
+Limits (the maintainer's decision, 2026-12-07): a separated row's estimate is its limit, not where the optimizer
+stopped. The fit runs through the interior of the cone {r : X_notS r = 0, P r = 0, t_i x_i'r >= 0 on separated rows},
+so L b goes to +Inf when L r > 0 for all such r, which by Farkas' lemma holds exactly when L is a non-negative
+combination of the rows t_i x_i (a non-negative least-squares fit with residual 0); -Inf likewise; otherwise NA (the
+difference of two levels with no events, the slope of such a level, a curve of such a level beyond its data). On the
+response scale the limit is the boundary (0 or 1). detectseparation's signs agree wherever ours is determined.
+
 ## Questions for an outside check
 1. Check: for a log-link count model in which one factor level has a single non-zero count, does the maximum
    likelihood estimate of that level's effect diverge (quasi-separation), so its Wald SE and p-value are meaningless?
@@ -107,3 +114,6 @@ what makes the fixed estimates diverge; zero inflation does not change it (a lev
    from the fitted estimates, while every other row's converges?
 12. Check: in a GLMM with a penalised (Gaussian) random effect, do the fixed effects run to infinity exactly when the
    fixed-effect design alone is completely separated (Clarkson and Jennrich's condition on X and y)?
+13. Check: when the MLE of a logistic regression does not exist, does the fit (and every maximising sequence) run
+   through the interior of the recession cone, so that a linear combination L b tends to +Infinity exactly when L is
+   a non-negative combination of the rows y*_i x_i of the separated observations (Farkas' lemma)?

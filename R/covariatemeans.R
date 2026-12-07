@@ -339,9 +339,11 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   pltdf$yhat <- as.numeric(KK%*%bhat)
   pltdf$ses <- sqrt(rowSums((KK %*% mp$vcov) * KK))            # diag(K V K') without the m x m product
   pltdf$yhat[!est] <- pltdf$ses[!est] <- NA
-  # points of a completely separated level: fitted value kept, SE and limits NA (R/fit-health.R)
+  # points that use completely separated rows: the fitted value is its limit, no SE or limits (R/fit-health.R)
   health <- pm_fit_health(model)
-  pltdf$ses[pm_separated_rows(KK, health)] <- NA
+  sa <- pm_separated_apply(KK, health, pltdf$yhat, pltdf$ses)
+  pltdf$yhat <- sa$est
+  pltdf$ses <- sa$se
 
   Df_arg <- Df
   if (is.null(Df) || all(Df%in%c("NULL", ""))) {
@@ -600,6 +602,9 @@ pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude
       d <- rows_only(dv)
     }
   }
+  # (points at -Inf/+Inf, complete separation: their exact limit, R/fit-health.R)
+  h0 <- h
+  h <- function(x, ...) pm_limit_fix(x, h0(x, ...), bf$h)
   # sd: the SD averaged over (settings$bias_adjust): one, or one per row; NA when not adjusted
   sd <- if (!ba) NA_real_ else if (!is.null(v)) sqrt(v) else sqrt(bs$s2)
   list(h = h, d = d, kind = kind, link_scale = link_scale, adjusted = ba, hv = hv, dv = dv, v = v, sd = sd)
@@ -628,9 +633,11 @@ pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kin
   coef <- as.numeric(coef)
   L <- Ka - Kb
   out <- data.frame(xvar = x, diff = as.numeric(L %*% coef), ses = sqrt(rowSums((L %*% V) * L)))
-  # differences with a completely separated level: estimate kept, SE and limits NA (R/fit-health.R)
-  bnd <- pm_separated_rows(L, health)
-  out$ses[bnd] <- NA
+  # differences that use completely separated rows: the estimate is its limit, no SE or limits (R/fit-health.R)
+  sa <- pm_separated_apply(L, health, out$diff, out$ses)
+  out$diff <- sa$est
+  out$ses <- sa$se
+  bnd <- sa$sep
   out$Df <- df
   out$LL <- out$diff - crit*out$ses
   out$UL <- out$diff + crit*out$ses

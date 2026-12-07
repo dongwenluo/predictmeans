@@ -14,7 +14,10 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   d <- pm_srm_df(semireg, g, modelterm, vcov_adjust)
   # (fit health once: means and pairs of a completely separated level get NA SEs, R/fit-health.R)
   h <- pm_fit_health(semireg)
-  g$se[pm_separated_rows(g$D, h)] <- NA
+  # (the means' limits are kept apart: the pairs are computed from the finite estimates)
+  sa <- pm_separated_apply(g$D, h, g$est, g$se)
+  g$se <- sa$se
+  g$est_lim <- sa$est
   fam <- tryCatch(stats::family(g$des$semer), error = function(e) NULL)
   # the back-transformation: one rule with covariatemeans() and semipred()
   # (pm_cov_back(): 'trans', else the inverse link, else the inverse of a
@@ -122,7 +125,7 @@ pm_srm_df <- function(semireg, g, modelterm, vcov_adjust) {
 ## pm_semireg_means() step 3: the means table (with the response scale of a
 ## link other than identity).
 pm_srm_means <- function(g, d, bt, level) {
-  n <- g$n; est <- g$est; se <- g$se; empty <- g$empty
+  n <- g$n; est <- if (is.null(g$est_lim)) g$est else g$est_lim; se <- g$se; empty <- g$empty
   df_m <- d$dfs[seq_len(n)]
   df_m[empty] <- NA
   tq <- stats::qt(1 - level/2, df_m)
@@ -163,8 +166,9 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL) {
   pse <- sqrt(diag(pV0))
   if (!is.null(kr)) pse[kr$rows] <- sqrt(diag(as.matrix(kr$V)))   # (KR-adjusted SEs of the fixed-effect pairs)
   pe[bad] <- pse[bad] <- NA
-  bnd <- pm_separated_rows(CM %*% g$D, health)   # (pairs with a completely separated level: no SE or test)
-  pse[bnd] <- NA
+  sa <- pm_separated_apply(CM %*% g$D, health, pe, pse)   # (pairs that use separated rows: their limit, no SE)
+  pe <- sa$est
+  pse <- sa$se
   stat <- pe/pse
   p <- 2*stats::pt(-abs(stat), df_p)
   pairs <- data.frame(level1 = levs[pp$j], level2 = levs[pp$i], stringsAsFactors = FALSE)

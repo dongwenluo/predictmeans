@@ -23,8 +23,12 @@
 
 * Complete separation (no maximum likelihood estimate: the Wald SEs and p-values are artefacts): the means, curve
   points, slopes, pairs and contrasts that use the separated rows now have NA SEs, limits and p-values in
-  `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `semipred()` and semireg means; the
-  estimates are kept, letters leave them out, and the test of two curves is not given. The separated rows are found
+  `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `semipred()` and semireg means, and
+  their estimates are their limits: -Inf or +Inf on the link scale, exactly 0 or 1 on the response scale (ratios 0
+  or Inf), NA where the sign is not determined (the difference of two levels with no events, the slope of such a
+  level); not the number where the optimizer stopped. The sign comes from the cone of directions in which the fit
+  runs (Farkas: a non-negative least-squares check) and agrees with detectseparation's. Letters leave these rows
+  out, plots draw -Inf/+Inf as open triangles at the edge, and the test of two curves is not given. The separated rows are found
   from the data (the rows whose linear predictor keeps moving when the fit is iterated further: a level, an
   interaction cell, or along a covariate; prior weights of 0 and the model's offset taken into account; random
   effects and zero inflation do not change them), not from the size of an SE, and agree with detectseparation on

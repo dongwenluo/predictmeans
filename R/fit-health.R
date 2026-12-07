@@ -249,6 +249,9 @@ pm_fit_health_ <- function(model) {
        sparse = sparse, separated = if (NROW(sep)) sep, separated_smooths = sep_sm,
        sep_dir = if (!is.null(S)) pm_health_sep_dir(cond, S, cox = kind == "cox"),               # (pm_separated_rows())
        sep_label = if (!is.null(S)) pm_health_sep_label(model, mf, S),
+       sep_cone = if (!is.null(S)) tryCatch(pm_health_sep_cone(cond, S, pm_health_sep_sign(mf, kind, S),
+                                                               pm_health_gam_penalty(fit, colnames(cond$X)[colnames(cond$X) %in% names(cond$est)]),
+                                                               cox = kind == "cox"), error = function(e) NULL),
        loglik_na = length(ll) == 1 && is.na(ll))
 }
 
@@ -496,13 +499,7 @@ pm_health_sep_dir <- function(cond, S, cox = FALSE) {
   Xo <- X[keep & !S, , drop = FALSE]
   Xo <- Xo[!duplicated(pm_row_key(Xo)), , drop = FALSE]
   if (cox) Xo <- cbind(1, Xo)
-  p <- ncol(Xo)
-  D <- if (!nrow(Xo)) diag(p) else {
-    q <- qr(Xo)
-    sv <- svd(qr.R(q)[, order(q$pivot), drop = FALSE], nu = 0, nv = p)
-    dv <- c(sv$d, rep(0, p - length(sv$d)))
-    sv$v[, dv <= 1e-8 * max(dv, 1), drop = FALSE]
-  }
+  D <- pm_null_rows(Xo, ncol(Xo))
   if (cox && NCOL(D)) {
     D <- D[-1, , drop = FALSE]
     sv <- svd(D, nv = 0)
@@ -548,6 +545,95 @@ pm_health_sep_label <- function(model, mf, S) {
   lab
 }
 
+## The sign of each separated row's limit: -1 where its linear predictor runs to -Inf (no events, a zero count, a Cox
+## level without events), +1 to +Inf (only events); NA when a row has neither (no limit can be signed)
+pm_health_sep_sign <- function(mf, kind, S) {
+  t <- rep(NA_real_, length(S))
+  if (kind == "cox") {
+    t[S] <- -1
+    return(t)
+  }
+  y <- stats::model.response(mf)
+  if (is.matrix(y)) {
+    p <- as.numeric(y[, 1]) / (as.numeric(y[, 1]) + as.numeric(y[, 2]))
+  } else {
+    p <- if (kind == "binomial") pm_health_binary(y) else as.numeric(y)
+  }
+  t[S & p == 0] <- -1
+  if (kind == "binomial") t[S & p == 1] <- 1
+  t
+}
+
+## The null space of the rows of M (p columns; one SVD of the R of a QR, as pm_health_sep_dir())
+pm_null_rows <- function(M, p) {
+  if (!NROW(M)) return(diag(p))
+  q <- qr(M)
+  sv <- svd(qr.R(q)[, order(q$pivot), drop = FALSE], nu = 0, nv = p)
+  dv <- c(sv$d, rep(0, p - length(sv$d)))
+  sv$v[, dv <= 1e-8 * max(dv, 1), drop = FALSE]
+}
+
+## The directions in which a completely separated fit runs to infinity (Geyer 2009; Clarkson and Jennrich 1991): the
+## cone of r with X r = 0 on the other rows (and P r = 0 for a gam penalty) and t_i x_i'r >= 0 on each separated row
+## i (t: pm_health_sep_sign()). In the limit every separated row goes to t_i Inf, so the fit runs through the
+## interior of the cone (every separated row strict), and a combination L b goes to +Inf exactly when L r > 0 there:
+## by Farkas' lemma, when L is a non-negative combination of the constraint rows t_i x_i (pm_separated_limit());
+## to -Inf when -L is; otherwise it has no limit of one sign. In coordinates of N = null(X_notS; P):
+## list(N, A = the distinct constraint rows t_i x_i'N, unit length); NULL when a sign cannot be read.
+pm_health_sep_cone <- function(cond, S, sgn, P = NULL, cox = FALSE) {
+  X <- cond$X[, colnames(cond$X) %in% names(cond$est), drop = FALSE]
+  keep <- attr(S, "keep")
+  if (is.null(keep)) keep <- rep(TRUE, length(S))
+  sel <- S & keep
+  if (!any(sel) || anyNA(sgn[sel])) return(NULL)
+  if (cox) X <- cbind(`(cox)` = 1, X)
+  p <- ncol(X)
+  Xo <- X[keep & !S, , drop = FALSE]
+  Xo <- Xo[!duplicated(pm_row_key(Xo)), , drop = FALSE]
+  if (!is.null(P)) Xo <- rbind(Xo, if (cox) cbind(0, P) else P)
+  N <- pm_null_rows(Xo, p)
+  if (!NCOL(N)) return(NULL)
+  A <- sgn[sel] * (X[sel, , drop = FALSE] %*% N)
+  A <- A[!duplicated(pm_row_key(A)), , drop = FALSE]
+  nr <- sqrt(rowSums(A^2))
+  big <- nr > 1e-10 * max(nr)
+  A <- A[big, , drop = FALSE] / nr[big]
+  if (cox) N <- N[-1, , drop = FALSE]
+  rownames(N) <- colnames(X)[if (cox) -1 else seq_len(p)]
+  list(N = N, A = A)
+}
+
+## The residual of the non-negative least-squares fit min ||E l - f||, l >= 0 (Lawson and Hanson 1974, active set;
+## exact in a finite number of steps): 0 when f is a non-negative combination of the columns of E
+pm_nnls_resid <- function(E, f, tol = 1e-10) {
+  m <- ncol(E)
+  x <- numeric(m)
+  P <- rep(FALSE, m)
+  w <- drop(crossprod(E, f))
+  it <- 0
+  while (any(!P & w > tol) && it < 3 * m + 10) {
+    it <- it + 1
+    P[which.max(ifelse(P, -Inf, w))] <- TRUE
+    repeat {
+      z <- numeric(m)
+      cz <- qr.coef(qr(E[, P, drop = FALSE]), f)
+      cz[is.na(cz)] <- 0
+      z[P] <- cz
+      if (all(z[P] > tol)) break
+      neg <- P & z <= tol
+      al <- x[neg] / (x[neg] - z[neg])
+      al <- if (any(is.finite(al))) min(al[is.finite(al)]) else 0
+      x <- x + al * (z - x)
+      P <- P & x > tol
+      x[!P] <- 0
+      if (!any(P)) break
+    }
+    x <- z
+    w <- drop(crossprod(E, f - E %*% x))
+  }
+  sqrt(sum((f - E %*% x)^2))
+}
+
 ## The rows of a result (means, curve points, slopes, pairs, contrasts) that use the separated rows: their component
 ## along the directions of pm_health_sep_dir() is not 0. A mean or slope of that level, or a mean averaged
 ## over it, is affected; c:u - c:v within the level (the B effect, in A + B) and 25 (a - b) are not. The front ends set their SEs, limits and tests to NA
@@ -563,4 +649,61 @@ pm_separated_rows <- function(L, h) {
   L <- as.matrix(L)
   LD <- L[, r[ok], drop = FALSE] %*% D[ok, , drop = FALSE]
   rowSums(abs(LD)) > 1e-8 * pmax(1, apply(abs(L), 1, max))
+}
+
+## The limits of the rows of L that use the separated rows (pm_separated_rows()): +Inf when L is a non-negative
+## combination of the cone's constraints (pm_health_sep_cone(): then L r > 0 wherever the fit runs), -Inf when -L is;
+## NA when neither (c - d of two separated levels; the slope of a level with no events), or when the cone could not
+## be found; 0 (estimate kept, no SE) when L has no component in the cone's space (a penalised component), and for
+## rows not separated.
+pm_separated_limit <- function(L, h, sep = pm_separated_rows(L, h)) {
+  out <- rep(0, NROW(L))
+  if (!any(sep)) return(out)
+  cone <- h$sep_cone
+  if (is.null(cone)) {
+    out[sep] <- NA
+    return(out)
+  }
+  L <- as.matrix(L)[sep, , drop = FALSE]
+  r <- match(rownames(cone$N), colnames(L))
+  ok <- !is.na(r)
+  Ln <- L[, r[ok], drop = FALSE] %*% cone$N[ok, , drop = FALSE]
+  E <- t(cone$A)
+  out[sep] <- apply(Ln, 1, function(f) {
+    nf <- sqrt(sum(f^2))
+    if (nf <= 1e-8) return(0)
+    f <- f / nf
+    if (pm_nnls_resid(E, f) <= 1e-7) Inf else if (pm_nnls_resid(E, -f) <= 1e-7) -Inf else NA_real_
+  })
+  out
+}
+
+## The response-scale value of an estimate at its limit (x = -Inf or +Inf): exactly 0 or 1 where the inverse link
+## stops just short (family()$linkinv keeps to [eps, 1 - eps]), and the limit of 'back' where an adjusted value is
+## not finite (the bias-adjusted mean has the same limit). Other values unchanged.
+pm_limit_fix <- function(x, y, back = NULL) {
+  i <- is.infinite(x) & !is.na(x)
+  if (!any(i)) return(y)
+  if (!is.null(back)) {
+    b <- suppressWarnings(as.numeric(back(x[i])))
+    y[i][!is.finite(y[i])] <- b[!is.finite(y[i])]
+  }
+  yi <- y[i]
+  yi[!is.na(yi) & abs(yi) < 1e-10] <- 0
+  yi[!is.na(yi) & abs(yi - 1) < 1e-10] <- 1
+  y[i] <- yi
+  y
+}
+
+## The rule of every front end for rows that use separated rows: no SE (so no limits or test), and the estimate is
+## its limit (pm_separated_limit()). list(est, se, sep)
+pm_separated_apply <- function(L, h, est, se) {
+  sep <- pm_separated_rows(L, h)
+  if (any(sep)) {
+    lim <- pm_separated_limit(L, h, sep)
+    se[sep] <- NA
+    set <- sep & (is.na(lim) | lim != 0)
+    est[set] <- lim[set]
+  }
+  list(est = est, se = se, sep = sep)
 }
