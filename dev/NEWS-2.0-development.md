@@ -4477,3 +4477,19 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   the gaps are quasi-separation and parameters at their bound (glm, glmmTMB, semireg: SEs in the thousands or NaN,
   p-values printed as tests), glmmTMB's NaN SEs while predictmeans' conditional covariance is finite (not said), and
   `smooth_linear`'s "The fit is still valid".
+* 2026-12-07 (fit-health block H1): `pm_fit_health()` (`R/fit-health.R`): one check per fit through the adapter
+  generics (`pm_coef()`, `pm_vcov()`, link, model matrix), with glmmTMB (cond, zi, disp) and semireg (`CovMat`)
+  blocks: aliased coefficients (NA, lme4 `col.dropped`) with the confounded factor pairs (`pm_confounded_pairs()`),
+  coefficients at the boundary (|b| m > 10 and SE m > 100 or not finite, m = 1 for 0/1 columns, two SDs for a
+  covariate: scale-free; limits `boundary_est`, `boundary_se`), sparse levels (< `sparse_min` = 5 non-zero
+  responses), SEs not finite (only where coefficients match the covariance's rows), glmmTMB NaN with a finite
+  conditional covariance. `pm_health_advice()` (`R/advice.R`) turns them into `param_at_boundary` (caution; a note
+  for zi/disp alone), `aliased_fixed` (note; not repeated for `aliased_covariate`), `vcov_not_usable`,
+  `vcov_engine_nan`, through `pm_advice_common()` (every front end), `pm_semireg_advice()` and
+  `pm_sr_fit_conv_advice()` (semireg means, semipred). The confounded-pair wording is one function,
+  `pm_confounded_text()` (`R/empty-cells.R`). `large_se` steps aside when a boundary explains it. The
+  `not_converged` suppression now requires an explanation (variance at 0 with a finite covariance, or a boundary
+  coefficient); `smooth_linear` no longer says "The fit is still valid". Tests `test-fit-health.R`: the H0 cases
+  against the engines' own estimates and SEs, three classes with aliasing, clean fits (also a covariate in tiny
+  units), and the 28-class conformance matrix without false alarms (tmb_nb of Poisson counts: a true dispersion
+  note).

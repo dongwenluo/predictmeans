@@ -105,7 +105,11 @@ pm_advice_get <- function(x) {
 #'   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
-#'   \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite with no variance at zero; the remedy fits the engine \cr
+#'   \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
+#'   \code{param_at_boundary} \tab every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, semireg, semipred) \tab a coefficient on a non-identity link diverges: |estimate| over 10 with SE over 100 or not finite, per unit of a 0/1 column or two SDs of a covariate (quasi-separation; a zero-inflation or dispersion parameter at its bound); names the factor levels with fewer than 5 non-zero responses; their SEs and p-values are meaningless (a note when only a zero-inflation or dispersion parameter is at its bound: the means are sound) \cr
+#'   \code{vcov_not_usable} \tab every front end of a fit \tab the covariance used has no finite SE for some estimated coefficients \cr
+#'   \code{vcov_engine_nan} \tab semireg, semipred, predictmeans of semireg fits \tab glmmTMB's own SEs are NaN (variances at 0) while the covariance predictmeans uses, given the variance estimates, is finite \cr
+#'   \code{aliased_fixed} \tab every front end of a fit \tab coefficients the fit could not estimate, with the factor pairs confounded in the data \cr
 #'   \code{inference_fallback} \tab semipred \tab the smoothing-parameter correction or Satterthwaite df were not available (what was used instead) \cr
 #'   \code{extrapolation} \tab semipred, covariatemeans, pm_slopes \tab predictions beyond the range of the data \cr
 #'   \code{extrapolation_cell} \tab semipred, covariatemeans \tab curves beyond the data of their cells: their own factor level, the cells of factors in a term with the covariate that they average over, or for a surface the region of \code{semiboundary()}; at least 10\% of the points more than 10\% of the covariate's range outside \cr
@@ -156,8 +160,11 @@ pm_plot_cut_text <- function(status) {
 
 ## ---- Rules of predictmeans() and contrastmeans() ----
 ## Thresholds in one place.
+## boundary_est, boundary_se: a coefficient at the boundary of the parameter space (fit health, R/fit-health.R) has
+## |estimate| above boundary_est and SE above boundary_se (both per unit of a 0/1 column or two SDs of a covariate);
+## sparse_min: fewer non-zero responses than this in a factor level is named as the likely cause.
 pm_advice_limits <- list(se_ratio = 3, min_df = 5, many_tests = 6, overlap = 0.2, range_margin = 0.1,
-                         range_points = 0.1)
+                         range_points = 0.1, boundary_est = 10, boundary_se = 100, sparse_min = 5)
 
 ## ---- Covariate ranges by factor level (curves, contrasts, confounding) ----
 ## The region of the data of each cell: one covariate, its range; two
@@ -425,10 +432,74 @@ pm_advice_overdisp <- function(model, df, df_cases) {
     "little power). If the trials of a row are not independent (plants in a pot, animals in a pen), ", fix), "note")
 }
 
-pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = NULL, singular = TRUE,
-                             vcov = "model", component = NA_character_) {
-  lim <- pm_advice_limits
+## ---- Fit health (R/fit-health.R): the same findings for every class and front end ----
+
+## The advice rows of the fit-health findings 'h' (pm_fit_health()): param_at_boundary, vcov_not_usable,
+## vcov_engine_nan, aliased_fixed. A list of rows (possibly empty).
+pm_health_advice <- function(model, h = pm_fit_health(model)) {
   rows <- list()
+  if (is.null(h)) return(rows)
+  fmt <- function(x) as.character(signif(x, 3))
+  b <- h$boundary
+  if (!is.null(b) && nrow(b)) {
+    cond <- b[b$part == "cond", , drop = FALSE]
+    txt <- character(0)
+    if (nrow(cond)) {
+      lab <- paste0(cond$term, " ", fmt(cond$estimate), " (SE ", ifelse(is.finite(cond$se), fmt(cond$se), "NaN"), ")")
+      sp <- h$sparse
+      txt <- c(txt, paste0(
+        "Coefficient(s) at the boundary of the parameter space (", cond$link[1], " link): ",
+        paste(utils::head(lab, 4), collapse = ", "), if (length(lab) > 4) ", ...", ". Their estimates diverge ",
+        "(quasi-separation: a level or cell with almost no ", if (grepl("^(binomial|bernoulli|betabinomial)", cond$family[1])) "events" else
+          "non-zero responses", "), so the SEs, limits and p-values of the means, curves and pairs that use them ",
+        "are meaningless.",
+        if (!is.null(sp) && nrow(sp)) paste0(" Few non-zero responses: ", paste(utils::head(paste0(
+          sp$factor, " ", sp$level, " ", sp$nonzero, " of ", sp$n), 4), collapse = ", "), "."),
+        " Combine or leave out those levels, or use a penalised or Bayesian fit (e.g. brglm2, brms)."))
+    }
+    zi <- b[b$part == "zi", , drop = FALSE]
+    if (nrow(zi)) txt <- c(txt, paste0(
+      "The zero-inflation coefficient(s) ", paste(paste0(zi$term, " ", fmt(zi$estimate)), collapse = ", "),
+      " are at their bound (SE ", ifelse(is.finite(zi$se[1]), fmt(zi$se[1]), "NaN"), "): the data give no support ",
+      "for that component. Refit without it (ziformula = ~0) and compare AIC."))
+    dp <- b[b$part == "disp", , drop = FALSE]
+    if (nrow(dp)) txt <- c(txt, paste0(
+      "The dispersion parameter is at its bound (log scale ", fmt(dp$estimate[1]), "): ",
+      if (grepl("nbinom", dp$family[1])) "the negative binomial reduces to a Poisson; refit with family = poisson" else
+        "refit without the dispersion model", " and compare AIC."))
+    # (caution when coefficients of the means diverge; a zero-inflation or dispersion parameter at its bound
+    # leaves the means sound: a note)
+    rows$boundary <- pm_advice("param_at_boundary", paste(txt, collapse = " "), if (nrow(cond)) "caution" else "note")
+  }
+  if (length(h$vcov_bad)) {
+    rows$vcov <- pm_advice("vcov_not_usable", paste0(
+      "The covariance of the coefficients has no finite SE for ", paste(utils::head(h$vcov_bad, 4), collapse = ", "),
+      if (length(h$vcov_bad) > 4) ", ...", " (the fit's Hessian is not positive definite): SEs, limits and tests ",
+      "that use them cannot be computed. Simplify the model (random part, rare levels) and refit."), "caution")
+  } else if (isTRUE(h$engine_nan)) {
+    rows$engine <- pm_advice("vcov_engine_nan", paste0(
+      "glmmTMB's own SEs are NaN (its Hessian, which includes the variance parameters, is not positive definite: ",
+      "variances at 0). predictmeans uses the covariance of the fixed and smooth coefficients given the variance ",
+      "estimates, which is finite (as lme4 and SAS treat a zero variance as known)."), "note")
+  }
+  a <- h$aliased
+  if (!is.null(a)) {
+    rows$aliased <- pm_advice("aliased_fixed", paste0(
+      "Coefficient(s) not estimable (aliased, dropped by the fit): ", paste(utils::head(a$terms, 4), collapse = ", "),
+      if (length(a$terms) > 4) ", ...", ". ",
+      if (length(a$pairs)) pm_confounded_text(a$pairs) else
+        "Some combinations of the fixed terms are not separated by the data. ",
+      "Means and pairs that need them are NA or compared on common cells (column 'over')."), "note")
+  }
+  rows
+}
+
+pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = NULL, singular = TRUE,
+                             vcov = "model", component = NA_character_, health = TRUE) {
+  lim <- pm_advice_limits
+  # (health: TRUE to check the fit here, FALSE not to, or findings already made by pm_fit_health())
+  rows <- if (is.list(health)) pm_health_advice(model, health) else if (isTRUE(health)) pm_health_advice(model) else
+    list()
   rows$foreign <- pm_advice_foreign(model)
   rows$gam_lp <- pm_advice_gam_lp(model, component, has_mean_type = what %in% c("pairs", "curves"))
   rows$mmrm_kr <- pm_advice_mmrm_kr(model, user_vcov = !identical(vcov, "model"))
@@ -571,8 +642,16 @@ pm_means_advice <- function(v, parts) {
       "weights = \"equal\" extrapolates their regression line, weights = \"cells\" averages the observed cells; ",
       "choose by the question."), "note")
   }
+  h <- pm_fit_health(model)
+  # (a covariate constant within a factor's levels is aliased_covariate's fact: not repeated by aliased_fixed)
+  if (length(lc) && !is.null(h$aliased)) {
+    h$aliased$terms <- h$aliased$terms[!vapply(h$aliased$terms, function(t)
+      any(vapply(names(lc), function(v) grepl(v, t, fixed = TRUE), logical(1))), logical(1))]
+    if (!length(h$aliased$terms)) h["aliased"] <- list(NULL)
+  }
   se <- means$std.error[means$estimable]
-  if (length(se) >= 3 && all(is.finite(se))) {
+  # (a coefficient at the boundary explains the large SEs: param_at_boundary says so instead)
+  if (length(se) >= 3 && all(is.finite(se)) && is.null(h$boundary)) {
     big <- se > pm_advice_limits$se_ratio * stats::median(se)
     if (any(big)) {
       lab <- pm_advice_labels(means[means$estimable, , drop = FALSE], s$modelterm)[big]
@@ -619,7 +698,8 @@ pm_means_advice <- function(v, parts) {
   # only comparisons the user asked for (the pairs table is always there)
   ntests <- if (isTRUE(v$compare) && is.data.frame(pairs) && !is.null(pairs$p.value)) sum(!is.na(pairs$p.value)) else 0
   rows <- c(rows, pm_advice_common(model, means$df, ntests, s$adjust, "pairs", s$df_cases, vcov = s$vcov,
-                                   component = if (is.null(s$component)) NA_character_ else s$component))
+                                   component = if (is.null(s$component)) NA_character_ else s$component,
+                                   health = if (is.null(h)) FALSE else h))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }
@@ -798,19 +878,22 @@ pm_sr_block_vars <- function(fit) {
   }, error = function(e) NULL)
 }
 
-## The fit's not_converged line, carried into results computed from it
-## (predictmeans() and semipred() of a semireg fit): their SEs rest on it.
+## The fit's not_converged line and its fit-health lines (R/fit-health.R), carried into results computed from it
+## (predictmeans() and semipred() of a semireg fit): their SEs rest on it. Health is checked again, so fits saved
+## before the check get it too.
 pm_sr_fit_conv_advice <- function(semireg) {
   a <- pm_advice_get(semireg)
   a <- a[a$id == "not_converged", , drop = FALSE]
-  if (nrow(a)) a
+  h <- pm_health_advice(semireg)
+  rows <- c(if (nrow(a)) list(a), unname(h))
+  if (length(rows)) do.call(rbind, rows)
 }
 
 ## The not_converged line of a semireg fit, with the remedy of its engine:
 ## lme4's gradient check -> another optimizer of the fit's own control
 ## function; lme4's "nearly unidentifiable" -> rescale covariates; glmmTMB's
-## Hessian not positive definite -> none when a variance is at zero (expected
-## at the boundary; smooth_linear or singular_fit says so), else another
+## Hessian not positive definite -> none when explained (a variance at zero with
+## a finite covariance, or a coefficient at the boundary: pm_semireg_advice()), else another
 ## optimizer. NULL when the fit passed.
 pm_sr_conv_advice <- function(fit, boundary = FALSE) {
   semer <- fit$semer
@@ -841,16 +924,20 @@ pm_sr_conv_advice <- function(fit, boundary = FALSE) {
 ## a failed convergence check (lme4's checkConv(), run by the engine; glmmTMB's
 ## Hessian).
 pm_semireg_advice <- function(fit) {
-  rows <- list()
+  h <- pm_fit_health(fit)
+  rows <- pm_health_advice(fit, h)
   bv <- pm_sr_block_vars(fit)
   flat <- names(bv)[!is.na(bv) & bv < 1e-8 * max(1, abs(bv), na.rm = TRUE)]
-  conv <- pm_sr_conv_advice(fit, boundary = length(flat) > 0 || isTRUE(pm_singular(fit$semer)))
+  # glmmTMB's Hessian not positive definite: explained (no not_converged line) only when a variance is at 0 and the
+  # covariance used is finite, or when a coefficient at the boundary is named (param_at_boundary)
+  explained <- (length(flat) > 0 || isTRUE(pm_singular(fit$semer))) && !length(h$vcov_bad) || !is.null(h$boundary)
+  conv <- pm_sr_conv_advice(fit, boundary = explained)
   if (!is.null(conv)) rows$conv <- conv
   if (length(flat)) {
     rows$flat <- pm_advice("smooth_linear", paste0(
       "Smooth term(s) ", paste(flat, collapse = ", "), " have variance 0: each is reduced to its unpenalised part ",
-      "(a straight line for most bases; nothing for a user basis with null = \"none\"). The fit is still valid; ",
-      "anova(fit) tests each smooth."), "note")
+      "(a straight line for most bases; nothing for a user basis with null = \"none\"); anova(fit) tests each ",
+      "smooth."), "note")
   }
   semer <- fit$semer
   if (isTRUE(pm_singular(semer)) && !length(flat)) {

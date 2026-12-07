@@ -252,12 +252,7 @@ pm_empty_cells <- function(rg, rule, basis, coef_names, N, labels, modelterm) {
   miss_lab <- paste(vapply(unique(mt), function(tm) paste(tm, short(rule$missing[mt == tm])), character(1)),
                     collapse = "; ")
   # factors confounded in the data: say so first, and how to say it in the model
-  conf <- if (length(rule$confounded)) paste0(
-    paste(vapply(rule$confounded, function(p) paste0("'", p[1], "' and '", p[2], "'"), character(1)), collapse = "; "),
-    if (length(rule$confounded) == 1) " are" else ": each pair is", " confounded in the data: the means average over ",
-    "the combinations that exist (to say so: ",
-    paste(vapply(rule$confounded, function(p) paste0(p[1], "/", p[2]), character(1)), collapse = ", "),
-    " in the formula, leave one factor out, or weights = \"cells\"). ")
+  conf <- if (length(rule$confounded)) pm_confounded_text(rule$confounded)
   warning(conf, "No data for ", miss_lab, ". ",
           if (one) "The mean of " else "The means of ", modelterm, " = ", short(aff_lab),
           if (one) " averages only its observed cells; its pairs" else " average only their observed cells; their pairs",
@@ -301,6 +296,17 @@ pm_common_rows <- function(cells, C, L, cols, together = FALSE) {
   if (any(ok)) L[ok, ] <- cc$L[ok, cols, drop = FALSE]
   na <- cc$na | (cc$sub & !cc$estimable)
   list(L = L, sub = cc$sub, na = na, over = cc$over, W = cc$W)
+}
+
+## The one wording of factor pairs confounded in the data (a list of c(a, b)), used by the empty-cell warning and
+## the aliased_fixed advice (R/advice.R)
+pm_confounded_text <- function(pairs) {
+  paste0(
+    paste(vapply(pairs, function(p) paste0("'", p[1], "' and '", p[2], "'"), character(1)), collapse = "; "),
+    if (length(pairs) == 1) " are" else ": each pair is", " confounded in the data: the means average over ",
+    "the combinations that exist (to say so: ",
+    paste(vapply(pairs, function(p) paste0(p[1], "/", p[2]), character(1)), collapse = ", "),
+    " in the formula, leave one factor out, or weights = \"cells\"). ")
 }
 
 ## Pairs of factors that may be confounded in the data: they share no term
