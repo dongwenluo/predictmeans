@@ -45,3 +45,11 @@ maintainer in SAS OnDemand for Academics on 2026-12-07 (Results window saved as 
 (PROC PRINT, BEST16.). Variances, the six curve values at x = -1, 0, 1, and three differences with their SEs and
 Satterthwaite df (SAS frees the smoothing variances, so its df differ a little from `semipred()`'s). Test:
 `test-semipred-sas.R` (variances, estimates and SEs to 1e-4 relative; the agreement is about 5e-6).
+
+`semireg-pois-proc-glimmix.csv`: PROC GLIMMIX (METHOD=LAPLACE) on the design columns of a Poisson `semireg()` fit
+(`y ~ s(x, A:B, bs = "os", k = 6) + (1 | id)`, no data for the cell a:v; `dev/sas/semireg-reference.sas`, model 2),
+run by the maintainer in SAS OnDemand for Academics on 2026-12-07 (Results window saved as text, full precision):
+three variances with their SEs, the nine curve values of the observed cells at x = -1, 0, 1 with SEs, and
+a:u - b:u (the common cell B = u). Test: `test-semipred-sas.R` (variances 1e-3, estimates 1e-3, SEs 2e-3: GLIMMIX's
+SEs include the smoothing-parameter uncertainty, as semipred()'s default for a generalized fit; conditional SEs
+are 3-5% smaller). An earlier example with variances at the boundary was not comparable.

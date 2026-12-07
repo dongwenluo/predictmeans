@@ -242,6 +242,6 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
    never values typed into chat; never commit the maintainer's research data.
 
 **Last reviewed commit (Rule no. 1):** `0095de1` (2026-12-07: reviews of b53f510..031da1b, 7 findings; 022d861..9dd0286, 9 findings; 9743eca..53c3abf, contr between cells, 7 findings; all fixed or answered; R CMD check 0/0/0). The commits after it change
-nothing yet. Pending: the SAS run of `dev/sas/semireg-reference.sas` (then tests from its output); nothing else is waiting for
+nothing yet. The SAS run of `dev/sas/semireg-reference.sas` is done (both models agree; `test-semipred-sas.R`); nothing is waiting for
 review. The next review covers `git diff 0095de1..HEAD` once several new blocks have accumulated; then update this
 line.
