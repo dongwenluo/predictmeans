@@ -4550,3 +4550,6 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   for mixed models; agreement 1e-3), dead line removed. Reviewer's clean and missed cases added to
   `test-fit-health.R`. Open for the maintainer: the SAS Results text of the semireg runs is not in dev/sas/ (only
   the CSV).
+* 2026-12-07 (review finding 15 closed): the maintainer uploaded the Results pages of both semireg SAS runs, filed as
+  `dev/sas/semireg-reference-results-2026-12-07.pdf` and `...-update.pdf`; the test CSVs equal them to all printed
+  digits (variances at full precision, curves, differences, SEs, df).

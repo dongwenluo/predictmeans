@@ -8,6 +8,11 @@ Poisson `s(x, A*B)`, GLIMMIX Laplace, empty cell a:v): NOT comparable. lme4 had 
 printed as 0 and Infty t values), so the curves differed by up to 3% and the SEs by 25-45% (SAS smaller: its
 fixed effects were confounded with the zero-variance blocks). The program was changed to a Poisson `s(x, A:B)`
 with all variances well above 0 (seed 1000, 600 rows): run 2026-12-07 (3:31 PM), agrees with `semipred()` (see below).
+Results pages: `semireg-reference-results-2026-12-07.pdf` (first run: model 1, and the first model 2 kept for the
+record) and `semireg-reference-results-2026-12-07-update.pdf` (rerun: model 1 again and the Poisson `s(x, A:B)`).
+The CSVs in `tests/testthat/_data/sas/` (`semireg-gauss-proc-mixed.csv`, `semireg-pois-proc-glimmix.csv`) were
+checked against them (2026-12-07): every value equals the printed one to all its digits (variances at full
+precision, curves, differences, SEs, df).
 HOW TO RUN SAS: the maintainer can only use SAS through SAS OnDemand for Academics, https://welcome.oda.sas.com/
 (SAS Studio in the browser). Server files are not writable (PROC EXPORT fails with "Insufficient authorization"):
 programs print their tables with PROC PRINT (FORMAT _NUMERIC_ BEST16.) and the maintainer saves the Results
