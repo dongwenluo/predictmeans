@@ -932,10 +932,13 @@ pm_advice_ranges <- function(x, data, model) {
   if (is.data.frame(x$pairs) && length(s$contrast) == 2 && all(covs %in% names(x$pairs))) {
     rows$overlap <- pm_advice_contr_overlap(unique(x$pairs[covs]), s$contrast, vars, covs, data, region)
     # the two curves of the contrast, made of their cells: rows of both levels at the contrast's points
-    if (length(avg) && length(vars) == 1) {
+    if (length(avg) && length(vars) >= 1) {
       pt <- unique(x$pairs[covs])
-      tc <- do.call(rbind, lapply(s$contrast, function(l) cbind(stats::setNames(data.frame(l), vars), pt)))
-      rows$cell <- pm_advice_cell_ranges(tc, vars, covs, data, avg, region)
+      parts <- lapply(s$contrast, function(l) strsplit(l, ":", fixed = TRUE)[[1]])
+      if (all(lengths(parts) == length(vars))) {
+        tc <- do.call(rbind, lapply(parts, function(p) cbind(stats::setNames(as.data.frame(as.list(p)), vars), pt)))
+        rows$cell <- pm_advice_cell_ranges(tc, vars, covs, data, avg, region)
+      }
     }
   }
   rows$conf <- pm_advice_confounded(data, facs, covs)

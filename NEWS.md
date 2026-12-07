@@ -33,6 +33,11 @@
   over without data at the curve's points, with their share) and surfaces (points inside the data's range but
   outside its outline, when `boundary` is not used).
 
+* `semipred(contr = )` with several factors (`modelterm = "A:B"`) compares two cells of the table of curves, by
+  position (first factor varies slowest) or label (`"Lamb:Resistant"`), any two cells; it stopped before with "must
+  be a single factor", so a combined factor had to be made and the model refitted. A wrong value lists the cells; a
+  cell without data stops with a clear message.
+
 The 2.0.1 notes below are the CRAN release of 2026-12-03.
 
 # predictmeans 2.0.1

@@ -116,3 +116,42 @@ test_that("s(x, A*B) and a combined factor as 'by': curves per cell, contr betwe
   expect_equal(r5$pred_df$ratio, exp(r5$pred_df$diff), tolerance = 1e-10)
   expect_match(r5$plt$labels$y %||% "Ratio, log axis", "log axis")
 })
+
+test_that("contr between two cells of a multi-factor modelterm: by position or label, equal to a combined factor", {
+  skip_on_cran()
+  d <- sc_data()
+  d$C <- interaction(d$A, d$B, sep = ":", lex.order = TRUE)
+  at <- c(-1, 0, 1)
+  for (eng in list(semireg, semireg_tmb)) {
+    f <- q(eng(y ~ s(x, A * B, bs = "os", k = 5) + (1 | id), family = poisson, data = d))
+    fc <- q(eng(y ~ s(x, C, bs = "os", k = 5) + (1 | id), family = poisson, data = d))
+    # positions in the table of curves (a:u, a:v, b:u, b:v) or labels: the same result
+    r1 <- semipred(f, "A:B", "x", at = at, contr = c(3, 4), unconditional = FALSE)
+    r2 <- semipred(f, "A:B", "x", at = at, contr = c("b:u", "b:v"), unconditional = FALSE)
+    expect_equal(r1$pred_df, r2$pred_df)
+    expect_equal(r1$settings$contrast, c("b:u", "b:v"))
+    expect_equal(r1$pairs$level1, rep("b:u", 3))
+    # the difference of the two cells' curves, and the fit with one factor of the cells
+    cur <- semipred(f, "A:B", "x", at = at, unconditional = FALSE)$means
+    cell <- paste(cur$A, cur$B, sep = ":")
+    expect_equal(r1$pairs$estimate, log(cur$response[cell == "b:u"]) - log(cur$response[cell == "b:v"]),
+                 tolerance = 1e-8)
+    rc <- semipred(fc, "C", "x", at = at, contr = c("b:u", "b:v"), unconditional = FALSE)
+    expect_equal(r1$pairs$estimate, rc$pairs$estimate, tolerance = 2e-2)
+    expect_equal(r1$pairs$std.error, rc$pairs$std.error, tolerance = 2e-2)
+    expect_equal(r1$pred_df$ses, r1$pred_df$SE_contr)
+    # cells differing in both factors are fine; clear stops otherwise
+    expect_equal(semipred(f, "A:B", "x", at = at, contr = c("a:u", "b:v"))$settings$contrast, c("a:u", "b:v"))
+    expect_error(semipred(f, "A:B", "x", contr = c("b:u", "zz")), "1 = a:u, 2 = a:v, 3 = b:u, 4 = b:v")
+    expect_error(semipred(f, "A:B", "x", contr = c(3, 3)), "two different positions")
+    expect_error(semipred(f, "A:B", "x", contr = c(1, 7)), "two different positions")
+  }
+  # one factor: unchanged
+  f1 <- q(semireg(y ~ s(x, by = A, bs = "os", k = 5) + (1 | id), family = poisson, data = d))
+  expect_equal(semipred(f1, "A", "x", at = at, contr = c("a", "b"))$settings$contrast, c("a", "b"))
+  # an empty cell has no curve to compare
+  d2 <- d[!(d$A == "a" & d$B == "v"), ]
+  f2 <- q(semireg(y ~ s(x, A * B, bs = "os", k = 5) + (1 | id), family = poisson, data = d2))
+  expect_error(q(semipred(f2, "A:B", "x", contr = c("a:u", "a:v"))), "cannot be estimated")
+  expect_equal(q(semipred(f2, "A:B", "x", at = at, contr = c("a:u", "b:v")))$settings$contrast, c("a:u", "b:v"))
+})

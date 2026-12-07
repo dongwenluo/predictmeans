@@ -379,11 +379,10 @@ dc$col <- factor(paste(dc$A, sample(1:3, 400, TRUE)))
 dc$y <- rpois(400, exp(2 + 0.01*dc$x + 0.8*(dc$A == "L") + rnorm(6, 0, 0.2)[as.integer(dc$col)]))
 fc2 <- semireg(y ~ s(x, A*G, bs = "os", k = 6) + (1 | col), family = poisson, data = dc)
 advice(semipred(fc2, "A:G", "x"))$id
-# A within each G, over the range both levels of A have there (contr needs one factor: the cells)
-dc$AG <- interaction(dc$A, dc$G, sep = ":")
-fc3 <- semireg(y ~ s(x, AG, bs = "os", k = 6) + (1 | col), family = poisson, data = dc)
+# A within the group S, over the range both levels of A have there: contr takes two cells of "A:G"
+# (positions in the table of curves, or labels)
 rS <- with(subset(dc, G == "S"), c(max(tapply(x, A, min)), min(tapply(x, A, max))))
-dcS <- semipred(fc3, "AG", "x", contr = c("L:S", "E:S"), at = seq(rS[1], rS[2], length.out = 40))
+dcS <- semipred(fc2, "A:G", "x", contr = c("L:S", "E:S"), at = seq(rS[1], rS[2], length.out = 40))
 dcS$settings$test
 ```
 
