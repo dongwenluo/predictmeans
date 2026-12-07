@@ -49,19 +49,10 @@ pm_setup <- function(a) {
   pm_check_modelterm(model, modelterm)
   # (class probabilities are not additive across factors that do not interact; their predictors are)
   if (!pm_cat_is(model) || identical(a$mean_type, "link")) pm_note_not_a_term(model, modelterm)
-  # 'adj' (2026-12-07): NULL (the default) = no comparisons asked for; a method ("none", "tukey", ...) = compare
-  # the pairs with that adjustment and show them. 'pairwise' (deprecated) still works: TRUE = adj "none" when no
-  # 'adj', FALSE = the p-value matrices and letters not shown. A logical 'adj' is a 1.x positional 'pairwise'.
-  pw <- a$pairwise
-  if (is.logical(a$adj) && is.null(pw)) {
-    pw <- a$adj
-    a$adj <- NULL
-  }
-  if (!is.null(pw)) {
-    if (!(is.logical(pw) && length(pw) == 1 && !is.na(pw))) stop("'pairwise' must be TRUE, FALSE or NULL.", call. = FALSE)
-    pm_note_pairwise_deprecated(pw)
-  }
-  adj_given <- !is.null(a$adj) || isTRUE(pw)
+  aa <- pm_adj_args(a$adj, a$pairwise)                     # ('adj', deprecated 'pairwise': R/checks.R)
+  pw <- aa$pw
+  a$adj <- aa$adj
+  adj_given <- aa$given
   adj <- pm_match_adj(if (is.null(a$adj)) "none" else a$adj, westfall = TRUE)
 
   trans <- if (is.null(a$trans)) I else a$trans

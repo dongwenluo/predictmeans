@@ -26,8 +26,9 @@
   `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `semipred()` and semireg means; the
   estimates are kept, letters leave them out, and the test of two curves is not given. The separated rows are found
   from the data (the rows whose linear predictor keeps moving when the fit is iterated further: a level, an
-  interaction cell, or along a covariate; prior weights of 0 left out), not from the size of an SE, and agree with
-  detectseparation on binomial fits; an effect within a separated level (A + B: B within it) keeps its test.
+  interaction cell, or along a covariate; prior weights of 0 and the model's offset taken into account; random
+  effects and zero inflation do not change them), not from the size of an SE, and agree with detectseparation on
+  binomial glm fits; an effect within a separated level (A + B: B within it) keeps its test.
   Zero-inflated overall means over separated and other cells keep their SEs (the separated cells add their boundary
   value 0). Large but finite SEs (quasi-separation, few data, extrapolated ends) keep their Wald numbers and bands,
   with the caution; a band much wider than the rest is clipped at the edge of the view (each panel with free y

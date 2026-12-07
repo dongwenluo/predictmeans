@@ -572,7 +572,7 @@ test_that("semipred(contr = ): a cell of the separated level has no limits; anot
   d$y <- stats::rpois(nrow(d), exp(1 + d$x))
   d$y[d$B == "1"] <- 0
   f <- q(semireg(y ~ A + B + s(x, by = A, bs = "os") + (1 | g), data = d, family = stats::poisson))
-  skip_if(is.null(pm_fit_health(f)$separated))
+  expect_identical(pm_fit_health(f)$sep_label, "B 1")
   ok <- q(semipred(f, "A:B", "x", contr = c("1:2", "2:2")))
   expect_true(all(is.finite(ok$pairs$std.error)))
   no <- q(semipred(f, "A:B", "x", contr = c("1:1", "2:2")))
@@ -603,7 +603,7 @@ test_that("review 2 of 2026-12-07: weights, zero-inflated overall means, pm_slop
   h <- pm_fit_health(stats::glm(ev ~ A + x, binomial, ds, weights = w))
   expect_identical(h$sep_label, "A c")
   # overall means of a zero-inflated fit: a separated cell adds its boundary value 0; a mean over other cells too
-  # keeps its SE (the refit without the level: 2/3 of its mean, the same log-scale SE)
+  # keeps its SE (the refit of the same model without the level: 2/3 of its mean, the same SE)
   set.seed(5)
   d <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)), B = factor(rep(c("u", "v"), 60)),
                   g = factor(rep(1:10, 12)))
@@ -611,10 +611,10 @@ test_that("review 2 of 2026-12-07: weights, zero-inflated overall means, pm_slop
   m <- q(glmmTMB::glmmTMB(y ~ A + B + (1 | g), ziformula = ~1, family = poisson, data = d))
   rb <- q(predictmeans(m, "B", mean_type = "overall"))
   ra <- q(predictmeans(m, "A", mean_type = "overall", adj = "none"))
-  m2 <- q(glmmTMB::glmmTMB(y ~ B + (1 | g), ziformula = ~1, family = poisson, data = d[d$A != "c", ]))
+  m2 <- q(glmmTMB::glmmTMB(y ~ A + B + (1 | g), ziformula = ~1, family = poisson, data = droplevels(d[d$A != "c", ])))
   r2 <- q(predictmeans(m2, "B", mean_type = "overall"))
-  expect_equal(rb$means$response, r2$means$response * 2/3, tolerance = 0.02)
-  expect_equal(rb$means$std.error, r2$means$std.error, tolerance = 0.02)
+  expect_equal(rb$means$response, r2$means$response * 2/3, tolerance = 1e-5)
+  expect_equal(rb$means$std.error, r2$means$std.error, tolerance = 1e-5)
   expect_true(is.na(ra$means$std.error[ra$means$A == "c"]))
   expect_true(all(is.finite(ra$means$std.error[ra$means$A != "c"])))
   # pm_slopes(): the slope of the separated level and its pairs have no SE
@@ -622,4 +622,62 @@ test_that("review 2 of 2026-12-07: weights, zero-inflated overall means, pm_slop
   expect_true(is.na(s$slopes$std.error[s$slopes$A == "c"]))
   expect_true(all(is.finite(s$slopes$std.error[s$slopes$A != "c"])))
   expect_identical(is.na(s$pairs$std.error), s$pairs$level1 == "c" | s$pairs$level2 == "c")
+})
+
+test_that("review 3 of 2026-12-07: separation found from the fixed-effect fit for mixed, offset, factor, gam id, Cox", {
+  skip_on_cran()
+  lab <- function(m) q(pm_fit_health(m))$sep_label
+  set.seed(1)
+  d <- expand.grid(rep = 1:5, id = factor(1:20), A = factor(c("a", "b", "c")))
+  u <- stats::rnorm(20, 0, 2)
+  d$y <- stats::rpois(nrow(d), exp(0.5 + u[d$id]))
+  d$y[d$A == "c"] <- 0
+  d$yb <- stats::rbinom(nrow(d), 1, stats::plogis(1 + 1.5 * u[d$id]))
+  d$yb[d$A == "c"] <- 0
+  # GLMMs with large random effects: the fixed-only fit converges first, so only level c separates
+  m1 <- q(lme4::glmer(y ~ A + (1 | id), family = poisson, data = d))
+  expect_identical(lab(m1), "A c")
+  r1 <- q(predictmeans(m1, "A", adj = "none"))
+  expect_true(is.finite(r1$pairs$std.error[r1$pairs$level1 == "a" & r1$pairs$level2 == "b"]))
+  expect_identical(lab(q(lme4::glmer(yb ~ A + (1 | id), family = binomial, data = d))), "A c")
+  expect_identical(lab(q(glmmTMB::glmmTMB(y ~ A + (1 | id), family = poisson, data = d))), "A c")
+  # zero inflation: a level with a few non-zero counts among many zeros is not separated
+  set.seed(5)
+  dz <- data.frame(A = factor(rep(c("a", "b", "c"), each = 200)))
+  dz$y <- stats::rpois(600, 4) * stats::rbinom(600, 1, 0.05)
+  dz$y[dz$A == "c"] <- 0
+  expect_identical(lab(q(glmmTMB::glmmTMB(y ~ A, ziformula = ~1, family = poisson, data = dz))), "A c")
+  # the model's offset (a term or the argument), with large exposures
+  set.seed(3)
+  do <- data.frame(A = factor(rep(c("a", "b", "c"), each = 20)), t = stats::runif(60, 1, 100))
+  do$y <- stats::rpois(60, do$t / 5)
+  do$y[do$A == "c"] <- 0
+  expect_identical(lab(q(stats::glm(y ~ A + offset(log(t)), poisson, do))), "A c")
+  expect_identical(lab(q(stats::glm(y ~ A, poisson, do, offset = log(t)))), "A c")
+  # a factor response: its first level is the failure, as in glm()
+  ds <- sep_glm()
+  ds$evf <- factor(ifelse(ds$ev == 1, "yes", "no"))
+  hf <- pm_fit_health(q(stats::glm(evf ~ A + x, binomial, ds)))
+  expect_identical(hf$sep_label, "A c")
+  expect_identical(hf$separated$level, "c")
+  # gam with smoothing parameters linked by 'id'
+  set.seed(3)
+  dg <- data.frame(A = factor(rep(c("a", "b", "c"), each = 100)), x = stats::runif(300, -2, 2))
+  dg$yb <- stats::rbinom(300, 1, stats::plogis(sin(2 * dg$x) * 2))
+  dg$yb[dg$A == "c"] <- 0
+  expect_identical(lab(mgcv::gam(yb ~ A + s(x, by = A, id = 1), family = binomial, data = dg)), "A c")
+  # Cox: a reference level with no events (no intercept: its rows of X are 0)
+  set.seed(4)
+  dc <- data.frame(A = factor(rep(c("a", "b", "c"), each = 30)), time = stats::rexp(90))
+  dc$status <- stats::rbinom(90, 1, 0.7)
+  dc$status[dc$A == "a"] <- 0
+  mc <- q(survival::coxph(survival::Surv(time, status) ~ A, data = dc))
+  expect_false(is.null(pm_fit_health(mc)$sep_dir))
+  rc <- q(predictmeans(mc, "A", adj = "none"))
+  expect_identical(is.na(rc$pairs$std.error), rc$pairs$level1 == "a" | rc$pairs$level2 == "a")
+  # no random draws: the user's random-number state is unchanged
+  set.seed(9)
+  s1 <- .Random.seed
+  invisible(q(pm_fit_health(m1)))
+  expect_identical(s1, .Random.seed)
 })

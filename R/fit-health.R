@@ -153,7 +153,8 @@ pm_health_boundary_block <- function(bl) {
   use_cells <- finite_V && !is.null(X) && all(names(est) %in% colnames(X))
   cell_bad <- FALSE
   if (use_cells) {
-    Xu <- X[!duplicated(X[, names(est), drop = FALSE]), names(est), drop = FALSE]
+    Xu <- X[, names(est), drop = FALSE]
+    Xu <- Xu[!duplicated(pm_row_key(Xu)), , drop = FALSE]
     se_eta <- sqrt(pmax(rowSums((Xu %*% V) * Xu), 0))
     cell_bad <- any(se_eta > lim$boundary_se_eta)
   }
@@ -246,7 +247,7 @@ pm_fit_health_ <- function(model) {
        few_levels = if (length(few)) few, kind = kind,
        pdHess = if (inherits(fit, "glmmTMB")) isTRUE(fit$sdr$pdHess) else NA,
        sparse = sparse, separated = if (NROW(sep)) sep, separated_smooths = sep_sm,
-       sep_dir = if (!is.null(S)) pm_health_sep_dir(cond, S),               # (pm_separated_rows())
+       sep_dir = if (!is.null(S)) pm_health_sep_dir(cond, S, cox = kind == "cox"),               # (pm_separated_rows())
        sep_label = if (!is.null(S)) pm_health_sep_label(model, mf, S),
        loglik_na = length(ll) == 1 && is.na(ll))
 }
@@ -285,7 +286,7 @@ pm_health_sparse <- function(model, fit, kind = pm_health_kind(fit)) {
     ev <- as.numeric(y[, 1])
     non <- as.numeric(y[, 2])
   } else {
-    y <- as.numeric(y)
+    y <- if (kind == "binomial") pm_health_binary(y) else as.numeric(y)
     ev <- y > 0
     non <- if (kind == "binomial") y < 1
   }
@@ -316,80 +317,145 @@ pm_health_sparse <- function(model, fit, kind = pm_health_kind(fit)) {
   }))
 }
 
-## Complete separation, from the data: the rows where the fit runs to the boundary. Fixed-step IRLS of the fixed-effect
-## design on its distinct rows (binomial: logit, for any link of that family; counts: Poisson log), 25 steps and 25
-## more: at a finite maximum likelihood estimate the linear predictor has converged (moves < 1e-6), on separated rows
-## it keeps moving (about 1 per step), whatever the level, cell or covariate that separates them. Random effects are
-## penalised and offsets finite, so neither changes which rows separate; rows with prior weight 0 carry no data.
-## Agrees with detectseparation's linear program on binomial fits (dev/sim-advice-health.R). Cox fits: the rows of
-## levels with no events. A logical vector over the rows of the model frame, or NULL.
+## Complete separation, from the data: the rows where the fit runs to the boundary. IRLS of the fixed-effect design
+## on its distinct rows (binomial: logit, for any link of that family; counts: Poisson log; the model's offset; the
+## gam penalty at the fitted smoothing parameters), with step-halving, from the fit's fixed coefficients to
+## convergence of the deviance, then one more Newton step: at a finite maximum likelihood estimate the linear
+## predictor no longer moves, on separated rows it keeps moving (about 1 per step for these links), whatever the
+## level, cell or covariate that separates them. Random effects are penalised, so they do not change which rows
+## separate; rows with prior weight 0 carry no data. Checked against detectseparation's linear program on binomial
+## glm fits (dev/separation-reference.R). Cox fits, and a check that fails or does not converge: the rows of levels
+## with no responses of one kind (pm_health_sep_levels()). A logical vector over the rows of the model frame, or NULL.
 pm_health_sep_rows <- function(fit, cond, kind, mf, sparse) {
+  if (kind == "cox") return(pm_health_sep_levels(mf, sparse))
+  r <- tryCatch(pm_health_sep_irls(fit, cond, kind, mf), error = function(e) NULL)
+  if (is.null(r)) pm_health_sep_levels(mf, sparse) else if (any(r)) r
+}
+
+## The rows of the levels with no responses of one kind (pm_health_sparse(), k = 0), or NULL
+pm_health_sep_levels <- function(mf, sparse) {
+  sp <- sparse[sparse$k == 0, , drop = FALSE]
+  if (!NROW(sp)) return(NULL)
+  keep <- pm_health_keep(mf)
+  S <- Reduce(`|`, lapply(seq_len(nrow(sp)), function(i) as.character(mf[[sp$factor[i]]]) == sp$level[i])) & keep
+  structure(S, keep = keep)
+}
+
+## Rows that carry data: a finite, positive prior weight
+pm_health_keep <- function(mf) {
+  w <- mf[["(weights)"]]
+  if (is.null(w)) rep(TRUE, nrow(mf)) else is.finite(w) & w > 0
+}
+
+## A binomial response as events (0/1, or proportions): a factor's first level is a failure, as in glm()
+pm_health_binary <- function(y) {
+  if (is.factor(y)) as.numeric(y != levels(y)[1]) else as.numeric(y)
+}
+
+## The offset of the fit's linear predictor (0 when none); stops when it cannot be read
+pm_health_offset <- function(fit, mf) {
+  o <- if (inherits(fit, "glmmTMB")) fit$obj$env$data$offset else if (inherits(fit, "merMod")) fit@resp$offset else
+    if (is.list(fit) && !is.null(fit$offset)) fit$offset else stats::model.offset(mf)
+  n <- nrow(mf)
+  if (is.null(o)) return(rep(0, n))
+  if (length(o) == 1) o <- rep(o, n)
+  if (length(o) != n || !all(is.finite(o))) stop("the offset cannot be read")
+  as.numeric(o)
+}
+
+## A key of each row of X: equal rows, equal keys; different rows differ (weights sqrt(prime), independent over the
+## rationals; elementwise sums, so the same arithmetic for every row)
+pm_row_key <- function(X) {
+  p <- ncol(X)
+  pr <- 2:max(3, ceiling(p * (log(p + 1) + log(log(p + 2)) + 3)))
+  for (k in pr[pr <= sqrt(max(pr))]) pr <- pr[pr == k | pr %% k != 0]
+  w <- sqrt(pr[seq_len(p)])
+  key <- numeric(nrow(X))
+  for (j in seq_len(p)) key <- key + X[, j] * w[j]
+  key
+}
+
+pm_health_sep_irls <- function(fit, cond, kind, mf) {
   X <- cond$X
-  if (is.null(X) || nrow(X) != nrow(mf)) return(NULL)
+  if (is.null(X) || nrow(X) != nrow(mf)) stop("no design")
   X <- X[, colnames(X) %in% names(cond$est), drop = FALSE]
-  if (!ncol(X)) return(NULL)
+  if (!ncol(X)) stop("no design")
+  keep <- pm_health_keep(mf)
   w <- mf[["(weights)"]]
   if (is.null(w)) w <- rep(1, nrow(mf))
-  keep <- is.finite(w) & w > 0
-  if (kind == "cox") {
-    sp <- sparse[sparse$k == 0, , drop = FALSE]
-    if (!NROW(sp)) return(NULL)
-    S <- Reduce(`|`, lapply(seq_len(nrow(sp)), function(i) as.character(mf[[sp$factor[i]]]) == sp$level[i])) & keep
-    return(structure(S, keep = keep))
-  }
   y <- stats::model.response(mf)
   if (is.matrix(y)) {
     s <- as.numeric(y[, 1])
     n <- s + as.numeric(y[, 2])
   } else if (kind == "binomial") {
-    y <- as.numeric(y)
-    n <- if (all(y %in% c(0, 1))) rep(1, length(y)) else w
+    y <- pm_health_binary(y)
+    n <- if (all(y %in% c(0, 1), na.rm = TRUE)) rep(1, length(y)) else w
     s <- y * n
   } else {
     s <- as.numeric(y)
     n <- rep(1, length(s))
   }
+  o <- pm_health_offset(fit, mf)
   keep <- keep & is.finite(s) & n > 0
-  # (distinct rows by a random projection: equal rows give equal values exactly, others differ almost surely)
-  key <- drop(X[keep, , drop = FALSE] %*% stats::runif(ncol(X), 1, 2) * pi)
+  # (distinct rows; binomial rows also by offset. Counts summed over equal rows: Poisson with offset
+  # log(sum(exp(offset))), exact)
+  key <- pm_row_key(if (kind == "binomial") cbind(X[keep, , drop = FALSE], o[keep]) else X[keep, , drop = FALSE])
   g <- match(key, unique(key))
-  Xd <- X[keep, , drop = FALSE][!duplicated(key), , drop = FALSE]
+  first <- !duplicated(key)
+  Xd <- X[keep, , drop = FALSE][first, , drop = FALSE]
   sd <- as.vector(tapply(s[keep], g, sum))
   nd <- as.vector(tapply(n[keep], g, sum))
-  f <- if (kind == "binomial") stats::binomial() else stats::poisson()
-  yy <- if (kind == "binomial") sd / nd else sd
-  wd <- if (kind == "binomial") nd else rep(1, length(sd))
-  off <- if (kind == "binomial") rep(0, length(sd)) else log(nd)        # (counts summed over equal rows)
+  bin <- kind == "binomial"
+  f <- if (bin) stats::binomial() else stats::poisson()
+  yy <- if (bin) sd / nd else sd
+  wd <- if (bin) nd else rep(1, length(sd))
+  off <- if (bin) o[keep][first] else log(as.vector(tapply(exp(o[keep]), g, sum)))
   # (gam: the smooths are penalised, so only their unpenalised part can run to the boundary: the penalty at the
   # fitted smoothing parameters is added as extra rows; a linear predictor is capped at 500, where it counts as run)
   Pr <- pm_health_gam_penalty(fit, colnames(Xd))
+  np <- NROW(Pr)
   Xa <- rbind(Xd, Pr)
-  irls <- function(eta, k) {
-    for (it in seq_len(k)) {
-      mu <- f$linkinv(eta)
-      me <- f$mu.eta(eta)
-      z <- eta - off + (yy - mu) / me
-      ww <- wd * me^2 / f$variance(mu)
-      bad <- !is.finite(z) | !is.finite(ww)
-      z[bad] <- (eta - off)[bad]
-      ww[bad] <- 0
-      sw <- sqrt(c(ww, rep(1, NROW(Pr))))
-      q <- .lm.fit(Xa * sw, c(z, rep(0, NROW(Pr))) * sw)
-      b <- rep(0, ncol(Xa))
-      r <- seq_len(q$rank)
-      b[q$pivot[r]] <- q$coefficients[r]
-      eta <- pmin(pmax(drop(Xd %*% b) + off, -500), 500)
-    }
-    eta
+  eta_of <- function(b) pmin(pmax(drop(Xd %*% b) + off, -500), 500)
+  pdev <- function(b) sum(f$dev.resids(yy, f$linkinv(eta_of(b)), wd)) + if (np) sum(drop(Pr %*% b)^2) else 0
+  newton <- function(b) {
+    eta <- eta_of(b)
+    mu <- f$linkinv(eta)
+    me <- f$mu.eta(eta)
+    z <- eta - off + (yy - mu) / me
+    ww <- wd * me^2 / f$variance(mu)
+    bad <- !is.finite(z) | !is.finite(ww)
+    z[bad] <- (eta - off)[bad]
+    ww[bad] <- 0
+    sw <- sqrt(c(ww, rep(1, np)))
+    q <- stats::.lm.fit(Xa * sw, c(z, rep(0, np)) * sw)
+    bn <- rep(0, ncol(Xa))
+    r <- seq_len(q$rank)
+    bn[q$pivot[r]] <- q$coefficients[r]
+    bn
   }
-  # (from the fit's own fixed coefficients, where a finite part has (nearly) converged: 6 steps to converge, then 3)
-  b0 <- cond$est[colnames(Xd)]
-  e0 <- if (all(is.finite(b0))) pmin(pmax(drop(Xd %*% b0) + off, -500), 500) else
-    f$linkfun(if (kind == "binomial") (wd * yy + 0.5) / (wd + 1) else yy + 0.1)
-  e1 <- irls(e0, 6)
-  e2 <- irls(e1, 3)
-  mv <- abs(e2 - e1) > 1e-6 | abs(e2) >= 500
-  if (!any(mv)) return(NULL)
+  b <- cond$est[colnames(Xd)]
+  b[!is.finite(b)] <- 0
+  dv <- pdev(b)
+  conv <- FALSE
+  for (it in seq_len(50)) {
+    bn <- newton(b)
+    dn <- pdev(bn)
+    h <- 0
+    while ((!is.finite(dn) || dn > dv + 1e-10 * abs(dv)) && h < 30) {
+      bn <- (b + bn) / 2
+      dn <- pdev(bn)
+      h <- h + 1
+    }
+    if (!is.finite(dn)) stop("no finite deviance")
+    conv <- abs(dn - dv) < 1e-8 * (abs(dn) + 0.1)
+    b <- bn
+    dv <- dn
+    if (conv) break
+  }
+  if (!conv) stop("not converged")
+  e1 <- eta_of(b)
+  e2 <- eta_of(newton(b))
+  mv <- abs(e2 - e1) > 1e-3 | abs(e2) >= 500
   S <- rep(FALSE, nrow(mf))
   S[keep] <- mv[g]
   structure(S, keep = keep)
@@ -405,7 +471,7 @@ pm_health_gam_penalty <- function(fit, cols) {
     for (S in sm$S) {
       k <- k + 1
       if (anyNA(idx)) next
-      P[idx, idx] <- P[idx, idx] + fit$sp[k] * S
+      P[idx, idx] <- P[idx, idx] + fit$full.sp[k] * S
     }
   }
   e <- eigen(P, symmetric = TRUE)
@@ -420,53 +486,58 @@ pm_health_gam_penalty <- function(fit, cols) {
 ## the R of a QR of the distinct rows: same right singular vectors). Along them the likelihood keeps rising, so every
 ## combination with a component there (a separated level's mean, its slope, a pair with it) has no finite MLE; every
 ## combination in the row space of the other rows has the finite MLE of the fit to those rows (Clarkson and Jennrich
-## 1991). A matrix with orthonormal columns, rows named by coefficient; NULL when there is none.
-pm_health_sep_dir <- function(cond, S) {
+## 1991). Cox fits: a constant added to the linear predictor changes nothing, so the null space is that of [1, X]
+## without its first row (a reference level with no events). A matrix with orthonormal columns, rows named by
+## coefficient; NULL when there is none.
+pm_health_sep_dir <- function(cond, S, cox = FALSE) {
   X <- cond$X[, colnames(cond$X) %in% names(cond$est), drop = FALSE]
   keep <- attr(S, "keep")
   if (is.null(keep)) keep <- rep(TRUE, length(S))
   Xo <- X[keep & !S, , drop = FALSE]
-  Xo <- Xo[!duplicated(Xo), , drop = FALSE]
-  p <- ncol(X)
+  Xo <- Xo[!duplicated(pm_row_key(Xo)), , drop = FALSE]
+  if (cox) Xo <- cbind(1, Xo)
+  p <- ncol(Xo)
   D <- if (!nrow(Xo)) diag(p) else {
     q <- qr(Xo)
     sv <- svd(qr.R(q)[, order(q$pivot), drop = FALSE], nu = 0, nv = p)
     dv <- c(sv$d, rep(0, p - length(sv$d)))
     sv$v[, dv <= 1e-8 * max(dv, 1), drop = FALSE]
   }
+  if (cox && NCOL(D)) {
+    D <- D[-1, , drop = FALSE]
+    sv <- svd(D, nv = 0)
+    D <- sv$u[, sv$d > 1e-8, drop = FALSE]
+  }
   if (!NCOL(D)) return(NULL)
   dimnames(D) <- list(colnames(X), rep("separation", ncol(D)))
   D
 }
 
-## What separates, in words: levels of a model factor all of whose rows are separated, then cells of the factors,
-## then the rows left ("k of n rows: along a covariate").
+## What separates, in words: levels of a model factor all of whose rows are separated, then cells of two factors,
+## of three, ..., then the rows left ("k of n rows, along a covariate").
 pm_health_sep_label <- function(model, mf, S) {
   keep <- attr(S, "keep")
   if (is.null(keep)) keep <- rep(TRUE, length(S))
-  if (all(S[keep])) return("every row (the response is split by the covariates)")
   facs <- intersect(pm_fixed_factors(model, mf), names(mf))
+  if (all(S[keep])) {
+    cov <- tryCatch(setdiff(all.vars(stats::delete.response(stats::terms(pm_nobars(stats::formula(model))))), facs),
+                    error = function(e) character(0))
+    return(paste0("every row", if (length(cov)) " (the response is split by the covariates)"))
+  }
   lab <- character(0)
   cov <- rep(FALSE, length(S))
-  for (f in facs) {
-    g <- as.character(mf[[f]])
-    for (l in unique(g[S])) {
-      r <- g == l & keep
-      if (all(S[r])) {
-        lab <- c(lab, paste(f, l))
-        cov <- cov | r
+  for (m in seq_along(facs)) {
+    for (fs in utils::combn(facs, m, simplify = FALSE)) {
+      g <- do.call(paste, c(lapply(mf[fs], as.character), sep = ":"))
+      for (l in unique(g[S & !cov])) {
+        r <- g == l & keep
+        if (all(S[r])) {
+          lab <- c(lab, paste(paste(fs, collapse = ":"), l))
+          cov <- cov | r
+        }
       }
     }
-  }
-  if (any(S & !cov) && length(facs) > 1) {
-    g <- do.call(paste, c(lapply(mf[facs], as.character), sep = ":"))
-    for (l in unique(g[S & !cov])) {
-      r <- g == l & keep
-      if (all(S[r])) {
-        lab <- c(lab, paste(paste(facs, collapse = ":"), l))
-        cov <- cov | r
-      }
-    }
+    if (!any(S & !cov)) break
   }
   left <- S & !cov
   if (any(left)) {

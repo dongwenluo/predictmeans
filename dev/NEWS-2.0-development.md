@@ -4654,3 +4654,22 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `dev/separation-reference.R`, `tests/testthat/ref-separation*.csv` (detectseparation 0.4.0, analytic Poisson).
   Tests (`test-fit-health.R`): the reference cases, weights 0, zi overall = refit without the level (2%), pm_slopes,
   free-y clipping. The NB `Group * x` test case is complete separation along x (relabelled).
+* 2026-12-07 (Rule 1 review of d9ac8bc..e2ed091, 11 findings, all fixed): `pm_health_sep_rows()` started at the fit's
+  coefficients and ran a fixed 6 + 3 steps, so GLMM, zero-inflated, offset and factor-response fits could flag
+  "every row". Now `pm_health_sep_irls()`: IRLS of the fixed-effect design on its distinct rows with step-halving on
+  the (penalised) deviance, from the fit's fixed coefficients (NA as 0), to a relative deviance change < 1e-8 (at
+  most 50 steps), then one more Newton step: S = rows that move > 1e-3 or reach |eta| = 500. The model's offset
+  (`pm_health_offset()`: glmmTMB `obj$env$data$offset`, merMod `resp$offset`, `fit$offset`, `model.offset()`; Poisson
+  rows summed with offset log(sum(exp(offset))), binomial rows keyed with the offset); factor responses as glm
+  (`pm_health_binary()`, also in `pm_health_sparse()`); gam penalty with `full.sp` (linked `id`); a check that fails
+  or does not converge, and Cox fits: the rows of levels with no responses of one kind (`pm_health_sep_levels()`).
+  Cox: null space of [1, X] (a reference level with no events). Distinct rows by `pm_row_key()` (weights
+  sqrt(prime), deterministic; also `pm_health_sep_dir()` and `pm_health_boundary_block()`): no random draws. Labels:
+  cells of two factors before more; "every row" says "split by the covariates" only when there are covariates.
+  Timing (n = 3e5, p = 61, binomial): `pm_health_sep_rows()` 18.9 s -> 7.9 s, `pm_fit_health()` 25.6 s -> 14 s.
+  `adj`: `pm_adj_args()` (`R/checks.R`) used by `pm_setup()` and the semireg path (deprecation message there too);
+  `adj = NA` -> "'adj' must be one of"; a character `conf_level` (1.x `adj` in 6th place) says `adj` is now the 4th
+  argument; `pairwise = FALSE` with `adj` gets its own wording. Tests: glmer Poisson/binomial and glmmTMB with large
+  random effects, ZIP with 95% extra zeros, offsets (term and argument), factor response, gam `id = 1`, Cox
+  reference level, the random-number state; zi overall means = refit of `y ~ A + B` without the level (1e-5); the
+  `skip_if()` on a missed separation removed. Reviewer's cases (e1-e16) all right; snapshot unchanged.

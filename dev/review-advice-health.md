@@ -69,6 +69,16 @@ n = 2e5, p = 62: 18 s against 25 s for the glm fit itself (only fits with a boun
 tests was relabelled: NB `Group * x` with Ewe_R's only non-zero count at its largest x is complete separation along
 x (glm's coefficients keep moving), not quasi.
 
+Second Rule 1 review of this round (11 findings): starting at the fit's own coefficients with a fixed 6 + 3 steps
+flagged "every row" whenever the start was not the fixed-only MLE (glmer and glmmTMB with large random effects,
+zero-inflated fits, Poisson offsets of large exposures, factor responses); gam with linked smoothing parameters (`id`)
+and Cox fits with an event-free reference level missed the separation. Fixed: IRLS with step-halving on the
+(penalised) deviance to convergence (relative change < 1e-8), then one Newton step, S = rows that move > 1e-3; the
+model's offset; factor responses as glm; gam `full.sp`; a failed or unconverged check falls back to the levels with no
+responses of one kind; Cox: null space of [1, X]. Random effects are penalised, so separation of the fixed design is
+what makes the fixed estimates diverge; zero inflation does not change it (a level with only zeros still runs to
+-infinity). Distinct rows by a deterministic key (no random draws). n = 3e5, p = 61: 7.9 s (was 18.9 s).
+
 ## Questions for an outside check
 1. Check: for a log-link count model in which one factor level has a single non-zero count, does the maximum
    likelihood estimate of that level's effect diverge (quasi-separation), so its Wald SE and p-value are meaningless?
@@ -95,3 +105,5 @@ x (glm's coefficients keep moving), not quasi.
    of the design rows outside S?
 11. Check: is a row in S exactly when its linear predictor keeps changing under further Newton-Raphson iterations
    from the fitted estimates, while every other row's converges?
+12. Check: in a GLMM with a penalised (Gaussian) random effect, do the fixed effects run to infinity exactly when the
+   fixed-effect design alone is completely separated (Clarkson and Jennrich's condition on X and y)?

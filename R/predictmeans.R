@@ -445,6 +445,11 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
                           pairwise=NULL, ...) {
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("predictmeans", match.call(), strict = TRUE, formals_of = formals(sys.function()))
+  # (1.x order: 'adj' was the 6th argument, now the 4th; a method name in 'conf_level' is that call)
+  if (is.character(conf_level)) {
+    stop("'conf_level' must be one number between 0 and 1, not \"", conf_level[1], "\": 'adj' is now the 4th ",
+         "argument (the 6th in 1.x); name it, e.g. adj = \"", conf_level[1], "\".", call. = FALSE)
+  }
   level <- pm_conf_alpha(conf_level)
   average <- match.arg(average)
   mean_type_default <- missing(mean_type)
@@ -474,9 +479,10 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
       stop("average = \"response\" is not yet available for semireg() fits; use semipred() for curves on the ",
            "response scale.", call. = FALSE)
     }
+    aa <- pm_adj_args(adj, pairwise)
     # (before: trans, bias_adjust and sigma were ignored for semireg fits without a word; review of block 3)
     return(pm_semireg_means(model, modelterm, covariate = covariate, level = level,
-                            adj = if (is.null(adj) || is.logical(adj)) "none" else adj, atvar = atvar,
+                            adj = if (is.null(aa$adj)) "none" else aa$adj, atvar = atvar,
                             vcov_adjust = vcov_adjust, trans = if (missing(trans)) NULL else trans,
                             bias_adjust = bias_adjust, sigma = sigma, cov_reduce = cov_reduce))
   }
