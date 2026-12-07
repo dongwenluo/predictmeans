@@ -453,7 +453,6 @@ predictmeans <- function (model, modelterm, data=NULL, pairwise=NULL, atvar=NULL
   }
   mean_type <- match.arg(mean_type)
   pm_equiv_margins(equivalence)                  # check early
-  pm_note_singular(model)
 
   ## Bias output towards fixed notation. See ?options for more info
   op <- options(scipen = 6)

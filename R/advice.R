@@ -165,9 +165,16 @@ pm_plot_cut_text <- function(status) {
 ## not finite, or degenerate (|estimate|/SE above boundary_z);
 ## sparse_min: fewer non-zero responses than this in a factor level is named as the likely cause; min_re_levels: a
 ## random-effect grouping factor with fewer levels has a poorly estimated variance (few_re_levels).
+## Others: overdisp_note / overdisp_caution (Pearson p of the trials' stratum), min_perm (resamples), joint_mix_hi
+## (simulated 5% points of the binomial mixture, gaussian and other fits), h2_forms_diff (heritability forms),
+## variogram_missing (share of grid positions), ordinal_sd (a random-effect SD worth naming), class_prob_bound
+## (probabilities near 0 or 1), bayes_rhat / bayes_ess / bayes_draws (posterior draws).
 pm_advice_limits <- list(se_ratio = 3, min_df = 5, many_tests = 6, overlap = 0.2, range_margin = 0.1,
                          range_points = 0.1, boundary_est = 10, boundary_se = 100, boundary_z = 1000, sparse_min = 5,
-                         min_re_levels = 5)
+                         min_re_levels = 5, overdisp_note = 0.2, overdisp_caution = 0.05, min_perm = 999,
+                         joint_mix_hi = c(gaussian = 0.2, other = 0.6), h2_forms_diff = 0.1, variogram_missing = 0.1,
+                         ordinal_sd = 0.1, class_prob_bound = 0.05, bayes_rhat = 1.01, bayes_ess = 400,
+                         bayes_draws = 1000)
 
 ## ---- Covariate ranges by factor level (curves, contrasts, confounding) ----
 ## The region of the data of each cell: one covariate, its range; two
@@ -420,10 +427,10 @@ pm_advice_overdisp <- function(model, df, df_cases) {
   tdf <- attr(df_cases, "df")
   if (!length(tdf) || !any(abs(df - tdf) < 1e-8, na.rm = TRUE)) return(NULL)
   dp <- tryCatch(pm_check_dispersion(model), error = function(e) NULL)
-  if (!identical(dp$kind, "tested") || !isTRUE(dp$p_over < 0.2)) return(NULL)
+  if (!identical(dp$kind, "tested") || !isTRUE(dp$p_over < pm_advice_limits$overdisp_note)) return(NULL)
   fix <- paste0("add an observation-level random effect, (1 | obs) with obs = factor(1:nrow(data)) (its df then ",
                 "count rows), or count rows: options(predictmeans.inner_outer_count = \"rows\") (conservative).")
-  if (isTRUE(dp$p_over < 0.05)) {
+  if (isTRUE(dp$p_over < pm_advice_limits$overdisp_caution)) {
     return(pm_advice("overdispersion_trials", paste0(
       "The data vary more than binomially within clusters (Pearson chi-square / df ", format(signif(dp$ratio, 3)),
       ", p ", format.pval(dp$p_over, digits = 2), ") and the df count trials: tests within clusters are too ",
@@ -500,6 +507,46 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
   rows
 }
 
+## ---- One wording per fact: the text builders shared by the rules of several front ends ----
+
+## singular_fit; 'consequence': what the singular fit means for this result
+pm_singular_text <- function(consequence = "SEs and df treat it as known") {
+  paste0("The fit is singular (a variance estimated as zero or a correlation as +-1): ", consequence,
+         ". Consider simplifying the random effects.")
+}
+
+## variance_at_zero; 'which': the groups (or NULL); 'consequence': what it means for this result
+pm_zero_var_text <- function(which = NULL, consequence) {
+  paste0("A variance", if (length(which)) paste0(" of ", paste(which, collapse = ", ")), " is estimated as zero (or a ",
+         "correlation as +-1): ", consequence, ". Test it with varcomp(test = TRUE) or simplify the random effects.")
+}
+
+## nonestimable_means; 'n' rows of 'what' are NA
+pm_nonestimable_text <- function(n, what = "mean(s)", extra = NULL) {
+  paste0(n, " ", what, " cannot be estimated (NA): the data do not identify them under this model.",
+         if (!is.null(extra)) paste0(" ", extra))
+}
+
+## pointwise_regions; 'what': the regions of what
+pm_pointwise_text <- function(what = "the curves differ", over = "curve") {
+  paste0("The regions where ", what, " come from pointwise limits: over a whole ", over, " some will be by chance. ",
+         "band = \"simultaneous\" controls the error over the ", over, ".")
+}
+
+## bias_adjust; 'subject': what is back-transformed; 'typical': a typical cluster (else a median); 'sigma': the
+## model's random terms cannot be averaged over by the package
+pm_bias_text <- function(subject, typical, sigma = FALSE) {
+  paste0(subject, " the ", if (typical) "response of a typical cluster (random effects at zero)" else
+    "median of the original scale (the geometric mean for a log)", ", not the mean. If the mean on the original ",
+    "scale is wanted (totals, averages to report), use bias_adjust = TRUE",
+    if (sigma) " with 'sigma' (its random terms cannot be averaged over by the package)", ".")
+}
+
+## extrapolation; 'vars': the covariates; 'consequence': what the model does there
+pm_extrapolation_text <- function(vars, what, consequence, remedy) {
+  paste0(what, " beyond the range of the data for ", paste(vars, collapse = ", "), ": ", consequence, "; ", remedy, ".")
+}
+
 ## The one wording of few_re_levels (fit health, varcomp(), se_ranef()); 'few': level counts named by group;
 ## 'extra': what else the reader should know in that result
 pm_few_levels_text <- function(few, extra = NULL) {
@@ -539,9 +586,7 @@ pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = 
   rows$surv <- pm_advice_survival(model, user_vcov = !identical(vcov, "model"))
   rows$od <- pm_advice_overdisp(model, df, df_cases)
   if (singular && isTRUE(pm_singular(model))) {
-    rows$sing <- pm_advice("singular_fit", paste(
-      "The fit is singular (a variance estimated as zero or a correlation as +-1): SEs and df treat it as known.",
-      "Consider simplifying the random effects."), "caution")
+    rows$sing <- pm_advice("singular_fit", pm_singular_text(), "caution")
   }
   d <- df[is.finite(df)]
   if (length(d) && min(d) < lim$min_df) {
@@ -655,8 +700,7 @@ pm_means_advice <- function(v, parts) {
   rows <- list()
   rows$bias_ratio <- pm_advice_bias_ratio(parts)
   if (any(!means$estimable)) {
-    rows$na <- pm_advice("nonestimable_means", paste0(
-      sum(!means$estimable), " mean(s) cannot be estimated (NA): the data do not identify them under this model. ",
+    rows$na <- pm_advice("nonestimable_means", pm_nonestimable_text(sum(!means$estimable), "mean(s)",
       "Their estimable differences are kept; see vignette(\"missing-cells\")."), "caution")
   }
   if (!is.null(km$empty_cells) && identical(v$weights, "equal")) {
@@ -702,11 +746,7 @@ pm_means_advice <- function(v, parts) {
     glmm <- grepl("typical cluster", bt$estimate)
     med <- grepl("^median", bt$estimate)
     if (glmm || med) {
-      rows$bias <- pm_advice("bias_adjust", paste0(
-        "'response' is the ", if (glmm) "response of a typical cluster (random effects at zero)" else
-          "median of the original scale (the geometric mean for a log)",
-        ", not the mean. If the mean on the original scale is wanted (totals, averages to report), use ",
-        "bias_adjust = TRUE", if (pm_advice_slopes(model)) " with 'sigma' (its random terms cannot be averaged over by the package)", "."), "note")
+      rows$bias <- pm_advice("bias_adjust", pm_bias_text("'response' is", glmm, pm_advice_slopes(model)), "note")
     }
   }
   # LSDs that differ between the pairs compared: advice only when the one
@@ -813,7 +853,7 @@ pm_perm_advice <- function(out, nperm, exact = FALSE) {
   rows <- list()
   at_floor <- any(p <= 2 * floor_p)
   near_cut <- any(abs(p - 0.05) < 2 * mcse)
-  if (nperm < 999 && (at_floor || near_cut)) {
+  if (nperm < pm_advice_limits$min_perm && (at_floor || near_cut)) {
     rows$n <- pm_advice("few_permutations", paste0(
       "Only ", nperm, " resamples: ", if (at_floor) paste0("p-values at the floor (", format(signif(floor_p, 2)),
                                                            ") only say 'as small as can be shown'")
@@ -832,7 +872,7 @@ pm_perm_advice <- function(out, nperm, exact = FALSE) {
 ## 5% only near 0.2 (t2) to 0.6 (by-factor curves)).
 pm_advice_joint_mixture <- function(sm, gaussian = TRUE) {
   if (is.null(sm) || !nrow(sm)) return(NULL)
-  hi <- if (gaussian) 0.2 else 0.6
+  hi <- pm_advice_limits$joint_mix_hi[[if (gaussian) "gaussian" else "other"]]
   near <- grepl("^binomial mixture", sm$test) & !is.na(sm$p.value) & sm$p.value > 0.05 & sm$p.value <= hi
   if (!any(near)) return(NULL)
   pm_advice("joint_mixture", paste0(
@@ -854,9 +894,8 @@ pm_r2_advice <- function(model, method) {
       "an lm R2 or across families and links; use it to compare models of the same family."), "note")
   }
   if (isTRUE(pm_singular(model))) {
-    rows$sing <- pm_advice("singular_fit", paste(
-      "The fit is singular: a variance estimated as zero gives no share to its random effect, so the random part",
-      "of R2 may be understated. Consider simplifying the random effects."), "caution")
+    rows$sing <- pm_advice("singular_fit", pm_singular_text(
+      "that random effect gets no share, so the random part of R2 may be understated"), "caution")
   }
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
@@ -872,9 +911,8 @@ pm_varcomp_advice <- function(model, tab, test = FALSE) {
     zero <- any(abs(tab$vcov[re]) < 1e-8 * max(1, abs(tab$vcov), na.rm = TRUE), na.rm = TRUE)
   }
   if (zero) {
-    rows$sing <- pm_advice("variance_at_zero", paste(
-      "A variance is estimated as zero (or a correlation as +-1): its interval and SE are not reliable, and",
-      "'no variation' is not shown. Test it (test = TRUE) or simplify the random effects."), "caution")
+    rows$sing <- pm_advice("variance_at_zero", pm_zero_var_text(consequence = paste(
+      "its interval and SE are not reliable, and 'no variation' is not shown")), "caution")
   }
   ng <- pm_check_re_levels(model)
   few <- ng[!is.na(ng) & ng < pm_advice_limits$min_re_levels]
@@ -972,9 +1010,7 @@ pm_semireg_advice <- function(fit) {
   }
   semer <- fit$semer
   if (isTRUE(pm_singular(semer)) && !length(flat)) {
-    rows$sing <- pm_advice("singular_fit", paste(
-      "A random-effect variance is estimated as zero (or a correlation as +-1): SEs and df treat it as known.",
-      "Consider simplifying the random effects."), "caution")
+    rows$sing <- pm_advice("singular_fit", pm_singular_text(), "caution")
   }
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
@@ -989,28 +1025,18 @@ pm_semipred_advice <- function(x, fit, curve_df = NULL, cells = NULL) {
   rows$bias_ratio <- pm_advice_bias_ratio(x)
   if (length(s$fallback)) rows$fallback <- pm_advice("inference_fallback", paste(s$fallback, collapse = " "), "caution")
   tab <- if (!is.null(x$means)) x$means else if (!is.null(x$slopes)) x$slopes else x$pairs
-  cv <- intersect(s$covariate, names(tab))
-  out_cv <- character(0)
-  for (v in cv) {
-    d <- fit$data[[v]]
-    if (!is.numeric(d) || !is.numeric(tab[[v]])) next
-    r <- range(d, na.rm = TRUE)
-    tol <- 1e-8 * max(1, diff(r))
-    if (any(tab[[v]] < r[1] - tol | tab[[v]] > r[2] + tol, na.rm = TRUE)) out_cv <- c(out_cv, v)
-  }
+  out_cv <- pm_advice_outside(tab, fit$data, s$covariate)
   if (length(out_cv)) {
-    rows$extra <- pm_advice("extrapolation", paste0(
-      "Predictions beyond the range of the data for ", paste(out_cv, collapse = ", "), ": a spline there follows ",
-      "its straight-line part only and the band understates the uncertainty; restrict 'at' to the data."), "caution")
+    rows$extra <- pm_advice("extrapolation", pm_extrapolation_text(out_cv, "Predictions",
+      "a spline there follows its straight-line part only and the band understates the uncertainty",
+      "restrict 'at' to the data"), "caution")
   }
   rows <- c(rows, pm_advice_ranges(x, fit$data, fit$semer, cells))
   if (!is.null(x$pairs)) rows$low_df <- pm_advice_low_df(x$pairs$df, curve_df)
   sig <- x$significant
   if (!identical(s$band, "simultaneous") && is.data.frame(sig) && nrow(sig) > 0) {
-    rows$band <- pm_advice("pointwise_regions", paste(
-      "The regions where the", if (!is.null(x$pairs)) "curves differ" else "slope or curvature differs from 0",
-      "come from pointwise limits: over a whole curve some will be by chance. band = \"simultaneous\"",
-      "controls the error over the curve."), "note")
+    rows$band <- pm_advice("pointwise_regions", pm_pointwise_text(
+      if (!is.null(x$pairs)) "the curves differ" else "the slope or curvature differs from 0", "curve"), "note")
   }
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
@@ -1122,31 +1148,26 @@ pm_covariatemeans_advice <- function(x, model, curve_df = NULL) {
   dat <- tryCatch(pm_get_data(model), error = function(e) NULL)
   out_cv <- if (is.data.frame(dat) && is.data.frame(tab)) pm_advice_outside(tab, dat, s$covariate) else character(0)
   if (length(out_cv)) {
-    rows$extra <- pm_advice("extrapolation", paste0(
-      "Lines beyond the range of the data for ", paste(out_cv, collapse = ", "), ": the model's straight line (or ",
-      "polynomial) is assumed there and nothing checks it; restrict the covariate values to the data."), "caution")
+    rows$extra <- pm_advice("extrapolation", pm_extrapolation_text(out_cv, "Lines",
+      "the model's straight line (or polynomial) is assumed there and nothing checks it",
+      "restrict the covariate values to the data"), "caution")
   }
   if (is.data.frame(dat)) rows <- c(rows, pm_advice_ranges(x, dat, model))
   if (is.data.frame(x$pairs)) rows$low_df <- pm_advice_low_df(x$pairs$df, curve_df)
   if (is.data.frame(x$means) && anyNA(x$means$estimate)) {
-    rows$na <- pm_advice("nonestimable_means", paste0(
-      sum(is.na(x$means$estimate)), " point(s) of the curves cannot be estimated (NA): the data do not identify ",
-      "them under this model."), "caution")
+    rows$na <- pm_advice("nonestimable_means", pm_nonestimable_text(sum(is.na(x$means$estimate)),
+                                                                    "point(s) of the curves"), "caution")
   }
   sig <- x$significant
   if (!is.null(x$pairs) && !identical(s$band, "simultaneous") && is.data.frame(sig) && nrow(sig) > 0) {
-    rows$band <- pm_advice("pointwise_regions", paste(
-      "The regions where the lines differ come from pointwise limits: over a whole line some will be by chance.",
-      "band = \"simultaneous\" controls the error over the line."), "note")
+    rows$band <- pm_advice("pointwise_regions", pm_pointwise_text("the lines differ", "line"), "note")
   }
   bt <- s$back_transform
   if (!is.null(bt) && is.null(pm_scale_name(model)) &&
       (grepl("typical cluster", bt$estimate) || grepl("^median", bt$estimate))) {
-    rows$bias <- pm_advice("bias_adjust", paste0(
-      "The back-transformed lines are the ", if (grepl("typical cluster", bt$estimate))
-        "response of a typical cluster (random effects at zero)" else "median of the original scale",
-      ", not the mean; bias_adjust = TRUE gives the mean", if (pm_advice_slopes(model)) " (with 'sigma' for this model)",
-      "."), "note")
+    rows$bias <- pm_advice("bias_adjust", pm_bias_text("The back-transformed lines are",
+                                                       grepl("typical cluster", bt$estimate), pm_advice_slopes(model)),
+                           "note")
   }
   s <- x$settings
   rows <- c(rows, pm_advice_common(model, c(x$means$df, if (is.data.frame(x$pairs)) x$pairs$df), 0, "none", "pairs",
@@ -1194,8 +1215,8 @@ pm_slopes_advice <- function(x, model) {
   if (is.data.frame(dat) && is.numeric(dat[[s$covariate]])) {
     r <- range(dat[[s$covariate]], na.rm = TRUE)
     if (any(s$at < r[1] | s$at > r[2])) {
-      rows$extra <- pm_advice("extrapolation", paste0(
-        "'at' is beyond the range of ", s$covariate, " in the data: the slope there is an extrapolation."), "caution")
+      rows$extra <- pm_advice("extrapolation", pm_extrapolation_text(s$covariate, "'at' is",
+        "the slope there is an extrapolation", "give 'at' within the data"), "caution")
     }
   }
   pairs <- x$pairs
@@ -1230,7 +1251,7 @@ pm_heritability_advice <- function(x, comp, nboot) {
   }
   lm_forms <- x$estimate[m %in% c("standard", "cullis", "piepho", "oakey", "simulated")]
   lm_forms <- lm_forms[is.finite(lm_forms)]
-  if (length(lm_forms) > 1 && diff(range(lm_forms)) > 0.1) {
+  if (length(lm_forms) > 1 && diff(range(lm_forms)) > pm_advice_limits$h2_forms_diff) {
     rows$differ <- pm_advice("h2_forms_differ", paste(
       "The line-mean forms differ by more than 0.1: the trial is far from balanced; report the Cullis or",
       "Piepho form (Schmidt et al. 2019) and say which."), "caution")
@@ -1299,7 +1320,7 @@ pm_variogram_advice <- function(x) {
         paste0("s(", near, ")"), " in semireg(), to the model."),
       "caution")
   }
-  gaps <- test$trial[test$missing > 0.1]
+  gaps <- test$trial[test$missing > pm_advice_limits$variogram_missing]
   if (grid && length(gaps)) {
     rows$gap <- pm_advice("variogram_incomplete", paste0(
       "More than 10% of the row x column positions have no plot", where(gaps), ": some lags have fewer pairs and ",
@@ -1326,7 +1347,7 @@ pm_ordinal_advice <- function(model, modelterm, what, pop = FALSE) {
   sds <- if (inherits(model, "clmm")) {
     tryCatch(unlist(lapply(ordinal::VarCorr(model), function(v) sqrt(diag(as.matrix(v))))), error = function(e) NULL)
   }
-  if (length(sds) && max(sds) >= 0.1) {        # (a random-effect SD near 0: typical = average)
+  if (length(sds) && max(sds) >= pm_advice_limits$ordinal_sd) {   # (a random-effect SD near 0: typical = average)
     rows$re <- pm_advice("ordinal_typical_subject", if (pop) paste0(
       "The class probabilities are averages over subjects (random-effect SD ", format(signif(max(sds), 2)),
       " on the latent scale): less extreme than for a typical subject (bias_adjust = FALSE); the comparisons on ",
@@ -1378,7 +1399,8 @@ pm_cat_advice_rows <- function(what, parts, others, sep, p = NULL, weights = "eq
       "class scale (as its pairs); mean_type = \"prob\" gives the class probabilities with limits inside 0-1."),
       "note")
   }
-  if (what == "prob_diff" && length(p) && any(p < 0.05 | p > 0.95, na.rm = TRUE)) {
+  pb <- pm_advice_limits$class_prob_bound
+  if (what == "prob_diff" && length(p) && any(p < pb | p > 1 - pb, na.rm = TRUE)) {
     rows$bound <- pm_advice("class_prob_near_bound", paste(
       "Some probabilities are below 0.05 or above 0.95: differences of probabilities are Wald tests on the",
       "probability scale, less exact there (and their limits can leave 0-1); mean_type = \"prob\" compares on",

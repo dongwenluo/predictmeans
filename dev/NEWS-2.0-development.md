@@ -4514,3 +4514,12 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   standalone `sparse_counts` id: sparse levels are named inside `param_at_boundary`, where they explain something
   (pm_check() keeps its zero-count checks). Tests in `test-fit-health.R`; anova tests read the advice, not the
   heading.
+* 2026-12-07 (fit-health block H6, engine clean-up from the audit): the `?advice` id test checks both ways (all ids
+  per line with gregexpr, the anova type ids built with paste0, check_<name> as one family) and reads the roxygen
+  source, not the generated Rd; thresholds into `pm_advice_limits` (overdisp_note/caution, min_perm,
+  joint_mix_hi, h2_forms_diff, variogram_missing, ordinal_sd, class_prob_bound, bayes_rhat/ess/draws); one wording
+  per fact through text builders (`pm_singular_text()`, `pm_zero_var_text()`, `pm_nonestimable_text()`,
+  `pm_pointwise_text()`, `pm_bias_text()`, `pm_extrapolation_text()`, `pm_few_levels_text()`); semipred's
+  out-of-range loop reuses `pm_advice_outside()`; `pm_note_singular()` removed (its message repeated
+  `singular_fit`) and contrastmeans' common-cells `message()` removed (column `over` and `contrast_common_cells`
+  say it). `test-singular-adjdfe.R` reads the advice.

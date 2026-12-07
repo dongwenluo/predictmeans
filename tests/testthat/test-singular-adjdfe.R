@@ -1,14 +1,15 @@
 ## Singular fits are noted and recorded; adjusted p-values use each pair's df (SAS ADJDFE=ROW)
 
-test_that("a singular lmer fit gives a message and settings$singular", {
+test_that("a singular lmer fit gives the singular_fit advice (one line, no message) and settings$singular", {
   set.seed(4)
   d <- expand.grid(A = factor(1:3), rep = 1:4, block = factor(1:5))
   d$y <- as.integer(d$A) + rnorm(nrow(d))              # no block effect: the block variance is 0
   m <- suppressMessages(lme4::lmer(y ~ A + (1 | block), data = d))
   skip_if_not(lme4::isSingular(m))
-  expect_message(pm <- predictmeans(m, "A", plot = FALSE), "singular")
+  expect_silent(pm <- predictmeans(m, "A", plot = FALSE))
+  expect_true("singular_fit" %in% advice(pm)$id)
   expect_true(pm$settings$singular)
-  expect_message(contrastmeans(m, "A", ctrmatrix = rbind(c(-1, 1, 0))), "singular")
+  expect_true("singular_fit" %in% advice(contrastmeans(m, "A", ctrmatrix = rbind(c(-1, 1, 0))))$id)
   Oats <- as.data.frame(nlme::Oats); Oats$nitro <- factor(Oats$nitro)
   m2 <- lme4::lmer(yield ~ nitro + (1 | Block), data = Oats)
   expect_false(predictmeans(m2, "nitro", plot = FALSE)$settings$singular)

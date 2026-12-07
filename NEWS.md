@@ -15,6 +15,10 @@
   `anova()` tables is printed below the table when printed (so `options(predictmeans.advice = FALSE)` set later
   applies).
 
+* Advice wording: one sentence per fact for `singular_fit`, `variance_at_zero`, `nonestimable_means`,
+  `pointwise_regions`, `bias_adjust` and `extrapolation` across front ends. `predictmeans()` and `contrastmeans()`
+  no longer print a message for a singular fit or for contrasts on common cells: the advice lines say it once.
+
 * `covariatemeans()`/`semipred()` with `contr`: the help for `contr_scale` now says that `"model"` plots the
   exponentiated difference (ratio or odds ratio) on a log axis with the line at 1, and the y-axis label of
   those plots says "log axis".
