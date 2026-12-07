@@ -119,7 +119,9 @@ second derivatives along \code{covariate}, one covariate), with bands as for the
 the difference of the slopes (curvatures) of two curves. See \sQuote{Slopes and curvature}.}
 
 \item{contr_scale}{With \code{contr} and a generalized model: \code{"model"} (the default) plots the difference
-on the link scale, as the ratio (log link) or the odds ratio (logit link) of the two curves;
+on the link scale, shown as its exponential: the ratio (log link) or the odds ratio (logit link) of the two
+curves, on a log axis with the reference line at 1 (the log-scale difference, \code{diff}, \code{LL} and
+\code{UL}, is in \code{pred_df});
 \code{"response"} the difference of the back-transformed curves with a delta-method band. See
 \sQuote{Comparing two lines} in \code{\link{covariatemeans}}: the test is on the model scale.}
 }
@@ -192,7 +194,11 @@ the indicators \code{includes0} (the limits include zero) and \code{significant}
 has the columns of \code{covariatemeans(contr = )}: \code{diff}, \code{ses}, \code{LL}, \code{UL} and
 \code{includes0} on the link scale; the \code{ratio} or \code{odds.ratio} with its limits and
 \code{..includes1}; \code{response.diff}, \code{response.ses}, \code{response.LL}, \code{response.UL} and
-\code{response.includes0} on the response scale; and \code{significant} (the link scale). Before 2.0 the band of
+\code{response.includes0} on the response scale; and \code{significant} (the link scale). \code{SE_contr} is
+also there, always equal to \code{ses} (the standard error of the difference on the model scale; it keeps the
+name that linear models and 1.x scripts use). When a curve averages over an empty cell (a rank-deficient fit),
+the two curves are compared on the cells both levels have, as the pairs of \code{predictmeans()}; the column
+\code{over} names them. The curve of an empty cell itself is \code{NA}. Before 2.0 the band of
 a generalized model's difference used the standard error of the link-scale difference multiplied by a weight
 evaluated at the difference of the means, which is not a standard error of any difference. The same difference
 is in the table \code{pairs} in the layout of \code{predictmeans()}. The ranges of the
@@ -280,6 +286,20 @@ db$y <- rbinom(nrow(db), 1, plogis(-1 + 2*sin(pi*db$x) + 0.8*(db$g == "b")*db$x 
 fbin <- semireg(y ~ s(x, by = g, bs = "os", k = 6) + (1 | cl), family = binomial, data = db)
 autoplot(semipred(fbin, "g", "x"))
 head(as.data.frame(semipred(fbin, "g", "x", contr = c("b", "a"))))
+
+# curves by two factors with an empty cell (no data for a:v): its curve is NA, the curves
+# of A average the cells each level has, and contr compares A on the cells both have
+set.seed(2061)
+d2 <- data.frame(x = runif(480, -2, 2), A = gl(2, 240, labels = c("a", "b")),
+                 B = factor(sample(c("u", "v"), 480, TRUE)), id = gl(24, 20))
+d2$y <- rpois(480, exp(1 + 0.6*sin(1.5*d2$x)*(d2$A == "b") + 0.4*d2$x*(d2$B == "v") +
+                         rnorm(24, 0, 0.2)[d2$id]))
+d2 <- subset(d2, !(A == "a" & B == "v"))
+f2 <- semireg(y ~ s(x, A*B, bs = "os", k = 6) + (1 | id), family = poisson, data = d2)
+autoplot(semipred(f2, "A:B", "x"))
+dA <- semipred(f2, "A", "x", contr = c("a", "b"))
+autoplot(dA)                                          # the ratio, on a log axis
+autoplot(semipred(f2, "A", "x", contr = c("a", "b"), contr_scale = "response"))
 }
 }
 \references{

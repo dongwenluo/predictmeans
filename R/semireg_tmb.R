@@ -227,7 +227,7 @@ pm_semireg_tmb <- function(formula, data, family = gaussian(), smoothZ = list(),
       wk <- tryCatch(pm_working_tmb(semer), error = function(e) NULL)
       w_info <- if (!is.null(wk)) 1/wk$resvar else {
         fam <- semer$modelInfo$family
-        eta <- as.vector(cbind(X, Z) %*% c(fixef(semer)$cond, uHat))
+        eta <- as.vector(cbind(X, Z) %*% c(pm_sr_beta(semer), uHat))
         w0 <- as.vector(fam$mu.eta(eta)^2/fam$variance(fam$linkinv(eta))) * tmbf$data.tmb$weights
         if (length(tmbf$data.tmb$size) > 0) w0 <- w0 * tmbf$data.tmb$size
         w0

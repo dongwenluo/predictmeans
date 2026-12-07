@@ -38,3 +38,10 @@ Dyestuff2 (a component at zero) and Penicillin (crossed).
 draws of ecog1, ecog2) and `bayes-mcmc-summaries.csv` (SAS's DATA-step summaries of the derived quantities) from
 `dev/sas/survival-bayes.sas`, run by the maintainer 2026-12-02 (OUTPOST files exported with PROC EXPORT; columns the
 test uses kept). Checked by the "SAS same draws" test in `test-bayes.R`.
+
+`semireg-gauss-proc-mixed.csv`: PROC MIXED REML on the design columns of a `semireg()` fit
+(`y ~ s(x, by = A, bs = "os", k = 6) + (1 | id)`, gaussian; `dev/sas/semireg-reference.sas`, model 1), run by the
+maintainer in SAS OnDemand for Academics on 2026-12-07 (Results window saved as text); values at full precision
+(PROC PRINT, BEST16.). Variances, the six curve values at x = -1, 0, 1, and three differences with their SEs and
+Satterthwaite df (SAS frees the smoothing variances, so its df differ a little from `semipred()`'s). Test:
+`test-semipred-sas.R` (variances, estimates and SEs to 1e-4 relative; the agreement is about 5e-6).

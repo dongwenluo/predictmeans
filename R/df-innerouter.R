@@ -57,6 +57,7 @@ pm_io_row_df <- function(io, coef_names, L, terms) {
   tdf <- attr(io, "terms")
   tdf <- tdf[intersect(terms, names(tdf))]
   apply(L, 1, function(l) {
+    if (anyNA(l)) return(NA_real_)                  # (a row that is not estimable: an empty cell)
     nz <- abs(l) > 1e-10
     if (!any(nz)) return(NA_real_)
     if (any(nz & int) && length(tdf) && all(is.finite(tdf))) return(min(tdf))

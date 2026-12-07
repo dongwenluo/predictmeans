@@ -282,7 +282,7 @@ print.pm_curves <- function(x, n = 10, digits = 4, ...) {
   sig <- x$significant
   if (is.data.frame(sig) && length(s$covariate) == 1) {
     bw <- if (simult) "simultaneous band" else "pointwise limits"
-    ref <- if (what == "pairs") "no difference" else "0"
+    ref <- if (what == "pairs") "0 (no difference)" else "0"
     lev <- if (!is.null(sig$level) && any(nzchar(sig$level))) paste0(sig$level, ": ") else ""
     cat(if (!nrow(sig)) paste0("The ", bw, " include ", ref, " at every value of ", cv, " shown.\n") else
       paste0(if (what == "pairs") "They differ" else paste(if (d == 1) "Slope" else "Curvature", "differs from 0"),

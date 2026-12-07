@@ -69,7 +69,9 @@
 #'   band, is returned and plotted instead of the lines. See \sQuote{Comparing two lines}.
 #' @param contr_scale With \code{contr}: what is plotted. \code{"model"} (the default) is the difference on
 #'   the scale of the model, where the test is made; for a log link or a log response it is shown as the ratio
-#'   of the two lines and for a logit link as the odds ratio (exact: exp of the difference and of its limits).
+#'   of the two lines and for a logit link as the odds ratio (exact: exp of the difference and of its limits),
+#'   drawn on a log axis with the reference line at 1; the difference itself stays in the table (\code{diff},
+#'   \code{LL}, \code{UL}).
 #'   \code{"response"} is the difference of the back-transformed lines, in the units of the response, with a
 #'   delta-method band; it describes the size of the difference, the test stays on the model scale.
 #' @param band With \code{contr}: \code{"pointwise"} (the default) gives limits at the confidence level \code{conf_level} for
@@ -500,7 +502,8 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
                                 bias_adjust = bt$sd)
   out <- pm_curve_result(pairs = pairs, settings = settings,
                          legacy = list(plt = FALSE, pred_df = out, test = test, significant = res$significant))
-  pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model), error = function(e) NULL))
+  curve_df <- tryCatch(inf$df(rbind(Ka, Kb), modelterm), error = function(e) NULL)
+  pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, curve_df), error = function(e) NULL))
 }
 
 ## The plot settings of covariatemeans() ('plot_args', superseded by the
@@ -665,7 +668,8 @@ pm_diff_plot <- function(res, covariate, levs, modelterm, level, band, contr_sca
   pair <- paste0(levs[1], if (what %in% c("ratio", "odds.ratio")) " / " else " - ", levs[2])
   ylab <- switch(what, response = paste0("Difference (", pair, "), response scale"),
                  diff = paste0("Difference (", pair, ")", if (res$back) ", model scale" else ""),
-                 ratio = paste0("Ratio (", pair, ")"), odds.ratio = paste0("Odds ratio (", pair, ")"))
+                 ratio = paste0("Ratio (", pair, "), log axis"),
+                 odds.ratio = paste0("Odds ratio (", pair, "), log axis"))
   if (is.null(mtitle) || mtitle %in% c("NULL", "")) {
     mtitle <- paste0(switch(what, ratio = "Ratio of '", odds.ratio = "Odds ratio of '", "Difference between '"),
                      modelterm, "' ", levs[1], if (what %in% c("ratio", "odds.ratio")) " to " else " and ", levs[2],

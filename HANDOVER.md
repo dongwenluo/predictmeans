@@ -24,6 +24,15 @@ followed by hand (see "How a block is finished").
   are green and the maintainer says so; merge commit, never squash.
 - The brms test fits `tests/testthat/_data/brms-*.rds` (14 MB) are in git; `test-bayes.R` skips when a fit file is
   absent (`read_fit()`), so they can be left out of a built package.
+- CRAN tarball: `Rscript dev/build-cran.R main [check]` builds `predictmeans_<version>.tar.gz` from a commit
+  (`git archive`: the committed files only) without the brms fits (about 4 MB) into `c:/Work 2022/predictmeans-cran`
+  (`options(pm.out = )` for another folder); `check` runs R CMD check --as-cran on it with NOT_CRAN=false. The
+  brms fits stay in git and in the tarball CI builds, so CI keeps running the Bayesian tests. Release steps: merge to
+  `main` with CI green; bump DESCRIPTION and the NEWS heading; write `cran-comments.md` in the output folder; run the
+  script with `check`; win-builder and mac-builder (`devtools::check_win_devel()`, `check_win_release()`,
+  `check_mac_release()` on the repo); the revdep workflow on `main`; submit the tarball at
+  https://cran.r-project.org/submit.html (upload the file, paste `cran-comments.md` as the comment; the old
+  `predictmeans-cran/build-tarball.R` copy step is no longer needed: `dev/build-cran.R` replaces it); tag `v<version>`.
 - The docs block (`03bab13`..`f5fa708`) had no Rule 1 review, by the maintainer's decision (documentation only,
   except the three data sets and their SAS test).
 - `AGENTS.md`, `CLAUDE.md` and `HANDOVER.md` are in the package root, excluded by `.Rbuildignore`; pkgdown
@@ -232,7 +241,7 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `a62dd47` (final review of the splines branch). The commits after it change
-no statistics (version 2.0.1, docs, CI, packaging, one help line in `R/predictmeans.R`), so nothing is waiting for
-review. The next review covers `git diff a62dd47..HEAD` once several new blocks have accumulated; then update this
+**Last reviewed commit (Rule no. 1):** `9dd0286` (2026-12-07: reviews of b53f510..031da1b, semipred empty cells, 7 findings, and of 022d861..9dd0286, covariate-range advice and dev/build-cran.R, 9 findings; all fixed or answered; R CMD check 0/0/0). The commits after it change
+nothing yet. Pending: the SAS run of `dev/sas/semireg-reference.sas` (then tests from its output); nothing else is waiting for
+review. The next review covers `git diff 9dd0286..HEAD` once several new blocks have accumulated; then update this
 line.

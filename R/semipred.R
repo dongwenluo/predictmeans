@@ -102,7 +102,9 @@
 #'   second derivatives along \code{covariate}, one covariate), with bands as for the curves, and with \code{contr}
 #'   the difference of the slopes (curvatures) of two curves. See \sQuote{Slopes and curvature}.
 #' @param contr_scale With \code{contr} and a generalized model: \code{"model"} (the default) plots the difference
-#'   on the link scale, as the ratio (log link) or the odds ratio (logit link) of the two curves;
+#'   on the link scale, shown as its exponential: the ratio (log link) or the odds ratio (logit link) of the two
+#'   curves, on a log axis with the reference line at 1 (the log-scale difference, \code{diff}, \code{LL} and
+#'   \code{UL}, is in \code{pred_df});
 #'   \code{"response"} the difference of the back-transformed curves with a delta-method band. See
 #'   \sQuote{Comparing two lines} in \code{\link{covariatemeans}}: the test is on the model scale.
 #' @section Slopes and curvature:
@@ -154,7 +156,11 @@
 #' has the columns of \code{covariatemeans(contr = )}: \code{diff}, \code{ses}, \code{LL}, \code{UL} and
 #' \code{includes0} on the link scale; the \code{ratio} or \code{odds.ratio} with its limits and
 #' \code{..includes1}; \code{response.diff}, \code{response.ses}, \code{response.LL}, \code{response.UL} and
-#' \code{response.includes0} on the response scale; and \code{significant} (the link scale). Before 2.0 the band of
+#' \code{response.includes0} on the response scale; and \code{significant} (the link scale). \code{SE_contr} is
+#' also there, always equal to \code{ses} (the standard error of the difference on the model scale; it keeps the
+#' name that linear models and 1.x scripts use). When a curve averages over an empty cell (a rank-deficient fit),
+#' the two curves are compared on the cells both levels have, as the pairs of \code{predictmeans()}; the column
+#' \code{over} names them. The curve of an empty cell itself is \code{NA}. Before 2.0 the band of
 #' a generalized model's difference used the standard error of the link-scale difference multiplied by a weight
 #' evaluated at the difference of the means, which is not a standard error of any difference. The same difference
 #' is in the table \code{pairs} in the layout of \code{predictmeans()}. The ranges of the
@@ -253,6 +259,20 @@
 #' fbin <- semireg(y ~ s(x, by = g, bs = "os", k = 6) + (1 | cl), family = binomial, data = db)
 #' autoplot(semipred(fbin, "g", "x"))
 #' head(as.data.frame(semipred(fbin, "g", "x", contr = c("b", "a"))))
+#'
+#' # curves by two factors with an empty cell (no data for a:v): its curve is NA, the curves
+#' # of A average the cells each level has, and contr compares A on the cells both have
+#' set.seed(2061)
+#' d2 <- data.frame(x = runif(480, -2, 2), A = gl(2, 240, labels = c("a", "b")),
+#'                  B = factor(sample(c("u", "v"), 480, TRUE)), id = gl(24, 20))
+#' d2$y <- rpois(480, exp(1 + 0.6*sin(1.5*d2$x)*(d2$A == "b") + 0.4*d2$x*(d2$B == "v") +
+#'                          rnorm(24, 0, 0.2)[d2$id]))
+#' d2 <- subset(d2, !(A == "a" & B == "v"))
+#' f2 <- semireg(y ~ s(x, A*B, bs = "os", k = 6) + (1 | id), family = poisson, data = d2)
+#' autoplot(semipred(f2, "A:B", "x"))
+#' dA <- semipred(f2, "A", "x", contr = c("a", "b"))
+#' autoplot(dA)                                          # the ratio, on a log axis
+#' autoplot(semipred(f2, "A", "x", contr = c("a", "b"), contr_scale = "response"))
 #' }
 #' @name semipred
 NULL
@@ -273,7 +293,7 @@ semipred <- function(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL,
                      match.arg(band), deriv, pre)
   ds <- pm_sp_design(opt, sm_term, unconditional, deriv)
   cv <- pm_sp_curves(opt, ds, deriv, unconditional, bias_adjust, sigma)
-  tb <- if (is.null(opt$contr)) pm_sp_curve_table(opt, ds, cv, deriv) else pm_sp_contrast(opt, ds, cv)
+  tb <- if (is.null(opt$contr)) pm_sp_curve_table(opt, ds, cv, deriv) else pm_sp_contrast(opt, ds, cv, deriv)
   pm_sp_result(opt, ds, cv, tb, deriv)
 }
 
@@ -375,7 +395,7 @@ pm_sp_design <- function(opt, sm_term, unconditional, deriv) {
     # zero-inflation coefficients from TMB's joint precision (unconditional:
     # its whole inverse) (R/zero-inflation.R)
     nzc <- ncol(lme4::getME(semer, "Z"))
-    nb <- length(glmmTMB::fixef(semer)$cond)
+    nb <- length(pm_sr_beta(semer))
     bz <- glmmTMB::fixef(semer)$zi
     Vj <- pm_tmb_cond_cov(semer, nzc, zi = TRUE, full = if (is.null(unconditional)) TRUE else isTRUE(unconditional))
     idx <- c(des$cov_idx, nb + nzc + seq_along(bz))
@@ -564,7 +584,7 @@ pm_sp_curve_table <- function(opt, ds, cv, deriv) {
 ## (surfaces): the one calculation of covariatemeans(contr = ) (pm_diff_table(),
 ## R/covariatemeans.R), with the covariance of the fixed and smooth
 ## coefficients; and the max-|t| test of equal curves.
-pm_sp_contrast <- function(opt, ds, cv) {
+pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
   covariate <- opt$covariate; modelterm <- opt$modelterm; contr <- opt$contr; level <- opt$level
   pred_df <- cv$pred_df; response <- cv$response; bt <- cv$bt
   significant <- NULL
@@ -577,8 +597,18 @@ pm_sp_contrast <- function(opt, ds, cv) {
   D_mx_lst <- lapply(split(data.frame(as.matrix(ds$D_mx)), grp_fct), as.matrix)
   D_a <- D_mx_lst[[grp_fct_levl[contr[1]]]]
   D_b <- D_mx_lst[[grp_fct_levl[contr[2]]]]
+  # a level whose curve averages over an empty cell: the two curves compared on
+  # the cells both have, as predictmeans() pairs (R/empty-cells.R)
+  cc <- pm_sp_common_cells(ds, which(grp_fct == grp_fct_levl[contr[1]]), which(grp_fct == grp_fct_levl[contr[2]]),
+                           opt, deriv, !is.null(bt$v))
+  if (!is.null(cc)) {
+    D_a <- cc$D_a
+    D_b <- cc$D_b
+  }
   dfl <- pm_sp_df(opt, ds, D_a - D_b)
   df_c <- dfl$df
+  # (the df of the two curves themselves, for the advice on a difference judged between groups)
+  curve_df <- tryCatch(pm_sp_df(opt, ds, rbind(D_a, D_b))$df, error = function(e) NULL)
   df_label <- if (!is.null(dfl$label)) dfl$label else cv$df_label
   sim_c <- pm_sp_sim(opt, ds, D_a - D_b, df_c)
   crit_c <- sim_c$crit
@@ -633,8 +663,54 @@ pm_sp_contrast <- function(opt, ds, cv) {
     pred_df$significant <- tab$significant
   }
   if (one) attr(pred_df, "significant") <- res$significant
+  if (!is.null(cc)) {
+    pred_df$over <- cc$over
+    pairs_tab$over <- cc$over
+  }
   list(curve_tab = NULL, pairs_tab = pairs_tab, pred_df = pred_df, significant = significant, contr_lev = contr_lev,
-       curve_test = curve_test, df_label = df_label, df_fallback = dfl$fallback, band_points = sim_c$n)
+       curve_test = curve_test, df_label = df_label, df_fallback = dfl$fallback, band_points = sim_c$n,
+       curve_df = curve_df)
+}
+
+## semipred(contr = ) when a curve averages over an empty cell: the rows of
+## the two curves' designs (fixed part and smooth basis) on the cells both
+## levels have, point by point, from the weights of the common-cell
+## comparisons of Kmatrix() (pm_empty_cells()$compare(), R/empty-cells.R), so
+## the difference is that of predictmeans() pairs. 'ia', 'ib': the grid rows
+## of the two levels (same covariate values, same order). NULL when neither
+## curve averages over an empty cell; a stop when they share no cell, and
+## where the common-cell rows are not built (derivatives, overall means of a
+## zero-inflated fit, row-wise bias_adjust variances, a surface's boundary):
+## the rows of D there are not plain basis rows, so rebuilding them from the
+## basis would compare the wrong quantity.
+pm_sp_common_cells <- function(ds, ia, ib, opt, deriv = 0, row_var = FALSE) {
+  ec <- ds$des$KK$empty_cells
+  if (is.null(ec) || !any(ec$affected[c(ia, ib)])) return(NULL)
+  why <- c(if (deriv > 0) "'deriv'", if (opt$mean_type == "overall") "mean_type = \"overall\"",
+           if (row_var) "bias_adjust with random slopes or curves", if (!is.null(ds$des$keep)) "'boundary'")
+  if (length(why)) {
+    stop("A curve of 'contr' averages over an empty cell (no data), so the two curves are compared on the cells ",
+         "both have; this is not available with ", paste(why, collapse = " or "), ". Compare two cells of the ",
+         "full factor term instead (e.g. modelterm = \"A:B\" with a factor of the cells).", call. = FALSE)
+  }
+  rg <- ds$des$KK$refgrid
+  nr <- length(ia)
+  C <- Matrix::sparseMatrix(i = c(seq_len(nr), seq_len(nr)), j = c(ia, ib), x = rep(c(1, -1), each = nr),
+                            dims = c(nr, length(ec$affected)))
+  cm <- ec$compare(as.matrix(C))
+  if (any(cm$na)) stop("The two curves of 'contr' have no cell in common (empty cells), so they cannot be compared.",
+                       call. = FALSE)
+  pos <- function(W) { W@x[W@x < 0] <- 0; Matrix::drop0(W) }
+  smooth_basis <- function(nd) do.call(cbind, pm_sm_predict(ds$des$semireg$smooths, nd, ds$des$sm_term))
+  design <- function(W) {
+    g <- list(grid = rg$grid, W = W, empty = rep(FALSE, nr))
+    cbind(as.matrix(pm_refgrid_average(g, rg$basis))[, colnames(ds$des$K), drop = FALSE],
+          as.matrix(pm_refgrid_average(g, smooth_basis)))
+  }
+  D_a <- design(pos(cm$W))
+  D_b <- design(pos(-cm$W))
+  colnames(D_a) <- colnames(D_b) <- colnames(as.matrix(ds$D_mx))
+  list(D_a = D_a, D_b = D_b, over = cm$over)
 }
 
 ## semipred() stage 5: the classed result (settings, legacy columns, plot
@@ -663,7 +739,7 @@ pm_sp_result <- function(opt, ds, cv, tb, deriv) {
                          legacy = list(plt = FALSE, pred_df = pred_df, significant = tb$significant),
                          fun = "semipred")
   attr(out, "plot_data") <- pm_curve_plot_data(semireg, c(opt$vars_tab, opt$covariate), trans = opt$trans_arg)
-  out <- pm_add_advice(out, tryCatch(pm_semipred_advice(out, semireg), error = function(e) NULL),
+  out <- pm_add_advice(out, tryCatch(pm_semipred_advice(out, semireg, curve_df = if (is.null(opt$contr)) cv$df_mx else tb$curve_df), error = function(e) NULL),
                        pm_sm_covariate_advice(semireg, ds$des$sm_term, opt$covariate), pm_sr_fit_conv_advice(semireg))
   pm_curve_add_plot(out, opt$pargs, opt$draw)
 }
@@ -768,7 +844,7 @@ pm_sr_design_re <- function(semireg) {
 ## 'blocks' (the order of the fit: that of u_lst and of Z).
 pm_sr_cov_idx <- function(semireg, blocks) {
   ci <- semireg$Cov_ind
-  p <- length(pm_coef(semireg$semer))
+  p <- length(pm_sr_beta(semireg$semer))
   c(seq_len(p), unlist(lapply(blocks, function(b) (ci[match(b, names(ci)) - 1] + 1):ci[match(b, names(ci))])))
 }
 
@@ -805,7 +881,7 @@ pm_sr_coef_cov <- function(semireg, blocks, unconditional = NULL, cov = TRUE) {
 pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, mod_df, unconditional = NULL,
                            cov = TRUE, cov_reduce = mean) {
   semer <- semireg$semer
-  if (inherits(semer, "glmmTMB")) betaHat <- fixef(semer)$cond else betaHat <- fixef(semer)
+  betaHat <- pm_sr_beta(semer)
   sig.epsHat <- sigma(semer) 
   
   # Kmatrix() understands 'semireg' objects directly: it uses the semireg
@@ -838,7 +914,7 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
   cc <- pm_sr_coef_cov(semireg, blocks, unconditional, cov)
   smooth_basis <- function(nd) do.call(cbind, pm_sm_predict(semireg$smooths, nd, blocks))
   ZN <- pm_refgrid_average(KK$refgrid, smooth_basis)
-  list(semer = semer, KK = KK, K = K, ZN = ZN, mod_df = mod_df, pred_df = pred_df, response = response,
+  list(semer = semer, semireg = semireg, KK = KK, K = K, ZN = ZN, mod_df = mod_df, pred_df = pred_df, response = response,
        response0 = response0, D_mx = cbind(K, ZN), beta_u = c(betaHat, do.call("c", unname(semireg$u_lst[blocks]))),
        sm_Cov = cc$V, sig.epsHat = sig.epsHat, cov_idx = pm_sr_cov_idx(semireg, blocks), sm_term = blocks, unc = cc$unc)
 }
@@ -902,7 +978,7 @@ pm_deriv_ranges <- function(pred_df, by, covariate) {
     runs <- rle(d$significant)
     end <- cumsum(runs$lengths)
     start <- end - runs$lengths + 1L
-    k <- runs$values
+    k <- runs$values %in% TRUE                       # (NA: the curve of an empty cell)
     if (!any(k)) return(NULL)
     data.frame(level = g, from = d[[covariate]][start[k]], to = d[[covariate]][end[k]],
                direction = ifelse(d$LL[start[k]] > 0, "> 0", "< 0"), stringsAsFactors = FALSE)

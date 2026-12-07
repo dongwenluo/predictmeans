@@ -431,6 +431,14 @@ pm_sr_uncond_cached <- function(semireg) {
 ##            all parameters, which includes theta's uncertainty
 ## Returns the matrix to add to CovMat (relative to sigma^2, as CovMat), or
 ## NULL with a message when it cannot be computed.
+## The fixed effects a semireg fit estimated, in the order of its X and of
+## CovMat: a rank-deficient fit (an empty cell) drops columns, which
+## glmmTMB's fixef() still lists as NA (lme4's leaves them out).
+pm_sr_beta <- function(semer) {
+  b <- pm_coef(semer)
+  b[!is.na(b)]
+}
+
 pm_sr_uncond <- function(semireg) {
   semer <- semireg$semer
   s2 <- stats::sigma(semer)^2
@@ -439,7 +447,7 @@ pm_sr_uncond <- function(semireg) {
     sdr <- TMB::sdreport(semer$obj, getJointPrecision = TRUE)
     P <- sdr$jointPrecision
     nm <- rownames(P)
-    ib <- which(nm == "beta")[seq_len(length(glmmTMB::fixef(semer)$cond))]
+    ib <- which(nm == "beta")[seq_len(length(pm_sr_beta(semer)))]
     iu <- which(nm == "b")[seq_len(ncol(lme4::getME(semer, "Z")))]
     Vj <- solve(P)[c(ib, iu), c(ib, iu)]
     return((Vj - as.matrix(semireg$CovMat) * s2)/s2)

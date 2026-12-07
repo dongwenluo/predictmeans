@@ -108,6 +108,10 @@ pm_advice_get <- function(x) {
 #'   \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite with no variance at zero; the remedy fits the engine \cr
 #'   \code{inference_fallback} \tab semipred \tab the smoothing-parameter correction or Satterthwaite df were not available (what was used instead) \cr
 #'   \code{extrapolation} \tab semipred, covariatemeans, pm_slopes \tab predictions beyond the range of the data \cr
+#'   \code{extrapolation_cell} \tab semipred, covariatemeans \tab curves beyond the data of their cells: their own factor level, the cells of factors in a term with the covariate that they average over, or for a surface the region of \code{semiboundary()}; at least 10\% of the points more than 10\% of the covariate's range outside \cr
+#'   \code{contr_overlap} \tab semipred, covariatemeans \tab the two curves of \code{contr} have data over different covariate ranges (at least 10\% of the points outside both): where both have data (stronger below 20\% overlap) \cr
+#'   \code{covariate_confounded} \tab semipred, covariatemeans \tab pairs of levels of a factor of the model whose ranges of the covariate overlap less than 20\% (not when the covariate is constant within levels): how many pairs, and what to do \cr
+#'   \code{low_df_contrast} \tab semipred, covariatemeans \tab a difference of curves with fewer than 5 df (usually levels that differ between the groups of a random effect) \cr
 #'   \code{pointwise_regions} \tab semipred, covariatemeans \tab regions of difference read from pointwise limits \cr
 #'   \code{smooth_other_covariate} \tab semipred \tab a smooth in the prediction does not involve \code{covariate} (adds a constant) \cr
 #'   \code{nonestimable_slopes} \tab pm_slopes \tab the covariate is aliased with a factor: slopes NA, their differences kept \cr
@@ -152,7 +156,242 @@ pm_plot_cut_text <- function(status) {
 
 ## ---- Rules of predictmeans() and contrastmeans() ----
 ## Thresholds in one place.
-pm_advice_limits <- list(se_ratio = 3, min_df = 5, many_tests = 6)
+pm_advice_limits <- list(se_ratio = 3, min_df = 5, many_tests = 6, overlap = 0.2, range_margin = 0.1,
+                         range_points = 0.1)
+
+## ---- Covariate ranges by factor level (curves, contrasts, confounding) ----
+## The region of the data of each cell: one covariate, its range; two
+## covariates, its outline by semiboundary() (the region of
+## semipred(boundary = TRUE)), or the convex hull when the cell is too small
+## for an outline, or a box when its points lie on a line.
+## 'data': the model's data; 'cells': a factor (one per row of data; NULL: one
+## cell); 'covs': one or two covariate names. Returns a list by cell of
+## list(kind = "range"/"outline"/"hull"/"box", r = range or polygon).
+pm_cell_regions <- function(data, cells, covs) {
+  if (is.null(cells)) cells <- factor(rep("all", nrow(data)))
+  ok <- stats::complete.cases(data[covs]) & !is.na(cells)
+  lapply(split(seq_len(nrow(data))[ok], droplevels(cells[ok])), function(i) {
+    X <- as.matrix(data[i, covs, drop = FALSE])
+    if (length(covs) == 1) return(list(kind = "range", r = range(X)))
+    u <- unique(X)
+    # (an outline of a large cell from at most 1000 of its points, spread through them: fast, and the advice
+    # only needs where the data are)
+    if (nrow(u) > 1000) u <- u[unique(round(seq(1, nrow(u), length.out = 1000))), , drop = FALSE]
+    poly <- if (nrow(u) >= 3 && all(apply(u, 2, stats::sd) > 0)) {
+      b <- tryCatch(semiboundary(u), error = function(e) NULL)
+      if (!is.null(b)) list(kind = "outline", r = as.matrix(b)) else {
+        h <- grDevices::chull(u)
+        if (length(h) >= 3) list(kind = "hull", r = u[h, , drop = FALSE])
+      }
+    }
+    if (is.null(poly)) list(kind = "box", r = apply(X, 2, range)) else poly
+  })
+}
+
+## Points (rows of 'pts', the covariate columns) inside a cell's region. A
+## range is widened by 'margin' (a share of the covariate's whole range,
+## 'span'): the grid of a curve runs over the whole data, so a cell whose
+## data stop just short of its end is not beyond its data in any useful sense.
+pm_in_region <- function(pts, reg, span = NULL, margin = pm_advice_limits$range_margin) {
+  pts <- as.matrix(pts)
+  tol <- function(r, k = 1) max(1e-8 * max(1, diff(range(r))), if (!is.null(span)) margin * span[k] else 0)
+  switch(reg$kind,
+    range = pts[, 1] >= reg$r[1] - tol(reg$r) & pts[, 1] <= reg$r[2] + tol(reg$r),
+    box = pts[, 1] >= reg$r[1, 1] - tol(reg$r[, 1]) & pts[, 1] <= reg$r[2, 1] + tol(reg$r[, 1]) &
+      pts[, 2] >= reg$r[1, 2] - tol(reg$r[, 2], 2) & pts[, 2] <= reg$r[2, 2] + tol(reg$r[, 2], 2),
+    pm_points_in_poly(pts, reg$r))
+}
+
+## The cell of each row: the factors of 'vars' pasted with ":" (levels as in
+## the data); NULL when 'vars' is empty or not all in the data.
+pm_cell_factor <- function(df, vars) {
+  vars <- intersect(vars, names(df))
+  if (!length(vars)) return(NULL)
+  if (!all(vapply(df[vars], function(v) is.factor(v) || is.character(v), logical(1)))) return(NULL)
+  interaction(lapply(df[vars], as.character), sep = ":", drop = TRUE, lex.order = TRUE)
+}
+
+## Rule extrapolation_cell: points of a result outside the data of the cells
+## they are made of. A curve of 'vars' is the average over the cells of 'vars'
+## x the factors averaged over ('avg': other fixed factors of the model); a
+## point is beyond the data of a cell when it lies outside that cell's range
+## (two covariates: its semiboundary() region), with the margin of
+## pm_in_region(). Reported per level of 'vars': the points where some of its
+## cells are beyond their data, and the share of cells. With no factor at all
+## (a surface over the whole data) the one cell is the data. 'tab': the
+## result's table (factor columns + covariates); 'data': the model's data.
+## NULL or an advice row.
+pm_advice_cell_ranges <- function(tab, vars, covs, data, avg = character(0), region = NULL) {
+  if (!is.data.frame(tab) || !all(covs %in% names(tab)) || !all(covs %in% names(data))) return(NULL)
+  if (!all(vapply(data[covs], is.numeric, logical(1)))) return(NULL)
+  avg <- setdiff(intersect(avg, names(data)), vars)
+  if (!length(vars) && !length(avg) && length(covs) == 1) return(NULL)  # (one curve over the data: 'extrapolation')
+  full <- c(vars, avg)
+  cd <- if (length(full)) pm_cell_factor(data, full) else factor(rep("all", nrow(data)))
+  if (is.null(cd)) return(NULL)
+  kd <- if (length(vars)) pm_cell_factor(data, vars) else factor(rep("all", nrow(data)))
+  kt <- if (length(vars)) pm_cell_factor(tab, vars) else factor(rep("all", nrow(tab)))
+  if (is.null(kd) || is.null(kt)) return(NULL)
+  reg <- if (is.null(region)) pm_cell_regions(data, if (length(full)) cd, covs) else region(full)
+  if (!length(full)) names(reg) <- "all"
+  if (length(reg) < 2 && length(full)) return(NULL)
+  # the cells of each level of 'vars' (those with data)
+  own <- tapply(as.character(cd), kd, function(z) unique(z), simplify = FALSE)
+  span <- vapply(covs, function(v) diff(range(data[[v]], na.rm = TRUE)), 0)
+  # (points beyond the whole data are said by 'extrapolation'; here only those inside its range or box)
+  inside <- pm_in_region(tab[covs], list(kind = if (length(covs) == 1) "range" else "box",
+                                         r = vapply(data[covs], range, numeric(2), na.rm = TRUE)))
+  pts <- as.matrix(tab[covs])
+  share <- rep(0, nrow(tab))
+  for (l in levels(kt)) {
+    i <- which(kt == l & inside)
+    cells <- own[[l]]
+    if (!length(i) || !length(cells)) next
+    outm <- vapply(cells, function(c) !pm_in_region(pts[i, , drop = FALSE], reg[[c]], span), logical(length(i)))
+    share[i] <- rowMeans(matrix(outm, nrow = length(i)))
+  }
+  n <- as.vector(table(kt)[levels(kt)])
+  hit <- vapply(levels(kt), function(l) sum(share[kt == l] > 0), numeric(1))
+  # (a level whose data stop a little short of the grid's ends is not flagged: beyond the margin, and for at
+  # least range_points of its points)
+  bad <- which(hit > 0 & hit >= pm_advice_limits$range_points * n)
+  if (!length(bad)) return(NULL)
+  if (!length(full)) {
+    return(pm_advice("extrapolation_cell", paste0(
+      hit[1], " of ", n[1], " points of the surface lie outside the region of the data (the outline semiboundary() ",
+      "draws), though inside its range: there the surface is the model's extrapolation. Use boundary = TRUE (or a ",
+      "boundary of your own) to leave them out."), "caution"))
+  }
+  desc <- vapply(bad, function(k) {
+    l <- levels(kt)[k]
+    if (!length(avg)) {
+      r <- reg[[own[[l]][1]]]
+      where <- if (r$kind == "range") paste0("data ", format(signif(r$r[1], 4)), " to ", format(signif(r$r[2], 4)))
+        else "outside its data region"
+      return(paste0(l, ": ", hit[k], " of ", n[k], " points (", where, ")"))
+    }
+    sh <- share[kt == l & share > 0]
+    paste0(l, ": ", hit[k], " of ", n[k], " points, where ", format(round(100 * mean(sh))), "% of its ",
+           length(own[[l]]), " cells (up to ", format(round(100 * max(sh))), "%) have no data")
+  }, "")
+  lab <- if (length(vars)) paste(vars, collapse = ":") else "the curve"
+  what <- if (length(covs) == 2) "surfaces" else "curves"
+  if (!length(avg)) {
+    return(pm_advice("extrapolation_cell", paste0(
+      "Some ", what, " go beyond the data of their own ", lab, " level (", paste(utils::head(desc, 4), collapse = "; "),
+      if (length(desc) > 4) "; ..." else "", "): there each is the model's extrapolation, and comparisons ",
+      "with other levels rest on it. ", if (length(covs) == 2) paste0("A boundary is drawn around all the data, ",
+      "not each level's: give each level's own (semiboundary() of its data) or predict at points of its data.") else
+        "Restrict 'at' to each level's data."), "caution"))
+  }
+  pm_advice("extrapolation_cell", paste0(
+    "The ", what, " of ", lab, " average over the cells of ", paste(avg, collapse = ":"), ", and some of those cells ",
+    "have no data at points of the ", what, " (", paste(utils::head(desc, 4), collapse = "; "),
+    if (length(desc) > 4) "; ..." else "", "): there the average includes the model's extrapolation of those ",
+    "cells. Compare within each level of ", paste(avg, collapse = ":"), " (a factor of the cells as modelterm, ",
+    "with 'at' in its data), or restrict 'at' to where every cell has data."), "caution")
+}
+
+## Rule contr_overlap: the two curves of a contrast with data over different
+## covariate ranges. 'levs': the two levels; 'vars': the factor(s) of the
+## contrast; 'pts': the covariate values of the contrast's points.
+pm_advice_contr_overlap <- function(pts, levs, vars, covs, data, region = NULL) {
+  if (!length(vars) || length(levs) != 2 || !all(covs %in% names(data))) return(NULL)
+  if (!all(vapply(data[covs], is.numeric, logical(1)))) return(NULL)
+  cd <- pm_cell_factor(data, vars)
+  if (is.null(cd)) return(NULL)
+  reg <- (if (is.null(region)) pm_cell_regions(data, cd, covs) else region(vars))[as.character(levs)]
+  if (any(vapply(reg, is.null, logical(1)))) return(NULL)
+  pts <- as.matrix(pts[, covs, drop = FALSE])
+  span <- vapply(covs, function(v) diff(range(data[[v]], na.rm = TRUE)), 0)
+  both <- pm_in_region(pts, reg[[1]], span) & pm_in_region(pts, reg[[2]], span)
+  if (mean(!both) < pm_advice_limits$range_points) return(NULL)
+  lab <- paste(levs, collapse = " and ")
+  if (length(covs) == 1) {
+    lo <- max(reg[[1]]$r[1], reg[[2]]$r[1])
+    hi <- min(reg[[1]]$r[2], reg[[2]]$r[2])
+    union <- max(reg[[1]]$r[2], reg[[2]]$r[2]) - min(reg[[1]]$r[1], reg[[2]]$r[1])
+    share <- if (union > 0) max(0, hi - lo) / union else 0
+    where <- if (hi >= lo) paste0("both have data only from ", format(signif(lo, 4)), " to ", format(signif(hi, 4)))
+      else "their data do not overlap"
+  } else {
+    share <- mean(both)
+    where <- paste0("only ", sum(both), " of ", length(both), " points lie inside both data regions")
+  }
+  strong <- share < pm_advice_limits$overlap
+  pm_advice("contr_overlap", paste0(
+    "The curves of ", lab, " have data over different ranges of ", paste(covs, collapse = ", "), ": ", where, ". ",
+    sum(!both), " of ", length(both), " points of the difference lie outside it, where it is the model's ",
+    "extrapolation. ",
+    if (strong) paste0("The overlap is small (", format(round(100 * share)), "% of their range): the curves can ",
+                       "hardly be compared along ", paste(covs, collapse = ", "), "; the test of equal curves rests ",
+                       "mostly on extrapolation. ")
+    else "", if (length(covs) == 1 && hi >= lo) paste0("Use at = seq(", format(signif(lo, 4)), ", ",
+                                                       format(signif(hi, 4)), ", length.out = 50).") else
+      "Restrict 'at' to the points both levels cover."), "caution")
+}
+
+## Rule covariate_confounded: a factor of the model with pairs of levels
+## whose ranges of a covariate also in the model nearly do not overlap
+## (overlap below pm_advice_limits$overlap of their joint range). The
+## comparison of such a pair, and its curves or slopes, are estimable from the
+## overlap only. Levels whose covariate is constant (a covariate of the level,
+## aliased with the factor) are left to the advice aliased_covariate.
+## 'facs', 'covs': names in 'data' (factors, numeric covariates).
+pm_advice_confounded <- function(data, facs, covs) {
+  facs <- facs[vapply(facs, function(f) f %in% names(data) && (is.factor(data[[f]]) || is.character(data[[f]])),
+                      logical(1))]
+  covs <- covs[vapply(covs, function(v) v %in% names(data) && is.numeric(data[[v]]), logical(1))]
+  hits <- character(0)
+  for (f in facs) for (v in covs) {
+    g <- factor(data[[f]])
+    if (nlevels(g) < 2) next
+    r <- tapply(data[[v]], g, function(z) if (all(is.na(z))) c(NA, NA) else range(z, na.rm = TRUE), simplify = FALSE)
+    r <- r[!vapply(r, function(z) anyNA(z), logical(1))]
+    r <- r[vapply(r, function(z) z[2] > z[1], logical(1))]     # (constant within a level: aliasing, not this rule)
+    if (length(r) < 2) next
+    pr <- utils::combn(names(r), 2, simplify = FALSE)
+    sh <- vapply(pr, function(p) {
+      a <- r[[p[1]]]; b <- r[[p[2]]]
+      u <- max(a[2], b[2]) - min(a[1], b[1])
+      if (u <= 0) 1 else max(0, min(a[2], b[2]) - max(a[1], b[1])) / u
+    }, numeric(1))
+    low <- which(sh < pm_advice_limits$overlap)
+    if (length(low)) {
+      low <- low[order(sh[low])]
+      lv <- unique(unlist(pr[low]))
+      rr <- vapply(utils::head(lv, 6), function(l) paste0(l, " ", format(signif(r[[l]][1], 3)), " to ",
+                                                         format(signif(r[[l]][2], 3))), "")
+      hits <- c(hits, paste0(f, " and ", v, ": ", length(low), " of ", length(sh), " pairs of levels overlap less ",
+                             "than ", format(100 * pm_advice_limits$overlap), "% (", paste(rr, collapse = "; "),
+                             if (length(lv) > 6) "; ..." else "", ")"))
+    }
+  }
+  if (!length(hits)) return(NULL)
+  pm_advice("covariate_confounded", paste0(
+    "Nearly confounded in the data: ", paste(hits, collapse = "; "), ". Those levels cover different ",
+    "ranges of the covariate, so their comparison (and their curves or slopes) is estimated only where they overlap ",
+    "and elsewhere is extrapolated. If the factor is defined from the covariate (a cut of it), use one of the two; if ",
+    "the covariate is an outcome of the factor (measured after it was set), compare the factor's levels without the ",
+    "covariate; otherwise compare levels only where their ranges overlap."), "caution")
+}
+
+## Rule low_df_contrast: a difference of curves with few df, said with its
+## usual cause (the levels compared differ between the groups of a random
+## effect, so inner-outer or containment df count the groups) and, when the
+## curves of the cells have many more df, both numbers.
+pm_advice_low_df <- function(df_pairs, df_curves = NULL) {
+  dp <- df_pairs[is.finite(df_pairs)]
+  dc <- df_curves[is.finite(df_curves)]
+  if (!length(dp) || min(dp) >= pm_advice_limits$min_df) return(NULL)
+  more <- length(dc) && stats::median(dc) > 2 * min(dp)
+  pm_advice("low_df_contrast", paste0(
+    "The difference has ", format(signif(min(dp), 3)), " df", if (more) paste0(" (the curves ",
+                                                                          format(signif(stats::median(dc), 3)), ")"),
+    ". Usually the levels compared differ between the groups of a random effect (each group has one level): the ",
+    "difference is then judged against the variation between groups and its df count them. Intervals are wide; ",
+    "more groups per level, not more rows, would narrow them."), "note")
+}
 
 ## Rules shared by means and contrasts: singular fit, small df, many tests
 ## without adjustment. 'df': the df of the estimates; 'ntests': number of
@@ -624,8 +863,9 @@ pm_semireg_advice <- function(fit) {
 }
 
 ## semipred(): predictions outside the data, pointwise bands read as regions.
-## 'x': the result; 'fit': the semireg fit.
-pm_semipred_advice <- function(x, fit) {
+## 'x': the result; 'fit': the semireg fit; 'curve_df': the df of the curves
+## (for a difference: those of its two curves).
+pm_semipred_advice <- function(x, fit, curve_df = NULL) {
   s <- x$settings
   rows <- list()
   rows$bias_ratio <- pm_advice_bias_ratio(x)
@@ -645,6 +885,8 @@ pm_semipred_advice <- function(x, fit) {
       "Predictions beyond the range of the data for ", paste(out_cv, collapse = ", "), ": a spline there follows ",
       "its straight-line part only and the band understates the uncertainty; restrict 'at' to the data."), "caution")
   }
+  rows <- c(rows, pm_advice_ranges(x, fit$data, fit$semer))
+  if (!is.null(x$pairs)) rows$low_df <- pm_advice_low_df(x$pairs$df, curve_df)
   sig <- x$significant
   if (!identical(s$band, "simultaneous") && is.data.frame(sig) && nrow(sig) > 0) {
     rows$band <- pm_advice("pointwise_regions", paste(
@@ -654,6 +896,78 @@ pm_semipred_advice <- function(x, fit) {
   }
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
+}
+
+## Rules of the covariate ranges for a curve result (semipred, covariatemeans,
+## pm_slopes): curves beyond their own cell's data, a contrast of curves with
+## different ranges, a factor of the model confounded with the covariate.
+## 'model': for its fixed factors (pm_fixed_factors()).
+pm_advice_ranges <- function(x, data, model) {
+  s <- x$settings
+  if (!is.data.frame(data)) return(list())
+  covs <- s$covariate
+  facs <- pm_fixed_factors(model, data)
+  vars <- if (!setequal(s$modelterm, covs)) strsplit(s$modelterm, ":", fixed = TRUE)[[1]] else character(0)
+  rows <- list()
+  # the factors averaged over whose cells need data along the covariate: those in a term with it
+  avg <- setdiff(pm_fixed_factors(model, data, covs), vars)
+  # (the regions of the cells, computed once for every rule below)
+  regs <- list()
+  region <- function(v) {
+    k <- paste0("\r", paste(v, collapse = ":"))
+    if (is.null(regs[[k]])) {
+      cf <- if (length(v)) pm_cell_factor(data, v) else NULL
+      regs[[k]] <<- if (length(v) && is.null(cf)) list() else pm_cell_regions(data, cf, covs)
+    }
+    regs[[k]]
+  }
+  tab <- if (!is.null(x$means)) x$means else x$slopes
+  if (is.data.frame(tab)) {
+    rows$cell <- pm_advice_cell_ranges(tab, vars, covs, data, avg, region)
+    # a surface with no factor: inside its outline? (not when boundary = TRUE already keeps the points inside)
+    if (is.null(rows$cell) && !length(vars) && length(covs) == 2 && !isTRUE(s$boundary)) {
+      rows$cell <- pm_advice_cell_ranges(tab, character(0), covs, data, character(0), region)
+    }
+  }
+  if (is.data.frame(x$pairs) && length(s$contrast) == 2 && all(covs %in% names(x$pairs))) {
+    rows$overlap <- pm_advice_contr_overlap(unique(x$pairs[covs]), s$contrast, vars, covs, data, region)
+    # the two curves of the contrast, made of their cells: rows of both levels at the contrast's points
+    if (length(avg) && length(vars) == 1) {
+      pt <- unique(x$pairs[covs])
+      tc <- do.call(rbind, lapply(s$contrast, function(l) cbind(stats::setNames(data.frame(l), vars), pt)))
+      rows$cell <- pm_advice_cell_ranges(tc, vars, covs, data, avg, region)
+    }
+  }
+  rows$conf <- pm_advice_confounded(data, facs, covs)
+  rows
+}
+
+## The factors among the fixed effects of a model (variables of its fixed
+## formula that are factors or character in 'data', or made factors in the
+## formula: factor(B)). With 'covs': only those in a term with a covariate
+## (A:x, s(x, by = A), s(x, A*B) expand to such terms in semireg fits): an
+## additive factor (a block) shifts every cell's curve alike, so its cells
+## need no data along the covariate.
+pm_fixed_factors <- function(model, data, covs = NULL) {
+  f <- tryCatch(pm_nobars(stats::formula(model)), error = function(e) NULL)
+  if (is.null(f)) return(character(0))
+  tl <- tryCatch(attr(stats::terms(f), "term.labels"), error = function(e) character(0))
+  is_fac <- function(z) z %in% names(data) && (is.factor(data[[z]]) || is.character(data[[z]]))
+  # variables of each term, and which are factors there (a column that is a factor, or wrapped in factor())
+  term_facs <- lapply(tl, function(t) {
+    parts <- strsplit(t, ":", fixed = TRUE)[[1]]
+    unlist(lapply(parts, function(p) {
+      e <- tryCatch(str2lang(p), error = function(err) NULL)
+      v <- if (is.null(e)) character(0) else all.vars(e)
+      wrapped <- is.call(e) && as.character(e[[1]])[1] %in% c("factor", "as.factor", "ordered")
+      v[v %in% names(data) & (wrapped | vapply(v, is_fac, logical(1)))]
+    }))
+  })
+  if (!is.null(covs)) {
+    has_cov <- vapply(tl, function(t) any(covs %in% all.vars(str2lang(t))), logical(1))
+    term_facs <- term_facs[has_cov]
+  }
+  unique(unlist(term_facs))
 }
 
 ## ---- Rules of covariatemeans() and pm_slopes() ----
@@ -673,7 +987,7 @@ pm_advice_outside <- function(tab, data, covs) {
 
 ## covariatemeans(): lines beyond the data, pointwise regions of difference,
 ## back-transformed lines that are not means, singular fit.
-pm_covariatemeans_advice <- function(x, model) {
+pm_covariatemeans_advice <- function(x, model, curve_df = NULL) {
   s <- x$settings
   rows <- list()
   rows$bias_ratio <- pm_advice_bias_ratio(x)
@@ -685,6 +999,8 @@ pm_covariatemeans_advice <- function(x, model) {
       "Lines beyond the range of the data for ", paste(out_cv, collapse = ", "), ": the model's straight line (or ",
       "polynomial) is assumed there and nothing checks it; restrict the covariate values to the data."), "caution")
   }
+  if (is.data.frame(dat)) rows <- c(rows, pm_advice_ranges(x, dat, model))
+  if (is.data.frame(x$pairs)) rows$low_df <- pm_advice_low_df(x$pairs$df, curve_df)
   if (is.data.frame(x$means) && anyNA(x$means$estimate)) {
     rows$na <- pm_advice("nonestimable_means", paste0(
       sum(is.na(x$means$estimate)), " point(s) of the curves cannot be estimated (NA): the data do not identify ",
