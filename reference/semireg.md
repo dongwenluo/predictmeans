@@ -253,7 +253,14 @@ the same shape (their levels still differ by the fixed terms). The
 pieces are set up without constraints between them: the mixed model
 separates them by their variances, as nested random effects. Each
 level's curve is the fixed part plus the common curve plus its
-deviations.
+deviations. `by` takes one variable: for a curve per cell of two factors
+write `s(x, f1:f2)` or `s(x, f1*f2)`, or make one factor of the cells
+(`interaction(f1, f2, sep = ":")`) and use it as `by`
+(`s(x, by = f1:f2)` stops). With a combination of factor levels that has
+no data the fit drops its fixed columns (rank deficient);
+[`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+then gives its curve as `NA` and compares curves on the cells they
+share.
 
 A random curve `(s(x) | g)` (O'Sullivan basis unless `bs` is given) is
 the group-specific curve model of Durban et al. (2005) and Harezlak,
@@ -467,7 +474,7 @@ fsp <- semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A),
                data = sp)
 predictmeans(fsp, "A", covariate = c(t = 5), pairwise = TRUE)$pairs
 #>   level1 level2   estimate std.error       df  statistic    p.value      p.adj
-#> 1     a1     a2 -0.2449559 0.1611056 25.50375 -1.5204680 0.14069551 0.14069551
+#> 1     a1     a2 -0.2449559 0.1611056 25.50375 -1.5204680 0.14069552 0.14069552
 #> 2     a1     a3  0.1291968 0.1602868 25.01663  0.8060353 0.42781848 0.42781848
 #> 3     a2     a3  0.3741527 0.1615742 25.78521  2.3156705 0.02879782 0.02879782
 #>      conf.low  conf.high       lsd p.method
@@ -485,7 +492,7 @@ fx <- semireg(y ~ s(x, f1*f2, bs = "os", k = 6), data = dx)
 varcomp(fx, test = TRUE)
 #>                         vcov     SE  2.5 %      97.5 %     LRT   p.value
 #> s_x_f1_f2.(Intercept) 0.0000     NA 0.0000          NA  0.0000 1.0000000
-#> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 191055.5966  0.3757 0.2700000
+#> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 191055.2556  0.3757 0.2700000
 #> s_x_f1.(Intercept)    0.0532 0.0426 0.0173      0.6851 11.6162 0.0003269
 #> s_x.(Intercept)       0.3776 0.2198 0.1559      1.8653  7.1297 0.0037910
 #> residual              0.0345 0.0039 0.0280      0.0435      NA        NA
@@ -541,7 +548,7 @@ anova(fo)$smooth          # a variance per penalty of the surface
 #> 5 t2(inversion.base.height,inversion.base.temp) (3 blocks jointly)        NA
 #>      logLik logLik.without          LRT      p.value
 #> 1 -1022.055      -1040.213 3.631529e+01 8.392096e-10
-#> 2 -1022.055      -1022.055 2.160050e-10 4.999941e-01
+#> 2 -1022.055      -1022.055 2.169145e-10 4.999941e-01
 #> 3 -1022.055      -1022.438 7.662851e-01 1.906844e-01
 #> 4 -1022.055      -1026.259 8.407200e+00 1.868689e-03
 #> 5 -1022.055      -1035.339 2.656744e+01 1.640430e-06
@@ -587,9 +594,9 @@ if (requireNamespace("HRW", quietly = TRUE)) {
   predictmeans(fw, "district", covariate = c(construction.date = 1980))$means
 }
 #>      district estimate std.error  df conf.low conf.high estimable group
-#> 1     Mokotow 130.9225  3.510808 401 124.0206  137.8244      TRUE    A 
-#> 2 Srodmiescie 138.2206  8.320824 401 121.8628  154.5785      TRUE    A 
-#> 3        Wola 118.9151  3.390002 401 112.2507  125.5795      TRUE     B
-#> 4    Zoliborz 131.6011  5.959450 401 119.8854  143.3168      TRUE    AB
+#> 1     Mokotow 130.9224  3.510868 401 124.0204  137.8244      TRUE    A 
+#> 2 Srodmiescie 138.2199  8.320739 401 121.8621  154.5776      TRUE    A 
+#> 3        Wola 118.9151  3.389983 401 112.2507  125.5795      TRUE     B
+#> 4    Zoliborz 131.6010  5.959415 401 119.8854  143.3166      TRUE    AB
 # }
 ```

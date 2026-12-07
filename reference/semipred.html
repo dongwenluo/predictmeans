@@ -231,7 +231,9 @@ the difference of the slopes (curvatures) of two curves. See ‘Slopes and curva
 
 <dt id="arg-contr-scale">contr_scale<a class="anchor" aria-label="anchor" href="#arg-contr-scale"></a></dt>
 <dd><p>With <code>contr</code> and a generalized model: <code>"model"</code> (the default) plots the difference
-on the link scale, as the ratio (log link) or the odds ratio (logit link) of the two curves;
+on the link scale, shown as its exponential: the ratio (log link) or the odds ratio (logit link) of the two
+curves, on a log axis with the reference line at 1 (the log-scale difference, <code>diff</code>, <code>LL</code> and
+<code>UL</code>, is in <code>pred_df</code>);
 <code>"response"</code> the difference of the back-transformed curves with a delta-method band. See
 ‘Comparing two lines’ in <code><a href="covariatemeans.html">covariatemeans</a></code>: the test is on the model scale.</p></dd>
 
@@ -312,7 +314,11 @@ the indicators <code>includes0</code> (the limits include zero) and <code>signif
 has the columns of <code>covariatemeans(contr = )</code>: <code>diff</code>, <code>ses</code>, <code>LL</code>, <code>UL</code> and
 <code>includes0</code> on the link scale; the <code>ratio</code> or <code>odds.ratio</code> with its limits and
 <code>..includes1</code>; <code>response.diff</code>, <code>response.ses</code>, <code>response.LL</code>, <code>response.UL</code> and
-<code>response.includes0</code> on the response scale; and <code>significant</code> (the link scale). Before 2.0 the band of
+<code>response.includes0</code> on the response scale; and <code>significant</code> (the link scale). <code>SE_contr</code> is
+also there, always equal to <code>ses</code> (the standard error of the difference on the model scale; it keeps the
+name that linear models and 1.x scripts use). When a curve averages over an empty cell (a rank-deficient fit),
+the two curves are compared on the cells both levels have, as the pairs of <code><a href="predictmeans.html">predictmeans()</a></code>; the column
+<code>over</code> names them. The curve of an empty cell itself is <code>NA</code>. Before 2.0 the band of
 a generalized model's difference used the standard error of the link-scale difference multiplied by a weight
 evaluated at the difference of the means, which is not a standard error of any difference. The same difference
 is in the table <code>pairs</code> in the layout of <code><a href="predictmeans.html">predictmeans()</a></code>. The ranges of the
@@ -498,26 +504,50 @@ means and their ratios.</p>
 <span class="r-plt img"><img src="semipred-7.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">semipred</span><span class="op">(</span><span class="va">fbin</span>, <span class="st">"g"</span>, <span class="st">"x"</span>, contr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"b"</span>, <span class="st">"a"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   level1 level2          x    estimate std.error  df   statistic   p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      b      a 0.00000000 -0.45522395 0.6497923 585 -0.70056839 0.4838509</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      b      a 0.02040816 -0.33493389 0.5511473 585 -0.60770306 0.5436203</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      b      a 0.04081633 -0.22141002 0.4721965 585 -0.46889379 0.6393202</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      b      a 0.04166667 -0.21684715 0.4693436 585 -0.46202213 0.6442372</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      b      a 0.06122449 -0.11603708 0.4138060 585 -0.28041420 0.7792589</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6      b      a 0.08163265 -0.02019981 0.3767867 585 -0.05361074 0.9572636</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      b      a 0.00000000 -0.45522473 0.6497926 585 -0.70056929 0.4838504</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      b      a 0.02040816 -0.33493448 0.5511474 585 -0.60770395 0.5436197</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      b      a 0.04081633 -0.22141043 0.4721966 585 -0.46889458 0.6393197</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      b      a 0.04166667 -0.21684755 0.4693437 585 -0.46202292 0.6442367</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      b      a 0.06122449 -0.11603734 0.4138060 585 -0.28041479 0.7792584</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      b      a 0.08163265 -0.02019993 0.3767867 585 -0.05361106 0.9572633</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     conf.low conf.high odds.ratio odds.ratio.conf.low odds.ratio.conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -1.7314339 0.8209860  0.6343059           0.1770304             2.272740</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -1.4174023 0.7475345  0.7153854           0.2423427             2.111787</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -1.1488169 0.7059969  0.8013880           0.3170116             2.025865</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -1.1386509 0.7049566  0.8050530           0.3202508             2.023759</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -0.9287634 0.6966893  0.8904422           0.3950419             2.007097</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -0.7602191 0.7198195  0.9800028           0.4675640             2.054062</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -1.7314352 0.8209857  0.6343054           0.1770302             2.272739</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -1.4174031 0.7475342  0.7153850           0.2423425             2.111786</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -1.1488175 0.7059966  0.8013877           0.3170114             2.025865</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -1.1386515 0.7049564  0.8050527           0.3202506             2.023758</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -0.9287637 0.6966891  0.8904420           0.3950418             2.007096</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -0.7602193 0.7198195  0.9800027           0.4675639             2.054062</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       response response.std.error response.conf.low response.conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -0.085618684         0.11998816        -0.3212787          0.1500414</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -0.068759159         0.11204131        -0.2888114          0.1512930</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -0.048832433         0.10372462        -0.2525504          0.1548856</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -0.047952016         0.10338741        -0.2510077          0.1551037</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -0.027041761         0.09632574        -0.2162281          0.1621446</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -0.004892238         0.09124611        -0.1841021          0.1743176</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -0.085618812         0.11998818        -0.3212789          0.1500413</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -0.068759270         0.11204132        -0.2888115          0.1512930</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -0.048832519         0.10372463        -0.2525505          0.1548855</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -0.047952102         0.10338742        -0.2510078          0.1551036</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -0.027041820         0.09632574        -0.2162282          0.1621446</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -0.004892268         0.09124612        -0.1841021          0.1743176</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># curves by two factors with an empty cell (no data for a:v): its curve is NA, the curves</span></span></span>
+<span class="r-in"><span><span class="co"># of A average the cells each level has, and contr compares A on the cells both have</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2061</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">d2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">480</span>, <span class="op">-</span><span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span>, A <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/gl.html" class="external-link">gl</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">240</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                 B <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"u"</span>, <span class="st">"v"</span><span class="op">)</span>, <span class="fl">480</span>, <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>, id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/gl.html" class="external-link">gl</a></span><span class="op">(</span><span class="fl">24</span>, <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">d2</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">480</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fl">0.6</span><span class="op">*</span><span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fl">1.5</span><span class="op">*</span><span class="va">d2</span><span class="op">$</span><span class="va">x</span><span class="op">)</span><span class="op">*</span><span class="op">(</span><span class="va">d2</span><span class="op">$</span><span class="va">A</span> <span class="op">==</span> <span class="st">"b"</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.4</span><span class="op">*</span><span class="va">d2</span><span class="op">$</span><span class="va">x</span><span class="op">*</span><span class="op">(</span><span class="va">d2</span><span class="op">$</span><span class="va">B</span> <span class="op">==</span> <span class="st">"v"</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>                         <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">24</span>, <span class="fl">0</span>, <span class="fl">0.2</span><span class="op">)</span><span class="op">[</span><span class="va">d2</span><span class="op">$</span><span class="va">id</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">d2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">d2</span>, <span class="op">!</span><span class="op">(</span><span class="va">A</span> <span class="op">==</span> <span class="st">"a"</span> <span class="op">&amp;</span> <span class="va">B</span> <span class="op">==</span> <span class="st">"v"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">f2</span> <span class="op">&lt;-</span> <span class="fu"><a href="semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, <span class="va">A</span><span class="op">*</span><span class="va">B</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">id</span><span class="op">)</span>, family <span class="op">=</span> <span class="va">poisson</span>, data <span class="op">=</span> <span class="va">d2</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> fixed-effect model matrix is rank deficient so dropping 2 columns / coefficients</span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu">semipred</span><span class="op">(</span><span class="va">f2</span>, <span class="st">"A:B"</span>, <span class="st">"x"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Removed 405 rows containing missing values or values outside the scale range</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> (`geom_ribbon()`).</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Removed 405 rows containing missing values or values outside the scale range</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> (`geom_line()`).</span>
+<span class="r-plt img"><img src="semipred-8.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="va">dA</span> <span class="op">&lt;-</span> <span class="fu">semipred</span><span class="op">(</span><span class="va">f2</span>, <span class="st">"A"</span>, <span class="st">"x"</span>, contr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>No data for A:B a:v. The mean of A = a averages only its observed cells; its pairs use the cells both means have (column 'over'). See vignette("missing-cells").</span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">dA</span><span class="op">)</span>                                          <span class="co"># the ratio, on a log axis</span></span></span>
+<span class="r-plt img"><img src="semipred-9.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu">semipred</span><span class="op">(</span><span class="va">f2</span>, <span class="st">"A"</span>, <span class="st">"x"</span>, contr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span>, contr_scale <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>No data for A:B a:v. The mean of A = a averages only its observed cells; its pairs use the cells both means have (column 'over'). See vignette("missing-cells").</span>
+<span class="r-plt img"><img src="semipred-10.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

@@ -104,6 +104,10 @@ A data frame with columns `id` (stable, listed below), `level`
 | `not_converged` | semireg (and predictmeans, semipred of its fits) | the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite with no variance at zero; the remedy fits the engine |
 | `inference_fallback` | semipred | the smoothing-parameter correction or Satterthwaite df were not available (what was used instead) |
 | `extrapolation` | semipred, covariatemeans, pm_slopes | predictions beyond the range of the data |
+| `extrapolation_cell` | semipred, covariatemeans | curves beyond the data of their cells: their own factor level, the cells of factors in a term with the covariate that they average over, or for a surface the region of [`semiboundary()`](https://dongwenluo.github.io/predictmeans/reference/semiboundary.md); at least 10% of the points more than 10% of the covariate's range outside |
+| `contr_overlap` | semipred, covariatemeans | the two curves of `contr` have data over different covariate ranges (at least 10% of the points outside both): where both have data (stronger below 20% overlap) |
+| `covariate_confounded` | semipred, covariatemeans | pairs of levels of a factor of the model whose ranges of the covariate overlap less than 20% (not when the covariate is constant within levels): how many pairs, and what to do |
+| `low_df_contrast` | semipred, covariatemeans | a difference of curves with fewer than 5 df (usually levels that differ between the groups of a random effect) |
 | `pointwise_regions` | semipred, covariatemeans | regions of difference read from pointwise limits |
 | `smooth_other_covariate` | semipred | a smooth in the prediction does not involve `covariate` (adds a constant) |
 | `nonestimable_slopes` | pm_slopes | the covariate is aliased with a factor: slopes NA, their differences kept |

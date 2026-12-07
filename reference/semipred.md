@@ -225,10 +225,12 @@ semipred(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL, at=NULL,
 - contr_scale:
 
   With `contr` and a generalized model: `"model"` (the default) plots
-  the difference on the link scale, as the ratio (log link) or the odds
-  ratio (logit link) of the two curves; `"response"` the difference of
-  the back-transformed curves with a delta-method band. See ‘Comparing
-  two lines’ in
+  the difference on the link scale, shown as its exponential: the ratio
+  (log link) or the odds ratio (logit link) of the two curves, on a log
+  axis with the reference line at 1 (the log-scale difference, `diff`,
+  `LL` and `UL`, is in `pred_df`); `"response"` the difference of the
+  back-transformed curves with a delta-method band. See ‘Comparing two
+  lines’ in
   [`covariatemeans`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md):
   the test is on the model scale.
 
@@ -351,11 +353,19 @@ generalized model it has the columns of `covariatemeans(contr = )`:
 `diff`, `ses`, `LL`, `UL` and `includes0` on the link scale; the `ratio`
 or `odds.ratio` with its limits and `..includes1`; `response.diff`,
 `response.ses`, `response.LL`, `response.UL` and `response.includes0` on
-the response scale; and `significant` (the link scale). Before 2.0 the
-band of a generalized model's difference used the standard error of the
-link-scale difference multiplied by a weight evaluated at the difference
-of the means, which is not a standard error of any difference. The same
-difference is in the table `pairs` in the layout of
+the response scale; and `significant` (the link scale). `SE_contr` is
+also there, always equal to `ses` (the standard error of the difference
+on the model scale; it keeps the name that linear models and 1.x scripts
+use). When a curve averages over an empty cell (a rank-deficient fit),
+the two curves are compared on the cells both levels have, as the pairs
+of
+[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md);
+the column `over` names them. The curve of an empty cell itself is `NA`.
+Before 2.0 the band of a generalized model's difference used the
+standard error of the link-scale difference multiplied by a weight
+evaluated at the difference of the means, which is not a standard error
+of any difference. The same difference is in the table `pairs` in the
+layout of
 [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
 The ranges of the covariate where the curves differ are printed with the
 result and kept in `significant` and `attr(pred_df, "significant")`;
@@ -554,25 +564,49 @@ autoplot(semipred(fbin, "g", "x"))
 
 head(as.data.frame(semipred(fbin, "g", "x", contr = c("b", "a"))))
 #>   level1 level2          x    estimate std.error  df   statistic   p.value
-#> 1      b      a 0.00000000 -0.45522395 0.6497923 585 -0.70056839 0.4838509
-#> 2      b      a 0.02040816 -0.33493389 0.5511473 585 -0.60770306 0.5436203
-#> 3      b      a 0.04081633 -0.22141002 0.4721965 585 -0.46889379 0.6393202
-#> 4      b      a 0.04166667 -0.21684715 0.4693436 585 -0.46202213 0.6442372
-#> 5      b      a 0.06122449 -0.11603708 0.4138060 585 -0.28041420 0.7792589
-#> 6      b      a 0.08163265 -0.02019981 0.3767867 585 -0.05361074 0.9572636
+#> 1      b      a 0.00000000 -0.45522473 0.6497926 585 -0.70056929 0.4838504
+#> 2      b      a 0.02040816 -0.33493448 0.5511474 585 -0.60770395 0.5436197
+#> 3      b      a 0.04081633 -0.22141043 0.4721966 585 -0.46889458 0.6393197
+#> 4      b      a 0.04166667 -0.21684755 0.4693437 585 -0.46202292 0.6442367
+#> 5      b      a 0.06122449 -0.11603734 0.4138060 585 -0.28041479 0.7792584
+#> 6      b      a 0.08163265 -0.02019993 0.3767867 585 -0.05361106 0.9572633
 #>     conf.low conf.high odds.ratio odds.ratio.conf.low odds.ratio.conf.high
-#> 1 -1.7314339 0.8209860  0.6343059           0.1770304             2.272740
-#> 2 -1.4174023 0.7475345  0.7153854           0.2423427             2.111787
-#> 3 -1.1488169 0.7059969  0.8013880           0.3170116             2.025865
-#> 4 -1.1386509 0.7049566  0.8050530           0.3202508             2.023759
-#> 5 -0.9287634 0.6966893  0.8904422           0.3950419             2.007097
-#> 6 -0.7602191 0.7198195  0.9800028           0.4675640             2.054062
+#> 1 -1.7314352 0.8209857  0.6343054           0.1770302             2.272739
+#> 2 -1.4174031 0.7475342  0.7153850           0.2423425             2.111786
+#> 3 -1.1488175 0.7059966  0.8013877           0.3170114             2.025865
+#> 4 -1.1386515 0.7049564  0.8050527           0.3202506             2.023758
+#> 5 -0.9287637 0.6966891  0.8904420           0.3950418             2.007096
+#> 6 -0.7602193 0.7198195  0.9800027           0.4675639             2.054062
 #>       response response.std.error response.conf.low response.conf.high
-#> 1 -0.085618684         0.11998816        -0.3212787          0.1500414
-#> 2 -0.068759159         0.11204131        -0.2888114          0.1512930
-#> 3 -0.048832433         0.10372462        -0.2525504          0.1548856
-#> 4 -0.047952016         0.10338741        -0.2510077          0.1551037
-#> 5 -0.027041761         0.09632574        -0.2162281          0.1621446
-#> 6 -0.004892238         0.09124611        -0.1841021          0.1743176
+#> 1 -0.085618812         0.11998818        -0.3212789          0.1500413
+#> 2 -0.068759270         0.11204132        -0.2888115          0.1512930
+#> 3 -0.048832519         0.10372463        -0.2525505          0.1548855
+#> 4 -0.047952102         0.10338742        -0.2510078          0.1551036
+#> 5 -0.027041820         0.09632574        -0.2162282          0.1621446
+#> 6 -0.004892268         0.09124612        -0.1841021          0.1743176
+
+# curves by two factors with an empty cell (no data for a:v): its curve is NA, the curves
+# of A average the cells each level has, and contr compares A on the cells both have
+set.seed(2061)
+d2 <- data.frame(x = runif(480, -2, 2), A = gl(2, 240, labels = c("a", "b")),
+                 B = factor(sample(c("u", "v"), 480, TRUE)), id = gl(24, 20))
+d2$y <- rpois(480, exp(1 + 0.6*sin(1.5*d2$x)*(d2$A == "b") + 0.4*d2$x*(d2$B == "v") +
+                         rnorm(24, 0, 0.2)[d2$id]))
+d2 <- subset(d2, !(A == "a" & B == "v"))
+f2 <- semireg(y ~ s(x, A*B, bs = "os", k = 6) + (1 | id), family = poisson, data = d2)
+#> fixed-effect model matrix is rank deficient so dropping 2 columns / coefficients
+autoplot(semipred(f2, "A:B", "x"))
+#> Warning: Removed 405 rows containing missing values or values outside the scale range
+#> (`geom_ribbon()`).
+#> Warning: Removed 405 rows containing missing values or values outside the scale range
+#> (`geom_line()`).
+
+dA <- semipred(f2, "A", "x", contr = c("a", "b"))
+#> Warning: No data for A:B a:v. The mean of A = a averages only its observed cells; its pairs use the cells both means have (column 'over'). See vignette("missing-cells").
+autoplot(dA)                                          # the ratio, on a log axis
+
+autoplot(semipred(f2, "A", "x", contr = c("a", "b"), contr_scale = "response"))
+#> Warning: No data for A:B a:v. The mean of A = a averages only its observed cells; its pairs use the cells both means have (column 'over'). See vignette("missing-cells").
+
 # }
 ```

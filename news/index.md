@@ -2,8 +2,69 @@
 
 ## predictmeans (development version)
 
-Nothing yet. Add new entries here; the 2.0.1 notes below are the CRAN
-release of 2026-12-03.
+- [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)/[`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  with `contr`: the help for `contr_scale` now says that `"model"` plots
+  the exponentiated difference (ratio or odds ratio) on a log axis with
+  the line at 1, and the y-axis label of those plots says “log axis”.
+
+- [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  with `contr`: the help now says that `SE_contr` always equals `ses`
+  (the standard error of the difference on the model scale; both are
+  kept so every model has `SE_contr`).
+
+- [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  and
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)/[`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fits with an empty cell (fixed columns dropped as rank deficient):
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  stopped with “NA subscripts” (glmmTMB) or “missing value where
+  TRUE/FALSE needed” (lme4). The curves of observed cells now equal
+  those of the same model without the empty cell, the empty cell’s curve
+  is NA, marginal curves average the observed cells with the
+  missing-cell warning, and `contr` compares two curves on the cells
+  both have, as
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  pairs (column `over`). With `deriv`, `mean_type = "overall"`,
+  `boundary` or row-wise `bias_adjust` such a comparison stops with a
+  message.
+
+- [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)/[`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md):
+  a `by` of two or more variables (`s(x, by = f1:f2)`) now stops with a
+  message pointing to `s(x, f1:f2)`, `s(x, f1*f2)` or a combined factor;
+  it failed later in
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md).
+  A random curve written with `||` stops with “Write a random curve with
+  ‘\|’”.
+
+- Documentation: the smooth vignette’s table showed the random curve
+  with a stray backslash before `|`; it now reads `(s(x, k = 10) | g)`.
+  New vignette section and
+  [`?semipred`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  example on curves by two factors with an empty cell, and on reading
+  `contr` plots (ratio on a log axis, response scale).
+
+- New advice for curves
+  ([`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md),
+  [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)):
+  `extrapolation_cell` when curves run beyond the data of their own
+  factor level (for a surface, the region
+  [`semiboundary()`](https://dongwenluo.github.io/predictmeans/reference/semiboundary.md)
+  draws around each level’s data); `contr_overlap` when the two curves
+  of `contr` have data over different ranges (where both have data, and
+  a stronger note below 20% overlap); `covariate_confounded` when a
+  factor’s levels cover nearly disjoint ranges of the covariate (what to
+  do: use one of them, or compare the factor without the covariate when
+  the covariate is an outcome of it); `low_df_contrast` when a
+  difference of curves has fewer than 5 df (levels that differ between
+  the groups of a random effect). Printed results with `contr` now say
+  the limits include “0 (no difference)”. New section in
+  [`vignette("smooth")`](https://dongwenluo.github.io/predictmeans/articles/smooth.md).
+  `extrapolation_cell` also covers marginal curves (cells of the factors
+  averaged over without data at the curve’s points, with their share)
+  and surfaces (points inside the data’s range but outside its outline,
+  when `boundary` is not used).
+
+The 2.0.1 notes below are the CRAN release of 2026-12-03.
 
 ## predictmeans 2.0.1
 
