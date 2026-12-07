@@ -4,14 +4,15 @@
 ##   aliased      coefficients the fit could not estimate (NA in pm_coef(); lme4's dropped columns) and the factor
 ##                pairs confounded in the data that explain them
 ##   boundary     coefficients at the boundary of the parameter space on a non-identity link: an estimate that
-##                diverges (|b| m > boundary_est, m the column's scale) with a huge or non-finite SE (SE m >
-##                boundary_se): quasi-separation in a GLM or GLMM, a zero-inflation probability or a dispersion
+##                diverges (|b| m > boundary_est, m the column's scale) with a huge, non-finite or degenerate SE
+##                (SE m > boundary_se, or |b|/SE > boundary_z): quasi-separation in a GLM or GLMM, a zero-inflation probability or a dispersion
 ##                parameter at its bound; their Wald SEs and p-values are meaningless
 ##   engine_nan   the engine's own SEs are not finite while the covariance predictmeans uses is (semireg fits:
 ##                the covariance given the variance estimates, pm_sr_info())
 ##   vcov_bad     the covariance predictmeans uses has non-finite SEs for estimated coefficients
 ##   sparse       count and binomial responses: levels of the fixed factors with few non-zero responses (they
 ##                explain a boundary coefficient)
+##   few_levels   random-effect grouping factors with fewer than min_re_levels levels (variance poorly estimated)
 ## Bayesian fits (draws, no Wald SEs) have no fit-health check.
 
 ## The coefficient blocks of a fit: list of list(part, est, se, link, X, family). 'se' are those of the
@@ -72,6 +73,8 @@ pm_health_tmb_extra <- function(model) {
 }
 
 pm_health_link <- function(fit) {
+  # (survival models: the linear predictor is a log hazard or a log time)
+  if (inherits(fit, c("coxph", "coxme", "survreg"))) return("log")
   l <- tryCatch(stats::family(fit)$link, error = function(e) NULL)
   if (is.null(l) && inherits(fit, c("polr", "clm", "clmm"))) l <- if (inherits(fit, "polr")) fit$method else fit$link
   if (is.null(l)) "identity" else as.character(l)[1]
@@ -111,7 +114,10 @@ pm_fit_health_ <- function(model) {
   bnd <- do.call(rbind, lapply(blocks, function(bl) {
     if (identical(bl$link, "identity") || !length(bl$est) || isFALSE(bl$known)) return(NULL)
     m <- pm_health_scale(bl$X, names(bl$est))
-    big <- abs(bl$est) * m > lim$boundary_est & (!is.finite(bl$se) | bl$se * m > lim$boundary_se)
+    # (the SE of a diverging estimate is huge, not finite, or degenerate: MASS::polr reports SE 3e-8 for an
+    # estimate of 19 when a level has all its responses in one class, |z| = 6e8)
+    big <- abs(bl$est) * m > lim$boundary_est &
+      (!is.finite(bl$se) | bl$se * m > lim$boundary_se | abs(bl$est) > lim$boundary_z * bl$se)
     if (!any(big)) return(NULL)
     data.frame(part = bl$part, term = names(bl$est)[big], estimate = unname(bl$est[big]), se = unname(bl$se[big]),
                link = bl$link, family = bl$family, stringsAsFactors = FALSE)
@@ -123,7 +129,12 @@ pm_fit_health_ <- function(model) {
     Ve <- tryCatch(as.matrix(stats::vcov(fit)$cond), error = function(e) NULL)
     engine_nan <- !is.null(Ve) && !all(is.finite(sqrt(diag(Ve))[names(cond$est)])) && !length(vcov_bad)
   }
+  # random-effect grouping factors with few levels (semireg: not its smooth blocks)
+  ng <- pm_check_re_levels(fit)
+  if (inherits(model, "semireg")) ng <- ng[!names(ng) %in% names(pm_sr_block_vars(model))]
+  few <- ng[!is.na(ng) & ng < lim$min_re_levels]
   list(aliased = pm_health_aliased(model, fit), boundary = bnd, vcov_bad = vcov_bad, engine_nan = engine_nan,
+       few_levels = if (length(few)) few,
        pdHess = if (inherits(fit, "glmmTMB")) isTRUE(fit$sdr$pdHess) else NA,
        sparse = if (!is.null(bnd)) pm_health_sparse(model, fit))
 }

@@ -820,16 +820,23 @@ pm_anova_advice <- function(model, type) {
   if (is.null(r)) character(0) else r$text
 }
 
-## Store the advice on an anova table and, unless
-## options(predictmeans.advice = FALSE), append it to the table's heading
-## (print.anova() prints the heading).
+## Store the advice on an anova table (and the fit's health, R/fit-health.R); it is printed below the table by
+## print.pm_anova(), so options(predictmeans.advice = FALSE) is read when the table is printed.
 pm_anova_add_advice <- function(tab, model, type) {
   rows <- tryCatch(pm_anova_advice_rows(model, type), error = function(e) NULL)
-  if (is.null(rows)) return(tab)
+  health <- pm_health_advice(model)
+  if (length(health)) rows <- rbind(rows, do.call(rbind, unname(health)))
+  if (is.null(rows) || !nrow(rows)) return(tab)
   tab <- pm_add_advice(tab, rows)
-  txt <- pm_format_advice(pm_advice_get(tab))
-  if (nzchar(txt)) attr(tab, "heading") <- c(attr(tab, "heading"), txt)
+  if (!inherits(tab, "pm_anova")) class(tab) <- c("pm_anova", class(tab))
   tab
+}
+
+#' @exportS3Method print pm_anova
+print.pm_anova <- function(x, ...) {
+  NextMethod()
+  pm_print_advice(x)
+  invisible(x)
 }
 
 ## lme4's own table for one model (sequential sums of squares and F values,

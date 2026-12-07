@@ -169,11 +169,10 @@ pm_ranef_advice <- function(object, rc, out, type) {
       "which does not show that the levels are equal. Check it with varcomp(test = TRUE)."), "caution")
   }
   nl <- vapply(split(tab$level, tab$group), function(l) length(unique(l)), 1L)
-  few <- nl[nl < 5]
+  few <- nl[nl < pm_advice_limits$min_re_levels]
   if (length(few)) {
-    rows$few <- pm_advice("few_re_levels", paste0(
-      "Few levels for ", paste0(names(few), " (", few, ")", collapse = ", "), ": its variance, and so the shrinkage ",
-      "of its predicted effects, is poorly estimated."), "note")
+    rows$few <- pm_advice("few_re_levels", pm_few_levels_text(few, "and so is the shrinkage of its predicted effects"),
+                          "note")
   }
   if (type == "conditional") {
     conf <- unique(out$group)[vapply(unique(out$group), function(g) {

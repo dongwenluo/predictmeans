@@ -35,7 +35,7 @@ for. \code{advice()} returns it as a data frame, for code and AI assistants.
   \code{large_se} \tab predictmeans \tab a mean's SE is over 3 times the median SE \cr
   \code{lsd_varies} \tab predictmeans \tab the average LSD judges some pair differently from its own test \cr
   \code{bias_adjust} \tab predictmeans, covariatemeans \tab back-transformed means are a typical cluster's or a median, not the mean \cr
-  \code{contrast_common_cells} \tab contrastmeans \tab contrasts are estimated on the cells their means share \cr
+  \code{contrast_common_cells} \tab contrastmeans, pm_joint \tab contrasts (tests) are estimated on the cells their means share \cr
   \code{small_df} \tab predictmeans, contrastmeans \tab degrees of freedom below 5 \cr
   \code{overdispersion_trials} \tab predictmeans, contrastmeans \tab inner-outer df count binomial trials and the Pearson test of the fit gives p < 0.2 (caution below 0.05): add an observation-level random effect or count rows \cr
   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
@@ -72,14 +72,14 @@ for. \code{advice()} returns it as a data frame, for code and AI assistants.
   \code{few_permutations} \tab permmodels, bootmodels \tab fewer than 999 resamples and a p-value at the floor or near 0.05 \cr
   \code{r2_latent_scale} \tab R2_model \tab a non-gaussian model: R2 on the link scale \cr
   \code{variance_at_zero} \tab varcomp, se_ranef \tab a variance estimated as zero \cr
-  \code{few_re_levels} \tab varcomp, se_ranef \tab a random effect with fewer than 5 levels \cr
+  \code{few_re_levels} \tab varcomp, se_ranef, and every front end of a mixed model \tab a random effect with fewer than 5 levels \cr
   \code{variance_test_boundary} \tab varcomp \tab how to test a variance against zero (\code{test = TRUE}) \cr
   \code{ranef_conditional_fixed} \tab se_ranef \tab conditional SEs of a random term that contains a fixed factor \cr
   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
   \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
-  \code{param_at_boundary} \tab every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, semireg, semipred) \tab a coefficient on a non-identity link diverges: |estimate| over 10 with SE over 100 or not finite, per unit of a 0/1 column or two SDs of a covariate (quasi-separation; a zero-inflation or dispersion parameter at its bound); names the factor levels with fewer than 5 non-zero responses; their SEs and p-values are meaningless \cr
+  \code{param_at_boundary} \tab every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) \tab a coefficient on a non-identity link diverges: |estimate| over 10 with SE over 100, not finite or degenerate (|z| over 1000), per unit of a 0/1 column or two SDs of a covariate (quasi-separation; a zero-inflation or dispersion parameter at its bound); names the factor levels with fewer than 5 non-zero responses; their SEs and p-values are meaningless (a note when only a zero-inflation or dispersion parameter is at its bound: the means are sound) \cr
   \code{vcov_not_usable} \tab every front end of a fit \tab the covariance used has no finite SE for some estimated coefficients \cr
   \code{vcov_engine_nan} \tab semireg, semipred, predictmeans of semireg fits \tab glmmTMB's own SEs are NaN (variances at 0) while the covariance predictmeans uses, given the variance estimates, is finite \cr
   \code{aliased_fixed} \tab every front end of a fit \tab coefficients the fit could not estimate, with the factor pairs confounded in the data \cr

@@ -62,7 +62,7 @@ pm_advice_get <- function(x) {
 #'   \code{large_se} \tab predictmeans \tab a mean's SE is over 3 times the median SE \cr
 #'   \code{lsd_varies} \tab predictmeans \tab the average LSD judges some pair differently from its own test \cr
 #'   \code{bias_adjust} \tab predictmeans, covariatemeans \tab back-transformed means are a typical cluster's or a median, not the mean \cr
-#'   \code{contrast_common_cells} \tab contrastmeans \tab contrasts are estimated on the cells their means share \cr
+#'   \code{contrast_common_cells} \tab contrastmeans, pm_joint \tab contrasts (tests) are estimated on the cells their means share \cr
 #'   \code{small_df} \tab predictmeans, contrastmeans \tab degrees of freedom below 5 \cr
 #'   \code{overdispersion_trials} \tab predictmeans, contrastmeans \tab inner-outer df count binomial trials and the Pearson test of the fit gives p < 0.2 (caution below 0.05): add an observation-level random effect or count rows \cr
 #'   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
@@ -99,14 +99,14 @@ pm_advice_get <- function(x) {
 #'   \code{few_permutations} \tab permmodels, bootmodels \tab fewer than 999 resamples and a p-value at the floor or near 0.05 \cr
 #'   \code{r2_latent_scale} \tab R2_model \tab a non-gaussian model: R2 on the link scale \cr
 #'   \code{variance_at_zero} \tab varcomp, se_ranef \tab a variance estimated as zero \cr
-#'   \code{few_re_levels} \tab varcomp, se_ranef \tab a random effect with fewer than 5 levels \cr
+#'   \code{few_re_levels} \tab varcomp, se_ranef, and every front end of a mixed model \tab a random effect with fewer than 5 levels \cr
 #'   \code{variance_test_boundary} \tab varcomp \tab how to test a variance against zero (\code{test = TRUE}) \cr
 #'   \code{ranef_conditional_fixed} \tab se_ranef \tab conditional SEs of a random term that contains a fixed factor \cr
 #'   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
 #'   \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
-#'   \code{param_at_boundary} \tab every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, semireg, semipred) \tab a coefficient on a non-identity link diverges: |estimate| over 10 with SE over 100 or not finite, per unit of a 0/1 column or two SDs of a covariate (quasi-separation; a zero-inflation or dispersion parameter at its bound); names the factor levels with fewer than 5 non-zero responses; their SEs and p-values are meaningless (a note when only a zero-inflation or dispersion parameter is at its bound: the means are sound) \cr
+#'   \code{param_at_boundary} \tab every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) \tab a coefficient on a non-identity link diverges: |estimate| over 10 with SE over 100, not finite or degenerate (|z| over 1000), per unit of a 0/1 column or two SDs of a covariate (quasi-separation; a zero-inflation or dispersion parameter at its bound); names the factor levels with fewer than 5 non-zero responses; their SEs and p-values are meaningless (a note when only a zero-inflation or dispersion parameter is at its bound: the means are sound) \cr
 #'   \code{vcov_not_usable} \tab every front end of a fit \tab the covariance used has no finite SE for some estimated coefficients \cr
 #'   \code{vcov_engine_nan} \tab semireg, semipred, predictmeans of semireg fits \tab glmmTMB's own SEs are NaN (variances at 0) while the covariance predictmeans uses, given the variance estimates, is finite \cr
 #'   \code{aliased_fixed} \tab every front end of a fit \tab coefficients the fit could not estimate, with the factor pairs confounded in the data \cr
@@ -161,10 +161,13 @@ pm_plot_cut_text <- function(status) {
 ## ---- Rules of predictmeans() and contrastmeans() ----
 ## Thresholds in one place.
 ## boundary_est, boundary_se: a coefficient at the boundary of the parameter space (fit health, R/fit-health.R) has
-## |estimate| above boundary_est and SE above boundary_se (both per unit of a 0/1 column or two SDs of a covariate);
-## sparse_min: fewer non-zero responses than this in a factor level is named as the likely cause.
+## |estimate| above boundary_est and SE above boundary_se (both per unit of a 0/1 column or two SDs of a covariate),
+## not finite, or degenerate (|estimate|/SE above boundary_z);
+## sparse_min: fewer non-zero responses than this in a factor level is named as the likely cause; min_re_levels: a
+## random-effect grouping factor with fewer levels has a poorly estimated variance (few_re_levels).
 pm_advice_limits <- list(se_ratio = 3, min_df = 5, many_tests = 6, overlap = 0.2, range_margin = 0.1,
-                         range_points = 0.1, boundary_est = 10, boundary_se = 100, sparse_min = 5)
+                         range_points = 0.1, boundary_est = 10, boundary_se = 100, boundary_z = 1000, sparse_min = 5,
+                         min_re_levels = 5)
 
 ## ---- Covariate ranges by factor level (curves, contrasts, confounding) ----
 ## The region of the data of each cell: one covariate, its range; two
@@ -450,9 +453,11 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
       txt <- c(txt, paste0(
         "Coefficient(s) at the boundary of the parameter space (", cond$link[1], " link): ",
         paste(utils::head(lab, 4), collapse = ", "), if (length(lab) > 4) ", ...", ". Their estimates diverge ",
-        "(quasi-separation: a level or cell with almost no ", if (grepl("^(binomial|bernoulli|betabinomial)", cond$family[1])) "events" else
-          "non-zero responses", "), so the SEs, limits and p-values of the means, curves and pairs that use them ",
-        "are meaningless.",
+        "(quasi-separation: a level or cell with ", if (inherits(pm_fit(model), pm_ord_classes)) {
+          "all its responses in the lowest or highest classes"
+        } else if (grepl("^(binomial|bernoulli|betabinomial)", cond$family[1])) "almost no events" else
+          "almost no non-zero responses", "), so the SEs, limits and p-values of the means, curves and pairs that use ",
+        "them are meaningless.",
         if (!is.null(sp) && nrow(sp)) paste0(" Few non-zero responses: ", paste(utils::head(paste0(
           sp$factor, " ", sp$level, " ", sp$nonzero, " of ", sp$n), 4), collapse = ", "), "."),
         " Combine or leave out those levels, or use a penalised or Bayesian fit (e.g. brglm2, brms)."))
@@ -479,7 +484,11 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
       "variances at 0). predictmeans uses the covariance of the fixed and smooth coefficients given the variance ",
       "estimates, which is finite (as lme4 and SAS treat a zero variance as known)."), "note")
   }
+  if (length(h$few_levels)) rows$few <- pm_advice("few_re_levels", pm_few_levels_text(h$few_levels), "note")
   a <- h$aliased
+  # (a dropped interaction column is an empty cell or a nested factor: empty_cells / anova_empty_cells say so; this
+  # line is for factors confounded in the data, or other collinear columns)
+  if (!is.null(a) && !length(a$pairs) && all(grepl(":", a$terms, fixed = TRUE))) a <- NULL
   if (!is.null(a)) {
     rows$aliased <- pm_advice("aliased_fixed", paste0(
       "Coefficient(s) not estimable (aliased, dropped by the fit): ", paste(utils::head(a$terms, 4), collapse = ", "),
@@ -489,6 +498,14 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
       "Means and pairs that need them are NA or compared on common cells (column 'over')."), "note")
   }
   rows
+}
+
+## The one wording of few_re_levels (fit health, varcomp(), se_ranef()); 'few': level counts named by group;
+## 'extra': what else the reader should know in that result
+pm_few_levels_text <- function(few, extra = NULL) {
+  paste0("Few levels for ", paste0(names(few), " (", few, ")", collapse = ", "), ": its variance is poorly estimated ",
+         "(often as zero)", if (!is.null(extra)) paste0(", ", extra), "; consider it as a fixed effect if its levels ",
+         "are of interest.")
 }
 
 ## The text of vcov_not_usable. (No stop: the means keep their numbers and their SEs are NaN, which says "not
@@ -860,11 +877,9 @@ pm_varcomp_advice <- function(model, tab, test = FALSE) {
       "'no variation' is not shown. Test it (test = TRUE) or simplify the random effects."), "caution")
   }
   ng <- pm_check_re_levels(model)
-  few <- ng[!is.na(ng) & ng < 5]
+  few <- ng[!is.na(ng) & ng < pm_advice_limits$min_re_levels]
   if (length(few)) {
-    rows$few <- pm_advice("few_re_levels", paste0(
-      "Few levels for ", paste0(names(few), " (", few, ")", collapse = ", "), ": its variance is poorly estimated ",
-      "(often as zero) and its interval wide; consider it as a fixed effect if its levels are of interest."), "note")
+    rows$few <- pm_advice("few_re_levels", pm_few_levels_text(few, "and its interval wide"), "note")
   }
   if (!test && !is.null(pm_vc_engine(model)) && length(rows)) {
     rows$test <- pm_advice("variance_test_boundary", paste(

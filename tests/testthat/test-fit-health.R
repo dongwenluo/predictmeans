@@ -133,3 +133,61 @@ test_that("a covariance without finite SEs: NaN SEs with vcov_not_usable; plots 
   # a clean fit: no caption from the advice
   expect_null(pm_advice_plot_caption(q(predictmeans(m, "tension"))))
 })
+
+test_that("ordinal separation (polr: a level with all its responses in the top class; degenerate SE)", {
+  skip_on_cran()
+  set.seed(3)
+  do <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)))
+  do$r <- factor(c(sample(1:3, 40, TRUE), sample(1:3, 40, TRUE), rep(3, 40)), levels = 1:3, ordered = TRUE)
+  p <- q(MASS::polr(r ~ A, do, Hess = TRUE))
+  cf <- summary(p)$coefficients
+  expect_gt(abs(cf["Ac", "Value"] / cf["Ac", "Std. Error"]), 1000)    # (MASS's own degenerate SE)
+  r <- q(predictmeans(p, "A"))
+  expect_match(text_of(r, "param_at_boundary"), "Ac 18.9")
+  expect_match(text_of(r, "param_at_boundary"), "lowest or highest classes")
+  expect_error(q(predictmeans(q(ordinal::clm(r ~ A, data = do)), "A")), "no usable covariance")   # (clm: no SEs)
+})
+
+test_that("few_re_levels on front-end results: a random factor with 4 levels; not a semireg fit's smooth blocks", {
+  skip_on_cran()
+  set.seed(6)
+  d <- data.frame(T = factor(rep(c("a", "b", "c"), 8)), Blk = factor(rep(1:4, each = 6)))
+  d$y <- as.numeric(d$T) + stats::rnorm(4, 0, 1)[d$Blk] + stats::rnorm(24)
+  r <- q(predictmeans(lme4::lmer(y ~ T + (1 | Blk), d), "T"))
+  expect_match(text_of(r, "few_re_levels"), "Few levels for Blk \\(4\\)")
+  dn <- nem_data()
+  f <- q(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = dn, family = glmmTMB::nbinom2))
+  expect_false("few_re_levels" %in% ids_of(f))                        # (smooth blocks of 8 are not random factors)
+  data("wine", package = "ordinal", envir = environment())
+  expect_false("few_re_levels" %in% ids_of(q(predictmeans(q(ordinal::clmm(rating ~ temp + (1 | judge), data = wine)),
+                                                          "temp"))))   # (9 judges)
+})
+
+test_that("advice of anova tables is printed at print time; pm_joint() and survmeans() carry advice", {
+  skip_on_cran()
+  dat <- Oats
+  dat$nitro <- factor(dat$nitro)
+  ub <- lme4::lmer(yield ~ nitro * Variety + (1 | Block), data = dat[-c(1, 5), ])
+  tab <- anova(ub, type = 1)
+  expect_false(any(grepl("Advice:", attr(tab, "heading"))))
+  expect_output(print(tab), "Advice:")
+  op <- options(predictmeans.advice = FALSE)                # (read when printed, not when made)
+  out <- tryCatch(utils::capture.output(print(tab)), finally = options(op))
+  expect_false(any(grepl("Advice:", out)))
+  # pm_joint(): the fit's advice, printed below its table
+  set.seed(6)
+  d <- data.frame(T = factor(rep(c("a", "b", "c"), 8)), Blk = factor(rep(1:4, each = 6)))
+  d$y <- as.numeric(d$T) + stats::rnorm(4, 0, 1)[d$Blk] + stats::rnorm(24)
+  j <- q(pm_joint(lme4::lmer(y ~ T + (1 | Blk), d), "T"))
+  expect_s3_class(j, "data.frame")
+  expect_true("few_re_levels" %in% ids_of(j))
+  expect_output(print(j), "Few levels for Blk")
+  # survmeans() of a Cox fit with monotone likelihood (no events in one level)
+  set.seed(7)
+  ds <- data.frame(A = factor(rep(c("a", "b"), each = 30)), time = stats::rexp(60))
+  ds$status <- ifelse(ds$A == "b", 0, 1)
+  cx <- q(survival::coxph(survival::Surv(time, status) ~ A, data = ds))
+  expect_gt(abs(stats::coef(cx)[["Ab"]]), 10)                    # (coxph's own estimate diverges)
+  sm <- q(survmeans(cx, "A"))
+  expect_true("param_at_boundary" %in% ids_of(sm))
+})

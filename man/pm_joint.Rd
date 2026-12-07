@@ -30,8 +30,9 @@ denominator df (see Details).}
 the Wald F with this covariance, and the denominator df those of the model's own test.}
 }
 \value{
-A data frame with one row per test: the \code{by} levels (if any), \code{df1}, \code{df2}, \code{F.ratio} and
-\code{p.value}. Attribute \code{"df_method"} says how \code{df2} was found.
+A data frame (class \code{"pm_joint"}) with one row per test: the \code{by} levels (if any), \code{df1},
+\code{df2}, \code{F.ratio} and \code{p.value}. Attribute \code{"df_method"} says how \code{df2} was found;
+\code{\link{advice}()} reads the cautions on the fit and the tests (printed below the table).
 }
 \description{
 F tests of sets of contrasts among the predicted means of a model term. With \code{by}, the means of the term are

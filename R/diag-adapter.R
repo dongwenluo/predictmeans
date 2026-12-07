@@ -97,6 +97,8 @@ pm_re_levels.lme <- function(model) {
 }
 #' @exportS3Method NULL
 pm_re_levels.glmmTMB <- function(model) vapply(model$modelInfo$reTrms$cond$flist, nlevels, 1L)
+#' @exportS3Method NULL
+pm_re_levels.clmm <- function(model) model$dims$nlev.re
 
 ## The terms of the fixed part of the model.
 pm_fixed_terms <- function(model) UseMethod("pm_fixed_terms")

@@ -9,7 +9,11 @@
   `vcov_engine_nan` when glmmTMB's own SEs are NaN (variances at 0) while the covariance predictmeans uses is
   finite. `semireg()` fits no longer say "The fit is still valid" when a smooth is reduced to a straight line, and
   glmmTMB's Hessian caution is left out only when one of these lines explains it. Plots of a result with such a
-  caution (`autoplot()` of means and curves) say so in their caption.
+  caution (`autoplot()` of means and curves) say so in their caption. Also: separation in `MASS::polr()` (a
+  degenerate SE) and monotone likelihood in Cox models; `few_re_levels` (a random factor with fewer than 5 levels)
+  now on every front end of a mixed model; `pm_joint()` and `survmeans()` results carry advice, and the advice of
+  `anova()` tables is printed below the table when printed (so `options(predictmeans.advice = FALSE)` set later
+  applies).
 
 * `covariatemeans()`/`semipred()` with `contr`: the help for `contr_scale` now says that `"model"` plots the
   exponentiated difference (ratio or odds ratio) on a log axis with the line at 1, and the y-axis label of

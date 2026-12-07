@@ -26,7 +26,7 @@ test_that("type advice appears only for unbalanced or empty-cell data", {
   ub <- lme4::lmer(yield ~ nitro * Variety + (1 | Block), data = dat[-c(1, 5), ])
   expect_identical(as.vector(pm_design_balance(ub)), "unbalanced")
   expect_match(pm_anova_advice(ub, "I"), "order")
-  expect_match(paste(attr(anova(ub, type = 2), "heading"), collapse = ""), "Type II tests")
+  expect_match(paste(pm_advice_get(anova(ub, type = 2))$text, collapse = ""), "Type II tests")
   expect_false(any(grepl("Advice:", attr(anova(ub, advice = FALSE), "heading"))))
   em <- lme4::lmer(yield ~ nitro * Variety + (1 | Block),
                    data = dat[!(dat$nitro == "0" & dat$Variety == "Victory"), ])

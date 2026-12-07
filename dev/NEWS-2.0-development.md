@@ -4501,3 +4501,16 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `autoplot.pm_curves()` lines and differences). semipred() with a factor aliased in the data (Group nested in
   Collection): each group's curve averages its own collections (finite), contrasts across stop (no common cell),
   advice `aliased_fixed` - as predictmeans(). Tests in `test-fit-health.R`.
+* 2026-12-07 (fit-health block H3-H5): degenerate SE as a boundary signature (|b|/SE > `boundary_z` = 1000; polr
+  gave SE 3e-8 for an estimate of 19 when a level has all its responses in the top class), ordinal wording; clm
+  stops already ("no usable covariance"); survival fits have a log-scale linear predictor (coxph monotone
+  likelihood flagged). `few_re_levels` in the fit health (`pm_check_re_levels()`, new `pm_re_levels.clmm()`;
+  semireg smooth blocks left out), one wording `pm_few_levels_text()` for varcomp, se_ranef and the front ends,
+  limit `min_re_levels`. `aliased_fixed` only for confounded factor pairs or non-interaction collinearity (a dropped
+  interaction column is an empty cell or nesting, said by empty_cells). `pm_joint()`: class `pm_joint` (a data
+  frame) with print method and advice (`pm_joint_advice()`: common cells through `contrast_common_cells` instead of
+  a `message()`, `pm_advice_common()`, Bayesian draws); `survmeans()`: fit-health advice; anova tables: advice
+  stored (with fit health) and printed by `print.pm_anova()` at print time, not baked into the heading. No
+  standalone `sparse_counts` id: sparse levels are named inside `param_at_boundary`, where they explain something
+  (pm_check() keeps its zero-count checks). Tests in `test-fit-health.R`; anova tests read the advice, not the
+  heading.
