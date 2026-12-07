@@ -126,3 +126,27 @@ test_that("semipred and covariatemeans: the rules fire on confounded data and st
   expect_false(any(new %in% ids(semipred(fb, "g", "x"))))
   expect_false(any(new %in% ids(semipred(fb, "g", "x", contr = c(1, 2)))))
 })
+
+test_that("contr_overlap and low_df_contrast: their limits act, and they stay silent within them", {
+  skip_on_cran()
+  # contr_overlap, unit level: two cells with ranges 0-10 and 5-15
+  d <- data.frame(x = c(seq(0, 10, length.out = 20), seq(5, 15, length.out = 20)), G = factor(rep(c("R", "S"), each = 20)))
+  o <- pm_advice_contr_overlap(data.frame(x = seq(0, 15, 1)), c("R", "S"), "G", "x", d)
+  expect_match(o$text, "both have data only from 5 to 10")
+  expect_false(grepl("overlap is small", o$text))                      # (5 of 15: 33%, above the 20% limit)
+  expect_null(pm_advice_contr_overlap(data.frame(x = seq(5, 10, 1)), c("R", "S"), "G", "x", d))   # (inside both)
+  # the limit is read from pm_advice_limits: a higher overlap limit calls 33% small
+  lim <- pm_advice_limits
+  on.exit(assignInNamespace("pm_advice_limits", lim, "predictmeans"), add = TRUE)
+  lim2 <- lim
+  lim2$overlap <- 0.5
+  assignInNamespace("pm_advice_limits", lim2, "predictmeans")
+  expect_match(predictmeans:::pm_advice_contr_overlap(data.frame(x = seq(0, 15, 1)), c("R", "S"), "G", "x", d)$text,
+               "overlap is small")
+  assignInNamespace("pm_advice_limits", lim, "predictmeans")
+  # low_df_contrast: below min_df only, and the curves' df named when they are much larger
+  expect_null(pm_advice_low_df(c(5, 8)))
+  a <- pm_advice_low_df(c(3.2, 9), df_curves = c(30, 31))
+  expect_match(a$text, "The difference has 3.2 df \\(the curves 30.5\\)")
+  expect_false(grepl("the curves", pm_advice_low_df(3, df_curves = 5)$text))
+})

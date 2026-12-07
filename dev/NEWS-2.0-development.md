@@ -3998,7 +3998,8 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   - E4: Nakagawa's R2 per draw equals `performance::r2_nakagawa()` of glmmTMB held at the draw (gaussian with random
     slopes, Bernoulli; an aggregated binomial differs by definition: performance's observation-level variance against
     the latent pi^2/3). Survival: `dev/sas/survival-bayes.sas` (LIFEREG and PHREG BAYES, PROC MCMC Weibull frailty,
-    SAS-computed summaries of the same draws) written, to be run by the maintainer.
+    SAS-computed summaries of the same draws) written, to be run by the maintainer (run on 2026-12-01: see the
+    E4 entries below).
 * 2026-12-01 (E6-E9): brms `sratio()`, `cratio()`, `acat()` (logit) class probabilities per draw (= posterior_epred
   exactly); overall means with zi / hu modelled by predictors (`pm_bayes_zi_part()`: the part's linear predictor at the
   means' grid cells, averaged with W; its variables not in the mean averaged over their levels equally; = hand
@@ -4450,7 +4451,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 
 * Docs (2026-12-07): smooth vignette table `\|` (shown literally by pandoc inside backticks) replaced by `<code>... &#124; ...</code>`; new section "Curves by two factors, and an empty cell" (by = AB vs s(x, A:B) vs s(x, A*B); empty cell a:v; contr over B = u) and a paragraph on contr plots (ratio on log axis, `diff`/`ses`/`SE_contr`, response scale band vs model-scale marks); same example in `?semipred`; `?semireg` says `by` takes one variable and what an empty cell gives. Vignette regenerated (17 figures), `pkgdown::check_pkgdown()` clean.
 
-* SAS reference for semireg (2026-12-07, to be run): `dev/semireg-sas-export.R` writes `dev/sas/semireg-reference.sas` (PROC MIXED gaussian s(x, by = A); GLIMMIX Laplace Poisson s(x, A*B) with empty cell a:v; data and design columns inline; ESTIMATE rows = semipred() design rows, curves and differences on common cells) and `dev/sas/semireg-reference-predictmeans.csv`. Export checked: Z blocks = smooth bases (4e-16), D column order = block order. Tests once the output is uploaded.
+* SAS reference for semireg (2026-12-07, to be run; run the same day, next entries): `dev/semireg-sas-export.R` writes `dev/sas/semireg-reference.sas` (PROC MIXED gaussian s(x, by = A); GLIMMIX Laplace Poisson s(x, A*B) with empty cell a:v; data and design columns inline; ESTIMATE rows = semipred() design rows, curves and differences on common cells) and `dev/sas/semireg-reference-predictmeans.csv`. Export checked: Z blocks = smooth bases (4e-16), D column order = block order. Tests once the output is uploaded.
 
 * Rule no. 1 review of b53f510..HEAD (2026-12-07; 7 findings): (1) contr + deriv with an empty cell gave the curve difference as the slope difference (common-cell rows rebuilt from the plain basis): now a clear stop, as for (2) mean_type = "overall" (zi columns; was a dimnames error), boundary and row-wise bias_adjust (5, possible mismatch of bt$v rows), all in `pm_sp_common_cells()`; (3) deriv on a term with an empty cell stopped in `pm_deriv_ranges()` on the NA curve: NA now counts as not significant; (4) the `by` stop rejected one-variable calls (factor(B)): now only `by` with two or more variables stops. Answered: (6) predictmeans() pairs of semireg fits with an empty cell already carry their own common-cell rule (Kmatrix); not changed here; (7) the SAS run is pending (dev/sas/semireg-reference.sas); the test compares with the cell curves of the same fit and with a refit on one factor of the observed cells. Tests added to test-semipred-scenarios.R.
 
@@ -4464,7 +4465,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 
 * SAS program (2026-12-07): first run in SAS Studio (9.4): both models converged and gave every ESTIMATE row; PROC EXPORT was refused (no write access), and a `;` inside the header comment ended it. Now full-precision PROC PRINT tables, comment fixed. Awaiting the Results window of the rerun.
 
-* SAS run of dev/sas/semireg-reference.sas (2026-12-07, SAS OnDemand): model 1 (gaussian s(x, by = A), PROC MIXED) equals semipred() to about 5e-6 relative in variances, curves, differences and SEs (`test-semipred-sas.R`, `_data/sas/semireg-gauss-proc-mixed.csv`). Model 2 (Poisson s(x, A*B) with empty cell): not comparable: lme4 has 3 of 5 variances at 0 and SAS 4 of 5 (flat likelihood, G matrix not positive definite, fixed-effect SEs 0), curves differed up to 3% and SEs 25-45%. Program changed to a Poisson s(x, A:B) with all variances well above 0 (seed 1000, 600 rows, `dev/semireg-sas-export.R`); to be run again. How to run SAS (SAS OnDemand only, no file output, PROC PRINT, no `;` in comments) written in dev/sas/README.md and CLAUDE.md.
+* SAS run of dev/sas/semireg-reference.sas (2026-12-07, SAS OnDemand): model 1 (gaussian s(x, by = A), PROC MIXED) equals semipred() to about 5e-6 relative in variances, curves, differences and SEs (`test-semipred-sas.R`, `_data/sas/semireg-gauss-proc-mixed.csv`). Model 2 (Poisson s(x, A*B) with empty cell): not comparable: lme4 has 3 of 5 variances at 0 and SAS 4 of 5 (flat likelihood, G matrix not positive definite, fixed-effect SEs 0), curves differed up to 3% and SEs 25-45%. Program changed to a Poisson s(x, A:B) with all variances well above 0 (seed 1000, 600 rows, `dev/semireg-sas-export.R`); to be run again (run: `ec3a3ec`, it agrees). How to run SAS (SAS OnDemand only, no file output, PROC PRINT, no `;` in comments) written in dev/sas/README.md and CLAUDE.md.
 
 * contr between cells (2026-12-07; maintainer's Nematode call `contr = c(3, 4)` on "AgeGroup:BVgroup"): `pm_sp_setup()` no longer stops for several factors; `pm_sp_contrast()` builds the cell labels by pasting the factors with ":" (as `covariatemeans()` / `pm_cell_factor()`), in the order of the table of curves, resolves positions or labels, stops with the list of cells for a wrong value, and with "cannot be estimated" for an empty cell. `pm_advice_ranges()` takes the contrast's cells apart for several factors. Checks (test-semipred-scenarios.R, both engines): positions = labels; estimate = difference of the two cells' curves (1e-8); equals the fit with one factor of the cells (2%); cells differing in both factors; one-factor contr unchanged; empty cell. Vignette: the combined-factor workaround replaced by `contr = c("L:S", "E:S")` on "A:G".
 
@@ -4523,3 +4524,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   out-of-range loop reuses `pm_advice_outside()`; `pm_note_singular()` removed (its message repeated
   `singular_fit`) and contrastmeans' common-cells `message()` removed (column `over` and `contrast_common_cells`
   say it). `test-singular-adjdfe.R` reads the advice.
+* 2026-12-07 (fit-health block H7, the earlier work): dev-log entries that said "to be run" now point to where each
+  run is reported; `contr_overlap` and `low_df_contrast` tested beyond their default case (the overlap limit read
+  from `pm_advice_limits`, silent inside both ranges, the curves' df named only when much larger).
+  Environment note (cloud container rebuilt): brms, rstanarm, MCMCglmm, posterior, bayestestR, coda, splines2,
+  performance, betareg, mmrm, coxme installed from Posit's Ubuntu binaries; rstanarm needs the system library
+  libglpk40 (apt).
