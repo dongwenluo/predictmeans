@@ -238,7 +238,7 @@ pm_fit_health_ <- function(model) {
        few_levels = if (length(few)) few, kind = kind,
        pdHess = if (inherits(fit, "glmmTMB")) isTRUE(fit$sdr$pdHess) else NA,
        sparse = sparse, separated = if (NROW(sep)) sep, separated_smooths = sep_sm,
-       V_cond = if (isTRUE(!is.null(cond$V) && !isFALSE(cond$known))) cond$V,   # (the model's covariance: pm_boundary_na())
+       sep_dir = if (NROW(sep)) pm_health_sep_dir(model, fit, cond, sep),   # (pm_separated_rows())
        loglik_na = length(ll) == 1 && is.na(ll))
 }
 
@@ -307,24 +307,45 @@ pm_health_sparse <- function(model, fit, kind = pm_health_kind(fit)) {
   }))
 }
 
-## The rows of a result (means, curve points, pairs, contrasts) that use a fitted cell at the boundary of the
-## parameter space; the front ends set their SEs, limits and tests to NA (estimates kept). Only when the fit has a
-## conditional boundary finding (h from pm_fit_health()). One decision whatever covariance the result uses: with the
-## rows 'L' in the coefficients' columns, the link-scale SE comes from the model's own covariance (h$V_cond), not
-## from a user's 'vcov'; otherwise 'se_link' (the SEs on the link scale) is used. A row is at the boundary when that
-## SE exceeds boundary_se_eta (the cell rule of pm_health_boundary_block()) times 'scale' (the size of a user's
-## contrast weights, so that 25 * (a - b) is judged as a - b), or when it loads on a coefficient with a degenerate SE.
-pm_boundary_na <- function(se_link, h, L = NULL, scale = 1) {
-  se <- as.vector(se_link)
-  b <- if (!is.null(h)) h$boundary
-  if (is.null(b) || !any(b$part == "cond")) return(rep(FALSE, length(se)))
-  load <- FALSE
-  V <- h$V_cond
-  if (!is.null(L) && !is.null(V) && !is.null(colnames(L)) && all(colnames(L) %in% rownames(V))) {
-    L <- as.matrix(L)
-    se <- sqrt(pmax(rowSums((L %*% V[colnames(L), colnames(L), drop = FALSE]) * L), 0))
-    deg <- intersect(b$term[b$part == "cond" & b$degenerate %in% TRUE], colnames(L))
-    if (length(deg)) load <- rowSums(abs(L[, deg, drop = FALSE])) > 1e-8
-  }
-  (!is.na(se) & se > pm_advice_limits$boundary_se_eta * scale) | load
+## Complete separation: for each level with no responses of one kind (rows of 'sep'), the directions in the
+## coefficients that change the fit only on that level's rows (the null space of X without those rows): along them
+## the likelihood keeps rising towards the boundary, so every coefficient combination with a component there (the
+## level's mean, its slope, a pair with it) has no finite MLE. One SVD per level on the distinct rows of X. A matrix
+## with orthonormal columns (one or more per level), rows named by coefficient; NULL when there is none.
+pm_health_sep_dir <- function(model, fit, cond, sep) {
+  X <- cond$X
+  mf <- tryCatch(stats::model.frame(fit), error = function(e) NULL)
+  if (is.null(X) || is.null(mf) || nrow(X) != nrow(mf)) return(NULL)
+  X <- X[, colnames(X) %in% names(cond$est), drop = FALSE]
+  if (!ncol(X)) return(NULL)
+  dirs <- lapply(seq_len(nrow(sep)), function(i) {
+    off <- as.character(mf[[sep$factor[i]]]) != sep$level[i]
+    Xo <- X[off, , drop = FALSE]
+    Xo <- Xo[!duplicated(Xo), , drop = FALSE]
+    sv <- svd(Xo, nu = 0, nv = ncol(X))
+    dv <- c(sv$d, rep(0, ncol(X) - length(sv$d)))
+    sv$v[, dv <= 1e-8 * max(dv, 1), drop = FALSE]
+  })
+  D <- do.call(cbind, dirs)
+  if (!NCOL(D)) return(NULL)
+  rownames(D) <- colnames(X)
+  colnames(D) <- rep(paste(sep$factor, sep$level), vapply(dirs, NCOL, 1L))
+  D
+}
+
+## The rows of a result (means, curve points, slopes, pairs, contrasts) that use a completely separated level: their
+## component along its directions (pm_health_sep_dir()) is not 0. A mean or slope of that level, or a mean averaged
+## over it, is affected; c:u - c:v within the level (the B effect, in A + B) and 25 (a - b) are not. The front ends set their SEs, limits and tests to NA
+## and keep the estimates: the MLE is at infinity, so no Wald value is valid there. A data rule: no SE threshold, the
+## same rows whatever covariance is used. 'L' with columns named by coefficient (columns not among them count 0).
+pm_separated_rows <- function(L, h) {
+  D <- if (!is.null(h)) h$sep_dir
+  n <- NROW(L)
+  if (is.null(D) || !n || is.null(colnames(L))) return(rep(FALSE, n))
+  r <- match(rownames(D), colnames(L))
+  if (anyNA(r[rowSums(abs(D)) > 0])) return(rep(FALSE, n))     # (a direction outside these columns: not judged)
+  ok <- !is.na(r)
+  L <- as.matrix(L)
+  LD <- L[, r[ok], drop = FALSE] %*% D[ok, , drop = FALSE]
+  rowSums(abs(LD)) > 1e-8 * pmax(1, apply(abs(L), 1, max))
 }

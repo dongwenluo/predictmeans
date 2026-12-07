@@ -471,7 +471,7 @@ pm_sp_curves <- function(opt, ds, deriv, unconditional, bias_adjust, sigma) {
   stderr <- ds$sig.epsHat*sqrt(rowSums(as.matrix(D_mx %*% ds$sm_Cov) * as.matrix(D_mx)))
   # points that use a fitted cell at the boundary (separation): curve kept, SE and limits NA (R/fit-health.R); a
   # simultaneous band is taken over the other points (pm_sp_sim(): rows set to 0 are left out)
-  bnd <- if (deriv == 0) pm_boundary_na(stderr, opt$health) else rep(FALSE, length(stderr))
+  bnd <- pm_separated_rows(D_mx, opt$health)
   stderr[bnd] <- NA
   if (is.null(opt$contr)) {
     dfl <- pm_sp_df(opt, ds, D_mx)
@@ -620,26 +620,11 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
            call. = FALSE)
     }
   }
-  # a level with complete separation (no responses of one kind, e.g. all counts zero): its curve is fitted to no
-  # information and its coefficients are at the boundary, so a difference with it has no meaningful SE or test
-  sep <- opt$health$separated
-  if (NROW(sep)) {
-    for (k in contr) {
-      # (each factor with its own level: "1:2" is A = 1, B = 2, not B = 1)
-      cell <- pred_df[match(grp_fct_levl[k], lab), vars, drop = FALSE]
-      hit <- sep[paste(sep$factor, sep$level) %in% paste(vars, vapply(cell, as.character, "")), , drop = FALSE]
-      if (nrow(hit)) {
-        stop("No contrast with '", grp_fct_levl[k], "': ", hit$factor[1], " ", hit$level[1], " has ", hit$k[1], " ",
-             hit$what[1], " of ", hit$n[1], " (complete separation), so its curve and the SEs of a difference are ",
-             "meaningless. Leave out or combine that level and refit (see advice(fit)).", call. = FALSE)
-      }
-    }
-  }
   plt_df_lst <- lapply(split(pred_df, grp_fct), function(x) x[, !names(x) %in% vars, drop = FALSE])
   plt_df_contr <- plt_df_lst[[grp_fct_levl[contr[1]]]] - plt_df_lst[[grp_fct_levl[contr[2]]]]
   diff_covarn <- setdiff(names(plt_df_contr), c("SE", response, "LL", "UL"))
   plt_df_contr[, diff_covarn] <- plt_df_lst[[grp_fct_levl[contr[1]]]][, diff_covarn]
-  D_mx_lst <- lapply(split(data.frame(as.matrix(ds$D_mx)), grp_fct), as.matrix)
+  D_mx_lst <- lapply(split(data.frame(as.matrix(ds$D_mx), check.names = FALSE), grp_fct), as.matrix)
   D_a <- D_mx_lst[[grp_fct_levl[contr[1]]]]
   D_b <- D_mx_lst[[grp_fct_levl[contr[2]]]]
   # a level whose curve averages over an empty cell: the two curves compared on
@@ -657,8 +642,7 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
   df_label <- if (!is.null(dfl$label)) dfl$label else cv$df_label
   # (points of the difference at the boundary, R/fit-health.R: left out of the simultaneous band)
   D_d <- D_a - D_b
-  bnd_c <- if (deriv == 0) pm_boundary_na(ds$sig.epsHat*sqrt(rowSums(as.matrix(D_d %*% ds$sm_Cov) * as.matrix(D_d))),
-                                          opt$health) else rep(FALSE, nrow(D_d))
+  bnd_c <- pm_separated_rows(D_d, opt$health)
   sim_c <- pm_sp_sim(opt, ds, if (any(bnd_c)) D_d * !bnd_c else D_d, df_c)
   crit_c <- sim_c$crit
   one <- length(covariate) == 1
@@ -668,7 +652,7 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
                        ds$sig.epsHat^2*as.matrix(ds$sm_Cov), df_c, crit_c,
                        h = if (is.null(bt$v)) bt$h else bt$hv, d1 = if (is.null(bt$v)) bt$d else bt$dv, kind = bt$kind,
                        va = v_ab[[grp_fct_levl[contr[1]]]], vb = v_ab[[grp_fct_levl[contr[2]]]],
-                       health = if (deriv == 0) opt$health)
+                       health = opt$health)
   tab <- res$table
   pairs_tab <- pm_diff_pairs(tab, covariate, grp_fct_levl[contr], level, kind = res$kind, back = res$back,
                              crit_s = if (opt$simultaneous) crit_c,

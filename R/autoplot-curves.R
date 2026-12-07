@@ -149,9 +149,9 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
     if (interval == "ci") {
       plt <- plt + if (grp) {
         ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$.lo, ymax = .data$.hi, fill = .data$.group, group = .data$.group),
-                             alpha = sty$alpha, colour = NA)
+                             alpha = sty$alpha, colour = NA, na.rm = TRUE)
       } else ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$.lo, ymax = .data$.hi), fill = sty$band, alpha = sty$alpha,
-                                  colour = NA)
+                                  colour = NA, na.rm = TRUE)
     }
     plt <- plt + if (grp) {
       ggplot2::geom_line(ggplot2::aes(y = .data$.y, colour = .data$.group, group = .data$.group), linewidth = sty$linewidth)
@@ -180,6 +180,22 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
     }
   }
   plt <- plt + pm_curve_facets(lay, scales)
+  # a very wide band (few data near the boundary, an extrapolated end) is clipped at the edge of the view, not
+  # dropped: the view covers the curves and the data, widened by the bands up to 3 times that range, so one sparse
+  # level cannot squash the other curves (not with free y scales: one view per panel)
+  clipped <- FALSE
+  if (type == "lines" && interval == "ci" && !scales %in% c("free", "free_y")) {
+    core <- range(c(pd$.y, if (!is.null(obs)) obs$.y), finite = TRUE)
+    w <- diff(core)
+    if (all(is.finite(core)) && w > 0) {
+      view <- c(core[1] - w, core[2] + w)
+      lims <- range(c(core, pd$.lo, pd$.hi), finite = TRUE)
+      if (lims[1] < view[1] || lims[2] > view[2]) {
+        clipped <- TRUE
+        plt <- plt + ggplot2::coord_cartesian(ylim = c(max(lims[1], view[1]), min(lims[2], view[2])))
+      }
+    }
+  }
   if (type == "lines") {
     # small panels: fewer breaks, and labels that would overlap are dropped
     nb <- if (length(lay$panel)) 4 else 6
@@ -190,6 +206,9 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
     plt <- plt + ggplot2::labs(title = paste0(pm_wrap_title(title, 11), "\n"))
   }
   cap <- pm_advice_plot_caption(object)
+  if (clipped) {
+    cap <- paste0(if (!is.null(cap)) paste0(sub("\\.$", "", cap), ". "), "Bands clipped at the edge of the view.")
+  }
   if (!is.null(cap)) plt <- plt + ggplot2::labs(caption = pm_wrap_title(cap, 11, rel = 1))
   plt
 }

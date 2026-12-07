@@ -230,10 +230,9 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   ses <- sqrt(diag(vcov.contr))
   cm[cr$na] <- NA                 # no cells in common
   ses[cr$na] <- NA
-  # contrasts that use a fitted cell at the boundary (separation): estimate kept, SE and test NA (R/fit-health.R)
+  # contrasts that use a completely separated level: estimate kept, SE and test NA (R/fit-health.R)
   health <- pm_fit_health(model)
-  # (judged on the model's covariance, with each contrast's weights scaled to 1: 25 * (a - b) as a - b)
-  ses[pm_boundary_na(ses, health, rK, scale = pmax(1, rowSums(pmax(ctrmatrix, 0))))] <- NA
+  ses[pm_separated_rows(rK, health)] <- NA
   t.v <- cm/ses
   nr <- nrow(rK)
   dv <- t(1/ses)

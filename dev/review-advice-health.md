@@ -41,9 +41,22 @@ the zero-inflation part or NB size (`component_at_boundary`), NA logLik (`loglik
 (`vcov_engine_nan`, which now names the boundary as a cause and limits "finite" to coefficients not named). A
 sparse reference level gets its own sentence. `semipred(contr = )` refuses a separated level.
 
-For every front end, means, curve points, pairs and contrasts whose link-scale SE exceeds 10 (the cell rule of the
-boundary finding) get NA SEs, limits and tests, with estimates kept (`pm_boundary_na()`). Outside reference:
-detectseparation's linear-programming check names the same infinite coefficients on binomial glm fits.
+## Third round: NA only for complete separation (the maintainer's critique, 2026-12-07)
+The first rule (link-scale SE > 10 => NA) mixed two cases. With complete separation the MLE is at infinity: the
+link estimate and its SE only show where the optimizer stopped, and the Wald p (about 1 for 0 of 72 against 30 of
+72) is wrong (Hauck-Donner), so NA is the honest output. A large but finite SE (few events, curve ends, an
+extrapolated covariate) is real uncertainty: NA hid it, left gaps in bands, and depended on an arbitrary cut and on
+the optimizer. Now:
+- the rows set to NA come from the data (`pm_health_sep_dir()`, `pm_separated_rows()`): for each level with no
+  responses of one kind, the null space of X without that level's rows holds the directions in which the fit runs
+  to infinity; a row L is NA when L moves along them. So a mean of the level, a mean averaged over it, its slope and
+  a pair with it are NA; B within the level (A + B) and 25 (a - b) are not. No SE, no `vcov`, no optimizer.
+- large finite SEs keep their Wald numbers and bands with the caution (Hauck-Donner; compare by a likelihood-ratio
+  test of refits); a band too wide for the view is clipped by `coord_cartesian()` and the caption says so.
+- `semipred(contr = )` no longer stops: a difference with the separated level is an NA row.
+Outside reference: detectseparation's linear-programming check names the same infinite coefficients on binomial
+glm fits. Open: a zero cell only inside an interaction (each level has responses of both kinds) is not found by
+the level rule; it stays quasi (Wald numbers with the caution).
 
 ## Questions for an outside check
 1. Check: for a log-link count model in which one factor level has a single non-zero count, does the maximum
@@ -63,3 +76,8 @@ detectseparation's linear-programming check names the same infinite coefficients
    comparison by AIC needs a refit after removing the separated level?
 8. Check: for a binomial glm, are the coefficients that detectseparation::detect_infinite_estimates() reports as
    infinite exactly those whose fitted cells have a very large link-scale Wald SE (here over 10)?
+9. Check: is the Wald test of a coefficient whose MLE is at infinity (complete separation) invalid whatever its
+   numbers, while for a finite but large estimate (quasi-separation) the Wald interval is valid but the test loses
+   power (Hauck-Donner)?
+10. Check: with complete separation in level l of a factor, are the linear combinations L b that stay finite exactly
+   those with L d = 0 for every d in the null space of the design rows outside level l?

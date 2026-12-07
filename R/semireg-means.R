@@ -12,9 +12,9 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   adj <- pm_match_adj(adj)
   g <- pm_srm_design(semireg, modelterm, covariate, unconditional, cov_reduce)
   d <- pm_srm_df(semireg, g, modelterm, vcov_adjust)
-  # (fit health once: means and pairs that use a fitted cell at the boundary get NA SEs, R/fit-health.R)
+  # (fit health once: means and pairs of a completely separated level get NA SEs, R/fit-health.R)
   h <- pm_fit_health(semireg)
-  g$se[pm_boundary_na(g$se, h)] <- NA
+  g$se[pm_separated_rows(g$D, h)] <- NA
   fam <- tryCatch(stats::family(g$des$semer), error = function(e) NULL)
   # the back-transformation: one rule with covariatemeans() and semipred()
   # (pm_cov_back(): 'trans', else the inverse link, else the inverse of a
@@ -163,7 +163,7 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL) {
   pse <- sqrt(diag(pV0))
   if (!is.null(kr)) pse[kr$rows] <- sqrt(diag(as.matrix(kr$V)))   # (KR-adjusted SEs of the fixed-effect pairs)
   pe[bad] <- pse[bad] <- NA
-  bnd <- pm_boundary_na(pse, health)        # (pairs that use a cell at the boundary: no SE or test)
+  bnd <- pm_separated_rows(CM %*% g$D, health)   # (pairs with a completely separated level: no SE or test)
   pse[bnd] <- NA
   stat <- pe/pse
   p <- 2*stats::pt(-abs(stat), df_p)

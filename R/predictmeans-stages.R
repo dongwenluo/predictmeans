@@ -278,8 +278,8 @@ pm_estimate_means <- function(KK, fctnames, mdf, vars, mp, ndecimal, health = NU
               " (their estimable differences are kept; see vignette(\"missing-cells\")).")
     }
   }
-  # means that use a fitted cell at the boundary (separation, R/fit-health.R): estimate kept, SE (and so limits) NA
-  ses[pm_boundary_na(ses, health, K)] <- NA
+  # means that use a completely separated level (R/fit-health.R): estimate kept, SE (and so limits) NA
+  ses[pm_separated_rows(K, health)] <- NA
   mt <- data.frame(pm, ses, label)
 
   # xtabs() drops NA rows and then fails when levels go unused: give it 0s
@@ -378,7 +378,7 @@ pm_compare <- function(opt, est) {
     s <- pm_compare_sed(K, KK, label, est$ctr.matrix$fctnames, vars, est$mp$coef, est$vcovm, atvar,
                         cells = est$ctr.matrix$empty_cells,
                         # (class probabilities of ordinal and multinomial fits: their own separation rule, pm_cat_est())
-                        health = if (!inherits(opt$model, "pm_catfit")) opt$health)
+                        health = if (!inherits(opt$model, "pm_catfit")) { if (!is.null(est$health_rows)) est$health_rows else opt$health })
     rK <- s[["rK"]]; cm <- s[["cm"]]; dses <- s[["dses"]]; dses.df <- s[["dses.df"]]
     KKvarndiff <- s[["KKvarndiff"]]; labKK <- s[["labKK"]]; pair_over <- s[["pair_over"]]
   } else {
@@ -534,8 +534,8 @@ pm_compare_sed <- function(K, KK, label, fctnames, vars, coef, vcovm, atvar, cel
   dses <- sqrt(rowSums((rK %*% vcovm) * rK))       # the diagonal of rK V rK' only
   cm[non_est_pair] <- NA
   dses[non_est_pair] <- NA
-  # pairs that use a fitted cell at the boundary (separation): estimate kept, SED and test NA (R/fit-health.R)
-  dses[pm_boundary_na(dses, health, rK)] <- NA
+  # pairs that use a completely separated level: estimate kept, SED and test NA (R/fit-health.R)
+  dses[pm_separated_rows(rK, health)] <- NA
 
   SED.out <- if (all(is.na(dses))) c(Max.SED = NA_real_, Min.SED = NA_real_, Aveg.SED = NA_real_) else
     c(Max.SED = max(dses, na.rm = TRUE), Min.SED = min(dses, na.rm = TRUE), Aveg.SED = mean(dses, na.rm = TRUE))

@@ -142,10 +142,10 @@ test_that("a covariance without finite SEs: NaN SEs with vcov_not_usable; plots 
   db <- nem_data(2, 24, -2)
   g <- q(glmmTMB::glmmTMB(y ~ Group * x + (1 | VID), data = db, family = glmmTMB::nbinom2))
   r <- q(predictmeans(g, "Group", pairwise = TRUE))
-  expect_match(ggplot2::autoplot(r)$labels$caption, "Caution: coefficients at the boundary")
+  expect_match(ggplot2::autoplot(r)$labels$caption, "Caution: (fitted values near the boundary|complete separation)")
   f <- q(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = db, family = glmmTMB::nbinom2))
   s <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Ewe_R")))
-  expect_match(ggplot2::autoplot(s)$labels$caption, "Caution: coefficients at the boundary")
+  expect_match(ggplot2::autoplot(s)$labels$caption, "Caution: (fitted values near the boundary|complete separation)")
   # a clean fit: no caption from the advice
   expect_null(pm_advice_plot_caption(q(predictmeans(m, "tension"))))
 })
@@ -329,14 +329,18 @@ test_that("complete separation in a semireg_tmb fit with a zero-inflation part: 
   # (the other rows follow the engine's own values, which depend on where the optimizer stops)
   ll_na <- is.na(as.numeric(stats::logLik(f$semer)))
   expect_identical("loglik_na" %in% a$id, ll_na)
-  expect_error(q(semipred(f, "Group", "x", contr = c("Lamb_R", "Ewe_R"))), "complete separation")
-  expect_error(q(semipred(f, "Group", "x", contr = c("Ewe_R", "Lamb_S"))), "Group Ewe_R has 0 non-zero of 36")
+  # (a difference with the separated level: estimates, no limits and no test; others as usual)
+  se <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Ewe_R")))
+  expect_true(all(is.na(se$pairs$std.error)) && all(is.finite(se$pairs$estimate)))
+  expect_null(se$settings$test)
   s <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Lamb_S")))
+  expect_true(all(is.finite(s$pairs$std.error)))
   expect_identical(advice(s)$id[1], "param_at_boundary")
 })
 
-## Means, pairs, contrasts and curve points that use a fitted cell at the boundary: estimate kept, SE, limits and
-## tests NA (pm_boundary_na(), R/fit-health.R); every other row as before (the engine's own Wald values)
+## Means, pairs, contrasts and curve points that use a completely separated level (no maximum likelihood estimate):
+## estimate kept, SE, limits and tests NA (pm_separated_rows(), R/fit-health.R); every other row as before (the
+## engine's own Wald values); quasi-separation keeps its Wald numbers
 sep_glm <- function() {
   set.seed(2)
   ds <- data.frame(A = factor(rep(c("a", "b", "c"), each = 30)), x = stats::rnorm(90))
@@ -344,12 +348,24 @@ sep_glm <- function() {
   ds
 }
 
-test_that("pm_boundary_na() acts only with a conditional boundary finding", {
-  h <- list(boundary = data.frame(part = "cond", term = "Ac", estimate = -20, se = 2000, link = "logit"))
-  expect_identical(pm_boundary_na(c(0.5, 2000, NA), h), c(FALSE, TRUE, FALSE))
-  expect_identical(pm_boundary_na(c(0.5, 2000), NULL), c(FALSE, FALSE))
-  h$boundary$part <- "zi"
-  expect_identical(pm_boundary_na(c(0.5, 2000), h), c(FALSE, FALSE))
+test_that("pm_separated_rows(): the separated level's means, slopes and pairs; not effects within it, nor scaling", {
+  ds <- sep_glm()
+  ds$B <- factor(rep(c("u", "v"), 45))
+  m <- stats::glm(ev ~ A + B + x, binomial, ds)
+  h <- pm_fit_health(m)
+  expect_identical(colnames(h$sep_dir), "A c")
+  cn <- names(stats::coef(m))
+  L <- rbind(mean_c = c(1, 0, 1, 0.5, 0), mean_b = c(1, 1, 0, 0.5, 0), c_minus_a = c(0, 0, 1, 0, 0),
+             a_minus_b = 25 * c(0, -1, 0, 0, 0), B_within_c = c(0, 0, 0, 1, 0), over_A = c(1, 1/3, 1/3, 0.5, 0))
+  colnames(L) <- cn
+  expect_identical(unname(pm_separated_rows(L, h)), c(TRUE, FALSE, TRUE, FALSE, FALSE, TRUE))
+  expect_identical(pm_separated_rows(L, NULL), rep(FALSE, nrow(L)))
+  # with the interaction the B effect within c has no estimate either
+  mi <- stats::glm(ev ~ A * B, binomial, ds)
+  hi <- pm_fit_health(mi)
+  Li <- matrix(0, 1, length(stats::coef(mi)), dimnames = list(NULL, names(stats::coef(mi))))
+  Li[, c("Bv", "Ac:Bv")] <- 1
+  expect_true(pm_separated_rows(Li, hi))
 })
 
 test_that("predictmeans and contrastmeans: NA SEs and tests for a separated level, the rest unchanged", {
@@ -368,6 +384,7 @@ test_that("predictmeans and contrastmeans: NA SEs and tests for a separated leve
   cf <- summary(m)$coefficients
   expect_equal(abs(ab$statistic), abs(cf["Ab", "z value"]), tolerance = 1e-6)
   expect_equal(ab$p.value, cf["Ab", "Pr(>|z|)"], tolerance = 1e-6)
+  expect_match(text_of(r, "param_at_boundary"), "No maximum likelihood estimate exists for A c")
   expect_match(text_of(r, "param_at_boundary"), "get NA SEs, limits and p-values")
   ct <- q(contrastmeans(m, "A", ctrmatrix = rbind(c(1, -1, 0), c(1, 0, -1))))
   expect_equal(ct$contrasts$p.value[1], cf["Ab", "Pr(>|z|)"], tolerance = 1e-6)
@@ -406,7 +423,43 @@ test_that("semireg means and gam: the boundary rule and the separated smooths, f
   expect_identical(h$separated_smooths, "s(x):GroupEwe_R")
   rg <- q(predictmeans(g, "Group"))
   expect_match(text_of(rg, "param_at_boundary"), "s(x):GroupEwe_R", fixed = TRUE)
-  expect_false(grepl("semipred() refuses", text_of(rg, "param_at_boundary"), fixed = TRUE))
+  expect_true(all(is.na(rg$means$std.error[rg$means$Group == "Ewe_R"])))
+})
+
+test_that("quasi-separation and large SEs keep their Wald numbers and their bands", {
+  skip_on_cran()
+  set.seed(2)
+  ds <- data.frame(A = factor(rep(c("a", "b", "c"), each = 30)), x = stats::rnorm(90))
+  ds$ev <- stats::rbinom(90, 1, c(0.3, 0.5, 0)[ds$A])
+  ds$ev[which(ds$A == "c")[1]] <- 1                                    # (1 event of 30: a finite MLE)
+  m <- stats::glm(ev ~ A + x, binomial, ds)
+  r <- q(predictmeans(m, "A", pairwise = TRUE))
+  expect_null(pm_fit_health(m)$sep_dir)
+  expect_true(all(is.finite(r$means$std.error)) && all(is.finite(r$pairs$p.value)))
+  cf <- summary(m)$coefficients
+  ac <- r$pairs[r$pairs$level1 == "a" & r$pairs$level2 == "c", ]
+  expect_equal(ac$std.error, cf["Ac", "Std. Error"], tolerance = 1e-6)
+  # a logistic curve far outside the data: a wide band, kept
+  mx <- stats::glm(ev ~ x, binomial, ds)
+  cm <- q(covariatemeans(mx, covariate = "x", at = list(x = c(-10, 0, 10))))
+  expect_true(all(is.finite(cm$means$std.error)))
+})
+
+test_that("plots: a separated curve has no band and no warning; a wide band is clipped with a caption", {
+  skip_on_cran()
+  skip_if_not_installed("ggplot2")
+  ds <- sep_glm()
+  cm <- q(covariatemeans(stats::glm(ev ~ A * x, binomial, ds), "A", "x"))
+  p0 <- ggplot2::autoplot(cm)
+  expect_no_warning(ggplot2::ggplot_build(p0))
+  expect_match(p0$labels$caption, "complete separation: no limits", fixed = TRUE)
+  ds$ev[which(ds$A == "c")[1]] <- 1                                    # (quasi-separation: a wide band, clipped)
+  cq <- q(covariatemeans(stats::glm(ev ~ A * x, binomial, ds), "A", "x"))
+  expect_true(all(is.finite(cq$means$std.error)))
+  p <- ggplot2::autoplot(cq, scale = "model")
+  expect_match(p$labels$caption, "Bands clipped at the edge of the view", fixed = TRUE)
+  expect_s3_class(p$coordinates, "CoordCartesian")
+  expect_true(is.finite(p$coordinates$limits$y[2]))
 })
 
 ## Review of 2026-12-07 (rule 1): the boundary rule on clean fits of unit-dependent links, a user's vcov, a scaled
@@ -500,7 +553,7 @@ test_that("wording: polr keeps its SEs (no NA claim), the reference sentence onl
   expect_false(isTRUE(pm_fit_health(pq)$loglik_na))
 })
 
-test_that("semipred(contr = ) matches each factor with its own level", {
+test_that("semipred(contr = ): a cell of the separated level has no limits; another cell with the same label does", {
   skip_on_cran()
   set.seed(1)
   d <- expand.grid(r = 1:30, A = factor(1:2), B = factor(1:2))
@@ -510,6 +563,8 @@ test_that("semipred(contr = ) matches each factor with its own level", {
   d$y[d$B == "1"] <- 0
   f <- q(semireg(y ~ A + B + s(x, by = A, bs = "os") + (1 | g), data = d, family = stats::poisson))
   skip_if(is.null(pm_fit_health(f)$separated))
-  expect_s3_class(q(semipred(f, "A:B", "x", contr = c("1:2", "2:2"))), "pm_curves")
-  expect_error(q(semipred(f, "A:B", "x", contr = c("1:1", "2:2"))), "complete separation")
+  ok <- q(semipred(f, "A:B", "x", contr = c("1:2", "2:2")))
+  expect_true(all(is.finite(ok$pairs$std.error)))
+  no <- q(semipred(f, "A:B", "x", contr = c("1:1", "2:2")))
+  expect_true(all(is.na(no$pairs$std.error)))
 })

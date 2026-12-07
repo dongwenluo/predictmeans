@@ -4609,3 +4609,18 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   (14) the quasi-separation semireg_tmb test checks `param_at_boundary` against the fit's own finding. Tests for each
   in `test-fit-health.R`.
 
+* 2026-12-07 (the maintainer's critique: NA only for complete separation): the SE rule `pm_boundary_na()` (link-scale
+  SE > 10 => NA) also hid real uncertainty (quasi-separation, extrapolated curve ends), left gaps in bands and
+  depended on the cut and the optimizer. Replaced by a data rule: `pm_health_sep_dir()` (`R/fit-health.R`) keeps, for
+  each level with no responses of one kind, the null space of X without that level's rows (SVD of the distinct rows);
+  `pm_separated_rows(L, h)` marks the rows with |L D| > 1e-8 max(1, |L|). Used by `pm_estimate_means()`,
+  `pm_compare_sed()`, `contrastmeans()`, covariatemeans curves, contr and `pm_diff_table()`, semireg means and pairs,
+  semipred curves and contrasts, zi overall means (D mapped to mean space). `h$V_cond`, the contrast scale and the
+  degenerate-SE branch removed. `semipred(contr = )` no longer stops (NA rows). Curve plots: ribbons with
+  `na.rm = TRUE`; a band wider than three times the range of curves and data is clipped (`coord_cartesian()`), and
+  the caption says so; the plot caption names complete separation ("no limits where no maximum likelihood estimate
+  exists") or quasi ("wide limits, Wald p-values unreliable"). Advice: complete separation -> NA rows; quasi -> Wald
+  kept, Hauck-Donner, likelihood-ratio test of refits. Tests (`test-fit-health.R`): unit tests of
+  `pm_separated_rows()` (mean, mean averaged over the level, pair, 25 (a - b), B within c in A + B and A * B);
+  quasi-separation SEs = glm's to 1e-6; an extrapolated logistic curve keeps its band; plots without warnings and
+  with clipping; semipred contr NA rows. Snapshot of 52 reference calls unchanged.

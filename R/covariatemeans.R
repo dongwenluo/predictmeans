@@ -339,9 +339,9 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   pltdf$yhat <- as.numeric(KK%*%bhat)
   pltdf$ses <- sqrt(rowSums((KK %*% mp$vcov) * KK))            # diag(K V K') without the m x m product
   pltdf$yhat[!est] <- pltdf$ses[!est] <- NA
-  # points that use a fitted cell at the boundary (separation): fitted value kept, SE and limits NA (R/fit-health.R)
+  # points of a completely separated level: fitted value kept, SE and limits NA (R/fit-health.R)
   health <- pm_fit_health(model)
-  pltdf$ses[pm_boundary_na(pltdf$ses, health, KK)] <- NA
+  pltdf$ses[pm_separated_rows(KK, health)] <- NA
 
   Df_arg <- Df
   if (is.null(Df) || all(Df%in%c("NULL", ""))) {
@@ -466,10 +466,10 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
   Kb <- KK[b, , drop = FALSE]
   L <- Ka - Kb
   df <- if (is.null(Df) || all(Df %in% c("NULL", ""))) inf$df(L, modelterm) else rep_len(Df, nrow(L))
-  # (differences at the boundary of the parameter space, R/fit-health.R: no test, and the Scheffe band's rank is
-  # that of the other rows)
+  # (differences with a completely separated level, R/fit-health.R: no test, and the Scheffe band's rank is that
+  # of the other rows)
   health <- pm_fit_health(model)
-  bndL <- pm_boundary_na(sqrt(pmax(rowSums((L %*% as.matrix(mp$vcov)) * L), 0)), health, L)
+  bndL <- pm_separated_rows(L, health)
   # the lines differ anywhere? the joint F test of the differences (a basis of L)
   Lk <- L[!bndL, , drop = FALSE]
   qL <- qr(t(Lk))
@@ -628,8 +628,8 @@ pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kin
   coef <- as.numeric(coef)
   L <- Ka - Kb
   out <- data.frame(xvar = x, diff = as.numeric(L %*% coef), ses = sqrt(rowSums((L %*% V) * L)))
-  # differences that use a fitted cell at the boundary (separation): estimate kept, SE and limits NA (R/fit-health.R)
-  bnd <- pm_boundary_na(out$ses, health, L)
+  # differences with a completely separated level: estimate kept, SE and limits NA (R/fit-health.R)
+  bnd <- pm_separated_rows(L, health)
   out$ses[bnd] <- NA
   out$Df <- df
   out$LL <- out$diff - crit*out$ses

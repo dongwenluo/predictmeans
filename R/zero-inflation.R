@@ -70,10 +70,21 @@ pm_zi_overall_est <- function(opt, est) {
   inf$df <- function(L, terms) df0(as.matrix(L) %*% K0, terms)
   inf$mp <- mp
   fct <- est$ctr.matrix$fctnames[rows, , drop = FALSE]
-  e <- pm_estimate_means(Kn, fct, est$mdf, opt$vars, mp, opt$ndecimal, opt$health)   # (log scale: the boundary rule)
+  # (complete separation, R/fit-health.R: its directions in the space of these means, K0 D)
+  h <- opt$health
+  if (!is.null(h$sep_dir)) {
+    r <- match(rownames(h$sep_dir), colnames(K0))
+    ok <- !is.na(r)
+    h$sep_dir <- if (any(ok)) {
+      KD <- as.matrix(K0[, r[ok], drop = FALSE] %*% h$sep_dir[ok, , drop = FALSE])
+      rownames(KD) <- nm
+      KD
+    }
+  }
+  e <- pm_estimate_means(Kn, fct, est$mdf, opt$vars, mp, opt$ndecimal, h)
   est$ctr.matrix$K <- Kn
   est$ctr.matrix$fctnames <- fct
-  utils::modifyList(est, list(ctr.matrix = est$ctr.matrix, KK = Kn, inf = inf, mp = mp, vcovm = C, K = e$K,
+  utils::modifyList(est, list(ctr.matrix = est$ctr.matrix, KK = Kn, inf = inf, mp = mp, vcovm = C, K = e$K, health_rows = h,
                               label = e$label, pm = e$pm, ses = e$ses, ndf = e$ndf, mt = e$mt, bkmt = e$mt,
                               mean.table = e$mean.table, se.table = e$se.table))
 }
