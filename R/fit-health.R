@@ -207,6 +207,13 @@ pm_fit_health_ <- function(model) {
     bl <- names(pm_sr_block_vars(model))
     keys <- gsub("[^[:alnum:]]", "", paste0(sep$factor, sep$level))
     sep_sm <- bl[vapply(gsub("[^[:alnum:]]", "", bl), function(b) any(endsWith(b, keys)), logical(1))]
+  } else if (inherits(fit, "gam") && NROW(sep)) {
+    # (mgcv: a smooth with 'by' a factor, one per level; its by variable and level name it exactly)
+    hit <- vapply(fit$smooth, function(sm) {
+      lv <- if (is.null(sm$by.level)) NA_character_ else as.character(sm$by.level)
+      any(sm$by == sep$factor & lv == sep$level, na.rm = TRUE)
+    }, logical(1))
+    sep_sm <- vapply(fit$smooth, `[[`, "", "label")[hit]
   }
   # (a class without a logLik method, or a quasi family, is not a failed fit: only an NA from the method counts)
   ll <- if (pm_health_family(fit) %in% c("quasi", "quasibinomial", "quasipoisson")) NULL else
@@ -271,3 +278,14 @@ pm_health_sparse <- function(model, fit, kind = pm_health_kind(fit)) {
     rows[rows$k < pm_advice_limits$sparse_min, , drop = FALSE]
   }))
 }
+
+## The rows of a result (means, curve points, pairs, contrasts) that use a fitted cell at the boundary of the
+## parameter space: their link-scale SE exceeds boundary_se_eta, the criterion that flags a cell in
+## pm_health_boundary_block(). Only when the fit has a conditional boundary finding (h from pm_fit_health()); their
+## SEs, limits and tests are then set to NA by the front ends (estimates kept). 'se_link': SEs on the link scale.
+pm_boundary_na <- function(se_link, h) {
+  se_link <- as.vector(se_link)
+  if (is.null(h) || is.null(h$boundary) || !any(h$boundary$part == "cond")) return(rep(FALSE, length(se_link)))
+  !is.na(se_link) & se_link > pm_advice_limits$boundary_se_eta
+}
+

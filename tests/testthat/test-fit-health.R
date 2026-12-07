@@ -332,3 +332,77 @@ test_that("complete separation in a semireg_tmb fit with a zero-inflation part: 
   s <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Lamb_S")))
   expect_identical(advice(s)$id[1], "param_at_boundary")
 })
+
+## Means, pairs, contrasts and curve points that use a fitted cell at the boundary: estimate kept, SE, limits and
+## tests NA (pm_boundary_na(), R/fit-health.R); every other row as before (the engine's own Wald values)
+sep_glm <- function() {
+  set.seed(2)
+  ds <- data.frame(A = factor(rep(c("a", "b", "c"), each = 30)), x = stats::rnorm(90))
+  ds$ev <- stats::rbinom(90, 1, c(0.3, 0.5, 0)[ds$A])
+  ds
+}
+
+test_that("pm_boundary_na() acts only with a conditional boundary finding", {
+  h <- list(boundary = data.frame(part = "cond", term = "Ac", estimate = -20, se = 2000, link = "logit"))
+  expect_identical(pm_boundary_na(c(0.5, 2000, NA), h), c(FALSE, TRUE, FALSE))
+  expect_identical(pm_boundary_na(c(0.5, 2000), NULL), c(FALSE, FALSE))
+  h$boundary$part <- "zi"
+  expect_identical(pm_boundary_na(c(0.5, 2000), h), c(FALSE, FALSE))
+})
+
+test_that("predictmeans and contrastmeans: NA SEs and tests for a separated level, the rest unchanged", {
+  ds <- sep_glm()
+  m <- stats::glm(ev ~ A + x, binomial, ds)
+  r <- q(predictmeans(m, "A", pairwise = TRUE))
+  mc <- r$means[r$means$A == "c", ]
+  expect_true(is.finite(mc$estimate) && mc$estimate < -10)
+  expect_true(is.na(mc$std.error) && is.na(mc$conf.low) && is.na(mc$response.conf.high))
+  expect_true(is.na(r$mean_table$Table$LetterGrp[3]))
+  expect_true(is.na(r[["Standard Error of Means"]][["c"]]))
+  pc <- r$pairs[r$pairs$level2 == "c" | r$pairs$level1 == "c", ]
+  expect_true(all(is.finite(pc$estimate)) && all(is.na(pc$std.error)) && all(is.na(pc$p.value)))
+  # (a - b: glm's own Wald test, A = a the reference level)
+  ab <- r$pairs[r$pairs$level1 == "a" & r$pairs$level2 == "b", ]
+  cf <- summary(m)$coefficients
+  expect_equal(abs(ab$statistic), abs(cf["Ab", "z value"]), tolerance = 1e-6)
+  expect_equal(ab$p.value, cf["Ab", "Pr(>|z|)"], tolerance = 1e-6)
+  expect_match(text_of(r, "param_at_boundary"), "get NA SEs, limits and p-values")
+  ct <- q(contrastmeans(m, "A", ctrmatrix = rbind(c(1, -1, 0), c(1, 0, -1))))
+  expect_equal(ct$contrasts$p.value[1], cf["Ab", "Pr(>|z|)"], tolerance = 1e-6)
+  expect_true(is.na(ct$contrasts$std.error[2]) && is.na(ct$contrasts$p.value[2]))
+  expect_identical(advice(ct)$id[1], "param_at_boundary")
+})
+
+test_that("covariatemeans: curve points and differences at the boundary have NA SEs, and no test of the lines", {
+  skip_on_cran()
+  ds <- sep_glm()
+  m <- stats::glm(ev ~ A * x, binomial, ds)
+  cm <- q(covariatemeans(m, "A", "x"))
+  expect_true(all(is.na(cm$means$std.error[cm$means$A == "c"])))
+  expect_true(all(is.finite(cm$means$std.error[cm$means$A != "c"])))
+  d1 <- q(covariatemeans(m, "A", "x", contr = c(1, 3)))
+  expect_true(all(is.na(d1$pairs$std.error)) && all(is.finite(d1$pairs$estimate)))
+  expect_null(d1$settings$test)
+  d2 <- q(covariatemeans(m, "A", "x", contr = c(1, 2)))
+  expect_true(all(is.finite(d2$pairs$std.error)))
+  expect_false(is.null(d2$settings$test))
+})
+
+test_that("semireg means and gam: the boundary rule and the separated smooths, for each engine", {
+  skip_on_cran()
+  d <- nem_data(3, 72, -1.5)
+  d$y[d$Group == "Ewe_R"] <- 0
+  f <- q(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = d, family = glmmTMB::nbinom2))
+  r <- q(predictmeans(f, "Group", pairwise = TRUE))
+  expect_true(is.na(r$means$std.error[r$means$Group == "Ewe_R"]))
+  expect_true(all(is.finite(r$means$std.error[r$means$Group != "Ewe_R"])))
+  expect_true(all(is.na(r$pairs$p.value[r$pairs$level1 == "Ewe_R" | r$pairs$level2 == "Ewe_R"])))
+  sp <- q(semipred(f, "Group", "x"))
+  expect_true(all(is.na(sp$means$std.error[sp$means$Group == "Ewe_R"])))
+  g <- q(mgcv::gam(y ~ Group + s(x, by = Group), data = d, family = mgcv::nb()))
+  h <- pm_fit_health(g)
+  expect_identical(h$separated_smooths, "s(x):GroupEwe_R")
+  rg <- q(predictmeans(g, "Group"))
+  expect_match(text_of(rg, "param_at_boundary"), "s(x):GroupEwe_R", fixed = TRUE)
+  expect_false(grepl("semipred() refuses", text_of(rg, "param_at_boundary"), fixed = TRUE))
+})

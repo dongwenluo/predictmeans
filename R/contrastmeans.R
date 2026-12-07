@@ -230,6 +230,9 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   ses <- sqrt(diag(vcov.contr))
   cm[cr$na] <- NA                 # no cells in common
   ses[cr$na] <- NA
+  # contrasts that use a fitted cell at the boundary (separation): estimate kept, SE and test NA (R/fit-health.R)
+  health <- pm_fit_health(model)
+  ses[pm_boundary_na(ses, health)] <- NA
   t.v <- cm/ses
   nr <- nrow(rK)
   dv <- t(1/ses)
@@ -240,7 +243,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
 	t.p.value <- apply(cbind(t.v, Df), 1, function(x) 2*pt(-abs(x[1]), x[2]))
     p_raw <- t.p.value
     # one family (R/p-adjust.R); Scheffe with the rank of ctrmatrix
-    fams <- pm_families(rep("all", nr), est = !is.na(as.vector(cm)), rank = qr(ctrmatrix)$rank)
+    fams <- pm_families(rep("all", nr), est = !is.na(as.vector(cm)) & !is.na(ses), rank = qr(ctrmatrix)$rank)
     t.p.value <- pm_adjust_p(adj, t.v, t.p.value, rep_len(Df, nr), fams, R = cor.contr)
     crit <- stats::qt(1 - level/2, Df)
     # simultaneous limits that agree with the adjusted p-values (R/p-adjust.R)
@@ -265,8 +268,9 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   maxt <- nrow(rK) > 1 && adj %in% pm_perm_maxt_methods
   fam <- pm_perm_family(permlist, rK, model, abs(as.vector(t.v)), 1, joint = TRUE)
   per.p <- fam$p
+  per.p[is.na(ses)] <- NA                                   # (no SE: no test)
   p_raw <- per.p
-  fams <- pm_families(rep("all", nr), est = !is.na(as.vector(cm)))
+  fams <- pm_families(rep("all", nr), est = !is.na(as.vector(cm)) & !is.na(ses))
   if (nrow(rK) > 1 && adj != "none") {
     per.p <- pm_adjust_p(adj, t.v, per.p, rep(NA_real_, nr), fams, perm_T = list(obs = fam$obs, T = fam$T))
   }
@@ -318,7 +322,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
                        equivalence = eqm, nperm = if (!missing(permlist)) nsim else NA_integer_,
                        model_class = class(model)[1], version = as.character(utils::packageVersion("predictmeans")))
   class(out) <- "contrastmeans"
-  out <- pm_add_advice(out, pm_contrast_advice(model, tab, adj, out$settings$df_cases, out$settings$vcov))
+  out <- pm_add_advice(out, pm_contrast_advice(model, tab, adj, out$settings$df_cases, out$settings$vcov, health))
   out
 }
 

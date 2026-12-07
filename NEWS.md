@@ -11,7 +11,13 @@
   `vcov_not_usable` when the covariance has no finite SE (or a negative variance); and for `semireg_tmb()` fits
   `vcov_engine_nan` when glmmTMB's own SEs are NaN (variances at 0, parameters at the boundary) while the
   covariance predictmeans uses is finite (reliable only for coefficients not at the boundary).
-  `semipred(contr = )` stops for a level with complete separation (no responses of one kind). `semireg()` fits no longer say "The fit is still valid" when a smooth is reduced to a straight line, and
+  `semipred(contr = )` stops for a level with complete separation (no responses of one kind).
+
+* Means, curve points, pairs and contrasts that use a fitted cell at the boundary (separation: a link-scale SE over
+  10) now have NA SEs, limits and p-values in `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `semipred()`
+  and semireg means; the estimates are kept, letters leave them out, and the test of two curves is not given when
+  points of their difference are at the boundary. Every other row is unchanged. Clean fits are not affected. The
+  smooths of separated levels are also named for mgcv `gam(s(x, by = g))` fits. `semireg()` fits no longer say "The fit is still valid" when a smooth is reduced to a straight line, and
   glmmTMB's Hessian caution is left out only when one of these lines explains it. Plots of a result with such a
   caution (`autoplot()` of means and curves) say so in their caption. Also: separation in `MASS::polr()` (a
   degenerate SE) and monotone likelihood in Cox models; `few_re_levels` (a random factor with fewer than 5 levels)

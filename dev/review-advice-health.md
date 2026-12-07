@@ -41,6 +41,10 @@ the zero-inflation part or NB size (`component_at_boundary`), NA logLik (`loglik
 (`vcov_engine_nan`, which now names the boundary as a cause and limits "finite" to coefficients not named). A
 sparse reference level gets its own sentence. `semipred(contr = )` refuses a separated level.
 
+For every front end, means, curve points, pairs and contrasts whose link-scale SE exceeds 10 (the cell rule of the
+boundary finding) get NA SEs, limits and tests, with estimates kept (`pm_boundary_na()`). Outside reference:
+detectseparation's linear-programming check names the same infinite coefficients on binomial glm fits.
+
 ## Questions for an outside check
 1. Check: for a log-link count model in which one factor level has a single non-zero count, does the maximum
    likelihood estimate of that level's effect diverge (quasi-separation), so its Wald SE and p-value are meaningless?
@@ -57,3 +61,5 @@ sparse reference level gets its own sentence. `semipred(contr = )` refuses a sep
    with the level's coefficient diverging to -infinity and no finite maximum likelihood estimate?
 7. Check: can TMB give a logLik of NA (and so no AIC) when parameters are at such a boundary, so that model
    comparison by AIC needs a refit after removing the separated level?
+8. Check: for a binomial glm, are the coefficients that detectseparation::detect_infinite_estimates() reports as
+   infinite exactly those whose fitted cells have a very large link-scale Wald SE (here over 10)?

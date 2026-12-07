@@ -339,6 +339,9 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   pltdf$yhat <- as.numeric(KK%*%bhat)
   pltdf$ses <- sqrt(rowSums((KK %*% mp$vcov) * KK))            # diag(K V K') without the m x m product
   pltdf$yhat[!est] <- pltdf$ses[!est] <- NA
+  # points that use a fitted cell at the boundary (separation): fitted value kept, SE and limits NA (R/fit-health.R)
+  health <- pm_fit_health(model)
+  pltdf$ses[pm_boundary_na(pltdf$ses, health)] <- NA
 
   Df_arg <- Df
   if (is.null(Df) || all(Df%in%c("NULL", ""))) {
@@ -421,7 +424,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
                                 df_cases = pm_df_cases(inf, user = !is.null(Df_arg) && !all(Df_arg %in% c("NULL", ""))))
   out <- pm_curve_result(means = means_tab, settings = settings, legacy = list(plt = FALSE, pred_df = pltdf))
   attr(out, "plot_data") <- plot_data
-  out <- pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model), error = function(e) NULL))
+  out <- pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, health = health), error = function(e) NULL))
   pm_curve_add_plot(out, pargs, draw)
 }
 
@@ -477,10 +480,14 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
 
   # the back-transformation: the inverse link, the response transformation
   # in the formula, or 'trans' (trans = I: the model scale only)
+  health <- pm_fit_health(model)
   bt <- pm_cov_back(model, trans, bias_adjust, sigma, rg = rg)
-  res <- if (is.null(bt$v)) pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = bt$h, d1 = bt$d, kind = bt$kind)
+  res <- if (is.null(bt$v)) pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = bt$h, d1 = bt$d, kind = bt$kind,
+                                          health = health)
     else pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = bt$hv, d1 = bt$dv, kind = bt$kind,
-                       va = bt$v[a], vb = bt$v[b])
+                       va = bt$v[a], vb = bt$v[b], health = health)
+  # (no test of the lines when points of their difference are at the boundary: SEs NA, R/fit-health.R)
+  if (any(is.na(res$table$ses) & !is.na(res$table$diff))) test <- NULL
   # the stable table (R/curves.R): pointwise limits, and with a simultaneous
   # band the Scheffe p-values and limits
   simult <- band == "simultaneous"
@@ -503,7 +510,7 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
   out <- pm_curve_result(pairs = pairs, settings = settings,
                          legacy = list(plt = FALSE, pred_df = out, test = test, significant = res$significant))
   curve_df <- tryCatch(inf$df(rbind(Ka, Kb), modelterm), error = function(e) NULL)
-  pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, curve_df), error = function(e) NULL))
+  pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, curve_df, health), error = function(e) NULL))
 }
 
 ## The plot settings of covariatemeans() ('plot_args', superseded by the
@@ -611,13 +618,17 @@ pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude
 ## Each set of limits has a column that says whether it includes no
 ## difference; 'significant' is that of the model scale.
 ## Returns list(table, significant (the ranges of x), kind, back).
-pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kind = "none", va = NULL, vb = NULL) {
+pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kind = "none", va = NULL, vb = NULL,
+                          health = NULL) {
   Ka <- as.matrix(Ka)
   Kb <- as.matrix(Kb)
   V <- as.matrix(V)
   coef <- as.numeric(coef)
   L <- Ka - Kb
   out <- data.frame(xvar = x, diff = as.numeric(L %*% coef), ses = sqrt(rowSums((L %*% V) * L)))
+  # differences that use a fitted cell at the boundary (separation): estimate kept, SE and limits NA (R/fit-health.R)
+  bnd <- pm_boundary_na(out$ses, health)
+  out$ses[bnd] <- NA
   out$Df <- df
   out$LL <- out$diff - crit*out$ses
   out$UL <- out$diff + crit*out$ses
@@ -638,12 +649,13 @@ pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kin
     G <- at(d1, eta_a, va) * Ka - at(d1, eta_b, vb) * Kb
     out$response.diff <- as.numeric(at(h, eta_a, va)) - as.numeric(at(h, eta_b, vb))
     out$response.ses <- sqrt(rowSums((G %*% V) * G))
+    out$response.ses[bnd] <- NA
     out$response.LL <- out$response.diff - crit*out$response.ses
     out$response.UL <- out$response.diff + crit*out$response.ses
     out$response.includes0 <- out$response.LL <= 0 & out$response.UL >= 0
   }
   out$significant <- !out$includes0
-  runs <- rle(out$significant)
+  runs <- rle(out$significant %in% TRUE)       # (a point without limits is not a region of difference)
   end <- cumsum(runs$lengths)
   start <- end - runs$lengths + 1L
   sig <- data.frame(from = out$xvar[start[runs$values]], to = out$xvar[end[runs$values]],

@@ -204,7 +204,8 @@ pm_setup <- function(a) {
        bias_adjust = if (ord_pop) FALSE else a$bias_adjust, ord_pop = ord_pop, sigma = a$sigma, average = average,
        permlist = permlist, ncore = a$ncore, ndecimal = 4L,
        df_method = a$df_method, vcov = a$vcov, vcov_adjust = a$vcov_adjust,
-       vcov_adjust_default = a$vcov_adjust_default, equivalence = a$equivalence, mean_type_default = isTRUE(a$mean_type_default))
+       vcov_adjust_default = a$vcov_adjust_default, equivalence = a$equivalence, mean_type_default = isTRUE(a$mean_type_default),
+       health = pm_fit_health(model))     # (once: the boundary rule of the SEs below, and the advice)
 }
 
 ## K matrix, predicted means, standard errors and the legacy mean/SE tables.
@@ -226,7 +227,7 @@ pm_estimate <- function(opt) {
   inf <- pm_inference(opt$model, opt$df_method, opt$vcov_adjust, opt$vcov_adjust_default, opt$vcov, opt$permlist,
                       term_df = TRUE)
   mp <- inf$mp
-  est <- pm_estimate_means(KK, ctr.matrix$fctnames, mdf, opt$vars, mp, opt$ndecimal)
+  est <- pm_estimate_means(KK, ctr.matrix$fctnames, mdf, opt$vars, mp, opt$ndecimal, opt$health)
   out <- list(ctr.matrix = ctr.matrix, KK = KK, mdf = mdf, response = ctr.matrix$response, inf = inf, mp = mp,
        vcov_adjust = inf$vcov_adjust, vcov_label = inf$vcov_label, vcovm = mp$vcov,
        K = est$K, label = est$label, pm = est$pm, ses = est$ses,
@@ -243,7 +244,7 @@ pm_estimate <- function(opt) {
 ## KK: K matrix of all cells; fctnames: their labels; cells with no data are
 ## dropped. Returns list(K, label, pm, ses, mt, ndf (cell counts), mean.table,
 ## se.table).
-pm_estimate_means <- function(KK, fctnames, mdf, vars, mp, ndecimal) {
+pm_estimate_means <- function(KK, fctnames, mdf, vars, mp, ndecimal, health = NULL) {
   label <- fctnames
   rownames(label) <- rownames(KK)
   n.table <- table(mdf[, vars, drop = FALSE])
@@ -277,6 +278,8 @@ pm_estimate_means <- function(KK, fctnames, mdf, vars, mp, ndecimal) {
               " (their estimable differences are kept; see vignette(\"missing-cells\")).")
     }
   }
+  # means that use a fitted cell at the boundary (separation, R/fit-health.R): estimate kept, SE (and so limits) NA
+  ses[pm_boundary_na(ses, health)] <- NA
   mt <- data.frame(pm, ses, label)
 
   # xtabs() drops NA rows and then fails when levels go unused: give it 0s
@@ -297,6 +300,7 @@ pm_estimate_means <- function(KK, fctnames, mdf, vars, mp, ndecimal) {
     mean.table[na_cells] <- NA
     se.table[na_cells] <- NA
   }
+  if (anyNA(mt$ses)) se.table[as.matrix(mt[is.na(mt$ses), vars, drop = FALSE])] <- NA   # (SEs at the boundary)
 
   if (length(vars) > 1) {
     varsnlevel <- numeric(0)
@@ -372,7 +376,9 @@ pm_compare <- function(opt, est) {
   }
   if (by_pair) {
     s <- pm_compare_sed(K, KK, label, est$ctr.matrix$fctnames, vars, est$mp$coef, est$vcovm, atvar,
-                        cells = est$ctr.matrix$empty_cells)
+                        cells = est$ctr.matrix$empty_cells,
+                        # (class probabilities of ordinal and multinomial fits: their own separation rule, pm_cat_est())
+                        health = if (!inherits(opt$model, "pm_catfit")) opt$health)
     rK <- s[["rK"]]; cm <- s[["cm"]]; dses <- s[["dses"]]; dses.df <- s[["dses.df"]]
     KKvarndiff <- s[["KKvarndiff"]]; labKK <- s[["labKK"]]; pair_over <- s[["pair_over"]]
   } else {
@@ -408,6 +414,7 @@ pm_compare <- function(opt, est) {
     pv <- pm_pair_pvalues(opt$model, rK, cm, dses, if (perm) NULL else Df_diff, opt$adj, perm, opt$permlist,
                           opt$ncore, est$vcovm)
     nsim <- pv[["nsim"]]
+    pv[["t.p.values"]][is.na(as.vector(dses))] <- NA     # (no SED: no test, also by permutation)
     pair_cor <- pv[["pair_cor"]]
     pair_tab <- pm_pair_table(label, if (no_atvar) NULL else atvar, rK, cm, dses, if (perm) NULL else Df_diff,
                               pv[["t.p.values"]], opt$adj, perm, opt$level, pair_cor, pv[["perm_T"]])
@@ -487,7 +494,7 @@ pm_existing <- function(nms, env) mget(intersect(nms, ls(env, all.names = TRUE))
 ## (nested factors). 'cells' (Kmatrix()$empty_cells): pairs with a mean over
 ## empty cells are compared on the cells both means have (R/empty-cells.R);
 ## pair_over says which.
-pm_compare_sed <- function(K, KK, label, fctnames, vars, coef, vcovm, atvar, cells = NULL) {
+pm_compare_sed <- function(K, KK, label, fctnames, vars, coef, vcovm, atvar, cells = NULL, health = NULL) {
   nK <- nrow(K)
   rnK <- rownames(K)
   # pairs (i, j), i > j, in column order; level labels come from the label
@@ -527,6 +534,8 @@ pm_compare_sed <- function(K, KK, label, fctnames, vars, coef, vcovm, atvar, cel
   dses <- sqrt(rowSums((rK %*% vcovm) * rK))       # the diagonal of rK V rK' only
   cm[non_est_pair] <- NA
   dses[non_est_pair] <- NA
+  # pairs that use a fitted cell at the boundary (separation): estimate kept, SED and test NA (R/fit-health.R)
+  dses[pm_boundary_na(dses, health)] <- NA
 
   SED.out <- if (all(is.na(dses))) c(Max.SED = NA_real_, Min.SED = NA_real_, Aveg.SED = NA_real_) else
     c(Max.SED = max(dses, na.rm = TRUE), Min.SED = min(dses, na.rm = TRUE), Aveg.SED = mean(dses, na.rm = TRUE))
@@ -763,7 +772,8 @@ pm_pair_table <- function(label, atvar, rK, cm, dses, Df_diff, p, adj, perm, lev
   pdf[is.na(cm)] <- NA
   stat <- cm/dses
   by <- pm_pair_by(label, pp, atvar)
-  fams <- pm_families(if (is.null(atvar)) rep("all", n) else by, est = !is.na(cm), ij = cbind(pp$j, pp$i), L = rK)
+  fams <- pm_families(if (is.null(atvar)) rep("all", n) else by, est = !is.na(cm) & !is.na(dses), ij = cbind(pp$j, pp$i),
+                      L = rK)
   out <- data.frame(j = pp$j, i = pp$i, by = by, estimate = cm, std.error = dses, df = pdf, statistic = stat,
                     p.value = as.vector(p), stringsAsFactors = FALSE)
   out$p.adj <- pm_adjust_p(adj, stat, out$p.value, pdf, fams, R = pair_cor, perm_T = perm_T)

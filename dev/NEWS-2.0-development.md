@@ -4573,3 +4573,21 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   reproduction (`nem_data(3, 72, -1.5)`, Ewe_R set to 0): logLik NA, pdHess FALSE, zi -16.6, SE 9.7e6; rows in the
   order separation, component, logLik, Hessian, smooth. Tests: constructed findings for wording, order and levels
   (no optimizer dependence), the real fit for the robust parts.
+* 2026-12-07 (fit health made general; the maintainer asked whether the advice work was semireg-only): the findings
+  were already class-neutral; the consequence was not (only `semipred(contr = )` refused a separated level). One rule,
+  `pm_boundary_na(se_link, h)` (`R/fit-health.R`): a row whose link-scale SE exceeds `boundary_se_eta` (10), when the
+  fit has a conditional boundary finding, gets NA SE, limits and test; estimate kept (the maintainer's choice: NA
+  stats, keep the rest). Used by `pm_estimate_means()` (also zi overall means, log scale), `pm_compare_sed()` (pairs;
+  permutation p-values and families follow), `contrastmeans()`, `covariatemeans()` curves and `pm_diff_table()`
+  (covariatemeans and semipred differences; the F / max-|t| test of the curves is left out when a point is NA),
+  semipred curves (deriv = 0 only: the limit is on the link scale, not for slopes) and semireg means and pairs
+  (letters skip them). Not applied to class probabilities of ordinal and multinomial fits (`pm_cat_est()` has its
+  own separation rule, logit SE over 5, with its advice). Fit health is computed once per call (`opt$health` in
+  predictmeans and semipred; passed to the advice). Advice rows of the fit come first within a level
+  (`pm_health_ids`, `pm_add_advice()`). `separated_smooths` also for mgcv gam (`by` and `by.level`). The
+  `param_at_boundary` text says which results are NA and that other tests (anova, pm_joint, slopes, survival
+  curves) are not reliable. Checks: snapshot of 52 reference calls identical (`all.equal(tolerance = 0)`); outside
+  reference `detectseparation::detect_infinite_estimates()` 0.4.0 names the same infinite coefficients as
+  `param_at_boundary` on three binomial glm cases, none on a clean fit (`dev/sim-advice-health.R`, case 8; it does
+  not cover Poisson); other rows equal glm's own Wald values to 1e-6 (`test-fit-health.R`).
+

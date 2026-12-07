@@ -70,7 +70,7 @@ pm_zi_overall_est <- function(opt, est) {
   inf$df <- function(L, terms) df0(as.matrix(L) %*% K0, terms)
   inf$mp <- mp
   fct <- est$ctr.matrix$fctnames[rows, , drop = FALSE]
-  e <- pm_estimate_means(Kn, fct, est$mdf, opt$vars, mp, opt$ndecimal)
+  e <- pm_estimate_means(Kn, fct, est$mdf, opt$vars, mp, opt$ndecimal, opt$health)   # (log scale: the boundary rule)
   est$ctr.matrix$K <- Kn
   est$ctr.matrix$fctnames <- fct
   utils::modifyList(est, list(ctr.matrix = est$ctr.matrix, KK = Kn, inf = inf, mp = mp, vcovm = C, K = e$K,

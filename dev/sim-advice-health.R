@@ -131,3 +131,26 @@ g7 <- q(glmmTMB::glmmTMB(y ~ Group + x + (1 | VID), data = dc, family = glmmTMB:
 report("7a. clean glmmTMB NB", g7, try1(predictmeans(g7, "Group", pairwise = TRUE)))
 g7b <- lm(log1p(y) ~ Group + x, data = dc)
 report("7b. clean lm", g7b, try1(predictmeans(g7b, "Group", pairwise = TRUE)))
+
+## 8. outside reference for the separation rule (2026-12-07): detectseparation (Kosmidis and Schumacher), which
+## finds infinite maximum likelihood estimates by linear programming, against the coefficients param_at_boundary
+## names, on binomial glm fits (the only class it covers: for Poisson it warns and calls every coefficient infinite).
+## Needs detectseparation (not a dependency of predictmeans). Result (0.4.0): the same coefficients in each case.
+if (requireNamespace("detectseparation", quietly = TRUE)) {
+  set.seed(2)
+  d8 <- data.frame(A = factor(rep(c("a", "b", "c"), each = 30)), x = stats::rnorm(90))
+  d8$ev <- stats::rbinom(90, 1, c(0.3, 0.5, 0)[d8$A])
+  d8$ev2 <- stats::rbinom(90, 1, 0.4)
+  fits8 <- list("binomial, c without events" = list(ev ~ A + x, stats::binomial()),
+                "binomial, A * x" = list(ev ~ A * x, stats::binomial()),
+                "binomial, clean" = list(ev2 ~ A + x, stats::binomial()))
+  for (k in names(fits8)) {
+    f8 <- fits8[[k]]
+    m8 <- stats::glm(f8[[1]], f8[[2]], d8)
+    ds8 <- stats::glm(f8[[1]], f8[[2]], d8, method = detectseparation::detect_infinite_estimates)
+    inf8 <- names(ds8$coefficients)[!is.finite(ds8$coefficients) | abs(ds8$coefficients) == Inf]
+    b8 <- pm_fit_health(m8)$boundary
+    cat("\n==== 8.", k, "====\ndetectseparation infinite:", if (length(inf8)) inf8 else "none",
+        "\nparam_at_boundary names: ", if (is.null(b8)) "none" else b8$term[b8$part == "cond"], "\n")
+  }
+}

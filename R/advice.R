@@ -16,13 +16,18 @@ pm_advice <- function(id, text, level = c("note", "caution")) {
 
 ## Add rows of advice to an object (rows from pm_advice(); NULL or zero rows
 ## are ignored). Rows with an id already present replace the old one.
+## (the ids of pm_health_advice(), in its order)
+pm_health_ids <- c("param_at_boundary", "component_at_boundary", "loglik_na", "vcov_not_usable", "vcov_engine_nan",
+                   "few_re_levels", "aliased_fixed")
+
 pm_add_advice <- function(x, ...) {
   rows <- Filter(function(r) !is.null(r) && NROW(r) > 0, list(...))
   if (!length(rows)) return(x)
   new <- do.call(rbind, rows)
   old <- attr(x, "advice")
   if (!is.null(old)) new <- rbind(old[!old$id %in% new$id, , drop = FALSE], new)
-  new <- new[order(match(new$level, pm_advice_levels)), , drop = FALSE]
+  # cautions first; within a level the fit's own health first (it explains the rest), then in the order added
+  new <- new[order(match(new$level, pm_advice_levels), !new$id %in% pm_health_ids), , drop = FALSE]
   rownames(new) <- NULL
   attr(x, "advice") <- new
   x
@@ -106,7 +111,7 @@ pm_advice_get <- function(x) {
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
 #'   \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
-#'   \code{param_at_boundary} \tab every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) \tab fitted values on a non-identity link at the boundary: a fitted cell with a link-scale SE over 10, or a coefficient over 10 with a degenerate SE (complete or quasi-separation in glm, glmer, glmmTMB, polr, clm, Cox, betareg, multinom, vglm and semireg fits); names the factor levels with fewer than 5 responses of one kind, a sparse reference level, and the smooths of separated levels; their SEs and p-values are meaningless \cr
+#'   \code{param_at_boundary} \tab every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) \tab fitted values on a non-identity link at the boundary: a fitted cell with a link-scale SE over 10, or a coefficient over 10 with a degenerate SE (complete or quasi-separation in glm, glmer, glmmTMB, polr, clm, Cox, betareg, multinom, vglm and semireg fits); names the factor levels with fewer than 5 responses of one kind, a sparse reference level, and the smooths of separated levels (semireg and gam); the means, curve points, pairs and contrasts that use them get NA SEs, limits and p-values (link-scale SE over 10; estimates kept); other tests that include them are not reliable \cr
 #'   \code{component_at_boundary} \tab every front end of a fit \tab a zero-inflation part or a negative binomial size at its bound (a row of its own; a caution when the fit failed, else a note): refit without it and compare \cr
 #'   \code{loglik_na} \tab every front end of a fit \tab the fit's logLik, AIC and BIC are NA: no comparison by AIC or likelihood-ratio test with it \cr
 #'   \code{vcov_not_usable} \tab every front end of a fit \tab the covariance used has no finite SE for some estimated coefficients \cr
@@ -479,13 +484,14 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
     rows$boundary <- pm_advice("param_at_boundary", paste0(
       "Fitted values at the boundary of the parameter space (", cond$link[1], " link; ",
       if (complete) "complete separation" else "quasi-separation", ": ", cause, "): ",
-      paste(utils::head(lab, 4), collapse = ", "), if (length(lab) > 4) ", ...", ". The SEs, limits and p-values of ",
-      "the means, curves and pairs that use them are meaningless.",
+      paste(utils::head(lab, 4), collapse = ", "), if (length(lab) > 4) ", ...", ". Their Wald SEs are meaningless: ",
+      "means, curve points, pairs and contrasts that use them get NA SEs, limits and p-values (estimates kept), and ",
+      "other tests that include them (anova, pm_joint, slopes, survival curves) are not reliable.",
       if (NROW(sp)) paste0(" Few responses of one kind: ", paste(utils::head(paste0(
         sp$factor, " ", sp$level, " ", sp$k, " ", sp$what, " of ", sp$n), 4), collapse = ", "), "."),
       if (length(h$separated_smooths)) paste0(" The smooth(s) ", paste(h$separated_smooths, collapse = ", "),
-        " of the separated level(s) are fitted to no information: ignore their curves; semipred() refuses ",
-        "contrasts with those levels."),
+        " of the separated level(s) are fitted to no information: ignore their curves",
+        if (inherits(model, "semireg")) "; semipred() refuses contrasts with those levels", "."),
       if (NROW(ref)) paste0(" ", ref$factor[1], "'s reference level ", ref$level[1], " is itself sparse (", ref$k[1],
         " ", ref$what[1], " of ", ref$n[1], "): every ", ref$factor[1], " coefficient is a difference from it, so ",
         "large values there reflect it."),
@@ -764,7 +770,7 @@ pm_means_advice <- function(v, parts) {
       "weights = \"equal\" extrapolates their regression line, weights = \"cells\" averages the observed cells; ",
       "choose by the question."), "note")
   }
-  h <- pm_fit_health(model)
+  h <- if ("health" %in% names(v)) v$health else pm_fit_health(model)
   # (a covariate constant within a factor's levels is aliased_covariate's fact: not repeated by aliased_fixed)
   if (length(lc) && !is.null(h$aliased)) {
     h$aliased$terms <- h$aliased$terms[!vapply(strsplit(h$aliased$terms, ":", fixed = TRUE), function(p)
@@ -825,13 +831,13 @@ pm_means_advice <- function(v, parts) {
 }
 
 ## Advice for a contrastmeans() result.
-pm_contrast_advice <- function(model, tab, adj, df_cases = NULL, vcov = "model") {
+pm_contrast_advice <- function(model, tab, adj, df_cases = NULL, vcov = "model", health = TRUE) {
   rows <- list()
   if (!is.null(tab$over) && any(!is.na(tab$over))) {
     rows$over <- pm_common_cells_advice(tab$contrast[!is.na(tab$over)])
   }
   rows <- c(rows, pm_advice_common(model, tab$df, if (nrow(tab) > 1) sum(!is.na(tab$p.value)) else 0, adj, "contrasts",
-                                   df_cases, vcov = vcov))
+                                   df_cases, vcov = vcov, health = health))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }
@@ -995,10 +1001,10 @@ pm_sr_block_vars <- function(fit) {
 ## The fit's not_converged line and its fit-health lines (R/fit-health.R), carried into results computed from it
 ## (predictmeans() and semipred() of a semireg fit): their SEs rest on it. Health is checked again, so fits saved
 ## before the check get it too.
-pm_sr_fit_conv_advice <- function(semireg) {
+pm_sr_fit_conv_advice <- function(semireg, h = pm_fit_health(semireg)) {
   a <- pm_advice_get(semireg)
   a <- a[a$id == "not_converged", , drop = FALSE]
-  h <- pm_health_advice(semireg)
+  h <- pm_health_advice(semireg, h)
   rows <- c(if (nrow(a)) list(a), unname(h))
   if (length(rows)) do.call(rbind, rows)
 }
@@ -1185,7 +1191,7 @@ pm_advice_outside <- function(tab, data, covs) {
 
 ## covariatemeans(): lines beyond the data, pointwise regions of difference,
 ## back-transformed lines that are not means, singular fit.
-pm_covariatemeans_advice <- function(x, model, curve_df = NULL) {
+pm_covariatemeans_advice <- function(x, model, curve_df = NULL, health = TRUE) {
   s <- x$settings
   rows <- list()
   rows$bias_ratio <- pm_advice_bias_ratio(x)
@@ -1216,7 +1222,7 @@ pm_covariatemeans_advice <- function(x, model, curve_df = NULL) {
   }
   s <- x$settings
   rows <- c(rows, pm_advice_common(model, c(x$means$df, if (is.data.frame(x$pairs)) x$pairs$df), 0, "none", "pairs",
-                                   s$df_cases, vcov = if (is.null(s$vcov)) "model" else s$vcov))
+                                   s$df_cases, vcov = if (is.null(s$vcov)) "model" else s$vcov, health = health))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }

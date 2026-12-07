@@ -341,7 +341,8 @@ pm_sp_setup <- function(model, modelterm, covariate, contr, covariateV, boundary
        vars_tab = vars_tab, pargs = pargs, mod_df = mod_df, boundary = boundary, contr = contr, trans = trans,
        trans_arg = trans_arg, contr_scale = contr_scale, band = band, simultaneous = band == "simultaneous",
        level = pre$level, mean_type = pre$mean_type, draw = pre$draw,
-       sr_terms = if (!is.null(modelterm) && !setequal(modelterm, covariate)) modelterm)
+       sr_terms = if (!is.null(modelterm) && !setequal(modelterm, covariate)) modelterm,
+       health = pm_fit_health(semireg))       # (once: the boundary rule of the SEs, the contrast stop, the advice)
 }
 
 ## The points of 'at': named columns (a matrix or data frame) are matched to
@@ -480,6 +481,8 @@ pm_sp_curves <- function(opt, ds, deriv, unconditional, bias_adjust, sigma) {
     crit <- stats::qnorm(1 - level/2)
   }
   stderr <- ds$sig.epsHat*sqrt(rowSums(as.matrix(D_mx %*% ds$sm_Cov) * as.matrix(D_mx)))
+  # points that use a fitted cell at the boundary (separation): curve kept, SE and limits NA (R/fit-health.R)
+  if (deriv == 0) stderr[pm_boundary_na(stderr, opt$health)] <- NA
   y_hat <- as.numeric(D_mx%*%ds$beta_u)
   eta_hat <- y_hat                                 # the model scale, for the stable tables
   # (overall means of a zero-inflated fit: TMB's joint inverse, always available)
@@ -617,7 +620,7 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
   }
   # a level with complete separation (no responses of one kind, e.g. all counts zero): its curve is fitted to no
   # information and its coefficients are at the boundary, so a difference with it has no meaningful SE or test
-  sep <- tryCatch(pm_fit_health(opt$semireg)$separated, error = function(e) NULL)
+  sep <- opt$health$separated
   if (NROW(sep)) {
     for (k in contr) {
       parts <- strsplit(grp_fct_levl[k], ":", fixed = TRUE)[[1]]
@@ -657,7 +660,8 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
   res <- pm_diff_table(if (one) plt_df_contr[[covariate]] else seq_len(nrow(D_a)), D_a, D_b, ds$beta_u,
                        ds$sig.epsHat^2*as.matrix(ds$sm_Cov), df_c, crit_c,
                        h = if (is.null(bt$v)) bt$h else bt$hv, d1 = if (is.null(bt$v)) bt$d else bt$dv, kind = bt$kind,
-                       va = v_ab[[grp_fct_levl[contr[1]]]], vb = v_ab[[grp_fct_levl[contr[2]]]])
+                       va = v_ab[[grp_fct_levl[contr[1]]]], vb = v_ab[[grp_fct_levl[contr[2]]]],
+                       health = if (deriv == 0) opt$health)
   tab <- res$table
   pairs_tab <- pm_diff_pairs(tab, covariate, grp_fct_levl[contr], level, kind = res$kind, back = res$back,
                              crit_s = if (opt$simultaneous) crit_c,
@@ -675,7 +679,8 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
   sim_t <- if (opt$simultaneous) sim_c else pm_sim_crit(D_a - D_b, ds$sm_Cov, level, df = df_c, draws = TRUE)
   t_c <- tab$diff/tab$ses
   p_any <- suppressWarnings(min(pm_sim_padj(sim_t, t_c, df_c), na.rm = TRUE))
-  curve_test <- if (is.finite(p_any)) data.frame(statistic = max(abs(t_c), na.rm = TRUE), method = "max-|t| (simulated)",
+  # (no test when points of the difference are at the boundary: their SEs are NA, R/fit-health.R)
+  curve_test <- if (is.finite(p_any) && !any(is.na(tab$ses) & !is.na(tab$diff))) data.frame(statistic = max(abs(t_c), na.rm = TRUE), method = "max-|t| (simulated)",
                                                    points = sum(is.finite(t_c)), p.value = p_any)
   if (one) significant <- res$significant
   if (cv$glmm) {
@@ -781,7 +786,7 @@ pm_sp_result <- function(opt, ds, cv, tb, deriv) {
                          fun = "semipred")
   attr(out, "plot_data") <- pm_curve_plot_data(semireg, c(opt$vars_tab, opt$covariate), trans = opt$trans_arg)
   # (the fit's own rows first: within a level they print in this order)
-  out <- pm_add_advice(out, pm_sr_fit_conv_advice(semireg),
+  out <- pm_add_advice(out, pm_sr_fit_conv_advice(semireg, opt$health),
                        tryCatch(pm_semipred_advice(out, semireg, curve_df = if (is.null(opt$contr)) cv$df_mx else
                          tb$curve_df, cells = tb$contr_cells), error = function(e) NULL),
                        pm_sm_covariate_advice(semireg, ds$des$sm_term, opt$covariate))
