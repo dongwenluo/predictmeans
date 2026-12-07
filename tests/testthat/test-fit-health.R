@@ -2,7 +2,8 @@
 ## front end. Simulated data of the maintainer's Nematodirus design (dev/sim-advice-health.R); the references are
 ## the engines' own estimates and SEs.
 q <- function(e) suppressWarnings(suppressMessages(e))
-health_ids <- c("param_at_boundary", "vcov_not_usable", "vcov_engine_nan", "aliased_fixed")
+health_ids <- c("param_at_boundary", "component_at_boundary", "loglik_na", "vcov_not_usable", "vcov_engine_nan",
+                "aliased_fixed")
 ids_of <- function(x) advice(x)$id
 text_of <- function(x, id) advice(x)$text[advice(x)$id == id]
 
@@ -29,7 +30,7 @@ test_that("quasi-separation in a log-link count GLMM: param_at_boundary names th
   expect_true("param_at_boundary" %in% ids_of(r))
   expect_false("large_se" %in% ids_of(r))
   expect_match(text_of(r, "param_at_boundary"), "Group Ewe_R 1 non-zero of 12")
-  expect_match(text_of(r, "param_at_boundary"), "reduces to a Poisson")
+  expect_match(text_of(r, "component_at_boundary"), "reduces to a Poisson")
   expect_match(text_of(r, "param_at_boundary"), "almost no non-zero responses")
 })
 
@@ -71,7 +72,9 @@ test_that("separation in a logistic glm and a zero-inflation intercept at its bo
   z <- q(glmmTMB::glmmTMB(y ~ A + (1 | g), data = dz, family = poisson, ziformula = ~1))
   expect_lt(glmmTMB::fixef(z)$zi[[1]], -10)
   rz <- q(predictmeans(z, "A"))
-  expect_match(text_of(rz, "param_at_boundary"), "ziformula = ~0")
+  expect_false("param_at_boundary" %in% ids_of(rz))                    # (the conditional model is sound)
+  expect_match(text_of(rz, "component_at_boundary"), "ziformula = ~0")
+  expect_identical(advice(rz)$level[advice(rz)$id == "component_at_boundary"], "note")
 })
 
 test_that("aliased fixed effects: aliased_fixed names the dropped column and the confounded pair, in every class", {
@@ -118,9 +121,11 @@ test_that("conformance classes (helper-conformance.R): no false fit-health alarm
     expect_null(h$aliased, label = k)
     # (tmb_nb: the counts are Poisson, so the negative binomial size is at its bound: a true finding, a note)
     expect_true(is.null(h$boundary) || all(h$boundary$part == "disp"), label = k)
+    expect_false(isTRUE(h$loglik_na), label = k)
   }
   r <- q(predictmeans(fits$tmb_nb, "A"))
-  expect_identical(advice(r)$level[advice(r)$id == "param_at_boundary"], "note")
+  expect_false("param_at_boundary" %in% ids_of(r))
+  expect_identical(advice(r)$level[advice(r)$id == "component_at_boundary"], "note")
 })
 
 test_that("a covariance without finite SEs: NaN SEs with vcov_not_usable; plots of a boundary fit carry a caption", {
@@ -247,3 +252,83 @@ test_that("review cases: aliased zero inflation, all-events separation, multinom
   expect_false("few_re_levels" %in% ids_of(q(anova(fm))))             # (smooth blocks are not random factors)
 })
 
+
+## Constructed findings: the wording and order of the rows do not depend on where an optimizer stops (which differs
+## between R versions and BLAS, the lesson of the CI run of 2026-12-07)
+health_h <- function(...) {
+  h <- list(aliased = NULL, vcov_bad = character(0), engine_nan = FALSE, few_levels = NULL, kind = "count",
+            sparse = NULL, separated = NULL, separated_smooths = character(0), loglik_na = FALSE,
+            boundary = data.frame(part = c("cond", "cond", "zi"), term = c("(Intercept)", "GroupEwe_S", "(Intercept)"),
+                                  estimate = c(-30, 28, -17.7), se = c(2e31, 2e31, NaN), link = "log",
+                                  stringsAsFactors = FALSE))
+  utils::modifyList(h, list(...), keep.null = TRUE)
+}
+sparse_rows <- function(k_r = 0) {
+  data.frame(factor = "Group", level = c("Ewe_R", "Ewe_S"), what = "non-zero", k = c(k_r, 3), n = c(72, 68),
+             ref = c(FALSE, TRUE), stringsAsFactors = FALSE)
+}
+advice_rows <- function(h) do.call(rbind, unname(pm_health_advice(NULL, h)))
+
+test_that("fit-health rows: separation, component, logLik, covariance, in that order, with the right levels", {
+  sp <- sparse_rows(0)
+  a <- advice_rows(health_h(sparse = sp, separated = sp[1, ], separated_smooths = "s_FEC1BV_GroupEwe_R",
+                            loglik_na = TRUE, engine_nan = TRUE))
+  expect_identical(a$id, c("param_at_boundary", "component_at_boundary", "loglik_na", "vcov_engine_nan"))
+  expect_identical(a$level, c("caution", "caution", "caution", "note"))
+  t1 <- a$text[1]
+  expect_match(t1, "complete separation")
+  expect_match(t1, "Group Ewe_R 0 non-zero of 72")
+  expect_match(t1, "s_FEC1BV_GroupEwe_R of the separated level", fixed = TRUE)
+  expect_match(t1, "Group's reference level Ewe_S is itself sparse (3 non-zero of 68)", fixed = TRUE)
+  expect_false(grepl("zero-inflation", t1))                            # (its own row)
+  expect_match(a$text[2], "once the separation above is resolved, and compare the AIC of the refits (this fit has none)",
+               fixed = TRUE)
+  expect_match(a$text[3], "logLik, AIC and BIC of this fit are NA")
+  expect_match(a$text[4], "variances at 0 and the parameters at the boundary named above")
+  expect_match(a$text[4], "reliable only for coefficients not named above")
+})
+
+test_that("fit-health rows: quasi-separation, and a zero-inflation bound alone is a note", {
+  a <- advice_rows(health_h(sparse = sparse_rows(1)))
+  expect_match(a$text[1], "quasi-separation")
+  expect_false(grepl("complete separation|fitted to no information", a$text[1]))
+  expect_false(any(c("loglik_na", "vcov_engine_nan") %in% a$id))
+  expect_match(a$text[2], "ziformula = ~0) once the separation above is resolved, and compare AIC.", fixed = TRUE)
+  expect_identical(a$level[2], "note")                                 # (not part of a failed fit)
+  h <- health_h()
+  h$boundary <- h$boundary[3, ]
+  z <- advice_rows(h)
+  expect_identical(z$id, "component_at_boundary")
+  expect_identical(z$level, "note")
+  expect_match(z$text, "Refit without it (ziformula = ~0) and compare AIC.", fixed = TRUE)
+  ze <- advice_rows(utils::modifyList(h, list(engine_nan = TRUE)))
+  expect_identical(ze$level[ze$id == "component_at_boundary"], "caution")
+  expect_false(grepl("reliable only", ze$text[ze$id == "vcov_engine_nan"]))   # (no coefficient named above)
+})
+
+test_that("a covariance with negative variances is not usable (NaN SEs)", {
+  bl <- list(part = "cond", link = "log", known = TRUE, est = c("(Intercept)" = -34, GroupB = 33),
+             V = matrix(c(-1, 0, 0, 2), 2, dimnames = rep(list(c("(Intercept)", "GroupB")), 2)), X = NULL)
+  b <- pm_health_boundary_block(bl)
+  expect_true(is.nan(b$se[b$term == "(Intercept)"]))
+})
+
+test_that("complete separation in a semireg_tmb fit with a zero-inflation part: semipred refuses the contrast", {
+  skip_on_cran()
+  d <- nem_data(3, 72, -1.5)
+  d$y[d$Group == "Ewe_R"] <- 0                                         # (no non-zero count: complete separation)
+  f <- q(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = d, family = glmmTMB::nbinom2,
+                     ziformula = ~1))
+  a <- advice(f)
+  expect_identical(a$id[1], "param_at_boundary")
+  expect_match(a$text[1], "complete separation")
+  expect_match(a$text[1], "Group Ewe_R 0 non-zero of 36")
+  expect_match(a$text[1], "s_x_GroupEwe_R")
+  # (the other rows follow the engine's own values, which depend on where the optimizer stops)
+  ll_na <- is.na(as.numeric(stats::logLik(f$semer)))
+  expect_identical("loglik_na" %in% a$id, ll_na)
+  expect_error(q(semipred(f, "Group", "x", contr = c("Lamb_R", "Ewe_R"))), "complete separation")
+  expect_error(q(semipred(f, "Group", "x", contr = c("Ewe_R", "Lamb_S"))), "Group Ewe_R has 0 non-zero of 36")
+  s <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Lamb_S")))
+  expect_identical(advice(s)$id[1], "param_at_boundary")
+})

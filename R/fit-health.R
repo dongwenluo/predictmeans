@@ -18,6 +18,9 @@
 ##   sparse       levels of the fixed factors with few responses of one kind (non-zero counts, events or
 ##                non-events, events of a Cox model): they explain a boundary
 ##   few_levels   random-effect grouping factors with fewer than min_re_levels levels (variance poorly estimated)
+##   separated    sparse levels with no response of one kind (complete separation), and for semireg fits the
+##                smooths of those levels (separated_smooths): curves fitted to no information
+##   loglik_na    the fit's logLik() is NA (no AIC, BIC or likelihood-ratio test from it)
 ## Bayesian fits (draws, no Wald SEs) have no fit-health check.
 
 ## The coefficient blocks of a fit: list of list(part, est, V (covariance aligned with est, or NULL), link, X (design
@@ -133,7 +136,10 @@ pm_health_boundary_block <- function(bl) {
                       stringsAsFactors = FALSE))
   }
   V <- bl$V
-  se <- if (is.null(V)) rep(NA_real_, length(est)) else sqrt(pmax(diag(V), 0))
+  # (a negative variance is no SE: NaN, as the SEs that use it)
+  se <- if (is.null(V)) rep(NA_real_, length(est)) else {
+    dv <- diag(V); ifelse(!is.na(dv) & dv < 0, NaN, sqrt(pmax(dv, 0)))
+  }
   names(se) <- names(est)
   finite_V <- !is.null(V) && all(is.finite(V))
   X <- bl$X
@@ -178,8 +184,10 @@ pm_fit_health_ <- function(model) {
   blocks <- pm_health_blocks(model)
   bnd <- do.call(rbind, lapply(blocks, pm_health_boundary_block))
   cond <- blocks[[1]]
+  # (not finite, or negative: a covariance with negative variances gives NaN SEs)
   vcov_bad <- if (length(cond$est) && !isFALSE(cond$known) && !is.null(cond$V)) {
-    names(cond$est)[!is.finite(diag(cond$V))]
+    dv <- diag(cond$V)
+    names(cond$est)[!is.finite(dv) | dv < 0]
   } else character(0)
   engine_nan <- FALSE
   if (inherits(model, "semireg") && inherits(fit, "glmmTMB")) {
@@ -191,10 +199,23 @@ pm_fit_health_ <- function(model) {
   if (inherits(model, "semireg")) ng <- ng[!names(ng) %in% names(pm_sr_block_vars(model))]
   few <- ng[!is.na(ng) & ng < lim$min_re_levels]
   kind <- pm_health_kind(fit)
+  sparse <- if (!is.null(bnd) && any(bnd$part == "cond")) pm_health_sparse(model, fit, kind)
+  # complete separation: levels with no response of one kind; for semireg fits, the smooths of those levels
+  sep <- if (!is.null(sparse)) sparse[sparse$k == 0, , drop = FALSE]
+  sep_sm <- character(0)
+  if (inherits(model, "semireg") && NROW(sep)) {
+    bl <- names(pm_sr_block_vars(model))
+    keys <- gsub("[^[:alnum:]]", "", paste0(sep$factor, sep$level))
+    sep_sm <- bl[vapply(gsub("[^[:alnum:]]", "", bl), function(b) any(endsWith(b, keys)), logical(1))]
+  }
+  # (a class without a logLik method, or a quasi family, is not a failed fit: only an NA from the method counts)
+  ll <- if (pm_health_family(fit) %in% c("quasi", "quasibinomial", "quasipoisson")) NULL else
+    tryCatch(suppressWarnings(as.numeric(stats::logLik(fit))), error = function(e) NULL)
   list(aliased = pm_health_aliased(model, fit), boundary = bnd, vcov_bad = vcov_bad, engine_nan = engine_nan,
        few_levels = if (length(few)) few, kind = kind,
        pdHess = if (inherits(fit, "glmmTMB")) isTRUE(fit$sdr$pdHess) else NA,
-       sparse = if (!is.null(bnd) && any(bnd$part == "cond")) pm_health_sparse(model, fit, kind))
+       sparse = sparse, separated = if (NROW(sep)) sep, separated_smooths = sep_sm,
+       loglik_na = length(ll) == 1 && is.na(ll))
 }
 
 ## Aliased coefficients and the confounded factor pairs that explain them
@@ -241,11 +262,11 @@ pm_health_sparse <- function(model, fit, kind = pm_health_kind(fit)) {
     n <- tapply(rep(1, length(g)), g, sum)
     a <- tapply(ev, g, sum)
     rows <- data.frame(factor = f, level = names(a), what = if (kind == "count") "non-zero" else "events",
-                       k = as.integer(a), n = as.integer(n), stringsAsFactors = FALSE)
+                       k = as.integer(a), n = as.integer(n), ref = names(a) == levels(g)[1], stringsAsFactors = FALSE)
     if (!is.null(non)) {
       b <- tapply(non, g, sum)
       rows <- rbind(rows, data.frame(factor = f, level = names(b), what = "non-events", k = as.integer(b),
-                                     n = as.integer(n), stringsAsFactors = FALSE))
+                                     n = as.integer(n), ref = names(b) == levels(g)[1], stringsAsFactors = FALSE))
     }
     rows[rows$k < pm_advice_limits$sparse_min, , drop = FALSE]
   }))

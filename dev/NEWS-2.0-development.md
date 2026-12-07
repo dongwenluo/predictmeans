@@ -4557,3 +4557,19 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   R-devel (NaN with R 4.6.2): the optimizer stops at another point. The test bundled `vcov_engine_nan` with
   `param_at_boundary`; it now requires the quasi-separation finding everywhere and checks `vcov_engine_nan` against
   the engine's own SEs (present if NaN, absent if finite).
+* 2026-12-07 (fit-health advice, second round; the maintainer's semireg_tmb Nematodirus output with `nbinom2`,
+  `ziformula = ~1`, all engine SEs NaN, logLik NA, Ewe_Resistant 0 non-zero of 72): the boundary row is split.
+  `param_at_boundary` covers the conditional model only and says "complete separation" when a listed level has 0
+  responses of one kind (else quasi-separation), names the smooths of separated levels (`separated_smooths`, matched
+  on the block name), and adds one sentence when a factor's reference level is itself sparse (why
+  GroupLamb_Resistant 3.31 with a moderate SE is not flagged: it is a difference from Ewe_Susceptible, 3 of 68). New
+  `component_at_boundary` (zi part or NB size; caution when the fit failed: engine SEs NaN, logLik NA or an unusable
+  covariance; else a note) with "once the separation above is resolved" and "compare the AIC of the refits (this fit
+  has none)" as they apply; new `loglik_na` (logLik from the class's own method only; quasi families and classes
+  without logLik excluded); `vcov_engine_nan` names the boundary as a cause and says the finite covariance is reliable
+  only for coefficients not named. `vcov_bad` also counts negative variances (simulated seed 1: CovMat with negative
+  diagonal, SEs NaN; was silent), and their SE is reported as NaN, not 0. `semipred(contr = )` stops for a level (or a
+  cell containing it) with complete separation; the fit's rows come first in semipred's advice. Simulated
+  reproduction (`nem_data(3, 72, -1.5)`, Ewe_R set to 0): logLik NA, pdHess FALSE, zi -16.6, SE 9.7e6; rows in the
+  order separation, component, logLik, Hessian, smooth. Tests: constructed findings for wording, order and levels
+  (no optimizer dependence), the real fit for the robust parts.

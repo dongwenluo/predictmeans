@@ -35,6 +35,12 @@ Conclusions:
 - The suppression in `pm_sr_conv_advice()` (`boundary = TRUE`) must not hide these. `smooth_linear` must not claim
   the fit is valid.
 
+## Second round (the maintainer's real output, 2026-12-07)
+Rows now come in the order: separation (`param_at_boundary`, "complete" when a level has 0 responses of one kind),
+the zero-inflation part or NB size (`component_at_boundary`), NA logLik (`loglik_na`), the Hessian note
+(`vcov_engine_nan`, which now names the boundary as a cause and limits "finite" to coefficients not named). A
+sparse reference level gets its own sentence. `semipred(contr = )` refuses a separated level.
+
 ## Questions for an outside check
 1. Check: for a log-link count model in which one factor level has a single non-zero count, does the maximum
    likelihood estimate of that level's effect diverge (quasi-separation), so its Wald SE and p-value are meaningless?
@@ -47,3 +53,7 @@ Conclusions:
    zero-inflation probability is estimated at 0, so the component can be dropped and the fits compared by AIC?
 5. Check: is |estimate| > 10 on a logit or log link together with SE > 100 a usable flag for (quasi-)separation, as in
    the detection rules of the detectseparation and brglm2 literature (Heinze and Schemper 2002; Kosmidis 2020)?
+6. Check: when one level of a factor in a log-link count model has only zero counts, is that complete separation,
+   with the level's coefficient diverging to -infinity and no finite maximum likelihood estimate?
+7. Check: can TMB give a logLik of NA (and so no AIC) when parameters are at such a boundary, so that model
+   comparison by AIC needs a refit after removing the separated level?

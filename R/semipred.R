@@ -615,6 +615,20 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
            call. = FALSE)
     }
   }
+  # a level with complete separation (no responses of one kind, e.g. all counts zero): its curve is fitted to no
+  # information and its coefficients are at the boundary, so a difference with it has no meaningful SE or test
+  sep <- tryCatch(pm_fit_health(opt$semireg)$separated, error = function(e) NULL)
+  if (NROW(sep)) {
+    for (k in contr) {
+      parts <- strsplit(grp_fct_levl[k], ":", fixed = TRUE)[[1]]
+      hit <- sep[sep$level %in% parts & sep$factor %in% vars, , drop = FALSE]
+      if (nrow(hit)) {
+        stop("No contrast with '", grp_fct_levl[k], "': ", hit$factor[1], " ", hit$level[1], " has ", hit$k[1], " ",
+             hit$what[1], " of ", hit$n[1], " (complete separation), so its curve and the SEs of a difference are ",
+             "meaningless. Leave out or combine that level and refit (see advice(fit)).", call. = FALSE)
+      }
+    }
+  }
   plt_df_lst <- lapply(split(pred_df, grp_fct), function(x) x[, !names(x) %in% vars, drop = FALSE])
   plt_df_contr <- plt_df_lst[[grp_fct_levl[contr[1]]]] - plt_df_lst[[grp_fct_levl[contr[2]]]]
   diff_covarn <- setdiff(names(plt_df_contr), c("SE", response, "LL", "UL"))
@@ -766,9 +780,11 @@ pm_sp_result <- function(opt, ds, cv, tb, deriv) {
                          legacy = list(plt = FALSE, pred_df = pred_df, significant = tb$significant),
                          fun = "semipred")
   attr(out, "plot_data") <- pm_curve_plot_data(semireg, c(opt$vars_tab, opt$covariate), trans = opt$trans_arg)
-  out <- pm_add_advice(out, tryCatch(pm_semipred_advice(out, semireg, curve_df = if (is.null(opt$contr)) cv$df_mx else
-    tb$curve_df, cells = tb$contr_cells), error = function(e) NULL),
-                       pm_sm_covariate_advice(semireg, ds$des$sm_term, opt$covariate), pm_sr_fit_conv_advice(semireg))
+  # (the fit's own rows first: within a level they print in this order)
+  out <- pm_add_advice(out, pm_sr_fit_conv_advice(semireg),
+                       tryCatch(pm_semipred_advice(out, semireg, curve_df = if (is.null(opt$contr)) cv$df_mx else
+                         tb$curve_df, cells = tb$contr_cells), error = function(e) NULL),
+                       pm_sm_covariate_advice(semireg, ds$des$sm_term, opt$covariate))
   pm_curve_add_plot(out, opt$pargs, opt$draw)
 }
 
