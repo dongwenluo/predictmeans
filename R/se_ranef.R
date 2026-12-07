@@ -164,16 +164,14 @@ pm_ranef_advice <- function(object, rc, out, type) {
   tab <- rc$tab[rc$tab$group %in% out$group, , drop = FALSE]
   vz <- unique(tab$group[tab$variance < 1e-8 * max(1, abs(rc$tab$variance))])
   if (length(vz)) {
-    rows$zero <- pm_advice("variance_at_zero", paste0(
-      "A variance of ", paste(vz, collapse = ", "), " is estimated as zero: its predicted effects are all 0 with SE 0, ",
-      "which does not show that the levels are equal. Check it with varcomp(test = TRUE)."), "caution")
+    rows$zero <- pm_advice("variance_at_zero", pm_zero_var_text(vz, paste(
+      "its predicted effects are all 0 with SE 0, which does not show that the levels are equal")), "caution")
   }
   nl <- vapply(split(tab$level, tab$group), function(l) length(unique(l)), 1L)
-  few <- nl[nl < 5]
+  few <- nl[nl < pm_advice_limits$min_re_levels]
   if (length(few)) {
-    rows$few <- pm_advice("few_re_levels", paste0(
-      "Few levels for ", paste0(names(few), " (", few, ")", collapse = ", "), ": its variance, and so the shrinkage ",
-      "of its predicted effects, is poorly estimated."), "note")
+    rows$few <- pm_advice("few_re_levels", pm_few_levels_text(few, "and so is the shrinkage of its predicted effects"),
+                          "note")
   }
   if (type == "conditional") {
     conf <- unique(out$group)[vapply(unique(out$group), function(g) {

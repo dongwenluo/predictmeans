@@ -35,7 +35,7 @@
 #' pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
 #'          df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-#'          weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL)
+#'          weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL, advice = TRUE)
 #' @param model A fitted model, as for \code{\link{predictmeans}}.
 #' @param modelterm Name (in "quotes") of the model term whose means are compared, e.g. \code{"nitro:Variety"}.
 #' @param by Optional name(s) of factor(s) of \code{modelterm}: test the differences among the means within each of
@@ -48,6 +48,8 @@
 #' @param weights How the means average over other factors, as in \code{\link{predictmeans}}.
 #' @param vcov Optional covariance of the coefficients, as in \code{\link{predictmeans}}: the F statistic is then
 #'   the Wald F with this covariance, and the denominator df those of the model's own test.
+#' @param advice Attach the advice on the fit and the tests (\code{\link{advice}()}); \code{FALSE} skips it (used
+#'   by \code{contrastmeans(joint = TRUE)}, whose own advice covers the fit).
 #' @section Bayesian fits:
 #' For \code{brmsfit} and \code{stanreg} fits (see \code{\link{pm_draws}}) there is no F test: each set of contrasts
 #' gets the posterior region through 0. \code{d2} is the Mahalanobis distance of 0 from the posterior mean of the
@@ -57,8 +59,9 @@
 #' (\code{d2} near \code{df1} times the F ratio; the posterior of the contrasts is then multivariate t), and with
 #' much data to that of the Wald test; it is not a frequentist p-value.
 #' @return
-#' A data frame with one row per test: the \code{by} levels (if any), \code{df1}, \code{df2}, \code{F.ratio} and
-#' \code{p.value}. Attribute \code{"df_method"} says how \code{df2} was found.
+#' A data frame (class \code{"pm_joint"}) with one row per test: the \code{by} levels (if any), \code{df1},
+#' \code{df2}, \code{F.ratio} and \code{p.value}. Attribute \code{"df_method"} says how \code{df2} was found;
+#' \code{\link{advice}()} reads the cautions on the fit and the tests (printed below the table).
 #' @references
 #' Kenward, M. G. and Roger, J. H. (1997), Small sample inference for fixed effects from restricted maximum likelihood,
 #' \emph{Biometrics}, 53, 983-997.
@@ -81,7 +84,7 @@ NULL
 #' @export
 pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
                      df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-                     weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL) {
+                     weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL, advice = TRUE) {
   df_method <- match.arg(df_method)
   weights <- match.arg(weights)
   model <- pm_means_model(model)
@@ -149,18 +152,34 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
   }, numeric(4)))
   out <- if (bayes) data.frame(df1 = res[, 1], d2 = res[, 2], p.contour = res[, 3]) else
     data.frame(df1 = res[, 1], df2 = res[, 2], F.ratio = res[, 3], p.value = res[, 4])
-  if (any(!is.na(over))) {
-    out$over <- over          # tested on the cells common to the means (empty cells)
-    message("Means over empty cells: tested on the cells all the compared means have (column 'over'; ",
-            "\"none\": no cell in common, NA).")
-  }
+  if (any(!is.na(over))) out$over <- over          # tested on the cells common to the means (empty cells)
   if (!is.null(by_tab)) out <- cbind(by_tab, out)
   attr(out, "df_method") <- inf$label
   if (bayes) attr(out, "method") <- paste0("posterior region through 0 (", nrow(pm_draws(model)), " draws): ",
                                            "p.contour = (b + 1) / (S + 1), b draws at least as far from the posterior mean as 0; ",
                                            "smallest possible ", signif(1 / (nrow(pm_draws(model)) + 1), 2))
   if (!is.null(inf$vcov_label)) attr(out, "vcov") <- inf$vcov_label
+  class(out) <- c("pm_joint", "data.frame")
+  if (isTRUE(advice)) out <- pm_add_advice(out, pm_joint_advice(model, out, bayes))
   out
+}
+
+## Advice of a pm_joint() result: tests on common cells, and the fit's own (fit health, small df, singular fit,
+## R/advice.R); Bayesian fits: the draws' advice
+pm_joint_advice <- function(model, out, bayes) {
+  rows <- list()
+  if (!is.null(out$over) && any(!is.na(out$over))) rows$over <- pm_common_cells_advice()
+  rows <- c(rows, if (bayes) pm_bayes_advice(model, nrow(pm_draws(model))) else
+    pm_advice_common(model, out$df2, 0, "none", "tests"))
+  rows <- Filter(Negate(is.null), rows)
+  if (length(rows)) do.call(rbind, unname(rows))
+}
+
+#' @exportS3Method print pm_joint
+print.pm_joint <- function(x, ...) {
+  print(structure(x, class = "data.frame"), ...)
+  pm_print_advice(x)
+  invisible(x)
 }
 
 ## Contrasts over means spanning the same space as C, as each level used by C

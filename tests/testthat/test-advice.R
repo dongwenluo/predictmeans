@@ -1,11 +1,20 @@
-test_that("every id in the code is listed on the help page ?advice", {
+test_that("the ids of the code and of the ?advice table match, both ways", {
   src <- list.files(test_path("..", "..", "R"), full.names = TRUE)
   skip_if(!length(src), "package sources not available")
   code <- unlist(lapply(src, readLines, warn = FALSE))
-  ids <- unique(regmatches(code, regexpr('(?<=pm_advice\\(")[a-z0-9_]+', code, perl = TRUE)))
-  rd <- paste(readLines(test_path("..", "..", "man", "advice.Rd"), warn = FALSE), collapse = "\n")
-  missing <- ids[!vapply(ids, function(i) grepl(paste0("code{", i, "}"), rd, fixed = TRUE), logical(1))]
-  expect_identical(missing, character(0))
+  # every pm_advice("id", ...) call, all of them on a line (gregexpr), plus the ids built with paste0()
+  ids <- unique(unlist(regmatches(code, gregexpr('(?<=pm_advice\\(")[a-z0-9_]+', code, perl = TRUE))))
+  built <- c(paste0("anova_unbalanced_type", c("I", "II", "III")))   # (R/anova.R: paste0("anova_unbalanced_type", type))
+  ids <- union(ids, built)
+  # the table: the roxygen source of ?advice (R/advice.R), not the generated Rd (which can be stale)
+  rox <- readLines(test_path("..", "..", "R", "advice.R"), warn = FALSE)
+  rox <- rox[startsWith(rox, "#'")]
+  tab <- unique(unlist(regmatches(rox, gregexpr("(?<=\\\\code\\{)[a-z0-9_<>]+(?=\\} \\\\tab)", rox, perl = TRUE))))
+  tab <- c(tab, paste0("anova_unbalanced_type", c("I", "II", "III")))   # (one row: anova_unbalanced_typeI, _typeII, ...)
+  # code -> table (check_<name> is one family row)
+  expect_identical(setdiff(ids[!startsWith(ids, "check_")], tab), character(0))
+  # table -> code: every listed id is produced somewhere
+  expect_identical(setdiff(tab, c(ids, "check_<name>")), character(0))
   expect_identical(advice(1), pm_advice_get(1))
 })
 

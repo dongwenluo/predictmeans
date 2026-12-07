@@ -7,7 +7,7 @@
 pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
          df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-         weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL)
+         weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL, advice = TRUE)
 }
 \arguments{
 \item{model}{A fitted model, as for \code{\link{predictmeans}}.}
@@ -28,10 +28,14 @@ denominator df (see Details).}
 
 \item{vcov}{Optional covariance of the coefficients, as in \code{\link{predictmeans}}: the F statistic is then
 the Wald F with this covariance, and the denominator df those of the model's own test.}
+
+\item{advice}{Attach the advice on the fit and the tests (\code{\link{advice}()}); \code{FALSE} skips it (used
+by \code{contrastmeans(joint = TRUE)}, whose own advice covers the fit).}
 }
 \value{
-A data frame with one row per test: the \code{by} levels (if any), \code{df1}, \code{df2}, \code{F.ratio} and
-\code{p.value}. Attribute \code{"df_method"} says how \code{df2} was found.
+A data frame (class \code{"pm_joint"}) with one row per test: the \code{by} levels (if any), \code{df1},
+\code{df2}, \code{F.ratio} and \code{p.value}. Attribute \code{"df_method"} says how \code{df2} was found;
+\code{\link{advice}()} reads the cautions on the fit and the tests (printed below the table).
 }
 \description{
 F tests of sets of contrasts among the predicted means of a model term. With \code{by}, the means of the term are

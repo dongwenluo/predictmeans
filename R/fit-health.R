@@ -1,0 +1,252 @@
+## Fit health (dev/review-advice-health.md): problems of the fitted model itself, found by the same check for every
+## class predictmeans handles (through the adapter generics) and reported by every front end through the advice
+## engine (R/advice.R, pm_health_advice()):
+##   aliased      coefficients the fit could not estimate (NA in pm_coef(); lme4's dropped columns; glmmTMB's
+##                zero-inflation part) and the factor pairs confounded in the data that explain them
+##   boundary     fitted values at the boundary of the parameter space on a non-identity link: some fitted cell (a
+##                distinct row of the design) has a link-scale SE above boundary_se_eta (on a log or logit scale an
+##                SE of 10 is a factor of e^10: never an ordinary estimate), or a coefficient over boundary_est has
+##                a degenerate SE (below boundary_se_min; MASS::polr gives SE 3e-8 for an estimate of 19 when a
+##                level has all its responses in one class). Fitted cells, not raw coefficients: their link-scale
+##                SEs do not depend on the response's units, offsets or where a covariate is centred (a log-scale
+##                intercept of 11.5 for counts near 1e5, or of -500 for a covariate in years, is not a boundary).
+##                Also glmmTMB's zero-inflation part at its bound, and a negative binomial whose size goes to
+##                infinity (the Poisson limit). Quasi-separation: their Wald SEs and p-values are meaningless.
+##   engine_nan   the engine's own SEs are not finite while the covariance predictmeans uses is (semireg fits:
+##                the covariance given the variance estimates, pm_sr_info())
+##   vcov_bad     the covariance predictmeans uses has non-finite SEs for estimated coefficients
+##   sparse       levels of the fixed factors with few responses of one kind (non-zero counts, events or
+##                non-events, events of a Cox model): they explain a boundary
+##   few_levels   random-effect grouping factors with fewer than min_re_levels levels (variance poorly estimated)
+## Bayesian fits (draws, no Wald SEs) have no fit-health check.
+
+## The coefficient blocks of a fit: list of list(part, est, V (covariance aligned with est, or NULL), link, X (design
+## whose columns include names(est), or NULL), known (FALSE: the covariance could not be matched to est)).
+## The covariance is the one predictmeans uses (semireg: fit$CovMat).
+pm_health_blocks <- function(model) {
+  if (inherits(model, "semireg")) {
+    semer <- model$semer
+    b <- pm_sr_beta(semer)
+    V <- as.matrix(model$CovMat)[seq_along(b), seq_along(b), drop = FALSE] * stats::sigma(semer)^2
+    dimnames(V) <- list(names(b), names(b))
+    blocks <- list(list(part = "cond", est = b, V = V, link = pm_health_link(semer), X = pm_health_X(semer)))
+    if (inherits(semer, "glmmTMB")) blocks <- c(blocks, pm_health_tmb_extra(semer))
+    return(blocks)
+  }
+  if (inherits(model, "glmmTMB")) {
+    b <- glmmTMB::fixef(model)$cond
+    est <- b[!is.na(b)]
+    V <- tryCatch(as.matrix(stats::vcov(model)$cond)[names(est), names(est), drop = FALSE], error = function(e) NULL)
+    return(c(list(list(part = "cond", est = est, V = V, link = pm_health_link(model), X = pm_health_X(model))),
+             pm_health_tmb_extra(model)))
+  }
+  if (inherits(model, "multinom")) {
+    # (one block per category against the reference: logit scale)
+    cf <- stats::coef(model)
+    cf <- if (is.matrix(cf)) cf else matrix(cf, 1, dimnames = list(model$lev[2], names(cf)))
+    Vall <- tryCatch(as.matrix(stats::vcov(model)), error = function(e) NULL)
+    X <- pm_health_X(model)
+    return(lapply(rownames(cf), function(k) {
+      nm <- paste0(k, ":", colnames(cf))
+      V <- if (!is.null(Vall) && all(nm %in% rownames(Vall))) Vall[nm, nm, drop = FALSE]
+      if (!is.null(V)) dimnames(V) <- list(colnames(cf), colnames(cf))
+      list(part = "cond", est = cf[k, ], V = V, link = "logit", X = X, label = k, known = !is.null(V))
+    }))
+  }
+  if (inherits(model, "vglm")) {
+    est <- stats::coef(model)
+    X <- tryCatch(as.matrix(stats::model.matrix(model, type = "vlm")), error = function(e) NULL)
+    V <- tryCatch(as.matrix(stats::vcov(model)), error = function(e) NULL)
+    return(list(list(part = "cond", est = est, V = V, link = "logit", X = X, known = !is.null(V))))
+  }
+  b <- pm_coef(model)
+  est <- b[!is.na(b)]
+  Vf <- tryCatch(as.matrix(pm_vcov(model)), error = function(e) NULL)
+  # the covariance only where each coefficient can be matched to its row (by name, or by position when it has no
+  # names and the same size); otherwise unknown (never reported as not usable)
+  V <- NULL
+  if (!is.null(Vf)) {
+    if (!is.null(rownames(Vf)) && all(names(est) %in% rownames(Vf))) {
+      V <- Vf[names(est), names(est), drop = FALSE]
+    } else if (is.null(rownames(Vf)) && nrow(Vf) == length(est)) {
+      V <- Vf
+      dimnames(V) <- list(names(est), names(est))
+    }
+  }
+  list(list(part = "cond", est = est, V = V, link = pm_health_link(model), X = pm_health_X(model),
+            known = !is.null(V)))
+}
+
+## glmmTMB's zero-inflation block (logit; SEs from the full covariance, its "zi~" rows) and, for a negative
+## binomial, its size (one-sided: only a size that goes to infinity, the Poisson limit, is a boundary)
+pm_health_tmb_extra <- function(model) {
+  fx <- glmmTMB::fixef(model)
+  out <- list()
+  b <- fx$zi
+  b <- b[!is.na(b)]
+  if (length(b)) {
+    Vf <- tryCatch(as.matrix(stats::vcov(model, full = TRUE)), error = function(e) NULL)
+    nm <- paste0("zi~", names(b))
+    V <- if (!is.null(Vf) && all(nm %in% rownames(Vf))) Vf[nm, nm, drop = FALSE]
+    if (!is.null(V)) dimnames(V) <- list(names(b), names(b))
+    X <- tryCatch(as.matrix(lme4::getME(model, "Xzi")), error = function(e) NULL)
+    out$zi <- list(part = "zi", est = b, V = V, link = "logit", X = X, known = TRUE)
+  }
+  fam <- pm_health_family(model)
+  if (!is.na(fam) && grepl("^nbinom", fam) && length(fx$disp) == 1 && is.finite(fx$disp)) {
+    out$disp <- list(part = "disp", est = fx$disp, V = NULL, link = "log", X = NULL, known = TRUE)
+  }
+  out
+}
+
+pm_health_link <- function(fit) {
+  # (survival models: the linear predictor is a log hazard or a log time)
+  if (inherits(fit, c("coxph", "coxme", "survreg"))) return("log")
+  if (inherits(fit, "betareg")) return(as.character(fit$link$mean$name))
+  l <- tryCatch(stats::family(fit)$link, error = function(e) NULL)
+  if (is.null(l) && inherits(fit, c("polr", "clm", "clmm"))) l <- if (inherits(fit, "polr")) fit$method else fit$link
+  if (is.null(l)) "identity" else as.character(l)[1]
+}
+
+pm_health_family <- function(fit) {
+  f <- tryCatch(stats::family(fit)$family, error = function(e) NULL)
+  if (is.null(f)) NA_character_ else as.character(f)[1]
+}
+
+pm_health_X <- function(fit) {
+  X <- tryCatch(if (inherits(fit, c("merMod", "glmmTMB"))) lme4::getME(fit, "X") else stats::model.matrix(fit),
+                error = function(e) NULL)
+  if (is.null(X)) NULL else as.matrix(X)
+}
+
+## The boundary rows of one block: the coefficients involved, or NULL. The rule (see the top of the file): a fitted
+## cell (distinct design row) with a link-scale SE over boundary_se_eta or not finite (with a finite covariance), or
+## a degenerate coefficient SE; without a design, a coefficient over boundary_est with SE over boundary_se_eta.
+pm_health_boundary_block <- function(bl) {
+  lim <- pm_advice_limits
+  if (identical(bl$link, "identity") || !length(bl$est) || isFALSE(bl$known)) return(NULL)
+  est <- bl$est
+  if (bl$part == "disp") {
+    # (negative binomial: log size above boundary_est is a size near infinity, a Poisson)
+    if (est[[1]] <= lim$boundary_est) return(NULL)
+    return(data.frame(part = "disp", term = "size", estimate = unname(est[[1]]), se = NA_real_, link = bl$link,
+                      stringsAsFactors = FALSE))
+  }
+  V <- bl$V
+  se <- if (is.null(V)) rep(NA_real_, length(est)) else sqrt(pmax(diag(V), 0))
+  names(se) <- names(est)
+  finite_V <- !is.null(V) && all(is.finite(V))
+  X <- bl$X
+  use_cells <- finite_V && !is.null(X) && all(names(est) %in% colnames(X))
+  cell_bad <- FALSE
+  if (use_cells) {
+    Xu <- X[!duplicated(X[, names(est), drop = FALSE]), names(est), drop = FALSE]
+    se_eta <- sqrt(pmax(rowSums((Xu %*% V) * Xu), 0))
+    cell_bad <- any(se_eta > lim$boundary_se_eta)
+  }
+  # coefficients named: those with a huge or non-finite SE (when a cell is at the boundary, or no cells could be
+  # formed), and those with a degenerate SE (not the intercept)
+  icpt <- names(est) %in% c("(Intercept)", "Intercept")
+  degenerate <- !icpt & abs(est) > lim$boundary_est & is.finite(se) & se < lim$boundary_se_min
+  huge <- (!is.finite(se) | se > lim$boundary_se_eta) & abs(est) > lim$boundary_est
+  big <- degenerate | if (use_cells) (cell_bad & (!is.finite(se) | se > lim$boundary_se_eta)) else huge
+  if (!isTRUE(any(big))) return(NULL)
+  data.frame(part = bl$part, term = paste0(if (!is.null(bl$label)) paste0(bl$label, ": "), names(est)[big]),
+             estimate = unname(est[big]), se = unname(se[big]), link = bl$link, stringsAsFactors = FALSE)
+}
+
+## The kind of response, for the wording and the sparse levels: "ordinal", "cox", "binomial", "count" or "other"
+pm_health_kind <- function(fit) {
+  if (inherits(fit, c(pm_ord_classes, "pm_catfit"))) return("ordinal")
+  if (inherits(fit, c("coxph", "coxme"))) return("cox")
+  fam <- pm_health_family(fit)
+  if (is.na(fam)) return("other")
+  if (grepl("^(binomial|quasibinomial|bernoulli|betabinomial)", fam)) return("binomial")
+  if (grepl("poisson|nbinom|negative|genpois|compois|truncated", fam, ignore.case = TRUE)) return("count")
+  "other"
+}
+
+## The fit-health findings of a fit (list; NULL for Bayesian fits or when nothing can be read)
+pm_fit_health <- function(model) {
+  if (pm_is_bayes(model)) return(NULL)
+  tryCatch(pm_fit_health_(model), error = function(e) NULL)
+}
+
+pm_fit_health_ <- function(model) {
+  lim <- pm_advice_limits
+  fit <- pm_fit(model)
+  blocks <- pm_health_blocks(model)
+  bnd <- do.call(rbind, lapply(blocks, pm_health_boundary_block))
+  cond <- blocks[[1]]
+  vcov_bad <- if (length(cond$est) && !isFALSE(cond$known) && !is.null(cond$V)) {
+    names(cond$est)[!is.finite(diag(cond$V))]
+  } else character(0)
+  engine_nan <- FALSE
+  if (inherits(model, "semireg") && inherits(fit, "glmmTMB")) {
+    Ve <- tryCatch(as.matrix(stats::vcov(fit)$cond), error = function(e) NULL)
+    engine_nan <- !is.null(Ve) && !all(is.finite(sqrt(diag(Ve))[names(cond$est)])) && !length(vcov_bad)
+  }
+  # random-effect grouping factors with few levels (semireg: not its smooth blocks)
+  ng <- pm_check_re_levels(fit)
+  if (inherits(model, "semireg")) ng <- ng[!names(ng) %in% names(pm_sr_block_vars(model))]
+  few <- ng[!is.na(ng) & ng < lim$min_re_levels]
+  kind <- pm_health_kind(fit)
+  list(aliased = pm_health_aliased(model, fit), boundary = bnd, vcov_bad = vcov_bad, engine_nan = engine_nan,
+       few_levels = if (length(few)) few, kind = kind,
+       pdHess = if (inherits(fit, "glmmTMB")) isTRUE(fit$sdr$pdHess) else NA,
+       sparse = if (!is.null(bnd) && any(bnd$part == "cond")) pm_health_sparse(model, fit, kind))
+}
+
+## Aliased coefficients and the confounded factor pairs that explain them
+pm_health_aliased <- function(model, fit) {
+  b <- tryCatch(pm_coef(if (inherits(model, "semireg")) fit else model), error = function(e) NULL)
+  drop <- names(b)[is.na(b)]
+  if (inherits(fit, "merMod")) drop <- union(drop, names(attr(lme4::getME(fit, "X"), "col.dropped")))
+  if (inherits(fit, "glmmTMB")) {
+    z <- glmmTMB::fixef(fit)$zi
+    drop <- union(drop, if (length(z)) paste0("zi: ", names(z)[is.na(z)]))
+  }
+  if (!length(drop)) return(NULL)
+  mf <- tryCatch(stats::model.frame(fit), error = function(e) NULL)
+  pairs <- list()
+  if (!is.null(mf)) {
+    facs <- pm_fixed_factors(model, mf)
+    tt <- tryCatch(stats::terms(pm_nobars(stats::formula(model))), error = function(e) NULL)
+    if (length(facs) > 1 && !is.null(tt)) pairs <- pm_confounded_pairs(mf, facs, tt)
+  }
+  list(terms = drop, pairs = pairs)
+}
+
+## Levels of the fixed factors with few responses of one kind (fewer than sparse_min): count responses, non-zero
+## counts; binomial, events or non-events; Cox models, events. NULL for other responses.
+pm_health_sparse <- function(model, fit, kind = pm_health_kind(fit)) {
+  if (!kind %in% c("count", "binomial", "cox")) return(NULL)
+  mf <- tryCatch(stats::model.frame(fit), error = function(e) NULL)
+  if (is.null(mf)) return(NULL)
+  y <- stats::model.response(mf)
+  if (kind == "cox") {
+    ev <- as.numeric(y[, ncol(y)])
+    non <- NULL
+  } else if (is.matrix(y)) {
+    ev <- as.numeric(y[, 1])
+    non <- as.numeric(y[, 2])
+  } else {
+    y <- as.numeric(y)
+    ev <- y > 0
+    non <- if (kind == "binomial") y < 1
+  }
+  facs <- pm_fixed_factors(model, mf)
+  do.call(rbind, lapply(facs, function(f) {
+    g <- factor(mf[[f]])
+    n <- tapply(rep(1, length(g)), g, sum)
+    a <- tapply(ev, g, sum)
+    rows <- data.frame(factor = f, level = names(a), what = if (kind == "count") "non-zero" else "events",
+                       k = as.integer(a), n = as.integer(n), stringsAsFactors = FALSE)
+    if (!is.null(non)) {
+      b <- tapply(non, g, sum)
+      rows <- rbind(rows, data.frame(factor = f, level = names(b), what = "non-events", k = as.integer(b),
+                                     n = as.integer(n), stringsAsFactors = FALSE))
+    }
+    rows[rows$k < pm_advice_limits$sparse_min, , drop = FALSE]
+  }))
+}

@@ -3998,7 +3998,8 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   - E4: Nakagawa's R2 per draw equals `performance::r2_nakagawa()` of glmmTMB held at the draw (gaussian with random
     slopes, Bernoulli; an aggregated binomial differs by definition: performance's observation-level variance against
     the latent pi^2/3). Survival: `dev/sas/survival-bayes.sas` (LIFEREG and PHREG BAYES, PROC MCMC Weibull frailty,
-    SAS-computed summaries of the same draws) written, to be run by the maintainer.
+    SAS-computed summaries of the same draws) written, to be run by the maintainer (run on 2026-12-01: see the
+    E4 entries below).
 * 2026-12-01 (E6-E9): brms `sratio()`, `cratio()`, `acat()` (logit) class probabilities per draw (= posterior_epred
   exactly); overall means with zi / hu modelled by predictors (`pm_bayes_zi_part()`: the part's linear predictor at the
   means' grid cells, averaged with W; its variables not in the mean averaged over their levels equally; = hand
@@ -4450,7 +4451,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 
 * Docs (2026-12-07): smooth vignette table `\|` (shown literally by pandoc inside backticks) replaced by `<code>... &#124; ...</code>`; new section "Curves by two factors, and an empty cell" (by = AB vs s(x, A:B) vs s(x, A*B); empty cell a:v; contr over B = u) and a paragraph on contr plots (ratio on log axis, `diff`/`ses`/`SE_contr`, response scale band vs model-scale marks); same example in `?semipred`; `?semireg` says `by` takes one variable and what an empty cell gives. Vignette regenerated (17 figures), `pkgdown::check_pkgdown()` clean.
 
-* SAS reference for semireg (2026-12-07, to be run): `dev/semireg-sas-export.R` writes `dev/sas/semireg-reference.sas` (PROC MIXED gaussian s(x, by = A); GLIMMIX Laplace Poisson s(x, A*B) with empty cell a:v; data and design columns inline; ESTIMATE rows = semipred() design rows, curves and differences on common cells) and `dev/sas/semireg-reference-predictmeans.csv`. Export checked: Z blocks = smooth bases (4e-16), D column order = block order. Tests once the output is uploaded.
+* SAS reference for semireg (2026-12-07, to be run; run the same day, next entries): `dev/semireg-sas-export.R` writes `dev/sas/semireg-reference.sas` (PROC MIXED gaussian s(x, by = A); GLIMMIX Laplace Poisson s(x, A*B) with empty cell a:v; data and design columns inline; ESTIMATE rows = semipred() design rows, curves and differences on common cells) and `dev/sas/semireg-reference-predictmeans.csv`. Export checked: Z blocks = smooth bases (4e-16), D column order = block order. Tests once the output is uploaded.
 
 * Rule no. 1 review of b53f510..HEAD (2026-12-07; 7 findings): (1) contr + deriv with an empty cell gave the curve difference as the slope difference (common-cell rows rebuilt from the plain basis): now a clear stop, as for (2) mean_type = "overall" (zi columns; was a dimnames error), boundary and row-wise bias_adjust (5, possible mismatch of bt$v rows), all in `pm_sp_common_cells()`; (3) deriv on a term with an empty cell stopped in `pm_deriv_ranges()` on the NA curve: NA now counts as not significant; (4) the `by` stop rejected one-variable calls (factor(B)): now only `by` with two or more variables stops. Answered: (6) predictmeans() pairs of semireg fits with an empty cell already carry their own common-cell rule (Kmatrix); not changed here; (7) the SAS run is pending (dev/sas/semireg-reference.sas); the test compares with the cell curves of the same fit and with a refit on one factor of the observed cells. Tests added to test-semipred-scenarios.R.
 
@@ -4464,10 +4465,95 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 
 * SAS program (2026-12-07): first run in SAS Studio (9.4): both models converged and gave every ESTIMATE row; PROC EXPORT was refused (no write access), and a `;` inside the header comment ended it. Now full-precision PROC PRINT tables, comment fixed. Awaiting the Results window of the rerun.
 
-* SAS run of dev/sas/semireg-reference.sas (2026-12-07, SAS OnDemand): model 1 (gaussian s(x, by = A), PROC MIXED) equals semipred() to about 5e-6 relative in variances, curves, differences and SEs (`test-semipred-sas.R`, `_data/sas/semireg-gauss-proc-mixed.csv`). Model 2 (Poisson s(x, A*B) with empty cell): not comparable: lme4 has 3 of 5 variances at 0 and SAS 4 of 5 (flat likelihood, G matrix not positive definite, fixed-effect SEs 0), curves differed up to 3% and SEs 25-45%. Program changed to a Poisson s(x, A:B) with all variances well above 0 (seed 1000, 600 rows, `dev/semireg-sas-export.R`); to be run again. How to run SAS (SAS OnDemand only, no file output, PROC PRINT, no `;` in comments) written in dev/sas/README.md and CLAUDE.md.
+* SAS run of dev/sas/semireg-reference.sas (2026-12-07, SAS OnDemand): model 1 (gaussian s(x, by = A), PROC MIXED) equals semipred() to about 5e-6 relative in variances, curves, differences and SEs (`test-semipred-sas.R`, `_data/sas/semireg-gauss-proc-mixed.csv`). Model 2 (Poisson s(x, A*B) with empty cell): not comparable: lme4 has 3 of 5 variances at 0 and SAS 4 of 5 (flat likelihood, G matrix not positive definite, fixed-effect SEs 0), curves differed up to 3% and SEs 25-45%. Program changed to a Poisson s(x, A:B) with all variances well above 0 (seed 1000, 600 rows, `dev/semireg-sas-export.R`); to be run again (run: `ec3a3ec`, it agrees). How to run SAS (SAS OnDemand only, no file output, PROC PRINT, no `;` in comments) written in dev/sas/README.md and CLAUDE.md.
 
 * contr between cells (2026-12-07; maintainer's Nematode call `contr = c(3, 4)` on "AgeGroup:BVgroup"): `pm_sp_setup()` no longer stops for several factors; `pm_sp_contrast()` builds the cell labels by pasting the factors with ":" (as `covariatemeans()` / `pm_cell_factor()`), in the order of the table of curves, resolves positions or labels, stops with the list of cells for a wrong value, and with "cannot be estimated" for an empty cell. `pm_advice_ranges()` takes the contrast's cells apart for several factors. Checks (test-semipred-scenarios.R, both engines): positions = labels; estimate = difference of the two cells' curves (1e-8); equals the fit with one factor of the cells (2%); cells differing in both factors; one-factor contr unchanged; empty cell. Vignette: the combined-factor workaround replaced by `contr = c("L:S", "E:S")` on "A:G".
 
 * Review of 53c3abf (contr between cells; 7 findings): (1) levels containing ":" pasted two cells to one label (internal error): clear stop; (2) the cell-range advice split labels at ":": the cells' factor levels are now passed from the grid (`tb$contr_cells`); (3) the test against a fit with one factor of the cells (2%) was not a reference: s(x, C) is a different model (one variance for all cell deviations); replaced by the same fit computed another way (`predict(type = "lpmatrix")`, L b and sqrt(L V L'), 1e-8 / 1e-6, both engines) and a gaussian `mgcv::gam(method = "REML")` reference for estimates, SEs (1e-4) and the slope of the difference (central difference); (4) empty-cell check on `cv$eta_hat` (any response column name); (5) one-factor contr: positions and labels both resolved against the grid (one rule); (6) tests added; (7) deriv with contr checked against mgcv (it was correct). Vignette: why s(x, C) and s(x, A*B) differ (example: SE of b:u - b:v 25-45% smaller under A*B when the shape changes with A only; AIC 779 vs 790), and "choose the model, then compare its cells".
 
 * SAS run of the changed model 2 (2026-12-07, 3:31 PM, 446 rows): Poisson s(x, A:B) with the empty cell a:v, GLIMMIX Laplace, all variances well above 0. Variances: id 0.100243 (SAS 0.100244), s_x_A_B 0.218501 (0.218507), s_x 0.153973 (0.153948); curve estimates equal to 2e-5 relative, SEs to 1e-3 with the unconditional default (semipred() conditional on the variances is 3-5% smaller: GLIMMIX includes the smoothing-parameter uncertainty); a:u - b:u (the common-cell rule) estimates 1e-3 relative at worst, SEs 3e-4. Marginal A with s(x, A:B): each level averages its own observed cells (a:u - mean(b:u, b:v)), no `over`, as documented. Test added to `test-semipred-sas.R`, values in `_data/sas/semireg-pois-proc-glimmix.csv`.
+* 2026-12-07 (fit-health block H0, the maintainer's Nematodirus case and ideas for the advice): `dev/sim-advice-health.R`
+  reproduces fits that should not be trusted with simulated data of the same design; findings and plan in
+  `dev/review-advice-health.md`. Aliasing is already handled (estimability, NA pairs, common cells, semipred stops);
+  the gaps are quasi-separation and parameters at their bound (glm, glmmTMB, semireg: SEs in the thousands or NaN,
+  p-values printed as tests), glmmTMB's NaN SEs while predictmeans' conditional covariance is finite (not said), and
+  `smooth_linear`'s "The fit is still valid".
+* 2026-12-07 (fit-health block H1): `pm_fit_health()` (`R/fit-health.R`): one check per fit through the adapter
+  generics (`pm_coef()`, `pm_vcov()`, link, model matrix), with glmmTMB (cond, zi, disp) and semireg (`CovMat`)
+  blocks: aliased coefficients (NA, lme4 `col.dropped`) with the confounded factor pairs (`pm_confounded_pairs()`),
+  coefficients at the boundary (|b| m > 10 and SE m > 100 or not finite, m = 1 for 0/1 columns, two SDs for a
+  covariate: scale-free; limits `boundary_est`, `boundary_se`), sparse levels (< `sparse_min` = 5 non-zero
+  responses), SEs not finite (only where coefficients match the covariance's rows), glmmTMB NaN with a finite
+  conditional covariance. `pm_health_advice()` (`R/advice.R`) turns them into `param_at_boundary` (caution; a note
+  for zi/disp alone), `aliased_fixed` (note; not repeated for `aliased_covariate`), `vcov_not_usable`,
+  `vcov_engine_nan`, through `pm_advice_common()` (every front end), `pm_semireg_advice()` and
+  `pm_sr_fit_conv_advice()` (semireg means, semipred). The confounded-pair wording is one function,
+  `pm_confounded_text()` (`R/empty-cells.R`). `large_se` steps aside when a boundary explains it. The
+  `not_converged` suppression now requires an explanation (variance at 0 with a finite covariance, or a boundary
+  coefficient); `smooth_linear` no longer says "The fit is still valid". Tests `test-fit-health.R`: the H0 cases
+  against the engines' own estimates and SEs, three classes with aliasing, clean fits (also a covariate in tiny
+  units), and the 28-class conformance matrix without false alarms (tmb_nb of Poisson counts: a true dispersion
+  note).
+* 2026-12-07 (fit-health block H2, consequences): a covariance without finite SEs is not a stop, by evidence: a
+  saturated lm (0 residual df) has valid means and NaN SEs, and a stop would block them (`test-autoplot.R`'s
+  `nitro*Variety*Block` example); the SEs stay NaN ("not computable") with the `vcov_not_usable` caution, whose
+  text names both causes (`pm_vcov_bad_text()`). Plots carry a fit-health caution in the caption
+  (`pm_advice_plot_caption()`: `param_at_boundary`, `vcov_not_usable`; `autoplot.predictmeans()`,
+  `autoplot.pm_curves()` lines and differences). semipred() with a factor aliased in the data (Group nested in
+  Collection): each group's curve averages its own collections (finite), contrasts across stop (no common cell),
+  advice `aliased_fixed` - as predictmeans(). Tests in `test-fit-health.R`.
+* 2026-12-07 (fit-health block H3-H5): degenerate SE as a boundary signature (|b|/SE > `boundary_z` = 1000; polr
+  gave SE 3e-8 for an estimate of 19 when a level has all its responses in the top class), ordinal wording; clm
+  stops already ("no usable covariance"); survival fits have a log-scale linear predictor (coxph monotone
+  likelihood flagged). `few_re_levels` in the fit health (`pm_check_re_levels()`, new `pm_re_levels.clmm()`;
+  semireg smooth blocks left out), one wording `pm_few_levels_text()` for varcomp, se_ranef and the front ends,
+  limit `min_re_levels`. `aliased_fixed` only for confounded factor pairs or non-interaction collinearity (a dropped
+  interaction column is an empty cell or nesting, said by empty_cells). `pm_joint()`: class `pm_joint` (a data
+  frame) with print method and advice (`pm_joint_advice()`: common cells through `contrast_common_cells` instead of
+  a `message()`, `pm_advice_common()`, Bayesian draws); `survmeans()`: fit-health advice; anova tables: advice
+  stored (with fit health) and printed by `print.pm_anova()` at print time, not baked into the heading. No
+  standalone `sparse_counts` id: sparse levels are named inside `param_at_boundary`, where they explain something
+  (pm_check() keeps its zero-count checks). Tests in `test-fit-health.R`; anova tests read the advice, not the
+  heading.
+* 2026-12-07 (fit-health block H6, engine clean-up from the audit): the `?advice` id test checks both ways (all ids
+  per line with gregexpr, the anova type ids built with paste0, check_<name> as one family) and reads the roxygen
+  source, not the generated Rd; thresholds into `pm_advice_limits` (overdisp_note/caution, min_perm,
+  joint_mix_hi, h2_forms_diff, variogram_missing, ordinal_sd, class_prob_bound, bayes_rhat/ess/draws); one wording
+  per fact through text builders (`pm_singular_text()`, `pm_zero_var_text()`, `pm_nonestimable_text()`,
+  `pm_pointwise_text()`, `pm_bias_text()`, `pm_extrapolation_text()`, `pm_few_levels_text()`); semipred's
+  out-of-range loop reuses `pm_advice_outside()`; `pm_note_singular()` removed (its message repeated
+  `singular_fit`) and contrastmeans' common-cells `message()` removed (column `over` and `contrast_common_cells`
+  say it). `test-singular-adjdfe.R` reads the advice.
+* 2026-12-07 (fit-health block H7, the earlier work): dev-log entries that said "to be run" now point to where each
+  run is reported; `contr_overlap` and `low_df_contrast` tested beyond their default case (the overlap limit read
+  from `pm_advice_limits`, silent inside both ranges, the curves' df named only when much larger).
+  Environment note (cloud container rebuilt): brms, rstanarm, MCMCglmm, posterior, bayestestR, coda, splines2,
+  performance, betareg, mmrm, coxme installed from Posit's Ubuntu binaries; rstanarm needs the system library
+  libglpk40 (apt).
+
+* 2026-12-07 (Rule no. 1 review of 0095de1..0aec70e, 15 findings): (1, 2) the boundary rule on raw coefficients
+  flagged clean fits (a log-scale intercept of 11.5 for counts near 1e5 with |z| > 1000; Gamma, survreg in seconds,
+  gaussian-log; a logistic `A * year` with year uncentred): the rule now judges the link-scale SE of each distinct
+  fitted cell (`pm_health_boundary_block()`: SE over `boundary_se_eta` = 10), which does not depend on units, offsets
+  or centring, plus a degenerate coefficient SE (below `boundary_se_min` = 1e-5, not the intercept: polr); (3)
+  glmmTMB dispersion only for the negative binomial, one-sided (size to infinity); zi SEs from `vcov(full = TRUE)`;
+  (4) NA zi coefficients dropped, reported as aliased (`zi: Bb`), `isTRUE(any())`; (5) `anova()` of semireg fits
+  checks the semireg fit (no smooth blocks as random factors); (6) p-value and pairs plots carry the caption; (7)
+  wording by kind (`pm_health_kind()`: ordinal, Cox monotone likelihood with coxphf, binomial no/only events with
+  non-events counted, counts, other) and sparse levels of either kind; (8) links of betareg, multinom (a block per
+  category) and vglm (its VLM design); (9) Bayesian contrasts and pm_joint() say `contrast_common_cells` (one
+  builder `pm_common_cells_advice()`); (10) vignette `smooth` re-run (advice below the anova table; small numeric
+  changes from the rebuilt container's package versions), `resampling` unchanged; (11) `aliased_fixed` points to
+  the empty-cell warning instead of repeating the confounded-pair sentence; (12) `pm_joint(advice = FALSE)` from
+  `contrastmeans(joint = TRUE)`: fit health once; (13) `large_se` steps aside only for a conditional boundary; (14)
+  covariate-aliased terms matched by term parts, not substrings; (15) the Poisson SAS test at 2% (CLAUDE.md's rule
+  for mixed models; agreement 1e-3), dead line removed. Reviewer's clean and missed cases added to
+  `test-fit-health.R`. Open for the maintainer: the SAS Results text of the semireg runs is not in dev/sas/ (only
+  the CSV).
+* 2026-12-07 (review finding 15 closed): the maintainer uploaded the Results pages of both semireg SAS runs, filed as
+  `dev/sas/semireg-reference-results-2026-12-07.pdf` and `...-update.pdf`; the test CSVs equal them to all printed
+  digits (variances at full precision, curves, differences, SEs, df).
+* 2026-12-07 (PR #79 CI, ubuntu-latest devel): glmmTMB's own SEs of the sparse semireg_tmb test fit are finite on
+  R-devel (NaN with R 4.6.2): the optimizer stops at another point. The test bundled `vcov_engine_nan` with
+  `param_at_boundary`; it now requires the quasi-separation finding everywhere and checks `vcov_engine_nan` against
+  the engine's own SEs (present if NaN, absent if finite).

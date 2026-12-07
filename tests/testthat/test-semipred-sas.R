@@ -42,23 +42,23 @@ test_that("semipred() with an empty cell: Poisson curves and the difference on t
                                                  data = d2)))
   vc <- as.data.frame(lme4::VarCorr(f$semer))
   v <- setNames(vc$vcov, vc$grp)
-  # (SAS's printed variances: 5 significant digits; REML-like iterations stop at slightly different places)
-  expect_equal(unname(v[c("s_x_A_B", "s_x", "id")]), sas$estimate[1:3], tolerance = 1e-3)
+  # (agreement here is within 1e-3 (estimates) and 2e-3 (SEs); compared to 2%, the rule for mixed-model references
+  # in CLAUDE.md, as lme4 versions move the Laplace fit)
+  expect_equal(unname(v[c("s_x_A_B", "s_x", "id")]), sas$estimate[1:3], tolerance = 0.02)
   cur <- suppressWarnings(semipred(f, "A:B", "x", at = c(-1, 0, 1)))$means
   cell <- paste(cur$A, cur$B)
   ok <- cell != "a v"
   cur <- cur[ok, ]
   cur <- cur[order(paste(cur$A, cur$B), cur$x), ]
-  expect_equal(cur$estimate, sas$estimate[4:12], tolerance = 1e-3)
-  expect_equal(cur$std.error, sas$std.error[4:12], tolerance = 2e-3)
+  expect_equal(cur$estimate, sas$estimate[4:12], tolerance = 0.02)
+  expect_equal(cur$std.error, sas$std.error[4:12], tolerance = 0.02)
   # a - b on the common cell B = u: the two cells a:u and b:u (the marginal curves of A would average other cells)
   r <- suppressWarnings(semipred(f, "A:B", "x", at = c(-1, 0, 1), contr = c("a:u", "b:u")))
-  expect_equal(r$pairs$estimate, sas$estimate[13:15], tolerance = 1e-3)
-  expect_equal(r$pairs$std.error, sas$std.error[13:15], tolerance = 2e-3)
+  expect_equal(r$pairs$estimate, sas$estimate[13:15], tolerance = 0.02)
+  expect_equal(r$pairs$std.error, sas$std.error[13:15], tolerance = 0.02)
   # the marginal curves of A with s(x, A:B) (no separate B effect): each level averages its own observed cells, so
   # a - b is a:u - mean(b:u, b:v) on the model scale (the rule of ?semipred, vignette("smooth"))
   rA <- suppressWarnings(semipred(f, "A", "x", at = c(-1, 0, 1), contr = c("a", "b")))
-  cu <- function(l) cur$estimate[paste(cur$A, cur$B) == l]
   cur0 <- suppressWarnings(semipred(f, "A:B", "x", at = c(-1, 0, 1)))$means
   cu <- function(l) cur0$estimate[paste(cur0$A, cur0$B) == l]
   expect_equal(rA$pairs$estimate, cu("a u") - (cu("b u") + cu("b v"))/2, tolerance = 1e-8)

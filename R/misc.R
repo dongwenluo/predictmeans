@@ -860,14 +860,6 @@ pm_singular <- function(model) {
   isTRUE(tryCatch(lme4::isSingular(model), error = function(e) FALSE))
 }
 
-pm_note_singular <- function(model) {
-  if (isTRUE(pm_singular(model))) {
-    message("The model fit is singular (a variance component is estimated as zero, or a correlation as +-1); ",
-            "its standard errors and df treat that estimate as known (SAS: \"Estimated G matrix is not positive ",
-            "definite\"). Consider simplifying the random effects.")
-  }
-}
-
 ## glmmTMB fits with zero inflation: the means of predictmeans(),
 ## covariatemeans() and semipred() are those of the conditional (count) part,
 ## mu, not the overall mean (1 - pi) mu. Returns "conditional" (the settings

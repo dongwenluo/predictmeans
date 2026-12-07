@@ -73,8 +73,21 @@ Work on one of the two dev branches, never both at the same time. The **active b
   Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` (inside the repo renv would otherwise activate an empty library).
 - A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
   `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
-- Last done: nothing of its own yet; bring it level with `main` first (see "State at the move to the cloud").
-- Next: see "State at the move to the cloud" and "Open: next steps" below; start from the latest `main`, name the branch in the first message.
+- Last done (2026-12-07): brought level with `main` (PR #78); the **fit-health block** H0-H7
+  (`dev/review-advice-health.md`, the maintainer's Nematodirus case): `R/fit-health.R` checks every fit through
+  the adapter generics and gives the advice ids `param_at_boundary` (fitted cells with a link-scale SE over 10, or
+  a degenerate SE: quasi-separation in any non-identity-link class; zi part; NB size to infinity),
+  `aliased_fixed`, `vcov_not_usable`, `vcov_engine_nan`, and `few_re_levels` on every front end; `pm_joint()`
+  and `survmeans()` carry advice; anova advice printed at print time; captions on plots; advice engine cleaned
+  (id test both ways, thresholds in `pm_advice_limits`, one wording per fact). Rule no. 1 review (15 findings) all
+  fixed. Full suite 8,423 expectations, 0 failures; R CMD check: tests and examples OK, one WARNING from the
+  container only (no `en_US.UTF-8` locale); pkgdown index clean. Not yet in a PR.
+- The rebuilt container needed: the Bayesian Suggests from Posit's Ubuntu binaries
+  (`options(repos = c(CRAN = "https://packagemanager.posit.co/cran/__linux__/noble/latest"))`) and the system
+  library `libglpk40` (apt) for rstanarm. Re-knitting the Stan articles here only changes Monte Carlo digits
+  (other Stan versions): keep the committed ones unless the package changes what they print.
+- Next: the maintainer's further information for the advice (announced 2026-12-07); a PR of this branch when the
+  maintainer says "open PR".
 
 
 ## State at the move to the cloud (2026-12-07)
@@ -276,7 +289,7 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `0095de1` (2026-12-07: reviews of b53f510..031da1b, 7 findings; 022d861..9dd0286, 9 findings; 9743eca..53c3abf, contr between cells, 7 findings; all fixed or answered; R CMD check 0/0/0). The commits after it change
+**Last reviewed commit (Rule no. 1):** `f728d53` (2026-12-07, cloud: review of 0095de1..0aec70e, the fit-health block and the Poisson SAS test, 15 findings, all fixed in `35eae3a`; full suite 0 failures; R CMD check OK apart from the container's locale). Before it: `0095de1` (2026-12-07: reviews of b53f510..031da1b, 7 findings; 022d861..9dd0286, 9 findings; 9743eca..53c3abf, contr between cells, 7 findings; all fixed or answered; R CMD check 0/0/0). The commits after `0095de1` change
 nothing yet. The SAS run of `dev/sas/semireg-reference.sas` is done (both models agree; `test-semipred-sas.R`); nothing is waiting for
 review. The next review covers `git diff 0095de1..HEAD` once several new blocks have accumulated; then update this
 line.

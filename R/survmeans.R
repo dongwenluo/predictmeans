@@ -93,6 +93,8 @@ survmeans <- function(model, modelterm, at = NULL, times = NULL, conf_level = 0.
                               method = res$method, model_class = class(model)[1],
                               version = as.character(utils::packageVersion("predictmeans"))))
   class(out) <- "pm_survmeans"
+  rows <- pm_health_advice(model)                 # (fit health: e.g. monotone likelihood of a Cox fit)
+  if (length(rows)) out <- pm_add_advice(out, do.call(rbind, unname(rows)))
   out
 }
 

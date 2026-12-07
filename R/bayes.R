@@ -1361,13 +1361,14 @@ pm_bayes_settings <- function(model, modelterm, level, adjust, atvar, back_label
 pm_bayes_advice <- function(model, S) {
   rows <- list()
   dg <- pm_bayes_diag(model)
-  if (!is.null(dg) && (dg$rhat > 1.01 || dg$ess < 400)) {
+  lim <- pm_advice_limits
+  if (!is.null(dg) && (dg$rhat > lim$bayes_rhat || dg$ess < lim$bayes_ess)) {
     rows$conv <- pm_advice("posterior_not_converged", paste0(
       "The draws of the coefficients may not have converged (largest Rhat ", format(round(dg$rhat, 3)),
       ", smallest bulk or tail ESS ", format(round(dg$ess)), "; aim for Rhat <= 1.01 and ESS >= 400): run longer or more ",
       "chains before using these summaries."), "caution")
   }
-  if (S < 1000) {
+  if (S < pm_advice_limits$bayes_draws) {
     rows$few <- pm_advice("posterior_few_draws", paste0(
       "Only ", S, " posterior draws: the interval limits (tail quantiles) have a large Monte Carlo error; use at ",
       "least 1,000 (e.g. 4 chains of 500 kept draws)."), "note")
@@ -1651,7 +1652,9 @@ pm_bayes_contrasts <- function(model, rK, ctrmatrix, cr, modelterm, adj, level, 
     j <- pm_bayes_joint(draws, structure(rK, dimnames = list(NULL, colnames(rK))))
     out$joint <- data.frame(df1 = j[1], d2 = j[2], p.contour = j[3])
   }
-  do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, nrow(draws))))
+  rows <- pm_bayes_advice(model, nrow(draws))
+  if (any(cr$sub)) rows$over <- pm_common_cells_advice()          # (contrasts on the cells their means share)
+  do.call(pm_add_advice, c(list(out), rows))
 }
 
 #' @exportS3Method print pm_bayescontrasts
@@ -1827,13 +1830,13 @@ pm_bayes_check <- function(model, plot = FALSE) {
   i <- which.max(s$rhat)
   add("Fit", "Convergence (Rhat)", paste0("largest ", format(round(s$rhat[i], 3)), " (", s$variable[i], "), ",
                                           dim(ch$array)[2], " chains"),
-      note = if (s$rhat[i] > 1.01) "Rhat above 1.01: the chains have not mixed; run longer chains." else "",
-      look = s$rhat[i] > 1.01)
+      note = if (s$rhat[i] > pm_advice_limits$bayes_rhat) "Rhat above 1.01: the chains have not mixed; run longer chains." else "",
+      look = s$rhat[i] > pm_advice_limits$bayes_rhat)
   eb <- min(s$ess_bulk)
   et <- min(s$ess_tail)
   add("Fit", "Effective sample size", paste0("smallest bulk ", round(eb), ", tail ", round(et), " of ", S, " draws"),
-      note = if (min(eb, et) < 400) "Below 400: medians and limits have a large Monte Carlo error; draw more." else "",
-      look = min(eb, et) < 400)
+      note = if (min(eb, et) < pm_advice_limits$bayes_ess) "Below 400: medians and limits have a large Monte Carlo error; draw more." else "",
+      look = min(eb, et) < pm_advice_limits$bayes_ess)
   if (!is.na(ch$divergent)) {
     add("Fit", "Divergent transitions", paste0(ch$divergent, " of ", S),
         note = if (ch$divergent > 0) "The sampler did not explore the whole posterior: raise adapt_delta or reparametrise." else "",

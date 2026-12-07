@@ -137,7 +137,6 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   df_user <- !is.null(dfa$Df)
   if (df_user) Df <- dfa$Df
   pm_equiv_margins(equivalence)                  # check early
-  pm_note_singular(model)
   op <- options(scipen = 6)
   on.exit(options(op), add = TRUE)
 
@@ -216,11 +215,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   # contrasts with a mean over empty cells: on the cells all their means have (R/empty-cells.R)
   cr <- pm_common_rows(km$empty_cells, ctrmatrix, rK, colnames(K))
   rK <- cr$L
-  if (any(cr$sub)) {
-    cn <- if (is.null(rownames(ctrmatrix))) paste("contrast", seq_len(nrow(ctrmatrix))) else rownames(ctrmatrix)
-    message("Contrasts with means over empty cells use only the cells their means all have: ",
-            paste0(cn[cr$sub], ": ", ifelse(cr$na[cr$sub], "none (NA)", cr$over[cr$sub]), collapse = "; "))
-  }
+  # (which cells each contrast uses: column 'over' and the advice contrast_common_cells, R/advice.R)
 
   # Bayesian fits: the contrasts summarised from the draws (R/bayes.R)
   if (pm_is_bayes(model)) {
@@ -296,7 +291,8 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   if (isTRUE(joint)) {
     # all the contrasts together: the F test of pm_joint(), and with a
     # permlist the permutation p-value of the joint Wald F
-    jt <- pm_joint(model, modelterm, ctrmatrix = ctrmatrix, df_method = df_method, weights = weights, vcov = vcov)
+    jt <- pm_joint(model, modelterm, ctrmatrix = ctrmatrix, df_method = df_method, weights = weights, vcov = vcov,
+                   advice = FALSE)
     if (!missing(permlist)) jt$Perm_p_value <- pm_perm_p(fam$Fobs, fam$F, fam$exact)
     dfm <- attr(jt, "df_method")
     jt_raw <- jt
