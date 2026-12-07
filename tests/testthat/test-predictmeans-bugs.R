@@ -182,14 +182,15 @@ test_that("trans is used for identity-link models (gaussian glm and glmmTMB)", {
   expect_equal(tab_bin$Bk_Mean, round(plogis(tab_bin$Mean), 4), tolerance = 1e-3)
 })
 
-test_that("glmer Poisson means are counts, like glm and glmmTMB", {
+test_that("Poisson means are expected counts, not rounded to whole numbers (1.x rounded them)", {
   set.seed(3)
   dp <- expand.grid(A = factor(c("a1", "a2", "a3")), g = factor(1:6), rep = 1:3)
   dp$y <- rpois(nrow(dp), exp(1 + as.numeric(dp$A)/2 + rnorm(6, sd = 0.3)[dp$g]))
   m <- lme4::glmer(y ~ A + (1 | g), family = poisson, data = dp)
-  tab <- predictmeans(m, "A", plot = FALSE)$mean_table
-  bk <- unlist(tab[, grep("^Bk_", names(tab))])
-  expect_equal(bk, round(bk))
+  r <- predictmeans(m, "A", plot = FALSE)
+  tab <- r$mean_table
+  expect_equal(tab$Bk_Mean, round(r$means$response, 4), tolerance = 1e-8)
+  expect_false(all(tab$Bk_Mean == round(tab$Bk_Mean)))
 })
 
 test_that("back-transformed data points are shifted by the offset in trans, like the means", {

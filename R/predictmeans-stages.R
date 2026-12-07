@@ -95,13 +95,6 @@ pm_setup <- function(a) {
     }
   }
 
-  # Poisson models: the back-transformed means are counts
-  count <- FALSE
-  if (inherits(model, c("glm", "glmerMod", "glmmTMB")) &&
-      stats::family(model)$family %in% c("poisson", "quasipoisson")) {
-    count <- TRUE
-  }
-
   vars <- unlist(strsplit(modelterm, "\\:"))
   # Model frame; for model classes without one, the data recovered by
   # Kmatrix() are used instead (pm_estimate()).
@@ -200,7 +193,7 @@ pm_setup <- function(a) {
        pairwise = pairwise, compare = compare, atvar = atvar, adj = adj, Df = a$Df, level = level, slevel = level,
        covariate = a$covariate, cov_reduce = a$cov_reduce, exclude = a$exclude, weights = a$weights,
        meandecr = if (is.logical(a$meandecr)) a$meandecr else NULL, letter_ci = a$letter_ci,
-       trans = trans, trans_by = trans_by, link_scale = link_scale, count = count,
+       trans = trans, trans_by = trans_by, link_scale = link_scale,
        bias_adjust = if (ord_pop) FALSE else a$bias_adjust, ord_pop = ord_pop, sigma = a$sigma, average = average,
        permlist = permlist, ncore = a$ncore, ndecimal = 4L,
        df_method = a$df_method, vcov = a$vcov, vcov_adjust = a$vcov_adjust,
@@ -940,7 +933,7 @@ pm_tables <- function(opt, est, cmp) {
                           cmp = cmp_shown, ci_df = cmp$ci_df)
   ci_level <- mt_res$ci_level     # level of the table's limits
   bkmt <- pm_back_transform(cmp$bkmt, opt$trans, perm = perm, slevel = opt$slevel,
-                            ndecimal = opt$ndecimal, count = opt$count, cmp = cmp_shown, ci_df = cmp$ci_df)
+                            ndecimal = opt$ndecimal, cmp = cmp_shown, ci_df = cmp$ci_df)
   meanTable <- pm_final_mean_table(mt_res$table, bkmt, opt$vars, cmp$atvar, cmp$resvar, opt$pairwise, opt$meandecr,
                                    letter_ci, opt$slevel, opt$ndecimal, cmp$t.p.valuemGrp, cmp$pmlistLetter,
                                    ci_level, cmp$cmp_int)
@@ -987,7 +980,9 @@ pm_mean_table <- function(mt, vars, perm, slevel, ndecimal, cmp = NULL, ci_df = 
 ## Means and confidence limits on the response scale (pure function).
 ## bkmt has columns pm, ses, Df (absent with permutation p-values) and the
 ## factors; returns the factors with Mean, LL and UL.
-pm_back_transform <- function(bkmt, trans, perm, slevel, ndecimal, count, cmp = NULL, ci_df = NULL) {
+## (Means of count models are expected counts or rates, not counts: never rounded to whole numbers; 1.x did, giving
+## 0 [0, 1] for 0.33 [0.16, 0.70]; 2026-12-07)
+pm_back_transform <- function(bkmt, trans, perm, slevel, ndecimal, cmp = NULL, ci_df = NULL) {
   bkmt$Mean <- trans(bkmt$pm)
 
   if (identical(trans, make.link("log")$linkinv) || identical(trans, exp)){
@@ -1001,11 +996,6 @@ pm_back_transform <- function(bkmt, trans, perm, slevel, ndecimal, count, cmp = 
   bkmt$pm <- bkmt$ses <- bkmt$Df <- NULL
   nc <- ncol(bkmt)
   bkmt[, (nc - 2):nc] <- round(bkmt[, (nc - 2):nc], ndecimal)
-
-  if (count) {
-    bkmt[, (nc - 2):nc] <- round(bkmt[, (nc - 2):nc], 0)
-    bkmt[, (nc - 2):nc][bkmt[, (nc - 2):nc] < 0] <- 0
-  }
 
   rownames(bkmt) <- NULL
   bkmt$Trt <- NULL

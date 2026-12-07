@@ -4624,3 +4624,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `pm_separated_rows()` (mean, mean averaged over the level, pair, 25 (a - b), B within c in A + B and A * B);
   quasi-separation SEs = glm's to 1e-6; an extrapolated logistic curve keeps its band; plots without warnings and
   with clipping; semipred contr NA rows. Snapshot of 52 reference calls unchanged.
+* 2026-12-07 (maintainer's question: keep the means of count responses as counts? Answer, accepted: no): the 1.x
+  rule in `pm_back_transform()` that rounded the back-transformed means and limits of Poisson glm/glmer/glmmTMB fits
+  to whole numbers (and `opt$count`) is removed. A mean count is an expected value, not a count (0.33 [0.16, 0.70]
+  showed as 0 [0, 1]); with an offset it is a rate; pairs and ratios are never whole numbers; and counts cannot be
+  told reliably from scores or integer measurements. No other front end rounded. `test-predictmeans-bugs.R`: the
+  legacy `Bk_Mean` equals `means$response` rounded to 4 decimals.

@@ -1,5 +1,9 @@
 # predictmeans (development version)
 
+* The back-transformed means of Poisson fits in the 1.x `mean_table` (`Bk_Mean`, `Bk_LL`, `Bk_UL`) are no longer
+  rounded to whole numbers: they are expected counts (or rates, with an offset), so a mean of 0.33 [0.16, 0.70] was
+  shown as 0 [0, 1]. They now have 4 decimals, as the other back-transformed means; the `means` table is unchanged.
+
 * New fit-health advice for every model class (`R/fit-health.R`, `?advice`), from one check of the fit:
   `param_at_boundary` when fitted values on a log, logit or other non-identity link are at the boundary (a fitted
   cell with a link-scale SE over 10, or a degenerate SE: complete or quasi-separation in glm, glmer, glmmTMB, polr,
