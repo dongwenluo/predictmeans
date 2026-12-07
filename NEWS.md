@@ -1,5 +1,11 @@
 # predictmeans (development version)
 
+* `predictmeans()`: `adj` now also asks for the comparisons. `adj = NULL` (the new default) asks for none; a method
+  (`"none"` for unadjusted, `"tukey"`, ...) compares the pairs and shows the p-value matrices and letters, as
+  `pairwise = TRUE` did. `pairwise` is deprecated: it still works (`TRUE` is `adj = "none"`, `FALSE` hides the
+  matrices) with a message once per session. Results are unchanged; only an explicit `adj = "none"` now also shows
+  the comparisons.
+
 * The back-transformed means of Poisson fits in the 1.x `mean_table` (`Bk_Mean`, `Bk_LL`, `Bk_UL`) are no longer
   rounded to whole numbers: they are expected counts (or rates, with an offset), so a mean of 0.33 [0.16, 0.70] was
   shown as 0 [0, 1]. They now have 4 decimals, as the other back-transformed means; the `means` table is unchanged.

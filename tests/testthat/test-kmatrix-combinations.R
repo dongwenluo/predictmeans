@@ -104,7 +104,7 @@ test_that("predictmeans(): a combination that is not a term, its df, and combina
   # df by term (lme): a combination gets the smallest df of its factors' terms
   oats <- transform(as.data.frame(nlme::Oats), nitro = factor(nitro))
   fl <- nlme::lme(yield ~ nitro + Variety, random = ~ 1 | Block/Variety, data = oats)
-  q <- function(term) suppressMessages(predictmeans(fl, term, df_method = "containment", pairwise = TRUE))
+  q <- function(term) suppressMessages(predictmeans(fl, term, df_method = "containment", adj = "none"))
   dv <- q("Variety")$pairs$df[1]; dn <- q("nitro")$pairs$df[1]
   expect_lt(dv, dn)
   expect_equal(unique(q("nitro:Variety")$pairs$df), dv)

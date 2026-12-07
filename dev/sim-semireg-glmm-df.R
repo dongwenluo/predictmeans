@@ -29,7 +29,7 @@ one <- function(seed, sd_plot) {
   eta <- 1 + sin(d$t/2)/2 + rnorm(6, 0, 0.3)[d$Block] + rnorm(18, 0, sd_plot)[interaction(d$Block, d$A)]
   d$y <- rpois(nrow(d), exp(eta))
   f <- q(semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A), family = poisson, data = d))
-  pm <- q(predictmeans(f, "A", covariate = c(t = 5), pairwise = TRUE))
+  pm <- q(predictmeans(f, "A", covariate = c(t = 5), adj = "none"))
   pr <- pm$pairs[1, ]
   out <- c(rej_z = 2*pnorm(-abs(pr$estimate/pr$std.error)) < 0.05, rej_t = pr$p.value < 0.05, df_pair = pr$df)
   des <- q(pm_semi_design(f, "A", "t", tt, NULL, f$data))

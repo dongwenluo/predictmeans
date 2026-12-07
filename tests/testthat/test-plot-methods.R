@@ -4,7 +4,7 @@ test_that("plot() draws what autoplot() returns, for every class with an autoplo
   expect_setequal(setdiff(auto, m[m[, 1] == "plot", 2]), character(0))
   # the methods pass their arguments on and return the ggplot invisibly
   oats <- as.data.frame(nlme::Oats); oats$nitro <- factor(oats$nitro)
-  pm <- predictmeans(lm(yield ~ nitro * Variety, data = oats), "nitro:Variety", pairwise = TRUE)
+  pm <- predictmeans(lm(yield ~ nitro * Variety, data = oats), "nitro:Variety", adj = "none")
   pdf(NULL); on.exit(grDevices::dev.off())
   expect_invisible(p <- plot(pm, type = "bar", interval = "ci"))
   g <- ggplot2::autoplot(pm, type = "bar", interval = "ci")

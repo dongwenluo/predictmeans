@@ -16,7 +16,7 @@ test_that("balanced split plot: Variety 10, Nitro and Variety:Nitro 45", {
   expect_equal(as.vector(cdf), c(5, 10, 45, 45))
   expect_equal(cdf, predictmeans:::pm_containment_df(m2))
 
-  pv <- predictmeans(m, "Variety", df_method = "containment", pairwise = TRUE, plot = FALSE)
+  pv <- predictmeans(m, "Variety", df_method = "containment", adj = "none", plot = FALSE)
   expect_true(all(pv$means$df == 10) && all(pv$pairs$df == 10))
   expect_equal(pv$pairs$std.error[1], 7.078902, tolerance = 1e-6)   # unadjusted
   expect_false(pv$settings$vcov_adjust)

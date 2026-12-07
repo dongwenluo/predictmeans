@@ -200,7 +200,7 @@ test_that("inner-outer cases: classes, zero trials, weights that are not counts,
   dc$trt <- factor(as.integer(dc$clus) %% 2)
   dc$y <- rbinom(nrow(dc), 25, plogis(rnorm(12)[dc$clus] + rnorm(nrow(dc), 0, 0.8)))
   gc <- lme4::glmer(cbind(y, m - y) ~ trt + (1 | clus), family = binomial, data = dc)
-  pc <- predictmeans(gc, "trt", pairwise = TRUE)
+  pc <- predictmeans(gc, "trt", adj = "none")
   expect_equal(pc$pairs$df, 10)
   expect_false("overdispersion_trials" %in% advice(pc)$id)
   # Pearson test with p between 0.05 and 0.2 (0.08 here): a note on when to count rows

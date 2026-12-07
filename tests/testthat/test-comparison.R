@@ -13,7 +13,7 @@ cmp_no_overlap <- function(r) {
 
 test_that("independent means with equal SEs: the 83.4% interval of the literature", {
   O <- cmp_oats()
-  r <- predictmeans(lm(yield ~ nitro, O), "nitro", pairwise = TRUE)
+  r <- predictmeans(lm(yield ~ nitro, O), "nitro", adj = "none")
   cm <- r$settings$comparison
   df <- 68
   expect_equal(cm$mult, qt(0.975, df)/sqrt(2), tolerance = 1e-10)
@@ -29,7 +29,7 @@ test_that("independent means with equal SEs: the 83.4% interval of the literatur
 test_that("independent means with unequal SEs: c = t sqrt(1 + K^2)/(1 + K) for each pair", {
   set.seed(8)
   d <- data.frame(g = factor(rep(c("a", "b"), c(4, 36))), y = rnorm(40))
-  r <- predictmeans(lm(y ~ g, d), "g", pairwise = TRUE)
+  r <- predictmeans(lm(y ~ g, d), "g", adj = "none")
   K <- r$means$std.error[1]/r$means$std.error[2]                # 3
   expect_equal(K, 3, tolerance = 1e-10)
   expect_equal(r$settings$comparison$mult, qt(0.975, 38)*sqrt(1 + K^2)/(1 + K), tolerance = 1e-10)
@@ -40,7 +40,7 @@ test_that("independent means with unequal SEs: c = t sqrt(1 + K^2)/(1 + K) for e
 test_that("correlated means (random blocks): narrower than 83.4%, and overlap still equals the test", {
   O <- cmp_oats()
   fm <- lme4::lmer(yield ~ nitro + Variety + (1 | Block), data = O)
-  r <- predictmeans(fm, "nitro", pairwise = TRUE)
+  r <- predictmeans(fm, "nitro", adj = "none")
   cm <- r$settings$comparison
   expect_true(cm$exact)
   expect_lt(cm$conf_level, 0.6)                                  # the SED (5.1) is smaller than one SE (7.3)
@@ -66,7 +66,7 @@ test_that("correlated means (random blocks): narrower than 83.4%, and overlap st
 test_that("unequal SEDs: one average multiplier, and the pairs judged differently are counted", {
   O <- cmp_oats()
   fm <- lme4::lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = O)
-  r <- predictmeans(fm, "nitro:Variety", pairwise = TRUE)
+  r <- predictmeans(fm, "nitro:Variety", adj = "none")
   cm <- r$settings$comparison
   expect_false(cm$exact)
   o <- cmp_no_overlap(r)
@@ -96,14 +96,14 @@ test_that("letter_ci: letters from the comparison intervals shown in the mean ta
   expect_equal(tab[[lab]], round(r$means$comparison.low, 4))
   expect_match(r$mean_table$Note, "comparison intervals")
   # balanced: the same letters as the tests
-  rp <- predictmeans(fm, "nitro", pairwise = TRUE)
+  rp <- predictmeans(fm, "nitro", adj = "none")
   expect_identical(trimws(tab$LetterGrp), trimws(rp$mean_table$Table$LetterGrp))
   # the stable table keeps the 95% confidence limits
   expect_equal(r$means$conf.low, rp$means$conf.low)
   # within 'atvar' groups
   fs <- lme4::lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = O)
   ra <- predictmeans(fs, "nitro:Variety", atvar = "Variety", letter_ci = TRUE)
-  rb <- predictmeans(fs, "nitro:Variety", atvar = "Variety", pairwise = TRUE)
+  rb <- predictmeans(fs, "nitro:Variety", atvar = "Variety", adj = "none")
   expect_identical(trimws(ra$mean_table$Table$LetterGrp), trimws(rb$mean_table$Table$LetterGrp))
   # back-transformed limits follow
   O$ly <- log(O$yield)

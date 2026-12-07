@@ -31,8 +31,9 @@ test_that("plot and plot_args stop with their autoplot() spelling; plot = FALSE 
 test_that("unknown names are errors", {
   fm <- pa_fit()
   expect_error(predictmeans(fm, "nitro", colour = "red"), "predictmeans(): unused argument: colour", fixed = TRUE)
-  expect_identical(names(formals(predictmeans))[1:7],
-                   c("model", "modelterm", "data", "pairwise", "atvar", "adj", "conf_level"))
+  expect_identical(names(formals(predictmeans))[1:6],
+                   c("model", "modelterm", "data", "adj", "atvar", "conf_level"))
+  expect_identical(utils::tail(names(formals(predictmeans)), 2), c("pairwise", "..."))   # (deprecated, 2026-12-07)
   expect_false(any(c("Df", "level", "plot", "plot_args", "which.plots", "mplot", "barplot", "pplot", "bkplot",
                      "plottitle", "newwd", "prtnum", "ndecimal", "transOff", "count") %in% names(formals(predictmeans))))
 })

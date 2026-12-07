@@ -279,7 +279,7 @@ sp$y <- 2 + sin(sp$t/2) + c(0, 0.5, 1)[sp$A]*sp$t/10 + rnorm(6, 0, 0.5)[sp$Block
   rnorm(18, 0, 0.4)[interaction(sp$Block, sp$A)] + rnorm(nrow(sp), 0, 0.3)
 fsp <- semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A),
                data = sp)
-pm <- predictmeans(fsp, "A", covariate = c(t = 5), pairwise = TRUE)
+pm <- predictmeans(fsp, "A", covariate = c(t = 5), adj = "none")
 pm$means
 #>    A estimate std.error       df conf.low conf.high estimable group
 #> 1 a1 2.353834 0.2423023 8.659083 1.802401  2.905267      TRUE     A
@@ -608,7 +608,7 @@ dr$y <- sin(dr$t/3) + rnorm(12, 0, 0.4)[dr$id] +
 dr$tf <- factor(dr$t)
 far <- semireg_tmb(y ~ s(t, by = A, bs = "os", k = 4) + (1 | id) + ar1(tf + 0 | id),
                    dispformula = ~0, data = dr)
-predictmeans(far, "A", covariate = c(t = 4), pairwise = TRUE)$pairs[
+predictmeans(far, "A", covariate = c(t = 4), adj = "none")$pairs[
   c("level1", "level2", "estimate", "std.error", "df", "p.value")]
 #>   level1 level2    estimate std.error       df   p.value
 #> 1     a1     a2 -0.21464779 0.3486296 20.31444 0.5449362
@@ -750,7 +750,7 @@ data(SBMDfem)
 SBMDfem$idnum <- factor(SBMDfem$idnum)
 fsb <- semireg(spnbmd ~ s(age, bs = "os", k = 15) + ethnicity + (1 | idnum),
                data = SBMDfem)
-pm_sb <- predictmeans(fsb, "ethnicity", covariate = c(age = 15), pairwise = TRUE, adj = "tukey")
+pm_sb <- predictmeans(fsb, "ethnicity", covariate = c(age = 15), adj = "tukey")
 pm_sb$means
 #>   ethnicity  estimate  std.error       df  conf.low conf.high estimable group
 #> 1     Asian 0.9918785 0.01647278 274.8882 0.9594497  1.024307      TRUE    A 

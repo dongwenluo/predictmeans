@@ -169,11 +169,11 @@ test_that("bias_adjust review of block 3: transformed slope variables, semireg m
   # average = "response" records no single SD
   d$h <- factor(rep(1:2, length.out = nrow(d)))
   m3 <- suppressMessages(lme4::glmer(y ~ trt + h + (1 + h | g), family = poisson, data = d))
-  p3 <- predictmeans(m3, "trt:h", bias_adjust = TRUE, pairwise = TRUE)
+  p3 <- predictmeans(m3, "trt:h", bias_adjust = TRUE, adj = "none")
   expect_length(unique(p3$settings$bias_adjust), 2)
   expect_true("bias_ratio" %in% advice(p3)$id)
   expect_true(is.na(predictmeans(m3, "trt", bias_adjust = TRUE, average = "response")$settings$bias_adjust))
-  expect_false("bias_ratio" %in% advice(predictmeans(m3, "trt:h", pairwise = TRUE))$id)
+  expect_false("bias_ratio" %in% advice(predictmeans(m3, "trt:h", adj = "none"))$id)
   # a slope variable not in the fixed part: the advice asks for sigma, as the stop does
   d$t <- rnorm(nrow(d))
   m4 <- suppressMessages(lme4::glmer(y ~ trt + (1 + t | g), family = poisson, data = d))

@@ -106,7 +106,7 @@ test_that("mmrm: means equal emmeans', empty cells, joint test, df_method", {
   skip_if_not_installed("emmeans")
   fev <- mmrm::fev_data
   m <- mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev)
-  r <- q(predictmeans(m, "ARMCD:AVISIT", pairwise = TRUE))
+  r <- q(predictmeans(m, "ARMCD:AVISIT", adj = "none"))
   em <- emmeans::emmeans(m, ~ ARMCD * AVISIT)
   e <- merge(r$means, as.data.frame(em), by = c("ARMCD", "AVISIT"))
   expect_equal(e$estimate, e$emmean, tolerance = 1e-6)
@@ -147,7 +147,7 @@ test_that("betareg: the mean model, z tests, proportions; equal to emmeans with 
   skip_if_not_installed("emmeans")
   data("GasolineYield", package = "betareg")
   m <- betareg::betareg(yield ~ batch + temp | temp, data = GasolineYield)
-  r <- q(predictmeans(m, "batch", pairwise = TRUE))
+  r <- q(predictmeans(m, "batch", adj = "none"))
   e <- as.data.frame(emmeans::emmeans(m, ~ batch, mode = "link"))
   er <- as.data.frame(emmeans::emmeans(m, ~ batch, mode = "link", type = "response"))
   expect_equal(r$means$estimate, e$emmean, tolerance = 1e-6)

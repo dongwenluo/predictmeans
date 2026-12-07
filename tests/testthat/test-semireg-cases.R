@@ -16,7 +16,7 @@ test_that("split plot with curves over time: means at t = 5 with Satterthwaite d
   skip_on_cran()
   d <- split_plot()
   fit <- q(semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A), data = d))
-  pm <- q(predictmeans(fit, "A", covariate = c(t = 5), pairwise = TRUE))
+  pm <- q(predictmeans(fit, "A", covariate = c(t = 5), adj = "none"))
   expect_equal(pm$settings$df_method, "Satterthwaite (fixed + smooth coefficients)")
   # whole-plot comparisons: far fewer df than the 180 residual df, more than the 10 whole-plot error df
   expect_true(all(pm$means$df > 5 & pm$means$df < 15))
@@ -32,7 +32,7 @@ test_that("split plot with curves over time: means at t = 5 with Satterthwaite d
   # for the same design (the smooth blocks are not strata); z without strata
   d$cnt <- rpois(nrow(d), exp(d$y/2))
   gf <- q(semireg(cnt ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A), family = poisson, data = d))
-  gm <- q(predictmeans(gf, "A", covariate = c(t = 5), pairwise = TRUE))
+  gm <- q(predictmeans(gf, "A", covariate = c(t = 5), adj = "none"))
   io <- pm_inner_outer_df(q(lme4::glmer(cnt ~ A + A:t + (1 | Block) + (1 | Block:A), family = poisson, data = d)))
   expect_equal(gm$means$df, rep(attr(io, "terms")[["A"]], 3))
   expect_equal(gm$means$df, rep(10, 3))                   # 18 whole plots - 6 blocks - 3 treatments + 1
@@ -42,7 +42,7 @@ test_that("split plot with curves over time: means at t = 5 with Satterthwaite d
   sp <- q(semipred(gf, "A", "t"))$pred_df
   expect_equal(sp$df, rep(10, nrow(sp)))
   g0 <- q(semireg(cnt ~ s(t, by = A, bs = "os", k = 6), family = poisson, data = d))
-  g0m <- q(predictmeans(g0, "A", covariate = c(t = 5), pairwise = TRUE))
+  g0m <- q(predictmeans(g0, "A", covariate = c(t = 5), adj = "none"))
   expect_true(all(is.infinite(g0m$means$df)))
   expect_equal(g0m$settings$df_method, "normal (semireg)")
   expect_null(q(semipred(g0, "A", "t"))$pred_df$df)
@@ -95,8 +95,8 @@ test_that("semireg_tmb(): REML by default for gaussian fits (as documented), Sat
   b <- q(semireg_tmb(f, data = d))
   expect_true(b$semer$modelInfo$REML)
   expect_equal(-b$semer$fit$objective, as.numeric(logLik(a$semer)), tolerance = 1e-6)
-  pa <- q(predictmeans(a, "A", covariate = c(t = 5), pairwise = TRUE))
-  pb <- q(predictmeans(b, "A", covariate = c(t = 5), pairwise = TRUE))
+  pa <- q(predictmeans(a, "A", covariate = c(t = 5), adj = "none"))
+  pb <- q(predictmeans(b, "A", covariate = c(t = 5), adj = "none"))
   expect_equal(pb$settings$df_method, "Satterthwaite (fixed + smooth coefficients)")
   expect_equal(pb$means$df, pa$means$df, tolerance = 1e-3)
   expect_equal(pb$pairs$df, pa$pairs$df, tolerance = 1e-3)
@@ -122,7 +122,7 @@ test_that("semireg_tmb() with AR(1) residuals: means at a time with Satterthwait
     unlist(lapply(1:12, function(i) as.numeric(stats::arima.sim(list(ar = 0.6), 8, sd = 0.4))))
   d$tf <- factor(d$t)
   fit <- q(semireg_tmb(y ~ s(t, by = A, bs = "os", k = 4) + (1 | id) + ar1(tf + 0 | id), dispformula = ~0, data = d))
-  pm <- q(predictmeans(fit, "A", covariate = c(t = 4), pairwise = TRUE))
+  pm <- q(predictmeans(fit, "A", covariate = c(t = 4), adj = "none"))
   expect_true(all(is.finite(pm$means$df) & pm$means$df > 2 & pm$means$df < 60))
   expect_true(all(is.finite(pm$pairs$df) & pm$pairs$df > 2 & pm$pairs$df < 60))
   expect_equal(pm$pairs$p.value, 2*pt(-abs(pm$pairs$estimate/pm$pairs$std.error), pm$pairs$df))

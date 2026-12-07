@@ -26,7 +26,7 @@ test_that("quasi-separation in a log-link count GLMM: param_at_boundary names th
   g <- q(glmmTMB::glmmTMB(y ~ Group * x + (1 | VID), data = db, family = glmmTMB::nbinom2))
   b <- glmmTMB::fixef(g)$cond
   expect_gt(abs(b[["(Intercept)"]]), 10)                              # (the engine's own estimate diverges)
-  r <- q(predictmeans(g, "Group", pairwise = TRUE))
+  r <- q(predictmeans(g, "Group", adj = "none"))
   expect_true("param_at_boundary" %in% ids_of(r))
   expect_false("large_se" %in% ids_of(r))
   expect_match(text_of(r, "param_at_boundary"), "Group Ewe_R 1 non-zero of 12")
@@ -63,7 +63,7 @@ test_that("separation in a logistic glm and a zero-inflation intercept at its bo
   m <- stats::glm(ev ~ A + x, binomial, ds)
   cf <- summary(m)$coefficients
   expect_gt(cf["Ac", "Std. Error"], 100)                               # (glm's own SE)
-  r <- q(predictmeans(m, "A", pairwise = TRUE))
+  r <- q(predictmeans(m, "A", adj = "none"))
   expect_true("param_at_boundary" %in% ids_of(r))
   expect_match(text_of(r, "param_at_boundary"), "Ac -18.8 \\(SE 1960\\)")
   expect_match(text_of(r, "param_at_boundary"), "A c 0 events of 30")
@@ -88,7 +88,7 @@ test_that("aliased fixed effects: aliased_fixed names the dropped column and the
                glmmTMB = q(glmmTMB::glmmTMB(y ~ Group + Collection + x + (1 | VID), data = d,
                                             family = glmmTMB::nbinom2)))
   for (k in names(fits)) {
-    r <- q(predictmeans(fits[[k]], "Group", pairwise = TRUE))
+    r <- q(predictmeans(fits[[k]], "Group", adj = "none"))
     expect_true("aliased_fixed" %in% ids_of(r), label = k)
     expect_match(text_of(r, "aliased_fixed"), "Collection4", label = k)
     # (the empty-cell warning names the pair; aliased_fixed points to it rather than repeating it)
@@ -141,7 +141,7 @@ test_that("a covariance without finite SEs: NaN SEs with vcov_not_usable; plots 
   expect_match(text_of(rs, "vcov_not_usable"), "no residual df")
   db <- nem_data(2, 24, -2)
   g <- q(glmmTMB::glmmTMB(y ~ Group * x + (1 | VID), data = db, family = glmmTMB::nbinom2))
-  r <- q(predictmeans(g, "Group", pairwise = TRUE))
+  r <- q(predictmeans(g, "Group", adj = "none"))
   expect_match(ggplot2::autoplot(r)$labels$caption, "Caution: (fitted values near the boundary|complete separation)")
   f <- q(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = db, family = glmmTMB::nbinom2))
   s <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Ewe_R")))
@@ -241,7 +241,7 @@ test_that("review cases: aliased zero inflation, all-events separation, multinom
   set.seed(2)
   ds <- data.frame(A = factor(rep(c("a", "b", "c"), each = 30)), x = stats::rnorm(90))
   ds$ev <- stats::rbinom(90, 1, c(0.3, 0.5, 1)[ds$A])
-  r <- q(predictmeans(stats::glm(ev ~ A + x, binomial, ds), "A", pairwise = TRUE))
+  r <- q(predictmeans(stats::glm(ev ~ A + x, binomial, ds), "A", adj = "none"))
   expect_match(text_of(r, "param_at_boundary"), "A c 0 non-events of 30")
   expect_match(ggplot2::autoplot(r, type = "pvalue")$labels$caption, "Caution")
   expect_match(ggplot2::autoplot(r, type = "pairs")$labels$caption, "Caution")
@@ -371,7 +371,7 @@ test_that("pm_separated_rows(): the separated level's means, slopes and pairs; n
 test_that("predictmeans and contrastmeans: NA SEs and tests for a separated level, the rest unchanged", {
   ds <- sep_glm()
   m <- stats::glm(ev ~ A + x, binomial, ds)
-  r <- q(predictmeans(m, "A", pairwise = TRUE))
+  r <- q(predictmeans(m, "A", adj = "none"))
   mc <- r$means[r$means$A == "c", ]
   expect_true(is.finite(mc$estimate) && mc$estimate < -10)
   expect_true(is.na(mc$std.error) && is.na(mc$conf.low) && is.na(mc$response.conf.high))
@@ -412,7 +412,7 @@ test_that("semireg means and gam: the boundary rule and the separated smooths, f
   d <- nem_data(3, 72, -1.5)
   d$y[d$Group == "Ewe_R"] <- 0
   f <- q(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = d, family = glmmTMB::nbinom2))
-  r <- q(predictmeans(f, "Group", pairwise = TRUE))
+  r <- q(predictmeans(f, "Group", adj = "none"))
   expect_true(is.na(r$means$std.error[r$means$Group == "Ewe_R"]))
   expect_true(all(is.finite(r$means$std.error[r$means$Group != "Ewe_R"])))
   expect_true(all(is.na(r$pairs$p.value[r$pairs$level1 == "Ewe_R" | r$pairs$level2 == "Ewe_R"])))
@@ -433,7 +433,7 @@ test_that("quasi-separation and large SEs keep their Wald numbers and their band
   ds$ev <- stats::rbinom(90, 1, c(0.3, 0.5, 0)[ds$A])
   ds$ev[which(ds$A == "c")[1]] <- 1                                    # (1 event of 30: a finite MLE)
   m <- stats::glm(ev ~ A + x, binomial, ds)
-  r <- q(predictmeans(m, "A", pairwise = TRUE))
+  r <- q(predictmeans(m, "A", adj = "none"))
   expect_null(pm_fit_health(m)$sep_dir)
   expect_true(all(is.finite(r$means$std.error)) && all(is.finite(r$pairs$p.value)))
   cf <- summary(m)$coefficients
@@ -471,7 +471,7 @@ test_that("no boundary on links whose scale depends on the units (Gamma inverse,
   m <- stats::glm(y ~ A, family = stats::Gamma, data = d)
   expect_gt(max(summary(m)$coefficients[, 2]), 10)                     # (glm's SEs over 10: units, not a boundary)
   expect_null(pm_fit_health(m)$boundary)
-  r <- q(predictmeans(m, "A", pairwise = TRUE))
+  r <- q(predictmeans(m, "A", adj = "none"))
   expect_true(all(is.finite(r$means$std.error)) && all(is.finite(r$pairs$p.value)))
   skip_if_not_installed("survival")
   d$time <- stats::rnorm(30, c(300, 350, 400)[d$A], 80)
@@ -488,7 +488,7 @@ test_that("the rows set to NA do not depend on the covariance used, nor on the s
   m <- stats::glm(ev ~ A + x, binomial, ds)
   V0 <- stats::vcov(m)
   Vu <- V0 / 1e6                                       # (a user's covariance with small SEs everywhere)
-  r <- q(predictmeans(m, "A", pairwise = TRUE, vcov = Vu))
+  r <- q(predictmeans(m, "A", adj = "none", vcov = Vu))
   expect_true(is.na(r$means$std.error[r$means$A == "c"]))
   expect_true(all(is.na(r$pairs$p.value[r$pairs$level2 == "c" | r$pairs$level1 == "c"])))
   expect_true(all(is.finite(r$means$std.error[r$means$A != "c"])))
@@ -507,9 +507,9 @@ test_that("Scheffe over the contrasts that are tested; atvar LSDs and the SED su
   expect_identical(ok, c(TRUE, FALSE, FALSE))
   # (one contrast tested, rank 1: Scheffe's p is the raw p)
   expect_equal(ct$contrasts$p.adj[1], ct$contrasts$p.value[1], tolerance = 1e-8)
-  r <- q(predictmeans(m, "A:B", atvar = "B", pairwise = TRUE))
+  r <- q(predictmeans(m, "A:B", atvar = "B", adj = "none"))
   expect_true(all(is.finite(r$LSD[c("Max.LSD", "Min.LSD", "Aveg.LSD")])))
-  r1 <- q(predictmeans(m, "A", pairwise = TRUE))
+  r1 <- q(predictmeans(m, "A", adj = "none"))
   op <- options(predictmeans.max_means = 2)
   r2 <- tryCatch(q(predictmeans(m, "A")), finally = options(op))
   expect_equal(unname(r2[["Standard Error of Differences"]][1:3]), unname(r1[["Standard Error of Differences"]][1:3]),

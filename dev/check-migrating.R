@@ -7,7 +7,7 @@ fm0 <- lmer(yield ~ nitro + Variety + (1 | Block/Variety), data = Oats)
 fmc <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = nlme::Oats)
 fs <- semireg(rate ~ s(pressure, by = QB, bs = "os", k = 4) + (pressure | Subject), data = nlme::Dialyzer)
 ck <- function(lab, e) cat(lab, ":", tryCatch({force(e); "ok"}, error = function(err) paste("ERROR", conditionMessage(err))), "\n")
-ck("pm", pm <- predictmeans(fm, "nitro:Variety", pairwise = TRUE, conf_level = 0.9))
+ck("pm", pm <- predictmeans(fm, "nitro:Variety", adj = "none", conf_level = 0.9))
 ck("autoplot pm", print(autoplot(pm, x = "Variety", group = "nitro") + ggplot2::labs(title = "Yield")))
 ck("plot pm", plot(pm, type = "bar"))
 ck("print digits", capture.output(print(pm, digits = 3)))
@@ -26,7 +26,7 @@ ck("CookD", CookD(fm, id = 5))
 ck("PMplot", PMplot(pm$p_valueMatrix, conf_level = 0.99))
 ck("varcomp", varcomp(fm, conf_level = 0.9))
 ck("R2", R2_model(fm))
-ck("letters", print(predictmeans(fm, "nitro", pairwise = TRUE, letter_ci = TRUE)$mean_table))
+ck("letters", print(predictmeans(fm, "nitro", adj = "none", letter_ci = TRUE)$mean_table))
 # 1.1.1 side must stop with the right message
 for (e in list(quote(predictmeans(fm, "nitro", mplot = FALSE, barplot = TRUE)),
                quote(covariatemeans(fmc, "Variety", covariate = "nitro", trellis = FALSE)),

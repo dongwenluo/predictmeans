@@ -50,7 +50,7 @@ test_that("factor levels containing ':' give the same results (B4)", {
     if (is.numeric(x)) { a <- attributes(x); x <- as.vector(x); if (!is.null(a[["For the Same Level of Factor"]])) attr(x, "s") <- unname(a[["For the Same Level of Factor"]]); return(x) }
     NULL
   }
-  for (args in list(list(modelterm = "nitro:Variety", pairwise = TRUE),
+  for (args in list(list(modelterm = "nitro:Variety", adj = "none"),
                     list(modelterm = "nitro:Variety", atvar = "Variety", adj = "BH"),
                     list(modelterm = "nitro:Variety", atvar = "nitro", adj = "tukey"))) {
     r1 <- expect_silent(do.call(predictmeans, c(list(m1), args, plot = FALSE)))

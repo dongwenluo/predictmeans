@@ -15,8 +15,8 @@ test_that("response-scale SEs (delta method) and ratios match emmeans", {
     list(fit = glm(cbind(s, 10 - s) ~ A + B, family = binomial, data = d), trans = NULL, col = "odds.ratio"),
     list(fit = lm(log(z) ~ A + B, data = d), trans = exp, col = "ratio"))
   for (cs in cases) {
-    pm <- if (is.null(cs$trans)) predictmeans(cs$fit, "A", pairwise = TRUE, plot = FALSE) else
-      predictmeans(cs$fit, "A", pairwise = TRUE, trans = cs$trans, plot = FALSE)
+    pm <- if (is.null(cs$trans)) predictmeans(cs$fit, "A", adj = "none", plot = FALSE) else
+      predictmeans(cs$fit, "A", adj = "none", trans = cs$trans, plot = FALSE)
     em <- emmeans::emmeans(cs$fit, ~A)
     e <- summary(em, type = "response")
     i <- match(as.character(pm$means$A), as.character(e$A))
@@ -30,7 +30,7 @@ test_that("response-scale SEs (delta method) and ratios match emmeans", {
     expect_equal(pm$pairs[[paste0(cs$col, ".conf.low")]], exp(pm$pairs$estimate - crit*pm$pairs$std.error))
   }
   # lm on the log scale: same df as emmeans, so the limits agree too
-  pm <- predictmeans(cases[[3]]$fit, "A", pairwise = TRUE, trans = exp, plot = FALSE)
+  pm <- predictmeans(cases[[3]]$fit, "A", adj = "none", trans = exp, plot = FALSE)
   ep <- summary(pairs(emmeans::emmeans(cases[[3]]$fit, ~A)), type = "response", infer = TRUE, adjust = "none")
   j <- match(paste(pm$pairs$level1, "/", pm$pairs$level2), as.character(ep$contrast))
   expect_equal(pm$pairs$ratio.conf.low, ep$lower.CL[j], tolerance = 1e-10)
@@ -39,7 +39,7 @@ test_that("response-scale SEs (delta method) and ratios match emmeans", {
 
 test_that("no response columns or ratios on the identity scale", {
   d <- resp_data()
-  pm <- predictmeans(lm(z ~ A + B, data = d), "A", pairwise = TRUE, plot = FALSE)
+  pm <- predictmeans(lm(z ~ A + B, data = d), "A", adj = "none", plot = FALSE)
   expect_null(pm$means$response.std.error)
   expect_false(any(grepl("ratio", names(pm$pairs))))
 })

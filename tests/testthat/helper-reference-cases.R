@@ -57,7 +57,7 @@ reference_cases <- function() {
   cap("oats_pm_lmer_nitro", pmo(fm_lmer, "nitro", adj = "BH"))
   cap("oats_pm_lmer_int", pmo(fm_lmer, "nitro:Variety", adj = "BH"))
   cap("oats_pm_lmer_atvar", pmo(fm_lmer, "nitro:Variety", atvar = "Variety", adj = "BH"))
-  cap("oats_pm_lme_int", pmo(fm_lme, "nitro:Variety", pairwise = TRUE))
+  cap("oats_pm_lme_int", pmo(fm_lme, "nitro:Variety", adj = "none"))
   cap("oats_pm_lm_int", pmo(fm_lm, "nitro:Variety", adj = "tukey"))
   # 1.1.1 refitted aov(... + Error()) as lmer; 2.0 analyses it by strata (R/aovlist.R), so the 1.1.1 numbers
   # come from that lmer model, given explicitly
@@ -72,7 +72,7 @@ reference_cases <- function() {
   cap("miss_lm_K_nitro", km(fm_miss, "nitro"))
   cap("miss_lm_K_var", km(fm_miss, "Variety"))
   cap("miss_lmer_K_int", km(fm_miss_lmer, "nitro:Variety"))
-  cap("miss_pm", pmo(fm_miss, "nitro:Variety", pairwise = TRUE))
+  cap("miss_pm", pmo(fm_miss, "nitro:Variety", adj = "none"))
 
   data("ATP", package = "predictmeans", envir = environment())
   fm_atp <- lmerTest::lmer(ATP ~ A*B*time + (1|heart), data = ATP)
@@ -82,13 +82,13 @@ reference_cases <- function() {
   data("Drug", package = "predictmeans", envir = environment())
   fm_drug <- glm(cbind(R, N-R) ~ Drug + log10Dose, data = Drug, family = binomial)
   cap("drug_K", km(fm_drug, "Drug"))
-  cap("drug_pm", pmo(fm_drug, "Drug", pairwise = TRUE))
+  cap("drug_pm", pmo(fm_drug, "Drug", adj = "none"))
   cap("drug_cov", cvm(fm_drug, "Drug", covariate = "log10Dose", trans = binomial()$linkinv)$pred_df)
 
   data("Clinical", package = "predictmeans", envir = environment())
   fm_clin <- glmer(cbind(Favorable, Total-Favorable) ~ Treatment + (1|Clinic), family = binomial, data = Clinical)
   cap("clin_K", km(fm_clin, "Treatment"))
-  cap("clin_pm", pmo(fm_clin, "Treatment", pairwise = TRUE))
+  cap("clin_pm", pmo(fm_clin, "Treatment", adj = "none"))
   fm_tmb <- glmmTMB::glmmTMB(cbind(Favorable, Total-Favorable) ~ Treatment + (1|Clinic), family = binomial, data = Clinical)
   cap("clin_tmb_K", km(fm_tmb, "Treatment"))
 

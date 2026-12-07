@@ -353,7 +353,7 @@ as.data.frame(covariate_out) %>%
 Letters for the drugs at a single dose come from comparison intervals, whose overlap agrees with the pairwise tests (the overlap of 95% or 83.4% confidence intervals does not; Cave, 2021):
 
 ```{r}
-predictmeans(mod, "Drug", covariate = c(log10Dose = 1), pairwise = TRUE, letter_ci = TRUE)$mean_table
+predictmeans(mod, "Drug", covariate = c(log10Dose = 1), adj = "none", letter_ci = TRUE)$mean_table
 ```
 
 ##### Mean Plot

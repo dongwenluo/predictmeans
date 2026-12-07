@@ -21,7 +21,7 @@ one <- function(seed, ns = 6, nt = 10, rho = 0.6) {
   r <- tryCatch({
     f <- q(semireg_tmb(y ~ s(t, by = A, bs = "os", k = 5) + (1 | id) + ar1(tf + 0 | id), dispformula = ~0,
                        data = d))
-    pr <- q(predictmeans(f, "A", covariate = c(t = 5), pairwise = TRUE))$pairs
+    pr <- q(predictmeans(f, "A", covariate = c(t = 5), adj = "none"))$pairs
     z <- pr$estimate[1]/pr$std.error[1]
     c(p_z = 2*pnorm(-abs(z)), p_t = pr$p.value[1], df = pr$df[1])
   }, error = function(e) c(p_z = NA, p_t = NA, df = NA))

@@ -4630,3 +4630,11 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   showed as 0 [0, 1]); with an offset it is a rate; pairs and ratios are never whole numbers; and counts cannot be
   told reliably from scores or integer measurements. No other front end rounded. `test-predictmeans-bugs.R`: the
   legacy `Bk_Mean` equals `means$response` rounded to 4 decimals.
+* 2026-12-07 (maintainer: merge `pairwise` into `adj`): `predictmeans(adj = NULL)` is the default (no comparisons
+  asked for); any method asks for them and shows them (`pm_setup()`, `R/predictmeans-stages.R`: `adj_given`).
+  `pairwise` moved to the end of the formals, deprecated (`pm_note_pairwise_deprecated()`, `R/checks.R`, once per
+  session): TRUE = adj "none" when no adj, FALSE hides the matrices; a logical 4th positional argument (1.x
+  `pairwise`) is read as `pairwise`. Checked: `adj = "none"`, `pairwise = TRUE` and positional TRUE give identical
+  pairs and matrices; snapshot of 52 reference calls identical except the Poisson rounding change. Tests, vignettes
+  (`.Rmd.orig` and their generated `.Rmd`: code lines only, same results), examples, messages and
+  `inst/llms-context.md` moved to `adj`; `test-pairwise.R` covers the deprecated forms.

@@ -798,7 +798,7 @@ pm_anova_advice_rows <- function(model, type) {
       rows$empty <- pm_advice("anova_empty_cells", paste(
         "Empty cells: no type of test answers the question of a main effect over all cells.",
         "Type III tests use the cells with data; better, state the comparisons of interest",
-        "on the cell means (pm_joint(), predictmeans(pairwise = TRUE))."), "caution")
+        "on the cell means (pm_joint(), predictmeans(adj = 'none'))."), "caution")
     }
   }
   nd <- attr(bal, "nested_in_data")

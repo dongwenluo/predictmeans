@@ -49,7 +49,20 @@ pm_setup <- function(a) {
   pm_check_modelterm(model, modelterm)
   # (class probabilities are not additive across factors that do not interact; their predictors are)
   if (!pm_cat_is(model) || identical(a$mean_type, "link")) pm_note_not_a_term(model, modelterm)
-  adj <- pm_match_adj(a$adj, westfall = TRUE)
+  # 'adj' (2026-12-07): NULL (the default) = no comparisons asked for; a method ("none", "tukey", ...) = compare
+  # the pairs with that adjustment and show them. 'pairwise' (deprecated) still works: TRUE = adj "none" when no
+  # 'adj', FALSE = the p-value matrices and letters not shown. A logical 'adj' is a 1.x positional 'pairwise'.
+  pw <- a$pairwise
+  if (is.logical(a$adj) && is.null(pw)) {
+    pw <- a$adj
+    a$adj <- NULL
+  }
+  if (!is.null(pw)) {
+    if (!(is.logical(pw) && length(pw) == 1 && !is.na(pw))) stop("'pairwise' must be TRUE, FALSE or NULL.", call. = FALSE)
+    pm_note_pairwise_deprecated(pw)
+  }
+  adj_given <- !is.null(a$adj) || isTRUE(pw)
+  adj <- pm_match_adj(if (is.null(a$adj)) "none" else a$adj, westfall = TRUE)
 
   trans <- if (is.null(a$trans)) I else a$trans
   model <- pm_means_model(model)
@@ -112,11 +125,10 @@ pm_setup <- function(a) {
     }
   }
 
-  # 'compare': comparisons asked for (adj, atvar, permlist, letter_ci,
-  # pairwise = TRUE): the pairs are tabulated and adjusted whatever the
-  # number of means. 'pairwise': only what is printed (the p-value
-  # matrices and the letters); NULL (the default) shows them when
-  # comparisons are asked for, as 1.x; FALSE hides them.
+  # 'compare': comparisons asked for (adj, atvar, permlist, letter_ci): the
+  # pairs are tabulated and adjusted whatever the number of means.
+  # 'pairwise': only what is printed (the p-value matrices and the
+  # letters): shown when comparisons are asked for, unless pairwise = FALSE.
   atvar <- pm_check_atvar(a$atvar, vars)
   permlist <- a$permlist
   if (pm_perm_given(permlist)) {
@@ -131,11 +143,8 @@ pm_setup <- function(a) {
   # letters by overlap of the comparison intervals (R/comparison.R); 'level'
   # is the significance level of the comparisons, as everywhere
   if (a$letter_ci) adj <- "none"
-  if (!is.null(a$pairwise) && !(is.logical(a$pairwise) && length(a$pairwise) == 1 && !is.na(a$pairwise))) {
-    stop("'pairwise' must be TRUE, FALSE or NULL.", call. = FALSE)
-  }
-  compare <- isTRUE(a$pairwise) || adj != "none" || !is.null(atvar) || pm_perm_given(permlist) || a$letter_ci
-  pairwise <- if (is.null(a$pairwise)) compare else a$pairwise
+  compare <- adj_given || !is.null(atvar) || pm_perm_given(permlist) || a$letter_ci
+  pairwise <- if (isFALSE(pw)) FALSE else compare
   if (a$letter_ci) pairwise <- TRUE                   # the letters asked for are shown
 
 
@@ -355,7 +364,7 @@ pm_compare <- function(opt, est) {
   if (nK == 1) return(result())
 
   # The pairs are tabulated (one row per pair) when comparisons are asked
-  # for (pairwise = TRUE, adj, atvar, letter_ci, permlist, equivalence), and
+  # for (adj, atvar, letter_ci, permlist, equivalence), and
   # otherwise for up to pm_max_means() means. Above that (several hundred
   # lines of a breeding trial) the SEDs and LSDs are summarised from the
   # covariance of the means, without a row per pair (pm_sed_summary()).
@@ -365,7 +374,7 @@ pm_compare <- function(opt, est) {
   by_pair <- tab_pairs || !is.null(est$ctr.matrix$empty_cells) || !is.null(attr(KK, "null_proj"))
   if (!tab_pairs) {
     message(nK, " means of '", opt$modelterm, "' (", nK*(nK - 1)/2, " pairs): the SEDs and LSDs are summarised and ",
-            "the pairs are not tabulated. pairwise = TRUE (or 'adj') compares them.")
+            "the pairs are not tabulated. 'adj' (e.g. adj = \"none\") compares them.")
   }
   if (by_pair) {
     s <- pm_compare_sed(K, KK, label, est$ctr.matrix$fctnames, vars, est$mp$coef, est$vcovm, atvar,
@@ -1011,7 +1020,7 @@ pm_final_mean_table <- function(meanTable, bkmt, vars, atvar, resvar, pairwise, 
                                 letter_ci, slevel, ndecimal, t.p.valuemGrp, pmlistLetter, ci_level = slevel,
                                 cmp = NULL) {
   no_atvar <- is.null(atvar) || all(atvar%in%c("NULL", ""))
-  if (!no_atvar && !length(resvar)) resvar <- setdiff(vars, atvar)   # (pairwise = FALSE: not set by pm_pairs_atvar())
+  if (!no_atvar && !length(resvar)) resvar <- setdiff(vars, atvar)   # (no comparisons: not set by pm_pairs_atvar())
   if (!no_atvar) {
     all_var_names <- colnames(meanTable)
     meanTable <- meanTable[c(atvar, resvar, setdiff(all_var_names, vars))]

@@ -2,6 +2,14 @@
 
 ## The p-value adjustment method, matched in any letter case ("Tukey" ->
 ## "tukey", "bh" -> "BH"). 'tukey = FALSE' where only p.adjust() methods work.
+## 'pairwise' of predictmeans() is deprecated (2026-12-07): 'adj' asks for the comparisons. Said once per session.
+pm_note_pairwise_deprecated <- function(pw) {
+  if (isTRUE(pm_once$pairwise)) return(invisible())
+  pm_once$pairwise <- TRUE
+  message("'pairwise' is deprecated: ", if (pw) "adj = \"none\" (or another method) compares the pairs." else
+          "without 'adj' (the default) no pairs are compared.")
+}
+
 pm_match_adj <- function(adj, tukey = TRUE, westfall = FALSE) {
   # "westfall" (step-down permutation max-|t|) where a permlist can be given
   choices <- c("none", if (tukey) "tukey", "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr",

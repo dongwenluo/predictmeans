@@ -42,7 +42,7 @@ test_that("t2(..., by = f): a surface per level, fixed terms f + f:x + f:z + f:x
   fb <- q(semireg(y ~ t2(x, z, by = A) + (1 | g), data = d))
   expect_true(all(c("A", "A:x", "A:z", "A:x:z") %in% attr(terms(fb$semer, fixed.only = TRUE), "term.labels")))
   expect_length(fb$u_lst, 6)
-  pm <- q(predictmeans(fb, "A", covariate = c(x = 0.5, z = 0.5), pairwise = TRUE))
+  pm <- q(predictmeans(fb, "A", covariate = c(x = 0.5, z = 0.5), adj = "none"))
   expect_true(is.finite(pm$pairs$df) && pm$pairs$df > 10)
   sb <- anova(fb)$smooth
   expect_equal(nrow(sb), 7)                       # 6 blocks, and all of them jointly (any surface at all)

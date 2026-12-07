@@ -43,7 +43,7 @@ test_that("pure AR1 residuals (dispformula = ~0): curves and means with finite S
   expect_true("ar1" %in% struct_codes(fit$semer))
   cur <- q(semipred(fit, "trt", "time"))$pred_df
   expect_true(all(is.finite(cur$SE) & cur$SE > 0))
-  pm <- q(predictmeans(fit, "trt", covariate = c(time = 6), pairwise = TRUE))
+  pm <- q(predictmeans(fit, "trt", covariate = c(time = 6), adj = "none"))
   expect_true(all(is.finite(pm$means$std.error) & pm$means$std.error > 0))
 })
 

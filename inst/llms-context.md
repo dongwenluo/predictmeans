@@ -15,17 +15,16 @@ default) with covariates at their means. Results match SAS `LSMEANS` and emmeans
 ## Core call
 
 ```r
-pm <- predictmeans(model, modelterm, atvar = NULL, adj = "none", conf_level = 0.95,
-                   pairwise = NULL, trans = I)
+pm <- predictmeans(model, modelterm, adj = NULL, atvar = NULL, conf_level = 0.95, trans = I)
 ```
 
 - `modelterm`: a fixed-effect term written as in the model, e.g. `"A"` or `"A:B"`; its
   variables must be factors. A wrong order or case gives an error naming the right term.
 - `atvar`: compare the levels of the other factor(s) within each level of `atvar`.
-- `adj`: `"none"`, `"tukey"`, `"holm"`, `"hochberg"`, `"hommel"`, `"bonferroni"`, `"BH"`,
+- `adj`: `NULL` (default): no comparisons asked for; a method compares the pairs: `"none"`, `"tukey"`, `"holm"`, `"hochberg"`, `"hommel"`, `"bonferroni"`, `"BH"`,
   `"BY"`, `"fdr"`, `"sidak"`, `"scheffe"`, `"mvt"` (exact single-step, = SAS
-  `ADJUST=SIMULATE`; needs mvtnorm). Any letter case. `adj`, `atvar`, `permlist` or `pairwise = TRUE` ask for
-  comparisons; `pairwise` only sets printing (NULL: shown when asked for; FALSE: hidden, results unchanged).
+  `ADJUST=SIMULATE`; needs mvtnorm). Any letter case. `adj`, `atvar`, `permlist` or `letter_ci` ask for
+  comparisons (unadjusted unless `adj` is given). `pairwise` is deprecated (`TRUE` = `adj = "none"`).
   One LSD is printed only when all LSDs are equal (`attr(pm$LSD, "equal")`); otherwise the range and advice `lsd_varies`.
 - `conf_level`: confidence level, default 0.95; tests, LSDs and letters are at the significance
   level `level = 1 - conf_level` (stored as `settings$level`). `df_method` takes a method name or
@@ -142,7 +141,7 @@ sl$slopes; sl$pairs                     # as.data.frame(sl, what = "pairs")
 # GLM / GLMM: response-scale means, ratios or odds ratios in pm$pairs
 data(Drug)
 g <- glm(cbind(R, N - R) ~ Drug + log10Dose, family = binomial, data = Drug)
-predictmeans(g, "Drug", pairwise = TRUE, plot = FALSE)$pairs
+predictmeans(g, "Drug", adj = "none", plot = FALSE)$pairs
 
 # transformed response
 # predictmeans(lmer(log(y) ~ ...), "A", trans = exp, plot = FALSE)   # ratios of geometric means

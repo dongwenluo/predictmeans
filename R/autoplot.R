@@ -143,7 +143,7 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
   if (interval == "comparison") {
     if (is.null(means$comparison.low)) {
       stop("There are no comparison intervals: they need the pairs (one mean, or more than 100 means without ",
-           "pairwise = TRUE, or permutation tests without limits).", call. = FALSE)
+           "adj = \"none\", or permutation tests without limits).", call. = FALSE)
     }
     means$lo <- means$comparison.low
     means$hi <- means$comparison.high
@@ -471,7 +471,7 @@ pm_plot_ci <- function(means, lay, obs, jitter) {
 pm_pvalue_plot <- function(object, values = FALSE) {
   pairs <- object$pairs
   if (is.null(pairs) || nrow(pairs) == 0) {
-    stop("There are no pairwise comparisons to plot (one mean, or more than 100 means without pairwise = TRUE).",
+    stop("There are no pairwise comparisons to plot (one mean, or more than 100 means without 'adj').",
          call. = FALSE)
   }
   s <- object$settings
@@ -560,7 +560,7 @@ print.summary.predictmeans <- function(x, ...) {
   if (is.null(p) && is.numeric(x$sed) && all(c("Max.SED", "Min.SED", "Aveg.SED") %in% names(x$sed))) {
     # no comparisons asked for: the summaries over all pairs of means
     n <- nrow(x$table)
-    cat(n*(n - 1)/2, " pairs of means, not tabulated (pairwise = TRUE compares them).\n", sep = "")
+    cat(n*(n - 1)/2, " pairs of means, not tabulated (adj = \"none\" compares them).\n", sep = "")
     cat("SED: min ", fmt(x$sed[["Min.SED"]]), ", mean ", fmt(x$sed[["Aveg.SED"]]), ", max ", fmt(x$sed[["Max.SED"]]), "\n", sep = "")
     if (is.numeric(x$lsd) && "Aveg.LSD" %in% names(x$lsd)) {
       ddf <- attr(x$lsd, "Degree of freedom")
@@ -626,7 +626,7 @@ print.summary.predictmeans <- function(x, ...) {
 pm_pairs_plot <- function(object, scale = "auto") {
   pairs <- object$pairs
   if (is.null(pairs) || nrow(pairs) == 0) {
-    stop("There are no pairwise comparisons to plot (one mean, or more than 100 means without pairwise = TRUE).",
+    stop("There are no pairwise comparisons to plot (one mean, or more than 100 means without 'adj').",
          call. = FALSE)
   }
   s <- object$settings

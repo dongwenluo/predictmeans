@@ -32,7 +32,7 @@ test_that("means and pairwise differences equal emmeans for every class it suppo
     k <- pm_conf_classes[[nm]]
     if (!is.null(k$ref) && is.na(k$ref)) next
     tol <- if (isTRUE(k$mixed)) 0.02 else 1e-6
-    p <- q(predictmeans(mods[[nm]], "A", pairwise = TRUE))
+    p <- q(predictmeans(mods[[nm]], "A", adj = "none"))
     e <- q(if (is.null(k$emm)) emmeans::emmeans(mods[[nm]], ~ A, data = d) else
       emmeans::emmeans(mods[[nm]], ~ A, mode = k$emm, data = d))
     es <- summary(e)
@@ -61,8 +61,8 @@ test_that("a new class's coefficients are matched to the design by name, or the 
   registerS3method("df.residual", "pm_revmodel", function(object, ...) object$fit$df.residual)
   registerS3method("model.frame", "pm_revmodel", function(formula, ...) model.frame(formula$fit))
   q <- function(e) suppressWarnings(suppressMessages(e))
-  a <- q(predictmeans(rev_fit, "A:B", pairwise = TRUE, data = d))
-  b <- q(predictmeans(fl, "A:B", pairwise = TRUE))
+  a <- q(predictmeans(rev_fit, "A:B", adj = "none", data = d))
+  b <- q(predictmeans(fl, "A:B", adj = "none"))
   expect_equal(a$means$mean, b$means$mean, tolerance = 1e-10)
   expect_equal(a$means$std.error, b$means$std.error, tolerance = 1e-10)
   expect_equal(a$pairs$estimate, b$pairs$estimate, tolerance = 1e-10)

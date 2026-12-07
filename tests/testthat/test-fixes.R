@@ -12,8 +12,8 @@ test_that("legacy plot arguments stop with their 2.0 spelling (B1; removed in 2.
 
 test_that("trans = NULL means no back-transformation (B2)", {
   fm <- lm(yield ~ nitro*Variety, data = oats())
-  a <- predictmeans(fm, "nitro", trans = NULL, pairwise = TRUE, plot = FALSE)
-  b <- predictmeans(fm, "nitro", pairwise = TRUE, plot = FALSE)
+  a <- predictmeans(fm, "nitro", trans = NULL, adj = "none", plot = FALSE)
+  b <- predictmeans(fm, "nitro", adj = "none", plot = FALSE)
   expect_equal(a$mean_table, b$mean_table)
 })
 
@@ -208,7 +208,7 @@ test_that("pairs that cannot be estimated do not stop predictmeans with per-pair
                    B = factor(rep(c("b1", "b2", "b1", "b2", "b3"), 10)))
   sp$y <- 5 + 0.3 * (sp$A == "a2") + rnorm(10)[sp$blk] + rnorm(50, sd = 0.3)
   fm <- suppressMessages(lme4::lmer(y ~ A * B + (1 | blk), data = sp))
-  p <- suppressWarnings(suppressMessages(predictmeans(fm, "A", pairwise = TRUE, plot = FALSE)))
+  p <- suppressWarnings(suppressMessages(predictmeans(fm, "A", adj = "none", plot = FALSE)))
   ok <- p$pairs$level1 == "a1" & p$pairs$level2 == "a2"
   expect_true(is.finite(p$pairs$estimate[ok]) && is.finite(p$pairs$df[ok]))
   expect_true(all(is.na(p$pairs$estimate[!ok]) & is.na(p$pairs$df[!ok])))
@@ -223,12 +223,12 @@ test_that("confounded factors in a mixed model: means over the combinations that
                    vol = factor(rep(c("130", "200", "130", "200", "400"), 10)))
   sp$y <- 5 + 0.3 * (sp$vol == "200") + rnorm(10)[sp$blk] + rnorm(50, sd = 0.3)
   fm <- lme4::lmer(y ~ droplet + vol + (1 | blk), data = sp)
-  expect_warning(p <- suppressMessages(predictmeans(fm, "vol", pairwise = TRUE, plot = FALSE)),
+  expect_warning(p <- suppressMessages(predictmeans(fm, "vol", adj = "none", plot = FALSE)),
                  "'droplet' and 'vol' are confounded in the data")
   expect_true(all(is.finite(p$means$estimate)) && all(is.finite(p$pairs$estimate)) && all(is.finite(p$pairs$df)))
   # as the model that says the nesting
   fn <- lme4::lmer(y ~ droplet/vol + (1 | blk), data = sp)
-  pn <- suppressWarnings(suppressMessages(predictmeans(fn, "vol", pairwise = TRUE, plot = FALSE)))
+  pn <- suppressWarnings(suppressMessages(predictmeans(fn, "vol", adj = "none", plot = FALSE)))
   expect_equal(p$means$estimate, pn$means$estimate, tolerance = 1e-6)
   expect_equal(p$pairs$estimate, pn$pairs$estimate, tolerance = 1e-6)
 })

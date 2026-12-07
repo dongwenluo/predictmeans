@@ -210,8 +210,8 @@ test_that("by_group = TRUE: a phi pair per trial = separate fits of each trial (
   expect_equal(unname(ph), unname(unlist(lapply(s, function(f) coef(f$modelStruct$corStruct, unconstrained = FALSE)))),
                tolerance = 1e-4)
   expect_equal(as.numeric(logLik(j)), as.numeric(logLik(s[[1]]) + logLik(s[[2]])), tolerance = 1e-6)
-  pj <- predictmeans(j, "trial:variety", atvar = "trial", pairwise = TRUE)
-  p1 <- predictmeans(s[[1]], "variety", pairwise = TRUE)
+  pj <- predictmeans(j, "trial:variety", atvar = "trial", adj = "none")
+  p1 <- predictmeans(s[[1]], "variety", adj = "none")
   a <- pj$pairs[which(pj$pairs$by == "T1"), ]
   num <- function(v) as.numeric(as.character(v))
   key <- function(l1, l2) paste(pmin(num(l1), num(l2)), pmax(num(l1), num(l2)))

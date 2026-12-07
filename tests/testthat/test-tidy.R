@@ -104,7 +104,7 @@ test_that("coef() and vcov() of the means match emmeans and give the pairs' SEs"
   Ou <- oats_fac()
   Ou <- Ou[-sample(nrow(Ou), 9), ]
   fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Ou)
-  pm <- predictmeans(fm, "nitro:Variety", pairwise = TRUE, df_method = "KR-expected", plot = FALSE)
+  pm <- predictmeans(fm, "nitro:Variety", adj = "none", df_method = "KR-expected", plot = FALSE)
   em <- emmeans::emmeans(fm, ~nitro:Variety, lmer.df = "kenward-roger")
   b <- coef(pm)
   V <- vcov(pm)
@@ -121,7 +121,7 @@ test_that("coef() and vcov() of the means match emmeans and give the pairs' SEs"
 test_that("marginaleffects::hypotheses() works on predictmeans results", {
   skip_if_not_installed("marginaleffects")
   fm <- lm(yield ~ Block + nitro*Variety, data = oats_fac())
-  pm <- predictmeans(fm, "nitro", pairwise = TRUE, plot = FALSE)
+  pm <- predictmeans(fm, "nitro", adj = "none", plot = FALSE)
   # newer marginaleffects only accepts classes listed in this option
   op <- options(marginaleffects_model_classes = c(getOption("marginaleffects_model_classes"), "predictmeans"))
   on.exit(options(op), add = TRUE)
