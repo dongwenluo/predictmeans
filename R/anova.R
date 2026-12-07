@@ -822,9 +822,10 @@ pm_anova_advice <- function(model, type) {
 
 ## Store the advice on an anova table (and the fit's health, R/fit-health.R); it is printed below the table by
 ## print.pm_anova(), so options(predictmeans.advice = FALSE) is read when the table is printed.
-pm_anova_add_advice <- function(tab, model, type) {
+pm_anova_add_advice <- function(tab, model, type, health_model = model) {
   rows <- tryCatch(pm_anova_advice_rows(model, type), error = function(e) NULL)
-  health <- pm_health_advice(model)
+  # (health_model: the semireg fit for anova.semireg(), so its smooth blocks are not counted as random factors)
+  health <- pm_health_advice(health_model)
   if (length(health)) rows <- rbind(rows, do.call(rbind, unname(health)))
   if (is.null(rows) || !nrow(rows)) return(tab)
   tab <- pm_add_advice(tab, rows)

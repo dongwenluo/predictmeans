@@ -67,7 +67,7 @@ anova.semireg <- function(object, type = c("III", "II", "I"), smooth = TRUE, joi
   semer <- object$semer
   fixed <- if (type == "I") pm_anova_type1(semer) else if (inherits(semer, "lmerMod"))
     pm_anova(semer, type = type, test_statistic = "F") else pm_anova(semer, type = type, test_statistic = "Chisq")
-  fixed <- pm_anova_add_advice(fixed, semer, type)
+  fixed <- pm_anova_add_advice(fixed, semer, type, health_model = object)
   sm <- NULL
   if (isTRUE(smooth)) {
     sm <- pm_sr_smooth_tests(object)

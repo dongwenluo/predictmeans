@@ -4530,3 +4530,23 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   Environment note (cloud container rebuilt): brms, rstanarm, MCMCglmm, posterior, bayestestR, coda, splines2,
   performance, betareg, mmrm, coxme installed from Posit's Ubuntu binaries; rstanarm needs the system library
   libglpk40 (apt).
+
+* 2026-12-07 (Rule no. 1 review of 0095de1..0aec70e, 15 findings): (1, 2) the boundary rule on raw coefficients
+  flagged clean fits (a log-scale intercept of 11.5 for counts near 1e5 with |z| > 1000; Gamma, survreg in seconds,
+  gaussian-log; a logistic `A * year` with year uncentred): the rule now judges the link-scale SE of each distinct
+  fitted cell (`pm_health_boundary_block()`: SE over `boundary_se_eta` = 10), which does not depend on units, offsets
+  or centring, plus a degenerate coefficient SE (below `boundary_se_min` = 1e-5, not the intercept: polr); (3)
+  glmmTMB dispersion only for the negative binomial, one-sided (size to infinity); zi SEs from `vcov(full = TRUE)`;
+  (4) NA zi coefficients dropped, reported as aliased (`zi: Bb`), `isTRUE(any())`; (5) `anova()` of semireg fits
+  checks the semireg fit (no smooth blocks as random factors); (6) p-value and pairs plots carry the caption; (7)
+  wording by kind (`pm_health_kind()`: ordinal, Cox monotone likelihood with coxphf, binomial no/only events with
+  non-events counted, counts, other) and sparse levels of either kind; (8) links of betareg, multinom (a block per
+  category) and vglm (its VLM design); (9) Bayesian contrasts and pm_joint() say `contrast_common_cells` (one
+  builder `pm_common_cells_advice()`); (10) vignette `smooth` re-run (advice below the anova table; small numeric
+  changes from the rebuilt container's package versions), `resampling` unchanged; (11) `aliased_fixed` points to
+  the empty-cell warning instead of repeating the confounded-pair sentence; (12) `pm_joint(advice = FALSE)` from
+  `contrastmeans(joint = TRUE)`: fit health once; (13) `large_se` steps aside only for a conditional boundary; (14)
+  covariate-aliased terms matched by term parts, not substrings; (15) the Poisson SAS test at 2% (CLAUDE.md's rule
+  for mixed models; agreement 1e-3), dead line removed. Reviewer's clean and missed cases added to
+  `test-fit-health.R`. Open for the maintainer: the SAS Results text of the semireg runs is not in dev/sas/ (only
+  the CSV).

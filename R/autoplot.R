@@ -107,8 +107,16 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
   interval <- match.arg(interval)
   scale <- match.arg(scale)
   scales <- match.arg(scales)
-  if (type == "pvalue") return(pm_pvalue_plot(object, values = values))
-  if (type == "pairs") return(pm_pairs_plot(object, scale))
+  # (the p-value and pairs plots draw exactly what a fit-health caution calls meaningless: its caption too)
+  cap <- pm_advice_plot_caption(object)
+  if (type %in% c("pvalue", "pairs")) {
+    p <- if (type == "pvalue") pm_pvalue_plot(object, values = values) else pm_pairs_plot(object, scale)
+    if (!is.null(cap)) {
+      old_cap <- p$labels$caption
+      p <- p + ggplot2::labs(caption = pm_wrap_title(paste(c(cap, old_cap), collapse = "; "), 11, rel = 1))
+    }
+    return(p)
+  }
   s <- object$settings
   means <- object$means
   vars <- unlist(strsplit(s$modelterm, ":"))
@@ -171,7 +179,7 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
                       comparison = " with comparison intervals",
                       none = "")
   title <- pm_wrap_title(paste0(pm_scale_label(s, scale, "title"), int_label), 14)
-  captions <- c(pm_advice_plot_caption(object),
+  captions <- c(cap,
                 if (any(aff)) "Open points: means over their observed cells only (column 'over')",
                 if (any(misread) && interval == "comparison") "no bar where a mean's pairs are compared on common cells",
                 pm_plot_cut_text(cut_status),

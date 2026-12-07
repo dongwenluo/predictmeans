@@ -1652,7 +1652,9 @@ pm_bayes_contrasts <- function(model, rK, ctrmatrix, cr, modelterm, adj, level, 
     j <- pm_bayes_joint(draws, structure(rK, dimnames = list(NULL, colnames(rK))))
     out$joint <- data.frame(df1 = j[1], d2 = j[2], p.contour = j[3])
   }
-  do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, nrow(draws))))
+  rows <- pm_bayes_advice(model, nrow(draws))
+  if (any(cr$sub)) rows$over <- pm_common_cells_advice()          # (contrasts on the cells their means share)
+  do.call(pm_add_advice, c(list(out), rows))
 }
 
 #' @exportS3Method print pm_bayescontrasts

@@ -106,7 +106,7 @@ pm_advice_get <- function(x) {
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
 #'   \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
-#'   \code{param_at_boundary} \tab every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) \tab a coefficient on a non-identity link diverges: |estimate| over 10 with SE over 100, not finite or degenerate (|z| over 1000), per unit of a 0/1 column or two SDs of a covariate (quasi-separation; a zero-inflation or dispersion parameter at its bound); names the factor levels with fewer than 5 non-zero responses; their SEs and p-values are meaningless (a note when only a zero-inflation or dispersion parameter is at its bound: the means are sound) \cr
+#'   \code{param_at_boundary} \tab every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) \tab fitted values on a non-identity link at the boundary: a fitted cell with a link-scale SE over 10, or a coefficient over 10 with a degenerate SE (quasi-separation in glm, glmer, glmmTMB, polr, clm, Cox, betareg, multinom, vglm and semireg fits; a zero-inflation part at its bound; a negative binomial size going to infinity); names the factor levels with fewer than 5 responses of one kind; their SEs and p-values are meaningless (a note when only the zero-inflation part or the size is at its bound: the means are sound) \cr
 #'   \code{vcov_not_usable} \tab every front end of a fit \tab the covariance used has no finite SE for some estimated coefficients \cr
 #'   \code{vcov_engine_nan} \tab semireg, semipred, predictmeans of semireg fits \tab glmmTMB's own SEs are NaN (variances at 0) while the covariance predictmeans uses, given the variance estimates, is finite \cr
 #'   \code{aliased_fixed} \tab every front end of a fit \tab coefficients the fit could not estimate, with the factor pairs confounded in the data \cr
@@ -160,9 +160,9 @@ pm_plot_cut_text <- function(status) {
 
 ## ---- Rules of predictmeans() and contrastmeans() ----
 ## Thresholds in one place.
-## boundary_est, boundary_se: a coefficient at the boundary of the parameter space (fit health, R/fit-health.R) has
-## |estimate| above boundary_est and SE above boundary_se (both per unit of a 0/1 column or two SDs of a covariate),
-## not finite, or degenerate (|estimate|/SE above boundary_z);
+## boundary_se_eta, boundary_est, boundary_se_min: fitted values at the boundary of the parameter space (fit health,
+## R/fit-health.R): a fitted cell with a link-scale SE above boundary_se_eta, or a coefficient above boundary_est
+## with an SE below boundary_se_min (degenerate);
 ## sparse_min: fewer non-zero responses than this in a factor level is named as the likely cause; min_re_levels: a
 ## random-effect grouping factor with fewer levels has a poorly estimated variance (few_re_levels).
 ## Others: overdisp_note / overdisp_caution (Pearson p of the trials' stratum), min_perm (resamples), joint_mix_hi
@@ -170,7 +170,7 @@ pm_plot_cut_text <- function(status) {
 ## variogram_missing (share of grid positions), ordinal_sd (a random-effect SD worth naming), class_prob_bound
 ## (probabilities near 0 or 1), bayes_rhat / bayes_ess / bayes_draws (posterior draws).
 pm_advice_limits <- list(se_ratio = 3, min_df = 5, many_tests = 6, overlap = 0.2, range_margin = 0.1,
-                         range_points = 0.1, boundary_est = 10, boundary_se = 100, boundary_z = 1000, sparse_min = 5,
+                         range_points = 0.1, boundary_est = 10, boundary_se_eta = 10, boundary_se_min = 1e-5, sparse_min = 5,
                          min_re_levels = 5, overdisp_note = 0.2, overdisp_caution = 0.05, min_perm = 999,
                          joint_mix_hi = c(gaussian = 0.2, other = 0.6), h2_forms_diff = 0.1, variogram_missing = 0.1,
                          ordinal_sd = 0.1, class_prob_bound = 0.05, bayes_rhat = 1.01, bayes_ess = 400,
@@ -457,17 +457,25 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
     if (nrow(cond)) {
       lab <- paste0(cond$term, " ", fmt(cond$estimate), " (SE ", ifelse(is.finite(cond$se), fmt(cond$se), "NaN"), ")")
       sp <- h$sparse
+      kind <- if (is.null(h$kind)) "other" else h$kind
+      cause <- switch(kind,
+                      ordinal = "a level with all its responses in the lowest or highest classes",
+                      cox = "a level with no events: monotone likelihood",
+                      binomial = "a level or cell with no events or only events",
+                      count = "a level or cell with almost no non-zero responses",
+                      "a level or cell whose fitted mean is pushed to the edge of its range")
+      remedy <- switch(kind,
+                       cox = "Combine or leave out those levels, or use Firth's penalised likelihood (coxphf) or a Bayesian fit.",
+                       binomial = "Combine or leave out those levels, or use a penalised (Firth, brglm2) or Bayesian fit (brms).",
+                       ordinal = "Combine classes or levels, or use a Bayesian fit (brms).",
+                       "Combine or leave out those levels, or use a Bayesian fit (brms).")
       txt <- c(txt, paste0(
-        "Coefficient(s) at the boundary of the parameter space (", cond$link[1], " link): ",
-        paste(utils::head(lab, 4), collapse = ", "), if (length(lab) > 4) ", ...", ". Their estimates diverge ",
-        "(quasi-separation: a level or cell with ", if (inherits(pm_fit(model), pm_ord_classes)) {
-          "all its responses in the lowest or highest classes"
-        } else if (grepl("^(binomial|bernoulli|betabinomial)", cond$family[1])) "almost no events" else
-          "almost no non-zero responses", "), so the SEs, limits and p-values of the means, curves and pairs that use ",
-        "them are meaningless.",
-        if (!is.null(sp) && nrow(sp)) paste0(" Few non-zero responses: ", paste(utils::head(paste0(
-          sp$factor, " ", sp$level, " ", sp$nonzero, " of ", sp$n), 4), collapse = ", "), "."),
-        " Combine or leave out those levels, or use a penalised or Bayesian fit (e.g. brglm2, brms)."))
+        "Fitted values at the boundary of the parameter space (", cond$link[1], " link; quasi-separation: ", cause,
+        "): ", paste(utils::head(lab, 4), collapse = ", "), if (length(lab) > 4) ", ...", ". The SEs, limits and ",
+        "p-values of the means, curves and pairs that use them are meaningless.",
+        if (!is.null(sp) && nrow(sp)) paste0(" Few responses of one kind: ", paste(utils::head(paste0(
+          sp$factor, " ", sp$level, " ", sp$k, " ", sp$what, " of ", sp$n), 4), collapse = ", "), "."),
+        " ", remedy))
     }
     zi <- b[b$part == "zi", , drop = FALSE]
     if (nrow(zi)) txt <- c(txt, paste0(
@@ -476,9 +484,8 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
       "for that component. Refit without it (ziformula = ~0) and compare AIC."))
     dp <- b[b$part == "disp", , drop = FALSE]
     if (nrow(dp)) txt <- c(txt, paste0(
-      "The dispersion parameter is at its bound (log scale ", fmt(dp$estimate[1]), "): ",
-      if (grepl("nbinom", dp$family[1])) "the negative binomial reduces to a Poisson; refit with family = poisson" else
-        "refit without the dispersion model", " and compare AIC."))
+      "The negative binomial size goes to infinity (log size ", fmt(dp$estimate[1]), "): there is no overdispersion ",
+      "and the model reduces to a Poisson; refit with family = poisson and compare AIC."))
     # (caution when coefficients of the means diverge; a zero-inflation or dispersion parameter at its bound
     # leaves the means sound: a note)
     rows$boundary <- pm_advice("param_at_boundary", paste(txt, collapse = " "), if (nrow(cond)) "caution" else "note")
@@ -500,7 +507,8 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
     rows$aliased <- pm_advice("aliased_fixed", paste0(
       "Coefficient(s) not estimable (aliased, dropped by the fit): ", paste(utils::head(a$terms, 4), collapse = ", "),
       if (length(a$terms) > 4) ", ...", ". ",
-      if (length(a$pairs)) pm_confounded_text(a$pairs) else
+      if (isTRUE(a$pairs_said)) "The factors named in the warning on empty cells are confounded in the data. " else
+        if (length(a$pairs)) pm_confounded_text(a$pairs) else
         "Some combinations of the fixed terms are not separated by the data. ",
       "Means and pairs that need them are NA or compared on common cells (column 'over')."), "note")
   }
@@ -545,6 +553,14 @@ pm_bias_text <- function(subject, typical, sigma = FALSE) {
 ## extrapolation; 'vars': the covariates; 'consequence': what the model does there
 pm_extrapolation_text <- function(vars, what, consequence, remedy) {
   paste0(what, " beyond the range of the data for ", paste(vars, collapse = ", "), ": ", consequence, "; ", remedy, ".")
+}
+
+## contrast_common_cells (contrastmeans, pm_joint, Bayesian contrasts); 'which': the contrasts concerned (optional)
+pm_common_cells_advice <- function(which = NULL) {
+  pm_advice("contrast_common_cells", paste0(
+    "Contrasts or tests with means over empty cells use only the cells their means all have (column 'over'; ",
+    "\"none\": no cell in common, NA)", if (length(which)) paste0(": ", paste(utils::head(which, 5), collapse = ", ")),
+    "."), "note")
 }
 
 ## The one wording of few_re_levels (fit health, varcomp(), se_ranef()); 'few': level counts named by group;
@@ -722,13 +738,15 @@ pm_means_advice <- function(v, parts) {
   h <- pm_fit_health(model)
   # (a covariate constant within a factor's levels is aliased_covariate's fact: not repeated by aliased_fixed)
   if (length(lc) && !is.null(h$aliased)) {
-    h$aliased$terms <- h$aliased$terms[!vapply(h$aliased$terms, function(t)
-      any(vapply(names(lc), function(v) grepl(v, t, fixed = TRUE), logical(1))), logical(1))]
+    h$aliased$terms <- h$aliased$terms[!vapply(strsplit(h$aliased$terms, ":", fixed = TRUE), function(p)
+      any(p %in% names(lc)), logical(1))]
     if (!length(h$aliased$terms)) h["aliased"] <- list(NULL)
   }
+  # (the confounded pair is already named by the warning on empty cells: not said twice)
+  if (!is.null(h$aliased) && length(h$aliased$pairs) && !is.null(km$empty_cells)) h$aliased$pairs_said <- TRUE
   se <- means$std.error[means$estimable]
   # (a coefficient at the boundary explains the large SEs: param_at_boundary says so instead)
-  if (length(se) >= 3 && all(is.finite(se)) && is.null(h$boundary)) {
+  if (length(se) >= 3 && all(is.finite(se)) && !isTRUE(any(h$boundary$part == "cond"))) {
     big <- se > pm_advice_limits$se_ratio * stats::median(se)
     if (any(big)) {
       lab <- pm_advice_labels(means[means$estimable, , drop = FALSE], s$modelterm)[big]
@@ -781,9 +799,7 @@ pm_means_advice <- function(v, parts) {
 pm_contrast_advice <- function(model, tab, adj, df_cases = NULL, vcov = "model") {
   rows <- list()
   if (!is.null(tab$over) && any(!is.na(tab$over))) {
-    rows$over <- pm_advice("contrast_common_cells", paste0(
-      "Contrasts with empty cells are estimated on the cells their means share (column 'over'): ",
-      paste(utils::head(tab$contrast[!is.na(tab$over)], 5), collapse = ", "), "."), "note")
+    rows$over <- pm_common_cells_advice(tab$contrast[!is.na(tab$over)])
   }
   rows <- c(rows, pm_advice_common(model, tab$df, if (nrow(tab) > 1) sum(!is.na(tab$p.value)) else 0, adj, "contrasts",
                                    df_cases, vcov = vcov))

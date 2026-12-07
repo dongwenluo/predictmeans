@@ -28,9 +28,9 @@ test_that("quasi-separation in a log-link count GLMM: param_at_boundary names th
   r <- q(predictmeans(g, "Group", pairwise = TRUE))
   expect_true("param_at_boundary" %in% ids_of(r))
   expect_false("large_se" %in% ids_of(r))
-  expect_match(text_of(r, "param_at_boundary"), "Group Ewe_R 1 of 12")
-  expect_match(text_of(r, "param_at_boundary"), "negative binomial reduces to a Poisson")
-  expect_match(text_of(r, "param_at_boundary"), "non-zero responses")
+  expect_match(text_of(r, "param_at_boundary"), "Group Ewe_R 1 non-zero of 12")
+  expect_match(text_of(r, "param_at_boundary"), "reduces to a Poisson")
+  expect_match(text_of(r, "param_at_boundary"), "almost no non-zero responses")
 })
 
 test_that("semireg_tmb on sparse data: param_at_boundary and vcov_engine_nan on the fit, carried into semipred", {
@@ -58,8 +58,8 @@ test_that("separation in a logistic glm and a zero-inflation intercept at its bo
   r <- q(predictmeans(m, "A", pairwise = TRUE))
   expect_true("param_at_boundary" %in% ids_of(r))
   expect_match(text_of(r, "param_at_boundary"), "Ac -18.8 \\(SE 1960\\)")
-  expect_match(text_of(r, "param_at_boundary"), "A c 0 of 30")
-  expect_match(text_of(r, "param_at_boundary"), "events")
+  expect_match(text_of(r, "param_at_boundary"), "A c 0 events of 30")
+  expect_match(text_of(r, "param_at_boundary"), "no events or only events")
   set.seed(4)
   dz <- data.frame(A = factor(rep(c("a", "b", "c"), 60)), g = factor(rep(1:12, each = 15)))
   dz$y <- stats::rpois(180, exp(1 + 0.3 * as.numeric(dz$A)))
@@ -81,7 +81,11 @@ test_that("aliased fixed effects: aliased_fixed names the dropped column and the
     r <- q(predictmeans(fits[[k]], "Group", pairwise = TRUE))
     expect_true("aliased_fixed" %in% ids_of(r), label = k)
     expect_match(text_of(r, "aliased_fixed"), "Collection4", label = k)
-    expect_match(text_of(r, "aliased_fixed"), "'Group' and 'Collection' are confounded", label = k)
+    # (the empty-cell warning names the pair; aliased_fixed points to it rather than repeating it)
+    expect_warning(predictmeans(fits[[k]], "Group"), "'Group' and 'Collection' are confounded")
+    expect_match(text_of(r, "aliased_fixed"), "named in the warning on empty cells", label = k)
+    expect_true(any(vapply(pm_fit_health(fits[[k]])$aliased$pairs, function(p) setequal(p, c("Group", "Collection")),
+                           logical(1))), label = k)
     expect_true(all(is.na(r$pairs$estimate[r$pairs$over %in% "none"])), label = k)   # (numbers as before)
   }
 })
@@ -191,3 +195,50 @@ test_that("advice of anova tables is printed at print time; pm_joint() and survm
   sm <- q(survmeans(cx, "A"))
   expect_true("param_at_boundary" %in% ids_of(sm))
 })
+
+## Rule no. 1 review of the block (2026-12-07): clean fits that the coefficient rule flagged, and the missed cases
+test_that("the boundary rule judges fitted cells: large log-scale intercepts and uncentred covariates are clean", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(A = factor(rep(c("a", "b", "c"), 400)))
+  d$y <- stats::rpois(1200, 1e5 * c(1, 1.1, 1.2)[d$A])
+  d$t <- stats::rexp(1200, 1 / 1e6)
+  d$s <- 1
+  d$yy <- stats::rnorm(1200, 3e5, 1e3)
+  set.seed(2)
+  dy <- data.frame(A = factor(rep(c("a", "b"), 60)), year = rep(2010:2020, length.out = 120))
+  dy$ev <- stats::rbinom(120, 1, stats::plogis(-0.5 + 0.1 * (dy$year - 2015) * (dy$A == "b")))
+  dg <- data.frame(A = factor(rep(c("a", "b"), 50)), g = factor(rep(1:10, 10)))
+  dg$y <- stats::rnorm(100, 1e6, 1e5)
+  clean <- list(poisson_1e5 = stats::glm(y ~ A, poisson, d),
+                survreg_seconds = survival::survreg(survival::Surv(t, s) ~ A, d),
+                gaussian_log = stats::glm(yy ~ A, stats::gaussian("log"), d, start = c(log(3e5), 0, 0)),
+                logistic_year = stats::glm(ev ~ A * year, binomial, dy),
+                glmmTMB_gaussian_1e6 = q(glmmTMB::glmmTMB(y ~ A + (1 | g), dg)))
+  for (k in names(clean)) expect_null(pm_fit_health(clean[[k]])$boundary, label = k)
+})
+
+test_that("review cases: aliased zero inflation, all-events separation, multinom, semireg anova, p-value plot captions", {
+  skip_on_cran()
+  set.seed(3)
+  dz <- data.frame(A = factor(rep(c("a", "b", "c"), 60)), g = factor(rep(1:12, each = 15)))
+  dz$B <- dz$A
+  dz$y <- stats::rpois(180, 3)
+  z <- q(glmmTMB::glmmTMB(y ~ A + (1 | g), dz, family = poisson, ziformula = ~ A + B))
+  expect_true(all(c("zi: Bb", "zi: Bc") %in% pm_fit_health(z)$aliased$terms))   # (was lost: NA in the zi block)
+  set.seed(2)
+  ds <- data.frame(A = factor(rep(c("a", "b", "c"), each = 30)), x = stats::rnorm(90))
+  ds$ev <- stats::rbinom(90, 1, c(0.3, 0.5, 1)[ds$A])
+  r <- q(predictmeans(stats::glm(ev ~ A + x, binomial, ds), "A", pairwise = TRUE))
+  expect_match(text_of(r, "param_at_boundary"), "A c 0 non-events of 30")
+  expect_match(ggplot2::autoplot(r, type = "pvalue")$labels$caption, "Caution")
+  expect_match(ggplot2::autoplot(r, type = "pairs")$labels$caption, "Caution")
+  set.seed(4)
+  dm <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)))
+  dm$k <- factor(ifelse(dm$A == "c", sample(c("u", "v"), 120, TRUE), sample(c("u", "v", "w"), 120, TRUE)))
+  expect_true(any(grepl("^w: Ac", pm_fit_health(q(nnet::multinom(k ~ A, dm, trace = FALSE)))$boundary$term)))
+  data("Dialyzer", package = "nlme", envir = environment())
+  fm <- q(semireg(rate ~ s(pressure, by = QB, k = 6) + (1 | Subject), data = Dialyzer))
+  expect_false("few_re_levels" %in% ids_of(q(anova(fm))))             # (smooth blocks are not random factors)
+})
+

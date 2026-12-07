@@ -1,10 +1,11 @@
 # predictmeans (development version)
 
 * New fit-health advice for every model class (`R/fit-health.R`, `?advice`), from one check of the fit:
-  `param_at_boundary` when a coefficient on a log, logit or other non-identity link diverges (quasi-separation: a
-  factor level with almost no non-zero responses or events; a zero-inflation or dispersion parameter at its bound),
-  naming the coefficients and the sparse levels and saying that their SEs and p-values are meaningless (it replaces
-  the generic `large_se` there); `aliased_fixed` naming coefficients the fit dropped and the factors confounded in
+  `param_at_boundary` when fitted values on a log, logit or other non-identity link are at the boundary (a fitted
+  cell with a link-scale SE over 10, or a degenerate SE: quasi-separation in glm, glmer, glmmTMB, polr, Cox,
+  multinom, vglm and semireg fits; a zero-inflation part at its bound; a negative binomial size going to
+  infinity), naming the coefficients and the factor levels with few responses of one kind and saying that their
+  SEs and p-values are meaningless (it replaces the generic `large_se` there); `aliased_fixed` naming coefficients the fit dropped and the factors confounded in
   the data; `vcov_not_usable` when the covariance has no finite SE; and for `semireg_tmb()` fits
   `vcov_engine_nan` when glmmTMB's own SEs are NaN (variances at 0) while the covariance predictmeans uses is
   finite. `semireg()` fits no longer say "The fit is still valid" when a smooth is reduced to a straight line, and

@@ -35,7 +35,7 @@
 #' pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
 #'          df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-#'          weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL)
+#'          weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL, advice = TRUE)
 #' @param model A fitted model, as for \code{\link{predictmeans}}.
 #' @param modelterm Name (in "quotes") of the model term whose means are compared, e.g. \code{"nitro:Variety"}.
 #' @param by Optional name(s) of factor(s) of \code{modelterm}: test the differences among the means within each of
@@ -48,6 +48,8 @@
 #' @param weights How the means average over other factors, as in \code{\link{predictmeans}}.
 #' @param vcov Optional covariance of the coefficients, as in \code{\link{predictmeans}}: the F statistic is then
 #'   the Wald F with this covariance, and the denominator df those of the model's own test.
+#' @param advice Attach the advice on the fit and the tests (\code{\link{advice}()}); \code{FALSE} skips it (used
+#'   by \code{contrastmeans(joint = TRUE)}, whose own advice covers the fit).
 #' @section Bayesian fits:
 #' For \code{brmsfit} and \code{stanreg} fits (see \code{\link{pm_draws}}) there is no F test: each set of contrasts
 #' gets the posterior region through 0. \code{d2} is the Mahalanobis distance of 0 from the posterior mean of the
@@ -82,7 +84,7 @@ NULL
 #' @export
 pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
                      df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-                     weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL) {
+                     weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL, advice = TRUE) {
   df_method <- match.arg(df_method)
   weights <- match.arg(weights)
   model <- pm_means_model(model)
@@ -158,20 +160,17 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
                                            "smallest possible ", signif(1 / (nrow(pm_draws(model)) + 1), 2))
   if (!is.null(inf$vcov_label)) attr(out, "vcov") <- inf$vcov_label
   class(out) <- c("pm_joint", "data.frame")
-  pm_add_advice(out, pm_joint_advice(model, out, bayes))
+  if (isTRUE(advice)) out <- pm_add_advice(out, pm_joint_advice(model, out, bayes))
+  out
 }
 
 ## Advice of a pm_joint() result: tests on common cells, and the fit's own (fit health, small df, singular fit,
 ## R/advice.R); Bayesian fits: the draws' advice
 pm_joint_advice <- function(model, out, bayes) {
-  if (bayes) return(do.call(rbind, unname(pm_bayes_advice(model, nrow(pm_draws(model))))))
   rows <- list()
-  if (!is.null(out$over) && any(!is.na(out$over))) {
-    rows$over <- pm_advice("contrast_common_cells", paste0(
-      "Means over empty cells: the tests use the cells all the compared means have (column 'over'; \"none\": no ",
-      "cell in common, NA)."), "note")
-  }
-  rows <- c(rows, pm_advice_common(model, out$df2, 0, "none", "tests"))
+  if (!is.null(out$over) && any(!is.na(out$over))) rows$over <- pm_common_cells_advice()
+  rows <- c(rows, if (bayes) pm_bayes_advice(model, nrow(pm_draws(model))) else
+    pm_advice_common(model, out$df2, 0, "none", "tests"))
   rows <- Filter(Negate(is.null), rows)
   if (length(rows)) do.call(rbind, unname(rows))
 }
