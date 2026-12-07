@@ -171,7 +171,8 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
                       comparison = " with comparison intervals",
                       none = "")
   title <- pm_wrap_title(paste0(pm_scale_label(s, scale, "title"), int_label), 14)
-  captions <- c(if (any(aff)) "Open points: means over their observed cells only (column 'over')",
+  captions <- c(pm_advice_plot_caption(object),
+                if (any(aff)) "Open points: means over their observed cells only (column 'over')",
                 if (any(misread) && interval == "comparison") "no bar where a mean's pairs are compared on common cells",
                 pm_plot_cut_text(cut_status),
                 bar$caption, if (!is.null(obs)) attr(obs, "caption"),

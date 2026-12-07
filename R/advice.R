@@ -472,10 +472,7 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
     rows$boundary <- pm_advice("param_at_boundary", paste(txt, collapse = " "), if (nrow(cond)) "caution" else "note")
   }
   if (length(h$vcov_bad)) {
-    rows$vcov <- pm_advice("vcov_not_usable", paste0(
-      "The covariance of the coefficients has no finite SE for ", paste(utils::head(h$vcov_bad, 4), collapse = ", "),
-      if (length(h$vcov_bad) > 4) ", ...", " (the fit's Hessian is not positive definite): SEs, limits and tests ",
-      "that use them cannot be computed. Simplify the model (random part, rare levels) and refit."), "caution")
+    rows$vcov <- pm_advice("vcov_not_usable", pm_vcov_bad_text(h$vcov_bad), "caution")
   } else if (isTRUE(h$engine_nan)) {
     rows$engine <- pm_advice("vcov_engine_nan", paste0(
       "glmmTMB's own SEs are NaN (its Hessian, which includes the variance parameters, is not positive definite: ",
@@ -492,6 +489,25 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
       "Means and pairs that need them are NA or compared on common cells (column 'over')."), "note")
   }
   rows
+}
+
+## The text of vcov_not_usable. (No stop: the means keep their numbers and their SEs are NaN, which says "not
+## computable"; a saturated model, for one, has valid means and no residual df.)
+pm_vcov_bad_text <- function(terms) {
+  paste0("The covariance of the coefficients has no finite SE for ", paste(utils::head(terms, 4), collapse = ", "),
+         if (length(terms) > 4) ", ...", " (no residual df, or the fit's Hessian is not positive definite): the SEs, ",
+         "limits and tests that use them are NaN. Simplify the model (fewer terms, random part, rare levels) and refit.")
+}
+
+## A plot of a result whose fit has a fit-health caution says so in its caption (plots carry no other advice): the
+## caption text, or NULL
+pm_advice_plot_caption <- function(x) {
+  a <- pm_advice_get(x)
+  a <- a[a$level == "caution" & a$id %in% c("param_at_boundary", "vcov_not_usable"), , drop = FALSE]
+  if (!nrow(a)) return(NULL)
+  paste0("Caution: ", paste(c(param_at_boundary = "coefficients at the boundary, their SEs and tests are meaningless",
+                              vcov_not_usable = "the covariance is not usable")[a$id], collapse = "; "),
+         " (advice())")
 }
 
 pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = NULL, singular = TRUE,

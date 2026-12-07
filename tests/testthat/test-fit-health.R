@@ -113,3 +113,23 @@ test_that("conformance classes (helper-conformance.R): no false fit-health alarm
   r <- q(predictmeans(fits$tmb_nb, "A"))
   expect_identical(advice(r)$level[advice(r)$id == "param_at_boundary"], "note")
 })
+
+test_that("a covariance without finite SEs: NaN SEs with vcov_not_usable; plots of a boundary fit carry a caption", {
+  skip_on_cran()
+  m <- lm(breaks ~ wool + tension, warpbreaks)
+  # a saturated model: no residual df, valid means, SEs not computable
+  sat <- lm(breaks ~ wool * tension, warpbreaks[!duplicated(warpbreaks[c("wool", "tension")]), ])
+  rs <- q(predictmeans(sat, "wool:tension"))
+  expect_equal(sort(rs$means$estimate), sort(unname(stats::fitted(sat))), tolerance = 1e-10)
+  expect_true(all(is.nan(rs$means$std.error)))
+  expect_match(text_of(rs, "vcov_not_usable"), "no residual df")
+  db <- nem_data(2, 24, -2)
+  g <- q(glmmTMB::glmmTMB(y ~ Group * x + (1 | VID), data = db, family = glmmTMB::nbinom2))
+  r <- q(predictmeans(g, "Group", pairwise = TRUE))
+  expect_match(ggplot2::autoplot(r)$labels$caption, "Caution: coefficients at the boundary")
+  f <- q(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = db, family = glmmTMB::nbinom2))
+  s <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Ewe_R")))
+  expect_match(ggplot2::autoplot(s)$labels$caption, "Caution: coefficients at the boundary")
+  # a clean fit: no caption from the advice
+  expect_null(pm_advice_plot_caption(q(predictmeans(m, "tension"))))
+})

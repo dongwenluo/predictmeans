@@ -4493,3 +4493,11 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   against the engines' own estimates and SEs, three classes with aliasing, clean fits (also a covariate in tiny
   units), and the 28-class conformance matrix without false alarms (tmb_nb of Poisson counts: a true dispersion
   note).
+* 2026-12-07 (fit-health block H2, consequences): a covariance without finite SEs is not a stop, by evidence: a
+  saturated lm (0 residual df) has valid means and NaN SEs, and a stop would block them (`test-autoplot.R`'s
+  `nitro*Variety*Block` example); the SEs stay NaN ("not computable") with the `vcov_not_usable` caution, whose
+  text names both causes (`pm_vcov_bad_text()`). Plots carry a fit-health caution in the caption
+  (`pm_advice_plot_caption()`: `param_at_boundary`, `vcov_not_usable`; `autoplot.predictmeans()`,
+  `autoplot.pm_curves()` lines and differences). semipred() with a factor aliased in the data (Group nested in
+  Collection): each group's curve averages its own collections (finite), contrasts across stop (no common cell),
+  advice `aliased_fixed` - as predictmeans(). Tests in `test-fit-health.R`.
