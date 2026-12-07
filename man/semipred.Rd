@@ -31,7 +31,7 @@ with a tag: the name of the basis function (\code{"s(u,v)[b1]"}, term \code{s_u_
 (\code{"s(x)[2]"}); a term as written then picks its own basis, and an ambiguous one stops with the labels.
 \code{settings$sm_term} records the blocks used.}
 
-\item{contr}{Two levels of \code{modelterm} (numbers or names, e.g. \code{c(4, 1)} or \code{c("d", "a")}): the difference of their curves (level 4 minus level 1), with limits, along \code{covariate}.}
+\item{contr}{Two levels of \code{modelterm} (numbers or names, e.g. \code{c(4, 1)} or \code{c("d", "a")}): the difference of their curves (level 4 minus level 1), with limits, along \code{covariate}. With several factors (\code{modelterm = "A:B"}) the two are cells of the table of curves, as positions in it (the first factor varies slowest: \code{a:u, a:v, b:u, b:v}) or as labels such as \code{"Lamb:Resistant"}; any two cells can be compared, also ones that differ in both factors. The stop for a wrong value lists the cells with their positions. Compare cells of the model fitted: a factor of the cells (\code{interaction(A, B)}) in \code{s(x, C)} is a different model from \code{s(x, A*B)} (one variance for all cell deviations instead of one per term), whose curves and, above all, SEs can differ (\code{vignette("smooth")}).}
 
 \item{at}{The values of \code{covariate} to predict at (\code{covariateV} before 2.0): a numeric vector (one
 covariate), or a matrix or data frame with one column per covariate (two covariates, e.g. a surface), each row
@@ -299,6 +299,8 @@ f2 <- semireg(y ~ s(x, A*B, bs = "os", k = 6) + (1 | id), family = poisson, data
 autoplot(semipred(f2, "A:B", "x"))
 dA <- semipred(f2, "A", "x", contr = c("a", "b"))
 autoplot(dA)                                          # the ratio, on a log axis
+# two cells of A:B (positions in the table of curves, or labels), here b:u against b:v
+semipred(f2, "A:B", "x", contr = c("b:u", "b:v"))$settings$contrast
 autoplot(semipred(f2, "A", "x", contr = c("a", "b"), contr_scale = "response"))
 }
 }
