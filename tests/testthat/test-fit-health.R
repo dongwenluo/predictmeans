@@ -37,14 +37,19 @@ test_that("semireg_tmb on sparse data: param_at_boundary and vcov_engine_nan on 
   skip_on_cran()
   db <- nem_data(2, 24, -2)
   f <- q(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = db, family = glmmTMB::nbinom2))
-  expect_false(all(is.finite(sqrt(diag(stats::vcov(f$semer)$cond)))))   # (glmmTMB's own SEs: NaN)
   expect_true(all(is.finite(as.matrix(f$CovMat))))
-  expect_true(all(c("param_at_boundary", "vcov_engine_nan") %in% ids_of(f)))
+  # quasi-separation (Ewe_R: 1 non-zero count of 12) on every platform
+  expect_true("param_at_boundary" %in% ids_of(f))
   expect_false("not_converged" %in% ids_of(f))                         # (explained by the boundary)
   expect_false(any(grepl("still valid", advice(f)$text)))
   s <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Ewe_R")))
-  expect_true(all(c("param_at_boundary", "vcov_engine_nan") %in% ids_of(s)))
+  expect_true("param_at_boundary" %in% ids_of(s))
   expect_true("param_at_boundary" %in% ids_of(q(predictmeans(f, "Group"))))
+  # vcov_engine_nan follows glmmTMB's own SEs, whichever point the optimizer stops at (NaN here with R 4.6.2,
+  # finite on R-devel's CI run of 2026-12-07)
+  engine_nan <- !all(is.finite(sqrt(diag(stats::vcov(f$semer)$cond))))
+  expect_identical("vcov_engine_nan" %in% ids_of(f), engine_nan)
+  expect_identical("vcov_engine_nan" %in% ids_of(s), engine_nan)
 })
 
 test_that("separation in a logistic glm and a zero-inflation intercept at its bound", {

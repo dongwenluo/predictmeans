@@ -4553,3 +4553,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
 * 2026-12-07 (review finding 15 closed): the maintainer uploaded the Results pages of both semireg SAS runs, filed as
   `dev/sas/semireg-reference-results-2026-12-07.pdf` and `...-update.pdf`; the test CSVs equal them to all printed
   digits (variances at full precision, curves, differences, SEs, df).
+* 2026-12-07 (PR #79 CI, ubuntu-latest devel): glmmTMB's own SEs of the sparse semireg_tmb test fit are finite on
+  R-devel (NaN with R 4.6.2): the optimizer stops at another point. The test bundled `vcov_engine_nan` with
+  `param_at_boundary`; it now requires the quasi-separation finding everywhere and checks `vcov_engine_nan` against
+  the engine's own SEs (present if NaN, absent if finite).
