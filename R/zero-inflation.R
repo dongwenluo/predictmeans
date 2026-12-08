@@ -84,7 +84,7 @@ pm_zi_overall_est <- function(opt, est) {
       D
     }
     # (such a mean is exactly 0: on the log scale it runs to -Inf; R/fit-health.R)
-    h$sep_cone <- if (!is.null(h$sep_dir)) list(N = h$sep_dir, A = -diag(ncol(h$sep_dir)))
+    h$sep_cone <- if (!is.null(h$sep_dir)) pm_cone_make(h$sep_dir, -diag(ncol(h$sep_dir)))
   }
   e <- pm_estimate_means(Kn, fct, est$mdf, opt$vars, mp, opt$ndecimal, h)
   est$ctr.matrix$K <- Kn

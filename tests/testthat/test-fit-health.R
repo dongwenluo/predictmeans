@@ -757,3 +757,49 @@ test_that("complete separation: estimates are their limits (-Inf, +Inf, 0 or 1),
   sh <- ggplot2::ggplot_build(ggplot2::autoplot(r))$data
   expect_true(any(vapply(sh, function(l) any(l$shape %in% c(2, 6)), logical(1))))
 })
+
+test_that("review 4 of 2026-12-08: limits do not depend on units; the fallback test agrees with the faces; Cox", {
+  skip_on_cran()
+  q <- function(x) suppressWarnings(suppressMessages(x))
+  # the sign of a limit does not depend on the units of the covariate (whitened cone, pm_cone_make())
+  set.seed(2)
+  d <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)), x = stats::rnorm(120) + 10)
+  d$ev <- stats::rbinom(120, 1, stats::plogis(c(-0.5, 0.5, 0)[d$A] + 0.8 * (d$x - 10)))
+  d$ev[d$A == "c"] <- 0
+  rc <- range(d$x[d$A == "c"])
+  at <- c(rc[1] - 0.05 * diff(rc), mean(rc), rc[2] + 0.05 * diff(rc))
+  est <- lapply(c(1, 1e6), function(sc) {
+    d$xs <- d$x * sc
+    cm <- q(covariatemeans(q(stats::glm(ev ~ A * xs, binomial, d)), "A", "xs", at = list(xs = at * sc)))
+    cm$means$estimate[cm$means$A == "c"]
+  })
+  expect_identical(est[[1]], c(NA, -Inf, NA))
+  expect_identical(est[[2]], est[[1]])
+  # the non-negative least-squares fallback (generators) gives the answers of the exact faces
+  cone <- pm_fit_health(q(stats::glm(ev ~ A * x, binomial, d)))$sep_cone
+  expect_false(is.null(cone$H))
+  set.seed(1)
+  F <- matrix(stats::rnorm(400), 200)
+  F <- rbind(F, -F[1:5, ])
+  F <- F / sqrt(rowSums(F^2))
+  E <- t(apply(cone$H, 1, function(h) c(-h[2], h[1])))           # (the edge rays: one at right angles to each face)
+  E <- E * sign(rowSums(E %*% t(cone$H)))
+  G <- E / sqrt(rowSums(E^2))
+  expect_identical(pm_cone_member(list(G = G), F), pm_cone_member(list(H = cone$H), F))
+  expect_equal(sqrt(sum(pm_nnls(cbind(c(1, 0), c(1, 1)), c(2, 1))$r^2)), 0)
+  expect_gt(sqrt(sum(pm_nnls(cbind(c(1, 0), c(1, 1)), c(-1, 1))$r^2)), 0.5)
+  # Cox: a level nested in a stratum, or one whose subjects all leave before the first event, is not estimable
+  set.seed(4)
+  dc <- data.frame(A = factor(rep(c("a", "b", "c"), each = 30)), S = factor(rep(c("s1", "s2", "s3"), each = 30)),
+                   time = stats::rexp(90), S2 = factor(rep(1:2, 45)))
+  dc$status <- stats::rbinom(90, 1, 0.7)
+  dc$status[dc$A == "a"] <- 0
+  r1 <- q(predictmeans(q(survival::coxph(survival::Surv(time, status) ~ A + strata(S2), data = dc)), "A", adj = "none"))
+  expect_identical(r1$pairs$estimate[r1$pairs$level1 == "a"], c(-Inf, -Inf))
+  r2 <- q(predictmeans(q(survival::coxph(survival::Surv(time, status) ~ A + strata(S), data = dc)), "A", adj = "none"))
+  expect_true(all(is.na(r2$pairs$estimate)))
+  dc$time[dc$A == "a"] <- min(dc$time[dc$status == 1]) / 10
+  r3 <- q(predictmeans(q(survival::coxph(survival::Surv(time, status) ~ A, data = dc)), "A", adj = "none"))
+  expect_identical(is.na(r3$pairs$estimate), c(TRUE, TRUE, FALSE))
+  expect_true(is.finite(r3$pairs$std.error[3]) && r3$pairs$std.error[3] > 0)
+})

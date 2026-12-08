@@ -221,6 +221,7 @@ pm_fit_health_ <- function(model) {
   mf <- if (!is.null(bnd) && any(bnd$part == "cond") && kind %in% c("binomial", "count", "cox"))
     tryCatch(stats::model.frame(fit), error = function(e) NULL)
   S <- if (!is.null(mf)) tryCatch(pm_health_sep_rows(fit, cond, kind, mf, sparse), error = function(e) NULL)
+  coxc <- if (!is.null(S) && kind == "cox") pm_health_cox_parts(mf)$const
   sep <- if (!is.null(sparse) && !is.null(S)) {
     sp <- sparse[sparse$k == 0, , drop = FALSE]
     sp[vapply(seq_len(nrow(sp)), function(i) all(S[as.character(mf[[sp$factor[i]]]) == sp$level[i] &
@@ -247,11 +248,11 @@ pm_fit_health_ <- function(model) {
        few_levels = if (length(few)) few, kind = kind,
        pdHess = if (inherits(fit, "glmmTMB")) isTRUE(fit$sdr$pdHess) else NA,
        sparse = sparse, separated = if (NROW(sep)) sep, separated_smooths = sep_sm,
-       sep_dir = if (!is.null(S)) pm_health_sep_dir(cond, S, cox = kind == "cox"),               # (pm_separated_rows())
+       sep_dir = if (!is.null(S)) pm_health_sep_dir(cond, S, cox = coxc),               # (pm_separated_rows())
        sep_label = if (!is.null(S)) pm_health_sep_label(model, mf, S),
        sep_cone = if (!is.null(S)) tryCatch(pm_health_sep_cone(cond, S, pm_health_sep_sign(mf, kind, S),
                                                                pm_health_gam_penalty(fit, colnames(cond$X)[colnames(cond$X) %in% names(cond$est)]),
-                                                               cox = kind == "cox"), error = function(e) NULL),
+                                                               cox = coxc), error = function(e) NULL),
        loglik_na = length(ll) == 1 && is.na(ll))
 }
 
@@ -489,25 +490,49 @@ pm_health_gam_penalty <- function(fit, cols) {
 ## the R of a QR of the distinct rows: same right singular vectors). Along them the likelihood keeps rising, so every
 ## combination with a component there (a separated level's mean, its slope, a pair with it) has no finite MLE; every
 ## combination in the row space of the other rows has the finite MLE of the fit to those rows (Clarkson and Jennrich
-## 1991). Cox fits: a constant added to the linear predictor changes nothing, so the null space is that of [1, X]
-## without its first row (a reference level with no events). A matrix with orthonormal columns, rows named by
-## coefficient; NULL when there is none.
-pm_health_sep_dir <- function(cond, S, cox = FALSE) {
+## 1991). Cox fits: a constant added to the linear predictor (one per stratum) changes nothing, so the null space is
+## that of [constants, X] without the constants' rows (a reference level with no events; pm_health_cox_parts()). A
+## matrix with orthonormal columns, rows named by coefficient; NULL when there is none.
+pm_health_sep_dir <- function(cond, S, cox = NULL) {
   X <- cond$X[, colnames(cond$X) %in% names(cond$est), drop = FALSE]
   keep <- attr(S, "keep")
   if (is.null(keep)) keep <- rep(TRUE, length(S))
+  nc <- if (is.null(cox)) 0L else ncol(cox)
+  if (nc) X <- cbind(cox, X)
   Xo <- X[keep & !S, , drop = FALSE]
   Xo <- Xo[!duplicated(pm_row_key(Xo)), , drop = FALSE]
-  if (cox) Xo <- cbind(1, Xo)
   D <- pm_null_rows(Xo, ncol(Xo))
-  if (cox && NCOL(D)) {
-    D <- D[-1, , drop = FALSE]
+  if (nc && NCOL(D)) {
+    D <- D[-seq_len(nc), , drop = FALSE]
     sv <- svd(D, nv = 0)
     D <- sv$u[, sv$d > 1e-8, drop = FALSE]
   }
   if (!NCOL(D)) return(NULL)
-  dimnames(D) <- list(colnames(X), rep("separation", ncol(D)))
+  dimnames(D) <- list(colnames(X)[seq_len(ncol(X) - nc) + nc], rep("separation", ncol(D)))
   D
+}
+
+## Cox fits: the constants the partial likelihood ignores (one column per stratum, 'const') and whether each row is
+## at risk at an event time of its stratum ('risk'; a row never at risk does not enter the partial likelihood, so its
+## coefficients are free, not separated)
+pm_health_cox_parts <- function(mf) {
+  y <- stats::model.response(mf)
+  st <- grep("^strata\\(", names(mf))
+  g <- if (length(st)) interaction(mf[st], drop = TRUE) else factor(rep(1, nrow(mf)))
+  cnt <- identical(attr(y, "type"), "counting")
+  start <- if (cnt) as.numeric(y[, 1]) else rep(-Inf, nrow(mf))
+  stop <- as.numeric(y[, if (cnt) 2 else 1])
+  ev <- as.numeric(y[, ncol(y)]) > 0
+  risk <- rep(FALSE, nrow(mf))
+  for (l in levels(g)) {
+    i <- which(g == l)
+    te <- sort(unique(stop[i][ev[i]]))
+    if (!length(te)) next
+    k <- findInterval(start[i], te)        # (the first event time after start: te[k + 1])
+    risk[i] <- k < length(te) & te[pmin(k + 1, length(te))] <= stop[i]
+  }
+  const <- outer(as.integer(g), seq_len(nlevels(g)), "==") + 0
+  list(const = const, risk = risk)
 }
 
 ## What separates, in words: levels of a model factor all of whose rows are separated, then cells of two factors,
@@ -546,11 +571,12 @@ pm_health_sep_label <- function(model, mf, S) {
 }
 
 ## The sign of each separated row's limit: -1 where its linear predictor runs to -Inf (no events, a zero count, a Cox
-## level without events), +1 to +Inf (only events); NA when a row has neither (no limit can be signed)
+## level without events), +1 to +Inf (only events), 0 for a Cox row never at risk at an event time (no constraint);
+## NA when a row has neither (no limit can be signed)
 pm_health_sep_sign <- function(mf, kind, S) {
   t <- rep(NA_real_, length(S))
   if (kind == "cox") {
-    t[S] <- -1
+    t[S] <- ifelse(pm_health_cox_parts(mf)$risk[S], -1, 0)
     return(t)
   }
   y <- stats::model.response(mf)
@@ -575,63 +601,153 @@ pm_null_rows <- function(M, p) {
 
 ## The directions in which a completely separated fit runs to infinity (Geyer 2009; Clarkson and Jennrich 1991): the
 ## cone of r with X r = 0 on the other rows (and P r = 0 for a gam penalty) and t_i x_i'r >= 0 on each separated row
-## i (t: pm_health_sep_sign()). In the limit every separated row goes to t_i Inf, so the fit runs through the
-## interior of the cone (every separated row strict), and a combination L b goes to +Inf exactly when L r > 0 there:
-## by Farkas' lemma, when L is a non-negative combination of the constraint rows t_i x_i (pm_separated_limit());
-## to -Inf when -L is; otherwise it has no limit of one sign. In coordinates of N = null(X_notS; P):
-## list(N, A = the distinct constraint rows t_i x_i'N, unit length); NULL when a sign cannot be read.
-pm_health_sep_cone <- function(cond, S, sgn, P = NULL, cox = FALSE) {
+## i (t: pm_health_sep_sign(); a row with t = 0 does not constrain). In the limit every separated row goes to t_i Inf,
+## so the fit runs through the interior of the cone, and a combination L b goes to +Inf exactly when L r > 0 there: by
+## Farkas' lemma, when L is a non-negative combination of the constraint rows t_i x_i (pm_separated_limit()); to -Inf
+## when -L is; otherwise it has no limit of one sign. In coordinates of N = null(X_notS; P): pm_cone_make(N, A) with A
+## the constraint rows t_i x_i'N; NULL when a sign cannot be read.
+pm_health_sep_cone <- function(cond, S, sgn, P = NULL, cox = NULL) {
   X <- cond$X[, colnames(cond$X) %in% names(cond$est), drop = FALSE]
   keep <- attr(S, "keep")
   if (is.null(keep)) keep <- rep(TRUE, length(S))
   sel <- S & keep
   if (!any(sel) || anyNA(sgn[sel])) return(NULL)
-  if (cox) X <- cbind(`(cox)` = 1, X)
+  nc <- if (is.null(cox)) 0L else ncol(cox)
+  if (nc) X <- cbind(cox, X)
   p <- ncol(X)
   Xo <- X[keep & !S, , drop = FALSE]
   Xo <- Xo[!duplicated(pm_row_key(Xo)), , drop = FALSE]
-  if (!is.null(P)) Xo <- rbind(Xo, if (cox) cbind(0, P) else P)
+  if (!is.null(P)) Xo <- rbind(Xo, if (nc) cbind(matrix(0, nrow(P), nc), P) else P)
   N <- pm_null_rows(Xo, p)
   if (!NCOL(N)) return(NULL)
   A <- sgn[sel] * (X[sel, , drop = FALSE] %*% N)
-  A <- A[!duplicated(pm_row_key(A)), , drop = FALSE]
-  nr <- sqrt(rowSums(A^2))
-  big <- nr > 1e-10 * max(nr)
-  A <- A[big, , drop = FALSE] / nr[big]
-  if (cox) N <- N[-1, , drop = FALSE]
-  rownames(N) <- colnames(X)[if (cox) -1 else seq_len(p)]
-  list(N = N, A = A)
+  if (nc) N <- N[-seq_len(nc), , drop = FALSE]
+  rownames(N) <- colnames(X)[seq_len(ncol(X) - nc) + nc]
+  pm_cone_make(N, A)
 }
 
-## The residual of the non-negative least-squares fit min ||E l - f||, l >= 0 (Lawson and Hanson 1974, active set;
-## exact in a finite number of steps): 0 when f is a non-negative combination of the columns of E
-pm_nnls_resid <- function(E, f, tol = 1e-10) {
+## The cone generated by the rows of A (coordinates of the columns of N), in a form that is fast to test and does not
+## depend on the units of the covariates: whitened by the SVD of A (A W has orthonormal columns; cone membership is
+## unchanged by an invertible linear map, and a change of units is one), rows scaled to unit length. When the cone is
+## pointed and its span has at most 3 dimensions, its faces are found exactly (the two edge rays in 2, the convex hull
+## of a cross-section, grDevices::chull(), in 3): 'H', one inward unit normal per face, f in the cone when H f >= 0.
+## Otherwise 'G', the distinct generators, for a non-negative least-squares test (pm_nnls()).
+## list(N, W (k x r), Vp (k x (k - r), the directions no row constrains), H or G)
+pm_cone_make <- function(N, A) {
+  A <- as.matrix(A)
+  nr <- sqrt(rowSums(A^2))
+  A <- A[nr > 1e-10 * max(nr, 1e-300), , drop = FALSE]
+  if (!nrow(A)) return(NULL)
+  sv <- svd(A)
+  r <- sum(sv$d > 1e-10 * sv$d[1])
+  W <- sv$v[, seq_len(r), drop = FALSE] %*% diag(1 / sv$d[seq_len(r)], r)
+  U <- sv$u[, seq_len(r), drop = FALSE]
+  U <- U / sqrt(rowSums(U^2))
+  U <- U[!duplicated(round(U, 10)), , drop = FALSE]
+  out <- list(N = N, W = W, Vp = sv$v[, -seq_len(r), drop = FALSE])
+  ctr <- colMeans(U)
+  ctr <- ctr / sqrt(sum(ctr^2))
+  pointed <- all(is.finite(ctr)) && min(U %*% ctr) > 1e-8
+  H <- if (pointed && r <= 3) pm_cone_faces(U, ctr)
+  if (is.null(H)) out$G <- U else out$H <- H
+  out
+}
+
+## The inward unit normals of the faces of a pointed cone with unit generators U (r <= 3 columns) and an interior
+## direction ctr; NULL when they cannot be found
+pm_cone_faces <- function(U, ctr) {
+  r <- ncol(U)
+  if (r == 1L) return(matrix(sign(ctr), 1, 1))
+  E <- qr.Q(qr(cbind(ctr, diag(r))))[, -1, drop = FALSE]       # (the cross-section orthogonal to ctr)
+  s <- (U %*% E) / drop(U %*% ctr)
+  if (r == 2L) {
+    g <- U[c(which.min(s), which.max(s)), , drop = FALSE]
+    H <- rbind(c(-g[1, 2], g[1, 1]), c(-g[2, 2], g[2, 1]))
+  } else {
+    v <- grDevices::chull(s[, 1], s[, 2])
+    g <- U[v, , drop = FALSE]
+    g2 <- g[c(seq_along(v)[-1], 1L), , drop = FALSE]
+    H <- cbind(g[, 2] * g2[, 3] - g[, 3] * g2[, 2], g[, 3] * g2[, 1] - g[, 1] * g2[, 3],
+               g[, 1] * g2[, 2] - g[, 2] * g2[, 1])
+  }
+  H <- H * sign(drop(H %*% ctr))
+  nh <- sqrt(rowSums(H^2))
+  H <- H[nh > 1e-12, , drop = FALSE] / nh[nh > 1e-12]
+  if (!nrow(H) || any(U %*% t(H) < -1e-8)) return(NULL)   # (every generator on the inner side of every face)
+  H
+}
+
+## Whether each row of F (whitened, unit length) lies in the cone (pm_cone_make()), to 1e-7. With faces, one product.
+## With generators, a non-negative least-squares fit per row (pm_nnls()); each answer is reused for the rows left in
+## one product: a row found inside gives its active generators (rows that are non-negative combinations of them are
+## inside), a row found outside gives a separating face h (G h >= 0, h'f < 0: the rows with h'f < 0 are outside).
+pm_cone_member <- function(cone, F) {
+  if (!is.null(cone$H)) return(apply(F %*% t(cone$H) >= -1e-7, 1, all))
+  E <- t(cone$G)
+  res <- rep(NA, nrow(F))
+  while (anyNA(res)) {
+    todo <- which(is.na(res))
+    i <- todo[1]
+    fit <- pm_nnls(E, F[i, ])
+    nr <- sqrt(sum(fit$r^2))
+    res[i] <- nr <= 1e-7
+    Ft <- F[todo[-1], , drop = FALSE]
+    if (!nrow(Ft)) break
+    if (res[i]) {
+      B <- E[, fit$x > 0, drop = FALSE]
+      cf <- qr.coef(qr(B), t(Ft))
+      if (anyNA(cf)) next
+      ok <- colSums((t(Ft) - B %*% cf)^2) <= 1e-14 & colSums(cf < -1e-10) == 0
+      res[todo[-1][ok]] <- TRUE
+    } else {
+      h <- -fit$r / nr
+      if (min(crossprod(E, h)) < -1e-9) next
+      res[todo[-1][drop(Ft %*% h) < -1e-6]] <- FALSE
+    }
+  }
+  res
+}
+
+## Non-negative least squares min ||E l - f||, l >= 0 (Lawson and Hanson 1974, active set; exact in a finite number of
+## steps): list(x = l, r = f - E l); r = 0 when f is a non-negative combination of the columns of E. A column whose
+## first least-squares coefficient is not positive (rounding) is set aside, so the loop cannot cycle.
+pm_nnls <- function(E, f, tol = 1e-10) {
   m <- ncol(E)
   x <- numeric(m)
   P <- rep(FALSE, m)
+  out <- rep(FALSE, m)
+  ls <- function(P) {
+    z <- numeric(m)
+    cz <- qr.coef(qr(E[, P, drop = FALSE]), f)
+    cz[is.na(cz)] <- 0
+    z[P] <- cz
+    z
+  }
   w <- drop(crossprod(E, f))
   it <- 0
-  while (any(!P & w > tol) && it < 3 * m + 10) {
+  while (any(!P & !out & w > tol) && it < 3 * m + 10) {
     it <- it + 1
-    P[which.max(ifelse(P, -Inf, w))] <- TRUE
-    repeat {
-      z <- numeric(m)
-      cz <- qr.coef(qr(E[, P, drop = FALSE]), f)
-      cz[is.na(cz)] <- 0
-      z[P] <- cz
-      if (all(z[P] > tol)) break
+    j <- which.max(ifelse(P | out, -Inf, w))
+    P[j] <- TRUE
+    z <- ls(P)
+    if (z[j] <= tol) {
+      P[j] <- FALSE
+      out[j] <- TRUE
+      next
+    }
+    while (any(z[P] <= tol)) {
       neg <- P & z <= tol
-      al <- x[neg] / (x[neg] - z[neg])
-      al <- if (any(is.finite(al))) min(al[is.finite(al)]) else 0
+      al <- min(x[neg] / (x[neg] - z[neg]))
       x <- x + al * (z - x)
       P <- P & x > tol
       x[!P] <- 0
-      if (!any(P)) break
+      z <- if (any(P)) ls(P) else numeric(m)
     }
     x <- z
+    out[] <- FALSE
     w <- drop(crossprod(E, f - E %*% x))
   }
-  sqrt(sum((f - E %*% x)^2))
+  list(x = x, r = drop(f - E %*% x))
 }
 
 ## The rows of a result (means, curve points, slopes, pairs, contrasts) that use the separated rows: their component
@@ -653,9 +769,9 @@ pm_separated_rows <- function(L, h) {
 
 ## The limits of the rows of L that use the separated rows (pm_separated_rows()): +Inf when L is a non-negative
 ## combination of the cone's constraints (pm_health_sep_cone(): then L r > 0 wherever the fit runs), -Inf when -L is;
-## NA when neither (c - d of two separated levels; the slope of a level with no events), or when the cone could not
-## be found; 0 (estimate kept, no SE) when L has no component in the cone's space (a penalised component), and for
-## rows not separated.
+## NA when neither (c - d of two separated levels; the slope of a level with no events; a direction no separated row
+## constrains), or when the cone could not be found; 0 (estimate kept, no SE) when L has no component in the cone's
+## space (a penalised component) or both L and -L are in the cone, and for rows not separated.
 pm_separated_limit <- function(L, h, sep = pm_separated_rows(L, h)) {
   out <- rep(0, NROW(L))
   if (!any(sep)) return(out)
@@ -668,13 +784,20 @@ pm_separated_limit <- function(L, h, sep = pm_separated_rows(L, h)) {
   r <- match(rownames(cone$N), colnames(L))
   ok <- !is.na(r)
   Ln <- L[, r[ok], drop = FALSE] %*% cone$N[ok, , drop = FALSE]
-  E <- t(cone$A)
-  out[sep] <- apply(Ln, 1, function(f) {
-    nf <- sqrt(sum(f^2))
-    if (nf <= 1e-8) return(0)
-    f <- f / nf
-    if (pm_nnls_resid(E, f) <= 1e-7) Inf else if (pm_nnls_resid(E, -f) <= 1e-7) -Inf else NA_real_
-  })
+  nf <- sqrt(rowSums(Ln^2))
+  zero <- nf <= 1e-8 * pmax(1, apply(abs(L), 1, max))
+  free <- if (ncol(cone$Vp)) sqrt(rowSums((Ln %*% cone$Vp)^2)) > 1e-8 * nf else rep(FALSE, nrow(L))
+  lim <- rep(NA_real_, nrow(L))
+  chk <- !zero & !free
+  if (any(chk)) {
+    F <- Ln[chk, , drop = FALSE] %*% cone$W
+    F <- F / sqrt(rowSums(F^2))
+    pos <- pm_cone_member(cone, F)
+    neg <- pm_cone_member(cone, -F)
+    lim[chk] <- ifelse(pos & neg, 0, ifelse(pos, Inf, ifelse(neg, -Inf, NA_real_)))
+  }
+  lim[zero] <- 0
+  out[sep] <- lim
   out
 }
 

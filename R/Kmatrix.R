@@ -210,7 +210,8 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
   # aliased or dropped coefficients), for the estimability check
   null_space <- NULL
   if (info$builder != "gam" && info$rank_deficient(colnames(basis(model_data[1, , drop = FALSE])))) {
-    null_space <- pm_null_space(basis(model_data))
+    null_space <- if (inherits(model, c("coxph", "coxme"))) pm_surv_null_space(model, basis(model_data)) else
+      pm_null_space(basis(model_data))
   }
   # Covariates that are a function of a factor (a site-level value such as
   # the site mean): in a rank-deficient fit they are aliased with that factor,
