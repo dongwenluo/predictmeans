@@ -42,7 +42,8 @@ ai_eval_tasks <- list(
     prompt = paste(
       "Dose-response trial: R of N animals responded, for four drugs (Drug) at log10 doses (log10Dose). Fit a",
       "binomial model with Drug and log10Dose and give, for each drug at the mean log10 dose, the estimated",
-      "probability of response, and the odds ratio of every pair of drugs (unadjusted).",
+      "probability of response, and the odds ratio of every pair of drugs from the model (at the same dose; no",
+      "multiplicity adjustment).",
       'results.json: {"prob": {"<drug>": <probability>, ...}, "odds_ratio": {"<drug a> | <drug b>": <odds ratio',
       'of drug a vs drug b>, ...}} with each pair\'s two labels sorted alphabetically (drug a = the first).'),
     reference = function(d) {
