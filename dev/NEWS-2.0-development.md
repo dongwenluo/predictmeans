@@ -4736,3 +4736,11 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   coxph itself refuses weights of 0, so this guards other fits only). (8) Tests: units for all levels and 1e9, the
   number of determined limits in the detectseparation reference (9 of 12), free directions, the moment curve, Cox
   non-estimable with separation, zi through a covariate.
+
+* Agent skill (2026-12-08, maintainer's request "get predictmeans ready for AI skills"):
+  `inst/skills/predictmeans/SKILL.md` in the open Agent Skills format (front matter `name`, `description`,
+  `license`; body: load `llms-context.md`, workflow, reporting rules, pitfalls). One source of truth: the skill points
+  to `inst/llms-context.md` instead of copying it. `llms-context.md` gains a bullet on `advice()` and the separation
+  limits. `tests/testthat/test-skill.R`: valid front matter (name = folder, description <= 1024 characters, under
+  500 lines), every function the skill names is exported and every advice id it names is in the `?advice` table.
+  README: how to install the skill.

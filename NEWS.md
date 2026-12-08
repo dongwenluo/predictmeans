@@ -1,5 +1,10 @@
 # predictmeans (development version)
 
+* An agent skill ships with the package: `system.file("skills", "predictmeans", package = "predictmeans")` (the
+  open Agent Skills format; copy the folder into the agent's skills folder, e.g. `~/.claude/skills`). It gives the
+  workflow, says to read `llms-context.md` first and to report every caution of `advice()`; `llms-context.md` now
+  describes `advice()` and the limits shown for completely separated levels.
+
 * `predictmeans()`: `adj` now also asks for the comparisons. `adj = NULL` (the new default) asks for none; a method
   (`"none"` for unadjusted, `"tukey"`, ...) compares the pairs and shows the p-value matrices and letters, as
   `pairwise = TRUE` did. `pairwise` is deprecated: it still works (`TRUE` is `adj = "none"`, `FALSE` hides the
