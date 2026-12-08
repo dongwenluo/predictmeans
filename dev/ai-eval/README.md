@@ -50,7 +50,7 @@ Rscript dev/ai-eval/score.R work=/tmp/ai-eval
 Rscript dev/ai-eval/analyse.R work=/tmp/ai-eval
 ```
 
-Use `model=` to compare models. Runs already done are kept when the run is started again. Run the evaluation
+Use `model=haiku` for routine runs (about $0.01 a run, against $0.20-0.30 for the default model); `model=` also compares models. Runs already done are kept when the run is started again. Run the evaluation
 before a release and after any change to the skill or `llms-context.md`. A check that drops points to the wording
 to fix.
 
