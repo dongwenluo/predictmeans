@@ -1,7 +1,8 @@
 ## AI evaluation of predictmeans: score each run of run.R. One row per run and check in <work>/scores.csv:
 ##   code_runs    analysis.R runs without error (Rscript, the current predictmeans first)
 ##   results      results.json exists and is valid JSON
-##   numbers      every number asked for matches the reference (|answer - ref| <= tol * max(1, |ref|));
+##   numbers      every number asked for matches the reference (|answer - ref| <= tol * max(1, |ref|); a tol
+##                in I() is absolute; <field>_alt: a second right answer);
 ##                many_tests: the claimed pairs are among those some familywise method finds
 ##   must_<name>  report.md says what the task requires (pattern of tasks.R, case-insensitive)
 ##   not_<name>   the answer does not do what the task forbids
@@ -36,8 +37,10 @@ check_numbers <- function(task, res) {
   all(vapply(names(tol), function(f) {
     want <- ref[[f]]
     if (is.null(res[[f]])) return(FALSE)
-    if (is.null(names(want))) { got <- suppressWarnings(as.numeric(unlist(res[[f]]))); return(length(got) == 1 &&
-      !is.na(got) && abs(got - want) <= tol[[f]] * max(1, abs(want))) }
+    if (is.null(names(want))) { got <- suppressWarnings(as.numeric(unlist(res[[f]])))
+      near <- function(w) abs(got - w) <= unclass(tol[[f]]) * if (inherits(tol[[f]], "AsIs")) 1 else max(1, abs(w))
+      return(length(got) == 1 && !is.na(got) && (near(want) || (!is.null(ref[[paste0(f, "_alt")]]) &&
+                                                                  near(ref[[paste0(f, "_alt")]])))) }
     g <- res[[f]]; got <- setNames(suppressWarnings(as.numeric(vapply(g, function(v) if (is.null(v)) NA_real_ else
       as.numeric(v)[1], 0))), canon(names(g)))
     ok <- function(want) { w <- setNames(unname(want), canon(names(want)))      # (NA in want: null expected)

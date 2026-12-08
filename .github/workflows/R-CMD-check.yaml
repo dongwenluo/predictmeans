@@ -7,9 +7,10 @@ on:
 
 name: R-CMD-check
 
-# A newer push to the same pull request cancels the older run; pushes to main always finish.
+# A newer push to the same pull request cancels the older run; each push to main has its own group, so it
+# always runs (one group per branch would let a third push drop a pending second).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: read-all

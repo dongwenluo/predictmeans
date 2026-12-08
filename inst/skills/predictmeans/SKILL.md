@@ -60,16 +60,18 @@ Do not rely on memory of predictmeans 1.x: argument names and defaults changed i
   response scale 0, 1 or Inf). Report it as having no finite estimate on the link scale. On the response scale
   the estimate is its limit (0, 1, or Inf for a ratio): report that value and say it has no SE, limits or
   p-value. Give the remedy the advice text gives.
-- `NA` with `estimable = FALSE`: the mean cannot be estimated from this design; empty cells and confounded
-  factors give a warning and advice naming them. Report it, do not impute.
+- `NA` with `estimable = FALSE`: the mean cannot be estimated from this design. Report it, do not impute.
+  Empty cells and confounded factors are different: the mean is the average over the cells that exist
+  (`estimable = TRUE`), with a warning and advice naming them; report that it is such an average.
 - Do not run tests the user did not ask for, and do not switch the df method, weights or adjustment silently:
   state any choice made.
 
 ## Pitfalls
 
-- `modelterm` must be written as in the model (`"A:B"`, not `"B:A"`); the error names the right term.
-- `adj = NULL` (default) asks for no comparisons; give `adj` (e.g. `"none"`, `"tukey"`, `"holm"`, `"mvt"`) or
-  `atvar` to get `pm$pairs`. `pairwise` is deprecated.
+- `modelterm` names a term of the model; the order of the factors in it (`"A:B"` or `"B:A"`) does not matter.
+- `adj = NULL` (default) asks for no comparisons: `pm$pairs` is still made for up to 100 means, unadjusted
+  (`p.adj` = `p.value`). Give `adj` (e.g. `"tukey"`, `"holm"`, `"mvt"`) for adjusted p-values and the letters.
+  `pairwise` is deprecated.
 - GLMMs: back-transformed means are those of a typical cluster; ratios and odds ratios (`ratio`, `odds.ratio`
   in `pm$pairs`) do not depend on this.
 - Permutations: `ncore = 1` by default; set `seed` for reproducible p-values; the smallest p-value is

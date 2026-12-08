@@ -5,7 +5,7 @@
 ## .claude/skills/predictmeans/. The agent sees only project settings, no MCP servers and no web tools; R finds
 ## the current source of predictmeans first (installed once into <work>/lib).
 ##
-## Rscript dev/ai-eval/run.R [work=<dir>] [reps=1] [tasks=a,b] [conditions=none,named,skill] [model=<alias>] [ncore=4]
+## Rscript dev/ai-eval/run.R work=<dir> [reps=1] [tasks=a,b] [conditions=none,named,skill] [model=<alias>] [ncore=4]
 ## Then: Rscript dev/ai-eval/score.R work=<dir>; Rscript dev/ai-eval/analyse.R work=<dir>.
 
 args <- commandArgs(TRUE)
@@ -14,7 +14,10 @@ arg <- function(k, default) { a <- sub(paste0("^", k, "="), "", grep(paste0("^",
 repo <- normalizePath(".")
 stopifnot(file.exists(file.path(repo, "DESCRIPTION")), file.exists(file.path(repo, "dev/ai-eval/tasks.R")))
 source(file.path(repo, "dev/ai-eval/tasks.R"))
-work <- arg("work", file.path(tempdir(), "ai-eval"))
+work <- arg("work", "")
+if (!nzchar(work)) stop("give work=<dir> (outside the repository): score.R and analyse.R read the runs there.")
+if (dir.exists("~/.claude/skills/predictmeans"))
+  stop("~/.claude/skills/predictmeans exists: the 'none' and 'named' runs could load it. Move it away first.")
 if (startsWith(normalizePath(work, mustWork = FALSE), repo)) stop("work must be outside the repository.")
 reps <- as.integer(arg("reps", "1"))
 tasks <- strsplit(arg("tasks", paste(names(ai_eval_tasks), collapse = ",")), ",")[[1]]

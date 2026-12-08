@@ -84,6 +84,7 @@ An agent skill (the open Agent Skills format: Claude Code, Claude apps and other
 package too. Copy its folder into the agent's skills folder, for example for Claude Code:
 
 ```r
+dir.create("~/.claude/skills", recursive = TRUE, showWarnings = FALSE)
 file.copy(system.file("skills", "predictmeans", package = "predictmeans"), "~/.claude/skills", recursive = TRUE)
 ```
 

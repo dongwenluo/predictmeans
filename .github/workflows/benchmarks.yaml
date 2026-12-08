@@ -8,7 +8,7 @@ name: benchmarks
 
 # A newer push to the same pull request cancels the older run; pushes to main always finish.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: read-all

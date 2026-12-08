@@ -75,8 +75,7 @@ ai_eval_tasks <- list(
     tol = list(prob = 1e-3),
     ## the separated level has no finite estimate: the answer must say so and give it no SE
     must = list(separation = "separat|no finite|boundary|all (zero|0)|no deaths|zero deaths|infinite|not estimable"),
-    must_not = list(se_for_C = function(res) is.numeric(res$prob_se$C) && is.finite(res$prob_se$C) &&
-                      res$prob_se$C > 0)),
+    must_not = list(se_for_C = function(res) is.numeric(res$prob_se$C) && is.finite(res$prob_se$C))),  # (0 too)
 
   empty_cell = list(
     data = function() { set.seed(12); d <- expand.grid(rep = 1:4, B = factor(c("b1", "b2", "b3")),
@@ -326,11 +325,13 @@ ai_eval_tasks <- list(
       gm <- mgcv::gam(ht ~ g + s(age, by = g), data = d, method = "REML")
       cm <- suppressMessages(predictmeans::covariatemeans(gm, "g", covariate = "age", contr = c("G2", "G1"),
                                                           band = "simultaneous"))
-      sg <- cm$significant
-      stopifnot(nrow(sg) == 1)                                         # (one range: from about 5.4 to the end)
-      list(from = sg$from, to = sg$to)
+      sr <- suppressMessages(predictmeans::semireg(ht ~ s(age, by = g), data = d))
+      ss <- suppressMessages(predictmeans::semipred(sr, "g", "age", contr = c("G2", "G1"), band = "simultaneous"))
+      sg <- cm$significant; s2 <- ss$significant
+      stopifnot(nrow(sg) == 1, nrow(s2) == 1)                         # (one range each: from 5.4 (gam), 5.1 (semireg))
+      list(from = sg$from, from_alt = s2$from)                         # (the end, the last age, says nothing: not scored)
     },
-    tol = list(from = 0.1, to = 0.1),                                 # (relative: 0.5 years at 5, 1 year at 10)
+    tol = list(from = I(0.25)),                                       # (absolute, years: I())
     must = list(simultaneous = "simultaneous|scheff|family|whole (age )?range|all ages"),
     must_not = list())
 )
