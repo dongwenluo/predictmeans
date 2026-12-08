@@ -4764,3 +4764,15 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `covariatemeans()` now hands the call to `semipred()` (`pm_cov_semireg()`, `R/covariatemeans.R`; arguments
   semipred() lacks stop); `pm_slopes()` stops with `semipred(deriv = 1)`, as `contrastmeans()` already did. Test in
   `test-semipred.R`. Check: `predictmeans()` on semireg fits already included the smooths (`pm_semireg_means()`).
+
+* Rule 1 review of 834c0c3..f6878a0 (2026-12-08), 12 findings, all fixed: `pm_joint()` on semireg fits gave an F
+  test of the fixed part only (F 464 where the curves barely differ): now stops (`anova(fit)`); `df_term()` names
+  semireg; `contrastmeans()` message no longer says "smooths at their covariates' means" (the spline part is 0).
+  `pm_cov_semireg()`: the fit evaluated once; `covariatemeans()` arguments refused only when away from their
+  defaults; `deriv`, `sm_term`, `boundary`, `unconditional` stop with "call semipred() itself" (they were passed
+  silently). Fit health of semireg fits: `vcov_bad` from the whole `CovMat` (diagonal and an eigenvalue below
+  -1e-8 of the largest; `pm_health_semireg_vbad()`); the semireg_tmb test asserts a flag and SEs positive or NaN
+  (it was vacuous). Skill: empty cells/confounding give averages, factor order free, pairs for <= 100 means with
+  adj = NULL. ai-eval: curve_diff `from` within 0.25 years of the gam (5.37) or semireg (5.09) start, `to` not
+  scored; separation fails SE 0 too; run.R requires `work=` and refuses a user-level skill. README `dir.create`;
+  CI concurrency groups per commit on push.
