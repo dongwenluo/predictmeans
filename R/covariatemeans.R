@@ -339,6 +339,12 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   pltdf$yhat <- as.numeric(KK%*%bhat)
   pltdf$ses <- sqrt(rowSums((KK %*% mp$vcov) * KK))            # diag(K V K') without the m x m product
   pltdf$yhat[!est] <- pltdf$ses[!est] <- NA
+  # points that use completely separated rows: the fitted value is its limit, no SE or limits (R/fit-health.R)
+  health <- pm_fit_health(model)
+  sa <- pm_separated_apply(KK, health, pltdf$yhat, pltdf$ses)
+  pltdf$yhat <- sa$est
+  pltdf$ses <- sa$se
+  sep_rows <- sa$sep
 
   Df_arg <- Df
   if (is.null(Df) || all(Df%in%c("NULL", ""))) {
@@ -406,6 +412,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
       ndf0 <- ndf[ndf$Freq==0, , drop=FALSE]
       ndf0$factors <- factor(do.call("paste", c(ndf0[, vars, drop=FALSE], sep=":")))
       keep <- !pltdf$factors%in%ndf0$factors
+      sep_rows <- sep_rows[keep]
       pltdf <- pltdf[keep, ]
       means_tab <- means_tab[keep, , drop = FALSE]
       rownames(means_tab) <- NULL
@@ -421,7 +428,8 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
                                 df_cases = pm_df_cases(inf, user = !is.null(Df_arg) && !all(Df_arg %in% c("NULL", ""))))
   out <- pm_curve_result(means = means_tab, settings = settings, legacy = list(plt = FALSE, pred_df = pltdf))
   attr(out, "plot_data") <- plot_data
-  out <- pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model), error = function(e) NULL))
+  attr(out, "sep_na") <- sum(sep_rows & is.na(means_tab$estimate))   # (no limit of one sign: not "not estimable")
+  out <- pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, health = health), error = function(e) NULL))
   pm_curve_add_plot(out, pargs, draw)
 }
 
@@ -463,10 +471,15 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
   Kb <- KK[b, , drop = FALSE]
   L <- Ka - Kb
   df <- if (is.null(Df) || all(Df %in% c("NULL", ""))) inf$df(L, modelterm) else rep_len(Df, nrow(L))
+  # (differences with a completely separated level, R/fit-health.R: no test, and the Scheffe band's rank is that
+  # of the other rows)
+  health <- pm_fit_health(model)
+  bndL <- pm_separated_rows(L, health)
   # the lines differ anywhere? the joint F test of the differences (a basis of L)
-  qL <- qr(t(L))
+  Lk <- L[!bndL, , drop = FALSE]
+  qL <- qr(t(Lk))
   r <- qL$rank
-  test <- tryCatch(stats::setNames(inf$ftest(L[qL$pivot[seq_len(r)], , drop = FALSE], modelterm),
+  test <- if (any(bndL)) NULL else tryCatch(stats::setNames(inf$ftest(Lk[qL$pivot[seq_len(r)], , drop = FALSE], modelterm),
                                    c("numDF", "denDF", "F", "p.value")), error = function(e) NULL)
   # pointwise: t; simultaneous over the covariate: Scheffe with the rank of L
   # (straight lines: Working-Hotelling), from pm_adjust_crit() (R/p-adjust.R)
@@ -478,9 +491,10 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
   # the back-transformation: the inverse link, the response transformation
   # in the formula, or 'trans' (trans = I: the model scale only)
   bt <- pm_cov_back(model, trans, bias_adjust, sigma, rg = rg)
-  res <- if (is.null(bt$v)) pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = bt$h, d1 = bt$d, kind = bt$kind)
+  res <- if (is.null(bt$v)) pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = bt$h, d1 = bt$d, kind = bt$kind,
+                                          health = health)
     else pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = bt$hv, d1 = bt$dv, kind = bt$kind,
-                       va = bt$v[a], vb = bt$v[b])
+                       va = bt$v[a], vb = bt$v[b], health = health)
   # the stable table (R/curves.R): pointwise limits, and with a simultaneous
   # band the Scheffe p-values and limits
   simult <- band == "simultaneous"
@@ -503,7 +517,7 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
   out <- pm_curve_result(pairs = pairs, settings = settings,
                          legacy = list(plt = FALSE, pred_df = out, test = test, significant = res$significant))
   curve_df <- tryCatch(inf$df(rbind(Ka, Kb), modelterm), error = function(e) NULL)
-  pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, curve_df), error = function(e) NULL))
+  pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, curve_df, health), error = function(e) NULL))
 }
 
 ## The plot settings of covariatemeans() ('plot_args', superseded by the
@@ -591,6 +605,9 @@ pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude
       d <- rows_only(dv)
     }
   }
+  # (points at -Inf/+Inf, complete separation: their exact limit, R/fit-health.R)
+  h0 <- h
+  h <- function(x, ...) pm_limit_fix(x, h0(x, ...), bf$h)
   # sd: the SD averaged over (settings$bias_adjust): one, or one per row; NA when not adjusted
   sd <- if (!ba) NA_real_ else if (!is.null(v)) sqrt(v) else sqrt(bs$s2)
   list(h = h, d = d, kind = kind, link_scale = link_scale, adjusted = ba, hv = hv, dv = dv, v = v, sd = sd)
@@ -611,13 +628,19 @@ pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude
 ## Each set of limits has a column that says whether it includes no
 ## difference; 'significant' is that of the model scale.
 ## Returns list(table, significant (the ranges of x), kind, back).
-pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kind = "none", va = NULL, vb = NULL) {
+pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kind = "none", va = NULL, vb = NULL,
+                          health = NULL) {
   Ka <- as.matrix(Ka)
   Kb <- as.matrix(Kb)
   V <- as.matrix(V)
   coef <- as.numeric(coef)
   L <- Ka - Kb
   out <- data.frame(xvar = x, diff = as.numeric(L %*% coef), ses = sqrt(rowSums((L %*% V) * L)))
+  # differences that use completely separated rows: the estimate is its limit, no SE or limits (R/fit-health.R)
+  sa <- pm_separated_apply(L, health, out$diff, out$ses)
+  out$diff <- sa$est
+  out$ses <- sa$se
+  bnd <- sa$sep
   out$Df <- df
   out$LL <- out$diff - crit*out$ses
   out$UL <- out$diff + crit*out$ses
@@ -630,20 +653,27 @@ pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kin
       out[[paste0(kind, ".UL")]] <- exp(out$UL)
       out[[paste0(kind, ".includes1")]] <- out$includes0
     }
-    eta_a <- as.numeric(Ka %*% coef)
-    eta_b <- as.numeric(Kb %*% coef)
+    # (each curve at its limit where it uses completely separated rows, R/fit-health.R: the response difference is
+    # that of the two limits (0 - 0 = 0 for two levels with no events), NA where a curve's limit has no sign, and
+    # has no SE)
+    sa_a <- pm_separated_apply(Ka, health, as.numeric(Ka %*% coef), numeric(nrow(Ka)))
+    sa_b <- pm_separated_apply(Kb, health, as.numeric(Kb %*% coef), numeric(nrow(Kb)))
+    eta_a <- sa_a$est
+    eta_b <- sa_b$est
     # (va, vb: the variances of the random part of rows a and b when they
     # differ by row: random slopes with bias_adjust, pm_cov_back())
-    at <- function(f, x, v) if (is.null(v)) f(x) else f(x, v)
-    G <- at(d1, eta_a, va) * Ka - at(d1, eta_b, vb) * Kb
-    out$response.diff <- as.numeric(at(h, eta_a, va)) - as.numeric(at(h, eta_b, vb))
+    at <- function(f, x, v) as.numeric(if (is.null(v)) f(x) else f(x, v))
+    fin <- is.finite(eta_a) & is.finite(eta_b)
+    G <- ifelse(fin, at(d1, eta_a, va), 0) * Ka - ifelse(fin, at(d1, eta_b, vb), 0) * Kb
+    out$response.diff <- pm_limit_fix(eta_a, at(h, eta_a, va)) - pm_limit_fix(eta_b, at(h, eta_b, vb))
     out$response.ses <- sqrt(rowSums((G %*% V) * G))
+    out$response.ses[bnd | sa_a$sep | sa_b$sep] <- NA
     out$response.LL <- out$response.diff - crit*out$response.ses
     out$response.UL <- out$response.diff + crit*out$response.ses
     out$response.includes0 <- out$response.LL <= 0 & out$response.UL >= 0
   }
   out$significant <- !out$includes0
-  runs <- rle(out$significant)
+  runs <- rle(out$significant %in% TRUE)       # (a point without limits is not a region of difference)
   end <- cumsum(runs$lengths)
   start <- end - runs$lengths + 1L
   sig <- data.frame(from = out$xvar[start[runs$values]], to = out$xvar[end[runs$values]],
@@ -665,6 +695,10 @@ pm_diff_plot <- function(res, covariate, levs, modelterm, level, band, contr_sca
     diff = data.frame(y = out$diff, lo = out$LL, hi = out$UL),
     data.frame(y = out[[what]], lo = out[[paste0(what, ".LL")]], hi = out[[paste0(what, ".UL")]]))
   pd$x <- out$xvar
+  pd$y[!is.finite(pd$y) | (what %in% c("ratio", "odds.ratio") & pd$y %in% 0)] <- NA   # (limits: not drawn)
+  cl <- pm_clip_band(pd, ref = if (length(ratio) && what != "response") 1 else 0,
+                     log = length(ratio) > 0 && what != "response", y = "y", lo = "lo", hi = "hi")
+  pd <- cl$pd
   pair <- paste0(levs[1], if (what %in% c("ratio", "odds.ratio")) " / " else " - ", levs[2])
   ylab <- switch(what, response = paste0("Difference (", pair, "), response scale"),
                  diff = paste0("Difference (", pair, ")", if (res$back) ", model scale" else ""),
@@ -694,7 +728,7 @@ pm_diff_plot <- function(res, covariate, levs, modelterm, level, band, contr_sca
                          colour = NA) +
     ggplot2::geom_hline(yintercept = ref, linetype = pm_style_defaults$ref_linetype, colour = style$ref,
                         linewidth = pm_style_defaults$ref_linewidth) +
-    ggplot2::geom_line(colour = style$diff_line, linewidth = style$linewidth) +
+    ggplot2::geom_line(colour = style$diff_line, linewidth = style$linewidth, na.rm = TRUE) +
     ggplot2::labs(title = paste0(pm_wrap_title(mtitle, 11), "\n"), x = covariate, y = ylab,
                   subtitle = if (length(sub)) pm_wrap_title(paste(sub, collapse = "; "), 11, rel = 1)) +
     pm_theme()
@@ -702,5 +736,5 @@ pm_diff_plot <- function(res, covariate, levs, modelterm, level, band, contr_sca
   # marks under the curve where the band leaves out the reference (on the
   # model scale for response-scale plots)
   plt <- plt + pm_sig_bars(res$significant, pd$x, style)
-  plt
+  structure(plt, pm_clipped = cl$clipped)
 }

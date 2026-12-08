@@ -13,7 +13,7 @@ test_that("betareg: means, SEs and pairs equal emmeans' on the link and response
   data("GasolineYield", package = "betareg")
   m0 <- betareg::betareg(yield ~ batch + temp, data = GasolineYield)
   m <- fb(m0)
-  r <- q(predictmeans(m, "batch", pairwise = TRUE))
+  r <- q(predictmeans(m, "batch", adj = "none"))
   e <- as.data.frame(emmeans::emmeans(m, ~ batch, mode = "link"))
   er <- as.data.frame(emmeans::emmeans(m, ~ batch, mode = "link", type = "response"))
   p <- as.data.frame(pairs(emmeans::emmeans(m, ~ batch, mode = "link"), adjust = "none"))
@@ -32,7 +32,7 @@ test_that("betareg: means, SEs and pairs equal emmeans' on the link and response
   expect_equal(ct$contrasts$df, Inf)
   expect_equal(ncol(Kmatrix(m, "batch")$K), 11)          # the mean model only: no precision parameter
   # the native adapter gives the same
-  rn <- q(predictmeans(m0, "batch", pairwise = TRUE))
+  rn <- q(predictmeans(m0, "batch", adj = "none"))
   expect_equal(rn$means[c("estimate", "std.error", "df", "response")], r$means[c("estimate", "std.error", "df", "response")],
                tolerance = 1e-10)
   expect_equal(rn$settings$source, "model")
@@ -46,8 +46,8 @@ test_that("level 3 (marginaleffects) equals level 2 (emmeans) for a linear predi
   skip_if_not_installed("betareg")
   data("GasolineYield", package = "betareg")
   m <- betareg::betareg(yield ~ batch + temp, data = GasolineYield)
-  r2 <- q(predictmeans(fb(m), "batch", pairwise = TRUE))
-  r3 <- q(predictmeans(fb(m, "marginaleffects"), "batch", pairwise = TRUE))
+  r2 <- q(predictmeans(fb(m), "batch", adj = "none"))
+  r3 <- q(predictmeans(fb(m, "marginaleffects"), "batch", adj = "none"))
   expect_equal(r3$means$estimate, r2$means$estimate, tolerance = 1e-8)
   expect_equal(r3$means$std.error, r2$means$std.error, tolerance = 1e-8)
   expect_equal(r3$pairs$std.error, r2$pairs$std.error, tolerance = 1e-8)
@@ -92,7 +92,7 @@ test_that("mmrm: means equal emmeans', with mmrm's Satterthwaite df for every me
   skip_if_not_installed("mmrm")
   fev <- mmrm::fev_data
   m <- fb(mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev))
-  r <- q(predictmeans(m, "ARMCD:AVISIT", pairwise = TRUE))
+  r <- q(predictmeans(m, "ARMCD:AVISIT", adj = "none"))
   em <- emmeans::emmeans(m, ~ ARMCD * AVISIT)
   e <- merge(r$means, as.data.frame(em), by = c("ARMCD", "AVISIT"))
   expect_equal(nrow(e), 8)

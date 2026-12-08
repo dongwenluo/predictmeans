@@ -1,17 +1,55 @@
 # predictmeans (development version)
 
+* `predictmeans()`: `adj` now also asks for the comparisons. `adj = NULL` (the new default) asks for none; a method
+  (`"none"` for unadjusted, `"tukey"`, ...) compares the pairs and shows the p-value matrices and letters, as
+  `pairwise = TRUE` did. `pairwise` is deprecated: it still works (`TRUE` is `adj = "none"`, `FALSE` hides the
+  matrices) with a message once per session. Results are unchanged; only an explicit `adj = "none"` now also shows
+  the comparisons.
+
+* The back-transformed means of Poisson fits in the 1.x `mean_table` (`Bk_Mean`, `Bk_LL`, `Bk_UL`) are no longer
+  rounded to whole numbers: they are expected counts (or rates, with an offset), so a mean of 0.33 [0.16, 0.70] was
+  shown as 0 [0, 1]. They now have 4 decimals, as the other back-transformed means; the `means` table is unchanged.
+
 * New fit-health advice for every model class (`R/fit-health.R`, `?advice`), from one check of the fit:
   `param_at_boundary` when fitted values on a log, logit or other non-identity link are at the boundary (a fitted
-  cell with a link-scale SE over 10, or a degenerate SE: quasi-separation in glm, glmer, glmmTMB, polr, Cox,
-  multinom, vglm and semireg fits; a zero-inflation part at its bound; a negative binomial size going to
-  infinity), naming the coefficients and the factor levels with few responses of one kind and saying that their
-  SEs and p-values are meaningless (it replaces the generic `large_se` there); `aliased_fixed` naming coefficients the fit dropped and the factors confounded in
-  the data; `vcov_not_usable` when the covariance has no finite SE; and for `semireg_tmb()` fits
-  `vcov_engine_nan` when glmmTMB's own SEs are NaN (variances at 0) while the covariance predictmeans uses is
-  finite. `semireg()` fits no longer say "The fit is still valid" when a smooth is reduced to a straight line, and
+  cell with a link-scale SE over 10, or a degenerate SE: complete or quasi-separation in glm, glmer, glmmTMB, polr,
+  Cox, multinom, vglm and semireg fits), naming the coefficients, the factor levels with few responses of one kind,
+  a sparse reference level and the smooths of separated levels (it replaces the generic `large_se` there); `component_at_boundary` (a row of its own) when a
+  zero-inflation part or a negative binomial size is at its bound; `loglik_na` when the fit's logLik, AIC and BIC
+  are NA; `aliased_fixed` naming coefficients the fit dropped and the factors confounded in the data;
+  `vcov_not_usable` when the covariance has no finite SE (or a negative variance); and for `semireg_tmb()` fits
+  `vcov_engine_nan` when glmmTMB's own SEs are NaN (variances at 0, parameters at the boundary) while the
+  covariance predictmeans uses is finite (reliable only for coefficients not at the boundary).
+
+* Complete separation (no maximum likelihood estimate: the Wald SEs and p-values are artefacts): the means, curve
+  points, slopes, pairs and contrasts that use the separated rows now have NA SEs, limits and p-values in
+  `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `semipred()` and semireg means, and
+  their estimates are their limits: -Inf or +Inf on the link scale, exactly 0 or 1 on the response scale (ratios 0
+  or Inf), NA where the sign is not determined (the difference of two levels with no events, the slope of such a
+  level, a point of a curve outside the level's data or, with a polynomial in x, between its data values, a level
+  that a zero-inflation part can explain); not the
+  number where the optimizer stopped. The sign comes from the cone of directions in which the fit runs (Farkas;
+  exact faces in up to 3 dimensions, a non-negative least-squares check beyond), does not depend on the units of a
+  covariate, and agrees with detectseparation's. `average = "response"` averages each cell at its limit, and the
+  response-scale difference of two curves is that of their limits (0 - 0 = 0 for two levels with no events).
+  Letters leave these rows out, plots of means and pairs draw -Inf/+Inf as open triangles at the edge (curve plots
+  leave them out; the caption says so), and the test of two curves is not given. The separated rows are found
+  from the data (the rows whose linear predictor keeps moving when the fit is iterated further: a level, an
+  interaction cell, or along a covariate; prior weights of 0 and the model's offset taken into account; random
+  effects and zero inflation do not change them), not from the size of an SE, and agree with detectseparation on
+  binomial glm fits; an effect within a separated level (A + B: B within it) keeps its test.
+  Zero-inflated overall means over separated and other cells keep their SEs (the separated cells add their boundary
+  value 0). Large but finite SEs (quasi-separation, few data, extrapolated ends) keep their Wald numbers and bands,
+  with the caution; a band much wider than the rest is clipped at the edge of the view (each panel with free y
+  scales, and in difference plots), with "Bands clipped at the edge of the view" in the caption.
+  `semipred(contr = )` gives NA rows for a separated level instead of stopping. Every other row is unchanged.
+  Clean fits are not affected. The
+  smooths of separated levels are also named for mgcv `gam(s(x, by = g))` fits. `semireg()` fits no longer say "The fit is still valid" when a smooth is reduced to a straight line, and
   glmmTMB's Hessian caution is left out only when one of these lines explains it. Plots of a result with such a
   caution (`autoplot()` of means and curves) say so in their caption. Also: separation in `MASS::polr()` (a
-  degenerate SE) and monotone likelihood in Cox models; `few_re_levels` (a random factor with fewer than 5 levels)
+  degenerate SE) and monotone likelihood in Cox models (one constant per stratum; subjects never at risk at an event
+  time do not count; a level nested in a stratum, or whose subjects all leave before the first event, is now NA,
+  not a difference of 0 with SE 0); `few_re_levels` (a random factor with fewer than 5 levels)
   now on every front end of a mixed model; `pm_joint()` and `survmeans()` results carry advice, and the advice of
   `anova()` tables is printed below the table when printed (so `options(predictmeans.advice = FALSE)` set later
   applies).

@@ -35,7 +35,8 @@
 #' pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
 #'          df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-#'          weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL, advice = TRUE)
+#'          weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL,
+#'          advice = TRUE)
 #' @param model A fitted model, as for \code{\link{predictmeans}}.
 #' @param modelterm Name (in "quotes") of the model term whose means are compared, e.g. \code{"nitro:Variety"}.
 #' @param by Optional name(s) of factor(s) of \code{modelterm}: test the differences among the means within each of

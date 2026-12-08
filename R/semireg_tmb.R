@@ -136,7 +136,7 @@
 #' d$tf <- factor(d$t)
 #' fa <- semireg_tmb(y ~ s(t, by = A, bs = "os", k = 4) + (1 | id) + ar1(tf + 0 | id),
 #'                   dispformula = ~0, data = d)
-#' predictmeans(fa, "A", covariate = c(t = 4), pairwise = TRUE)$pairs
+#' predictmeans(fa, "A", covariate = c(t = 4), adj = "none")$pairs
 #' varcomp(fa)
 #'
 #' ## Binary responses with a random intercept per child (HRW::indonRespir)

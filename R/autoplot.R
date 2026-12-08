@@ -143,7 +143,7 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
   if (interval == "comparison") {
     if (is.null(means$comparison.low)) {
       stop("There are no comparison intervals: they need the pairs (one mean, or more than 100 means without ",
-           "pairwise = TRUE, or permutation tests without limits).", call. = FALSE)
+           "adj = \"none\", or permutation tests without limits).", call. = FALSE)
     }
     means$lo <- means$comparison.low
     means$hi <- means$comparison.high
@@ -156,6 +156,9 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
   misread <- do.call(paste, c(lapply(means[vars], as.character), sep = ":")) %in% cmp$left_out
   if (any(misread) && interval == "comparison") means$lo[misread] <- means$hi[misread] <- NA_real_
   means$cells <- ifelse(aff, "observed cells", "all cells")
+  # (complete separation: a mean at its limit -Inf/+Inf, drawn at the edge as an open triangle; R/fit-health.R)
+  inf <- is.infinite(means$y)
+  means$cells[inf] <- ifelse(means$y[inf] < 0, "-Inf", "+Inf")
   obs <- pm_plot_data(object, data, vars, scale)
   # bars: intervals cut at the bars' base 0 where every bar of the panel has one sign
   cut_status <- NULL
@@ -385,7 +388,7 @@ pm_plot_means <- function(means, lay, obs, type, interval, lines, jitter, bar, f
       ggplot2::geom_line(ggplot2::aes(linetype = .data[[grp]]), position = dodge, linewidth = 0.9)
     p <- p + (if (one) ggplot2::geom_point(ggplot2::aes(shape = .data$cells), size = 2.2, colour = sty$line) else
       ggplot2::geom_point(ggplot2::aes(shape = .data$cells), size = 2.2, position = dodge)) +
-      ggplot2::scale_shape_manual(values = c("all cells" = 16, "observed cells" = 1), guide = "none")
+      ggplot2::scale_shape_manual(values = pm_shape_values, guide = "none")
     if (!one) p <- p + pm_group_scales(sty, ng)[[1]]
   }
   if (interval %in% c("ci", "comparison")) {
@@ -462,8 +465,11 @@ pm_plot_ci <- function(means, lay, obs, jitter) {
   p + ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$lo, xmax = .data$hi), width = 0.2, orientation = "y",
                              colour = sty$line, linewidth = 0.8, na.rm = TRUE) +
     ggplot2::geom_point(ggplot2::aes(shape = .data$cells), colour = sty$line, size = 2.2) +
-    ggplot2::scale_shape_manual(values = c("all cells" = 16, "observed cells" = 1), guide = "none")
+    ggplot2::scale_shape_manual(values = pm_shape_values, guide = "none")
 }
+
+## Point shapes of the means plots: all cells, observed cells (means over empty cells), estimates at -Inf/+Inf
+pm_shape_values <- c("all cells" = 16, "observed cells" = 1, "-Inf" = 6, "+Inf" = 2, "TRUE" = 16, "FALSE" = 1)
 
 ## Level plot of the adjusted pairwise p-values: the plot of PMplot()
 ## (pm_ptile_plot(), R/PMplot.R), from the pairs table. With 'atvar' the
@@ -471,7 +477,7 @@ pm_plot_ci <- function(means, lay, obs, jitter) {
 pm_pvalue_plot <- function(object, values = FALSE) {
   pairs <- object$pairs
   if (is.null(pairs) || nrow(pairs) == 0) {
-    stop("There are no pairwise comparisons to plot (one mean, or more than 100 means without pairwise = TRUE).",
+    stop("There are no pairwise comparisons to plot (one mean, or more than 100 means without 'adj').",
          call. = FALSE)
   }
   s <- object$settings
@@ -560,7 +566,7 @@ print.summary.predictmeans <- function(x, ...) {
   if (is.null(p) && is.numeric(x$sed) && all(c("Max.SED", "Min.SED", "Aveg.SED") %in% names(x$sed))) {
     # no comparisons asked for: the summaries over all pairs of means
     n <- nrow(x$table)
-    cat(n*(n - 1)/2, " pairs of means, not tabulated (pairwise = TRUE compares them).\n", sep = "")
+    cat(n*(n - 1)/2, " pairs of means, not tabulated (adj = \"none\" compares them).\n", sep = "")
     cat("SED: min ", fmt(x$sed[["Min.SED"]]), ", mean ", fmt(x$sed[["Aveg.SED"]]), ", max ", fmt(x$sed[["Max.SED"]]), "\n", sep = "")
     if (is.numeric(x$lsd) && "Aveg.LSD" %in% names(x$lsd)) {
       ddf <- attr(x$lsd, "Degree of freedom")
@@ -573,9 +579,13 @@ print.summary.predictmeans <- function(x, ...) {
   }
   if (!is.null(p) && nrow(p) > 0) {
     within <- if (!is.null(s$atvar)) paste0(" within each level of ", paste(s$atvar, collapse = " and ")) else ""
-    ne <- sum(is.na(p$std.error))                          # pairs of non-estimable means
-    cat(nrow(p), " pairwise comparisons", within, if (ne) paste0(" (", ne, " not estimable)"), ".\n", sep = "")
-    if (ne < nrow(p)) cat("SED: min ", fmt(min(p$std.error, na.rm = TRUE)), ", mean ", fmt(mean(p$std.error, na.rm = TRUE)),
+    ne <- sum(is.na(p$estimate))                           # pairs of non-estimable means
+    nb <- sum(is.na(p$std.error) & !is.na(p$estimate))     # pairs at the boundary of the parameter space: no SE
+    cat(nrow(p), " pairwise comparisons", within,
+        if (ne || nb) paste0(" (", paste(c(if (ne) paste(ne, "not estimable"),
+                                           if (nb) paste(nb, "without SE: at the boundary")), collapse = ", "), ")"),
+        ".\n", sep = "")
+    if (ne + nb < nrow(p)) cat("SED: min ", fmt(min(p$std.error, na.rm = TRUE)), ", mean ", fmt(mean(p$std.error, na.rm = TRUE)),
                           ", max ", fmt(max(p$std.error, na.rm = TRUE)), "\n", sep = "")
     # the LSDs that go with the p-values: adjusted when 'adj' has a critical value
     adj_lsd <- !is.null(p$adj.conf.high)
@@ -622,7 +632,7 @@ print.summary.predictmeans <- function(x, ...) {
 pm_pairs_plot <- function(object, scale = "auto") {
   pairs <- object$pairs
   if (is.null(pairs) || nrow(pairs) == 0) {
-    stop("There are no pairwise comparisons to plot (one mean, or more than 100 means without pairwise = TRUE).",
+    stop("There are no pairwise comparisons to plot (one mean, or more than 100 means without 'adj').",
          call. = FALSE)
   }
   s <- object$settings
@@ -642,8 +652,16 @@ pm_pairs_plot <- function(object, scale = "auto") {
   hi <- if (adj) pairs$adj.conf.high else pairs$conf.high
   f <- if (ratio) exp else identity
   d <- data.frame(est = f(pairs$estimate), lo = f(lo), hi = f(hi),
-                  sig = !is.na(pairs$p.adj) & pairs$p.adj < s$level,       # (settings$level: the significance level)
+                  sig = as.character(!is.na(pairs$p.adj) & pairs$p.adj < s$level),   # (settings$level)
                   row = paste(pairs$level1, if (ratio) "/" else "-", pairs$level2))
+  # (complete separation: a pair at its limit -Inf/+Inf, an open triangle at the edge; a ratio of 0 at the left
+  # edge of the log axis, which cannot show 0)
+  inf <- is.infinite(pairs$estimate)
+  d$sig[inf] <- ifelse(pairs$estimate[inf] < 0, "-Inf", "+Inf")
+  if (ratio && any(inf & pairs$estimate < 0)) {
+    fin <- c(d$est, d$lo, d$hi, 1)
+    d$est[inf & pairs$estimate < 0] <- min(fin[is.finite(fin) & fin > 0]) / 2
+  }
   if (!is.null(pairs$by)) d$by <- pairs$by
   d$row <- factor(d$row, levels = rev(unique(d$row)))
   what <- if (ratio) switch(rcol, hazard.ratio = "hazard ratio", time.ratio = "time ratio",
@@ -660,7 +678,7 @@ pm_pairs_plot <- function(object, scale = "auto") {
     ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$lo, xmax = .data$hi), width = 0.2, orientation = "y",
                            colour = sty$line, linewidth = 0.8, na.rm = TRUE) +
     ggplot2::geom_point(ggplot2::aes(shape = .data$sig), colour = sty$line, size = 2.2) +
-    ggplot2::scale_shape_manual(values = c("TRUE" = 16, "FALSE" = 1), guide = "none") +
+    ggplot2::scale_shape_manual(values = pm_shape_values, guide = "none") +
     (if (ratio) ggplot2::scale_x_log10()) +
     (if (!is.null(d$by)) ggplot2::facet_wrap(~ by, scales = "free_y")) +
     ggplot2::labs(x = if (ratio) paste0(what, " (log axis)") else

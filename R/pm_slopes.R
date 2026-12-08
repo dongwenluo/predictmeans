@@ -110,6 +110,11 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   se <- sqrt(rowSums((L %*% V) * L))
   dfs <- df_of(L)
   est[!est_ok] <- se[!est_ok] <- NA
+  # slopes of separated rows have no finite MLE: the estimate is its limit, no SE, limits or test (R/fit-health.R)
+  health <- pm_fit_health(model)
+  sa <- pm_separated_apply(L, health, est, se)
+  est <- sa$est
+  se <- sa$se
   crit <- stats::qt(1 - level/2, dfs)
   # the layout of predictmeans(): estimate, std.error, df, statistic, p.value, limits
   slopes <- cbind(lab, estimate = est, std.error = se, df = dfs, statistic = est/se,
@@ -126,6 +131,9 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
     pe <- drop(rL %*% mp$coef)
     pV <- rL %*% V %*% t(rL)
     pse <- sqrt(diag(pV))
+    sa <- pm_separated_apply(rL, health, pe, pse)
+    pe <- sa$est
+    pse <- sa$se
     pdf <- df_of(rL)
     if (!is.null(np)) {
       pok <- pm_estimable_rows(structure(pm_pair_matrix(n) %*% np, scale = attr(np, "scale")),
@@ -156,7 +164,7 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
                    model_class = class(model)[1], version = as.character(utils::packageVersion("predictmeans")))
   out <- structure(list(slopes = slopes, pairs = pairs, settings = settings), class = "pm_slopes",
                    covariate = covariate, at = at, adjust = adj)
-  pm_add_advice(out, tryCatch(pm_slopes_advice(out, model), error = function(e) NULL))
+  pm_add_advice(out, tryCatch(pm_slopes_advice(out, model, health), error = function(e) NULL))
 }
 
 #' @exportS3Method generics::tidy pm_slopes

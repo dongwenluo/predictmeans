@@ -6,7 +6,7 @@ test_that("inst/llms-context.md documents every column of means and pairs", {
   documented <- function(cols) cols[!vapply(cols, function(x) grepl(paste0("`", x, "`"), doc, fixed = TRUE), logical(1))]
   data(Drug, envir = environment())
   g <- glm(cbind(R, N - R) ~ Drug + log10Dose, family = binomial, data = Drug)
-  pg <- predictmeans(g, "Drug", pairwise = TRUE, plot = FALSE)
+  pg <- predictmeans(g, "Drug", adj = "none", plot = FALSE)
   d <- as.data.frame(nlme::Oats)
   d$nitro <- factor(d$nitro)
   fm <- lm(log(yield) ~ Block + nitro * Variety, data = d)

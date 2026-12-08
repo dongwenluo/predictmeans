@@ -243,7 +243,7 @@ pm_bias_quad <- function(t, Z) {
 ## Response-scale means (and SEs) of the rows 'rows' of the reference grid
 ## average, cells back-transformed first. hb, db: the (bias-adjusted)
 ## back-transformation and its derivative.
-pm_response_average <- function(rg, rows, b, V, hb, db, chunk = 20000L, bs = NULL) {
+pm_response_average <- function(rg, rows, b, V, hb, db, chunk = 20000L, bs = NULL, health = NULL) {
   W <- rg$W[rows, , drop = FALSE]
   n <- nrow(rg$grid)
   mu <- numeric(length(rows))
@@ -252,15 +252,26 @@ pm_response_average <- function(rg, rows, b, V, hb, db, chunk = 20000L, bs = NUL
     idx <- s:min(n, s + chunk - 1L)
     X <- as.matrix(rg$basis(rg$grid[idx, , drop = FALSE]))[, names(b), drop = FALSE]
     eta <- drop(X %*% b)
+    # (grid cells that use completely separated rows: their limit, R/fit-health.R; hb gives 0 or 1 there, NA where
+    # the limit has no sign, and they add no derivative: the means that use them have no SE)
+    eta <- pm_separated_apply(X, health, eta, numeric(length(eta)))$est
+    fin <- is.finite(eta)
     Wi <- W[, idx, drop = FALSE]
     if (length(bs$terms)) {                        # random slopes: each grid row its own variance
       v <- pm_bias_grid(bs, rg$grid[idx, , drop = FALSE])
-      mu <- mu + as.vector(Wi %*% hb(eta, v))
-      J <- J + as.matrix(Wi %*% (db(eta, v) * X))
+      hv <- hb(eta, v)
+      dv <- ifelse(fin, db(eta, v), 0)
     } else {
-      mu <- mu + as.vector(Wi %*% hb(eta))
-      J <- J + as.matrix(Wi %*% (db(eta) * X))
+      hv <- hb(eta)
+      dv <- ifelse(fin, db(eta), 0)
     }
+    nah <- is.na(hv)
+    if (any(nah)) {                                # (a cell with no limit: the means with weight on it are NA)
+      mu[as.vector((Wi != 0) %*% nah) > 0] <- NA
+      hv[nah] <- 0
+    }
+    mu <- mu + as.vector(Wi %*% hv)
+    J <- J + as.matrix(Wi %*% (dv * X))
   }
   list(mu = mu, se = sqrt(pmax(rowSums((J %*% as.matrix(V)) * J), 0)))
 }

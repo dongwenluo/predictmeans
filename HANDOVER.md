@@ -73,15 +73,15 @@ Work on one of the two dev branches, never both at the same time. The **active b
   Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` (inside the repo renv would otherwise activate an empty library).
 - A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
   `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
-- Last done (2026-12-07): brought level with `main` (PR #78); the **fit-health block** H0-H7
-  (`dev/review-advice-health.md`, the maintainer's Nematodirus case): `R/fit-health.R` checks every fit through
-  the adapter generics and gives the advice ids `param_at_boundary` (fitted cells with a link-scale SE over 10, or
-  a degenerate SE: quasi-separation in any non-identity-link class; zi part; NB size to infinity),
-  `aliased_fixed`, `vcov_not_usable`, `vcov_engine_nan`, and `few_re_levels` on every front end; `pm_joint()`
-  and `survmeans()` carry advice; anova advice printed at print time; captions on plots; advice engine cleaned
-  (id test both ways, thresholds in `pm_advice_limits`, one wording per fact). Rule no. 1 review (15 findings) all
-  fixed. Full suite 8,423 expectations, 0 failures; R CMD check: tests and examples OK, one WARNING from the
-  container only (no `en_US.UTF-8` locale); pkgdown index clean. Not yet in a PR.
+- Last done (2026-12-08): complete separation, found from the data (IRLS of the fixed-effect design to divergence,
+  `R/fit-health.R`), in every front end: results that use separated rows have no SE, limits or p-value and show their
+  limit (-Inf/+Inf; 0 or 1 on the response scale; NA where the sign is not determined), from the cone of directions
+  in which the fit runs (`pm_cone_make()`, `pm_separated_limit()`; unit-free, exact faces up to 3 dimensions, a
+  certified generator test beyond); signs agree with detectseparation. Also `adj` replaces `pairwise` (deprecated),
+  no rounding of Poisson means, Cox estimability by strata and rows at risk (`pm_surv_null_space()`). Five Rule no. 1
+  reviews, all findings fixed. Before it (2026-12-07): the fit-health block H0-H7 (`dev/review-advice-health.md`).
+  Full suite 0 failures; R CMD check: the container's locale WARNING and clock NOTE only; pkgdown index clean. Not
+  yet in a PR.
 - The rebuilt container needed: the Bayesian Suggests from Posit's Ubuntu binaries
   (`options(repos = c(CRAN = "https://packagemanager.posit.co/cran/__linux__/noble/latest"))`) and the system
   library `libglpk40` (apt) for rstanarm. Re-knitting the Stan articles here only changes Monte Carlo digits
@@ -289,7 +289,7 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `f728d53` (2026-12-07, cloud: review of 0095de1..0aec70e, the fit-health block and the Poisson SAS test, 15 findings, all fixed in `35eae3a`; full suite 0 failures; R CMD check OK apart from the container's locale). Before it: `0095de1` (2026-12-07: reviews of b53f510..031da1b, 7 findings; 022d861..9dd0286, 9 findings; 9743eca..53c3abf, contr between cells, 7 findings; all fixed or answered; R CMD check 0/0/0). The commits after `0095de1` change
+**Last reviewed commit (Rule no. 1):** `834c0c3` (2026-12-08, cloud: review of f7157f1..834c0c3, the fixes of review 4, 8 findings, all fixed in `10a2aaa` (units in the null space as well as the cone, a certified linear-time generator test, tolerance 1e-9, non-estimable stays NA, all right singular vectors, zero inflation through a covariate, Cox weights 0); full suite 0 failures; snapshot unchanged apart from `pois_atvar`; `check_pkgdown()` clean; R CMD check: the container's locale WARNING and clock NOTE only). Before it: `f7157f1` (2026-12-08, cloud: review of 3ec0cd2..f7157f1, separated rows found from the data, their limits, the `adj` merge and no rounding of counts, 12 findings, all fixed in `55fdcdb`, `9c760be`, `9e682e3` (unit-free cone test, response-scale limits, Cox strata and estimability, zero inflation, curve advice and plots); R CMD check then found an undefined `bnd` in `pm_srm_pairs()` (semireg means, `adj = "mvt"`), fixed after; full suite 0 failures; snapshot of 52 reference calls unchanged apart from `pois_atvar` (no rounding of Poisson means, intended); `check_pkgdown()` clean; R CMD check: the container's locale WARNING and clock NOTE only once `bnd` was fixed. The fixes themselves are reviewed with the next block). Before it: `3ec0cd2` (2026-12-07, cloud: review of f728d53..f17970a, fit health second round and the boundary NA rule for every front end, 14 findings, all fixed in `3ec0cd2`; full suite 0 failures; snapshot of 52 reference calls unchanged; R CMD check: the container's locale WARNING and clock NOTE only, the pm_joint usage-width NOTE fixed after). Before it: `f728d53` (2026-12-07, cloud: review of 0095de1..0aec70e, the fit-health block and the Poisson SAS test, 15 findings, all fixed in `35eae3a`; full suite 0 failures; R CMD check OK apart from the container's locale). Before it: `0095de1` (2026-12-07: reviews of b53f510..031da1b, 7 findings; 022d861..9dd0286, 9 findings; 9743eca..53c3abf, contr between cells, 7 findings; all fixed or answered; R CMD check 0/0/0). The commits after `0095de1` change
 nothing yet. The SAS run of `dev/sas/semireg-reference.sas` is done (both models agree; `test-semipred-sas.R`); nothing is waiting for
 review. The next review covers `git diff 0095de1..HEAD` once several new blocks have accumulated; then update this
 line.

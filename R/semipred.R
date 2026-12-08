@@ -341,7 +341,8 @@ pm_sp_setup <- function(model, modelterm, covariate, contr, covariateV, boundary
        vars_tab = vars_tab, pargs = pargs, mod_df = mod_df, boundary = boundary, contr = contr, trans = trans,
        trans_arg = trans_arg, contr_scale = contr_scale, band = band, simultaneous = band == "simultaneous",
        level = pre$level, mean_type = pre$mean_type, draw = pre$draw,
-       sr_terms = if (!is.null(modelterm) && !setequal(modelterm, covariate)) modelterm)
+       sr_terms = if (!is.null(modelterm) && !setequal(modelterm, covariate)) modelterm,
+       health = pm_fit_health(semireg))       # (once: the boundary rule of the SEs, the contrast stop, the advice)
 }
 
 ## The points of 'at': named columns (a matrix or data frame) are matched to
@@ -467,20 +468,25 @@ pm_sp_curves <- function(opt, ds, deriv, unconditional, bias_adjust, sigma) {
   df_fallback <- NULL
   # (with contr only the difference of two curves is reported: its own df
   # and critical value, pm_sp_contrast())
+  stderr <- ds$sig.epsHat*sqrt(rowSums(as.matrix(D_mx %*% ds$sm_Cov) * as.matrix(D_mx)))
+  # points that use a fitted cell at the boundary (separation): curve kept, SE and limits NA (R/fit-health.R); a
+  # simultaneous band is taken over the other points (pm_sp_sim(): rows set to 0 are left out)
+  bnd <- pm_separated_rows(D_mx, opt$health)
+  stderr[bnd] <- NA
   if (is.null(opt$contr)) {
     dfl <- pm_sp_df(opt, ds, D_mx)
     df_fallback <- dfl$fallback
     df_mx <- dfl$df
     if (!is.null(dfl$label)) df_label <- dfl$label
-    sim_m <- pm_sp_sim(opt, ds, D_mx, df_mx)
+    sim_m <- pm_sp_sim(opt, ds, if (any(bnd)) D_mx * !bnd else D_mx, df_mx)
     crit <- sim_m$crit
   } else {
     df_mx <- rep(Inf, nrow(D_mx))
     sim_m <- NULL
     crit <- stats::qnorm(1 - level/2)
   }
-  stderr <- ds$sig.epsHat*sqrt(rowSums(as.matrix(D_mx %*% ds$sm_Cov) * as.matrix(D_mx)))
   y_hat <- as.numeric(D_mx%*%ds$beta_u)
+  y_hat <- pm_separated_apply(D_mx, opt$health, y_hat, stderr)$est   # (separated points: their limit)
   eta_hat <- y_hat                                 # the model scale, for the stable tables
   # (overall means of a zero-inflated fit: TMB's joint inverse, always available)
   unc <- if (opt$mean_type == "overall") isTRUE(ds$des$unc[["requested"]]) else isTRUE(ds$des$unc[["used"]])
@@ -508,7 +514,7 @@ pm_sp_curves <- function(opt, ds, deriv, unconditional, bias_adjust, sigma) {
       # h'(eta)^2 / V(mu), which is |h'(eta)| only for canonical links.)
       stderr_mu <- abs(fam$mu.eta(y_hat))*stderr
       lim <- cbind(fam$linkinv(LL), fam$linkinv(UL))
-      y_hat <- fam$linkinv(y_hat)
+      y_hat <- pm_limit_fix(y_hat, fam$linkinv(y_hat))
       LL <- pmin(lim[, 1], lim[, 2])
       UL <- pmax(lim[, 1], lim[, 2])
       pred_df$SE <- stderr                         # the link scale (the limits are h(eta -+ crit SE))
@@ -619,7 +625,7 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
   plt_df_contr <- plt_df_lst[[grp_fct_levl[contr[1]]]] - plt_df_lst[[grp_fct_levl[contr[2]]]]
   diff_covarn <- setdiff(names(plt_df_contr), c("SE", response, "LL", "UL"))
   plt_df_contr[, diff_covarn] <- plt_df_lst[[grp_fct_levl[contr[1]]]][, diff_covarn]
-  D_mx_lst <- lapply(split(data.frame(as.matrix(ds$D_mx)), grp_fct), as.matrix)
+  D_mx_lst <- lapply(split(data.frame(as.matrix(ds$D_mx), check.names = FALSE), grp_fct), as.matrix)
   D_a <- D_mx_lst[[grp_fct_levl[contr[1]]]]
   D_b <- D_mx_lst[[grp_fct_levl[contr[2]]]]
   # a level whose curve averages over an empty cell: the two curves compared on
@@ -635,7 +641,10 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
   # (the df of the two curves themselves, for the advice on a difference judged between groups)
   curve_df <- tryCatch(pm_sp_df(opt, ds, rbind(D_a, D_b))$df, error = function(e) NULL)
   df_label <- if (!is.null(dfl$label)) dfl$label else cv$df_label
-  sim_c <- pm_sp_sim(opt, ds, D_a - D_b, df_c)
+  # (points of the difference at the boundary, R/fit-health.R: left out of the simultaneous band)
+  D_d <- D_a - D_b
+  bnd_c <- pm_separated_rows(D_d, opt$health)
+  sim_c <- pm_sp_sim(opt, ds, if (any(bnd_c)) D_d * !bnd_c else D_d, df_c)
   crit_c <- sim_c$crit
   one <- length(covariate) == 1
   # (random slopes or curves with bias_adjust: each row its own variance, pm_cov_back())
@@ -643,7 +652,8 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
   res <- pm_diff_table(if (one) plt_df_contr[[covariate]] else seq_len(nrow(D_a)), D_a, D_b, ds$beta_u,
                        ds$sig.epsHat^2*as.matrix(ds$sm_Cov), df_c, crit_c,
                        h = if (is.null(bt$v)) bt$h else bt$hv, d1 = if (is.null(bt$v)) bt$d else bt$dv, kind = bt$kind,
-                       va = v_ab[[grp_fct_levl[contr[1]]]], vb = v_ab[[grp_fct_levl[contr[2]]]])
+                       va = v_ab[[grp_fct_levl[contr[1]]]], vb = v_ab[[grp_fct_levl[contr[2]]]],
+                       health = opt$health)
   tab <- res$table
   pairs_tab <- pm_diff_pairs(tab, covariate, grp_fct_levl[contr], level, kind = res$kind, back = res$back,
                              crit_s = if (opt$simultaneous) crit_c,
@@ -661,7 +671,8 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
   sim_t <- if (opt$simultaneous) sim_c else pm_sim_crit(D_a - D_b, ds$sm_Cov, level, df = df_c, draws = TRUE)
   t_c <- tab$diff/tab$ses
   p_any <- suppressWarnings(min(pm_sim_padj(sim_t, t_c, df_c), na.rm = TRUE))
-  curve_test <- if (is.finite(p_any)) data.frame(statistic = max(abs(t_c), na.rm = TRUE), method = "max-|t| (simulated)",
+  # (no test when points of the difference are at the boundary: their SEs are NA, R/fit-health.R)
+  curve_test <- if (is.finite(p_any) && !any(is.na(tab$ses) & !is.na(tab$diff))) data.frame(statistic = max(abs(t_c), na.rm = TRUE), method = "max-|t| (simulated)",
                                                    points = sum(is.finite(t_c)), p.value = p_any)
   if (one) significant <- res$significant
   if (cv$glmm) {
@@ -766,9 +777,11 @@ pm_sp_result <- function(opt, ds, cv, tb, deriv) {
                          legacy = list(plt = FALSE, pred_df = pred_df, significant = tb$significant),
                          fun = "semipred")
   attr(out, "plot_data") <- pm_curve_plot_data(semireg, c(opt$vars_tab, opt$covariate), trans = opt$trans_arg)
-  out <- pm_add_advice(out, tryCatch(pm_semipred_advice(out, semireg, curve_df = if (is.null(opt$contr)) cv$df_mx else
-    tb$curve_df, cells = tb$contr_cells), error = function(e) NULL),
-                       pm_sm_covariate_advice(semireg, ds$des$sm_term, opt$covariate), pm_sr_fit_conv_advice(semireg))
+  # (the fit's own rows first: within a level they print in this order)
+  out <- pm_add_advice(out, pm_sr_fit_conv_advice(semireg, opt$health),
+                       tryCatch(pm_semipred_advice(out, semireg, curve_df = if (is.null(opt$contr)) cv$df_mx else
+                         tb$curve_df, cells = tb$contr_cells), error = function(e) NULL),
+                       pm_sm_covariate_advice(semireg, ds$des$sm_term, opt$covariate))
   pm_curve_add_plot(out, opt$pargs, opt$draw)
 }
 

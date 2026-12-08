@@ -55,9 +55,9 @@ test_that("300 lines: summaries in a second; pairs when asked, without letter gr
   expect_true(any(grepl("^SED: min", out)) && any(grepl("^LSD \\(5%, 299 df\\)", out)))
   # the half-LSD bars of the plot use the summary
   expect_s3_class(ggplot2::autoplot(pm, interval = "lsd"), "ggplot")
-  expect_error(ggplot2::autoplot(pm, type = "pvalue"), "pairwise = TRUE")
+  expect_error(ggplot2::autoplot(pm, type = "pvalue"), "without 'adj'")
   d2 <- droplevels(d[d$Line %in% levels(d$Line)[1:120], ])
-  expect_message(pp <- predictmeans(lm(y ~ Line + Rep, d2), "Line", pairwise = TRUE),
+  expect_message(pp <- predictmeans(lm(y ~ Line + Rep, d2), "Line", adj = "none"),
                  "No letter groups for 120 means")
   expect_equal(nrow(pp$pairs), 120*119/2)
   expect_true(all(is.na(pp$mean_table$Table$LetterGrp)))

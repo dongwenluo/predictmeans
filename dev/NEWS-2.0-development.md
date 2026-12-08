@@ -4557,3 +4557,182 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   R-devel (NaN with R 4.6.2): the optimizer stops at another point. The test bundled `vcov_engine_nan` with
   `param_at_boundary`; it now requires the quasi-separation finding everywhere and checks `vcov_engine_nan` against
   the engine's own SEs (present if NaN, absent if finite).
+* 2026-12-07 (fit-health advice, second round; the maintainer's semireg_tmb Nematodirus output with `nbinom2`,
+  `ziformula = ~1`, all engine SEs NaN, logLik NA, Ewe_Resistant 0 non-zero of 72): the boundary row is split.
+  `param_at_boundary` covers the conditional model only and says "complete separation" when a listed level has 0
+  responses of one kind (else quasi-separation), names the smooths of separated levels (`separated_smooths`, matched
+  on the block name), and adds one sentence when a factor's reference level is itself sparse (why
+  GroupLamb_Resistant 3.31 with a moderate SE is not flagged: it is a difference from Ewe_Susceptible, 3 of 68). New
+  `component_at_boundary` (zi part or NB size; caution when the fit failed: engine SEs NaN, logLik NA or an unusable
+  covariance; else a note) with "once the separation above is resolved" and "compare the AIC of the refits (this fit
+  has none)" as they apply; new `loglik_na` (logLik from the class's own method only; quasi families and classes
+  without logLik excluded); `vcov_engine_nan` names the boundary as a cause and says the finite covariance is reliable
+  only for coefficients not named. `vcov_bad` also counts negative variances (simulated seed 1: CovMat with negative
+  diagonal, SEs NaN; was silent), and their SE is reported as NaN, not 0. `semipred(contr = )` stops for a level (or a
+  cell containing it) with complete separation; the fit's rows come first in semipred's advice. Simulated
+  reproduction (`nem_data(3, 72, -1.5)`, Ewe_R set to 0): logLik NA, pdHess FALSE, zi -16.6, SE 9.7e6; rows in the
+  order separation, component, logLik, Hessian, smooth. Tests: constructed findings for wording, order and levels
+  (no optimizer dependence), the real fit for the robust parts.
+* 2026-12-07 (fit health made general; the maintainer asked whether the advice work was semireg-only): the findings
+  were already class-neutral; the consequence was not (only `semipred(contr = )` refused a separated level). One rule,
+  `pm_boundary_na(se_link, h)` (`R/fit-health.R`): a row whose link-scale SE exceeds `boundary_se_eta` (10), when the
+  fit has a conditional boundary finding, gets NA SE, limits and test; estimate kept (the maintainer's choice: NA
+  stats, keep the rest). Used by `pm_estimate_means()` (also zi overall means, log scale), `pm_compare_sed()` (pairs;
+  permutation p-values and families follow), `contrastmeans()`, `covariatemeans()` curves and `pm_diff_table()`
+  (covariatemeans and semipred differences; the F / max-|t| test of the curves is left out when a point is NA),
+  semipred curves (deriv = 0 only: the limit is on the link scale, not for slopes) and semireg means and pairs
+  (letters skip them). Not applied to class probabilities of ordinal and multinomial fits (`pm_cat_est()` has its
+  own separation rule, logit SE over 5, with its advice). Fit health is computed once per call (`opt$health` in
+  predictmeans and semipred; passed to the advice). Advice rows of the fit come first within a level
+  (`pm_health_ids`, `pm_add_advice()`). `separated_smooths` also for mgcv gam (`by` and `by.level`). The
+  `param_at_boundary` text says which results are NA and that other tests (anova, pm_joint, slopes, survival
+  curves) are not reliable. Checks: snapshot of 52 reference calls identical (`all.equal(tolerance = 0)`); outside
+  reference `detectseparation::detect_infinite_estimates()` 0.4.0 names the same infinite coefficients as
+  `param_at_boundary` on three binomial glm cases, none on a clean fit (`dev/sim-advice-health.R`, case 8; it does
+  not cover Poisson); other rows equal glm's own Wald values to 1e-6 (`test-fit-health.R`).
+* 2026-12-07 (Rule 1 review of f728d53..f17970a, 14 findings, all fixed): (1) the boundary rule only on links whose
+  scale does not depend on the units (`pm_health_scale_free()`: log, logit, probit, cloglog, cauchit, loglog and
+  polr/VGAM names); survreg's link from its distribution (`survreg.distributions[[dist]]$trans`: gaussian,
+  logistic, t, extreme are identity), so a Gamma fit in kg or a gaussian survreg no longer loses its SEs; (2, 3, 5)
+  `pm_boundary_na(se, h, L, scale)` judges the rows `L` on the model's own covariance (`h$V_cond`), so a user's
+  `vcov` cannot hide a separated level, NAs rows that load on a coefficient with a degenerate SE, and scales by a
+  contrast's positive weights (25 (a - b) as a - b); class-probability fits (polr, clm, multinom, vglm) keep their
+  SEs and the advice says so instead of promising NA; (4) atvar LSDs leave out pairs without SED; (6) the SED summary
+  without a pairs table skips boundary means (same SEDs as with the table); (7) semipred's separation stop matches
+  each factor with its own level; (8) the curves print says "No limits at k of n points" and no longer "the limits
+  include 0" for them; (9) summary() counts "not estimable" (estimate NA) and "without SE: at the boundary"
+  separately; (10) Scheffe in contrastmeans with the rank of the tested contrasts; (11) glmmPQL has no likelihood by
+  design: no `loglik_na`, and "refit after the changes above" only after other rows; (12) the reference-level
+  sentence only with treatment coding (contr.treatment's first level, contr.SAS's last); (13) simultaneous bands of
+  semipred curves and differences over the points that have limits (rows at the boundary set to 0 for
+  `pm_sim_crit()`), covariatemeans' Scheffe rank and F test over the rows kept (no test when any is at the boundary);
+  (14) the quasi-separation semireg_tmb test checks `param_at_boundary` against the fit's own finding. Tests for each
+  in `test-fit-health.R`.
+
+* 2026-12-07 (the maintainer's critique: NA only for complete separation): the SE rule `pm_boundary_na()` (link-scale
+  SE > 10 => NA) also hid real uncertainty (quasi-separation, extrapolated curve ends), left gaps in bands and
+  depended on the cut and the optimizer. Replaced by a data rule: `pm_health_sep_dir()` (`R/fit-health.R`) keeps, for
+  each level with no responses of one kind, the null space of X without that level's rows (SVD of the distinct rows);
+  `pm_separated_rows(L, h)` marks the rows with |L D| > 1e-8 max(1, |L|). Used by `pm_estimate_means()`,
+  `pm_compare_sed()`, `contrastmeans()`, covariatemeans curves, contr and `pm_diff_table()`, semireg means and pairs,
+  semipred curves and contrasts, zi overall means (D mapped to mean space). `h$V_cond`, the contrast scale and the
+  degenerate-SE branch removed. `semipred(contr = )` no longer stops (NA rows). Curve plots: ribbons with
+  `na.rm = TRUE`; a band wider than three times the range of curves and data is clipped (`coord_cartesian()`), and
+  the caption says so; the plot caption names complete separation ("no limits where no maximum likelihood estimate
+  exists") or quasi ("wide limits, Wald p-values unreliable"). Advice: complete separation -> NA rows; quasi -> Wald
+  kept, Hauck-Donner, likelihood-ratio test of refits. Tests (`test-fit-health.R`): unit tests of
+  `pm_separated_rows()` (mean, mean averaged over the level, pair, 25 (a - b), B within c in A + B and A * B);
+  quasi-separation SEs = glm's to 1e-6; an extrapolated logistic curve keeps its band; plots without warnings and
+  with clipping; semipred contr NA rows. Snapshot of 52 reference calls unchanged.
+* 2026-12-07 (maintainer's question: keep the means of count responses as counts? Answer, accepted: no): the 1.x
+  rule in `pm_back_transform()` that rounded the back-transformed means and limits of Poisson glm/glmer/glmmTMB fits
+  to whole numbers (and `opt$count`) is removed. A mean count is an expected value, not a count (0.33 [0.16, 0.70]
+  showed as 0 [0, 1]); with an offset it is a rate; pairs and ratios are never whole numbers; and counts cannot be
+  told reliably from scores or integer measurements. No other front end rounded. `test-predictmeans-bugs.R`: the
+  legacy `Bk_Mean` equals `means$response` rounded to 4 decimals.
+* 2026-12-07 (maintainer: merge `pairwise` into `adj`): `predictmeans(adj = NULL)` is the default (no comparisons
+  asked for); any method asks for them and shows them (`pm_setup()`, `R/predictmeans-stages.R`: `adj_given`).
+  `pairwise` moved to the end of the formals, deprecated (`pm_note_pairwise_deprecated()`, `R/checks.R`, once per
+  session): TRUE = adj "none" when no adj, FALSE hides the matrices; a logical 4th positional argument (1.x
+  `pairwise`) is read as `pairwise`. Checked: `adj = "none"`, `pairwise = TRUE` and positional TRUE give identical
+  pairs and matrices; snapshot of 52 reference calls identical except the Poisson rounding change. Tests, vignettes
+  (`.Rmd.orig` and their generated `.Rmd`: code lines only, same results), examples, messages and
+  `inst/llms-context.md` moved to `adj`; `test-pairwise.R` covers the deprecated forms.
+* 2026-12-07 (Rule 1 review of 3ec0cd2..d9ac8bc, 9 findings, all fixed): separated rows S found from the data by
+  `pm_health_sep_rows()` (`R/fit-health.R`): fixed-step IRLS (`.lm.fit`) of the fixed-effect design on its distinct
+  rows (random projection key), binomial logit or Poisson log (offset log(rows) over equal rows), gam with its penalty
+  (`pm_health_gam_penalty()`), from the fit's coefficients, 6 + 3 steps; S = rows that keep moving (> 1e-6) or reach
+  |eta| = 500; prior weights 0 left out; cox: the rows of levels with no events; failure: NULL (quasi wording).
+  `pm_health_sep_dir(cond, S)`: null(X without S) by the SVD of the R of a QR; `pm_health_sep_label()`: levels, cells,
+  "k of n rows, along a covariate within <factor> <levels>", "every row". Advice names the label; `separated` keeps
+  the k = 0 levels whose rows are all in S (smooth names). zi overall means: NA only when all weight is on separated
+  cells (`pm_zi_overall_est()`; `pm_zi_overall()`/`pm_ziplss_overall()` return Xc, W). `pm_slopes()` applies
+  `pm_separated_rows()` to slopes and pairs and passes its health to the advice. Plot caption: "complete separation"
+  when the result has rows with NA (not NaN) SE and an estimate, else "fitted values at the boundary in this fit".
+  Clipping: `pm_clip_band()` (margin = max(plot-wide range of estimates and data, median band width); per panel with
+  free y scales; log axis for ratios), also in `pm_diff_plot()`; `pm_clip_caption()`. Reference:
+  `dev/separation-reference.R`, `tests/testthat/ref-separation*.csv` (detectseparation 0.4.0, analytic Poisson).
+  Tests (`test-fit-health.R`): the reference cases, weights 0, zi overall = refit without the level (2%), pm_slopes,
+  free-y clipping. The NB `Group * x` test case is complete separation along x (relabelled).
+* 2026-12-07 (Rule 1 review of d9ac8bc..e2ed091, 11 findings, all fixed): `pm_health_sep_rows()` started at the fit's
+  coefficients and ran a fixed 6 + 3 steps, so GLMM, zero-inflated, offset and factor-response fits could flag
+  "every row". Now `pm_health_sep_irls()`: IRLS of the fixed-effect design on its distinct rows with step-halving on
+  the (penalised) deviance, from the fit's fixed coefficients (NA as 0), to a relative deviance change < 1e-8 (at
+  most 50 steps), then one more Newton step: S = rows that move > 1e-3 or reach |eta| = 500. The model's offset
+  (`pm_health_offset()`: glmmTMB `obj$env$data$offset`, merMod `resp$offset`, `fit$offset`, `model.offset()`; Poisson
+  rows summed with offset log(sum(exp(offset))), binomial rows keyed with the offset); factor responses as glm
+  (`pm_health_binary()`, also in `pm_health_sparse()`); gam penalty with `full.sp` (linked `id`); a check that fails
+  or does not converge, and Cox fits: the rows of levels with no responses of one kind (`pm_health_sep_levels()`).
+  Cox: null space of [1, X] (a reference level with no events). Distinct rows by `pm_row_key()` (weights
+  sqrt(prime), deterministic; also `pm_health_sep_dir()` and `pm_health_boundary_block()`): no random draws. Labels:
+  cells of two factors before more; "every row" says "split by the covariates" only when there are covariates.
+  Timing (n = 3e5, p = 61, binomial): `pm_health_sep_rows()` 18.9 s -> 7.9 s, `pm_fit_health()` 25.6 s -> 14 s.
+  `adj`: `pm_adj_args()` (`R/checks.R`) used by `pm_setup()` and the semireg path (deprecation message there too);
+  `adj = NA` -> "'adj' must be one of"; a character `conf_level` (1.x `adj` in 6th place) says `adj` is now the 4th
+  argument; `pairwise = FALSE` with `adj` gets its own wording. Tests: glmer Poisson/binomial and glmmTMB with large
+  random effects, ZIP with 95% extra zeros, offsets (term and argument), factor response, gam `id = 1`, Cox
+  reference level, the random-number state; zi overall means = refit of `y ~ A + B` without the level (1e-5); the
+  `skip_if()` on a missed separation removed. Reviewer's cases (e1-e16) all right; snapshot unchanged.
+* 2026-12-07 (maintainer: separated rows show their limit): the estimate of a row that uses separated rows is its
+  limit, not where the optimizer stopped. `pm_health_sep_sign()` (t = -1 for rows with no events or zero counts or a
+  Cox level without events, +1 for only events), `pm_health_sep_cone()` (N = null(X_notS; gam penalty), constraint
+  rows t_i x_i'N; Cox with an intercept column), `pm_separated_limit()`: +Inf when L N is a non-negative combination
+  of the constraint rows (Farkas: then L r > 0 in the interior of the cone, where every separated row runs to its
+  limit), -Inf when -L N is, NA otherwise; checked by `pm_nnls_resid()` (Lawson-Hanson active set, exact). An
+  enumeration of the cone's rays was tried first and dropped: covariate separation gave too many subsets.
+  `pm_separated_apply()` (NA SE, limit estimate) replaces the NA-only lines in every front end; semireg means keep
+  the finite estimates for their pairs (`g$est_lim`). Response scale exact: `pm_limit_fix()` (family linkinv stops
+  at eps; bias-adjusted values take the unadjusted limit) in `R/tidy.R`, `pm_back_transform()`, `pm_cov_back()` and
+  `semipred()`. zi overall means: a mean wholly on separated cells is 0 (cone -I). Plots: shapes -Inf/+Inf (6/2,
+  `pm_shape_values`), a ratio of 0 at the left edge of the log axis; caption names the limits. Curves print counts
+  points at -Inf/+Inf and without an estimate, and says "include 0" only when some point has limits. Reference: the
+  signs of detectseparation 0.4.0 (`dev/separation-reference.R`, column `sign` of `ref-separation.csv`) agree
+  wherever the limit is determined. Tests: means, pairs, two separated levels, B over A, slope, Poisson ratios, Cox
+  reference level, zi overall, plots.
+
+* Rule no. 1 review of 3ec0cd2..f7157f1 (2026-12-08; 12 findings). (1) The NNLS test in raw coordinates gave a sign
+  outside a level's data when the covariate was in large units (x * 1e6: -Inf where x gives NA): the cone is now
+  whitened by the SVD of its constraint rows (`pm_cone_make()`; a change of units is a linear map, under which
+  membership and now the test are unchanged), with exact faces when it is pointed and spans at most 3 dimensions
+  (`pm_cone_faces()`: edge rays in 2, `grDevices::chull()` of a cross-section in 3) and a batched Lawson-Hanson test
+  otherwise (`pm_cone_member()`, `pm_nnls()`: each answer screens the remaining rows by its active set or its
+  separating face). (5) covariatemeans at n = 2e4 with a separated level: 19 s (base 19 s; was 27 s); with
+  `A * poly(x, 3)` (4 dimensions, fallback) 5.6 s against 4.9 s at n = 4000. Health is computed once per call (the
+  claim of two calls with `contr` did not hold: the contr path returns first). (8) `pm_nnls()` recomputes the
+  least-squares solution after shrinking the active set and sets aside a column whose first coefficient is not
+  positive (no stale vector, no cycling). (2) `average = "response"` averages each cell at its limit (0 or 1, NA
+  without a sign; `pm_response_average(health =)`), no SE for the means that use separated rows. (3) The response
+  difference of two curves (`pm_diff_table()`) is that of the curves' limits (0 - 0 = 0 for two levels with no
+  events; NA where a curve has no sign), no SE. (4) semireg means at -Inf: response 0, not NA. (6) covariatemeans
+  advice counts only non-estimable points as `nonestimable_means` (`attr(x, "sep_na")`). (7) Curve and difference
+  plots leave -Inf/+Inf out (`na.rm`), the caption says "not drawn" (`pm_advice_plot_caption(marks = FALSE)`). (9)
+  Cox: one constant per stratum and rows never at risk at an event time do not constrain (`pm_health_cox_parts()`);
+  the estimability of Cox fits uses the rows at risk with the stratum constants (`pm_surv_null_space()`), so a level
+  nested in a stratum or one whose subjects all leave before the first event is NA, not pairs of 0 with SE 0 (was in
+  1.x and 2.0 so far). (10) glmmTMB with a zero-inflation design that can reach p0 = 1 on the separated rows alone
+  (`ziformula = ~A`): no cone, NA limits (`pm_health_zi_free()`). (11) The advice line is shorter (no "few
+  responses" for the levels it names). (12) Tests for each (`test-fit-health.R`, review 4 blocks). Exactness note:
+  with a polynomial in x (k >= 3) a point between two data values of a separated level is not in the cone (points
+  of the moment curve are extreme rays), so its limit is NA; only at the data values it is -Inf. R CMD check then found `bnd`
+  undefined in `pm_srm_pairs()` (semireg means with `adj = "mvt"` stopped; from f7157f1, missed by the review): now
+  the separated pairs of `pm_separated_apply()`; test added.
+
+* Rule no. 1 review of f7157f1..834c0c3 (2026-12-08; 8 findings). (1) The units claim did not hold: the rank cut of
+  `pm_null_rows()` and of `pm_cone_make()` was relative to the largest column, so x * 1e6 gave a false separation
+  direction (levels a and b NA) and x * 1e9 a sign outside c's data. Both now scale columns to unit length first (as
+  `pm_null_space()`); scales 1, 1e6 and 1e9 give the same table (test). (2) The generator test (4+ dimensions) was
+  quadratic and slower than f7157f1 (126 s at n = 2e4): now a row equal to a generator is inside by lookup, the
+  others by `pm_cone_test()` (NNLS on the most aligned generators, columns added while the optimality condition over
+  all generators fails, so "outside" is certified by its face), screened by the last 20 faces, and -F only where F is
+  not inside a pointed cone: 7.4 s at n = 2e4 (base without limits 3.2 s), 3.3 s at n = 4000 (2.2 s). The old
+  single NNLS over 6666 near-parallel generators stalled and called 662 certified-inside points outside. (6) Tolerance
+  1e-9 (was 1e-7): with `poly(x, 3)` the curve of a separated level is -Inf exactly at its data values (1333 of 1333
+  at n = 4000) and NA between them (points of the moment curve are extreme rays; test against it). (3)
+  `pm_separated_apply()` no longer overwrites a non-estimable NA with a limit (Cox: a level unidentified with another
+  level without events gave -Inf). (4) `svd(A, nv = ncol(A))`: with fewer constraint rows than directions the free
+  directions were dropped (+Inf instead of NA; unit test). (5) Separated rows on which the fitted zero-inflation
+  probability is 1 (`ziformula = ~x`) have sign 0 (`pm_health_zi_one()`), so c is NA, and the zero-inflation
+  advice says the part explains their zeros. (7) Cox rows with weight 0 are not at risk (`pm_health_keep()`;
+  coxph itself refuses weights of 0, so this guards other fits only). (8) Tests: units for all levels and 1e9, the
+  number of determined limits in the detectseparation reference (9 of 12), free directions, the moment curve, Cox
+  non-estimable with separation, zi through a covariate.

@@ -63,7 +63,7 @@ test_that("settings$vcov_adjust says whether the Kenward-Roger covariance was us
 
 test_that("the legacy p-value matrix uses each pair's df (gls with Kenward-Roger)", {
   m <- inf_models()$gls$m
-  pm <- predictmeans(m, "Group:Time", df_method = "Kenward-Roger", pairwise = TRUE, plot = FALSE)
+  pm <- predictmeans(m, "Group:Time", df_method = "Kenward-Roger", adj = "none", plot = FALSE)
   P <- pm$`Pairwise p-value`
   expect_gt(length(unique(round(pm$pairs$df, 6))), 1)
   expect_equal(unname(t(P)[upper.tri(P)]), round(pm$pairs$p.value, 4), tolerance = 1e-4)   # p-values below the diagonal
@@ -100,7 +100,7 @@ test_that("covariatemeans() follows the same defaults: Kenward-Roger df per poin
 test_that("glm with a known dispersion: z tests; df_method = \"residual\" keeps the t tests of 1.x", {
   data(Drug, envir = environment())
   g <- glm(cbind(R, N - R) ~ Drug + log10Dose, family = binomial, data = Drug)
-  p <- predictmeans(g, "Drug", pairwise = TRUE, plot = FALSE)
+  p <- predictmeans(g, "Drug", adj = "none", plot = FALSE)
   expect_identical(p$settings$df_method, "asymptotic (z)")
   expect_true(all(is.infinite(p$pairs$df)))
   expect_equal(p$pairs$p.value, 2 * pnorm(-abs(p$pairs$estimate / p$pairs$std.error)), tolerance = 1e-10)

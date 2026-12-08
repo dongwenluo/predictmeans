@@ -38,7 +38,7 @@ pm_zi_overall <- function(model, rg, rows) {
   W <- as.matrix(rg$W[rows, , drop = FALSE])
   m <- as.vector(W %*% ((1 - p0) * mu))
   J <- cbind(W %*% (((1 - p0) * mu) * X), W %*% ((-mu * p0 * (1 - p0)) * Xz))
-  list(m = m, J = J, V = V)
+  list(m = m, J = J, V = V, Xc = X, W = W)
 }
 
 ## Replaces the estimates of pm_estimate() by those of the log overall means:
@@ -70,10 +70,26 @@ pm_zi_overall_est <- function(opt, est) {
   inf$df <- function(L, terms) df0(as.matrix(L) %*% K0, terms)
   inf$mp <- mp
   fct <- est$ctr.matrix$fctnames[rows, , drop = FALSE]
-  e <- pm_estimate_means(Kn, fct, est$mdf, opt$vars, mp, opt$ndecimal)
+  # (complete separation, R/fit-health.R: a cell of the grid whose conditional mean runs to the boundary adds its
+  # boundary value 0 to these response-scale averages, with no uncertainty in the limit (its weight times mu, and
+  # mu's derivative, go to 0); so a mean has no finite MLE only when all its weight is on such cells. Those means
+  # become the directions in the space of the means.)
+  h <- opt$health
+  if (!is.null(h$sep_dir)) {
+    sc <- pm_separated_rows(o$Xc, h)
+    allsep <- as.vector((o$W != 0) %*% !sc) == 0
+    h$sep_dir <- if (any(allsep)) {
+      D <- diag(length(nm))[, allsep, drop = FALSE]
+      dimnames(D) <- list(nm, rep("separation", sum(allsep)))
+      D
+    }
+    # (such a mean is exactly 0: on the log scale it runs to -Inf; R/fit-health.R)
+    h$sep_cone <- if (!is.null(h$sep_dir)) pm_cone_make(h$sep_dir, -diag(ncol(h$sep_dir)))
+  }
+  e <- pm_estimate_means(Kn, fct, est$mdf, opt$vars, mp, opt$ndecimal, h)
   est$ctr.matrix$K <- Kn
   est$ctr.matrix$fctnames <- fct
-  utils::modifyList(est, list(ctr.matrix = est$ctr.matrix, KK = Kn, inf = inf, mp = mp, vcovm = C, K = e$K,
+  utils::modifyList(est, list(ctr.matrix = est$ctr.matrix, KK = Kn, inf = inf, mp = mp, vcovm = C, K = e$K, health_rows = h,
                               label = e$label, pm = e$pm, ses = e$ses, ndf = e$ndf, mt = e$mt, bkmt = e$mt,
                               mean.table = e$mean.table, se.table = e$se.table))
 }
@@ -191,7 +207,7 @@ pm_ziplss_overall <- function(model, rg, rows, V, exclude = NULL) {
   J <- matrix(0, nrow(W), length(b))
   J[, lpi[[1]]] <- W %*% ((p*dmu) * X1)
   J[, lpi[[2]]] <- W %*% ((mu*dp) * X2)
-  list(m = as.vector(W %*% (p*mu)), J = J, V = V)
+  list(m = as.vector(W %*% (p*mu)), J = J, V = V, Xc = X1, W = W)
 }
 
 ## Is this an mgcv ziplss fit (overall means by pm_ziplss_overall())?

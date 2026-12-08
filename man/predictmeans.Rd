@@ -4,7 +4,7 @@
 \alias{predictmeans}
 \title{Predicted Means of a Linear Model}
 \usage{
-predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
+predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
   conf_level=0.95, covariate=NULL, meandecr=NULL, letter_ci=FALSE, trans = I,
   permlist=NULL,
   ncore=1, cov_reduce=mean, exclude=NULL, vcov_adjust=TRUE,
@@ -13,7 +13,8 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
     "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
   vcov=NULL,
   equivalence=NULL, bias_adjust=FALSE, sigma=NULL, average=c("link", "response"),
-  mean_type=c("conditional", "overall", "prob", "mean_class", "prob_diff", "link"), ...)
+  mean_type=c("conditional", "overall", "prob", "mean_class", "prob_diff", "link"),
+  pairwise=NULL, ...)
 }
 \arguments{
 \item{model}{Model object returned by \code{aov}, \code{lm}, \code{glm}, \code{MASS::polr}, \code{ordinal::clm}, \code{ordinal::clmm}, \code{VGAM::vglm} (ordinal and multinomial families), \code{nnet::multinom}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
@@ -48,23 +49,19 @@ those without data. Covariates are set with \code{covariate}.}
 \item{data}{The data used to fit the model; needed in some cases, e.g. when a variable is transformed in the
 model formula.}
 
-\item{pairwise}{What is printed: \code{TRUE} shows the pairwise p-value matrices (t values above the diagonal)
-and the letter groups; \code{FALSE} hides them; \code{NULL} (the default) shows them when comparisons are asked
-for (\code{adj}, \code{atvar}, \code{permlist} or \code{letter_ci}), as before 2.0. It does not change what is
-computed: the \code{pairs} table (every difference, SE, df, p-value, adjusted p-value and limits) is made
-whenever comparisons are asked for, also with \code{pairwise = FALSE}, and otherwise for up to 100 means. With
-more means (e.g. several hundred lines of a breeding trial) and no comparison asked for, the means, their SEs
-and the SED and LSD summaries (maximum, minimum, average) are computed from the covariance of the means, without
-a row per pair (300 means: about a second), and \code{pairs} is \code{NULL}; \code{pairwise = TRUE} or \code{adj}
-compares all the pairs. No letter groups are made for more than 100 means.
-\code{options(predictmeans.max_means = )} changes the limit of 100. (Before 2.0 the default was \code{FALSE}, and
-\code{adj} or \code{atvar} turned it on.)}
-
 \item{atvar}{Factor(s) of \code{modelterm} within whose levels the pairs are compared (one or two names, or
 \code{"A:B"}); each level is a family for \code{adj}, and the LSDs are those of the pairs within it.}
 
-\item{adj}{Name (in "quote") for indicating a method for adjusting p-values of pairwise comparisons. 
-The choices are "none", "tukey", "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe"
+\item{adj}{Pairwise comparisons and the method for adjusting their p-values. \code{NULL} (the default): no
+comparisons asked for; a method compares the pairs and shows the p-value matrices (t values above the diagonal)
+and the letter groups (\code{atvar}, \code{permlist} and \code{letter_ci} also ask for comparisons, unadjusted
+unless \code{adj} is given). The \code{pairs} table (every difference, SE, df, p-value, adjusted p-value and
+limits) is made whenever comparisons are asked for, and otherwise for up to 100 means. With more means (e.g.
+several hundred lines of a breeding trial) and no comparison asked for, the means, their SEs and the SED and LSD
+summaries (maximum, minimum, average) are computed from the covariance of the means, without a row per pair
+(300 means: about a second), and \code{pairs} is \code{NULL}. No letter groups are made for more than 100 means;
+\code{options(predictmeans.max_means = )} changes the limit of 100.
+The methods are "none", "tukey", "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe"
 and "mvt". "sidak", "scheffe" (rank of the family: number of means - 1) and "mvt" (single-step multivariate t, the exact
 counterpart of SAS \code{ADJUST=SIMULATE}; needs package \pkg{mvtnorm}) are as in \pkg{emmeans}. Adjusted
 p-values use each pair's own df (as SAS \code{ADJDFE=ROW}; SAS's default \code{ADJDFE=SOURCE} uses the df of the
@@ -74,7 +71,7 @@ permutation version of Tukey's test: each pair's |t| is compared with the larges
 permuted data set), and "westfall" the step-down max-|t| of Westfall and Young (1993), which is uniformly more
 powerful; both use the correlation between the comparisons. "westfall" needs \code{permlist}; "scheffe" is not
 available with it. 
-The default method is "none"; letter case does not matter ("Tukey" works). Confidence limits that agree with
+Letter case does not matter ("Tukey" works). Confidence limits that agree with
 the adjusted p-values are in the columns \code{adj.conf.low} and \code{adj.conf.high} of \code{pairs}.
 The printed LSDs go with the p-values: the SED times the critical value of the method, for the same family
 of pairs (all pairs, or the pairs within a level of \code{atvar}): \emph{t} for "none", the studentized range
@@ -323,6 +320,10 @@ stay on the link scale.}
   are averaged over the other factors of the model on the probability scale (as emmeans), SEs by the delta
   method, z tests. Other functions (\code{contrastmeans()}, \code{covariatemeans()}, \code{Kmatrix()}, ...)
   stop for these fits.}
+
+\item{pairwise}{Deprecated (2026-12-07): \code{adj} asks for the comparisons. \code{TRUE} is \code{adj = "none"}
+when no \code{adj} is given; \code{FALSE} hides the p-value matrices and letters of comparisons asked for by
+\code{atvar} or \code{permlist}. Gives a message once per session.}
 }
 \value{
 \item{Predicted Means}{A table of predicted means.}
@@ -351,7 +352,7 @@ stay on the link scale.}
  (letters, when pairwise comparisons are made), \code{n} (number of observations) and \code{estimable}. Values are
  not rounded. Also returned by \code{tidy()} and \code{as.data.frame()}.}
  \item{pairs}{A data frame with one row per pairwise comparison (\code{NULL} with one mean, or with more than
- 100 means when no comparison was asked for; see \code{pairwise}): \code{level1}, \code{level2}, \code{by} (the
+ 100 means when no comparison was asked for; see \code{adj}): \code{level1}, \code{level2}, \code{by} (the
  level of \code{atvar}, when given; \code{NA} for pairs across levels), \code{estimate} (mean of \code{level1}
  minus mean of \code{level2}), \code{std.error}, \code{df}, \code{statistic} (t), \code{p.value}, \code{p.adj}
  (adjusted by \code{adj}, within each level of \code{atvar} when given), \code{p.equiv} (with

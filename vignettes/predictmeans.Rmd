@@ -160,7 +160,7 @@ mean log dose:
 ```{r}
 data(Drug)
 fm_glm <- glm(cbind(R, N - R) ~ Drug + log10Dose, family = binomial, data = Drug)
-predictmeans(fm_glm, "Drug", pairwise = TRUE)$means
+predictmeans(fm_glm, "Drug", adj = "none")$means
 ```
 
 For a glm the means are also given on the response scale (here probabilities); see

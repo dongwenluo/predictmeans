@@ -12,6 +12,12 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   adj <- pm_match_adj(adj)
   g <- pm_srm_design(semireg, modelterm, covariate, unconditional, cov_reduce)
   d <- pm_srm_df(semireg, g, modelterm, vcov_adjust)
+  # (fit health once: means and pairs of a completely separated level get NA SEs, R/fit-health.R)
+  h <- pm_fit_health(semireg)
+  # (the means' limits are kept apart: the pairs are computed from the finite estimates)
+  sa <- pm_separated_apply(g$D, h, g$est, g$se)
+  g$se <- sa$se
+  g$est_lim <- sa$est
   fam <- tryCatch(stats::family(g$des$semer), error = function(e) NULL)
   # the back-transformation: one rule with covariatemeans() and semipred()
   # (pm_cov_back(): 'trans', else the inverse link, else the inverse of a
@@ -23,7 +29,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   means <- pm_srm_means(g, d, bt, level)
   pairs <- NULL
   if (g$n > 1) {
-    pt <- pm_srm_pairs(g, d, fam, level, adj, atvar)
+    pt <- pm_srm_pairs(g, d, fam, level, adj, atvar, h)
     pairs <- pt$pairs
     if (!is.null(pt$group)) means$group <- pt$group
   }
@@ -42,7 +48,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   rows <- pm_advice_common(semireg$semer, c(means$df, if (is.data.frame(pairs)) pairs$df), 0, adj, "pairs",
                            settings$df_cases, singular = FALSE, health = FALSE)
   rows$bias_ratio <- pm_advice_bias_ratio(out)
-  rows$conv <- pm_sr_fit_conv_advice(semireg)
+  rows$conv <- pm_sr_fit_conv_advice(semireg, h)
   rows <- Filter(Negate(is.null), rows)
   if (length(rows)) out <- pm_add_advice(out, do.call(rbind, unname(rows)))
   out
@@ -119,7 +125,7 @@ pm_srm_df <- function(semireg, g, modelterm, vcov_adjust) {
 ## pm_semireg_means() step 3: the means table (with the response scale of a
 ## link other than identity).
 pm_srm_means <- function(g, d, bt, level) {
-  n <- g$n; est <- g$est; se <- g$se; empty <- g$empty
+  n <- g$n; est <- if (is.null(g$est_lim)) g$est else g$est_lim; se <- g$se; empty <- g$empty
   df_m <- d$dfs[seq_len(n)]
   df_m[empty] <- NA
   tq <- stats::qt(1 - level/2, df_m)
@@ -134,14 +140,14 @@ pm_srm_means <- function(g, d, bt, level) {
     # (on the estimable means; with row variances, those of the same rows)
     at <- function(f, fv, x) {
       out <- rep(NA_real_, length(x))
-      i <- is.finite(x)
-      if (any(i)) out[i] <- if (is.null(bt$v)) f(x[i]) else fv(x[i], bt$v[i])
+      i <- !is.na(x)                     # (-Inf/+Inf: a separated mean's limit, exactly 0 or 1, R/fit-health.R)
+      if (any(i)) out[i] <- pm_limit_fix(x[i], if (is.null(bt$v)) f(x[i]) else fv(x[i], bt$v[i]), bt$h)
       out
     }
     lo <- at(bt$h, bt$hv, means$conf.low)
     hi <- at(bt$h, bt$hv, means$conf.high)
     means$response <- at(bt$h, bt$hv, est)
-    means$response.std.error <- abs(at(bt$d, bt$dv, est))*se
+    means$response.std.error <- ifelse(is.na(se), NA_real_, abs(at(bt$d, bt$dv, est))*se)
     means$response.conf.low <- pmin(lo, hi)
     means$response.conf.high <- pmax(lo, hi)
   }
@@ -151,7 +157,7 @@ pm_srm_means <- function(g, d, bt, level) {
 ## pm_semireg_means() step 4: the pairs table (the columns of
 ## predictmeans()$pairs; families and adjustment, R/p-adjust.R) and the letters
 ## among all means (no atvar).
-pm_srm_pairs <- function(g, d, fam, level, adj, atvar) {
+pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL) {
   n <- g$n; CM <- g$CM; levs <- g$levs; lab <- g$lab; bad <- d$bad; kr <- d$kr; dfs <- d$dfs
   pp <- pm_pair_index(n)
   df_p <- dfs[-seq_len(n)]
@@ -160,6 +166,9 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar) {
   pse <- sqrt(diag(pV0))
   if (!is.null(kr)) pse[kr$rows] <- sqrt(diag(as.matrix(kr$V)))   # (KR-adjusted SEs of the fixed-effect pairs)
   pe[bad] <- pse[bad] <- NA
+  sa <- pm_separated_apply(CM %*% g$D, health, pe, pse)   # (pairs that use separated rows: their limit, no SE)
+  pe <- sa$est
+  pse <- sa$se
   stat <- pe/pse
   p <- 2*stats::pt(-abs(stat), df_p)
   pairs <- data.frame(level1 = levs[pp$j], level2 = levs[pp$i], stringsAsFactors = FALSE)
@@ -180,9 +189,10 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar) {
   fams <- pm_families(if (is.null(atvar)) rep("all", length(p)) else by, est = !is.na(stat),
                       ij = cbind(pp$j, pp$i), L = CM %*% g$D)
   R <- if (adj == "mvt") {
-    pV0[bad, ] <- 0
-    pV0[, bad] <- 0
-    diag(pV0)[bad] <- 1
+    out <- bad | sa$sep
+    pV0[out, ] <- 0
+    pV0[, out] <- 0
+    diag(pV0)[out] <- 1
     stats::cov2cor(pV0)
   }
   p_adj <- pm_adjust_p(adj, stat, p, df_p, fams, R = R)
@@ -210,7 +220,7 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar) {
   if (is.null(atvar)) {             # letters among all means
     P <- matrix(1, n, n, dimnames = list(levs, levs))
     P[cbind(pp$j, pp$i)] <- P[cbind(pp$i, pp$j)] <- p_adj
-    group <- unname(pm_letter_groups(P, !g$empty, level))
+    group <- unname(pm_letter_groups(P, !g$empty & !is.na(g$se), level))   # (no letter without an SE)
   }
   list(pairs = pairs, group = group)
 }

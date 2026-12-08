@@ -90,7 +90,7 @@ test_that("means that cannot be estimated are NA; estimable differences kept", {
   d$x <- as.numeric(d$A == "a3") * 2 + as.numeric(d$B == "b2")   # aliased with A + B
   d$y <- rnorm(nrow(d))
   m <- lm(y ~ A + B + x, d)
-  expect_message(r <- predictmeans(m, "A", pairwise = TRUE, plot = FALSE),
+  expect_message(r <- predictmeans(m, "A", adj = "none", plot = FALSE),
                  "cannot be estimated")
   expect_true(all(is.na(r$means$estimate)) && all(!r$means$estimable))
   expect_true(all(is.na(r$`Predicted Means`)))

@@ -114,7 +114,7 @@ test_that("several linear predictors (gaulss): means of the first equal predict.
   nd <- data.frame(f = factor(lv, lv), x = 1)
   gl <- mgcv::gam(list(y ~ f + s(x), ~ s(x)), family = mgcv::gaulss(), data = d)
   ref <- predict(gl, nd, se.fit = TRUE)
-  pm <- q(predictmeans(gl, "f", covariate = c(x = 1), pairwise = TRUE))
+  pm <- q(predictmeans(gl, "f", covariate = c(x = 1), adj = "none"))
   # (before: the scale predictor's columns were added in, a silently wrong mean)
   expect_equal(pm$means$estimate, as.vector(ref$fit[, 1]), tolerance = 1e-8)
   expect_equal(pm$means$std.error, as.vector(ref$se.fit[, 1]), tolerance = 1e-8)
@@ -155,7 +155,7 @@ test_that("response-scale means of twlss, gammals and ziplss (mean_type = \"over
   # ziplss overall: the hurdle mean; SEs = delta method on all coefficients (mgcv's own response SEs leave out the
   # variance of the presence predictor: they use the location block twice in mgcv 1.9-5, so not the reference)
   z <- mgcv::gam(list(y ~ f + s(x), ~ s(x)), family = mgcv::ziplss(), data = d)
-  pz <- q(predictmeans(z, "f", covariate = c(x = 1), mean_type = "overall", pairwise = TRUE))
+  pz <- q(predictmeans(z, "f", covariate = c(x = 1), mean_type = "overall", adj = "none"))
   expect_equal(pz$means$response, as.vector(predict(z, nd, type = "response")), tolerance = 1e-8)
   X <- predict(z, nd, type = "lpmatrix")
   lpi <- attr(X, "lpi")

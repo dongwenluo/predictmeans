@@ -41,7 +41,7 @@ test_that("curve style names are a subset of the style list", {
 test_that("bar charts cut intervals at 0 only in panels of one sign (choice (a))", {
   d <- data.frame(y = c(1, 1.5, 0.2, 0.6, 3, 4, 5, 6) - c(0, 0, 0, 0, 0, 0, 0, 0),
                   f = factor(rep(c("a", "b", "c", "d"), each = 2)))
-  pm <- predictmeans(lm(y ~ f, data = d), "f", pairwise = TRUE)
+  pm <- predictmeans(lm(y ~ f, data = d), "f", adj = "none")
   g <- ggplot2::autoplot(pm, type = "bar", interval = "ci")
   lr <- ggplot2::layer_data(g, which(vapply(g$layers, function(l) inherits(l$geom, "GeomLinerange"), NA)))
   expect_true(all(lr$ymin >= 0))
@@ -49,7 +49,7 @@ test_that("bar charts cut intervals at 0 only in panels of one sign (choice (a))
   expect_match(g$labels$caption, "cut at 0")
   # bars of both signs, one interval across 0: nothing cut, the caption says why
   d$y <- c(0.1, 0.9, -2, -3, 3, 4, 5, 6)
-  pm2 <- predictmeans(lm(y ~ f, data = d), "f", pairwise = TRUE)
+  pm2 <- predictmeans(lm(y ~ f, data = d), "f", adj = "none")
   g2 <- ggplot2::autoplot(pm2, type = "bar", interval = "comparison")
   lr2 <- ggplot2::layer_data(g2, which(vapply(g2$layers, function(l) inherits(l$geom, "GeomLinerange"), NA)))
   expect_equal(sort(lr2$ymin), sort(pm2$means$comparison.low))
@@ -60,11 +60,11 @@ test_that("bar charts cut intervals at 0 only in panels of one sign (choice (a))
   # panels that are not atvar levels: one sign over the whole plot (bars are compared across panels)
   d2 <- data.frame(y = c(0.1, 0.9, 1, 2, -3, -4, -5, -6), f = factor(rep(c("a", "b"), 4)),
                    g = factor(rep(c("p", "q"), each = 4)))
-  pm3 <- predictmeans(lm(y ~ f * g, data = d2), "f:g", pairwise = TRUE)
+  pm3 <- predictmeans(lm(y ~ f * g, data = d2), "f:g", adj = "none")
   g4 <- ggplot2::autoplot(pm3, type = "bar", interval = "ci", x = "f", panel = "g")
   expect_match(g4$labels$caption, "both signs")
   # with atvar the comparisons are within a level: panel p (all positive) is cut, q left as it is
-  pm4 <- predictmeans(lm(y ~ f * g, data = d2), "f:g", atvar = "g", pairwise = TRUE)
+  pm4 <- predictmeans(lm(y ~ f * g, data = d2), "f:g", atvar = "g", adj = "none")
   lr4 <- ggplot2::layer_data(ggplot2::autoplot(pm4, type = "bar", interval = "ci"), 2)
   expect_true(all(lr4$ymin[lr4$y > 0] == 0))
 })

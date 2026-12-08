@@ -25,7 +25,7 @@ test_that("coxph equals SAS PHREG: Efron and Breslow ties, strata, robust SEs by
   d <- surv_lung()
   S <- survival::Surv(d$time, d$status)
   chk <- function(fit, est, se) {
-    p <- sas_order(q(predictmeans(fit, "ecog", pairwise = TRUE))$pairs)
+    p <- sas_order(q(predictmeans(fit, "ecog", adj = "none"))$pairs)
     expect_sas(p$estimate, est, 4)
     expect_sas(p$std.error, se, 4)
     expect_true(all(p$df == Inf))
@@ -39,7 +39,7 @@ test_that("coxph equals SAS PHREG: Efron and Breslow ties, strata, robust SEs by
   fr <- survival::coxph(S ~ ecog + sex + age, data = d, cluster = inst)
   chk(fr, c(-0.4091, -0.9144, -1.9455, -0.5053, -1.5364, -1.0311), c(0.1049, 0.2345, 0.1527, 0.2109, 0.1605, 0.2903))
   # hazard ratios: ecog 1 vs 0 1.505 (1.018, 2.226)
-  r <- q(predictmeans(f, "ecog", pairwise = TRUE))
+  r <- q(predictmeans(f, "ecog", adj = "none"))
   expect_equal(r$settings$back_transform$estimate, "hazard relative to the data's average linear predictor")
   expect_sas(exp(-sas_order(r$pairs)$estimate[1]), 1.505, 3)
   expect_true("survival_model" %in% advice(q(predictmeans(fr, "ecog")))$id)
@@ -51,11 +51,11 @@ test_that("coxph frailty equals SAS PHREG RANDOM at SAS's frailty variance (gamm
   d <- surv_lung()
   S <- survival::Surv(d$time, d$status)
   fg <- survival::coxph(S ~ ecog + sex + age + frailty(inst, distribution = "gamma", theta = 0.01229), data = d)
-  p <- sas_order(q(predictmeans(fg, "ecog", pairwise = TRUE))$pairs)
+  p <- sas_order(q(predictmeans(fg, "ecog", adj = "none"))$pairs)
   expect_sas(p$estimate, c(-0.4149, -0.9466, -1.9972, -0.5317, -1.5823, -1.0506), 4)
   expect_sas(p$std.error, c(0.2009, 0.2320, 1.0349, 0.1938, 1.0264, 1.0292), 4)
   fl <- survival::coxph(S ~ ecog + sex + age + frailty(inst, distribution = "gaussian", theta = 0.02641), data = d)
-  p <- sas_order(q(predictmeans(fl, "ecog", pairwise = TRUE))$pairs)
+  p <- sas_order(q(predictmeans(fl, "ecog", adj = "none"))$pairs)
   expect_sas(p$estimate, c(-0.4188, -0.9734, -2.0421, -0.5547, -1.6233, -1.0686), 4)
   # (SEs within 0.1%: SAS's log-normal frailty is REML-based and its variance is printed rounded; coxph's
   # var2 is further away, so the difference is not the choice of covariance)
@@ -70,7 +70,7 @@ test_that("survreg equals SAS LIFEREG (Weibull, log-normal, exponential): means,
   d <- surv_lung()
   S <- survival::Surv(d$time, d$status)
   chk <- function(dist, m, mse, est, se, label) {
-    r <- q(predictmeans(survival::survreg(S ~ ecog + sex + age, data = d, dist = dist), "ecog", pairwise = TRUE))
+    r <- q(predictmeans(survival::survreg(S ~ ecog + sex + age, data = d, dist = dist), "ecog", adj = "none"))
     expect_sas(r$means$estimate, m, 4)
     expect_sas(r$means$std.error, mse, 4)
     p <- sas_order(r$pairs)
@@ -98,7 +98,7 @@ test_that("coxme: differences equal its fixed effects; conditional on the random
   skip_if_not_installed("coxme")
   d <- surv_lung()
   m <- coxme::coxme(survival::Surv(time, status) ~ ecog + sex + age + (1 | inst), data = d)
-  r <- q(predictmeans(m, "ecog", pairwise = TRUE))
+  r <- q(predictmeans(m, "ecog", adj = "none"))
   b <- coxme::fixef(m)
   V <- as.matrix(stats::vcov(m))
   L <- rbind(c(-1, 0, 0, 0, 0), c(0, -1, 0, 0, 0), c(1, -1, 0, 0, 0))        # 0-1, 0-2, 1-2
@@ -113,14 +113,14 @@ test_that("P1: autoplot(type = \"pairs\") draws hazard ratios on a log axis; dif
   skip_if_not_installed("survival")
   d <- surv_lung()
   r <- q(predictmeans(survival::coxph(survival::Surv(time, status) ~ ecog + sex + age, data = d), "ecog",
-                      pairwise = TRUE, adj = "tukey"))
+                      adj = "tukey"))
   expect_equal(r$pairs$hazard.ratio, exp(r$pairs$estimate))
   p <- ggplot2::autoplot(r, type = "pairs")
   ld <- ggplot2::layer_data(p, 3)                                 # the points (log10 scale)
   expect_equal(sort(10^ld$x), sort(r$pairs$hazard.ratio), tolerance = 1e-10)
   expect_equal(sum(ld$shape == 16), sum(r$pairs$p.adj < 0.05))     # filled: significant after adjustment
   expect_match(gsub("\n", " ", p$labels$title), "hazard ratios.*95% simultaneous limits \\(tukey\\)")
-  l <- q(predictmeans(lm(breaks ~ wool + tension, data = warpbreaks), "tension", pairwise = TRUE))
+  l <- q(predictmeans(lm(breaks ~ wool + tension, data = warpbreaks), "tension", adj = "none"))
   pl <- ggplot2::autoplot(l, type = "pairs")
   expect_equal(sort(ggplot2::layer_data(pl, 3)$x), sort(l$pairs$estimate))
   expect_equal(ggplot2::layer_data(pl, 1)$xintercept, 0)
@@ -232,7 +232,7 @@ test_that("labels, advice and pairs plot of survival fits", {
   d <- surv_lung()
   S <- survival::Surv(d$time, d$status)
   f <- survival::coxph(S ~ ecog + age, data = d)
-  r <- q(predictmeans(f, "ecog", pairwise = TRUE, trans = exp))
+  r <- q(predictmeans(f, "ecog", adj = "none", trans = exp))
   expect_true("hazard.ratio" %in% names(r$pairs))
   expect_false("ratio" %in% names(r$pairs))
   expect_equal(pm_scale_label(q(predictmeans(f, "ecog"))$settings, "response"), "Relative hazard")
@@ -240,7 +240,7 @@ test_that("labels, advice and pairs plot of survival fits", {
   expect_equal(pm_scale_label(ln$settings, "response"), "Median survival time")
   # a gaussian survreg (on the time scale given) has no ratios and no survival-time name
   gf <- survival::survreg(survival::Surv(log(time), status) ~ ecog, data = d, dist = "gaussian")
-  g <- q(predictmeans(gf, "ecog", pairwise = TRUE))
+  g <- q(predictmeans(gf, "ecog", adj = "none"))
   expect_null(pm_scale_name(gf))
   expect_false(any(c("time.ratio", "ratio") %in% names(g$pairs)))
   # advice: robust without a cluster, cluster() in the formula, survreg robust
@@ -252,7 +252,7 @@ test_that("labels, advice and pairs plot of survival fits", {
   d$grp <- factor(rep(c("a", "b"), length.out = nrow(d)))
   d3 <- droplevels(d[d$ecog != "3", , drop = FALSE])
   pa <- q(predictmeans(survival::coxph(survival::Surv(time, status) ~ ecog * grp, data = d3),
-                       "ecog:grp", atvar = "grp", pairwise = TRUE))
+                       "ecog:grp", atvar = "grp", adj = "none"))
   p <- autoplot(pa, type = "pairs")
   w <- pa$pairs[!is.na(pa$pairs$by), ]
   expect_equal(sort(p$data$hi), sort(exp(w$conf.high)), tolerance = 1e-10)

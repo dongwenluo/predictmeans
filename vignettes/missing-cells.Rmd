@@ -83,7 +83,7 @@ data(yates_missing)
 ym <- yates_missing
 with(ym[!is.na(ym$y), ], table(n, p, k))
 fy <- lmer(y ~ n * p * k + (1 | block), data = ym)
-pm_np <- predictmeans(fy, "n:p", pairwise = TRUE)
+pm_np <- predictmeans(fy, "n:p", adj = "none")
 pm_np$means[, c("n", "p", "estimate", "std.error", "df", "n")]
 pm_np$pairs[, c("level1", "level2", "estimate", "std.error", "df", "p.value")]
 ```
@@ -130,7 +130,7 @@ with each other level on the varieties both have, Golden Rain and Marvellous (co
 levels are the differences of the means as usual:
 
 ```{r}
-pm_n2 <- suppressWarnings(predictmeans(fm, "N", pairwise = TRUE))
+pm_n2 <- suppressWarnings(predictmeans(fm, "N", adj = "none"))
 pm_n2$pairs[, c("level1", "level2", "over", "estimate", "std.error", "p.value")]
 ```
 
@@ -202,7 +202,7 @@ droplet–volume combinations that exist and says so:
 
 ```{r, warning = TRUE}
 fs <- lm(y ~ droplet + conc + vol, data = spray)
-pv <- predictmeans(fs, "vol", pairwise = TRUE)
+pv <- predictmeans(fs, "vol", adj = "none")
 pv$means[, c("vol", "estimate", "std.error", "n", "group")]
 ```
 

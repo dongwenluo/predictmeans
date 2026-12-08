@@ -39,7 +39,7 @@ for (pat in names(patterns)) {
   Xa <- model.matrix(fa)
   Lp <- Lp[colnames(X)]; Lc <- Lc[colnames(X)]
   # check against predictmeans() once
-  pmp <- suppressWarnings(predictmeans(fit, "A", pairwise = TRUE, plot = FALSE, prtnum = FALSE))$pairs
+  pmp <- suppressWarnings(predictmeans(fit, "A", adj = "none", plot = FALSE, prtnum = FALSE))$pairs
   r1 <- pmp[pmp$level1 == "A1" & pmp$level2 == "A2", ]
   b <- qr.coef(qr(X), d$y); V <- summary(fit)$sigma^2 * solve(crossprod(X))
   stopifnot(abs(sum(Lp * b) - r1$estimate) < 1e-8, abs(sqrt(drop(Lp %*% V %*% Lp)) - r1$std.error) < 1e-8)

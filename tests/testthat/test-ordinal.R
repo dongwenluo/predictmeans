@@ -14,7 +14,7 @@ test_that("latent means, SEs and pairs equal emmeans (mode = 'latent', z tests)"
   skip_on_cran()
   skip_if_not_installed("emmeans")
   for (m in ord_fits()) {
-    r <- predictmeans(m, "temp:contact", pairwise = TRUE)
+    r <- predictmeans(m, "temp:contact", adj = "none")
     e <- as.data.frame(emmeans::emmeans(m, ~ temp * contact))
     e <- e[order(e$temp, e$contact), ]
     expect_equal(r$means$estimate, e$emmean, tolerance = 1e-6)
@@ -88,7 +88,7 @@ test_that("the scale is labelled; mean_type checks; nominal effects give class p
 test_that("a positive difference of latent means: higher classes more likely (log odds of P(Y > j))", {
   data(wine, package = "ordinal", envir = environment())
   m <- MASS::polr(rating ~ temp, data = wine, Hess = TRUE)
-  r <- predictmeans(m, "temp", pairwise = TRUE)
+  r <- predictmeans(m, "temp", adj = "none")
   P <- predict(m, newdata = data.frame(temp = c("cold", "warm")), type = "probs")
   lo <- function(p) log((1 - cumsum(p)[1:4]) / cumsum(p)[1:4])        # log odds of P(Y > j), j = 1..4
   d <- r$means$estimate[r$means$temp == "warm"] - r$means$estimate[r$means$temp == "cold"]
@@ -141,7 +141,7 @@ test_that("clmm: latent means and class probabilities equal emmeans; inner-outer
   skip_if_not_installed("emmeans")
   data(wine, package = "ordinal", envir = environment())
   m <- ordinal::clmm(rating ~ temp * contact + (1 | judge), data = wine)
-  r <- predictmeans(m, "temp:contact", pairwise = TRUE)
+  r <- predictmeans(m, "temp:contact", adj = "none")
   e <- as.data.frame(emmeans::emmeans(m, ~ temp * contact))
   e <- e[order(e$temp, e$contact), ]
   expect_equal(r$means$estimate, e$emmean, tolerance = 1e-6)
@@ -170,7 +170,7 @@ test_that("clmm: a treatment between clusters gets the df of the clusters", {
   d <- data.frame(g = factor(rep(1:6, each = 10)), trt = factor(rep(c("A", "B"), each = 30)))
   d$y <- cut(rnorm(6)[d$g] + rlogis(60), c(-Inf, -1, 0.5, Inf), ordered_result = TRUE)
   m <- suppressWarnings(ordinal::clmm(y ~ trt + (1 | g), data = d))
-  r <- predictmeans(m, "trt", pairwise = TRUE)
+  r <- predictmeans(m, "trt", adj = "none")
   expect_equal(r$pairs$df, 4)                                               # 6 clusters - 2
   expect_output(print(summary(r)), "t tests")
 })
@@ -210,12 +210,12 @@ test_that("vglm (parallel): the same model as clm; exact SEs on vglm's covarianc
   data(wine, package = "ordinal", envir = environment())
   ctl <- VGAM::vglm.control(epsilon = 1e-12)
   cm <- ordinal::clm(rating ~ temp * contact, data = wine)
-  rc <- predictmeans(cm, "temp:contact", pairwise = TRUE)
+  rc <- predictmeans(cm, "temp:contact", adj = "none")
   pc <- predictmeans(cm, "temp:contact", mean_type = "prob")$probs
   for (fam in list(VGAM::cumulative(parallel = TRUE), VGAM::cumulative(parallel = TRUE, reverse = TRUE),
                    VGAM::propodds())) {
     m <- VGAM::vglm(rating ~ temp * contact, fam, data = wine, control = ctl)
-    r <- predictmeans(m, "temp:contact", pairwise = TRUE)
+    r <- predictmeans(m, "temp:contact", adj = "none")
     expect_equal(r$means$estimate, rc$means$estimate, tolerance = 1e-6)  # the same model and MLE
     expect_equal(r$pairs$estimate, rc$pairs$estimate, tolerance = 1e-6)
     # SEs: exactly K V K' on vglm's own covariance (expected information; clm's observed: within 2%)

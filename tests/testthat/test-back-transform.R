@@ -45,14 +45,14 @@ test_that("the transformation of the response in the formula is found, with its 
 test_that("predictmeans() back-transforms a transformed response by default; trans = I keeps the model scale", {
   O <- bt_oats()
   m <- lm(log(yield) ~ Block + nitro, data = O)
-  expect_message(r <- predictmeans(m, "nitro", pairwise = TRUE), "The response is log\\(yield\\)")
+  expect_message(r <- predictmeans(m, "nitro", adj = "none"), "The response is log\\(yield\\)")
   expect_equal(r$means$response, exp(r$means$estimate))
   expect_true("Bk_Mean" %in% names(r$mean_table$Table))
   expect_true("ratio" %in% names(r$pairs))                              # differences of logs as ratios
   expect_identical(r$settings$back_transform$estimate, "median of the original scale (bias_adjust = TRUE gives the mean)")
   expect_match(r$settings$back_transform$by, "inverse of log\\(yield\\)")
   # the same as giving trans
-  r2 <- predictmeans(m, "nitro", pairwise = TRUE, trans = exp)
+  r2 <- predictmeans(m, "nitro", adj = "none", trans = exp)
   expect_equal(r$means, r2$means)
   expect_silent(r0 <- predictmeans(m, "nitro", trans = I))
   expect_null(r0$means$response)

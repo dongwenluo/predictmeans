@@ -48,7 +48,7 @@ if (identical(args[1], "--time")) {
     predictmeans_empty_cell = tm(q(me, "A:B", atvar = "A", adj = "holm")),
     predictmeans_satterthwaite = tm(q(m, "A:B", df_method = "Satterthwaite")),
     contrastmeans_lmer = tm(contrastmeans(mo, "nitro", ctrmatrix = cm)),
-    predictmeans_aov_missing = tm(q(ma, "W:S", pairwise = TRUE)),
+    predictmeans_aov_missing = tm(q(ma, "W:S", adj = "none")),
     permmodels_lm_III = tm(permmodels(ml, nperm = 499, type = "III", seed = 1, method = "raw", prt = FALSE), 1),
     permmodels_lmer_refit = tm(permmodels(mo, nperm = 19, seed = 1, prt = FALSE), 1),
     residplot_lmer = tm(residplot(m, plot = FALSE)),

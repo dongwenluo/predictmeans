@@ -182,7 +182,7 @@ test_that("crossing cumulative curves of a non-parallel fit stop, not negative p
   d2 <- do.call(rbind, lapply(1:3, function(i) data.frame(cells[rep(i, 3), ], y = factor(1:3), n = round(1000 * pr[[i]]))))
   d2$y <- ordered(d2$y)
   v2 <- VGAM::vglm(y ~ A + B, VGAM::cumulative(parallel = FALSE), weights = n, data = d2)
-  r2 <- predictmeans(v2, "A", pairwise = TRUE)
+  r2 <- predictmeans(v2, "A", adj = "none")
   expect_equal(r2$means$estimable, rep(c(TRUE, FALSE), 3))
   expect_true(all(is.na(r2$means$response[!r2$means$estimable])))
   expect_true(all(is.na(r2$pairs$estimate)))
@@ -217,7 +217,7 @@ test_that("review of B3b: aliasing stops, settings, plots, advice and other fami
   expect_silent(suppressWarnings(predictmeans(m, "Infl:Cont")))
   expect_message(predictmeans(m, "Infl:Cont", mean_type = "link"), "not a term")
   # p-value plot
-  expect_s3_class(ggplot2::autoplot(predictmeans(m, "Infl", pairwise = TRUE), type = "pvalue"), "ggplot")
+  expect_s3_class(ggplot2::autoplot(predictmeans(m, "Infl", adj = "none"), type = "pvalue"), "ggplot")
   # advice: factors averaged and the weights; a covariate held at a value is not averaged over
   a <- advice(predictmeans(m, "Infl", weights = "proportional"))
   expect_match(a$text[a$id == "class_prob_average"], "over Type, Cont .*weights = \"proportional\"")
@@ -333,7 +333,7 @@ test_that("class means: a response named y, summary with NA means, semireg weigh
   d2 <- do.call(rbind, lapply(1:3, function(i) data.frame(cells[rep(i, 3), ], y = factor(1:3), n = round(1000 * pr[[i]]))))
   d2$y <- ordered(d2$y)
   v2 <- VGAM::vglm(y ~ A + B, VGAM::cumulative(parallel = FALSE), weights = n, data = d2)
-  r <- predictmeans(v2, "A", pairwise = TRUE)
+  r <- predictmeans(v2, "A", adj = "none")
   expect_true("y_class" %in% names(r$means))                       # not the plot's column y
   p <- ggplot2::autoplot(r)
   expect_equal(length(unique(ggplot2::ggplot_build(p)$layout$layout$PANEL)), 3L)
@@ -427,7 +427,7 @@ test_that("clm nominal effects: crossing curves give NA means or stop, as for vg
   d2 <- do.call(rbind, lapply(1:3, function(i) data.frame(cells[rep(i, 3), ], y = factor(1:3), n = round(1000 * pr[[i]]))))
   d2$y <- ordered(d2$y)
   expect_warning(m2 <- ordinal::clm(y ~ 1, nominal = ~ A + B, weights = n, data = d2), "thresholds are increasing")
-  r2 <- predictmeans(m2, "A", pairwise = TRUE)
+  r2 <- predictmeans(m2, "A", adj = "none")
   expect_equal(r2$means$estimable, rep(c(TRUE, FALSE), 3))
   expect_true("class_crossing" %in% advice(r2)$id)
 })

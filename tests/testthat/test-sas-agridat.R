@@ -9,7 +9,7 @@ test_that("yates.missing (missing plots, no empty cell) = SAS", {
   a <- suppressMessages(anova(m))
   expect_equal(a[c("n", "n:k", "p:k", "n:p:k"), "F"], c(1.62, 4.21, 6.48, 3.80), tolerance = 0.01)
   expect_equal(a[c("n", "n:k"), "Df.res"], c(54.3, 54.5), tolerance = 0.002)
-  pm <- predictmeans(m, "n:p", pairwise = TRUE)
+  pm <- predictmeans(m, "n:p", adj = "none")
   expect_equal(pm$means$estimate, c(3.1796, 2.9790, 3.3238, 3.1839), tolerance = 1e-4)
   expect_equal(pm$means$std.error, c(0.1711, 0.1638, 0.1638, 0.1607), tolerance = 1e-3)
   expect_equal(pm$means$df, c(34.6, 31, 31, 29.5), tolerance = 0.003)
@@ -24,7 +24,7 @@ test_that("harvey.lsmeans (unbalanced sires in lines, covariate) = SAS", {
   a <- suppressMessages(anova(m))
   expect_equal(a[c("line", "damage", "weanage"), "F"], c(0.22, 1.02, 3.00), tolerance = 0.02)
   expect_equal(a[c("line", "damage"), "Df.res"], c(6.91, 55.8), tolerance = 0.002)
-  pl <- predictmeans(m, "line", pairwise = TRUE)
+  pl <- predictmeans(m, "line", adj = "none")
   expect_equal(pl$means$estimate, c(2.4360, 2.4976, 2.4029), tolerance = 1e-4)
   expect_equal(pl$means$std.error, c(0.08922, 0.1121, 0.07891), tolerance = 1e-3)
   expect_equal(pl$means$df, c(6.67, 7.37, 7.13), tolerance = 0.002)
@@ -43,7 +43,7 @@ test_that("john.alpha (alpha lattice, incomplete blocks) = SAS", {
   a <- suppressMessages(anova(m))
   expect_equal(a["gen", c("F", "Df.res")], data.frame(F = 5.35, Df.res = 34.3, row.names = "gen"),
                tolerance = 0.002, ignore_attr = TRUE)
-  pm <- predictmeans(m, "gen", pairwise = TRUE)
+  pm <- predictmeans(m, "gen", adj = "none")
   expect_equal(pm$means$estimate[1:3], c(5.1077, 4.4785, 3.4992), tolerance = 1e-4)
   expect_equal(c(mean(pm$pairs$std.error), range(pm$pairs$std.error)),
                c(0.2707963, 0.2617851, 0.2772618), tolerance = 1e-5)

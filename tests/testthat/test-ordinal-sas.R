@@ -52,7 +52,7 @@ test_that("clmm = SAS GLIMMIX (Laplace); df within judges 57 as SAS", {
   expect_lt(max(abs(c(mm$alpha, -mm$beta) - c(-1.6628, 1.4439, 4.1687, 6.0440, -2.9467, -1.7174, -0.2315))), 1e-4)
   expect_lt(max(abs(sqrt(diag(vcov(mm)))[1:7] - c(0.7003, 0.6641, 0.8438, 0.9898, 0.7611, 0.7020, 0.9540))), 1e-4)
   expect_lt(abs(mm$ST[[1]][1, 1]^2 - 1.27603083846416), 1e-4)
-  r <- predictmeans(mm, "temp:contact", pairwise = TRUE)
+  r <- predictmeans(mm, "temp:contact", adj = "none")
   expect_equal(unique(r$pairs$df), 57)                       # SAS Den DF of temp, contact, temp*contact
   # a treatment between 6 clusters: SAS's containment default gives 53 (near z); predictmeans keeps the
   # inner-outer 4, which held the level in the simulation of dev/review-classes.md (z: 11% at 5%)

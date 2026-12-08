@@ -89,7 +89,7 @@ test_that("clmm: parametric bootstrap and whole-cluster permutation of a between
   expect_true(all(is.finite(b$ANOVA$Boot_p_value)))
   expect_identical(suppressMessages(bootmodels(m, nsim = 19, seed = 1))$ANOVA, b$ANOVA)    # reproducible
   # the bootstrap p-values reach the latent pairs
-  p <- predictmeans(m, "trt", permlist = b, pairwise = TRUE)
+  p <- predictmeans(m, "trt", permlist = b, adj = "none")
   expect_identical(p$pairs$p.method, "bootstrap")
   # treatments of whole clusters relabelled: only trt is tested; 70 allocations, all used (exact)
   pr <- suppressMessages(permmodels(m, nperm = 99))

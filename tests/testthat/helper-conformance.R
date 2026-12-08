@@ -77,14 +77,14 @@ pm_conf_classes <- list(
 pm_conf_functions <- local({
   cm <- rbind(c(1, -1, 0), c(0, 1, -1))
   list(
-    predictmeans = function(m) predictmeans(m, "A", pairwise = TRUE),
+    predictmeans = function(m) predictmeans(m, "A", adj = "none"),
     covariatemeans = function(m) covariatemeans(m, "A", covariate = "x"),
     cov_contr = function(m) covariatemeans(m, "A", covariate = "x", contr = c("a1", "a3")),
     contrastmeans = function(m) contrastmeans(m, "A", ctrmatrix = cm),
     pm_joint = function(m) pm_joint(m, "A"),
     pm_slopes = function(m) pm_slopes(m, "x", "A"),
     Kmatrix = function(m) Kmatrix(m, "A", list(x = c(0, 1))),
-    autoplot = function(m) ggplot2::autoplot(predictmeans(m, "A", pairwise = TRUE), interval = "comparison"),
+    autoplot = function(m) ggplot2::autoplot(predictmeans(m, "A", adj = "none"), interval = "comparison"),
     varcomp = function(m) varcomp(m),
     R2_model = function(m) R2_model(m),
     residplot = function(m) residplot(m),

@@ -295,7 +295,7 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
                                          "?anova.lmerMod."),
                       empty = paste("No type of test answers a main-effect question over all cells; Type III uses",
                                     "the cells with data. Prefer comparisons of the cell means (pm_joint(),",
-                                    "predictmeans(pairwise = TRUE)).")),
+                                    "predictmeans(adj = 'none')).")),
         info = bal != "balanced")
   }
   al <- pm_check_aliased(model)

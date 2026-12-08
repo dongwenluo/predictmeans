@@ -14,7 +14,7 @@ one <- function(seed, sd_plot) {
   d$y <- 2 + sin(d$t/2) + rnorm(6, 0, 0.5)[d$Block] + rnorm(18, 0, sd_plot)[interaction(d$Block, d$A)] +
     rnorm(nrow(d), 0, 0.3)
   f <- q(semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A), data = d))
-  pm <- q(predictmeans(f, "A", covariate = c(t = 5), pairwise = TRUE))
+  pm <- q(predictmeans(f, "A", covariate = c(t = 5), adj = "none"))
   pr <- pm$pairs
   z <- pr$estimate/pr$std.error
   c(p_z = 2*pnorm(-abs(z[1])), p_t = pr$p.value[1], df = pr$df[1])

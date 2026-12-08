@@ -72,6 +72,25 @@ pm_surv_centre <- function(model) {
   colSums(X * w) / sum(w)
 }
 
+## The null space of the design of a Cox fit for the estimability check (pm_null_space()): the partial likelihood
+## ignores a constant per stratum and the rows never at risk at an event time or with weight 0 (pm_health_cox_parts(),
+## R/fit-health.R), so a level nested in a stratum, or one whose subjects all leave before the first event, is not
+## estimable (coxph() then gives NA). X: the centred design of the fit's rows.
+pm_surv_null_space <- function(model, X) {
+  mf <- tryCatch(stats::model.frame(model), error = function(e) NULL)
+  if (is.null(mf) || nrow(mf) != nrow(X)) return(pm_null_space(X))
+  cp <- pm_health_cox_parts(mf)
+  nc <- ncol(cp$const)
+  N <- pm_null_space(cbind(cp$const, as.matrix(X))[cp$risk, , drop = FALSE])
+  if (is.null(N)) return(NULL)
+  d <- attr(N, "scale")[-seq_len(nc)]
+  N <- N[-seq_len(nc), , drop = FALSE]
+  N <- N[, colSums(abs(N)) > 0, drop = FALSE]
+  if (!ncol(N)) return(NULL)
+  rownames(N) <- colnames(X)
+  structure(N, scale = stats::setNames(d, colnames(X)))
+}
+
 #' @exportS3Method pm_basis coxph
 pm_basis.coxph <- function(model, newdata, contrasts = NULL, xlev = NULL, ...) {
   pm_surv_basis(model, newdata, contrasts, xlev)

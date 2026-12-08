@@ -2,6 +2,27 @@
 
 ## The p-value adjustment method, matched in any letter case ("Tukey" ->
 ## "tukey", "bh" -> "BH"). 'tukey = FALSE' where only p.adjust() methods work.
+## 'adj' and the deprecated 'pairwise' of predictmeans() (2026-12-07): NULL 'adj' (the default) = no comparisons
+## asked for; a method ("none", "tukey", ...) = compare the pairs with that adjustment. 'pairwise' TRUE = adj "none"
+## when no 'adj'; FALSE = the p-value matrices and letters not shown. A logical 'adj' is a 1.x positional
+## 'pairwise'. The deprecation is said once per session. list(adj, pw, given): 'given' = comparisons asked for.
+pm_adj_args <- function(adj, pw) {
+  if (is.logical(adj) && length(adj) == 1 && !is.na(adj) && is.null(pw)) {
+    pw <- adj
+    adj <- NULL
+  }
+  if (!is.null(pw)) {
+    if (!(is.logical(pw) && length(pw) == 1 && !is.na(pw))) stop("'pairwise' must be TRUE, FALSE or NULL.", call. = FALSE)
+    if (!isTRUE(pm_once$pairwise)) {
+      pm_once$pairwise <- TRUE
+      message("'pairwise' is deprecated: ", if (pw) "adj = \"none\" (or another method) compares the pairs." else
+              if (is.null(adj)) "without 'adj' (the default) no pairs are compared." else
+              "with 'adj' the pairs are compared; pairwise = FALSE only leaves out the p-value matrices and letters.")
+    }
+  }
+  list(adj = adj, pw = pw, given = !is.null(adj) || isTRUE(pw))
+}
+
 pm_match_adj <- function(adj, tukey = TRUE, westfall = FALSE) {
   # "westfall" (step-down permutation max-|t|) where a permlist can be given
   choices <- c("none", if (tukey) "tukey", "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr",

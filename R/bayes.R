@@ -114,7 +114,7 @@
 #'   fit <- rstanarm::stan_glm(weight ~ group, data = PlantGrowth, chains = 1, iter = 1000,
 #'                             refresh = 0, seed = 1)
 #'   dim(pm_draws(fit))
-#'   predictmeans(fit, "group", pairwise = TRUE)
+#'   predictmeans(fit, "group", adj = "none")
 #' }
 #' }
 #' @export
@@ -1590,7 +1590,7 @@ autoplot.pm_bayesmeans <- function(object, type = c("means", "pairs", "draws"), 
   if (type == "draws") return(pm_bayes_draws_plot(object, match.arg(what), scale))
   if (type == "pairs") {
     p <- object$pairs
-    if (is.null(p)) stop("There are no pairwise comparisons to plot (pairwise = TRUE).", call. = FALSE)
+    if (is.null(p)) stop("There are no pairwise comparisons to plot (adj = \"none\" compares the pairs).", call. = FALSE)
     rcol <- intersect(c("time.ratio", "odds.ratio", "ratio"), names(p))[1]      # (columns that are exp(estimate))
     ratio <- !is.na(rcol) && scale != "model"
     band <- !is.null(p$adj.conf.low)
@@ -1689,7 +1689,7 @@ pm_bayes_draws_plot <- function(object, what, scale) {
   s <- object$settings
   dr <- attr(object, "draws")
   tab <- object[[what]]
-  if (is.null(tab) || is.null(dr[[what]])) stop("There are no ", what, " to plot (pairwise = TRUE for pairs).", call. = FALSE)
+  if (is.null(tab) || is.null(dr[[what]])) stop("There are no ", what, " to plot (adj = \"none\" for pairs).", call. = FALSE)
   resp <- what == "means" && scale == "response" || (what == "means" && scale == "auto" && !is.null(dr$response))
   X <- if (resp) dr$response else dr[[what]]
   rcol <- intersect(c("time.ratio", "odds.ratio", "ratio"), names(tab))[1]    # (columns that are exp(estimate))

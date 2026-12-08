@@ -132,7 +132,7 @@ test_that("empty cell: Genstat's PRESENT means equal predictmeans'; its SEDs are
   G <- gen_ref()
   m <- gen_fits()[["run2:YB"]]
   g <- G[G$analysis == "run2:YB", ]
-  p <- suppressWarnings(predictmeans(m, "Nitro", pairwise = TRUE, vcov_adjust = FALSE, plot = FALSE))
+  p <- suppressWarnings(predictmeans(m, "Nitro", adj = "none", vcov_adjust = FALSE, plot = FALSE))
   vp <- g[g$table == "vp_pred" & g$term == "Nitro", ]
   expect_true(all(gen_agree(p$means$estimate[match(vp$key, p$means$Nitro)], vp$value)))
   vs <- g[g$table == "vp_se" & g$term == "Nitro", ]

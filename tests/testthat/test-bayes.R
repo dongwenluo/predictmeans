@@ -26,7 +26,7 @@ test_that("means and pairs are the summaries of emmeans' draws (brms and rstanar
   skip_if_not_installed("coda")
   skip_if_not_installed("bayestestR")
   for (fit in list(brms_fit(), stan_fit())) {
-    r <- q(predictmeans(fit, "period", pairwise = TRUE))
+    r <- q(predictmeans(fit, "period", adj = "none"))
     e <- q(emmeans::emmeans(fit, ~ period, data = lme4::cbpp))
     E <- as.matrix(coda::as.mcmc(e))
     expect_equal(r$means$estimate, unname(apply(E, 2, stats::median)), tolerance = 1e-12)
@@ -68,7 +68,7 @@ test_that("simultaneous bands hold jointly, ROPE equals bayestestR, letters only
   skip_on_cran()
   skip_if_not_installed("bayestestR")
   fit <- brms_fit()
-  r <- q(predictmeans(fit, "period", pairwise = TRUE, adj = "tukey", equivalence = 0.5))
+  r <- q(predictmeans(fit, "period", adj = "tukey", equivalence = 0.5))
   D <- attr(r, "draws")$pairs
   inside <- rowSums(sweep(D, 2, r$pairs$adj.conf.low, ">=") & sweep(D, 2, r$pairs$adj.conf.high, "<=")) == ncol(D)
   expect_gte(mean(inside), 0.95)
@@ -77,7 +77,7 @@ test_that("simultaneous bands hold jointly, ROPE equals bayestestR, letters only
   rope <- vapply(seq_len(ncol(D)), function(j) as.numeric(bayestestR::rope(D[, j], range = c(-0.5, 0.5), ci = 1)$ROPE_Percentage), 0)
   expect_equal(r$pairs$p.rope, rope, tolerance = 1e-12)
   expect_true("group" %in% names(r$means))
-  expect_false("group" %in% names(q(predictmeans(fit, "period", pairwise = TRUE))$means))
+  expect_false("group" %in% names(q(predictmeans(fit, "period", adj = "none"))$means))
   expect_identical(r$settings$adjust, "simultaneous (Besag et al. 1995)")
 })
 
@@ -162,7 +162,7 @@ test_that("pm_check() and residplot() of a Bayesian fit: convergence of the draw
   p <- residplot(fit, plot = FALSE)
   expect_length(p, 2)
   expect_identical(levels(p[[1]]$data$parameter), c("(Intercept)", "period2", "period3", "period4"))
-  r <- q(predictmeans(fit, "period", pairwise = TRUE))
+  r <- q(predictmeans(fit, "period", adj = "none"))
   for (tp in c("means", "pairs", "draws")) expect_s3_class(ggplot2::autoplot(r, type = tp), "ggplot")
   expect_s3_class(ggplot2::autoplot(r, type = "draws", what = "pairs"), "ggplot")
 })
@@ -179,11 +179,11 @@ test_that("Weibull (brms): time and hazard ratios per draw agree with survreg (f
   skip_on_cran()
   skip_if_not_installed("brms")
   w0 <- read_fit("brms-weibull.rds")
-  r <- q(predictmeans(w0, "ecog", pairwise = TRUE))
+  r <- q(predictmeans(w0, "ecog", adj = "none"))
   expect_match(r$settings$back_transform$estimate, "mean survival time")
   expect_true(all(c("time.ratio", "hazard.ratio") %in% names(r$pairs)))
   sr <- survival::survreg(survival::Surv(time, status) ~ ecog + sex + age, data = lung_bayes(), dist = "weibull")
-  ps <- q(predictmeans(sr, "ecog", pairwise = TRUE))$pairs
+  ps <- q(predictmeans(sr, "ecog", adj = "none"))$pairs
   expect_equal(r$pairs$estimate, ps$estimate, tolerance = 0.05)                 # log time ratios
   expect_equal(r$pairs$posterior.sd, ps$std.error, tolerance = 0.1)
   expect_equal(r$pairs$hazard.ratio, exp(-ps$estimate / sr$scale), tolerance = 0.05)
@@ -280,12 +280,12 @@ test_that("review: refused families and structures, plot labels, ratios only on 
   expect_error(permlmer(fit, fit), "not available for Bayesian fits")
   expect_error(df_term(fit, "period"), "not available for Bayesian fits")
   w0 <- read_fit("brms-weibull.rds")
-  r <- q(predictmeans(w0, "ecog", pairwise = TRUE))
+  r <- q(predictmeans(w0, "ecog", adj = "none"))
   p <- ggplot2::autoplot(r, type = "pairs")
   expect_equal(sort(p$data$est), sort(r$pairs$time.ratio), tolerance = 1e-12)
   expect_match(p$labels$x, "time ratio")
   expect_match(ggplot2::autoplot(r, type = "draws", what = "pairs")$labels$x, "time ratio")
-  ri <- q(predictmeans(w0, "ecog", pairwise = TRUE, trans = I))
+  ri <- q(predictmeans(w0, "ecog", adj = "none", trans = I))
   expect_false(any(c("time.ratio", "hazard.ratio") %in% names(ri$pairs)))
 })
 
@@ -426,9 +426,9 @@ test_that("zero-inflated and hurdle Poisson: conditional and overall means; over
   nd <- data.frame(A = factor(c("a", "b", "c")))
   for (f in c("zero_inflated", "hurdle")) {
     z <- read_fit(paste0("brms-", f, ".rds"))
-    r <- q(predictmeans(z, "A", pairwise = TRUE))
+    r <- q(predictmeans(z, "A", adj = "none"))
     expect_match(r$settings$back_transform$estimate, "mean_type = \"overall\"")
-    ro <- q(predictmeans(z, "A", pairwise = TRUE, mean_type = "overall"))
+    ro <- q(predictmeans(z, "A", adj = "none", mean_type = "overall"))
     E <- brms::posterior_epred(z, newdata = nd, re_formula = NA)
     expect_equal(ro$means$response, unname(apply(E, 2, stats::median)), tolerance = 1e-10)
     expect_equal(ro$pairs$ratio[1], stats::median(E[, 1] / E[, 2]), tolerance = 1e-6)          # (even S: exp(median log ratio))
@@ -447,7 +447,7 @@ test_that("cumulative (ordinal): latent means, class probabilities and the mean 
   skip_if_not_installed("brms")
   skip_if_not_installed("ordinal")
   co <- read_fit("brms-cumulative.rds")
-  r <- q(predictmeans(co, "temp:contact", pairwise = TRUE, mean_type = "prob"))
+  r <- q(predictmeans(co, "temp:contact", adj = "none", mean_type = "prob"))
   data("wine", package = "ordinal", envir = environment())
   nd <- data.frame(temp = factor(c("cold", "warm", "cold", "warm"), levels = levels(wine$temp)),
                    contact = factor(c("no", "no", "yes", "yes"), levels = levels(wine$contact)))
@@ -483,11 +483,11 @@ test_that("cox(): hazard ratios per draw, close to coxph(); no survival curves",
   skip_on_cran()
   skip_if_not_installed("brms")
   cx <- read_fit("brms-cox.rds")
-  r <- q(predictmeans(cx, "ecog", pairwise = TRUE))
+  r <- q(predictmeans(cx, "ecog", adj = "none"))
   A <- as.matrix(cx)
   expect_equal(r$pairs$hazard.ratio[1], stats::median(exp(-A[, "b_ecog1"])), tolerance = 1e-8)   # (even S: median)
   cp <- q(predictmeans(survival::coxph(survival::Surv(time, status) ~ ecog + sex + age, data = lung_bayes()), "ecog",
-                       pairwise = TRUE))$pairs
+                       adj = "none"))$pairs
   expect_equal(r$pairs$hazard.ratio, cp$hazard.ratio, tolerance = 0.05)
   # E8: survival curves: S(t) = exp(-H0(t) exp(eta)), H0 the I-spline of brms' baseline basis times the draw's
   # weights (the construction reproduces brms' log_lik(): dev check); by hand for ecog 0, women of mean age, t = 200
@@ -522,7 +522,7 @@ test_that("sratio, cratio and acat: class probabilities per draw equal posterior
     key <- match(paste(r$probs$temp, r$probs$contact), paste(nd$temp, nd$contact))
     expect_equal(r$probs$estimate, ref[cbind(key, as.integer(r$probs$class))], tolerance = 1e-10, label = f)
     expect_match(r$settings$scale, f)
-    expect_false("odds.ratio" %in% names(q(predictmeans(co, "temp", pairwise = TRUE))$pairs))
+    expect_false("odds.ratio" %in% names(q(predictmeans(co, "temp", adj = "none"))$pairs))
     # over contact: each cell's probabilities averaged (the maintainer's decision of 2026-12-01)
     rt <- q(predictmeans(co, "temp", mean_type = "prob"))
     Et <- (E[, nd$temp == "cold" & nd$contact == "no", ] + E[, nd$temp == "cold" & nd$contact == "yes", ]) / 2
@@ -561,7 +561,7 @@ test_that("overall means = posterior_epred() averaged over the other factor (sof
   for (f in c("zip-softplus", "hurdle-nb")) {
     z <- read_fit(paste0("brms-", f, ".rds"))
     expect_lt(pm_bayes_diag(pm_bayes_wrap(z))$rhat, 1.01)          # (a reference needs converged draws)
-    r <- q(predictmeans(z, "A", pairwise = TRUE, mean_type = "overall"))
+    r <- q(predictmeans(z, "A", adj = "none", mean_type = "overall"))
     nd <- expand.grid(A = levels(z$data$A), B = levels(z$data$B))
     E <- brms::posterior_epred(z, newdata = nd, re_formula = NA)
     H <- (E[, nd$B == "x"] + E[, nd$B == "y"]) / 2
@@ -624,7 +624,7 @@ test_that("MCMCglmm: means = emmeans' draws; bias_adjust includes the units vari
   m <- MCMCglmm::MCMCglmm(incidence ~ period, random = ~ herd, family = "poisson", data = d, verbose = FALSE,
                           nitt = 13000, burnin = 3000, thin = 10)
   expect_error(predictmeans(m, "period"), "keeps no data")
-  r <- q(predictmeans(m, "period", data = d, pairwise = TRUE))
+  r <- q(predictmeans(m, "period", data = d, adj = "none"))
   E <- as.matrix(coda::as.mcmc(emmeans::emmeans(m, ~ period, data = d)))
   expect_equal(r$means$estimate, unname(apply(E, 2, stats::median)), tolerance = 1e-12)
   m$data <- d
@@ -654,7 +654,7 @@ test_that("overall means: zi random effects integrated with bias_adjust; pairs a
   expect_equal(rb$means$response[1], stats::median((1 - pzi) * (mu + mux) / 2), tolerance = 1e-7)
   expect_match(rb$settings$back_transform$estimate, "random effects of each draw \\(mu and zi\\)")
   # pairs: log ratios of the overall means; a vs c on the cell they share (B = x), random effects at zero
-  r <- q(predictmeans(f, "A", mean_type = "overall", pairwise = TRUE, adj = "bonferroni"))
+  r <- q(predictmeans(f, "A", mean_type = "overall", adj = "bonferroni"))
   ha <- (1 - stats::plogis(A[, "b_zi_Intercept"])) * exp(A[, "b_Intercept"])
   hc <- (1 - stats::plogis(A[, "b_zi_Intercept"] + A[, "b_zi_Ac"])) * exp(A[, "b_Intercept"] + A[, "b_Ac"])
   k <- which(r$pairs$level1 == "a" & r$pairs$level2 == "c")
@@ -711,7 +711,7 @@ test_that("Bayesian survival quantities agree with SAS LIFEREG, PHREG and MCMC (
   }
   # LIFEREG Weibull: SAS's ecog0, ecog1 are the log time ratios of 0 and 1 against 2
   w0 <- read_fit("brms-weibull.rds")
-  p <- q(predictmeans(w0, "ecog", pairwise = TRUE))$pairs
+  p <- q(predictmeans(w0, "ecog", adj = "none"))$pairs
   k02 <- which(p$level1 == "0" & p$level2 == "2")
   k12 <- which(p$level1 == "1" & p$level2 == "2")
   expect_lt(abs(p$estimate[k02] - v("lifereg", "ecog0")), 0.02)
@@ -720,14 +720,14 @@ test_that("Bayesian survival quantities agree with SAS LIFEREG, PHREG and MCMC (
   expect_lt(abs(p$conf.high[k02] - v("lifereg", "ecog0", "high")), 0.03)
   # PHREG Cox: hazard ratios of ecog
   cx <- read_fit("brms-cox.rds")
-  h <- q(predictmeans(cx, "ecog", pairwise = TRUE))$pairs
+  h <- q(predictmeans(cx, "ecog", adj = "none"))$pairs
   hr <- function(a, b) h$hazard.ratio[h$level1 == a & h$level2 == b]
   expect_equal(c(hr("0", "1"), hr("0", "2"), hr("1", "2")),
                c(v("phreg", "hr_0_vs_1"), v("phreg", "hr_0_vs_2"), v("phreg", "hr_1_vs_2")), tolerance = 0.03)
   # PROC MCMC Weibull with a normal institution effect: time ratios (1 vs 0, 2 vs 0), S(t) of women of mean age at
   # ecog 0, 1, 2 for a typical institution (t = 200, 400) and averaged over institutions (t = 200), median survival
   wi <- read_fit("brms-weibull-inst.rds")
-  pi <- q(predictmeans(wi, "ecog", pairwise = TRUE))$pairs
+  pi <- q(predictmeans(wi, "ecog", adj = "none"))$pairs
   tr <- function(a, b) 1 / pi$time.ratio[pi$level1 == b & pi$level2 == a]        # (time ratio of a against b)
   expect_equal(c(tr("1", "0"), tr("2", "0")), c(v("mcmc", "tr1"), v("mcmc", "tr2")), tolerance = 0.05)
   s <- q(survmeans(wi, "ecog", at = list(sex = "2"), times = c(200, 400)))
@@ -782,7 +782,7 @@ test_that("brms categorical(): class probabilities = posterior_epred() averaged 
   skip_if_not_installed("brms")
   # MASS::housing, Sat unordered (dev/bayes/make-test-fits.R, block F1)
   ca <- read_fit("brms-categorical.rds")
-  r <- predictmeans(ca, "Infl", pairwise = TRUE)
+  r <- predictmeans(ca, "Infl", adj = "none")
   nd <- expand.grid(Infl = levels(ca$data$Infl), Cont = levels(ca$data$Cont))
   E <- brms::posterior_epred(ca, newdata = nd)                         # S x rows x classes
   P <- sapply(levels(ca$data$Infl), function(l) apply(E[, nd$Infl == l, , drop = FALSE], c(1, 3), mean),
@@ -794,7 +794,7 @@ test_that("brms categorical(): class probabilities = posterior_epred() averaged 
   expect_equal(r$pairs$estimate[1], stats::median(lo), tolerance = 1e-10)
   expect_true(all(c("by", "odds.ratio") %in% names(r$pairs)))
   # prob_diff and link
-  d <- predictmeans(ca, "Infl", mean_type = "prob_diff", pairwise = TRUE)
+  d <- predictmeans(ca, "Infl", mean_type = "prob_diff", adj = "none")
   expect_equal(d$means$estimate, r$means$response, tolerance = 1e-12)
   expect_equal(d$pairs$estimate[1], stats::median(P[, "Low", "Low"] - P[, "Low", "Medium"]), tolerance = 1e-10)
   l <- predictmeans(ca, "Infl", mean_type = "link")
@@ -882,7 +882,7 @@ test_that("MCMCglmm ordinal: class probabilities on the latent sd sqrt(1 + units
                              prior = list(R = list(V = 1, fix = 1)), verbose = FALSE, nitt = 13000, burnin = 3000,
                              thin = 10))
   m0$data <- wine
-  d0 <- q(predictmeans(m0, "temp", pairwise = TRUE))$pairs$estimate
+  d0 <- q(predictmeans(m0, "temp", adj = "none"))$pairs$estimate
   dc <- stats::coef(ordinal::clm(rating ~ temp + contact, data = wine, link = "probit"))[["tempwarm"]]
   expect_equal(abs(d0), dc, tolerance = 0.1)
   # 'units' not fixed: the latent scale is not identified
@@ -944,7 +944,7 @@ test_that("brms mixture(): overall mean = posterior_epred(); component means onl
   # two gaussian components, y ~ A in both (dev/bayes/make-test-fits.R, block F5); simulated means 1 + (0, .5, -.5)
   # and 6 + (0, 1.5, 3), proportions .65 / .35
   mx <- read_fit("brms-mixture.rds")
-  r <- predictmeans(mx, "A", pairwise = TRUE)
+  r <- predictmeans(mx, "A", adj = "none")
   E <- brms::posterior_epred(mx, newdata = data.frame(A = levels(mx$data$A)))
   expect_equal(r$means$estimate, apply(E, 2, stats::median), tolerance = 1e-10, ignore_attr = TRUE)
   expect_equal(r$pairs$estimate[1], stats::median(E[, 1] - E[, 2]), tolerance = 1e-10)
