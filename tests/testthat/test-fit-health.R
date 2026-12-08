@@ -803,3 +803,44 @@ test_that("review 4 of 2026-12-08: limits do not depend on units; the fallback t
   expect_identical(is.na(r3$pairs$estimate), c(TRUE, TRUE, FALSE))
   expect_true(is.finite(r3$pairs$std.error[3]) && r3$pairs$std.error[3] > 0)
 })
+
+test_that("review 4 of 2026-12-08: response-scale averages, differences and semireg means at the limits", {
+  skip_on_cran()
+  q <- function(x) suppressWarnings(suppressMessages(x))
+  # average = "response": the separated cells add their limit 0, and their means have no SE
+  set.seed(2)
+  d <- data.frame(A = factor(rep(c("a", "b", "c", "d"), each = 30)), B = factor(rep(c("u", "v"), 60)),
+                  x = stats::rnorm(120))
+  d$ev <- stats::rbinom(120, 1, c(0.3, 0.5, 0.2, 0.6)[d$A])
+  d$ev[d$A == "c"] <- 0
+  r <- q(predictmeans(q(stats::glm(ev ~ A + B + x, binomial, d)), "A:B", average = "response"))
+  cc <- r$means$A == "c"
+  expect_identical(r$means$response[cc], c(0, 0))
+  expect_true(all(is.na(r$means$response.std.error[cc]) & is.na(r$means$response.conf.low[cc])))
+  expect_true(all(r$means$response.std.error[!cc] > 0))
+  # differences of curves: the response difference is that of the two curves' limits, no SE; NA without a sign
+  d$ev[d$A == "d"] <- 0
+  m <- q(stats::glm(ev ~ A * x, binomial, d))
+  rc <- range(d$x[d$A %in% c("c", "d")])
+  at <- list(x = c(rc[1] - 0.1, 0, rc[2] + 0.1))
+  t13 <- as.data.frame(q(covariatemeans(m, "A", "x", contr = c(1, 3), at = at)))
+  pa <- as.data.frame(q(covariatemeans(m, "A", "x", at = at)))
+  expect_identical(t13$estimate, c(NA, Inf, NA))
+  expect_equal(t13$response[2], pa$response[pa$A == "a" & pa$x == 0])
+  expect_true(all(is.na(t13$response[c(1, 3)])) && all(is.na(t13$response.std.error)))
+  t34 <- as.data.frame(q(covariatemeans(m, "A", "x", contr = c(3, 4), at = at)))
+  expect_identical(t34$estimate, rep(NA_real_, 3))
+  expect_identical(t34$response, c(NA, 0, NA))
+  # semireg means: a level of zero counts has response 0, as glm and semipred()
+  set.seed(1)
+  ds <- expand.grid(r = 1:30, A = factor(1:3))
+  ds$x <- stats::runif(nrow(ds))
+  ds$g <- factor(rep(1:10, length.out = nrow(ds)))
+  ds$y <- stats::rpois(nrow(ds), exp(1 + ds$x))
+  ds$y[ds$A == "3"] <- 0
+  f <- q(semireg(y ~ A + s(x, by = A, bs = "os") + (1 | g), data = ds, family = poisson))
+  rs <- q(predictmeans(f, "A", adj = "none"))
+  expect_identical(rs$means$estimate[3], -Inf)
+  expect_identical(rs$means$response[3], 0)
+  expect_true(is.na(rs$means$response.std.error[3]))
+})

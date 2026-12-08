@@ -107,7 +107,10 @@ pm_tidy_parts <- function(e) {
       db <- bias$d
       if (identical(avg, "response")) {
         mp_ <- g("mp")
-        ra <- pm_response_average(g("ctr.matrix")$refgrid, rows_, mp_$coef, mp_$vcov, hb, db, bs = bs)
+        health <- if (!is.null(g("health_rows"))) g("health_rows") else g("health")
+        ra <- pm_response_average(g("ctr.matrix")$refgrid, rows_, mp_$coef, mp_$vcov,
+                                  function(x, ...) pm_limit_fix(x, hb(x, ...), back), db, bs = bs, health = health)
+        ra$se[pm_separated_rows(K, health)] <- NA
         means$response <- ra$mu
         means$response.std.error <- ra$se
         means$response.conf.low <- ra$mu - crit*ra$se

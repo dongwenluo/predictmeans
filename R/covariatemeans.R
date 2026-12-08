@@ -650,15 +650,21 @@ pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kin
       out[[paste0(kind, ".UL")]] <- exp(out$UL)
       out[[paste0(kind, ".includes1")]] <- out$includes0
     }
-    eta_a <- as.numeric(Ka %*% coef)
-    eta_b <- as.numeric(Kb %*% coef)
+    # (each curve at its limit where it uses completely separated rows, R/fit-health.R: the response difference is
+    # that of the two limits (0 - 0 = 0 for two levels with no events), NA where a curve's limit has no sign, and
+    # has no SE)
+    sa_a <- pm_separated_apply(Ka, health, as.numeric(Ka %*% coef), numeric(nrow(Ka)))
+    sa_b <- pm_separated_apply(Kb, health, as.numeric(Kb %*% coef), numeric(nrow(Kb)))
+    eta_a <- sa_a$est
+    eta_b <- sa_b$est
     # (va, vb: the variances of the random part of rows a and b when they
     # differ by row: random slopes with bias_adjust, pm_cov_back())
-    at <- function(f, x, v) if (is.null(v)) f(x) else f(x, v)
-    G <- at(d1, eta_a, va) * Ka - at(d1, eta_b, vb) * Kb
-    out$response.diff <- as.numeric(at(h, eta_a, va)) - as.numeric(at(h, eta_b, vb))
+    at <- function(f, x, v) as.numeric(if (is.null(v)) f(x) else f(x, v))
+    fin <- is.finite(eta_a) & is.finite(eta_b)
+    G <- ifelse(fin, at(d1, eta_a, va), 0) * Ka - ifelse(fin, at(d1, eta_b, vb), 0) * Kb
+    out$response.diff <- pm_limit_fix(eta_a, at(h, eta_a, va)) - pm_limit_fix(eta_b, at(h, eta_b, vb))
     out$response.ses <- sqrt(rowSums((G %*% V) * G))
-    out$response.ses[bnd] <- NA
+    out$response.ses[bnd | sa_a$sep | sa_b$sep] <- NA
     out$response.LL <- out$response.diff - crit*out$response.ses
     out$response.UL <- out$response.diff + crit*out$response.ses
     out$response.includes0 <- out$response.LL <= 0 & out$response.UL >= 0

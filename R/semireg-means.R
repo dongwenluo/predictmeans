@@ -140,14 +140,14 @@ pm_srm_means <- function(g, d, bt, level) {
     # (on the estimable means; with row variances, those of the same rows)
     at <- function(f, fv, x) {
       out <- rep(NA_real_, length(x))
-      i <- is.finite(x)
-      if (any(i)) out[i] <- if (is.null(bt$v)) f(x[i]) else fv(x[i], bt$v[i])
+      i <- !is.na(x)                     # (-Inf/+Inf: a separated mean's limit, exactly 0 or 1, R/fit-health.R)
+      if (any(i)) out[i] <- pm_limit_fix(x[i], if (is.null(bt$v)) f(x[i]) else fv(x[i], bt$v[i]), bt$h)
       out
     }
     lo <- at(bt$h, bt$hv, means$conf.low)
     hi <- at(bt$h, bt$hv, means$conf.high)
     means$response <- at(bt$h, bt$hv, est)
-    means$response.std.error <- abs(at(bt$d, bt$dv, est))*se
+    means$response.std.error <- ifelse(is.na(se), NA_real_, abs(at(bt$d, bt$dv, est))*se)
     means$response.conf.low <- pmin(lo, hi)
     means$response.conf.high <- pmax(lo, hi)
   }
