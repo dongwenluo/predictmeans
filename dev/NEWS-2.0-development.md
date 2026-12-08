@@ -4757,3 +4757,10 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   checked against emmeans (KR df and SEs: predictmeans `"KR-expected"` = emmeans exactly; pseudorep: pasture means)
   or closed forms (exp(eta + s^2/2); (1 - pi) mu). The skill's separation bullet now separates the link scale (no
   finite estimate) from the response scale (the limit, no SE).
+
+* `covariatemeans()` / `pm_slopes()` on `semireg()` fits (2026-12-08; found by the Haiku AI evaluation, task
+  curve_diff): both took `fit$semer` through the ordinary path, i.e. the fixed part only, without a word (the G2
+  curve of the task at age 0.1 was -2.4 instead of about 10; the slopes one straight line per level, df Inf).
+  `covariatemeans()` now hands the call to `semipred()` (`pm_cov_semireg()`, `R/covariatemeans.R`; arguments
+  semipred() lacks stop); `pm_slopes()` stops with `semipred(deriv = 1)`, as `contrastmeans()` already did. Test in
+  `test-semipred.R`. Check: `predictmeans()` on semireg fits already included the smooths (`pm_semireg_means()`).

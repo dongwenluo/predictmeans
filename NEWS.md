@@ -1,5 +1,10 @@
 # predictmeans (development version)
 
+* `covariatemeans()` on a `semireg()` fit left the smooths out: its curves and their differences were the fixed
+  part only (straight lines), without a warning. It now gives the curves of `semipred()` (same call, same result).
+  `pm_slopes()` on a `semireg()` fit, which gave one straight-line slope per level, now stops and points to
+  `semipred(deriv = 1)` (the slope curve with its bands). Found by the AI evaluation in `dev/ai-eval/`.
+
 * An agent skill ships with the package: `system.file("skills", "predictmeans", package = "predictmeans")` (the
   open Agent Skills format; copy the folder into the agent's skills folder, e.g. `~/.claude/skills`). It gives the
   workflow, says to read `llms-context.md` first and to report every caution of `advice()`; `llms-context.md` now

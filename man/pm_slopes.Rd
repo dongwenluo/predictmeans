@@ -12,7 +12,8 @@ pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none
           vcov = NULL, ...)
 }
 \arguments{
-\item{model}{A fitted model, as for \code{\link{predictmeans}}.}
+\item{model}{A fitted model, as for \code{\link{predictmeans}}. Not a \code{\link{semireg}} fit: the slope of
+a smooth changes along the covariate; \code{semipred(fit, modelterm, covariate, deriv = 1)} gives it with bands.}
 
 \item{covariate}{Name (in "quotes") of the numeric covariate.}
 

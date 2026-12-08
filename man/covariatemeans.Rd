@@ -15,7 +15,10 @@ covariatemeans(model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL
   plot=getOption("predictmeans.plot", FALSE), plot_args=list(), ...)
 }
 \arguments{
-\item{model}{A fitted model, as for \code{\link{predictmeans}} (\code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam}).}
+\item{model}{A fitted model, as for \code{\link{predictmeans}} (\code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam}). A
+\code{\link{semireg}} fit is passed to \code{\link{semipred}} (the curves with their smooths, its result and
+class); the arguments \code{semipred()} does not have (\code{as_is}, \code{data}, \code{cov_reduce},
+\code{exclude}, \code{weights}, \code{df_method}, \code{vcov_adjust}, \code{vcov}) stop there.}
 
 \item{modelterm}{Name (in "quotes") of the factor term whose lines are predicted, e.g. "A" or "A:B",
 given exactly as it appears in the printed model.}

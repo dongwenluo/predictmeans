@@ -585,3 +585,22 @@ test_that("predict.semireg(): the link decides the response scale; NA rows; spar
   expect_s4_class(lp, "sparseMatrix")
   expect_equal(as.numeric(lp %*% attr(lp, "coef")), p$fit[[1]])
 })
+
+test_that("covariatemeans() on a semireg() fit gives semipred()'s curves (smooths included); pm_slopes() stops", {
+  skip_on_cran()
+  # (before: the fixed part only, without a word; found by the AI evaluation, dev/ai-eval, 2026-12-08)
+  set.seed(25)
+  d <- data.frame(g = factor(rep(c("G1", "G2"), each = 80)), age = round(runif(160, 0, 10), 2))
+  d$ht <- 10 + 3 * d$age + ifelse(d$g == "G2", 6 * pmax(d$age - 5, 0), 0) + rnorm(160, sd = 2)
+  f <- suppressMessages(semireg(ht ~ s(age, by = g), data = d))       # (no g main effect: added by semireg)
+  cm <- suppressMessages(covariatemeans(f, "g", covariate = "age", contr = c("G2", "G1")))
+  sp <- suppressMessages(semipred(f, "g", "age", contr = c("G2", "G1")))
+  expect_s3_class(cm, "semipred")
+  expect_equal(cm$pairs, sp$pairs)
+  expect_lt(abs(cm$pairs$estimate[1]), 3)                              # (the curves start together; was -12.5)
+  cu <- suppressMessages(covariatemeans(f, "g", covariate = "age"))
+  near0 <- cu$means[cu$means$g == "G2", ][1, ]
+  expect_lt(abs(near0$estimate - (10 + 3 * near0$age)), 3)             # (the data's curve; was -2.4)
+  expect_error(covariatemeans(f, "g", covariate = "age", vcov_adjust = FALSE), "semipred\\(\\), which has no 'vcov_adjust'")
+  expect_error(pm_slopes(f, "age", "g"), "deriv = 1")
+})
