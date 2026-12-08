@@ -90,7 +90,11 @@ the difference between two of the curves with its band. The result holds the tab
 
 
 <dl><dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
-<dd><p>A fitted model, as for <code><a href="predictmeans.html">predictmeans</a></code> (<code>aov</code>, <code>lm</code>, <code>glm</code>, <code>gls</code>, <code>lme</code>, <code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code>, <code>gam</code>).</p></dd>
+<dd><p>A fitted model, as for <code><a href="predictmeans.html">predictmeans</a></code> (<code>aov</code>, <code>lm</code>, <code>glm</code>, <code>gls</code>, <code>lme</code>, <code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code>, <code>gam</code>). A
+<code><a href="semireg.html">semireg</a></code> fit is passed to <code><a href="semipred.html">semipred</a></code> (the curves with their smooths, its result and
+class); the arguments <code><a href="semipred.html">semipred()</a></code> does not have (<code>as_is</code>, <code>data</code>, <code>cov_reduce</code>,
+<code>exclude</code>, <code>weights</code>, <code>df_method</code>, <code>vcov_adjust</code>, <code>vcov</code>, and <code>plot_args</code>
+names of <code>covariatemeans()</code> only, such as <code>mtitle</code>) stop there unless at their defaults.</p></dd>
 
 
 <dt id="arg-modelterm">modelterm<a class="anchor" aria-label="anchor" href="#arg-modelterm"></a></dt>

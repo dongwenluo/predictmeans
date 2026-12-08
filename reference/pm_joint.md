@@ -22,7 +22,10 @@ pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
 - model:
 
   A fitted model, as for
-  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
+  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md);
+  not a
+  [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fit (use [`anova()`](https://rdrr.io/r/stats/anova.html) of the fit).
 
 - modelterm:
 

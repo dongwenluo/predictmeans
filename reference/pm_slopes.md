@@ -24,6 +24,10 @@ pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none
 
   A fitted model, as for
   [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
+  Not a
+  [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fit: the slope of a smooth changes along the covariate;
+  `semipred(fit, modelterm, covariate, deriv = 1)` gives it with bands.
 
 - covariate:
 

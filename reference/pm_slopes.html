@@ -87,7 +87,8 @@ standard errors, degrees of freedom, confidence limits and tests, and pairwise c
 
 
 <dl><dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
-<dd><p>A fitted model, as for <code><a href="predictmeans.html">predictmeans</a></code>.</p></dd>
+<dd><p>A fitted model, as for <code><a href="predictmeans.html">predictmeans</a></code>. Not a <code><a href="semireg.html">semireg</a></code> fit: the slope of
+a smooth changes along the covariate; <code>semipred(fit, modelterm, covariate, deriv = 1)</code> gives it with bands.</p></dd>
 
 
 <dt id="arg-covariate">covariate<a class="anchor" aria-label="anchor" href="#arg-covariate"></a></dt>

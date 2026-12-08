@@ -2,6 +2,37 @@
 
 ## predictmeans (development version)
 
+- [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
+  on a
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fit left the smooths out: its curves and their differences were the
+  fixed part only (straight lines), without a warning. It now gives the
+  curves of
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  (same call, same result).
+  [`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md)
+  on a
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fit, which gave one straight-line slope per level, now stops and
+  points to `semipred(deriv = 1)` (the slope curve with its bands).
+  Found by the AI evaluation in `dev/ai-eval/`.
+  [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
+  on a
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fit, which tested the fixed part only, now stops and points to
+  `anova(fit)`.
+
+- An agent skill ships with the package:
+  `system.file("skills", "predictmeans", package = "predictmeans")` (the
+  open Agent Skills format; copy the folder into the agent’s skills
+  folder, e.g. `~/.claude/skills`). It gives the workflow, says to read
+  `llms-context.md` first and to report every caution of
+  [`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md);
+  `llms-context.md` now describes
+  [`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md)
+  and the limits shown for completely separated levels. An evaluation
+  with AI agents (`dev/ai-eval/`) checks that it helps.
+
 - [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md):
   `adj` now also asks for the comparisons. `adj = NULL` (the new
   default) asks for none; a method (`"none"` for unadjusted, `"tukey"`,

@@ -27,6 +27,16 @@ covariatemeans(model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL
   A fitted model, as for
   [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
   (`aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB`, `gam`).
+  A
+  [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fit is passed to
+  [`semipred`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  (the curves with their smooths, its result and class); the arguments
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  does not have (`as_is`, `data`, `cov_reduce`, `exclude`, `weights`,
+  `df_method`, `vcov_adjust`, `vcov`, and `plot_args` names of
+  `covariatemeans()` only, such as `mtitle`) stop there unless at their
+  defaults.
 
 - modelterm:
 
