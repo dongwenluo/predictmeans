@@ -843,6 +843,9 @@ test_that("review 4 of 2026-12-08: response-scale averages, differences and semi
   expect_identical(rs$means$estimate[3], -Inf)
   expect_identical(rs$means$response[3], 0)
   expect_true(is.na(rs$means$response.std.error[3]))
+  rm <- q(predictmeans(f, "A", adj = "mvt"))                # (the multivariate t leaves the separated pairs out)
+  expect_identical(is.na(rm$pairs$p.adj), rm$pairs$level2 == "3")
+  expect_equal(rm$pairs$p.adj[1], rm$pairs$p.value[1])     # (one pair left: no adjustment)
 })
 
 test_that("review 4 of 2026-12-08: curve advice and plots under separation; zero inflation of the separated level", {

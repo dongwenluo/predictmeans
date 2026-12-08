@@ -189,7 +189,7 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL) {
   fams <- pm_families(if (is.null(atvar)) rep("all", length(p)) else by, est = !is.na(stat),
                       ij = cbind(pp$j, pp$i), L = CM %*% g$D)
   R <- if (adj == "mvt") {
-    out <- bad | bnd
+    out <- bad | sa$sep
     pV0[out, ] <- 0
     pV0[, out] <- 0
     diag(pV0)[out] <- 1

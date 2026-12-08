@@ -4713,4 +4713,6 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   (`ziformula = ~A`): no cone, NA limits (`pm_health_zi_free()`). (11) The advice line is shorter (no "few
   responses" for the levels it names). (12) Tests for each (`test-fit-health.R`, review 4 blocks). Exactness note:
   with a polynomial in x (k >= 3) a point between two data values of a separated level is not in the cone (points
-  of the moment curve are extreme rays), so its limit is NA; only at the data values it is -Inf.
+  of the moment curve are extreme rays), so its limit is NA; only at the data values it is -Inf. R CMD check then found `bnd`
+  undefined in `pm_srm_pairs()` (semireg means with `adj = "mvt"` stopped; from f7157f1, missed by the review): now
+  the separated pairs of `pm_separated_apply()`; test added.
