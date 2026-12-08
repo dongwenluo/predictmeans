@@ -602,5 +602,14 @@ test_that("covariatemeans() on a semireg() fit gives semipred()'s curves (smooth
   near0 <- cu$means[cu$means$g == "G2", ][1, ]
   expect_lt(abs(near0$estimate - (10 + 3 * near0$age)), 3)             # (the data's curve; was -2.4)
   expect_error(covariatemeans(f, "g", covariate = "age", vcov_adjust = FALSE), "semipred\\(\\), which has no 'vcov_adjust'")
+  # (defaults given explicitly pass; semipred()'s own arguments are not taken through '...'; the model is
+  # evaluated once: review of 2026-12-08)
+  cd <- suppressMessages(covariatemeans(f, "g", covariate = "age", vcov_adjust = TRUE, weights = "equal"))
+  expect_equal(cd$means, cu$means)
+  expect_error(covariatemeans(f, "g", covariate = "age", deriv = 1), "call semipred\\(\\) itself for 'deriv'")
+  n <- 0; getf <- function() { n <<- n + 1; f }
+  invisible(suppressMessages(covariatemeans(getf(), "g", covariate = "age")))
+  expect_identical(n, 1)
   expect_error(pm_slopes(f, "age", "g"), "deriv = 1")
+  expect_error(pm_joint(f, "g"), "anova\\(fit\\)")             # (was an F test of the fixed part only)
 })

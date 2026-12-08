@@ -37,7 +37,8 @@
 #'            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
 #'          weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL,
 #'          advice = TRUE)
-#' @param model A fitted model, as for \code{\link{predictmeans}}.
+#' @param model A fitted model, as for \code{\link{predictmeans}}; not a \code{\link{semireg}} fit (use
+#'   \code{anova()} of the fit).
 #' @param modelterm Name (in "quotes") of the model term whose means are compared, e.g. \code{"nitro:Variety"}.
 #' @param by Optional name(s) of factor(s) of \code{modelterm}: test the differences among the means within each of
 #'   their levels. Without \code{by} and \code{ctrmatrix}, all differences among the means of \code{modelterm} are
@@ -86,6 +87,11 @@ NULL
 pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
                      df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
                      weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL, advice = TRUE) {
+  if (inherits(model, "semireg")) {
+    # (it took the fit as a plain model: the linear part of each smooth only, df Inf; review of 2026-12-08)
+    stop("pm_joint() does not handle semireg() fits: use anova(fit) for the fixed terms and the smooths, or ",
+         "predictmeans(fit, modelterm) for the pairs (smooths included).", call. = FALSE)
+  }
   df_method <- match.arg(df_method)
   weights <- match.arg(weights)
   model <- pm_means_model(model)

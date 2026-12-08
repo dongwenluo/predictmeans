@@ -18,7 +18,8 @@ covariatemeans(model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL
 \item{model}{A fitted model, as for \code{\link{predictmeans}} (\code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam}). A
 \code{\link{semireg}} fit is passed to \code{\link{semipred}} (the curves with their smooths, its result and
 class); the arguments \code{semipred()} does not have (\code{as_is}, \code{data}, \code{cov_reduce},
-\code{exclude}, \code{weights}, \code{df_method}, \code{vcov_adjust}, \code{vcov}) stop there.}
+\code{exclude}, \code{weights}, \code{df_method}, \code{vcov_adjust}, \code{vcov}, and \code{plot_args}
+names of \code{covariatemeans()} only, such as \code{mtitle}) stop there unless at their defaults.}
 
 \item{modelterm}{Name (in "quotes") of the factor term whose lines are predicted, e.g. "A" or "A:B",
 given exactly as it appears in the printed model.}
