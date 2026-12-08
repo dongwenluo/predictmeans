@@ -57,8 +57,9 @@ Do not rely on memory of predictmeans 1.x: argument names and defaults changed i
 - Kenward-Roger SEs and df are the default for REML lmer fits; `vcov_adjust = FALSE` gives the 1.x numbers.
 - Complete separation (a level with all-zero counts or all-0/1 outcomes; advice `param_at_boundary`): the
   results that use it have no SE, limits or p-value, and the estimate shows its limit (`-Inf`/`+Inf`; on the
-  response scale 0, 1 or Inf). Report it as "no finite estimate", not as a number, with the remedy the advice
-  text gives.
+  response scale 0, 1 or Inf). Report it as having no finite estimate on the link scale. On the response scale
+  the estimate is its limit (0, 1, or Inf for a ratio): report that value and say it has no SE, limits or
+  p-value. Give the remedy the advice text gives.
 - `NA` with `estimable = FALSE`: the mean cannot be estimated from this design; empty cells and confounded
   factors give a warning and advice naming them. Report it, do not impute.
 - Do not run tests the user did not ask for, and do not switch the df method, weights or adjustment silently:
