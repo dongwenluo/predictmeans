@@ -4744,3 +4744,10 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   limits. `tests/testthat/test-skill.R`: valid front matter (name = folder, description <= 1024 characters, under
   500 lines), every function the skill names is exported and every advice id it names is in the `?advice` table.
   README: how to install the skill.
+
+* AI evaluation (2026-12-08, `dev/ai-eval/`): 10 analysis tasks with known answers (public or simulated data;
+  references from predictmeans, checked against emmeans where it computes the same), run with Claude Code headless
+  in three conditions (`none`, `named`: "use predictmeans", `skill`: with the agent skill), scored by script
+  (code runs, numbers within tolerance, the cautions the task needs in the report, nothing forbidden) and
+  summarised with a binomial GLMM analysed by predictmeans. Design and outside-check questions in
+  `dev/ai-eval/README.md`; pilot results in `dev/ai-eval/results/`.
