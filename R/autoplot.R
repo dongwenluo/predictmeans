@@ -19,7 +19,7 @@
 #'          scale = c("auto", "model", "response"),
 #'          data = FALSE, x = NULL, group = NULL, panel = NULL,
 #'          scales = c("fixed", "free_y"), lines = TRUE,
-#'          jitter = 0.1, values = FALSE, ...)
+#'          jitter = 0.1, values = FALSE, letters = FALSE, ...)
 #'
 #' \method{plot}{predictmeans}(x, ...)
 #'
@@ -66,6 +66,11 @@
 #' @param lines For \code{type = "means"}: join the means of a group by lines (\code{TRUE}) or not.
 #' @param jitter Horizontal jitter of the data points, in units of the x categories.
 #' @param values For \code{type = "pvalue"}: print each p-value on its tile (the default is \code{FALSE}).
+#' @param letters For \code{type = "means"} and \code{"bar"}: \code{TRUE} writes the letters of the result (column
+#'   \code{group} of \code{means}, as printed) above each mean, or above its upper limit when limits are drawn; the
+#'   caption says what they mean (level, adjustment, within which \code{atvar} levels). The result must have letters
+#'   (comparisons asked for with \code{adj}, \code{atvar} or \code{letter_ci}). For a journal figure add
+#'   \code{\link{pm_figure}}.
 #' @param digits Number of significant digits printed (plus two).
 #' @param \dots For \code{plot()}: arguments of \code{autoplot()}, with \code{xvar} for its \code{x} (in \code{plot()} \code{x} is the
 #'   result). Otherwise not used.
@@ -85,6 +90,7 @@
 #'   ggplot2::autoplot(pm)
 #'   ggplot2::autoplot(pm, data = TRUE)
 #'   ggplot2::autoplot(pm, type = "bar")
+#'   ggplot2::autoplot(pm, type = "bar", interval = "ci", letters = TRUE)
 #'   ggplot2::autoplot(pm, type = "ci")
 #'   ggplot2::autoplot(pm, type = "pvalue")
 #'   plot(predictmeans(fm, "nitro:Variety"), xvar = "Variety", group = "nitro")
@@ -99,7 +105,7 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
                                   interval = c("lsd", "sed", "ci", "comparison", "none"),
                                   scale = c("auto", "model", "response"), data = FALSE, x = NULL, group = NULL,
                                   panel = NULL, scales = c("fixed", "free_y"), lines = TRUE, jitter = 0.1,
-                                  values = FALSE, ...) {
+                                  values = FALSE, letters = FALSE, ...) {
   if (identical(type, "response")) {
     stop("type = \"response\" is now type = \"ci\" (horizontal intervals) or scale = \"response\".", call. = FALSE)
   }
@@ -136,6 +142,7 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
     means$hi <- means$conf.high
   }
   if (type == "ci") interval <- "ci"
+  if (isTRUE(letters)) pm_letters_check(object, type)
   if (scale == "response" && interval %in% c("lsd", "sed", "comparison")) {
     message("LSD, SED and comparison bars are on the model scale; confidence limits are drawn on the response scale.")
     interval <- "ci"
@@ -188,7 +195,8 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
                 pm_plot_cut_text(cut_status),
                 bar$caption, if (!is.null(obs)) attr(obs, "caption"),
                 if (!is.null(bar) && scales == "free_y" && type != "ci" && length(lay$panel))
-                  "free y scales: read each LSD bar within its own panel only")
+                  "free y scales: read each LSD bar within its own panel only",
+                if (isTRUE(letters)) sub("^M", "m", pm_letters_note(object)))
   caption <- if (length(captions)) pm_wrap_title(paste(captions, collapse = "; "), 11, rel = 1)
   subtitle <- if (interval == "comparison") {
     pm_wrap_title(paste0("Means differ at the ", level * 100, "% level",
@@ -201,6 +209,7 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
   } else {
     pm_plot_means(means, lay, obs, type, interval, lines, jitter, bar, free = scales == "free_y" && length(lay$panel) > 0)
   }
+  if (isTRUE(letters)) p <- p + pm_letters_layer(means, lay, type, obs, interval)
   if (length(lay$panel)) {
     fs <- if (type == "ci") "free_y" else scales
     p <- p + if (length(lay$panel) == 2 && type != "ci") {
@@ -671,19 +680,83 @@ pm_pairs_plot <- function(object, scale = "auto") {
                                 if (adj) paste0("simultaneous limits (", s$adjust, ")") else "confidence limits"), 14)
   caption <- paste0("Filled points: ", if (identical(s$adjust, "none")) "p" else "adjusted p", " < ", s$level,
                     if (!adj && !identical(s$adjust, "none")) "; the limits are not adjusted")
+  pm_forest(d, ref = if (ratio) 1 else 0, log = ratio,
+            xlab = if (ratio) paste0(what, " (log axis)") else paste("difference,", pm_scale_label(s, "model")),
+            title = title, caption = caption)
+}
+
+## A forest plot: one row per estimate ('d': est, lo, hi, row (a factor, top to bottom in reverse level order),
+## sig (a key of pm_shape_values: "TRUE" filled, "FALSE" open, "-Inf"/"+Inf" triangles), optional by (panels)),
+## a dashed reference line at 'ref', a log axis when 'log'. Used by the pairs of predictmeans(), contrastmeans()
+## and varcomp().
+pm_forest <- function(d, ref = 0, log = FALSE, xlab = NULL, title = NULL, caption = NULL) {
   sty <- pm_style_defaults
-  p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$est, y = .data$row)) +
-    ggplot2::geom_vline(xintercept = if (ratio) 1 else 0, linetype = sty$ref_linetype, colour = sty$ref,
-                        linewidth = sty$ref_linewidth) +
+  ggplot2::ggplot(d, ggplot2::aes(x = .data$est, y = .data$row)) +
+    (if (!is.null(ref)) ggplot2::geom_vline(xintercept = ref, linetype = sty$ref_linetype, colour = sty$ref,
+                                            linewidth = sty$ref_linewidth)) +
     ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$lo, xmax = .data$hi), width = 0.2, orientation = "y",
                            colour = sty$line, linewidth = 0.8, na.rm = TRUE) +
     ggplot2::geom_point(ggplot2::aes(shape = .data$sig), colour = sty$line, size = 2.2) +
     ggplot2::scale_shape_manual(values = pm_shape_values, guide = "none") +
-    (if (ratio) ggplot2::scale_x_log10()) +
+    (if (log) ggplot2::scale_x_log10()) +
     (if (!is.null(d$by)) ggplot2::facet_wrap(~ by, scales = "free_y")) +
-    ggplot2::labs(x = if (ratio) paste0(what, " (log axis)") else
-                    paste("difference,", pm_scale_label(s, "model")),
-                  y = NULL, title = title, caption = caption) +
+    ggplot2::labs(x = xlab, y = NULL, title = title, caption = caption) +
     pm_theme()
-  p
+}
+
+## Letters on a plot of means (autoplot(letters = TRUE)): the letters of the result (column 'group', the same
+## as print() and the tables of pm_publish()), never computed here.
+pm_letters_check <- function(object, type) {
+  if (!type %in% c("means", "bar")) {
+    stop("letters = TRUE draws on type = \"means\" or \"bar\".", call. = FALSE)
+  }
+  g <- object$means$group
+  if (is.null(g) || !any(nzchar(trimws(g)), na.rm = TRUE)) {
+    stop("This result has no letters: they come with comparisons (adj = \"tukey\", \"holm\", ..., atvar, or ",
+         "letter_ci = TRUE) of up to 100 means.", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+## The text that says what the letters mean, one sentence; used by the plots and the tables (one place).
+pm_letters_note <- function(object) {
+  s <- object$settings
+  note <- if (is.list(object$mean_table)) object$mean_table$Note else NULL
+  pct <- paste0(format(100 * s$level), "%")
+  within <- if (length(s$atvar)) paste0(" within each level of ", paste(s$atvar, collapse = ":")) else ""
+  if (length(note) && any(grepl("overlap", note))) {
+    return(paste0("Means sharing a letter have overlapping comparison intervals (they do not differ at the ", pct,
+                  " level)", within))
+  }
+  adj <- if (!is.null(s$adjust) && !identical(s$adjust, "none")) paste0(", p adjusted by '", s$adjust, "'") else
+    ", p not adjusted"
+  paste0("Means sharing a letter do not differ at the ", pct, " level", adj, within)
+}
+
+## The letters as a text layer, above the highest point drawn for each mean (its upper limit when limits are
+## drawn), dodged as the means are; below the bar for a negative bar.
+pm_letters_layer <- function(means, lay, type, obs = NULL, interval = "lsd") {
+  d <- means
+  d$.lab <- gsub(" ", "", as.character(d$group), fixed = TRUE)
+  d <- d[is.finite(d$y) & !is.na(d$.lab) & nzchar(d$.lab), , drop = FALSE]
+  drawn <- interval %in% c("ci", "comparison")
+  top <- if (drawn) pmax(d$y, d$hi, na.rm = TRUE) else d$y
+  bot <- if (drawn) pmin(d$y, d$lo, na.rm = TRUE) else d$y
+  rng <- diff(range(c(means$y, if (drawn) c(means$lo, means$hi), if (type == "bar") 0, obs$.yplot),
+                    na.rm = TRUE, finite = TRUE))
+  if (!is.finite(rng) || rng == 0) rng <- 1
+  neg <- type == "bar" & d$y < 0
+  d$.ly <- ifelse(neg, bot - 0.03 * rng, top + 0.03 * rng)
+  d$.vj <- ifelse(neg, 1, 0)
+  x <- lay$x
+  grp <- lay$group
+  xlev <- levels(factor(means[[x]]))
+  d[[x]] <- factor(as.character(d[[x]]), levels = xlev)
+  pos <- if (is.null(grp)) "identity" else ggplot2::position_dodge(width = if (type == "bar") 0.9 else 0.25)
+  aes <- if (is.null(grp)) ggplot2::aes(x = .data[[x]], y = .data$.ly, label = .data$.lab, vjust = .data$.vj) else
+    ggplot2::aes(x = .data[[x]], y = .data$.ly, label = .data$.lab, vjust = .data$.vj, group = .data[[grp]])
+  list(ggplot2::geom_text(aes, data = d, inherit.aes = FALSE, position = pos, size = 3.2, colour = "black",
+                          na.rm = TRUE),
+       ggplot2::geom_blank(ggplot2::aes(x = .data[[x]], y = .data$.ly + ifelse(.data$.vj == 0, 0.05, -0.05) * rng),
+                           data = d, inherit.aes = FALSE))
 }

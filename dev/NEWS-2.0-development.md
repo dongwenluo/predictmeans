@@ -4776,3 +4776,14 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   adj = NULL. ai-eval: curve_diff `from` within 0.25 years of the gam (5.37) or semireg (5.09) start, `to` not
   scored; separation fails SE 0 too; run.R requires `work=` and refuses a user-level skill. README `dir.create`;
   CI concurrency groups per commit on push.
+
+* Publication figures, step 0 of the pm_publish plan (2026-12-08; the maintainer's review note and answers: plots
+  first, then tables; letters superscript by default in tables; one general style with options). `autoplot.predictmeans(letters
+  = TRUE)`: the letters of `means$group` (spaces removed), above each mean or its upper drawn limit, dodged as the
+  means, below a negative bar; caption from `pm_letters_note()` (one place, for the tables too). The forest drawing
+  of the pairs plot moved to `pm_forest()` (`R/autoplot.R`, layers unchanged) and is used by
+  `autoplot.contrastmeans()` and `autoplot.pm_varcomp()` (`R/autoplot-forest.R`). `R/publish-figure.R`:
+  `pm_publish_style()` (defaults + option + arguments), `theme_publish()`, `pm_figure()` (titles to the legend
+  text, text layers at the base size, print size), `pm_save()` (base grDevices; cairo when available; reports size,
+  dpi, smallest text pt, the legend text). `varcomp()` always class `pm_varcomp`. Tests: `test-publish-figure.R`
+  (letters equal `means$group` per mean; forest data equal the tables; PNG pixel size from its header).

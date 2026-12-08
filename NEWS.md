@@ -1,5 +1,13 @@
 # predictmeans (development version)
 
+* Figures for a paper. `autoplot(pm, letters = TRUE)` writes the letters of the result above each mean (plots of
+  means and bars), with a caption that says what they mean. `autoplot()` now draws `contrastmeans()` contrasts and
+  `varcomp()` components as forest plots. `pm_figure()` gives any ggplot one text size, black axes and no grid,
+  moves its title and caption to the figure legend text, and stores the print size (single, 1.5 or double column);
+  `pm_save()` writes TIFF, PNG, PDF, EPS or SVG at that size and resolution. The sizes live in
+  `pm_publish_style()` (change them with `options(predictmeans.publish = list(...))`). `varcomp()` results are now
+  always of class `pm_varcomp` (printed as before).
+
 * `covariatemeans()` on a `semireg()` fit left the smooths out: its curves and their differences were the fixed
   part only (straight lines), without a warning. It now gives the curves of `semipred()` (same call, same result).
   `pm_slopes()` on a `semireg()` fit, which gave one straight-line slope per level, now stops and points to

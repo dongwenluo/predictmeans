@@ -194,8 +194,8 @@ varcomp <- function(model, ci = TRUE, conf_level = 0.95, ci_method = c("Satterth
   }
   tab <- pm_varcomp_fit(model, ci, level, ci_method, information)
   tab <- pm_add_advice(tab, pm_varcomp_advice(model, tab, test = FALSE))
-  # printed with its advice (print.pm_varcomp())
-  if (!is.null(attr(tab, "advice")) && !inherits(tab, "pm_varcomp")) class(tab) <- c("pm_varcomp", class(tab))
+  # printed with its advice (print.pm_varcomp()); class pm_varcomp also for autoplot() (2026-12-08)
+  if (!inherits(tab, "pm_varcomp")) class(tab) <- c("pm_varcomp", class(tab))
   tab
 }
 

@@ -131,6 +131,8 @@ reference:
   - tidy.predictmeans
   - tidy.pm_curves
   - autoplot.predictmeans
+  - autoplot_forest
+  - pm_publish_style
   - autoplot.pm_curves
   - PMplot
   - advice
