@@ -127,11 +127,14 @@ test_that("conformance classes (helper-conformance.R): no false fit-health alarm
     expect_null(h$aliased, label = k)
     # (tmb_nb: the counts are Poisson, so the negative binomial size is at its bound: a true finding, a note)
     expect_true(is.null(h$boundary) || all(h$boundary$part == "disp"), label = k)
-    expect_false(isTRUE(h$loglik_na), label = k)
+    # (loglik_na follows the fit's own logLik(): glmmTMB gives NA when its Hessian is not positive definite, which
+    # for tmb_nb, with the size at its bound, depends on the platform's rounding (R-devel, 2026-12-08))
+    expect_identical(isTRUE(h$loglik_na), k == "tmb_nb" && !isTRUE(fits[[k]]$sdr$pdHess), label = k)
   }
   r <- q(predictmeans(fits$tmb_nb, "A"))
   expect_false("param_at_boundary" %in% ids_of(r))
-  expect_identical(advice(r)$level[advice(r)$id == "component_at_boundary"], "note")
+  expect_identical(advice(r)$level[advice(r)$id == "component_at_boundary"],
+                   if (isTRUE(pm_fit_health(fits$tmb_nb)$loglik_na)) "caution" else "note")
 })
 
 test_that("a covariance without finite SEs: NaN SEs with vcov_not_usable; plots of a boundary fit carry a caption", {
