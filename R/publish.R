@@ -1,0 +1,362 @@
+## pm_publish(): a table for a paper, made from a result (design: dev/review-publish.md). This file is the model:
+## it reads the numbers of the result and stores them unrounded, with their roles, header structure and notes.
+## It computes no statistic. The views (R/publish-views.R) turn it into text, LaTeX, Markdown or a flextable.
+
+#' Tables for a Paper
+#'
+#' @description
+#' \code{pm_publish()} turns a result into a table for a paper or report, typeset for LaTeX/PDF, Word (through
+#' \pkg{flextable} or Markdown) or the console, so no number is copied by hand. Every number is read from the
+#' result (its \code{means}, \code{pairs}, \code{contrasts}, or the table of \code{anova()} or \code{varcomp()});
+#' nothing is computed again, so the table always agrees with \code{print()} and \code{tidy()}. The notes under the
+#' table say what the numbers are (scale, df method, letters, SED/LSD, back-transformation) and carry the cautions
+#' of \code{\link{advice}()}.
+#'
+#' The object holds the content only (numbers, roles, headers, notes); how it looks is decided when it is drawn:
+#' \code{print()} (plain text), \code{format(x, "latex")}, \code{format(x, "markdown")},
+#' \code{flextable::as_flextable(x)} (Word, PowerPoint), and in R Markdown or Quarto a chunk that returns the table
+#' gives LaTeX for a PDF and Markdown otherwise.
+#' @param x A result of \code{\link{predictmeans}}, \code{\link{contrastmeans}}, \code{\link{semipred}},
+#'   \code{\link{covariatemeans}}, \code{\link{varcomp}}, or \code{anova()} of a model fitted with lme4 (the
+#'   package's own table).
+#' @param table For \code{predictmeans()} results: \code{"means"} (the default) or \code{"pairs"} (the pairwise
+#'   comparisons: difference, SE, df, limits, p-values).
+#' @param layout For means: \code{"auto"} (the default): one factor long (one row per mean); two factors and no
+#'   \code{atvar} wide (the first factor of \code{modelterm} down, the second across, the SE, SED and LSD in rows
+#'   under the means, as a Genstat table of means); with \code{atvar} nested: the \code{atvar} factors (in the
+#'   order given) are the outer row blocks, the other factors the rows within them, as the letters compare means
+#'   within each block; more factors long. \code{"long"} or \code{"wide"} force one (wide needs two factors).
+#' @param digits Decimals: one number for all estimates (2 by default; p-values have 3, df 1), or a named vector
+#'   by role, e.g. \code{c(estimate = 1, std.error = 2, p.value = 4)}. The numbers are stored unrounded; the views
+#'   round them.
+#' @param caption The caption (title) of the table.
+#' @param at For \code{semipred()} and \code{covariatemeans()} results: the covariate values whose means make the
+#'   rows; they must be values of the result's grid (give \code{at} to the call that made it for other values).
+#' @param ... Not used.
+#' @return An object of class \code{pm_publish}: a list with \code{rows} (row headers), \code{cols} (column keys,
+#'   labels, roles, scales and spanning headers), \code{cells} (row, column, unrounded value, letters),
+#'   \code{digits}, \code{notes} (kind and text), \code{caption} and \code{styling}.
+#' @details
+#' Letters are those of the result (column \code{group} of \code{means}): superscripts by default, a column with
+#' \code{print(x, letters = "column")}. A result without letters (no comparisons asked for, or more than 100
+#' means) gives a table without letters. Means that cannot be estimated print as an en dash, with a note.
+#' Back-transformed means are shown with their limits next to the model-scale means; SE, SED and LSD stay on the
+#' model scale (a note says so).
+#'
+#' The note kinds: \code{scale}, \code{back_transform}, \code{df}, \code{letters}, \code{sed_lsd},
+#' \code{adjustment}, \code{observed_cells}, \code{not_estimable}, \code{advice} (each line of
+#' \code{advice(x)}) and \code{user} (\code{\link{pm_publish_note}}).
+#' @seealso \code{\link{pm_publish_views}} (drawing the table), \code{\link{pm_publish_header}} (changing labels,
+#'   digits, notes, caption; merging and stacking tables; numbers in the text), \code{\link{pm_figure}} (figures)
+#' @examples
+#' library(predictmeans)
+#' Oats$nitro <- factor(Oats$nitro)
+#' fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Oats)
+#' pm <- predictmeans(fm, "nitro:Variety", adj = "tukey")
+#' pm_publish(pm)                                   # wide: nitro down, Variety across
+#' pm_publish(predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey"))   # nested
+#' pm_publish(pm, layout = "long", digits = 1)
+#' print(pm_publish(predictmeans(fm, "nitro", adj = "tukey")), letters = "column")
+#' format(pm_publish(predictmeans(fm, "nitro", adj = "tukey")), "latex")
+#' @export
+pm_publish <- function(x, ...) UseMethod("pm_publish")
+
+#' @export
+pm_publish.default <- function(x, ...) {
+  stop("pm_publish() takes a result of predictmeans(), contrastmeans(), semipred(), covariatemeans(), varcomp(), ",
+       "or anova() of an lme4 fit; not an object of class '", class(x)[1], "'.", call. = FALSE)
+}
+
+## The decimals of each role: 'digits' a number (estimates) or a named vector (roles); p-values 3, df 1.
+pm_publish_digits_of <- function(digits) {
+  out <- c(estimate = 2, std.error = 2, conf.low = 2, conf.high = 2, sed = 2, lsd = 2, statistic = 2, vcov = 2,
+           p.value = 3, df = 1)
+  if (is.null(names(digits))) {
+    if (length(digits) != 1 || !is.numeric(digits) || is.na(digits) || digits < 0) {
+      stop("'digits' must be one number of decimals or a named vector by role, e.g. c(estimate = 1).", call. = FALSE)
+    }
+    out[setdiff(names(out), c("p.value", "df"))] <- digits
+    return(out)
+  }
+  bad <- setdiff(names(digits), names(out))
+  if (length(bad)) stop("'digits' has no role ", paste(bad, collapse = ", "), "; the roles: ",
+                        paste(names(out), collapse = ", "), ".", call. = FALSE)
+  out[names(digits)] <- digits
+  out
+}
+
+## A pm_publish object from its parts (one place: every reader ends here).
+pm_publish_new <- function(rows, head, cols, cells, notes, digits, caption = NULL, type, settings = NULL) {
+  if (!is.null(caption) && (!is.character(caption) || length(caption) != 1)) {
+    stop("'caption' must be one string.", call. = FALSE)
+  }
+  structure(list(rows = rows, head = head, cols = cols, cells = cells, digits = pm_publish_digits_of(digits),
+                 notes = notes, caption = caption, type = type, settings = settings,
+                 styling = list(labels = character(0), notes = character(0))),
+            class = "pm_publish")
+}
+
+pm_publish_cols <- function(key, label, role, scale = "model", span = "") {
+  data.frame(key = key, label = label, role = role, scale = scale, span = span, stringsAsFactors = FALSE)
+}
+
+pm_publish_notes <- function(...) {
+  n <- list(...)
+  n <- n[!vapply(n, is.null, logical(1))]
+  if (!length(n)) return(data.frame(kind = character(0), text = character(0), stringsAsFactors = FALSE))
+  data.frame(kind = names(n), text = unname(unlist(n)), stringsAsFactors = FALSE)
+}
+
+## Cells from a data frame of values (rows in the table's order) and the columns to read: 'map' names each table
+## column key by the result's column. 'letters': on the column with key 'letters_on'. A cell's 'role' is NA when
+## it is its column's (the SE, SED and LSD rows of a wide table have their own).
+pm_publish_cells <- function(d, map, letters = NULL, letters_on = NULL) {
+  out <- do.call(rbind, lapply(names(map), function(k) {
+    v <- d[[map[[k]]]]
+    if (is.null(v)) return(NULL)
+    data.frame(row = seq_len(nrow(d)), col = k, value = as.numeric(v),
+               letters = if (!is.null(letters) && identical(k, letters_on)) letters else NA_character_,
+               role = NA_character_, stringsAsFactors = FALSE)
+  }))
+  out
+}
+
+## Notes of every result: its advice, one line each, cautions first.
+pm_publish_advice_notes <- function(x) {
+  a <- tryCatch(advice(x), error = function(e) NULL)
+  if (is.null(a) || !nrow(a)) return(NULL)
+  a <- a[order(a$level != "caution"), , drop = FALSE]
+  stats::setNames(paste0(ifelse(a$level == "caution", "Caution: ", "Note: "), a$text), rep("advice", nrow(a)))
+}
+
+## The SED and LSD of the pairs (the LSD that goes with p.adj: adjusted when the result has simultaneous limits,
+## as the LSD bar of the plots, R/autoplot.R). NULL without pairs.
+pm_pairs_sed_lsd <- function(pairs) {
+  if (is.null(pairs) || !nrow(pairs)) return(NULL)
+  keep <- is.finite(pairs$std.error)
+  if (!is.null(pairs$by)) keep <- keep & !is.na(pairs$by)
+  if (!any(keep) && !is.null(pairs$by)) keep <- is.finite(pairs$std.error)
+  adjusted <- !is.null(pairs$adj.conf.high)
+  lsd <- if (adjusted) (pairs$adj.conf.high - pairs$adj.conf.low) / 2 else pairs$lsd
+  list(sed = pairs$std.error[keep], lsd = if (is.null(lsd)) NULL else lsd[keep & is.finite(lsd)],
+       adjusted = adjusted)
+}
+
+## Equal up to rounding error.
+pm_all_equal <- function(v) length(v) > 0 && diff(range(v)) <= 1e-8 * max(1, abs(v))
+
+## ----- predictmeans() results -------------------------------------------------------------------------------
+
+#' @rdname pm_publish
+#' @export
+pm_publish.predictmeans <- function(x, table = c("means", "pairs"), layout = c("auto", "long", "wide"),
+                                    digits = 2, caption = NULL, ...) {
+  table <- match.arg(table)
+  layout <- match.arg(layout)
+  if (table == "pairs") return(pm_publish_pairs(x, digits, caption))
+  s <- x$settings
+  vars <- unlist(strsplit(s$modelterm, ":"))
+  atvar <- s$atvar
+  if (layout == "auto") layout <- if (length(vars) == 2 && !length(atvar)) "wide" else "long"
+  if (layout == "wide" && length(vars) != 2) {
+    stop("layout = \"wide\" needs two factors in modelterm; '", s$modelterm, "' has ", length(vars), ".",
+         call. = FALSE)
+  }
+  if (layout == "wide") pm_publish_wide(x, vars, digits, caption) else pm_publish_long(x, vars, atvar, digits, caption)
+}
+
+## Notes of a table of means (each kind made here only).
+pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, back = FALSE) {
+  s <- x$settings
+  r <- s$response
+  scale <- if (!is.null(r) && (isTRUE(r$scale %in% c("link", "latent")) || !identical(r$expr, r$name)))
+    paste0("Means on the model scale: ", pm_scale_label(s, "model"), ".")
+  bt <- if (back) paste0("Back-transformed means and limits: ", pm_scale_label(s, "response"),
+                         if (!is.null(s$back_transform$estimate)) paste0(" (", s$back_transform$estimate, ")"),
+                         "; SE, SED and LSD are on the model scale.")
+  df <- means$df[is.finite(means$df)]
+  dft <- if (length(df)) paste0("Degrees of freedom (", s$df_method, "): ",
+                                if (pm_all_equal(df)) format(signif(df[1], 4)) else
+                                  paste0(format(signif(min(df), 4)), " to ", format(signif(max(df), 4))), ".")
+  sl <- pm_pairs_sed_lsd(x$pairs)
+  sed <- if (sedlsd_note && length(sl$sed)) {
+    lab_lsd <- paste0("LSD (", format(100 * s$level), "%", if (sl$adjusted) paste0(", ", s$adjust), ")")
+    rng <- function(v) if (pm_all_equal(v)) format(signif(v[1], 4)) else
+      paste0(format(signif(min(v), 4)), " to ", format(signif(max(v), 4)), " (mean ", format(signif(mean(v), 4)), ")")
+    paste0("SED: ", rng(sl$sed), if (length(sl$lsd)) paste0("; ", lab_lsd, ": ", rng(sl$lsd)), ".")
+  }
+  over <- if (!is.null(means$over) && any(!is.na(means$over))) {
+    vars <- unlist(strsplit(s$modelterm, ":"))
+    lab <- do.call(paste, c(lapply(means[!is.na(means$over), vars, drop = FALSE], as.character), sep = ":"))
+    paste0("Averaged over their observed cells only: ", paste(lab, collapse = ", "), ".")
+  }
+  na <- if (any(is.na(means$estimate))) "\u2013 : not estimable from this design."
+  pm_publish_notes(scale = scale, back_transform = bt, df = dft,
+                   letters = if (has_letters) paste0(pm_letters_note(x), "."), sed_lsd = sed,
+                   observed_cells = over, not_estimable = na)
+}
+
+pm_publish_note_df <- function(n, more = NULL) {
+  if (!is.null(more)) n <- rbind(n, data.frame(kind = names(more), text = unname(more), stringsAsFactors = FALSE))
+  n
+}
+
+pm_publish_letters <- function(means) {
+  g <- means$group
+  if (is.null(g)) return(NULL)
+  g <- gsub(" ", "", as.character(g), fixed = TRUE)
+  if (!any(nzchar(g), na.rm = TRUE)) return(NULL)
+  g[is.na(g)] <- ""
+  g
+}
+
+## Long and nested layouts: one row per mean; outer blocks from 'atvar'.
+pm_publish_long <- function(x, vars, atvar, digits, caption) {
+  s <- x$settings
+  m <- x$means
+  head <- c(atvar, setdiff(vars, atvar))
+  ord <- do.call(order, unname(lapply(head, function(v) as.integer(factor(m[[v]], levels = unique(m[[v]]))))))
+  m <- m[ord, , drop = FALSE]
+  rows <- m[head]
+  for (v in head) rows[[v]] <- as.character(rows[[v]])
+  rows$block <- if (length(atvar)) do.call(paste, c(lapply(m[atvar], as.character), sep = ":")) else ""
+  rows$kind <- "value"
+  rownames(rows) <- NULL
+  pct <- paste0(format(100 * (1 - s$level)), "%")
+  back <- !is.null(m$response)
+  sp_m <- if (back) pm_scale_label(s, "model") else ""
+  cols <- pm_publish_cols(c("est", "se", "lo", "hi"), c("Mean", "SE", paste("Lower", pct), paste("Upper", pct)),
+                          c("estimate", "std.error", "conf.low", "conf.high"), "model", sp_m)
+  map <- list(est = "estimate", se = "std.error", lo = "conf.low", hi = "conf.high")
+  if (back) {
+    cols <- rbind(cols, pm_publish_cols(c("rest", "rlo", "rhi"), c("Mean", paste("Lower", pct), paste("Upper", pct)),
+                                        c("estimate", "conf.low", "conf.high"), "response",
+                                        pm_scale_label(s, "response")))
+    map <- c(map, list(rest = "response", rlo = "response.conf.low", rhi = "response.conf.high"))
+  }
+  lt <- pm_publish_letters(m)
+  cells <- pm_publish_cells(m, map, lt, if (back) "rest" else "est")
+  notes <- pm_publish_note_df(pm_publish_means_notes(x, m, !is.null(lt), back = back), pm_publish_advice_notes(x))
+  pm_publish_new(rows, head, cols, cells, notes, digits, caption, type = if (length(atvar)) "nested" else "long",
+                 settings = s)
+}
+
+## Wide layout of two factors: the first down, the second across; the model-scale means with letters; SE, SED
+## and LSD rows under them (one row each when equal, else a min and a max row).
+pm_publish_wide <- function(x, vars, digits, caption) {
+  s <- x$settings
+  m <- x$means
+  a <- vars[1]
+  b <- vars[2]
+  la <- unique(as.character(m[[a]]))
+  lb <- unique(as.character(m[[b]]))
+  keys <- paste0("b", seq_along(lb))
+  cols <- pm_publish_cols(keys, lb, "estimate", "model", b)
+  rows <- data.frame(la, block = "", kind = "value", stringsAsFactors = FALSE)
+  names(rows)[1] <- a
+  lt <- pm_publish_letters(m)
+  ia <- match(as.character(m[[a]]), la)
+  ib <- match(as.character(m[[b]]), lb)
+  cells <- data.frame(row = ia, col = keys[ib], value = m$estimate,
+                      letters = if (is.null(lt)) NA_character_ else lt, role = NA_character_,
+                      stringsAsFactors = FALSE)
+  # combinations without a mean in the result (cells without data): an en dash, with a note
+  all_ab <- expand.grid(row = seq_along(la), col = keys, stringsAsFactors = FALSE)
+  gone <- all_ab[!paste(all_ab$row, all_ab$col) %in% paste(cells$row, cells$col), , drop = FALSE]
+  if (nrow(gone)) {
+    cells <- rbind(cells, data.frame(row = gone$row, col = gone$col, value = NA_real_, letters = NA_character_,
+                                     role = NA_character_, stringsAsFactors = FALSE))
+  }
+  # the rows under the means: the SE of the means, the SED and LSD of the pairs (in the first column)
+  sl <- pm_pairs_sed_lsd(x$pairs)
+  lsd_lab <- paste0("LSD (", format(100 * s$level), "%", if (isTRUE(sl$adjusted)) paste0(", ", s$adjust), ")")
+  extra <- list(SE = list(v = m$std.error[is.finite(m$std.error)], role = "std.error"),
+                SED = list(v = sl$sed, role = "sed"))
+  extra[[lsd_lab]] <- list(v = sl$lsd, role = "lsd")
+  n0 <- nrow(rows)
+  for (lab in names(extra)) {
+    v <- extra[[lab]]$v
+    if (!length(v)) next
+    vals <- if (pm_all_equal(v)) stats::setNames(v[1], lab) else
+      stats::setNames(range(v), paste(lab, c("min", "max")))
+    for (k in seq_along(vals)) {
+      r <- data.frame(names(vals)[k], block = "", kind = "summary", stringsAsFactors = FALSE)
+      names(r)[1] <- a
+      rows <- rbind(rows, r)
+      cells <- rbind(cells, data.frame(row = nrow(rows), col = keys[1], value = unname(vals[k]),
+                                       letters = NA_character_, role = extra[[lab]]$role, stringsAsFactors = FALSE))
+    }
+  }
+  notes <- pm_publish_note_df(pm_publish_means_notes(x, m, !is.null(lt), sedlsd_note = FALSE),
+                              c(if (nrow(gone)) c(not_estimable = "\u2013 : no data for this combination."),
+                                if (nrow(rows) > n0) c(sed_lsd = paste0(
+                                "SE, SED and LSD in the rows under the means",
+                                if (any(rows$kind == "summary" & grepl(" (min|max)$", rows[[a]])))
+                                  " (min and max when they differ between means or pairs)", ".")),
+                                pm_publish_advice_notes(x)))
+  pm_publish_new(rows, a, cols, cells, notes, digits, caption, type = "wide", settings = s)
+}
+
+## The pairs of a predictmeans() result: one row per pair (blocks by 'atvar').
+pm_publish_pairs <- function(x, digits, caption) {
+  p <- x$pairs
+  s <- x$settings
+  if (is.null(p) || !nrow(p)) {
+    stop("This result has no pairs (one mean, or more than 100 means without 'adj').", call. = FALSE)
+  }
+  if (!is.null(p$by) && any(!is.na(p$by))) p <- p[!is.na(p$by), , drop = FALSE]
+  # within an atvar block the levels drop the atvar factors (the block shows them)
+  vars <- unlist(strsplit(s$modelterm, ":"))
+  short <- function(l) {
+    if (is.null(p$by) || !length(s$atvar)) return(l)
+    keep <- !vars %in% s$atvar
+    vapply(strsplit(l, ":", fixed = TRUE), function(z) if (length(z) == length(vars))
+      paste(z[keep], collapse = ":") else paste(z, collapse = ":"), "")
+  }
+  rows <- data.frame(Comparison = paste(short(p$level1), "-", short(p$level2)),
+                     block = if (is.null(p$by)) "" else as.character(p$by), kind = "value", stringsAsFactors = FALSE)
+  head <- "Comparison"
+  if (!is.null(p$by)) {
+    rows <- cbind(stats::setNames(data.frame(as.character(p$by), stringsAsFactors = FALSE),
+                                  paste(s$atvar, collapse = ":")), rows)
+    head <- c(paste(s$atvar, collapse = ":"), head)
+  }
+  adj <- !identical(s$adjust, "none")
+  sim <- adj && !is.null(p$adj.conf.low)
+  pm_publish_pairs_like(p, rows, head, s, adj, sim, digits, caption, x, type = "pairs")
+}
+
+## Rows of differences or contrasts with SE, df, limits and p (shared by pairs and contrastmeans()).
+pm_publish_pairs_like <- function(p, rows, head, s, adj, sim, digits, caption, x, type) {
+  pct <- paste0(format(100 * (1 - s$level)), "%")
+  cols <- pm_publish_cols(c("est", "se", "df", "lo", "hi", "p"),
+                          c("Difference", "SE", "df", paste("Lower", pct), paste("Upper", pct),
+                            if (adj) "Adjusted p" else "p"),
+                          c("estimate", "std.error", "df", "conf.low", "conf.high", "p.value"))
+  map <- list(est = "estimate", se = "std.error", df = "df", lo = if (sim) "adj.conf.low" else "conf.low",
+              hi = if (sim) "adj.conf.high" else "conf.high", p = if (adj) "p.adj" else "p.value")
+  rcol <- intersect(c("hazard.ratio", "time.ratio", "odds.ratio", "ratio"), names(p))[1]
+  if (!is.na(rcol)) {
+    lab <- switch(rcol, hazard.ratio = "Hazard ratio", time.ratio = "Time ratio", odds.ratio = "Odds ratio",
+                  ratio = "Ratio")
+    cols <- rbind(cols, pm_publish_cols(c("ratio", "rlo", "rhi"), c(lab, paste("Lower", pct), paste("Upper", pct)),
+                                        c("estimate", "conf.low", "conf.high"), "response", ""))
+    p$.rlo <- exp(p[[if (sim) "adj.conf.low" else "conf.low"]])
+    p$.rhi <- exp(p[[if (sim) "adj.conf.high" else "conf.high"]])
+    map <- c(map, list(ratio = rcol, rlo = ".rlo", rhi = ".rhi"))
+  }
+  if (type == "contrasts") cols$label[cols$key == "est"] <- "Estimate"
+  cells <- pm_publish_cells(p, map)
+  df <- p$df[is.finite(p$df)]
+  notes <- pm_publish_notes(
+    df = if (length(df) && !is.null(s$df_method)) paste0("Degrees of freedom: ", s$df_method, "."),
+    adjustment = if (adj) paste0("p-values adjusted by '", s$adjust, "'",
+                                 if (length(s$atvar) && type == "pairs")
+                                   paste0(" within each level of ", paste(s$atvar, collapse = ":")),
+                                 if (sim) "; the limits are simultaneous (they agree with the adjusted p-values)"
+                                 else "; the limits are not adjusted", "."),
+    back_transform = if (!is.na(rcol)) paste0("Ratios are exp() of the differences on the model scale; ",
+                                              "their limits likewise."))
+  notes <- pm_publish_note_df(notes, pm_publish_advice_notes(x))
+  pm_publish_new(rows, head, cols, cells, notes, digits, caption, type = type, settings = s)
+}
