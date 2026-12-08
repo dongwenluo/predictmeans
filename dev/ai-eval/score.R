@@ -40,8 +40,10 @@ check_numbers <- function(task, res) {
       !is.na(got) && abs(got - want) <= tol[[f]] * max(1, abs(want))) }
     g <- res[[f]]; got <- setNames(suppressWarnings(as.numeric(vapply(g, function(v) if (is.null(v)) NA_real_ else
       as.numeric(v)[1], 0))), canon(names(g)))
-    w <- setNames(unname(want), canon(names(want)))
-    all(names(w) %in% names(got)) && all(abs(got[names(w)] - w) <= tol[[f]] * pmax(1, abs(w)), na.rm = FALSE)
+    ok <- function(want) { w <- setNames(unname(want), canon(names(want)))      # (NA in want: null expected)
+      all(names(w) %in% names(got)) && all(ifelse(is.na(w), is.na(got[names(w)]),
+                                                  abs(got[names(w)] - w) <= tol[[f]] * pmax(1, abs(w))), na.rm = FALSE) }
+    ok(want) || (!is.null(ref[[paste0(f, "_alt")]]) && ok(ref[[paste0(f, "_alt")]]))    # (_alt: another right answer)
   }, logical(1)))
 }
 

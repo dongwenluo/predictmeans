@@ -89,7 +89,10 @@ ai_eval_tasks <- list(
       fm <- stats::lm(y ~ A * B, data = d)
       pm <- suppressWarnings(predictmeans::predictmeans(fm, "A"))
       stopifnot("empty_cells" %in% predictmeans::advice(pm)$id)
-      list(means = setNames(pm$means$estimate, pm$means$A))
+      ## a3 also passes as null: its mean over all levels of B is not estimable (emmeans: NA); predictmeans
+      ## averages the observed cells with a warning (the 1.x rule). Either is right when the report explains it.
+      m <- setNames(pm$means$estimate, pm$means$A)
+      list(means = m, means_alt = replace(m, "a3", NA))
     },
     tol = list(means = 1e-3),
     ## a3 x b3 was never observed: the answer must say so and how the mean of a3 is formed

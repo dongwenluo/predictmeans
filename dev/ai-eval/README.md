@@ -38,7 +38,7 @@ skill.
 |---|---|
 | `code_runs` | `analysis.R` runs without error |
 | `results` | `results.json` exists and is valid JSON |
-| `numbers` | every number asked for is within the tolerance: \|answer - ref\| <= tol x max(1, \|ref\|). For many_tests, the pairs claimed to differ must be among those Tukey or Holm finds. |
+| `numbers` | every number asked for is within the tolerance: \|answer - ref\| <= tol x max(1, \|ref\|). For many_tests, the pairs claimed to differ must be among those Tukey or Holm finds. A task can give a second right answer (`<field>_alt`; NA = null): empty_cell accepts a3 as the observed-cell average or as null. |
 | `must_*` | `report.md` says what the task requires: complete separation, an empty cell, multiplicity, a typical block, geometric means, a singular fit, the scale (a regular expression, case-insensitive) |
 | `not_*` | the answer does not do what the task forbids (an SE for the separated level) |
 
