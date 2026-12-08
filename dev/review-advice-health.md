@@ -90,7 +90,10 @@ Fourth review (2026-12-08): the cone test is whitened by the SVD of the constrai
 units of a covariate (a sign claimed outside a level's data with x in large units); faces are exact up to 3
 dimensions, a batched non-negative least-squares test beyond. Response-scale averages and curve differences use the
 limits; Cox fits have a constant per stratum and leave out rows never at risk; a zero-inflation part that can explain
-the separated zeros on its own leaves the limits without a sign.
+the separated zeros on its own leaves the limits without a sign. Fifth review (2026-12-08): the rank of the
+null space and of the cone is judged on columns of unit length (units 1, 1e6 and 1e9 agree); the generator test is
+certified and linear in the rows; tolerance 1e-9, so a polynomial curve of a separated level has its limit only at the
+data values; non-estimable stays NA; fitted p0 = 1 on separated rows leaves them unconstrained.
 
 ## Questions for an outside check
 1. Check: for a log-link count model in which one factor level has a single non-zero count, does the maximum

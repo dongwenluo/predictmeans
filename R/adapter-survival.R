@@ -73,7 +73,7 @@ pm_surv_centre <- function(model) {
 }
 
 ## The null space of the design of a Cox fit for the estimability check (pm_null_space()): the partial likelihood
-## ignores a constant per stratum and the rows never at risk at an event time (pm_health_cox_parts(),
+## ignores a constant per stratum and the rows never at risk at an event time or with weight 0 (pm_health_cox_parts(),
 ## R/fit-health.R), so a level nested in a stratum, or one whose subjects all leave before the first event, is not
 ## estimable (coxph() then gives NA). X: the centred design of the fit's rows.
 pm_surv_null_space <- function(model, X) {

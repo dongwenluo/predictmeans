@@ -26,7 +26,8 @@
   `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `semipred()` and semireg means, and
   their estimates are their limits: -Inf or +Inf on the link scale, exactly 0 or 1 on the response scale (ratios 0
   or Inf), NA where the sign is not determined (the difference of two levels with no events, the slope of such a
-  level, a point of a curve outside the level's data, a level that a zero-inflation part can explain); not the
+  level, a point of a curve outside the level's data or, with a polynomial in x, between its data values, a level
+  that a zero-inflation part can explain); not the
   number where the optimizer stopped. The sign comes from the cone of directions in which the fit runs (Farkas;
   exact faces in up to 3 dimensions, a non-negative least-squares check beyond), does not depend on the units of a
   covariate, and agrees with detectseparation's. `average = "response"` averages each cell at its limit, and the

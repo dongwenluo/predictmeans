@@ -588,6 +588,7 @@ test_that("the coefficients without a finite MLE, and their signs, are those of 
   skip_on_cran()
   ref <- utils::read.csv(test_path("ref-separation.csv"), stringsAsFactors = FALSE)   # (dev/separation-reference.R)
   dat <- utils::read.csv(test_path("ref-separation-data.csv"), stringsAsFactors = TRUE)
+  ndet <- 0
   for (i in seq_len(nrow(ref))) {
     d <- dat[dat$case == ref$case[i], ]
     m <- suppressWarnings(stats::glm(stats::as.formula(ref$formula[i]), family = ref$family[i], data = d))
@@ -602,8 +603,10 @@ test_that("the coefficients without a finite MLE, and their signs, are those of 
     lim <- stats::setNames(pm_separated_limit(I, h), names(stats::coef(m)))[inf]
     sg <- stats::setNames(strsplit(ref$sign[i], " ")[[1]], inf)
     det <- !is.na(lim)
+    ndet <- ndet + sum(det)
     expect_identical(as.character(ifelse(lim[det] > 0, "+", "-")), unname(sg[det]))
   }
+  expect_identical(ndet, 9)                       # (of the 12 infinite coefficients, 9 have a limit of one sign)
 })
 
 test_that("review 2 of 2026-12-07: weights, zero-inflated overall means, pm_slopes", {
@@ -768,13 +771,15 @@ test_that("review 4 of 2026-12-08: limits do not depend on units; the fallback t
   d$ev[d$A == "c"] <- 0
   rc <- range(d$x[d$A == "c"])
   at <- c(rc[1] - 0.05 * diff(rc), mean(rc), rc[2] + 0.05 * diff(rc))
-  est <- lapply(c(1, 1e6), function(sc) {
+  est <- lapply(c(1, 1e6, 1e9), function(sc) {
     d$xs <- d$x * sc
     cm <- q(covariatemeans(q(stats::glm(ev ~ A * xs, binomial, d)), "A", "xs", at = list(xs = at * sc)))
-    cm$means$estimate[cm$means$A == "c"]
+    cm$means[order(cm$means$A), c("estimate", "std.error")]
   })
-  expect_identical(est[[1]], c(NA, -Inf, NA))
-  expect_identical(est[[2]], est[[1]])
+  expect_identical(est[[1]]$estimate[7:9], c(NA, -Inf, NA))
+  expect_true(all(is.finite(est[[1]]$std.error[1:6])))     # (levels a and b are not separated)
+  expect_equal(est[[2]], est[[1]], tolerance = 1e-6, ignore_attr = TRUE)
+  expect_equal(est[[3]], est[[1]], tolerance = 1e-6, ignore_attr = TRUE)
   # the non-negative least-squares fallback (generators) gives the answers of the exact faces
   cone <- pm_fit_health(q(stats::glm(ev ~ A * x, binomial, d)))$sep_cone
   expect_false(is.null(cone$H))
@@ -876,4 +881,48 @@ test_that("review 4 of 2026-12-08: curve advice and plots under separation; zero
   expect_false(isTRUE(q(predictmeans(f1, "A"))$means$estimate[3] == -Inf))
   f0 <- q(glmmTMB::glmmTMB(y ~ A, ziformula = ~1, family = poisson, data = dz))
   expect_identical(q(predictmeans(f0, "A"))$means$estimate[3], -Inf)
+})
+
+test_that("review 5 of 2026-12-08: free directions, the fallback against the moment curve, Cox non-estimable, zi ~x", {
+  skip_on_cran()
+  q <- function(x) suppressWarnings(suppressMessages(x))
+  # fewer constraint rows than directions: the third direction is free, so no sign (pm_cone_make(), Vp)
+  N <- diag(3)
+  dimnames(N) <- list(c("u", "v", "w"), rep("separation", 3))
+  h <- list(sep_dir = N, sep_cone = pm_cone_make(N, rbind(c(1, 0, 0), c(0, 1, 0))))
+  expect_identical(ncol(h$sep_cone$Vp), 1L)
+  L <- rbind(c(1, 0, 0), c(0, 0, 1), c(1, 1, 0), c(1, 0, 1), c(-1, 0, 0))
+  colnames(L) <- c("u", "v", "w")
+  expect_identical(pm_separated_limit(L, h), c(Inf, NA, Inf, NA, -Inf))
+  # 4 dimensions (the generator test): points of the moment curve (1, t, t^2, t^3) are each an extreme ray, so the
+  # data values are in the cone and the points between them are not
+  t0 <- sort(stats::runif(300, -1, 1))
+  mc <- function(t) {
+    M <- cbind(1, t, t^2, t^3)
+    M / sqrt(rowSums(M^2))
+  }
+  cone <- list(G = mc(t0))
+  mid <- (t0[-1] + t0[-300]) / 2
+  expect_true(all(pm_cone_member(cone, mc(t0[c(1, 50, 300)]))))
+  expect_false(any(pm_cone_member(cone, mc(mid[c(1, 100, 299)]))))
+  expect_identical(pm_cone_member(cone, rbind(mc(0.2) + 0, colMeans(cone$G) / sqrt(sum(colMeans(cone$G)^2)))),
+                   c(FALSE, TRUE))
+  # Cox: a level not estimable (all leave before the first event) with another level without events: NA, not -Inf
+  set.seed(4)
+  dc <- data.frame(A = factor(rep(c("a", "b", "c", "d"), each = 30)), time = stats::rexp(120))
+  dc$status <- stats::rbinom(120, 1, 0.7)
+  dc$status[dc$A %in% c("a", "d")] <- 0
+  dc$time[dc$A == "a"] <- min(dc$time[dc$status == 1]) / 10
+  rc <- q(predictmeans(q(survival::coxph(survival::Surv(time, status) ~ A, data = dc)), "A", adj = "none"))
+  pa <- rc$pairs$level1 == "a"
+  expect_true(all(is.na(rc$pairs$estimate[pa])))
+  expect_identical(rc$pairs$estimate[rc$pairs$level2 == "d" & !pa], c(Inf, Inf))
+  # zero inflation through a covariate (p0 = 1 on the zeros of c): the conditional mean of c has no sign
+  set.seed(5)
+  dz <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)))
+  dz$x <- c(stats::runif(80), stats::runif(40) + 2)
+  dz$y <- stats::rpois(120, c(2, 3, 0)[dz$A])
+  r <- q(predictmeans(q(glmmTMB::glmmTMB(y ~ A, ziformula = ~x, family = poisson, data = dz)), "A"))
+  expect_true(is.na(r$means$estimate[3]))
+  expect_match(advice(r)$text[advice(r)$id == "component_at_boundary"], "explains their zeros")
 })

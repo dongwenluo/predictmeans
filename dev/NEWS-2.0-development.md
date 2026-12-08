@@ -4716,3 +4716,23 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   of the moment curve are extreme rays), so its limit is NA; only at the data values it is -Inf. R CMD check then found `bnd`
   undefined in `pm_srm_pairs()` (semireg means with `adj = "mvt"` stopped; from f7157f1, missed by the review): now
   the separated pairs of `pm_separated_apply()`; test added.
+
+* Rule no. 1 review of f7157f1..834c0c3 (2026-12-08; 8 findings). (1) The units claim did not hold: the rank cut of
+  `pm_null_rows()` and of `pm_cone_make()` was relative to the largest column, so x * 1e6 gave a false separation
+  direction (levels a and b NA) and x * 1e9 a sign outside c's data. Both now scale columns to unit length first (as
+  `pm_null_space()`); scales 1, 1e6 and 1e9 give the same table (test). (2) The generator test (4+ dimensions) was
+  quadratic and slower than f7157f1 (126 s at n = 2e4): now a row equal to a generator is inside by lookup, the
+  others by `pm_cone_test()` (NNLS on the most aligned generators, columns added while the optimality condition over
+  all generators fails, so "outside" is certified by its face), screened by the last 20 faces, and -F only where F is
+  not inside a pointed cone: 7.4 s at n = 2e4 (base without limits 3.2 s), 3.3 s at n = 4000 (2.2 s). The old
+  single NNLS over 6666 near-parallel generators stalled and called 662 certified-inside points outside. (6) Tolerance
+  1e-9 (was 1e-7): with `poly(x, 3)` the curve of a separated level is -Inf exactly at its data values (1333 of 1333
+  at n = 4000) and NA between them (points of the moment curve are extreme rays; test against it). (3)
+  `pm_separated_apply()` no longer overwrites a non-estimable NA with a limit (Cox: a level unidentified with another
+  level without events gave -Inf). (4) `svd(A, nv = ncol(A))`: with fewer constraint rows than directions the free
+  directions were dropped (+Inf instead of NA; unit test). (5) Separated rows on which the fitted zero-inflation
+  probability is 1 (`ziformula = ~x`) have sign 0 (`pm_health_zi_one()`), so c is NA, and the zero-inflation
+  advice says the part explains their zeros. (7) Cox rows with weight 0 are not at risk (`pm_health_keep()`;
+  coxph itself refuses weights of 0, so this guards other fits only). (8) Tests: units for all levels and 1e9, the
+  number of determined limits in the detectseparation reference (9 of 12), free directions, the moment curve, Cox
+  non-estimable with separation, zi through a covariate.
