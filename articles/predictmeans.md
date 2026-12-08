@@ -289,7 +289,7 @@ Here the drug means are at the mean log dose:
 
 data(Drug)
 fm_glm <- glm(cbind(R, N - R) ~ Drug + log10Dose, family = binomial, data = Drug)
-predictmeans(fm_glm, "Drug", pairwise = TRUE)$means
+predictmeans(fm_glm, "Drug", adj = "none")$means
 #>          Drug log10Dose   estimate std.error  df    conf.low  conf.high
 #> 1    Morphine  0.603011  0.1739917 0.1223041 Inf -0.06571997  0.4137034
 #> 2     Amidone  0.603011  0.5660805 0.1370736 Inf  0.29742128  0.8347398

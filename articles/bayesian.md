@@ -53,7 +53,7 @@ are the same):
 
 fit <- stan_glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), data = lme4::cbpp,
                   family = binomial, chains = 4, iter = 2000, refresh = 0, seed = 1)
-pm <- predictmeans(fit, "period", pairwise = TRUE)
+pm <- predictmeans(fit, "period", adj = "none")
 pm
 ```
 
@@ -145,7 +145,7 @@ lies within ±0.5 on the logit scale:
 
 ``` r
 
-pb <- predictmeans(fit, "period", pairwise = TRUE, adj = "tukey", equivalence = 0.5)
+pb <- predictmeans(fit, "period", adj = "tukey", equivalence = 0.5)
 pb$pairs[, c("level1", "level2", "estimate", "conf.low", "conf.high", "adj.conf.low", "adj.conf.high", "pd", "p.rope")]
 ```
 

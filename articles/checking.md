@@ -176,7 +176,7 @@ from 0.262 to 0.277 (mean 0.271, as SAS PROC MIXED with `DDFM=KR`):
 
 ``` r
 
-pa <- predictmeans(fa, "gen", pairwise = TRUE)
+pa <- predictmeans(fa, "gen", adj = "none")
 summary(pa$pairs$std.error)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
 #>  0.2618  0.2631  0.2748  0.2708  0.2761  0.2773
@@ -286,7 +286,7 @@ within each tension:
 
 ``` r
 
-pm_nb <- predictmeans(nb, "wool:tension", atvar = "tension", pairwise = TRUE)
+pm_nb <- predictmeans(nb, "wool:tension", atvar = "tension", adj = "none")
 pm_nb$pairs[!is.na(pm_nb$pairs$by), c("level1", "level2", "ratio", "ratio.conf.low",
                                       "ratio.conf.high", "p.value")]
 #>   level1 level2     ratio ratio.conf.low ratio.conf.high     p.value

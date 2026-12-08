@@ -231,7 +231,7 @@ if (requireNamespace("rstanarm", quietly = TRUE) && requireNamespace("emmeans", 
   fit <- rstanarm::stan_glm(weight ~ group, data = PlantGrowth, chains = 1, iter = 1000,
                             refresh = 0, seed = 1)
   dim(pm_draws(fit))
-  predictmeans(fit, "group", pairwise = TRUE)
+  predictmeans(fit, "group", adj = "none")
 }
 # }
 ```

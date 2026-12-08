@@ -1298,7 +1298,7 @@ Code
 
 ``` r
 
-predictmeans(mod, "Drug", covariate = c(log10Dose = 1), pairwise = TRUE, letter_ci = TRUE)$mean_table
+predictmeans(mod, "Drug", covariate = c(log10Dose = 1), adj = "none", letter_ci = TRUE)$mean_table
 ```
 
     ## $Table

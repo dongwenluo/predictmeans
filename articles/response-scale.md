@@ -32,7 +32,7 @@ four drugs at several doses.
 
 data(Drug)
 fm_drug <- glm(cbind(R, N - R) ~ Drug + log10Dose, family = binomial, data = Drug)
-pm_drug <- predictmeans(fm_drug, "Drug", pairwise = TRUE)
+pm_drug <- predictmeans(fm_drug, "Drug", adj = "none")
 pm_drug$means[, c("Drug", "estimate", "response", "response.std.error",
                   "response.conf.low", "response.conf.high")]
 #>          Drug   estimate  response response.std.error response.conf.low
@@ -88,7 +88,7 @@ innermost random effect (one level per female) models overdispersion.
 data(Poisson_ind)
 fm_egg <- glmer(Egg ~ Treatment + Habitat + (1 | Population/Container/individual),
                 family = poisson, data = Poisson_ind)
-pm_egg <- predictmeans(fm_egg, "Treatment", pairwise = TRUE)
+pm_egg <- predictmeans(fm_egg, "Treatment", adj = "none")
 pm_egg$means[, c("Treatment", "estimate", "response", "response.std.error",
                  "response.conf.low", "response.conf.high")]
 #>   Treatment estimate response response.std.error response.conf.low
@@ -145,7 +145,7 @@ means:
 data(Body_length)
 fm_len <- lmer(log(BodyL) ~ Treatment + Habitat + Sex + (1 | Population/Container),
                data = Body_length)
-pm_len <- predictmeans(fm_len, "Treatment", pairwise = TRUE, trans = exp)
+pm_len <- predictmeans(fm_len, "Treatment", adj = "none", trans = exp)
 pm_len$means[, c("Treatment", "estimate", "response", "response.std.error")]
 #>   Treatment estimate response response.std.error
 #> 1      Cont 2.621319 13.75386          0.3655397
@@ -165,7 +165,7 @@ patients in each treatment group at each of eight clinics.
 data(Clinical)
 fm_clin <- glmer(cbind(Favorable, Total - Favorable) ~ Treatment + (1 | Clinic),
                  family = binomial, data = Clinical)
-pm_clin <- predictmeans(fm_clin, "Treatment", pairwise = TRUE)
+pm_clin <- predictmeans(fm_clin, "Treatment", adj = "none")
 pm_clin$means[, c("Treatment", "response", "response.conf.low", "response.conf.high")]
 #>   Treatment  response response.conf.low response.conf.high
 #> 1   control 0.2321034        0.09236569          0.4730616

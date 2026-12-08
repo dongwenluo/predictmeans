@@ -605,10 +605,6 @@ d2 <- subset(d2, !(A == "a" & B == "v"))
 f2 <- semireg(y ~ s(x, A*B, bs = "os", k = 6) + (1 | id), family = poisson, data = d2)
 #> fixed-effect model matrix is rank deficient so dropping 2 columns / coefficients
 autoplot(semipred(f2, "A:B", "x"))
-#> Warning: Removed 405 rows containing missing values or values outside the scale range
-#> (`geom_ribbon()`).
-#> Warning: Removed 405 rows containing missing values or values outside the scale range
-#> (`geom_line()`).
 
 dA <- semipred(f2, "A", "x", contr = c("a", "b"))
 #> Warning: No data for A:B a:v. The mean of A = a averages only its observed cells; its pairs use the cells both means have (column 'over'). See vignette("missing-cells").

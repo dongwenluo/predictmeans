@@ -67,7 +67,7 @@ anova(fit)       # ethnicity: F test with Kenward-Roger df; the smooth: likeliho
 #>   term variance logLik logLik.without   LRT p.value                      test
 #>  s_age 0.003928  700.3          532.3 335.9  <2e-16 0.5 chi2(0) + 0.5 chi2(1)
 # the ethnic groups at age 15, compared in pairs
-predictmeans(fit, "ethnicity", covariate = c(age = 15), pairwise = TRUE, adj = "tukey")$pairs
+predictmeans(fit, "ethnicity", covariate = c(age = 15), adj = "tukey")$pairs
 #>     level1   level2    estimate  std.error       df  statistic      p.value
 #> 1    Asian    Black -0.10617850 0.02065963 228.7580 -5.1394206 5.905943e-07
 #> 2    Asian Hispanic -0.01316308 0.02164785 228.2603 -0.6080549 5.437556e-01

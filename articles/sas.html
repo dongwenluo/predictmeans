@@ -255,7 +255,7 @@ The SAS program is</p>
 <span><span class="co">#&gt; i Unbalanced data: Type III tests compare equally weighted cell means</span></span>
 <span><span class="co">#&gt;   (contrasts as sum-to-zero), meaningful with an interaction present. With</span></span>
 <span><span class="co">#&gt;   no interaction, Type II tests of main effects are more powerful.</span></span>
-<span><span class="va">ph</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fh</span>, <span class="st">"line"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">ph</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fh</span>, <span class="st">"line"</span>, adj <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span>
 <span><span class="va">ph</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"line"</span>, <span class="st">"weanage"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"df"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   line  weanage estimate  std.error       df</span></span>
 <span><span class="co">#&gt; 1   L1 176.6462 2.435966 0.08922062 6.663217</span></span>

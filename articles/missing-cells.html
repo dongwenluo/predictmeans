@@ -203,7 +203,7 @@ Kenward–Roger df differ from pair to pair:</p>
 <span><span class="co">#&gt;   0  8  9</span></span>
 <span><span class="co">#&gt;   1  9  9</span></span>
 <span><span class="va">fy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">n</span> <span class="op">*</span> <span class="va">p</span> <span class="op">*</span> <span class="va">k</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">block</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">ym</span><span class="op">)</span></span>
-<span><span class="va">pm_np</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fy</span>, <span class="st">"n:p"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">pm_np</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fy</span>, <span class="st">"n:p"</span>, adj <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span>
 <span><span class="va">pm_np</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"n"</span>, <span class="st">"p"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"df"</span>, <span class="st">"n"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;    n p estimate std.error       df n.1</span></span>
 <span><span class="co">#&gt; 1 16 0 3.179596 0.1711402 34.60857  16</span></span>
@@ -270,7 +270,7 @@ each other level on the varieties both have, Golden Rain and Marvellous
 differences, 42.5. Pairs among the complete levels are the differences
 of the means as usual:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pm_n2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"N"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">pm_n2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"N"</span>, adj <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">pm_n2</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"over"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"p.value"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   level1 level2                            over   estimate std.error</span></span>
 <span><span class="co">#&gt; 1      0    0.2                            &lt;NA&gt; -19.500000  4.469636</span></span>
@@ -315,8 +315,8 @@ interaction keeps the contrasts that use no empty cell (5 df here, not
 <span><span class="co">#&gt; Advice:</span></span>
 <span><span class="co">#&gt; ! Empty cells: no type of test answers the question of a main effect over</span></span>
 <span><span class="co">#&gt;   all cells. Type III tests use the cells with data; better, state the</span></span>
-<span><span class="co">#&gt;   comparisons of interest on the cell means (pm_joint(),</span></span>
-<span><span class="co">#&gt;   predictmeans(pairwise = TRUE)).</span></span>
+<span><span class="co">#&gt;   comparisons of interest on the cell means (pm_joint(), predictmeans(adj =</span></span>
+<span><span class="co">#&gt;   'none')).</span></span>
 <span><span class="co">#&gt; i Unbalanced data: Type III tests compare equally weighted cell means</span></span>
 <span><span class="co">#&gt;   (contrasts as sum-to-zero), meaningful with an interaction present. With</span></span>
 <span><span class="co">#&gt;   no interaction, Type II tests of main effects are more powerful.</span></span></code></pre></div>
@@ -384,7 +384,7 @@ it cannot be estimated. <code><a href="../reference/predictmeans.html">predictme
 the droplet–volume combinations that exist and says so:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">droplet</span> <span class="op">+</span> <span class="va">conc</span> <span class="op">+</span> <span class="va">vol</span>, data <span class="op">=</span> <span class="va">spray</span><span class="op">)</span></span>
-<span><span class="va">pv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fs</span>, <span class="st">"vol"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">pv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fs</span>, <span class="st">"vol"</span>, adj <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: 'droplet' and 'vol' are confounded in the data: the means average over</span></span>
 <span><span class="co">#&gt; the combinations that exist (to say so: droplet/vol in the formula, leave one</span></span>
 <span><span class="co">#&gt; factor out, or weights = "cells"). No data for droplet:vol fine:130, fine:200,</span></span>

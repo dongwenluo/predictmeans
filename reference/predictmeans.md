@@ -10,7 +10,7 @@ are drawn from the result with `link{autoplot.predictmeans}`;
 ## Usage
 
 ``` r
-predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
+predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
   conf_level=0.95, covariate=NULL, meandecr=NULL, letter_ci=FALSE, trans = I,
   permlist=NULL,
   ncore=1, cov_reduce=mean, exclude=NULL, vcov_adjust=TRUE,
@@ -19,7 +19,8 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
     "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
   vcov=NULL,
   equivalence=NULL, bias_adjust=FALSE, sigma=NULL, average=c("link", "response"),
-  mean_type=c("conditional", "overall", "prob", "mean_class", "prob_diff", "link"), ...)
+  mean_type=c("conditional", "overall", "prob", "mean_class", "prob_diff", "link"),
+  pairwise=NULL, ...)
 ```
 
 ## Arguments
@@ -86,24 +87,6 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
   The data used to fit the model; needed in some cases, e.g. when a
   variable is transformed in the model formula.
 
-- pairwise:
-
-  What is printed: `TRUE` shows the pairwise p-value matrices (t values
-  above the diagonal) and the letter groups; `FALSE` hides them; `NULL`
-  (the default) shows them when comparisons are asked for (`adj`,
-  `atvar`, `permlist` or `letter_ci`), as before 2.0. It does not change
-  what is computed: the `pairs` table (every difference, SE, df,
-  p-value, adjusted p-value and limits) is made whenever comparisons are
-  asked for, also with `pairwise = FALSE`, and otherwise for up to 100
-  means. With more means (e.g. several hundred lines of a breeding
-  trial) and no comparison asked for, the means, their SEs and the SED
-  and LSD summaries (maximum, minimum, average) are computed from the
-  covariance of the means, without a row per pair (300 means: about a
-  second), and `pairs` is `NULL`; `pairwise = TRUE` or `adj` compares
-  all the pairs. No letter groups are made for more than 100 means.
-  `options(predictmeans.max_means = )` changes the limit of 100. (Before
-  2.0 the default was `FALSE`, and `adj` or `atvar` turned it on.)
-
 - atvar:
 
   Factor(s) of `modelterm` within whose levels the pairs are compared
@@ -112,23 +95,34 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
 
 - adj:
 
-  Name (in "quote") for indicating a method for adjusting p-values of
-  pairwise comparisons. The choices are "none", "tukey", "holm",
-  "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "sidak",
-  "scheffe" and "mvt". "sidak", "scheffe" (rank of the family: number of
-  means - 1) and "mvt" (single-step multivariate t, the exact
-  counterpart of SAS `ADJUST=SIMULATE`; needs package mvtnorm) are as in
-  emmeans. Adjusted p-values use each pair's own df (as SAS
-  `ADJDFE=ROW`; SAS's default `ADJDFE=SOURCE` uses the df of the term's
-  F test instead, which differs when the pairs' df differ). With
-  `permlist`, "tukey" and "mvt" give the single-step max-\|t\|
-  adjustment of the permutation p-values (the permutation version of
-  Tukey's test: each pair's \|t\| is compared with the largest \|t\| of
-  the family in each permuted data set), and "westfall" the step-down
-  max-\|t\| of Westfall and Young (1993), which is uniformly more
-  powerful; both use the correlation between the comparisons. "westfall"
-  needs `permlist`; "scheffe" is not available with it. The default
-  method is "none"; letter case does not matter ("Tukey" works).
+  Pairwise comparisons and the method for adjusting their p-values.
+  `NULL` (the default): no comparisons asked for; a method compares the
+  pairs and shows the p-value matrices (t values above the diagonal) and
+  the letter groups (`atvar`, `permlist` and `letter_ci` also ask for
+  comparisons, unadjusted unless `adj` is given). The `pairs` table
+  (every difference, SE, df, p-value, adjusted p-value and limits) is
+  made whenever comparisons are asked for, and otherwise for up to 100
+  means. With more means (e.g. several hundred lines of a breeding
+  trial) and no comparison asked for, the means, their SEs and the SED
+  and LSD summaries (maximum, minimum, average) are computed from the
+  covariance of the means, without a row per pair (300 means: about a
+  second), and `pairs` is `NULL`. No letter groups are made for more
+  than 100 means; `options(predictmeans.max_means = )` changes the limit
+  of 100. The methods are "none", "tukey", "holm", "hochberg", "hommel",
+  "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe" and "mvt".
+  "sidak", "scheffe" (rank of the family: number of means - 1) and "mvt"
+  (single-step multivariate t, the exact counterpart of SAS
+  `ADJUST=SIMULATE`; needs package mvtnorm) are as in emmeans. Adjusted
+  p-values use each pair's own df (as SAS `ADJDFE=ROW`; SAS's default
+  `ADJDFE=SOURCE` uses the df of the term's F test instead, which
+  differs when the pairs' df differ). With `permlist`, "tukey" and "mvt"
+  give the single-step max-\|t\| adjustment of the permutation p-values
+  (the permutation version of Tukey's test: each pair's \|t\| is
+  compared with the largest \|t\| of the family in each permuted data
+  set), and "westfall" the step-down max-\|t\| of Westfall and Young
+  (1993), which is uniformly more powerful; both use the correlation
+  between the comparisons. "westfall" needs `permlist`; "scheffe" is not
+  available with it. Letter case does not matter ("Tukey" works).
   Confidence limits that agree with the adjusted p-values are in the
   columns `adj.conf.low` and `adj.conf.high` of `pairs`. The printed
   LSDs go with the p-values: the SED times the critical value of the
@@ -548,6 +542,13 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
   [`Kmatrix()`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md),
   ...) stop for these fits.
 
+- pairwise:
+
+  Deprecated (2026-12-07): `adj` asks for the comparisons. `TRUE` is
+  `adj = "none"` when no `adj` is given; `FALSE` hides the p-value
+  matrices and letters of comparisons asked for by `atvar` or
+  `permlist`. Gives a message once per session.
+
 ## Value
 
 - Predicted Means:
@@ -610,7 +611,7 @@ predictmeans(model, modelterm, data=NULL, pairwise=NULL, atvar=NULL, adj="none",
 
   A data frame with one row per pairwise comparison (`NULL` with one
   mean, or with more than 100 means when no comparison was asked for;
-  see `pairwise`): `level1`, `level2`, `by` (the level of `atvar`, when
+  see `adj`): `level1`, `level2`, `by` (the level of `atvar`, when
   given; `NA` for pairs across levels), `estimate` (mean of `level1`
   minus mean of `level2`), `std.error`, `df`, `statistic` (t),
   `p.value`, `p.adj` (adjusted by `adj`, within each level of `atvar`

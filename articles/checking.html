@@ -292,7 +292,7 @@ of differences depend on whether two genotypes met in a block; they
 range from 0.262 to 0.277 (mean 0.271, as SAS PROC MIXED with
 <code>DDFM=KR</code>):</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pa</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fa</span>, <span class="st">"gen"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">pa</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fa</span>, <span class="st">"gen"</span>, adj <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pa</span><span class="op">$</span><span class="va">pairs</span><span class="op">$</span><span class="va">std.error</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span></span>
 <span><span class="co">#&gt;  0.2618  0.2631  0.2748  0.2708  0.2761  0.2773</span></span></code></pre></div>
@@ -387,7 +387,7 @@ mean:</p>
 <p>No outliers remain. The interaction is still there, so compare the
 wools within each tension:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pm_nb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">nb</span>, <span class="st">"wool:tension"</span>, atvar <span class="op">=</span> <span class="st">"tension"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">pm_nb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">nb</span>, <span class="st">"wool:tension"</span>, atvar <span class="op">=</span> <span class="st">"tension"</span>, adj <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span>
 <span><span class="va">pm_nb</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">pm_nb</span><span class="op">$</span><span class="va">pairs</span><span class="op">$</span><span class="va">by</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"ratio"</span>, <span class="st">"ratio.conf.low"</span>,</span>
 <span>                                      <span class="st">"ratio.conf.high"</span>, <span class="st">"p.value"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   level1 level2     ratio ratio.conf.low ratio.conf.high     p.value</span></span>

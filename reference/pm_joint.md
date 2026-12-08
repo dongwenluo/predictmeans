@@ -13,7 +13,8 @@ rows are tested together.
 pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
          df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-         weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL, advice = TRUE)
+         weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL,
+         advice = TRUE)
 ```
 
 ## Arguments

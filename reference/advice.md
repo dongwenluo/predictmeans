@@ -102,9 +102,11 @@ A data frame with columns `id` (stable, listed below), `level`
 | `joint_mixture` | anova.semireg | a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative |
 | `bias_ratio` | predictmeans, covariatemeans, semipred | bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means |
 | `not_converged` | semireg (and predictmeans, semipred of its fits) | the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine |
-| `param_at_boundary` | every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) | fitted values on a non-identity link at the boundary: a fitted cell with a link-scale SE over 10, or a coefficient over 10 with a degenerate SE (quasi-separation in glm, glmer, glmmTMB, polr, clm, Cox, betareg, multinom, vglm and semireg fits; a zero-inflation part at its bound; a negative binomial size going to infinity); names the factor levels with fewer than 5 responses of one kind; their SEs and p-values are meaningless (a note when only the zero-inflation part or the size is at its bound: the means are sound) |
+| `param_at_boundary` | every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) | fitted values on a log, logit, probit or cloglog link at the boundary: a fitted cell with a link-scale SE over 10, or a coefficient over 10 with a degenerate SE (complete or quasi-separation in glm, glmer, glmmTMB, polr, clm, Cox, betareg, multinom, vglm, gam and semireg fits); names sparse levels (fewer than 5 responses of one kind), a sparse reference level and the smooths of separated levels. Complete separation (no maximum likelihood estimate: the rows whose linear predictor keeps moving when the fit is iterated further; agrees with detectseparation on binomial glm fits): results that use those rows have no SE, limits or p-value and show their limit, -Inf/+Inf on the link scale and the boundary (such as 0 or 1) on the response scale, or NA where its sign is not determined (two separated levels, a slope, a point outside the level's data or, with a polynomial in x, between its data values, a level a zero-inflation part can explain); the sign does not depend on the units of a covariate. Quasi-separation: the Wald numbers are kept with this caution |
+| `component_at_boundary` | every front end of a fit | a zero-inflation part or a negative binomial size at its bound (a row of its own; a caution when the fit failed, else a note): refit without it and compare |
+| `loglik_na` | every front end of a fit | the fit's logLik, AIC and BIC are NA: no comparison by AIC or likelihood-ratio test with it |
 | `vcov_not_usable` | every front end of a fit | the covariance used has no finite SE for some estimated coefficients |
-| `vcov_engine_nan` | semireg, semipred, predictmeans of semireg fits | glmmTMB's own SEs are NaN (variances at 0) while the covariance predictmeans uses, given the variance estimates, is finite |
+| `vcov_engine_nan` | semireg, semipred, predictmeans of semireg fits | glmmTMB's own SEs are NaN (variances at 0, and any parameters at the boundary) while the covariance predictmeans uses, given the variance estimates, is finite (reliable only for coefficients not at the boundary) |
 | `aliased_fixed` | every front end of a fit | coefficients the fit could not estimate, with the factor pairs confounded in the data |
 | `inference_fallback` | semipred | the smoothing-parameter correction or Satterthwaite df were not available (what was used instead) |
 | `extrapolation` | semipred, covariatemeans, pm_slopes | predictions beyond the range of the data |
@@ -124,7 +126,7 @@ A data frame with columns `id` (stable, listed below), `level`
 oats <- nlme::Oats
 oats$nitro <- factor(oats$nitro)
 fm <- lme4::lmer(log(yield) ~ nitro * Variety + (1 | Block), data = oats)
-res <- predictmeans(fm, "nitro:Variety", pairwise = TRUE)
+res <- predictmeans(fm, "nitro:Variety", adj = "none")
 #> The response is log(yield): the means are also given back-transformed to the original scale (trans = I for the model scale only).
 advice(res)
 #>                      id level

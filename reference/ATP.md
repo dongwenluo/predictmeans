@@ -41,7 +41,7 @@ A data frame with 230 rows (23 hearts, 10 times) and 5 columns:
 ``` r
 data(ATP)
 fm <- lmer(ATP ~ A*B*time + (1|heart), data = ATP)
-predictmeans(fm, "A:B", pairwise = TRUE)$means
+predictmeans(fm, "A:B", adj = "none")$means
 #>   A B estimate std.error df conf.low conf.high comparison.low comparison.high
 #> 1 1 1 66.72767  2.284438 19 61.94628  71.50905       63.34497        70.11037
 #> 2 1 2 66.70860  2.502476 19 61.47086  71.94634       63.00304        70.41416

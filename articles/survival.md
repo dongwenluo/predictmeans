@@ -127,7 +127,7 @@ pairs of scores:
 
 ``` r
 
-pm_cox <- predictmeans(cox, "ecog", pairwise = TRUE, adj = "tukey")
+pm_cox <- predictmeans(cox, "ecog", adj = "tukey")
 pm_cox$pairs[, c("level1", "level2", "estimate", "std.error", "p.adj", "hazard.ratio", "adj.conf.low",
                  "adj.conf.high")]
 ```
@@ -217,7 +217,7 @@ one institution being alike without modelling it:
 ``` r
 
 hr <- function(fit) {
-  p <- predictmeans(fit, "ecog", pairwise = TRUE)$pairs
+  p <- predictmeans(fit, "ecog", adj = "none")$pairs
   p <- p[p$level1 != "3" & p$level2 != "3", ]
   setNames(round(p$hazard.ratio, 3), paste(p$level1, p$level2, sep = "/"))
 }
@@ -236,7 +236,7 @@ rbind(Efron = hr(cox),
 
 ``` r
 
-predictmeans(rob, "ecog", pairwise = TRUE)$pairs[1:3, c("level1", "level2", "estimate", "std.error")]
+predictmeans(rob, "ecog", adj = "none")$pairs[1:3, c("level1", "level2", "estimate", "std.error")]
 ```
 
     ##   level1 level2   estimate std.error
@@ -275,7 +275,7 @@ library(coxme)
 fr_gamma <- coxph(Surv(time, status) ~ ecog + sex + age + frailty(inst), data = lung2)
 fr_lnorm <- coxph(Surv(time, status) ~ ecog + sex + age + frailty.gaussian(inst), data = lung2)
 fr_coxme <- coxme(Surv(time, status) ~ ecog + sex + age + (1 | inst), data = lung2)
-pm_fr <- predictmeans(fr_coxme, "ecog", pairwise = TRUE)
+pm_fr <- predictmeans(fr_coxme, "ecog", adj = "none")
 pm_fr$settings$back_transform$estimate
 ```
 
@@ -363,7 +363,7 @@ better. The log-normal model is shown as well, for its medians:
 
 ``` r
 
-pm_aft <- predictmeans(aft, "ecog", pairwise = TRUE)
+pm_aft <- predictmeans(aft, "ecog", adj = "none")
 pm_aft$means[, c("ecog", "estimate", "std.error", "response", "response.conf.low", "response.conf.high")]
 ```
 
@@ -398,7 +398,7 @@ the Cox model’s:
 
 ``` r
 
-pw <- predictmeans(wb, "ecog", pairwise = TRUE)$pairs
+pw <- predictmeans(wb, "ecog", adj = "none")$pairs
 pw <- pw[pw$level1 != "3" & pw$level2 != "3", ]
 rbind(`Weibull, exp(-d / scale)` = round(exp(-pw$estimate / wb$scale), 3), Cox = hr(cox))
 ```
@@ -461,7 +461,7 @@ pm_check(bw)[, c("check", "result")]
 
 ``` r
 
-pb <- predictmeans(bw, "ecog", pairwise = TRUE)
+pb <- predictmeans(bw, "ecog", adj = "none")
 pb$pairs[1:3, c("level1", "level2", "time.ratio", "hazard.ratio", "hazard.ratio.conf.low",
                 "hazard.ratio.conf.high", "pd")]
 ```

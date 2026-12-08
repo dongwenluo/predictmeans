@@ -372,7 +372,7 @@ d$y <- sin(d$t/3) + rnorm(12, 0, 0.4)[d$id] +
 d$tf <- factor(d$t)
 fa <- semireg_tmb(y ~ s(t, by = A, bs = "os", k = 4) + (1 | id) + ar1(tf + 0 | id),
                   dispformula = ~0, data = d)
-predictmeans(fa, "A", covariate = c(t = 4), pairwise = TRUE)$pairs
+predictmeans(fa, "A", covariate = c(t = 4), adj = "none")$pairs
 #>   level1 level2   estimate std.error       df  statistic   p.value     p.adj
 #> 1     a1     a2  0.2777639 0.4349906 13.61670  0.6385516 0.5337082 0.5337082
 #> 2     a1     a3 -0.1610702 0.4431463 14.33461 -0.3634695 0.7215586 0.7215586

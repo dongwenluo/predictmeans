@@ -107,7 +107,7 @@ with(ym[!is.na(ym$y), ], table(n, p, k))
 #>   0  8  9
 #>   1  9  9
 fy <- lmer(y ~ n * p * k + (1 | block), data = ym)
-pm_np <- predictmeans(fy, "n:p", pairwise = TRUE)
+pm_np <- predictmeans(fy, "n:p", adj = "none")
 pm_np$means[, c("n", "p", "estimate", "std.error", "df", "n")]
 #>    n p estimate std.error       df n.1
 #> 1 16 0 3.179596 0.1711402 34.60857  16
@@ -189,7 +189,7 @@ usual:
 
 ``` r
 
-pm_n2 <- suppressWarnings(predictmeans(fm, "N", pairwise = TRUE))
+pm_n2 <- suppressWarnings(predictmeans(fm, "N", adj = "none"))
 pm_n2$pairs[, c("level1", "level2", "over", "estimate", "std.error", "p.value")]
 #>   level1 level2                            over   estimate std.error
 #> 1      0    0.2                            <NA> -19.500000  4.469636
@@ -242,8 +242,8 @@ anova(fm)
 #> Advice:
 #> ! Empty cells: no type of test answers the question of a main effect over
 #>   all cells. Type III tests use the cells with data; better, state the
-#>   comparisons of interest on the cell means (pm_joint(),
-#>   predictmeans(pairwise = TRUE)).
+#>   comparisons of interest on the cell means (pm_joint(), predictmeans(adj =
+#>   'none')).
 #> i Unbalanced data: Type III tests compare equally weighted cell means
 #>   (contrasts as sum-to-zero), meaningful with an interaction present. With
 #>   no interaction, Type II tests of main effects are more powerful.
@@ -333,7 +333,7 @@ so:
 ``` r
 
 fs <- lm(y ~ droplet + conc + vol, data = spray)
-pv <- predictmeans(fs, "vol", pairwise = TRUE)
+pv <- predictmeans(fs, "vol", adj = "none")
 #> Warning: 'droplet' and 'vol' are confounded in the data: the means average over
 #> the combinations that exist (to say so: droplet/vol in the formula, leave one
 #> factor out, or weights = "cells"). No data for droplet:vol fine:130, fine:200,

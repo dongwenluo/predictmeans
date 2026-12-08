@@ -471,7 +471,7 @@ sp$y <- 2 + sin(sp$t/2) + 0.08*(sp$A == "a2")*sp$t + rnorm(6, 0, 0.5)[sp$Block] 
   rnorm(18, 0, 0.3)[interaction(sp$Block, sp$A)] + rnorm(nrow(sp), 0, 0.3)
 fsp <- semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A),
                data = sp)
-predictmeans(fsp, "A", covariate = c(t = 5), pairwise = TRUE)$pairs
+predictmeans(fsp, "A", covariate = c(t = 5), adj = "none")$pairs
 #>   level1 level2   estimate std.error       df  statistic    p.value      p.adj
 #> 1     a1     a2 -0.2449559 0.1611056 25.50375 -1.5204680 0.14069551 0.14069551
 #> 2     a1     a3  0.1291968 0.1602868 25.01663  0.8060353 0.42781848 0.42781848

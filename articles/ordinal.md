@@ -29,7 +29,7 @@ temperatures and with or without contact.
 
 data(wine, package = "ordinal")
 m <- ordinal::clm(rating ~ temp + contact, data = wine)
-pm <- predictmeans(m, "temp:contact", pairwise = TRUE)
+pm <- predictmeans(m, "temp:contact", adj = "none")
 summary(pm)
 ```
 
@@ -149,7 +149,7 @@ Satisfaction with housing
 
 data(housing, package = "MASS")
 mh <- nnet::multinom(Sat ~ Infl + Type + Cont, weights = Freq, data = housing, trace = FALSE)
-ph <- predictmeans(mh, "Infl", pairwise = TRUE)
+ph <- predictmeans(mh, "Infl", adj = "none")
 summary(ph)
 ```
 

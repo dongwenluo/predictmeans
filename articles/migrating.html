@@ -150,7 +150,7 @@ any model. Every 2.0 line below is run by
 <p>1.1.1</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro:Variety"</span>,</span>
-<span>  pairwise <span class="op">=</span> <span class="cn">TRUE</span>, level <span class="op">=</span> <span class="fl">0.1</span>,</span>
+<span>  adj <span class="op">=</span> <span class="st">"none"</span>, level <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  plotord <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>, plottitle <span class="op">=</span> <span class="st">"Yield"</span>,</span>
 <span>  prtnum <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
@@ -174,7 +174,7 @@ any model. Every 2.0 line below is run by
 <p>2.0</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro:Variety"</span>,</span>
-<span>  pairwise <span class="op">=</span> <span class="cn">TRUE</span>, conf_level <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span></span>
+<span>  adj <span class="op">=</span> <span class="st">"none"</span>, conf_level <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pm</span>, x <span class="op">=</span> <span class="st">"Variety"</span>, group <span class="op">=</span> <span class="st">"nitro"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Yield"</span><span class="op">)</span></span>
 <span><span class="co"># plot(pm, ...) prints it</span></span>
@@ -329,7 +329,7 @@ every permutation and bootstrap test are in
 <span></span>
 <span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">fm</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro"</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro"</span>, adj <span class="op">=</span> <span class="st">"none"</span>,</span>
 <span>  letter_ci <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">mean_table</span></span></code></pre></div>
 </div>
 </div>
@@ -1141,15 +1141,19 @@ and <code>ranova()</code>
 </tr>
 <tr class="odd">
 <td><code><a href="../reference/predictmeans.html">predictmeans()</a></code></td>
-<td><code>pairwise</code></td>
 <td>
-<code>FALSE</code>: no comparisons unless <code>TRUE</code>
+<code>pairwise</code>, <code>adj</code>
 </td>
 <td>
-<code>NULL</code>: comparisons are made when <code>adj</code>,
-<code>atvar</code>, <code>permlist</code>, <code>letter_ci</code> or
-<code>pairwise = TRUE</code> asks for them; <code>pairwise</code> only
-sets what is printed</td>
+<code>pairwise = FALSE</code>: no comparisons unless
+<code>TRUE</code>; <code>adj = "none"</code>
+</td>
+<td>
+<code>adj = NULL</code>: no comparisons unless <code>adj</code> (a
+method, <code>"none"</code> for unadjusted), <code>atvar</code>,
+<code>permlist</code> or <code>letter_ci</code> asks for them;
+<code>pairwise</code> is deprecated (<code>TRUE</code> =
+<code>adj = "none"</code>)</td>
 </tr>
 <tr class="even">
 <td>

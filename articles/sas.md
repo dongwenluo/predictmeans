@@ -93,7 +93,7 @@ anova(fh)
 #> i Unbalanced data: Type III tests compare equally weighted cell means
 #>   (contrasts as sum-to-zero), meaningful with an interaction present. With
 #>   no interaction, Type II tests of main effects are more powerful.
-ph <- predictmeans(fh, "line", pairwise = TRUE)
+ph <- predictmeans(fh, "line", adj = "none")
 ph$means[, c("line", "weanage", "estimate", "std.error", "df")]
 #>   line  weanage estimate  std.error       df
 #> 1   L1 176.6462 2.435966 0.08922062 6.663217

@@ -51,7 +51,7 @@ fs <- semireg(rate ~ s(pressure, by = QB, bs = "os", k = 4) + (pressure | Subjec
 ``` r
 
 predictmeans(fm, "nitro:Variety",
-  pairwise = TRUE, level = 0.1,
+  adj = "none", level = 0.1,
   plotord = c(2, 1), plottitle = "Yield",
   prtnum = FALSE)
 
@@ -77,7 +77,7 @@ df_term(fm, "nitro",
 ``` r
 
 pm <- predictmeans(fm, "nitro:Variety",
-  pairwise = TRUE, conf_level = 0.9)
+  adj = "none", conf_level = 0.9)
 autoplot(pm, x = "Variety", group = "nitro") +
   labs(title = "Yield")
 # plot(pm, ...) prints it
@@ -229,7 +229,7 @@ varcomp(fm, conf_level = 0.9)
 
 R2_model(fm)
 
-predictmeans(fm, "nitro", pairwise = TRUE,
+predictmeans(fm, "nitro", adj = "none",
   letter_ci = TRUE)$mean_table
 ```
 
@@ -727,7 +727,7 @@ itself, which is why the 2.0 fits are better.
 | every function | printing | tables printed during the call | nothing printed: `print(x)` |
 | [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md), [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md) | standard errors of REML `lmer` fits | unadjusted, with Kenward–Roger df | Kenward–Roger adjusted (below); `vcov_adjust = FALSE` for 1.x |
 | [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md), [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md), [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md) | df | per model class | `df_method = "auto"` (table in [`vignette("predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/predictmeans.md)) |
-| [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md) | `pairwise` | `FALSE`: no comparisons unless `TRUE` | `NULL`: comparisons are made when `adj`, `atvar`, `permlist`, `letter_ci` or `pairwise = TRUE` asks for them; `pairwise` only sets what is printed |
+| [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md) | `pairwise`, `adj` | `pairwise = FALSE`: no comparisons unless `TRUE`; `adj = "none"` | `adj = NULL`: no comparisons unless `adj` (a method, `"none"` for unadjusted), `atvar`, `permlist` or `letter_ci` asks for them; `pairwise` is deprecated (`TRUE` = `adj = "none"`) |
 | [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md), [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md), [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md) | `ncore` | 3 | 1 |
 | [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) | `control` | `lmerControl(optimizer = "bobyqa")` | `lmerControl(optimizer = "nloptwrap")`: the same fit to the optimizer’s tolerance |
 | [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) | centring | `ncenter = TRUE` centred every covariate | variables used as they are |
