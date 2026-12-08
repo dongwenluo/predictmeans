@@ -169,6 +169,11 @@ R2_model(fm); R2_model(fm, method = "nakagawa"); varcomp(fm)
 
 ## Things to know
 
+- `advice(x)` (every front end): a data frame `id`, `level` (`"caution"`: the result may mislead as it stands;
+  `"note"`: a choice worth knowing), `text`, only when this fit and these data trigger it; ids are stable and listed
+  in `?advice`. Pass the cautions on. Complete separation (advice `param_at_boundary`): results that use the
+  separated level have no SE, limits or p-value, and the estimate shows its limit (`-Inf`/`+Inf`; response scale
+  0, 1 or Inf; NA where it has no sign). An agent skill: `system.file("skills/predictmeans", package = "predictmeans")`.
 - Kenward-Roger standard errors are the default for REML `lmer` fits, so SEs differ
   slightly from predictmeans 1.x; use `vcov_adjust = FALSE` for the 1.x values.
 - Tests and letters are on the link scale for GLMs/GLMMs; back-transformed GLMM means are

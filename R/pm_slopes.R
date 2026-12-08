@@ -20,7 +20,8 @@
 #'           vcov_adjust = TRUE,
 #'           weights = c("equal", "proportional", "outer", "cells", "flat"),
 #'           vcov = NULL, ...)
-#' @param model A fitted model, as for \code{\link{predictmeans}}.
+#' @param model A fitted model, as for \code{\link{predictmeans}}. Not a \code{\link{semireg}} fit: the slope of
+#'   a smooth changes along the covariate; \code{semipred(fit, modelterm, covariate, deriv = 1)} gives it with bands.
 #' @param covariate Name (in "quotes") of the numeric covariate.
 #' @param modelterm Name (in "quotes") of the factor term whose levels get a slope each, e.g. \code{"Variety"}.
 #' @param at The value of the covariate where the slopes are taken (matters only when the covariate enters the model
@@ -64,6 +65,11 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
                       vcov_adjust = TRUE, weights = c("equal", "proportional", "outer", "cells", "flat"),
                       vcov = NULL, ...) {
   pm_defunct("pm_slopes", match.call(), strict = TRUE, formals_of = formals(sys.function()))
+  if (inherits(model, "semireg")) {
+    # (it took the fixed part only: one straight-line slope per level, df Inf, the smooth left out)
+    stop("pm_slopes() does not handle semireg() fits: the slope of a smooth changes along the covariate; use ",
+         "semipred(fit, modelterm, covariate, deriv = 1) for the slope curves with their bands.", call. = FALSE)
+  }
   level <- pm_conf_alpha(conf_level)
   vcov_adjust_default <- missing(vcov_adjust)
   df_method <- match.arg(df_method)

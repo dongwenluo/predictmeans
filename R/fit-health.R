@@ -194,6 +194,16 @@ pm_fit_health <- function(model) {
   tryCatch(pm_fit_health_(model), error = function(e) NULL)
 }
 
+## The smooth part of a semireg fit's covariance: "smooth coefficients" when a variance is not finite or negative,
+## or the matrix is clearly not positive semi-definite (an eigenvalue below -1e-8 of the largest); else none.
+pm_health_semireg_vbad <- function(CovMat) {
+  V <- as.matrix(CovMat)
+  dv <- diag(V)
+  if (any(!is.finite(dv) | dv < 0)) return("smooth coefficients")
+  e <- eigen((V + t(V)) / 2, symmetric = TRUE, only.values = TRUE)$values
+  if (min(e) < -1e-8 * max(abs(e))) "smooth coefficients (covariance not positive semi-definite)" else character(0)
+}
+
 pm_fit_health_ <- function(model) {
   lim <- pm_advice_limits
   fit <- pm_fit(model)
@@ -205,6 +215,8 @@ pm_fit_health_ <- function(model) {
     dv <- diag(cond$V)
     names(cond$est)[!is.finite(dv) | dv < 0]
   } else character(0)
+  # semireg: the curves use the whole covariance, smooth coefficients too (review of 2026-12-08)
+  if (inherits(model, "semireg") && !length(vcov_bad)) vcov_bad <- pm_health_semireg_vbad(model$CovMat)
   engine_nan <- FALSE
   if (inherits(model, "semireg") && inherits(fit, "glmmTMB")) {
     Ve <- tryCatch(as.matrix(stats::vcov(fit)$cond), error = function(e) NULL)

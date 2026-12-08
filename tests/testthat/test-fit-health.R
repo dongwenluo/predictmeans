@@ -343,9 +343,12 @@ test_that("complete separation in a semireg_tmb fit with a zero-inflation part: 
   expect_true(all(se$pairs$estimate[!is.na(se$pairs$estimate)] == Inf))     # (Lamb_R - Ewe_R, Ewe_R at -Inf)
   expect_null(se$settings$test)
   s <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Lamb_S")))
-  # (the engine's SEs: this fit's Hessian is not positive definite, and which entries of glmmTMB's vcov are NaN
-  # depends on the runner's floating point (ubuntu CI, 2026-12-08); a NaN SE must come with vcov_engine_nan)
-  expect_true(all(is.finite(s$pairs$std.error)) || "vcov_engine_nan" %in% advice(s)$id)
+  # (this fit's covariance has a condition number near 1e20 (the separated level), so which SEs round to NaN
+  # depends on the runner's floating point (ubuntu CI, 2026-12-08). What holds on every platform: the covariance is
+  # flagged, and an SE is finite and positive or NaN, never a finite wrong sign)
+  expect_true(any(c("vcov_engine_nan", "vcov_not_usable") %in% advice(s)$id))
+  sse <- s$pairs$std.error
+  expect_true(all(is.nan(sse) | (is.finite(sse) & sse > 0)))
   expect_true(all(is.finite(s$pairs$estimate)))                         # (no separated level in this contrast)
   expect_identical(advice(s)$id[1], "param_at_boundary")
 })

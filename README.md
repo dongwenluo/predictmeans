@@ -79,3 +79,14 @@ For AI assistants and scripted use, a compact description of the result tables, 
 defaults and common recipes is installed with the package:
 `system.file("llms-context.md", package = "predictmeans")`
 ([on GitHub](https://github.com/dongwenluo/predictmeans/blob/main/inst/llms-context.md)).
+
+An agent skill (the open Agent Skills format: Claude Code, Claude apps and other agents) is installed with the
+package too. Copy its folder into the agent's skills folder, for example for Claude Code:
+
+```r
+dir.create("~/.claude/skills", recursive = TRUE, showWarnings = FALSE)
+file.copy(system.file("skills", "predictmeans", package = "predictmeans"), "~/.claude/skills", recursive = TRUE)
+```
+
+It tells the agent how to use predictmeans, to read `llms-context.md` first and to pass on every caution of
+`advice()`.

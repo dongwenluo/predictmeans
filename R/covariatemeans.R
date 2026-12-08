@@ -14,7 +14,11 @@
 #'   band=c("pointwise", "simultaneous"), bias_adjust=FALSE, sigma=NULL,
 #'   mean_type=c("conditional", "overall"), vcov=NULL,
 #'   plot=getOption("predictmeans.plot", FALSE), plot_args=list(), ...)
-#' @param model A fitted model, as for \code{\link{predictmeans}} (\code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam}).
+#' @param model A fitted model, as for \code{\link{predictmeans}} (\code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam}). A
+#'   \code{\link{semireg}} fit is passed to \code{\link{semipred}} (the curves with their smooths, its result and
+#'   class); the arguments \code{semipred()} does not have (\code{as_is}, \code{data}, \code{cov_reduce},
+#'   \code{exclude}, \code{weights}, \code{df_method}, \code{vcov_adjust}, \code{vcov}, and \code{plot_args}
+#'   names of \code{covariatemeans()} only, such as \code{mtitle}) stop there unless at their defaults.
 #' @param modelterm Name (in "quotes") of the factor term whose lines are predicted, e.g. "A" or "A:B",
 #'   given exactly as it appears in the printed model.
 #' @param covariate Name (in "quotes") of a covariate of \code{model}, or two names for surfaces (then \code{at}
@@ -205,6 +209,9 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
     model <- pm_gam_set_lp(model, mean_type)          # a linear predictor of a gam with several (R/adapter.R)
     mean_type <- "conditional"
   }
+  # semireg() fits: the curves with their smooths, by semipred() (before: the fixed part only, without a word;
+  # found by the AI evaluation, dev/ai-eval, 2026-12-08)
+  if (inherits(model, "semireg")) return(pm_cov_semireg(match.call(), model, parent.frame()))
   pre <- pm_curve_preamble("covariatemeans", match.call(), formals(sys.function()), conf_level, plot_args, plot,
                            model, mean_type)
   level <- pre$level; mean_type <- pre$mean_type; draw <- pre$draw
@@ -522,6 +529,29 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
 
 ## The plot settings of covariatemeans() ('plot_args', superseded by the
 ## arguments of autoplot.pm_curves(); R/autoplot-curves.R maps them).
+## covariatemeans() on a semireg() fit: the same call to semipred(), which has the smooths. 'cl': the call of
+## covariatemeans(); 'model' the fit already evaluated (not evaluated twice). Arguments of covariatemeans() that
+## semipred() lacks stop unless at their defaults; semipred()'s own arguments are not taken through '...'.
+pm_cov_semireg <- function(cl, model, env) {
+  defaults <- list(as_is = FALSE, weights = "equal", df_method = "auto", vcov_adjust = TRUE, cov_reduce = NULL,
+                   data = NULL, exclude = NULL, vcov = NULL)
+  given <- intersect(names(cl)[-1], names(defaults))
+  val <- lapply(given, function(a) tryCatch(eval(cl[[a]], env), error = function(e) NA))
+  bad <- given[!vapply(seq_along(given), function(i) identical(val[[i]], defaults[[given[i]]]) ||
+                         (given[i] == "cov_reduce" && identical(val[[i]], mean)), logical(1))]
+  own <- intersect(names(cl)[-1], c("sm_term", "boundary", "unconditional", "deriv"))
+  if (length(bad) || length(own)) {
+    stop("covariatemeans() on a semireg() fit gives the curves of semipred()",
+         if (length(bad)) paste0(", which has no ", paste0("'", bad, "'", collapse = ", ")),
+         if (length(own)) paste0("; call semipred() itself for ", paste0("'", own, "'", collapse = ", ")), ".",
+         call. = FALSE)
+  }
+  cl[given] <- NULL
+  cl$model <- model
+  cl[[1]] <- semipred
+  eval(cl, env)
+}
+
 pm_cov_plot_defaults <- list(trellis = TRUE, plotord = NULL, mtitle = NULL, ci = TRUE, point = TRUE, jitterv = 0,
                              scales = "fixed")
 

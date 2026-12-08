@@ -127,8 +127,8 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   if (inherits(model, "semireg")) {
     # (it took the fit as a plain model: SEs neither the semireg pairs' nor the mixed model's, df Inf as "residual")
     stop("contrastmeans() does not handle semireg() fits: use predictmeans(fit, modelterm) for their pairs (smooths ",
-         "included, Kenward-Roger for fixed-effect contrasts), or contrastmeans(fit$semer, ...) for contrasts of the ",
-         "fixed effects with the smooths at their covariates' means.", call. = FALSE)
+         "included, Kenward-Roger for fixed-effect contrasts). (contrastmeans(fit$semer, ...) gives contrasts of the ",
+         "fixed part only: the linear part of each smooth, its spline part set to 0.)", call. = FALSE)
   }
   level <- pm_conf_alpha(conf_level)
   vcov_adjust_default <- missing(vcov_adjust)

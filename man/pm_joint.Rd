@@ -11,7 +11,8 @@ pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
          advice = TRUE)
 }
 \arguments{
-\item{model}{A fitted model, as for \code{\link{predictmeans}}.}
+\item{model}{A fitted model, as for \code{\link{predictmeans}}; not a \code{\link{semireg}} fit (use
+\code{anova()} of the fit).}
 
 \item{modelterm}{Name (in "quotes") of the model term whose means are compared, e.g. \code{"nitro:Variety"}.}
 

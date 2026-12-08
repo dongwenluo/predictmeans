@@ -408,7 +408,10 @@ df_term <- function(model, modelterm, covariate=NULL, ctrmatrix=NULL, ctrnames=N
 ## adjusted covariance already computed for 'type', is not computed again.
 pm_df_term <- function(model, modelterm, covariate=NULL, ctrmatrix=NULL, ctrnames=NULL, type=c("Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average"), vcov_adj=NULL) {
 
-  stopifnot(inherits(model, "lmerMod"))
+  if (!inherits(model, "lmerMod")) {
+    stop("df_term() takes an lmer() fit", if (inherits(model, "semireg")) " (for a semireg() fit: anova(fit) has the df)",
+         ".", call. = FALSE)
+  }
 
   type <- as.character(type)
   type <- match.arg(type)

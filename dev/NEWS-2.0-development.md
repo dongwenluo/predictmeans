@@ -4736,3 +4736,43 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   coxph itself refuses weights of 0, so this guards other fits only). (8) Tests: units for all levels and 1e9, the
   number of determined limits in the detectseparation reference (9 of 12), free directions, the moment curve, Cox
   non-estimable with separation, zi through a covariate.
+
+* Agent skill (2026-12-08, maintainer's request "get predictmeans ready for AI skills"):
+  `inst/skills/predictmeans/SKILL.md` in the open Agent Skills format (front matter `name`, `description`,
+  `license`; body: load `llms-context.md`, workflow, reporting rules, pitfalls). One source of truth: the skill points
+  to `inst/llms-context.md` instead of copying it. `llms-context.md` gains a bullet on `advice()` and the separation
+  limits. `tests/testthat/test-skill.R`: valid front matter (name = folder, description <= 1024 characters, under
+  500 lines), every function the skill names is exported and every advice id it names is in the `?advice` table.
+  README: how to install the skill.
+
+* AI evaluation (2026-12-08, `dev/ai-eval/`): 10 analysis tasks with known answers (public or simulated data;
+  references from predictmeans, checked against emmeans where it computes the same), run with Claude Code headless
+  in three conditions (`none`, `named`: "use predictmeans", `skill`: with the agent skill), scored by script
+  (code runs, numbers within tolerance, the cautions the task needs in the report, nothing forbidden) and
+  summarised with a binomial GLMM analysed by predictmeans. Design and outside-check questions in
+  `dev/ai-eval/README.md`; pilot results in `dev/ai-eval/results/`.
+
+* AI evaluation, harder tasks (2026-12-08): `kr_unbalanced`, `glmm_population`, `zip_overall`, `pseudorep`,
+  `curve_diff` (15 tasks). Each has a common wrong method that gives clearly different numbers; the references are
+  checked against emmeans (KR df and SEs: predictmeans `"KR-expected"` = emmeans exactly; pseudorep: pasture means)
+  or closed forms (exp(eta + s^2/2); (1 - pi) mu). The skill's separation bullet now separates the link scale (no
+  finite estimate) from the response scale (the limit, no SE).
+
+* `covariatemeans()` / `pm_slopes()` on `semireg()` fits (2026-12-08; found by the Haiku AI evaluation, task
+  curve_diff): both took `fit$semer` through the ordinary path, i.e. the fixed part only, without a word (the G2
+  curve of the task at age 0.1 was -2.4 instead of about 10; the slopes one straight line per level, df Inf).
+  `covariatemeans()` now hands the call to `semipred()` (`pm_cov_semireg()`, `R/covariatemeans.R`; arguments
+  semipred() lacks stop); `pm_slopes()` stops with `semipred(deriv = 1)`, as `contrastmeans()` already did. Test in
+  `test-semipred.R`. Check: `predictmeans()` on semireg fits already included the smooths (`pm_semireg_means()`).
+
+* Rule 1 review of 834c0c3..f6878a0 (2026-12-08), 12 findings, all fixed: `pm_joint()` on semireg fits gave an F
+  test of the fixed part only (F 464 where the curves barely differ): now stops (`anova(fit)`); `df_term()` names
+  semireg; `contrastmeans()` message no longer says "smooths at their covariates' means" (the spline part is 0).
+  `pm_cov_semireg()`: the fit evaluated once; `covariatemeans()` arguments refused only when away from their
+  defaults; `deriv`, `sm_term`, `boundary`, `unconditional` stop with "call semipred() itself" (they were passed
+  silently). Fit health of semireg fits: `vcov_bad` from the whole `CovMat` (diagonal and an eigenvalue below
+  -1e-8 of the largest; `pm_health_semireg_vbad()`); the semireg_tmb test asserts a flag and SEs positive or NaN
+  (it was vacuous). Skill: empty cells/confounding give averages, factor order free, pairs for <= 100 means with
+  adj = NULL. ai-eval: curve_diff `from` within 0.25 years of the gam (5.37) or semireg (5.09) start, `to` not
+  scored; separation fails SE 0 too; run.R requires `work=` and refuses a user-level skill. README `dir.create`;
+  CI concurrency groups per commit on push.
