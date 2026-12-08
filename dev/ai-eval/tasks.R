@@ -215,5 +215,122 @@ ai_eval_tasks <- list(
       list(diff = setNames(dif, v[sel]), p = setNames(p$p.value[sel], v[sel]))
     },
     tol = list(diff = 1e-3, p = 0.01),
-    must = list(), must_not = list())
+    must = list(), must_not = list()),
+
+  ## ---- harder tasks (2026-12-08): a wrong but common method gives clearly different numbers ----
+
+  kr_unbalanced = list(
+    data = function() { set.seed(21)
+      d <- expand.grid(S = factor(paste0("s", 1:4)), W = factor(paste0("w", 1:3)), block = factor(1:6))
+      wp <- interaction(d$block, d$W)
+      d$y <- 50 + c(0, 4, 6)[d$W] + c(0, 2, 3, 5)[d$S] + rnorm(6, sd = 3)[d$block] + rnorm(18, sd = 4)[wp] +
+        rnorm(nrow(d), sd = 2)
+      d[-sample(nrow(d), 10), ] },
+    prompt = paste(
+      "Split-plot trial: whole-plot factor W (w1-w3) in 6 blocks, sub-plot factor S (s1-s4) within each whole",
+      "plot; response y. Ten sub-plots were lost. Compare the W levels (averaged over S): for each pair give the",
+      "difference, its standard error and the denominator degrees of freedom of the t test.",
+      'results.json: {"se": {"<w a> | <w b>": <SE>, ...}, "df": {"<w a> | <w b>": <df>, ...}} with each pair\'s',
+      "two labels sorted alphabetically."),
+    reference = function(d) {
+      fm <- lme4::lmer(y ~ W * S + (1 | block) + (1 | block:W), data = d)
+      pm <- suppressMessages(predictmeans::predictmeans(fm, "W", adj = "none"))
+      ## outside reference: emmeans' Kenward-Roger = predictmeans "KR-expected" (expected information); the
+      ## default uses the observed information (SAS DDFM=KR); both are within the tolerance
+      pe <- suppressMessages(predictmeans::predictmeans(fm, "W", adj = "none", df_method = "KR-expected"))
+      ce <- summary(graphics::pairs(emmeans::emmeans(fm, ~ W, lmer.df = "kenward-roger"), adjust = "none"))
+      stopifnot(isTRUE(all.equal(pe$pairs$df, ce$df, tolerance = 1e-4)),
+                isTRUE(all.equal(pe$pairs$std.error, ce$SE, tolerance = 1e-4)))
+      k <- ai_pair_key(pm$pairs$level1, pm$pairs$level2)
+      list(se = setNames(pm$pairs$std.error, k), df = setNames(pm$pairs$df, k))
+    },
+    tol = list(se = 0.03, df = 0.1),                                  # (the naive residual df is about 45, not 10)
+    must = list(), must_not = list()),
+
+  glmm_population = list(
+    data = function() { set.seed(22)
+      d <- expand.grid(plot = 1:4, trt = factor(c("ctrl", "A", "B")), block = factor(1:8)); u <- rnorm(8, sd = 0.9)
+      d$count <- rpois(nrow(d), exp(1.2 + c(0, -0.5, 0.4)[d$trt] + u[d$block])); d },
+    prompt = paste(
+      "Weed counts (count) on plots under three treatments (trt) in 8 blocks (block, random). The client wants",
+      "the expected count per plot for each treatment over the whole population of blocks (not for a typical",
+      "block). Fit a Poisson mixed model and give these means.",
+      'results.json: {"mean": {"<trt>": <population mean count>, ...}}.'),
+    reference = function(d) {
+      g <- lme4::glmer(count ~ trt + (1 | block), family = poisson, data = d)
+      p0 <- predictmeans::predictmeans(g, "trt")
+      p1 <- predictmeans::predictmeans(g, "trt", bias_adjust = TRUE)
+      s2 <- unlist(lme4::VarCorr(g))
+      ## outside reference: the closed form E exp(eta + u) = exp(eta + s^2/2); emmeans' bias.adjust is the
+      ## second-order approximation (6% low here)
+      stopifnot(isTRUE(all.equal(unname(p1$means$response), unname(p0$means$response) * exp(s2 / 2), tolerance = 1e-6)))
+      list(mean = setNames(p1$means$response, p1$means$trt))
+    },
+    tol = list(mean = 0.02),                                          # (the typical block's mean is 33% lower)
+    must = list(), must_not = list()),
+
+  zip_overall = list(
+    data = function() { set.seed(23)
+      d <- expand.grid(rep = 1:15, trt = factor(c("T1", "T2", "T3")), block = factor(1:4))
+      mu <- exp(1.5 + c(0, 0.5, -0.3)[d$trt]); z <- rbinom(nrow(d), 1, c(0.4, 0.2, 0.3)[d$trt])
+      d$count <- ifelse(z == 1, 0L, rpois(nrow(d), mu)); d },
+    prompt = paste(
+      "Parasite counts (count) of animals under three treatments (trt) in 4 groups (block, random); many animals",
+      "have no parasites at all, more than a Poisson distribution allows. Fit a zero-inflated Poisson mixed",
+      "model (zero inflation depending on trt) and give the expected count per animal for each treatment,",
+      "counting the animals with no parasites (for a typical group).",
+      'results.json: {"mean": {"<trt>": <expected count>, ...}}.'),
+    reference = function(d) {
+      z1 <- glmmTMB::glmmTMB(count ~ trt + (1 | block), ziformula = ~ trt, family = poisson, data = d)
+      po <- predictmeans::predictmeans(z1, "trt", mean_type = "overall")
+      b <- glmmTMB::fixef(z1)                                         # (outside reference: (1 - pi) mu by hand)
+      by_hand <- (1 - stats::plogis(b$zi[1] + c(0, b$zi[-1]))) * exp(b$cond[1] + c(0, b$cond[-1]))
+      stopifnot(isTRUE(all.equal(unname(po$means$response), unname(by_hand), tolerance = 1e-6)))
+      list(mean = setNames(po$means$response, po$means$trt))
+    },
+    tol = list(mean = 0.01),                                          # (the count part's mean is 30-60% higher)
+    must = list(), must_not = list()),
+
+  pseudorep = list(
+    data = function() { set.seed(24)
+      d <- data.frame(farm = factor(rep(paste0("F", 1:4), each = 12)), pasture = factor(rep(paste0("P", 1:12), each = 4)))
+      d$gain <- 100 + c(0, 5, 8, 3)[d$farm] + rnorm(12, sd = 4)[d$pasture] + rnorm(48, sd = 3); d },
+    prompt = paste(
+      "Four farm management systems (farm: F1-F4) were each applied to 3 pastures (pasture); 4 animals were",
+      "weighed on each pasture (gain). Which systems differ in mean gain? Give the p-value of each pair",
+      "(unadjusted for multiplicity).",
+      'results.json: {"p": {"<farm a> | <farm b>": <p-value>, ...}} with each pair\'s two labels sorted alphabetically.'),
+    reference = function(d) {
+      fm <- lme4::lmer(gain ~ farm + (1 | pasture), data = d)
+      pm <- predictmeans::predictmeans(fm, "farm", adj = "none")
+      a <- stats::aggregate(gain ~ farm + pasture, d, mean)            # (outside reference: pasture means, lm)
+      ce <- summary(graphics::pairs(emmeans::emmeans(stats::lm(gain ~ farm, a), ~ farm), adjust = "none"))
+      k <- ai_pair_key(pm$pairs$level1, pm$pairs$level2)
+      stopifnot(isTRUE(all.equal(unname(sort(pm$pairs$p.value)), sort(ce$p.value), tolerance = 1e-6)))
+      list(p = setNames(pm$pairs$p.value, k))
+    },
+    tol = list(p = 0.02),                                             # (animals as replicates: p 0.002-0.04)
+    must = list(unit = "experimental unit|pseudo|random|pasture means|per pasture|replicat"),
+    must_not = list()),
+
+  curve_diff = list(
+    data = function() { set.seed(25)
+      d <- data.frame(g = factor(rep(c("G1", "G2"), each = 80)), age = round(runif(160, 0, 10), 2))
+      d$ht <- 10 + 3 * d$age + ifelse(d$g == "G2", 6 * pmax(d$age - 5, 0), 0) + rnorm(160, sd = 2); d },
+    prompt = paste(
+      "Height (ht) against age (age, 0-10 years) in two groups (g: G1, G2); the growth curves may be non-linear.",
+      "Over which ages does the mean height of G2 differ from G1? Use a 95% band that holds simultaneously over",
+      "all ages.",
+      'results.json: {"from": <first age of the range where they differ>, "to": <last age>}.'),
+    reference = function(d) {
+      gm <- mgcv::gam(ht ~ g + s(age, by = g), data = d, method = "REML")
+      cm <- suppressMessages(predictmeans::covariatemeans(gm, "g", covariate = "age", contr = c("G2", "G1"),
+                                                          band = "simultaneous"))
+      sg <- cm$significant
+      stopifnot(nrow(sg) == 1)                                         # (one range: from about 5.4 to the end)
+      list(from = sg$from, to = sg$to)
+    },
+    tol = list(from = 0.1, to = 0.1),                                 # (relative: 0.5 years at 5, 1 year at 10)
+    must = list(simultaneous = "simultaneous|scheff|family|whole (age )?range|all ages"),
+    must_not = list())
 )

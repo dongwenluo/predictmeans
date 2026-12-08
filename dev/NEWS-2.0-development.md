@@ -4751,3 +4751,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   (code runs, numbers within tolerance, the cautions the task needs in the report, nothing forbidden) and
   summarised with a binomial GLMM analysed by predictmeans. Design and outside-check questions in
   `dev/ai-eval/README.md`; pilot results in `dev/ai-eval/results/`.
+
+* AI evaluation, harder tasks (2026-12-08): `kr_unbalanced`, `glmm_population`, `zip_overall`, `pseudorep`,
+  `curve_diff` (15 tasks). Each has a common wrong method that gives clearly different numbers; the references are
+  checked against emmeans (KR df and SEs: predictmeans `"KR-expected"` = emmeans exactly; pseudorep: pasture means)
+  or closed forms (exp(eta + s^2/2); (1 - pi) mu). The skill's separation bullet now separates the link scale (no
+  finite estimate) from the response scale (the limit, no SE).

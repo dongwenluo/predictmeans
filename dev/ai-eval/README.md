@@ -6,10 +6,16 @@ same agent runs every task in three conditions, and a script scores the answers.
 
 ## Files
 
-- `tasks.R`: the 10 tasks, in one place. Each has the prompt, the data (public: Oats, Drug; or simulated with a
+- `tasks.R`: the 15 tasks, in one place. The first 10 are the basics; the 5 harder ones have a common wrong
+  method that gives clearly different numbers:
+  - `kr_unbalanced`: Kenward-Roger df, against residual df;
+  - `glmm_population`: the population mean count, against a typical block's mean;
+  - `zip_overall`: zero-inflated means with the zeros counted, against the count part's mean;
+  - `pseudorep`: pastures as experimental units, against animals as replicates;
+  - `curve_diff`: a simultaneous band, against a pointwise band. Each has the prompt, the data (public: Oats, Drug; or simulated with a
   seed; never research data), the reference values and what the report must say. The references come from
   predictmeans and are checked against emmeans where emmeans computes the same quantity (oats_tukey, drug_glm,
-  atvar).
+  atvar, kr_unbalanced, pseudorep); glmm_population and zip_overall against their closed forms.
 - `run.R`: runs the agent (Claude Code, headless `claude -p`) once per task, condition and replicate.
   - Each run has its own folder outside the repository: no `CLAUDE.md` of the package, project settings only,
     no MCP servers, no web tools.
@@ -70,5 +76,8 @@ to fix.
    p-values (absolute)?
 3. Check: is it fair to count as correct in many_tests any set of claimed pairs that Tukey or Holm declares
    significant (and to count as wrong a claim that only unadjusted tests support)?
-4. Check: with 10 tasks and 5 runs per condition, can a binomial GLMM with a random task effect detect a change
+4. Check: does each harder task have one clearly right answer? kr_unbalanced accepts Kenward-Roger df with the
+   observed or the expected information (10% tolerance); glmm_population takes exp(eta + s^2/2) as the population
+   mean (emmeans' bias.adjust, a second-order approximation, is 6% low there and fails).
+5. Check: with 10 tasks and 5 runs per condition, can a binomial GLMM with a random task effect detect a change
    in pass rate from 0.6 to 0.85?
