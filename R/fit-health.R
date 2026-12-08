@@ -222,6 +222,9 @@ pm_fit_health_ <- function(model) {
     tryCatch(stats::model.frame(fit), error = function(e) NULL)
   S <- if (!is.null(mf)) tryCatch(pm_health_sep_rows(fit, cond, kind, mf, sparse), error = function(e) NULL)
   coxc <- if (!is.null(S) && kind == "cox") pm_health_cox_parts(mf)$const
+  # (glmmTMB with a zero-inflation part that can run to p0 = 1 on the separated rows alone: their zeros are explained
+  # either way, so the conditional means there have no limit of one sign)
+  zi_free <- !is.null(S) && pm_health_zi_free(fit, S)
   sep <- if (!is.null(sparse) && !is.null(S)) {
     sp <- sparse[sparse$k == 0, , drop = FALSE]
     sp[vapply(seq_len(nrow(sp)), function(i) all(S[as.character(mf[[sp$factor[i]]]) == sp$level[i] &
@@ -250,7 +253,7 @@ pm_fit_health_ <- function(model) {
        sparse = sparse, separated = if (NROW(sep)) sep, separated_smooths = sep_sm,
        sep_dir = if (!is.null(S)) pm_health_sep_dir(cond, S, cox = coxc),               # (pm_separated_rows())
        sep_label = if (!is.null(S)) pm_health_sep_label(model, mf, S),
-       sep_cone = if (!is.null(S)) tryCatch(pm_health_sep_cone(cond, S, pm_health_sep_sign(mf, kind, S),
+       sep_cone = if (!is.null(S) && !zi_free) tryCatch(pm_health_sep_cone(cond, S, pm_health_sep_sign(mf, kind, S),
                                                                pm_health_gam_penalty(fit, colnames(cond$X)[colnames(cond$X) %in% names(cond$est)]),
                                                                cox = coxc), error = function(e) NULL),
        loglik_na = length(ll) == 1 && is.na(ll))
@@ -510,6 +513,19 @@ pm_health_sep_dir <- function(cond, S, cox = NULL) {
   if (!NCOL(D)) return(NULL)
   dimnames(D) <- list(colnames(X)[seq_len(ncol(X) - nc) + nc], rep("separation", ncol(D)))
   D
+}
+
+## Whether a glmmTMB zero-inflation design has a direction that is 0 on the rows not separated and not 0 on the
+## separated rows S (ziformula = ~A with a level of zeros): p0 can then go to 1 there alone
+pm_health_zi_free <- function(fit, S) {
+  if (!inherits(fit, "glmmTMB")) return(FALSE)
+  Xz <- tryCatch(as.matrix(fit$obj$env$data$Xzi), error = function(e) NULL)
+  if (!NCOL(Xz) || nrow(Xz) != length(S)) return(FALSE)
+  keep <- attr(S, "keep")
+  if (is.null(keep)) keep <- rep(TRUE, length(S))
+  Xo <- Xz[keep & !S, , drop = FALSE]
+  Nz <- pm_null_rows(Xo[!duplicated(pm_row_key(Xo)), , drop = FALSE], ncol(Xz))
+  NCOL(Nz) > 0 && any(abs(Xz[keep & S, , drop = FALSE] %*% Nz) > 1e-8)
 }
 
 ## Cox fits: the constants the partial likelihood ignores (one column per stratum, 'const') and whether each row is

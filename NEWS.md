@@ -26,9 +26,13 @@
   `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `semipred()` and semireg means, and
   their estimates are their limits: -Inf or +Inf on the link scale, exactly 0 or 1 on the response scale (ratios 0
   or Inf), NA where the sign is not determined (the difference of two levels with no events, the slope of such a
-  level); not the number where the optimizer stopped. The sign comes from the cone of directions in which the fit
-  runs (Farkas: a non-negative least-squares check) and agrees with detectseparation's. Letters leave these rows
-  out, plots draw -Inf/+Inf as open triangles at the edge, and the test of two curves is not given. The separated rows are found
+  level, a point of a curve outside the level's data, a level that a zero-inflation part can explain); not the
+  number where the optimizer stopped. The sign comes from the cone of directions in which the fit runs (Farkas;
+  exact faces in up to 3 dimensions, a non-negative least-squares check beyond), does not depend on the units of a
+  covariate, and agrees with detectseparation's. `average = "response"` averages each cell at its limit, and the
+  response-scale difference of two curves is that of their limits (0 - 0 = 0 for two levels with no events).
+  Letters leave these rows out, plots of means and pairs draw -Inf/+Inf as open triangles at the edge (curve plots
+  leave them out; the caption says so), and the test of two curves is not given. The separated rows are found
   from the data (the rows whose linear predictor keeps moving when the fit is iterated further: a level, an
   interaction cell, or along a covariate; prior weights of 0 and the model's offset taken into account; random
   effects and zero inflation do not change them), not from the size of an SE, and agree with detectseparation on
@@ -42,7 +46,9 @@
   smooths of separated levels are also named for mgcv `gam(s(x, by = g))` fits. `semireg()` fits no longer say "The fit is still valid" when a smooth is reduced to a straight line, and
   glmmTMB's Hessian caution is left out only when one of these lines explains it. Plots of a result with such a
   caution (`autoplot()` of means and curves) say so in their caption. Also: separation in `MASS::polr()` (a
-  degenerate SE) and monotone likelihood in Cox models; `few_re_levels` (a random factor with fewer than 5 levels)
+  degenerate SE) and monotone likelihood in Cox models (one constant per stratum; subjects never at risk at an event
+  time do not count; a level nested in a stratum, or whose subjects all leave before the first event, is now NA,
+  not a difference of 0 with SE 0); `few_re_levels` (a random factor with fewer than 5 levels)
   now on every front end of a mixed model; `pm_joint()` and `survmeans()` results carry advice, and the advice of
   `anova()` tables is printed below the table when printed (so `options(predictmeans.advice = FALSE)` set later
   applies).

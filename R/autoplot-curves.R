@@ -105,6 +105,7 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
   pre <- if (scale == "response") "response." else ""
   pd <- tab[c(vars, cv)]
   pd$.y <- tab[[if (scale == "response") "response" else "estimate"]]
+  pd$.y[is.infinite(pd$.y)] <- NA                   # (-Inf/+Inf, complete separation: not drawn; the caption says so)
   pd$.lo <- tab[[paste0(pre, if (simult) "adj.conf.low" else "conf.low")]]
   pd$.hi <- tab[[paste0(pre, if (simult) "adj.conf.high" else "conf.high")]]
   lay <- pm_curve_layout(vars, group, panel)
@@ -162,8 +163,9 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
                                   colour = NA, na.rm = TRUE)
     }
     plt <- plt + if (grp) {
-      ggplot2::geom_line(ggplot2::aes(y = .data$.y, colour = .data$.group, group = .data$.group), linewidth = sty$linewidth)
-    } else ggplot2::geom_line(ggplot2::aes(y = .data$.y), colour = sty$line, linewidth = sty$linewidth)
+      ggplot2::geom_line(ggplot2::aes(y = .data$.y, colour = .data$.group, group = .data$.group), linewidth = sty$linewidth,
+                         na.rm = TRUE)
+    } else ggplot2::geom_line(ggplot2::aes(y = .data$.y), colour = sty$line, linewidth = sty$linewidth, na.rm = TRUE)
     if (grp) {
       ng <- nlevels(pd$.group)
       plt <- plt + pm_group_scales(sty, ng, lay$group_label) +
@@ -197,7 +199,7 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
   if (!is.null(title)) {
     plt <- plt + ggplot2::labs(title = paste0(pm_wrap_title(title, 11), "\n"))
   }
-  cap <- pm_advice_plot_caption(object)
+  cap <- pm_advice_plot_caption(object, marks = FALSE)
   cap <- pm_clip_caption(cap, clipped)
   if (!is.null(cap)) plt <- plt + ggplot2::labs(caption = pm_wrap_title(cap, 11, rel = 1))
   plt
@@ -345,6 +347,7 @@ pm_curve_diff_plot <- function(x, scale, interval, title, sty) {
     resp <- back && scale == "response"
     pd <- p[cv]
     pd$.y <- if (resp) p$response else p$estimate
+    pd$.y[is.infinite(pd$.y)] <- NA
     sig <- pd[tab$significant %in% TRUE, , drop = FALSE]
     lev <- s$contrast
     ttl <- if (is.null(title)) paste("Factor", s$modelterm, "level", lev[1], "vs level", lev[2],
@@ -387,7 +390,7 @@ pm_curve_diff_plot <- function(x, scale, interval, title, sty) {
                                         plt$labels$title))
     }
   }
-  cap <- pm_clip_caption(pm_advice_plot_caption(x), clipped)
+  cap <- pm_clip_caption(pm_advice_plot_caption(x, marks = FALSE), clipped)
   if (!is.null(cap)) plt <- plt + ggplot2::labs(caption = pm_wrap_title(cap, 11, rel = 1))
   plt
 }

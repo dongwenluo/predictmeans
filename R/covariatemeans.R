@@ -344,6 +344,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   sa <- pm_separated_apply(KK, health, pltdf$yhat, pltdf$ses)
   pltdf$yhat <- sa$est
   pltdf$ses <- sa$se
+  sep_rows <- sa$sep
 
   Df_arg <- Df
   if (is.null(Df) || all(Df%in%c("NULL", ""))) {
@@ -411,6 +412,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
       ndf0 <- ndf[ndf$Freq==0, , drop=FALSE]
       ndf0$factors <- factor(do.call("paste", c(ndf0[, vars, drop=FALSE], sep=":")))
       keep <- !pltdf$factors%in%ndf0$factors
+      sep_rows <- sep_rows[keep]
       pltdf <- pltdf[keep, ]
       means_tab <- means_tab[keep, , drop = FALSE]
       rownames(means_tab) <- NULL
@@ -426,6 +428,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
                                 df_cases = pm_df_cases(inf, user = !is.null(Df_arg) && !all(Df_arg %in% c("NULL", ""))))
   out <- pm_curve_result(means = means_tab, settings = settings, legacy = list(plt = FALSE, pred_df = pltdf))
   attr(out, "plot_data") <- plot_data
+  attr(out, "sep_na") <- sum(sep_rows & is.na(means_tab$estimate))   # (no limit of one sign: not "not estimable")
   out <- pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, health = health), error = function(e) NULL))
   pm_curve_add_plot(out, pargs, draw)
 }
@@ -692,6 +695,7 @@ pm_diff_plot <- function(res, covariate, levs, modelterm, level, band, contr_sca
     diff = data.frame(y = out$diff, lo = out$LL, hi = out$UL),
     data.frame(y = out[[what]], lo = out[[paste0(what, ".LL")]], hi = out[[paste0(what, ".UL")]]))
   pd$x <- out$xvar
+  pd$y[!is.finite(pd$y) | (what %in% c("ratio", "odds.ratio") & pd$y %in% 0)] <- NA   # (limits: not drawn)
   cl <- pm_clip_band(pd, ref = if (length(ratio) && what != "response") 1 else 0,
                      log = length(ratio) > 0 && what != "response", y = "y", lo = "lo", hi = "hi")
   pd <- cl$pd
@@ -724,7 +728,7 @@ pm_diff_plot <- function(res, covariate, levs, modelterm, level, band, contr_sca
                          colour = NA) +
     ggplot2::geom_hline(yintercept = ref, linetype = pm_style_defaults$ref_linetype, colour = style$ref,
                         linewidth = pm_style_defaults$ref_linewidth) +
-    ggplot2::geom_line(colour = style$diff_line, linewidth = style$linewidth) +
+    ggplot2::geom_line(colour = style$diff_line, linewidth = style$linewidth, na.rm = TRUE) +
     ggplot2::labs(title = paste0(pm_wrap_title(mtitle, 11), "\n"), x = covariate, y = ylab,
                   subtitle = if (length(sub)) pm_wrap_title(paste(sub, collapse = "; "), 11, rel = 1)) +
     pm_theme()

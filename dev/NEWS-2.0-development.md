@@ -4689,3 +4689,28 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   signs of detectseparation 0.4.0 (`dev/separation-reference.R`, column `sign` of `ref-separation.csv`) agree
   wherever the limit is determined. Tests: means, pairs, two separated levels, B over A, slope, Poisson ratios, Cox
   reference level, zi overall, plots.
+
+* Rule no. 1 review of 3ec0cd2..f7157f1 (2026-12-08; 12 findings). (1) The NNLS test in raw coordinates gave a sign
+  outside a level's data when the covariate was in large units (x * 1e6: -Inf where x gives NA): the cone is now
+  whitened by the SVD of its constraint rows (`pm_cone_make()`; a change of units is a linear map, under which
+  membership and now the test are unchanged), with exact faces when it is pointed and spans at most 3 dimensions
+  (`pm_cone_faces()`: edge rays in 2, `grDevices::chull()` of a cross-section in 3) and a batched Lawson-Hanson test
+  otherwise (`pm_cone_member()`, `pm_nnls()`: each answer screens the remaining rows by its active set or its
+  separating face). (5) covariatemeans at n = 2e4 with a separated level: 19 s (base 19 s; was 27 s); with
+  `A * poly(x, 3)` (4 dimensions, fallback) 5.6 s against 4.9 s at n = 4000. Health is computed once per call (the
+  claim of two calls with `contr` did not hold: the contr path returns first). (8) `pm_nnls()` recomputes the
+  least-squares solution after shrinking the active set and sets aside a column whose first coefficient is not
+  positive (no stale vector, no cycling). (2) `average = "response"` averages each cell at its limit (0 or 1, NA
+  without a sign; `pm_response_average(health =)`), no SE for the means that use separated rows. (3) The response
+  difference of two curves (`pm_diff_table()`) is that of the curves' limits (0 - 0 = 0 for two levels with no
+  events; NA where a curve has no sign), no SE. (4) semireg means at -Inf: response 0, not NA. (6) covariatemeans
+  advice counts only non-estimable points as `nonestimable_means` (`attr(x, "sep_na")`). (7) Curve and difference
+  plots leave -Inf/+Inf out (`na.rm`), the caption says "not drawn" (`pm_advice_plot_caption(marks = FALSE)`). (9)
+  Cox: one constant per stratum and rows never at risk at an event time do not constrain (`pm_health_cox_parts()`);
+  the estimability of Cox fits uses the rows at risk with the stratum constants (`pm_surv_null_space()`), so a level
+  nested in a stratum or one whose subjects all leave before the first event is NA, not pairs of 0 with SE 0 (was in
+  1.x and 2.0 so far). (10) glmmTMB with a zero-inflation design that can reach p0 = 1 on the separated rows alone
+  (`ziformula = ~A`): no cone, NA limits (`pm_health_zi_free()`). (11) The advice line is shorter (no "few
+  responses" for the levels it names). (12) Tests for each (`test-fit-health.R`, review 4 blocks). Exactness note:
+  with a polynomial in x (k >= 3) a point between two data values of a separated level is not in the cone (points
+  of the moment curve are extreme rays), so its limit is NA; only at the data values it is -Inf.
