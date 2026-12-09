@@ -382,8 +382,13 @@ pm_plot_means <- function(means, lay, obs, type, interval, lines, jitter, bar, f
     if (type == "bar") ggplot2::ggplot(means, ggplot2::aes(x = .data[[x]], y = .data$y, fill = .data[[grp]],
                                                          group = .data[[grp]])) else
       ggplot2::ggplot(means, ggplot2::aes(x = .data[[x]], y = .data$y, colour = .data[[grp]], group = .data[[grp]]))
+  # the LSD/SED bar stands clear of the first category: a gap of 0.3 category from the left edge of what is drawn
+  # there (bars, dodged points, jittered data), with room for its label centred above it
+  left <- if (type == "bar") (if (one) 0.35 else 0.425) else if (one) 0 else dodge_w / 2
+  if (!is.null(obs)) left <- max(left, jitter + if (one) 0 else dodge_w / 2)
+  xb <- 1 - left - 0.3
   p <- p + ggplot2::scale_x_discrete(limits = xlev, drop = FALSE,
-                                     expand = ggplot2::expansion(add = c(if (has_bar) 0.85 else 0.6, 0.6)))
+                                     expand = ggplot2::expansion(add = c(if (has_bar) 1 - xb + 0.45 else 0.6, 0.6)))
   if (type == "bar") {
     p <- p + if (one) ggplot2::geom_col(width = 0.7, fill = sty$bar_fill) else
       ggplot2::geom_col(position = dodge, width = 0.85)
@@ -444,7 +449,7 @@ pm_plot_means <- function(means, lay, obs, type, interval, lines, jitter, bar, f
       low[] <- if (free) pmin(low, olow[names(low)], na.rm = TRUE) else min(low, olow, na.rm = TRUE)
     }
     if (type == "bar") low[] <- 0
-    b$xb <- 0.5
+    b$xb <- xb
     b$label <- bar_lab
     b$ymin <- unname(low[bkey])
     b$ymax <- b$ymin + b$value
@@ -452,7 +457,7 @@ pm_plot_means <- function(means, lay, obs, type, interval, lines, jitter, bar, f
                                     inherit.aes = FALSE, width = 0.15, linewidth = 0.8, colour = sty$lsd,
                                     na.rm = TRUE) +
       ggplot2::geom_text(ggplot2::aes(x = .data$xb, y = .data$ymax, label = .data$label), data = b,
-                         inherit.aes = FALSE, vjust = -0.5, hjust = 0.3, size = 3, colour = sty$lsd, na.rm = TRUE)
+                         inherit.aes = FALSE, vjust = -0.5, hjust = 0.5, size = 3, colour = sty$lsd, na.rm = TRUE)
     # room for the label above the bar (each panel's range with free scales)
     yr <- if (free) tapply(c(means$y, b$ymax), c(key, bkey), function(v) diff(range(v, na.rm = TRUE)))[bkey] else
       diff(range(c(means$y, b$ymin, b$ymax), na.rm = TRUE))

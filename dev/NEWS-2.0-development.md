@@ -4840,3 +4840,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   no bar (LSDs are differences on the model scale), "tests on the model scale". Tests: `test-publish-figure.R`.
   The Stan article `bayesian` still shows uppercase letters until it is precomputed again (no Stan here).
 
+* LSD/SED bar placement (2026-12-09; maintainer: the label "LSD" overlapped the bars): `pm_plot_means()` puts the bar
+  0.3 category left of what is drawn at the first category (bars, dodged points, jittered data), label centred above
+  it, and widens the left expansion to `1 - xb + 0.45` so the label is not cut in a single-column figure.
+
