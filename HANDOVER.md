@@ -88,7 +88,7 @@ Work on one of the two dev branches, never both at the same time. The **active b
   (`options(repos = c(CRAN = "https://packagemanager.posit.co/cran/__linux__/noble/latest"))`) and the system
   library `libglpk40` (apt) for rstanarm. Re-knitting the Stan articles here only changes Monte Carlo digits
   (other Stan versions): keep the committed ones unless the package changes what they print.
-- Last done (2026-12-09, after PR #82; on `claude/wizardly-gauss-gpqwr4`, not yet in a PR): (B0) the basis check
+- Last done (2026-12-09, PR #83, merged as `bc1c862`; all CI checks green): (B0) the basis check
   finds row-dependent bases also in balanced data (was a silently wrong mean); (A) `autoplot()`/`plot()` for
   `pm_slopes()` (also Bayesian), `se_ranef()` (caterpillar) and permutation/bootstrap results (`R/autoplot-perm.R`;
   the raw scheme and `bootmodels()` keep `$dist`, `permlmer()` `attr(, "perm_dist")` and class `pm_permlmer`);
@@ -98,8 +98,8 @@ Work on one of the two dev branches, never both at the same time. The **active b
   lspline in Suggests. Rule 1 review of ae8aec6..7e24969: 11 findings, fixed in `36bfb5d` (one answered). Full
   suite 0 failures after the reference test fix; snapshot of the 52 calls unchanged by these blocks; `check_pkgdown()`
   clean; R CMD check 0 errors, 0 notes, 2 doc WARNINGs (`mean_type` missing from hand-written usage), fixed after.
-- Next: the maintainer's further information for the advice (announced 2026-12-07); a PR of this branch when the
-  maintainer says "open PR".
+- Next: the maintainer's further information for the advice (announced 2026-12-07). `local-dev` is still at `5fc26b6`: bring it up with
+  `git merge --ff-only origin/main` before working there.
 
 
 ## State at the move to the cloud (2026-12-07)
