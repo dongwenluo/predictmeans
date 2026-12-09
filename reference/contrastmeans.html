@@ -79,7 +79,7 @@
 <span>              weights<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"equal"</span>, <span class="st">"proportional"</span>, <span class="st">"outer"</span>, <span class="st">"cells"</span>, <span class="st">"flat"</span><span class="op">)</span>,</span>
 <span>              df_method<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"Kenward-Roger"</span>, <span class="st">"Satterthwaite"</span>, <span class="st">"containment"</span>,</span>
 <span>      <span class="st">"between-within"</span>, <span class="st">"KR-expected"</span>, <span class="st">"KR-average"</span>, <span class="st">"inner-outer"</span>, <span class="st">"residual"</span><span class="op">)</span>,</span>
-<span>              joint<span class="op">=</span><span class="cn">FALSE</span>, conf_level<span class="op">=</span><span class="fl">0.95</span>, vcov<span class="op">=</span><span class="cn">NULL</span>, equivalence<span class="op">=</span><span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span>              joint<span class="op">=</span><span class="cn">FALSE</span>, conf_level<span class="op">=</span><span class="fl">0.95</span>, vcov<span class="op">=</span><span class="cn">NULL</span>, equivalence<span class="op">=</span><span class="cn">NULL</span>, mean_type<span class="op">=</span><span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -185,6 +185,12 @@ one-sided p-values; below <code>1 - conf_level</code>, the difference lies withi
 (normal-based in <code>contrastmeans</code>).</p></dd>
 
 
+<dt id="arg-mean-type">mean_type<a class="anchor" aria-label="anchor" href="#arg-mean-type"></a></dt>
+<dd><p>For an mgcv gam with several linear predictors (<code>gaulss</code>, <code>multinom</code>, ...): <code>"lp2"</code>,
+<code>"lp3"</code>, ... compares the means of that predictor, on its own scale (as in <code><a href="predictmeans.html">predictmeans</a></code>);
+<code>NULL</code> (the default) the first.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Not used: arguments removed in 2.0 (<code>Df</code>, <code>level</code>) stop with their 2.0 spelling.</p></dd>
 
@@ -271,8 +277,8 @@ components are those of 1.x:</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Joint F test: F(2, 30.2) = 12.499, p = 0.000111</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">ct</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     contrast  estimate std.error       df  statistic      p.value        p.adj</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 contrast 1  -8.50000  9.715029 30.23074 -0.8749331 3.885088e-01 3.885088e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 contrast 2 -45.66667  9.715029 30.23074 -4.7006208 5.331539e-05 5.331539e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 contrast 1  -8.50000  9.715028 30.23075 -0.8749332 3.885088e-01 3.885088e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 contrast 2 -45.66667  9.715028 30.23075 -4.7006213 5.331526e-05 5.331526e-05</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    conf.low conf.high p.method</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 -28.33439  11.33439        t</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 -65.50105 -25.83228        t</span>

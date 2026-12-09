@@ -67,10 +67,12 @@ permlmer(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, perms=NULL,
 ## Value
 
 The [`anova()`](https://rdrr.io/r/stats/anova.html) table of the two
-models with the permutation p-value in column `Perm-p`; for GLMMs,
-attribute `"method"` says which method was used, and attribute
-`"failures"` gives the number of refits that failed and were left out
-(if any).
+models with the permutation p-value in column `Perm-p`, of class
+`"pm_permlmer"`: `autoplot()` draws the permuted statistics
+([`autoplot_perm`](https://dongwenluo.github.io/predictmeans/reference/autoplot_perm.md)).
+For GLMMs, attribute `"method"` says which method was used, and
+attribute `"failures"` gives the number of refits that failed and were
+left out (if any).
 
 ## Details
 

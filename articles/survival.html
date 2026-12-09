@@ -447,8 +447,8 @@ that draw’s shape k:</p>
 <span><span class="co">## 3 Divergent transitions</span></span>
 <span><span class="co">## 4          Model checks</span></span>
 <span><span class="co">##                                                        result</span></span>
-<span><span class="co">## 1                         largest 1.003 (sexfemale), 2 chains</span></span>
-<span><span class="co">## 2                 smallest bulk 1901, tail 1039 of 2000 draws</span></span>
+<span><span class="co">## 1                               largest 1.008 (age), 2 chains</span></span>
+<span><span class="co">## 2                 smallest bulk 1466, tail 1304 of 2000 draws</span></span>
 <span><span class="co">## 3                                                   0 of 2000</span></span>
 <span><span class="co">## 4 posterior predictive checks: pp_check() of brms or rstanarm</span></span></code></pre>
 <div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
@@ -456,17 +456,17 @@ that draw’s shape k:</p>
 <span><span class="va">pb</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"time.ratio"</span>, <span class="st">"hazard.ratio"</span>, <span class="st">"hazard.ratio.conf.low"</span>,</span>
 <span>                <span class="st">"hazard.ratio.conf.high"</span>, <span class="st">"pd"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">##   level1 level2 time.ratio hazard.ratio hazard.ratio.conf.low</span></span>
-<span><span class="co">## 1      0      1   1.350609    0.6682899             0.4421597</span></span>
-<span><span class="co">## 2      0      2   2.063149    0.3788215             0.2340553</span></span>
-<span><span class="co">## 3      1      2   1.513507    0.5726082             0.3902866</span></span>
-<span><span class="co">##   hazard.ratio.conf.high     pd</span></span>
-<span><span class="co">## 1              0.9933809 0.9775</span></span>
-<span><span class="co">## 2              0.6225996 1.0000</span></span>
-<span><span class="co">## 3              0.8411816 0.9985</span></span></code></pre>
+<span><span class="co">## 1      0      1   1.337032    0.6755420             0.4532221</span></span>
+<span><span class="co">## 2      0      2   2.053090    0.3820773             0.2438825</span></span>
+<span><span class="co">## 3      1      2   1.523393    0.5671881             0.3716303</span></span>
+<span><span class="co">##   hazard.ratio.conf.high    pd</span></span>
+<span><span class="co">## 1              0.9762748 0.979</span></span>
+<span><span class="co">## 2              0.6007140 1.000</span></span>
+<span><span class="co">## 3              0.8519034 0.995</span></span></code></pre>
 <div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">bw</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">##                        vcov posterior.sd        2.5 %   97.5 %</span></span>
-<span><span class="co">## inst.(Intercept) 0.01505504   0.03167563 8.511708e-05 0.114769</span></span></code></pre>
+<pre><code><span><span class="co">##                        vcov posterior.sd        2.5 %    97.5 %</span></span>
+<span><span class="co">## inst.(Intercept) 0.01304559   0.03086048 3.826283e-05 0.1003245</span></span></code></pre>
 <p>The chains have converged (largest Rhat 1.003). The hazard ratios are
 close to the frequentist ones (0.68, 0.38, 0.57), with the institution
 variance estimated at 0.015 but anywhere from about 0 to 0.11. The
@@ -479,10 +479,10 @@ differ little:</p>
 <span><span class="va">sbm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/survmeans.html">survmeans</a></span><span class="op">(</span><span class="va">bw</span>, <span class="st">"ecog"</span>, at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sex <span class="op">=</span> <span class="st">"female"</span><span class="op">)</span>, marginal <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">sb</span><span class="op">$</span><span class="va">medians</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ecog"</span>, <span class="st">"median"</span><span class="op">)</span><span class="op">]</span>, marginal <span class="op">=</span> <span class="va">sbm</span><span class="op">$</span><span class="va">medians</span><span class="op">$</span><span class="va">median</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##   ecog   median marginal</span></span>
-<span><span class="co">## 1    0 565.6109 562.3549</span></span>
-<span><span class="co">## 2    1 418.5344 416.6677</span></span>
-<span><span class="co">## 3    2 275.7496 274.4512</span></span>
-<span><span class="co">## 4    3 176.7338 176.1324</span></span></code></pre>
+<span><span class="co">## 1    0 562.1679 559.3392</span></span>
+<span><span class="co">## 2    1 417.5816 416.2013</span></span>
+<span><span class="co">## 3    2 274.4280 272.7089</span></span>
+<span><span class="co">## 4    3 178.1324 177.6892</span></span></code></pre>
 <div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">sbm</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">

@@ -13,7 +13,8 @@ other package. [`coef()`](https://rdrr.io/r/stats/coef.html) and
 [`vcov()`](https://rdrr.io/r/stats/vcov.html) return the means (on the
 model scale, as in the `estimate` column) and their covariance matrix
 (Kenward-Roger adjusted when the means are), named by the mean labels.
-With them, `multcomp::glht()` or
+With them,
+[`multcomp::glht()`](https://rdrr.io/pkg/multcomp/man/glht.html) or
 [`marginaleffects::hypotheses()`](https://rdrr.io/pkg/marginaleffects/man/hypotheses.html)
 can test any contrast of the means, e.g.
 `hypotheses(pm, hypothesis = "n2 - n0 = 0")` (normal-based). Recent

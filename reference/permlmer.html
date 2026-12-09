@@ -126,7 +126,8 @@ quantile residuals of a 0/1 response and refits the GLMMs; <code>"auto"</code> (
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>The <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> table of the two models with the permutation p-value in column <code>Perm-p</code>; for GLMMs,
+    <p>The <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> table of the two models with the permutation p-value in column <code>Perm-p</code>, of class
+<code>"pm_permlmer"</code>: <code>autoplot()</code> draws the permuted statistics (<code><a href="autoplot_perm.html">autoplot_perm</a></code>). For GLMMs,
 attribute <code>"method"</code> says which method was used, and attribute <code>"failures"</code> gives the number of refits
 that failed and were left out (if any).</p>
     </div>

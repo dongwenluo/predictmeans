@@ -454,8 +454,8 @@ pm_check(bw)[, c("check", "result")]
     ## 3 Divergent transitions
     ## 4          Model checks
     ##                                                        result
-    ## 1                         largest 1.003 (sexfemale), 2 chains
-    ## 2                 smallest bulk 1901, tail 1039 of 2000 draws
+    ## 1                               largest 1.008 (age), 2 chains
+    ## 2                 smallest bulk 1466, tail 1304 of 2000 draws
     ## 3                                                   0 of 2000
     ## 4 posterior predictive checks: pp_check() of brms or rstanarm
 
@@ -467,21 +467,21 @@ pb$pairs[1:3, c("level1", "level2", "time.ratio", "hazard.ratio", "hazard.ratio.
 ```
 
     ##   level1 level2 time.ratio hazard.ratio hazard.ratio.conf.low
-    ## 1      0      1   1.350609    0.6682899             0.4421597
-    ## 2      0      2   2.063149    0.3788215             0.2340553
-    ## 3      1      2   1.513507    0.5726082             0.3902866
-    ##   hazard.ratio.conf.high     pd
-    ## 1              0.9933809 0.9775
-    ## 2              0.6225996 1.0000
-    ## 3              0.8411816 0.9985
+    ## 1      0      1   1.337032    0.6755420             0.4532221
+    ## 2      0      2   2.053090    0.3820773             0.2438825
+    ## 3      1      2   1.523393    0.5671881             0.3716303
+    ##   hazard.ratio.conf.high    pd
+    ## 1              0.9762748 0.979
+    ## 2              0.6007140 1.000
+    ## 3              0.8519034 0.995
 
 ``` r
 
 varcomp(bw)
 ```
 
-    ##                        vcov posterior.sd        2.5 %   97.5 %
-    ## inst.(Intercept) 0.01505504   0.03167563 8.511708e-05 0.114769
+    ##                        vcov posterior.sd        2.5 %    97.5 %
+    ## inst.(Intercept) 0.01304559   0.03086048 3.826283e-05 0.1003245
 
 The chains have converged (largest Rhat 1.003). The hazard ratios are
 close to the frequentist ones (0.68, 0.38, 0.57), with the institution
@@ -498,10 +498,10 @@ cbind(sb$medians[, c("ecog", "median")], marginal = sbm$medians$median)
 ```
 
     ##   ecog   median marginal
-    ## 1    0 565.6109 562.3549
-    ## 2    1 418.5344 416.6677
-    ## 3    2 275.7496 274.4512
-    ## 4    3 176.7338 176.1324
+    ## 1    0 562.1679 559.3392
+    ## 2    1 417.5816 416.2013
+    ## 3    2 274.4280 272.7089
+    ## 4    3 178.1324 177.6892
 
 ``` r
 

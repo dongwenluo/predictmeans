@@ -64,9 +64,11 @@ bootmodels(model, nsim = 999, type = c("I", "II", "III", "1", "2", "3"), seed = 
 
 Invisibly, a list with `permlist` (the coefficients and covariance
 matrices of the refits), `COEFFICENTS` and `ANOVA` (the model's tables
-with a `Boot_p_value` column). Attribute `"resampling"` is
-`"parametric bootstrap"`; advice (e.g. on too few samples) in
-`attr(, "advice")`
+with a `Boot_p_value` column), and `dist` (the bootstrapped statistics
+of each test, drawn by `autoplot()`,
+[`autoplot_perm`](https://dongwenluo.github.io/predictmeans/reference/autoplot_perm.md)).
+Attribute `"resampling"` is `"parametric bootstrap"`; advice (e.g. on
+too few samples) in `attr(, "advice")`
 ([`advice`](https://dongwenluo.github.io/predictmeans/reference/advice.md)).
 
 ## Details

@@ -125,7 +125,8 @@ Wald chi-square statistics (<code>lm</code>: F; <code>glm</code>: likelihood rat
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>Invisibly, a list with <code>permlist</code> (the coefficients and covariance matrices of the refits),
-<code>COEFFICENTS</code> and <code>ANOVA</code> (the model's tables with a <code>Boot_p_value</code> column). Attribute
+<code>COEFFICENTS</code> and <code>ANOVA</code> (the model's tables with a <code>Boot_p_value</code> column), and <code>dist</code> (the
+bootstrapped statistics of each test, drawn by <code>autoplot()</code>, <code><a href="autoplot_perm.html">autoplot_perm</a></code>). Attribute
 <code>"resampling"</code> is <code>"parametric bootstrap"</code>; advice (e.g. on too few samples) in <code>attr(, "advice")</code>
 (<code><a href="advice.html">advice</a></code>).</p>
     </div>

@@ -15,7 +15,7 @@ pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none
             "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
           vcov_adjust = TRUE,
           weights = c("equal", "proportional", "outer", "cells", "flat"),
-          vcov = NULL, ...)
+          vcov = NULL, mean_type = NULL, ...)
 ```
 
 ## Arguments
@@ -59,6 +59,13 @@ pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none
 
   As in
   [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
+
+- mean_type:
+
+  For an mgcv gam with several linear predictors: `"lp2"`, ... gives the
+  slopes of that predictor (as in
+  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md));
+  `NULL` (the default) the first.
 
 - ...:
 

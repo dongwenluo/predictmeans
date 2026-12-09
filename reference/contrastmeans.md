@@ -13,7 +13,7 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
               weights=c("equal", "proportional", "outer", "cells", "flat"),
               df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment",
       "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-              joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL, ...)
+              joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL, mean_type=NULL, ...)
 ```
 
 ## Arguments
@@ -161,6 +161,14 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
   `test(..., side = "equivalence")`). Not adjusted for multiplicity;
   with a `permlist` it is t-based (normal-based in `contrastmeans`).
 
+- mean_type:
+
+  For an mgcv gam with several linear predictors (`gaulss`, `multinom`,
+  ...): `"lp2"`, `"lp3"`, ... compares the means of that predictor, on
+  its own scale (as in
+  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md));
+  `NULL` (the default) the first.
+
 - ...:
 
   Not used: arguments removed in 2.0 (`Df`, `level`) stop with their 2.0
@@ -269,8 +277,8 @@ ct
 #> Joint F test: F(2, 30.2) = 12.499, p = 0.000111
 as.data.frame(ct)
 #>     contrast  estimate std.error       df  statistic      p.value        p.adj
-#> 1 contrast 1  -8.50000  9.715029 30.23074 -0.8749331 3.885088e-01 3.885088e-01
-#> 2 contrast 2 -45.66667  9.715029 30.23074 -4.7006208 5.331539e-05 5.331539e-05
+#> 1 contrast 1  -8.50000  9.715028 30.23075 -0.8749332 3.885088e-01 3.885088e-01
+#> 2 contrast 2 -45.66667  9.715028 30.23075 -4.7006213 5.331526e-05 5.331526e-05
 #>    conf.low conf.high p.method
 #> 1 -28.33439  11.33439        t
 #> 2 -65.50105 -25.83228        t

@@ -14,7 +14,7 @@ pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
          df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
          weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL,
-         advice = TRUE)
+         advice = TRUE, mean_type = NULL)
 ```
 
 ## Arguments
@@ -65,6 +65,13 @@ pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
   [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md):
   the F statistic is then the Wald F with this covariance, and the
   denominator df those of the model's own test.
+
+- mean_type:
+
+  For an mgcv gam with several linear predictors: `"lp2"`, ... tests the
+  means of that predictor (as in
+  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md));
+  `NULL` (the default) the first.
 
 - advice:
 

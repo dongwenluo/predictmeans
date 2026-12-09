@@ -52,7 +52,17 @@ advice kept with every result.
   [`autoplot(`*`<pm_varcomp>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_forest.md)
   [`plot(`*`<contrastmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_forest.md)
   [`plot(`*`<pm_varcomp>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_forest.md)
-  : Forest Plots of Contrasts and Variance Components
+  [`autoplot(`*`<pm_slopes>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_forest.md)
+  [`autoplot(`*`<pm_ranef>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_forest.md)
+  [`plot(`*`<pm_slopes>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_forest.md)
+  [`plot(`*`<pm_ranef>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_forest.md)
+  : Forest Plots of Contrasts, Slopes, Random Effects and Variance
+  Components
+- [`autoplot(`*`<pm_permmodels>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_perm.md)
+  [`autoplot(`*`<pm_permlmer>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_perm.md)
+  [`plot(`*`<pm_permmodels>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_perm.md)
+  [`plot(`*`<pm_permlmer>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_perm.md)
+  : Plots of Permutation and Bootstrap Tests
 - [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
   : Tables for a Paper
 - [`as_flextable(`*`<pm_publish>`*`)`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_views.md)

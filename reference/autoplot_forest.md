@@ -1,11 +1,15 @@
-# Forest Plots of Contrasts and Variance Components
+# Forest Plots of Contrasts, Slopes, Random Effects and Variance Components
 
 `autoplot()` draws the contrasts of
-[`contrastmeans`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
-or the variance components of
+[`contrastmeans`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md),
+the slopes of
+[`pm_slopes`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md)
+(or their pairwise differences), the random effects of
+[`se_ranef`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md)
+(a caterpillar plot) or the variance components of
 [`varcomp`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
-as a forest plot: one row per estimate with its confidence limits and a
-dashed reference line (0, or 1 for ratios).
+as a forest plot: one row per estimate with its limits and a dashed
+reference line (0, or 1 for ratios).
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the same
 and prints it. Nothing is computed: the numbers are those of the
 result's table. For a figure in a paper add
@@ -25,6 +29,18 @@ plot(x, ...)
 
 # S3 method for class 'pm_varcomp'
 plot(x, ...)
+
+# S3 method for class 'pm_slopes'
+autoplot(object, what = c("slopes", "pairs"), ...)
+
+# S3 method for class 'pm_ranef'
+autoplot(object, ...)
+
+# S3 method for class 'pm_slopes'
+plot(x, ...)
+
+# S3 method for class 'pm_ranef'
+plot(x, ...)
 ```
 
 ## Arguments
@@ -32,7 +48,9 @@ plot(x, ...)
 - object:
 
   A result of
-  [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+  [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md),
+  [`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md),
+  [`se_ranef()`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md)
   or
   [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md).
 
@@ -52,6 +70,11 @@ plot(x, ...)
   A result, for
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html).
 
+- what:
+
+  For slopes: `"slopes"` (the default) or `"pairs"`, their pairwise
+  differences.
+
 ## Value
 
 A `ggplot` object
@@ -64,9 +87,14 @@ Contrasts: a filled point marks an adjusted p-value (`p.adj`) below the
 level of the result; the limits are simultaneous when the result has
 them (`adj.conf.low`, `adj.conf.high`), else not adjusted, as in
 [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md).
-Variance components: points without limits when the result has none
-(`ci = FALSE`); covariances are drawn with the variances, on the same
-(variance) scale.
+Slopes are on the model (link) scale, at the covariate value of the
+result (`settings$at`); filled points as for contrasts. Random effects:
+one panel per grouping factor and term, the levels sorted by their
+estimate, with the limits of the result (prediction or conditional, see
+[`se_ranef`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md));
+row labels are left out above 60 levels in a panel. Variance components:
+points without limits when the result has none (`ci = FALSE`);
+covariances are drawn with the variances, on the same (variance) scale.
 
 ## See also
 
@@ -85,4 +113,10 @@ cm <- contrastmeans(fm, "nitro", ctrmatrix = ctr, adj = "holm")
 ggplot2::autoplot(cm)
 
 ggplot2::autoplot(varcomp(fm))
+
+ggplot2::autoplot(se_ranef(fm))
+
+Oats$n <- as.numeric(as.character(Oats$nitro))
+fs <- lmer(yield ~ n*Variety + (1|Block/Variety), data = Oats)
+ggplot2::autoplot(pm_slopes(fs, "n", "Variety", adj = "tukey"), what = "pairs")
 ```

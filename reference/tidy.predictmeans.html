@@ -85,7 +85,7 @@ further analysis, reports, Shiny apps or AI tools. <code>tidy()</code> is the ge
 used by <span class="pkg">broom</span>); <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> needs no other package.
 <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> return the means (on the model scale, as in the <code>estimate</code> column) and
 their covariance matrix (Kenward-Roger adjusted when the means are), named by the mean labels. With them,
-<code>multcomp::glht()</code> or <code><a href="https://rdrr.io/pkg/marginaleffects/man/hypotheses.html" class="external-link">marginaleffects::hypotheses()</a></code> can test any contrast of the means, e.g.
+<code><a href="https://rdrr.io/pkg/multcomp/man/glht.html" class="external-link">multcomp::glht()</a></code> or <code><a href="https://rdrr.io/pkg/marginaleffects/man/hypotheses.html" class="external-link">marginaleffects::hypotheses()</a></code> can test any contrast of the means, e.g.
 <code>hypotheses(pm, hypothesis = "n2 - n0 = 0")</code> (normal-based). Recent versions of <span class="pkg">marginaleffects</span> need
 the class listed first: <code>options(marginaleffects_model_classes = "predictmeans")</code>.</p>
     </div>

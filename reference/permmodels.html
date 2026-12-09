@@ -205,7 +205,9 @@ p-value, 1/(B + 1). Advice on the number of permutations is kept in <code>attr(,
 With <code>method = "freedman-lane"</code>, <code>permlist</code> is <code>NULL</code> and the result has a fourth component,
 <code>perm</code>: what is needed to test any comparison with the same permutations. Give the whole result to
 <code><a href="predictmeans.html">predictmeans</a></code> or <code><a href="contrastmeans.html">contrastmeans</a></code> (argument <code>permlist</code>) for Freedman-Lane p-values of
-pairwise comparisons and contrasts. If refits fail, the number left out is in attribute <code>"failures"</code>.</p>
+pairwise comparisons and contrasts. With <code>method = "raw"</code>, component <code>dist</code> keeps the permuted statistics of
+each test. <code>autoplot()</code> draws them (<code><a href="autoplot_perm.html">autoplot_perm</a></code>). If refits fail, the number left out is in
+attribute <code>"failures"</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -302,21 +304,21 @@ regression coefficients in a linear model. <em>Journal of Statistical Computatio
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $`Standard Error of Differences`</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Max.SED  Min.SED Aveg.SED </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9.715029 7.682957 9.160827 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9.715028 7.682958 9.160827 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"For the Same Level of Factor")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             nitro  Variety</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aveg.SED 9.715029 7.682957</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Min.SED  9.715029 7.682957</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Max.SED  9.715029 7.682957</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Aveg.SED 9.715028 7.682958</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Min.SED  9.715028 7.682958</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Max.SED  9.715028 7.682958</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $`Approximated LSD`</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Max.LSD  Min.LSD Aveg.LSD </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 19.43006 15.36591 18.32165 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19.43006 15.36592 18.32165 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"For the Same Level of Factor")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             nitro  Variety</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aveg.LSD 19.43006 15.36591</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Min.LSD  19.43006 15.36591</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Max.LSD  19.43006 15.36591</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Aveg.LSD 19.43006 15.36592</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Min.LSD  19.43006 15.36592</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Max.LSD  19.43006 15.36592</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"Note")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "This is a approximate LSD (i.e. 2*SED) at 0.05 level."</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
