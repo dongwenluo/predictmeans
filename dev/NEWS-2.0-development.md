@@ -4865,3 +4865,7 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `"auto"` in `pm_figure()` (top for plots with GeomCol/GeomBar, else right, 3 mm); a legend the plot leaves out
   (`legend.position = "none"`, e.g. curves with one group per panel) stays out.
 
+* p-value tiles (2026-12-09; maintainer: "keep this style, except x axis for 45 degree"): `pm_ptile_plot()`
+  (`R/PMplot.R`, `PMplot()` and `autoplot(type = "pvalue")`) slants long x labels at 45 degrees; upright only
+  above 20 levels a panel, where slanted labels would touch.
+
