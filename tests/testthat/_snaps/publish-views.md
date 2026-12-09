@@ -14,10 +14,10 @@
       \cmidrule(lr){2-4}
       nitro & Golden Rain & Marvellous & Victory \\
       \midrule
-      0 & 80.00\textsuperscript{AB} & 86.67\textsuperscript{ABC} & 71.50\textsuperscript{A} \\
-      0.2 & 98.50\textsuperscript{ABCDE} & 108.50\textsuperscript{BCDE} & 89.67\textsuperscript{ABCD} \\
-      0.4 & 114.67\textsuperscript{CDE} & 117.17\textsuperscript{CDE} & 110.83\textsuperscript{BCDE} \\
-      0.6 & 124.83\textsuperscript{E} & 126.83\textsuperscript{E} & 118.50\textsuperscript{DE} \\
+      0 & 80.00\textsuperscript{ab} & 86.67\textsuperscript{abc} & 71.50\textsuperscript{a} \\
+      0.2 & 98.50\textsuperscript{abcde} & 108.50\textsuperscript{bcde} & 89.67\textsuperscript{abcd} \\
+      0.4 & 114.67\textsuperscript{cde} & 117.17\textsuperscript{cde} & 110.83\textsuperscript{bcde} \\
+      0.6 & 124.83\textsuperscript{e} & 126.83\textsuperscript{e} & 118.50\textsuperscript{de} \\
       \midrule
       SE & 6.51 &  &  \\
       SED & 9.21 &  &  \\
@@ -46,22 +46,22 @@
       nitro & Mean & SE & Lower 95\% & Upper 95\% \\
       \midrule
       \multicolumn{5}{l}{\textit{Golden Rain}} \\
-      0 & 80.00\textsuperscript{A} & 6.51 & 66.96 & 93.04 \\
-      0.2 & 98.50\textsuperscript{AB} & 6.51 & 85.46 & 111.54 \\
-      0.4 & 114.67\textsuperscript{BC} & 6.51 & 101.62 & 127.71 \\
-      0.6 & 124.83\textsuperscript{C} & 6.51 & 111.79 & 137.88 \\
+      0 & 80.00\textsuperscript{a} & 6.51 & 66.96 & 93.04 \\
+      0.2 & 98.50\textsuperscript{ab} & 6.51 & 85.46 & 111.54 \\
+      0.4 & 114.67\textsuperscript{bc} & 6.51 & 101.62 & 127.71 \\
+      0.6 & 124.83\textsuperscript{c} & 6.51 & 111.79 & 137.88 \\
       \addlinespace
       \multicolumn{5}{l}{\textit{Marvellous}} \\
-      0 & 86.67\textsuperscript{A} & 6.51 & 73.62 & 99.71 \\
-      0.2 & 108.50\textsuperscript{AB} & 6.51 & 95.46 & 121.54 \\
-      0.4 & 117.17\textsuperscript{B} & 6.51 & 104.12 & 130.21 \\
-      0.6 & 126.83\textsuperscript{B} & 6.51 & 113.79 & 139.88 \\
+      0 & 86.67\textsuperscript{a} & 6.51 & 73.62 & 99.71 \\
+      0.2 & 108.50\textsuperscript{ab} & 6.51 & 95.46 & 121.54 \\
+      0.4 & 117.17\textsuperscript{b} & 6.51 & 104.12 & 130.21 \\
+      0.6 & 126.83\textsuperscript{b} & 6.51 & 113.79 & 139.88 \\
       \addlinespace
       \multicolumn{5}{l}{\textit{Victory}} \\
-      0 & 71.50\textsuperscript{A} & 6.51 & 58.46 & 84.54 \\
-      0.2 & 89.67\textsuperscript{AB} & 6.51 & 76.62 & 102.71 \\
-      0.4 & 110.83\textsuperscript{BC} & 6.51 & 97.79 & 123.88 \\
-      0.6 & 118.50\textsuperscript{C} & 6.51 & 105.46 & 131.54 \\
+      0 & 71.50\textsuperscript{a} & 6.51 & 58.46 & 84.54 \\
+      0.2 & 89.67\textsuperscript{ab} & 6.51 & 76.62 & 102.71 \\
+      0.4 & 110.83\textsuperscript{bc} & 6.51 & 97.79 & 123.88 \\
+      0.6 & 118.50\textsuperscript{c} & 6.51 & 105.46 & 131.54 \\
       \bottomrule
       \end{tabular}
       \begin{tablenotes}[flushleft]\footnotesize
@@ -79,10 +79,10 @@
     Output
       | nitro | Mean |   | SE | 95% CI |
       | :-- | --: | :-- | --: | --: |
-      | 0 | 79.39 | A | 3.76 | (71.86, 86.92) |
-      | 0.2 | 98.89 | B | 3.76 | (91.36, 106.42) |
-      | 0.4 | 114.22 | C | 3.76 | (106.69, 121.75) |
-      | 0.6 | 123.39 | C | 3.76 | (115.86, 130.92) |
+      | 0 | 79.39 | a | 3.76 | (71.86, 86.92) |
+      | 0.2 | 98.89 | b | 3.76 | (91.36, 106.42) |
+      | 0.4 | 114.22 | c | 3.76 | (106.69, 121.75) |
+      | 0.6 | 123.39 | c | 3.76 | (115.86, 130.92) |
       
       Degrees of freedom of the means (residual): 55.\
       Means sharing a letter do not differ at the 5% level, p adjusted by 'tukey'.\
@@ -96,18 +96,18 @@
       ---------------------------------------------------------
       Variety      nitro       Mean    SE  Lower 95%  Upper 95%
       ---------------------------------------------------------
-      Golden Rain  0       80.00 A   6.51      66.96      93.04
-                   0.2     98.50 AB  6.51      85.46     111.54
-                   0.4    114.67 BC  6.51     101.62     127.71
-                   0.6    124.83 C   6.51     111.79     137.88
-      Marvellous   0       86.67 A   6.51      73.62      99.71
-                   0.2    108.50 AB  6.51      95.46     121.54
-                   0.4    117.17 B   6.51     104.12     130.21
-                   0.6    126.83 B   6.51     113.79     139.88
-      Victory      0       71.50 A   6.51      58.46      84.54
-                   0.2     89.67 AB  6.51      76.62     102.71
-                   0.4    110.83 BC  6.51      97.79     123.88
-                   0.6    118.50 C   6.51     105.46     131.54
+      Golden Rain  0       80.00 a   6.51      66.96      93.04
+                   0.2     98.50 ab  6.51      85.46     111.54
+                   0.4    114.67 bc  6.51     101.62     127.71
+                   0.6    124.83 c   6.51     111.79     137.88
+      Marvellous   0       86.67 a   6.51      73.62      99.71
+                   0.2    108.50 ab  6.51      95.46     121.54
+                   0.4    117.17 b   6.51     104.12     130.21
+                   0.6    126.83 b   6.51     113.79     139.88
+      Victory      0       71.50 a   6.51      58.46      84.54
+                   0.2     89.67 ab  6.51      76.62     102.71
+                   0.4    110.83 bc  6.51      97.79     123.88
+                   0.6    118.50 c   6.51     105.46     131.54
       ---------------------------------------------------------
       Degrees of freedom of the means (residual): 55.
       Means sharing a letter do not differ at the 5% level, p adjusted by 'tukey' within each level of Variety.

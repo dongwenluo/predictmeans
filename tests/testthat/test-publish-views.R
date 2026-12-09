@@ -58,7 +58,7 @@ test_that("knitr gives Markdown with superscripts and notes; pandoc keeps them i
   tb <- pv_tables()
   k <- knit_print.pm_publish(tb$one)
   expect_s3_class(k, "knit_asis")
-  expect_match(k, "79.39^A^", fixed = TRUE)
+  expect_match(k, "79.39^a^", fixed = TRUE)
   md <- tempfile(fileext = ".md")
   writeLines(format(tb$one, "markdown"), md)
   docx <- tempfile(fileext = ".docx")
@@ -82,13 +82,13 @@ test_that("the Word view (flextable) has the table's text, superscript letters, 
   expect_identical(ic$txt[ic$.part == "header" & ic$.row_id == 1 & ic$.col_id == "b1"], "Variety")  # spanning
   expect_identical(nrow(ft$footer$dataset), length(g$notes))
   ch <- ic[ic$.part == "body" & ic$.row_id == 1 & ic$.col_id == "b1", ]
-  expect_identical(ch$txt, c("80.00", "AB"))
+  expect_identical(ch$txt, c("80.00", "ab"))
   expect_identical(ch$vertical.align, c("baseline", "superscript"))
   expect_identical(ft$caption$value, "Grain yield")
   fn <- flextable::as_flextable(tb$nested)                             # long labels: merged, not rotated
   expect_identical(fn$body$dataset[[1]][1:4], rep("Golden Rain", 4))
   fc <- flextable::as_flextable(tb$one, letters = "column", ci = "joined")
-  expect_identical(fc$body$dataset$let.est, c("A", "B", "C", "C"))
+  expect_identical(fc$body$dataset$let.est, c("a", "b", "c", "c"))
   docx <- tempfile(fileext = ".docx")
   flextable::save_as_docx(ft, fn, path = docx)
   expect_gt(file.size(docx), 0)

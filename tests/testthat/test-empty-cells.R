@@ -188,7 +188,7 @@ test_that("means over empty cells are labelled, and nothing read off them contra
   expect_message(pl <- suppressWarnings(predictmeans(fm, "Variety", letter_ci = TRUE, plot = FALSE)),
                  "letters are from the p-values")
   expect_equal(pl$means$group, pm$means$group)
-  expect_equal(pm$means$group, c("A", "A", "A"))
+  expect_equal(pm$means$group, c("a", "a", "a"))
   expect_match(attr(pm$LSD, "Note"), "compared on common cells")
   # the plot: an open point, no comparison bar, a caption
   g <- ggplot2::autoplot(pm, interval = "comparison")

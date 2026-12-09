@@ -19,8 +19,15 @@ test_that("the SED and LSD summaries without a pair table equal those from the p
     options(op)
     expect_null(short$pairs)
     expect_false(is.null(full$pairs))
-    for (part in c("Predicted Means", "Standard Error of Means", "Standard Error of Differences", "LSD", "mean_table"))
+    for (part in c("Predicted Means", "Standard Error of Means", "Standard Error of Differences", "mean_table"))
       expect_equal(short[[part]], full[[part]], tolerance = 1e-8, info = paste(nm, term, part))
+    # LSDs: from the pairs, each with its own df; without the pairs, t at the mean df of the pairs (within the
+    # range of the pairs' df; equal when the df are)
+    fdf <- attr(full$LSD, "Degree of freedom")
+    sdf <- attr(short$LSD, "Degree of freedom")
+    expect_true(sdf >= min(fdf) - 0.01 && sdf <= max(fdf) + 0.01, info = paste(nm, term))
+    expect_equal(as.vector(short$LSD), as.vector(full$LSD), tolerance = if (length(fdf) > 1) 1e-3 else 1e-8,
+                 info = paste(nm, term))
     # (comparison intervals need the pairs)
     expect_equal(short$means, full$means[setdiff(names(full$means), c("comparison.low", "comparison.high"))],
                  tolerance = 1e-8, info = paste(nm, term))

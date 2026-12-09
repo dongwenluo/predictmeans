@@ -332,7 +332,8 @@ when no \code{adj} is given; \code{FALSE} hides the p-value matrices and letters
  \item{LSD}{Least significant differences between predicted means (maximum, minimum and average) over the
  pairs compared: each pair's SED times its own critical value, which goes with \code{adj} (see there) and the
  pair's df (\code{pairs$lsd}, or the half-width of \code{adj.conf.low}, \code{adj.conf.high}); attribute
- \code{"Degree of freedom"} the pairs' df (a range when they differ, Kenward-Roger or Satterthwaite);
+ \code{"Degree of freedom"} the pairs' df (a range when they differ, Kenward-Roger or Satterthwaite; without a
+ pairs table, more than 100 means and no comparison asked for, t at the mean df of the pairs);
  \code{"Note"} says when they are adjusted, or why not.}
  \item{Pairwise p-value}{Only when the pairs are displayed (see \code{pairwise}): a matrix with t values above
  the diagonal and p-values (adjusted by \code{adj}) below it; with \code{atvar} one matrix per level of
