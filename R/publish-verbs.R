@@ -30,7 +30,8 @@
 #'   Each table keeps its own digits.
 #' @seealso \code{\link{pm_publish}}, \code{\link{pm_publish_views}}
 #' @examples
-#' fm <- lm(yield ~ nitro * Variety + Block, data = transform(as.data.frame(nlme::Oats), nitro = factor(nitro)))
+#' oats <- transform(as.data.frame(nlme::Oats), nitro = factor(nitro))
+#' fm <- lm(yield ~ nitro * Variety + Block, data = oats)
 #' tb <- pm_publish(predictmeans(fm, "nitro", adj = "tukey"))
 #' tb <- pm_publish_header(tb, estimate = "Yield (bushels/acre)")
 #' tb <- pm_publish_caption(tb, "Table 1. Grain yield by nitrogen rate.")

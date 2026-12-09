@@ -24,8 +24,8 @@
 #' library(predictmeans)
 #' Oats$nitro <- factor(Oats$nitro)
 #' fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Oats)
-#' cm <- contrastmeans(fm, "nitro", ctrmatrix = rbind("0.2 - 0" = c(-1, 1, 0, 0), "0.4 - 0" = c(-1, 0, 1, 0),
-#'                                                     "0.6 - 0" = c(-1, 0, 0, 1)), adj = "holm")
+#' ctr <- rbind("0.2 - 0" = c(-1, 1, 0, 0), "0.4 - 0" = c(-1, 0, 1, 0), "0.6 - 0" = c(-1, 0, 0, 1))
+#' cm <- contrastmeans(fm, "nitro", ctrmatrix = ctr, adj = "holm")
 #' ggplot2::autoplot(cm)
 #' ggplot2::autoplot(varcomp(fm))
 #' @name autoplot_forest
