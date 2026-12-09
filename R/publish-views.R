@@ -69,8 +69,10 @@ pm_publish_grid <- function(x, letters = c("superscript", "column"), ci = c("col
   d <- x$digits[ifelse(role %in% names(x$digits), role, "estimate")]
   if (!is.null(cl$digits)) d <- ifelse(is.na(cl$digits), d, cl$digits)  # a merged or stacked table: its own
   isp <- role %in% c("p.value", "p.adj")
-  whole <- role == "df" & !is.na(cl$value) & is.finite(cl$value)
-  if (any(whole) && all(cl$value[whole] == round(cl$value[whole]))) d[whole] <- 0  # whole df without decimals
+  for (k in unique(cl$col[role == "df"])) {                          # a column of whole df: no decimals
+    w <- role == "df" & cl$col == k & is.finite(cl$value)
+    if (any(w) && all(cl$value[w] == round(cl$value[w]))) d[w] <- 0
+  }
   num <- vapply(seq_len(nrow(cl)), function(i) pm_publish_num(cl$value[i], d[i], isp[i], decimal_mark), "")
   idx <- cbind(cl$row, match(cl$col, cols$key))
   txt[idx] <- num

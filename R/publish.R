@@ -63,8 +63,8 @@ pm_publish <- function(x, ...) UseMethod("pm_publish")
 
 #' @export
 pm_publish.default <- function(x, ...) {
-  stop("pm_publish() takes a result of predictmeans(), contrastmeans(), semipred(), covariatemeans(), varcomp(), ",
-       "or anova() of an lme4 fit; not an object of class '", class(x)[1], "'.", call. = FALSE)
+  stop("pm_publish() takes a result of predictmeans(), contrastmeans(), semipred(), covariatemeans(), varcomp() ",
+       "or an anova table; not an object of class '", class(x)[1], "'.", call. = FALSE)
 }
 
 ## The decimals of each role: 'digits' a number (estimates) or a named vector (roles); p-values 3, df 1.
@@ -349,10 +349,16 @@ pm_publish_pairs_like <- function(p, rows, head, s, adj, sim, digits, caption, x
     map <- c(map, list(ratio = rcol, rlo = ".rlo", rhi = ".rhi"))
   }
   if (type == "contrasts") cols$label[cols$key == "est"] <- "Estimate"
+  z <- !any(is.finite(p$df))                                          # z tests: no df column
+  if (z) {
+    cols <- cols[cols$key != "df", ]
+    map$df <- NULL
+  }
   cells <- pm_publish_cells(p, map)
   df <- p$df[is.finite(p$df)]
   notes <- pm_publish_notes(
-    df = if (length(df) && !is.null(s$df_method)) paste0("Degrees of freedom: ", s$df_method, "."),
+    df = if (z) "z tests (normal reference distribution)." else if (length(df) && !is.null(s$df_method))
+      paste0("Degrees of freedom: ", s$df_method, "."),
     adjustment = if (adj) paste0("p-values adjusted by '", s$adjust, "'",
                                  if (length(s$atvar) && type == "pairs")
                                    paste0(" within each level of ", paste(s$atvar, collapse = ":")),
