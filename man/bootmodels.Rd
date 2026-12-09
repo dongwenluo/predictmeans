@@ -29,7 +29,8 @@ Wald chi-square statistics (\code{lm}: F; \code{glm}: likelihood ratio).}
 }
 \value{
 Invisibly, a list with \code{permlist} (the coefficients and covariance matrices of the refits),
-\code{COEFFICENTS} and \code{ANOVA} (the model's tables with a \code{Boot_p_value} column). Attribute
+\code{COEFFICENTS} and \code{ANOVA} (the model's tables with a \code{Boot_p_value} column), and \code{dist} (the
+bootstrapped statistics of each test, drawn by \code{autoplot()}, \code{\link{autoplot_perm}}). Attribute
 \code{"resampling"} is \code{"parametric bootstrap"}; advice (e.g. on too few samples) in \code{attr(, "advice")}
 (\code{\link{advice}}).
 }

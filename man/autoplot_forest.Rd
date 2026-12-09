@@ -6,7 +6,11 @@
 \alias{autoplot.pm_varcomp}
 \alias{plot.contrastmeans}
 \alias{plot.pm_varcomp}
-\title{Forest Plots of Contrasts and Variance Components}
+\alias{autoplot.pm_slopes}
+\alias{plot.pm_slopes}
+\alias{autoplot.pm_ranef}
+\alias{plot.pm_ranef}
+\title{Forest Plots of Contrasts, Slopes, Random Effects and Variance Components}
 \usage{
 \method{autoplot}{contrastmeans}(object, scale = c("auto", "model"), ...)
 
@@ -15,9 +19,17 @@
 \method{plot}{contrastmeans}(x, ...)
 
 \method{plot}{pm_varcomp}(x, ...)
+
+\method{autoplot}{pm_slopes}(object, what = c("slopes", "pairs"), ...)
+
+\method{autoplot}{pm_ranef}(object, ...)
+
+\method{plot}{pm_slopes}(x, ...)
+
+\method{plot}{pm_ranef}(x, ...)
 }
 \arguments{
-\item{object}{A result of \code{contrastmeans()} or \code{varcomp()}.}
+\item{object}{A result of \code{contrastmeans()}, \code{pm_slopes()}, \code{se_ranef()} or \code{varcomp()}.}
 
 \item{scale}{For contrasts: \code{"auto"} (the default) draws ratios (of means, odds, ...) on a log axis when the
 result has them (log or logit link), else the differences; \code{"model"} the contrasts on the model scale.}
@@ -25,21 +37,28 @@ result has them (log or logit link), else the differences; \code{"model"} the co
 \item{\dots}{For \code{plot()}: arguments of \code{autoplot()}. Otherwise not used.}
 
 \item{x}{A result, for \code{plot()}.}
+
+\item{what}{For slopes: \code{"slopes"} (the default) or \code{"pairs"}, their pairwise differences.}
 }
 \value{
 A \code{ggplot} object (\code{plot()} returns it invisibly).
 }
 \description{
-\code{autoplot()} draws the contrasts of \code{\link{contrastmeans}} or the variance components of
-\code{\link{varcomp}} as a forest plot: one row per estimate with its confidence limits and a dashed reference
-line (0, or 1 for ratios). \code{plot()} draws the same and prints it. Nothing is computed: the numbers are those
-of the result's table. For a figure in a paper add \code{\link{pm_figure}}.
+\code{autoplot()} draws the contrasts of \code{\link{contrastmeans}}, the slopes of \code{\link{pm_slopes}} (or
+their pairwise differences), the random effects of \code{\link{se_ranef}} (a caterpillar plot) or the variance
+components of \code{\link{varcomp}} as a forest plot: one row per estimate with its limits and a dashed
+reference line (0, or 1 for ratios). \code{plot()} draws the same and prints it. Nothing is computed: the
+numbers are those of the result's table. For a figure in a paper add \code{\link{pm_figure}}.
 }
 \details{
 Contrasts: a filled point marks an adjusted p-value (\code{p.adj}) below the level of the result; the limits are
 simultaneous when the result has them (\code{adj.conf.low}, \code{adj.conf.high}), else not adjusted, as in
-\code{pm_publish()}. Variance components: points without limits when the result has none
-(\code{ci = FALSE}); covariances are drawn with the variances, on the same (variance) scale.
+\code{pm_publish()}. Slopes are on the model (link) scale, at the covariate value of the result
+(\code{settings$at}); filled points as for contrasts. Random effects: one panel per grouping factor and term,
+the levels sorted by their estimate, with the limits of the result (prediction or conditional, see
+\code{\link{se_ranef}}); row labels are left out above 60 levels in a panel. Variance components: points
+without limits when the result has none (\code{ci = FALSE}); covariances are drawn with the variances, on the
+same (variance) scale.
 }
 \examples{
 library(predictmeans)
@@ -49,6 +68,10 @@ ctr <- rbind("0.2 - 0" = c(-1, 1, 0, 0), "0.4 - 0" = c(-1, 0, 1, 0), "0.6 - 0" =
 cm <- contrastmeans(fm, "nitro", ctrmatrix = ctr, adj = "holm")
 ggplot2::autoplot(cm)
 ggplot2::autoplot(varcomp(fm))
+ggplot2::autoplot(se_ranef(fm))
+Oats$n <- as.numeric(as.character(Oats$nitro))
+fs <- lmer(yield ~ n*Variety + (1|Block/Variety), data = Oats)
+ggplot2::autoplot(pm_slopes(fs, "n", "Variety", adj = "tukey"), what = "pairs")
 }
 \seealso{
 \code{\link{contrastmeans}}, \code{\link{varcomp}}, \code{\link{pm_figure}}

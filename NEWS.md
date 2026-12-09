@@ -1,5 +1,12 @@
 # predictmeans (development version)
 
+* More results draw with `autoplot()` and `plot()`. `pm_slopes()`: the slopes with their limits, or with
+  `what = "pairs"` their differences (simultaneous limits when adjusted). `se_ranef()`: a caterpillar plot, one
+  panel per grouping factor and term, levels ordered by their estimate. `permmodels()`, `bootmodels()` and
+  `permlmer()`: the histogram of the permuted (or bootstrapped) statistic of each test, the observed value as a
+  dashed line and the p-value in the panel title (`which = "terms"`, `"coefficients"` or names). The raw scheme,
+  `bootmodels()` and `permlmer()` now keep their resampled statistics (`$dist`, `attr(, "perm_dist")`) for this.
+
 * A term that computes its basis from the rows it is given (a function wrapping `ns()` or centring `x - mean(x)`,
   whose knots or centre are not kept with the fit) is now found also in balanced data sorted by replicate. There
   the check passed and the means and curves were silently wrong (at x = 5: 1.735 instead of 1.369). Such fits now

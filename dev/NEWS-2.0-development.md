@@ -4894,3 +4894,16 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   1.735 at x = 5, right 1.369 = `predict()` of `y ~ g + x`). Now also the half with the smallest values of each
   numeric variable of the model (up to 10 variables); `test-spline-bases.R`.
 
+
+* autoplot() for more results (2026-12-09, block A): `autoplot.pm_slopes(what = c("slopes", "pairs"))` and
+  `autoplot.pm_ranef()` (caterpillar: panels group:term, levels sorted by estimate, `free_x` across terms, no row
+  labels above 60 levels) through `pm_forest()` (`R/autoplot-forest.R`). Permutation results (`R/autoplot-perm.R`):
+  one histogram per test of the resampled statistic (F or the table's statistic for terms, |t| for coefficients,
+  LRT for `permlmer()`), the observed value as the dashed reference line, the table's p in the panel title. Read
+  through `pm_perm_dist_of()`: Freedman-Lane `perm$stats`; the raw scheme and `bootmodels()` now keep `$dist`
+  (`pm_perm_dist()`; not in `perm$stats`, which `permstats()` reads for Freedman-Lane only); `permlmer()` (lmer and
+  GLMM) keeps `attr(, "perm_dist")` and class `c("pm_permlmer", "anova", ...)` (prints as before). Tests
+  (`test-autoplot-perm.R`): the observed lines are the table's statistics, the p in the titles the table's, and
+  (b + 1)/(B + 1) from the kept statistics gives the table's p. Also: `pm_open_device()` had been placed between
+  `pm_save()`'s roxygen tags and its body, so `devtools::document()` exported it instead of `pm_save()` (not yet
+  in a release or in the committed NAMESPACE); moved above the block.

@@ -23,7 +23,8 @@
 #'   quantile residuals of a 0/1 response and refits the GLMMs; \code{"auto"} (the default) uses \code{"quantile"} for
 #'   0/1 responses and \code{"working"} otherwise. See Details.
 #' @return
-#' The \code{anova()} table of the two models with the permutation p-value in column \code{Perm-p}; for GLMMs,
+#' The \code{anova()} table of the two models with the permutation p-value in column \code{Perm-p}, of class
+#' \code{"pm_permlmer"}: \code{autoplot()} draws the permuted statistics (\code{\link{autoplot_perm}}). For GLMMs,
 #' attribute \code{"method"} says which method was used, and attribute \code{"failures"} gives the number of refits
 #' that failed and were left out (if any).
 #' @details
@@ -213,6 +214,7 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   perm_p <- pm_perm_p(lrtest1, lrtest, digits = 4)
   aod <- anova(lmer0, lmer1, refit=!ref)
   aod$'Perm-p' <- c(NA, perm_p)
+  aod <- pm_permlmer_class(aod, lrtest1, lrtest, perm_p)
   if (failures > 0) attr(aod, "failures") <- failures
   if (nconv > 0) {
     attr(aod, "convergence") <- nconv
@@ -228,6 +230,13 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
     graphics::abline(v = lrtest1, col = bp$ref, lwd = bp$ref_lwd, lty = bp$ref_lty)
   }
   return(aod)
+}
+
+## The result of permlmer(): lme4's anova table with the permuted LRTs kept for autoplot() (2026-12-09).
+pm_permlmer_class <- function(aod, obs, lrt, p, resample = "permutation") {
+  attr(aod, "perm_dist") <- pm_perm_dist(obs, lrt, p, paste(rownames(aod), collapse = " vs "), "LRT", FALSE, resample)
+  class(aod) <- c("pm_permlmer", class(aod))
+  aod
 }
 
 ## Removed in 2.0 (they were permlmer() itself): permlmer().

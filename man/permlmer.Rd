@@ -33,7 +33,8 @@ quantile residuals of a 0/1 response and refits the GLMMs; \code{"auto"} (the de
 0/1 responses and \code{"working"} otherwise. See Details.}
 }
 \value{
-The \code{anova()} table of the two models with the permutation p-value in column \code{Perm-p}; for GLMMs,
+The \code{anova()} table of the two models with the permutation p-value in column \code{Perm-p}, of class
+\code{"pm_permlmer"}: \code{autoplot()} draws the permuted statistics (\code{\link{autoplot_perm}}). For GLMMs,
 attribute \code{"method"} says which method was used, and attribute \code{"failures"} gives the number of refits
 that failed and were left out (if any).
 }
