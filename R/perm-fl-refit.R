@@ -168,6 +168,7 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
     }
     res <- pm_perm_map(seq_len(nperm), one, ncore, P$packages)
     bad <- vapply(res, function(r) is.null(r) || inherits(r, "try-error"), logical(1))
+    if (all(bad)) pm_perm_all_failed(length(res))                     # (R/perm-engine.R)
     failures <- max(failures, sum(bad))
     S <- matrix(NA_real_, 1 + length(tk$cols), nperm)
     S[, !bad] <- unlist(res[!bad])
@@ -196,8 +197,7 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
     list(permlist = NULL, COEFFICENTS = COEF, ANOVA = ANOVA, perm = perm),
     paste0("Note: Perm_p_value of t test is obtained using ", sQuote(nperm), " Freedman-Lane permutations", failnote, "."),
     paste0("Note: Perm_p_value of F test is obtained using ", sQuote(nperm), " Freedman-Lane permutations", failnote, "."),
-    nperm = nperm - failures, exact = exact)
-  if (failures > 0) attr(out, "failures") <- failures
+    nperm = nperm - failures, exact = exact, failures = failures)
   out
 }
 

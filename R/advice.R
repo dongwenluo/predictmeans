@@ -102,6 +102,7 @@ pm_advice_get <- function(x) {
 #'   \code{class_crossing} \tab predictmeans \tab cumulative curves of a non-parallel fit cross: the means that use those points are NA \cr
 #'   \code{class_mean_outside} \tab predictmeans \tab limits of a mean class outside 1 to J (Wald limits on the class scale) \cr
 #'   \code{few_permutations} \tab permmodels, bootmodels \tab fewer than 999 resamples and a p-value at the floor or near 0.05 \cr
+#'   \code{failed_resamples} \tab permmodels, bootmodels \tab 5\% or more of the refits to resampled data failed and were left out: the p-values come from the others (none at all: an error, never p = 1) \cr
 #'   \code{r2_latent_scale} \tab R2_model \tab a non-gaussian model: R2 on the link scale \cr
 #'   \code{variance_at_zero} \tab varcomp, se_ranef \tab a variance estimated as zero \cr
 #'   \code{few_re_levels} \tab varcomp, se_ranef, and every front end of a mixed model \tab a random effect with fewer than 5 levels \cr
@@ -178,7 +179,7 @@ pm_plot_cut_text <- function(status) {
 ## (probabilities near 0 or 1), bayes_rhat / bayes_ess / bayes_draws (posterior draws).
 pm_advice_limits <- list(se_ratio = 3, min_df = 5, many_tests = 6, overlap = 0.2, range_margin = 0.1,
                          range_points = 0.1, boundary_est = 10, boundary_se_eta = 10, boundary_se_min = 1e-5, sparse_min = 5,
-                         min_re_levels = 5, overdisp_note = 0.2, overdisp_caution = 0.05, min_perm = 999,
+                         min_re_levels = 5, overdisp_note = 0.2, overdisp_caution = 0.05, min_perm = 999, failed_resamples = 0.05,
                          joint_mix_hi = c(gaussian = 0.2, other = 0.6), h2_forms_diff = 0.1, variogram_missing = 0.1,
                          ordinal_sd = 0.1, class_prob_bound = 0.05, bayes_rhat = 1.01, bayes_ess = 400,
                          bayes_draws = 1000)
@@ -938,7 +939,7 @@ pm_advice_slopes <- function(model) {
 ## that matter. A p-value of k/(nperm + 1) has Monte Carlo SE about
 ## sqrt(p(1 - p)/nperm); flag when a p-value at or near the floor, or one
 ## within 2 Monte Carlo SEs of 0.05, is reported.
-pm_perm_advice <- function(out, nperm, exact = FALSE) {
+pm_perm_advice <- function(out, nperm, exact = FALSE, failures = 0) {
   if (is.null(nperm) || !isTRUE(nperm > 0)) return(NULL)
   col <- function(tab) {
     if (is.null(tab)) return(numeric(0))
@@ -958,6 +959,14 @@ pm_perm_advice <- function(out, nperm, exact = FALSE) {
                                                            ") only say 'as small as can be shown'")
       else "p-values near 0.05 are uncertain", " (Monte Carlo SE about ", format(signif(mcse, 2)),
       " at p = 0.05). Use nperm = 999 or more (4999 for reporting); 'seed' makes it reproducible."), "caution")
+  }
+  # refits that failed are left out; when failing depends on the data (a fit near a boundary fails on the more
+  # extreme resamples) the p-values come from the others only and can be biased (outside review F05)
+  if (failures > 0 && failures / (nperm + failures) >= pm_advice_limits$failed_resamples) {
+    rows$f <- pm_advice("failed_resamples", paste0(
+      failures, " of ", nperm + failures, " refits failed and were left out (", round(100 * failures /
+      (nperm + failures)), "%): the p-values come from the others, which can bias them when failing depends on ",
+      "the data. Check the model's convergence or simplify its random part."), "caution")
   }
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))

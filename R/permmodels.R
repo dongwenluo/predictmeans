@@ -329,8 +329,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
     if (!is.null(COEFFICENTS)) paste0("Note: Perm_p_value of t test is obtained using ", sQuote(nperm), " permutations",
                                       failnote, "."),
     paste0("Note: Perm_p_value of ", test_statistic, " test is obtained using ", sQuote(nperm), " permutations",
-           failnote, "."), nperm = nperm, exact = exact)
-  if (failures > 0) attr(out, "failures") <- failures
+           failnote, "."), nperm = nperm, exact = exact, failures = failures)
   out
 }
 

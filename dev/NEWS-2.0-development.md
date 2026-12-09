@@ -4984,3 +4984,11 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   or averaging over such a cell) and `pm_zi_overall()` (stops: the overall mean of an unidentified cell is not
   identified). `R/tidy.R`: response columns NA where `estimable` is FALSE. Checks: the review's clm and Poisson
   examples (`test-ordinal.R`, `test-response-scale.R`), `pm_grid_estimable()` unit test; related files 0 failures.
+* 2026-12-10 (outside review F05): `pm_perm_p()` NA where no simulated statistic is finite; `pm_perm_maxT()` NA when
+  no draw has every statistic; `pm_perm_drop(all_failed = "stop")` stops (`pm_perm_all_failed()`) when every refit
+  failed (variogram envelopes keep "keep"); the Freedman-Lane refit loop stops the same way; `perm-clmm.R` keeps the
+  positions of draws that failed outside its handler (vapply, not unlist). `pm_permmodels_result(failures = )` sets
+  `attr(, "failures")` and the advice `failed_resamples` (5% or more left out, `pm_advice_limits$failed_resamples`).
+  Error categories are not kept: the mapper's tryCatch gives NULL and several callers rely on it (heritability,
+  vc-test); the stop tells the user to refit once by hand. Tests: `test-perm-engine.R` (the old "no draws: p = 1"
+  assertion changed); resampling and advice files 0 failures.

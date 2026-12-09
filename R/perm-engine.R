@@ -108,9 +108,19 @@ pm_perm_mapper <- function(ncore = 1, packages = character(), n = Inf) {
 
 ## Drop failed refits (NULL, or a try-error from a forked process). Returns
 ## the remaining results and the number dropped.
-pm_perm_drop <- function(res) {
+## When every one failed, it stops (all_failed = "stop"): no p-value can come from no draws (2026-12-10, outside
+## review F05); "keep" returns the empty list for callers that handle it.
+pm_perm_drop <- function(res, all_failed = c("stop", "keep")) {
   bad <- vapply(res, function(r) is.null(r) || inherits(r, "try-error"), logical(1))
+  if (length(res) && all(bad) && match.arg(all_failed) == "stop") pm_perm_all_failed(length(res))
   list(res = res[!bad], failures = sum(bad))
+}
+
+## The stop when no resampled data set gave a statistic.
+pm_perm_all_failed <- function(n) {
+  stop("All ", n, " refits to the permuted (or simulated) data failed, so there is no resampling p-value. Check ",
+       "that the model can be refitted (update(model)) and converges; a model that fails on every resampled data ",
+       "set is beyond what the data support.", call. = FALSE)
 }
 
 ## 'exact' of permmodels(), checked once for every scheme. Leaving out the +1
@@ -142,8 +152,8 @@ pm_perm_exact <- function(exact, perms) {
 ## p-value is (number of simulated >= observed + 1) / (number of simulated
 ## + 1), the observed data counting as one of the permutations, or without
 ## the +1 terms when 'exact' is TRUE (all permutations enumerated).
-## Simulated statistics that are NA are left out; an NA observed statistic
-## gives an NA p-value.
+## Simulated statistics that are NA are left out; an NA observed statistic,
+## or no simulated statistic that is not NA, gives an NA p-value (never (0 + 1)/(0 + 1) = 1; outside review F05).
 pm_perm_p <- function(obs, sims, exact = FALSE, digits = 6, rel_tol = NULL) {
   sims <- matrix(sims, nrow = length(obs))
   ok <- !is.na(sims)
@@ -151,7 +161,7 @@ pm_perm_p <- function(obs, sims, exact = FALSE, digits = 6, rel_tol = NULL) {
   ge <- if (is.null(rel_tol)) round(sims, digits) >= round(obs, digits) else sims >= obs * (1 - rel_tol) - 1e-10
   ge[!ok] <- FALSE
   p <- (rowSums(ge) + !exact) / (rowSums(ok) + !exact)
-  p[is.na(obs)] <- NA
+  p[is.na(obs) | rowSums(ok) == 0] <- NA
   p
 }
 
@@ -320,6 +330,7 @@ pm_perm_maxT <- function(obs, T, stepdown = FALSE, digits = 6, p_raw = NULL) {
   T <- T[ok, colSums(is.na(T[ok, , drop = FALSE])) == 0, drop = FALSE]
   o <- obs[ok]
   B <- ncol(T)
+  if (!B) return(out)                     # (no draw with every statistic: no p-value, not 1; outside review F05)
   floor_raw <- function(x) if (is.null(p_raw)) x else pmax(x, p_raw)
   if (!stepdown) {
     mx <- if (B) apply(T, 2, max) else numeric(0)
@@ -466,7 +477,7 @@ pm_perm_crit <- function(T, alpha, family = NULL) {
 ## that floor next to a model p-value near 0 is read as "as small as it can
 ## be", not as disagreement.
 pm_permmodels_result <- function(out, coef_note, anova_note, coef_title = "Coefficients of (fixed) effects:",
-                                 nperm = NULL, exact = FALSE) {
+                                 nperm = NULL, exact = FALSE, failures = 0) {
   floor_note <- if (!is.null(nperm) && nperm > 0) {
     pmin <- if (isTRUE(exact)) 1/nperm else 1/(nperm + 1)
     paste0(" The smallest attainable p-value is ", if (isTRUE(exact)) paste0("1/", nperm) else paste0("1/(", nperm, " + 1)"),
@@ -476,7 +487,8 @@ pm_permmodels_result <- function(out, coef_note, anova_note, coef_title = "Coeff
   if (!is.null(anova_note)) anova_note <- paste0(anova_note, floor_note)
   out$notes <- list(coef_title = coef_title, coef = coef_note, anova = anova_note)
   class(out) <- c("pm_permmodels", "list")
-  pm_add_advice(out, pm_perm_advice(out, nperm, exact))
+  if (failures > 0) attr(out, "failures") <- failures
+  pm_add_advice(out, pm_perm_advice(out, nperm, exact, failures))
 }
 
 ## The tables of permmodels() for printing: model p-values below 1e-4 (rounded

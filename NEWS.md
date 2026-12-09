@@ -1,5 +1,10 @@
 # predictmeans (development version)
 
+* Resampling tests (`permmodels()`, `bootmodels()`, `permlmer()`, `permglmm()`) no longer give p = 1 when no
+  resampled data set gave a statistic (the p-value rule counted (0 + 1)/(0 + 1)); such a p-value is NA, and when
+  every refit fails the call stops and says why. When 5% or more of the refits fail, the advice says so: the
+  p-values come from the others, which can bias them when failing depends on the data (found by an outside review).
+
 * A mean that cannot be estimated is now NA on every scale. Before, its class probabilities (ordinal fits) and its
   response-scale mean with `average = "response"` came back finite, with SEs and limits, although the model does
   not identify them (found by an outside review: `clm(rating ~ temp + alias)` with `alias` a copy of warm gave
