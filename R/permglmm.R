@@ -116,6 +116,8 @@ pm_permglmm <- function(m0, m1, nperm, ncore, seed, perms, method, plot, labels)
   obs <- round(max(obs, 0), 4)
   aod <- quiet(stats::anova(m0, m1))
   aod$`Perm-p` <- c(NA, pm_perm_p(obs, s, digits = 4))
+  aod <- pm_permlmer_class(aod, obs, s, aod$`Perm-p`[2], stat = if (method == "working")
+    "LRT of the working-scale LMMs" else "LRT of the nAGQ = 0 refits")
   attr(aod, "method") <- method
   if (failures > 0) attr(aod, "failures") <- failures
   if (plot) {

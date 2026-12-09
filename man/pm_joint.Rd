@@ -8,7 +8,7 @@ pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
          df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
          weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL,
-         advice = TRUE)
+         advice = TRUE, mean_type = NULL)
 }
 \arguments{
 \item{model}{A fitted model, as for \code{\link{predictmeans}}; not a \code{\link{semireg}} fit (use
@@ -30,6 +30,9 @@ denominator df (see Details).}
 
 \item{vcov}{Optional covariance of the coefficients, as in \code{\link{predictmeans}}: the F statistic is then
 the Wald F with this covariance, and the denominator df those of the model's own test.}
+
+\item{mean_type}{For an mgcv gam with several linear predictors: \code{"lp2"}, ... tests the means of that
+predictor (as in \code{\link{predictmeans}}); \code{NULL} (the default) the first.}
 
 \item{advice}{Attach the advice on the fit and the tests (\code{\link{advice}()}); \code{FALSE} skips it (used
 by \code{contrastmeans(joint = TRUE)}, whose own advice covers the fit).}

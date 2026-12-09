@@ -264,6 +264,14 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
       Kc <- av$K
       target <- av$target
       empty <- av$empty
+      if (anyNA(Kc[!empty, , drop = FALSE])) {
+        # a basis that is NA at some points (a soap film outside its boundary): the groups' common reference row may
+        # be one of them and spread its NA to every mean, so average on the full grid, where each row is its own
+        rg <- pm_make_refgrid(facs, dims, pv$matdat, present)
+        Kc <- as.matrix(pm_refgrid_average(rg, basis_cov))
+        target <- rg$target
+        empty <- rg$empty
+      }
     }
     is_cov <- startsWith(colnames(Kc), "\rcov:")
     K <- Kc[, !is_cov, drop = FALSE]
@@ -331,6 +339,8 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
                                                                 modelterm)
 
   K <- K[, info$coef_names, drop = FALSE]
+  # a basis that is NA at the reference point (a soap film outside its boundary) gives no mean: not estimable
+  estimable[rowSums(is.na(K)) > 0] <- FALSE
   attr(K, "estimable") <- estimable
   # components along non-estimable directions: a contrast of the rows is
   # estimable only when these cancel (used for pairwise differences)
@@ -696,31 +706,49 @@ pm_grid_basis <- function(info, model_data, xlev) {
   mxlev <- mxlev[!names(mxlev) %in% names(xlev)]
   xlev_all <- c(xlev, mxlev)
   fun <- function(nd) pm_basis(model, nd, terms = Terms, contrasts = contrasts, xlev = xlev_all)
-  pm_basis_stable_check(fun, model_data[stats::complete.cases(model_data[intersect(all.vars(Terms), names(model_data))]), ,
-                                        drop = FALSE])
+  vars <- intersect(all.vars(Terms), names(model_data))
+  pm_basis_stable_check(fun, model_data[stats::complete.cases(model_data[vars]), , drop = FALSE],
+                        intersect(pm_vars_in_calls(Terms), vars))
   list(fun = fun, Terms = Terms)
 }
 
 ## A term whose basis depends on the rows it is given (a function wrapping ns(), bs(), poly() or scale() without
 ## makepredictcall(), so 'predvars' cannot keep its knots or centre) gives a different basis on every grid: a
-## silently wrong mean or curve (lm's predict() has the same flaw). Found by trying: the basis of the first half
-## of the data must equal those rows of the basis of all the data.
-pm_basis_stable_check <- function(fun, md) {
+## silently wrong mean or curve (lm's predict() has the same flaw). Found by trying: the basis of a subset of the
+## rows must equal those rows of the basis of all the data. The subsets: the first half of the rows, and for each
+## numeric variable of the model ('vars') the half with its smallest values (balanced data sorted by replicate
+## have the same values in their first half as in all the rows, so a knot or centre computed from them would not
+## move: 2026-12-09).
+## The variables that enter the model inside a call (ns(x), myc(x), log(x)), not as they are: only these can have a
+## basis computed from the rows given, so only these get the ordered-half check (a plain x cannot).
+pm_vars_in_calls <- function(Terms) {
+  v <- as.list(attr(Terms, "variables"))[-1]
+  resp <- attr(Terms, "response")
+  if (isTRUE(resp > 0)) v <- v[-resp]
+  unique(unlist(lapply(v[vapply(v, is.call, logical(1))], all.vars)))
+}
+
+## 'vars': the numeric variables whose lower half (in their order) is also checked (pm_vars_in_calls()).
+pm_basis_stable_check <- function(fun, md, vars = character()) {
   n <- nrow(md)
   if (n < 4) return(invisible())
-  if (n > 4000) md <- md[unique(round(seq(1, n, length.out = 4000))), , drop = FALSE]
-  half <- seq_len(nrow(md) %/% 2)
+  if (n > 2000) md <- md[unique(round(seq(1, n, length.out = 2000))), , drop = FALSE]
   full <- tryCatch(as.matrix(fun(md)), error = function(e) NULL)
   if (is.null(full)) return(invisible())         # (other checks report errors on the data itself)
-  part <- tryCatch(as.matrix(fun(md[half, , drop = FALSE])), error = function(e) NULL)
-  if (is.null(part)) return(invisible())         # (half the rows may be too few for the basis: no verdict)
-  ok <- identical(dim(part), dim(full[half, , drop = FALSE])) &&
-    isTRUE(all.equal(unname(part), unname(full[half, , drop = FALSE]), tolerance = 1e-8, check.attributes = FALSE))
-  if (!ok) {
-    stop("A term of the model computes its basis from the rows it is given (e.g. a function wrapping ns(), bs(), ",
-         "poly() or scale(), whose knots or centre are then not kept with the fit): predictions on new values ",
-         "would use a different basis and be wrong. Write the basis function in the formula (ns(x, df = 4)), or ",
-         "give the wrapper a makepredictcall() method.", call. = FALSE)
+  m <- nrow(md) %/% 2
+  num <- vars[vapply(vars, function(v) is.numeric(md[[v]]) && length(unique(md[[v]])) > 1, logical(1))]
+  subsets <- c(list(seq_len(m)), lapply(utils::head(num, 10), function(v) sort(order(md[[v]])[seq_len(m)])))
+  for (rows in subsets) {
+    part <- tryCatch(as.matrix(fun(md[rows, , drop = FALSE])), error = function(e) NULL)
+    if (is.null(part)) next                      # (half the rows may be too few for the basis: no verdict)
+    ok <- identical(dim(part), dim(full[rows, , drop = FALSE])) &&
+      isTRUE(all.equal(unname(part), unname(full[rows, , drop = FALSE]), tolerance = 1e-8, check.attributes = FALSE))
+    if (!ok) {
+      stop("A term of the model computes its basis from the rows it is given (e.g. a function wrapping ns(), bs(), ",
+           "poly() or scale(), whose knots or centre are then not kept with the fit): predictions on new values ",
+           "would use a different basis and be wrong. Write the basis function in the formula (ns(x, df = 4)), or ",
+           "give the wrapper a makepredictcall() method.", call. = FALSE)
+    }
   }
   invisible()
 }

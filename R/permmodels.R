@@ -88,7 +88,9 @@
 #' With \code{method = "freedman-lane"}, \code{permlist} is \code{NULL} and the result has a fourth component,
 #' \code{perm}: what is needed to test any comparison with the same permutations. Give the whole result to
 #' \code{\link{predictmeans}} or \code{\link{contrastmeans}} (argument \code{permlist}) for Freedman-Lane p-values of
-#' pairwise comparisons and contrasts. If refits fail, the number left out is in attribute \code{"failures"}.
+#' pairwise comparisons and contrasts. With \code{method = "raw"}, component \code{dist} keeps the permuted statistics of
+#' each test. \code{autoplot()} draws them (\code{\link{autoplot_perm}}). If refits fail, the number left out is in
+#' attribute \code{"failures"}.
 #' @details
 #' With \code{method = "auto"} (the default since predictmeans 2.0) the method is chosen by model class from a
 #' simulation study (\code{dev/permutation-plan.md} in the package sources): at present Freedman-Lane for every
@@ -211,6 +213,7 @@ pm_perm_stats <- function(rfitmodel, type, test_statistic, Ls = NULL, map3 = NUL
 permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
                        test_statistic=c("Chisq", "F", "LR", "Wald"), exact=FALSE, data=NULL, ncore=1, seed,
                        method=c("auto", "raw", "freedman-lane"), perms=NULL, refit=TRUE, robust=FALSE, ...) {
+  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
   pm_bayes_refuse(model, "permmodels()")                  # (Bayesian fits: R/bayes.R)
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("permmodels", match.call(), strict = TRUE, formals_of = formals(sys.function()))
@@ -291,10 +294,13 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   if (!(inherits(model, "aov"))) {
 	model_tTable <- if (!is.null(lt)) lt$coef else pm_coef_table(model)
     Tvalue <- colnames(model_tTable)[grep("value", colnames(model_tTable))][1] 
-    Tper.p <- pm_perm_p(abs(model_tTable[, Tvalue]), sapply(permmod, function(x) abs(x[[3]][, Tvalue])), exact)
+    T_coef <- sapply(permmod, function(x) abs(x[[3]][, Tvalue]))
+    Tper.p <- pm_perm_p(abs(model_tTable[, Tvalue]), T_coef, exact)
 	if ("(Intercept)" %in% rownames(model_tTable)) Tper.p[1] <- NA
 	COEFFICENTS <- round(cbind(model_tTable, "Perm_p_value"=Tper.p),4)
-  }else COEFFICENTS <- NULL
+    dist_coef <- pm_perm_dist(abs(model_tTable[, Tvalue]), T_coef, Tper.p, rownames(model_tTable),
+                              paste0("|", substr(Tvalue, 1, 1), "|"), TRUE)
+  }else COEFFICENTS <- dist_coef <- NULL
   
   if (type %in% c("I", "1")) {
     key_anova <- if (!is.null(lt)) lt$anova else pm_anova_seq(model)
@@ -305,15 +311,21 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
     if (class(model)[1] %in% c("lm", "aov")) stats_value <- "F value"  else stats_value <-  test_statistic 
     if (class(model)[1] %in% c("glm")) stats_value <- switch(test_statistic, LR = "LR Chisq", Wald = "Chisq", F = ifelse(type %in% c("2", "II"), "F value", "F values"))  
   }
-  stats.p <- pm_perm_p(key_anova[, stats_value], sapply(permmod, function(x) x[[2]][, stats_value]), exact)
+  T_terms <- sapply(permmod, function(x) x[[2]][, stats_value])
+  stats.p <- pm_perm_p(key_anova[, stats_value], T_terms, exact)
   if ("(Intercept)" %in% rownames(key_anova)) stats.p[1] <- NA
+  dist <- pm_perm_dist(key_anova[, stats_value], T_terms, stats.p, rownames(key_anova),
+                       sub(" values?$", "", stats_value), FALSE)
+  if (!is.null(dist_coef)) dist <- pm_perm_dist(c(dist$obs, dist_coef$obs), rbind(dist$T, dist_coef$T),
+                                                c(dist$p, dist_coef$p), c(dist$names, dist_coef$names),
+                                                c(dist$stat, dist_coef$stat), c(dist$coef, dist_coef$coef))
   ANOVA <- round(cbind(key_anova, "Perm_p_value"=stats.p),4)
   if (!(type %in% c("I", "1"))) attr(ANOVA, "heading") <- attr(key_anova, "heading")
   
   ANOVA[is.na(ANOVA)] <-""
   permlist <- lapply(permmod, `[[`, 1)
   out <- pm_permmodels_result(
-    list("permlist"=permlist, "COEFFICENTS"=COEFFICENTS, "ANOVA"=ANOVA),
+    list("permlist"=permlist, "COEFFICENTS"=COEFFICENTS, "ANOVA"=ANOVA, "dist"=dist),
     if (!is.null(COEFFICENTS)) paste0("Note: Perm_p_value of t test is obtained using ", sQuote(nperm), " permutations",
                                       failnote, "."),
     paste0("Note: Perm_p_value of ", test_statistic, " test is obtained using ", sQuote(nperm), " permutations",

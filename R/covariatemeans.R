@@ -313,6 +313,9 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   # along it, only differences between curves (above, 'contr')
   est <- attr(ctr.matrix$K, "estimable")
   if (is.null(est)) est <- rep(TRUE, nrow(ctr.matrix$K))
+  if (!any(est) && any(is.na(ctr.matrix$K)) && !is.null(soap <- pm_soap_na_text(model, "'at', and cov_reduce for the other covariates"))) {
+    stop("No point of the curves can be predicted. ", soap, call. = FALSE)        # (R/advice.R)
+  }
   if (!any(est)) {
     stop("The curves of ", paste(modelterm, collapse = ":"), " along ", paste(covariate, collapse = ", "),
          " cannot be estimated: the data do not identify them under this model (e.g. ",
@@ -483,7 +486,8 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
   health <- pm_fit_health(model)
   bndL <- pm_separated_rows(L, health)
   # the lines differ anywhere? the joint F test of the differences (a basis of L)
-  Lk <- L[!bndL, , drop = FALSE]
+  # (points with an NA basis, a soap film outside its boundary: NA in the table, left out of the test and its rank)
+  Lk <- L[!bndL & rowSums(!is.finite(L)) == 0, , drop = FALSE]
   qL <- qr(t(Lk))
   r <- qL$rank
   test <- if (any(bndL)) NULL else tryCatch(stats::setNames(inf$ftest(Lk[qL$pivot[seq_len(r)], , drop = FALSE], modelterm),

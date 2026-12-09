@@ -10,7 +10,7 @@
 #'               weights=c("equal", "proportional", "outer", "cells", "flat"),
 #'               df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'       "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-#'               joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL, ...)
+#'               joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL, mean_type=NULL, ...)
 #' @param model A fitted model, as for \code{\link{predictmeans}}.
 #' @param modelterm Name (in "quotes") for indicating which factor term's contrast to be calculated. 
 #'   The \code{modelterm} must be given exactly as it appears in the printed model, e.g. "A" or "A:B".
@@ -71,6 +71,9 @@
 #'   one-sided p-values; below \code{1 - conf_level}, the difference lies within the margins (as emmeans'
 #'   \code{test(..., side = "equivalence")}). Not adjusted for multiplicity; with a \code{permlist} it is t-based
 #'   (normal-based in \code{contrastmeans}).
+#' @param mean_type For an mgcv gam with several linear predictors (\code{gaulss}, \code{multinom}, ...): \code{"lp2"},
+#'   \code{"lp3"}, ... compares the means of that predictor, on its own scale (as in \code{\link{predictmeans}});
+#'   \code{NULL} (the default) the first.
 #' @param ... Not used: arguments removed in 2.0 (\code{Df}, \code{level}) stop with their 2.0 spelling.
 #' @return
 #' An object of class \code{"contrastmeans"}, a list. \code{print()} shows the contrasts, \code{tidy()} and
@@ -122,7 +125,7 @@ NULL
 contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist, vcov_adjust=TRUE,
                           weights=c("equal", "proportional", "outer", "cells", "flat"),
                           df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"), joint=FALSE,
-                          conf_level=0.95, vcov=NULL, equivalence=NULL, ...) {
+                          conf_level=0.95, vcov=NULL, equivalence=NULL, mean_type=NULL, ...) {
   pm_defunct("contrastmeans", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   if (inherits(model, "semireg")) {
     # (it took the fit as a plain model: SEs neither the semireg pairs' nor the mixed model's, df Inf as "residual")
@@ -130,6 +133,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
          "included, Kenward-Roger for fixed-effect contrasts). (contrastmeans(fit$semer, ...) gives contrasts of the ",
          "fixed part only: the linear part of each smooth, its spline part set to 0.)", call. = FALSE)
   }
+  model <- pm_lp_arg(model, mean_type, "contrastmeans")       # "lp2", ...: a predictor of a gam (R/adapter.R)
   level <- pm_conf_alpha(conf_level)
   vcov_adjust_default <- missing(vcov_adjust)
   dfa <- pm_df_arg(df_method, eval(formals(sys.function())$df_method))
@@ -322,7 +326,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
                        df_cases = pm_df_cases(inf, user = df_user || !missing(permlist)),
                        vcov_adjust = isTRUE(inf$vcov_adjust),
                        vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
-                       source = pm_fb_label(model),
+                       source = pm_fb_label(model), mean_type = mean_type,
                        equivalence = eqm, nperm = if (!missing(permlist)) nsim else NA_integer_,
                        model_class = class(model)[1], version = as.character(utils::packageVersion("predictmeans")))
   class(out) <- "contrastmeans"

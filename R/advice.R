@@ -585,6 +585,17 @@ pm_nonestimable_text <- function(n, what = "mean(s)", extra = NULL) {
          if (!is.null(extra)) paste0(" ", extra))
 }
 
+## The reason of NA means of a gam with a soap-film smooth (bs = "so"): mgcv's basis is NA outside the boundary,
+## so a reference point there (e.g. the covariates' means in a horseshoe) gives NA without a word. NULL otherwise.
+pm_soap_na_text <- function(model, how = "covariate = c(...)") {
+  sm <- if (inherits(model, "gam")) model$smooth
+  so <- Filter(function(s) inherits(s, "soap.film"), sm)
+  if (!length(so)) return(NULL)
+  paste0("A soap-film smooth (", paste(vapply(so, function(s) s$label, ""), collapse = ", "), ") is NA outside its ",
+         "boundary: points there (the covariates' means by default) cannot be predicted. Give values inside the ",
+         "boundary (", how, ").")
+}
+
 ## pointwise_regions; 'what': the regions of what
 pm_pointwise_text <- function(what = "the curves differ", over = "curve") {
   paste0("The regions where ", what, " come from pointwise limits: over a whole ", over, " some will be by chance. ",
@@ -630,10 +641,11 @@ pm_vcov_bad_text <- function(terms) {
 }
 
 ## A plot of a result whose fit has a fit-health caution says so in its caption (plots carry no other advice): the
-## caption text, or NULL
-pm_advice_plot_caption <- function(x, marks = TRUE) {
+## caption text, or NULL. gaps = TRUE (curves): also points without an estimate (NA), which leave gaps.
+pm_advice_plot_caption <- function(x, marks = TRUE, gaps = FALSE) {
   a <- pm_advice_get(x)
-  a <- a[a$level == "caution" & a$id %in% c("param_at_boundary", "vcov_not_usable"), , drop = FALSE]
+  a <- a[a$level == "caution" & a$id %in% c("param_at_boundary", "vcov_not_usable", if (gaps) "nonestimable_means"), ,
+         drop = FALSE]
   if (!nrow(a)) return(NULL)
   # (what the plot shows: rows of this result without limits because of separation (NA, not the NaN of an unusable
   # covariance, with an estimate); else wide limits and unreliable Wald p-values)
@@ -648,7 +660,8 @@ pm_advice_plot_caption <- function(x, marks = TRUE) {
                                                   paste0("; estimates at their limit (on the response scale the boundary, on the link scale ",
                                                          if (marks) "-Inf/+Inf: triangles at the edge)" else "-Inf/+Inf: not drawn)"))
            else "fitted values at the boundary in this fit: limits may be wide, Wald p-values unreliable",
-           vcov_not_usable = "the covariance is not usable")
+           vcov_not_usable = "the covariance is not usable",
+           nonestimable_means = "points without an estimate (NA) leave gaps in the curves")
   paste0("Caution: ", paste(txt[a$id], collapse = "; "), " (advice())")
 }
 
@@ -692,6 +705,8 @@ pm_advice_gam_lp <- function(model, component = NA_character_, has_mean_type = F
       paste0("the log odds of class ", k, " against class 0")
     } else if (identical(fam, "Multivariate normal")) {
       paste0("the mean of response ", k)
+    } else if (identical(fam, "ziplss")) {
+      "the complementary log-log of the probability of presence (mgcv names both links 'identity')"
     } else if (is.character(lk) && nzchar(lk)) {
       paste0("on its own scale (link '", lk, "' in mgcv's terms)")
     } else "on its own scale"
@@ -699,7 +714,7 @@ pm_advice_gam_lp <- function(model, component = NA_character_, has_mean_type = F
       "The '", fam, "' family has ", model$family$nlp, " linear predictors: the means are of predictor ", k,
       " (mean_type = \"lp", k, "\"): ", scale, ", not back-transformed; see mgcv's help for ", fam, "()."), "note"))
   }
-  # (mean_type is an argument of predictmeans() and covariatemeans() only: elsewhere it is not offered)
+  # ("lp2", ... is offered by every front end of a gam; "overall" by predictmeans() and covariatemeans() only)
   mt <- function(s) if (has_mean_type) s else ""
   what <- switch(fam,
     twlss = "the first (log mean), back-transformed with exp to the mean of the response; the power and scale predictors are not in them",
@@ -710,11 +725,11 @@ pm_advice_gam_lp <- function(model, component = NA_character_, has_mean_type = F
       paste0("the first: the log of the Poisson parameter of the counts given presence, not the mean of the response",
              mt("; mean_type = \"overall\" gives that"))
     },
-    multinom = paste0("the first: the log odds of class 1 against class 0, not class probabilities",
-                      mt(" (mean_type = \"lp2\", ... gives the other classes)")),
-    "Multivariate normal" = paste0("of the first response only", mt(" (mean_type = \"lp2\", ... gives the others)")),
-    paste0("the first (the location) on its own scale; the others (scale, shape) are not in them",
-           mt(" (mean_type = \"lp2\", ... gives them)")))
+    multinom = paste0("the first: the log odds of class 1 against class 0, not class probabilities ",
+                      "(mean_type = \"lp2\", ... gives the other classes)"),
+    "Multivariate normal" = "of the first response only (mean_type = \"lp2\", ... gives the others)",
+    paste0("the first (the location) on its own scale; the others (scale, shape) are not in them ",
+           "(mean_type = \"lp2\", ... gives them)"))
   pm_advice("gam_first_predictor", paste0("The '", fam, "' family has ", model$family$nlp,
                                           " linear predictors: the means are ", what, "."), "note")
 }
@@ -778,8 +793,10 @@ pm_means_advice <- function(v, parts) {
   rows <- list()
   rows$bias_ratio <- pm_advice_bias_ratio(parts)
   if (any(!means$estimable)) {
-    rows$na <- pm_advice("nonestimable_means", pm_nonestimable_text(sum(!means$estimable), "mean(s)",
-      "Their estimable differences are kept; see vignette(\"missing-cells\")."), "caution")
+    soap <- pm_soap_na_text(model)
+    rows$na <- pm_advice("nonestimable_means", if (!is.null(soap)) paste(sum(!means$estimable), "mean(s) are NA.", soap)
+      else pm_nonestimable_text(sum(!means$estimable), "mean(s)",
+                                "Their estimable differences are kept; see vignette(\"missing-cells\")."), "caution")
   }
   if (!is.null(km$empty_cells) && identical(v$weights, "equal")) {
     aff <- names(which(km$empty_cells$affected))
@@ -1238,7 +1255,12 @@ pm_covariatemeans_advice <- function(x, model, curve_df = NULL, health = TRUE) {
   if (is.data.frame(x$pairs)) rows$low_df <- pm_advice_low_df(x$pairs$df, curve_df)
   # (NA points of a completely separated level, no limit of one sign there, are explained by param_at_boundary)
   nna <- if (is.data.frame(x$means)) sum(is.na(x$means$estimate)) - sum(attr(x, "sep_na")) else 0
-  if (nna > 0) rows$na <- pm_advice("nonestimable_means", pm_nonestimable_text(nna, "point(s) of the curves"), "caution")
+  soap <- pm_soap_na_text(model, "'at', and cov_reduce for the other covariates")
+  # (a difference of two curves: its NA points are explained here only for a soap film; separation has its own)
+  if (!is.data.frame(x$means) && is.data.frame(x$pairs) && !is.null(soap)) nna <- sum(is.na(x$pairs$estimate))
+  if (nna == 0) soap <- NULL
+  if (nna > 0) rows$na <- pm_advice("nonestimable_means", if (!is.null(soap))
+    paste(nna, "point(s) of the curves are NA.", soap) else pm_nonestimable_text(nna, "point(s) of the curves"), "caution")
   sig <- x$significant
   if (!is.null(x$pairs) && !identical(s$band, "simultaneous") && is.data.frame(sig) && nrow(sig) > 0) {
     rows$band <- pm_advice("pointwise_regions", pm_pointwise_text("the lines differ", "line"), "note")

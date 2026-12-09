@@ -30,8 +30,8 @@ test_that("results match predictmeans 1.1.1 for everything 1.1.1 supported", {
   # other parts (estimates, SEs, ANOVA tables) are still compared.
   rewhitened <- c("perm_lmer", "perm_lmer_III")
   strip_perm <- function(x) {
-    # (since 2.0 the result also has the notes print() shows under its tables)
-    x <- x[setdiff(names(x), c("permlist", "notes"))]
+    # (since 2.0 the result also has the notes print() shows under its tables, and the permuted statistics 'dist')
+    x <- x[setdiff(names(x), c("permlist", "notes", "dist"))]
     lapply(x, function(tab) tab[, setdiff(colnames(tab), "Perm_p_value"), drop = FALSE])
   }
   # Since 2.0 contrastmeans() tables also have confidence limits; the 1.1.1
@@ -115,6 +115,8 @@ test_that("results match predictmeans 1.1.1 for everything 1.1.1 supported", {
       a$df <- NULL
     }
     if (nm %in% vc_cases) { a <- vc_core(a); b <- vc_core(b) }
+    # (since 2.0.1.9000 permlmer() keeps its permuted statistics for autoplot(): class pm_permlmer, attr perm_dist)
+    if (inherits(a, "pm_permlmer")) { class(a) <- setdiff(class(a), "pm_permlmer"); attr(a, "perm_dist") <- NULL }
     if (nm %in% type3) {
       a$ANOVA <- a$ANOVA[grepl(":", rownames(a$ANOVA)), , drop = FALSE]
       b$ANOVA <- b$ANOVA[grepl(":", rownames(b$ANOVA)), , drop = FALSE]

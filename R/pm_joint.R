@@ -36,7 +36,7 @@
 #'          df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
 #'          weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL,
-#'          advice = TRUE)
+#'          advice = TRUE, mean_type = NULL)
 #' @param model A fitted model, as for \code{\link{predictmeans}}; not a \code{\link{semireg}} fit (use
 #'   \code{anova()} of the fit).
 #' @param modelterm Name (in "quotes") of the model term whose means are compared, e.g. \code{"nitro:Variety"}.
@@ -50,6 +50,8 @@
 #' @param weights How the means average over other factors, as in \code{\link{predictmeans}}.
 #' @param vcov Optional covariance of the coefficients, as in \code{\link{predictmeans}}: the F statistic is then
 #'   the Wald F with this covariance, and the denominator df those of the model's own test.
+#' @param mean_type For an mgcv gam with several linear predictors: \code{"lp2"}, ... tests the means of that
+#'   predictor (as in \code{\link{predictmeans}}); \code{NULL} (the default) the first.
 #' @param advice Attach the advice on the fit and the tests (\code{\link{advice}()}); \code{FALSE} skips it (used
 #'   by \code{contrastmeans(joint = TRUE)}, whose own advice covers the fit).
 #' @section Bayesian fits:
@@ -86,12 +88,14 @@ NULL
 #' @export
 pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
                      df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-                     weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL, advice = TRUE) {
+                     weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL, advice = TRUE,
+                     mean_type = NULL) {
   if (inherits(model, "semireg")) {
     # (it took the fit as a plain model: the linear part of each smooth only, df Inf; review of 2026-12-08)
     stop("pm_joint() does not handle semireg() fits: use anova(fit) for the fixed terms and the smooths, or ",
          "predictmeans(fit, modelterm) for the pairs (smooths included).", call. = FALSE)
   }
+  model <- pm_lp_arg(model, mean_type, "pm_joint")       # "lp2", ...: a predictor of a gam (R/adapter.R)
   df_method <- match.arg(df_method)
   weights <- match.arg(weights)
   model <- pm_means_model(model)
@@ -166,6 +170,7 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
                                            "p.contour = (b + 1) / (S + 1), b draws at least as far from the posterior mean as 0; ",
                                            "smallest possible ", signif(1 / (nrow(pm_draws(model)) + 1), 2))
   if (!is.null(inf$vcov_label)) attr(out, "vcov") <- inf$vcov_label
+  if (!is.null(mean_type)) attr(out, "mean_type") <- mean_type
   class(out) <- c("pm_joint", "data.frame")
   if (isTRUE(advice)) out <- pm_add_advice(out, pm_joint_advice(model, out, bayes))
   out

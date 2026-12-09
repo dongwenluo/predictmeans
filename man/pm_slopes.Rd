@@ -9,7 +9,7 @@ pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none
             "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
           vcov_adjust = TRUE,
           weights = c("equal", "proportional", "outer", "cells", "flat"),
-          vcov = NULL, ...)
+          vcov = NULL, mean_type = NULL, ...)
 }
 \arguments{
 \item{model}{A fitted model, as for \code{\link{predictmeans}}. Not a \code{\link{semireg}} fit: the slope of
@@ -27,6 +27,9 @@ non-linearly); the default is its mean.}
 \item{adj}{Adjustment of the p-values of the pairwise comparisons of slopes, as in \code{\link{predictmeans}}.}
 
 \item{df_method, vcov_adjust, weights, vcov}{As in \code{\link{predictmeans}}.}
+
+\item{mean_type}{For an mgcv gam with several linear predictors: \code{"lp2"}, ... gives the slopes of that
+predictor (as in \code{\link{predictmeans}}); \code{NULL} (the default) the first.}
 
 \item{...}{Not used: \code{level} (before 2.0) stops with its 2.0 spelling.
 Bayesian fits (\code{brmsfit}, \code{stanreg}; see \code{\link{pm_draws}}): the slopes and their differences

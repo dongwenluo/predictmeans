@@ -215,6 +215,7 @@ NULL
 
 #' @export
 R2_model <- function(model, method = c("piepho", "nakagawa"), over_disp = FALSE) {
+  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields, rms (R/foreign.R)
   if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: Nakagawa per draw, R/bayes.R)
     if (!missing(method) && !identical(match.arg(method), "nakagawa")) {
       stop("A Bayesian fit has R2_model(method = \"nakagawa\"), computed for each posterior draw.", call. = FALSE)

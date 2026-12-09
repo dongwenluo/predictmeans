@@ -409,6 +409,7 @@ NULL
 #' @export
 df_term <- function(model, modelterm, covariate=NULL, ctrmatrix=NULL, ctrnames=NULL,
                     df_method=c("Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average"), ...) {
+  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields, rms (R/foreign.R)
   pm_defunct("df_term", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   pm_bayes_refuse(model, "df_term()")                    # (Bayesian fits: no df, R/bayes.R)
   pm_df_term(model, modelterm, covariate, ctrmatrix, ctrnames, type = match.arg(df_method))

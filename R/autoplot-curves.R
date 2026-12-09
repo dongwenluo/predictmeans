@@ -199,7 +199,7 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
   if (!is.null(title)) {
     plt <- plt + ggplot2::labs(title = paste0(pm_wrap_title(title, 11), "\n"))
   }
-  cap <- pm_advice_plot_caption(object, marks = FALSE)
+  cap <- pm_advice_plot_caption(object, marks = FALSE, gaps = TRUE)
   cap <- pm_clip_caption(cap, clipped)
   if (!is.null(cap)) plt <- plt + ggplot2::labs(caption = pm_wrap_title(cap, 11, rel = 1))
   plt
@@ -390,7 +390,7 @@ pm_curve_diff_plot <- function(x, scale, interval, title, sty) {
                                         plt$labels$title))
     }
   }
-  cap <- pm_clip_caption(pm_advice_plot_caption(x, marks = FALSE), clipped)
+  cap <- pm_clip_caption(pm_advice_plot_caption(x, marks = FALSE, gaps = TRUE), clipped)
   if (!is.null(cap)) plt <- plt + ggplot2::labs(caption = pm_wrap_title(cap, 11, rel = 1))
   plt
 }

@@ -1,5 +1,35 @@
 # predictmeans (development version)
 
+* Fits of scam (shape-constrained smooths), gss (smoothing-spline ANOVA), SpATS, fields and rms (`ols()`, `lrm()`,
+  `cph()`) stop with a message that names the class and what to use instead, in every function that takes a
+  model (also `CookD()`, `R2_model()`, `survmeans()`, `residvariogram()`) (for rms: the same formula in `lm()`,
+  `glm()` or `coxph()`; `rms::rcs()` and lspline's `lspline()`, `qlspline()`, `elspline()` keep their knots there
+  and give `predict()`'s values). scam fits took the route of `lm` before, with the wrong
+  coefficients; the others stopped late with a general message.
+
+* mgcv soap-film smooths (`s(x, z, bs = "so")`) are NA outside their boundary. The means at the covariates'
+  defaults (their means, often outside a horseshoe) were NA without a word; now the advice says why and what to
+  give. One point outside made every mean of the call NA; now only that point is NA. Curves with such gaps say so
+  in their caption; the difference of two curves (`contr =`) is NA there too (it stopped with an obscure error). Spline-on-the-sphere (`"sos"`) and Markov random field (`"mrf"`) smooths are checked against
+  `predict.gam()`.
+
+* `contrastmeans()`, `pm_slopes()` and `pm_joint()` take `mean_type = "lp2"`, `"lp3"`, ... for mgcv gam fits with
+  several linear predictors (gaulss, multinom, ...), as `predictmeans()` and `covariatemeans()` do: contrasts,
+  slopes and joint tests of that predictor, on its own scale. Before, they always used the first.
+
+* More results draw with `autoplot()` and `plot()`. `pm_slopes()`: the slopes with their limits, or with
+  `what = "pairs"` their differences (simultaneous limits when adjusted). `se_ranef()`: a caterpillar plot, one
+  panel per grouping factor and term, levels ordered by their estimate. `permmodels()`, `bootmodels()` and
+  `permlmer()`: the histogram of the permuted (or bootstrapped) statistic of each test (for GLMMs the statistic
+  permlmer() permutes, named in the panel), the observed value as a
+  dashed line and the p-value in the panel title (`which = "terms"`, `"coefficients"` or names). The raw scheme,
+  `bootmodels()` and `permlmer()` now keep their resampled statistics (`$dist`, `attr(, "perm_dist")`) for this.
+
+* A term that computes its basis from the rows it is given (a function wrapping `ns()` or centring `x - mean(x)`,
+  whose knots or centre are not kept with the fit) is now found also in balanced data sorted by replicate. There
+  the check passed and the means and curves were silently wrong (at x = 5: 1.735 instead of 1.369). Such fits now
+  stop with the message that says to write the basis in the formula.
+
 * Tables for a paper. `pm_publish()` turns a result of `predictmeans()`, `contrastmeans()`, `covariatemeans()`,
   `semipred()`, `varcomp()` or an anova table into a report table: means with their letters as superscripts (or in
   a column), SE and limits, two factors in a wide table with SE, SED and LSD rows under it, `atvar` levels as

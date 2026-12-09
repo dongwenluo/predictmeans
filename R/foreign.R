@@ -22,6 +22,34 @@ pm_adapter_generics <- c("pm_coef", "pm_vcov", "pm_basis", "pm_df", "pm_linkinv"
 ## emmeans' arguments for classes whose default basis is not the linear predictor of the mean
 pm_fb_emm_args <- list(betareg = list(mode = "link"))
 
+## Smoothing classes predictmeans does not handle (the maintainer's decision of 2026-12-09: a clear stop, no
+## adapter yet): what each is and what to use. scam inherits "lm" and would otherwise take the lm route with the
+## constrained (re-parameterised) coefficients; the others fail late with a generic message.
+pm_unsupported_smooths <- list(
+  scam = c("shape-constrained smooths (scam)",
+           "predict(fit, newdata, se.fit = TRUE) on your grid, or the smooth without its constraint in mgcv::gam()"),
+  ssanova = c("smoothing-spline ANOVA (gss)", "predict(fit, newdata, se.fit = TRUE), or the smooth in mgcv::gam()"),
+  ssanova0 = c("smoothing-spline ANOVA (gss)", "predict(fit, newdata, se.fit = TRUE), or the smooth in mgcv::gam()"),
+  gssanova = c("smoothing-spline ANOVA (gss)", "predict(fit, newdata, se.fit = TRUE), or the smooth in mgcv::gam()"),
+  gssanova0 = c("smoothing-spline ANOVA (gss)", "predict(fit, newdata, se.fit = TRUE), or the smooth in mgcv::gam()"),
+  SpATS = c("spatial P-spline fits (SpATS)",
+            "SpATS' own predict(fit, which = ...), or the field in semireg() (pspline2d) or mgcv::gam()"),
+  Krig = c("kriging and thin-plate spline fits (fields)", "fields' predict() and predictSE(), or s(x, z) in mgcv::gam()"),
+  spatialProcess = c("spatial process fits (fields)", "fields' predict() and predictSE(), or s(x, z) in mgcv::gam()"),
+  mKrig = c("kriging fits (fields)", "fields' predict() and predictSE(), or s(x, z) in mgcv::gam()"),
+  rms = c("an rms fit (ols, lrm, cph, ...)",
+          "the same formula in lm(), glm() or survival::coxph(): rcs() keeps its knots there"))
+
+pm_unsupported_stop <- function(model) {
+  hit <- intersect(class(model), names(pm_unsupported_smooths))
+  if (!length(hit)) return(invisible())
+  u <- pm_unsupported_smooths[[hit[1]]]
+  why <- if (identical(hit[1], "rms")) "its coefficients are named and coded by rms, not by the model frame" else
+    "its smooth has no linear basis with coefficients and covariance that predictmeans can use"
+  stop("Class '", class(model)[1], "' (", u[1], ") is not handled by predictmeans: ", why, ". Use ", u[2], ".",
+       call. = FALSE)
+}
+
 pm_foreign <- function(model, source = pm_fb_source(model)) {
   if (inherits(model, "pm_foreign") || source %in% c("native", "default")) return(model)
   fb <- if (source == "emmeans") pm_fb_emmeans(model) else pm_fb_marginaleffects(model)

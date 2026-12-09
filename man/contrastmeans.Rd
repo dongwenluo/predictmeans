@@ -9,7 +9,7 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
               weights=c("equal", "proportional", "outer", "cells", "flat"),
               df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment",
       "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-              joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL, ...)
+              joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL, mean_type=NULL, ...)
 }
 \arguments{
 \item{model}{A fitted model, as for \code{\link{predictmeans}}.}
@@ -84,6 +84,10 @@ scale of the comparisons (the link scale for GLMs: e.g. log ratios). The TOST p-
 one-sided p-values; below \code{1 - conf_level}, the difference lies within the margins (as emmeans'
 \code{test(..., side = "equivalence")}). Not adjusted for multiplicity; with a \code{permlist} it is t-based
 (normal-based in \code{contrastmeans}).}
+
+\item{mean_type}{For an mgcv gam with several linear predictors (\code{gaulss}, \code{multinom}, ...): \code{"lp2"},
+\code{"lp3"}, ... compares the means of that predictor, on its own scale (as in \code{\link{predictmeans}});
+\code{NULL} (the default) the first.}
 
 \item{...}{Not used: arguments removed in 2.0 (\code{Df}, \code{level}) stop with their 2.0 spelling.}
 }

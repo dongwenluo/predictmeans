@@ -41,6 +41,7 @@ NULL
 
 #' @export
 CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
+  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields, rms (R/foreign.R)
   pm_bayes_refuse(model, "CookD()")                  # (Bayesian fits: R/bayes.R)
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("CookD", match.call(), strict = TRUE, formals_of = formals(sys.function()))

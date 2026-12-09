@@ -700,8 +700,8 @@ pm_pairs_plot <- function(object, scale = "auto") {
 ## A forest plot: one row per estimate ('d': est, lo, hi, row (a factor, top to bottom in reverse level order),
 ## sig (a key of pm_shape_values: "TRUE" filled, "FALSE" open, "-Inf"/"+Inf" triangles), optional by (panels)),
 ## a dashed reference line at 'ref', a log axis when 'log'. Used by the pairs of predictmeans(), contrastmeans()
-## and varcomp().
-pm_forest <- function(d, ref = 0, log = FALSE, xlab = NULL, title = NULL, caption = NULL) {
+## and varcomp(). free_x: each panel its own x axis (random intercepts and slopes are in different units).
+pm_forest <- function(d, ref = 0, log = FALSE, xlab = NULL, title = NULL, caption = NULL, free_x = FALSE) {
   sty <- pm_style_defaults
   ggplot2::ggplot(d, ggplot2::aes(x = .data$est, y = .data$row)) +
     (if (!is.null(ref)) ggplot2::geom_vline(xintercept = ref, linetype = sty$ref_linetype, colour = sty$ref,
@@ -711,7 +711,7 @@ pm_forest <- function(d, ref = 0, log = FALSE, xlab = NULL, title = NULL, captio
     ggplot2::geom_point(ggplot2::aes(shape = .data$sig), colour = sty$line, size = 2.2) +
     ggplot2::scale_shape_manual(values = pm_shape_values, guide = "none") +
     (if (log) ggplot2::scale_x_log10()) +
-    (if (!is.null(d$by)) ggplot2::facet_wrap(~ by, scales = "free_y")) +
+    (if (!is.null(d$by)) ggplot2::facet_wrap(~ by, scales = if (free_x) "free" else "free_y")) +
     ggplot2::labs(x = xlab, y = NULL, title = title, caption = caption) +
     pm_theme()
 }

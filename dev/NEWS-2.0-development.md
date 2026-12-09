@@ -4888,3 +4888,80 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `pm_open_device()` (`R/publish-figure.R`) now checks that the device opened and falls back to the platform's own
   (quartz, `pdf()`, `postscript()`), else stops with a clear message.
 
+* Basis check (2026-12-09, block B0 of the autoplot/spline plan): `pm_basis_stable_check()` (`R/Kmatrix.R`)
+  compared only the first half of the rows; balanced data sorted by replicate have every x value in that half, so
+  a centring or quantile-knot wrapper passed and gave wrong means (`y ~ g + myc(x)`, x = rep(c(1:8, 20, 40), 20):
+  1.735 at x = 5, right 1.369 = `predict()` of `y ~ g + x`). Now also the half with the smallest values of each
+  numeric variable of the model (up to 10 variables); `test-spline-bases.R`.
+
+
+* autoplot() for more results (2026-12-09, block A): `autoplot.pm_slopes(what = c("slopes", "pairs"))` and
+  `autoplot.pm_ranef()` (caterpillar: panels group:term, levels sorted by estimate, `free_x` across terms, no row
+  labels above 60 levels) through `pm_forest()` (`R/autoplot-forest.R`). Permutation results (`R/autoplot-perm.R`):
+  one histogram per test of the resampled statistic (F or the table's statistic for terms, |t| for coefficients,
+  LRT for `permlmer()`), the observed value as the dashed reference line, the table's p in the panel title. Read
+  through `pm_perm_dist_of()`: Freedman-Lane `perm$stats`; the raw scheme and `bootmodels()` now keep `$dist`
+  (`pm_perm_dist()`; not in `perm$stats`, which `permstats()` reads for Freedman-Lane only); `permlmer()` (lmer and
+  GLMM) keeps `attr(, "perm_dist")` and class `c("pm_permlmer", "anova", ...)` (prints as before). Tests
+  (`test-autoplot-perm.R`): the observed lines are the table's statistics, the p in the titles the table's, and
+  (b + 1)/(B + 1) from the kept statistics gives the table's p. Also: `pm_open_device()` had been placed between
+  `pm_save()`'s roxygen tags and its body, so `devtools::document()` exported it instead of `pm_save()` (not yet
+  in a release or in the committed NAMESPACE); moved above the block.
+
+* `mean_type = "lp<k>"` in `contrastmeans()`, `pm_slopes()`, `pm_joint()` (2026-12-09, block B1): one helper
+  `pm_lp_arg()` (`R/adapter.R`, calls `pm_gam_set_lp()`); any other mean_type stops there. The tag reaches
+  `pm_basis.gam()` (other predictors' columns 0) and no back-transformation or ratio for k > 1 (`pm_linkinv.gam()`,
+  `pm_means_family()`). Settings (`pm_joint`: attribute) record it. The advice hint "mean_type = \"lp2\" ... gives
+  them" now shows for every front end ("overall" only for predictmeans/covariatemeans). Checks
+  (`test-gam-smooths.R`, gaulss): contrast and SE = lpmatrix rows of predictor 2 (1e-8), slopes = central
+  difference of `predict()[, 2]` (1e-5), joint F = Wald / 2 of predictor 2's f coefficients (1e-8).
+
+* mgcv smooth types (2026-12-09, block B2): "sos" and "mrf" equal `predict.gam()` (means and SEs; mrf averaged
+  over the districts with equal weights) - tests only. Soap film ("so"): mgcv's basis is NA outside the boundary.
+  (1) `Kmatrix()` marks rows with an NA basis not estimable (they were `estimable = TRUE` with NA means and no
+  advice). (2) `pm_average_by_groups()` builds each mean as R0 + sum over groups (A_g - R0) around one reference
+  row; that row (the first value of each variable, here v = -1) was outside the boundary and its NA reached every
+  mean: when the result has NA rows, `Kmatrix()` now averages on the full grid instead (each row its own).
+  (3) Advice `nonestimable_means` names the soap-film smooth and what to give (`pm_soap_na_text()`); covariatemeans
+  stops with that reason when no point can be predicted. (4) Curve plots caption the gaps
+  (`pm_advice_plot_caption(gaps = TRUE)`). Shape-constrained smooths: mgcv's `gam()` has none (scam: block B3).
+
+* Smoothing classes without an adapter (2026-12-09, block B3; maintainer: stop clearly, no adapters yet):
+  `pm_unsupported_stop()` with the table `pm_unsupported_smooths` (`R/foreign.R`): what the class is and what to
+  use. Called by `pm_means_model()` (every means front end and `Kmatrix()`) and at the entry of `permmodels()`,
+  `bootmodels()`, `varcomp()`, `residplot()` and `pm_check()`. Found by hand (scam 1.2, gss, SpATS, fields):
+  `scam` (class c("scam", "glm", "lm")) went down the lm route: `predictmeans()` stopped on missing columns,
+  but `permmodels()` and `varcomp()` returned results built from lm parts, and `pm_check()`/`residplot()` failed
+  on the qr component; `ssanova`, `SpATS` and `Krig` reached marginaleffects and stopped with "write pm_coef()
+  methods" after a warning. Tests: a real scam fit (scam now in Suggests); gss/SpATS/fields by class stand-ins
+  (not in Suggests: their real fits were checked by hand as above).
+
+* Spline bases of other packages in lm formulas (2026-12-09, blocks B4/B5): `rms::rcs()`, `lspline::lspline()`,
+  `qlspline()`, `elspline()` keep their knots in `predvars` (makepredictcall), so means, SEs and curves equal
+  `predict()` (1e-10), also with the data sorted by x (`test-spline-bases.R`). Their predvars call the function
+  without `pkg::`, so the formula's environment must have it (as for `predict()` itself). rms's own fits (`ols`,
+  `lrm`, `cph`: class "rms") name and code their coefficients themselves (`f=b`, `x'`) and stopped with "no column
+  in the design"; now `pm_unsupported_stop()` says to use the same formula in lm()/glm()/coxph(). rms and lspline
+  in Suggests (maintainer's decision of 2026-12-09).
+
+* Rule 1 review of ae8aec6..7e24969 (2026-12-09, high effort; no regression in B0's false stops, the Kmatrix
+  fallback, the permutation p-values of every scheme, lp2 or the unsupported classes' coverage of the means front
+  ends). 11 findings: (1) `CookD()` and `R2_model()` took the lm route for scam (R2 99.85%, Cook's D 6.7e6):
+  `pm_unsupported_stop()` now also at the entry of `CookD()`, `R2_model()`, `survmeans()` (4: rms `cph` gave a wrong
+  reason), `df_term()` and `residvariogram()`. (2) permlmer on GLMMs permutes the LRT of the working-scale LMMs (or
+  of nAGQ = 0 refits), not the table's Chisq: the panel names it (`pm_permlmer_class(stat =)`). (3)
+  `pm_bayesslopes` inherits `pm_slopes`: `autoplot.pm_slopes()` now draws it (credible intervals, filled where the
+  interval excludes 0; label columns without posterior.sd and pd). (5) clmm cluster randomisation keeps no
+  statistics: the message says so instead of "made before 2.0.1.9000". (6) `test-autoplot-perm.R` permmodels test
+  skipped on CRAN (0.93 s). (7) `covariatemeans(contr =)` on a soap film with points outside stopped in qr(): those
+  points are left out of the joint test and its rank and are NA in the table, with the soap advice
+  (`test-gam-smooths.R`: estimate and SE = lpmatrix difference, 1e-8). (8) Basis check cost (Kmatrix 0.063 -> 0.113 s
+  at n = 20,000 with 7 covariates): the ordered halves only for variables inside a call (`pm_vars_in_calls()`), and
+  2000 rows at most (0.087 s). (9) ziplss lp2: "the complementary log-log of the probability of presence" (mgcv's
+  ?ziplss; mgcv calls both links "identity"). (11) The caption counts the finite resamples (failed refits are NA
+  columns of Freedman-Lane statsets); sign-flip results are titled "Sign-flip distributions". (10) Answered, not
+  changed: in an additive soap model (`y ~ f + g + s(v, w, bs = "so")`) with the reference point outside, the pairs
+  of f are algebraically estimable (the soap columns cancel) but NA, as the means: the advice says why and what to
+  give, and a point inside gives both; computing differences from NA rows would need an exception in the one
+  estimability rule for a case the user fixes with `covariate = c(v =, w =)`. Full suite: one error,
+  `test-reference-v1.R` (the new `dist` element and the `pm_permlmer` class), fixed in the test.

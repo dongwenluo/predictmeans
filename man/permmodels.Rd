@@ -101,7 +101,9 @@ p-value, 1/(B + 1). Advice on the number of permutations is kept in \code{attr(,
 With \code{method = "freedman-lane"}, \code{permlist} is \code{NULL} and the result has a fourth component,
 \code{perm}: what is needed to test any comparison with the same permutations. Give the whole result to
 \code{\link{predictmeans}} or \code{\link{contrastmeans}} (argument \code{permlist}) for Freedman-Lane p-values of
-pairwise comparisons and contrasts. If refits fail, the number left out is in attribute \code{"failures"}.
+pairwise comparisons and contrasts. With \code{method = "raw"}, component \code{dist} keeps the permuted statistics of
+each test. \code{autoplot()} draws them (\code{\link{autoplot_perm}}). If refits fail, the number left out is in
+attribute \code{"failures"}.
 }
 \description{
 Permutation t tests of the coefficients of the fixed effects and permutation F (or chi-square) tests of the

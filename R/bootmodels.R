@@ -35,7 +35,8 @@
 #' @param ... Not used: \code{prt} (before 2.0) stops with its 2.0 spelling; \code{print()} of the result shows the tables.
 #' @return
 #' Invisibly, a list with \code{permlist} (the coefficients and covariance matrices of the refits),
-#' \code{COEFFICENTS} and \code{ANOVA} (the model's tables with a \code{Boot_p_value} column). Attribute
+#' \code{COEFFICENTS} and \code{ANOVA} (the model's tables with a \code{Boot_p_value} column), and \code{dist} (the
+#' bootstrapped statistics of each test, drawn by \code{autoplot()}, \code{\link{autoplot_perm}}). Attribute
 #' \code{"resampling"} is \code{"parametric bootstrap"}; advice (e.g. on too few samples) in \code{attr(, "advice")}
 #' (\code{\link{advice}}).
 #' @seealso \code{\link{permmodels}}, \code{\link{varcomp}} (\code{test_method = "bootstrap"}), \code{\link{advice}}
@@ -54,6 +55,7 @@ NULL
 
 #' @export
 bootmodels <- function(model, nsim = 999, type = c("I", "II", "III", "1", "2", "3"), seed = NULL, ncore = 1, ...) {
+  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
   pm_bayes_refuse(model, "bootmodels()")                  # (Bayesian fits: R/bayes.R)
   pm_defunct("bootmodels", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   type <- pm_anova_type(type[1])
@@ -110,7 +112,12 @@ bootmodels <- function(model, nsim = 999, type = c("I", "II", "III", "1", "2", "
   ap[rownames(aT) %in% c("(Intercept)", "Residuals")] <- NA     # the null model keeps the intercept
   ANOVA <- round(cbind(aT, Boot_p_value = ap), 4)
   attr(ANOVA, "heading") <- attr(aT, "heading")
-  out <- pm_permmodels_result(list(permlist = lapply(res, `[[`, 1), COEFFICENTS = COEF, ANOVA = ANOVA), NULL,
+  dist <- pm_perm_dist(c(aT[, scol], t_obs), rbind(matrix(s_sim, nrow = nrow(aT)), matrix(t_sim, nrow = length(t_obs))),
+                       c(ap, bp), c(rownames(aT), rownames(ctab)),
+                       c(rep(sub(" values?$", "", scol), nrow(aT)), rep("|t|", length(t_obs))),
+                       rep(c(FALSE, TRUE), c(nrow(aT), length(t_obs))), "bootstrap")
+  out <- pm_permmodels_result(list(permlist = lapply(res, `[[`, 1), COEFFICENTS = COEF, ANOVA = ANOVA, dist = dist),
+                              NULL,
                               paste0("Note: Boot_p_value is from ", sQuote(B),
                                      " parametric bootstrap samples under the global null model",
                                      pm_perm_failnote(failures), "."), nperm = B)

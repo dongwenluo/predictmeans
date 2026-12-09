@@ -322,8 +322,6 @@ pm_figure_text_pt <- function(p) {
   round(c(base, sz, lay), 1)
 }
 
-#' @rdname pm_publish_style
-#' @export
 ## Opens a graphics device with 'open' (a function, or NULL); TRUE when a new device is then the current one. A
 ## device that cannot start only warns (e.g. cairo on macOS without XQuartz): that is a failure here, not a plot
 ## drawn on whatever device was open before.
@@ -335,6 +333,8 @@ pm_open_device <- function(open) {
   length(new) > 0 && grDevices::dev.cur() %in% new
 }
 
+#' @rdname pm_publish_style
+#' @export
 pm_save <- function(plot, file, width = NULL, height = NULL, dpi = NULL, quiet = FALSE) {
   if (!inherits(plot, "ggplot")) stop("pm_save() takes a ggplot (use pm_figure() first).", call. = FALSE)
   st <- pm_publish_style()
