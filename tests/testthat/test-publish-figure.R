@@ -133,7 +133,12 @@ test_that("pm_figure() fits the figure: legend on top, upright letters wider tha
   m <- pf_fit()
   pa <- suppressMessages(predictmeans(m, "nitro:Variety", adj = "tukey"))
   f1 <- pm_figure(ggplot2::autoplot(pa, type = "bar", letters = TRUE), width = "single")
-  expect_identical(f1$theme$legend.position, "top")
+  expect_identical(f1$theme$legend.position, "top")                # (bar chart)
+  expect_identical(pm_figure(ggplot2::autoplot(pa), width = "double")$theme$legend.position, "right")
+  expect_identical(ggplot2::autoplot(pa)$theme$legend.position, "right")
+  expect_identical(ggplot2::autoplot(pa, type = "bar")$theme$legend.position, "top")
+  expect_identical(pm_figure(ggplot2::autoplot(pa) + ggplot2::theme(legend.position = "none"))$theme$legend.position,
+                   "none")                                          # (a legend left out stays out)
   il <- Filter(function(l) inherits(l$geom, "GeomText") && !is.null(l$data$.lab), f1$layers)[[1]]
   expect_equal(il$aes_params$angle, 90)                             # ("abcdef" is wider than a bar at 85 mm)
   pn <- suppressMessages(predictmeans(m, "nitro", adj = "tukey"))

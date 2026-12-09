@@ -5,7 +5,7 @@
 pm_publish_style_defaults <- list(base_size = c(single = 9, onehalf = 10, double = 11), family = "sans",
                                   min_pt = 7, line_pt = 0.5,
                                   single = 85, onehalf = 120, double = 175, max_height = 230,
-                                  dpi = 600, grid = "none", legend = "top")
+                                  dpi = 600, grid = "none", legend = "auto")
 
 #' Publication Style, Theme, Figure Size and Saving
 #'
@@ -22,7 +22,8 @@ pm_publish_style_defaults <- list(base_size = c(single = 9, onehalf = 10, double
 #'   \item \code{pm_figure()} applies the theme, sets the letters and other text in the plot to the same size,
 #'     takes the title, subtitle and caption out of the figure (a journal prints them in the figure legend; they
 #'     are kept with the figure, and \code{pm_save()} prints them) and stores the print size. It fits the plot
-#'     to that width: text at the style's size for the width, the legend on top in as many rows as needed,
+#'     to that width: text at the style's size for the width, the legend on top of bar charts (in as many rows
+#'     as needed) and on the right of other plots,
 #'     letters wider than their bar read upright, x labels wider than their place at 45 degrees (90 when the ticks
 #'     are close), room for the label of the LSD bar, and a message when the panel titles are cut.
 #'   \item \code{pm_save()} writes TIFF, PNG, PDF, EPS or SVG at the print size and resolution, and reports the
@@ -34,8 +35,9 @@ pm_publish_style_defaults <- list(base_size = c(single = 9, onehalf = 10, double
 #' @param base_size,family Text size (pt) and font family; the style's by default (its single-column size for
 #'   \code{theme_publish()}).
 #' @param grid \code{"none"}, \code{"y"} (light lines across) or \code{"xy"}.
-#' @param legend \code{"top"} (the default: the panels keep the figure's width; \code{pm_figure()} sets the keys
-#'   in as many rows as the width needs), \code{"bottom"}, \code{"right"} or \code{"none"}.
+#' @param legend \code{"auto"} (the default): on top for bar charts (\code{pm_figure()} sets the keys in as many
+#'   rows as the width needs), on the right for other plots; or \code{"top"}, \code{"bottom"}, \code{"right"},
+#'   \code{"none"}.
 #' @param p,plot A \code{ggplot} object.
 #' @param width \code{"single"}, \code{"onehalf"} or \code{"double"} (column widths of the style), or a width in mm.
 #' @param height Height in mm; by default 3/4 of the width (cut to the style's \code{max_height}).
@@ -98,7 +100,8 @@ theme_publish <- function(base_size = NULL, family = NULL, grid = NULL, legend =
   bs <- if (is.null(base_size)) pm_style_size(st) else base_size
   fam <- if (is.null(family)) st$family else family
   grid <- match.arg(if (is.null(grid)) st$grid else grid, c("none", "y", "xy"))
-  legend <- match.arg(if (is.null(legend)) st$legend else legend, c("right", "top", "bottom", "none"))
+  legend <- match.arg(if (is.null(legend)) st$legend else legend, c("auto", "right", "top", "bottom", "none"))
+  if (legend == "auto") legend <- "right"                       # (pm_figure() decides by the plot)
   lw <- pm_pt_lw(st$line_pt)
   one <- ggplot2::rel(1)
   th <- ggplot2::theme_classic(base_size = bs, base_family = fam) +
@@ -112,7 +115,8 @@ theme_publish <- function(base_size = NULL, family = NULL, grid = NULL, legend =
                    strip.text = ggplot2::element_text(size = one, hjust = 0),
                    legend.title = ggplot2::element_text(size = one), legend.text = ggplot2::element_text(size = one),
                    legend.key.size = grid::unit(4, "mm"), legend.background = ggplot2::element_blank(),
-                   legend.margin = ggplot2::margin(0, 0, 0, 0), legend.box.spacing = grid::unit(1.5, "mm"),
+                   legend.margin = ggplot2::margin(0, 0, 0, 0),
+                   legend.box.spacing = grid::unit(if (legend == "right") 3 else 1.5, "mm"),
                    plot.title = ggplot2::element_text(size = one, face = "plain", hjust = 0),
                    plot.subtitle = ggplot2::element_text(size = one), plot.caption = ggplot2::element_text(size = one),
                    plot.margin = ggplot2::margin(2, 3, 2, 2, "mm"), legend.position = legend)
@@ -175,8 +179,12 @@ pm_figure <- function(p, width = "single", height = NULL, grid = NULL, legend = 
   legend_text[] <- paste0(toupper(substr(legend_text, 1, 1)), substring(legend_text, 2))   # (each a sentence)
   sz <- pm_figure_size(p, width, height, st)
   bs <- pm_style_size(st, sz$w)
-  p <- p + theme_publish(base_size = bs, grid = grid, legend = legend)
   pos <- if (is.null(legend)) st$legend else legend
+  # (bar charts: the legend on top; other plots: on the right, maintainer 2026-12-09)
+  if (pos == "auto") pos <- if (any(vapply(p$layers, function(l) inherits(l$geom, c("GeomCol", "GeomBar")), TRUE)))
+    "top" else "right"
+  if (is.null(legend) && identical(p$theme$legend.position, "none")) pos <- "none"   # (a plot without a legend)
+  p <- p + theme_publish(base_size = bs, grid = grid, legend = pos)
   if (pos %in% c("top", "bottom")) p <- pm_figure_legend_rows(p, sz$w, bs)
   if (text == "legend") p <- p + ggplot2::labs(title = NULL, subtitle = NULL, caption = NULL)
   # text in the panels (letters, labels of LSD bars) at the size of the rest

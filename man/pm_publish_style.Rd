@@ -32,8 +32,9 @@ pm_save(plot, file, width = NULL, height = NULL, dpi = NULL, quiet = FALSE)
 
 \item{grid}{\code{"none"}, \code{"y"} (light lines across) or \code{"xy"}.}
 
-\item{legend}{\code{"top"} (the default: the panels keep the figure's width; \code{pm_figure()} sets the keys
-in as many rows as the width needs), \code{"bottom"}, \code{"right"} or \code{"none"}.}
+\item{legend}{\code{"auto"} (the default): on top for bar charts (\code{pm_figure()} sets the keys in as many
+rows as the width needs), on the right for other plots; or \code{"top"}, \code{"bottom"}, \code{"right"},
+\code{"none"}.}
 
 \item{p, plot}{A \code{ggplot} object.}
 
@@ -69,7 +70,8 @@ journal:
   \item \code{pm_figure()} applies the theme, sets the letters and other text in the plot to the same size,
     takes the title, subtitle and caption out of the figure (a journal prints them in the figure legend; they
     are kept with the figure, and \code{pm_save()} prints them) and stores the print size. It fits the plot
-    to that width: text at the style's size for the width, the legend on top in as many rows as needed,
+    to that width: text at the style's size for the width, the legend on top of bar charts (in as many rows
+    as needed) and on the right of other plots,
     letters wider than their bar read upright, x labels wider than their place at 45 degrees (90 when the ticks
     are close), room for the label of the LSD bar, and a message when the panel titles are cut.
   \item \code{pm_save()} writes TIFF, PNG, PDF, EPS or SVG at the print size and resolution, and reports the

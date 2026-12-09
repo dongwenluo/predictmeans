@@ -4860,3 +4860,8 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   the ticks are closer than a line across the slant), message only for cut panel titles. Checked on bars,
   contrast and varcomp forests, curves, p-value tiles and interval plots.
 
+* Legend placement (2026-12-09; maintainer: "keep legend on the right with proper space, bar chart legend on the
+  top is fine"): `pm_theme()` legend right with 4 mm spacing, top for bar charts (`open = TRUE`); style legend
+  `"auto"` in `pm_figure()` (top for plots with GeomCol/GeomBar, else right, 3 mm); a legend the plot leaves out
+  (`legend.position = "none"`, e.g. curves with one group per panel) stays out.
+

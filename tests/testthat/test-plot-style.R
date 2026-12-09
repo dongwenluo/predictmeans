@@ -27,7 +27,8 @@ test_that("pm_point_alpha() lowers transparency only for many points", {
 test_that("pm_theme() is theme_bw with the open variant for bars", {
   th <- pm_theme()
   expect_s3_class(th$panel.grid.minor, "element_blank")
-  expect_identical(th$legend.position, "top")
+  expect_identical(th$legend.position, "right")
+  expect_identical(pm_theme(open = TRUE)$legend.position, "top")      # (bar charts)
   expect_s3_class(pm_theme(open = TRUE)$panel.border, "element_blank")
   expect_s3_class(pm_theme(open = TRUE)$panel.grid.major, "element_blank")
 })
