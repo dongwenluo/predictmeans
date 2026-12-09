@@ -9,7 +9,7 @@ pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none
             "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
           vcov_adjust = TRUE,
           weights = c("equal", "proportional", "outer", "cells", "flat"),
-          vcov = NULL, ...)
+          vcov = NULL, mean_type = NULL, ...)
 }
 \arguments{
 \item{model}{A fitted model, as for \code{\link{predictmeans}}. Not a \code{\link{semireg}} fit: the slope of

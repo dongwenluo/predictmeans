@@ -36,7 +36,7 @@
 #'          df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
 #'          weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL,
-#'          advice = TRUE)
+#'          advice = TRUE, mean_type = NULL)
 #' @param model A fitted model, as for \code{\link{predictmeans}}; not a \code{\link{semireg}} fit (use
 #'   \code{anova()} of the fit).
 #' @param modelterm Name (in "quotes") of the model term whose means are compared, e.g. \code{"nitro:Variety"}.

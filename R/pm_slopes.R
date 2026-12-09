@@ -19,7 +19,7 @@
 #'             "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
 #'           vcov_adjust = TRUE,
 #'           weights = c("equal", "proportional", "outer", "cells", "flat"),
-#'           vcov = NULL, ...)
+#'           vcov = NULL, mean_type = NULL, ...)
 #' @param model A fitted model, as for \code{\link{predictmeans}}. Not a \code{\link{semireg}} fit: the slope of
 #'   a smooth changes along the covariate; \code{semipred(fit, modelterm, covariate, deriv = 1)} gives it with bands.
 #' @param covariate Name (in "quotes") of the numeric covariate.
