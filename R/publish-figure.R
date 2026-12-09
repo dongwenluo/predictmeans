@@ -2,7 +2,8 @@
 ## No statistics: these change how a ggplot looks and how it is written to a file.
 
 ## The general style: column widths of most journals (mm), the tallest figure, the smallest text, resolution.
-pm_publish_style_defaults <- list(base_size = 9, family = "sans", min_pt = 7, line_pt = 0.5,
+pm_publish_style_defaults <- list(base_size = c(single = 9, onehalf = 10, double = 11), family = "sans",
+                                  min_pt = 7, line_pt = 0.5,
                                   single = 85, onehalf = 120, double = 175, max_height = 230,
                                   dpi = 600, grid = "none", legend = "top")
 
@@ -12,7 +13,8 @@ pm_publish_style_defaults <- list(base_size = 9, family = "sans", min_pt = 7, li
 #' Figures from predictmeans (\code{autoplot()} of any result) or any other \pkg{ggplot2} plot, made ready for a
 #' journal:
 #' \itemize{
-#'   \item \code{pm_publish_style()} returns the style: text size and font, the smallest text allowed, column
+#'   \item \code{pm_publish_style()} returns the style: text size (by default 9, 10 and 11 pt for single, 1.5 and
+#'     double column figures; one number for all) and font, the smallest text allowed, column
 #'     widths, the tallest figure and the resolution. Change it for a session with
 #'     \code{options(predictmeans.publish = list(base_size = 8, dpi = 1000))} or for one call through its
 #'     arguments.
@@ -20,15 +22,17 @@ pm_publish_style_defaults <- list(base_size = 9, family = "sans", min_pt = 7, li
 #'   \item \code{pm_figure()} applies the theme, sets the letters and other text in the plot to the same size,
 #'     takes the title, subtitle and caption out of the figure (a journal prints them in the figure legend; they
 #'     are kept with the figure, and \code{pm_save()} prints them) and stores the print size. It fits the plot
-#'     to that width: the legend on top in as many rows as needed, letters wider than their bar read upright, room
-#'     for the label of the LSD bar, and a message when the labels of the panels are cut or overlap.
+#'     to that width: text at the style's size for the width, the legend on top in as many rows as needed,
+#'     letters wider than their bar read upright, x labels wider than their place at 45 degrees (90 when the ticks
+#'     are close), room for the label of the LSD bar, and a message when the panel titles are cut.
 #'   \item \code{pm_save()} writes TIFF, PNG, PDF, EPS or SVG at the print size and resolution, and reports the
 #'     size, resolution and smallest text.
 #' }
 #' @param ... For \code{pm_publish_style()}: settings that replace those of the style for this call
 #'   (\code{base_size}, \code{family}, \code{min_pt}, \code{line_pt}, \code{single}, \code{onehalf},
 #'   \code{double}, \code{max_height}, \code{dpi}, \code{grid}, \code{legend}). Not used otherwise.
-#' @param base_size,family Text size (pt) and font family; the style's by default.
+#' @param base_size,family Text size (pt) and font family; the style's by default (its single-column size for
+#'   \code{theme_publish()}).
 #' @param grid \code{"none"}, \code{"y"} (light lines across) or \code{"xy"}.
 #' @param legend \code{"top"} (the default: the panels keep the figure's width; \code{pm_figure()} sets the keys
 #'   in as many rows as the width needs), \code{"bottom"}, \code{"right"} or \code{"none"}.
@@ -64,8 +68,11 @@ pm_publish_style <- function(...) {
     stop("The style has ", paste(names(pm_publish_style_defaults), collapse = ", "), "; not ",
          paste(bad, collapse = ", "), ".", call. = FALSE)
   }
-  if (s$base_size < s$min_pt) {
-    warning("base_size ", s$base_size, " pt is below the smallest text of the style (", s$min_pt, " pt).",
+  if (!is.numeric(s$base_size) || !length(s$base_size) || anyNA(s$base_size)) {
+    stop("base_size: one size in pt, or one for each width (single, onehalf, double).", call. = FALSE)
+  }
+  if (any(s$base_size < s$min_pt)) {
+    warning("base_size ", min(s$base_size), " pt is below the smallest text of the style (", s$min_pt, " pt).",
             call. = FALSE)
   }
   s
@@ -75,11 +82,20 @@ pm_publish_style <- function(...) {
 ## allows for axes).
 pm_pt_lw <- function(pt) pt / ggplot2::.pt
 
+## The text size (pt) of a figure of width w mm: the style's one size, or its size for the narrowest column
+## width that holds w (single, onehalf, double; the double's for anything wider).
+pm_style_size <- function(st, w = st$single) {
+  bs <- st$base_size
+  if (length(bs) == 1L) return(unname(bs))
+  bs <- bs[c("single", "onehalf", "double")]
+  unname(if (w <= st$single) bs[1] else if (w <= st$onehalf) bs[2] else bs[3])
+}
+
 #' @rdname pm_publish_style
 #' @export
 theme_publish <- function(base_size = NULL, family = NULL, grid = NULL, legend = NULL) {
   st <- pm_publish_style()
-  bs <- if (is.null(base_size)) st$base_size else base_size
+  bs <- if (is.null(base_size)) pm_style_size(st) else base_size
   fam <- if (is.null(family)) st$family else family
   grid <- match.arg(if (is.null(grid)) st$grid else grid, c("none", "y", "xy"))
   legend <- match.arg(if (is.null(legend)) st$legend else legend, c("right", "top", "bottom", "none"))
@@ -92,7 +108,7 @@ theme_publish <- function(base_size = NULL, family = NULL, grid = NULL, legend =
                    axis.line = ggplot2::element_line(colour = "black", linewidth = lw),
                    axis.ticks = ggplot2::element_line(colour = "black", linewidth = lw),
                    axis.ticks.length = grid::unit(1.2, "mm"),
-                   strip.background = ggplot2::element_blank(),
+                   strip.background = ggplot2::element_blank(), panel.spacing = grid::unit(4, "mm"),
                    strip.text = ggplot2::element_text(size = one, hjust = 0),
                    legend.title = ggplot2::element_text(size = one), legend.text = ggplot2::element_text(size = one),
                    legend.key.size = grid::unit(4, "mm"), legend.background = ggplot2::element_blank(),
@@ -157,29 +173,31 @@ pm_figure <- function(p, width = "single", height = NULL, grid = NULL, legend = 
   legend_text <- c(title = lab("title"), subtitle = lab("subtitle"), caption = lab("caption"))
   legend_text <- gsub("\\s*\n\\s*", " ", legend_text)
   legend_text[] <- paste0(toupper(substr(legend_text, 1, 1)), substring(legend_text, 2))   # (each a sentence)
-  p <- p + theme_publish(grid = grid, legend = legend)
+  sz <- pm_figure_size(p, width, height, st)
+  bs <- pm_style_size(st, sz$w)
+  p <- p + theme_publish(base_size = bs, grid = grid, legend = legend)
   pos <- if (is.null(legend)) st$legend else legend
-  if (pos %in% c("top", "bottom")) p <- pm_figure_legend_rows(p, pm_figure_size(p, width, height, st)$w, st$base_size)
+  if (pos %in% c("top", "bottom")) p <- pm_figure_legend_rows(p, sz$w, bs)
   if (text == "legend") p <- p + ggplot2::labs(title = NULL, subtitle = NULL, caption = NULL)
   # text in the panels (letters, labels of LSD bars) at the size of the rest
   for (i in seq_along(p$layers)) {
     if (inherits(p$layers[[i]]$geom, c("GeomText", "GeomLabel"))) {
       l <- p$layers[[i]]                                              # a copy: the plot passed in stays as it was
       p$layers[[i]] <- structure(list2env(as.list(l, all.names = TRUE), parent = parent.env(l)), class = class(l))
-      p$layers[[i]]$aes_params$size <- st$base_size / ggplot2::.pt
+      p$layers[[i]]$aes_params$size <- bs / ggplot2::.pt
       p$layers[[i]]$aes_params$family <- st$family
     }
   }
-  sz <- pm_figure_size(p, width, height, st)
-  p <- pm_figure_upright_letters(p, sz$w, sz$h, st$base_size)
-  p <- pm_figure_fit_check(p, sz$w, st$base_size)
+  p <- pm_figure_upright_letters(p, sz$w, sz$h, bs)
+  p <- pm_figure_fit_check(p, sz$w, bs)
   attr(p, "pm_figure") <- list(width = width, height = height, legend = legend_text)
   p
 }
 
 ## The fit of a figure at its print width (estimates at the figure's text size, about 0.55 em a character): room
 ## at the left for the label above the LSD/SED bar (the x scale's left expansion widened when needed), and a
-## message when the strip labels or the x labels of the panels are wider than their place.
+## the x labels at 45 degrees (90 when the ticks are too close) when wider than their category, and a message when the panel titles are wider than the
+## panels.
 pm_figure_fit_check <- function(p, width_mm, size_pt) {
   b <- ggplot2::ggplot_build(p)
   pp <- b$layout$panel_params[[1]]
@@ -209,14 +227,20 @@ pm_figure_fit_check <- function(p, width_mm, size_pt) {
       }
     }
   }
+  # x labels wider than their category: at 45 degrees, ending at their tick; upright (90 degrees) only when the
+  # ticks are closer than a line of text across the slant
   xl <- as.character(pp$x$get_labels())
-  strips <- unlist(lapply(b$layout$layout[setdiff(names(b$layout$layout), c("PANEL", "ROW", "COL", "SCALE_X",
-                                                                                 "SCALE_Y"))], as.character))
-  panel_mm <- (width_mm - 16) / ncol
-  if (any(nchar(xl) * em > 0.95 * mm_unit) ||
-      (length(strips) && max(nchar(strips) + 2 + max(nchar(names(b$layout$layout)))) * em > panel_mm)) {
-    message("At ", width_mm, " mm the labels of the ", ncol, " panel column", if (ncol > 1) "s",
-            " overlap or are cut: use a wider figure (width = \"onehalf\" or \"double\") or fewer panels.")
+  if (any(nchar(xl) * em > 0.95 * mm_unit)) {
+    line_mm <- size_pt * 0.3528 * 1.2
+    p <- p + ggplot2::theme(axis.text.x = if (mm_unit * sin(pi / 4) >= line_mm)
+      ggplot2::element_text(angle = 45, hjust = 1, vjust = 1) else
+        ggplot2::element_text(angle = 90, hjust = 1, vjust = 0.5))
+  }
+  facets <- setdiff(names(b$layout$layout), c("PANEL", "ROW", "COL", "SCALE_X", "SCALE_Y"))
+  strips <- unlist(lapply(b$layout$layout[facets], as.character))
+  if (length(strips) && max(nchar(strips) + 2 + max(nchar(facets))) * em > (width_mm - 16) / ncol) {
+    message("At ", width_mm, " mm the panel titles of the ", ncol, " panel columns are cut: use a wider figure ",
+            "(width = \"onehalf\" or \"double\") or fewer panels.")
   }
   p
 }

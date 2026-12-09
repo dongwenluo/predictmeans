@@ -34,8 +34,9 @@
   bars, and one caption sentence that says what the letters and the bar are. The LSD (or SED) bar is said in the
   caption, not the title, and stands clear of the bars. `autoplot()` now draws `contrastmeans()` contrasts and
   `varcomp()` components as forest plots. `pm_figure()` gives any ggplot one text size, black axes and no grid,
-  moves its title and caption to the figure legend text, fits the plot to its print size (legend on top, letters
-  upright when wider than their bar, a message when panel labels are cut), and stores that size (single, 1.5 or
+  moves its title and caption to the figure legend text, fits the plot to its print size (text 9, 10 or 11 pt for a
+  single, 1.5 or double column; legend on top; letters upright and x labels at 45 degrees when wider than their
+  place; a message when panel titles are cut), and stores that size (single, 1.5 or
   double column);
   `pm_save()` writes TIFF, PNG, PDF, EPS or SVG at that size and resolution. The sizes live in
   `pm_publish_style()` (change them with `options(predictmeans.publish = list(...))`). `varcomp()` results are now

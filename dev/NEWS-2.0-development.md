@@ -4853,3 +4853,10 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   title stays one line. Estimates at 0.55 em a character, 16 mm of axes. Tests: `test-publish-figure.R`,
   `test-autoplot.R`.
 
+* Figure text by width and other plots (2026-12-09; maintainer: "can adjust font bigger", "consider for other plot
+  too", "consider 45 degree for x axis label"): style `base_size = c(single = 9, onehalf = 10, double = 11)`
+  (`pm_style_size()`; one number for all widths still works); `theme_publish()` `panel.spacing` 4 mm (curves'
+  0.6 | 0.0 touched); `pm_figure_fit_check()` turns x labels wider than their category to 45 degrees (90 when
+  the ticks are closer than a line across the slant), message only for cut panel titles. Checked on bars,
+  contrast and varcomp forests, curves, p-value tiles and interval plots.
+

@@ -103,7 +103,7 @@ test_that("pm_figure() moves the titles to the legend text and sets one text siz
   expect_match(attr(f, "pm_figure")$legend[["title"]], "Means of yield")
   expect_match(attr(f, "pm_figure")$legend[["caption"]], "sharing a letter")
   txt <- Filter(function(l) inherits(l$geom, "GeomText"), f$layers)
-  expect_true(all(vapply(txt, function(l) l$aes_params$size * ggplot2::.pt, 0) == 9))
+  expect_equal(unname(vapply(txt, function(l) l$aes_params$size * ggplot2::.pt, 0)), rep(11, length(txt)))
   expect_identical(pm_figure(ggplot2::autoplot(pm), text = "keep")$labels$title, ggplot2::autoplot(pm)$labels$title)
   png_file <- tempfile(fileext = ".png")
   msg <- testthat::capture_messages(pm_save(f, png_file, dpi = 100))
@@ -147,6 +147,18 @@ test_that("pm_figure() fits the figure: legend on top, upright letters wider tha
   ex <- ggplot2::ggplot_build(f3)$plot$scales$get_scales("x")$expand
   xb <- Filter(function(l) inherits(l$geom, "GeomText") && !is.null(l$data$xb), f3$layers)[[1]]$data$xb
   expect_gt(ex[2], 1 - xb)
-  expect_no_message(pm_figure(ggplot2::autoplot(pv, type = "bar", letters = TRUE), width = "double"))
+  expect_no_message(f4 <- pm_figure(ggplot2::autoplot(pv, type = "bar", letters = TRUE), width = "double"))
+  # text by width: 9, 10, 11 pt (single, 1.5, double column); one size set by the user for all
+  expect_equal(f3$theme$text$size, 9)
+  expect_equal(f4$theme$text$size, 11)
+  expect_equal(suppressMessages(pm_figure(ggplot2::autoplot(pv, type = "bar"), width = "onehalf"))$theme$text$size, 10)
+  op <- options(predictmeans.publish = list(base_size = 8))
+  on.exit(options(op))
+  expect_equal(pm_figure(ggplot2::autoplot(pv, type = "bar"), width = "double")$theme$text$size, 8)
+  options(op)
+  # x labels wider than their place: at 45 degrees
+  fp <- pm_figure(ggplot2::autoplot(pa, type = "pvalue"), width = "double")
+  expect_equal(fp$theme$axis.text.x$angle, 45)
+  expect_null(pm_figure(ggplot2::autoplot(pn, type = "bar"), width = "double")$theme$axis.text.x$angle)
 })
 

@@ -27,7 +27,8 @@ pm_save(plot, file, width = NULL, height = NULL, dpi = NULL, quiet = FALSE)
 (\code{base_size}, \code{family}, \code{min_pt}, \code{line_pt}, \code{single}, \code{onehalf},
 \code{double}, \code{max_height}, \code{dpi}, \code{grid}, \code{legend}). Not used otherwise.}
 
-\item{base_size, family}{Text size (pt) and font family; the style's by default.}
+\item{base_size, family}{Text size (pt) and font family; the style's by default (its single-column size for
+\code{theme_publish()}).}
 
 \item{grid}{\code{"none"}, \code{"y"} (light lines across) or \code{"xy"}.}
 
@@ -59,7 +60,8 @@ in as many rows as the width needs), \code{"bottom"}, \code{"right"} or \code{"n
 Figures from predictmeans (\code{autoplot()} of any result) or any other \pkg{ggplot2} plot, made ready for a
 journal:
 \itemize{
-  \item \code{pm_publish_style()} returns the style: text size and font, the smallest text allowed, column
+  \item \code{pm_publish_style()} returns the style: text size (by default 9, 10 and 11 pt for single, 1.5 and
+    double column figures; one number for all) and font, the smallest text allowed, column
     widths, the tallest figure and the resolution. Change it for a session with
     \code{options(predictmeans.publish = list(base_size = 8, dpi = 1000))} or for one call through its
     arguments.
@@ -67,8 +69,9 @@ journal:
   \item \code{pm_figure()} applies the theme, sets the letters and other text in the plot to the same size,
     takes the title, subtitle and caption out of the figure (a journal prints them in the figure legend; they
     are kept with the figure, and \code{pm_save()} prints them) and stores the print size. It fits the plot
-    to that width: the legend on top in as many rows as needed, letters wider than their bar read upright, room
-    for the label of the LSD bar, and a message when the labels of the panels are cut or overlap.
+    to that width: text at the style's size for the width, the legend on top in as many rows as needed,
+    letters wider than their bar read upright, x labels wider than their place at 45 degrees (90 when the ticks
+    are close), room for the label of the LSD bar, and a message when the panel titles are cut.
   \item \code{pm_save()} writes TIFF, PNG, PDF, EPS or SVG at the print size and resolution, and reports the
     size, resolution and smallest text.
 }
