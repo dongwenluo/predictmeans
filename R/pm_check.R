@@ -103,6 +103,7 @@ pm_id_count <- function(id) if (isTRUE(id)) 3L else if (isFALSE(id) || is.null(i
 
 #' @export
 pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL) {
+  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
   if (inherits(model, pm_bayes_classes)) {
     pm_bayes_cat_refuse(model, "pm_check()")
     return(pm_bayes_check(pm_bayes_wrap(model), plot))   # (R/bayes.R)

@@ -174,6 +174,7 @@ NULL
 varcomp <- function(model, ci = TRUE, conf_level = 0.95, ci_method = c("Satterthwaite", "Wald", "profile"),
                     information = c("observed", "average", "expected"), test = FALSE,
                     test_method = c("auto", "mixture", "bootstrap"), nsim = 10000, nboot = 999, ncore = 1, ...) {
+  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
   if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: the draws, R/bayes.R)
     if (isTRUE(test)) stop("Tests of variance components do not apply to a Bayesian fit; its posterior is summarised.",
                            call. = FALSE)

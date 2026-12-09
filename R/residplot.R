@@ -91,6 +91,7 @@ NULL
 #' @export
 residplot <- function(model, group = "none", re_level = 1, slope = FALSE, id = 3, interactive = FALSE, plot = TRUE,
                       dense = c("auto", "points", "bins"), ...) {
+  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
   if (inherits(model, pm_bayes_classes)) {
     pm_bayes_cat_refuse(model, "residplot()")
     return(pm_bayes_trace(pm_bayes_wrap(model), plot))   # (R/bayes.R)

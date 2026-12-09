@@ -309,6 +309,7 @@ pm_fit <- function(model) if (inherits(model, "semireg")) model$semer else model
 ## R/aovlist.R); a class predictmeans has no adapter for through emmeans or
 ## marginaleffects (R/foreign.R); any other model as it is.
 pm_means_model <- function(model) {
+  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
   if (inherits(model, "aovlist")) return(pm_aov_carrier(model))
   if (inherits(model, pm_bayes_classes)) return(pm_bayes_wrap(model))          # (R/bayes.R)
   pm_foreign(model)

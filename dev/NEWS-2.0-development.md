@@ -4925,3 +4925,13 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   (3) Advice `nonestimable_means` names the soap-film smooth and what to give (`pm_soap_na_text()`); covariatemeans
   stops with that reason when no point can be predicted. (4) Curve plots caption the gaps
   (`pm_advice_plot_caption(gaps = TRUE)`). Shape-constrained smooths: mgcv's `gam()` has none (scam: block B3).
+
+* Smoothing classes without an adapter (2026-12-09, block B3; maintainer: stop clearly, no adapters yet):
+  `pm_unsupported_stop()` with the table `pm_unsupported_smooths` (`R/foreign.R`): what the class is and what to
+  use. Called by `pm_means_model()` (every means front end and `Kmatrix()`) and at the entry of `permmodels()`,
+  `bootmodels()`, `varcomp()`, `residplot()` and `pm_check()`. Found by hand (scam 1.2, gss, SpATS, fields):
+  `scam` (class c("scam", "glm", "lm")) went down the lm route: `predictmeans()` stopped on missing columns,
+  but `permmodels()` and `varcomp()` returned results built from lm parts, and `pm_check()`/`residplot()` failed
+  on the qr component; `ssanova`, `SpATS` and `Krig` reached marginaleffects and stopped with "write pm_coef()
+  methods" after a warning. Tests: a real scam fit (scam now in Suggests); gss/SpATS/fields by class stand-ins
+  (not in Suggests: their real fits were checked by hand as above).

@@ -1,5 +1,9 @@
 # predictmeans (development version)
 
+* Fits of scam (shape-constrained smooths), gss (smoothing-spline ANOVA), SpATS and fields stop with a message
+  that names the class and what to use instead. scam fits took the route of `lm` before, with the wrong
+  coefficients; the others stopped late with a general message.
+
 * mgcv soap-film smooths (`s(x, z, bs = "so")`) are NA outside their boundary. The means at the covariates'
   defaults (their means, often outside a horseshoe) were NA without a word; now the advice says why and what to
   give. One point outside made every mean of the call NA; now only that point is NA. Curves with such gaps say so
