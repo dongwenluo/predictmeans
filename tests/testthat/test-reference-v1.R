@@ -4,6 +4,9 @@ test_that("results match predictmeans 1.1.1 for everything 1.1.1 supported", {
   ref <- readRDS(test_path("_data", "reference-v1.1.1.rds"))
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off(), add = TRUE)
+  # (1.1.1's letters are uppercase; lowercase is the default since 2.0.1)
+  op <- options(predictmeans.letters = "upper")
+  on.exit(options(op), add = TRUE)
   new <- reference_cases()
   expect_setequal(names(new), names(ref))
   # Cases where 1.1.1 itself stopped with an error have nothing to reproduce;
