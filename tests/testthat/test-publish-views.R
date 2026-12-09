@@ -88,7 +88,7 @@ test_that("the Word view (flextable) has the table's text, superscript letters, 
   fn <- flextable::as_flextable(tb$nested)                             # long labels: merged, not rotated
   expect_identical(fn$body$dataset[[1]][1:4], rep("Golden Rain", 4))
   fc <- flextable::as_flextable(tb$one, letters = "column", ci = "joined")
-  expect_identical(fc$body$dataset$let, c("A", "B", "C", "C"))
+  expect_identical(fc$body$dataset$let.est, c("A", "B", "C", "C"))
   docx <- tempfile(fileext = ".docx")
   flextable::save_as_docx(ft, fn, path = docx)
   expect_gt(file.size(docx), 0)

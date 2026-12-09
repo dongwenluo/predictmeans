@@ -108,7 +108,7 @@ test_that("the text view rounds as asked and draws letters as superscripts or a 
   expect_identical(unname(g$text[, "se"]), formatC(round(p1$means$std.error, 3), format = "f", digits = 3))
   expect_identical(unname(g$sup[, "est"]), gsub(" ", "", p1$means$group))
   gc <- pm_publish_grid(t1, letters = "column", ci = "joined")
-  expect_identical(gc$cols$key, c("est", "let", "se", "lo"))
+  expect_identical(gc$cols$key, c("est", "let.est", "se", "lo"))
   expect_match(gc$text[1, "lo"], "^\\(.*, .*\\)$")
   expect_error(pm_publish(p1, digits = c(colour = 1)), "no role colour")
   expect_identical(pm_publish_num(c(0.0004, 0.0123, NA, -Inf), 3, p = TRUE), c("<0.001", "0.012", "\u2013", "-Inf"))

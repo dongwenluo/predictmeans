@@ -67,6 +67,7 @@ pm_publish_grid <- function(x, letters = c("superscript", "column"), ci = c("col
   cl <- x$cells
   role <- ifelse(is.na(cl$role), cols$role[match(cl$col, cols$key)], cl$role)
   d <- x$digits[ifelse(role %in% names(x$digits), role, "estimate")]
+  if (!is.null(cl$digits)) d <- ifelse(is.na(cl$digits), d, cl$digits)  # a merged or stacked table: its own
   isp <- role %in% c("p.value", "p.adj")
   whole <- role == "df" & !is.na(cl$value) & is.finite(cl$value)
   if (any(whole) && all(cl$value[whole] == round(cl$value[whole]))) d[whole] <- 0  # whole df without decimals
@@ -76,11 +77,13 @@ pm_publish_grid <- function(x, letters = c("superscript", "column"), ci = c("col
   sup[idx] <- ifelse(is.na(cl$letters), "", cl$letters)
   # letters in a column of their own, after the column that has them
   if (letters == "column" && any(sup != "")) {
-    j <- which(colSums(sup != "") > 0)[1]
-    let <- sup[, j]
-    txt <- cbind(txt[, seq_len(j), drop = FALSE], let = let, txt[, -seq_len(j), drop = FALSE])
-    cols <- rbind(cols[seq_len(j), ], pm_publish_cols("let", "", "letters", cols$scale[j], cols$span[j]),
-                  cols[-seq_len(j), ])
+    for (j in rev(which(colSums(sup != "") > 0))) {                  # (from the right: j stays valid)
+      key <- paste0("let.", cols$key[j])
+      lt <- matrix(sup[, j], nr, 1, dimnames = list(NULL, key))
+      txt <- cbind(txt[, seq_len(j), drop = FALSE], lt, txt[, -seq_len(j), drop = FALSE])
+      cols <- rbind(cols[seq_len(j), ], pm_publish_cols(key, "", "letters", cols$scale[j], cols$span[j]),
+                    cols[-seq_len(j), ])
+    }
     sup <- matrix("", nr, ncol(txt))
   }
   # limits joined: each conf.low followed by its conf.high becomes "(lower, upper)"
@@ -100,7 +103,7 @@ pm_publish_grid <- function(x, letters = c("superscript", "column"), ci = c("col
     }
   }
   rh <- as.matrix(x$rows[x$head])
-  list(head = x$head, rowlab = rh, block = x$rows$block, kind = x$rows$kind, cols = cols, text = txt, sup = sup,
+  list(head = ifelse(x$head == ".table", "", x$head), rowlab = rh, block = x$rows$block, kind = x$rows$kind, cols = cols, text = txt, sup = sup,
        notes = c(pm_publish_note_text(x, decimal_mark), x$styling$notes), caption = x$caption,
        nested = any(nzchar(x$rows$block)))
 }
