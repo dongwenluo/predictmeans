@@ -98,7 +98,7 @@ Work on one of the two dev branches, never both at the same time. The **active b
   lspline in Suggests. Rule 1 review of ae8aec6..7e24969: 11 findings, fixed in `36bfb5d` (one answered). Full
   suite 0 failures after the reference test fix; snapshot of the 52 calls unchanged by these blocks; `check_pkgdown()`
   clean; R CMD check 0 errors, 0 notes, 2 doc WARNINGs (`mean_type` missing from hand-written usage), fixed after.
-- Next: the maintainer's further information for the advice (announced 2026-12-07). `local-dev` brought up to `main` (`bc1c862`).
+- Next: advice work done: the maintainer's cases of 2026-12-07 (covariate ranges, fit health, the boundary rule, separation) are in PRs #79 and #80; new advice only when the maintainer sends new cases. `local-dev` brought up to `main` (`bc1c862`).
 
 
 ## State at the move to the cloud (2026-12-07)
