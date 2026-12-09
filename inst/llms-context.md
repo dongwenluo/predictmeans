@@ -25,13 +25,13 @@ pm <- predictmeans(model, modelterm, adj = NULL, atvar = NULL, conf_level = 0.95
   `"BY"`, `"fdr"`, `"sidak"`, `"scheffe"`, `"mvt"` (exact single-step, = SAS
   `ADJUST=SIMULATE`; needs mvtnorm). Any letter case. `adj`, `atvar`, `permlist` or `letter_ci` ask for
   comparisons (unadjusted unless `adj` is given). `pairwise` is deprecated (`TRUE` = `adj = "none"`).
-  One LSD is printed only when all LSDs are equal (`attr(pm$LSD, "equal")`); otherwise the range and advice `lsd_varies`.
+  `pm$LSD` is over the pairs, each with its own df and family (`pairs$lsd`); one LSD is printed only when all LSDs are equal (`attr(pm$LSD, "equal")`); otherwise the range and advice `lsd_varies`.
 - `conf_level`: confidence level, default 0.95; tests, LSDs and letters are at the significance
   level `level = 1 - conf_level` (stored as `settings$level`). `df_method` takes a method name or
   one number (a fixed df). 1.1.1 arguments (`level`, `Df`, `which.plots`, `prtnum`, `ndecimal`,
   `transOff`, `count`, plot settings as arguments) stop with their 2.0 spelling.
 - No `plot` or `plot_args` (removed; `plot = FALSE` is accepted): `autoplot(pm)` / `plot(pm)` draw from the
-  result (`type = "means"` with one average LSD bar, `"bar"`, `"ci"`, `"pvalue"`; `data = TRUE` adds the observations).
+  result (`type = "means"` with one average LSD bar, `"bar"` (letters = TRUE: bar charts only, one LSD bar), `"ci"`, `"pvalue"`; `data = TRUE` adds the observations).
   Nothing is printed or drawn during the call.
 - `generics::glance(pm)`: one row describing the result (term, numbers of means and pairs, df
   method, adjustment, SED range, mean LSD).
@@ -66,7 +66,7 @@ pm <- predictmeans(model, modelterm, adj = NULL, atvar = NULL, conf_level = 0.95
 | `over` | only when some mean averages over empty cells: the cells it averages (e.g. `"N 0, 0.2, 0.4"`); NA for the others |
 | `comparison.low`, `comparison.high` | comparison intervals (when the pairs are tabulated): two means differ at `level` when these do not overlap; NA for a mean over empty cells whose pairs are not the differences of the shown means (`settings$comparison$left_out`; `letter_ci` then takes the letters from the p-values) |
 | `response`, `response.std.error`, `response.conf.low`, `response.conf.high` | only when the means are back-transformed (non-identity link or `trans`); SE by the delta method |
-| `group` | letters (only with pairwise comparisons); means sharing a letter do not differ |
+| `group` | letters, lowercase (only with pairwise comparisons; `options(predictmeans.letters = "upper")` for A, B, C); means sharing a letter do not differ |
 | `n` | number of observations in the cell |
 | `estimable` | FALSE when the mean cannot be estimated (then `estimate` is NA) |
 
@@ -104,6 +104,9 @@ the lmer/glmer fit is singular; NA for other classes), `nperm`, `covariates`, `c
 Also: `as.data.frame(pm)` / `as.data.frame(pm, what = "pairs")`, `generics::tidy(pm)`,
 `summary(pm)`, `ggplot2::autoplot(pm, type = c("means", "bar", "ci", "pvalue"), interval = c("lsd", "sed", "ci", "comparison", "none"), data = FALSE, x, group, panel)` (one average LSD bar per panel; atvar levels are panels), `plot(pm)`,
 `coef(pm)` and `vcov(pm)` (means and their covariance, named `"a:b"`).
+Report tables: `pm_publish(pm)` (also contrastmeans, curves at `at` points, varcomp, anova; letters superscript,
+notes under the table) printed, `format(tb, "latex" | "markdown")`, `flextable::as_flextable(tb)`;
+`pm_inline(tb, "level", "{estimate} ({conf.low}, {conf.high})")` for numbers in the text.
 
 The 1.x slots (`"Predicted Means"`, `"Standard Error of Means"`, `"LSD"`, `mean_table`,
 `"Pairwise p-value"`, ...) are still there, with names that vary with the options;

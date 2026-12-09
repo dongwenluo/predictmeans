@@ -835,15 +835,19 @@ pm_means_advice <- function(v, parts) {
   lsd <- v$LSD
   pr <- parts$pairs
   if (isTRUE(v$compare) && isFALSE(attr(lsd, "equal")) && is.data.frame(pr) && !is.null(pr$lsd)) {
-    own <- if (!is.null(pr$adj.conf.high)) (pr$adj.conf.high - pr$adj.conf.low)/2 else pr$lsd
+    own <- pm_pairs_lsd(pr)
+    # (a step-wise adj has no LSD of its own: the pairs' LSDs are then unadjusted, and said so)
+    test <- if (!isTRUE(attr(own, "adjusted")) && !is.null(v$adj) && !identical(v$adj, "none"))
+      "their own unadjusted LSD" else "their own test"
+    own <- as.numeric(own)
     keep <- is.finite(pr$estimate) & is.finite(own)
     if (!is.null(pr$by)) keep <- keep & !is.na(pr$by)
     avg <- lsd[["Aveg.LSD"]]
     wrong <- sum(keep & ((abs(pr$estimate) > avg) != (abs(pr$estimate) > own)))
     if (wrong > 0) {
       rows$lsd <- pm_advice("lsd_varies", paste0(
-        wrong, " of ", sum(keep), " pairs are judged differently by the average LSD than by their own test ",
-        "(LSDs ", format(signif(lsd[["Min.LSD"]], 3)), " to ", format(signif(lsd[["Max.LSD"]], 3)),
+        wrong, " of ", sum(keep), " pairs are judged differently by the average LSD than by ", test, " ",
+        "(LSDs ", format(signif(min(own[keep]), 3)), " to ", format(signif(max(own[keep]), 3)),
         "): use the p-values or pairs$lsd."), "note")
     }
   }

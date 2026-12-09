@@ -672,7 +672,7 @@ pm_bayes_letters <- function(pairs, labels) {
   sig <- !is.na(pairs$adj.conf.low) & (pairs$adj.conf.low > 0 | pairs$adj.conf.high < 0)
   P <- matrix(1, length(labels), length(labels), dimnames = list(labels, labels))
   P[cbind(pairs$level1, pairs$level2)] <- P[cbind(pairs$level2, pairs$level1)] <- ifelse(sig, 0, 1)
-  as.character(multcompLetters(P, Letters = LETTERS, threshold = 0.5)[labels])
+  as.character(multcompLetters(P, Letters = pm_letter_set(), threshold = 0.5)[labels])
 }
 
 ## predictmeans() of a Bayesian fit: called after the K matrix is made (pm_estimate())

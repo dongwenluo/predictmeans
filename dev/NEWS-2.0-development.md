@@ -4776,3 +4776,115 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   adj = NULL. ai-eval: curve_diff `from` within 0.25 years of the gam (5.37) or semireg (5.09) start, `to` not
   scored; separation fails SE 0 too; run.R requires `work=` and refuses a user-level skill. README `dir.create`;
   CI concurrency groups per commit on push.
+
+* Publication figures, step 0 of the pm_publish plan (2026-12-08; the maintainer's review note and answers: plots
+  first, then tables; letters superscript by default in tables; one general style with options). `autoplot.predictmeans(letters
+  = TRUE)`: the letters of `means$group` (spaces removed), above each mean or its upper drawn limit, dodged as the
+  means, below a negative bar; caption from `pm_letters_note()` (one place, for the tables too). The forest drawing
+  of the pairs plot moved to `pm_forest()` (`R/autoplot.R`, layers unchanged) and is used by
+  `autoplot.contrastmeans()` and `autoplot.pm_varcomp()` (`R/autoplot-forest.R`). `R/publish-figure.R`:
+  `pm_publish_style()` (defaults + option + arguments), `theme_publish()`, `pm_figure()` (titles to the legend
+  text, text layers at the base size, print size), `pm_save()` (base grDevices; cairo when available; reports size,
+  dpi, smallest text pt, the legend text). `varcomp()` always class `pm_varcomp`. Tests: `test-publish-figure.R`
+  (letters equal `means$group` per mean; forest data equal the tables; PNG pixel size from its header).
+
+* Publication tables, steps 1-6 of the pm_publish plan (2026-12-08/09; design note `dev/review-publish.md`).
+  `pm_publish()` (`R/publish.R`) reads a result into one model: rows (head columns, block, kind), cols (key, label,
+  role, scale, span), cells (unrounded value, letters, role), digits by role (2; p 3; df 1, whole df 0), notes (kind,
+  text with `{df}`/`{sed}`/`{lsd}` filled at the table's digits by `pm_publish_note_text()`), caption, styling.
+  Layouts of predictmeans results: long, wide (2 factors: SE/SED/LSD rows, min/max when unequal), nested (atvar
+  blocks in the order given), pairs (adjusted limits when simultaneous). `pm_publish_grid()` (`R/publish-views.R`)
+  is the only place numbers become text; the views read it: text (`print`), LaTeX (`R/publish-latex.R`, booktabs,
+  threeparttable, rotated outer labels or group rows by `pm_publish_rotate_fits()`), Markdown and `knit_print()`
+  (`R/publish-markdown.R`), Word (`as_flextable()`, `R/publish-flextable.R`; flextable and officer in Suggests).
+  Verbs (`R/publish-verbs.R`, ideas from gtsummary): `pm_publish_header()`, `_note()`, `_caption()`, `_digits()`,
+  `pm_inline()` (a row's text exactly as the table), `pm_publish_merge()` / `_stack()` (each table keeps its digits
+  per cell; common notes once). Readers (`R/publish-readers.R`): contrastmeans (z tests: no df column), curves of
+  covariatemeans/semipred (points of the curve only, never interpolated; the band named with its number of
+  points), anova tables (any; semireg fixed or smooth), varcomp. Tests: `test-publish.R`, `test-publish-views.R`
+  (snapshots of lm fits; LaTeX compile test skipped without pdflatex; Word built and saved),
+  `test-publish-verbs.R`, `test-publish-readers.R`.
+
+* Rule 1 review of b225e8e..4f55f3e (2026-12-09; 15 findings, all fixed in `4fd74fc`). Curve band labels by method
+  (`pm_curve_band_label()`, `R/curves.R`: covariatemeans Scheffe, semipred simulated max-|t| over
+  `settings$band_points`, Bayesian Besag); curve differences on the response scale in the pairs table; one LSD rule
+  `pm_pairs_lsd()` (`R/p-adjust.R`) for the LSD bar, the printed pairs, `advice()` (the `lsd_varies` range is now
+  that of the pairs' LSDs, not of `pm$LSD`, whose single df can differ from the pairs' df) and the tables; df note
+  of the means and of the pairs (`{pdf}`); a step-wise method's LSD labelled "not adjusted" with `attr(x$LSD,
+  "Note")`; the empty-cell caution only from `advice()`; scale note of pairs and contrasts
+  (`pm_publish_scale_note()`); ratio limits from the result (`pm_ratio_col()`, `pm_ratio_label()`,
+  `R/pm-data.R`); contrastmeans forest with `adj.conf.*`; `pm_vc_mer_profile()` matches `confint()` rows by name
+  (was by position: wrong limits for random slopes; `test-varcomp.R` against `confint()`); letters keep every mean
+  for dodging; `pm_figure()` copies the text layers; ASCII dashes before padding; factor level order; anova
+  whole-number columns and headings; `table = "probs"`; `pm_publish_cell_roles()` / `_cell_digits()`. Open:
+  `pm$LSD` (1.x slot) uses one df for all pairs where the pairs have their own (KR); left as it is.
+
+* `pm$LSD` from the pairs' own df (2026-12-09; maintainer: "should not use one df for all pairs. With
+  Kenward-Roger the pairs have their own df, use their own df"): with a pairs table and no permutation,
+  `pm_compared_lsd()` (all the pairs, or within the levels of `atvar`) gives each pair's crit_adj (or t at its
+  own df) x SED, the numbers `pm_pairs_lsd()` reads; `pm_lsd_from_pairs()` sets Max/Min/Aveg, "For the Same
+  Level of Factor" (pairs sharing a level; NA for a factor with no such pair) and "Degree of freedom"
+  (`pm_df_range()`: one value, or min and max); `pm_family_lsd()` the per-level table of `atvar`. Without a
+  pairs table (large designs) or with a permlist: as before. The LSD matrix of `pm_pairs_overall()` was
+  computed and never returned: removed. Oats lmer KR Tukey: Max.LSD 34.33 (was 33.47, one df 45). Tests:
+  `test-atvar.R` (none, tukey, holm vs `pm_pairs_lsd()`; lm unchanged); `test-reference-v1.R` takes 1.1.1's
+  LSD when the pairs' df differ.
+
+* Letters lowercase and on bar charts only (2026-12-09; maintainer: lowercase "everywhere", "letters on plot only
+  applied to bar chart", "merge info as much as you can, e.g. only one average bar"): `pm_letter_set()`
+  (`R/misc.R`, option `predictmeans.letters = "lower"/"upper"`) in every `multcompLetters()` call (predictmeans,
+  letter_ci, Bayesian letters); `autoplot(letters = TRUE)` stops for types other than "bar" and for intervals
+  other than "lsd"/"none" (`pm_letters_check()`); `pm_plot_bars(one = TRUE)`: one bar in the first panel, the mean
+  of the LSDs of the pairs the letters compare; `pm_letters_caption()`: one sentence (letters' level, adjustment,
+  atvar, scale; the bar's level, adjustment and range); the title drops "with the average LSD". Response scale:
+  no bar (LSDs are differences on the model scale), "tests on the model scale". Tests: `test-publish-figure.R`.
+  The Stan article `bayesian` still shows uppercase letters until it is precomputed again (no Stan here).
+
+* LSD/SED bar placement (2026-12-09; maintainer: the label "LSD" overlapped the bars): `pm_plot_means()` puts the bar
+  0.3 category left of what is drawn at the first category (bars, dodged points, jittered data), label centred above
+  it, and widens the left expansion to `1 - xb + 0.45` so the label is not cut in a single-column figure.
+
+* Figures that fit (2026-12-09; maintainer: "1st legend has too much space, 2nd not enough height", letters run
+  into each other, "any way can do better?"): `pm_publish_style(legend = "top")` by default and
+  `pm_figure_legend_rows()` (keys in as many rows as the width needs); `pm_figure_upright_letters()`: letters wider
+  than their bar at the print width read upright from just above the bar, the blank layer gives their height;
+  `pm_figure_fit_check()`: widens the left expansion for the LSD label, message when x or strip labels do not fit.
+  `autoplot()`: the LSD/SED bar is said in the caption ("vertical bar: the average LSD (5%, tukey) ..."), the
+  title stays one line. Estimates at 0.55 em a character, 16 mm of axes. Tests: `test-publish-figure.R`,
+  `test-autoplot.R`.
+
+* Figure text by width and other plots (2026-12-09; maintainer: "can adjust font bigger", "consider for other plot
+  too", "consider 45 degree for x axis label"): style `base_size = c(single = 9, onehalf = 10, double = 11)`
+  (`pm_style_size()`; one number for all widths still works); `theme_publish()` `panel.spacing` 4 mm (curves'
+  0.6 | 0.0 touched); `pm_figure_fit_check()` turns x labels wider than their category to 45 degrees (90 when
+  the ticks are closer than a line across the slant), message only for cut panel titles. Checked on bars,
+  contrast and varcomp forests, curves, p-value tiles and interval plots.
+
+* Legend placement (2026-12-09; maintainer: "keep legend on the right with proper space, bar chart legend on the
+  top is fine"): `pm_theme()` legend right with 4 mm spacing, top for bar charts (`open = TRUE`); style legend
+  `"auto"` in `pm_figure()` (top for plots with GeomCol/GeomBar, else right, 3 mm); a legend the plot leaves out
+  (`legend.position = "none"`, e.g. curves with one group per panel) stays out.
+
+* p-value tiles (2026-12-09; maintainer: "keep this style, except x axis for 45 degree"): `pm_ptile_plot()`
+  (`R/PMplot.R`, `PMplot()` and `autoplot(type = "pvalue")`) slants long x labels at 45 degrees; upright only
+  above 20 levels a panel, where slanted labels would touch.
+
+* Rule 1 review of 4f55f3e..ae8aec6 (2026-12-09; LSD from the pairs, lowercase letters, letters on bars,
+  `pm_figure()` fitting): pm$LSD agreed with the pairs in every case tried (adjustments, atvar, lme, gls, aov
+  Error(), glmmTMB, glm, empty cells, nested, separation, multinom). 8 findings, fixed: (1) `pm_publish_style()`
+  stops on an unnamed `base_size` vector and fills widths not given from the defaults; (2) `pm_lsd_crit()` no
+  longer computes the critical values the pairs table already has (`adjusted =`; mvt: `qmvt` once, not twice);
+  (3) precomputed articles: `resampling` unaffected (permutation), `bayesian`/`survival` need Stan (maintainer);
+  (4) letters with `scales = "free_y"`: no LSD bar, with a message; (5) `lsd_varies` says "their own unadjusted
+  LSD" for step-wise adjustments; (6, 7) the LSD table by factor: with `atvar` (and class probabilities, whose
+  pairs are within a class) none, the table by level is `"Within levels of atvar"`; otherwise the SED table's
+  factors; (8) letters on the response scale: a message when an LSD bar was asked for. Not changed (heuristics,
+  no error): the panel width of `pm_figure_fit_check()` ignores the y labels and a right legend; `coord_flip()`.
+
+* CI of PR #82 (2026-12-09): (1) the snapshot of the text view printed UTF-8 rules on CI and ASCII rules in the
+  cloud container (its locale is not UTF-8): the test folds them to ASCII (`pv_ascii()`, fixed strings), one
+  snapshot for every locale, checked under C.UTF-8 and the container's locale; (2) macOS without XQuartz:
+  `png(type = "cairo")` loads R's X11 module and fails with only a warning, so `pm_save()` wrote no file;
+  `pm_open_device()` (`R/publish-figure.R`) now checks that the device opened and falls back to the platform's own
+  (quartz, `pdf()`, `postscript()`), else stops with a clear message.
+

@@ -15,7 +15,7 @@ test_that("SKILL.md has valid front matter and names only exported functions and
   body <- paste(x[-seq_len(fm_end[2])], collapse = "\n")
   fns <- unique(gsub("[`(]", "", regmatches(body, gregexpr("`[a-zA-Z_][a-zA-Z0-9_.]*\\(", body))[[1]]))
   ns <- getNamespaceExports("predictmeans")
-  other <- c("cat", "readLines", "system.file", "browseVignettes", "plot", "anova", "ggplot2::autoplot")
+  other <- c("cat", "readLines", "system.file", "browseVignettes", "plot", "anova", "format", "ggplot2::autoplot")
   expect_identical(setdiff(fns, c(ns, other)), character(0))
   ids <- gsub("`", "", regmatches(body, gregexpr("advice `[a-z_]+`", body))[[1]])
   ids <- sub("advice ", "", ids)

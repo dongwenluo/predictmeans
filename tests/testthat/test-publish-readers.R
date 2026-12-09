@@ -1,0 +1,132 @@
+## pm_publish() of contrastmeans(), covariatemeans()/semipred() curves, anova tables and varcomp()
+## (R/publish-readers.R): every number is the result's own.
+
+prd_cell <- function(tab, key) tab$cells$value[tab$cells$col == key]
+
+test_that("contrastmeans() tables hold the result's contrasts; z tests drop the df column", {
+  skip_on_cran()
+  d <- as.data.frame(nlme::Oats)
+  d$nitro <- factor(d$nitro)
+  cm <- suppressMessages(contrastmeans(lm(yield ~ nitro * Variety + Block, data = d), "nitro",
+                                       ctrmatrix = rbind(lin = c(-3, -1, 1, 3), c0 = c(-3, 1, 1, 1) / 3),
+                                       adj = "holm"))
+  tb <- pm_publish(cm)
+  expect_identical(tb$rows$Contrast, c("lin", "c0"))
+  expect_identical(prd_cell(tb, "est"), cm$contrasts$estimate)
+  expect_identical(prd_cell(tb, "p"), cm$contrasts$p.adj)
+  expect_identical(prd_cell(tb, "lo"), cm$contrasts$conf.low)
+  expect_true(any(grepl("the limits are not adjusted", tb$notes$text)))
+  g <- glm(cbind(ncases, ncontrols) ~ agegp + alcgp, data = esoph, family = binomial)
+  cg <- suppressMessages(contrastmeans(g, "agegp", ctrmatrix = rbind(a = c(-1, 1, 0, 0, 0, 0))))
+  tg <- pm_publish(cg)
+  expect_false("df" %in% tg$cols$key)
+  expect_equal(prd_cell(tg, "rlo"), cg$contrasts$odds.ratio.conf.low, tolerance = 1e-12)
+  expect_true(any(grepl("^z tests", tg$notes$text)))
+})
+
+test_that("curve tables show points of the curve only, never interpolated", {
+  skip_on_cran()
+  o <- as.data.frame(nlme::Orthodont)
+  fm <- lm(distance ~ Sex * age, data = o)
+  cv <- suppressMessages(covariatemeans(fm, "Sex", covariate = "age", at = c(8, 10, 12, 14)))
+  tb <- pm_publish(cv)
+  expect_identical(tb$head, c("Sex", "age"))
+  m <- cv$means[order(match(cv$means$Sex, unique(cv$means$Sex)), cv$means$age), ]
+  expect_identical(prd_cell(tb, "est"), m$estimate)
+  expect_identical(prd_cell(tb, "hi"), m$conf.high)
+  t2 <- pm_publish(cv, at = c(10, 14))
+  expect_identical(t2$rows$age, rep(c("10", "14"), 2))
+  expect_error(pm_publish(cv, at = 9), "not a point of the curve")
+  big <- suppressMessages(covariatemeans(fm, "Sex", covariate = "age"))
+  expect_error(pm_publish(big), "give the covariate values")
+  cp <- suppressMessages(covariatemeans(fm, "Sex", covariate = "age", at = c(8, 10, 12, 14),
+                                        contr = c("Male", "Female"), band = "simultaneous"))
+  tp <- pm_publish(cp, "pairs")
+  expect_identical(prd_cell(tp, "lo"), cp$pairs$adj.conf.low)
+  expect_identical(prd_cell(tp, "p"), cp$pairs$p.adj)
+  expect_true(any(grepl("Scheffe", tp$notes$text)))                    # covariatemeans: Scheffe, not max-|t|
+  expect_false(any(grepl("max-|t|", tp$notes$text, fixed = TRUE)))
+  expect_error(pm_publish(cv, "pairs"), "needs 'contr'")
+  g <- glm(cbind(ncases, ncontrols) ~ a, data = transform(esoph, a = as.numeric(alcgp)), family = binomial)
+  cb <- pm_publish(suppressMessages(covariatemeans(g, covariate = "a", at = 1:4)))
+  expect_identical(prd_cell(cb, "rest"), suppressMessages(covariatemeans(g, covariate = "a", at = 1:4))$means$response)
+  expect_identical(unique(cb$cols$span), c("Model scale", "Response scale"))
+})
+
+test_that("anova and varcomp tables hold their numbers; empty anova cells stay blank", {
+  skip_on_cran()
+  d <- as.data.frame(nlme::Oats)
+  d$nitro <- factor(d$nitro)
+  a <- anova(lm(yield ~ nitro * Variety + Block, data = d))
+  ta <- pm_publish(a)
+  expect_identical(ta$rows$Term, rownames(a))
+  expect_identical(ta$cols$role, c("df", "statistic", "statistic", "statistic", "p.value"))
+  expect_identical(prd_cell(ta, "c4"), a[["F value"]][1:4])
+  g <- pm_publish_grid(ta)
+  expect_identical(unname(g$text[5, c("c4", "c5")]), c("", ""))
+  expect_identical(unname(g$text[, "c1"]), as.character(a$Df))
+  expect_identical(ta$notes$text, "Analysis of Variance Table. Response: yield.")
+  m <- lme4::lmer(yield ~ nitro * Variety + (1 | Block / Variety), data = d)
+  v <- varcomp(m)
+  tv <- pm_publish(v)
+  expect_identical(prd_cell(tv, "est"), unname(v$vcov))
+  expect_identical(prd_cell(tv, "hi"), unname(v[["97.5 %"]]))
+  expect_match(tv$notes$text, "Satterthwaite")
+})
+
+test_that("anova() of a semireg fit: the fixed effects and the smooth tests", {
+  skip_on_cran()
+  data(Dialyzer, package = "nlme")
+  fm <- semireg(rate ~ s(pressure, by = QB, bs = "os", k = 4) + (pressure | Subject), data = Dialyzer)
+  a <- anova(fm)
+  tf <- pm_publish(a)
+  expect_identical(prd_cell(tf, "c1"), a$fixed$F)
+  expect_true(any(tf$notes$kind == "advice"))
+  ts <- pm_publish(a, "smooth")
+  expect_identical(prd_cell(ts, "lrt"), a$smooth$LRT)
+  expect_identical(unname(pm_publish_grid(ts)$text[3, "var"]), "")
+  expect_match(ts$notes$text[2], "binomial mixture")
+  sp <- suppressMessages(semipred(fm, "QB", "pressure", deriv = 1, band = "simultaneous"))
+  tsl <- pm_publish(sp, "slopes", at = sp$slopes$pressure[c(1, 10)])
+  expect_identical(nrow(tsl$rows), 4L)
+  expect_true(any(grepl(paste0("simulated max-|t| over the ", sp$settings$band_points, " points"), tsl$notes$text,
+                        fixed = TRUE)))
+})
+
+test_that("curve differences on the response scale are shown with their scale", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(A = factor(rep(c("a", "b"), each = 50)), x = runif(100))
+  d$y <- rbinom(100, 1, plogis(-1 + d$x + (d$A == "b") * 0.3))
+  g <- glm(y ~ A * x, binomial, d)
+  cv <- suppressMessages(covariatemeans(g, "A", covariate = "x", contr = c("b", "a"), contr_scale = "response",
+                                        at = c(0, 0.5, 1)))
+  tb <- pm_publish(cv, "pairs")
+  expect_identical(prd_cell(tb, "rest"), cv$pairs$response)
+  expect_identical(prd_cell(tb, "rlo"), cv$pairs$response.conf.low)
+  expect_identical(unique(tb$cols$span), c("Model scale", "Response scale"))
+})
+
+test_that("ordinal fits: the class probabilities table, and the means table says where it is", {
+  skip_on_cran()
+  h <- MASS::polr(Sat ~ Infl + Type, weights = Freq, data = MASS::housing, Hess = TRUE)
+  p <- suppressMessages(predictmeans(h, "Infl", mean_type = "prob"))
+  tp <- pm_publish(p, "probs")
+  expect_identical(tp$head, c("Infl", "class"))
+  expect_identical(prd_cell(tp, "est"), p$probs$estimate)
+  expect_true(any(grepl("table = \"probs\"", pm_publish(p)$notes$text, fixed = TRUE)))
+  expect_error(pm_publish(suppressMessages(predictmeans(lm(yield ~ Variety, nlme::Oats), "Variety")), "probs"),
+               "no class probabilities")
+})
+
+test_that("anova: whole-number columns without decimals; a heading line ending in ':' runs on", {
+  skip_on_cran()
+  d <- as.data.frame(nlme::Oats)
+  m0 <- lme4::lmer(yield ~ 1 + (1 | Block), d, REML = FALSE)
+  m1 <- lme4::lmer(yield ~ Variety + (1 | Block), d, REML = FALSE)
+  a <- suppressMessages(anova(m0, m1))
+  ta <- pm_publish(a)
+  g <- pm_publish_grid(ta)
+  expect_identical(unname(g$text[, "c1"]), as.character(a$npar))
+  expect_false(grepl(":.", ta$notes$text, fixed = TRUE))
+})

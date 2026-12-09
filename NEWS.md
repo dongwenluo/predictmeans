@@ -1,5 +1,49 @@
 # predictmeans (development version)
 
+* Tables for a paper. `pm_publish()` turns a result of `predictmeans()`, `contrastmeans()`, `covariatemeans()`,
+  `semipred()`, `varcomp()` or an anova table into a report table: means with their letters as superscripts (or in
+  a column), SE and limits, two factors in a wide table with SE, SED and LSD rows under it, `atvar` levels as
+  nested blocks, and notes under the table (df, adjustment, SED and LSD, back-transformation, every caution of
+  `advice()`). It computes nothing new and rounds only when it draws (2 decimals by default, `digits =` by role).
+  It prints as text, `format(x, "latex")` (booktabs) and `format(x, "markdown")`, prints itself in R Markdown and
+  Quarto, and `flextable::as_flextable(x)` makes a Word table. `pm_publish_header()`, `pm_publish_note()`,
+  `pm_publish_caption()` and `pm_publish_digits()` change the look without touching a number; `pm_inline()` quotes
+  a number for the text exactly as the table writes it; `pm_publish_merge()` and `pm_publish_stack()` put tables
+  side by side or one above the other. Curve tables are at points of the curve only (`at =` in the call), never
+  interpolated. `table = "probs"` gives the class probabilities of ordinal fits.
+
+* `varcomp(ci_method = "profile")` put the profile limits of one component on another for fits with random slopes
+  (lme4 orders its intervals sd, sd, cor; the components are var, cov, var): a covariance could get limits that did
+  not contain it. The intervals are now matched by name and checked against `confint()`.
+
+* Letter groups are lowercase (a, b, c), as most journals print them: in `means$group`, the mean table, the
+  printed output, plots and `pm_publish()`. `options(predictmeans.letters = "upper")` gives A, B, C as before.
+
+* `pm$LSD` follows the pairs: its maximum, minimum and mean (and the same per factor; with `atvar` per level of
+  it) are those of the pairs'
+  own LSDs, each with its own df and family (`pairs$lsd`, or the half-width of `adj.conf.*`), also without
+  `atvar`. With Kenward-Roger or Satterthwaite df the pairs have different df; before, one df was used for all
+  of them (Oats `lmer`, Tukey: largest LSD 34.33, was 33.47). Its attribute `"Degree of freedom"` is the pairs'
+  df, a range when they differ. Fits with one residual df are unchanged.
+
+* The `lsd_varies` advice gives the range of the pairs' own LSDs (those of `pairs$lsd`, or of the simultaneous
+  limits), as the plots and tables show them, and says "unadjusted" for step-wise methods (holm, BH, ...). `autoplot()` of `contrastmeans()` draws the simultaneous limits when
+  the result has them.
+
+* Figures for a paper. `autoplot(pm, type = "bar", letters = TRUE)` writes the letters of the result above each
+  bar (bar charts only), with one average LSD bar for the whole chart (of the pairs the letters compare), no error
+  bars, and one caption sentence that says what the letters and the bar are (no bar on the response scale or with
+  free y scales, with a message). The LSD (or SED) bar is said in the
+  caption, not the title, and stands clear of the bars. `autoplot()` now draws `contrastmeans()` contrasts and
+  `varcomp()` components as forest plots. `pm_figure()` gives any ggplot one text size, black axes and no grid,
+  moves its title and caption to the figure legend text, fits the plot to its print size (text 9, 10 or 11 pt for a
+  single, 1.5 or double column; legend on top of bar charts, on the right of other plots; letters upright and x labels at 45 degrees (also on p-value tiles) when wider than their
+  place; a message when panel titles are cut), and stores that size (single, 1.5 or
+  double column);
+  `pm_save()` writes TIFF, PNG, PDF, EPS or SVG at that size and resolution. The sizes live in
+  `pm_publish_style()` (change them with `options(predictmeans.publish = list(...))`). `varcomp()` results are now
+  always of class `pm_varcomp` (printed as before).
+
 * `covariatemeans()` on a `semireg()` fit left the smooths out: its curves and their differences were the fixed
   part only (straight lines), without a warning. It now gives the curves of `semipred()` (same call, same result).
   `pm_slopes()` on a `semireg()` fit, which gave one straight-line slope per level, now stops and points to

@@ -132,6 +132,13 @@ pm_response_info <- function(model, trans = NULL, link_scale = NULL) {
 
 ## Axis labels and titles for means of a predictmeans result (its settings):
 ## 'scale' "model" (the scale of estimate) or "response" (back-transformed).
+## The ratio column of a pairs or contrasts table (NA: none) and its name, for plots and tables.
+pm_ratio_col <- function(p) intersect(c("hazard.ratio", "time.ratio", "odds.ratio", "ratio"), names(p))[1]
+pm_ratio_label <- function(rcol) {
+  switch(rcol, hazard.ratio = "hazard ratio", time.ratio = "time ratio", odds.ratio = "odds ratio",
+         ratio = "ratio of the means")
+}
+
 pm_scale_label <- function(settings, scale = c("model", "response"), what = c("axis", "title")) {
   scale <- match.arg(scale)
   what <- match.arg(what)

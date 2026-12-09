@@ -189,7 +189,7 @@ test_that("residplot(): glmmTMB with aliased columns; random part in the column 
 
 test_that("pm_ci_mcp() (letter_ci) accepts LL = UL; model.matrix() of an lme model takes 'data'", {
   # [3, 3] lies inside [2, 4]; [10, 12] overlaps neither
-  expect_identical(unname(trimws(pm_ci_mcp(c(3, 2, 10), c(3, 4, 12)))), c("A", "A", "B"))
+  expect_identical(unname(trimws(pm_ci_mcp(c(3, 2, 10), c(3, 4, 12)))), c("a", "a", "b"))
   # the lme methods are internal to predictmeans
   fm <- nlme::lme(distance ~ age + Sex, random = ~ 1 | Subject, data = nlme::Orthodont)
   X <- predictmeans:::model.matrix.lme(fm)

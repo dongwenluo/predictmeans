@@ -19,7 +19,7 @@
 #'          scale = c("auto", "model", "response"),
 #'          data = FALSE, x = NULL, group = NULL, panel = NULL,
 #'          scales = c("fixed", "free_y"), lines = TRUE,
-#'          jitter = 0.1, values = FALSE, ...)
+#'          jitter = 0.1, values = FALSE, letters = FALSE, ...)
 #'
 #' \method{plot}{predictmeans}(x, ...)
 #'
@@ -66,6 +66,13 @@
 #' @param lines For \code{type = "means"}: join the means of a group by lines (\code{TRUE}) or not.
 #' @param jitter Horizontal jitter of the data points, in units of the x categories.
 #' @param values For \code{type = "pvalue"}: print each p-value on its tile (the default is \code{FALSE}).
+#' @param letters For bar charts (\code{type = "bar"}; other types stop): \code{TRUE} writes the letters of the result
+#'   (column \code{group} of \code{means}, as printed) above each bar, draws one average LSD bar for the whole chart
+#'   (the mean of the LSDs of the pairs the letters compare; \code{interval = "none"} for no bar) and no error bars,
+#'   and says in one caption sentence what the letters mean (level, adjustment, within which \code{atvar} levels) and
+#'   what the bar is. No LSD bar on the response scale (an LSD is a difference on the model scale) or with
+#'   \code{scales = "free_y"} (one bar cannot be read across panels). The result must have letters (comparisons asked for with \code{adj}, \code{atvar} or
+#'   \code{letter_ci}). For a journal figure add \code{\link{pm_figure}}.
 #' @param digits Number of significant digits printed (plus two).
 #' @param \dots For \code{plot()}: arguments of \code{autoplot()}, with \code{xvar} for its \code{x} (in \code{plot()} \code{x} is the
 #'   result). Otherwise not used.
@@ -85,6 +92,7 @@
 #'   ggplot2::autoplot(pm)
 #'   ggplot2::autoplot(pm, data = TRUE)
 #'   ggplot2::autoplot(pm, type = "bar")
+#'   ggplot2::autoplot(pm, type = "bar", letters = TRUE)
 #'   ggplot2::autoplot(pm, type = "ci")
 #'   ggplot2::autoplot(pm, type = "pvalue")
 #'   plot(predictmeans(fm, "nitro:Variety"), xvar = "Variety", group = "nitro")
@@ -99,14 +107,17 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
                                   interval = c("lsd", "sed", "ci", "comparison", "none"),
                                   scale = c("auto", "model", "response"), data = FALSE, x = NULL, group = NULL,
                                   panel = NULL, scales = c("fixed", "free_y"), lines = TRUE, jitter = 0.1,
-                                  values = FALSE, ...) {
+                                  values = FALSE, letters = FALSE, ...) {
   if (identical(type, "response")) {
     stop("type = \"response\" is now type = \"ci\" (horizontal intervals) or scale = \"response\".", call. = FALSE)
   }
   type <- match.arg(type)
+  interval_given <- !missing(interval)
   interval <- match.arg(interval)
   scale <- match.arg(scale)
   scales <- match.arg(scales)
+  # (scale "auto" is the model scale for bar charts, the only type with letters)
+  if (isTRUE(letters)) interval <- pm_letters_check(object, type, interval, interval_given, scale, scales)
   # (the p-value and pairs plots draw exactly what a fit-health caution calls meaningless: its caption too)
   cap <- pm_advice_plot_caption(object)
   if (type %in% c("pvalue", "pairs")) {
@@ -173,23 +184,21 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
   }
 
   ylab <- pm_scale_label(s, scale)
-  bar <- if (interval %in% c("lsd", "sed")) pm_plot_bars(object, means, lay, interval)
-  int_label <- switch(interval,
-                      ci = paste0(" with ", (1 - level) * 100, "% confidence limits"),
-                      lsd = paste0(" with the average LSD (", level * 100, "%",
-                                   if (isTRUE(bar$adjusted)) paste0(", ", s$adjust), ")"),
-                      sed = " with the average SED",
-                      comparison = " with comparison intervals",
-                      none = "")
+  # with letters: one average LSD bar for the whole chart, of the pairs the letters compare
+  bar <- if (interval %in% c("lsd", "sed")) pm_plot_bars(object, means, lay, interval, one = isTRUE(letters))
+  # (the LSD/SED bar is said in the caption, so the title stays one line and the panels keep their height)
+  int_label <- switch(interval, ci = paste0(" with ", (1 - level) * 100, "% confidence limits"),
+                      comparison = " with comparison intervals", "")
   title <- pm_wrap_title(paste0(pm_scale_label(s, scale, "title"), int_label), 14)
   captions <- c(cap,
                 if (any(aff)) "Open points: means over their observed cells only (column 'over')",
                 if (any(misread) && interval == "comparison") "no bar where a mean's pairs are compared on common cells",
                 pm_plot_cut_text(cut_status),
-                bar$caption, if (!is.null(obs)) attr(obs, "caption"),
-                if (!is.null(bar) && scales == "free_y" && type != "ci" && length(lay$panel))
+                if (isTRUE(letters)) pm_letters_caption(object, bar, scale) else bar$caption,
+                if (!is.null(obs)) attr(obs, "caption"),
+                if (!is.null(bar) && !isTRUE(letters) && scales == "free_y" && type != "ci" && length(lay$panel))
                   "free y scales: read each LSD bar within its own panel only")
-  caption <- if (length(captions)) pm_wrap_title(paste(captions, collapse = "; "), 11, rel = 1)
+  caption <- if (length(captions)) pm_wrap_title(pm_ucfirst(paste(captions, collapse = "; ")), 11, rel = 1)
   subtitle <- if (interval == "comparison") {
     pm_wrap_title(paste0("Means differ at the ", level * 100, "% level",
                          if (isTRUE(cmp$adjusted)) paste0(" (", cmp$adjust, ")"),
@@ -201,6 +210,7 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
   } else {
     pm_plot_means(means, lay, obs, type, interval, lines, jitter, bar, free = scales == "free_y" && length(lay$panel) > 0)
   }
+  if (isTRUE(letters)) p <- p + pm_letters_layer(means, lay, type, obs, interval)
   if (length(lay$panel)) {
     fs <- if (type == "ci") "free_y" else scales
     p <- p + if (length(lay$panel) == 2 && type != "ci") {
@@ -257,22 +267,26 @@ pm_plot_layout <- function(vars, atvar, x = NULL, group = NULL, panel = NULL) {
 ## The average LSD (or SED) of each panel: of the pairs compared within it
 ## (with atvar: within its levels), the LSDs that go with the p-values
 ## (adjusted when 'adj' has a critical value). Without a pairs table, the
-## average of the result's summary. Returns list(data (one row per panel:
-## the panel factors, value), adjusted, caption).
-pm_plot_bars <- function(object, means, lay, interval) {
+## average of the result's summary. one = TRUE (bars with letters): one bar for
+## the whole chart, in its first panel, the average over all the pairs the
+## letters compare. Returns list(data (one row per panel: the panel factors,
+## value), adjusted, caption, range (of the pairs' values)).
+pm_plot_bars <- function(object, means, lay, interval, one = FALSE) {
   pairs <- object$pairs
   s <- object$settings
   key_of <- function(d) if (length(lay$panel)) do.call(paste, c(lapply(d[lay$panel], as.character), sep = "\r")) else
     rep("all", nrow(d))
   panels <- unique(means[lay$panel])
   if (!length(lay$panel)) panels <- data.frame(row.names = 1)
+  if (one && length(lay$panel)) panels <- panels[do.call(order, unname(as.list(panels))), , drop = FALSE][1, , drop = FALSE]
   if (is.null(pairs)) {
     v <- if (interval == "lsd") object$LSD else object[["Standard Error of Differences"]]
     nm <- if (interval == "lsd") "Aveg.LSD" else "Aveg.SED"
     val <- if (is.numeric(v) && nm %in% names(v)) unname(v[[nm]]) else NA_real_
     panels$value <- val
     return(list(data = panels, adjusted = FALSE,
-                caption = paste0("one ", toupper(interval), " bar: the average over all pairs of means")))
+                caption = paste0("vertical bar: the average ", if (interval == "sed") "SED" else
+                                   paste0("LSD (", s$level * 100, "%)"), " over all pairs of means")))
   }
   vars <- unlist(strsplit(s$modelterm, ":"))
   lab <- do.call(paste, c(lapply(means[vars], as.character), sep = ":"))
@@ -280,11 +294,11 @@ pm_plot_bars <- function(object, means, lay, interval) {
   m2 <- match(pairs$level2, lab)
   k1 <- key_of(means[m1, , drop = FALSE])
   k2 <- key_of(means[m2, , drop = FALSE])
-  keep <- !is.na(pairs$estimate) & k1 == k2
+  keep <- !is.na(pairs$estimate) & (one | k1 == k2)
   if (!is.null(pairs$by)) keep <- keep & !is.na(pairs$by)
+  if (one) k1[] <- "all"
   adjusted <- !is.null(pairs$adj.conf.high)
-  val <- if (interval == "sed") pairs$std.error else if (adjusted) (pairs$adj.conf.high - pairs$adj.conf.low)/2 else
-    pairs$lsd
+  val <- if (interval == "sed") pairs$std.error else as.numeric(pm_pairs_lsd(pairs))
   keep <- keep & is.finite(val)
   if (!any(keep)) {
     # no pairs within a panel (each panel one mean): all the pairs
@@ -292,13 +306,16 @@ pm_plot_bars <- function(object, means, lay, interval) {
     k1[] <- "all"
   }
   agg <- tapply(val[keep], k1[keep], mean)
-  panels$value <- unname(agg[if (length(lay$panel)) key_of(panels) else "all"])
+  panels$value <- unname(agg[if (length(lay$panel) && !one) key_of(panels) else "all"])
   r <- if (any(keep)) range(val[keep]) else c(0, 0)
-  caption <- if (diff(r) > 1e-8 * max(abs(r), 1)) {
-    paste0(if (interval == "sed") "SEDs" else "LSDs", " range from ", format(signif(r[1], 4)), " to ",
-           format(signif(r[2], 4)), "; the bar is their average: use the pairs for each comparison")
-  }
-  list(data = panels, adjusted = adjusted && interval == "lsd", caption = caption)
+  what <- if (interval == "sed") "SED" else paste0("LSD (", s$level * 100, "%",
+                                                  if (adjusted) paste0(", ", s$adjust), ")")
+  caption <- paste0("vertical bar: the average ", what, if (length(lay$panel) && !one) " of the pairs within each panel",
+                    if (diff(r) > 1e-8 * max(abs(r), 1))
+                      paste0("; the pairs' ", if (interval == "sed") "SEDs" else "LSDs", " range from ",
+                             format(signif(r[1], 4)), " to ", format(signif(r[2], 4)), ": use the pairs for each ",
+                             "comparison"))
+  list(data = panels, adjusted = adjusted && interval == "lsd", caption = caption, range = r)
 }
 
 ## The observations for data = TRUE (the rows kept in the result by
@@ -366,8 +383,13 @@ pm_plot_means <- function(means, lay, obs, type, interval, lines, jitter, bar, f
     if (type == "bar") ggplot2::ggplot(means, ggplot2::aes(x = .data[[x]], y = .data$y, fill = .data[[grp]],
                                                          group = .data[[grp]])) else
       ggplot2::ggplot(means, ggplot2::aes(x = .data[[x]], y = .data$y, colour = .data[[grp]], group = .data[[grp]]))
+  # the LSD/SED bar stands clear of the first category: a gap of 0.3 category from the left edge of what is drawn
+  # there (bars, dodged points, jittered data), with room for its label centred above it
+  left <- if (type == "bar") (if (one) 0.35 else 0.425) else if (one) 0 else dodge_w / 2
+  if (!is.null(obs)) left <- max(left, jitter + if (one) 0 else dodge_w / 2)
+  xb <- 1 - left - 0.3
   p <- p + ggplot2::scale_x_discrete(limits = xlev, drop = FALSE,
-                                     expand = ggplot2::expansion(add = c(if (has_bar) 0.85 else 0.6, 0.6)))
+                                     expand = ggplot2::expansion(add = c(if (has_bar) 1 - xb + 0.45 else 0.6, 0.6)))
   if (type == "bar") {
     p <- p + if (one) ggplot2::geom_col(width = 0.7, fill = sty$bar_fill) else
       ggplot2::geom_col(position = dodge, width = 0.85)
@@ -428,7 +450,7 @@ pm_plot_means <- function(means, lay, obs, type, interval, lines, jitter, bar, f
       low[] <- if (free) pmin(low, olow[names(low)], na.rm = TRUE) else min(low, olow, na.rm = TRUE)
     }
     if (type == "bar") low[] <- 0
-    b$xb <- 0.5
+    b$xb <- xb
     b$label <- bar_lab
     b$ymin <- unname(low[bkey])
     b$ymax <- b$ymin + b$value
@@ -436,7 +458,7 @@ pm_plot_means <- function(means, lay, obs, type, interval, lines, jitter, bar, f
                                     inherit.aes = FALSE, width = 0.15, linewidth = 0.8, colour = sty$lsd,
                                     na.rm = TRUE) +
       ggplot2::geom_text(ggplot2::aes(x = .data$xb, y = .data$ymax, label = .data$label), data = b,
-                         inherit.aes = FALSE, vjust = -0.5, hjust = 0.3, size = 3, colour = sty$lsd, na.rm = TRUE)
+                         inherit.aes = FALSE, vjust = -0.5, hjust = 0.5, size = 3, colour = sty$lsd, na.rm = TRUE)
     # room for the label above the bar (each panel's range with free scales)
     yr <- if (free) tapply(c(means$y, b$ymax), c(key, bkey), function(v) diff(range(v, na.rm = TRUE)))[bkey] else
       diff(range(c(means$y, b$ymin, b$ymax), na.rm = TRUE))
@@ -571,7 +593,7 @@ print.summary.predictmeans <- function(x, ...) {
     if (is.numeric(x$lsd) && "Aveg.LSD" %in% names(x$lsd)) {
       ddf <- attr(x$lsd, "Degree of freedom")
       r <- unname(x$lsd[c("Min.LSD", "Max.LSD")])
-      lab <- paste0("LSD (", s$level * 100, "%", if (!is.null(ddf)) paste0(", ", fmt(ddf), " df"), ")")
+      lab <- paste0("LSD (", s$level * 100, "%", if (!is.null(ddf)) paste0(", ", paste(fmt(ddf), collapse = " to "), " df"), ")")
       if (isTRUE(attr(x$lsd, "equal"))) cat(lab, ": ", fmt(r[1]), " (equal for all pairs)\n", sep = "") else
         cat(lab, ": min ", fmt(r[1]), ", mean ", fmt(x$lsd[["Aveg.LSD"]]), ", max ", fmt(r[2]), "\n", sep = "")
 
@@ -589,7 +611,7 @@ print.summary.predictmeans <- function(x, ...) {
                           ", max ", fmt(max(p$std.error, na.rm = TRUE)), "\n", sep = "")
     # the LSDs that go with the p-values: adjusted when 'adj' has a critical value
     adj_lsd <- !is.null(p$adj.conf.high)
-    lsd <- if (adj_lsd) (p$adj.conf.high - p$adj.conf.low)/2 else p$lsd
+    lsd <- as.numeric(pm_pairs_lsd(p))
     r <- suppressWarnings(range(lsd, na.rm = TRUE))
     lab <- paste0("LSD (", s$level * 100, "%", if (adj_lsd) paste0(", ", s$adjust), ")")
     if (!all(is.finite(r))) NULL else if (diff(r) <= 1e-8 * max(abs(r), 1)) cat(lab, ": ", fmt(r[1]), " (equal for all pairs)\n", sep = "") else
@@ -664,26 +686,128 @@ pm_pairs_plot <- function(object, scale = "auto") {
   }
   if (!is.null(pairs$by)) d$by <- pairs$by
   d$row <- factor(d$row, levels = rev(unique(d$row)))
-  what <- if (ratio) switch(rcol, hazard.ratio = "hazard ratio", time.ratio = "time ratio",
-                            odds.ratio = "odds ratio", ratio = "ratio of the means") else "difference"
+  what <- if (ratio) pm_ratio_label(rcol) else "difference"
   title <- pm_wrap_title(paste0("Pairwise ", sub("^ratio of", "ratios of", sub("(ratio|difference)$", "\\1s", what)),
                                 " for '", s$modelterm, "' with ", (1 - s$level) * 100, "% ",
                                 if (adj) paste0("simultaneous limits (", s$adjust, ")") else "confidence limits"), 14)
   caption <- paste0("Filled points: ", if (identical(s$adjust, "none")) "p" else "adjusted p", " < ", s$level,
                     if (!adj && !identical(s$adjust, "none")) "; the limits are not adjusted")
+  pm_forest(d, ref = if (ratio) 1 else 0, log = ratio,
+            xlab = if (ratio) paste0(what, " (log axis)") else paste("difference,", pm_scale_label(s, "model")),
+            title = title, caption = caption)
+}
+
+## A forest plot: one row per estimate ('d': est, lo, hi, row (a factor, top to bottom in reverse level order),
+## sig (a key of pm_shape_values: "TRUE" filled, "FALSE" open, "-Inf"/"+Inf" triangles), optional by (panels)),
+## a dashed reference line at 'ref', a log axis when 'log'. Used by the pairs of predictmeans(), contrastmeans()
+## and varcomp().
+pm_forest <- function(d, ref = 0, log = FALSE, xlab = NULL, title = NULL, caption = NULL) {
   sty <- pm_style_defaults
-  p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$est, y = .data$row)) +
-    ggplot2::geom_vline(xintercept = if (ratio) 1 else 0, linetype = sty$ref_linetype, colour = sty$ref,
-                        linewidth = sty$ref_linewidth) +
+  ggplot2::ggplot(d, ggplot2::aes(x = .data$est, y = .data$row)) +
+    (if (!is.null(ref)) ggplot2::geom_vline(xintercept = ref, linetype = sty$ref_linetype, colour = sty$ref,
+                                            linewidth = sty$ref_linewidth)) +
     ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$lo, xmax = .data$hi), width = 0.2, orientation = "y",
                            colour = sty$line, linewidth = 0.8, na.rm = TRUE) +
     ggplot2::geom_point(ggplot2::aes(shape = .data$sig), colour = sty$line, size = 2.2) +
     ggplot2::scale_shape_manual(values = pm_shape_values, guide = "none") +
-    (if (ratio) ggplot2::scale_x_log10()) +
+    (if (log) ggplot2::scale_x_log10()) +
     (if (!is.null(d$by)) ggplot2::facet_wrap(~ by, scales = "free_y")) +
-    ggplot2::labs(x = if (ratio) paste0(what, " (log axis)") else
-                    paste("difference,", pm_scale_label(s, "model")),
-                  y = NULL, title = title, caption = caption) +
+    ggplot2::labs(x = xlab, y = NULL, title = title, caption = caption) +
     pm_theme()
-  p
+}
+
+## Letters on a bar chart (autoplot(letters = TRUE)): the letters of the result (column 'group', the same as
+## print() and the tables of pm_publish()), never computed here; bar charts only (maintainer, 2026-12-09), with one
+## average LSD bar for the whole chart (interval = "lsd") or none, never error bars on the bars. Returns the interval.
+pm_letters_check <- function(object, type, interval = "lsd", given = FALSE, scale = "link", scales = "fixed") {
+  if (type != "bar") {
+    stop("letters = TRUE draws on bar charts only: use type = \"bar\".", call. = FALSE)
+  }
+  if (given && !interval %in% c("lsd", "none")) {
+    stop("letters = TRUE draws one average LSD bar for the whole chart (interval = \"lsd\") or none ",
+         "(interval = \"none\"), not error bars on the bars.", call. = FALSE)
+  }
+  g <- object$means$group
+  if (is.null(g) || !any(nzchar(trimws(g)), na.rm = TRUE)) {
+    stop("This result has no letters: they come with comparisons (adj = \"tukey\", \"holm\", ..., atvar, or ",
+         "letter_ci = TRUE) of up to 100 means.", call. = FALSE)
+  }
+  interval <- if (given) interval else "lsd"
+  # no LSD bar where it cannot be read: on the response scale (an LSD is a difference on the model scale), and
+  # with free y scales (one bar for the whole chart, panels of different scales); said when it was asked for
+  if (interval == "lsd" && (scale == "response" || scales == "free_y")) {
+    if (given || scales == "free_y") {
+      message("Letters without an LSD bar: ", if (scale == "response")
+        "an LSD is a difference on the model scale, not the response scale." else
+        "with scales = \"free_y\" one bar cannot be read across panels (use scales = \"fixed\" for it).")
+    }
+    interval <- "none"
+  }
+  interval
+}
+
+## The one caption sentence of a bar chart with letters: what the letters mean (level, adjustment, within which
+## atvar levels, scale) and what the one LSD bar is (level, adjustment, the range of the pairs' LSDs it averages).
+pm_letters_caption <- function(object, bar, scale) {
+  s <- object$settings
+  txt <- pm_letters_note(object, "bars")
+  if (scale == "response") txt <- paste0(txt, " (tests on the model scale)")
+  if (!is.null(bar) && any(is.finite(bar$data$value))) {
+    r <- bar$range
+    rng <- if (length(r) == 2 && diff(r) > 1e-8 * max(abs(r), 1))
+      paste0(", whose LSDs range from ", format(signif(r[1], 4)), " to ", format(signif(r[2], 4)))
+    # (the LSDs go with the letters' adjustment, except a step-wise adj: not adjusted)
+    adj <- if (isTRUE(bar$adjusted)) paste0(", ", s$adjust) else
+      if (!is.null(s$adjust) && !identical(s$adjust, "none")) ", not adjusted"
+    txt <- paste0(txt, "; the vertical bar is the average LSD (", s$level * 100, "%", adj, ") of those pairs", rng)
+  }
+  txt
+}
+
+## The text that says what the letters mean, one sentence; used by the plots and the tables (one place).
+pm_letters_note <- function(object, noun = "Means") {
+  s <- object$settings
+  note <- if (is.list(object$mean_table)) object$mean_table$Note else NULL
+  pct <- paste0(format(100 * s$level), "%")
+  within <- if (length(s$atvar)) paste0(" within each level of ", paste(s$atvar, collapse = ":")) else ""
+  if (length(note) && any(grepl("overlap", note))) {
+    return(paste0(noun, " sharing a letter have overlapping comparison intervals (they do not differ at the ", pct,
+                  " level)", within))
+  }
+  adj <- if (!is.null(s$adjust) && !identical(s$adjust, "none")) paste0(", p adjusted by '", s$adjust, "'") else
+    ", p not adjusted"
+  paste0(noun, " sharing a letter do not differ at the ", pct, " level", adj, within)
+}
+
+## The letters as a text layer, above the highest point drawn for each mean (its upper limit when limits are
+## drawn), dodged as the means are; below the bar for a negative bar.
+pm_letters_layer <- function(means, lay, type, obs = NULL, interval = "lsd") {
+  d <- means
+  d$.lab <- gsub(" ", "", as.character(d$group), fixed = TRUE)
+  # every mean stays in the data, so the letters dodge as the means; those without a letter are dropped after
+  # dodging (na.rm)
+  d$.lab[!is.finite(d$y) | is.na(d$.lab)] <- ""
+  d$y[d$.lab == ""] <- NA
+  drawn <- interval %in% c("ci", "comparison")
+  top <- if (drawn) pmax(d$y, d$hi, na.rm = TRUE) else d$y
+  bot <- if (drawn) pmin(d$y, d$lo, na.rm = TRUE) else d$y
+  rng <- diff(range(c(means$y, if (drawn) c(means$lo, means$hi), if (type == "bar") 0, obs$.yplot),
+                    na.rm = TRUE, finite = TRUE))
+  if (!is.finite(rng) || rng == 0) rng <- 1
+  neg <- type == "bar" & d$y < 0
+  neg[is.na(neg)] <- FALSE
+  d$.ly <- ifelse(neg, bot - 0.03 * rng, top + 0.03 * rng)
+  d$.lab[d$.lab == ""] <- NA
+  d$.vj <- ifelse(neg, 1, 0)
+  x <- lay$x
+  grp <- lay$group
+  xlev <- levels(factor(means[[x]]))
+  d[[x]] <- factor(as.character(d[[x]]), levels = xlev)
+  pos <- if (is.null(grp)) "identity" else ggplot2::position_dodge(width = if (type == "bar") 0.9 else 0.25)
+  aes <- if (is.null(grp)) ggplot2::aes(x = .data[[x]], y = .data$.ly, label = .data$.lab, vjust = .data$.vj) else
+    ggplot2::aes(x = .data[[x]], y = .data$.ly, label = .data$.lab, vjust = .data$.vj, group = .data[[grp]])
+  list(ggplot2::geom_text(aes, data = d, inherit.aes = FALSE, position = pos, size = 3.2, colour = "black",
+                          na.rm = TRUE),
+       ggplot2::geom_blank(ggplot2::aes(x = .data[[x]], y = .data$.ly + ifelse(.data$.vj == 0, 0.05, -0.05) * rng),
+                           data = d[!is.na(d$.ly), , drop = FALSE], inherit.aes = FALSE))
 }

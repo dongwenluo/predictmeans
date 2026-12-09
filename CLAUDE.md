@@ -170,6 +170,9 @@ effective**. Check every change against all four before it is done:
 - Classes without an adapter go through `pm_foreign()` (`R/foreign.R`): emmeans' basis, else default methods,
   else marginaleffects' exact link Jacobian; labelled (`settings$source`, advice `foreign_basis`), never for a
   native class.
+- Letter groups lowercase (a, b, c) by default everywhere (maintainer, 2026-12-09); `options(predictmeans.letters =
+  "upper")` keeps 1.x; one helper `pm_letter_set()` (`R/misc.R`). `pm$LSD` comes from the pairs' own df and family
+  (`pm_lsd_from_pairs()`), never one df for all pairs.
 - `R/p-adjust.R` decides multiplicity for every front end: families and their
   sizes (`pm_families()`), adjusted p-values (`pm_adjust_p()`) and the
   simultaneous limits that go with them (`pm_adjust_crit()`). In

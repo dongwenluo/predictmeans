@@ -30,16 +30,18 @@ pm_curve_style_defaults <- pm_style_defaults[c("line", "band", "diff_line", "dif
                                                "points", "point_alpha", "point_size", "palette", "surface_points")]
 
 ## The theme of every ggplot: theme_bw() with a light major grid, no minor
-## grid and the legend on top; 'open' for bar charts (axis lines, no grid,
-## no box).
+## grid and the legend on the right, 4 mm from the panels; 'open' for bar
+## charts (axis lines, no grid, no box, the legend on top) (maintainer,
+## 2026-12-09).
 pm_theme <- function(base_size = 11, open = FALSE) {
   th <- ggplot2::theme_bw(base_size = base_size) +
     ggplot2::theme(panel.grid.minor = ggplot2::element_blank(),
                    panel.grid.major = ggplot2::element_line(colour = "grey92", linewidth = 0.3),
                    strip.background = ggplot2::element_rect(fill = "grey95", colour = "grey70"),
-                   legend.position = "top")
+                   legend.position = if (open) "top" else "right", legend.box.spacing = grid::unit(4, "mm"))
   if (open) th <- th + ggplot2::theme(panel.border = ggplot2::element_blank(), panel.grid.major = ggplot2::element_blank(),
-                                      axis.line = ggplot2::element_line(colour = "grey20"))
+                                      axis.line = ggplot2::element_line(colour = "grey20"),
+                                      legend.box.spacing = grid::unit(2, "mm"))
   th
 }
 

@@ -137,8 +137,8 @@ test_that("letters: one helper handles NA p-values overall and within atvar grou
   P <- matrix(c(1, .01, NA, .01, 1, NA, NA, NA, 1), 3, dimnames = list(c("a", "b", "c"), c("a", "b", "c")))
   L <- predictmeans:::pm_letter_groups(P, c(TRUE, TRUE, TRUE), 0.05)
   expect_true(is.na(L[["c"]]) && L[["a"]] != L[["b"]])
-  # a level alone because it is the only one with data gets "A"
-  expect_equal(unname(predictmeans:::pm_letter_groups(P, c(FALSE, TRUE, FALSE), 0.05)), c(NA, "A", NA))
+  # a level alone because it is the only one with data gets "a"
+  expect_equal(unname(predictmeans:::pm_letter_groups(P, c(FALSE, TRUE, FALSE), 0.05)), c(NA, "a", NA))
   # a level left alone by non-estimable comparisons gets NA
   P2 <- matrix(c(1, NA, NA, 1), 2, dimnames = list(c("a", "b"), c("a", "b")))
   expect_true(all(is.na(predictmeans:::pm_letter_groups(P2, c(TRUE, TRUE), 0.05))))

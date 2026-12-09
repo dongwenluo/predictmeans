@@ -7,10 +7,10 @@
       Confidence limits: 95% (the model's t limits of each mean; the permutation tests are of the comparisons)
       
        nitro estimate std.error df conf.low conf.high group
-           0    79.39     3.767 NA    71.86     86.92     A
-         0.2    98.89     3.767 NA    91.36    106.42     A
-         0.4   114.22     3.767 NA   106.69    121.75     A
-         0.6   123.39     3.767 NA   115.86    130.92     A
+           0    79.39     3.767 NA    71.86     86.92     a
+         0.2    98.89     3.767 NA    91.36    106.42     a
+         0.4   114.22     3.767 NA   106.69    121.75     a
+         0.6   123.39     3.767 NA   115.86    130.92     a
       
       6 pairwise comparisons.
       SED: min 5.327, mean 5.327, max 5.327

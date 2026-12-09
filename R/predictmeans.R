@@ -323,9 +323,14 @@
 #' \item{Predicted Means}{A table of predicted means.}
 #'  \item{Standard Error of Means}{A table of standard errors of predicted means.}
 #'  \item{Standard Error of Differences}{Standard errors of differences between predicted means.}
-#'  \item{LSD}{Least significant differences between predicted means (maximum, minimum and average), with the
-#'  critical value that goes with \code{adj} (see there); attribute \code{"Note"} says when they are adjusted,
-#'  or why not.}
+#'  \item{LSD}{Least significant differences between predicted means (maximum, minimum and average) over the
+#'  pairs compared: each pair's SED times its own critical value, which goes with \code{adj} (see there) and the
+#'  pair's df (\code{pairs$lsd}, or the half-width of \code{adj.conf.low}, \code{adj.conf.high}); attribute
+#'  \code{"Degree of freedom"} the pairs' df (a range when they differ, Kenward-Roger or Satterthwaite; without a
+#'  pairs table, more than 100 means and no comparison asked for, t at the mean df of the pairs);
+#'  \code{"Note"} says when they are adjusted, or why not; \code{"For the Same Level of Factor"} the same over the
+#'  pairs that share a level of each factor, and with \code{atvar} \code{"Within levels of atvar"} instead, by
+#'  level.}
 #'  \item{Pairwise p-value}{Only when the pairs are displayed (see \code{pairwise}): a matrix with t values above
 #'  the diagonal and p-values (adjusted by \code{adj}) below it; with \code{atvar} one matrix per level of
 #'  \code{atvar}, named by the level.}
@@ -343,7 +348,8 @@
 #'  no interval around it can show); when the means are
 #'  back-transformed also \code{response}, \code{response.std.error} (delta method, as \pkg{emmeans} with
 #'  \code{type = "response"}), \code{response.conf.low} and \code{response.conf.high}; \code{group}
-#'  (letters, when pairwise comparisons are made), \code{n} (number of observations) and \code{estimable}. Values are
+#'  (letters, when pairwise comparisons are made: lowercase a, b, c; \code{options(predictmeans.letters = "upper")}
+#'  gives A, B, C as before 2.0.1), \code{n} (number of observations) and \code{estimable}. Values are
 #'  not rounded. Also returned by \code{tidy()} and \code{as.data.frame()}.}
 #'  \item{pairs}{A data frame with one row per pairwise comparison (\code{NULL} with one mean, or with more than
 #'  100 means when no comparison was asked for; see \code{adj}): \code{level1}, \code{level2}, \code{by} (the
