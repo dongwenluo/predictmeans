@@ -20,6 +20,9 @@ test_that("scam fits stop clearly in every front end instead of taking the lm ro
   expect_error(varcomp(s1), msg)
   expect_error(residplot(s1, plot = FALSE), msg)
   expect_error(pm_check(s1), msg)
+  expect_error(CookD(s1, plot = FALSE), msg)
+  expect_error(R2_model(s1), msg)
+  expect_error(residvariogram(s1), msg)
 })
 
 test_that("gss, SpATS and fields fits stop with their class and what to use", {
@@ -40,4 +43,7 @@ test_that("rms fits stop and say to use the same formula in lm()", {
   d$y <- log1p(d$x) + 0.4*(d$f == "b") + stats::rnorm(100, sd = 0.2)
   o <- rms::ols(y ~ f + rms::rcs(x, 4), data = d)
   expect_error(predictmeans(o, "f"), "Class 'ols' \\(an rms fit.*same formula in lm\\(\\)")
+  d$t <- stats::rexp(100); d$e <- 1
+  cp <- rms::cph(survival::Surv(t, e) ~ f + x, data = d)
+  expect_error(survmeans(cp, "f"), "Class 'cph' \\(an rms fit")
 })

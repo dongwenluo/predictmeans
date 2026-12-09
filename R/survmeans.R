@@ -57,6 +57,7 @@
 #' ggplot2::autoplot(sm)
 #' @export
 survmeans <- function(model, modelterm, at = NULL, times = NULL, conf_level = 0.95, data = NULL, marginal = FALSE) {
+  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields, rms (R/foreign.R)
   if (inherits(model, pm_bayes_classes)) {                # (Bayesian fits: curves for each draw, R/bayes.R)
     return(pm_bayes_survmeans(pm_bayes_wrap(model), modelterm, at, times, conf_level, marginal))
   }

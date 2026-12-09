@@ -44,6 +44,7 @@ test_that("autoplot() of se_ranef() draws each random effect with its limits, on
 })
 
 test_that("autoplot() of permmodels() draws the kept permuted statistics, the observed value and the table's p", {
+  skip_on_cran()
   d <- ap_oats()
   fm <- lm(yield ~ Block + nitro * Variety, data = d)
   for (method in c("auto", "raw")) {
@@ -67,7 +68,10 @@ test_that("autoplot() of permmodels() draws the kept permuted statistics, the ob
   }
   expect_error(ggplot2::autoplot(pr, which = "N"), "No test named N")
   old <- pr; old$dist <- NULL
-  expect_error(ggplot2::autoplot(old), "kept no resampled statistics")
+  expect_error(ggplot2::autoplot(old), "keeps no resampled statistics: cluster randomisation of clmm")
+  # failed refits (NA columns) are not counted in the caption
+  pr$dist$T[, 1:3] <- NA
+  expect_match(ggplot2::autoplot(pr)$labels$caption, "^46 permutations")
 })
 
 test_that("autoplot() of bootmodels() and permlmer() draws their kept statistics", {
@@ -88,4 +92,27 @@ test_that("autoplot() of bootmodels() and permlmer() draws their kept statistics
   expect_match(levels(g$data$test), paste0("p = ", format(signif(pl$`Perm-p`[2], 3))), fixed = TRUE)
   expect_equal(sum(ggplot2::layer_data(g, 1)$count), 19 - (if (is.null(attr(pl, "failures"))) 0 else
     attr(pl, "failures")))
+})
+
+test_that("autoplot() of Bayesian slopes: credible intervals, filled where they exclude 0", {
+  sl <- structure(list(slopes = data.frame(Variety = c("a", "b"), estimate = c(1, 0.2), posterior.sd = c(0.2, 0.3),
+                                           conf.low = c(0.6, -0.4), conf.high = c(1.4, 0.8), pd = c(1, 0.7),
+                                           estimable = TRUE),
+                       pairs = NULL, settings = list(modelterm = "Variety", covariate = "n", at = 0.3, level = 0.05,
+                                                     adjust = "none")),
+                  class = c("pm_bayesslopes", "pm_slopes"))
+  g <- ggplot2::autoplot(sl)
+  expect_match(g$labels$title, "credible\\s+intervals")
+  expect_match(g$labels$caption, "interval excludes 0")
+  expect_setequal(as.character(g$data$row), c("a", "b"))
+  expect_equal(g$data$sig[order(g$data$est)], c("FALSE", "TRUE"))
+})
+
+test_that("autoplot() of permlmer() on a GLMM names the statistic it permuted (not the table's Chisq)", {
+  skip_on_cran()
+  cb <- lme4::cbpp
+  g1 <- lme4::glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), family = binomial, data = cb)
+  g0 <- lme4::glmer(cbind(incidence, size - incidence) ~ 1 + (1 | herd), family = binomial, data = cb)
+  pl <- suppressMessages(suppressWarnings(permlmer(g0, g1, nperm = 19, seed = 1)))
+  expect_match(levels(ggplot2::autoplot(pl)$data$test), "LRT of the working-scale LMMs")
 })

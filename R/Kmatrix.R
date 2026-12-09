@@ -707,7 +707,8 @@ pm_grid_basis <- function(info, model_data, xlev) {
   xlev_all <- c(xlev, mxlev)
   fun <- function(nd) pm_basis(model, nd, terms = Terms, contrasts = contrasts, xlev = xlev_all)
   vars <- intersect(all.vars(Terms), names(model_data))
-  pm_basis_stable_check(fun, model_data[stats::complete.cases(model_data[vars]), , drop = FALSE], vars)
+  pm_basis_stable_check(fun, model_data[stats::complete.cases(model_data[vars]), , drop = FALSE],
+                        intersect(pm_vars_in_calls(Terms), vars))
   list(fun = fun, Terms = Terms)
 }
 
@@ -718,10 +719,20 @@ pm_grid_basis <- function(info, model_data, xlev) {
 ## numeric variable of the model ('vars') the half with its smallest values (balanced data sorted by replicate
 ## have the same values in their first half as in all the rows, so a knot or centre computed from them would not
 ## move: 2026-12-09).
+## The variables that enter the model inside a call (ns(x), myc(x), log(x)), not as they are: only these can have a
+## basis computed from the rows given, so only these get the ordered-half check (a plain x cannot).
+pm_vars_in_calls <- function(Terms) {
+  v <- as.list(attr(Terms, "variables"))[-1]
+  resp <- attr(Terms, "response")
+  if (isTRUE(resp > 0)) v <- v[-resp]
+  unique(unlist(lapply(v[vapply(v, is.call, logical(1))], all.vars)))
+}
+
+## 'vars': the numeric variables whose lower half (in their order) is also checked (pm_vars_in_calls()).
 pm_basis_stable_check <- function(fun, md, vars = character()) {
   n <- nrow(md)
   if (n < 4) return(invisible())
-  if (n > 4000) md <- md[unique(round(seq(1, n, length.out = 4000))), , drop = FALSE]
+  if (n > 2000) md <- md[unique(round(seq(1, n, length.out = 2000))), , drop = FALSE]
   full <- tryCatch(as.matrix(fun(md)), error = function(e) NULL)
   if (is.null(full)) return(invisible())         # (other checks report errors on the data itself)
   m <- nrow(md) %/% 2

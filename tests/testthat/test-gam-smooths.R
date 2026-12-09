@@ -337,4 +337,13 @@ test_that("mgcv smooths on the sphere (sos), Markov random fields (mrf) and soap
   expect_match(advice(cv)$text, "soap-film", all = FALSE)
   expect_match(ggplot2::autoplot(cv)$labels$caption, "gaps in the curves")
   expect_error(q(covariatemeans(b, "f", covariate = "v", at = c(1, 2))), "No point of the curves can be predicted")
+  # the difference of two curves: NA outside, the others = predict.gam(); the joint test over the points inside
+  cd <- q(covariatemeans(b, "f", covariate = "v", at = at, cov_reduce = function(x) 0.8, contr = c("b", "a")))
+  Xd <- predict(b, data.frame(f = factor(c("b", "a"), c("a", "b")), v = 1, w = 0.8), type = "lpmatrix")
+  Ld <- Xd[1, ] - Xd[2, ]
+  expect_equal(is.na(cd$pairs$estimate), as.vector(is.na(ref)))
+  expect_equal(cd$pairs$estimate[at == 1], sum(Ld * stats::coef(b)), tolerance = 1e-8)
+  expect_equal(cd$pairs$std.error[at == 1], sqrt(drop(Ld %*% stats::vcov(b) %*% Ld)), tolerance = 1e-8)
+  expect_equal(cd$settings$test$df1, 1)
+  expect_match(advice(cd)$text, "soap-film", all = FALSE)
 })

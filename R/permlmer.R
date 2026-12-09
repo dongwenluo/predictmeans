@@ -232,9 +232,10 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   return(aod)
 }
 
-## The result of permlmer(): lme4's anova table with the permuted LRTs kept for autoplot() (2026-12-09).
-pm_permlmer_class <- function(aod, obs, lrt, p, resample = "permutation") {
-  attr(aod, "perm_dist") <- pm_perm_dist(obs, lrt, p, paste(rownames(aod), collapse = " vs "), "LRT", FALSE, resample)
+## The result of permlmer(): lme4's anova table with the permuted LRTs kept for autoplot() (2026-12-09). For GLMMs
+## 'stat' names the statistic actually permuted (not the table's Chisq): R/permglmm.R.
+pm_permlmer_class <- function(aod, obs, lrt, p, resample = "permutation", stat = "LRT") {
+  attr(aod, "perm_dist") <- pm_perm_dist(obs, lrt, p, paste(rownames(aod), collapse = " vs "), stat, FALSE, resample)
   class(aod) <- c("pm_permlmer", class(aod))
   aod
 }

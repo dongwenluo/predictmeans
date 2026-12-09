@@ -4943,3 +4943,25 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `lrm`, `cph`: class "rms") name and code their coefficients themselves (`f=b`, `x'`) and stopped with "no column
   in the design"; now `pm_unsupported_stop()` says to use the same formula in lm()/glm()/coxph(). rms and lspline
   in Suggests (maintainer's decision of 2026-12-09).
+
+* Rule 1 review of ae8aec6..7e24969 (2026-12-09, high effort; no regression in B0's false stops, the Kmatrix
+  fallback, the permutation p-values of every scheme, lp2 or the unsupported classes' coverage of the means front
+  ends). 11 findings: (1) `CookD()` and `R2_model()` took the lm route for scam (R2 99.85%, Cook's D 6.7e6):
+  `pm_unsupported_stop()` now also at the entry of `CookD()`, `R2_model()`, `survmeans()` (4: rms `cph` gave a wrong
+  reason), `df_term()` and `residvariogram()`. (2) permlmer on GLMMs permutes the LRT of the working-scale LMMs (or
+  of nAGQ = 0 refits), not the table's Chisq: the panel names it (`pm_permlmer_class(stat =)`). (3)
+  `pm_bayesslopes` inherits `pm_slopes`: `autoplot.pm_slopes()` now draws it (credible intervals, filled where the
+  interval excludes 0; label columns without posterior.sd and pd). (5) clmm cluster randomisation keeps no
+  statistics: the message says so instead of "made before 2.0.1.9000". (6) `test-autoplot-perm.R` permmodels test
+  skipped on CRAN (0.93 s). (7) `covariatemeans(contr =)` on a soap film with points outside stopped in qr(): those
+  points are left out of the joint test and its rank and are NA in the table, with the soap advice
+  (`test-gam-smooths.R`: estimate and SE = lpmatrix difference, 1e-8). (8) Basis check cost (Kmatrix 0.063 -> 0.113 s
+  at n = 20,000 with 7 covariates): the ordered halves only for variables inside a call (`pm_vars_in_calls()`), and
+  2000 rows at most (0.087 s). (9) ziplss lp2: "the complementary log-log of the probability of presence" (mgcv's
+  ?ziplss; mgcv calls both links "identity"). (11) The caption counts the finite resamples (failed refits are NA
+  columns of Freedman-Lane statsets); sign-flip results are titled "Sign-flip distributions". (10) Answered, not
+  changed: in an additive soap model (`y ~ f + g + s(v, w, bs = "so")`) with the reference point outside, the pairs
+  of f are algebraically estimable (the soap columns cancel) but NA, as the means: the advice says why and what to
+  give, and a point inside gives both; computing differences from NA rows would need an exception in the one
+  estimability rule for a case the user fixes with `covariate = c(v =, w =)`. Full suite: one error,
+  `test-reference-v1.R` (the new `dist` element and the `pm_permlmer` class), fixed in the test.

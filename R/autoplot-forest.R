@@ -105,17 +105,20 @@ autoplot.pm_slopes <- function(object, what = c("slopes", "pairs"), ...) {
     stop(if (what == "pairs") "There are no pairs of slopes: the slopes are equal by the model (no interaction)." else
       "There are no slopes to plot.", call. = FALSE)
   }
-  adj <- what == "pairs" && !is.null(s$adjust) && !identical(s$adjust, "none")
-  p <- if (adj) tab$p.adj else tab$p.value
+  bayes <- inherits(object, "pm_bayesslopes")                        # (posterior summaries, R/bayes.R)
+  adj <- what == "pairs" && !is.null(s$adjust) && !identical(s$adjust, "none") && !bayes
   sim <- what == "pairs" && !is.null(tab$adj.conf.low)                 # simultaneous limits: those of p.adj
   row <- if (what == "pairs") paste(tab$level1, "-", tab$level2) else {
     lab <- setdiff(names(tab), c("estimate", "std.error", "df", "statistic", "p.value", "conf.low", "conf.high",
-                                 "estimable"))
+                                 "estimable", "posterior.sd", "pd"))
     if (length(lab)) do.call(paste, c(lapply(tab[lab], as.character), sep = ":")) else "slope"
   }
-  d <- data.frame(est = tab$estimate, lo = tab[[if (sim) "adj.conf.low" else "conf.low"]],
-                  hi = tab[[if (sim) "adj.conf.high" else "conf.high"]],
-                  sig = as.character(!is.na(p) & p < s$level), row = row)
+  lo <- tab[[if (sim) "adj.conf.low" else "conf.low"]]
+  hi <- tab[[if (sim) "adj.conf.high" else "conf.high"]]
+  # filled: p < level; Bayesian: the interval (simultaneous band for adjusted pairs) excludes 0
+  p <- if (adj) tab$p.adj else tab$p.value
+  sig <- if (bayes) !is.na(lo) & (lo > 0 | hi < 0) else !is.na(p) & p < s$level
+  d <- data.frame(est = tab$estimate, lo = lo, hi = hi, sig = as.character(sig), row = row)
   inf <- is.infinite(tab$estimate)
   d$sig[inf] <- ifelse(tab$estimate[inf] < 0, "-Inf", "+Inf")
   d$row <- factor(d$row, levels = rev(unique(d$row)))
@@ -125,10 +128,12 @@ autoplot.pm_slopes <- function(object, what = c("slopes", "pairs"), ...) {
             title = pm_wrap_title(paste0(if (what == "pairs") "Differences of the slopes" else "Slopes", " of '",
                                          s$covariate, "'", if (length(s$modelterm) && nzchar(s$modelterm))
                                            paste0(" by '", s$modelterm, "'"), " with ", (1 - s$level) * 100, "% ",
-                                         if (sim) "simultaneous " else "", "confidence limits"), 14),
-            caption = paste0("Filled points: ", if (adj) "adjusted p" else "p", " < ", s$level,
-                             if (adj) paste0(" (", s$adjust, "); the limits are ",
-                                             if (sim) "simultaneous" else "not adjusted"), at))
+                                         if (sim) "simultaneous " else "", if (bayes) "credible intervals" else
+                                           "confidence limits"), 14),
+            caption = paste0(if (bayes) paste0("Filled points: the ", if (sim) "simultaneous ", "interval excludes 0") else
+                               paste0("Filled points: ", if (adj) "adjusted p" else "p", " < ", s$level,
+                                      if (adj) paste0(" (", s$adjust, "); the limits are ",
+                                                      if (sim) "simultaneous" else "not adjusted")), at))
 }
 
 #' @rdname autoplot_forest

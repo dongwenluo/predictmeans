@@ -486,7 +486,8 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
   health <- pm_fit_health(model)
   bndL <- pm_separated_rows(L, health)
   # the lines differ anywhere? the joint F test of the differences (a basis of L)
-  Lk <- L[!bndL, , drop = FALSE]
+  # (points with an NA basis, a soap film outside its boundary: NA in the table, left out of the test and its rank)
+  Lk <- L[!bndL & rowSums(!is.finite(L)) == 0, , drop = FALSE]
   qL <- qr(t(Lk))
   r <- qL$rank
   test <- if (any(bndL)) NULL else tryCatch(stats::setNames(inf$ftest(Lk[qL$pivot[seq_len(r)], , drop = FALSE], modelterm),

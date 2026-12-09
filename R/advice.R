@@ -705,6 +705,8 @@ pm_advice_gam_lp <- function(model, component = NA_character_, has_mean_type = F
       paste0("the log odds of class ", k, " against class 0")
     } else if (identical(fam, "Multivariate normal")) {
       paste0("the mean of response ", k)
+    } else if (identical(fam, "ziplss")) {
+      "the complementary log-log of the probability of presence (mgcv names both links 'identity')"
     } else if (is.character(lk) && nzchar(lk)) {
       paste0("on its own scale (link '", lk, "' in mgcv's terms)")
     } else "on its own scale"
@@ -1253,7 +1255,10 @@ pm_covariatemeans_advice <- function(x, model, curve_df = NULL, health = TRUE) {
   if (is.data.frame(x$pairs)) rows$low_df <- pm_advice_low_df(x$pairs$df, curve_df)
   # (NA points of a completely separated level, no limit of one sign there, are explained by param_at_boundary)
   nna <- if (is.data.frame(x$means)) sum(is.na(x$means$estimate)) - sum(attr(x, "sep_na")) else 0
-  soap <- if (nna > 0) pm_soap_na_text(model, "'at', and cov_reduce for the other covariates")
+  soap <- pm_soap_na_text(model, "'at', and cov_reduce for the other covariates")
+  # (a difference of two curves: its NA points are explained here only for a soap film; separation has its own)
+  if (!is.data.frame(x$means) && is.data.frame(x$pairs) && !is.null(soap)) nna <- sum(is.na(x$pairs$estimate))
+  if (nna == 0) soap <- NULL
   if (nna > 0) rows$na <- pm_advice("nonestimable_means", if (!is.null(soap))
     paste(nna, "point(s) of the curves are NA.", soap) else pm_nonestimable_text(nna, "point(s) of the curves"), "caution")
   sig <- x$significant

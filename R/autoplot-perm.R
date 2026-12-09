@@ -72,8 +72,8 @@ plot.pm_permlmer <- function(x, ...) pm_plot_via_autoplot(x, ...)
 ## Histograms of the resampled statistics (one panel per test), the observed value as the reference line.
 pm_perm_plot <- function(dist, which = "terms", bins = 30) {
   if (is.null(dist)) {
-    stop("This result kept no resampled statistics (made before predictmeans 2.0.1.9000): run it again to plot it.",
-         call. = FALSE)
+    stop("This result keeps no resampled statistics: cluster randomisation of clmm fits keeps only p-values, and ",
+         "results made before predictmeans 2.0.1.9000 kept none (run them again).", call. = FALSE)
   }
   keep <- if (identical(which, "terms")) !dist$coef else if (identical(which, "coefficients")) dist$coef else
     if (identical(which, "all")) rep(TRUE, length(dist$names)) else dist$names %in% which
@@ -93,17 +93,17 @@ pm_perm_plot <- function(dist, which = "terms", bins = 30) {
   }))
   o <- data.frame(value = dist$obs[keep], test = lab)
   sty <- pm_style_defaults
-  B <- ncol(dist$T)
+  B <- max(rowSums(is.finite(dist$T[keep, , drop = FALSE])))   # (failed refits, kept as NA, are not counted)
+  kind <- switch(dist$resample, bootstrap = c("Bootstrap", "bootstrap samples"),
+                 "sign flip" = c("Sign-flip", "sign flips (wild bootstrap)"), c("Permutation", "permutations"))
   ggplot2::ggplot(d, ggplot2::aes(x = .data$value)) +
     ggplot2::geom_histogram(bins = bins, fill = sty$band, colour = sty$line, linewidth = 0.2) +
     ggplot2::geom_vline(data = o, ggplot2::aes(xintercept = .data$value), linetype = sty$ref_linetype,
                         colour = sty$ref, linewidth = sty$ref_linewidth) +
     ggplot2::facet_wrap(~ test, scales = "free") +
     ggplot2::labs(x = "statistic", y = "count",
-                  title = paste0(if (dist$resample == "bootstrap") "Bootstrap" else "Permutation",
-                                 " distributions of the test statistics"),
-                  caption = pm_wrap_title(paste0(B, " ", if (dist$resample == "bootstrap") "bootstrap samples" else
-                    paste0(dist$resample, "s"), "; dashed line: the observed statistic; ",
+                  title = paste0(kind[1], " distributions of the test statistics"),
+                  caption = pm_wrap_title(paste0(B, " ", kind[2], "; dashed line: the observed statistic; ",
                     "p = share of resampled statistics at least as large"), 11, rel = 1)) +
     pm_theme()
 }
