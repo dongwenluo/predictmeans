@@ -38,7 +38,9 @@ df of the REML mixed model, as an \code{lmer} fit, each such pair whatever the o
 FALSE}: unadjusted, Satterthwaite; \code{vcov()} of the result is the means' unadjusted covariance;
 \code{semipred()} differences of curves, which use the smooths, keep Satterthwaite);
 for generalized fits the inner-outer df of the design's strata (the GLMM default; normal-based without random
-terms besides the smooths).}
+terms besides the smooths). A number in \code{df_method} sets the df of all means and pairs, and
+\code{equivalence} adds TOST p-values; \code{vcov}, \code{permlist}, \code{exclude}, \code{data},
+\code{mean_type} and other \code{df_method} values stop with a message (they do not apply).}
 
 \item{modelterm}{Name (in "quotes") for indicating which factor term's predicted mean to be calculated:
 factors of the model joined by ":", e.g. "A" or "A:B". A combination of factors that is not a term of the

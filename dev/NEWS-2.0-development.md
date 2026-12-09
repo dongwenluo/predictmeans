@@ -4992,3 +4992,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   Error categories are not kept: the mapper's tryCatch gives NULL and several callers rely on it (heritability,
   vc-test); the stop tells the user to refit once by hand. Tests: `test-perm-engine.R` (the old "no draws: p = 1"
   assertion changed); resampling and advice files 0 failures.
+F02 (outside review 2026-12-10): one helper `pm_route_check(route, stop, warn)` (`R/predictmeans.R`) for options a
+special route cannot use. semireg route: numeric `df_method` overrides the df of means and pairs (label "user (df)"),
+`equivalence` gives `p.equiv` via `pm_tost()` (`R/semireg-means.R`); `vcov`, `permlist`, `exclude`, `data`,
+`mean_type`, non-numeric non-auto `df_method` stop; `meandecr`, `letter_ci` warn. Bayesian route: `vcov` and
+`df_method` already warned; `average = "response"` now stops unless the means are class probabilities or overall
+means (already response averages). Tests: test-semireg-cases.R, test-bayes.R.

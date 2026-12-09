@@ -39,7 +39,9 @@
 #'   FALSE}: unadjusted, Satterthwaite; \code{vcov()} of the result is the means' unadjusted covariance;
 #'   \code{semipred()} differences of curves, which use the smooths, keep Satterthwaite);
 #'   for generalized fits the inner-outer df of the design's strata (the GLMM default; normal-based without random
-#'   terms besides the smooths).
+#'   terms besides the smooths). A number in \code{df_method} sets the df of all means and pairs, and
+#'   \code{equivalence} adds TOST p-values; \code{vcov}, \code{permlist}, \code{exclude}, \code{data},
+#'   \code{mean_type} and other \code{df_method} values stop with a message (they do not apply).
 #' @param modelterm Name (in "quotes") for indicating which factor term's predicted mean to be calculated:
 #'   factors of the model joined by ":", e.g. "A" or "A:B". A combination of factors that is not a term of the
 #'   model can be asked for too (e.g. "A:B" for \code{y ~ A + B}): its means are the sums of the factors' effects
@@ -487,10 +489,23 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
     }
     aa <- pm_adj_args(adj, pairwise)
     # (before: trans, bias_adjust and sigma were ignored for semireg fits without a word; review of block 3)
+    # every other option is used or refused, never ignored (2026-12-10, outside review F02)
+    dfa <- pm_df_arg(df_method, eval(formals(sys.function())$df_method))
+    pm_route_check("semireg() fits", list(
+      vcov = if (!is.null(vcov)) "their means use the fit's covariance (with the smoothing-parameter correction)",
+      permlist = if (!is.null(permlist)) "use permmodels() on a model without smooths, or semipred(contr = ) to compare curves",
+      exclude = if (!is.null(exclude)) "the smooths are part of the means; give the covariate values in 'covariate'",
+      data = if (!is.null(data)) "the fit's own data are used",
+      mean_type = if (!mean_type_default) "the means are on the linear predictor, with 'trans' for the response scale",
+      df_method = if (is.null(dfa$Df) && dfa$method != "auto") paste0(
+        "they have their own rule (Kenward-Roger pairs, Satterthwaite means); give a number for fixed df")),
+      warn = list(meandecr = if (!is.null(meandecr)) "the means keep the order of the levels",
+                  letter_ci = if (!isFALSE(letter_ci)) "no comparison intervals are drawn for them"))
     return(pm_semireg_means(model, modelterm, covariate = covariate, level = level,
                             adj = if (is.null(aa$adj)) "none" else aa$adj, atvar = atvar,
                             vcov_adjust = vcov_adjust, trans = if (missing(trans)) NULL else trans,
-                            bias_adjust = bias_adjust, sigma = sigma, cov_reduce = cov_reduce))
+                            bias_adjust = bias_adjust, sigma = sigma, cov_reduce = cov_reduce,
+                            df = dfa$Df, equivalence = equivalence))
   }
 
   weights <- match.arg(weights)
@@ -522,3 +537,21 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
   }
   res
 }
+
+## Options a special route (semireg fits, ...) cannot use: 'stop' and 'warn' are named lists, one entry per
+## option the user gave (NULL entries: not given or usable), each the reason or what to do instead. Statistical
+## options stop, display options warn; none is ignored without a word (2026-12-10, outside review F02).
+pm_route_check <- function(route, stop = list(), warn = list()) {
+  stop <- Filter(Negate(is.null), stop)
+  warn <- Filter(Negate(is.null), warn)
+  if (length(stop)) {
+    base::stop(paste0("'", names(stop), "' is not available for ", route, ": ", unlist(stop), ".", collapse = " "),
+               call. = FALSE)
+  }
+  if (length(warn)) {
+    warning(paste0("'", names(warn), "' is ignored for ", route, ": ", unlist(warn), ".", collapse = " "),
+            call. = FALSE)
+  }
+  invisible(TRUE)
+}
+

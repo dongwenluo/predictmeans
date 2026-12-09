@@ -701,6 +701,11 @@ pm_bayes_means <- function(opt, est) {
   for (v in names(means)) if (is.matrix(means[[v]])) means[[v]] <- as.vector(means[[v]])
   means <- cbind(means, pm_bayes_summary(M, level))
   mt <- pm_bayes_mean_type(model, opt$mean_type)
+  # (class probabilities and overall means already average the cells on the response scale; 2026-12-10, F02)
+  if (identical(opt$average, "response") && !mt %in% c("prob", "mean_class", "overall")) {
+    stop("average = \"response\" is not yet available for Bayesian fits: their means average the cells on the ",
+         "link scale per draw.", call. = FALSE)
+  }
   # the overall mean of a zero-inflated or hurdle model replaces the back-transformed mean of its count part
   back <- if (mt == "overall") {
     if (!isFALSE(opt$bias_adjust) && !isTRUE(opt$bias_adjust)) {

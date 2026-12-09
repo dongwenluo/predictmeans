@@ -141,3 +141,27 @@ test_that("predictmeans() of a semireg fit uses cov_reduce (median, \"average\")
   expect_equal(q(predictmeans(fit, "g", cov_reduce = median))$means$estimate, unname(ref_med), tolerance = 1e-8)
   expect_equal(q(predictmeans(fit, "g", cov_reduce = "average"))$means$estimate, unname(ref_avg), tolerance = 1e-8)
 })
+
+## Outside review F02 (2026-12-10): every option is used or refused on the semireg route, never ignored
+test_that("semireg route: numeric df and equivalence are used; options it cannot use stop or warn", {
+  skip_on_cran()
+  d <- split_plot()
+  fit <- q(semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block), data = d))
+  pm <- q(predictmeans(fit, "A", covariate = c(t = 5), adj = "none", df_method = 5, equivalence = 0.5))
+  expect_equal(pm$means$df, rep(5, 3))
+  expect_equal(pm$pairs$df, rep(5, 3))
+  expect_equal(pm$pairs$p.value, 2 * pt(-abs(pm$pairs$estimate / pm$pairs$std.error), 5))
+  # TOST: the larger of the two one-sided p-values against -0.5 and 0.5
+  tl <- (pm$pairs$estimate + 0.5) / pm$pairs$std.error
+  th <- (pm$pairs$estimate - 0.5) / pm$pairs$std.error
+  expect_equal(pm$pairs$p.equiv, pmax(pt(tl, 5, lower.tail = FALSE), pt(th, 5)))
+  expect_match(pm$settings$df_method, "^user \\(5\\)")
+  pmc <- function(...) predictmeans(fit, "A", covariate = c(t = 5), adj = "none", ...)
+  expect_error(pmc(vcov = vcov(fit$semer)), "'vcov' is not available for semireg")
+  expect_error(pmc(df_method = "Satterthwaite"), "'df_method' is not available for semireg")
+  expect_error(pmc(exclude = "s(t)"), "'exclude' is not available")
+  expect_error(pmc(data = d), "'data' is not available")
+  expect_error(pmc(permlist = list(1)), "'permlist' is not available")
+  expect_error(pmc(mean_type = "overall"), "'mean_type' is not available")
+  expect_warning(q2 <- suppressMessages(pmc(meandecr = TRUE)), "'meandecr' is ignored")
+})

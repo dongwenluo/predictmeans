@@ -1,5 +1,10 @@
 # predictmeans (development version)
 
+- `predictmeans()` of a `semireg()` fit no longer ignores options without a word: a number in `df_method` sets the df
+  of all means and pairs, `equivalence` adds TOST p-values, and `vcov`, `permlist`, `exclude`, `data`, `mean_type`
+  and other `df_method` values stop with a message (`meandecr`, `letter_ci` warn). Bayesian fits stop on
+  `average = "response"` where their means average the cells on the link scale.
+
 * Resampling tests (`permmodels()`, `bootmodels()`, `permlmer()`, `permglmm()`) no longer give p = 1 when no
   resampled data set gave a statistic (the p-value rule counted (0 + 1)/(0 + 1)); such a p-value is NA, and when
   every refit fails the call stops and says why. When 5% or more of the refits fail, the advice says so: the

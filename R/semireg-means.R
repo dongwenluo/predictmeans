@@ -8,10 +8,16 @@
 ## settings).
 pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05, adj = "none", atvar = NULL,
                              unconditional = getOption("predictmeans.semi_unconditional"), vcov_adjust = TRUE,
-                             trans = NULL, bias_adjust = FALSE, sigma = NULL, cov_reduce = mean) {
+                             trans = NULL, bias_adjust = FALSE, sigma = NULL, cov_reduce = mean, df = NULL,
+                             equivalence = NULL) {
   adj <- pm_match_adj(adj)
   g <- pm_srm_design(semireg, modelterm, covariate, unconditional, cov_reduce)
   d <- pm_srm_df(semireg, g, modelterm, vcov_adjust)
+  if (!is.null(df)) {                     # the user's df for every mean and pair (as predictmeans(df_method = 10))
+    d$dfs[] <- df
+    d$df_label <- paste0("user (", df, ")", if (!is.null(d$kr)) "; Kenward-Roger adjusted SEs of the pairs")
+    d$df_cases <- NULL
+  }
   # (fit health once: means and pairs of a completely separated level get NA SEs, R/fit-health.R)
   h <- pm_fit_health(semireg)
   # (the means' limits are kept apart: the pairs are computed from the finite estimates)
@@ -29,13 +35,14 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   means <- pm_srm_means(g, d, bt, level)
   pairs <- NULL
   if (g$n > 1) {
-    pt <- pm_srm_pairs(g, d, fam, level, adj, atvar, h)
+    pt <- pm_srm_pairs(g, d, fam, level, adj, atvar, h, pm_equiv_margins(equivalence))
     pairs <- pt$pairs
     if (!is.null(pt$group)) means$group <- pt$group
   }
   zi <- pm_zi_component(semireg)
   if (!is.null(zi)) message(attr(zi, "note"))
   settings <- list(modelterm = modelterm, level = level, adjust = adj, atvar = atvar, df_method = d$df_label,
+                   equivalence = pm_equiv_margins(equivalence),
                    vcov = "model", source = "model", bias_adjust = bt$sd,
                    df_cases = if (is.null(d$df_cases)) NA_character_ else d$df_cases,
                    vcov_adjust = !is.null(d$kr), nperm = NA_integer_, covariates = covariate, weights_by = NA_character_,
@@ -158,7 +165,7 @@ pm_srm_means <- function(g, d, bt, level) {
 ## pm_semireg_means() step 4: the pairs table (the columns of
 ## predictmeans()$pairs; families and adjustment, R/p-adjust.R) and the letters
 ## among all means (no atvar).
-pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL) {
+pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL) {
   n <- g$n; CM <- g$CM; levs <- g$levs; lab <- g$lab; bad <- d$bad; kr <- d$kr; dfs <- d$dfs
   pp <- pm_pair_index(n)
   df_p <- dfs[-seq_len(n)]
@@ -198,6 +205,7 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL) {
   }
   p_adj <- pm_adjust_p(adj, stat, p, df_p, fams, R = R)
   pairs$p.adj <- p_adj
+  if (!is.null(eqm)) pairs$p.equiv <- pm_tost(pe, pse, df_p, eqm)      # (TOST, R/vcov.R; as predictmeans())
   # limits of each pair, and the simultaneous limits that agree with p.adj
   ct <- stats::qt(1 - level/2, df_p)
   pairs$conf.low <- pe - ct*pse
