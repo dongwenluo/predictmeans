@@ -4787,3 +4787,20 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   text, text layers at the base size, print size), `pm_save()` (base grDevices; cairo when available; reports size,
   dpi, smallest text pt, the legend text). `varcomp()` always class `pm_varcomp`. Tests: `test-publish-figure.R`
   (letters equal `means$group` per mean; forest data equal the tables; PNG pixel size from its header).
+
+* Publication tables, steps 1-6 of the pm_publish plan (2026-12-08/09; design note `dev/review-publish.md`).
+  `pm_publish()` (`R/publish.R`) reads a result into one model: rows (head columns, block, kind), cols (key, label,
+  role, scale, span), cells (unrounded value, letters, role), digits by role (2; p 3; df 1, whole df 0), notes (kind,
+  text with `{df}`/`{sed}`/`{lsd}` filled at the table's digits by `pm_publish_note_text()`), caption, styling.
+  Layouts of predictmeans results: long, wide (2 factors: SE/SED/LSD rows, min/max when unequal), nested (atvar
+  blocks in the order given), pairs (adjusted limits when simultaneous). `pm_publish_grid()` (`R/publish-views.R`)
+  is the only place numbers become text; the views read it: text (`print`), LaTeX (`R/publish-latex.R`, booktabs,
+  threeparttable, rotated outer labels or group rows by `pm_publish_rotate_fits()`), Markdown and `knit_print()`
+  (`R/publish-markdown.R`), Word (`as_flextable()`, `R/publish-flextable.R`; flextable and officer in Suggests).
+  Verbs (`R/publish-verbs.R`, ideas from gtsummary): `pm_publish_header()`, `_note()`, `_caption()`, `_digits()`,
+  `pm_inline()` (a row's text exactly as the table), `pm_publish_merge()` / `_stack()` (each table keeps its digits
+  per cell; common notes once). Readers (`R/publish-readers.R`): contrastmeans (z tests: no df column), curves of
+  covariatemeans/semipred (points of the curve only, never interpolated; the band named with its number of
+  points), anova tables (any; semireg fixed or smooth), varcomp. Tests: `test-publish.R`, `test-publish-views.R`
+  (snapshots of lm fits; LaTeX compile test skipped without pdflatex; Word built and saved),
+  `test-publish-verbs.R`, `test-publish-readers.R`.

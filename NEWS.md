@@ -1,5 +1,17 @@
 # predictmeans (development version)
 
+* Tables for a paper. `pm_publish()` turns a result of `predictmeans()`, `contrastmeans()`, `covariatemeans()`,
+  `semipred()`, `varcomp()` or an anova table into a report table: means with their letters as superscripts (or in
+  a column), SE and limits, two factors in a wide table with SE, SED and LSD rows under it, `atvar` levels as
+  nested blocks, and notes under the table (df, adjustment, SED and LSD, back-transformation, every caution of
+  `advice()`). It computes nothing new and rounds only when it draws (2 decimals by default, `digits =` by role).
+  It prints as text, `format(x, "latex")` (booktabs) and `format(x, "markdown")`, prints itself in R Markdown and
+  Quarto, and `flextable::as_flextable(x)` makes a Word table. `pm_publish_header()`, `pm_publish_note()`,
+  `pm_publish_caption()` and `pm_publish_digits()` change the look without touching a number; `pm_inline()` quotes
+  a number for the text exactly as the table writes it; `pm_publish_merge()` and `pm_publish_stack()` put tables
+  side by side or one above the other. Curve tables are at points of the curve only (`at =` in the call), never
+  interpolated.
+
 * Figures for a paper. `autoplot(pm, letters = TRUE)` writes the letters of the result above each mean (plots of
   means and bars), with a caption that says what they mean. `autoplot()` now draws `contrastmeans()` contrasts and
   `varcomp()` components as forest plots. `pm_figure()` gives any ggplot one text size, black axes and no grid,

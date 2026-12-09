@@ -132,6 +132,9 @@ reference:
   - tidy.pm_curves
   - autoplot.predictmeans
   - autoplot_forest
+  - pm_publish
+  - pm_publish_views
+  - pm_publish_verbs
   - pm_publish_style
   - autoplot.pm_curves
   - PMplot

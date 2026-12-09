@@ -92,6 +92,37 @@ ggplot2::autoplot(pm, type = "bar")
 ggplot2::autoplot(pm, type = "ci", data = TRUE)
 ```
 
+## Tables and figures for a paper
+
+`pm_publish()` turns a result into a report table: the means with their letters as superscripts, the SE and
+limits, and notes under the table that say what the numbers are (df, adjustment, SED and LSD, cautions of
+`advice()`). It computes nothing new. With `atvar` the table is nested, a block per variety; two factors without
+`atvar` give a wide table with the SE, SED and LSD in rows under it.
+
+```{r}
+tb <- pm_publish(pm, caption = "Grain yield (bushels/acre).")
+tb
+```
+
+`format(tb, "latex")` gives a booktabs table for a PDF, `format(tb, "markdown")` a pipe table, and in R Markdown or
+Quarto the table prints itself in the right form; `flextable::as_flextable(tb)` makes a Word table (the flextable
+package). Small verbs change the labels, notes, caption or digits without touching a number, and `pm_inline()`
+quotes a number for the text exactly as the table writes it:
+
+```{r}
+tb <- pm_publish_header(tb, estimate = "Yield")
+pm_inline(tb, "Victory:0.6", "{estimate} bushels/acre (95% CI {conf.low} to {conf.high})")
+```
+
+`pm_publish_merge()` puts tables of several responses side by side. For figures, `autoplot(pm, letters = TRUE)`
+writes the same letters above the means, `pm_figure()` gives a plot one text size and a journal column width, and
+`pm_save()` writes it at that size:
+
+```{r, fig.width = 3.35, fig.height = 2.8}
+fig <- pm_figure(ggplot2::autoplot(pm, letters = TRUE), width = "single")
+fig
+```
+
 ## Degrees of freedom and standard errors
 
 `df_method = "auto"` (the default) chooses the df by the model:

@@ -104,6 +104,9 @@ the lmer/glmer fit is singular; NA for other classes), `nperm`, `covariates`, `c
 Also: `as.data.frame(pm)` / `as.data.frame(pm, what = "pairs")`, `generics::tidy(pm)`,
 `summary(pm)`, `ggplot2::autoplot(pm, type = c("means", "bar", "ci", "pvalue"), interval = c("lsd", "sed", "ci", "comparison", "none"), data = FALSE, x, group, panel)` (one average LSD bar per panel; atvar levels are panels), `plot(pm)`,
 `coef(pm)` and `vcov(pm)` (means and their covariance, named `"a:b"`).
+Report tables: `pm_publish(pm)` (also contrastmeans, curves at `at` points, varcomp, anova; letters superscript,
+notes under the table) printed, `format(tb, "latex" | "markdown")`, `flextable::as_flextable(tb)`;
+`pm_inline(tb, "level", "{estimate} ({conf.low}, {conf.high})")` for numbers in the text.
 
 The 1.x slots (`"Predicted Means"`, `"Standard Error of Means"`, `"LSD"`, `mean_table`,
 `"Pairwise p-value"`, ...) are still there, with names that vary with the options;

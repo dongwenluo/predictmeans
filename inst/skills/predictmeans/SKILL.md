@@ -40,7 +40,8 @@ Do not rely on memory of predictmeans 1.x: argument names and defaults changed i
 4. Plots draw from the result: `plot(pm)` or `ggplot2::autoplot(pm)`; curves: `plot(cm, panel = character(0))` for
    one panel.
 5. Report: the means with SE and limits, the pairs with the adjusted p-values (`p.adj`), the df method and
-   adjustment from `pm$settings`, and every caution from `advice()`.
+   adjustment from `pm$settings`, and every caution from `advice()`. For a paper: `pm_publish(pm)` (table with
+   those notes; `format(tb, "latex")`, `flextable::as_flextable(tb)`) and `pm_inline()` for numbers in the text.
 
 ## Rules for reporting
 
