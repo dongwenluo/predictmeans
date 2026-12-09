@@ -45,6 +45,7 @@
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/autoplot.pm_curves.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/autoplot.pm_variogram.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.html</loc></url>
+<url><loc>https://dongwenluo.github.io/predictmeans/reference/autoplot_forest.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/bootmodels.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/contrast_family.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/contrastmeans.html</loc></url>
@@ -69,6 +70,10 @@
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/pm_data.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/pm_draws.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/pm_joint.html</loc></url>
+<url><loc>https://dongwenluo.github.io/predictmeans/reference/pm_publish.html</loc></url>
+<url><loc>https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.html</loc></url>
+<url><loc>https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.html</loc></url>
+<url><loc>https://dongwenluo.github.io/predictmeans/reference/pm_publish_views.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/pm_slopes.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/predict.semireg.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/predictmeans-defunct.html</loc></url>

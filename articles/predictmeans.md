@@ -56,18 +56,18 @@ summary(pm)
 #> Confidence limits: 95%
 #> 
 #>  nitro     Variety estimate std.error    df conf.low conf.high group
-#>      0 Golden Rain    80.00     9.107 16.08    60.70      99.3   A  
-#>    0.2 Golden Rain    98.50     9.107 16.08    79.20     117.8   AB 
-#>    0.4 Golden Rain   114.67     9.107 16.08    95.37     134.0    BC
-#>    0.6 Golden Rain   124.83     9.107 16.08   105.53     144.1     C
-#>      0  Marvellous    86.67     9.107 16.08    67.37     106.0    A 
-#>    0.2  Marvellous   108.50     9.107 16.08    89.20     127.8     B
-#>    0.4  Marvellous   117.17     9.107 16.08    97.87     136.5     B
-#>    0.6  Marvellous   126.83     9.107 16.08   107.53     146.1     B
-#>      0     Victory    71.50     9.107 16.08    52.20      90.8    A 
-#>    0.2     Victory    89.67     9.107 16.08    70.37     109.0    A 
-#>    0.4     Victory   110.83     9.107 16.08    91.54     130.1     B
-#>    0.6     Victory   118.50     9.107 16.08    99.20     137.8     B
+#>      0 Golden Rain    80.00     9.107 16.08    60.70      99.3   a  
+#>    0.2 Golden Rain    98.50     9.107 16.08    79.20     117.8   ab 
+#>    0.4 Golden Rain   114.67     9.107 16.08    95.37     134.0    bc
+#>    0.6 Golden Rain   124.83     9.107 16.08   105.53     144.1     c
+#>      0  Marvellous    86.67     9.107 16.08    67.37     106.0    a 
+#>    0.2  Marvellous   108.50     9.107 16.08    89.20     127.8     b
+#>    0.4  Marvellous   117.17     9.107 16.08    97.87     136.5     b
+#>    0.6  Marvellous   126.83     9.107 16.08   107.53     146.1     b
+#>      0     Victory    71.50     9.107 16.08    52.20      90.8    a 
+#>    0.2     Victory    89.67     9.107 16.08    70.37     109.0    a 
+#>    0.4     Victory   110.83     9.107 16.08    91.54     130.1     b
+#>    0.6     Victory   118.50     9.107 16.08    99.20     137.8     b
 #> 
 #> 18 pairwise comparisons within each level of Variety.
 #> SED: min 7.683, mean 7.683, max 7.683
@@ -97,12 +97,12 @@ head(pm$means)
 #> 5     0  Marvellous  86.66667   9.10701 16.08144  67.36861 105.96472
 #> 6   0.2  Marvellous 108.50000   9.10701 16.08144  89.20194 127.79806
 #>   comparison.low comparison.high group n estimable
-#> 1       69.75210        90.24790   A   6      TRUE
-#> 2       88.25210       108.74790   AB  6      TRUE
-#> 3      104.41877       124.91456    BC 6      TRUE
-#> 4      114.58544       135.08123     C 6      TRUE
-#> 5       76.41877        96.91456    A  6      TRUE
-#> 6       98.25210       118.74790     B 6      TRUE
+#> 1       69.75210        90.24790   a   6      TRUE
+#> 2       88.25210       108.74790   ab  6      TRUE
+#> 3      104.41877       124.91456    bc 6      TRUE
+#> 4      114.58544       135.08123     c 6      TRUE
+#> 5       76.41877        96.91456    a  6      TRUE
+#> 6       98.25210       118.74790     b 6      TRUE
 head(pm$pairs)
 #>            level1          level2          by  estimate std.error       df
 #> 1   0:Golden Rain 0.2:Golden Rain Golden Rain -18.50000  7.682948 45.00014
@@ -188,6 +188,78 @@ ggplot2::autoplot(pm, type = "ci", data = TRUE)
 ```
 
 ![](predictmeans_files/figure-html/unnamed-chunk-8-2.png)
+
+## Tables and figures for a paper
+
+[`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
+turns a result into a report table: the means with their letters as
+superscripts, the SE and limits, and notes under the table that say what
+the numbers are (df, adjustment, SED and LSD, cautions of
+[`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md)).
+It computes nothing new. With `atvar` the table is nested, a block per
+variety; two factors without `atvar` give a wide table with the SE, SED
+and LSD in rows under it.
+
+``` r
+
+tb <- pm_publish(pm, caption = "Grain yield (bushels/acre).")
+tb
+```
+
+| Variety     | nitro |        Mean |   SE | Lower 95% | Upper 95% |
+|:------------|:------|------------:|-----:|----------:|----------:|
+| Golden Rain | 0     |   80.00^(a) | 9.11 |     60.70 |     99.30 |
+|             | 0.2   |  98.50^(ab) | 9.11 |     79.20 |    117.80 |
+|             | 0.4   | 114.67^(bc) | 9.11 |     95.37 |    133.96 |
+|             | 0.6   |  124.83^(c) | 9.11 |    105.54 |    144.13 |
+| Marvellous  | 0     |   86.67^(a) | 9.11 |     67.37 |    105.96 |
+|             | 0.2   |  108.50^(b) | 9.11 |     89.20 |    127.80 |
+|             | 0.4   |  117.17^(b) | 9.11 |     97.87 |    136.46 |
+|             | 0.6   |  126.83^(b) | 9.11 |    107.54 |    146.13 |
+| Victory     | 0     |   71.50^(a) | 9.11 |     52.20 |     90.80 |
+|             | 0.2   |   89.67^(a) | 9.11 |     70.37 |    108.96 |
+|             | 0.4   |  110.83^(b) | 9.11 |     91.54 |    130.13 |
+|             | 0.6   |  118.50^(b) | 9.11 |     99.20 |    137.80 |
+
+Grain yield (bushels/acre). {.table}
+
+Degrees of freedom of the means (Kenward-Roger): 16.1; of the pairs:
+45.0.  
+Means sharing a letter do not differ at the 5% level, p adjusted by
+‘tukey’ within each level of Variety.  
+SED: 7.68; LSD (5%, tukey): 20.50.
+
+`format(tb, "latex")` gives a booktabs table for a PDF,
+`format(tb, "markdown")` a pipe table, and in R Markdown or Quarto the
+table prints itself in the right form; `flextable::as_flextable(tb)`
+makes a Word table (the flextable package). Small verbs change the
+labels, notes, caption or digits without touching a number, and
+[`pm_inline()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
+quotes a number for the text exactly as the table writes it:
+
+``` r
+
+tb <- pm_publish_header(tb, estimate = "Yield")
+pm_inline(tb, "Victory:0.6", "{estimate} bushels/acre (95% CI {conf.low} to {conf.high})")
+#> [1] "118.50 bushels/acre (95% CI 99.20 to 137.80)"
+```
+
+[`pm_publish_merge()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
+puts tables of several responses side by side. For figures,
+`autoplot(pm, type = "bar", letters = TRUE)` writes the same letters
+above the bars, with one average LSD bar and one caption sentence;
+[`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)
+gives a plot one text size and a journal column width, and
+[`pm_save()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)
+writes it at that size:
+
+``` r
+
+fig <- pm_figure(ggplot2::autoplot(pm, type = "bar", letters = TRUE), width = "single")
+fig
+```
+
+![](predictmeans_files/figure-html/unnamed-chunk-11-1.png)
 
 ## Degrees of freedom and standard errors
 
@@ -301,10 +373,10 @@ predictmeans(fm_glm, "Drug", adj = "none")$means
 #> 3     2.12131502       2.7157960 0.9182314         0.01536127         0.8826288
 #> 4    -2.00357261      -1.5113521 0.1471084         0.02125403         0.1101238
 #>   response.conf.high group n estimable
-#> 1          0.6019756  A    3      TRUE
-#> 2          0.6973562   B   3      TRUE
-#> 3          0.9437231    C  3      TRUE
-#> 4          0.1938091     D 5      TRUE
+#> 1          0.6019756  a    3      TRUE
+#> 2          0.6973562   b   3      TRUE
+#> 3          0.9437231    c  3      TRUE
+#> 4          0.1938091     d 5      TRUE
 ```
 
 For a glm the means are also given on the response scale (here

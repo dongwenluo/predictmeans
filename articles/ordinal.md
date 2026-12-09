@@ -38,10 +38,10 @@ summary(pm)
     ## Scale: latent mean of rating (logit); differences are log odds ratios of a higher class, the same at every cut point; class probabilities: mean_type = "prob"
     ## 
     ##  temp contact estimate std.error  df conf.low conf.high group
-    ##  cold      no  -2.0949    0.4682 Inf  -3.0125   -1.1773   A  
-    ##  cold     yes  -0.5671    0.3974 Inf  -1.3460    0.2117    B 
-    ##  warm      no   0.4082    0.3983 Inf  -0.3724    1.1888    B 
-    ##  warm     yes   1.9360    0.4400 Inf   1.0735    2.7984     C
+    ##  cold      no  -2.0949    0.4682 Inf  -3.0125   -1.1773   a  
+    ##  cold     yes  -0.5671    0.3974 Inf  -1.3460    0.2117    b 
+    ##  warm      no   0.4082    0.3983 Inf  -0.3724    1.1888    b 
+    ##  warm     yes   1.9360    0.4400 Inf   1.0735    2.7984     c
     ## 
     ## 6 pairwise comparisons.
     ## SED: min 0.4766, mean 0.5713, max 0.7765
@@ -100,8 +100,8 @@ pmm$means[, c("temp", "estimate", "std.error", "df")]
 ```
 
     ##   temp  estimate std.error df
-    ## 1 cold -1.634307 0.5470711 58
-    ## 2 warm  1.428690 0.5315304 58
+    ## 1 cold -1.634307 0.5470773 58
+    ## 2 warm  1.428689 0.5315314 58
 
 ``` r
 
@@ -122,17 +122,17 @@ include the uncertainty of the judges’ variance:
 predictmeans(mm, "temp", mean_type = "prob", bias_adjust = TRUE)$probs
 ```
 
-    ##    temp class   estimate   std.error    conf.low  conf.high
-    ## 1  cold     1 0.13169580 0.061958311 0.049831275 0.30489447
-    ## 2  cold     2 0.47252326 0.080689173 0.322015354 0.62819704
-    ## 3  cold     3 0.32166874 0.069369035 0.202745718 0.46928724
-    ## 4  cold     4 0.05956404 0.031209783 0.020809864 0.15878657
-    ## 5  cold     5 0.01454816 0.010892381 0.003319062 0.06142630
-    ## 6  warm     1 0.00965253 0.007827683 0.001954328 0.04626858
-    ## 7  warm     2 0.12898637 0.053357593 0.055159248 0.27306846
-    ## 8  warm     3 0.40517610 0.071049922 0.276528720 0.54831353
-    ## 9  warm     4 0.28018268 0.072321934 0.161597104 0.44010923
-    ## 10 warm     5 0.17600232 0.069400620 0.077158677 0.35302979
+    ##    temp class    estimate   std.error    conf.low  conf.high
+    ## 1  cold     1 0.131695812 0.061958655 0.049831003 0.30489572
+    ## 2  cold     2 0.472523247 0.080689315 0.322015096 0.62819729
+    ## 3  cold     3 0.321668746 0.069369206 0.202745475 0.46928763
+    ## 4  cold     4 0.059564038 0.031209956 0.020809741 0.15878738
+    ## 5  cold     5 0.014548157 0.010892463 0.003319025 0.06142694
+    ## 6  warm     1 0.009652532 0.007827704 0.001954321 0.04626877
+    ## 7  warm     2 0.128986373 0.053357640 0.055159207 0.27306862
+    ## 8  warm     3 0.405176109 0.071050090 0.276528453 0.54831387
+    ## 9  warm     4 0.280182675 0.072322001 0.161597014 0.44010939
+    ## 10 warm     5 0.176002311 0.069400791 0.077158506 0.35303031
 
 The pairs stay on the latent scale: comparisons for a judge, the same
 for every judge. The df are inner-outer: with few judges, z tests reject
@@ -168,15 +168,15 @@ summary(ph)
     ##  Medium   High            0.01937  -0.4736   0.08192 Inf -0.63417  -0.31305
     ##    High   High            0.02550   0.2606   0.10373 Inf  0.05729   0.46392
     ##  response response.conf.low response.conf.high group
-    ##    0.4535            0.4141             0.4935   A  
-    ##    0.3201            0.2845             0.3579    B 
-    ##    0.2052            0.1676             0.2486     C
-    ##    0.2752            0.2402             0.3131    AB
-    ##    0.2961            0.2605             0.3344    A 
-    ##    0.2300            0.1894             0.2764     B
-    ##    0.2714            0.2379             0.3076   A  
-    ##    0.3838            0.3466             0.4224    B 
-    ##    0.5648            0.5143             0.6139     C
+    ##    0.4535            0.4141             0.4935   a  
+    ##    0.3201            0.2845             0.3579    b 
+    ##    0.2052            0.1676             0.2486     c
+    ##    0.2752            0.2402             0.3131    ab
+    ##    0.2961            0.2605             0.3344    a 
+    ##    0.2300            0.1894             0.2764     b
+    ##    0.2714            0.2379             0.3076   a  
+    ##    0.3838            0.3466             0.4224    b 
+    ##    0.5648            0.5143             0.6139     c
     ## 
     ## 9 pairwise comparisons within each level of Sat.
     ## SED: min 0.1131, mean 0.1345, max 0.1521

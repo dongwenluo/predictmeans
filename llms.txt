@@ -162,6 +162,31 @@ advice kept with every result.
   [`print(`*`<summary.predictmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
   [`autoplot(`*`<pm_bayesmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
   : Plots and Summary of Predicted Means
+- [`autoplot(`*`<contrastmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_forest.md)
+  [`autoplot(`*`<pm_varcomp>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_forest.md)
+  [`plot(`*`<contrastmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_forest.md)
+  [`plot(`*`<pm_varcomp>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_forest.md)
+  : Forest Plots of Contrasts and Variance Components
+- [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
+  : Tables for a Paper
+- [`as_flextable(`*`<pm_publish>`*`)`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_views.md)
+  [`knit_print(`*`<pm_publish>`*`)`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_views.md)
+  [`format(`*`<pm_publish>`*`)`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_views.md)
+  [`print(`*`<pm_publish>`*`)`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_views.md)
+  : Drawing a pm_publish Table
+- [`pm_publish_header()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
+  [`pm_publish_note()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
+  [`pm_publish_caption()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
+  [`pm_publish_digits()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
+  [`pm_inline()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
+  [`pm_publish_merge()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
+  [`pm_publish_stack()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
+  : Change, quote and combine publication tables
+- [`pm_publish_style()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)
+  [`theme_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)
+  [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)
+  [`pm_save()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)
+  : Publication Style, Theme, Figure Size and Saving
 - [`autoplot(`*`<pm_curves>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.pm_curves.md)
   : Plots of Curves, Surfaces and Their Differences
 - [`PMplot()`](https://dongwenluo.github.io/predictmeans/reference/PMplot.md)

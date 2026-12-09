@@ -48,8 +48,8 @@ predictmeans(fm, "A:B", adj = "none")$means
 #> 3 2 1 72.33483  2.284438 19 67.55345  77.11622       68.95213        75.71753
 #> 4 2 2 66.81367  2.284438 19 62.03228  71.59505       63.43097        70.19637
 #>   group  n estimable
-#> 1     A 60      TRUE
-#> 2     A 50      TRUE
-#> 3     A 60      TRUE
-#> 4     A 60      TRUE
+#> 1     a 60      TRUE
+#> 2     a 50      TRUE
+#> 3     a 60      TRUE
+#> 4     a 60      TRUE
 ```

@@ -263,8 +263,8 @@ predictmeans(fm, "QB")
 #> Predicted means of 'QB' from a semireg model (smooth terms included)
 #> 
 #>   QB estimate std.error    df conf.low conf.high estimable group
-#>  200    44.66    0.9740 29.45    42.66     46.65      TRUE    A 
-#>  300    51.21    0.9723 29.26    49.22     53.20      TRUE     B
+#>  200    44.66    0.9740 29.45    42.66     46.65      TRUE    a 
+#>  300    51.21    0.9723 29.26    49.22     53.20      TRUE     b
 #> 
 #> Pairwise comparisons (t tests, Satterthwaite (fixed + smooth coefficients) df; p.adj: none)
 #> 
@@ -274,8 +274,8 @@ predictmeans(fm, "QB")
 #>     -3.744 2.813        t
 predictmeans(fm, "QB", covariate = c(pressure = 1))$means
 #>    QB estimate std.error       df conf.low conf.high estimable group
-#> 1 200 36.30263 0.9244872 36.54526 34.42865  38.17660      TRUE     A
-#> 2 300 38.81293 0.9262742 36.79462 36.93576  40.69009      TRUE     A
+#> 1 200 36.30263 0.9244872 36.54526 34.42865  38.17660      TRUE     a
+#> 2 300 38.81293 0.9262742 36.79462 36.93576  40.69009      TRUE     a
 ```
 
 For gaussian fits the tests are t tests with Satterthwaite df (next
@@ -316,9 +316,9 @@ fsp <- semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A),
 pm <- predictmeans(fsp, "A", covariate = c(t = 5), adj = "none")
 pm$means
 #>    A estimate std.error       df conf.low conf.high estimable group
-#> 1 a1 2.353834 0.2423023 8.659083 1.802401  2.905267      TRUE     A
-#> 2 a2 2.415646 0.2431558 8.781221 1.863493  2.967798      TRUE     A
-#> 3 a3 2.695334 0.2426143 8.703587 2.143640  3.247028      TRUE     A
+#> 1 a1 2.353834 0.2423023 8.659083 1.802401  2.905267      TRUE     a
+#> 2 a2 2.415646 0.2431558 8.781221 1.863493  2.967798      TRUE     a
+#> 3 a3 2.695334 0.2426143 8.703587 2.143640  3.247028      TRUE     a
 pm$pairs[c("level1", "level2", "estimate", "std.error", "df", "p.value")]
 #>   level1 level2    estimate std.error       df   p.value
 #> 1     a1     a2 -0.06181205 0.1991743 17.61641 0.7599429
@@ -877,10 +877,10 @@ fsb <- semireg(spnbmd ~ s(age, bs = "os", k = 15) + ethnicity + (1 | idnum),
 pm_sb <- predictmeans(fsb, "ethnicity", covariate = c(age = 15), adj = "tukey")
 pm_sb$means
 #>   ethnicity  estimate  std.error       df  conf.low conf.high estimable group
-#> 1     Asian 0.9918785 0.01647278 274.8882 0.9594497  1.024307      TRUE    A 
-#> 2     Black 1.0980570 0.01440646 274.1369 1.0696956  1.126418      TRUE     B
-#> 3  Hispanic 1.0050416 0.01642609 289.7213 0.9727120  1.037371      TRUE    A 
-#> 4     White 1.0179401 0.01610810 264.8706 0.9862239  1.049656      TRUE    A
+#> 1     Asian 0.9918785 0.01647278 274.8882 0.9594497  1.024307      TRUE    a 
+#> 2     Black 1.0980570 0.01440646 274.1369 1.0696956  1.126418      TRUE     b
+#> 3  Hispanic 1.0050416 0.01642609 289.7213 0.9727120  1.037371      TRUE    a 
+#> 4     White 1.0179401 0.01610810 264.8706 0.9862239  1.049656      TRUE    a
 ```
 
 **Scallop catches over the sea floor** (`scallop`): a thin-plate surface

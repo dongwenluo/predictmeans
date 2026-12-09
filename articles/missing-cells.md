@@ -342,9 +342,9 @@ pv <- predictmeans(fs, "vol", adj = "none")
 #> vignette("missing-cells").
 pv$means[, c("vol", "estimate", "std.error", "n", "group")]
 #>   vol estimate  std.error  n group
-#> 1 130 5.030309 0.06844537 20    A 
-#> 2 200 5.246957 0.06844537 20    A 
-#> 3 400 4.731546 0.05588541 10     B
+#> 1 130 5.030309 0.06844537 20    a 
+#> 2 200 5.246957 0.06844537 20    a 
+#> 3 400 4.731546 0.05588541 10     b
 ```
 
 Read these means with the warning in mind: “volume 400” is “volume 400

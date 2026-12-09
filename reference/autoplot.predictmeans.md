@@ -25,7 +25,7 @@ autoplot(object, type = c("means", "bar", "ci", "pvalue", "pairs"),
          scale = c("auto", "model", "response"),
          data = FALSE, x = NULL, group = NULL, panel = NULL,
          scales = c("fixed", "free_y"), lines = TRUE,
-         jitter = 0.1, values = FALSE, ...)
+         jitter = 0.1, values = FALSE, letters = FALSE, ...)
 
 # S3 method for class 'predictmeans'
 plot(x, ...)
@@ -158,6 +158,20 @@ plot(x, ...)
   For `type = "pvalue"`: print each p-value on its tile (the default is
   `FALSE`).
 
+- letters:
+
+  For bar charts (`type = "bar"`; other types stop): `TRUE` writes the
+  letters of the result (column `group` of `means`, as printed) above
+  each bar, draws one average LSD bar for the whole chart (the mean of
+  the LSDs of the pairs the letters compare; `interval = "none"` for no
+  bar) and no error bars, and says in one caption sentence what the
+  letters mean (level, adjustment, within which `atvar` levels) and what
+  the bar is. No LSD bar on the response scale (an LSD is a difference
+  on the model scale) or with `scales = "free_y"` (one bar cannot be
+  read across panels). The result must have letters (comparisons asked
+  for with `adj`, `atvar` or `letter_ci`). For a journal figure add
+  [`pm_figure`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md).
+
 - digits:
 
   Number of significant digits printed (plus two).
@@ -193,18 +207,18 @@ Dongwen Luo, Siva Ganesh and John Koolaard
 #> Confidence limits: 95%
 #> 
 #>  nitro     Variety estimate std.error    df conf.low conf.high group
-#>      0 Golden Rain    80.00     9.107 16.08    60.70      99.3   A  
-#>    0.2 Golden Rain    98.50     9.107 16.08    79.20     117.8   AB 
-#>    0.4 Golden Rain   114.67     9.107 16.08    95.37     134.0    BC
-#>    0.6 Golden Rain   124.83     9.107 16.08   105.53     144.1     C
-#>      0  Marvellous    86.67     9.107 16.08    67.37     106.0    A 
-#>    0.2  Marvellous   108.50     9.107 16.08    89.20     127.8     B
-#>    0.4  Marvellous   117.17     9.107 16.08    97.87     136.5     B
-#>    0.6  Marvellous   126.83     9.107 16.08   107.53     146.1     B
-#>      0     Victory    71.50     9.107 16.08    52.20      90.8    A 
-#>    0.2     Victory    89.67     9.107 16.08    70.37     109.0    A 
-#>    0.4     Victory   110.83     9.107 16.08    91.54     130.1     B
-#>    0.6     Victory   118.50     9.107 16.08    99.20     137.8     B
+#>      0 Golden Rain    80.00     9.107 16.08    60.70      99.3   a  
+#>    0.2 Golden Rain    98.50     9.107 16.08    79.20     117.8   ab 
+#>    0.4 Golden Rain   114.67     9.107 16.08    95.37     134.0    bc
+#>    0.6 Golden Rain   124.83     9.107 16.08   105.53     144.1     c
+#>      0  Marvellous    86.67     9.107 16.08    67.37     106.0    a 
+#>    0.2  Marvellous   108.50     9.107 16.08    89.20     127.8     b
+#>    0.4  Marvellous   117.17     9.107 16.08    97.87     136.5     b
+#>    0.6  Marvellous   126.83     9.107 16.08   107.53     146.1     b
+#>      0     Victory    71.50     9.107 16.08    52.20      90.8    a 
+#>    0.2     Victory    89.67     9.107 16.08    70.37     109.0    a 
+#>    0.4     Victory   110.83     9.107 16.08    91.54     130.1     b
+#>    0.6     Victory   118.50     9.107 16.08    99.20     137.8     b
 #> 
 #> 18 pairwise comparisons within each level of Variety.
 #> SED: min 7.683, mean 7.683, max 7.683
@@ -217,6 +231,8 @@ Dongwen Luo, Siva Ganesh and John Koolaard
   ggplot2::autoplot(pm, data = TRUE)
 
   ggplot2::autoplot(pm, type = "bar")
+
+  ggplot2::autoplot(pm, type = "bar", letters = TRUE)
 
   ggplot2::autoplot(pm, type = "ci")
 

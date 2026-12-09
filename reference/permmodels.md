@@ -321,21 +321,21 @@ predictmeans(model=fm, modelterm="nitro:Variety", atvar="Variety", adj="BH",
 #> 
 #> $`Standard Error of Differences`
 #>  Max.SED  Min.SED Aveg.SED 
-#> 9.715028 7.682958 9.160827 
+#> 9.715029 7.682957 9.160827 
 #> attr(,"For the Same Level of Factor")
 #>             nitro  Variety
-#> Aveg.SED 9.715028 7.682958
-#> Min.SED  9.715028 7.682958
-#> Max.SED  9.715028 7.682958
+#> Aveg.SED 9.715029 7.682957
+#> Min.SED  9.715029 7.682957
+#> Max.SED  9.715029 7.682957
 #> 
 #> $`Approximated LSD`
 #>  Max.LSD  Min.LSD Aveg.LSD 
-#> 19.43006 15.36592 18.32165 
+#> 19.43006 15.36591 18.32165 
 #> attr(,"For the Same Level of Factor")
 #>             nitro  Variety
-#> Aveg.LSD 19.43006 15.36592
-#> Min.LSD  19.43006 15.36592
-#> Max.LSD  19.43006 15.36592
+#> Aveg.LSD 19.43006 15.36591
+#> Min.LSD  19.43006 15.36591
+#> Max.LSD  19.43006 15.36591
 #> attr(,"Note")
 #> [1] "This is a approximate LSD (i.e. 2*SED) at 0.05 level."
 #> 
@@ -344,40 +344,40 @@ predictmeans(model=fm, modelterm="nitro:Variety", atvar="Variety", adj="BH",
 #> 
 #> $`Golden Rain`
 #>     0     0.2   0.4  0.6 Group
-#> 0   1                    A    
-#> 0.2 0.015 1               B   
-#> 0.4 0.015 0.06  1         BC  
-#> 0.6 0.015 0.015 0.27 1     C  
+#> 0   1                    a    
+#> 0.2 0.015 1               b   
+#> 0.4 0.015 0.06  1         bc  
+#> 0.6 0.015 0.015 0.27 1     c  
 #> 
 #> $Marvellous
 #>     0    0.2  0.4  0.6 Group
-#> 0   1                  A    
-#> 0.2 0.03 1              B   
-#> 0.4 0.03 0.31 1         BC  
-#> 0.6 0.03 0.03 0.31 1     C  
+#> 0   1                  a    
+#> 0.2 0.03 1              b   
+#> 0.4 0.03 0.31 1         bc  
+#> 0.6 0.03 0.03 0.31 1     c  
 #> 
 #> $Victory
 #>     0     0.2   0.4  0.6 Group
-#> 0   1                    A    
-#> 0.2 0.048 1               B   
-#> 0.4 0.02  0.045 1          C  
-#> 0.6 0.02  0.02  0.38 1     C  
+#> 0   1                    a    
+#> 0.2 0.048 1               b   
+#> 0.4 0.02  0.045 1          c  
+#> 0.6 0.02  0.02  0.38 1     c  
 #> 
 #> $mean_table
 #> $mean_table$Table
 #>        Variety nitro     Mean      SE Df  LL(95%)  UL(95%) LetterGrp
-#> 1  Golden Rain     0  80.0000 9.10696 NA  60.7021  99.2979       A  
-#> 4  Golden Rain   0.2  98.5000 9.10696 NA  79.2021 117.7979        B 
-#> 7  Golden Rain   0.4 114.6667 9.10696 NA  95.3688 133.9645        BC
-#> 10 Golden Rain   0.6 124.8333 9.10696 NA 105.5355 144.1312         C
-#> 2   Marvellous     0  86.6667 9.10696 NA  67.3688 105.9645       A  
-#> 5   Marvellous   0.2 108.5000 9.10696 NA  89.2021 127.7979        B 
-#> 8   Marvellous   0.4 117.1667 9.10696 NA  97.8688 136.4645        BC
-#> 11  Marvellous   0.6 126.8333 9.10696 NA 107.5355 146.1312         C
-#> 3      Victory     0  71.5000 9.10696 NA  52.2021  90.7979       A  
-#> 6      Victory   0.2  89.6667 9.10696 NA  70.3688 108.9645        B 
-#> 9      Victory   0.4 110.8333 9.10696 NA  91.5355 130.1312         C
-#> 12     Victory   0.6 118.5000 9.10696 NA  99.2021 137.7979         C
+#> 1  Golden Rain     0  80.0000 9.10696 NA  60.7021  99.2979       a  
+#> 4  Golden Rain   0.2  98.5000 9.10696 NA  79.2021 117.7979        b 
+#> 7  Golden Rain   0.4 114.6667 9.10696 NA  95.3688 133.9645        bc
+#> 10 Golden Rain   0.6 124.8333 9.10696 NA 105.5355 144.1312         c
+#> 2   Marvellous     0  86.6667 9.10696 NA  67.3688 105.9645       a  
+#> 5   Marvellous   0.2 108.5000 9.10696 NA  89.2021 127.7979        b 
+#> 8   Marvellous   0.4 117.1667 9.10696 NA  97.8688 136.4645        bc
+#> 11  Marvellous   0.6 126.8333 9.10696 NA 107.5355 146.1312         c
+#> 3      Victory     0  71.5000 9.10696 NA  52.2021  90.7979       a  
+#> 6      Victory   0.2  89.6667 9.10696 NA  70.3688 108.9645        b 
+#> 9      Victory   0.4 110.8333 9.10696 NA  91.5355 130.1312         c
+#> 12     Victory   0.6 118.5000 9.10696 NA  99.2021 137.7979         c
 #> 
 #> $mean_table$Note
 #> [1] "Letter-based representation of pairwise comparisons at significant level '0.05' at each level of Variety"

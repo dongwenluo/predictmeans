@@ -2,6 +2,98 @@
 
 ## predictmeans (development version)
 
+- Tables for a paper.
+  [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
+  turns a result of
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
+  [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md),
+  [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md),
+  [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
+  or an anova table into a report table: means with their letters as
+  superscripts (or in a column), SE and limits, two factors in a wide
+  table with SE, SED and LSD rows under it, `atvar` levels as nested
+  blocks, and notes under the table (df, adjustment, SED and LSD,
+  back-transformation, every caution of
+  [`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md)).
+  It computes nothing new and rounds only when it draws (2 decimals by
+  default, `digits =` by role). It prints as text, `format(x, "latex")`
+  (booktabs) and `format(x, "markdown")`, prints itself in R Markdown
+  and Quarto, and `flextable::as_flextable(x)` makes a Word table.
+  [`pm_publish_header()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md),
+  [`pm_publish_note()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md),
+  [`pm_publish_caption()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
+  and
+  [`pm_publish_digits()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
+  change the look without touching a number;
+  [`pm_inline()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
+  quotes a number for the text exactly as the table writes it;
+  [`pm_publish_merge()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
+  and
+  [`pm_publish_stack()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
+  put tables side by side or one above the other. Curve tables are at
+  points of the curve only (`at =` in the call), never interpolated.
+  `table = "probs"` gives the class probabilities of ordinal fits.
+
+- `varcomp(ci_method = "profile")` put the profile limits of one
+  component on another for fits with random slopes (lme4 orders its
+  intervals sd, sd, cor; the components are var, cov, var): a covariance
+  could get limits that did not contain it. The intervals are now
+  matched by name and checked against
+  [`confint()`](https://rdrr.io/r/stats/confint.html).
+
+- Letter groups are lowercase (a, b, c), as most journals print them: in
+  `means$group`, the mean table, the printed output, plots and
+  [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md).
+  `options(predictmeans.letters = "upper")` gives A, B, C as before.
+
+- `pm$LSD` follows the pairs: its maximum, minimum and mean (and the
+  same per factor; with `atvar` per level of it) are those of the pairs’
+  own LSDs, each with its own df and family (`pairs$lsd`, or the
+  half-width of `adj.conf.*`), also without `atvar`. With Kenward-Roger
+  or Satterthwaite df the pairs have different df; before, one df was
+  used for all of them (Oats `lmer`, Tukey: largest LSD 34.33, was
+  33.47). Its attribute `"Degree of freedom"` is the pairs’ df, a range
+  when they differ. Fits with one residual df are unchanged.
+
+- The `lsd_varies` advice gives the range of the pairs’ own LSDs (those
+  of `pairs$lsd`, or of the simultaneous limits), as the plots and
+  tables show them, and says “unadjusted” for step-wise methods (holm,
+  BH, …).
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  of
+  [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+  draws the simultaneous limits when the result has them.
+
+- Figures for a paper. `autoplot(pm, type = "bar", letters = TRUE)`
+  writes the letters of the result above each bar (bar charts only),
+  with one average LSD bar for the whole chart (of the pairs the letters
+  compare), no error bars, and one caption sentence that says what the
+  letters and the bar are (no bar on the response scale or with free y
+  scales, with a message). The LSD (or SED) bar is said in the caption,
+  not the title, and stands clear of the bars.
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  now draws
+  [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+  contrasts and
+  [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
+  components as forest plots.
+  [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)
+  gives any ggplot one text size, black axes and no grid, moves its
+  title and caption to the figure legend text, fits the plot to its
+  print size (text 9, 10 or 11 pt for a single, 1.5 or double column;
+  legend on top of bar charts, on the right of other plots; letters
+  upright and x labels at 45 degrees (also on p-value tiles) when wider
+  than their place; a message when panel titles are cut), and stores
+  that size (single, 1.5 or double column);
+  [`pm_save()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)
+  writes TIFF, PNG, PDF, EPS or SVG at that size and resolution. The
+  sizes live in
+  [`pm_publish_style()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)
+  (change them with `options(predictmeans.publish = list(...))`).
+  [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
+  results are now always of class `pm_varcomp` (printed as before).
+
 - [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
   on a
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
