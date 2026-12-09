@@ -699,7 +699,7 @@ pm_advice_gam_lp <- function(model, component = NA_character_, has_mean_type = F
       "The '", fam, "' family has ", model$family$nlp, " linear predictors: the means are of predictor ", k,
       " (mean_type = \"lp", k, "\"): ", scale, ", not back-transformed; see mgcv's help for ", fam, "()."), "note"))
   }
-  # (mean_type is an argument of predictmeans() and covariatemeans() only: elsewhere it is not offered)
+  # ("lp2", ... is offered by every front end of a gam; "overall" by predictmeans() and covariatemeans() only)
   mt <- function(s) if (has_mean_type) s else ""
   what <- switch(fam,
     twlss = "the first (log mean), back-transformed with exp to the mean of the response; the power and scale predictors are not in them",
@@ -710,11 +710,11 @@ pm_advice_gam_lp <- function(model, component = NA_character_, has_mean_type = F
       paste0("the first: the log of the Poisson parameter of the counts given presence, not the mean of the response",
              mt("; mean_type = \"overall\" gives that"))
     },
-    multinom = paste0("the first: the log odds of class 1 against class 0, not class probabilities",
-                      mt(" (mean_type = \"lp2\", ... gives the other classes)")),
-    "Multivariate normal" = paste0("of the first response only", mt(" (mean_type = \"lp2\", ... gives the others)")),
-    paste0("the first (the location) on its own scale; the others (scale, shape) are not in them",
-           mt(" (mean_type = \"lp2\", ... gives them)")))
+    multinom = paste0("the first: the log odds of class 1 against class 0, not class probabilities ",
+                      "(mean_type = \"lp2\", ... gives the other classes)"),
+    "Multivariate normal" = "of the first response only (mean_type = \"lp2\", ... gives the others)",
+    paste0("the first (the location) on its own scale; the others (scale, shape) are not in them ",
+           "(mean_type = \"lp2\", ... gives them)"))
   pm_advice("gam_first_predictor", paste0("The '", fam, "' family has ", model$family$nlp,
                                           " linear predictors: the means are ", what, "."), "note")
 }

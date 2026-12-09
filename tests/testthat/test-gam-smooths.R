@@ -226,6 +226,26 @@ test_that("covariatemeans(mean_type = \"overall\") for ziplss and mean_type = \"
   expect_equal(c2$estimate[c2$f == "a"], as.vector(r2$fit[, 2]), tolerance = 1e-8)
   expect_error(predictmeans(gl, "f", mean_type = "lp3"), "has 2 linear predictors")
   expect_error(predictmeans(lm(yn ~ f, d), "f", mean_type = "lp2"), "this model has one")
+  # contrastmeans(), pm_slopes() and pm_joint() take the same predictor (2026-12-09)
+  X2 <- predict(gl, data.frame(f = factor(lv, lv), x = 1), type = "lpmatrix")
+  X2[, -attr(X2, "lpi")[[2]]] <- 0
+  L <- X2[2, ] - X2[1, ]
+  cm2 <- q(contrastmeans(gl, "f", ctrmatrix = c(a = -1, b = 1), mean_type = "lp2"))$contrasts
+  expect_equal(cm2$estimate, sum(L * stats::coef(gl)), tolerance = 1e-8)
+  expect_equal(cm2$std.error, sqrt(drop(L %*% stats::vcov(gl) %*% L)), tolerance = 1e-8)
+  expect_equal(q(contrastmeans(gl, "f", ctrmatrix = c(a = -1, b = 1)))$contrasts$estimate,
+               as.vector(diff(ref$fit[1:2, 1])), tolerance = 1e-8)              # default: the first predictor
+  sl2 <- q(pm_slopes(gl, "x", "f", at = 1, mean_type = "lp2"))$slopes
+  h <- 1e-4
+  fd <- (predict(gl, data.frame(f = factor(lv, lv), x = 1 + h))[, 2] -
+           predict(gl, data.frame(f = factor(lv, lv), x = 1 - h))[, 2])/(2*h)
+  expect_equal(sl2$estimate, as.vector(fd), tolerance = 1e-5)
+  k <- intersect(grep("^f", names(stats::coef(gl))), attr(X2, "lpi")[[2]])
+  b <- stats::coef(gl)[k]
+  jt <- q(pm_joint(gl, "f", mean_type = "lp2"))
+  expect_equal(jt$F.ratio, drop(b %*% solve(stats::vcov(gl)[k, k], b))/2, tolerance = 1e-8)
+  expect_error(pm_joint(gl, "f", mean_type = "overall"), "only picks a linear predictor")
+  expect_error(pm_slopes(lm(yn ~ f * x, d), "x", "f", mean_type = "lp2"), "this model has one")
 })
 
 test_that("multinom and mvn gam fits: means of the first linear predictor (before block 8 all were added)", {

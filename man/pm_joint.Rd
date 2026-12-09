@@ -31,6 +31,9 @@ denominator df (see Details).}
 \item{vcov}{Optional covariance of the coefficients, as in \code{\link{predictmeans}}: the F statistic is then
 the Wald F with this covariance, and the denominator df those of the model's own test.}
 
+\item{mean_type}{For an mgcv gam with several linear predictors: \code{"lp2"}, ... tests the means of that
+predictor (as in \code{\link{predictmeans}}); \code{NULL} (the default) the first.}
+
 \item{advice}{Attach the advice on the fit and the tests (\code{\link{advice}()}); \code{FALSE} skips it (used
 by \code{contrastmeans(joint = TRUE)}, whose own advice covers the fit).}
 }

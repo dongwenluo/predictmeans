@@ -217,6 +217,17 @@ pm_gam_set_lp <- function(model, mean_type) {
   model
 }
 
+## mean_type of the front ends that only pick a linear predictor (contrastmeans(), pm_slopes(), pm_joint()): NULL
+## (the first) or "lp<k>"; any other value stops. Returns the model, tagged by pm_gam_set_lp().
+pm_lp_arg <- function(model, mean_type, fun) {
+  if (is.null(mean_type)) return(model)
+  if (!is.character(mean_type) || length(mean_type) != 1 || !grepl("^lp[0-9]+$", mean_type)) {
+    stop("In ", fun, "() 'mean_type' only picks a linear predictor of an mgcv gam with several (\"lp2\", \"lp3\", ",
+         "...); other mean types are for predictmeans() and covariatemeans().", call. = FALSE)
+  }
+  pm_gam_set_lp(model, mean_type)
+}
+
 ## The data the model was fitted to: pm_data() (R/pm-data.R) is the generic;
 ## Kmatrix() asks it only when the model's class has its own method (an
 ## adapter for a new class), else it finds the data itself (refgrid.R).

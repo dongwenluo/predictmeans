@@ -28,6 +28,9 @@ non-linearly); the default is its mean.}
 
 \item{df_method, vcov_adjust, weights, vcov}{As in \code{\link{predictmeans}}.}
 
+\item{mean_type}{For an mgcv gam with several linear predictors: \code{"lp2"}, ... gives the slopes of that
+predictor (as in \code{\link{predictmeans}}); \code{NULL} (the default) the first.}
+
 \item{...}{Not used: \code{level} (before 2.0) stops with its 2.0 spelling.
 Bayesian fits (\code{brmsfit}, \code{stanreg}; see \code{\link{pm_draws}}): the slopes and their differences
 are summarised from the posterior draws (posterior median, posterior SD, equal-tailed interval, probability of

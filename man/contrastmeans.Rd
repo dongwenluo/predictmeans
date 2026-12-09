@@ -85,6 +85,10 @@ one-sided p-values; below \code{1 - conf_level}, the difference lies within the 
 \code{test(..., side = "equivalence")}). Not adjusted for multiplicity; with a \code{permlist} it is t-based
 (normal-based in \code{contrastmeans}).}
 
+\item{mean_type}{For an mgcv gam with several linear predictors (\code{gaulss}, \code{multinom}, ...): \code{"lp2"},
+\code{"lp3"}, ... compares the means of that predictor, on its own scale (as in \code{\link{predictmeans}});
+\code{NULL} (the default) the first.}
+
 \item{...}{Not used: arguments removed in 2.0 (\code{Df}, \code{level}) stop with their 2.0 spelling.}
 }
 \value{

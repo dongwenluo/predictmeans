@@ -29,6 +29,8 @@
 #' @param conf_level Confidence level of the limits, the default is 0.95 (\code{level = 0.05} before 2.0).
 #' @param adj Adjustment of the p-values of the pairwise comparisons of slopes, as in \code{\link{predictmeans}}.
 #' @param df_method,vcov_adjust,weights,vcov As in \code{\link{predictmeans}}.
+#' @param mean_type For an mgcv gam with several linear predictors: \code{"lp2"}, ... gives the slopes of that
+#'   predictor (as in \code{\link{predictmeans}}); \code{NULL} (the default) the first.
 #' @param ... Not used: \code{level} (before 2.0) stops with its 2.0 spelling.
 #' Bayesian fits (\code{brmsfit}, \code{stanreg}; see \code{\link{pm_draws}}): the slopes and their differences
 #' are summarised from the posterior draws (posterior median, posterior SD, equal-tailed interval, probability of
@@ -63,13 +65,14 @@ NULL
 pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none",
                       df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
                       vcov_adjust = TRUE, weights = c("equal", "proportional", "outer", "cells", "flat"),
-                      vcov = NULL, ...) {
+                      vcov = NULL, mean_type = NULL, ...) {
   pm_defunct("pm_slopes", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   if (inherits(model, "semireg")) {
     # (it took the fixed part only: one straight-line slope per level, df Inf, the smooth left out)
     stop("pm_slopes() does not handle semireg() fits: the slope of a smooth changes along the covariate; use ",
          "semipred(fit, modelterm, covariate, deriv = 1) for the slope curves with their bands.", call. = FALSE)
   }
+  model <- pm_lp_arg(model, mean_type, "pm_slopes")       # "lp2", ...: a predictor of a gam (R/adapter.R)
   level <- pm_conf_alpha(conf_level)
   vcov_adjust_default <- missing(vcov_adjust)
   df_method <- match.arg(df_method)
@@ -166,7 +169,7 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   settings <- list(modelterm = modelterm, covariate = covariate, at = at, level = level, adjust = adj,
                    df_method = inf$label, df_cases = pm_df_cases(inf), vcov_adjust = isTRUE(inf$vcov_adjust),
                    vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
-                   source = pm_fb_label(model),
+                   source = pm_fb_label(model), mean_type = mean_type,
                    model_class = class(model)[1], version = as.character(utils::packageVersion("predictmeans")))
   out <- structure(list(slopes = slopes, pairs = pairs, settings = settings), class = "pm_slopes",
                    covariate = covariate, at = at, adjust = adj)

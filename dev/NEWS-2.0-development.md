@@ -4907,3 +4907,11 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   (b + 1)/(B + 1) from the kept statistics gives the table's p. Also: `pm_open_device()` had been placed between
   `pm_save()`'s roxygen tags and its body, so `devtools::document()` exported it instead of `pm_save()` (not yet
   in a release or in the committed NAMESPACE); moved above the block.
+
+* `mean_type = "lp<k>"` in `contrastmeans()`, `pm_slopes()`, `pm_joint()` (2026-12-09, block B1): one helper
+  `pm_lp_arg()` (`R/adapter.R`, calls `pm_gam_set_lp()`); any other mean_type stops there. The tag reaches
+  `pm_basis.gam()` (other predictors' columns 0) and no back-transformation or ratio for k > 1 (`pm_linkinv.gam()`,
+  `pm_means_family()`). Settings (`pm_joint`: attribute) record it. The advice hint "mean_type = \"lp2\" ... gives
+  them" now shows for every front end ("overall" only for predictmeans/covariatemeans). Checks
+  (`test-gam-smooths.R`, gaulss): contrast and SE = lpmatrix rows of predictor 2 (1e-8), slopes = central
+  difference of `predict()[, 2]` (1e-5), joint F = Wald / 2 of predictor 2's f coefficients (1e-8).

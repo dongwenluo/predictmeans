@@ -1,5 +1,9 @@
 # predictmeans (development version)
 
+* `contrastmeans()`, `pm_slopes()` and `pm_joint()` take `mean_type = "lp2"`, `"lp3"`, ... for mgcv gam fits with
+  several linear predictors (gaulss, multinom, ...), as `predictmeans()` and `covariatemeans()` do: contrasts,
+  slopes and joint tests of that predictor, on its own scale. Before, they always used the first.
+
 * More results draw with `autoplot()` and `plot()`. `pm_slopes()`: the slopes with their limits, or with
   `what = "pairs"` their differences (simultaneous limits when adjusted). `se_ranef()`: a caterpillar plot, one
   panel per grouping factor and term, levels ordered by their estimate. `permmodels()`, `bootmodels()` and
