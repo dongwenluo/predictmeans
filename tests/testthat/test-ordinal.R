@@ -386,3 +386,18 @@ test_that("population-average integral: any SD and link; scalar random slopes st
   p <- predictmeans(m, "temp", mean_type = "prob", bias_adjust = TRUE)
   expect_equal(p$settings$bias_adjust, m$ST$judge[1, 1])
 })
+
+## Outside review of 2026-12-10, F01: class probabilities of a mean that is not estimable are NA.
+test_that("clm: no class probabilities for a level that is not estimable at the covariate value", {
+  skip_if_not_installed("ordinal")
+  data("wine", package = "ordinal", envir = environment())
+  wine$alias <- as.numeric(wine$temp == "warm")
+  fit <- ordinal::clm(rating ~ temp + alias, data = wine)
+  for (mt in c("prob", "mean_class")) {
+    pm <- suppressWarnings(suppressMessages(predictmeans(fit, "temp", covariate = list(alias = 0), mean_type = mt)))
+    w <- pm$probs$temp == "warm"
+    expect_true(all(is.na(pm$probs$estimate[w])), label = mt)
+    expect_true(all(is.na(pm$probs$std.error[w])), label = mt)
+    expect_true(all(!is.na(pm$probs$estimate[!w])), label = mt)
+  }
+})

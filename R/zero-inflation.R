@@ -22,7 +22,14 @@ pm_zi_overall <- function(model, rg, rows) {
   Vf <- as.matrix(stats::vcov(model, full = TRUE))
   V <- Vf[seq_len(nc + nz), seq_len(nc + nz), drop = FALSE]
   grid <- rg$grid
-  X <- as.matrix(rg$basis(grid))[, names(bc), drop = FALSE]
+  Xf <- as.matrix(rg$basis(grid))
+  W0 <- as.matrix(rg$W[rows, , drop = FALSE])
+  if (any((W0 != 0) %*% !pm_grid_estimable(rg, Xf) > 0)) {        # (R/Kmatrix.R; outside review F01)
+    stop("mean_type = \"overall\": a cell of the means cannot be estimated (the fit is rank deficient there), so ",
+         "its zero-inflated mean is not identified; take the conditional means, or leave out the aliased term.",
+         call. = FALSE)
+  }
+  X <- Xf[, names(bc), drop = FALSE]
   fz <- stats::formula(model, fixed.only = TRUE, component = "zi")
   Xz <- tryCatch({
     tz <- stats::delete.response(stats::terms(fz))

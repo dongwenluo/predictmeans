@@ -1,5 +1,12 @@
 # predictmeans (development version)
 
+* A mean that cannot be estimated is now NA on every scale. Before, its class probabilities (ordinal fits) and its
+  response-scale mean with `average = "response"` came back finite, with SEs and limits, although the model does
+  not identify them (found by an outside review: `clm(rating ~ temp + alias)` with `alias` a copy of warm gave
+  five probabilities for warm at `alias = 0`). Probabilities and response-scale means averaged over the cells of the
+  reference grid are NA when a cell they use is not estimable; `mean_type = "overall"` of zero-inflated fits stops
+  there with a message. Differences that are estimable are kept.
+
 * Back-transformed means of a transformed response (`sqrt(y)`, `y^p`, `1/y`, `asin(sqrt(y))`, Box-Cox) are
   right in three cases where they were not (found by an outside review). A sqrt-scale interval through 0 was
   squared limit by limit and could exclude its own mean (1.10 in [9.23, 26.39]); it is now clipped at 0 first

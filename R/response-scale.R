@@ -250,7 +250,9 @@ pm_response_average <- function(rg, rows, b, V, hb, db, chunk = 20000L, bs = NUL
   J <- matrix(0, length(rows), length(b))
   for (s in seq(1L, n, by = chunk)) {
     idx <- s:min(n, s + chunk - 1L)
-    X <- as.matrix(rg$basis(rg$grid[idx, , drop = FALSE]))[, names(b), drop = FALSE]
+    Xf <- as.matrix(rg$basis(rg$grid[idx, , drop = FALSE]))
+    ok <- pm_grid_estimable(rg, Xf)              # (R/Kmatrix.R)
+    X <- Xf[, names(b), drop = FALSE]
     eta <- drop(X %*% b)
     # (grid cells that use completely separated rows: their limit, R/fit-health.R; hb gives 0 or 1 there, NA where
     # the limit has no sign, and they add no derivative: the means that use them have no SE)
@@ -265,7 +267,8 @@ pm_response_average <- function(rg, rows, b, V, hb, db, chunk = 20000L, bs = NUL
       hv <- hb(eta)
       dv <- ifelse(fin, db(eta), 0)
     }
-    nah <- is.na(hv)
+    # (a cell that is not estimable, or with no limit: the means with weight on it are NA)
+    nah <- is.na(hv) | !ok
     if (any(nah)) {                                # (a cell with no limit: the means with weight on it are NA)
       mu[as.vector((Wi != 0) %*% nah) > 0] <- NA
       hv[nah] <- 0
@@ -273,5 +276,7 @@ pm_response_average <- function(rg, rows, b, V, hb, db, chunk = 20000L, bs = NUL
     mu <- mu + as.vector(Wi %*% hv)
     J <- J + as.matrix(Wi %*% (dv * X))
   }
-  list(mu = mu, se = sqrt(pmax(rowSums((J %*% as.matrix(V)) * J), 0)))
+  se <- sqrt(pmax(rowSums((J %*% as.matrix(V)) * J), 0))
+  se[is.na(mu)] <- NA_real_
+  list(mu = mu, se = se)
 }

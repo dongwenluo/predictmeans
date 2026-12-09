@@ -4978,3 +4978,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   examples, a 1/y interval through 0, a covariatemeans line, `pm_back_ci()` units (`test-back-transform.R`);
   related files 0 failures; snapshot of the 52 calls identical to a309b50. README: GitHub install with
   `build_vignettes = TRUE, dependencies = TRUE` (the maintainer found no vignettes after `install_github()`).
+* 2026-12-10 (outside review F01): `pm_grid_estimable(rg, X)` (`R/Kmatrix.R`; `rg$null_space` now kept with the
+  reference grid) tells which grid cells are estimable. Used by `pm_response_average()` (cells not estimable: the
+  means with weight on them NA, SE NA), `pm_ord_attach()` (probabilities and mean class NA for a mean not estimable
+  or averaging over such a cell) and `pm_zi_overall()` (stops: the overall mean of an unidentified cell is not
+  identified). `R/tidy.R`: response columns NA where `estimable` is FALSE. Checks: the review's clm and Poisson
+  examples (`test-ordinal.R`, `test-response-scale.R`), `pm_grid_estimable()` unit test; related files 0 failures.

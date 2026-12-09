@@ -45,7 +45,7 @@ image of the interval is the interval clipped to the domain ([0, 26.39] here), w
 
 ## Plan (one block at a time; Rule 1 review before the PR)
 
-Status: F04 done 2026-12-10 (`pm_back_ci()`; NEWS, dev log).
+Status: F04 done 2026-12-10 (`pm_back_ci()`; NEWS, dev log); F01 done.
 
 Block 1, correctness (numbers change on purpose; each R2 example becomes a test):
 1. F04 transformations: `pm_setup()` records the transformation itself (identity or not, decreasing, domain), not

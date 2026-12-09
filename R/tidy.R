@@ -142,6 +142,9 @@ pm_tidy_parts <- function(e) {
   if (is.data.frame(ndf)) means$n <- ndf$Freq[match(key_m, key(ndf))]
   est_flag <- attr(KK, "estimable")
   means$estimable <- if (is.null(est_flag)) TRUE else unname(est_flag[rownames(K)])
+  # a mean that is not estimable has none on the response scale either (2026-12-10, outside review F01)
+  rc <- intersect(c("response", "response.std.error", "response.conf.low", "response.conf.high"), names(means))
+  if (length(rc) && any(!means$estimable)) means[!means$estimable, rc] <- NA_real_
 
   ## Covariance of the means (model scale), for coef() and vcov()
   vcovm <- g("vcovm")
