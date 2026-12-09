@@ -127,3 +127,26 @@ test_that("pm_publish_style() takes options and arguments, and refuses unknown s
   expect_error(pm_publish_style(colour = "red"), "not colour")
   expect_warning(pm_publish_style(base_size = 6), "below the smallest text")
 })
+
+test_that("pm_figure() fits the figure: legend on top, upright letters wider than their bars, room for the LSD label", {
+  skip_on_cran()
+  m <- pf_fit()
+  pa <- suppressMessages(predictmeans(m, "nitro:Variety", adj = "tukey"))
+  f1 <- pm_figure(ggplot2::autoplot(pa, type = "bar", letters = TRUE), width = "single")
+  expect_identical(f1$theme$legend.position, "top")
+  il <- Filter(function(l) inherits(l$geom, "GeomText") && !is.null(l$data$.lab), f1$layers)[[1]]
+  expect_equal(il$aes_params$angle, 90)                             # ("abcdef" is wider than a bar at 85 mm)
+  pn <- suppressMessages(predictmeans(m, "nitro", adj = "tukey"))
+  f2 <- pm_figure(ggplot2::autoplot(pn, type = "bar", letters = TRUE), width = "single")
+  ln <- Filter(function(l) inherits(l$geom, "GeomText") && !is.null(l$data$.lab), f2$layers)[[1]]
+  expect_null(ln$aes_params$angle)                                  # (one letter fits)
+  # the LSD label: the left expansion holds half of it beyond the bar's x
+  pv <- suppressMessages(predictmeans(m, "Variety:nitro", atvar = "Variety", adj = "tukey"))
+  expect_message(f3 <- pm_figure(ggplot2::autoplot(pv, type = "bar", letters = TRUE), width = "single"),
+                 "use a wider figure")
+  ex <- ggplot2::ggplot_build(f3)$plot$scales$get_scales("x")$expand
+  xb <- Filter(function(l) inherits(l$geom, "GeomText") && !is.null(l$data$xb), f3$layers)[[1]]$data$xb
+  expect_gt(ex[2], 1 - xb)
+  expect_no_message(pm_figure(ggplot2::autoplot(pv, type = "bar", letters = TRUE), width = "double"))
+})
+

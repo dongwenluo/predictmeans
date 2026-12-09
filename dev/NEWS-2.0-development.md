@@ -4844,3 +4844,12 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   0.3 category left of what is drawn at the first category (bars, dodged points, jittered data), label centred above
   it, and widens the left expansion to `1 - xb + 0.45` so the label is not cut in a single-column figure.
 
+* Figures that fit (2026-12-09; maintainer: "1st legend has too much space, 2nd not enough height", letters run
+  into each other, "any way can do better?"): `pm_publish_style(legend = "top")` by default and
+  `pm_figure_legend_rows()` (keys in as many rows as the width needs); `pm_figure_upright_letters()`: letters wider
+  than their bar at the print width read upright from just above the bar, the blank layer gives their height;
+  `pm_figure_fit_check()`: widens the left expansion for the LSD label, message when x or strip labels do not fit.
+  `autoplot()`: the LSD/SED bar is said in the caption ("vertical bar: the average LSD (5%, tukey) ..."), the
+  title stays one line. Estimates at 0.55 em a character, 16 mm of axes. Tests: `test-publish-figure.R`,
+  `test-autoplot.R`.
+

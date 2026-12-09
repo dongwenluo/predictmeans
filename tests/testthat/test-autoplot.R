@@ -19,8 +19,9 @@ test_that("autoplot() draws the means with one LSD bar per atvar panel", {
   w <- pm$pairs[!is.na(pm$pairs$by), ]
   lsd <- tapply((w$adj.conf.high - w$adj.conf.low)/2, w$by, mean)
   expect_equal(bl$ymax - bl$ymin, as.vector(lsd[levels(oats_fac()$Variety)]), tolerance = 1e-8)
-  expect_match(gsub("\n", " ", p$labels$title), "average LSD \\(5%, tukey\\)")
-  expect_null(p$labels$caption)                                # equal LSDs: no range note
+  expect_match(gsub("\n", " ", p$labels$caption), "average LSD \\(5%, tukey\\) of the pairs within each panel")
+  expect_no_match(gsub("\n", " ", p$labels$caption), "range")  # equal LSDs: no range note
+  expect_no_match(gsub("\n", " ", p$labels$title), "LSD")      # (the bar is said in the caption only)
   # SED bar; confidence limits on every mean; none
   sd <- pm_layer(ggplot2::autoplot(pm, interval = "sed"), "GeomErrorbar")
   expect_equal(sd$ymax - sd$ymin, rep(mean(w$std.error), 3), tolerance = 1e-8)

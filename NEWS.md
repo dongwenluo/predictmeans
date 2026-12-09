@@ -31,9 +31,12 @@
 
 * Figures for a paper. `autoplot(pm, type = "bar", letters = TRUE)` writes the letters of the result above each
   bar (bar charts only), with one average LSD bar for the whole chart (of the pairs the letters compare), no error
-  bars, and one caption sentence that says what the letters and the bar are. `autoplot()` now draws `contrastmeans()` contrasts and
+  bars, and one caption sentence that says what the letters and the bar are. The LSD (or SED) bar is said in the
+  caption, not the title, and stands clear of the bars. `autoplot()` now draws `contrastmeans()` contrasts and
   `varcomp()` components as forest plots. `pm_figure()` gives any ggplot one text size, black axes and no grid,
-  moves its title and caption to the figure legend text, and stores the print size (single, 1.5 or double column);
+  moves its title and caption to the figure legend text, fits the plot to its print size (legend on top, letters
+  upright when wider than their bar, a message when panel labels are cut), and stores that size (single, 1.5 or
+  double column);
   `pm_save()` writes TIFF, PNG, PDF, EPS or SVG at that size and resolution. The sizes live in
   `pm_publish_style()` (change them with `options(predictmeans.publish = list(...))`). `varcomp()` results are now
   always of class `pm_varcomp` (printed as before).

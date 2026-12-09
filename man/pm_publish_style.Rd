@@ -31,7 +31,8 @@ pm_save(plot, file, width = NULL, height = NULL, dpi = NULL, quiet = FALSE)
 
 \item{grid}{\code{"none"}, \code{"y"} (light lines across) or \code{"xy"}.}
 
-\item{legend}{\code{"right"}, \code{"top"}, \code{"bottom"} or \code{"none"}.}
+\item{legend}{\code{"top"} (the default: the panels keep the figure's width; \code{pm_figure()} sets the keys
+in as many rows as the width needs), \code{"bottom"}, \code{"right"} or \code{"none"}.}
 
 \item{p, plot}{A \code{ggplot} object.}
 
@@ -65,7 +66,9 @@ journal:
   \item \code{theme_publish()}: white, black axes, no grid, all text at one size.
   \item \code{pm_figure()} applies the theme, sets the letters and other text in the plot to the same size,
     takes the title, subtitle and caption out of the figure (a journal prints them in the figure legend; they
-    are kept with the figure, and \code{pm_save()} prints them) and stores the print size.
+    are kept with the figure, and \code{pm_save()} prints them) and stores the print size. It fits the plot
+    to that width: the legend on top in as many rows as needed, letters wider than their bar read upright, room
+    for the label of the LSD bar, and a message when the labels of the panels are cut or overlap.
   \item \code{pm_save()} writes TIFF, PNG, PDF, EPS or SVG at the print size and resolution, and reports the
     size, resolution and smallest text.
 }

@@ -185,13 +185,9 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
   ylab <- pm_scale_label(s, scale)
   # with letters: one average LSD bar for the whole chart, of the pairs the letters compare
   bar <- if (interval %in% c("lsd", "sed")) pm_plot_bars(object, means, lay, interval, one = isTRUE(letters))
-  int_label <- if (isTRUE(letters)) "" else switch(interval,
-                      ci = paste0(" with ", (1 - level) * 100, "% confidence limits"),
-                      lsd = paste0(" with the average LSD (", level * 100, "%",
-                                   if (isTRUE(bar$adjusted)) paste0(", ", s$adjust), ")"),
-                      sed = " with the average SED",
-                      comparison = " with comparison intervals",
-                      none = "")
+  # (the LSD/SED bar is said in the caption, so the title stays one line and the panels keep their height)
+  int_label <- switch(interval, ci = paste0(" with ", (1 - level) * 100, "% confidence limits"),
+                      comparison = " with comparison intervals", "")
   title <- pm_wrap_title(paste0(pm_scale_label(s, scale, "title"), int_label), 14)
   captions <- c(cap,
                 if (any(aff)) "Open points: means over their observed cells only (column 'over')",
@@ -288,7 +284,8 @@ pm_plot_bars <- function(object, means, lay, interval, one = FALSE) {
     val <- if (is.numeric(v) && nm %in% names(v)) unname(v[[nm]]) else NA_real_
     panels$value <- val
     return(list(data = panels, adjusted = FALSE,
-                caption = paste0("one ", toupper(interval), " bar: the average over all pairs of means")))
+                caption = paste0("vertical bar: the average ", if (interval == "sed") "SED" else
+                                   paste0("LSD (", s$level * 100, "%)"), " over all pairs of means")))
   }
   vars <- unlist(strsplit(s$modelterm, ":"))
   lab <- do.call(paste, c(lapply(means[vars], as.character), sep = ":"))
@@ -310,10 +307,13 @@ pm_plot_bars <- function(object, means, lay, interval, one = FALSE) {
   agg <- tapply(val[keep], k1[keep], mean)
   panels$value <- unname(agg[if (length(lay$panel) && !one) key_of(panels) else "all"])
   r <- if (any(keep)) range(val[keep]) else c(0, 0)
-  caption <- if (diff(r) > 1e-8 * max(abs(r), 1)) {
-    paste0(if (interval == "sed") "SEDs" else "LSDs", " range from ", format(signif(r[1], 4)), " to ",
-           format(signif(r[2], 4)), "; the bar is their average: use the pairs for each comparison")
-  }
+  what <- if (interval == "sed") "SED" else paste0("LSD (", s$level * 100, "%",
+                                                  if (adjusted) paste0(", ", s$adjust), ")")
+  caption <- paste0("vertical bar: the average ", what, if (length(lay$panel) && !one) " of the pairs within each panel",
+                    if (diff(r) > 1e-8 * max(abs(r), 1))
+                      paste0("; the pairs' ", if (interval == "sed") "SEDs" else "LSDs", " range from ",
+                             format(signif(r[1], 4)), " to ", format(signif(r[2], 4)), ": use the pairs for each ",
+                             "comparison"))
   list(data = panels, adjusted = adjusted && interval == "lsd", caption = caption, range = r)
 }
 
