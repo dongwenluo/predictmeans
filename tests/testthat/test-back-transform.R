@@ -419,3 +419,71 @@ test_that("bias_adjust: the exact mean is found for any SD and stays a probabili
   expect_equal(r$means$response, ref(stats::plogis, r$means$estimate, 5), tolerance = 1e-8)
   expect_true(all(r$means$response > 0 & r$means$response < 1))
 })
+
+## Outside review of 2026-12-10, F04: the transformation is known by what it is, its limits are the image of
+## the model-scale interval (clipped to the domain, ordered, none through a pole), the same in every table.
+test_that("sqrt(y) with means at the fixed point 1 is still back-transformed, with bias_adjust", {
+  d <- data.frame(group = factor(rep(c("a", "b"), each = 4)), y = rep(c(0.25, 2.25), 4))
+  m <- lm(sqrt(y) ~ group, data = d)
+  pm <- suppressMessages(predictmeans(m, "group", bias_adjust = TRUE))
+  expect_equal(pm$means$response, rep(1 + sigma(m)^2, 2), tolerance = 1e-10)       # E (eta + e)^2
+  expect_equal(pm$means$response.conf.low, pm$means$conf.low^2 + sigma(m)^2, tolerance = 1e-10)
+  expect_true("Bk_Mean" %in% names(pm$mean_table))                                  # (the legacy table too)
+})
+
+test_that("a sqrt-scale interval through 0 is clipped at 0 before squaring", {
+  d <- data.frame(group = factor(rep(c("a", "b"), each = 2)), y = rep(c(0.01, 4), 2))
+  pm <- suppressMessages(predictmeans(lm(sqrt(y) ~ group, data = d), "group"))
+  mm <- pm$means
+  expect_true(all(mm$conf.low < 0))
+  expect_equal(mm$response.conf.low, c(0, 0))
+  expect_equal(mm$response.conf.high, mm$conf.high^2, tolerance = 1e-10)
+  expect_true(all(mm$response >= mm$response.conf.low & mm$response <= mm$response.conf.high))
+  bk <- pm$mean_table[, grep("^Bk_", names(pm$mean_table))]
+  expect_equal(unname(bk[, 2]), round(mm$response.conf.low, 4))
+  expect_equal(unname(bk[, 3]), round(mm$response.conf.high, 4))
+})
+
+test_that("1/y: the legacy table and $means give the same ordered limits; none through the pole", {
+  d <- data.frame(group = factor(rep(c("a", "b"), each = 4)), y = 1/c(1.8, 1.9, 2.1, 2.2, 2.8, 2.9, 3.1, 3.2))
+  pm <- suppressMessages(predictmeans(lm(I(1/y) ~ group, data = d), "group"))
+  bk <- pm$mean_table[, grep("^Bk_", names(pm$mean_table))]
+  expect_true(all(bk[, 2] <= bk[, 3]))
+  expect_equal(unname(bk[, 2]), round(pm$means$response.conf.low, 4))
+  expect_equal(unname(bk[, 3]), round(pm$means$response.conf.high, 4))
+  # an interval of 1/y through 0: the response-scale set is not an interval
+  d2 <- data.frame(group = factor(rep(c("a", "b"), each = 4)), y = c(-1, 2, -0.5, 4, 1, 1.2, 0.9, 1.1))
+  suppressMessages(expect_message(pm2 <- predictmeans(lm(I(1/y) ~ group, data = d2), "group"),
+                                  "not monotone over their interval"))
+  i <- pm2$means$conf.low < 0 & pm2$means$conf.high > 0
+  expect_true(any(i))
+  expect_true(all(is.na(pm2$means$response.conf.low[i])))
+  expect_true(all(!is.na(pm2$means$response.conf.low[!i])))
+})
+
+test_that("pm_back_ci(): ordered, clipped to the domain, NA through a pole or around a turning point", {
+  sq <- pm_parse_trans(quote(sqrt(y)))
+  expect_equal(pm_back_ci(sq, c(-1, 1), c(2, 3)), list(low = c(0, 1), high = c(4, 9)))
+  rc <- pm_parse_trans(quote(1/y))
+  expect_equal(pm_back_ci(rc, 2, 4), list(low = 0.25, high = 0.5))
+  expect_message(r <- pm_back_ci(rc, -1, 4), "monotone")
+  expect_true(is.na(r$low) && is.na(r$high))
+  # a user's trans that turns inside the interval: the estimate is outside h of the limits
+  expect_message(r <- pm_back_ci(function(x) x^2, -2, 3, est = 0), "monotone")
+  expect_true(is.na(r$low))
+  # y^0.5 is sqrt(y): the same inverse and limits
+  p5 <- pm_parse_trans(quote(y^0.5))
+  expect_equal(pm_back_ci(p5, c(-1, 1), c(2, 3)), pm_back_ci(sq, c(-1, 1), c(2, 3)))
+})
+
+test_that("covariatemeans(): sqrt-scale limits of a line through 0 are clipped the same way", {
+  set.seed(4)
+  d <- data.frame(x = rep(1:8, 2), g = factor(rep(c("a", "b"), each = 8)))
+  d$y <- pmax(2 - 0.25*d$x + rnorm(16, sd = 0.3), 0)^2
+  cm <- suppressMessages(covariatemeans(lm(sqrt(y) ~ g + x, data = d), "g", covariate = "x", plot = FALSE))
+  cd <- as.data.frame(cm)
+  i <- cd$conf.low < 0
+  expect_true(any(i))
+  expect_equal(cd$response.conf.low[i], rep(0, sum(i)))
+  expect_true(all(cd$response.conf.low <= cd$response & cd$response <= cd$response.conf.high))
+})

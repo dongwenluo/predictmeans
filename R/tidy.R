@@ -70,15 +70,21 @@ pm_tidy_parts <- function(e) {
     y <- if (identical(trans, stats::make.link("log")$linkinv) || identical(trans, exp)) exp(x) else as.numeric(trans(x))
     pm_limit_fix(x, y)                      # (a separated mean at -Inf/+Inf: exactly 0 or 1, R/fit-health.R)
   }
-  resp <- if (is.function(trans)) back(est) else est
-  if (!isTRUE(all.equal(resp, est))) {
-    lo <- back(means$conf.low)
-    hi <- back(means$conf.high)
+  # back-transformed when there is a transformation, known from what it is, not from its values (a sqrt mean of 1
+  # is its own square; 2026-12-10, outside review F04)
+  back_on <- is.function(trans) && !identical(trans, I)
+  pole <- if (back_on) attr(trans, "pole")
+  dom <- if (back_on) attr(trans, "domain")
+  if (back_on) {
+    resp <- back(pm_clamp(est, dom))            # (a sqrt-scale mean below 0: 0 on the response scale, no SE)
     means$response <- resp
-    # delta method: SE on the response scale = |d back / d eta| x SE
+    # delta method: SE on the response scale = |d back / d eta| x SE; none outside the transformation's domain
+    # (a sqrt-scale mean below 0: the derivative is not defined there)
     means$response.std.error <- abs(pm_back_deriv(trans, est, model, isTRUE(g("link_scale"))))*se
-    means$response.conf.low <- pmin(lo, hi)
-    means$response.conf.high <- pmax(lo, hi)
+    if (!is.null(dom)) means$response.std.error[!is.na(est) & (est < dom[1] | est > dom[2])] <- NA_real_
+    ci <- pm_back_ci(back, means$conf.low, means$conf.high, resp, pole, dom)
+    means$response.conf.low <- ci$low
+    means$response.conf.high <- ci$high
   }
   # bias adjustment and averaging on the response scale (R/response-scale.R)
   avg <- if (is.null(g("average"))) "link" else g("average")
@@ -118,10 +124,9 @@ pm_tidy_parts <- function(e) {
       } else {
         means$response <- pm_limit_fix(est, hb(est, v_), back)
         means$response.std.error <- abs(db(est, v_))*se
-        lo <- hb(means$conf.low, v_)
-        hi <- hb(means$conf.high, v_)
-        means$response.conf.low <- pmin(lo, hi)
-        means$response.conf.high <- pmax(lo, hi)
+        ci <- pm_back_ci(function(x) hb(x, v_), means$conf.low, means$conf.high, means$response, pole, dom)
+        means$response.conf.low <- ci$low
+        means$response.conf.high <- ci$high
       }
     }
   }

@@ -148,8 +148,9 @@ pm_srm_means <- function(g, d, bt, level) {
     hi <- at(bt$h, bt$hv, means$conf.high)
     means$response <- at(bt$h, bt$hv, est)
     means$response.std.error <- ifelse(is.na(se), NA_real_, abs(at(bt$d, bt$dv, est))*se)
-    means$response.conf.low <- pmin(lo, hi)
-    means$response.conf.high <- pmax(lo, hi)
+    ci <- pm_back_ci(function(x) x, lo, hi, means$response, pole = attr(bt$h, "pole"))   # (ordered; R/back-transform.R)
+    means$response.conf.low <- ci$low
+    means$response.conf.high <- ci$high
   }
   means
 }

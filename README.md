@@ -35,7 +35,8 @@ mixed models and diagnostics. On CRAN since 2014.
 
 ```r
 install.packages("predictmeans")                       # CRAN
-# remotes::install_github("dongwenluo/predictmeans")    # development version
+# remotes::install_github("dongwenluo/predictmeans",     # development version, with its vignettes
+#                         build_vignettes = TRUE, dependencies = TRUE)
 ```
 
 ## Example

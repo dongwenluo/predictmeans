@@ -1,5 +1,13 @@
 # predictmeans (development version)
 
+* Back-transformed means of a transformed response (`sqrt(y)`, `y^p`, `1/y`, `asin(sqrt(y))`, Box-Cox) are
+  right in three cases where they were not (found by an outside review). A sqrt-scale interval through 0 was
+  squared limit by limit and could exclude its own mean (1.10 in [9.23, 26.39]); it is now clipped at 0 first
+  ([0, 26.39], the exact image). Means that equal their own back-transformation (sqrt means of 1) lost their
+  response columns and `bias_adjust`; the transformation is now known by what it is. For a decreasing inverse
+  (`1/y`) the old `mean_table` gave the limits upside down. An interval of `1/y` that contains 0 has no
+  response-scale interval: NA with a message. One function computes these limits for every table, curve and plot.
+
 * Fits of scam (shape-constrained smooths), gss (smoothing-spline ANOVA), SpATS, fields and rms (`ols()`, `lrm()`,
   `cph()`) stop with a message that names the class and what to use instead, in every function that takes a
   model (also `CookD()`, `R2_model()`, `survmeans()`, `residvariogram()`) (for rms: the same formula in `lm()`,

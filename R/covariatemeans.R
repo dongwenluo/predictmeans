@@ -642,6 +642,7 @@ pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude
   # (points at -Inf/+Inf, complete separation: their exact limit, R/fit-health.R)
   h0 <- h
   h <- function(x, ...) pm_limit_fix(x, h0(x, ...), bf$h)
+  h <- pm_trans_attr(h, attr(trans, "domain"), attr(trans, "pole"))        # (for pm_back_ci(), R/back-transform.R)
   # sd: the SD averaged over (settings$bias_adjust): one, or one per row; NA when not adjusted
   sd <- if (!ba) NA_real_ else if (!is.null(v)) sqrt(v) else sqrt(bs$s2)
   list(h = h, d = d, kind = kind, link_scale = link_scale, adjusted = ba, hv = hv, dv = dv, v = v, sd = sd)

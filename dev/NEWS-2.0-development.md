@@ -4965,3 +4965,16 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   give, and a point inside gives both; computing differences from NA rows would need an exception in the one
   estimability rule for a case the user fixes with `covariate = c(v =, w =)`. Full suite: one error,
   `test-reference-v1.R` (the new `dist` element and the `pm_permlmer` class), fixed in the test.
+* 2026-12-10 (outside review F04, `dev/review-external-2026-12-10.md`): back-transformed limits in one place,
+  `pm_back_ci()` (`R/back-transform.R`), used by `R/tidy.R` (both paths), `pm_back_transform()` (legacy table),
+  `R/curves.R`, `R/semireg-means.R`, `R/se_ranef.R`. `pm_parse_trans()` returns inverses with `attr(, "domain")`
+  (sqrt and powers [0, Inf), asin(sqrt) [0, pi/2], Box-Cox from lambda) and `attr(, "pole")` (1/y, negative
+  powers); `pm_cov_back()` keeps them on its h. Limits are clipped to the domain before h (exact image), NA through
+  a pole or when the estimate falls outside them (a user's non-monotone trans), with a message. The inverse itself
+  is not clipped (sqrt: x^2, integer 1/p: x^q), so the bias-adjusted mean is the model's E(eta + e)^2 =
+  eta^2 + sigma^2 (1.3333 in the review's example; clipping inside h gave 1.3292); the estimate is clipped
+  (response 0, SE NA below the domain). "Back-transformed?" is `is.function(trans) && !identical(trans, I)` in
+  `R/tidy.R` and `pm_final_mean_table(back = )`, no longer a comparison of values. Checks: the review's three
+  examples, a 1/y interval through 0, a covariatemeans line, `pm_back_ci()` units (`test-back-transform.R`);
+  related files 0 failures; snapshot of the 52 calls identical to a309b50. README: GitHub install with
+  `build_vignettes = TRUE, dependencies = TRUE` (the maintainer found no vignettes after `install_github()`).
