@@ -264,6 +264,14 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
       Kc <- av$K
       target <- av$target
       empty <- av$empty
+      if (anyNA(Kc[!empty, , drop = FALSE])) {
+        # a basis that is NA at some points (a soap film outside its boundary): the groups' common reference row may
+        # be one of them and spread its NA to every mean, so average on the full grid, where each row is its own
+        rg <- pm_make_refgrid(facs, dims, pv$matdat, present)
+        Kc <- as.matrix(pm_refgrid_average(rg, basis_cov))
+        target <- rg$target
+        empty <- rg$empty
+      }
     }
     is_cov <- startsWith(colnames(Kc), "\rcov:")
     K <- Kc[, !is_cov, drop = FALSE]
@@ -331,6 +339,8 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
                                                                 modelterm)
 
   K <- K[, info$coef_names, drop = FALSE]
+  # a basis that is NA at the reference point (a soap film outside its boundary) gives no mean: not estimable
+  estimable[rowSums(is.na(K)) > 0] <- FALSE
   attr(K, "estimable") <- estimable
   # components along non-estimable directions: a contrast of the rows is
   # estimable only when these cancel (used for pairwise differences)

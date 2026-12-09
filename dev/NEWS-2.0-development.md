@@ -4915,3 +4915,13 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   them" now shows for every front end ("overall" only for predictmeans/covariatemeans). Checks
   (`test-gam-smooths.R`, gaulss): contrast and SE = lpmatrix rows of predictor 2 (1e-8), slopes = central
   difference of `predict()[, 2]` (1e-5), joint F = Wald / 2 of predictor 2's f coefficients (1e-8).
+
+* mgcv smooth types (2026-12-09, block B2): "sos" and "mrf" equal `predict.gam()` (means and SEs; mrf averaged
+  over the districts with equal weights) - tests only. Soap film ("so"): mgcv's basis is NA outside the boundary.
+  (1) `Kmatrix()` marks rows with an NA basis not estimable (they were `estimable = TRUE` with NA means and no
+  advice). (2) `pm_average_by_groups()` builds each mean as R0 + sum over groups (A_g - R0) around one reference
+  row; that row (the first value of each variable, here v = -1) was outside the boundary and its NA reached every
+  mean: when the result has NA rows, `Kmatrix()` now averages on the full grid instead (each row its own).
+  (3) Advice `nonestimable_means` names the soap-film smooth and what to give (`pm_soap_na_text()`); covariatemeans
+  stops with that reason when no point can be predicted. (4) Curve plots caption the gaps
+  (`pm_advice_plot_caption(gaps = TRUE)`). Shape-constrained smooths: mgcv's `gam()` has none (scam: block B3).

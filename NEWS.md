@@ -1,5 +1,11 @@
 # predictmeans (development version)
 
+* mgcv soap-film smooths (`s(x, z, bs = "so")`) are NA outside their boundary. The means at the covariates'
+  defaults (their means, often outside a horseshoe) were NA without a word; now the advice says why and what to
+  give. One point outside made every mean of the call NA; now only that point is NA. Curves with such gaps say so
+  in their caption. Spline-on-the-sphere (`"sos"`) and Markov random field (`"mrf"`) smooths are checked against
+  `predict.gam()`.
+
 * `contrastmeans()`, `pm_slopes()` and `pm_joint()` take `mean_type = "lp2"`, `"lp3"`, ... for mgcv gam fits with
   several linear predictors (gaulss, multinom, ...), as `predictmeans()` and `covariatemeans()` do: contrasts,
   slopes and joint tests of that predictor, on its own scale. Before, they always used the first.
