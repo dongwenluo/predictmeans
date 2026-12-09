@@ -4804,3 +4804,17 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   points), anova tables (any; semireg fixed or smooth), varcomp. Tests: `test-publish.R`, `test-publish-views.R`
   (snapshots of lm fits; LaTeX compile test skipped without pdflatex; Word built and saved),
   `test-publish-verbs.R`, `test-publish-readers.R`.
+
+* Rule 1 review of b225e8e..4f55f3e (2026-12-09; 15 findings, all fixed in `4fd74fc`). Curve band labels by method
+  (`pm_curve_band_label()`, `R/curves.R`: covariatemeans Scheffe, semipred simulated max-|t| over
+  `settings$band_points`, Bayesian Besag); curve differences on the response scale in the pairs table; one LSD rule
+  `pm_pairs_lsd()` (`R/p-adjust.R`) for the LSD bar, the printed pairs, `advice()` (the `lsd_varies` range is now
+  that of the pairs' LSDs, not of `pm$LSD`, whose single df can differ from the pairs' df) and the tables; df note
+  of the means and of the pairs (`{pdf}`); a step-wise method's LSD labelled "not adjusted" with `attr(x$LSD,
+  "Note")`; the empty-cell caution only from `advice()`; scale note of pairs and contrasts
+  (`pm_publish_scale_note()`); ratio limits from the result (`pm_ratio_col()`, `pm_ratio_label()`,
+  `R/pm-data.R`); contrastmeans forest with `adj.conf.*`; `pm_vc_mer_profile()` matches `confint()` rows by name
+  (was by position: wrong limits for random slopes; `test-varcomp.R` against `confint()`); letters keep every mean
+  for dodging; `pm_figure()` copies the text layers; ASCII dashes before padding; factor level order; anova
+  whole-number columns and headings; `table = "probs"`; `pm_publish_cell_roles()` / `_cell_digits()`. Open:
+  `pm$LSD` (1.x slot) uses one df for all pairs where the pairs have their own (KR); left as it is.

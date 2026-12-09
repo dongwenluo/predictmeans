@@ -10,7 +10,15 @@
   `pm_publish_caption()` and `pm_publish_digits()` change the look without touching a number; `pm_inline()` quotes
   a number for the text exactly as the table writes it; `pm_publish_merge()` and `pm_publish_stack()` put tables
   side by side or one above the other. Curve tables are at points of the curve only (`at =` in the call), never
-  interpolated.
+  interpolated. `table = "probs"` gives the class probabilities of ordinal fits.
+
+* `varcomp(ci_method = "profile")` put the profile limits of one component on another for fits with random slopes
+  (lme4 orders its intervals sd, sd, cor; the components are var, cov, var): a covariance could get limits that did
+  not contain it. The intervals are now matched by name and checked against `confint()`.
+
+* The `lsd_varies` advice gives the range of the pairs' own LSDs (those of `pairs$lsd`, or of the simultaneous
+  limits), as the plots and tables show them. `autoplot()` of `contrastmeans()` draws the simultaneous limits when
+  the result has them.
 
 * Figures for a paper. `autoplot(pm, letters = TRUE)` writes the letters of the result above each mean (plots of
   means and bars), with a caption that says what they mean. `autoplot()` now draws `contrastmeans()` contrasts and
