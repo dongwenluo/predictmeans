@@ -68,6 +68,8 @@ pm_publish_grid <- function(x, letters = c("superscript", "column"), ci = c("col
   role <- ifelse(is.na(cl$role), cols$role[match(cl$col, cols$key)], cl$role)
   d <- x$digits[ifelse(role %in% names(x$digits), role, "estimate")]
   isp <- role %in% c("p.value", "p.adj")
+  whole <- role == "df" & !is.na(cl$value) & is.finite(cl$value)
+  if (any(whole) && all(cl$value[whole] == round(cl$value[whole]))) d[whole] <- 0  # whole df without decimals
   num <- vapply(seq_len(nrow(cl)), function(i) pm_publish_num(cl$value[i], d[i], isp[i], decimal_mark), "")
   idx <- cbind(cl$row, match(cl$col, cols$key))
   txt[idx] <- num
@@ -99,7 +101,23 @@ pm_publish_grid <- function(x, letters = c("superscript", "column"), ci = c("col
   }
   rh <- as.matrix(x$rows[x$head])
   list(head = x$head, rowlab = rh, block = x$rows$block, kind = x$rows$kind, cols = cols, text = txt, sup = sup,
-       notes = c(x$notes$text, x$styling$notes), caption = x$caption, nested = any(nzchar(x$rows$block)))
+       notes = c(pm_publish_note_text(x, decimal_mark), x$styling$notes), caption = x$caption,
+       nested = any(nzchar(x$rows$block)))
+}
+
+## The notes with their numbers ({df}, {sed}, {lsd}) written at the table's digits: one value when all are equal,
+## else the range and the mean.
+pm_publish_note_text <- function(x, decimal_mark = ".") {
+  txt <- x$notes$text
+  for (k in names(x$note_values)) {
+    v <- x$note_values[[k]]
+    if (is.null(v)) next
+    d <- if (k == "df" && all(v == round(v))) 0 else x$digits[[k]]
+    f <- function(u) pm_publish_num(u, d, decimal_mark = decimal_mark)
+    val <- if (pm_all_equal(v)) f(v[1]) else paste0(f(min(v)), " to ", f(max(v)), " (mean ", f(mean(v)), ")")
+    txt <- gsub(paste0("{", k, "}"), val, txt, fixed = TRUE)
+  }
+  txt
 }
 
 ## Header rows: the spanning headers (when any) over the column labels.

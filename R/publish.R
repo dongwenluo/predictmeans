@@ -90,8 +90,10 @@ pm_publish_new <- function(rows, head, cols, cells, notes, digits, caption = NUL
   if (!is.null(caption) && (!is.character(caption) || length(caption) != 1)) {
     stop("'caption' must be one string.", call. = FALSE)
   }
+  values <- attr(notes, "values")
+  attr(notes, "values") <- NULL
   structure(list(rows = rows, head = head, cols = cols, cells = cells, digits = pm_publish_digits_of(digits),
-                 notes = notes, caption = caption, type = type, settings = settings,
+                 notes = notes, note_values = values, caption = caption, type = type, settings = settings,
                  styling = list(labels = character(0), notes = character(0))),
             class = "pm_publish")
 }
@@ -175,15 +177,11 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
                          if (!is.null(s$back_transform$estimate)) paste0(" (", s$back_transform$estimate, ")"),
                          "; SE, SED and LSD are on the model scale.")
   df <- means$df[is.finite(means$df)]
-  dft <- if (length(df)) paste0("Degrees of freedom (", s$df_method, "): ",
-                                if (pm_all_equal(df)) format(signif(df[1], 4)) else
-                                  paste0(format(signif(min(df), 4)), " to ", format(signif(max(df), 4))), ".")
+  dft <- if (length(df)) paste0("Degrees of freedom (", s$df_method, "): {df}.")
   sl <- pm_pairs_sed_lsd(x$pairs)
   sed <- if (sedlsd_note && length(sl$sed)) {
     lab_lsd <- paste0("LSD (", format(100 * s$level), "%", if (sl$adjusted) paste0(", ", s$adjust), ")")
-    rng <- function(v) if (pm_all_equal(v)) format(signif(v[1], 4)) else
-      paste0(format(signif(min(v), 4)), " to ", format(signif(max(v), 4)), " (mean ", format(signif(mean(v), 4)), ")")
-    paste0("SED: ", rng(sl$sed), if (length(sl$lsd)) paste0("; ", lab_lsd, ": ", rng(sl$lsd)), ".")
+    paste0("SED: {sed}", if (length(sl$lsd)) paste0("; ", lab_lsd, ": {lsd}"), ".")
   }
   over <- if (!is.null(means$over) && any(!is.na(means$over))) {
     vars <- unlist(strsplit(s$modelterm, ":"))
@@ -191,13 +189,18 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
     paste0("Averaged over their observed cells only: ", paste(lab, collapse = ", "), ".")
   }
   na <- if (any(is.na(means$estimate))) "\u2013 : not estimable from this design."
-  pm_publish_notes(scale = scale, back_transform = bt, df = dft,
+  n <- pm_publish_notes(scale = scale, back_transform = bt, df = dft,
                    letters = if (has_letters) paste0(pm_letters_note(x), "."), sed_lsd = sed,
                    observed_cells = over, not_estimable = na)
+  # the numbers in the notes ({df}, {sed}, {lsd}) are kept unrounded and written by pm_publish_grid()
+  attr(n, "values") <- list(df = if (length(df)) df, sed = if (!is.null(sed)) sl$sed, lsd = if (!is.null(sed)) sl$lsd)
+  n
 }
 
 pm_publish_note_df <- function(n, more = NULL) {
+  v <- attr(n, "values")
   if (!is.null(more)) n <- rbind(n, data.frame(kind = names(more), text = unname(more), stringsAsFactors = FALSE))
+  attr(n, "values") <- v
   n
 }
 
