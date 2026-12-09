@@ -523,12 +523,28 @@ pm_vc_glmer <- function(model, ci, level) {
 
 ## Profile-likelihood intervals of a merMod (confint()): SD intervals squared
 ## for variances, the correlation's interval times the two SDs for
-## covariances. NULL (Wald instead) when profiling fails.
+## covariances. The rows of confint() are matched to the components by name
+## (lme4 orders them sd, sd, cor, while the components are var, cov, var).
+## NULL (Satterthwaite instead) when profiling fails or a component has no row.
 pm_vc_mer_profile <- function(model, val, level) {
+  cf <- utils::getS3method("confint", "merMod")
+  nm_arg <- if ("signames" %in% names(formals(cf))) list(signames = FALSE) else list(oldNames = FALSE)
   pr <- tryCatch(suppressWarnings(suppressMessages(
-    stats::confint(model, parm = "theta_", method = "profile", level = level, oldNames = TRUE))),
+    do.call(stats::confint, c(list(model, parm = "theta_", method = "profile", level = level), nm_arg)))),
     error = function(e) NULL)
-  if (is.null(pr) || nrow(pr) != length(val)) {
+  # the confint() row of each component
+  cn <- lme4::getME(model, "cnms")
+  key <- c(residual = "sigma")
+  for (i in seq_along(cn)) {
+    g <- names(cn)[i]
+    co <- cn[[i]]
+    key[paste0(g, ".", co)] <- paste0("sd_", co, "|", g)
+    for (j in seq_along(co)) for (k in seq_len(j - 1)) {
+      key[paste0(g, ".", co[j], ".", co[k])] <- paste0("cor_", co[j], ".", co[k], "|", g)
+    }
+  }
+  row <- if (is.null(pr) || anyDuplicated(names(cn))) NA else match(key[names(val)], rownames(pr))
+  if (anyNA(row)) {
     message("Profile-likelihood intervals failed; Satterthwaite intervals instead.")
     return(NULL)
   }
@@ -536,14 +552,15 @@ pm_vc_mer_profile <- function(model, val, level) {
   pair <- attr(val, "pair")
   lower <- upper <- numeric(length(val))
   for (i in seq_along(val)) {
+    ci <- pr[row[i], ]
     if (type[i] == "var") {
-      lower[i] <- max(pr[i, 1], 0)^2
-      upper[i] <- pr[i, 2]^2
+      lower[i] <- max(ci[[1]], 0)^2
+      upper[i] <- ci[[2]]^2
     } else {
       ab <- match(pair[[names(val)[i]]], names(val))
       sdp <- sqrt(val[[ab[1]]] * val[[ab[2]]])
-      lower[i] <- pr[i, 1] * sdp
-      upper[i] <- pr[i, 2] * sdp
+      lower[i] <- ci[[1]] * sdp
+      upper[i] <- ci[[2]] * sdp
     }
   }
   list(lower = lower, upper = upper)

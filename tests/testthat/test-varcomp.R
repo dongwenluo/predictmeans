@@ -183,3 +183,18 @@ test_that("edge cases: a variance at zero (Dyestuff2), crossed effects (Penicill
   d2 <- suppressMessages(varcomp(aov(Yield ~ 1 + Error(Batch), data = Dyestuff)))
   expect_equal(unname(as.matrix(d1)), unname(as.matrix(d2)), tolerance = 1e-4)
 })
+
+test_that("profile limits are those of confint() for each component, matched by name", {
+  skip_on_cran()
+  m <- lme4::lmer(distance ~ age * Sex + (age | Subject), data = nlme::Orthodont)
+  v <- suppressWarnings(suppressMessages(varcomp(m, ci_method = "profile")))
+  cf <- utils::getS3method("confint", "merMod")
+  arg <- if ("signames" %in% names(formals(cf))) list(signames = FALSE) else list(oldNames = FALSE)
+  pr <- suppressWarnings(suppressMessages(do.call(stats::confint, c(list(m, parm = "theta_", method = "profile"),
+                                                                     arg))))
+  expect_equal(v[["97.5 %"]][c(1, 3, 4)], unname(pr[c("sd_(Intercept)|Subject", "sd_age|Subject", "sigma"), 2]^2),
+               tolerance = 1e-3)
+  expect_equal(v[["97.5 %"]][2], unname(pr["cor_age.(Intercept)|Subject", 2]) * sqrt(v$vcov[1] * v$vcov[3]),
+               tolerance = 1e-2)
+  expect_true(all(v[["2.5 %"]] <= v$vcov & v$vcov <= v[["97.5 %"]]))
+})

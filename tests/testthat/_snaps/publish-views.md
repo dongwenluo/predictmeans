@@ -25,7 +25,7 @@
       \bottomrule
       \end{tabular}
       \begin{tablenotes}[flushleft]\footnotesize
-      \item Degrees of freedom (residual): 55.
+      \item Degrees of freedom of the means (residual): 55.
       \item Means sharing a letter do not differ at the 5\% level, p adjusted by 'tukey'.
       \item SE, SED and LSD in the rows under the means.
       \end{tablenotes}
@@ -65,7 +65,7 @@
       \bottomrule
       \end{tabular}
       \begin{tablenotes}[flushleft]\footnotesize
-      \item Degrees of freedom (residual): 55.
+      \item Degrees of freedom of the means (residual): 55.
       \item Means sharing a letter do not differ at the 5\% level, p adjusted by 'tukey' within each level of Variety.
       \item SED: 9.21; LSD (5\%, tukey): 24.39.
       \end{tablenotes}
@@ -84,7 +84,7 @@
       | 0.4 | 114.22 | C | 3.76 | (106.69, 121.75) |
       | 0.6 | 123.39 | C | 3.76 | (115.86, 130.92) |
       
-      Degrees of freedom (residual): 55.\
+      Degrees of freedom of the means (residual): 55.\
       Means sharing a letter do not differ at the 5% level, p adjusted by 'tukey'.\
       SED: 5.31; LSD (5%, tukey): 14.08.
 
@@ -109,7 +109,7 @@
                    0.4    110.83 BC  6.51      97.79     123.88
                    0.6    118.50 C   6.51     105.46     131.54
       ---------------------------------------------------------
-      Degrees of freedom (residual): 55.
+      Degrees of freedom of the means (residual): 55.
       Means sharing a letter do not differ at the 5% level, p adjusted by 'tukey' within each level of Variety.
       SED: 9.21; LSD (5%, tukey): 24.39.
 

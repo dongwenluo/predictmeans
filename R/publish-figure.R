@@ -136,6 +136,8 @@ pm_figure <- function(p, width = "single", height = NULL, grid = NULL, legend = 
   # text in the panels (letters, labels of LSD bars) at the size of the rest
   for (i in seq_along(p$layers)) {
     if (inherits(p$layers[[i]]$geom, c("GeomText", "GeomLabel"))) {
+      l <- p$layers[[i]]                                              # a copy: the plot passed in stays as it was
+      p$layers[[i]] <- structure(list2env(as.list(l, all.names = TRUE), parent = parent.env(l)), class = class(l))
       p$layers[[i]]$aes_params$size <- st$base_size / ggplot2::.pt
       p$layers[[i]]$aes_params$family <- st$family
     }

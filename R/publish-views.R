@@ -65,9 +65,8 @@ pm_publish_grid <- function(x, letters = c("superscript", "column"), ci = c("col
   txt <- matrix("", nr, nrow(cols), dimnames = list(NULL, cols$key))
   sup <- txt
   cl <- x$cells
-  role <- ifelse(is.na(cl$role), cols$role[match(cl$col, cols$key)], cl$role)
-  d <- x$digits[ifelse(role %in% names(x$digits), role, "estimate")]
-  if (!is.null(cl$digits)) d <- ifelse(is.na(cl$digits), d, cl$digits)  # a merged or stacked table: its own
+  role <- pm_publish_cell_roles(x)
+  d <- pm_publish_cell_digits(x)
   isp <- role %in% c("p.value", "p.adj")
   for (k in unique(cl$col[role == "df"])) {                          # a column of whole df: no decimals
     w <- role == "df" & cl$col == k & is.finite(cl$value)
@@ -125,7 +124,8 @@ pm_publish_note_text <- function(x, decimal_mark = ".") {
   for (k in names(x$note_values)) {
     v <- x$note_values[[k]]
     if (is.null(v)) next
-    d <- if (k == "df" && all(v == round(v))) 0 else x$digits[[k]]
+    dk <- if (k == "pdf") "df" else k
+    d <- if (dk == "df" && all(v == round(v))) 0 else x$digits[[dk]]
     f <- function(u) pm_publish_num(u, d, decimal_mark = decimal_mark)
     val <- if (pm_all_equal(v)) f(v[1]) else paste0(f(min(v)), " to ", f(max(v)), " (mean ", f(mean(v)), ")")
     txt <- gsub(paste0("{", k, "}"), val, txt, fixed = TRUE)
@@ -180,6 +180,12 @@ pm_publish_text <- function(g) {
   heads <- c(g$head, g$cols$label)
   body <- cbind(rh, cell)
   nh <- length(g$head)
+  utf8 <- isTRUE(l10n_info()[["UTF-8"]])
+  ascii <- function(v) if (utf8) v else gsub("[\u2013\u2212]", "-", v)   # (before padding: a dash in any locale)
+  body[] <- ascii(body)
+  heads <- ascii(heads)
+  g$notes <- ascii(g$notes)
+  if (!is.null(g$caption)) g$caption <- ascii(g$caption)
   w <- pmax(nchar(heads), apply(body, 2, function(v) max(nchar(v), 0)))
   sp <- pm_publish_spans(g$cols)
   if (!is.null(sp)) {                                  # (a spanning header wider than its columns widens them)
@@ -192,7 +198,6 @@ pm_publish_text <- function(g) {
   pad <- function(v, j) if (j <= nh) formatC(v, width = w[j], flag = "-") else formatC(v, width = w[j])
   line <- function(v) paste(vapply(seq_along(v), function(j) pad(v[j], j), ""), collapse = "  ")
   total <- sum(w) + 2 * (length(w) - 1)
-  utf8 <- isTRUE(l10n_info()[["UTF-8"]])
   rule <- strrep(if (utf8) "\u2500" else "-", total)
   out <- c(if (length(g$caption) && nzchar(g$caption)) g$caption, rule)
   if (!is.null(sp)) {
@@ -216,7 +221,5 @@ pm_publish_text <- function(g) {
     if (i > 1 && g$kind[i] == "summary" && g$kind[i - 1] != "summary") out <- c(out, rule)
     out <- c(out, line(body[i, ]))
   }
-  out <- c(sub("\\s+$", "", out), rule, g$notes)
-  if (!utf8) out <- gsub("[\u2013\u2212]", "-", out)               # (a dash in any locale)
-  out
+  c(sub("\\s+$", "", out), rule, g$notes)
 }

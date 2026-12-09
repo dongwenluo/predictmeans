@@ -146,6 +146,19 @@ pm_curve_back_label <- function(model, trans_arg, bt) {
   pm_back_label(list(response = TRUE), by, isTRUE(bt$link_scale), model, isTRUE(bt$adjusted))
 }
 
+## How a simultaneous band of a curve result was made, for notes: semipred() simulates max-|t| over the points
+## of the result (settings$band_points); covariatemeans() uses Scheffe's critical value with the rank of the
+## differences (Working-Hotelling for straight lines); Bayesian fits the Besag et al. (1995) band.
+pm_curve_band_label <- function(x) {
+  s <- x$settings
+  if (identical(s$inference, "Bayesian")) return("Besag et al. (1995) over the covariate values of the result")
+  if (inherits(x, "semipred")) {
+    return(paste0("simulated max-|t| over the ", if (!is.null(s$band_points)) paste0(s$band_points, " "),
+                  "points of the result"))
+  }
+  "Scheffe (rank of the differences) over the covariate"
+}
+
 ## The settings of a curve result.
 pm_curve_settings <- function(model, modelterm, covariate, level, df_method, mean_type, back, contr = NULL,
                               band = NULL, test = NULL, vcov_adjust = NA, vcov = "model", ...) {

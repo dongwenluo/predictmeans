@@ -835,7 +835,7 @@ pm_means_advice <- function(v, parts) {
   lsd <- v$LSD
   pr <- parts$pairs
   if (isTRUE(v$compare) && isFALSE(attr(lsd, "equal")) && is.data.frame(pr) && !is.null(pr$lsd)) {
-    own <- if (!is.null(pr$adj.conf.high)) (pr$adj.conf.high - pr$adj.conf.low)/2 else pr$lsd
+    own <- as.numeric(pm_pairs_lsd(pr))
     keep <- is.finite(pr$estimate) & is.finite(own)
     if (!is.null(pr$by)) keep <- keep & !is.na(pr$by)
     avg <- lsd[["Aveg.LSD"]]
@@ -843,7 +843,7 @@ pm_means_advice <- function(v, parts) {
     if (wrong > 0) {
       rows$lsd <- pm_advice("lsd_varies", paste0(
         wrong, " of ", sum(keep), " pairs are judged differently by the average LSD than by their own test ",
-        "(LSDs ", format(signif(lsd[["Min.LSD"]], 3)), " to ", format(signif(lsd[["Max.LSD"]], 3)),
+        "(LSDs ", format(signif(min(own[keep]), 3)), " to ", format(signif(max(own[keep]), 3)),
         "): use the p-values or pairs$lsd."), "note")
     }
   }

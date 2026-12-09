@@ -96,6 +96,16 @@ pm_p_mvt <- function(t, df, R) {
 ## "bonferroni" and "sidak" each contrast's permutation quantile at the
 ## per-contrast level. NULL for the methods with no simultaneous limits
 ## (holm, hochberg, hommel and the false discovery rate methods).
+## The LSD of each pair that goes with its p-value: half the width of the simultaneous limits when the result has
+## them (single-step adjustments), else the unadjusted LSD (pairs$lsd); attr "adjusted". Used by the plots' LSD bar,
+## the printed pairs, advice() and pm_publish().
+pm_pairs_lsd <- function(pairs) {
+  adjusted <- !is.null(pairs$adj.conf.high)
+  out <- if (adjusted) (pairs$adj.conf.high - pairs$adj.conf.low) / 2 else pairs$lsd
+  if (is.null(out)) return(NULL)
+  structure(out, adjusted = adjusted)
+}
+
 pm_adjust_crit <- function(adj, alpha, df, fams, R = NULL, T = NULL) {
   perm <- !is.null(T)
   have <- if (perm) c("tukey", "mvt", "westfall", "bonferroni", "sidak") else

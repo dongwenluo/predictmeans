@@ -102,7 +102,7 @@ pm_publish_digits <- function(x, ...) {
                         paste(names(x$digits), collapse = ", "), ".", call. = FALSE)
   x$digits[names(d)] <- d
   if (!is.null(x$cells$digits)) {                                     # a merged table: the new digits for all
-    role <- ifelse(is.na(x$cells$role), x$cols$role[match(x$cells$col, x$cols$key)], x$cells$role)
+    role <- pm_publish_cell_roles(x)
     x$cells$digits[role %in% names(d)] <- NA
   }
   x
@@ -173,13 +173,6 @@ pm_publish_combine_notes <- function(tables) {
              stringsAsFactors = FALSE)
 }
 
-pm_publish_cell_digits <- function(t) {
-  role <- ifelse(is.na(t$cells$role), t$cols$role[match(t$cells$col, t$cols$key)], t$cells$role)
-  d <- unname(t$digits[ifelse(role %in% names(t$digits), role, "estimate")])
-  if (!is.null(t$cells$digits)) d <- ifelse(is.na(t$cells$digits), d, t$cells$digits)
-  d
-}
-
 pm_publish_labels_applied <- function(t) {
   lab <- t$styling$labels
   for (k in names(lab)) t$cols$label[t$cols$key == k | t$cols$role == k] <- lab[[k]]
@@ -205,7 +198,7 @@ pm_publish_merge <- function(tables) {
     ce <- t$cells
     ce$digits <- pm_publish_cell_digits(t)
     ce$col <- paste0(pre, ce$col)
-    ce$role <- ifelse(is.na(ce$role), t$cols$role[match(t$cells$col, t$cols$key)], ce$role)
+    ce$role <- pm_publish_cell_roles(t)
     cols <- rbind(cols, cl)
     cells <- rbind(cells, ce)
   }
@@ -239,7 +232,7 @@ pm_publish_stack <- function(tables) {
     r <- cbind(.table = nm, r, stringsAsFactors = FALSE)
     ce <- t$cells
     ce$digits <- pm_publish_cell_digits(t)
-    ce$role <- ifelse(is.na(ce$role), t$cols$role[match(t$cells$col, t$cols$key)], ce$role)
+    ce$role <- pm_publish_cell_roles(t)
     ce$row <- ce$row + if (is.null(rows)) 0L else nrow(rows)
     rows <- rbind(rows, r)
     cells <- rbind(cells, ce)

@@ -24,6 +24,16 @@ test_that("letters on plots of means are the result's letters, in the place of e
   expect_error(ggplot2::autoplot(pm, type = "ci", letters = TRUE), "\"means\" or \"bar\"")
   expect_null(Filter(function(l) inherits(l$geom, "GeomText") && !is.null(l$data$.lab),
                      ggplot2::autoplot(pm)$layers)[1][[1]])                # (none unless asked)
+  # a mean that is NA: the other letters still dodge as their bars
+  pn <- suppressMessages(predictmeans(m, "nitro:Variety", atvar = "nitro", adj = "tukey"))
+  pn$means$estimate[2] <- NA
+  bn <- ggplot2::ggplot_build(ggplot2::autoplot(pn, type = "bar", letters = TRUE))
+  il <- which(vapply(bn$plot$layers, function(l) inherits(l$geom, "GeomText") && !is.null(l$data$.lab), TRUE))
+  ib <- which(vapply(bn$plot$layers, function(l) inherits(l$geom, "GeomBar") || inherits(l$geom, "GeomRect") ||
+                       inherits(l$geom, "GeomCol"), TRUE))[1]
+  xl <- sort(round(bn$data[[il]]$x, 6))
+  xb <- sort(round(bn$data[[ib]]$x[is.finite(bn$data[[ib]]$y)], 6))
+  expect_true(all(xl %in% xb))
 })
 
 test_that("forest plots draw the contrasts and the variance components of the result", {
@@ -33,7 +43,11 @@ test_that("forest plots draw the contrasts and the variance components of the re
                                                                       "0.6 - 0" = c(-1, 0, 0, 1)), adj = "holm"))
   d <- ggplot2::autoplot(cm)$data
   expect_equal(d$est, cm$contrasts$estimate)
-  expect_equal(d$lo, cm$contrasts$conf.low)
+  expect_equal(d$lo, cm$contrasts$conf.low)                              # (holm: limits not adjusted)
+  cb <- suppressMessages(contrastmeans(m, "nitro", ctrmatrix = rbind("0.2 - 0" = c(-1, 1, 0, 0),
+                                                                      "0.6 - 0" = c(-1, 0, 0, 1)), adj = "bonferroni"))
+  expect_equal(ggplot2::autoplot(cb)$data$lo, cb$contrasts$adj.conf.low)  # (simultaneous: those of p.adj, as the table)
+  expect_identical(pm_publish(cb)$cells$value[pm_publish(cb)$cells$col == "lo"], cb$contrasts$adj.conf.low)
   expect_identical(levels(d$row), rev(cm$contrasts$contrast))
   v <- suppressMessages(varcomp(m))
   expect_s3_class(v, "pm_varcomp")
@@ -53,7 +67,10 @@ test_that("pm_figure() moves the titles to the legend text and sets one text siz
   skip_on_cran()
   m <- pf_fit()
   pm <- suppressMessages(predictmeans(m, "nitro", adj = "tukey"))
-  f <- pm_figure(ggplot2::autoplot(pm, letters = TRUE), width = "double")
+  p0 <- ggplot2::autoplot(pm, letters = TRUE)
+  size0 <- Filter(function(l) inherits(l$geom, "GeomText"), p0$layers)[[1]]$aes_params$size
+  f <- pm_figure(p0, width = "double")
+  expect_identical(Filter(function(l) inherits(l$geom, "GeomText"), p0$layers)[[1]]$aes_params$size, size0)
   expect_null(f$labels$title)
   expect_match(attr(f, "pm_figure")$legend[["title"]], "Means of yield")
   expect_match(attr(f, "pm_figure")$legend[["caption"]], "sharing a letter")

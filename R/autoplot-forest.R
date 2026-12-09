@@ -16,7 +16,8 @@
 #' @return A \code{ggplot} object (\code{plot()} returns it invisibly).
 #' @details
 #' Contrasts: a filled point marks an adjusted p-value (\code{p.adj}) below the level of the result; the limits are
-#' those of the table (not adjusted). Variance components: points without limits when the result has none
+#' simultaneous when the result has them (\code{adj.conf.low}, \code{adj.conf.high}), else not adjusted, as in
+#' \code{pm_publish()}. Variance components: points without limits when the result has none
 #' (\code{ci = FALSE}); covariances are drawn with the variances, on the same (variance) scale.
 #' @seealso \code{\link{contrastmeans}}, \code{\link{varcomp}}, \code{\link{pm_figure}}
 #' @examples
@@ -35,24 +36,27 @@ autoplot.contrastmeans <- function(object, scale = c("auto", "model"), ...) {
   ct <- object$contrasts
   if (is.null(ct) || !nrow(ct)) stop("There are no contrasts to plot.", call. = FALSE)
   s <- object$settings
-  rcol <- intersect(c("hazard.ratio", "time.ratio", "odds.ratio", "ratio"), names(ct))[1]
+  rcol <- pm_ratio_col(ct)
   ratio <- !is.na(rcol) && scale == "auto"
   f <- if (ratio) exp else identity
   p <- if (is.null(ct$p.adj)) ct$p.value else ct$p.adj
-  d <- data.frame(est = f(ct$estimate), lo = f(ct$conf.low), hi = f(ct$conf.high),
+  sim <- !is.null(ct$adj.conf.low)                                    # simultaneous limits: those of p.adj
+  d <- data.frame(est = f(ct$estimate), lo = f(ct[[if (sim) "adj.conf.low" else "conf.low"]]),
+                  hi = f(ct[[if (sim) "adj.conf.high" else "conf.high"]]),
                   sig = as.character(!is.na(p) & p < s$level), row = ct$contrast)
   inf <- is.infinite(ct$estimate)
   d$sig[inf] <- ifelse(ct$estimate[inf] < 0, "-Inf", "+Inf")
   d$row <- factor(d$row, levels = rev(unique(d$row)))
-  what <- if (ratio) switch(rcol, hazard.ratio = "hazard ratio", time.ratio = "time ratio", odds.ratio = "odds ratio",
-                            ratio = "ratio of the means") else "contrast"
+  what <- if (ratio) pm_ratio_label(rcol) else "contrast"
   adj <- !is.null(s$adjust) && !identical(s$adjust, "none")
   pm_forest(d, ref = if (ratio) 1 else 0, log = ratio,
             xlab = if (ratio) paste0(what, " (log axis)") else "contrast, model scale",
             title = pm_wrap_title(paste0(if (ratio) paste0(what, "s") else "Contrasts", " of '", s$modelterm, "' with ",
-                                         (1 - s$level) * 100, "% confidence limits"), 14),
+                                         (1 - s$level) * 100, "% ", if (sim) "simultaneous " else "",
+                                         "confidence limits"), 14),
             caption = paste0("Filled points: ", if (adj) "adjusted p" else "p", " < ", s$level,
-                             if (adj) paste0(" (", s$adjust, "); the limits are not adjusted")))
+                             if (adj) paste0(" (", s$adjust, "); the limits are ",
+                                             if (sim) "simultaneous" else "not adjusted")))
 }
 
 #' @rdname autoplot_forest

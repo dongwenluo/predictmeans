@@ -292,8 +292,7 @@ pm_plot_bars <- function(object, means, lay, interval) {
   keep <- !is.na(pairs$estimate) & k1 == k2
   if (!is.null(pairs$by)) keep <- keep & !is.na(pairs$by)
   adjusted <- !is.null(pairs$adj.conf.high)
-  val <- if (interval == "sed") pairs$std.error else if (adjusted) (pairs$adj.conf.high - pairs$adj.conf.low)/2 else
-    pairs$lsd
+  val <- if (interval == "sed") pairs$std.error else as.numeric(pm_pairs_lsd(pairs))
   keep <- keep & is.finite(val)
   if (!any(keep)) {
     # no pairs within a panel (each panel one mean): all the pairs
@@ -598,7 +597,7 @@ print.summary.predictmeans <- function(x, ...) {
                           ", max ", fmt(max(p$std.error, na.rm = TRUE)), "\n", sep = "")
     # the LSDs that go with the p-values: adjusted when 'adj' has a critical value
     adj_lsd <- !is.null(p$adj.conf.high)
-    lsd <- if (adj_lsd) (p$adj.conf.high - p$adj.conf.low)/2 else p$lsd
+    lsd <- as.numeric(pm_pairs_lsd(p))
     r <- suppressWarnings(range(lsd, na.rm = TRUE))
     lab <- paste0("LSD (", s$level * 100, "%", if (adj_lsd) paste0(", ", s$adjust), ")")
     if (!all(is.finite(r))) NULL else if (diff(r) <= 1e-8 * max(abs(r), 1)) cat(lab, ": ", fmt(r[1]), " (equal for all pairs)\n", sep = "") else
@@ -673,8 +672,7 @@ pm_pairs_plot <- function(object, scale = "auto") {
   }
   if (!is.null(pairs$by)) d$by <- pairs$by
   d$row <- factor(d$row, levels = rev(unique(d$row)))
-  what <- if (ratio) switch(rcol, hazard.ratio = "hazard ratio", time.ratio = "time ratio",
-                            odds.ratio = "odds ratio", ratio = "ratio of the means") else "difference"
+  what <- if (ratio) pm_ratio_label(rcol) else "difference"
   title <- pm_wrap_title(paste0("Pairwise ", sub("^ratio of", "ratios of", sub("(ratio|difference)$", "\\1s", what)),
                                 " for '", s$modelterm, "' with ", (1 - s$level) * 100, "% ",
                                 if (adj) paste0("simultaneous limits (", s$adjust, ")") else "confidence limits"), 14)
@@ -738,7 +736,10 @@ pm_letters_note <- function(object) {
 pm_letters_layer <- function(means, lay, type, obs = NULL, interval = "lsd") {
   d <- means
   d$.lab <- gsub(" ", "", as.character(d$group), fixed = TRUE)
-  d <- d[is.finite(d$y) & !is.na(d$.lab) & nzchar(d$.lab), , drop = FALSE]
+  # every mean stays in the data, so the letters dodge as the means; those without a letter are dropped after
+  # dodging (na.rm)
+  d$.lab[!is.finite(d$y) | is.na(d$.lab)] <- ""
+  d$y[d$.lab == ""] <- NA
   drawn <- interval %in% c("ci", "comparison")
   top <- if (drawn) pmax(d$y, d$hi, na.rm = TRUE) else d$y
   bot <- if (drawn) pmin(d$y, d$lo, na.rm = TRUE) else d$y
@@ -746,7 +747,9 @@ pm_letters_layer <- function(means, lay, type, obs = NULL, interval = "lsd") {
                     na.rm = TRUE, finite = TRUE))
   if (!is.finite(rng) || rng == 0) rng <- 1
   neg <- type == "bar" & d$y < 0
+  neg[is.na(neg)] <- FALSE
   d$.ly <- ifelse(neg, bot - 0.03 * rng, top + 0.03 * rng)
+  d$.lab[d$.lab == ""] <- NA
   d$.vj <- ifelse(neg, 1, 0)
   x <- lay$x
   grp <- lay$group
@@ -758,5 +761,5 @@ pm_letters_layer <- function(means, lay, type, obs = NULL, interval = "lsd") {
   list(ggplot2::geom_text(aes, data = d, inherit.aes = FALSE, position = pos, size = 3.2, colour = "black",
                           na.rm = TRUE),
        ggplot2::geom_blank(ggplot2::aes(x = .data[[x]], y = .data$.ly + ifelse(.data$.vj == 0, 0.05, -0.05) * rng),
-                           data = d, inherit.aes = FALSE))
+                           data = d[!is.na(d$.ly), , drop = FALSE], inherit.aes = FALSE))
 }

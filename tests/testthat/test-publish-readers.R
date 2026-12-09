@@ -44,7 +44,8 @@ test_that("curve tables show points of the curve only, never interpolated", {
   tp <- pm_publish(cp, "pairs")
   expect_identical(prd_cell(tp, "lo"), cp$pairs$adj.conf.low)
   expect_identical(prd_cell(tp, "p"), cp$pairs$p.adj)
-  expect_true(any(grepl("simultaneous", tp$notes$text)))
+  expect_true(any(grepl("Scheffe", tp$notes$text)))                    # covariatemeans: Scheffe, not max-|t|
+  expect_false(any(grepl("max-|t|", tp$notes$text, fixed = TRUE)))
   expect_error(pm_publish(cv, "pairs"), "needs 'contr'")
   g <- glm(cbind(ncases, ncontrols) ~ a, data = transform(esoph, a = as.numeric(alcgp)), family = binomial)
   cb <- pm_publish(suppressMessages(covariatemeans(g, covariate = "a", at = 1:4)))
@@ -88,5 +89,44 @@ test_that("anova() of a semireg fit: the fixed effects and the smooth tests", {
   sp <- suppressMessages(semipred(fm, "QB", "pressure", deriv = 1, band = "simultaneous"))
   tsl <- pm_publish(sp, "slopes", at = sp$slopes$pressure[c(1, 10)])
   expect_identical(nrow(tsl$rows), 4L)
-  expect_true(any(grepl(paste0("simultaneous over the ", nrow(sp$slopes), " points"), tsl$notes$text)))
+  expect_true(any(grepl(paste0("simulated max-|t| over the ", sp$settings$band_points, " points"), tsl$notes$text,
+                        fixed = TRUE)))
+})
+
+test_that("curve differences on the response scale are shown with their scale", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(A = factor(rep(c("a", "b"), each = 50)), x = runif(100))
+  d$y <- rbinom(100, 1, plogis(-1 + d$x + (d$A == "b") * 0.3))
+  g <- glm(y ~ A * x, binomial, d)
+  cv <- suppressMessages(covariatemeans(g, "A", covariate = "x", contr = c("b", "a"), contr_scale = "response",
+                                        at = c(0, 0.5, 1)))
+  tb <- pm_publish(cv, "pairs")
+  expect_identical(prd_cell(tb, "rest"), cv$pairs$response)
+  expect_identical(prd_cell(tb, "rlo"), cv$pairs$response.conf.low)
+  expect_identical(unique(tb$cols$span), c("Model scale", "Response scale"))
+})
+
+test_that("ordinal fits: the class probabilities table, and the means table says where it is", {
+  skip_on_cran()
+  h <- MASS::polr(Sat ~ Infl + Type, weights = Freq, data = MASS::housing, Hess = TRUE)
+  p <- suppressMessages(predictmeans(h, "Infl", mean_type = "prob"))
+  tp <- pm_publish(p, "probs")
+  expect_identical(tp$head, c("Infl", "class"))
+  expect_identical(prd_cell(tp, "est"), p$probs$estimate)
+  expect_true(any(grepl("table = \"probs\"", pm_publish(p)$notes$text, fixed = TRUE)))
+  expect_error(pm_publish(suppressMessages(predictmeans(lm(yield ~ Variety, nlme::Oats), "Variety")), "probs"),
+               "no class probabilities")
+})
+
+test_that("anova: whole-number columns without decimals; a heading line ending in ':' runs on", {
+  skip_on_cran()
+  d <- as.data.frame(nlme::Oats)
+  m0 <- lme4::lmer(yield ~ 1 + (1 | Block), d, REML = FALSE)
+  m1 <- lme4::lmer(yield ~ Variety + (1 | Block), d, REML = FALSE)
+  a <- suppressMessages(anova(m0, m1))
+  ta <- pm_publish(a)
+  g <- pm_publish_grid(ta)
+  expect_identical(unname(g$text[, "c1"]), as.character(a$npar))
+  expect_false(grepl(":.", ta$notes$text, fixed = TRUE))
 })

@@ -32,7 +32,6 @@ pm_publish.pm_curves <- function(x, table = c("means", "pairs", "slopes"), at = 
   if (length(cv) != 1) {
     stop("pm_publish() takes curves of one covariate; for a surface use tidy(x) at chosen points.", call. = FALSE)
   }
-  npt <- nrow(d)
   d <- pm_publish_at(d, cv, at)
   lab <- function(v) vapply(v, function(z) format(z, digits = 6, trim = TRUE), "")
   if (table == "pairs") {
@@ -45,7 +44,7 @@ pm_publish.pm_curves <- function(x, table = c("means", "pairs", "slopes"), at = 
     if (!nested) rows$Comparison <- NULL
     adj <- !is.null(d$p.adj)
     s2 <- s
-    s2$adjust <- paste0("max-|t| over the ", npt, " points of the result")
+    s2$adjust <- pm_curve_band_label(x)
     s2$atvar <- NULL
     out <- pm_publish_pairs_like(d, rows, head, s2, adj, !is.null(d$adj.conf.low), digits, caption, x,
                                  type = "pairs")
@@ -53,7 +52,7 @@ pm_publish.pm_curves <- function(x, table = c("means", "pairs", "slopes"), at = 
     return(out)
   }
   fac <- setdiff(names(d)[seq_len(match("estimate", names(d)) - 1)], cv)
-  ord <- do.call(order, unname(c(lapply(fac, function(v) as.integer(factor(d[[v]], levels = unique(d[[v]])))),
+  ord <- do.call(order, unname(c(lapply(fac, function(v) match(as.character(d[[v]]), pm_publish_levels(d[[v]]))),
                                   list(d[[cv]]))))
   d <- d[ord, , drop = FALSE]
   rows <- d[fac]
@@ -89,8 +88,9 @@ pm_publish.pm_curves <- function(x, table = c("means", "pairs", "slopes"), at = 
   bt <- s$back_transform
   notes <- pm_publish_notes(
     df = if (length(df)) paste0("Degrees of freedom (", s$df_method, "): {df}."),
-    band = paste0("Limits: ", if (sim) paste0("simultaneous over the ", npt, " points of the result") else
-      "pointwise", "."),
+    band = paste0("Limits: ", if (sim) paste0("simultaneous, ", pm_curve_band_label(x)) else "pointwise",
+                  if (!any(is.finite(d$df))) " (normal reference distribution)", "."),
+    adjustment = if (!is.null(map$p) && map$p == "p.adj") paste0("p-values adjusted: ", pm_curve_band_label(x), "."),
     back_transform = if (back) paste0("Back-transformed by ", if (is.list(bt)) bt$by else "trans",
                                       "; SE on the model scale."))
   attr(notes, "values") <- list(df = if (length(df)) df)
@@ -134,10 +134,16 @@ pm_publish.anova <- function(x, digits = 2, caption = NULL, ...) {
   cols <- pm_publish_cols(keys, num, role)
   cells <- pm_publish_cells(tab, stats::setNames(as.list(num), keys))
   cells <- cells[!is.na(cells$value), , drop = FALSE]                 # (empty in the table: blank, not "-")
+  # columns of whole numbers (Df, npar) without decimals
+  whole <- vapply(split(cells$value, cells$col), function(v) all(v == round(v)), logical(1))
+  cells$digits <- ifelse(cells$col %in% names(whole)[whole] & !cols$role[match(cells$col, cols$key)] %in% "p.value",
+                         0, NA)
   h <- attr(x, "heading")
   h <- trimws(gsub("\\s+", " ", unlist(strsplit(as.character(h), "\n", fixed = TRUE))))
   h <- sub("\\.$", "", h[nzchar(h)])
-  notes <- pm_publish_note_df(pm_publish_notes(method = if (length(h)) paste0(paste(h, collapse = ". "), ".")),
+  # the lines as sentences; a line that ends with ":" runs on into the next
+  h <- if (length(h)) paste0(h, ifelse(grepl(":$", h), " ", ". "), collapse = "")
+  notes <- pm_publish_note_df(pm_publish_notes(method = if (length(h)) trimws(h)),
                               pm_publish_advice_notes(x))
   pm_publish_new(rows, "Term", cols, cells, notes, digits, caption, type = "anova", settings = NULL)
 }

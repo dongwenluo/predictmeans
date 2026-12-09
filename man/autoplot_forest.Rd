@@ -37,7 +37,8 @@ of the result's table. For a figure in a paper add \code{\link{pm_figure}}.
 }
 \details{
 Contrasts: a filled point marks an adjusted p-value (\code{p.adj}) below the level of the result; the limits are
-those of the table (not adjusted). Variance components: points without limits when the result has none
+simultaneous when the result has them (\code{adj.conf.low}, \code{adj.conf.high}), else not adjusted, as in
+\code{pm_publish()}. Variance components: points without limits when the result has none
 (\code{ci = FALSE}); covariances are drawn with the variances, on the same (variance) scale.
 }
 \examples{

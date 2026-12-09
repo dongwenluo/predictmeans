@@ -19,8 +19,10 @@
 #' @param x A result of \code{\link{predictmeans}}, \code{\link{contrastmeans}}, \code{\link{semipred}},
 #'   \code{\link{covariatemeans}}, \code{\link{varcomp}}, or \code{anova()} of a model fitted with lme4 (the
 #'   package's own table).
-#' @param table For \code{predictmeans()} results: \code{"means"} (the default) or \code{"pairs"} (the pairwise
-#'   comparisons: difference, SE, df, limits, p-values).
+#' @param table For \code{predictmeans()} results: \code{"means"} (the default), \code{"pairs"} (the pairwise
+#'   comparisons: difference, SE, df, limits, p-values) or \code{"probs"} (the class probabilities of an ordinal fit);
+#'   for curves \code{"means"}, \code{"pairs"} (with \code{contr}) or \code{"slopes"} (\code{semipred(deriv = )});
+#'   for \code{anova()} of a \code{semireg()} fit \code{"fixed"} or \code{"smooth"}.
 #' @param layout For means: \code{"auto"} (the default): one factor long (one row per mean); two factors and no
 #'   \code{atvar} wide (the first factor of \code{modelterm} down, the second across, the SE, SED and LSD in rows
 #'   under the means, as a Genstat table of means); with \code{atvar} nested: the \code{atvar} factors (in the
@@ -98,6 +100,24 @@ pm_publish_new <- function(rows, head, cols, cells, notes, digits, caption = NUL
             class = "pm_publish")
 }
 
+## The role of each cell (a cell's own, else its column's) and its decimals (by role; a merged or stacked table
+## keeps each table's in cells$digits).
+pm_publish_cell_roles <- function(x) {
+  ifelse(is.na(x$cells$role), x$cols$role[match(x$cells$col, x$cols$key)], x$cells$role)
+}
+
+pm_publish_cell_digits <- function(x) {
+  role <- pm_publish_cell_roles(x)
+  d <- unname(x$digits[ifelse(role %in% names(x$digits), role, "estimate")])
+  if (!is.null(x$cells$digits)) d <- ifelse(is.na(x$cells$digits), d, x$cells$digits)
+  d
+}
+
+## The levels of a factor column in their order (a factor's levels that occur, else first appearance).
+pm_publish_levels <- function(v) {
+  if (is.factor(v)) levels(droplevels(v)) else unique(as.character(v))
+}
+
 pm_publish_cols <- function(key, label, role, scale = "model", span = "") {
   data.frame(key = key, label = label, role = role, scale = scale, span = span, stringsAsFactors = FALSE)
 }
@@ -138,10 +158,26 @@ pm_pairs_sed_lsd <- function(pairs) {
   keep <- is.finite(pairs$std.error)
   if (!is.null(pairs$by)) keep <- keep & !is.na(pairs$by)
   if (!any(keep) && !is.null(pairs$by)) keep <- is.finite(pairs$std.error)
-  adjusted <- !is.null(pairs$adj.conf.high)
-  lsd <- if (adjusted) (pairs$adj.conf.high - pairs$adj.conf.low) / 2 else pairs$lsd
+  lsd <- pm_pairs_lsd(pairs)
+  adjusted <- isTRUE(attr(lsd, "adjusted"))
+  lsd <- as.numeric(lsd)
   list(sed = pairs$std.error[keep], lsd = if (is.null(lsd)) NULL else lsd[keep & is.finite(lsd)],
-       adjusted = adjusted)
+       adjusted = adjusted, df = pairs$df[keep & is.finite(pairs$df)])
+}
+
+## What scale the numbers are on, when it is not the response itself (a link, a latent scale or a transformed
+## response); NULL otherwise.
+pm_publish_scale_note <- function(s, what) {
+  r <- s$response
+  if (!is.null(r) && (isTRUE(r$scale %in% c("link", "latent")) || !identical(r$expr, r$name)))
+    paste0(what, " on the model scale: ", pm_scale_label(s, "model"), ".")
+}
+
+## The label of the LSD: its level and, when the result's adjustment has one, the method; a step-wise method has
+## none ("not adjusted").
+pm_publish_lsd_label <- function(s, sl) {
+  paste0("LSD (", format(100 * s$level), "%", if (isTRUE(sl$adjusted)) paste0(", ", s$adjust) else
+    if (!is.null(s$adjust) && !identical(s$adjust, "none")) ", not adjusted", ")")
 }
 
 ## Equal up to rounding error.
@@ -151,11 +187,12 @@ pm_all_equal <- function(v) length(v) > 0 && diff(range(v)) <= 1e-8 * max(1, abs
 
 #' @rdname pm_publish
 #' @export
-pm_publish.predictmeans <- function(x, table = c("means", "pairs"), layout = c("auto", "long", "wide"),
+pm_publish.predictmeans <- function(x, table = c("means", "pairs", "probs"), layout = c("auto", "long", "wide"),
                                     digits = 2, caption = NULL, ...) {
   table <- match.arg(table)
   layout <- match.arg(layout)
   if (table == "pairs") return(pm_publish_pairs(x, digits, caption))
+  if (table == "probs") return(pm_publish_probs(x, digits, caption))
   s <- x$settings
   vars <- unlist(strsplit(s$modelterm, ":"))
   atvar <- s$atvar
@@ -170,20 +207,24 @@ pm_publish.predictmeans <- function(x, table = c("means", "pairs"), layout = c("
 ## Notes of a table of means (each kind made here only).
 pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, back = FALSE) {
   s <- x$settings
-  r <- s$response
-  scale <- if (!is.null(r) && (isTRUE(r$scale %in% c("link", "latent")) || !identical(r$expr, r$name)))
-    paste0("Means on the model scale: ", pm_scale_label(s, "model"), ".")
+  scale <- pm_publish_scale_note(s, "Means")
   bt <- if (back) paste0("Back-transformed means and limits: ", pm_scale_label(s, "response"),
                          if (!is.null(s$back_transform$estimate)) paste0(" (", s$back_transform$estimate, ")"),
                          "; SE, SED and LSD are on the model scale.")
   df <- means$df[is.finite(means$df)]
-  dft <- if (length(df)) paste0("Degrees of freedom (", s$df_method, "): {df}.")
   sl <- pm_pairs_sed_lsd(x$pairs)
+  # the df of the pairs (those of the SED, LSD and p-values) when they differ from those of the means
+  pdf <- if (length(sl$df) && !(length(df) && pm_all_equal(c(df, sl$df)))) sl$df
+  dft <- if (length(df)) paste0("Degrees of freedom of the means (", s$df_method, "): {df}",
+                                if (length(pdf)) "; of the pairs: {pdf}", ".")
   sed <- if (sedlsd_note && length(sl$sed)) {
-    lab_lsd <- paste0("LSD (", format(100 * s$level), "%", if (sl$adjusted) paste0(", ", s$adjust), ")")
-    paste0("SED: {sed}", if (length(sl$lsd)) paste0("; ", lab_lsd, ": {lsd}"), ".")
+    paste0("SED: {sed}", if (length(sl$lsd)) paste0("; ", pm_publish_lsd_label(s, sl), ": {lsd}"), ".")
   }
-  over <- if (!is.null(means$over) && any(!is.na(means$over))) {
+  # a step-wise adjustment has no LSD that goes with its p-values: the result's own note says so
+  lsd_un <- if (length(sl$lsd) && !sl$adjusted && !identical(s$adjust, "none") && !is.null(s$adjust))
+    attr(x$LSD, "Note")
+  ids <- tryCatch(advice(x)$id, error = function(e) NULL)
+  over <- if (!"empty_cells" %in% ids && !is.null(means$over) && any(!is.na(means$over))) {
     vars <- unlist(strsplit(s$modelterm, ":"))
     lab <- do.call(paste, c(lapply(means[!is.na(means$over), vars, drop = FALSE], as.character), sep = ":"))
     paste0("Averaged over their observed cells only: ", paste(lab, collapse = ", "), ".")
@@ -191,9 +232,10 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
   na <- if (any(is.na(means$estimate))) "\u2013 : not estimable from this design."
   n <- pm_publish_notes(scale = scale, back_transform = bt, df = dft,
                    letters = if (has_letters) paste0(pm_letters_note(x), "."), sed_lsd = sed,
-                   observed_cells = over, not_estimable = na)
-  # the numbers in the notes ({df}, {sed}, {lsd}) are kept unrounded and written by pm_publish_grid()
-  attr(n, "values") <- list(df = if (length(df)) df, sed = if (!is.null(sed)) sl$sed, lsd = if (!is.null(sed)) sl$lsd)
+                   lsd_unadjusted = lsd_un, observed_cells = over, not_estimable = na)
+  # the numbers in the notes ({df}, {pdf}, {sed}, {lsd}) are kept unrounded and written by pm_publish_grid()
+  attr(n, "values") <- list(df = if (length(df)) df, pdf = pdf, sed = if (!is.null(sed)) sl$sed,
+                            lsd = if (!is.null(sed)) sl$lsd)
   n
 }
 
@@ -218,7 +260,7 @@ pm_publish_long <- function(x, vars, atvar, digits, caption) {
   s <- x$settings
   m <- x$means
   head <- c(atvar, setdiff(vars, atvar))
-  ord <- do.call(order, unname(lapply(head, function(v) as.integer(factor(m[[v]], levels = unique(m[[v]]))))))
+  ord <- do.call(order, unname(lapply(head, function(v) match(as.character(m[[v]]), pm_publish_levels(m[[v]])))))
   m <- m[ord, , drop = FALSE]
   rows <- m[head]
   for (v in head) rows[[v]] <- as.character(rows[[v]])
@@ -239,7 +281,10 @@ pm_publish_long <- function(x, vars, atvar, digits, caption) {
   }
   lt <- pm_publish_letters(m)
   cells <- pm_publish_cells(m, map, lt, if (back) "rest" else "est")
-  notes <- pm_publish_note_df(pm_publish_means_notes(x, m, !is.null(lt), back = back), pm_publish_advice_notes(x))
+  notes <- pm_publish_note_df(pm_publish_means_notes(x, m, !is.null(lt), back = back),
+                              c(if (!is.null(x$probs)) c(probs = paste0("The class probabilities: pm_publish(x, ",
+                                                                         "table = \"probs\").")),
+                                pm_publish_advice_notes(x)))
   pm_publish_new(rows, head, cols, cells, notes, digits, caption, type = if (length(atvar)) "nested" else "long",
                  settings = s)
 }
@@ -251,8 +296,8 @@ pm_publish_wide <- function(x, vars, digits, caption) {
   m <- x$means
   a <- vars[1]
   b <- vars[2]
-  la <- unique(as.character(m[[a]]))
-  lb <- unique(as.character(m[[b]]))
+  la <- pm_publish_levels(m[[a]])
+  lb <- pm_publish_levels(m[[b]])
   keys <- paste0("b", seq_along(lb))
   cols <- pm_publish_cols(keys, lb, "estimate", "model", b)
   rows <- data.frame(la, block = "", kind = "value", stringsAsFactors = FALSE)
@@ -272,7 +317,7 @@ pm_publish_wide <- function(x, vars, digits, caption) {
   }
   # the rows under the means: the SE of the means, the SED and LSD of the pairs (in the first column)
   sl <- pm_pairs_sed_lsd(x$pairs)
-  lsd_lab <- paste0("LSD (", format(100 * s$level), "%", if (isTRUE(sl$adjusted)) paste0(", ", s$adjust), ")")
+  lsd_lab <- pm_publish_lsd_label(s, sl)
   extra <- list(SE = list(v = m$std.error[is.finite(m$std.error)], role = "std.error"),
                 SED = list(v = sl$sed, role = "sed"))
   extra[[lsd_lab]] <- list(v = sl$lsd, role = "lsd")
@@ -329,6 +374,31 @@ pm_publish_pairs <- function(x, digits, caption) {
   pm_publish_pairs_like(p, rows, head, s, adj, sim, digits, caption, x, type = "pairs")
 }
 
+## Class probabilities of an ordinal fit (x$probs): a block per level of the term, a row per class.
+pm_publish_probs <- function(x, digits, caption) {
+  pr <- x$probs
+  if (is.null(pr) || !nrow(pr)) stop("This result has no class probabilities (ordinal fits with mean_type = ",
+                                     "\"prob\" or \"class\").", call. = FALSE)
+  s <- x$settings
+  vars <- setdiff(names(pr)[seq_len(match("class", names(pr)))], "class")
+  head <- c(vars, "class")
+  ord <- do.call(order, unname(lapply(head, function(v) match(as.character(pr[[v]]), pm_publish_levels(pr[[v]])))))
+  pr <- pr[ord, , drop = FALSE]
+  rows <- pr[head]
+  for (v in head) rows[[v]] <- as.character(rows[[v]])
+  rows$block <- if (length(vars)) do.call(paste, c(lapply(pr[vars], as.character), sep = ":")) else ""
+  rows$kind <- "value"
+  rownames(rows) <- NULL
+  pct <- paste0(format(100 * (1 - s$level)), "%")
+  cols <- pm_publish_cols(c("est", "se", "lo", "hi"), c("Probability", "SE", paste("Lower", pct), paste("Upper", pct)),
+                          c("estimate", "std.error", "conf.low", "conf.high"), "response")
+  cells <- pm_publish_cells(pr, list(est = "estimate", se = "std.error", lo = "conf.low", hi = "conf.high"))
+  notes <- pm_publish_note_df(pm_publish_notes(probs = "Probability of each class; its limits as in the result."),
+                              pm_publish_advice_notes(x))
+  pm_publish_new(rows, head, cols, cells, notes, digits, caption, type = if (length(vars)) "nested" else "long",
+                 settings = s)
+}
+
 ## Rows of differences or contrasts with SE, df, limits and p (shared by pairs and contrastmeans()).
 pm_publish_pairs_like <- function(p, rows, head, s, adj, sim, digits, caption, x, type) {
   pct <- paste0(format(100 * (1 - s$level)), "%")
@@ -338,14 +408,28 @@ pm_publish_pairs_like <- function(p, rows, head, s, adj, sim, digits, caption, x
                           c("estimate", "std.error", "df", "conf.low", "conf.high", "p.value"))
   map <- list(est = "estimate", se = "std.error", df = "df", lo = if (sim) "adj.conf.low" else "conf.low",
               hi = if (sim) "adj.conf.high" else "conf.high", p = if (adj) "p.adj" else "p.value")
-  rcol <- intersect(c("hazard.ratio", "time.ratio", "odds.ratio", "ratio"), names(p))[1]
-  if (!is.na(rcol)) {
-    lab <- switch(rcol, hazard.ratio = "Hazard ratio", time.ratio = "Time ratio", odds.ratio = "Odds ratio",
-                  ratio = "Ratio")
-    cols <- rbind(cols, pm_publish_cols(c("ratio", "rlo", "rhi"), c(lab, paste("Lower", pct), paste("Upper", pct)),
+  # differences on the response scale (contr_scale = "response" of the curves), else ratios where the result has them
+  resp <- !is.null(p$response)
+  rcol <- if (resp) NA_character_ else pm_ratio_col(p)
+  r_pointwise <- FALSE
+  if (resp) {
+    cols$span <- "Model scale"
+    r_pointwise <- sim && is.null(p$response.adj.conf.low)
+    rs <- if (sim && !r_pointwise) "response.adj.conf." else "response.conf."
+    cols <- rbind(cols, pm_publish_cols(c("rest", "rlo", "rhi"), c(cols$label[1], paste("Lower", pct),
+                                                                   paste("Upper", pct)),
+                                        c("estimate", "conf.low", "conf.high"), "response", "Response scale"))
+    map <- c(map, list(rest = "response", rlo = paste0(rs, "low"), rhi = paste0(rs, "high")))
+  } else if (!is.na(rcol)) {
+    cols <- rbind(cols, pm_publish_cols(c("ratio", "rlo", "rhi"),
+                                        c(pm_ucfirst(pm_ratio_label(rcol)), paste("Lower", pct), paste("Upper", pct)),
                                         c("estimate", "conf.low", "conf.high"), "response", ""))
-    p$.rlo <- exp(p[[if (sim) "adj.conf.low" else "conf.low"]])
-    p$.rhi <- exp(p[[if (sim) "adj.conf.high" else "conf.high"]])
+    # the result's ratio limits; simultaneous ones are exp() of the simultaneous limits (exact: exp is monotone)
+    lo_hi <- if (sim) list(exp(p$adj.conf.low), exp(p$adj.conf.high)) else
+      list(p[[paste0(rcol, ".conf.low")]], p[[paste0(rcol, ".conf.high")]])
+    if (is.null(lo_hi[[1]])) lo_hi <- list(exp(p$conf.low), exp(p$conf.high))
+    p$.rlo <- lo_hi[[1]]
+    p$.rhi <- lo_hi[[2]]
     map <- c(map, list(ratio = rcol, rlo = ".rlo", rhi = ".rhi"))
   }
   if (type == "contrasts") cols$label[cols$key == "est"] <- "Estimate"
@@ -364,8 +448,10 @@ pm_publish_pairs_like <- function(p, rows, head, s, adj, sim, digits, caption, x
                                    paste0(" within each level of ", paste(s$atvar, collapse = ":")),
                                  if (sim) "; the limits are simultaneous (they agree with the adjusted p-values)"
                                  else "; the limits are not adjusted", "."),
+    scale = pm_publish_scale_note(s, if (type == "contrasts") "Contrasts" else "Differences"),
     back_transform = if (!is.na(rcol)) paste0("Ratios are exp() of the differences on the model scale; ",
-                                              "their limits likewise."))
+                                              "their limits likewise.") else if (resp)
+      paste0("Response-scale differences by the delta method", if (r_pointwise) "; their limits are pointwise", "."))
   notes <- pm_publish_note_df(notes, pm_publish_advice_notes(x))
   pm_publish_new(rows, head, cols, cells, notes, digits, caption, type = type, settings = s)
 }

@@ -31,7 +31,7 @@ pm_publish(x, ...)
 
 \method{pm_publish}{predictmeans}(
   x,
-  table = c("means", "pairs"),
+  table = c("means", "pairs", "probs"),
   layout = c("auto", "long", "wide"),
   digits = 2,
   caption = NULL,
@@ -51,8 +51,10 @@ round them.}
 
 \item{...}{Not used.}
 
-\item{table}{For \code{predictmeans()} results: \code{"means"} (the default) or \code{"pairs"} (the pairwise
-comparisons: difference, SE, df, limits, p-values).}
+\item{table}{For \code{predictmeans()} results: \code{"means"} (the default), \code{"pairs"} (the pairwise
+comparisons: difference, SE, df, limits, p-values) or \code{"probs"} (the class probabilities of an ordinal fit);
+for curves \code{"means"}, \code{"pairs"} (with \code{contr}) or \code{"slopes"} (\code{semipred(deriv = )});
+for \code{anova()} of a \code{semireg()} fit \code{"fixed"} or \code{"smooth"}.}
 
 \item{at}{For \code{semipred()} and \code{covariatemeans()} results: the covariate values whose means make the
 rows; they must be values of the result's grid (give \code{at} to the call that made it for other values).}
