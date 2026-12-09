@@ -89,11 +89,12 @@ factors of \code{modelterm} and the response).}
 
 \item{values}{For \code{type = "pvalue"}: print each p-value on its tile (the default is \code{FALSE}).}
 
-\item{letters}{For \code{type = "means"} and \code{"bar"}: \code{TRUE} writes the letters of the result (column
-\code{group} of \code{means}, as printed) above each mean, or above its upper limit when limits are drawn; the
-caption says what they mean (level, adjustment, within which \code{atvar} levels). The result must have letters
-(comparisons asked for with \code{adj}, \code{atvar} or \code{letter_ci}). For a journal figure add
-\code{\link{pm_figure}}.}
+\item{letters}{For bar charts (\code{type = "bar"}; other types stop): \code{TRUE} writes the letters of the result
+(column \code{group} of \code{means}, as printed) above each bar, draws one average LSD bar for the whole chart
+(the mean of the LSDs of the pairs the letters compare; \code{interval = "none"} for no bar) and no error bars,
+and says in one caption sentence what the letters mean (level, adjustment, within which \code{atvar} levels) and
+what the bar is. The result must have letters (comparisons asked for with \code{adj}, \code{atvar} or
+\code{letter_ci}). For a journal figure add \code{\link{pm_figure}}.}
 
 \item{digits}{Number of significant digits printed (plus two).}
 }
@@ -121,7 +122,7 @@ in reports and Shiny apps (e.g. \code{renderPlot(autoplot(pm))}) or made interac
   ggplot2::autoplot(pm)
   ggplot2::autoplot(pm, data = TRUE)
   ggplot2::autoplot(pm, type = "bar")
-  ggplot2::autoplot(pm, type = "bar", interval = "ci", letters = TRUE)
+  ggplot2::autoplot(pm, type = "bar", letters = TRUE)
   ggplot2::autoplot(pm, type = "ci")
   ggplot2::autoplot(pm, type = "pvalue")
   plot(predictmeans(fm, "nitro:Variety"), xvar = "Variety", group = "nitro")

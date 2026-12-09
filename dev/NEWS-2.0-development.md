@@ -4829,3 +4829,14 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   computed and never returned: removed. Oats lmer KR Tukey: Max.LSD 34.33 (was 33.47, one df 45). Tests:
   `test-atvar.R` (none, tukey, holm vs `pm_pairs_lsd()`; lm unchanged); `test-reference-v1.R` takes 1.1.1's
   LSD when the pairs' df differ.
+
+* Letters lowercase and on bar charts only (2026-12-09; maintainer: lowercase "everywhere", "letters on plot only
+  applied to bar chart", "merge info as much as you can, e.g. only one average bar"): `pm_letter_set()`
+  (`R/misc.R`, option `predictmeans.letters = "lower"/"upper"`) in every `multcompLetters()` call (predictmeans,
+  letter_ci, Bayesian letters); `autoplot(letters = TRUE)` stops for types other than "bar" and for intervals
+  other than "lsd"/"none" (`pm_letters_check()`); `pm_plot_bars(one = TRUE)`: one bar in the first panel, the mean
+  of the LSDs of the pairs the letters compare; `pm_letters_caption()`: one sentence (letters' level, adjustment,
+  atvar, scale; the bar's level, adjustment and range); the title drops "with the average LSD". Response scale:
+  no bar (LSDs are differences on the model scale), "tests on the model scale". Tests: `test-publish-figure.R`.
+  The Stan article `bayesian` still shows uppercase letters until it is precomputed again (no Stan here).
+

@@ -75,7 +75,7 @@ library(predictmeans)
 Oats$nitro <- factor(Oats$nitro)
 fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Oats)
 pm <- predictmeans(fm, "nitro", adj = "tukey")
-fig <- pm_figure(ggplot2::autoplot(pm, type = "bar", interval = "ci", letters = TRUE))
+fig <- pm_figure(ggplot2::autoplot(pm, type = "bar", letters = TRUE))
 fig
 pm_save(fig, file.path(tempdir(), "Fig1.pdf"))
 }

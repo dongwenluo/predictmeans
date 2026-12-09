@@ -7,23 +7,51 @@ pf_fit <- function() {
   lme4::lmer(yield ~ Variety * nitro + (1 | Block/Variety), data = d)
 }
 
-test_that("letters on plots of means are the result's letters, in the place of each mean", {
+test_that("letters on bar charts: the result's letters, one average LSD bar, no error bars, one caption", {
   skip_on_cran()
   m <- pf_fit()
   pm <- suppressMessages(predictmeans(m, "Variety:nitro", atvar = "Variety", adj = "tukey"))
-  p <- ggplot2::autoplot(pm, letters = TRUE)
+  p <- ggplot2::autoplot(pm, type = "bar", letters = TRUE)
   lay <- Filter(function(l) inherits(l$geom, "GeomText") && !is.null(l$data$.lab), p$layers)[[1]]$data
   key <- function(d) paste(d$Variety, d$nitro)
   expect_identical(lay$.lab[match(key(pm$means), key(lay))], gsub(" ", "", pm$means$group))
-  expect_true(all(lay$.ly > lay$y))                                      # (above each mean)
-  expect_match(p$labels$caption, "within each level of Variety")
-  b <- ggplot2::autoplot(pm, type = "bar", interval = "ci", letters = TRUE)
-  lb <- Filter(function(l) inherits(l$geom, "GeomText") && !is.null(l$data$.lab), b$layers)[[1]]$data
-  expect_true(all(lb$.ly > lb$conf.high))                                # (above the upper limit when drawn)
-  expect_error(ggplot2::autoplot(suppressMessages(predictmeans(m, "nitro")), letters = TRUE), "no letters")
-  expect_error(ggplot2::autoplot(pm, type = "ci", letters = TRUE), "\"means\" or \"bar\"")
+  expect_true(all(grepl("^[a-z]+$", lay$.lab)))                          # (lowercase)
+  expect_true(all(lay$.ly > lay$y))                                      # (above each bar)
+  cap <- gsub("\\s+", " ", p$labels$caption)
+  expect_match(cap, "within each level of Variety")
+  expect_match(cap, "average LSD (5%, tukey)", fixed = TRUE)
+  expect_identical(p$labels$title, "Means of yield for 'Variety:nitro'")
+  # one LSD bar, in the first panel, the mean of the LSDs of the pairs the letters compare; no error bars
+  eb <- Filter(function(l) inherits(l$geom, "GeomErrorbar"), p$layers)
+  expect_length(eb, 1)
+  expect_equal(nrow(eb[[1]]$data), 1L)
+  expect_identical(as.character(eb[[1]]$data$Variety), levels(factor(pm$means$Variety))[1])
+  w <- pm$pairs[!is.na(pm$pairs$by), ]
+  expect_equal(eb[[1]]$data$value, mean(pm_pairs_lsd(w)), tolerance = 1e-8)
+  expect_length(Filter(function(l) inherits(l$geom, "GeomLinerange"), p$layers), 0)
+  expect_length(Filter(function(l) inherits(l$geom, "GeomErrorbar"),
+                       ggplot2::autoplot(pm, type = "bar", interval = "none", letters = TRUE)$layers), 0)
+  expect_error(ggplot2::autoplot(suppressMessages(predictmeans(m, "nitro")), type = "bar", letters = TRUE),
+               "no letters")
+  expect_error(ggplot2::autoplot(pm, letters = TRUE), "bar charts only")
+  expect_error(ggplot2::autoplot(pm, type = "ci", letters = TRUE), "bar charts only")
+  expect_error(ggplot2::autoplot(pm, type = "bar", interval = "ci", letters = TRUE), "not error bars")
   expect_null(Filter(function(l) inherits(l$geom, "GeomText") && !is.null(l$data$.lab),
-                     ggplot2::autoplot(pm)$layers)[1][[1]])                # (none unless asked)
+                     ggplot2::autoplot(pm, type = "bar")$layers)[1][[1]])  # (none unless asked)
+  # no atvar: all the pairs, with the range of their LSDs (Kenward-Roger df)
+  pa <- suppressMessages(predictmeans(m, "nitro:Variety", adj = "tukey"))
+  pb <- ggplot2::autoplot(pa, type = "bar", letters = TRUE)
+  l <- pm_pairs_lsd(pa$pairs)
+  expect_equal(Filter(function(l) inherits(l$geom, "GeomErrorbar"), pb$layers)[[1]]$data$value, mean(l))
+  expect_match(gsub("\\s+", " ", pb$labels$caption), format(signif(max(l), 4)), fixed = TRUE)
+  # uppercase on request
+  op <- options(predictmeans.letters = "upper")
+  on.exit(options(op))
+  pu <- suppressMessages(predictmeans(m, "Variety:nitro", atvar = "Variety", adj = "tukey"))
+  expect_identical(pu$means$group, toupper(pm$means$group))
+  options(predictmeans.letters = "big")
+  expect_error(pm_letter_set(), "\"lower\" or \"upper\"")
+  options(op)
   # a mean that is NA: the other letters still dodge as their bars
   pn <- suppressMessages(predictmeans(m, "nitro:Variety", atvar = "nitro", adj = "tukey"))
   pn$means$estimate[2] <- NA
@@ -67,7 +95,7 @@ test_that("pm_figure() moves the titles to the legend text and sets one text siz
   skip_on_cran()
   m <- pf_fit()
   pm <- suppressMessages(predictmeans(m, "nitro", adj = "tukey"))
-  p0 <- ggplot2::autoplot(pm, letters = TRUE)
+  p0 <- ggplot2::autoplot(pm, type = "bar", letters = TRUE)
   size0 <- Filter(function(l) inherits(l$geom, "GeomText"), p0$layers)[[1]]$aes_params$size
   f <- pm_figure(p0, width = "double")
   expect_identical(Filter(function(l) inherits(l$geom, "GeomText"), p0$layers)[[1]]$aes_params$size, size0)
@@ -80,7 +108,7 @@ test_that("pm_figure() moves the titles to the legend text and sets one text siz
   png_file <- tempfile(fileext = ".png")
   msg <- testthat::capture_messages(pm_save(f, png_file, dpi = 100))
   expect_match(msg[1], "175 x 131 mm, 100 dpi")
-  expect_match(msg[2], "For the figure legend: Means of yield.*\\. Means sharing a letter")
+  expect_match(msg[2], "For the figure legend: Means of yield.*\\. Bars sharing a letter")
   hdr <- readBin(png_file, "raw", 24)                                   # (PNG header: width, height in pixels)
   wh <- c(sum(as.integer(hdr[17:20]) * 256^(3:0)), sum(as.integer(hdr[21:24]) * 256^(3:0)))
   expect_true(all(abs(wh - c(175, 131) / 25.4 * 100) <= 1))

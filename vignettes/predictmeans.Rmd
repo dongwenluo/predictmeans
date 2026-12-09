@@ -114,12 +114,13 @@ tb <- pm_publish_header(tb, estimate = "Yield")
 pm_inline(tb, "Victory:0.6", "{estimate} bushels/acre (95% CI {conf.low} to {conf.high})")
 ```
 
-`pm_publish_merge()` puts tables of several responses side by side. For figures, `autoplot(pm, letters = TRUE)`
-writes the same letters above the means, `pm_figure()` gives a plot one text size and a journal column width, and
-`pm_save()` writes it at that size:
+`pm_publish_merge()` puts tables of several responses side by side. For figures,
+`autoplot(pm, type = "bar", letters = TRUE)` writes the same letters above the bars, with one average LSD bar and
+one caption sentence; `pm_figure()` gives a plot one text size and a journal column width, and `pm_save()` writes
+it at that size:
 
 ```{r, fig.width = 3.35, fig.height = 2.8}
-fig <- pm_figure(ggplot2::autoplot(pm, letters = TRUE), width = "single")
+fig <- pm_figure(ggplot2::autoplot(pm, type = "bar", letters = TRUE), width = "single")
 fig
 ```
 

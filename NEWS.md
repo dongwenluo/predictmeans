@@ -16,6 +16,9 @@
   (lme4 orders its intervals sd, sd, cor; the components are var, cov, var): a covariance could get limits that did
   not contain it. The intervals are now matched by name and checked against `confint()`.
 
+* Letter groups are lowercase (a, b, c), as most journals print them: in `means$group`, the mean table, the
+  printed output, plots and `pm_publish()`. `options(predictmeans.letters = "upper")` gives A, B, C as before.
+
 * `pm$LSD` follows the pairs: its maximum, minimum and mean (and the same per factor) are those of the pairs'
   own LSDs, each with its own df and family (`pairs$lsd`, or the half-width of `adj.conf.*`), also without
   `atvar`. With Kenward-Roger or Satterthwaite df the pairs have different df; before, one df was used for all
@@ -26,8 +29,9 @@
   limits), as the plots and tables show them. `autoplot()` of `contrastmeans()` draws the simultaneous limits when
   the result has them.
 
-* Figures for a paper. `autoplot(pm, letters = TRUE)` writes the letters of the result above each mean (plots of
-  means and bars), with a caption that says what they mean. `autoplot()` now draws `contrastmeans()` contrasts and
+* Figures for a paper. `autoplot(pm, type = "bar", letters = TRUE)` writes the letters of the result above each
+  bar (bar charts only), with one average LSD bar for the whole chart (of the pairs the letters compare), no error
+  bars, and one caption sentence that says what the letters and the bar are. `autoplot()` now draws `contrastmeans()` contrasts and
   `varcomp()` components as forest plots. `pm_figure()` gives any ggplot one text size, black axes and no grid,
   moves its title and caption to the figure legend text, and stores the print size (single, 1.5 or double column);
   `pm_save()` writes TIFF, PNG, PDF, EPS or SVG at that size and resolution. The sizes live in
