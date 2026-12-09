@@ -41,24 +41,27 @@
       \begin{table}[htbp]
       \centering
       \begin{threeparttable}
-      \begin{tabular}{llrrrr}
+      \begin{tabular}{lrrrr}
       \toprule
-      Variety & nitro & Mean & SE & Lower 95\% & Upper 95\% \\
+      nitro & Mean & SE & Lower 95\% & Upper 95\% \\
       \midrule
-      \multirow{4}{*}{\rotatebox[origin=c]{90}{Golden Rain}} & 0 & 80.00\textsuperscript{A} & 6.51 & 66.96 & 93.04 \\
-       & 0.2 & 98.50\textsuperscript{AB} & 6.51 & 85.46 & 111.54 \\
-       & 0.4 & 114.67\textsuperscript{BC} & 6.51 & 101.62 & 127.71 \\
-       & 0.6 & 124.83\textsuperscript{C} & 6.51 & 111.79 & 137.88 \\
+      \multicolumn{5}{l}{\textit{Golden Rain}} \\
+      0 & 80.00\textsuperscript{A} & 6.51 & 66.96 & 93.04 \\
+      0.2 & 98.50\textsuperscript{AB} & 6.51 & 85.46 & 111.54 \\
+      0.4 & 114.67\textsuperscript{BC} & 6.51 & 101.62 & 127.71 \\
+      0.6 & 124.83\textsuperscript{C} & 6.51 & 111.79 & 137.88 \\
       \addlinespace
-      \multirow{4}{*}{\rotatebox[origin=c]{90}{Marvellous}} & 0 & 86.67\textsuperscript{A} & 6.51 & 73.62 & 99.71 \\
-       & 0.2 & 108.50\textsuperscript{AB} & 6.51 & 95.46 & 121.54 \\
-       & 0.4 & 117.17\textsuperscript{B} & 6.51 & 104.12 & 130.21 \\
-       & 0.6 & 126.83\textsuperscript{B} & 6.51 & 113.79 & 139.88 \\
+      \multicolumn{5}{l}{\textit{Marvellous}} \\
+      0 & 86.67\textsuperscript{A} & 6.51 & 73.62 & 99.71 \\
+      0.2 & 108.50\textsuperscript{AB} & 6.51 & 95.46 & 121.54 \\
+      0.4 & 117.17\textsuperscript{B} & 6.51 & 104.12 & 130.21 \\
+      0.6 & 126.83\textsuperscript{B} & 6.51 & 113.79 & 139.88 \\
       \addlinespace
-      \multirow{4}{*}{\rotatebox[origin=c]{90}{Victory}} & 0 & 71.50\textsuperscript{A} & 6.51 & 58.46 & 84.54 \\
-       & 0.2 & 89.67\textsuperscript{AB} & 6.51 & 76.62 & 102.71 \\
-       & 0.4 & 110.83\textsuperscript{BC} & 6.51 & 97.79 & 123.88 \\
-       & 0.6 & 118.50\textsuperscript{C} & 6.51 & 105.46 & 131.54 \\
+      \multicolumn{5}{l}{\textit{Victory}} \\
+      0 & 71.50\textsuperscript{A} & 6.51 & 58.46 & 84.54 \\
+      0.2 & 89.67\textsuperscript{AB} & 6.51 & 76.62 & 102.71 \\
+      0.4 & 110.83\textsuperscript{BC} & 6.51 & 97.79 & 123.88 \\
+      0.6 & 118.50\textsuperscript{C} & 6.51 & 105.46 & 131.54 \\
       \bottomrule
       \end{tabular}
       \begin{tablenotes}[flushleft]\footnotesize

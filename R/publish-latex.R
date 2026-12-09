@@ -23,9 +23,9 @@ pm_publish_latex <- function(g, rotate = TRUE) {
   cell[has] <- paste0(cell[has], "\\textsuperscript{", pm_tex_escape(g$sup[has]), "}")
   rh <- pm_tex_escape(g$rowlab)
   nested <- g$nested && nh > 1
-  # the outer label of each block rotated along it, when it fits (about 2.5 characters per row); else group rows
+  # the outer label of each block rotated along it, when it fits; else group rows
   blocks <- if (nested) rle(g$block) else NULL
-  fits <- nested && rotate && all(nchar(blocks$values) <= 2.5 * blocks$lengths + 1)
+  fits <- pm_publish_rotate_fits(g, rotate)
   group_rows <- nested && !fits
   keep_head <- if (group_rows) seq_len(nh)[-1] else seq_len(nh)
   ncol_all <- length(keep_head) + ncol(cell)

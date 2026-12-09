@@ -105,6 +105,14 @@ pm_publish_grid <- function(x, letters = c("superscript", "column"), ci = c("col
        nested = any(nzchar(x$rows$block)))
 }
 
+## Whether the outer labels of a nested table are drawn rotated along their blocks: when asked and every label
+## fits its block (about 2 characters per row); else the views use group rows (LaTeX) or unrotated labels (Word).
+pm_publish_rotate_fits <- function(g, rotate = TRUE) {
+  if (!rotate || !g$nested || length(g$head) < 2) return(FALSE)
+  b <- rle(g$block)
+  all(nchar(b$values) <= 2 * b$lengths + 1)
+}
+
 ## The notes with their numbers ({df}, {sed}, {lsd}) written at the table's digits: one value when all are equal,
 ## else the range and the mean.
 pm_publish_note_text <- function(x, decimal_mark = ".") {
