@@ -213,6 +213,7 @@ test_that("review of B3b: aliasing stops, settings, plots, advice and other fami
   expect_equal(predictmeans(m, "Infl", average = "response")$means, r$means)
   # SEDs and LSDs only within a class
   expect_equal(colnames(attr(r[["Standard Error of Differences"]], "For the Same Level of Factor")), "Sat")
+  expect_equal(attr(r$LSD, "Within levels of atvar")$by, levels(housing$Sat))       # the LSDs by class
   # no "not a term: the differences are the same" message for probabilities
   expect_silent(suppressWarnings(predictmeans(m, "Infl:Cont")))
   expect_message(predictmeans(m, "Infl:Cont", mean_type = "link"), "not a term")

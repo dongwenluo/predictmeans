@@ -64,6 +64,11 @@ test_that("one LSD when all are equal; the range, a note and advice when they di
   expect_false(attr(un$LSD, "equal"))
   expect_match(attr(un$LSD, "Note"), "The LSDs differ between pairs")
   expect_match(advice(un)$text[advice(un)$id == "lsd_varies"], "^2 of 66 pairs are judged differently")
+  expect_match(advice(un)$text[advice(un)$id == "lsd_varies"], "than by their own test")
+  # a step-wise method: the pairs' LSDs are unadjusted, and the advice says so
+  uh <- predictmeans(fu, "nitro:Variety", adj = "holm")
+  a <- advice(uh)$text[advice(uh)$id == "lsd_varies"]
+  expect_match(a, "their own unadjusted LSD")
   out <- capture.output(print(summary(un)))
   expect_true(any(grepl("they differ", out)))
   # no comparisons asked for: no advice, the summary is still there

@@ -33,6 +33,8 @@ test_that("with atvar the LSDs are those of the pairs within its levels, with ea
   expect_equal(fl$max.LSD[1], max(lsd[w$by == fl$by[1]]), tolerance = 1e-8)
   # pairs across levels are not in any LSD
   expect_true(all(is.na(pm$pairs$by[-seq_len(18)])))
+  # the table by level of atvar holds the LSDs by factor (no table with an empty column)
+  expect_null(attr(pm$LSD, "For the Same Level of Factor"))
 })
 
 test_that("pm$LSD follows the pairs, each with its own df (Kenward-Roger), also without atvar", {

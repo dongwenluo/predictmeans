@@ -14,7 +14,8 @@ pm_publish_style_defaults <- list(base_size = c(single = 9, onehalf = 10, double
 #' journal:
 #' \itemize{
 #'   \item \code{pm_publish_style()} returns the style: text size (by default 9, 10 and 11 pt for single, 1.5 and
-#'     double column figures; one number for all) and font, the smallest text allowed, column
+#'     double column figures; one number for all, or sizes named by width, e.g. \code{c(single = 8, double = 10)},
+#'     the others kept) and font, the smallest text allowed, column
 #'     widths, the tallest figure and the resolution. Change it for a session with
 #'     \code{options(predictmeans.publish = list(base_size = 8, dpi = 1000))} or for one call through its
 #'     arguments.
@@ -72,6 +73,15 @@ pm_publish_style <- function(...) {
   }
   if (!is.numeric(s$base_size) || !length(s$base_size) || anyNA(s$base_size)) {
     stop("base_size: one size in pt, or one for each width (single, onehalf, double).", call. = FALSE)
+  }
+  if (length(s$base_size) > 1L) {
+    nm <- names(s$base_size)
+    w <- names(pm_publish_style_defaults$base_size)
+    if (is.null(nm) || any(!nzchar(nm)) || !all(nm %in% w) || anyDuplicated(nm)) {
+      stop("base_size: one size in pt, or sizes named by width, e.g. c(single = 8, onehalf = 9, double = 10).",
+           call. = FALSE)
+    }
+    s$base_size <- c(s$base_size, pm_publish_style_defaults$base_size[setdiff(w, nm)])[w]   # widths not given: defaults
   }
   if (any(s$base_size < s$min_pt)) {
     warning("base_size ", min(s$base_size), " pt is below the smallest text of the style (", s$min_pt, " pt).",

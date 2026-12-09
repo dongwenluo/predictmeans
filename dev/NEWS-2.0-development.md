@@ -4869,3 +4869,15 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   (`R/PMplot.R`, `PMplot()` and `autoplot(type = "pvalue")`) slants long x labels at 45 degrees; upright only
   above 20 levels a panel, where slanted labels would touch.
 
+* Rule 1 review of 4f55f3e..ae8aec6 (2026-12-09; LSD from the pairs, lowercase letters, letters on bars,
+  `pm_figure()` fitting): pm$LSD agreed with the pairs in every case tried (adjustments, atvar, lme, gls, aov
+  Error(), glmmTMB, glm, empty cells, nested, separation, multinom). 8 findings, fixed: (1) `pm_publish_style()`
+  stops on an unnamed `base_size` vector and fills widths not given from the defaults; (2) `pm_lsd_crit()` no
+  longer computes the critical values the pairs table already has (`adjusted =`; mvt: `qmvt` once, not twice);
+  (3) precomputed articles: `resampling` unaffected (permutation), `bayesian`/`survival` need Stan (maintainer);
+  (4) letters with `scales = "free_y"`: no LSD bar, with a message; (5) `lsd_varies` says "their own unadjusted
+  LSD" for step-wise adjustments; (6, 7) the LSD table by factor: with `atvar` (and class probabilities, whose
+  pairs are within a class) none, the table by level is `"Within levels of atvar"`; otherwise the SED table's
+  factors; (8) letters on the response scale: a message when an LSD bar was asked for. Not changed (heuristics,
+  no error): the panel width of `pm_figure_fit_check()` ignores the y labels and a right legend; `coord_flip()`.
+

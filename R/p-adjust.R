@@ -145,12 +145,15 @@ pm_adjust_crit <- function(adj, alpha, df, fams, R = NULL, T = NULL) {
 ##   holm, hochberg, hommel, BH, BY: step-wise methods have no critical value
 ##     for all pairs: t, and a note says the LSDs are not adjusted.
 ## Families of different sizes (levels of 'atvar' with different numbers of
-## means): the largest value. Returns list(crit, adjusted, note).
-pm_lsd_crit <- function(adj, level, Df, fams = NULL, R = NULL) {
+## means): the largest value. Returns list(crit, adjusted, note). 'adjusted' given (TRUE when the pairs table has
+## simultaneous limits): the LSDs come from the pairs (pm_lsd_from_pairs()), so only the note is made and 'crit'
+## is t (no critical value computed twice: qmvt is slow).
+pm_lsd_crit <- function(adj, level, Df, fams = NULL, R = NULL, adjusted = NULL) {
   t0 <- stats::qt(1 - level/2, df = Df)
   if (adj == "none" || !length(fams)) return(list(crit = t0, adjusted = FALSE, note = NULL))
-  n <- max(unlist(lapply(fams, `[[`, "idx")))
-  cr <- pm_adjust_crit(adj, level, rep(Df, n), fams, R = R)
+  cr <- if (!is.null(adjusted)) {
+    if (adjusted) t0 else NULL
+  } else pm_adjust_crit(adj, level, rep(Df, max(unlist(lapply(fams, `[[`, "idx")))), fams, R = R)
   if (is.null(cr) || all(is.na(cr))) {
     return(list(crit = t0, adjusted = FALSE,
                 note = paste0("These LSDs are not adjusted: '", adj, "' is a step-wise method and has no critical ",

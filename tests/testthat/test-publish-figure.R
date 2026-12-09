@@ -44,6 +44,17 @@ test_that("letters on bar charts: the result's letters, one average LSD bar, no 
   l <- pm_pairs_lsd(pa$pairs)
   expect_equal(Filter(function(l) inherits(l$geom, "GeomErrorbar"), pb$layers)[[1]]$data$value, mean(l))
   expect_match(gsub("\\s+", " ", pb$labels$caption), format(signif(max(l), 4)), fixed = TRUE)
+  # free y scales: no bar (one bar cannot be read across panels), said
+  bar_layer <- function(p) Filter(function(l) inherits(l$geom, "GeomErrorbar"), p$layers)
+  expect_message(pf <- ggplot2::autoplot(pm, type = "bar", letters = TRUE, scales = "free_y"), "free_y")
+  expect_length(bar_layer(pf), 0)
+  # response scale: no bar; said only when the bar was asked for
+  g <- glm(breaks ~ wool * tension, family = poisson, data = warpbreaks)
+  pg <- suppressMessages(predictmeans(g, "tension", adj = "tukey"))
+  expect_message(pr <- ggplot2::autoplot(pg, type = "bar", letters = TRUE, scale = "response", interval = "lsd"),
+                 "model scale")
+  expect_length(bar_layer(pr), 0)
+  expect_no_message(ggplot2::autoplot(pg, type = "bar", letters = TRUE, scale = "response"))
   # uppercase on request
   op <- options(predictmeans.letters = "upper")
   on.exit(options(op))
@@ -126,6 +137,9 @@ test_that("pm_publish_style() takes options and arguments, and refuses unknown s
   expect_identical(pm_publish_style(dpi = 300)$dpi, 300)
   expect_error(pm_publish_style(colour = "red"), "not colour")
   expect_warning(pm_publish_style(base_size = 6), "below the smallest text")
+  # sizes by width: named; a width not given keeps the default; unnamed stops
+  expect_equal(unname(pm_publish_style(base_size = c(single = 8, double = 12))$base_size), c(8, 10, 12))
+  expect_error(pm_publish_style(base_size = c(8, 9, 10)), "named by width")
 })
 
 test_that("pm_figure() fits the figure: legend on top, upright letters wider than their bars, room for the LSD label", {

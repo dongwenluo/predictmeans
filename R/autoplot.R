@@ -70,7 +70,8 @@
 #'   (column \code{group} of \code{means}, as printed) above each bar, draws one average LSD bar for the whole chart
 #'   (the mean of the LSDs of the pairs the letters compare; \code{interval = "none"} for no bar) and no error bars,
 #'   and says in one caption sentence what the letters mean (level, adjustment, within which \code{atvar} levels) and
-#'   what the bar is. The result must have letters (comparisons asked for with \code{adj}, \code{atvar} or
+#'   what the bar is. No LSD bar on the response scale (an LSD is a difference on the model scale) or with
+#'   \code{scales = "free_y"} (one bar cannot be read across panels). The result must have letters (comparisons asked for with \code{adj}, \code{atvar} or
 #'   \code{letter_ci}). For a journal figure add \code{\link{pm_figure}}.
 #' @param digits Number of significant digits printed (plus two).
 #' @param \dots For \code{plot()}: arguments of \code{autoplot()}, with \code{xvar} for its \code{x} (in \code{plot()} \code{x} is the
@@ -115,7 +116,8 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
   interval <- match.arg(interval)
   scale <- match.arg(scale)
   scales <- match.arg(scales)
-  if (isTRUE(letters)) interval <- pm_letters_check(object, type, interval, interval_given)
+  # (scale "auto" is the model scale for bar charts, the only type with letters)
+  if (isTRUE(letters)) interval <- pm_letters_check(object, type, interval, interval_given, scale, scales)
   # (the p-value and pairs plots draw exactly what a fit-health caution calls meaningless: its caption too)
   cap <- pm_advice_plot_caption(object)
   if (type %in% c("pvalue", "pairs")) {
@@ -145,7 +147,6 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
     means$hi <- means$conf.high
   }
   if (type == "ci") interval <- "ci"
-  if (isTRUE(letters) && scale == "response") interval <- "none"   # (an LSD is a difference on the model scale)
   if (scale == "response" && interval %in% c("lsd", "sed", "comparison")) {
     message("LSD, SED and comparison bars are on the model scale; confidence limits are drawn on the response scale.")
     interval <- "ci"
@@ -718,7 +719,7 @@ pm_forest <- function(d, ref = 0, log = FALSE, xlab = NULL, title = NULL, captio
 ## Letters on a bar chart (autoplot(letters = TRUE)): the letters of the result (column 'group', the same as
 ## print() and the tables of pm_publish()), never computed here; bar charts only (maintainer, 2026-12-09), with one
 ## average LSD bar for the whole chart (interval = "lsd") or none, never error bars on the bars. Returns the interval.
-pm_letters_check <- function(object, type, interval = "lsd", given = FALSE) {
+pm_letters_check <- function(object, type, interval = "lsd", given = FALSE, scale = "link", scales = "fixed") {
   if (type != "bar") {
     stop("letters = TRUE draws on bar charts only: use type = \"bar\".", call. = FALSE)
   }
@@ -731,7 +732,18 @@ pm_letters_check <- function(object, type, interval = "lsd", given = FALSE) {
     stop("This result has no letters: they come with comparisons (adj = \"tukey\", \"holm\", ..., atvar, or ",
          "letter_ci = TRUE) of up to 100 means.", call. = FALSE)
   }
-  if (given) interval else "lsd"
+  interval <- if (given) interval else "lsd"
+  # no LSD bar where it cannot be read: on the response scale (an LSD is a difference on the model scale), and
+  # with free y scales (one bar for the whole chart, panels of different scales); said when it was asked for
+  if (interval == "lsd" && (scale == "response" || scales == "free_y")) {
+    if (given || scales == "free_y") {
+      message("Letters without an LSD bar: ", if (scale == "response")
+        "an LSD is a difference on the model scale, not the response scale." else
+        "with scales = \"free_y\" one bar cannot be read across panels (use scales = \"fixed\" for it).")
+    }
+    interval <- "none"
+  }
+  interval
 }
 
 ## The one caption sentence of a bar chart with letters: what the letters mean (level, adjustment, within which

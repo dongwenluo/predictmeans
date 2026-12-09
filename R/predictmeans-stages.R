@@ -384,7 +384,8 @@ pm_compare <- function(opt, est) {
   if (inherits(opt$model, "pm_catfit") && opt$model$var %in% colnames(dses.m)) {
     # class probabilities: the SEDs of pairs within a class only (R/categorical.R)
     SED.out[c("Max.SED", "Min.SED", "Aveg.SED")] <- dses.m[c("Max.SED", "Min.SED", "Aveg.SED"), opt$model$var]
-    # the same level of another factor means two classes: those columns are left out (also of the LSDs)
+    # the same level of another factor means two classes: those columns are left out (the LSDs: by class, attr
+    # "Within levels of atvar")
     dses.m <- dses.m[, opt$model$var, drop = FALSE]
     attr(SED.out, "For the Same Level of Factor") <- dses.m
   }
@@ -418,7 +419,8 @@ pm_compare <- function(opt, est) {
   # the p-values shown (pm_lsd_crit(), R/p-adjust.R): the half-width of the
   # limits that agree with them, with the same family of pairs.
   lsd <- if (perm) list(crit = NA_real_, note = NULL) else
-    pm_lsd_crit(opt$adj, opt$level, Df, if (tab_pairs) attr(pair_tab, "families"), pair_cor)
+    pm_lsd_crit(opt$adj, opt$level, Df, if (tab_pairs) attr(pair_tab, "families"), pair_cor,
+                adjusted = if (tab_pairs) !is.null(pair_tab$crit_adj))
   # means over empty cells whose pairs are not the differences of the shown
   # means (R/comparison.R): read their pairs, not their means
   misread <- if (tab_pairs) pm_misread_means(pair_tab, mt$pm, affected) else affected
@@ -434,7 +436,7 @@ pm_compare <- function(opt, est) {
   if (tab_pairs && !perm) {
     cl <- pm_compared_lsd(pair_tab, within = !no_atvar)
     if (!is.null(cl)) {
-      LSD <- pm_lsd_from_pairs(LSD, cl, label, vars, opt$ndecimal)
+      LSD <- pm_lsd_from_pairs(LSD, cl, label, vars, opt$ndecimal, by_factor = colnames(dses.m), within = !no_atvar)
       if (!no_atvar) attr(LSD, "Within levels of atvar") <- pm_family_lsd(cl)
     }
   }
@@ -721,19 +723,22 @@ pm_df_range <- function(df) {
 }
 
 ## pm$LSD from the LSDs of the pairs compared (pm_compared_lsd()): maximum, minimum and mean; with two or more
-## factors the same over the pairs that share a level of each factor (NA for a factor with no such pair); the
-## df of those pairs (pm_df_range()). Keeps the other attributes of LSD (level, note).
-pm_lsd_from_pairs <- function(LSD, cl, label, vars, ndecimal) {
+## factors the same over the pairs that share a level of each factor in 'by_factor' (the factors of the SED table:
+## not the class of a categorical fit; NA for a factor with no such pair); the df of those pairs (pm_df_range()).
+## With 'atvar' (within = TRUE) no table by factor: the pairs compared share the level of 'atvar' and the table by
+## its levels is attr(, "Within levels of atvar"). Keeps the other attributes of LSD (level, note).
+pm_lsd_from_pairs <- function(LSD, cl, label, vars, ndecimal, by_factor = vars, within = FALSE) {
   s3 <- function(x) if (length(x)) c(max(x), min(x), mean(x)) else rep(NA_real_, 3)
   LSD[c("Max.LSD", "Min.LSD", "Aveg.LSD")] <- round(s3(cl$lsd), ndecimal + 1)
-  if (length(vars) > 1) {
+  attr(LSD, "For the Same Level of Factor") <- NULL
+  if (length(vars) > 1 && length(by_factor) && !within) {
     labK <- pm_label_matrix(label, length(vars))
     m <- matrix(NA_real_, nrow = 3, ncol = length(vars), dimnames = list(c("Aveg.LSD", "Min.LSD", "Max.LSD"), vars))
     for (v in seq_along(vars)) {
       same <- labK[cl$pt$j, v] == labK[cl$pt$i, v]
       if (any(same)) m[, v] <- s3(cl$lsd[same])[c(3, 2, 1)]
     }
-    attr(LSD, "For the Same Level of Factor") <- round(m, ndecimal + 1)
+    attr(LSD, "For the Same Level of Factor") <- round(m[, intersect(by_factor, vars), drop = FALSE], ndecimal + 1)
   }
   attr(LSD, "Degree of freedom") <- pm_df_range(cl$pt$df)
   LSD

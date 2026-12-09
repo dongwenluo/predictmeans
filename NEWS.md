@@ -19,19 +19,21 @@
 * Letter groups are lowercase (a, b, c), as most journals print them: in `means$group`, the mean table, the
   printed output, plots and `pm_publish()`. `options(predictmeans.letters = "upper")` gives A, B, C as before.
 
-* `pm$LSD` follows the pairs: its maximum, minimum and mean (and the same per factor) are those of the pairs'
+* `pm$LSD` follows the pairs: its maximum, minimum and mean (and the same per factor; with `atvar` per level of
+  it) are those of the pairs'
   own LSDs, each with its own df and family (`pairs$lsd`, or the half-width of `adj.conf.*`), also without
   `atvar`. With Kenward-Roger or Satterthwaite df the pairs have different df; before, one df was used for all
   of them (Oats `lmer`, Tukey: largest LSD 34.33, was 33.47). Its attribute `"Degree of freedom"` is the pairs'
   df, a range when they differ. Fits with one residual df are unchanged.
 
 * The `lsd_varies` advice gives the range of the pairs' own LSDs (those of `pairs$lsd`, or of the simultaneous
-  limits), as the plots and tables show them. `autoplot()` of `contrastmeans()` draws the simultaneous limits when
+  limits), as the plots and tables show them, and says "unadjusted" for step-wise methods (holm, BH, ...). `autoplot()` of `contrastmeans()` draws the simultaneous limits when
   the result has them.
 
 * Figures for a paper. `autoplot(pm, type = "bar", letters = TRUE)` writes the letters of the result above each
   bar (bar charts only), with one average LSD bar for the whole chart (of the pairs the letters compare), no error
-  bars, and one caption sentence that says what the letters and the bar are. The LSD (or SED) bar is said in the
+  bars, and one caption sentence that says what the letters and the bar are (no bar on the response scale or with
+  free y scales, with a message). The LSD (or SED) bar is said in the
   caption, not the title, and stands clear of the bars. `autoplot()` now draws `contrastmeans()` contrasts and
   `varcomp()` components as forest plots. `pm_figure()` gives any ggplot one text size, black axes and no grid,
   moves its title and caption to the figure legend text, fits the plot to its print size (text 9, 10 or 11 pt for a

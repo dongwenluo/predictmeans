@@ -334,7 +334,9 @@ when no \code{adj} is given; \code{FALSE} hides the p-value matrices and letters
  pair's df (\code{pairs$lsd}, or the half-width of \code{adj.conf.low}, \code{adj.conf.high}); attribute
  \code{"Degree of freedom"} the pairs' df (a range when they differ, Kenward-Roger or Satterthwaite; without a
  pairs table, more than 100 means and no comparison asked for, t at the mean df of the pairs);
- \code{"Note"} says when they are adjusted, or why not.}
+ \code{"Note"} says when they are adjusted, or why not; \code{"For the Same Level of Factor"} the same over the
+ pairs that share a level of each factor, and with \code{atvar} \code{"Within levels of atvar"} instead, by
+ level.}
  \item{Pairwise p-value}{Only when the pairs are displayed (see \code{pairwise}): a matrix with t values above
  the diagonal and p-values (adjusted by \code{adj}) below it; with \code{atvar} one matrix per level of
  \code{atvar}, named by the level.}

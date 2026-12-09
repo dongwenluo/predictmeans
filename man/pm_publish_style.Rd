@@ -62,7 +62,8 @@ Figures from predictmeans (\code{autoplot()} of any result) or any other \pkg{gg
 journal:
 \itemize{
   \item \code{pm_publish_style()} returns the style: text size (by default 9, 10 and 11 pt for single, 1.5 and
-    double column figures; one number for all) and font, the smallest text allowed, column
+    double column figures; one number for all, or sizes named by width, e.g. \code{c(single = 8, double = 10)},
+    the others kept) and font, the smallest text allowed, column
     widths, the tallest figure and the resolution. Change it for a session with
     \code{options(predictmeans.publish = list(base_size = 8, dpi = 1000))} or for one call through its
     arguments.
