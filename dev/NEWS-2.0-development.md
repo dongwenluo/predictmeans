@@ -4888,3 +4888,9 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   `pm_open_device()` (`R/publish-figure.R`) now checks that the device opened and falls back to the platform's own
   (quartz, `pdf()`, `postscript()`), else stops with a clear message.
 
+* Basis check (2026-12-09, block B0 of the autoplot/spline plan): `pm_basis_stable_check()` (`R/Kmatrix.R`)
+  compared only the first half of the rows; balanced data sorted by replicate have every x value in that half, so
+  a centring or quantile-knot wrapper passed and gave wrong means (`y ~ g + myc(x)`, x = rep(c(1:8, 20, 40), 20):
+  1.735 at x = 5, right 1.369 = `predict()` of `y ~ g + x`). Now also the half with the smallest values of each
+  numeric variable of the model (up to 10 variables); `test-spline-bases.R`.
+

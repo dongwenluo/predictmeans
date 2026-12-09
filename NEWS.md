@@ -1,5 +1,10 @@
 # predictmeans (development version)
 
+* A term that computes its basis from the rows it is given (a function wrapping `ns()` or centring `x - mean(x)`,
+  whose knots or centre are not kept with the fit) is now found also in balanced data sorted by replicate. There
+  the check passed and the means and curves were silently wrong (at x = 5: 1.735 instead of 1.369). Such fits now
+  stop with the message that says to write the basis in the formula.
+
 * Tables for a paper. `pm_publish()` turns a result of `predictmeans()`, `contrastmeans()`, `covariatemeans()`,
   `semipred()`, `varcomp()` or an anova table into a report table: means with their letters as superscripts (or in
   a column), SE and limits, two factors in a wide table with SE, SED and LSD rows under it, `atvar` levels as

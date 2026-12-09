@@ -70,3 +70,20 @@ test_that("a wrapper that recomputes its basis from the rows given stops instead
   expect_error(q(covariatemeans(fw, "g", covariate = "x", at = c(0.5, 2), plot = FALSE)), "makepredictcall")
   expect_error(q(predictmeans(fc, "g", covariate = c(x = 1.37))), "computes its basis from the rows")
 })
+
+test_that("the basis check also finds a wrapper when the first half of the rows has every value (balanced data)", {
+  # (sorted by replicate: the first half has the same x values as all rows, so a centre or knots computed from
+  # them would not move; the half with the smallest x does)
+  set.seed(1)
+  d <- data.frame(rep = rep(1:20, each = 10), x = rep(c(1:8, 20, 40), 20), g = factor(rep(c("a", "b"), 100)))
+  d$y <- log(d$x) + (d$g == "b") + rnorm(200, sd = 0.2)
+  myc <- function(x) x - mean(x)
+  expect_error(q(predictmeans(lm(y ~ g + myc(x), d), "g", covariate = c(x = 5))), "computes its basis from the rows")
+  # the basis in the formula (knots kept in predvars) and a plain covariate: the right means
+  pm <- q(predictmeans(lm(y ~ g + x, d), "g", covariate = c(x = 5)))
+  fx <- lm(y ~ g + x, d)
+  expect_equal(pm$means$estimate, unname(predict(fx, data.frame(g = c("a", "b"), x = 5))), tolerance = 1e-10)
+  fn <- lm(y ~ g + splines::ns(x, df = 3), d)
+  expect_equal(q(predictmeans(fn, "g", covariate = c(x = 5)))$means$estimate,
+               unname(predict(fn, data.frame(g = c("a", "b"), x = 5))), tolerance = 1e-10)
+})
