@@ -88,6 +88,16 @@ pm_absorb <- function(A, changed) {
   }
 }
 
+## The letters of letter groups: lowercase (a, b, c; the default since 2.0.1, as most journals print them) or
+## uppercase (1.x), from options(predictmeans.letters = "lower" / "upper"). Every letter display uses it.
+pm_letter_set <- function() {
+  o <- getOption("predictmeans.letters", "lower")
+  if (!(is.character(o) && length(o) == 1L && o %in% c("lower", "upper"))) {
+    stop("options(predictmeans.letters = ) must be \"lower\" or \"upper\".", call. = FALSE)
+  }
+  if (o == "upper") LETTERS else letters
+}
+
 multcompLetters <- function (x, compare = "<", threshold = 0.05,   # function from package 'multcompView'
                              Letters = c(letters, LETTERS, "."), reversed = FALSE)
 {
@@ -768,7 +778,7 @@ pm_ci_mcp <- function(LL, UL, trt_n=NULL) {
     trt_n <- as.character(1:trt_len)
   }
 
-  ci_mcp_letters_0 <- rep("A", trt_len)
+  ci_mcp_letters_0 <- rep(pm_letter_set()[1], trt_len)
   names(ci_mcp_letters_0) <- trt_n
 
   results <- matrix(NA_real_, nrow = trt_len, ncol = trt_len)
@@ -791,7 +801,7 @@ pm_ci_mcp <- function(LL, UL, trt_n=NULL) {
   } else {
     rownames(results) <- colnames(results) <- trt_n
     results[lower.tri(results)] <- t(results)[lower.tri(results)]
-    ci_mcp_letters <- multcompLetters(results, Letters=LETTERS)
+    ci_mcp_letters <- multcompLetters(results, Letters = pm_letter_set())
   }
   return(ci_mcp_letters)
 }

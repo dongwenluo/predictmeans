@@ -345,7 +345,8 @@
 #'  no interval around it can show); when the means are
 #'  back-transformed also \code{response}, \code{response.std.error} (delta method, as \pkg{emmeans} with
 #'  \code{type = "response"}), \code{response.conf.low} and \code{response.conf.high}; \code{group}
-#'  (letters, when pairwise comparisons are made), \code{n} (number of observations) and \code{estimable}. Values are
+#'  (letters, when pairwise comparisons are made: lowercase a, b, c; \code{options(predictmeans.letters = "upper")}
+#'  gives A, B, C as before 2.0.1), \code{n} (number of observations) and \code{estimable}. Values are
 #'  not rounded. Also returned by \code{tidy()} and \code{as.data.frame()}.}
 #'  \item{pairs}{A data frame with one row per pairwise comparison (\code{NULL} with one mean, or with more than
 #'  100 means when no comparison was asked for; see \code{adj}): \code{level1}, \code{level2}, \code{by} (the

@@ -711,9 +711,10 @@ pm_compared_lsd <- function(pair_tab, within = FALSE) {
   list(pt = pt, crit = crit, lsd = crit * pt$std.error)
 }
 
-## The df of a set of pairs as one number when they are equal (to 0.01), else their range (min, max).
+## The df of a set of pairs as one number when they are equal (to 0.01; Inf for z tests), else their range (min,
+## max).
 pm_df_range <- function(df) {
-  df <- df[is.finite(df)]
+  df <- df[!is.na(df)]                                   # (Inf: z tests)
   if (!length(df)) return(NA_real_)
   r <- round(range(df), 2)
   if (r[1] == r[2]) r[1] else c(min = r[1], max = r[2])
@@ -1266,9 +1267,9 @@ pm_letter_groups <- function(P, has_data, slevel) {
     ok[which(ok)[which.max(n_na)]] <- FALSE
   }
   if (sum(ok) >= 2) {
-    out[ok] <- multcompLetters(P[ok, ok, drop = FALSE], Letters = LETTERS, threshold = slevel)[levs[ok]]
+    out[ok] <- multcompLetters(P[ok, ok, drop = FALSE], Letters = pm_letter_set(), threshold = slevel)[levs[ok]]
   } else if (sum(ok) == 1 && sum(has_data) == 1) {
-    out[ok] <- LETTERS[1]
+    out[ok] <- pm_letter_set()[1]
   }
   out
 }
