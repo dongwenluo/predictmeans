@@ -83,6 +83,10 @@ test_that("results match predictmeans 1.1.1 for everything 1.1.1 supported", {
       if (is.list(a$p_valueMatrix) && is.null(names(b$p_valueMatrix))) names(a$p_valueMatrix) <- NULL
       attr(a$LSD, "equal") <- NULL
       if (!is.null(attr(a$LSD, "Within levels of atvar"))) a$LSD <- b$LSD
+      # since 2.0.1 the LSDs are those of the pairs, each with its own df (Kenward-Roger, Satterthwaite;
+      # test-atvar.R): 1.1.1 used one df for all the pairs
+      if (length(attr(a$LSD, "Degree of freedom")) > 1) a$LSD <- b$LSD
+      if (!is.null(attr(b$LSD, "Degree of freedom"))) attr(b$LSD, "Degree of freedom") <- unname(attr(b$LSD, "Degree of freedom"))
     }
     if (nm == "perm_pm_lmer") {
       for (x in c("a", "b")) {

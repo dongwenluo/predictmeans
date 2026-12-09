@@ -4818,3 +4818,14 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   for dodging; `pm_figure()` copies the text layers; ASCII dashes before padding; factor level order; anova
   whole-number columns and headings; `table = "probs"`; `pm_publish_cell_roles()` / `_cell_digits()`. Open:
   `pm$LSD` (1.x slot) uses one df for all pairs where the pairs have their own (KR); left as it is.
+
+* `pm$LSD` from the pairs' own df (2026-12-09; maintainer: "should not use one df for all pairs. With
+  Kenward-Roger the pairs have their own df, use their own df"): with a pairs table and no permutation,
+  `pm_compared_lsd()` (all the pairs, or within the levels of `atvar`) gives each pair's crit_adj (or t at its
+  own df) x SED, the numbers `pm_pairs_lsd()` reads; `pm_lsd_from_pairs()` sets Max/Min/Aveg, "For the Same
+  Level of Factor" (pairs sharing a level; NA for a factor with no such pair) and "Degree of freedom"
+  (`pm_df_range()`: one value, or min and max); `pm_family_lsd()` the per-level table of `atvar`. Without a
+  pairs table (large designs) or with a permlist: as before. The LSD matrix of `pm_pairs_overall()` was
+  computed and never returned: removed. Oats lmer KR Tukey: Max.LSD 34.33 (was 33.47, one df 45). Tests:
+  `test-atvar.R` (none, tukey, holm vs `pm_pairs_lsd()`; lm unchanged); `test-reference-v1.R` takes 1.1.1's
+  LSD when the pairs' df differ.

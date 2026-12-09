@@ -16,6 +16,12 @@
   (lme4 orders its intervals sd, sd, cor; the components are var, cov, var): a covariance could get limits that did
   not contain it. The intervals are now matched by name and checked against `confint()`.
 
+* `pm$LSD` follows the pairs: its maximum, minimum and mean (and the same per factor) are those of the pairs'
+  own LSDs, each with its own df and family (`pairs$lsd`, or the half-width of `adj.conf.*`), also without
+  `atvar`. With Kenward-Roger or Satterthwaite df the pairs have different df; before, one df was used for all
+  of them (Oats `lmer`, Tukey: largest LSD 34.33, was 33.47). Its attribute `"Degree of freedom"` is the pairs'
+  df, a range when they differ. Fits with one residual df are unchanged.
+
 * The `lsd_varies` advice gives the range of the pairs' own LSDs (those of `pairs$lsd`, or of the simultaneous
   limits), as the plots and tables show them. `autoplot()` of `contrastmeans()` draws the simultaneous limits when
   the result has them.

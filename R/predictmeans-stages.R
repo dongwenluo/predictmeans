@@ -335,7 +335,7 @@ pm_compare <- function(opt, est) {
   cmp_int <- NULL        # comparison intervals (R/comparison.R)
   rK <- cm <- dses <- dses.df <- dses.m <- KKvarndiff <- labKK <- pair_over <- NULL
   pm_df_raw <- Df_diff <- pairDf <- df_user <- pair_tab <- nsim <- ci_df <- NULL
-  t.p.valuem <- t.p.valuep <- LSDm <- t.p.valuemGrp <- p_valueMatrix <- NULL
+  t.p.valuem <- t.p.valuep <- t.p.valuemGrp <- p_valueMatrix <- NULL
   resvar <- atvar.levels <- rcnplotm <- listlength <- nrow.pm <- pmlist <- pmlistTab <- pmlistLetter <- NULL
   # means over empty cells (R/empty-cells.R): their pairs are compared on the
   # cells both means have, so nothing read off the means themselves
@@ -349,7 +349,7 @@ pm_compare <- function(opt, est) {
          KKvarndiff = KKvarndiff, labKK = labKK, pair_over = pair_over, pm_df_raw = pm_df_raw, Df_diff = Df_diff,
          ci_df = ci_df,
          pairDf = pairDf, df_user = df_user, pair_tab = pair_tab, nsim = nsim, t.p.valuem = t.p.valuem,
-         t.p.valuep = t.p.valuep, LSDm = LSDm, t.p.valuemGrp = t.p.valuemGrp, p_valueMatrix = p_valueMatrix,
+         t.p.valuep = t.p.valuep, t.p.valuemGrp = t.p.valuemGrp, p_valueMatrix = p_valueMatrix,
          resvar = resvar, atvar.levels = atvar.levels, rcnplotm = rcnplotm, listlength = listlength,
          nrow.pm = nrow.pm, pmlist = pmlist, pmlistTab = pmlistTab, pmlistLetter = pmlistLetter,
          letter_ci = letter_ci, affected = affected)
@@ -428,16 +428,14 @@ pm_compare <- function(opt, est) {
                                          "of their means, with the LSD.")), collapse = " ")
   }
   LSD <- pm_compare_lsd(SED.out, dses.m, vars, lsd$crit, Df, opt$slevel, opt$ndecimal, perm, lsd$note)
-  # with 'atvar' only the pairs within its levels are compared: their LSDs,
-  # each pair's own critical value (its df, its family), per level and over
-  # all the levels (pm_family_lsd())
-  if (tab_pairs && !perm && !no_atvar) {
-    fl <- pm_family_lsd(pair_tab)
-    if (!is.null(fl)) {
-      ov <- attr(fl, "overall")
-      LSD[c("Max.LSD", "Min.LSD", "Aveg.LSD")] <- round(ov[c("max", "min", "mean")], opt$ndecimal + 1)
-      attr(LSD, "Within levels of atvar") <- fl
-      attr(LSD, "Degree of freedom") <- round(ov[["df"]], 2)
+  # with a pairs table the LSDs are those of the pairs compared (all of them, or with 'atvar' those within its
+  # levels), each with its own critical value: its df (Kenward-Roger, Satterthwaite) and family; per level of
+  # 'atvar' too (pm_family_lsd())
+  if (tab_pairs && !perm) {
+    cl <- pm_compared_lsd(pair_tab, within = !no_atvar)
+    if (!is.null(cl)) {
+      LSD <- pm_lsd_from_pairs(LSD, cl, label, vars, opt$ndecimal)
+      if (!no_atvar) attr(LSD, "Within levels of atvar") <- pm_family_lsd(cl)
     }
   }
   # one LSD only when all the LSDs compared are equal (to 1e-8, relative);
@@ -466,9 +464,9 @@ pm_compare <- function(opt, est) {
   # the printed matrices and the letters, from the pair table
   if (opt$pairwise) {
     if (no_atvar) {
-      o <- pm_pairs_overall(opt$model, rnK, mt, pair_tab, nK, Df, pairDf, opt$adj, perm, nsim, lsd$crit, opt$slevel,
+      o <- pm_pairs_overall(opt$model, rnK, mt, pair_tab, nK, Df, pairDf, opt$adj, perm, nsim,
                             opt$meandecr)
-      t.p.valuem <- o[["t.p.valuem"]]; t.p.valuep <- o[["t.p.valuep"]]; LSDm <- o[["LSDm"]]
+      t.p.valuem <- o[["t.p.valuem"]]; t.p.valuep <- o[["t.p.valuep"]]
       t.p.valuemGrp <- o[["t.p.valuemGrp"]]; p_valueMatrix <- o[["p_valueMatrix"]]
     } else {
       o <- pm_pairs_atvar(dses.df, KKvarndiff, labKK, mt, est$mdf, vars, atvar, pair_tab, opt$slevel)
@@ -700,26 +698,56 @@ pm_compare_lsd <- function(SED.out, dses.m, vars, crit, Df, slevel, ndecimal, pe
   LSD
 }
 
-## LSDs of the pairs compared within each level of 'atvar': each pair's SED
-## times its critical value (crit_adj when 'adj' has simultaneous limits,
-## else t with the pair's own df), summarised per level (by), with the number
-## of pairs, the SED range and the critical values; attribute "overall": the
-## same over all the levels (max, min, mean, df = mean df). NULL without
-## within-level pairs.
-pm_family_lsd <- function(pair_tab) {
-  # (pairs with an SED only: not those at the boundary of the parameter space, R/fit-health.R)
-  pt <- pair_tab[!is.na(pair_tab$by) & !is.na(pair_tab$estimate) & !is.na(pair_tab$std.error), , drop = FALSE]
+## LSDs of the pairs compared (all the pairs, or within = TRUE those within the levels of 'atvar', with a mean
+## and an SED): each pair's SED times its critical value, crit_adj when 'adj' has simultaneous limits, else t with
+## the pair's own df: the numbers pm_pairs_lsd() reads from the pairs table. NULL without such pairs.
+pm_compared_lsd <- function(pair_tab, within = FALSE) {
+  # (pairs at the boundary of the parameter space have no SED, R/fit-health.R)
+  keep <- !is.na(pair_tab$estimate) & !is.na(pair_tab$std.error)
+  if (within) keep <- keep & !is.na(pair_tab$by)
+  pt <- pair_tab[keep, , drop = FALSE]
   if (!nrow(pt)) return(NULL)
   crit <- if (!is.null(pt$crit_adj)) pt$crit_adj else pt$crit
-  lsd <- crit * pt$std.error
+  list(pt = pt, crit = crit, lsd = crit * pt$std.error)
+}
+
+## The df of a set of pairs as one number when they are equal (to 0.01), else their range (min, max).
+pm_df_range <- function(df) {
+  df <- df[is.finite(df)]
+  if (!length(df)) return(NA_real_)
+  r <- round(range(df), 2)
+  if (r[1] == r[2]) r[1] else c(min = r[1], max = r[2])
+}
+
+## pm$LSD from the LSDs of the pairs compared (pm_compared_lsd()): maximum, minimum and mean; with two or more
+## factors the same over the pairs that share a level of each factor (NA for a factor with no such pair); the
+## df of those pairs (pm_df_range()). Keeps the other attributes of LSD (level, note).
+pm_lsd_from_pairs <- function(LSD, cl, label, vars, ndecimal) {
+  s3 <- function(x) if (length(x)) c(max(x), min(x), mean(x)) else rep(NA_real_, 3)
+  LSD[c("Max.LSD", "Min.LSD", "Aveg.LSD")] <- round(s3(cl$lsd), ndecimal + 1)
+  if (length(vars) > 1) {
+    labK <- pm_label_matrix(label, length(vars))
+    m <- matrix(NA_real_, nrow = 3, ncol = length(vars), dimnames = list(c("Aveg.LSD", "Min.LSD", "Max.LSD"), vars))
+    for (v in seq_along(vars)) {
+      same <- labK[cl$pt$j, v] == labK[cl$pt$i, v]
+      if (any(same)) m[, v] <- s3(cl$lsd[same])[c(3, 2, 1)]
+    }
+    attr(LSD, "For the Same Level of Factor") <- round(m, ndecimal + 1)
+  }
+  attr(LSD, "Degree of freedom") <- pm_df_range(cl$pt$df)
+  LSD
+}
+
+## LSDs of the pairs compared within each level of 'atvar' (pm_compared_lsd(within = TRUE)), summarised per level
+## (by), with the number of pairs, the SED range and the critical values.
+pm_family_lsd <- function(cl) {
+  pt <- cl$pt
   by <- factor(pt$by, levels = unique(pt$by))
   f <- function(x, g) as.vector(tapply(x, by, g))
-  out <- data.frame(by = levels(by), pairs = as.vector(table(by)),
-                    min.SED = f(pt$std.error, min), max.SED = f(pt$std.error, max),
-                    crit = f(crit, mean), min.LSD = f(lsd, min), aveg.LSD = f(lsd, mean), max.LSD = f(lsd, max),
-                    stringsAsFactors = FALSE)
-  attr(out, "overall") <- c(max = max(lsd), min = min(lsd), mean = mean(lsd), df = mean(pt$df))
-  out
+  data.frame(by = levels(by), pairs = as.vector(table(by)),
+             min.SED = f(pt$std.error, min), max.SED = f(pt$std.error, max),
+             crit = f(cl$crit, mean), min.LSD = f(cl$lsd, min), aveg.LSD = f(cl$lsd, mean), max.LSD = f(cl$lsd, max),
+             stringsAsFactors = FALSE)
 }
 
 ## t values and raw p-values of the pairs: t with each pair's df, or by
@@ -786,11 +814,11 @@ pm_pair_table <- function(label, atvar, rK, cm, dses, Df_diff, p, adj, perm, lev
 }
 
 ## Overall pairwise tables, from the pair table: p-values (t value above
-## the diagonal), LSDs and the matrix used for letter groups.
-pm_pairs_overall <- function(model, rnK, mt, pair_tab, nK, Df, pairDf, adj, perm, nsim, lsd_crit, slevel,
+## the diagonal), and the matrix used for letter groups.
+pm_pairs_overall <- function(model, rnK, mt, pair_tab, nK, Df, pairDf, adj, perm, nsim,
                              meandecr) {
-  tvm <- t.p.valuem <- LSDm <- Diffm <- matrix(0, ncol = nK, nrow = nK)
-  rownames(tvm) <- colnames(tvm) <- rownames(t.p.valuem) <- colnames(t.p.valuem) <- rownames(LSDm) <- colnames(LSDm) <- rnK
+  tvm <- t.p.valuem <- matrix(0, ncol = nK, nrow = nK)
+  rownames(tvm) <- colnames(tvm) <- rownames(t.p.valuem) <- colnames(t.p.valuem) <- rnK
   tvm[upper.tri(tvm)] <- pair_tab$statistic
   p_valueMatrix <- NULL
   t.p.valuem[upper.tri(t.p.valuem)] <- pair_tab$p.adj
@@ -808,15 +836,6 @@ pm_pairs_overall <- function(model, rnK, mt, pair_tab, nK, Df, pairDf, adj, perm
 
 		      attr(t.p.valuem, "Note") <- paste("The matrix has t-value above the diagonal, p-value (adjusted by '",
                                             adj, "' method) below the diagonal", sep="")
-          LSDm.up <- lsd_crit*pair_tab$std.error
-          LSDm[upper.tri(LSDm)] <- LSDm.up
-          Diffm[upper.tri(Diffm)] <- pair_tab$estimate
-          LSDm <- t(LSDm)+Diffm
-          names(LSDm) <- NULL
-          attr(LSDm,"Significant level") <- slevel
-          attr(LSDm,"Degree of freedom") <- Df
-          attr(LSDm,"Note") <- paste("LSDs matrix has mean differences (row-col) above the diagonal, LSDs (adjusted by '",
-                                     adj, "' method) below the diagonal", sep="")
       }else{
         attr(t.p.valuem, "Note") <- paste("The matrix has t-value above the diagonal, and ", nsim, " times permutation p-value (adjusted by '", adj, "' method) below the diagonal", sep="")
       } # end of if (is.null(permlist))
@@ -838,7 +857,7 @@ pm_pairs_overall <- function(model, rnK, mt, pair_tab, nK, Df, pairDf, adj, perm
         p_valueMatrix <- round(t(t.p.valuep), 4)
       }
 
-  pm_existing(c("t.p.valuem", "t.p.valuep", "LSDm", "t.p.valuemGrp", "p_valueMatrix"), environment())
+  pm_existing(c("t.p.valuem", "t.p.valuep", "t.p.valuemGrp", "p_valueMatrix"), environment())
 }
 
 ## Pairwise tables within each level of 'atvar', from the pair table:
@@ -1132,7 +1151,7 @@ pm_plot_rows <- function(model, vars, trans = NULL) {
 
 ## Values the legacy result list is built from.
 pm_legacy_inputs <- c("pairwise", "atvar", "permlist", "adj", "ndecimal", "mean.table", "se.table",
-                      "SED.out", "LSD", "LSDm", "t.p.valuem",
+                      "SED.out", "LSD", "t.p.valuem",
                       "meanTable", "p_valueMatrix", "listlength", "resvar", "pmlistTab", "atvar.levels", "nsim")
 
 ## The legacy result list of predictmeans() (pure function); 'x' is a named
@@ -1140,7 +1159,7 @@ pm_legacy_inputs <- c("pairwise", "atvar", "permlist", "adj", "ndecimal", "mean.
 pm_legacy_output <- function(x) {
   pairwise <- x$pairwise; atvar <- x$atvar; permlist <- x$permlist; adj <- x$adj
   ndecimal <- x$ndecimal; mean.table <- x$mean.table; se.table <- x$se.table
-  SED.out <- x$SED.out; LSD <- x$LSD; LSDm <- x$LSDm; t.p.valuem <- x$t.p.valuem
+  SED.out <- x$SED.out; LSD <- x$LSD; t.p.valuem <- x$t.p.valuem
   meanTable <- x$meanTable; p_valueMatrix <- x$p_valueMatrix; listlength <- x$listlength
   resvar <- x$resvar; pmlistTab <- x$pmlistTab; atvar.levels <- x$atvar.levels; nsim <- x$nsim
 

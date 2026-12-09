@@ -35,6 +35,30 @@ test_that("with atvar the LSDs are those of the pairs within its levels, with ea
   expect_true(all(is.na(pm$pairs$by[-seq_len(18)])))
 })
 
+test_that("pm$LSD follows the pairs, each with its own df (Kenward-Roger), also without atvar", {
+  skip_on_cran()
+  skip_if_not_installed("pbkrtest")
+  d <- oats_fit()
+  m <- lme4::lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = d)
+  for (a in c("none", "tukey", "holm")) {
+    pm <- suppressMessages(predictmeans(m, "nitro:Variety", adj = a))
+    l <- pm_pairs_lsd(pm$pairs)
+    expect_equal(unname(pm$LSD[c("Max.LSD", "Min.LSD", "Aveg.LSD")]), c(max(l), min(l), mean(l)), tolerance = 1e-4)
+    expect_equal(unname(attr(pm$LSD, "Degree of freedom")), round(range(pm$pairs$df), 2))
+    # pairs within a level of Variety: their own LSDs
+    s <- attr(pm$LSD, "For the Same Level of Factor")
+    w <- l[sub(".*:", "", pm$pairs$level1) == sub(".*:", "", pm$pairs$level2)]
+    expect_equal(s[c("Max.LSD", "Min.LSD"), "Variety"], c(Max.LSD = max(w), Min.LSD = min(w)),
+                 tolerance = 1e-4)
+  }
+  expect_true(any(diff(pm$pairs$df) != 0))          # the df differ between pairs
+  # residual df: one df, LSD = t x SED as before
+  fm <- lm(yield ~ nitro * Variety, data = d)
+  pl <- predictmeans(fm, "nitro:Variety", adj = "none")
+  expect_equal(attr(pl$LSD, "Degree of freedom"), df.residual(fm))
+  expect_equal(pl$LSD[["Aveg.LSD"]], qt(0.975, df.residual(fm)) * pl[["Standard Error of Differences"]][["Aveg.SED"]], tolerance = 1e-6)
+})
+
 test_that("means and pairs follow atvar's order; meandecr sorts within its levels", {
   d <- oats_fit()
   fm <- lm(yield ~ nitro * Variety, data = d)

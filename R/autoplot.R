@@ -579,7 +579,7 @@ print.summary.predictmeans <- function(x, ...) {
     if (is.numeric(x$lsd) && "Aveg.LSD" %in% names(x$lsd)) {
       ddf <- attr(x$lsd, "Degree of freedom")
       r <- unname(x$lsd[c("Min.LSD", "Max.LSD")])
-      lab <- paste0("LSD (", s$level * 100, "%", if (!is.null(ddf)) paste0(", ", fmt(ddf), " df"), ")")
+      lab <- paste0("LSD (", s$level * 100, "%", if (!is.null(ddf)) paste0(", ", paste(fmt(ddf), collapse = " to "), " df"), ")")
       if (isTRUE(attr(x$lsd, "equal"))) cat(lab, ": ", fmt(r[1]), " (equal for all pairs)\n", sep = "") else
         cat(lab, ": min ", fmt(r[1]), ", mean ", fmt(x$lsd[["Aveg.LSD"]]), ", max ", fmt(r[2]), "\n", sep = "")
 
