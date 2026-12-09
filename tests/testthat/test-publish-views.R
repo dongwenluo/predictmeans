@@ -10,13 +10,20 @@ pv_tables <- function() {
        one = pm_publish(suppressMessages(predictmeans(f, "nitro", adj = "tukey"))))
 }
 
+## The text view's UTF-8 rule and dashes as ASCII (fixed strings: the same in any locale)
+pv_ascii <- function(x) {
+  for (ch in c("\u2500", "\u2013", "\u2212")) x <- gsub(ch, "-", x, fixed = TRUE)
+  x
+}
+
 test_that("LaTeX and Markdown views are stable (snapshots)", {
   skip_on_cran()
   tb <- pv_tables()
   expect_snapshot(cat(format(tb$wide, "latex"), sep = "\n"))
   expect_snapshot(cat(format(tb$nested, "latex"), sep = "\n"))
   expect_snapshot(cat(format(tb$one, "markdown", letters = "column", ci = "joined"), sep = "\n"))
-  expect_snapshot(print(tb$nested))
+  # (the text view draws its rules and dashes in UTF-8 where the locale has it: folded to ASCII, one snapshot for all)
+  expect_snapshot(cat(pv_ascii(capture.output(print(tb$nested))), sep = "\n"))
 })
 
 test_that("LaTeX escapes text, rotates outer labels that fit and uses group rows for those that do not", {

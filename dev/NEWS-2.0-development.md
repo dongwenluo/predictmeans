@@ -4881,3 +4881,10 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   factors; (8) letters on the response scale: a message when an LSD bar was asked for. Not changed (heuristics,
   no error): the panel width of `pm_figure_fit_check()` ignores the y labels and a right legend; `coord_flip()`.
 
+* CI of PR #82 (2026-12-09): (1) the snapshot of the text view printed UTF-8 rules on CI and ASCII rules in the
+  cloud container (its locale is not UTF-8): the test folds them to ASCII (`pv_ascii()`, fixed strings), one
+  snapshot for every locale, checked under C.UTF-8 and the container's locale; (2) macOS without XQuartz:
+  `png(type = "cairo")` loads R's X11 module and fails with only a warning, so `pm_save()` wrote no file;
+  `pm_open_device()` (`R/publish-figure.R`) now checks that the device opened and falls back to the platform's own
+  (quartz, `pdf()`, `postscript()`), else stops with a clear message.
+

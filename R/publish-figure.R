@@ -324,6 +324,17 @@ pm_figure_text_pt <- function(p) {
 
 #' @rdname pm_publish_style
 #' @export
+## Opens a graphics device with 'open' (a function, or NULL); TRUE when a new device is then the current one. A
+## device that cannot start only warns (e.g. cairo on macOS without XQuartz): that is a failure here, not a plot
+## drawn on whatever device was open before.
+pm_open_device <- function(open) {
+  if (is.null(open)) return(FALSE)
+  before <- grDevices::dev.list()
+  tryCatch(suppressWarnings(open()), error = function(e) NULL)
+  new <- setdiff(grDevices::dev.list(), before)
+  length(new) > 0 && grDevices::dev.cur() %in% new
+}
+
 pm_save <- function(plot, file, width = NULL, height = NULL, dpi = NULL, quiet = FALSE) {
   if (!inherits(plot, "ggplot")) stop("pm_save() takes a ggplot (use pm_figure() first).", call. = FALSE)
   st <- pm_publish_style()
@@ -331,20 +342,29 @@ pm_save <- function(plot, file, width = NULL, height = NULL, dpi = NULL, quiet =
   res <- if (is.null(dpi)) st$dpi else dpi
   ext <- tolower(tools::file_ext(file))
   inch <- function(mm) mm / 25.4
-  cairo <- isTRUE(capabilities("cairo"))
-  switch(ext,
-         png = grDevices::png(file, width = s$w, height = s$h, units = "mm", res = res, bg = "white",
-                              type = if (cairo) "cairo" else getOption("bitmapType")),
-         tif = , tiff = grDevices::tiff(file, width = s$w, height = s$h, units = "mm", res = res, bg = "white",
-                                        compression = "lzw", type = if (cairo) "cairo" else getOption("bitmapType")),
-         pdf = if (cairo) grDevices::cairo_pdf(file, width = inch(s$w), height = inch(s$h)) else
-           grDevices::pdf(file, width = inch(s$w), height = inch(s$h), useDingbats = FALSE),
-         eps = if (cairo) grDevices::cairo_ps(file, width = inch(s$w), height = inch(s$h)) else
-           grDevices::postscript(file, width = inch(s$w), height = inch(s$h), horizontal = FALSE, onefile = FALSE,
-                                 paper = "special"),
-         svg = if (cairo) grDevices::svg(file, width = inch(s$w), height = inch(s$h)) else
-           stop("SVG needs R built with cairo.", call. = FALSE),
-         stop("pm_save() writes .tiff, .tif, .png, .pdf, .eps or .svg files.", call. = FALSE))
+  ok <- c("png", "tif", "tiff", "pdf", "eps", "svg")
+  if (!ext %in% ok) stop("pm_save() writes .tiff, .tif, .png, .pdf, .eps or .svg files.", call. = FALSE)
+  w <- s$w; h <- s$h
+  bitmap <- function(type) {
+    if (ext == "png") grDevices::png(file, width = w, height = h, units = "mm", res = res, bg = "white", type = type) else
+      grDevices::tiff(file, width = w, height = h, units = "mm", res = res, bg = "white", compression = "lzw",
+                      type = type)
+  }
+  # cairo first (the same text on every platform); the platform's own device where cairo cannot open (macOS
+  # without XQuartz: R's cairo devices load its X11 module, and fail with only a warning)
+  cairo <- switch(ext, png = , tif = , tiff = function() bitmap("cairo"),
+                  pdf = function() grDevices::cairo_pdf(file, width = inch(w), height = inch(h)),
+                  eps = function() grDevices::cairo_ps(file, width = inch(w), height = inch(h)),
+                  svg = function() grDevices::svg(file, width = inch(w), height = inch(h)))
+  own <- switch(ext, png = , tif = , tiff = function() bitmap(getOption("bitmapType")),
+                pdf = function() grDevices::pdf(file, width = inch(w), height = inch(h), useDingbats = FALSE),
+                eps = function() grDevices::postscript(file, width = inch(w), height = inch(h), horizontal = FALSE,
+                                                       onefile = FALSE, paper = "special"),
+                svg = NULL)
+  if (!pm_open_device(if (isTRUE(capabilities("cairo"))) cairo) && !pm_open_device(own)) {
+    stop("pm_save() could not open a ", toupper(ext), " device here", if (ext == "svg") " (SVG needs cairo)",
+         ": use another format.", call. = FALSE)
+  }
   tryCatch(print(plot), finally = grDevices::dev.off())
   raster <- ext %in% c("png", "tif", "tiff")
   pt <- pm_figure_text_pt(plot)

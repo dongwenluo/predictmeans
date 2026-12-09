@@ -129,6 +129,20 @@ test_that("pm_figure() moves the titles to the legend text and sets one text siz
   expect_error(pm_save(f, tempfile(fileext = ".jpg")), "writes")
 })
 
+test_that("pm_save() opens the cairo device only when it starts, else the platform's own", {
+  # a device that cannot start only warns (cairo on macOS without XQuartz): not opened, nothing drawn elsewhere
+  n <- length(grDevices::dev.list())
+  expect_false(pm_open_device(function() warning("unable to load shared object R_X11.so")))
+  expect_false(pm_open_device(function() stop("no device")))
+  expect_false(pm_open_device(NULL))
+  expect_length(grDevices::dev.list(), n)
+  png_file <- tempfile(fileext = ".png")
+  expect_true(pm_open_device(function() grDevices::png(png_file)))
+  graphics::plot.new()
+  grDevices::dev.off()
+  expect_true(file.exists(png_file))
+})
+
 test_that("pm_publish_style() takes options and arguments, and refuses unknown settings", {
   expect_identical(pm_publish_style()$single, 85)
   old <- options(predictmeans.publish = list(base_size = 8, dpi = 1000))

@@ -91,7 +91,7 @@
 ---
 
     Code
-      print(tb$nested)
+      cat(pv_ascii(capture.output(print(tb$nested))), sep = "\n")
     Output
       ---------------------------------------------------------
       Variety      nitro       Mean    SE  Lower 95%  Upper 95%
