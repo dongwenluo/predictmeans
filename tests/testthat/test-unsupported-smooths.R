@@ -31,3 +31,13 @@ test_that("gss, SpATS and fields fits stop with their class and what to use", {
   expect_error(predictmeans(structure(list(), class = "SpATS"), "f"), "pspline2d")
   expect_error(predictmeans(structure(list(), class = "Krig"), "f"), "predictSE")
 })
+
+test_that("rms fits stop and say to use the same formula in lm()", {
+  skip_if_not_installed("rms")
+  skip_on_cran()
+  set.seed(2)
+  d <- data.frame(f = factor(rep(c("a", "b"), 50)), x = stats::rexp(100, 0.5))
+  d$y <- log1p(d$x) + 0.4*(d$f == "b") + stats::rnorm(100, sd = 0.2)
+  o <- rms::ols(y ~ f + rms::rcs(x, 4), data = d)
+  expect_error(predictmeans(o, "f"), "Class 'ols' \\(an rms fit.*same formula in lm\\(\\)")
+})

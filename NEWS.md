@@ -1,7 +1,9 @@
 # predictmeans (development version)
 
-* Fits of scam (shape-constrained smooths), gss (smoothing-spline ANOVA), SpATS and fields stop with a message
-  that names the class and what to use instead. scam fits took the route of `lm` before, with the wrong
+* Fits of scam (shape-constrained smooths), gss (smoothing-spline ANOVA), SpATS, fields and rms (`ols()`, `lrm()`,
+  `cph()`) stop with a message that names the class and what to use instead (for rms: the same formula in `lm()`,
+  `glm()` or `coxph()`; `rms::rcs()` and lspline's `lspline()`, `qlspline()`, `elspline()` keep their knots there
+  and give `predict()`'s values). scam fits took the route of `lm` before, with the wrong
   coefficients; the others stopped late with a general message.
 
 * mgcv soap-film smooths (`s(x, z, bs = "so")`) are NA outside their boundary. The means at the covariates'

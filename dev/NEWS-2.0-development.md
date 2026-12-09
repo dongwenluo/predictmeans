@@ -4935,3 +4935,11 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   on the qr component; `ssanova`, `SpATS` and `Krig` reached marginaleffects and stopped with "write pm_coef()
   methods" after a warning. Tests: a real scam fit (scam now in Suggests); gss/SpATS/fields by class stand-ins
   (not in Suggests: their real fits were checked by hand as above).
+
+* Spline bases of other packages in lm formulas (2026-12-09, blocks B4/B5): `rms::rcs()`, `lspline::lspline()`,
+  `qlspline()`, `elspline()` keep their knots in `predvars` (makepredictcall), so means, SEs and curves equal
+  `predict()` (1e-10), also with the data sorted by x (`test-spline-bases.R`). Their predvars call the function
+  without `pkg::`, so the formula's environment must have it (as for `predict()` itself). rms's own fits (`ols`,
+  `lrm`, `cph`: class "rms") name and code their coefficients themselves (`f=b`, `x'`) and stopped with "no column
+  in the design"; now `pm_unsupported_stop()` says to use the same formula in lm()/glm()/coxph(). rms and lspline
+  in Suggests (maintainer's decision of 2026-12-09).
