@@ -5218,3 +5218,6 @@ namespaces, 2.5 -> 1.6 s.
 - 2026-12-11 (clean-up): one copy of each image. `workflow.png` is gone (only `man/figures/workflow.webp` is used); the unused
   `vignettes/articles/figures/logo.png` (byte-identical to `man/figures/logo.png`) removed; the ignored
   `tests/testthat/Rplots.pdf` deleted. All stay in git history.
+- 2026-12-11 (R CMD check --as-cran NOTE on the tarball from 1e67383): the Cave (2021) URL had moved (301): now
+  https://vsni.co.uk/confidence-tricks-the-83-4-confidence-interval-for-comparing-means/ (200) in ?predictmeans and the
+  overview, semireg-examples and tree-improvement articles.
