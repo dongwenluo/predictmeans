@@ -244,3 +244,16 @@ test_that("a rank-deficient glmmTMB fit (aliased columns dropped) gives the mean
   X <- stats::model.matrix(mt)
   expect_identical(colnames(predictmeans:::pm_K_cols(X, mp)), names(mp$coef))
 })
+
+test_that("every front end loads glmmTMB first for a glmmTMB fit (a fit read with readRDS(); Rule 1 review 2026-12-10)", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1)
+  d <- data.frame(A = factor(rep(1:3, 10)), blk = factor(rep(1:5, each = 6)), y = rpois(30, 4))
+  m <- glmmTMB::glmmTMB(y ~ A + (1 | blk), family = poisson, data = d)
+  # (glmmTMB stays loaded in a test session: the hook is checked by making it fail)
+  local_mocked_bindings(pm_need_tmb = function() stop("hook called"), .package = "predictmeans")
+  for (f in list(pm_check, residplot, varcomp, se_ranef, function(x) permmodels(x, nperm = 5),
+                 function(x) predictmeans(x, "A"))) {
+    expect_error(f(m), "hook called")
+  }
+})

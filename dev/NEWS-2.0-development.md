@@ -5031,3 +5031,22 @@ not attached: predictmeans, contrastmeans, covariatemeans, varcomp, R2_model, re
 permmodels, pm_check, semipred/predictmeans/anova of a semireg_tmb fit all run, numbers identical; library without
 glmmTMB: predictmeans of lm runs, the glmmTMB paths stop with "Package 'glmmTMB' is needed". library(): 60 -> 45
 namespaces, 2.5 -> 1.6 s.
+## 2026-12-10: Rule 1 review of the outside-review work (a309b50..98474c2): 14 findings, all fixed
+
+1. glmmTMB fit read without glmmTMB loaded: `pm_class_ns()` (`R/refgrid.R`) loads it from the entry checks
+   `pm_unsupported_stop()` and `pm_bayes_refuse()`; checked in fresh processes (pm_check, residplot, varcomp, se_ranef,
+   permmodels, predictmeans) and by a mocked hook in `test-glmmtmb.R`.
+2. F03 for terms: `pm_check_refit_data()` recomputes every frame column from the data with the saved predvars and
+   compares (log(x), factor(b), poly, ns all stop now).
+3. semireg response limits from the model scale through `pm_back_ci()` with domain and pole.
+4. `pm_back_ci()` safe for infinite limits; odd integer powers have no domain (y^-1 = 1/y).
+5. GLM links: `pm_link_attr()` gives sqrt / 1/mu^2 / inverse links their domain and pole (`pm_link_trans()`).
+6. `pm_response_average()` rescales the weights over the estimable cells (`attr(, "partial")`), warning in tidy.
+7. `pm_set_letters()` (`R/tidy.R`): a factor named group is kept; readers treat a factor `group` as no letters.
+8. `pm_boxcox_inv()`: integer 1/lambda without pmax (= y^lambda).
+9. `pm_mean_table_bias()`: Bk_ columns from $means with bias_adjust / average = "response"; NA limits with
+   comparison intervals.
+10. `pm_outside()`: no response SE outside the domain in curves and semireg as in tidy; limits wholly outside: NA.
+11. `pm_perm_clmm` stops via `pm_perm_all_failed()` when all refits fail.
+12. survival article re-run with the new advice wording (prose: marginal).
+13-14. semireg route: explicit "conditional" accepted, `weights` refused, settings weights/cov_reduce.

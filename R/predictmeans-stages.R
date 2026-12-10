@@ -1136,11 +1136,29 @@ pm_assemble <- function(v) {
   tidy_parts <- pm_tidy_parts(v)
   x <- stats::setNames(lapply(pm_legacy_inputs, function(n) v[[n]]), pm_legacy_inputs)
   out <- pm_add_advice(pm_finish(pm_legacy_output(x), tidy_parts), pm_means_advice(v, tidy_parts))
+  out$mean_table <- pm_mean_table_bias(out$mean_table, out$means, out$settings, v$vars, v$ndecimal)
   # for autoplot(data = TRUE): only what the plot needs, the factors of
   # modelterm and the response on both scales (not the model: a saved result
   # would carry the whole fit)
   attr(out, "plot_data") <- pm_plot_rows(v$model, v$vars, if (identical(tidy_parts$settings$response$back, "trans")) v$trans)
   out
+}
+
+## The legacy mean table with bias_adjust or average = "response": its Bk_ columns are the means of $means
+## (the back-transformed median otherwise; Rule 1 review 2026-12-10), the limits those of $means too, or NA when
+## the table's limits are comparison intervals (letter_ci; those are for the model-scale means).
+pm_mean_table_bias <- function(mt, means, s, vars, ndecimal) {
+  tab <- if (is.list(mt) && !is.data.frame(mt)) mt$Table else mt
+  if (!is.data.frame(tab) || is.null(means$response) || !"Bk_Mean" %in% names(tab) ||
+      (all(is.na(s$bias_adjust)) && !identical(s$average, "response"))) return(mt)
+  key <- function(d) do.call(paste, c(lapply(d[vars], as.character), sep = "\r"))
+  i <- match(key(tab), key(means))
+  lim <- grep("^Bk_(LL|UL)", names(tab))
+  tab$Bk_Mean <- round(means$response[i], ndecimal)
+  cmp <- !identical(names(tab)[lim[1]], paste0("Bk_LL(", (1 - s$level) * 100, "%)"))   # (comparison intervals)
+  tab[[lim[1]]] <- if (cmp) NA_real_ else round(means$response.conf.low[i], ndecimal)
+  tab[[lim[2]]] <- if (cmp) NA_real_ else round(means$response.conf.high[i], ndecimal)
+  if (is.list(mt) && !is.data.frame(mt)) { mt$Table <- tab; mt } else tab
 }
 
 ## The observations for plots: the factors of 'vars' (as character, to keep

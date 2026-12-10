@@ -158,6 +158,7 @@ pm_perm_clmm_one <- function(model, d, tt, aT, nperm, type, seed, ncore) {
   sims[todo] <- vapply(pm_perm_map(lapply(todo, function(j) alloc[, j]), stat, ncore, packages = "ordinal"),
                        function(r) if (is.numeric(r) && length(r) == 1) r else NA_real_, numeric(1))
   nfail <- sum(is.na(sims))
+  if (length(todo) && nfail == length(todo)) pm_perm_all_failed(nfail)   # (never p = 1 from failures alone)
   sims[is.na(sims)] <- Inf                                # failed refits: as extreme (conservative)
   p <- pm_perm_p(obs, sims, exact = enumerate, rel_tol = 1e-4)
   floor_p <- if (enumerate) 1 / ncls else 1 / (ncol(alloc) + 1)

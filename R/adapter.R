@@ -289,7 +289,9 @@ pm_link_trans <- function(model) {
   if (is.null(f)) return(NULL)
   x <- c(-2, -0.5, 0, 0.5, 2)
   y <- tryCatch(suppressWarnings(as.numeric(f(x))), error = function(e) NULL)
-  if (isTRUE(all.equal(y, x))) NULL else f
+  if (isTRUE(all.equal(y, x))) return(NULL)
+  fam <- pm_means_family(model)
+  pm_link_attr(f, if (is.list(fam)) fam$link)     # (domain and pole of a sqrt or inverse link, R/back-transform.R)
 }
 
 ## Contrasts used to build the model matrix: the stored ones where the model

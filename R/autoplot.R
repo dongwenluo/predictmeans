@@ -542,10 +542,11 @@ summary.predictmeans <- function(object, digits = 4, ...) {
   s <- object$settings
   means <- object$means
   vars <- unlist(strsplit(s$modelterm, ":"))
+  lg <- if ("group" %in% vars) character(0) else "group"        # (a factor named 'group': no letters, R/tidy.R)
   show <- c(setdiff(names(means), c("std.error", "df", "conf.low", "conf.high", "comparison.low", "comparison.high", "estimate", "response",
-                                    "response.conf.low", "response.conf.high", "group", "n", "estimable")),
+                                    "response.conf.low", "response.conf.high", lg, "n", "estimable")),
             "estimate", "std.error", "df", "conf.low", "conf.high",
-            intersect(c("response", "response.conf.low", "response.conf.high", "group"), names(means)))
+            intersect(c("response", "response.conf.low", "response.conf.high", lg), names(means)))
   tab <- means[show]
   num <- vapply(tab, is.numeric, logical(1))
   tab[num] <- lapply(tab[num], function(z) signif(z, digits + 2))
@@ -620,7 +621,7 @@ print.summary.predictmeans <- function(x, ...) {
 
     method <- if (identical(s$df_method, "permutation")) paste0("permutation (", s$nperm, " permutations)") else if (all(is.infinite(x$table$df))) "z tests" else "t tests"
     cat("p-values: ", method, ", adjusted by '", s$adjust, "'.\n", sep = "")
-    if ("group" %in% names(x$table)) {
+    if ("group" %in% names(x$table) && !is.factor(x$table$group)) {
       cat("Means sharing a letter: no difference detected at the ", s$level * 100, "% level",
           within, " (not evidence that they are equal).\n", sep = "")
     }
@@ -728,7 +729,7 @@ pm_letters_check <- function(object, type, interval = "lsd", given = FALSE, scal
          "(interval = \"none\"), not error bars on the bars.", call. = FALSE)
   }
   g <- object$means$group
-  if (is.null(g) || !any(nzchar(trimws(g)), na.rm = TRUE)) {
+  if (is.null(g) || is.factor(g) || !any(nzchar(trimws(g)), na.rm = TRUE)) {
     stop("This result has no letters: they come with comparisons (adj = \"tukey\", \"holm\", ..., atvar, or ",
          "letter_ci = TRUE) of up to 100 means.", call. = FALSE)
   }

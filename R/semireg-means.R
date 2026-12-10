@@ -37,7 +37,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   if (g$n > 1) {
     pt <- pm_srm_pairs(g, d, fam, level, adj, atvar, h, pm_equiv_margins(equivalence))
     pairs <- pt$pairs
-    if (!is.null(pt$group)) means$group <- pt$group
+    if (!is.null(pt$group)) means <- pm_set_letters(means, pt$group)       # (R/tidy.R)
   }
   zi <- pm_zi_component(semireg)
   if (!is.null(zi)) message(attr(zi, "note"))
@@ -45,7 +45,8 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
                    equivalence = pm_equiv_margins(equivalence),
                    vcov = "model", source = "model", bias_adjust = bt$sd,
                    df_cases = if (is.null(d$df_cases)) NA_character_ else d$df_cases,
-                   vcov_adjust = !is.null(d$kr), nperm = NA_integer_, covariates = covariate, weights_by = NA_character_,
+                   vcov_adjust = !is.null(d$kr), nperm = NA_integer_, covariates = covariate,
+                   weights = "equal", weights_by = NA_character_, cov_reduce = pm_cov_reduce_label(cov_reduce),
                    component = if (is.null(pm_zi_component(semireg))) NA_character_ else "conditional", model_class = "semireg",
                    version = as.character(utils::packageVersion("predictmeans")))
   out <- structure(list(means = means, pairs = pairs, settings = settings), vcov = g$V,
@@ -151,11 +152,14 @@ pm_srm_means <- function(g, d, bt, level) {
       if (any(i)) out[i] <- pm_limit_fix(x[i], if (is.null(bt$v)) f(x[i]) else fv(x[i], bt$v[i]), bt$h)
       out
     }
-    lo <- at(bt$h, bt$hv, means$conf.low)
-    hi <- at(bt$h, bt$hv, means$conf.high)
-    means$response <- at(bt$h, bt$hv, est)
+    # (the limits back-transformed from the model scale, with the domain and pole of the transformation, as
+    # predictmeans(): R/tidy.R, pm_back_ci() in R/back-transform.R)
+    dom <- attr(bt$h, "domain")
+    hx <- pm_trans_attr(function(x) at(bt$h, bt$hv, x), dom, attr(bt$h, "pole"))
+    means$response <- hx(pm_clamp(est, dom))
     means$response.std.error <- ifelse(is.na(se), NA_real_, abs(at(bt$d, bt$dv, est))*se)
-    ci <- pm_back_ci(function(x) x, lo, hi, means$response, pole = attr(bt$h, "pole"))   # (ordered; R/back-transform.R)
+    means$response.std.error[pm_outside(est, dom)] <- NA_real_
+    ci <- pm_back_ci(hx, means$conf.low, means$conf.high, means$response)
     means$response.conf.low <- ci$low
     means$response.conf.high <- ci$high
   }

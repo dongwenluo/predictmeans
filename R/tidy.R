@@ -81,7 +81,7 @@ pm_tidy_parts <- function(e) {
     # delta method: SE on the response scale = |d back / d eta| x SE; none outside the transformation's domain
     # (a sqrt-scale mean below 0: the derivative is not defined there)
     means$response.std.error <- abs(pm_back_deriv(trans, est, model, isTRUE(g("link_scale"))))*se
-    if (!is.null(dom)) means$response.std.error[!is.na(est) & (est < dom[1] | est > dom[2])] <- NA_real_
+    means$response.std.error[pm_outside(est, dom)] <- NA_real_
     ci <- pm_back_ci(back, means$conf.low, means$conf.high, resp, pole, dom)
     means$response.conf.low <- ci$low
     means$response.conf.high <- ci$high
@@ -117,6 +117,13 @@ pm_tidy_parts <- function(e) {
         ra <- pm_response_average(g("ctr.matrix")$refgrid, rows_, mp_$coef, mp_$vcov,
                                   function(x, ...) pm_limit_fix(x, hb(x, ...), back), db, bs = bs, health = health)
         ra$se[pm_separated_rows(K, health)] <- NA
+        if (any(attr(ra, "partial"))) {
+          warning("average = \"response\": some cells of the means' grid cannot be estimated (factor combinations ",
+                  "that do not occur: factors confounded in the data). Those means average the back-transformed ",
+                  "cells that can (", paste(utils::head(rownames(K)[attr(ra, "partial")], 5), collapse = ", "),
+                  "). To average over all combinations, give the nesting in the formula (G/T) or leave out the ",
+                  "aliased factor.", call. = FALSE)
+        }
         means$response <- ra$mu
         means$response.std.error <- ra$se
         means$response.conf.low <- ra$mu - crit*ra$se
@@ -124,6 +131,7 @@ pm_tidy_parts <- function(e) {
       } else {
         means$response <- pm_limit_fix(est, hb(est, v_), back)
         means$response.std.error <- abs(db(est, v_))*se
+        means$response.std.error[pm_outside(est, dom)] <- NA_real_
         ci <- pm_back_ci(function(x) hb(x, v_), means$conf.low, means$conf.high, means$response, pole, dom)
         means$response.conf.low <- ci$low
         means$response.conf.high <- ci$high
@@ -136,7 +144,7 @@ pm_tidy_parts <- function(e) {
   mtab <- g("meanTable")
   if (is.list(mtab) && !is.data.frame(mtab)) mtab <- mtab$Table
   if (is.data.frame(mtab) && !is.null(mtab$LetterGrp)) {
-    means$group <- as.character(mtab$LetterGrp)[match(key_m, key(mtab))]
+    means <- pm_set_letters(means, as.character(mtab$LetterGrp)[match(key_m, key(mtab))])
   }
   ndf <- g("ndf")
   if (is.data.frame(ndf)) means$n <- ndf$Freq[match(key_m, key(ndf))]
@@ -298,6 +306,18 @@ pm_back_deriv <- function(trans, eta, model, link_scale) {
   if (identical(trans, exp) || identical(trans, stats::make.link("log")$linkinv)) return(exp(eta))
   d <- pm_fd_fun(function(x) as.numeric(trans(x)))
   vapply(eta, function(e) if (is.na(e)) NA_real_ else d(e), numeric(1))
+}
+
+## The letter groups as column 'group' of the means, except when a factor of the means is itself named 'group' (it
+## would be overwritten by the letters): then they are left out with a message. Every front end with letters.
+pm_set_letters <- function(means, grp) {
+  if ("group" %in% names(means)) {
+    message("The letter groups are not added to the means: a factor is named 'group'. Rename the factor to see ",
+            "them; the pairwise tests are in the pairs table.")
+    return(means)
+  }
+  means$group <- grp
+  means
 }
 
 ## "log" when differences of the means are log ratios (log link or

@@ -488,3 +488,58 @@ test_that("covariatemeans(): sqrt-scale limits of a line through 0 are clipped t
   expect_equal(cd$response.conf.low[i], rep(0, sum(i)))
   expect_true(all(cd$response.conf.low <= cd$response & cd$response <= cd$response.conf.high))
 })
+
+## Rule 1 review 2026-12-10: one rule for the response scale in every route and for every spelling of a model
+test_that("odd powers, Box-Cox with an integer 1/lambda, link domains and intervals outside the domain", {
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  set.seed(1)
+  # y^-1 and 1/y are the same model, also with a negative group (no crash on infinite limits)
+  d <- data.frame(A = factor(rep(c("a", "b"), each = 6)), y = c(rnorm(6, -2, 0.2), rnorm(6, 3, 0.3)))
+  r1 <- q(predictmeans(lm(I(y^-1) ~ A, d), "A"))$means
+  r2 <- q(predictmeans(lm(I(1/y) ~ A, d), "A"))$means
+  cols <- c("response", "response.conf.low", "response.conf.high")
+  expect_equal(r1[cols], r2[cols], tolerance = 1e-10)
+  expect_true(r1$response[1] < 0)
+  # an interval wholly outside the domain has no response-scale limits (Box-Cox lambda = -1: values below 1)
+  bc <- pm_parse_trans(quote(pm_boxcox(y, -1)))
+  expect_equal(q(pm_back_ci(bc, 1.5, 2)), list(low = NA_real_, high = NA_real_))
+  expect_equal(q(pm_back_ci(function(x) x^2, 1, 2, est = Inf)), list(low = NA_real_, high = NA_real_))
+  # Box-Cox 0.5 with bias_adjust = sqrt(y) with bias_adjust (the same model)
+  d4 <- data.frame(A = factor(rep(c("a", "b"), each = 6)), y = c(abs(rnorm(6, 0.3, 0.3)) + 0.01, rnorm(6, 3, 0.4)^2))
+  p1 <- q(predictmeans(lm(pm_boxcox(y, 0.5) ~ A, d4), "A", bias_adjust = TRUE))$means
+  p2 <- q(predictmeans(lm(sqrt(y) ~ A, d4), "A", bias_adjust = TRUE))$means
+  expect_equal(p1[cols], p2[cols], tolerance = 1e-8)
+  # a sqrt link: a lower limit below 0 is 0 on the response scale (the exact image), as for sqrt(y)
+  d3 <- data.frame(A = factor(rep(c("a", "b"), each = 8)), y = c(0, 0, 0, 0.01, 0, 0, 0.02, 0, rpois(8, 5)))
+  g <- glm(y ~ A, quasi(link = "sqrt", variance = "mu"), d3, start = c(0.5, 1))
+  m <- q(predictmeans(g, "A"))$means
+  expect_true(m$conf.low[1] < 0)
+  expect_equal(m$response.conf.low[1], 0)
+  # a curve outside the domain: no SE and no limits (as predictmeans())
+  d5 <- data.frame(x = seq(0, 3, length = 20))
+  d5$y <- (d5$x + rnorm(20, 0, 0.1))^2
+  cm <- q(covariatemeans(lm(sqrt(y) ~ x, d5), covariate = "x", at = list(x = c(-0.5, 1)), plot = FALSE))$means
+  expect_equal(cm$response[1], 0)
+  expect_true(is.na(cm$response.std.error[1]) && is.na(cm$response.conf.low[1]))
+  expect_false(is.na(cm$response.std.error[2]))
+})
+
+test_that("mean_table follows bias_adjust; semireg means use the domain of the transformation", {
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  set.seed(1)
+  d <- data.frame(A = factor(rep(c("a", "b", "c"), each = 6)), x = runif(18))
+  d$y <- rnorm(18, rep(c(0.5, 2, 3), each = 6), 0.4)^2
+  p <- q(predictmeans(lm(sqrt(y) ~ A, d), "A", bias_adjust = TRUE))
+  expect_equal(p$mean_table$Bk_Mean, round(p$means$response, 4))
+  expect_equal(p$mean_table[["Bk_LL(95%)"]], round(p$means$response.conf.low, 4))
+  pc <- q(predictmeans(lm(sqrt(y) ~ A, d), "A", bias_adjust = TRUE, adj = "tukey", letter_ci = TRUE))
+  expect_equal(pc$mean_table$Table$Bk_Mean, round(pc$means$response, 4))
+  expect_true(all(is.na(pc$mean_table$Table[["Bk_LL(84.7%)"]])))      # (comparison intervals: model scale only)
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(A = factor(rep(c("a", "b", "c"), each = 6)), x = runif(18))
+  d$y <- c(abs(rnorm(6, 0.1, 0.3)) + 0.001, rnorm(12, 4, 1)^2)
+  s <- q(predictmeans(semireg(sqrt(y) ~ A + s(x, bs = "os"), data = d), "A"))$means
+  expect_true(s$conf.low[1] < 0)
+  expect_equal(s$response.conf.low[1], 0)
+})

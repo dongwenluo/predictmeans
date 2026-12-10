@@ -166,6 +166,11 @@ test_that("semireg route: numeric df and equivalence are used; options it cannot
   expect_error(pmc(data = d), "'data' is not available")
   expect_error(pmc(permlist = list(1)), "'permlist' is not available")
   expect_error(pmc(mean_type = "overall"), "'mean_type' is not available")
+  # (Rule 1 review 2026-12-10: the default given explicitly is accepted; weights other than equal stop; settings
+  # carry weights and cov_reduce as on every route)
+  expect_equal(q(pmc(mean_type = "conditional"))$means$estimate, q(pmc())$means$estimate)
+  expect_error(pmc(weights = "proportional"), "weights = \"proportional\" is not yet available for semireg")
+  expect_equal(pm$settings[c("weights", "cov_reduce")], list(weights = "equal", cov_reduce = "mean"))
   expect_warning(q2 <- suppressMessages(pmc(meandecr = TRUE)), "'meandecr' is ignored")
 })
 

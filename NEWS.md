@@ -1,5 +1,23 @@
 # predictmeans (development version)
 
+* Fixes from the review of the outside-review work (2026-12-10):
+  - a glmmTMB fit read with `readRDS()` in a session without glmmTMB loaded now works in every function
+    (`pm_check()`, `residplot()`, `varcomp()`, `se_ranef()`, `permmodels()` stopped before);
+  - the check of data read again from the call now also covers terms such as `log(x)`, `factor(b)`, `poly(x, 2)`
+    and `ns(x, 3)` (it compared only plain variables, so a changed `x` inside `log(x)` gave other means);
+  - response-scale limits follow one rule on every route: `semireg()` means, sqrt and inverse links of GLMs and
+    GLMMs (a sqrt-link lower limit below 0 is 0) and curves; a model-scale interval wholly outside the values the
+    response can take has NA limits, and a curve outside them has no SE (as `predictmeans()`);
+  - `y^-1` with negative values gave an error; odd powers (`y^3`, `y^-1`) are now back-transformed on the whole line,
+    as `1/y`; `pm_boxcox(y, 0.5)` with `bias_adjust = TRUE` now equals `sqrt(y)` (the same model);
+  - `average = "response"` with factors confounded in the data gave NA without a word; the means now average the
+    combinations that exist, with a warning (the rule of the link scale);
+  - the `Bk_` columns of `mean_table` follow `bias_adjust` and `average = "response"` (they showed the median);
+  - a factor named `group` is no longer overwritten by the letters (they are left out, with a message);
+  - ordinal (`clmm`) permutation tests stop when every refit fails, instead of p = 1;
+  - `semireg()` fits: `mean_type = "conditional"` given explicitly is accepted, `weights` other than `"equal"` stop,
+    and `settings` has `weights` and `cov_reduce`; the survival article shows the new advice wording.
+
 * glmmTMB moved from Imports to Suggests: installing predictmeans brings 32 packages fewer (32 instead of 64, no
   TMB compilation on Linux), and `library(predictmeans)` loads 45 namespaces instead of 60 (1.6 s instead of 2.5 s).
   Nothing changes for glmmTMB fits, also when one is read with `readRDS()` in a session that has not loaded

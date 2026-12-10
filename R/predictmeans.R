@@ -496,7 +496,9 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
       permlist = if (!is.null(permlist)) "use permmodels() on a model without smooths, or semipred(contr = ) to compare curves",
       exclude = if (!is.null(exclude)) "the smooths are part of the means; give the covariate values in 'covariate'",
       data = if (!is.null(data)) "the fit's own data are used",
-      mean_type = if (!mean_type_default) "the means are on the linear predictor, with 'trans' for the response scale",
+      mean_type = if (!mean_type_default && !identical(mean_type, "conditional"))
+        "the means are on the linear predictor, with 'trans' for the response scale",
+      weights = if (!identical(match.arg(weights), "equal")) "their means weight the cells equally",
       df_method = if (is.null(dfa$Df) && dfa$method != "auto") paste0(
         "they have their own rule (Kenward-Roger pairs, Satterthwaite means); give a number for fixed df")),
       warn = list(meandecr = if (!is.null(meandecr)) "the means keep the order of the levels",

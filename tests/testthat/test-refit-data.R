@@ -37,3 +37,15 @@ test_that("an lmer fit whose data changed stops", {
   d$x <- rev(d$x)
   expect_error(q(predictmeans(fit, "g")), "data of the fit have changed")
 })
+
+test_that("a changed variable inside a function of the formula stops too (Rule 1 review 2026-12-10)", {
+  d <- make_d()
+  d$x <- abs(d$x) + 1
+  d$b <- factor(rep(1:6, 3))
+  fits <- list(lm(y ~ g + log(x), data = d), lm(y ~ g + factor(b), data = d), lm(y ~ g + poly(x, 2), data = d),
+               lm(y ~ g + splines::ns(x, 3), data = d))
+  for (f in fits) expect_silent(q(predictmeans(f, "g")))
+  d$x <- d$x * 3
+  d$b[1:3] <- "6"
+  for (f in fits) expect_error(q(predictmeans(f, "g")), "data of the fit have changed")
+})

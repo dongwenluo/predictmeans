@@ -70,3 +70,18 @@ test_that("pm_grid_estimable(): cells with a component in the null space of the 
   expect_equal(pm_grid_estimable(rg, cells), c(TRUE, TRUE, FALSE, FALSE))
   expect_true(all(pm_grid_estimable(list(null_space = NULL), cells)))
 })
+
+test_that("average = \"response\" with factors confounded in the data averages the combinations that exist", {
+  # (Rule 1 review 2026-12-10: was NA with estimable TRUE and no word; the decision of 2026-11-16)
+  set.seed(3)
+  d <- expand.grid(rep = 1:3, T = factor(1:4), H = factor(c("h1", "h2")))
+  d$G <- factor(ifelse(d$T %in% c("1", "2"), "g1", "g2"))
+  d$y <- rpois(nrow(d), 5)
+  m <- glm(y ~ G + T + H, poisson, d)
+  expect_warning(p <- suppressMessages(predictmeans(m, "H", average = "response")), "factors confounded in the data")
+  # the average of the fitted means of the cells that occur
+  nd <- unique(d[c("G", "T", "H")])
+  ref <- tapply(predict(m, nd, type = "response"), nd$H, mean)
+  expect_equal(p$means$response, unname(as.numeric(ref)), tolerance = 1e-10)
+  expect_true(all(is.finite(p$means$response.std.error)))
+})
