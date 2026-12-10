@@ -77,7 +77,7 @@ Cornelius 1996), and with this basis they equal SAS's.
 }
 \section{Bayesian fits}{
 
-For \code{brmsfit} and \code{stanreg} fits (see \code{\link{pm_draws}}) there is no F test: each set of contrasts
+For \code{brmsfit}, \code{stanreg} and \code{MCMCglmm} fits (see \code{\link{pm_draws}}) there is no F test: each set of contrasts
 gets the posterior region through 0. \code{d2} is the Mahalanobis distance of 0 from the posterior mean of the
 contrasts (in their posterior covariance) and \code{p.contour} = (b + 1) / (S + 1), b of the S draws at least as
 far from the posterior mean as 0 (Box and Tiao's contour probability; at least 1 / (S + 1)): small when 0 lies
@@ -105,5 +105,5 @@ Kenward, M. G. and Roger, J. H. (1997), Small sample inference for fixed effects
 \code{\link{contrastmeans}}, \code{\link{contrast_family}}, \code{\link{predictmeans}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

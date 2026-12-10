@@ -32,7 +32,7 @@ non-linearly); the default is its mean.}
 predictor (as in \code{\link{predictmeans}}); \code{NULL} (the default) the first.}
 
 \item{...}{Not used: \code{level} (before 2.0) stops with its 2.0 spelling.
-Bayesian fits (\code{brmsfit}, \code{stanreg}; see \code{\link{pm_draws}}): the slopes and their differences
+Bayesian fits (\code{brmsfit}, \code{stanreg}, \code{MCMCglmm}; see \code{\link{pm_draws}}): the slopes and their differences
 are summarised from the posterior draws (posterior median, posterior SD, equal-tailed interval, probability of
 direction; with \code{adj}, simultaneous bands); \code{df_method}, \code{vcov} and \code{vcov_adjust} do not apply.}
 }
@@ -77,5 +77,5 @@ residual df.
 \code{\link{covariatemeans}}, \code{\link{predictmeans}}, \code{\link{advice}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

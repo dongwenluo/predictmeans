@@ -5183,3 +5183,11 @@ namespaces, 2.5 -> 1.6 s.
   DESCRIPTION); the Hothorn and Cave references corrected (title/journal run together; "Vanessa, C." for Cave, V.).
   The @note on factor() in formulas checked still true (lm(y ~ factor(x)) stops). ?advice: adds how to report
   cautions and pm_publish; `x` adds pm_joint() and survmeans() (both checked to return advice).
+- 2026-12-11 (block B, step 11: help pages `?contrastmeans`, `?covariatemeans`, `?pm_joint`, `?pm_slopes`). Roxygen
+  edits by exact-string replacement, `devtools::document()`, `checkRd()` clean; test-contrast*, test-slope*,
+  test-curves, test-pm-joint, test-skill pass. New titles "Tests of Contrasts among Predicted Means" and "Predicted
+  Means along a Covariate (Curves)". contrastmeans: description, modelterm, ctrnames, adj rewritten; adj says
+  "tukey" is not accepted, use "mvt" (checked equal to Tukey within 7e-5); the confidence-limit columns were named as
+  in 1.x (adj.lower.CL/adj.upper.CL): now adj.conf.low/adj.conf.high as returned; equivalence with a permlist is
+  normal-based; Hothorn reference corrected; MCMCglmm added to Bayesian mentions. covariatemeans: model/modelterm
+  text, modelterm = NULL gives one line (checked). James Curran added as author on all four pages.

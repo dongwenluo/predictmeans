@@ -1,9 +1,10 @@
-#' Linear Contrast Tests for a Linear Model
+#' Tests of Contrasts among Predicted Means
 #'
 #' @description
-#' t tests (or permutation t tests) of given contrasts among the predicted means of a model term, for the
-#'   models of \code{\link{predictmeans}} (\code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer},
-#'   \code{glmer}, \code{glmmTMB}, \code{gam}).
+#' t tests (or permutation t tests) of given contrasts among the predicted means of a model term, with
+#'   adjusted p-values, simultaneous limits and an optional joint test, for the models of \code{\link{predictmeans}}.
+#'   Write contrasts by the names of the means with \code{\link{specify_contrast}}, or take a standard family
+#'   (comparisons with a control, polynomial trends, ...) from \code{\link{contrast_family}}.
 #' @usage
 #' contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
 #'               vcov_adjust=TRUE,
@@ -12,14 +13,15 @@
 #'       "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
 #'               joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL, mean_type=NULL, ...)
 #' @param model A fitted model, as for \code{\link{predictmeans}}.
-#' @param modelterm Name (in "quotes") for indicating which factor term's contrast to be calculated. 
-#'   The \code{modelterm} must be given exactly as it appears in the printed model, e.g. "A" or "A:B".
+#' @param modelterm Name (in "quotes") of the model term whose means the contrasts compare, e.g. "A" or
+#'   "A:B" (the order of the factors does not matter).
 #' @param ctrmatrix A specified contrast matrix. If it is missing, an edit window asks for it (interactive sessions only). The columns can be named by level (e.g. from \code{\link{specify_contrast}}); levels that are not given get zero weight.
-#' @param ctrnames Names of the specified contrasts, e.g. c("A vs D", "C vs B", ...)
-#' @param adj Name (in "quote") for indicating a method for adjusting p-values of pairwise comparisons. 
-#'   The choices are "none", "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe",
+#' @param ctrnames Names of the contrasts, e.g. \code{c("A vs D", "C vs B")}; by default the row names of
+#'   \code{ctrmatrix}.
+#' @param adj The method for adjusting the p-values of the contrasts (within the set given). The choices are "none", "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe",
 #'   "mvt" and "westfall", in any letter case. "sidak", "scheffe" (rank of \code{ctrmatrix}) and "mvt" (single-step multivariate t, the exact counterpart of SAS
-#'   \code{ADJUST=SIMULATE}; needs package \pkg{mvtnorm}) are as in \pkg{emmeans}. With \code{permlist}, "mvt" gives the
+#'   \code{ADJUST=SIMULATE}; needs package \pkg{mvtnorm}) are as in \pkg{emmeans}; "tukey" applies to all pairs only:
+#'   use "mvt", which equals it there. With \code{permlist}, "mvt" gives the
 #'   single-step and "westfall" the step-down max-|t| adjustment of the permutation p-values (Westfall and Young,
 #'   1993); "westfall" needs \code{permlist}, and "scheffe" is not available with it.
 #'   The default method is "none".
@@ -53,7 +55,8 @@
 #'   estimate +- c SE, with c the critical value of the permutation test (the k-th largest permuted |t|,
 #'   k = floor((1 - conf_level) (nperm + 1))). With \code{adj} "bonferroni", "sidak", "scheffe" or "mvt" (with \code{permlist}:
 #'   "bonferroni", "sidak", "mvt" or "westfall", from the largest permuted |t| of the contrasts) the table also has
-#'   \code{adj.lower.CL} and \code{adj.upper.CL}: simultaneous limits that exclude 0 exactly when the adjusted
+#'   \code{adj.conf.low} and \code{adj.conf.high} (\code{adj.lower.CL}, \code{adj.upper.CL} in the 1.x table):
+#'   simultaneous limits that exclude 0 exactly when the adjusted
 #'   p-value is below \code{1 - conf_level}, as \pkg{emmeans}' \code{confint()} and SAS \code{AdjLower}/\code{AdjUpper}. The
 #'   step-down and false discovery rate methods have none.
 #' @param vcov Optional covariance of the coefficients to use instead of the model's. For \code{lm}, \code{aov}
@@ -68,9 +71,9 @@
 #' @param equivalence Optional equivalence margins for equivalence tests (two one-sided t tests, TOST) of the
 #'   contrasts: a positive number \eqn{d} (equivalence region \eqn{-d} to \eqn{d}) or \code{c(lower, upper)}, on the
 #'   scale of the comparisons (the link scale for GLMs: e.g. log ratios). The TOST p-value is the larger of the two
-#'   one-sided p-values; below \code{1 - conf_level}, the difference lies within the margins (as emmeans'
-#'   \code{test(..., side = "equivalence")}). Not adjusted for multiplicity; with a \code{permlist} it is t-based
-#'   (normal-based in \code{contrastmeans}).
+#'   one-sided p-values; below \code{1 - conf_level}, the contrast lies within the margins (as emmeans'
+#'   \code{test(..., side = "equivalence")}). Not adjusted for multiplicity; with a \code{permlist} it is
+#'   normal-based.
 #' @param mean_type For an mgcv gam with several linear predictors (\code{gaulss}, \code{multinom}, ...): \code{"lp2"},
 #'   \code{"lp3"}, ... compares the means of that predictor, on its own scale (as in \code{\link{predictmeans}});
 #'   \code{NULL} (the default) the first.
@@ -96,11 +99,11 @@
 #' \item{settings}{\code{modelterm}, \code{level} (significance level, \code{1 - conf_level}), \code{adjust}, \code{df_method}, \code{vcov_adjust}, \code{vcov},
 #'   \code{equivalence}, \code{nperm}, \code{model_class}, \code{version}.}
 #' @references
-#' Torsten Hothorn, Frank Bretz and Peter Westfall (2008),
-#'     \emph{Simultaneous Inference in General Parametric Models. Biometrical}, Journal 50(3), 346--363.
+#' Hothorn, T., Bretz, F. and Westfall, P. (2008), \emph{Simultaneous inference in general parametric models},
+#'   Biometrical Journal, 50(3), 346--363.
 #' @seealso \code{\link{specify_contrast}}, \code{\link{contrast_family}}, \code{\link{pm_joint}}, \code{\link{predictmeans}}, \code{\link{tidy.predictmeans}}, \code{\link{advice}}
 #' @author
-#' Dongwen Luo, Siva Ganesh and John Koolaard
+#' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
 #' library(predictmeans)
 #' Oats$nitro <- factor(Oats$nitro)
