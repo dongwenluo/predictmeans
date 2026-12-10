@@ -413,7 +413,7 @@
 #' 	\emph{Prediction in linear mixed models}, Australian and New Zealand Journal of Statistics, 46(3), 325-347. 
 #' 	
 #' 	Cave, V. (2022), \emph{Confidence tricks: the 83.4\% confidence interval for comparing means}, VSNi blog,
-#' 	\url{https://vsni.co.uk/blogs/confidence_trick}.
+#' 	\url{https://vsni.co.uk/confidence-tricks-the-83-4-confidence-interval-for-comparing-means/}.
 #' 
 #' 	Maghsoodloo, S. and Huang, C.-Y. (2010), \emph{Comparing the overlapping of two independent confidence intervals
 #' 	with a single confidence interval for two normal population parameters}, Journal of Statistical Planning and

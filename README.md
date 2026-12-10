@@ -29,7 +29,7 @@ model checks; tables and figures for a paper. On CRAN since 2014.
 
 ## Workflow
 
-![From a fitted model to the report: diagnostics, tests, means and contrasts, variance components, then tables and plots](man/figures/workflow.png)
+![From a fitted model to the report: diagnostics, tests, means and contrasts, variance components, then tables and plots](man/figures/workflow.webp)
 
 ## Installation
 

@@ -5207,3 +5207,17 @@ namespaces, 2.5 -> 1.6 s.
   vignettes/articles is git-ignored (not committed; removed locally when no longer held open).
 - 2026-12-11 (block C2): full suite 9,220 expectations, 0 failures (2 skips); devtools::check(cran = TRUE) 0 errors,
   0 warnings, 1 NOTE (contrastmeans usage line over 90 characters, from before this batch): signature rewrapped.
+- 2026-12-11 (tarball size, 2.0.2): the first 2.0.2 tarball was 5.45 MB (CRAN guideline 5 MB). (1) `workflow.png`
+  (0.57 MB) replaced by `workflow.webp` (0.13 MB): README, `?predictmeans-package`, `vignette("predictmeans")` and the
+  overview article point to it; `logo.png` stays the 162 KB file. (2) The 17 `vignettes/smooth-unnamed-chunk-*.png`
+  (688 KB) re-encoded as 256-colour palette PNGs by magick (`image_quantize(colorspace = "YCbCr", dither = TRUE)`;
+  RMSE against the originals 0.003-0.007, compared by eye): 276 KB, no re-knit, the text is unchanged (the default RGB
+  quantiser lost the point transparency and was rejected). (3) `genstat-grid-v1.rds` (0.70 MB; dense matrices, xz gives
+  nothing) is left out of the CRAN tarball by `dev/build-cran.R`; `pm_grid_fixture()` skips when it is absent (the
+  tests using it were already `skip_on_cran()` except two small structure checks, now skipped on CRAN builds).
+- 2026-12-11 (clean-up): one copy of each image. `workflow.png` is gone (only `man/figures/workflow.webp` is used); the unused
+  `vignettes/articles/figures/logo.png` (byte-identical to `man/figures/logo.png`) removed; the ignored
+  `tests/testthat/Rplots.pdf` deleted. All stay in git history.
+- 2026-12-11 (R CMD check --as-cran NOTE on the tarball from 1e67383): the Cave (2021) URL had moved (301): now
+  https://vsni.co.uk/confidence-tricks-the-83-4-confidence-interval-for-comparing-means/ (200) in ?predictmeans and the
+  overview, semireg-examples and tree-improvement articles.
