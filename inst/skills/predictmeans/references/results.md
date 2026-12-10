@@ -54,7 +54,7 @@ They match SAS `LSMEANS` and emmeans. Nothing is printed or drawn during the cal
 | `estimate`, `std.error`, `df` | mean on the model (link) scale, SE, denominator df |
 | `conf.low`, `conf.high` | limits of each mean at `conf_level`; not for comparing means |
 | `over` | only when some mean averages over empty cells: the cells it averages; NA for the others |
-| `comparison.low`, `comparison.high` | comparison intervals (with pairs): two means differ at `level` when these do not overlap; NA for a mean over empty cells whose pairs are not differences of the shown means |
+| `comparison.low`, `comparison.high` | comparison intervals (with pairs): two means differ at `settings$level` when these do not overlap; NA for a mean over empty cells whose pairs are not differences of the shown means |
 | `response`, `response.std.error`, `response.conf.low`, `response.conf.high` | back-transformed means (non-identity link or `trans`); SE by the delta method; limits clipped to the response's range, NA when the interval lies outside it or crosses the pole of `1/y` |
 | `group` | letters, lowercase (only with comparisons; `options(predictmeans.letters = "upper")` for 1.x); sharing a letter: no difference detected (not evidence of equality); a factor named `group` keeps its name and the letters are left out |
 | `n` | observations in the cell |
@@ -75,7 +75,7 @@ NULL with one mean, or with more than 100 means and no comparison asked for.
 | `p.equiv` | TOST p-value with `equivalence` |
 | `conf.low`, `conf.high` | unadjusted limits of each difference |
 | `lsd` | least significant difference (half-width of those limits) |
-| `adj.conf.low`, `adj.conf.high` | simultaneous limits with tukey, bonferroni, sidak, scheffe, mvt (with `permlist` also westfall); exclude 0 exactly when `p.adj` < `level` |
+| `adj.conf.low`, `adj.conf.high` | simultaneous limits with tukey, bonferroni, sidak, scheffe, mvt (with `permlist` also westfall); exclude 0 exactly when `p.adj` < `settings$level` |
 | `p.method` | `"t"`, `"tukey"`, `"permutation"` or `"bootstrap"` |
 | `ratio`, `ratio.conf.low`, `ratio.conf.high` | log link or `trans = exp`: ratio of the means |
 | `odds.ratio`, `odds.ratio.conf.low`, `odds.ratio.conf.high` | logit link: odds ratio |

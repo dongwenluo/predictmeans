@@ -5201,3 +5201,7 @@ namespaces, 2.5 -> 1.6 s.
   pkgdown::check_pkgdown() no problems.
 - 2026-12-11 (block C1): version 2.0.2 in DESCRIPTION, NEWS heading; "2.0.1.9000" in ?autoplot_perm and its stop
   message (results made before this version kept no statistics) now "2.0.2". O16 gains blocks B and C.
+- 2026-12-11 (block C2): Rule 1 review of 3db9db4..HEAD: 3 findings, all Low. Fixed: SKILL.md said 1.x argument
+  names stop, but `plot = FALSE` is accepted and ignored (pm_defunct; other plot values stop): wording now says so;
+  references/results.md used an undefined `level`: now `settings$level`. Answered: a stray knit tempfile in
+  vignettes/articles is git-ignored (not committed; removed locally when no longer held open).

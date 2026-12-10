@@ -10,7 +10,7 @@ Answer "which treatments differ, by how much, and how sure are we" from a fitted
 
 predictmeans 2.0 changed argument names and defaults: do not rely on memory of 1.x. Arguments are snake_case
 (`conf_level`, `letter_ci`, `df_method`); `adj` asks for comparisons; nothing is plotted during a call (there is
-no `plot = FALSE` to add); 1.x argument names stop with their 2.0 spelling.
+no `plot` argument; `plot = FALSE` is ignored); other 1.x argument names stop with their 2.0 spelling.
 
 ## Workflow
 
