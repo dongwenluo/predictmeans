@@ -5081,3 +5081,10 @@ namespaces, 2.5 -> 1.6 s.
   `lsd_varies`; letters and the `group` factor; skill); "Fixes from the review of the outside-review work" split
   into the topics they belong to; dates, maintainer names and review provenance dropped (they are in this log).
   No fact dropped except internal ones (a test without `|>`; "the README says settings is a list").
+- 2026-12-11: `dev/ai-eval/run.R` takes `agent=codex` (OpenAI's Codex CLI, `codex exec --json --sandbox
+  workspace-write --skip-git-repo-check --ignore-user-config`, prompt on stdin) besides Claude Code. Each Codex run
+  folder is `git init`-ed so Codex's search for AGENTS.md and `.agents/skills` stops there; the skill goes to
+  `.agents/skills/predictmeans/`; the run stops if a user-level predictmeans skill or `$CODEX_HOME/AGENTS.md`
+  exists. The JSON events are summarised into `agent.json` in Claude Code's fields (`num_turns` = completed items;
+  `total_cost_usd` from summed tokens and `price_in`/`price_out`, else NA), so score.R and analyse.R are unchanged.
+  The summary was checked on a sample event stream; not yet run with Codex (CLI not installed here).
