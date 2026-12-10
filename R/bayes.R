@@ -93,13 +93,13 @@
 #' effective sample size below 400) or are too few for the limits (fewer than 1,000). Checked against emmeans'
 #' draws, bayestestR, brms' \code{VarCorr()} and \code{posterior_epred()} (overall means of zero-inflated and hurdle
 #' models and class probabilities of ordinal ones, averaged over the other factors), \code{integrate()}
-#' (\code{tests/testthat/test-bayes.R}).
+#' (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-bayes.R}{\code{tests/testthat/test-bayes.R}}).
 #' Nakagawa's R2 of each draw equals \code{performance::r2_nakagawa()} of a glmmTMB fit held at the draw's parameter
 #' values (gaussian with random slopes, Bernoulli); for an aggregated binomial response (\code{cbind()}) performance
 #' uses another observation-level variance, where predictmeans uses the latent pi^2/3. The survival quantities of brms
 #' fits are checked against their closed forms per draw, \code{integrate()} for the marginal curves, and
 #' \code{survreg()} within 5\% with flat priors, and against SAS's own Bayesian fits of the same data (LIFEREG and
-#' PHREG with a BAYES statement, PROC MCMC with a random institution effect; \code{dev/sas/survival-bayes.sas}): time
+#' PHREG with a BAYES statement, PROC MCMC with a random institution effect; \href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/survival-bayes.sas}{\code{dev/sas/survival-bayes.sas}}): time
 #' ratios within 0.5\%, hazard ratios within 1.1\%, survival probabilities and medians of the frailty model within
 #' 4.5\% (different samplers and priors). On SAS's own draws (PROC MCMC, PHREG), predictmeans' survival formulas
 #' reproduce SAS's time ratios, hazard ratios, S(t), marginal S(t) and medians to SAS's printed digits.

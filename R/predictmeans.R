@@ -1,11 +1,12 @@
-#' Predicted Means of a Linear Model
+#' Predicted Means, Pairwise Comparisons and LSDs
 #'
 #' @description
 #' Predicted means, their standard errors (SE), standard errors of differences (SED) and least significant
 #'   differences (LSD) for \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
-#'   \code{glmmTMB}, \code{gam} and \code{semireg} fits, with pairwise comparisons and permutation tests. Plots are
-#'   drawn from the result with \code{link{autoplot.predictmeans}}; \code{link{advice}} reads the notes made for
-#'   this fit and data.
+#'   \code{glmmTMB}, \code{gam} and \code{semireg} fits (also ordinal, categorical, survival, \code{mmrm}, \code{betareg}
+#'   and Bayesian fits, and other classes through \pkg{emmeans}), with pairwise comparisons, letters and permutation
+#'   tests. Plots are drawn from the result with \code{\link{autoplot.predictmeans}}, report tables with
+#'   \code{\link{pm_publish}}; \code{\link{advice}} reads the cautions made for this fit and data.
 #' @usage
 #' predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
 #'   conf_level=0.95, covariate=NULL, meandecr=NULL, letter_ci=FALSE, trans = I,
@@ -154,8 +155,8 @@
 #'   \code{over = "none"}, when they have none). Only factors whose effects the two means share are matched: with
 #'   \code{Sample_date/Farm} in the model, two dates are not matched on farms (each date has its own farm effects),
 #'   but two treatments at one date are. In simulations comparing the averages rejected 8-78\% of true
-#'   null hypotheses at the 5\% level when the other factor had an effect, the common cells 4-6\%
-#'   (\code{dev/review-defaults.md} in the package sources). \code{contrastmeans()} and \code{pm_joint()} do the same.
+#'   null hypotheses at the 5\% level when the other factor had an effect, the common cells 4-6\%.
+#'   \code{contrastmeans()} and \code{pm_joint()} do the same.
 #'   A cell is a combination of the factors of one interaction term: factors that do not interact do not make cells
 #'   together, and a combination of them without data is estimated by the (additive) model.
 #'   Confounded factors (two factors that share no term and do not occur in all combinations: a factor nested in
@@ -169,8 +170,7 @@
 #'   2.0), e.g. \code{df_method = 10}. For \code{lmer} models \code{"auto"} (the default) uses Kenward-Roger for
 #'   REML fits and Satterthwaite for ML fits. Kenward-Roger uses the observed information of the variance
 #'   parameters, as SAS PROC MIXED \code{DDFM=KR}; it stays valid with missing values, where the expected information
-#'   (\code{"KR-expected"}, as \pkg{pbkrtest} and \pkg{emmeans}) is not: in simulations (\code{dev/sim-df/} in the
-#'   package sources) F tests of repeated measures with missing values rejected 6\% of true hypotheses at the 5\%
+#'   (\code{"KR-expected"}, as \pkg{pbkrtest} and \pkg{emmeans}) is not: in simulations F tests of repeated measures with missing values rejected 6\% of true hypotheses at the 5\%
 #'   level with the observed information and 8.5\% with the expected. The two agree in balanced designs.
 #'   \code{"KR-average"} uses the average information of the REML iterations of Genstat and ASReml (Gilmour, Thompson
 #'   and Cullis 1995) and gives Genstat's REML df; Genstat's SEDs are the unadjusted ones (\code{vcov_adjust = FALSE}).
@@ -307,7 +307,7 @@
 #'   are averaged over the other factors of the model on the probability scale (as emmeans), SEs by the delta
 #'   method, z tests. Other functions (\code{contrastmeans()}, \code{covariatemeans()}, \code{Kmatrix()}, ...)
 #'   stop for these fits.
-#' @param pairwise Deprecated (2026-12-07): \code{adj} asks for the comparisons. \code{TRUE} is \code{adj = "none"}
+#' @param pairwise Deprecated: \code{adj} asks for the comparisons. \code{TRUE} is \code{adj = "none"}
 #'   when no \code{adj} is given; \code{FALSE} hides the p-value matrices and letters of comparisons asked for by
 #'   \code{atvar} or \code{permlist}. Gives a message once per session.
 #' @section Covariates aliased with a factor:
@@ -340,12 +340,12 @@
 #'  \code{"Note"} says when they are adjusted, or why not; \code{"For the Same Level of Factor"} the same over the
 #'  pairs that share a level of each factor, and with \code{atvar} \code{"Within levels of atvar"} instead, by
 #'  level.}
-#'  \item{Pairwise p-value}{Only when the pairs are displayed (see \code{pairwise}): a matrix with t values above
+#'  \item{Pairwise p-value}{Only when comparisons are asked for (see \code{adj}): a matrix with t values above
 #'  the diagonal and p-values (adjusted by \code{adj}) below it; with \code{atvar} one matrix per level of
 #'  \code{atvar}, named by the level.}
 #'  \item{mean_table}{The means with SE, df and confidence limits (and letters when pairs are compared); for
 #'  back-transformed means also the response-scale means and limits.}
-#'  \item{p_valueMatrix}{Only when the pairs are displayed: the p-value matrix of the letters.}
+#'  \item{p_valueMatrix}{Only when comparisons are asked for: the p-value matrix of the letters.}
 #'  \item{means}{A data frame with one row per predicted mean and fixed column names: the factor (and covariate)
 #'  columns, \code{over} (only when some mean averages over empty cells: the cells it averages, e.g.
 #'  \code{"N 0, 0.2, 0.4"}; NA for the means over all their cells), \code{estimate}, \code{std.error}, \code{df},
@@ -381,7 +381,7 @@
 #'  degrees-of-freedom method, \code{vcov_adjust}, \code{vcov} (\code{"model"}, \code{"HC3"}, ...), \code{source} (where
 #'  the basis comes from: \code{"model"}, or \code{"emmeans"} / \code{"marginaleffects"} for a class without an
 #'  adapter, see \code{\link{pm_coef}}), \code{singular} (a
-#'  singular lmer/glmer fit; a message says so too), number of permutations, covariate values, model class and
+#'  singular lmer/glmer fit; advice \code{singular_fit} says so too), number of permutations, covariate values, model class and
 #'  package version; \code{comparison}, the comparison intervals: the multiplier \code{mult} of the SE, its
 #'  confidence level, the number of pairs and how many of them are judged differently by their own tests, from the
 #'  means shown (\code{disagree}; 0 and \code{exact = TRUE} when all SEDs are equal), and \code{left_out}, the means
@@ -403,8 +403,8 @@
 #'   
 #'   For \code{predictmeans} function, it is assumed that methods \code{coef}, \code{vcov}, \code{model.matrix}, \code{model.frame} and \code{terms} are available for \code{model}.
 #' @references
-#' Torsten Hothorn, Frank Bretz and Peter Westfall (2008),
-#'     \emph{Simultaneous Inference in General Parametric Models. Biometrical}, Journal 50(3), 346--363.
+#' Hothorn, T., Bretz, F. and Westfall, P. (2008), \emph{Simultaneous inference in general parametric models},
+#'   Biometrical Journal, 50(3), 346--363.
 #'   
 #' 	Gilmour, A. R., Thompson, R. and Cullis, B. R. (1995), \emph{Average information REML: an efficient algorithm for
 #' 	variance parameter estimation in linear mixed models}, Biometrics, 51(4), 1440-1450.
@@ -412,8 +412,8 @@
 #' 	Welham, S., Cullis, B., Gogel, B., Gilmour, A., & Thompson, R. (2004),
 #' 	\emph{Prediction in linear mixed models}, Australian and New Zealand Journal of Statistics, 46(3), 325-347. 
 #' 	
-#' 	Vanessa, C. (05 October 2022),
-#' 	\emph{Confidence tricks: the 83.4\% confidence interval for comparing means}, https://vsni.co.uk/blogs/confidence_trick.
+#' 	Cave, V. (2022), \emph{Confidence tricks: the 83.4\% confidence interval for comparing means}, VSNi blog,
+#' 	\url{https://vsni.co.uk/blogs/confidence_trick}.
 #' 
 #' 	Maghsoodloo, S. and Huang, C.-Y. (2010), \emph{Comparing the overlapping of two independent confidence intervals
 #' 	with a single confidence interval for two normal population parameters}, Journal of Statistical Planning and
@@ -428,7 +428,7 @@
 #' 	Afshartous, D. and Preston, R. A. (2010), \emph{Confidence intervals for dependent data: equating non-overlap
 #' 	with statistical significance}, Computational Statistics and Data Analysis, 54(10), 2296-2305.
 #' @author
-#' Dongwen Luo, Siva Ganesh and John Koolaard
+#' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
 #'   library(predictmeans)
 #'   Oats$nitro <- factor(Oats$nitro)

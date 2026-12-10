@@ -109,7 +109,7 @@
 #' Wand, M.P. and Ormerod, J.T. (2008). On semiparametric regression with O'Sullivan penalized splines. \emph{Australian and New Zealand Journal of Statistics.} \bold{50}, 179-198.
 #' @seealso \code{\link{semireg}}, \code{\link{anova.semireg}}, \code{\link{semipred}}, \code{\link{varcomp}}
 #' @author
-#' Dongwen Luo, Siva Ganesh and John Koolaard
+#' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examplesIf requireNamespace("glmmTMB", quietly = TRUE)
 #' library(predictmeans)
 #' ## Counts with extra zeros: curves of two treatments, a random site effect, a negative

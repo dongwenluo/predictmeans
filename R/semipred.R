@@ -94,7 +94,7 @@
 #'   parameters and \eqn{V_\theta} the covariance of their estimates (from the Hessian of the deviance; for
 #'   \code{semireg_tmb()} fits TMB's joint precision of all parameters). The default (\code{NULL}) is \code{TRUE}
 #'   for generalized models and \code{FALSE} for gaussian ones: in a simulation of the difference between two curves
-#'   (\code{dev/sim-curve-difference.R}, 150 data sets, nominal 0.95) the bands without it covered 0.93 pointwise and
+#'   (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-curve-difference.R}{\code{dev/sim-curve-difference.R}}, 150 data sets, nominal 0.95) the bands without it covered 0.93 pointwise and
 #'   0.89-0.91 over the whole curve for Poisson and binary data, and 0.955-0.957 and 0.94-0.95 with it; for gaussian
 #'   data 0.97 without it (0.98 with it). \code{options(predictmeans.semi_unconditional = TRUE)} (or \code{FALSE}) sets
 #'   it for \code{semipred()} and \code{predictmeans()} on \code{semireg} fits.
@@ -119,7 +119,7 @@
 #' scaled by \code{semireg(nscale = TRUE)} is differentiated in its own units. The table \code{slopes} of the
 #' result has the slopes with \code{statistic} and \code{p.value} of slope = 0 (and \code{p.adj} with a
 #' simultaneous band), and \code{significant} the ranges. In a simulation
-#' (\file{dev/sim-semipred-deriv.R}; \eqn{y = \sin(x/1.5)} plus noise, 150 points, 500 data sets) the bands covered
+#' (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semipred-deriv.R}{\code{dev/sim-semipred-deriv.R}}; \eqn{y = \sin(x/1.5)} plus noise, 150 points, 500 data sets) the bands covered
 #' the true slope 0.97 pointwise and over the whole range with the default 6 knots, 0.99-1.00 with 15; the
 #' curvature 0.98-1.00.
 #' @details
@@ -139,12 +139,12 @@
 #' the stratum of the design's random effects in which the fixed coefficients of a point vary (a curve of a
 #' treatment applied to whole plots: the whole-plot df), the smooth blocks left out (they are not strata of the
 #' design); with no random term besides the smooths, normal limits (as for a \code{glm} with a known dispersion).
-#' In a simulation (\file{dev/sim-semireg-glmm-df.R}; Poisson counts in the split plot above, 1000 data sets per
+#' In a simulation (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semireg-glmm-df.R}{\code{dev/sim-semireg-glmm-df.R}}; Poisson counts in the split plot above, 1000 data sets per
 #' setting) normal limits rejected 5.8-9.2\% of true equalities of two treatments at a time and covered a
 #' treatment's curve 0.91-0.93, the t limits (10 df) 3.1-5.9\% and 0.955-0.970; bands of differences covered
 #' 0.92-0.96 (normal) and 0.95-0.996 (t).
 #'
-#' In a simulation (\file{dev/sim-semipred-df.R}; split plot, 6 blocks, 3 treatments on whole plots, curves over 11
+#' In a simulation (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semipred-df.R}{\code{dev/sim-semipred-df.R}}; split plot, 6 blocks, 3 treatments on whole plots, curves over 11
 #' times; 500 data sets per setting) normal limits of a treatment's curve covered 0.91 pointwise and 0.92 over the
 #' whole curve, these t limits (about 8-11 df) 0.94-0.95 and 0.96-0.97; for differences of curves (15-31 df) normal
 #' 0.94-0.96, t 0.96-0.97. With curves by group and no design strata both covered 0.95-0.98.
@@ -209,7 +209,7 @@
 #' Ruppert, D., Wand, M. P. and Carroll, R. J. (2003), \emph{Semiparametric Regression}, Cambridge University Press.
 #' @seealso \code{\link{semireg}}, \code{\link{tidy.pm_curves}}, \code{\link{semiboundary}}, \code{\link{covariatemeans}}, \code{\link{advice}}
 #' @author
-#' Dongwen Luo, Siva Ganesh and John Koolaard
+#' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
 #' library(predictmeans)
 #' data(Dialyzer, package = "nlme")

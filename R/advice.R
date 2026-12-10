@@ -50,12 +50,14 @@ pm_advice_get <- function(x) {
 #' singular fit, an extrapolated mean, few degrees of freedom, many tests, too few permutations, and so on. Advice
 #' is printed at the end of the result as an "Advice:" block (\code{!} a caution: the result may mislead as it
 #' stands; \code{i} a note: a choice worth knowing). It is never generic, and no test is run that was not asked
-#' for. \code{advice()} returns it as a data frame, for code and AI assistants.
+#' for. \code{advice()} returns it as a data frame, for code and AI assistants. Report every caution with the
+#' result, in plain words and with the remedy its text gives; \code{\link{pm_publish}} puts them under the table.
 #'
 #' \code{options(predictmeans.advice = FALSE)} stops the printing; the advice is still stored.
 #' @param x A result of \code{predictmeans()}, \code{contrastmeans()}, \code{anova()} of an \code{lmer} or
 #'   \code{semireg} fit, \code{pm_check()}, \code{permmodels()}, \code{bootmodels()}, \code{R2_model()}, \code{residvariogram()}, \code{heritability()},
-#'   \code{varcomp()}, \code{se_ranef()}, \code{semireg()}, \code{semipred()}, \code{covariatemeans()} or \code{pm_slopes()}.
+#'   \code{varcomp()}, \code{se_ranef()}, \code{semireg()}, \code{semipred()}, \code{covariatemeans()}, \code{pm_slopes()},
+#'   \code{pm_joint()} or \code{survmeans()}.
 #' @return A data frame with columns \code{id} (stable, listed below), \code{level} (\code{"caution"} or
 #'   \code{"note"}) and \code{text}; zero rows when there is no advice.
 #' @section Advice ids:

@@ -43,7 +43,7 @@ The denominator df of each mean of a model term, or of each row of a contrast ma
 \details{
 Kenward-Roger df that cannot be computed fall back to Satterthwaite with a warning. The Satterthwaite df equal
 those of \pkg{lmerTest} and the Kenward-Roger df those of \pkg{pbkrtest} (\code{"KR-expected"}) and SAS
-\code{DDFM=KR} (\file{tests/testthat/test-satterthwaite.R}, \file{test-kr-sas.R}).
+\code{DDFM=KR} (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-satterthwaite.R}{\code{tests/testthat/test-satterthwaite.R}}, \href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-kr-sas.R}{\code{test-kr-sas.R}}).
 }
 \examples{
 library(predictmeans)
@@ -61,5 +61,5 @@ df_term(fm, ctrmatrix=cm, df_method="Satterthwaite")
   \code{\link{contrastmeans}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

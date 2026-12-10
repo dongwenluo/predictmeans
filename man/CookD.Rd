@@ -52,5 +52,5 @@ CookD(fm, group = "Block")   # delete whole blocks
 \code{\link{residplot}}, \code{\link{pm_check}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

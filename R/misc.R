@@ -386,13 +386,13 @@ doolittle <- function(x, eps = 1e-6) {
 #' @details
 #' Kenward-Roger df that cannot be computed fall back to Satterthwaite with a warning. The Satterthwaite df equal
 #' those of \pkg{lmerTest} and the Kenward-Roger df those of \pkg{pbkrtest} (\code{"KR-expected"}) and SAS
-#' \code{DDFM=KR} (\file{tests/testthat/test-satterthwaite.R}, \file{test-kr-sas.R}).
+#' \code{DDFM=KR} (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-satterthwaite.R}{\code{tests/testthat/test-satterthwaite.R}}, \href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-kr-sas.R}{\code{test-kr-sas.R}}).
 #' @return A numeric vector of df, one per mean of \code{modelterm} (rows of \code{Kmatrix(model, modelterm)$K})
 #'   or per row of \code{ctrmatrix}.
 #' @seealso \code{\link{predictmeans}} (argument \code{df_method}), \code{\link{anova.lmerMod}},
 #'   \code{\link{contrastmeans}}
 #' @author
-#' Dongwen Luo, Siva Ganesh and John Koolaard
+#' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
 #' library(predictmeans)
 #' Oats$nitro <- factor(Oats$nitro)

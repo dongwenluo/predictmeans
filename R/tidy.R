@@ -439,7 +439,7 @@ pm_result_table <- function(x, what, tables, row.names = NULL) {
 #' (standard errors of the differences), \code{lsd.mean}, \code{nperm} and \code{model.class}.
 #' @seealso \code{\link{predictmeans}}, \code{\link{autoplot.predictmeans}}, \code{\link{advice}}
 #' @author
-#' Dongwen Luo, Siva Ganesh and John Koolaard
+#' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
 #'   library(predictmeans)
 #'   Oats <- as.data.frame(nlme::Oats)

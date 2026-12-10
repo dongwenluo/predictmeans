@@ -3,7 +3,7 @@
 #' @description
 #' \if{html}{\figure{logo.png}{options: style='float: right' alt='predictmeans logo' width='120'}}
 #'
-#' This package provides functions to diagnose and make inferences from linear, generalized linear, mixed and semiparametric models, such as those obtained from 'aov', 'lm', 'glm', 'gls', 'lme', 'lmer', 'glmer', 'glmmTMB', 'gam' and 'semireg'. Inferences include predicted means and standard errors, contrasts, multiple comparisons, permutation tests, adjusted R-square and graphs (\code{autoplot()}). Vignettes (\code{browseVignettes("predictmeans")}) show worked examples. For AI assistants and scripted use, \code{system.file("llms-context.md", package = "predictmeans")} gives a compact description of the result tables, defaults and common recipes.
+#' This package provides functions to diagnose and make inferences from linear, generalized linear, mixed and semiparametric models, such as those obtained from 'aov', 'lm', 'glm', 'gls', 'lme', 'lmer', 'glmer', 'glmmTMB', 'gam' and 'semireg'. Inferences include predicted means and standard errors, contrasts, multiple comparisons, permutation tests, adjusted R-square and graphs (\code{autoplot()}). Vignettes (\code{browseVignettes("predictmeans")}) show worked examples. For AI assistants, an agent skill is installed with the package: \code{system.file("skills/predictmeans", package = "predictmeans")} (a \file{SKILL.md} with the workflow and reporting rules, and one reference file per topic: result tables, scales, contrasts, curves, resampling, tables for a paper, Bayesian fits); \code{system.file("llms-context.md", package = "predictmeans")} lists those files.
 #' @section Workflow:
 #' \if{html}{\figure{workflow.png}{options: width='720' alt='From a fitted model to the report: diagnostics, tests, means and contrasts, variance components, then tables and plots'}}
 #' @section What predictmeans aims for:
@@ -11,8 +11,8 @@
 #'   \item Defaults chosen on evidence (simulation, literature): Kenward-Roger df and adjusted SEs for REML
 #'     \code{lmer} fits; permutation p-values \eqn{(b + 1)/(B + 1)}, never 0; Genstat-style stratum SEs for
 #'     \code{aov} models with \code{Error()} strata.
-#'   \item Checked against outside references: SAS PROC MIXED and Genstat runs (\code{dev/sas},
-#'     \code{dev/genstat} in the package sources), \pkg{pbkrtest}, \pkg{nlme} and \pkg{emmeans}, in tests with
+#'   \item Checked against outside references: SAS PROC MIXED and Genstat runs (\href{https://github.com/dongwenluo/predictmeans/tree/main/dev/sas}{\code{dev/sas}},
+#'     \href{https://github.com/dongwenluo/predictmeans/tree/main/dev/genstat}{\code{dev/genstat}}), \pkg{pbkrtest}, \pkg{nlme} and \pkg{emmeans}, in tests with
 #'     stated tolerances.
 #'   \item Works across \code{lm}, \code{glm}, \code{aov}, \code{lmer}, \code{glmer}, \code{lme}, \code{gls},
 #'     \code{glmmTMB}, \code{gam} and \code{semireg} fits; when a result cannot be computed correctly it stops with

@@ -116,7 +116,7 @@ test_that("results match predictmeans 1.1.1 for everything 1.1.1 supported", {
       a$df <- NULL
     }
     if (nm %in% vc_cases) { a <- vc_core(a); b <- vc_core(b) }
-    # (since 2.0.1.9000 permlmer() keeps its permuted statistics for autoplot(): class pm_permlmer, attr perm_dist)
+    # (since 2.0.2 permlmer() keeps its permuted statistics for autoplot(): class pm_permlmer, attr perm_dist)
     if (inherits(a, "pm_permlmer")) { class(a) <- setdiff(class(a), "pm_permlmer"); attr(a, "perm_dist") <- NULL }
     if (nm %in% type3) {
       a$ANOVA <- a$ANOVA[grepl(":", rownames(a$ANOVA)), , drop = FALSE]

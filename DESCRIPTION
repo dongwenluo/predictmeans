@@ -1,22 +1,25 @@
 Package: predictmeans
-Version: 2.0.1.9000
+Version: 2.0.2
 Authors@R: c(person("Dongwen", "Luo", role = c("aut", "cre"),
                     email = "dongwen.luo@agresearch.co.nz"),
              person("Siva", "Ganesh", role = "aut"),
              person("John", "Koolaard", role = "aut"),
              person("James", "Curran", role = "aut"))
-Title: Predicted Means for Linear and Semiparametric Models
-Description: Predicted means, standard errors, contrasts, multiple comparisons,
-    permutation and bootstrap tests, R-squared and diagnostics for models fitted by
-    'aov', 'lm', 'glm', 'gls', 'lme', 'lmer', 'glmer', 'glmmTMB', 'gam' and 'semireg'.
-    Defaults are chosen on evidence: Kenward-Roger degrees of freedom and adjusted
-    standard errors for REML 'lmer' fits (Kenward and Roger (1997) <doi:10.2307/2533558>),
-    permutation p-values (b+1)/(B+1), stratum standard errors for 'aov' models with
-    Error() terms as in 'Genstat', and equal-weight means over observed cells with a
-    warning. Results are tested against 'SAS' PROC MIXED and 'Genstat' output and
-    the 'pbkrtest', 'nlme' and 'emmeans' packages. Functions stop with a message
-    rather than return a wrong result, give one-line advice triggered by the data,
-    and give the same resampling results for any number of cores.
+Title: Predicted Means for Linear, Mixed and Semiparametric Models
+Description: Predicted means, standard errors, least significant differences, letters,
+    contrasts, multiple comparisons, permutation and bootstrap tests, variance
+    components, R-squared and diagnostics for models fitted by 'aov', 'lm', 'glm',
+    'gls', 'lme', 'lmer', 'glmer', 'glmmTMB', 'gam', 'semireg', ordinal, survival
+    and Bayesian ('brms', 'rstanarm', 'MCMCglmm') models, with tables and figures
+    for publication. Defaults are chosen on evidence: Kenward-Roger degrees of
+    freedom and adjusted standard errors for REML 'lmer' fits (Kenward and Roger
+    (1997) <doi:10.2307/2533558>), permutation p-values (b+1)/(B+1), stratum standard
+    errors for 'aov' models with Error() terms as in 'Genstat', and equal-weight
+    means over observed cells with a warning. Results are tested against 'SAS' PROC
+    MIXED and 'Genstat' output and the 'pbkrtest', 'nlme' and 'emmeans' packages.
+    Functions stop with a message rather than return a wrong result, give advice
+    triggered by the fit and the data, and give the same resampling results for any
+    number of cores.
 Depends: R (>= 4.4.0), lme4, nlme
 Imports: ggplot2 (>= 3.4.0), graphics, grDevices, grid, Matrix, MASS, methods, mgcv, numDeriv, parallel, stats, utils
 Suggests: glmmTMB, ordinal, colorspace, vdiffr, nnet, car, reformulas, TMB, lmerTest, emmeans, generics, marginaleffects, insight, performance, betareg, mmrm, quantreg, survival, coxme, mvtnorm, HRW, pbkrtest, plotly, heritable, VGAM, brms, rstanarm, rstan, posterior, bayestestR, coda, splines2, scam, rms, lspline, MCMCglmm, testthat (>= 3.2.0), knitr, rmarkdown, flextable, officer
@@ -29,5 +32,5 @@ LazyLoad: yes
 NeedsCompilation: no
 Encoding: UTF-8
 ByteCompile: true
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
 Config/Needs/website: tidyverse, gridExtra, DT, gt, summarytools, eda4treeR, Ecdat, HRW, car

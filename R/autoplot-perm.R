@@ -39,7 +39,7 @@ pm_perm_dist_of <- function(x) {
 #' @return A \code{ggplot} object (\code{plot()} returns it invisibly).
 #' @details The p-value is the share of resampled statistics at least as large as the observed one, (b + 1)/(B + 1)
 #'   (see \code{\link{permmodels}}): the area of the histogram to the right of the line. Results made before
-#'   predictmeans 2.0.1.9000 with the raw scheme, by \code{bootmodels()} or \code{permlmer()} did not keep their
+#'   predictmeans 2.0.2 with the raw scheme, by \code{bootmodels()} or \code{permlmer()} did not keep their
 #'   statistics and cannot be drawn.
 #' @seealso \code{\link{permmodels}}, \code{\link{bootmodels}}, \code{\link{permlmer}}, \code{\link{permstats}}
 #' @examples
@@ -73,7 +73,7 @@ plot.pm_permlmer <- function(x, ...) pm_plot_via_autoplot(x, ...)
 pm_perm_plot <- function(dist, which = "terms", bins = 30) {
   if (is.null(dist)) {
     stop("This result keeps no resampled statistics: cluster randomisation of clmm fits keeps only p-values, and ",
-         "results made before predictmeans 2.0.1.9000 kept none (run them again).", call. = FALSE)
+         "results made before predictmeans 2.0.2 kept none (run them again).", call. = FALSE)
   }
   keep <- if (identical(which, "terms")) !dist$coef else if (identical(which, "coefficients")) dist$coef else
     if (identical(which, "all")) rep(TRUE, length(dist$names)) else dist$names %in% which

@@ -16,11 +16,15 @@ same agent runs every task in three conditions, and a script scores the answers.
   seed; never research data), the reference values and what the report must say. The references come from
   predictmeans and are checked against emmeans where emmeans computes the same quantity (oats_tukey, drug_glm,
   atvar, kr_unbalanced, pseudorep); glmm_population and zip_overall against their closed forms.
-- `run.R`: runs the agent (Claude Code, headless `claude -p`) once per task, condition and replicate.
+- `run.R`: runs the agent once per task, condition and replicate: Claude Code (`agent=claude`, the default,
+  headless `claude -p`) or OpenAI's Codex CLI (`agent=codex`, `codex exec`).
   - Each run has its own folder outside the repository: no `CLAUDE.md` of the package, project settings only,
     no MCP servers, no web tools.
   - R finds the current source of predictmeans first.
 - `score.R`: one row per run and check, in `scores.csv`.
+- `proc.R`: runs a program in a folder with extra environment variables, a time limit and stdin/stdout files, in
+  base R (no Unix shell), so run.R and score.R work on Windows, macOS and Linux. On Windows the runs go one at a
+  time (`ncore` is ignored: no forking) and the agents' npm `.cmd` shims are started through `cmd.exe`.
 - `analyse.R`:
   - pass rates by condition, check and task;
   - with replicates, a binomial GLMM `pass ~ condition + (1 | task)` per check, analysed with `predictmeans()`;
@@ -56,7 +60,7 @@ Rscript dev/ai-eval/score.R work=/tmp/ai-eval
 Rscript dev/ai-eval/analyse.R work=/tmp/ai-eval
 ```
 
-Use `model=haiku` for routine runs (about $0.01 a run, against $0.20-0.30 for the default model); `model=` also compares models. Runs already done are kept when the run is started again. Run the evaluation
+Use `model=haiku` for routine runs (about $0.01 a run, against $0.20-0.30 for the default model); `model=` also compares models. For an OpenAI model: `agent=codex model=<name> price_in=<USD> price_out=<USD>` (Codex CLI on the PATH, signed in or `OPENAI_API_KEY` set). Runs already done are kept when the run is started again. Run the evaluation
 before a release and after any change to the skill or `llms-context.md`. A check that drops points to the wording
 to fix.
 
@@ -64,7 +68,12 @@ to fix.
 
 - The text checks are regular expressions. They can miss a correct wording or accept a passing mention. Read the
   reports of the failed runs; a second AI grader with a rubric is the next step.
-- One agent (Claude Code). Other agents read the same skill format but are not tested here.
+- Two agents (Claude Code, Codex CLI). Other agents read the same skill format but are not tested here.
+- Codex: each run folder is its own git repository, so Codex reads no AGENTS.md or skill above it; the skill
+  condition puts the skill in `.agents/skills/`. The sandbox (`workspace-write`) has no network, so web search and
+  package installs are off. Codex reports tokens, not cost: `cost_usd` is NA unless `price_in=` and `price_out=`
+  (USD per million tokens) are given; `turns` counts completed items (commands, file changes, messages), so it is
+  not comparable with Claude Code's turns.
 - The agent can still read files anywhere on the machine (the package source too). The run folders are outside
   the repository only so that nothing is loaded automatically.
 

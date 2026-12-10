@@ -23,7 +23,7 @@ random share; the model must have one. Default \code{FALSE}.}
 A named numeric vector of proportions (class \code{"pm_r2"}, printed as percentages). For \code{"nakagawa"},
 \code{Marginal} and \code{Conditional}, with attribute \code{"variances"}: the fixed-effect, random-effect and
 observation-level variances. The Nakagawa values agree with \code{performance::r2_nakagawa()}
-(\file{tests/testthat/test-r2-model.R}). Notes on the choice of method are kept in \code{attr(, "advice")}
+(\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-r2-model.R}{\code{tests/testthat/test-r2-model.R}}). Notes on the choice of method are kept in \code{attr(, "advice")}
 (\code{\link{advice}}).
 }
 \description{
@@ -78,5 +78,5 @@ Ecology and Evolution}, 5, 944-946.
 \code{\link{varcomp}}, \code{\link{advice}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

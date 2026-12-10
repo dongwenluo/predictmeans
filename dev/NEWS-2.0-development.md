@@ -5058,3 +5058,152 @@ namespaces, 2.5 -> 1.6 s.
 - 2026-12-10 (PR CI): macOS read `"\\("` in the workflow's Suggests listing step as a bad escape (now `"[(]"`);
   Windows failed the F11 test in `test-anova-lmer.R`: `system2(env = )` and `-e` quoting do not work there, so the
   child R gave no output. The test now writes the code to a file and sets the variable in the parent.
+- 2026-12-11 (block A of the 2.0.2 plan, `.posit/assistant/plans/2026-12-10-2352-plan.md`): the agent skill
+  restructured after the maintainer's skill-creator guide. SKILL.md: front matter `name` and `description` only
+  (`license` dropped; the description carries every trigger), body = workflow, a table of which reference to read,
+  rules for reporting, pitfalls (115 lines). `references/`: results (arguments, every column), scales (GLM/GLMM,
+  transformations, empty cells, separation), contrasts (contrasts, joint, slopes, anova, varcomp, R2), curves
+  (covariatemeans, semireg, semipred, gam), resampling, publishing (pm_publish, pm_inline, pm_figure, pm_save),
+  bayesian. The content of `inst/llms-context.md` moved there (one home); llms-context.md is now an index. Every
+  snippet run against the source; fixed on the way: the recipes still passed the removed `plot = FALSE`, and the
+  `pm_inline()` example of a wide table gave two row labels (a wide table's row is one label). Tests:
+  `test-skill.R` checks front matter fields, that every reference is linked and exists, and functions and advice
+  ids across all skill files; `test-llms-context.R` checks the columns in `references/results.md` and that the
+  index names every reference. `dev/ai-eval/run.R` copies the whole skill folder (it copied SKILL.md only).
+- 2026-12-11 (block B, step 1: README.md and NEWS.md). README: the opening lists survival, Bayesian (brms,
+  rstanarm, MCMCglmm) fits and tables/figures for a paper; "Why" no longer says emmeans/marginaleffects cover
+  Bayesian fits where predictmeans does not (it does, article `bayesian`); the example adds `advice(pm)` and
+  `pm_publish(pm)` (run: no advice for Oats; nested table); "Main functions" adds `survmeans()`, `heritability()`,
+  `residvariogram()`, `advice()` and the publishing functions; "Documentation" lists all vignettes and articles.
+  Installation section unchanged (maintainer). NEWS.md development section: 38 bullets in date order regrouped as
+  the 2.0.1 section is (changes that affect results, new features, installation and speed, bug fixes,
+  documentation); related bullets merged (data re-read check; response-scale rule; separation; LSD and
+  `lsd_varies`; letters and the `group` factor; skill); "Fixes from the review of the outside-review work" split
+  into the topics they belong to; dates, maintainer names and review provenance dropped (they are in this log).
+  No fact dropped except internal ones (a test without `|>`; "the README says settings is a list").
+- 2026-12-11: `dev/ai-eval/run.R` takes `agent=codex` (OpenAI's Codex CLI, `codex exec --json --sandbox
+  workspace-write --skip-git-repo-check --ignore-user-config`, prompt on stdin) besides Claude Code. Each Codex run
+  folder is `git init`-ed so Codex's search for AGENTS.md and `.agents/skills` stops there; the skill goes to
+  `.agents/skills/predictmeans/`; the run stops if a user-level predictmeans skill or `$CODEX_HOME/AGENTS.md`
+  exists. The JSON events are summarised into `agent.json` in Claude Code's fields (`num_turns` = completed items;
+  `total_cost_usd` from summed tokens and `price_in`/`price_out`, else NA), so score.R and analyse.R are unchanged.
+  The summary was checked on a sample event stream; not yet run with Codex (CLI not installed here).
+- 2026-12-11: `dev/ai-eval/` runs on Windows. New `proc.R`: `ai_eval_run()` (working folder and environment set
+  and restored in R, `system2(timeout =)` for the time limit (124 on time-out, as `timeout`), stdin/stdout/stderr
+  files, npm `.cmd` shims through `cmd /s /c` with the whole line quoted once more), `ai_eval_apply()` (forked
+  workers on macOS/Linux, one at a time on Windows), `ai_eval_version()`. run.R and score.R use it instead of
+  `cd && VAR=... timeout ...` and `mclapply`; the prompt goes to Claude Code on stdin too (no long quoted
+  argument); `R CMD INSTALL`, `git -C` and Rscript are called by full path with quoted paths (the repository and
+  the temp folder have spaces). Checked on Windows with stand-in `claude.cmd`/`codex.cmd` (env var with spaces,
+  stdin, working folder, exit status 3, a 2 s time-out giving 124, the skill copied to `.claude/skills` and
+  `.agents/skills`, the Codex summary 1M in at $1 + 0.1M out at $10 = $2, score.R end to end). Found on the way:
+  `price` lost its names in `as.numeric()` (fixed).
+- 2026-12-11 (block B, step 2: DESCRIPTION and `vignette("predictmeans")`). DESCRIPTION Title "Predicted Means for
+  Linear, Mixed and Semiparametric Models"; Description adds LSDs, letters, variance components, ordinal, survival
+  and Bayesian models and publication tables/figures ("one-line advice triggered by the data" -> "advice triggered by
+  the fit and the data"). Vignette: opening names semireg and the other classes and says what the vignette does;
+  "fit with a named data frame" and the model check moved before the means (the check was in the df section);
+  `advice(pm)` after `summary(pm)`; what `adj` asks for; `settings` described as a list (it was "three data frames");
+  report tables added to "where predictmeans is the better choice"; MCMCglmm in the Bayesian bullet; "Where to go
+  next" adds `sas` and the articles. Rendered without errors (to the scratch folder).
+- 2026-12-11 (block B, step 3: vignettes `checking` and `contrasts`). Both knitted to the scratch folder; every
+  number quoted in the text checked against the output (Block p = 0.031; alpha lattice p = 0.013, SD ratio 18.79,
+  p = 0.837, SED 0.262-0.277, mean 0.271, lowest block R2:B1; warpbreaks 6 outliers, dispersion 3.76; nb 1.08,
+  interaction p = 0.017; contrasts tables). checking: Bayesian fits named (pm_check: Rhat/ESS/divergences;
+  residplot: traces); nb section says what the ratios show (A/B 1.58 [1.16, 2.15] at low tension); "What the
+  checks do not do" adds `residvariogram()` (spatial article) and points to `advice()`, `vcov = "HC3"` and the
+  response-scale vignette. contrasts: opening lists the sections in order; the advice printed under the trend
+  contrasts (6 unadjusted) is explained; equivalence: "below `level`" -> "below the significance level", and the
+  result read (no pair equivalent at 15; p.equiv is not a test of difference); the robust example names its contrast
+  rows (printed as `contrast 1`, `contrast 2` before) and says rows name the output; further reading adds
+  response-scale and resampling.
+- 2026-12-11 (block B, step 4: vignettes `response-scale` and `missing-cells`). Knitted; numbers in the text
+  checked (missing-cells: 125.8 - 79.4, 42.5, 5 df, and p = 0.03 vs 0.08 recomputed: averages 0.032, common cells
+  0.078; response-scale: up to 37 patients per group, R2 76% / 39%). response-scale: told users to use `transOff`
+  and pointed `?predictmeans` to `transOff`/`count`, both removed in 2.0 (they stop): now "offset inside `trans`"
+  and the help list `trans`, `bias_adjust`, `average`, `mean_type`; adds the clipping/NA rule of response-scale
+  limits and `settings$back_transform`; reads the egg ratio (1.66 [1.51, 1.84]) and the body-length ratio (0.977);
+  the R2 paragraph adds the link-scale advice; further reading adds smooth and the ordinal article.
+  missing-cells: dev-only paths left out of user text (`dev/sas/...`, `tests/...`, `dev/review-defaults.md`: not
+  in the installed package) and the internal date "decided 2026-11-16"; checklist adds `advice()` and how to report
+  `over` and NA means; a pointer to semipred() empty cells in `vignette("smooth")`.
+- 2026-12-11 (block B, step 5: vignettes `resampling` and `smooth`, edited in `.Rmd.orig`). smooth: the band was
+  described with `level = 0.05` / `level = 0.1`, removed from `semipred()` in 2.0 (it stops): now `conf_level =
+  0.95` / `0.9`; five `dev/sim-*.R` and `tests/...` paths left out of user text (results kept); further reading adds
+  missing-cells and names the semireg-examples article. resampling: `bootmodels()` was said to handle lmer and
+  glmer only (its check accepts lm, glm, gls, lme, lmer, glmer, glmmTMB, clmm); adds NA p-values, `seed` for any
+  `ncore`, `"scheffe"` not with a permlist, the autoplot histograms; `param.size` "at `level`" -> the significance
+  level; two dev paths out; references sorted. `Rscript dev/precompute-vignettes.R resampling smooth`: resampling
+  output identical (prose diff only, committed); smooth output changed only in optimizer-level digits (e.g. F
+  212.0373 -> 212.0341) and all 17 figures were rewritten, so per HANDOVER the committed smooth.Rmd and figures were
+  kept and the same prose edits applied to them by hand (prose checked equal to the .Rmd.orig; the regenerated files
+  kept outside the repo).
+- 2026-12-11 (block B, step 6: vignettes `R2_glmm`, `sas`, `migrating`). Knitted; numbers in the text checked
+  (sas: df 9/9/8.35/8.35/9.25 and 8.10; Harvey line means 2.4360, 2.4976, 2.4029 with 6.66, 7.37, 7.13 df).
+  R2_glmm: unchanged (short, correct, links the article). sas: nine `dev/` and `tests/` paths, not in the installed
+  package, became GitHub links (all nine checked: HTTP 200); the singular-fit row says advice `singular_fit`
+  (`predictmeans()` no longer prints a message for it). migrating: the three `dev/` script paths became GitHub
+  links; "Defaults that change" adds lowercase letters and R >= 4.4; "New in 2.0" adds advice, report tables and
+  figures, and the model classes (ordinal, survival, mmrm, betareg, Bayesian). The 1.x argument names in migrating
+  are deliberate (its subject).
+- 2026-12-11 (block B, step 7: articles `overview`, `ordinal`, `other-classes`). All knitted (other-classes' one
+  error is its `error = TRUE` rq demo). other-classes: "What stops" said Bayesian fits (`brmsfit`, `MCMCglmm`)
+  stop and to use emmeans; they have pm_draws methods (brmsfit, stanreg, MCMCglmm; checked with methods()), so the
+  line now covers other Bayesian classes only and links the bayesian article; the opening lists the Bayesian
+  classes; test/dev paths became GitHub links (checked: HTTP 200). ordinal: the 2.5 difference tied to the printed
+  means (0.41 - (-2.09)); test paths -> GitHub link; `pm_publish(pp, table = "probs")` mentioned (run: works).
+  overview: the opening adds ordinal, survival, Bayesian, variance components, report tables; "Where each task is
+  shown" adds SAS/migrating, ordinal, survival, spatial, tree improvement, Bayesian, other classes and report
+  tables (all targets are in _pkgdown.yml); the package reference names all four authors and the new title.
+- 2026-12-11 (block B, step 8: articles `R2-GLMM`, `semireg-examples`, `spatial`, `tree-improvement`). All four run
+  (tree-improvement's 11 "... used in a situation where it does not exist" errors came from
+  `summarytools::dfSummary()` under bare `knitr::knit()`; under `rmarkdown::render()`, as pkgdown builds it: none,
+  0.9 min). Numbers quoted in the text found in the output (R2-GLMM: Piepho's 9.13/41.80/50.93, 6.75/4.18/10.93;
+  spatial: correlations 0.91/0.94, errors 0.19/0.36, SED 0.605/0.617, Genstat table 0.4586, 0.6838, 79.99, 75.67,
+  460.98, 0.5914). spatial: five `dev/` and `tests/` paths became GitHub links (HTTP 200). R2-GLMM: `R2_glmm()`
+  "removed in 2.0" said plainly. semireg-examples and tree-improvement: no change needed (no removed arguments,
+  no source paths; their wording was revised with the docs block of 2026-12-02).
+- 2026-12-11 (block B, step 9: articles `bayesian` and `survival`). Prose edits applied to the `.Rmd.orig` and the
+  committed generated `.Rmd` alike, each edit matching once in both (script in the session's scratch folder), no
+  re-knit (Stan output unchanged). bayesian: title and the list of classes add MCMCglmm (it has pm_draws methods);
+  "What is not supported" said brms has "no categorical or mixture models" and MCMCglmm only gaussian/poisson/binary
+  with random intercepts, but `?pm_draws` documents `categorical()` (class probabilities), `mixture()` (overall
+  mean) and MCMCglmm ordinal, `us()`/`idh()`: now as `?pm_draws` says; dev/test paths -> GitHub links.
+  survival: four dev/test paths -> GitHub links (the SAS program, its output PDF, test-survival.R, test-bayes.R,
+  survival-bayes.sas). `_pkgdown.yml` navbar text follows the new title.
+- 2026-12-11 (block B, step 10: help pages `?predictmeans` and `?advice`). Edits by exact-string replacement in
+  roxygen (script in the session's scratch folder; each matched once), then `devtools::document()`; `checkRd()` clean;
+  test-advice and test-skill pass; examples from predictmeans on run. ?predictmeans: title "Predicted Means of a
+  Linear Model" -> "Predicted Means, Pairwise Comparisons and LSDs"; the description named \code{link{...}} (a broken
+  \link, printed as text) and the classes of 2.0.0 only: now real links, the other classes, pm_publish; two
+  dev-source paths dropped (simulation results kept); "Deprecated (2026-12-07)" -> "Deprecated"; the Pairwise
+  p-value and p_valueMatrix items said "when the pairs are displayed (see pairwise)": now "when comparisons are
+  asked for (see adj)"; settings$singular said "a message says so too" (no message since 2.0.1; checked on a
+  singular lmer fit: settings TRUE, advice singular_fit, no message) -> advice; author adds James Curran (as
+  DESCRIPTION); the Hothorn and Cave references corrected (title/journal run together; "Vanessa, C." for Cave, V.).
+  The @note on factor() in formulas checked still true (lm(y ~ factor(x)) stops). ?advice: adds how to report
+  cautions and pm_publish; `x` adds pm_joint() and survmeans() (both checked to return advice).
+- 2026-12-11 (block B, step 11: help pages `?contrastmeans`, `?covariatemeans`, `?pm_joint`, `?pm_slopes`). Roxygen
+  edits by exact-string replacement, `devtools::document()`, `checkRd()` clean; test-contrast*, test-slope*,
+  test-curves, test-pm-joint, test-skill pass. New titles "Tests of Contrasts among Predicted Means" and "Predicted
+  Means along a Covariate (Curves)". contrastmeans: description, modelterm, ctrnames, adj rewritten; adj says
+  "tukey" is not accepted, use "mvt" (checked equal to Tukey within 7e-5); the confidence-limit columns were named as
+  in 1.x (adj.lower.CL/adj.upper.CL): now adj.conf.low/adj.conf.high as returned; equivalence with a permlist is
+  normal-based; Hothorn reference corrected; MCMCglmm added to Bayesian mentions. covariatemeans: model/modelterm
+  text, modelterm = NULL gives one line (checked). James Curran added as author on all four pages.
+- 2026-12-11 (block B, step 12: the remaining help pages). Scan of all roxygen for \code{link{, dev/ and tests/
+  paths, dates, removed arguments, "a message says", Bayesian lists, author lists. 22 dev/tests paths in 14 files
+  -> \href GitHub links (all HTTP 200), "in the package sources" dropped; the Genstat run date dropped
+  (?spatial_splines); James Curran added to the 25 remaining @author entries (as DESCRIPTION). Checked true, kept:
+  the "a message says" claims (back-transformed response, aov Error() with missing plots, zero inflation: each
+  prints its message), removed arguments named only in "stop with their 2.0 spelling" notes, pp_check() of brms or
+  rstanarm only. checkRd clean except the known UTF-8 notes (heritability, residvariogram);
+  pkgdown::check_pkgdown() no problems.
+- 2026-12-11 (block C1): version 2.0.2 in DESCRIPTION, NEWS heading; "2.0.1.9000" in ?autoplot_perm and its stop
+  message (results made before this version kept no statistics) now "2.0.2". O16 gains blocks B and C.
+- 2026-12-11 (block C2): Rule 1 review of 3db9db4..HEAD: 3 findings, all Low. Fixed: SKILL.md said 1.x argument
+  names stop, but `plot = FALSE` is accepted and ignored (pm_defunct; other plot values stop): wording now says so;
+  references/results.md used an undefined `level`: now `settings$level`. Answered: a stray knit tempfile in
+  vignettes/articles is git-ignored (not committed; removed locally when no longer held open).
+- 2026-12-11 (block C2): full suite 9,220 expectations, 0 failures (2 skips); devtools::check(cran = TRUE) 0 errors,
+  0 warnings, 1 NOTE (contrastmeans usage line over 90 characters, from before this batch): signature rewrapped.

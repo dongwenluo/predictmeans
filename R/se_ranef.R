@@ -54,7 +54,7 @@
 #' \emph{Biometrics}, 31, 423-447.
 #' @seealso \code{\link{varcomp}}, \code{\link{residplot}}, \code{\link{advice}}
 #' @author
-#' Dongwen Luo, Siva Ganesh and John Koolaard
+#' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
 #' library(predictmeans)
 #' Oats$nitro <- factor(Oats$nitro)

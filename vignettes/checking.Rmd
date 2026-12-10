@@ -13,14 +13,15 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE, warning 
 ```
 
 Predicted means, their standard errors and the tests are only as good as the model behind
-them. Before reading them, two functions help check the model:
+them. Check the model before reading them, with two functions:
 
 - `pm_check()`: a table of checks (outliers, influence, normality, equal variances,
-  overdispersion, interactions, straight lines, estimability) with a plain note on each;
+  overdispersion, interactions, straight lines, estimability), each with a plain note;
 - `residplot()`: four diagnostic plots, drawn with ggplot2.
 
-Both work for every model class that `predictmeans()` handles: `lm`, `aov` (also with
-`Error()`), `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB` and `gam`.
+Both work for `lm`, `aov` (also with `Error()`), `glm`, `gls`, `lme`, `lmer`, `glmer`,
+`glmmTMB` and `gam` fits. For Bayesian fits `pm_check()` checks the sampler (Rhat,
+effective sample sizes, divergent transitions) and `residplot()` draws trace plots.
 
 ## A split plot: the basic checks
 
@@ -34,7 +35,7 @@ fm <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Oats)
 pm_check(fm)
 ```
 
-Rows marked `!` are worth a look. Here none are. The notes say what each row means for the
+Rows marked `!` are worth a look; here none are. The notes say what each row means for the
 analysis:
 
 - the normality test of the block effects gives p = 0.03, but six values say little about
@@ -80,8 +81,9 @@ normal model.
 ## Incomplete blocks: an alpha lattice
 
 24 oat genotypes in 3 replicates, each of 6 incomplete blocks of 4 plots
-(`data(john_alpha)`, from the agridat package; John and Williams 1995, *Cyclic and Computer Generated Designs*, Chapman & Hall). A block holds only 4 of the 24 genotypes,
-so the blocks are random and the genotype means borrow information between blocks:
+(`data(john_alpha)`, from the agridat package; John and Williams 1995, *Cyclic and Computer
+Generated Designs*, Chapman & Hall). A block holds only 4 of the 24 genotypes, so the blocks
+are random and the genotype means borrow information between blocks:
 
 ```{r}
 data(john_alpha)
@@ -99,9 +101,9 @@ finds no evidence against equal variances.
 residplot(fa)
 ```
 
-Block R2:B1 has the lowest predicted block effect, labelled in panel 3. Since the genotypes
-are compared within blocks, the standard errors of differences depend on whether two
-genotypes met in a block; they range from 0.262 to 0.277 (mean 0.271, as SAS PROC MIXED
+Block R2:B1 has the lowest predicted block effect, labelled in panel 3. Because genotypes
+are compared within blocks, the standard error of a difference depends on whether the two
+genotypes met in a block: it ranges from 0.262 to 0.277 (mean 0.271, as SAS PROC MIXED
 with `DDFM=KR`):
 
 ```{r}
@@ -134,8 +136,8 @@ nb <- MASS::glm.nb(breaks ~ wool * tension, data = warpbreaks)
 pm_check(nb)
 ```
 
-No outliers remain. The interaction is still there, so compare the wools within each
-tension:
+No outliers remain and the dispersion is 1.08. The interaction is still there (p = 0.017),
+so compare the wools within each tension:
 
 ```{r}
 pm_nb <- predictmeans(nb, "wool:tension", atvar = "tension", adj = "none")
@@ -145,7 +147,8 @@ pm_nb$pairs[!is.na(pm_nb$pairs$by), c("level1", "level2", "ratio", "ratio.conf.l
 
 For a Poisson, binomial or negative binomial model, the tests are z tests: the
 dispersion is known, so the residual df do not apply (`settings$df_method` is
-`"asymptotic (z)"`).
+`"asymptotic (z)"`). Wool A had 1.58 times as many breaks as wool B at low tension
+(95% limits 1.16 to 2.15); at medium and high tension the data do not show a difference.
 
 ## Interactive plots
 
@@ -171,8 +174,14 @@ The checks inform; they do not decide.
   how large a departure is; the SD ratios in `pm_check()` say it in numbers.
 - **Influence.** Cook's distances are given for `lm`, `aov` and `glm`. For mixed models,
   `CookD()` finds the observations or groups that change the estimates most.
+- **Spatial trends.** In field trials, neighbouring plots can be more alike than the model
+  allows; `residvariogram()` checks this (article
+  [Spatial analysis of a field trial](https://dongwenluo.github.io/predictmeans/articles/spatial.html)).
 
 When a check fails, the usual remedies are a transformation (`trans` in `predictmeans()`
-then back-transforms the means), a variance structure (`gls` or `lme` with `weights`), a
-different distribution (negative binomial, `glmmTMB`), or a robust or permutation analysis
-(`vignette("resampling", package = "predictmeans")`).
+then back-transforms the means; `vignette("response-scale", package = "predictmeans")`), a
+variance structure (`gls` or `lme` with `weights`), a different distribution (negative
+binomial, `glmmTMB`), or a robust or permutation analysis (`vcov = "HC3"` in
+`vignette("contrasts", package = "predictmeans")`;
+`vignette("resampling", package = "predictmeans")`). The results of `predictmeans()` also
+carry advice from the fit and the data: read it with `advice()`.

@@ -36,7 +36,7 @@
 #' Models with the same fixed effects (tests of random effects) are compared by the REML likelihood ratio; models
 #' with different fixed effects are first refitted by ML, so the permuted statistic is the ML likelihood ratio
 #' that \code{anova()} prints in column \code{Chisq} (before 2.0 it was the ML likelihood at the REML estimates).
-#' Check: the identity permutation gives \code{Perm-p} = 1 (\file{tests/testthat/test-permlmer.R}).
+#' Check: the identity permutation gives \code{Perm-p} = 1 (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-permlmer.R}{\code{tests/testthat/test-permlmer.R}}).
 #'
 #' For GLMMs (\code{glmer} or \code{glmmTMB}; since predictmeans 2.0), \code{method = "working"} does the same on the
 #' working (link) scale: \code{model0} is linearised at its fit (working response \eqn{z = \eta + (y - \mu) d\eta/d\mu},
@@ -60,7 +60,7 @@
 #'     \emph{Randomized Quantile Residuals}. Journal of Computational and Graphical Statistics, 5(3), 236-244.
 #' @seealso \code{\link{permmodels}}, \code{\link{varcomp}} (\code{test = TRUE}), \code{\link{permindex}}
 #' @author
-#' Dongwen Luo, Siva Ganesh and John Koolaard
+#' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
 #' library(predictmeans)
 #' ## Test random effects (99 permutations to keep the example quick;

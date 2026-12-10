@@ -27,7 +27,7 @@ Repeated height measurements of 216 adolescents, about every 6 months between th
 of the development of hypertension at the Indiana University School of Medicine, Indianapolis (Pratt et al.
 1989); the same data as \code{HRW::growthIndiana}. The data of M. P. Wand's examples of subject-specific
 curves (Harezlak, Ruppert and Wand 2018, section 9.2), which \code{\link{semireg}} reproduces
-(\code{tests/testthat/test-semireg-golden.R}).
+(\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-semireg-golden.R}{\code{tests/testthat/test-semireg-golden.R}}).
 }
 \examples{
 data(growthIndiana)

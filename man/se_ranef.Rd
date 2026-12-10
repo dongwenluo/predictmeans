@@ -96,5 +96,5 @@ Henderson, C. R. (1975). Best linear unbiased estimation and prediction under a 
 \code{\link{varcomp}}, \code{\link{residplot}}, \code{\link{advice}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

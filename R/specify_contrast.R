@@ -17,7 +17,7 @@
 #' A matrix with one row per contrast (named as given) and one column per level. Columns of levels that are not
 #' mentioned are zero. Means that cannot be estimated (e.g. missing cells) cannot be used.
 #' @author
-#' Dongwen Luo, Siva Ganesh and John Koolaard
+#' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @seealso
 #' \code{\link{contrastmeans}}, \code{\link{contrast_family}}, \code{\link{pm_joint}}
 #' @examples

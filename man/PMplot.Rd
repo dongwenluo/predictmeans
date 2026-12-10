@@ -62,5 +62,5 @@ the tiles coloured by the size of the p-value.
 \code{\link{predictmeans}}, \code{\link{autoplot.predictmeans}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

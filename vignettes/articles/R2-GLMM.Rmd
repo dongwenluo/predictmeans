@@ -28,7 +28,7 @@ library(tidyverse)
 ## The function `R2_model()`
 
 `R2_model()` gives an adjusted coefficient of determination (R²) for linear and generalized linear mixed models,
-by the method of Piepho (2023). In predictmeans 1.x this was `R2_glmm()`; `R2_model()` gives the same values and
+by the method of Piepho (2023). It replaces `R2_glmm()` of predictmeans 1.x (removed in 2.0), with the same values, and
 also works for models without random effects (`lm`, `glm`, `gls`) and for `lme`, `glmmTMB`, `gam` and `semireg`
 fits.
 

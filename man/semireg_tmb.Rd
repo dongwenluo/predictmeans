@@ -188,5 +188,5 @@ Wand, M.P. and Ormerod, J.T. (2008). On semiparametric regression with O'Sulliva
 \code{\link{semireg}}, \code{\link{anova.semireg}}, \code{\link{semipred}}, \code{\link{varcomp}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

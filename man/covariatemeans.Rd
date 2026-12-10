@@ -2,7 +2,7 @@
 % Please edit documentation in R/covariatemeans.R
 \name{covariatemeans}
 \alias{covariatemeans}
-\title{Predicted Means of a Linear Model with Covariate Variable(s)}
+\title{Predicted Means along a Covariate (Curves)}
 \usage{
 covariatemeans(model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL,
   conf_level=0.95, trans=NULL, cov_reduce=mean, exclude=NULL,
@@ -15,14 +15,14 @@ covariatemeans(model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL
   plot=getOption("predictmeans.plot", FALSE), plot_args=list(), ...)
 }
 \arguments{
-\item{model}{A fitted model, as for \code{\link{predictmeans}} (\code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam}). A
+\item{model}{A fitted model, as for \code{\link{predictmeans}}. A
 \code{\link{semireg}} fit is passed to \code{\link{semipred}} (the curves with their smooths, its result and
 class); the arguments \code{semipred()} does not have (\code{as_is}, \code{data}, \code{cov_reduce},
 \code{exclude}, \code{weights}, \code{df_method}, \code{vcov_adjust}, \code{vcov}, and \code{plot_args}
 names of \code{covariatemeans()} only, such as \code{mtitle}) stop there unless at their defaults.}
 
-\item{modelterm}{Name (in "quotes") of the factor term whose lines are predicted, e.g. "A" or "A:B",
-given exactly as it appears in the printed model.}
+\item{modelterm}{Name (in "quotes") of the factor term whose lines are predicted, e.g. "A" or "A:B" (the
+order of the factors does not matter); \code{NULL} for one line.}
 
 \item{covariate}{Name (in "quotes") of a covariate of \code{model}, or two names for surfaces (then \code{at}
 is a matrix with a column per covariate, or \code{NULL} for a grid; not with \code{contr} or \code{as_is}).}
@@ -206,7 +206,7 @@ means and their ratios.
 
 \section{Bayesian fits}{
 
-For \code{brmsfit} and \code{stanreg} fits (see \code{\link{pm_draws}}) each point of a curve, and with
+For \code{brmsfit}, \code{stanreg} and \code{MCMCglmm} fits (see \code{\link{pm_draws}}) each point of a curve, and with
 \code{contr} each difference, is summarised from the posterior draws: posterior median, posterior SD and
 equal-tailed pointwise interval (with \code{band = "simultaneous"} the Besag et al. (1995) band over the covariate
 values), and the probability of direction of the differences; the back-transformation is applied to each draw.
@@ -233,5 +233,5 @@ apply; the draws are in \code{attr(, "draws")}.
 \code{\link{autoplot.pm_curves}}, \code{\link{tidy.pm_curves}}, \code{\link{advice}}, \code{\link{pm_slopes}}, \code{\link{predictmeans}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

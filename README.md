@@ -1,11 +1,12 @@
 # predictmeans <img src="man/figures/logo.png" align="right" height="139" alt="predictmeans logo" />
 
 Predicted (least-squares) means, standard errors, LSDs, pairwise comparisons and
-contrasts for linear, generalized linear and mixed models — `aov`, `lm`, `glm`, `gls`,
-`lme`, `lmer`, `glmer`, `glmmTMB`, `gam`, semiparametric `semireg`, ordinal and categorical
-models, `mmrm` and `betareg`, and other classes through emmeans — with Kenward–Roger,
-Satterthwaite or containment degrees of freedom, permutation and bootstrap tests, R² for
-mixed models and diagnostics. On CRAN since 2014.
+contrasts for linear, generalized linear and mixed models: `aov`, `lm`, `glm`, `gls`,
+`lme`, `lmer`, `glmer`, `glmmTMB`, `gam`, semiparametric `semireg`, ordinal, categorical
+and survival models, `mmrm`, `betareg`, Bayesian `brms`, `rstanarm` and `MCMCglmm` fits,
+and other classes through emmeans. Kenward–Roger, Satterthwaite or containment degrees of
+freedom; permutation and bootstrap tests; R² and variance components for mixed models;
+model checks; tables and figures for a paper. On CRAN since 2014.
 
 ## Why predictmeans
 
@@ -15,17 +16,16 @@ mixed models and diagnostics. On CRAN since 2014.
   cells with equal weight, with a warning.
 - **Checked against outside references** in the tests: real SAS PROC MIXED and Genstat
   runs, pbkrtest, `nlme::lme` and emmeans.
-- **Robust**: works across model classes; stops with a clear message rather than
-  return a silently wrong answer.
+- **Robust**: stops with a clear message rather than return a silently wrong answer.
 - **Advice from the data**: one line on what to do when this fit needs it (empty cells,
-  singular fit, small df, ...); `advice(x)` reads it, `options(predictmeans.advice = FALSE)`
-  turns it off.
+  singular fit, small df, complete separation, ...); `advice(x)` returns it,
+  `options(predictmeans.advice = FALSE)` turns it off.
 - **Reproducible**: resampling results are identical for any `ncore`.
 - **Compared with emmeans and marginaleffects**: the same means and SEs where they should
-  agree; predictmeans adds checked mixed-model df, LSDs and letters, rules for unbalanced
-  data, permutation tests and smooth curves in mixed models, for designed experiments.
-  emmeans and marginaleffects cover many more model classes, non-linear quantities and
-  Bayesian fits. See "predictmeans, emmeans and marginaleffects" in `vignette("predictmeans")`.
+  agree. predictmeans adds checked mixed-model df, LSDs and letters, rules for unbalanced
+  data, permutation tests, smooth curves in mixed models and report tables, for designed
+  experiments. emmeans and marginaleffects cover many more model classes and non-linear
+  quantities. See "predictmeans, emmeans and marginaleffects" in `vignette("predictmeans")`.
 
 ## Workflow
 
@@ -50,44 +50,48 @@ fm <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Oats)
 pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
 pm$means     # one row per mean: estimate, std.error, df, conf.low, conf.high, group, n, ...
 pm$pairs     # one row per comparison: estimate, std.error, df, statistic, p.value, p.adj, ...
+advice(pm)   # cautions for this fit and these data, if any
 ggplot2::autoplot(pm)
+pm_publish(pm)   # a table for a paper: letters, SE, notes; also LaTeX, Markdown, Word
 ```
 
-Every `predictmeans()` result has two stable data frames, `means` and `pairs`, with
-fixed column names, and a list `settings` (how they were computed); `as.data.frame()`, `tidy()`, `coef()` and `vcov()`
-work on it.
+Every `predictmeans()` result has two data frames with fixed column names, `means` and
+`pairs`, and a list `settings` (how they were computed); `as.data.frame()`, `tidy()`,
+`coef()` and `vcov()` work on it.
 
 ## Main functions
 
 | Task | Function |
 |---|---|
-| Means and pairwise comparisons | `predictmeans()`, `covariatemeans()` |
+| Means and pairwise comparisons | `predictmeans()`, `covariatemeans()`, `survmeans()` |
 | Contrasts | `specify_contrast()`, `contrast_family()`, `contrastmeans()` |
 | Joint tests (slices) and slopes | `pm_joint()`, `pm_slopes()` |
 | Resampling tests | `permmodels()`, `permlmer()`, `bootmodels()` |
 | Semiparametric models | `semireg()`, `semireg_tmb()`, `semipred()` |
-| R², variance components, diagnostics | `R2_model()`, `varcomp()`, `pm_check()`, `residplot()`, `CookD()` |
+| Variance components, R², heritability | `varcomp()`, `R2_model()`, `heritability()` |
+| Model checks and advice | `pm_check()`, `residplot()`, `residvariogram()`, `CookD()`, `advice()` |
+| Tables and figures for a paper | `pm_publish()`, `pm_inline()`, `pm_figure()`, `pm_save()` |
 | Reference grid / K matrix | `Kmatrix()` |
 
 ## Documentation
 
-The [package website](https://dongwenluo.github.io/predictmeans/) has the help pages
-and vignettes: getting started; contrasts, joint tests and slopes; link and response
-scale; permutation and bootstrap tests; smooth curves in mixed models; missing cells and
-non-estimable means; R² for mixed models; and migrating from version 1.x.
-
-For AI assistants and scripted use, a compact description of the result tables, the
-defaults and common recipes is installed with the package:
-`system.file("llms-context.md", package = "predictmeans")`
-([on GitHub](https://github.com/dongwenluo/predictmeans/blob/main/inst/llms-context.md)).
+The [package website](https://dongwenluo.github.io/predictmeans/) has the help pages, the
+vignettes (getting started; checking the model; contrasts, joint tests and slopes; link
+and response scale; permutation and bootstrap tests; smooth curves in mixed models;
+missing cells and non-estimable means; R² for mixed models; matching SAS PROC MIXED;
+migrating from version 1.x) and articles with worked examples (ordinal and categorical
+responses, survival, spatial field trials, tree improvement, Bayesian fits, other model
+classes).
 
 An agent skill (the open Agent Skills format: Claude Code, Claude apps and other agents) is installed with the
-package too. Copy its folder into the agent's skills folder, for example for Claude Code:
+package. It tells the agent how to use predictmeans, which reference file to read for the task (result tables,
+scales, contrasts, curves, resampling, tables for a paper, Bayesian fits) and to pass on every caution of
+`advice()`. Copy its folder into the agent's skills folder, for example for Claude Code:
 
 ```r
 dir.create("~/.claude/skills", recursive = TRUE, showWarnings = FALSE)
 file.copy(system.file("skills", "predictmeans", package = "predictmeans"), "~/.claude/skills", recursive = TRUE)
 ```
 
-It tells the agent how to use predictmeans, to read `llms-context.md` first and to pass on every caution of
-`advice()`.
+Other assistants can read the same files directly; `system.file("llms-context.md", package = "predictmeans")`
+lists them.

@@ -29,7 +29,7 @@
 #' @return Invisibly, the Cook's distances (named by observation or group).
 #' @seealso \code{\link{residplot}}, \code{\link{pm_check}}
 #' @author
-#' Dongwen Luo, Siva Ganesh and John Koolaard
+#' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
 #' library(predictmeans)
 #' Oats$nitro <- factor(Oats$nitro)
