@@ -5052,3 +5052,6 @@ namespaces, 2.5 -> 1.6 s.
 13-14. semireg route: explicit "conditional" accepted, settings weights/cov_reduce (weights other than equal were
    already refused before the route check). Docs: `?predictmeans` (data, trans, average, group), `?covariatemeans`
    (data), `?permmodels` (NA p, all-fail stop), `inst/llms-context.md`.
+- 2026-12-10: `dev/benchmarks-ci.R` used the removed 2.0 arguments `prtnum` and `prt`: 6 of the 11 timed calls
+  failed in both builds, so CI timed no predictmeans() or permmodels() call. Fixed; a309b50 vs HEAD: all 11 time,
+  predictmeans() about 13% (0.01 s) slower from the refit-data check, nothing over the 1.5x limit.

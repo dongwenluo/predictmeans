@@ -42,16 +42,16 @@ if (identical(args[1], "--time")) {
   ds <- data.frame(x = runif(200), f = gl(4, 50), g = gl(20, 10))
   ds$r <- rbinom(200, 10, plogis(sin(3 * ds$x) + as.numeric(ds$f)/4 + rnorm(20, sd = 0.4)[ds$g]))
   ds$y <- sin(3 * ds$x) + as.numeric(ds$f)/4 + rnorm(20, sd = 0.4)[ds$g] + rnorm(200, sd = 0.3)
-  q <- function(...) predictmeans(..., plot = FALSE, prtnum = FALSE)
+  q <- function(...) predictmeans(...)          # (2.0 names: no plot/prtnum, which stop as defunct)
   res <- c(
     predictmeans_lmer_1200 = tm(q(m, "A:B", adj = "tukey")),
     predictmeans_empty_cell = tm(q(me, "A:B", atvar = "A", adj = "holm")),
     predictmeans_satterthwaite = tm(q(m, "A:B", df_method = "Satterthwaite")),
     contrastmeans_lmer = tm(contrastmeans(mo, "nitro", ctrmatrix = cm)),
     predictmeans_aov_missing = tm(q(ma, "W:S", adj = "none")),
-    permmodels_lm_III = tm(permmodels(ml, nperm = 499, type = "III", seed = 1, method = "raw", prt = FALSE), 1),
-    permmodels_lmer_refit = tm(permmodels(mo, nperm = 19, seed = 1, prt = FALSE), 1),
-    residplot_lmer = tm(residplot(m, plot = FALSE)),
+    permmodels_lm_III = tm(permmodels(ml, nperm = 499, type = "III", seed = 1, method = "raw"), 1),
+    permmodels_lmer_refit = tm(permmodels(mo, nperm = 19, seed = 1), 1),
+    residplot_lmer = tm(residplot(m)),
     varcomp_lmer = tm(varcomp(m)),
     semireg_gaussian = tm(semireg(y ~ f + s(x, by = f) + (1 | g), data = ds)),
     semireg_binomial = tm(semireg(cbind(r, 10 - r) ~ f + s(x, by = f) + (1 | g), data = ds, family = binomial)))
