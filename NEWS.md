@@ -15,8 +15,9 @@
   - the `Bk_` columns of `mean_table` follow `bias_adjust` and `average = "response"` (they showed the median);
   - a factor named `group` is no longer overwritten by the letters (they are left out, with a message);
   - ordinal (`clmm`) permutation tests stop when every refit fails, instead of p = 1;
-  - `semireg()` fits: `mean_type = "conditional"` given explicitly is accepted, `weights` other than `"equal"` stop,
-    and `settings` has `weights` and `cov_reduce`; the survival article shows the new advice wording.
+  - `semireg()` fits: `mean_type = "conditional"` given explicitly is accepted and `settings` has `weights` and
+    `cov_reduce`; the survival article shows the new advice wording; the help pages (`?predictmeans` arguments
+    `data`, `trans`, `average`, the `group` column; `?permmodels`) and the AI context file describe these rules.
 
 * glmmTMB moved from Imports to Suggests: installing predictmeans brings 32 packages fewer (32 instead of 64, no
   TMB compilation on Linux), and `library(predictmeans)` loads 45 namespaces instead of 60 (1.6 s instead of 2.5 s).

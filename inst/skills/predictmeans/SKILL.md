@@ -76,4 +76,8 @@ Do not rely on memory of predictmeans 1.x: argument names and defaults changed i
 - GLMMs: back-transformed means are those of a typical cluster; ratios and odds ratios (`ratio`, `odds.ratio`
   in `pm$pairs`) do not depend on this.
 - Permutations: `ncore = 1` by default; set `seed` for reproducible p-values; the smallest p-value is
-  1/(nperm + 1).
+  1/(nperm + 1). A p-value of NA means no resample gave a statistic; report it as missing, not as 1.
+- "The data of the fit have changed since it was made": the data frame was changed after fitting. Refit, or give
+  the fit's data in `data`.
+- Response-scale limits of NA (a message says why): the interval lies outside the values the response can take
+  or crosses the pole of `1/y`. Report the model-scale limits instead.

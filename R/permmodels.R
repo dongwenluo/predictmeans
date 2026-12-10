@@ -90,7 +90,8 @@
 #' \code{\link{predictmeans}} or \code{\link{contrastmeans}} (argument \code{permlist}) for Freedman-Lane p-values of
 #' pairwise comparisons and contrasts. With \code{method = "raw"}, component \code{dist} keeps the permuted statistics of
 #' each test. \code{autoplot()} draws them (\code{\link{autoplot_perm}}). If refits fail, the number left out is in
-#' attribute \code{"failures"}.
+#' attribute \code{"failures"}; a p-value is NA when no resample gave a statistic, and the call stops when every refit
+#' fails (never p = 1 from failures alone).
 #' @details
 #' With \code{method = "auto"} (the default since predictmeans 2.0) the method is chosen by model class from a
 #' simulation study (\code{dev/permutation-plan.md} in the package sources): at present Freedman-Lane for every

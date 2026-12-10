@@ -103,7 +103,8 @@ With \code{method = "freedman-lane"}, \code{permlist} is \code{NULL} and the res
 \code{\link{predictmeans}} or \code{\link{contrastmeans}} (argument \code{permlist}) for Freedman-Lane p-values of
 pairwise comparisons and contrasts. With \code{method = "raw"}, component \code{dist} keeps the permuted statistics of
 each test. \code{autoplot()} draws them (\code{\link{autoplot_perm}}). If refits fail, the number left out is in
-attribute \code{"failures"}.
+attribute \code{"failures"}; a p-value is NA when no resample gave a statistic, and the call stops when every refit
+fails (never p = 1 from failures alone).
 }
 \description{
 Permutation t tests of the coefficients of the fixed effects and permutation F (or chi-square) tests of the

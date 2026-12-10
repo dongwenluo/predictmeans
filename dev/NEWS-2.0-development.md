@@ -5049,4 +5049,6 @@ namespaces, 2.5 -> 1.6 s.
 10. `pm_outside()`: no response SE outside the domain in curves and semireg as in tidy; limits wholly outside: NA.
 11. `pm_perm_clmm` stops via `pm_perm_all_failed()` when all refits fail.
 12. survival article re-run with the new advice wording (prose: marginal).
-13-14. semireg route: explicit "conditional" accepted, `weights` refused, settings weights/cov_reduce.
+13-14. semireg route: explicit "conditional" accepted, settings weights/cov_reduce (weights other than equal were
+   already refused before the route check). Docs: `?predictmeans` (data, trans, average, group), `?covariatemeans`
+   (data), `?permmodels` (NA p, all-fail stop), `inst/llms-context.md`.

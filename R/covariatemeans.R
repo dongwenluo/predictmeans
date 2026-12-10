@@ -28,6 +28,8 @@
 #' @param at The values of \code{covariate} at which the lines are predicted (\code{covariateV} before 2.0); by
 #'   default 50 values over the observed range. See \code{\link{Kmatrix}}.
 #' @param data The data used to fit the model; needed in some cases, e.g. when a variable is transformed in the model formula.
+#'   Without it the data are read again from the model's call or environment and checked against the fit, as in
+#'   \code{\link{predictmeans}}.
 #' @param conf_level The confidence level of the limits, the default is 0.95 (\code{level = 0.05} before 2.0). The limits
 #'   are for each line on its own: whether the bands of two groups overlap is not a test of their difference
 #'   (the lines are estimated from the same model and are correlated; see \code{letter_ci} in
