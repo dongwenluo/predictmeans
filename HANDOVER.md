@@ -41,9 +41,9 @@ followed by hand (see "How a block is finished").
 
 ### Branch rules: every change reaches `main`, `local-dev` and the cloud branch
 
-Work on one of the two dev branches, never both at the same time. The **active branch** now: `local-dev` (local)
-(change this line when you switch; set 2026-12-10, the maintainer moves development back to the local machine after
-the PR of the outside-review work; before: the cloud branch from 2026-12-07).
+Work on one of the two dev branches, never both at the same time. The **active branch** now: `claude/wizardly-gauss-gpqwr4` (the cloud branch)
+(change this line when you switch; set 2026-12-11, after 2.0.2 was submitted to CRAN the maintainer hands development to the cloud;
+before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the handover.
 
 | You work on | Do this |
 |---|---|
@@ -69,13 +69,18 @@ the PR of the outside-review work; before: the cloud branch from 2026-12-07).
 - Next after CRAN accepts 2.0.2: watch the CRAN reply (a human reviewer may ask about the URL NOTE: it is already fixed on `main`); then the paper (plan Part C) and the Piepho note as below.
 - Last done: predictmeans 2.0.1 released on CRAN (2026-12-03; tag `v2.0.1` on `a8147de`): splines blocks 1-10, plot style, Bayesian block F, docs (PRs #66-#74). Development version 2.0.1.9000 started. The articles `bayesian` and `survival` are now precomputed (website build installs no Stan packages).
 - Last done (2026-12-07, PRs #76 and #77 and the SAS runs): see "State at the move to the cloud" below.
-- Next (handover from the cloud, 2026-12-10): active here again once the PR of the outside-review work is merged.
-  Start: `git fetch`, `git switch local-dev`, `git merge --ff-only origin/main` (the cloud session pushes this
-  fast-forward after the merge; then it is already up to date), reinstall (`devtools::install()`), read the cloud's
-  "Last done" below. Changes that touch this machine: R >= 4.4 (R 4.6.2 here is fine); glmmTMB is now in Suggests
-  (still in `C:/R/win-library`; renv.lock keeps it, as Suggests are included). Open next steps: "Open: next steps"
-  below (paper outline, Piepho note), the GitHub homepage (About gear -> website), and a Rule 1 review of the
-  review fixes (`3db9db4` onwards) with the next block.
+- Next (handover to the cloud, 2026-12-11): the cloud branch is active. First message to a cloud session: work on
+  `claude/wizardly-gauss-gpqwr4` (or the random `claude/...` branch it starts on, then `git merge origin/claude/wizardly-gauss-gpqwr4`
+  into it), read AGENTS.md, CLAUDE.md and this file. Start: `git fetch`, `git merge origin/main`. State: version 2.0.2.9000;
+  **2.0.2 is submitted to CRAN** (tag `v2.0.2` on `1e67383`); the cloud branch holds two commits `main` lacks (`2e023c8`:
+  version bump, `dev/build-cran.R` builds from `origin/<branch>`, HANDOVER, and the handover commit itself): they go to `main` with the first PR. While CRAN
+  has not answered: only small fixes; if CRAN asks for changes, fix on the cloud branch, PR, then `Rscript dev/build-cran.R main
+  check` (the maintainer submits; `cran-comments.md` is kept in `c:/Work 2022/predictmeans-cran`, not in the repo). Known open
+  item: the submitted tarball has one R CMD check NOTE, the moved Cave (2021) URL, already fixed on `main` (`82a0661`).
+  Open next steps: "Open: next steps" below (paper outline, Piepho note), the real AI evaluation of the skill
+  (`dev/ai-eval/`: needs the `claude` or `codex` CLI, which the cloud container may have; the Windows machine has neither),
+  the GitHub homepage (About gear -> website, maintainer only), and a Rule 1 review of anything after `c79bb2b` before the next PR.
+  Do not run `Rscript dev/build-cran.R` with its default output folder in the cloud: set `options(pm.out = )`.
 
 ### Cloud (branch `claude/wizardly-gauss-gpqwr4`)
 
@@ -319,7 +324,7 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
+**Last reviewed commit (Rule no. 1):** `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
 F01-F11, R >= 4.4, glmmTMB to Suggests; F02 TOST, F03 legitimate uses, F01, F05, F09 algebra and the glmmTMB refit
 paths checked fine; 14 findings, all fixed in `3db9db4`; snapshot of the 52 calls unchanged by the fixes;
 `check_pkgdown()` clean; R CMD check 0 errors, 0 warnings, 0 notes (tests included). The fixes themselves are reviewed with the next block). Before it:
