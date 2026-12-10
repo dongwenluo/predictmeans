@@ -190,7 +190,9 @@
 * The DESCRIPTION title and text, the README and `vignette("predictmeans")` now name all model classes covered
   (ordinal, survival, Bayesian `brms`, `rstanarm` and `MCMCglmm`) and the tables and figures for a paper. The
   vignette checks the model and reads `advice()` before the means, says what `adj` asks for, and lists the
-  articles.
+  articles. `vignette("checking")` and `vignette("contrasts")` read more plainly, interpret the results they show
+  (the negative binomial wool ratios, the equivalence test, the advice on unadjusted contrasts) and link to the
+  related vignettes.
 
 * Advice says one fact per sentence (`singular_fit`, `variance_at_zero`, `nonestimable_means`,
   `pointwise_regions`, `bias_adjust`, `extrapolation`); `predictmeans()` and `contrastmeans()` no longer print a

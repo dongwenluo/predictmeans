@@ -5106,3 +5106,14 @@ namespaces, 2.5 -> 1.6 s.
   `advice(pm)` after `summary(pm)`; what `adj` asks for; `settings` described as a list (it was "three data frames");
   report tables added to "where predictmeans is the better choice"; MCMCglmm in the Bayesian bullet; "Where to go
   next" adds `sas` and the articles. Rendered without errors (to the scratch folder).
+- 2026-12-11 (block B, step 3: vignettes `checking` and `contrasts`). Both knitted to the scratch folder; every
+  number quoted in the text checked against the output (Block p = 0.031; alpha lattice p = 0.013, SD ratio 18.79,
+  p = 0.837, SED 0.262-0.277, mean 0.271, lowest block R2:B1; warpbreaks 6 outliers, dispersion 3.76; nb 1.08,
+  interaction p = 0.017; contrasts tables). checking: Bayesian fits named (pm_check: Rhat/ESS/divergences;
+  residplot: traces); nb section says what the ratios show (A/B 1.58 [1.16, 2.15] at low tension); "What the
+  checks do not do" adds `residvariogram()` (spatial article) and points to `advice()`, `vcov = "HC3"` and the
+  response-scale vignette. contrasts: opening lists the sections in order; the advice printed under the trend
+  contrasts (6 unadjusted) is explained; equivalence: "below `level`" -> "below the significance level", and the
+  result read (no pair equivalent at 15; p.equiv is not a test of difference); the robust example names its contrast
+  rows (printed as `contrast 1`, `contrast 2` before) and says rows name the output; further reading adds
+  response-scale and resampling.
