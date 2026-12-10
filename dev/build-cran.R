@@ -1,10 +1,10 @@
-## Build the CRAN tarball of predictmeans from a git commit, without the saved brms test fits.
+## Build the CRAN tarball of predictmeans from a git commit, without the saved brms test fits and the Genstat grid fixture.
 ##
 ## The repository carries files CRAN does not need. Most are left out by .Rbuildignore (dev/, docs/, .github/,
 ## the articles, *.Rmd.orig, AGENTS.md, CLAUDE.md, HANDOVER.md). The saved brms fits
 ## (tests/testthat/_data/brms-*.rds, about 14 MB) are not: GitHub CI builds the package too, and with them in its
 ## tarball it runs the Bayesian tests. For CRAN they are dropped here; the tests that read them skip when a fit is
-## absent (read_fit() in tests/testthat/test-bayes.R). Without them the tarball is about 4 MB.
+## absent (read_fit() in tests/testthat/test-bayes.R). Without them (and the 0.7 MB Genstat grid fixture, whose tests skip) the tarball is about 4.3 MB.
 ##
 ## What it does, never touching the working tree:
 ##   1. takes the committed tree of 'ref' (default HEAD) with `git archive` (tracked files only, exactly as
@@ -60,6 +60,10 @@ utils::untar(tarfile, exdir = src)
 unlink(tarfile)
 fits <- list.files(file.path(src, "tests", "testthat", "_data"), "^brms-.*\\.rds$", full.names = TRUE)
 unlink(fits)
+# the 0.7 MB Genstat grid fixture is dropped too (pm_grid_fixture() in helper-genstat-grid.R skips without it)
+grid <- file.path(src, "tests", "testthat", "fixtures", "genstat-grid-v1.rds")
+unlink(grid)
+stopifnot(!file.exists(grid))
 stopifnot(!length(list.files(src, "^brms-.*\\.rds$", recursive = TRUE)))
 version <- read.dcf(file.path(src, "DESCRIPTION"), "Version")[1, 1]
 message("predictmeans ", version, " from ", branch, " at ", commit, " (", length(fits), " brms fits left out)")

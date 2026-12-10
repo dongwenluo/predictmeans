@@ -20,7 +20,7 @@ tables and figures for a paper. This vignette works through one split-plot exper
 the fitted model to the report table.
 
 ```{r, echo = FALSE, out.width = "100%", fig.alt = "From a fitted model to the report: diagnostics, tests, means and contrasts, variance components, then tables and plots"}
-knitr::include_graphics("../man/figures/workflow.png")
+knitr::include_graphics("../man/figures/workflow.webp")
 ```
 
 ## Why predictmeans

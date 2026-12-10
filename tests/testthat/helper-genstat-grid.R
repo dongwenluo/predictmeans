@@ -1,8 +1,11 @@
 # The fixture contains numbers, not fitted objects or executable callbacks.
 # Its reference values came from the reviewed R and actual Genstat runs.
 
+# The CRAN tarball leaves this 0.7 MB file out (dev/build-cran.R): the tests skip when it is absent.
 pm_grid_fixture <- function() {
-  readRDS(testthat::test_path("fixtures", "genstat-grid-v1.rds"))
+  p <- testthat::test_path("fixtures", "genstat-grid-v1.rds")
+  if (!file.exists(p)) testthat::skip("the Genstat grid fixture is not in this build")
+  readRDS(p)
 }
 
 pm_grid_key <- function(col, row) paste(col, row, sep = ":")
