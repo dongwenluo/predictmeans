@@ -5117,3 +5117,13 @@ namespaces, 2.5 -> 1.6 s.
   result read (no pair equivalent at 15; p.equiv is not a test of difference); the robust example names its contrast
   rows (printed as `contrast 1`, `contrast 2` before) and says rows name the output; further reading adds
   response-scale and resampling.
+- 2026-12-11 (block B, step 4: vignettes `response-scale` and `missing-cells`). Knitted; numbers in the text
+  checked (missing-cells: 125.8 - 79.4, 42.5, 5 df, and p = 0.03 vs 0.08 recomputed: averages 0.032, common cells
+  0.078; response-scale: up to 37 patients per group, R2 76% / 39%). response-scale: told users to use `transOff`
+  and pointed `?predictmeans` to `transOff`/`count`, both removed in 2.0 (they stop): now "offset inside `trans`"
+  and the help list `trans`, `bias_adjust`, `average`, `mean_type`; adds the clipping/NA rule of response-scale
+  limits and `settings$back_transform`; reads the egg ratio (1.66 [1.51, 1.84]) and the body-length ratio (0.977);
+  the R2 paragraph adds the link-scale advice; further reading adds smooth and the ordinal article.
+  missing-cells: dev-only paths left out of user text (`dev/sas/...`, `tests/...`, `dev/review-defaults.md`: not
+  in the installed package) and the internal date "decided 2026-11-16"; checklist adds `advice()` and how to report
+  `over` and NA means; a pointer to semipred() empty cells in `vignette("smooth")`.
