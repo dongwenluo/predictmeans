@@ -975,3 +975,10 @@ test_that("brms mixture(): overall mean = posterior_epred(); component means onl
                "not ordered")
   expect_error(contrastmeans(mx, "A", ctrmatrix = rbind(c(1, -1, 0))), "not available for brms mixture")
 })
+
+## Outside review F02 (2026-12-10): average = "response" is refused, not ignored, for the link-scale means of draws
+test_that("average = \"response\" stops for Bayesian means averaged on the link scale", {
+  skip_on_cran()
+  fit <- brms_fit()
+  expect_error(q(predictmeans(fit, "period", average = "response")), "not yet available for Bayesian fits")
+})

@@ -38,7 +38,9 @@ df of the REML mixed model, as an \code{lmer} fit, each such pair whatever the o
 FALSE}: unadjusted, Satterthwaite; \code{vcov()} of the result is the means' unadjusted covariance;
 \code{semipred()} differences of curves, which use the smooths, keep Satterthwaite);
 for generalized fits the inner-outer df of the design's strata (the GLMM default; normal-based without random
-terms besides the smooths).}
+terms besides the smooths). A number in \code{df_method} sets the df of all means and pairs, and
+\code{equivalence} adds TOST p-values; \code{vcov}, \code{permlist}, \code{exclude}, \code{data},
+\code{mean_type} and other \code{df_method} values stop with a message (they do not apply).}
 
 \item{modelterm}{Name (in "quotes") for indicating which factor term's predicted mean to be calculated:
 factors of the model joined by ":", e.g. "A" or "A:B". A combination of factors that is not a term of the
@@ -47,7 +49,9 @@ that the model implies (a note says so), which gives a table of predictions for 
 those without data. Covariates are set with \code{covariate}.}
 
 \item{data}{The data used to fit the model; needed in some cases, e.g. when a variable is transformed in the
-model formula.}
+model formula. Without it the data are read again from the model's call or the formula's environment and
+checked against the fit (every term, e.g. \code{log(x)}, \code{factor(b)}, \code{poly(x, 2)}): if they changed
+after the fit, the call stops; refit, or give the fit's data here.}
 
 \item{atvar}{Factor(s) of \code{modelterm} within whose levels the pairs are compared (one or two names, or
 \code{"A:B"}); each level is a family for \code{adj}, and the LSDs are those of the pairs within it.}
@@ -117,7 +121,11 @@ is given: then \code{trans} is used (with a message), and \code{trans = I} keeps
 back-transformed mean is depends on the model: for a GLM the mean; for a GLMM the response of a typical
 cluster (random effects at zero); for a transformed response the median of the original scale (the geometric
 mean for a log). \code{bias_adjust = TRUE} gives the mean in the last two cases;
-\code{settings$back_transform} and \code{summary()} say which it is.}
+\code{settings$back_transform} and \code{summary()} say which it is. Response-scale limits are the
+back-transformed model-scale limits, clipped to the values the response can take (\code{sqrt(y)}, a sqrt link:
+not below 0); they are NA when the interval lies wholly outside those values or contains the pole of \code{1/y},
+and \code{response.std.error} is NA for a mean outside them. Odd powers (\code{y^3}, \code{y^-1} = \code{1/y})
+allow negative \code{y}.}
 
 \item{\dots}{Not used: arguments removed in 2.0 (e.g. \code{level}, \code{Df}, \code{plot}, \code{plot_args},
 \code{plottitle} as an argument of its own) stop with their 2.0 spelling (see \code{vignette("migrating")});
@@ -270,7 +278,8 @@ that is not in the fixed part (not in the reference grid), or to choose the comp
 average on the link scale, then back-transform) or \code{"response"} (back-transform each cell of the reference
 grid, then average with the same weights, as emmeans' \code{regrid()}: the mean of the response, e.g. a mean
 count). Both change only the \code{response} columns of \code{means}; the printed tables and the \code{pairs}
-stay on the link scale.}
+stay on the link scale. With \code{"response"}, cells that cannot be estimated (combinations that do not occur
+when factors are confounded in the data) are left out of the average, with a warning, as on the link scale.}
 
 \item{mean_type}{\code{"conditional"} and \code{"overall"}: for \code{glmmTMB} fits with zero inflation
   (\code{ziformula}); for other models the two are the same and the argument is ignored. \code{"conditional"} (default): the means of the count part,
@@ -355,7 +364,8 @@ when no \code{adj} is given; \code{FALSE} hides the p-value matrices and letters
  back-transformed also \code{response}, \code{response.std.error} (delta method, as \pkg{emmeans} with
  \code{type = "response"}), \code{response.conf.low} and \code{response.conf.high}; \code{group}
  (letters, when pairwise comparisons are made: lowercase a, b, c; \code{options(predictmeans.letters = "upper")}
- gives A, B, C as before 2.0.1), \code{n} (number of observations) and \code{estimable}. Values are
+ gives A, B, C as before 2.0.1; when a factor of \code{modelterm} is itself named \code{group}, it is kept and the
+ letters are left out, with a message), \code{n} (number of observations) and \code{estimable}. Values are
  not rounded. Also returned by \code{tidy()} and \code{as.data.frame()}.}
  \item{pairs}{A data frame with one row per pairwise comparison (\code{NULL} with one mean, or with more than
  100 means when no comparison was asked for; see \code{adj}): \code{level1}, \code{level2}, \code{by} (the

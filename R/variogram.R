@@ -383,7 +383,7 @@ pm_vario_sims <- function(model, e, trial, ok, nsim, seed, ncore) {
     r <- pm_vario_used(suppressWarnings(suppressMessages(pm_resid_data(bp$refit(y))))$resid, model)
     if (length(r) == n) r else NULL
   }, ncore = ncore, packages = unique(c("predictmeans", bp$packages)))
-  res <- pm_perm_drop(res)$res
+  res <- pm_perm_drop(res, all_failed = "keep")$res
   if (!length(res)) return(NULL)
   do.call(rbind, res)
 }

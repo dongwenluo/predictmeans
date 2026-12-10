@@ -10,6 +10,7 @@ user_pen_data <- function() {
 }
 
 test_that("a B-spline basis with a difference penalty equals gam's P-spline: curves, SEs, slopes, both engines", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   q <- function(e) suppressWarnings(suppressMessages(e))
   d <- user_pen_data()

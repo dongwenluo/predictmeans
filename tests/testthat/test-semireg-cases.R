@@ -69,6 +69,7 @@ test_that("s(x, f1*f2): a variance per deviation term; anova() tests which devia
 })
 
 test_that("counts with a negative binomial and zero inflation (glmmTMB engine): rate ratio between curves", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(5)
   d <- expand.grid(x = seq(0, 3, length = 30), trt = factor(c("ctl", "trt")), site = factor(1:8))
@@ -88,6 +89,7 @@ test_that("counts with a negative binomial and zero inflation (glmmTMB engine): 
 })
 
 test_that("semireg_tmb(): REML by default for gaussian fits (as documented), Satterthwaite df as the lme4 engine", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- split_plot()
   f <- y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A)
@@ -114,6 +116,7 @@ test_that("semireg_tmb(): REML by default for gaussian fits (as documented), Sat
 })
 
 test_that("semireg_tmb() with AR(1) residuals: means at a time with Satterthwaite df", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(9)
   d <- expand.grid(t = 1:8, id = factor(1:12))
@@ -140,4 +143,48 @@ test_that("predictmeans() of a semireg fit uses cov_reduce (median, \"average\")
   ref_avg <- sapply(levels(d$g), function(l) mean(at_l(l, d)))
   expect_equal(q(predictmeans(fit, "g", cov_reduce = median))$means$estimate, unname(ref_med), tolerance = 1e-8)
   expect_equal(q(predictmeans(fit, "g", cov_reduce = "average"))$means$estimate, unname(ref_avg), tolerance = 1e-8)
+})
+
+## Outside review F02 (2026-12-10): every option is used or refused on the semireg route, never ignored
+test_that("semireg route: numeric df and equivalence are used; options it cannot use stop or warn", {
+  skip_on_cran()
+  d <- split_plot()
+  fit <- q(semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block), data = d))
+  pm <- q(predictmeans(fit, "A", covariate = c(t = 5), adj = "none", df_method = 5, equivalence = 0.5))
+  expect_equal(pm$means$df, rep(5, 3))
+  expect_equal(pm$pairs$df, rep(5, 3))
+  expect_equal(pm$pairs$p.value, 2 * pt(-abs(pm$pairs$estimate / pm$pairs$std.error), 5))
+  # TOST: the larger of the two one-sided p-values against -0.5 and 0.5
+  tl <- (pm$pairs$estimate + 0.5) / pm$pairs$std.error
+  th <- (pm$pairs$estimate - 0.5) / pm$pairs$std.error
+  expect_equal(pm$pairs$p.equiv, pmax(pt(tl, 5, lower.tail = FALSE), pt(th, 5)))
+  expect_match(pm$settings$df_method, "^user \\(5\\)")
+  pmc <- function(...) predictmeans(fit, "A", covariate = c(t = 5), adj = "none", ...)
+  expect_error(pmc(vcov = vcov(fit$semer)), "'vcov' is not available for semireg")
+  expect_error(pmc(df_method = "Satterthwaite"), "'df_method' is not available for semireg")
+  expect_error(pmc(exclude = "s(t)"), "'exclude' is not available")
+  expect_error(pmc(data = d), "'data' is not available")
+  expect_error(pmc(permlist = list(1)), "'permlist' is not available")
+  expect_error(pmc(mean_type = "overall"), "'mean_type' is not available")
+  # (Rule 1 review 2026-12-10: the default given explicitly is accepted; weights other than equal stop; settings
+  # carry weights and cov_reduce as on every route)
+  expect_equal(q(pmc(mean_type = "conditional"))$means$estimate, q(pmc())$means$estimate)
+  expect_error(pmc(weights = "proportional"), "weights = \"proportional\" is not yet available for semireg")
+  expect_equal(pm$settings[c("weights", "cov_reduce")], list(weights = "equal", cov_reduce = "mean"))
+  expect_warning(q2 <- suppressMessages(pmc(meandecr = TRUE)), "'meandecr' is ignored")
+})
+
+## Outside review F09 (2026-12-10): the SEs of the pairs without the pairs x pairs covariance equal those from it
+test_that("semireg pairs: SEs from the means' covariance; adj = \"mvt\" still uses their correlation", {
+  skip_on_cran()
+  d <- split_plot()
+  fit <- q(semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block), data = d))
+  pm <- q(predictmeans(fit, "A", covariate = c(t = 5), adj = "none", vcov_adjust = FALSE))
+  V <- vcov(pm)
+  C <- predictmeans:::pm_pair_matrix(3)
+  expect_equal(pm$pairs$std.error, sqrt(diag(C %*% V %*% t(C))), tolerance = 1e-12, ignore_attr = TRUE)
+  skip_if_not_installed("mvtnorm")
+  pmv <- q(predictmeans(fit, "A", covariate = c(t = 5), adj = "mvt", vcov_adjust = FALSE))
+  expect_equal(pmv$pairs$std.error, pm$pairs$std.error)
+  expect_true(all(pmv$pairs$p.adj >= pm$pairs$p.value))
 })

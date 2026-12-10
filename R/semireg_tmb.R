@@ -50,7 +50,7 @@
 #' @usage
 #' semireg_tmb(formula, data, family = gaussian(), ziformula = ~0,
 #'         dispformula = ~1, weights = NULL, offset = NULL, contrasts = NULL, na.action,
-#'         se = TRUE, verbose = FALSE, doFit = TRUE, control = glmmTMBControl(),
+#'         se = TRUE, verbose = FALSE, doFit = TRUE, control = glmmTMB::glmmTMBControl(),
 #'         REML = TRUE, start = NULL, map = NULL, sparseX = NULL, ...)
 #' @param formula A two-sided linear formula object describing both the fixed-effects and random-effects part of the model, with the response on the left of a ~ operator and the terms, separated by + operators, on the right. Random-effects terms are distinguished by vertical bars ("|") separating expressions for design matrices from grouping factors.
 #' @param data data frame (tibbles are OK) containing model variables. Not required, but strongly recommended; if \code{data} is not specified, downstream methods such as prediction with new data (\code{predict(fitted_model, newdata = ...)}) will fail. If it is necessary to call \code{glmmTMB} with model variables taken from the environment rather than from a data frame, specifying \code{data=NULL} will suppress the warning message.
@@ -110,7 +110,7 @@
 #' @seealso \code{\link{semireg}}, \code{\link{anova.semireg}}, \code{\link{semipred}}, \code{\link{varcomp}}
 #' @author
 #' Dongwen Luo, Siva Ganesh and John Koolaard
-#' @examples
+#' @examplesIf requireNamespace("glmmTMB", quietly = TRUE)
 #' library(predictmeans)
 #' ## Counts with extra zeros: curves of two treatments, a random site effect, a negative
 #' ## binomial with zero inflation; the rate ratio of the curves along x and where it differs
@@ -153,11 +153,12 @@ NULL
 
 #' @export
 semireg_tmb <- function(formula, data, family = gaussian(), ziformula = ~0, dispformula = ~1, weights = NULL, offset = NULL, contrasts = NULL, na.action, se = TRUE,
-                        verbose = FALSE, doFit = TRUE, control = glmmTMBControl(), REML = TRUE,
+                        verbose = FALSE, doFit = TRUE, control = glmmTMB::glmmTMBControl(), REML = TRUE,
                         start = NULL, map = NULL, sparseX = NULL, ...)
 {
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("semireg_tmb", match.call(), strict = TRUE, formals_of = formals(sys.function()))
+  pm_need("glmmTMB", "semireg_tmb()")      # (in Suggests since 2026-12-10)
   mc <- match.call()
   mc[[1]] <- pm_semireg_tmb
   eval(mc, parent.frame())
@@ -167,9 +168,10 @@ semireg_tmb <- function(formula, data, family = gaussian(), ziformula = ~0, disp
 ## smooth blocks of the fit already built ('smoothZ') and predict_info = FALSE.
 pm_semireg_tmb <- function(formula, data, family = gaussian(), smoothZ = list(), ziformula = ~0, dispformula = ~1,
                            weights = NULL, offset = NULL, contrasts = NULL, na.action, se = TRUE,
-                           verbose = FALSE, doFit = TRUE, control = glmmTMBControl(), REML = TRUE,
+                           verbose = FALSE, doFit = TRUE, control = glmmTMB::glmmTMBControl(), REML = TRUE,
                            start = NULL, map = NULL, sparseX = NULL, predict_info=TRUE)
 {
+  pm_need("glmmTMB", "semireg_tmb() fits")
   mc <- match.call()
   mc[[1]] <- as.name("semireg_tmb")
   env <- parent.frame()

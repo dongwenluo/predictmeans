@@ -70,15 +70,21 @@ pm_tidy_parts <- function(e) {
     y <- if (identical(trans, stats::make.link("log")$linkinv) || identical(trans, exp)) exp(x) else as.numeric(trans(x))
     pm_limit_fix(x, y)                      # (a separated mean at -Inf/+Inf: exactly 0 or 1, R/fit-health.R)
   }
-  resp <- if (is.function(trans)) back(est) else est
-  if (!isTRUE(all.equal(resp, est))) {
-    lo <- back(means$conf.low)
-    hi <- back(means$conf.high)
+  # back-transformed when there is a transformation, known from what it is, not from its values (a sqrt mean of 1
+  # is its own square; 2026-12-10, outside review F04)
+  back_on <- is.function(trans) && !identical(trans, I)
+  pole <- if (back_on) attr(trans, "pole")
+  dom <- if (back_on) attr(trans, "domain")
+  if (back_on) {
+    resp <- back(pm_clamp(est, dom))            # (a sqrt-scale mean below 0: 0 on the response scale, no SE)
     means$response <- resp
-    # delta method: SE on the response scale = |d back / d eta| x SE
+    # delta method: SE on the response scale = |d back / d eta| x SE; none outside the transformation's domain
+    # (a sqrt-scale mean below 0: the derivative is not defined there)
     means$response.std.error <- abs(pm_back_deriv(trans, est, model, isTRUE(g("link_scale"))))*se
-    means$response.conf.low <- pmin(lo, hi)
-    means$response.conf.high <- pmax(lo, hi)
+    means$response.std.error[pm_outside(est, dom)] <- NA_real_
+    ci <- pm_back_ci(back, means$conf.low, means$conf.high, resp, pole, dom)
+    means$response.conf.low <- ci$low
+    means$response.conf.high <- ci$high
   }
   # bias adjustment and averaging on the response scale (R/response-scale.R)
   avg <- if (is.null(g("average"))) "link" else g("average")
@@ -111,6 +117,13 @@ pm_tidy_parts <- function(e) {
         ra <- pm_response_average(g("ctr.matrix")$refgrid, rows_, mp_$coef, mp_$vcov,
                                   function(x, ...) pm_limit_fix(x, hb(x, ...), back), db, bs = bs, health = health)
         ra$se[pm_separated_rows(K, health)] <- NA
+        if (any(attr(ra, "partial"))) {
+          warning("average = \"response\": some cells of the means' grid cannot be estimated (factor combinations ",
+                  "that do not occur: factors confounded in the data). Those means average the back-transformed ",
+                  "cells that can (", paste(utils::head(rownames(K)[attr(ra, "partial")], 5), collapse = ", "),
+                  "). To average over all combinations, give the nesting in the formula (G/T) or leave out the ",
+                  "aliased factor.", call. = FALSE)
+        }
         means$response <- ra$mu
         means$response.std.error <- ra$se
         means$response.conf.low <- ra$mu - crit*ra$se
@@ -118,10 +131,10 @@ pm_tidy_parts <- function(e) {
       } else {
         means$response <- pm_limit_fix(est, hb(est, v_), back)
         means$response.std.error <- abs(db(est, v_))*se
-        lo <- hb(means$conf.low, v_)
-        hi <- hb(means$conf.high, v_)
-        means$response.conf.low <- pmin(lo, hi)
-        means$response.conf.high <- pmax(lo, hi)
+        means$response.std.error[pm_outside(est, dom)] <- NA_real_
+        ci <- pm_back_ci(function(x) hb(x, v_), means$conf.low, means$conf.high, means$response, pole, dom)
+        means$response.conf.low <- ci$low
+        means$response.conf.high <- ci$high
       }
     }
   }
@@ -131,12 +144,15 @@ pm_tidy_parts <- function(e) {
   mtab <- g("meanTable")
   if (is.list(mtab) && !is.data.frame(mtab)) mtab <- mtab$Table
   if (is.data.frame(mtab) && !is.null(mtab$LetterGrp)) {
-    means$group <- as.character(mtab$LetterGrp)[match(key_m, key(mtab))]
+    means <- pm_set_letters(means, as.character(mtab$LetterGrp)[match(key_m, key(mtab))])
   }
   ndf <- g("ndf")
   if (is.data.frame(ndf)) means$n <- ndf$Freq[match(key_m, key(ndf))]
   est_flag <- attr(KK, "estimable")
   means$estimable <- if (is.null(est_flag)) TRUE else unname(est_flag[rownames(K)])
+  # a mean that is not estimable has none on the response scale either (2026-12-10, outside review F01)
+  rc <- intersect(c("response", "response.std.error", "response.conf.low", "response.conf.high"), names(means))
+  if (length(rc) && any(!means$estimable)) means[!means$estimable, rc] <- NA_real_
 
   ## Covariance of the means (model scale), for coef() and vcov()
   vcovm <- g("vcovm")
@@ -236,7 +252,9 @@ pm_tidy_parts <- function(e) {
     bias_adjust = ba_sigma,
     singular = pm_singular(model),
     average = avg,
+    weights = if (is.null(g("weights"))) "equal" else g("weights"),     # how cells are weighted in each mean
     weights_by = g("ctr.matrix")$weights_by,     # what "proportional" etc. count: rows or frequency weights
+    cov_reduce = pm_cov_reduce_label(g("cov_reduce")),   # covariates not given in 'covariate' (no effect without any)
     nperm = if (perm) pm_perm_n(permlist) else NA_integer_,
     covariates = if (length(cov_cols)) unique(label[cov_cols]) else NULL,
     component = if (is.null(pm_zi_component(model)) && !pm_is_ziplss(model)) NA_character_ else g("mean_type"),
@@ -288,6 +306,18 @@ pm_back_deriv <- function(trans, eta, model, link_scale) {
   if (identical(trans, exp) || identical(trans, stats::make.link("log")$linkinv)) return(exp(eta))
   d <- pm_fd_fun(function(x) as.numeric(trans(x)))
   vapply(eta, function(e) if (is.na(e)) NA_real_ else d(e), numeric(1))
+}
+
+## The letter groups as column 'group' of the means, except when a factor of the means is itself named 'group' (it
+## would be overwritten by the letters): then they are left out with a message. Every front end with letters.
+pm_set_letters <- function(means, grp) {
+  if ("group" %in% names(means)) {
+    message("The letter groups are not added to the means: a factor is named 'group'. Rename the factor to see ",
+            "them; the pairwise tests are in the pairs table.")
+    return(means)
+  }
+  means$group <- grp
+  means
 }
 
 ## "log" when differences of the means are log ratios (log link or
@@ -450,4 +480,13 @@ glance.predictmeans <- function(x, ...) {
              sed.min = sed[1], sed.mean = if (is.null(p)) NA_real_ else mean(p$std.error[is.finite(p$std.error)]),
              sed.max = sed[2], lsd.mean = lsd, nperm = num(s$nperm), model.class = chr(s$model_class),
              stringsAsFactors = FALSE)
+}
+
+## What 'cov_reduce' did, for the settings (outside review F10, 2026-12-10): "mean", "median", "average"
+## (the observed profiles) or "function" (another function the user gave)
+pm_cov_reduce_label <- function(cr) {
+  if (is.null(cr) || identical(cr, mean)) return("mean")
+  if (identical(cr, "average")) return("average")
+  if (identical(cr, stats::median)) return("median")
+  "function"
 }

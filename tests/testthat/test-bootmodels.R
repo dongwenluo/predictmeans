@@ -122,6 +122,11 @@ test_that("clmm: parametric bootstrap and whole-cluster permutation of a between
   px <- suppressMessages(permmodels(mx, nperm = 19, seed = 3))
   expect_match(px$notes$anova, "trt: relabelled among the levels of clus; 70 allocations, 19 random ones")
   expect_identical(suppressMessages(permmodels(mx, nperm = 19, seed = 3))$ANOVA, px$ANOVA)
+  # every refit failing stops: never p = 1 from failures alone (Rule 1 review 2026-12-10)
+  local({
+    local_mocked_bindings(pm_refit = function(...) stop("no fit"), .package = "predictmeans")
+    expect_error(suppressMessages(permmodels(mx, nperm = 19, seed = 3)), "All 19 refits")
+  })
   # a farm-level treatment under (1 | farm/plot): farms are the units
   set.seed(4)
   fd <- expand.grid(sub = 1:3, plot = factor(1:2), farm = factor(1:6))

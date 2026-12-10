@@ -35,7 +35,8 @@ mixed models and diagnostics. On CRAN since 2014.
 
 ```r
 install.packages("predictmeans")                       # CRAN
-# remotes::install_github("dongwenluo/predictmeans")    # development version
+# remotes::install_github("dongwenluo/predictmeans",     # development version, with its vignettes
+#                         build_vignettes = TRUE, dependencies = TRUE)
 ```
 
 ## Example
@@ -52,8 +53,8 @@ pm$pairs     # one row per comparison: estimate, std.error, df, statistic, p.val
 ggplot2::autoplot(pm)
 ```
 
-Every `predictmeans()` result has three stable data frames, `means`, `pairs` and
-`settings`, with fixed column names; `as.data.frame()`, `tidy()`, `coef()` and `vcov()`
+Every `predictmeans()` result has two stable data frames, `means` and `pairs`, with
+fixed column names, and a list `settings` (how they were computed); `as.data.frame()`, `tidy()`, `coef()` and `vcov()`
 work on it.
 
 ## Main functions

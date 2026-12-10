@@ -335,6 +335,7 @@ test_that("generalized fits: SE on the link scale next to SE_mu, the limits h(et
 })
 
 test_that("CovMat of a Gamma semireg() fit is relative to sigma^2 (no double scaling)", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(2291)
   d <- data.frame(x = runif(200), g = gl(20, 10))
@@ -373,6 +374,7 @@ test_that("ZOSull() gives a matrix for one value, and O'Sullivan predictions out
 })
 
 test_that("the unconditional correction is computed once per fit (fit$cache) and gives the same curves", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(2291)
   d <- data.frame(x = runif(200), g = gl(20, 10))
@@ -502,6 +504,7 @@ test_that("settings and advice say what fell back: correction, Satterthwaite df 
 })
 
 test_that("predict.semireg(): semipred()'s estimates and SEs, gam() for a gaussian fit, lpmatrix, offsets", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(2)
   d <- data.frame(x = runif(150), f = gl(3, 50, labels = c("a", "b", "c")), g = gl(15, 10), o = rnorm(150, sd = 0.2))
@@ -568,6 +571,7 @@ test_that("predict() per row, averaged over semipred()'s grid, gives semipred()'
 })
 
 test_that("predict.semireg(): the link decides the response scale; NA rows; sparse lpmatrix (block 3 review)", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(3)
   d <- data.frame(x = runif(200), z = rnorm(200), g = gl(20, 10))

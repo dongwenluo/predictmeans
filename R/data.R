@@ -441,7 +441,7 @@ NULL
 #' @references
 #' Stock, J. H. and Watson, M. W. (2007). \emph{Introduction to Econometrics}, 2nd edition. Addison-Wesley,
 #' chapters 4-7.
-#' @examples
+#' @examplesIf requireNamespace("glmmTMB", quietly = TRUE)
 #' data(Caschool)
 #' Caschool$log.avginc <- log(Caschool$avginc)
 #' \donttest{

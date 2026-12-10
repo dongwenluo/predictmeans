@@ -52,6 +52,7 @@ test_that("glmer: dropping the only random term refits a glm; nested terms (1 | 
 })
 
 test_that("glmmTMB: unstructured terms, ar1() correlation; residual ar1 (dispformula = ~0) variances not tested", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- sleep()
   obj <- function(m) m$fit$objective
@@ -72,6 +73,7 @@ test_that("glmmTMB: unstructured terms, ar1() correlation; residual ar1 (dispfor
 })
 
 test_that("semireg: smooth blocks as anova(), other random terms by refit; semireg_tmb with ar1()", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- sleep()
   s1 <- q(semireg(Reaction ~ s(Days, bs = "os", k = 4) + (Days | Subject), data = d))
@@ -90,6 +92,7 @@ test_that("semireg: smooth blocks as anova(), other random terms by refit; semir
 })
 
 test_that("likelihood ratio statistics equal SAS PROC MIXED / GLIMMIX and Genstat REML (real runs, 2026-11-17)", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   # dev/sas/sas-results-2026-11-17-vctest.txt (pm-reference-vctest.sas),
   # dev/genstat/genstat-results-2026-11-17-run4.txt (pm-reference-4.gen):
@@ -162,6 +165,7 @@ test_that("p-values: mixtures equal SAS GLIMMIX COVTEST; the exact restricted LR
 })
 
 test_that("varcomp(test = TRUE): LRT and p.value by row, hypotheses printed, one warning with guidance", {
+  skip_if_not_installed("glmmTMB")
   data(Orthodont, package = "nlme", envir = environment())
   O <- as.data.frame(Orthodont)
   m <- q(lme4::lmer(distance ~ age + (age | Subject), O))

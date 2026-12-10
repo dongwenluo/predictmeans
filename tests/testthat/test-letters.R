@@ -33,3 +33,13 @@ test_that("letter_ci: a mean without a CI gets no letter instead of an error", {
   expect_equal(trimws(lets[3]), "")
   expect_equal(trimws(lets[-3]), trimws(unname(pm_ci_mcp(c(0, 1, 8), c(2, 3, 10)))))
 })
+
+test_that("a factor named 'group' is kept; the letters are left out with a message (Rule 1 review 2026-12-10)", {
+  set.seed(2)
+  d <- data.frame(group = factor(rep(c("a", "b", "c"), each = 5)), y = rnorm(15, rep(c(0, 0.2, 3), each = 5)))
+  expect_message(p <- predictmeans(lm(y ~ group, d), "group", adj = "tukey"), "a factor is named 'group'")
+  expect_equal(as.character(p$means$group), c("a", "b", "c"))
+  out <- capture.output(summary(p))
+  expect_false(any(grepl("sharing a letter", out)))
+  expect_error(suppressMessages(autoplot(p, type = "bar", letters = TRUE)), "no letters")
+})

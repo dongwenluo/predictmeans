@@ -41,6 +41,7 @@ pm_unsupported_smooths <- list(
           "the same formula in lm(), glm() or survival::coxph(): rcs() keeps its knots there"))
 
 pm_unsupported_stop <- function(model) {
+  pm_class_ns(model)                              # (a glmmTMB fit: glmmTMB loaded, R/refgrid.R)
   hit <- intersect(class(model), names(pm_unsupported_smooths))
   if (!length(hit)) return(invisible())
   u <- pm_unsupported_smooths[[hit[1]]]

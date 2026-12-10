@@ -56,6 +56,7 @@ test_that("character predictors, factor() terms and offsets match emmeans", {
 })
 
 test_that("mixed models with transformed covariates match emmeans", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   skip_if_not_installed("emmeans")
   d <- sim_data()

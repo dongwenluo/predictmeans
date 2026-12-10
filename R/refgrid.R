@@ -194,6 +194,7 @@ pm_recover_data <- function(info) {
     if (all(setdiff(needed, constants) %in% names(d))) {
       dat <- d
       from_getData <- src == "getData"
+      dat_src <- src
       break
     }
   }
@@ -218,7 +219,52 @@ pm_recover_data <- function(info) {
 
   dat <- dat[, intersect(wanted, names(dat)), drop = FALSE]
   dat <- dat[complete.cases(dat), , drop = FALSE]
+  # data read again from the call or the formula's environment must be those of the fit (2026-12-10, outside
+  # review F03: a data frame changed after the fit gave other means without a word)
+  if (dat_src %in% c("call", "env", "getData") && !is_nlme) pm_check_refit_data(dat, frame, needed, info$envir)
   list(data = droplevels(dat), needed = needed, constants = constants)
+}
+
+## Stop when data re-read for a fit differ from its model frame. Each column of the frame is computed again from the
+## data: a raw variable as it is, a term such as log(x), factor(blk), poly(x, 2) or ns(x, 4) from its saved
+## 'predvars' (the same knots and coefficients), and compared with the frame (factors as labels, numbers to 1e-10).
+## A column that cannot be computed from the data ((weights), variables found elsewhere) is left alone.
+pm_check_refit_data <- function(dat, frame, vars, envir = globalenv()) {
+  if (is.null(frame)) return(invisible(TRUE))
+  tt <- attr(frame, "terms")
+  lookup <- list()
+  if (!is.null(tt) && !is.null(attr(tt, "predvars"))) {
+    v_ <- as.list(attr(tt, "variables"))[-1]
+    p_ <- as.list(attr(tt, "predvars"))[-1]
+    if (length(v_) == length(p_)) lookup <- stats::setNames(p_, vapply(v_, function(e) paste(deparse(e, 500L), collapse = ""), ""))
+  }
+  expr_of <- function(nm) {
+    if (!is.null(lookup[[nm]])) return(lookup[[nm]])
+    tryCatch(str2lang(nm), error = function(e) NULL)
+  }
+  same <- function(a, b) {
+    if (is.factor(a) || is.factor(b) || is.character(a) || is.character(b)) {
+      return(identical(as.character(a), as.character(b)))
+    }
+    if (!is.numeric(a) && !is.logical(a)) return(TRUE)
+    if (!identical(NROW(a), NROW(b)) || !identical(NCOL(a), NCOL(b))) return(FALSE)
+    isTRUE(all.equal(as.numeric(a), as.numeric(b), check.attributes = FALSE, tolerance = 1e-10))
+  }
+  bad <- character(0)
+  for (nm in names(frame)) {
+    e <- expr_of(nm)
+    if (is.null(e) || !length(all.vars(e)) || !all(all.vars(e) %in% names(dat))) next
+    if (nrow(dat) != nrow(frame)) { bad <- c(bad, nm); next }
+    val <- tryCatch(suppressWarnings(eval(e, dat, envir)), error = function(err) NULL)
+    if (is.null(val) || is.function(val)) next
+    if (!same(val, frame[[nm]])) bad <- c(bad, nm)
+  }
+  if (length(bad)) {
+    stop("The data of the fit have changed since it was made (", paste(sQuote(bad), collapse = ", "),
+         if (nrow(dat) != nrow(frame)) paste0(": ", nrow(dat), " rows now, ", nrow(frame), " in the fit"),
+         "). Refit the model, or give the data used in the fit via 'data'.", call. = FALSE)
+  }
+  invisible(TRUE)
 }
 
 ## The dimensions of a reference grid: one per variable (its values), except
@@ -382,6 +428,19 @@ pm_need <- function(pkg, what) {
     stop(sprintf("Package '%s' is needed for %s. Please install it.", pkg, what), call. = FALSE)
   }
   invisible(TRUE)
+}
+
+## glmmTMB is in Suggests (2026-12-10): a glmmTMB fit needs its namespace loaded, also when the fit was read with
+## readRDS() in a session that has not loaded it (its vcov(), model.frame() and predict() methods)
+pm_need_tmb <- function() pm_need("glmmTMB", "glmmTMB fits")
+## A fit's own package loaded when the fit was read into a session without it (readRDS() of a glmmTMB fit): its
+## methods of stats and lme4 generics (vcov, fitted, family, getME, ...) are registered only then. Called by the
+## entry checks of every front end, pm_unsupported_stop() and pm_bayes_refuse() (Rule 1 review 2026-12-10).
+pm_class_ns <- function(model) if (inherits(model, "glmmTMB")) pm_need_tmb()
+## A glmmTMB fit's call made safe to evaluate where glmmTMB is not attached: glmmTMB(...) -> glmmTMB::glmmTMB(...)
+pm_tmb_call <- function(cl) {
+  if (identical(cl[[1]], as.name("glmmTMB"))) cl[[1]] <- quote(glmmTMB::glmmTMB)
+  cl
 }
 
 ## Which points lie inside a polygon (two-column matrices or data frames).

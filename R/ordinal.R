@@ -431,6 +431,16 @@ pm_ord_attach <- function(res, model, K, what, conf_level, pop = FALSE, refgrid 
     Xg[used, ] <- as.matrix(refgrid$basis(refgrid$grid[used, , drop = FALSE]))[, colnames(K), drop = FALSE]
   }
   tab <- pm_ord_class(model, K[rows, , drop = FALSE], what, conf_level, pop, W, Xg)
+  # none for a mean that is not estimable, or that averages over a cell that is not (the probability of an
+  # unidentified cell is not identified; 2026-12-10, outside review F01)
+  bad <- if (is.null(means$estimable)) rep(FALSE, nrow(means)) else !means$estimable
+  if (!is.null(W)) {
+    okc <- rep(TRUE, ncol(W))
+    if (length(used)) okc[used] <- pm_grid_estimable(refgrid, refgrid$basis(refgrid$grid[used, , drop = FALSE]))
+    bad <- bad | as.vector((W != 0) %*% !okc) > 0
+  }
+  nc <- intersect(c("estimate", "std.error", "conf.low", "conf.high"), names(tab))
+  tab[bad[tab$row], nc] <- NA_real_
   out <- cbind(means[tab$row, vars, drop = FALSE], tab[setdiff(names(tab), "row")])
   rownames(out) <- NULL
   attr(out, "what") <- what

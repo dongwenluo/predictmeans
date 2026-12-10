@@ -1,6 +1,7 @@
 test_that("results match predictmeans 1.1.1 for everything 1.1.1 supported", {
   skip_on_cran()
   skip_if_not_installed("HRW")
+  skip_if_not_installed("glmmTMB")      # (reference_cases() fits glmmTMB models)
   ref <- readRDS(test_path("_data", "reference-v1.1.1.rds"))
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off(), add = TRUE)

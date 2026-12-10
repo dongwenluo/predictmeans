@@ -234,7 +234,7 @@ predictmeans' means, SEs and pairs equal emmeans' (checked in the tests).
   [Bayesian fits](https://dongwenluo.github.io/predictmeans/articles/bayesian.html)) for the families listed
   there; for other families use emmeans or marginaleffects.
 - *Contrast syntax*: emmeans' nested contrasts, contrast families and `regrid` are richer.
-- *Fewer dependencies*: marginaleffects is light; predictmeans imports lme4, nlme, glmmTMB, mgcv and ggplot2.
+- *Fewer dependencies*: marginaleffects is light; predictmeans imports lme4, nlme, mgcv and ggplot2 (glmmTMB is suggested: needed only for glmmTMB fits and `semireg_tmb()`).
 
 Two differences are by design. With nested treatments or missing combinations predictmeans averages with equal
 weights over the combinations that exist, where emmeans weights by the nesting or gives NA

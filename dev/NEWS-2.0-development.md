@@ -4965,3 +4965,96 @@ Results checked against SAS PROC MIXED, Genstat and emmeans are in the tests.
   give, and a point inside gives both; computing differences from NA rows would need an exception in the one
   estimability rule for a case the user fixes with `covariate = c(v =, w =)`. Full suite: one error,
   `test-reference-v1.R` (the new `dist` element and the `pm_permlmer` class), fixed in the test.
+* 2026-12-10 (outside review F04, `dev/review-external-2026-12-10.md`): back-transformed limits in one place,
+  `pm_back_ci()` (`R/back-transform.R`), used by `R/tidy.R` (both paths), `pm_back_transform()` (legacy table),
+  `R/curves.R`, `R/semireg-means.R`, `R/se_ranef.R`. `pm_parse_trans()` returns inverses with `attr(, "domain")`
+  (sqrt and powers [0, Inf), asin(sqrt) [0, pi/2], Box-Cox from lambda) and `attr(, "pole")` (1/y, negative
+  powers); `pm_cov_back()` keeps them on its h. Limits are clipped to the domain before h (exact image), NA through
+  a pole or when the estimate falls outside them (a user's non-monotone trans), with a message. The inverse itself
+  is not clipped (sqrt: x^2, integer 1/p: x^q), so the bias-adjusted mean is the model's E(eta + e)^2 =
+  eta^2 + sigma^2 (1.3333 in the review's example; clipping inside h gave 1.3292); the estimate is clipped
+  (response 0, SE NA below the domain). "Back-transformed?" is `is.function(trans) && !identical(trans, I)` in
+  `R/tidy.R` and `pm_final_mean_table(back = )`, no longer a comparison of values. Checks: the review's three
+  examples, a 1/y interval through 0, a covariatemeans line, `pm_back_ci()` units (`test-back-transform.R`);
+  related files 0 failures; snapshot of the 52 calls identical to a309b50. README: GitHub install with
+  `build_vignettes = TRUE, dependencies = TRUE` (the maintainer found no vignettes after `install_github()`).
+* 2026-12-10 (outside review F01): `pm_grid_estimable(rg, X)` (`R/Kmatrix.R`; `rg$null_space` now kept with the
+  reference grid) tells which grid cells are estimable. Used by `pm_response_average()` (cells not estimable: the
+  means with weight on them NA, SE NA), `pm_ord_attach()` (probabilities and mean class NA for a mean not estimable
+  or averaging over such a cell) and `pm_zi_overall()` (stops: the overall mean of an unidentified cell is not
+  identified). `R/tidy.R`: response columns NA where `estimable` is FALSE. Checks: the review's clm and Poisson
+  examples (`test-ordinal.R`, `test-response-scale.R`), `pm_grid_estimable()` unit test; related files 0 failures.
+* 2026-12-10 (outside review F05): `pm_perm_p()` NA where no simulated statistic is finite; `pm_perm_maxT()` NA when
+  no draw has every statistic; `pm_perm_drop(all_failed = "stop")` stops (`pm_perm_all_failed()`) when every refit
+  failed (variogram envelopes keep "keep"); the Freedman-Lane refit loop stops the same way; `perm-clmm.R` keeps the
+  positions of draws that failed outside its handler (vapply, not unlist). `pm_permmodels_result(failures = )` sets
+  `attr(, "failures")` and the advice `failed_resamples` (5% or more left out, `pm_advice_limits$failed_resamples`).
+  Error categories are not kept: the mapper's tryCatch gives NULL and several callers rely on it (heritability,
+  vc-test); the stop tells the user to refit once by hand. Tests: `test-perm-engine.R` (the old "no draws: p = 1"
+  assertion changed); resampling and advice files 0 failures.
+F02 (outside review 2026-12-10): one helper `pm_route_check(route, stop, warn)` (`R/predictmeans.R`) for options a
+special route cannot use. semireg route: numeric `df_method` overrides the df of means and pairs (label "user (df)"),
+`equivalence` gives `p.equiv` via `pm_tost()` (`R/semireg-means.R`); `vcov`, `permlist`, `exclude`, `data`,
+`mean_type`, non-numeric non-auto `df_method` stop; `meandecr`, `letter_ci` warn. Bayesian route: `vcov` and
+`df_method` already warned; `average = "response"` now stops unless the means are class probabilities or overall
+means (already response averages). Tests: test-semireg-cases.R, test-bayes.R.
+F03 (outside review 2026-12-10): `pm_check_refit_data()` (`R/refgrid.R`), called by `pm_recover_data()` when the
+data came from the call, the environment or `getData()` (not nlme fits, whose frame is not kept): the raw variables
+the model frame holds as they are (not matrix columns) must have its rows and values (factors as character, numbers
+to 1e-10), else stop. User `data =` is not checked. Two tests fitted on `d[-sample(nrow(d), 10), ]` re-drew the
+rows at each evaluation (test-autoplot.R, test-pairwise.R): now stored first. Tests: test-refit-data.R (lm, lmer).
+Block 2 of the outside review 2026-12-10. F06: `test-model-classes.R`, `test-glmmtmb.R` compared `a$means$mean`
+(NULL); now `estimate` with `expect_length()` (5 means each: one empty cell). F07: `dev/benchmarks-ci.R` fails on
+`new` NA with `base` not NA; `dev/build-cran.R` stops on rcmdcheck errors/warnings; `dev/revdep-check.R` exits 1 when
+a reverse dependency's status is worse (OK < NOTE < WARNING < ERROR). F08: `test-many-means.R:81` without `|>`;
+R-CMD-check workflow step "Suggested packages and skipped tests". The R floor (Depends R >= 3.6.0 while current
+Matrix, mgcv, MASS need R >= 4.4) is the maintainer's decision: asked.
+Block 3 of the outside review 2026-12-10. F10: `settings$weights`, `settings$cov_reduce` (`pm_cov_reduce_label()`,
+`R/tidy.R`), documented in `inst/llms-context.md`; README. Letters: `pm_letters_note()` and the print of
+`R/autoplot.R`, Bayesian print, llms context (snapshots tidy, publish-views updated: only that line). Survival:
+`pm_advice_survival()` and the `?advice` row. F11: `?anova.lmerMod` paragraph; fresh-session test in
+test-anova-lmer.R (lme4's table has no `Pr(>F)` before `loadNamespace("predictmeans")`, has it with `Df.res` after).
+Block 4 (F09) of the outside review 2026-12-10: `pm_srm_pairs()` (`R/semireg-means.R`) takes the pair SEs as
+`sqrt(rowSums((CM %*% V) * CM))` and builds `CM V CM'` only for `adj = "mvt"`; `pm_sr_kr()` (`R/semireg-engine.R`)
+returns the KR-adjusted SEs (`se`) instead of the pairs x pairs `V` (it was the larger part: 1.1 GB of 1.5 GB at 150
+means). The ordinary route already built the pair correlation only for "mvt" (`R/predictmeans-stages.R:766`).
+Test in test-semireg-cases.R (SEs = sqrt(diag(C V C')) of `vcov()`; "mvt" same SEs).
+R floor (outside review F08, maintainer 2026-12-10): `Depends: R (>= 4.4.0)`. The repository homepage (GitHub About) could not be set from the session (the proxy refuses settings writes): the maintainer sets it to https://dongwenluo.github.io/predictmeans/.
+glmmTMB Imports -> Suggests (maintainer 2026-12-10). `@import glmmTMB` removed (`fixef`, `ranef`, `VarCorr`, `getME`,
+`refit`, `isGLMM` are lme4's, identical). `pm_need_tmb()` (`R/refgrid.R`) in `pm_coef/pm_vcov/pm_linkinv.glmmTMB()`
+loads glmmTMB (and its S3 methods) for fits read with readRDS(); `pm_need()` in `semireg_tmb()`; `pm_tmb_call()`
+qualifies `glmmTMB(...)` in calls evaluated again (`R2_model()`, which failed without glmmTMB attached, and
+`vc-test.R`); `control = glmmTMB::glmmTMBControl()` defaults; `@examplesIf` for the semireg_tmb and Caschool
+examples; 88 `skip_if_not_installed("glmmTMB")` in 28 test files plus test-reference-v1.R. Checks: 52 snapshot calls
+identical (after fixing the snapshot script's argument translation, 2dae46d); fresh session with glmmTMB installed but
+not attached: predictmeans, contrastmeans, covariatemeans, varcomp, R2_model, residplot, se_ranef, permlmer,
+permmodels, pm_check, semipred/predictmeans/anova of a semireg_tmb fit all run, numbers identical; library without
+glmmTMB: predictmeans of lm runs, the glmmTMB paths stop with "Package 'glmmTMB' is needed". library(): 60 -> 45
+namespaces, 2.5 -> 1.6 s.
+## 2026-12-10: Rule 1 review of the outside-review work (a309b50..98474c2): 14 findings, all fixed
+
+1. glmmTMB fit read without glmmTMB loaded: `pm_class_ns()` (`R/refgrid.R`) loads it from the entry checks
+   `pm_unsupported_stop()` and `pm_bayes_refuse()`; checked in fresh processes (pm_check, residplot, varcomp, se_ranef,
+   permmodels, predictmeans) and by a mocked hook in `test-glmmtmb.R`.
+2. F03 for terms: `pm_check_refit_data()` recomputes every frame column from the data with the saved predvars and
+   compares (log(x), factor(b), poly, ns all stop now).
+3. semireg response limits from the model scale through `pm_back_ci()` with domain and pole.
+4. `pm_back_ci()` safe for infinite limits; odd integer powers have no domain (y^-1 = 1/y).
+5. GLM links: `pm_link_attr()` gives sqrt / 1/mu^2 / inverse links their domain and pole (`pm_link_trans()`).
+6. `pm_response_average()` rescales the weights over the estimable cells (`attr(, "partial")`), warning in tidy.
+7. `pm_set_letters()` (`R/tidy.R`): a factor named group is kept; readers treat a factor `group` as no letters.
+8. `pm_boxcox_inv()`: integer 1/lambda without pmax (= y^lambda).
+9. `pm_mean_table_bias()`: Bk_ columns from $means with bias_adjust / average = "response"; NA limits with
+   comparison intervals.
+10. `pm_outside()`: no response SE outside the domain in curves and semireg as in tidy; limits wholly outside: NA.
+11. `pm_perm_clmm` stops via `pm_perm_all_failed()` when all refits fail.
+12. survival article re-run with the new advice wording (prose: marginal).
+13-14. semireg route: explicit "conditional" accepted, settings weights/cov_reduce (weights other than equal were
+   already refused before the route check). Docs: `?predictmeans` (data, trans, average, group), `?covariatemeans`
+   (data), `?permmodels` (NA p, all-fail stop), `inst/llms-context.md`.
+- 2026-12-10: `dev/benchmarks-ci.R` used the removed 2.0 arguments `prtnum` and `prt`: 6 of the 11 timed calls
+  failed in both builds, so CI timed no predictmeans() or permmodels() call. Fixed; a309b50 vs HEAD: all 11 time,
+  predictmeans() about 13% (0.01 s) slower from the refit-data check, nothing over the 1.5x limit.
+- 2026-12-10 (PR CI): macOS read `"\\("` in the workflow's Suggests listing step as a bad escape (now `"[(]"`);
+  Windows failed the F11 test in `test-anova-lmer.R`: `system2(env = )` and `-e` quoting do not work there, so the
+  child R gave no output. The test now writes the code to a file and sets the variable in the parent.

@@ -154,8 +154,11 @@ pm_perm_clmm_one <- function(model, d, tt, aT, nperm, type, seed, ncore) {
   is_obs <- if (enumerate) apply(alloc, 2, function(a) identical(a, obs_a)) else rep(FALSE, ncol(alloc))
   todo <- which(!is_obs)
   sims <- rep(obs, ncol(alloc))                           # (the observed allocation is not refitted)
-  sims[todo] <- unlist(pm_perm_map(lapply(todo, function(j) alloc[, j]), stat, ncore, packages = "ordinal"))
+  # (an element that failed outside stat()'s own handler is NULL: NA, keeping the positions)
+  sims[todo] <- vapply(pm_perm_map(lapply(todo, function(j) alloc[, j]), stat, ncore, packages = "ordinal"),
+                       function(r) if (is.numeric(r) && length(r) == 1) r else NA_real_, numeric(1))
   nfail <- sum(is.na(sims))
+  if (length(todo) && nfail == length(todo)) pm_perm_all_failed(nfail)   # (never p = 1 from failures alone)
   sims[is.na(sims)] <- Inf                                # failed refits: as extreme (conservative)
   p <- pm_perm_p(obs, sims, exact = enumerate, rel_tol = 1e-4)
   floor_p <- if (enumerate) 1 / ncls else 1 / (ncol(alloc) + 1)

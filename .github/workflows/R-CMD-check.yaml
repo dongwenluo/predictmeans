@@ -61,3 +61,12 @@ jobs:
           upload-snapshots: true
           build_args: 'c("--no-manual")'
           args: 'c("--no-manual", "--as-cran")'
+
+      # which model packages were there and which tests skipped (outside review F08: a skipped family is visible)
+      - name: Suggested packages and skipped tests
+        if: always()
+        shell: bash
+        run: |
+          Rscript -e 's <- trimws(sub("[(].*", "", strsplit(read.dcf("DESCRIPTION", "Suggests"), ",")[[1]])); s <- s[nzchar(s)]; ok <- vapply(s, requireNamespace, logical(1), quietly = TRUE); cat("Suggests installed:", s[ok], "\nSuggests missing (their tests skip):", if (any(!ok)) s[!ok] else "none", "\n")'
+          f=$(find check -name 'testthat.Rout*' 2>/dev/null | head -1)
+          if [ -n "$f" ]; then sed -n '/Skipped tests/,/^\[ FAIL/p' "$f"; else echo "no testthat output found"; fi

@@ -242,15 +242,22 @@ pm_bias_quad <- function(t, Z) {
 
 ## Response-scale means (and SEs) of the rows 'rows' of the reference grid
 ## average, cells back-transformed first. hb, db: the (bias-adjusted)
-## back-transformation and its derivative.
+## back-transformation and its derivative. Grid cells that cannot be estimated (combinations that do not occur when
+## factors that do not interact are confounded in the data, e.g. T nested in G in y ~ G + T + H) have no response
+## value: each mean averages over the cells that can, its weights rescaled (as the link route, the decision of
+## 2026-11-16), and attr(, "partial") marks those means (Rule 1 review 2026-12-10). Means that are not estimable
+## are made NA by the caller.
 pm_response_average <- function(rg, rows, b, V, hb, db, chunk = 20000L, bs = NULL, health = NULL) {
   W <- rg$W[rows, , drop = FALSE]
   n <- nrow(rg$grid)
   mu <- numeric(length(rows))
   J <- matrix(0, length(rows), length(b))
+  wok <- wall <- numeric(length(rows))               # weight on the cells that can be estimated, on all
   for (s in seq(1L, n, by = chunk)) {
     idx <- s:min(n, s + chunk - 1L)
-    X <- as.matrix(rg$basis(rg$grid[idx, , drop = FALSE]))[, names(b), drop = FALSE]
+    Xf <- as.matrix(rg$basis(rg$grid[idx, , drop = FALSE]))
+    ok <- pm_grid_estimable(rg, Xf)              # (R/Kmatrix.R)
+    X <- Xf[, names(b), drop = FALSE]
     eta <- drop(X %*% b)
     # (grid cells that use completely separated rows: their limit, R/fit-health.R; hb gives 0 or 1 there, NA where
     # the limit has no sign, and they add no derivative: the means that use them have no SE)
@@ -265,13 +272,21 @@ pm_response_average <- function(rg, rows, b, V, hb, db, chunk = 20000L, bs = NUL
       hv <- hb(eta)
       dv <- ifelse(fin, db(eta), 0)
     }
-    nah <- is.na(hv)
-    if (any(nah)) {                                # (a cell with no limit: the means with weight on it are NA)
-      mu[as.vector((Wi != 0) %*% nah) > 0] <- NA
-      hv[nah] <- 0
-    }
+    # (a cell with no limit: the means with weight on it are NA; a cell that is not estimable: left out)
+    nah <- is.na(hv) & ok
+    if (any(nah)) mu[as.vector((Wi != 0) %*% nah) > 0] <- NA
+    hv[is.na(hv) | !ok] <- 0
+    dv[!ok] <- 0
+    wok <- wok + as.vector(Wi %*% as.numeric(ok))
+    wall <- wall + as.vector(Wi %*% rep(1, length(ok)))
     mu <- mu + as.vector(Wi %*% hv)
     J <- J + as.matrix(Wi %*% (dv * X))
   }
-  list(mu = mu, se = sqrt(pmax(rowSums((J %*% as.matrix(V)) * J), 0)))
+  part <- wok < wall*(1 - 1e-12)
+  sc <- ifelse(wok > 0, wall/wok, NA_real_)
+  mu <- mu*sc
+  J <- J*sc
+  se <- sqrt(pmax(rowSums((J %*% as.matrix(V)) * J), 0))
+  se[is.na(mu)] <- NA_real_
+  structure(list(mu = mu, se = se), partial = part & wok > 0)
 }

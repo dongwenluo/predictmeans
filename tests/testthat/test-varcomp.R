@@ -6,6 +6,7 @@
 vc_oats <- function() transform(as.data.frame(nlme::Oats), nitro = factor(nitro))
 
 test_that("lmer, lme, aov with Error() and glmmTMB give the same components of a balanced split plot", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   O <- vc_oats()
   a <- varcomp(lme4::lmer(yield ~ nitro*Variety + (1|Block/Variety), data = O))
@@ -108,6 +109,7 @@ test_that("complex structures: random slopes, || terms, pdDiag, corSymm, AR(1), 
 })
 
 test_that("glmer: several grouping factors, nAGQ = 0, the same as glmmTMB", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   data(cbpp, package = "lme4")
   g <- lme4::glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), family = binomial, data = cbpp)
@@ -127,6 +129,7 @@ test_that("glmer: several grouping factors, nAGQ = 0, the same as glmmTMB", {
 })
 
 test_that("glmmTMB structured terms: variance and correlation parameters", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   data(Orthodont, package = "nlme")
   m <- glmmTMB::glmmTMB(distance ~ age + ar1(factor(age) + 0 | Subject), data = Orthodont)

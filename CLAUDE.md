@@ -48,7 +48,8 @@ effective**. Check every change against all four before it is done:
 ## Decisions already made
 - Kenward–Roger adjusted SEs are the default for REML lmer fits;
   `vcov_adjust = FALSE` reproduces 1.x numbers.
-- glmmTMB and mgcv in Imports; lmerTest, car, pbkrtest and TMB in Suggests
+- mgcv in Imports; glmmTMB (maintainer, 2026-12-10: 32 fewer installed packages; `pm_need_tmb()` loads it for
+  glmmTMB fits, `semireg_tmb()` asks for it), lmerTest, car, pbkrtest and TMB in Suggests
   (own code in `R/anova.R`, `R/kr.R`, `R/satterthwaite.R`,
   `R/df-containment.R`; lmerTest dropped from Imports on 2026-11-17, the
   maintainer's decision: `anova.lmerMod()` gives F tests with KR df for lmer
@@ -88,7 +89,8 @@ effective**. Check every change against all four before it is done:
   `weights = "cells"`) (decision of 2026-11-16, replacing "NA with a note"
   of 2026-11-15, after the maintainer's pasture data went from 0 to 60 NA
   pairs). The pair is found by trying (`Kmatrix()`, `pm_confounded_pairs()`):
-  pairs among the factors averaged over first.
+  pairs among the factors averaged over first. `average = "response"` likewise: the back-transformed cells that exist
+  (`pm_response_average()`, `R/response-scale.R`; 2026-12-10).
 - `aov` models with `Error()` (aovlist) are analysed by strata, as Genstat:
   standard errors from the stratum mean squares, never by refitting as lmer.
   Missing values in an orthogonal design are estimated as Genstat's ANOVA

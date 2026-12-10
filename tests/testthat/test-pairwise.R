@@ -59,7 +59,8 @@ test_that("one LSD when all are equal; the range, a note and advice when they di
   expect_false(grepl("LSDs differ between pairs", attr(eq$LSD, "Note")))
   expect_false("lsd_varies" %in% advice(eq)$id)
   set.seed(4471)
-  fu <- lm(yield ~ nitro * Variety, data = d[-sample(nrow(d), 10), ])
+  du <- d[-sample(nrow(d), 10), ]
+  fu <- lm(yield ~ nitro * Variety, data = du)
   un <- predictmeans(fu, "nitro:Variety", adj = "tukey")
   expect_false(attr(un$LSD, "equal"))
   expect_match(attr(un$LSD, "Note"), "The LSDs differ between pairs")

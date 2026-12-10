@@ -154,6 +154,7 @@ pm_inference_posterior <- function(model, draws, df_method = "auto", vcov = NULL
 
 ## A function that is not yet available for Bayesian fits stops here, with what to use instead
 pm_bayes_refuse <- function(model, what) {
+  pm_class_ns(model)                              # (a glmmTMB fit: glmmTMB loaded, R/refgrid.R)
   if (inherits(model, pm_bayes_classes) || pm_is_bayes(model)) {
     stop(what, " is not available for Bayesian fits (", class(model)[1], "); predictmeans() and contrastmeans() ",
          "summarise their posterior draws.", call. = FALSE)
@@ -701,6 +702,11 @@ pm_bayes_means <- function(opt, est) {
   for (v in names(means)) if (is.matrix(means[[v]])) means[[v]] <- as.vector(means[[v]])
   means <- cbind(means, pm_bayes_summary(M, level))
   mt <- pm_bayes_mean_type(model, opt$mean_type)
+  # (class probabilities and overall means already average the cells on the response scale; 2026-12-10, F02)
+  if (identical(opt$average, "response") && !mt %in% c("prob", "mean_class", "overall")) {
+    stop("average = \"response\" is not yet available for Bayesian fits: their means average the cells on the ",
+         "link scale per draw.", call. = FALSE)
+  }
   # the overall mean of a zero-inflated or hurdle model replaces the back-transformed mean of its count part
   back <- if (mt == "overall") {
     if (!isFALSE(opt$bias_adjust) && !isTRUE(opt$bias_adjust)) {
@@ -748,7 +754,7 @@ pm_bayes_means <- function(opt, est) {
         idx <- sort(unique(c(pp$j[keep][fam == f], pp$i[keep][fam == f])))
         grp[idx] <- pm_bayes_letters(pairs[fam == f, , drop = FALSE], rownames(K)[idx])
       }
-      means$group <- grp
+      means <- pm_set_letters(means, grp)        # (R/tidy.R)
     }
   }
   settings <- pm_bayes_settings(model, opt$modelterm, level, if (band) "simultaneous (Besag et al. 1995)" else "none",
@@ -1557,7 +1563,7 @@ print.pm_bayesmeans <- function(x, digits = 4, ...) {
         paste(format(s$equivalence), collapse = ", "), ")"), if (s$adjust != "none") "; adj.conf: simultaneous band",
         "):\n", sep = "")
     print(num(x$pairs), row.names = FALSE)
-    if ("group" %in% names(x$means)) cat("Means sharing a letter: the simultaneous band of their difference holds 0.\n")
+    if (is.character(x$means$group)) cat("Means sharing a letter: the simultaneous band of their difference holds 0 (not evidence that they are equal).\n")
   }
   if (!is.null(x$probs)) {
     cat("\n", if (identical(attr(x$probs, "what"), "mean_class")) "Mean class" else "Class probabilities",

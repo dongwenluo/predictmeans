@@ -149,10 +149,9 @@ pm_ranef_predict <- function(object, rc, out, keep, z, resp) {
     f <- rc$family
     out$response <- f$linkinv(out$prediction)
     out$response.std.error <- abs(f$mu.eta(out$prediction))*out$prediction.std.error
-    lo <- f$linkinv(out$prediction.conf.low)
-    hi <- f$linkinv(out$prediction.conf.high)
-    out$response.conf.low <- pmin(lo, hi)
-    out$response.conf.high <- pmax(lo, hi)
+    ci <- pm_back_ci(f$linkinv, out$prediction.conf.low, out$prediction.conf.high)   # (R/back-transform.R)
+    out$response.conf.low <- ci$low
+    out$response.conf.high <- ci$high
   }
   out
 }

@@ -39,7 +39,8 @@ test_that("without atvar or pairwise: one average LSD (or SED) for all the means
   expect_equal(nrow(b), 1)
   expect_equal(b$ymax - b$ymin, pm$LSD[["Aveg.LSD"]], tolerance = 1e-4)
   set.seed(4471)
-  fu <- lm(yield ~ nitro*Variety, data = d[-sample(nrow(d), 10), ])
+  du <- d[-sample(nrow(d), 10), ]        # (stored: a call that samples gives other rows when evaluated again)
+  fu <- lm(yield ~ nitro*Variety, data = du)
   g <- ggplot2::autoplot(predictmeans(fu, "nitro:Variety"))
   expect_match(g$labels$caption, "LSDs range from")
   # many means, pairs not tabulated: the summary's average LSD

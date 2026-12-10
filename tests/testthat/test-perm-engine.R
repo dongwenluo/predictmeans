@@ -32,8 +32,8 @@ test_that("p-values: +1 rule, exact, rounding, NAs", {
   # NA simulated values are left out; an NA observed value gives NA
   expect_equal(pm_perm_p(2.5, c(1, NA, 3, 4)), 3 / 4)
   expect_identical(pm_perm_p(c(NA, 1), sims)[1], NA_real_)
-  # no simulated values: p = 1
-  expect_equal(pm_perm_p(1, numeric(0)), 1)
+  # no simulated values: no p-value (it was 1 before 2026-12-10, outside review F05)
+  expect_true(is.na(pm_perm_p(1, numeric(0))))
 })
 
 test_that("refits: errors become failures and are counted", {
@@ -143,4 +143,27 @@ test_that("permmodels() prints tiny model p-values as <1e-04 and notes the small
   # complete enumeration: the floor is 1/nperm
   r2 <- predictmeans:::pm_permmodels_result(list(), "a.", "b.", nperm = 24, exact = TRUE)
   expect_match(r2$notes$coef, "1/24 = 0.0417")
+})
+
+## Outside review of 2026-12-10, F05: no valid resampled statistic gives no p-value, never 1.
+test_that("no valid draws: NA p-values, NA max-T, a stop when every refit failed", {
+  expect_true(is.na(pm_perm_p(2, c(NA_real_, NA_real_))))
+  expect_true(is.na(pm_perm_p(2, numeric(0))))
+  expect_equal(pm_perm_p(c(2, 1), rbind(c(3, NA, 1), NA)), c(2/3, NA))
+  expect_true(all(is.na(pm_perm_maxT(c(2, 3), matrix(NA_real_, 2, 4)))))
+  expect_true(all(is.na(pm_perm_maxT(c(2, 3), matrix(NA_real_, 2, 4), stepdown = TRUE))))
+  expect_error(pm_perm_drop(list(NULL, NULL)), "All 2 refits")
+  expect_equal(pm_perm_drop(list(NULL, NULL), all_failed = "keep")$failures, 2)
+  expect_equal(pm_perm_drop(list(NULL, 1))$failures, 1)
+  # every refit fails inside the parallel map: the error reaches the user
+  expect_error(pm_perm_drop(pm_perm_map(1:3, function(i) stop("no fit"))), "All 3 refits")
+})
+
+test_that("failed refits: advice when 5% or more are left out", {
+  tab <- cbind(Estimate = 1, "Perm_p_value" = 0.2)
+  out <- list(COEFFICENTS = tab)
+  expect_null(pm_perm_advice(out, 999, failures = 10))
+  a <- pm_perm_advice(out, 900, failures = 99)
+  expect_equal(a$id, "failed_resamples")
+  expect_match(a$text, "99 of 999 refits failed")
 })

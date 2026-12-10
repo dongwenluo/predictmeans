@@ -10,6 +10,7 @@ oats_f <- function() {
 }
 
 test_that("every model class gives four ggplots with the right panels", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   O <- oats_f()
   ms <- list(lm = lm(yield ~ Block + nitro * Variety, O),
@@ -60,6 +61,7 @@ test_that("randomized quantile residuals: standard normal for a right Poisson mo
 })
 
 test_that("fitted vs observed: response from pm_data(), axis labelled with the response", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   O <- oats_f()
   m1 <- lme4::lmer(log(yield + 1) ~ nitro + (1 | Block), data = O)
@@ -81,6 +83,7 @@ test_that("fitted vs observed: response from pm_data(), axis labelled with the r
 })
 
 test_that("points keep the original row numbers when rows with missing values are dropped", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   O <- oats_f()
   O$yield[c(3, 10)] <- NA

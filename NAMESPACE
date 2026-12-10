@@ -264,7 +264,6 @@ export(survmeans)
 export(theme_publish)
 export(varcomp)
 import(ggplot2)
-import(glmmTMB)
 import(lme4)
 import(parallel)
 importFrom(MASS,

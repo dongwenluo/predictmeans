@@ -129,6 +129,7 @@ test_that("varcomp() for glmmTMB: lmer's variances and SEs, Wald CIs, fit left a
 })
 
 test_that("zero inflation: the means are the conditional ones, said in a message and in settings", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(7)
   d <- expand.grid(trt = factor(c("a", "b")), site = factor(1:10), r = 1:10)
@@ -145,6 +146,7 @@ test_that("zero inflation: the means are the conditional ones, said in a message
 })
 
 test_that("mean_type = 'overall': overall means (1 - pi) mu, equal to glmmTMB and emmeans", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(7)
   d <- expand.grid(trt = factor(c("a", "b")), dose = factor(c("lo", "hi")), site = factor(1:10), r = 1:6)
@@ -168,6 +170,7 @@ test_that("mean_type = 'overall': overall means (1 - pi) mu, equal to glmmTMB an
 })
 
 test_that("semireg_tmb() with zero inflation: the covariance accounts for the extra zeros", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   # the working weights of the count part alone gave SEs 5-20% too small; the
   # covariance now equals the inverse of the (beta, b) block of TMB's joint precision
@@ -187,6 +190,7 @@ test_that("semireg_tmb() with zero inflation: the covariance accounts for the ex
 })
 
 test_that("mean_type = 'overall' in covariatemeans() and semipred(): curves and ratios of overall means", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(7)
   d <- expand.grid(x = seq(0, 10, length = 25), trt = factor(c("a", "b")), site = factor(1:6))
@@ -219,6 +223,7 @@ test_that("mean_type = 'overall' in covariatemeans() and semipred(): curves and 
 })
 
 test_that("a rank-deficient glmmTMB fit (aliased columns dropped) gives the means of the lmer ML fit", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   # an empty cell aliases one interaction coefficient; glmmTMB drops it from
   # its model matrix but fixef() reports it as NA (seen with glmmTMB 1.1.8)
@@ -231,10 +236,24 @@ test_that("a rank-deficient glmmTMB fit (aliased columns dropped) gives the mean
   ml <- lmer(f, d, REML = FALSE)
   a <- suppressWarnings(suppressMessages(predictmeans(mt, "A:B", adj = "none", atvar = "A")))
   b <- suppressWarnings(suppressMessages(predictmeans(ml, "A:B", adj = "none", atvar = "A", vcov_adjust = FALSE)))
-  expect_equal(a$means$mean, b$means$mean, tolerance = 1e-4)
+  expect_equal(a$means$estimate, b$means$estimate, tolerance = 1e-4)
+  expect_length(a$means$estimate, 5)
   expect_equal(a$means$std.error, b$means$std.error, tolerance = 1e-3)
   expect_equal(a$pairs$estimate, b$pairs$estimate, tolerance = 1e-4)
   mp <- predictmeans:::pm_model_parm(mt)
   X <- stats::model.matrix(mt)
   expect_identical(colnames(predictmeans:::pm_K_cols(X, mp)), names(mp$coef))
+})
+
+test_that("every front end loads glmmTMB first for a glmmTMB fit (a fit read with readRDS(); Rule 1 review 2026-12-10)", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1)
+  d <- data.frame(A = factor(rep(1:3, 10)), blk = factor(rep(1:5, each = 6)), y = rpois(30, 4))
+  m <- glmmTMB::glmmTMB(y ~ A + (1 | blk), family = poisson, data = d)
+  # (glmmTMB stays loaded in a test session: the hook is checked by making it fail)
+  local_mocked_bindings(pm_need_tmb = function() stop("hook called"), .package = "predictmeans")
+  for (f in list(pm_check, residplot, varcomp, se_ranef, function(x) permmodels(x, nperm = 5),
+                 function(x) predictmeans(x, "A"))) {
+    expect_error(f(m), "hook called")
+  }
 })

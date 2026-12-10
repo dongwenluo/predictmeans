@@ -167,6 +167,7 @@ test_that("covariatemeans(contr = ): the difference between two lines with its o
 })
 
 test_that("covariatemeans(contr = ) for GLMs and GLMMs: both scales equal emmeans; no aov with Error()", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   skip_if_not_installed("emmeans")
   set.seed(1)
@@ -418,4 +419,127 @@ test_that("bias_adjust: the exact mean is found for any SD and stays a probabili
   r <- semipred(fb, covariate = "x", at = c(.2, .5, .8), bias_adjust = TRUE, sigma = 5, unconditional = FALSE)
   expect_equal(r$means$response, ref(stats::plogis, r$means$estimate, 5), tolerance = 1e-8)
   expect_true(all(r$means$response > 0 & r$means$response < 1))
+})
+
+## Outside review of 2026-12-10, F04: the transformation is known by what it is, its limits are the image of
+## the model-scale interval (clipped to the domain, ordered, none through a pole), the same in every table.
+test_that("sqrt(y) with means at the fixed point 1 is still back-transformed, with bias_adjust", {
+  d <- data.frame(group = factor(rep(c("a", "b"), each = 4)), y = rep(c(0.25, 2.25), 4))
+  m <- lm(sqrt(y) ~ group, data = d)
+  pm <- suppressMessages(predictmeans(m, "group", bias_adjust = TRUE))
+  expect_equal(pm$means$response, rep(1 + sigma(m)^2, 2), tolerance = 1e-10)       # E (eta + e)^2
+  expect_equal(pm$means$response.conf.low, pm$means$conf.low^2 + sigma(m)^2, tolerance = 1e-10)
+  expect_true("Bk_Mean" %in% names(pm$mean_table))                                  # (the legacy table too)
+})
+
+test_that("a sqrt-scale interval through 0 is clipped at 0 before squaring", {
+  d <- data.frame(group = factor(rep(c("a", "b"), each = 2)), y = rep(c(0.01, 4), 2))
+  pm <- suppressMessages(predictmeans(lm(sqrt(y) ~ group, data = d), "group"))
+  mm <- pm$means
+  expect_true(all(mm$conf.low < 0))
+  expect_equal(mm$response.conf.low, c(0, 0))
+  expect_equal(mm$response.conf.high, mm$conf.high^2, tolerance = 1e-10)
+  expect_true(all(mm$response >= mm$response.conf.low & mm$response <= mm$response.conf.high))
+  bk <- pm$mean_table[, grep("^Bk_", names(pm$mean_table))]
+  expect_equal(unname(bk[, 2]), round(mm$response.conf.low, 4))
+  expect_equal(unname(bk[, 3]), round(mm$response.conf.high, 4))
+})
+
+test_that("1/y: the legacy table and $means give the same ordered limits; none through the pole", {
+  d <- data.frame(group = factor(rep(c("a", "b"), each = 4)), y = 1/c(1.8, 1.9, 2.1, 2.2, 2.8, 2.9, 3.1, 3.2))
+  pm <- suppressMessages(predictmeans(lm(I(1/y) ~ group, data = d), "group"))
+  bk <- pm$mean_table[, grep("^Bk_", names(pm$mean_table))]
+  expect_true(all(bk[, 2] <= bk[, 3]))
+  expect_equal(unname(bk[, 2]), round(pm$means$response.conf.low, 4))
+  expect_equal(unname(bk[, 3]), round(pm$means$response.conf.high, 4))
+  # an interval of 1/y through 0: the response-scale set is not an interval
+  d2 <- data.frame(group = factor(rep(c("a", "b"), each = 4)), y = c(-1, 2, -0.5, 4, 1, 1.2, 0.9, 1.1))
+  suppressMessages(expect_message(pm2 <- predictmeans(lm(I(1/y) ~ group, data = d2), "group"),
+                                  "not monotone over their interval"))
+  i <- pm2$means$conf.low < 0 & pm2$means$conf.high > 0
+  expect_true(any(i))
+  expect_true(all(is.na(pm2$means$response.conf.low[i])))
+  expect_true(all(!is.na(pm2$means$response.conf.low[!i])))
+})
+
+test_that("pm_back_ci(): ordered, clipped to the domain, NA through a pole or around a turning point", {
+  sq <- pm_parse_trans(quote(sqrt(y)))
+  expect_equal(pm_back_ci(sq, c(-1, 1), c(2, 3)), list(low = c(0, 1), high = c(4, 9)))
+  rc <- pm_parse_trans(quote(1/y))
+  expect_equal(pm_back_ci(rc, 2, 4), list(low = 0.25, high = 0.5))
+  expect_message(r <- pm_back_ci(rc, -1, 4), "monotone")
+  expect_true(is.na(r$low) && is.na(r$high))
+  # a user's trans that turns inside the interval: the estimate is outside h of the limits
+  expect_message(r <- pm_back_ci(function(x) x^2, -2, 3, est = 0), "monotone")
+  expect_true(is.na(r$low))
+  # y^0.5 is sqrt(y): the same inverse and limits
+  p5 <- pm_parse_trans(quote(y^0.5))
+  expect_equal(pm_back_ci(p5, c(-1, 1), c(2, 3)), pm_back_ci(sq, c(-1, 1), c(2, 3)))
+})
+
+test_that("covariatemeans(): sqrt-scale limits of a line through 0 are clipped the same way", {
+  set.seed(4)
+  d <- data.frame(x = rep(1:8, 2), g = factor(rep(c("a", "b"), each = 8)))
+  d$y <- pmax(2 - 0.25*d$x + rnorm(16, sd = 0.3), 0)^2
+  cm <- suppressMessages(covariatemeans(lm(sqrt(y) ~ g + x, data = d), "g", covariate = "x", plot = FALSE))
+  cd <- as.data.frame(cm)
+  i <- cd$conf.low < 0
+  expect_true(any(i))
+  expect_equal(cd$response.conf.low[i], rep(0, sum(i)))
+  expect_true(all(cd$response.conf.low <= cd$response & cd$response <= cd$response.conf.high))
+})
+
+## Rule 1 review 2026-12-10: one rule for the response scale in every route and for every spelling of a model
+test_that("odd powers, Box-Cox with an integer 1/lambda, link domains and intervals outside the domain", {
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  set.seed(1)
+  # y^-1 and 1/y are the same model, also with a negative group (no crash on infinite limits)
+  d <- data.frame(A = factor(rep(c("a", "b"), each = 6)), y = c(rnorm(6, -2, 0.2), rnorm(6, 3, 0.3)))
+  r1 <- q(predictmeans(lm(I(y^-1) ~ A, d), "A"))$means
+  r2 <- q(predictmeans(lm(I(1/y) ~ A, d), "A"))$means
+  cols <- c("response", "response.conf.low", "response.conf.high")
+  expect_equal(r1[cols], r2[cols], tolerance = 1e-10)
+  expect_true(r1$response[1] < 0)
+  # an interval wholly outside the domain has no response-scale limits (Box-Cox lambda = -1: values below 1)
+  bc <- pm_parse_trans(quote(pm_boxcox(y, -1)))
+  expect_equal(q(pm_back_ci(bc, 1.5, 2)), list(low = NA_real_, high = NA_real_))
+  expect_equal(q(pm_back_ci(function(x) x^2, 1, 2, est = Inf)), list(low = NA_real_, high = NA_real_))
+  # Box-Cox 0.5 with bias_adjust = sqrt(y) with bias_adjust (the same model)
+  d4 <- data.frame(A = factor(rep(c("a", "b"), each = 6)), y = c(abs(rnorm(6, 0.3, 0.3)) + 0.01, rnorm(6, 3, 0.4)^2))
+  p1 <- q(predictmeans(lm(pm_boxcox(y, 0.5) ~ A, d4), "A", bias_adjust = TRUE))$means
+  p2 <- q(predictmeans(lm(sqrt(y) ~ A, d4), "A", bias_adjust = TRUE))$means
+  expect_equal(p1[cols], p2[cols], tolerance = 1e-8)
+  # a sqrt link: a lower limit below 0 is 0 on the response scale (the exact image), as for sqrt(y)
+  d3 <- data.frame(A = factor(rep(c("a", "b"), each = 8)), y = c(0, 0, 0, 0.01, 0, 0, 0.02, 0, rpois(8, 5)))
+  g <- glm(y ~ A, quasi(link = "sqrt", variance = "mu"), d3, start = c(0.5, 1))
+  m <- q(predictmeans(g, "A"))$means
+  expect_true(m$conf.low[1] < 0)
+  expect_equal(m$response.conf.low[1], 0)
+  # a curve outside the domain: no SE and no limits (as predictmeans())
+  d5 <- data.frame(x = seq(0, 3, length = 20))
+  d5$y <- (d5$x + rnorm(20, 0, 0.1))^2
+  cm <- q(covariatemeans(lm(sqrt(y) ~ x, d5), covariate = "x", at = list(x = c(-0.5, 1)), plot = FALSE))$means
+  expect_equal(cm$response[1], 0)
+  expect_true(is.na(cm$response.std.error[1]) && is.na(cm$response.conf.low[1]))
+  expect_false(is.na(cm$response.std.error[2]))
+})
+
+test_that("mean_table follows bias_adjust; semireg means use the domain of the transformation", {
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  set.seed(1)
+  d <- data.frame(A = factor(rep(c("a", "b", "c"), each = 6)), x = runif(18))
+  d$y <- rnorm(18, rep(c(0.5, 2, 3), each = 6), 0.4)^2
+  p <- q(predictmeans(lm(sqrt(y) ~ A, d), "A", bias_adjust = TRUE))
+  expect_equal(p$mean_table$Bk_Mean, round(p$means$response, 4))
+  expect_equal(p$mean_table[["Bk_LL(95%)"]], round(p$means$response.conf.low, 4))
+  pc <- q(predictmeans(lm(sqrt(y) ~ A, d), "A", bias_adjust = TRUE, adj = "tukey", letter_ci = TRUE))
+  expect_equal(pc$mean_table$Table$Bk_Mean, round(pc$means$response, 4))
+  expect_true(all(is.na(pc$mean_table$Table[["Bk_LL(84.7%)"]])))      # (comparison intervals: model scale only)
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(A = factor(rep(c("a", "b", "c"), each = 6)), x = runif(18))
+  d$y <- c(abs(rnorm(6, 0.1, 0.3)) + 0.001, rnorm(12, 4, 1)^2)
+  s <- q(predictmeans(semireg(sqrt(y) ~ A + s(x, bs = "os"), data = d), "A"))$means
+  expect_true(s$conf.low[1] < 0)
+  expect_equal(s$response.conf.low[1], 0)
 })

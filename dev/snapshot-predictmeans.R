@@ -94,18 +94,27 @@ calls <- list(
 # library is 2.0 (conf.level etc.): the same analysis must give the same
 # result, so a snapshot of the old build compares with one of the new.
 pm2 <- function(cl) {
-  if (!"conf.level" %in% names(formals(predictmeans))) return(cl)
+  fm <- names(formals(predictmeans))
+  # 2.0 before 2026-11-23: dotted names (conf.level); since then snake_case (conf_level, letter_ci); since
+  # 2026-11-22 predictmeans() draws no plots (the plot arguments are dropped)
+  cl_name <- if ("conf_level" %in% fm) "conf_level" else if ("conf.level" %in% fm) "conf.level" else return(cl)
+  snake <- cl_name == "conf_level"
   a <- as.list(cl); n <- names(a)
-  if ("level" %in% n) { a$conf.level <- 1 - a$level; a$level <- NULL }
+  if ("level" %in% n) { a[[cl_name]] <- 1 - a$level; a$level <- NULL }
   if ("Df" %in% n) { a$df_method <- a$Df; a$Df <- NULL }
   if ("count" %in% n) a$count <- NULL
+  if ("letterCI" %in% n && snake) { a$letter_ci <- a$letterCI; a$letterCI <- NULL }
   if ("transOff" %in% n) {
     off <- a$transOff; a$transOff <- NULL
     a$trans <- eval(bquote(function(x) .(a$trans)(x) - .(off)))
   }
-  if ("which.plots" %in% n) { a$plot <- a$which.plots; a$which.plots <- NULL }
   pl <- intersect(n, c("plotord", "lsd_bar", "lineplot", "plottitle", "plotxlab", "plotylab", "jitterv", "basesz"))
-  if (length(pl)) { a$plot_args <- as.call(c(as.name("list"), a[pl])); a[pl] <- NULL }
+  if (!"plot" %in% fm || !"plot_args" %in% fm) {
+    a[c("which.plots", pl)] <- NULL
+  } else {
+    if ("which.plots" %in% n) { a$plot <- a$which.plots; a$which.plots <- NULL }
+    if (length(pl)) { a$plot_args <- as.call(c(as.name("list"), a[pl])); a[pl] <- NULL }
+  }
   as.call(a)
 }
 plotdata <- function(p) if (inherits(p, "ggplot")) lapply(seq_along(p$layers), function(i) ggplot2::layer_data(p, i)) else p

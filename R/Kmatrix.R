@@ -359,7 +359,10 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
   }
   rownames(fctnames) <- NULL
 
-  if (!is.null(rg)) rg$basis <- basis    # the basis of the grid rows (for means averaged on the response scale)
+  if (!is.null(rg)) {
+    rg$basis <- basis    # the basis of the grid rows (for means averaged on the response scale)
+    rg$null_space <- null_space          # (which grid cells are estimable: pm_grid_estimable())
+  }
   return(list(K=K, fctnames=fctnames, response=info$yname, preddf=X, refgrid=rg, data=model_data,
               empty_cells=empty_cells, level_covariates=lc,
               weights_by=if (weights == "equal") NA_character_ else if (is.null(fw)) "rows" else "frequency weights"))
@@ -790,6 +793,18 @@ pm_null_space <- function(X) {
   N <- N / d
   rownames(N) <- colnames(X)
   structure(N, scale = stats::setNames(d, colnames(X)))
+}
+
+## Cells of a reference grid that are estimable: X, their full basis (rg$basis() of the grid rows, all columns).
+## A probability or a response-scale mean averaged over cells is identified only when every cell it uses is,
+## even where the linear average is (2026-12-10, outside review F01). All TRUE for a full-rank fit.
+pm_grid_estimable <- function(rg, X) {
+  N <- rg$null_space
+  if (is.null(N)) return(rep(TRUE, nrow(X)))
+  X <- as.matrix(X)
+  cn <- rownames(N)
+  if (!all(cn %in% colnames(X))) return(rep(TRUE, nrow(X)))
+  pm_estimable_rows(structure(X[, cn, drop = FALSE] %*% N, scale = attr(N, "scale")), X[, cn, drop = FALSE])
 }
 
 ## Rows of L (linear functions of the coefficients) that are estimable: their

@@ -53,7 +53,11 @@ pm_boxcox <- function(y, lambda) {
 }
 pm_boxcox_inv <- function(lambda) {
   if (abs(lambda) < 1e-12) return(exp)
-  function(x) pmax(lambda*x + 1, 0)^(1/lambda)
+  # an integer 1/lambda (0.5, 1/3, -1): defined for every x, as the matching power y^lambda (the mean of the
+  # back-transformed response then follows the model; limits and estimate are clipped to the domain, pm_back_ci())
+  q <- 1/lambda
+  if (abs(q - round(q)) < 1e-12) return(function(x) (lambda*x + 1)^round(q))
+  function(x) pmax(lambda*x + 1, 0)^q
 }
 
 #' @export
@@ -125,7 +129,10 @@ pm_parse_trans <- function(e, env = globalenv()) {
   if (fn %in% c("pm_boxcox", "pm_yeojohnson") && length(e) == 3 && !is.null(off)) {
     lambda <- num(e[[3]])
     if (is.null(lambda)) return(NULL)
-    return(minus(if (fn == "pm_boxcox") pm_boxcox_inv(lambda) else pm_yeojohnson_inv(lambda)))
+    if (fn == "pm_yeojohnson") return(minus(pm_yeojohnson_inv(lambda)))
+    # (Box-Cox values lie above -1/lambda for lambda > 0, below it for lambda < 0)
+    dom <- if (abs(lambda) < 1e-12) NULL else if (lambda > 0) c(-1/lambda, Inf) else c(-Inf, -1/lambda)
+    return(pm_trans_attr(minus(pm_boxcox_inv(lambda)), dom))
   }
   if (fn == "log" && !is.null(off)) {
     if (length(e) == 2) return(if (off == 0) exp else function(x) exp(x) - off)
@@ -135,29 +142,106 @@ pm_parse_trans <- function(e, env = globalenv()) {
   }
   if (fn == "asin" && length(e) == 2) {
     s <- e[[2]]
-    if (is.call(s) && identical(s[[1]], as.name("sqrt")) && isTRUE(offset(s[[2]]) == 0)) return(function(x) sin(x)^2)
+    if (is.call(s) && identical(s[[1]], as.name("sqrt")) && isTRUE(offset(s[[2]]) == 0)) {
+      return(pm_trans_attr(function(x) sin(x)^2, c(0, pi/2)))
+    }
     return(NULL)
   }
   if (fn == "^" && length(e) == 3 && !is.null(off)) {
     p <- num(e[[3]])
     if (is.null(p) || p == 0 || length(all.vars(e[[3]]))) return(NULL)
-    return(minus(function(x) pmax(x, 0)^(1/p)))
+    # (y^p >= 0 for p > 0, > 0 for p < 0; a negative power is decreasing). An integer 1/p (y^0.5, y^(1/3)) is
+    # defined for every x, as sqrt(y)'s square: the mean of the back-transformed response then follows the model
+    # (E (eta + e)^2 = eta^2 + sigma^2); the limits and the estimate are clipped to the domain (pm_back_ci())
+    # An odd integer p (y^3, y^-1 = 1/y) is one-to-one on the whole line: no domain (as k/y), a negative y allowed.
+    q <- 1/p
+    if (abs(p - round(p)) < 1e-12 && round(p) %% 2 == 1) {
+      inv <- if (abs(q - round(q)) < 1e-12) function(x) x^round(q) else function(x) sign(x)*abs(x)^q
+      return(pm_trans_attr(minus(inv), NULL, pole = if (p < 0) 0))
+    }
+    inv <- if (abs(q - round(q)) < 1e-12) function(x) x^round(q) else function(x) pmax(x, 0)^q
+    return(pm_trans_attr(minus(inv), c(0, Inf), pole = if (p < 0) 0))
   }
   if (fn == "/" && length(e) == 3) {                    # k/y, k/(y + c)
     k <- num(e[[2]])
     off <- offset(e[[3]])
     if (is.null(k) || length(all.vars(e[[2]])) || is.null(off)) return(NULL)
-    return(minus(function(x) k/x))
+    return(pm_trans_attr(minus(function(x) k/x), NULL, pole = 0))
   }
   if (length(e) != 2 || is.null(off)) return(NULL)
   switch(fn,
          log10 = minus(function(x) 10^x),
          log2 = minus(function(x) 2^x),
          log1p = minus(expm1),
-         sqrt = minus(function(x) x^2),
+         sqrt = pm_trans_attr(minus(function(x) x^2), c(0, Inf)),
          qlogis = minus(stats::plogis),
          logit = minus(stats::plogis),
          NULL)
+}
+
+## The model-scale values a transformed response can take ('domain', c(lower, upper)) and a value where its inverse
+## is not defined ('pole': 0 for k/y and negative powers), kept with the inverse for pm_back_ci() and the SEs.
+pm_trans_attr <- function(f, domain = NULL, pole = NULL) {
+  attr(f, "domain") <- domain
+  attr(f, "pole") <- pole
+  f
+}
+
+## x clipped to a domain c(lower, upper) (NULL: unchanged).
+pm_clamp <- function(x, domain) if (is.null(domain)) x else pmin(pmax(x, domain[1]), domain[2])
+
+## TRUE where a model-scale value lies outside the domain of the transformation (no response value there: the
+## delta-method SE is not defined, the back-transformed value is that of the nearest boundary).
+pm_outside <- function(x, domain) {
+  if (is.null(domain)) return(rep(FALSE, length(x)))
+  !is.na(x) & (x < domain[1] | x > domain[2])
+}
+
+## Limits on the response scale: the back-transformation h of both limits, ordered (a decreasing h such as 1/y
+## swaps them). The one place for every table, curve and plot (2026-12-10, outside review F04). Model-scale limits
+## are first clipped to the domain of the transformation (a sqrt-scale interval [-3, 5] is [0, 25] on the response
+## scale: the exact image, sqrt(y) >= 0). NA where the model-scale interval lies wholly outside the domain (its
+## image is empty), contains a pole of h (1/y with an interval through 0: the set is not an interval), or where the
+## back-transformed estimate 'est' lies outside the limits (a 'trans' that is not monotone over the interval).
+## Returns list(low, high).
+pm_back_ci <- function(h, lo, hi, est = NULL, pole = attr(h, "pole"), domain = attr(h, "domain")) {
+  away <- if (is.null(domain)) rep(FALSE, length(lo)) else
+    !is.na(lo) & !is.na(hi) & (pmin(lo, hi) > domain[2] | pmax(lo, hi) < domain[1])
+  lo <- pm_clamp(lo, domain)
+  hi <- pm_clamp(hi, domain)
+  a <- as.numeric(h(lo))
+  b <- as.numeric(h(hi))
+  low <- pmin(a, b)
+  high <- pmax(a, b)
+  bad <- rep(FALSE, length(low))
+  if (!is.null(pole)) bad <- bad | (!is.na(lo) & !is.na(hi) & pmin(lo, hi) < pole & pmax(lo, hi) > pole)
+  if (!is.null(est)) {
+    tol <- function(v) ifelse(is.finite(v), 1e-8*abs(v), 0)
+    bad <- bad | (!is.na(est) & !is.na(low) & !is.na(high) & (est < low - tol(low) | est > high + tol(high)))
+  }
+  if (any(away)) {
+    low[away] <- high[away] <- NA_real_
+    message("Some response-scale limits are NA: their interval lies wholly outside the values the transformed ",
+            "response can take.")
+  }
+  bad <- bad & !away
+  if (any(bad)) {
+    low[bad] <- high[bad] <- NA_real_
+    message("Some response-scale limits are NA: the back-transformation is not monotone over their interval ",
+            "(an interval through the pole of 1/y, or a 'trans' that turns within it).")
+  }
+  list(low = low, high = high)
+}
+
+## The domain and pole of a GLM's inverse link (as pm_parse_trans() gives them for a transformed response):
+## sqrt link mu = eta^2 needs eta >= 0, "1/mu^2" mu = eta^(-1/2) needs eta > 0, "inverse" has a pole at 0.
+pm_link_attr <- function(f, link) {
+  if (!is.character(link) || length(link) != 1) return(f)
+  switch(link,
+         sqrt = pm_trans_attr(f, c(0, Inf)),
+         "1/mu^2" = pm_trans_attr(f, c(0, Inf), pole = 0),
+         inverse = pm_trans_attr(f, NULL, pole = 0),
+         f)
 }
 
 ## Nodes and weights of Gauss-Hermite quadrature for a standard normal

@@ -6,7 +6,7 @@
 \usage{
 semireg_tmb(formula, data, family = gaussian(), ziformula = ~0,
         dispformula = ~1, weights = NULL, offset = NULL, contrasts = NULL, na.action,
-        se = TRUE, verbose = FALSE, doFit = TRUE, control = glmmTMBControl(),
+        se = TRUE, verbose = FALSE, doFit = TRUE, control = glmmTMB::glmmTMBControl(),
         REML = TRUE, start = NULL, map = NULL, sparseX = NULL, ...)
 }
 \arguments{
@@ -141,6 +141,7 @@ means and their ratios.
 }
 
 \examples{
+\dontshow{if (requireNamespace("glmmTMB", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 library(predictmeans)
 ## Counts with extra zeros: curves of two treatments, a random site effect, a negative
 ## binomial with zero inflation; the rate ratio of the curves along x and where it differs
@@ -178,6 +179,7 @@ if (requireNamespace("HRW", quietly = TRUE)) {
   semipred(fb, "age", "age")$plt
 }
 }
+\dontshow{\}) # examplesIf}
 }
 \references{
 Wand, M.P. and Ormerod, J.T. (2008). On semiparametric regression with O'Sullivan penalized splines. \emph{Australian and New Zealand Journal of Statistics.} \bold{50}, 179-198.

@@ -16,7 +16,7 @@
       SED: min 5.327, mean 5.327, max 5.327
       LSD (5%): min 7.066, mean 8.75, max 10.97 (they differ: use each pair's p-value or LSD)
       p-values: permutation (19 permutations), adjusted by 'none'.
-      Means sharing a letter are not significantly different at the 5% level.
+      Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
       Comparison intervals: mean +/- 1.161 SE (75.5% intervals); means differ at the 5% level when these do not overlap (the SEDs differ: 1 of 6 pairs are judged differently by their own test). The 95% confidence limits are not for comparing means.
       
       Advice:

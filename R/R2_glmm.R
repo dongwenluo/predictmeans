@@ -34,7 +34,7 @@ pm_r2_mixed_parts.glmmTMB <- function(model) {
   # Rebuild the model structure (without fitting) where the model was fitted,
   # so the data are found even when they are not in the global environment.
   fit_env <- environment(formula(model))
-  tmb_call <- model$call
+  tmb_call <- pm_tmb_call(model$call)        # (glmmTMB need not be attached: in Suggests)
   tmb_call$doFit <- FALSE
   tmbf <- try(eval(tmb_call, model$frame, fit_env), TRUE)
   if (inherits(tmbf, "try-error")) {

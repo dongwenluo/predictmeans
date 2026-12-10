@@ -40,6 +40,7 @@ semiparametric example with several smooth terms and two random intercepts in th
 (\code{vignettes/articles/semireg-examples.Rmd}).
 }
 \examples{
+\dontshow{if (requireNamespace("glmmTMB", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 data(Caschool)
 Caschool$log.avginc <- log(Caschool$avginc)
 \donttest{
@@ -49,6 +50,7 @@ fit <- semireg_tmb(mathscr ~ s(calwpct, bs = "os", k = 12) + s(log.avginc, bs = 
                      s(compstu, bs = "os", k = 12) + (1 | county) + (1 | grspan), data = Caschool)
 semipred(fit, covariate = "log.avginc")$plt
 }
+\dontshow{\}) # examplesIf}
 }
 \references{
 Stock, J. H. and Watson, M. W. (2007). \emph{Introduction to Econometrics}, 2nd edition. Addison-Wesley,

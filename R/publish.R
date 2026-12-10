@@ -248,7 +248,7 @@ pm_publish_note_df <- function(n, more = NULL) {
 
 pm_publish_letters <- function(means) {
   g <- means$group
-  if (is.null(g)) return(NULL)
+  if (is.null(g) || is.factor(g)) return(NULL)          # (a factor named 'group' is not letters, R/tidy.R)
   g <- gsub(" ", "", as.character(g), fixed = TRUE)
   if (!any(nzchar(g), na.rm = TRUE)) return(NULL)
   g[is.na(g)] <- ""

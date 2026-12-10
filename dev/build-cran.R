@@ -88,6 +88,11 @@ if (check) {
   res <- rcmdcheck::rcmdcheck(tb, args = c("--as-cran", "--no-manual"), check_dir = file.path(tmp, "check"),
                               error_on = "never", quiet = TRUE)
   print(res)
+  # (outside review F07: an ERROR or WARNING stops the script instead of only being printed)
+  if (length(res$errors) || length(res$warnings)) {
+    stop("R CMD check --as-cran: ", length(res$errors), " error(s), ", length(res$warnings), " warning(s)",
+         call. = FALSE)
+  }
 }
 invisible(tb)
 }

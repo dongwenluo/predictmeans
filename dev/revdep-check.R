@@ -48,3 +48,14 @@ print(res, row.names = FALSE)
 utils::write.csv(res, file.path(out, "summary.csv"), row.names = FALSE)
 if (any(res$changed)) cat("\nStatus changed for:", res$package[res$changed],
                           "- see revdep-results/<package>_new/*.Rcheck/00check.log\n")
+# worse with this version (OK < NOTE < WARNING < ERROR; no log or unfinished counts as ERROR): exit status 1
+# (outside review F07: a regression must fail the workflow, not only be printed)
+rank <- function(st) vapply(st, function(x) {
+  if (grepl("ERROR", x) || x %in% c("no check log", "unfinished")) 3L else if (grepl("WARNING", x)) 2L else
+    if (grepl("NOTE", x)) 1L else 0L
+}, integer(1))
+worse <- rank(res$new) > rank(res$cran)
+if (any(worse)) {
+  cat("\nWorse with this version:", res$package[worse], "\n")
+  quit(save = "no", status = 1)
+}

@@ -21,6 +21,7 @@ nem_data <- function(seed = 1, nanimal = 40, mu0 = -1.2) {
 }
 
 test_that("quasi-separation in a log-link count GLMM: param_at_boundary names the sparse levels, not large_se", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   db <- nem_data(2, 24, -2)
   g <- q(glmmTMB::glmmTMB(y ~ Group * x + (1 | VID), data = db, family = glmmTMB::nbinom2))
@@ -39,6 +40,7 @@ test_that("quasi-separation in a log-link count GLMM: param_at_boundary names th
 })
 
 test_that("semireg_tmb on sparse data: param_at_boundary and vcov_engine_nan on the fit, carried into semipred", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   db <- nem_data(2, 24, -2)
   f <- q(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = db, family = glmmTMB::nbinom2))
@@ -60,6 +62,7 @@ test_that("semireg_tmb on sparse data: param_at_boundary and vcov_engine_nan on 
 })
 
 test_that("separation in a logistic glm and a zero-inflation intercept at its bound", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(2)
   ds <- data.frame(A = factor(rep(c("a", "b", "c"), each = 30)), x = stats::rnorm(90))
@@ -84,6 +87,7 @@ test_that("separation in a logistic glm and a zero-inflation intercept at its bo
 })
 
 test_that("aliased fixed effects: aliased_fixed names the dropped column and the confounded pair, in every class", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- nem_data()
   d$ly <- log1p(d$y)
@@ -105,6 +109,7 @@ test_that("aliased fixed effects: aliased_fixed names the dropped column and the
 })
 
 test_that("clean fits of several classes give no fit-health advice (also a covariate in tiny units)", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   dc <- nem_data(seed = 5, nanimal = 120, mu0 = 1)
   dc$x_small <- dc$x / 1000                                            # (coefficient x 1000: not a boundary)
@@ -138,6 +143,7 @@ test_that("conformance classes (helper-conformance.R): no false fit-health alarm
 })
 
 test_that("a covariance without finite SEs: NaN SEs with vcov_not_usable; plots of a boundary fit carry a caption", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   m <- lm(breaks ~ wool + tension, warpbreaks)
   # a saturated model: no residual df, valid means, SEs not computable
@@ -172,6 +178,7 @@ test_that("ordinal separation (polr: a level with all its responses in the top c
 })
 
 test_that("few_re_levels on front-end results: a random factor with 4 levels; not a semireg fit's smooth blocks", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(6)
   d <- data.frame(T = factor(rep(c("a", "b", "c"), 8)), Blk = factor(rep(1:4, each = 6)))
@@ -217,6 +224,7 @@ test_that("advice of anova tables is printed at print time; pm_joint() and survm
 
 ## Rule no. 1 review of the block (2026-12-07): clean fits that the coefficient rule flagged, and the missed cases
 test_that("the boundary rule judges fitted cells: large log-scale intercepts and uncentred covariates are clean", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(1)
   d <- data.frame(A = factor(rep(c("a", "b", "c"), 400)))
@@ -238,6 +246,7 @@ test_that("the boundary rule judges fitted cells: large log-scale intercepts and
 })
 
 test_that("review cases: aliased zero inflation, all-events separation, multinom, semireg anova, p-value plot captions", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(3)
   dz <- data.frame(A = factor(rep(c("a", "b", "c"), 60)), g = factor(rep(1:12, each = 15)))
@@ -324,6 +333,7 @@ test_that("a covariance with negative variances is not usable (NaN SEs)", {
 })
 
 test_that("complete separation in a semireg_tmb fit with a zero-inflation part: semipred refuses the contrast", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- nem_data(3, 72, -1.5)
   d$y[d$Group == "Ewe_R"] <- 0                                         # (no non-zero count: complete separation)
@@ -427,6 +437,7 @@ test_that("covariatemeans: curve points and differences at the boundary have NA 
 })
 
 test_that("semireg means and gam: the boundary rule and the separated smooths, for each engine", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- nem_data(3, 72, -1.5)
   d$y[d$Group == "Ewe_R"] <- 0
@@ -619,6 +630,7 @@ test_that("the coefficients without a finite MLE, and their signs, are those of 
 })
 
 test_that("review 2 of 2026-12-07: weights, zero-inflated overall means, pm_slopes", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   # rows with prior weight 0 carry no data: c's events there do not count
   ds <- sep_glm()
@@ -651,6 +663,7 @@ test_that("review 2 of 2026-12-07: weights, zero-inflated overall means, pm_slop
 })
 
 test_that("review 3 of 2026-12-07: separation found from the fixed-effect fit for mixed, offset, factor, gam id, Cox", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   lab <- function(m) q(pm_fit_health(m))$sep_label
   set.seed(1)
@@ -709,6 +722,7 @@ test_that("review 3 of 2026-12-07: separation found from the fixed-effect fit fo
 })
 
 test_that("complete separation: estimates are their limits (-Inf, +Inf, 0 or 1), NA where the sign is not determined", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(2)
   d <- data.frame(A = factor(rep(c("a", "b", "c", "d"), each = 30)), B = factor(rep(c("u", "v"), 60)),
@@ -863,6 +877,7 @@ test_that("review 4 of 2026-12-08: response-scale averages, differences and semi
 })
 
 test_that("review 4 of 2026-12-08: curve advice and plots under separation; zero inflation of the separated level", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   q <- function(x) suppressWarnings(suppressMessages(x))
   set.seed(2)
@@ -893,6 +908,7 @@ test_that("review 4 of 2026-12-08: curve advice and plots under separation; zero
 })
 
 test_that("review 5 of 2026-12-08: free directions, the fallback against the moment curve, Cox non-estimable, zi ~x", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   q <- function(x) suppressWarnings(suppressMessages(x))
   # fewer constraint rows than directions: the third direction is free, so no sign (pm_cone_make(), Vp)

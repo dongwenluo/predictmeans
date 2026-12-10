@@ -965,7 +965,7 @@ pm_tables <- function(opt, est, cmp) {
                             ndecimal = opt$ndecimal, cmp = cmp_shown, ci_df = cmp$ci_df)
   meanTable <- pm_final_mean_table(mt_res$table, bkmt, opt$vars, cmp$atvar, cmp$resvar, opt$pairwise, opt$meandecr,
                                    letter_ci, opt$slevel, opt$ndecimal, cmp$t.p.valuemGrp, cmp$pmlistLetter,
-                                   ci_level, cmp$cmp_int)
+                                   ci_level, cmp$cmp_int, back = is.function(opt$trans) && !identical(opt$trans, I))
   list(meanTable = meanTable, ci_level = ci_level, bkmt = bkmt,
        nc = ncol(bkmt))           # the plots use bkmt[, nc - 1] and bkmt[, nc] (LL, UL)
 }
@@ -1012,7 +1012,7 @@ pm_mean_table <- function(mt, vars, perm, slevel, ndecimal, cmp = NULL, ci_df = 
 ## (Means of count models are expected counts or rates, not counts: never rounded to whole numbers; 1.x did, giving
 ## 0 [0, 1] for 0.33 [0.16, 0.70]; 2026-12-07)
 pm_back_transform <- function(bkmt, trans, perm, slevel, ndecimal, cmp = NULL, ci_df = NULL) {
-  bkmt$Mean <- trans(bkmt$pm)
+  bkmt$Mean <- trans(pm_clamp(bkmt$pm, attr(trans, "domain")))
 
   if (identical(trans, make.link("log")$linkinv) || identical(trans, exp)){
     bkmt$Mean <- exp(bkmt$pm)
@@ -1020,8 +1020,10 @@ pm_back_transform <- function(bkmt, trans, perm, slevel, ndecimal, cmp = NULL, c
   bkmt$Mean <- pm_limit_fix(bkmt$pm, bkmt$Mean)
 
   mult <- if (!is.null(cmp)) cmp$mult else pm_ci_crit(slevel, if (perm) ci_df else bkmt$Df)
-  bkmt$LL <- trans(bkmt$pm - mult * bkmt$ses)
-  bkmt$UL <- trans(bkmt$pm + mult * bkmt$ses)
+  # (ordered, NA through a pole: the same limits as $means, pm_back_ci())
+  ci <- suppressMessages(pm_back_ci(trans, bkmt$pm - mult * bkmt$ses, bkmt$pm + mult * bkmt$ses, bkmt$Mean))
+  bkmt$LL <- ci$low
+  bkmt$UL <- ci$high
 
   bkmt$pm <- bkmt$ses <- bkmt$Df <- NULL
   nc <- ncol(bkmt)
@@ -1033,13 +1035,14 @@ pm_back_transform <- function(bkmt, trans, perm, slevel, ndecimal, cmp = NULL, c
 }
 
 ## Final mean table (pure function): ordered by 'atvar', back-transformed
-## columns when they differ from the means, and letter groups when pairwise.
+## columns when there is a back-transformation ('back'; 2026-12-10: not when the
+## values differ, a sqrt mean of 1 is its own square), and letter groups when pairwise.
 ## 'resvar', 't.p.valuemGrp' and 'pmlistLetter' are only used (and only need
 ## to exist) in the branches that need them. Letters at the user's level
 ## 'slevel'; the back-transformed limits are labelled with 'ci_level'.
 pm_final_mean_table <- function(meanTable, bkmt, vars, atvar, resvar, pairwise, meandecr,
                                 letter_ci, slevel, ndecimal, t.p.valuemGrp, pmlistLetter, ci_level = slevel,
-                                cmp = NULL) {
+                                cmp = NULL, back = TRUE) {
   no_atvar <- is.null(atvar) || all(atvar%in%c("NULL", ""))
   if (!no_atvar && !length(resvar)) resvar <- setdiff(vars, atvar)   # (no comparisons: not set by pm_pairs_atvar())
   if (!no_atvar) {
@@ -1054,7 +1057,7 @@ pm_final_mean_table <- function(meanTable, bkmt, vars, atvar, resvar, pairwise, 
     meanTable <- meanTable[do.call(order, keys), , drop = FALSE]
   }
 
-  if (any(sort(meanTable$Mean) != sort(bkmt$Mean), na.rm = TRUE)) {
+  if (back) {
     # rows matched by the factor levels: bkmt can come in another order
     # (atvar first, pm_pairs_atvar())
     k <- function(d) do.call(paste, c(lapply(d[vars], as.character), sep = "\r"))
@@ -1133,11 +1136,29 @@ pm_assemble <- function(v) {
   tidy_parts <- pm_tidy_parts(v)
   x <- stats::setNames(lapply(pm_legacy_inputs, function(n) v[[n]]), pm_legacy_inputs)
   out <- pm_add_advice(pm_finish(pm_legacy_output(x), tidy_parts), pm_means_advice(v, tidy_parts))
+  out$mean_table <- pm_mean_table_bias(out$mean_table, out$means, out$settings, v$vars, v$ndecimal)
   # for autoplot(data = TRUE): only what the plot needs, the factors of
   # modelterm and the response on both scales (not the model: a saved result
   # would carry the whole fit)
   attr(out, "plot_data") <- pm_plot_rows(v$model, v$vars, if (identical(tidy_parts$settings$response$back, "trans")) v$trans)
   out
+}
+
+## The legacy mean table with bias_adjust or average = "response": its Bk_ columns are the means of $means
+## (the back-transformed median otherwise; Rule 1 review 2026-12-10), the limits those of $means too, or NA when
+## the table's limits are comparison intervals (letter_ci; those are for the model-scale means).
+pm_mean_table_bias <- function(mt, means, s, vars, ndecimal) {
+  tab <- if (is.list(mt) && !is.data.frame(mt)) mt$Table else mt
+  if (!is.data.frame(tab) || is.null(means$response) || !"Bk_Mean" %in% names(tab) ||
+      (all(is.na(s$bias_adjust)) && !identical(s$average, "response"))) return(mt)
+  key <- function(d) do.call(paste, c(lapply(d[vars], as.character), sep = "\r"))
+  i <- match(key(tab), key(means))
+  lim <- grep("^Bk_(LL|UL)", names(tab))
+  tab$Bk_Mean <- round(means$response[i], ndecimal)
+  cmp <- !identical(names(tab)[lim[1]], paste0("Bk_LL(", (1 - s$level) * 100, "%)"))   # (comparison intervals)
+  tab[[lim[1]]] <- if (cmp) NA_real_ else round(means$response.conf.low[i], ndecimal)
+  tab[[lim[2]]] <- if (cmp) NA_real_ else round(means$response.conf.high[i], ndecimal)
+  if (is.list(mt) && !is.data.frame(mt)) { mt$Table <- tab; mt } else tab
 }
 
 ## The observations for plots: the factors of 'vars' (as character, to keep

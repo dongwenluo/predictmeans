@@ -41,8 +41,9 @@ followed by hand (see "How a block is finished").
 
 ### Branch rules: every change reaches `main`, `local-dev` and the cloud branch
 
-Work on one of the two dev branches, never both at the same time. The **active branch** now: `claude/wizardly-gauss-gpqwr4` (cloud)
-(change this line when you switch; set 2026-12-07, the maintainer moved development to the cloud).
+Work on one of the two dev branches, never both at the same time. The **active branch** now: `local-dev` (local)
+(change this line when you switch; set 2026-12-10, the maintainer moves development back to the local machine after
+the PR of the outside-review work; before: the cloud branch from 2026-12-07).
 
 | You work on | Do this |
 |---|---|
@@ -65,7 +66,14 @@ Work on one of the two dev branches, never both at the same time. The **active b
   `make-test-fits.R` and the survival article pick cmdstanr when it is installed, else rstan. Nothing
   machine-specific is in the repo.
 - Last done: predictmeans 2.0.1 released on CRAN (2026-12-03; tag `v2.0.1` on `a8147de`): splines blocks 1-10, plot style, Bayesian block F, docs (PRs #66-#74). Development version 2.0.1.9000 started. The articles `bayesian` and `survival` are now precomputed (website build installs no Stan packages).
-- Last done (2026-12-07, PRs #76 and #77 and the SAS runs): see "State at the move to the cloud" below. Next: nothing running here; the cloud is active. Before working here again: merge the cloud work into `main` by PR, then `git merge --ff-only origin/main` on `local-dev`.
+- Last done (2026-12-07, PRs #76 and #77 and the SAS runs): see "State at the move to the cloud" below.
+- Next (handover from the cloud, 2026-12-10): active here again once the PR of the outside-review work is merged.
+  Start: `git fetch`, `git switch local-dev`, `git merge --ff-only origin/main` (the cloud session pushes this
+  fast-forward after the merge; then it is already up to date), reinstall (`devtools::install()`), read the cloud's
+  "Last done" below. Changes that touch this machine: R >= 4.4 (R 4.6.2 here is fine); glmmTMB is now in Suggests
+  (still in `C:/R/win-library`; renv.lock keeps it, as Suggests are included). Open next steps: "Open: next steps"
+  below (paper outline, Piepho note), the GitHub homepage (About gear -> website), and a Rule 1 review of the
+  review fixes (`3db9db4` onwards) with the next block.
 
 ### Cloud (branch `claude/wizardly-gauss-gpqwr4`)
 
@@ -88,7 +96,7 @@ Work on one of the two dev branches, never both at the same time. The **active b
   (`options(repos = c(CRAN = "https://packagemanager.posit.co/cran/__linux__/noble/latest"))`) and the system
   library `libglpk40` (apt) for rstanarm. Re-knitting the Stan articles here only changes Monte Carlo digits
   (other Stan versions): keep the committed ones unless the package changes what they print.
-- Last done (2026-12-09, after PR #82; on `claude/wizardly-gauss-gpqwr4`, not yet in a PR): (B0) the basis check
+- Last done (2026-12-09, PR #83, merged as `bc1c862`; all CI checks green): (B0) the basis check
   finds row-dependent bases also in balanced data (was a silently wrong mean); (A) `autoplot()`/`plot()` for
   `pm_slopes()` (also Bayesian), `se_ranef()` (caterpillar) and permutation/bootstrap results (`R/autoplot-perm.R`;
   the raw scheme and `bootmodels()` keep `$dist`, `permlmer()` `attr(, "perm_dist")` and class `pm_permlmer`);
@@ -98,8 +106,18 @@ Work on one of the two dev branches, never both at the same time. The **active b
   lspline in Suggests. Rule 1 review of ae8aec6..7e24969: 11 findings, fixed in `36bfb5d` (one answered). Full
   suite 0 failures after the reference test fix; snapshot of the 52 calls unchanged by these blocks; `check_pkgdown()`
   clean; R CMD check 0 errors, 0 notes, 2 doc WARNINGs (`mean_type` missing from hand-written usage), fixed after.
-- Next: the maintainer's further information for the advice (announced 2026-12-07); a PR of this branch when the
-  maintainer says "open PR".
+- Last done (2026-12-10, not yet in a PR): the outside review of 2026-12-10 (`dev/review-external-2026-12-10.md`,
+  F01-F11): non-estimable means NA on every scale, NA p-values when no resample is valid, options refused on the
+  semireg and Bayesian routes, data re-read from the call checked against the fit, response-scale limits through
+  one helper (`pm_back_ci()`), CI/script checks, `settings$weights`/`cov_reduce`, wording, semireg pairs without the
+  pairs x pairs covariance. Then R >= 4.4 (maintainer), glmmTMB from Imports to Suggests (maintainer; 32 packages
+  fewer), the snapshot script fixed for the 2.0 argument names. Rule 1 review of a309b50..98474c2: 14 findings, all
+  fixed in `3db9db4` (glmmTMB entry hook, F03 for terms, one response-scale rule for semireg/links/curves, odd powers,
+  Box-Cox, confounded `average = "response"`, `mean_table` with `bias_adjust`, a factor named `group`, clmm stop,
+  semireg options, survival article re-run). Snapshot of the 52 calls unchanged by the fixes; R CMD check 0 errors, 0 warnings, 0 notes (tests included).
+  The GitHub homepage (About -> website) is to be set by the maintainer: this session cannot write repository settings.
+- Next: nothing running in the cloud; development moves to `local-dev` after the PR of this work (2026-12-10).
+  After the merge the cloud branch is fast-forwarded to `main` and left idle. Advice work done: the maintainer's cases of 2026-12-07 (covariate ranges, fit health, the boundary rule, separation) are in PRs #79 and #80; new advice only when the maintainer sends new cases. `local-dev` brought up to `main` (`bc1c862`).
 
 
 ## State at the move to the cloud (2026-12-07)
@@ -299,7 +317,11 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `36bfb5d` (2026-12-09, cloud: review of ae8aec6..7e24969, the basis check
+**Last reviewed commit (Rule no. 1):** `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
+F01-F11, R >= 4.4, glmmTMB to Suggests; F02 TOST, F03 legitimate uses, F01, F05, F09 algebra and the glmmTMB refit
+paths checked fine; 14 findings, all fixed in `3db9db4`; snapshot of the 52 calls unchanged by the fixes;
+`check_pkgdown()` clean; R CMD check 0 errors, 0 warnings, 0 notes (tests included). The fixes themselves are reviewed with the next block). Before it:
+`36bfb5d` (2026-12-09, cloud: review of ae8aec6..7e24969, the basis check
 B0, autoplot for slopes/random effects/permutations, mean_type lp2, soap film, unsupported smoothing classes, rcs and
 lspline; no regression in B0 false stops, the Kmatrix fallback, the permutation p-values of every scheme, lp2;
 11 findings, 10 fixed in `36bfb5d` (unsupported stop also in CookD/R2_model/survmeans/df_term/residvariogram, GLMM

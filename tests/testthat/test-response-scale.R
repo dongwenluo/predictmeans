@@ -43,3 +43,45 @@ test_that("no response columns or ratios on the identity scale", {
   expect_null(pm$means$response.std.error)
   expect_false(any(grepl("ratio", names(pm$pairs))))
 })
+
+## Outside review of 2026-12-10, F01: a mean that is not estimable has no response-scale mean, and a mean averaged
+## on the response scale is NA when a cell it uses is not estimable.
+test_that("average = \"response\" does not revive a mean that is not estimable", {
+  d <- data.frame(group = factor(rep(c("a", "b"), each = 4)), y = c(1:4, 2:5))
+  d$alias <- as.numeric(d$group == "b")
+  m <- glm(y ~ group + alias, family = poisson, data = d)
+  for (avg in c("link", "response")) {
+    pm <- suppressWarnings(suppressMessages(predictmeans(m, "group", covariate = list(alias = 0), average = avg)))
+    b <- pm$means$group == "b"
+    expect_false(pm$means$estimable[b])
+    expect_true(all(is.na(unlist(pm$means[b, c("response", "response.std.error", "response.conf.low",
+                                                "response.conf.high")]))), label = avg)
+    expect_equal(pm$means$response[!b], 2.5, tolerance = 1e-8)          # (a: alias = 0 is its own data)
+  }
+})
+
+test_that("pm_grid_estimable(): cells with a component in the null space of the design", {
+  d <- data.frame(g = factor(rep(c("a", "b"), each = 4)), y = 1:8)
+  d$z <- as.numeric(d$g == "b")
+  X <- model.matrix(~ g + z, d)
+  rg <- list(null_space = pm_null_space(X))
+  cells <- rbind(c(1, 0, 0), c(1, 1, 1), c(1, 1, 0), c(1, 0, 1))      # a at 0, b at 1, b at 0, a at 1
+  colnames(cells) <- colnames(X)
+  expect_equal(pm_grid_estimable(rg, cells), c(TRUE, TRUE, FALSE, FALSE))
+  expect_true(all(pm_grid_estimable(list(null_space = NULL), cells)))
+})
+
+test_that("average = \"response\" with factors confounded in the data averages the combinations that exist", {
+  # (Rule 1 review 2026-12-10: was NA with estimable TRUE and no word; the decision of 2026-11-16)
+  set.seed(3)
+  d <- expand.grid(rep = 1:3, T = factor(1:4), H = factor(c("h1", "h2")))
+  d$G <- factor(ifelse(d$T %in% c("1", "2"), "g1", "g2"))
+  d$y <- rpois(nrow(d), 5)
+  m <- glm(y ~ G + T + H, poisson, d)
+  expect_warning(p <- suppressMessages(predictmeans(m, "H", average = "response")), "factors confounded in the data")
+  # the average of the fitted means of the cells that occur
+  nd <- unique(d[c("G", "T", "H")])
+  ref <- tapply(predict(m, nd, type = "response"), nd$H, mean)
+  expect_equal(p$means$response, unname(as.numeric(ref)), tolerance = 1e-10)
+  expect_true(all(is.finite(p$means$response.std.error)))
+})

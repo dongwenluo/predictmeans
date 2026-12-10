@@ -73,7 +73,7 @@ pm_advice_get <- function(x) {
 #'   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
 #'   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
 #'   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
-#'   \code{survival_model} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a Cox model with robust SEs by cluster (population-averaged hazard ratios) or a frailty / random effect (conditional ones) \cr
+#'   \code{survival_model} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a Cox model with robust SEs by cluster (marginal hazard ratios of the working-independence model; the sandwich gives their SEs) or a frailty / random effect (conditional ones) \cr
 #'   \code{posterior_not_converged} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 \cr
 #'   \code{posterior_few_draws} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab fewer than 1,000 posterior draws: the interval limits have a large Monte Carlo error \cr
 #'   \code{foreign_basis} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a model class without an adapter in predictmeans, handled through emmeans or marginaleffects (\code{?pm_coef}) \cr
@@ -102,6 +102,7 @@ pm_advice_get <- function(x) {
 #'   \code{class_crossing} \tab predictmeans \tab cumulative curves of a non-parallel fit cross: the means that use those points are NA \cr
 #'   \code{class_mean_outside} \tab predictmeans \tab limits of a mean class outside 1 to J (Wald limits on the class scale) \cr
 #'   \code{few_permutations} \tab permmodels, bootmodels \tab fewer than 999 resamples and a p-value at the floor or near 0.05 \cr
+#'   \code{failed_resamples} \tab permmodels, bootmodels \tab 5\% or more of the refits to resampled data failed and were left out: the p-values come from the others (none at all: an error, never p = 1) \cr
 #'   \code{r2_latent_scale} \tab R2_model \tab a non-gaussian model: R2 on the link scale \cr
 #'   \code{variance_at_zero} \tab varcomp, se_ranef \tab a variance estimated as zero \cr
 #'   \code{few_re_levels} \tab varcomp, se_ranef, and every front end of a mixed model \tab a random effect with fewer than 5 levels \cr
@@ -178,7 +179,7 @@ pm_plot_cut_text <- function(status) {
 ## (probabilities near 0 or 1), bayes_rhat / bayes_ess / bayes_draws (posterior draws).
 pm_advice_limits <- list(se_ratio = 3, min_df = 5, many_tests = 6, overlap = 0.2, range_margin = 0.1,
                          range_points = 0.1, boundary_est = 10, boundary_se_eta = 10, boundary_se_min = 1e-5, sparse_min = 5,
-                         min_re_levels = 5, overdisp_note = 0.2, overdisp_caution = 0.05, min_perm = 999,
+                         min_re_levels = 5, overdisp_note = 0.2, overdisp_caution = 0.05, min_perm = 999, failed_resamples = 0.05,
                          joint_mix_hi = c(gaussian = 0.2, other = 0.6), h2_forms_diff = 0.1, variogram_missing = 0.1,
                          ordinal_sd = 0.1, class_prob_bound = 0.05, bayes_rhat = 1.01, bayes_ess = 400,
                          bayes_draws = 1000)
@@ -759,8 +760,9 @@ pm_advice_mmrm_kr <- function(model, user_vcov = FALSE) {
     "vcov = \"Kenward-Roger-Linear\" for the standard adjustment."), "note")
 }
 
-## Survival models (R/adapter-survival.R): robust SEs of coxph(cluster = ) give population-averaged hazard ratios;
-## a frailty or random effect makes them conditional on it.
+## Survival models (R/adapter-survival.R): a Cox model without a frailty (working independence) estimates marginal
+## hazard ratios and coxph(cluster = ) gives them robust (sandwich) SEs; the sandwich changes only the SEs
+## (outside review 2026-12-10). A frailty or random effect makes the ratios conditional on it.
 pm_advice_survival <- function(model, user_vcov = FALSE) {
   if (!inherits(model, c("coxph", "coxme", "survreg"))) return(NULL)
   g <- if (!inherits(model, "survreg")) pm_surv_groups(model)
@@ -768,7 +770,8 @@ pm_advice_survival <- function(model, user_vcov = FALSE) {
     plain <- identical(make.names(g[1]), g[1])          # (a nested coxme term such as inst/ward has no simple call)
     return(pm_advice("survival_model", paste0(
       "Hazard ratios are conditional on the ", paste(g, collapse = " and "), if (length(g) > 1) " effects" else " effect", " (a typical cluster), not ",
-      "population-averaged", if (plain) paste0("; coxph(..., cluster = ", g[1], ") gives population-averaged ones"),
+      "marginal", if (plain) paste0("; a model without it, coxph(..., cluster = ", g[1], "), gives marginal ones ",
+                                   "(working independence) with robust SEs"),
       "."), "note"))
   }
   if (!user_vcov && !is.null(model$naive.var)) {
@@ -776,8 +779,8 @@ pm_advice_survival <- function(model, user_vcov = FALSE) {
     cl <- setdiff(cl, "NULL")
     ratio <- if (inherits(model, "survreg")) "time ratios" else "hazard ratios"
     return(pm_advice("survival_model", if (length(cl)) paste0(
-      "SEs are robust (sandwich) by ", cl[1], ": ", ratio, " are population-averaged; the model-based SEs would ",
-      "ignore the clustering.") else paste0(
+      "SEs are robust (sandwich) by ", cl[1], ": the ", ratio, " are marginal (working independence, no frailty); ",
+      "the sandwich changes only their SEs (the model-based ones would ignore the clustering).") else paste0(
       "SEs are robust (sandwich) per observation (robust = TRUE without a cluster)."), "note"))
   }
   NULL
@@ -938,7 +941,7 @@ pm_advice_slopes <- function(model) {
 ## that matter. A p-value of k/(nperm + 1) has Monte Carlo SE about
 ## sqrt(p(1 - p)/nperm); flag when a p-value at or near the floor, or one
 ## within 2 Monte Carlo SEs of 0.05, is reported.
-pm_perm_advice <- function(out, nperm, exact = FALSE) {
+pm_perm_advice <- function(out, nperm, exact = FALSE, failures = 0) {
   if (is.null(nperm) || !isTRUE(nperm > 0)) return(NULL)
   col <- function(tab) {
     if (is.null(tab)) return(numeric(0))
@@ -958,6 +961,14 @@ pm_perm_advice <- function(out, nperm, exact = FALSE) {
                                                            ") only say 'as small as can be shown'")
       else "p-values near 0.05 are uncertain", " (Monte Carlo SE about ", format(signif(mcse, 2)),
       " at p = 0.05). Use nperm = 999 or more (4999 for reporting); 'seed' makes it reproducible."), "caution")
+  }
+  # refits that failed are left out; when failing depends on the data (a fit near a boundary fails on the more
+  # extreme resamples) the p-values come from the others only and can be biased (outside review F05)
+  if (failures > 0 && failures / (nperm + failures) >= pm_advice_limits$failed_resamples) {
+    rows$f <- pm_advice("failed_resamples", paste0(
+      failures, " of ", nperm + failures, " refits failed and were left out (", round(100 * failures /
+      (nperm + failures)), "%): the p-values come from the others, which can bias them when failing depends on ",
+      "the data. Check the model's convergence or simplify its random part."), "caution")
   }
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))

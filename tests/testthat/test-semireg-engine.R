@@ -35,6 +35,7 @@ test_that("semireg(): Satterthwaite df and variance components equal the same mo
 })
 
 test_that("semireg(): a smooth with its variance at zero (a straight line) and a negative binomial fit", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(3)
   n <- 300
@@ -76,6 +77,7 @@ test_that("semireg(): the covariance of the coefficients is (C'WC + D)^-1 when L
 })
 
 test_that("semireg(): cbind() responses, data as an expression, nothing written into the caller's frame", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   data(cbpp, package = "lme4", envir = environment())
   set.seed(1)
@@ -103,6 +105,7 @@ test_that("semireg(): cbind() responses, data as an expression, nothing written 
 })
 
 test_that("unconditional = TRUE: the smoothing-parameter correction, close to mgcv's; lme4 and glmmTMB agree", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   q <- function(e) suppressWarnings(suppressMessages(e))
   set.seed(1)
@@ -165,6 +168,7 @@ test_that("anova() of a semireg fit: Kenward-Roger with a smooth variance at zer
 })
 
 test_that("semireg_tmb(): a glmmTMB family named without glmmTMB attached (family = nbinom1), as in 1.x", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(4)
   d <- data.frame(x = runif(120, 0, 3), g = gl(6, 20))
@@ -199,6 +203,7 @@ test_that("semireg(): the deviance function cannot move the fitted model (df, va
 })
 
 test_that("semireg_tmb() refits keep the prior weights and offset (anova(), varcomp() LRTs)", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(8812)
   d <- data.frame(x = runif(120), g = gl(12, 10), w = runif(120, 0.3, 3), o = rnorm(120, sd = 0.5))
@@ -225,6 +230,7 @@ test_that("semireg_tmb() refits keep the prior weights and offset (anova(), varc
 })
 
 test_that("semireg_tmb(): a quick fit and its curve (runs on CRAN)", {
+  skip_if_not_installed("glmmTMB")
   fit <- semireg_tmb(rate ~ s(pressure, bs = "os", k = 4) + (1 | Subject), data = nlme::Dialyzer)
   expect_s3_class(fit, "semireg")
   cur <- semipred(fit, covariate = "pressure", at = c(0.5, 1.5, 2.5))
@@ -233,6 +239,7 @@ test_that("semireg_tmb(): a quick fit and its curve (runs on CRAN)", {
 })
 
 test_that("subset, weights and offset choose the rows once: = the fit on prefiltered data (review-semireg-2 C1)", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(1)
   d <- data.frame(x = runif(60), g = factor(rep(1:6, 10)))
@@ -280,6 +287,7 @@ test_that("wide smooth blocks: lme4's checks stay for the model's own terms; a p
 })
 
 test_that("lme4's convergence check is run and stored; generalized fits default to bobyqa (review-semireg-2 F1)", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(1)
   n <- 240
@@ -416,6 +424,7 @@ test_that("semireg() GLMMs: convergence check with glmer's parameter count; glme
 })
 
 test_that("anova.semireg(joint = ): all blocks of a smooth tested at once (review-semireg-joint)", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(1)
   d <- data.frame(x = runif(200), z = runif(200), f = gl(3, 1, 200))

@@ -106,6 +106,7 @@ test_that("the gam default covariance: gamm()$gam, bam() and several linear pred
 })
 
 test_that("several linear predictors (gaulss): means of the first equal predict.gam()[, 1], and glmmTMB", {
+  skip_if_not_installed("glmmTMB")
   q <- function(e) suppressWarnings(suppressMessages(e))
   set.seed(3391)
   d <- data.frame(f = factor(rep(c("a", "b", "c"), 50)), x = runif(150, 0, 3))
@@ -133,6 +134,7 @@ test_that("several linear predictors (gaulss): means of the first equal predict.
 })
 
 test_that("response-scale means of twlss, gammals and ziplss (mean_type = \"overall\") equal predict(type = \"response\")", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   q <- function(e) suppressWarnings(suppressMessages(e))
   set.seed(11)
@@ -273,6 +275,7 @@ test_that("multinom and mvn gam fits: means of the first linear predictor (befor
 })
 
 test_that("covariatemeans(): glmmTMB overall means refuse a user vcov (it would be dropped); multinom lp2 note", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   q <- function(e) suppressWarnings(suppressMessages(e))
   set.seed(77)

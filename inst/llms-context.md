@@ -51,6 +51,12 @@ pm <- predictmeans(model, modelterm, adj = NULL, atvar = NULL, conf_level = 0.95
   `"flat"`, as in emmeans.
 - `covariate`, `cov_reduce`, `exclude`: covariate values, how covariates are reduced
   (function or `"average"`), smooth terms to leave out (`gam`).
+- `average = "response"`: back-transform each cell, then average (cells that do not occur when factors are
+  confounded in the data are left out, with a warning). `bias_adjust = TRUE`: the mean, not the median, of a
+  transformed response or GLMM.
+- `data`: without it the data are read again from the call or environment and checked against the fit (every term,
+  e.g. `log(x)`); changed data stop: refit or give `data`.
+- glmmTMB is in Suggests: loaded when a glmmTMB fit is used, needed for `semireg_tmb()`.
 
 ## Result: stable tables
 
@@ -65,8 +71,8 @@ pm <- predictmeans(model, modelterm, adj = NULL, atvar = NULL, conf_level = 0.95
 | `conf.low`, `conf.high` | confidence limits at `1 - level` (of each mean; not for comparing means) |
 | `over` | only when some mean averages over empty cells: the cells it averages (e.g. `"N 0, 0.2, 0.4"`); NA for the others |
 | `comparison.low`, `comparison.high` | comparison intervals (when the pairs are tabulated): two means differ at `level` when these do not overlap; NA for a mean over empty cells whose pairs are not the differences of the shown means (`settings$comparison$left_out`; `letter_ci` then takes the letters from the p-values) |
-| `response`, `response.std.error`, `response.conf.low`, `response.conf.high` | only when the means are back-transformed (non-identity link or `trans`); SE by the delta method |
-| `group` | letters, lowercase (only with pairwise comparisons; `options(predictmeans.letters = "upper")` for A, B, C); means sharing a letter do not differ |
+| `response`, `response.std.error`, `response.conf.low`, `response.conf.high` | only when the means are back-transformed (non-identity link or `trans`); SE by the delta method; limits clipped to the values the response can take (sqrt: not below 0), NA when the model-scale interval lies wholly outside them or crosses the pole of `1/y`; SE NA for a mean outside them; `mean_table`'s `Bk_` columns are the same numbers |
+| `group` | letters, lowercase (only with pairwise comparisons; `options(predictmeans.letters = "upper")` for A, B, C); means sharing a letter: no difference detected at the level (not evidence of equality); a factor named `group` is kept and the letters are left out (message) |
 | `n` | number of observations in the cell |
 | `estimable` | FALSE when the mean cannot be estimated (then `estimate` is NA) |
 
@@ -96,7 +102,7 @@ comparison asked for: then only the SED and LSD summaries are computed, fast for
 `disagree`, `exact`; NULL without pairs), `back_transform` (what the back-transformed means are: `by` the
 inverse link, `trans` or the response transformation found in the formula; `estimate` mean, typical cluster,
 median or bias-adjusted mean; NULL when not back-transformed), `bias_adjust` (the SD
-used with `bias_adjust = TRUE`, else NA), `average` (`"link"` or `"response"`), `df_cases` (inner-outer df: what the residual stratum counts, `"rows"`, `"trials"` of aggregated binomial data or `"case weights"` of `clmm`; NA for other df), `weights_by` (what the `weights` schemes count: `"rows"`, `"frequency weights"` for case-count fits, NA for equal weights), `singular` (TRUE when
+used with `bias_adjust = TRUE`, else NA), `average` (`"link"` or `"response"`), `df_cases` (inner-outer df: what the residual stratum counts, `"rows"`, `"trials"` of aggregated binomial data or `"case weights"` of `clmm`; NA for other df), `weights` (the scheme: `"equal"`, `"proportional"`, `"outer"`, `"cells"`, `"flat"`), `cov_reduce` (covariates not given in `covariate`: `"mean"`, `"median"`, `"average"` over the observed profiles, or `"function"`), `weights_by` (what the `weights` schemes count: `"rows"`, `"frequency weights"` for case-count fits, NA for equal weights), `singular` (TRUE when
 the lmer/glmer fit is singular; NA for other classes), `nperm`, `covariates`, `component`
 (glmmTMB fits with zero inflation: `"conditional"`, the means of the count part, mu, the default, or
 `"overall"`, the overall means (1 - pi) mu with `predictmeans(mean_type = "overall")`; NA otherwise), `model_class`, `version`.

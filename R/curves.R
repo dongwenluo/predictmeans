@@ -50,13 +50,10 @@ pm_curve_means <- function(lab, eta, se, df, crit, h = NULL, d = NULL, crit_s = 
     out$adj.conf.high <- est + crit_s*se
   }
   if (!is.null(h)) {
-    hl <- function(lo, hi) {
-      lo <- as.numeric(h(lo))
-      hi <- as.numeric(h(hi))
-      list(pmin(lo, hi), pmax(lo, hi))
-    }
-    out$response <- as.numeric(h(est))
+    out$response <- as.numeric(h(pm_clamp(est, attr(h, "domain"))))
+    hl <- function(lo, hi) unname(pm_back_ci(h, lo, hi, out$response))     # (R/back-transform.R)
     out$response.std.error <- abs(as.numeric(d(est)))*se
+    out$response.std.error[pm_outside(est, attr(h, "domain"))] <- NA_real_     # (as predictmeans(), R/tidy.R)
     l <- hl(out$conf.low, out$conf.high)
     out$response.conf.low <- l[[1]]
     out$response.conf.high <- l[[2]]

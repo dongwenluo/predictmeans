@@ -9,6 +9,7 @@ tensor_data <- function() {
 }
 
 test_that("t2(): the same model as gam() with the unconstrained t2 basis and its penalties (paraPen)", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- tensor_data()
   fs <- q(semireg(y ~ t2(x, z) + (1 | g), data = d))
