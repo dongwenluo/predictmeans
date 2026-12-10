@@ -5155,3 +5155,11 @@ namespaces, 2.5 -> 1.6 s.
   overview: the opening adds ordinal, survival, Bayesian, variance components, report tables; "Where each task is
   shown" adds SAS/migrating, ordinal, survival, spatial, tree improvement, Bayesian, other classes and report
   tables (all targets are in _pkgdown.yml); the package reference names all four authors and the new title.
+- 2026-12-11 (block B, step 8: articles `R2-GLMM`, `semireg-examples`, `spatial`, `tree-improvement`). All four run
+  (tree-improvement's 11 "... used in a situation where it does not exist" errors came from
+  `summarytools::dfSummary()` under bare `knitr::knit()`; under `rmarkdown::render()`, as pkgdown builds it: none,
+  0.9 min). Numbers quoted in the text found in the output (R2-GLMM: Piepho's 9.13/41.80/50.93, 6.75/4.18/10.93;
+  spatial: correlations 0.91/0.94, errors 0.19/0.36, SED 0.605/0.617, Genstat table 0.4586, 0.6838, 79.99, 75.67,
+  460.98, 0.5914). spatial: five `dev/` and `tests/` paths became GitHub links (HTTP 200). R2-GLMM: `R2_glmm()`
+  "removed in 2.0" said plainly. semireg-examples and tree-improvement: no change needed (no removed arguments,
+  no source paths; their wording was revised with the docs block of 2026-12-02).
