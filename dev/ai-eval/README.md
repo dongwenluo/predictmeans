@@ -22,6 +22,9 @@ same agent runs every task in three conditions, and a script scores the answers.
     no MCP servers, no web tools.
   - R finds the current source of predictmeans first.
 - `score.R`: one row per run and check, in `scores.csv`.
+- `proc.R`: runs a program in a folder with extra environment variables, a time limit and stdin/stdout files, in
+  base R (no Unix shell), so run.R and score.R work on Windows, macOS and Linux. On Windows the runs go one at a
+  time (`ncore` is ignored: no forking) and the agents' npm `.cmd` shims are started through `cmd.exe`.
 - `analyse.R`:
   - pass rates by condition, check and task;
   - with replicates, a binomial GLMM `pass ~ condition + (1 | task)` per check, analysed with `predictmeans()`;

@@ -15,6 +15,8 @@ work <- sub("^work=", "", grep("^work=", args, value = TRUE))
 stopifnot(length(work) == 1, dir.exists(file.path(work, "runs")))
 repo <- normalizePath(".")
 source(file.path(repo, "dev/ai-eval/tasks.R"))
+source(file.path(repo, "dev/ai-eval/proc.R"))
+rscript <- file.path(R.home("bin"), if (ai_eval_windows) "Rscript.exe" else "Rscript")
 lib <- file.path(work, "lib")
 .libPaths(c(lib, .libPaths()))
 
@@ -56,8 +58,9 @@ score_run <- function(dir) {
   f <- function(x) file.path(dir, x)
   rd <- function(x) if (file.exists(f(x))) paste(readLines(f(x), warn = FALSE), collapse = "\n") else ""
   agent <- tryCatch(jsonlite::fromJSON(f("agent.json")), error = function(e) list())
-  ran <- file.exists(f("analysis.R")) && system(sprintf("cd %s && R_LIBS=%s RENV_CONFIG_AUTOLOADER_ENABLED=FALSE timeout 600 Rscript analysis.R > /dev/null 2>&1",
-                                                     shQuote(dir), shQuote(lib))) == 0
+  ran <- file.exists(f("analysis.R")) &&
+    ai_eval_run(rscript, "analysis.R", dir = dir, env = c(paste0("R_LIBS=", lib), "RENV_CONFIG_AUTOLOADER_ENABLED=FALSE"),
+                timeout = 600) == 0
   res <- tryCatch(jsonlite::fromJSON(f("results.json"), simplifyVector = FALSE), error = function(e) NULL)
   report <- rd("report.md")
   checks <- c(code_runs = ran, results = !is.null(res),
@@ -72,6 +75,6 @@ score_run <- function(dir) {
 }
 
 dirs <- list.dirs(file.path(work, "runs"), recursive = FALSE)
-sc <- do.call(rbind, parallel::mclapply(dirs, score_run, mc.cores = 4))
+sc <- do.call(rbind, ai_eval_apply(length(dirs), function(i) score_run(dirs[i]), ncore = 4))
 utils::write.csv(sc, file.path(work, "scores.csv"), row.names = FALSE)
 cat(nrow(sc), "rows in", file.path(work, "scores.csv"), "\n")

@@ -5088,3 +5088,13 @@ namespaces, 2.5 -> 1.6 s.
   exists. The JSON events are summarised into `agent.json` in Claude Code's fields (`num_turns` = completed items;
   `total_cost_usd` from summed tokens and `price_in`/`price_out`, else NA), so score.R and analyse.R are unchanged.
   The summary was checked on a sample event stream; not yet run with Codex (CLI not installed here).
+- 2026-12-11: `dev/ai-eval/` runs on Windows. New `proc.R`: `ai_eval_run()` (working folder and environment set
+  and restored in R, `system2(timeout =)` for the time limit (124 on time-out, as `timeout`), stdin/stdout/stderr
+  files, npm `.cmd` shims through `cmd /s /c` with the whole line quoted once more), `ai_eval_apply()` (forked
+  workers on macOS/Linux, one at a time on Windows), `ai_eval_version()`. run.R and score.R use it instead of
+  `cd && VAR=... timeout ...` and `mclapply`; the prompt goes to Claude Code on stdin too (no long quoted
+  argument); `R CMD INSTALL`, `git -C` and Rscript are called by full path with quoted paths (the repository and
+  the temp folder have spaces). Checked on Windows with stand-in `claude.cmd`/`codex.cmd` (env var with spaces,
+  stdin, working folder, exit status 3, a 2 s time-out giving 124, the skill copied to `.claude/skills` and
+  `.agents/skills`, the Codex summary 1M in at $1 + 0.1M out at $10 = $2, score.R end to end). Found on the way:
+  `price` lost its names in `as.numeric()` (fixed).
