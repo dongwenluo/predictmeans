@@ -11,7 +11,7 @@ report table.
 
 ![From a fitted model to the report: diagnostics, tests, means and
 contrasts, variance components, then tables and
-plots](../reference/figures/workflow.png)
+plots](../reference/figures/workflow.webp)
 
 ## Why predictmeans
 

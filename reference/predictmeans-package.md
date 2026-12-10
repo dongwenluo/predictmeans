@@ -27,7 +27,7 @@ files.
 
 ![From a fitted model to the report: diagnostics, tests, means and
 contrasts, variance components, then tables and
-plots](figures/workflow.png)
+plots](figures/workflow.webp)
 
 ## What predictmeans aims for
 

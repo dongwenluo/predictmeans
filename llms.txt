@@ -40,7 +40,7 @@ for a paper. On CRAN since 2014.
 
 ![From a fitted model to the report: diagnostics, tests, means and
 contrasts, variance components, then tables and
-plots](reference/figures/workflow.png)
+plots](reference/figures/workflow.webp)
 
 From a fitted model to the report: diagnostics, tests, means and
 contrasts, variance components, then tables and plots

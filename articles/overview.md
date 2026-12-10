@@ -65,7 +65,7 @@ DT_df <- function(df){
 
 ## The workflow
 
-![The workflow of predictmeans](../reference/figures/workflow.png)
+![The workflow of predictmeans](../reference/figures/workflow.webp)
 
 The workflow of predictmeans
 
@@ -1373,7 +1373,8 @@ every row.
   <https://www.jstor.org/stable/2346101>.
 
 - Cave, V. (2021). Confidence tricks: the 83.4% confidence interval for
-  comparing means. <https://vsni.co.uk/blogs/confidence_trick>.
+  comparing means.
+  <https://vsni.co.uk/confidence-tricks-the-83-4-confidence-interval-for-comparing-means/>.
 
 - Douglas Bates, Martin Maechler, Ben Bolker, Steve Walker (2015).
   Fitting Linear Mixed-Effects Models Using lme4. Journal of Statistical

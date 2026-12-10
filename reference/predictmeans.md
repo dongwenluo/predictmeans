@@ -748,7 +748,7 @@ of Statistics, 46(3), 325-347.
 
 Cave, V. (2022), *Confidence tricks: the 83.4% confidence interval for
 comparing means*, VSNi blog,
-<https://vsni.co.uk/blogs/confidence_trick>.
+<https://vsni.co.uk/confidence-tricks-the-83-4-confidence-interval-for-comparing-means/>.
 
 Maghsoodloo, S. and Huang, C.-Y. (2010), *Comparing the overlapping of
 two independent confidence intervals with a single confidence interval
