@@ -98,7 +98,17 @@ Work on one of the two dev branches, never both at the same time. The **active b
   lspline in Suggests. Rule 1 review of ae8aec6..7e24969: 11 findings, fixed in `36bfb5d` (one answered). Full
   suite 0 failures after the reference test fix; snapshot of the 52 calls unchanged by these blocks; `check_pkgdown()`
   clean; R CMD check 0 errors, 0 notes, 2 doc WARNINGs (`mean_type` missing from hand-written usage), fixed after.
-- Next: advice work done: the maintainer's cases of 2026-12-07 (covariate ranges, fit health, the boundary rule, separation) are in PRs #79 and #80; new advice only when the maintainer sends new cases. `local-dev` brought up to `main` (`bc1c862`).
+- Last done (2026-12-10, not yet in a PR): the outside review of 2026-12-10 (`dev/review-external-2026-12-10.md`,
+  F01-F11): non-estimable means NA on every scale, NA p-values when no resample is valid, options refused on the
+  semireg and Bayesian routes, data re-read from the call checked against the fit, response-scale limits through
+  one helper (`pm_back_ci()`), CI/script checks, `settings$weights`/`cov_reduce`, wording, semireg pairs without the
+  pairs x pairs covariance. Then R >= 4.4 (maintainer), glmmTMB from Imports to Suggests (maintainer; 32 packages
+  fewer), the snapshot script fixed for the 2.0 argument names. Rule 1 review of a309b50..98474c2: 14 findings, all
+  fixed in `3db9db4` (glmmTMB entry hook, F03 for terms, one response-scale rule for semireg/links/curves, odd powers,
+  Box-Cox, confounded `average = "response"`, `mean_table` with `bias_adjust`, a factor named `group`, clmm stop,
+  semireg options, survival article re-run). Snapshot of the 52 calls unchanged by the fixes; R CMD check running at the time of writing (result added after).
+  The GitHub homepage (About -> website) is to be set by the maintainer: this session cannot write repository settings.
+- Next: PR to `main` when the maintainer asks. Advice work done: the maintainer's cases of 2026-12-07 (covariate ranges, fit health, the boundary rule, separation) are in PRs #79 and #80; new advice only when the maintainer sends new cases. `local-dev` brought up to `main` (`bc1c862`).
 
 
 ## State at the move to the cloud (2026-12-07)
@@ -298,7 +308,11 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `36bfb5d` (2026-12-09, cloud: review of ae8aec6..7e24969, the basis check
+**Last reviewed commit (Rule no. 1):** `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
+F01-F11, R >= 4.4, glmmTMB to Suggests; F02 TOST, F03 legitimate uses, F01, F05, F09 algebra and the glmmTMB refit
+paths checked fine; 14 findings, all fixed in `3db9db4`; snapshot of the 52 calls unchanged by the fixes;
+`check_pkgdown()` clean; R CMD check running at the time of writing (result added after). The fixes themselves are reviewed with the next block). Before it:
+`36bfb5d` (2026-12-09, cloud: review of ae8aec6..7e24969, the basis check
 B0, autoplot for slopes/random effects/permutations, mean_type lp2, soap film, unsupported smoothing classes, rcs and
 lspline; no regression in B0 false stops, the Kmatrix fallback, the permutation p-values of every scheme, lp2;
 11 findings, 10 fixed in `36bfb5d` (unsupported stop also in CookD/R2_model/survmeans/df_term/residvariogram, GLMM
