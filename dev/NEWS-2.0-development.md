@@ -5163,3 +5163,11 @@ namespaces, 2.5 -> 1.6 s.
   460.98, 0.5914). spatial: five `dev/` and `tests/` paths became GitHub links (HTTP 200). R2-GLMM: `R2_glmm()`
   "removed in 2.0" said plainly. semireg-examples and tree-improvement: no change needed (no removed arguments,
   no source paths; their wording was revised with the docs block of 2026-12-02).
+- 2026-12-11 (block B, step 9: articles `bayesian` and `survival`). Prose edits applied to the `.Rmd.orig` and the
+  committed generated `.Rmd` alike, each edit matching once in both (script in the session's scratch folder), no
+  re-knit (Stan output unchanged). bayesian: title and the list of classes add MCMCglmm (it has pm_draws methods);
+  "What is not supported" said brms has "no categorical or mixture models" and MCMCglmm only gaussian/poisson/binary
+  with random intercepts, but `?pm_draws` documents `categorical()` (class probabilities), `mixture()` (overall
+  mean) and MCMCglmm ordinal, `us()`/`idh()`: now as `?pm_draws` says; dev/test paths -> GitHub links.
+  survival: four dev/test paths -> GitHub links (the SAS program, its output PDF, test-survival.R, test-bayes.R,
+  survival-bayes.sas). `_pkgdown.yml` navbar text follows the new title.

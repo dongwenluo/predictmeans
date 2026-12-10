@@ -1,5 +1,5 @@
 ---
-title: "Bayesian fits: brms and rstanarm"
+title: "Bayesian fits: brms, rstanarm and MCMCglmm"
 author: "Dongwen Luo"
 ---
 
@@ -34,7 +34,7 @@ quantity itself, so they give its estimate and interval directly:
 | back-transformation | inverse link of the mean, delta-method SE | inverse link of each draw (exact) |
 | `bias_adjust` | the variance estimate | the integral over the random effects, for each draw |
 
-`brmsfit` (brms) and `stanreg` (rstanarm) fits work this way in `predictmeans()`, `contrastmeans()`, `varcomp()`,
+`brmsfit` (brms), `stanreg` (rstanarm) and `MCMCglmm` fits work this way in `predictmeans()`, `contrastmeans()`, `varcomp()`,
 `R2_model()`, `pm_check()`, `residplot()` and (brms survival families) `survmeans()`; the other functions stop and
 say so. Other Bayesian classes need a
 `pm_draws()` method (`?pm_draws`).
@@ -165,18 +165,18 @@ The help page `?pm_draws` lists what is and is not available for Bayesian fits. 
 - brms: the families whose mean parameter is the mean of the response, the survival families and `cox()` (with
   survival curves from its spline baseline), the ordinal `cumulative()`, `sratio()`, `cratio()` and `acat()` (class
   probabilities with `mean_type = "prob"`), and the zero-inflated and hurdle families (overall means with
-  `mean_type = "overall"`, also when zi or hu has predictors); no categorical or mixture models, no multivariate or
-  non-linear formulas, no smooths or special terms. rstanarm: `stan_glm()`, `stan_glmer()`, `stan_lmer()`,
-  `stan_lm()`, the `.nb` versions and `stan_aov()`. MCMCglmm: gaussian, poisson and binary models with random
-  intercepts (give the data: `fit$data <- d`).
+  `mean_type = "overall"`, also when zi or hu has predictors), `categorical()` (class probabilities) and `mixture()`
+  (the overall mean); no multivariate or non-linear formulas, no smooths or special terms. rstanarm: `stan_glm()`, `stan_glmer()`, `stan_lmer()`,
+  `stan_lm()`, the `.nb` versions and `stan_aov()`. MCMCglmm: gaussian, poisson, binary and ordinal models with random
+  intercepts, `us()` and `idh()` structures, one response (give the data: `fit$data <- d`).
 - The summaries are exact for the draws, with the Monte Carlo error of the draws; the advice says when there are
   too few or they have not converged. The brms survival quantities agree with SAS's own Bayesian fits of the same
-  data (LIFEREG and PHREG with a `BAYES` statement, PROC MCMC; `dev/sas/survival-bayes.sas`) within the Monte Carlo
+  data (LIFEREG and PHREG with a `BAYES` statement, PROC MCMC; [survival-bayes.sas](https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/survival-bayes.sas)) within the Monte Carlo
   error and the effect of the different priors.
 
 ## How the numbers were checked
 
-`tests/testthat/test-bayes.R` checks that the medians, SDs and quantiles of the means and pairs equal those of
+The package test [test-bayes.R](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-bayes.R) checks that the medians, SDs and quantiles of the means and pairs equal those of
 emmeans' draws of the same fits; that `pd`, the intervals and `p.rope` equal those of bayestestR; that the population
 means and the marginal survival curves equal `integrate()` for every draw; that the variance components equal brms'
 `VarCorr()`; that the overall means of zero-inflated and hurdle models and the class probabilities of cumulative ones
