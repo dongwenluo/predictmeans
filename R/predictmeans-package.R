@@ -37,7 +37,7 @@
 #' Maintainer: Dongwen Luo <dongwen.luo@agresearch.co.nz>
 #' @name predictmeans-package
 #' @keywords package
-#' @import parallel lme4 glmmTMB ggplot2
+#' @import parallel lme4 ggplot2
 #' @importMethodsFrom Matrix * solve t which diag crossprod tcrossprod chol
 #' @importFrom numDeriv hessian jacobian
 #' @importFrom MASS theta.ml negative.binomial

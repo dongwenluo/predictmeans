@@ -472,7 +472,7 @@ pm_vc_boot_parts_fit.merMod <- function(m, tmbf) {
 pm_vc_boot_parts_fit.glmmTMB <- function(m, tmbf) {
   quiet <- pm_quiet
   if (is.null(tmbf)) {
-    cl <- stats::getCall(m)
+    cl <- pm_tmb_call(stats::getCall(m))
     cl$doFit <- FALSE
     tmbf <- eval(cl, pm_fit_env(m))
   }

@@ -129,6 +129,7 @@ test_that("varcomp() for glmmTMB: lmer's variances and SEs, Wald CIs, fit left a
 })
 
 test_that("zero inflation: the means are the conditional ones, said in a message and in settings", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(7)
   d <- expand.grid(trt = factor(c("a", "b")), site = factor(1:10), r = 1:10)
@@ -145,6 +146,7 @@ test_that("zero inflation: the means are the conditional ones, said in a message
 })
 
 test_that("mean_type = 'overall': overall means (1 - pi) mu, equal to glmmTMB and emmeans", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(7)
   d <- expand.grid(trt = factor(c("a", "b")), dose = factor(c("lo", "hi")), site = factor(1:10), r = 1:6)
@@ -168,6 +170,7 @@ test_that("mean_type = 'overall': overall means (1 - pi) mu, equal to glmmTMB an
 })
 
 test_that("semireg_tmb() with zero inflation: the covariance accounts for the extra zeros", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   # the working weights of the count part alone gave SEs 5-20% too small; the
   # covariance now equals the inverse of the (beta, b) block of TMB's joint precision
@@ -187,6 +190,7 @@ test_that("semireg_tmb() with zero inflation: the covariance accounts for the ex
 })
 
 test_that("mean_type = 'overall' in covariatemeans() and semipred(): curves and ratios of overall means", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(7)
   d <- expand.grid(x = seq(0, 10, length = 25), trt = factor(c("a", "b")), site = factor(1:6))
@@ -219,6 +223,7 @@ test_that("mean_type = 'overall' in covariatemeans() and semipred(): curves and 
 })
 
 test_that("a rank-deficient glmmTMB fit (aliased columns dropped) gives the means of the lmer ML fit", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   # an empty cell aliases one interaction coefficient; glmmTMB drops it from
   # its model matrix but fixef() reports it as NA (seen with glmmTMB 1.1.8)

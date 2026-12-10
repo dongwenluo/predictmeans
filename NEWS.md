@@ -1,5 +1,11 @@
 # predictmeans (development version)
 
+* glmmTMB moved from Imports to Suggests: installing predictmeans brings 32 packages fewer (32 instead of 64, no
+  TMB compilation on Linux), and `library(predictmeans)` loads 45 namespaces instead of 60 (1.6 s instead of 2.5 s).
+  Nothing changes for glmmTMB fits, also when one is read with `readRDS()` in a session that has not loaded
+  glmmTMB; `semireg_tmb()` and glmmTMB fits ask for glmmTMB when it is not installed. `R2_model()` of a glmmTMB fit
+  no longer needs glmmTMB attached (maintainer's decision, 2026-12-10).
+
 * predictmeans now needs R 4.4.0 or later (was 3.6.0): current versions of Matrix, mgcv and MASS, which it imports, need R 4.4, so the old minimum was never tested (maintainer, 2026-12-10).
 
 * `predictmeans()` of a `semireg()` fit with many means no longer builds the covariance of all pairs (pairs x pairs:

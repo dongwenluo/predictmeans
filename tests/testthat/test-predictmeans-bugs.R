@@ -158,6 +158,7 @@ test_that("letters: one helper handles NA p-values overall and within atvar grou
 })
 
 test_that("trans is used for identity-link models (gaussian glm and glmmTMB)", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- as.data.frame(nlme::Oats)
   d$Variety <- factor(d$Variety, ordered = FALSE)

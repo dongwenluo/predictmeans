@@ -13,6 +13,7 @@ sc_data <- function() {
 q <- function(e) suppressWarnings(suppressMessages(e))
 
 test_that("s(x, by = A), gaussian: curves and SEs equal mgcv::gam() (REML), both engines", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(812)
   dg <- data.frame(x = runif(300, -2, 2), A = gl(2, 150, labels = c("a", "b")))
@@ -28,6 +29,7 @@ test_that("s(x, by = A), gaussian: curves and SEs equal mgcv::gam() (REML), both
 })
 
 test_that("an empty cell: curves of the observed cells equal the fit without the cell; its curve is NA", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- sc_data()
   d2 <- d[!(d$A == "a" & d$B == "v"), ]
@@ -53,6 +55,7 @@ test_that("an empty cell: curves of the observed cells equal the fit without the
 })
 
 test_that("contr with a curve over an empty cell: the cells compared follow the predictmeans() rule", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- sc_data()
   d2 <- d[!(d$A == "a" & d$B == "v"), ]
@@ -81,6 +84,7 @@ test_that("contr with a curve over an empty cell: the cells compared follow the 
 })
 
 test_that("an empty cell with deriv or overall means: a clear stop for contr, NA-safe ranges", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- sc_data()
   d2 <- d[!(d$A == "a" & d$B == "v"), ]
@@ -94,6 +98,7 @@ test_that("an empty cell with deriv or overall means: a clear stop for contr, NA
 })
 
 test_that("'by' takes one variable; a random curve needs '|'", {
+  skip_if_not_installed("glmmTMB")
   d <- sc_data()
   expect_error(semireg(y ~ s(x, by = A:B) + (1 | id), data = d), "'by' must be one variable")
   expect_error(semireg_tmb(y ~ s(x, by = A * B) + (1 | id), data = d), "'by' must be one variable")
@@ -103,6 +108,7 @@ test_that("'by' takes one variable; a random curve needs '|'", {
 })
 
 test_that("s(x, A*B) and a combined factor as 'by': curves per cell, contr between cells", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- sc_data()
   d$C <- interaction(d$A, d$B, sep = ":")
@@ -118,6 +124,7 @@ test_that("s(x, A*B) and a combined factor as 'by': curves per cell, contr betwe
 })
 
 test_that("contr between two cells of a multi-factor modelterm: by position or label; the same fit's difference", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- sc_data()
   at <- c(-1, 0, 1)

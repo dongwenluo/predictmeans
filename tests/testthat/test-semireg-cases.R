@@ -69,6 +69,7 @@ test_that("s(x, f1*f2): a variance per deviation term; anova() tests which devia
 })
 
 test_that("counts with a negative binomial and zero inflation (glmmTMB engine): rate ratio between curves", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(5)
   d <- expand.grid(x = seq(0, 3, length = 30), trt = factor(c("ctl", "trt")), site = factor(1:8))
@@ -88,6 +89,7 @@ test_that("counts with a negative binomial and zero inflation (glmmTMB engine): 
 })
 
 test_that("semireg_tmb(): REML by default for gaussian fits (as documented), Satterthwaite df as the lme4 engine", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- split_plot()
   f <- y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A)
@@ -114,6 +116,7 @@ test_that("semireg_tmb(): REML by default for gaussian fits (as documented), Sat
 })
 
 test_that("semireg_tmb() with AR(1) residuals: means at a time with Satterthwaite df", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(9)
   d <- expand.grid(t = 1:8, id = factor(1:12))

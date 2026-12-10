@@ -120,6 +120,7 @@ test_that("residvariogram reproduces frozen Genstat residual calculations", {
 })
 
 test_that("the unreduced bases fit directly (review-semireg-2 J): = the Genstat fits of the reduced ones", {
+  skip_if_not_installed("glmmTMB")
   # Blocks wider than the data (149, 150 columns on 147 plots) and blocks of dependent columns: no projection,
   # no SVD, no 'by' columns. REML, treatment means and SEs equal the Genstat references of the kit, so the
   # outside reduction was an exact reparameterisation and semireg() now fits SpATS's own matrices.

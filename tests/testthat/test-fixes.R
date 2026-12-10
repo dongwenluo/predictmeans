@@ -54,6 +54,7 @@ test_that("CookD() works for lmer models and agrees with lme", {
 })
 
 test_that("r2_pct(R2_model()): glmmTMB data found outside the global environment; clear over_disp error", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   data("Clinical", package = "predictmeans", envir = environment())
   local_fit <- function(dat) glmmTMB::glmmTMB(cbind(Favorable, Total - Favorable) ~ Treatment + (1|Clinic),

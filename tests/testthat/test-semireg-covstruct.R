@@ -17,6 +17,7 @@ ar1_data <- function(seed = 7, ns = 20, nt = 8) {
 struct_codes <- function(m) vapply(glmmTMB::VarCorr(m)$cond, function(v) names(attr(v, "blockCode")), "")
 
 test_that("semireg_tmb() keeps ar1(), ou(), cs(), diag() terms: fit, refit for anova(), the same model as smoothZ", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- ar1_data()
   for (st in c("ar1", "cs", "diag", "ou")) {
@@ -37,6 +38,7 @@ test_that("semireg_tmb() keeps ar1(), ou(), cs(), diag() terms: fit, refit for a
 })
 
 test_that("pure AR1 residuals (dispformula = ~0): curves and means with finite SEs", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- ar1_data()
   fit <- q(semireg_tmb(y ~ s(time, by = trt, bs = "os", k = 4) + ar1(tf + 0 | id), dispformula = ~0, data = d))
@@ -48,6 +50,7 @@ test_that("pure AR1 residuals (dispformula = ~0): curves and means with finite S
 })
 
 test_that("semireg() (lme4) refuses covariance structures; bootmodels() keeps them in its null model", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- ar1_data()
   expect_error(semireg(y ~ s(time) + ar1(tf + 0 | id), data = d), "semireg_tmb")
@@ -58,6 +61,7 @@ test_that("semireg() (lme4) refuses covariance structures; bootmodels() keeps th
 })
 
 test_that("propto() term: Satterthwaite df from the free parameters' covariance (vcov(full = TRUE) lists the mapped matrix)", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- read.csv(system.file("extdata", "slatehall.csv", package = "predictmeans"))
   d$variety <- factor(d$variety)
@@ -101,6 +105,7 @@ test_that("propto() term: Satterthwaite df from the free parameters' covariance 
 })
 
 test_that("propto() Satterthwaite df = lmerTest's on the same model (lmer with Z L, L = chol(C)')", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   skip_if_not_installed("lmerTest")
   set.seed(3)
@@ -128,6 +133,7 @@ test_that("propto() Satterthwaite df = lmerTest's on the same model (lmer with Z
 })
 
 test_that("propto() fit whose glmmTMB covariance has NaN (Hessian not positive definite): z tests, labelled, no error", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   # simulated Slate Hall trial of dev/sim-spatial-models.R (seed 107): the spline's variances go to zero
   d <- read.csv(system.file("extdata", "slatehall.csv", package = "predictmeans"))

@@ -412,6 +412,15 @@ pm_need <- function(pkg, what) {
   invisible(TRUE)
 }
 
+## glmmTMB is in Suggests (2026-12-10): a glmmTMB fit needs its namespace loaded, also when the fit was read with
+## readRDS() in a session that has not loaded it (its vcov(), model.frame() and predict() methods)
+pm_need_tmb <- function() pm_need("glmmTMB", "glmmTMB fits")
+## A glmmTMB fit's call made safe to evaluate where glmmTMB is not attached: glmmTMB(...) -> glmmTMB::glmmTMB(...)
+pm_tmb_call <- function(cl) {
+  if (identical(cl[[1]], as.name("glmmTMB"))) cl[[1]] <- quote(glmmTMB::glmmTMB)
+  cl
+}
+
 ## Which points lie inside a polygon (two-column matrices or data frames).
 ## Same winding-angle method as HRW::pointsInPoly() (GPL >= 2, Wand et al.),
 ## but an open polygon is closed by joining its last vertex to its first.

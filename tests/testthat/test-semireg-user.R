@@ -12,6 +12,7 @@ rg <- c(-0.1, 10.1)
 ob <- function(x) ZOSull(x, intKnots = kn, range.x = rg)
 
 test_that("bs = \"user\" with the O'Sullivan basis is the bs = \"os\" fit (curves, slopes, means, fixed terms)", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   sp <- user_data()
   fo <- q(semireg(y ~ s(t, by = A, bs = "os", xt = list(knots = kn, range = rg)) + (1 | Block), data = sp))
@@ -144,6 +145,7 @@ test_that("null = \"constant\" adds the constant only, not the covariate's line 
 })
 
 test_that("the formula keeps its environment: a basis local to the function that made it (review-semireg-2 F2)", {
+  skip_if_not_installed("glmmTMB")
   set.seed(1)
   d <- data.frame(u = runif(100))
   d$y <- sin(3*d$u) + rnorm(100, sd = 0.2)

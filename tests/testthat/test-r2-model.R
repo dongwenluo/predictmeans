@@ -11,6 +11,7 @@ test_that("R2_model(): Piepho's values as numbers (R2_glmm(), removed in 2.0, pr
 })
 
 test_that("R2_model(method = 'nakagawa'): published sleepstudy values; random slopes as Johnson (2014)", {
+  skip_if_not_installed("glmmTMB")
   fm <- lmer(Reaction ~ Days + (Days | Subject), data = sleepstudy)
   v <- R2_model(fm, "nakagawa")
   # performance::r2_nakagawa(): marginal 0.279, conditional 0.799
@@ -79,6 +80,7 @@ test_that("R2_model(): every model class; equal to the known value of each", {
 })
 
 test_that("R2_model(): glm as the glmmTMB fit without random effects; binary on the latent scale", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   u <- function(x) unclass(x)[seq_along(x)]
   p1 <- glm(breaks ~ wool*tension, poisson, warpbreaks)

@@ -10,6 +10,7 @@ spline_data <- function() {
 }
 
 test_that("bs, ns, splines2 and raw poly bases give predict()'s means at a value and averaged over the data", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   skip_if_not_installed("splines2")
   d <- spline_data()

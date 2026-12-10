@@ -79,6 +79,7 @@ test_that("identity scale and random slopes", {
 })
 
 test_that("bias_adjust averages over random slopes and random curves row by row (review-semireg-2 L)", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(5)
   d <- data.frame(x = runif(400, 0, 2), f = gl(2, 200, labels = c("a", "b")), g = gl(40, 10))

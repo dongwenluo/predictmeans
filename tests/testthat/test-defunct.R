@@ -57,6 +57,7 @@ test_that("no removed argument can be partially matched to a remaining one", {
 })
 
 test_that("the removed permutation functions stop with their replacement", {
+  skip_if_not_installed("glmmTMB")
   for (fn in c("permanova.lmer", "permglmer", "permglmmTMB")) {
     expect_error(get(fn, asNamespace("predictmeans"))(), "was removed in predictmeans 2.0", class = "defunctError")
   }

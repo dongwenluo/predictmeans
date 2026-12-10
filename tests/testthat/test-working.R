@@ -13,6 +13,7 @@ glmm_data <- function() {
 }
 
 test_that("working response and variances of glm, glmer and glmmTMB fits agree", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- glmm_data()
   # glm: z = eta (without offset) + working residuals; resvar = phi / working weights
@@ -47,6 +48,7 @@ test_that("working response and variances of glm, glmer and glmmTMB fits agree",
 })
 
 test_that("glmmTMB family variances match simulated responses", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(1)
   n <- 300
@@ -70,6 +72,7 @@ test_that("glmmTMB family variances match simulated responses", {
 })
 
 test_that("permlmer() tests GLMM random and fixed effects on the working scale", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   d <- glmm_data()
   g0 <- lme4::glmer(y ~ A + B + (1 | block), family = poisson, data = d)
@@ -110,6 +113,7 @@ test_that("permlmer() tests GLMM random and fixed effects on the working scale",
 })
 
 test_that("R2_model() (Piepho) of glmmTMB models uses the right working variance", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   set.seed(4)
   d <- expand.grid(rep = 1:5, A = factor(1:4), g = factor(1:12))

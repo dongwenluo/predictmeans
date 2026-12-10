@@ -155,7 +155,10 @@ pm_coef.lme <- function(model, ...) nlme::fixef(model)
 #' @exportS3Method pm_coef merMod
 pm_coef.merMod <- function(model, ...) lme4::fixef(model)
 #' @exportS3Method pm_coef glmmTMB
-pm_coef.glmmTMB <- function(model, ...) glmmTMB::fixef(model)$cond
+pm_coef.glmmTMB <- function(model, ...) {
+  pm_need_tmb()
+  glmmTMB::fixef(model)$cond
+}
 
 ## Covariance matrix of the (non-aliased) fixed-effect estimates.
 #' @export
@@ -163,7 +166,10 @@ pm_vcov <- function(model, ...) UseMethod("pm_vcov")
 #' @exportS3Method pm_vcov default
 pm_vcov.default <- function(model, ...) as.matrix(stats::vcov(model))
 #' @exportS3Method pm_vcov glmmTMB
-pm_vcov.glmmTMB <- function(model, ...) as.matrix(stats::vcov(model)$cond)
+pm_vcov.glmmTMB <- function(model, ...) {
+  pm_need_tmb()
+  as.matrix(stats::vcov(model)$cond)
+}
 
 ## Design matrix of the fixed effects for new data, with one column per
 ## coefficient (named as in pm_coef()). Kmatrix() passes the model's terms
@@ -259,7 +265,10 @@ pm_linkinv.glm <- function(model, ...) model$family$linkinv
 #' @exportS3Method pm_linkinv glmerMod
 pm_linkinv.glmerMod <- function(model, ...) slot(model, "resp")$family$linkinv
 #' @exportS3Method pm_linkinv glmmTMB
-pm_linkinv.glmmTMB <- function(model, ...) model$modelInfo$family$linkinv
+pm_linkinv.glmmTMB <- function(model, ...) {
+  pm_need_tmb()
+  model$modelInfo$family$linkinv
+}
 ## gam with several linear predictors: the inverse link of the first, only where its scale is known and checked
 ## against predict.gam(type = "response"): twlss and gammals, whose first predictor is the log mean (gammals
 ## reports an "identity" link for it). ziplss: none (its first predictor is the log Poisson parameter; the mean of

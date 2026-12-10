@@ -167,6 +167,7 @@ test_that("covariatemeans(contr = ): the difference between two lines with its o
 })
 
 test_that("covariatemeans(contr = ) for GLMs and GLMMs: both scales equal emmeans; no aov with Error()", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   skip_if_not_installed("emmeans")
   set.seed(1)

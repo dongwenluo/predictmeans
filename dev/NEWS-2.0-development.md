@@ -5020,3 +5020,14 @@ returns the KR-adjusted SEs (`se`) instead of the pairs x pairs `V` (it was the 
 means). The ordinary route already built the pair correlation only for "mvt" (`R/predictmeans-stages.R:766`).
 Test in test-semireg-cases.R (SEs = sqrt(diag(C V C')) of `vcov()`; "mvt" same SEs).
 R floor (outside review F08, maintainer 2026-12-10): `Depends: R (>= 4.4.0)`. The repository homepage (GitHub About) could not be set from the session (the proxy refuses settings writes): the maintainer sets it to https://dongwenluo.github.io/predictmeans/.
+glmmTMB Imports -> Suggests (maintainer 2026-12-10). `@import glmmTMB` removed (`fixef`, `ranef`, `VarCorr`, `getME`,
+`refit`, `isGLMM` are lme4's, identical). `pm_need_tmb()` (`R/refgrid.R`) in `pm_coef/pm_vcov/pm_linkinv.glmmTMB()`
+loads glmmTMB (and its S3 methods) for fits read with readRDS(); `pm_need()` in `semireg_tmb()`; `pm_tmb_call()`
+qualifies `glmmTMB(...)` in calls evaluated again (`R2_model()`, which failed without glmmTMB attached, and
+`vc-test.R`); `control = glmmTMB::glmmTMBControl()` defaults; `@examplesIf` for the semireg_tmb and Caschool
+examples; 88 `skip_if_not_installed("glmmTMB")` in 28 test files plus test-reference-v1.R. Checks: 52 snapshot calls
+identical (after fixing the snapshot script's argument translation, 2dae46d); fresh session with glmmTMB installed but
+not attached: predictmeans, contrastmeans, covariatemeans, varcomp, R2_model, residplot, se_ranef, permlmer,
+permmodels, pm_check, semipred/predictmeans/anova of a semireg_tmb fit all run, numbers identical; library without
+glmmTMB: predictmeans of lm runs, the glmmTMB paths stop with "Package 'glmmTMB' is needed". library(): 60 -> 45
+namespaces, 2.5 -> 1.6 s.

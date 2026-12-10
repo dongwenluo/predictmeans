@@ -95,6 +95,7 @@ test_that("semipred() and predictmeans() on formula smooths equal predict.gam():
 })
 
 test_that("formula smooths in GLMMs and glmmTMB; negative binomial SEs of semireg_tmb() no longer scaled by theta", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   q <- function(e) suppressWarnings(suppressMessages(e))
   set.seed(4)
@@ -251,6 +252,7 @@ test_that("objects of the session in xt or k of random curves and t2() are not t
 })
 
 test_that("print() and summary() of a fit show the model, not the list", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   fit <- semireg(rate ~ s(pressure, by = QB, bs = "os", k = 4) + (1 | Subject), data = nlme::Dialyzer)
   out <- capture.output(print(fit))
@@ -272,6 +274,7 @@ test_that("print() and summary() of a fit show the model, not the list", {
 })
 
 test_that("extractors of a semireg fit are those of its mixed model", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   fit <- semireg(rate ~ s(pressure, by = QB, bs = "os", k = 4) + (1 | Subject), data = nlme::Dialyzer)
   m <- fit$semer
@@ -305,6 +308,7 @@ test_that("extractors of a semireg fit are those of its mixed model", {
 })
 
 test_that("ts, cc and cp smooths: predictmeans() of semireg and semireg_tmb fits equals predict.gam() (REML)", {
+  skip_if_not_installed("glmmTMB")
   skip_on_cran()
   q <- function(e) suppressWarnings(suppressMessages(e))
   set.seed(5309)
