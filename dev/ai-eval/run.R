@@ -49,9 +49,9 @@ run_one <- function(task, cond, rep) {
   prompt <- paste(t$prompt, if (cond != "none") "Use the R package predictmeans.", ai_eval_common)
   writeLines(prompt, file.path(dir, "prompt.txt"))
   if (cond == "skill") {
-    sk <- file.path(dir, ".claude", "skills", "predictmeans")
+    sk <- file.path(dir, ".claude", "skills")
     dir.create(sk, recursive = TRUE)
-    file.copy(file.path(repo, "inst/skills/predictmeans/SKILL.md"), sk)
+    file.copy(file.path(repo, "inst/skills/predictmeans"), sk, recursive = TRUE)
   }
   a <- c("-p", shQuote(prompt), "--output-format", "json", "--max-turns", "40", "--setting-sources", "project",
          "--strict-mcp-config", "--permission-mode", "acceptEdits",

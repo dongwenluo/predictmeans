@@ -76,18 +76,15 @@ and vignettes: getting started; contrasts, joint tests and slopes; link and resp
 scale; permutation and bootstrap tests; smooth curves in mixed models; missing cells and
 non-estimable means; R² for mixed models; and migrating from version 1.x.
 
-For AI assistants and scripted use, a compact description of the result tables, the
-defaults and common recipes is installed with the package:
-`system.file("llms-context.md", package = "predictmeans")`
-([on GitHub](https://github.com/dongwenluo/predictmeans/blob/main/inst/llms-context.md)).
-
 An agent skill (the open Agent Skills format: Claude Code, Claude apps and other agents) is installed with the
-package too. Copy its folder into the agent's skills folder, for example for Claude Code:
+package. It tells the agent how to use predictmeans, which reference file to read for the task (result tables,
+scales, contrasts, curves, resampling, tables for a paper, Bayesian fits) and to pass on every caution of
+`advice()`. Copy its folder into the agent's skills folder, for example for Claude Code:
 
 ```r
 dir.create("~/.claude/skills", recursive = TRUE, showWarnings = FALSE)
 file.copy(system.file("skills", "predictmeans", package = "predictmeans"), "~/.claude/skills", recursive = TRUE)
 ```
 
-It tells the agent how to use predictmeans, to read `llms-context.md` first and to pass on every caution of
-`advice()`.
+Other assistants can read the same files directly; `system.file("llms-context.md", package = "predictmeans")`
+lists them.

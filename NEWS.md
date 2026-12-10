@@ -1,5 +1,10 @@
 # predictmeans (development version)
 
+* The agent skill shipped with the package (`system.file("skills/predictmeans", package = "predictmeans")`) is
+  reorganised: a short `SKILL.md` (workflow, reporting rules, pitfalls) and one reference file per topic (result
+  tables, scales, contrasts, curves, resampling, publishing, Bayesian fits), read only when a task needs it.
+  `llms-context.md` now points to these files.
+
 * Fixes from the review of the outside-review work (2026-12-10):
   - a glmmTMB fit read with `readRDS()` in a session without glmmTMB loaded now works in every function
     (`pm_check()`, `residplot()`, `varcomp()`, `se_ranef()`, `permmodels()` stopped before);

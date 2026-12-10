@@ -1,0 +1,65 @@
+# Curves along a covariate and smooths
+
+Contents: covariatemeans(); differences of curves; semireg() smooths; semipred(); gam and spline bases.
+
+## covariatemeans()
+
+```r
+cm <- covariatemeans(model, "A", covariate = "x")
+cm$means                                  # = as.data.frame(cm)
+ggplot2::autoplot(cm)                     # or plot(cm); plot(cm, panel = character(0)) for one panel
+```
+
+Class `c("covariatemeans", "pm_curves")`; nothing is drawn during the call. `cm$means`: factor columns, the
+covariate under its own name, `estimate`, `std.error`, `df`, `conf.low`, `conf.high` (model scale), and
+`response*` columns when back-transformed. `cm$settings` as for `predictmeans()` plus `covariate`, `contrast`,
+`band`, `test`. `bias_adjust = TRUE`: the mean of the response instead of the typical cluster.
+
+## Differences of curves
+
+```r
+cm <- covariatemeans(model, "A", covariate = "x", contr = c("a1", "a3"), band = "simultaneous")
+cm$pairs; cm$significant
+```
+
+`cm$pairs`: `level1`, `level2`, the covariate, `estimate` (`a1` - `a3`, model scale), `std.error`, `df`,
+`statistic`, `p.value`, pointwise `conf.low`/`conf.high`; with `band = "simultaneous"` also `p.adj`,
+`adj.conf.low`, `adj.conf.high` (Scheffe over the covariate: "over which range do the curves differ"). Report
+ranges from the simultaneous band; pointwise ranges give advice `pointwise_regions`. `cm$settings$test` is the
+joint F test of equal curves.
+
+## semireg() smooths
+
+```r
+fit <- semireg(y ~ A + s(x, by = A) + (1 | Block), data = d)
+```
+
+- Smooths in the formula with mgcv bases; fixed terms (`A + A:x`) are added automatically. `bs = "os"`
+  (O'Sullivan, 1.x `smZ()`), `xt = list(knots =, range =)`, numeric `by`, `bs = "fs"`, `s(x1, x2)`,
+  `bs = "ztps"`, `bs = "user"` with `xt = list(basis = f)`.
+- `s(x, f)`, `s(x, f1*f2)`: common curve plus deviation curves, a variance per factor term. `(s(x) | id)`:
+  subject curves. `t2(x1, x2)` tensor products (`te()` fitted as `t2()`, `ti()` refused: use gam).
+- Equal to `gam(method = "REML")`. `smZ()` / `smoothZ` were removed in 2.0 (table in `vignette("migrating")`).
+- `anova(fit)`: fixed effects plus an LRT of each smooth variance. `semireg_tmb()` needs glmmTMB.
+- `predictmeans()` on a gaussian semireg fit: means with the smooth included, Satterthwaite df.
+
+## semipred()
+
+```r
+sp <- semipred(fit, "A", "x")                         # curves
+semipred(fit, "A", "x", contr = c(1, 3))              # difference of two curves
+semipred(fit, "A", "x", deriv = 1)                    # slopes, with bands
+```
+
+Class `c("semipred", "pm_curves")`: `$means` (NULL with `contr` or `deriv`), `$slopes` (with `statistic`,
+`p.value` of slope = 0), `$pairs`. Pointwise t limits in `conf.low`/`conf.high`; `band = "simultaneous"` adds
+`adj.conf.*` and `p.adj` (smallest 1e-4). Limits are two-sided at `conf_level` (1.x gave 90%). `$significant`
+gives the ranges. For a multi-factor term, `contr` takes positions or labels (`"Lamb:Resistant"`).
+
+## gam and spline bases
+
+- `mgcv::gam()`: means through `predict.gam(type = "lpmatrix")`; non-gaussian families use
+  `vcov(fit, unconditional = TRUE)` by default. Multi-predictor families (gaulss, ziplss, ...) use the first
+  predictor (advice `gam_first_predictor`).
+- Formula bases (`bs()`, `ns()`, splines2, `poly()`, `rms::rcs()`) work in lm/lmer/glmmTMB.
+- scam, gss, SpATS, fields fits stop with what to use.

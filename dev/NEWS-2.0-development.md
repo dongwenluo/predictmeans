@@ -5058,3 +5058,15 @@ namespaces, 2.5 -> 1.6 s.
 - 2026-12-10 (PR CI): macOS read `"\\("` in the workflow's Suggests listing step as a bad escape (now `"[(]"`);
   Windows failed the F11 test in `test-anova-lmer.R`: `system2(env = )` and `-e` quoting do not work there, so the
   child R gave no output. The test now writes the code to a file and sets the variable in the parent.
+- 2026-12-11 (block A of the 2.0.2 plan, `.posit/assistant/plans/2026-12-10-2352-plan.md`): the agent skill
+  restructured after the maintainer's skill-creator guide. SKILL.md: front matter `name` and `description` only
+  (`license` dropped; the description carries every trigger), body = workflow, a table of which reference to read,
+  rules for reporting, pitfalls (115 lines). `references/`: results (arguments, every column), scales (GLM/GLMM,
+  transformations, empty cells, separation), contrasts (contrasts, joint, slopes, anova, varcomp, R2), curves
+  (covariatemeans, semireg, semipred, gam), resampling, publishing (pm_publish, pm_inline, pm_figure, pm_save),
+  bayesian. The content of `inst/llms-context.md` moved there (one home); llms-context.md is now an index. Every
+  snippet run against the source; fixed on the way: the recipes still passed the removed `plot = FALSE`, and the
+  `pm_inline()` example of a wide table gave two row labels (a wide table's row is one label). Tests:
+  `test-skill.R` checks front matter fields, that every reference is linked and exists, and functions and advice
+  ids across all skill files; `test-llms-context.R` checks the columns in `references/results.md` and that the
+  index names every reference. `dev/ai-eval/run.R` copies the whole skill folder (it copied SKILL.md only).
