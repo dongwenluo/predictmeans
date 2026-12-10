@@ -5009,3 +5009,8 @@ Block 2 of the outside review 2026-12-10. F06: `test-model-classes.R`, `test-glm
 a reverse dependency's status is worse (OK < NOTE < WARNING < ERROR). F08: `test-many-means.R:81` without `|>`;
 R-CMD-check workflow step "Suggested packages and skipped tests". The R floor (Depends R >= 3.6.0 while current
 Matrix, mgcv, MASS need R >= 4.4) is the maintainer's decision: asked.
+Block 3 of the outside review 2026-12-10. F10: `settings$weights`, `settings$cov_reduce` (`pm_cov_reduce_label()`,
+`R/tidy.R`), documented in `inst/llms-context.md`; README. Letters: `pm_letters_note()` and the print of
+`R/autoplot.R`, Bayesian print, llms context (snapshots tidy, publish-views updated: only that line). Survival:
+`pm_advice_survival()` and the `?advice` row. F11: `?anova.lmerMod` paragraph; fresh-session test in
+test-anova-lmer.R (lme4's table has no `Pr(>F)` before `loadNamespace("predictmeans")`, has it with `Df.res` after).

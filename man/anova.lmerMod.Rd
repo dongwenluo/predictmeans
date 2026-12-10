@@ -43,7 +43,9 @@ An \code{anova} table: for each term the numerator df, the denominator df (colum
 F tests with denominator degrees of freedom, computed by the package's own code: Type III tests with
 Kenward-Roger df by default, as SAS PROC MIXED \code{DDFM=KR}. This replaces the tables of \pkg{lmerTest}, which
 predictmeans attached before 2.0. With several models, \code{anova(m1, m2)} is lme4's likelihood ratio comparison,
-unchanged.
+unchanged. The method is registered when predictmeans is loaded (also by \code{predictmeans::}), so from then on
+\code{anova()} of one \code{lmerMod} fit gives this table in place of lme4's (no df, no p-values) for the whole
+session; lme4's own table (sequential sums of squares, no df) stays available as \code{lme4:::anova.merMod(fit)}.
 }
 \details{
 Type III hypotheses do not depend on the contrasts the model was fitted with (sum-to-zero coding, as SAS Type 3).

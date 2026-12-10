@@ -73,7 +73,7 @@ pm_advice_get <- function(x) {
 #'   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
 #'   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
 #'   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
-#'   \code{survival_model} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a Cox model with robust SEs by cluster (population-averaged hazard ratios) or a frailty / random effect (conditional ones) \cr
+#'   \code{survival_model} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a Cox model with robust SEs by cluster (marginal hazard ratios of the working-independence model; the sandwich gives their SEs) or a frailty / random effect (conditional ones) \cr
 #'   \code{posterior_not_converged} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 \cr
 #'   \code{posterior_few_draws} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab fewer than 1,000 posterior draws: the interval limits have a large Monte Carlo error \cr
 #'   \code{foreign_basis} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a model class without an adapter in predictmeans, handled through emmeans or marginaleffects (\code{?pm_coef}) \cr
@@ -760,8 +760,9 @@ pm_advice_mmrm_kr <- function(model, user_vcov = FALSE) {
     "vcov = \"Kenward-Roger-Linear\" for the standard adjustment."), "note")
 }
 
-## Survival models (R/adapter-survival.R): robust SEs of coxph(cluster = ) give population-averaged hazard ratios;
-## a frailty or random effect makes them conditional on it.
+## Survival models (R/adapter-survival.R): a Cox model without a frailty (working independence) estimates marginal
+## hazard ratios and coxph(cluster = ) gives them robust (sandwich) SEs; the sandwich changes only the SEs
+## (outside review 2026-12-10). A frailty or random effect makes the ratios conditional on it.
 pm_advice_survival <- function(model, user_vcov = FALSE) {
   if (!inherits(model, c("coxph", "coxme", "survreg"))) return(NULL)
   g <- if (!inherits(model, "survreg")) pm_surv_groups(model)
@@ -769,7 +770,8 @@ pm_advice_survival <- function(model, user_vcov = FALSE) {
     plain <- identical(make.names(g[1]), g[1])          # (a nested coxme term such as inst/ward has no simple call)
     return(pm_advice("survival_model", paste0(
       "Hazard ratios are conditional on the ", paste(g, collapse = " and "), if (length(g) > 1) " effects" else " effect", " (a typical cluster), not ",
-      "population-averaged", if (plain) paste0("; coxph(..., cluster = ", g[1], ") gives population-averaged ones"),
+      "marginal", if (plain) paste0("; a model without it, coxph(..., cluster = ", g[1], "), gives marginal ones ",
+                                   "(working independence) with robust SEs"),
       "."), "note"))
   }
   if (!user_vcov && !is.null(model$naive.var)) {
@@ -777,8 +779,8 @@ pm_advice_survival <- function(model, user_vcov = FALSE) {
     cl <- setdiff(cl, "NULL")
     ratio <- if (inherits(model, "survreg")) "time ratios" else "hazard ratios"
     return(pm_advice("survival_model", if (length(cl)) paste0(
-      "SEs are robust (sandwich) by ", cl[1], ": ", ratio, " are population-averaged; the model-based SEs would ",
-      "ignore the clustering.") else paste0(
+      "SEs are robust (sandwich) by ", cl[1], ": the ", ratio, " are marginal (working independence, no frailty); ",
+      "the sandwich changes only their SEs (the model-based ones would ignore the clustering).") else paste0(
       "SEs are robust (sandwich) per observation (robust = TRUE without a cluster)."), "note"))
   }
   NULL

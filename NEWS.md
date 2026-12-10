@@ -1,5 +1,12 @@
 # predictmeans (development version)
 
+* `settings` of `predictmeans()` now records the weighting scheme (`weights`) and how covariates not given were
+  set (`cov_reduce`: `"mean"`, `"median"`, `"average"` or `"function"`); the README says `settings` is a list.
+* Wording: the note under letters now reads "no difference detected at the 5% level ... (not evidence that they are
+  equal)"; the survival advice says that a Cox model without a frailty gives marginal hazard ratios and that the
+  robust (sandwich) SEs by cluster change only their SEs (before: "robust SEs give population-averaged hazard
+  ratios"). `?anova.lmerMod` says that loading predictmeans changes `anova()` of one lmer fit for the session.
+
 * Internal checks (no change to results): two tests compared a column that does not exist (`means$mean`, NULL on both
   sides) and now compare `estimate`; the timing check of pull requests fails when a call that runs in the base
   branch fails in the new one, the CRAN build script stops on check errors or warnings, and the check of reverse

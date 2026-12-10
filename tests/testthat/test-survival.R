@@ -246,8 +246,8 @@ test_that("labels, advice and pairs plot of survival fits", {
   # advice: robust without a cluster, cluster() in the formula, survreg robust
   adv <- function(m) advice(q(predictmeans(m, "ecog")))$text
   expect_match(adv(survival::coxph(S ~ ecog + age, data = d, robust = TRUE)), "per observation", all = FALSE)
-  expect_match(adv(survival::coxph(S ~ ecog + age + cluster(inst), data = d)), "by inst: hazard ratios", all = FALSE)
-  expect_match(adv(survival::survreg(S ~ ecog + age, data = d, cluster = inst)), "by inst: time ratios", all = FALSE)
+  expect_match(adv(survival::coxph(S ~ ecog + age + cluster(inst), data = d)), "by inst: the hazard ratios are marginal", all = FALSE)
+  expect_match(adv(survival::survreg(S ~ ecog + age, data = d, cluster = inst)), "by inst: the time ratios are marginal", all = FALSE)
   # pairs plot: with atvar, only the pairs within a level, with their own limits
   d$grp <- factor(rep(c("a", "b"), length.out = nrow(d)))
   d3 <- droplevels(d[d$ecog != "3", , drop = FALSE])

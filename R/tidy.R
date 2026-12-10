@@ -244,7 +244,9 @@ pm_tidy_parts <- function(e) {
     bias_adjust = ba_sigma,
     singular = pm_singular(model),
     average = avg,
+    weights = if (is.null(g("weights"))) "equal" else g("weights"),     # how cells are weighted in each mean
     weights_by = g("ctr.matrix")$weights_by,     # what "proportional" etc. count: rows or frequency weights
+    cov_reduce = pm_cov_reduce_label(g("cov_reduce")),   # covariates not given in 'covariate' (no effect without any)
     nperm = if (perm) pm_perm_n(permlist) else NA_integer_,
     covariates = if (length(cov_cols)) unique(label[cov_cols]) else NULL,
     component = if (is.null(pm_zi_component(model)) && !pm_is_ziplss(model)) NA_character_ else g("mean_type"),
@@ -458,4 +460,13 @@ glance.predictmeans <- function(x, ...) {
              sed.min = sed[1], sed.mean = if (is.null(p)) NA_real_ else mean(p$std.error[is.finite(p$std.error)]),
              sed.max = sed[2], lsd.mean = lsd, nperm = num(s$nperm), model.class = chr(s$model_class),
              stringsAsFactors = FALSE)
+}
+
+## What 'cov_reduce' did, for the settings (outside review F10, 2026-12-10): "mean", "median", "average"
+## (the observed profiles) or "function" (another function the user gave)
+pm_cov_reduce_label <- function(cr) {
+  if (is.null(cr) || identical(cr, mean)) return("mean")
+  if (identical(cr, "average")) return("average")
+  if (identical(cr, stats::median)) return("median")
+  "function"
 }

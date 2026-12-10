@@ -621,8 +621,8 @@ print.summary.predictmeans <- function(x, ...) {
     method <- if (identical(s$df_method, "permutation")) paste0("permutation (", s$nperm, " permutations)") else if (all(is.infinite(x$table$df))) "z tests" else "t tests"
     cat("p-values: ", method, ", adjusted by '", s$adjust, "'.\n", sep = "")
     if ("group" %in% names(x$table)) {
-      cat("Means sharing a letter are not significantly different at the ", s$level * 100, "% level",
-          within, ".\n", sep = "")
+      cat("Means sharing a letter: no difference detected at the ", s$level * 100, "% level",
+          within, " (not evidence that they are equal).\n", sep = "")
     }
     cmp <- s$comparison
     if (!is.null(cmp)) {
@@ -771,12 +771,13 @@ pm_letters_note <- function(object, noun = "Means") {
   pct <- paste0(format(100 * s$level), "%")
   within <- if (length(s$atvar)) paste0(" within each level of ", paste(s$atvar, collapse = ":")) else ""
   if (length(note) && any(grepl("overlap", note))) {
-    return(paste0(noun, " sharing a letter have overlapping comparison intervals (they do not differ at the ", pct,
-                  " level)", within))
+    return(paste0(noun, " sharing a letter have overlapping comparison intervals (no difference detected at the ",
+                  pct, " level, which does not show they are equal)", within))
   }
   adj <- if (!is.null(s$adjust) && !identical(s$adjust, "none")) paste0(", p adjusted by '", s$adjust, "'") else
     ", p not adjusted"
-  paste0(noun, " sharing a letter do not differ at the ", pct, " level", adj, within)
+  paste0(noun, " sharing a letter: no difference detected at the ", pct, " level", adj, within,
+         " (not evidence that they are equal)")
 }
 
 ## The letters as a text layer, above the highest point drawn for each mean (its upper limit when limits are

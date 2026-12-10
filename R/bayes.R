@@ -1562,7 +1562,7 @@ print.pm_bayesmeans <- function(x, digits = 4, ...) {
         paste(format(s$equivalence), collapse = ", "), ")"), if (s$adjust != "none") "; adj.conf: simultaneous band",
         "):\n", sep = "")
     print(num(x$pairs), row.names = FALSE)
-    if ("group" %in% names(x$means)) cat("Means sharing a letter: the simultaneous band of their difference holds 0.\n")
+    if ("group" %in% names(x$means)) cat("Means sharing a letter: the simultaneous band of their difference holds 0 (not evidence that they are equal).\n")
   }
   if (!is.null(x$probs)) {
     cat("\n", if (identical(attr(x$probs, "what"), "mean_class")) "Mean class" else "Class probabilities",
