@@ -5215,3 +5215,6 @@ namespaces, 2.5 -> 1.6 s.
   quantiser lost the point transparency and was rejected). (3) `genstat-grid-v1.rds` (0.70 MB; dense matrices, xz gives
   nothing) is left out of the CRAN tarball by `dev/build-cran.R`; `pm_grid_fixture()` skips when it is absent (the
   tests using it were already `skip_on_cran()` except two small structure checks, now skipped on CRAN builds).
+- 2026-12-11 (clean-up): one copy of each image. `workflow.png` is gone (only `man/figures/workflow.webp` is used); the unused
+  `vignettes/articles/figures/logo.png` (byte-identical to `man/figures/logo.png`) removed; the ignored
+  `tests/testthat/Rplots.pdf` deleted. All stay in git history.
