@@ -5171,3 +5171,15 @@ namespaces, 2.5 -> 1.6 s.
   mean) and MCMCglmm ordinal, `us()`/`idh()`: now as `?pm_draws` says; dev/test paths -> GitHub links.
   survival: four dev/test paths -> GitHub links (the SAS program, its output PDF, test-survival.R, test-bayes.R,
   survival-bayes.sas). `_pkgdown.yml` navbar text follows the new title.
+- 2026-12-11 (block B, step 10: help pages `?predictmeans` and `?advice`). Edits by exact-string replacement in
+  roxygen (script in the session's scratch folder; each matched once), then `devtools::document()`; `checkRd()` clean;
+  test-advice and test-skill pass; examples from predictmeans on run. ?predictmeans: title "Predicted Means of a
+  Linear Model" -> "Predicted Means, Pairwise Comparisons and LSDs"; the description named \code{link{...}} (a broken
+  \link, printed as text) and the classes of 2.0.0 only: now real links, the other classes, pm_publish; two
+  dev-source paths dropped (simulation results kept); "Deprecated (2026-12-07)" -> "Deprecated"; the Pairwise
+  p-value and p_valueMatrix items said "when the pairs are displayed (see pairwise)": now "when comparisons are
+  asked for (see adj)"; settings$singular said "a message says so too" (no message since 2.0.1; checked on a
+  singular lmer fit: settings TRUE, advice singular_fit, no message) -> advice; author adds James Curran (as
+  DESCRIPTION); the Hothorn and Cave references corrected (title/journal run together; "Vanessa, C." for Cave, V.).
+  The @note on factor() in formulas checked still true (lm(y ~ factor(x)) stops). ?advice: adds how to report
+  cautions and pm_publish; `x` adds pm_joint() and survmeans() (both checked to return advice).
