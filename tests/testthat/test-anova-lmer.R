@@ -83,7 +83,16 @@ test_that("loading predictmeans registers anova.lmerMod: lme4's table before, F 
   code <- paste("suppressMessages(library(lme4)); f <- lmer(Reaction ~ Days + (1 | Subject), sleepstudy);",
                 "a <- anova(f); invisible(loadNamespace('predictmeans')); b <- anova(f);",
                 "cat('Pr(>F)' %in% names(a), 'Pr(>F)' %in% names(b), 'Df.res' %in% names(b))")
-  out <- system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", "-e", shQuote(code)), stdout = TRUE,
-                 env = "RENV_CONFIG_AUTOLOADER_ENABLED=FALSE")
-  expect_identical(tail(out, 1), "FALSE TRUE TRUE")
+  ## the code goes through a file and the variable through the parent (system2's env = and -e quoting do not work
+  ## on Windows)
+  tf <- tempfile(fileext = ".R"); writeLines(code, tf)
+  old <- Sys.getenv("RENV_CONFIG_AUTOLOADER_ENABLED", unset = NA)
+  Sys.setenv(RENV_CONFIG_AUTOLOADER_ENABLED = "FALSE")
+  on.exit({
+    if (is.na(old)) Sys.unsetenv("RENV_CONFIG_AUTOLOADER_ENABLED") else
+      Sys.setenv(RENV_CONFIG_AUTOLOADER_ENABLED = old)
+    unlink(tf)
+  }, add = TRUE)
+  out <- system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", shQuote(tf)), stdout = TRUE, stderr = TRUE)
+  expect_true("FALSE TRUE TRUE" %in% out, info = paste(out, collapse = "\n"))
 })

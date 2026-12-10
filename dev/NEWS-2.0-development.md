@@ -5055,3 +5055,6 @@ namespaces, 2.5 -> 1.6 s.
 - 2026-12-10: `dev/benchmarks-ci.R` used the removed 2.0 arguments `prtnum` and `prt`: 6 of the 11 timed calls
   failed in both builds, so CI timed no predictmeans() or permmodels() call. Fixed; a309b50 vs HEAD: all 11 time,
   predictmeans() about 13% (0.01 s) slower from the refit-data check, nothing over the 1.5x limit.
+- 2026-12-10 (PR CI): macOS read `"\\("` in the workflow's Suggests listing step as a bad escape (now `"[(]"`);
+  Windows failed the F11 test in `test-anova-lmer.R`: `system2(env = )` and `-e` quoting do not work there, so the
+  child R gave no output. The test now writes the code to a file and sets the variable in the parent.
