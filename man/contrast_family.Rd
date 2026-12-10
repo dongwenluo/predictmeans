@@ -63,5 +63,5 @@ family.
 \code{\link{contrastmeans}}, \code{\link{specify_contrast}}, \code{\link{pm_joint}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

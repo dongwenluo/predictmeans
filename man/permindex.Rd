@@ -61,5 +61,5 @@ permutations are the same as before for sorted data and the same \code{seed}).
 \code{\link{permmodels}}, \code{\link{permlmer}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

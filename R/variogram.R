@@ -81,7 +81,7 @@
 #' Webster, R. and Oliver, M. A. (1990). \emph{Statistical Methods in Soil and Land Resource Survey}. Oxford
 #' University Press.
 #' @seealso \code{\link{residplot}}, \code{\link{pm_check}} (with \code{row}, \code{col} or \code{coords})
-#' @author Dongwen Luo, Siva Ganesh and John Koolaard
+#' @author Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
 #' library(predictmeans)
 #' # a field trial in 6 rows x 6 columns, 3 blocks of 2 rows, with a smooth trend over the field

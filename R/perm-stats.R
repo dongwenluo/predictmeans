@@ -104,7 +104,7 @@ pm_perm_get_stats <- function(x, what = "x") {
 #' pfl <- permmodels(fm, nperm = 999, type = "II", seed = 1)
 #' permstats(pfl)
 #' @usage permstats(x, conf_level = 0.95, ...)
-#' @author Dongwen Luo, Siva Ganesh and John Koolaard
+#' @author Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @name permstats
 NULL
 
@@ -176,7 +176,7 @@ permstats <- function(x, conf_level = 0.95, ...) {
 #' p2 <- permmodels(lm(qsec ~ wt + cyl, data = mtcars), nperm = 999, type = "II", seed = 1)
 #' permcombine(mpg = p1, qsec = p2)
 #' @usage permcombine(..., method = c("fisher", "tippett"), tests = NULL)
-#' @author Dongwen Luo, Siva Ganesh and John Koolaard
+#' @author Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @name permcombine
 NULL
 

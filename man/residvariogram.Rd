@@ -145,5 +145,5 @@ University Press.
 \code{\link{residplot}}, \code{\link{pm_check}} (with \code{row}, \code{col} or \code{coords})
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

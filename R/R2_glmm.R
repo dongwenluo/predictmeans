@@ -189,7 +189,7 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
 #' A named numeric vector of proportions (class \code{"pm_r2"}, printed as percentages). For \code{"nakagawa"},
 #' \code{Marginal} and \code{Conditional}, with attribute \code{"variances"}: the fixed-effect, random-effect and
 #' observation-level variances. The Nakagawa values agree with \code{performance::r2_nakagawa()}
-#' (\file{tests/testthat/test-r2-model.R}). Notes on the choice of method are kept in \code{attr(, "advice")}
+#' (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-r2-model.R}{\code{tests/testthat/test-r2-model.R}}). Notes on the choice of method are kept in \code{attr(, "advice")}
 #' (\code{\link{advice}}).
 #' @references
 #' Piepho, H.-P. (2023), An adjusted coefficient of determination (R2) for generalized linear mixed models in one go,
@@ -202,7 +202,7 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
 #' Ecology and Evolution}, 5, 944-946.
 #' @seealso \code{\link{varcomp}}, \code{\link{advice}}
 #' @author
-#' Dongwen Luo, Siva Ganesh and John Koolaard
+#' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
 #'   library(predictmeans)
 #'   fm <- lmer(Reaction ~ Days + (Days | Subject), data = sleepstudy)

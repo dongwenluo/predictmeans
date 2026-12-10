@@ -34,7 +34,7 @@
 #' symmetry}, Biometrika, 87(4), 954-959.
 #' @seealso \code{\link{predictmeans}}, \code{\link{pm_check}}
 #' @author
-#' Dongwen Luo, Siva Ganesh and John Koolaard
+#' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
 #'   library(predictmeans)
 #'   Oats <- as.data.frame(nlme::Oats)

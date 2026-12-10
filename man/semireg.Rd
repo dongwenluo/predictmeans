@@ -159,7 +159,7 @@ null space and the model's intercept share (as \code{s(x, bs = "ps")}).
 
 The penalised-spline examples fitted by \code{nlme::lme} in Wand's course scripts and in \pkg{HRW} (additive
 models, additive mixed models, thin-plate surfaces with given knots, group-specific curves with a contrast curve)
-give the same REML log-likelihood and fitted values with \code{semireg()} (\code{tests/testthat/test-semireg-golden.R});
+give the same REML log-likelihood and fitted values with \code{semireg()} (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-semireg-golden.R}{\code{tests/testthat/test-semireg-golden.R}});
 their data are in the package: \code{\link{growthIndiana}}, \code{\link{SBMDfem}}, \code{\link{ozoneCalif}},
 \code{\link{scallop}}, \code{\link{wageTUnion}}, \code{\link{copper}}, whose help pages show the analyses.
 The optimizer is \code{nloptwrap} (lme4's default for \code{lmer}) for gaussian fits since 2.0: on these
@@ -172,7 +172,7 @@ smooth block reported by \code{VarCorr()} or \code{varcomp()} is on that scale.
 
 Moving from 1.x: \code{smZ()} and \code{smoothZ} are superseded and were removed in 2.0 (they stop with a pointer to the formula syntax); \code{vignette("migrating")} shows each
 \code{smoothZ = list(sm = smZ(...))} form beside its formula form, which gives the same fit (checked in
-\code{dev/check-smz-migration.R}). The variables are no longer centred (1.x's \code{ncenter = TRUE}), which put knots
+\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/check-smz-migration.R}{\code{dev/check-smz-migration.R}}). The variables are no longer centred (1.x's \code{ncenter = TRUE}), which put knots
 given in the data's units (\code{smZ(x, intKnots = )}) in the wrong place.
 }
 
@@ -274,5 +274,5 @@ mixed models. \emph{Statistics and Computing}, \bold{23}, 341-360.
 \code{\link{semireg_tmb}}, \code{\link{anova.semireg}}, \code{\link{semipred}}, \code{\link{varcomp}}, \code{\link{predictmeans}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

@@ -22,7 +22,7 @@ same statistic, for equal group sizes) are at most \code{nperm} all are used (ex
 not converge count as at least as extreme. A note gives, for each variable, the strata, the number of
 allocations and the smallest attainable p-value (6 clusters split 3/3: 20 allocations, p at least 0.1);
 other terms get none. The result's attribute \code{"resampling"} is \code{"cluster randomisation"}. In a
-simulation with 6-12 clusters (\code{dev/sim-clmm-few/}) it held the level but was weak (power 11\% where the
+simulation with 6-12 clusters (\href{https://github.com/dongwenluo/predictmeans/tree/main/dev/sim-clmm-few/}{\code{dev/sim-clmm-few/}}) it held the level but was weak (power 11\% where the
 inner-outer t test and \code{\link{bootmodels}} had 31-34\%; z tests rejected 9-11\% of true nulls).
 \code{\link{bootmodels}} tests every term, by a parametric bootstrap under the global null.}
 
@@ -114,7 +114,7 @@ one. Results are the same for any \code{ncore}.
 }
 \details{
 With \code{method = "auto"} (the default since predictmeans 2.0) the method is chosen by model class from a
-simulation study (\code{dev/permutation-plan.md} in the package sources): at present Freedman-Lane for every
+simulation study (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/permutation-plan.md}{\code{dev/permutation-plan.md}}): at present Freedman-Lane for every
 class. Use \code{method = "raw"} for the results of predictmeans 1.x.
 
 With \code{method = "raw"}, the response is permuted for \code{lm}, \code{aov} and \code{glm} models; for
@@ -213,5 +213,5 @@ Freedman, D. and Lane, D. (1983). A nonstochastic interpretation of reported sig
 \code{\link{permlmer}}, \code{\link{permindex}}, \code{\link{permstats}}, \code{\link{permcombine}}, \code{\link{bootmodels}}, \code{\link{advice}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

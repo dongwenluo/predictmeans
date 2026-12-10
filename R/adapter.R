@@ -112,7 +112,7 @@
 #' As described in Details.
 #' @seealso \code{\link{Kmatrix}}, \code{\link{pm_data}}
 #' @author
-#' Dongwen Luo, Siva Ganesh and John Koolaard
+#' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
 #'   library(predictmeans)
 #'   # A made-up model class that wraps lm() and has only four methods. (Methods are

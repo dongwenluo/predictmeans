@@ -60,5 +60,5 @@ assembly rules model. \emph{Ecology}, 83, 2091-2096.
 \code{\link{permmodels}}, \code{\link{permcombine}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

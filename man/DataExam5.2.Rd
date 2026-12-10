@@ -30,7 +30,7 @@ the site mean (Finlay-Wilkinson regression). 30 site-seedlot combinations have n
 \code{site} (its coefficient is NA); see the section "Covariates aliased with a factor" of
 \code{\link{predictmeans}}. On the four sites and 27 seedlots with complete data (and \code{sitemean}
 recomputed for them) \code{predictmeans()} reproduces the means and slopes of the book's Table 5.7
-(\code{tests/testthat/test-level-covariate.R}).
+(\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-level-covariate.R}{\code{tests/testthat/test-level-covariate.R}}).
 }
 \examples{
 data(DataExam5.2)

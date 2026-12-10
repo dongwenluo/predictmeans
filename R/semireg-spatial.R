@@ -50,9 +50,9 @@
 #'
 #' Checked on a 15 x 10 trial with 3 missing plots against Genstat 24 runs with the same bases (LVIS with three
 #' variances and with one, cubic with the sum interaction): REML to 1e-8, treatment means, SEs and the surface to
-#' about 1e-6 (\file{tests/testthat/test-genstat-grid.R}). The product interaction with \code{center = FALSE} is
+#' about 1e-6 (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-genstat-grid.R}{\code{tests/testthat/test-genstat-grid.R}}). The product interaction with \code{center = FALSE} is
 #' Genstat's TENSORSPLINE: its REML likelihood at Genstat's estimates equals Genstat's to 0.005, and the SEDs at
-#' the optimum agree to 3e-4 (Genstat 24.2, 2026-11-29); the default centred form differs from it only in the
+#' the optimum agree to 3e-4 (Genstat 24.2); the default centred form differs from it only in the
 #' origin of the linear-by-smooth terms.
 #'
 #' @references

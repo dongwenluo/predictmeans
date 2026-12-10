@@ -105,5 +105,5 @@ Statistics}, 5, 236-244.
 \code{\link{pm_check}}, \code{\link{CookD}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

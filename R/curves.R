@@ -230,7 +230,7 @@ pm_curve_result <- function(means = NULL, pairs = NULL, settings, legacy, fun = 
 #' holds the ranges of the covariate where the band asked for leaves out zero.
 #' @seealso \code{\link{covariatemeans}}, \code{\link{semipred}}
 #' @author
-#' Dongwen Luo, Siva Ganesh and John Koolaard
+#' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
 #'   library(predictmeans)
 #'   data(Oats, package="nlme")

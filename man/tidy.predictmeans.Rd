@@ -68,5 +68,5 @@ the class listed first: \code{options(marginaleffects_model_classes = "predictme
 \code{\link{predictmeans}}, \code{\link{autoplot.predictmeans}}, \code{\link{advice}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

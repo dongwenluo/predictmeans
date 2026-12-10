@@ -47,7 +47,7 @@ The result has the same form as that of \code{\link{permmodels}}: its \code{perm
 \code{\link{predictmeans}} or \code{\link{contrastmeans}} (argument \code{permlist}) for bootstrap p-values of
 pairwise comparisons or contrasts (\code{p.method} \code{"bootstrap"} in the \code{pairs} table).
 
-In a simulation study (500 data sets per case, 5\% level; \code{dev/sim-boot.R} in the package sources) the
+In a simulation study (500 data sets per case, 5\% level; \href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-boot.R}{\code{dev/sim-boot.R}}) the
 bootstrap corrected the liberal Wald chi-square test of a whole-plot factor in a split plot with 6 blocks (10\%
 to 6-7\%, as Kenward-Roger) and kept the level in Poisson and binomial GLMMs, also when other terms had effects.
 Like the likelihood-ratio test it relies on the model: with overdispersed counts fitted as Poisson it rejected
@@ -66,5 +66,5 @@ Like the likelihood-ratio test it relies on the model: with overdispersed counts
 \code{\link{permmodels}}, \code{\link{varcomp}} (\code{test_method = "bootstrap"}), \code{\link{advice}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

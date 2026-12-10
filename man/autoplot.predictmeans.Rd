@@ -134,5 +134,5 @@ in reports and Shiny apps (e.g. \code{renderPlot(autoplot(pm))}) or made interac
 \code{\link{predictmeans}}, \code{\link{tidy.predictmeans}}, \code{\link{pm_data}}, \code{\link{advice}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

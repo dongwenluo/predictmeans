@@ -82,5 +82,5 @@ them, \code{\link{autoplot.pm_curves}} draws them and \code{print()} shows a sho
 \code{\link{covariatemeans}}, \code{\link{semipred}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

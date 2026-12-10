@@ -43,5 +43,5 @@ The arguments start with a dot so that contrasts can be given any name, includin
 \code{\link{contrastmeans}}, \code{\link{contrast_family}}, \code{\link{pm_joint}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

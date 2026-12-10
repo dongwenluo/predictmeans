@@ -204,6 +204,11 @@
   vignette and article from its task table; the "other classes" article no longer says brms and MCMCglmm fits
   stop (they have their own code since 2.0.1).
 
+* Help pages: clearer titles for `?predictmeans`, `?contrastmeans` and `?covariatemeans`; `?contrastmeans` names
+  the confidence-limit columns as returned (`adj.conf.low`, `adj.conf.high`, not the 1.x names) and says to use
+  `adj = "mvt"` for Tukey-type contrasts; Bayesian mentions include MCMCglmm; files in the package sources are
+  linked on GitHub; James Curran is listed among the authors.
+
 * Advice says one fact per sentence (`singular_fit`, `variance_at_zero`, `nonestimable_means`,
   `pointwise_regions`, `bias_adjust`, `extrapolation`); `predictmeans()` and `contrastmeans()` no longer print a
   separate message for a singular fit or for contrasts on common cells.

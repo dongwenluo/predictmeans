@@ -52,7 +52,7 @@ is symmetric, so the results do not depend on the order of the data (1.x used th
 Models with the same fixed effects (tests of random effects) are compared by the REML likelihood ratio; models
 with different fixed effects are first refitted by ML, so the permuted statistic is the ML likelihood ratio
 that \code{anova()} prints in column \code{Chisq} (before 2.0 it was the ML likelihood at the REML estimates).
-Check: the identity permutation gives \code{Perm-p} = 1 (\file{tests/testthat/test-permlmer.R}).
+Check: the identity permutation gives \code{Perm-p} = 1 (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-permlmer.R}{\code{tests/testthat/test-permlmer.R}}).
 
 For GLMMs (\code{glmer} or \code{glmmTMB}; since predictmeans 2.0), \code{method = "working"} does the same on the
 working (link) scale: \code{model0} is linearised at its fit (working response \eqn{z = \eta + (y - \mu) d\eta/d\mu},
@@ -107,5 +107,5 @@ Peter K. Dunn and Gordon K. Smyth (1996),
 \code{\link{permmodels}}, \code{\link{varcomp}} (\code{test = TRUE}), \code{\link{permindex}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }

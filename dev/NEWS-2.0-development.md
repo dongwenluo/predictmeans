@@ -5191,3 +5191,11 @@ namespaces, 2.5 -> 1.6 s.
   in 1.x (adj.lower.CL/adj.upper.CL): now adj.conf.low/adj.conf.high as returned; equivalence with a permlist is
   normal-based; Hothorn reference corrected; MCMCglmm added to Bayesian mentions. covariatemeans: model/modelterm
   text, modelterm = NULL gives one line (checked). James Curran added as author on all four pages.
+- 2026-12-11 (block B, step 12: the remaining help pages). Scan of all roxygen for \code{link{, dev/ and tests/
+  paths, dates, removed arguments, "a message says", Bayesian lists, author lists. 22 dev/tests paths in 14 files
+  -> \href GitHub links (all HTTP 200), "in the package sources" dropped; the Genstat run date dropped
+  (?spatial_splines); James Curran added to the 25 remaining @author entries (as DESCRIPTION). Checked true, kept:
+  the "a message says" claims (back-transformed response, aov Error() with missing plots, zero inflation: each
+  prints its message), removed arguments named only in "stop with their 2.0 spelling" notes, pp_check() of brms or
+  rstanarm only. checkRd clean except the known UTF-8 notes (heritability, residvariogram);
+  pkgdown::check_pkgdown() no problems.

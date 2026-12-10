@@ -27,8 +27,8 @@ License: \tab GPL (>= 2)\cr
   \item Defaults chosen on evidence (simulation, literature): Kenward-Roger df and adjusted SEs for REML
     \code{lmer} fits; permutation p-values \eqn{(b + 1)/(B + 1)}, never 0; Genstat-style stratum SEs for
     \code{aov} models with \code{Error()} strata.
-  \item Checked against outside references: SAS PROC MIXED and Genstat runs (\code{dev/sas},
-    \code{dev/genstat} in the package sources), \pkg{pbkrtest}, \pkg{nlme} and \pkg{emmeans}, in tests with
+  \item Checked against outside references: SAS PROC MIXED and Genstat runs (\href{https://github.com/dongwenluo/predictmeans/tree/main/dev/sas}{\code{dev/sas}},
+    \href{https://github.com/dongwenluo/predictmeans/tree/main/dev/genstat}{\code{dev/genstat}}), \pkg{pbkrtest}, \pkg{nlme} and \pkg{emmeans}, in tests with
     stated tolerances.
   \item Works across \code{lm}, \code{glm}, \code{aov}, \code{lmer}, \code{glmer}, \code{lme}, \code{gls},
     \code{glmmTMB}, \code{gam} and \code{semireg} fits; when a result cannot be computed correctly it stops with

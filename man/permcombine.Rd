@@ -62,5 +62,5 @@ Non-parametric combination and related permutation tests for neuroimaging. \emph
 \code{\link{permmodels}}, \code{\link{permstats}}
 }
 \author{
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 }
