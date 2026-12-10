@@ -4998,3 +4998,8 @@ special route cannot use. semireg route: numeric `df_method` overrides the df of
 `mean_type`, non-numeric non-auto `df_method` stop; `meandecr`, `letter_ci` warn. Bayesian route: `vcov` and
 `df_method` already warned; `average = "response"` now stops unless the means are class probabilities or overall
 means (already response averages). Tests: test-semireg-cases.R, test-bayes.R.
+F03 (outside review 2026-12-10): `pm_check_refit_data()` (`R/refgrid.R`), called by `pm_recover_data()` when the
+data came from the call, the environment or `getData()` (not nlme fits, whose frame is not kept): the raw variables
+the model frame holds as they are (not matrix columns) must have its rows and values (factors as character, numbers
+to 1e-10), else stop. User `data =` is not checked. Two tests fitted on `d[-sample(nrow(d), 10), ]` re-drew the
+rows at each evaluation (test-autoplot.R, test-pairwise.R): now stored first. Tests: test-refit-data.R (lm, lmer).

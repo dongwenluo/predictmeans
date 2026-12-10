@@ -1,6 +1,12 @@
 # predictmeans (development version)
 
-- `predictmeans()` of a `semireg()` fit no longer ignores options without a word: a number in `df_method` sets the df
+* When a fit's data are read again from its call or the formula's environment (no `data =`), they are now checked
+  against the fit's model frame: a data frame changed after the fit (other values, rows dropped) stops with a
+  message to refit or give `data =`, instead of giving other means without a word (found by an outside review:
+  an lm mean moved from 8.77 to 64.88 after the data frame was changed). Reordered rows, `subset =` and rows with
+  NA keep the means of the fit.
+
+* `predictmeans()` of a `semireg()` fit no longer ignores options without a word: a number in `df_method` sets the df
   of all means and pairs, `equivalence` adds TOST p-values, and `vcov`, `permlist`, `exclude`, `data`, `mean_type`
   and other `df_method` values stop with a message (`meandecr`, `letter_ci` warn). Bayesian fits stop on
   `average = "response"` where their means average the cells on the link scale.

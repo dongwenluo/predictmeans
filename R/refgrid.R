@@ -194,6 +194,7 @@ pm_recover_data <- function(info) {
     if (all(setdiff(needed, constants) %in% names(d))) {
       dat <- d
       from_getData <- src == "getData"
+      dat_src <- src
       break
     }
   }
@@ -218,7 +219,34 @@ pm_recover_data <- function(info) {
 
   dat <- dat[, intersect(wanted, names(dat)), drop = FALSE]
   dat <- dat[complete.cases(dat), , drop = FALSE]
+  # data read again from the call or the formula's environment must be those of the fit (2026-12-10, outside
+  # review F03: a data frame changed after the fit gave other means without a word)
+  if (dat_src %in% c("call", "env", "getData") && !is_nlme) pm_check_refit_data(dat, frame, needed)
   list(data = droplevels(dat), needed = needed, constants = constants)
+}
+
+## Stop when data re-read for a fit differ from its model frame: the raw variables the frame holds as they are
+## (not transformed) must have the frame's rows and values. Frames that cannot be compared are left alone.
+pm_check_refit_data <- function(dat, frame, vars) {
+  if (is.null(frame)) return(invisible(TRUE))
+  vars <- intersect(intersect(vars, names(frame)), names(dat))
+  vars <- vars[!vapply(frame[vars], function(x) is.matrix(x) || is.list(x), logical(1))]
+  if (!length(vars)) return(invisible(TRUE))
+  same <- function(a, b) {
+    if (is.factor(a) || is.factor(b) || is.character(a) || is.character(b)) {
+      return(identical(as.character(a), as.character(b)))
+    }
+    if (!is.numeric(a) && !is.logical(a)) return(TRUE)
+    isTRUE(all.equal(as.numeric(a), as.numeric(b), check.attributes = FALSE, tolerance = 1e-10))
+  }
+  bad <- if (nrow(dat) != nrow(frame)) vars else
+    vars[!vapply(vars, function(v) same(dat[[v]], frame[[v]]), logical(1))]
+  if (length(bad)) {
+    stop("The data of the fit have changed since it was made (", paste(sQuote(bad), collapse = ", "),
+         if (nrow(dat) != nrow(frame)) paste0(": ", nrow(dat), " rows now, ", nrow(frame), " in the fit"),
+         "). Refit the model, or give the data used in the fit via 'data'.", call. = FALSE)
+  }
+  invisible(TRUE)
 }
 
 ## The dimensions of a reference grid: one per variable (its values), except
