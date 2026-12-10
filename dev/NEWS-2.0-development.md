@@ -5127,3 +5127,14 @@ namespaces, 2.5 -> 1.6 s.
   missing-cells: dev-only paths left out of user text (`dev/sas/...`, `tests/...`, `dev/review-defaults.md`: not
   in the installed package) and the internal date "decided 2026-11-16"; checklist adds `advice()` and how to report
   `over` and NA means; a pointer to semipred() empty cells in `vignette("smooth")`.
+- 2026-12-11 (block B, step 5: vignettes `resampling` and `smooth`, edited in `.Rmd.orig`). smooth: the band was
+  described with `level = 0.05` / `level = 0.1`, removed from `semipred()` in 2.0 (it stops): now `conf_level =
+  0.95` / `0.9`; five `dev/sim-*.R` and `tests/...` paths left out of user text (results kept); further reading adds
+  missing-cells and names the semireg-examples article. resampling: `bootmodels()` was said to handle lmer and
+  glmer only (its check accepts lm, glm, gls, lme, lmer, glmer, glmmTMB, clmm); adds NA p-values, `seed` for any
+  `ncore`, `"scheffe"` not with a permlist, the autoplot histograms; `param.size` "at `level`" -> the significance
+  level; two dev paths out; references sorted. `Rscript dev/precompute-vignettes.R resampling smooth`: resampling
+  output identical (prose diff only, committed); smooth output changed only in optimizer-level digits (e.g. F
+  212.0373 -> 212.0341) and all 17 figures were rewritten, so per HANDOVER the committed smooth.Rmd and figures were
+  kept and the same prose edits applied to them by hand (prose checked equal to the .Rmd.orig; the regenerated files
+  kept outside the repo).

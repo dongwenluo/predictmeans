@@ -195,6 +195,10 @@
   related vignettes. `vignette("response-scale")` no longer points to the removed `transOff` and `count`
   arguments (an offset goes inside `trans`), explains when response-scale limits are clipped or NA, and reads the
   ratios it shows; `vignette("missing-cells")` adds a reporting rule for means with `over` and NA means.
+  `vignette("smooth")` gave the removed `level = 0.05` / `level = 0.1` for the band (now `conf_level`), and
+  `vignette("resampling")` said `bootmodels()` handles only lmer and glmer fits (it handles lm, glm, gls, lme,
+  glmmTMB and clmm fits too); both now say what an NA p-value means, and no vignette points to files that are
+  only in the package sources.
 
 * Advice says one fact per sentence (`singular_fit`, `variance_at_zero`, `nonestimable_means`,
   `pointwise_regions`, `bias_adjust`, `extrapolation`); `predictmeans()` and `contrastmeans()` no longer print a
