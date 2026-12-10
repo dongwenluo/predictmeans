@@ -5138,3 +5138,11 @@ namespaces, 2.5 -> 1.6 s.
   212.0373 -> 212.0341) and all 17 figures were rewritten, so per HANDOVER the committed smooth.Rmd and figures were
   kept and the same prose edits applied to them by hand (prose checked equal to the .Rmd.orig; the regenerated files
   kept outside the repo).
+- 2026-12-11 (block B, step 6: vignettes `R2_glmm`, `sas`, `migrating`). Knitted; numbers in the text checked
+  (sas: df 9/9/8.35/8.35/9.25 and 8.10; Harvey line means 2.4360, 2.4976, 2.4029 with 6.66, 7.37, 7.13 df).
+  R2_glmm: unchanged (short, correct, links the article). sas: nine `dev/` and `tests/` paths, not in the installed
+  package, became GitHub links (all nine checked: HTTP 200); the singular-fit row says advice `singular_fit`
+  (`predictmeans()` no longer prints a message for it). migrating: the three `dev/` script paths became GitHub
+  links; "Defaults that change" adds lowercase letters and R >= 4.4; "New in 2.0" adds advice, report tables and
+  figures, and the model classes (ordinal, survival, mmrm, betareg, Bayesian). The 1.x argument names in migrating
+  are deliberate (its subject).

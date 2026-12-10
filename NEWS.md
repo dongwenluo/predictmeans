@@ -198,7 +198,9 @@
   `vignette("smooth")` gave the removed `level = 0.05` / `level = 0.1` for the band (now `conf_level`), and
   `vignette("resampling")` said `bootmodels()` handles only lmer and glmer fits (it handles lm, glm, gls, lme,
   glmmTMB and clmm fits too); both now say what an NA p-value means, and no vignette points to files that are
-  only in the package sources.
+  only in the package sources (the SAS, Genstat and migration checks are linked on GitHub instead).
+  `vignette("migrating")` lists the lowercase letters and the R 4.4 requirement among the changed defaults, and
+  advice, report tables and the new model classes under "New in 2.0".
 
 * Advice says one fact per sentence (`singular_fit`, `variance_at_zero`, `nonestimable_means`,
   `pointwise_regions`, `bias_adjust`, `extrapolation`); `predictmeans()` and `contrastmeans()` no longer print a
