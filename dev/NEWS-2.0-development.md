@@ -5098,3 +5098,11 @@ namespaces, 2.5 -> 1.6 s.
   stdin, working folder, exit status 3, a 2 s time-out giving 124, the skill copied to `.claude/skills` and
   `.agents/skills`, the Codex summary 1M in at $1 + 0.1M out at $10 = $2, score.R end to end). Found on the way:
   `price` lost its names in `as.numeric()` (fixed).
+- 2026-12-11 (block B, step 2: DESCRIPTION and `vignette("predictmeans")`). DESCRIPTION Title "Predicted Means for
+  Linear, Mixed and Semiparametric Models"; Description adds LSDs, letters, variance components, ordinal, survival
+  and Bayesian models and publication tables/figures ("one-line advice triggered by the data" -> "advice triggered by
+  the fit and the data"). Vignette: opening names semireg and the other classes and says what the vignette does;
+  "fit with a named data frame" and the model check moved before the means (the check was in the df section);
+  `advice(pm)` after `summary(pm)`; what `adj` asks for; `settings` described as a list (it was "three data frames");
+  report tables added to "where predictmeans is the better choice"; MCMCglmm in the Bayesian bullet; "Where to go
+  next" adds `sas` and the articles. Rendered without errors (to the scratch folder).
