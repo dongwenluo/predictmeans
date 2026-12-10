@@ -5070,3 +5070,14 @@ namespaces, 2.5 -> 1.6 s.
   `test-skill.R` checks front matter fields, that every reference is linked and exists, and functions and advice
   ids across all skill files; `test-llms-context.R` checks the columns in `references/results.md` and that the
   index names every reference. `dev/ai-eval/run.R` copies the whole skill folder (it copied SKILL.md only).
+- 2026-12-11 (block B, step 1: README.md and NEWS.md). README: the opening lists survival, Bayesian (brms,
+  rstanarm, MCMCglmm) fits and tables/figures for a paper; "Why" no longer says emmeans/marginaleffects cover
+  Bayesian fits where predictmeans does not (it does, article `bayesian`); the example adds `advice(pm)` and
+  `pm_publish(pm)` (run: no advice for Oats; nested table); "Main functions" adds `survmeans()`, `heritability()`,
+  `residvariogram()`, `advice()` and the publishing functions; "Documentation" lists all vignettes and articles.
+  Installation section unchanged (maintainer). NEWS.md development section: 38 bullets in date order regrouped as
+  the 2.0.1 section is (changes that affect results, new features, installation and speed, bug fixes,
+  documentation); related bullets merged (data re-read check; response-scale rule; separation; LSD and
+  `lsd_varies`; letters and the `group` factor; skill); "Fixes from the review of the outside-review work" split
+  into the topics they belong to; dates, maintainer names and review provenance dropped (they are in this log).
+  No fact dropped except internal ones (a test without `|>`; "the README says settings is a list").
