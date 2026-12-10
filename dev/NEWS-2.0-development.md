@@ -5205,3 +5205,5 @@ namespaces, 2.5 -> 1.6 s.
   names stop, but `plot = FALSE` is accepted and ignored (pm_defunct; other plot values stop): wording now says so;
   references/results.md used an undefined `level`: now `settings$level`. Answered: a stray knit tempfile in
   vignettes/articles is git-ignored (not committed; removed locally when no longer held open).
+- 2026-12-11 (block C2): full suite 9,220 expectations, 0 failures (2 skips); devtools::check(cran = TRUE) 0 errors,
+  0 warnings, 1 NOTE (contrastmeans usage line over 90 characters, from before this batch): signature rewrapped.
