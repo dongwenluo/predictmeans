@@ -519,7 +519,8 @@ pm_sr_kr <- function(semireg, L, idx) {
     NULL
   })
   if (is.null(df)) return(NULL)
-  list(rows = rows, V = Lf %*% as.matrix(Vadj) %*% t(Lf), df = df)
+  # (the SEs only: the covariance of all pairs is pairs x pairs, 1 GB at 150 means; outside review F09)
+  list(rows = rows, se = sqrt(rowSums((Lf %*% as.matrix(Vadj)) * Lf)), df = df)
 }
 
 ## The deviance function of a gaussian semireg() fit (semerMod): the stored

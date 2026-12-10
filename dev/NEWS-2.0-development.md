@@ -5014,3 +5014,8 @@ Block 3 of the outside review 2026-12-10. F10: `settings$weights`, `settings$cov
 `R/autoplot.R`, Bayesian print, llms context (snapshots tidy, publish-views updated: only that line). Survival:
 `pm_advice_survival()` and the `?advice` row. F11: `?anova.lmerMod` paragraph; fresh-session test in
 test-anova-lmer.R (lme4's table has no `Pr(>F)` before `loadNamespace("predictmeans")`, has it with `Df.res` after).
+Block 4 (F09) of the outside review 2026-12-10: `pm_srm_pairs()` (`R/semireg-means.R`) takes the pair SEs as
+`sqrt(rowSums((CM %*% V) * CM))` and builds `CM V CM'` only for `adj = "mvt"`; `pm_sr_kr()` (`R/semireg-engine.R`)
+returns the KR-adjusted SEs (`se`) instead of the pairs x pairs `V` (it was the larger part: 1.1 GB of 1.5 GB at 150
+means). The ordinary route already built the pair correlation only for "mvt" (`R/predictmeans-stages.R:766`).
+Test in test-semireg-cases.R (SEs = sqrt(diag(C V C')) of `vcov()`; "mvt" same SEs).

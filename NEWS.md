@@ -1,5 +1,9 @@
 # predictmeans (development version)
 
+* `predictmeans()` of a `semireg()` fit with many means no longer builds the covariance of all pairs (pairs x pairs:
+  1 GB at 150 means); the SEs of the pairs come from the means' covariance, and the full matrix is built only for
+  `adj = "mvt"`. 150 means: 4.3 s and 0.5 GB instead of 17.5 s and 1.5 GB; results unchanged.
+
 * `settings` of `predictmeans()` now records the weighting scheme (`weights`) and how covariates not given were
   set (`cov_reduce`: `"mean"`, `"median"`, `"average"` or `"function"`); the README says `settings` is a list.
 * Wording: the note under letters now reads "no difference detected at the 5% level ... (not evidence that they are

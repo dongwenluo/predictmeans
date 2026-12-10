@@ -165,3 +165,18 @@ test_that("semireg route: numeric df and equivalence are used; options it cannot
   expect_error(pmc(mean_type = "overall"), "'mean_type' is not available")
   expect_warning(q2 <- suppressMessages(pmc(meandecr = TRUE)), "'meandecr' is ignored")
 })
+
+## Outside review F09 (2026-12-10): the SEs of the pairs without the pairs x pairs covariance equal those from it
+test_that("semireg pairs: SEs from the means' covariance; adj = \"mvt\" still uses their correlation", {
+  skip_on_cran()
+  d <- split_plot()
+  fit <- q(semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block), data = d))
+  pm <- q(predictmeans(fit, "A", covariate = c(t = 5), adj = "none", vcov_adjust = FALSE))
+  V <- vcov(pm)
+  C <- predictmeans:::pm_pair_matrix(3)
+  expect_equal(pm$pairs$std.error, sqrt(diag(C %*% V %*% t(C))), tolerance = 1e-12, ignore_attr = TRUE)
+  skip_if_not_installed("mvtnorm")
+  pmv <- q(predictmeans(fit, "A", covariate = c(t = 5), adj = "mvt", vcov_adjust = FALSE))
+  expect_equal(pmv$pairs$std.error, pm$pairs$std.error)
+  expect_true(all(pmv$pairs$p.adj >= pm$pairs$p.value))
+})

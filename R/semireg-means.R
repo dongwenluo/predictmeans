@@ -170,9 +170,11 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
   pp <- pm_pair_index(n)
   df_p <- dfs[-seq_len(n)]
   pe <- drop(CM %*% g$est)
-  pV0 <- CM %*% g$V %*% t(CM)                             # (unadjusted; its correlation for adj = "mvt")
-  pse <- sqrt(diag(pV0))
-  if (!is.null(kr)) pse[kr$rows] <- sqrt(diag(as.matrix(kr$V)))   # (KR-adjusted SEs of the fixed-effect pairs)
+  # unadjusted SEs without the pairs x pairs covariance (n(n-1)/2 squared: 3.2 GB at 200 means; outside review F09);
+  # the full covariance only for adj = "mvt", which needs its correlation
+  CV <- CM %*% g$V
+  pse <- sqrt(rowSums(CV * CM))
+  if (!is.null(kr)) pse[kr$rows] <- kr$se                 # (KR-adjusted SEs of the fixed-effect pairs)
   pe[bad] <- pse[bad] <- NA
   sa <- pm_separated_apply(CM %*% g$D, health, pe, pse)   # (pairs that use separated rows: their limit, no SE)
   pe <- sa$est
@@ -198,6 +200,7 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
                       ij = cbind(pp$j, pp$i), L = CM %*% g$D)
   R <- if (adj == "mvt") {
     out <- bad | sa$sep
+    pV0 <- as.matrix(tcrossprod(CV, CM))
     pV0[out, ] <- 0
     pV0[, out] <- 0
     diag(pV0)[out] <- 1
