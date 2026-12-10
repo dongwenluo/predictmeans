@@ -1,5 +1,11 @@
 # predictmeans (development version)
 
+* Internal checks (no change to results): two tests compared a column that does not exist (`means$mean`, NULL on both
+  sides) and now compare `estimate`; the timing check of pull requests fails when a call that runs in the base
+  branch fails in the new one, the CRAN build script stops on check errors or warnings, and the check of reverse
+  dependencies fails when one gets worse; CI lists the suggested packages installed and the tests skipped; a test no
+  longer uses the `|>` pipe (outside review 2026-12-10).
+
 * When a fit's data are read again from its call or the formula's environment (no `data =`), they are now checked
   against the fit's model frame: a data frame changed after the fit (other values, rows dropped) stops with a
   message to refit or give `data =`, instead of giving other means without a word (found by an outside review:

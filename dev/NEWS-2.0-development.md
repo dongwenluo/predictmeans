@@ -5003,3 +5003,9 @@ data came from the call, the environment or `getData()` (not nlme fits, whose fr
 the model frame holds as they are (not matrix columns) must have its rows and values (factors as character, numbers
 to 1e-10), else stop. User `data =` is not checked. Two tests fitted on `d[-sample(nrow(d), 10), ]` re-drew the
 rows at each evaluation (test-autoplot.R, test-pairwise.R): now stored first. Tests: test-refit-data.R (lm, lmer).
+Block 2 of the outside review 2026-12-10. F06: `test-model-classes.R`, `test-glmmtmb.R` compared `a$means$mean`
+(NULL); now `estimate` with `expect_length()` (5 means each: one empty cell). F07: `dev/benchmarks-ci.R` fails on
+`new` NA with `base` not NA; `dev/build-cran.R` stops on rcmdcheck errors/warnings; `dev/revdep-check.R` exits 1 when
+a reverse dependency's status is worse (OK < NOTE < WARNING < ERROR). F08: `test-many-means.R:81` without `|>`;
+R-CMD-check workflow step "Suggested packages and skipped tests". The R floor (Depends R >= 3.6.0 while current
+Matrix, mgcv, MASS need R >= 4.4) is the maintainer's decision: asked.

@@ -78,7 +78,7 @@ test_that("PMplot() and autoplot(type = 'pvalue') draw the same square level plo
   expect_s3_class(g, "ggplot")
   b <- ggplot2::ggplot_build(g)
   expect_equal(nrow(b$data[[1]]), 28)                          # one tile per pair
-  expect_equal(nlevels(b$data[[1]]$x |> factor()), 7)          # the empty last column and first row are left out
+  expect_equal(nlevels(factor(b$data[[1]]$x)), 7)          # the empty last column and first row are left out
   expect_equal(length(unique(b$data[[1]]$y)), 7)
   expect_equal(levels(g$data$y)[7], paste("1", "2", sep = "\r")) # first level at the top
   expect_equal(g$theme$aspect.ratio, 1)                        # square tiles

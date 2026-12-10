@@ -1,7 +1,7 @@
 # Timing check for pull requests: key timings of this version against the
 # base branch, both run on the same machine (so the runner's speed cancels).
 # Fails (exit status 1) when a timing is more than 1.5 times the base's and
-# at least 0.1 s longer.
+# at least 0.1 s longer, or when a call that runs in the base fails here.
 # Usage: Rscript --no-init-file dev/benchmarks-ci.R <lib-base> <lib-new>
 # (run by .github/workflows/benchmarks.yaml; each library is timed in its own
 # R process, since one session cannot load two versions of a package).
@@ -76,8 +76,13 @@ tab$ratio <- round(tab$new / tab$base, 2)
 tab$slower <- !is.na(tab$ratio) & tab$ratio > 1.5 & (tab$new - tab$base) >= 0.1
 cat("Seconds (minimum of 3 runs; permutation tests 1 run):\n")
 print(tab)
+# a call that runs in the base but fails in this version is a failure, not a missing timing (outside review F07)
+tab$failed <- is.na(tab$new) & !is.na(tab$base)
+if (any(tab$failed)) {
+  cat("\nFails in this version (runs in the base branch):", paste(rownames(tab)[tab$failed], collapse = ", "), "\n")
+}
 if (any(tab$slower)) {
   cat("\nSlower than the base branch:", paste(rownames(tab)[tab$slower], collapse = ", "), "\n")
-  quit(save = "no", status = 1)
 }
+if (any(tab$slower | tab$failed)) quit(save = "no", status = 1)
 cat("\nNo timing is clearly slower than the base branch.\n")

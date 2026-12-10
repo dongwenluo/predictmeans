@@ -63,7 +63,8 @@ test_that("a new class's coefficients are matched to the design by name, or the 
   q <- function(e) suppressWarnings(suppressMessages(e))
   a <- q(predictmeans(rev_fit, "A:B", adj = "none", data = d))
   b <- q(predictmeans(fl, "A:B", adj = "none"))
-  expect_equal(a$means$mean, b$means$mean, tolerance = 1e-10)
+  expect_equal(a$means$estimate, b$means$estimate, tolerance = 1e-10)
+  expect_length(a$means$estimate, 5)
   expect_equal(a$means$std.error, b$means$std.error, tolerance = 1e-10)
   expect_equal(a$pairs$estimate, b$pairs$estimate, tolerance = 1e-10)
   # coefficient names that are not columns of the design: stop, never guess
