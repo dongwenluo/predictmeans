@@ -106,7 +106,7 @@ Work on one of the two dev branches, never both at the same time. The **active b
   fewer), the snapshot script fixed for the 2.0 argument names. Rule 1 review of a309b50..98474c2: 14 findings, all
   fixed in `3db9db4` (glmmTMB entry hook, F03 for terms, one response-scale rule for semireg/links/curves, odd powers,
   Box-Cox, confounded `average = "response"`, `mean_table` with `bias_adjust`, a factor named `group`, clmm stop,
-  semireg options, survival article re-run). Snapshot of the 52 calls unchanged by the fixes; R CMD check running at the time of writing (result added after).
+  semireg options, survival article re-run). Snapshot of the 52 calls unchanged by the fixes; R CMD check 0 errors, 0 warnings, 0 notes (tests included).
   The GitHub homepage (About -> website) is to be set by the maintainer: this session cannot write repository settings.
 - Next: PR to `main` when the maintainer asks. Advice work done: the maintainer's cases of 2026-12-07 (covariate ranges, fit health, the boundary rule, separation) are in PRs #79 and #80; new advice only when the maintainer sends new cases. `local-dev` brought up to `main` (`bc1c862`).
 
@@ -311,7 +311,7 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 **Last reviewed commit (Rule no. 1):** `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
 F01-F11, R >= 4.4, glmmTMB to Suggests; F02 TOST, F03 legitimate uses, F01, F05, F09 algebra and the glmmTMB refit
 paths checked fine; 14 findings, all fixed in `3db9db4`; snapshot of the 52 calls unchanged by the fixes;
-`check_pkgdown()` clean; R CMD check running at the time of writing (result added after). The fixes themselves are reviewed with the next block). Before it:
+`check_pkgdown()` clean; R CMD check 0 errors, 0 warnings, 0 notes (tests included). The fixes themselves are reviewed with the next block). Before it:
 `36bfb5d` (2026-12-09, cloud: review of ae8aec6..7e24969, the basis check
 B0, autoplot for slopes/random effects/permutations, mean_type lp2, soap film, unsupported smoothing classes, rcs and
 lspline; no regression in B0 false stops, the Kmatrix fallback, the permutation p-values of every scheme, lp2;
