@@ -40,7 +40,7 @@ same and prints it. Nothing is resampled again: the statistics are those the res
 \details{
 The p-value is the share of resampled statistics at least as large as the observed one, (b + 1)/(B + 1)
   (see \code{\link{permmodels}}): the area of the histogram to the right of the line. Results made before
-  predictmeans 2.0.1.9000 with the raw scheme, by \code{bootmodels()} or \code{permlmer()} did not keep their
+  predictmeans 2.0.2 with the raw scheme, by \code{bootmodels()} or \code{permlmer()} did not keep their
   statistics and cannot be drawn.
 }
 \examples{

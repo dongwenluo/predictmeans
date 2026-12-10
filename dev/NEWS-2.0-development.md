@@ -5199,3 +5199,5 @@ namespaces, 2.5 -> 1.6 s.
   prints its message), removed arguments named only in "stop with their 2.0 spelling" notes, pp_check() of brms or
   rstanarm only. checkRd clean except the known UTF-8 notes (heritability, residvariogram);
   pkgdown::check_pkgdown() no problems.
+- 2026-12-11 (block C1): version 2.0.2 in DESCRIPTION, NEWS heading; "2.0.1.9000" in ?autoplot_perm and its stop
+  message (results made before this version kept no statistics) now "2.0.2". O16 gains blocks B and C.

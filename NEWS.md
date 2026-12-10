@@ -1,4 +1,4 @@
-# predictmeans (development version)
+# predictmeans 2.0.2
 
 ## Changes that affect results
 
