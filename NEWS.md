@@ -1,5 +1,7 @@
 # predictmeans (development version)
 
+* predictmeans now needs R 4.4.0 or later (was 3.6.0): current versions of Matrix, mgcv and MASS, which it imports, need R 4.4, so the old minimum was never tested (maintainer, 2026-12-10).
+
 * `predictmeans()` of a `semireg()` fit with many means no longer builds the covariance of all pairs (pairs x pairs:
   1 GB at 150 means); the SEs of the pairs come from the means' covariance, and the full matrix is built only for
   `adj = "mvt"`. 150 means: 4.3 s and 0.5 GB instead of 17.5 s and 1.5 GB; results unchanged.

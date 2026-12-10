@@ -5019,3 +5019,4 @@ Block 4 (F09) of the outside review 2026-12-10: `pm_srm_pairs()` (`R/semireg-mea
 returns the KR-adjusted SEs (`se`) instead of the pairs x pairs `V` (it was the larger part: 1.1 GB of 1.5 GB at 150
 means). The ordinary route already built the pair correlation only for "mvt" (`R/predictmeans-stages.R:766`).
 Test in test-semireg-cases.R (SEs = sqrt(diag(C V C')) of `vcov()`; "mvt" same SEs).
+R floor (outside review F08, maintainer 2026-12-10): `Depends: R (>= 4.4.0)`. The repository homepage (GitHub About) could not be set from the session (the proxy refuses settings writes): the maintainer sets it to https://dongwenluo.github.io/predictmeans/.
