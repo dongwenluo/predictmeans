@@ -35,8 +35,25 @@ git <- function(...) {
 if (!file.exists(file.path(repo, "DESCRIPTION")) || !dir.exists(file.path(repo, ".git"))) {
   stop("run from the root of the predictmeans git repository (or set options(pm.repo = ))", call. = FALSE)
 }
+# A branch name means the branch on GitHub, not a local copy that may be behind (the 2.0.2 build from a stale local
+# 'main' built 2.0.1.9000): fetch, and use origin/<ref> when it exists. Tags, commits and HEAD are used as given.
+if (!identical(ref, "HEAD") && !grepl("^[0-9a-f]{7,40}$", ref)) {
+  tryCatch(invisible(git("fetch", "--quiet", "origin")),
+           error = function(e) message("Note: git fetch failed; using the refs this clone has."))
+  remote <- paste0("origin/", ref)
+  remote_commit <- tryCatch(git("rev-parse", "--verify", "--quiet", paste0(remote, "^{commit}")),
+                            error = function(e) character())
+  if (length(remote_commit)) {
+    local_commit <- tryCatch(git("rev-parse", paste0(ref, "^{commit}")), error = function(e) character())
+    if (length(local_commit) && !identical(local_commit, remote_commit)) {
+      message("Note: local '", ref, "' (", substr(local_commit, 1, 7), ") differs from ", remote, " (",
+              substr(remote_commit, 1, 7), "): building from ", remote, ".")
+    }
+    ref <- remote
+  }
+}
 commit <- git("rev-parse", "--short", paste0(ref, "^{commit}"))
-branch <- tryCatch(git("rev-parse", "--abbrev-ref", ref), error = function(e) ref)
+branch <- sub("^origin/", "", tryCatch(git("rev-parse", "--abbrev-ref", ref), error = function(e) ref))
 dirty <- git("status", "--porcelain", "--untracked-files=no")
 if (identical(ref, "HEAD") && length(dirty)) {
   message("Note: uncommitted changes in the working tree are NOT in the tarball (it is built from ", commit, "):\n  ",

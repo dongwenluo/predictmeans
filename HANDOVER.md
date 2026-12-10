@@ -14,7 +14,7 @@ followed by hand (see "How a block is finished").
 
 ### Shared state (whoever finishes a PR updates this part)
 
-- R package **predictmeans**, DESCRIPTION 2.0.1.9000 (CRAN has 2.0.1; tag `v2.0.1`). GitHub `dongwenluo/predictmeans`, default branch `main`: the
+- R package **predictmeans**, DESCRIPTION 2.0.2.9000 (2.0.2 submitted to CRAN 2026-12-11, tag `v2.0.2` on `1e67383`; CRAN has 2.0.1 until it is accepted). GitHub `dongwenluo/predictmeans`, default branch `main`: the
   complete, reliable copy of the package. Everything needed to develop, test and build it is in `main`.
 - **Branches kept:** `main`, `local-dev` (local work, the maintainer's Windows machine), `claude/wizardly-gauss-gpqwr4`
   (cloud work), and `gh-pages` (the published site; never touch it by hand). Short-lived branches for one PR are
@@ -65,6 +65,8 @@ the PR of the outside-review work; before: the cloud branch from 2026-12-07).
   holds only a partial set. brms compiles with cmdstanr only (`CMDSTAN` in `~/.Renviron`, outside the repo);
   `make-test-fits.R` and the survival article pick cmdstanr when it is installed, else rstan. Nothing
   machine-specific is in the repo.
+- Last done (2026-12-11): **2.0.2 submitted to CRAN** (tag `v2.0.2` on `1e67383`, the commit the submitted tarball was built from; PRs #85 and #86, then `main` = `12a9444`, which differs from the tag only by the Cave (2021) URL fix `82a0661` and one duplicate logo removed). Block A: the agent skill restructured (`SKILL.md` + seven `references/*.md`; `inst/llms-context.md` an index). Block B: documentation review of the README, NEWS (regrouped), DESCRIPTION, every vignette, article and help page. Tarball 5.45 MB -> 3.05 MB (`workflow.webp`, palette PNGs for the smooth vignette, the Genstat grid fixture left out of the CRAN build). `dev/ai-eval/` works on Windows (`proc.R`) and has a Codex agent; the real evaluation was never run (no `claude`/`codex` CLI here). The local `R CMD check --as-cran` on the submitted tarball had one NOTE, the moved Cave URL (fixed on `main` after the build). `dev/build-cran.R` now fetches and builds from `origin/<branch>` (a build from a stale local `main` produced 2.0.1.9000 once). Development version 2.0.2.9000 started.
+- Next after CRAN accepts 2.0.2: watch the CRAN reply (a human reviewer may ask about the URL NOTE: it is already fixed on `main`); then the paper (plan Part C) and the Piepho note as below.
 - Last done: predictmeans 2.0.1 released on CRAN (2026-12-03; tag `v2.0.1` on `a8147de`): splines blocks 1-10, plot style, Bayesian block F, docs (PRs #66-#74). Development version 2.0.1.9000 started. The articles `bayesian` and `survival` are now precomputed (website build installs no Stan packages).
 - Last done (2026-12-07, PRs #76 and #77 and the SAS runs): see "State at the move to the cloud" below.
 - Next (handover from the cloud, 2026-12-10): active here again once the PR of the outside-review work is merged.
@@ -150,9 +152,9 @@ Done since 2.0.1 (details: NEWS.md development section, `dev/NEWS-2.0-developmen
 Cloud-session notes: the maintainer's Nematode data (FEC_df) is private and not in the repo; the examples that use the
 same structure are simulated (`vignette("smooth")`, `tests/testthat/test-advice-ranges.R`).
 
-Next, in order (maintainer to confirm): (1) prepare 2.0.2 if a release is wanted: bump DESCRIPTION, rename the NEWS
-development section, write `cran-comments.md`, `dev/build-cran.R main check`, win-/mac-builder, revdep workflow;
-(2) a Rule no. 1 review of anything after `0095de1` before the next PR.
+Next, in order (maintainer to confirm): (1) 2.0.2 is submitted (see "Last done", 2026-12-11); if CRAN asks for changes, fix on `local-dev`, PR, rebuild with `dev/build-cran.R main check`;
+  (2) the paper and the Piepho note (below);
+(3) a Rule no. 1 review of anything after `3db9db4` (the last reviewed commit; the 2.0.2 review covered `3db9db4..c79bb2b`) before the next PR.
 
 ## Open: next steps, in order
 
