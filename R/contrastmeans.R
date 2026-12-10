@@ -11,7 +11,8 @@
 #'               weights=c("equal", "proportional", "outer", "cells", "flat"),
 #'               df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'       "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-#'               joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL, mean_type=NULL, ...)
+#'               joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL,
+#'               mean_type=NULL, ...)
 #' @param model A fitted model, as for \code{\link{predictmeans}}.
 #' @param modelterm Name (in "quotes") of the model term whose means the contrasts compare, e.g. "A" or
 #'   "A:B" (the order of the factors does not matter).
