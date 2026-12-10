@@ -215,10 +215,11 @@ semipred(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL, at=NULL,
   fits TMB's joint precision of all parameters). The default (`NULL`) is
   `TRUE` for generalized models and `FALSE` for gaussian ones: in a
   simulation of the difference between two curves
-  (`dev/sim-curve-difference.R`, 150 data sets, nominal 0.95) the bands
-  without it covered 0.93 pointwise and 0.89-0.91 over the whole curve
-  for Poisson and binary data, and 0.955-0.957 and 0.94-0.95 with it;
-  for gaussian data 0.97 without it (0.98 with it).
+  ([`dev/sim-curve-difference.R`](https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-curve-difference.R),
+  150 data sets, nominal 0.95) the bands without it covered 0.93
+  pointwise and 0.89-0.91 over the whole curve for Poisson and binary
+  data, and 0.955-0.957 and 0.94-0.95 with it; for gaussian data 0.97
+  without it (0.98 with it).
   `options(predictmeans.semi_unconditional = TRUE)` (or `FALSE`) sets it
   for `semipred()` and
   [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
@@ -338,20 +339,22 @@ effects in which the fixed coefficients of a point vary (a curve of a
 treatment applied to whole plots: the whole-plot df), the smooth blocks
 left out (they are not strata of the design); with no random term
 besides the smooths, normal limits (as for a `glm` with a known
-dispersion). In a simulation (`dev/sim-semireg-glmm-df.R`; Poisson
-counts in the split plot above, 1000 data sets per setting) normal
-limits rejected 5.8-9.2% of true equalities of two treatments at a time
-and covered a treatment's curve 0.91-0.93, the t limits (10 df) 3.1-5.9%
-and 0.955-0.970; bands of differences covered 0.92-0.96 (normal) and
-0.95-0.996 (t).
+dispersion). In a simulation
+([`dev/sim-semireg-glmm-df.R`](https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semireg-glmm-df.R);
+Poisson counts in the split plot above, 1000 data sets per setting)
+normal limits rejected 5.8-9.2% of true equalities of two treatments at
+a time and covered a treatment's curve 0.91-0.93, the t limits (10 df)
+3.1-5.9% and 0.955-0.970; bands of differences covered 0.92-0.96
+(normal) and 0.95-0.996 (t).
 
-In a simulation (`dev/sim-semipred-df.R`; split plot, 6 blocks, 3
-treatments on whole plots, curves over 11 times; 500 data sets per
-setting) normal limits of a treatment's curve covered 0.91 pointwise and
-0.92 over the whole curve, these t limits (about 8-11 df) 0.94-0.95 and
-0.96-0.97; for differences of curves (15-31 df) normal 0.94-0.96, t
-0.96-0.97. With curves by group and no design strata both covered
-0.95-0.98.
+In a simulation
+([`dev/sim-semipred-df.R`](https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semipred-df.R);
+split plot, 6 blocks, 3 treatments on whole plots, curves over 11 times;
+500 data sets per setting) normal limits of a treatment's curve covered
+0.91 pointwise and 0.92 over the whole curve, these t limits (about 8-11
+df) 0.94-0.95 and 0.96-0.97; for differences of curves (15-31 df) normal
+0.94-0.96, t 0.96-0.97. With curves by group and no design strata both
+covered 0.95-0.98.
 
 With `contr` the difference between two curves is computed as in
 [`covariatemeans`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
@@ -405,10 +408,11 @@ falls) are printed with the result and kept in
 `semireg(nscale = TRUE)` is differentiated in its own units. The table
 `slopes` of the result has the slopes with `statistic` and `p.value` of
 slope = 0 (and `p.adj` with a simultaneous band), and `significant` the
-ranges. In a simulation (`dev/sim-semipred-deriv.R`; \\y = \sin(x/1.5)\\
-plus noise, 150 points, 500 data sets) the bands covered the true slope
-0.97 pointwise and over the whole range with the default 6 knots,
-0.99-1.00 with 15; the curvature 0.98-1.00.
+ranges. In a simulation
+([`dev/sim-semipred-deriv.R`](https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semipred-deriv.R);
+\\y = \sin(x/1.5)\\ plus noise, 150 points, 500 data sets) the bands
+covered the true slope 0.97 pointwise and over the whole range with the
+default 6 knots, 0.99-1.00 with 15; the curvature 0.98-1.00.
 
 ## Zero inflation (glmmTMB)
 
@@ -439,7 +443,7 @@ Regression*, Cambridge University Press.
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

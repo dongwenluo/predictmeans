@@ -21,8 +21,8 @@
 
 ### Checks against SAS and Genstat
 
-- [Matching SAS PROC
-  MIXED](https://dongwenluo.github.io/predictmeans/articles/sas.md):
+- [UNKNOWN
+  TITLE](https://dongwenluo.github.io/predictmeans/articles/sas.md):
 
 ### Upgrading
 
@@ -45,7 +45,7 @@
   trial](https://dongwenluo.github.io/predictmeans/articles/spatial.md):
 - [Other model classes: mmrm, betareg, and the emmeans / marginaleffects
   fallback](https://dongwenluo.github.io/predictmeans/articles/other-classes.md):
-- [Bayesian fits: brms and
-  rstanarm](https://dongwenluo.github.io/predictmeans/articles/bayesian.md):
+- [Bayesian fits: brms, rstanarm and
+  MCMCglmm](https://dongwenluo.github.io/predictmeans/articles/bayesian.md):
 - [Survival analysis of a clinical
   study](https://dongwenluo.github.io/predictmeans/articles/survival.md):

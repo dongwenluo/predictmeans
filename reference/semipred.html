@@ -13,7 +13,7 @@ autoplot() returns."><meta property="og:image" content="https://dongwenluo.githu
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,7 +49,7 @@ autoplot() returns."><meta property="og:image" content="https://dongwenluo.githu
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
@@ -217,7 +217,7 @@ added (mgcv's <code>unconditional = TRUE</code> also adds a second-order term, s
 parameters and \(V_\theta\) the covariance of their estimates (from the Hessian of the deviance; for
 <code><a href="semireg_tmb.html">semireg_tmb()</a></code> fits TMB's joint precision of all parameters). The default (<code>NULL</code>) is <code>TRUE</code>
 for generalized models and <code>FALSE</code> for gaussian ones: in a simulation of the difference between two curves
-(<code>dev/sim-curve-difference.R</code>, 150 data sets, nominal 0.95) the bands without it covered 0.93 pointwise and
+(<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-curve-difference.R" class="external-link"><code>dev/sim-curve-difference.R</code></a>, 150 data sets, nominal 0.95) the bands without it covered 0.93 pointwise and
 0.89-0.91 over the whole curve for Poisson and binary data, and 0.955-0.957 and 0.94-0.95 with it; for gaussian
 data 0.97 without it (0.98 with it). <code>options(predictmeans.semi_unconditional = TRUE)</code> (or <code>FALSE</code>) sets
 it for <code>semipred()</code> and <code><a href="predictmeans.html">predictmeans()</a></code> on <code>semireg</code> fits.</p></dd>
@@ -299,11 +299,11 @@ df for all points: the exact multivariate t).</p>
 the stratum of the design's random effects in which the fixed coefficients of a point vary (a curve of a
 treatment applied to whole plots: the whole-plot df), the smooth blocks left out (they are not strata of the
 design); with no random term besides the smooths, normal limits (as for a <code>glm</code> with a known dispersion).
-In a simulation (<code class="file">dev/sim-semireg-glmm-df.R</code>; Poisson counts in the split plot above, 1000 data sets per
+In a simulation (<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semireg-glmm-df.R" class="external-link"><code>dev/sim-semireg-glmm-df.R</code></a>; Poisson counts in the split plot above, 1000 data sets per
 setting) normal limits rejected 5.8-9.2% of true equalities of two treatments at a time and covered a
 treatment's curve 0.91-0.93, the t limits (10 df) 3.1-5.9% and 0.955-0.970; bands of differences covered
 0.92-0.96 (normal) and 0.95-0.996 (t).</p>
-<p>In a simulation (<code class="file">dev/sim-semipred-df.R</code>; split plot, 6 blocks, 3 treatments on whole plots, curves over 11
+<p>In a simulation (<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semipred-df.R" class="external-link"><code>dev/sim-semipred-df.R</code></a>; split plot, 6 blocks, 3 treatments on whole plots, curves over 11
 times; 500 data sets per setting) normal limits of a treatment's curve covered 0.91 pointwise and 0.92 over the
 whole curve, these t limits (about 8-11 df) 0.94-0.95 and 0.96-0.97; for differences of curves (15-31 df) normal
 0.94-0.96, t 0.96-0.97. With curves by group and no design strata both covered 0.95-0.98.</p>
@@ -343,7 +343,7 @@ below zero (the curve rises or falls) are printed with the result and kept in <c
 scaled by <code>semireg(nscale = TRUE)</code> is differentiated in its own units. The table <code>slopes</code> of the
 result has the slopes with <code>statistic</code> and <code>p.value</code> of slope = 0 (and <code>p.adj</code> with a
 simultaneous band), and <code>significant</code> the ranges. In a simulation
-(<code class="file">dev/sim-semipred-deriv.R</code>; \(y = \sin(x/1.5)\) plus noise, 150 points, 500 data sets) the bands covered
+(<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semipred-deriv.R" class="external-link"><code>dev/sim-semipred-deriv.R</code></a>; \(y = \sin(x/1.5)\) plus noise, 150 points, 500 data sets) the bands covered
 the true slope 0.97 pointwise and over the whole range with the default 6 knots, 0.99-1.00 with 15; the
 curvature 0.98-1.00.</p>
     </div>
@@ -369,7 +369,7 @@ means and their ratios.</p>
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>
-    <p>Dongwen Luo, Siva Ganesh and John Koolaard</p>
+    <p>Dongwen Luo, Siva Ganesh, John Koolaard and James Curran</p>
     </div>
 
     <div class="section level2">

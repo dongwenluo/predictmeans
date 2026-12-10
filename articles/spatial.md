@@ -387,8 +387,9 @@ In this trial every spatial model halves the error of the block analysis
 a little too high (0.91 and 0.94 against the true 0.84 and 0.9), as it
 takes part of the trend into them, and here the spatial models claim
 SEDs somewhat smaller than their actual error. One trial is one draw,
-though. Over 100 simulated trials (`dev/sim-spatial-models.R`) the
-claimed SEDs match the errors:
+though. Over 100 simulated trials
+([sim-spatial-models.R](https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-spatial-models.R))
+the claimed SEDs match the errors:
 
 | model | error of the differences | SED claimed (root mean square) | coverage of 95% limits |
 |----|----|----|----|
@@ -426,7 +427,7 @@ Two points to keep in mind:
 
 [`corAR1xAR1()`](https://dongwenluo.github.io/predictmeans/reference/corAR1xAR1.md)
 was checked against a Genstat run of these models
-(`dev/genstat/ar1ar1-slatehall.gen`):
+([ar1ar1-slatehall.gen](https://github.com/dongwenluo/predictmeans/blob/main/dev/genstat/ar1ar1-slatehall.gen)):
 
 |  | predictmeans / nlme | Genstat |
 |----|----|----|
@@ -437,15 +438,15 @@ was checked against a Genstat run of these models
 | variety F test d.d.f. (`df_method = "KR-average"`) | 79.99, 75.67 | 80.0, 75.7 |
 
 The SEDs agree with `vcov_adjust = FALSE` (Genstat’s are not adjusted);
-the default Kenward-Roger adjusted SEs are slightly larger. The tests
-are in `tests/testthat/test-cor-ar1xar1.R`.
+the default Kenward-Roger adjusted SEs are slightly larger. The test is
+[test-cor-ar1xar1.R](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-cor-ar1xar1.R).
 
 The models of section 3 were run in Genstat 24
-(`dev/genstat/spatial-slatehall.gen`: `VCOMPONENTS`, `TENSORSPLINE` for
-SpATS, `V2DSPLINE` for LVIS and the thin-plate spline,
-`VAROWCOLUMNDESIGN` for Genstat’s own choice), with the same fixed
-parts. REML deviance (-2 log L) and mean SED of the 300 variety
-differences (unadjusted, as Genstat’s):
+([spatial-slatehall.gen](https://github.com/dongwenluo/predictmeans/blob/main/dev/genstat/spatial-slatehall.gen):
+`VCOMPONENTS`, `TENSORSPLINE` for SpATS, `V2DSPLINE` for LVIS and the
+thin-plate spline, `VAROWCOLUMNDESIGN` for Genstat’s own choice), with
+the same fixed parts. REML deviance (-2 log L) and mean SED of the 300
+variety differences (unadjusted, as Genstat’s):
 
 | model | blocking | predictmeans: deviance, SED | Genstat: deviance, SED |
 |----|----|----|----|
@@ -466,7 +467,7 @@ raw coordinates for its linear-by-smooth terms, as
 Genstat’s automatic selection (`VAROWCOLUMNDESIGN`, which tries rows,
 columns and AR1 structures, not spline surfaces) also chose AR1 x AR1
 with a nugget, and dropped the replicates. The test is
-`tests/testthat/test-genstat-spatial.R`.
+[test-genstat-spatial.R](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-genstat-spatial.R).
 
 ## References
 

@@ -124,10 +124,9 @@ pm_np$pairs[, c("level1", "level2", "estimate", "std.error", "df", "p.value")]
 #> 6    1:0    1:1  0.139902486 0.1895726 54.31343 0.46369790
 ```
 
-These are the values of SAS PROC MIXED with `DDFM=KR`
-(`dev/sas/pm-reference-agridat.sas`, checked in
-`tests/testthat/test-sas-agridat.R`). Losing plots is a cause for care
-only when a whole cell goes, as below.
+These are the values of SAS PROC MIXED with `DDFM=KR` (checked in the
+package tests). Losing plots is a cause for care only when a whole cell
+goes, as below.
 
 ## An empty cell
 
@@ -209,11 +208,10 @@ pm_n2$pairs[, c("level1", "level2", "over", "estimate", "std.error", "p.value")]
 
 Comparing the two averages instead would wrongly call 0.6 and 0.4
 different here (p = 0.03 against 0.08 on the common varieties). In
-simulations (`dev/review-defaults.md` in the package sources) comparing
-averages over different cells rejected 8–78% of true null hypotheses
-when the other factor had an effect; comparing on the common cells 4–6%.
-When two means have no cell in common their difference is NA
-(`over = "none"`).
+simulations, comparing averages over different cells rejected 8–78% of
+true null hypotheses when the other factor had an effect; comparing on
+the common cells 4–6%. When two means have no cell in common their
+difference is NA (`over = "none"`).
 [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
 tests a term on the cells common to all its means, and
 [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
@@ -433,18 +431,28 @@ cbind(pp$means[, c("date", "trt", "estimate")], without_farm = p0$means$estimate
 (The remaining warning for `fp0` is about date d3, where two pasture
 types were not sampled: an ordinary empty cell.)
 
-Before this rule (decided 2026-11-16) such means were `NA`; in
-predictmeans 1.x they were the same averages, without a warning that
-said why.
+In predictmeans 1.x such means were the same averages, without a warning
+that said why; early 2.0 development versions gave `NA`.
 
 ## Checklist
 
 - Look at the `n` and `estimable` columns of the `means` table, and at
-  warnings and messages.
+  warnings, messages and
+  [`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md).
 - Compare means that average over the same cells; use `atvar` or
   contrasts within the observed cells when some are empty.
+- Report a mean with `over` as the average over the cells it names, and
+  a mean that is `NA` as not estimable from this design; do not fill it
+  in.
 - When the warning says two factors are confounded, the means are over
   the combinations that exist. Write the structure into the model
   (nesting, or leave out the factor that adds nothing) so that the model
   says what the means are; `weights = "cells"` gives a different,
   frequency-weighted mean.
+
+Curves along a covariate with an empty cell
+([`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+of
+[`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+fits) follow the same rules:
+[`vignette("smooth", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/smooth.md).

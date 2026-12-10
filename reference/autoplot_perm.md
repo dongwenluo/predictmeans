@@ -70,7 +70,7 @@ The p-value is the share of resampled statistics at least as large as
 the observed one, (b + 1)/(B + 1) (see
 [`permmodels`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)):
 the area of the histogram to the right of the line. Results made before
-predictmeans 2.0.1.9000 with the raw scheme, by
+predictmeans 2.0.2 with the raw scheme, by
 [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
 or
 [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md)

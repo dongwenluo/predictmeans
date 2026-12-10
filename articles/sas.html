@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Matching SAS PROC MIXED • predictmeans</title>
+<title> • predictmeans</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -15,7 +15,7 @@
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
-<meta property="og:title" content="Matching SAS PROC MIXED">
+<meta property="og:title" content="">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul>
 </li>
@@ -88,7 +88,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Matching SAS PROC MIXED</h1>
+      <img src="../logo.png" class="logo" alt=""><h1></h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/dongwenluo/predictmeans/blob/main/vignettes/sas.Rmd" class="external-link"><code>vignettes/sas.Rmd</code></a></small>
@@ -97,6 +97,11 @@
 
     
     
+<div class="line-block">NOTE: “Estimated G matrix is not positive
+definite” | advice <code>singular_fit</code> (<code>advice(pm)</code>);
+<code>settings</code> |—</div>
+<p>title: “Matching SAS PROC MIXED” output: rmarkdown::html_vignette
+vignette: &gt; % % % —</p>
 <p>predictmeans can give the numbers SAS PROC MIXED gives for the same
 model; its defaults are chosen on evidence, not to match SAS. This page
 shows which arguments correspond to which SAS options, and what has been
@@ -270,44 +275,43 @@ The SAS program is</p>
 <code>LSMEANS</code>. Line means are compared with the sires as the
 error: about 7 df from 9 sires in 3 lines, not the 59 residual df. The F
 tests, LS-means, differences and their Kenward–Roger df are those of SAS
-(<code>dev/sas/pm-reference-agridat.sas</code>; SAS gives line means
-2.4360, 2.4976, 2.4029 with 6.67, 7.37, 7.13 df), checked in
-<code>tests/testthat/test-sas-agridat.R</code> together with
-<code>yates_missing</code> (missing plots) and <code>john_alpha</code>
-(an alpha lattice).</p>
+(SAS gives line means 2.4360, 2.4976, 2.4029 with 6.67, 7.37, 7.13 df;
+program <a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/pm-reference-agridat.sas" class="external-link">pm-reference-agridat.sas</a>),
+checked in the package tests together with <code>yates_missing</code>
+(missing plots) and <code>john_alpha</code> (an alpha lattice).</p>
 </div>
 <div class="section level2">
 <h2 id="what-was-checked">What was checked<a class="anchor" aria-label="anchor" href="#what-was-checked"></a>
 </h2>
-<p>The SAS program <code>dev/sas/pm-reference.sas</code> (in the package
-sources) fits four data sets — Yates’ oats split plot, the same with one
-sub-plot missing, with one whole plot missing, and a repeated-measures
-trial with an unstructured covariance — with the four <code>DDFM</code>
-methods: 16 PROC MIXED runs. Their output was compared with predictmeans
-value by value (<code>dev/sas/compare-sas.R</code>): every variance
-component, LS-mean, difference (estimate, SE, df, limits) and Type 3 F
-test with its df agrees with what SAS prints, to its last digit, except
-LS-mean SEs that differ by about 2e-5 (relative) where the two programs
-stop their REML iterations.</p>
-<p>Other real SAS runs (scripts and output in <code>dev/sas/</code>)
-check Tukey–Kramer adjusted p-values and limits with
-<code>ADJDFE=ROW</code> (<code>tests/testthat/test-sas-adjust.R</code>),
-Kenward–Roger for AR(1) with missing values
-(<code>DDFM=KR(FIRSTORDER)</code>, <code>test-sas-ar1.R</code>),
-covariance parameters and <code>COVTEST</code> standard errors
-(<code>test-sas-reference.R</code>) and Type III tests with an empty
-cell (<code>test-anova-empty.R</code>).</p>
+<p>The SAS program <a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/pm-reference.sas" class="external-link">pm-reference.sas</a>
+fits four data sets — Yates’ oats split plot, the same with one sub-plot
+missing, with one whole plot missing, and a repeated-measures trial with
+an unstructured covariance — with the four <code>DDFM</code> methods: 16
+PROC MIXED runs. Their output was compared with predictmeans value by
+value (<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/compare-sas.R" class="external-link">compare-sas.R</a>):
+every variance component, LS-mean, difference (estimate, SE, df, limits)
+and Type 3 F test with its df agrees with what SAS prints, to its last
+digit, except LS-mean SEs that differ by about 2e-5 (relative) where the
+two programs stop their REML iterations.</p>
+<p>Other real SAS runs (<a href="https://github.com/dongwenluo/predictmeans/tree/main/dev/sas" class="external-link">programs
+and output</a>) check Tukey–Kramer adjusted p-values and limits with
+<code>ADJDFE=ROW</code>, Kenward–Roger for AR(1) with missing values
+(<code>DDFM=KR(FIRSTORDER)</code>), covariance parameters and
+<code>COVTEST</code> standard errors, and Type III tests with an empty
+cell. Each comparison is a test of the package (<a href="https://github.com/dongwenluo/predictmeans/tree/main/tests/testthat" class="external-link">tests</a>,
+files <code>test-sas-*.R</code>, <code>test-anova-empty.R</code>).</p>
 </div>
 <div class="section level2">
 <h2 id="genstat">Genstat<a class="anchor" aria-label="anchor" href="#genstat"></a>
 </h2>
-<p>Genstat 23.1 runs (<code>dev/genstat/</code>) are the reference for
-REML with <code>df_method = "KR-average"</code> (variance components,
-Wald tests and their df, means and SEDs), for <code><a href="../reference/varcomp.html">varcomp()</a></code>
-standard errors, for the means over an empty cell, and for
-<code>aov</code> models with <code>Error()</code> and missing values
-(Genstat’s estimated missing values, stratum mean squares and means):
-<code>tests/testthat/test-genstat-reference.R</code> and
+<p>Genstat 23.1 runs (<a href="https://github.com/dongwenluo/predictmeans/tree/main/dev/genstat" class="external-link">programs
+and output</a>) are the reference for REML with
+<code>df_method = "KR-average"</code> (variance components, Wald tests
+and their df, means and SEDs), for <code><a href="../reference/varcomp.html">varcomp()</a></code> standard
+errors, for the means over an empty cell, and for <code>aov</code>
+models with <code>Error()</code> and missing values (Genstat’s estimated
+missing values, stratum mean squares and means), checked in
+<code>test-genstat-reference.R</code> and
 <code>test-aov-missing.R</code>.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

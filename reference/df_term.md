@@ -68,7 +68,8 @@ A numeric vector of df, one per mean of `modelterm` (rows of
 Kenward-Roger df that cannot be computed fall back to Satterthwaite with
 a warning. The Satterthwaite df equal those of lmerTest and the
 Kenward-Roger df those of pbkrtest (`"KR-expected"`) and SAS `DDFM=KR`
-(`tests/testthat/test-satterthwaite.R`, `test-kr-sas.R`).
+([`tests/testthat/test-satterthwaite.R`](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-satterthwaite.R),
+[`test-kr-sas.R`](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-kr-sas.R)).
 
 ## See also
 
@@ -79,7 +80,7 @@ Kenward-Roger df those of pbkrtest (`"KR-expected"`) and SAS `DDFM=KR`
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

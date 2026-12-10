@@ -12,12 +12,12 @@ library(tidyverse)
 
 [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
 gives an adjusted coefficient of determination (R²) for linear and
-generalized linear mixed models, by the method of Piepho (2023). In
-predictmeans 1.x this was
-[`R2_glmm()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans-defunct.md);
-[`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
-gives the same values and also works for models without random effects
-(`lm`, `glm`, `gls`) and for `lme`, `glmmTMB`, `gam` and `semireg` fits.
+generalized linear mixed models, by the method of Piepho (2023). It
+replaces
+[`R2_glmm()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans-defunct.md)
+of predictmeans 1.x (removed in 2.0), with the same values, and also
+works for models without random effects (`lm`, `glm`, `gls`) and for
+`lme`, `glmmTMB`, `gam` and `semireg` fits.
 
 Piepho’s R² starts from the average variance of the data: the mean of
 half the expected squared difference over all pairs of observations,

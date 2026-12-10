@@ -13,7 +13,7 @@ ctrmatrix, all its rows are tested together."><meta property="og:image" content=
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,7 +49,7 @@ ctrmatrix, all its rows are tested together."><meta property="og:image" content=
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
@@ -184,7 +184,7 @@ Cornelius 1996), and with this basis they equal SAS's.
     <h2 id="bayesian-fits">Bayesian fits<a class="anchor" aria-label="anchor" href="#bayesian-fits"></a></h2>
 
 
-<p>For <code>brmsfit</code> and <code>stanreg</code> fits (see <code><a href="pm_draws.html">pm_draws</a></code>) there is no F test: each set of contrasts
+<p>For <code>brmsfit</code>, <code>stanreg</code> and <code>MCMCglmm</code> fits (see <code><a href="pm_draws.html">pm_draws</a></code>) there is no F test: each set of contrasts
 gets the posterior region through 0. <code>d2</code> is the Mahalanobis distance of 0 from the posterior mean of the
 contrasts (in their posterior covariance) and <code>p.contour</code> = (b + 1) / (S + 1), b of the S draws at least as
 far from the posterior mean as 0 (Box and Tiao's contour probability; at least 1 / (S + 1)): small when 0 lies
@@ -203,7 +203,7 @@ much data to that of the Wald test; it is not a frequentist p-value.</p>
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>
-    <p>Dongwen Luo, Siva Ganesh and John Koolaard</p>
+    <p>Dongwen Luo, Siva Ganesh, John Koolaard and James Curran</p>
     </div>
 
     <div class="section level2">

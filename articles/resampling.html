@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul>
 </li>
@@ -117,19 +117,24 @@ effects;</li>
 (within blocks, of whole plots), for randomisation tests;</li>
 <li>
 <code><a href="../reference/bootmodels.html">bootmodels()</a></code>: parametric bootstrap tests for
-<code>lmer</code> and <code>glmer</code> models.</li>
+<code>lm</code>, <code>glm</code>, <code>gls</code>, <code>lme</code>,
+<code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code> and
+<code>clmm</code> models.</li>
 </ul>
 <p>The results of <code><a href="../reference/permmodels.html">permmodels()</a></code> and
 <code><a href="../reference/bootmodels.html">bootmodels()</a></code> can be passed to <code><a href="../reference/predictmeans.html">predictmeans()</a></code>
 and <code><a href="../reference/contrastmeans.html">contrastmeans()</a></code> (argument <code>permlist</code>), which
-then give resampling p-values for pairwise comparisons and
-contrasts.</p>
+then give resampling p-values for pairwise comparisons and contrasts.
+<code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws the histogram of the resampled statistic
+of each test, with the observed value and the p-value.</p>
 <p>The examples below use 99 to 999 resamples so that they run quickly;
 use 999 or more in practice. The smallest p-value possible is 1/(number
 of resamples + 1). <code>ncore</code> sets the number of cores used for
 refits (<code>ncore = 1</code> here, as for CRAN checks);
-<code>seed</code> makes the results reproducible without changing your
-own random number stream.</p>
+<code>seed</code> makes the results reproducible, for any
+<code>ncore</code>, without changing your own random number stream. A
+p-value of <code>NA</code> means that no resampled data set gave a
+statistic (every refit failed): report it as missing, not as 1.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dongwenluo.github.io/predictmeans/">predictmeans</a></span><span class="op">)</span></span>
 <span><span class="va">Oats</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">nlme</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/nlme/man/Oats.html" class="external-link">Oats</a></span><span class="op">)</span></span>
@@ -223,9 +228,7 @@ at a fraction of the time.</li>
 <code><a href="../reference/bootmodels.html">bootmodels()</a></code> simulates from the global null model; it
 is useful as a check for GLMMs and very small samples.</li>
 <li>The choices come from simulation studies of the type I error and
-power of each scheme (in the package sources:
-<code>dev/permutation-plan.md</code> and
-<code>dev/sim-study/</code>).</li>
+power of each scheme.</li>
 </ul>
 </div>
 <div class="section level2">
@@ -364,7 +367,8 @@ between the comparisons: <code>adj = "tukey"</code> (or
 family in each permuted data set (a permutation Tukey test), and
 <code>adj = "westfall"</code> does the same step by step, which is more
 powerful. In a simulation study this kept the familywise error rate as
-Tukey’s test does.</p>
+Tukey’s test does. <code>"scheffe"</code> is not available with a
+<code>permlist</code>.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pmw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro"</span>, permlist <span class="op">=</span> <span class="va">perm</span>, adj <span class="op">=</span> <span class="st">"westfall"</span>,</span>
 <span>                    ncore <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
@@ -461,8 +465,7 @@ models to each simulated data set:</p>
 <p>A clearly non-significant test stops after 20 simulated statistics
 reach the observed one; a significant one uses all <code>nboot</code>
 (999) refits of both models.</p>
-<p>In a simulation of seven designs (in the package sources,
-<code>dev/sim-vc-defaults.R</code>) the default reference was never
+<p>In a simulation of seven designs the default reference was never
 liberal: it rejected 0-4.5% of data sets without the component at the 5%
 level. For GLMMs it was conservative (binary data in clusters of four
 0.5%, Poisson 4%, negative binomial 0%), and there the bootstrap was
@@ -615,9 +618,9 @@ robust standard errors. For mixed models, model the variances instead
 <code><a href="../reference/permstats.html">permstats()</a></code> turns them into a standardised effect size for
 each term and coefficient, and checks the parametric test against them:
 <code>param.size</code> is the proportion of permuted data sets (in
-which the term has no effect) where the parametric test rejects at
-<code>level</code>. Near <code>level</code>, the parametric test suits
-these data; well above it, its p-values are too small here.</p>
+which the term has no effect) where the parametric test rejects at the
+significance level (0.05 by default). Near 0.05, the parametric test
+suits these data; well above it, its p-values are too small here.</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_mpg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/permmodels.html">permmodels</a></span><span class="op">(</span><span class="va">fm_mt</span>, nperm <span class="op">=</span> <span class="fl">999</span>, type <span class="op">=</span> <span class="st">"II"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/permstats.html">permstats</a></span><span class="op">(</span><span class="va">p_mpg</span><span class="op">)</span></span>
@@ -653,39 +656,33 @@ max-statistic (step-down max-|t|) adjustment over the time points.</p>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<p>Besag, J. and Clifford, P. (1991). Sequential Monte Carlo p-values.
-<em>Biometrika</em> 78, 301–304.</p>
-<p>Davidson, R. and Flachaire, E. (2008). The wild bootstrap, tamed at
-last. <em>Journal of Econometrics</em> 146, 162–169.</p>
-<p>DiCiccio, C. J. and Romano, J. P. (2017). Robust permutation tests
-for correlation and regression coefficients. <em>Journal of the American
-Statistical Association</em> 112, 1211–1220.</p>
-<p>Pesarin, F. and Salmaso, L. (2010). <em>Permutation Tests for Complex
-Data: Theory, Applications and Software</em>. Wiley.</p>
-<p>Anderson, M. J. and Legendre, P. (1999). An empirical comparison of
-permutation methods for tests of partial regression coefficients in a
-linear model. <em>Journal of Statistical Computation and Simulation</em>
-62, 271–303.</p>
-<p>Freedman, D. and Lane, D. (1983). A nonstochastic interpretation of
-reported significance levels. <em>Journal of Business &amp; Economic
-Statistics</em> 1, 292–298.</p>
-<p>Dunn, P. K. and Smyth, G. K. (1996). Randomized quantile residuals.
-<em>Journal of Computational and Graphical Statistics</em> 5,
-236–244.</p>
-<p>Lee, O. E. and Braun, T. M. (2012). Permutation tests for random
-effects in linear mixed models. <em>Biometrics</em> 68, 486–493.</p>
-<p>Westfall, P. H. and Young, S. S. (1993). <em>Resampling-Based
-Multiple Testing</em>. Wiley.</p>
-<p>Crainiceanu, C. M. and Ruppert, D. (2004). Likelihood ratio tests in
-linear mixed models with one variance component. <em>Journal of the
-Royal Statistical Society B</em> 66, 165–185.</p>
-<p>Self, S. G. and Liang, K.-Y. (1987). Asymptotic properties of maximum
-likelihood estimators and likelihood ratio tests under nonstandard
-conditions. <em>Journal of the American Statistical Association</em> 82,
-605–610.</p>
-<p>Stram, D. O. and Lee, J. W. (1994). Variance components testing in
-the longitudinal mixed effects model. <em>Biometrics</em> 50,
-1171–1177.</p>
+<p>301–304. American Statistical Association* 82, 605–610. Anderson, M.
+J. and Legendre, P. (1999). An empirical comparison of permutation
+methods Applications and Software<em>. Wiley. Besag, J. and Clifford, P.
+(1991). Sequential Monte Carlo p-values. </em>Biometrika* 78,
+Computation and Simulation* 62, 271–303. Computational and Graphical
+Statistics* 5, 236–244. Crainiceanu, C. M. and Ruppert, D. (2004).
+Likelihood ratio tests in linear mixed models Davidson, R. and
+Flachaire, E. (2008). The wild bootstrap, tamed at last. <em>Journal of
+DiCiccio, C. J. and Romano, J. P. (2017). Robust permutation tests for
+correlation and Dunn, P. K. and Smyth, G. K. (1996). Randomized quantile
+residuals. </em>Journal of Econometrics* 146, 162–169. Freedman, D. and
+Lane, D. (1983). A nonstochastic interpretation of reported Lee, O. E.
+and Braun, T. M. (2012). Permutation tests for random effects in linear
+mixed Pesarin, F. and Salmaso, L. (2010). <em>Permutation Tests for
+Complex Data: Theory, Self, S. G. and Liang, K.-Y. (1987). Asymptotic
+properties of maximum likelihood Stram, D. O. and Lee, J. W. (1994).
+Variance components testing in the longitudinal mixed Westfall, P. H.
+and Young, S. S. (1993). </em>Resampling-Based Multiple Testing<em>.
+Wiley. effects model. </em>Biometrics* 50, 1171–1177. estimators and
+likelihood ratio tests under nonstandard conditions. <em>Journal of the
+for tests of partial regression coefficients in a linear model.
+</em>Journal of Statistical models. <em>Biometrics</em> 68, 486–493.
+regression coefficients. <em>Journal of the American Statistical
+Association</em> 112, 1211–1220. significance levels. <em>Journal of
+Business &amp; Economic Statistics</em> 1, 292–298. with one variance
+component. <em>Journal of the Royal Statistical Society B</em> 66,
+165–185.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -63,7 +63,7 @@ before for sorted data and the same `seed`).
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

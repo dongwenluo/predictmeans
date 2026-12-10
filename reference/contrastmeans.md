@@ -1,9 +1,14 @@
-# Linear Contrast Tests for a Linear Model
+# Tests of Contrasts among Predicted Means
 
 t tests (or permutation t tests) of given contrasts among the predicted
-means of a model term, for the models of
-[`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
-(`aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB`, `gam`).
+means of a model term, with adjusted p-values, simultaneous limits and
+an optional joint test, for the models of
+[`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
+Write contrasts by the names of the means with
+[`specify_contrast`](https://dongwenluo.github.io/predictmeans/reference/specify_contrast.md),
+or take a standard family (comparisons with a control, polynomial
+trends, ...) from
+[`contrast_family`](https://dongwenluo.github.io/predictmeans/reference/contrast_family.md).
 
 ## Usage
 
@@ -13,7 +18,8 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
               weights=c("equal", "proportional", "outer", "cells", "flat"),
               df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment",
       "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-              joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL, mean_type=NULL, ...)
+              joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL,
+              mean_type=NULL, ...)
 ```
 
 ## Arguments
@@ -25,9 +31,8 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
 
 - modelterm:
 
-  Name (in "quotes") for indicating which factor term's contrast to be
-  calculated. The `modelterm` must be given exactly as it appears in the
-  printed model, e.g. "A" or "A:B".
+  Name (in "quotes") of the model term whose means the contrasts
+  compare, e.g. "A" or "A:B" (the order of the factors does not matter).
 
 - ctrmatrix:
 
@@ -39,20 +44,22 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
 
 - ctrnames:
 
-  Names of the specified contrasts, e.g. c("A vs D", "C vs B", ...)
+  Names of the contrasts, e.g. `c("A vs D", "C vs B")`; by default the
+  row names of `ctrmatrix`.
 
 - adj:
 
-  Name (in "quote") for indicating a method for adjusting p-values of
-  pairwise comparisons. The choices are "none", "holm", "hochberg",
-  "hommel", "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe", "mvt"
-  and "westfall", in any letter case. "sidak", "scheffe" (rank of
+  The method for adjusting the p-values of the contrasts (within the set
+  given). The choices are "none", "holm", "hochberg", "hommel",
+  "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe", "mvt" and
+  "westfall", in any letter case. "sidak", "scheffe" (rank of
   `ctrmatrix`) and "mvt" (single-step multivariate t, the exact
   counterpart of SAS `ADJUST=SIMULATE`; needs package mvtnorm) are as in
-  emmeans. With `permlist`, "mvt" gives the single-step and "westfall"
-  the step-down max-\|t\| adjustment of the permutation p-values
-  (Westfall and Young, 1993); "westfall" needs `permlist`, and "scheffe"
-  is not available with it. The default method is "none".
+  emmeans; "tukey" applies to all pairs only: use "mvt", which equals it
+  there. With `permlist`, "mvt" gives the single-step and "westfall" the
+  step-down max-\|t\| adjustment of the permutation p-values (Westfall
+  and Young, 1993); "westfall" needs `permlist`, and "scheffe" is not
+  available with it. The default method is "none".
 
 - permlist:
 
@@ -126,9 +133,10 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
   (nperm + 1))). With `adj` "bonferroni", "sidak", "scheffe" or "mvt"
   (with `permlist`: "bonferroni", "sidak", "mvt" or "westfall", from the
   largest permuted \|t\| of the contrasts) the table also has
-  `adj.lower.CL` and `adj.upper.CL`: simultaneous limits that exclude 0
-  exactly when the adjusted p-value is below `1 - conf_level`, as
-  emmeans' [`confint()`](https://rdrr.io/r/stats/confint.html) and SAS
+  `adj.conf.low` and `adj.conf.high` (`adj.lower.CL`, `adj.upper.CL` in
+  the 1.x table): simultaneous limits that exclude 0 exactly when the
+  adjusted p-value is below `1 - conf_level`, as emmeans'
+  [`confint()`](https://rdrr.io/r/stats/confint.html) and SAS
   `AdjLower`/`AdjUpper`. The step-down and false discovery rate methods
   have none.
 
@@ -157,9 +165,9 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
   region \\-d\\ to \\d\\) or `c(lower, upper)`, on the scale of the
   comparisons (the link scale for GLMs: e.g. log ratios). The TOST
   p-value is the larger of the two one-sided p-values; below
-  `1 - conf_level`, the difference lies within the margins (as emmeans'
+  `1 - conf_level`, the contrast lies within the margins (as emmeans'
   `test(..., side = "equivalence")`). Not adjusted for multiplicity;
-  with a `permlist` it is t-based (normal-based in `contrastmeans`).
+  with a `permlist` it is normal-based.
 
 - mean_type:
 
@@ -225,9 +233,8 @@ unrounded:
 
 ## References
 
-Torsten Hothorn, Frank Bretz and Peter Westfall (2008), *Simultaneous
-Inference in General Parametric Models. Biometrical*, Journal 50(3),
-346–363.
+Hothorn, T., Bretz, F. and Westfall, P. (2008), *Simultaneous inference
+in general parametric models*, Biometrical Journal, 50(3), 346–363.
 
 ## See also
 
@@ -240,7 +247,7 @@ Inference in General Parametric Models. Biometrical*, Journal 50(3),
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

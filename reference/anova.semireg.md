@@ -62,16 +62,17 @@ anova(
   orthogonal blocks) or `"bootstrap"` (the parametric bootstrap of
   `varcomp(test = TRUE)`, `nboot` draws on `ncore` cores). In a
   simulation (`t2()`, `s(x, by = f)` and `pspline2d`, gaussian and
-  Poisson, 500 data sets each; script `dev/sim-semireg-joint.R` in the
-  package sources) the mixture never rejected above the level (0.4-2.6%
-  at 5%): it is conservative, most for Poisson fits, whose Laplace (ML)
-  fits often put the curves at their straight lines. Its 5% point was a
-  p of 0.1-0.2 for gaussian fits and 0.2-0.6 for Poisson fits. The
-  bootstrap held its level (4-7% on 100 data sets) and had a little more
-  power (0.92 against 0.87 for a difference between gaussian curves,
-  0.95 against 0.90 for Poisson curves), at two refits per draw. The
-  mixture is the default; for a p-value near your level use the
-  bootstrap (advice `joint_mixture` says so).
+  Poisson, 500 data sets each; script
+  [`dev/sim-semireg-joint.R`](https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semireg-joint.R))
+  the mixture never rejected above the level (0.4-2.6% at 5%): it is
+  conservative, most for Poisson fits, whose Laplace (ML) fits often put
+  the curves at their straight lines. Its 5% point was a p of 0.1-0.2
+  for gaussian fits and 0.2-0.6 for Poisson fits. The bootstrap held its
+  level (4-7% on 100 data sets) and had a little more power (0.92
+  against 0.87 for a difference between gaussian curves, 0.95 against
+  0.90 for Poisson curves), at two refits per draw. The mixture is the
+  default; for a p-value near your level use the bootstrap (advice
+  `joint_mixture` says so).
 
 - nboot, ncore:
 

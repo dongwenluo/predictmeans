@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul>
 </li>
@@ -219,9 +219,8 @@ Kenward–Roger df differ from pair to pair:</p>
 <span><span class="co">#&gt; 5    0:1    1:1 -0.204923164 0.1895423 54.28522 0.28441126</span></span>
 <span><span class="co">#&gt; 6    1:0    1:1  0.139902486 0.1895726 54.31343 0.46369790</span></span></code></pre></div>
 <p>These are the values of SAS PROC MIXED with <code>DDFM=KR</code>
-(<code>dev/sas/pm-reference-agridat.sas</code>, checked in
-<code>tests/testthat/test-sas-agridat.R</code>). Losing plots is a cause
-for care only when a whole cell goes, as below.</p>
+(checked in the package tests). Losing plots is a cause for care only
+when a whole cell goes, as below.</p>
 </div>
 <div class="section level2">
 <h2 id="an-empty-cell">An empty cell<a class="anchor" aria-label="anchor" href="#an-empty-cell"></a>
@@ -288,16 +287,16 @@ of the means as usual:</p>
 <span><span class="co">#&gt; 6 7.755869e-02</span></span></code></pre></div>
 <p>Comparing the two averages instead would wrongly call 0.6 and 0.4
 different here (p = 0.03 against 0.08 on the common varieties). In
-simulations (<code>dev/review-defaults.md</code> in the package sources)
-comparing averages over different cells rejected 8–78% of true null
-hypotheses when the other factor had an effect; comparing on the common
-cells 4–6%. When two means have no cell in common their difference is NA
-(<code>over = "none"</code>). <code><a href="../reference/pm_joint.html">pm_joint()</a></code> tests a term on
-the cells common to all its means, and <code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>
-compares on the cells the means of each contrast have in common.
-<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> does the same for its Type III tests: the
-interaction keeps the contrasts that use no empty cell (5 df here, not
-6), and the main effects are the <code><a href="../reference/pm_joint.html">pm_joint()</a></code> tests:</p>
+simulations, comparing averages over different cells rejected 8–78% of
+true null hypotheses when the other factor had an effect; comparing on
+the common cells 4–6%. When two means have no cell in common their
+difference is NA (<code>over = "none"</code>). <code><a href="../reference/pm_joint.html">pm_joint()</a></code>
+tests a term on the cells common to all its means, and
+<code><a href="../reference/contrastmeans.html">contrastmeans()</a></code> compares on the cells the means of each
+contrast have in common. <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> does the same for its Type
+III tests: the interaction keeps the contrasts that use no empty cell (5
+df here, not 6), and the main effects are the <code><a href="../reference/pm_joint.html">pm_joint()</a></code>
+tests:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fm</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)</span></span>
@@ -494,9 +493,9 @@ the model without <code>farm</code>:</p>
 <span><span class="co">#&gt; 6   d3   B 4.789150     4.789150</span></span></code></pre></div>
 <p>(The remaining warning for <code>fp0</code> is about date d3, where
 two pasture types were not sampled: an ordinary empty cell.)</p>
-<p>Before this rule (decided 2026-11-16) such means were
-<code>NA</code>; in predictmeans 1.x they were the same averages,
-without a warning that said why.</p>
+<p>In predictmeans 1.x such means were the same averages, without a
+warning that said why; early 2.0 development versions gave
+<code>NA</code>.</p>
 </div>
 </div>
 <div class="section level2">
@@ -504,16 +503,23 @@ without a warning that said why.</p>
 </h2>
 <ul>
 <li>Look at the <code>n</code> and <code>estimable</code> columns of the
-<code>means</code> table, and at warnings and messages.</li>
+<code>means</code> table, and at warnings, messages and
+<code><a href="../reference/advice.html">advice()</a></code>.</li>
 <li>Compare means that average over the same cells; use
 <code>atvar</code> or contrasts within the observed cells when some are
 empty.</li>
+<li>Report a mean with <code>over</code> as the average over the cells
+it names, and a mean that is <code>NA</code> as not estimable from this
+design; do not fill it in.</li>
 <li>When the warning says two factors are confounded, the means are over
 the combinations that exist. Write the structure into the model
 (nesting, or leave out the factor that adds nothing) so that the model
 says what the means are; <code>weights = "cells"</code> gives a
 different, frequency-weighted mean.</li>
 </ul>
+<p>Curves along a covariate with an empty cell (<code><a href="../reference/semipred.html">semipred()</a></code>
+of <code><a href="../reference/semireg.html">semireg()</a></code> fits) follow the same rules:
+<code><a href="../articles/smooth.html">vignette("smooth", package = "predictmeans")</a></code>.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

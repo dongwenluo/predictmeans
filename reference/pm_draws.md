@@ -199,7 +199,8 @@ bayestestR, brms'
 `posterior_epred()` (overall means of zero-inflated and hurdle models
 and class probabilities of ordinal ones, averaged over the other
 factors), [`integrate()`](https://rdrr.io/r/stats/integrate.html)
-(`tests/testthat/test-bayes.R`). Nakagawa's R2 of each draw equals
+([`tests/testthat/test-bayes.R`](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-bayes.R)).
+Nakagawa's R2 of each draw equals
 [`performance::r2_nakagawa()`](https://easystats.github.io/performance/reference/r2_nakagawa.html)
 of a glmmTMB fit held at the draw's parameter values (gaussian with
 random slopes, Bernoulli); for an aggregated binomial response
@@ -211,12 +212,12 @@ closed forms per draw,
 curves, and `survreg()` within 5% with flat priors, and against SAS's
 own Bayesian fits of the same data (LIFEREG and PHREG with a BAYES
 statement, PROC MCMC with a random institution effect;
-`dev/sas/survival-bayes.sas`): time ratios within 0.5%, hazard ratios
-within 1.1%, survival probabilities and medians of the frailty model
-within 4.5% (different samplers and priors). On SAS's own draws (PROC
-MCMC, PHREG), predictmeans' survival formulas reproduce SAS's time
-ratios, hazard ratios, S(t), marginal S(t) and medians to SAS's printed
-digits.
+[`dev/sas/survival-bayes.sas`](https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/survival-bayes.sas)):
+time ratios within 0.5%, hazard ratios within 1.1%, survival
+probabilities and medians of the frailty model within 4.5% (different
+samplers and priors). On SAS's own draws (PROC MCMC, PHREG),
+predictmeans' survival formulas reproduce SAS's time ratios, hazard
+ratios, S(t), marginal S(t) and medians to SAS's printed digits.
 
 ## References
 

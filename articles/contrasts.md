@@ -2,11 +2,15 @@
 
 [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
 gives the means of a model term and all their pairwise comparisons. This
-vignette shows what to use when the questions are different: comparisons
-with a control, trends, tests of several contrasts at once, slopes of a
-covariate, and other adjustments for multiple testing. The results match
-emmeans, pbkrtest and lmerTest (Kenward–Roger and Satterthwaite) and SAS
-`LSMEANS`, `SLICE` and `ESTIMATE` statements.
+vignette covers the other questions, in this order: other adjustments
+for multiple testing, standard families of contrasts (comparisons with a
+control, trends) and contrasts written by name, joint tests (slices),
+slopes of a covariate, contrasts from
+[`coef()`](https://rdrr.io/r/stats/coef.html) and
+[`vcov()`](https://rdrr.io/r/stats/vcov.html), equivalence tests, and
+robust standard errors. The results match emmeans, pbkrtest and lmerTest
+(Kenward–Roger and Satterthwaite) and SAS `LSMEANS`, `SLICE` and
+`ESTIMATE` statements.
 
 We use the oats split plot again: three varieties on whole plots within
 six blocks, four nitrogen levels on subplots.
@@ -158,7 +162,10 @@ The result prints its table;
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) (or
 `$contrasts`) returns it unrounded, with `p.value` unadjusted and
 `p.adj` adjusted. The 1.x table (rounded, with the adjusted p-value in
-`Pr(>|t|)`) is still the first element, `[[1]]`.
+`Pr(>|t|)`) is still the first element, `[[1]]`. The advice under the
+table notes that six contrasts were tested without adjustment: planned
+trend contrasts are often reported that way; if they are a family, give
+`adj` (e.g. `"holm"`).
 
 Any other contrast is written by the names of the means with
 [`specify_contrast()`](https://dongwenluo.github.io/predictmeans/reference/specify_contrast.md);
@@ -316,7 +323,8 @@ To show that two treatments do not differ by more than a margin that
 matters in practice, give the margin with `equivalence` (a number `d`
 for the region `-d` to `d`, or `c(lower, upper)`). The `pairs` table
 then has `p.equiv`, the p-value of two one-sided t tests (TOST): below
-`level`, the difference lies within the margin.
+the significance level (0.05 by default), the difference lies within the
+margin.
 
 ``` r
 
@@ -331,6 +339,9 @@ pe$pairs[, c("level1", "level2", "estimate", "std.error", "p.equiv")]
 #> 6    0.4    0.6  -9.166667  4.435752 0.09757394
 ```
 
+With a margin of 15, no pair is shown to be equivalent: the closest, 0.4
+against 0.6 (difference -9.2), has `p.equiv` = 0.098. A large `p.equiv`
+does not show a difference either; that is the job of `p.value`.
 `contrastmeans(..., equivalence = )` does the same for contrasts.
 
 ## Robust and clustered standard errors
@@ -360,25 +371,31 @@ pmh$pairs[, c("level1", "level2", "estimate", "std.error", "p.value")]
 #> 6    0.4    0.6  -9.166667  6.151535 1.413395e-01
 pmh$settings$vcov
 #> [1] "HC3"
-contrastmeans(fl, "N", ctrmatrix = rbind(c(-1, 1, 0, 0), c(0, -1, 1, 0)), vcov = ~ Block)
+contrastmeans(fl, "N", vcov = ~ Block,
+              ctrmatrix = rbind(`0.2 - 0` = c(-1, 1, 0, 0), `0.4 - 0.2` = c(0, -1, 1, 0)))
 #> Contrasts of 'N' (95% limits; p.adj: none; residual df)
-#>    contrast estimate std.error df statistic   p.value     p.adj conf.low
-#>  contrast 1    19.50     4.316 61     4.518 2.924e-05 2.924e-05    10.87
-#>  contrast 2    15.33     2.572 61     5.963 1.350e-07 1.350e-07    10.19
+#>   contrast estimate std.error df statistic   p.value     p.adj conf.low
+#>    0.2 - 0    19.50     4.316 61     4.518 2.924e-05 2.924e-05    10.87
+#>  0.4 - 0.2    15.33     2.572 61     5.963 1.350e-07 1.350e-07    10.19
 #>  conf.high
 #>      28.13
 #>      20.48
 #> Standard errors from the covariance given by 'vcov' (CR1, clusters: Block).
 ```
 
-For any model, including mixed models, `vcov` also takes a covariance
-matrix of the coefficients or a function that returns one (e.g. from the
-clubSandwich package).
+The rows of a contrast matrix name the contrasts in the output (unnamed
+rows print as `contrast 1`, `contrast 2`, …). For any model, including
+mixed models, `vcov` also takes a covariance matrix of the coefficients
+or a function that returns one (e.g. from the clubSandwich package).
 
 ## Further reading
 
 - [`vignette("predictmeans", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/predictmeans.md):
   getting started.
+- [`vignette("response-scale", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/response-scale.md):
+  contrasts of GLMs and GLMMs as ratios and odds ratios.
+- [`vignette("resampling", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/resampling.md):
+  permutation p-values for pairs and contrasts (`permlist`).
 - [`?contrastmeans`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md),
   [`?specify_contrast`](https://dongwenluo.github.io/predictmeans/reference/specify_contrast.md),
   [`?contrast_family`](https://dongwenluo.github.io/predictmeans/reference/contrast_family.md),

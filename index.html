@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -70,7 +70,7 @@
     <li><a class="dropdown-item" href="articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul>
 </li>
@@ -93,7 +93,7 @@
 <img src="logo.png" class="logo" alt=""><h1 id="predictmeans-">predictmeans <a class="anchor" aria-label="anchor" href="#predictmeans-"></a>
 </h1>
 </div>
-<p>Predicted (least-squares) means, standard errors, LSDs, pairwise comparisons and contrasts for linear, generalized linear and mixed models — <code>aov</code>, <code>lm</code>, <code>glm</code>, <code>gls</code>, <code>lme</code>, <code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code>, <code>gam</code>, semiparametric <code>semireg</code>, ordinal and categorical models, <code>mmrm</code> and <code>betareg</code>, and other classes through emmeans — with Kenward–Roger, Satterthwaite or containment degrees of freedom, permutation and bootstrap tests, R² for mixed models and diagnostics. On CRAN since 2014.</p>
+<p>Predicted (least-squares) means, standard errors, LSDs, pairwise comparisons and contrasts for linear, generalized linear and mixed models: <code>aov</code>, <code>lm</code>, <code>glm</code>, <code>gls</code>, <code>lme</code>, <code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code>, <code>gam</code>, semiparametric <code>semireg</code>, ordinal, categorical and survival models, <code>mmrm</code>, <code>betareg</code>, Bayesian <code>brms</code>, <code>rstanarm</code> and <code>MCMCglmm</code> fits, and other classes through emmeans. Kenward–Roger, Satterthwaite or containment degrees of freedom; permutation and bootstrap tests; R² and variance components for mixed models; model checks; tables and figures for a paper. On CRAN since 2014.</p>
 <div class="section level2">
 <h2 id="why-predictmeans">Why predictmeans<a class="anchor" aria-label="anchor" href="#why-predictmeans"></a>
 </h2>
@@ -103,13 +103,13 @@
 <li>
 <strong>Checked against outside references</strong> in the tests: real SAS PROC MIXED and Genstat runs, pbkrtest, <code><a href="https://rdrr.io/pkg/nlme/man/lme.html" class="external-link">nlme::lme</a></code> and emmeans.</li>
 <li>
-<strong>Robust</strong>: works across model classes; stops with a clear message rather than return a silently wrong answer.</li>
+<strong>Robust</strong>: stops with a clear message rather than return a silently wrong answer.</li>
 <li>
-<strong>Advice from the data</strong>: one line on what to do when this fit needs it (empty cells, singular fit, small df, …); <code>advice(x)</code> reads it, <code>options(predictmeans.advice = FALSE)</code> turns it off.</li>
+<strong>Advice from the data</strong>: one line on what to do when this fit needs it (empty cells, singular fit, small df, complete separation, …); <code>advice(x)</code> returns it, <code>options(predictmeans.advice = FALSE)</code> turns it off.</li>
 <li>
 <strong>Reproducible</strong>: resampling results are identical for any <code>ncore</code>.</li>
 <li>
-<strong>Compared with emmeans and marginaleffects</strong>: the same means and SEs where they should agree; predictmeans adds checked mixed-model df, LSDs and letters, rules for unbalanced data, permutation tests and smooth curves in mixed models, for designed experiments. emmeans and marginaleffects cover many more model classes, non-linear quantities and Bayesian fits. See “predictmeans, emmeans and marginaleffects” in <code><a href="articles/predictmeans.html">vignette("predictmeans")</a></code>.</li>
+<strong>Compared with emmeans and marginaleffects</strong>: the same means and SEs where they should agree. predictmeans adds checked mixed-model df, LSDs and letters, rules for unbalanced data, permutation tests, smooth curves in mixed models and report tables, for designed experiments. emmeans and marginaleffects cover many more model classes and non-linear quantities. See “predictmeans, emmeans and marginaleffects” in <code><a href="articles/predictmeans.html">vignette("predictmeans")</a></code>.</li>
 </ul>
 </div>
 <div class="section level2">
@@ -139,8 +139,10 @@
 <span><span class="va">pm</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro:Variety"</span>, atvar <span class="op">=</span> <span class="st">"Variety"</span>, adj <span class="op">=</span> <span class="st">"tukey"</span><span class="op">)</span></span>
 <span><span class="va">pm</span><span class="op">$</span><span class="va">means</span>     <span class="co"># one row per mean: estimate, std.error, df, conf.low, conf.high, group, n, ...</span></span>
 <span><span class="va">pm</span><span class="op">$</span><span class="va">pairs</span>     <span class="co"># one row per comparison: estimate, std.error, df, statistic, p.value, p.adj, ...</span></span>
-<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span></span></code></pre></div>
-<p>Every <code><a href="reference/predictmeans.html">predictmeans()</a></code> result has two stable data frames, <code>means</code> and <code>pairs</code>, with fixed column names, and a list <code>settings</code> (how they were computed); <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>, <code>tidy()</code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> work on it.</p>
+<span><span class="fu"><a href="reference/advice.html">advice</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span>   <span class="co"># cautions for this fit and these data, if any</span></span>
+<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/pm_publish.html">pm_publish</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span>   <span class="co"># a table for a paper: letters, SE, notes; also LaTeX, Markdown, Word</span></span></code></pre></div>
+<p>Every <code><a href="reference/predictmeans.html">predictmeans()</a></code> result has two data frames with fixed column names, <code>means</code> and <code>pairs</code>, and a list <code>settings</code> (how they were computed); <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>, <code>tidy()</code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> work on it.</p>
 </div>
 <div class="section level2">
 <h2 id="main-functions">Main functions<a class="anchor" aria-label="anchor" href="#main-functions"></a>
@@ -158,7 +160,7 @@
 <tr>
 <td>Means and pairwise comparisons</td>
 <td>
-<code><a href="reference/predictmeans.html">predictmeans()</a></code>, <code><a href="reference/covariatemeans.html">covariatemeans()</a></code>
+<code><a href="reference/predictmeans.html">predictmeans()</a></code>, <code><a href="reference/covariatemeans.html">covariatemeans()</a></code>, <code><a href="reference/survmeans.html">survmeans()</a></code>
 </td>
 </tr>
 <tr>
@@ -186,9 +188,21 @@
 </td>
 </tr>
 <tr>
-<td>R², variance components, diagnostics</td>
+<td>Variance components, R², heritability</td>
 <td>
-<code><a href="reference/R2_model.html">R2_model()</a></code>, <code><a href="reference/varcomp.html">varcomp()</a></code>, <code><a href="reference/pm_check.html">pm_check()</a></code>, <code><a href="reference/residplot.html">residplot()</a></code>, <code><a href="reference/CookD.html">CookD()</a></code>
+<code><a href="reference/varcomp.html">varcomp()</a></code>, <code><a href="reference/R2_model.html">R2_model()</a></code>, <code><a href="reference/heritability.html">heritability()</a></code>
+</td>
+</tr>
+<tr>
+<td>Model checks and advice</td>
+<td>
+<code><a href="reference/pm_check.html">pm_check()</a></code>, <code><a href="reference/residplot.html">residplot()</a></code>, <code><a href="reference/residvariogram.html">residvariogram()</a></code>, <code><a href="reference/CookD.html">CookD()</a></code>, <code><a href="reference/advice.html">advice()</a></code>
+</td>
+</tr>
+<tr>
+<td>Tables and figures for a paper</td>
+<td>
+<code><a href="reference/pm_publish.html">pm_publish()</a></code>, <code><a href="reference/pm_publish_verbs.html">pm_inline()</a></code>, <code><a href="reference/pm_publish_style.html">pm_figure()</a></code>, <code><a href="reference/pm_publish_style.html">pm_save()</a></code>
 </td>
 </tr>
 <tr>
@@ -201,13 +215,12 @@
 <div class="section level2">
 <h2 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a>
 </h2>
-<p>The <a href="https://dongwenluo.github.io/predictmeans/">package website</a> has the help pages and vignettes: getting started; contrasts, joint tests and slopes; link and response scale; permutation and bootstrap tests; smooth curves in mixed models; missing cells and non-estimable means; R² for mixed models; and migrating from version 1.x.</p>
-<p>For AI assistants and scripted use, a compact description of the result tables, the defaults and common recipes is installed with the package: <code>system.file("llms-context.md", package = "predictmeans")</code> (<a href="https://github.com/dongwenluo/predictmeans/blob/main/inst/llms-context.md" class="external-link">on GitHub</a>).</p>
-<p>An agent skill (the open Agent Skills format: Claude Code, Claude apps and other agents) is installed with the package too. Copy its folder into the agent’s skills folder, for example for Claude Code:</p>
+<p>The <a href="https://dongwenluo.github.io/predictmeans/">package website</a> has the help pages, the vignettes (getting started; checking the model; contrasts, joint tests and slopes; link and response scale; permutation and bootstrap tests; smooth curves in mixed models; missing cells and non-estimable means; R² for mixed models; matching SAS PROC MIXED; migrating from version 1.x) and articles with worked examples (ordinal and categorical responses, survival, spatial field trials, tree improvement, Bayesian fits, other model classes).</p>
+<p>An agent skill (the open Agent Skills format: Claude Code, Claude apps and other agents) is installed with the package. It tells the agent how to use predictmeans, which reference file to read for the task (result tables, scales, contrasts, curves, resampling, tables for a paper, Bayesian fits) and to pass on every caution of <code><a href="reference/advice.html">advice()</a></code>. Copy its folder into the agent’s skills folder, for example for Claude Code:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="st">"~/.claude/skills"</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"skills"</span>, <span class="st">"predictmeans"</span>, package <span class="op">=</span> <span class="st">"predictmeans"</span><span class="op">)</span>, <span class="st">"~/.claude/skills"</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>It tells the agent how to use predictmeans, to read <code>llms-context.md</code> first and to pass on every caution of <code><a href="reference/advice.html">advice()</a></code>.</p>
+<p>Other assistants can read the same files directly; <code>system.file("llms-context.md", package = "predictmeans")</code> lists them.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">

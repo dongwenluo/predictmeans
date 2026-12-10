@@ -48,8 +48,8 @@ percentages). For `"nakagawa"`, `Marginal` and `Conditional`, with
 attribute `"variances"`: the fixed-effect, random-effect and
 observation-level variances. The Nakagawa values agree with
 [`performance::r2_nakagawa()`](https://easystats.github.io/performance/reference/r2_nakagawa.html)
-(`tests/testthat/test-r2-model.R`). Notes on the choice of method are
-kept in `attr(, "advice")`
+([`tests/testthat/test-r2-model.R`](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-r2-model.R)).
+Notes on the choice of method are kept in `attr(, "advice")`
 ([`advice`](https://dongwenluo.github.io/predictmeans/reference/advice.md)).
 
 ## Details
@@ -109,7 +109,7 @@ random slopes models, *Methods in Ecology and Evolution*, 5, 944-946.
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

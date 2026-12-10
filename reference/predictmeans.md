@@ -1,11 +1,17 @@
-# Predicted Means of a Linear Model
+# Predicted Means, Pairwise Comparisons and LSDs
 
 Predicted means, their standard errors (SE), standard errors of
 differences (SED) and least significant differences (LSD) for `aov`,
 `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB`, `gam` and
-`semireg` fits, with pairwise comparisons and permutation tests. Plots
-are drawn from the result with `link{autoplot.predictmeans}`;
-`link{advice}` reads the notes made for this fit and data.
+`semireg` fits (also ordinal, categorical, survival, `mmrm`, `betareg`
+and Bayesian fits, and other classes through emmeans), with pairwise
+comparisons, letters and permutation tests. Plots are drawn from the
+result with
+[`autoplot.predictmeans`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md),
+report tables with
+[`pm_publish`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md);
+[`advice`](https://dongwenluo.github.io/predictmeans/reference/advice.md)
+reads the cautions made for this fit and data.
 
 ## Usage
 
@@ -296,8 +302,7 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
   the model, two dates are not matched on farms (each date has its own
   farm effects), but two treatments at one date are. In simulations
   comparing the averages rejected 8-78% of true null hypotheses at the
-  5% level when the other factor had an effect, the common cells 4-6%
-  (`dev/review-defaults.md` in the package sources).
+  5% level when the other factor had an effect, the common cells 4-6%.
   [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
   and
   [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
@@ -323,33 +328,33 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
   Satterthwaite for ML fits. Kenward-Roger uses the observed information
   of the variance parameters, as SAS PROC MIXED `DDFM=KR`; it stays
   valid with missing values, where the expected information
-  (`"KR-expected"`, as pbkrtest and emmeans) is not: in simulations
-  (`dev/sim-df/` in the package sources) F tests of repeated measures
-  with missing values rejected 6% of true hypotheses at the 5% level
-  with the observed information and 8.5% with the expected. The two
-  agree in balanced designs. `"KR-average"` uses the average information
-  of the REML iterations of Genstat and ASReml (Gilmour, Thompson and
-  Cullis 1995) and gives Genstat's REML df; Genstat's SEDs are the
-  unadjusted ones (`vcov_adjust = FALSE`). `"containment"` gives the SAS
-  `DDFM=CONTAIN` df: the smallest rank contribution to \\\[X Z\]\\ of
-  the random effects that contain `modelterm`, or the residual df when
-  none does; all means and comparisons of the term then share that df,
-  and the unadjusted covariance is used unless `vcov_adjust = TRUE` is
-  given. `"between-within"` gives the SAS `DDFM=BETWITHIN` df, for
-  `lmer`, `lme` and `gls` models: the subject is the coarsest
-  random-effect grouping (`lmer`, `lme`) or the grouping of the
-  correlation structure (`gls`); an effect constant within subjects gets
-  the between-subject df, and the others the df of their
-  subject-by-effect interaction (for example Block x Variety in a split
-  plot); with an unstructured covariance (`gls` with `corSymm`) and no
-  random effects every effect gets the between-subject df, as in SAS.
-  Checked against SAS PROC MIXED. As for containment, the unadjusted
-  covariance is used unless `vcov_adjust = TRUE` is given. For `lme` and
-  `gls` models fitted by REML, `"auto"` is Kenward-Roger too (with
-  adjusted standard errors), for any correlation and variance structure:
-  in simulations the residual df (`gls`) rejected 16% of true hypotheses
-  in F tests of unstructured repeated measures (24% with missing
-  values), Kenward-Roger 4-6%. `"Satterthwaite"` is also available (the
+  (`"KR-expected"`, as pbkrtest and emmeans) is not: in simulations F
+  tests of repeated measures with missing values rejected 6% of true
+  hypotheses at the 5% level with the observed information and 8.5% with
+  the expected. The two agree in balanced designs. `"KR-average"` uses
+  the average information of the REML iterations of Genstat and ASReml
+  (Gilmour, Thompson and Cullis 1995) and gives Genstat's REML df;
+  Genstat's SEDs are the unadjusted ones (`vcov_adjust = FALSE`).
+  `"containment"` gives the SAS `DDFM=CONTAIN` df: the smallest rank
+  contribution to \\\[X Z\]\\ of the random effects that contain
+  `modelterm`, or the residual df when none does; all means and
+  comparisons of the term then share that df, and the unadjusted
+  covariance is used unless `vcov_adjust = TRUE` is given.
+  `"between-within"` gives the SAS `DDFM=BETWITHIN` df, for `lmer`,
+  `lme` and `gls` models: the subject is the coarsest random-effect
+  grouping (`lmer`, `lme`) or the grouping of the correlation structure
+  (`gls`); an effect constant within subjects gets the between-subject
+  df, and the others the df of their subject-by-effect interaction (for
+  example Block x Variety in a split plot); with an unstructured
+  covariance (`gls` with `corSymm`) and no random effects every effect
+  gets the between-subject df, as in SAS. Checked against SAS PROC
+  MIXED. As for containment, the unadjusted covariance is used unless
+  `vcov_adjust = TRUE` is given. For `lme` and `gls` models fitted by
+  REML, `"auto"` is Kenward-Roger too (with adjusted standard errors),
+  for any correlation and variance structure: in simulations the
+  residual df (`gls`) rejected 16% of true hypotheses in F tests of
+  unstructured repeated measures (24% with missing values),
+  Kenward-Roger 4-6%. `"Satterthwaite"` is also available (the
   covariance of the variance parameters from the Hessian of the REML
   log-likelihood, as SAS; its F tests are liberal when the covariance
   has several parameters), and `"containment"` gives nlme's df (`lme`)
@@ -561,10 +566,10 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
 
 - pairwise:
 
-  Deprecated (2026-12-07): `adj` asks for the comparisons. `TRUE` is
-  `adj = "none"` when no `adj` is given; `FALSE` hides the p-value
-  matrices and letters of comparisons asked for by `atvar` or
-  `permlist`. Gives a message once per session.
+  Deprecated: `adj` asks for the comparisons. `TRUE` is `adj = "none"`
+  when no `adj` is given; `FALSE` hides the p-value matrices and letters
+  of comparisons asked for by `atvar` or `permlist`. Gives a message
+  once per session.
 
 ## Value
 
@@ -596,7 +601,7 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
 
 - Pairwise p-value:
 
-  Only when the pairs are displayed (see `pairwise`): a matrix with t
+  Only when comparisons are asked for (see `adj`): a matrix with t
   values above the diagonal and p-values (adjusted by `adj`) below it;
   with `atvar` one matrix per level of `atvar`, named by the level.
 
@@ -608,7 +613,8 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
 
 - p_valueMatrix:
 
-  Only when the pairs are displayed: the p-value matrix of the letters.
+  Only when comparisons are asked for: the p-value matrix of the
+  letters.
 
 - means:
 
@@ -666,13 +672,13 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
   from: `"model"`, or `"emmeans"` / `"marginaleffects"` for a class
   without an adapter, see
   [`pm_coef`](https://dongwenluo.github.io/predictmeans/reference/pm_coef.md)),
-  `singular` (a singular lmer/glmer fit; a message says so too), number
-  of permutations, covariate values, model class and package version;
-  `comparison`, the comparison intervals: the multiplier `mult` of the
-  SE, its confidence level, the number of pairs and how many of them are
-  judged differently by their own tests, from the means shown
-  (`disagree`; 0 and `exact = TRUE` when all SEDs are equal), and
-  `left_out`, the means over empty cells that have none.
+  `singular` (a singular lmer/glmer fit; advice `singular_fit` says so
+  too), number of permutations, covariate values, model class and
+  package version; `comparison`, the comparison intervals: the
+  multiplier `mult` of the SE, its confidence level, the number of pairs
+  and how many of them are judged differently by their own tests, from
+  the means shown (`disagree`; 0 and `exact = TRUE` when all SEDs are
+  equal), and `left_out`, the means over empty cells that have none.
 
 The result has class `c("predictmeans", "pdmlist")`. Printing shows the
 legacy tables; the `means`, `pairs` and `settings` elements are not
@@ -729,9 +735,8 @@ their ratios.
 
 ## References
 
-Torsten Hothorn, Frank Bretz and Peter Westfall (2008), *Simultaneous
-Inference in General Parametric Models. Biometrical*, Journal 50(3),
-346–363.
+Hothorn, T., Bretz, F. and Westfall, P. (2008), *Simultaneous inference
+in general parametric models*, Biometrical Journal, 50(3), 346–363.
 
 Gilmour, A. R., Thompson, R. and Cullis, B. R. (1995), *Average
 information REML: an efficient algorithm for variance parameter
@@ -741,9 +746,9 @@ Welham, S., Cullis, B., Gogel, B., Gilmour, A., & Thompson, R. (2004),
 *Prediction in linear mixed models*, Australian and New Zealand Journal
 of Statistics, 46(3), 325-347.
 
-Vanessa, C. (05 October 2022), *Confidence tricks: the 83.4% confidence
-interval for comparing means*,
-https://vsni.co.uk/blogs/confidence_trick.
+Cave, V. (2022), *Confidence tricks: the 83.4% confidence interval for
+comparing means*, VSNi blog,
+<https://vsni.co.uk/blogs/confidence_trick>.
 
 Maghsoodloo, S. and Huang, C.-Y. (2010), *Comparing the overlapping of
 two independent confidence intervals with a single confidence interval
@@ -773,7 +778,7 @@ Computational Statistics and Data Analysis, 54(10), 2296-2305.
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 
@@ -926,7 +931,7 @@ Dongwen Luo, Siva Ganesh and John Koolaard
 #> [1] "lmerMod"
 #> 
 #> $version
-#> [1] "2.0.1.9000"
+#> [1] "2.0.2"
 #> 
   summary(pm)
 #> Predicted means for 'nitro' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)

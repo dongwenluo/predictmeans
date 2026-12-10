@@ -13,7 +13,7 @@ one. Results are the same for any ncore."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,7 +49,7 @@ one. Results are the same for any ncore."><meta property="og:image" content="htt
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
@@ -100,7 +100,7 @@ same statistic, for equal group sizes) are at most <code>nperm</code> all are us
 not converge count as at least as extreme. A note gives, for each variable, the strata, the number of
 allocations and the smallest attainable p-value (6 clusters split 3/3: 20 allocations, p at least 0.1);
 other terms get none. The result's attribute <code>"resampling"</code> is <code>"cluster randomisation"</code>. In a
-simulation with 6-12 clusters (<code>dev/sim-clmm-few/</code>) it held the level but was weak (power 11% where the
+simulation with 6-12 clusters (<a href="https://github.com/dongwenluo/predictmeans/tree/main/dev/sim-clmm-few/" class="external-link"><code>dev/sim-clmm-few/</code></a>) it held the level but was weak (power 11% where the
 inner-outer t test and <code><a href="bootmodels.html">bootmodels</a></code> had 31-34%; z tests rejected 9-11% of true nulls).
 <code><a href="bootmodels.html">bootmodels</a></code> tests every term, by a parametric bootstrap under the global null.</p></dd>
 
@@ -213,7 +213,7 @@ fails (never p = 1 from failures alone).</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>With <code>method = "auto"</code> (the default since predictmeans 2.0) the method is chosen by model class from a
-simulation study (<code>dev/permutation-plan.md</code> in the package sources): at present Freedman-Lane for every
+simulation study (<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/permutation-plan.md" class="external-link"><code>dev/permutation-plan.md</code></a>): at present Freedman-Lane for every
 class. Use <code>method = "raw"</code> for the results of predictmeans 1.x.</p>
 <p>With <code>method = "raw"</code>, the response is permuted for <code>lm</code>, <code>aov</code> and <code>glm</code> models; for
 <code>gls</code>, <code>lme</code> and <code>lmer</code> models the fitted values and the decorrelated residuals of the model are
@@ -273,7 +273,7 @@ regression coefficients in a linear model. <em>Journal of Statistical Computatio
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>
-    <p>Dongwen Luo, Siva Ganesh and John Koolaard</p>
+    <p>Dongwen Luo, Siva Ganesh, John Koolaard and James Curran</p>
     </div>
 
     <div class="section level2">

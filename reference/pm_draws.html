@@ -25,7 +25,7 @@ pm_coef() (the posterior means), pm_vcov() and pm_basis()."><meta property="og:i
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,7 +61,7 @@ pm_coef() (the posterior means), pm_vcov() and pm_basis()."><meta property="og:i
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
@@ -202,13 +202,13 @@ error is that of the draws: the advice says when the draws have not converged (R
 effective sample size below 400) or are too few for the limits (fewer than 1,000). Checked against emmeans'
 draws, bayestestR, brms' <code><a href="https://rdrr.io/pkg/nlme/man/VarCorr.html" class="external-link">VarCorr()</a></code> and <code>posterior_epred()</code> (overall means of zero-inflated and hurdle
 models and class probabilities of ordinal ones, averaged over the other factors), <code><a href="https://rdrr.io/r/stats/integrate.html" class="external-link">integrate()</a></code>
-(<code>tests/testthat/test-bayes.R</code>).
+(<a href="https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-bayes.R" class="external-link"><code>tests/testthat/test-bayes.R</code></a>).
 Nakagawa's R2 of each draw equals <code><a href="https://easystats.github.io/performance/reference/r2_nakagawa.html" class="external-link">performance::r2_nakagawa()</a></code> of a glmmTMB fit held at the draw's parameter
 values (gaussian with random slopes, Bernoulli); for an aggregated binomial response (<code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind()</a></code>) performance
 uses another observation-level variance, where predictmeans uses the latent pi^2/3. The survival quantities of brms
 fits are checked against their closed forms per draw, <code><a href="https://rdrr.io/r/stats/integrate.html" class="external-link">integrate()</a></code> for the marginal curves, and
 <code>survreg()</code> within 5% with flat priors, and against SAS's own Bayesian fits of the same data (LIFEREG and
-PHREG with a BAYES statement, PROC MCMC with a random institution effect; <code>dev/sas/survival-bayes.sas</code>): time
+PHREG with a BAYES statement, PROC MCMC with a random institution effect; <a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/survival-bayes.sas" class="external-link"><code>dev/sas/survival-bayes.sas</code></a>): time
 ratios within 0.5%, hazard ratios within 1.1%, survival probabilities and medians of the frailty model within
 4.5% (different samplers and priors). On SAS's own draws (PROC MCMC, PHREG), predictmeans' survival formulas
 reproduce SAS's time ratios, hazard ratios, S(t), marginal S(t) and medians to SAS's printed digits.</p>

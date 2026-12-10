@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul>
 </li>
@@ -98,11 +98,14 @@
     
     
 <p>predictmeans gives predicted (least-squares) means, standard errors,
-LSDs and pairwise comparisons for <code>lm</code>, <code>glm</code>,
-<code>aov</code>, <code>gls</code>, <code>lme</code>, <code>lmer</code>,
-<code>glmer</code>, <code>glmmTMB</code> and <code>gam</code> models,
-with Kenward–Roger or Satterthwaite degrees of freedom for mixed models,
-and permutation tests.</p>
+LSDs, letters and pairwise comparisons for <code>lm</code>,
+<code>glm</code>, <code>aov</code>, <code>gls</code>, <code>lme</code>,
+<code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code>,
+<code>gam</code> and <code>semireg</code> models (and ordinal, survival,
+Bayesian and other classes, in the articles), with Kenward–Roger or
+Satterthwaite degrees of freedom for mixed models, permutation tests,
+and tables and figures for a paper. This vignette works through one
+split-plot experiment from the fitted model to the report table.</p>
 <p><img src="../reference/figures/workflow.png" class="r-plt" alt="From a fitted model to the report: diagnostics, tests, means and contrasts, variance components, then tables and plots" width="100%"></p>
 <div class="section level2">
 <h2 id="why-predictmeans">Why predictmeans<a class="anchor" aria-label="anchor" href="#why-predictmeans"></a>
@@ -140,12 +143,17 @@ identical for any <code>ncore</code>.</li>
 <h2 id="a-split-plot-experiment">A split-plot experiment<a class="anchor" aria-label="anchor" href="#a-split-plot-experiment"></a>
 </h2>
 <p>The oats data (Yates 1935) are a split plot: three varieties on whole
-plots within six blocks, four nitrogen levels on subplots.</p>
+plots within six blocks, four nitrogen levels on subplots. Fit the model
+with a named data frame (<code>data = Oats</code>): predictmeans reads
+the data again from it.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dongwenluo.github.io/predictmeans/">predictmeans</a></span><span class="op">)</span></span>
 <span><span class="va">Oats</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">nlme</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/nlme/man/Oats.html" class="external-link">Oats</a></span><span class="op">)</span></span>
 <span><span class="va">Oats</span><span class="op">$</span><span class="va">nitro</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">Oats</span><span class="op">$</span><span class="va">nitro</span><span class="op">)</span></span>
 <span><span class="va">fm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">nitro</span> <span class="op">*</span> <span class="va">Variety</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">Block</span><span class="op">/</span><span class="va">Variety</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">Oats</span><span class="op">)</span></span></code></pre></div>
+<p>Before reading the means, check the model with
+<code><a href="../reference/pm_check.html">pm_check()</a></code> and <code><a href="../reference/residplot.html">residplot()</a></code>
+(<code><a href="../articles/checking.html">vignette("checking", package = "predictmeans")</a></code>).</p>
 </div>
 <div class="section level2">
 <h2 id="predicted-means-and-pairwise-comparisons">Predicted means and pairwise comparisons<a class="anchor" aria-label="anchor" href="#predicted-means-and-pairwise-comparisons"></a>
@@ -175,16 +183,24 @@ plots within six blocks, four nitrogen levels on subplots.</p>
 <span><span class="co">#&gt; LSD (5%, tukey): 20.5 (equal for all pairs)</span></span>
 <span><span class="co">#&gt; p-values: t tests, adjusted by 'tukey'.</span></span>
 <span><span class="co">#&gt; Means sharing a letter: no difference detected at the 5% level within each level of Variety (not evidence that they are equal).</span></span>
-<span><span class="co">#&gt; Comparison intervals: mean +/- 1.125 SE (72.3% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.</span></span></code></pre></div>
+<span><span class="co">#&gt; Comparison intervals: mean +/- 1.125 SE (72.3% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.</span></span>
+<span><span class="fu"><a href="../reference/advice.html">advice</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] id    level text </span></span>
+<span><span class="co">#&gt; &lt;0 rows&gt; (or 0-length row.names)</span></span></code></pre></div>
 <p><code>atvar = "Variety"</code> compares the nitrogen levels within
-each variety, with Tukey adjustment within each variety.</p>
+each variety; <code>adj = "tukey"</code> adjusts for the comparisons
+within each variety. Without <code>adj</code>, no comparisons are asked
+for (the pairs are still tabulated, unadjusted, and there are no
+letters). <code>advice(pm)</code> lists any caution this fit and these
+data call for; here there is none.</p>
 </div>
 <div class="section level2">
 <h2 id="tables-to-work-with">Tables to work with<a class="anchor" aria-label="anchor" href="#tables-to-work-with"></a>
 </h2>
-<p>Every result carries three stable tables: <code>means</code>,
-<code>pairs</code> and <code>settings</code>. They are plain data
-frames, so they are easy to filter, join or export.</p>
+<p>Every result carries three stable tables: <code>means</code> and
+<code>pairs</code> (plain data frames with fixed, unrounded columns,
+easy to filter, join or export) and <code>settings</code> (a list of how
+they were computed).</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">pm</span><span class="op">$</span><span class="va">means</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   nitro     Variety  estimate std.error       df  conf.low conf.high</span></span>
@@ -532,9 +548,6 @@ derived for REML. For Poisson, binomial and negative binomial
 <code>glm</code> fits the dispersion is known, so there are no residual
 df to use: in simulations, t tests on the residual df rejected 0.3–4.5%
 of true hypotheses at the 5% level, and z tests 3.6–5.7%.</p>
-<p>Before reading the means, check the model: <code><a href="../reference/pm_check.html">pm_check()</a></code>
-and <code><a href="../reference/residplot.html">residplot()</a></code>, in
-<code><a href="../articles/checking.html">vignette("checking", package = "predictmeans")</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="averaging-over-other-factors">Averaging over other factors<a class="anchor" aria-label="anchor" href="#averaging-over-other-factors"></a>
@@ -638,6 +651,10 @@ curves.</li>
 <em>Advice from this fit and these data</em> stored in every result,
 and one package for variance components and their tests, heritability,
 R² of mixed models, diagnostics and variograms.</li>
+<li>
+<em>Report tables and figures</em> built from the result
+(<code><a href="../reference/pm_publish.html">pm_publish()</a></code>, <code><a href="../reference/pm_publish_style.html">pm_figure()</a></code>), with the df,
+adjustment and cautions written under the table.</li>
 </ul>
 <p><strong>Where emmeans or marginaleffects is the better
 choice.</strong></p>
@@ -657,7 +674,8 @@ works on the linear predictor and back-transforms (zero-inflated
 <code>glmmTMB</code> means are the exception).</li>
 <li>
 <em>Bayesian fits</em>: predictmeans works on the draws of
-<code>brms</code> and <code>rstanarm</code> fits (article <a href="https://dongwenluo.github.io/predictmeans/articles/bayesian.html">Bayesian
+<code>brms</code>, <code>rstanarm</code> and <code>MCMCglmm</code> fits
+(article <a href="https://dongwenluo.github.io/predictmeans/articles/bayesian.html">Bayesian
 fits</a>) for the families listed there; for other families use emmeans
 or marginaleffects.</li>
 <li>
@@ -715,6 +733,13 @@ models, also for pairwise comparisons and contrasts through
 <code><a href="../articles/smooth.html">vignette("smooth", package = "predictmeans")</a></code>: smooth
 curves in mixed models (<code><a href="../reference/semireg.html">semireg()</a></code>,
 <code><a href="../reference/semipred.html">semipred()</a></code>), with simultaneous confidence bands.</li>
+<li>
+<code><a href="../articles/sas.html">vignette("sas", package = "predictmeans")</a></code>: matching SAS
+PROC MIXED.</li>
+<li>Articles on the <a href="https://dongwenluo.github.io/predictmeans/articles/">website</a>:
+ordinal and categorical responses, survival, spatial field trials, tree
+improvement, Bayesian fits, other model classes, and worked
+semiparametric examples.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

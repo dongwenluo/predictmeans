@@ -11,7 +11,7 @@ same for any ncore."><meta property="og:image" content="https://dongwenluo.githu
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,7 +47,7 @@ same for any ncore."><meta property="og:image" content="https://dongwenluo.githu
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
@@ -141,7 +141,7 @@ is symmetric, so the results do not depend on the order of the data (1.x used th
 Models with the same fixed effects (tests of random effects) are compared by the REML likelihood ratio; models
 with different fixed effects are first refitted by ML, so the permuted statistic is the ML likelihood ratio
 that <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> prints in column <code>Chisq</code> (before 2.0 it was the ML likelihood at the REML estimates).
-Check: the identity permutation gives <code>Perm-p</code> = 1 (<code class="file">tests/testthat/test-permlmer.R</code>).</p>
+Check: the identity permutation gives <code>Perm-p</code> = 1 (<a href="https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-permlmer.R" class="external-link"><code>tests/testthat/test-permlmer.R</code></a>).</p>
 <p>For GLMMs (<code>glmer</code> or <code>glmmTMB</code>; since predictmeans 2.0), <code>method = "working"</code> does the same on the
 working (link) scale: <code>model0</code> is linearised at its fit (working response \(z = \eta + (y - \mu) d\eta/d\mu\),
 working variance \(\phi V(\mu)/(a (d\mu/d\eta)^2)\); the covariance of z also has the random effects, as in
@@ -170,7 +170,7 @@ default dispersion model; families poisson, binomial, nbinom1, nbinom2, Gamma, g
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>
-    <p>Dongwen Luo, Siva Ganesh and John Koolaard</p>
+    <p>Dongwen Luo, Siva Ganesh, John Koolaard and James Curran</p>
     </div>
 
     <div class="section level2">

@@ -17,7 +17,7 @@ Wald or F tests can be poor."><meta property="og:image" content="https://dongwen
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,7 +53,7 @@ Wald or F tests can be poor."><meta property="og:image" content="https://dongwen
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
@@ -135,7 +135,7 @@ bootstrapped statistics of each test, drawn by <code>autoplot()</code>, <code><a
     <p>The result has the same form as that of <code><a href="permmodels.html">permmodels</a></code>: its <code>permlist</code> can be given to
 <code><a href="predictmeans.html">predictmeans</a></code> or <code><a href="contrastmeans.html">contrastmeans</a></code> (argument <code>permlist</code>) for bootstrap p-values of
 pairwise comparisons or contrasts (<code>p.method</code> <code>"bootstrap"</code> in the <code>pairs</code> table).</p>
-<p>In a simulation study (500 data sets per case, 5% level; <code>dev/sim-boot.R</code> in the package sources) the
+<p>In a simulation study (500 data sets per case, 5% level; <a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-boot.R" class="external-link"><code>dev/sim-boot.R</code></a>) the
 bootstrap corrected the liberal Wald chi-square test of a whole-plot factor in a split plot with 6 blocks (10%
 to 6-7%, as Kenward-Roger) and kept the level in Poisson and binomial GLMMs, also when other terms had effects.
 Like the likelihood-ratio test it relies on the model: with overdispersed counts fitted as Poisson it rejected
@@ -147,7 +147,7 @@ Like the likelihood-ratio test it relies on the model: with overdispersed counts
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>
-    <p>Dongwen Luo, Siva Ganesh and John Koolaard</p>
+    <p>Dongwen Luo, Siva Ganesh, John Koolaard and James Curran</p>
     </div>
 
     <div class="section level2">

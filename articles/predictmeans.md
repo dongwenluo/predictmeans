@@ -1,10 +1,13 @@
 # Getting started with predictmeans
 
 predictmeans gives predicted (least-squares) means, standard errors,
-LSDs and pairwise comparisons for `lm`, `glm`, `aov`, `gls`, `lme`,
-`lmer`, `glmer`, `glmmTMB` and `gam` models, with Kenward–Roger or
-Satterthwaite degrees of freedom for mixed models, and permutation
-tests.
+LSDs, letters and pairwise comparisons for `lm`, `glm`, `aov`, `gls`,
+`lme`, `lmer`, `glmer`, `glmmTMB`, `gam` and `semireg` models (and
+ordinal, survival, Bayesian and other classes, in the articles), with
+Kenward–Roger or Satterthwaite degrees of freedom for mixed models,
+permutation tests, and tables and figures for a paper. This vignette
+works through one split-plot experiment from the fitted model to the
+report table.
 
 ![From a fitted model to the report: diagnostics, tests, means and
 contrasts, variance components, then tables and
@@ -36,7 +39,9 @@ plots](../reference/figures/workflow.png)
 ## A split-plot experiment
 
 The oats data (Yates 1935) are a split plot: three varieties on whole
-plots within six blocks, four nitrogen levels on subplots.
+plots within six blocks, four nitrogen levels on subplots. Fit the model
+with a named data frame (`data = Oats`): predictmeans reads the data
+again from it.
 
 ``` r
 
@@ -45,6 +50,12 @@ Oats <- as.data.frame(nlme::Oats)
 Oats$nitro <- factor(Oats$nitro)
 fm <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Oats)
 ```
+
+Before reading the means, check the model with
+[`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+and
+[`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
+([`vignette("checking", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/checking.md)).
 
 ## Predicted means and pairwise comparisons
 
@@ -75,16 +86,22 @@ summary(pm)
 #> p-values: t tests, adjusted by 'tukey'.
 #> Means sharing a letter: no difference detected at the 5% level within each level of Variety (not evidence that they are equal).
 #> Comparison intervals: mean +/- 1.125 SE (72.3% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
+advice(pm)
+#> [1] id    level text 
+#> <0 rows> (or 0-length row.names)
 ```
 
-`atvar = "Variety"` compares the nitrogen levels within each variety,
-with Tukey adjustment within each variety.
+`atvar = "Variety"` compares the nitrogen levels within each variety;
+`adj = "tukey"` adjusts for the comparisons within each variety. Without
+`adj`, no comparisons are asked for (the pairs are still tabulated,
+unadjusted, and there are no letters). `advice(pm)` lists any caution
+this fit and these data call for; here there is none.
 
 ## Tables to work with
 
-Every result carries three stable tables: `means`, `pairs` and
-`settings`. They are plain data frames, so they are easy to filter, join
-or export.
+Every result carries three stable tables: `means` and `pairs` (plain
+data frames with fixed, unrounded columns, easy to filter, join or
+export) and `settings` (a list of how they were computed).
 
 ``` r
 
@@ -310,13 +327,6 @@ the dispersion is known, so there are no residual df to use: in
 simulations, t tests on the residual df rejected 0.3–4.5% of true
 hypotheses at the 5% level, and z tests 3.6–5.7%.
 
-Before reading the means, check the model:
-[`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
-and
-[`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md),
-in
-[`vignette("checking", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/checking.md).
-
 ## Averaging over other factors
 
 Means of a main effect average over the other factors in the model.
@@ -419,6 +429,10 @@ mixed models.**
 - *Advice from this fit and these data* stored in every result, and one
   package for variance components and their tests, heritability, R² of
   mixed models, diagnostics and variograms.
+- *Report tables and figures* built from the result
+  ([`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md),
+  [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)),
+  with the df, adjustment and cautions written under the table.
 
 **Where emmeans or marginaleffects is the better choice.**
 
@@ -434,8 +448,8 @@ mixed models.**
   counterfactual predictions for any function. predictmeans works on the
   linear predictor and back-transforms (zero-inflated `glmmTMB` means
   are the exception).
-- *Bayesian fits*: predictmeans works on the draws of `brms` and
-  `rstanarm` fits (article [Bayesian
+- *Bayesian fits*: predictmeans works on the draws of `brms`, `rstanarm`
+  and `MCMCglmm` fits (article [Bayesian
   fits](https://dongwenluo.github.io/predictmeans/articles/bayesian.html))
   for the families listed there; for other families use emmeans or
   marginaleffects.
@@ -491,3 +505,10 @@ emmeans’ basis, and its numbers can be checked against emmeans.
   ([`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md),
   [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)),
   with simultaneous confidence bands.
+- [`vignette("sas", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/sas.md):
+  matching SAS PROC MIXED.
+- Articles on the
+  [website](https://dongwenluo.github.io/predictmeans/articles/):
+  ordinal and categorical responses, survival, spatial field trials,
+  tree improvement, Bayesian fits, other model classes, and worked
+  semiparametric examples.

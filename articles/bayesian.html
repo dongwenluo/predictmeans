@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Bayesian fits: brms and rstanarm • predictmeans</title>
+<title>Bayesian fits: brms, rstanarm and MCMCglmm • predictmeans</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -15,7 +15,7 @@
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
-<meta property="og:title" content="Bayesian fits: brms and rstanarm">
+<meta property="og:title" content="Bayesian fits: brms, rstanarm and MCMCglmm">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul>
 </li>
@@ -88,7 +88,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Bayesian fits: brms and rstanarm</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Bayesian fits: brms, rstanarm and MCMCglmm</h1>
                         <h4 data-toc-skip class="author">Dongwen
 Luo</h4>
             
@@ -167,8 +167,8 @@ margins</td>
 </tr>
 </tbody>
 </table>
-<p><code>brmsfit</code> (brms) and <code>stanreg</code> (rstanarm) fits
-work this way in <code><a href="../reference/predictmeans.html">predictmeans()</a></code>,
+<p><code>brmsfit</code> (brms), <code>stanreg</code> (rstanarm) and
+<code>MCMCglmm</code> fits work this way in <code><a href="../reference/predictmeans.html">predictmeans()</a></code>,
 <code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>, <code><a href="../reference/varcomp.html">varcomp()</a></code>,
 <code><a href="../reference/R2_model.html">R2_model()</a></code>, <code><a href="../reference/pm_check.html">pm_check()</a></code>,
 <code><a href="../reference/residplot.html">residplot()</a></code> and (brms survival families)
@@ -446,36 +446,39 @@ its spline baseline), the ordinal <code>cumulative()</code>,
 <code>sratio()</code>, <code>cratio()</code> and <code>acat()</code>
 (class probabilities with <code>mean_type = "prob"</code>), and the
 zero-inflated and hurdle families (overall means with
-<code>mean_type = "overall"</code>, also when zi or hu has predictors);
-no categorical or mixture models, no multivariate or non-linear
+<code>mean_type = "overall"</code>, also when zi or hu has predictors),
+<code>categorical()</code> (class probabilities) and
+<code>mixture()</code> (the overall mean); no multivariate or non-linear
 formulas, no smooths or special terms. rstanarm:
 <code>stan_glm()</code>, <code>stan_glmer()</code>,
 <code>stan_lmer()</code>, <code>stan_lm()</code>, the <code>.nb</code>
-versions and <code>stan_aov()</code>. MCMCglmm: gaussian, poisson and
-binary models with random intercepts (give the data:
+versions and <code>stan_aov()</code>. MCMCglmm: gaussian, poisson,
+binary and ordinal models with random intercepts, <code>us()</code> and
+<code>idh()</code> structures, one response (give the data:
 <code>fit$data &lt;- d</code>).</li>
 <li>The summaries are exact for the draws, with the Monte Carlo error of
 the draws; the advice says when there are too few or they have not
 converged. The brms survival quantities agree with SAS’s own Bayesian
 fits of the same data (LIFEREG and PHREG with a <code>BAYES</code>
-statement, PROC MCMC; <code>dev/sas/survival-bayes.sas</code>) within
-the Monte Carlo error and the effect of the different priors.</li>
+statement, PROC MCMC; <a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/survival-bayes.sas" class="external-link">survival-bayes.sas</a>)
+within the Monte Carlo error and the effect of the different
+priors.</li>
 </ul>
 </div>
 <div class="section level2">
 <h2 id="how-the-numbers-were-checked">How the numbers were checked<a class="anchor" aria-label="anchor" href="#how-the-numbers-were-checked"></a>
 </h2>
-<p><code>tests/testthat/test-bayes.R</code> checks that the medians, SDs
-and quantiles of the means and pairs equal those of emmeans’ draws of
-the same fits; that <code>pd</code>, the intervals and
-<code>p.rope</code> equal those of bayestestR; that the population means
-and the marginal survival curves equal <code><a href="https://rdrr.io/r/stats/integrate.html" class="external-link">integrate()</a></code> for
-every draw; that the variance components equal brms’
-<code><a href="https://rdrr.io/pkg/nlme/man/VarCorr.html" class="external-link">VarCorr()</a></code>; that the overall means of zero-inflated and
-hurdle models and the class probabilities of cumulative ones equal brms’
-<code>posterior_epred()</code>; that each draw’s R² equals
-<code><a href="https://easystats.github.io/performance/reference/r2_nakagawa.html" class="external-link">performance::r2_nakagawa()</a></code> of a glmmTMB fit held at that
-draw’s parameters; and that flat-prior fits agree with
+<p>The package test <a href="https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-bayes.R" class="external-link">test-bayes.R</a>
+checks that the medians, SDs and quantiles of the means and pairs equal
+those of emmeans’ draws of the same fits; that <code>pd</code>, the
+intervals and <code>p.rope</code> equal those of bayestestR; that the
+population means and the marginal survival curves equal
+<code><a href="https://rdrr.io/r/stats/integrate.html" class="external-link">integrate()</a></code> for every draw; that the variance components
+equal brms’ <code><a href="https://rdrr.io/pkg/nlme/man/VarCorr.html" class="external-link">VarCorr()</a></code>; that the overall means of
+zero-inflated and hurdle models and the class probabilities of
+cumulative ones equal brms’ <code>posterior_epred()</code>; that each
+draw’s R² equals <code><a href="https://easystats.github.io/performance/reference/r2_nakagawa.html" class="external-link">performance::r2_nakagawa()</a></code> of a glmmTMB
+fit held at that draw’s parameters; and that flat-prior fits agree with
 <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">coxph()</a></code> and <code><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg()</a></code>.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

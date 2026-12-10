@@ -4,13 +4,15 @@ caution the user may not know about: an unbalanced design, empty cells, a covari
 singular fit, an extrapolated mean, few degrees of freedom, many tests, too few permutations, and so on. Advice
 is printed at the end of the result as an &quot;Advice:&quot; block (! a caution: the result may mislead as it
 stands; i a note: a choice worth knowing). It is never generic, and no test is run that was not asked
-for. advice() returns it as a data frame, for code and AI assistants.
+for. advice() returns it as a data frame, for code and AI assistants. Report every caution with the
+result, in plain words and with the remedy its text gives; pm_publish puts them under the table.
 options(predictmeans.advice = FALSE) stops the printing; the advice is still stored."><meta property="og:description" content="Results of predictmeans functions carry short advice when this fit and these data call for a choice or a
 caution the user may not know about: an unbalanced design, empty cells, a covariate aliased with a factor, a
 singular fit, an extrapolated mean, few degrees of freedom, many tests, too few permutations, and so on. Advice
 is printed at the end of the result as an &quot;Advice:&quot; block (! a caution: the result may mislead as it
 stands; i a note: a choice worth knowing). It is never generic, and no test is run that was not asked
-for. advice() returns it as a data frame, for code and AI assistants.
+for. advice() returns it as a data frame, for code and AI assistants. Report every caution with the
+result, in plain words and with the remedy its text gives; pm_publish puts them under the table.
 options(predictmeans.advice = FALSE) stops the printing; the advice is still stored."><meta property="og:image" content="https://dongwenluo.github.io/predictmeans/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -19,7 +21,7 @@ options(predictmeans.advice = FALSE) stops the printing; the advice is still sto
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,7 +57,7 @@ options(predictmeans.advice = FALSE) stops the printing; the advice is still sto
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
@@ -80,7 +82,8 @@ caution the user may not know about: an unbalanced design, empty cells, a covari
 singular fit, an extrapolated mean, few degrees of freedom, many tests, too few permutations, and so on. Advice
 is printed at the end of the result as an "Advice:" block (<code>!</code> a caution: the result may mislead as it
 stands; <code>i</code> a note: a choice worth knowing). It is never generic, and no test is run that was not asked
-for. <code>advice()</code> returns it as a data frame, for code and AI assistants.</p>
+for. <code>advice()</code> returns it as a data frame, for code and AI assistants. Report every caution with the
+result, in plain words and with the remedy its text gives; <code><a href="pm_publish.html">pm_publish</a></code> puts them under the table.</p>
 <p><code>options(predictmeans.advice = FALSE)</code> stops the printing; the advice is still stored.</p>
     </div>
 
@@ -96,7 +99,8 @@ for. <code>advice()</code> returns it as a data frame, for code and AI assistant
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>A result of <code><a href="predictmeans.html">predictmeans()</a></code>, <code><a href="contrastmeans.html">contrastmeans()</a></code>, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of an <code>lmer</code> or
 <code>semireg</code> fit, <code><a href="pm_check.html">pm_check()</a></code>, <code><a href="permmodels.html">permmodels()</a></code>, <code><a href="bootmodels.html">bootmodels()</a></code>, <code><a href="R2_model.html">R2_model()</a></code>, <code><a href="residvariogram.html">residvariogram()</a></code>, <code><a href="heritability.html">heritability()</a></code>,
-<code><a href="varcomp.html">varcomp()</a></code>, <code><a href="se_ranef.html">se_ranef()</a></code>, <code><a href="semireg.html">semireg()</a></code>, <code><a href="semipred.html">semipred()</a></code>, <code><a href="covariatemeans.html">covariatemeans()</a></code> or <code><a href="pm_slopes.html">pm_slopes()</a></code>.</p></dd>
+<code><a href="varcomp.html">varcomp()</a></code>, <code><a href="se_ranef.html">se_ranef()</a></code>, <code><a href="semireg.html">semireg()</a></code>, <code><a href="semipred.html">semipred()</a></code>, <code><a href="covariatemeans.html">covariatemeans()</a></code>, <code><a href="pm_slopes.html">pm_slopes()</a></code>,
+<code><a href="pm_joint.html">pm_joint()</a></code> or <code><a href="survmeans.html">survmeans()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

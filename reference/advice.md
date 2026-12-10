@@ -8,7 +8,10 @@ too few permutations, and so on. Advice is printed at the end of the
 result as an "Advice:" block (`!` a caution: the result may mislead as
 it stands; `i` a note: a choice worth knowing). It is never generic, and
 no test is run that was not asked for. `advice()` returns it as a data
-frame, for code and AI assistants.
+frame, for code and AI assistants. Report every caution with the result,
+in plain words and with the remedy its text gives;
+[`pm_publish`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
+puts them under the table.
 
 `options(predictmeans.advice = FALSE)` stops the printing; the advice is
 still stored.
@@ -38,9 +41,11 @@ advice(x)
   [`se_ranef()`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md),
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md),
   [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md),
-  [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
+  [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
+  [`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md),
+  [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
   or
-  [`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md).
+  [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md).
 
 ## Value
 

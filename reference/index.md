@@ -6,15 +6,15 @@ Means of factor terms with their standard errors, intervals and pairwise
 comparisons; contrasts, joint tests and slopes.
 
 - [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
-  : Predicted Means of a Linear Model
+  : Predicted Means, Pairwise Comparisons and LSDs
 - [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
-  : Predicted Means of a Linear Model with Covariate Variable(s)
+  : Predicted Means along a Covariate (Curves)
 - [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
   [`autoplot(`*`<pm_survmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
   [`plot(`*`<pm_survmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
   : Survival Curves and Median Survival Times for the Levels of a Term
 - [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
-  : Linear Contrast Tests for a Linear Model
+  : Tests of Contrasts among Predicted Means
 - [`specify_contrast()`](https://dongwenluo.github.io/predictmeans/reference/specify_contrast.md)
   : Contrasts Written with Level Names
 - [`contrast_family()`](https://dongwenluo.github.io/predictmeans/reference/contrast_family.md)

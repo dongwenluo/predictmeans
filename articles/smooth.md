@@ -136,9 +136,9 @@ is drawn unless asked
 as here, or `plot = TRUE`). The 1.x table is still in `cur$pred_df`.
 
 The band is pointwise: at each pressure it covers the true curve with
-95% probability (`level = 0.05`). Before version 2.0 these limits were
-90% limits; `level = 0.1` gives them. They are t limits with the
-Satterthwaite df of each point (column `df`), from the variance
+95% probability (`conf_level = 0.95`). Before version 2.0 these limits
+were 90% limits; `conf_level = 0.9` gives them. They are t limits with
+the Satterthwaite df of each point (column `df`), from the variance
 components of the design (here the dialyzers) and the residual.
 
 A **simultaneous** band covers the whole curve at once with 95%
@@ -243,9 +243,8 @@ plot of chunk unnamed-chunk-9
 are those of the whole fitted curve (fixed and smooth parts), for any
 basis, and for the O’Sullivan basis equal the exact derivatives of the
 basis (`ZOSull(drv = )`). For generalized models they are on the link
-scale. In a simulation (`dev/sim-semipred-deriv.R` in the package
-sources) their bands covered the true slope and curvature 0.97-1.00 at
-the 95% level.
+scale. In a simulation their bands covered the true slope and curvature
+0.97-1.00 at the 95% level.
 
 ## Means of factor levels
 
@@ -300,10 +299,9 @@ the whole-plot variation, so they have far fewer degrees of freedom than
 the 180 residual df. predictmeans gives them Satterthwaite df for the
 combination of fixed and smooth coefficients (as SAS does for estimates
 that involve random effects), from the variance components of the design
-with the smoothing parameters held at their estimates; normal-based
-tests would reject a true null hypothesis too often
-(`dev/sim-semireg-df.R` in the package sources), and normal bands of the
-curves cover 0.91 instead of 0.95 (`dev/sim-semipred-df.R`).
+with the smoothing parameters held at their estimates; in simulations
+normal-based tests rejected a true null hypothesis too often, and normal
+bands of the curves covered 0.91 instead of 0.95.
 
 ``` r
 
@@ -382,7 +380,7 @@ plot of chunk unnamed-chunk-13
 
 The test is conservative: in 200 simulated data sets like these, with no
 `f2` or `f1:f2` differences, it rejected at the 5% level in 1-3% of
-them, and it found the `f1` difference in all (`dev/sim-semireg-lrt.R`).
+them, and it found the `f1` difference in all.
 [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md)
 on `fx$semer` gives a permutation test when a level closer to 5%
 matters.
@@ -859,8 +857,8 @@ predictmeans(fl, "g", covariate = c(x = 1.5), mean_type = "lp2")$means[c("g", "e
 
 The package has the data of M. P. Wand’s examples, which
 [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
-reproduces (`tests/testthat/test-semireg-golden.R`): `growthIndiana`
-(above), `SBMDfem`, `ozoneCalif`, `scallop` (with `scallopKnots` and
+reproduces (checked in the package tests): `growthIndiana` (above),
+`SBMDfem`, `ozoneCalif`, `scallop` (with `scallopKnots` and
 `scallopBdry`), `wageTUnion` and `copper` (with `copperKnots`). Their
 help pages have the analyses; a few here.
 
@@ -937,9 +935,14 @@ their bands.
   [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
   fits the same models with glmmTMB, which also allows negative binomial
   and other families.
-- The worked examples on the package website use larger data sets
-  (apartment prices, school scores, respiratory infections, pollen
-  counts and a spatial smooth of copper grades).
+- [`vignette("missing-cells", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/missing-cells.md):
+  the rules for empty cells that
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+  follows.
+- Article [Semiparametric regression: worked
+  examples](https://dongwenluo.github.io/predictmeans/articles/semireg-examples.html):
+  larger data sets (apartment prices, school scores, respiratory
+  infections, pollen counts and a spatial smooth of copper grades).
 
 ## References
 

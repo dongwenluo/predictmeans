@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul>
 </li>
@@ -117,9 +117,10 @@ in:</p>
 <span><span class="co">#&gt;   'Df' was removed in predictmeans 2.0: use df_method = 30.</span></span>
 <span><span class="co">#&gt; See vignette("migrating") for every change from 1.1.1.</span></span></code></pre></div>
 <p>Nothing is silently ignored. A rewritten call gives the same numbers
-as 1.1.1, apart from the changes listed under <a href="#defaults-that-change">Defaults that change</a> and <a href="#results-that-change">Results that change</a>. The package sources
-check this for every rewrite (<code>dev/snapshot-*.R</code>,
-<code>dev/check-smz-migration.R</code>).</p>
+as 1.1.1, apart from the changes listed under <a href="#defaults-that-change">Defaults that change</a> and <a href="#results-that-change">Results that change</a>. The package’s
+development scripts check this for every rewrite (<a href="https://github.com/dongwenluo/predictmeans/tree/main/dev" class="external-link">dev/</a>
+on GitHub: <code>snapshot-*.R</code>,
+<code>check-smz-migration.R</code>).</p>
 <style>
 .pm-cols { display: flex; flex-wrap: wrap; gap: 0 1em; margin-bottom: 0.4em; }
 .pm-cols > div { flex: 1 1 18em; min-width: 0; }
@@ -134,9 +135,8 @@ table { display: block; max-width: 100%; overflow-x: auto; }
 <p>The models: <code>fm</code> above; <code>fm0</code>, the same model
 without the interaction; <code>fmc</code>, with <code>nitro</code> as a
 covariate; <code>fs</code>, a smooth model; <code>fit</code> stands for
-any model. Every 2.0 line below is run by
-<code>dev/check-migrating.R</code> in the package sources, and every
-1.1.1 line checked to stop with the 2.0 spelling.</p>
+any model. Every 2.0 line below is run by <a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/check-migrating.R" class="external-link">check-migrating.R</a>,
+and every 1.1.1 line checked to stop with the 2.0 spelling.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fm0</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">nitro</span> <span class="op">+</span> <span class="va">Variety</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">Block</span><span class="op">/</span><span class="va">Variety</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">Oats</span><span class="op">)</span></span>
 <span><span class="va">fmc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">nitro</span> <span class="op">*</span> <span class="va">Variety</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">Block</span><span class="op">/</span><span class="va">Variety</span><span class="op">)</span>, data <span class="op">=</span> <span class="fu">nlme</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/nlme/man/Oats.html" class="external-link">Oats</a></span><span class="op">)</span></span>
@@ -625,10 +625,9 @@ glmer, glmmTMB)</td>
 and with <code>by = f</code> the factor and its slopes) are added
 automatically, so they need not be written, and cannot be forgotten.
 Each form below was fitted both ways on the last build that had
-<code><a href="../reference/predictmeans-defunct.html">smZ()</a></code> (<code>dev/check-smz-migration.R</code> in the
-package sources): the REML log-likelihoods are equal and the fitted
-values and curves agree to 1e-5 or better, unless a note says
-otherwise.</p>
+<code><a href="../reference/predictmeans-defunct.html">smZ()</a></code> (<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/check-smz-migration.R" class="external-link">check-smz-migration.R</a>):
+the REML log-likelihoods are equal and the fitted values and curves
+agree to 1e-5 or better, unless a note says otherwise.</p>
 <div class="pm-cols">
 <div>
 <p>1.1.1</p>
@@ -1185,6 +1184,21 @@ the optimizer’s tolerance</td>
 <td><code>FALSE</code></td>
 <td>3: the three largest residuals are labelled</td>
 </tr>
+<tr class="even">
+<td>
+<code><a href="../reference/predictmeans.html">predictmeans()</a></code> and every table or plot with
+letters</td>
+<td>letter groups</td>
+<td>upper case (A, B, C)</td>
+<td>lower case (a, b, c):
+<code>options(predictmeans.letters = "upper")</code> for 1.x</td>
+</tr>
+<tr class="odd">
+<td>package</td>
+<td>R version</td>
+<td>3.6.0 or later</td>
+<td>4.4.0 or later</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -1338,9 +1352,22 @@ GLMMs, restricted permutations (<code><a href="../reference/permindex.html">perm
 <code><a href="../reference/varcomp.html">varcomp()</a></code> with intervals and tests,
 <code><a href="../reference/R2_model.html">R2_model()</a></code>.</li>
 <li>
-<strong>Other model classes</strong> with a few methods
-(<code><a href="../reference/pm_coef.html">?pm_coef</a></code>); fewer dependencies; faster Kenward–Roger and
-Satterthwaite.</li>
+<strong>Advice</strong>: every result carries cautions from this fit
+and these data (empty cells, singular fit, small df, complete
+separation, …), read with <code><a href="../reference/advice.html">advice()</a></code>.</li>
+<li>
+<strong>Tables and figures for a paper</strong>:
+<code><a href="../reference/pm_publish.html">pm_publish()</a></code> (text, LaTeX, Markdown, Word),
+<code><a href="../reference/pm_publish_verbs.html">pm_inline()</a></code>,
+<code>autoplot(type = "bar", letters = TRUE)</code>,
+<code><a href="../reference/pm_publish_style.html">pm_figure()</a></code>, <code><a href="../reference/pm_publish_style.html">pm_save()</a></code>.</li>
+<li>
+<strong>More model classes</strong>: ordinal and categorical
+responses, survival models, <code>mmrm</code>, <code>betareg</code>,
+Bayesian <code>brms</code>, <code>rstanarm</code> and
+<code>MCMCglmm</code> fits (articles on the package website), and other
+classes through emmeans’ basis (<code><a href="../reference/pm_coef.html">?pm_coef</a></code>); fewer
+dependencies; faster Kenward–Roger and Satterthwaite.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

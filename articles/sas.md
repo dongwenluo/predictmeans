@@ -1,4 +1,10 @@
-# Matching SAS PROC MIXED
+# 
+
+NOTE: “Estimated G matrix is not positivedefinite” \| advice
+`singular_fit` (`advice(pm)`);`settings` \|—
+
+title: “Matching SAS PROC MIXED” output: rmarkdown::html_vignette
+vignette: \> % % % —
 
 predictmeans can give the numbers SAS PROC MIXED gives for the same
 model; its defaults are chosen on evidence, not to match SAS. This page
@@ -109,38 +115,43 @@ ph$pairs[, c("level1", "level2", "estimate", "std.error", "df", "p.value")]
 The covariate is held at its mean (176.6 days), as in SAS’s `LSMEANS`.
 Line means are compared with the sires as the error: about 7 df from 9
 sires in 3 lines, not the 59 residual df. The F tests, LS-means,
-differences and their Kenward–Roger df are those of SAS
-(`dev/sas/pm-reference-agridat.sas`; SAS gives line means 2.4360,
-2.4976, 2.4029 with 6.67, 7.37, 7.13 df), checked in
-`tests/testthat/test-sas-agridat.R` together with `yates_missing`
-(missing plots) and `john_alpha` (an alpha lattice).
+differences and their Kenward–Roger df are those of SAS (SAS gives line
+means 2.4360, 2.4976, 2.4029 with 6.67, 7.37, 7.13 df; program
+[pm-reference-agridat.sas](https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/pm-reference-agridat.sas)),
+checked in the package tests together with `yates_missing` (missing
+plots) and `john_alpha` (an alpha lattice).
 
 ## What was checked
 
-The SAS program `dev/sas/pm-reference.sas` (in the package sources) fits
-four data sets — Yates’ oats split plot, the same with one sub-plot
+The SAS program
+[pm-reference.sas](https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/pm-reference.sas)
+fits four data sets — Yates’ oats split plot, the same with one sub-plot
 missing, with one whole plot missing, and a repeated-measures trial with
 an unstructured covariance — with the four `DDFM` methods: 16 PROC MIXED
 runs. Their output was compared with predictmeans value by value
-(`dev/sas/compare-sas.R`): every variance component, LS-mean, difference
-(estimate, SE, df, limits) and Type 3 F test with its df agrees with
-what SAS prints, to its last digit, except LS-mean SEs that differ by
-about 2e-5 (relative) where the two programs stop their REML iterations.
+([compare-sas.R](https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/compare-sas.R)):
+every variance component, LS-mean, difference (estimate, SE, df, limits)
+and Type 3 F test with its df agrees with what SAS prints, to its last
+digit, except LS-mean SEs that differ by about 2e-5 (relative) where the
+two programs stop their REML iterations.
 
-Other real SAS runs (scripts and output in `dev/sas/`) check
-Tukey–Kramer adjusted p-values and limits with `ADJDFE=ROW`
-(`tests/testthat/test-sas-adjust.R`), Kenward–Roger for AR(1) with
-missing values (`DDFM=KR(FIRSTORDER)`, `test-sas-ar1.R`), covariance
-parameters and `COVTEST` standard errors (`test-sas-reference.R`) and
-Type III tests with an empty cell (`test-anova-empty.R`).
+Other real SAS runs ([programs and
+output](https://github.com/dongwenluo/predictmeans/tree/main/dev/sas))
+check Tukey–Kramer adjusted p-values and limits with `ADJDFE=ROW`,
+Kenward–Roger for AR(1) with missing values (`DDFM=KR(FIRSTORDER)`),
+covariance parameters and `COVTEST` standard errors, and Type III tests
+with an empty cell. Each comparison is a test of the package
+([tests](https://github.com/dongwenluo/predictmeans/tree/main/tests/testthat),
+files `test-sas-*.R`, `test-anova-empty.R`).
 
 ## Genstat
 
-Genstat 23.1 runs (`dev/genstat/`) are the reference for REML with
-`df_method = "KR-average"` (variance components, Wald tests and their
-df, means and SEDs), for
+Genstat 23.1 runs ([programs and
+output](https://github.com/dongwenluo/predictmeans/tree/main/dev/genstat))
+are the reference for REML with `df_method = "KR-average"` (variance
+components, Wald tests and their df, means and SEDs), for
 [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
 standard errors, for the means over an empty cell, and for `aov` models
 with `Error()` and missing values (Genstat’s estimated missing values,
-stratum mean squares and means):
-`tests/testthat/test-genstat-reference.R` and `test-aov-missing.R`.
+stratum mean squares and means), checked in `test-genstat-reference.R`
+and `test-aov-missing.R`.

@@ -8,7 +8,8 @@ hypertension at the Indiana University School of Medicine, Indianapolis
 The data of M. P. Wand's examples of subject-specific curves (Harezlak,
 Ruppert and Wand 2018, section 9.2), which
 [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
-reproduces (`tests/testthat/test-semireg-golden.R`).
+reproduces
+([`tests/testthat/test-semireg-golden.R`](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-semireg-golden.R)).
 
 ## Usage
 

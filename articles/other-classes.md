@@ -10,9 +10,9 @@ predictmeans has its own code for `lm`, `aov`, `glm` (with
 [`MASS::glm.nb`](https://rdrr.io/pkg/MASS/man/glm.nb.html)), `gls`,
 `lme`, `lmer`, `glmer`, `glmmTMB`, `gam`,
 [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
-fits, the ordinal and categorical models, `mmrm`, `betareg` and the
-survival models `coxph`, `coxme` and `survreg`. For any other class, the
-means functions
+fits, the ordinal and categorical models, `mmrm`, `betareg`, the
+survival models `coxph`, `coxme` and `survreg`, and Bayesian `brms`,
+`rstanarm` and `MCMCglmm` fits. For any other class, the means functions
 ([`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
 [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md),
 [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
@@ -75,11 +75,10 @@ contrastmeans(fit_mmrm, "ARMCD:AVISIT", ctrmatrix = L, joint = TRUE)$joint
     ##   df1      df2  F.ratio     p.value
     ## 1   4 143.6541 28.23314 2.62429e-17
 
-These numbers were checked against SAS PROC MIXED
-(`tests/testthat/test-mmrm-betareg.R`): an unstructured covariance and
-an AR(1) covariance with 5 of 48 values missing give the same means,
-SEs, df and F tests as `DDFM=SATTERTHWAITE`, all 77 and 118 printed
-values.
+These numbers were checked against SAS PROC MIXED in the package tests:
+an unstructured covariance and an AR(1) covariance with 5 of 48 values
+missing give the same means, SEs, df and F tests as
+`DDFM=SATTERTHWAITE`, all 77 and 118 printed values.
 
 **Kenward-Roger.** Fit with
 `method = "Kenward-Roger", vcov = "Kenward-Roger-Linear"`: that equals
@@ -245,8 +244,9 @@ random effects and the comparison with SAS.
 Each main function on each class (`yes`), or a stop with a message that
 names the classes it handles (`-`). The table is checked by the
 package’s tests on one data set with every kind of response
-(`tests/testthat/helper-conformance.R`; written by
-`dev/conformance-matrix.R`);
+([helper-conformance.R](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/helper-conformance.R),
+written by
+[conformance-matrix.R](https://github.com/dongwenluo/predictmeans/blob/main/dev/conformance-matrix.R));
 [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
 [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
 and
@@ -300,8 +300,14 @@ predictmeans stops with a message when it cannot give a right answer:
 - emmeans gives a basis that is not linear in the coefficients (its
   response-scale modes, e.g. for `zeroinfl`), or one with more rows than
   the grid (`rq` with several `tau`): fit one model per quantile.
-- Bayesian fits (`brmsfit`, `MCMCglmm`): their means come from posterior
-  draws; use emmeans.
+- Bayesian fits of classes other than `brmsfit`, `stanreg` and
+  `MCMCglmm` (which have their own code: the [Bayesian
+  article](https://dongwenluo.github.io/predictmeans/articles/bayesian.md)):
+  their means come from posterior draws; write a
+  [`pm_draws()`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md)
+  method
+  ([`?pm_draws`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md))
+  or use emmeans.
 - `bias_adjust = TRUE` without `sigma` for a class without an adapter:
   predictmeans cannot know whether the model is normal on its scale.
 - marginaleffects’ link predictions that are not exactly linear, or hold

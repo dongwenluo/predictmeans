@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul>
 </li>
@@ -106,13 +106,15 @@ Luo</h4>
 <code>glm</code> (with <code><a href="https://rdrr.io/pkg/MASS/man/glm.nb.html" class="external-link">MASS::glm.nb</a></code>), <code>gls</code>,
 <code>lme</code>, <code>lmer</code>, <code>glmer</code>,
 <code>glmmTMB</code>, <code>gam</code>, <code><a href="../reference/semireg.html">semireg()</a></code> fits, the
-ordinal and categorical models, <code>mmrm</code>, <code>betareg</code>
-and the survival models <code>coxph</code>, <code>coxme</code> and
-<code>survreg</code>. For any other class, the means functions
-(<code><a href="../reference/predictmeans.html">predictmeans()</a></code>, <code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>,
-<code><a href="../reference/covariatemeans.html">covariatemeans()</a></code>, <code><a href="../reference/pm_slopes.html">pm_slopes()</a></code>,
-<code><a href="../reference/pm_joint.html">pm_joint()</a></code>, <code><a href="../reference/Kmatrix.html">Kmatrix()</a></code>) take the linear basis
-from another package, chosen once in this order:</p>
+ordinal and categorical models, <code>mmrm</code>, <code>betareg</code>,
+the survival models <code>coxph</code>, <code>coxme</code> and
+<code>survreg</code>, and Bayesian <code>brms</code>,
+<code>rstanarm</code> and <code>MCMCglmm</code> fits. For any other
+class, the means functions (<code><a href="../reference/predictmeans.html">predictmeans()</a></code>,
+<code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>, <code><a href="../reference/covariatemeans.html">covariatemeans()</a></code>,
+<code><a href="../reference/pm_slopes.html">pm_slopes()</a></code>, <code><a href="../reference/pm_joint.html">pm_joint()</a></code>,
+<code><a href="../reference/Kmatrix.html">Kmatrix()</a></code>) take the linear basis from another package,
+chosen once in this order:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -179,11 +181,10 @@ mean and pair (<code><a href="https://openpharma.github.io/mmrm/latest-tag/refer
 <span><span class="fu"><a href="../reference/contrastmeans.html">contrastmeans</a></span><span class="op">(</span><span class="va">fit_mmrm</span>, <span class="st">"ARMCD:AVISIT"</span>, ctrmatrix <span class="op">=</span> <span class="va">L</span>, joint <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">joint</span></span></code></pre></div>
 <pre><code><span><span class="co">##   df1      df2  F.ratio     p.value</span></span>
 <span><span class="co">## 1   4 143.6541 28.23314 2.62429e-17</span></span></code></pre>
-<p>These numbers were checked against SAS PROC MIXED
-(<code>tests/testthat/test-mmrm-betareg.R</code>): an unstructured
-covariance and an AR(1) covariance with 5 of 48 values missing give the
-same means, SEs, df and F tests as <code>DDFM=SATTERTHWAITE</code>, all
-77 and 118 printed values.</p>
+<p>These numbers were checked against SAS PROC MIXED in the package
+tests: an unstructured covariance and an AR(1) covariance with 5 of 48
+values missing give the same means, SEs, df and F tests as
+<code>DDFM=SATTERTHWAITE</code>, all 77 and 118 printed values.</p>
 <p><strong>Kenward-Roger.</strong> Fit with
 <code>method = "Kenward-Roger", vcov = "Kenward-Roger-Linear"</code>:
 that equals SAS <code>DDFM=KR</code> (and <code>KR(FIRSTORDER)</code>
@@ -305,16 +306,16 @@ comparison with SAS.</p>
 <p>Each main function on each class (<code>yes</code>), or a stop with a
 message that names the classes it handles (<code>-</code>). The table is
 checked by the package’s tests on one data set with every kind of
-response (<code>tests/testthat/helper-conformance.R</code>; written by
-<code>dev/conformance-matrix.R</code>); <code><a href="../reference/covariatemeans.html">covariatemeans()</a></code>,
-<code><a href="../reference/pm_joint.html">pm_joint()</a></code> and <code><a href="../reference/Kmatrix.html">Kmatrix()</a></code> go with
-<code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>, <code><a href="../reference/pm_check.html">pm_check()</a></code> with
-<code><a href="../reference/residplot.html">residplot()</a></code>. For every class emmeans supports, the means
-and differences equal emmeans’ (to 1e-6, mixed models to 2%; Cox means
-differ from emmeans’ by a constant, since predictmeans centres them at
-the data’s average). <code><a href="../reference/permmodels.html">permmodels()</a></code> of a <code>clmm</code>
-needs a treatment applied to whole clusters, which these test data
-lack.</p>
+response (<a href="https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/helper-conformance.R" class="external-link">helper-conformance.R</a>,
+written by <a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/conformance-matrix.R" class="external-link">conformance-matrix.R</a>);
+<code><a href="../reference/covariatemeans.html">covariatemeans()</a></code>, <code><a href="../reference/pm_joint.html">pm_joint()</a></code> and
+<code><a href="../reference/Kmatrix.html">Kmatrix()</a></code> go with <code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>,
+<code><a href="../reference/pm_check.html">pm_check()</a></code> with <code><a href="../reference/residplot.html">residplot()</a></code>. For every class
+emmeans supports, the means and differences equal emmeans’ (to 1e-6,
+mixed models to 2%; Cox means differ from emmeans’ by a constant, since
+predictmeans centres them at the data’s average).
+<code><a href="../reference/permmodels.html">permmodels()</a></code> of a <code>clmm</code> needs a treatment
+applied to whole clusters, which these test data lack.</p>
 <table class="table">
 <colgroup>
 <col width="8%">
@@ -736,8 +737,11 @@ answer:</p>
 response-scale modes, e.g. for <code>zeroinfl</code>), or one with more
 rows than the grid (<code>rq</code> with several <code>tau</code>): fit
 one model per quantile.</li>
-<li>Bayesian fits (<code>brmsfit</code>, <code>MCMCglmm</code>): their
-means come from posterior draws; use emmeans.</li>
+<li>Bayesian fits of classes other than <code>brmsfit</code>,
+<code>stanreg</code> and <code>MCMCglmm</code> (which have their own
+code: the <a href="bayesian.html">Bayesian article</a>): their means
+come from posterior draws; write a <code><a href="../reference/pm_draws.html">pm_draws()</a></code> method
+(<code><a href="../reference/pm_draws.html">?pm_draws</a></code>) or use emmeans.</li>
 <li>
 <code>bias_adjust = TRUE</code> without <code>sigma</code> for a
 class without an adapter: predictmeans cannot know whether the model is

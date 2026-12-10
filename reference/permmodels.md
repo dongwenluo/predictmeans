@@ -39,8 +39,9 @@ permmodels(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   attainable p-value (6 clusters split 3/3: 20 allocations, p at least
   0.1); other terms get none. The result's attribute `"resampling"` is
   `"cluster randomisation"`. In a simulation with 6-12 clusters
-  (`dev/sim-clmm-few/`) it held the level but was weak (power 11% where
-  the inner-outer t test and
+  ([`dev/sim-clmm-few/`](https://github.com/dongwenluo/predictmeans/tree/main/dev/sim-clmm-few/))
+  it held the level but was weak (power 11% where the inner-outer t test
+  and
   [`bootmodels`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
   had 31-34%; z tests rejected 9-11% of true nulls).
   [`bootmodels`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
@@ -190,9 +191,9 @@ every refit fails (never p = 1 from failures alone).
 
 With `method = "auto"` (the default since predictmeans 2.0) the method
 is chosen by model class from a simulation study
-(`dev/permutation-plan.md` in the package sources): at present
-Freedman-Lane for every class. Use `method = "raw"` for the results of
-predictmeans 1.x.
+([`dev/permutation-plan.md`](https://github.com/dongwenluo/predictmeans/blob/main/dev/permutation-plan.md)):
+at present Freedman-Lane for every class. Use `method = "raw"` for the
+results of predictmeans 1.x.
 
 With `method = "raw"`, the response is permuted for `lm`, `aov` and
 `glm` models; for `gls`, `lme` and `lmer` models the fitted values and
@@ -293,7 +294,7 @@ Statistics*, 1, 292-298.
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

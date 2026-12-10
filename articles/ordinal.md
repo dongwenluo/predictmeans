@@ -57,9 +57,10 @@ summary(pm)
 
 The means are on the latent scale, x’b minus the mean cut point
 (emmeans’ `mode = "latent"`). A difference of 2.5 between warm and cold
-is a log odds ratio: at every cut point the odds of a higher rating are
-exp(2.5) = 12 times larger when warm. The same model by `polr()` or
-`vglm(propodds)` gives the same means.
+(here 0.41 - (-2.09) without contact) is a log odds ratio: at every cut
+point the odds of a higher rating are exp(2.5) = 12 times larger when
+warm. The same model by `polr()` or `vglm(propodds)` gives the same
+means.
 
 The class probabilities of each mean:
 
@@ -320,5 +321,8 @@ predictmeans(ch, "Infl")$means[, c("Infl", "Sat", "response", "response.conf.low
   fits equal `vglm(cumulative(parallel = FALSE ~ z))` (SEs within 2%:
   vglm uses the expected information).
 
-The tests are in `tests/testthat/test-ordinal.R`, `test-ordinal-sas.R`
-and `test-categorical.R`.
+The tests are in the package’s
+[tests](https://github.com/dongwenluo/predictmeans/tree/main/tests/testthat):
+`test-ordinal.R`, `test-ordinal-sas.R` and `test-categorical.R`. For
+tables of these results for a paper, `pm_publish(pp, table = "probs")`
+gives the class probabilities.

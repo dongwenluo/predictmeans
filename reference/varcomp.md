@@ -189,10 +189,11 @@ and Ruppert (2004) is used (simulated); with other random effects
 present that distribution is no longer exact (in simulations it was too
 liberal), and the mixture is used. The mixture p-values equal SAS PROC
 GLIMMIX `COVTEST`, the likelihood ratios SAS PROC MIXED and Genstat REML
-(`tests/testthat/test-vc-test.R`). Where a p-value may be inaccurate in
-either direction (a term with fewer than 6 levels; binary data with
-fewer than 5 observations per level, where the Laplace approximation is
-poor), a warning names the rows and suggests the bootstrap.
+([`tests/testthat/test-vc-test.R`](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-vc-test.R)).
+Where a p-value may be inaccurate in either direction (a term with fewer
+than 6 levels; binary data with fewer than 5 observations per level,
+where the Laplace approximation is poor), a warning names the rows and
+suggests the bootstrap.
 
 `test_method = "bootstrap"`: for each test, responses are simulated from
 the model without the component (new random effects and errors), both
@@ -207,14 +208,15 @@ and `glmer` models; `glmmTMB` fits are slower (each refit rebuilds the
 model). For `lme`, `gls`, `gam` and models without random effects
 `test = TRUE` is not available.
 
-Which method: in a simulation of seven designs (`dev/sim-vc-defaults.R`
-in the package sources) the default rejected at most 4.5% of the data
-sets without the component at the 5% level: it was never liberal. For
-GLMMs it was conservative (binary data in clusters of four 0.5%, Poisson
-4%, negative binomial 0%), and there the bootstrap rejected 1.5-6% and
-found 5-7% more of the real components. Use the default for gaussian
-models and as a quick first look; use the bootstrap for GLMMs, small
-data sets, the rows a warning names, and a p-value near the cut-off.
+Which method: in a simulation of seven designs
+([`dev/sim-vc-defaults.R`](https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-vc-defaults.R))
+the default rejected at most 4.5% of the data sets without the component
+at the 5% level: it was never liberal. For GLMMs it was conservative
+(binary data in clusters of four 0.5%, Poisson 4%, negative binomial
+0%), and there the bootstrap rejected 1.5-6% and found 5-7% more of the
+real components. Use the default for gaussian models and as a quick
+first look; use the bootstrap for GLMMs, small data sets, the rows a
+warning names, and a p-value near the cut-off.
 
 ## References
 
@@ -242,7 +244,7 @@ longitudinal mixed effects model. *Biometrics*, 50, 1171-1177.
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul>
 </li>
@@ -496,11 +496,11 @@ rest: convergence checks, R², joint regions and limits.</p>
 <div class="section level2">
 <h2 id="checked-against-sas">Checked against SAS<a class="anchor" aria-label="anchor" href="#checked-against-sas"></a>
 </h2>
-<p>The SAS program <code>dev/sas/survival.sas</code> fits the models of
-sections 1-5 to the same 226 patients with PROC PHREG and PROC LIFEREG
-(SAS OnDemand, 30 November 2026; output
-<code>dev/sas/survival-results-2026-11-30.pdf</code>). predictmeans
-gives the same log hazard ratios, log time ratios and SEs:</p>
+<p>The SAS program <a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/survival.sas" class="external-link">survival.sas</a>
+fits the models of sections 1-5 to the same 226 patients with PROC PHREG
+and PROC LIFEREG (<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/survival-results-2026-11-30.pdf" class="external-link">SAS
+output</a>). predictmeans gives the same log hazard ratios, log time
+ratios and SEs:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -562,15 +562,14 @@ differ by up to 3e-4. The frailty variances are estimated differently
 (SAS 0.0123 gamma, 0.0264 log-normal; coxph 0.0116 and 0.0243), so the
 frailty rows compare coxph fitted at SAS’s variances
 (<code>frailty(inst, theta = 0.01229)</code>); the log-normal SEs then
-agree within 0.1%, the rounding of the printed variance. The tests are
-in <code>tests/testthat/test-survival.R</code>.</p>
+agree within 0.1%, the rounding of the printed variance. The test is <a href="https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-survival.R" class="external-link">test-survival.R</a>.</p>
 <p>The survival curves and medians of <code><a href="../reference/survmeans.html">survmeans()</a></code> equal
 <code><a href="https://rdrr.io/pkg/survival/man/survfit.html" class="external-link">survfit()</a></code> (Cox) and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> /
 <code><a href="https://rdrr.io/pkg/survival/man/dsurvreg.html" class="external-link">psurvreg()</a></code> (AFT) to 1e-10. The brms results are summaries
-of the draws, checked in <code>tests/testthat/test-bayes.R</code>: the
-hazard ratio of each draw and the closed-form S(t) by hand, the marginal
-curves against <code><a href="https://rdrr.io/r/stats/integrate.html" class="external-link">integrate()</a></code>, and a flat-prior Weibull fit
-against <code><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg()</a></code>.</p>
+of the draws, checked in <a href="https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-bayes.R" class="external-link">test-bayes.R</a>:
+the hazard ratio of each draw and the closed-form S(t) by hand, the
+marginal curves against <code><a href="https://rdrr.io/r/stats/integrate.html" class="external-link">integrate()</a></code>, and a flat-prior
+Weibull fit against <code><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg()</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="what-is-not-supported">What is not supported<a class="anchor" aria-label="anchor" href="#what-is-not-supported"></a>
@@ -606,12 +605,11 @@ gives no curves. The proportional-hazards checks are for
 <li>The SAS comparison covers the frequentist models. The brms results
 are checked against their closed forms per draw,
 <code><a href="https://rdrr.io/r/stats/integrate.html" class="external-link">integrate()</a></code>, and <code><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg()</a></code> within 5% with flat
-priors, and against SAS’s own Bayesian fits
-(<code>dev/sas/survival-bayes.sas</code>: LIFEREG and PHREG with a
-<code>BAYES</code> statement, and a PROC MCMC Weibull model with a
-random institution effect): time ratios within 0.5%, hazard ratios
-within 1.1%, survival probabilities and medians of the frailty model
-within 4.5%.</li>
+priors, and against SAS’s own Bayesian fits (<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/survival-bayes.sas" class="external-link">survival-bayes.sas</a>:
+LIFEREG and PHREG with a <code>BAYES</code> statement, and a PROC MCMC
+Weibull model with a random institution effect): time ratios within
+0.5%, hazard ratios within 1.1%, survival probabilities and medians of
+the frailty model within 4.5%.</li>
 </ul>
 </div>
 <div class="section level2">

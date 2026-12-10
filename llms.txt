@@ -2,12 +2,13 @@
 
 Predicted (least-squares) means, standard errors, LSDs, pairwise
 comparisons and contrasts for linear, generalized linear and mixed
-models — `aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB`,
-`gam`, semiparametric `semireg`, ordinal and categorical models, `mmrm`
-and `betareg`, and other classes through emmeans — with Kenward–Roger,
-Satterthwaite or containment degrees of freedom, permutation and
-bootstrap tests, R² for mixed models and diagnostics. On CRAN since
-2014.
+models: `aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB`,
+`gam`, semiparametric `semireg`, ordinal, categorical and survival
+models, `mmrm`, `betareg`, Bayesian `brms`, `rstanarm` and `MCMCglmm`
+fits, and other classes through emmeans. Kenward–Roger, Satterthwaite or
+containment degrees of freedom; permutation and bootstrap tests; R² and
+variance components for mixed models; model checks; tables and figures
+for a paper. On CRAN since 2014.
 
 ## Why predictmeans
 
@@ -19,18 +20,20 @@ bootstrap tests, R² for mixed models and diagnostics. On CRAN since
 - **Checked against outside references** in the tests: real SAS PROC
   MIXED and Genstat runs, pbkrtest,
   [`nlme::lme`](https://rdrr.io/pkg/nlme/man/lme.html) and emmeans.
-- **Robust**: works across model classes; stops with a clear message
-  rather than return a silently wrong answer.
+- **Robust**: stops with a clear message rather than return a silently
+  wrong answer.
 - **Advice from the data**: one line on what to do when this fit needs
-  it (empty cells, singular fit, small df, …); `advice(x)` reads it,
-  `options(predictmeans.advice = FALSE)` turns it off.
+  it (empty cells, singular fit, small df, complete separation, …);
+  `advice(x)` returns it, `options(predictmeans.advice = FALSE)` turns
+  it off.
 - **Reproducible**: resampling results are identical for any `ncore`.
 - **Compared with emmeans and marginaleffects**: the same means and SEs
-  where they should agree; predictmeans adds checked mixed-model df,
-  LSDs and letters, rules for unbalanced data, permutation tests and
-  smooth curves in mixed models, for designed experiments. emmeans and
-  marginaleffects cover many more model classes, non-linear quantities
-  and Bayesian fits. See “predictmeans, emmeans and marginaleffects” in
+  where they should agree. predictmeans adds checked mixed-model df,
+  LSDs and letters, rules for unbalanced data, permutation tests, smooth
+  curves in mixed models and report tables, for designed experiments.
+  emmeans and marginaleffects cover many more model classes and
+  non-linear quantities. See “predictmeans, emmeans and marginaleffects”
+  in
   [`vignette("predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/predictmeans.md).
 
 ## Workflow
@@ -63,13 +66,15 @@ fm <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Oats)
 pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
 pm$means     # one row per mean: estimate, std.error, df, conf.low, conf.high, group, n, ...
 pm$pairs     # one row per comparison: estimate, std.error, df, statistic, p.value, p.adj, ...
+advice(pm)   # cautions for this fit and these data, if any
 ggplot2::autoplot(pm)
+pm_publish(pm)   # a table for a paper: letters, SE, notes; also LaTeX, Markdown, Word
 ```
 
 Every
 [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
-result has two stable data frames, `means` and `pairs`, with fixed
-column names, and a list `settings` (how they were computed);
+result has two data frames with fixed column names, `means` and `pairs`,
+and a list `settings` (how they were computed);
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html),
 `tidy()`, [`coef()`](https://rdrr.io/r/stats/coef.html) and
 [`vcov()`](https://rdrr.io/r/stats/vcov.html) work on it.
@@ -78,30 +83,35 @@ column names, and a list `settings` (how they were computed);
 
 | Task | Function |
 |----|----|
-| Means and pairwise comparisons | [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md), [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md) |
+| Means and pairwise comparisons | [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md), [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md), [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md) |
 | Contrasts | [`specify_contrast()`](https://dongwenluo.github.io/predictmeans/reference/specify_contrast.md), [`contrast_family()`](https://dongwenluo.github.io/predictmeans/reference/contrast_family.md), [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md) |
 | Joint tests (slices) and slopes | [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md), [`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md) |
 | Resampling tests | [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md), [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md), [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md) |
 | Semiparametric models | [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md), [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md), [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md) |
-| R², variance components, diagnostics | [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md), [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md), [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md), [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md), [`CookD()`](https://dongwenluo.github.io/predictmeans/reference/CookD.md) |
+| Variance components, R², heritability | [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md), [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md), [`heritability()`](https://dongwenluo.github.io/predictmeans/reference/heritability.md) |
+| Model checks and advice | [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md), [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md), [`residvariogram()`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md), [`CookD()`](https://dongwenluo.github.io/predictmeans/reference/CookD.md), [`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md) |
+| Tables and figures for a paper | [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md), [`pm_inline()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md), [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md), [`pm_save()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md) |
 | Reference grid / K matrix | [`Kmatrix()`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md) |
 
 ## Documentation
 
 The [package website](https://dongwenluo.github.io/predictmeans/) has
-the help pages and vignettes: getting started; contrasts, joint tests
-and slopes; link and response scale; permutation and bootstrap tests;
-smooth curves in mixed models; missing cells and non-estimable means; R²
-for mixed models; and migrating from version 1.x.
-
-For AI assistants and scripted use, a compact description of the result
-tables, the defaults and common recipes is installed with the package:
-`system.file("llms-context.md", package = "predictmeans")` ([on
-GitHub](https://github.com/dongwenluo/predictmeans/blob/main/inst/llms-context.md)).
+the help pages, the vignettes (getting started; checking the model;
+contrasts, joint tests and slopes; link and response scale; permutation
+and bootstrap tests; smooth curves in mixed models; missing cells and
+non-estimable means; R² for mixed models; matching SAS PROC MIXED;
+migrating from version 1.x) and articles with worked examples (ordinal
+and categorical responses, survival, spatial field trials, tree
+improvement, Bayesian fits, other model classes).
 
 An agent skill (the open Agent Skills format: Claude Code, Claude apps
-and other agents) is installed with the package too. Copy its folder
-into the agent’s skills folder, for example for Claude Code:
+and other agents) is installed with the package. It tells the agent how
+to use predictmeans, which reference file to read for the task (result
+tables, scales, contrasts, curves, resampling, tables for a paper,
+Bayesian fits) and to pass on every caution of
+[`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md).
+Copy its folder into the agent’s skills folder, for example for Claude
+Code:
 
 ``` r
 
@@ -109,9 +119,8 @@ dir.create("~/.claude/skills", recursive = TRUE, showWarnings = FALSE)
 file.copy(system.file("skills", "predictmeans", package = "predictmeans"), "~/.claude/skills", recursive = TRUE)
 ```
 
-It tells the agent how to use predictmeans, to read `llms-context.md`
-first and to pass on every caution of
-[`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md).
+Other assistants can read the same files directly;
+`system.file("llms-context.md", package = "predictmeans")` lists them.
 
 # Package index
 
@@ -121,15 +130,15 @@ Means of factor terms with their standard errors, intervals and pairwise
 comparisons; contrasts, joint tests and slopes.
 
 - [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
-  : Predicted Means of a Linear Model
+  : Predicted Means, Pairwise Comparisons and LSDs
 - [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
-  : Predicted Means of a Linear Model with Covariate Variable(s)
+  : Predicted Means along a Covariate (Curves)
 - [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
   [`autoplot(`*`<pm_survmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
   [`plot(`*`<pm_survmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
   : Survival Curves and Median Survival Times for the Levels of a Term
 - [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
-  : Linear Contrast Tests for a Linear Model
+  : Tests of Contrasts among Predicted Means
 - [`specify_contrast()`](https://dongwenluo.github.io/predictmeans/reference/specify_contrast.md)
   : Contrasts Written with Level Names
 - [`contrast_family()`](https://dongwenluo.github.io/predictmeans/reference/contrast_family.md)
@@ -366,8 +375,8 @@ differences and derivatives.
 
 ### Checks against SAS and Genstat
 
-- [Matching SAS PROC
-  MIXED](https://dongwenluo.github.io/predictmeans/articles/sas.md):
+- [UNKNOWN
+  TITLE](https://dongwenluo.github.io/predictmeans/articles/sas.md):
 
 ### Upgrading
 
@@ -390,7 +399,7 @@ differences and derivatives.
   trial](https://dongwenluo.github.io/predictmeans/articles/spatial.md):
 - [Other model classes: mmrm, betareg, and the emmeans / marginaleffects
   fallback](https://dongwenluo.github.io/predictmeans/articles/other-classes.md):
-- [Bayesian fits: brms and
-  rstanarm](https://dongwenluo.github.io/predictmeans/articles/bayesian.md):
+- [Bayesian fits: brms, rstanarm and
+  MCMCglmm](https://dongwenluo.github.io/predictmeans/articles/bayesian.md):
 - [Survival analysis of a clinical
   study](https://dongwenluo.github.io/predictmeans/articles/survival.md):

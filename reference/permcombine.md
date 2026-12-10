@@ -83,7 +83,7 @@ permutation tests for neuroimaging. *Human Brain Mapping*, 37,
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

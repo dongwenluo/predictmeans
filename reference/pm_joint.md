@@ -154,7 +154,7 @@ own df).
 
 ## Bayesian fits
 
-For `brmsfit` and `stanreg` fits (see
+For `brmsfit`, `stanreg` and `MCMCglmm` fits (see
 [`pm_draws`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md))
 there is no F test: each set of contrasts gets the posterior region
 through 0. `d2` is the Mahalanobis distance of 0 from the posterior mean
@@ -180,7 +180,7 @@ effects from restricted maximum likelihood, *Biometrics*, 53, 983-997.
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

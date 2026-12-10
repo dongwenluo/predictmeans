@@ -519,9 +519,11 @@ covers the rest: convergence checks, R², joint regions and limits.
 
 ## Checked against SAS
 
-The SAS program `dev/sas/survival.sas` fits the models of sections 1-5
-to the same 226 patients with PROC PHREG and PROC LIFEREG (SAS OnDemand,
-30 November 2026; output `dev/sas/survival-results-2026-11-30.pdf`).
+The SAS program
+[survival.sas](https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/survival.sas)
+fits the models of sections 1-5 to the same 226 patients with PROC PHREG
+and PROC LIFEREG ([SAS
+output](https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/survival-results-2026-11-30.pdf)).
 predictmeans gives the same log hazard ratios, log time ratios and SEs:
 
 | SAS run | hazard ratio 1 vs 0 (SE of log) | largest difference over the six pairs: estimate, SE |
@@ -542,8 +544,8 @@ differ by up to 3e-4. The frailty variances are estimated differently
 (SAS 0.0123 gamma, 0.0264 log-normal; coxph 0.0116 and 0.0243), so the
 frailty rows compare coxph fitted at SAS’s variances
 (`frailty(inst, theta = 0.01229)`); the log-normal SEs then agree within
-0.1%, the rounding of the printed variance. The tests are in
-`tests/testthat/test-survival.R`.
+0.1%, the rounding of the printed variance. The test is
+[test-survival.R](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-survival.R).
 
 The survival curves and medians of
 [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
@@ -551,8 +553,9 @@ equal [`survfit()`](https://rdrr.io/pkg/survival/man/survfit.html) (Cox)
 and [`predict()`](https://rdrr.io/r/stats/predict.html) /
 [`psurvreg()`](https://rdrr.io/pkg/survival/man/dsurvreg.html) (AFT) to
 1e-10. The brms results are summaries of the draws, checked in
-`tests/testthat/test-bayes.R`: the hazard ratio of each draw and the
-closed-form S(t) by hand, the marginal curves against
+[test-bayes.R](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-bayes.R):
+the hazard ratio of each draw and the closed-form S(t) by hand, the
+marginal curves against
 [`integrate()`](https://rdrr.io/r/stats/integrate.html), and a
 flat-prior Weibull fit against
 [`survreg()`](https://rdrr.io/pkg/survival/man/survreg.html).
@@ -595,10 +598,11 @@ flat-prior Weibull fit against
   [`integrate()`](https://rdrr.io/r/stats/integrate.html), and
   [`survreg()`](https://rdrr.io/pkg/survival/man/survreg.html) within 5%
   with flat priors, and against SAS’s own Bayesian fits
-  (`dev/sas/survival-bayes.sas`: LIFEREG and PHREG with a `BAYES`
-  statement, and a PROC MCMC Weibull model with a random institution
-  effect): time ratios within 0.5%, hazard ratios within 1.1%, survival
-  probabilities and medians of the frailty model within 4.5%.
+  ([survival-bayes.sas](https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/survival-bayes.sas):
+  LIFEREG and PHREG with a `BAYES` statement, and a PROC MCMC Weibull
+  model with a random institution effect): time ratios within 0.5%,
+  hazard ratios within 1.1%, survival probabilities and medians of the
+  frailty model within 4.5%.
 
 ## References
 

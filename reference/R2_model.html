@@ -17,7 +17,7 @@ mean of \(z_i' \Sigma z_i\) over the observations."><meta property="og:image" co
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,7 +53,7 @@ mean of \(z_i' \Sigma z_i\) over the observations."><meta property="og:image" co
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
@@ -113,7 +113,7 @@ random share; the model must have one. Default <code>FALSE</code>.</p></dd>
     <p>A named numeric vector of proportions (class <code>"pm_r2"</code>, printed as percentages). For <code>"nakagawa"</code>,
 <code>Marginal</code> and <code>Conditional</code>, with attribute <code>"variances"</code>: the fixed-effect, random-effect and
 observation-level variances. The Nakagawa values agree with <code><a href="https://easystats.github.io/performance/reference/r2_nakagawa.html" class="external-link">performance::r2_nakagawa()</a></code>
-(<code class="file">tests/testthat/test-r2-model.R</code>). Notes on the choice of method are kept in <code>attr(, "advice")</code>
+(<a href="https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-r2-model.R" class="external-link"><code>tests/testthat/test-r2-model.R</code></a>). Notes on the choice of method are kept in <code>attr(, "advice")</code>
 (<code><a href="advice.html">advice</a></code>).</p>
     </div>
     <div class="section level2">
@@ -152,7 +152,7 @@ Ecology and Evolution</em>, 5, 944-946.</p>
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>
-    <p>Dongwen Luo, Siva Ganesh and John Koolaard</p>
+    <p>Dongwen Luo, Siva Ganesh, John Koolaard and James Curran</p>
     </div>
 
     <div class="section level2">

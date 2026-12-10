@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul>
 </li>
@@ -98,10 +98,12 @@
     
     
 <p><code><a href="../reference/predictmeans.html">predictmeans()</a></code> gives the means of a model term and all
-their pairwise comparisons. This vignette shows what to use when the
-questions are different: comparisons with a control, trends, tests of
-several contrasts at once, slopes of a covariate, and other adjustments
-for multiple testing. The results match emmeans, pbkrtest and lmerTest
+their pairwise comparisons. This vignette covers the other questions, in
+this order: other adjustments for multiple testing, standard families of
+contrasts (comparisons with a control, trends) and contrasts written by
+name, joint tests (slices), slopes of a covariate, contrasts from
+<code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, equivalence tests, and
+robust standard errors. The results match emmeans, pbkrtest and lmerTest
 (Kenward–Roger and Satterthwaite) and SAS <code>LSMEANS</code>,
 <code>SLICE</code> and <code>ESTIMATE</code> statements.</p>
 <p>We use the oats split plot again: three varieties on whole plots
@@ -234,7 +236,10 @@ nitrogen levels are equally spaced):</p>
 <code>$contrasts</code>) returns it unrounded, with <code>p.value</code>
 unadjusted and <code>p.adj</code> adjusted. The 1.x table (rounded, with
 the adjusted p-value in <code>Pr(&gt;|t|)</code>) is still the first
-element, <code>[[1]]</code>.</p>
+element, <code>[[1]]</code>. The advice under the table notes that six
+contrasts were tested without adjustment: planned trend contrasts are
+often reported that way; if they are a family, give <code>adj</code>
+(e.g. <code>"holm"</code>).</p>
 <p>Any other contrast is written by the names of the means with
 <code><a href="../reference/specify_contrast.html">specify_contrast()</a></code>; it refuses names that are not means of
 the term. The nitrogen effect (0.6 against 0) in Victory, and how much
@@ -366,7 +371,8 @@ matters in practice, give the margin with <code>equivalence</code> (a
 number <code>d</code> for the region <code>-d</code> to <code>d</code>,
 or <code>c(lower, upper)</code>). The <code>pairs</code> table then has
 <code>p.equiv</code>, the p-value of two one-sided t tests (TOST): below
-<code>level</code>, the difference lies within the margin.</p>
+the significance level (0.05 by default), the difference lies within the
+margin.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pe</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"N"</span>, equivalence <span class="op">=</span> <span class="fl">15</span><span class="op">)</span></span>
 <span><span class="va">pe</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"p.equiv"</span><span class="op">)</span><span class="op">]</span></span>
@@ -377,7 +383,11 @@ or <code>c(lower, upper)</code>). The <code>pairs</code> table then has
 <span><span class="co">#&gt; 4      0    0.6 -44.000000  4.435752 0.99999998</span></span>
 <span><span class="co">#&gt; 5    0.2    0.6 -24.500000  4.435752 0.98116610</span></span>
 <span><span class="co">#&gt; 6    0.4    0.6  -9.166667  4.435752 0.09757394</span></span></code></pre></div>
-<p><code>contrastmeans(..., equivalence = )</code> does the same for
+<p>With a margin of 15, no pair is shown to be equivalent: the closest,
+0.4 against 0.6 (difference -9.2), has <code>p.equiv</code> = 0.098. A
+large <code>p.equiv</code> does not show a difference either; that is
+the job of <code>p.value</code>.
+<code>contrastmeans(..., equivalence = )</code> does the same for
 contrasts.</p>
 </div>
 <div class="section level2">
@@ -404,17 +414,20 @@ model’s:</p>
 <span><span class="co">#&gt; 6    0.4    0.6  -9.166667  6.151535 1.413395e-01</span></span>
 <span><span class="va">pmh</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">vcov</span></span>
 <span><span class="co">#&gt; [1] "HC3"</span></span>
-<span><span class="fu"><a href="../reference/contrastmeans.html">contrastmeans</a></span><span class="op">(</span><span class="va">fl</span>, <span class="st">"N"</span>, ctrmatrix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span>, vcov <span class="op">=</span> <span class="op">~</span> <span class="va">Block</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/contrastmeans.html">contrastmeans</a></span><span class="op">(</span><span class="va">fl</span>, <span class="st">"N"</span>, vcov <span class="op">=</span> <span class="op">~</span> <span class="va">Block</span>,</span>
+<span>              ctrmatrix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>`0.2 - 0` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span>, `0.4 - 0.2` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Contrasts of 'N' (95% limits; p.adj: none; residual df)</span></span>
-<span><span class="co">#&gt;    contrast estimate std.error df statistic   p.value     p.adj conf.low</span></span>
-<span><span class="co">#&gt;  contrast 1    19.50     4.316 61     4.518 2.924e-05 2.924e-05    10.87</span></span>
-<span><span class="co">#&gt;  contrast 2    15.33     2.572 61     5.963 1.350e-07 1.350e-07    10.19</span></span>
+<span><span class="co">#&gt;   contrast estimate std.error df statistic   p.value     p.adj conf.low</span></span>
+<span><span class="co">#&gt;    0.2 - 0    19.50     4.316 61     4.518 2.924e-05 2.924e-05    10.87</span></span>
+<span><span class="co">#&gt;  0.4 - 0.2    15.33     2.572 61     5.963 1.350e-07 1.350e-07    10.19</span></span>
 <span><span class="co">#&gt;  conf.high</span></span>
 <span><span class="co">#&gt;      28.13</span></span>
 <span><span class="co">#&gt;      20.48</span></span>
 <span><span class="co">#&gt; Standard errors from the covariance given by 'vcov' (CR1, clusters: Block).</span></span></code></pre></div>
-<p>For any model, including mixed models, <code>vcov</code> also takes a
-covariance matrix of the coefficients or a function that returns one
+<p>The rows of a contrast matrix name the contrasts in the output
+(unnamed rows print as <code>contrast 1</code>, <code>contrast 2</code>,
+…). For any model, including mixed models, <code>vcov</code> also takes
+a covariance matrix of the coefficients or a function that returns one
 (e.g. from the clubSandwich package).</p>
 </div>
 <div class="section level2">
@@ -424,6 +437,13 @@ covariance matrix of the coefficients or a function that returns one
 <li>
 <code><a href="../articles/predictmeans.html">vignette("predictmeans", package = "predictmeans")</a></code>:
 getting started.</li>
+<li>
+<code><a href="../articles/response-scale.html">vignette("response-scale", package = "predictmeans")</a></code>:
+contrasts of GLMs and GLMMs as ratios and odds ratios.</li>
+<li>
+<code><a href="../articles/resampling.html">vignette("resampling", package = "predictmeans")</a></code>:
+permutation p-values for pairs and contrasts
+(<code>permlist</code>).</li>
 <li>
 <code><a href="../reference/contrastmeans.html">?contrastmeans</a></code>, <code><a href="../reference/specify_contrast.html">?specify_contrast</a></code>,
 <code><a href="../reference/contrast_family.html">?contrast_family</a></code>, <code><a href="../reference/pm_joint.html">?pm_joint</a></code>,

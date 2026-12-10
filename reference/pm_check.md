@@ -184,7 +184,7 @@ Fox, J. and Monette, G. (1992). Generalized collinearity diagnostics.
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

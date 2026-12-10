@@ -69,7 +69,7 @@ nothing was returned: inside a function or a loop, wrap the call in
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

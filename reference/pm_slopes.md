@@ -70,7 +70,7 @@ pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none
 - ...:
 
   Not used: `level` (before 2.0) stops with its 2.0 spelling. Bayesian
-  fits (`brmsfit`, `stanreg`; see
+  fits (`brmsfit`, `stanreg`, `MCMCglmm`; see
   [`pm_draws`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md)):
   the slopes and their differences are summarised from the posterior
   draws (posterior median, posterior SD, equal-tailed interval,
@@ -131,7 +131,7 @@ with the covariate; otherwise the residual df.
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

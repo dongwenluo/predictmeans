@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul>
 </li>
@@ -185,10 +185,10 @@ judges, at two temperatures and with or without contact.</p>
 <span><span class="co">##   pairs).</span></span></code></pre>
 <p>The means are on the latent scale, x’b minus the mean cut point
 (emmeans’ <code>mode = "latent"</code>). A difference of 2.5 between
-warm and cold is a log odds ratio: at every cut point the odds of a
-higher rating are exp(2.5) = 12 times larger when warm. The same model
-by <code>polr()</code> or <code>vglm(propodds)</code> gives the same
-means.</p>
+warm and cold (here 0.41 - (-2.09) without contact) is a log odds ratio:
+at every cut point the odds of a higher rating are exp(2.5) = 12 times
+larger when warm. The same model by <code>polr()</code> or
+<code>vglm(propodds)</code> gives the same means.</p>
 <p>The class probabilities of each mean:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">m</span>, <span class="st">"temp:contact"</span>, mean_type <span class="op">=</span> <span class="st">"prob"</span><span class="op">)</span></span>
@@ -415,8 +415,11 @@ scale effects (logit, probit; flexible or equidistant cut points) equals
 nominal fits equal <code>vglm(cumulative(parallel = FALSE ~ z))</code>
 (SEs within 2%: vglm uses the expected information).</li>
 </ul>
-<p>The tests are in <code>tests/testthat/test-ordinal.R</code>,
-<code>test-ordinal-sas.R</code> and <code>test-categorical.R</code>.</p>
+<p>The tests are in the package’s <a href="https://github.com/dongwenluo/predictmeans/tree/main/tests/testthat" class="external-link">tests</a>:
+<code>test-ordinal.R</code>, <code>test-ordinal-sas.R</code> and
+<code>test-categorical.R</code>. For tables of these results for a
+paper, <code>pm_publish(pp, table = "probs")</code> gives the class
+probabilities.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

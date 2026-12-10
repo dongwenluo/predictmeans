@@ -1,20 +1,23 @@
 # Checking the model
 
 Predicted means, their standard errors and the tests are only as good as
-the model behind them. Before reading them, two functions help check the
-model:
+the model behind them. Check the model before reading them, with two
+functions:
 
 - [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md):
   a table of checks (outliers, influence, normality, equal variances,
-  overdispersion, interactions, straight lines, estimability) with a
-  plain note on each;
+  overdispersion, interactions, straight lines, estimability), each with
+  a plain note;
 - [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md):
   four diagnostic plots, drawn with ggplot2.
 
-Both work for every model class that
-[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
-handles: `lm`, `aov` (also with `Error()`), `glm`, `gls`, `lme`, `lmer`,
-`glmer`, `glmmTMB` and `gam`.
+Both work for `lm`, `aov` (also with `Error()`), `glm`, `gls`, `lme`,
+`lmer`, `glmer`, `glmmTMB` and `gam` fits. For Bayesian fits
+[`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+checks the sampler (Rhat, effective sample sizes, divergent transitions)
+and
+[`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
+draws trace plots.
 
 ## A split plot: the basic checks
 
@@ -66,7 +69,7 @@ pm_check(fm)
 #> (! worth a look, i information, OK no concern.) Checks inform, they do not decide; see residplot().
 ```
 
-Rows marked `!` are worth a look. Here none are. The notes say what each
+Rows marked `!` are worth a look; here none are. The notes say what each
 row means for the analysis:
 
 - the normality test of the block effects gives p = 0.03, but six values
@@ -170,9 +173,10 @@ residplot(fa)
 model](checking_files/figure-html/unnamed-chunk-5-1.png)
 
 Block R2:B1 has the lowest predicted block effect, labelled in panel 3.
-Since the genotypes are compared within blocks, the standard errors of
-differences depend on whether two genotypes met in a block; they range
-from 0.262 to 0.277 (mean 0.271, as SAS PROC MIXED with `DDFM=KR`):
+Because genotypes are compared within blocks, the standard error of a
+difference depends on whether the two genotypes met in a block: it
+ranges from 0.262 to 0.277 (mean 0.271, as SAS PROC MIXED with
+`DDFM=KR`):
 
 ``` r
 
@@ -281,8 +285,8 @@ pm_check(nb)
 #> (! worth a look, i information, OK no concern.) Checks inform, they do not decide; see residplot().
 ```
 
-No outliers remain. The interaction is still there, so compare the wools
-within each tension:
+No outliers remain and the dispersion is 1.08. The interaction is still
+there (p = 0.017), so compare the wools within each tension:
 
 ``` r
 
@@ -297,7 +301,9 @@ pm_nb$pairs[!is.na(pm_nb$pairs$by), c("level1", "level2", "ratio", "ratio.conf.l
 
 For a Poisson, binomial or negative binomial model, the tests are z
 tests: the dispersion is known, so the residual df do not apply
-(`settings$df_method` is `"asymptotic (z)"`).
+(`settings$df_method` is `"asymptotic (z)"`). Wool A had 1.58 times as
+many breaks as wool B at low tension (95% limits 1.16 to 2.15); at
+medium and high tension the data do not show a difference.
 
 ## Interactive plots
 
@@ -332,10 +338,22 @@ The checks inform; they do not decide.
   For mixed models,
   [`CookD()`](https://dongwenluo.github.io/predictmeans/reference/CookD.md)
   finds the observations or groups that change the estimates most.
+- **Spatial trends.** In field trials, neighbouring plots can be more
+  alike than the model allows;
+  [`residvariogram()`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md)
+  checks this (article [Spatial analysis of a field
+  trial](https://dongwenluo.github.io/predictmeans/articles/spatial.html)).
 
 When a check fails, the usual remedies are a transformation (`trans` in
 [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
-then back-transforms the means), a variance structure (`gls` or `lme`
-with `weights`), a different distribution (negative binomial,
-`glmmTMB`), or a robust or permutation analysis
-([`vignette("resampling", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/resampling.md)).
+then back-transforms the means;
+[`vignette("response-scale", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/response-scale.md)),
+a variance structure (`gls` or `lme` with `weights`), a different
+distribution (negative binomial, `glmmTMB`), or a robust or permutation
+analysis (`vcov = "HC3"` in
+[`vignette("contrasts", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/contrasts.md);
+[`vignette("resampling", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/resampling.md)).
+The results of
+[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+also carry advice from the fit and the data: read it with
+[`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md).

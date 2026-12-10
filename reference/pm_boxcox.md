@@ -64,7 +64,7 @@ transformations to improve normality or symmetry*, Biometrika, 87(4),
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

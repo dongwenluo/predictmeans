@@ -9,7 +9,7 @@ with the package's own code (no lmerTest needed)."><meta property="og:image" con
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,7 +45,7 @@ with the package's own code (no lmerTest needed)."><meta property="og:image" con
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
@@ -116,7 +116,7 @@ tests those sets.</p></dd>
 \(\chi^2_0, \ldots, \chi^2_k\), exact for orthogonal blocks) or <code>"bootstrap"</code> (the parametric
 bootstrap of <code>varcomp(test = TRUE)</code>, <code>nboot</code> draws on <code>ncore</code> cores). In a simulation
 (<code>t2()</code>, <code>s(x, by = f)</code> and <code>pspline2d</code>, gaussian and Poisson, 500 data sets each; script
-<code>dev/sim-semireg-joint.R</code> in the package sources) the mixture never rejected above the level (0.4-2.6% at
+<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semireg-joint.R" class="external-link"><code>dev/sim-semireg-joint.R</code></a>) the mixture never rejected above the level (0.4-2.6% at
 5%): it is conservative, most for Poisson fits, whose Laplace (ML) fits often put the curves at their straight
 lines. Its 5% point was a p of 0.1-0.2 for gaussian fits and 0.2-0.6 for Poisson fits. The bootstrap held its
 level (4-7% on 100 data sets) and had a little more power (0.92 against 0.87 for a difference between gaussian

@@ -7,9 +7,13 @@ those obtained from 'aov', 'lm', 'glm', 'gls', 'lme', 'lmer', 'glmer',
 standard errors, contrasts, multiple comparisons, permutation tests,
 adjusted R-square and graphs (`autoplot()`). Vignettes
 (`browseVignettes("predictmeans")`) show worked examples. For AI
-assistants and scripted use,
-`system.file("llms-context.md", package = "predictmeans")` gives a
-compact description of the result tables, defaults and common recipes.
+assistants, an agent skill is installed with the package:
+`system.file("skills/predictmeans", package = "predictmeans")` (a
+`SKILL.md` with the workflow and reporting rules, and one reference file
+per topic: result tables, scales, contrasts, curves, resampling, tables
+for a paper, Bayesian fits);
+`system.file("llms-context.md", package = "predictmeans")` lists those
+files.
 
 ## Details
 
@@ -33,8 +37,9 @@ plots](figures/workflow.png)
   `Error()` strata.
 
 - Checked against outside references: SAS PROC MIXED and Genstat runs
-  (`dev/sas`, `dev/genstat` in the package sources), pbkrtest, nlme and
-  emmeans, in tests with stated tolerances.
+  ([`dev/sas`](https://github.com/dongwenluo/predictmeans/tree/main/dev/sas),
+  [`dev/genstat`](https://github.com/dongwenluo/predictmeans/tree/main/dev/genstat)),
+  pbkrtest, nlme and emmeans, in tests with stated tolerances.
 
 - Works across `lm`, `glm`, `aov`, `lmer`, `glmer`, `lme`, `gls`,
   `glmmTMB`, `gam` and `semireg` fits; when a result cannot be computed

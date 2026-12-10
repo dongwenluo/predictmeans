@@ -98,7 +98,7 @@ meta-analysis of J. M. Diamond's assembly rules model. *Ecology*, 83,
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

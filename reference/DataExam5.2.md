@@ -50,7 +50,7 @@ On the four sites and 27 seedlots with complete data (and `sitemean`
 recomputed for them)
 [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
 reproduces the means and slopes of the book's Table 5.7
-(`tests/testthat/test-level-covariate.R`).
+([`tests/testthat/test-level-covariate.R`](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-level-covariate.R)).
 
 ## Examples
 

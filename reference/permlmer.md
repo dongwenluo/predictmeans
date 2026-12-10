@@ -90,7 +90,7 @@ effects are first refitted by ML, so the permuted statistic is the ML
 likelihood ratio that [`anova()`](https://rdrr.io/r/stats/anova.html)
 prints in column `Chisq` (before 2.0 it was the ML likelihood at the
 REML estimates). Check: the identity permutation gives `Perm-p` = 1
-(`tests/testthat/test-permlmer.R`).
+([`tests/testthat/test-permlmer.R`](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-permlmer.R)).
 
 For GLMMs (`glmer` or `glmmTMB`; since predictmeans 2.0),
 `method = "working"` does the same on the working (link) scale: `model0`
@@ -136,7 +136,7 @@ Residuals*. Journal of Computational and Graphical Statistics, 5(3),
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

@@ -1,4 +1,4 @@
-# Predicted Means of a Linear Model with Covariate Variable(s)
+# Predicted Means along a Covariate (Curves)
 
 Predicted means along a covariate for each level of a factor term
 (curves) with their confidence limits, or the difference between two of
@@ -25,8 +25,7 @@ covariatemeans(model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL
 - model:
 
   A fitted model, as for
-  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
-  (`aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB`, `gam`).
+  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
   A
   [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   fit is passed to
@@ -41,7 +40,8 @@ covariatemeans(model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL
 - modelterm:
 
   Name (in "quotes") of the factor term whose lines are predicted, e.g.
-  "A" or "A:B", given exactly as it appears in the printed model.
+  "A" or "A:B" (the order of the factors does not matter); `NULL` for
+  one line.
 
 - covariate:
 
@@ -367,7 +367,7 @@ gives the overall means and their ratios.
 
 ## Bayesian fits
 
-For `brmsfit` and `stanreg` fits (see
+For `brmsfit`, `stanreg` and `MCMCglmm` fits (see
 [`pm_draws`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md))
 each point of a curve, and with `contr` each difference, is summarised
 from the posterior draws: posterior median, posterior SD and
@@ -388,7 +388,7 @@ draw. There is no test of equal curves (no F test), and `df_method`,
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

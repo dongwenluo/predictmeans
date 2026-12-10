@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul>
 </li>
@@ -109,12 +109,11 @@ Code
 </h2>
 <p><code><a href="../reference/R2_model.html">R2_model()</a></code> gives an adjusted coefficient of
 determination (R²) for linear and generalized linear mixed models, by
-the method of Piepho (2023). In predictmeans 1.x this was
-<code><a href="../reference/predictmeans-defunct.html">R2_glmm()</a></code>; <code><a href="../reference/R2_model.html">R2_model()</a></code> gives the same values
-and also works for models without random effects (<code>lm</code>,
-<code>glm</code>, <code>gls</code>) and for <code>lme</code>,
-<code>glmmTMB</code>, <code>gam</code> and <code>semireg</code>
-fits.</p>
+the method of Piepho (2023). It replaces <code><a href="../reference/predictmeans-defunct.html">R2_glmm()</a></code> of
+predictmeans 1.x (removed in 2.0), with the same values, and also works
+for models without random effects (<code>lm</code>, <code>glm</code>,
+<code>gls</code>) and for <code>lme</code>, <code>glmmTMB</code>,
+<code>gam</code> and <code>semireg</code> fits.</p>
 <p>Piepho’s R² starts from the average variance of the data: the mean of
 half the expected squared difference over all pairs of observations,
 which equals the expected sample variance. This is split into the

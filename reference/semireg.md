@@ -346,7 +346,8 @@ The penalised-spline examples fitted by
 scripts and in HRW (additive models, additive mixed models, thin-plate
 surfaces with given knots, group-specific curves with a contrast curve)
 give the same REML log-likelihood and fitted values with `semireg()`
-(`tests/testthat/test-semireg-golden.R`); their data are in the package:
+([`tests/testthat/test-semireg-golden.R`](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-semireg-golden.R));
+their data are in the package:
 [`growthIndiana`](https://dongwenluo.github.io/predictmeans/reference/growthIndiana.md),
 [`SBMDfem`](https://dongwenluo.github.io/predictmeans/reference/SBMDfem.md),
 [`ozoneCalif`](https://dongwenluo.github.io/predictmeans/reference/ozoneCalif.md),
@@ -377,8 +378,9 @@ and `smoothZ` are superseded and were removed in 2.0 (they stop with a
 pointer to the formula syntax);
 [`vignette("migrating")`](https://dongwenluo.github.io/predictmeans/articles/migrating.md)
 shows each `smoothZ = list(sm = smZ(...))` form beside its formula form,
-which gives the same fit (checked in `dev/check-smz-migration.R`). The
-variables are no longer centred (1.x's `ncenter = TRUE`), which put
+which gives the same fit (checked in
+[`dev/check-smz-migration.R`](https://github.com/dongwenluo/predictmeans/blob/main/dev/check-smz-migration.R)).
+The variables are no longer centred (1.x's `ncenter = TRUE`), which put
 knots given in the data's units (`smZ(x, intKnots = )`) in the wrong
 place.
 
@@ -409,7 +411,7 @@ and Computing*, **23**, 341-360.
 
 ## Author
 
-Dongwen Luo, Siva Ganesh and John Koolaard
+Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
 ## Examples
 

@@ -25,16 +25,18 @@ try(predictmeans(fm, "nitro", level = 0.1, Df = 30))
 Nothing is silently ignored. A rewritten call gives the same numbers as
 1.1.1, apart from the changes listed under [Defaults that
 change](#defaults-that-change) and [Results that
-change](#results-that-change). The package sources check this for every
-rewrite (`dev/snapshot-*.R`, `dev/check-smz-migration.R`).
+change](#results-that-change). The package’s development scripts check
+this for every rewrite
+([dev/](https://github.com/dongwenluo/predictmeans/tree/main/dev) on
+GitHub: `snapshot-*.R`, `check-smz-migration.R`).
 
 ## Code side by side
 
 The models: `fm` above; `fm0`, the same model without the interaction;
 `fmc`, with `nitro` as a covariate; `fs`, a smooth model; `fit` stands
-for any model. Every 2.0 line below is run by `dev/check-migrating.R` in
-the package sources, and every 1.1.1 line checked to stop with the 2.0
-spelling.
+for any model. Every 2.0 line below is run by
+[check-migrating.R](https://github.com/dongwenluo/predictmeans/blob/main/dev/check-migrating.R),
+and every 1.1.1 line checked to stop with the 2.0 spelling.
 
 ``` r
 
@@ -292,9 +294,9 @@ and with `by = f` the factor and its slopes) are added automatically, so
 they need not be written, and cannot be forgotten. Each form below was
 fitted both ways on the last build that had
 [`smZ()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans-defunct.md)
-(`dev/check-smz-migration.R` in the package sources): the REML
-log-likelihoods are equal and the fitted values and curves agree to 1e-5
-or better, unless a note says otherwise.
+([check-smz-migration.R](https://github.com/dongwenluo/predictmeans/blob/main/dev/check-smz-migration.R)):
+the REML log-likelihoods are equal and the fitted values and curves
+agree to 1e-5 or better, unless a note says otherwise.
 
 1.1.1
 
@@ -732,6 +734,8 @@ itself, which is why the 2.0 fits are better.
 | [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) | `control` | `lmerControl(optimizer = "bobyqa")` | `lmerControl(optimizer = "nloptwrap")`: the same fit to the optimizer’s tolerance |
 | [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) | centring | `ncenter = TRUE` centred every covariate | variables used as they are |
 | [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md) | `id` | `FALSE` | 3: the three largest residuals are labelled |
+| [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md) and every table or plot with letters | letter groups | upper case (A, B, C) | lower case (a, b, c): `options(predictmeans.letters = "upper")` for 1.x |
+| package | R version | 3.6.0 or later | 4.4.0 or later |
 
 ## Results that change
 
@@ -874,6 +878,20 @@ pm$means
   [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
   with intervals and tests,
   [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md).
-- **Other model classes** with a few methods
+- **Advice**: every result carries cautions from this fit and these data
+  (empty cells, singular fit, small df, complete separation, …), read
+  with
+  [`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md).
+- **Tables and figures for a paper**:
+  [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
+  (text, LaTeX, Markdown, Word),
+  [`pm_inline()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md),
+  `autoplot(type = "bar", letters = TRUE)`,
+  [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md),
+  [`pm_save()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md).
+- **More model classes**: ordinal and categorical responses, survival
+  models, `mmrm`, `betareg`, Bayesian `brms`, `rstanarm` and `MCMCglmm`
+  fits (articles on the package website), and other classes through
+  emmeans’ basis
   ([`?pm_coef`](https://dongwenluo.github.io/predictmeans/reference/pm_coef.md));
   fewer dependencies; faster Kenward–Roger and Satterthwaite.

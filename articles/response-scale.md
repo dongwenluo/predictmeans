@@ -16,7 +16,13 @@ scale, where the model is linear, and reports both scales:
 The response-scale standard error comes from the delta method, as
 emmeans gives with `type = "response"`. The confidence limits are the
 back-transformed link-scale limits, so they are not symmetric around the
-mean.
+mean; they are clipped to the values the response can take (a square
+root’s lower limit is at least 0), and are `NA`, with a message, when
+the link-scale interval lies outside those values or, for `1/y`,
+contains 0. Report the link-scale limits in that case.
+`settings$back_transform` says what the back-transformed numbers are
+(the inverse link or `trans`, and whether a median, a typical unit’s
+mean or a bias-adjusted mean).
 
 ``` r
 
@@ -103,7 +109,8 @@ pm_egg$pairs[, c("level1", "level2", "p.value", "ratio", "ratio.conf.low", "rati
 ```
 
 The `ratio` is the expected count under `Exp` divided by that under
-`Cont`.
+`Cont`: females in the `Exp` treatment laid 1.66 times as many eggs (95%
+limits 1.51 to 1.84).
 
 For a GLMM the back-transformed mean is the response of a *typical*
 unit, one whose random effects are all zero. With a log link this is
@@ -114,9 +121,10 @@ report them.
 
 `bias_adjust = TRUE` gives that population mean instead (to second
 order, as emmeans’ `bias.adjust`), with the random-effect variance as
-default `sigma`; `average = "response"` averages the back-transformed
-cells over the other factors (here Habitat), rather than
-back-transforming the average on the link scale:
+default `sigma` (its SD is stored in `settings$bias_adjust`);
+`average = "response"` averages the back-transformed cells over the
+other factors (here Habitat), rather than back-transforming the average
+on the link scale:
 
 ``` r
 
@@ -135,10 +143,10 @@ pm_pop$settings[c("bias_adjust", "average")]
 
 ## A transformed response: `trans = exp`
 
-When the response is transformed before modelling, give the
-back-transformation with `trans` (and `transOff` for, e.g.,
-`log(y + 1)`). Differences of log means are logs of ratios of geometric
-means:
+When the response is transformed in the formula, give the
+back-transformation with `trans` (for an offset, put it in the function:
+`log(y + 1)` needs `trans = function(x) exp(x) - 1`). Differences of log
+means are logs of ratios of geometric means:
 
 ``` r
 
@@ -154,6 +162,10 @@ pm_len$pairs[, c("level1", "level2", "p.value", "ratio", "ratio.conf.low", "rati
 #>   level1 level2      p.value    ratio ratio.conf.low ratio.conf.high
 #> 1   Cont    Exp 9.949753e-06 0.977024      0.9670482       0.9871028
 ```
+
+The geometric mean body length under `Cont` is 0.977 times that under
+`Exp`: a small difference (about 2%) that the large data set measures
+precisely.
 
 ## Binomial GLMM: odds ratio and R²
 
@@ -202,13 +214,15 @@ R2_model(fm_clin, method = "nakagawa")
 #>   models of the same family.
 ```
 
-The two need not agree. For counts out of totals, as here, Piepho’s R²
-takes the residual variance from the model’s working weights: with up to
-37 patients per group a proportion is measured precisely, so the random
-clinic effects explain most of the rest. Nakagawa’s R² uses the variance
-of the latent scale of a single yes/no response, π²/3 for the logit
-link, whatever the group sizes. For binary (0/1) data both use the same
-latent variance.
+The two need not agree (here 76% against 39% conditional). For counts
+out of totals, as here, Piepho’s R² takes the residual variance from the
+model’s working weights: with up to 37 patients per group a proportion
+is measured precisely, so the random clinic effects explain most of the
+rest. Nakagawa’s R² uses the variance of the latent scale of a single
+yes/no response, π²/3 for the logit link, whatever the group sizes. For
+binary (0/1) data both use the same latent variance. Either way, as the
+advice says, an R² on the link scale compares models of the same family,
+not with an `lm` R².
 
 ## Comparing two lines along a covariate
 
@@ -319,8 +333,13 @@ before seeing the data.
   adjusted R² for mixed models.
 - [`vignette("contrasts", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/contrasts.md):
   contrasts, joint tests and slopes; they are on the link scale too.
+- [`vignette("smooth", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/smooth.md):
+  curves of GLMMs along a covariate.
+- Article [Ordinal and categorical
+  responses](https://dongwenluo.github.io/predictmeans/articles/ordinal.html):
+  class probabilities and mean classes.
 - [`?predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
-  (arguments `trans`, `transOff`, `count`),
+  (arguments `trans`, `bias_adjust`, `average`, `mean_type`),
   [`?R2_model`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md),
   [`?covariatemeans`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
   (section “Comparing two lines”).

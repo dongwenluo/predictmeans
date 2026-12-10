@@ -50,14 +50,16 @@ DT_df <- function(df){
 
 - **predictmeans** provides diagnostics and inference for models fitted
   by `aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB` and
-  `gam`, and its own semiparametric models
-  ([`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)):
-  predicted means with standard errors and confidence intervals,
-  contrasts, multiple comparisons, permutation tests, adjusted
-  R-squared, and plots. Its defaults are chosen on the statistical
-  evidence (e.g. Kenward-Roger degrees of freedom for REML fits), its
-  results are checked against SAS and Genstat in the package tests, and
-  it adds a one-line note when this fit and data call for care
+  `gam`, its own semiparametric models
+  ([`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)),
+  ordinal, survival and Bayesian models: predicted means with standard
+  errors and confidence intervals, contrasts, multiple comparisons,
+  permutation tests, variance components, adjusted R-squared, plots, and
+  tables and figures for a paper. Its defaults are chosen on the
+  statistical evidence (e.g. Kenward-Roger degrees of freedom for REML
+  fits), its results are checked against SAS and Genstat in the package
+  tests, and it adds a one-line note when this fit and data call for
+  care
   ([`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md)).
   <https://CRAN.R-project.org/package=predictmeans>
 
@@ -82,6 +84,14 @@ repeating it.
 | Empty cells and non-estimable means | [Missing cells](https://dongwenluo.github.io/predictmeans/articles/missing-cells.md) |
 | Smooth curves and surfaces with [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) | [Smooth curves](https://dongwenluo.github.io/predictmeans/articles/smooth.md) and [semiparametric worked examples](https://dongwenluo.github.io/predictmeans/articles/semireg-examples.md) |
 | Adjusted R² for mixed models | [Adjusted R² for GLMMs](https://dongwenluo.github.io/predictmeans/articles/R2-GLMM.md) |
+| Matching SAS PROC MIXED; changes from 1.x | [SAS](https://dongwenluo.github.io/predictmeans/articles/sas.md), [Migrating](https://dongwenluo.github.io/predictmeans/articles/migrating.md) |
+| Ordinal and categorical responses | [Ordinal and categorical responses](https://dongwenluo.github.io/predictmeans/articles/ordinal.md) |
+| Survival models (Cox, frailty, parametric, Bayesian) | [Survival analysis](https://dongwenluo.github.io/predictmeans/articles/survival.md) |
+| Field trials with spatial trends | [Spatial analysis](https://dongwenluo.github.io/predictmeans/articles/spatial.md) |
+| Breeding trials: heritability, genetic values | [Tree improvement](https://dongwenluo.github.io/predictmeans/articles/tree-improvement.md) |
+| Bayesian fits (brms, rstanarm, MCMCglmm) | [Bayesian fits](https://dongwenluo.github.io/predictmeans/articles/bayesian.md) |
+| mmrm, betareg and other classes | [Other model classes](https://dongwenluo.github.io/predictmeans/articles/other-classes.md) |
+| Tables and figures for a paper ([`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md), [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)) | [Getting started](https://dongwenluo.github.io/predictmeans/articles/predictmeans.md) |
 
 The two examples below are not covered elsewhere: repeated measurements
 over time, and a GLM with a covariate.
@@ -1376,9 +1386,9 @@ every row.
   fixed effects from restricted maximum likelihood. Biometrics, 53,
   983-997. <https://doi.org/10.2307/2533558>.
 
-- Luo, D., Ganesh, S., and Koolaard, J. predictmeans: predicted means
-  for linear and semiparametric models. R package.
-  <https://CRAN.R-project.org/package=predictmeans>.
+- Luo, D., Ganesh, S., Koolaard, J. and Curran, J. predictmeans:
+  predicted means for linear, mixed and semiparametric models. R
+  package. <https://CRAN.R-project.org/package=predictmeans>.
 
 - Piepho, H.-P. (2023). An adjusted coefficient of determination (R2)
   for generalized linear mixed models in one go. Biometrical Journal,

@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul>
 </li>
@@ -258,11 +258,11 @@ drawn unless asked (<code><a href="https://ggplot2.tidyverse.org/reference/autop
 <code>plot = TRUE</code>). The 1.x table is still in
 <code>cur$pred_df</code>.</p>
 <p>The band is pointwise: at each pressure it covers the true curve with
-95% probability (<code>level = 0.05</code>). Before version 2.0 these
-limits were 90% limits; <code>level = 0.1</code> gives them. They are t
-limits with the Satterthwaite df of each point (column <code>df</code>),
-from the variance components of the design (here the dialyzers) and the
-residual.</p>
+95% probability (<code>conf_level = 0.95</code>). Before version 2.0
+these limits were 90% limits; <code>conf_level = 0.9</code> gives them.
+They are t limits with the Satterthwaite df of each point (column
+<code>df</code>), from the variance components of the design (here the
+dialyzers) and the residual.</p>
 <p>A <strong>simultaneous</strong> band covers the whole curve at once
 with 95% probability, so it is wider. Use it to judge the shape of the
 curve over its whole range:</p>
@@ -351,8 +351,7 @@ the t test of slope = 0:</p>
 curves. The derivatives are those of the whole fitted curve (fixed and
 smooth parts), for any basis, and for the O’Sullivan basis equal the
 exact derivatives of the basis (<code>ZOSull(drv = )</code>). For
-generalized models they are on the link scale. In a simulation
-(<code>dev/sim-semipred-deriv.R</code> in the package sources) their
+generalized models they are on the link scale. In a simulation their
 bands covered the true slope and curvature 0.97-1.00 at the 95%
 level.</p>
 </div>
@@ -400,11 +399,9 @@ the whole-plot variation, so they have far fewer degrees of freedom than
 the 180 residual df. predictmeans gives them Satterthwaite df for the
 combination of fixed and smooth coefficients (as SAS does for estimates
 that involve random effects), from the variance components of the design
-with the smoothing parameters held at their estimates; normal-based
-tests would reject a true null hypothesis too often
-(<code>dev/sim-semireg-df.R</code> in the package sources), and normal
-bands of the curves cover 0.91 instead of 0.95
-(<code>dev/sim-semipred-df.R</code>).</p>
+with the smoothing parameters held at their estimates; in simulations
+normal-based tests rejected a true null hypothesis too often, and normal
+bands of the curves covered 0.91 instead of 0.95.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">11</span><span class="op">)</span></span>
 <span><span class="va">sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>t <span class="op">=</span> <span class="fl">0</span><span class="op">:</span><span class="fl">10</span>, A <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a1"</span>, <span class="st">"a2"</span>, <span class="st">"a3"</span><span class="op">)</span><span class="op">)</span>, Block <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">6</span><span class="op">)</span><span class="op">)</span></span>
@@ -466,9 +463,8 @@ panel factors give a grid:</p>
 <p>The test is conservative: in 200 simulated data sets like these, with
 no <code>f2</code> or <code>f1:f2</code> differences, it rejected at the
 5% level in 1-3% of them, and it found the <code>f1</code> difference in
-all (<code>dev/sim-semireg-lrt.R</code>). <code><a href="../reference/permlmer.html">permlmer()</a></code> on
-<code>fx$semer</code> gives a permutation test when a level closer to 5%
-matters.</p>
+all. <code><a href="../reference/permlmer.html">permlmer()</a></code> on <code>fx$semer</code> gives a
+permutation test when a level closer to 5% matters.</p>
 <p><strong>Counts: rate ratios between curves.</strong>
 <code><a href="../reference/semireg_tmb.html">semireg_tmb()</a></code> fits the same smooths with glmmTMB, so a
 negative binomial with zero inflation is available. <code>contr</code>
@@ -962,8 +958,7 @@ second:</p>
 <h2 id="examples-from-the-semiparametric-regression-literature">Examples from the semiparametric regression literature<a class="anchor" aria-label="anchor" href="#examples-from-the-semiparametric-regression-literature"></a>
 </h2>
 <p>The package has the data of M. P. Wand’s examples, which
-<code><a href="../reference/semireg.html">semireg()</a></code> reproduces
-(<code>tests/testthat/test-semireg-golden.R</code>):
+<code><a href="../reference/semireg.html">semireg()</a></code> reproduces (checked in the package tests):
 <code>growthIndiana</code> (above), <code>SBMDfem</code>,
 <code>ozoneCalif</code>, <code>scallop</code> (with
 <code>scallopKnots</code> and <code>scallopBdry</code>),
@@ -1032,9 +1027,13 @@ the uncertainty of the smoothing parameters in their bands.</p>
 <code><a href="../reference/semireg.html">?semireg</a></code>, <code><a href="../reference/semipred.html">?semipred</a></code>;
 <code><a href="../reference/semireg_tmb.html">semireg_tmb()</a></code> fits the same models with glmmTMB, which also
 allows negative binomial and other families.</li>
-<li>The worked examples on the package website use larger data sets
-(apartment prices, school scores, respiratory infections, pollen counts
-and a spatial smooth of copper grades).</li>
+<li>
+<code><a href="../articles/missing-cells.html">vignette("missing-cells", package = "predictmeans")</a></code>:
+the rules for empty cells that <code><a href="../reference/semipred.html">semipred()</a></code> follows.</li>
+<li>Article <a href="https://dongwenluo.github.io/predictmeans/articles/semireg-examples.html">Semiparametric
+regression: worked examples</a>: larger data sets (apartment prices,
+school scores, respiratory infections, pollen counts and a spatial
+smooth of copper grades).</li>
 </ul>
 </div>
 <div class="section level2">

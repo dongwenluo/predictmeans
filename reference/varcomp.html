@@ -21,7 +21,7 @@ of lm, aov and glm models (residual variance, dispersion, or the negative binomi
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -57,7 +57,7 @@ of lm, aov and glm models (residual variance, dispersion, or the negative binomi
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms and rstanarm</a></li>
+    <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
@@ -215,7 +215,7 @@ distributions of Self and Liang (1987) and Stram and Lee (1994), not \(\chi^2_1\
 REML, the exact finite-sample null distribution of Crainiceanu and Ruppert (2004) is used (simulated); with
 other random effects present that distribution is no longer exact (in simulations it was too liberal), and
 the mixture is used. The mixture p-values equal SAS PROC GLIMMIX <code>COVTEST</code>, the likelihood ratios SAS
-PROC MIXED and Genstat REML (<code>tests/testthat/test-vc-test.R</code>). Where a p-value may be inaccurate in
+PROC MIXED and Genstat REML (<a href="https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-vc-test.R" class="external-link"><code>tests/testthat/test-vc-test.R</code></a>). Where a p-value may be inaccurate in
 either direction (a term with fewer than 6 levels; binary data with fewer than 5 observations per level, where
 the Laplace approximation is poor), a warning names the rows and suggests the bootstrap.</p>
 <p><code>test_method = "bootstrap"</code>: for each test, responses are simulated from the model without the
@@ -227,7 +227,7 @@ pairs. Each draw has its own seed, so the p-values repeat, with or without <code
 seconds to a minute for usual <code>lmer</code> and <code>glmer</code> models; <code>glmmTMB</code> fits are slower (each refit
 rebuilds the model). For <code>lme</code>, <code>gls</code>, <code>gam</code> and models without random effects
 <code>test = TRUE</code> is not available.</p>
-<p>Which method: in a simulation of seven designs (<code class="file">dev/sim-vc-defaults.R</code> in the package sources) the
+<p>Which method: in a simulation of seven designs (<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-vc-defaults.R" class="external-link"><code>dev/sim-vc-defaults.R</code></a>) the
 default rejected at most 4.5% of the data sets without the component at the 5% level: it was never
 liberal. For GLMMs it was conservative (binary data in clusters of four 0.5%, Poisson 4%, negative
 binomial 0%), and there the bootstrap rejected 1.5-6% and found 5-7% more of the real components. Use
@@ -250,7 +250,7 @@ tests under nonstandard conditions. <em>Journal of the American Statistical Asso
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>
-    <p>Dongwen Luo, Siva Ganesh and John Koolaard</p>
+    <p>Dongwen Luo, Siva Ganesh, John Koolaard and James Curran</p>
     </div>
 
     <div class="section level2">
