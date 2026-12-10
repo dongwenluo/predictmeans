@@ -220,7 +220,7 @@ model scale (a note says so).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> LSD (5%, tukey) max   34.33</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ──────────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Degrees of freedom of the means (Kenward-Roger): 16.1; of the pairs: 30.2 to 45.0 (mean 34.3).</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Means sharing a letter do not differ at the 5% level, p adjusted by 'tukey'.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SE, SED and LSD in the rows under the means (min and max when they differ between means or pairs).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Note: 2 of 66 pairs are judged differently by the average LSD than by their own test (LSDs 26.5 to 34.3): use the p-values or pairs$lsd.</span>
 <span class="r-in"><span><span class="fu">pm_publish</span><span class="op">(</span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro:Variety"</span>, atvar <span class="op">=</span> <span class="st">"Variety"</span>, adj <span class="op">=</span> <span class="st">"tukey"</span><span class="op">)</span><span class="op">)</span>   <span class="co"># nested</span></span></span>
@@ -241,7 +241,7 @@ model scale (a note says so).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              0.6    118.50 b   9.11      99.20     137.80</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ─────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Degrees of freedom of the means (Kenward-Roger): 16.1; of the pairs: 45.0.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Means sharing a letter do not differ at the 5% level, p adjusted by 'tukey' within each level of Variety.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' within each level of Variety (not evidence that they are equal).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SED: 7.68; LSD (5%, tukey): 20.50.</span>
 <span class="r-in"><span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">pm</span>, layout <span class="op">=</span> <span class="st">"long"</span>, digits <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ───────────────────────────────────────────────────────────</span>
@@ -261,7 +261,7 @@ model scale (a note says so).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.6    Victory      118.5 df      9.1       99.2      137.8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ───────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Degrees of freedom of the means (Kenward-Roger): 16.1; of the pairs: 30.2 to 45.0 (mean 34.3).</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Means sharing a letter do not differ at the 5% level, p adjusted by 'tukey'.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SED: 7.7 to 9.7 (mean 9.2); LSD (5%, tukey): 26.5 to 34.3 (mean 32.2).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Note: 2 of 66 pairs are judged differently by the average LSD than by their own test (LSDs 26.5 to 34.3): use the p-values or pairs$lsd.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu">pm_publish</span><span class="op">(</span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro"</span>, adj <span class="op">=</span> <span class="st">"tukey"</span><span class="op">)</span><span class="op">)</span>, letters <span class="op">=</span> <span class="st">"column"</span><span class="op">)</span></span></span>
@@ -274,30 +274,30 @@ model scale (a note says so).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.6    123.39  c  7.17     106.32     140.46</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Means sharing a letter do not differ at the 5% level, p adjusted by 'tukey'.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SED: 4.44; LSD (5%, tukey): 11.83.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="fu">pm_publish</span><span class="op">(</span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro"</span>, adj <span class="op">=</span> <span class="st">"tukey"</span><span class="op">)</span><span class="op">)</span>, <span class="st">"latex"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "% needs \\usepackage{booktabs, multirow, graphicx, threeparttable}"                   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [2] "\\begin{table}[htbp]"                                                                 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [3] "\\centering"                                                                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [4] "\\begin{threeparttable}"                                                              </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [5] "\\begin{tabular}{lrrrr}"                                                              </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [6] "\\toprule"                                                                            </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [7] "nitro &amp; Mean &amp; SE &amp; Lower 95\\% &amp; Upper 95\\% \\\\"                                   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [8] "\\midrule"                                                                            </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [9] "0 &amp; 79.39\\textsuperscript{a} &amp; 7.17 &amp; 62.32 &amp; 96.46 \\\\"                            </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [10] "0.2 &amp; 98.89\\textsuperscript{b} &amp; 7.17 &amp; 81.82 &amp; 115.96 \\\\"                         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [11] "0.4 &amp; 114.22\\textsuperscript{c} &amp; 7.17 &amp; 97.15 &amp; 131.29 \\\\"                        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [12] "0.6 &amp; 123.39\\textsuperscript{c} &amp; 7.17 &amp; 106.32 &amp; 140.46 \\\\"                       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [13] "\\bottomrule"                                                                         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [14] "\\end{tabular}"                                                                       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [15] "\\begin{tablenotes}[flushleft]\\footnotesize"                                         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [16] "\\item Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0."     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [17] "\\item Means sharing a letter do not differ at the 5\\% level, p adjusted by 'tukey'."</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [18] "\\item SED: 4.44; LSD (5\\%, tukey): 11.83."                                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [19] "\\end{tablenotes}"                                                                    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [20] "\\end{threeparttable}"                                                                </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [21] "\\end{table}"                                                                         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "% needs \\usepackage{booktabs, multirow, graphicx, threeparttable}"                                                                </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [2] "\\begin{table}[htbp]"                                                                                                              </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [3] "\\centering"                                                                                                                       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4] "\\begin{threeparttable}"                                                                                                           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5] "\\begin{tabular}{lrrrr}"                                                                                                           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6] "\\toprule"                                                                                                                         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7] "nitro &amp; Mean &amp; SE &amp; Lower 95\\% &amp; Upper 95\\% \\\\"                                                                                </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [8] "\\midrule"                                                                                                                         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9] "0 &amp; 79.39\\textsuperscript{a} &amp; 7.17 &amp; 62.32 &amp; 96.46 \\\\"                                                                         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10] "0.2 &amp; 98.89\\textsuperscript{b} &amp; 7.17 &amp; 81.82 &amp; 115.96 \\\\"                                                                      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [11] "0.4 &amp; 114.22\\textsuperscript{c} &amp; 7.17 &amp; 97.15 &amp; 131.29 \\\\"                                                                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [12] "0.6 &amp; 123.39\\textsuperscript{c} &amp; 7.17 &amp; 106.32 &amp; 140.46 \\\\"                                                                    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [13] "\\bottomrule"                                                                                                                      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [14] "\\end{tabular}"                                                                                                                    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [15] "\\begin{tablenotes}[flushleft]\\footnotesize"                                                                                      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [16] "\\item Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0."                                                  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [17] "\\item Means sharing a letter: no difference detected at the 5\\% level, p adjusted by 'tukey' (not evidence that they are equal)."</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [18] "\\item SED: 4.44; LSD (5\\%, tukey): 11.83."                                                                                       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [19] "\\end{tablenotes}"                                                                                                                 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [20] "\\end{threeparttable}"                                                                                                             </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [21] "\\end{table}"                                                                                                                      </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

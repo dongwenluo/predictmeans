@@ -174,7 +174,7 @@ pm_publish(pm)                                   # wide: nitro down, Variety acr
 #> LSD (5%, tukey) max   34.33
 #> ──────────────────────────────────────────────────────────────
 #> Degrees of freedom of the means (Kenward-Roger): 16.1; of the pairs: 30.2 to 45.0 (mean 34.3).
-#> Means sharing a letter do not differ at the 5% level, p adjusted by 'tukey'.
+#> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).
 #> SE, SED and LSD in the rows under the means (min and max when they differ between means or pairs).
 #> Note: 2 of 66 pairs are judged differently by the average LSD than by their own test (LSDs 26.5 to 34.3): use the p-values or pairs$lsd.
 pm_publish(predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey"))   # nested
@@ -195,7 +195,7 @@ pm_publish(predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")) 
 #>              0.6    118.50 b   9.11      99.20     137.80
 #> ─────────────────────────────────────────────────────────
 #> Degrees of freedom of the means (Kenward-Roger): 16.1; of the pairs: 45.0.
-#> Means sharing a letter do not differ at the 5% level, p adjusted by 'tukey' within each level of Variety.
+#> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' within each level of Variety (not evidence that they are equal).
 #> SED: 7.68; LSD (5%, tukey): 20.50.
 pm_publish(pm, layout = "long", digits = 1)
 #> ───────────────────────────────────────────────────────────
@@ -215,7 +215,7 @@ pm_publish(pm, layout = "long", digits = 1)
 #> 0.6    Victory      118.5 df      9.1       99.2      137.8
 #> ───────────────────────────────────────────────────────────
 #> Degrees of freedom of the means (Kenward-Roger): 16.1; of the pairs: 30.2 to 45.0 (mean 34.3).
-#> Means sharing a letter do not differ at the 5% level, p adjusted by 'tukey'.
+#> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).
 #> SED: 7.7 to 9.7 (mean 9.2); LSD (5%, tukey): 26.5 to 34.3 (mean 32.2).
 #> Note: 2 of 66 pairs are judged differently by the average LSD than by their own test (LSDs 26.5 to 34.3): use the p-values or pairs$lsd.
 print(pm_publish(predictmeans(fm, "nitro", adj = "tukey")), letters = "column")
@@ -228,28 +228,28 @@ print(pm_publish(predictmeans(fm, "nitro", adj = "tukey")), letters = "column")
 #> 0.6    123.39  c  7.17     106.32     140.46
 #> ────────────────────────────────────────────
 #> Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0.
-#> Means sharing a letter do not differ at the 5% level, p adjusted by 'tukey'.
+#> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).
 #> SED: 4.44; LSD (5%, tukey): 11.83.
 format(pm_publish(predictmeans(fm, "nitro", adj = "tukey")), "latex")
-#>  [1] "% needs \\usepackage{booktabs, multirow, graphicx, threeparttable}"                   
-#>  [2] "\\begin{table}[htbp]"                                                                 
-#>  [3] "\\centering"                                                                          
-#>  [4] "\\begin{threeparttable}"                                                              
-#>  [5] "\\begin{tabular}{lrrrr}"                                                              
-#>  [6] "\\toprule"                                                                            
-#>  [7] "nitro & Mean & SE & Lower 95\\% & Upper 95\\% \\\\"                                   
-#>  [8] "\\midrule"                                                                            
-#>  [9] "0 & 79.39\\textsuperscript{a} & 7.17 & 62.32 & 96.46 \\\\"                            
-#> [10] "0.2 & 98.89\\textsuperscript{b} & 7.17 & 81.82 & 115.96 \\\\"                         
-#> [11] "0.4 & 114.22\\textsuperscript{c} & 7.17 & 97.15 & 131.29 \\\\"                        
-#> [12] "0.6 & 123.39\\textsuperscript{c} & 7.17 & 106.32 & 140.46 \\\\"                       
-#> [13] "\\bottomrule"                                                                         
-#> [14] "\\end{tabular}"                                                                       
-#> [15] "\\begin{tablenotes}[flushleft]\\footnotesize"                                         
-#> [16] "\\item Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0."     
-#> [17] "\\item Means sharing a letter do not differ at the 5\\% level, p adjusted by 'tukey'."
-#> [18] "\\item SED: 4.44; LSD (5\\%, tukey): 11.83."                                          
-#> [19] "\\end{tablenotes}"                                                                    
-#> [20] "\\end{threeparttable}"                                                                
-#> [21] "\\end{table}"                                                                         
+#>  [1] "% needs \\usepackage{booktabs, multirow, graphicx, threeparttable}"                                                                
+#>  [2] "\\begin{table}[htbp]"                                                                                                              
+#>  [3] "\\centering"                                                                                                                       
+#>  [4] "\\begin{threeparttable}"                                                                                                           
+#>  [5] "\\begin{tabular}{lrrrr}"                                                                                                           
+#>  [6] "\\toprule"                                                                                                                         
+#>  [7] "nitro & Mean & SE & Lower 95\\% & Upper 95\\% \\\\"                                                                                
+#>  [8] "\\midrule"                                                                                                                         
+#>  [9] "0 & 79.39\\textsuperscript{a} & 7.17 & 62.32 & 96.46 \\\\"                                                                         
+#> [10] "0.2 & 98.89\\textsuperscript{b} & 7.17 & 81.82 & 115.96 \\\\"                                                                      
+#> [11] "0.4 & 114.22\\textsuperscript{c} & 7.17 & 97.15 & 131.29 \\\\"                                                                     
+#> [12] "0.6 & 123.39\\textsuperscript{c} & 7.17 & 106.32 & 140.46 \\\\"                                                                    
+#> [13] "\\bottomrule"                                                                                                                      
+#> [14] "\\end{tabular}"                                                                                                                    
+#> [15] "\\begin{tablenotes}[flushleft]\\footnotesize"                                                                                      
+#> [16] "\\item Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0."                                                  
+#> [17] "\\item Means sharing a letter: no difference detected at the 5\\% level, p adjusted by 'tukey' (not evidence that they are equal)."
+#> [18] "\\item SED: 4.44; LSD (5\\%, tukey): 11.83."                                                                                       
+#> [19] "\\end{tablenotes}"                                                                                                                 
+#> [20] "\\end{threeparttable}"                                                                                                             
+#> [21] "\\end{table}"                                                                                                                      
 ```

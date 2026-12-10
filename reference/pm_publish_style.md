@@ -126,5 +126,5 @@ fig
 
 pm_save(fig, file.path(tempdir(), "Fig1.pdf"))
 #> Saved Fig1.pdf: 85 x 64 mm (vector); smallest text 9 pt.
-#> For the figure legend: Means of yield for 'nitro'. Bars sharing a letter do not differ at the 5% level, p adjusted by 'tukey'; the vertical bar is the average LSD (5%, tukey) of those pairs
+#> For the figure legend: Means of yield for 'nitro'. Bars sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal); the vertical bar is the average LSD (5%, tukey) of those pairs
 ```

@@ -65,7 +65,10 @@ covariatemeans(model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL
 - data:
 
   The data used to fit the model; needed in some cases, e.g. when a
-  variable is transformed in the model formula.
+  variable is transformed in the model formula. Without it the data are
+  read again from the model's call or environment and checked against
+  the fit, as in
+  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
 
 - conf_level:
 

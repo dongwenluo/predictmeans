@@ -70,7 +70,11 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
   [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
   differences of curves, which use the smooths, keep Satterthwaite); for
   generalized fits the inner-outer df of the design's strata (the GLMM
-  default; normal-based without random terms besides the smooths).
+  default; normal-based without random terms besides the smooths). A
+  number in `df_method` sets the df of all means and pairs, and
+  `equivalence` adds TOST p-values; `vcov`, `permlist`, `exclude`,
+  `data`, `mean_type` and other `df_method` values stop with a message
+  (they do not apply).
 
 - modelterm:
 
@@ -85,7 +89,11 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
 - data:
 
   The data used to fit the model; needed in some cases, e.g. when a
-  variable is transformed in the model formula.
+  variable is transformed in the model formula. Without it the data are
+  read again from the model's call or the formula's environment and
+  checked against the fit (every term, e.g. `log(x)`, `factor(b)`,
+  `poly(x, 2)`): if they changed after the fit, the call stops; refit,
+  or give the fit's data here.
 
 - atvar:
 
@@ -201,6 +209,12 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
   original scale (the geometric mean for a log). `bias_adjust = TRUE`
   gives the mean in the last two cases; `settings$back_transform` and
   [`summary()`](https://rdrr.io/r/base/summary.html) say which it is.
+  Response-scale limits are the back-transformed model-scale limits,
+  clipped to the values the response can take (`sqrt(y)`, a sqrt link:
+  not below 0); they are NA when the interval lies wholly outside those
+  values or contains the pole of `1/y`, and `response.std.error` is NA
+  for a mean outside them. Odd powers (`y^3`, `y^-1` = `1/y`) allow
+  negative `y`.
 
 - ...:
 
@@ -457,7 +471,10 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
   reference grid, then average with the same weights, as emmeans'
   `regrid()`: the mean of the response, e.g. a mean count). Both change
   only the `response` columns of `means`; the printed tables and the
-  `pairs` stay on the link scale.
+  `pairs` stay on the link scale. With `"response"`, cells that cannot
+  be estimated (combinations that do not occur when factors are
+  confounded in the data) are left out of the average, with a warning,
+  as on the link scale.
 
 - mean_type:
 
@@ -611,8 +628,10 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
   `type = "response"`), `response.conf.low` and `response.conf.high`;
   `group` (letters, when pairwise comparisons are made: lowercase a, b,
   c; `options(predictmeans.letters = "upper")` gives A, B, C as before
-  2.0.1), `n` (number of observations) and `estimable`. Values are not
-  rounded. Also returned by `tidy()` and
+  2.0.1; when a factor of `modelterm` is itself named `group`, it is
+  kept and the letters are left out, with a message), `n` (number of
+  observations) and `estimable`. Values are not rounded. Also returned
+  by `tidy()` and
   [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html).
 
 - pairs:
@@ -885,8 +904,14 @@ Dongwen Luo, Siva Ganesh and John Koolaard
 #> $average
 #> [1] "link"
 #> 
+#> $weights
+#> [1] "equal"
+#> 
 #> $weights_by
 #> [1] NA
+#> 
+#> $cov_reduce
+#> [1] "mean"
 #> 
 #> $nperm
 #> [1] NA

@@ -7,7 +7,13 @@ fit, `fit$semer`) gives F tests with denominator degrees of freedom,
 computed by the package's own code: Type III tests with Kenward-Roger df
 by default, as SAS PROC MIXED `DDFM=KR`. This replaces the tables of
 lmerTest, which predictmeans attached before 2.0. With several models,
-`anova(m1, m2)` is lme4's likelihood ratio comparison, unchanged.
+`anova(m1, m2)` is lme4's likelihood ratio comparison, unchanged. The
+method is registered when predictmeans is loaded (also by
+`predictmeans::`), so from then on
+[`anova()`](https://rdrr.io/r/stats/anova.html) of one `lmerMod` fit
+gives this table in place of lme4's (no df, no p-values) for the whole
+session; lme4's own table (sequential sums of squares, no df) stays
+available as `lme4:::anova.merMod(fit)`.
 
 ## Usage
 

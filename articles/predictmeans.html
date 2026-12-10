@@ -174,7 +174,7 @@ plots within six blocks, four nitrogen levels on subplots.</p>
 <span><span class="co">#&gt; SED: min 7.683, mean 7.683, max 7.683</span></span>
 <span><span class="co">#&gt; LSD (5%, tukey): 20.5 (equal for all pairs)</span></span>
 <span><span class="co">#&gt; p-values: t tests, adjusted by 'tukey'.</span></span>
-<span><span class="co">#&gt; Means sharing a letter are not significantly different at the 5% level within each level of Variety.</span></span>
+<span><span class="co">#&gt; Means sharing a letter: no difference detected at the 5% level within each level of Variety (not evidence that they are equal).</span></span>
 <span><span class="co">#&gt; Comparison intervals: mean +/- 1.125 SE (72.3% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.</span></span></code></pre></div>
 <p><code>atvar = "Variety"</code> compares the nitrogen levels within
 each variety, with Tukey adjustment within each variety.</p>
@@ -400,8 +400,9 @@ rows under it.</p>
 </table>
 <p>Degrees of freedom of the means (Kenward-Roger): 16.1; of the pairs:
 45.0.<br>
-Means sharing a letter do not differ at the 5% level, p adjusted by
-‘tukey’ within each level of Variety.<br>
+Means sharing a letter: no difference detected at the 5% level, p
+adjusted by ‘tukey’ within each level of Variety (not evidence that they
+are equal).<br>
 SED: 7.68; LSD (5%, tukey): 20.50.</p>
 <p><code>format(tb, "latex")</code> gives a booktabs table for a PDF,
 <code>format(tb, "markdown")</code> a pipe table, and in R Markdown or
@@ -664,7 +665,8 @@ or marginaleffects.</li>
 families and <code>regrid</code> are richer.</li>
 <li>
 <em>Fewer dependencies</em>: marginaleffects is light; predictmeans
-imports lme4, nlme, glmmTMB, mgcv and ggplot2.</li>
+imports lme4, nlme, mgcv and ggplot2 (glmmTMB is suggested: needed only
+for glmmTMB fits and <code><a href="../reference/semireg_tmb.html">semireg_tmb()</a></code>).</li>
 </ul>
 <p>Two differences are by design. With nested treatments or missing
 combinations predictmeans averages with equal weights over the

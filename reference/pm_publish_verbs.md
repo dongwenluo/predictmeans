@@ -114,7 +114,7 @@ pm_publish_digits(tb, estimate = 1)
 #> 0.4                 114.2 c  3.76     106.69     121.75
 #> 0.6                 123.4 c  3.76     115.86     130.92
 #> ───────────────────────────────────────────────────────
-#> Means sharing a letter do not differ at the 5% level, p adjusted by 'tukey'.
+#> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).
 #> SED: 5.31; LSD (5%, tukey): 14.08.
 #> Split-plot trial, 6 blocks.
 pm_inline(tb, "0.6", "{estimate} (95% CI {conf.low} to {conf.high})")

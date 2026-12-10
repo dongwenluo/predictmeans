@@ -2,6 +2,154 @@
 
 ## predictmeans (development version)
 
+- Fixes from the review of the outside-review work (2026-12-10):
+
+  - a glmmTMB fit read with
+    [`readRDS()`](https://rdrr.io/r/base/readRDS.html) in a session
+    without glmmTMB loaded now works in every function
+    ([`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md),
+    [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md),
+    [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md),
+    [`se_ranef()`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md),
+    [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
+    stopped before);
+  - the check of data read again from the call now also covers terms
+    such as `log(x)`, `factor(b)`, `poly(x, 2)` and `ns(x, 3)` (it
+    compared only plain variables, so a changed `x` inside `log(x)` gave
+    other means);
+  - response-scale limits follow one rule on every route:
+    [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+    means, sqrt and inverse links of GLMs and GLMMs (a sqrt-link lower
+    limit below 0 is 0) and curves; a model-scale interval wholly
+    outside the values the response can take has NA limits, and a curve
+    outside them has no SE (as
+    [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md));
+  - `y^-1` with negative values gave an error; odd powers (`y^3`,
+    `y^-1`) are now back-transformed on the whole line, as `1/y`;
+    `pm_boxcox(y, 0.5)` with `bias_adjust = TRUE` now equals `sqrt(y)`
+    (the same model);
+  - `average = "response"` with factors confounded in the data gave NA
+    without a word; the means now average the combinations that exist,
+    with a warning (the rule of the link scale);
+  - the `Bk_` columns of `mean_table` follow `bias_adjust` and
+    `average = "response"` (they showed the median);
+  - a factor named `group` is no longer overwritten by the letters (they
+    are left out, with a message);
+  - ordinal (`clmm`) permutation tests stop when every refit fails,
+    instead of p = 1;
+  - [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+    fits: `mean_type = "conditional"` given explicitly is accepted and
+    `settings` has `weights` and `cov_reduce`; the survival article
+    shows the new advice wording; the help pages
+    ([`?predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+    arguments `data`, `trans`, `average`, the `group` column;
+    [`?permmodels`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md))
+    and the AI context file describe these rules.
+
+- glmmTMB moved from Imports to Suggests: installing predictmeans brings
+  32 packages fewer (32 instead of 64, no TMB compilation on Linux), and
+  [`library(predictmeans)`](https://dongwenluo.github.io/predictmeans/)
+  loads 45 namespaces instead of 60 (1.6 s instead of 2.5 s). Nothing
+  changes for glmmTMB fits, also when one is read with
+  [`readRDS()`](https://rdrr.io/r/base/readRDS.html) in a session that
+  has not loaded glmmTMB;
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  and glmmTMB fits ask for glmmTMB when it is not installed.
+  [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
+  of a glmmTMB fit no longer needs glmmTMB attached (maintainer’s
+  decision, 2026-12-10).
+
+- predictmeans now needs R 4.4.0 or later (was 3.6.0): current versions
+  of Matrix, mgcv and MASS, which it imports, need R 4.4, so the old
+  minimum was never tested (maintainer, 2026-12-10).
+
+- [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  of a
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fit with many means no longer builds the covariance of all pairs
+  (pairs x pairs: 1 GB at 150 means); the SEs of the pairs come from the
+  means’ covariance, and the full matrix is built only for
+  `adj = "mvt"`. 150 means: 4.3 s and 0.5 GB instead of 17.5 s and 1.5
+  GB; results unchanged.
+
+- `settings` of
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  now records the weighting scheme (`weights`) and how covariates not
+  given were set (`cov_reduce`: `"mean"`, `"median"`, `"average"` or
+  `"function"`); the README says `settings` is a list.
+
+- Wording: the note under letters now reads “no difference detected at
+  the 5% level … (not evidence that they are equal)”; the survival
+  advice says that a Cox model without a frailty gives marginal hazard
+  ratios and that the robust (sandwich) SEs by cluster change only their
+  SEs (before: “robust SEs give population-averaged hazard ratios”).
+  [`?anova.lmerMod`](https://dongwenluo.github.io/predictmeans/reference/anova.lmerMod.md)
+  says that loading predictmeans changes
+  [`anova()`](https://rdrr.io/r/stats/anova.html) of one lmer fit for
+  the session.
+
+- Internal checks (no change to results): two tests compared a column
+  that does not exist (`means$mean`, NULL on both sides) and now compare
+  `estimate`; the timing check of pull requests fails when a call that
+  runs in the base branch fails in the new one, the CRAN build script
+  stops on check errors or warnings, and the check of reverse
+  dependencies fails when one gets worse; CI lists the suggested
+  packages installed and the tests skipped; a test no longer uses the
+  `|>` pipe (outside review 2026-12-10).
+
+- When a fit’s data are read again from its call or the formula’s
+  environment (no `data =`), they are now checked against the fit’s
+  model frame: a data frame changed after the fit (other values, rows
+  dropped) stops with a message to refit or give `data =`, instead of
+  giving other means without a word (found by an outside review: an lm
+  mean moved from 8.77 to 64.88 after the data frame was changed).
+  Reordered rows, `subset =` and rows with NA keep the means of the fit.
+
+- [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  of a
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fit no longer ignores options without a word: a number in `df_method`
+  sets the df of all means and pairs, `equivalence` adds TOST p-values,
+  and `vcov`, `permlist`, `exclude`, `data`, `mean_type` and other
+  `df_method` values stop with a message (`meandecr`, `letter_ci` warn).
+  Bayesian fits stop on `average = "response"` where their means average
+  the cells on the link scale.
+
+- Resampling tests
+  ([`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md),
+  [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md),
+  [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md),
+  `permglmm()`) no longer give p = 1 when no resampled data set gave a
+  statistic (the p-value rule counted (0 + 1)/(0 + 1)); such a p-value
+  is NA, and when every refit fails the call stops and says why. When 5%
+  or more of the refits fail, the advice says so: the p-values come from
+  the others, which can bias them when failing depends on the data
+  (found by an outside review).
+
+- A mean that cannot be estimated is now NA on every scale. Before, its
+  class probabilities (ordinal fits) and its response-scale mean with
+  `average = "response"` came back finite, with SEs and limits, although
+  the model does not identify them (found by an outside review:
+  `clm(rating ~ temp + alias)` with `alias` a copy of warm gave five
+  probabilities for warm at `alias = 0`). Probabilities and
+  response-scale means averaged over the cells of the reference grid are
+  NA when a cell they use is not estimable; `mean_type = "overall"` of
+  zero-inflated fits stops there with a message. Differences that are
+  estimable are kept.
+
+- Back-transformed means of a transformed response (`sqrt(y)`, `y^p`,
+  `1/y`, `asin(sqrt(y))`, Box-Cox) are right in three cases where they
+  were not (found by an outside review). A sqrt-scale interval through 0
+  was squared limit by limit and could exclude its own mean (1.10 in
+  \[9.23, 26.39\]); it is now clipped at 0 first (\[0, 26.39\], the
+  exact image). Means that equal their own back-transformation (sqrt
+  means of 1) lost their response columns and `bias_adjust`; the
+  transformation is now known by what it is. For a decreasing inverse
+  (`1/y`) the old `mean_table` gave the limits upside down. An interval
+  of `1/y` that contains 0 has no response-scale interval: NA with a
+  message. One function computes these limits for every table, curve and
+  plot.
+
 - Fits of scam (shape-constrained smooths), gss (smoothing-spline
   ANOVA), SpATS, fields and rms (`ols()`, `lrm()`, `cph()`) stop with a
   message that names the class and what to use instead, in every

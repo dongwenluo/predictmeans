@@ -47,7 +47,7 @@ summary(pm)
     ## SED: min 0.4766, mean 0.5713, max 0.7765
     ## LSD (5%): min 0.9342, mean 1.12, max 1.522 (they differ: use each pair's p-value or LSD)
     ## p-values: z tests, adjusted by 'none'.
-    ## Means sharing a letter are not significantly different at the 5% level.
+    ## Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
     ## Comparison intervals: mean +/- 1.313 SE (81.1% intervals); means differ at the 5% level when these do not overlap (the SEDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
     ## 
     ## Advice:
@@ -182,7 +182,7 @@ summary(ph)
     ## SED: min 0.1131, mean 0.1345, max 0.1521
     ## LSD (5%): min 0.2217, mean 0.2636, max 0.2982 (they differ: use each pair's p-value or LSD)
     ## p-values: z tests, adjusted by 'none'.
-    ## Means sharing a letter are not significantly different at the 5% level within each level of Sat.
+    ## Means sharing a letter: no difference detected at the 5% level within each level of Sat (not evidence that they are equal).
     ## Comparison intervals: mean +/- 1.347 SE (82.2% intervals); means differ at the 5% level when these do not overlap (the SEDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
     ## Back-transformed by the inverse link: 'response' is the probability of the class, averaged over the other factors on the response scale.
     ## 

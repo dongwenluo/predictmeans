@@ -124,7 +124,8 @@
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"predictmeans"</span><span class="op">)</span>                       <span class="co"># CRAN</span></span>
-<span><span class="co"># remotes::install_github("dongwenluo/predictmeans")    # development version</span></span></code></pre></div>
+<span><span class="co"># remotes::install_github("dongwenluo/predictmeans",     # development version, with its vignettes</span></span>
+<span><span class="co">#                         build_vignettes = TRUE, dependencies = TRUE)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
@@ -139,7 +140,7 @@
 <span><span class="va">pm</span><span class="op">$</span><span class="va">means</span>     <span class="co"># one row per mean: estimate, std.error, df, conf.low, conf.high, group, n, ...</span></span>
 <span><span class="va">pm</span><span class="op">$</span><span class="va">pairs</span>     <span class="co"># one row per comparison: estimate, std.error, df, statistic, p.value, p.adj, ...</span></span>
 <span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span></span></code></pre></div>
-<p>Every <code><a href="reference/predictmeans.html">predictmeans()</a></code> result has three stable data frames, <code>means</code>, <code>pairs</code> and <code>settings</code>, with fixed column names; <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>, <code>tidy()</code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> work on it.</p>
+<p>Every <code><a href="reference/predictmeans.html">predictmeans()</a></code> result has two stable data frames, <code>means</code> and <code>pairs</code>, with fixed column names, and a list <code>settings</code> (how they were computed); <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>, <code>tidy()</code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> work on it.</p>
 </div>
 <div class="section level2">
 <h2 id="main-functions">Main functions<a class="anchor" aria-label="anchor" href="#main-functions"></a>

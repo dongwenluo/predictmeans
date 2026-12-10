@@ -14,7 +14,7 @@ of 1.x are superseded (removed in 2.0); see
 ``` r
 semireg_tmb(formula, data, family = gaussian(), ziformula = ~0,
         dispformula = ~1, weights = NULL, offset = NULL, contrasts = NULL, na.action,
-        se = TRUE, verbose = FALSE, doFit = TRUE, control = glmmTMBControl(),
+        se = TRUE, verbose = FALSE, doFit = TRUE, control = glmmTMB::glmmTMBControl(),
         REML = TRUE, start = NULL, map = NULL, sparseX = NULL, ...)
 ```
 

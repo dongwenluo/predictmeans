@@ -24,7 +24,7 @@ question from the one asked. This article works through one study:
     baseline per sex and robust SEs by institution;
 4.  model the institutions as random effects (frailty models and
     [`coxme()`](https://rdrr.io/pkg/coxme/man/coxme.html)): conditional
-    against population-averaged hazard ratios;
+    against marginal (population-averaged) hazard ratios;
 5.  fit accelerated failure time models, choose the distribution with a
     Cox-Snell plot, and read time ratios and median survival times;
 6.  fit a Bayesian Weibull model with a random institution effect
@@ -249,13 +249,14 @@ predictmeans(rob, "ecog", adj = "none")$pairs[1:3, c("level1", "level2", "estima
 advice(predictmeans(rob, "ecog"))$text
 ```
 
-    ## [1] "SEs are robust (sandwich) by inst: hazard ratios are population-averaged; the model-based SEs would ignore the clustering."
+    ## [1] "SEs are robust (sandwich) by inst: the hazard ratios are marginal (working independence, no frailty); the sandwich changes only their SEs (the model-based ones would ignore the clustering)."
 
 The ties hardly matter (there are few), and stratifying by sex moves the
 0/1 ratio from 0.664 to 0.696. The robust SEs leave the hazard ratios as
 they are and change their SEs: smaller for ecog 0 against 1 (0.105
 against 0.200), larger for 1 against 2. The advice line says that they
-are population-averaged.
+are marginal (working independence) and that the sandwich changes only
+their SEs.
 
 ## 4. Institutions as random effects
 
@@ -286,7 +287,7 @@ pm_fr$settings$back_transform$estimate
 advice(pm_fr)$text[grepl("conditional", advice(pm_fr)$text)]
 ```
 
-    ## [1] "Hazard ratios are conditional on the inst effect (a typical cluster), not population-averaged; coxph(..., cluster = inst) gives population-averaged ones."
+    ## [1] "Hazard ratios are conditional on the inst effect (a typical cluster), not marginal; a model without it, coxph(..., cluster = inst), gives marginal ones (working independence) with robust SEs."
 
 ``` r
 
@@ -303,11 +304,10 @@ rbind(`no frailty` = hr(cox), `gamma frailty` = hr(fr_gamma), `log-normal frailt
 The institution variance is small (gamma 0.012, log-normal 0.024, coxme
 0.022), so the conditional hazard ratios are only a little further from
 1 than those of the model without it. With a larger variance they move
-further away, while the population-averaged ratios of section 3 do not:
-a conditional ratio compares two patients of the same institution, a
-population-averaged one two patients drawn from all of them. The checks
-work for frailty fits too; the proportional-hazards test is then by
-term:
+further away, while the marginal ratios of section 3 do not: a
+conditional ratio compares two patients of the same institution, a
+marginal one two patients drawn from all of them. The checks work for
+frailty fits too; the proportional-hazards test is then by term:
 
 ``` r
 

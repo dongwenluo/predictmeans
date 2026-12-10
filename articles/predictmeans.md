@@ -73,7 +73,7 @@ summary(pm)
 #> SED: min 7.683, mean 7.683, max 7.683
 #> LSD (5%, tukey): 20.5 (equal for all pairs)
 #> p-values: t tests, adjusted by 'tukey'.
-#> Means sharing a letter are not significantly different at the 5% level within each level of Variety.
+#> Means sharing a letter: no difference detected at the 5% level within each level of Variety (not evidence that they are equal).
 #> Comparison intervals: mean +/- 1.125 SE (72.3% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
 ```
 
@@ -225,8 +225,9 @@ Grain yield (bushels/acre). {.table}
 
 Degrees of freedom of the means (Kenward-Roger): 16.1; of the pairs:
 45.0.  
-Means sharing a letter do not differ at the 5% level, p adjusted by
-‘tukey’ within each level of Variety.  
+Means sharing a letter: no difference detected at the 5% level, p
+adjusted by ‘tukey’ within each level of Variety (not evidence that they
+are equal).  
 SED: 7.68; LSD (5%, tukey): 20.50.
 
 `format(tb, "latex")` gives a booktabs table for a PDF,
@@ -441,7 +442,9 @@ mixed models.**
 - *Contrast syntax*: emmeans’ nested contrasts, contrast families and
   `regrid` are richer.
 - *Fewer dependencies*: marginaleffects is light; predictmeans imports
-  lme4, nlme, glmmTMB, mgcv and ggplot2.
+  lme4, nlme, mgcv and ggplot2 (glmmTMB is suggested: needed only for
+  glmmTMB fits and
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)).
 
 Two differences are by design. With nested treatments or missing
 combinations predictmeans averages with equal weights over the

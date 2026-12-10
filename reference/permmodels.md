@@ -182,7 +182,9 @@ or
 and contrasts. With `method = "raw"`, component `dist` keeps the
 permuted statistics of each test. `autoplot()` draws them
 ([`autoplot_perm`](https://dongwenluo.github.io/predictmeans/reference/autoplot_perm.md)).
-If refits fail, the number left out is in attribute `"failures"`.
+If refits fail, the number left out is in attribute `"failures"`; a
+p-value is NA when no resample gave a statistic, and the call stops when
+every refit fails (never p = 1 from failures alone).
 
 ## Details
 

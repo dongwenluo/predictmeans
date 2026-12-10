@@ -3,11 +3,15 @@
 F tests with denominator degrees of freedom, computed by the package's own code: Type III tests with
 Kenward-Roger df by default, as SAS PROC MIXED DDFM=KR. This replaces the tables of lmerTest, which
 predictmeans attached before 2.0. With several models, anova(m1, m2) is lme4's likelihood ratio comparison,
-unchanged."><meta property="og:description" content="anova() of a single lmer fit (and of a gaussian semireg fit, fit$semer) gives
+unchanged. The method is registered when predictmeans is loaded (also by predictmeans::), so from then on
+anova() of one lmerMod fit gives this table in place of lme4's (no df, no p-values) for the whole
+session; lme4's own table (sequential sums of squares, no df) stays available as lme4:::anova.merMod(fit)."><meta property="og:description" content="anova() of a single lmer fit (and of a gaussian semireg fit, fit$semer) gives
 F tests with denominator degrees of freedom, computed by the package's own code: Type III tests with
 Kenward-Roger df by default, as SAS PROC MIXED DDFM=KR. This replaces the tables of lmerTest, which
 predictmeans attached before 2.0. With several models, anova(m1, m2) is lme4's likelihood ratio comparison,
-unchanged."><meta property="og:image" content="https://dongwenluo.github.io/predictmeans/logo.png"></head><body>
+unchanged. The method is registered when predictmeans is loaded (also by predictmeans::), so from then on
+anova() of one lmerMod fit gives this table in place of lme4's (no df, no p-values) for the whole
+session; lme4's own table (sequential sums of squares, no df) stays available as lme4:::anova.merMod(fit)."><meta property="og:image" content="https://dongwenluo.github.io/predictmeans/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -75,7 +79,9 @@ unchanged."><meta property="og:image" content="https://dongwenluo.github.io/pred
 F tests with denominator degrees of freedom, computed by the package's own code: Type III tests with
 Kenward-Roger df by default, as SAS PROC MIXED <code>DDFM=KR</code>. This replaces the tables of <span class="pkg">lmerTest</span>, which
 predictmeans attached before 2.0. With several models, <code>anova(m1, m2)</code> is lme4's likelihood ratio comparison,
-unchanged.</p>
+unchanged. The method is registered when predictmeans is loaded (also by <code>predictmeans::</code>), so from then on
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of one <code>lmerMod</code> fit gives this table in place of lme4's (no df, no p-values) for the whole
+session; lme4's own table (sequential sums of squares, no df) stays available as <code>lme4:::anova.merMod(fit)</code>.</p>
     </div>
 
     <div class="section level2">

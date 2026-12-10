@@ -224,7 +224,7 @@ Dongwen Luo, Siva Ganesh and John Koolaard
 #> SED: min 7.683, mean 7.683, max 7.683
 #> LSD (5%, tukey): 20.5 (equal for all pairs)
 #> p-values: t tests, adjusted by 'tukey'.
-#> Means sharing a letter are not significantly different at the 5% level within each level of Variety.
+#> Means sharing a letter: no difference detected at the 5% level within each level of Variety (not evidence that they are equal).
 #> Comparison intervals: mean +/- 1.125 SE (72.3% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
   ggplot2::autoplot(pm)
 

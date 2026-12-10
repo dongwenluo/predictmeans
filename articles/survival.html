@@ -117,8 +117,8 @@ limits, a forest plot and survival curves (<code><a href="../reference/predictme
 <li>see how the hazard ratios change with the handling of ties, a
 baseline per sex and robust SEs by institution;</li>
 <li>model the institutions as random effects (frailty models and
-<code><a href="https://rdrr.io/pkg/coxme/man/coxme.html" class="external-link">coxme()</a></code>): conditional against population-averaged hazard
-ratios;</li>
+<code><a href="https://rdrr.io/pkg/coxme/man/coxme.html" class="external-link">coxme()</a></code>): conditional against marginal
+(population-averaged) hazard ratios;</li>
 <li>fit accelerated failure time models, choose the distribution with a
 Cox-Snell plot, and read time ratios and median survival times;</li>
 <li>fit a Bayesian Weibull model with a random institution effect
@@ -297,12 +297,13 @@ modelling it:</p>
 <span><span class="co">## 3      1      2 -0.5052908 0.2109276</span></span></code></pre>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/advice.html">advice</a></span><span class="op">(</span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">rob</span>, <span class="st">"ecog"</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">text</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] "SEs are robust (sandwich) by inst: hazard ratios are population-averaged; the model-based SEs would ignore the clustering."</span></span></code></pre>
+<pre><code><span><span class="co">## [1] "SEs are robust (sandwich) by inst: the hazard ratios are marginal (working independence, no frailty); the sandwich changes only their SEs (the model-based ones would ignore the clustering)."</span></span></code></pre>
 <p>The ties hardly matter (there are few), and stratifying by sex moves
 the 0/1 ratio from 0.664 to 0.696. The robust SEs leave the hazard
 ratios as they are and change their SEs: smaller for ecog 0 against 1
 (0.105 against 0.200), larger for 1 against 2. The advice line says that
-they are population-averaged.</p>
+they are marginal (working independence) and that the sandwich changes
+only their SEs.</p>
 </div>
 <div class="section level2">
 <h2 id="institutions-as-random-effects">4. Institutions as random effects<a class="anchor" aria-label="anchor" href="#institutions-as-random-effects"></a>
@@ -323,7 +324,7 @@ and predictmeans says so:</p>
 <pre><code><span><span class="co">## [1] "hazard relative to the data's average linear predictor, for a typical inst"</span></span></code></pre>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/advice.html">advice</a></span><span class="op">(</span><span class="va">pm_fr</span><span class="op">)</span><span class="op">$</span><span class="va">text</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"conditional"</span>, <span class="fu"><a href="../reference/advice.html">advice</a></span><span class="op">(</span><span class="va">pm_fr</span><span class="op">)</span><span class="op">$</span><span class="va">text</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] "Hazard ratios are conditional on the inst effect (a typical cluster), not population-averaged; coxph(..., cluster = inst) gives population-averaged ones."</span></span></code></pre>
+<pre><code><span><span class="co">## [1] "Hazard ratios are conditional on the inst effect (a typical cluster), not marginal; a model without it, coxph(..., cluster = inst), gives marginal ones (working independence) with robust SEs."</span></span></code></pre>
 <div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>`no frailty` <span class="op">=</span> <span class="fu">hr</span><span class="op">(</span><span class="va">cox</span><span class="op">)</span>, `gamma frailty` <span class="op">=</span> <span class="fu">hr</span><span class="op">(</span><span class="va">fr_gamma</span><span class="op">)</span>, `log-normal frailty` <span class="op">=</span> <span class="fu">hr</span><span class="op">(</span><span class="va">fr_lnorm</span><span class="op">)</span>,</span>
 <span>      coxme <span class="op">=</span> <span class="fu">hr</span><span class="op">(</span><span class="va">fr_coxme</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
@@ -335,11 +336,10 @@ and predictmeans says so:</p>
 <p>The institution variance is small (gamma 0.012, log-normal 0.024,
 coxme 0.022), so the conditional hazard ratios are only a little further
 from 1 than those of the model without it. With a larger variance they
-move further away, while the population-averaged ratios of section 3 do
-not: a conditional ratio compares two patients of the same institution,
-a population-averaged one two patients drawn from all of them. The
-checks work for frailty fits too; the proportional-hazards test is then
-by term:</p>
+move further away, while the marginal ratios of section 3 do not: a
+conditional ratio compares two patients of the same institution, a
+marginal one two patients drawn from all of them. The checks work for
+frailty fits too; the proportional-hazards test is then by term:</p>
 <div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pm_check.html">pm_check</a></span><span class="op">(</span><span class="va">fr_gamma</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"check"</span>, <span class="st">"result"</span>, <span class="st">"p.value"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">##                                check             result   p.value</span></span>

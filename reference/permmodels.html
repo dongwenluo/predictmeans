@@ -207,7 +207,8 @@ With <code>method = "freedman-lane"</code>, <code>permlist</code> is <code>NULL<
 <code><a href="predictmeans.html">predictmeans</a></code> or <code><a href="contrastmeans.html">contrastmeans</a></code> (argument <code>permlist</code>) for Freedman-Lane p-values of
 pairwise comparisons and contrasts. With <code>method = "raw"</code>, component <code>dist</code> keeps the permuted statistics of
 each test. <code>autoplot()</code> draws them (<code><a href="autoplot_perm.html">autoplot_perm</a></code>). If refits fail, the number left out is in
-attribute <code>"failures"</code>.</p>
+attribute <code>"failures"</code>; a p-value is NA when no resample gave a statistic, and the call stops when every refit
+fails (never p = 1 from failures alone).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

@@ -47,7 +47,8 @@ contrasts, variance components, then tables and plots
 ``` r
 
 install.packages("predictmeans")                       # CRAN
-# remotes::install_github("dongwenluo/predictmeans")    # development version
+# remotes::install_github("dongwenluo/predictmeans",     # development version, with its vignettes
+#                         build_vignettes = TRUE, dependencies = TRUE)
 ```
 
 ## Example
@@ -67,8 +68,8 @@ ggplot2::autoplot(pm)
 
 Every
 [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
-result has three stable data frames, `means`, `pairs` and `settings`,
-with fixed column names;
+result has two stable data frames, `means` and `pairs`, with fixed
+column names, and a list `settings` (how they were computed);
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html),
 `tidy()`, [`coef()`](https://rdrr.io/r/stats/coef.html) and
 [`vcov()`](https://rdrr.io/r/stats/vcov.html) work on it.

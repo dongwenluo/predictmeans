@@ -64,7 +64,7 @@ A data frame with columns `id` (stable, listed below), `level`
 | `many_tests_unadjusted` | predictmeans, contrastmeans | 6 or more requested tests with `adj = "none"` |
 | `singular_fit` | predictmeans, contrastmeans, R2_model, semireg | a variance at zero or a correlation at +-1 |
 | `mmrm_kr_parametrisation` | predictmeans, contrastmeans, covariatemeans, pm_slopes | the SEs use mmrm's default `vcov = "Kenward-Roger"`, which differs from SAS DDFM=KR; `"Kenward-Roger-Linear"` equals it |
-| `survival_model` | predictmeans, contrastmeans, covariatemeans, pm_slopes | a Cox model with robust SEs by cluster (population-averaged hazard ratios) or a frailty / random effect (conditional ones) |
+| `survival_model` | predictmeans, contrastmeans, covariatemeans, pm_slopes | a Cox model with robust SEs by cluster (marginal hazard ratios of the working-independence model; the sandwich gives their SEs) or a frailty / random effect (conditional ones) |
 | `posterior_not_converged` | predictmeans, contrastmeans, varcomp (Bayesian fits) | the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 |
 | `posterior_few_draws` | predictmeans, contrastmeans, varcomp (Bayesian fits) | fewer than 1,000 posterior draws: the interval limits have a large Monte Carlo error |
 | `foreign_basis` | predictmeans, contrastmeans, covariatemeans, pm_slopes | a model class without an adapter in predictmeans, handled through emmeans or marginaleffects ([`?pm_coef`](https://dongwenluo.github.io/predictmeans/reference/pm_coef.md)) |
@@ -93,6 +93,7 @@ A data frame with columns `id` (stable, listed below), `level`
 | `class_crossing` | predictmeans | cumulative curves of a non-parallel fit cross: the means that use those points are NA |
 | `class_mean_outside` | predictmeans | limits of a mean class outside 1 to J (Wald limits on the class scale) |
 | `few_permutations` | permmodels, bootmodels | fewer than 999 resamples and a p-value at the floor or near 0.05 |
+| `failed_resamples` | permmodels, bootmodels | 5% or more of the refits to resampled data failed and were left out: the p-values come from the others (none at all: an error, never p = 1) |
 | `r2_latent_scale` | R2_model | a non-gaussian model: R2 on the link scale |
 | `variance_at_zero` | varcomp, se_ranef | a variance estimated as zero |
 | `few_re_levels` | varcomp, se_ranef, and every front end of a mixed model | a random effect with fewer than 5 levels |

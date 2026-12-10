@@ -118,7 +118,9 @@ default 50 values over the observed range. See <code><a href="Kmatrix.html">Kmat
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>The data used to fit the model; needed in some cases, e.g. when a variable is transformed in the model formula.</p></dd>
+<dd><p>The data used to fit the model; needed in some cases, e.g. when a variable is transformed in the model formula.
+Without it the data are read again from the model's call or environment and checked against the fit, as in
+<code><a href="predictmeans.html">predictmeans</a></code>.</p></dd>
 
 
 <dt id="arg-conf-level">conf_level<a class="anchor" aria-label="anchor" href="#arg-conf-level"></a></dt>
