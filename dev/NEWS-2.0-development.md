@@ -5146,3 +5146,12 @@ namespaces, 2.5 -> 1.6 s.
   links; "Defaults that change" adds lowercase letters and R >= 4.4; "New in 2.0" adds advice, report tables and
   figures, and the model classes (ordinal, survival, mmrm, betareg, Bayesian). The 1.x argument names in migrating
   are deliberate (its subject).
+- 2026-12-11 (block B, step 7: articles `overview`, `ordinal`, `other-classes`). All knitted (other-classes' one
+  error is its `error = TRUE` rq demo). other-classes: "What stops" said Bayesian fits (`brmsfit`, `MCMCglmm`)
+  stop and to use emmeans; they have pm_draws methods (brmsfit, stanreg, MCMCglmm; checked with methods()), so the
+  line now covers other Bayesian classes only and links the bayesian article; the opening lists the Bayesian
+  classes; test/dev paths became GitHub links (checked: HTTP 200). ordinal: the 2.5 difference tied to the printed
+  means (0.41 - (-2.09)); test paths -> GitHub link; `pm_publish(pp, table = "probs")` mentioned (run: works).
+  overview: the opening adds ordinal, survival, Bayesian, variance components, report tables; "Where each task is
+  shown" adds SAS/migrating, ordinal, survival, spatial, tree improvement, Bayesian, other classes and report
+  tables (all targets are in _pkgdown.yml); the package reference names all four authors and the new title.

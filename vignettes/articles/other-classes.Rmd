@@ -14,8 +14,8 @@ library(ggplot2)
 ```
 
 predictmeans has its own code for `lm`, `aov`, `glm` (with `MASS::glm.nb`), `gls`, `lme`, `lmer`, `glmer`,
-`glmmTMB`, `gam`, `semireg()` fits, the ordinal and categorical models, `mmrm`, `betareg` and the survival
-models `coxph`, `coxme` and `survreg`. For any other
+`glmmTMB`, `gam`, `semireg()` fits, the ordinal and categorical models, `mmrm`, `betareg`, the survival
+models `coxph`, `coxme` and `survreg`, and Bayesian `brms`, `rstanarm` and `MCMCglmm` fits. For any other
 class, the means functions (`predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`,
 `pm_joint()`, `Kmatrix()`) take the linear basis from another package, chosen once in this order:
 
@@ -50,7 +50,7 @@ L <- t(sapply(1:4, function(i) replace(numeric(8), c(2 * i - 1, 2 * i), c(-1, 1)
 contrastmeans(fit_mmrm, "ARMCD:AVISIT", ctrmatrix = L, joint = TRUE)$joint
 ```
 
-These numbers were checked against SAS PROC MIXED (`tests/testthat/test-mmrm-betareg.R`): an unstructured
+These numbers were checked against SAS PROC MIXED in the package tests: an unstructured
 covariance and an AR(1) covariance with 5 of 48 values missing give the same means, SEs, df and F tests as
 `DDFM=SATTERTHWAITE`, all 77 and 118 printed values.
 
@@ -126,8 +126,10 @@ comparison with SAS.
 ## What works for which class
 
 Each main function on each class (`yes`), or a stop with a message that names the classes it handles (`-`). The
-table is checked by the package's tests on one data set with every kind of response (`tests/testthat/helper-conformance.R`;
-written by `dev/conformance-matrix.R`); `covariatemeans()`, `pm_joint()` and `Kmatrix()` go with `contrastmeans()`,
+table is checked by the package's tests on one data set with every kind of response
+([helper-conformance.R](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/helper-conformance.R),
+written by [conformance-matrix.R](https://github.com/dongwenluo/predictmeans/blob/main/dev/conformance-matrix.R));
+`covariatemeans()`, `pm_joint()` and `Kmatrix()` go with `contrastmeans()`,
 `pm_check()` with `residplot()`. For every class emmeans supports, the means and differences equal emmeans' (to
 1e-6, mixed models to 2%; Cox means differ from emmeans' by a constant, since predictmeans centres them at the data's
 average). `permmodels()` of a `clmm` needs a treatment applied to whole clusters, which these test data lack.
@@ -168,7 +170,9 @@ predictmeans stops with a message when it cannot give a right answer:
 
 - emmeans gives a basis that is not linear in the coefficients (its response-scale modes, e.g. for `zeroinfl`),
   or one with more rows than the grid (`rq` with several `tau`): fit one model per quantile.
-- Bayesian fits (`brmsfit`, `MCMCglmm`): their means come from posterior draws; use emmeans.
+- Bayesian fits of classes other than `brmsfit`, `stanreg` and `MCMCglmm` (which have their own code: the
+  [Bayesian article](bayesian.html)): their means come from posterior draws; write a `pm_draws()` method
+  (`?pm_draws`) or use emmeans.
 - `bias_adjust = TRUE` without `sigma` for a class without an adapter: predictmeans cannot know whether the
   model is normal on its scale.
 - marginaleffects' link predictions that are not exactly linear, or hold an offset.

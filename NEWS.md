@@ -200,7 +200,9 @@
   glmmTMB and clmm fits too); both now say what an NA p-value means, and no vignette points to files that are
   only in the package sources (the SAS, Genstat and migration checks are linked on GitHub instead).
   `vignette("migrating")` lists the lowercase letters and the R 4.4 requirement among the changed defaults, and
-  advice, report tables and the new model classes under "New in 2.0".
+  advice, report tables and the new model classes under "New in 2.0". The overview article links every
+  vignette and article from its task table; the "other classes" article no longer says brms and MCMCglmm fits
+  stop (they have their own code since 2.0.1).
 
 * Advice says one fact per sentence (`singular_fit`, `variance_at_zero`, `nonestimable_means`,
   `pointwise_regions`, `bias_adjust`, `extrapolation`); `predictmeans()` and `contrastmeans()` no longer print a

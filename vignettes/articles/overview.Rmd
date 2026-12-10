@@ -60,7 +60,7 @@ DT_df <- function(df){
 
 -   **Semiparametric regression** combines parametric terms with smooth curves and surfaces, for relationships whose shape is not known in advance. It is used widely, from biology and medicine to economics.
 
--   **predictmeans** provides diagnostics and inference for models fitted by `aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB` and `gam`, and its own semiparametric models (`semireg()`): predicted means with standard errors and confidence intervals, contrasts, multiple comparisons, permutation tests, adjusted R-squared, and plots. Its defaults are chosen on the statistical evidence (e.g. Kenward-Roger degrees of freedom for REML fits), its results are checked against SAS and Genstat in the package tests, and it adds a one-line note when this fit and data call for care (`advice()`). <https://CRAN.R-project.org/package=predictmeans>
+-   **predictmeans** provides diagnostics and inference for models fitted by `aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB` and `gam`, its own semiparametric models (`semireg()`), ordinal, survival and Bayesian models: predicted means with standard errors and confidence intervals, contrasts, multiple comparisons, permutation tests, variance components, adjusted R-squared, plots, and tables and figures for a paper. Its defaults are chosen on the statistical evidence (e.g. Kenward-Roger degrees of freedom for REML fits), its results are checked against SAS and Genstat in the package tests, and it adds a one-line note when this fit and data call for care (`advice()`). <https://CRAN.R-project.org/package=predictmeans>
 ::: 
 
 ## The workflow
@@ -81,6 +81,14 @@ Each task has one worked home; this page links to it rather than repeating it.
 | Empty cells and non-estimable means | [Missing cells](missing-cells.html) |
 | Smooth curves and surfaces with `semireg()` | [Smooth curves](smooth.html) and [semiparametric worked examples](semireg-examples.html) |
 | Adjusted R² for mixed models | [Adjusted R² for GLMMs](R2-GLMM.html) |
+| Matching SAS PROC MIXED; changes from 1.x | [SAS](sas.html), [Migrating](migrating.html) |
+| Ordinal and categorical responses | [Ordinal and categorical responses](ordinal.html) |
+| Survival models (Cox, frailty, parametric, Bayesian) | [Survival analysis](survival.html) |
+| Field trials with spatial trends | [Spatial analysis](spatial.html) |
+| Breeding trials: heritability, genetic values | [Tree improvement](tree-improvement.html) |
+| Bayesian fits (brms, rstanarm, MCMCglmm) | [Bayesian fits](bayesian.html) |
+| mmrm, betareg and other classes | [Other model classes](other-classes.html) |
+| Tables and figures for a paper (`pm_publish()`, `pm_figure()`) | [Getting started](predictmeans.html) |
 
 The two examples below are not covered elsewhere: repeated measurements over time, and a GLM with a covariate.
 
@@ -401,7 +409,7 @@ Statistical Software, 67(1), 1-48. <https://doi.org/10.18637/jss.v067.i01>.
 
 -   Kenward, M. G., and Roger, J. H. (1997). Small sample inference for fixed effects from restricted maximum likelihood. Biometrics, 53, 983-997. <https://doi.org/10.2307/2533558>.
 
--   Luo, D., Ganesh, S., and Koolaard, J. predictmeans: predicted means for linear and semiparametric models. R package. <https://CRAN.R-project.org/package=predictmeans>.
+-   Luo, D., Ganesh, S., Koolaard, J. and Curran, J. predictmeans: predicted means for linear, mixed and semiparametric models. R package. <https://CRAN.R-project.org/package=predictmeans>.
 
 -   Piepho, H.-P. (2023). An adjusted coefficient of determination (R2) for generalized linear mixed models in one go. Biometrical Journal, 65(7), e2200290. <https://doi.org/10.1002/bimj.202200290>.
 
