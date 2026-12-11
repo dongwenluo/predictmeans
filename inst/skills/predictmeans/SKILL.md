@@ -14,9 +14,14 @@ no `plot` argument; `plot = FALSE` is ignored); other 1.x argument names stop wi
 
 ## Workflow
 
-1. Fit the model with a named data frame (`data = d`, not an expression); predictmeans re-reads it. Make
+1. Choose the model from the data and design before predictmeans: counts -> Poisson `glm`/`glmer`, then negative
+   binomial (`MASS::glm.nb`, glmmTMB `nbinom2`) or quasi-Poisson when overdispersed, never `lm` on raw counts;
+   successes out of n -> binomial; a baseline measurement (start weight) -> a covariate; units within plots,
+   blocks or animals, or repeated measures -> a random effect for that unit (the error stratum of each
+   factor). Fit with a named data frame (`data = d`, not an expression); predictmeans re-reads it. Make
    treatment variables factors.
-2. Check the fit: `pm_check(model)` (outliers, normality, variances, overdispersion), `residplot(model)`.
+2. Check the fit: `pm_check(model)` (outliers, normality, variances; overdispersion of Poisson and binomial fits),
+   `residplot(model)`. A `!` line means change the model, not only mention it.
 3. Compute means and comparisons:
    ```r
    library(predictmeans)
@@ -26,7 +31,8 @@ no `plot` argument; `plot = FALSE` is ignored); other 1.x argument names stop wi
    ```
 4. Plot from the result: `plot(pm)` or `ggplot2::autoplot(pm)`.
 5. Report the means with SE and limits, the pairs with adjusted p-values (`p.adj`), the df method and
-   adjustment from `pm$settings`, and every caution from `advice()`.
+   adjustment from `pm$settings`, and every caution from `advice()`. "The mean of each treatment" is the model's
+   mean (`pm$means`), adjusted for covariates and unequal numbers, not the raw group average.
 
 ## Which reference to read
 

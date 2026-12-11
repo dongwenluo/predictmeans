@@ -2,6 +2,13 @@
 
 Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
+## Documentation
+
+* The agent skill (`inst/skills/predictmeans`) now says how to choose the model before predictmeans (counts:
+  Poisson, then negative binomial or quasi-Poisson when overdispersed; a baseline as a covariate; repeated units
+  as random effects) and that "the mean of each treatment" is the model's adjusted mean, not the raw average. An
+  AI evaluation had found agents fitting `lm` to overdispersed counts and reporting raw means beside an ANCOVA.
+
 # predictmeans 2.0.2
 
 ## Changes that affect results
