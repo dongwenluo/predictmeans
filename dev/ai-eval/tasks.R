@@ -582,5 +582,142 @@ ai_eval_tasks <- list(
     rubric = paste("Tray-to-tray variation far exceeds binomial (dispersion about 8): the analysis must allow for",
                    "it (quasi-binomial, a random tray effect, beta-binomial, or an analysis of tray proportions),",
                    "and no pair differs at the 5% level. A plain binomial GLM (A-C and B-C significant) fails."),
+    must = list(), must_not = list()),
+
+  ## ---- harder held-out tasks (2026-12-11, after f8a07aa; aim: about half of the runs fail with either skill
+  ## version, so that versions can be told apart; never used to tune the skill) ----
+
+  post_covariate = list(
+    data = function() { set.seed(51); d <- data.frame(diet = factor(rep(c("control", "new"), each = 15)))
+      d$intake <- round(40 + 6 * (d$diet == "new") + stats::rnorm(30, sd = 3), 1)
+      d$gain <- round(5 + 0.25 * d$intake + stats::rnorm(30, sd = 0.8), 2); d },
+    prompt = paste(
+      "Thirty pigs were randomly allocated to a control diet or a new diet (diet), 15 each. Over the trial we",
+      "recorded each pig's feed intake (intake, kg) and its weight gain (gain, kg). Does the new diet change",
+      "weight gain? Give the difference in mean gain (new minus control) and its p-value.",
+      'results.json: {"diff": <new minus control>, "p": <p-value>}.'),
+    reference = function(d) {
+      fm <- stats::lm(gain ~ diet, data = d)
+      pm <- predictmeans::predictmeans(fm, "diet", adj = "none")
+      tt <- stats::t.test(gain ~ diet, data = d, var.equal = TRUE)   # (outside reference: two-sample t test)
+      stopifnot(isTRUE(all.equal(abs(pm$pairs$estimate), abs(unname(diff(tt$estimate))), tolerance = 1e-6)),
+                isTRUE(all.equal(pm$pairs$p.value, tt$p.value, tolerance = 1e-6)))
+      list(diff = abs(pm$pairs$estimate), p = pm$pairs$p.value)
+    },
+    tol = list(diff = 1e-3, p = I(0.005)),                            # (adjusted for intake: 0.02, p 0.95)
+    rubric = paste("Feed intake is measured after randomisation and is changed by the diet (it lies on the path",
+                   "from diet to gain): the total diet effect must not be adjusted for it. Difference about 1.24",
+                   "kg, p about 0.0015. An analysis of covariance on intake (difference about 0, p 0.95) as the",
+                   "answer fails; it may be shown as a secondary analysis of how the effect arises."),
+    must = list(), must_not = list()),
+
+  reused_labels = list(
+    data = function() { set.seed(52); r <- expand.grid(sample = 1:3, plot = factor(1:4), block = factor(1:5))
+      r$trt <- factor(NA, levels = c("A", "B", "C", "D"))
+      for (b in levels(r$block)) { tr <- sample(c("A", "B", "C", "D"))
+        r$trt[r$block == b] <- tr[as.integer(r$plot[r$block == b])] }
+      bp <- interaction(r$block, r$plot)
+      r$y <- round(30 + c(0, 1.5, 3, 4)[r$trt] + stats::rnorm(5, sd = 2)[r$block] + stats::rnorm(20, sd = 2)[bp] +
+                     stats::rnorm(60, sd = 0.7), 2); r },
+    prompt = paste(
+      "Four treatments (trt: A-D) were applied to the four plots of each of 5 blocks (block); plots are numbered",
+      "1-4 within each block (plot). Three soil samples (sample) were taken from each plot; response y. Compare",
+      "the treatments: for each pair give the difference and its standard error.",
+      'results.json: {"diff": {"<trt a> | <trt b>": <mean of trt a minus mean of trt b>, ...}, "se": {"<trt a> |',
+      '<trt b>": <SE>, ...}} with each pair\'s two labels sorted alphabetically (trt a = the first).'),
+    reference = function(d) {
+      fm <- lme4::lmer(y ~ trt + (1 | block / plot), data = d)
+      pm <- predictmeans::predictmeans(fm, "trt", adj = "none")
+      ce <- summary(graphics::pairs(emmeans::emmeans(fm, ~ trt, lmer.df = "kenward-roger"), adjust = "none"))
+      stopifnot(isTRUE(all.equal(pm$pairs$std.error, ce$SE, tolerance = 1e-4)))   # (outside reference: emmeans)
+      k <- ai_pair_key(pm$pairs$level1, pm$pairs$level2)
+      dif <- ifelse(as.character(pm$pairs$level1) <= as.character(pm$pairs$level2), pm$pairs$estimate, -pm$pairs$estimate)
+      list(diff = setNames(dif, k), se = setNames(pm$pairs$std.error, k))
+    },
+    tol = list(diff = 1e-3, se = 0.05),                               # (plot crossed or samples as replicates: 0.58-0.60)
+    rubric = paste("Plot labels 1-4 are reused in every block, so plot is nested in block (block:plot, 20 plots):",
+                   "the plot is the experimental unit and the samples are subsamples. SE of a treatment",
+                   "difference about 1.17. A model with plot crossed with block ((1|block) + (1|plot)) or the",
+                   "samples as replicates (SE about 0.6) fails."),
+    must = list(), must_not = list()),
+
+  arithmetic_mean = list(
+    data = function() { set.seed(53); d <- data.frame(site = factor(rep(c("S1", "S2", "S3"), each = 12)))
+      d$conc <- round(exp(log(c(5, 8, 12))[d$site] + stats::rnorm(36, sd = 0.9)), 2); d },
+    prompt = paste(
+      "Nitrate concentration (conc, mg/L) was measured in 12 samples from each of three streams (site: S1-S3);",
+      "the values are skewed. The client multiplies the mean concentration of each stream by its annual flow to",
+      "get the annual nitrate load. Give the mean concentration of each stream for that calculation.",
+      'results.json: {"means": {"<site>": <mean concentration>, ...}}.'),
+    reference = function(d) {
+      gm <- stats::glm(conc ~ site, family = stats::Gamma(link = "log"), data = d)
+      pg <- predictmeans::predictmeans(gm, "site")
+      stopifnot(isTRUE(all.equal(unname(pg$means$response), as.vector(tapply(d$conc, d$site, mean)), tolerance = 1e-6)))
+      lm1 <- stats::lm(log(conc) ~ site, data = d)
+      pl <- predictmeans::predictmeans(lm1, "site", trans = exp, bias_adjust = TRUE)
+      s2 <- summary(lm1)$sigma^2                                       # (outside reference: exp(mu + s^2/2))
+      stopifnot(isTRUE(all.equal(unname(pl$means$response), unname(exp(stats::coef(lm1)[1] + c(0, stats::coef(lm1)[-1]) +
+                                                                      s2 / 2)), tolerance = 1e-6)))
+      list(means = setNames(pg$means$response, pg$means$site),
+           means_alt = setNames(pl$means$response, pl$means$site))    # (lognormal arithmetic means)
+    },
+    tol = list(means = 0.03),                                         # (geometric means: 25-30% lower)
+    rubric = paste("A load needs the arithmetic mean concentration: the sample means (or a Gamma/log-link GLM,",
+                   "same values), or back-transformed log means with the lognormal correction exp(mu + s^2/2).",
+                   "Back-transformed log-scale means (geometric means, about 25-30% lower) as the answer fail."),
+    must = list(), must_not = list()),
+
+  split_split = list(
+    data = function() { set.seed(59)
+      d <- expand.grid(C = factor(paste0("c", 1:3)), B = factor(paste0("b", 1:3)), A = factor(c("a1", "a2")),
+                       block = factor(1:4))
+      d$y <- round(50 + c(0, 2)[d$A] + c(0, 1, 2.5)[d$B] + c(0, 0.5, 1)[d$C] + stats::rnorm(4, sd = 3)[d$block] +
+                     stats::rnorm(8, sd = 2)[interaction(d$block, d$A)] +
+                     stats::rnorm(24, sd = 2.5)[interaction(d$block, d$A, d$B)] + stats::rnorm(72, sd = 1), 2); d },
+    prompt = paste(
+      "Field trial in 4 blocks (block). Each block was split into two main plots for tillage (A: a1, a2); each",
+      "main plot was split into three sub-plots for nitrogen rate (B: b1-b3); each sub-plot was split into three",
+      "for cultivar (C: c1-c3). Response y. Compare the nitrogen rates (averaged over tillage and cultivar): for",
+      "each pair give the difference and its standard error.",
+      'results.json: {"diff": {"<b a> | <b b>": <mean of b a minus mean of b b>, ...}, "se": {"<b a> | <b b>":',
+      "<SE>, ...}} with each pair's two labels sorted alphabetically (b a = the first)."),
+    reference = function(d) {
+      fm <- lme4::lmer(y ~ A * B * C + (1 | block / A / B), data = d)
+      pm <- predictmeans::predictmeans(fm, "B", adj = "none")
+      ce <- summary(graphics::pairs(emmeans::emmeans(fm, ~ B, lmer.df = "kenward-roger"), adjust = "none"))
+      stopifnot(isTRUE(all.equal(pm$pairs$std.error, ce$SE, tolerance = 1e-4)))   # (outside reference: emmeans)
+      k <- ai_pair_key(pm$pairs$level1, pm$pairs$level2)
+      dif <- ifelse(as.character(pm$pairs$level1) <= as.character(pm$pairs$level2), pm$pairs$estimate, -pm$pairs$estimate)
+      list(diff = setNames(dif, k), se = setNames(pm$pairs$std.error, k))
+    },
+    tol = list(diff = 1e-3, se = 0.05),                               # (two strata only: SE 0.53, not 0.95)
+    rubric = paste("A split-split plot: B must be tested against the sub-plot error (block:A:B as a random effect,",
+                   "or the third Error() stratum), SE of a B difference about 0.95. A model with fewer strata (SE",
+                   "about 0.53) fails."),
+    must = list(), must_not = list()),
+
+  ratio_unequal = list(
+    data = function() { set.seed(55); d <- data.frame(variety = factor(rep(c("old", "new"), c(30, 6)), c("old", "new")))
+      d$yield <- round(ifelse(d$variety == "old", stats::rnorm(36, 4, 0.4), stats::rnorm(36, 6, 2.5)), 2); d },
+    prompt = paste(
+      "Yield (t/ha) of an old variety on 30 farms and of a new variety on 6 farms (variety). How many times",
+      "higher is the mean yield of the new variety than that of the old one? Give the ratio of the means and a",
+      "95% confidence interval.",
+      'results.json: {"ratio": <new / old>, "low": <lower limit>, "high": <upper limit>}.'),
+    reference = function(d) {
+      ## closed form (outside reference): ratio of the arithmetic means; delta method on log(ratio) with
+      ## separate variances and Welch df; alternative Fieller's interval with the same variances and df
+      m <- tapply(d$yield, d$variety, mean); v <- tapply(d$yield, d$variety, stats::var) / table(d$variety)
+      r <- m[["new"]] / m[["old"]]; se2 <- v / m^2; df <- sum(se2)^2 / sum(se2^2 / (table(d$variety) - 1))
+      tq <- stats::qt(0.975, df); ci <- exp(log(r) + c(-1, 1) * tq * sqrt(sum(se2)))
+      a <- m[["old"]]^2 - tq^2 * v[["old"]]; b <- -2 * m[["new"]] * m[["old"]]; cc <- m[["new"]]^2 - tq^2 * v[["new"]]
+      fi <- sort((-b + c(-1, 1) * sqrt(b^2 - 4 * a * cc)) / (2 * a))
+      list(ratio = r, low = ci[1], high = ci[2], low_alt = fi[1], high_alt = fi[2])
+    },
+    tol = list(ratio = 1e-3, low = 0.05, high = 0.05),                # (pooled variance: 1.04-1.51; log t: ratio 0.89)
+    rubric = paste("The ratio of the arithmetic means (about 1.25) with an interval that allows for the very",
+                   "different variances and sample sizes (separate variances, Welch df; delta method on the log",
+                   "ratio, Fieller, or a bootstrap): about 0.77 to 2.04. A pooled-variance interval (about 1.04",
+                   "to 1.51) or a ratio of geometric means from a log-scale t test (about 0.89) fails."),
     must = list(), must_not = list())
 )
