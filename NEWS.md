@@ -1,3 +1,7 @@
+# predictmeans (development version)
+
+Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
+
 # predictmeans 2.0.2
 
 ## Changes that affect results

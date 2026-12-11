@@ -5221,3 +5221,9 @@ namespaces, 2.5 -> 1.6 s.
 - 2026-12-11 (R CMD check --as-cran NOTE on the tarball from 1e67383): the Cave (2021) URL had moved (301): now
   https://vsni.co.uk/confidence-tricks-the-83-4-confidence-interval-for-comparing-means/ (200) in ?predictmeans and the
   overview, semireg-examples and tree-improvement articles.
+- 2026-12-11 (after submitting 2.0.2; tag `v2.0.2` on `1e67383`, the commit of the submitted tarball): `dev/build-cran.R main`
+  built 2.0.1.9000 from a stale local `main` (b53f510) because the merge was fast-forwarded only on `local-dev`: the script
+  now fetches and builds from `origin/<branch>` and says when the local branch differs (tested: builds 2.0.2 from
+  12a9444, 3.05 MB). The failed `--as-cran` run of that stale build (test-genstat-grid.R, old tree without the fixture
+  skip) is not about the submitted tarball. DESCRIPTION 2.0.2.9000, NEWS "development version" heading, HANDOVER.md
+  updated.
