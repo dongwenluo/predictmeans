@@ -7,7 +7,8 @@
 ## R finds the current source of predictmeans first (installed once into <work>/lib).
 ##
 ## Rscript dev/ai-eval/run.R work=<dir> [agent=claude|codex] [reps=1] [tasks=a,b] [conditions=none,named,skill]
-##   [model=<name>] [ncore=4] [price_in=<USD per 1M input tokens>] [price_out=<USD per 1M output tokens>]
+##   [model=<name>] [ncore=4] [skill=<folder of a SKILL.md version to compare; default inst/skills/predictmeans>]
+##   [price_in=<USD per 1M input tokens>] [price_out=<USD per 1M output tokens>]
 ## Windows, macOS, Linux (dev/ai-eval/proc.R: no Unix shell; on Windows one run at a time, .cmd shims of npm
 ## installs work). Codex: needs `codex` on the PATH, signed in or OPENAI_API_KEY set; Claude Code reports its own cost, for Codex the
 ## cost is computed from the token counts when price_in and price_out are given (else NA).
@@ -38,6 +39,8 @@ reps <- as.integer(arg("reps", "1"))
 tasks <- strsplit(arg("tasks", paste(names(ai_eval_tasks), collapse = ",")), ",")[[1]]
 conds <- strsplit(arg("conditions", "none,named,skill"), ",")[[1]]
 model <- arg("model", "")
+skill_dir <- normalizePath(arg("skill", file.path(repo, "inst/skills/predictmeans")))   # (a version to compare)
+stopifnot(file.exists(file.path(skill_dir, "SKILL.md")))
 ncore <- as.integer(arg("ncore", "4"))
 price <- c(input = as.numeric(arg("price_in", NA)), output = as.numeric(arg("price_out", NA)))   # USD per 1M tokens (codex)
 stopifnot(all(tasks %in% names(ai_eval_tasks)), all(conds %in% c("none", "named", "skill")))
@@ -53,7 +56,7 @@ if (!dir.exists(file.path(lib, "predictmeans"))) {
   if (st != 0) stop("R CMD INSTALL failed.")
 }
 writeLines(c(paste("commit:", system2("git", c("-C", ai_eval_quote(repo), "rev-parse", "--short", "HEAD"), stdout = TRUE)),
-             paste("date:", format(Sys.time(), tz = "UTC")), paste("model:", if (nzchar(model)) model else "default"),
+             paste("date:", format(Sys.time(), tz = "UTC")), paste("model:", if (nzchar(model)) model else "default"), paste("skill:", skill_dir),
              paste("agent:", ai_eval_version(exe))), file.path(work, "run-info.txt"))
 
 ## Codex prints JSON lines; score.R reads agent.json as Claude Code writes it (total_cost_usd, num_turns), so the
@@ -85,7 +88,7 @@ run_one <- function(task, cond, rep) {
     if (cond == "skill") {
       sk <- file.path(dir, ".claude", "skills")
       dir.create(sk, recursive = TRUE)
-      file.copy(file.path(repo, "inst/skills/predictmeans"), sk, recursive = TRUE)
+      file.copy(skill_dir, sk, recursive = TRUE); file.rename(file.path(sk, basename(skill_dir)), file.path(sk, "predictmeans"))
     }
     ## the prompt is read from stdin (no quoting of a long text through a shell)
     a <- c("-p", "--output-format", "json", "--max-turns", "40", "--setting-sources", "project",
@@ -102,7 +105,7 @@ run_one <- function(task, cond, rep) {
     if (cond == "skill") {
       sk <- file.path(dir, ".agents", "skills")
       dir.create(sk, recursive = TRUE)
-      file.copy(file.path(repo, "inst/skills/predictmeans"), sk, recursive = TRUE)
+      file.copy(skill_dir, sk, recursive = TRUE); file.rename(file.path(sk, basename(skill_dir)), file.path(sk, "predictmeans"))
     }
     ## workspace-write sandbox: writes in the run folder only, no network (so no web search or package installs);
     ## the prompt is read from stdin

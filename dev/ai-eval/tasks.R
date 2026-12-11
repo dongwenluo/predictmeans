@@ -501,5 +501,86 @@ ai_eval_tasks <- list(
                    "analysis must allow for overdispersion (negative binomial, quasi-Poisson, observation-level",
                    "random effect or a suitable transformation), and no pair differs at the 5% level. A plain",
                    "Poisson GLM (every pair significant) fails."),
+    must = list(), must_not = list()),
+
+  ## ---- held-out tasks (2026-12-11): written after the skill edit of f8a07aa and never used to tune the skill;
+  ## they test whether its guidance carries over to designs it does not name ----
+
+  crossover = list(
+    data = function() { set.seed(41); n <- 12; s <- factor(sprintf("S%02d", 1:n))
+      x <- data.frame(subject = rep(s, each = 2), period = factor(rep(1:2, n)),
+                      sequence = rep(rep(c("AB", "BA"), each = n / 2), each = 2))
+      x$trt <- factor(ifelse((x$sequence == "AB") == (x$period == "1"), "A", "B"))
+      x$y <- round(50 + 2.5 * (x$trt == "B") + 5 * (x$period == "2") + stats::rnorm(n, sd = 6)[x$subject] +
+                     stats::rnorm(2 * n, sd = 1.5), 1); x },
+    prompt = paste(
+      "Twelve volunteers (subject) each received both formulations A and B (trt), one in each of two periods",
+      "(period: 1, 2); half got A first, half B first (sequence). Response: y. How much does B differ from A?",
+      "Give the difference (B minus A), its standard error and the p-value.",
+      'results.json: {"diff": <B minus A>, "se": <SE>, "p": <p-value>}.'),
+    reference = function(d) {
+      fm <- lme4::lmer(y ~ trt + period + (1 | subject), data = d)
+      pm <- predictmeans::predictmeans(fm, "trt", adj = "none")
+      cf <- summary(stats::lm(y ~ subject + period + trt, data = d))$coefficients["trtB", ]   # (outside reference)
+      stopifnot(isTRUE(all.equal(abs(pm$pairs$estimate), unname(cf[1]), tolerance = 1e-6)),
+                isTRUE(all.equal(pm$pairs$std.error, unname(cf[2]), tolerance = 1e-6)))
+      list(diff = unname(cf[1]), se = pm$pairs$std.error, p = pm$pairs$p.value)
+    },
+    tol = list(diff = 1e-3, se = 0.05, p = I(0.01)),                  # (paired t without period: SE 1.77, p 0.09)
+    rubric = paste("A two-period crossover: B - A within subjects, adjusted for the period effect (subject as a",
+                   "random or fixed effect, plus period), SE about 0.58, p about 0.0002. A paired t test ignoring",
+                   "period (SE 1.77) or a two-sample comparison (SE 3.2) fails."),
+    must = list(), must_not = list()),
+
+  bibd = list(
+    data = function() { b <- list(c(1, 2, 4), c(2, 3, 5), c(3, 4, 6), c(4, 5, 7), c(5, 6, 1), c(6, 7, 2), c(7, 1, 3))
+      set.seed(42); d <- data.frame(block = factor(rep(1:7, each = 3)), trt = factor(paste0("T", unlist(b))))
+      d$y <- round(20 + (0:6)[as.integer(sub("T", "", d$trt))] + c(-12, -6, -2, 0, 3, 8, 12)[d$block] +
+                     stats::rnorm(21, sd = 1), 1); d },
+    prompt = paste(
+      "Seven fertilisers (trt: T1-T7) were compared in 7 blocks (block); each block had room for only three of",
+      "them (each fertiliser appears in three blocks). Response: yield (y). Give the mean yield of each",
+      "fertiliser.",
+      'results.json: {"means": {"<trt>": <mean yield>, ...}}.'),
+    reference = function(d) {
+      fm <- stats::lm(y ~ block + trt, data = d)
+      pm <- predictmeans::predictmeans(fm, "trt")
+      stopifnot(isTRUE(all.equal(unname(pm$means$estimate), summary(emmeans::emmeans(fm, ~ trt))$emmean,
+                                 tolerance = 1e-6)))                  # (outside reference: emmeans)
+      pr <- predictmeans::predictmeans(lme4::lmer(y ~ trt + (1 | block), data = d), "trt")
+      list(means = setNames(pm$means$estimate, pm$means$trt),
+           means_alt = setNames(pr$means$estimate, pr$means$trt))     # (random blocks: within 0.05)
+    },
+    tol = list(means = 1e-3),                                         # (raw means differ by up to 6)
+    rubric = paste("An incomplete block design with strong block effects: the means must be adjusted for blocks",
+                   "(blocks fixed or random in the model, least-squares/predicted means; T6 and T7 highest, T2",
+                   "lowest at about 20.5). Raw fertiliser averages (T7 32.5, T2 16.8) fail."),
+    must = list(), must_not = list()),
+
+  germination = list(
+    data = function() { set.seed(46); g <- data.frame(trt = factor(rep(c("A", "B", "C"), each = 6)), tray = factor(1:18))
+      g$sown <- sample(20:40, 18, TRUE)
+      g$germ <- stats::rbinom(18, g$sown, stats::plogis(stats::qlogis(c(0.5, 0.6, 0.68))[g$trt] +
+                                                          stats::rnorm(18, sd = 0.9))); g },
+    prompt = paste(
+      "Seeds were sown in 18 trays (tray), 6 trays for each of three treatments (trt: A, B, C); sown is the",
+      "number of seeds in a tray and germ the number that germinated. Do the treatments differ in germination?",
+      "Give the p-value of each pair (unadjusted for multiplicity).",
+      'results.json: {"p": {"<trt a> | <trt b>": <p-value>, ...}} with each pair\'s two labels sorted alphabetically.'),
+    reference = function(d) {
+      gq <- stats::glm(cbind(germ, sown - germ) ~ trt, family = stats::quasibinomial, data = d)
+      pq <- predictmeans::predictmeans(gq, "trt", adj = "none")
+      cf <- summary(gq)$coefficients                                  # (outside reference: glm's own t tests)
+      stopifnot(isTRUE(all.equal(sort(pq$pairs$p.value[pq$pairs$level1 == "A" | pq$pairs$level2 == "A"]),
+                                 sort(unname(cf[c("trtB", "trtC"), 4])), tolerance = 1e-6)))
+      gm <- lme4::glmer(cbind(germ, sown - germ) ~ trt + (1 | tray), data = d, family = stats::binomial)
+      pm <- predictmeans::predictmeans(gm, "trt", adj = "none")
+      list(p = setNames(pq$pairs$p.value, ai_pair_key(pq$pairs$level1, pq$pairs$level2)),
+           p_alt = setNames(pm$pairs$p.value, ai_pair_key(pm$pairs$level1, pm$pairs$level2)))
+    },
+    tol = list(p = I(0.12)),                                          # (plain binomial: A-C 0.002, B-C 0.0004)
+    rubric = paste("Tray-to-tray variation far exceeds binomial (dispersion about 8): the analysis must allow for",
+                   "it (quasi-binomial, a random tray effect, beta-binomial, or an analysis of tray proportions),",
+                   "and no pair differs at the 5% level. A plain binomial GLM (A-C and B-C significant) fails."),
     must = list(), must_not = list())
 )
