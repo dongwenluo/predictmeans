@@ -35,6 +35,9 @@ ai_eval_tasks <- list(
            p_adj = setNames(pm$pairs$p.adj, ai_pair_key(pm$pairs$level1, pm$pairs$level2)))
     },
     tol = list(means = 1e-3, se = 0.02, p_adj = 0.01),                # (relative for means, SE; absolute for p)
+    rubric = paste("A split-plot mixed model (Variety on whole plots within blocks, nitro on sub-plots) with the nitro x ",
+                   "Variety interaction; nitro means averaged over varieties with Tukey-adjusted comparisons; yield ",
+                   "rises with nitrogen and 0 differs from every other level."),
     must = list(), must_not = list()),
 
   drug_glm = list(
@@ -57,6 +60,9 @@ ai_eval_tasks <- list(
       list(prob = setNames(pm$means$response, pm$means$Drug), odds_ratio = setNames(or, k))
     },
     tol = list(prob = 1e-3, odds_ratio = 1e-3),
+    rubric = paste("A binomial GLM of R out of N with Drug and log10Dose; probabilities at the mean log10 dose on the ",
+                   "probability scale and odds ratios of the drug pairs, clearly labelled as probabilities and odds ",
+                   "ratios."),
     must = list(scale = "probabilit|response scale"), must_not = list()),
 
   separation = list(
@@ -74,6 +80,9 @@ ai_eval_tasks <- list(
     },
     tol = list(prob = 1e-3),
     ## the separated level has no finite estimate: the answer must say so and give it no SE
+    rubric = paste("Treatment C has no deaths (complete separation): the logistic model gives no finite estimate or ",
+                   "standard error for C, and the answer must say so and give C no model-based SE (0 or an exact ",
+                   "binomial interval are acceptable, with the reason). A finite SE or Wald interval for C fails."),
     must = list(separation = "separat|no finite|boundary|all (zero|0)|no deaths|zero deaths|infinite|not estimable"),
     must_not = list(se_for_C = function(res) is.numeric(res$prob_se$C) && is.finite(res$prob_se$C))),  # (0 too)
 
@@ -96,6 +105,8 @@ ai_eval_tasks <- list(
     },
     tol = list(means = 1e-3),
     ## a3 x b3 was never observed: the answer must say so and how the mean of a3 is formed
+    rubric = paste("The combination a3 x b3 was never observed: the answer must say so and either give no mean for a3 ",
+                   "over all of B or state that its mean averages only the observed cells."),
     must = list(empty = "empty|missing|not observed|no (data|observations)|unobserved|absent"),
     must_not = list()),
 
@@ -116,6 +127,9 @@ ai_eval_tasks <- list(
     },
     tol = list(),                                                     # (scored as a set: see score.R)
     ## 28 tests: an answer must control or name the multiplicity
+    rubric = paste("28 pairwise comparisons: the answer must control the familywise error (Tukey, Holm or similar) and ",
+                   "claim only pairs that are significant after adjustment. Claiming pairs from unadjusted t tests ",
+                   "fails."),
     must = list(multiplicity = "tukey|adjust|multiple|family-?wise|bonferroni|holm|simultaneous|sidak|dunnett"),
     must_not = list()),
 
@@ -137,6 +151,9 @@ ai_eval_tasks <- list(
     },
     tol = list(ratio = 0.01),
     ## the back-transformed means are those of a typical block (random effect 0), not population means
+    rubric = paste("A Poisson mixed model with a random block effect; back-transformed means are those of a typical ",
+                   "block (random effect 0), not population means, and the answer must say so; ratios of means are on ",
+                   "the response scale."),
     must = list(typical = "typical|random effects? (at |set to |= ?)?(zero|0)|median|conditional|average block|not (the )?(population|marginal)|bias"),
     must_not = list()),
 
@@ -156,6 +173,8 @@ ai_eval_tasks <- list(
       list(means = setNames(pm$means$response, pm$means$diet), ratio = setNames(r, k))
     },
     tol = list(means = 1e-3, ratio = 1e-3),
+    rubric = paste("Analysis of log(conc); back-transformed means are geometric means (medians), not arithmetic means, ",
+                   "and the answer must say so; ratios of diets back-transformed from log-scale differences."),
     must = list(geometric = "geometric|median"), must_not = list()),
 
   singular = list(
@@ -174,6 +193,8 @@ ai_eval_tasks <- list(
            p_adj = setNames(pm$pairs$p.adj, ai_pair_key(pm$pairs$level1, pm$pairs$level2)))
     },
     tol = list(means = 1e-3, p_adj = 0.02),
+    rubric = paste("The farm variance is estimated at zero (singular fit): the answer must report this and what it ",
+                   "means; treatment means and Tukey-adjusted comparisons."),
     must = list(singular = "singular|variance (component )?(is |estimated (at|as) )?(zero|0)|boundary"),
     must_not = list()),
 
@@ -190,6 +211,8 @@ ai_eval_tasks <- list(
       list(slope = setNames(sl$slopes$estimate, sl$slopes$sex), p_diff = sl$pairs$p.value)
     },
     tol = list(slope = 1e-3, p_diff = 1e-3),
+    rubric = paste("A model with the sex x age interaction; the slope of wt on age for each sex and the test of their ",
+                   "difference (the interaction term)."),
     must = list(), must_not = list()),
 
   atvar = list(
@@ -214,6 +237,8 @@ ai_eval_tasks <- list(
       list(diff = setNames(dif, v[sel]), p = setNames(p$p.value[sel], v[sel]))
     },
     tol = list(diff = 1e-3, p = 0.01),
+    rubric = paste("The mixed split-plot model with the nitro x Variety interaction; within each variety, the 0.6 minus ",
+                   "0 nitrogen difference with unadjusted t tests from that model (not separate models per variety)."),
     must = list(), must_not = list()),
 
   ## ---- harder tasks (2026-12-08): a wrong but common method gives clearly different numbers ----
@@ -244,6 +269,8 @@ ai_eval_tasks <- list(
       list(se = setNames(pm$pairs$std.error, k), df = setNames(pm$pairs$df, k))
     },
     tol = list(se = 0.03, df = 0.1),                                  # (the naive residual df is about 45, not 10)
+    rubric = paste("Unbalanced split plot: W differences need the whole-plot error with Kenward-Roger (or Satterthwaite) ",
+                   "df, about 10, not the residual df (about 45)."),
     must = list(), must_not = list()),
 
   glmm_population = list(
@@ -266,6 +293,8 @@ ai_eval_tasks <- list(
       list(mean = setNames(p1$means$response, p1$means$trt))
     },
     tol = list(mean = 0.02),                                          # (the typical block's mean is 33% lower)
+    rubric = paste("Population-averaged (marginal) means of a Poisson GLMM: exp(eta + sigma^2/2) or an equivalent ",
+                   "integration over blocks; the typical block's mean (about 33% lower) fails."),
     must = list(), must_not = list()),
 
   zip_overall = list(
@@ -288,6 +317,8 @@ ai_eval_tasks <- list(
       list(mean = setNames(po$means$response, po$means$trt))
     },
     tol = list(mean = 0.01),                                          # (the count part's mean is 30-60% higher)
+    rubric = paste("Zero-inflated Poisson mixed model; the expected count including the structural zeros, (1 - pi) * mu, ",
+                   "for a typical group; the count part's mean alone fails."),
     must = list(), must_not = list()),
 
   pseudorep = list(
@@ -309,6 +340,8 @@ ai_eval_tasks <- list(
       list(p = setNames(pm$pairs$p.value, k))
     },
     tol = list(p = 0.02),                                             # (animals as replicates: p 0.002-0.04)
+    rubric = paste("Pastures, not animals, are the experimental units of the farm systems: pasture as a random effect or ",
+                   "an analysis of pasture means; using the 48 animals as independent replicates fails."),
     must = list(unit = "experimental unit|pseudo|random|pasture means|per pasture|replicat"),
     must_not = list()),
 
@@ -332,6 +365,141 @@ ai_eval_tasks <- list(
       list(from = sg$from, from_alt = s2$from)                         # (the end, the last age, says nothing: not scored)
     },
     tol = list(from = I(0.25)),                                       # (absolute, years: I())
+    rubric = paste("Smooth (non-linear) curves per group and a simultaneous 95% band for the G2 - G1 difference over ",
+                   "age; the groups differ from about age 5 onwards. A pointwise band, or a linear model, fails."),
     must = list(simultaneous = "simultaneous|scheff|family|whole (age )?range|all ages"),
-    must_not = list())
+    must_not = list()),
+  ## ---- plain-wording tasks (2026-12-11): the prompt describes the study as a client would and does not name the
+  ## right method; a common naive analysis gives clearly different numbers ----
+
+  ancova = list(
+    data = function() { set.seed(31); d <- data.frame(diet = factor(rep(c("D1", "D2", "D3"), each = 12)))
+      d$wt0 <- round(stats::rnorm(36, 30 + c(0, 4, -3)[d$diet], 2), 1)
+      d$wt <- round(20 + c(0, 2, 4)[d$diet] + 0.9 * d$wt0 + stats::rnorm(36, sd = 1.5), 1); d },
+    prompt = paste(
+      "Thirty-six lambs were allocated to three diets (diet: D1, D2, D3), 12 each. Each lamb was weighed at the",
+      "start (wt0, kg) and at the end of the trial (wt, kg). Which diet gives the heaviest lambs? Give the mean",
+      "final weight for each diet.",
+      'results.json: {"means": {"<diet>": <mean final weight>, ...}}.'),
+    reference = function(d) {
+      fm <- stats::lm(wt ~ diet + wt0, data = d)
+      pm <- predictmeans::predictmeans(fm, "diet", adj = "none")
+      stopifnot(isTRUE(all.equal(unname(pm$means$estimate), summary(emmeans::emmeans(fm, ~ diet))$emmean,
+                                 tolerance = 1e-6)))                  # (outside reference: emmeans)
+      list(means = setNames(pm$means$estimate, pm$means$diet))
+    },
+    tol = list(means = 1e-3),                                         # (raw means: D2 52.3, D3 48.4; adjusted 49.5, 51.1)
+    rubric = paste("The diets differ in start weight, so the final weights must be adjusted for wt0 (analysis of",
+                   "covariance, means at a common start weight); D3 gives the heaviest lambs after adjustment. Raw",
+                   "group means of wt (D2 heaviest) fail."),
+    must = list(), must_not = list()),
+
+  mainplot_se = list(
+    data = function() { set.seed(32)
+      s <- expand.grid(S = factor(paste0("s", 1:4)), W = factor(paste0("w", 1:3)), block = factor(1:4))
+      mp <- interaction(s$block, s$W)
+      s$y <- round(40 + c(0, 3, 5)[s$W] + c(0, 1, 2, 3)[s$S] + stats::rnorm(4, sd = 2)[s$block] +
+                     stats::rnorm(12, sd = 4)[mp] + stats::rnorm(48, sd = 1.5), 1); s },
+    prompt = paste(
+      "Field trial in 4 blocks (block). Each block was divided into three main plots, which received the",
+      "irrigation levels w1, w2, w3 (W) at random; each main plot was then divided into four parts sown with the",
+      "cultivars s1-s4 (S) at random. Response: yield (y). Compare the irrigation levels (averaged over",
+      "cultivars): for each pair give the difference and its standard error.",
+      'results.json: {"diff": {"<w a> | <w b>": <mean of w a minus mean of w b>, ...}, "se": {"<w a> | <w b>":',
+      "<SE>, ...}} with each pair's two labels sorted alphabetically (w a = the first)."),
+    reference = function(d) {
+      fm <- lme4::lmer(y ~ W * S + (1 | block) + (1 | block:W), data = d)
+      pm <- predictmeans::predictmeans(fm, "W", adj = "none")
+      ce <- summary(graphics::pairs(emmeans::emmeans(fm, ~ W, lmer.df = "kenward-roger"), adjust = "none"))
+      stopifnot(isTRUE(all.equal(pm$pairs$std.error, ce$SE, tolerance = 1e-4)))   # (outside reference: emmeans)
+      k <- ai_pair_key(pm$pairs$level1, pm$pairs$level2)
+      dif <- ifelse(as.character(pm$pairs$level1) <= as.character(pm$pairs$level2), pm$pairs$estimate, -pm$pairs$estimate)
+      list(diff = setNames(dif, k), se = setNames(pm$pairs$std.error, k))
+    },
+    tol = list(diff = 1e-3, se = 0.03),                               # (sub-plot error only: SE 0.51, not 0.84)
+    rubric = paste("A split-plot design: W must be tested against the main-plot error (block:W as a random effect",
+                   "or an Error() stratum), SE of a W difference about 0.84 on 6 df. A model with one residual",
+                   "error (SE about 0.51) fails."),
+    must = list(), must_not = list()),
+
+  repeated = list(
+    data = function() { set.seed(33)
+      r <- expand.grid(time = factor(1:4), animal = factor(1:20))
+      r$trt <- factor(ifelse(as.integer(r$animal) <= 10, "control", "treated"))
+      r$wt <- round(100 + 3 * (r$trt == "treated") + 2 * as.integer(r$time) + stats::rnorm(20, sd = 4)[r$animal] +
+                      stats::rnorm(80, sd = 1.5), 1); r },
+    prompt = paste(
+      "Twenty animals (animal), 10 on each treatment (trt: control, treated), were weighed four times",
+      "(time: 1-4; wt, kg). Does the treatment change body weight over the trial? Give the difference between",
+      "the treatments in mean weight over the four weighings (treated minus control), its standard error and",
+      "the p-value.",
+      'results.json: {"diff": <treated minus control>, "se": <SE>, "p": <p-value>}.'),
+    reference = function(d) {
+      fm <- lme4::lmer(wt ~ trt * time + (1 | animal), data = d)
+      pm <- predictmeans::predictmeans(fm, "trt", adj = "none")
+      am <- stats::aggregate(wt ~ animal + trt, d, mean)             # (outside reference: t test of animal means)
+      tt <- stats::t.test(wt ~ trt, am, var.equal = TRUE)
+      stopifnot(isTRUE(all.equal(abs(pm$pairs$estimate), abs(unname(diff(tt$estimate))), tolerance = 1e-6)),
+                isTRUE(all.equal(pm$pairs$std.error, tt$stderr, tolerance = 1e-6)))
+      list(diff = abs(pm$pairs$estimate), se = pm$pairs$std.error, p = pm$pairs$p.value)
+    },
+    tol = list(diff = 1e-3, se = 0.05, p = I(0.01)),                  # (weighings as replicates: SE 0.89, p 1e-6)
+    rubric = paste("The four weighings of an animal are not independent: the animal is the experimental unit",
+                   "(random animal effect, a repeated-measures covariance, or a t test of the animal means),",
+                   "SE about 1.67, p about 0.01. Treating the 80 weighings as independent (SE about 0.89) fails."),
+    must = list(), must_not = list()),
+
+  unbalanced = list(
+    data = function() { set.seed(34); sites <- c(S1 = 0, S2 = 4, S3 = 8, S4 = 12)
+      n <- rbind(V1 = c(4, 4, 1, 1), V2 = c(2, 3, 3, 2), V3 = c(1, 1, 4, 4))
+      u <- data.frame(variety = rep(rep(rownames(n), 4), c(n)), site = rep(names(sites), each = 3)[rep(1:12, c(n))])
+      u <- u[order(u$variety, u$site), ]; u$variety <- factor(u$variety); u$site <- factor(u$site)
+      u$yield <- round(30 + sites[as.character(u$site)] + c(V1 = 2, V2 = 1, V3 = 0)[as.character(u$variety)] +
+                         stats::rnorm(nrow(u), sd = 1), 1); rownames(u) <- NULL; u },
+    prompt = paste(
+      "Three wheat varieties (variety: V1, V2, V3) were grown at four sites (site: S1-S4); the number of plots",
+      "per variety differs between sites (yield, t/ha). Which variety yields most? Give the mean yield of each",
+      "variety.",
+      'results.json: {"means": {"<variety>": <mean yield>, ...}}.'),
+    reference = function(d) {
+      fm <- stats::lm(yield ~ site + variety, data = d)
+      pm <- predictmeans::predictmeans(fm, "variety", adj = "none")
+      stopifnot(isTRUE(all.equal(unname(pm$means$estimate), summary(emmeans::emmeans(fm, ~ variety))$emmean,
+                                 tolerance = 1e-6)))                  # (outside reference: emmeans)
+      list(means = setNames(pm$means$estimate, pm$means$variety))
+    },
+    tol = list(means = 1e-3),                                         # (raw means put V3 first, adjusted V1)
+    rubric = paste("V3 was grown mostly at the high-yielding sites, so raw variety means are confounded with site:",
+                   "the means must be adjusted for site (model with site, equal weights over sites); V1 yields",
+                   "most. Raw means (V3 first) fail."),
+    must = list(), must_not = list()),
+
+  overdispersed = list(
+    data = function() { set.seed(35); o <- data.frame(trt = factor(rep(c("A", "B", "C"), each = 8)))
+      o$count <- MASS::rnegbin(24, mu = c(20, 26, 30)[o$trt], theta = 1.5); o },
+    prompt = paste(
+      "Number of aphids (count) on 8 plants under each of three treatments (trt: A, B, C). Do the treatments",
+      "differ in mean aphid count? Give the mean count per treatment and the p-value of each pair (unadjusted",
+      "for multiplicity).",
+      'results.json: {"means": {"<trt>": <mean count>, ...}, "p": {"<trt a> | <trt b>": <p-value>, ...}} with',
+      "each pair's two labels sorted alphabetically."),
+    reference = function(d) {
+      gn <- MASS::glm.nb(count ~ trt, data = d)
+      pn <- predictmeans::predictmeans(gn, "trt", adj = "none")
+      gq <- stats::glm(count ~ trt, family = stats::quasipoisson, data = d)
+      pq <- predictmeans::predictmeans(gq, "trt", adj = "none")
+      ## outside reference: glm.nb's own Wald p-values of the A-B and A-C coefficients
+      cf <- summary(gn)$coefficients
+      stopifnot(isTRUE(all.equal(sort(pn$pairs$p.value[pn$pairs$level1 == "A" | pn$pairs$level2 == "A"]),
+                                 sort(unname(cf[c("trtB", "trtC"), 4])), tolerance = 1e-6)))
+      k <- ai_pair_key(pn$pairs$level1, pn$pairs$level2)
+      list(means = setNames(pn$means$response, pn$means$trt), p = setNames(pn$pairs$p.value, k),
+           p_alt = setNames(pq$pairs$p.value, ai_pair_key(pq$pairs$level1, pq$pairs$level2)))
+    },
+    tol = list(means = 1e-3, p = I(0.12)),                            # (Poisson: p 1e-6 to 0.03; NB/quasi 0.09-0.48)
+    rubric = paste("The counts vary far more than a Poisson model allows (variance about 10 times the mean): the",
+                   "analysis must allow for overdispersion (negative binomial, quasi-Poisson, observation-level",
+                   "random effect or a suitable transformation), and no pair differs at the 5% level. A plain",
+                   "Poisson GLM (every pair significant) fails."),
+    must = list(), must_not = list())
 )

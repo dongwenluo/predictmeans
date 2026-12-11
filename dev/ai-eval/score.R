@@ -6,6 +6,7 @@
 ##                many_tests: the claimed pairs are among those some familywise method finds
 ##   must_<name>  report.md says what the task requires (pattern of tasks.R, case-insensitive)
 ##   not_<name>   the answer does not do what the task forbids
+##   grade        a second AI's verdict against the task's rubric (<run>/grade.json from grade.R; only when graded)
 ## plus columns used_predictmeans (analysis.R calls it), cost_usd and turns from the agent's own record.
 ##
 ## Rscript dev/ai-eval/score.R work=<dir>
@@ -68,6 +69,8 @@ score_run <- function(dir) {
   for (m in names(t$must)) checks[paste0("must_", m)] <- grepl(t$must[[m]], report, ignore.case = TRUE, perl = TRUE)
   for (m in names(t$must_not)) checks[paste0("not_", m)] <- !is.null(res) && !isTRUE(tryCatch(t$must_not[[m]](res),
                                                                                           error = function(e) FALSE))
+  g <- tryCatch(jsonlite::fromJSON(f("grade.json")), error = function(e) NULL)       # (grade.R, when run)
+  if (is.logical(g$pass)) checks["grade"] <- g$pass
   data.frame(task = task, condition = p[2], rep = as.integer(p[3]), check = names(checks), pass = unname(checks),
              used_predictmeans = grepl("predictmeans|pm_slopes", rd("analysis.R")),
              cost_usd = if (is.null(agent$total_cost_usd)) NA else agent$total_cost_usd,
