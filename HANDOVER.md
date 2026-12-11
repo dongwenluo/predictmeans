@@ -81,7 +81,9 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   Open next steps: "Open: next steps" below (paper outline, Piepho note), the AI evaluation of the restructured skill is done
   (2026-12-11, Haiku, 225 runs, `dev/ai-eval/results/haiku-2026-12-11.md`: skill 100% of runs pass every check, named 97%, none 93%); then 5 plain-wording tasks and a rubric grader (`grade.R`;
   300 runs, `results/haiku-graded-2026-12-11.md`: all checks skill 97%, named 95%, none 88%; new tasks 88/88/72%;
-  open: the skill gives no model choice for counts, 2 of 5 skill runs analysed overdispersed counts with `lm`),
+  then the skill's model-choice lines (`f8a07aa`): old vs new, 20 runs per task, `results/ab-skill-2026-12-11.md`:
+  targeted tasks 0.81 -> 0.95 (odds ratio 4.8, 1.7-14), held-out tasks 1.00 both (too easy to tell); next: harder
+  held-out tasks before the next skill edit),
   the GitHub homepage (About gear -> website, maintainer only), and a Rule 1 review of anything after `c79bb2b` before the next PR.
   Do not run `Rscript dev/build-cran.R` with its default output folder in the cloud: set `options(pm.out = )`.
 

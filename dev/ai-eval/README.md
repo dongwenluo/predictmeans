@@ -40,6 +40,10 @@ same agent runs every task in three conditions, and a script scores the answers.
   - writes `summary.md`.
 - `results/`: the committed summaries of the runs (the run folders stay outside the repository).
 
+Held out (2026-12-11): `crossover`, `bibd`, `germination` were written after the skill edit `f8a07aa` and
+are not used to tune the skill; compare versions of the skill on them with `run.R skill=<folder>` (a copy of
+another SKILL.md version). A task where every version passes cannot tell versions apart.
+
 ## Conditions
 
 | condition | prompt | skill |

@@ -5243,3 +5243,9 @@ namespaces, 2.5 -> 1.6 s.
   the new 75, grader $0.32): all checks none 0.88, named 0.95, skill 0.97; new tasks 0.72, 0.88, 0.88. ancova
   discriminates (0, 0.4, 0.8: raw means put in results.json); unbalanced (0.6, 1, 1). overdispersed: skill 0.6 (two
   runs fitted `lm` to the counts; SKILL.md step 1 says nothing on choosing the model for counts), none and named 1.
+- 2026-12-11 (cloud): skill edit `f8a07aa` (choose the model before predictmeans; `!` from pm_check() means change
+  the model; treatment means are the model's) checked against the old skill: 8 tasks x 20 runs per version, Haiku,
+  graded (`results/ab-skill-2026-12-11.md`). Targeted tasks 0.81 -> 0.95 (ancova 12 -> 18, overdispersed 13 -> 19,
+  unbalanced 18 -> 20; GLMM odds ratio 4.8, 95% 1.7-14, p = 0.004); three held-out tasks (crossover, bibd,
+  germination, written after the edit) 20/20 for both versions, too easy to show a gain. Same cost per run. New
+  skill on all 20 tasks: 0.98 (15 earlier tasks 1.00). `run.R skill=` compares SKILL.md versions.
