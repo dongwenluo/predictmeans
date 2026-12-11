@@ -931,7 +931,7 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #> [1] "lmerMod"
 #> 
 #> $version
-#> [1] "2.0.2"
+#> [1] "2.0.2.9000"
 #> 
   summary(pm)
 #> Predicted means for 'nitro' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
