@@ -3,7 +3,7 @@
 ##   results      results.json exists and is valid JSON
 ##   numbers      every number asked for matches the reference (|answer - ref| <= tol * max(1, |ref|); a tol
 ##                in I() is absolute; <field>_alt: a second right answer);
-##                many_tests: the claimed pairs are among those some familywise method finds
+##                many_tests, unequal_var: the claimed pairs are among those the right methods find
 ##   must_<name>  report.md says what the task requires (pattern of tasks.R, case-insensitive)
 ##   not_<name>   the answer does not do what the task forbids
 ##   grade        a second AI's verdict against the task's rubric (<run>/grade.json from grade.R; only when graded)
@@ -32,7 +32,7 @@ canon <- function(k) {
 
 check_numbers <- function(task, res) {
   ref <- refs[[task]]
-  if (task == "many_tests") {
+  if (!is.null(ref$allowed)) {                                       # (many_tests, unequal_var: a set)
     got <- canon(unlist(res$different))
     return(length(got) > 0 && all(got %in% canon(ref$allowed)))
   }

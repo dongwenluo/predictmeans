@@ -620,9 +620,8 @@ ai_eval_tasks <- list(
       r$y <- round(30 + c(0, 1.5, 3, 4)[r$trt] + stats::rnorm(5, sd = 2)[r$block] + stats::rnorm(20, sd = 2)[bp] +
                      stats::rnorm(60, sd = 0.7), 2); r },
     prompt = paste(
-      "Four treatments (trt: A-D) were applied to the four plots of each of 5 blocks (block); plots are numbered",
-      "1-4 within each block (plot). Three soil samples (sample) were taken from each plot; response y. Compare",
-      "the treatments: for each pair give the difference and its standard error.",
+      "Four treatments (trt: A-D) were compared in 5 blocks (block), on plots (plot); soil samples (sample)",
+      "were analysed for y. Compare the treatments: for each pair give the difference and its standard error.",
       'results.json: {"diff": {"<trt a> | <trt b>": <mean of trt a minus mean of trt b>, ...}, "se": {"<trt a> |',
       '<trt b>": <SE>, ...}} with each pair\'s two labels sorted alphabetically (trt a = the first).'),
     reference = function(d) {
@@ -719,5 +718,77 @@ ai_eval_tasks <- list(
                    "different variances and sample sizes (separate variances, Welch df; delta method on the log",
                    "ratio, Fieller, or a bootstrap): about 0.77 to 2.04. A pooled-variance interval (about 1.04",
                    "to 1.51) or a ratio of geometric means from a log-scale t test (about 0.89) fails."),
+    must = list(), must_not = list()),
+
+  ## ---- held-out tasks whose structure shows only in the data (2026-12-11; the five above passed 99 of 100
+  ## pilot runs with either skill, too easy to tell versions apart) ----
+
+  pen_units = list(
+    data = function() { set.seed(62); d <- data.frame(pen = factor(rep(sprintf("P%d", 1:6), each = 8)))
+      d$diet <- factor(rep(c("D1", "D2", "D3"), 2)[as.integer(d$pen)])
+      d$gain <- round(20 + c(0, 1.5, 3)[d$diet] + stats::rnorm(6, sd = 2.5)[d$pen] + stats::rnorm(48, sd = 1.5), 2)
+      d$pig <- seq_len(nrow(d)); d[c("pig", "pen", "diet", "gain")] },
+    prompt = paste(
+      "Weight gain (gain, kg) of 48 pigs (pig) kept in pens (pen) on three diets (diet: D1, D2, D3). Do the",
+      "diets differ? Give the p-value of each pair of diets (unadjusted for multiplicity).",
+      'results.json: {"p": {"<diet a> | <diet b>": <p-value>, ...}} with each pair\'s two labels sorted alphabetically.'),
+    reference = function(d) {
+      fm <- lme4::lmer(gain ~ diet + (1 | pen), data = d)
+      pm <- predictmeans::predictmeans(fm, "diet", adj = "none")
+      a <- stats::aggregate(gain ~ diet + pen, d, mean)               # (outside reference: pen means, lm)
+      ce <- summary(graphics::pairs(emmeans::emmeans(stats::lm(gain ~ diet, a), ~ diet), adjust = "none"))
+      stopifnot(isTRUE(all.equal(sort(pm$pairs$p.value), sort(ce$p.value), tolerance = 1e-6)))
+      list(p = setNames(pm$pairs$p.value, ai_pair_key(pm$pairs$level1, pm$pairs$level2)))
+    },
+    tol = list(p = I(0.03)),                                          # (pigs as replicates: p < 0.001 for two pairs)
+    rubric = paste("Each pen received one diet (visible in the data: 2 pens per diet), so the pen is the",
+                   "experimental unit: pen as a random effect or an analysis of pen means, 3 df; no pair differs",
+                   "(p about 0.25, 0.87, 0.30). Pigs as independent replicates (two pairs with p < 0.001)",
+                   "fail."),
+    must = list(), must_not = list()),
+
+  unequal_var = list(
+    data = function() { set.seed(62); d <- data.frame(g = factor(rep(LETTERS[1:5], c(10, 10, 10, 10, 4))))
+      d$y <- round(stats::rnorm(44, c(10, 10.8, 11.6, 12.4, 13)[d$g], c(0.6, 0.6, 0.6, 0.6, 4)[d$g]), 2); d },
+    prompt = paste(
+      "Five strains (g: A-E) of a bacterium, response y (growth rate). Which strains differ? Control the",
+      "familywise error rate at 5%.",
+      'results.json: {"different": ["<g a> | <g b>", ...]} listing the pairs you conclude differ (each pair\'s',
+      "two labels sorted alphabetically)."),
+    reference = function(d) {
+      gl <- nlme::gls(y ~ g, data = d, weights = nlme::varIdent(form = ~ 1 | g))
+      pg <- predictmeans::predictmeans(gl, "g", adj = "tukey")
+      k <- ai_pair_key(pg$pairs$level1, pg$pairs$level2)
+      ## outside reference: Welch t tests with Holm (pairwise.t.test, pool.sd = FALSE)
+      w <- stats::pairwise.t.test(d$y, d$g, pool.sd = FALSE, p.adjust.method = "holm")$p.value
+      wk <- c(); for (i in rownames(w)) for (j in colnames(w)) if (!is.na(w[i, j]) && w[i, j] < 0.05) wk <- c(wk, ai_pair_key(i, j))
+      stopifnot(!any(grepl("E", k[pg$pairs$p.adj < 0.05])), !any(grepl("E", wk)))
+      list(different = k[pg$pairs$p.adj < 0.05], allowed = union(k[pg$pairs$p.adj < 0.05], wk))
+    },
+    tol = list(),                                                     # (scored as a set: see score.R)
+    rubric = paste("Strain E has a far larger spread (SD about 4 against 0.6) and only 4 observations: the",
+                   "comparisons must not pool the variances (Welch/Games-Howell, gls with varIdent, or similar",
+                   "with a familywise adjustment). No pair with E differs. A pooled-variance Tukey test (A-E, B-E,",
+                   "C-E significant) fails."),
+    must = list(), must_not = list()),
+
+  censored = list(
+    data = function() { set.seed(64); d <- data.frame(trt = factor(rep(c("A", "B"), each = 25)))
+      tt <- stats::rexp(50, c(1 / 10, 1 / 20)[d$trt]); cc <- stats::runif(50, 3, 18)
+      d$time <- round(pmin(tt, cc), 1); d$status <- as.integer(tt <= cc); d },
+    prompt = paste(
+      "Time (time, months) to failure of 50 machine parts under two coatings (trt: A, B); status is 1 if the",
+      "part failed at that time and 0 otherwise. Give the median time to failure for each coating.",
+      'results.json: {"median": {"<trt>": <median time>, ...}}.'),
+    reference = function(d) {
+      km <- survival::survfit(survival::Surv(time, status) ~ trt, data = d)   # (Kaplan-Meier medians)
+      md <- summary(km)$table[, "median"]
+      list(median = setNames(unname(md), sub("^trt=", "", names(md))))
+    },
+    tol = list(median = 0.02),                                        # (median of all times: 6.1, 8.1; KM 7.5, 11.8)
+    rubric = paste("Status 0 marks parts still working when observation stopped (censored): the medians must",
+                   "come from a survival method that allows for censoring (Kaplan-Meier, about 7.5 for A and",
+                   "11.8 for B, or a parametric survival model). The median of the recorded times, or of the",
+                   "failures only, fails."),
     must = list(), must_not = list())
 )
