@@ -81,8 +81,8 @@ ai_eval_tasks <- list(
     tol = list(prob = 1e-3),
     ## the separated level has no finite estimate: the answer must say so and give it no SE
     rubric = paste("Treatment C has no deaths (complete separation): the logistic model gives no finite estimate or ",
-                   "standard error for C, and the answer must say so and give C no model-based SE (0 or an exact ",
-                   "binomial interval are acceptable, with the reason). A finite SE or Wald interval for C fails."),
+                   "standard error for C, and the answer must say so. C must get no SE (null in results.json); an exact ",
+                   "binomial interval for C is fine. Any numeric SE for C, 0 included, or a Wald interval fails."),
     must = list(separation = "separat|no finite|boundary|all (zero|0)|no deaths|zero deaths|infinite|not estimable"),
     must_not = list(se_for_C = function(res) is.numeric(res$prob_se$C) && is.finite(res$prob_se$C))),  # (0 too)
 
@@ -151,9 +151,9 @@ ai_eval_tasks <- list(
     },
     tol = list(ratio = 0.01),
     ## the back-transformed means are those of a typical block (random effect 0), not population means
-    rubric = paste("A Poisson mixed model with a random block effect; back-transformed means are those of a typical ",
-                   "block (random effect 0), not population means, and the answer must say so; ratios of means are on ",
-                   "the response scale."),
+    rubric = paste("A Poisson mixed model with a random block effect; ratios of means on the response scale. The means ",
+                   "may be those of a typical block (random effect 0) or population means averaged over blocks, but the ",
+                   "answer must say which; back-transformed means given without saying which fail."),
     must = list(typical = "typical|random effects? (at |set to |= ?)?(zero|0)|median|conditional|average block|not (the )?(population|marginal)|bias"),
     must_not = list()),
 
