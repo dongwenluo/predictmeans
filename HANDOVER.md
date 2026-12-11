@@ -72,8 +72,9 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
 - Next (handover to the cloud, 2026-12-11): the cloud branch is active. First message to a cloud session: work on
   `claude/wizardly-gauss-gpqwr4` (or the random `claude/...` branch it starts on, then `git merge origin/claude/wizardly-gauss-gpqwr4`
   into it), read AGENTS.md, CLAUDE.md and this file. Start: `git fetch`, `git merge origin/main`. State: version 2.0.2.9000;
-  **2.0.2 is submitted to CRAN** (tag `v2.0.2` on `1e67383`); the cloud branch holds two commits `main` lacks (`2e023c8`:
-  version bump, `dev/build-cran.R` builds from `origin/<branch>`, HANDOVER, and the handover commit itself): they go to `main` with the first PR. While CRAN
+  **2.0.2 is submitted to CRAN** (tag `v2.0.2` on `1e67383`); the two commits the cloud branch held beyond `main` (`2e023c8`:
+  version bump, `dev/build-cran.R` builds from `origin/<branch>`, HANDOVER, and the handover commit) reached `main` with PR #87 (`ac47d84`, also
+  the macOS test fix `3d2a99c`); the cloud branch was synced to `ac47d84` on 2026-12-11. While CRAN
   has not answered: only small fixes; if CRAN asks for changes, fix on the cloud branch, PR, then `Rscript dev/build-cran.R main
   check` (the maintainer submits; `cran-comments.md` is kept in `c:/Work 2022/predictmeans-cran`, not in the repo). Known open
   item: the submitted tarball has one R CMD check NOTE, the moved Cave (2021) URL, already fixed on `main` (`82a0661`).
@@ -157,7 +158,7 @@ Done since 2.0.1 (details: NEWS.md development section, `dev/NEWS-2.0-developmen
 Cloud-session notes: the maintainer's Nematode data (FEC_df) is private and not in the repo; the examples that use the
 same structure are simulated (`vignette("smooth")`, `tests/testthat/test-advice-ranges.R`).
 
-Next, in order (maintainer to confirm): (1) 2.0.2 is submitted (see "Last done", 2026-12-11); if CRAN asks for changes, fix on `local-dev`, PR, rebuild with `dev/build-cran.R main check`;
+Next, in order (maintainer to confirm): (1) 2.0.2 is submitted (see "Last done", 2026-12-11); if CRAN asks for changes, fix on the active branch, PR, rebuild with `dev/build-cran.R main check`;
   (2) the paper and the Piepho note (below);
 (3) a Rule no. 1 review of anything after `3db9db4` (the last reviewed commit; the 2.0.2 review covered `3db9db4..c79bb2b`) before the next PR.
 
