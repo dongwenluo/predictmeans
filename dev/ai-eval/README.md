@@ -55,7 +55,7 @@ skill.
 ## Running
 
 ```
-Rscript dev/ai-eval/run.R work=/tmp/ai-eval reps=5 ncore=4      # 150 runs, about $45 at $0.30 a run
+Rscript dev/ai-eval/run.R work=/tmp/ai-eval reps=5 ncore=4      # 225 runs: about $2.30 with model=haiku, $45-70 with the default
 Rscript dev/ai-eval/score.R work=/tmp/ai-eval
 Rscript dev/ai-eval/analyse.R work=/tmp/ai-eval
 ```

@@ -5227,3 +5227,9 @@ namespaces, 2.5 -> 1.6 s.
   12a9444, 3.05 MB). The failed `--as-cran` run of that stale build (test-genstat-grid.R, old tree without the fixture
   skip) is not about the submitted tarball. DESCRIPTION 2.0.2.9000, NEWS "development version" heading, HANDOVER.md
   updated.
+- 2026-12-11 (cloud): AI evaluation of the restructured skill (`09e7597`: lean `SKILL.md` + references), Claude Code
+  2.1.345, `model=haiku`, 15 tasks x 3 conditions x 5 reps = 225 runs, $2.27 (`dev/ai-eval/results/haiku-2026-12-11.*`).
+  All checks passed: skill 75/75 (1.00), named 0.97, none 0.93 (2026-12-08, old skill: 1.00, 0.99, 0.97). Failures
+  only without the skill: separation (an SE given for the separated level: none 5/5, named 1/5) and poisson_glmm
+  named 1/5 (did not say the mean is a typical block's). First a fix: `proc.R` quoted the program twice on Linux and
+  macOS (`system2()` quotes it), so no run started there (`c65e0c5`).

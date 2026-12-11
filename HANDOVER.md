@@ -78,8 +78,8 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   has not answered: only small fixes; if CRAN asks for changes, fix on the cloud branch, PR, then `Rscript dev/build-cran.R main
   check` (the maintainer submits; `cran-comments.md` is kept in `c:/Work 2022/predictmeans-cran`, not in the repo). Known open
   item: the submitted tarball has one R CMD check NOTE, the moved Cave (2021) URL, already fixed on `main` (`82a0661`).
-  Open next steps: "Open: next steps" below (paper outline, Piepho note), the real AI evaluation of the skill
-  (`dev/ai-eval/`: needs the `claude` or `codex` CLI, which the cloud container may have; the Windows machine has neither),
+  Open next steps: "Open: next steps" below (paper outline, Piepho note), the AI evaluation of the restructured skill is done
+  (2026-12-11, Haiku, 225 runs, `dev/ai-eval/results/haiku-2026-12-11.md`: skill 100% of runs pass every check, named 97%, none 93%),
   the GitHub homepage (About gear -> website, maintainer only), and a Rule 1 review of anything after `c79bb2b` before the next PR.
   Do not run `Rscript dev/build-cran.R` with its default output folder in the cloud: set `options(pm.out = )`.
 
