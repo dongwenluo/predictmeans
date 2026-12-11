@@ -5249,3 +5249,7 @@ namespaces, 2.5 -> 1.6 s.
   unbalanced 18 -> 20; GLMM odds ratio 4.8, 95% 1.7-14, p = 0.004); three held-out tasks (crossover, bibd,
   germination, written after the edit) 20/20 for both versions, too easy to show a gain. Same cost per run. New
   skill on all 20 tasks: 0.98 (15 earlier tasks 1.00). `run.R skill=` compares SKILL.md versions.
+- 2026-12-11 (cloud): harder held-out tasks for the AI evaluation (post_covariate, reused_labels, arithmetic_mean,
+  split_split, ratio_unequal, pen_units, unequal_var, censored; references against emmeans, t/Welch tests, survfit,
+  closed forms). Pilots with old and new skill: 147 of 148 runs pass (`results/pilot-held-out-2026-12-11.md`):
+  Haiku with either skill handles textbook design and distribution traps, so these cannot rank skill versions.
