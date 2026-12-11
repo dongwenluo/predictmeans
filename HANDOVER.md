@@ -79,7 +79,9 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   check` (the maintainer submits; `cran-comments.md` is kept in `c:/Work 2022/predictmeans-cran`, not in the repo). Known open
   item: the submitted tarball has one R CMD check NOTE, the moved Cave (2021) URL, already fixed on `main` (`82a0661`).
   Open next steps: "Open: next steps" below (paper outline, Piepho note), the AI evaluation of the restructured skill is done
-  (2026-12-11, Haiku, 225 runs, `dev/ai-eval/results/haiku-2026-12-11.md`: skill 100% of runs pass every check, named 97%, none 93%),
+  (2026-12-11, Haiku, 225 runs, `dev/ai-eval/results/haiku-2026-12-11.md`: skill 100% of runs pass every check, named 97%, none 93%); then 5 plain-wording tasks and a rubric grader (`grade.R`;
+  300 runs, `results/haiku-graded-2026-12-11.md`: all checks skill 97%, named 95%, none 88%; new tasks 88/88/72%;
+  open: the skill gives no model choice for counts, 2 of 5 skill runs analysed overdispersed counts with `lm`),
   the GitHub homepage (About gear -> website, maintainer only), and a Rule 1 review of anything after `c79bb2b` before the next PR.
   Do not run `Rscript dev/build-cran.R` with its default output folder in the cloud: set `options(pm.out = )`.
 

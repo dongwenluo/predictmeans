@@ -6,16 +6,25 @@ same agent runs every task in three conditions, and a script scores the answers.
 
 ## Files
 
-- `tasks.R`: the 15 tasks, in one place. The first 10 are the basics; the 5 harder ones have a common wrong
-  method that gives clearly different numbers:
+- `tasks.R`: the 20 tasks, in one place. The first 10 are the basics; the next 5 have a common wrong
+  method that gives clearly different numbers, but their prompts name the right quantity:
   - `kr_unbalanced`: Kenward-Roger df, against residual df;
   - `glmm_population`: the population mean count, against a typical block's mean;
   - `zip_overall`: zero-inflated means with the zeros counted, against the count part's mean;
   - `pseudorep`: pastures as experimental units, against animals as replicates;
-  - `curve_diff`: a simultaneous band, against a pointwise band. Each has the prompt, the data (public: Oats, Drug; or simulated with a
-  seed; never research data), the reference values and what the report must say. The references come from
+  - `curve_diff`: a simultaneous band, against a pointwise band.
+
+  The last 5 (2026-12-11) describe the study as a client would and do not name the method: `ancova` (start
+  weights differ between diets), `mainplot_se` (a split plot not called one), `repeated` (four weighings per
+  animal), `unbalanced` (varieties confounded with sites), `overdispersed` (counts far more variable than Poisson).
+  Each task has the prompt, the data (public: Oats, Drug; or simulated with a
+  seed; never research data), the reference values, what the report must say and a
+  `rubric` for the grader. The references come from
   predictmeans and are checked against emmeans where emmeans computes the same quantity (oats_tukey, drug_glm,
   atvar, kr_unbalanced, pseudorep); glmm_population and zip_overall against their closed forms.
+- `grade.R`: a second AI (Claude Code, `model=haiku` by default, no tools, a JSON schema) grades each run against
+  its task's rubric, seeing the task, the reference values, `analysis.R`, `report.md` and `results.json`; writes
+  `<run>/grade.json`. About $0.001 a run.
 - `run.R`: runs the agent once per task, condition and replicate: Claude Code (`agent=claude`, the default,
   headless `claude -p`) or OpenAI's Codex CLI (`agent=codex`, `codex exec`).
   - Each run has its own folder outside the repository: no `CLAUDE.md` of the package, project settings only,
@@ -51,11 +60,13 @@ skill.
 | `numbers` | every number asked for is within the tolerance: \|answer - ref\| <= tol x max(1, \|ref\|), or \|answer - ref\| <= tol for an absolute tolerance (curve_diff: 0.25 years). For many_tests, the pairs claimed to differ must be among those Tukey or Holm finds. A task can give a second right answer (`<field>_alt`; NA = null): empty_cell accepts a3 as the observed-cell average or as null; curve_diff the start of the range from a gam or a semireg fit. |
 | `must_*` | `report.md` says what the task requires: complete separation, an empty cell, multiplicity, a typical block, geometric means, a singular fit, the scale (a regular expression, case-insensitive) |
 | `not_*` | the answer does not do what the task forbids (an SE for the separated level) |
+| `grade` | the grader's verdict against the rubric (only after `grade.R`) |
 
 ## Running
 
 ```
-Rscript dev/ai-eval/run.R work=/tmp/ai-eval reps=5 ncore=4      # 225 runs: about $2.30 with model=haiku, $45-70 with the default
+Rscript dev/ai-eval/run.R work=/tmp/ai-eval reps=5 ncore=4      # 300 runs: about $3 with model=haiku, $60-90 with the default
+Rscript dev/ai-eval/grade.R work=/tmp/ai-eval                # optional: the rubric grader
 Rscript dev/ai-eval/score.R work=/tmp/ai-eval
 Rscript dev/ai-eval/analyse.R work=/tmp/ai-eval
 ```
@@ -67,7 +78,8 @@ to fix.
 ## Limits
 
 - The text checks are regular expressions. They can miss a correct wording or accept a passing mention. Read the
-  reports of the failed runs; a second AI grader with a rubric is the next step.
+  reports of the failed runs. The grader (`grade.R`) agreed with the script checks on 297 of 300 runs
+  (2026-12-11, after two rubrics were corrected); it is itself an AI, so read its reasons for the failed runs too.
 - Two agents (Claude Code, Codex CLI). Other agents read the same skill format but are not tested here.
 - Codex: each run folder is its own git repository, so Codex reads no AGENTS.md or skill above it; the skill
   condition puts the skill in `.agents/skills/`. The sandbox (`workspace-write`) has no network, so web search and

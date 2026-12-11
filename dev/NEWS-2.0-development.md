@@ -5233,3 +5233,13 @@ namespaces, 2.5 -> 1.6 s.
   only without the skill: separation (an SE given for the separated level: none 5/5, named 1/5) and poisson_glmm
   named 1/5 (did not say the mean is a typical block's). First a fix: `proc.R` quoted the program twice on Linux and
   macOS (`system2()` quotes it), so no run started there (`c65e0c5`).
+- 2026-12-11 (cloud): AI evaluation, steps 1-2. The "harder" tasks of 2026-12-08 name the right quantity in their
+  prompts ("over the whole population of blocks", "simultaneous band"), so Haiku passed them without the skill. Five
+  plain-wording tasks (`ancova`, `mainplot_se`, `repeated`, `unbalanced`, `overdispersed`): the client's question
+  only; references checked against emmeans, a t test of animal means, `glm.nb`. A rubric per task and `grade.R`
+  (Haiku, no tools, JSON verdict; `grade` check in score.R). Grader vs script checks on the 225 earlier runs: 216
+  agree; the 9 differences were two wrong rubrics (separation accepted SE 0; poisson_glmm refused labelled
+  population means), corrected; then 297/300 agree. 300 runs (`results/haiku-graded-2026-12-11.*`, agents $0.69 for
+  the new 75, grader $0.32): all checks none 0.88, named 0.95, skill 0.97; new tasks 0.72, 0.88, 0.88. ancova
+  discriminates (0, 0.4, 0.8: raw means put in results.json); unbalanced (0.6, 1, 1). overdispersed: skill 0.6 (two
+  runs fitted `lm` to the counts; SKILL.md step 1 says nothing on choosing the model for counts), none and named 1.
