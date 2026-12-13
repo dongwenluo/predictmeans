@@ -5290,3 +5290,6 @@ namespaces, 2.5 -> 1.6 s.
   reference and second right answer passes, each naive answer fails. Not piloted. Found on the way: in a formula
   `stats::offset(log(hours))` is not an offset to R (glm fits it as a covariate); the reference uses `offset()`.
   Also in the local ellmer file (`ev_task_sets$held_out2`).
+- 2026-12-13 (cloud): README installation with `pak::pkg_install("dongwenluo/predictmeans", dependencies = TRUE)`
+  after `options(pkg.build_vignettes = TRUE)`: pak builds no vignettes from a GitHub source otherwise (pak's
+  `?pak_config`). Checked with pak 0.11.2 on a local source tree: 0 vignettes without the option, 10 with it.
