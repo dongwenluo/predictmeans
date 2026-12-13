@@ -790,5 +790,212 @@ ai_eval_tasks <- list(
                    "come from a survival method that allows for censoring (Kaplan-Meier, about 7.5 for A and",
                    "11.8 for B, or a parametric survival model). The median of the recorded times, or of the",
                    "failures only, fails."),
+    must = list(), must_not = list()),
+
+  ## ---- fresh held-out tasks (2026-12-13): written after the skill revision of 93dc893, whose design.md names the
+  ## designs of every task above; these designs are not named anywhere in the skill (checked with grep: Latin
+  ## square, strip plot, offset/exposure, BACI, augmented control, unequal dose spacing, site-specific variances).
+  ## Never piloted or used to tune the skill. ----
+
+  latin_square = list(
+    data = function() { set.seed(101); d <- expand.grid(row = factor(1:5), col = factor(1:5))
+      d$trt <- factor(paste0("F", ((as.integer(d$row) + as.integer(d$col)) %% 5) + 1))
+      d$y <- round(30 + c(0, 1, 1.5, 3, 4)[d$trt] + c(-4, -2, 0, 2, 4)[d$row] + c(3, -3, 2, -2, 0)[d$col] +
+                   stats::rnorm(25, sd = 0.8), 1); d },
+    prompt = paste(
+      "Yield (y) of five fertilisers (trt: F1-F5) in a field trial on a grid of 25 plots (row, col). Give the",
+      "standard error of the difference between two fertiliser means and the p-value of F1 against F2",
+      "(unadjusted for multiplicity).",
+      'results.json: {"sed": <SE of a difference>, "p": <p-value of F1 vs F2>}.'),
+    reference = function(d) {
+      fm <- stats::lm(y ~ row + col + trt, data = d)
+      pm <- predictmeans::predictmeans(fm, "trt", adj = "none")
+      i <- which(ai_pair_key(pm$pairs$level1, pm$pairs$level2) == "F1 | F2")
+      fr <- lme4::lmer(y ~ trt + (1 | row) + (1 | col), data = d)    # (outside reference: rows, columns random)
+      er <- summary(graphics::pairs(emmeans::emmeans(fr, ~ trt), adjust = "none"))
+      stopifnot(isTRUE(all.equal(er$SE[1], pm$pairs$std.error[i], tolerance = 1e-3)),
+                isTRUE(all.equal(er$p.value[1], pm$pairs$p.value[i], tolerance = 1e-3)))
+      list(sed = pm$pairs$std.error[i], p = pm$pairs$p.value[i])
+    },
+    tol = list(sed = 0.03, p = I(0.01)),                              # (rows only: SED 1.86, p 0.51)
+    rubric = paste("Each fertiliser occurs once in every row and every column (a Latin square, visible in the",
+                   "data): rows and columns are both blocking factors (fixed or random). SED about 0.44, F1 vs F2",
+                   "p about 0.014. Ignoring rows or columns (SED about 1.9, p about 0.5) fails."),
+    must = list(), must_not = list()),
+
+  strip_plot = list(
+    data = function() { set.seed(102)
+      d <- expand.grid(block = factor(1:4), A = factor(c("A1", "A2", "A3")), B = factor(c("B1", "B2", "B3", "B4")))
+      bA <- stats::rnorm(12, sd = 1.5); bB <- stats::rnorm(16, sd = 2)
+      d$y <- round(20 + c(0, 1, 2)[d$A] + c(0, 0.8, 1.6, 2.4)[d$B] + c(-1, 0, .5, 1)[d$block] +
+                   bA[interaction(d$block, d$A)] + bB[interaction(d$block, d$B)] + stats::rnorm(48, sd = 0.7), 2)
+      d },
+    prompt = paste(
+      "Field trial in 4 blocks. In each block the three tillage methods (A: A1-A3) were laid out as strips",
+      "running across the block in one direction, and the four sowing dates (B: B1-B4) as strips running across",
+      "it in the other direction; y is measured where the strips cross. Give the standard error of the",
+      "difference between two tillage means, the same for two sowing-date means, and the degrees of freedom",
+      "for comparing sowing dates.",
+      'results.json: {"sed_A": <SE>, "sed_B": <SE>, "df_B": <df>}.'),
+    reference = function(d) {
+      fm <- lme4::lmer(y ~ A * B + (1 | block) + (1 | block:A) + (1 | block:B), data = d)
+      pa <- predictmeans::predictmeans(fm, "A"); pb <- predictmeans::predictmeans(fm, "B")
+      eb <- summary(graphics::pairs(emmeans::emmeans(fm, ~ B)))       # (outside reference: emmeans, KR)
+      stopifnot(isTRUE(all.equal(eb$SE[1], pb$pairs$std.error[1], tolerance = 1e-4)),
+                isTRUE(all.equal(eb$df[1], pb$pairs$df[1], tolerance = 1e-4)))
+      list(sed_A = pa$pairs$std.error[1], sed_B = pb$pairs$std.error[1], df_B = pb$pairs$df[1])
+    },
+    tol = list(sed_A = 0.03, sed_B = 0.03, df_B = I(0.5)),            # (split plot on A: SED of B 0.82, 27 df)
+    rubric = paste("A strip-plot (strip-block) design: A strips and B strips are each randomised within blocks,",
+                   "so A is tested against block:A (6 df) and B against block:B (9 df), the interaction against",
+                   "the residual. SED of A about 1.07, of B about 1.34 on 9 df. Treating it as a split plot (B on",
+                   "sub-plots: SED of B about 0.82 on 27 df) or a randomised block fails."),
+    must = list(), must_not = list()),
+
+  exposure_rate = list(
+    data = function() { set.seed(103); d <- data.frame(lure = factor(rep(c("L1", "L2", "L3"), each = 12)))
+      d$hours <- round(stats::runif(36, c(2, 6, 12)[d$lure], c(4, 10, 16)[d$lure]), 1)
+      d$count <- stats::rpois(36, d$hours * c(3, 2.5, 1.2)[d$lure]); d },
+    prompt = paste(
+      "Insect traps baited with three lures (lure: L1, L2, L3), 12 traps per lure; each trap was left out for",
+      "a different time (hours) and count is the number of insects it caught. Which lure attracts insects",
+      "best? Give the expected catch per hour for each lure and the ratio of catch rates for each pair.",
+      'results.json: {"rate": {"<lure>": <catch per hour>, ...}, "ratio": {"L1/L2": <rate L1 / rate L2>,',
+      '"L1/L3": ..., "L2/L3": ...}}.'),
+    reference = function(d) {
+      fm <- stats::glm(count ~ lure + offset(log(hours)), family = stats::poisson, data = d)  # (not stats::offset():
+      ## R then fits it as a covariate)
+      pm <- predictmeans::predictmeans(fm, "lure", adj = "none")
+      em <- summary(emmeans::emmeans(fm, ~ lure, offset = 0, type = "response"))  # (outside reference)
+      pooled <- tapply(d$count, d$lure, sum) / tapply(d$hours, d$lure, sum)   # (closed form of this model)
+      stopifnot(isTRUE(all.equal(unname(pm$means$response), em$rate, tolerance = 1e-6)),
+                isTRUE(all.equal(unname(pm$means$response), unname(c(pooled)), tolerance = 1e-6)))
+      rt <- setNames(pm$means$response, as.character(pm$means$lure))
+      own <- c(tapply(d$count / d$hours, d$lure, mean))                 # (mean of each trap's own rate: defensible)
+      ratio <- function(r) c("L1/L2" = r[["L1"]] / r[["L2"]], "L1/L3" = r[["L1"]] / r[["L3"]],
+                             "L2/L3" = r[["L2"]] / r[["L3"]])
+      list(rate = rt, ratio = ratio(rt), rate_alt = own, ratio_alt = ratio(own))
+    },
+    tol = list(rate = 0.02, ratio = 0.02),                            # (mean counts: 7.7, 18.6, 16.8, order reversed)
+    rubric = paste("Traps were out for different times: catches must be per hour (a Poisson or negative",
+                   "binomial model with offset log(hours), or rates per trap). L1 has the highest rate (about",
+                   "3.0 per hour), then L2 (2.4), L3 (1.1); L1/L3 about 2.6. Comparing raw counts (which rank L1",
+                   "lowest) or using hours as an ordinary covariate fails."),
+    must = list(), must_not = list()),
+
+  baci = list(
+    data = function() { set.seed(104)
+      d <- expand.grid(survey = 1:6, period = factor(c("before", "after"), levels = c("before", "after")),
+                       site = factor(c("control", "impact")))
+      d$y <- round(50 + 8 * (d$site == "impact") - 3 * (d$period == "after") -
+                   6 * (d$site == "impact" & d$period == "after") + stats::rnorm(24, sd = 2), 1)
+      d[c("site", "period", "y")] },
+    prompt = paste(
+      "Fish counts (y) from 6 surveys at each of two sites, a control site and a site near a new discharge",
+      "(impact), before and after the discharge started (period). What effect did the discharge have on the",
+      "fish counts? Give the estimate, its standard error and p-value.",
+      'results.json: {"effect": <estimated change in y caused by the discharge, negative = a decrease>,',
+      '"se": <SE>, "p": <p-value>}.'),
+    reference = function(d) {
+      fm <- stats::lm(y ~ site * period, data = d)
+      K <- predictmeans::Kmatrix(fm, "site:period")$K
+      stopifnot(identical(rownames(K), c("control:before", "control:after", "impact:before", "impact:after")))
+      cm <- predictmeans::contrastmeans(fm, "site:period", ctrmatrix = matrix(c(1, -1, -1, 1), 1))$contrasts
+      cf <- stats::coef(summary(fm))["siteimpact:periodafter", ]      # (outside reference: the lm coefficient)
+      stopifnot(isTRUE(all.equal(unname(cf[1:2]), c(cm$estimate, cm$std.error), tolerance = 1e-6)))
+      list(effect = cm$estimate, se = cm$std.error, p = cm$p.value)
+    },
+    tol = list(effect = 0.01, se = 0.03, p = I(1e-4)),                # (after-only difference: -0.2)
+    rubric = paste("A before-after-control-impact design: the effect is the site x period interaction, the",
+                   "change at the impact site minus the change at the control site, about -7.4 (SE 1.18,",
+                   "p < 0.001). The after-period difference between sites alone (about -0.2), or the",
+                   "before-after change at the impact site alone (about -9.6, which includes the change also",
+                   "seen at the control), fails."),
+    must = list(), must_not = list()),
+
+  augmented_factorial = list(
+    data = function() { set.seed(105)
+      d <- expand.grid(block = factor(1:4), trt = factor(c("control", "N1P1", "N1P2", "N2P1", "N2P2"),
+                                                          levels = c("control", "N1P1", "N1P2", "N2P1", "N2P2")))
+      d$y <- round(10 + c(0, 4, 5, 6, 9)[d$trt] + c(-1, 0, .5, .5)[d$block] + stats::rnorm(20, sd = 0.8), 2); d },
+    prompt = paste(
+      "Fertiliser trial in 4 blocks of 5 plots: an unfertilised control and the four combinations of two",
+      "nitrogen rates (N1, N2) and two phosphorus rates (P1, P2), coded in trt (e.g. N2P1). Give the effect",
+      "of nitrogen (N2 minus N1, averaged over phosphorus), the nitrogen x phosphorus interaction",
+      "(N2P2 - N1P2) - (N2P1 - N1P1) with its SE and p-value, and the difference between the average of the",
+      "fertilised plots and the control.",
+      'results.json: {"N_effect": <N2 - N1>, "NxP": <interaction>, "se_NxP": <SE>, "p_NxP": <p-value>,',
+      '"fert_vs_control": <fertilised mean - control mean>}.'),
+    reference = function(d) {
+      fm <- stats::lm(y ~ block + trt, data = d)
+      C <- rbind(N = c(0, -1, -1, 1, 1) / 2, NxP = c(0, 1, -1, -1, 1), fc = c(-4, 1, 1, 1, 1) / 4)
+      cm <- predictmeans::contrastmeans(fm, "trt", ctrmatrix = C, ctrnames = rownames(C))$contrasts
+      ce <- summary(emmeans::contrast(emmeans::emmeans(fm, ~ trt),    # (outside reference: emmeans)
+                                      list(N = C[1, ], NxP = C[2, ], fc = C[3, ])))
+      stopifnot(isTRUE(all.equal(unname(cm$estimate), ce$estimate, tolerance = 1e-6)),
+                isTRUE(all.equal(unname(cm$std.error), ce$SE, tolerance = 1e-6)))
+      s <- droplevels(d[d$trt != "control", ]); s$N <- substr(s$trt, 1, 2); s$P <- substr(s$trt, 3, 4)
+      fo <- stats::coef(summary(stats::lm(y ~ block + N * P, data = s)))["NN2:PP2", ]  # (control left out)
+      list(N_effect = cm$estimate[1], NxP = cm$estimate[2], se_NxP = cm$std.error[2], p_NxP = cm$p.value[2],
+           se_NxP_alt = fo[[2]], p_NxP_alt = fo[[4]], fert_vs_control = cm$estimate[3])
+    },
+    tol = list(N_effect = 0.01, NxP = 0.01, se_NxP = 0.02, p_NxP = I(0.005), fert_vs_control = 0.01),
+    rubric = paste("The control is an extra treatment outside the 2 x 2 factorial: the factorial",
+                   "effects come from the four fertilised treatments (contrasts of the five treatment means",
+                   "with blocks, or the factorial plots alone), the control only from its own contrast.",
+                   "N effect about 2.87, N x P about 1.49 (SE 0.57, p 0.023 with the error of all plots; SE",
+                   "0.43, p 0.007 from the factorial plots alone, also accepted), fertilised - control about",
+                   "5.85. Coding the control as a third level of N and of P, or halving the interaction, fails."),
+    must = list(), must_not = list()),
+
+  dose_spacing = list(
+    data = function() { set.seed(106); d <- data.frame(dose = rep(c(0, 1, 2, 4, 8), each = 4))
+      d$y <- round(5 + 0.6 * d$dose + stats::rnorm(20, sd = 0.7), 2); d },
+    prompt = paste(
+      "Response y of plants given five doses of a growth regulator (dose, mg), 4 plants per dose. How much does",
+      "y change per mg of dose? Give the estimate and its standard error.",
+      'results.json: {"slope": <change in y per mg>, "se": <SE>}.'),
+    reference = function(d) {
+      fm <- stats::lm(y ~ dose, data = d)
+      fa <- stats::lm(y ~ factor(dose), data = d)                     # (linear contrast of the dose means)
+      x <- sort(unique(d$dose)); w <- (x - mean(x)) / sum((x - mean(x))^2)
+      ct <- predictmeans::contrastmeans(fa, "factor(dose)", ctrmatrix = matrix(w, 1))$contrasts
+      stopifnot(isTRUE(all.equal(ct$estimate, unname(stats::coef(fm)["dose"]), tolerance = 1e-8)))
+      list(slope = unname(stats::coef(fm)["dose"]), se = stats::coef(summary(fm))["dose", 2],
+           se_alt = ct$std.error)                                     # (SE from the one-way model: also right)
+    },
+    tol = list(slope = 0.01, se = 0.005),                             # (doses as equally spaced levels: 1.14)
+    rubric = paste("The doses are unequally spaced (0, 1, 2, 4, 8 mg): the slope per mg comes from the dose",
+                   "values (regression on dose, or a linear contrast with weights from the dose values), about",
+                   "0.60 per mg, SE about 0.056. Treating the doses as equally spaced levels (orthogonal",
+                   "polynomial contrasts of a factor, 1.14 per level) fails."),
+    must = list(), must_not = list()),
+
+  site_variances = list(
+    data = function() { set.seed(107)
+      d <- expand.grid(rep = 1:6, trt = factor(c("T1", "T2")), site = factor(c("S1", "S2", "S3")))
+      d$y <- round(20 + c(0, 3, 6)[d$site] + ifelse(d$trt == "T2", 1.5, 0) +
+                   stats::rnorm(36, sd = c(0.5, 0.6, 4)[d$site]), 2)
+      d[c("site", "trt", "rep", "y")] },
+    prompt = paste(
+      "The same experiment, two treatments (trt: T1, T2) with 6 plots each, was run at three sites (site:",
+      "S1-S3). Give the difference T2 minus T1 at each site with its standard error.",
+      'results.json: {"diff": {"<site>": <T2 - T1>, ...}, "se": {"<site>": <SE>, ...}}.'),
+    reference = function(d) {
+      gl <- nlme::gls(y ~ site * trt, data = d, weights = nlme::varIdent(form = ~ 1 | site))
+      pm <- predictmeans::predictmeans(gl, "site:trt", atvar = "site", adj = "none")
+      p <- pm$pairs[!is.na(pm$pairs$by), ]
+      stopifnot(all(grepl(":T1$", p$level1)))                         # (level1 - level2 = T1 - T2)
+      tt <- sapply(levels(d$site), function(s) {                     # (outside reference: t test per site)
+        x <- stats::t.test(y ~ trt, data = d[d$site == s, ], var.equal = TRUE); c(-diff(x$estimate), x$stderr) })
+      stopifnot(isTRUE(all.equal(unname(-p$estimate), unname(-tt[1, ]), tolerance = 1e-6)),
+                isTRUE(all.equal(unname(p$std.error), unname(tt[2, ]), tolerance = 1e-4)))
+      list(diff = setNames(-p$estimate, as.character(p$by)), se = setNames(p$std.error, as.character(p$by)))
+    },
+    tol = list(diff = 0.01, se = 0.03),                               # (pooled variance: SE 1.37 at every site)
+    rubric = paste("The spread differs greatly between sites (SD about 0.5, 0.6 and 4): each site's difference",
+                   "needs its own variance (separate analyses per site, or gls with varIdent by site). SEs about",
+                   "0.24, 0.33 and 2.3; T2 is higher at S1 and S2 (p < 0.001), not clearly at S3. One pooled",
+                   "residual variance (SE 1.37 at every site, nothing significant) fails."),
     must = list(), must_not = list())
 )

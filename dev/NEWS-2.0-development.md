@@ -5281,3 +5281,15 @@ namespaces, 2.5 -> 1.6 s.
   allows the base/lme4/glmmTMB functions design.md names. The held-out ai-eval tasks (crossover, bibd, germination,
   post_covariate, ... censored) are now named in design.md: they test recall, not transfer; a fresh held-out set is
   needed for that.
+- 2026-12-13 (cloud): fresh held-out set for the AI evaluation (`dev/ai-eval/tasks.R`, 7 tasks, designs the
+  revised skill does not name, checked with grep): latin_square (rows and columns both blocks), strip_plot (A
+  against block:A, B against block:B), exposure_rate (catch per hour: offset), baci (site x period interaction),
+  augmented_factorial (control outside a 2 x 2), dose_spacing (slope per mg with unequal spacing), site_variances
+  (one variance per site). References from predictmeans, each checked against emmeans, an lmer/lm fit or a closed
+  form (exposure_rate: sum of counts / sum of hours; site_variances: t tests per site). Offline scorer check: each
+  reference and second right answer passes, each naive answer fails. Not piloted. Found on the way: in a formula
+  `stats::offset(log(hours))` is not an offset to R (glm fits it as a covariate); the reference uses `offset()`.
+  Also in the local ellmer file (`ev_task_sets$held_out2`).
+- 2026-12-13 (cloud): README installation with `pak::pkg_install("dongwenluo/predictmeans", dependencies = TRUE)`
+  after `options(pkg.build_vignettes = TRUE)`: pak builds no vignettes from a GitHub source otherwise (pak's
+  `?pak_config`). Checked with pak 0.11.2 on a local source tree: 0 vignettes without the option, 10 with it.
