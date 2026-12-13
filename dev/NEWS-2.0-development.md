@@ -5293,3 +5293,6 @@ namespaces, 2.5 -> 1.6 s.
 - 2026-12-13 (cloud): README installation with `pak::pkg_install("dongwenluo/predictmeans", dependencies = TRUE)`
   after `options(pkg.build_vignettes = TRUE)`: pak builds no vignettes from a GitHub source otherwise (pak's
   `?pak_config`). Checked with pak 0.11.2 on a local source tree: 0 vignettes without the option, 10 with it.
+- 2026-12-13 (cloud): `?semireg` examples 3-6 (crossed factors, varying coefficient, own basis, tensor surface) moved
+  into `\donttest{}`: the maintainer's Windows check timed the examples at 10 s (CRAN's incoming check had not
+  flagged them). Examples run on CRAN: 1.7 s here (4.4 s before); all examples with donttest still run (23 s).

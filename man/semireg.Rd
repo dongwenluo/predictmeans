@@ -199,6 +199,7 @@ fsp <- semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A),
                data = sp)
 predictmeans(fsp, "A", covariate = c(t = 5), adj = "none")$pairs
 
+\donttest{
 ## 3. Two crossed factors: a common curve and deviation curves for f1, f2 and f1:f2, each
 ##    with its own variance; which deviations are needed?
 set.seed(1)
@@ -231,7 +232,6 @@ fo <- semireg(ozone ~ t2(inversion.base.height, inversion.base.temp) +
                 s(daggett.pressure.gradient, bs = "os", k = 15), data = ozoneCalif)
 anova(fo)$smooth          # a variance per penalty of the surface
 semipred(fo, covariate = c("inversion.base.height", "inversion.base.temp"))$plt
-\donttest{
 ## 7. Binary responses with a random intercept per child (HRW::indonRespir): the probability
 ##    of a respiratory infection over age
 if (requireNamespace("HRW", quietly = TRUE)) {
