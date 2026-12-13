@@ -2,6 +2,13 @@
 
 Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
+## New features
+
+* `pm_slopes(scale = "response")` gives the slopes of the mean on the response scale: for a Poisson fit the change
+  in the expected count per unit of the covariate, for a logistic fit the change in probability (as
+  `emmeans::emtrends(regrid = "response")`), with delta-method SEs, at `at`. The inverse link, or the inverse of a
+  transformed response, is chosen as in `covariatemeans()`. The default (`"link"`) is unchanged.
+
 ## Documentation
 
 * The agent skill (`inst/skills/predictmeans`) now says how to choose the model before predictmeans (counts:

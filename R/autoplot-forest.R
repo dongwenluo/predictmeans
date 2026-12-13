@@ -124,7 +124,7 @@ autoplot.pm_slopes <- function(object, what = c("slopes", "pairs"), ...) {
   d$row <- factor(d$row, levels = rev(unique(d$row)))
   at <- if (length(s$at)) paste0("; slopes at ", s$covariate, " = ", format(signif(s$at, 4)))
   pm_forest(d, ref = 0, xlab = paste0(if (what == "pairs") "difference of slopes" else "slope", " of ", s$covariate,
-                                      " (per unit, model scale)"),
+                                      " (per unit, ", if (identical(s$scale, "response")) "response" else "model", " scale)"),
             title = pm_wrap_title(paste0(if (what == "pairs") "Differences of the slopes" else "Slopes", " of '",
                                          s$covariate, "'", if (length(s$modelterm) && nzchar(s$modelterm))
                                            paste0(" by '", s$modelterm, "'"), " with ", (1 - s$level) * 100, "% ",

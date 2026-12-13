@@ -5253,3 +5253,11 @@ namespaces, 2.5 -> 1.6 s.
   split_split, ratio_unequal, pen_units, unequal_var, censored; references against emmeans, t/Welch tests, survfit,
   closed forms). Pilots with old and new skill: 147 of 148 runs pass (`results/pilot-held-out-2026-12-11.md`):
   Haiku with either skill handles textbook design and distribution traps, so these cannot rank skill versions.
+- 2026-12-11 (cloud): `pm_slopes(scale = "response")` (found while writing the AI-evaluation task pm_slope_scale:
+  "insects per degree" from a Poisson fit had no predictmeans route). Slope h'(eta) s at `at`, gradient
+  h'(eta) L + h''(eta) s K for the delta-method SE (`pm_slope_response()`, `R/pm_slopes.R`); h from `pm_cov_back()`
+  (one rule with covariatemeans()); df of the link-scale slopes (as back-transformed means); separated rows NA;
+  ordinal/multinomial fits, a gam's later predictors and Bayesian fits stop. Advice `slopes_at_value` now says the
+  scale; autoplot axis names it. Tests (`test-pm-slopes.R`): exact mu b and p(1-p) b with exact delta-method SEs
+  (1e-6), emtrends(regrid = "response") (5e-3, its forward difference), log(y) lmer (eta recovered, KR df equal),
+  identity unchanged, polr stops.

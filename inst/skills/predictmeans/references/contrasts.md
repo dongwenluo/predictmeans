@@ -24,6 +24,9 @@ sl <- pm_slopes(fm2, "nitro", "Variety", adj = "tukey")
 sl$slopes; sl$pairs
 ```
 
+- `pm_slopes()` slopes are on the link scale by default; `scale = "response"` gives the change of the mean per unit
+  (counts or probability per unit for a GLM) at `at` (default: the covariate's mean).
+
 - Every comparison table (`predictmeans()$pairs`, `contrastmeans()$contrasts` with first column `contrast`,
   `pm_slopes()$slopes`/`$pairs`, curve `$pairs`) uses `estimate`, `std.error`, `df`, `statistic`, `p.value`
   (unadjusted), `p.adj`, `conf.low`, `conf.high` and, with tukey, bonferroni, sidak, scheffe, mvt,

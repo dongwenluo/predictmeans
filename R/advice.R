@@ -130,7 +130,7 @@ pm_advice_get <- function(x) {
 #'   \code{smooth_other_covariate} \tab semipred \tab a smooth in the prediction does not involve \code{covariate} (adds a constant) \cr
 #'   \code{nonestimable_slopes} \tab pm_slopes \tab the covariate is aliased with a factor: slopes NA, their differences kept \cr
 #'   \code{slopes_equal_by_model} \tab pm_slopes \tab no covariate x term interaction: the slopes are equal by assumption \cr
-#'   \code{slopes_at_value} \tab pm_slopes \tab a curved term or a link: the slopes depend on \code{at} \cr
+#'   \code{slopes_at_value} \tab pm_slopes \tab a curved term or a link: the slopes depend on \code{at}, or are on the link scale (\code{scale = "response"} for the mean) \cr
 #' }
 #' @examples
 #' oats <- nlme::Oats
@@ -1320,12 +1320,17 @@ pm_slopes_advice <- function(x, model, health = TRUE) {
       "The model has no ", s$covariate, " x ", s$modelterm, " interaction, so the slopes are equal by assumption; ",
       "add the interaction to estimate and compare different slopes."), "caution")
   }
-  nonlin <- poly || !is.null(pm_link_trans(model))
-  if (nonlin) {
+  # back-transformable (a link or a transformed response): the slope of the mean changes along the covariate
+  back <- !is.null(pm_link_trans(model)) || !is.null(pm_response_trans(model))
+  resp <- identical(s$scale, "response")
+  if (poly || back) {
     rows$at <- pm_advice("slopes_at_value", paste0(
-      "The slope changes along ", s$covariate, " (", if (poly) "a curved term" else "a non-identity link (the ",
-      "slopes are on the link scale)", "): these are at ", s$covariate, " = ", format(signif(s$at, 4)),
-      "; give 'at' for other values."), "note")
+      if (poly || resp) paste0("The slope", if (resp) " of the mean on the response scale", " changes along ",
+                               s$covariate, " (", if (poly) "a curved term" else "the back-transformation",
+                               "): these are at ", s$covariate, " = ", format(signif(s$at, 4)),
+                               "; give 'at' for other values.") else
+        paste0("The slopes are on the link scale (change in the linear predictor per unit of ", s$covariate,
+               "); scale = \"response\" gives the change of the mean, which depends on 'at'.")), "note")
   }
   dat <- tryCatch(pm_get_data(model), error = function(e) NULL)
   if (is.data.frame(dat) && is.numeric(dat[[s$covariate]])) {

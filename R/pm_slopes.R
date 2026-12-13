@@ -5,7 +5,7 @@
 #' standard errors, degrees of freedom, confidence limits and tests, and pairwise comparisons of the slopes, as
 #' \code{emmeans::emtrends()} and SAS \code{ESTIMATE} statements on slope terms.
 #' @details
-#' The slopes are on the scale of the linear predictor. They come from the reference grid of \code{\link{Kmatrix}}:
+#' By default (\code{scale = "link"}) the slopes are on the scale of the linear predictor. They come from the reference grid of \code{\link{Kmatrix}}:
 #' the change in the K matrix between \code{at - h} and \code{at + h}, divided by \code{2h} with \code{h} = 0.0001 times
 #' the standard deviation of the covariate. This is exact when the covariate enters the model linearly (also through
 #' interactions) and a central difference for \code{poly()}, splines and smooths, whose slope depends on \code{at}.
@@ -13,13 +13,22 @@
 #' \code{lme}, \code{gls}) Kenward-Roger (with the adjusted covariance when \code{vcov_adjust = TRUE}); with one df per
 #' term (containment, between-within, \pkg{nlme}'s df) the smallest df of the terms with the covariate; otherwise the
 #' residual df.
+#'
+#' With \code{scale = "response"} the slopes are of the mean on the response scale, h(eta) with h the inverse link or
+#' the inverse of a transformed response (as \code{\link{covariatemeans}}): h'(eta) times the link-scale slope at
+#' \code{at}, with delta-method standard errors (gradient h'(eta) L + h''(eta) s K) and the same df; e.g. for a Poisson
+#' fit the change in the expected count per unit of the covariate (as \code{emmeans::emtrends(regrid = "response")}).
+#' The df are those of the link-scale slopes (as for back-transformed means).
+#' Other factors are averaged on the link scale first (eta), as the means of \code{predictmeans()}; no bias
+#' adjustment (for a transformed response, the slope of the back-transformed mean of the transformed scale, e.g. of
+#' the geometric mean after \code{log(y)}). They depend on \code{at}.
 #' @usage
 #' pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none",
 #'           df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'             "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
 #'           vcov_adjust = TRUE,
 #'           weights = c("equal", "proportional", "outer", "cells", "flat"),
-#'           vcov = NULL, mean_type = NULL, ...)
+#'           vcov = NULL, mean_type = NULL, scale = c("link", "response"), ...)
 #' @param model A fitted model, as for \code{\link{predictmeans}}. Not a \code{\link{semireg}} fit: the slope of
 #'   a smooth changes along the covariate; \code{semipred(fit, modelterm, covariate, deriv = 1)} gives it with bands.
 #' @param covariate Name (in "quotes") of the numeric covariate.
@@ -31,6 +40,8 @@
 #' @param df_method,vcov_adjust,weights,vcov As in \code{\link{predictmeans}}.
 #' @param mean_type For an mgcv gam with several linear predictors: \code{"lp2"}, ... gives the slopes of that
 #'   predictor (as in \code{\link{predictmeans}}); \code{NULL} (the default) the first.
+#' @param scale \code{"link"} (the default): slopes of the linear predictor (of the transformed response);
+#'   \code{"response"}: slopes of the back-transformed mean, see Details.
 #' @param ... Not used: \code{level} (before 2.0) stops with its 2.0 spelling.
 #' Bayesian fits (\code{brmsfit}, \code{stanreg}, \code{MCMCglmm}; see \code{\link{pm_draws}}): the slopes and their differences
 #' are summarised from the posterior draws (posterior median, posterior SD, equal-tailed interval, probability of
@@ -46,7 +57,7 @@
 #'   \code{conf.low}, \code{conf.high} and, with the adjustments that have them (tukey, bonferroni, sidak, scheffe,
 #'   mvt), \code{adj.conf.low}, \code{adj.conf.high}: simultaneous limits that leave out 0 exactly when
 #'   \code{p.adj} is below \code{1 - conf_level}.}
-#' \item{settings}{\code{modelterm}, \code{covariate}, \code{at}, \code{level}, \code{adjust}, \code{df_method},
+#' \item{settings}{\code{modelterm}, \code{covariate}, \code{at}, \code{scale}, \code{level}, \code{adjust}, \code{df_method},
 #'   \code{vcov_adjust}, \code{vcov}, \code{model_class}, \code{version}.}
 #' @seealso \code{\link{covariatemeans}}, \code{\link{predictmeans}}, \code{\link{advice}}
 #' @author
@@ -58,6 +69,11 @@
 #'   sl <- pm_slopes(fm, "nitro", "Variety", adj = "tukey")
 #'   sl
 #'   as.data.frame(sl, what = "pairs")
+#'   # counts per unit of the covariate from a Poisson fit
+#'   set.seed(1)
+#'   d <- data.frame(g = factor(rep(c("A", "B"), each = 30)), x = runif(60, 10, 30))
+#'   d$y <- rpois(60, exp(0.5 + c(0.06, 0.1)[d$g] * d$x))
+#'   pm_slopes(glm(y ~ g * x, poisson, d), "x", "g", at = 20, scale = "response")
 #' @name pm_slopes
 NULL
 
@@ -65,12 +81,18 @@ NULL
 pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none",
                       df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
                       vcov_adjust = TRUE, weights = c("equal", "proportional", "outer", "cells", "flat"),
-                      vcov = NULL, mean_type = NULL, ...) {
+                      vcov = NULL, mean_type = NULL, scale = c("link", "response"), ...) {
   pm_defunct("pm_slopes", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   if (inherits(model, "semireg")) {
     # (it took the fixed part only: one straight-line slope per level, df Inf, the smooth left out)
     stop("pm_slopes() does not handle semireg() fits: the slope of a smooth changes along the covariate; use ",
          "semipred(fit, modelterm, covariate, deriv = 1) for the slope curves with their bands.", call. = FALSE)
+  }
+  scale <- match.arg(scale)
+  if (scale == "response" && (inherits(model, pm_ord_classes) || pm_cat_is(model) ||
+                              !(is.null(mean_type) || identical(mean_type, "lp1")))) {
+    stop("scale = \"response\" needs one response scale with a mean h(eta): not for ordinal or multinomial fits or ",
+         "a gam's second or later linear predictor; use scale = \"link\".", call. = FALSE)
   }
   model <- pm_lp_arg(model, mean_type, "pm_slopes")       # "lp2", ...: a predictor of a gam (R/adapter.R)
   level <- pm_conf_alpha(conf_level)
@@ -108,6 +130,8 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   rownames(L) <- levs
   if (pm_is_bayes(model)) {                       # (the draws, R/bayes.R)
     pm_bayes_cat_refuse(model, "pm_slopes()")
+    if (scale == "response") stop("scale = \"response\" is not available for Bayesian fits yet; use scale = \"link\".",
+                                  call. = FALSE)
     return(pm_bayes_slopes(model, L, lab, levs, est_ok, covariate, modelterm, at, level, adj))
   }
   V <- as.matrix(mp$vcov)
@@ -115,14 +139,21 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   cov_terms <- pm_terms_with(model, covariate)
   df_of <- function(LL) inf$df(LL, cov_terms)
 
-  est <- drop(L %*% mp$coef)
-  se <- sqrt(rowSums((L %*% V) * L))
+  # C: the rows whose product with the coefficients' covariance gives the SEs: L on the link scale, the gradient of
+  # the response-scale slope otherwise (pm_slope_response()); df always those of the link-scale slope (as the
+  # back-transformed means of predictmeans(), also with average = "response", and emmeans' regrid)
+  slope0 <- drop(L %*% mp$coef)
+  rs <- if (scale == "response") pm_slope_response(model, pm_K_cols(kp$K, mp), pm_K_cols(km$K, mp), L, mp$coef)
+  C <- if (is.null(rs)) L else rs$C
+  est <- if (is.null(rs)) slope0 else rs$est
+  se <- sqrt(rowSums((C %*% V) * C))
   dfs <- df_of(L)
   est[!est_ok] <- se[!est_ok] <- NA
-  # slopes of separated rows have no finite MLE: the estimate is its limit, no SE, limits or test (R/fit-health.R)
+  # slopes of separated rows have no finite MLE: the estimate is its limit, no SE, limits or test (R/fit-health.R);
+  # on the response scale its sign is not determined: NA
   health <- pm_fit_health(model)
   sa <- pm_separated_apply(L, health, est, se)
-  est <- sa$est
+  est <- if (is.null(rs)) sa$est else replace(est, sa$sep, NA)
   se <- sa$se
   crit <- stats::qt(1 - level/2, dfs)
   # the layout of predictmeans(): estimate, std.error, df, statistic, p.value, limits
@@ -135,13 +166,14 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   # no pairs when the slopes are equal by the model (no covariate x term
   # interaction): their differences are 0 by assumption, not estimates
   rL <- if (n > 1) pm_pair_matrix(n) %*% L
-  if (n > 1 && any(abs(rL) > 1e-10 * max(1, abs(L)))) {
+  rC <- if (n > 1) pm_pair_matrix(n) %*% C
+  if (n > 1 && any(abs(rC) > 1e-10 * max(1, abs(C)))) {
     pp <- pm_pair_index(n)
-    pe <- drop(rL %*% mp$coef)
-    pV <- rL %*% V %*% t(rL)
+    pe <- drop(pm_pair_matrix(n) %*% (if (is.null(rs)) slope0 else rs$est))
+    pV <- rC %*% V %*% t(rC)
     pse <- sqrt(diag(pV))
-    sa <- pm_separated_apply(rL, health, pe, pse)
-    pe <- sa$est
+    sa <- pm_separated_apply(rL, health, drop(rL %*% mp$coef), pse)
+    pe <- if (is.null(rs)) sa$est else replace(pe, sa$sep, NA)
     pse <- sa$se
     pdf <- df_of(rL)
     if (!is.null(np)) {
@@ -166,7 +198,8 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
     }
   }
   rownames(slopes) <- NULL
-  settings <- list(modelterm = modelterm, covariate = covariate, at = at, level = level, adjust = adj,
+  settings <- list(modelterm = modelterm, covariate = covariate, at = at, scale = scale,
+                   trans_by = if (!is.null(rs)) rs$by, level = level, adjust = adj,
                    df_method = inf$label, df_cases = pm_df_cases(inf), vcov_adjust = isTRUE(inf$vcov_adjust),
                    vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
                    source = pm_fb_label(model), mean_type = mean_type,
@@ -190,7 +223,8 @@ as.data.frame.pm_slopes <- function(x, row.names = NULL, optional = FALSE, what 
 print.pm_slopes <- function(x, digits = 4, ...) {
   s <- x$settings
   cat("Slopes of", sQuote(attr(x, "covariate")), "at", format(attr(x, "at"), digits = digits),
-      if (!is.null(s)) paste0("(", format(100*(1 - s$level)), "% limits; ", s$df_method, " df)"), "\n\n")
+      if (!is.null(s)) paste0("(", if (identical(s$scale, "response")) "response scale; ", format(100*(1 - s$level)),
+                              "% limits; ", s$df_method, " df)"), "\n\n")
   print(x$slopes, digits = digits, row.names = FALSE)
   if (!is.null(x$pairs)) {
     cat("\nPairwise differences of slopes (p.adj: ", attr(x, "adjust"), ")\n\n", sep = "")
@@ -208,4 +242,21 @@ pm_slope_null_proj <- function(Kp, Km, h) {
   b <- attr(Km, "null_proj")
   if (is.null(a) || is.null(b)) return(NULL)
   structure((a - b)/(2*h), scale = attr(a, "scale"))
+}
+
+## Slopes of the back-transformed mean h(eta(x)) at 'at' (scale = "response"): h'(eta) s, with s = L b the
+## link-scale slope and eta = K b at 'at' (K the mean of the rows at at +- h: exact when the covariate enters
+## linearly, O(h^2) otherwise). Gradient in b: h'(eta) L + h''(eta) s K (delta method; h'' a central difference
+## of h'). h from pm_cov_back(), the rule of covariatemeans() (inverse link, else the inverse of a transformed
+## response). NULL when the model has neither: the link scale is the response scale.
+pm_slope_response <- function(model, Kp, Km, L, b) {
+  bk <- pm_cov_back(model, NULL)                          # R/covariatemeans.R
+  if (is.null(bk$h)) return(NULL)
+  K0 <- (Kp + Km)/2
+  eta <- drop(K0 %*% b)
+  s <- drop(L %*% b)
+  d1 <- bk$d(eta)
+  d2 <- pm_fd_fun(bk$d, order = 2)(eta)                   # R/deriv.R
+  list(est = d1 * s, C = d1 * L + (d2 * s) * K0,
+       by = if (bk$link_scale) "the inverse link" else "the inverse of the transformed response")
 }
