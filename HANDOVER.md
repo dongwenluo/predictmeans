@@ -333,7 +333,7 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** the commit after `f09d9b8` with the review fixes (2026-12-13, cloud: review of `c79bb2b..f09d9b8`, `pm_slopes(scale = "response")`, 12 findings, 11 fixed, 1 answered). Before it: `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
+**Last reviewed commit (Rule no. 1):** `19f62ed` (2026-12-13; R CMD check 0/0/0 on it, cloud: review of `c79bb2b..f09d9b8`, `pm_slopes(scale = "response")`, 12 findings, 11 fixed, 1 answered). Before it: `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
 F01-F11, R >= 4.4, glmmTMB to Suggests; F02 TOST, F03 legitimate uses, F01, F05, F09 algebra and the glmmTMB refit
 paths checked fine; 14 findings, all fixed in `3db9db4`; snapshot of the 52 calls unchanged by the fixes;
 `check_pkgdown()` clean; R CMD check 0 errors, 0 warnings, 0 notes (tests included). The fixes themselves are reviewed with the next block). Before it:
