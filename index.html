@@ -122,15 +122,32 @@
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
+<ol style="list-style-type: decimal">
+<li>
+<p>From CRAN (vignettes included):</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"predictmeans"</span><span class="op">)</span>                       <span class="co"># CRAN</span></span>
-<span><span class="co"># remotes::install_github("dongwenluo/predictmeans",     # development version, with its vignettes</span></span>
-<span><span class="co">#                         build_vignettes = TRUE, dependencies = TRUE)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"predictmeans"</span><span class="op">)</span></span></code></pre></div>
+</li>
+<li>
+<p>The development version from GitHub, without vignettes (quicker):</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"pak"</span><span class="op">)</span></span>
+<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pkg_install</a></span><span class="op">(</span><span class="st">"dongwenluo/predictmeans"</span><span class="op">)</span></span></code></pre></div>
+</li>
+<li>
+<p>The development version from GitHub, with its vignettes:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"pak"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>pkg.build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>    <span class="co"># without this pak installs no vignettes from GitHub</span></span>
+<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pkg_install</a></span><span class="op">(</span><span class="st">"dongwenluo/predictmeans"</span>, dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># TRUE: also the packages the vignettes use</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/browseVignettes.html" class="external-link">browseVignettes</a></span><span class="op">(</span><span class="st">"predictmeans"</span><span class="op">)</span></span></code></pre></div>
+</li>
+</ol>
 </div>
 <div class="section level2">
 <h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
 </h2>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dongwenluo.github.io/predictmeans/">predictmeans</a></span><span class="op">)</span></span>
 <span><span class="va">Oats</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">nlme</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/nlme/man/Oats.html" class="external-link">Oats</a></span><span class="op">)</span></span>
 <span><span class="va">Oats</span><span class="op">$</span><span class="va">nitro</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">Oats</span><span class="op">$</span><span class="va">nitro</span><span class="op">)</span></span>
@@ -217,7 +234,7 @@
 </h2>
 <p>The <a href="https://dongwenluo.github.io/predictmeans/">package website</a> has the help pages, the vignettes (getting started; checking the model; contrasts, joint tests and slopes; link and response scale; permutation and bootstrap tests; smooth curves in mixed models; missing cells and non-estimable means; R² for mixed models; matching SAS PROC MIXED; migrating from version 1.x) and articles with worked examples (ordinal and categorical responses, survival, spatial field trials, tree improvement, Bayesian fits, other model classes).</p>
 <p>An agent skill (the open Agent Skills format: Claude Code, Claude apps and other agents) is installed with the package. It tells the agent how to use predictmeans, which reference file to read for the task (result tables, scales, contrasts, curves, resampling, tables for a paper, Bayesian fits) and to pass on every caution of <code><a href="reference/advice.html">advice()</a></code>. Copy its folder into the agent’s skills folder, for example for Claude Code:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="st">"~/.claude/skills"</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"skills"</span>, <span class="st">"predictmeans"</span>, package <span class="op">=</span> <span class="st">"predictmeans"</span><span class="op">)</span>, <span class="st">"~/.claude/skills"</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>Other assistants can read the same files directly; <code>system.file("llms-context.md", package = "predictmeans")</code> lists them.</p>
