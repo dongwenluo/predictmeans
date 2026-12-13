@@ -127,3 +127,40 @@ test_that("pm_slopes(scale = 'response'): transformed response, KR df kept, iden
   po <- MASS::polr(o ~ nitro * Variety, data = d, Hess = TRUE)
   expect_error(pm_slopes(po, "nitro", "Variety", scale = "response"), "one response scale")
 })
+
+test_that("pm_slopes(scale = 'response') after the review: NA where the mean level is not usable, no pairs then", {
+  data(DataExam5.2, package = "predictmeans")
+  m <- lm(log(ht) ~ site + sitemean*seedlot, DataExam5.2)    # (slopes not estimable; on the link scale their
+  s <- suppressMessages(pm_slopes(m, "sitemean", "seedlot", scale = "response"))   # differences are)
+  expect_true(all(is.na(s$slopes$estimate)) && all(is.na(s$pairs$estimate)) && all(is.na(s$pairs$std.error)))
+  expect_match(subset(advice(s), id == "nonestimable_slopes")$text, "none on the response scale")
+  expect_equal(unique(s$slopes$scale), "response")
+  expect_null(suppressMessages(pm_slopes(m, "sitemean", "seedlot"))$slopes$scale)
+  # separation through the level of the mean (group A all 0), additive model: NA, and no pairs (no interaction)
+  set.seed(3)
+  d <- data.frame(g = factor(rep(c("A", "B", "C"), each = 30)), x = runif(90, 10, 30))
+  d$z <- ifelse(d$g == "A", 0, rbinom(90, 1, plogis(-2 + 0.1 * d$x)))
+  sb <- suppressWarnings(pm_slopes(glm(z ~ g + x, binomial, d), "x", "g", at = 20, scale = "response"))
+  expect_true(is.na(sb$slopes$estimate[sb$slopes$g == "A"]) && all(!is.na(sb$slopes$estimate[sb$slopes$g != "A"])))
+  expect_null(sb$pairs)
+  expect_match(subset(advice(sb), id == "slopes_equal_by_model")$text, "level of the mean")
+  # outside the back-transformation's domain: sqrt(y) with eta < 0
+  d$y <- (2 + c(0.1, 0.2, 0.3)[d$g] * d$x + rnorm(90, sd = 0.3))^2
+  so <- suppressMessages(pm_slopes(lm(sqrt(y) ~ g * x, d), "x", "g", at = -40, scale = "response"))
+  expect_true(all(is.na(so$slopes$estimate)))
+  expect_setequal(so$settings$outside_domain, c("A", "B", "C"))
+  expect_match(subset(advice(so), id == "slopes_at_value")$text, "outside the values")
+  expect_error(pm_slopes(lm(sqrt(y) ~ g * x, d), "x", "g", at = c(15, 20)), "one value")
+})
+
+test_that("pm_slopes(scale = 'response'): the advice says which mean (offset, typical cluster)", {
+  set.seed(5)
+  d <- data.frame(g = factor(rep(c("A", "B"), each = 40)), x = runif(80, 10, 30), t = runif(80, 1, 5),
+                  b = factor(rep(1:8, 10)))
+  d$y <- rpois(80, d$t * exp(-1 + c(0.05, 0.08)[d$g] * d$x))
+  so <- pm_slopes(glm(y ~ g * x + offset(log(t)), poisson, d), "x", "g", scale = "response")
+  expect_match(subset(advice(so), id == "slopes_at_value")$text, "offset at 0")
+  skip_on_cran()
+  sm <- suppressMessages(pm_slopes(lme4::glmer(y ~ g * x + (1 | b), family = poisson, data = d), "x", "g", scale = "response"))
+  expect_match(subset(advice(sm), id == "slopes_at_value")$text, "typical cluster")
+})

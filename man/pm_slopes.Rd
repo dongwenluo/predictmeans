@@ -19,8 +19,8 @@ a smooth changes along the covariate; \code{semipred(fit, modelterm, covariate, 
 
 \item{modelterm}{Name (in "quotes") of the factor term whose levels get a slope each, e.g. \code{"Variety"}.}
 
-\item{at}{The value of the covariate where the slopes are taken (matters only when the covariate enters the model
-non-linearly); the default is its mean.}
+\item{at}{The one value of the covariate where the slopes are taken (matters when the covariate enters the model
+non-linearly or with \code{scale = "response"}); the default is its mean.}
 
 \item{conf_level}{Confidence level of the limits, the default is 0.95 (\code{level = 0.05} before 2.0).}
 
@@ -50,8 +50,10 @@ An object of class \code{"pm_slopes"}, a list in the layout of \code{\link{predi
   \code{conf.low}, \code{conf.high} and, with the adjustments that have them (tukey, bonferroni, sidak, scheffe,
   mvt), \code{adj.conf.low}, \code{adj.conf.high}: simultaneous limits that leave out 0 exactly when
   \code{p.adj} is below \code{1 - conf_level}.}
-\item{settings}{\code{modelterm}, \code{covariate}, \code{at}, \code{scale}, \code{level}, \code{adjust}, \code{df_method},
-  \code{vcov_adjust}, \code{vcov}, \code{model_class}, \code{version}.}
+\item{settings}{\code{modelterm}, \code{covariate}, \code{at}, \code{scale}, \code{trans_by} (the back-transformation
+  with \code{scale = "response"}), \code{outside_domain} (levels whose slope is NA for that reason), \code{level},
+  \code{adjust}, \code{df_method}, \code{df_cases}, \code{vcov_adjust}, \code{vcov}, \code{source},
+  \code{mean_type}, \code{model_class}, \code{version}.}
 }
 \description{
 The slope (rate of change) of the fitted response in a numeric covariate within each level of a model term, with
@@ -71,11 +73,15 @@ residual df.
 With \code{scale = "response"} the slopes are of the mean on the response scale, h(eta) with h the inverse link or
 the inverse of a transformed response (as \code{\link{covariatemeans}}): h'(eta) times the link-scale slope at
 \code{at}, with delta-method standard errors (gradient h'(eta) L + h''(eta) s K) and the same df; e.g. for a Poisson
-fit the change in the expected count per unit of the covariate (as \code{emmeans::emtrends(regrid = "response")}).
-The df are those of the link-scale slopes (as for back-transformed means).
-Other factors are averaged on the link scale first (eta), as the means of \code{predictmeans()}; no bias
-adjustment (for a transformed response, the slope of the back-transformed mean of the transformed scale, e.g. of
-the geometric mean after \code{log(y)}). They depend on \code{at}.
+fit the change in the expected count per unit of the covariate. The df are those of the link-scale slopes (as for
+back-transformed means). Other factors are averaged on the link scale first (eta), as the means of
+\code{predictmeans()}: with no other factor this equals \code{emmeans::emtrends(regrid = "response")}; with one,
+emmeans averages the response-scale slopes instead. As the back-transformed means: random effects at zero (a
+typical cluster), an offset at 0, the conditional part of a zero-inflated fit, and no bias adjustment (after
+\code{log(y)} the slope of the geometric mean); the advice says which applies. They depend on \code{at}. A slope
+whose mean level cannot be estimated, is separated or lies outside the back-transformation's domain (eta < 0 for
+\code{sqrt(y)}) is NA, and so are its pairs; with no covariate x term interaction there are no pairs, as on the
+link scale. With a back-transformation the tables have a column \code{scale} = \code{"response"}.
 }
 \examples{
   library(predictmeans)

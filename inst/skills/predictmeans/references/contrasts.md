@@ -25,7 +25,8 @@ sl$slopes; sl$pairs
 ```
 
 - `pm_slopes()` slopes are on the link scale by default; `scale = "response"` gives the change of the mean per unit
-  (counts or probability per unit for a GLM) at `at` (default: the covariate's mean).
+  (counts or probability per unit for a GLM) at one `at` (default: the covariate's mean); read `advice()` for
+  which mean it is (a typical cluster, offset at 0).
 
 - Every comparison table (`predictmeans()$pairs`, `contrastmeans()$contrasts` with first column `contrast`,
   `pm_slopes()$slopes`/`$pairs`, curve `$pairs`) uses `estimate`, `std.error`, `df`, `statistic`, `p.value`

@@ -5261,3 +5261,13 @@ namespaces, 2.5 -> 1.6 s.
   scale; autoplot axis names it. Tests (`test-pm-slopes.R`): exact mu b and p(1-p) b with exact delta-method SEs
   (1e-6), emtrends(regrid = "response") (5e-3, its forward difference), log(y) lmer (eta recovered, KR df equal),
   identity unchanged, polr stops.
+- 2026-12-13 (cloud): Rule 1 review of `c79bb2b..f09d9b8` (12 findings). Fixed in `pm_slopes(scale = "response")`:
+  pairs of non-estimable slopes (their value depended on the contrasts) and slopes whose mean level is not
+  estimable, separated (through K0, not only L) or outside the back-transformation's domain are NA, with their pairs;
+  no pairs without a covariate x term interaction (df were NA); `at` must be one value (any scale: rows were
+  unlabelled); tables get a `scale` column; the advice says which mean (typical cluster, offset at 0, zi conditional
+  part, median after a transformed response) and the levels outside the domain; emtrends equivalence stated only
+  without other factors; h'' from `pm_cov_back()`; settings documented, print names the back-transformation. Skill:
+  "not lm on small counts", back-transformed means are medians (bias_adjust or a GLM for arithmetic means).
+  Answered: the macOS tolerance in test-semireg-covstruct.R (3d2a99c) is left as the maintainer set it (the platform's
+  numerics decide whether Satterthwaite can be computed; cannot be checked here).

@@ -110,7 +110,7 @@ autoplot.pm_slopes <- function(object, what = c("slopes", "pairs"), ...) {
   sim <- what == "pairs" && !is.null(tab$adj.conf.low)                 # simultaneous limits: those of p.adj
   row <- if (what == "pairs") paste(tab$level1, "-", tab$level2) else {
     lab <- setdiff(names(tab), c("estimate", "std.error", "df", "statistic", "p.value", "conf.low", "conf.high",
-                                 "estimable", "posterior.sd", "pd"))
+                                 "estimable", "posterior.sd", "pd", "scale"))
     if (length(lab)) do.call(paste, c(lapply(tab[lab], as.character), sep = ":")) else "slope"
   }
   lo <- tab[[if (sim) "adj.conf.low" else "conf.low"]]

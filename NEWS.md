@@ -5,9 +5,15 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 ## New features
 
 * `pm_slopes(scale = "response")` gives the slopes of the mean on the response scale: for a Poisson fit the change
-  in the expected count per unit of the covariate, for a logistic fit the change in probability (as
-  `emmeans::emtrends(regrid = "response")`), with delta-method SEs, at `at`. The inverse link, or the inverse of a
-  transformed response, is chosen as in `covariatemeans()`. The default (`"link"`) is unchanged.
+  in the expected count per unit of the covariate, for a logistic fit the change in probability, with delta-method
+  SEs, at `at`. The inverse link, or the inverse of a transformed response, is chosen as in `covariatemeans()`;
+  other factors are averaged on the link scale first, as `predictmeans()` does (with no other factor this equals
+  `emmeans::emtrends(regrid = "response")`). The advice says which mean the slope is of (a typical cluster, offset
+  at 0, ...). The default (`"link"`) is unchanged.
+
+## Bug fixes
+
+* `pm_slopes()` stops when `at` has more than one value; it returned unlabelled rows and mislabelled pairs.
 
 ## Documentation
 
