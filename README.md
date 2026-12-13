@@ -33,20 +33,27 @@ model checks; tables and figures for a paper. On CRAN since 2014.
 
 ## Installation
 
-From CRAN (vignettes included):
+1. From CRAN (vignettes included):
 
-```r
-install.packages("predictmeans")
-```
+   ```r
+   install.packages("predictmeans")
+   ```
 
-The development version from GitHub, with its vignettes:
+2. The development version from GitHub, without vignettes (quicker):
 
-```r
-install.packages("pak")
-options(pkg.build_vignettes = TRUE)    # without this pak installs no vignettes from GitHub
-pak::pkg_install("dongwenluo/predictmeans", dependencies = TRUE)   # TRUE: also the packages the vignettes use
-browseVignettes("predictmeans")
-```
+   ```r
+   install.packages("pak")
+   pak::pkg_install("dongwenluo/predictmeans")
+   ```
+
+3. The development version from GitHub, with its vignettes:
+
+   ```r
+   install.packages("pak")
+   options(pkg.build_vignettes = TRUE)    # without this pak installs no vignettes from GitHub
+   pak::pkg_install("dongwenluo/predictmeans", dependencies = TRUE)   # TRUE: also the packages the vignettes use
+   browseVignettes("predictmeans")
+   ```
 
 ## Example
 
