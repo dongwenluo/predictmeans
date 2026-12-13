@@ -124,7 +124,7 @@ A data frame with columns `id` (stable, listed below), `level`
 | `smooth_other_covariate` | semipred | a smooth in the prediction does not involve `covariate` (adds a constant) |
 | `nonestimable_slopes` | pm_slopes | the covariate is aliased with a factor: slopes NA, their differences kept |
 | `slopes_equal_by_model` | pm_slopes | no covariate x term interaction: the slopes are equal by assumption |
-| `slopes_at_value` | pm_slopes | a curved term or a link: the slopes depend on `at` |
+| `slopes_at_value` | pm_slopes | a curved term or a link: the slopes depend on `at`, or are on the link scale (`scale = "response"` for the mean) |
 
 ## Examples
 

@@ -79,7 +79,7 @@ standard errors, degrees of freedom, confidence limits and tests, and pairwise c
 <span>            <span class="st">"between-within"</span>, <span class="st">"KR-expected"</span>, <span class="st">"KR-average"</span>, <span class="st">"inner-outer"</span>, <span class="st">"residual"</span><span class="op">)</span>,</span>
 <span>          vcov_adjust <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>          weights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"equal"</span>, <span class="st">"proportional"</span>, <span class="st">"outer"</span>, <span class="st">"cells"</span>, <span class="st">"flat"</span><span class="op">)</span>,</span>
-<span>          vcov <span class="op">=</span> <span class="cn">NULL</span>, mean_type <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span>          vcov <span class="op">=</span> <span class="cn">NULL</span>, mean_type <span class="op">=</span> <span class="cn">NULL</span>, scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"link"</span>, <span class="st">"response"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -100,8 +100,8 @@ a smooth changes along the covariate; <code>semipred(fit, modelterm, covariate, 
 
 
 <dt id="arg-at">at<a class="anchor" aria-label="anchor" href="#arg-at"></a></dt>
-<dd><p>The value of the covariate where the slopes are taken (matters only when the covariate enters the model
-non-linearly); the default is its mean.</p></dd>
+<dd><p>The one value of the covariate where the slopes are taken (matters when the covariate enters the model
+non-linearly or with <code>scale = "response"</code>); the default is its mean.</p></dd>
 
 
 <dt id="arg-conf-level">conf_level<a class="anchor" aria-label="anchor" href="#arg-conf-level"></a></dt>
@@ -119,6 +119,11 @@ non-linearly); the default is its mean.</p></dd>
 <dt id="arg-mean-type">mean_type<a class="anchor" aria-label="anchor" href="#arg-mean-type"></a></dt>
 <dd><p>For an mgcv gam with several linear predictors: <code>"lp2"</code>, ... gives the slopes of that
 predictor (as in <code><a href="predictmeans.html">predictmeans</a></code>); <code>NULL</code> (the default) the first.</p></dd>
+
+
+<dt id="arg-scale">scale<a class="anchor" aria-label="anchor" href="#arg-scale"></a></dt>
+<dd><p><code>"link"</code> (the default): slopes of the linear predictor (of the transformed response);
+<code>"response"</code>: slopes of the back-transformed mean, see Details.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -145,13 +150,15 @@ direction; with <code>adj</code>, simultaneous bands); <code>df_method</code>, <
   <code>p.adj</code> is below <code>1 - conf_level</code>.</p></dd>
 
 <dt>settings</dt>
-<dd><p><code>modelterm</code>, <code>covariate</code>, <code>at</code>, <code>level</code>, <code>adjust</code>, <code>df_method</code>,
-  <code>vcov_adjust</code>, <code>vcov</code>, <code>model_class</code>, <code>version</code>.</p></dd>
+<dd><p><code>modelterm</code>, <code>covariate</code>, <code>at</code>, <code>scale</code>, <code>trans_by</code> (the back-transformation
+  with <code>scale = "response"</code>), <code>outside_domain</code> (levels whose slope is NA for that reason), <code>level</code>,
+  <code>adjust</code>, <code>df_method</code>, <code>df_cases</code>, <code>vcov_adjust</code>, <code>vcov</code>, <code>source</code>,
+  <code>mean_type</code>, <code>model_class</code>, <code>version</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The slopes are on the scale of the linear predictor. They come from the reference grid of <code><a href="Kmatrix.html">Kmatrix</a></code>:
+    <p>By default (<code>scale = "link"</code>) the slopes are on the scale of the linear predictor. They come from the reference grid of <code><a href="Kmatrix.html">Kmatrix</a></code>:
 the change in the K matrix between <code>at - h</code> and <code>at + h</code>, divided by <code>2h</code> with <code>h</code> = 0.0001 times
 the standard deviation of the covariate. This is exact when the covariate enters the model linearly (also through
 interactions) and a central difference for <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>, splines and smooths, whose slope depends on <code>at</code>.
@@ -159,6 +166,18 @@ Standard errors and degrees of freedom follow <code><a href="predictmeans.html">
 <code>lme</code>, <code>gls</code>) Kenward-Roger (with the adjusted covariance when <code>vcov_adjust = TRUE</code>); with one df per
 term (containment, between-within, <span class="pkg">nlme</span>'s df) the smallest df of the terms with the covariate; otherwise the
 residual df.</p>
+<p>With <code>scale = "response"</code> the slopes are of the mean on the response scale, h(eta) with h the inverse link or
+the inverse of a transformed response (as <code><a href="covariatemeans.html">covariatemeans</a></code>): h'(eta) times the link-scale slope at
+<code>at</code>, with delta-method standard errors (gradient h'(eta) L + h”(eta) s K) and the same df; e.g. for a Poisson
+fit the change in the expected count per unit of the covariate. The df are those of the link-scale slopes (as for
+back-transformed means). Other factors are averaged on the link scale first (eta), as the means of
+<code><a href="predictmeans.html">predictmeans()</a></code>: with no other factor this equals <code>emmeans::emtrends(regrid = "response")</code>; with one,
+emmeans averages the response-scale slopes instead. As the back-transformed means: random effects at zero (a
+typical cluster), an offset at 0, the conditional part of a zero-inflated fit, and no bias adjustment (after
+<code>log(y)</code> the slope of the geometric mean); the advice says which applies. They depend on <code>at</code>. A slope
+whose mean level cannot be estimated, is separated or lies outside the back-transformation's domain (eta &lt; 0 for
+<code>sqrt(y)</code>) is NA, and so are its pairs; with no covariate x term interaction there are no pairs, as on the
+link scale. With a back-transformation the tables have a column <code>scale</code> = <code>"response"</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -206,6 +225,30 @@ residual df.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.7982489 -22.9182   44.4182    -29.73367      51.23367</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.9373365 -39.4182   27.9182    -46.23367      34.73367</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.5903123 -50.1682   17.1682    -56.98367      23.98367</span>
+<span class="r-in"><span>  <span class="co"># counts per unit of the covariate from a Poisson fit</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>g <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">30</span><span class="op">)</span><span class="op">)</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">60</span>, <span class="fl">10</span>, <span class="fl">30</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">d</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">60</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">0.5</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.06</span>, <span class="fl">0.1</span><span class="op">)</span><span class="op">[</span><span class="va">d</span><span class="op">$</span><span class="va">g</span><span class="op">]</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu">pm_slopes</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">g</span> <span class="op">*</span> <span class="va">x</span>, <span class="va">poisson</span>, <span class="va">d</span><span class="op">)</span>, <span class="st">"x"</span>, <span class="st">"g"</span>, at <span class="op">=</span> <span class="fl">20</span>, scale <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Slopes of ‘x’ at 20 (response scale, by the inverse link; 95% limits; asymptotic (z) df) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  g estimate std.error  df statistic   p.value conf.low conf.high estimable</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  A   0.2782   0.06999 Inf     3.975 7.053e-05    0.141    0.4153      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  B   1.3958   0.12289 Inf    11.358 6.802e-30    1.155    1.6366      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     scale</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  response</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  response</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise differences of slopes (p.adj: none)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  level1 level2 estimate std.error  df statistic   p.value     p.adj conf.low</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       A      B   -1.118    0.1414 Inf    -7.902 2.736e-15 2.736e-15   -1.395</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  conf.high    scale</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -0.8404 response</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Advice:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> i The slope of the mean on the response scale changes along x (the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   back-transformation): these are at x = 20; give 'at' for other values.</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

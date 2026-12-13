@@ -64,6 +64,21 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="predictmeans-development-version">predictmeans (development version)<a class="anchor" aria-label="anchor" href="#predictmeans-development-version"></a></h2>
 <p>Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.</p>
+<div class="section level3">
+<h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
+<ul><li>
+<code>pm_slopes(scale = "response")</code> gives the slopes of the mean on the response scale: for a Poisson fit the change in the expected count per unit of the covariate, for a logistic fit the change in probability, with delta-method SEs, at <code>at</code>. The inverse link, or the inverse of a transformed response, is chosen as in <code><a href="../reference/covariatemeans.html">covariatemeans()</a></code>; other factors are averaged on the link scale first, as <code><a href="../reference/predictmeans.html">predictmeans()</a></code> does (with no other factor this equals <code>emmeans::emtrends(regrid = "response")</code>). The advice says which mean the slope is of (a typical cluster, offset at 0, …). The default (<code>"link"</code>) is unchanged.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/pm_slopes.html">pm_slopes()</a></code> stops when <code>at</code> has more than one value; it returned unlabelled rows and mislabelled pairs.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-development-version">Documentation<a class="anchor" aria-label="anchor" href="#documentation-development-version"></a></h3>
+<ul><li><p>The agent skill (<code>inst/skills/predictmeans</code>) now says how to choose the model before predictmeans (counts: Poisson, then negative binomial or quasi-Poisson when overdispersed; a baseline as a covariate; repeated units as random effects) and that “the mean of each treatment” is the model’s adjusted mean, not the raw average. An AI evaluation had found agents fitting <code>lm</code> to overdispersed counts and reporting raw means beside an ANCOVA.</p></li>
+<li><p>The skill has a new reference, <code>design.md</code>: the model for each design (experimental unit of each factor, split plots, pseudoreplication, repeated measures, crossovers, incomplete blocks, covariates, unequal numbers, overdispersion, zero inflation, log responses), with the common wrong model. SKILL.md starts from the design and asks for the reason the model fits; 1.x argument names are no longer shown anywhere in the skill.</p></li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.0.2" id="predictmeans-202">predictmeans 2.0.2<a class="anchor" aria-label="anchor" href="#predictmeans-202"></a></h2>

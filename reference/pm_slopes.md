@@ -15,7 +15,7 @@ pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none
             "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
           vcov_adjust = TRUE,
           weights = c("equal", "proportional", "outer", "cells", "flat"),
-          vcov = NULL, mean_type = NULL, ...)
+          vcov = NULL, mean_type = NULL, scale = c("link", "response"), ...)
 ```
 
 ## Arguments
@@ -40,9 +40,9 @@ pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none
 
 - at:
 
-  The value of the covariate where the slopes are taken (matters only
-  when the covariate enters the model non-linearly); the default is its
-  mean.
+  The one value of the covariate where the slopes are taken (matters
+  when the covariate enters the model non-linearly or with
+  `scale = "response"`); the default is its mean.
 
 - conf_level:
 
@@ -66,6 +66,12 @@ pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none
   slopes of that predictor (as in
   [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md));
   `NULL` (the default) the first.
+
+- scale:
+
+  `"link"` (the default): slopes of the linear predictor (of the
+  transformed response); `"response"`: slopes of the back-transformed
+  mean, see Details.
 
 - ...:
 
@@ -102,13 +108,16 @@ its tables, `what = "slopes"` or `"pairs"`):
 
 - settings:
 
-  `modelterm`, `covariate`, `at`, `level`, `adjust`, `df_method`,
-  `vcov_adjust`, `vcov`, `model_class`, `version`.
+  `modelterm`, `covariate`, `at`, `scale`, `trans_by` (the
+  back-transformation with `scale = "response"`), `outside_domain`
+  (levels whose slope is NA for that reason), `level`, `adjust`,
+  `df_method`, `df_cases`, `vcov_adjust`, `vcov`, `source`, `mean_type`,
+  `model_class`, `version`.
 
 ## Details
 
-The slopes are on the scale of the linear predictor. They come from the
-reference grid of
+By default (`scale = "link"`) the slopes are on the scale of the linear
+predictor. They come from the reference grid of
 [`Kmatrix`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md):
 the change in the K matrix between `at - h` and `at + h`, divided by
 `2h` with `h` = 0.0001 times the standard deviation of the covariate.
@@ -122,6 +131,29 @@ for models fitted by REML (`lmer`, `lme`, `gls`) Kenward-Roger (with the
 adjusted covariance when `vcov_adjust = TRUE`); with one df per term
 (containment, between-within, nlme's df) the smallest df of the terms
 with the covariate; otherwise the residual df.
+
+With `scale = "response"` the slopes are of the mean on the response
+scale, h(eta) with h the inverse link or the inverse of a transformed
+response (as
+[`covariatemeans`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)):
+h'(eta) times the link-scale slope at `at`, with delta-method standard
+errors (gradient h'(eta) L + h”(eta) s K) and the same df; e.g. for a
+Poisson fit the change in the expected count per unit of the covariate.
+The df are those of the link-scale slopes (as for back-transformed
+means). Other factors are averaged on the link scale first (eta), as the
+means of
+[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md):
+with no other factor this equals
+`emmeans::emtrends(regrid = "response")`; with one, emmeans averages the
+response-scale slopes instead. As the back-transformed means: random
+effects at zero (a typical cluster), an offset at 0, the conditional
+part of a zero-inflated fit, and no bias adjustment (after `log(y)` the
+slope of the geometric mean); the advice says which applies. They depend
+on `at`. A slope whose mean level cannot be estimated, is separated or
+lies outside the back-transformation's domain (eta \< 0 for `sqrt(y)`)
+is NA, and so are its pairs; with no covariate x term interaction there
+are no pairs, as on the link scale. With a back-transformation the
+tables have a column `scale` = `"response"`.
 
 ## See also
 
@@ -171,4 +203,28 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #> 1 0.7982489 -22.9182   44.4182    -29.73367      51.23367
 #> 2 0.9373365 -39.4182   27.9182    -46.23367      34.73367
 #> 3 0.5903123 -50.1682   17.1682    -56.98367      23.98367
+  # counts per unit of the covariate from a Poisson fit
+  set.seed(1)
+  d <- data.frame(g = factor(rep(c("A", "B"), each = 30)), x = runif(60, 10, 30))
+  d$y <- rpois(60, exp(0.5 + c(0.06, 0.1)[d$g] * d$x))
+  pm_slopes(glm(y ~ g * x, poisson, d), "x", "g", at = 20, scale = "response")
+#> Slopes of ‘x’ at 20 (response scale, by the inverse link; 95% limits; asymptotic (z) df) 
+#> 
+#>  g estimate std.error  df statistic   p.value conf.low conf.high estimable
+#>  A   0.2782   0.06999 Inf     3.975 7.053e-05    0.141    0.4153      TRUE
+#>  B   1.3958   0.12289 Inf    11.358 6.802e-30    1.155    1.6366      TRUE
+#>     scale
+#>  response
+#>  response
+#> 
+#> Pairwise differences of slopes (p.adj: none)
+#> 
+#>  level1 level2 estimate std.error  df statistic   p.value     p.adj conf.low
+#>       A      B   -1.118    0.1414 Inf    -7.902 2.736e-15 2.736e-15   -1.395
+#>  conf.high    scale
+#>    -0.8404 response
+#> 
+#> Advice:
+#> i The slope of the mean on the response scale changes along x (the
+#>   back-transformation): these are at x = 20; give 'at' for other values.
 ```
