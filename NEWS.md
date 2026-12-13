@@ -2,6 +2,31 @@
 
 Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
+## New features
+
+* `pm_slopes(scale = "response")` gives the slopes of the mean on the response scale: for a Poisson fit the change
+  in the expected count per unit of the covariate, for a logistic fit the change in probability, with delta-method
+  SEs, at `at`. The inverse link, or the inverse of a transformed response, is chosen as in `covariatemeans()`;
+  other factors are averaged on the link scale first, as `predictmeans()` does (with no other factor this equals
+  `emmeans::emtrends(regrid = "response")`). The advice says which mean the slope is of (a typical cluster, offset
+  at 0, ...). The default (`"link"`) is unchanged.
+
+## Bug fixes
+
+* `pm_slopes()` stops when `at` has more than one value; it returned unlabelled rows and mislabelled pairs.
+
+## Documentation
+
+* The agent skill (`inst/skills/predictmeans`) now says how to choose the model before predictmeans (counts:
+  Poisson, then negative binomial or quasi-Poisson when overdispersed; a baseline as a covariate; repeated units
+  as random effects) and that "the mean of each treatment" is the model's adjusted mean, not the raw average. An
+  AI evaluation had found agents fitting `lm` to overdispersed counts and reporting raw means beside an ANCOVA.
+
+* The skill has a new reference, `design.md`: the model for each design (experimental unit of each factor, split
+  plots, pseudoreplication, repeated measures, crossovers, incomplete blocks, covariates, unequal numbers,
+  overdispersion, zero inflation, log responses), with the common wrong model. SKILL.md starts from the design and
+  asks for the reason the model fits; 1.x argument names are no longer shown anywhere in the skill.
+
 # predictmeans 2.0.2
 
 ## Changes that affect results

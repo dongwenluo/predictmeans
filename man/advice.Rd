@@ -98,7 +98,7 @@ result, in plain words and with the remedy its text gives; \code{\link{pm_publis
   \code{smooth_other_covariate} \tab semipred \tab a smooth in the prediction does not involve \code{covariate} (adds a constant) \cr
   \code{nonestimable_slopes} \tab pm_slopes \tab the covariate is aliased with a factor: slopes NA, their differences kept \cr
   \code{slopes_equal_by_model} \tab pm_slopes \tab no covariate x term interaction: the slopes are equal by assumption \cr
-  \code{slopes_at_value} \tab pm_slopes \tab a curved term or a link: the slopes depend on \code{at} \cr
+  \code{slopes_at_value} \tab pm_slopes \tab a curved term or a link: the slopes depend on \code{at}, or are on the link scale (\code{scale = "response"} for the mean) \cr
 }
 }
 

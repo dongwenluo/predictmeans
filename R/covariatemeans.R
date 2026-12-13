@@ -647,7 +647,9 @@ pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude
   h <- pm_trans_attr(h, attr(trans, "domain"), attr(trans, "pole"))        # (for pm_back_ci(), R/back-transform.R)
   # sd: the SD averaged over (settings$bias_adjust): one, or one per row; NA when not adjusted
   sd <- if (!ba) NA_real_ else if (!is.null(v)) sqrt(v) else sqrt(bs$s2)
-  list(h = h, d = d, kind = kind, link_scale = link_scale, adjusted = ba, hv = hv, dv = dv, v = v, sd = sd)
+  # d2: h'' (pm_slopes(scale = "response")); only without the bias adjustment
+  list(h = h, d = d, d2 = if (!ba) bf$d2, kind = kind, link_scale = link_scale, adjusted = ba, hv = hv, dv = dv, v = v,
+       sd = sd)
 }
 
 ## The difference between two curves a and b at the values x, the one

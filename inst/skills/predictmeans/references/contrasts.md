@@ -24,12 +24,16 @@ sl <- pm_slopes(fm2, "nitro", "Variety", adj = "tukey")
 sl$slopes; sl$pairs
 ```
 
+- `pm_slopes()` slopes are on the link scale by default; `scale = "response"` gives the change of the mean per unit
+  (counts or probability per unit for a GLM) at one `at` (default: the covariate's mean); read `advice()` for
+  which mean it is (a typical cluster, offset at 0).
+
 - Every comparison table (`predictmeans()$pairs`, `contrastmeans()$contrasts` with first column `contrast`,
   `pm_slopes()$slopes`/`$pairs`, curve `$pairs`) uses `estimate`, `std.error`, `df`, `statistic`, `p.value`
   (unadjusted), `p.adj`, `conf.low`, `conf.high` and, with tukey, bonferroni, sidak, scheffe, mvt,
   `adj.conf.low`/`adj.conf.high`; `ratio` or `odds.ratio` on log/logit scales.
 - F tests (`pm_joint()`, `contrastmeans(joint = TRUE)$joint`) use `df1`, `df2`, `F.ratio`, `p.value`.
-  `contrastmeans()[[1]]` is the rounded 1.x table.
+  Use the named tables (`$contrasts`, `$joint`), not the first, rounded list element.
 - `vcov = "HC3"` (or `~ cluster`) gives robust SEs in `predictmeans()`, `contrastmeans()`, `pm_slopes()`,
   `pm_joint()`.
 - `anova(lmer_fit)`: Type III F tests with Kenward-Roger df (no lmerTest needed); `ddf = "Satterthwaite"`,
@@ -38,6 +42,8 @@ sl$slopes; sl$pairs
   GLIMMIX COVTEST), the exact restricted LRT when the tested variance is the only random effect of a gaussian
   REML fit. Use `test_method = "bootstrap"` for GLMMs, small data and rows the warning flags (the default is
   conservative there).
+- Dunnett (each treatment against one control): `contrast_family(Kmatrix(fm, "trt"), "trt.vs.ctrl")` with
+  `adj = "mvt"`, as above.
 - `R2_model(fm)`, `R2_model(fm, method = "nakagawa")`; non-gaussian models: R2 on the link scale.
 - Also: `se_ranef()` (SEs of random effects), `heritability()`, `residvariogram()` (spatial checks),
   `CookD()`, `df_term()`.

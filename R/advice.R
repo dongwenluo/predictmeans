@@ -130,7 +130,7 @@ pm_advice_get <- function(x) {
 #'   \code{smooth_other_covariate} \tab semipred \tab a smooth in the prediction does not involve \code{covariate} (adds a constant) \cr
 #'   \code{nonestimable_slopes} \tab pm_slopes \tab the covariate is aliased with a factor: slopes NA, their differences kept \cr
 #'   \code{slopes_equal_by_model} \tab pm_slopes \tab no covariate x term interaction: the slopes are equal by assumption \cr
-#'   \code{slopes_at_value} \tab pm_slopes \tab a curved term or a link: the slopes depend on \code{at} \cr
+#'   \code{slopes_at_value} \tab pm_slopes \tab a curved term or a link: the slopes depend on \code{at}, or are on the link scale (\code{scale = "response"} for the mean) \cr
 #' }
 #' @examples
 #' oats <- nlme::Oats
@@ -1292,6 +1292,27 @@ pm_covariatemeans_advice <- function(x, model, curve_df = NULL, health = TRUE) {
   do.call(rbind, unname(rows))
 }
 
+## pm_slopes(scale = "response"): which mean the slope is of (as the back-transformed means: random effects at zero,
+## offset at 0, conditional part of a zero-inflated fit, the median after a transformed response), and the levels
+## whose slope is NA outside the back-transformation's domain; "" when none applies
+pm_slopes_mean_text <- function(model, s) {
+  fit <- pm_fit(model)
+  re <- inherits(fit, c("lme", "glmmPQL")) ||
+    length(tryCatch(pm_findbars(stats::formula(fit)), error = function(e) NULL)) > 0
+  off <- isTRUE(tryCatch({
+    o <- if (is.list(fit) && !is.null(fit$offset)) fit$offset else stats::model.offset(stats::model.frame(fit))
+    !is.null(o) && any(o != 0)
+  }, error = function(e) FALSE))
+  zi <- !is.null(pm_zi_component(model))
+  med <- !is.null(s$trans_by) && grepl("transformed response", s$trans_by)
+  what <- c(if (re) "a typical cluster (random effects at zero)", if (off) "the offset at 0 (a rate per unit of it)",
+            if (zi) "the conditional (count) part, mu, not (1 - pi) mu",
+            if (med) "the back-transformed model-scale mean (the median; the geometric mean after log), not the mean")
+  paste0(if (length(what)) paste0(" They are slopes of the mean of ", paste(what, collapse = "; "), "."),
+         if (length(s$outside_domain)) paste0(" NA for ", paste(s$outside_domain, collapse = ", "), ": the model-scale ",
+                                              "mean there is outside the values the back-transformation takes."))
+}
+
 ## pm_slopes(): slopes that are the same by the model's form, the point
 ## where slopes are compared, the scale, and the common rules.
 pm_slopes_advice <- function(x, model, health = TRUE) {
@@ -1312,20 +1333,29 @@ pm_slopes_advice <- function(x, model, health = TRUE) {
     rows$na <- pm_advice("nonestimable_slopes", paste0(
       sum(!x$slopes$estimable), " slope(s) cannot be estimated (NA): ", s$covariate, " is aliased with a factor of ",
       "the model (e.g. constant within its levels)",
-      if (!is.null(x$pairs)) ", so only differences between slopes are estimable; they are in the pairs", "."),
+      if (!is.null(x$pairs) && !identical(s$scale, "response"))
+        ", so only differences between slopes are estimable; they are in the pairs",
+      if (identical(s$scale, "response")) " (or the level of the mean is not estimable), so none on the response scale",
+      "."),
       "caution")
   }
   if (nrow(x$slopes) > 1 && !any(inter)) {
     rows$same <- pm_advice("slopes_equal_by_model", paste0(
       "The model has no ", s$covariate, " x ", s$modelterm, " interaction, so the slopes are equal by assumption; ",
-      "add the interaction to estimate and compare different slopes."), "caution")
+      if (identical(s$scale, "response")) "on the response scale they differ only through the level of the mean. ",
+      "Add the interaction to estimate and compare different slopes."), "caution")
   }
-  nonlin <- poly || !is.null(pm_link_trans(model))
-  if (nonlin) {
+  # back-transformable (a link or a transformed response): the slope of the mean changes along the covariate
+  back <- !is.null(pm_link_trans(model)) || !is.null(pm_response_trans(model))
+  resp <- identical(s$scale, "response")
+  if (poly || back) {
     rows$at <- pm_advice("slopes_at_value", paste0(
-      "The slope changes along ", s$covariate, " (", if (poly) "a curved term" else "a non-identity link (the ",
-      "slopes are on the link scale)", "): these are at ", s$covariate, " = ", format(signif(s$at, 4)),
-      "; give 'at' for other values."), "note")
+      if (poly || resp) paste0("The slope", if (resp) " of the mean on the response scale", " changes along ",
+                               s$covariate, " (", if (poly) "a curved term" else "the back-transformation",
+                               "): these are at ", s$covariate, " = ", format(signif(s$at, 4)),
+                               "; give 'at' for other values.", if (resp) pm_slopes_mean_text(model, s)) else
+        paste0("The slopes are on the link scale (change in the linear predictor per unit of ", s$covariate,
+               "); scale = \"response\" gives the change of the mean, which depends on 'at'.")), "note")
   }
   dat <- tryCatch(pm_get_data(model), error = function(e) NULL)
   if (is.data.frame(dat) && is.numeric(dat[[s$covariate]])) {

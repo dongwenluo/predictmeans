@@ -29,7 +29,7 @@ ai_eval_run <- function(exe, args = character(), dir = ".", env = character(), s
     ## cmd /c drops the first and last quote of the line: wrap the whole command in one more pair
     args <- c("/s", "/c", paste0('"', paste(c(ai_eval_quote(exe), args), collapse = " "), '"'))
     exe <- Sys.getenv("COMSPEC", "cmd.exe")
-  } else if (!ai_eval_windows) exe <- ai_eval_quote(exe)      # (Windows: system2() quotes the program itself)
+  }                                                           # (system2() quotes the program itself)
   st <- suppressWarnings(system2(exe, args, stdin = stdin, stdout = stdout, stderr = stderr, timeout = timeout))
   if (is.null(st)) 0L else as.integer(st)
 }

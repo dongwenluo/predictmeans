@@ -72,13 +72,18 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
 - Next (handover to the cloud, 2026-12-11): the cloud branch is active. First message to a cloud session: work on
   `claude/wizardly-gauss-gpqwr4` (or the random `claude/...` branch it starts on, then `git merge origin/claude/wizardly-gauss-gpqwr4`
   into it), read AGENTS.md, CLAUDE.md and this file. Start: `git fetch`, `git merge origin/main`. State: version 2.0.2.9000;
-  **2.0.2 is submitted to CRAN** (tag `v2.0.2` on `1e67383`); the cloud branch holds two commits `main` lacks (`2e023c8`:
-  version bump, `dev/build-cran.R` builds from `origin/<branch>`, HANDOVER, and the handover commit itself): they go to `main` with the first PR. While CRAN
+  **2.0.2 is submitted to CRAN** (tag `v2.0.2` on `1e67383`); the two commits the cloud branch held beyond `main` (`2e023c8`:
+  version bump, `dev/build-cran.R` builds from `origin/<branch>`, HANDOVER, and the handover commit) reached `main` with PR #87 (`ac47d84`, also
+  the macOS test fix `3d2a99c`); the cloud branch was synced to `ac47d84` on 2026-12-11. While CRAN
   has not answered: only small fixes; if CRAN asks for changes, fix on the cloud branch, PR, then `Rscript dev/build-cran.R main
   check` (the maintainer submits; `cran-comments.md` is kept in `c:/Work 2022/predictmeans-cran`, not in the repo). Known open
   item: the submitted tarball has one R CMD check NOTE, the moved Cave (2021) URL, already fixed on `main` (`82a0661`).
-  Open next steps: "Open: next steps" below (paper outline, Piepho note), the real AI evaluation of the skill
-  (`dev/ai-eval/`: needs the `claude` or `codex` CLI, which the cloud container may have; the Windows machine has neither),
+  Open next steps: "Open: next steps" below (paper outline, Piepho note), the AI evaluation of the restructured skill is done
+  (2026-12-11, Haiku, 225 runs, `dev/ai-eval/results/haiku-2026-12-11.md`: skill 100% of runs pass every check, named 97%, none 93%); then 5 plain-wording tasks and a rubric grader (`grade.R`;
+  300 runs, `results/haiku-graded-2026-12-11.md`: all checks skill 97%, named 95%, none 88%; new tasks 88/88/72%;
+  then the skill's model-choice lines (`f8a07aa`): old vs new, 20 runs per task, `results/ab-skill-2026-12-11.md`:
+  targeted tasks 0.81 -> 0.95 (odds ratio 4.8, 1.7-14), held-out tasks 1.00 both (too easy to tell); next: harder
+  held-out tasks before the next skill edit),
   the GitHub homepage (About gear -> website, maintainer only), and a Rule 1 review of anything after `c79bb2b` before the next PR.
   Do not run `Rscript dev/build-cran.R` with its default output folder in the cloud: set `options(pm.out = )`.
 
@@ -88,6 +93,10 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` (inside the repo renv would otherwise activate an empty library).
 - A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
   `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
+- Last done (2026-12-13): the maintainer's revised skill (references/design.md and more) merged after checks;
+  the ai-eval held-out tasks are now covered by design.md, so a fresh held-out set is needed to test transfer.
+- Last done (2026-12-11): `pm_slopes(scale = "response")` (slopes of the mean, delta-method SEs, link-scale df);
+  a local, git-ignored ellmer version of the AI evaluation (`dev/ai-eval/local/`, the maintainer's own runs).
 - Last done (2026-12-09, PR #82, merged as `5fc26b6`): publication tables and figures. `pm_publish()` (`R/publish*.R`; design note `dev/review-publish.md`) for predictmeans, contrastmeans, covariatemeans/semipred, anova, varcomp; text, LaTeX, Markdown/knitr and Word (flextable, Suggests) views; verbs, `pm_inline()`, merge and stack; `autoplot(letters = TRUE)`, forest plots, `pm_figure()`, `pm_save()`. Rule 1 review done (`4f55f3e`). Next: PR to `main` when the maintainer asks. Then (2026-12-09, the maintainer's answers): `pm$LSD` from the pairs' own df and family, also without `atvar` (`pm_lsd_from_pairs()`); letters lowercase by default (`pm_letter_set()`, `options(predictmeans.letters = "upper")` for 1.x); `autoplot(letters = TRUE)` on bar charts only, one average LSD bar for the whole chart, one caption sentence. Then figure fitting in `pm_figure()` (text 9/10/11 pt by width, legend top for bar charts and right otherwise, letters upright when too wide, x labels at 45 degrees, also on p-value tiles). Rule 1 review of 4f55f3e..ae8aec6 done, 8 findings fixed in `d3b3cc4`. CI of PR #82 fixed (locale-free snapshot of the text view; `pm_save()` falls back to the platform's device where cairo cannot open, macOS without XQuartz). Then the cloud container got the en_US.UTF-8 locale (`/etc/R/Renviron.site`: `LANG=en_US.UTF-8`) and working rstan/rstanarm/brms; the Stan articles `bayesian` and `survival` were re-precomputed (lowercase letters, legend placement; other numbers differ only in Monte Carlo digits, the conclusions are the same).
 - Last done (2026-12-08, PR #81): the agent skill (`inst/skills/predictmeans/SKILL.md`); the AI evaluation `dev/ai-eval/` (15 tasks, Haiku results); covariatemeans() on semireg fits gives semipred()'s curves, pm_slopes() and pm_joint() stop there (found by the evaluation and the review).
 - Last done (2026-12-08): complete separation, found from the data (IRLS of the fixed-effect design to divergence,
@@ -157,9 +166,9 @@ Done since 2.0.1 (details: NEWS.md development section, `dev/NEWS-2.0-developmen
 Cloud-session notes: the maintainer's Nematode data (FEC_df) is private and not in the repo; the examples that use the
 same structure are simulated (`vignette("smooth")`, `tests/testthat/test-advice-ranges.R`).
 
-Next, in order (maintainer to confirm): (1) 2.0.2 is submitted (see "Last done", 2026-12-11); if CRAN asks for changes, fix on `local-dev`, PR, rebuild with `dev/build-cran.R main check`;
+Next, in order (maintainer to confirm): (1) 2.0.2 is submitted (see "Last done", 2026-12-11); if CRAN asks for changes, fix on the active branch, PR, rebuild with `dev/build-cran.R main check`;
   (2) the paper and the Piepho note (below);
-(3) a Rule no. 1 review of anything after `3db9db4` (the last reviewed commit; the 2.0.2 review covered `3db9db4..c79bb2b`) before the next PR.
+(3) a Rule no. 1 review of anything after the last reviewed commit (below) before the next PR.
 
 ## Open: next steps, in order
 
@@ -324,7 +333,7 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
+**Last reviewed commit (Rule no. 1):** `19f62ed` (2026-12-13; R CMD check 0/0/0 on it, cloud: review of `c79bb2b..f09d9b8`, `pm_slopes(scale = "response")`, 12 findings, 11 fixed, 1 answered). Before it: `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
 F01-F11, R >= 4.4, glmmTMB to Suggests; F02 TOST, F03 legitimate uses, F01, F05, F09 algebra and the glmmTMB refit
 paths checked fine; 14 findings, all fixed in `3db9db4`; snapshot of the 52 calls unchanged by the fixes;
 `check_pkgdown()` clean; R CMD check 0 errors, 0 warnings, 0 notes (tests included). The fixes themselves are reviewed with the next block). Before it:

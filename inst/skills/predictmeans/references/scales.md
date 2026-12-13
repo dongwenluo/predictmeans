@@ -16,6 +16,9 @@ pm$pairs     # odds.ratio with limits
   the link scale. `bias_adjust = TRUE` (with `sigma`) gives population means (emmeans' `bias.adjust`);
   `average = "response"` averages the back-transformed cells (emmeans' `regrid()`). Ratios and odds ratios do not
   depend on this.
+- Overdispersion: check it before using Poisson or binomial p-values (`pm_check(model)`; design.md). Quasi
+  families, `MASS::glm.nb`, a unit-level random effect or glmmTMB families all work with `predictmeans()`; say
+  which one was used.
 - Poisson/binomial `glm`: z tests (`df_method = "asymptotic (z)"`). GLMMs: inner-outer df.
 - Zero-inflated glmmTMB: `mean_type = "overall"` for (1 - pi) mu; the default is the count part's mean.
 
@@ -26,7 +29,8 @@ predictmeans(lmer(log(y) ~ A + (1 | block), data = d), "A", trans = exp)   # geo
 ```
 
 A response transformation found in the formula is used without `trans`. `settings$back_transform` says what the
-back-transformed numbers are.
+back-transformed numbers are. After `log(y)` they are geometric means (medians), not arithmetic means: say so;
+`bias_adjust = TRUE` gives arithmetic means (sigma from the fit; `sigma =` sets it).
 
 ## Empty cells and confounded factors
 
@@ -42,4 +46,6 @@ back-transformed numbers are.
 
 A level with all-zero counts or all-0/1 outcomes (advice `param_at_boundary`): results that use it have no SE,
 limits or p-value; the estimate shows its limit (`-Inf`/`+Inf`; response scale 0, 1 or Inf; NA where the sign is
-not determined). The signs agree with detectseparation.
+not determined). The signs agree with detectseparation. Report that level as having no finite estimate, with no
+SE, limits or p-value (`null`, not 0, in machine-readable output); an exact binomial interval
+(`binom.test()`) for it may be given, labelled as such.

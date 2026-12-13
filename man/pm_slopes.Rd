@@ -9,7 +9,7 @@ pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none
             "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
           vcov_adjust = TRUE,
           weights = c("equal", "proportional", "outer", "cells", "flat"),
-          vcov = NULL, mean_type = NULL, ...)
+          vcov = NULL, mean_type = NULL, scale = c("link", "response"), ...)
 }
 \arguments{
 \item{model}{A fitted model, as for \code{\link{predictmeans}}. Not a \code{\link{semireg}} fit: the slope of
@@ -19,8 +19,8 @@ a smooth changes along the covariate; \code{semipred(fit, modelterm, covariate, 
 
 \item{modelterm}{Name (in "quotes") of the factor term whose levels get a slope each, e.g. \code{"Variety"}.}
 
-\item{at}{The value of the covariate where the slopes are taken (matters only when the covariate enters the model
-non-linearly); the default is its mean.}
+\item{at}{The one value of the covariate where the slopes are taken (matters when the covariate enters the model
+non-linearly or with \code{scale = "response"}); the default is its mean.}
 
 \item{conf_level}{Confidence level of the limits, the default is 0.95 (\code{level = 0.05} before 2.0).}
 
@@ -30,6 +30,9 @@ non-linearly); the default is its mean.}
 
 \item{mean_type}{For an mgcv gam with several linear predictors: \code{"lp2"}, ... gives the slopes of that
 predictor (as in \code{\link{predictmeans}}); \code{NULL} (the default) the first.}
+
+\item{scale}{\code{"link"} (the default): slopes of the linear predictor (of the transformed response);
+\code{"response"}: slopes of the back-transformed mean, see Details.}
 
 \item{...}{Not used: \code{level} (before 2.0) stops with its 2.0 spelling.
 Bayesian fits (\code{brmsfit}, \code{stanreg}, \code{MCMCglmm}; see \code{\link{pm_draws}}): the slopes and their differences
@@ -47,8 +50,10 @@ An object of class \code{"pm_slopes"}, a list in the layout of \code{\link{predi
   \code{conf.low}, \code{conf.high} and, with the adjustments that have them (tukey, bonferroni, sidak, scheffe,
   mvt), \code{adj.conf.low}, \code{adj.conf.high}: simultaneous limits that leave out 0 exactly when
   \code{p.adj} is below \code{1 - conf_level}.}
-\item{settings}{\code{modelterm}, \code{covariate}, \code{at}, \code{level}, \code{adjust}, \code{df_method},
-  \code{vcov_adjust}, \code{vcov}, \code{model_class}, \code{version}.}
+\item{settings}{\code{modelterm}, \code{covariate}, \code{at}, \code{scale}, \code{trans_by} (the back-transformation
+  with \code{scale = "response"}), \code{outside_domain} (levels whose slope is NA for that reason), \code{level},
+  \code{adjust}, \code{df_method}, \code{df_cases}, \code{vcov_adjust}, \code{vcov}, \code{source},
+  \code{mean_type}, \code{model_class}, \code{version}.}
 }
 \description{
 The slope (rate of change) of the fitted response in a numeric covariate within each level of a model term, with
@@ -56,7 +61,7 @@ standard errors, degrees of freedom, confidence limits and tests, and pairwise c
 \code{emmeans::emtrends()} and SAS \code{ESTIMATE} statements on slope terms.
 }
 \details{
-The slopes are on the scale of the linear predictor. They come from the reference grid of \code{\link{Kmatrix}}:
+By default (\code{scale = "link"}) the slopes are on the scale of the linear predictor. They come from the reference grid of \code{\link{Kmatrix}}:
 the change in the K matrix between \code{at - h} and \code{at + h}, divided by \code{2h} with \code{h} = 0.0001 times
 the standard deviation of the covariate. This is exact when the covariate enters the model linearly (also through
 interactions) and a central difference for \code{poly()}, splines and smooths, whose slope depends on \code{at}.
@@ -64,6 +69,19 @@ Standard errors and degrees of freedom follow \code{\link{predictmeans}}: for mo
 \code{lme}, \code{gls}) Kenward-Roger (with the adjusted covariance when \code{vcov_adjust = TRUE}); with one df per
 term (containment, between-within, \pkg{nlme}'s df) the smallest df of the terms with the covariate; otherwise the
 residual df.
+
+With \code{scale = "response"} the slopes are of the mean on the response scale, h(eta) with h the inverse link or
+the inverse of a transformed response (as \code{\link{covariatemeans}}): h'(eta) times the link-scale slope at
+\code{at}, with delta-method standard errors (gradient h'(eta) L + h''(eta) s K) and the same df; e.g. for a Poisson
+fit the change in the expected count per unit of the covariate. The df are those of the link-scale slopes (as for
+back-transformed means). Other factors are averaged on the link scale first (eta), as the means of
+\code{predictmeans()}: with no other factor this equals \code{emmeans::emtrends(regrid = "response")}; with one,
+emmeans averages the response-scale slopes instead. As the back-transformed means: random effects at zero (a
+typical cluster), an offset at 0, the conditional part of a zero-inflated fit, and no bias adjustment (after
+\code{log(y)} the slope of the geometric mean); the advice says which applies. They depend on \code{at}. A slope
+whose mean level cannot be estimated, is separated or lies outside the back-transformation's domain (eta < 0 for
+\code{sqrt(y)}) is NA, and so are its pairs; with no covariate x term interaction there are no pairs, as on the
+link scale. With a back-transformation the tables have a column \code{scale} = \code{"response"}.
 }
 \examples{
   library(predictmeans)
@@ -72,6 +90,11 @@ residual df.
   sl <- pm_slopes(fm, "nitro", "Variety", adj = "tukey")
   sl
   as.data.frame(sl, what = "pairs")
+  # counts per unit of the covariate from a Poisson fit
+  set.seed(1)
+  d <- data.frame(g = factor(rep(c("A", "B"), each = 30)), x = runif(60, 10, 30))
+  d$y <- rpois(60, exp(0.5 + c(0.06, 0.1)[d$g] * d$x))
+  pm_slopes(glm(y ~ g * x, poisson, d), "x", "g", at = 20, scale = "response")
 }
 \seealso{
 \code{\link{covariatemeans}}, \code{\link{predictmeans}}, \code{\link{advice}}

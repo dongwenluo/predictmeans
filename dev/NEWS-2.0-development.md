@@ -5227,3 +5227,57 @@ namespaces, 2.5 -> 1.6 s.
   12a9444, 3.05 MB). The failed `--as-cran` run of that stale build (test-genstat-grid.R, old tree without the fixture
   skip) is not about the submitted tarball. DESCRIPTION 2.0.2.9000, NEWS "development version" heading, HANDOVER.md
   updated.
+- 2026-12-11 (cloud): AI evaluation of the restructured skill (`09e7597`: lean `SKILL.md` + references), Claude Code
+  2.1.345, `model=haiku`, 15 tasks x 3 conditions x 5 reps = 225 runs, $2.27 (`dev/ai-eval/results/haiku-2026-12-11.*`).
+  All checks passed: skill 75/75 (1.00), named 0.97, none 0.93 (2026-12-08, old skill: 1.00, 0.99, 0.97). Failures
+  only without the skill: separation (an SE given for the separated level: none 5/5, named 1/5) and poisson_glmm
+  named 1/5 (did not say the mean is a typical block's). First a fix: `proc.R` quoted the program twice on Linux and
+  macOS (`system2()` quotes it), so no run started there (`c65e0c5`).
+- 2026-12-11 (cloud): AI evaluation, steps 1-2. The "harder" tasks of 2026-12-08 name the right quantity in their
+  prompts ("over the whole population of blocks", "simultaneous band"), so Haiku passed them without the skill. Five
+  plain-wording tasks (`ancova`, `mainplot_se`, `repeated`, `unbalanced`, `overdispersed`): the client's question
+  only; references checked against emmeans, a t test of animal means, `glm.nb`. A rubric per task and `grade.R`
+  (Haiku, no tools, JSON verdict; `grade` check in score.R). Grader vs script checks on the 225 earlier runs: 216
+  agree; the 9 differences were two wrong rubrics (separation accepted SE 0; poisson_glmm refused labelled
+  population means), corrected; then 297/300 agree. 300 runs (`results/haiku-graded-2026-12-11.*`, agents $0.69 for
+  the new 75, grader $0.32): all checks none 0.88, named 0.95, skill 0.97; new tasks 0.72, 0.88, 0.88. ancova
+  discriminates (0, 0.4, 0.8: raw means put in results.json); unbalanced (0.6, 1, 1). overdispersed: skill 0.6 (two
+  runs fitted `lm` to the counts; SKILL.md step 1 says nothing on choosing the model for counts), none and named 1.
+- 2026-12-11 (cloud): skill edit `f8a07aa` (choose the model before predictmeans; `!` from pm_check() means change
+  the model; treatment means are the model's) checked against the old skill: 8 tasks x 20 runs per version, Haiku,
+  graded (`results/ab-skill-2026-12-11.md`). Targeted tasks 0.81 -> 0.95 (ancova 12 -> 18, overdispersed 13 -> 19,
+  unbalanced 18 -> 20; GLMM odds ratio 4.8, 95% 1.7-14, p = 0.004); three held-out tasks (crossover, bibd,
+  germination, written after the edit) 20/20 for both versions, too easy to show a gain. Same cost per run. New
+  skill on all 20 tasks: 0.98 (15 earlier tasks 1.00). `run.R skill=` compares SKILL.md versions.
+- 2026-12-11 (cloud): harder held-out tasks for the AI evaluation (post_covariate, reused_labels, arithmetic_mean,
+  split_split, ratio_unequal, pen_units, unequal_var, censored; references against emmeans, t/Welch tests, survfit,
+  closed forms). Pilots with old and new skill: 147 of 148 runs pass (`results/pilot-held-out-2026-12-11.md`):
+  Haiku with either skill handles textbook design and distribution traps, so these cannot rank skill versions.
+- 2026-12-11 (cloud): `pm_slopes(scale = "response")` (found while writing the AI-evaluation task pm_slope_scale:
+  "insects per degree" from a Poisson fit had no predictmeans route). Slope h'(eta) s at `at`, gradient
+  h'(eta) L + h''(eta) s K for the delta-method SE (`pm_slope_response()`, `R/pm_slopes.R`); h from `pm_cov_back()`
+  (one rule with covariatemeans()); df of the link-scale slopes (as back-transformed means); separated rows NA;
+  ordinal/multinomial fits, a gam's later predictors and Bayesian fits stop. Advice `slopes_at_value` now says the
+  scale; autoplot axis names it. Tests (`test-pm-slopes.R`): exact mu b and p(1-p) b with exact delta-method SEs
+  (1e-6), emtrends(regrid = "response") (5e-3, its forward difference), log(y) lmer (eta recovered, KR df equal),
+  identity unchanged, polr stops.
+- 2026-12-13 (cloud): Rule 1 review of `c79bb2b..f09d9b8` (12 findings). Fixed in `pm_slopes(scale = "response")`:
+  pairs of non-estimable slopes (their value depended on the contrasts) and slopes whose mean level is not
+  estimable, separated (through K0, not only L) or outside the back-transformation's domain are NA, with their pairs;
+  no pairs without a covariate x term interaction (df were NA); `at` must be one value (any scale: rows were
+  unlabelled); tables get a `scale` column; the advice says which mean (typical cluster, offset at 0, zi conditional
+  part, median after a transformed response) and the levels outside the domain; emtrends equivalence stated only
+  without other factors; h'' from `pm_cov_back()`; settings documented, print names the back-transformation. Skill:
+  "not lm on small counts", back-transformed means are medians (bias_adjust or a GLM for arithmetic means).
+  Answered: the macOS tolerance in test-semireg-covstruct.R (3d2a99c) is left as the maintainer set it (the platform's
+  numerics decide whether Satterthwaite can be computed; cannot be checked here).
+- 2026-12-13 (cloud): revised skill from the maintainer (zip: SKILL.md, new references/design.md, curves.md "which
+  function" table, scales/contrasts/resampling/results notes, 1.x names removed, llms-context.md row). Checked
+  against the package (advice ids, contrast_family "trt.vs.ctrl" with mvt = emmeans' Dunnett, band, bias_adjust
+  with sigma from the fit) and merged with today's lines (pm_slopes scale in contrasts.md). Changes on merge:
+  covariate form given inline (`covariate = list(x = 40)`) in curves.md and results.md; bias_adjust needs no sigma;
+  `method = "raw"` described (response, or fitted values + decorrelated residuals); design.md reports all pairs
+  with p.adj (not only those that differ) and says log(y) in the formula is found without trans. test-skill.R
+  allows the base/lme4/glmmTMB functions design.md names. The held-out ai-eval tasks (crossover, bibd, germination,
+  post_covariate, ... censored) are now named in design.md: they test recall, not transfer; a fresh held-out set is
+  needed for that.
