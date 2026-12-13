@@ -6,7 +6,7 @@ same agent runs every task in three conditions, and a script scores the answers.
 
 ## Files
 
-- `tasks.R`: the 20 tasks, in one place. The first 10 are the basics; the next 5 have a common wrong
+- `tasks.R`: all tasks, in one place (the groups below). The first 10 are the basics; the next 5 have a common wrong
   method that gives clearly different numbers, but their prompts name the right quantity:
   - `kr_unbalanced`: Kenward-Roger df, against residual df;
   - `glmm_population`: the population mean count, against a typical block's mean;
@@ -43,6 +43,13 @@ same agent runs every task in three conditions, and a script scores the answers.
 Held out (2026-12-11): `crossover`, `bibd`, `germination` were written after the skill edit `f8a07aa` and
 are not used to tune the skill; compare versions of the skill on them with `run.R skill=<folder>` (a copy of
 another SKILL.md version). A task where every version passes cannot tell versions apart.
+
+Fresh held-out set (2026-12-13): the skill revision `93dc893` (references/design.md) names the designs of every
+task above, so those now test recall. Seven tasks whose designs the skill does not name test transfer:
+`latin_square`, `strip_plot`, `exposure_rate` (traps out for different times), `baci`, `augmented_factorial`
+(a control outside a 2 x 2 factorial), `dose_spacing` (unequally spaced doses), `site_variances` (very different
+spread between sites). Each has a common naive analysis that the scorer fails. Not piloted yet:
+`run.R tasks=latin_square,strip_plot,exposure_rate,baci,augmented_factorial,dose_spacing,site_variances`.
 
 ## Conditions
 
