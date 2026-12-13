@@ -6,10 +6,11 @@ reporting, pitfalls), then only the reference file the task needs:
 
 | Topic | File (in `references/`) |
 |---|---|
+| Which model for the design: experimental units, split plots, repeated measures, covariates, overdispersion | `design.md` |
 | Arguments of `predictmeans()`, every column of `means`, `pairs`, `settings` | `results.md` |
 | GLM/GLMM, transformed response, response scale, ratios, empty cells, separation | `scales.md` |
 | Contrasts, joint F tests, slopes, robust SEs, ANOVA, variance components, R2 | `contrasts.md` |
-| Curves along a covariate, differences of curves, `semireg()` smooths, gam | `curves.md` |
+| Means at covariate values, curves along a covariate, differences of curves, `semireg()` smooths, gam | `curves.md` |
 | Permutation, randomisation and bootstrap tests | `resampling.md` |
 | Tables and figures for a paper or report | `publishing.md` |
 | brms, rstanarm, MCMCglmm fits | `bayesian.md` |

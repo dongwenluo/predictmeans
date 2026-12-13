@@ -25,7 +25,8 @@ permmodels(lm(yield ~ Block + nitro, data = Oats), perms = idx)$ANOVA
 - GLMs/GLMMs are permuted on the link (working) scale; `permlmer()` uses randomised quantile residuals for 0/1
   responses. `refit = FALSE` is faster for mixed models.
 - Unequal variances in lm/glm: `permmodels(fit, robust = TRUE)` (HC3 statistics with sign flips).
-- `method = "raw"` gives the 1.x scheme.
+- `method = "raw"`: permutes the response (lm, glm) or the fitted values plus decorrelated residuals (mixed
+  models), refitting each time; the default (`"auto"`) is Freedman-Lane, which permutes residuals per test.
 - `permcombine(y1 = perm1, y2 = perm2)`: combine several responses made with the same permutations (same rows,
   seed and nperm); Fisher or Tippett, min-p adjusted p-values.
 - `bootmodels()`: bootstrap. Advice `few_permutations` and `failed_resamples` say when to rerun.

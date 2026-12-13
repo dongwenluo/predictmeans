@@ -22,6 +22,11 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   as random effects) and that "the mean of each treatment" is the model's adjusted mean, not the raw average. An
   AI evaluation had found agents fitting `lm` to overdispersed counts and reporting raw means beside an ANCOVA.
 
+* The skill has a new reference, `design.md`: the model for each design (experimental unit of each factor, split
+  plots, pseudoreplication, repeated measures, crossovers, incomplete blocks, covariates, unequal numbers,
+  overdispersion, zero inflation, log responses), with the common wrong model. SKILL.md starts from the design and
+  asks for the reason the model fits; 1.x argument names are no longer shown anywhere in the skill.
+
 # predictmeans 2.0.2
 
 ## Changes that affect results

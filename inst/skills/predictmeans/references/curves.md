@@ -1,6 +1,21 @@
 # Curves along a covariate and smooths
 
-Contents: covariatemeans(); differences of curves; semireg() smooths; semipred(); gam and spline bases.
+Contents: which function; covariatemeans(); differences of curves; semireg() smooths; semipred(); gam and
+spline bases.
+
+## Which function
+
+| Question | Use |
+|---|---|
+| Treatment means at one value of a covariate (e.g. at x = 40, or adjusted to the mean of a baseline) | `predictmeans(model, "A", covariate = list(x = 40))` (a named list of values; default: the covariate's mean) |
+| Means of each group along a range of the covariate | `covariatemeans(model, "A", covariate = "x")` (the variable's name) |
+| Over which range two curves differ | `covariatemeans(..., contr = , band = "simultaneous")` or `semipred(..., contr = , band = "simultaneous")` |
+| Slope per group of a straight line, and whether slopes differ | `pm_slopes(model, "x", "A")` (contrasts.md) |
+| Slope of a smooth curve along x | `semipred(fit, "A", "x", deriv = 1)` |
+
+`covariate` means different things in `predictmeans()` (values) and `covariatemeans()` (a name): do not swap
+them. A mean at a covariate value far from the observed range of a group is an extrapolation: check
+`range(d$x)` per group and say so.
 
 ## covariatemeans()
 
@@ -35,11 +50,12 @@ fit <- semireg(y ~ A + s(x, by = A) + (1 | Block), data = d)
 ```
 
 - Smooths in the formula with mgcv bases; fixed terms (`A + A:x`) are added automatically. `bs = "os"`
-  (O'Sullivan, 1.x `smZ()`), `xt = list(knots =, range =)`, numeric `by`, `bs = "fs"`, `s(x1, x2)`,
+  (O'Sullivan), `xt = list(knots =, range =)`, numeric `by`, `bs = "fs"`, `s(x1, x2)`,
   `bs = "ztps"`, `bs = "user"` with `xt = list(basis = f)`.
 - `s(x, f)`, `s(x, f1*f2)`: common curve plus deviation curves, a variance per factor term. `(s(x) | id)`:
   subject curves. `t2(x1, x2)` tensor products (`te()` fitted as `t2()`, `ti()` refused: use gam).
-- Equal to `gam(method = "REML")`. `smZ()` / `smoothZ` were removed in 2.0 (table in `vignette("migrating")`).
+- Equal to `gam(method = "REML")`. Write smooths only as `s()`/`t2()` terms in the formula
+  (`vignette("migrating")` for older code).
 - `anova(fit)`: fixed effects plus an LRT of each smooth variance. `semireg_tmb()` needs glmmTMB.
 - `predictmeans()` on a gaussian semireg fit: means with the smooth included, Satterthwaite df.
 
@@ -53,7 +69,7 @@ semipred(fit, "A", "x", deriv = 1)                    # slopes, with bands
 
 Class `c("semipred", "pm_curves")`: `$means` (NULL with `contr` or `deriv`), `$slopes` (with `statistic`,
 `p.value` of slope = 0), `$pairs`. Pointwise t limits in `conf.low`/`conf.high`; `band = "simultaneous"` adds
-`adj.conf.*` and `p.adj` (smallest 1e-4). Limits are two-sided at `conf_level` (1.x gave 90%). `$significant`
+`adj.conf.*` and `p.adj` (smallest 1e-4). Limits are two-sided at `conf_level`. `$significant`
 gives the ranges. For a multi-factor term, `contr` takes positions or labels (`"Lamb:Resistant"`).
 
 ## gam and spline bases

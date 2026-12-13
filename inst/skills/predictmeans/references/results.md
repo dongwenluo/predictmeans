@@ -19,7 +19,7 @@ They match SAS `LSMEANS` and emmeans. Nothing is printed or drawn during the cal
 - `adj`: `NULL` (default, no comparisons asked for), `"none"`, `"tukey"`, `"holm"`, `"hochberg"`, `"hommel"`,
   `"bonferroni"`, `"BH"`, `"BY"`, `"fdr"`, `"sidak"`, `"scheffe"`, `"mvt"` (exact single-step, = SAS
   `ADJUST=SIMULATE`; needs mvtnorm). Any letter case. `adj`, `atvar`, `permlist` or `letter_ci` ask for
-  comparisons (unadjusted unless `adj` is given). `pairwise` is deprecated (`TRUE` = `adj = "none"`).
+  comparisons (unadjusted unless `adj` is given). Use `adj = "none"` for unadjusted comparisons.
 - `conf_level`: default 0.95; tests, LSDs and letters use the significance level `1 - conf_level`
   (`settings$level`).
 - `df_method`: `"auto"` (Kenward-Roger for REML `lmer`, `lme`, `gls`; Satterthwaite for ML fits;
@@ -27,15 +27,18 @@ They match SAS `LSMEANS` and emmeans. Nothing is printed or drawn during the cal
   `"asymptotic (z)"`, for Poisson/binomial/negative binomial `glm`), `"Kenward-Roger"` (observed information, as
   SAS `DDFM=KR`), `"KR-expected"` (expected information, as pbkrtest/emmeans), `"KR-average"` (Genstat's df),
   `"Satterthwaite"`, `"containment"` (SAS `DDFM=CONTAIN`), `"between-within"` (SAS `DDFM=BETWITHIN`),
-  `"residual"` (1.x), or one number (a fixed df). For `lme` and `gls` the KR and Satterthwaite methods work with
+  `"residual"` (residual df), or one number (a fixed df). For `lme` and `gls` the KR and Satterthwaite methods work with
   any correlation/variance structure.
 - `vcov_adjust = TRUE` (default): Kenward-Roger adjusted covariance for REML `lmer` (as SAS `DDFM=KR` and
-  emmeans); `FALSE` gives predictmeans 1.x SEs.
+  emmeans); `FALSE` gives unadjusted SEs.
 - `vcov`: `"HC0"`-`"HC3"` or `~ cluster` for lm/glm; a matrix or a function for any model (e.g. clubSandwich).
   The df stay the model's.
 - `weights`: `"equal"` (default), `"proportional"` (= SAS `OM`), `"outer"`, `"cells"`, `"flat"` (as emmeans).
-- `covariate`, `cov_reduce`, `exclude`: covariate values; how other covariates are reduced (`"mean"`,
-  `"median"`, `"average"` over the observed profiles, or a function); smooth terms to leave out (gam).
+- `covariate`, `cov_reduce`, `exclude`: values of the covariates at which the means are computed, a named list
+  (`covariate = list(x = 40)`; covariates not named stay at their means); how other covariates are reduced
+  (`"mean"`, `"median"`, `"average"` over the observed profiles, or a function); smooth terms to leave out (gam).
+  For means along a range of a covariate use `covariatemeans()` instead (curves.md), whose `covariate` names the
+  variable.
 - `trans`: back-transformation of a transformed response (e.g. `exp`); `bias_adjust = TRUE` (with `sigma`): the
   mean, not the median, of a transformed response or GLMM; `average = "response"`: back-transform each cell, then
   average.
@@ -43,8 +46,7 @@ They match SAS `LSMEANS` and emmeans. Nothing is printed or drawn during the cal
 - `equivalence = d` or `c(lower, upper)`: TOST p-values in `p.equiv`.
 - `letter_ci = TRUE`: letters from the overlap of the comparison intervals.
 - `data`: without it the data are re-read from the call and checked against the fit; changed data stop.
-- 1.1.1 arguments (`level`, `Df`, `which.plots`, `prtnum`, `ndecimal`, `transOff`, `count`, plot settings) stop
-  with their 2.0 spelling.
+- Use only the argument names on this page. An older name stops with a message giving the name to use.
 
 ## `pm$means` (one row per mean)
 
@@ -56,7 +58,7 @@ They match SAS `LSMEANS` and emmeans. Nothing is printed or drawn during the cal
 | `over` | only when some mean averages over empty cells: the cells it averages; NA for the others |
 | `comparison.low`, `comparison.high` | comparison intervals (with pairs): two means differ at `settings$level` when these do not overlap; NA for a mean over empty cells whose pairs are not differences of the shown means |
 | `response`, `response.std.error`, `response.conf.low`, `response.conf.high` | back-transformed means (non-identity link or `trans`); SE by the delta method; limits clipped to the response's range, NA when the interval lies outside it or crosses the pole of `1/y` |
-| `group` | letters, lowercase (only with comparisons; `options(predictmeans.letters = "upper")` for 1.x); sharing a letter: no difference detected (not evidence of equality); a factor named `group` keeps its name and the letters are left out |
+| `group` | letters, lowercase (only with comparisons; `options(predictmeans.letters = "upper")` for capitals); sharing a letter: no difference detected (not evidence of equality); a factor named `group` keeps its name and the letters are left out |
 | `n` | observations in the cell |
 | `estimable` | FALSE when the mean cannot be estimated (`estimate` NA) |
 
@@ -100,5 +102,5 @@ term, numbers of means and pairs, df method, adjustment, SED range, mean LSD), `
 `ggplot2::autoplot(pm, type = c("means", "bar", "ci", "pvalue"), interval = c("lsd", "sed", "ci", "comparison",
 "none"), data = FALSE)`; `plot(pm)` is the same. `marginaleffects::hypotheses()` works after
 `options(marginaleffects_model_classes = "predictmeans")`.
-The 1.x slots (`"Predicted Means"`, `"LSD"`, `mean_table`, `"Pairwise p-value"`, ...) remain; prefer the
-stable tables.
+Older list elements remain for compatibility; use only `pm$means`, `pm$pairs`, `pm$settings` and the methods
+above.

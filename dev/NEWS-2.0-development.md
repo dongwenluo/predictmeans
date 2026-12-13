@@ -5271,3 +5271,13 @@ namespaces, 2.5 -> 1.6 s.
   "not lm on small counts", back-transformed means are medians (bias_adjust or a GLM for arithmetic means).
   Answered: the macOS tolerance in test-semireg-covstruct.R (3d2a99c) is left as the maintainer set it (the platform's
   numerics decide whether Satterthwaite can be computed; cannot be checked here).
+- 2026-12-13 (cloud): revised skill from the maintainer (zip: SKILL.md, new references/design.md, curves.md "which
+  function" table, scales/contrasts/resampling/results notes, 1.x names removed, llms-context.md row). Checked
+  against the package (advice ids, contrast_family "trt.vs.ctrl" with mvt = emmeans' Dunnett, band, bias_adjust
+  with sigma from the fit) and merged with today's lines (pm_slopes scale in contrasts.md). Changes on merge:
+  covariate form given inline (`covariate = list(x = 40)`) in curves.md and results.md; bias_adjust needs no sigma;
+  `method = "raw"` described (response, or fitted values + decorrelated residuals); design.md reports all pairs
+  with p.adj (not only those that differ) and says log(y) in the formula is found without trans. test-skill.R
+  allows the base/lme4/glmmTMB functions design.md names. The held-out ai-eval tasks (crossover, bibd, germination,
+  post_covariate, ... censored) are now named in design.md: they test recall, not transfer; a fresh held-out set is
+  needed for that.
