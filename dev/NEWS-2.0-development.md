@@ -5327,3 +5327,10 @@ namespaces, 2.5 -> 1.6 s.
   knit_print). Indicators [f = b] only where the coding is by indicators (treatment/SAS contrasts or full dummy
   coding); other contrasts named by their columns with a note. Check (`test-equation.R`): the fitted equation
   evaluated from its nodes (`pm_eq_eval()`) equals predict() on the link scale for 8 fits (1e-10).
+- 2026-12-16 (cloud): C2 of `pm_equation()`: `R/equation-adapters.R` (parts for lm/aov/glm, merMod, lme, gls,
+  aovlist); random terms (Latin letters, intercepts and covariate slopes; `||` terms of one group merged as
+  independent; factor slopes stop), nlme varIdent/varPower/varExp/varFixed and corAR1/corCAR1/corCompSymm/corSymm
+  (others stop), aov strata as random terms (no fitted form), fitted variance components unrounded from the fit.
+  Classes built on lm/glm (gam, rlm, negbin) stop instead of being written as lm. Tests: fixed part = predict at
+  level 0 (lmer, glmer, lme, gls), components = VarCorr / coef of the structures (1e-10).
+

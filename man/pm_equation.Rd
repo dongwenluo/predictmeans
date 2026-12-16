@@ -33,7 +33,8 @@ pandoc turns into native equations in Word).}
 
 \item{options}{Chunk options (from knitr; not used).}
 
-\item{model}{A fitted model: \code{lm}, \code{aov} or \code{glm} (more classes follow).}
+\item{model}{A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
+\code{glmer}, \code{lme} or \code{gls} (more classes follow).}
 
 \item{type}{\code{"model"} (the model in symbols) or \code{"fitted"} (the estimates, regression notation).}
 
@@ -72,6 +73,15 @@ when there are several), and a factor-by-covariate term a slope for each level (
 The effects are identified by the contrasts of the fit (a note names them). Generalised linear models are
 written as the link of the mean and the distribution of the response.
 
+Random terms get Latin letters (\eqn{u_k}, \eqn{v_{jk}}; random slopes \eqn{u_{0k} + u_{1k} x_{ijk}}) with their
+distribution: independent normal, or jointly normal with an unstructured covariance \eqn{\Sigma} when the fit
+estimates correlations. \code{lme} and \code{gls} residual structures are written from the fit: variance
+functions (\code{varIdent}, \code{varPower}, \code{varExp}, \code{varFixed}) in the error variance, correlations
+(\code{corAR1}, \code{corCAR1}, \code{corCompSymm}, \code{corSymm}) in the notes. The strata of an \code{aov}
+with \code{Error()} are written as random terms. The fitted equation of a mixed model is its fixed part (a
+typical unit, random effects 0; for a GLMM not the population average), followed by the estimated variance
+components, correlations and residual parameters.
+
 The fitted equation uses the coefficients of the model matrix: a factor level enters as an indicator
 \eqn{[f = b]} (1 at that level, else 0) when the fit uses treatment contrasts; other contrasts are named by
 their columns, with a note. Aliased (NA) coefficients are left out, with a note.
@@ -84,6 +94,9 @@ pm_equation(fl)
 pm_equation(fl, notation = "regression")
 format(pm_equation(lm(yield ~ nitro, data = Oats), type = "fitted"), "latex")
 pm_equation(glm(count ~ spray, family = poisson, data = InsectSprays))
+fm <- lmer(yield ~ nitro * Variety + (1 | Block / Variety), data = Oats)
+pm_equation(fm)
+pm_equation(fm, type = "fitted")
 }
 \seealso{
 \code{\link{pm_publish}} (tables), \code{\link{pm_figure}} (figures)

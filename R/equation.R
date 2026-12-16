@@ -14,7 +14,8 @@
 #' \code{print()} gives plain text, \code{format(x, "latex")} an \code{align*} environment and
 #' \code{format(x, "markdown")} pandoc math (Word gets native equations); in R Markdown or Quarto a chunk that
 #' returns the equation gives LaTeX for a PDF and pandoc math otherwise.
-#' @param model A fitted model: \code{lm}, \code{aov} or \code{glm} (more classes follow).
+#' @param model A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
+#'   \code{glmer}, \code{lme} or \code{gls} (more classes follow).
 #' @param type \code{"model"} (the model in symbols) or \code{"fitted"} (the estimates, regression notation).
 #' @param notation For \code{type = "model"}: \code{"effects"} (the default, as in design textbooks and Genstat:
 #'   \eqn{y_{ij} = \mu + \alpha_i + \beta x_{ij} + \epsilon_{ij}}, one symbol per model term and an index per
@@ -37,6 +38,15 @@
 #' The effects are identified by the contrasts of the fit (a note names them). Generalised linear models are
 #' written as the link of the mean and the distribution of the response.
 #'
+#' Random terms get Latin letters (\eqn{u_k}, \eqn{v_{jk}}; random slopes \eqn{u_{0k} + u_{1k} x_{ijk}}) with their
+#' distribution: independent normal, or jointly normal with an unstructured covariance \eqn{\Sigma} when the fit
+#' estimates correlations. \code{lme} and \code{gls} residual structures are written from the fit: variance
+#' functions (\code{varIdent}, \code{varPower}, \code{varExp}, \code{varFixed}) in the error variance, correlations
+#' (\code{corAR1}, \code{corCAR1}, \code{corCompSymm}, \code{corSymm}) in the notes. The strata of an \code{aov}
+#' with \code{Error()} are written as random terms. The fitted equation of a mixed model is its fixed part (a
+#' typical unit, random effects 0; for a GLMM not the population average), followed by the estimated variance
+#' components, correlations and residual parameters.
+#'
 #' The fitted equation uses the coefficients of the model matrix: a factor level enters as an indicator
 #' \eqn{[f = b]} (1 at that level, else 0) when the fit uses treatment contrasts; other contrasts are named by
 #' their columns, with a note. Aliased (NA) coefficients are left out, with a note.
@@ -49,6 +59,9 @@
 #' pm_equation(fl, notation = "regression")
 #' format(pm_equation(lm(yield ~ nitro, data = Oats), type = "fitted"), "latex")
 #' pm_equation(glm(count ~ spray, family = poisson, data = InsectSprays))
+#' fm <- lmer(yield ~ nitro * Variety + (1 | Block / Variety), data = Oats)
+#' pm_equation(fm)
+#' pm_equation(fm, type = "fitted")
 #' @export
 pm_equation <- function(model, type = c("model", "fitted"), notation = c("effects", "regression"), symbols = NULL,
                         digits = 4, ...) {
@@ -63,37 +76,6 @@ pm_equation <- function(model, type = c("model", "fitted"), notation = c("effect
   out$notes <- gsub("{digits}", digits, out$notes, fixed = TRUE)
   structure(c(out, list(type = type, notation = if (type == "fitted") "regression" else notation, digits = digits,
                         parts = parts)), class = "pm_equation")
-}
-
-## ----- parts of a fit -------------------------------------------------------------------------------------------
-
-## What a fit is, for the equations: response (expression), family (NULL: normal errors), fixed terms, offsets,
-## weights, random terms, coefficients and the model matrix. One method per class.
-pm_eq_parts <- function(model, ...) UseMethod("pm_eq_parts")
-
-#' @exportS3Method NULL
-pm_eq_parts.default <- function(model, ...) {
-  stop("pm_equation() does not write equations for models of class '", class(model)[1], "' yet (lm, aov and glm ",
-       "so far).", call. = FALSE)
-}
-
-#' @exportS3Method NULL
-pm_eq_parts.lm <- function(model, ...) {
-  if (inherits(model, "mlm")) stop("pm_equation() takes one response, not a multivariate lm.", call. = FALSE)
-  tt <- stats::terms(model)
-  mf <- stats::model.frame(model)
-  glm <- inherits(model, "glm")
-  fam <- if (glm) stats::family(model)
-  if (glm && !fam$family %in% c("gaussian", "poisson", "binomial", "Gamma", "inverse.gaussian", "quasipoisson",
-                                "quasibinomial")) {
-    stop("pm_equation() does not know the family '", fam$family, "' yet.", call. = FALSE)
-  }
-  list(response = pm_eq_response(tt), family = fam, fixed = pm_eq_fixed(tt, mf),
-       offsets = c(pm_eq_formula_offsets(tt), if (!is.null(model$call$offset)) deparse1(model$call$offset)),
-       weights = if (!is.null(model$call$weights)) deparse1(model$call$weights), random = list(), data = mf, terms = tt,
-       coef = stats::coef(model), X = stats::model.matrix(model), contrasts = pm_contrasts(model),
-       sigma = if (!glm || fam$family == "gaussian") stats::sigma(model),
-       dispersion = if (glm) summary(model)$dispersion)
 }
 
 pm_eq_response <- function(tt) {
@@ -138,11 +120,11 @@ pm_eq_reserved <- c("mu", "beta", "epsilon", "eta", "sigma", "rho", "pi", "phi",
 pm_eq_letters <- c("alpha", "gamma", "tau", "kappa", "nu", "xi", "omega", "zeta", "psi", "chi", "iota", "upsilon")
 
 ## Index letters and effect symbols of the factors (fixed terms, then grouping factors of random terms).
-pm_eq_index <- function(parts, symbols) {
+pm_eq_index <- function(parts, symbols, skip_i = FALSE) {
   fx <- unique(unlist(lapply(parts$fixed$terms, `[[`, "factors")))
   rg <- unique(unlist(lapply(parts$random, `[[`, "factors")))
   f <- unique(c(fx, rg))
-  idx <- c("i", "j", "k", "l", "m", "n", "p", "q", "r", "s", "t")
+  idx <- c(if (!skip_i) "i", "j", "k", "l", "m", "n", "p", "q", "r", "s", "t")
   if (length(f) >= length(idx)) stop("pm_equation() writes models with at most ", length(idx) - 1, " factors.",
                                      call. = FALSE)
   id <- stats::setNames(idx[seq_along(f)], f)
@@ -209,10 +191,15 @@ pm_eq_dist_lines <- function(parts, sub) {
   if (is.null(fam)) {
     v <- if (is.null(w)) pm_eq_sym("sigma", sup = "2") else
       pm_eq_prod(pm_eq_sym("sigma", sup = "2"), pm_eq_txt("/"), pm_eq_var(w, sub))
+    rs <- pm_eq_resid_struct(parts, sub)
+    if (!is.null(rs$var)) v <- pm_eq_prod(v, rs$var)
+    cor <- !is.null(parts$residual$cor)
     return(list(lines = list(pm_eq_line(pm_eq_sym("epsilon", sub), list(pm_eq_term(pm_eq_dist("N", list(pm_eq_num(0), v)))),
                                         "~")),
-                where = list(list(pm_eq_sym("epsilon", sub), ": independent errors", if (!is.null(w))
-                  paste0(" with variance inversely proportional to the weights ", w), "."))))
+                where = c(list(list(pm_eq_sym("epsilon", sub), if (cor) ": the errors" else ": independent errors",
+                                    if (!is.null(w)) paste0(" with variance inversely proportional to the weights ", w),
+                                    if (length(parts$random)) "; random effects and errors are independent", ".")),
+                          rs$where)))
   }
   m <- pm_eq_glm_mean(fam, sub)
   y <- pm_eq_var(parts$response$label, sub)
@@ -226,9 +213,11 @@ pm_eq_dist_lines <- function(parts, sub) {
       q <- fam$family == "quasibinomial"
       fn <- if (q) "quasi-binomial" else "Binomial"
       if (is.call(e) && identical(e[[1]], as.name("cbind")) && length(e) == 3) {
-        s <- deparse1(e[[2]]); f <- deparse1(e[[3]])
-        list(pm_eq_var(s, sub), pm_eq_dist(fn, c(list(pm_eq_prod(pm_eq_var(s, sub), pm_eq_txt("+"), pm_eq_var(f, sub)), m),
-                                                   if (q) list(phi))),
+        s <- deparse1(e[[2]]); f <- e[[3]]
+        # the number of trials: n when the failures are written n - s, else s + f
+        n <- if (is.call(f) && identical(f[[1]], as.name("-")) && length(f) == 3 && identical(f[[3]], e[[2]]))
+          pm_eq_var(deparse1(f[[2]]), sub) else pm_eq_var(paste(s, "+", deparse1(f)), sub)
+        list(pm_eq_var(s, sub), pm_eq_dist(fn, c(list(n, m), if (q) list(phi))),
              if (q) list("quasi-binomial: variance ", phi, " times the binomial variance."))
       } else if (!is.null(w)) {
         list(pm_eq_prod(pm_eq_var(w, sub), y), pm_eq_dist(fn, c(list(pm_eq_var(w, sub), m), if (q) list(phi))),
@@ -242,7 +231,8 @@ pm_eq_dist_lines <- function(parts, sub) {
     inverse.gaussian = list(y, pm_eq_dist("IG", list(m, phi)), list("IG: inverse Gaussian, mean ", m, " and variance ",
                                                                    phi, " ", pm_eq_sym("m", sub, sup = "3"), ".")),
     gaussian = list(y, pm_eq_dist("N", list(m, pm_eq_sym("sigma", sup = "2"))), NULL))
-  where <- c(list(list("The responses are independent", if (!is.null(w) && !fam$family %in% c("binomial", "quasibinomial"))
+  where <- c(list(list(if (length(parts$random)) "Given the random effects, the responses are independent" else
+    "The responses are independent", if (!is.null(w) && !fam$family %in% c("binomial", "quasibinomial"))
     paste0("; the variance is divided by the prior weights ", w), ".")), if (!is.null(d[[3]])) list(d[[3]]))
   list(lines = list(pm_eq_line(d[[1]], list(pm_eq_term(d[[2]])), "~")), where = where)
 }
@@ -264,19 +254,133 @@ pm_eq_where_index <- function(ix, parts) {
   s
 }
 
+## The name of a contrast matrix that equals one of R's (lme stores the matrices), else "a user contrast matrix".
+pm_eq_contrast_name <- function(k) {
+  k <- unname(as.matrix(k))
+  for (nm in c("contr.treatment", "contr.SAS", "contr.sum", "contr.helmert", "contr.poly")) {
+    m <- unname(get(nm, mode = "function")(nrow(k)))
+    if (identical(dim(m), dim(k)) && max(abs(m - k)) < 1e-10) return(nm)
+  }
+  "a user contrast matrix"
+}
+
 ## The contrasts that identify the effects, as a note.
 pm_eq_contrast_note <- function(parts) {
   f <- names(parts$fixed$levels)
   if (!length(f)) return(NULL)
   cn <- vapply(f, function(v) {
     k <- parts$contrasts[[v]]
-    if (is.null(k)) "contr.treatment" else if (is.character(k)) k else "a user contrast matrix"
+    if (is.null(k)) "contr.treatment" else if (is.character(k)) k else pm_eq_contrast_name(k)
   }, "")
   txt <- vapply(unique(cn), function(k) paste0(paste(f[cn == k], collapse = ", "), ": ", k,
                                                switch(k, contr.treatment = " (the first level's effects are 0)",
                                                       contr.SAS = " (the last level's effects are 0)",
                                                       contr.sum = " (the effects sum to 0)", "")), "")
   paste0("The effects are identified by the contrasts of the fit: ", paste(txt, collapse = "; "), ".")
+}
+
+## The residual variance function (a factor of sigma^2) and correlation of lme and gls fits, with 'where' sentences.
+pm_eq_resid_struct <- function(parts, sub) {
+  r <- parts$residual
+  out <- list(var = NULL, where = list())
+  rhs_of <- function(f) trimws(sub("^~", "", f))
+  if (!is.null(r$var)) {
+    f <- rhs_of(r$var$form)
+    g <- if (grepl("|", f, fixed = TRUE)) trimws(sub("^.*\\|", "", f)) else ""
+    v <- trimws(sub("\\|.*$", "", f))
+    if (r$var$type != "varIdent" && nzchar(g)) {
+      stop("pm_equation() does not write a ", r$var$type, " with strata (| ", g, ") yet.", call. = FALSE)
+    }
+    vx <- if (v %in% c("fitted(.)", "fitted(.) ")) pm_eq_sym("m", sub) else pm_eq_var(v, sub)
+    delta <- pm_eq_sym("delta")
+    switch(r$var$type,
+      varIdent = {
+        out$var <- pm_eq_sym("delta", "s", sup = "2")
+        out$where <- list(list(pm_eq_sym("s"), paste0(": the level of ", g, " of the observation; "),
+                               pm_eq_sym("delta", "s"), paste0(": the ratio of the error SD at level s to that at ",
+                                                              names(r$var$est)[1], " (where it is 1).")))
+      },
+      varPower = {
+        out$var <- list(k = "pow", base = vx, exp = pm_eq_prod(pm_eq_num(2), delta), abs = TRUE)
+        out$where <- list(list("The error variance is a power of ", if (v == "fitted(.)") "the fitted mean " else
+          paste0("|", v, "| "), "(", delta, ": the power parameter)."))
+      },
+      varExp = {
+        out$var <- pm_eq_fun("exp", pm_eq_prod(pm_eq_num(2), delta, vx))
+        out$where <- list(list("The error variance grows exponentially in ", v, " (", delta, ")."))
+      },
+      varFixed = {
+        out$var <- vx
+        out$where <- list(list("The error variance is proportional to ", v, "."))
+      })
+  }
+  if (!is.null(r$cor)) {
+    f <- rhs_of(r$cor$form)
+    g <- if (grepl("|", f, fixed = TRUE)) trimws(sub("^.*\\|", "", f)) else ""
+    v <- trimws(sub("\\|.*$", "", f))
+    within <- if (nzchar(g)) paste0("Within each level of ", g, ", ") else ""
+    pos <- if (v %in% c("1", "")) "the positions of the observations" else paste0("the values of ", v)
+    out$where <- c(out$where, list(switch(r$cor$type,
+      corAR1 = list(within, "the errors are correlated as AR(1): ", pm_eq_sym("rho", sup = "|t - s|"),
+                    paste0(" between observations t and s, ", pos, ".")),
+      corCAR1 = list(within, "the errors are correlated as a continuous AR(1): ", pm_eq_sym("rho", sup = "|t - s|"),
+                     paste0(" between observations at t and s, ", pos, ".")),
+      corCompSymm = list(within, "any two errors have correlation ", pm_eq_sym("rho"), " (compound symmetry)."),
+      corSymm = list(within, "the errors have an unstructured correlation matrix (one correlation ",
+                     pm_eq_sym("rho", "ts"), " for each pair of positions t and s)."))),
+      if (nzchar(g)) list(list(paste0("Errors of different levels of ", g, " are independent."))))
+  }
+  out
+}
+
+## The random terms: symbols on the right side, their distributions and what they are. 'gsub' the subscript of a
+## group from its factors' indices; regression notation writes the group of observation i as k[i].
+pm_eq_random_part <- function(parts, ix, regression = FALSE) {
+  rsym <- c("u", "v", "w", "a", "b", "c", "d", "g", "h")
+  if (length(parts$random) > length(rsym)) stop("pm_equation() writes at most ", length(rsym), " random terms.",
+                                                call. = FALSE)
+  rhs <- list(); lines <- list(); where <- list()
+  for (k in seq_along(parts$random)) {
+    r <- parts$random[[k]]
+    idx <- ix$id[r$factors]
+    gs <- paste0(paste(idx[order(match(idx, ix$id))], collapse = ""), if (regression) "[i]")
+    eff <- r$effects
+    num <- if (length(eff) == 1) "" else if (eff[1] == "(Intercept)") as.character(seq_along(eff) - 1) else
+      as.character(seq_along(eff))
+    syms <- lapply(seq_along(eff), function(e) pm_eq_sym(rsym[k], gs, part_sub = num[e]))
+    for (e in seq_along(eff)) {
+      rhs <- c(rhs, list(if (eff[e] == "(Intercept)") pm_eq_term(syms[[e]]) else
+        pm_eq_term(syms[[e]], pm_eq_var(eff[e], if (regression) "i" else ix$obs))))
+    }
+    lab <- function(e) if (eff[e] == "(Intercept)") r$group else paste0(r$group, ": ", eff[e])
+    s2 <- function(e) pm_eq_sym("sigma", lab(e), sup = "2", subtext = TRUE)
+    if (r$cov %in% c("single", "independent", "identity")) {
+      for (e in seq_along(eff)) {
+        lines <- c(lines, list(pm_eq_line(syms[[e]], list(pm_eq_term(pm_eq_dist("N", list(pm_eq_num(0),
+          if (r$cov == "identity") pm_eq_sym("sigma", r$group, sup = "2", subtext = TRUE) else s2(e))))), "~")))
+      }
+    } else {
+      lines <- c(lines, list(pm_eq_line(pm_eq_vec(syms), list(pm_eq_term(pm_eq_dist("N", list(pm_eq_num(0),
+        pm_eq_sym("Sigma", r$group, subtext = TRUE))))), "~")))
+      where <- c(where, list(list(pm_eq_sym("Sigma", r$group, subtext = TRUE), paste0(": the ", length(eff), " x ",
+        length(eff), " ", if (r$cov == "compound symmetry") "compound-symmetry" else "unstructured",
+        " covariance matrix of the random effects of ", r$group, "."))))
+    }
+    what <- if (isTRUE(parts$strata)) paste0(": the effects of the stratum ", r$group) else
+      if (length(eff) == 1 && eff != "(Intercept)") paste0(": the random slopes of ", eff, " for ", r$group) else
+        paste0(": the random ", if (length(eff) == 1) "effects" else if (eff[1] == "(Intercept)")
+          "intercepts and slopes" else "slopes", " of ", r$group)
+    where <- c(where, list(c(unlist(lapply(seq_along(syms), function(e) c(list(syms[[e]]), if (e < length(syms))
+      list(", "))), recursive = FALSE), list(paste0(what, if (length(eff) > 1 && eff[1] == "(Intercept)")
+        paste0(" (slopes of ", paste(eff[-1], collapse = ", "), ")"), ", independent between levels.")))))
+  }
+  if (isTRUE(parts$strata)) {
+    where <- c(where, list(list(paste0("The strata of Error() (", paste(vapply(parts$random, `[[`, "", "group"),
+                                                                         collapse = ", "),
+                                       ") are analysed by strata, as in Genstat: their variances come from the ",
+                                       "stratum mean squares."))))
+  }
+  list(rhs = rhs, lines = lines, where = where)
 }
 
 pm_eq_effects <- function(parts, symbols) {
@@ -288,9 +392,14 @@ pm_eq_effects <- function(parts, symbols) {
   rhs <- c(if (fx$intercept) list(pm_eq_term(pm_eq_sym("mu"))),
            lapply(fx$terms, pm_eq_term_nodes, fixed = fx, ix = ix, beta_sub = beta_sub),
            lapply(parts$offsets, function(o) pm_eq_term(pm_eq_var(o, ix$obs))))
+  nfix <- length(rhs)
+  rp <- pm_eq_random_part(parts, ix)
+  rhs <- c(rhs, rp$rhs)
   normal <- is.null(parts$family)
   if (normal) rhs <- c(rhs, list(pm_eq_term(pm_eq_sym("epsilon", ix$obs))))
   dl <- pm_eq_dist_lines(parts, ix$obs)
+  dl$lines <- c(rp$lines, dl$lines)
+  dl$where <- c(rp$where, dl$where)
   # what each symbol stands for
   syms <- c(if (fx$intercept) list(list(pm_eq_sym("mu"), ": the overall constant")),
             lapply(seq_along(fx$terms), function(i) {
@@ -384,6 +493,9 @@ pm_eq_regression <- function(parts, fitted = FALSE) {
     do.call(pm_eq_term, c(list(co), cn[[j]]))
   })
   rhs <- c(rhs, lapply(parts$offsets, function(o) pm_eq_term(pm_eq_var(o, sub))))
+  rix <- if (!fitted && length(parts$random)) pm_eq_index(parts, NULL, skip_i = TRUE)
+  rp <- if (!is.null(rix)) pm_eq_random_part(parts, rix, regression = TRUE)
+  rhs <- c(rhs, rp$rhs)
   normal <- is.null(parts$family)
   if (normal && !fitted) rhs <- c(rhs, list(pm_eq_term(pm_eq_sym("epsilon", sub))))
   lhs <- pm_eq_link_lhs(parts, sub, hat = fitted)
@@ -398,12 +510,20 @@ pm_eq_regression <- function(parts, fitted = FALSE) {
   if (fitted) {
     where <- list(list("Indicators ", pm_eq_ind("f", "b"), " are 1 at level b of factor f, else 0."))
     if (!any(vapply(unlist(cn, recursive = FALSE), function(n) n$k == "ind", logical(1)))) where <- list()
-    disp <- pm_eq_dispersion(parts)
-    lines <- c(list(pm_eq_line(lhs, rhs)), disp)
-    notes <- c(paste0("Estimates rounded to ", "{digits}", " significant digits."), notes)
+    lines <- c(list(pm_eq_line(lhs, rhs)), pm_eq_fitted_random(parts), pm_eq_dispersion(parts),
+               pm_eq_fitted_resid(parts))
+    notes <- c(paste0("Estimates rounded to ", "{digits}", " significant digits."),
+               if (length(parts$random)) paste0("The equation is the fixed part: the ", if (is.null(parts$family))
+                 "mean" else "linear predictor", " of a typical unit (random effects 0)",
+                 if (!is.null(parts$family)) ", not the population average", "."), notes)
     return(list(lines = lines, where = where, notes = notes))
   }
   dl <- pm_eq_dist_lines(parts, sub)
+  if (!is.null(rp)) {
+    dl$lines <- c(rp$lines, dl$lines)
+    dl$where <- c(pm_eq_where_index(list(id = rix$id[names(parts$levels_random)], rep = NULL), parts), rp$where,
+                  dl$where)
+  }
   w1 <- c(list(pm_eq_sym("i"), paste0(" = 1, ..., ", nrow(parts$data), ": the observations; "),
                pm_eq_sym("beta", part_sub = "0"), ", ..., ", pm_eq_sym("beta", part_sub = as.character(k - 1)),
                ": the coefficients of the columns of the model matrix"),
@@ -414,19 +534,71 @@ pm_eq_regression <- function(parts, fitted = FALSE) {
   list(lines = c(list(pm_eq_line(lhs, rhs)), dl$lines), where = where, notes = notes)
 }
 
-## The residual standard deviation or the dispersion of a fitted model, as lines.
+## The residual standard deviation (variance in mixed models, beside the other components) or the dispersion of a
+## fitted model, as lines.
 pm_eq_dispersion <- function(parts) {
   fam <- parts$family
   if (is.null(fam) || fam$family == "gaussian") {
     s <- parts$sigma
-    return(if (!is.null(s)) list(pm_eq_line(pm_eq_sym("sigma", hat = TRUE), list(pm_eq_term(pm_eq_num(s))))))
+    if (is.null(s)) return(list())
+    return(list(if (isTRUE(parts$mixed)) pm_eq_line(pm_eq_sym("sigma", hat = TRUE, sup = "2"),
+                                                   list(pm_eq_term(pm_eq_num(s^2)))) else
+      pm_eq_line(pm_eq_sym("sigma", hat = TRUE), list(pm_eq_term(pm_eq_num(s))))))
   }
   if (fam$family %in% c("poisson", "binomial")) return(list())
   list(pm_eq_line(pm_eq_sym("phi", hat = TRUE), list(pm_eq_term(pm_eq_num(parts$dispersion)))))
 }
 
 pm_eq_fitted <- function(parts) {
-  out <- pm_eq_regression(parts, fitted = TRUE)
+  if (isTRUE(parts$strata)) {
+    stop("pm_equation(type = \"fitted\") of an aov with Error() strata: its estimates combine the strata (use ",
+         "predictmeans() for the means); type = \"model\" writes the model.", call. = FALSE)
+  }
+  pm_eq_regression(parts, fitted = TRUE)
+}
+
+## The estimated variance components of the random terms: a variance per effect and the correlations of
+## correlated effects.
+pm_eq_fitted_random <- function(parts) {
+  out <- list()
+  for (r in parts$random) {
+    V <- r$V
+    eff <- r$effects
+    lab <- function(e) if (eff[e] == "(Intercept)") r$group else paste0(r$group, ": ", eff[e])
+    for (e in seq_along(eff)) {
+      out <- c(out, list(pm_eq_line(pm_eq_sym("sigma", lab(e), sup = "2", hat = TRUE, subtext = TRUE),
+                                    list(pm_eq_term(pm_eq_num(V[e, e]))))))
+    }
+    if (length(eff) > 1 && r$cov %in% c("unstructured", "compound symmetry")) {
+      for (b in seq_len(length(eff) - 1)) for (a in (b + 1):length(eff)) {
+        out <- c(out, list(pm_eq_line(pm_eq_sym("rho", paste0(r$group, ": ", eff[b], ", ", eff[a]), hat = TRUE,
+                                                subtext = TRUE),
+                                      list(pm_eq_term(pm_eq_num(V[a, b] / sqrt(V[a, a] * V[b, b])))))))
+      }
+    }
+  }
+  out
+}
+
+## The estimated parameters of an lme or gls residual structure.
+pm_eq_fitted_resid <- function(parts) {
+  r <- parts$residual
+  out <- list()
+  if (!is.null(r$var) && length(r$var$est)) {
+    est <- r$var$est
+    if (r$var$type == "varIdent") est <- est[-1]
+    for (k in seq_along(est)) {
+      out <- c(out, list(pm_eq_line(pm_eq_sym("delta", if (r$var$type == "varIdent") names(est)[k] else "",
+                                              hat = TRUE, subtext = TRUE), list(pm_eq_term(pm_eq_num(est[[k]]))))))
+    }
+  }
+  if (!is.null(r$cor)) {
+    est <- r$cor$est
+    for (k in seq_along(est)) {
+      out <- c(out, list(pm_eq_line(pm_eq_sym("rho", if (length(est) > 1) names(est)[k] else "", hat = TRUE,
+                                              subtext = TRUE), list(pm_eq_term(pm_eq_num(est[[k]]))))))
+    }
+  }
   out
 }
 

@@ -7,10 +7,12 @@
 
 ## A symbol: one part (alpha_i, beta_1) or a bracket of parts ((alpha gamma)_ij); each part a name (Greek or Latin)
 ## with its own subscript; 'sub' the subscript of the whole; 'sup' a superscript (sigma^2); 'hat' an estimate.
-pm_eq_sym <- function(name, sub = "", part_sub = "", sup = "", hat = FALSE) {
+pm_eq_sym <- function(name, sub = "", part_sub = "", sup = "", hat = FALSE, subtext = FALSE) {
   list(k = "sym", parts = lapply(seq_along(name), function(i) list(name = name[i], sub = rep_len(part_sub, length(name))[i])),
-       sub = sub, sup = sup, hat = hat)
+       sub = sub, sup = sup, hat = hat, subtext = subtext)
 }
+## A column vector of nodes: (u_0k, u_1k)'.
+pm_eq_vec <- function(nodes) list(k = "vec", nodes = nodes)
 ## A variable of the data (an R expression as text) with the observation subscript.
 pm_eq_var <- function(label, sub = "", hat = FALSE) list(k = "var", label = label, sub = sub, hat = hat)
 pm_eq_num <- function(v) list(k = "num", v = v)
@@ -68,35 +70,59 @@ pm_eq_hat <- function(x, st, wide = FALSE) {
   if (st$utf8 && !wide) paste0(x, "\u0302") else paste0("fitted ", x)
 }
 
-## A variable: a name, a simple function of a name (log, exp, sqrt) or a power I(x^p); other expressions as text.
+## A variable: an R expression with the observation subscript on each variable name: names, numbers, + - * / ^,
+## log, exp, sqrt, I(); any other call as text with the subscript after it.
 pm_eq_render_var <- function(nd, st) {
   e <- tryCatch(str2lang(nd$label), error = function(err) NULL)
-  nm <- function(s) pm_eq_subsup(pm_eq_name(s, st), nd$sub, "", st)
-  out <- if (is.name(e)) nm(as.character(e)) else if (is.call(e) && length(e) == 2 && is.name(e[[2]]) &&
-                                                      as.character(e[[1]]) %in% c("log", "exp", "sqrt", "log10", "log2")) {
-    f <- as.character(e[[1]])
-    a <- nm(as.character(e[[2]]))
-    if (st$view == "latex") switch(f, log = paste0("\\log(", a, ")"), exp = paste0("\\exp(", a, ")"),
-                                   sqrt = paste0("\\sqrt{", a, "}"), log10 = paste0("\\log_{10}(", a, ")"),
-                                   log2 = paste0("\\log_{2}(", a, ")"))
-    else paste0(f, "(", a, ")")
-  } else if (is.call(e) && identical(e[[1]], as.name("I")) && is.call(e[[2]]) && identical(e[[2]][[1]], as.name("^")) &&
-             is.name(e[[2]][[2]]) && is.numeric(e[[2]][[3]])) {
-    pm_eq_subsup(nm(as.character(e[[2]][[2]])), "", format(e[[2]][[3]]), st)
-  } else {
-    pm_eq_subsup(if (st$view == "latex") paste0("\\text{", pm_eq_tex_text(nd$label), "}") else nd$label, nd$sub, "", st)
-  }
+  out <- if (is.null(e)) pm_eq_expr_text(nd$label, nd$sub, st) else pm_eq_render_expr(e, nd$sub, st)
   if (isTRUE(nd$hat)) pm_eq_hat(out, st, wide = nchar(nd$label) > 1) else out
+}
+
+pm_eq_expr_text <- function(txt, sub, st) {
+  pm_eq_subsup(if (st$view == "latex") paste0("\\text{", pm_eq_tex_text(txt), "}") else txt, sub, "", st)
+}
+
+pm_eq_render_expr <- function(e, sub, st, top = TRUE) {
+  latex <- st$view == "latex"
+  if (is.name(e)) return(pm_eq_subsup(pm_eq_name(as.character(e), st), sub, "", st))
+  if (is.numeric(e)) return(format(e))
+  if (!is.call(e)) return(pm_eq_expr_text(deparse1(e), sub, st))
+  f <- as.character(e[[1]])
+  r <- function(z) pm_eq_render_expr(z, sub, st, top = FALSE)
+  if (f == "(" && length(e) == 2) return(paste0("(", r(e[[2]]), ")"))
+  if (f == "I" && length(e) == 2) return(pm_eq_render_expr(e[[2]], sub, st, top))
+  if (f %in% c("+", "-", "*", "/") && length(e) == 3) {
+    op <- switch(f, "*" = if (latex) " \\times " else " * ", paste0(" ", f, " "))
+    out <- paste0(r(e[[2]]), op, r(e[[3]]))
+    return(if (top) out else paste0("(", out, ")"))
+  }
+  if (f == "-" && length(e) == 2) return(paste0("-", r(e[[2]])))
+  if (f == "^" && length(e) == 3) {
+    return(if (latex) paste0(r(e[[2]]), "^{", r(e[[3]]), "}") else
+      paste0(r(e[[2]]), if (st$utf8 && identical(e[[3]], 2)) "\u00b2" else paste0("^", r(e[[3]]))))
+  }
+  if (f %in% c("log", "exp", "sqrt", "log10", "log2") && length(e) == 2) {
+    a <- pm_eq_render_expr(e[[2]], sub, st)
+    if (!latex) return(paste0(f, "(", a, ")"))
+    return(switch(f, log = paste0("\\log(", a, ")"), exp = paste0("\\exp(", a, ")"), sqrt = paste0("\\sqrt{", a, "}"),
+                  log10 = paste0("\\log_{10}(", a, ")"), log2 = paste0("\\log_{2}(", a, ")")))
+  }
+  pm_eq_expr_text(deparse1(e), sub, st)
 }
 
 pm_eq_render <- function(nd, st) {
   switch(nd$k,
     sym = {
       parts <- vapply(nd$parts, function(p) pm_eq_subsup(pm_eq_name(p$name, st), p$sub, "", st), "")
+      if (isTRUE(nd$subtext) && st$view == "latex" && nzchar(nd$sub)) {
+        nd$sub <- paste0("\\text{", pm_eq_tex_text(nd$sub), "}")
+      }
       if (length(parts) == 1) {
         p <- nd$parts[[1]]
         x <- pm_eq_name(p$name, st)
         if (isTRUE(nd$hat)) x <- pm_eq_hat(x, st)
+        if (isTRUE(nd$subtext) && st$view != "latex" && nzchar(nd$sub)) return(pm_eq_subsup(x, paste0("{", nd$sub, "}"),
+                                                                                           nd$sup, st))
         pm_eq_subsup(x, paste0(p$sub, nd$sub), nd$sup, st)
       } else {
         x <- paste0("(", paste(parts, collapse = ""), ")")
@@ -131,6 +157,14 @@ pm_eq_render <- function(nd, st) {
       paste0(if (st$view == "latex") paste0("\\mathrm{", nd$f, "}") else nd$f, "(", a, ")")
     },
     prod = paste(vapply(nd$nodes, pm_eq_render, "", st = st), collapse = if (st$view == "latex") "\\," else " "),
+    pow = {
+      b <- pm_eq_render(nd$base, st)
+      e <- pm_eq_render(nd$exp, st)
+      if (isTRUE(nd$abs)) b <- paste0("|", b, "|")
+      if (st$view == "latex") paste0(b, "^{", e, "}") else paste0(b, "^(", gsub(" ", "", e), ")")
+    },
+    vec = paste0("(", paste(vapply(nd$nodes, pm_eq_render, "", st = st), collapse = ", "), ")",
+                 if (st$view == "latex") "^{\\top}" else "'"),
     stop("unknown equation node '", nd$k, "'", call. = FALSE))
 }
 
