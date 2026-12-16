@@ -242,6 +242,8 @@ test_that("Bayesian fits: posterior medians; random variances; draws-based table
   expect_true(any(grepl("posterior medians of 1000 draws; the priors are not written", e$notes)))
   pt <- pm_publish(e)
   expect_true("pd" %in% pt$cols$label)
+  expect_equal(sum(grepl("posterior medians", pt$notes$text, ignore.case = TRUE)), 1)
+  expect_true(any(pt$notes$text == "Bayesian fit: the priors are not written."))
   d <- transform(nlme::Oats, Variety = factor(Variety, ordered = FALSE))
   f1 <- suppressWarnings(rstanarm::stan_glm(yield ~ nitro * Variety, data = d, chains = 2, iter = 800, refresh = 0,
                                             seed = 1))

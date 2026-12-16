@@ -408,6 +408,7 @@ pm_publish.pm_equation <- function(x, digits = 2, caption = NULL, ...) {
     paste0(" for each level of ", paste(by, collapse = ":")), " in ", paste(s$covariate, collapse = " and "), ".") else
       paste0("Coefficients of the fitted equation of ", lhs, ".")
   other <- x$notes[!grepl("^Estimates rounded|^The first ", x$notes)]
+  other <- sub("^Bayesian fit: the numbers are posterior medians of [0-9]+ draws; ", "Bayesian fit: ", other)  # (in the df note)
   notes <- pm_publish_notes(method = what, df = if (bayes) paste0("Posterior medians, SDs and equal-tailed ", pct,
                                                                    " credible intervals of ", s$draws, " draws; pd: ",
                                                                    "the probability of direction.") else
