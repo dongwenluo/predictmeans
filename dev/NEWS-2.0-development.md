@@ -5293,3 +5293,142 @@ namespaces, 2.5 -> 1.6 s.
 - 2026-12-13 (cloud): README installation with `pak::pkg_install("dongwenluo/predictmeans", dependencies = TRUE)`
   after `options(pkg.build_vignettes = TRUE)`: pak builds no vignettes from a GitHub source otherwise (pak's
   `?pak_config`). Checked with pak 0.11.2 on a local source tree: 0 vignettes without the option, 10 with it.
+- 2026-12-13 (cloud): `?semireg` examples 3-6 (crossed factors, varying coefficient, own basis, tensor surface) moved
+  into `\donttest{}`: the maintainer's Windows check timed the examples at 10 s (CRAN's incoming check had not
+  flagged them). Examples run on CRAN: 1.7 s here (4.4 s before); all examples with donttest still run (23 s).
+- 2026-12-16 (cloud): pm_publish() review fixes A1-A3 (`dev/review-equations.md`). A1: note kind `covariate`
+  (`pm_publish_cov_note()`, from `settings$covariates`; 4 significant digits) in tables of means, pairs, contrasts,
+  curves and curve differences; `pm_cov_fixed()` (`R/tidy.R`) records the fixed covariates of the reference grid
+  in the settings of `contrastmeans()`, `covariatemeans()` (both paths) and `pm_slopes()`. Not yet: `semipred()` and
+  Bayesian curves (their settings have no `covariates`). A2: spans "Model scale" / "Ratio" in pair tables with
+  ratios. A3: `pm_vc_entries()` keeps labels from group and terms (`pm_vc_group_label()`, zero-inflation groups
+  named), other components by name (`pm_vc_labels()`); `pm_vc_table()` stores `attr(, "labels")`; the varcomp
+  reader adds LRT/p columns (untested residual blank) and the tests note. Tests in `test-publish-readers.R`.
+- 2026-12-16 (cloud): pm_publish() refactor B (`dev/review-equations.md`), output unchanged: `pm_publish_pct()`,
+  `pm_publish_sort()`, `pm_publish_rows()`, `pm_publish_est_cols()` replace the code repeated in the long, probs
+  and curve readers; `pm_publish_pairs_like(x, p, s, lay, digits, caption)` takes the layout as one list. New
+  `dev/snapshot-publish.R` (26 tables: model and text/LaTeX/Markdown/column views): before and after identical
+  with tolerance 0. The anova column roles stay a regex (one place already; a name table would only add a list).
+- 2026-12-16 (cloud): A5, the maintainer's decision: `pm_publish.anova(intercept = FALSE)` drops the
+  `(Intercept)` row (also `pm_publish(anova(semireg), "fixed")`); `anova()` keeps it. Snapshot: only the tables
+  of Type III anova changed (anova_lmer, anova_sr_fixed).
+- 2026-12-16 (cloud): A4 (`dev/review-equations.md`): `pm_publish()` readers for `pm_slopes` (slopes and pairs
+  through `pm_publish_pairs_like()`, type "slopes"; first note names the scale: "Slopes of log(mean of n) per unit
+  of x, at x = ..."), `pm_ranef` (blocks by group and term, SE type and limits in the notes, predicted values with
+  `predict = TRUE`), `pm_joint` (rows by `by` or the term; Wald tests without a denominator df column; Bayesian
+  D2 and p.contour) and `pm_permmodels` (anova/coefficients; the anova reader's body is now
+  `pm_publish_numtab()` + `pm_publish_heading()`, shared). New records: `pm_slopes()` `settings$response`;
+  `pm_joint()` `attr(, "modelterm")`, `attr(, "hypothesis")`. Snapshot of the 26 earlier tables identical
+  (tolerance 0); 7 new tables added to `dev/snapshot-publish.R`. Coefficient tables of fitted models: with
+  `pm_equation()` (part C), so pm_publish still computes nothing.
+- 2026-12-16 (cloud): C1 of `pm_equation()` (`dev/review-equations.md` part C): `R/equation.R` (generic,
+  `pm_eq_parts()` for lm/aov/glm, builders for effects notation, regression notation and fitted equations) and
+  `R/equation-views.R` (nodes and one renderer per view: text with Unicode Greek, LaTeX align*, pandoc Markdown,
+  knit_print). Indicators [f = b] only where the coding is by indicators (treatment/SAS contrasts or full dummy
+  coding); other contrasts named by their columns with a note. Check (`test-equation.R`): the fitted equation
+  evaluated from its nodes (`pm_eq_eval()`) equals predict() on the link scale for 8 fits (1e-10).
+- 2026-12-16 (cloud): C2 of `pm_equation()`: `R/equation-adapters.R` (parts for lm/aov/glm, merMod, lme, gls,
+  aovlist); random terms (Latin letters, intercepts and covariate slopes; `||` terms of one group merged as
+  independent; factor slopes stop), nlme varIdent/varPower/varExp/varFixed and corAR1/corCAR1/corCompSymm/corSymm
+  (others stop), aov strata as random terms (no fitted form), fitted variance components unrounded from the fit.
+  Classes built on lm/glm (gam, rlm, negbin) stop instead of being written as lm. Tests: fixed part = predict at
+  level 0 (lmer, glmer, lme, gls), components = VarCorr / coef of the structures (1e-10).
+
+- 2026-12-16 (cloud): C3 of `pm_equation()`: `R/equation-by.R`. `type = "by"`: the functions g_m of the covariates are
+  read from the terms (`pm_eq_by_funs()`: powers for poly/I(x^k)/products, scale() affine, other calls of the
+  covariate alone kept as they are, several variables or matrix columns: no closed form); Kmatrix rows at points over
+  the range (modelterm by:covariate), G A_c = K_c by a column-scaled QR per level, residual check 1e-8 relative on
+  K (not K b), else stop; dependent functions dropped by the QR pivot, functions with zero coefficient in every level
+  dropped. Coefficients, SEs, df (`inf$df`, the intercept by the `by` term, the rest by the covariate's terms) and
+  limits in one helper `pm_eq_coef_rows()`, also used for the coefficient table of `type = "fitted"`
+  (`pm_eq_fitted_coefs()`). A level not estimable (Kmatrix rows, separated rows) gives NA and "not estimable".
+  `pm_publish.pm_equation()` (`R/publish-readers.R`): a block per level, Coefficient rows. Tests
+  `test-equation-by.R` (51): = `lm(y ~ f/x - 1)` and separate fits, `f/(x + I(x^2)) - 1` with g averaged (sum
+  contrasts) and z at its mean (estimates and SEs 1e-8), raw = orthogonal poly, a cubic in w = 1000 x, glm poisson
+  `f/log(x) - 1`, lmer slopes = `pm_slopes()` (KR SEs and df) and intercepts = `predictmeans(covariate = c(nitro = 0))`,
+  aliased slope -> NA, spline stops, max_lines.
+
+- 2026-12-16 (cloud): E2a of `pm_equation()`: glmmTMB (`pm_eq_parts.glmmTMB()`): families gaussian, poisson,
+  binomial, Gamma (phi = sigma^2, 1/shape), nbinom1 (phi = sigma(), Var = lambda(1 + phi)), nbinom2 (theta = sigma(),
+  Var = lambda + lambda^2/theta), beta (precision phi), tweedie (phi, power xi from family_params(); xi now reserved);
+  covariance us/diag/homdiag/cs/homcs (others stop); zero-inflation and dispersion models (fixed terms; random terms
+  there stop) as extra linear predictors in regression notation (`pm_eq_extra_lp()`, shared `pm_eq_lp_rhs()`; parts
+  fields `lp_zi`, `lp_disp`: `parts$disp` partially matched `dispersion`). By-level equations note that a
+  zero-inflated fit's equations are of the count part. Tests `test-equation-e2.R`: conditional, zi and disp
+  predictors = `predict(type = "link"/"zprob"/"disp")` (1e-10), theta, Tweedie power, VarCorr variance and
+  correlation; ar1 and genpois stop.
+- 2026-12-16 (cloud): E2b of `pm_equation()`: `R/equation-categorical.R`; adapters for polr, clm (flexible or
+  structured thresholds through `Theta`; nominal/scale effects stop), clmm (random intercepts, rows by complete
+  cases) and multinom (factor response). Parts `kind` "ordinal"/"multinom"; the response is no longer listed among
+  the factors (`pm_eq_fixed()`). Ordinal: g{P(y <= c)} = theta_c - eta (MASS/ordinal sign), links logit, probit,
+  cloglog, loglog, cauchit (new renderers and a `cum` node); fitted: the relation, eta-hat and the thresholds.
+  Multinomial: every symbol with the class index c; fitted: one equation per class. Coefficient tables from the
+  fit's vcov() (z); polr without Hess: none. `type = "by"` stops for them. Tests: eta = polr$lp, cumulative
+  probabilities F(theta_c - eta) = predict() (polr logit, clm probit), clmm fixed part and VarCorr, multinom log
+  odds = log(p_c/p_1) of predict(), SEs = vcov().
+- 2026-12-16 (cloud): E2c of `pm_equation()`: betareg (precision model as a second linear predictor, an
+  intercept-only one as phi), survreg (`pm_eq_surv_dists()`: weibull/exponential/rayleigh log T with EV errors,
+  lognormal, loglogistic, gaussian, logistic; sigma W term, fixed scale as a number; Weibull shape 1/sigma; strata,
+  cluster, frailty, tt stop) and coxph (log h_0(t) + eta, no intercept; strata etc. stop). `type = "by"` for Cox:
+  the constant is relative to the average linear predictor (predictmeans centres Cox K). Tests: betareg mean and
+  log precision = predict(), SEs = summary(); survreg eta = predict(type = "lp") (weibull, exponential), sigma =
+  scale; coxph eta = predict(type = "lp", reference = "zero"), SEs = summary(); strata stops. coxme not yet.
+- 2026-12-16 (cloud): `pm_equation()` for mmrm: `residual$mmrm` (cov_type, visit, subject, group, VarCorr per
+  group); the error variance sigma_t^2 (heterogeneous) or sigma^2 replaces the nlme form, one sentence per structure
+  (us, toep(h), ar1(h), ad(h), cs(h); spatial stops); fitted: variances per visit and the correlations (all pairs
+  for us, one per lag for Toeplitz, adjacent pairs for ante-dependence, one rho for AR(1)/CS), per group. Tests:
+  fitted = X b, variances and correlations = VarCorr(), SEs and df = summary() (the fit's own df), sp_exp stops.
+- 2026-12-16 (cloud): E3a of `pm_equation()`: mgcv gam/bam (`R/equation-smooth.R`). Parametric part from
+  `pterms`/`nsdf`/`assign`; smooths grouped by term (by-factor pieces: f_{j,b}(x) [f = b] in regression notation,
+  f_ji in effects notation; numeric by as f_j(x) z; fs as random smooths), basis in words, basis dimension and
+  effective df; `bs = "re"` random intercepts as random terms with gam.vcomp()'s variance ((reml.scale or sig2)/sp)
+  and the REML scale beside it. Several linear predictors and extended families stop. Fitted coefficient table:
+  parametric rows only (= summary()$p.table). `type = "by"`: smooth-only covariates held at their means (note
+  "At x0 = ..."); a smooth in the covariate stops (no closed form). `pm_eq_eval(smooth_terms =)` takes
+  predict(type = "terms") for the checks. Tests: fitted = predict() (gaussian with re, binomial, bam with fs),
+  table = p.table, variances = gam.vcomp(), by intercept = predict() at mean x0, stops.
+- 2026-12-16 (cloud): `pm_equation()` for semireg (lme4 and glmmTMB engines): `pm_eq_parts.semireg()` takes the
+  parts of `fit$semer`, removes the smooth blocks (`fit$smooths$maps`) from the random terms and writes them as
+  f_j (by-factor pieces f_{j,b}) whose basis coefficients are N(0, sigma_fj^2) random effects; the fitted form
+  gives sigma-hat_fj^2 (VarCorr) and the note that the smooths are at their predicted values. Coefficient table
+  (`pm_eq_sr_coefs()`): `pm_sr_coef_cov()` (the smoothing-parameter correction by its default rule) and
+  `pm_sr_ddf()` (Satterthwaite / inner-outer), as semireg's means. Tests: X b + Z_s u + Z_id b = fitted(),
+  variance = VarCorr, SEs = vcov(semer), df = pm_sr_ddf().
+- 2026-12-16 (cloud): `pm_equation()` for Bayesian fits (`R/equation-bayes.R`): brmsfit, stanreg, MCMCglmm through
+  `pm_bayes_wrap()` and `pm_bayes_re()` (one reader). Families gaussian (identity), poisson, binomial/bernoulli
+  (brms trials() as Binomial(n, pi)), negative binomial (theta = shape / reciprocal_dispersion), Gamma (phi =
+  1/shape); ordinal, categorical, zero-inflated/hurdle, survival, lognormal, modelled dpars and non-gaussian
+  MCMCglmm stop. Numbers: posterior medians (predictmeans' Bayesian summary); random variances as medians,
+  correlations as the median correlation. Table (`pm_eq_bayes_coefs()`): median, posterior SD, ETI, pd; `type =
+  "by"` rows from the draws of A b (`pm_eq_bayes_rows()`), never from posterior means and a covariance;
+  `pm_publish()` columns Median, Posterior SD, limits, pd. Note: the priors are not written. Tests: coefficients
+  = medians of the draws, Sigma median, ETI limits, by-level intercept = median of the sum of draws, brms
+  Binomial(size), survival stops, MCMCglmm units, poisson stops.
+
+* pm_equation() rows (maintainer: "arrange in one line as more as possible"): `pm_eq_render_line()` fills each row
+  greedily by width (`pm_eq_fill()`): 76 characters for text, 90 visible characters for LaTeX/Markdown
+  (`pm_eq_tex_visible()` drops commands and braces), replacing the fixed four terms per LaTeX row. Two LaTeX
+  expectations in `test-equation.R` now one row. Main vignette: subsection "The model as equations" (symbols, `type =
+  "by"` of an lmer with KR df through `pm_publish()`).
+
+* Rule 1 review of c79bb2b..411e544 (pm_equation, pm_publish readers, pm_slopes(scale = "response")): 11 findings,
+  all fixed. (1) `type = "by"` left smooths out when their covariate is also a fixed term (`f * x + s(x)`, every
+  semireg smooth): a covariate of the equation in a smooth stops (`pm_eq_by_stop()`), a semireg fit with smooths
+  stops (its penalised part is a random effect, outside K); other gam smooths are held at their means as before.
+  (2) glmmTMB Gamma dispersion models are of log(shape) = -log(phi) (checked: constant model disp = -log(sigma^2)):
+  written as log(nu) with nu = 1/phi. (3) Offsets and weights given as call arguments: one reader
+  `pm_eq_offsets()`/`pm_eq_weights()` for every class (gam, betareg, polr, multinom, survival, rstanarm; brms
+  weights()). (4) Rounding: `pm_eq_digits()` raises the significant digits until the rounded equation gives the
+  fitted values to digits - 1 significant digits over the data (type "fitted") or the grid of each level ("by"),
+  with a note; `pm_publish(eq)` gives each coefficient the decimals of 2 significant digits of its SE (at least
+  `digits`) unless `digits` is given. (5) The fit's health advice (`pm_health_advice()`) is stored in the result,
+  printed and in `pm_publish()`; separated coefficient rows show their limit with no SE (`pm_separated_apply()`).
+  (6) corSymm correlations named by their position pairs (nlme's order (1,2), (1,3), ...). (7) The exactness check
+  of `type = "by"` is relative to the size of the terms |G| |A| (poly(year, 2) no longer stops). (8) "the slope of x
+  for each level of f" when no common slope is in the model; factors coded by an indicator for every level (no
+  intercept) are named so (`pm_eq_full_coding()`); nested A + A:B was already right (B coded by contrasts within
+  A). (9) gam `bs = "re"` smooths of several variables stop. (10) Clear stops: MCMCglmm with rcov other than
+  ~units, clm thresholds other than flexible, `pm_publish()` of an anova with only the intercept row. (11) One
+  helper `pm_wald_cols()` (`R/inference.R`) builds estimate/SE/df/statistic/p/limits for the equation, ordinal
+  and pm_slopes tables. R CMD check: `switch(EXPR = nd$f, ..., E = )` (a branch named E matched EXPR partially).
+  Tests: `test-equation-review.R`.

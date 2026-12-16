@@ -134,6 +134,33 @@ fig <- pm_figure(ggplot2::autoplot(pm, type = "bar", letters = TRUE), width = "s
 fig
 ```
 
+### The model as equations
+
+`pm_equation()` writes the fitted model for the methods section: in symbols with what each index and effect
+is, the distributions of the random terms and errors, and the contrasts that identify the effects. Like the
+tables, it prints as text in the console and as LaTeX or Word equations in R Markdown and Quarto.
+
+```{r}
+pm_equation(fm)
+```
+
+`type = "fitted"` gives the estimates (factor levels as indicators [f = b]) with the variance components;
+`pm_publish()` of it is the table of coefficients with their SEs, Kenward–Roger df and limits. With nitrogen
+as a covariate, `type = "by"` gives one regression line per variety; each coefficient is an exact contrast of
+the model's coefficients, so it has its own SE and df:
+
+```{r}
+Oats2 <- transform(Oats, nitro = as.numeric(as.character(nitro)))
+fv <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Oats2)
+eq <- pm_equation(fv, type = "by")
+eq
+pm_publish(eq)
+```
+
+The same calls work for glm, glmer, glmmTMB, lme, gls, `aov` with `Error()`, ordinal and multinomial fits,
+betareg, survreg, coxph, mmrm, gam and `semireg()` smooths, and Bayesian fits (posterior medians); `?pm_equation`
+lists what each class writes.
+
 ## Degrees of freedom and standard errors
 
 `df_method = "auto"` (the default) chooses the df by the model:

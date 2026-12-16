@@ -366,6 +366,7 @@ pm_vc_table <- function(est, V = NULL, se = NULL, type, pair = NULL, ci = "Satte
   }
   out <- round(out, 4)
   attr(out, "ci_method") <- ci
+  attr(out, "labels") <- pm_vc_labels(names(est), attr(est, "label"))   # (for tables: pm_publish())
   out
 }
 
@@ -384,7 +385,7 @@ pm_vc_delta <- function(fun, x0, Vx, ci, level, lower = NULL, upper = NULL) {
 ## rows "group.term" (variances) and "group.term_a.term_b" (covariances, a > b),
 ## by column of the lower triangle; 'diag_only' leaves the covariances out.
 pm_vc_entries <- function(mats, diag_only = NULL) {
-  est <- numeric(0); type <- character(0); pair <- list()
+  est <- numeric(0); type <- character(0); pair <- list(); label <- character(0)
   for (k in seq_along(mats)) {               # (by position: a group can have several terms)
     g <- names(mats)[k]
     M <- as.matrix(mats[[k]])
@@ -395,10 +396,28 @@ pm_vc_entries <- function(mats, diag_only = NULL) {
       nm <- paste(c(g, cn[unique(c(a, b))]), collapse = ".")
       est[nm] <- M[a, b]
       type[nm] <- if (a == b) "var" else "cov"
+      label[nm] <- if (a != b) paste0(pm_vc_group_label(g), ": cov(", cn[b], ", ", cn[a], ")") else
+        if (cn[a] == "(Intercept)") pm_vc_group_label(g) else paste0(pm_vc_group_label(g), ": ", cn[a])
       if (a != b) pair[[nm]] <- c(paste(g, cn[a], sep = "."), paste(g, cn[b], sep = "."))
     }
   }
-  structure(est, type = unname(type), pair = pair)
+  structure(est, type = unname(type), pair = pair, label = label)
+}
+
+## Labels of the components for tables (pm_publish()): made from the group and terms where they are known
+## (pm_vc_entries()), else from the name: "residual" -> "Residual", "cor.x" -> "Correlation: x", "var.x" ->
+## "Variance function: x", a group's "(Intercept)" dropped; the zero-inflation part named.
+pm_vc_group_label <- function(g) if (startsWith(g, "zi.")) paste0(substring(g, 4), " (zero inflation)") else g
+
+pm_vc_labels <- function(nm, label = NULL) {
+  out <- sub("\\.\\(Intercept\\)$", "", nm)
+  out <- sub("^cor\\.", "Correlation: ", out)
+  out <- sub("^var\\.", "Variance function: ", out)
+  out[nm %in% c("residual", "dispersion")] <- c(residual = "Residual", dispersion = "Dispersion")[nm[nm %in%
+                                                                                  c("residual", "dispersion")]]
+  known <- !is.null(label) & nm %in% names(label)
+  out[known] <- label[nm[known]]
+  stats::setNames(out, nm)
 }
 
 ## Join component vectors (each with "type" and "pair").
@@ -406,7 +425,8 @@ pm_vc_c <- function(...) {
   parts <- list(...)
   structure(unlist(lapply(parts, function(p) stats::setNames(as.numeric(p), names(p)))),
             type = unlist(lapply(parts, function(p) attr(p, "type"))),
-            pair = do.call(c, lapply(parts, function(p) attr(p, "pair"))))
+            pair = do.call(c, lapply(parts, function(p) attr(p, "pair"))),
+            label = unlist(lapply(parts, function(p) attr(p, "label"))))
 }
 
 ## Inverse of a symmetric information matrix, by its eigenvalues above 1e-8

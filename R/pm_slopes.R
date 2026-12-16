@@ -62,9 +62,11 @@
 #'   mvt), \code{adj.conf.low}, \code{adj.conf.high}: simultaneous limits that leave out 0 exactly when
 #'   \code{p.adj} is below \code{1 - conf_level}.}
 #' \item{settings}{\code{modelterm}, \code{covariate}, \code{at}, \code{scale}, \code{trans_by} (the back-transformation
-#'   with \code{scale = "response"}), \code{outside_domain} (levels whose slope is NA for that reason), \code{level},
+#'   with \code{scale = "response"}), \code{response} (the response, its link or transformation),
+#'   \code{outside_domain} (levels whose slope is NA for that reason), \code{level},
 #'   \code{adjust}, \code{df_method}, \code{df_cases}, \code{vcov_adjust}, \code{vcov}, \code{source},
-#'   \code{mean_type}, \code{model_class}, \code{version}.}
+#'   \code{mean_type}, \code{covariates} (the other covariates and their fixed values), \code{model_class},
+#'   \code{version}.}
 #' @seealso \code{\link{covariatemeans}}, \code{\link{predictmeans}}, \code{\link{advice}}
 #' @author
 #' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
@@ -173,11 +175,8 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   est <- if (is.null(rs)) sa$est else replace(est, sa$sep, NA)
   se <- sa$se
   if (!is.null(rs)) ok_r <- ok_r & !sa$sep
-  crit <- stats::qt(1 - level/2, dfs)
   # the layout of predictmeans(): estimate, std.error, df, statistic, p.value, limits
-  slopes <- cbind(lab, estimate = est, std.error = se, df = dfs, statistic = est/se,
-                  p.value = 2*stats::pt(-abs(est/se), dfs), conf.low = est - crit*se, conf.high = est + crit*se,
-                  estimable = est_ok)
+  slopes <- cbind(lab, pm_wald_cols(est, se, dfs, level), estimable = est_ok)
 
   pairs <- NULL
   n <- length(est)
@@ -225,7 +224,10 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
     if (!is.null(pairs)) pairs$scale <- "response"
   }
   settings <- list(modelterm = modelterm, covariate = covariate, at = at, scale = scale,
+                   covariates = pm_cov_fixed(kp$fctnames, c(vars, covariate)),
                    trans_by = if (!is.null(rs)) rs$by,
+                   response = pm_response_label_info(model, NULL, identical(rs$by, "the inverse link"), !is.null(rs),
+                                                     from_formula = TRUE),
                    outside_domain = if (!is.null(rs) && any(rs$outside)) levs[rs$outside],
                    level = level, adjust = adj,
                    df_method = inf$label, df_cases = pm_df_cases(inf), vcov_adjust = isTRUE(inf$vcov_adjust),

@@ -4,6 +4,37 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## New features
 
+* `pm_equation()` writes the statistical model of a fit as equations for a paper: the model in symbols (effects
+  notation, mu + alpha_i + (alpha gamma)_ij + beta x_ij + e_ijk, with the distribution, what each index runs over and the
+  contrasts that identify the effects), the regression notation (one coefficient per column, factor levels as
+  indicators [f = b]) or the fitted equation with the estimates (significant digits). Text, LaTeX and Markdown (Word
+  gets native equations through pandoc); R Markdown chunks render it. For lm, aov (also with `Error()` strata), glm,
+  lmer, glmer, lme and gls fits: random intercepts and slopes with their covariance, nlme variance functions and
+  correlations, and the estimated variance components in the fitted form. `type = "by"` writes one fitted equation
+  per level of a factor in the covariates (an ANCOVA's line per group, `poly(x, 2)` as a quadratic in x, a glm on the
+  link scale with its exact response form, a mixed model's typical unit); each coefficient is an exact contrast of the
+  model's coefficients, so `pm_publish(eq)` gives them with SEs, df (Kenward-Roger for lmer) and limits, as it does
+  the coefficients of `type = "fitted"`. A spline in the covariate stops (no closed form). glmmTMB fits too: NB1,
+  NB2, beta and Tweedie families, zero-inflation and dispersion models written as their own linear predictors.
+  Ordinal fits (polr, clm, clmm: link of P(y <= c) = theta_c - eta, with the thresholds) and multinom fits (log odds
+  of each class against the first). betareg (mean and precision models), survreg (log T = eta + sigma W, the error
+  of `dist`), coxph (log h(t) = log h_0(t) + eta) and mmrm fits (errors correlated within subject, with the
+  estimated variances and correlations). gam fits: each smooth written as f_j(x) with its basis (by-factor
+  smooths, varying coefficients, random-intercept smooths as random terms) and its effective df when fitted; semireg
+  fits: each smooth's penalised part with its variance, the coefficient table with semireg's df. Bayesian fits (brms,
+  rstanarm, gaussian MCMCglmm): the same model with posterior medians; tables of posterior medians, SDs, credible
+  intervals and pd (also by level, from the draws). Each equation row holds as many terms as fit on a line;
+  the main vignette shows it in "The model as equations". When the rounded equation would not give the fitted
+  values (a year with its square), more digits are shown, with a note; `pm_publish(eq)` gives each coefficient
+  the decimals of its SE. The fit's advice (separation, singular fits) is stored and printed with the equation.
+* `pm_publish()` makes tables of four more results: `pm_slopes()` (`table = "slopes"` or `"pairs"`), `se_ranef()`
+  (BLUPs with their SE and limits, by term; predicted values beside them with `predict = TRUE`), `pm_joint()` (one
+  row per test) and `permmodels()`/`bootmodels()` (`table = "anova"` or `"coefficients"`, with the permutation
+  p-values and their note). The notes say what the numbers are: the scale of the slopes, the type of SE, the df
+  method, the number of permutations. `pm_joint()` results now record the term tested (`attr(, "modelterm")`).
+* `pm_publish()` of an `anova()` table leaves out the `(Intercept)` row of Type III tables (it tests whether the
+  average of the cell means is zero; SAS and Genstat do not show it); `intercept = TRUE` keeps it. `anova()` itself
+  is unchanged.
 * `pm_slopes(scale = "response")` gives the slopes of the mean on the response scale: for a Poisson fit the change
   in the expected count per unit of the covariate, for a logistic fit the change in probability, with delta-method
   SEs, at `at`. The inverse link, or the inverse of a transformed response, is chosen as in `covariatemeans()`;
@@ -13,6 +44,16 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Bug fixes
 
+* `pm_publish()` tables now say at which covariate values their numbers are ("Means at x = 5.5, z = 0.4895"):
+  means, contrasts, curves and their differences; before, a table of means of `y ~ f*x` did not say that they
+  were at the mean of x. `contrastmeans()`, `covariatemeans()` and `pm_slopes()` record the values in
+  `settings$covariates`, as `predictmeans()` did.
+* `pm_publish()` of pairs with ratios (log and logit links): spanning headers "Model scale" and "Ratio" tell the
+  two sets of limits apart.
+* `pm_publish()` of `varcomp()`: readable component labels (`Block`, `Subject: pressure`, `Subject:
+  cov((Intercept), pressure)`, `Residual`, `Correlation: Rho`); `varcomp()` keeps its row names and stores the
+  labels in `attr(, "labels")`. With `test = TRUE` the table has the LRT and p-value columns and a note with each
+  hypothesis and reference distribution (they were left out).
 * `pm_slopes()` stops when `at` has more than one value; it returned unlabelled rows and mislabelled pairs.
 
 ## Documentation
