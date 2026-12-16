@@ -90,7 +90,8 @@ means) gives a table without letters. Means that cannot be estimated print as an
 Back-transformed means are shown with their limits next to the model-scale means; SE, SED and LSD stay on the
 model scale (a note says so).
 
-The note kinds: \code{scale}, \code{back_transform}, \code{df}, \code{letters}, \code{sed_lsd},
+The note kinds: \code{scale}, \code{covariate} (the values the other covariates are held at),
+\code{back_transform}, \code{df}, \code{letters}, \code{sed_lsd},
 \code{adjustment}, \code{observed_cells}, \code{not_estimable}, \code{advice} (each line of
 \code{advice(x)}) and \code{user} (\code{\link{pm_publish_note}}).
 }

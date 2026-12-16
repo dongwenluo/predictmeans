@@ -482,6 +482,18 @@ glance.predictmeans <- function(x, ...) {
              stringsAsFactors = FALSE)
 }
 
+## The covariates of a reference grid held at fixed values (for settings$covariates): its numeric columns other
+## than 'exclude' (the factors of the term, the covariate of a curve or slope), one row per distinct set; NULL
+## when there is none.
+pm_cov_fixed <- function(grid, exclude = character(0)) {
+  if (is.null(grid)) return(NULL)
+  keep <- vapply(grid, function(v) is.numeric(v) && !is.matrix(v), logical(1)) & !names(grid) %in% exclude
+  if (!any(keep)) return(NULL)
+  out <- unique(grid[keep])
+  rownames(out) <- NULL
+  out
+}
+
 ## What 'cov_reduce' did, for the settings (outside review F10, 2026-12-10): "mean", "median", "average"
 ## (the observed profiles) or "function" (another function the user gave)
 pm_cov_reduce_label <- function(cr) {

@@ -64,7 +64,8 @@
 #' \item{settings}{\code{modelterm}, \code{covariate}, \code{at}, \code{scale}, \code{trans_by} (the back-transformation
 #'   with \code{scale = "response"}), \code{outside_domain} (levels whose slope is NA for that reason), \code{level},
 #'   \code{adjust}, \code{df_method}, \code{df_cases}, \code{vcov_adjust}, \code{vcov}, \code{source},
-#'   \code{mean_type}, \code{model_class}, \code{version}.}
+#'   \code{mean_type}, \code{covariates} (the other covariates and their fixed values), \code{model_class},
+#'   \code{version}.}
 #' @seealso \code{\link{covariatemeans}}, \code{\link{predictmeans}}, \code{\link{advice}}
 #' @author
 #' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
@@ -225,6 +226,7 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
     if (!is.null(pairs)) pairs$scale <- "response"
   }
   settings <- list(modelterm = modelterm, covariate = covariate, at = at, scale = scale,
+                   covariates = pm_cov_fixed(kp$fctnames, c(vars, covariate)),
                    trans_by = if (!is.null(rs)) rs$by,
                    outside_domain = if (!is.null(rs) && any(rs$outside)) levs[rs$outside],
                    level = level, adjust = adj,

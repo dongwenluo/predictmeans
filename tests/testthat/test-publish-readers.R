@@ -130,3 +130,53 @@ test_that("anova: whole-number columns without decimals; a heading line ending i
   expect_identical(unname(g$text[, "c1"]), as.character(a$npar))
   expect_false(grepl(":.", ta$notes$text, fixed = TRUE))
 })
+
+test_that("tables say at which covariate values their numbers are (2026-12-16)", {
+  set.seed(2)
+  d <- data.frame(x = rep(1:10, 3), z = stats::runif(30), f = factor(rep(c("a", "b", "c"), each = 10)))
+  d$y <- 1 + as.integer(d$f) * d$x + d$z + stats::rnorm(30)
+  fz <- lm(y ~ f * x + z, data = d)
+  note <- function(tab) tab$notes$text[tab$notes$kind == "covariate"]
+  zt <- format(signif(mean(d$z), 4))
+  expect_identical(note(pm_publish(predictmeans(fz, "f"))), paste0("Means at x = 5.5, z = ", zt, "."))
+  expect_identical(note(pm_publish(predictmeans(fz, "f", covariate = c(x = 2)))), paste0("Means at x = 2, z = ", zt, "."))
+  cm <- contrastmeans(fz, "f", ctrmatrix = matrix(c(1, -1, 0), 1))
+  expect_equal(cm$settings$covariates, data.frame(x = 5.5, z = mean(d$z)))
+  expect_identical(note(pm_publish(cm)), paste0("Contrasts at x = 5.5, z = ", zt, "."))
+  cv <- covariatemeans(fz, "f", "x", at = c(2, 8), contr = c("a", "b"))
+  expect_identical(note(pm_publish(cv, "pairs")), paste0("Differences at z = ", zt, "."))
+  expect_identical(note(pm_publish(covariatemeans(fz, "f", "x", at = c(2, 8)))), paste0("Curves at z = ", zt, "."))
+  expect_equal(pm_slopes(fz, "x", "f")$settings$covariates, data.frame(z = mean(d$z)))
+  expect_length(note(pm_publish(predictmeans(lm(y ~ f, data = d), "f"))), 0)    # (no covariate: no note)
+})
+
+test_that("pairs with ratios: spanning headers tell the two sets of limits apart", {
+  g <- glm(count ~ spray, family = poisson, data = InsectSprays)
+  tb <- pm_publish(predictmeans(g, "spray", adj = "tukey"), table = "pairs")
+  expect_identical(tb$cols$span, c(rep("Model scale", 4), "", rep("Ratio", 3)))
+  expect_identical(tb$cols$key[tb$cols$span == "Ratio"], c("ratio", "rlo", "rhi"))
+})
+
+test_that("varcomp() tables: readable component labels and the tests of test = TRUE", {
+  skip_on_cran()
+  d <- as.data.frame(nlme::Oats)
+  d$nitro <- factor(d$nitro)
+  data(Dialyzer, package = "nlme")
+  v <- suppressMessages(varcomp(lme4::lmer(rate ~ QB * pressure + (pressure | Subject), data = Dialyzer)))
+  expect_identical(pm_publish(v)$rows$Component,
+                   c("Subject", "Subject: cov((Intercept), pressure)", "Subject: pressure", "Residual"))
+  expect_identical(rownames(v)[2], "Subject.pressure.(Intercept)")      # (the names themselves are unchanged)
+  g <- varcomp(nlme::gls(yield ~ nitro * Variety, weights = nlme::varIdent(form = ~ 1 | Variety),
+                         correlation = nlme::corCompSymm(form = ~ 1 | Block), data = d))
+  expect_identical(pm_publish(g)$rows$Component, c("Correlation: Rho", "Variance function: Golden Rain",
+                                                   "Variance function: Marvellous", "Residual"))
+  a <- varcomp(aov(yield ~ nitro * Variety + Error(Block / Variety), data = d))
+  expect_identical(pm_publish(a)$rows$Component, c("Block", "Block:Variety", "Residual"))
+  m <- lme4::lmer(yield ~ nitro * Variety + (1 | Block / Variety), data = d)
+  vt <- varcomp(m, test = TRUE)
+  tt <- pm_publish(vt)
+  expect_identical(tt$rows$Component, c("Variety:Block", "Block", "Residual"))
+  expect_identical(prd_cell(tt, "lrt"), unname(vt$LRT[1:2]))             # (the residual is not tested: blank)
+  expect_identical(prd_cell(tt, "p"), unname(vt$p.value[1:2]))
+  expect_match(tt$notes$text[tt$notes$kind == "tests"], "Variety:Block: drop \\(1 \\| Variety:Block\\)")
+})

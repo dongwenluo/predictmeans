@@ -87,6 +87,7 @@ pm_publish.pm_curves <- function(x, table = c("means", "pairs", "slopes"), at = 
   df <- d$df[is.finite(d$df)]
   bt <- s$back_transform
   notes <- pm_publish_notes(
+    covariate = pm_publish_cov_note(s, if (table == "slopes") "Slopes" else "Curves", cv),
     df = if (length(df)) paste0("Degrees of freedom (", s$df_method, "): {df}."),
     band = paste0("Limits: ", if (sim) paste0("simultaneous, ", pm_curve_band_label(x)) else "pointwise",
                   if (!any(is.finite(d$df))) " (normal reference distribution)", "."),
@@ -180,16 +181,34 @@ pm_publish.pm_varcomp <- function(x, digits = 2, caption = NULL, ...) {
   class(tab) <- "data.frame"
   if (!"vcov" %in% names(tab)) stop("This varcomp() table has no 'vcov' column.", call. = FALSE)
   lim <- grep("%$", names(tab), value = TRUE)
-  rows <- data.frame(Component = rownames(tab), block = "", kind = "value", stringsAsFactors = FALSE)
+  # readable labels (varcomp() keeps them by component name; tables made before 2026-12-16 have none)
+  lab <- attr(x, "labels")
+  lab <- if (is.null(lab)) pm_vc_labels(rownames(tab)) else
+    ifelse(rownames(tab) %in% names(lab), lab[rownames(tab)], pm_vc_labels(rownames(tab)))
+  rows <- data.frame(Component = unname(lab), block = "", kind = "value", stringsAsFactors = FALSE)
   keys <- c("est", if ("SE" %in% names(tab)) "se", if (length(lim) == 2) c("lo", "hi"))
   cols <- pm_publish_cols(keys, c("Estimate", if ("SE" %in% names(tab)) "SE", if (length(lim) == 2) lim),
                           c("vcov", if ("SE" %in% names(tab)) "std.error", if (length(lim) == 2)
                             c("conf.low", "conf.high")))
   map <- c(list(est = "vcov"), if ("SE" %in% names(tab)) list(se = "SE"),
            if (length(lim) == 2) list(lo = lim[1], hi = lim[2]))
+  # the tests of varcomp(test = TRUE): their columns, and each test's hypothesis and reference distribution
+  tests <- attr(x, "tests")
+  if (!is.null(tab$LRT)) {
+    cols <- rbind(cols, pm_publish_cols(c("lrt", "p"), c("LRT", "p"), c("statistic", "p.value")))
+    map <- c(map, list(lrt = "LRT", p = "p.value"))
+  }
+  tnote <- if (!is.null(tests) && nrow(tests)) {
+    tests <- tests[!is.na(tests$test), , drop = FALSE]
+    paste0("Likelihood ratio tests (each row's model refitted): ", paste0(
+      unname(pm_vc_labels(tests$row, stats::setNames(rows$Component, rownames(tab)))), ": ",
+      tests$hypothesis, ", ", tests$test, ifelse(nzchar(tests$note), paste0(" [", tests$note, "]"), ""),
+      collapse = "; "), ".")
+  }
   meth <- attr(x, "ci_method")
-  notes <- pm_publish_notes(method = if (length(lim) == 2 && length(meth))
-    paste0("Limits of the variances by the ", meth, " method."))
-  pm_publish_new(rows, "Component", cols, pm_publish_cells(tab, map), notes, digits, caption, type = "varcomp",
-                 settings = NULL)
+  notes <- pm_publish_note_df(pm_publish_notes(method = if (length(lim) == 2 && length(meth))
+    paste0("Limits of the variances by the ", meth, " method."), tests = tnote), pm_publish_advice_notes(x))
+  cells <- pm_publish_cells(tab, map)
+  cells <- cells[!(cells$col %in% c("lrt", "p") & is.na(cells$value)), , drop = FALSE]   # (not tested: blank)
+  pm_publish_new(rows, "Component", cols, cells, notes, digits, caption, type = "varcomp", settings = NULL)
 }

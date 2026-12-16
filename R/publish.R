@@ -45,7 +45,8 @@
 #' Back-transformed means are shown with their limits next to the model-scale means; SE, SED and LSD stay on the
 #' model scale (a note says so).
 #'
-#' The note kinds: \code{scale}, \code{back_transform}, \code{df}, \code{letters}, \code{sed_lsd},
+#' The note kinds: \code{scale}, \code{covariate} (the values the other covariates are held at),
+#' \code{back_transform}, \code{df}, \code{letters}, \code{sed_lsd},
 #' \code{adjustment}, \code{observed_cells}, \code{not_estimable}, \code{advice} (each line of
 #' \code{advice(x)}) and \code{user} (\code{\link{pm_publish_note}}).
 #' @seealso \code{\link{pm_publish_views}} (drawing the table), \code{\link{pm_publish_header}} (changing labels,
@@ -173,6 +174,19 @@ pm_publish_scale_note <- function(s, what) {
     paste0(what, " on the model scale: ", pm_scale_label(s, "model"), ".")
 }
 
+## The covariates held fixed (settings$covariates, without the covariate of a curve): "Means at x = 5.5." A
+## covariate that takes one value per level of a factor (Kmatrix()) is held at its level's value.
+pm_publish_cov_note <- function(s, what, exclude = NULL) {
+  cv <- s$covariates
+  if (is.null(cv) || !is.data.frame(cv)) return(NULL)
+  cv <- cv[setdiff(names(cv), exclude)]
+  if (!ncol(cv) || !nrow(cv)) return(NULL)
+  one <- vapply(cv, function(v) length(unique(v)) == 1, logical(1))
+  txt <- c(paste0(names(cv)[one], " = ", vapply(cv[one], function(v) format(signif(v[1], 4), trim = TRUE), "")),
+           if (any(!one)) paste0(names(cv)[!one], " at the value of each level"))
+  paste0(what, " at ", paste(txt, collapse = ", "), ".")
+}
+
 ## The label of the LSD: its level and, when the result's adjustment has one, the method; a step-wise method has
 ## none ("not adjusted").
 pm_publish_lsd_label <- function(s, sl) {
@@ -230,7 +244,7 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
     paste0("Averaged over their observed cells only: ", paste(lab, collapse = ", "), ".")
   }
   na <- if (any(is.na(means$estimate))) "\u2013 : not estimable from this design."
-  n <- pm_publish_notes(scale = scale, back_transform = bt, df = dft,
+  n <- pm_publish_notes(scale = scale, covariate = pm_publish_cov_note(s, "Means"), back_transform = bt, df = dft,
                    letters = if (has_letters) paste0(pm_letters_note(x), "."), sed_lsd = sed,
                    lsd_unadjusted = lsd_un, observed_cells = over, not_estimable = na)
   # the numbers in the notes ({df}, {pdf}, {sed}, {lsd}) are kept unrounded and written by pm_publish_grid()
@@ -421,9 +435,12 @@ pm_publish_pairs_like <- function(p, rows, head, s, adj, sim, digits, caption, x
                                         c("estimate", "conf.low", "conf.high"), "response", "Response scale"))
     map <- c(map, list(rest = "response", rlo = paste0(rs, "low"), rhi = paste0(rs, "high")))
   } else if (!is.na(rcol)) {
+    # two sets of limits: spanning headers say which is which
+    cols$span <- "Model scale"
+    cols$span[cols$key %in% c("df", "p")] <- ""
     cols <- rbind(cols, pm_publish_cols(c("ratio", "rlo", "rhi"),
                                         c(pm_ucfirst(pm_ratio_label(rcol)), paste("Lower", pct), paste("Upper", pct)),
-                                        c("estimate", "conf.low", "conf.high"), "response", ""))
+                                        c("estimate", "conf.low", "conf.high"), "response", "Ratio"))
     # the result's ratio limits; simultaneous ones are exp() of the simultaneous limits (exact: exp is monotone)
     lo_hi <- if (sim) list(exp(p$adj.conf.low), exp(p$adj.conf.high)) else
       list(p[[paste0(rcol, ".conf.low")]], p[[paste0(rcol, ".conf.high")]])
@@ -449,6 +466,7 @@ pm_publish_pairs_like <- function(p, rows, head, s, adj, sim, digits, caption, x
                                  if (sim) "; the limits are simultaneous (they agree with the adjusted p-values)"
                                  else "; the limits are not adjusted", "."),
     scale = pm_publish_scale_note(s, if (type == "contrasts") "Contrasts" else "Differences"),
+    covariate = pm_publish_cov_note(s, if (type == "contrasts") "Contrasts" else "Differences", s[["covariate"]]),
     back_transform = if (!is.na(rcol)) paste0("Ratios are exp() of the differences on the model scale; ",
                                               "their limits likewise.") else if (resp)
       paste0("Response-scale differences by the delta method", if (r_pointwise) "; their limits are pointwise", "."))

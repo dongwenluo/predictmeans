@@ -5296,3 +5296,11 @@ namespaces, 2.5 -> 1.6 s.
 - 2026-12-13 (cloud): `?semireg` examples 3-6 (crossed factors, varying coefficient, own basis, tensor surface) moved
   into `\donttest{}`: the maintainer's Windows check timed the examples at 10 s (CRAN's incoming check had not
   flagged them). Examples run on CRAN: 1.7 s here (4.4 s before); all examples with donttest still run (23 s).
+- 2026-12-16 (cloud): pm_publish() review fixes A1-A3 (`dev/review-equations.md`). A1: note kind `covariate`
+  (`pm_publish_cov_note()`, from `settings$covariates`; 4 significant digits) in tables of means, pairs, contrasts,
+  curves and curve differences; `pm_cov_fixed()` (`R/tidy.R`) records the fixed covariates of the reference grid
+  in the settings of `contrastmeans()`, `covariatemeans()` (both paths) and `pm_slopes()`. Not yet: `semipred()` and
+  Bayesian curves (their settings have no `covariates`). A2: spans "Model scale" / "Ratio" in pair tables with
+  ratios. A3: `pm_vc_entries()` keeps labels from group and terms (`pm_vc_group_label()`, zero-inflation groups
+  named), other components by name (`pm_vc_labels()`); `pm_vc_table()` stores `attr(, "labels")`; the varcomp
+  reader adds LRT/p columns (untested residual blank) and the tests note. Tests in `test-publish-readers.R`.

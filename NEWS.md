@@ -13,6 +13,16 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Bug fixes
 
+* `pm_publish()` tables now say at which covariate values their numbers are ("Means at x = 5.5, z = 0.4895"):
+  means, contrasts, curves and their differences; before, a table of means of `y ~ f*x` did not say that they
+  were at the mean of x. `contrastmeans()`, `covariatemeans()` and `pm_slopes()` record the values in
+  `settings$covariates`, as `predictmeans()` did.
+* `pm_publish()` of pairs with ratios (log and logit links): spanning headers "Model scale" and "Ratio" tell the
+  two sets of limits apart.
+* `pm_publish()` of `varcomp()`: readable component labels (`Block`, `Subject: pressure`, `Subject:
+  cov((Intercept), pressure)`, `Residual`, `Correlation: Rho`); `varcomp()` keeps its row names and stores the
+  labels in `attr(, "labels")`. With `test = TRUE` the table has the LRT and p-value columns and a note with each
+  hypothesis and reference distribution (they were left out).
 * `pm_slopes()` stops when `at` has more than one value; it returned unlabelled rows and mislabelled pairs.
 
 ## Documentation
