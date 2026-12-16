@@ -97,9 +97,10 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   values in the notes, ratio spans, varcomp labels and tests), B (shared helpers; snapshot `dev/snapshot-publish.R`
   identical), A5 (Type III `(Intercept)` row left out, `intercept = TRUE`), A4 (tables of pm_slopes, se_ranef,
   pm_joint, permmodels). Part C, `pm_equation()` (`R/equation*.R`): C1 lm/aov/glm, C2 lmer/glmer/lme/gls/aovlist,
-  C3 `type = "by"` (one equation per level, exact coefficients with SEs/df) and `pm_publish(eq)`. Next: the
-  maintainer's look at the output (`dev/review-equations.md`, C4), then E2 classes (glmmTMB, ordinal, multinom,
-  betareg, survival, mmrm). Rule 1 review (high) of everything after `c79bb2b` before the next PR.
+  C3 `type = "by"` (one equation per level, exact coefficients with SEs/df) and `pm_publish(eq)`; the maintainer
+  approved the look. E2 classes done: glmmTMB, polr, clm, clmm, multinom, betareg, survreg, coxph, mmrm (coxme not
+  yet). Next: E3 (gam/semireg smooths, Bayesian fits), vignette section "Tables and equations for a paper". Rule 1
+  review (high) of everything after `c79bb2b` before the next PR.
 - Last done (2026-12-13): the maintainer's revised skill (references/design.md and more) merged after checks;
   the ai-eval held-out tasks are now covered by design.md; a fresh held-out set of 7 tasks (designs the skill
   does not name: Latin square, strip plot, exposure offset, BACI, augmented control, unequal dose spacing,
