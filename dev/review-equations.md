@@ -134,7 +134,8 @@ dummy column only, it has no variance structures, strata or equations by level).
 A1-A3 done (`7db70b9`), B done with an identical snapshot (`c902a3c`; the anova role table left out: the regex
 is one place already), A5 done. A4 done for pm_slopes, se_ranef, pm_joint and permutation results (the 26
 earlier tables unchanged); the fitted model's coefficient table moves to C (`pm_publish(pm_equation(fit))`), so
-pm_publish computes nothing. Next: C. Open from A1: `semipred()` and Bayesian curves do not record `settings$covariates` yet.
+pm_publish computes nothing. C1 (lm/aov/glm, `69da5a0`), C2 (lmer, glmer, lme, gls, aovlist, `60e2299`) and C3
+(`type = "by"`, `pm_publish(eq)` for "by" and "fitted") done. Next: C4 (docs, figures to the maintainer), then E2. Open from A1: `semipred()` and Bayesian curves do not record `settings$covariates` yet.
 
 ## Questions for an outside check
 1. Check: does pandoc convert `$$...$$` TeX math in Markdown into native Word (OMML) equations when it writes

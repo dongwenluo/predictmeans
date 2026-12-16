@@ -69,7 +69,7 @@ pm_publish <- function(x, ...) UseMethod("pm_publish")
 #' @export
 pm_publish.default <- function(x, ...) {
   stop("pm_publish() takes a result of predictmeans(), contrastmeans(), semipred(), covariatemeans(), pm_slopes(), ",
-       "pm_joint(), se_ranef(), permmodels(), varcomp() or an anova table; not an object of class '", class(x)[1],
+       "pm_joint(), se_ranef(), permmodels(), pm_equation(), varcomp() or an anova table; not an object of class '", class(x)[1],
        "'.", call. = FALSE)
 }
 

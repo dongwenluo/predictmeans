@@ -10,6 +10,7 @@
 \alias{pm_publish.pm_ranef}
 \alias{pm_publish.pm_joint}
 \alias{pm_publish.pm_permmodels}
+\alias{pm_publish.pm_equation}
 \alias{pm_publish}
 \alias{pm_publish.predictmeans}
 \title{Tables for a Paper}
@@ -52,6 +53,8 @@
   intercept = FALSE,
   ...
 )
+
+\method{pm_publish}{pm_equation}(x, digits = 2, caption = NULL, ...)
 
 pm_publish(x, ...)
 

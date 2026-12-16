@@ -10,7 +10,11 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   indicators [f = b]) or the fitted equation with the estimates (significant digits). Text, LaTeX and Markdown (Word
   gets native equations through pandoc); R Markdown chunks render it. For lm, aov (also with `Error()` strata), glm,
   lmer, glmer, lme and gls fits: random intercepts and slopes with their covariance, nlme variance functions and
-  correlations, and the estimated variance components in the fitted form.
+  correlations, and the estimated variance components in the fitted form. `type = "by"` writes one fitted equation
+  per level of a factor in the covariates (an ANCOVA's line per group, `poly(x, 2)` as a quadratic in x, a glm on the
+  link scale with its exact response form, a mixed model's typical unit); each coefficient is an exact contrast of the
+  model's coefficients, so `pm_publish(eq)` gives them with SEs, df (Kenward-Roger for lmer) and limits, as it does
+  the coefficients of `type = "fitted"`. A spline in the covariate stops (no closed form).
 * `pm_publish()` makes tables of four more results: `pm_slopes()` (`table = "slopes"` or `"pairs"`), `se_ranef()`
   (BLUPs with their SE and limits, by term; predicted values beside them with `predict = TRUE`), `pm_joint()` (one
   row per test) and `permmodels()`/`bootmodels()` (`table = "anova"` or `"coefficients"`, with the permutation

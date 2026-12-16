@@ -5334,3 +5334,16 @@ namespaces, 2.5 -> 1.6 s.
   Classes built on lm/glm (gam, rlm, negbin) stop instead of being written as lm. Tests: fixed part = predict at
   level 0 (lmer, glmer, lme, gls), components = VarCorr / coef of the structures (1e-10).
 
+- 2026-12-16 (cloud): C3 of `pm_equation()`: `R/equation-by.R`. `type = "by"`: the functions g_m of the covariates are
+  read from the terms (`pm_eq_by_funs()`: powers for poly/I(x^k)/products, scale() affine, other calls of the
+  covariate alone kept as they are, several variables or matrix columns: no closed form); Kmatrix rows at points over
+  the range (modelterm by:covariate), G A_c = K_c by a column-scaled QR per level, residual check 1e-8 relative on
+  K (not K b), else stop; dependent functions dropped by the QR pivot, functions with zero coefficient in every level
+  dropped. Coefficients, SEs, df (`inf$df`, the intercept by the `by` term, the rest by the covariate's terms) and
+  limits in one helper `pm_eq_coef_rows()`, also used for the coefficient table of `type = "fitted"`
+  (`pm_eq_fitted_coefs()`). A level not estimable (Kmatrix rows, separated rows) gives NA and "not estimable".
+  `pm_publish.pm_equation()` (`R/publish-readers.R`): a block per level, Coefficient rows. Tests
+  `test-equation-by.R` (51): = `lm(y ~ f/x - 1)` and separate fits, `f/(x + I(x^2)) - 1` with g averaged (sum
+  contrasts) and z at its mean (estimates and SEs 1e-8), raw = orthogonal poly, a cubic in w = 1000 x, glm poisson
+  `f/log(x) - 1`, lmer slopes = `pm_slopes()` (KR SEs and df) and intercepts = `predictmeans(covariate = c(nitro = 0))`,
+  aliased slope -> NA, spline stops, max_lines.

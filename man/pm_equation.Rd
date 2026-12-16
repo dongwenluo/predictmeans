@@ -15,10 +15,18 @@
 
 pm_equation(
   model,
-  type = c("model", "fitted"),
+  type = c("model", "fitted", "by"),
   notation = c("effects", "regression"),
   symbols = NULL,
   digits = 4,
+  by = NULL,
+  covariate = NULL,
+  at = NULL,
+  weights = c("equal", "proportional", "outer", "cells", "flat"),
+  conf_level = 0.95,
+  df_method = "auto",
+  vcov_adjust = TRUE,
+  max_lines = 20,
   ...
 )
 }
@@ -36,7 +44,8 @@ pandoc turns into native equations in Word).}
 \item{model}{A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
 \code{glmer}, \code{lme} or \code{gls} (more classes follow).}
 
-\item{type}{\code{"model"} (the model in symbols) or \code{"fitted"} (the estimates, regression notation).}
+\item{type}{\code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
+\code{"by"} (one fitted equation per level of the factors \code{by}, in the covariates \code{covariate}).}
 
 \item{notation}{For \code{type = "model"}: \code{"effects"} (the default, as in design textbooks and Genstat:
 \eqn{y_{ij} = \mu + \alpha_i + \beta x_{ij} + \epsilon_{ij}}, one symbol per model term and an index per
@@ -49,11 +58,32 @@ letters by name (\code{"tau"}). Symbols reserved for other parts (\code{mu}, \co
 
 \item{digits}{Significant digits of the estimates in \code{type = "fitted"} (4 by default): significant, not
 decimal, digits, so a coefficient of a covariate measured in thousands keeps its precision.}
+
+\item{by}{For \code{type = "by"}: the factors whose levels get an equation each (default: the factors that
+interact with a covariate of the equation; none gives one equation, the factors averaged).}
+
+\item{covariate}{For \code{type = "by"}: the covariates the equations are written in (default: every numeric
+variable of the fixed terms; at most 3).}
+
+\item{at}{For \code{type = "by"}: a named list of one value for each covariate not in the equation (default:
+their means, as \code{\link{Kmatrix}}).}
+
+\item{weights}{For \code{type = "by"}: how factors not in \code{by} are averaged, as in
+\code{\link{predictmeans}} (equal weights by default).}
+
+\item{conf_level, df_method, vcov_adjust}{For \code{type = "fitted"} and \code{"by"}: the level of the limits
+and the degrees of freedom and covariance of the coefficient table, as in \code{\link{predictmeans}}
+(Kenward-Roger for REML \code{lmer} fits by default).}
+
+\item{max_lines}{For \code{type = "by"}: the most equations printed (the table of \code{pm_publish()} has all).}
 }
 \value{
 An object of class \code{pm_equation}: a list with \code{lines} (the equations as nodes), \code{where}
   (what the indices and symbols are), \code{notes}, \code{type}, \code{notation}, \code{digits} and \code{parts}
-  (what was read from the fit).
+  (what was read from the fit); for \code{type = "fitted"} and \code{"by"} also \code{coefficients} (a data
+  frame: \code{term}, \code{estimate}, \code{std.error}, \code{df}, \code{statistic}, \code{p.value},
+  \code{conf.low}, \code{conf.high}, \code{estimable}; for \code{"by"} first the levels of \code{by}) and
+  \code{settings}. \code{\link{pm_publish}()} makes it a table.
 }
 \description{
 \code{pm_equation()} writes the statistical model of a fit as equations for the methods section of a paper: the
@@ -85,6 +115,17 @@ components, correlations and residual parameters.
 The fitted equation uses the coefficients of the model matrix: a factor level enters as an indicator
 \eqn{[f = b]} (1 at that level, else 0) when the fit uses treatment contrasts; other contrasts are named by
 their columns, with a note. Aliased (NA) coefficients are left out, with a note.
+
+Equations by level (\code{type = "by"}): the linear predictor at a level \eqn{c} is \eqn{K_c(x) b}, with
+\eqn{K_c} from \code{\link{Kmatrix}} (other factors averaged, other covariates held, as for the means), written
+in the functions of the covariates in the model's terms: powers for \code{poly(x, d)} (orthogonal or raw) and
+\code{I(x^2)}, \code{log(x)} as \code{log(x)}, products for interactions. Each coefficient is an exact linear
+function of the model's coefficients (found by least squares at points over the covariate's range and checked to
+be exact), so its SE, df and limits are those of any contrast. A spline basis (\code{ns()}, \code{bs()}) is not
+a closed-form equation: it stops (use \code{\link{covariatemeans}} for the curves). A generalised linear model's
+equations are on the link scale, and the response-scale form (\eqn{\hat\lambda = \exp(\hat\eta)}) is exact; a
+mixed model's are those of a typical unit (random effects 0). A level whose coefficients cannot be estimated (a
+covariate with one value there) is "not estimable".
 }
 \examples{
 library(predictmeans)
@@ -97,6 +138,11 @@ pm_equation(glm(count ~ spray, family = poisson, data = InsectSprays))
 fm <- lmer(yield ~ nitro * Variety + (1 | Block / Variety), data = Oats)
 pm_equation(fm)
 pm_equation(fm, type = "fitted")
+fv <- lmer(yield ~ nitro * Variety + (1 | Block / Variety), data = transform(Oats, nitro = as.numeric(
+  as.character(nitro))))
+eq <- pm_equation(fv, type = "by")     # one line per Variety in nitro
+eq
+pm_publish(eq)                         # the coefficients with SEs, Kenward-Roger df and limits
 }
 \seealso{
 \code{\link{pm_publish}} (tables), \code{\link{pm_figure}} (figures)
