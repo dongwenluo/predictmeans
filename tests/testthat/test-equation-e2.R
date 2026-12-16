@@ -202,3 +202,25 @@ test_that("gam: smooth terms; fitted parametric part + smooths = predict(); tabl
   expect_error(pm_equation(mgcv::gam(list(y ~ s(x0), ~ s(x1)), family = mgcv::gaulss(), data = d)),
                "several linear predictors")
 })
+
+test_that("semireg: smooth blocks as f_j with their variance; fitted = X b + Z u; table = semireg's df", {
+  skip_on_cran()
+  gi <- get(utils::data("growthIndiana", package = "predictmeans", envir = environment()))
+  fit <- semireg(height ~ male + s(age, bs = "os", k = 15) + (1 | idnum), data = gi)
+  txt <- format(pm_equation(fit))
+  expect_true(any(grepl("penalised part of the O'Sullivan spline of age: 17 basis functions", txt, fixed = TRUE)))
+  expect_false(any(grepl("s_age", txt)))
+  e <- pm_equation(fit, type = "fitted")
+  semer <- fit$semer
+  zt <- lme4::getME(semer, "Ztlist")
+  re <- lme4::ranef(semer)
+  sm <- drop(as.matrix(Matrix::crossprod(zt[["s_age.(Intercept)"]], re$s_age[, 1])))
+  zi <- drop(as.matrix(Matrix::crossprod(zt[["idnum.(Intercept)"]], re$idnum[, 1])))
+  expect_equal(unname(pm_eq_eval(e, smooth_terms = cbind("s(age)" = sm)) + zi), unname(fitted(semer)), tolerance = 1e-10)
+  vc <- as.data.frame(lme4::VarCorr(semer))
+  sg <- Filter(function(l) identical(l$lhs$parts[[1]]$name, "sigma"), e$lines)
+  expect_equal(sg[[1]]$rhs[[1]]$nodes[[1]]$v, vc$vcov[vc$grp == "s_age"])
+  expect_equal(e$coefficients$std.error, unname(sqrt(diag(as.matrix(vcov(semer))))), tolerance = 1e-8)
+  L <- diag(3)
+  expect_equal(e$coefficients$df, as.numeric(pm_sr_ddf(fit, L, 1:3)), tolerance = 1e-8)
+})

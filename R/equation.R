@@ -16,7 +16,7 @@
 #' returns the equation gives LaTeX for a PDF and pandoc math otherwise.
 #' @param model A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
 #'   \code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm}, \code{multinom},
-#'   \code{betareg}, \code{survreg}, \code{coxph}, \code{mmrm} or \code{gam} (more classes follow).
+#'   \code{betareg}, \code{survreg}, \code{coxph}, \code{mmrm}, \code{gam} or \code{semireg} (more classes follow).
 #' @param type \code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
 #'   \code{"by"} (one fitted equation per level of the factors \code{by}, in the covariates \code{covariate}).
 #' @param notation For \code{type = "model"}: \code{"effects"} (the default, as in design textbooks and Genstat:
@@ -79,7 +79,9 @@
 #' write each smooth as a function \eqn{f_j} with a sentence on its basis (by-factor smooths indexed by the level,
 #' a numeric \code{by} as a varying coefficient, \code{bs = "re"} random intercepts as random terms); the fitted
 #' form gives the effective df, its coefficient table the parametric part. With \code{type = "by"} covariates that
-#' are only in smooths are held at their means (or \code{at}). The fitted equation of a mixed model is its fixed part (a
+#' are only in smooths are held at their means (or \code{at}). \code{semireg} fits write each smooth's penalised
+#' part as \eqn{f_j} with its basis coefficients as random effects (variance \eqn{\sigma^2_{f_j}}; the unpenalised
+#' part is among the fixed terms); their coefficient table uses semireg's covariance and df. The fitted equation of a mixed model is its fixed part (a
 #' typical unit, random effects 0; for a GLMM not the population average), followed by the estimated variance
 #' components, correlations and residual parameters.
 #'
@@ -646,7 +648,8 @@ pm_eq_regression <- function(parts, fitted = FALSE) {
     where <- list(list("Indicators ", pm_eq_ind("f", "b"), " are 1 at level b of factor f, else 0."))
     if (!ind && !ex$ind) where <- list()
     where <- c(where, pm_eq_smooth_where(parts, fitted = TRUE))
-    lines <- c(list(pm_eq_line(lhs, rhs)), ex$lines, pm_eq_fitted_random(parts), pm_eq_dispersion(parts),
+    lines <- c(list(pm_eq_line(lhs, rhs)), ex$lines, pm_eq_smooth_var_lines(parts), pm_eq_fitted_random(parts),
+               pm_eq_dispersion(parts),
                pm_eq_fitted_resid(parts))
     notes <- c(paste0("Estimates rounded to ", "{digits}", " significant digits."),
                switch(parts$kind %||% "", survreg = paste0("eta: the location of ", parts$family$link, "(",
@@ -655,7 +658,8 @@ pm_eq_regression <- function(parts, fitted = FALSE) {
                                    "levels).")),
                if (length(parts$random)) paste0("The equation is the fixed part: the ", if (is.null(parts$family))
                  "mean" else "linear predictor", " of a typical unit (random effects 0)",
-                 if (!is.null(parts$family)) ", not the population average", "."), notes)
+                 if (!is.null(parts$family)) ", not the population average",
+                 if (isTRUE(parts$smooth_mixed)) "; the smooths at their predicted values", "."), notes)
     return(list(lines = lines, where = where, notes = notes))
   }
   dl <- pm_eq_dist_lines(parts, sub)

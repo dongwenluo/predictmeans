@@ -313,6 +313,7 @@ pm_eq_coef_rows <- function(inf, L, terms, level, ok) {
 ## The coefficient table of a fitted equation (type = "fitted"): the model's coefficients with their SEs and df.
 pm_eq_fitted_coefs <- function(model, parts, conf_level, df_method, vcov_adjust, vcov_adjust_default) {
   if (isTRUE(parts$kind %in% c("ordinal", "multinom"))) return(pm_eq_cat_coefs(model, parts, conf_level))
+  if (inherits(model, "semireg")) return(pm_eq_sr_coefs(model, parts, conf_level))
   inf <- pm_inference(pm_means_model(model), df_method, vcov_adjust, vcov_adjust_default, NULL)
   b <- inf$mp$coef
   L <- diag(length(b))

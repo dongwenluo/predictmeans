@@ -5387,3 +5387,10 @@ namespaces, 2.5 -> 1.6 s.
   "At x0 = ..."); a smooth in the covariate stops (no closed form). `pm_eq_eval(smooth_terms =)` takes
   predict(type = "terms") for the checks. Tests: fitted = predict() (gaussian with re, binomial, bam with fs),
   table = p.table, variances = gam.vcomp(), by intercept = predict() at mean x0, stops.
+- 2026-12-16 (cloud): `pm_equation()` for semireg (lme4 and glmmTMB engines): `pm_eq_parts.semireg()` takes the
+  parts of `fit$semer`, removes the smooth blocks (`fit$smooths$maps`) from the random terms and writes them as
+  f_j (by-factor pieces f_{j,b}) whose basis coefficients are N(0, sigma_fj^2) random effects; the fitted form
+  gives sigma-hat_fj^2 (VarCorr) and the note that the smooths are at their predicted values. Coefficient table
+  (`pm_eq_sr_coefs()`): `pm_sr_coef_cov()` (the smoothing-parameter correction by its default rule) and
+  `pm_sr_ddf()` (Satterthwaite / inner-outer), as semireg's means. Tests: X b + Z_s u + Z_id b = fitted(),
+  variance = VarCorr, SEs = vcov(semer), df = pm_sr_ddf().
