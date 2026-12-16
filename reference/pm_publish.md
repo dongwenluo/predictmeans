@@ -37,12 +37,41 @@ pm_publish(
 )
 
 # S3 method for class 'anova'
-pm_publish(x, digits = 2, caption = NULL, ...)
+pm_publish(x, digits = 2, caption = NULL, intercept = FALSE, ...)
 
 # S3 method for class 'pm_semi_anova'
-pm_publish(x, table = c("fixed", "smooth"), digits = 2, caption = NULL, ...)
+pm_publish(
+  x,
+  table = c("fixed", "smooth"),
+  digits = 2,
+  caption = NULL,
+  intercept = FALSE,
+  ...
+)
 
 # S3 method for class 'pm_varcomp'
+pm_publish(x, digits = 2, caption = NULL, ...)
+
+# S3 method for class 'pm_slopes'
+pm_publish(x, table = c("slopes", "pairs"), digits = 2, caption = NULL, ...)
+
+# S3 method for class 'pm_ranef'
+pm_publish(x, digits = 2, caption = NULL, ...)
+
+# S3 method for class 'pm_joint'
+pm_publish(x, digits = 2, caption = NULL, ...)
+
+# S3 method for class 'pm_permmodels'
+pm_publish(
+  x,
+  table = c("anova", "coefficients"),
+  digits = 2,
+  caption = NULL,
+  intercept = FALSE,
+  ...
+)
+
+# S3 method for class 'pm_equation'
 pm_publish(x, digits = 2, caption = NULL, ...)
 
 pm_publish(x, ...)
@@ -67,9 +96,15 @@ pm_publish(
   [`contrastmeans`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md),
   [`semipred`](https://dongwenluo.github.io/predictmeans/reference/semipred.md),
   [`covariatemeans`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
+  [`pm_slopes`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md),
+  [`pm_joint`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md),
+  [`se_ranef`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md),
+  [`permmodels`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
+  (also
+  [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)),
   [`varcomp`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md),
-  or [`anova()`](https://rdrr.io/r/stats/anova.html) of a model fitted
-  with lme4 (the package's own table).
+  or an [`anova()`](https://rdrr.io/r/stats/anova.html) table (of a
+  model fitted with lme4: the package's own table).
 
 - digits:
 
@@ -94,6 +129,10 @@ pm_publish(
   difference, SE, df, limits, p-values) or `"probs"` (the class
   probabilities of an ordinal fit); for curves `"means"`, `"pairs"`
   (with `contr`) or `"slopes"` (`semipred(deriv = )`); for
+  [`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md)
+  `"slopes"` or `"pairs"`; for
+  [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
+  `"anova"` or `"coefficients"`; for
   [`anova()`](https://rdrr.io/r/stats/anova.html) of a
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   fit `"fixed"` or `"smooth"`.
@@ -107,6 +146,16 @@ pm_publish(
   results: the covariate values whose means make the rows; they must be
   values of the result's grid (give `at` to the call that made it for
   other values).
+
+- intercept:
+
+  For [`anova()`](https://rdrr.io/r/stats/anova.html) tables (and those
+  of
+  [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)):
+  keep the `(Intercept)` row (`FALSE`, the default, leaves it out: in a
+  Type III table it tests whether the average of the cell means is zero,
+  which is not a question of the study; SAS and Genstat do not show it).
+  [`anova()`](https://rdrr.io/r/stats/anova.html) itself keeps the row.
 
 - layout:
 
@@ -135,7 +184,8 @@ print as an en dash, with a note. Back-transformed means are shown with
 their limits next to the model-scale means; SE, SED and LSD stay on the
 model scale (a note says so).
 
-The note kinds: `scale`, `back_transform`, `df`, `letters`, `sed_lsd`,
+The note kinds: `scale`, `covariate` (the values the other covariates
+are held at), `back_transform`, `df`, `letters`, `sed_lsd`,
 `adjustment`, `observed_cells`, `not_estimable`, `advice` (each line of
 `advice(x)`) and `user`
 ([`pm_publish_note`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)).

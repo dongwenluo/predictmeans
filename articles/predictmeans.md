@@ -279,6 +279,100 @@ fig
 
 ![](predictmeans_files/figure-html/unnamed-chunk-11-1.png)
 
+### The model as equations
+
+[`pm_equation()`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
+writes the fitted model for the methods section: in symbols with what
+each index and effect is, the distributions of the random terms and
+errors, and the contrasts that identify the effects. Like the tables, it
+prints as text in the console and as LaTeX or Word equations in R
+Markdown and Quarto.
+
+``` r
+
+pm_equation(fm)
+```
+
+``` math
+\begin{aligned}
+\text{yield}_{ijk} &= \mu + \alpha_{i} + \gamma_{j} + (\alpha\gamma)_{ij} + u_{k} + v_{jk} + \epsilon_{ijk} \\
+u_{k} &\sim \mathrm{N}(0, \sigma_{\text{Block}}^{2}) \\
+v_{jk} &\sim \mathrm{N}(0, \sigma_{\text{Variety:Block}}^{2}) \\
+\epsilon_{ijk} &\sim \mathrm{N}(0, \sigma^{2})
+\end{aligned}
+```
+
+$`i`$ = 1, …, 4: the levels of nitro (0, 0.2, 0.4, 0.6).  
+$`j`$ = 1, …, 3: the levels of Variety (Golden Rain, Marvellous,
+Victory).  
+$`k`$ = 1, …, 6: the levels of Block (VI, V, III, IV, II, I).  
+$`\mu`$: the overall constant; $`\alpha_{i}`$: the effect of nitro;
+$`\gamma_{j}`$: the effect of Variety; $`(\alpha\gamma)_{ij}`$: the
+interaction of nitro and Variety.  
+$`u_{k}`$: the random effects of Block, independent between levels.  
+$`v_{jk}`$: the random effects of Variety:Block, independent between
+levels.  
+$`\epsilon_{ijk}`$: independent errors; random effects and errors are
+independent.
+
+The effects are identified by the contrasts of the fit: nitro, Variety:
+contr.treatment (the first level’s effects are 0).
+
+`type = "fitted"` gives the estimates (factor levels as indicators \[f =
+b\]) with the variance components;
+[`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
+of it is the table of coefficients with their SEs, Kenward–Roger df and
+limits. With nitrogen as a covariate, `type = "by"` gives one regression
+line per variety; each coefficient is an exact contrast of the model’s
+coefficients, so it has its own SE and df:
+
+``` r
+
+Oats2 <- transform(Oats, nitro = as.numeric(as.character(nitro)))
+fv <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Oats2)
+eq <- pm_equation(fv, type = "by")
+eq
+```
+
+``` math
+\begin{aligned}
+\text{Variety = Golden Rain: } \widehat{\text{yield}} &= 81.9 + 75.33\,\text{nitro} \\
+\text{Variety = Marvellous:  } \widehat{\text{yield}} &= 90.42 + 64.58\,\text{nitro} \\
+\text{Variety = Victory:     } \widehat{\text{yield}} &= 73.3 + 81.08\,\text{nitro}
+\end{aligned}
+```
+
+Estimates rounded to 4 significant digits; their SEs, df and limits:
+pm_publish() of the result.  
+Equations of a typical unit (random effects 0).
+
+``` r
+
+pm_publish(eq)
+```
+
+| Variety     | Coefficient | Estimate |    SE |   df | Lower 95% | Upper 95% |       p |
+|:------------|:------------|---------:|------:|-----:|----------:|----------:|--------:|
+| Golden Rain | Intercept   |    81.90 |  8.57 | 12.8 |     63.36 |    100.44 | \<0.001 |
+|             | nitro       |    75.33 | 11.86 | 51.0 |     51.53 |     99.14 | \<0.001 |
+| Marvellous  | Intercept   |    90.42 |  8.57 | 12.8 |     71.88 |    108.95 | \<0.001 |
+|             | nitro       |    64.58 | 11.86 | 51.0 |     40.78 |     88.39 | \<0.001 |
+| Victory     | Intercept   |    73.30 |  8.57 | 12.8 |     54.76 |     91.84 | \<0.001 |
+|             | nitro       |    81.08 | 11.86 | 51.0 |     57.28 |    104.89 | \<0.001 |
+
+Coefficients of the equations of yield for each level of Variety in
+nitro.  
+Degrees of freedom: Kenward-Roger.  
+Equations of a typical unit (random effects 0).
+
+The same calls work for glm, glmer, glmmTMB, lme, gls, `aov` with
+`Error()`, ordinal and multinomial fits, betareg, survreg, coxph, mmrm,
+gam and
+[`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+smooths, and Bayesian fits (posterior medians);
+[`?pm_equation`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
+lists what each class writes.
+
 ## Degrees of freedom and standard errors
 
 `df_method = "auto"` (the default) chooses the df by the model:

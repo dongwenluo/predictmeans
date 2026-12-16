@@ -109,10 +109,12 @@ its tables, `what = "slopes"` or `"pairs"`):
 - settings:
 
   `modelterm`, `covariate`, `at`, `scale`, `trans_by` (the
-  back-transformation with `scale = "response"`), `outside_domain`
-  (levels whose slope is NA for that reason), `level`, `adjust`,
-  `df_method`, `df_cases`, `vcov_adjust`, `vcov`, `source`, `mean_type`,
-  `model_class`, `version`.
+  back-transformation with `scale = "response"`), `response` (the
+  response, its link or transformation), `outside_domain` (levels whose
+  slope is NA for that reason), `level`, `adjust`, `df_method`,
+  `df_cases`, `vcov_adjust`, `vcov`, `source`, `mean_type`, `covariates`
+  (the other covariates and their fixed values), `model_class`,
+  `version`.
 
 ## Details
 

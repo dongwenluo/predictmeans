@@ -83,6 +83,11 @@ advice kept with every result.
   [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)
   [`pm_save()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)
   : Publication Style, Theme, Figure Size and Saving
+- [`format(`*`<pm_equation>`*`)`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
+  [`print(`*`<pm_equation>`*`)`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
+  [`knit_print(`*`<pm_equation>`*`)`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
+  [`pm_equation()`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
+  : Model Equations for a Paper
 - [`autoplot(`*`<pm_curves>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.pm_curves.md)
   : Plots of Curves, Surfaces and Their Differences
 - [`PMplot()`](https://dongwenluo.github.io/predictmeans/reference/PMplot.md)

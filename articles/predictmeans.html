@@ -442,6 +442,159 @@ size:</p>
 <code class="sourceCode R"><span><span class="va">fig</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pm_publish_style.html">pm_figure</a></span><span class="op">(</span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pm</span>, type <span class="op">=</span> <span class="st">"bar"</span>, letters <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, width <span class="op">=</span> <span class="st">"single"</span><span class="op">)</span></span>
 <span><span class="va">fig</span></span></code></pre></div>
 <p><img src="predictmeans_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="" width="321.6"></p>
+<div class="section level3">
+<h3 id="the-model-as-equations">The model as equations<a class="anchor" aria-label="anchor" href="#the-model-as-equations"></a>
+</h3>
+<p><code><a href="../reference/pm_equation.html">pm_equation()</a></code> writes the fitted model for the methods
+section: in symbols with what each index and effect is, the
+distributions of the random terms and errors, and the contrasts that
+identify the effects. Like the tables, it prints as text in the console
+and as LaTeX or Word equations in R Markdown and Quarto.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pm_equation.html">pm_equation</a></span><span class="op">(</span><span class="va">fm</span><span class="op">)</span></span></code></pre></div>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mtext mathvariant="normal">yield</mtext><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>α</mi><mi>i</mi></msub><mo>+</mo><msub><mi>γ</mi><mi>j</mi></msub><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mi>α</mi><mi>γ</mi><msub><mo stretchy="false" form="postfix">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>u</mi><mi>k</mi></msub><mo>+</mo><msub><mi>v</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>ϵ</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>u</mi><mi>k</mi></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∼</mo><mi mathvariant="normal">N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msubsup><mi>σ</mi><mtext mathvariant="normal">Block</mtext><mn>2</mn></msubsup><mo stretchy="false" form="postfix">)</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>v</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∼</mo><mi mathvariant="normal">N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msubsup><mi>σ</mi><mtext mathvariant="normal">Variety:Block</mtext><mn>2</mn></msubsup><mo stretchy="false" form="postfix">)</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>ϵ</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∼</mo><mi mathvariant="normal">N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msup><mi>σ</mi><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\text{yield}_{ijk} &amp;= \mu + \alpha_{i} + \gamma_{j} + (\alpha\gamma)_{ij} + u_{k} + v_{jk} + \epsilon_{ijk} \\
+u_{k} &amp;\sim \mathrm{N}(0, \sigma_{\text{Block}}^{2}) \\
+v_{jk} &amp;\sim \mathrm{N}(0, \sigma_{\text{Variety:Block}}^{2}) \\
+\epsilon_{ijk} &amp;\sim \mathrm{N}(0, \sigma^{2})
+\end{aligned}
+</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+= 1, …, 4: the levels of nitro (0, 0.2, 0.4, 0.6).<br><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+= 1, …, 3: the levels of Variety (Golden Rain, Marvellous,
+Victory).<br><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+= 1, …, 6: the levels of Block (VI, V, III, IV, II, I).<br><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>:
+the overall constant;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\alpha_{i}</annotation></semantics></math>:
+the effect of nitro;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\gamma_{j}</annotation></semantics></math>:
+the effect of Variety;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>α</mi><mi>γ</mi><msub><mo stretchy="false" form="postfix">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">(\alpha\gamma)_{ij}</annotation></semantics></math>:
+the interaction of nitro and Variety.<br><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>k</mi></msub><annotation encoding="application/x-tex">u_{k}</annotation></semantics></math>:
+the random effects of Block, independent between levels.<br><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><annotation encoding="application/x-tex">v_{jk}</annotation></semantics></math>:
+the random effects of Variety:Block, independent between levels.<br><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{ijk}</annotation></semantics></math>:
+independent errors; random effects and errors are independent.</p>
+<p>The effects are identified by the contrasts of the fit: nitro,
+Variety: contr.treatment (the first level’s effects are 0).</p>
+<p><code>type = "fitted"</code> gives the estimates (factor levels as
+indicators [f = b]) with the variance components;
+<code><a href="../reference/pm_publish.html">pm_publish()</a></code> of it is the table of coefficients with their
+SEs, Kenward–Roger df and limits. With nitrogen as a covariate,
+<code>type = "by"</code> gives one regression line per variety; each
+coefficient is an exact contrast of the model’s coefficients, so it has
+its own SE and df:</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">Oats2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/transform.html" class="external-link">transform</a></span><span class="op">(</span><span class="va">Oats</span>, nitro <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">nitro</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fv</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">nitro</span> <span class="op">*</span> <span class="va">Variety</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">Block</span><span class="op">/</span><span class="va">Variety</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">Oats2</span><span class="op">)</span></span>
+<span><span class="va">eq</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pm_equation.html">pm_equation</a></span><span class="op">(</span><span class="va">fv</span>, type <span class="op">=</span> <span class="st">"by"</span><span class="op">)</span></span>
+<span><span class="va">eq</span></span></code></pre></div>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mrow><mtext mathvariant="normal">Variety = Golden Rain: </mtext><mspace width="0.333em"></mspace></mrow><mover><mtext mathvariant="normal">yield</mtext><mo accent="true">̂</mo></mover></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>81.9</mn><mo>+</mo><mn>75.33</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">nitro</mtext></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mrow><mtext mathvariant="normal">Variety = Marvellous: </mtext><mspace width="0.333em"></mspace></mrow><mover><mtext mathvariant="normal">yield</mtext><mo accent="true">̂</mo></mover></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>90.42</mn><mo>+</mo><mn>64.58</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">nitro</mtext></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mrow><mtext mathvariant="normal">Variety = Victory: </mtext><mspace width="0.333em"></mspace></mrow><mover><mtext mathvariant="normal">yield</mtext><mo accent="true">̂</mo></mover></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>73.3</mn><mo>+</mo><mn>81.08</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">nitro</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\text{Variety = Golden Rain: } \widehat{\text{yield}} &amp;= 81.9 + 75.33\,\text{nitro} \\
+\text{Variety = Marvellous:  } \widehat{\text{yield}} &amp;= 90.42 + 64.58\,\text{nitro} \\
+\text{Variety = Victory:     } \widehat{\text{yield}} &amp;= 73.3 + 81.08\,\text{nitro}
+\end{aligned}
+</annotation></semantics></math></p>
+<p>Estimates rounded to 4 significant digits; their SEs, df and limits:
+pm_publish() of the result.<br>
+Equations of a typical unit (random effects 0).</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pm_publish.html">pm_publish</a></span><span class="op">(</span><span class="va">eq</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<colgroup>
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Variety</th>
+<th align="left">Coefficient</th>
+<th align="right">Estimate</th>
+<th align="right">SE</th>
+<th align="right">df</th>
+<th align="right">Lower 95%</th>
+<th align="right">Upper 95%</th>
+<th align="right">p</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Golden Rain</td>
+<td align="left">Intercept</td>
+<td align="right">81.90</td>
+<td align="right">8.57</td>
+<td align="right">12.8</td>
+<td align="right">63.36</td>
+<td align="right">100.44</td>
+<td align="right">&lt;0.001</td>
+</tr>
+<tr class="even">
+<td align="left"></td>
+<td align="left">nitro</td>
+<td align="right">75.33</td>
+<td align="right">11.86</td>
+<td align="right">51.0</td>
+<td align="right">51.53</td>
+<td align="right">99.14</td>
+<td align="right">&lt;0.001</td>
+</tr>
+<tr class="odd">
+<td align="left">Marvellous</td>
+<td align="left">Intercept</td>
+<td align="right">90.42</td>
+<td align="right">8.57</td>
+<td align="right">12.8</td>
+<td align="right">71.88</td>
+<td align="right">108.95</td>
+<td align="right">&lt;0.001</td>
+</tr>
+<tr class="even">
+<td align="left"></td>
+<td align="left">nitro</td>
+<td align="right">64.58</td>
+<td align="right">11.86</td>
+<td align="right">51.0</td>
+<td align="right">40.78</td>
+<td align="right">88.39</td>
+<td align="right">&lt;0.001</td>
+</tr>
+<tr class="odd">
+<td align="left">Victory</td>
+<td align="left">Intercept</td>
+<td align="right">73.30</td>
+<td align="right">8.57</td>
+<td align="right">12.8</td>
+<td align="right">54.76</td>
+<td align="right">91.84</td>
+<td align="right">&lt;0.001</td>
+</tr>
+<tr class="even">
+<td align="left"></td>
+<td align="left">nitro</td>
+<td align="right">81.08</td>
+<td align="right">11.86</td>
+<td align="right">51.0</td>
+<td align="right">57.28</td>
+<td align="right">104.89</td>
+<td align="right">&lt;0.001</td>
+</tr>
+</tbody>
+</table>
+<p>Coefficients of the equations of yield for each level of Variety in
+nitro.<br>
+Degrees of freedom: Kenward-Roger.<br>
+Equations of a typical unit (random effects 0).</p>
+<p>The same calls work for glm, glmer, glmmTMB, lme, gls,
+<code>aov</code> with <code>Error()</code>, ordinal and multinomial
+fits, betareg, survreg, coxph, mmrm, gam and <code><a href="../reference/semireg.html">semireg()</a></code>
+smooths, and Bayesian fits (posterior medians);
+<code><a href="../reference/pm_equation.html">?pm_equation</a></code> lists what each class writes.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="degrees-of-freedom-and-standard-errors">Degrees of freedom and standard errors<a class="anchor" aria-label="anchor" href="#degrees-of-freedom-and-standard-errors"></a>
@@ -519,7 +672,7 @@ estimated dispersion (Gaussian, Gamma, quasi-)</td>
 <p><code>settings$df_method</code> of the result says which was used.
 For the split plot (a REML <code>lmer</code> fit) the default gives
 Kenward–Roger SEs and df. Other choices:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Satterthwaite df</span></span>
 <span><span class="va">pm_s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"Variety"</span>, df_method <span class="op">=</span> <span class="st">"Satterthwaite"</span><span class="op">)</span></span>
 <span><span class="co"># SAS DDFM=CONTAIN (containment) df, with unadjusted standard errors</span></span>
@@ -557,7 +710,7 @@ of true hypotheses at the 5% level, and z tests 3.6–5.7%.</p>
 <code>"proportional"</code> (as SAS <code>LSMEANS / OM</code>),
 <code>"outer"</code>, <code>"cells"</code> or <code>"flat"</code>, with
 the same definitions as emmeans.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro"</span>, weights <span class="op">=</span> <span class="st">"proportional"</span><span class="op">)</span><span class="op">$</span><span class="va">means</span></span>
 <span><span class="co">#&gt;   nitro  estimate std.error       df  conf.low conf.high comparison.low</span></span>
 <span><span class="co">#&gt; 1     0  79.38889  7.174754 6.791824  62.31730  96.46047       74.92186</span></span>
@@ -588,7 +741,7 @@ changes that), and may enter the model through transformations such as
 <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>, <code>ns()</code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code> or smooth
 terms of a <code>gam</code>. Here the drug means are at the mean log
 dose:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">Drug</span><span class="op">)</span></span>
 <span><span class="va">fm_glm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">R</span>, <span class="va">N</span> <span class="op">-</span> <span class="va">R</span><span class="op">)</span> <span class="op">~</span> <span class="va">Drug</span> <span class="op">+</span> <span class="va">log10Dose</span>, family <span class="op">=</span> <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">Drug</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm_glm</span>, <span class="st">"Drug"</span>, adj <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span><span class="op">$</span><span class="va">means</span></span>

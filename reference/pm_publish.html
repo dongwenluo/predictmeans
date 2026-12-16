@@ -109,12 +109,41 @@ gives LaTeX for a PDF and Markdown otherwise.</p>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'anova'</span></span>
-<span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">2</span>, caption <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">2</span>, caption <span class="op">=</span> <span class="cn">NULL</span>, intercept <span class="op">=</span> <span class="cn">FALSE</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'pm_semi_anova'</span></span>
-<span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">x</span>, table <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fixed"</span>, <span class="st">"smooth"</span><span class="op">)</span>, digits <span class="op">=</span> <span class="fl">2</span>, caption <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">pm_publish</span><span class="op">(</span></span>
+<span>  <span class="va">x</span>,</span>
+<span>  table <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fixed"</span>, <span class="st">"smooth"</span><span class="op">)</span>,</span>
+<span>  digits <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  caption <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  intercept <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'pm_varcomp'</span></span>
+<span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">2</span>, caption <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'pm_slopes'</span></span>
+<span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">x</span>, table <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"slopes"</span>, <span class="st">"pairs"</span><span class="op">)</span>, digits <span class="op">=</span> <span class="fl">2</span>, caption <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'pm_ranef'</span></span>
+<span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">2</span>, caption <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'pm_joint'</span></span>
+<span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">2</span>, caption <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'pm_permmodels'</span></span>
+<span><span class="fu">pm_publish</span><span class="op">(</span></span>
+<span>  <span class="va">x</span>,</span>
+<span>  table <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"anova"</span>, <span class="st">"coefficients"</span><span class="op">)</span>,</span>
+<span>  digits <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  caption <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  intercept <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'pm_equation'</span></span>
 <span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">2</span>, caption <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
@@ -136,8 +165,9 @@ gives LaTeX for a PDF and Markdown otherwise.</p>
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>A result of <code><a href="predictmeans.html">predictmeans</a></code>, <code><a href="contrastmeans.html">contrastmeans</a></code>, <code><a href="semipred.html">semipred</a></code>,
-<code><a href="covariatemeans.html">covariatemeans</a></code>, <code><a href="varcomp.html">varcomp</a></code>, or <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of a model fitted with lme4 (the
-package's own table).</p></dd>
+<code><a href="covariatemeans.html">covariatemeans</a></code>, <code><a href="pm_slopes.html">pm_slopes</a></code>, <code><a href="pm_joint.html">pm_joint</a></code>, <code><a href="se_ranef.html">se_ranef</a></code>,
+<code><a href="permmodels.html">permmodels</a></code> (also <code><a href="bootmodels.html">bootmodels()</a></code>), <code><a href="varcomp.html">varcomp</a></code>, or an <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> table (of
+a model fitted with lme4: the package's own table).</p></dd>
 
 
 <dt id="arg-digits">digits<a class="anchor" aria-label="anchor" href="#arg-digits"></a></dt>
@@ -158,12 +188,19 @@ round them.</p></dd>
 <dd><p>For <code><a href="predictmeans.html">predictmeans()</a></code> results: <code>"means"</code> (the default), <code>"pairs"</code> (the pairwise
 comparisons: difference, SE, df, limits, p-values) or <code>"probs"</code> (the class probabilities of an ordinal fit);
 for curves <code>"means"</code>, <code>"pairs"</code> (with <code>contr</code>) or <code>"slopes"</code> (<code>semipred(deriv = )</code>);
-for <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of a <code><a href="semireg.html">semireg()</a></code> fit <code>"fixed"</code> or <code>"smooth"</code>.</p></dd>
+for <code><a href="pm_slopes.html">pm_slopes()</a></code> <code>"slopes"</code> or <code>"pairs"</code>; for <code><a href="permmodels.html">permmodels()</a></code> <code>"anova"</code> or
+<code>"coefficients"</code>; for <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of a <code><a href="semireg.html">semireg()</a></code> fit <code>"fixed"</code> or <code>"smooth"</code>.</p></dd>
 
 
 <dt id="arg-at">at<a class="anchor" aria-label="anchor" href="#arg-at"></a></dt>
 <dd><p>For <code><a href="semipred.html">semipred()</a></code> and <code><a href="covariatemeans.html">covariatemeans()</a></code> results: the covariate values whose means make the
 rows; they must be values of the result's grid (give <code>at</code> to the call that made it for other values).</p></dd>
+
+
+<dt id="arg-intercept">intercept<a class="anchor" aria-label="anchor" href="#arg-intercept"></a></dt>
+<dd><p>For <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> tables (and those of <code><a href="permmodels.html">permmodels()</a></code>): keep the <code>(Intercept)</code> row (<code>FALSE</code>, the default, leaves
+it out: in a Type III table it tests whether the average of the cell means is zero, which is not a question of
+the study; SAS and Genstat do not show it). <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> itself keeps the row.</p></dd>
 
 
 <dt id="arg-layout">layout<a class="anchor" aria-label="anchor" href="#arg-layout"></a></dt>
@@ -187,7 +224,8 @@ within each block; more factors long. <code>"long"</code> or <code>"wide"</code>
 means) gives a table without letters. Means that cannot be estimated print as an en dash, with a note.
 Back-transformed means are shown with their limits next to the model-scale means; SE, SED and LSD stay on the
 model scale (a note says so).</p>
-<p>The note kinds: <code>scale</code>, <code>back_transform</code>, <code>df</code>, <code>letters</code>, <code>sed_lsd</code>,
+<p>The note kinds: <code>scale</code>, <code>covariate</code> (the values the other covariates are held at),
+<code>back_transform</code>, <code>df</code>, <code>letters</code>, <code>sed_lsd</code>,
 <code>adjustment</code>, <code>observed_cells</code>, <code>not_estimable</code>, <code>advice</code> (each line of
 <code>advice(x)</code>) and <code>user</code> (<code><a href="pm_publish_verbs.html">pm_publish_note</a></code>).</p>
     </div>

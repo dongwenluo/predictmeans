@@ -84,7 +84,8 @@ pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
 
 A data frame (class `"pm_joint"`) with one row per test: the `by` levels
 (if any), `df1`, `df2`, `F.ratio` and `p.value`. Attribute `"df_method"`
-says how `df2` was found;
+says how `df2` was found, `"modelterm"` and `"hypothesis"`
+(`"equal means"` or `"contrasts"`) what was tested;
 [`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md)
 reads the cautions on the fit and the tests (printed below the table).
 
