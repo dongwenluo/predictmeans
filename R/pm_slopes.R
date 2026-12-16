@@ -175,11 +175,8 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   est <- if (is.null(rs)) sa$est else replace(est, sa$sep, NA)
   se <- sa$se
   if (!is.null(rs)) ok_r <- ok_r & !sa$sep
-  crit <- stats::qt(1 - level/2, dfs)
   # the layout of predictmeans(): estimate, std.error, df, statistic, p.value, limits
-  slopes <- cbind(lab, estimate = est, std.error = se, df = dfs, statistic = est/se,
-                  p.value = 2*stats::pt(-abs(est/se), dfs), conf.low = est - crit*se, conf.high = est + crit*se,
-                  estimable = est_ok)
+  slopes <- cbind(lab, pm_wald_cols(est, se, dfs, level), estimable = est_ok)
 
   pairs <- NULL
   n <- length(est)

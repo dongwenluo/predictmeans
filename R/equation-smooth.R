@@ -22,6 +22,11 @@ pm_eq_parts.gam <- function(model, ...) {
   sm <- model$smooth
   re <- vapply(sm, function(s) inherits(s, "random.effect") && length(s$term) == 1 && is.factor(mf[[s$term]]) &&
                  identical(s$by, "NA"), TRUE)
+  bad <- vapply(sm, function(s) inherits(s, "random.effect"), TRUE) & !re
+  if (any(bad)) {
+    stop("pm_equation() writes a gam random-effect smooth (bs = \"re\") of one factor only; ",
+         sm[[which(bad)[1]]]$label, " (random slopes, or a 'by' variable) is not written yet.", call. = FALSE)
+  }
   random <- lapply(sm[re], function(s) {
     # (as mgcv::gam.vcomp(): the REML/ML scale when there is one, over the smoothing parameter)
     pm_eq_random(s$term, s$term, "(Intercept)", "single",
@@ -29,7 +34,7 @@ pm_eq_parts.gam <- function(model, ...) {
   })
   smooths <- pm_eq_smooth_groups(model, sm[!re], mf)
   list(response = pm_eq_response(tt), family = if (!normal) fam, fixed = pm_eq_fixed(tt, mf),
-       offsets = pm_eq_formula_offsets(tt), weights = if (!is.null(model$call$weights)) deparse1(model$call$weights),
+       offsets = pm_eq_offsets(tt, model$call), weights = pm_eq_weights(model$call),
        random = random, data = mf, terms = tt, levels_random = pm_eq_random_levels(random, mf),
        coef = stats::coef(model)[seq_len(np)], X = X, contrasts = model$contrast.arg %||% attr(X, "contrasts"),
        sigma = if (normal) sqrt(if (length(random)) model$reml.scale %||% model$sig2 else model$sig2),

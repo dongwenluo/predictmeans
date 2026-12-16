@@ -116,6 +116,10 @@ pm_publish_at <- function(d, cv, at) {
 pm_publish.anova <- function(x, digits = 2, caption = NULL, intercept = FALSE, ...) {
   tab <- as.data.frame(x)
   if (!isTRUE(intercept)) tab <- tab[rownames(tab) != "(Intercept)", , drop = FALSE]
+  if (!nrow(tab)) {
+    stop("This anova table has no row", if (!isTRUE(intercept) && "(Intercept)" %in% rownames(as.data.frame(x)))
+      " but (Intercept) (intercept = TRUE keeps it)", ".", call. = FALSE)
+  }
   notes <- pm_publish_note_df(pm_publish_notes(method = pm_publish_heading(attr(x, "heading"))),
                               pm_publish_advice_notes(x))
   pm_publish_numtab(tab, "Term", notes, digits, caption)
@@ -381,6 +385,7 @@ pm_publish.pm_permmodels <- function(x, table = c("anova", "coefficients"), digi
 #' @rdname pm_publish
 #' @export
 pm_publish.pm_equation <- function(x, digits = 2, caption = NULL, ...) {
+  # (without 'digits', each coefficient gets the decimals of 2 significant digits of its SE, at least 2)
   d <- x$coefficients
   if (is.null(d)) {
     stop("This equation has no coefficient table: type = \"model\" has no numbers (use type = \"fitted\" or ",
@@ -402,6 +407,14 @@ pm_publish.pm_equation <- function(x, digits = 2, caption = NULL, ...) {
   map <- if (bayes) list(est = "estimate", se = "posterior.sd", lo = "conf.low", hi = "conf.high", p = "pd") else
     list(est = "estimate", se = "std.error", df = if (!z) "df", lo = "conf.low", hi = "conf.high", p = "p.value")
   cells <- pm_publish_cells(d, map[!vapply(map, is.null, logical(1))])
+  if (missing(digits)) {
+    # each coefficient to the precision of its SE (2 significant digits of the SE, at least 'digits' decimals):
+    # a coefficient of year^2 is not 0.00
+    sz <- ifelse(is.finite(d[[map$se]]) & d[[map$se]] > 0, d[[map$se]], abs(d$estimate))
+    dec <- ifelse(is.finite(sz) & sz > 0, pmin(pmax(digits, 1 - floor(log10(sz))), 12), digits)
+    on <- cells$col %in% c("est", "se", "lo", "hi")
+    cells$digits <- ifelse(on, dec[cells$row], NA)
+  }
   st <- pm_eq_style("text", x$digits)
   lhs <- paste(vapply(list(pm_eq_link_lhs(x$parts, "", hat = FALSE)), pm_eq_render, "", st = st), collapse = " ")
   what <- if (x$type == "by") paste0("Coefficients of the equations of ", lhs, if (length(by))
@@ -414,6 +427,7 @@ pm_publish.pm_equation <- function(x, digits = 2, caption = NULL, ...) {
                                                                    "the probability of direction.") else
     if (z) "z tests (normal reference distribution)." else paste0("Degrees of freedom: ", s$df_method, "."))
   notes <- rbind(notes, data.frame(kind = rep("equation", length(other)), text = other, stringsAsFactors = FALSE))
+  notes <- pm_publish_note_df(notes, pm_publish_advice_notes(x))
   if (any(!d$estimable)) {
     notes <- rbind(notes, data.frame(kind = "not_estimable", text = "\u2013 : not estimable.", stringsAsFactors = FALSE))
   }

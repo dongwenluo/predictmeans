@@ -27,8 +27,11 @@
 #' @param symbols Optional symbols for the effects of factors, by factor name, e.g. \code{c(nitro = "N")}; Greek
 #'   letters by name (\code{"tau"}). Symbols reserved for other parts (\code{mu}, \code{beta}, \code{epsilon},
 #'   \code{sigma}, ...) cannot be used.
-#' @param digits Significant digits of the estimates in \code{type = "fitted"} (4 by default): significant, not
-#'   decimal, digits, so a coefficient of a covariate measured in thousands keeps its precision.
+#' @param digits Significant digits of the estimates in \code{type = "fitted"} and \code{"by"} (4 by default):
+#'   significant, not decimal, digits, so a coefficient of a covariate measured in thousands keeps its precision.
+#'   When the rounded equation would not give the fitted values (a covariate far from 0, such as a year with its
+#'   square, whose terms cancel), more digits are used and a note says so; centring the covariate shortens them.
+#'   The fit's advice (separation, singular fits) is stored in the result (\code{\link{advice}}) and printed.
 #' @param by For \code{type = "by"}: the factors whose levels get an equation each (default: the factors that
 #'   interact with a covariate of the equation; none gives one equation, the factors averaged).
 #' @param covariate For \code{type = "by"}: the covariates the equations are written in (default: every numeric
@@ -142,9 +145,52 @@ pm_equation <- function(model, type = c("model", "fitted", "by"), notation = c("
     by = pm_eq_by(model, parts, by, covariate, at, weights, conf_level, df_method, vcov_adjust, missing(vcov_adjust),
                   max_lines),
     if (notation == "effects") pm_eq_effects(parts, symbols) else pm_eq_regression(parts))
-  out$notes <- c(gsub("{digits}", digits, out$notes, fixed = TRUE), pm_eq_bayes_note(parts, type != "model"))
-  structure(c(out, list(type = type, notation = if (type == "model") notation else "regression", digits = digits,
-                        parts = parts)), class = "pm_equation")
+  # the printed equation must give the fitted values: more digits when rounding would not (pm_eq_digits())
+  shown <- if (type == "model") digits else pm_eq_digits(out$check %||% list(pm_eq_check_fitted(parts)), digits)
+  out$check <- NULL
+  dtxt <- paste0(shown, " significant digits", if (shown > digits) paste0(
+    " (", digits, " would not reproduce the fitted values: a covariate far from 0, whose powers or products cancel; ",
+    "centring it gives shorter coefficients)"))
+  out$notes <- c(gsub("{digits} significant digits", dtxt, out$notes, fixed = TRUE),
+                 pm_eq_bayes_note(parts, type != "model"))
+  res <- structure(c(out, list(type = type, notation = if (type == "model") notation else "regression",
+                               digits = shown, parts = parts)), class = "pm_equation")
+  # the fit's health (separation, singular covariance, aliasing): advice on the numbers, as every front end
+  if (type != "model" && is.null(parts$bayes)) {
+    res <- do.call(pm_add_advice, c(list(res), tryCatch(pm_health_advice(model), error = function(e) list())))
+  }
+  res
+}
+
+## The fixed part of a fitted equation as values and coefficients (X and b), for pm_eq_digits(); NULL when they do
+## not match (several linear predictors, aliased columns are left out).
+pm_eq_check_fitted <- function(parts) {
+  X <- parts$X
+  b <- parts$coef
+  if (is.null(X) || is.null(names(b)) || !all(colnames(X) %in% names(b))) return(NULL)
+  b <- b[colnames(X)]
+  ok <- is.finite(b)
+  list(E = X[, ok, drop = FALSE], b = unname(b[ok]))
+}
+
+## The significant digits that make a printed equation give its fitted values: the smallest d >= 'digits' with
+## max |E (signif(b, d) - b)| <= 0.5 * 10^(2 - digits) * max |E b| over each check's points (E: the values of the
+## terms, b: their coefficients), i.e. the rounded equation gives the values to 'digits' - 1 significant digits.
+## Without cancellation (terms of the size of the predictor) 'digits' always do; a covariate far from 0 (year, with
+## year^2) needs more.
+pm_eq_digits <- function(checks, digits) {
+  need <- digits
+  for (ch in Filter(Negate(is.null), checks)) {
+    E <- as.matrix(ch$E)
+    b <- ch$b
+    ok <- is.finite(b)
+    if (!any(ok) || !nrow(E)) next
+    E <- E[, ok, drop = FALSE]
+    b <- b[ok]
+    tol <- max(0.5 * 10^(2 - digits) * max(abs(E %*% b)), 1e-12 * max(abs(E) %*% abs(b)))
+    while (need < 15 && max(abs(E %*% (signif(b, need) - b))) > tol) need <- need + 1
+  }
+  need
 }
 
 pm_eq_response <- function(tt) {
@@ -153,6 +199,13 @@ pm_eq_response <- function(tt) {
   if (!isTRUE(r > 0)) stop("The model has no response.", call. = FALSE)
   list(label = deparse1(v[[r]]), expr = v[[r]])
 }
+
+## The offsets of a fit: those of the formula and the 'offset' argument of its call; its prior weights: the call's
+## 'weights' argument as text (NULL without).
+pm_eq_offsets <- function(tt, call) {
+  c(pm_eq_formula_offsets(tt), if (!is.null(call$offset)) deparse1(call$offset))
+}
+pm_eq_weights <- function(call) if (!is.null(call$weights)) deparse1(call$weights)
 
 pm_eq_formula_offsets <- function(tt) {
   o <- attr(tt, "offset")
@@ -365,15 +418,34 @@ pm_eq_contrast_name <- function(k) {
 pm_eq_contrast_note <- function(parts) {
   f <- names(parts$fixed$levels)
   if (!length(f)) return(NULL)
+  full <- pm_eq_full_coding(parts, f)
   cn <- vapply(f, function(v) {
     k <- parts$contrasts[[v]]
-    if (is.null(k)) "contr.treatment" else if (is.character(k)) k else pm_eq_contrast_name(k)
+    if (full[[v]]) "indicators" else if (is.null(k)) "contr.treatment" else if (is.character(k)) k else
+      pm_eq_contrast_name(k)
   }, "")
-  txt <- vapply(unique(cn), function(k) paste0(paste(f[cn == k], collapse = ", "), ": ", k,
-                                               switch(k, contr.treatment = " (the first level's effects are 0)",
-                                                      contr.SAS = " (the last level's effects are 0)",
-                                                      contr.sum = " (the effects sum to 0)", "")), "")
+  txt <- vapply(unique(cn), function(k) paste0(paste(f[cn == k], collapse = ", "), ": ",
+                                               switch(k, indicators = "an indicator for every level (no reference level)",
+                                                      contr.treatment = "contr.treatment (the first level's effects are 0)",
+                                                      contr.SAS = "contr.SAS (the last level's effects are 0)",
+                                                      contr.sum = "contr.sum (the effects sum to 0)", k)), "")
   paste0("The effects are identified by the contrasts of the fit: ", paste(txt, collapse = "; "), ".")
+}
+
+## Is each factor coded by an indicator for every level in all its terms (no contrast)? R does so for a factor whose
+## marginal term is absent (A:B without B, entry 2 of the terms' factor table) and for the first factor of a model
+## without intercept (its term has a column per level).
+pm_eq_full_coding <- function(parts, f) {
+  fm <- attr(parts$terms, "factors")
+  tl <- attr(parts$terms, "term.labels")
+  asg <- attr(parts$X, "assign")
+  vapply(f, function(v) {
+    if (is.null(fm) || !v %in% rownames(fm)) return(FALSE)
+    labs <- colnames(fm)[fm[v, ] > 0]
+    length(labs) > 0 && all(vapply(labs, function(l) fm[v, l] == 2 ||
+                                     (l == v && !is.null(asg) && sum(asg == match(l, tl)) == length(parts$fixed$levels[[v]])),
+                                   TRUE))
+  }, TRUE)
 }
 
 ## The residual variance function (a factor of sigma^2) and correlation of lme and gls fits, with 'where' sentences.
@@ -395,9 +467,17 @@ pm_eq_extra_lp <- function(parts, sub, fitted) {
   }
   if (!is.null(parts$lp_zi)) add(parts$lp_zi, pm_eq_fun("logit", pm_eq_sym("p", sub, hat = fitted)), "zi",
                               ": the coefficients of the zero-inflation part.")
-  if (!is.null(parts$lp_disp)) add(parts$lp_disp, pm_eq_fun(parts$lp_disp$link %||% "log",
-                                                            pm_eq_disp_sym(parts$family, sub, hat = fitted)),
-                                   "disp", ": the coefficients of the dispersion model.")
+  if (isTRUE(parts$lp_disp$shape)) {
+    # a Gamma dispersion model of glmmTMB is of the shape nu = 1/phi
+    add(parts$lp_disp, pm_eq_fun("log", pm_eq_sym("nu", sub, hat = fitted)), "disp",
+        ": the coefficients of the dispersion model.")
+    out$where <- c(out$where, list(list(pm_eq_sym("nu", sub), " = 1/", pm_eq_sym("phi", sub),
+                                        ": the shape of the gamma distribution (", pm_eq_sym("phi", sub),
+                                        " its dispersion).")))
+  } else if (!is.null(parts$lp_disp)) {
+    add(parts$lp_disp, pm_eq_fun(parts$lp_disp$link %||% "log", pm_eq_disp_sym(parts$family, sub, hat = fitted)),
+        "disp", ": the coefficients of the dispersion model.")
+  }
   out
 }
 
@@ -533,8 +613,12 @@ pm_eq_effects <- function(parts, symbols) {
               t <- fx$terms[[i]]
               nd <- rhs[[i + fx$intercept + isTRUE(parts$kind %in% c("ordinal", "cox"))]]$nodes[[1]]
               list(nd, if (length(t$covs)) {
-                if (length(t$factors)) paste0(": the deviation of the slope of ", paste(t$covs, collapse = ":"),
-                                              " for each level of ", paste(t$factors, collapse = ":")) else
+                # (a deviation only when a term of the same covariates with fewer factors, the common slope, is in)
+                marg <- any(vapply(fx$terms, function(u) setequal(u$covs, t$covs) &&
+                                     length(u$factors) < length(t$factors) && all(u$factors %in% t$factors), TRUE))
+                if (length(t$factors)) paste0(if (marg) ": the deviation of the slope of " else ": the slope of ",
+                                              paste(t$covs, collapse = ":"), " for each level of ",
+                                              paste(t$factors, collapse = ":")) else
                   paste0(": the slope of ", paste(t$covs, collapse = ":"))
               } else
                 if (length(t$factors) == 1) paste0(": the effect of ", t$label) else {
@@ -655,7 +739,7 @@ pm_eq_regression <- function(parts, fitted = FALSE) {
     ex <- pm_eq_extra_lp(parts, "", TRUE)
     where <- list(list("Indicators ", pm_eq_ind("f", "b"), " are 1 at level b of factor f, else 0."))
     if (!ind && !ex$ind) where <- list()
-    where <- c(where, pm_eq_smooth_where(parts, fitted = TRUE))
+    where <- c(where, ex$where, pm_eq_smooth_where(parts, fitted = TRUE))
     lines <- c(list(pm_eq_line(lhs, rhs)), ex$lines, pm_eq_smooth_var_lines(parts), pm_eq_fitted_random(parts),
                pm_eq_dispersion(parts),
                pm_eq_fitted_resid(parts))

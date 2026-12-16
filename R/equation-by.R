@@ -8,16 +8,19 @@
 ## The functions of the covariates 'cv' an expression of a model term is a combination of: a list of exponent maps
 ## (named numeric vectors: name = a base expression as text, value = its power; numeric(0) = the constant). NULL when
 ## the expression is not closed-form in 'cv' (a spline basis, a function of several variables).
+## The products of two lists of exponent maps (every map of 'a' times every map of 'b': powers add).
+pm_eq_by_prod <- function(a, b) {
+  out <- list()
+  for (p in a) for (q in b) {
+    nm <- union(names(p), names(q))
+    out <- c(out, list(stats::setNames(vapply(nm, function(n) sum(p[n], q[n], na.rm = TRUE), 1), nm)))
+  }
+  out
+}
+
 pm_eq_by_funs <- function(e, cv, ncol = 1) {
   one <- function(m) list(m)
-  prod2 <- function(a, b) {
-    out <- list()
-    for (p in a) for (q in b) {
-      nm <- union(names(p), names(q))
-      out <- c(out, list(stats::setNames(vapply(nm, function(n) sum(p[n], q[n], na.rm = TRUE), 1), nm)))
-    }
-    out
-  }
+  prod2 <- pm_eq_by_prod
   opaque <- function(e) {
     v <- all.vars(e)
     if (!length(intersect(v, cv))) return(one(numeric(0)))          # (no covariate: a constant at the reference)
@@ -120,16 +123,26 @@ pm_eq_by <- function(model, parts, by, covariate, at, weights, conf_level, df_me
   cvars <- unique(unlist(lapply(cov_exprs, function(s) all.vars(str2lang(s)))))
   full <- pm_get_data(model)
   cvars <- cvars[vapply(cvars, function(v) is.numeric(full[[v]]), logical(1))]
-  # covariates only in smooth terms (gam): no closed form in them; held at their means (or 'at') in the equations
-  svars <- unique(unlist(lapply(parts$smooths, function(s) c(s$vars, if (!s$by_factor) s$by))))
-  svars <- setdiff(svars[vapply(svars, function(v) is.numeric(dat[[v]]), logical(1))], cvars)
-  if (!is.null(covariate) && any(covariate %in% svars)) pm_eq_by_stop(covariate)
+  # covariates in smooth terms: no closed form in them (also when they are in parametric terms too, as x in
+  # f * x + s(x) and in every semireg smooth, whose unpenalised part is among the fixed terms). In a gam they are held
+  # at their means (or 'at'); a semireg smooth's penalised part is a random effect, outside the K matrix, so a
+  # semireg fit with smooths stops.
+  sall <- unique(unlist(lapply(parts$smooths, function(s) c(s$vars, if (!s$by_factor) s$by))))
+  sall <- sall[vapply(sall, function(v) is.numeric(dat[[v]]), logical(1))]
+  if (length(sall) && isTRUE(parts$smooth_mixed)) {
+    stop("pm_equation(type = \"by\") of a semireg fit with smooths: the smooths (", paste(sall, collapse = ", "),
+         ") have no closed form; use semipred() for the curves.", call. = FALSE)
+  }
+  svars <- setdiff(sall, cvars)
+  if (!is.null(covariate) && any(covariate %in% sall)) pm_eq_by_stop(intersect(covariate, sall))
+  if (is.null(covariate)) {
+    covariate <- setdiff(cvars, sall)
+    if (!length(covariate) && length(sall)) pm_eq_by_stop(sall)
+  }
   if (!length(cvars)) {
-    if (length(svars)) pm_eq_by_stop(svars)
     stop("The model has no covariate: type = \"by\" writes equations in covariates; use predictmeans() for the ",
          "means of factor levels.", call. = FALSE)
   }
-  if (is.null(covariate)) covariate <- cvars
   if (!is.character(covariate) || !all(covariate %in% cvars)) {
     stop("'covariate' must name covariates of the model's terms: ", paste(cvars, collapse = ", "), ".", call. = FALSE)
   }
@@ -158,14 +171,7 @@ pm_eq_by <- function(model, parts, by, covariate, at, weights, conf_level, df_me
     if (!length(ex)) next
     fs <- lapply(ex, function(s) pm_eq_by_funs(str2lang(s), covariate, fx$ncol[[s]]))
     if (any(vapply(fs, is.null, logical(1)))) pm_eq_by_stop(covariate)
-    maps <- c(maps, Reduce(function(a, b) {
-      out <- list()
-      for (p in a) for (q in b) {
-        nm <- union(names(p), names(q))
-        out <- c(out, list(stats::setNames(vapply(nm, function(n) sum(p[n], q[n], na.rm = TRUE), 1), nm)))
-      }
-      out
-    }, fs))
+    maps <- c(maps, Reduce(pm_eq_by_prod, fs))
   }
   maps <- pm_eq_by_unique(maps, covariate)
 
@@ -201,7 +207,8 @@ pm_eq_by <- function(model, parts, by, covariate, at, weights, conf_level, df_me
     Kc <- K[r, , drop = FALSE]
     Ac <- qr.coef(qr(sweep(G[r, , drop = FALSE], 2, sc, "/")), Kc) / sc
     res <- G[r, , drop = FALSE] %*% Ac - Kc
-    if (max(abs(res)) > 1e-8 * max(1, abs(Kc))) pm_eq_by_stop(covariate)
+    # (relative to the size of the terms G A: powers of a covariate far from 0, year^2, are large and cancel)
+    if (max(abs(res)) > 1e-8 * max(1, abs(Kc), abs(G[r, , drop = FALSE]) %*% abs(Ac))) pm_eq_by_stop(covariate)
     rownames(Ac) <- vapply(maps, pm_eq_by_label, "")
     Ac
   })
@@ -209,6 +216,7 @@ pm_eq_by <- function(model, parts, by, covariate, at, weights, conf_level, df_me
   used <- Reduce(`|`, lapply(A, function(a) rowSums(abs(a)) > 1e-10 * max(1, abs(a))))
   used[1] <- TRUE
   maps <- maps[used]
+  G <- G[, used, drop = FALSE]
   A <- lapply(A, function(a) a[used, , drop = FALSE])
 
   # the coefficients, as contrasts of the model's coefficients
@@ -226,11 +234,13 @@ pm_eq_by <- function(model, parts, by, covariate, at, weights, conf_level, df_me
     if (length(by)) cbind(lab0[rep(i, nrow(d)), , drop = FALSE], d) else d
   }))
   rownames(coefs) <- NULL
+  check <- lapply(seq_along(levs), function(i) list(E = G[grp == levs[i], , drop = FALSE],
+                                                    b = coefs$estimate[(i - 1) * length(maps) + seq_along(maps)]))
   refs <- fn[1, intersect(others, names(fn)), drop = FALSE]
   settings <- list(by = by, covariate = covariate, at = as.list(refs), weights = weights, level = level,
                    df_method = if (is.null(parts$bayes)) inf$label, averaged = setdiff(facs, by), maps = maps,
                    bayes = !is.null(parts$bayes), draws = parts$bayes$n)
-  c(pm_eq_by_lines(parts, coefs, settings, max_lines), list(coefficients = coefs, settings = settings))
+  c(pm_eq_by_lines(parts, coefs, settings, max_lines), list(coefficients = coefs, settings = settings, check = check))
 }
 
 pm_eq_by_stop <- function(covariate) {
@@ -300,17 +310,22 @@ pm_eq_by_lines <- function(parts, coefs, s, max_lines) {
 }
 
 ## Rows of a coefficient table: the estimates L b, SEs, df (by the terms each row belongs to), t statistics, p-values
-## and limits, from the covariance and df of pm_inference(); rows not estimable ('ok' FALSE) are NA.
-pm_eq_coef_rows <- function(inf, L, terms, level, ok) {
+## and limits, from the covariance and df of pm_inference(); rows not estimable ('ok' FALSE) are NA. Rows that use
+## a completely separated level ('health', pm_fit_health()) have no finite estimate: their limit, no SE (as every
+## front end, R/fit-health.R).
+pm_eq_coef_rows <- function(inf, L, terms, level, ok, health = NULL) {
   mp <- inf$mp
   est <- drop(L %*% mp$coef)
   se <- sqrt(pmax(rowSums((L %*% as.matrix(mp$vcov)) * L), 0))
   dfs <- vapply(seq_len(nrow(L)), function(j) as.numeric(inf$df(L[j, , drop = FALSE], terms[[j]])), 1)
   est[!ok] <- se[!ok] <- NA
-  crit <- stats::qt(1 - level/2, dfs)
-  data.frame(term = rownames(L), estimate = est, std.error = se, df = dfs, statistic = est/se,
-             p.value = 2 * stats::pt(-abs(est/se), dfs), conf.low = est - crit * se, conf.high = est + crit * se,
-             estimable = ok, stringsAsFactors = FALSE, row.names = NULL)
+  if (!is.null(health)) {
+    sa <- pm_separated_apply(L, health, est, se)
+    est <- sa$est
+    se <- sa$se
+  }
+  data.frame(term = rownames(L), pm_wald_cols(est, se, dfs, level), estimable = ok, stringsAsFactors = FALSE,
+             row.names = NULL)
 }
 
 ## The coefficient table of a fitted equation (type = "fitted"): the model's coefficients with their SEs and df.
@@ -331,6 +346,7 @@ pm_eq_fitted_coefs <- function(model, parts, conf_level, df_method, vcov_adjust,
     L <- L[keep, , drop = FALSE]
     terms <- terms[keep]
   }
-  d <- pm_eq_coef_rows(inf, L, terms, pm_conf_alpha(conf_level), rep(TRUE, nrow(L)))
+  d <- pm_eq_coef_rows(inf, L, terms, pm_conf_alpha(conf_level), rep(TRUE, nrow(L)),
+                       tryCatch(pm_fit_health(model), error = function(e) NULL))
   list(coefficients = d, settings = list(level = pm_conf_alpha(conf_level), df_method = inf$label))
 }

@@ -58,8 +58,11 @@ factor) or \code{"regression"} (one coefficient per column of the model matrix, 
 letters by name (\code{"tau"}). Symbols reserved for other parts (\code{mu}, \code{beta}, \code{epsilon},
 \code{sigma}, ...) cannot be used.}
 
-\item{digits}{Significant digits of the estimates in \code{type = "fitted"} (4 by default): significant, not
-decimal, digits, so a coefficient of a covariate measured in thousands keeps its precision.}
+\item{digits}{Significant digits of the estimates in \code{type = "fitted"} and \code{"by"} (4 by default):
+significant, not decimal, digits, so a coefficient of a covariate measured in thousands keeps its precision.
+When the rounded equation would not give the fitted values (a covariate far from 0, such as a year with its
+square, whose terms cancel), more digits are used and a note says so; centring the covariate shortens them.
+The fit's advice (separation, singular fits) is stored in the result (\code{\link{advice}}) and printed.}
 
 \item{by}{For \code{type = "by"}: the factors whose levels get an equation each (default: the factors that
 interact with a covariate of the equation; none gives one equation, the factors averaged).}

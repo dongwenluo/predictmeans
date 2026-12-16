@@ -30,8 +30,8 @@ pm_eq_parts.lm <- function(model, ...) {
   glm <- inherits(model, "glm")
   fam <- pm_eq_check_family(if (glm) stats::family(model))
   list(response = pm_eq_response(tt), family = fam, fixed = pm_eq_fixed(tt, mf),
-       offsets = c(pm_eq_formula_offsets(tt), if (!is.null(model$call$offset)) deparse1(model$call$offset)),
-       weights = if (!is.null(model$call$weights)) deparse1(model$call$weights), random = list(), data = mf, terms = tt,
+       offsets = pm_eq_offsets(tt, model$call),
+       weights = pm_eq_weights(model$call), random = list(), data = mf, terms = tt,
        coef = stats::coef(model), X = stats::model.matrix(model), contrasts = pm_contrasts(model),
        sigma = if (!glm || fam$family == "gaussian") stats::sigma(model),
        dispersion = if (glm) summary(model)$dispersion)
@@ -94,7 +94,7 @@ pm_eq_parts.merMod <- function(model, ...) {
   random <- pm_eq_order_random(random, data)
   call_w <- model@call$weights
   list(response = pm_eq_response(tt), family = fam, fixed = pm_eq_fixed(tt, mf),
-       offsets = c(pm_eq_formula_offsets(tt), if (!is.null(model@call$offset)) deparse1(model@call$offset)),
+       offsets = pm_eq_offsets(tt, model@call),
        weights = if (!is.null(call_w)) deparse1(call_w), random = random, data = data, terms = tt,
        levels_random = pm_eq_random_levels(random, data), coef = lme4::fixef(model),
        X = lme4::getME(model, "X"), contrasts = attr(lme4::getME(model, "X"), "contrasts"),
@@ -156,13 +156,14 @@ pm_eq_parts.glmmTMB <- function(model, ...) {
   af <- model$modelInfo$allForm
   has_disp <- !fam$family %in% c("poisson", "binomial")
   disp <- if (has_disp && !identical(deparse1(af$dispformula), "~1")) {
-    sub_lp(af$dispformula, fe$disp, glmmTMB::getME(model, "Xdisp"))
+    # (Gamma: glmmTMB's dispersion model is of log(shape) = -log(phi); the other families' of log(phi or sigma))
+    c(sub_lp(af$dispformula, fe$disp, glmmTMB::getME(model, "Xdisp")), list(shape = fam$family == "Gamma"))
   }
   s <- stats::sigma(model)
   normal <- fam$family == "gaussian" && fam$link == "identity"
   call_w <- model$call$weights
   list(response = pm_eq_response(tt), family = if (!normal) fam, fixed = pm_eq_fixed(tt, mf),
-       offsets = c(pm_eq_formula_offsets(tt), if (!is.null(model$call$offset)) deparse1(model$call$offset)),
+       offsets = pm_eq_offsets(tt, model$call),
        weights = if (!is.null(call_w)) deparse1(call_w), random = random, data = data, terms = tt,
        levels_random = pm_eq_random_levels(random, data), coef = fe$cond, X = X,
        contrasts = attr(X, "contrasts"), sigma = if (fam$family == "gaussian") s,
@@ -208,7 +209,15 @@ pm_eq_nlme_residual <- function(model) {
     if (!type %in% c("corAR1", "corCAR1", "corCompSymm", "corSymm")) {
       stop("pm_equation() does not write the correlation structure ", type, " yet.", call. = FALSE)
     }
-    out$cor <- list(type = type, form = deparse1(stats::formula(cs)), est = coef(cs, unconstrained = FALSE))
+    est <- coef(cs, unconstrained = FALSE)
+    if (type == "corSymm") {
+      # (nlme's order: the pairs (1,2), (1,3), ..., (2,3), ... of positions, by rows of the upper triangle)
+      np <- round((1 + sqrt(1 + 8 * length(est))) / 2)
+      ij <- which(upper.tri(diag(np)), arr.ind = TRUE)
+      ij <- ij[order(ij[, 1], ij[, 2]), , drop = FALSE]
+      names(est) <- paste0(ij[, 1], ",", ij[, 2])
+    }
+    out$cor <- list(type = type, form = deparse1(stats::formula(cs)), est = est)
   }
   out
 }
@@ -303,8 +312,8 @@ pm_eq_parts.polr <- function(model, ...) {
   if (!identical(names(b), colnames(cf$X))) stop("pm_equation(): the coefficients of this polr fit do not match ",
                                                  "its model matrix.", call. = FALSE)
   list(kind = "ordinal", response = pm_eq_response(tt), family = list(family = "ordinal",
-       link = pm_eq_ord_link(model$method)), fixed = cf$fixed, offsets = pm_eq_formula_offsets(tt),
-       weights = if (!is.null(model$call$weights)) deparse1(model$call$weights), random = list(), data = mf,
+       link = pm_eq_ord_link(model$method)), fixed = cf$fixed, offsets = pm_eq_offsets(tt, model$call),
+       weights = pm_eq_weights(model$call), random = list(), data = mf,
        terms = tt, coef = b, X = cf$X, contrasts = attr(cf$X, "contrasts"), thresholds = model$zeta,
        classes = model$lev)
 }
@@ -333,6 +342,10 @@ pm_eq_parts.clmm <- function(model, ...) {
 }
 
 pm_eq_parts_clm <- function(model, tt, random, data = NULL) {
+  if (!identical(model$threshold %||% "flexible", "flexible")) {
+    stop("pm_equation() writes ordinal fits with free thresholds (threshold = \"flexible\"); this fit has threshold ",
+         "= \"", model$threshold, "\".", call. = FALSE)
+  }
   if (is.null(data)) data <- pm_get_data(model)
   gv <- unique(unlist(lapply(random, `[[`, "factors")))
   data <- data[stats::complete.cases(data[intersect(c(all.vars(tt), gv), names(data))]), , drop = FALSE]
@@ -348,8 +361,8 @@ pm_eq_parts_clm <- function(model, tt, random, data = NULL) {
   dat <- mf
   for (v in gv) dat[[v]] <- data[[v]]                                 # (the same rows: complete cases above)
   list(kind = "ordinal", response = pm_eq_response(tt), family = list(family = "ordinal",
-       link = pm_eq_ord_link(model$link)), fixed = cf$fixed, offsets = pm_eq_formula_offsets(tt),
-       weights = if (!is.null(model$call$weights)) deparse1(model$call$weights), random = random, data = dat,
+       link = pm_eq_ord_link(model$link)), fixed = cf$fixed, offsets = pm_eq_offsets(tt, model$call),
+       weights = pm_eq_weights(model$call), random = random, data = dat,
        terms = tt, levels_random = if (length(random)) pm_eq_random_levels(random, dat), coef = b, X = cf$X,
        contrasts = attr(cf$X, "contrasts"), thresholds = th, classes = model$y.levels, mixed = length(random) > 0)
 }
@@ -367,8 +380,8 @@ pm_eq_parts.multinom <- function(model, ...) {
   if (!identical(colnames(B), colnames(X))) stop("pm_equation(): the coefficients of this multinom fit do not ",
                                                  "match its model matrix.", call. = FALSE)
   list(kind = "multinom", response = pm_eq_response(tt), family = list(family = "multinom", link = "log"),
-       fixed = pm_eq_fixed(tt, mf), offsets = pm_eq_formula_offsets(tt),
-       weights = if (!is.null(model$call$weights)) deparse1(model$call$weights), random = list(), data = mf,
+       fixed = pm_eq_fixed(tt, mf), offsets = pm_eq_offsets(tt, model$call),
+       weights = pm_eq_weights(model$call), random = list(), data = mf,
        terms = tt, coef = B[1, ], coef_classes = B, X = X, contrasts = attr(X, "contrasts"), classes = model$lev)
 }
 
@@ -388,8 +401,8 @@ pm_eq_parts.betareg <- function(model, ...) {
          link = pl)
   }
   list(response = pm_eq_response(tt), family = list(family = "beta", link = model$link$mean$name),
-       fixed = pm_eq_fixed(tt, mf), offsets = pm_eq_formula_offsets(tt),
-       weights = if (!is.null(model$call$weights)) deparse1(model$call$weights), random = list(), data = mf,
+       fixed = pm_eq_fixed(tt, mf), offsets = pm_eq_offsets(tt, model$call),
+       weights = pm_eq_weights(model$call), random = list(), data = mf,
        terms = tt, coef = model$coefficients$mean, X = X, contrasts = attr(X, "contrasts"),
        dispersion = if (one) model$link$precision$linkinv(unname(bp)), lp_disp = lp_disp)
 }
@@ -427,8 +440,8 @@ pm_eq_parts.survreg <- function(model, ...) {
   X <- stats::model.matrix(model)
   list(kind = "survreg", response = pm_eq_response(tt), surv = pm_eq_surv_time(tt),
        family = list(family = d, link = pm_eq_surv_dists[[d]][1], error = pm_eq_surv_dists[[d]][2]),
-       fixed = pm_eq_fixed(tt, mf), offsets = pm_eq_formula_offsets(tt),
-       weights = if (!is.null(model$call$weights)) deparse1(model$call$weights), random = list(), data = mf,
+       fixed = pm_eq_fixed(tt, mf), offsets = pm_eq_offsets(tt, model$call),
+       weights = pm_eq_weights(model$call), random = list(), data = mf,
        terms = tt, coef = stats::coef(model), X = X, contrasts = attr(X, "contrasts"),
        scale = if (!d %in% c("exponential", "rayleigh")) unname(model$scale) else NULL,
        scale_fixed = switch(d, exponential = 1, rayleigh = 0.5, NULL))
@@ -444,8 +457,8 @@ pm_eq_parts.coxph <- function(model, ...) {
   fx <- pm_eq_fixed(tt, mf)
   fx$intercept <- FALSE
   list(kind = "cox", response = pm_eq_response(tt), surv = pm_eq_surv_time(tt),
-       family = list(family = "cox", link = "log"), fixed = fx, offsets = pm_eq_formula_offsets(tt),
-       weights = if (!is.null(model$call$weights)) deparse1(model$call$weights), random = list(), data = mf,
+       family = list(family = "cox", link = "log"), fixed = fx, offsets = pm_eq_offsets(tt, model$call),
+       weights = pm_eq_weights(model$call), random = list(), data = mf,
        terms = tt, coef = stats::coef(model), X = X, contrasts = attr(X, "contrasts"), ties = model$method)
 }
 

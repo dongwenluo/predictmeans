@@ -119,11 +119,8 @@ pm_eq_cat_coefs <- function(model, parts, conf_level) {
   }
   if (!all(nm %in% rownames(V))) stop("pm_equation(): the covariance matrix of this ", class(model)[1],
                                       " fit does not name its coefficients.", call. = FALSE)
-  se <- sqrt(diag(V)[nm])
-  crit <- stats::qnorm(1 - level/2)
-  d <- data.frame(term = nm, estimate = est, std.error = se, df = Inf, statistic = est/se,
-                  p.value = 2 * stats::pnorm(-abs(est/se)), conf.low = est - crit * se, conf.high = est + crit * se,
-                  estimable = !is.na(est), stringsAsFactors = FALSE, row.names = NULL)
+  d <- data.frame(term = nm, pm_wald_cols(est, sqrt(diag(V)[nm]), Inf, level), estimable = !is.na(est),
+                  stringsAsFactors = FALSE, row.names = NULL)
   list(coefficients = d, settings = list(level = level, df_method = "asymptotic (z)"))
 }
 

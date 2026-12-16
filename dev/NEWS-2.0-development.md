@@ -5410,3 +5410,25 @@ namespaces, 2.5 -> 1.6 s.
   (`pm_eq_tex_visible()` drops commands and braces), replacing the fixed four terms per LaTeX row. Two LaTeX
   expectations in `test-equation.R` now one row. Main vignette: subsection "The model as equations" (symbols, `type =
   "by"` of an lmer with KR df through `pm_publish()`).
+
+* Rule 1 review of c79bb2b..411e544 (pm_equation, pm_publish readers, pm_slopes(scale = "response")): 11 findings,
+  all fixed. (1) `type = "by"` left smooths out when their covariate is also a fixed term (`f * x + s(x)`, every
+  semireg smooth): a covariate of the equation in a smooth stops (`pm_eq_by_stop()`), a semireg fit with smooths
+  stops (its penalised part is a random effect, outside K); other gam smooths are held at their means as before.
+  (2) glmmTMB Gamma dispersion models are of log(shape) = -log(phi) (checked: constant model disp = -log(sigma^2)):
+  written as log(nu) with nu = 1/phi. (3) Offsets and weights given as call arguments: one reader
+  `pm_eq_offsets()`/`pm_eq_weights()` for every class (gam, betareg, polr, multinom, survival, rstanarm; brms
+  weights()). (4) Rounding: `pm_eq_digits()` raises the significant digits until the rounded equation gives the
+  fitted values to digits - 1 significant digits over the data (type "fitted") or the grid of each level ("by"),
+  with a note; `pm_publish(eq)` gives each coefficient the decimals of 2 significant digits of its SE (at least
+  `digits`) unless `digits` is given. (5) The fit's health advice (`pm_health_advice()`) is stored in the result,
+  printed and in `pm_publish()`; separated coefficient rows show their limit with no SE (`pm_separated_apply()`).
+  (6) corSymm correlations named by their position pairs (nlme's order (1,2), (1,3), ...). (7) The exactness check
+  of `type = "by"` is relative to the size of the terms |G| |A| (poly(year, 2) no longer stops). (8) "the slope of x
+  for each level of f" when no common slope is in the model; factors coded by an indicator for every level (no
+  intercept) are named so (`pm_eq_full_coding()`); nested A + A:B was already right (B coded by contrasts within
+  A). (9) gam `bs = "re"` smooths of several variables stop. (10) Clear stops: MCMCglmm with rcov other than
+  ~units, clm thresholds other than flexible, `pm_publish()` of an anova with only the intercept row. (11) One
+  helper `pm_wald_cols()` (`R/inference.R`) builds estimate/SE/df/statistic/p/limits for the equation, ordinal
+  and pm_slopes tables. R CMD check: `switch(EXPR = nd$f, ..., E = )` (a branch named E matched EXPR partially).
+  Tests: `test-equation-review.R`.

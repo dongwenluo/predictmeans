@@ -23,6 +23,10 @@ pm_eq_parts_bayes <- function(model) {
   }
   ff <- w$family$family
   mcmc <- inherits(model, "MCMCglmm")
+  if (mcmc && !identical(deparse1(model$Residual$formula %||% ~units), "~units")) {
+    stop("pm_equation() writes MCMCglmm fits with the residual structure rcov = ~units; this fit has rcov = ",
+         deparse1(model$Residual$formula), ".", call. = FALSE)
+  }
   if (mcmc && ff != "gaussian") {
     stop("pm_equation() does not write MCMCglmm fits of family ", ff, " yet (their residual 'units' is on the ",
          "latent scale).", call. = FALSE)
@@ -55,8 +59,12 @@ pm_eq_parts_bayes <- function(model) {
   attr(random, "data") <- NULL
   b <- apply(w$draws, 2, med)
   names(b) <- colnames(X)
-  list(response = pm_eq_response(tt), family = fam, fixed = pm_eq_fixed(tt, mf), offsets = character(0),
-       weights = NULL, random = random, data = data[rownames(mf), , drop = FALSE], terms = tt,
+  # offsets: the formula's and rstanarm's 'offset' argument; weights: rstanarm's 'weights', brms' weights()
+  brms_w <- if (inherits(model, "brmsfit")) all.vars(brms::brmsterms(model$formula)$adforms$weights)
+  list(response = pm_eq_response(tt), family = fam, fixed = pm_eq_fixed(tt, mf),
+       offsets = if (inherits(model, "stanreg")) pm_eq_offsets(tt, model$call) else pm_eq_formula_offsets(tt),
+       weights = if (inherits(model, "stanreg")) pm_eq_weights(model$call) else if (length(brms_w)) brms_w[1],
+       random = random, data = data[rownames(mf), , drop = FALSE], terms = tt,
        levels_random = pm_eq_random_levels(random, data), coef = b, X = X, contrasts = w$contrasts,
        sigma = sigma, dispersion = disp, mixed = length(random) > 0,
        trials = if (inherits(model, "brmsfit")) all.vars(brms::brmsterms(model$formula)$adforms$trials)[1],

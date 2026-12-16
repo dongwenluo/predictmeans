@@ -146,14 +146,14 @@ pm_eq_render <- function(nd, st) {
     fun = {
       a <- pm_eq_render(nd$arg, st)
       if (st$view == "latex") {
-        switch(nd$f, identity = a, log = paste0("\\log(", a, ")"), logit = paste0("\\operatorname{logit}(", a, ")"),
+        switch(EXPR = nd$f, identity = a, log = paste0("\\log(", a, ")"), logit = paste0("\\operatorname{logit}(", a, ")"),
                probit = paste0("\\Phi^{-1}(", a, ")"), cloglog = paste0("\\log\\{-\\log(1 - ", a, ")\\}"),
                inverse = paste0("1/", a), inverse2 = paste0("1/", a, "^{2}"), sqrt = paste0("\\sqrt{", a, "}"),
                loglog = paste0("-\\log\\{-\\log(", a, ")\\}"), cauchit = paste0("\\tan\\{\\pi(", a, " - 1/2)\\}"),
                E = paste0("\\mathrm{E}(", a, ")"), Var = paste0("\\mathrm{Var}(", a, ")"),
                paste0("\\operatorname{", nd$f, "}(", a, ")"))
       } else {
-        switch(nd$f, identity = a, probit = paste0(pm_eq_name("Phi", st), "^-1(", a, ")"),
+        switch(EXPR = nd$f, identity = a, probit = paste0(pm_eq_name("Phi", st), "^-1(", a, ")"),
                cloglog = paste0("log(-log(1 - ", a, "))"), inverse = paste0("1/", a), inverse2 = paste0("1/", a, "^2"),
                loglog = paste0("-log(-log(", a, "))"), cauchit = paste0("tan(", pm_eq_name("pi", st), " (", a, " - 1/2))"),
                paste0(nd$f, "(", a, ")"))
@@ -294,6 +294,7 @@ format.pm_equation <- function(x, format = c("text", "latex", "markdown"), ...) 
 #' @export
 print.pm_equation <- function(x, ...) {
   cat(format(x, "text"), sep = "\n")
+  pm_print_advice(x)
   invisible(x)
 }
 
