@@ -5366,3 +5366,15 @@ namespaces, 2.5 -> 1.6 s.
   fit's vcov() (z); polr without Hess: none. `type = "by"` stops for them. Tests: eta = polr$lp, cumulative
   probabilities F(theta_c - eta) = predict() (polr logit, clm probit), clmm fixed part and VarCorr, multinom log
   odds = log(p_c/p_1) of predict(), SEs = vcov().
+- 2026-12-16 (cloud): E2c of `pm_equation()`: betareg (precision model as a second linear predictor, an
+  intercept-only one as phi), survreg (`pm_eq_surv_dists()`: weibull/exponential/rayleigh log T with EV errors,
+  lognormal, loglogistic, gaussian, logistic; sigma W term, fixed scale as a number; Weibull shape 1/sigma; strata,
+  cluster, frailty, tt stop) and coxph (log h_0(t) + eta, no intercept; strata etc. stop). `type = "by"` for Cox:
+  the constant is relative to the average linear predictor (predictmeans centres Cox K). Tests: betareg mean and
+  log precision = predict(), SEs = summary(); survreg eta = predict(type = "lp") (weibull, exponential), sigma =
+  scale; coxph eta = predict(type = "lp", reference = "zero"), SEs = summary(); strata stops. coxme not yet.
+- 2026-12-16 (cloud): `pm_equation()` for mmrm: `residual$mmrm` (cov_type, visit, subject, group, VarCorr per
+  group); the error variance sigma_t^2 (heterogeneous) or sigma^2 replaces the nlme form, one sentence per structure
+  (us, toep(h), ar1(h), ad(h), cs(h); spatial stops); fitted: variances per visit and the correlations (all pairs
+  for us, one per lag for Toeplitz, adjacent pairs for ante-dependence, one rho for AR(1)/CS), per group. Tests:
+  fitted = X b, variances and correlations = VarCorr(), SEs and df = summary() (the fit's own df), sp_exp stops.
