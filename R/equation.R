@@ -15,8 +15,8 @@
 #' \code{format(x, "markdown")} pandoc math (Word gets native equations); in R Markdown or Quarto a chunk that
 #' returns the equation gives LaTeX for a PDF and pandoc math otherwise.
 #' @param model A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
-#'   \code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm} or \code{multinom}
-#'   (more classes follow).
+#'   \code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm}, \code{multinom},
+#'   \code{betareg}, \code{survreg} or \code{coxph} (more classes follow).
 #' @param type \code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
 #'   \code{"by"} (one fitted equation per level of the factors \code{by}, in the covariates \code{covariate}).
 #' @param notation For \code{type = "model"}: \code{"effects"} (the default, as in design textbooks and Genstat:
@@ -68,7 +68,12 @@
 #' \code{clmm}) are written as \eqn{g\{P(y \le c)\} = \theta_c - \eta}, the sign convention of MASS and ordinal (a
 #' positive effect raises the chance of a higher class), with the thresholds \eqn{\theta_c} in the fitted form;
 #' \code{multinom} fits as \eqn{\log(\pi_c/\pi_1) = \eta_c}, one set of effects per class against the first. Their
-#' coefficient tables use the fit's own \code{vcov()} (z tests); a \code{polr} fit needs \code{Hess = TRUE}. The fitted equation of a mixed model is its fixed part (a
+#' coefficient tables use the fit's own \code{vcov()} (z tests); a \code{polr} fit needs \code{Hess = TRUE}.
+#' \code{betareg} fits add the precision model; \code{survreg} fits are written as
+#' \eqn{\log T = \eta + \sigma W} with the error distribution of \code{dist} (extreme value for Weibull);
+#' \code{coxph} fits as \eqn{\log h(t) = \log h_0(t) + \eta} (without \code{strata()}, \code{frailty()} or
+#' \code{tt()}). With \code{type = "by"} the Cox constant of each level is relative to the average linear
+#' predictor, the reference of the means of \code{predictmeans()}. The fitted equation of a mixed model is its fixed part (a
 #' typical unit, random effects 0; for a GLMM not the population average), followed by the estimated variance
 #' components, correlations and residual parameters.
 #'
@@ -115,7 +120,7 @@ pm_equation <- function(model, type = c("model", "fitted", "by"), notation = c("
     stop("'digits' must be one number of significant digits (at least 1).", call. = FALSE)
   }
   parts <- pm_eq_parts(model)
-  if (type == "by" && !is.null(parts$kind)) {
+  if (type == "by" && isTRUE(parts$kind %in% c("ordinal", "multinom"))) {
     stop("pm_equation(type = \"by\") does not take ordinal or multinomial fits yet.", call. = FALSE)
   }
   out <- switch(type, fitted = c(pm_eq_fitted(parts), pm_eq_fitted_coefs(model, parts, conf_level, df_method,
@@ -369,7 +374,8 @@ pm_eq_extra_lp <- function(parts, sub, fitted) {
   }
   if (!is.null(parts$lp_zi)) add(parts$lp_zi, pm_eq_fun("logit", pm_eq_sym("p", sub, hat = fitted)), "zi",
                               ": the coefficients of the zero-inflation part.")
-  if (!is.null(parts$lp_disp)) add(parts$lp_disp, pm_eq_fun("log", pm_eq_disp_sym(parts$family, sub, hat = fitted)),
+  if (!is.null(parts$lp_disp)) add(parts$lp_disp, pm_eq_fun(parts$lp_disp$link %||% "log",
+                                                            pm_eq_disp_sym(parts$family, sub, hat = fitted)),
                                    "disp", ": the coefficients of the dispersion model.")
   out
 }
@@ -491,7 +497,7 @@ pm_eq_effects <- function(parts, symbols) {
   nfix <- length(rhs)
   rp <- pm_eq_random_part(parts, ix)
   rhs <- c(rhs, rp$rhs)
-  if (!is.null(parts$kind)) rhs <- pm_eq_cat_rhs(parts, rhs)
+  if (!is.null(parts$kind)) rhs <- pm_eq_cat_rhs(parts, rhs, ix$obs)
   normal <- is.null(parts$family)
   if (normal) rhs <- c(rhs, list(pm_eq_term(pm_eq_sym("epsilon", ix$obs))))
   dl <- pm_eq_dist_lines(parts, ix$obs)
@@ -502,7 +508,7 @@ pm_eq_effects <- function(parts, symbols) {
   syms <- c(if (fx$intercept) list(list(rhs[[1]]$nodes[[1]], ": the overall constant")),
             lapply(seq_along(fx$terms), function(i) {
               t <- fx$terms[[i]]
-              nd <- rhs[[i + fx$intercept + identical(parts$kind, "ordinal")]]$nodes[[1]]
+              nd <- rhs[[i + fx$intercept + isTRUE(parts$kind %in% c("ordinal", "cox"))]]$nodes[[1]]
               list(nd, if (length(t$covs)) {
                 if (length(t$factors)) paste0(": the deviation of the slope of ", paste(t$covs, collapse = ":"),
                                               " for each level of ", paste(t$factors, collapse = ":")) else
@@ -598,9 +604,9 @@ pm_eq_lp_rhs <- function(p, sub, fitted, sup = "", start = 0) {
 pm_eq_regression <- function(parts, fitted = FALSE) {
   b <- parts$coef
   keep <- !is.na(b)
-  if (fitted && !is.null(parts$kind)) return(pm_eq_cat_fitted(parts))      # (R/equation-categorical.R)
+  if (fitted && isTRUE(parts$kind %in% c("ordinal", "multinom"))) return(pm_eq_cat_fitted(parts))
   sub <- if (fitted) "" else "i"
-  k0 <- if (identical(parts$kind, "ordinal")) 1 else 0                         # (ordinal: no intercept)
+  k0 <- if (isTRUE(parts$kind %in% c("ordinal", "cox"))) 1 else 0             # (no intercept)
   cs <- if (identical(parts$kind, "multinom")) "c" else ""                     # (multinomial: per class c)
   rhs <- pm_eq_lp_rhs(parts, sub, fitted, start = k0)
   k <- attr(rhs, "k")
@@ -610,7 +616,7 @@ pm_eq_regression <- function(parts, fitted = FALSE) {
   rix <- if (!fitted && length(parts$random)) pm_eq_index(parts, NULL, skip_i = TRUE)
   rp <- if (!is.null(rix)) pm_eq_random_part(parts, rix, regression = TRUE)
   rhs <- c(rhs, rp$rhs)
-  if (!is.null(parts$kind)) rhs <- pm_eq_cat_rhs(parts, rhs)
+  if (!is.null(parts$kind) && !fitted) rhs <- pm_eq_cat_rhs(parts, rhs, sub)
   normal <- is.null(parts$family)
   if (normal && !fitted) rhs <- c(rhs, list(pm_eq_term(pm_eq_sym("epsilon", sub))))
   lhs <- pm_eq_link_lhs(parts, sub, hat = fitted)
@@ -628,6 +634,10 @@ pm_eq_regression <- function(parts, fitted = FALSE) {
     lines <- c(list(pm_eq_line(lhs, rhs)), ex$lines, pm_eq_fitted_random(parts), pm_eq_dispersion(parts),
                pm_eq_fitted_resid(parts))
     notes <- c(paste0("Estimates rounded to ", "{digits}", " significant digits."),
+               switch(parts$kind %||% "", survreg = paste0("eta: the location of ", parts$family$link, "(",
+                                                         parts$surv$time, ")."),
+                      cox = paste0("eta: the log hazard ratio against the baseline hazard (covariates 0, reference ",
+                                   "levels).")),
                if (length(parts$random)) paste0("The equation is the fixed part: the ", if (is.null(parts$family))
                  "mean" else "linear predictor", " of a typical unit (random effects 0)",
                  if (!is.null(parts$family)) ", not the population average", "."), notes)
@@ -656,6 +666,12 @@ pm_eq_regression <- function(parts, fitted = FALSE) {
 ## The residual standard deviation (variance in mixed models, beside the other components) or the dispersion of a
 ## fitted model, as lines.
 pm_eq_dispersion <- function(parts) {
+  if (identical(parts$kind, "cox")) return(list())
+  if (identical(parts$kind, "survreg")) {
+    return(if (!is.null(parts$scale)) list(pm_eq_line(pm_eq_sym("sigma", hat = TRUE),
+                                                     list(pm_eq_term(pm_eq_num(parts$scale)))))
+           else list())
+  }
   fam <- parts$family
   if (is.null(fam) || fam$family == "gaussian") {
     s <- parts$sigma

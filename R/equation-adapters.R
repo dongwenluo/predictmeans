@@ -8,7 +8,7 @@ pm_eq_parts <- function(model, ...) UseMethod("pm_eq_parts")
 #' @exportS3Method NULL
 pm_eq_parts.default <- function(model, ...) {
   stop("pm_equation() does not write equations for models of class '", class(model)[1], "' yet (lm, aov, glm, ",
-       "lmer, glmer, glmmTMB, lme, gls, aov with Error(), polr, clm, clmm and multinom so far).", call. = FALSE)
+       "lmer, glmer, glmmTMB, lme, gls, aov with Error(), polr, clm, clmm, multinom, betareg, survreg and coxph so far).", call. = FALSE)
 }
 
 pm_eq_families <- c("gaussian", "poisson", "binomial", "Gamma", "inverse.gaussian", "quasipoisson", "quasibinomial")
@@ -370,4 +370,81 @@ pm_eq_parts.multinom <- function(model, ...) {
        fixed = pm_eq_fixed(tt, mf), offsets = pm_eq_formula_offsets(tt),
        weights = if (!is.null(model$call$weights)) deparse1(model$call$weights), random = list(), data = mf,
        terms = tt, coef = B[1, ], coef_classes = B, X = X, contrasts = attr(X, "contrasts"), classes = model$lev)
+}
+
+## betareg: the mean model (link of the mean of a beta response) and the precision phi: a constant, or a model of
+## its own (the precision formula after |, with its link) written as the dispersion model.
+#' @exportS3Method NULL
+pm_eq_parts.betareg <- function(model, ...) {
+  tt <- model$terms$mean
+  mf <- stats::model.frame(model)
+  X <- stats::model.matrix(model, model = "mean")
+  Xp <- stats::model.matrix(model, model = "precision")
+  bp <- model$coefficients$precision
+  pl <- model$link$precision$name
+  one <- ncol(Xp) == 1 && identical(colnames(Xp), "(Intercept)")
+  lp_disp <- if (!one) {
+    list(X = Xp, fixed = pm_eq_fixed(model$terms$precision, mf), coef = bp, contrasts = attr(Xp, "contrasts"),
+         link = pl)
+  }
+  list(response = pm_eq_response(tt), family = list(family = "beta", link = model$link$mean$name),
+       fixed = pm_eq_fixed(tt, mf), offsets = pm_eq_formula_offsets(tt),
+       weights = if (!is.null(model$call$weights)) deparse1(model$call$weights), random = list(), data = mf,
+       terms = tt, coef = model$coefficients$mean, X = X, contrasts = attr(X, "contrasts"),
+       dispersion = if (one) model$link$precision$linkinv(unname(bp)), lp_disp = lp_disp)
+}
+
+## Survival fits. survreg: g(T) = eta + sigma W (g = log, or the identity for gaussian and logistic), W a standard
+## error of the distribution; coxph: log h(t) = log h_0(t) + eta, the baseline hazard unspecified. Strata, clusters,
+## frailties and time-transformed terms are not written yet.
+pm_eq_surv_dists <- list(weibull = c("log", "EV"), exponential = c("log", "EV"), rayleigh = c("log", "EV"),
+                         lognormal = c("log", "N"), loglogistic = c("log", "Logistic"), gaussian = c("identity", "N"),
+                         logistic = c("identity", "Logistic"))
+
+pm_eq_surv_check <- function(tt) {
+  sp <- attr(tt, "specials")
+  used <- names(sp)[!vapply(sp, is.null, logical(1))]
+  if (length(used)) stop("pm_equation() does not write survival models with ", paste0(used, "()", collapse = ", "),
+                         " terms yet.", call. = FALSE)
+}
+
+pm_eq_surv_time <- function(tt) {
+  e <- pm_eq_response(tt)$expr
+  if (!is.call(e) || !deparse1(e[[1]]) %in% c("Surv", "survival::Surv") || length(e) < 3) {
+    stop("pm_equation() needs a Surv(time, status) response.", call. = FALSE)
+  }
+  list(time = deparse1(e[[2]]), status = deparse1(e[[length(e)]]), label = deparse1(e))
+}
+
+#' @exportS3Method NULL
+pm_eq_parts.survreg <- function(model, ...) {
+  tt <- stats::terms(model)
+  pm_eq_surv_check(tt)
+  d <- model$dist
+  if (!d %in% names(pm_eq_surv_dists)) stop("pm_equation() does not write the survreg distribution '", d, "' yet.",
+                                           call. = FALSE)
+  mf <- stats::model.frame(model)
+  X <- stats::model.matrix(model)
+  list(kind = "survreg", response = pm_eq_response(tt), surv = pm_eq_surv_time(tt),
+       family = list(family = d, link = pm_eq_surv_dists[[d]][1], error = pm_eq_surv_dists[[d]][2]),
+       fixed = pm_eq_fixed(tt, mf), offsets = pm_eq_formula_offsets(tt),
+       weights = if (!is.null(model$call$weights)) deparse1(model$call$weights), random = list(), data = mf,
+       terms = tt, coef = stats::coef(model), X = X, contrasts = attr(X, "contrasts"),
+       scale = if (!d %in% c("exponential", "rayleigh")) unname(model$scale) else NULL,
+       scale_fixed = switch(d, exponential = 1, rayleigh = 0.5, NULL))
+}
+
+#' @exportS3Method NULL
+pm_eq_parts.coxph <- function(model, ...) {
+  if (inherits(model, c("coxph.null", "coxme"))) pm_eq_parts.default(model)
+  tt <- stats::terms(model)
+  pm_eq_surv_check(tt)
+  mf <- stats::model.frame(model)
+  X <- stats::model.matrix(model)
+  fx <- pm_eq_fixed(tt, mf)
+  fx$intercept <- FALSE
+  list(kind = "cox", response = pm_eq_response(tt), surv = pm_eq_surv_time(tt),
+       family = list(family = "cox", link = "log"), fixed = fx, offsets = pm_eq_formula_offsets(tt),
+       weights = if (!is.null(model$call$weights)) deparse1(model$call$weights), random = list(), data = mf,
+       terms = tt, coef = stats::coef(model), X = X, contrasts = attr(X, "contrasts"), ties = model$method)
 }

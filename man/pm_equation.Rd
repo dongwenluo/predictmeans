@@ -42,8 +42,8 @@ pandoc turns into native equations in Word).}
 \item{options}{Chunk options (from knitr; not used).}
 
 \item{model}{A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
-\code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm} or \code{multinom}
-(more classes follow).}
+\code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm}, \code{multinom},
+\code{betareg}, \code{survreg} or \code{coxph} (more classes follow).}
 
 \item{type}{\code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
 \code{"by"} (one fitted equation per level of the factors \code{by}, in the covariates \code{covariate}).}
@@ -117,7 +117,12 @@ as \code{sigma()} of the fit gives it: theta for nbinom2) as linear predictors w
 \code{clmm}) are written as \eqn{g\{P(y \le c)\} = \theta_c - \eta}, the sign convention of MASS and ordinal (a
 positive effect raises the chance of a higher class), with the thresholds \eqn{\theta_c} in the fitted form;
 \code{multinom} fits as \eqn{\log(\pi_c/\pi_1) = \eta_c}, one set of effects per class against the first. Their
-coefficient tables use the fit's own \code{vcov()} (z tests); a \code{polr} fit needs \code{Hess = TRUE}. The fitted equation of a mixed model is its fixed part (a
+coefficient tables use the fit's own \code{vcov()} (z tests); a \code{polr} fit needs \code{Hess = TRUE}.
+\code{betareg} fits add the precision model; \code{survreg} fits are written as
+\eqn{\log T = \eta + \sigma W} with the error distribution of \code{dist} (extreme value for Weibull);
+\code{coxph} fits as \eqn{\log h(t) = \log h_0(t) + \eta} (without \code{strata()}, \code{frailty()} or
+\code{tt()}). With \code{type = "by"} the Cox constant of each level is relative to the average linear
+predictor, the reference of the means of \code{predictmeans()}. The fitted equation of a mixed model is its fixed part (a
 typical unit, random effects 0; for a GLMM not the population average), followed by the estimated variance
 components, correlations and residual parameters.
 

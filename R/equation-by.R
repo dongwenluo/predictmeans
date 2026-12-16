@@ -257,7 +257,12 @@ pm_eq_by_lines <- function(parts, coefs, s, max_lines) {
   })
   fam <- parts$family
   where <- list()
-  if (!is.null(fam) && fam$link != "identity") {
+  if (!is.null(parts$kind)) {
+    where <- list(list(pm_eq_sym("eta", hat = TRUE), if (parts$kind == "cox")
+      paste0(": the log hazard ratio against the average linear predictor of the data (the reference of the means ",
+             "of predictmeans() for Cox models).") else
+        paste0(": the location of ", parts$family$link, "(", parts$surv$time, ").")))
+  } else if (!is.null(fam) && fam$link != "identity") {
     eta <- pm_eq_sym("eta", hat = TRUE)
     inv <- switch(fam$link, log = list("exp(", eta, ")"), logit = list("1/(1 + exp(-", eta, "))"),
                   probit = list(pm_eq_sym("Phi"), "(", eta, ")"), cloglog = list("1 - exp(-exp(", eta, "))"),
@@ -301,7 +306,7 @@ pm_eq_coef_rows <- function(inf, L, terms, level, ok) {
 
 ## The coefficient table of a fitted equation (type = "fitted"): the model's coefficients with their SEs and df.
 pm_eq_fitted_coefs <- function(model, parts, conf_level, df_method, vcov_adjust, vcov_adjust_default) {
-  if (!is.null(parts$kind)) return(pm_eq_cat_coefs(model, parts, conf_level))      # (R/equation-categorical.R)
+  if (isTRUE(parts$kind %in% c("ordinal", "multinom"))) return(pm_eq_cat_coefs(model, parts, conf_level))
   inf <- pm_inference(pm_means_model(model), df_method, vcov_adjust, vcov_adjust_default, NULL)
   b <- inf$mp$coef
   L <- diag(length(b))

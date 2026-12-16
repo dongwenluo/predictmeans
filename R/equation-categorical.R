@@ -5,6 +5,11 @@
 
 ## The left side: the link of P(y <= c) (ordinal) or the log odds of class c against class 1 (multinomial).
 pm_eq_cat_lhs <- function(parts, sub, hat = FALSE, cls = "c", ref = "1") {
+  if (parts$kind %in% c("survreg", "cox")) {
+    if (hat) return(pm_eq_sym("eta", hat = TRUE))                # (the fitted location / log hazard ratio)
+    if (parts$kind == "cox") return(pm_eq_fun("log", pm_eq_at(pm_eq_sym("h", sub))))
+    return(pm_eq_fun(parts$family$link, pm_eq_var(parts$surv$time, sub)))
+  }
   y <- pm_eq_var(parts$response$label, sub)
   if (parts$kind == "ordinal") return(pm_eq_fun(parts$family$link, pm_eq_cum(y, cls, hat)))
   num <- pm_eq_sym("pi", paste0(sub, cls), hat = hat, subtext = !nzchar(sub))
@@ -13,7 +18,15 @@ pm_eq_cat_lhs <- function(parts, sub, hat = FALSE, cls = "c", ref = "1") {
 }
 
 ## The right side: ordinal theta_c minus the linear predictor; multinomial each symbol with the class index c.
-pm_eq_cat_rhs <- function(parts, rhs) {
+pm_eq_cat_rhs <- function(parts, rhs, sub = "") {
+  if (parts$kind == "cox") return(c(list(pm_eq_term(pm_eq_fun("log", pm_eq_at(pm_eq_sym("h", part_sub = "0"))))),
+                                    rhs))
+  if (parts$kind == "survreg") {
+    W <- pm_eq_sym("W", sub)
+    s <- parts$scale_fixed
+    return(c(rhs, list(if (is.null(s)) pm_eq_term(pm_eq_sym("sigma"), W) else if (s == 1) pm_eq_term(W) else
+      pm_eq_term(pm_eq_num(s), W))))
+  }
   if (parts$kind == "ordinal") {
     return(c(list(pm_eq_term(pm_eq_sym("theta", "c"))), lapply(rhs, function(t) {
       t$sign <- -t$sign
@@ -29,6 +42,7 @@ pm_eq_cat_rhs <- function(parts, rhs) {
 ## What the response, classes and thresholds are ('where' sentences; no distribution line for ordinal fits, the
 ## categorical distribution for multinomial ones).
 pm_eq_cat_dist <- function(parts, sub) {
+  if (parts$kind %in% c("survreg", "cox")) return(pm_eq_surv_dist(parts, sub))
   cl <- parts$classes
   shown <- if (length(cl) > 6) c(utils::head(cl, 5), "...", utils::tail(cl, 1)) else cl
   y <- pm_eq_var(parts$response$label, sub)
@@ -111,4 +125,30 @@ pm_eq_cat_coefs <- function(model, parts, conf_level) {
                   p.value = 2 * stats::pnorm(-abs(est/se)), conf.low = est - crit * se, conf.high = est + crit * se,
                   estimable = !is.na(est), stringsAsFactors = FALSE, row.names = NULL)
   list(coefficients = d, settings = list(level = level, df_method = "asymptotic (z)"))
+}
+
+## Survival models: the error distribution (survreg) or the baseline hazard (coxph), and the censoring.
+pm_eq_surv_dist <- function(parts, sub) {
+  sv <- parts$surv
+  w <- parts$weights
+  cens <- list(sv$time, paste0(": the survival time, censored where ", sv$status, " says so (", sv$label,
+                               "; censored times enter the likelihood as censored)."))
+  indep <- list("The responses are independent", if (!is.null(w)) paste0(" (weights ", w, ")"), ".")
+  if (parts$kind == "cox") {
+    return(list(lines = list(), where = list(
+      list(pm_eq_at(pm_eq_sym("h", sub)), ": the hazard at time t; ", pm_eq_at(pm_eq_sym("h", part_sub = "0")),
+           paste0(": the baseline hazard, left unspecified (proportional hazards: the effects multiply the hazard ",
+                  "by their exponent; fitted by partial likelihood, ties by ", parts$ties, ").")),
+      cens, indep)))
+  }
+  d <- parts$family$family
+  err <- parts$family$error
+  what <- switch(d, weibull = list("Weibull (shape 1/", pm_eq_sym("sigma"), ")"), exponential = "exponential",
+                 rayleigh = "Rayleigh", lognormal = "log-normal", loglogistic = "log-logistic", gaussian = "normal",
+                 logistic = "logistic")
+  edist <- switch(err, EV = "standard extreme-value (minimum)", N = "standard normal", Logistic = "standard logistic")
+  W <- pm_eq_sym("W", sub)
+  list(lines = list(pm_eq_line(W, list(pm_eq_term(pm_eq_dist(err, list(pm_eq_num(0), pm_eq_num(1))))), "~")),
+       where = list(cens, c(list(W, paste0(": independent ", edist, " errors, so the time is ")), what, list(".")),
+                    if (is.null(parts$scale_fixed)) list(pm_eq_sym("sigma"), ": the scale."), indep))
 }

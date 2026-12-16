@@ -25,6 +25,8 @@ pm_eq_fun <- function(f, arg) list(k = "fun", f = f, arg = arg)
 pm_eq_dist <- function(f, args) list(k = "dist", f = f, args = args)
 ## P(y <= c): the cumulative probability of an ordinal response ('hat': estimated).
 pm_eq_cum <- function(y, c = "c", hat = FALSE) list(k = "cum", y = y, c = c, hat = hat)
+## A function of time: h(t), h_0(t) (a symbol with "(t)" after its subscript).
+pm_eq_at <- function(sym, arg = "t") list(k = "at", sym = sym, arg = arg)
 ## A product of nodes (written side by side).
 pm_eq_prod <- function(...) list(k = "prod", nodes = list(...))
 ## A term of a sum: its sign and nodes; a line: left side, relation and the terms of the right side.
@@ -157,6 +159,7 @@ pm_eq_render <- function(nd, st) {
                paste0(nd$f, "(", a, ")"))
       }
     },
+    at = paste0(pm_eq_render(nd$sym, st), "(", nd$arg, ")"),
     cum = {
       y <- pm_eq_render(nd$y, st)
       latex <- st$view == "latex"
