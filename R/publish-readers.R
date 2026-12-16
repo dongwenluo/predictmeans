@@ -10,7 +10,8 @@ pm_publish.contrastmeans <- function(x, digits = 2, caption = NULL, ...) {
   rows <- data.frame(Contrast = as.character(p$contrast), block = "", kind = "value", stringsAsFactors = FALSE)
   adj <- !is.null(s$adjust) && !identical(s$adjust, "none") && !is.null(p$p.adj)
   sim <- adj && !is.null(p$adj.conf.low)
-  pm_publish_pairs_like(p, rows, "Contrast", s, adj, sim, digits, caption, x, type = "contrasts")
+  pm_publish_pairs_like(x, p, s, list(rows = rows, head = "Contrast", adj = adj, sim = sim, type = "contrasts"),
+                        digits, caption)
 }
 
 #' @rdname pm_publish
@@ -46,39 +47,24 @@ pm_publish.pm_curves <- function(x, table = c("means", "pairs", "slopes"), at = 
     s2 <- s
     s2$adjust <- pm_curve_band_label(x)
     s2$atvar <- NULL
-    out <- pm_publish_pairs_like(d, rows, head, s2, adj, !is.null(d$adj.conf.low), digits, caption, x,
-                                 type = "pairs")
+    out <- pm_publish_pairs_like(x, d, s2, list(rows = rows, head = head, adj = adj, sim = !is.null(d$adj.conf.low),
+                                                 type = "pairs"), digits, caption)
     if (!nested) out$caption <- if (is.null(caption)) paste("Difference", cmp[1]) else caption
     return(out)
   }
   fac <- setdiff(names(d)[seq_len(match("estimate", names(d)) - 1)], cv)
-  ord <- do.call(order, unname(c(lapply(fac, function(v) match(as.character(d[[v]]), pm_publish_levels(d[[v]]))),
-                                  list(d[[cv]]))))
-  d <- d[ord, , drop = FALSE]
-  rows <- d[fac]
-  for (v in fac) rows[[v]] <- as.character(rows[[v]])
-  rows[[cv]] <- lab(d[[cv]])
-  rows$block <- if (length(fac)) do.call(paste, c(lapply(d[fac], as.character), sep = ":")) else ""
-  rows$kind <- "value"
-  rownames(rows) <- NULL
+  d <- pm_publish_sort(d, fac, then = cv)
+  rows <- pm_publish_rows(d, fac, fac, text = stats::setNames(list(lab(d[[cv]])), cv))
   sim <- !is.null(d$adj.conf.low)
-  pct <- paste0(format(100 * (1 - s$level)), "%")
   what <- if (table == "slopes") if (identical(as.numeric(s$deriv), 2)) "Curvature" else "Slope" else "Mean"
   back <- !is.null(d$response)
-  cols <- pm_publish_cols(c("est", "se", "lo", "hi"), c(what, "SE", paste("Lower", pct), paste("Upper", pct)),
-                          c("estimate", "std.error", "conf.low", "conf.high"), "model",
-                          if (back) "Model scale" else "")
-  map <- list(est = "estimate", se = "std.error", lo = if (sim) "adj.conf.low" else "conf.low",
-              hi = if (sim) "adj.conf.high" else "conf.high")
-  if (back) {
-    cols <- rbind(cols, pm_publish_cols(c("rest", "rlo", "rhi"), c(what, paste("Lower", pct), paste("Upper", pct)),
-                                        c("estimate", "conf.low", "conf.high"), "response", "Response scale"))
-    map <- c(map, list(rest = "response", rlo = if (sim) "response.adj.conf.low" else "response.conf.low",
-                       rhi = if (sim) "response.adj.conf.high" else "response.conf.high"))
-    if (sim && is.null(d$response.adj.conf.low)) {
-      stop("This result has a simultaneous band on the model scale only.", call. = FALSE)
-    }
+  if (back && sim && is.null(d$response.adj.conf.low)) {
+    stop("This result has a simultaneous band on the model scale only.", call. = FALSE)
   }
+  ec <- pm_publish_est_cols(what, pm_publish_pct(s), span = if (back) "Model scale" else "", sim = sim,
+                            back_span = if (back) "Response scale")
+  cols <- ec$cols
+  map <- ec$map
   if (table == "slopes" && !is.null(d$p.value)) {
     cols <- rbind(cols, pm_publish_cols("p", if (is.null(d$p.adj)) "p" else "Adjusted p", "p.value"))
     map$p <- if (is.null(d$p.adj)) "p.value" else "p.adj"

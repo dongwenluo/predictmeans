@@ -5304,3 +5304,8 @@ namespaces, 2.5 -> 1.6 s.
   ratios. A3: `pm_vc_entries()` keeps labels from group and terms (`pm_vc_group_label()`, zero-inflation groups
   named), other components by name (`pm_vc_labels()`); `pm_vc_table()` stores `attr(, "labels")`; the varcomp
   reader adds LRT/p columns (untested residual blank) and the tests note. Tests in `test-publish-readers.R`.
+- 2026-12-16 (cloud): pm_publish() refactor B (`dev/review-equations.md`), output unchanged: `pm_publish_pct()`,
+  `pm_publish_sort()`, `pm_publish_rows()`, `pm_publish_est_cols()` replace the code repeated in the long, probs
+  and curve readers; `pm_publish_pairs_like(x, p, s, lay, digits, caption)` takes the layout as one list. New
+  `dev/snapshot-publish.R` (26 tables: model and text/LaTeX/Markdown/column views): before and after identical
+  with tolerance 0. The anova column roles stay a regex (one place already; a name table would only add a list).
