@@ -84,7 +84,7 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   then the skill's model-choice lines (`f8a07aa`): old vs new, 20 runs per task, `results/ab-skill-2026-12-11.md`:
   targeted tasks 0.81 -> 0.95 (odds ratio 4.8, 1.7-14), held-out tasks 1.00 both (too easy to tell); next: harder
   held-out tasks before the next skill edit),
-  the GitHub homepage (About gear -> website, maintainer only), and a Rule 1 review of anything after `c79bb2b` before the next PR.
+  the GitHub homepage (About gear -> website, maintainer only), and a Rule 1 review of anything after `a0bfa8f` before the next PR.
   Do not run `Rscript dev/build-cran.R` with its default output folder in the cloud: set `options(pm.out = )`.
 
 ### Cloud (branch `claude/wizardly-gauss-gpqwr4`)
@@ -100,8 +100,9 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   C3 `type = "by"` (one equation per level, exact coefficients with SEs/df) and `pm_publish(eq)`; the maintainer
   approved the look. E2 classes done: glmmTMB, polr, clm, clmm, multinom, betareg, survreg, coxph, mmrm (coxme not
   yet). E3 done: gam smooths, semireg smooth blocks, Bayesian fits (posterior medians). Rows filled as far as they fit
-  (76 characters of text, 90 visible LaTeX); vignette section "The model as equations" done. Next: Rule 1
-  review (high) of everything after `c79bb2b` before the next PR.
+  (76 characters of text, 90 visible LaTeX); vignette section "The model as equations" done. Rule 1
+  review (high) of `c79bb2b..411e544`: 11 findings, all fixed in `a0bfa8f` (`test-equation-review.R`); R CMD check
+  0/0/1 before the fix (the NOTE, a partial `switch` match, fixed). Next: the PR to `main`.
 - Last done (2026-12-13): the maintainer's revised skill (references/design.md and more) merged after checks;
   the ai-eval held-out tasks are now covered by design.md; a fresh held-out set of 7 tasks (designs the skill
   does not name: Latin square, strip plot, exposure offset, BACI, augmented control, unequal dose spacing,
@@ -344,7 +345,7 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `19f62ed` (2026-12-13; R CMD check 0/0/0 on it, cloud: review of `c79bb2b..f09d9b8`, `pm_slopes(scale = "response")`, 12 findings, 11 fixed, 1 answered). Before it: `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
+**Last reviewed commit (Rule no. 1):** `a0bfa8f` (2026-12-16, cloud: review of `c79bb2b..411e544`, pm_equation, pm_publish readers, 11 findings fixed). Before it: `19f62ed` (2026-12-13; R CMD check 0/0/0 on it, cloud: review of `c79bb2b..f09d9b8`, `pm_slopes(scale = "response")`, 12 findings, 11 fixed, 1 answered). Before it: `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
 F01-F11, R >= 4.4, glmmTMB to Suggests; F02 TOST, F03 legitimate uses, F01, F05, F09 algebra and the glmmTMB refit
 paths checked fine; 14 findings, all fixed in `3db9db4`; snapshot of the 52 calls unchanged by the fixes;
 `check_pkgdown()` clean; R CMD check 0 errors, 0 warnings, 0 notes (tests included). The fixes themselves are reviewed with the next block). Before it:
