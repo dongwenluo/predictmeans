@@ -1,0 +1,46 @@
+## pm_equation() for the classes of stage E2 (dev/review-equations.md, part C): every fitted linear predictor is
+## checked against the fit's own predict() at the data; parameters against the fit's extractors.
+
+test_that("glmmTMB: zero-inflated NB2 with a random intercept; fitted parts = predict()", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  data("Salamanders", package = "glmmTMB")
+  m <- glmmTMB::glmmTMB(count ~ spp + mined + (1 | site), ziformula = ~ mined, family = glmmTMB::nbinom2,
+                        data = Salamanders)
+  txt <- format(pm_equation(m))
+  expect_true(any(grepl("~ NB(", txt, fixed = TRUE)))
+  expect_true(any(grepl("logit(p_ijkl) = ", txt, fixed = TRUE)))
+  expect_true(any(grepl("structural zero", txt)))
+  e <- pm_equation(m, type = "fitted")
+  expect_equal(pm_eq_eval(e), unname(predict(m, type = "link", re.form = NA)), tolerance = 1e-10)
+  expect_equal(pm_eq_eval(e, 2, Salamanders), unname(qlogis(predict(m, type = "zprob"))), tolerance = 1e-10)
+  th <- Filter(function(l) identical(l$lhs$parts[[1]]$name, "theta"), e$lines)
+  expect_equal(th[[1]]$rhs[[1]]$nodes[[1]]$v, sigma(m))
+  vs <- Filter(function(l) identical(l$lhs$parts[[1]]$name, "sigma"), e$lines)
+  expect_equal(vs[[1]]$rhs[[1]]$nodes[[1]]$v, unname(glmmTMB::VarCorr(m)$cond$site[1, 1]))
+})
+
+test_that("glmmTMB: dispersion model (NB1), Tweedie power, unstructured random slopes, stops", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  data("Salamanders", package = "glmmTMB")
+  m4 <- glmmTMB::glmmTMB(count ~ spp + mined, dispformula = ~ mined, family = glmmTMB::nbinom1, data = Salamanders)
+  e4 <- suppressMessages(pm_equation(m4, type = "fitted"))
+  expect_equal(pm_eq_eval(e4, 2, Salamanders), unname(log(predict(m4, type = "disp"))), tolerance = 1e-10)
+  expect_true(any(grepl("NB1(", format(pm_equation(m4)), fixed = TRUE)))
+  m5 <- glmmTMB::glmmTMB(count ~ mined, family = glmmTMB::tweedie, data = Salamanders)
+  e5 <- suppressMessages(pm_equation(m5, type = "fitted"))
+  xi <- Filter(function(l) identical(l$lhs$parts[[1]]$name, "xi"), e5$lines)
+  expect_equal(xi[[1]]$rhs[[1]]$nodes[[1]]$v, unname(glmmTMB::family_params(m5)))
+  m2 <- glmmTMB::glmmTMB(Reaction ~ Days + (Days | Subject), data = lme4::sleepstudy)
+  e2 <- pm_equation(m2, type = "fitted")
+  expect_equal(pm_eq_eval(e2), unname(predict(m2, re.form = NA)), tolerance = 1e-10)
+  rho <- Filter(function(l) identical(l$lhs$parts[[1]]$name, "rho"), e2$lines)
+  expect_equal(rho[[1]]$rhs[[1]]$nodes[[1]]$v,
+               unname(attr(glmmTMB::VarCorr(m2)$cond$Subject, "correlation")[2, 1]), tolerance = 1e-8)
+  expect_true(any(grepl("unstructured", format(pm_equation(m2)))))
+  ma <- glmmTMB::glmmTMB(Reaction ~ Days + ar1(factor(Days) + 0 | Subject), data = lme4::sleepstudy)
+  expect_error(pm_equation(ma), "covariance structure ar1")
+  mg <- glmmTMB::glmmTMB(count ~ mined, family = glmmTMB::genpois, data = Salamanders)
+  expect_error(pm_equation(mg), "glmmTMB family 'genpois'")
+})

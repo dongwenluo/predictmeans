@@ -113,6 +113,7 @@ pm_eq_render_expr <- function(e, sub, st, top = TRUE) {
 pm_eq_render <- function(nd, st) {
   switch(nd$k,
     sym = {
+      if (nzchar(nd$sup) && nd$sup %in% names(pm_eq_greek)) nd$sup <- pm_eq_name(nd$sup, st)
       parts <- vapply(nd$parts, function(p) pm_eq_subsup(pm_eq_name(p$name, st), p$sub, "", st), "")
       if (isTRUE(nd$subtext) && st$view == "latex" && nzchar(nd$sub)) {
         nd$sub <- paste0("\\text{", pm_eq_tex_text(nd$sub), "}")

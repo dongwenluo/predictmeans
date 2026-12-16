@@ -42,7 +42,7 @@ pandoc turns into native equations in Word).}
 \item{options}{Chunk options (from knitr; not used).}
 
 \item{model}{A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
-\code{glmer}, \code{lme} or \code{gls} (more classes follow).}
+\code{glmer}, \code{glmmTMB}, \code{lme} or \code{gls} (more classes follow).}
 
 \item{type}{\code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
 \code{"by"} (one fitted equation per level of the factors \code{by}, in the covariates \code{covariate}).}
@@ -108,7 +108,11 @@ distribution: independent normal, or jointly normal with an unstructured covaria
 estimates correlations. \code{lme} and \code{gls} residual structures are written from the fit: variance
 functions (\code{varIdent}, \code{varPower}, \code{varExp}, \code{varFixed}) in the error variance, correlations
 (\code{corAR1}, \code{corCAR1}, \code{corCompSymm}, \code{corSymm}) in the notes. The strata of an \code{aov}
-with \code{Error()} are written as random terms. The fitted equation of a mixed model is its fixed part (a
+with \code{Error()} are written as random terms. \code{glmmTMB} fits (families gaussian, poisson, binomial, Gamma,
+nbinom1, nbinom2, beta, tweedie; covariance structures us, diag, homdiag, cs, homcs) add the zero-inflation
+model (logit of the probability of a structural zero) and the dispersion model (log of the dispersion parameter
+as \code{sigma()} of the fit gives it: theta for nbinom2) as linear predictors with coefficients
+\eqn{\beta^{zi}}, \eqn{\beta^{disp}}. The fitted equation of a mixed model is its fixed part (a
 typical unit, random effects 0; for a GLMM not the population average), followed by the estimated variance
 components, correlations and residual parameters.
 

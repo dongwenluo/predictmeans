@@ -5347,3 +5347,13 @@ namespaces, 2.5 -> 1.6 s.
   contrasts) and z at its mean (estimates and SEs 1e-8), raw = orthogonal poly, a cubic in w = 1000 x, glm poisson
   `f/log(x) - 1`, lmer slopes = `pm_slopes()` (KR SEs and df) and intercepts = `predictmeans(covariate = c(nitro = 0))`,
   aliased slope -> NA, spline stops, max_lines.
+
+- 2026-12-16 (cloud): E2a of `pm_equation()`: glmmTMB (`pm_eq_parts.glmmTMB()`): families gaussian, poisson,
+  binomial, Gamma (phi = sigma^2, 1/shape), nbinom1 (phi = sigma(), Var = lambda(1 + phi)), nbinom2 (theta = sigma(),
+  Var = lambda + lambda^2/theta), beta (precision phi), tweedie (phi, power xi from family_params(); xi now reserved);
+  covariance us/diag/homdiag/cs/homcs (others stop); zero-inflation and dispersion models (fixed terms; random terms
+  there stop) as extra linear predictors in regression notation (`pm_eq_extra_lp()`, shared `pm_eq_lp_rhs()`; parts
+  fields `lp_zi`, `lp_disp`: `parts$disp` partially matched `dispersion`). By-level equations note that a
+  zero-inflated fit's equations are of the count part. Tests `test-equation-e2.R`: conditional, zi and disp
+  predictors = `predict(type = "link"/"zprob"/"disp")` (1e-10), theta, Tweedie power, VarCorr variance and
+  correlation; ar1 and genpois stop.

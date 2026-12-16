@@ -272,6 +272,9 @@ pm_eq_by_lines <- function(parts, coefs, s, max_lines) {
   notes <- c("Estimates rounded to {digits} significant digits; their SEs, df and limits: pm_publish() of the result.",
              if (length(s$averaged)) paste0("Averaged over ", paste(s$averaged, collapse = ", "), " (", wtxt, ")."),
              if (length(s$at)) paste0("At ", paste(names(s$at), "=", fmt(s$at), collapse = ", "), "."),
+             if (!is.null(parts$lp_zi)) paste0("The equations are of the count part; with zero inflation the mean ",
+                                               "response is (1 - p) times its mean (p: the probability of a ",
+                                               "structural zero)."),
              if (length(parts$offsets)) paste0("Without the offset (", paste(parts$offsets, collapse = ", "), ")."),
              if (length(parts$random)) paste0("Equations of a typical unit (random effects 0)", if (!is.null(fam))
                ", not the population average", "."),

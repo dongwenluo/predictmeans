@@ -8,7 +8,7 @@ pm_eq_parts <- function(model, ...) UseMethod("pm_eq_parts")
 #' @exportS3Method NULL
 pm_eq_parts.default <- function(model, ...) {
   stop("pm_equation() does not write equations for models of class '", class(model)[1], "' yet (lm, aov, glm, ",
-       "lmer, glmer, lme, gls and aov with Error() so far).", call. = FALSE)
+       "lmer, glmer, glmmTMB, lme, gls and aov with Error() so far).", call. = FALSE)
 }
 
 pm_eq_families <- c("gaussian", "poisson", "binomial", "Gamma", "inverse.gaussian", "quasipoisson", "quasibinomial")
@@ -101,6 +101,74 @@ pm_eq_parts.merMod <- function(model, ...) {
        sigma = if (!glmm || fam$family == "gaussian") stats::sigma(model),
        dispersion = if (glmm && !fam$family %in% c("poisson", "binomial")) stats::sigma(model)^2,
        mixed = TRUE)
+}
+
+## glmmTMB: the conditional model (fixed and random terms, family), and the zero-inflation and dispersion models as
+## extra linear predictors (fixed terms only). Dispersion parameters as sigma() of the fit gives them (theta for
+## nbinom2, the Tweedie power from family_params()), phi = sigma^2 for Gamma (1/shape, as a glm's dispersion).
+pm_eq_tmb_families <- c("gaussian", "poisson", "binomial", "Gamma", "nbinom1", "nbinom2", "beta", "tweedie")
+pm_eq_tmb_cov <- c(us = "unstructured", diag = "independent", homdiag = "identity", homcs = "compound symmetry",
+                   cs = "heterogeneous compound symmetry")
+
+#' @exportS3Method NULL
+pm_eq_parts.glmmTMB <- function(model, ...) {
+  pm_need("glmmTMB", "a glmmTMB fit")
+  fam <- stats::family(model)
+  if (!fam$family %in% pm_eq_tmb_families) {
+    stop("pm_equation() does not know the glmmTMB family '", fam$family, "' yet (", paste(pm_eq_tmb_families,
+         collapse = ", "), ").", call. = FALSE)
+  }
+  fe <- glmmTMB::fixef(model)
+  re <- model$modelInfo$reStruc
+  if (length(re$ziReStruc) || length(re$dispReStruc)) {
+    stop("pm_equation() writes random terms of the conditional model only (not of the zero-inflation or ",
+         "dispersion model).", call. = FALSE)
+  }
+  fr <- model$frame
+  tt <- stats::terms(model)
+  mf <- stats::model.frame(tt, fr)
+  X <- glmmTMB::getME(model, "X")
+  # random terms: VarCorr() of the conditional model, with the covariance structure of each term
+  vc <- glmmTMB::VarCorr(model)$cond
+  cr <- re$condReStruc
+  data <- mf
+  random <- lapply(seq_along(cr), function(k) {
+    st <- names(cr[[k]]$blockCode)
+    if (!st %in% names(pm_eq_tmb_cov)) {
+      stop("pm_equation() does not write the glmmTMB covariance structure ", st, "() yet.", call. = FALSE)
+    }
+    g <- trimws(sub("^.*\\|", "", names(cr)[k]))
+    f <- strsplit(g, ":", fixed = TRUE)[[1]]
+    if (!all(f %in% names(fr))) stop("pm_equation() needs the grouping factors of the random terms by name; ", g,
+                                     " is an expression.", call. = FALSE)
+    for (v in f) data[[v]] <<- fr[[v]]
+    V <- vc[[k]]
+    eff <- colnames(V)
+    pm_eq_check_effects(eff, fr, g)
+    pm_eq_random(g, f, eff, pm_eq_tmb_cov[[st]], unclass(V)[seq_along(eff), seq_along(eff), drop = FALSE])
+  })
+  random <- pm_eq_order_random(random, data)
+  sub_lp <- function(form, b, Xm) {
+    if (!length(b)) return(NULL)
+    t2 <- stats::terms(form)
+    list(X = Xm, fixed = pm_eq_fixed(t2, stats::model.frame(t2, fr)), coef = b, contrasts = attr(Xm, "contrasts"))
+  }
+  af <- model$modelInfo$allForm
+  has_disp <- !fam$family %in% c("poisson", "binomial")
+  disp <- if (has_disp && !identical(deparse1(af$dispformula), "~1")) {
+    sub_lp(af$dispformula, fe$disp, glmmTMB::getME(model, "Xdisp"))
+  }
+  s <- stats::sigma(model)
+  normal <- fam$family == "gaussian" && fam$link == "identity"
+  call_w <- model$call$weights
+  list(response = pm_eq_response(tt), family = if (!normal) fam, fixed = pm_eq_fixed(tt, mf),
+       offsets = c(pm_eq_formula_offsets(tt), if (!is.null(model$call$offset)) deparse1(model$call$offset)),
+       weights = if (!is.null(call_w)) deparse1(call_w), random = random, data = data, terms = tt,
+       levels_random = pm_eq_random_levels(random, data), coef = fe$cond, X = X,
+       contrasts = attr(X, "contrasts"), sigma = if (fam$family == "gaussian") s,
+       dispersion = if (has_disp && fam$family != "gaussian") (if (fam$family == "Gamma") s^2 else s),
+       power = if (fam$family == "tweedie") unname(glmmTMB::family_params(model)),
+       lp_zi = sub_lp(af$ziformula, fe$zi, glmmTMB::getME(model, "Xzi")), lp_disp = disp, mixed = length(random) > 0)
 }
 
 pm_eq_random_levels <- function(random, data) {
