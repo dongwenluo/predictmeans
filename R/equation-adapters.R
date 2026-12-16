@@ -8,7 +8,7 @@ pm_eq_parts <- function(model, ...) UseMethod("pm_eq_parts")
 #' @exportS3Method NULL
 pm_eq_parts.default <- function(model, ...) {
   stop("pm_equation() does not write equations for models of class '", class(model)[1], "' yet (lm, aov, glm, ",
-       "lmer, glmer, glmmTMB, lme, gls, aov with Error(), polr, clm, clmm, multinom, betareg, survreg, coxph and mmrm so far).", call. = FALSE)
+       "lmer, glmer, glmmTMB, lme, gls, aov with Error(), polr, clm, clmm, multinom, betareg, survreg, coxph, mmrm, gam, semireg, brmsfit, stanreg and MCMCglmm so far).", call. = FALSE)
 }
 
 pm_eq_families <- c("gaussian", "poisson", "binomial", "Gamma", "inverse.gaussian", "quasipoisson", "quasibinomial")
