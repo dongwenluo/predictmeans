@@ -5378,3 +5378,12 @@ namespaces, 2.5 -> 1.6 s.
   (us, toep(h), ar1(h), ad(h), cs(h); spatial stops); fitted: variances per visit and the correlations (all pairs
   for us, one per lag for Toeplitz, adjacent pairs for ante-dependence, one rho for AR(1)/CS), per group. Tests:
   fitted = X b, variances and correlations = VarCorr(), SEs and df = summary() (the fit's own df), sp_exp stops.
+- 2026-12-16 (cloud): E3a of `pm_equation()`: mgcv gam/bam (`R/equation-smooth.R`). Parametric part from
+  `pterms`/`nsdf`/`assign`; smooths grouped by term (by-factor pieces: f_{j,b}(x) [f = b] in regression notation,
+  f_ji in effects notation; numeric by as f_j(x) z; fs as random smooths), basis in words, basis dimension and
+  effective df; `bs = "re"` random intercepts as random terms with gam.vcomp()'s variance ((reml.scale or sig2)/sp)
+  and the REML scale beside it. Several linear predictors and extended families stop. Fitted coefficient table:
+  parametric rows only (= summary()$p.table). `type = "by"`: smooth-only covariates held at their means (note
+  "At x0 = ..."); a smooth in the covariate stops (no closed form). `pm_eq_eval(smooth_terms =)` takes
+  predict(type = "terms") for the checks. Tests: fitted = predict() (gaussian with re, binomial, bam with fs),
+  table = p.table, variances = gam.vcomp(), by intercept = predict() at mean x0, stops.

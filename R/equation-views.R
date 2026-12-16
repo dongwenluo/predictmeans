@@ -160,6 +160,8 @@ pm_eq_render <- function(nd, st) {
       }
     },
     at = paste0(pm_eq_render(nd$sym, st), "(", nd$arg, ")"),
+    smooth = paste0(pm_eq_render(nd$sym, st), "(", paste(vapply(nd$args, pm_eq_render, "", st = st), collapse = ", "),
+                    ")"),
     cum = {
       y <- pm_eq_render(nd$y, st)
       latex <- st$view == "latex"

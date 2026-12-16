@@ -16,7 +16,7 @@
 #' returns the equation gives LaTeX for a PDF and pandoc math otherwise.
 #' @param model A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
 #'   \code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm}, \code{multinom},
-#'   \code{betareg}, \code{survreg}, \code{coxph} or \code{mmrm} (more classes follow).
+#'   \code{betareg}, \code{survreg}, \code{coxph}, \code{mmrm} or \code{gam} (more classes follow).
 #' @param type \code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
 #'   \code{"by"} (one fitted equation per level of the factors \code{by}, in the covariates \code{covariate}).
 #' @param notation For \code{type = "model"}: \code{"effects"} (the default, as in design textbooks and Genstat:
@@ -75,7 +75,11 @@
 #' \code{tt()}). With \code{type = "by"} the Cox constant of each level is relative to the average linear
 #' predictor, the reference of the means of \code{predictmeans()}. \code{mmrm} fits have normal errors correlated
 #' within subject (covariance us, toep, ar1, ad, cs and their heterogeneous forms; spatial ones not yet), with the
-#' estimated variances and correlations in the fitted form. The fitted equation of a mixed model is its fixed part (a
+#' estimated variances and correlations in the fitted form. \code{gam} fits (one linear predictor, glm families)
+#' write each smooth as a function \eqn{f_j} with a sentence on its basis (by-factor smooths indexed by the level,
+#' a numeric \code{by} as a varying coefficient, \code{bs = "re"} random intercepts as random terms); the fitted
+#' form gives the effective df, its coefficient table the parametric part. With \code{type = "by"} covariates that
+#' are only in smooths are held at their means (or \code{at}). The fitted equation of a mixed model is its fixed part (a
 #' typical unit, random effects 0; for a GLMM not the population average), followed by the estimated variance
 #' components, correlations and residual parameters.
 #'
@@ -191,7 +195,7 @@ pm_eq_index <- function(parts, symbols, skip_i = FALSE) {
     if (is.null(names(symbols)) || !all(names(symbols) %in% fx)) {
       stop("'symbols' must be named by factors of the fixed terms: ", paste(fx, collapse = ", "), ".", call. = FALSE)
     }
-    bad <- symbols[symbols %in% c(pm_eq_reserved, "e", "u", "v", "w", idx)]
+    bad <- symbols[symbols %in% c(pm_eq_reserved, "e", "f", "u", "v", "w", idx)]
     if (length(bad)) stop("The symbol(s) ", paste(bad, collapse = ", "), " are reserved for other parts of the ",
                           "equation.", call. = FALSE)
   }
@@ -501,7 +505,8 @@ pm_eq_effects <- function(parts, symbols) {
                               combos)
   rhs <- c(if (fx$intercept) list(pm_eq_term(pm_eq_sym("mu"))),
            lapply(fx$terms, pm_eq_term_nodes, fixed = fx, ix = ix, beta_sub = beta_sub),
-           lapply(parts$offsets, function(o) pm_eq_term(pm_eq_var(o, ix$obs))))
+           lapply(parts$offsets, function(o) pm_eq_term(pm_eq_var(o, ix$obs))),
+           pm_eq_smooth_rhs(parts, ix$obs, ix))
   nfix <- length(rhs)
   rp <- pm_eq_random_part(parts, ix)
   rhs <- c(rhs, rp$rhs)
@@ -532,7 +537,7 @@ pm_eq_effects <- function(parts, symbols) {
                 })
             }))
   where <- c(pm_eq_where_index(ix, parts), list(unlist(lapply(seq_along(syms), function(i)
-    c(syms[[i]], if (i < length(syms)) "; " else ".")), recursive = FALSE)), dl$where)
+    c(syms[[i]], if (i < length(syms)) "; " else ".")), recursive = FALSE)), pm_eq_smooth_where(parts), dl$where)
   notes <- c(pm_eq_contrast_note(parts), pm_eq_basis_note(parts),
              if (length(parts$offsets)) paste0("Offset (coefficient 1): ", paste(parts$offsets, collapse = ", "), "."))
   list(lines = c(list(pm_eq_line(pm_eq_link_lhs(parts, ix$obs), rhs)), dl$lines), where = where, notes = notes)
@@ -620,7 +625,8 @@ pm_eq_regression <- function(parts, fitted = FALSE) {
   k <- attr(rhs, "k")
   ind <- attr(rhs, "ind")
   other <- attr(rhs, "other")
-  rhs <- c(rhs, lapply(parts$offsets, function(o) pm_eq_term(pm_eq_var(o, sub))))
+  rhs <- c(rhs, lapply(parts$offsets, function(o) pm_eq_term(pm_eq_var(o, sub))),
+           pm_eq_smooth_rhs(parts, sub, fitted = fitted))
   rix <- if (!fitted && length(parts$random)) pm_eq_index(parts, NULL, skip_i = TRUE)
   rp <- if (!is.null(rix)) pm_eq_random_part(parts, rix, regression = TRUE)
   rhs <- c(rhs, rp$rhs)
@@ -639,6 +645,7 @@ pm_eq_regression <- function(parts, fitted = FALSE) {
     ex <- pm_eq_extra_lp(parts, "", TRUE)
     where <- list(list("Indicators ", pm_eq_ind("f", "b"), " are 1 at level b of factor f, else 0."))
     if (!ind && !ex$ind) where <- list()
+    where <- c(where, pm_eq_smooth_where(parts, fitted = TRUE))
     lines <- c(list(pm_eq_line(lhs, rhs)), ex$lines, pm_eq_fitted_random(parts), pm_eq_dispersion(parts),
                pm_eq_fitted_resid(parts))
     notes <- c(paste0("Estimates rounded to ", "{digits}", " significant digits."),
@@ -667,7 +674,7 @@ pm_eq_regression <- function(parts, fitted = FALSE) {
           if (ind)
             list("; ", pm_eq_ind("f", "b", sub), " is 1 when observation ", pm_eq_sym("i"),
                  " has level b of factor f, else 0"), list("."))
-  where <- c(list(w1), dl$where)
+  where <- c(list(w1), pm_eq_smooth_where(parts), dl$where)
   list(lines = c(list(pm_eq_line(lhs, rhs)), dl$lines), where = where, notes = notes)
 }
 
@@ -796,7 +803,9 @@ pm_eq_fitted_resid <- function(parts) {
 
 ## The right side of a fitted equation evaluated from its nodes at the rows of the fit's data (tests: it must equal
 ## predict() on the link scale; this checks the pairing of coefficients, indicators and columns, not the text).
-pm_eq_eval <- function(eq, line = 1, data = NULL) {
+## 'smooth_terms': predict(fit, type = "terms") of a gam; a term with a smooth takes its column (which already holds
+## its indicator or numeric by).
+pm_eq_eval <- function(eq, line = 1, data = NULL, smooth_terms = NULL) {
   p <- eq$parts
   mf <- if (is.null(data)) p$data else data
   val <- function(nd) {
@@ -808,6 +817,10 @@ pm_eq_eval <- function(eq, line = 1, data = NULL) {
             eval(str2lang(nd$label), mf, environment(stats::formula(p$terms))),
       stop("node '", nd$k, "' has no value"))
   }
-  rowSums(vapply(eq$lines[[line]]$rhs, function(t) rep_len(t$sign * Reduce(`*`, lapply(t$nodes, val), 1), nrow(mf)),
-                 numeric(nrow(mf))))
+  term_val <- function(t) {
+    sm <- Filter(function(nd) nd$k == "smooth", t$nodes)
+    if (length(sm)) return(t$sign * unname(smooth_terms[, sm[[1]]$label]))
+    t$sign * Reduce(`*`, lapply(t$nodes, val), 1)
+  }
+  rowSums(vapply(eq$lines[[line]]$rhs, function(t) rep_len(term_val(t), nrow(mf)), numeric(nrow(mf))))
 }

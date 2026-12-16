@@ -120,7 +120,12 @@ pm_eq_by <- function(model, parts, by, covariate, at, weights, conf_level, df_me
   cvars <- unique(unlist(lapply(cov_exprs, function(s) all.vars(str2lang(s)))))
   full <- pm_get_data(model)
   cvars <- cvars[vapply(cvars, function(v) is.numeric(full[[v]]), logical(1))]
+  # covariates only in smooth terms (gam): no closed form in them; held at their means (or 'at') in the equations
+  svars <- unique(unlist(lapply(parts$smooths, function(s) c(s$vars, if (!s$by_factor) s$by))))
+  svars <- setdiff(svars[vapply(svars, function(v) is.numeric(dat[[v]]), logical(1))], cvars)
+  if (!is.null(covariate) && any(covariate %in% svars)) pm_eq_by_stop(covariate)
   if (!length(cvars)) {
+    if (length(svars)) pm_eq_by_stop(svars)
     stop("The model has no covariate: type = \"by\" writes equations in covariates; use predictmeans() for the ",
          "means of factor levels.", call. = FALSE)
   }
@@ -138,7 +143,7 @@ pm_eq_by <- function(model, parts, by, covariate, at, weights, conf_level, df_me
   if (length(by) && (!is.character(by) || !all(by %in% facs))) {
     stop("'by' must name factors of the model's fixed terms: ", paste(facs, collapse = ", "), ".", call. = FALSE)
   }
-  others <- setdiff(cvars, covariate)
+  others <- c(setdiff(cvars, covariate), svars)
   if (!is.null(at) && (!is.list(at) || is.null(names(at)) || !all(names(at) %in% others) ||
                        !all(lengths(at) == 1) || !all(vapply(at, is.numeric, logical(1))))) {
     stop("'at' must be a named list of one value for covariates not in the equation (",
@@ -173,6 +178,7 @@ pm_eq_by <- function(model, parts, by, covariate, at, weights, conf_level, df_me
   k <- if (length(covariate) == 1) max(2 * M, 10) else min(max(M + 2, 6), 15)
   pts <- stats::setNames(lapply(rng, function(r) seq(r[1], r[2], length.out = k)), covariate)
   modelterm <- paste(c(by, covariate), collapse = ":")
+  for (v in setdiff(svars, names(at))) at[[v]] <- mean(dat[[v]])
   km <- Kmatrix(model, modelterm, covariate = c(pts, at), weights = weights)
   inf <- pm_inference(model, df_method, vcov_adjust, vcov_adjust_default, NULL)     # R/inference.R
   mp <- inf$mp
@@ -315,6 +321,11 @@ pm_eq_fitted_coefs <- function(model, parts, conf_level, df_method, vcov_adjust,
   tl <- attr(parts$terms, "term.labels")
   j <- match(names(b), colnames(parts$X))
   terms <- lapply(j, function(k) if (is.na(k) || is.null(asg) || asg[k] == 0) "(Intercept)" else tl[asg[k]])
-  d <- pm_eq_coef_rows(inf, L, terms, pm_conf_alpha(conf_level), rep(TRUE, length(b)))
+  if (length(parts$smooths) || length(parts$random) && inherits(model, "gam")) {  # (gam: parametric part only)
+    keep <- !is.na(j)
+    L <- L[keep, , drop = FALSE]
+    terms <- terms[keep]
+  }
+  d <- pm_eq_coef_rows(inf, L, terms, pm_conf_alpha(conf_level), rep(TRUE, nrow(L)))
   list(coefficients = d, settings = list(level = pm_conf_alpha(conf_level), df_method = inf$label))
 }
