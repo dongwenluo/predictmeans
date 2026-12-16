@@ -99,8 +99,8 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   pm_joint, permmodels). Part C, `pm_equation()` (`R/equation*.R`): C1 lm/aov/glm, C2 lmer/glmer/lme/gls/aovlist,
   C3 `type = "by"` (one equation per level, exact coefficients with SEs/df) and `pm_publish(eq)`; the maintainer
   approved the look. E2 classes done: glmmTMB, polr, clm, clmm, multinom, betareg, survreg, coxph, mmrm (coxme not
-  yet). E3 done: gam smooths, semireg smooth blocks, Bayesian fits (posterior medians). Next: vignette section
-  "Tables and equations for a paper". Rule 1
+  yet). E3 done: gam smooths, semireg smooth blocks, Bayesian fits (posterior medians). Rows filled as far as they fit
+  (76 characters of text, 90 visible LaTeX); vignette section "The model as equations" done. Next: Rule 1
   review (high) of everything after `c79bb2b` before the next PR.
 - Last done (2026-12-13): the maintainer's revised skill (references/design.md and more) merged after checks;
   the ai-eval held-out tasks are now covered by design.md; a fresh held-out set of 7 tasks (designs the skill

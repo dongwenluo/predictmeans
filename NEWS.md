@@ -23,7 +23,8 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   smooths, varying coefficients, random-intercept smooths as random terms) and its effective df when fitted; semireg
   fits: each smooth's penalised part with its variance, the coefficient table with semireg's df. Bayesian fits (brms,
   rstanarm, gaussian MCMCglmm): the same model with posterior medians; tables of posterior medians, SDs, credible
-  intervals and pd (also by level, from the draws).
+  intervals and pd (also by level, from the draws). Each equation row holds as many terms as fit on a line;
+  the main vignette shows it in "The model as equations".
 * `pm_publish()` makes tables of four more results: `pm_slopes()` (`table = "slopes"` or `"pairs"`), `se_ranef()`
   (BLUPs with their SE and limits, by term; predicted values beside them with `predict = TRUE`), `pm_joint()` (one
   row per test) and `permmodels()`/`bootmodels()` (`table = "anova"` or `"coefficients"`, with the permutation

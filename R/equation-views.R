@@ -214,30 +214,47 @@ pm_eq_render_terms <- function(rhs, st) {
   }, "")
 }
 
-## One line in a view: LaTeX "lhs &= t1 + t2 \\ &\quad + t5 ..." (4 terms a line), text wrapped at 'width'.
-pm_eq_render_line <- function(ln, st, per_line = 4, width = 76) {
+## One line in a view, wrapped so that each row holds as many terms as fit: 76 characters of text (a console line),
+## 90 characters of visible math in LaTeX and Markdown (typeset math is narrower: a full-width display line of a
+## page), "lhs &= t1 + t2 + ... \\ &\quad + tk ...".
+pm_eq_render_line <- function(ln, st, width = if (st$view == "latex") 90 else 76) {
   lhs <- paste(vapply(if (identical(ln$lhs$k, NULL)) ln$lhs else list(ln$lhs), pm_eq_render, "", st = st),
                collapse = " ")
   rel <- if (st$view == "latex") switch(ln$rel, "~" = "\\sim", ln$rel) else ln$rel
   pieces <- pm_eq_render_terms(ln$rhs, st)
   if (st$view == "latex") {
     if (!length(pieces)) return(paste0(lhs, " &", rel))
-    grp <- split(pieces, ceiling(seq_along(pieces) / per_line))
-    rows <- vapply(grp, paste, "", collapse = " ")
+    rows <- pm_eq_fill(pieces, width, nchar(pm_eq_tex_visible(lhs)) + 3, pm_eq_tex_visible)
     return(paste0(c(paste0(lhs, " &", rel, " "), rep("&\\quad ", length(rows) - 1)), rows))
   }
   head <- paste0(lhs, " ", rel, " ")
-  out <- character(0)
-  cur <- head
+  rows <- pm_eq_fill(pieces, width, nchar(head), nchar)
+  paste0(c(head, rep(strrep(" ", nchar(head)), length(rows) - 1)), rows)
+}
+
+## Terms joined into rows, each as full as 'width' allows ('indent': the width of the left side; 'len': the
+## visible length of a piece). A term longer than a row gets a row of its own.
+pm_eq_fill <- function(pieces, width, indent, len) {
+  rows <- character(0)
+  cur <- ""
   for (p in pieces) {
-    if (nchar(cur) + nchar(p) + 1 > width && nchar(cur) > nchar(head)) {
-      out <- c(out, cur)
-      cur <- paste0(strrep(" ", nchar(head)), p)
+    if (nzchar(cur) && indent + len(cur) + 1 + len(p) > width) {
+      rows <- c(rows, cur)
+      cur <- p
     } else {
-      cur <- if (identical(cur, head)) paste0(cur, p) else paste(cur, p)
+      cur <- if (nzchar(cur)) paste(cur, p) else p
     }
   }
-  c(out, cur)
+  c(rows, cur)
+}
+
+## The visible length of LaTeX math: text in \text{} and \mathrm{}, a Greek letter or other command as one
+## character, no braces, sub- and superscript marks or spacing commands.
+pm_eq_tex_visible <- function(x) {
+  x <- gsub("\\\\(text|mathrm|operatorname)\\{([^{}]*)\\}", "\\2", x)
+  x <- gsub("\\\\(,|;|quad|left|right)", "", x)
+  x <- gsub("\\\\[A-Za-z]+", "x", x)
+  nchar(gsub("[{}_^]", "", x))
 }
 
 ## A sentence of text and nodes (the 'where' lines): nodes as inline math in LaTeX and Markdown.

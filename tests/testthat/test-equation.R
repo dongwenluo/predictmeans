@@ -12,8 +12,9 @@ test_that("effects notation: one symbol per term, an index per factor, errors an
   d <- oats_eq()
   e <- pm_equation(lm(yield ~ nitro * Variety + Block, data = d))
   tx <- eq_latex(e)
-  expect_identical(tx[2:4], c("\\text{yield}_{ijk} &= \\mu + \\alpha_{i} + \\gamma_{j} + \\tau_{k} \\\\",
-                              "&\\quad + (\\alpha\\gamma)_{ij} + \\epsilon_{ijk} \\\\",
+  # (each row as full as it can be: here one row)
+  expect_identical(tx[2:3], c(paste("\\text{yield}_{ijk} &= \\mu + \\alpha_{i} + \\gamma_{j} + \\tau_{k} +",
+                                    "(\\alpha\\gamma)_{ij} + \\epsilon_{ijk} \\\\"),
                               "\\epsilon_{ijk} &\\sim \\mathrm{N}(0, \\sigma^{2})"))
   expect_match(tx, "\\$k\\$ = 1, ..., 6: the levels of Block", all = FALSE)
   expect_match(e$notes, "contr.treatment \\(the first level's effects are 0\\)", all = FALSE)
@@ -28,7 +29,7 @@ test_that("effects notation: covariates, slopes by level, nesting, replicates, w
   d <- data.frame(x = rep(1:10, 3), f = factor(rep(c("a", "b", "c"), each = 10)))
   d$y <- 1 + d$x * as.numeric(d$f) + rnorm(30)
   e <- eq_latex(pm_equation(lm(y ~ f * x, d)))
-  expect_identical(e[2], "y_{ij} &= \\mu + \\alpha_{i} + \\beta\\,x_{ij} + (\\alpha\\beta)_{i}\\,x_{ij} \\\\")
+  expect_identical(e[2], "y_{ij} &= \\mu + \\alpha_{i} + \\beta\\,x_{ij} + (\\alpha\\beta)_{i}\\,x_{ij} + \\epsilon_{ij} \\\\")
   expect_match(e, "\\$j\\$: the replicates of each level", all = FALSE)
   expect_match(eq_latex(pm_equation(lm(y ~ x, d)))[2], "^y_\\{i\\} &= \\\\mu \\+ \\\\beta\\\\,x_\\{i\\}")
   g <- data.frame(G = factor(rep(1:3, each = 8)), T = factor(rep(1:8, 3)), y = rnorm(24))

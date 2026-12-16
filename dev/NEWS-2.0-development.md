@@ -5404,3 +5404,9 @@ namespaces, 2.5 -> 1.6 s.
   `pm_publish()` columns Median, Posterior SD, limits, pd. Note: the priors are not written. Tests: coefficients
   = medians of the draws, Sigma median, ETI limits, by-level intercept = median of the sum of draws, brms
   Binomial(size), survival stops, MCMCglmm units, poisson stops.
+
+* pm_equation() rows (maintainer: "arrange in one line as more as possible"): `pm_eq_render_line()` fills each row
+  greedily by width (`pm_eq_fill()`): 76 characters for text, 90 visible characters for LaTeX/Markdown
+  (`pm_eq_tex_visible()` drops commands and braces), replacing the fixed four terms per LaTeX row. Two LaTeX
+  expectations in `test-equation.R` now one row. Main vignette: subsection "The model as equations" (symbols, `type =
+  "by"` of an lmer with KR df through `pm_publish()`).
