@@ -44,3 +44,53 @@ test_that("glmmTMB: dispersion model (NB1), Tweedie power, unstructured random s
   mg <- glmmTMB::glmmTMB(count ~ mined, family = glmmTMB::genpois, data = Salamanders)
   expect_error(pm_equation(mg), "glmmTMB family 'genpois'")
 })
+
+test_that("ordinal: polr and clm, P(y <= c) = F(theta_c - eta) gives predict()'s probabilities", {
+  skip_on_cran()
+  d <- MASS::housing
+  p <- MASS::polr(Sat ~ Infl + Type + Cont, weights = Freq, data = d, Hess = TRUE)
+  txt <- format(pm_equation(p))
+  expect_true(any(grepl("logit(P(Sat_ijkl <= c)) = theta_c - alpha_i", gsub("\u2264", "<=", gsub("\u03b8", "theta",
+    gsub("\u03b1", "alpha", txt))), fixed = TRUE)))
+  e <- pm_equation(p, type = "fitted")
+  eta <- pm_eq_eval(e, 2)
+  expect_equal(eta, unname(p$lp), tolerance = 1e-10)
+  cum <- t(apply(predict(p, type = "probs"), 1, cumsum))[, 1:2]
+  expect_equal(plogis(outer(-eta, p$zeta, "+")), unname(cum), tolerance = 1e-8, ignore_attr = TRUE)
+  V <- vcov(p)
+  expect_equal(e$coefficients$std.error, unname(sqrt(diag(V))[e$coefficients$term]), tolerance = 1e-10)
+  expect_error(pm_equation(p, type = "by"), "ordinal or multinomial")
+  p0 <- MASS::polr(Sat ~ Infl, weights = Freq, data = d)
+  expect_null(pm_equation(p0, type = "fitted")$coefficients)
+  skip_if_not_installed("ordinal")
+  w <- ordinal::wine
+  c1 <- ordinal::clm(rating ~ temp + contact, data = w, link = "probit")
+  e1 <- pm_equation(c1, type = "fitted")
+  th <- c1$Theta[1, ]
+  nd <- w[, c("temp", "contact")]
+  cum1 <- t(apply(predict(c1, newdata = nd, type = "prob")$fit, 1, cumsum))[, 1:4]
+  expect_equal(pnorm(outer(-pm_eq_eval(e1, 2), unname(c(th)), "+")), unname(cum1), tolerance = 1e-8,
+               ignore_attr = TRUE)
+  expect_true(any(grepl("latent normal", format(pm_equation(c1)))))
+  expect_error(pm_equation(ordinal::clm(rating ~ temp, nominal = ~ contact, data = w)), "nominal or scale")
+})
+
+test_that("ordinal: clmm random intercepts; multinom log odds against the reference = predict()", {
+  skip_on_cran()
+  skip_if_not_installed("ordinal")
+  w <- ordinal::wine
+  cm <- ordinal::clmm(rating ~ temp + contact + (1 | judge), data = w)
+  e <- pm_equation(cm, type = "fitted")
+  X <- model.matrix(~ temp + contact, w)[, -1]
+  expect_equal(pm_eq_eval(e, 2), unname(drop(X %*% cm$beta)), tolerance = 1e-10)
+  v <- Filter(function(l) identical(l$lhs$parts[[1]]$name, "sigma"), e$lines)
+  expect_equal(v[[1]]$rhs[[1]]$nodes[[1]]$v, unname(ordinal::VarCorr(cm)$judge[1, 1]), tolerance = 1e-10)
+  expect_true(any(grepl("u_k ~ N(0", format(pm_equation(cm)), fixed = TRUE)))
+  skip_if_not_installed("nnet")
+  mn <- nnet::multinom(Type ~ Infl + Cont, weights = Freq, data = MASS::housing, trace = FALSE)
+  em <- pm_equation(mn, type = "fitted")
+  pr <- predict(mn, type = "probs")
+  for (k in 2:4) expect_equal(pm_eq_eval(em, k - 1), unname(log(pr[, k]/pr[, 1])), tolerance = 1e-8)
+  expect_equal(em$coefficients$std.error, unname(sqrt(diag(vcov(mn)))[em$coefficients$term]), tolerance = 1e-10)
+  expect_true(any(grepl("Categorical(", format(pm_equation(mn)), fixed = TRUE)))
+})

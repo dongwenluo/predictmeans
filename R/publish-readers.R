@@ -383,8 +383,8 @@ pm_publish.pm_permmodels <- function(x, table = c("anova", "coefficients"), digi
 pm_publish.pm_equation <- function(x, digits = 2, caption = NULL, ...) {
   d <- x$coefficients
   if (is.null(d)) {
-    stop("pm_publish() of an equation takes type = \"fitted\" or type = \"by\" (their coefficients); type = ",
-         "\"model\" has no numbers.", call. = FALSE)
+    stop("This equation has no coefficient table: type = \"model\" has no numbers (use type = \"fitted\" or ",
+         "\"by\"), and a polr fit needs Hess = TRUE for its SEs.", call. = FALSE)
   }
   s <- x$settings
   by <- if (x$type == "by") s$by else character(0)

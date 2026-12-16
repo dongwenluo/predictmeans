@@ -5357,3 +5357,12 @@ namespaces, 2.5 -> 1.6 s.
   zero-inflated fit's equations are of the count part. Tests `test-equation-e2.R`: conditional, zi and disp
   predictors = `predict(type = "link"/"zprob"/"disp")` (1e-10), theta, Tweedie power, VarCorr variance and
   correlation; ar1 and genpois stop.
+- 2026-12-16 (cloud): E2b of `pm_equation()`: `R/equation-categorical.R`; adapters for polr, clm (flexible or
+  structured thresholds through `Theta`; nominal/scale effects stop), clmm (random intercepts, rows by complete
+  cases) and multinom (factor response). Parts `kind` "ordinal"/"multinom"; the response is no longer listed among
+  the factors (`pm_eq_fixed()`). Ordinal: g{P(y <= c)} = theta_c - eta (MASS/ordinal sign), links logit, probit,
+  cloglog, loglog, cauchit (new renderers and a `cum` node); fitted: the relation, eta-hat and the thresholds.
+  Multinomial: every symbol with the class index c; fitted: one equation per class. Coefficient tables from the
+  fit's vcov() (z); polr without Hess: none. `type = "by"` stops for them. Tests: eta = polr$lp, cumulative
+  probabilities F(theta_c - eta) = predict() (polr logit, clm probit), clmm fixed part and VarCorr, multinom log
+  odds = log(p_c/p_1) of predict(), SEs = vcov().

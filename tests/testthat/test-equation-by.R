@@ -122,7 +122,7 @@ test_that("max_lines limits the lines, not the table; pm_publish of a fitted equ
   expect_equal(ft$coefficients$std.error, unname(ref[, 2]), tolerance = 1e-10)
   expect_equal(ft$coefficients$p.value, unname(ref[, 4]), tolerance = 1e-10)
   expect_s3_class(pm_publish(ft), "pm_publish")
-  expect_error(pm_publish(pm_equation(lm(y ~ f * x, data = d))), "no numbers")
+  expect_error(pm_publish(pm_equation(lm(y ~ f * x, data = d))), "has no coefficient table")
 })
 
 test_that("a level whose slope is aliased is not estimable (never another level's slope)", {

@@ -8,7 +8,7 @@ pm_eq_parts <- function(model, ...) UseMethod("pm_eq_parts")
 #' @exportS3Method NULL
 pm_eq_parts.default <- function(model, ...) {
   stop("pm_equation() does not write equations for models of class '", class(model)[1], "' yet (lm, aov, glm, ",
-       "lmer, glmer, glmmTMB, lme, gls and aov with Error() so far).", call. = FALSE)
+       "lmer, glmer, glmmTMB, lme, gls, aov with Error(), polr, clm, clmm and multinom so far).", call. = FALSE)
 }
 
 pm_eq_families <- c("gaussian", "poisson", "binomial", "Gamma", "inverse.gaussian", "quasipoisson", "quasibinomial")
@@ -268,4 +268,106 @@ pm_eq_parts.aovlist <- function(model, ...) {
   parts$strata <- TRUE
   parts$mixed <- TRUE
   parts
+}
+
+## ----- ordinal and multinomial fits (kind "ordinal": link P(y <= c) = theta_c - eta; "multinom": log(pi_c/pi_1) =
+## eta_c) -----------------------------------------------------------------------------------------------------------
+
+## The fixed part without the intercept (absorbed into the thresholds) of an ordinal fit, with its model matrix.
+pm_eq_cat_fixed <- function(tt, mf, contrasts) {
+  X <- stats::model.matrix(tt, mf, contrasts.arg = contrasts)
+  asg <- attr(X, "assign")
+  ctr <- attr(X, "contrasts")
+  X <- X[, asg != 0, drop = FALSE]
+  attr(X, "assign") <- asg[asg != 0]
+  attr(X, "contrasts") <- ctr
+  fx <- pm_eq_fixed(tt, mf)
+  fx$intercept <- FALSE
+  list(X = X, fixed = fx)
+}
+
+pm_eq_ord_links <- c(logistic = "logit", logit = "logit", probit = "probit", cloglog = "cloglog",
+                     loglog = "loglog", cauchit = "cauchit")
+
+pm_eq_ord_link <- function(l) {
+  if (!l %in% names(pm_eq_ord_links)) stop("pm_equation() does not write the link '", l, "' yet.", call. = FALSE)
+  pm_eq_ord_links[[l]]
+}
+
+#' @exportS3Method NULL
+pm_eq_parts.polr <- function(model, ...) {
+  tt <- stats::terms(model)
+  mf <- stats::model.frame(model)
+  cf <- pm_eq_cat_fixed(tt, mf, model$contrasts)
+  b <- stats::coef(model)
+  if (!identical(names(b), colnames(cf$X))) stop("pm_equation(): the coefficients of this polr fit do not match ",
+                                                 "its model matrix.", call. = FALSE)
+  list(kind = "ordinal", response = pm_eq_response(tt), family = list(family = "ordinal",
+       link = pm_eq_ord_link(model$method)), fixed = cf$fixed, offsets = pm_eq_formula_offsets(tt),
+       weights = if (!is.null(model$call$weights)) deparse1(model$call$weights), random = list(), data = mf,
+       terms = tt, coef = b, X = cf$X, contrasts = attr(cf$X, "contrasts"), thresholds = model$zeta,
+       classes = model$lev)
+}
+
+#' @exportS3Method NULL
+pm_eq_parts.clm <- function(model, ...) {
+  if (!is.null(model$call$nominal) || !is.null(model$call$scale)) {
+    stop("pm_equation() does not write clm fits with nominal or scale effects yet.", call. = FALSE)
+  }
+  pm_eq_parts_clm(model, model$terms, list())
+}
+
+#' @exportS3Method NULL
+pm_eq_parts.clmm <- function(model, ...) {
+  vc <- ordinal::VarCorr(model)
+  data <- pm_get_data(model)
+  random <- lapply(names(vc), function(g) {
+    f <- strsplit(g, ":", fixed = TRUE)[[1]]
+    if (!all(f %in% names(data))) stop("pm_equation() needs the grouping factors of the random terms by name; ", g,
+                                       " is an expression.", call. = FALSE)
+    V <- vc[[g]]
+    pm_eq_check_effects(colnames(V), data, g)
+    pm_eq_random(g, f, colnames(V), "unstructured", unclass(V)[seq_len(ncol(V)), seq_len(ncol(V)), drop = FALSE])
+  })
+  pm_eq_parts_clm(model, model$terms, pm_eq_order_random(random, data), data)
+}
+
+pm_eq_parts_clm <- function(model, tt, random, data = NULL) {
+  if (is.null(data)) data <- pm_get_data(model)
+  gv <- unique(unlist(lapply(random, `[[`, "factors")))
+  data <- data[stats::complete.cases(data[intersect(c(all.vars(tt), gv), names(data))]), , drop = FALSE]
+  mf <- stats::model.frame(tt, data)
+  cf <- pm_eq_cat_fixed(tt, mf, model$contrasts)
+  b <- model$beta
+  if (!all(names(b) %in% colnames(cf$X))) stop("pm_equation(): the coefficients of this ordinal fit do not match ",
+                                               "its model matrix.", call. = FALSE)
+  cf$X <- structure(cf$X[, names(b), drop = FALSE], assign = attr(cf$X, "assign")[match(names(b), colnames(cf$X))],
+                    contrasts = attr(cf$X, "contrasts"))
+  th <- model$Theta
+  th <- stats::setNames(as.numeric(th), colnames(th) %||% names(th))
+  dat <- mf
+  for (v in gv) dat[[v]] <- data[[v]]                                 # (the same rows: complete cases above)
+  list(kind = "ordinal", response = pm_eq_response(tt), family = list(family = "ordinal",
+       link = pm_eq_ord_link(model$link)), fixed = cf$fixed, offsets = pm_eq_formula_offsets(tt),
+       weights = if (!is.null(model$call$weights)) deparse1(model$call$weights), random = random, data = dat,
+       terms = tt, levels_random = if (length(random)) pm_eq_random_levels(random, dat), coef = b, X = cf$X,
+       contrasts = attr(cf$X, "contrasts"), thresholds = th, classes = model$y.levels, mixed = length(random) > 0)
+}
+
+#' @exportS3Method NULL
+pm_eq_parts.multinom <- function(model, ...) {
+  if (is.null(model$lev)) stop("pm_equation() takes a multinom fit with a factor response (not a matrix of counts).",
+                               call. = FALSE)
+  tt <- stats::terms(model)
+  data <- pm_get_data(model)
+  mf <- stats::model.frame(tt, data)
+  X <- stats::model.matrix(tt, mf, contrasts.arg = model$contrasts)
+  B <- stats::coef(model)
+  if (is.null(dim(B))) B <- matrix(B, 1, dimnames = list(model$lev[2], names(B)))
+  if (!identical(colnames(B), colnames(X))) stop("pm_equation(): the coefficients of this multinom fit do not ",
+                                                 "match its model matrix.", call. = FALSE)
+  list(kind = "multinom", response = pm_eq_response(tt), family = list(family = "multinom", link = "log"),
+       fixed = pm_eq_fixed(tt, mf), offsets = pm_eq_formula_offsets(tt),
+       weights = if (!is.null(model$call$weights)) deparse1(model$call$weights), random = list(), data = mf,
+       terms = tt, coef = B[1, ], coef_classes = B, X = X, contrasts = attr(X, "contrasts"), classes = model$lev)
 }

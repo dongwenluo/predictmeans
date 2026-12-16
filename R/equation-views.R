@@ -23,6 +23,8 @@ pm_eq_txt <- function(s) list(k = "txt", s = s)
 pm_eq_fun <- function(f, arg) list(k = "fun", f = f, arg = arg)
 ## A distribution: N(0, sigma^2), Poisson(lambda), ...; args are nodes.
 pm_eq_dist <- function(f, args) list(k = "dist", f = f, args = args)
+## P(y <= c): the cumulative probability of an ordinal response ('hat': estimated).
+pm_eq_cum <- function(y, c = "c", hat = FALSE) list(k = "cum", y = y, c = c, hat = hat)
 ## A product of nodes (written side by side).
 pm_eq_prod <- function(...) list(k = "prod", nodes = list(...))
 ## A term of a sum: its sign and nodes; a line: left side, relation and the terms of the right side.
@@ -145,13 +147,23 @@ pm_eq_render <- function(nd, st) {
         switch(nd$f, identity = a, log = paste0("\\log(", a, ")"), logit = paste0("\\operatorname{logit}(", a, ")"),
                probit = paste0("\\Phi^{-1}(", a, ")"), cloglog = paste0("\\log\\{-\\log(1 - ", a, ")\\}"),
                inverse = paste0("1/", a), inverse2 = paste0("1/", a, "^{2}"), sqrt = paste0("\\sqrt{", a, "}"),
+               loglog = paste0("-\\log\\{-\\log(", a, ")\\}"), cauchit = paste0("\\tan\\{\\pi(", a, " - 1/2)\\}"),
                E = paste0("\\mathrm{E}(", a, ")"), Var = paste0("\\mathrm{Var}(", a, ")"),
                paste0("\\operatorname{", nd$f, "}(", a, ")"))
       } else {
         switch(nd$f, identity = a, probit = paste0(pm_eq_name("Phi", st), "^-1(", a, ")"),
                cloglog = paste0("log(-log(1 - ", a, "))"), inverse = paste0("1/", a), inverse2 = paste0("1/", a, "^2"),
+               loglog = paste0("-log(-log(", a, "))"), cauchit = paste0("tan(", pm_eq_name("pi", st), " (", a, " - 1/2))"),
                paste0(nd$f, "(", a, ")"))
       }
+    },
+    cum = {
+      y <- pm_eq_render(nd$y, st)
+      latex <- st$view == "latex"
+      le <- if (latex) "\\le" else if (st$utf8) "\u2264" else "<="
+      P <- if (latex) "\\Pr" else "P"
+      if (isTRUE(nd$hat)) P <- if (latex) "\\widehat{\\Pr}" else pm_eq_hat("P", st)
+      paste0(P, "(", y, " ", le, " ", nd$c, ")")
     },
     dist = {
       a <- paste(vapply(nd$args, pm_eq_render, "", st = st), collapse = ", ")

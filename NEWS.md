@@ -16,6 +16,8 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   model's coefficients, so `pm_publish(eq)` gives them with SEs, df (Kenward-Roger for lmer) and limits, as it does
   the coefficients of `type = "fitted"`. A spline in the covariate stops (no closed form). glmmTMB fits too: NB1,
   NB2, beta and Tweedie families, zero-inflation and dispersion models written as their own linear predictors.
+  Ordinal fits (polr, clm, clmm: link of P(y <= c) = theta_c - eta, with the thresholds) and multinom fits (log odds
+  of each class against the first).
 * `pm_publish()` makes tables of four more results: `pm_slopes()` (`table = "slopes"` or `"pairs"`), `se_ranef()`
   (BLUPs with their SE and limits, by term; predicted values beside them with `predict = TRUE`), `pm_joint()` (one
   row per test) and `permmodels()`/`bootmodels()` (`table = "anova"` or `"coefficients"`, with the permutation

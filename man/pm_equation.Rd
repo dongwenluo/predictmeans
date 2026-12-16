@@ -42,7 +42,8 @@ pandoc turns into native equations in Word).}
 \item{options}{Chunk options (from knitr; not used).}
 
 \item{model}{A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
-\code{glmer}, \code{glmmTMB}, \code{lme} or \code{gls} (more classes follow).}
+\code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm} or \code{multinom}
+(more classes follow).}
 
 \item{type}{\code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
 \code{"by"} (one fitted equation per level of the factors \code{by}, in the covariates \code{covariate}).}
@@ -112,7 +113,11 @@ with \code{Error()} are written as random terms. \code{glmmTMB} fits (families g
 nbinom1, nbinom2, beta, tweedie; covariance structures us, diag, homdiag, cs, homcs) add the zero-inflation
 model (logit of the probability of a structural zero) and the dispersion model (log of the dispersion parameter
 as \code{sigma()} of the fit gives it: theta for nbinom2) as linear predictors with coefficients
-\eqn{\beta^{zi}}, \eqn{\beta^{disp}}. The fitted equation of a mixed model is its fixed part (a
+\eqn{\beta^{zi}}, \eqn{\beta^{disp}}. Ordinal fits (\code{polr}, \code{clm} without nominal or scale effects,
+\code{clmm}) are written as \eqn{g\{P(y \le c)\} = \theta_c - \eta}, the sign convention of MASS and ordinal (a
+positive effect raises the chance of a higher class), with the thresholds \eqn{\theta_c} in the fitted form;
+\code{multinom} fits as \eqn{\log(\pi_c/\pi_1) = \eta_c}, one set of effects per class against the first. Their
+coefficient tables use the fit's own \code{vcov()} (z tests); a \code{polr} fit needs \code{Hess = TRUE}. The fitted equation of a mixed model is its fixed part (a
 typical unit, random effects 0; for a GLMM not the population average), followed by the estimated variance
 components, correlations and residual parameters.
 

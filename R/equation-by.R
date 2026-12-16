@@ -301,7 +301,8 @@ pm_eq_coef_rows <- function(inf, L, terms, level, ok) {
 
 ## The coefficient table of a fitted equation (type = "fitted"): the model's coefficients with their SEs and df.
 pm_eq_fitted_coefs <- function(model, parts, conf_level, df_method, vcov_adjust, vcov_adjust_default) {
-  inf <- pm_inference(model, df_method, vcov_adjust, vcov_adjust_default, NULL)
+  if (!is.null(parts$kind)) return(pm_eq_cat_coefs(model, parts, conf_level))      # (R/equation-categorical.R)
+  inf <- pm_inference(pm_means_model(model), df_method, vcov_adjust, vcov_adjust_default, NULL)
   b <- inf$mp$coef
   L <- diag(length(b))
   dimnames(L) <- list(names(b), names(b))
