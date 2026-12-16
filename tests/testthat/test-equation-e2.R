@@ -142,6 +142,8 @@ test_that("mmrm: fitted mean = X b; variances and correlations = VarCorr(); tabl
   fit <- mmrm::mmrm(FEV1 ~ RACE + ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev)
   txt <- format(pm_equation(fit))
   expect_true(any(grepl("unstructured covariance", txt)))
+  expect_true(any(grepl("the observations (a subject of USUBJID at a visit of AVISIT) of each combination", txt,
+                        fixed = TRUE)))
   e <- pm_equation(fit, type = "fitted")
   expect_equal(pm_eq_eval(e), unname(drop(mmrm::component(fit, "x_matrix") %*% coef(fit))), tolerance = 1e-10)
   val <- function(eq, nm) vapply(Filter(function(l) identical(l$lhs$parts[[1]]$name, nm), eq$lines),

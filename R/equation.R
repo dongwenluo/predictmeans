@@ -324,7 +324,12 @@ pm_eq_where_index <- function(ix, parts) {
     list(pm_eq_sym(ix$id[[f]]), paste0(" = 1, ..., ", length(l), ": the levels of ", f, " (",
                                        paste(shown, collapse = ", "), ")."))
   })
-  if (!is.null(ix$rep)) {
+  m <- parts$residual$mmrm
+  if (!is.null(ix$rep) && !is.null(m)) {
+    s <- c(s, list(list(pm_eq_sym(ix$rep), paste0(": the observations (a subject of ", m$subject, " at a visit of ",
+                                                  m$visit, ")", if (length(ix$id) == 1) " of each level." else
+                                                    if (length(ix$id)) " of each combination." else "."))))
+  } else if (!is.null(ix$rep)) {
     s <- c(s, list(list(pm_eq_sym(ix$rep), if (length(ix$id) == 1) ": the replicates of each level." else
       if (length(ix$id)) ": the replicates of each combination." else
       paste0(" = 1, ..., ", ix$n, ": the observations."))))
