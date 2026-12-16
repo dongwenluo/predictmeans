@@ -125,10 +125,15 @@ dummy column only, it has no variance structures, strata or equations by level).
 5. E2, E3. 6. Vignette section "Tables and equations for a paper", `_pkgdown.yml`, NEWS, O16; Rule 1 review
    (high: the by-level coefficients and their SEs are statistics), R CMD check, PR when asked.
 
-## Questions for the maintainer
-1. Effects notation (mu + alpha_i + ...) as the default for `type = "model"`, regression notation as the option?
-2. Drop the `(Intercept)` row of Type III anova tables by default (A5)?
-3. Name: `pm_equation()`?
+## The maintainer's answers (2026-12-16)
+1. Effects notation (mu + alpha_i + ...) is the default for `type = "model"`, regression notation the option: yes.
+2. The `(Intercept)` row of Type III anova tables is dropped by default (A5): yes, `intercept = TRUE` keeps it.
+3. Name `pm_equation()`: yes.
+
+## Status (2026-12-16)
+A1-A3 done (`7db70b9`), B done with an identical snapshot (`c902a3c`; the anova role table left out: the regex
+is one place already), A5 done. Next: A4 (readers for pm_slopes, se_ranef, pm_joint, permutations, fitted
+models), then C. Open from A1: `semipred()` and Bayesian curves do not record `settings$covariates` yet.
 
 ## Questions for an outside check
 1. Check: does pandoc convert `$$...$$` TeX math in Markdown into native Word (OMML) equations when it writes

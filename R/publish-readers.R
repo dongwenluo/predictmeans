@@ -109,9 +109,13 @@ pm_publish_at <- function(d, cv, at) {
 }
 
 #' @rdname pm_publish
+#' @param intercept For \code{anova()} tables: keep the \code{(Intercept)} row (\code{FALSE}, the default, leaves
+#'   it out: in a Type III table it tests whether the average of the cell means is zero, which is not a question of
+#'   the study; SAS and Genstat do not show it). \code{anova()} itself keeps the row.
 #' @export
-pm_publish.anova <- function(x, digits = 2, caption = NULL, ...) {
+pm_publish.anova <- function(x, digits = 2, caption = NULL, intercept = FALSE, ...) {
   tab <- as.data.frame(x)
+  if (!isTRUE(intercept)) tab <- tab[rownames(tab) != "(Intercept)", , drop = FALSE]
   num <- names(tab)[vapply(tab, is.numeric, logical(1))]
   if (!length(num)) stop("This anova table has no numeric columns.", call. = FALSE)
   role <- ifelse(grepl("^Pr\\(|^P\\(|p.value|^p$", num), "p.value",
@@ -137,10 +141,11 @@ pm_publish.anova <- function(x, digits = 2, caption = NULL, ...) {
 
 #' @rdname pm_publish
 #' @export
-pm_publish.pm_semi_anova <- function(x, table = c("fixed", "smooth"), digits = 2, caption = NULL, ...) {
+pm_publish.pm_semi_anova <- function(x, table = c("fixed", "smooth"), digits = 2, caption = NULL,
+                                     intercept = FALSE, ...) {
   table <- match.arg(table)
   if (table == "fixed") {
-    out <- pm_publish(x$fixed, digits = digits, caption = caption)
+    out <- pm_publish(x$fixed, digits = digits, caption = caption, intercept = intercept)
     more <- pm_publish_advice_notes(x)                                # the fit's own, beside the table's
     out$notes <- pm_publish_note_df(out$notes, more[!more %in% out$notes$text])
     return(out)

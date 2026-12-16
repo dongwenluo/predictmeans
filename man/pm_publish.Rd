@@ -21,9 +21,16 @@
   ...
 )
 
-\method{pm_publish}{anova}(x, digits = 2, caption = NULL, ...)
+\method{pm_publish}{anova}(x, digits = 2, caption = NULL, intercept = FALSE, ...)
 
-\method{pm_publish}{pm_semi_anova}(x, table = c("fixed", "smooth"), digits = 2, caption = NULL, ...)
+\method{pm_publish}{pm_semi_anova}(
+  x,
+  table = c("fixed", "smooth"),
+  digits = 2,
+  caption = NULL,
+  intercept = FALSE,
+  ...
+)
 
 \method{pm_publish}{pm_varcomp}(x, digits = 2, caption = NULL, ...)
 
@@ -58,6 +65,10 @@ for \code{anova()} of a \code{semireg()} fit \code{"fixed"} or \code{"smooth"}.}
 
 \item{at}{For \code{semipred()} and \code{covariatemeans()} results: the covariate values whose means make the
 rows; they must be values of the result's grid (give \code{at} to the call that made it for other values).}
+
+\item{intercept}{For \code{anova()} tables: keep the \code{(Intercept)} row (\code{FALSE}, the default, leaves
+it out: in a Type III table it tests whether the average of the cell means is zero, which is not a question of
+the study; SAS and Genstat do not show it). \code{anova()} itself keeps the row.}
 
 \item{layout}{For means: \code{"auto"} (the default): one factor long (one row per mean); two factors and no
 \code{atvar} wide (the first factor of \code{modelterm} down, the second across, the SE, SED and LSD in rows

@@ -5309,3 +5309,6 @@ namespaces, 2.5 -> 1.6 s.
   and curve readers; `pm_publish_pairs_like(x, p, s, lay, digits, caption)` takes the layout as one list. New
   `dev/snapshot-publish.R` (26 tables: model and text/LaTeX/Markdown/column views): before and after identical
   with tolerance 0. The anova column roles stay a regex (one place already; a name table would only add a list).
+- 2026-12-16 (cloud): A5, the maintainer's decision: `pm_publish.anova(intercept = FALSE)` drops the
+  `(Intercept)` row (also `pm_publish(anova(semireg), "fixed")`); `anova()` keeps it. Snapshot: only the tables
+  of Type III anova changed (anova_lmer, anova_sr_fixed).
