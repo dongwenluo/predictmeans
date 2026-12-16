@@ -224,3 +224,56 @@ test_that("semireg: smooth blocks as f_j with their variance; fitted = X b + Z u
   L <- diag(3)
   expect_equal(e$coefficients$df, as.numeric(pm_sr_ddf(fit, L, 1:3)), tolerance = 1e-8)
 })
+
+test_that("Bayesian fits: posterior medians; random variances; draws-based table and equations by level", {
+  skip_on_cran()
+  skip_if_not_installed("rstanarm")
+  f <- suppressWarnings(rstanarm::stan_glmer(cbind(incidence, size - incidence) ~ period + (1 | herd),
+                                             data = lme4::cbpp, family = stats::binomial, chains = 2, iter = 1000,
+                                             refresh = 0, seed = 1))
+  e <- pm_equation(f, type = "fitted")
+  D <- as.matrix(f, pars = names(lme4::fixef(f)))
+  expect_equal(unname(e$parts$coef), unname(apply(D, 2, stats::median)))
+  expect_equal(pm_eq_eval(e), unname(drop(e$parts$X %*% apply(D, 2, stats::median))), tolerance = 1e-10)
+  sg <- Filter(function(l) identical(l$lhs$parts[[1]]$name, "sigma"), e$lines)
+  expect_equal(sg[[1]]$rhs[[1]]$nodes[[1]]$v,
+               stats::median(as.matrix(f, pars = "Sigma[herd:(Intercept),(Intercept)]")))
+  expect_equal(e$coefficients$conf.low, unname(apply(D, 2, stats::quantile, 0.025)), tolerance = 1e-10)
+  expect_true(any(grepl("posterior medians of 1000 draws; the priors are not written", e$notes)))
+  pt <- pm_publish(e)
+  expect_true("pd" %in% pt$cols$label)
+  d <- transform(nlme::Oats, Variety = factor(Variety, ordered = FALSE))
+  f1 <- suppressWarnings(rstanarm::stan_glm(yield ~ nitro * Variety, data = d, chains = 2, iter = 800, refresh = 0,
+                                            seed = 1))
+  eb <- pm_equation(f1, type = "by")
+  D1 <- as.matrix(f1, pars = names(coef(f1)))
+  expect_equal(eb$coefficients$estimate[3], stats::median(D1[, "(Intercept)"] + D1[, "VarietyMarvellous"]))
+  skip_if_not_installed("brms")
+  path <- test_path("_data", "brms-cbpp.rds")
+  skip_if_not(file.exists(path))
+  fb <- readRDS(path)
+  expect_true(any(grepl("~ Binomial(size_ij, ", format(pm_equation(fb)), fixed = TRUE)))
+  eb2 <- pm_equation(fb, type = "fitted")
+  expect_equal(unname(eb2$parts$coef),
+               unname(apply(as.matrix(fb, variable = "^b_", regex = TRUE), 2, stats::median)))
+  expect_error(pm_equation(readRDS(test_path("_data", "brms-weibull.rds"))), "survival")
+})
+
+test_that("MCMCglmm: gaussian with a random intercept; non-gaussian stops", {
+  skip_on_cran()
+  skip_if_not_installed("MCMCglmm")
+  set.seed(1)
+  d <- as.data.frame(nlme::Oats)
+  d$Block <- factor(d$Block, ordered = FALSE)
+  m <- MCMCglmm::MCMCglmm(yield ~ nitro + Variety, random = ~ Block, data = d, verbose = FALSE, nitt = 3000,
+                          burnin = 1000)
+  m$data <- d
+  e <- pm_equation(m, type = "fitted")
+  expect_equal(unname(e$parts$coef), unname(apply(as.matrix(m$Sol), 2, stats::median)))
+  sg <- Filter(function(l) identical(l$lhs$parts[[1]]$name, "sigma"), e$lines)
+  expect_equal(sg[[2]]$rhs[[1]]$nodes[[1]]$v, stats::median(as.numeric(m$VCV[, "units"])), tolerance = 1e-10)
+  d$y <- rpois(nrow(d), 5)
+  mp <- MCMCglmm::MCMCglmm(y ~ nitro, data = d, family = "poisson", verbose = FALSE, nitt = 2000, burnin = 500)
+  mp$data <- d
+  expect_error(pm_equation(mp), "latent scale")
+})

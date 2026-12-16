@@ -5394,3 +5394,13 @@ namespaces, 2.5 -> 1.6 s.
   (`pm_eq_sr_coefs()`): `pm_sr_coef_cov()` (the smoothing-parameter correction by its default rule) and
   `pm_sr_ddf()` (Satterthwaite / inner-outer), as semireg's means. Tests: X b + Z_s u + Z_id b = fitted(),
   variance = VarCorr, SEs = vcov(semer), df = pm_sr_ddf().
+- 2026-12-16 (cloud): `pm_equation()` for Bayesian fits (`R/equation-bayes.R`): brmsfit, stanreg, MCMCglmm through
+  `pm_bayes_wrap()` and `pm_bayes_re()` (one reader). Families gaussian (identity), poisson, binomial/bernoulli
+  (brms trials() as Binomial(n, pi)), negative binomial (theta = shape / reciprocal_dispersion), Gamma (phi =
+  1/shape); ordinal, categorical, zero-inflated/hurdle, survival, lognormal, modelled dpars and non-gaussian
+  MCMCglmm stop. Numbers: posterior medians (predictmeans' Bayesian summary); random variances as medians,
+  correlations as the median correlation. Table (`pm_eq_bayes_coefs()`): median, posterior SD, ETI, pd; `type =
+  "by"` rows from the draws of A b (`pm_eq_bayes_rows()`), never from posterior means and a covariance;
+  `pm_publish()` columns Median, Posterior SD, limits, pd. Note: the priors are not written. Tests: coefficients
+  = medians of the draws, Sigma median, ETI limits, by-level intercept = median of the sum of draws, brms
+  Binomial(size), survival stops, MCMCglmm units, poisson stops.

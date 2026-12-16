@@ -16,7 +16,8 @@
 #' returns the equation gives LaTeX for a PDF and pandoc math otherwise.
 #' @param model A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
 #'   \code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm}, \code{multinom},
-#'   \code{betareg}, \code{survreg}, \code{coxph}, \code{mmrm}, \code{gam} or \code{semireg} (more classes follow).
+#'   \code{betareg}, \code{survreg}, \code{coxph}, \code{mmrm}, \code{gam}, \code{semireg}, \code{brmsfit},
+#'   \code{stanreg} or \code{MCMCglmm} (more classes follow).
 #' @param type \code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
 #'   \code{"by"} (one fitted equation per level of the factors \code{by}, in the covariates \code{covariate}).
 #' @param notation For \code{type = "model"}: \code{"effects"} (the default, as in design textbooks and Genstat:
@@ -81,7 +82,12 @@
 #' form gives the effective df, its coefficient table the parametric part. With \code{type = "by"} covariates that
 #' are only in smooths are held at their means (or \code{at}). \code{semireg} fits write each smooth's penalised
 #' part as \eqn{f_j} with its basis coefficients as random effects (variance \eqn{\sigma^2_{f_j}}; the unpenalised
-#' part is among the fixed terms); their coefficient table uses semireg's covariance and df. The fitted equation of a mixed model is its fixed part (a
+#' part is among the fixed terms); their coefficient table uses semireg's covariance and df. Bayesian fits (brms,
+#' rstanarm; MCMCglmm gaussian, with the data stored as \code{fit$data}) with one linear predictor of a gaussian,
+#' poisson, binomial, negative binomial or Gamma response are written as the same model; their numbers are
+#' posterior medians (of the variances too; correlations as their posterior median), the table gives posterior
+#' medians, SDs, equal-tailed credible intervals and the probability of direction, also for \code{type = "by"}
+#' (from the draws); the priors are not written. The fitted equation of a mixed model is its fixed part (a
 #' typical unit, random effects 0; for a GLMM not the population average), followed by the estimated variance
 #' components, correlations and residual parameters.
 #'
@@ -136,7 +142,7 @@ pm_equation <- function(model, type = c("model", "fitted", "by"), notation = c("
     by = pm_eq_by(model, parts, by, covariate, at, weights, conf_level, df_method, vcov_adjust, missing(vcov_adjust),
                   max_lines),
     if (notation == "effects") pm_eq_effects(parts, symbols) else pm_eq_regression(parts))
-  out$notes <- gsub("{digits}", digits, out$notes, fixed = TRUE)
+  out$notes <- c(gsub("{digits}", digits, out$notes, fixed = TRUE), pm_eq_bayes_note(parts, type != "model"))
   structure(c(out, list(type = type, notation = if (type == "model") notation else "regression", digits = digits,
                         parts = parts)), class = "pm_equation")
 }
@@ -289,6 +295,8 @@ pm_eq_dist_lines <- function(parts, sub) {
           pm_eq_var(deparse1(f[[2]]), sub) else pm_eq_var(paste(s, "+", deparse1(f)), sub)
         list(pm_eq_var(s, sub), pm_eq_dist(fn, c(list(n, m), if (q) list(phi))),
              if (q) list("quasi-binomial: variance ", phi, " times the binomial variance."))
+      } else if (!is.null(parts$trials)) {                         # (brms: y | trials(n))
+        list(y, pm_eq_dist(fn, list(pm_eq_var(parts$trials, sub), m)), NULL)
       } else if (!is.null(w)) {
         list(pm_eq_prod(pm_eq_var(w, sub), y), pm_eq_dist(fn, c(list(pm_eq_var(w, sub), m), if (q) list(phi))),
              list(y, ": the proportion of successes out of ", pm_eq_var(w, sub), " (the prior weights)."))

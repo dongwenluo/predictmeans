@@ -21,7 +21,9 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   of `dist`), coxph (log h(t) = log h_0(t) + eta) and mmrm fits (errors correlated within subject, with the
   estimated variances and correlations). gam fits: each smooth written as f_j(x) with its basis (by-factor
   smooths, varying coefficients, random-intercept smooths as random terms) and its effective df when fitted; semireg
-  fits: each smooth's penalised part with its variance, the coefficient table with semireg's df.
+  fits: each smooth's penalised part with its variance, the coefficient table with semireg's df. Bayesian fits (brms,
+  rstanarm, gaussian MCMCglmm): the same model with posterior medians; tables of posterior medians, SDs, credible
+  intervals and pd (also by level, from the draws).
 * `pm_publish()` makes tables of four more results: `pm_slopes()` (`table = "slopes"` or `"pairs"`), `se_ranef()`
   (BLUPs with their SE and limits, by term; predicted values beside them with `predict = TRUE`), `pm_joint()` (one
   row per test) and `permmodels()`/`bootmodels()` (`table = "anova"` or `"coefficients"`, with the permutation

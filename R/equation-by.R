@@ -221,13 +221,15 @@ pm_eq_by <- function(model, parts, by, covariate, at, weights, conf_level, df_me
     r <- grp == levs[i]
     ok <- all(ek[r]) && !any(pm_separated_rows(K[r, , drop = FALSE], health))
     tm <- c(list(if (length(by)) paste(by, collapse = ":") else cov_terms), rep(list(cov_terms), nrow(Ac) - 1))
-    d <- pm_eq_coef_rows(inf, Ac, tm, level, rep(ok, nrow(Ac)))
+    d <- if (is.null(parts$bayes)) pm_eq_coef_rows(inf, Ac, tm, level, rep(ok, nrow(Ac))) else
+      pm_eq_bayes_rows(parts$bayes$draws, Ac, level, ok)
     if (length(by)) cbind(lab0[rep(i, nrow(d)), , drop = FALSE], d) else d
   }))
   rownames(coefs) <- NULL
   refs <- fn[1, intersect(others, names(fn)), drop = FALSE]
   settings <- list(by = by, covariate = covariate, at = as.list(refs), weights = weights, level = level,
-                   df_method = inf$label, averaged = setdiff(facs, by), maps = maps)
+                   df_method = if (is.null(parts$bayes)) inf$label, averaged = setdiff(facs, by), maps = maps,
+                   bayes = !is.null(parts$bayes), draws = parts$bayes$n)
   c(pm_eq_by_lines(parts, coefs, settings, max_lines), list(coefficients = coefs, settings = settings))
 }
 
@@ -280,7 +282,8 @@ pm_eq_by_lines <- function(parts, coefs, s, max_lines) {
   fmt <- function(v) format(signif(unlist(v), 4), trim = TRUE)
   wtxt <- switch(s$weights, equal = "equal weights", proportional = "weights proportional to their numbers",
                  paste0("weights = \"", s$weights, "\""))
-  notes <- c("Estimates rounded to {digits} significant digits; their SEs, df and limits: pm_publish() of the result.",
+  notes <- c(if (isTRUE(s$bayes)) "Estimates rounded to {digits} significant digits; their posterior SDs and credible intervals: pm_publish() of the result." else
+               "Estimates rounded to {digits} significant digits; their SEs, df and limits: pm_publish() of the result.",
              if (length(s$averaged)) paste0("Averaged over ", paste(s$averaged, collapse = ", "), " (", wtxt, ")."),
              if (length(s$at)) paste0("At ", paste(names(s$at), "=", fmt(s$at), collapse = ", "), "."),
              if (!is.null(parts$lp_zi)) paste0("The equations are of the count part; with zero inflation the mean ",
@@ -314,6 +317,7 @@ pm_eq_coef_rows <- function(inf, L, terms, level, ok) {
 pm_eq_fitted_coefs <- function(model, parts, conf_level, df_method, vcov_adjust, vcov_adjust_default) {
   if (isTRUE(parts$kind %in% c("ordinal", "multinom"))) return(pm_eq_cat_coefs(model, parts, conf_level))
   if (inherits(model, "semireg")) return(pm_eq_sr_coefs(model, parts, conf_level))
+  if (!is.null(parts$bayes)) return(pm_eq_bayes_coefs(parts, conf_level))
   inf <- pm_inference(pm_means_model(model), df_method, vcov_adjust, vcov_adjust_default, NULL)
   b <- inf$mp$coef
   L <- diag(length(b))

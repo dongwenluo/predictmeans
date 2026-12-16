@@ -391,12 +391,16 @@ pm_publish.pm_equation <- function(x, digits = 2, caption = NULL, ...) {
   d$term[d$term == "(Intercept)"] <- "Intercept"
   rows <- pm_publish_rows(d, c(by, "term"), blocks = by)          # (a block per level, as nested means)
   names(rows)[names(rows) == "term"] <- "Coefficient"
-  z <- !any(is.finite(d$df))
+  bayes <- isTRUE(s$bayes)
+  z <- bayes || !any(is.finite(d$df))
   pct <- pm_publish_pct(s)
   key <- c("est", "se", if (!z) "df", "lo", "hi", "p")
-  cols <- pm_publish_cols(key, c("Estimate", "SE", if (!z) "df", paste("Lower", pct), paste("Upper", pct), "p"),
-                          c("estimate", "std.error", if (!z) "df", "conf.low", "conf.high", "p.value"))
-  map <- list(est = "estimate", se = "std.error", df = if (!z) "df", lo = "conf.low", hi = "conf.high", p = "p.value")
+  cols <- if (bayes) pm_publish_cols(key, c("Median", "Posterior SD", paste("Lower", pct), paste("Upper", pct), "pd"),
+                                     c("estimate", "std.error", "conf.low", "conf.high", "p.value")) else
+    pm_publish_cols(key, c("Estimate", "SE", if (!z) "df", paste("Lower", pct), paste("Upper", pct), "p"),
+                    c("estimate", "std.error", if (!z) "df", "conf.low", "conf.high", "p.value"))
+  map <- if (bayes) list(est = "estimate", se = "posterior.sd", lo = "conf.low", hi = "conf.high", p = "pd") else
+    list(est = "estimate", se = "std.error", df = if (!z) "df", lo = "conf.low", hi = "conf.high", p = "p.value")
   cells <- pm_publish_cells(d, map[!vapply(map, is.null, logical(1))])
   st <- pm_eq_style("text", x$digits)
   lhs <- paste(vapply(list(pm_eq_link_lhs(x$parts, "", hat = FALSE)), pm_eq_render, "", st = st), collapse = " ")
@@ -404,8 +408,10 @@ pm_publish.pm_equation <- function(x, digits = 2, caption = NULL, ...) {
     paste0(" for each level of ", paste(by, collapse = ":")), " in ", paste(s$covariate, collapse = " and "), ".") else
       paste0("Coefficients of the fitted equation of ", lhs, ".")
   other <- x$notes[!grepl("^Estimates rounded|^The first ", x$notes)]
-  notes <- pm_publish_notes(method = what, df = if (z) "z tests (normal reference distribution)." else
-    paste0("Degrees of freedom: ", s$df_method, "."))
+  notes <- pm_publish_notes(method = what, df = if (bayes) paste0("Posterior medians, SDs and equal-tailed ", pct,
+                                                                   " credible intervals of ", s$draws, " draws; pd: ",
+                                                                   "the probability of direction.") else
+    if (z) "z tests (normal reference distribution)." else paste0("Degrees of freedom: ", s$df_method, "."))
   notes <- rbind(notes, data.frame(kind = rep("equation", length(other)), text = other, stringsAsFactors = FALSE))
   if (any(!d$estimable)) {
     notes <- rbind(notes, data.frame(kind = "not_estimable", text = "\u2013 : not estimable.", stringsAsFactors = FALSE))

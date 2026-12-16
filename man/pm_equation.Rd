@@ -43,7 +43,8 @@ pandoc turns into native equations in Word).}
 
 \item{model}{A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
 \code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm}, \code{multinom},
-\code{betareg}, \code{survreg}, \code{coxph}, \code{mmrm}, \code{gam} or \code{semireg} (more classes follow).}
+\code{betareg}, \code{survreg}, \code{coxph}, \code{mmrm}, \code{gam}, \code{semireg}, \code{brmsfit},
+\code{stanreg} or \code{MCMCglmm} (more classes follow).}
 
 \item{type}{\code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
 \code{"by"} (one fitted equation per level of the factors \code{by}, in the covariates \code{covariate}).}
@@ -130,7 +131,12 @@ a numeric \code{by} as a varying coefficient, \code{bs = "re"} random intercepts
 form gives the effective df, its coefficient table the parametric part. With \code{type = "by"} covariates that
 are only in smooths are held at their means (or \code{at}). \code{semireg} fits write each smooth's penalised
 part as \eqn{f_j} with its basis coefficients as random effects (variance \eqn{\sigma^2_{f_j}}; the unpenalised
-part is among the fixed terms); their coefficient table uses semireg's covariance and df. The fitted equation of a mixed model is its fixed part (a
+part is among the fixed terms); their coefficient table uses semireg's covariance and df. Bayesian fits (brms,
+rstanarm; MCMCglmm gaussian, with the data stored as \code{fit$data}) with one linear predictor of a gaussian,
+poisson, binomial, negative binomial or Gamma response are written as the same model; their numbers are
+posterior medians (of the variances too; correlations as their posterior median), the table gives posterior
+medians, SDs, equal-tailed credible intervals and the probability of direction, also for \code{type = "by"}
+(from the draws); the priors are not written. The fitted equation of a mixed model is its fixed part (a
 typical unit, random effects 0; for a GLMM not the population average), followed by the estimated variance
 components, correlations and residual parameters.
 
