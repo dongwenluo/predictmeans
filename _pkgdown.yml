@@ -137,6 +137,7 @@ reference:
   - pm_publish_views
   - pm_publish_verbs
   - pm_publish_style
+  - pm_equation
   - autoplot.pm_curves
   - PMplot
   - advice

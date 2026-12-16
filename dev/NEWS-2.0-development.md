@@ -5321,3 +5321,9 @@ namespaces, 2.5 -> 1.6 s.
   `pm_joint()` `attr(, "modelterm")`, `attr(, "hypothesis")`. Snapshot of the 26 earlier tables identical
   (tolerance 0); 7 new tables added to `dev/snapshot-publish.R`. Coefficient tables of fitted models: with
   `pm_equation()` (part C), so pm_publish still computes nothing.
+- 2026-12-16 (cloud): C1 of `pm_equation()` (`dev/review-equations.md` part C): `R/equation.R` (generic,
+  `pm_eq_parts()` for lm/aov/glm, builders for effects notation, regression notation and fitted equations) and
+  `R/equation-views.R` (nodes and one renderer per view: text with Unicode Greek, LaTeX align*, pandoc Markdown,
+  knit_print). Indicators [f = b] only where the coding is by indicators (treatment/SAS contrasts or full dummy
+  coding); other contrasts named by their columns with a note. Check (`test-equation.R`): the fitted equation
+  evaluated from its nodes (`pm_eq_eval()`) equals predict() on the link scale for 8 fits (1e-10).

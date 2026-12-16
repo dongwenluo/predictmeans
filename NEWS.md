@@ -4,6 +4,11 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## New features
 
+* `pm_equation()` writes the statistical model of a fit as equations for a paper: the model in symbols (effects
+  notation, mu + alpha_i + (alpha gamma)_ij + beta x_ij + e_ijk, with the distribution, what each index runs over and the
+  contrasts that identify the effects), the regression notation (one coefficient per column, factor levels as
+  indicators [f = b]) or the fitted equation with the estimates (significant digits). Text, LaTeX and Markdown (Word
+  gets native equations through pandoc); R Markdown chunks render it. First for lm, aov and glm fits.
 * `pm_publish()` makes tables of four more results: `pm_slopes()` (`table = "slopes"` or `"pairs"`), `se_ranef()`
   (BLUPs with their SE and limits, by term; predicted values beside them with `predict = TRUE`), `pm_joint()` (one
   row per test) and `permmodels()`/`bootmodels()` (`table = "anova"` or `"coefficients"`, with the permutation
