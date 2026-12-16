@@ -93,7 +93,7 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` (inside the repo renv would otherwise activate an empty library).
 - A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
   `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
-- Last done (2026-12-16, not yet in a PR): pm_publish() review (`dev/review-equations.md`): A1-A3 (covariate
+- Last done (2026-12-16, PR #90 merged): pm_publish() review (`dev/review-equations.md`): A1-A3 (covariate
   values in the notes, ratio spans, varcomp labels and tests), B (shared helpers; snapshot `dev/snapshot-publish.R`
   identical), A5 (Type III `(Intercept)` row left out, `intercept = TRUE`), A4 (tables of pm_slopes, se_ranef,
   pm_joint, permmodels). Part C, `pm_equation()` (`R/equation*.R`): C1 lm/aov/glm, C2 lmer/glmer/lme/gls/aovlist,
@@ -102,7 +102,8 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   yet). E3 done: gam smooths, semireg smooth blocks, Bayesian fits (posterior medians). Rows filled as far as they fit
   (76 characters of text, 90 visible LaTeX); vignette section "The model as equations" done. Rule 1
   review (high) of `c79bb2b..411e544`: 11 findings, all fixed in `a0bfa8f` (`test-equation-review.R`); R CMD check
-  0/0/1 before the fix (the NOTE, a partial `switch` match, fixed). Next: the PR to `main`.
+  0/0/1 before the fix (the NOTE, a partial `switch` match, fixed). Merged to `main` as PR #90 (`7eb8f93`, 2026-12-16, all 7 checks green);
+  `local-dev` and the cloud branch fast-forwarded to it.
 - Last done (2026-12-13): the maintainer's revised skill (references/design.md and more) merged after checks;
   the ai-eval held-out tasks are now covered by design.md; a fresh held-out set of 7 tasks (designs the skill
   does not name: Latin square, strip plot, exposure offset, BACI, augmented control, unequal dose spacing,
