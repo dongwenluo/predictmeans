@@ -93,6 +93,11 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` (inside the repo renv would otherwise activate an empty library).
 - A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
   `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
+- Last done (2026-12-16, not yet in a PR): pm_publish() review (`dev/review-equations.md`): A1-A3 (covariate
+  values in the notes, ratio spans, varcomp labels and tests), B (shared helpers; snapshot `dev/snapshot-publish.R`
+  identical), A5 (Type III `(Intercept)` row left out, `intercept = TRUE`), A4 (tables of pm_slopes, se_ranef,
+  pm_joint, permmodels). Next: part C, `pm_equation()` (model equations; the coefficient table of a fit comes
+  with it). Rule 1 review of everything after `c79bb2b` before the next PR.
 - Last done (2026-12-13): the maintainer's revised skill (references/design.md and more) merged after checks;
   the ai-eval held-out tasks are now covered by design.md; a fresh held-out set of 7 tasks (designs the skill
   does not name: Latin square, strip plot, exposure offset, BACI, augmented control, unequal dose spacing,

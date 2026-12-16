@@ -64,7 +64,8 @@
 #' much data to that of the Wald test; it is not a frequentist p-value.
 #' @return
 #' A data frame (class \code{"pm_joint"}) with one row per test: the \code{by} levels (if any), \code{df1},
-#' \code{df2}, \code{F.ratio} and \code{p.value}. Attribute \code{"df_method"} says how \code{df2} was found;
+#' \code{df2}, \code{F.ratio} and \code{p.value}. Attribute \code{"df_method"} says how \code{df2} was found,
+#' \code{"modelterm"} and \code{"hypothesis"} (\code{"equal means"} or \code{"contrasts"}) what was tested;
 #' \code{\link{advice}()} reads the cautions on the fit and the tests (printed below the table).
 #' @references
 #' Kenward, M. G. and Roger, J. H. (1997), Small sample inference for fixed effects from restricted maximum likelihood,
@@ -165,6 +166,8 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
     data.frame(df1 = res[, 1], df2 = res[, 2], F.ratio = res[, 3], p.value = res[, 4])
   if (any(!is.na(over))) out$over <- over          # tested on the cells common to the means (empty cells)
   if (!is.null(by_tab)) out <- cbind(by_tab, out)
+  attr(out, "modelterm") <- modelterm                # (what was tested: for pm_publish())
+  attr(out, "hypothesis") <- if (is.null(ctrmatrix)) "equal means" else "contrasts"
   attr(out, "df_method") <- inf$label
   if (bayes) attr(out, "method") <- paste0("posterior region through 0 (", nrow(pm_draws(model)), " draws): ",
                                            "p.contour = (b + 1) / (S + 1), b draws at least as far from the posterior mean as 0; ",

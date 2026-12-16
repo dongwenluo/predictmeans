@@ -51,7 +51,8 @@ An object of class \code{"pm_slopes"}, a list in the layout of \code{\link{predi
   mvt), \code{adj.conf.low}, \code{adj.conf.high}: simultaneous limits that leave out 0 exactly when
   \code{p.adj} is below \code{1 - conf_level}.}
 \item{settings}{\code{modelterm}, \code{covariate}, \code{at}, \code{scale}, \code{trans_by} (the back-transformation
-  with \code{scale = "response"}), \code{outside_domain} (levels whose slope is NA for that reason), \code{level},
+  with \code{scale = "response"}), \code{response} (the response, its link or transformation),
+  \code{outside_domain} (levels whose slope is NA for that reason), \code{level},
   \code{adjust}, \code{df_method}, \code{df_cases}, \code{vcov_adjust}, \code{vcov}, \code{source},
   \code{mean_type}, \code{covariates} (the other covariates and their fixed values), \code{model_class},
   \code{version}.}

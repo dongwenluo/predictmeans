@@ -5312,3 +5312,12 @@ namespaces, 2.5 -> 1.6 s.
 - 2026-12-16 (cloud): A5, the maintainer's decision: `pm_publish.anova(intercept = FALSE)` drops the
   `(Intercept)` row (also `pm_publish(anova(semireg), "fixed")`); `anova()` keeps it. Snapshot: only the tables
   of Type III anova changed (anova_lmer, anova_sr_fixed).
+- 2026-12-16 (cloud): A4 (`dev/review-equations.md`): `pm_publish()` readers for `pm_slopes` (slopes and pairs
+  through `pm_publish_pairs_like()`, type "slopes"; first note names the scale: "Slopes of log(mean of n) per unit
+  of x, at x = ..."), `pm_ranef` (blocks by group and term, SE type and limits in the notes, predicted values with
+  `predict = TRUE`), `pm_joint` (rows by `by` or the term; Wald tests without a denominator df column; Bayesian
+  D2 and p.contour) and `pm_permmodels` (anova/coefficients; the anova reader's body is now
+  `pm_publish_numtab()` + `pm_publish_heading()`, shared). New records: `pm_slopes()` `settings$response`;
+  `pm_joint()` `attr(, "modelterm")`, `attr(, "hypothesis")`. Snapshot of the 26 earlier tables identical
+  (tolerance 0); 7 new tables added to `dev/snapshot-publish.R`. Coefficient tables of fitted models: with
+  `pm_equation()` (part C), so pm_publish still computes nothing.

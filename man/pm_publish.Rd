@@ -6,6 +6,10 @@
 \alias{pm_publish.anova}
 \alias{pm_publish.pm_semi_anova}
 \alias{pm_publish.pm_varcomp}
+\alias{pm_publish.pm_slopes}
+\alias{pm_publish.pm_ranef}
+\alias{pm_publish.pm_joint}
+\alias{pm_publish.pm_permmodels}
 \alias{pm_publish}
 \alias{pm_publish.predictmeans}
 \title{Tables for a Paper}
@@ -34,6 +38,21 @@
 
 \method{pm_publish}{pm_varcomp}(x, digits = 2, caption = NULL, ...)
 
+\method{pm_publish}{pm_slopes}(x, table = c("slopes", "pairs"), digits = 2, caption = NULL, ...)
+
+\method{pm_publish}{pm_ranef}(x, digits = 2, caption = NULL, ...)
+
+\method{pm_publish}{pm_joint}(x, digits = 2, caption = NULL, ...)
+
+\method{pm_publish}{pm_permmodels}(
+  x,
+  table = c("anova", "coefficients"),
+  digits = 2,
+  caption = NULL,
+  intercept = FALSE,
+  ...
+)
+
 pm_publish(x, ...)
 
 \method{pm_publish}{predictmeans}(
@@ -47,8 +66,9 @@ pm_publish(x, ...)
 }
 \arguments{
 \item{x}{A result of \code{\link{predictmeans}}, \code{\link{contrastmeans}}, \code{\link{semipred}},
-\code{\link{covariatemeans}}, \code{\link{varcomp}}, or \code{anova()} of a model fitted with lme4 (the
-package's own table).}
+\code{\link{covariatemeans}}, \code{\link{pm_slopes}}, \code{\link{pm_joint}}, \code{\link{se_ranef}},
+\code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}}, or an \code{anova()} table (of
+a model fitted with lme4: the package's own table).}
 
 \item{digits}{Decimals: one number for all estimates (2 by default; p-values have 3, df 1), or a named vector
 by role, e.g. \code{c(estimate = 1, std.error = 2, p.value = 4)}. The numbers are stored unrounded; the views
@@ -61,12 +81,13 @@ round them.}
 \item{table}{For \code{predictmeans()} results: \code{"means"} (the default), \code{"pairs"} (the pairwise
 comparisons: difference, SE, df, limits, p-values) or \code{"probs"} (the class probabilities of an ordinal fit);
 for curves \code{"means"}, \code{"pairs"} (with \code{contr}) or \code{"slopes"} (\code{semipred(deriv = )});
-for \code{anova()} of a \code{semireg()} fit \code{"fixed"} or \code{"smooth"}.}
+for \code{pm_slopes()} \code{"slopes"} or \code{"pairs"}; for \code{permmodels()} \code{"anova"} or
+\code{"coefficients"}; for \code{anova()} of a \code{semireg()} fit \code{"fixed"} or \code{"smooth"}.}
 
 \item{at}{For \code{semipred()} and \code{covariatemeans()} results: the covariate values whose means make the
 rows; they must be values of the result's grid (give \code{at} to the call that made it for other values).}
 
-\item{intercept}{For \code{anova()} tables: keep the \code{(Intercept)} row (\code{FALSE}, the default, leaves
+\item{intercept}{For \code{anova()} tables (and those of \code{permmodels()}): keep the \code{(Intercept)} row (\code{FALSE}, the default, leaves
 it out: in a Type III table it tests whether the average of the cell means is zero, which is not a question of
 the study; SAS and Genstat do not show it). \code{anova()} itself keeps the row.}
 

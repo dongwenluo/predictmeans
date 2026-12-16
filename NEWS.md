@@ -4,6 +4,11 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## New features
 
+* `pm_publish()` makes tables of four more results: `pm_slopes()` (`table = "slopes"` or `"pairs"`), `se_ranef()`
+  (BLUPs with their SE and limits, by term; predicted values beside them with `predict = TRUE`), `pm_joint()` (one
+  row per test) and `permmodels()`/`bootmodels()` (`table = "anova"` or `"coefficients"`, with the permutation
+  p-values and their note). The notes say what the numbers are: the scale of the slopes, the type of SE, the df
+  method, the number of permutations. `pm_joint()` results now record the term tested (`attr(, "modelterm")`).
 * `pm_publish()` of an `anova()` table leaves out the `(Intercept)` row of Type III tables (it tests whether the
   average of the cell means is zero; SAS and Genstat do not show it); `intercept = TRUE` keeps it. `anova()` itself
   is unchanged.

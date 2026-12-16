@@ -53,7 +53,14 @@ tabs <- q(list(
                                                                           caption = "Yield"), p.value = 4),
                                              est = "Mean yield"), "A user note."),
   merged = pm_publish_merge(list(A = pm_publish(predictmeans(fl, "nitro")), B = pm_publish(predictmeans(fm, "nitro")))),
-  stacked = pm_publish_stack(list(A = pm_publish(predictmeans(fl, "nitro")), B = pm_publish(predictmeans(fm, "nitro"))))
+  stacked = pm_publish_stack(list(A = pm_publish(predictmeans(fl, "nitro")), B = pm_publish(predictmeans(fm, "nitro")))),
+  slopes = pm_publish(pm_slopes(fz, "x", "f")),
+  slope_pairs = pm_publish(pm_slopes(fz, "x", "f", adj = "tukey"), "pairs"),
+  ranef = pm_publish(se_ranef(fm)),
+  ranef_pred = pm_publish(se_ranef(lme4::lmer(Reaction ~ Days + (1 | Subject), lme4::sleepstudy), predict = TRUE)),
+  joint = pm_publish(pm_joint(fm, "nitro:Variety", by = "Variety")),
+  perm_anova = pm_publish(permmodels(fl, nperm = 19, ncore = 1, seed = 1)),
+  perm_coef = pm_publish(permmodels(fl, nperm = 19, ncore = 1, seed = 1), "coefficients")
 ))
 views <- lapply(tabs, function(t) list(
   model = t[c("rows", "head", "cols", "cells", "digits", "notes", "note_values", "caption", "type", "styling")],

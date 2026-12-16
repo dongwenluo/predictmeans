@@ -39,7 +39,8 @@ by \code{contrastmeans(joint = TRUE)}, whose own advice covers the fit).}
 }
 \value{
 A data frame (class \code{"pm_joint"}) with one row per test: the \code{by} levels (if any), \code{df1},
-\code{df2}, \code{F.ratio} and \code{p.value}. Attribute \code{"df_method"} says how \code{df2} was found;
+\code{df2}, \code{F.ratio} and \code{p.value}. Attribute \code{"df_method"} says how \code{df2} was found,
+\code{"modelterm"} and \code{"hypothesis"} (\code{"equal means"} or \code{"contrasts"}) what was tested;
 \code{\link{advice}()} reads the cautions on the fit and the tests (printed below the table).
 }
 \description{
