@@ -134,3 +134,30 @@ test_that("survreg and coxph: linear predictors = predict(); scale; Cox SEs; str
   expect_error(pm_equation(survival::coxph(survival::Surv(time, status) ~ age + strata(sex), data = lung2)),
                "strata")
 })
+
+test_that("mmrm: fitted mean = X b; variances and correlations = VarCorr(); table = summary(); spatial stops", {
+  skip_on_cran()
+  skip_if_not_installed("mmrm")
+  fev <- mmrm::fev_data
+  fit <- mmrm::mmrm(FEV1 ~ RACE + ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev)
+  txt <- format(pm_equation(fit))
+  expect_true(any(grepl("unstructured covariance", txt)))
+  e <- pm_equation(fit, type = "fitted")
+  expect_equal(pm_eq_eval(e), unname(drop(mmrm::component(fit, "x_matrix") %*% coef(fit))), tolerance = 1e-10)
+  val <- function(eq, nm) vapply(Filter(function(l) identical(l$lhs$parts[[1]]$name, nm), eq$lines),
+                                 function(l) l$rhs[[1]]$nodes[[1]]$v, 1)
+  V <- mmrm::VarCorr(fit)
+  expect_equal(val(e, "sigma"), unname(diag(V)))
+  R <- stats::cov2cor(V)
+  expect_equal(val(e, "rho"), R[lower.tri(R)])
+  sm <- summary(fit)$coefficients
+  expect_equal(e$coefficients$std.error, unname(sm[, "Std. Error"]), tolerance = 1e-8)
+  expect_equal(e$coefficients$df, unname(sm[, "df"]), tolerance = 1e-6)
+  f2 <- mmrm::mmrm(FEV1 ~ ARMCD + ar1h(AVISIT | ARMCD / USUBJID), data = fev)
+  e2 <- pm_equation(f2, type = "fitted")
+  V2 <- mmrm::VarCorr(f2)
+  expect_equal(val(e2, "rho"), unname(vapply(V2, function(v) stats::cov2cor(v)[1, 2], 1)))
+  expect_true(any(grepl("own variances and correlations", format(pm_equation(f2)))))
+  fs <- mmrm::mmrm(FEV1 ~ ARMCD + sp_exp(VISITN, VISITN2 | USUBJID), data = fev)
+  expect_error(pm_equation(fs), "spatial covariance")
+})

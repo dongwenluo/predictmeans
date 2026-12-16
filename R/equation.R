@@ -16,7 +16,7 @@
 #' returns the equation gives LaTeX for a PDF and pandoc math otherwise.
 #' @param model A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
 #'   \code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm}, \code{multinom},
-#'   \code{betareg}, \code{survreg} or \code{coxph} (more classes follow).
+#'   \code{betareg}, \code{survreg}, \code{coxph} or \code{mmrm} (more classes follow).
 #' @param type \code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
 #'   \code{"by"} (one fitted equation per level of the factors \code{by}, in the covariates \code{covariate}).
 #' @param notation For \code{type = "model"}: \code{"effects"} (the default, as in design textbooks and Genstat:
@@ -73,7 +73,9 @@
 #' \eqn{\log T = \eta + \sigma W} with the error distribution of \code{dist} (extreme value for Weibull);
 #' \code{coxph} fits as \eqn{\log h(t) = \log h_0(t) + \eta} (without \code{strata()}, \code{frailty()} or
 #' \code{tt()}). With \code{type = "by"} the Cox constant of each level is relative to the average linear
-#' predictor, the reference of the means of \code{predictmeans()}. The fitted equation of a mixed model is its fixed part (a
+#' predictor, the reference of the means of \code{predictmeans()}. \code{mmrm} fits have normal errors correlated
+#' within subject (covariance us, toep, ar1, ad, cs and their heterogeneous forms; spatial ones not yet), with the
+#' estimated variances and correlations in the fitted form. The fitted equation of a mixed model is its fixed part (a
 #' typical unit, random effects 0; for a GLMM not the population average), followed by the estimated variance
 #' components, correlations and residual parameters.
 #'
@@ -250,11 +252,11 @@ pm_eq_dist_lines <- function(parts, sub) {
   w <- parts$weights
   dsub <- if (!is.null(parts$lp_disp)) sub else ""             # (a dispersion model: one per observation)
   if (is.null(fam)) {
-    v <- if (is.null(w)) pm_eq_sym("sigma", dsub, sup = "2") else
-      pm_eq_prod(pm_eq_sym("sigma", dsub, sup = "2"), pm_eq_txt("/"), pm_eq_var(w, sub))
     rs <- pm_eq_resid_struct(parts, sub)
-    if (!is.null(rs$var)) v <- pm_eq_prod(v, rs$var)
-    cor <- !is.null(parts$residual$cor)
+    s2 <- if (isTRUE(rs$replace)) rs$var else pm_eq_sym("sigma", dsub, sup = "2")
+    v <- if (is.null(w)) s2 else pm_eq_prod(s2, pm_eq_txt("/"), pm_eq_var(w, sub))
+    if (!is.null(rs$var) && !isTRUE(rs$replace)) v <- pm_eq_prod(v, rs$var)
+    cor <- !is.null(parts$residual$cor) || !is.null(parts$residual$mmrm)
     return(list(lines = list(pm_eq_line(pm_eq_sym("epsilon", sub), list(pm_eq_term(pm_eq_dist("N", list(pm_eq_num(0), v)))),
                                         "~")),
                 where = c(list(list(pm_eq_sym("epsilon", sub), if (cor) ": the errors" else ": independent errors",
@@ -382,6 +384,7 @@ pm_eq_extra_lp <- function(parts, sub, fitted) {
 
 pm_eq_resid_struct <- function(parts, sub) {
   r <- parts$residual
+  if (!is.null(r$mmrm)) return(pm_eq_mmrm_struct(r$mmrm))
   out <- list(var = NULL, where = list())
   rhs_of <- function(f) trimws(sub("^~", "", f))
   if (!is.null(r$var)) {
@@ -716,9 +719,57 @@ pm_eq_fitted_random <- function(parts) {
   out
 }
 
+## The covariance of the errors of an mmrm fit within subject: the variance (one per visit when heterogeneous)
+## replaces sigma^2, and one sentence names the correlation structure.
+pm_eq_mmrm_het <- function(type) type %in% c("us", "toeph", "ar1h", "adh", "csh")
+
+pm_eq_mmrm_struct <- function(m) {
+  t <- pm_eq_sym("t")
+  rho <- pm_eq_sym("rho")
+  cor <- switch(m$type,
+    us = list("an unstructured covariance (a variance for each visit and a covariance for each pair of visits)"),
+    toep = , toeph = list("correlation ", pm_eq_sym("rho", "|t - s|"), " (Toeplitz: one correlation for each lag)"),
+    ar1 = , ar1h = list("correlation ", pm_eq_sym("rho", sup = "|t - s|"), " (AR(1) over the order of the visits)"),
+    ad = , adh = list("as correlation the product of the correlations of adjacent visits from t to s ",
+                      "(ante-dependence)"),
+    cs = , csh = list("correlation ", rho, " (compound symmetry)"),
+    stop("pm_equation() does not write the mmrm covariance ", m$type, " yet.", call. = FALSE))
+  list(var = pm_eq_sym("sigma", if (pm_eq_mmrm_het(m$type)) "t" else "", sup = "2"), replace = TRUE,
+       where = list(c(list(t, paste0(": the visit (level of ", m$visit, ", in the order of its levels) of the ",
+                                     "observation. Within each subject (", m$subject, "), the errors at visits "),
+                           t, " and ", pm_eq_sym("s"), " have "), cor,
+                      if (!is.null(m$group)) paste0("; each level of ", m$group, " has its own variances and ",
+                                                    "correlations"), list("."))))
+}
+
+## The estimated variances and correlations of an mmrm fit, per group.
+pm_eq_fitted_mmrm <- function(m) {
+  het <- pm_eq_mmrm_het(m$type)
+  line <- function(sym, sub, v, sup = "") pm_eq_line(pm_eq_sym(sym, sub, hat = TRUE, sup = sup, subtext = TRUE),
+                                                     list(pm_eq_term(pm_eq_num(v))))
+  unlist(lapply(seq_along(m$V), function(g) {
+    V <- m$V[[g]]
+    R <- stats::cov2cor(V)
+    vis <- colnames(V)
+    nt <- length(vis)
+    pre <- if (length(m$V) > 1) paste0(names(m$V)[g], ": ") else ""
+    vl <- if (het) lapply(seq_len(nt), function(a) line("sigma", paste0(pre, vis[a]), V[a, a], "2")) else
+      list(line("sigma", sub(": $", "", pre), V[1, 1], "2"))
+    lag <- seq_len(nt - 1)
+    rl <- if (nt < 2) list() else switch(m$type,
+      us = unlist(lapply(lag, function(a) lapply((a + 1):nt, function(b)
+        line("rho", paste0(pre, vis[a], ", ", vis[b]), R[a, b]))), recursive = FALSE),
+      toep = , toeph = lapply(lag, function(k) line("rho", paste0(pre, k), R[1, 1 + k])),
+      ad = , adh = lapply(lag, function(a) line("rho", paste0(pre, vis[a], ", ", vis[a + 1]), R[a, a + 1])),
+      list(line("rho", sub(": $", "", pre), R[1, 2])))
+    c(vl, rl)
+  }), recursive = FALSE)
+}
+
 ## The estimated parameters of an lme or gls residual structure.
 pm_eq_fitted_resid <- function(parts) {
   r <- parts$residual
+  if (!is.null(r$mmrm)) return(pm_eq_fitted_mmrm(r$mmrm))
   out <- list()
   if (!is.null(r$var) && length(r$var$est)) {
     est <- r$var$est

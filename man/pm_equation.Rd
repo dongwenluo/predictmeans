@@ -43,7 +43,7 @@ pandoc turns into native equations in Word).}
 
 \item{model}{A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
 \code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm}, \code{multinom},
-\code{betareg}, \code{survreg} or \code{coxph} (more classes follow).}
+\code{betareg}, \code{survreg}, \code{coxph} or \code{mmrm} (more classes follow).}
 
 \item{type}{\code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
 \code{"by"} (one fitted equation per level of the factors \code{by}, in the covariates \code{covariate}).}
@@ -122,7 +122,9 @@ coefficient tables use the fit's own \code{vcov()} (z tests); a \code{polr} fit 
 \eqn{\log T = \eta + \sigma W} with the error distribution of \code{dist} (extreme value for Weibull);
 \code{coxph} fits as \eqn{\log h(t) = \log h_0(t) + \eta} (without \code{strata()}, \code{frailty()} or
 \code{tt()}). With \code{type = "by"} the Cox constant of each level is relative to the average linear
-predictor, the reference of the means of \code{predictmeans()}. The fitted equation of a mixed model is its fixed part (a
+predictor, the reference of the means of \code{predictmeans()}. \code{mmrm} fits have normal errors correlated
+within subject (covariance us, toep, ar1, ad, cs and their heterogeneous forms; spatial ones not yet), with the
+estimated variances and correlations in the fitted form. The fitted equation of a mixed model is its fixed part (a
 typical unit, random effects 0; for a GLMM not the population average), followed by the estimated variance
 components, correlations and residual parameters.
 

@@ -8,7 +8,7 @@ pm_eq_parts <- function(model, ...) UseMethod("pm_eq_parts")
 #' @exportS3Method NULL
 pm_eq_parts.default <- function(model, ...) {
   stop("pm_equation() does not write equations for models of class '", class(model)[1], "' yet (lm, aov, glm, ",
-       "lmer, glmer, glmmTMB, lme, gls, aov with Error(), polr, clm, clmm, multinom, betareg, survreg and coxph so far).", call. = FALSE)
+       "lmer, glmer, glmmTMB, lme, gls, aov with Error(), polr, clm, clmm, multinom, betareg, survreg, coxph and mmrm so far).", call. = FALSE)
 }
 
 pm_eq_families <- c("gaussian", "poisson", "binomial", "Gamma", "inverse.gaussian", "quasipoisson", "quasibinomial")
@@ -447,4 +447,26 @@ pm_eq_parts.coxph <- function(model, ...) {
        family = list(family = "cox", link = "log"), fixed = fx, offsets = pm_eq_formula_offsets(tt),
        weights = if (!is.null(model$call$weights)) deparse1(model$call$weights), random = list(), data = mf,
        terms = tt, coef = stats::coef(model), X = X, contrasts = attr(X, "contrasts"), ties = model$method)
+}
+
+## mmrm: normal errors correlated within subject over the visits; no random effects. The covariance (type, visit,
+## subject, optional group with its own parameters, the estimate per group) goes in residual$mmrm.
+#' @exportS3Method NULL
+pm_eq_parts.mmrm <- function(model, ...) {
+  fp <- model$formula_parts
+  if (isTRUE(fp$is_spatial)) {
+    stop("pm_equation() does not write the spatial covariance ", fp$cov_type, " of an mmrm fit yet.", call. = FALSE)
+  }
+  ff <- mmrm::component(model, "full_frame")
+  tt <- stats::terms(fp$model_formula, data = ff)
+  mf <- stats::model.frame(tt, data = ff)
+  X <- mmrm::component(model, "x_matrix")
+  w <- ff[["(weights)"]]
+  V <- mmrm::VarCorr(model)
+  if (!is.list(V)) V <- list(V)
+  list(response = pm_eq_response(tt), family = NULL, fixed = pm_eq_fixed(tt, mf), offsets = character(),
+       weights = if (!is.null(w) && any(w != w[1])) deparse1(model$call$weights), random = list(), data = mf,
+       terms = tt, coef = stats::coef(model), X = X, contrasts = attr(X, "contrasts"),
+       residual = list(mmrm = list(type = fp$cov_type, visit = fp$visit_var, subject = fp$subject_var,
+                                   group = fp$group_var, V = V)))
 }
