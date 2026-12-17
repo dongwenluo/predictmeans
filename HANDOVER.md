@@ -93,11 +93,12 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` (inside the repo renv would otherwise activate an empty library).
 - A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
   `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
-- Last done (2026-12-17, cloud, not yet in a PR): `settings$covariates` for `semipred()` and Bayesian curves
+- Last done (2026-12-17, PR #91 merged as `0e632ac`, all 7 checks green; `local-dev` and the cloud branch
+  fast-forwarded to it): `settings$covariates` for `semipred()` and Bayesian curves
   (`ab8c6c3`); `pm_equation()` for coxme (`3472d9a`) and for MCMCglmm poisson/categorical on the latent scale
   (`5502ebb`); Rule 1 review (high) of `a0bfa8f..5502ebb`: 9 findings, all fixed in one commit (coxme design checked
   against the fit, stops when options("contrasts") differ; coxme `strata()` now works in `predictmeans()`; clear
-  stops; `vfixed` note; pi defined; `settings$sm_left_out`). R CMD check not yet run on it.
+  stops; `vfixed` note; pi defined; `settings$sm_left_out`). R CMD check 0/0/0 on `bfa6082`.
 - Last done (2026-12-16, PR #90 merged): pm_publish() review (`dev/review-equations.md`): A1-A3 (covariate
   values in the notes, ratio spans, varcomp labels and tests), B (shared helpers; snapshot `dev/snapshot-publish.R`
   identical), A5 (Type III `(Intercept)` row left out, `intercept = TRUE`), A4 (tables of pm_slopes, se_ranef,
