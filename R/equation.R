@@ -87,8 +87,11 @@
 #' are only in smooths are held at their means (or \code{at}). \code{semireg} fits write each smooth's penalised
 #' part as \eqn{f_j} with its basis coefficients as random effects (variance \eqn{\sigma^2_{f_j}}; the unpenalised
 #' part is among the fixed terms); their coefficient table uses semireg's covariance and df. Bayesian fits (brms,
-#' rstanarm; MCMCglmm gaussian, with the data stored as \code{fit$data}) with one linear predictor of a gaussian,
-#' poisson, binomial, negative binomial or Gamma response are written as the same model; their numbers are
+#' rstanarm; MCMCglmm, with the data stored as \code{fit$data}) with one linear predictor of a gaussian,
+#' poisson, binomial, negative binomial or Gamma response are written as the same model; MCMCglmm poisson and
+#' two-class categorical fits add their latent residual \code{units} inside the link (\eqn{\epsilon \sim
+#' N(0, \sigma^2_e)}, its variance fixed when the prior fixes it; the fitted equation is that of a typical
+#' observation, \eqn{\epsilon = 0}); their numbers are
 #' posterior medians (of the variances too; correlations as their posterior median), the table gives posterior
 #' medians, SDs, equal-tailed credible intervals and the probability of direction, also for \code{type = "by"}
 #' (from the draws); the priors are not written. The fitted equation of a mixed model is its fixed part (a
@@ -377,10 +380,22 @@ pm_eq_dist_lines <- function(parts, sub) {
                      "inflation): it is 0 with probability ", pm_eq_sym("p", sub), ", else it follows ",
                      d[[2]]$f, ". "), d[[3]])
   }
-  where <- c(list(list(if (length(parts$random)) "Given the random effects, the responses are independent" else
+  lt <- parts$latent
+  where <- c(list(list(if (!is.null(lt)) "Given the random effects and the latent residuals, the responses are independent" else
+    if (length(parts$random)) "Given the random effects, the responses are independent" else
     "The responses are independent", if (!is.null(w) && !fam$family %in% c("binomial", "quasibinomial"))
     paste0("; the variance is divided by the prior weights ", w), ".")), if (!is.null(d[[3]])) list(d[[3]]))
-  list(lines = list(pm_eq_line(d[[1]], list(pm_eq_term(d[[2]])), "~")), where = where)
+  lines <- list(pm_eq_line(d[[1]], list(pm_eq_term(d[[2]])), "~"))
+  if (!is.null(lt)) {
+    # (MCMCglmm: the residual 'units' on the latent scale, inside the link)
+    lines <- c(list(pm_eq_line(pm_eq_sym("epsilon", sub), list(pm_eq_term(pm_eq_dist("N", list(
+      pm_eq_num(0), pm_eq_sym("sigma", "e", sup = "2"))))), "~")), lines)
+    where <- c(list(list(pm_eq_sym("epsilon", sub), ": the latent residuals (MCMCglmm's units), independent, added ",
+                         "to the linear predictor (overdispersion on the link scale)",
+                         if (isTRUE(lt$fixed)) paste0("; their variance is fixed by the prior") else "",
+                         if (length(parts$random)) "; random effects and residuals are independent", ".")), where)
+  }
+  list(lines = lines, where = where)
 }
 
 ## The levels a factor index runs over, as a 'where' sentence.
@@ -603,7 +618,7 @@ pm_eq_effects <- function(parts, symbols) {
   rhs <- c(rhs, rp$rhs)
   if (!is.null(parts$kind)) rhs <- pm_eq_cat_rhs(parts, rhs, ix$obs)
   normal <- is.null(parts$family)
-  if (normal) rhs <- c(rhs, list(pm_eq_term(pm_eq_sym("epsilon", ix$obs))))
+  if (normal || !is.null(parts$latent)) rhs <- c(rhs, list(pm_eq_term(pm_eq_sym("epsilon", ix$obs))))
   dl <- pm_eq_dist_lines(parts, ix$obs)
   ex <- pm_eq_extra_lp(parts, ix$obs, FALSE)
   dl$lines <- c(rp$lines, dl$lines, ex$lines)
@@ -727,7 +742,7 @@ pm_eq_regression <- function(parts, fitted = FALSE) {
   rhs <- c(rhs, rp$rhs)
   if (!is.null(parts$kind) && !fitted) rhs <- pm_eq_cat_rhs(parts, rhs, sub)
   normal <- is.null(parts$family)
-  if (normal && !fitted) rhs <- c(rhs, list(pm_eq_term(pm_eq_sym("epsilon", sub))))
+  if ((normal || !is.null(parts$latent)) && !fitted) rhs <- c(rhs, list(pm_eq_term(pm_eq_sym("epsilon", sub))))
   lhs <- pm_eq_link_lhs(parts, sub, hat = fitted)
   notes <- c(if (length(other)) paste0("Columns named for ", paste(other, collapse = ", "), " are those of ",
                                        if (length(other) > 1) "their" else "its",
@@ -880,6 +895,10 @@ pm_eq_fitted_resid <- function(parts) {
   r <- parts$residual
   if (!is.null(r$mmrm)) return(pm_eq_fitted_mmrm(r$mmrm))
   out <- list()
+  if (!is.null(parts$latent)) {                     # (MCMCglmm: the variance of the latent residual, units)
+    out <- c(out, list(pm_eq_line(pm_eq_sym("sigma", "e", sup = "2", hat = TRUE),
+                                  list(pm_eq_term(pm_eq_num(parts$latent$var))))))
+  }
   if (!is.null(r$var) && length(r$var$est)) {
     est <- r$var$est
     if (r$var$type == "varIdent") est <- est[-1]

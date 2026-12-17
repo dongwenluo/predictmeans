@@ -22,7 +22,7 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   estimated variances and correlations). gam fits: each smooth written as f_j(x) with its basis (by-factor
   smooths, varying coefficients, random-intercept smooths as random terms) and its effective df when fitted; semireg
   fits: each smooth's penalised part with its variance, the coefficient table with semireg's df. Bayesian fits (brms,
-  rstanarm, gaussian MCMCglmm): the same model with posterior medians; tables of posterior medians, SDs, credible
+  rstanarm, MCMCglmm; MCMCglmm poisson and categorical with their latent residual `units`): the same model with posterior medians; tables of posterior medians, SDs, credible
   intervals and pd (also by level, from the draws). Each equation row holds as many terms as fit on a line;
   the main vignette shows it in "The model as equations". When the rounded equation would not give the fitted
   values (a year with its square), more digits are shown, with a note; `pm_publish(eq)` gives each coefficient

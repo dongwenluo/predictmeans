@@ -5443,3 +5443,10 @@ namespaces, 2.5 -> 1.6 s.
   correlations off the diagonal, converted to covariances (checked: `W[1, 2] = r sqrt(v1 v2)`); coefficient table
   from the coxme adapters (z tests; = fixef and vcov). "Given the random effects, the survival times are
   independent." Tests in `test-equation-e2.R`.
+
+* `pm_equation()` for MCMCglmm poisson and two-class categorical fits (the latent scale): the residual `units` is
+  written inside the link, eta + u + epsilon with epsilon ~ N(0, sigma_e^2) (`parts$latent`: posterior median of
+  units, `fixed` when the prior fixes it, sd of the draws 0); the fitted form gives sigma-hat_e^2 and the note that
+  the equation is a typical observation (epsilon = 0), not the mean over the residual. Ordinal MCMCglmm still stops.
+  `type = "by"` of an MCMCglmm fit reads its stored data (`parts$data`), not the call. Tests: `test-equation-e2.R`
+  (coefficients and units = medians of the draws, categorical logit/Bernoulli with fixed units, by-table).

@@ -261,7 +261,7 @@ test_that("Bayesian fits: posterior medians; random variances; draws-based table
   expect_error(pm_equation(readRDS(test_path("_data", "brms-weibull.rds"))), "survival")
 })
 
-test_that("MCMCglmm: gaussian with a random intercept; non-gaussian stops", {
+test_that("MCMCglmm: gaussian with a random intercept; poisson and categorical on the latent scale", {
   skip_on_cran()
   skip_if_not_installed("MCMCglmm")
   set.seed(1)
@@ -277,7 +277,30 @@ test_that("MCMCglmm: gaussian with a random intercept; non-gaussian stops", {
   d$y <- rpois(nrow(d), 5)
   mp <- MCMCglmm::MCMCglmm(y ~ nitro, data = d, family = "poisson", verbose = FALSE, nitt = 2000, burnin = 500)
   mp$data <- d
-  expect_error(pm_equation(mp), "latent scale")
+  # the residual 'units' is on the latent scale, inside the log link
+  e1 <- pm_equation(mp)
+  txt <- paste(format(e1), collapse = " ")
+  expect_match(txt, "the latent residuals (MCMCglmm's units)", fixed = TRUE)
+  expect_true(any(grepl("\u03b5|epsilon", vapply(e1$lines[[1]]$rhs, function(t) t$nodes[[1]]$parts[[1]]$name %||% "",
+                                                 ""))))
+  ep <- pm_equation(mp, type = "fitted")
+  expect_equal(unname(ep$parts$coef), unname(apply(as.matrix(mp$Sol), 2, stats::median)))
+  expect_equal(ep$parts$latent$var, stats::median(as.numeric(mp$VCV[, "units"])), tolerance = 1e-12)
+  expect_false(ep$parts$latent$fixed)
+  expect_match(paste(ep$notes, collapse = " "), "a typical observation, not the mean over the residual")
+  expect_equal(pm_eq_eval(ep), unname(drop(ep$parts$X %*% ep$parts$coef)), tolerance = 1e-12)
+  # categorical (two classes) with the units variance fixed by the prior: logit, Bernoulli
+  d$b <- as.integer(d$yield > stats::median(d$yield))
+  pr <- list(R = list(V = 1, fix = 1))
+  mb <- MCMCglmm::MCMCglmm(b ~ nitro, data = d, family = "categorical", prior = pr, verbose = FALSE, nitt = 2000,
+                           burnin = 500)
+  mb$data <- d
+  eb <- pm_equation(mb, type = "fitted")
+  expect_identical(eb$parts$family$link, "logit")
+  expect_true(eb$parts$latent$fixed)
+  expect_identical(eb$parts$latent$var, 1)
+  expect_match(paste(format(pm_equation(mb)), collapse = " "), "Bernoulli")
+  expect_s3_class(pm_publish(pm_equation(mb, type = "by")), "pm_publish")
 })
 
 test_that("coxme: the Cox model with random effects; coefficients, SEs and VarCorr as coxme gives them", {
