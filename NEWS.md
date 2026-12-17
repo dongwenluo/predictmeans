@@ -44,6 +44,8 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Bug fixes
 
+* `semipred()` and `covariatemeans()` of Bayesian fits record the covariates held fixed
+  (`settings$covariates`), so `pm_publish()` names them too ("Curves at z = 5.086").
 * `pm_publish()` tables now say at which covariate values their numbers are ("Means at x = 5.5, z = 0.4895"):
   means, contrasts, curves and their differences; before, a table of means of `y ~ f*x` did not say that they
   were at the mean of x. `contrastmeans()`, `covariatemeans()` and `pm_slopes()` record the values in

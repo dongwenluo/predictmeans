@@ -769,6 +769,7 @@ pm_sp_result <- function(opt, ds, cv, tb, deriv) {
                                 band_points = if (opt$simultaneous) tb$band_points,
                                 fallback = pm_sp_fallback(ds$des$unc, cv$unc, tb$df_fallback),
                                 sm_term = ds$des$sm_term,
+                                covariates = pm_cov_fixed(ds$des$pred_df, c(opt$vars_tab, opt$covariate)),
                                 response = pm_response_label_info(semireg, opt$trans_arg, cv$glm_back, !is.null(cv$bt$h),
                                                                   from_formula = is.null(opt$trans_arg)),
                                 contr_scale = if (!is.null(opt$contr)) opt$contr_scale)

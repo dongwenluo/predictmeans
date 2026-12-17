@@ -5432,3 +5432,8 @@ namespaces, 2.5 -> 1.6 s.
   helper `pm_wald_cols()` (`R/inference.R`) builds estimate/SE/df/statistic/p/limits for the equation, ordinal
   and pm_slopes tables. R CMD check: `switch(EXPR = nd$f, ..., E = )` (a branch named E matched EXPR partially).
   Tests: `test-equation-review.R`.
+
+* `settings$covariates` for every curve front end: `semipred()` (`pm_sp_result()`, from the design grid
+  `ds$des$pred_df`) and Bayesian `covariatemeans()` (`pm_bayes_curves()`, `pm_bayes_curve_diff()`, from the grid
+  `pltdf`), through `pm_cov_fixed()` as `covariatemeans()`. `pm_publish()` then names them. Tests: `test-semipred.R`,
+  `test-bayes.R` (held value = mean of z).

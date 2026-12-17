@@ -2097,6 +2097,7 @@ pm_bayes_curves <- function(model, KK, pltdf, est, vars, covariate, modelterm, l
     rownames(means) <- NULL
   }
   settings <- pm_bayes_curve_settings(model, modelterm, covariate, level, back, nrow(draws),
+                                      covariates = pm_cov_fixed(pltdf, c(vars, covariate)),
                                       response = pm_response_label_info(model, opt$trans, isTRUE(opt$link_scale),
                                                                         !is.null(back$tab)))
   out <- pm_curve_result(means = means, settings = settings, legacy = list(plt = FALSE, pred_df = pred))
@@ -2143,6 +2144,7 @@ pm_bayes_curve_diff <- function(contr, KK, pltdf, vars, covariate, modelterm, mo
   }
   rownames(pairs) <- NULL
   settings <- pm_bayes_curve_settings(model, modelterm, covariate, level, ba, nrow(draws), contr = levs[k],
+                                      covariates = pm_cov_fixed(pltdf, c(vars, covariate)),
                                       band = if (simult) "simultaneous (Besag et al. 1995)" else "pointwise",
                                       contr_scale = contr_scale)
   out <- pm_curve_result(pairs = pairs, settings = settings, legacy = list(plt = FALSE))
