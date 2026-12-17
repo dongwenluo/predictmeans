@@ -138,7 +138,7 @@ pandoc turns into native equations in Word).</p></dd>
 <dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
 <dd><p>A fitted model: <code>lm</code>, <code>aov</code> (also with <code>Error()</code> strata), <code>glm</code>, <code>lmer</code>,
 <code>glmer</code>, <code>glmmTMB</code>, <code>lme</code>, <code>gls</code>, <code>polr</code>, <code>clm</code>, <code>clmm</code>, <code>multinom</code>,
-<code>betareg</code>, <code>survreg</code>, <code>coxph</code>, <code>mmrm</code>, <code>gam</code>, <code>semireg</code>, <code>brmsfit</code>,
+<code>betareg</code>, <code>survreg</code>, <code>coxph</code>, <code>coxme</code>, <code>mmrm</code>, <code>gam</code>, <code>semireg</code>, <code>brmsfit</code>,
 <code>stanreg</code> or <code>MCMCglmm</code> (more classes follow).</p></dd>
 
 
@@ -232,7 +232,8 @@ coefficient tables use the fit's own <code><a href="https://rdrr.io/r/stats/vcov
 <code>betareg</code> fits add the precision model; <code>survreg</code> fits are written as
 \(\log T = \eta + \sigma W\) with the error distribution of <code>dist</code> (extreme value for Weibull);
 <code>coxph</code> fits as \(\log h(t) = \log h_0(t) + \eta\) (without <code>strata()</code>, <code>frailty()</code> or
-<code>tt()</code>). With <code>type = "by"</code> the Cox constant of each level is relative to the average linear
+<code>tt()</code>); <code>coxme</code> fits add their normal random effects (intercepts and slopes; the fitted form gives
+the variances and correlations of <code><a href="https://rdrr.io/pkg/nlme/man/VarCorr.html" class="external-link">coxme::VarCorr()</a></code>). With <code>type = "by"</code> the Cox constant of each level is relative to the average linear
 predictor, the reference of the means of <code><a href="predictmeans.html">predictmeans()</a></code>. <code>mmrm</code> fits have normal errors correlated
 within subject (covariance us, toep, ar1, ad, cs and their heterogeneous forms; spatial ones not yet), with the
 estimated variances and correlations in the fitted form. <code>gam</code> fits (one linear predictor, glm families)
@@ -242,8 +243,11 @@ form gives the effective df, its coefficient table the parametric part. With <co
 are only in smooths are held at their means (or <code>at</code>). <code>semireg</code> fits write each smooth's penalised
 part as \(f_j\) with its basis coefficients as random effects (variance \(\sigma^2_{f_j}\); the unpenalised
 part is among the fixed terms); their coefficient table uses semireg's covariance and df. Bayesian fits (brms,
-rstanarm; MCMCglmm gaussian, with the data stored as <code>fit$data</code>) with one linear predictor of a gaussian,
-poisson, binomial, negative binomial or Gamma response are written as the same model; their numbers are
+rstanarm; MCMCglmm, with the data stored as <code>fit$data</code>) with one linear predictor of a gaussian,
+poisson, binomial, negative binomial or Gamma response are written as the same model; MCMCglmm poisson and
+two-class categorical fits add their latent residual <code>units</code> inside the link (\(\epsilon \sim
+N(0, \sigma^2_e)\), its variance fixed when the prior fixes it; the fitted equation is that of a typical
+observation, \(\epsilon = 0\)); their numbers are
 posterior medians (of the variances too; correlations as their posterior median), the table gives posterior
 medians, SDs, equal-tailed credible intervals and the probability of direction, also for <code>type = "by"</code>
 (from the draws); the priors are not written. The fitted equation of a mixed model is its fixed part (a

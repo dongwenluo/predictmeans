@@ -63,7 +63,8 @@ semipred(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL, at=NULL,
   basis function (`"s(u,v)[b1]"`, term `s_u_v_b1`), else their order
   (`"s(x)[2]"`); a term as written then picks its own basis, and an
   ambiguous one stops with the labels. `settings$sm_term` records the
-  blocks used.
+  blocks used, `settings$sm_left_out` the blocks left out (noted by
+  [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)).
 
 - contr:
 

@@ -68,8 +68,8 @@ pm_equation(
 
   A fitted model: `lm`, `aov` (also with `Error()` strata), `glm`,
   `lmer`, `glmer`, `glmmTMB`, `lme`, `gls`, `polr`, `clm`, `clmm`,
-  `multinom`, `betareg`, `survreg`, `coxph`, `mmrm`, `gam`, `semireg`,
-  `brmsfit`, `stanreg` or `MCMCglmm` (more classes follow).
+  `multinom`, `betareg`, `survreg`, `coxph`, `coxme`, `mmrm`, `gam`,
+  `semireg`, `brmsfit`, `stanreg` or `MCMCglmm` (more classes follow).
 
 - type:
 
@@ -191,8 +191,11 @@ needs `Hess = TRUE`. `betareg` fits add the precision model; `survreg`
 fits are written as \\\log T = \eta + \sigma W\\ with the error
 distribution of `dist` (extreme value for Weibull); `coxph` fits as
 \\\log h(t) = \log h_0(t) + \eta\\ (without `strata()`, `frailty()` or
-`tt()`). With `type = "by"` the Cox constant of each level is relative
-to the average linear predictor, the reference of the means of
+`tt()`); `coxme` fits add their normal random effects (intercepts and
+slopes; the fitted form gives the variances and correlations of
+[`coxme::VarCorr()`](https://rdrr.io/pkg/nlme/man/VarCorr.html)). With
+`type = "by"` the Cox constant of each level is relative to the average
+linear predictor, the reference of the means of
 [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
 `mmrm` fits have normal errors correlated within subject (covariance us,
 toep, ar1, ad, cs and their heterogeneous forms; spatial ones not yet),
@@ -206,17 +209,20 @@ covariates that are only in smooths are held at their means (or `at`).
 `semireg` fits write each smooth's penalised part as \\f_j\\ with its
 basis coefficients as random effects (variance \\\sigma^2\_{f_j}\\; the
 unpenalised part is among the fixed terms); their coefficient table uses
-semireg's covariance and df. Bayesian fits (brms, rstanarm; MCMCglmm
-gaussian, with the data stored as `fit$data`) with one linear predictor
-of a gaussian, poisson, binomial, negative binomial or Gamma response
-are written as the same model; their numbers are posterior medians (of
-the variances too; correlations as their posterior median), the table
-gives posterior medians, SDs, equal-tailed credible intervals and the
-probability of direction, also for `type = "by"` (from the draws); the
-priors are not written. The fitted equation of a mixed model is its
-fixed part (a typical unit, random effects 0; for a GLMM not the
-population average), followed by the estimated variance components,
-correlations and residual parameters.
+semireg's covariance and df. Bayesian fits (brms, rstanarm; MCMCglmm,
+with the data stored as `fit$data`) with one linear predictor of a
+gaussian, poisson, binomial, negative binomial or Gamma response are
+written as the same model; MCMCglmm poisson and two-class categorical
+fits add their latent residual `units` inside the link (\\\epsilon \sim
+N(0, \sigma^2_e)\\, its variance fixed when the prior fixes it; the
+fitted equation is that of a typical observation, \\\epsilon = 0\\);
+their numbers are posterior medians (of the variances too; correlations
+as their posterior median), the table gives posterior medians, SDs,
+equal-tailed credible intervals and the probability of direction, also
+for `type = "by"` (from the draws); the priors are not written. The
+fitted equation of a mixed model is its fixed part (a typical unit,
+random effects 0; for a GLMM not the population average), followed by
+the estimated variance components, correlations and residual parameters.
 
 The fitted equation uses the coefficients of the model matrix: a factor
 level enters as an indicator \\\[f = b\]\\ (1 at that level, else 0)
