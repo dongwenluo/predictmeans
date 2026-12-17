@@ -279,3 +279,28 @@ test_that("MCMCglmm: gaussian with a random intercept; non-gaussian stops", {
   mp$data <- d
   expect_error(pm_equation(mp), "latent scale")
 })
+
+test_that("coxme: the Cox model with random effects; coefficients, SEs and VarCorr as coxme gives them", {
+  skip_on_cran()
+  skip_if_not_installed("coxme")
+  lung2 <- survival::lung
+  m <- coxme::coxme(survival::Surv(time, status) ~ factor(ph.ecog) + age + (1 | inst), data = lung2)
+  e <- pm_equation(m)
+  txt <- paste(format(e), collapse = " ")
+  expect_match(txt, "log(h_0(t))", fixed = TRUE)
+  expect_match(txt, "Given the random effects, the survival times are independent", fixed = TRUE)
+  ef <- pm_equation(m, type = "fitted")
+  expect_equal(ef$parts$random[[1]]$V[1, 1], unname(coxme::VarCorr(m)$inst), tolerance = 1e-12)
+  expect_equal(pm_eq_eval(ef), unname(drop(ef$parts$X %*% coxme::fixef(m))), tolerance = 1e-12)
+  co <- ef$coefficients
+  expect_equal(co$estimate, unname(coxme::fixef(m)), tolerance = 1e-12)
+  expect_equal(co$std.error, unname(sqrt(diag(as.matrix(stats::vcov(m))))), tolerance = 1e-10)
+  # a random intercept and slope: coxme gives the correlation off the diagonal; the equation the covariance
+  m2 <- coxme::coxme(survival::Surv(y, uncens) ~ trt + (1 + trt | center), data = coxme::eortc)
+  V <- coxme::VarCorr(m2)$center
+  e2 <- pm_equation(m2, type = "fitted")
+  W <- e2$parts$random[[1]]$V
+  expect_equal(unname(diag(W)), unname(diag(V)), tolerance = 1e-12)
+  expect_equal(W[1, 2], V[1, 2] * sqrt(V[1, 1] * V[2, 2]), tolerance = 1e-12)
+  expect_output(print(e2), format(signif(V[1, 2], 4)))
+})

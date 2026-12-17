@@ -5437,3 +5437,9 @@ namespaces, 2.5 -> 1.6 s.
   `ds$des$pred_df`) and Bayesian `covariatemeans()` (`pm_bayes_curves()`, `pm_bayes_curve_diff()`, from the grid
   `pltdf`), through `pm_cov_fixed()` as `covariatemeans()`. `pm_publish()` then names them. Tests: `test-semipred.R`,
   `test-bayes.R` (held value = mean of z).
+
+* `pm_equation()` for coxme (`pm_eq_parts.coxme()`, `R/equation-adapters.R`): log h(t) = log h_0(t) + eta + Z u,
+  random intercepts and slopes of grouping factors by name (nested `a/b` stops); coxme's `VarCorr()` holds the
+  correlations off the diagonal, converted to covariances (checked: `W[1, 2] = r sqrt(v1 v2)`); coefficient table
+  from the coxme adapters (z tests; = fixef and vcov). "Given the random effects, the survival times are
+  independent." Tests in `test-equation-e2.R`.

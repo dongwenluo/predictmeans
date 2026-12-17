@@ -18,7 +18,7 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   NB2, beta and Tweedie families, zero-inflation and dispersion models written as their own linear predictors.
   Ordinal fits (polr, clm, clmm: link of P(y <= c) = theta_c - eta, with the thresholds) and multinom fits (log odds
   of each class against the first). betareg (mean and precision models), survreg (log T = eta + sigma W, the error
-  of `dist`), coxph (log h(t) = log h_0(t) + eta) and mmrm fits (errors correlated within subject, with the
+  of `dist`), coxph (log h(t) = log h_0(t) + eta), coxme (the same with normal random effects) and mmrm fits (errors correlated within subject, with the
   estimated variances and correlations). gam fits: each smooth written as f_j(x) with its basis (by-factor
   smooths, varying coefficients, random-intercept smooths as random terms) and its effective df when fitted; semireg
   fits: each smooth's penalised part with its variance, the coefficient table with semireg's df. Bayesian fits (brms,
