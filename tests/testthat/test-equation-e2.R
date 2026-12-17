@@ -299,7 +299,18 @@ test_that("MCMCglmm: gaussian with a random intercept; poisson and categorical o
   expect_identical(eb$parts$family$link, "logit")
   expect_true(eb$parts$latent$fixed)
   expect_identical(eb$parts$latent$var, 1)
-  expect_match(paste(format(pm_equation(mb)), collapse = " "), "Bernoulli")
+  tb <- paste(format(pm_equation(mb)), collapse = " ")
+  expect_match(tb, "Bernoulli")
+  expect_match(tb, "the probability that b = 1.", fixed = TRUE)
+  # no random effects: the responses are independent given the latent residuals (not "the random effects")
+  expect_match(tb, "Given the latent residuals, the responses are independent", fixed = TRUE)
+  # several count columns (multinomial2) stop with the reason
+  d$s <- rpois(nrow(d), 3)
+  d$t <- rpois(nrow(d), 3)
+  mm <- MCMCglmm::MCMCglmm(cbind(s, t) ~ nitro, data = d, family = "multinomial2", verbose = FALSE, nitt = 1500,
+                           burnin = 500)
+  mm$data <- d
+  expect_error(pm_equation(mm), "several count columns")
   expect_s3_class(pm_publish(pm_equation(mb, type = "by")), "pm_publish")
 })
 
@@ -324,6 +335,39 @@ test_that("coxme: the Cox model with random effects; coefficients, SEs and VarCo
   e2 <- pm_equation(m2, type = "fitted")
   W <- e2$parts$random[[1]]$V
   expect_equal(unname(diag(W)), unname(diag(V)), tolerance = 1e-12)
-  expect_equal(W[1, 2], V[1, 2] * sqrt(V[1, 1] * V[2, 2]), tolerance = 1e-12)
+  # coxme's own print labels the off-diagonal value a correlation ("Corr"): read it from there, not from VarCorr
+  pr <- utils::capture.output(print(m2))
+  r_print <- as.numeric(utils::tail(strsplit(trimws(grep("^ center", pr, value = TRUE)), " +")[[1]], 1))
+  expect_equal(stats::cov2cor(W)[1, 2], r_print, tolerance = 1e-6)
+  expect_true(all(eigen(W, only.values = TRUE)$values > 0))
   expect_output(print(e2), format(signif(V[1, 2], 4)))
+})
+
+test_that("coxme: contrasts other than the fit's stop; strata, no fixed effects, varlist, nested groups stop", {
+  skip_on_cran()
+  skip_if_not_installed("coxme")
+  lung2 <- survival::lung
+  lung2$ecog <- factor(lung2$ph.ecog)
+  m <- coxme::coxme(survival::Surv(time, status) ~ ecog + age + (1 | inst), data = lung2)
+  pm0 <- predictmeans(m, "ecog")
+  old <- options(contrasts = c("contr.sum", "contr.poly"))
+  expect_error(pm_equation(m), "does not match its data rebuilt here")
+  expect_error(predictmeans(m, "ecog"), "does not match its data rebuilt here")
+  options(old)
+  expect_equal(predictmeans(m, "ecog")$means$estimate, pm0$means$estimate, tolerance = 1e-12)
+  strata <- survival::strata                     # (coxme's model frame finds it in the formula's environment)
+  ms <- coxme::coxme(survival::Surv(time, status) ~ ecog + age + strata(sex) + (1 | inst), data = lung2)
+  expect_error(pm_equation(ms), "strata")
+  # predictmeans() leaves strata() out of the grid (as for coxph): differences are the fit's log hazard ratios
+  ps <- predictmeans(ms, "ecog")$means$estimate
+  expect_equal(ps[-1] - ps[1], unname(coxme::fixef(ms)[paste0("ecog", 1:3)]), tolerance = 1e-10)
+  m0 <- coxme::coxme(survival::Surv(time, status) ~ (1 | inst), data = lung2)
+  expect_error(pm_equation(m0), "this one has none")
+  lung2$g2 <- factor(lung2$sex)
+  mn <- coxme::coxme(survival::Surv(time, status) ~ age + (1 | inst/g2), data = lung2)
+  expect_error(pm_equation(mn), "one grouping factor")
+  # a variance fixed by 'vfixed' is said so
+  mv <- coxme::coxme(survival::Surv(time, status) ~ age + (1 | inst), data = lung2, vfixed = list(inst = 0.1))
+  ev <- pm_equation(mv, type = "fitted")
+  expect_match(paste(ev$notes, collapse = " "), "inst is fixed by 'vfixed'", fixed = TRUE)
 })

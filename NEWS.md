@@ -44,6 +44,10 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Bug fixes
 
+* coxme fits with `strata()` work in `predictmeans()` (the stratum term is left out of the grid, as for coxph). coxme
+  stores no contrasts, so the design is rebuilt and checked against the fit; if `options(contrasts = )` has changed
+  since fitting, predictmeans now stops and says so instead of giving means on another coding.
+* `pm_publish()` of `semipred(sm_term = )` names the smooths left out of the curves (`settings$sm_left_out`).
 * `semipred()` and `covariatemeans()` of Bayesian fits record the covariates held fixed
   (`settings$covariates`), so `pm_publish()` names them too ("Curves at z = 5.086").
 * `pm_publish()` tables now say at which covariate values their numbers are ("Means at x = 5.5, z = 0.4895"):

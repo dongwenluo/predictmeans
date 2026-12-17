@@ -156,7 +156,7 @@ pm_equation <- function(model, type = c("model", "fitted", "by"), notation = c("
     " (", digits, " would not reproduce the fitted values: a covariate far from 0, whose powers or products cancel; ",
     "centring it gives shorter coefficients)"))
   out$notes <- c(gsub("{digits} significant digits", dtxt, out$notes, fixed = TRUE),
-                 pm_eq_bayes_note(parts, type != "model"))
+                 pm_eq_bayes_note(parts, type != "model"), if (type != "model") parts$fitted_notes)
   res <- structure(c(out, list(type = type, notation = if (type == "model") notation else "regression",
                                digits = shown, parts = parts)), class = "pm_equation")
   # the fit's health (separation, singular covariance, aliasing): advice on the numbers, as every front end
@@ -351,14 +351,17 @@ pm_eq_dist_lines <- function(parts, sub) {
         n <- if (is.call(f) && identical(f[[1]], as.name("-")) && length(f) == 3 && identical(f[[3]], e[[2]]))
           pm_eq_var(deparse1(f[[2]]), sub) else pm_eq_var(paste(s, "+", deparse1(f)), sub)
         list(pm_eq_var(s, sub), pm_eq_dist(fn, c(list(n, m), if (q) list(phi))),
-             if (q) list("quasi-binomial: variance ", phi, " times the binomial variance."))
+             c(list(m, paste0(": the probability of a success (counted in ", s, ")"), if (q) "; " else "."),
+               if (q) list("quasi-binomial: variance ", phi, " times the binomial variance.")))
       } else if (!is.null(parts$trials)) {                         # (brms: y | trials(n))
         list(y, pm_eq_dist(fn, list(pm_eq_var(parts$trials, sub), m)), NULL)
       } else if (!is.null(w)) {
         list(pm_eq_prod(pm_eq_var(w, sub), y), pm_eq_dist(fn, c(list(pm_eq_var(w, sub), m), if (q) list(phi))),
              list(y, ": the proportion of successes out of ", pm_eq_var(w, sub), " (the prior weights)."))
       } else {
-        list(y, pm_eq_dist(if (q) "quasi-Bernoulli" else "Bernoulli", c(list(m), if (q) list(phi))), NULL)
+        ev <- pm_eq_event(parts)
+        list(y, pm_eq_dist(if (q) "quasi-Bernoulli" else "Bernoulli", c(list(m), if (q) list(phi))),
+             if (!is.null(ev)) list(m, paste0(": the probability that ", parts$response$label, " ", ev, ".")))
       }
     },
     Gamma = list(y, pm_eq_dist("Gamma", list(m, phi)), list("Gamma: mean ", m, " and variance ", phi, " ",
@@ -381,7 +384,8 @@ pm_eq_dist_lines <- function(parts, sub) {
                      d[[2]]$f, ". "), d[[3]])
   }
   lt <- parts$latent
-  where <- c(list(list(if (!is.null(lt)) "Given the random effects and the latent residuals, the responses are independent" else
+  where <- c(list(list(if (!is.null(lt)) paste0("Given ", if (length(parts$random)) "the random effects and ",
+                                                 "the latent residuals, the responses are independent") else
     if (length(parts$random)) "Given the random effects, the responses are independent" else
     "The responses are independent", if (!is.null(w) && !fam$family %in% c("binomial", "quasibinomial"))
     paste0("; the variance is divided by the prior weights ", w), ".")), if (!is.null(d[[3]])) list(d[[3]]))
@@ -396,6 +400,18 @@ pm_eq_dist_lines <- function(parts, sub) {
                          if (length(parts$random)) "; random effects and residuals are independent", ".")), where)
   }
   list(lines = lines, where = where)
+}
+
+## The event whose probability a binary response models, as text ("= yes", "is not low", "= 1"): a factor's levels
+## after the first (glm, MCMCglmm categorical), TRUE, or 1; NULL when the response is not in the data.
+pm_eq_event <- function(parts) {
+  v <- parts$data[[parts$response$label]]
+  if (is.null(v)) return(NULL)
+  if (is.factor(v) || is.character(v)) {
+    l <- levels(droplevels(factor(v)))
+    return(if (length(l) == 2) paste0("= ", l[2]) else paste0("is not ", l[1]))
+  }
+  if (is.logical(v)) "is TRUE" else "= 1"
 }
 
 ## The levels a factor index runs over, as a 'where' sentence.

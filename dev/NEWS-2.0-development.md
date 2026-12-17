@@ -5450,3 +5450,20 @@ namespaces, 2.5 -> 1.6 s.
   the equation is a typical observation (epsilon = 0), not the mean over the residual. Ordinal MCMCglmm still stops.
   `type = "by"` of an MCMCglmm fit reads its stored data (`parts$data`), not the call. Tests: `test-equation-e2.R`
   (coefficients and units = medians of the draws, categorical logit/Bernoulli with fixed units, by-table).
+
+* Rule 1 review of a0bfa8f..5502ebb (coxme and MCMCglmm equations, curve covariates), 9 findings, all fixed:
+  (1) coxme keeps no contrasts: `pm_coxme_design()` (`R/adapter-survival.R`) rebuilds the fixed design from the data
+  (rows complete in the fixed and random variables) and checks its rows (`model$n[2]`), column names and column means
+  (`model$means`, 1e-8) against the fit; otherwise a stop that names options("contrasts"). Used by
+  `pm_contrasts.coxme()` (so `predictmeans()` too) and `pm_eq_parts.coxme()`. `pm_fixed_terms.coxme()` drops
+  strata()/cluster()/tt()/frailty terms through one helper `pm_surv_drop_specials()` shared with coxph, and the
+  reference grid uses it (`R/refgrid.R`): coxme with `strata()` failed in `predictmeans()` before ("new level
+  sex=1.39"); now its differences equal fixef (test). (2)-(3) Clear stops in `pm_equation()`: coxme strata, no
+  fixed effects, a `varlist`, nested or interacting grouping factors (coxme refuses `g:h`). (4) Variances set by
+  `vfixed` noted as fixed (`parts$fitted_notes`). (5) "Given the latent residuals, the responses are independent"
+  when an MCMCglmm fit has no random effects. (6) MCMCglmm `multinomial2` (cbind lhs) stops with its reason in
+  `pm_bayes_wrap()`. (7) pi defined for binary responses (`pm_eq_event()`: "= level 2", "is TRUE", "= 1") and for
+  cbind counts ("a success (counted in s)"). (8) `semipred()` records `settings$sm_left_out`; `pm_publish()` notes
+  "Smooths left out of the curves ('sm_term'): s_z." (9) coxme covariance test reads the correlation from coxme's
+  printed "Corr", not from VarCorr again, and checks positive definiteness. Tests: `test-equation-e2.R`,
+  `test-equation.R`, `test-semipred.R`.

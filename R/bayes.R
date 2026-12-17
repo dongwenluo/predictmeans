@@ -329,6 +329,12 @@ pm_bayes_wrap <- function(model) {
            "classes) or ordinal; this one is ", paste(fam_name, collapse = ", "), ".", call. = FALSE)
     }
     fe <- model$Fixed$formula
+    lhs <- fe[[2]]
+    if (fam_name == "categorical" && is.call(lhs) && identical(lhs[[1]], as.name("cbind"))) {
+      stop("predictmeans does not handle MCMCglmm multinomial models of several count columns (", deparse1(lhs),
+           ", e.g. family = \"multinomial2\"); a binary response with family = \"categorical\" is handled.",
+           call. = FALSE)
+    }
     data <- if (is.data.frame(model$data)) model$data else attr(model, "pm_data")
     if (!is.data.frame(data)) {
       stop("An MCMCglmm fit keeps no data: give them (predictmeans(fit, ..., data = d)), or store them in the fit ",

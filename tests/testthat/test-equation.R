@@ -47,6 +47,15 @@ test_that("generalised linear models: link of the mean and the distribution of t
   b <- eq_latex(pm_equation(glm(cbind(ncases, ncontrols) ~ agegp, data = esoph, family = binomial)))
   expect_match(b[3], "Binomial\\}\\(\\\\text\\{ncases\\}_\\{ij\\} \\+ \\\\text\\{ncontrols\\}_\\{ij\\}")
   expect_match(b[2], "^\\\\operatorname\\{logit\\}\\(\\\\pi_\\{ij\\}\\)", all = FALSE)
+  # pi says which outcome it is the probability of
+  expect_match(format(pm_equation(glm(cbind(ncases, ncontrols) ~ agegp, data = esoph, family = binomial))),
+               "the probability of a success (counted in ncases)", fixed = TRUE, all = FALSE)
+  dm <- data.frame(x = 1:8, y = factor(c("no", "yes", "no", "yes", "yes", "no", "yes", "yes")))
+  expect_match(format(pm_equation(glm(y ~ x, binomial, dm))), "the probability that y = yes.", fixed = TRUE,
+               all = FALSE)
+  dm$b <- as.integer(dm$y == "yes")
+  expect_match(format(pm_equation(glm(b ~ x, binomial, dm))), "the probability that b = 1.", fixed = TRUE,
+               all = FALSE)
   q <- pm_equation(glm(count ~ spray, family = quasipoisson, data = InsectSprays), type = "fitted")
   expect_match(format(q), "^.*= ", all = FALSE)
   expect_identical(q$lines[[2]]$rhs[[1]]$nodes[[1]]$v, summary(glm(count ~ spray, family = quasipoisson,
