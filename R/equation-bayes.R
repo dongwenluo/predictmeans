@@ -27,9 +27,11 @@ pm_eq_parts_bayes <- function(model) {
     stop("pm_equation() writes MCMCglmm fits with the residual structure rcov = ~units; this fit has rcov = ",
          deparse1(model$Residual$formula), ".", call. = FALSE)
   }
-  if (mcmc && ff != "gaussian") {
-    stop("pm_equation() does not write MCMCglmm fits of family ", ff, " yet (their residual 'units' is on the ",
-         "latent scale).", call. = FALSE)
+  # MCMCglmm poisson and two-class categorical: the residual 'units' is on the latent (link) scale, added to the
+  # linear predictor (additive overdispersion); its variance as a posterior median, or the value the prior fixed
+  latent <- if (mcmc && ff != "gaussian") {
+    u <- as.numeric(model$VCV[, "units"])
+    list(var = stats::median(u), fixed = stats::sd(u) == 0)
   }
   fam <- switch(ff, gaussian = NULL, poisson = stats::poisson(w$link), bernoulli = , binomial = stats::binomial(w$link),
                 negbinomial = , neg_binomial_2 = list(family = "nbinom2", link = w$link),
@@ -66,7 +68,7 @@ pm_eq_parts_bayes <- function(model) {
        weights = if (inherits(model, "stanreg")) pm_eq_weights(model$call) else if (length(brms_w)) brms_w[1],
        random = random, data = data[rownames(mf), , drop = FALSE], terms = tt,
        levels_random = pm_eq_random_levels(random, data), coef = b, X = X, contrasts = w$contrasts,
-       sigma = sigma, dispersion = disp, mixed = length(random) > 0,
+       sigma = sigma, dispersion = disp, mixed = length(random) > 0, latent = latent,
        trials = if (inherits(model, "brmsfit")) all.vars(brms::brmsterms(model$formula)$adforms$trials)[1],
        bayes = list(draws = w$draws, n = nrow(w$draws)))
 }
@@ -125,6 +127,10 @@ pm_eq_bayes_rows <- function(draws, A, level, ok) {
 
 pm_eq_bayes_note <- function(parts, fitted) {
   if (is.null(parts$bayes)) return(NULL)
-  paste0("Bayesian fit: ", if (fitted) paste0("the numbers are posterior medians of ", parts$bayes$n, " draws; "),
-         "the priors are not written.")
+  c(paste0("Bayesian fit: ", if (fitted) paste0("the numbers are posterior medians of ", parts$bayes$n, " draws; "),
+           "the priors are not written."),
+    if (fitted && !is.null(parts$latent)) paste0("The latent residual (units) is 0 in the equation: a typical ",
+                                                 "observation, not the mean over the residual",
+                                                 if (isTRUE(parts$latent$fixed)) "; its variance is fixed by the prior",
+                                                 "."))
 }

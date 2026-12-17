@@ -8,7 +8,7 @@ pm_eq_parts <- function(model, ...) UseMethod("pm_eq_parts")
 #' @exportS3Method NULL
 pm_eq_parts.default <- function(model, ...) {
   stop("pm_equation() does not write equations for models of class '", class(model)[1], "' yet (lm, aov, glm, ",
-       "lmer, glmer, glmmTMB, lme, gls, aov with Error(), polr, clm, clmm, multinom, betareg, survreg, coxph, mmrm, gam, semireg, brmsfit, stanreg and MCMCglmm so far).", call. = FALSE)
+       "lmer, glmer, glmmTMB, lme, gls, aov with Error(), polr, clm, clmm, multinom, betareg, survreg, coxph, coxme, mmrm, gam, semireg, brmsfit, stanreg and MCMCglmm so far).", call. = FALSE)
 }
 
 pm_eq_families <- c("gaussian", "poisson", "binomial", "Gamma", "inverse.gaussian", "quasipoisson", "quasibinomial")
@@ -449,7 +449,7 @@ pm_eq_parts.survreg <- function(model, ...) {
 
 #' @exportS3Method NULL
 pm_eq_parts.coxph <- function(model, ...) {
-  if (inherits(model, c("coxph.null", "coxme"))) pm_eq_parts.default(model)
+  if (inherits(model, "coxph.null")) pm_eq_parts.default(model)
   tt <- stats::terms(model)
   pm_eq_surv_check(tt)
   mf <- stats::model.frame(model)
@@ -460,6 +460,67 @@ pm_eq_parts.coxph <- function(model, ...) {
        family = list(family = "cox", link = "log"), fixed = fx, offsets = pm_eq_offsets(tt, model$call),
        weights = pm_eq_weights(model$call), random = list(), data = mf,
        terms = tt, coef = stats::coef(model), X = X, contrasts = attr(X, "contrasts"), ties = model$method)
+}
+
+## coxme: the Cox model with normal random effects, log h(t) = log h_0(t) + eta + Z u. coxme's VarCorr() gives the
+## variances on the diagonal and the correlations off it (an unstructured term); here the covariance matrix.
+#' @exportS3Method NULL
+pm_eq_parts.coxme <- function(model, ...) {
+  pm_eq_surv_check(stats::terms(model$formulaList$fixed, specials = c("strata", "cluster", "tt", "frailty")))
+  b <- coxme::fixef(model)
+  if (!length(b)) stop("pm_equation() writes coxme fits with fixed effects; this one has none.", call. = FALSE)
+  if (!is.null(model$call$varlist)) {
+    stop("pm_equation() writes coxme random effects with their default variance (independent normal effects ",
+         "per level); this fit has a 'varlist' (e.g. a kinship matrix).", call. = FALSE)
+  }
+  vc <- coxme::VarCorr(model)
+  if (any(grepl("[:/]", names(vc)))) {
+    stop("pm_equation() writes coxme random terms of one grouping factor, as (1 | g) or (1 + x | g); this fit has ",
+         paste(names(vc), collapse = ", "), ".", call. = FALSE)
+  }
+  des <- pm_coxme_design(model)                  # (R/adapter-survival.R: rows, contrasts checked against the fit)
+  tt <- des$terms                                # (with the response; des$tt is the right-hand side only)
+  mf <- des$mf
+  X <- des$X
+  gv <- names(vc)
+  if (!identical(names(b), colnames(X))) {
+    stop("pm_equation(): the coefficients of this coxme fit do not match its model matrix.", call. = FALSE)
+  }
+  data <- des$data
+  if (!all(gv %in% names(data))) {
+    stop("pm_equation() needs the grouping factors of the random terms by name; ",
+         paste(setdiff(gv, names(data)), collapse = ", "), " is not a column of the data.", call. = FALSE)
+  }
+  for (v in gv) if (!is.factor(data[[v]])) data[[v]] <- factor(data[[v]])
+  # variances fixed by 'vfixed' are not estimates: a note with the fitted numbers
+  vf <- model$call$vfixed
+  vfn <- if (is.call(vf)) setdiff(names(as.list(vf))[-1], "")
+  random <- lapply(names(vc), function(g) {
+    V <- vc[[g]]
+    if (!is.matrix(V)) V <- matrix(V, 1, 1, dimnames = list(names(V), names(V)))
+    eff <- sub("^Intercept$", "(Intercept)", rownames(V))
+    if (ncol(V) > 1) {                                   # (correlations off the diagonal -> covariances)
+      sd <- sqrt(diag(V))
+      R <- V
+      diag(R) <- 1
+      V <- R * outer(sd, sd)
+    }
+    dimnames(V) <- list(eff, eff)
+    pm_eq_check_effects(eff, data, g)
+    pm_eq_random(g, g, eff, "unstructured", V)
+  })
+  for (v in setdiff(gv, names(mf))) mf[[v]] <- data[[v]]     # (the model frame with the grouping factors)
+  random <- pm_eq_order_random(random, mf)
+  fx <- pm_eq_fixed(des$tt, mf)
+  fx$intercept <- FALSE
+  data <- mf
+  list(kind = "cox", response = pm_eq_response(tt), surv = pm_eq_surv_time(tt),
+       family = list(family = "cox", link = "log"), fixed = fx, offsets = pm_eq_offsets(tt, model$call),
+       weights = pm_eq_weights(model$call), random = random, data = data, terms = tt,
+       levels_random = pm_eq_random_levels(random, data), coef = b, X = X,
+       contrasts = attr(X, "contrasts"), ties = model$ties, mixed = TRUE,
+       fitted_notes = if (!is.null(vf)) paste0("The variance", if (length(vfn)) paste0(" of ", paste(vfn, collapse =
+         ", ")) else "s named in 'vfixed'", " is fixed by 'vfixed', not estimated."))
 }
 
 ## mmrm: normal errors correlated within subject over the visits; no random effects. The covariance (type, visit,

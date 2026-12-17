@@ -329,6 +329,12 @@ pm_bayes_wrap <- function(model) {
            "classes) or ordinal; this one is ", paste(fam_name, collapse = ", "), ".", call. = FALSE)
     }
     fe <- model$Fixed$formula
+    lhs <- fe[[2]]
+    if (fam_name == "categorical" && is.call(lhs) && identical(lhs[[1]], as.name("cbind"))) {
+      stop("predictmeans does not handle MCMCglmm multinomial models of several count columns (", deparse1(lhs),
+           ", e.g. family = \"multinomial2\"); a binary response with family = \"categorical\" is handled.",
+           call. = FALSE)
+    }
     data <- if (is.data.frame(model$data)) model$data else attr(model, "pm_data")
     if (!is.data.frame(data)) {
       stop("An MCMCglmm fit keeps no data: give them (predictmeans(fit, ..., data = d)), or store them in the fit ",
@@ -2097,6 +2103,7 @@ pm_bayes_curves <- function(model, KK, pltdf, est, vars, covariate, modelterm, l
     rownames(means) <- NULL
   }
   settings <- pm_bayes_curve_settings(model, modelterm, covariate, level, back, nrow(draws),
+                                      covariates = pm_cov_fixed(pltdf, c(vars, covariate)),
                                       response = pm_response_label_info(model, opt$trans, isTRUE(opt$link_scale),
                                                                         !is.null(back$tab)))
   out <- pm_curve_result(means = means, settings = settings, legacy = list(plt = FALSE, pred_df = pred))
@@ -2143,6 +2150,7 @@ pm_bayes_curve_diff <- function(contr, KK, pltdf, vars, covariate, modelterm, mo
   }
   rownames(pairs) <- NULL
   settings <- pm_bayes_curve_settings(model, modelterm, covariate, level, ba, nrow(draws), contr = levs[k],
+                                      covariates = pm_cov_fixed(pltdf, c(vars, covariate)),
                                       band = if (simult) "simultaneous (Besag et al. 1995)" else "pointwise",
                                       contr_scale = contr_scale)
   out <- pm_curve_result(pairs = pairs, settings = settings, legacy = list(plt = FALSE))

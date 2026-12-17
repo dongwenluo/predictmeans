@@ -130,7 +130,8 @@ pm_eq_surv_dist <- function(parts, sub) {
   w <- parts$weights
   cens <- list(sv$time, paste0(": the survival time, censored where ", sv$status, " says so (", sv$label,
                                "; censored times enter the likelihood as censored)."))
-  indep <- list("The responses are independent", if (!is.null(w)) paste0(" (weights ", w, ")"), ".")
+  indep <- list(if (length(parts$random)) "Given the random effects, the survival times are independent" else
+    "The responses are independent", if (!is.null(w)) paste0(" (weights ", w, ")"), ".")
   if (parts$kind == "cox") {
     return(list(lines = list(), where = list(
       list(pm_eq_at(pm_eq_sym("h", sub)), ": the hazard at time t; ", pm_eq_at(pm_eq_sym("h", part_sub = "0")),

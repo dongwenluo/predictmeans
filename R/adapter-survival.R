@@ -12,8 +12,13 @@
 
 ## The fixed-effect terms of a Cox model: strata(), frailty(), cluster(), tt(), ridge() and pspline() terms left out
 #' @exportS3Method NULL
-pm_fixed_terms.coxph <- function(model) {
-  tt <- stats::terms(model)
+pm_fixed_terms.coxph <- function(model) pm_surv_drop_specials(stats::terms(model))
+#' @exportS3Method NULL
+pm_fixed_terms.coxme <- function(model) {
+  pm_surv_drop_specials(stats::terms(model$formulaList$fixed, specials = c("strata", "cluster", "tt", "frailty")))
+}
+## The terms without strata(), cluster(), tt() and frailty terms (no columns of the fixed design)
+pm_surv_drop_specials <- function(tt) {
   fac <- attr(tt, "factors")
   sp <- c(unlist(attr(tt, "specials")), pm_surv_frailty_rows(tt))
   if (!length(sp) || !length(fac)) return(tt)
@@ -113,7 +118,32 @@ pm_basis.coxme <- function(model, newdata, contrasts = NULL, xlev = NULL, ...) {
   pm_surv_basis(model, newdata, contrasts, xlev)
 }
 #' @exportS3Method pm_contrasts coxme
-pm_contrasts.coxme <- function(model, ...) model$contrasts
+pm_contrasts.coxme <- function(model, ...) attr(pm_coxme_design(model)$X, "contrasts")
+
+## The fixed-effect design of a coxme fit rebuilt from its data (the rows complete in its fixed and random
+## variables), checked against what coxme stored. coxme keeps no contrasts, so the factors are coded by
+## options("contrasts") of now; its column means (model$means, of its own design, in the order of fixef()) and its
+## number of rows tell whether that is the fit's design. Otherwise it stops: never a design the fit did not use.
+pm_coxme_design <- function(model) {
+  t0 <- stats::terms(model$formulaList$fixed, specials = c("strata", "cluster", "tt", "frailty"))
+  vars <- unique(c(all.vars(t0), unlist(lapply(model$formulaList$random, all.vars))))
+  tt <- stats::delete.response(pm_fixed_terms(model))   # (without strata() etc.: not columns of coxme's X)
+  data <- pm_get_data(model)
+  data <- data[stats::complete.cases(data[intersect(vars, names(data))]), , drop = FALSE]
+  mf <- stats::model.frame(tt, data)
+  X0 <- stats::model.matrix(tt, mf)
+  keep <- colnames(X0) != "(Intercept)"
+  X <- structure(X0[, keep, drop = FALSE], assign = attr(X0, "assign")[keep], contrasts = attr(X0, "contrasts"))
+  k <- names(coxme::fixef(model))
+  ok <- nrow(X) == model$n[2] && all(k %in% colnames(X)) &&
+    (!length(k) || max(abs(colMeans(X[, k, drop = FALSE]) - model$means)) <= 1e-8 * max(1, abs(model$means)))
+  if (!ok) {
+    stop("This coxme fit does not match its data rebuilt here: coxme does not store the contrasts of its factors, ",
+         "and options(\"contrasts\") now (", paste(getOption("contrasts"), collapse = ", "), ") give another ",
+         "design than the fit's (or the data have changed). Set options(contrasts = ) as when fitting.", call. = FALSE)
+  }
+  list(terms = t0, tt = tt, data = data, mf = mf, X = X)
+}
 #' @exportS3Method pm_linkinv coxme
 pm_linkinv.coxme <- function(model, ...) exp
 #' @exportS3Method NULL

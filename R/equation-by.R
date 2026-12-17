@@ -121,7 +121,7 @@ pm_eq_by <- function(model, parts, by, covariate, at, weights, conf_level, df_me
   # the covariates the terms are written in (their variables, numeric in the data; offsets are not terms)
   cov_exprs <- unique(unlist(lapply(fx$terms, `[[`, "covs")))
   cvars <- unique(unlist(lapply(cov_exprs, function(s) all.vars(str2lang(s)))))
-  full <- pm_get_data(model)
+  full <- if (!is.null(parts$bayes)) parts$data else pm_get_data(model)    # (an MCMCglmm fit: its stored data)
   cvars <- cvars[vapply(cvars, function(v) is.numeric(full[[v]]), logical(1))]
   # covariates in smooth terms: no closed form in them (also when they are in parametric terms too, as x in
   # f * x + s(x) and in every semireg smooth, whose unpenalised part is among the fixed terms). In a gam they are held

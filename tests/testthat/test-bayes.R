@@ -982,3 +982,17 @@ test_that("average = \"response\" stops for Bayesian means averaged on the link 
   fit <- brms_fit()
   expect_error(q(predictmeans(fit, "period", average = "response")), "not yet available for Bayesian fits")
 })
+
+test_that("Bayesian curves record the covariates held fixed (settings$covariates)", {
+  skip_on_cran()
+  skip_if_not_installed("rstanarm")
+  set.seed(5)
+  d <- data.frame(A = factor(rep(c("a", "b"), 30)), x = stats::runif(60, 0, 4), z = stats::rnorm(60, 10))
+  d$y <- stats::rnorm(60, 1 + d$x * (d$A == "b") + 0.2 * d$z)
+  f <- q(rstanarm::stan_glm(y ~ A * x + z, data = d, chains = 1, iter = 400, refresh = 0, seed = 1))
+  cm <- q(covariatemeans(f, "A", covariate = "x", at = list(x = c(1, 3))))
+  expect_equal(cm$settings$covariates$z, mean(d$z))
+  cd <- q(covariatemeans(f, "A", covariate = "x", contr = c("b", "a"), at = list(x = c(1, 3))))
+  expect_equal(cd$settings$covariates$z, mean(d$z))
+  expect_true(any(grepl("z = ", pm_publish(cm)$notes$text)))
+})

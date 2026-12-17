@@ -18,11 +18,11 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   NB2, beta and Tweedie families, zero-inflation and dispersion models written as their own linear predictors.
   Ordinal fits (polr, clm, clmm: link of P(y <= c) = theta_c - eta, with the thresholds) and multinom fits (log odds
   of each class against the first). betareg (mean and precision models), survreg (log T = eta + sigma W, the error
-  of `dist`), coxph (log h(t) = log h_0(t) + eta) and mmrm fits (errors correlated within subject, with the
+  of `dist`), coxph (log h(t) = log h_0(t) + eta), coxme (the same with normal random effects) and mmrm fits (errors correlated within subject, with the
   estimated variances and correlations). gam fits: each smooth written as f_j(x) with its basis (by-factor
   smooths, varying coefficients, random-intercept smooths as random terms) and its effective df when fitted; semireg
   fits: each smooth's penalised part with its variance, the coefficient table with semireg's df. Bayesian fits (brms,
-  rstanarm, gaussian MCMCglmm): the same model with posterior medians; tables of posterior medians, SDs, credible
+  rstanarm, MCMCglmm; MCMCglmm poisson and categorical with their latent residual `units`): the same model with posterior medians; tables of posterior medians, SDs, credible
   intervals and pd (also by level, from the draws). Each equation row holds as many terms as fit on a line;
   the main vignette shows it in "The model as equations". When the rounded equation would not give the fitted
   values (a year with its square), more digits are shown, with a note; `pm_publish(eq)` gives each coefficient
@@ -44,6 +44,12 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Bug fixes
 
+* coxme fits with `strata()` work in `predictmeans()` (the stratum term is left out of the grid, as for coxph). coxme
+  stores no contrasts, so the design is rebuilt and checked against the fit; if `options(contrasts = )` has changed
+  since fitting, predictmeans now stops and says so instead of giving means on another coding.
+* `pm_publish()` of `semipred(sm_term = )` names the smooths left out of the curves (`settings$sm_left_out`).
+* `semipred()` and `covariatemeans()` of Bayesian fits record the covariates held fixed
+  (`settings$covariates`), so `pm_publish()` names them too ("Curves at z = 5.086").
 * `pm_publish()` tables now say at which covariate values their numbers are ("Means at x = 5.5, z = 0.4895"):
   means, contrasts, curves and their differences; before, a table of means of `y ~ f*x` did not say that they
   were at the mean of x. `contrastmeans()`, `covariatemeans()` and `pm_slopes()` record the values in

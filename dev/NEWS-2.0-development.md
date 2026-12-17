@@ -5432,3 +5432,38 @@ namespaces, 2.5 -> 1.6 s.
   helper `pm_wald_cols()` (`R/inference.R`) builds estimate/SE/df/statistic/p/limits for the equation, ordinal
   and pm_slopes tables. R CMD check: `switch(EXPR = nd$f, ..., E = )` (a branch named E matched EXPR partially).
   Tests: `test-equation-review.R`.
+
+* `settings$covariates` for every curve front end: `semipred()` (`pm_sp_result()`, from the design grid
+  `ds$des$pred_df`) and Bayesian `covariatemeans()` (`pm_bayes_curves()`, `pm_bayes_curve_diff()`, from the grid
+  `pltdf`), through `pm_cov_fixed()` as `covariatemeans()`. `pm_publish()` then names them. Tests: `test-semipred.R`,
+  `test-bayes.R` (held value = mean of z).
+
+* `pm_equation()` for coxme (`pm_eq_parts.coxme()`, `R/equation-adapters.R`): log h(t) = log h_0(t) + eta + Z u,
+  random intercepts and slopes of grouping factors by name (nested `a/b` stops); coxme's `VarCorr()` holds the
+  correlations off the diagonal, converted to covariances (checked: `W[1, 2] = r sqrt(v1 v2)`); coefficient table
+  from the coxme adapters (z tests; = fixef and vcov). "Given the random effects, the survival times are
+  independent." Tests in `test-equation-e2.R`.
+
+* `pm_equation()` for MCMCglmm poisson and two-class categorical fits (the latent scale): the residual `units` is
+  written inside the link, eta + u + epsilon with epsilon ~ N(0, sigma_e^2) (`parts$latent`: posterior median of
+  units, `fixed` when the prior fixes it, sd of the draws 0); the fitted form gives sigma-hat_e^2 and the note that
+  the equation is a typical observation (epsilon = 0), not the mean over the residual. Ordinal MCMCglmm still stops.
+  `type = "by"` of an MCMCglmm fit reads its stored data (`parts$data`), not the call. Tests: `test-equation-e2.R`
+  (coefficients and units = medians of the draws, categorical logit/Bernoulli with fixed units, by-table).
+
+* Rule 1 review of a0bfa8f..5502ebb (coxme and MCMCglmm equations, curve covariates), 9 findings, all fixed:
+  (1) coxme keeps no contrasts: `pm_coxme_design()` (`R/adapter-survival.R`) rebuilds the fixed design from the data
+  (rows complete in the fixed and random variables) and checks its rows (`model$n[2]`), column names and column means
+  (`model$means`, 1e-8) against the fit; otherwise a stop that names options("contrasts"). Used by
+  `pm_contrasts.coxme()` (so `predictmeans()` too) and `pm_eq_parts.coxme()`. `pm_fixed_terms.coxme()` drops
+  strata()/cluster()/tt()/frailty terms through one helper `pm_surv_drop_specials()` shared with coxph, and the
+  reference grid uses it (`R/refgrid.R`): coxme with `strata()` failed in `predictmeans()` before ("new level
+  sex=1.39"); now its differences equal fixef (test). (2)-(3) Clear stops in `pm_equation()`: coxme strata, no
+  fixed effects, a `varlist`, nested or interacting grouping factors (coxme refuses `g:h`). (4) Variances set by
+  `vfixed` noted as fixed (`parts$fitted_notes`). (5) "Given the latent residuals, the responses are independent"
+  when an MCMCglmm fit has no random effects. (6) MCMCglmm `multinomial2` (cbind lhs) stops with its reason in
+  `pm_bayes_wrap()`. (7) pi defined for binary responses (`pm_eq_event()`: "= level 2", "is TRUE", "= 1") and for
+  cbind counts ("a success (counted in s)"). (8) `semipred()` records `settings$sm_left_out`; `pm_publish()` notes
+  "Smooths left out of the curves ('sm_term'): s_z." (9) coxme covariance test reads the correlation from coxme's
+  printed "Corr", not from VarCorr again, and checks positive definiteness. Tests: `test-equation-e2.R`,
+  `test-equation.R`, `test-semipred.R`.

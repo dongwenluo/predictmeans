@@ -93,7 +93,12 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` (inside the repo renv would otherwise activate an empty library).
 - A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
   `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
-- Last done (2026-12-16, not yet in a PR): pm_publish() review (`dev/review-equations.md`): A1-A3 (covariate
+- Last done (2026-12-17, cloud, not yet in a PR): `settings$covariates` for `semipred()` and Bayesian curves
+  (`ab8c6c3`); `pm_equation()` for coxme (`3472d9a`) and for MCMCglmm poisson/categorical on the latent scale
+  (`5502ebb`); Rule 1 review (high) of `a0bfa8f..5502ebb`: 9 findings, all fixed in one commit (coxme design checked
+  against the fit, stops when options("contrasts") differ; coxme `strata()` now works in `predictmeans()`; clear
+  stops; `vfixed` note; pi defined; `settings$sm_left_out`). R CMD check not yet run on it.
+- Last done (2026-12-16, PR #90 merged): pm_publish() review (`dev/review-equations.md`): A1-A3 (covariate
   values in the notes, ratio spans, varcomp labels and tests), B (shared helpers; snapshot `dev/snapshot-publish.R`
   identical), A5 (Type III `(Intercept)` row left out, `intercept = TRUE`), A4 (tables of pm_slopes, se_ranef,
   pm_joint, permmodels). Part C, `pm_equation()` (`R/equation*.R`): C1 lm/aov/glm, C2 lmer/glmer/lme/gls/aovlist,
@@ -102,7 +107,8 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   yet). E3 done: gam smooths, semireg smooth blocks, Bayesian fits (posterior medians). Rows filled as far as they fit
   (76 characters of text, 90 visible LaTeX); vignette section "The model as equations" done. Rule 1
   review (high) of `c79bb2b..411e544`: 11 findings, all fixed in `a0bfa8f` (`test-equation-review.R`); R CMD check
-  0/0/1 before the fix (the NOTE, a partial `switch` match, fixed). Next: the PR to `main`.
+  0/0/1 before the fix (the NOTE, a partial `switch` match, fixed). Merged to `main` as PR #90 (`7eb8f93`, 2026-12-16, all 7 checks green);
+  `local-dev` and the cloud branch fast-forwarded to it.
 - Last done (2026-12-13): the maintainer's revised skill (references/design.md and more) merged after checks;
   the ai-eval held-out tasks are now covered by design.md; a fresh held-out set of 7 tasks (designs the skill
   does not name: Latin square, strip plot, exposure offset, BACI, augmented control, unequal dose spacing,
@@ -345,7 +351,7 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `a0bfa8f` (2026-12-16, cloud: review of `c79bb2b..411e544`, pm_equation, pm_publish readers, 11 findings fixed). Before it: `19f62ed` (2026-12-13; R CMD check 0/0/0 on it, cloud: review of `c79bb2b..f09d9b8`, `pm_slopes(scale = "response")`, 12 findings, 11 fixed, 1 answered). Before it: `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
+**Last reviewed commit (Rule no. 1):** `a9e7d3f` (2026-12-17, cloud: review of `a0bfa8f..5502ebb`, coxme and MCMCglmm equations, curve covariates; 9 findings fixed in `a9e7d3f`). Before it: `a0bfa8f` (2026-12-16, cloud: review of `c79bb2b..411e544`, pm_equation, pm_publish readers, 11 findings fixed). Before it: `19f62ed` (2026-12-13; R CMD check 0/0/0 on it, cloud: review of `c79bb2b..f09d9b8`, `pm_slopes(scale = "response")`, 12 findings, 11 fixed, 1 answered). Before it: `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
 F01-F11, R >= 4.4, glmmTMB to Suggests; F02 TOST, F03 legitimate uses, F01, F05, F09 algebra and the glmmTMB refit
 paths checked fine; 14 findings, all fixed in `3db9db4`; snapshot of the 52 calls unchanged by the fixes;
 `check_pkgdown()` clean; R CMD check 0 errors, 0 warnings, 0 notes (tests included). The fixes themselves are reviewed with the next block). Before it:

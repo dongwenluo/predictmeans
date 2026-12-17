@@ -26,7 +26,8 @@
 #'   Smooths written alike (two user bases on the same covariates, or \code{s(x) + s(x, k = 5)}) are labelled
 #'   with a tag: the name of the basis function (\code{"s(u,v)[b1]"}, term \code{s_u_v_b1}), else their order
 #'   (\code{"s(x)[2]"}); a term as written then picks its own basis, and an ambiguous one stops with the labels.
-#'   \code{settings$sm_term} records the blocks used.
+#'   \code{settings$sm_term} records the blocks used, \code{settings$sm_left_out} the blocks left out (noted by
+#'   \code{\link{pm_publish}()}).
 #' @param contr Two levels of \code{modelterm} (numbers or names, e.g. \code{c(4, 1)} or \code{c("d", "a")}): the difference of their curves (level 4 minus level 1), with limits, along \code{covariate}. With several factors (\code{modelterm = "A:B"}) the two are cells of the table of curves, as positions in it (the first factor varies slowest: \code{a:u, a:v, b:u, b:v}) or as labels such as \code{"Lamb:Resistant"}; any two cells can be compared, also ones that differ in both factors. The stop for a wrong value lists the cells with their positions. Compare cells of the model fitted: a factor of the cells (\code{interaction(A, B)}) in \code{s(x, C)} is a different model from \code{s(x, A*B)} (one variance for all cell deviations instead of one per term), whose curves and, above all, SEs can differ (\code{vignette("smooth")}).
 #' @param at The values of \code{covariate} to predict at (\code{covariateV} before 2.0): a numeric vector (one
 #'   covariate), or a matrix or data frame with one column per covariate (two covariates, e.g. a surface), each row
@@ -769,6 +770,8 @@ pm_sp_result <- function(opt, ds, cv, tb, deriv) {
                                 band_points = if (opt$simultaneous) tb$band_points,
                                 fallback = pm_sp_fallback(ds$des$unc, cv$unc, tb$df_fallback),
                                 sm_term = ds$des$sm_term,
+                                sm_left_out = if (length(ds$des$sm_left_out)) ds$des$sm_left_out,
+                                covariates = pm_cov_fixed(ds$des$pred_df, c(opt$vars_tab, opt$covariate)),
                                 response = pm_response_label_info(semireg, opt$trans_arg, cv$glm_back, !is.null(cv$bt$h),
                                                                   from_formula = is.null(opt$trans_arg)),
                                 contr_scale = if (!is.null(opt$contr)) opt$contr_scale)
@@ -957,7 +960,8 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
   ZN <- pm_refgrid_average(KK$refgrid, smooth_basis)
   list(semer = semer, semireg = semireg, KK = KK, K = K, ZN = ZN, mod_df = mod_df, pred_df = pred_df, response = response,
        response0 = response0, D_mx = cbind(K, ZN), beta_u = c(betaHat, do.call("c", unname(semireg$u_lst[blocks]))),
-       sm_Cov = cc$V, sig.epsHat = sig.epsHat, cov_idx = pm_sr_cov_idx(semireg, blocks), sm_term = blocks, unc = cc$unc)
+       sm_Cov = cc$V, sig.epsHat = sig.epsHat, cov_idx = pm_sr_cov_idx(semireg, blocks), sm_term = blocks,
+       sm_left_out = setdiff(blk, blocks), unc = cc$unc)
 }
 
 ## Derivatives of the curves of semipred(): the rows of the design D(x) on

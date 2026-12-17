@@ -43,7 +43,7 @@ pandoc turns into native equations in Word).}
 
 \item{model}{A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
 \code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm}, \code{multinom},
-\code{betareg}, \code{survreg}, \code{coxph}, \code{mmrm}, \code{gam}, \code{semireg}, \code{brmsfit},
+\code{betareg}, \code{survreg}, \code{coxph}, \code{coxme}, \code{mmrm}, \code{gam}, \code{semireg}, \code{brmsfit},
 \code{stanreg} or \code{MCMCglmm} (more classes follow).}
 
 \item{type}{\code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
@@ -125,7 +125,8 @@ coefficient tables use the fit's own \code{vcov()} (z tests); a \code{polr} fit 
 \code{betareg} fits add the precision model; \code{survreg} fits are written as
 \eqn{\log T = \eta + \sigma W} with the error distribution of \code{dist} (extreme value for Weibull);
 \code{coxph} fits as \eqn{\log h(t) = \log h_0(t) + \eta} (without \code{strata()}, \code{frailty()} or
-\code{tt()}). With \code{type = "by"} the Cox constant of each level is relative to the average linear
+\code{tt()}); \code{coxme} fits add their normal random effects (intercepts and slopes; the fitted form gives
+the variances and correlations of \code{coxme::VarCorr()}). With \code{type = "by"} the Cox constant of each level is relative to the average linear
 predictor, the reference of the means of \code{predictmeans()}. \code{mmrm} fits have normal errors correlated
 within subject (covariance us, toep, ar1, ad, cs and their heterogeneous forms; spatial ones not yet), with the
 estimated variances and correlations in the fitted form. \code{gam} fits (one linear predictor, glm families)
@@ -135,8 +136,11 @@ form gives the effective df, its coefficient table the parametric part. With \co
 are only in smooths are held at their means (or \code{at}). \code{semireg} fits write each smooth's penalised
 part as \eqn{f_j} with its basis coefficients as random effects (variance \eqn{\sigma^2_{f_j}}; the unpenalised
 part is among the fixed terms); their coefficient table uses semireg's covariance and df. Bayesian fits (brms,
-rstanarm; MCMCglmm gaussian, with the data stored as \code{fit$data}) with one linear predictor of a gaussian,
-poisson, binomial, negative binomial or Gamma response are written as the same model; their numbers are
+rstanarm; MCMCglmm, with the data stored as \code{fit$data}) with one linear predictor of a gaussian,
+poisson, binomial, negative binomial or Gamma response are written as the same model; MCMCglmm poisson and
+two-class categorical fits add their latent residual \code{units} inside the link (\eqn{\epsilon \sim
+N(0, \sigma^2_e)}, its variance fixed when the prior fixes it; the fitted equation is that of a typical
+observation, \eqn{\epsilon = 0}); their numbers are
 posterior medians (of the variances too; correlations as their posterior median), the table gives posterior
 medians, SDs, equal-tailed credible intervals and the probability of direction, also for \code{type = "by"}
 (from the draws); the priors are not written. The fitted equation of a mixed model is its fixed part (a

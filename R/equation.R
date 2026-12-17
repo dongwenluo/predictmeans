@@ -16,7 +16,7 @@
 #' returns the equation gives LaTeX for a PDF and pandoc math otherwise.
 #' @param model A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
 #'   \code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm}, \code{multinom},
-#'   \code{betareg}, \code{survreg}, \code{coxph}, \code{mmrm}, \code{gam}, \code{semireg}, \code{brmsfit},
+#'   \code{betareg}, \code{survreg}, \code{coxph}, \code{coxme}, \code{mmrm}, \code{gam}, \code{semireg}, \code{brmsfit},
 #'   \code{stanreg} or \code{MCMCglmm} (more classes follow).
 #' @param type \code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
 #'   \code{"by"} (one fitted equation per level of the factors \code{by}, in the covariates \code{covariate}).
@@ -76,7 +76,8 @@
 #' \code{betareg} fits add the precision model; \code{survreg} fits are written as
 #' \eqn{\log T = \eta + \sigma W} with the error distribution of \code{dist} (extreme value for Weibull);
 #' \code{coxph} fits as \eqn{\log h(t) = \log h_0(t) + \eta} (without \code{strata()}, \code{frailty()} or
-#' \code{tt()}). With \code{type = "by"} the Cox constant of each level is relative to the average linear
+#' \code{tt()}); \code{coxme} fits add their normal random effects (intercepts and slopes; the fitted form gives
+#' the variances and correlations of \code{coxme::VarCorr()}). With \code{type = "by"} the Cox constant of each level is relative to the average linear
 #' predictor, the reference of the means of \code{predictmeans()}. \code{mmrm} fits have normal errors correlated
 #' within subject (covariance us, toep, ar1, ad, cs and their heterogeneous forms; spatial ones not yet), with the
 #' estimated variances and correlations in the fitted form. \code{gam} fits (one linear predictor, glm families)
@@ -86,8 +87,11 @@
 #' are only in smooths are held at their means (or \code{at}). \code{semireg} fits write each smooth's penalised
 #' part as \eqn{f_j} with its basis coefficients as random effects (variance \eqn{\sigma^2_{f_j}}; the unpenalised
 #' part is among the fixed terms); their coefficient table uses semireg's covariance and df. Bayesian fits (brms,
-#' rstanarm; MCMCglmm gaussian, with the data stored as \code{fit$data}) with one linear predictor of a gaussian,
-#' poisson, binomial, negative binomial or Gamma response are written as the same model; their numbers are
+#' rstanarm; MCMCglmm, with the data stored as \code{fit$data}) with one linear predictor of a gaussian,
+#' poisson, binomial, negative binomial or Gamma response are written as the same model; MCMCglmm poisson and
+#' two-class categorical fits add their latent residual \code{units} inside the link (\eqn{\epsilon \sim
+#' N(0, \sigma^2_e)}, its variance fixed when the prior fixes it; the fitted equation is that of a typical
+#' observation, \eqn{\epsilon = 0}); their numbers are
 #' posterior medians (of the variances too; correlations as their posterior median), the table gives posterior
 #' medians, SDs, equal-tailed credible intervals and the probability of direction, also for \code{type = "by"}
 #' (from the draws); the priors are not written. The fitted equation of a mixed model is its fixed part (a
@@ -152,7 +156,7 @@ pm_equation <- function(model, type = c("model", "fitted", "by"), notation = c("
     " (", digits, " would not reproduce the fitted values: a covariate far from 0, whose powers or products cancel; ",
     "centring it gives shorter coefficients)"))
   out$notes <- c(gsub("{digits} significant digits", dtxt, out$notes, fixed = TRUE),
-                 pm_eq_bayes_note(parts, type != "model"))
+                 pm_eq_bayes_note(parts, type != "model"), if (type != "model") parts$fitted_notes)
   res <- structure(c(out, list(type = type, notation = if (type == "model") notation else "regression",
                                digits = shown, parts = parts)), class = "pm_equation")
   # the fit's health (separation, singular covariance, aliasing): advice on the numbers, as every front end
@@ -347,14 +351,17 @@ pm_eq_dist_lines <- function(parts, sub) {
         n <- if (is.call(f) && identical(f[[1]], as.name("-")) && length(f) == 3 && identical(f[[3]], e[[2]]))
           pm_eq_var(deparse1(f[[2]]), sub) else pm_eq_var(paste(s, "+", deparse1(f)), sub)
         list(pm_eq_var(s, sub), pm_eq_dist(fn, c(list(n, m), if (q) list(phi))),
-             if (q) list("quasi-binomial: variance ", phi, " times the binomial variance."))
+             c(list(m, paste0(": the probability of a success (counted in ", s, ")"), if (q) "; " else "."),
+               if (q) list("quasi-binomial: variance ", phi, " times the binomial variance.")))
       } else if (!is.null(parts$trials)) {                         # (brms: y | trials(n))
         list(y, pm_eq_dist(fn, list(pm_eq_var(parts$trials, sub), m)), NULL)
       } else if (!is.null(w)) {
         list(pm_eq_prod(pm_eq_var(w, sub), y), pm_eq_dist(fn, c(list(pm_eq_var(w, sub), m), if (q) list(phi))),
              list(y, ": the proportion of successes out of ", pm_eq_var(w, sub), " (the prior weights)."))
       } else {
-        list(y, pm_eq_dist(if (q) "quasi-Bernoulli" else "Bernoulli", c(list(m), if (q) list(phi))), NULL)
+        ev <- pm_eq_event(parts)
+        list(y, pm_eq_dist(if (q) "quasi-Bernoulli" else "Bernoulli", c(list(m), if (q) list(phi))),
+             if (!is.null(ev)) list(m, paste0(": the probability that ", parts$response$label, " ", ev, ".")))
       }
     },
     Gamma = list(y, pm_eq_dist("Gamma", list(m, phi)), list("Gamma: mean ", m, " and variance ", phi, " ",
@@ -376,10 +383,35 @@ pm_eq_dist_lines <- function(parts, sub) {
                      "inflation): it is 0 with probability ", pm_eq_sym("p", sub), ", else it follows ",
                      d[[2]]$f, ". "), d[[3]])
   }
-  where <- c(list(list(if (length(parts$random)) "Given the random effects, the responses are independent" else
+  lt <- parts$latent
+  where <- c(list(list(if (!is.null(lt)) paste0("Given ", if (length(parts$random)) "the random effects and ",
+                                                 "the latent residuals, the responses are independent") else
+    if (length(parts$random)) "Given the random effects, the responses are independent" else
     "The responses are independent", if (!is.null(w) && !fam$family %in% c("binomial", "quasibinomial"))
     paste0("; the variance is divided by the prior weights ", w), ".")), if (!is.null(d[[3]])) list(d[[3]]))
-  list(lines = list(pm_eq_line(d[[1]], list(pm_eq_term(d[[2]])), "~")), where = where)
+  lines <- list(pm_eq_line(d[[1]], list(pm_eq_term(d[[2]])), "~"))
+  if (!is.null(lt)) {
+    # (MCMCglmm: the residual 'units' on the latent scale, inside the link)
+    lines <- c(list(pm_eq_line(pm_eq_sym("epsilon", sub), list(pm_eq_term(pm_eq_dist("N", list(
+      pm_eq_num(0), pm_eq_sym("sigma", "e", sup = "2"))))), "~")), lines)
+    where <- c(list(list(pm_eq_sym("epsilon", sub), ": the latent residuals (MCMCglmm's units), independent, added ",
+                         "to the linear predictor (overdispersion on the link scale)",
+                         if (isTRUE(lt$fixed)) paste0("; their variance is fixed by the prior") else "",
+                         if (length(parts$random)) "; random effects and residuals are independent", ".")), where)
+  }
+  list(lines = lines, where = where)
+}
+
+## The event whose probability a binary response models, as text ("= yes", "is not low", "= 1"): a factor's levels
+## after the first (glm, MCMCglmm categorical), TRUE, or 1; NULL when the response is not in the data.
+pm_eq_event <- function(parts) {
+  v <- parts$data[[parts$response$label]]
+  if (is.null(v)) return(NULL)
+  if (is.factor(v) || is.character(v)) {
+    l <- levels(droplevels(factor(v)))
+    return(if (length(l) == 2) paste0("= ", l[2]) else paste0("is not ", l[1]))
+  }
+  if (is.logical(v)) "is TRUE" else "= 1"
 }
 
 ## The levels a factor index runs over, as a 'where' sentence.
@@ -602,7 +634,7 @@ pm_eq_effects <- function(parts, symbols) {
   rhs <- c(rhs, rp$rhs)
   if (!is.null(parts$kind)) rhs <- pm_eq_cat_rhs(parts, rhs, ix$obs)
   normal <- is.null(parts$family)
-  if (normal) rhs <- c(rhs, list(pm_eq_term(pm_eq_sym("epsilon", ix$obs))))
+  if (normal || !is.null(parts$latent)) rhs <- c(rhs, list(pm_eq_term(pm_eq_sym("epsilon", ix$obs))))
   dl <- pm_eq_dist_lines(parts, ix$obs)
   ex <- pm_eq_extra_lp(parts, ix$obs, FALSE)
   dl$lines <- c(rp$lines, dl$lines, ex$lines)
@@ -726,7 +758,7 @@ pm_eq_regression <- function(parts, fitted = FALSE) {
   rhs <- c(rhs, rp$rhs)
   if (!is.null(parts$kind) && !fitted) rhs <- pm_eq_cat_rhs(parts, rhs, sub)
   normal <- is.null(parts$family)
-  if (normal && !fitted) rhs <- c(rhs, list(pm_eq_term(pm_eq_sym("epsilon", sub))))
+  if ((normal || !is.null(parts$latent)) && !fitted) rhs <- c(rhs, list(pm_eq_term(pm_eq_sym("epsilon", sub))))
   lhs <- pm_eq_link_lhs(parts, sub, hat = fitted)
   notes <- c(if (length(other)) paste0("Columns named for ", paste(other, collapse = ", "), " are those of ",
                                        if (length(other) > 1) "their" else "its",
@@ -879,6 +911,10 @@ pm_eq_fitted_resid <- function(parts) {
   r <- parts$residual
   if (!is.null(r$mmrm)) return(pm_eq_fitted_mmrm(r$mmrm))
   out <- list()
+  if (!is.null(parts$latent)) {                     # (MCMCglmm: the variance of the latent residual, units)
+    out <- c(out, list(pm_eq_line(pm_eq_sym("sigma", "e", sup = "2", hat = TRUE),
+                                  list(pm_eq_term(pm_eq_num(parts$latent$var))))))
+  }
   if (!is.null(r$var) && length(r$var$est)) {
     est <- r$var$est
     if (r$var$type == "varIdent") est <- est[-1]

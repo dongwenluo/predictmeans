@@ -74,6 +74,8 @@ pm_publish.pm_curves <- function(x, table = c("means", "pairs", "slopes"), at = 
   bt <- s$back_transform
   notes <- pm_publish_notes(
     covariate = pm_publish_cov_note(s, if (table == "slopes") "Slopes" else "Curves", cv),
+    smooths = if (length(s$sm_left_out)) paste0("Smooths left out of the ", if (table == "slopes") "slopes" else
+      "curves", " ('sm_term'): ", paste(s$sm_left_out, collapse = ", "), "."),
     df = if (length(df)) paste0("Degrees of freedom (", s$df_method, "): {df}."),
     band = paste0("Limits: ", if (sim) paste0("simultaneous, ", pm_curve_band_label(x)) else "pointwise",
                   if (!any(is.finite(d$df))) " (normal reference distribution)", "."),
