@@ -455,13 +455,46 @@ as.data.frame.predictmeans <- function(x, row.names = NULL, optional = FALSE,
 ## of predictmeans(), covariatemeans() / semipred() (pm_curves), pm_slopes()
 ## and contrastmeans(), in one place. 'tables': the result's table names;
 ## without 'what', the first of them that the result has.
-pm_result_table <- function(x, what, tables, row.names = NULL) {
+pm_result_table <- function(x, what, tables, row.names = NULL, scale = "model") {
   what <- if (is.null(what)) tables[!vapply(tables, function(t) is.null(x[[t]]), logical(1))][1] else
     match.arg(what, tables)
   out <- if (is.na(what)) NULL else x[[what]]
   if (is.null(out)) stop("There is no '", if (is.na(what)) tables[1] else what, "' table in this result.", call. = FALSE)
   if (!is.null(row.names)) rownames(out) <- row.names
+  scale <- match.arg(scale, c("model", "response"))
+  if (scale == "response" && !is.null(out$estimate)) {            # (joint tests: the same on every scale)
+    out <- pm_tidy_scale(out, if (identical(x$settings$contr_scale, "response") || what == "means") "response")
+  }
   out
+}
+
+## tidy(scale = "response"): the table with the back-transformed block in the standard heads. The block is
+## 'response' (means; differences of back-transformed curves with contr_scale = "response") or, for pairs and
+## contrasts, the ratio (ratio, odds.ratio, hazard.ratio, time.ratio), else 'response': its value becomes
+## 'estimate' and each 'block.<x>' column '<x>' (std.error, posterior.sd, conf.low, ..., adj.conf.high). The
+## model-scale estimate, its SE and limits, lsd and comparison limits are left out (no model-scale number under a
+## response-scale head); the tests (df, statistic, p.value, p.adj, p.equiv) stay: a monotone transformation tests
+## the same hypothesis. A 'scale' column names the block. Stops when the table has none.
+pm_tidy_scale <- function(tab, prefer = NULL) {
+  blocks <- c(prefer, "hazard.ratio", "time.ratio", "odds.ratio", "ratio", "response")
+  pre <- intersect(blocks, names(tab))[1]
+  if (is.na(pre)) {
+    stop("This table has one scale (no back-transformed or ratio columns): use scale = \"model\".", call. = FALSE)
+  }
+  nm <- names(tab)
+  sub_cols <- nm[startsWith(nm, paste0(pre, "."))]
+  suffix <- substring(sub_cols, nchar(pre) + 2L)
+  second <- unlist(lapply(c("response", "ratio", "odds.ratio", "hazard.ratio", "time.ratio", "prediction"),
+                          function(q) nm[nm == q | startsWith(nm, paste0(q, "."))]))
+  drop <- c("estimate", "std.error", "posterior.sd", "conf.low", "conf.high", "adj.conf.low", "adj.conf.high", "lsd",
+            "comparison.low", "comparison.high", second)
+  out <- tab[setdiff(nm, drop)]
+  out$estimate <- tab[[pre]]
+  out[suffix] <- tab[sub_cols]
+  out$scale <- switch(pre, response = "response", ratio = "ratio", odds.ratio = "odds ratio",
+                      hazard.ratio = "hazard ratio", time.ratio = "time ratio")
+  keys <- names(tab)[seq_len(match(TRUE, names(tab) %in% c("estimate", second), nomatch = 1L) - 1L)]
+  pm_col_order(out, keys)
 }
 
 #' Predicted Means and Pairwise Comparisons as Data Frames
@@ -477,7 +510,7 @@ pm_result_table <- function(x, what, tables, row.names = NULL) {
 #' \code{hypotheses(pm, hypothesis = "n2 - n0 = 0")} (normal-based). Recent versions of \pkg{marginaleffects} need
 #' the class listed first: \code{options(marginaleffects_model_classes = "predictmeans")}.
 #' @usage
-#' \method{tidy}{predictmeans}(x, what = c("means", "pairs"), ...)
+#' \method{tidy}{predictmeans}(x, what = c("means", "pairs"), scale = c("model", "response"), ...)
 #'
 #' \method{glance}{predictmeans}(x, ...)
 #'
@@ -490,6 +523,16 @@ pm_result_table <- function(x, what, tables, row.names = NULL) {
 #' @param x A result of \code{\link{predictmeans}}.
 #' @param object A result of \code{\link{predictmeans}}.
 #' @param what Which table: \code{"means"} (the default) or \code{"pairs"}.
+#' @param scale \code{"model"} (the default): the table as stored, \code{estimate} on the model (link) scale with the
+#'   back-transformed columns beside it. \code{"response"}: the same rows with the back-transformed values in the
+#'   standard columns (\code{estimate}, \code{std.error}, \code{conf.low}, \code{conf.high}, \code{adj.conf.*}) and
+#'   a \code{scale} column saying which: \code{"response"} for means, the ratio for pairs (\code{"ratio"},
+#'   \code{"odds ratio"}, \code{"hazard ratio"}, \code{"time ratio"}; else \code{"response"}). The model-scale
+#'   estimate, SE and limits are left out; \code{df}, \code{statistic} and the p-values stay (a monotone
+#'   back-transformation tests the same hypothesis). It stops when the table has one scale. The same argument works
+#'   in \code{tidy()} of \code{\link{contrastmeans}}, \code{\link{covariatemeans}}, \code{\link{semipred}},
+#'   \code{\link{pm_slopes}} (which only checks the scale the slopes were made on) and Bayesian results; joint tests
+#'   are returned as they are.
 #' @param row.names Optional row names for the result.
 #' @param optional Not used.
 #' @param \dots Not used.
@@ -520,8 +563,8 @@ pm_result_table <- function(x, what, tables, row.names = NULL) {
 NULL
 
 #' @exportS3Method generics::tidy predictmeans
-tidy.predictmeans <- function(x, what = c("means", "pairs"), ...) {
-  pm_result_table(x, if (!missing(what)) what, c("means", "pairs"))
+tidy.predictmeans <- function(x, what = c("means", "pairs"), scale = c("model", "response"), ...) {
+  pm_result_table(x, if (!missing(what)) what, c("means", "pairs"), scale = match.arg(scale))
 }
 
 ## One row describing a result (the generics/broom glance()).

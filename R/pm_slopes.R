@@ -241,7 +241,14 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
 }
 
 #' @exportS3Method generics::tidy pm_slopes
-tidy.pm_slopes <- function(x, what = c("slopes", "pairs"), ...) {
+tidy.pm_slopes <- function(x, what = c("slopes", "pairs"), scale = c("model", "response"), ...) {
+  # (the scale of slopes is chosen when they are made: tidy() only checks that it is the one asked for)
+  scale <- match.arg(scale)
+  made <- if (identical(x$settings$scale, "response")) "response" else "model"
+  if (!missing(scale) && scale != made) {
+    stop("These slopes are on the ", if (made == "model") "link" else "response", " scale; pm_slopes(..., scale = \"",
+         if (made == "model") "response" else "link", "\") gives them on the other.", call. = FALSE)
+  }
   pm_result_table(x, if (!missing(what)) what, c("slopes", "pairs"))       # R/tidy.R
 }
 

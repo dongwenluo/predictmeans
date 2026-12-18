@@ -1576,7 +1576,9 @@ print.pm_bayesmeans <- function(x, digits = 4, ...) {
 }
 
 #' @exportS3Method generics::tidy pm_bayesmeans
-tidy.pm_bayesmeans <- function(x, what = c("means", "pairs", "probs"), ...) x[[match.arg(what)]]
+tidy.pm_bayesmeans <- function(x, what = c("means", "pairs", "probs"), scale = c("model", "response"), ...) {
+  pm_result_table(x, match.arg(what), c("means", "pairs", "probs"), scale = match.arg(scale))   # R/tidy.R
+}
 #' @exportS3Method as.data.frame pm_bayesmeans
 as.data.frame.pm_bayesmeans <- function(x, row.names = NULL, optional = FALSE, what = c("means", "pairs", "probs"),
                                         ...) {
@@ -1680,7 +1682,9 @@ print.pm_bayescontrasts <- function(x, digits = 4, ...) {
   invisible(x)
 }
 #' @exportS3Method generics::tidy pm_bayescontrasts
-tidy.pm_bayescontrasts <- function(x, what = c("contrasts", "joint"), ...) x[[match.arg(what)]]
+tidy.pm_bayescontrasts <- function(x, what = c("contrasts", "joint"), scale = c("model", "response"), ...) {
+  pm_result_table(x, match.arg(what), c("contrasts", "joint"), scale = match.arg(scale))         # R/tidy.R
+}
 #' @exportS3Method as.data.frame pm_bayescontrasts
 as.data.frame.pm_bayescontrasts <- function(x, row.names = NULL, optional = FALSE, what = c("contrasts", "joint"),
                                             ...) {

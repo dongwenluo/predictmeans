@@ -5488,3 +5488,16 @@ namespaces, 2.5 -> 1.6 s.
   them instead of computing exp() itself. Fixes the label of contrastmeans() on Cox/survreg fits (its own map sent
   every kind but "log" to `odds.ratio`). The maintainer kept the `ratio.` prefix (the plain `conf.*` hold the log
   scale). Tests: `test-response-scale.R`.
+
+- 2026-12-18 (cloud), output review step 3: `tidy(x, scale = "response")` through one helper `pm_tidy_scale()`
+  (`R/tidy.R`, called by `pm_result_table()`): the block (`response` for means and contr_scale = "response" curves,
+  else the ratio kind) moves into the standard heads, every model-scale estimate column (estimate, std.error,
+  posterior.sd, conf.*, adj.conf.*, lsd, comparison.*) and the other second-scale blocks are left out, tests stay,
+  `scale` column added; stops on a table with one scale; joint tables unchanged. `tidy.pm_slopes(scale =)` only
+  checks `settings$scale`. Default `scale = "model"` returns the stored table (identical). `pm_joint()`: `F.ratio`
+  renamed `statistic` (also contrastmeans' joint and the curves' `settings$test`; readers in print, autoplot and
+  pm_publish switched to `df1` / `statistic`), with `$.pm_joint` / `[[.pm_joint` reading `F.ratio` as `statistic`.
+  The rename map for 1.x tables (`pm_tidy_names()`) moves to the tidy-contract step, where tidy methods of those
+  classes use it. Outside check: response means and SEs of `tidy(scale = "response")` equal emmeans'
+  `type = "response"` (1e-10). Tests: `test-tidy-scale.R`.
+

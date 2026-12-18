@@ -57,6 +57,13 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   method, as emmeans) and, with simultaneous limits (`adj.conf.*`), their simultaneous limits (`ratio.adj.conf.low`,
   `ratio.adj.conf.high`); before, the ratio limits stayed pointwise under `adj = "tukey"` and the like. Same in
   `contrastmeans()`, `covariatemeans()`/`semipred()` pairs, semireg and Bayesian means.
+* `tidy(x, scale = "response")` gives a table with the back-transformed means (or the ratios of pairs and contrasts)
+  in the standard columns `estimate`, `std.error`, `conf.low`, `conf.high`, `adj.conf.*`, and a `scale` column naming
+  them ("response", "ratio", "odds ratio", ...); the tests are the same on both scales and stay. `tidy(x)` is
+  unchanged (`scale = "model"`). For predictmeans, contrastmeans, covariatemeans, semipred, pm_slopes (checks the
+  scale the slopes were made on) and Bayesian results.
+* Joint F tests (`pm_joint()`, `contrastmeans(joint = TRUE)$joint`, the curves' `settings$test`) name the F statistic
+  `statistic`, as every other table; `$F.ratio` and `[["F.ratio"]]` still read it.
 
 ## Bug fixes
 

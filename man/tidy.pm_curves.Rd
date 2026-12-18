@@ -6,10 +6,10 @@
 \alias{print.pm_curves}
 \title{Curves and Their Differences as Data Frames}
 \usage{
-\method{tidy}{pm_curves}(x, what = c("means", "pairs", "slopes"), ...)
-
 \method{as.data.frame}{pm_curves}(x, row.names = NULL, optional = FALSE,
               what = c("means", "pairs", "slopes"), ...)
+
+\method{tidy}{pm_curves}(x, what = c("means", "pairs", "slopes"), scale = c("model", "response"), ...)
 
 \method{print}{pm_curves}(x, n = 10, digits = 4, ...)
 }
@@ -18,6 +18,10 @@
 
 \item{what}{Which table: \code{"means"}, \code{"pairs"} or \code{"slopes"}. The default is the one the result
 has (\code{"pairs"} for a result with \code{contr}, \code{"slopes"} for \code{semipred(deriv = 1)}).}
+
+\item{scale}{\code{"model"} or \code{"response"}, as in \code{\link{tidy.predictmeans}}; the difference of two
+curves is shown as a ratio, or with \code{contr_scale = "response"} as the difference of the back-transformed
+curves.}
 
 \item{row.names}{Optional row names for the result.}
 
@@ -46,14 +50,14 @@ quantities on the response scale (back-transformed limits for means, delta-metho
   scale, with \code{statistic} (t) and \code{p.value} of slope = 0.}
 \item{\code{pairs}}{\code{level1}, \code{level2}, the covariate(s), \code{estimate} (\code{level1} minus
   \code{level2} on the model scale), \code{std.error}, \code{df}, \code{statistic} (t), \code{p.value},
-  \code{conf.low}, \code{conf.high}; \code{ratio} or \code{odds.ratio} with its SE and limits (simultaneous with a band) for a log or
-  logit scale; and \code{response}, \code{response.std.error}, \code{response.conf.low},
+  \code{conf.low}, \code{conf.high}; \code{ratio} or \code{odds.ratio} with its SE and limits (simultaneous
+  with a band) for a log or logit scale; and \code{response}, \code{response.std.error}, \code{response.conf.low},
   \code{response.conf.high}, the difference of the back-transformed curves.}
 }
 \code{settings} (a list in the result) records \code{modelterm}, \code{covariate}, \code{level},
 \code{contrast}, \code{band}, \code{df_method}, \code{vcov_adjust}, \code{vcov}, \code{back_transform},
 \code{test} (\code{covariatemeans()}: the joint F test that the two curves are the same, with the columns of
-\code{\link{pm_joint}}: \code{df1}, \code{df2}, \code{F.ratio}, \code{p.value}), for
+\code{\link{pm_joint}}: \code{df1}, \code{df2}, \code{statistic} (F), \code{p.value}), for
 \code{semipred()} also \code{deriv}, \code{unconditional} and \code{boundary}, then \code{component}
 (zero-inflated \code{glmmTMB} fits), \code{model_class} and \code{version}. \code{significant} (in the result)
 holds the ranges of the covariate where the band asked for leaves out zero.

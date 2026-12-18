@@ -86,8 +86,8 @@
 #' \item{The t tests of the specified contrasts}{A table (rounded to 4 decimals) of the t tests of the contrasts,
 #'   with the adjusted p-value in \code{Pr(>|t|)}.}
 #' \item{K}{A contrast matrix.}
-#' \item{Joint F test of the contrasts}{With \code{joint = TRUE}: \code{df1}, \code{df2}, \code{F.ratio} and
-#'   \code{p.value} of the joint test (and \code{Perm_p_value} with \code{permlist}).}
+#' \item{Joint F test of the contrasts}{With \code{joint = TRUE}: \code{df1}, \code{df2}, \code{statistic}
+#'   (the F ratio) and \code{p.value} of the joint test (and \code{Perm_p_value} with \code{permlist}).}
 #' and then the tables in the layout of \code{\link{predictmeans}}, unrounded:
 #' \item{contrasts}{One row per contrast: \code{contrast} (its name), \code{over} (contrasts of means over empty
 #'   cells: the cells used), \code{estimate}, \code{std.error}, \code{df}, \code{statistic} (t),
@@ -397,8 +397,8 @@ pm_contrast_kind <- function(model, ctrmatrix) {
 ## Methods: the contrasts (or the joint test) as a data frame, and a printed
 ## summary.
 #' @exportS3Method generics::tidy contrastmeans
-tidy.contrastmeans <- function(x, what = c("contrasts", "joint"), ...) {
-  pm_result_table(x, if (!missing(what)) what, c("contrasts", "joint"))    # R/tidy.R
+tidy.contrastmeans <- function(x, what = c("contrasts", "joint"), scale = c("model", "response"), ...) {
+  pm_result_table(x, if (!missing(what)) what, c("contrasts", "joint"), scale = match.arg(scale))    # R/tidy.R
 }
 
 #' @exportS3Method as.data.frame contrastmeans
@@ -417,7 +417,7 @@ print.contrastmeans <- function(x, digits = 4, ...) {
   print(tab, digits = digits, row.names = FALSE)
   jt <- x$joint
   if (!is.null(jt)) {
-    cat("Joint F test: F(", jt$df1, ", ", format(round(jt$df2, 1)), ") = ", format(round(jt$F.ratio, 3)), ", p = ",
+    cat("Joint F test: F(", jt$df1, ", ", format(round(jt$df2, 1)), ") = ", format(round(jt$statistic, 3)), ", p = ",
         format.pval(jt$p.value, digits = 3), if (!is.null(jt$Perm_p_value)) paste0("; permutation p = ",
                                                                                      format.pval(jt$Perm_p_value, digits = 3)),
         "\n", sep = "")

@@ -99,8 +99,9 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   column after `by`; letters stored without padding (aligned only in print). Snapshot of the 52 calls: only these
   intended changes. Full suite 0 failures after updating 7 expectations. Step 2 done: ratio columns with SE (delta
   method) and simultaneous limits from one helper `pm_ratio_cols()` (prefix kept, maintainer); contrastmeans
-  Cox/survreg label fixed. Next steps of the output review (approved as recommended, one per message): vocabulary and
-  `tidy(scale =)`; tidy contract (`generics`, `tidy`/`glance` for every class); concise `print()` (`legacy = TRUE`),
+  Cox/survreg label fixed. Step 3 done: `tidy(x, scale = "response")` (`pm_tidy_scale()`), joint F tests name F
+  `statistic` (`$F.ratio` alias). Next steps of the output review (approved as recommended, one per message): tidy
+  contract (with the rename map `pm_tidy_names()` for 1.x tables) (`generics`, `tidy`/`glance` for every class); concise `print()` (`legacy = TRUE`),
   `knit_print`, `pm_publish` LSD note; then Rule 1 review (high) of `0e632ac..HEAD`, R CMD check, PR when asked.
 - Last done (2026-12-17, PR #91 merged as `0e632ac`, all 7 checks green; `local-dev` and the cloud branch
   fast-forwarded to it): `settings$covariates` for `semipred()` and Bayesian curves

@@ -371,7 +371,7 @@ pm_curve_diff_plot <- function(x, scale, interval, title, sty) {
   }
   res <- list(table = tab, significant = x$significant, kind = if (back) kind else "none", back = back)
   test <- s$test
-  test <- if (!is.null(test$F.ratio)) c(numDF = test$df1, denDF = test$df2, F = test$F.ratio, p.value = test$p.value) else
+  test <- if (!is.null(test$df1)) c(numDF = test$df1, denDF = test$df2, F = test$statistic, p.value = test$p.value) else
     if (!is.null(test$statistic)) c(maxt = test$statistic, p.value = test$p.value)
   bt <- s$back_transform
   adjusted <- !is.null(bt) && grepl("bias adjusted", bt$estimate)

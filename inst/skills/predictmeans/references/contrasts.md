@@ -32,7 +32,7 @@ sl$slopes; sl$pairs
   `pm_slopes()$slopes`/`$pairs`, curve `$pairs`) uses `estimate`, `std.error`, `df`, `statistic`, `p.value`
   (unadjusted), `p.adj`, `conf.low`, `conf.high` and, with tukey, bonferroni, sidak, scheffe, mvt,
   `adj.conf.low`/`adj.conf.high`; `ratio` or `odds.ratio` on log/logit scales.
-- F tests (`pm_joint()`, `contrastmeans(joint = TRUE)$joint`) use `df1`, `df2`, `F.ratio`, `p.value`.
+- F tests (`pm_joint()`, `contrastmeans(joint = TRUE)$joint`) use `df1`, `df2`, `statistic` (F; `$F.ratio` still reads it), `p.value`.
   Use the named tables (`$contrasts`, `$joint`), not the first, rounded list element.
 - `vcov = "HC3"` (or `~ cluster`) gives robust SEs in `predictmeans()`, `contrastmeans()`, `pm_slopes()`,
   `pm_joint()`.

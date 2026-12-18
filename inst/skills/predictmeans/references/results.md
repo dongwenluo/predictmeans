@@ -81,7 +81,8 @@ NULL with one mean, or with more than 100 means and no comparison asked for.
 | `adj.conf.low`, `adj.conf.high` | simultaneous limits with tukey, bonferroni, sidak, scheffe, mvt (with `permlist` also westfall); exclude 0 exactly when `p.adj` < `settings$level` |
 | `p.method` | `"t"`, `"tukey"`, `"permutation"` or `"bootstrap"` |
 | `ratio`, `ratio.std.error`, `ratio.conf.low`, `ratio.conf.high`, `ratio.adj.conf.low`, `ratio.adj.conf.high` | log link or `trans = exp`: ratio of the means, exp() of `estimate` and of each set of limits (`adj.` = simultaneous, with `adj.conf.*`); SE by the delta method; the prefix stays because `conf.low` holds the log-scale limits |
-| `odds.ratio`, `hazard.ratio`, `time.ratio` (same suffixes) | logit link: odds ratio; Cox: hazard ratio; survreg on log time: time ratio |
+| `odds.ratio`, `odds.ratio.std.error`, `odds.ratio.conf.low`, `odds.ratio.conf.high`, `odds.ratio.adj.conf.low`, `odds.ratio.adj.conf.high` | logit link: odds ratio, as `ratio` |
+| `hazard.ratio`, `time.ratio` (with the same suffixes) | Cox: hazard ratio; survreg on log time: time ratio |
 
 `pm$LSD` comes from the pairs' own df and family; one value is printed only when all are equal
 (`attr(pm$LSD, "equal")`), else the range and advice `lsd_varies`.
@@ -99,7 +100,10 @@ inflation: `"conditional"` or `"overall"`), `model_class`, `version`.
 
 `as.data.frame(pm)`, `as.data.frame(pm, what = "pairs")`, `generics::tidy(pm)`, `generics::glance(pm)` (one row:
 term, numbers of means and pairs, df method, adjustment, SED range, mean LSD), `summary(pm)`, `coef(pm)`,
-`vcov(pm)` (named `"a:b"`), `advice(pm)`.
+`vcov(pm)` (named `"a:b"`), `advice(pm)`. `tidy(x, scale = "response")` (predictmeans, contrastmeans, curves,
+Bayesian results): the same rows with the back-transformed means, or the ratios of pairs, in `estimate`, `std.error`,
+`conf.*`, `adj.conf.*` and a `scale` column naming them; tests (`df`, `statistic`, p-values) unchanged; stops when the
+table has one scale.
 `ggplot2::autoplot(pm, type = c("means", "bar", "ci", "pvalue"), interval = c("lsd", "sed", "ci", "comparison",
 "none"), data = FALSE)`; `plot(pm)` is the same. `marginaleffects::hypotheses()` works after
 `options(marginaleffects_model_classes = "predictmeans")`.

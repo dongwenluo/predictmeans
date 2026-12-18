@@ -101,8 +101,8 @@ components are those of 1.x:
 \item{The t tests of the specified contrasts}{A table (rounded to 4 decimals) of the t tests of the contrasts,
   with the adjusted p-value in \code{Pr(>|t|)}.}
 \item{K}{A contrast matrix.}
-\item{Joint F test of the contrasts}{With \code{joint = TRUE}: \code{df1}, \code{df2}, \code{F.ratio} and
-  \code{p.value} of the joint test (and \code{Perm_p_value} with \code{permlist}).}
+\item{Joint F test of the contrasts}{With \code{joint = TRUE}: \code{df1}, \code{df2}, \code{statistic}
+  (the F ratio) and \code{p.value} of the joint test (and \code{Perm_p_value} with \code{permlist}).}
 and then the tables in the layout of \code{\link{predictmeans}}, unrounded:
 \item{contrasts}{One row per contrast: \code{contrast} (its name), \code{over} (contrasts of means over empty
   cells: the cells used), \code{estimate}, \code{std.error}, \code{df}, \code{statistic} (t),
