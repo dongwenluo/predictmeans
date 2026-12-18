@@ -112,7 +112,8 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   findings, fixed in `9bc75cf` (see the dev log); last reviewed commit: `9bc75cf`. After it: `4d8cab2` (summary() of
   semireg means, re-knit) and a test update, for the next review. Full suite: 9762 passed; the 11 failures were
   the new tests run against the old code, all pass on HEAD. R CMD check: 0 errors, the codoc warning fixed.
-  Next: PR to `main` when the maintainer asks.
+  PR #92 merged as `6580392` (2026-12-18, all 7 checks green); `local-dev` and the cloud branch fast-forwarded to it.
+  Next: Rule 1 review of `9bc75cf..HEAD` before the next PR.
 - Last done (2026-12-17, PR #91 merged as `0e632ac`, all 7 checks green; `local-dev` and the cloud branch
   fast-forwarded to it): `settings$covariates` for `semipred()` and Bayesian curves
   (`ab8c6c3`); `pm_equation()` for coxme (`3472d9a`) and for MCMCglmm poisson/categorical on the latent scale
