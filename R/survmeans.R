@@ -169,13 +169,13 @@ pm_surv_aft <- function(model, nd, levs, times, z, d) {
 }
 
 #' @export
-print.pm_survmeans <- function(x, ...) {
+print.pm_survmeans <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   s <- x$settings
   cat("Survival curves of '", s$modelterm, "' (", s$method, "); ", s$conf_level * 100, "% pointwise limits\n",
       sep = "")
   if (length(s$at)) cat("At: ", pm_surv_at_text(s$at), "\n", sep = "")
   cat("\nMedian survival time:\n")
-  print(x$medians, row.names = FALSE)
+  print(x$medians, row.names = FALSE, digits = digits)
   cat("\n(", nrow(x$curves), " rows of S(t) in $curves; autoplot() draws them)\n", sep = "")
   pm_print_advice(x)
   invisible(x)

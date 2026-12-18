@@ -4,6 +4,7 @@
 
 ```r
 pm <- predictmeans(fm, "nitro:Variety", adj = "tukey")
+summary(pm)
 tb <- pm_publish(pm)                  # two factors: wide (Genstat-style); with atvar: nested
 tb                                    # plain text
 format(tb, "latex"); format(tb, "markdown")

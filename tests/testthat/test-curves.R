@@ -70,9 +70,9 @@ test_that("covariatemeans(contr = ): pairs in the predictmeans layout; Scheffe p
   rs <- covariatemeans(g, "A", covariate = "x", contr = c(3, 1), at = xs, band = "simultaneous")
   expect_null(rp$means)
   p <- rp$pairs
-  expect_named(p, c("level1", "level2", "x", "estimate", "std.error", "df", "statistic", "p.value", "conf.low",
-                    "conf.high", "ratio", "ratio.conf.low", "ratio.conf.high", "response", "response.std.error",
-                    "response.conf.low", "response.conf.high"))
+  expect_named(p, c("contrast", "level1", "level2", "x", "estimate", "std.error", "df", "statistic", "p.value",
+                    "conf.low", "conf.high", "response", "response.std.error", "response.conf.low",
+                    "response.conf.high", "ratio", "ratio.std.error", "ratio.conf.low", "ratio.conf.high"))
   expect_equal(unique(p$level1), "a3")
   expect_equal(unique(p$level2), "a1")
   expect_equal(p$estimate, rp$pred_df$diff)
@@ -91,7 +91,7 @@ test_that("covariatemeans(contr = ): pairs in the predictmeans layout; Scheffe p
   expect_equal(s$p.adj < 0.05, rs$pred_df$significant)
   expect_equal(rs$settings$band, "simultaneous")
   expect_equal(rs$settings$contrast, c("a3", "a1"))
-  expect_equal(unlist(rs$settings$test), setNames(rs$test, c("df1", "df2", "F.ratio", "p.value")))
+  expect_equal(unlist(rs$settings$test), setNames(rs$test, c("df1", "df2", "statistic", "p.value")))
   expect_output(print(rs), "Difference a3 - a1 of 'A' along x")
 })
 
@@ -123,7 +123,7 @@ test_that("semipred(): the layout of predictmeans(); the simultaneous band in ad
   # the difference of two curves: p.adj < 0.05 exactly where the band leaves out 0
   d <- semipred(fm, "QB", "pressure", contr = c("300", "200"), band = "simultaneous")
   p <- d$pairs
-  expect_named(p, c("level1", "level2", "pressure", "estimate", "std.error", "df", "statistic", "p.value", "p.adj",
+  expect_named(p, c("contrast", "level1", "level2", "pressure", "estimate", "std.error", "df", "statistic", "p.value", "p.adj",
                     "conf.low", "conf.high", "adj.conf.low", "adj.conf.high"))
   expect_equal(unique(p$level1), "300")
   expect_equal(p$estimate, d$pred_df$rate)

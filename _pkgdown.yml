@@ -129,6 +129,7 @@ reference:
   desc: Stable tables (tidy, as.data.frame), plots drawn from results, and the advice kept with every result.
   contents:
   - tidy.predictmeans
+  - tidy_results
   - tidy.pm_curves
   - autoplot.predictmeans
   - autoplot_forest

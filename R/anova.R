@@ -829,15 +829,14 @@ pm_anova_add_advice <- function(tab, model, type, health_model = model) {
   # (health_model: the semireg fit for anova.semireg(), so its smooth blocks are not counted as random factors)
   health <- pm_health_advice(health_model)
   if (length(health)) rows <- rbind(rows, do.call(rbind, unname(health)))
+  if (!inherits(tab, "pm_anova")) class(tab) <- c("pm_anova", class(tab))    # (tidy.pm_anova(), R/tidy-methods.R)
   if (is.null(rows) || !nrow(rows)) return(tab)
-  tab <- pm_add_advice(tab, rows)
-  if (!inherits(tab, "pm_anova")) class(tab) <- c("pm_anova", class(tab))
-  tab
+  pm_add_advice(tab, rows)
 }
 
 #' @exportS3Method print pm_anova
-print.pm_anova <- function(x, ...) {
-  NextMethod()
+print.pm_anova <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
+  NextMethod(digits = digits)
   pm_print_advice(x)
   invisible(x)
 }

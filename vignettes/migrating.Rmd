@@ -89,11 +89,13 @@ df_term(fm, "nitro",
 ```r
 pm <- predictmeans(fm, "nitro:Variety",
   adj = "none", conf_level = 0.9)
+summary(pm)
 autoplot(pm, x = "Variety", group = "nitro") +
   labs(title = "Yield")
 # plot(pm, ...) prints it
 
 pm <- predictmeans(fm, "nitro", df_method = 30)
+summary(pm)
 autoplot(pm, type = "bar")
 
 
@@ -112,7 +114,8 @@ df_term(fm, "nitro",
 </div></div>
 
 - Nothing is printed and no plot is drawn during the call: `print(pm)` (or `pm` at the prompt) shows the
-  tables, `autoplot(pm)` (or `plot(pm)`) draws. `predictmeans()` has no `plot` or `plot_args`: the 1.x plots are
+  means with a footer (pairs, SED, LSD, adjustment), `summary(pm)` adds the table of pairs, `print(pm, legacy =
+  TRUE)` (or `options(predictmeans.print = "legacy")`) the 1.x tables; `autoplot(pm)` (or `plot(pm)`) draws. `predictmeans()` has no `plot` or `plot_args`: the 1.x plots are
   `autoplot(pm)` (means with one LSD bar), `type = "bar"`, `type = "ci"` (the back-transformed plot, with
   `data = TRUE` the observations) and `type = "pvalue"`; `x`, `group`, `panel` replace `plotord`, `lines = FALSE`
   `lineplot = FALSE`, and `+ labs()` / `+ theme_bw(14)` the titles and `basesz`.
@@ -805,7 +808,9 @@ df. For balanced designs the two agree; for unbalanced ones the adjusted SEs are
 Om <- Oats[-c(1, 2, 30), ]   # unbalanced
 fm_u <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Om)
 new <- predictmeans(fm_u, "Variety")
+summary(new)
 old <- predictmeans(fm_u, "Variety", vcov_adjust = FALSE)
+summary(old)
 cbind(SE_2.0 = new$means$std.error, SE_1.x = old$means$std.error)
 ```
 
@@ -845,11 +850,12 @@ factor levels containing `":"`, several `Kmatrix()` cases with transformed covar
 ## The result of `predictmeans()`
 
 The 1.x list elements are still there, so code that reads `pm$"Predicted Means"` or `pm$"Pairwise p-value"`
-keeps working. The tables `means`, `pairs` and `settings` hold the same numbers in one layout for every
+keeps working, and `print(pm, legacy = TRUE)` prints them as 1.x did. The tables `means`, `pairs` and `settings` hold the same numbers in one layout for every
 function (`as.data.frame()`, `tidy()`, `summary()`, `autoplot()`):
 
 ```{r}
 pm <- predictmeans(fm, "nitro", adj = "BH")
+summary(pm)
 names(pm)
 pm$`Predicted Means`
 pm$means

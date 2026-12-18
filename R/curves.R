@@ -72,7 +72,7 @@ pm_curve_means <- function(lab, eta, se, df, crit, h = NULL, d = NULL, crit_s = 
 ## statistic, p.value, conf.low, conf.high (pointwise t limits); with a
 ## simultaneous band (critical values crit_s) also p.adj (p_adj, which
 ## agrees with the band) and adj.conf.low, adj.conf.high; ratio or
-## odds.ratio with their (pointwise) limits for a log or logit; the
+## odds.ratio with its SE and limits (pm_ratio_cols()) for a log or logit; the
 ## response-scale difference (response, ...) when there is a
 ## back-transformation.
 pm_diff_pairs <- function(tab, covariate, levs, level, kind = "none", back = FALSE, crit_s = NULL, p_adj = NULL,
@@ -99,11 +99,7 @@ pm_diff_pairs <- function(tab, covariate, levs, level, kind = "none", back = FAL
     out$adj.conf.low <- est - crit_s*se
     out$adj.conf.high <- est + crit_s*se
   }
-  if (back && kind %in% c("ratio", "odds.ratio")) {
-    out[[kind]] <- exp(est)
-    out[[paste0(kind, ".conf.low")]] <- exp(out$conf.low)
-    out[[paste0(kind, ".conf.high")]] <- exp(out$conf.high)
-  }
+  if (back && kind %in% c("ratio", "odds.ratio")) out <- pm_ratio_cols(out, kind)
   if (back) {
     out$response <- tab$response.diff
     out$response.std.error <- tab$response.ses
@@ -170,7 +166,9 @@ pm_curve_settings <- function(model, modelterm, covariate, level, df_method, mea
 
 ## The classed result: the stable tables first, then the 1.x fields.
 pm_curve_result <- function(means = NULL, pairs = NULL, settings, legacy, fun = "covariatemeans", slopes = NULL) {
-  out <- c(list(means = means, slopes = slopes, pairs = pairs, settings = settings), legacy)
+  # (R/tidy.R: one column order; the keys are the columns before the statistics)
+  out <- c(list(means = pm_col_order(means), slopes = pm_col_order(slopes), pairs = pm_pairs_tidy(pairs),
+                settings = settings), legacy)
   out <- out[!vapply(out, is.null, logical(1)) | names(out) %in% c("means", "pairs")]
   class(out) <- c(fun, "pm_curves")
   out
@@ -186,19 +184,22 @@ pm_curve_result <- function(means = NULL, pairs = NULL, settings, legacy, fun = 
 #' \code{conf.high}, ...) and the covariates under their own names. \code{tidy()} and \code{as.data.frame()} return
 #' them, \code{\link{autoplot.pm_curves}} draws them and \code{print()} shows a short summary.
 #' @usage
-#' \method{tidy}{pm_curves}(x, what = c("means", "pairs", "slopes"), ...)
-#'
 #' \method{as.data.frame}{pm_curves}(x, row.names = NULL, optional = FALSE,
 #'               what = c("means", "pairs", "slopes"), ...)
 #'
-#' \method{print}{pm_curves}(x, n = 10, digits = 4, ...)
+#' \method{tidy}{pm_curves}(x, what = c("means", "pairs", "slopes"), scale = c("model", "response"), ...)
+#'
+#' \method{print}{pm_curves}(x, n = 10, digits = getOption("predictmeans.digits", 4), ...)
 #' @param x A result of \code{\link{covariatemeans}} or \code{\link{semipred}}.
 #' @param what Which table: \code{"means"}, \code{"pairs"} or \code{"slopes"}. The default is the one the result
 #'   has (\code{"pairs"} for a result with \code{contr}, \code{"slopes"} for \code{semipred(deriv = 1)}).
+#' @param scale \code{"model"} or \code{"response"}, as in \code{\link{tidy.predictmeans}}; the difference of two
+#'   curves is shown as a ratio, or with \code{contr_scale = "response"} as the difference of the back-transformed
+#'   curves.
 #' @param row.names Optional row names for the result.
 #' @param optional Not used.
 #' @param n The number of rows printed.
-#' @param digits Significant digits printed.
+#' @param digits Significant digits printed (4; \code{options(predictmeans.digits = )} changes the default).
 #' @param \dots Not used.
 #' @return
 #' \code{tidy()} and \code{as.data.frame()}: a data frame with unrounded values. In every table
@@ -217,14 +218,14 @@ pm_curve_result <- function(means = NULL, pairs = NULL, settings, legacy, fun = 
 #'   scale, with \code{statistic} (t) and \code{p.value} of slope = 0.}
 #' \item{\code{pairs}}{\code{level1}, \code{level2}, the covariate(s), \code{estimate} (\code{level1} minus
 #'   \code{level2} on the model scale), \code{std.error}, \code{df}, \code{statistic} (t), \code{p.value},
-#'   \code{conf.low}, \code{conf.high}; \code{ratio} or \code{odds.ratio} with their (pointwise) limits for a log or
-#'   logit scale; and \code{response}, \code{response.std.error}, \code{response.conf.low},
+#'   \code{conf.low}, \code{conf.high}; \code{ratio} or \code{odds.ratio} with its SE and limits (simultaneous
+#'   with a band) for a log or logit scale; and \code{response}, \code{response.std.error}, \code{response.conf.low},
 #'   \code{response.conf.high}, the difference of the back-transformed curves.}
 #' }
 #' \code{settings} (a list in the result) records \code{modelterm}, \code{covariate}, \code{level},
 #' \code{contrast}, \code{band}, \code{df_method}, \code{vcov_adjust}, \code{vcov}, \code{back_transform},
 #' \code{test} (\code{covariatemeans()}: the joint F test that the two curves are the same, with the columns of
-#' \code{\link{pm_joint}}: \code{df1}, \code{df2}, \code{F.ratio}, \code{p.value}), for
+#' \code{\link{pm_joint}}: \code{df1}, \code{df2}, \code{statistic} (F), \code{p.value}), for
 #' \code{semipred()} also \code{deriv}, \code{unconditional} and \code{boundary}, then \code{component}
 #' (zero-inflated \code{glmmTMB} fits), \code{model_class} and \code{version}. \code{significant} (in the result)
 #' holds the ranges of the covariate where the band asked for leaves out zero.
@@ -251,8 +252,8 @@ pm_curve_tables <- c("pairs", "slopes", "means")
 pm_curve_what <- function(x) pm_curve_tables[!vapply(pm_curve_tables, function(t) is.null(x[[t]]), logical(1))][1]
 
 #' @exportS3Method generics::tidy pm_curves
-tidy.pm_curves <- function(x, what = c("means", "pairs", "slopes"), ...) {
-  pm_result_table(x, if (!missing(what)) what, pm_curve_tables)            # R/tidy.R
+tidy.pm_curves <- function(x, what = c("means", "pairs", "slopes"), scale = c("model", "response"), ...) {
+  pm_result_table(x, if (!missing(what)) what, pm_curve_tables, scale = match.arg(scale))            # R/tidy.R
 }
 
 #' @exportS3Method as.data.frame pm_curves
@@ -261,7 +262,7 @@ as.data.frame.pm_curves <- function(x, row.names = NULL, optional = FALSE, what 
 }
 
 #' @exportS3Method print pm_curves
-print.pm_curves <- function(x, n = 10, digits = 4, ...) {
+print.pm_curves <- function(x, n = 10, digits = getOption("predictmeans.digits", 4), ...) {
   s <- x$settings
   what <- pm_curve_what(x)
   tab <- x[[what]]
@@ -281,8 +282,8 @@ print.pm_curves <- function(x, n = 10, digits = 4, ...) {
       if (identical(s$df_method, "user")) "df given" else paste(s$df_method, "df"), "\n", sep = "")
   tst <- s$test
   if (!is.null(tst) && is.finite(tst$p.value)) {
-    if (!is.null(tst$F.ratio)) {
-      cat("Curves equal: F(", tst$df1, ", ", format(round(tst$df2, 1)), ") = ", format(round(tst$F.ratio, 3)),
+    if (!is.null(tst$df1)) {                           # (the F test; else the max-|t| test of semipred)
+      cat("Curves equal: F(", tst$df1, ", ", format(round(tst$df2, 1)), ") = ", format(round(tst$statistic, 3)),
           ", p = ", format.pval(tst$p.value, digits = 3), "\n", sep = "")
     } else {
       cat("Curves equal: max |t| = ", format(round(tst$statistic, 3)), " over ", tst$points, " points, p = ",

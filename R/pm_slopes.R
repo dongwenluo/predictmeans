@@ -234,13 +234,22 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
                    vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
                    source = pm_fb_label(model), mean_type = mean_type,
                    model_class = class(model)[1], version = as.character(utils::packageVersion("predictmeans")))
-  out <- structure(list(slopes = slopes, pairs = pairs, settings = settings), class = "pm_slopes",
+  out <- structure(list(slopes = pm_col_order(slopes, vars), pairs = pm_pairs_tidy(pairs), settings = settings),
+                   class = "pm_slopes",
                    covariate = covariate, at = at, adjust = adj)
   pm_add_advice(out, tryCatch(pm_slopes_advice(out, model, health), error = function(e) NULL))
 }
 
 #' @exportS3Method generics::tidy pm_slopes
-tidy.pm_slopes <- function(x, what = c("slopes", "pairs"), ...) {
+tidy.pm_slopes <- function(x, what = c("slopes", "pairs"), scale = c("model", "response"), ...) {
+  # (the scale of slopes is chosen when they are made: tidy() only checks that it is the one asked for)
+  asked <- !missing(scale)
+  scale <- match.arg(scale)
+  made <- if (identical(x$settings$scale, "response")) "response" else "model"
+  if (asked && scale != made) {
+    stop("These slopes are on the ", if (made == "model") "link" else "response", " scale; pm_slopes(..., scale = \"",
+         if (made == "model") "response" else "link", "\") gives them on the other.", call. = FALSE)
+  }
   pm_result_table(x, if (!missing(what)) what, c("slopes", "pairs"))       # R/tidy.R
 }
 
@@ -250,7 +259,7 @@ as.data.frame.pm_slopes <- function(x, row.names = NULL, optional = FALSE, what 
 }
 
 #' @exportS3Method print pm_slopes
-print.pm_slopes <- function(x, digits = 4, ...) {
+print.pm_slopes <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   s <- x$settings
   cat("Slopes of", sQuote(attr(x, "covariate")), "at", format(attr(x, "at"), digits = digits),
       if (!is.null(s)) paste0("(", if (identical(s$scale, "response")) paste0("response scale, by ", s$trans_by, "; "),

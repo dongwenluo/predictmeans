@@ -36,3 +36,32 @@ knit_print.pm_publish <- function(x, options = NULL, ...) {
     lapply(pm_publish_latex_packages, rmarkdown::latex_dependency)
   knitr::asis_output(txt, meta = meta)
 }
+
+## Results in R Markdown / Quarto: a chunk that returns a result shows the console view, as print() (it says
+## everything: back-transformed means, every table of permmodels(), the footer); with
+## options(predictmeans.knit = "publish") its pm_publish() table (LaTeX for a PDF, Markdown otherwise), which shows
+## one table. (Opt-in after the Rule 1 review of 2026-12-18: a default table silently dropped parts of the result.)
+pm_knit_publish <- function(x, options = NULL, ...) {
+  if (!identical(getOption("predictmeans.knit"), "publish")) return(knitr::normal_print(x))
+  tab <- tryCatch(pm_publish(x), error = function(e) NULL)        # (a result pm_publish() cannot set: the console view)
+  if (is.null(tab)) return(knitr::normal_print(x))
+  knitr::knit_print(tab, options = options, ...)
+}
+#' @exportS3Method knitr::knit_print
+knit_print.predictmeans <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
+knit_print.contrastmeans <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
+knit_print.pm_curves <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
+knit_print.pm_slopes <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
+knit_print.pm_joint <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
+knit_print.pm_ranef <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
+knit_print.pm_permmodels <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
+knit_print.pm_varcomp <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
+knit_print.pm_semi_anova <- pm_knit_publish

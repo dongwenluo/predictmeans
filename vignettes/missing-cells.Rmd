@@ -84,6 +84,7 @@ ym <- yates_missing
 with(ym[!is.na(ym$y), ], table(n, p, k))
 fy <- lmer(y ~ n * p * k + (1 | block), data = ym)
 pm_np <- predictmeans(fy, "n:p", adj = "none")
+summary(pm_np)
 pm_np$means[, c("n", "p", "estimate", "std.error", "df", "n")]
 pm_np$pairs[, c("level1", "level2", "estimate", "std.error", "df", "p.value")]
 ```
@@ -109,6 +110,7 @@ are those of the 11 combinations with data:
 
 ```{r, warning = FALSE}
 pm_cells <- predictmeans(fm, "N:Variety")
+summary(pm_cells)
 nrow(pm_cells$means)
 ```
 
@@ -117,6 +119,7 @@ so its mean is their average, and predictmeans warns:
 
 ```{r}
 pm_n <- predictmeans(fm, "N")
+summary(pm_n)
 pm_n$means[, c("N", "over", "estimate", "std.error", "n")]
 ```
 
@@ -165,6 +168,7 @@ within each variety:
 
 ```{r, warning = FALSE}
 pm_v <- predictmeans(fm, "N:Variety", atvar = "Variety", adj = "tukey")
+summary(pm_v)
 within <- subset(pm_v$pairs, !is.na(by))
 head(within[, c("level1", "level2", "by", "estimate", "p.adj")])
 ```
@@ -202,6 +206,7 @@ droplet–volume combinations that exist and says so:
 ```{r, warning = TRUE}
 fs <- lm(y ~ droplet + conc + vol, data = spray)
 pv <- predictmeans(fs, "vol", adj = "none")
+summary(pv)
 pv$means[, c("vol", "estimate", "std.error", "n", "group")]
 ```
 
@@ -226,6 +231,7 @@ the same. Stating the structure in the model is the better record of the design:
 ```{r}
 fs2 <- lm(y ~ conc + droplet/vol, data = spray)
 pn <- predictmeans(fs2, "vol")
+summary(pn)
 cbind(pn$means[, c("vol", "estimate")], fallback = pv$means$estimate,
       cells = predictmeans(fs, "vol", weights = "cells")$means$estimate)
 ```
@@ -248,6 +254,7 @@ past$y <- as.integer(past$date) + as.integer(past$pasture)/2 + 0.5*(past$trt == 
   rnorm(nrow(past), 0, 0.3)
 fp <- lm(y ~ date/farm + date/(trt + pasture)^2, data = past)
 pp <- predictmeans(fp, "date:trt")
+summary(pp)
 ```
 
 Farm and pasture do not interact in the model, and at each date the farm is known from

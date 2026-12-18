@@ -8,7 +8,7 @@
 \alias{glance.predictmeans}
 \title{Predicted Means and Pairwise Comparisons as Data Frames}
 \usage{
-\method{tidy}{predictmeans}(x, what = c("means", "pairs"), ...)
+\method{tidy}{predictmeans}(x, what = c("means", "pairs"), scale = c("model", "response"), ...)
 
 \method{glance}{predictmeans}(x, ...)
 
@@ -25,6 +25,17 @@
 \item{object}{A result of \code{\link{predictmeans}}.}
 
 \item{what}{Which table: \code{"means"} (the default) or \code{"pairs"}.}
+
+\item{scale}{\code{"model"} (the default): the table as stored, \code{estimate} on the model (link) scale with the
+back-transformed columns beside it. \code{"response"}: the same rows with the back-transformed values in the
+standard columns (\code{estimate}, \code{std.error}, \code{conf.low}, \code{conf.high}, \code{adj.conf.*}) and
+a \code{scale} column saying which: \code{"response"} for means, the ratio for pairs (\code{"ratio"},
+\code{"odds ratio"}, \code{"hazard ratio"}, \code{"time ratio"}; else \code{"response"}). The model-scale
+estimate, SE and limits are left out; \code{df}, \code{statistic} and the p-values stay (a monotone
+back-transformation tests the same hypothesis). It stops when the table has one scale. The same argument works
+in \code{tidy()} of \code{\link{contrastmeans}}, \code{\link{covariatemeans}}, \code{\link{semipred}},
+\code{\link{pm_slopes}} (which only checks the scale the slopes were made on) and Bayesian results; joint tests
+are returned as they are.}
 
 \item{row.names}{Optional row names for the result.}
 
@@ -55,9 +66,10 @@ the class listed first: \code{options(marginaleffects_model_classes = "predictme
   Oats$nitro <- factor(Oats$nitro)
   fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Oats)
   pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
+  summary(pm)
   as.data.frame(pm)
   head(as.data.frame(pm, what = "pairs"))
-  if (requireNamespace("generics", quietly = TRUE)) generics::glance(pm)
+  glance(pm)
 
   # Any contrast of the means from coef() and vcov(): Victory - Golden Rain at nitro 0.6
   b <- coef(pm)

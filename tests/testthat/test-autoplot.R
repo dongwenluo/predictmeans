@@ -183,7 +183,7 @@ test_that("summary() describes the result", {
   out <- capture.output(print(summary(pm)))
   expect_true(any(grepl("Predicted means for 'nitro:Variety'.*Kenward-Roger", out)))
   expect_true(any(grepl("18 pairwise comparisons within each level of Variety", out)))
-  expect_true(any(grepl("^SED: min", out)))
+  expect_true(any(grepl("^SED: [0-9.]+ \\(equal for all pairs\\)", out)))      # (the 18 within-level pairs: one SED)
   expect_true(any(grepl("^LSD \\(5%, tukey\\): [0-9.]+ \\(equal for all pairs\\)", out)))
   expect_true(any(grepl("^Comparison intervals: mean \\+/- ", out)))
   expect_true(any(grepl("adjusted by 'tukey'", out)))

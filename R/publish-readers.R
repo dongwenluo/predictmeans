@@ -343,7 +343,7 @@ pm_publish.pm_joint <- function(x, digits = 2, caption = NULL, ...) {
     c(if (zden) "df" else "Num df", if (!zden) "Den df", "F", "p"),
     if (bayes) c("df", "statistic", "p.value") else c("df", if (!zden) "df", "statistic", "p.value"))
   map <- if (bayes) list(df1 = "df1", d2 = "d2", p = "p.contour") else
-    c(list(df1 = "df1"), if (!zden) list(df2 = "df2"), list(F = "F.ratio", p = "p.value"))
+    c(list(df1 = "df1"), if (!zden) list(df2 = "df2"), list(F = "statistic", p = "p.value"))
   cells <- pm_publish_cells(d, map)
   cells$digits <- ifelse(cells$col == "df1", 0, NA)
   hyp <- attr(x, "hypothesis")

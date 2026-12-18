@@ -42,8 +42,67 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   `emmeans::emtrends(regrid = "response")`). The advice says which mean the slope is of (a typical cluster, offset
   at 0, ...). The default (`"link"`) is unchanged.
 
+## Changes to the result tables
+
+* One column order in the `means` and `pairs` tables of every front end (predictmeans, contrastmeans, covariatemeans,
+  semipred, pm_slopes, semireg and Bayesian means): the keys first (with `atvar`, its factors before the others), the
+  model-scale statistics, each back-transformed block whole (`response`, `response.std.error`, `response.conf.low`,
+  `response.conf.high`; `ratio` with its limits), then `group`, `n`, `estimable`, `p.method`. `summary()` showed
+  `response.std.error` before `estimate`; it now reads the same order. Bayesian tables: `posterior.sd` after
+  `estimate`, `response.posterior.sd` after `response`.
+* `pairs` has a `contrast` column ("A:L - B:L"; within a level of `atvar` without its factors, "A - B").
+* With `atvar`, `pairs` lists only the pairs within its levels (the families that are tested and adjusted); the pairs
+  across levels, with no adjusted p-value, are left out. The advice on many unadjusted tests counted them too.
+* The letters in `means$group` are stored without padding spaces (`group == "a"` works); printing aligns them.
+* Ratio columns (`ratio`, `odds.ratio`, `hazard.ratio`, `time.ratio`) come with their SE (`ratio.std.error`, delta
+  method, as emmeans) and, with simultaneous limits (`adj.conf.*`), their simultaneous limits (`ratio.adj.conf.low`,
+  `ratio.adj.conf.high`); before, the ratio limits stayed pointwise under `adj = "tukey"` and the like. Same in
+  `contrastmeans()`, `covariatemeans()`/`semipred()` pairs, semireg and Bayesian means.
+* `tidy(x, scale = "response")` gives a table with the back-transformed means (or the ratios of pairs and contrasts)
+  in the standard columns `estimate`, `std.error`, `conf.low`, `conf.high`, `adj.conf.*`, and a `scale` column naming
+  them ("response", "ratio", "odds ratio", ...); the tests are the same on both scales and stay. `tidy(x)` is
+  unchanged (`scale = "model"`). For predictmeans, contrastmeans, covariatemeans, semipred, pm_slopes (checks the
+  scale the slopes were made on) and Bayesian results.
+* `tidy()` and `glance()` are re-exported (generics moved from Suggests to Imports: no other dependency), so
+  `tidy(x)` works after `library(predictmeans)`. Every result has a `tidy()` in one vocabulary (`?tidy_results`):
+  `varcomp()`, `heritability()`, `pm_check()`, `pm_joint()`, `permmodels()`/`bootmodels()` (`what = "coefficients"`
+  or `"anova"`), `permlmer()`, `anova()` of lmer and semireg fits, `survmeans()`, `R2_model()`,
+  `residvariogram()`; row names go to `term`, `Std. Error`/`SE` to `std.error`, `Pr(>F)` to `p.value`,
+  `Perm_p_value` to `p.perm`, ... The printed results keep their names. `glance()` for contrastmeans, curves,
+  pm_slopes and semireg fits.
+* `tidy()` of a `semireg()` fit gives its fixed-effect coefficients, as for other fits; the smooth terms with
+  `tidy(fit, "smooths")` (the default before).
+* With a factor named `group`, the letters are kept in `.group` (as emmeans) instead of being left out.
+* Joint F tests (`pm_joint()`, `contrastmeans(joint = TRUE)$joint`, the curves' `settings$test`) name the F statistic
+  `statistic`, as every other table; `$F.ratio` and `[["F.ratio"]]` still read it.
+* `print(pm)` shows the means (the columns of `pm$means`) with a footer: the number of pairs and how many differ,
+  SED, LSD, adjustment. `summary(pm)` adds the table of pairs (50 rows at most; all are in `pm$pairs`). The 1.x list
+  is printed by `print(pm, legacy = TRUE)` or `options(predictmeans.print = "legacy")`; its elements are unchanged.
+* Every print and summary method shows 4 significant digits; `digits =` in the call or
+  `options(predictmeans.digits = )` changes it. `pm_publish()` keeps 2 decimals. `R2_model()` prints 4 significant
+  digits of the percentages.
+* In R Markdown and Quarto, `options(predictmeans.knit = "publish")` makes a chunk that returns a result
+  (predictmeans, contrastmeans, curves, pm_slopes, pm_joint, se_ranef, permmodels, varcomp, anova of a semireg fit)
+  show its `pm_publish()` table; by default it shows the console view, which has every table.
+* With a step-wise adjustment (holm, BH, ...) `print()`/`summary()` label the LSD "not adjusted", say in one line that
+  no LSD goes with the adjusted p-values, and mark the comparison intervals "(not adjusted)".
+* `summary()` shows `p.adj` only when it differs from `p.value` (an adjustment, or permutation p-values).
+* `tidy(x, scale = "response")` of differences on the response scale (`contr_scale = "response"`) leaves out
+  `statistic` (it is the model-scale one; `p.value` stays the model-scale test). A factor named `scale` keeps its
+  name (the column naming the block is then `.scale`).
+* `summary()` of Bayesian means gives their printed view, so `summary(pm)` works for every result.
+* `pm_publish()` with a step-wise adjustment (holm, BH): one short note on the LSD instead of two.
+* `permmodels()` prints the intercept's missing permutation p-value blank, as in the ANOVA table.
+* `summary()` of means from a `semireg()` fit stopped with "argument is of length zero"; their
+  `settings$covariates` is now a data frame, as for other fits.
+
 ## Bug fixes
 
+* `permmodels()` stored the F, p and permutation p columns of its `ANOVA` table as text (the Residuals row was
+  blanked with ""); they are numbers now, blank only when printed, as in `bootmodels()` (whose Residuals row now
+  prints blank instead of NA). The printed F values keep their trailing zeros (26.2510).
+* `contrastmeans()` of a Cox or survreg fit labelled its hazard or time ratios `odds.ratio`; they are now
+  `hazard.ratio` and `time.ratio`.
 * coxme fits with `strata()` work in `predictmeans()` (the stratum term is left out of the grid, as for coxph). coxme
   stores no contrasts, so the design is rebuilt and checked against the fit; if `options(contrasts = )` has changed
   since fitting, predictmeans now stops and says so instead of giving means on another coding.
@@ -63,6 +122,8 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 * `pm_slopes()` stops when `at` has more than one value; it returned unlabelled rows and mislabelled pairs.
 
 ## Documentation
+
+* Help pages, README, vignettes and articles show `summary(pm)` after each `pm <- predictmeans(...)`.
 
 * The agent skill (`inst/skills/predictmeans`) now says how to choose the model before predictmeans (counts:
   Poisson, then negative binomial or quasi-Poisson when overdispersed; a baseline as a covariate; repeated units

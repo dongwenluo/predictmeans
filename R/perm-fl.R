@@ -220,8 +220,7 @@ pm_fl_tables_lm <- function(model, type, pval) {
   }
   aT <- if (type %in% c("I", "1")) stats::anova(model) else pm_anova(model, type = type, test_statistic = "F")
   ANOVA <- round(cbind(aT, Perm_p_value = unname(pval[rownames(aT)])), 4)
-  attr(ANOVA, "heading") <- attr(aT, "heading")
-  ANOVA[is.na(ANOVA)] <- ""
+  attr(ANOVA, "heading") <- attr(aT, "heading")          # (NA cells stay numeric: blank only in print)
   list(COEF = COEF, ANOVA = ANOVA)
 }
 

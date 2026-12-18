@@ -5467,3 +5467,98 @@ namespaces, 2.5 -> 1.6 s.
   "Smooths left out of the curves ('sm_term'): s_z." (9) coxme covariance test reads the correlation from coxme's
   printed "Corr", not from VarCorr again, and checks positive definiteness. Tests: `test-equation-e2.R`,
   `test-equation.R`, `test-semipred.R`.
+
+* Column order of result tables (maintainer, 2026-12-18; decisions A-E of the output review): `pm_col_order()`
+  (`R/tidy.R`) orders every stable table: keys (callers name them: atvar first; columns before the first statistic
+  are keys too), model-scale statistics in one fixed order, other statistics (Bayesian pd, ...), each second-scale
+  block whole (response, ratio, odds.ratio, hazard.ratio, time.ratio, prediction; value, SE, limits, adjusted
+  limits), then group, n, over, estimable, p.method, scale. `pm_pairs_tidy()` adds `contrast` (within an atvar level
+  without the atvar factors) and with `atvar` keeps only the pairs within a level (the 12 cross pairs of a 2 x 3
+  design had p.value but p.adj NA, and advice `many_tests_unadjusted` counted 15 for 3 tested; the legacy matrices
+  read the internal pair table, unchanged). Used by predictmeans (`pm_tidy_parts()`), semireg means (rows now grouped
+  by atvar too, with their covariance), Bayesian means, curves, pm_slopes, contrastmeans. `summary.predictmeans()`
+  reads the stored order (it put `response.std.error` first). Letters stored trimmed (`pm_set_letters()`);
+  `pm_letters_align()` (`R/misc.R`) aligns them when printed. Tests: `test-col-order.R`.
+
+- 2026-12-18 (cloud), output review step 2: ratio columns from one helper `pm_ratio_cols()` (`R/tidy.R`), used by
+  predictmeans (`pm_tidy_parts()`), contrastmeans (`pm_contrast_table()`), curves (`pm_diff_pairs()`), semireg means
+  and the Bayesian pairs (replaces `pm_bayes_ratio()`): the ratio, `<pre>.std.error` = exp(estimate) x std.error
+  (delta method; emmeans' `type = "response"` SE to 1e-10), and exp() of every set of limits, so
+  `<pre>.adj.conf.*` now exist (were pointwise only; Tukey limits equal emmeans' to 1e-8). `pm_publish()` reads
+  them instead of computing exp() itself. Fixes the label of contrastmeans() on Cox/survreg fits (its own map sent
+  every kind but "log" to `odds.ratio`). The maintainer kept the `ratio.` prefix (the plain `conf.*` hold the log
+  scale). Tests: `test-response-scale.R`.
+
+- 2026-12-18 (cloud), output review step 3: `tidy(x, scale = "response")` through one helper `pm_tidy_scale()`
+  (`R/tidy.R`, called by `pm_result_table()`): the block (`response` for means and contr_scale = "response" curves,
+  else the ratio kind) moves into the standard heads, every model-scale estimate column (estimate, std.error,
+  posterior.sd, conf.*, adj.conf.*, lsd, comparison.*) and the other second-scale blocks are left out, tests stay,
+  `scale` column added; stops on a table with one scale; joint tables unchanged. `tidy.pm_slopes(scale =)` only
+  checks `settings$scale`. Default `scale = "model"` returns the stored table (identical). `pm_joint()`: `F.ratio`
+  renamed `statistic` (also contrastmeans' joint and the curves' `settings$test`; readers in print, autoplot and
+  pm_publish switched to `df1` / `statistic`), with `$.pm_joint` / `[[.pm_joint` reading `F.ratio` as `statistic`.
+  The rename map for 1.x tables (`pm_tidy_names()`) moves to the tidy-contract step, where tidy methods of those
+  classes use it. Outside check: response means and SEs of `tidy(scale = "response")` equal emmeans'
+  `type = "response"` (1e-10). Tests: `test-tidy-scale.R`.
+
+- 2026-12-18 (cloud), output review step 4 (tidy contract): generics to Imports, `tidy`/`glance` re-exported
+  (`@importFrom generics` + `@export`; one tiny package, base only). `R/tidy-methods.R`: the one rename table
+  `pm_tidy_names()` (1.x/base-R heads -> vocabulary; row names -> `term`; percent limits -> conf.*; a denominator
+  df makes `df1`/`df2`), tidy methods for pm_varcomp, pm_heritability, pm_check, pm_joint, pm_permmodels
+  (coefficients/anova), pm_permlmer, pm_anova (anova tables of lmer now always carry the class, set in
+  `pm_anova_add_advice()`; print unchanged), pm_semi_anova, pm_survmeans (`surv`/`median` -> estimate), pm_r2,
+  pm_bayes_r2, pm_variogram; `glance()` for contrastmeans, pm_curves, pm_slopes (`pm_glance_result()`) and semireg
+  (nobs, smooths, logLik, AIC, BIC, sigma, engine). `tidy.semireg()` default "fixed". Letters in `.group` when a
+  factor is named group (`pm_set_letters()`; readers through `pm_letters_of()`: bar letters, pm_publish). Found by
+  the contract test: `permmodels()` and the Freedman-Lane tables blanked NA with "" (character columns, against the
+  rule "stored numeric"); now numeric, `pm_perm_print_table()` blanks NA with `format()` (bootmodels' Residuals row
+  prints blank; permmodels' F aligned to 4 decimals). Left out of the approved plan: classes for `CookD()` /
+  `df_term()` (a class on a numeric vector breaks `all.equal()` with plain numbers; a named vector is one line
+  from a data frame). Tests: `test-tidy-contract.R`.
+
+
+2026-12-18, output review step 5 (print). `print.predictmeans()` (`R/autoplot.R`): the summary view without the
+pairs table, a count line ("18 pairwise comparisons within each level of Variety; 10 with adjusted p < 0.05.
+summary() lists them."); `legacy = TRUE` or `options(predictmeans.print = "legacy")` calls `print.pdmlist()` (the
+1.x list). `print.summary.predictmeans(pairs_table = TRUE)` prints the pairs through `pm_print_pairs()` (by, over,
+contrast, estimate, std.error, df, statistic, p.value, p.adj when adjusted, adj.conf.* when present else conf.*,
+the ratio; p-values per value with `format.pval(eps = 1e-4)`; 50 rows at most); SED "equal for all pairs" when
+equal; "not adjusted" instead of "adjusted by 'none'". `digits = getOption("predictmeans.digits", 4)` (significant)
+in every print/summary method: added to print of pm_anova, permmodels (also `pm_perm_print_table(digits =)`),
+pm_check (p-values), pm_joint, semireg and its summary, survmeans, varcomp, R2 (was 2 decimals of percent), Bayes
+R2 and variogram (were 3); the others now read the option. `knit_print` for predictmeans, contrastmeans, pm_curves,
+pm_slopes, pm_joint, pm_ranef, pm_permmodels, pm_varcomp, pm_semi_anova renders `pm_publish(x)`
+(`pm_knit_publish()`; a result `pm_publish()` cannot set, e.g. a curve of 59 points without `at`, falls back to the
+console view; `options(predictmeans.knit = "print")`). `summary.pm_bayesmeans()` returns the object (its print
+lists means and pairs). `pm_publish_means_notes()`: the step-wise LSD note is one short line (the SED line already
+says "not adjusted"). Snapshots `tidy.md`, `perm-engine.md` accepted (intended). Docs, at the maintainer's request:
+`summary(name)` inserted after each `name <- predictmeans(...)` (help examples, README, vignettes, articles, skill;
+skipped where the call takes a part, `predictmeans(...)$pairs`; a bare `name` after the call replaced); the four
+precomputed documents re-knitted. Tests: `test-print.R`. Seen in the re-knitted bayesian article: `pm_col_order()` did not know
+`posterior.sd` (Bayesian means put it after the limits and `response.posterior.sd` before `response`); now a
+statistic after `estimate`, with `.posterior.sd` in each second-scale block.
+
+2026-12-18, Rule 1 review of 0e632ac..eb20b93 (high), 15 findings, all fixed or answered in one commit:
+(1) `tidy.pm_slopes()` checked `missing(scale)` after `match.arg()`: `tidy(sr)` of response-scale slopes stopped;
+fixed (`asked`). (2) A factor named `group` or `scale` was selected twice by `pm_col_order()` (key and tail): tail
+now excludes keys; `pm_tidy_scale()` names its column `.scale` when a factor is named scale. (3) `knit_print` of
+results showed one `pm_publish()` table and silently dropped the rest (permmodels coefficients, back-transformed
+means, all rows of se_ranef): now opt-in, `options(predictmeans.knit = "publish")`; default the console view.
+(4) Step-wise adjustments: print/summary label the LSD "not adjusted" (`pm_publish_lsd_label()`, one label
+function) and print `pm_stepwise_note()` (shared with pm_publish); comparison intervals "(not adjusted)". (5) Bayesian
+print's letter note via `pm_letters_of()`; letters aligned. (6) `tidy(scale = "response")` of a response-scale
+difference drops `statistic` (model-scale estimate/SE); p.value stays the model-scale test. (7) `pm_ratio_col()`
+picks the ratio block that has the table's simultaneous limits (Bayesian Weibull: time ratio, as survreg); used by
+pm_tidy_scale, pm_publish, summary and the pairs plot. (8) `pm_tidy_scale()` writes the block in place, so unknown
+statistics (pd) stay after estimate. (9) Answered: permmodels/bootmodels tables are stored rounded to 4 decimals
+(CLAUDE.md decision); `?tidy_results` now says so. (10) The comparison caveat says "the LSDs differ" (with a
+permlist the critical values differ, not the SEDs). (11) `summary()` shows `p.adj` only with an adjustment or
+permutation p. (12) One list `pm_ratio_prefixes` and `pm_second_scales` (R/pm-data.R, R/tidy.R). (13) Help of
+`group`: letters in `.group`. (14) Duplicate `summary(pm)` in the predictmeans() examples removed. (15)
+`print.pm_semi_anova()` passes digits; `pm_perm_print_table()` blanks NA in coefficient tables too; answered:
+`summary()` of Bayesian means returns the result, so digits go to `print(summary(pm), digits = )`.
+Also from R CMD check: the hand-written usage of `print.pm_curves()` shows the option default. Tests: `test-print.R`,
+`test-tidy-scale.R`, `test-perm-engine.R`; snapshots `tidy.md`, `perm-engine.md`.
+Then, seen in the re-knitted smooth vignette (also at eb20b93): `summary()` of semireg means stopped ("argument is of
+length zero"): their `settings$covariates` was the user's named vector; now `pm_cov_fixed()` of the reference grid,
+a one-row data frame as every other front end (`pm_publish()` now notes "Means at t = 5."). Test in `test-print.R`.

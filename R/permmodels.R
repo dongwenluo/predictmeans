@@ -322,8 +322,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
                                                 c(dist$stat, dist_coef$stat), c(dist$coef, dist_coef$coef))
   ANOVA <- round(cbind(key_anova, "Perm_p_value"=stats.p),4)
   if (!(type %in% c("I", "1"))) attr(ANOVA, "heading") <- attr(key_anova, "heading")
-  
-  ANOVA[is.na(ANOVA)] <-""
+  # (stored numeric with NA, e.g. the Residuals row; blanks only when printed, pm_perm_print_table())
   permlist <- lapply(permmod, `[[`, 1)
   out <- pm_permmodels_result(
     list("permlist"=permlist, "COEFFICENTS"=COEFFICENTS, "ANOVA"=ANOVA, "dist"=dist),

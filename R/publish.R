@@ -15,7 +15,9 @@
 #' The object holds the content only (numbers, roles, headers, notes); how it looks is decided when it is drawn:
 #' \code{print()} (plain text), \code{format(x, "latex")}, \code{format(x, "markdown")},
 #' \code{flextable::as_flextable(x)} (Word, PowerPoint), and in R Markdown or Quarto a chunk that returns the table
-#' gives LaTeX for a PDF and Markdown otherwise.
+#' gives LaTeX for a PDF and Markdown otherwise. With \code{options(predictmeans.knit = "publish")} a chunk that
+#' returns a result itself (e.g. \code{pm}) shows its \code{pm_publish()} table the same way (one table: e.g. the
+#' means on the model scale, or the ANOVA of \code{permmodels()}); by default it shows the console view.
 #' @param x A result of \code{\link{predictmeans}}, \code{\link{contrastmeans}}, \code{\link{semipred}},
 #'   \code{\link{covariatemeans}}, \code{\link{pm_slopes}}, \code{\link{pm_joint}}, \code{\link{se_ranef}},
 #'   \code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}}, or an \code{anova()} table (of
@@ -58,6 +60,7 @@
 #' Oats$nitro <- factor(Oats$nitro)
 #' fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Oats)
 #' pm <- predictmeans(fm, "nitro:Variety", adj = "tukey")
+#' summary(pm)
 #' pm_publish(pm)                                   # wide: nitro down, Variety across
 #' pm_publish(predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey"))   # nested
 #' pm_publish(pm, layout = "long", digits = 1)
@@ -236,6 +239,13 @@ pm_publish_lsd_label <- function(s, sl) {
     if (!is.null(s$adjust) && !identical(s$adjust, "none")) ", not adjusted", ")")
 }
 
+## A step-wise adjustment (holm, BH, ...) has no LSD that goes with its adjusted p-values: one line saying so (print,
+## summary and pm_publish()); NULL when the LSD is adjusted or there is no adjustment.
+pm_stepwise_note <- function(s, adjusted) {
+  if (isTRUE(adjusted) || is.null(s$adjust) || identical(s$adjust, "none")) return(NULL)
+  paste0("'", s$adjust, "' is step-wise: no LSD goes with its adjusted p-values; compare the means by them.")
+}
+
 ## Equal up to rounding error.
 pm_all_equal <- function(v) length(v) > 0 && diff(range(v)) <= 1e-8 * max(1, abs(v))
 
@@ -276,9 +286,8 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
   sed <- if (sedlsd_note && length(sl$sed)) {
     paste0("SED: {sed}", if (length(sl$lsd)) paste0("; ", pm_publish_lsd_label(s, sl), ": {lsd}"), ".")
   }
-  # a step-wise adjustment has no LSD that goes with its p-values: the result's own note says so
-  lsd_un <- if (length(sl$lsd) && !sl$adjusted && !identical(s$adjust, "none") && !is.null(s$adjust))
-    attr(x$LSD, "Note")
+  # a step-wise adjustment has no LSD that goes with its p-values (the SED line already says "not adjusted")
+  lsd_un <- if (length(sl$lsd)) pm_stepwise_note(s, sl$adjusted)
   ids <- tryCatch(advice(x)$id, error = function(e) NULL)
   over <- if (!"empty_cells" %in% ids && !is.null(means$over) && any(!is.na(means$over))) {
     vars <- unlist(strsplit(s$modelterm, ":"))
@@ -303,8 +312,8 @@ pm_publish_note_df <- function(n, more = NULL) {
 }
 
 pm_publish_letters <- function(means) {
-  g <- means$group
-  if (is.null(g) || is.factor(g)) return(NULL)          # (a factor named 'group' is not letters, R/tidy.R)
+  g <- pm_letters_of(means)                             # (a factor named 'group': letters in '.group', R/tidy.R)
+  if (is.null(g)) return(NULL)
   g <- gsub(" ", "", as.character(g), fixed = TRUE)
   if (!any(nzchar(g), na.rm = TRUE)) return(NULL)
   g[is.na(g)] <- ""
@@ -468,13 +477,9 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
     cols <- rbind(cols, pm_publish_cols(c("ratio", "rlo", "rhi"),
                                         c(pm_ucfirst(pm_ratio_label(rcol)), paste("Lower", pct), paste("Upper", pct)),
                                         c("estimate", "conf.low", "conf.high"), "response", "Ratio"))
-    # the result's ratio limits; simultaneous ones are exp() of the simultaneous limits (exact: exp is monotone)
-    lo_hi <- if (sim) list(exp(p$adj.conf.low), exp(p$adj.conf.high)) else
-      list(p[[paste0(rcol, ".conf.low")]], p[[paste0(rcol, ".conf.high")]])
-    if (is.null(lo_hi[[1]])) lo_hi <- list(exp(p$conf.low), exp(p$conf.high))
-    p$.rlo <- lo_hi[[1]]
-    p$.rhi <- lo_hi[[2]]
-    map <- c(map, list(ratio = rcol, rlo = ".rlo", rhi = ".rhi"))
+    # the result's ratio limits, simultaneous with the simultaneous model-scale ones (pm_ratio_cols(), R/tidy.R)
+    rs <- paste0(rcol, if (sim) ".adj.conf." else ".conf.")
+    map <- c(map, list(ratio = rcol, rlo = paste0(rs, "low"), rhi = paste0(rs, "high")))
   }
   if (type != "pairs") cols$label[cols$key == "est"] <- if (type == "slopes") "Slope" else "Estimate"
   z <- !any(is.finite(p$df))                                          # z tests: no df column

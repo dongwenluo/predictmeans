@@ -7,6 +7,7 @@ library(predictmeans)
 data(Drug)
 g <- glm(cbind(R, N - R) ~ Drug + log10Dose, family = binomial, data = Drug)
 pm <- predictmeans(g, "Drug", adj = "none")
+summary(pm)
 pm$means     # estimate on the logit scale; response* columns are probabilities
 pm$pairs     # odds.ratio with limits
 ```

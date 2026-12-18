@@ -116,7 +116,9 @@ of \code{\link{advice}()}.
 The object holds the content only (numbers, roles, headers, notes); how it looks is decided when it is drawn:
 \code{print()} (plain text), \code{format(x, "latex")}, \code{format(x, "markdown")},
 \code{flextable::as_flextable(x)} (Word, PowerPoint), and in R Markdown or Quarto a chunk that returns the table
-gives LaTeX for a PDF and Markdown otherwise.
+gives LaTeX for a PDF and Markdown otherwise. With \code{options(predictmeans.knit = "publish")} a chunk that
+returns a result itself (e.g. \code{pm}) shows its \code{pm_publish()} table the same way (one table: e.g. the
+means on the model scale, or the ANOVA of \code{permmodels()}); by default it shows the console view.
 }
 \details{
 Letters are those of the result (column \code{group} of \code{means}): superscripts by default, a column with
@@ -135,6 +137,7 @@ library(predictmeans)
 Oats$nitro <- factor(Oats$nitro)
 fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Oats)
 pm <- predictmeans(fm, "nitro:Variety", adj = "tukey")
+summary(pm)
 pm_publish(pm)                                   # wide: nitro down, Variety across
 pm_publish(predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey"))   # nested
 pm_publish(pm, layout = "long", digits = 1)

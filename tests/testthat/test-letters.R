@@ -23,7 +23,7 @@ test_that("letter_ci with atvar: letters from the overlap of the comparison inte
   expect_match(r$mean_table$Note, "overlap of the comparison intervals", fixed = TRUE)
   expect_match(r$mean_table$Note, "at each level of Variety$")
   expect_equal(r$means$group[match(paste(tab$Variety, tab$nitro), paste(r$means$Variety, r$means$nitro))],
-               as.character(tab$LetterGrp))
+               trimws(as.character(tab$LetterGrp)))
 })
 
 test_that("letter_ci: a mean without a CI gets no letter instead of an error", {
@@ -34,12 +34,17 @@ test_that("letter_ci: a mean without a CI gets no letter instead of an error", {
   expect_equal(trimws(lets[-3]), trimws(unname(pm_ci_mcp(c(0, 1, 8), c(2, 3, 10)))))
 })
 
-test_that("a factor named 'group' is kept; the letters are left out with a message (Rule 1 review 2026-12-10)", {
+test_that("a factor named 'group' is kept; the letters go in '.group' (2026-12-18; left out before)", {
   set.seed(2)
   d <- data.frame(group = factor(rep(c("a", "b", "c"), each = 5)), y = rnorm(15, rep(c(0, 0.2, 3), each = 5)))
-  expect_message(p <- predictmeans(lm(y ~ group, d), "group", adj = "tukey"), "a factor is named 'group'")
+  p <- predictmeans(lm(y ~ group, d), "group", adj = "tukey")
   expect_equal(as.character(p$means$group), c("a", "b", "c"))
+  expect_true(is.character(p$means$.group))
   out <- capture.output(summary(p))
-  expect_false(any(grepl("sharing a letter", out)))
-  expect_error(suppressMessages(autoplot(p, type = "bar", letters = TRUE)), "no letters")
+  expect_true(any(grepl("sharing a letter", out)))
+  b <- autoplot(p, type = "bar", letters = TRUE)
+  expect_s3_class(b, "ggplot")
+  labs <- lapply(seq_along(b$layers), function(i) ggplot2::layer_data(b, i)$label)
+  lab <- unlist(labs[!vapply(labs, is.null, NA)])
+  expect_identical(lab[nzchar(lab) & lab != "LSD"], p$means$.group)          # (the LSD bar has its own label)
 })

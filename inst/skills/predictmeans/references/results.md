@@ -6,6 +6,7 @@ Contents: Core call; Arguments; `pm$means`; `pm$pairs`; `pm$settings`; Methods.
 
 ```r
 pm <- predictmeans(model, modelterm, adj = NULL, atvar = NULL, conf_level = 0.95, trans = I)
+summary(pm)
 ```
 
 Means average over the other factors of the model (equal weights by default) with covariates at their means.
@@ -58,7 +59,7 @@ They match SAS `LSMEANS` and emmeans. Nothing is printed or drawn during the cal
 | `over` | only when some mean averages over empty cells: the cells it averages; NA for the others |
 | `comparison.low`, `comparison.high` | comparison intervals (with pairs): two means differ at `settings$level` when these do not overlap; NA for a mean over empty cells whose pairs are not differences of the shown means |
 | `response`, `response.std.error`, `response.conf.low`, `response.conf.high` | back-transformed means (non-identity link or `trans`); SE by the delta method; limits clipped to the response's range, NA when the interval lies outside it or crosses the pole of `1/y` |
-| `group` | letters, lowercase (only with comparisons; `options(predictmeans.letters = "upper")` for capitals); sharing a letter: no difference detected (not evidence of equality); a factor named `group` keeps its name and the letters are left out |
+| `group` | letters, lowercase (only with comparisons; `options(predictmeans.letters = "upper")` for capitals); sharing a letter: no difference detected (not evidence of equality); a factor named `group` keeps its name and the letters go in `.group` (as emmeans) |
 | `n` | observations in the cell |
 | `estimable` | FALSE when the mean cannot be estimated (`estimate` NA) |
 
@@ -68,8 +69,9 @@ NULL with one mean, or with more than 100 means and no comparison asked for.
 
 | column | meaning |
 |---|---|
+| `by` | the `atvar` level; with `atvar` only pairs within a level are listed (the 1.x matrices keep all) |
+| `contrast` | `"level1 - level2"`; within an `atvar` level without its factors (`"0 - 0.2"`) |
 | `level1`, `level2` | the two means (`"a:b"` for several factors) |
-| `by` | the `atvar` level (NA for pairs across levels) |
 | `over` | only with empty cells: the cells the pair is compared on (`"none"`: NA pair) |
 | `estimate` | `level1` minus `level2` (link scale) |
 | `std.error`, `df`, `statistic`, `p.value` | t test of the difference (`p.value` unadjusted) |
@@ -79,8 +81,9 @@ NULL with one mean, or with more than 100 means and no comparison asked for.
 | `lsd` | least significant difference (half-width of those limits) |
 | `adj.conf.low`, `adj.conf.high` | simultaneous limits with tukey, bonferroni, sidak, scheffe, mvt (with `permlist` also westfall); exclude 0 exactly when `p.adj` < `settings$level` |
 | `p.method` | `"t"`, `"tukey"`, `"permutation"` or `"bootstrap"` |
-| `ratio`, `ratio.conf.low`, `ratio.conf.high` | log link or `trans = exp`: ratio of the means |
-| `odds.ratio`, `odds.ratio.conf.low`, `odds.ratio.conf.high` | logit link: odds ratio |
+| `ratio`, `ratio.std.error`, `ratio.conf.low`, `ratio.conf.high`, `ratio.adj.conf.low`, `ratio.adj.conf.high` | log link or `trans = exp`: ratio of the means, exp() of `estimate` and of each set of limits (`adj.` = simultaneous, with `adj.conf.*`); SE by the delta method; the prefix stays because `conf.low` holds the log-scale limits |
+| `odds.ratio`, `odds.ratio.std.error`, `odds.ratio.conf.low`, `odds.ratio.conf.high`, `odds.ratio.adj.conf.low`, `odds.ratio.adj.conf.high` | logit link: odds ratio, as `ratio` |
+| `hazard.ratio`, `time.ratio` (with the same suffixes) | Cox: hazard ratio; survreg on log time: time ratio |
 
 `pm$LSD` comes from the pairs' own df and family; one value is printed only when all are equal
 (`attr(pm$LSD, "equal")`), else the range and advice `lsd_varies`.
@@ -96,9 +99,16 @@ inflation: `"conditional"` or `"overall"`), `model_class`, `version`.
 
 ## Methods
 
-`as.data.frame(pm)`, `as.data.frame(pm, what = "pairs")`, `generics::tidy(pm)`, `generics::glance(pm)` (one row:
+`print(pm)`: the means and a footer (number of pairs, how many differ, SED, LSD); `summary(pm)` adds the pairs
+(50 rows at most); `print(pm, legacy = TRUE)` the 1.x tables; `options(predictmeans.digits = )` sets the significant
+digits of every print (4); `options(predictmeans.knit = "publish")`: in R Markdown a returned result renders as
+`pm_publish()`.
+`as.data.frame(pm)`, `as.data.frame(pm, what = "pairs")`, `tidy(pm)`, `glance(pm)` (re-exported from generics; one row:
 term, numbers of means and pairs, df method, adjustment, SED range, mean LSD), `summary(pm)`, `coef(pm)`,
-`vcov(pm)` (named `"a:b"`), `advice(pm)`.
+`vcov(pm)` (named `"a:b"`), `advice(pm)`. `tidy(x, scale = "response")` (predictmeans, contrastmeans, curves,
+Bayesian results): the same rows with the back-transformed means, or the ratios of pairs, in `estimate`, `std.error`,
+`conf.*`, `adj.conf.*` and a `scale` column naming them; tests (`df`, `statistic`, p-values) unchanged; stops when the
+table has one scale.
 `ggplot2::autoplot(pm, type = c("means", "bar", "ci", "pvalue"), interval = c("lsd", "sed", "ci", "comparison",
 "none"), data = FALSE)`; `plot(pm)` is the same. `marginaleffects::hypotheses()` works after
 `options(marginaleffects_model_classes = "predictmeans")`.

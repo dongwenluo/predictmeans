@@ -1,0 +1,101 @@
+## print(), summary() and knit_print() of predictmeans results (R/autoplot.R, R/publish-markdown.R)
+
+oats_fac <- function() {
+  d <- as.data.frame(nlme::Oats)
+  d$nitro <- factor(d$nitro)
+  d
+}
+
+test_that("print() shows the means and a pairs count; summary() adds the pairs table; legacy keeps 1.x", {
+  fm <- lm(yield ~ nitro*Variety, data = oats_fac())
+  pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
+  out <- capture.output(print(pm))
+  expect_true(any(grepl("^ +Variety nitro estimate std.error", out)))
+  nsig <- sum(pm$pairs$p.adj < 0.05)
+  expect_true(any(grepl(paste0("^18 pairwise comparisons within each level of Variety; ", nsig,
+                               " with adjusted p < 0.05. summary\\(\\) lists them."), out)))
+  expect_false(any(grepl("contrast", out)))
+  expect_false(any(grepl("Predicted Means", out, fixed = TRUE)))
+  s <- capture.output(summary(pm))
+  expect_true(any(grepl("^ +by +contrast estimate std.error", s)))
+  expect_true(any(grepl("adj.conf.low adj.conf.high", s, fixed = TRUE)))
+  expect_true(any(grepl("SED: [0-9.]+ \\(equal for all pairs\\)", s)))
+  expect_true(any(grepl("Predicted Means", capture.output(print(pm, legacy = TRUE)), fixed = TRUE)))
+  op <- options(predictmeans.print = "legacy")
+  on.exit(options(op), add = TRUE)
+  expect_true(any(grepl("Predicted Means", capture.output(print(pm)), fixed = TRUE)))
+})
+
+test_that("digits: argument and option; long pairs tables are cut with a line", {
+  fm <- lm(yield ~ nitro*Variety, data = oats_fac())
+  pm <- predictmeans(fm, "nitro:Variety", adj = "holm")
+  expect_true(any(grepl("^ +0 +Golden Rain +80\\.00 ", capture.output(print(pm)))))
+  expect_true(any(grepl("^ +0 +Golden Rain +80\\.0000 ", capture.output(print(pm, digits = 6)))))
+  op <- options(predictmeans.digits = 6)
+  on.exit(options(op), add = TRUE)
+  expect_true(any(grepl("^ +0 +Golden Rain +80\\.0000 ", capture.output(print(pm)))))
+  s <- capture.output(summary(pm))
+  expect_true(any(grepl("^\\.\\.\\. 16 more rows: the pairs element", s)))     # 66 pairs, 50 shown
+  expect_true(any(grepl("p-values: t tests, adjusted by 'holm'.", s, fixed = TRUE)))
+  expect_true(any(grepl("p-values: t tests, not adjusted.",
+                        capture.output(summary(predictmeans(fm, "nitro"))), fixed = TRUE)))
+})
+
+test_that("knit_print() keeps the console view; options(predictmeans.knit = 'publish') renders pm_publish()", {
+  skip_if_not_installed("knitr")
+  fm <- lm(yield ~ nitro*Variety, data = oats_fac())
+  pm <- predictmeans(fm, "nitro", adj = "holm")
+  out <- capture.output(knitr::knit_print(pm))
+  expect_true(any(grepl("^Predicted means for 'nitro'", out)))
+  # step-wise adjustment: the LSD is labelled not adjusted, with one line saying why
+  expect_true(any(grepl("LSD (5%, not adjusted)", out, fixed = TRUE)))
+  expect_identical(sum(grepl("step-wise", out)), 1L)
+  expect_true(any(grepl("level (not adjusted) when these do not overlap", out, fixed = TRUE)))
+  op <- options(predictmeans.knit = "publish")
+  on.exit(options(op), add = TRUE)
+  k <- knitr::knit_print(pm)
+  expect_s3_class(k, "knit_asis")
+  expect_identical(unclass(k), unclass(knitr::knit_print(pm_publish(pm))))
+  expect_identical(sum(grepl("step-wise", strsplit(k, "\n")[[1]])), 1L)
+})
+
+test_that("summary() shows p.adj only when it differs from p.value", {
+  fm <- lm(yield ~ nitro*Variety, data = oats_fac())
+  expect_false(any(grepl("p.adj", capture.output(summary(predictmeans(fm, "nitro"))), fixed = TRUE)))
+  expect_true(any(grepl("p.adj", capture.output(summary(predictmeans(fm, "nitro", adj = "holm"))), fixed = TRUE)))
+})
+
+test_that("a factor named group or scale is not duplicated; tidy(scale =) keeps it", {
+  d <- oats_fac()
+  names(d)[names(d) == "Variety"] <- "group"
+  fl <- lm(log(yield) ~ nitro * group, data = d)
+  p <- predictmeans(fl, "group", adj = "tukey")
+  expect_identical(sum(names(p$means) == "group"), 1L)
+  expect_false(any(grepl("^group\\.", names(p$means))))
+  expect_true(".group" %in% names(p$means))
+  names(d)[names(d) == "group"] <- "scale"
+  ps <- predictmeans(lm(log(yield) ~ nitro * scale, data = d), "scale", adj = "tukey")
+  expect_identical(sum(names(ps$means) == "scale"), 1L)
+  tr <- tidy(ps, scale = "response")
+  expect_identical(as.character(tr$scale), as.character(ps$means$scale))
+  expect_true(all(tr$.scale == "response"))
+})
+
+test_that("print methods take digits from the option", {
+  fm <- lm(yield ~ nitro + Variety, data = oats_fac())
+  j <- pm_joint(fm, "nitro")
+  op <- options(predictmeans.digits = 7)
+  on.exit(options(op), add = TRUE)
+  expect_true(any(grepl(format(signif(j$statistic, 7)), capture.output(print(j)), fixed = TRUE)))
+})
+
+test_that("summary() of semireg means names the covariate held fixed (settings$covariates is a data frame)", {
+  skip_on_cran()
+  set.seed(1)
+  sp <- expand.grid(t = 0:10, A = factor(c("a1", "a2", "a3")), Block = factor(1:6))
+  sp$y <- 2 + sin(sp$t/2) + c(0, 0.5, 1)[sp$A]*sp$t/10 + rnorm(6, 0, 0.5)[sp$Block] + rnorm(nrow(sp), 0, 0.3)
+  fsp <- semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block), data = sp)
+  pm <- predictmeans(fsp, "A", covariate = c(t = 5), adj = "none")
+  expect_identical(pm$settings$covariates, data.frame(t = 5))
+  expect_true(any(grepl("Covariates fixed at: t = 5", capture.output(summary(pm)), fixed = TRUE)))
+})

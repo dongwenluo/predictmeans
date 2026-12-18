@@ -82,10 +82,10 @@ pm_check(cox)
 ##   !  Outliers (|deviance residual| > 3)  1 of 226: 57 (3.2)                    
 ## 
 ## Proportional hazards
-##   OK Proportional hazards: ecog          3 df, km time                     0.11
-##   OK Proportional hazards: sex           1 df, km time                     0.11
-##   OK Proportional hazards: age           1 df, km time                     0.64
-##   OK Proportional hazards: all terms     5 df, km time                     0.13
+##   OK Proportional hazards: ecog          3 df, km time                   0.1053
+##   OK Proportional hazards: sex           1 df, km time                   0.1062
+##   OK Proportional hazards: age           1 df, km time                   0.6417
+##   OK Proportional hazards: all terms     5 df, km time                   0.1329
 ## 
 ## Notes
 ## ! Outliers (|deviance residual| > 3): Check these observations (times,
@@ -117,6 +117,57 @@ p-values and limits are simultaneous over the six pairs of scores:
 
 ``` r
 pm_cox <- predictmeans(cox, "ecog", adj = "tukey")
+summary(pm_cox)
+```
+
+```
+## Predicted means for 'ecog' (coxph model; df: asymptotic (z))
+## Confidence limits: 95%
+## 
+##  ecog   age estimate std.error  df conf.low conf.high response
+##     0 62.43 -0.46735   0.13911 Inf  -0.7400  -0.19471   0.6267
+##     1 62.43 -0.05826   0.08047 Inf  -0.2160   0.09945   0.9434
+##     2 62.43  0.44703   0.14262 Inf   0.1675   0.72656   1.5637
+##     3 62.43  1.47805   1.01423 Inf  -0.5098   3.46591   4.3844
+##  response.std.error response.conf.low response.conf.high group
+##             0.08717            0.4771             0.8231    a 
+##             0.07591            0.8058             1.1046    a 
+##             0.22301            1.1823             2.0680     b
+##             4.44680            0.6006            32.0056    ab
+## 
+## 6 pairwise comparisons; 2 with adjusted p < 0.05.
+##  contrast estimate std.error  df statistic  p.value     p.adj adj.conf.low
+##     0 - 1  -0.4091    0.1996 Inf    -2.050  0.04041      0.17      -0.9219
+##     0 - 2  -0.9144    0.2292 Inf    -3.990  < 1e-04 0.0003848      -1.5031
+##     1 - 2  -0.5053    0.1909 Inf    -2.646 0.008139    0.0406      -0.9958
+##     0 - 3  -1.9454    1.0297 Inf    -1.889  0.05885    0.2326      -4.5907
+##     1 - 3  -1.5363    1.0210 Inf    -1.505   0.1324    0.4346      -4.1592
+##     2 - 3  -1.0310    1.0238 Inf    -1.007   0.3139    0.7453      -3.6613
+##  adj.conf.high hazard.ratio
+##        0.10369       0.6643
+##       -0.32561       0.4008
+##       -0.01475       0.6033
+##        0.69989       0.1429
+##        1.08657       0.2152
+##        1.59921       0.3566
+## 
+## SED: min 0.1909, mean 0.6157, max 1.03
+## LSD (5%, tukey): min 0.4905, mean 1.582, max 2.645 (they differ: use each pair's p-value or LSD)
+## p-values: z tests, adjusted by 'tukey'.
+## Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
+## Comparison intervals: mean +/- 2.265 SE (97.6% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
+## Back-transformed by the inverse link: 'response' is the hazard relative to the data's average linear predictor.
+## Covariates fixed at: age = 62.43
+## 
+## Advice:
+## ! Mean(s) with SE over 3 times the median: 3. Few data or extrapolation
+##   (empty cells, covariate far from its data); check the counts (n) before
+##   comparing them.
+## i 3 of 6 pairs are judged differently by the average LSD than by their own
+##   test (LSDs 0.491 to 2.65): use the p-values or pairs$lsd.
+```
+
+``` r
 pm_cox$pairs[, c("level1", "level2", "estimate", "std.error", "p.adj", "hazard.ratio", "adj.conf.low",
                  "adj.conf.high")]
 ```
@@ -260,6 +311,63 @@ fr_gamma <- coxph(Surv(time, status) ~ ecog + sex + age + frailty(inst), data = 
 fr_lnorm <- coxph(Surv(time, status) ~ ecog + sex + age + frailty.gaussian(inst), data = lung2)
 fr_coxme <- coxme(Surv(time, status) ~ ecog + sex + age + (1 | inst), data = lung2)
 pm_fr <- predictmeans(fr_coxme, "ecog", adj = "none")
+summary(pm_fr)
+```
+
+```
+## Predicted means for 'ecog' (coxme model; df: asymptotic (z))
+## Confidence limits: 95%
+## 
+##  ecog   age estimate std.error  df conf.low conf.high response
+##     0 62.43 -0.48336   0.14061 Inf  -0.7590  -0.20776   0.6167
+##     1 62.43 -0.06547   0.08173 Inf  -0.2257   0.09472   0.9366
+##     2 62.43  0.48297   0.14626 Inf   0.1963   0.76964   1.6209
+##     3 62.43  1.54697   1.02253 Inf  -0.4572   3.55110   4.6972
+##  response.std.error response.conf.low response.conf.high group
+##             0.08672            0.4682             0.8124   a  
+##             0.07655            0.7980             1.0994    b 
+##             0.23708            1.2169             2.1590     c
+##             4.80306            0.6331            34.8516   abc
+## 
+## 6 pairwise comparisons; 3 with p < 0.05.
+##  contrast estimate std.error  df statistic  p.value conf.low conf.high
+##     0 - 1  -0.4179    0.2018 Inf    -2.071   0.0384  -0.8135 -0.022318
+##     0 - 2  -0.9663    0.2337 Inf    -4.136  < 1e-04  -1.4243 -0.508381
+##     1 - 2  -0.5484    0.1956 Inf    -2.804 0.005045  -0.9318 -0.165107
+##     0 - 3  -2.0303    1.0380 Inf    -1.956  0.05046  -4.0647  0.004064
+##     1 - 3  -1.6124    1.0297 Inf    -1.566   0.1173  -3.6305  0.405643
+##     2 - 3  -1.0640    1.0324 Inf    -1.031   0.3027  -3.0874  0.959380
+##  hazard.ratio
+##        0.6584
+##        0.3805
+##        0.5779
+##        0.1313
+##        0.1994
+##        0.3451
+## 
+## SED: min 0.1956, mean 0.6218, max 1.038
+## LSD (5%): min 0.3833, mean 1.219, max 2.034 (they differ: use each pair's p-value or LSD)
+## p-values: z tests, not adjusted.
+## Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
+## Comparison intervals: mean +/- 1.727 SE (91.6% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: 1 of 6 pairs are judged differently by their own test). The 95% confidence limits are not for comparing means.
+## Back-transformed by the inverse link: 'response' is the hazard relative to the data's average linear predictor, for a typical inst.
+## Covariates fixed at: age = 62.43
+## 
+## Advice:
+## ! Mean(s) with SE over 3 times the median: 3. Few data or extrapolation
+##   (empty cells, covariate far from its data); check the counts (n) before
+##   comparing them.
+## i 5 of 6 pairs are judged differently by the average LSD than by their own
+##   test (LSDs 0.383 to 2.03): use the p-values or pairs$lsd.
+## i Hazard ratios are conditional on the inst effect (a typical cluster), not
+##   marginal; a model without it, coxph(..., cluster = inst), gives marginal
+##   ones (working independence) with robust SEs.
+## i 6 pairs tested without adjustment: some will be significant by chance. If
+##   they are a family, use adj = "holm" (any design) or "tukey"/"mvt" (all
+##   pairs).
+```
+
+``` r
 pm_fr$settings$back_transform$estimate
 ```
 
@@ -344,6 +452,60 @@ model is shown as well, for its medians:
 
 ``` r
 pm_aft <- predictmeans(aft, "ecog", adj = "none")
+summary(pm_aft)
+```
+
+```
+## Predicted means for 'ecog' (survreg model; df: asymptotic (z))
+## Confidence limits: 95%
+## 
+##  ecog   age estimate std.error  df conf.low conf.high response
+##     0 62.43    6.001    0.1475 Inf    5.712     6.290    403.7
+##     1 62.43    5.809    0.1059 Inf    5.601     6.016    333.2
+##     2 62.43    5.254    0.1531 Inf    4.954     5.554    191.4
+##     3 62.43    5.174    1.0290 Inf    3.157     7.191    176.6
+##  response.std.error response.conf.low response.conf.high group
+##               59.54            302.38              539.0    a 
+##               35.30            270.74              410.1    a 
+##               29.31            141.77              258.4     b
+##              181.76             23.51             1327.3    ab
+## 
+## 6 pairwise comparisons; 2 with p < 0.05.
+##  contrast estimate std.error  df statistic   p.value conf.low conf.high
+##     0 - 1  0.19192    0.1766 Inf   1.08644    0.2773  -0.1543    0.5381
+##     0 - 2  0.74639    0.2106 Inf   3.54403 0.0003941   0.3336    1.1592
+##     1 - 2  0.55447    0.1853 Inf   2.99171  0.002774   0.1912    0.9177
+##     0 - 3  0.82664    1.0378 Inf   0.79652    0.4257  -1.2074    2.8607
+##     1 - 3  0.63472    1.0332 Inf   0.61433     0.539  -1.3903    2.6598
+##     2 - 3  0.08025    1.0378 Inf   0.07733    0.9384  -1.9537    2.1143
+##  time.ratio
+##       1.212
+##       2.109
+##       1.741
+##       2.286
+##       1.887
+##       1.084
+## 
+## SED: min 0.1766, mean 0.6136, max 1.038
+## LSD (5%): min 0.3462, mean 1.203, max 2.034 (they differ: use each pair's p-value or LSD)
+## p-values: z tests, not adjusted.
+## Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
+## Comparison intervals: mean +/- 1.563 SE (88.2% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
+## Back-transformed by the inverse link: 'response' is the median survival time.
+## Covariates fixed at: age = 62.43
+## 
+## Advice:
+## ! Mean(s) with SE over 3 times the median: 3. Few data or extrapolation
+##   (empty cells, covariate far from its data); check the counts (n) before
+##   comparing them.
+## i 2 of 6 pairs are judged differently by the average LSD than by their own
+##   test (LSDs 0.346 to 2.03): use the p-values or pairs$lsd.
+## i 6 pairs tested without adjustment: some will be significant by chance. If
+##   they are a family, use adj = "holm" (any design) or "tukey"/"mvt" (all
+##   pairs).
+```
+
+``` r
 pm_aft$means[, c("ecog", "estimate", "std.error", "response", "response.conf.low", "response.conf.high")]
 ```
 
@@ -442,6 +604,50 @@ pm_check(bw)[, c("check", "result")]
 
 ``` r
 pb <- predictmeans(bw, "ecog", adj = "none")
+summary(pb)
+```
+
+```
+## Posterior summaries of the means of 'ecog' (brmsfit model, 2000 draws)
+## Estimate: posterior median; limits: 95% equal-tailed credible interval; no df
+## Response scale: posterior median of the mean survival time, exp of each draw (random effects at zero: a typical cluster); bias_adjust = TRUE gives the mean
+## 
+##  ecog   age estimate posterior.sd conf.low conf.high response
+##     0 62.43    6.321      0.13410    6.070     6.593    556.3
+##     1 62.43    6.023      0.09762    5.851     6.233    412.6
+##     2 62.43    5.605      0.13100    5.335     5.865    271.9
+##     3 62.43    5.163      0.96020    3.857     7.615    174.6
+##  response.posterior.sd response.conf.low response.conf.high   n
+##                  76.70             432.7              729.8  63
+##                  41.15             347.6              509.2 113
+##                  35.97             207.6              352.6  49
+##                2566.00              47.3             2028.0   1
+## 
+## Pairwise differences (pd: probability of direction):
+##  contrast level1 level2 estimate posterior.sd conf.low conf.high     pd
+##     0 - 1      0      1   0.2905       0.1474  0.01622    0.5974 0.9790
+##     0 - 2      0      2   0.7193       0.1758  0.38110    1.0820 1.0000
+##     1 - 2      1      2   0.4209       0.1544  0.12310    0.7445 0.9950
+##     0 - 3      0      3   1.1430       0.9692 -1.26000    2.4880 0.8620
+##     1 - 3      1      3   0.8674       0.9605 -1.57900    2.1580 0.7985
+##     2 - 3      2      3   0.4257       0.9579 -1.99300    1.7350 0.6745
+##  hazard.ratio hazard.ratio.conf.low hazard.ratio.conf.high time.ratio
+##        0.6755               0.45320                 0.9763      1.337
+##        0.3821               0.24390                 0.6007      2.053
+##        0.5672               0.37160                 0.8519      1.523
+##        0.2165               0.03556                 5.4790      3.138
+##        0.3136               0.05403                 8.4500      2.381
+##        0.5711               0.09580                13.6300      1.531
+##  time.ratio.conf.low time.ratio.conf.high
+##               1.0160                1.817
+##               1.4640                2.949
+##               1.1310                2.105
+##               0.2836               12.030
+##               0.2061                8.658
+##               0.1363                5.670
+```
+
+``` r
 pb$pairs[1:3, c("level1", "level2", "time.ratio", "hazard.ratio", "hazard.ratio.conf.low",
                 "hazard.ratio.conf.high", "pd")]
 ```

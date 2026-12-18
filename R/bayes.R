@@ -663,16 +663,6 @@ pm_bayes_ratio_kind <- function(model, opt) {
   pm_ratio_kind(opt$trans, model, isTRUE(opt$link_scale))
 }
 
-## exp() of the summaries of a log-scale table: ratios (the median and the limits transform exactly)
-pm_bayes_ratio <- function(tab, kind) {
-  if (is.null(kind)) return(tab)
-  pre <- switch(kind, log = "ratio", logit = "odds.ratio", hazard = "hazard.ratio", time = "time.ratio")
-  tab[[pre]] <- exp(tab$estimate)
-  tab[[paste0(pre, ".conf.low")]] <- exp(tab$conf.low)
-  tab[[paste0(pre, ".conf.high")]] <- exp(tab$conf.high)
-  tab
-}
-
 ## Letters from the simultaneous intervals of the pairs: two means share a letter when the band of their
 ## difference holds 0 (only with 'adj': pointwise intervals would not make a set of letters that holds jointly)
 pm_bayes_letters <- function(pairs, labels) {
@@ -750,7 +740,7 @@ pm_bayes_means <- function(opt, est) {
     if (!is.null(by)) pairs$by <- by[pp$j[keep]]
     if (any(cr$sub)) pairs$over <- cr$over
     pairs <- cbind(pairs, pm_bayes_compare(D, level, band = band, rope = rope, families = fam))
-    pairs <- pm_bayes_ratio(pairs, if (mt == "overall") "log" else pm_bayes_ratio_kind(model, opt))
+    pairs <- pm_ratio_cols(pairs, if (mt == "overall") "log" else pm_bayes_ratio_kind(model, opt))
     if (identical(pm_bayes_ratio_kind(model, opt), "time") && model$surv != "lognormal") {
       pairs <- cbind(pairs, pm_bayes_hr(model, D, level))
     }
@@ -772,7 +762,8 @@ pm_bayes_means <- function(opt, est) {
     settings$pairs_scale <- "estimate: log of the ratio of the overall means; ratio: their ratio"
   }
   if (!is.null(model$ord)) settings$scale <- pm_bayes_ord_scale(model)
-  out <- structure(list(means = means, pairs = pairs, settings = settings), class = "pm_bayesmeans",
+  out <- structure(list(means = pm_col_order(means, c(opt$atvar, opt$vars)), pairs = pm_pairs_tidy(pairs, opt$vars, opt$atvar),
+                         settings = settings), class = "pm_bayesmeans",
                    draws = list(means = M, pairs = if (!is.null(pairs)) D, response = back$draws))
   # class probabilities or the mean class of a cumulative model, for each mean
   if (mt %in% c("prob", "mean_class")) {
@@ -1041,7 +1032,8 @@ pm_bayes_mix_means <- function(opt, est) {
            "order = \"mu\", which fixes their labels; theta: its posterior median mixing proportion), averaged over ",
            "the cells of the mean; pairs within a component")
   }
-  out <- structure(list(means = means, pairs = pairs, settings = settings), class = "pm_bayesmeans",
+  out <- structure(list(means = pm_col_order(means, c(opt$atvar, opt$vars)), pairs = pm_pairs_tidy(pairs, opt$vars, opt$atvar),
+                         settings = settings), class = "pm_bayesmeans",
                    draws = list(means = H, pairs = D))
   do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, S)))
 }
@@ -1145,7 +1137,7 @@ pm_bayes_cat_means <- function(opt, est) {
                         stringsAsFactors = FALSE)
     fam <- match(byp, unique(byp))
     pairs <- cbind(pairs, pm_bayes_compare(D, level, band = band, rope = rope, families = fam))
-    if (mt == "prob") pairs <- pm_bayes_ratio(pairs, "logit")
+    if (mt == "prob") pairs <- pm_ratio_cols(pairs, "logit")
   }
   settings <- pm_bayes_settings(model, opt$modelterm, level, if (band) "simultaneous (Besag et al. 1995)" else "none",
                                 c(var, opt$atvar), NULL, rope, S)
@@ -1163,7 +1155,8 @@ pm_bayes_cat_means <- function(opt, est) {
                        "within a class: differences of probabilities"),
     link = paste0("the class predictors log(P[class] / P[", cf$reference, "]) (column '", var, "'); pairs within a ",
                   "predictor"))
-  out <- structure(list(means = means, pairs = pairs, settings = settings), class = "pm_bayesmeans",
+  out <- structure(list(means = pm_col_order(means, c(opt$atvar, opt$vars)), pairs = pm_pairs_tidy(pairs, opt$vars, opt$atvar),
+                         settings = settings), class = "pm_bayesmeans",
                    draws = list(means = D0, pairs = if (!is.null(pairs)) D))
   do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, S)))
 }
@@ -1552,7 +1545,7 @@ pm_bayes_popmean <- function(h, M, s2) {
 }
 
 #' @exportS3Method print pm_bayesmeans
-print.pm_bayesmeans <- function(x, digits = 4, ...) {
+print.pm_bayesmeans <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   s <- x$settings
   cat("Posterior summaries of the means of '", s$modelterm, "' (", s$model_class, " model, ", s$draws, " draws)\n",
       "Estimate: posterior median; limits: ", (1 - s$level) * 100, "% equal-tailed credible interval; no df\n",
@@ -1562,14 +1555,16 @@ print.pm_bayesmeans <- function(x, digits = 4, ...) {
   if (!is.null(s$pairs_scale)) cat("Pairs: ", s$pairs_scale, "\n", sep = "")
   cat("\n")
   num <- function(d) { d[] <- lapply(d, function(z) if (is.numeric(z)) signif(z, digits) else z); d }
-  print(num(x$means[setdiff(names(x$means), "estimable")]), row.names = FALSE)
+  m <- x$means[setdiff(names(x$means), "estimable")]
+  for (k in intersect(c("group", ".group"), names(m))) if (is.character(m[[k]])) m[[k]] <- pm_letters_align(m[[k]])
+  print(num(m), row.names = FALSE)
   if (!is.null(x$pairs)) {
     cat("\nPairwise differences", if (!is.null(s$atvar)) paste0(" within each level of ", paste(s$atvar, collapse = " and ")),
         " (pd: probability of direction", if (!is.null(s$equivalence)) paste0("; p.rope: posterior probability within (",
         paste(format(s$equivalence), collapse = ", "), ")"), if (s$adjust != "none") "; adj.conf: simultaneous band",
         "):\n", sep = "")
     print(num(x$pairs), row.names = FALSE)
-    if (is.character(x$means$group)) cat("Means sharing a letter: the simultaneous band of their difference holds 0 (not evidence that they are equal).\n")
+    if (!is.null(pm_letters_of(x$means))) cat("Means sharing a letter: the simultaneous band of their difference holds 0 (not evidence that they are equal).\n")
   }
   if (!is.null(x$probs)) {
     cat("\n", if (identical(attr(x$probs, "what"), "mean_class")) "Mean class" else "Class probabilities",
@@ -1582,8 +1577,14 @@ print.pm_bayesmeans <- function(x, digits = 4, ...) {
   invisible(x)
 }
 
+## summary(): the same view as print() (it already lists the pairs), so summary(pm) works for every predictmeans() result.
+#' @exportS3Method summary pm_bayesmeans
+summary.pm_bayesmeans <- function(object, ...) object
+
 #' @exportS3Method generics::tidy pm_bayesmeans
-tidy.pm_bayesmeans <- function(x, what = c("means", "pairs", "probs"), ...) x[[match.arg(what)]]
+tidy.pm_bayesmeans <- function(x, what = c("means", "pairs", "probs"), scale = c("model", "response"), ...) {
+  pm_result_table(x, match.arg(what), c("means", "pairs", "probs"), scale = match.arg(scale))   # R/tidy.R
+}
 #' @exportS3Method as.data.frame pm_bayesmeans
 as.data.frame.pm_bayesmeans <- function(x, row.names = NULL, optional = FALSE, what = c("means", "pairs", "probs"),
                                         ...) {
@@ -1670,7 +1671,7 @@ pm_bayes_contrasts <- function(model, rK, ctrmatrix, cr, modelterm, adj, level, 
 }
 
 #' @exportS3Method print pm_bayescontrasts
-print.pm_bayescontrasts <- function(x, digits = 4, ...) {
+print.pm_bayescontrasts <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   s <- x$settings
   cat("Posterior summaries of contrasts of '", s$modelterm, "' (", s$model_class, " model, ", s$draws, " draws)\n",
       "Estimate: posterior median; limits: ", (1 - s$level) * 100, "% equal-tailed credible interval",
@@ -1687,7 +1688,9 @@ print.pm_bayescontrasts <- function(x, digits = 4, ...) {
   invisible(x)
 }
 #' @exportS3Method generics::tidy pm_bayescontrasts
-tidy.pm_bayescontrasts <- function(x, what = c("contrasts", "joint"), ...) x[[match.arg(what)]]
+tidy.pm_bayescontrasts <- function(x, what = c("contrasts", "joint"), scale = c("model", "response"), ...) {
+  pm_result_table(x, match.arg(what), c("contrasts", "joint"), scale = match.arg(scale))         # R/tidy.R
+}
 #' @exportS3Method as.data.frame pm_bayescontrasts
 as.data.frame.pm_bayescontrasts <- function(x, row.names = NULL, optional = FALSE, what = c("contrasts", "joint"),
                                             ...) {
@@ -1801,7 +1804,7 @@ pm_bayes_r2 <- function(model, conf_level = 0.95) {
 }
 
 #' @exportS3Method print pm_bayes_r2
-print.pm_bayes_r2 <- function(x, digits = 3, ...) {
+print.pm_bayes_r2 <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   cat("Nakagawa R2 of each posterior draw (", nrow(attr(x, "draws")), " draws): median, posterior SD and ",
       attr(x, "conf_level") * 100, "% equal-tailed interval\n", sep = "")
   y <- as.data.frame(unclass(x))
@@ -2146,7 +2149,7 @@ pm_bayes_curve_diff <- function(contr, KK, pltdf, vars, covariate, modelterm, mo
     names(r) <- paste0("response.", sub("^estimate$", "", names(r)))
     names(r)[names(r) == "response."] <- "response"
     pairs <- cbind(pairs, r[setdiff(names(r), "response.pd")])
-    pairs <- pm_bayes_ratio(pairs, pm_bayes_ratio_kind(model, opt))
+    pairs <- pm_ratio_cols(pairs, pm_bayes_ratio_kind(model, opt))
   }
   rownames(pairs) <- NULL
   settings <- pm_bayes_curve_settings(model, modelterm, covariate, level, ba, nrow(draws), contr = levs[k],
@@ -2186,7 +2189,7 @@ pm_bayes_slopes <- function(model, L, lab, levs, est_ok, covariate, modelterm, a
 }
 
 #' @exportS3Method print pm_bayesslopes
-print.pm_bayesslopes <- function(x, digits = 4, ...) {
+print.pm_bayesslopes <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   s <- x$settings
   cat("Posterior summaries of the slopes of '", s$covariate, "' by '", s$modelterm, "' (", s$model_class, " model, ",
       s$draws, " draws; at ", s$covariate, " = ", format(signif(s$at, 4)), ")\n",

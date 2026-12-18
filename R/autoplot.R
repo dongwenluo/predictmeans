@@ -7,8 +7,10 @@
 #' @description
 #' \code{autoplot()} draws a \code{\link{predictmeans}} result as a \pkg{ggplot2} object: the means with one LSD
 #' bar (as predictmeans 1.x), as bars, as horizontal confidence intervals, or the pairwise p-values.
-#' \code{plot()} draws the same and prints it. \code{summary()} prints the means with a footer that states the
-#' degrees of freedom, the SED and LSD ranges, the p-value adjustment and the covariate values used. All are built
+#' \code{plot()} draws the same and prints it. \code{print()} shows the means with a footer that states the
+#' degrees of freedom, the number of pairs and how many differ, the SED and LSD ranges, the p-value adjustment and
+#' the covariate values used; \code{summary()} shows the same with the table of pairs (at most 50 rows; all are in
+#' the \code{pairs} element). The column names are those of the \code{means} and \code{pairs} tables. All are built
 #' from the \code{means} and \code{pairs} tables of the result: they do not compute statistics, so they can be used
 #' in reports and Shiny apps (e.g. \code{renderPlot(autoplot(pm))}) or made interactive with
 #' \code{plotly::ggplotly()}. Titles, labels and font sizes are changed with \pkg{ggplot2}, e.g.
@@ -25,9 +27,12 @@
 #'
 #' \method{plot}{pm_bayesmeans}(x, ...)
 #'
-#' \method{summary}{predictmeans}(object, digits = 4, ...)
+#' \method{print}{predictmeans}(x, digits = getOption("predictmeans.digits", 4),
+#'       legacy = identical(getOption("predictmeans.print"), "legacy"), ...)
 #'
-#' \method{print}{summary.predictmeans}(x, ...)
+#' \method{summary}{predictmeans}(object, digits = getOption("predictmeans.digits", 4), ...)
+#'
+#' \method{print}{summary.predictmeans}(x, digits = x$digits, pairs_table = TRUE, ...)
 #' @param object A result of \code{\link{predictmeans}}.
 #' @param type \code{"means"} (the default): points joined by lines for each level of \code{group};
 #'   \code{"bar"}: a bar chart of the means; \code{"ci"}: each mean with its confidence limits, drawn horizontally
@@ -73,7 +78,12 @@
 #'   what the bar is. No LSD bar on the response scale (an LSD is a difference on the model scale) or with
 #'   \code{scales = "free_y"} (one bar cannot be read across panels). The result must have letters (comparisons asked for with \code{adj}, \code{atvar} or
 #'   \code{letter_ci}). For a journal figure add \code{\link{pm_figure}}.
-#' @param digits Number of significant digits printed (plus two).
+#' @param digits Significant digits printed (4 by default). \code{options(predictmeans.digits = )} sets it for
+#'   every print and summary method of the package; \code{\link{pm_publish}} has its own \code{digits} (decimals, 2).
+#' @param legacy \code{TRUE} prints the tables of predictmeans 1.x (\code{"Predicted Means"},
+#'   \code{"Standard Error of Means"}, ...), as \code{print()} did up to version 2.0.2; \code{options(predictmeans.print =
+#'   "legacy")} makes it the default. The 1.x tables stay elements of the result either way.
+#' @param pairs_table \code{FALSE} leaves out the table of pairs (as \code{print()}).
 #' @param \dots For \code{plot()}: arguments of \code{autoplot()}, with \code{xvar} for its \code{x} (in \code{plot()} \code{x} is the
 #'   result). Otherwise not used.
 #' @return
@@ -99,7 +109,7 @@
 #'   fl <- lm(log(yield) ~ nitro * Variety, data = Oats)
 #'   ggplot2::autoplot(predictmeans(fl, "nitro:Variety"), type = "ci", data = TRUE)
 #' @name autoplot.predictmeans
-#' @aliases plot.predictmeans summary.predictmeans print.summary.predictmeans
+#' @aliases plot.predictmeans print.predictmeans summary.predictmeans print.summary.predictmeans
 NULL
 
 #' @exportS3Method ggplot2::autoplot predictmeans
@@ -537,17 +547,20 @@ pm_pvalue_plot <- function(object, values = FALSE) {
                 block_names = if (!is.null(pairs$by)) as.character(groups))
 }
 
+#' @exportS3Method print predictmeans
+print.predictmeans <- function(x, digits = getOption("predictmeans.digits", 4),
+                               legacy = identical(getOption("predictmeans.print"), "legacy"), ...) {
+  if (isTRUE(legacy)) return(NextMethod())                  # print.pdmlist(): the 1.x tables
+  print(summary(x, digits = digits), pairs_table = FALSE)
+  invisible(x)
+}
+
 #' @exportS3Method summary predictmeans
-summary.predictmeans <- function(object, digits = 4, ...) {
+summary.predictmeans <- function(object, digits = getOption("predictmeans.digits", 4), ...) {
   s <- object$settings
   means <- object$means
-  vars <- unlist(strsplit(s$modelterm, ":"))
-  lg <- if ("group" %in% vars) character(0) else "group"        # (a factor named 'group': no letters, R/tidy.R)
-  show <- c(setdiff(names(means), c("std.error", "df", "conf.low", "conf.high", "comparison.low", "comparison.high", "estimate", "response",
-                                    "response.conf.low", "response.conf.high", lg, "n", "estimable")),
-            "estimate", "std.error", "df", "conf.low", "conf.high",
-            intersect(c("response", "response.conf.low", "response.conf.high", lg), names(means)))
-  tab <- means[show]
+  # the stored order (pm_col_order(), R/tidy.R) without the comparison intervals and bookkeeping
+  tab <- means[setdiff(names(means), c("comparison.low", "comparison.high", "n", "estimable"))]
   num <- vapply(tab, is.numeric, logical(1))
   tab[num] <- lapply(tab[num], function(z) signif(z, digits + 2))
   pairs <- object$pairs
@@ -559,7 +572,8 @@ summary.predictmeans <- function(object, digits = 4, ...) {
 }
 
 #' @exportS3Method print summary.predictmeans
-print.summary.predictmeans <- function(x, ...) {
+print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE, ...) {
+  x$digits <- digits
   s <- x$settings
   fmt <- function(v) format(signif(v, x$digits))
   conf <- paste0((1 - s$level) * 100, "%")
@@ -576,7 +590,9 @@ print.summary.predictmeans <- function(x, ...) {
   }
   if (!is.null(s$response$classes)) cat("Scale: ", pm_cat_scale_text(s$response$classes, s$response$name), "\n", sep = "")
   cat("\n")
-  print(x$table, row.names = FALSE, digits = x$digits)
+  tab <- x$table
+  for (k in intersect(c("group", ".group"), names(tab))) if (is.character(tab[[k]])) tab[[k]] <- pm_letters_align(tab[[k]])
+  print(tab, row.names = FALSE, digits = x$digits)
   cat("\n")
   if (!is.null(x$probs)) {
     cat(if (identical(attr(x$probs, "what"), "mean_class")) "Mean class" else "Class probabilities",
@@ -604,31 +620,43 @@ print.summary.predictmeans <- function(x, ...) {
     within <- if (!is.null(s$atvar)) paste0(" within each level of ", paste(s$atvar, collapse = " and ")) else ""
     ne <- sum(is.na(p$estimate))                           # pairs of non-estimable means
     nb <- sum(is.na(p$std.error) & !is.na(p$estimate))     # pairs at the boundary of the parameter space: no SE
+    nsig <- sum(!is.na(p$p.adj) & p$p.adj < s$level)
     cat(nrow(p), " pairwise comparisons", within,
         if (ne || nb) paste0(" (", paste(c(if (ne) paste(ne, "not estimable"),
                                            if (nb) paste(nb, "without SE: at the boundary")), collapse = ", "), ")"),
-        ".\n", sep = "")
-    if (ne + nb < nrow(p)) cat("SED: min ", fmt(min(p$std.error, na.rm = TRUE)), ", mean ", fmt(mean(p$std.error, na.rm = TRUE)),
-                          ", max ", fmt(max(p$std.error, na.rm = TRUE)), "\n", sep = "")
+        "; ", nsig, " with ", if (identical(s$adjust, "none")) "p" else "adjusted p", " < ", s$level, ".",
+        if (!pairs_table) " summary() lists them.", "\n", sep = "")
+    if (pairs_table) {
+      pm_print_pairs(p, x$digits, s$adjust)
+      cat("\n")
+    }
+    if (ne + nb < nrow(p)) {
+      se <- range(p$std.error, na.rm = TRUE)
+      if (diff(se) <= 1e-8 * max(abs(se), 1)) cat("SED: ", fmt(se[1]), " (equal for all pairs)\n", sep = "") else
+        cat("SED: min ", fmt(se[1]), ", mean ", fmt(mean(p$std.error, na.rm = TRUE)), ", max ", fmt(se[2]), "\n", sep = "")
+    }
     # the LSDs that go with the p-values: adjusted when 'adj' has a critical value
-    adj_lsd <- !is.null(p$adj.conf.high)
-    lsd <- as.numeric(pm_pairs_lsd(p))
+    lsd <- pm_pairs_lsd(p)
+    lab <- pm_publish_lsd_label(s, list(adjusted = isTRUE(attr(lsd, "adjusted"))))     # (R/publish.R)
+    lsd <- as.numeric(lsd)
     r <- suppressWarnings(range(lsd, na.rm = TRUE))
-    lab <- paste0("LSD (", s$level * 100, "%", if (adj_lsd) paste0(", ", s$adjust), ")")
     if (!all(is.finite(r))) NULL else if (diff(r) <= 1e-8 * max(abs(r), 1)) cat(lab, ": ", fmt(r[1]), " (equal for all pairs)\n", sep = "") else
       cat(lab, ": min ", fmt(r[1]), ", mean ", fmt(mean(lsd, na.rm = TRUE)), ", max ", fmt(r[2]),
           " (they differ: use each pair's p-value or LSD)\n", sep = "")
+    step <- pm_stepwise_note(s, isTRUE(attr(pm_pairs_lsd(p), "adjusted")))
+    if (!is.null(step)) cat(step, "\n", sep = "")
 
     method <- if (identical(s$df_method, "permutation")) paste0("permutation (", s$nperm, " permutations)") else if (all(is.infinite(x$table$df))) "z tests" else "t tests"
-    cat("p-values: ", method, ", adjusted by '", s$adjust, "'.\n", sep = "")
-    if ("group" %in% names(x$table) && !is.factor(x$table$group)) {
+    cat("p-values: ", method, if (identical(s$adjust, "none")) ", not adjusted" else paste0(", adjusted by '", s$adjust, "'"), ".\n", sep = "")
+    if (!is.null(pm_letters_of(x$table))) {
       cat("Means sharing a letter: no difference detected at the ", s$level * 100, "% level",
           within, " (not evidence that they are equal).\n", sep = "")
     }
     cmp <- s$comparison
     if (!is.null(cmp)) {
       cat("Comparison intervals: mean +/- ", fmt(cmp$mult), " SE (", round(100 * cmp$conf_level, 1),
-          "% intervals); means differ at the ", s$level * 100, "% level when these do not overlap",
+          "% intervals); means differ at the ", s$level * 100, "% level",
+          if (!isTRUE(cmp$adjusted) && !identical(s$adjust, "none")) " (not adjusted)", " when these do not overlap",
           pm_comparison_caveat(cmp), ". The ", (1 - s$level) * 100, "% confidence limits are not for comparing means.\n",
           sep = "")
     }
@@ -650,6 +678,27 @@ print.summary.predictmeans <- function(x, ...) {
   invisible(x)
 }
 
+## The pairs table as summary() prints it: the comparison, its test and limits (the simultaneous ones when the
+## adjustment has them), the ratio when there is one; p-values below 1e-4 as "<1e-04"; at most 'max_rows' rows.
+pm_print_pairs <- function(p, digits, adjust, max_rows = 50) {
+  adj <- !is.null(p$adj.conf.low)
+  rcol <- pm_ratio_col(p)
+  # (p.adj: the adjusted p-values, or with a permlist the permutation p-values; the same as p.value otherwise)
+  padj <- !identical(adjust, "none") || any(p$p.method %in% "permutation")
+  keep <- c("by", "over", "contrast", "estimate", "std.error", "df", "statistic", "p.value", if (padj) "p.adj",
+            if (adj) c("adj.conf.low", "adj.conf.high") else c("conf.low", "conf.high"), rcol)
+  tab <- p[intersect(keep, names(p))]
+  if (!is.null(tab$by)) tab$by <- as.character(tab$by)
+  n <- nrow(tab)
+  if (n > max_rows) tab <- tab[seq_len(max_rows), , drop = FALSE]
+  for (k in intersect(c("p.value", "p.adj"), names(tab))) {
+    tab[[k]] <- vapply(tab[[k]], function(v) if (is.na(v)) "NA" else format.pval(v, digits = digits, eps = 1e-4), "")
+  }
+  print(tab, row.names = FALSE, digits = digits)
+  if (n > max_rows) cat("... ", n - max_rows, " more rows: the pairs element (tidy(x, \"pairs\")) has them all.\n", sep = "")
+  invisible(NULL)
+}
+
 ## Forest plot of the pairs table: each pair's estimate with its limits (the simultaneous ones when the pairs are
 ## adjusted and have them), a line at no difference; log ratios drawn as ratios on a log axis.
 pm_pairs_plot <- function(object, scale = "auto") {
@@ -659,7 +708,7 @@ pm_pairs_plot <- function(object, scale = "auto") {
          call. = FALSE)
   }
   s <- object$settings
-  rcol <- intersect(c("hazard.ratio", "time.ratio", "odds.ratio", "ratio"), names(pairs))[1]
+  rcol <- pm_ratio_col(pairs)
   if (scale == "response" && is.na(rcol)) {
     stop("These differences have no ratio scale (no log or logit link); use scale = \"model\".", call. = FALSE)
   }
@@ -728,8 +777,8 @@ pm_letters_check <- function(object, type, interval = "lsd", given = FALSE, scal
     stop("letters = TRUE draws one average LSD bar for the whole chart (interval = \"lsd\") or none ",
          "(interval = \"none\"), not error bars on the bars.", call. = FALSE)
   }
-  g <- object$means$group
-  if (is.null(g) || is.factor(g) || !any(nzchar(trimws(g)), na.rm = TRUE)) {
+  g <- pm_letters_of(object$means)
+  if (is.null(g) || !any(nzchar(trimws(g)), na.rm = TRUE)) {
     stop("This result has no letters: they come with comparisons (adj = \"tukey\", \"holm\", ..., atvar, or ",
          "letter_ci = TRUE) of up to 100 means.", call. = FALSE)
   }
@@ -785,7 +834,7 @@ pm_letters_note <- function(object, noun = "Means") {
 ## drawn), dodged as the means are; below the bar for a negative bar.
 pm_letters_layer <- function(means, lay, type, obs = NULL, interval = "lsd") {
   d <- means
-  d$.lab <- gsub(" ", "", as.character(d$group), fixed = TRUE)
+  d$.lab <- gsub(" ", "", as.character(pm_letters_of(d)), fixed = TRUE)
   # every mean stays in the data, so the letters dodge as the means; those without a letter are dropped after
   # dodging (na.rm)
   d$.lab[!is.finite(d$y) | is.na(d$.lab)] <- ""

@@ -45,11 +45,24 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
                    equivalence = pm_equiv_margins(equivalence),
                    vcov = "model", source = "model", bias_adjust = bt$sd,
                    df_cases = if (is.null(d$df_cases)) NA_character_ else d$df_cases,
-                   vcov_adjust = !is.null(d$kr), nperm = NA_integer_, covariates = covariate,
+                   vcov_adjust = !is.null(d$kr), nperm = NA_integer_,
+                   covariates = pm_cov_fixed(g$des$KK$fctnames, unlist(strsplit(modelterm, ":"))),   # (as predictmeans)
                    weights = "equal", weights_by = NA_character_, cov_reduce = pm_cov_reduce_label(cov_reduce),
                    component = if (is.null(pm_zi_component(semireg))) NA_character_ else "conditional", model_class = "semireg",
                    version = as.character(utils::packageVersion("predictmeans")))
-  out <- structure(list(means = means, pairs = pairs, settings = settings), vcov = g$V,
+  vars <- unlist(strsplit(modelterm, ":"))
+  V <- g$V
+  if (length(atvar)) {               # (as predictmeans(): the means grouped by the levels of 'atvar')
+    o <- do.call(order, unname(as.list(means[c(atvar, setdiff(vars, atvar))])))
+    means <- means[o, , drop = FALSE]
+    rownames(means) <- NULL
+    if (!is.null(V)) V <- V[o, o, drop = FALSE]
+    byl <- unique(do.call(paste, c(lapply(means[atvar], as.character), sep = " : ")))
+    if (is.data.frame(pairs) && !is.null(pairs$by)) pairs <- pairs[order(match(pairs$by, byl)), , drop = FALSE]
+  }
+  means <- pm_col_order(means, c(atvar, setdiff(vars, atvar)))                    # (R/tidy.R)
+  pairs <- pm_pairs_tidy(pairs, vars, atvar)
+  out <- structure(list(means = means, pairs = pairs, settings = settings), vcov = V,
                    class = c("pm_semimeans", "predictmeans"))
   # (no singular-fit line: a smooth at a straight line is a variance at 0, not random effects to simplify)
   # (ntests 0: the pairs are always built here, not asked for)
@@ -227,11 +240,7 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
   pairs$p.method <- if (adj == "tukey") "tukey" else if (any(is.finite(dfs))) "t" else "z"
   # a log link: ratios of the means; a logit link: odds ratios
   kind <- if (is.list(fam)) switch(fam$link, log = "ratio", logit = "odds.ratio", NULL)
-  if (!is.null(kind)) {
-    pairs[[kind]] <- exp(pe)
-    pairs[[paste0(kind, ".conf.low")]] <- exp(pairs$conf.low)
-    pairs[[paste0(kind, ".conf.high")]] <- exp(pairs$conf.high)
-  }
+  pairs <- pm_ratio_cols(pairs, kind)
   group <- NULL
   if (is.null(atvar)) {             # letters among all means
     P <- matrix(1, n, n, dimnames = list(levs, levs))
@@ -242,7 +251,7 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
 }
 
 #' @exportS3Method print pm_semimeans
-print.pm_semimeans <- function(x, digits = 4, ...) {
+print.pm_semimeans <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   cat("Predicted means of", sQuote(x$settings$modelterm), "from a semireg model (smooth terms included)\n\n")
   print(x$means, digits = digits, row.names = FALSE)
   if (!is.null(x$pairs)) {

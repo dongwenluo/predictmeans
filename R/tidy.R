@@ -207,14 +207,7 @@ pm_tidy_parts <- function(e) {
 
     # log scale: the difference is the log of the ratio of the means;
     # logit scale: the log of the odds ratio
-    kind <- pm_ratio_kind(trans, model, isTRUE(g("link_scale")))
-    if (!is.null(kind)) {
-      crit_p <- crit
-      pre <- switch(kind, log = "ratio", logit = "odds.ratio", hazard = "hazard.ratio", time = "time.ratio")
-      pairs[[pre]] <- exp(cm)
-      pairs[[paste0(pre, ".conf.low")]] <- exp(cm - crit_p*ci_se)
-      pairs[[paste0(pre, ".conf.high")]] <- exp(cm + crit_p*ci_se)
-    }
+    pairs <- pm_ratio_cols(pairs, pm_ratio_kind(trans, model, isTRUE(g("link_scale"))))
     # class probabilities (R/categorical.R): pairs of two classes compare different things, left out
     cv <- if (inherits(model, "pm_catfit")) model$var
     if (!is.null(cv) && cv %in% names(label)) {
@@ -270,8 +263,9 @@ pm_tidy_parts <- function(e) {
   }
 
   # with 'atvar': the means grouped by its levels (atvar first, then the
-  # other factors, in modelterm order), the pairs by level in the same order,
-  # pairs across levels last
+  # other factors, in modelterm order), the pairs by level in the same order;
+  # pairs across levels are in no family (no p.adj): left out of the table
+  # (the legacy matrices keep them, from the pair table)
   if (!is.null(atvar)) {
     o <- do.call(order, unname(as.list(means[c(atvar, setdiff(vars, atvar))])))
     means <- means[o, , drop = FALSE]
@@ -282,9 +276,10 @@ pm_tidy_parts <- function(e) {
       po <- order(match(pairs$by, by_lev), match(pairs$level1, rownames(K)[o]), match(pairs$level2, rownames(K)[o]),
                   na.last = TRUE)
       pairs <- pairs[po, , drop = FALSE]
-      rownames(pairs) <- NULL
     }
   }
+  means <- pm_col_order(means, c(atvar, setdiff(vars, atvar)))
+  pairs <- pm_pairs_tidy(pairs, vars, atvar)
 
   list(means = means, pairs = pairs, settings = settings, vcov = V)
 }
@@ -308,16 +303,84 @@ pm_back_deriv <- function(trans, eta, model, link_scale) {
   vapply(eta, function(e) if (is.na(e)) NA_real_ else d(e), numeric(1))
 }
 
-## The letter groups as column 'group' of the means, except when a factor of the means is itself named 'group' (it
-## would be overwritten by the letters): then they are left out with a message. Every front end with letters.
+## The letter groups as column 'group' of the means, or '.group' when a factor of the means is itself named 'group'
+## (as emmeans' cld()). Every front end with letters.
+pm_letters_of <- function(means) {             # (the letters of a means table, or NULL; readers use this)
+  g <- if (is.character(means$.group)) means$.group else means$group
+  if (is.null(g) || is.factor(g)) NULL else g
+}
 pm_set_letters <- function(means, grp) {
-  if ("group" %in% names(means)) {
-    message("The letter groups are not added to the means: a factor is named 'group'. Rename the factor to see ",
-            "them; the pairwise tests are in the pairs table.")
-    return(means)
-  }
-  means$group <- grp
+  means[[if ("group" %in% names(means)) ".group" else "group"]] <- trimws(grp)   # (stored trimmed: pm_letters_align())
   means
+}
+
+## The pairs of every front end (2026-12-18): with 'atvar' only the pairs within a level (the families; pairs across
+## levels have no adjusted p-value), a 'contrast' label ("A:L - B:L"; within a level without the atvar factors, which
+## 'by' names: "A - B"), and the column order of pm_col_order().
+pm_pairs_tidy <- function(pairs, vars = NULL, atvar = NULL) {
+  if (!is.data.frame(pairs) || is.null(pairs$level1)) return(pm_col_order(pairs, c("by", "contrast")))
+  within <- !is.null(pairs$by) & !is.na(if (is.null(pairs$by)) NA else pairs$by)
+  if (length(atvar) && !is.null(pairs$by)) {
+    pairs <- pairs[within, , drop = FALSE]
+    within <- rep(TRUE, nrow(pairs))
+  }
+  short <- function(l) {
+    keep <- !(vars %in% atvar)
+    p <- strsplit(as.character(l), ":", fixed = TRUE)
+    vapply(p, function(z) if (length(z) == length(vars) && any(keep) && !all(keep)) paste(z[keep], collapse = ":") else
+      paste(z, collapse = ":"), "")
+  }
+  a <- as.character(pairs$level1)
+  b <- as.character(pairs$level2)
+  if (any(within) && length(atvar)) {
+    a[within] <- short(a[within])
+    b[within] <- short(b[within])
+  }
+  if (is.null(pairs$contrast)) pairs$contrast <- paste(a, "-", b)
+  rownames(pairs) <- NULL
+  pm_col_order(pairs, c("by", "contrast", "level1", "level2"))
+}
+
+## The second-scale blocks of a table (each a value with its SE and limits), as pm_col_order() places them.
+pm_second_scales <- c("response", pm_ratio_prefixes, "prediction")
+
+## One column order for every result table (2026-12-18): the keys first (with 'atvar' the atvar factors, then the
+## other factors; pairs: by, contrast, level1, level2; then covariates), the model-scale statistics, each
+## second-scale block whole (response, ratio, ... with its SE and limits), then the letters and bookkeeping.
+## Columns it does not know keep their order: before the statistics they are keys, after them statistics (pd, ...).
+pm_col_order <- function(tab, keys = NULL) {
+  if (!is.data.frame(tab)) return(tab)
+  nm <- names(tab)
+  keys <- intersect(keys, nm)
+  stats <- c("estimate", "std.error", "posterior.sd", "df", "statistic", "p.value", "p.adj", "p.equiv", "conf.low", "conf.high",
+             "adj.conf.low", "adj.conf.high", "comparison.low", "comparison.high", "lsd")
+  sc <- unlist(lapply(pm_second_scales, function(q)
+    paste0(q, c("", ".std.error", ".posterior.sd", ".conf.low", ".conf.high", ".adj.conf.low", ".adj.conf.high"))))
+  tail <- c("group", ".group", "n", "estimable", "p.method", "scale")
+  # columns before the first statistic are keys too (factors, covariates), in their order after 'keys'
+  k1 <- match(TRUE, nm %in% c(stats, sc), nomatch = length(nm) + 1L)
+  keys <- c(keys, setdiff(nm[seq_len(k1 - 1L)], c(keys, sc, tail)))
+  other <- setdiff(nm, c(keys, stats, sc, tail))
+  tab[c(keys, intersect(stats, nm), other, intersect(sc, nm), intersect(setdiff(tail, keys), nm))]
+}
+
+## The ratio columns of a pairs or contrasts table whose estimates are log
+## ratios: the ratio exp(estimate), its SE by the delta method (exp(estimate)
+## x std.error, as emmeans' type = "response"; none for Bayesian tables), and
+## exp() of every set of limits the table has (pointwise and simultaneous;
+## exact: exp is monotone, as for the posterior median).
+## 'pre' is the column prefix ("ratio", "odds.ratio", ...), or the kind of
+## pm_ratio_kind() ("log", "logit", "hazard", "time"); NULL adds nothing.
+pm_ratio_cols <- function(tab, pre) {
+  if (is.null(pre)) return(tab)
+  pre <- switch(pre, log = "ratio", logit = "odds.ratio", hazard = "hazard.ratio", time = "time.ratio", pre)   # (pm_ratio_prefixes)
+  r <- exp(tab$estimate)
+  tab[[pre]] <- r
+  if (!is.null(tab$std.error)) tab[[paste0(pre, ".std.error")]] <- r*tab$std.error   # (Bayesian: no SE)
+  for (s in c("conf.low", "conf.high", "adj.conf.low", "adj.conf.high")) {
+    if (!is.null(tab[[s]])) tab[[paste0(pre, ".", s)]] <- exp(tab[[s]])
+  }
+  tab
 }
 
 ## "log" when differences of the means are log ratios (log link or
@@ -394,13 +457,48 @@ as.data.frame.predictmeans <- function(x, row.names = NULL, optional = FALSE,
 ## of predictmeans(), covariatemeans() / semipred() (pm_curves), pm_slopes()
 ## and contrastmeans(), in one place. 'tables': the result's table names;
 ## without 'what', the first of them that the result has.
-pm_result_table <- function(x, what, tables, row.names = NULL) {
+pm_result_table <- function(x, what, tables, row.names = NULL, scale = "model") {
   what <- if (is.null(what)) tables[!vapply(tables, function(t) is.null(x[[t]]), logical(1))][1] else
     match.arg(what, tables)
   out <- if (is.na(what)) NULL else x[[what]]
   if (is.null(out)) stop("There is no '", if (is.na(what)) tables[1] else what, "' table in this result.", call. = FALSE)
   if (!is.null(row.names)) rownames(out) <- row.names
+  scale <- match.arg(scale, c("model", "response"))
+  if (scale == "response" && !is.null(out$estimate)) {            # (joint tests: the same on every scale)
+    out <- pm_tidy_scale(out, if (identical(x$settings$contr_scale, "response") || what == "means") "response")
+  }
   out
+}
+
+## tidy(scale = "response"): the table with the back-transformed block in the standard heads. The block is
+## 'response' (means; differences of back-transformed curves with contr_scale = "response") or, for pairs and
+## contrasts, the ratio (ratio, odds.ratio, hazard.ratio, time.ratio), else 'response': its value becomes
+## 'estimate' and each 'block.<x>' column '<x>' (std.error, posterior.sd, conf.low, ..., adj.conf.high). The
+## model-scale estimate, its SE and limits, lsd and comparison limits are left out (no model-scale number under a
+## response-scale head); the tests (df, statistic, p.value, p.adj, p.equiv) stay: a monotone transformation tests
+## the same hypothesis. For a 'response' block 'statistic' is left out too (it is the model-scale estimate over its SE,
+## not the response-scale ones); p.value stays the model-scale test. A 'scale' column names the block ('.scale' when a
+## factor is named scale). Stops when the table has none.
+pm_tidy_scale <- function(tab, prefer = NULL) {
+  pre <- intersect(c(prefer, pm_ratio_col(tab), "response"), names(tab))[1]
+  if (is.na(pre)) {
+    stop("This table has one scale (no back-transformed or ratio columns): use scale = \"model\".", call. = FALSE)
+  }
+  nm <- names(tab)
+  sub_cols <- nm[startsWith(nm, paste0(pre, "."))]
+  suffix <- substring(sub_cols, nchar(pre) + 2L)
+  second <- unlist(lapply(pm_second_scales, function(q) nm[nm == q | startsWith(nm, paste0(q, "."))]))
+  drop <- c("std.error", "posterior.sd", "conf.low", "conf.high", "adj.conf.low", "adj.conf.high", "lsd",
+            "comparison.low", "comparison.high", if (pre == "response") "statistic", second)
+  # (the block's values in the standard heads, in place: unknown statistics such as pd stay after estimate)
+  out <- tab
+  out$estimate <- tab[[pre]]
+  out[suffix] <- tab[sub_cols]
+  out <- out[setdiff(names(out), setdiff(drop, suffix))]
+  keys <- names(tab)[seq_len(match(TRUE, names(tab) %in% c("estimate", second), nomatch = 1L) - 1L)]
+  out[[if ("scale" %in% keys) ".scale" else "scale"]] <- switch(pre, response = "response", ratio = "ratio", odds.ratio = "odds ratio",
+                                                                hazard.ratio = "hazard ratio", time.ratio = "time ratio")
+  pm_col_order(out, keys)
 }
 
 #' Predicted Means and Pairwise Comparisons as Data Frames
@@ -416,7 +514,7 @@ pm_result_table <- function(x, what, tables, row.names = NULL) {
 #' \code{hypotheses(pm, hypothesis = "n2 - n0 = 0")} (normal-based). Recent versions of \pkg{marginaleffects} need
 #' the class listed first: \code{options(marginaleffects_model_classes = "predictmeans")}.
 #' @usage
-#' \method{tidy}{predictmeans}(x, what = c("means", "pairs"), ...)
+#' \method{tidy}{predictmeans}(x, what = c("means", "pairs"), scale = c("model", "response"), ...)
 #'
 #' \method{glance}{predictmeans}(x, ...)
 #'
@@ -429,6 +527,16 @@ pm_result_table <- function(x, what, tables, row.names = NULL) {
 #' @param x A result of \code{\link{predictmeans}}.
 #' @param object A result of \code{\link{predictmeans}}.
 #' @param what Which table: \code{"means"} (the default) or \code{"pairs"}.
+#' @param scale \code{"model"} (the default): the table as stored, \code{estimate} on the model (link) scale with the
+#'   back-transformed columns beside it. \code{"response"}: the same rows with the back-transformed values in the
+#'   standard columns (\code{estimate}, \code{std.error}, \code{conf.low}, \code{conf.high}, \code{adj.conf.*}) and
+#'   a \code{scale} column saying which: \code{"response"} for means, the ratio for pairs (\code{"ratio"},
+#'   \code{"odds ratio"}, \code{"hazard ratio"}, \code{"time ratio"}; else \code{"response"}). The model-scale
+#'   estimate, SE and limits are left out; \code{df}, \code{statistic} and the p-values stay (a monotone
+#'   back-transformation tests the same hypothesis). It stops when the table has one scale. The same argument works
+#'   in \code{tidy()} of \code{\link{contrastmeans}}, \code{\link{covariatemeans}}, \code{\link{semipred}},
+#'   \code{\link{pm_slopes}} (which only checks the scale the slopes were made on) and Bayesian results; joint tests
+#'   are returned as they are.
 #' @param row.names Optional row names for the result.
 #' @param optional Not used.
 #' @param \dots Not used.
@@ -446,9 +554,10 @@ pm_result_table <- function(x, what, tables, row.names = NULL) {
 #'   Oats$nitro <- factor(Oats$nitro)
 #'   fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Oats)
 #'   pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
+#'   summary(pm)
 #'   as.data.frame(pm)
 #'   head(as.data.frame(pm, what = "pairs"))
-#'   if (requireNamespace("generics", quietly = TRUE)) generics::glance(pm)
+#'   glance(pm)
 #'
 #'   # Any contrast of the means from coef() and vcov(): Victory - Golden Rain at nitro 0.6
 #'   b <- coef(pm)
@@ -459,8 +568,8 @@ pm_result_table <- function(x, what, tables, row.names = NULL) {
 NULL
 
 #' @exportS3Method generics::tidy predictmeans
-tidy.predictmeans <- function(x, what = c("means", "pairs"), ...) {
-  pm_result_table(x, if (!missing(what)) what, c("means", "pairs"))
+tidy.predictmeans <- function(x, what = c("means", "pairs"), scale = c("model", "response"), ...) {
+  pm_result_table(x, if (!missing(what)) what, c("means", "pairs"), scale = match.arg(scale))
 }
 
 ## One row describing a result (the generics/broom glance()).

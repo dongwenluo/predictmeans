@@ -93,11 +93,32 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` (inside the repo renv would otherwise activate an empty library).
 - A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
   `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
-- Last done (2026-12-17, cloud, not yet in a PR): `settings$covariates` for `semipred()` and Bayesian curves
+- Last done (2026-12-18, output review, block 1 of 5): one column order for every result table (`pm_col_order()`,
+  `R/tidy.R`: keys (atvar first), statistics, second-scale columns, then group/n/estimable); `$pairs` with `atvar`
+  lists only within-level pairs (the 1.x matrices keep all; advice counts 66 -> 18 in the Oats case), a `contrast`
+  column after `by`; letters stored without padding (aligned only in print). Snapshot of the 52 calls: only these
+  intended changes. Full suite 0 failures after updating 7 expectations. Step 2 done: ratio columns with SE (delta
+  method) and simultaneous limits from one helper `pm_ratio_cols()` (prefix kept, maintainer); contrastmeans
+  Cox/survreg label fixed. Step 3 done: `tidy(x, scale = "response")` (`pm_tidy_scale()`), joint F tests name F
+  `statistic` (`$F.ratio` alias). Step 4 done: tidy contract (generics in Imports, `tidy`/`glance` re-exported,
+  `R/tidy-methods.R` with `pm_tidy_names()`, `.group`, permmodels ANOVA stored numeric; no classes for CookD/df_term).
+  Step 5 done: `print(pm)` = means + footer with the pairs count, `summary(pm)` adds the pairs table (50 rows),
+  `print(pm, legacy = TRUE)` / `options(predictmeans.print = "legacy")` the 1.x list; every print/summary method has
+  `digits = getOption("predictmeans.digits", 4)` (significant; `pm_publish()` keeps 2 decimals); `knit_print` of
+  results renders `pm_publish()` only with `options(predictmeans.knit = "publish")` (`pm_knit_publish()`,
+  `R/publish-markdown.R`; default the console view, after the Rule 1 review); `summary.pm_bayesmeans()`; step-wise
+  LSD note said once. Docs (maintainer): `summary(pm)` after each `pm <- predictmeans(...)` in help, README,
+  vignettes, articles, skill; the four precomputed docs re-knitted. Rule 1 review of `0e632ac..eb20b93` (high): 15
+  findings, fixed in `9bc75cf` (see the dev log); last reviewed commit: `9bc75cf`. After it: `4d8cab2` (summary() of
+  semireg means, re-knit) and a test update, for the next review. Full suite: 9762 passed; the 11 failures were
+  the new tests run against the old code, all pass on HEAD. R CMD check: 0 errors, the codoc warning fixed.
+  Next: PR to `main` when the maintainer asks.
+- Last done (2026-12-17, PR #91 merged as `0e632ac`, all 7 checks green; `local-dev` and the cloud branch
+  fast-forwarded to it): `settings$covariates` for `semipred()` and Bayesian curves
   (`ab8c6c3`); `pm_equation()` for coxme (`3472d9a`) and for MCMCglmm poisson/categorical on the latent scale
   (`5502ebb`); Rule 1 review (high) of `a0bfa8f..5502ebb`: 9 findings, all fixed in one commit (coxme design checked
   against the fit, stops when options("contrasts") differ; coxme `strata()` now works in `predictmeans()`; clear
-  stops; `vfixed` note; pi defined; `settings$sm_left_out`). R CMD check not yet run on it.
+  stops; `vfixed` note; pi defined; `settings$sm_left_out`). R CMD check 0/0/0 on `bfa6082`.
 - Last done (2026-12-16, PR #90 merged): pm_publish() review (`dev/review-equations.md`): A1-A3 (covariate
   values in the notes, ratio spans, varcomp labels and tests), B (shared helpers; snapshot `dev/snapshot-publish.R`
   identical), A5 (Type III `(Intercept)` row left out, `intercept = TRUE`), A4 (tables of pm_slopes, se_ranef,

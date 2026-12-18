@@ -209,7 +209,7 @@ test_that("Exam 8.2, clone trial with standards (REML; random rows, columns and 
   expect_equal(cf$means$std.error, c(0.1648, 0.1168), tolerance = 5e-4)
   expect_equal(cf$means$df, c(215, 63.6), tolerance = 4e-3)
   # Kenward-Roger F tests (SAS Type 1; replicates first, standards within the standard group last)
-  expect_equal(unlist(pm_joint(m, "repl")[c("F.ratio", "df2")]), c(F.ratio = 2.05, df2 = 26.5), tolerance = 5e-3)
+  expect_equal(unlist(pm_joint(m, "repl")[c("statistic", "df2")]), c(statistic = 2.05, df2 = 26.5), tolerance = 5e-3)
   st <- rbind(c(1, -1, 0, 0, 0), c(1, 0, -1, 0, 0), c(1, 0, 0, -1, 0))
   colnames(st) <- paste(p$means$contcompf, p$means$standard, sep = ":")    # the five existing means
   js <- pm_joint(m, "contcompf:standard", ctrmatrix = st)

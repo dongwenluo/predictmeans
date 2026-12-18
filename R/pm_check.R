@@ -372,7 +372,7 @@ pm_check_advice <- function(res) {
 
 ## print() of pm_check(): the rows by section, the notes, a summary line.
 #' @exportS3Method print pm_check
-print.pm_check <- function(x, ...) {
+print.pm_check <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   if (!all(c("section", "check", "result", "p.value", "look", "status", "note") %in% names(x))) {
     return(print(as.data.frame(unclass(x), stringsAsFactors = FALSE), ...))
   }
@@ -381,7 +381,7 @@ print.pm_check <- function(x, ...) {
     cat("\nNo rows.\n")
     return(invisible(x))
   }
-  pv <- ifelse(is.na(x$p.value), "", format.pval(x$p.value, digits = 2, eps = 1e-4))
+  pv <- ifelse(is.na(x$p.value), "", format.pval(x$p.value, digits = digits, eps = 1e-4))
   w_chk <- min(max(nchar(x$check)), 42)
   w_p <- max(7, nchar(pv))
   w_res <- max(20, getOption("width") - w_chk - w_p - 9)

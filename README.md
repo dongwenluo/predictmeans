@@ -64,6 +64,7 @@ Oats$nitro <- factor(Oats$nitro)
 fm <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Oats)
 
 pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
+summary(pm)
 pm$means     # one row per mean: estimate, std.error, df, conf.low, conf.high, group, n, ...
 pm$pairs     # one row per comparison: estimate, std.error, df, statistic, p.value, p.adj, ...
 advice(pm)   # cautions for this fit and these data, if any

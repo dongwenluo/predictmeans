@@ -64,7 +64,8 @@
 #' much data to that of the Wald test; it is not a frequentist p-value.
 #' @return
 #' A data frame (class \code{"pm_joint"}) with one row per test: the \code{by} levels (if any), \code{df1},
-#' \code{df2}, \code{F.ratio} and \code{p.value}. Attribute \code{"df_method"} says how \code{df2} was found,
+#' \code{df2}, \code{statistic} (the F ratio; \code{$F.ratio}, its name before 2.0.3, still reads it) and
+#' \code{p.value}. Attribute \code{"df_method"} says how \code{df2} was found,
 #' \code{"modelterm"} and \code{"hypothesis"} (\code{"equal means"} or \code{"contrasts"}) what was tested;
 #' \code{\link{advice}()} reads the cautions on the fit and the tests (printed below the table).
 #' @references
@@ -163,7 +164,7 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
     inf$ftest(cr$L, modelterm)
   }, numeric(4)))
   out <- if (bayes) data.frame(df1 = res[, 1], d2 = res[, 2], p.contour = res[, 3]) else
-    data.frame(df1 = res[, 1], df2 = res[, 2], F.ratio = res[, 3], p.value = res[, 4])
+    data.frame(df1 = res[, 1], df2 = res[, 2], statistic = res[, 3], p.value = res[, 4])
   if (any(!is.na(over))) out$over <- over          # tested on the cells common to the means (empty cells)
   if (!is.null(by_tab)) out <- cbind(by_tab, out)
   attr(out, "modelterm") <- modelterm                # (what was tested: for pm_publish())
@@ -190,9 +191,21 @@ pm_joint_advice <- function(model, out, bayes) {
   if (length(rows)) do.call(rbind, unname(rows))
 }
 
+## 'F.ratio' (the name of the F statistic before 2.0.3) still reads the 'statistic' column
+#' @exportS3Method "$" pm_joint
+`$.pm_joint` <- function(x, name) {
+  if (identical(name, "F.ratio") && !"F.ratio" %in% names(x)) name <- "statistic"
+  .subset2(x, name)
+}
+#' @exportS3Method "[[" pm_joint
+`[[.pm_joint` <- function(x, i, ...) {
+  if (identical(i, "F.ratio") && !"F.ratio" %in% names(x)) i <- "statistic"
+  NextMethod()
+}
+
 #' @exportS3Method print pm_joint
-print.pm_joint <- function(x, ...) {
-  print(structure(x, class = "data.frame"), ...)
+print.pm_joint <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
+  print(structure(x, class = "data.frame"), digits = digits, ...)
   pm_print_advice(x)
   invisible(x)
 }

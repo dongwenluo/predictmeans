@@ -67,7 +67,7 @@ test_that("Freedman-Lane: large effects, aov, seeds and unsupported models", {
   r2 <- permmodels(fm, nperm = 49, type = "III", seed = 5, method = "freedman-lane")
   expect_identical(r1, r2)
   expect_equal(as.numeric(r1$ANOVA["x", "Perm_p_value"]), 1 / 50)
-  expect_equal(r1$ANOVA["(Intercept)", "Perm_p_value"], "")
+  expect_true(is.na(r1$ANOVA["(Intercept)", "Perm_p_value"]))            # (printed blank)
 
   fa <- aov(y ~ x + A, data = d)
   ra <- permmodels(fa, nperm = 49, seed = 5, method = "freedman-lane")
