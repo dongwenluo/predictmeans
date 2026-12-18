@@ -468,13 +468,9 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
     cols <- rbind(cols, pm_publish_cols(c("ratio", "rlo", "rhi"),
                                         c(pm_ucfirst(pm_ratio_label(rcol)), paste("Lower", pct), paste("Upper", pct)),
                                         c("estimate", "conf.low", "conf.high"), "response", "Ratio"))
-    # the result's ratio limits; simultaneous ones are exp() of the simultaneous limits (exact: exp is monotone)
-    lo_hi <- if (sim) list(exp(p$adj.conf.low), exp(p$adj.conf.high)) else
-      list(p[[paste0(rcol, ".conf.low")]], p[[paste0(rcol, ".conf.high")]])
-    if (is.null(lo_hi[[1]])) lo_hi <- list(exp(p$conf.low), exp(p$conf.high))
-    p$.rlo <- lo_hi[[1]]
-    p$.rhi <- lo_hi[[2]]
-    map <- c(map, list(ratio = rcol, rlo = ".rlo", rhi = ".rhi"))
+    # the result's ratio limits, simultaneous with the simultaneous model-scale ones (pm_ratio_cols(), R/tidy.R)
+    rs <- paste0(rcol, if (sim) ".adj.conf." else ".conf.")
+    map <- c(map, list(ratio = rcol, rlo = paste0(rs, "low"), rhi = paste0(rs, "high")))
   }
   if (type != "pairs") cols$label[cols$key == "est"] <- if (type == "slopes") "Slope" else "Estimate"
   z <- !any(is.finite(p$df))                                          # z tests: no df column

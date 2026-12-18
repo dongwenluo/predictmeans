@@ -663,16 +663,6 @@ pm_bayes_ratio_kind <- function(model, opt) {
   pm_ratio_kind(opt$trans, model, isTRUE(opt$link_scale))
 }
 
-## exp() of the summaries of a log-scale table: ratios (the median and the limits transform exactly)
-pm_bayes_ratio <- function(tab, kind) {
-  if (is.null(kind)) return(tab)
-  pre <- switch(kind, log = "ratio", logit = "odds.ratio", hazard = "hazard.ratio", time = "time.ratio")
-  tab[[pre]] <- exp(tab$estimate)
-  tab[[paste0(pre, ".conf.low")]] <- exp(tab$conf.low)
-  tab[[paste0(pre, ".conf.high")]] <- exp(tab$conf.high)
-  tab
-}
-
 ## Letters from the simultaneous intervals of the pairs: two means share a letter when the band of their
 ## difference holds 0 (only with 'adj': pointwise intervals would not make a set of letters that holds jointly)
 pm_bayes_letters <- function(pairs, labels) {
@@ -750,7 +740,7 @@ pm_bayes_means <- function(opt, est) {
     if (!is.null(by)) pairs$by <- by[pp$j[keep]]
     if (any(cr$sub)) pairs$over <- cr$over
     pairs <- cbind(pairs, pm_bayes_compare(D, level, band = band, rope = rope, families = fam))
-    pairs <- pm_bayes_ratio(pairs, if (mt == "overall") "log" else pm_bayes_ratio_kind(model, opt))
+    pairs <- pm_ratio_cols(pairs, if (mt == "overall") "log" else pm_bayes_ratio_kind(model, opt))
     if (identical(pm_bayes_ratio_kind(model, opt), "time") && model$surv != "lognormal") {
       pairs <- cbind(pairs, pm_bayes_hr(model, D, level))
     }
@@ -1147,7 +1137,7 @@ pm_bayes_cat_means <- function(opt, est) {
                         stringsAsFactors = FALSE)
     fam <- match(byp, unique(byp))
     pairs <- cbind(pairs, pm_bayes_compare(D, level, band = band, rope = rope, families = fam))
-    if (mt == "prob") pairs <- pm_bayes_ratio(pairs, "logit")
+    if (mt == "prob") pairs <- pm_ratio_cols(pairs, "logit")
   }
   settings <- pm_bayes_settings(model, opt$modelterm, level, if (band) "simultaneous (Besag et al. 1995)" else "none",
                                 c(var, opt$atvar), NULL, rope, S)
@@ -2149,7 +2139,7 @@ pm_bayes_curve_diff <- function(contr, KK, pltdf, vars, covariate, modelterm, mo
     names(r) <- paste0("response.", sub("^estimate$", "", names(r)))
     names(r)[names(r) == "response."] <- "response"
     pairs <- cbind(pairs, r[setdiff(names(r), "response.pd")])
-    pairs <- pm_bayes_ratio(pairs, pm_bayes_ratio_kind(model, opt))
+    pairs <- pm_ratio_cols(pairs, pm_bayes_ratio_kind(model, opt))
   }
   rownames(pairs) <- NULL
   settings <- pm_bayes_curve_settings(model, modelterm, covariate, level, ba, nrow(draws), contr = levs[k],

@@ -53,9 +53,15 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 * With `atvar`, `pairs` lists only the pairs within its levels (the families that are tested and adjusted); the pairs
   across levels, with no adjusted p-value, are left out. The advice on many unadjusted tests counted them too.
 * The letters in `means$group` are stored without padding spaces (`group == "a"` works); printing aligns them.
+* Ratio columns (`ratio`, `odds.ratio`, `hazard.ratio`, `time.ratio`) come with their SE (`ratio.std.error`, delta
+  method, as emmeans) and, with simultaneous limits (`adj.conf.*`), their simultaneous limits (`ratio.adj.conf.low`,
+  `ratio.adj.conf.high`); before, the ratio limits stayed pointwise under `adj = "tukey"` and the like. Same in
+  `contrastmeans()`, `covariatemeans()`/`semipred()` pairs, semireg and Bayesian means.
 
 ## Bug fixes
 
+* `contrastmeans()` of a Cox or survreg fit labelled its hazard or time ratios `odds.ratio`; they are now
+  `hazard.ratio` and `time.ratio`.
 * coxme fits with `strata()` work in `predictmeans()` (the stratum term is left out of the grid, as for coxph). coxme
   stores no contrasts, so the design is rebuilt and checked against the fit; if `options(contrasts = )` has changed
   since fitting, predictmeans now stops and says so instead of giving means on another coding.

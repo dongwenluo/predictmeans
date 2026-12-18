@@ -5479,3 +5479,12 @@ namespaces, 2.5 -> 1.6 s.
   by atvar too, with their covariance), Bayesian means, curves, pm_slopes, contrastmeans. `summary.predictmeans()`
   reads the stored order (it put `response.std.error` first). Letters stored trimmed (`pm_set_letters()`);
   `pm_letters_align()` (`R/misc.R`) aligns them when printed. Tests: `test-col-order.R`.
+
+- 2026-12-18 (cloud), output review step 2: ratio columns from one helper `pm_ratio_cols()` (`R/tidy.R`), used by
+  predictmeans (`pm_tidy_parts()`), contrastmeans (`pm_contrast_table()`), curves (`pm_diff_pairs()`), semireg means
+  and the Bayesian pairs (replaces `pm_bayes_ratio()`): the ratio, `<pre>.std.error` = exp(estimate) x std.error
+  (delta method; emmeans' `type = "response"` SE to 1e-10), and exp() of every set of limits, so
+  `<pre>.adj.conf.*` now exist (were pointwise only; Tukey limits equal emmeans' to 1e-8). `pm_publish()` reads
+  them instead of computing exp() itself. Fixes the label of contrastmeans() on Cox/survreg fits (its own map sent
+  every kind but "log" to `odds.ratio`). The maintainer kept the `ratio.` prefix (the plain `conf.*` hold the log
+  scale). Tests: `test-response-scale.R`.

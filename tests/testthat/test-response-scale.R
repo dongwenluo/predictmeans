@@ -25,6 +25,7 @@ test_that("response-scale SEs (delta method) and ratios match emmeans", {
     ep <- summary(pairs(em), type = "response", infer = TRUE, adjust = "none")
     j <- match(paste(pm$pairs$level1, "/", pm$pairs$level2), as.character(ep$contrast))
     expect_equal(pm$pairs[[cs$col]], ep[[2]][j], tolerance = 1e-10)
+    expect_equal(pm$pairs[[paste0(cs$col, ".std.error")]], ep$SE[j], tolerance = 1e-10)   # delta method
     # limits from the difference's CI, with the pairs' df
     crit <- qt(0.975, pm$pairs$df)
     expect_equal(pm$pairs[[paste0(cs$col, ".conf.low")]], exp(pm$pairs$estimate - crit*pm$pairs$std.error))
@@ -35,6 +36,38 @@ test_that("response-scale SEs (delta method) and ratios match emmeans", {
   j <- match(paste(pm$pairs$level1, "/", pm$pairs$level2), as.character(ep$contrast))
   expect_equal(pm$pairs$ratio.conf.low, ep$lower.CL[j], tolerance = 1e-10)
   expect_equal(pm$pairs$ratio.conf.high, ep$upper.CL[j], tolerance = 1e-10)
+  # Tukey: the ratio's simultaneous limits are emmeans' Tukey limits of the ratio
+  pt <- predictmeans(cases[[3]]$fit, "A", adj = "tukey", trans = exp, plot = FALSE)
+  et <- summary(pairs(emmeans::emmeans(cases[[3]]$fit, ~A)), type = "response", infer = TRUE, adjust = "tukey")
+  j <- match(paste(pt$pairs$level1, "/", pt$pairs$level2), as.character(et$contrast))
+  expect_equal(pt$pairs$ratio.adj.conf.low, et$lower.CL[j], tolerance = 1e-8)
+  expect_equal(pt$pairs$ratio.adj.conf.high, et$upper.CL[j], tolerance = 1e-8)
+  expect_equal(pt$pairs$ratio.conf.low, exp(pt$pairs$conf.low))           # pointwise stay pointwise
+  expect_true(all((pt$pairs$ratio.adj.conf.low > 1 | pt$pairs$ratio.adj.conf.high < 1) == (pt$pairs$p.adj < 0.05)))
+})
+
+test_that("ratio SE and simultaneous limits in contrastmeans(), covariatemeans() and semireg pairs", {
+  skip_on_cran()
+  d <- resp_data()
+  g <- glm(cbind(s, 10 - s) ~ A + B, family = binomial, data = d)
+  cm <- contrastmeans(g, "A", ctrmatrix = rbind(c(1, -1, 0, 0), c(1, 0, -1, 0)), adj = "bonferroni")
+  ct <- cm$contrasts
+  expect_equal(ct$odds.ratio.std.error, exp(ct$estimate)*ct$std.error)
+  expect_equal(ct$odds.ratio.adj.conf.low, exp(ct$adj.conf.low))
+  set.seed(1)
+  dd <- data.frame(A = gl(3, 40, labels = c("a1", "a2", "a3")), x = runif(120, 0, 2))
+  dd$cnt <- rpois(120, exp(1 + 0.6*dd$x*(dd$A == "a3") + 0.2*dd$x))
+  rs <- covariatemeans(glm(cnt ~ A*x, poisson, dd), "A", covariate = "x", contr = c(3, 1), at = c(0.5, 1),
+                       band = "simultaneous")
+  expect_equal(rs$pairs$ratio.adj.conf.high, exp(rs$pairs$adj.conf.high))
+  expect_equal(rs$pairs$ratio.std.error, rs$pairs$ratio*rs$pairs$std.error)
+  # a Cox model: hazard ratios (were labelled odds.ratio before 2.0.3)
+  lu <- subset(na.omit(survival::lung[c("time", "status", "ph.ecog", "sex")]), ph.ecog < 3)
+  lu$e <- factor(lu$ph.ecog)
+  cx <- contrastmeans(survival::coxph(survival::Surv(time, status) ~ e + sex, data = lu), "e",
+                      ctrmatrix = rbind(c(1, -1, 0)))$contrasts
+  expect_false(any(grepl("odds", names(cx))))
+  expect_equal(cx$hazard.ratio.conf.low, exp(cx$conf.low))
 })
 
 test_that("no response columns or ratios on the identity scale", {

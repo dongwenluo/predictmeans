@@ -72,7 +72,7 @@ pm_curve_means <- function(lab, eta, se, df, crit, h = NULL, d = NULL, crit_s = 
 ## statistic, p.value, conf.low, conf.high (pointwise t limits); with a
 ## simultaneous band (critical values crit_s) also p.adj (p_adj, which
 ## agrees with the band) and adj.conf.low, adj.conf.high; ratio or
-## odds.ratio with their (pointwise) limits for a log or logit; the
+## odds.ratio with its SE and limits (pm_ratio_cols()) for a log or logit; the
 ## response-scale difference (response, ...) when there is a
 ## back-transformation.
 pm_diff_pairs <- function(tab, covariate, levs, level, kind = "none", back = FALSE, crit_s = NULL, p_adj = NULL,
@@ -99,11 +99,7 @@ pm_diff_pairs <- function(tab, covariate, levs, level, kind = "none", back = FAL
     out$adj.conf.low <- est - crit_s*se
     out$adj.conf.high <- est + crit_s*se
   }
-  if (back && kind %in% c("ratio", "odds.ratio")) {
-    out[[kind]] <- exp(est)
-    out[[paste0(kind, ".conf.low")]] <- exp(out$conf.low)
-    out[[paste0(kind, ".conf.high")]] <- exp(out$conf.high)
-  }
+  if (back && kind %in% c("ratio", "odds.ratio")) out <- pm_ratio_cols(out, kind)
   if (back) {
     out$response <- tab$response.diff
     out$response.std.error <- tab$response.ses
@@ -219,8 +215,8 @@ pm_curve_result <- function(means = NULL, pairs = NULL, settings, legacy, fun = 
 #'   scale, with \code{statistic} (t) and \code{p.value} of slope = 0.}
 #' \item{\code{pairs}}{\code{level1}, \code{level2}, the covariate(s), \code{estimate} (\code{level1} minus
 #'   \code{level2} on the model scale), \code{std.error}, \code{df}, \code{statistic} (t), \code{p.value},
-#'   \code{conf.low}, \code{conf.high}; \code{ratio} or \code{odds.ratio} with their (pointwise) limits for a log or
-#'   logit scale; and \code{response}, \code{response.std.error}, \code{response.conf.low},
+#'   \code{conf.low}, \code{conf.high}; \code{ratio} or \code{odds.ratio} with its SE and limits (simultaneous
+#'   with a band) for a log or logit scale; and \code{response}, \code{response.std.error}, \code{response.conf.low},
 #'   \code{response.conf.high}, the difference of the back-transformed curves.}
 #' }
 #' \code{settings} (a list in the result) records \code{modelterm}, \code{covariate}, \code{level},

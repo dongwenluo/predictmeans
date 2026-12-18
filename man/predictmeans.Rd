@@ -386,7 +386,10 @@ when no \code{adj} is given; \code{FALSE} hides the p-value matrices and letters
  adjusted limits use the permutation distribution of the family's largest |t| ("tukey", "mvt", "westfall") or
  each pair's at level/m ("bonferroni", "sidak"); for a log
  link or \code{trans = exp} also \code{ratio} (of the back-transformed means, \code{exp(estimate)}),
- \code{ratio.conf.low} and \code{ratio.conf.high}, and for a logit link \code{odds.ratio} with its limits.}
+ \code{ratio.std.error} (delta method, as emmeans), \code{ratio.conf.low}, \code{ratio.conf.high} and, with
+ simultaneous limits, \code{ratio.adj.conf.low}, \code{ratio.adj.conf.high} (\code{exp()} of the model-scale
+ limits); for a logit link \code{odds.ratio}, Cox models \code{hazard.ratio}, survreg \code{time.ratio}, each with
+ the same columns.}
  \item{settings}{A list with the options used: model term, significance level, adjustment method, \code{atvar},
  degrees-of-freedom method, \code{vcov_adjust}, \code{vcov} (\code{"model"}, \code{"HC3"}, ...), \code{source} (where
  the basis comes from: \code{"model"}, or \code{"emmeans"} / \code{"marginaleffects"} for a class without an

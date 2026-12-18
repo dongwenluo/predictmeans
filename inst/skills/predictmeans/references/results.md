@@ -80,8 +80,8 @@ NULL with one mean, or with more than 100 means and no comparison asked for.
 | `lsd` | least significant difference (half-width of those limits) |
 | `adj.conf.low`, `adj.conf.high` | simultaneous limits with tukey, bonferroni, sidak, scheffe, mvt (with `permlist` also westfall); exclude 0 exactly when `p.adj` < `settings$level` |
 | `p.method` | `"t"`, `"tukey"`, `"permutation"` or `"bootstrap"` |
-| `ratio`, `ratio.conf.low`, `ratio.conf.high` | log link or `trans = exp`: ratio of the means |
-| `odds.ratio`, `odds.ratio.conf.low`, `odds.ratio.conf.high` | logit link: odds ratio |
+| `ratio`, `ratio.std.error`, `ratio.conf.low`, `ratio.conf.high`, `ratio.adj.conf.low`, `ratio.adj.conf.high` | log link or `trans = exp`: ratio of the means, exp() of `estimate` and of each set of limits (`adj.` = simultaneous, with `adj.conf.*`); SE by the delta method; the prefix stays because `conf.low` holds the log-scale limits |
+| `odds.ratio`, `hazard.ratio`, `time.ratio` (same suffixes) | logit link: odds ratio; Cox: hazard ratio; survreg on log time: time ratio |
 
 `pm$LSD` comes from the pairs' own df and family; one value is printed only when all are equal
 (`attr(pm$LSD, "equal")`), else the range and advice `lsd_varies`.

@@ -72,7 +72,7 @@ test_that("covariatemeans(contr = ): pairs in the predictmeans layout; Scheffe p
   p <- rp$pairs
   expect_named(p, c("contrast", "level1", "level2", "x", "estimate", "std.error", "df", "statistic", "p.value",
                     "conf.low", "conf.high", "response", "response.std.error", "response.conf.low",
-                    "response.conf.high", "ratio", "ratio.conf.low", "ratio.conf.high"))
+                    "response.conf.high", "ratio", "ratio.std.error", "ratio.conf.low", "ratio.conf.high"))
   expect_equal(unique(p$level1), "a3")
   expect_equal(unique(p$level2), "a1")
   expect_equal(p$estimate, rp$pred_df$diff)

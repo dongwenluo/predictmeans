@@ -95,7 +95,8 @@
 #'   \code{adj}), \code{p.equiv} (with \code{equivalence}), \code{conf.low}, \code{conf.high},
 #'   \code{adj.conf.low}, \code{adj.conf.high} (simultaneous, with the adjustments that have them),
 #'   \code{p.method}, and for a log or logit scale (link, or a log response) \code{ratio} or
-#'   \code{odds.ratio} with its limits when the weights of every contrast sum to zero.}
+#'   \code{odds.ratio} (Cox: \code{hazard.ratio}, survreg: \code{time.ratio}) with its SE (delta method) and its
+#'   limits (simultaneous ones too) when the weights of every contrast sum to zero.}
 #' \item{joint}{With \code{joint = TRUE}: the joint test, unrounded.}
 #' \item{settings}{\code{modelterm}, \code{level} (significance level, \code{1 - conf_level}), \code{adjust}, \code{df_method}, \code{vcov_adjust}, \code{vcov},
 #'   \code{equivalence}, \code{nperm}, \code{model_class}, \code{version}.}
@@ -366,13 +367,7 @@ pm_contrast_table <- function(names, est, se, df, t, p, p_adj, crit, ci_se, crit
     out$adj.conf.high <- est + crit_adj*ci_se
   }
   out$p.method <- p_method
-  if (!is.null(kind)) {
-    pre <- if (kind == "log") "ratio" else "odds.ratio"
-    out[[pre]] <- exp(est)
-    out[[paste0(pre, ".conf.low")]] <- exp(out$conf.low)
-    out[[paste0(pre, ".conf.high")]] <- exp(out$conf.high)
-  }
-  out
+  pm_ratio_cols(out, kind)
 }
 
 ## The 1.x table of contrastmeans() (before rounding), read from the table of

@@ -46,7 +46,7 @@ quantities on the response scale (back-transformed limits for means, delta-metho
   scale, with \code{statistic} (t) and \code{p.value} of slope = 0.}
 \item{\code{pairs}}{\code{level1}, \code{level2}, the covariate(s), \code{estimate} (\code{level1} minus
   \code{level2} on the model scale), \code{std.error}, \code{df}, \code{statistic} (t), \code{p.value},
-  \code{conf.low}, \code{conf.high}; \code{ratio} or \code{odds.ratio} with their (pointwise) limits for a log or
+  \code{conf.low}, \code{conf.high}; \code{ratio} or \code{odds.ratio} with its SE and limits (simultaneous with a band) for a log or
   logit scale; and \code{response}, \code{response.std.error}, \code{response.conf.low},
   \code{response.conf.high}, the difference of the back-transformed curves.}
 }

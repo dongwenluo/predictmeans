@@ -239,11 +239,7 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
   pairs$p.method <- if (adj == "tukey") "tukey" else if (any(is.finite(dfs))) "t" else "z"
   # a log link: ratios of the means; a logit link: odds ratios
   kind <- if (is.list(fam)) switch(fam$link, log = "ratio", logit = "odds.ratio", NULL)
-  if (!is.null(kind)) {
-    pairs[[kind]] <- exp(pe)
-    pairs[[paste0(kind, ".conf.low")]] <- exp(pairs$conf.low)
-    pairs[[paste0(kind, ".conf.high")]] <- exp(pairs$conf.high)
-  }
+  pairs <- pm_ratio_cols(pairs, kind)
   group <- NULL
   if (is.null(atvar)) {             # letters among all means
     P <- matrix(1, n, n, dimnames = list(levs, levs))

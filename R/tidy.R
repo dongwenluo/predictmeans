@@ -207,14 +207,7 @@ pm_tidy_parts <- function(e) {
 
     # log scale: the difference is the log of the ratio of the means;
     # logit scale: the log of the odds ratio
-    kind <- pm_ratio_kind(trans, model, isTRUE(g("link_scale")))
-    if (!is.null(kind)) {
-      crit_p <- crit
-      pre <- switch(kind, log = "ratio", logit = "odds.ratio", hazard = "hazard.ratio", time = "time.ratio")
-      pairs[[pre]] <- exp(cm)
-      pairs[[paste0(pre, ".conf.low")]] <- exp(cm - crit_p*ci_se)
-      pairs[[paste0(pre, ".conf.high")]] <- exp(cm + crit_p*ci_se)
-    }
+    pairs <- pm_ratio_cols(pairs, pm_ratio_kind(trans, model, isTRUE(g("link_scale"))))
     # class probabilities (R/categorical.R): pairs of two classes compare different things, left out
     cv <- if (inherits(model, "pm_catfit")) model$var
     if (!is.null(cv) && cv %in% names(label)) {
@@ -367,6 +360,25 @@ pm_col_order <- function(tab, keys = NULL) {
   keys <- c(keys, setdiff(nm[seq_len(k1 - 1L)], c(keys, sc, tail)))
   other <- setdiff(nm, c(keys, stats, sc, tail))
   tab[c(keys, intersect(stats, nm), other, intersect(sc, nm), intersect(tail, nm))]
+}
+
+## The ratio columns of a pairs or contrasts table whose estimates are log
+## ratios: the ratio exp(estimate), its SE by the delta method (exp(estimate)
+## x std.error, as emmeans' type = "response"; none for Bayesian tables), and
+## exp() of every set of limits the table has (pointwise and simultaneous;
+## exact: exp is monotone, as for the posterior median).
+## 'pre' is the column prefix ("ratio", "odds.ratio", ...), or the kind of
+## pm_ratio_kind() ("log", "logit", "hazard", "time"); NULL adds nothing.
+pm_ratio_cols <- function(tab, pre) {
+  if (is.null(pre)) return(tab)
+  pre <- switch(pre, log = "ratio", logit = "odds.ratio", hazard = "hazard.ratio", time = "time.ratio", pre)
+  r <- exp(tab$estimate)
+  tab[[pre]] <- r
+  if (!is.null(tab$std.error)) tab[[paste0(pre, ".std.error")]] <- r*tab$std.error   # (Bayesian: no SE)
+  for (s in c("conf.low", "conf.high", "adj.conf.low", "adj.conf.high")) {
+    if (!is.null(tab[[s]])) tab[[paste0(pre, ".", s)]] <- exp(tab[[s]])
+  }
+  tab
 }
 
 ## "log" when differences of the means are log ratios (log link or
