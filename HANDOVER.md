@@ -109,7 +109,9 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   `R/publish-markdown.R`; default the console view, after the Rule 1 review); `summary.pm_bayesmeans()`; step-wise
   LSD note said once. Docs (maintainer): `summary(pm)` after each `pm <- predictmeans(...)` in help, README,
   vignettes, articles, skill; the four precomputed docs re-knitted. Rule 1 review of `0e632ac..eb20b93` (high): 15
-  findings, fixed in the next commit (see the dev log); last reviewed commit: that fix commit.
+  findings, fixed in `9bc75cf` (see the dev log); last reviewed commit: `9bc75cf`. After it: `4d8cab2` (summary() of
+  semireg means, re-knit) and a test update, for the next review. Full suite: 9762 passed; the 11 failures were
+  the new tests run against the old code, all pass on HEAD. R CMD check: 0 errors, the codoc warning fixed.
   Next: PR to `main` when the maintainer asks.
 - Last done (2026-12-17, PR #91 merged as `0e632ac`, all 7 checks green; `local-dev` and the cloud branch
   fast-forwarded to it): `settings$covariates` for `semipred()` and Bayesian curves
