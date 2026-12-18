@@ -42,6 +42,18 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   `emmeans::emtrends(regrid = "response")`). The advice says which mean the slope is of (a typical cluster, offset
   at 0, ...). The default (`"link"`) is unchanged.
 
+## Changes to the result tables
+
+* One column order in the `means` and `pairs` tables of every front end (predictmeans, contrastmeans, covariatemeans,
+  semipred, pm_slopes, semireg and Bayesian means): the keys first (with `atvar`, its factors before the others), the
+  model-scale statistics, each back-transformed block whole (`response`, `response.std.error`, `response.conf.low`,
+  `response.conf.high`; `ratio` with its limits), then `group`, `n`, `estimable`, `p.method`. `summary()` showed
+  `response.std.error` before `estimate`; it now reads the same order.
+* `pairs` has a `contrast` column ("A:L - B:L"; within a level of `atvar` without its factors, "A - B").
+* With `atvar`, `pairs` lists only the pairs within its levels (the families that are tested and adjusted); the pairs
+  across levels, with no adjusted p-value, are left out. The advice on many unadjusted tests counted them too.
+* The letters in `means$group` are stored without padding spaces (`group == "a"` works); printing aligns them.
+
 ## Bug fixes
 
 * coxme fits with `strata()` work in `predictmeans()` (the stratum term is left out of the grid, as for coxph). coxme

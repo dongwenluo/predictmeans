@@ -541,13 +541,8 @@ pm_pvalue_plot <- function(object, values = FALSE) {
 summary.predictmeans <- function(object, digits = 4, ...) {
   s <- object$settings
   means <- object$means
-  vars <- unlist(strsplit(s$modelterm, ":"))
-  lg <- if ("group" %in% vars) character(0) else "group"        # (a factor named 'group': no letters, R/tidy.R)
-  show <- c(setdiff(names(means), c("std.error", "df", "conf.low", "conf.high", "comparison.low", "comparison.high", "estimate", "response",
-                                    "response.conf.low", "response.conf.high", lg, "n", "estimable")),
-            "estimate", "std.error", "df", "conf.low", "conf.high",
-            intersect(c("response", "response.conf.low", "response.conf.high", lg), names(means)))
-  tab <- means[show]
+  # the stored order (pm_col_order(), R/tidy.R) without the comparison intervals and bookkeeping
+  tab <- means[setdiff(names(means), c("comparison.low", "comparison.high", "n", "estimable"))]
   num <- vapply(tab, is.numeric, logical(1))
   tab[num] <- lapply(tab[num], function(z) signif(z, digits + 2))
   pairs <- object$pairs
@@ -576,7 +571,9 @@ print.summary.predictmeans <- function(x, ...) {
   }
   if (!is.null(s$response$classes)) cat("Scale: ", pm_cat_scale_text(s$response$classes, s$response$name), "\n", sep = "")
   cat("\n")
-  print(x$table, row.names = FALSE, digits = x$digits)
+  tab <- x$table
+  if (is.character(tab$group)) tab$group <- pm_letters_align(tab$group)
+  print(tab, row.names = FALSE, digits = x$digits)
   cat("\n")
   if (!is.null(x$probs)) {
     cat(if (identical(attr(x$probs, "what"), "mean_class")) "Mean class" else "Class probabilities",

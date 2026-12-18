@@ -93,6 +93,14 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` (inside the repo renv would otherwise activate an empty library).
 - A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
   `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
+- Last done (2026-12-18, output review, block 1 of 5): one column order for every result table (`pm_col_order()`,
+  `R/tidy.R`: keys (atvar first), statistics, second-scale columns, then group/n/estimable); `$pairs` with `atvar`
+  lists only within-level pairs (the 1.x matrices keep all; advice counts 66 -> 18 in the Oats case), a `contrast`
+  column after `by`; letters stored without padding (aligned only in print). Snapshot of the 52 calls: only these
+  intended changes. Full suite 0 failures after updating 7 expectations. Next steps of the output review (approved
+  as recommended, one per message): ratio-scale SE and simultaneous limits in `pm_pair_table`; vocabulary and
+  `tidy(scale =)`; tidy contract (`generics`, `tidy`/`glance` for every class); concise `print()` (`legacy = TRUE`),
+  `knit_print`, `pm_publish` LSD note; then Rule 1 review (high) of `0e632ac..HEAD`, R CMD check, PR when asked.
 - Last done (2026-12-17, PR #91 merged as `0e632ac`, all 7 checks green; `local-dev` and the cloud branch
   fast-forwarded to it): `settings$covariates` for `semipred()` and Bayesian curves
   (`ab8c6c3`); `pm_equation()` for coxme (`3472d9a`) and for MCMCglmm poisson/categorical on the latent scale

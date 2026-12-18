@@ -772,7 +772,8 @@ pm_bayes_means <- function(opt, est) {
     settings$pairs_scale <- "estimate: log of the ratio of the overall means; ratio: their ratio"
   }
   if (!is.null(model$ord)) settings$scale <- pm_bayes_ord_scale(model)
-  out <- structure(list(means = means, pairs = pairs, settings = settings), class = "pm_bayesmeans",
+  out <- structure(list(means = pm_col_order(means, c(opt$atvar, opt$vars)), pairs = pm_pairs_tidy(pairs, opt$vars, opt$atvar),
+                         settings = settings), class = "pm_bayesmeans",
                    draws = list(means = M, pairs = if (!is.null(pairs)) D, response = back$draws))
   # class probabilities or the mean class of a cumulative model, for each mean
   if (mt %in% c("prob", "mean_class")) {
@@ -1041,7 +1042,8 @@ pm_bayes_mix_means <- function(opt, est) {
            "order = \"mu\", which fixes their labels; theta: its posterior median mixing proportion), averaged over ",
            "the cells of the mean; pairs within a component")
   }
-  out <- structure(list(means = means, pairs = pairs, settings = settings), class = "pm_bayesmeans",
+  out <- structure(list(means = pm_col_order(means, c(opt$atvar, opt$vars)), pairs = pm_pairs_tidy(pairs, opt$vars, opt$atvar),
+                         settings = settings), class = "pm_bayesmeans",
                    draws = list(means = H, pairs = D))
   do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, S)))
 }
@@ -1163,7 +1165,8 @@ pm_bayes_cat_means <- function(opt, est) {
                        "within a class: differences of probabilities"),
     link = paste0("the class predictors log(P[class] / P[", cf$reference, "]) (column '", var, "'); pairs within a ",
                   "predictor"))
-  out <- structure(list(means = means, pairs = pairs, settings = settings), class = "pm_bayesmeans",
+  out <- structure(list(means = pm_col_order(means, c(opt$atvar, opt$vars)), pairs = pm_pairs_tidy(pairs, opt$vars, opt$atvar),
+                         settings = settings), class = "pm_bayesmeans",
                    draws = list(means = D0, pairs = if (!is.null(pairs)) D))
   do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, S)))
 }

@@ -23,7 +23,7 @@ test_that("letter_ci with atvar: letters from the overlap of the comparison inte
   expect_match(r$mean_table$Note, "overlap of the comparison intervals", fixed = TRUE)
   expect_match(r$mean_table$Note, "at each level of Variety$")
   expect_equal(r$means$group[match(paste(tab$Variety, tab$nitro), paste(r$means$Variety, r$means$nitro))],
-               as.character(tab$LetterGrp))
+               trimws(as.character(tab$LetterGrp)))
 })
 
 test_that("letter_ci: a mean without a CI gets no letter instead of an error", {

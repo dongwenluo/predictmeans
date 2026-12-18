@@ -58,8 +58,8 @@ test_that("pm_slopes(): estimate column; pairs with limits that agree with the T
   expect_named(s$slopes, c("Variety", "estimate", "std.error", "df", "statistic", "p.value", "conf.low", "conf.high",
                               "estimable"))
   p <- s$pairs
-  expect_named(p, c("level1", "level2", "estimate", "std.error", "df", "statistic", "p.value", "p.adj", "conf.low",
-                    "conf.high", "adj.conf.low", "adj.conf.high"))
+  expect_named(p, c("contrast", "level1", "level2", "estimate", "std.error", "df", "statistic", "p.value", "p.adj",
+                    "conf.low", "conf.high", "adj.conf.low", "adj.conf.high"))
   expect_equal(p$conf.high - p$estimate, qt(0.975, p$df)*p$std.error)
   expect_equal(p$adj.conf.high - p$estimate, qtukey(0.95, 3, p$df)/sqrt(2)*p$std.error)
   expect_identical(as.data.frame(s), s$slopes)

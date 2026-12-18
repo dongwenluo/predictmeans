@@ -68,8 +68,9 @@ NULL with one mean, or with more than 100 means and no comparison asked for.
 
 | column | meaning |
 |---|---|
+| `by` | the `atvar` level; with `atvar` only pairs within a level are listed (the 1.x matrices keep all) |
+| `contrast` | `"level1 - level2"`; within an `atvar` level without its factors (`"0 - 0.2"`) |
 | `level1`, `level2` | the two means (`"a:b"` for several factors) |
-| `by` | the `atvar` level (NA for pairs across levels) |
 | `over` | only with empty cells: the cells the pair is compared on (`"none"`: NA pair) |
 | `estimate` | `level1` minus `level2` (link scale) |
 | `std.error`, `df`, `statistic`, `p.value` | t test of the difference (`p.value` unadjusted) |

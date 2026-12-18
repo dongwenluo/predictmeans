@@ -270,8 +270,9 @@ pm_tidy_parts <- function(e) {
   }
 
   # with 'atvar': the means grouped by its levels (atvar first, then the
-  # other factors, in modelterm order), the pairs by level in the same order,
-  # pairs across levels last
+  # other factors, in modelterm order), the pairs by level in the same order;
+  # pairs across levels are in no family (no p.adj): left out of the table
+  # (the legacy matrices keep them, from the pair table)
   if (!is.null(atvar)) {
     o <- do.call(order, unname(as.list(means[c(atvar, setdiff(vars, atvar))])))
     means <- means[o, , drop = FALSE]
@@ -282,9 +283,10 @@ pm_tidy_parts <- function(e) {
       po <- order(match(pairs$by, by_lev), match(pairs$level1, rownames(K)[o]), match(pairs$level2, rownames(K)[o]),
                   na.last = TRUE)
       pairs <- pairs[po, , drop = FALSE]
-      rownames(pairs) <- NULL
     }
   }
+  means <- pm_col_order(means, c(atvar, setdiff(vars, atvar)))
+  pairs <- pm_pairs_tidy(pairs, vars, atvar)
 
   list(means = means, pairs = pairs, settings = settings, vcov = V)
 }
@@ -316,8 +318,55 @@ pm_set_letters <- function(means, grp) {
             "them; the pairwise tests are in the pairs table.")
     return(means)
   }
-  means$group <- grp
+  means$group <- trimws(grp)                  # (stored trimmed; the print aligns them, pm_letters_align())
   means
+}
+
+## The pairs of every front end (2026-12-18): with 'atvar' only the pairs within a level (the families; pairs across
+## levels have no adjusted p-value), a 'contrast' label ("A:L - B:L"; within a level without the atvar factors, which
+## 'by' names: "A - B"), and the column order of pm_col_order().
+pm_pairs_tidy <- function(pairs, vars = NULL, atvar = NULL) {
+  if (!is.data.frame(pairs) || is.null(pairs$level1)) return(pm_col_order(pairs, c("by", "contrast")))
+  within <- !is.null(pairs$by) & !is.na(if (is.null(pairs$by)) NA else pairs$by)
+  if (length(atvar) && !is.null(pairs$by)) {
+    pairs <- pairs[within, , drop = FALSE]
+    within <- rep(TRUE, nrow(pairs))
+  }
+  short <- function(l) {
+    keep <- !(vars %in% atvar)
+    p <- strsplit(as.character(l), ":", fixed = TRUE)
+    vapply(p, function(z) if (length(z) == length(vars) && any(keep) && !all(keep)) paste(z[keep], collapse = ":") else
+      paste(z, collapse = ":"), "")
+  }
+  a <- as.character(pairs$level1)
+  b <- as.character(pairs$level2)
+  if (any(within) && length(atvar)) {
+    a[within] <- short(a[within])
+    b[within] <- short(b[within])
+  }
+  if (is.null(pairs$contrast)) pairs$contrast <- paste(a, "-", b)
+  rownames(pairs) <- NULL
+  pm_col_order(pairs, c("by", "contrast", "level1", "level2"))
+}
+
+## One column order for every result table (2026-12-18): the keys first (with 'atvar' the atvar factors, then the
+## other factors; pairs: by, contrast, level1, level2; then covariates), the model-scale statistics, each
+## second-scale block whole (response, ratio, ... with its SE and limits), then the letters and bookkeeping.
+## Columns it does not know keep their order: before the statistics they are keys, after them statistics (pd, ...).
+pm_col_order <- function(tab, keys = NULL) {
+  if (!is.data.frame(tab)) return(tab)
+  nm <- names(tab)
+  keys <- intersect(keys, nm)
+  stats <- c("estimate", "std.error", "df", "statistic", "p.value", "p.adj", "p.equiv", "conf.low", "conf.high",
+             "adj.conf.low", "adj.conf.high", "comparison.low", "comparison.high", "lsd")
+  sc <- unlist(lapply(c("response", "ratio", "odds.ratio", "hazard.ratio", "time.ratio", "prediction"), function(q)
+    paste0(q, c("", ".std.error", ".conf.low", ".conf.high", ".adj.conf.low", ".adj.conf.high"))))
+  tail <- c("group", "n", "estimable", "p.method", "scale")
+  # columns before the first statistic are keys too (factors, covariates), in their order after 'keys'
+  k1 <- match(TRUE, nm %in% c(stats, sc), nomatch = length(nm) + 1L)
+  keys <- c(keys, setdiff(nm[seq_len(k1 - 1L)], c(keys, sc, tail)))
+  other <- setdiff(nm, c(keys, stats, sc, tail))
+  tab[c(keys, intersect(stats, nm), other, intersect(sc, nm), intersect(tail, nm))]
 }
 
 ## "log" when differences of the means are log ratios (log link or

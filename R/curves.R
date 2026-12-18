@@ -170,7 +170,9 @@ pm_curve_settings <- function(model, modelterm, covariate, level, df_method, mea
 
 ## The classed result: the stable tables first, then the 1.x fields.
 pm_curve_result <- function(means = NULL, pairs = NULL, settings, legacy, fun = "covariatemeans", slopes = NULL) {
-  out <- c(list(means = means, slopes = slopes, pairs = pairs, settings = settings), legacy)
+  # (R/tidy.R: one column order; the keys are the columns before the statistics)
+  out <- c(list(means = pm_col_order(means), slopes = pm_col_order(slopes), pairs = pm_pairs_tidy(pairs),
+                settings = settings), legacy)
   out <- out[!vapply(out, is.null, logical(1)) | names(out) %in% c("means", "pairs")]
   class(out) <- c(fun, "pm_curves")
   out

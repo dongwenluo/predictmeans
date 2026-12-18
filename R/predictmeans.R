@@ -346,6 +346,10 @@
 #'  \item{mean_table}{The means with SE, df and confidence limits (and letters when pairs are compared); for
 #'  back-transformed means also the response-scale means and limits.}
 #'  \item{p_valueMatrix}{Only when comparisons are asked for: the p-value matrix of the letters.}
+#'  The columns of \code{means} and \code{pairs} are in one order in every front end: the keys (with \code{atvar} its
+#'  factors first), the model-scale statistics, each back-transformed block whole (\code{response} with its SE and
+#'  limits; \code{ratio}, ...), then the letters and bookkeeping (\code{group}, \code{n}, \code{estimable},
+#'  \code{p.method}).
 #'  \item{means}{A data frame with one row per predicted mean and fixed column names: the factor (and covariate)
 #'  columns, \code{over} (only when some mean averages over empty cells: the cells it averages, e.g.
 #'  \code{"N 0, 0.2, 0.4"}; NA for the means over all their cells), \code{estimate}, \code{std.error}, \code{df},
@@ -357,13 +361,14 @@
 #'  no interval around it can show); when the means are
 #'  back-transformed also \code{response}, \code{response.std.error} (delta method, as \pkg{emmeans} with
 #'  \code{type = "response"}), \code{response.conf.low} and \code{response.conf.high}; \code{group}
-#'  (letters, when pairwise comparisons are made: lowercase a, b, c; \code{options(predictmeans.letters = "upper")}
+#'  (letters, when pairwise comparisons are made, without padding spaces: lowercase a, b, c; \code{options(predictmeans.letters = "upper")}
 #'  gives A, B, C as before 2.0.1; when a factor of \code{modelterm} is itself named \code{group}, it is kept and the
 #'  letters are left out, with a message), \code{n} (number of observations) and \code{estimable}. Values are
 #'  not rounded. Also returned by \code{tidy()} and \code{as.data.frame()}.}
 #'  \item{pairs}{A data frame with one row per pairwise comparison (\code{NULL} with one mean, or with more than
-#'  100 means when no comparison was asked for; see \code{adj}): \code{level1}, \code{level2}, \code{by} (the
-#'  level of \code{atvar}, when given; \code{NA} for pairs across levels), \code{estimate} (mean of \code{level1}
+#'  100 means when no comparison was asked for; see \code{adj}): \code{by} (the level of \code{atvar}, when given;
+#'  only the pairs within a level, the families, are listed), \code{contrast} (\code{"A:L - B:L"}; within a level of
+#'  \code{atvar} without its factors, \code{"A - B"}), \code{level1}, \code{level2}, \code{estimate} (mean of \code{level1}
 #'  minus mean of \code{level2}), \code{std.error}, \code{df}, \code{statistic} (t), \code{p.value}, \code{p.adj}
 #'  (adjusted by \code{adj}, within each level of \code{atvar} when given), \code{p.equiv} (with
 #'  \code{equivalence}: the TOST p-value), \code{conf.low} and \code{conf.high} (limits of

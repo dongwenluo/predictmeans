@@ -324,7 +324,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
     out[["Joint F test of the contrasts"]] <- jt
   }
   # the stable tables (the 1.x elements above keep their places)
-  out$contrasts <- tab
+  out$contrasts <- pm_col_order(tab, "contrast")          # (R/tidy.R)
   out$joint <- jt_raw
   out$settings <- list(modelterm = modelterm, level = level, adjust = adj,
                        df_method = if (!missing(permlist)) "permutation" else if (df_user) "user" else inf$label,

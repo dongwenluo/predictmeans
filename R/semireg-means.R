@@ -49,7 +49,19 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
                    weights = "equal", weights_by = NA_character_, cov_reduce = pm_cov_reduce_label(cov_reduce),
                    component = if (is.null(pm_zi_component(semireg))) NA_character_ else "conditional", model_class = "semireg",
                    version = as.character(utils::packageVersion("predictmeans")))
-  out <- structure(list(means = means, pairs = pairs, settings = settings), vcov = g$V,
+  vars <- unlist(strsplit(modelterm, ":"))
+  V <- g$V
+  if (length(atvar)) {               # (as predictmeans(): the means grouped by the levels of 'atvar')
+    o <- do.call(order, unname(as.list(means[c(atvar, setdiff(vars, atvar))])))
+    means <- means[o, , drop = FALSE]
+    rownames(means) <- NULL
+    if (!is.null(V)) V <- V[o, o, drop = FALSE]
+    byl <- unique(do.call(paste, c(lapply(means[atvar], as.character), sep = " : ")))
+    if (is.data.frame(pairs) && !is.null(pairs$by)) pairs <- pairs[order(match(pairs$by, byl)), , drop = FALSE]
+  }
+  means <- pm_col_order(means, c(atvar, setdiff(vars, atvar)))                    # (R/tidy.R)
+  pairs <- pm_pairs_tidy(pairs, vars, atvar)
+  out <- structure(list(means = means, pairs = pairs, settings = settings), vcov = V,
                    class = c("pm_semimeans", "predictmeans"))
   # (no singular-fit line: a smooth at a straight line is a variance at 0, not random effects to simplify)
   # (ntests 0: the pairs are always built here, not asked for)

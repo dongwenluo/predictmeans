@@ -5467,3 +5467,15 @@ namespaces, 2.5 -> 1.6 s.
   "Smooths left out of the curves ('sm_term'): s_z." (9) coxme covariance test reads the correlation from coxme's
   printed "Corr", not from VarCorr again, and checks positive definiteness. Tests: `test-equation-e2.R`,
   `test-equation.R`, `test-semipred.R`.
+
+* Column order of result tables (maintainer, 2026-12-18; decisions A-E of the output review): `pm_col_order()`
+  (`R/tidy.R`) orders every stable table: keys (callers name them: atvar first; columns before the first statistic
+  are keys too), model-scale statistics in one fixed order, other statistics (Bayesian pd, ...), each second-scale
+  block whole (response, ratio, odds.ratio, hazard.ratio, time.ratio, prediction; value, SE, limits, adjusted
+  limits), then group, n, over, estimable, p.method, scale. `pm_pairs_tidy()` adds `contrast` (within an atvar level
+  without the atvar factors) and with `atvar` keeps only the pairs within a level (the 12 cross pairs of a 2 x 3
+  design had p.value but p.adj NA, and advice `many_tests_unadjusted` counted 15 for 3 tested; the legacy matrices
+  read the internal pair table, unchanged). Used by predictmeans (`pm_tidy_parts()`), semireg means (rows now grouped
+  by atvar too, with their covariance), Bayesian means, curves, pm_slopes, contrastmeans. `summary.predictmeans()`
+  reads the stored order (it put `response.std.error` first). Letters stored trimmed (`pm_set_letters()`);
+  `pm_letters_align()` (`R/misc.R`) aligns them when printed. Tests: `test-col-order.R`.

@@ -88,6 +88,17 @@ pm_absorb <- function(A, changed) {
   }
 }
 
+## Letter groups aligned for printing: each letter in its own column ("a  ", " bc", "  c"), left-justified when a
+## label has characters outside the letter set. The stored letters are trimmed (R/tidy.R).
+pm_letters_align <- function(g) {
+  set <- pm_letter_set()
+  ch <- strsplit(ifelse(is.na(g), "", g), "")
+  pos <- lapply(ch, match, set)
+  if (anyNA(unlist(pos))) return(format(ifelse(is.na(g), "", g), justify = "left"))
+  w <- max(c(0L, unlist(pos)))
+  vapply(pos, function(p) { r <- rep(" ", w); r[p] <- set[p]; paste(r, collapse = "") }, "")
+}
+
 ## The letters of letter groups: lowercase (a, b, c; the default since 2.0.1, as most journals print them) or
 ## uppercase (1.x), from options(predictmeans.letters = "lower" / "upper"). Every letter display uses it.
 pm_letter_set <- function() {

@@ -89,7 +89,7 @@ test_that("printing is unchanged and the stable slots have fixed names", {
   expect_s3_class(pm, c("predictmeans", "pdmlist"))
   out <- capture.output(print(pm))
   expect_false(any(grepl("^\\$means|^\\$pairs|^\\$settings", out)))
-  expect_identical(names(tidy.predictmeans(pm))[1:2], c("nitro", "Variety"))
+  expect_identical(names(tidy.predictmeans(pm))[1:2], c("Variety", "nitro"))
   expect_true(all(c("estimate", "std.error", "df", "conf.low", "conf.high", "group", "n", "estimable") %in%
                     names(as.data.frame(pm))))
   expect_true(all(c("level1", "level2", "by", "estimate", "std.error", "df", "statistic", "p.value",

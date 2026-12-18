@@ -234,7 +234,8 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
                    vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
                    source = pm_fb_label(model), mean_type = mean_type,
                    model_class = class(model)[1], version = as.character(utils::packageVersion("predictmeans")))
-  out <- structure(list(slopes = slopes, pairs = pairs, settings = settings), class = "pm_slopes",
+  out <- structure(list(slopes = pm_col_order(slopes, vars), pairs = pm_pairs_tidy(pairs), settings = settings),
+                   class = "pm_slopes",
                    covariate = covariate, at = at, adjust = adj)
   pm_add_advice(out, tryCatch(pm_slopes_advice(out, model, health), error = function(e) NULL))
 }
