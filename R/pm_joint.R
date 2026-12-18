@@ -204,8 +204,8 @@ pm_joint_advice <- function(model, out, bayes) {
 }
 
 #' @exportS3Method print pm_joint
-print.pm_joint <- function(x, ...) {
-  print(structure(x, class = "data.frame"), ...)
+print.pm_joint <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
+  print(structure(x, class = "data.frame"), digits = digits, ...)
   pm_print_advice(x)
   invisible(x)
 }

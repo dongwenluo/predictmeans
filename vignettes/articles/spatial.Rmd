@@ -75,6 +75,7 @@ The variety means and their comparisons, with Kenward-Roger df:
 
 ```{r}
 pB <- predictmeans(fB, "variety")
+summary(pB)
 head(pB$means[, c("variety", "estimate", "std.error", "df")])
 summary(pB$pairs$std.error)
 ```

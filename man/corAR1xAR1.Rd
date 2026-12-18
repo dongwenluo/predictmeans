@@ -92,6 +92,7 @@ fit <- nlme::gls(yield ~ variety, data = d,
                  correlation = corAR1xAR1(form = ~ fieldrow + fieldcolumn))
 coef(fit$modelStruct$corStruct, unconstrained = FALSE)    # Genstat: 0.4586, 0.6838
 pm <- predictmeans(fit, "variety")
+summary(pm)
 head(pm$means)
 residvariogram(fit, row = "fieldrow", col = "fieldcolumn", data = d, nsim = 19)   # a few seconds
 }

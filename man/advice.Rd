@@ -107,5 +107,6 @@ oats <- nlme::Oats
 oats$nitro <- factor(oats$nitro)
 fm <- lme4::lmer(log(yield) ~ nitro * Variety + (1 | Block), data = oats)
 res <- predictmeans(fm, "nitro:Variety", adj = "none")
+summary(res)
 advice(res)
 }

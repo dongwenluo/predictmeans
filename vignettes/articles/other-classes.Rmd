@@ -39,6 +39,7 @@ predictmeans uses mmrm's df for every mean and pair (`mmrm::df_1d()`) and for jo
 library(mmrm)
 fit_mmrm <- mmrm(FEV1 ~ RACE + ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev_data)
 pm_mmrm <- predictmeans(fit_mmrm, "ARMCD:AVISIT", atvar = "AVISIT")
+summary(pm_mmrm)
 subset(pm_mmrm$pairs, !is.na(by), c(by, level1, level2, estimate, std.error, df, p.value))   # within each visit
 pm_mmrm$settings$df_method
 ```
@@ -64,6 +65,7 @@ were smaller than the unadjusted ones), and predictmeans says so.
 fit_kr <- mmrm(FEV1 ~ RACE + ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev_data,
                method = "Kenward-Roger", vcov = "Kenward-Roger-Linear")
 pm_kr <- predictmeans(fit_kr, "ARMCD")
+summary(pm_kr)
 pm_kr$means[, c("ARMCD", "estimate", "std.error", "df")]
 pm_kr$settings$df_method
 
@@ -83,6 +85,7 @@ library(betareg)
 data("GasolineYield", package = "betareg")
 fit_beta <- betareg(yield ~ batch + temp | temp, data = GasolineYield)
 pm_beta <- predictmeans(fit_beta, "batch", adj = "tukey")
+summary(pm_beta)
 pm_beta$means[, c("batch", "estimate", "std.error", "response", "response.conf.low", "response.conf.high")]
 pm_beta$settings[c("source", "df_method")]
 ```
@@ -109,6 +112,7 @@ and the df (here one df for all rows, n - p) come from emmeans.
 library(quantreg)
 fit_rq <- rq(yield ~ batch + temp, data = GasolineYield, tau = 0.5)
 pm_rq <- predictmeans(fit_rq, "batch")
+summary(pm_rq)
 head(pm_rq$means[, c("batch", "estimate", "std.error", "df")], 4)
 pm_rq$settings[c("source", "df_method")]
 advice(pm_rq)$text

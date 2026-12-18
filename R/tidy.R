@@ -349,10 +349,10 @@ pm_col_order <- function(tab, keys = NULL) {
   if (!is.data.frame(tab)) return(tab)
   nm <- names(tab)
   keys <- intersect(keys, nm)
-  stats <- c("estimate", "std.error", "df", "statistic", "p.value", "p.adj", "p.equiv", "conf.low", "conf.high",
+  stats <- c("estimate", "std.error", "posterior.sd", "df", "statistic", "p.value", "p.adj", "p.equiv", "conf.low", "conf.high",
              "adj.conf.low", "adj.conf.high", "comparison.low", "comparison.high", "lsd")
   sc <- unlist(lapply(c("response", "ratio", "odds.ratio", "hazard.ratio", "time.ratio", "prediction"), function(q)
-    paste0(q, c("", ".std.error", ".conf.low", ".conf.high", ".adj.conf.low", ".adj.conf.high"))))
+    paste0(q, c("", ".std.error", ".posterior.sd", ".conf.low", ".conf.high", ".adj.conf.low", ".adj.conf.high"))))
   tail <- c("group", ".group", "n", "estimable", "p.method", "scale")
   # columns before the first statistic are keys too (factors, covariates), in their order after 'keys'
   k1 <- match(TRUE, nm %in% c(stats, sc), nomatch = length(nm) + 1L)
@@ -549,6 +549,7 @@ pm_tidy_scale <- function(tab, prefer = NULL) {
 #'   Oats$nitro <- factor(Oats$nitro)
 #'   fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Oats)
 #'   pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
+#'   summary(pm)
 #'   as.data.frame(pm)
 #'   head(as.data.frame(pm, what = "pairs"))
 #'   glance(pm)

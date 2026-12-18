@@ -112,6 +112,7 @@ means:
 
 ```{r}
 pm <- predictmeans(fm, "nitro", permlist = perm, ncore = 1)
+summary(pm)
 pm$pairs[, c("level1", "level2", "estimate", "statistic", "p.value", "p.method")]
 ```
 
@@ -134,6 +135,7 @@ familywise error rate as Tukey's test does. `"scheffe"` is not available with a
 ```{r}
 pmw <- predictmeans(fm, "nitro", permlist = perm, adj = "westfall",
                     ncore = 1)
+summary(pmw)
 pmw$pairs[, c("level1", "level2", "p.value", "p.adj")]
 ```
 
@@ -258,6 +260,7 @@ Its result is used as a `permlist`; the `pairs` table then says `"bootstrap"`:
 ```{r}
 pmb <- predictmeans(fm_clin, "Treatment", permlist = boot,
                     ncore = 1)
+summary(pmb)
 pmb$pairs[, c("level1", "level2", "estimate", "p.value", "p.method")]
 ```
 

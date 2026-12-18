@@ -45,6 +45,7 @@ The class probabilities of each mean:
 
 ```{r}
 pp <- predictmeans(m, "temp:contact", mean_type = "prob")
+summary(pp)
 head(pp$probs, 5)
 predictmeans(m, "temp:contact", mean_type = "mean_class")$probs
 ```
@@ -56,6 +57,7 @@ The mean class scores the classes 1, 2, 3, ... as equally spaced; the advice say
 ```{r}
 mm <- ordinal::clmm(rating ~ temp + contact + (1 | judge), data = wine)
 pmm <- predictmeans(mm, "temp", mean_type = "prob")
+summary(pmm)
 pmm$means[, c("temp", "estimate", "std.error", "df")]
 advice(pmm)$text
 ```
@@ -98,6 +100,7 @@ Differences of probabilities, as emmeans' `mode = "prob"`:
 
 ```{r}
 pd <- predictmeans(mh, "Infl", mean_type = "prob_diff")
+summary(pd)
 head(pd$pairs[, c("level1", "level2", "by", "estimate", "std.error", "p.value")], 3)
 ```
 

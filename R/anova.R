@@ -835,8 +835,8 @@ pm_anova_add_advice <- function(tab, model, type, health_model = model) {
 }
 
 #' @exportS3Method print pm_anova
-print.pm_anova <- function(x, ...) {
-  NextMethod()
+print.pm_anova <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
+  NextMethod(digits = digits)
   pm_print_advice(x)
   invisible(x)
 }

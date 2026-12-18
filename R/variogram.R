@@ -423,7 +423,7 @@ pm_vario_envelope <- function(p, g, stat, S, raw, conf_level) {
 
 ## print() of residvariogram(): the global test, the short lags, the advice.
 #' @exportS3Method print pm_variogram
-print.pm_variogram <- function(x, digits = 3, ...) {
+print.pm_variogram <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   test <- attr(x, "test")
   if (is.null(test)) {
     print(structure(x, class = "data.frame"), digits = digits, row.names = FALSE)

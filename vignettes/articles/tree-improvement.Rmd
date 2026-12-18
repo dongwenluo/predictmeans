@@ -133,6 +133,7 @@ kable(anova(fmtab2.3), digits = 4)
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fmtab2.3, "seedlot", meandecr=TRUE, adj="BH")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
@@ -202,6 +203,7 @@ kable(anova(fmtab2.5), digits = 4)
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fmtab2.5, "seedlot", adj="BH")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
@@ -261,6 +263,7 @@ residplot(fmtab3.3)
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fmtab3.3, "seedlot", adj="BH")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
@@ -366,6 +369,7 @@ residplot(fmtab3.8)
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fmtab3.8, "seedlot", adj="BH")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
@@ -448,6 +452,7 @@ Mean Table
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fm4.2, "contcomp", adj="BH")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
@@ -461,6 +466,7 @@ gt(predm_out$mean_table$Table,
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fm4.2, "seedlot", adj="BH")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
@@ -490,6 +496,7 @@ autoplot(predm_out, type = "bar", interval = "comparison")
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fm4.2, "treat", adj="BH")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
@@ -519,6 +526,7 @@ autoplot(predm_out, type = "bar", interval = "comparison")
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fm4.2, "contcomp:seedlot", atvar="contcomp", adj="BH")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, groupname_col ="contcomp",
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
@@ -550,6 +558,7 @@ autoplot(predm_out, type = "bar", interval = "comparison")
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fm4.2, "contcomp:seedlot:treat", atvar=c("treat", "contcomp"), adj="BH")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, groupname_col ="treat",
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
@@ -616,6 +625,7 @@ residplot(fm4.4)
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fm4.4, "treat", adj="BH")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
@@ -645,6 +655,7 @@ autoplot(predm_out, type = "bar", interval = "comparison")
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fm4.4, "seedlot", adj="BH")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
@@ -678,6 +689,7 @@ autoplot(predm_out, type = "bar", interval = "comparison")
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fm4.4, "treat:seedlot", adj="BH")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
@@ -765,6 +777,7 @@ residplot(fm4.6)
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fm4.6, "irrig", adj="BH")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
@@ -777,6 +790,7 @@ gt(predm_out$mean_table$Table,
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fm4.6, "fert", adj="BH")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
@@ -789,6 +803,7 @@ gt(predm_out$mean_table$Table,
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fm4.6, "seedlot", adj="BH")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
@@ -818,6 +833,7 @@ autoplot(predm_out, type = "bar", interval = "comparison")
 ```{r}
 #| fig.show: hide
 predm_out <- predictmeans(fm4.6, "fert:seedlot", adj="BH")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, 
    caption = "Group: Letter-based representation of pairwise comparisons at significant level '0.05'")
@@ -1323,6 +1339,7 @@ residplot(fm8.2)
 -   inoc
 ```{r}
 predm_out <- predictmeans(fm8.2, "inoc")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
@@ -1330,6 +1347,7 @@ gt(predm_out$mean_table)
 -   country
 ```{r}
 predm_out <- predictmeans(fm8.2, "country")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
@@ -1337,6 +1355,7 @@ gt(predm_out$mean_table)
 -   inoc:country
 ```{r}
 predm_out <- predictmeans(fm8.2, "inoc:country")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
@@ -1391,6 +1410,7 @@ kable(varcomp(fm8.4), digits = 4)
 -   repl
 ```{r}
 predm_out <- predictmeans(fm8.4, "repl")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
@@ -1398,6 +1418,7 @@ gt(predm_out$mean_table)
 -   col
 ```{r}
 predm_out <- predictmeans(fm8.4, "col")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
@@ -1405,6 +1426,7 @@ gt(predm_out$mean_table)
 -   prov
 ```{r}
 predm_out <- predictmeans(fm8.4, "prov")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
@@ -1433,6 +1455,7 @@ residplot(fm8.6)
 -   country
 ```{r}
 predm_out <- predictmeans(fm8.6, "country")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table)
 ```
@@ -1528,6 +1551,7 @@ predictmeans(fm8.7, "column")
 #### Mean
 ```{r}
 predm_out <- predictmeans(fm8.7, "contcompf:standard", atvar="contcompf")
+summary(predm_out)
 print(predm_out[1:4])
 gt(predm_out$mean_table$Table, groupname_col = "contcompf")
 ```

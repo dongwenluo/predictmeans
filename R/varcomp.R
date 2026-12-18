@@ -275,13 +275,13 @@ pm_vc_add_tests <- function(tab, model, method, nsim, nboot = 999, ncore = 1) {
 }
 
 #' @exportS3Method print pm_varcomp
-print.pm_varcomp <- function(x, ...) {
+print.pm_varcomp <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   tests <- attr(x, "tests")
   y <- x
   class(y) <- setdiff(class(y), "pm_varcomp")
   attr(y, "tests") <- NULL
   attr(y, "advice") <- NULL
-  print(y, ...)
+  print(y, digits = digits, ...)
   if (!is.null(tests) && nrow(tests)) {
     cat("\nTests (likelihood ratio, each row's model refitted):\n")
     for (k in seq_len(nrow(tests))) {

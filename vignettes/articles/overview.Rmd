@@ -175,7 +175,7 @@ R2_model(mod)
 predm_out <- predictmeans(mod, "A:time", 
                           atvar="time", adj="BH", 
                           trans=function(x) x^(1/1.5))
-predm_out
+summary(predm_out)
 gt(predm_out$mean_table$Table, 
    caption = "Within each time, means sharing a letter are not significantly different (BH-adjusted p-values, 5% level)")
 ```
@@ -212,7 +212,7 @@ as.data.frame(predm_out, what = "pairs") %>%
 predm_out <- predictmeans(mod, "B:time", 
                           atvar="time", adj="BH", 
                           trans=function(x) x^(1/1.5))
-predm_out
+summary(predm_out)
 gt(predm_out$mean_table$Table, 
    caption = "Within each time, means sharing a letter are not significantly different (BH-adjusted p-values, 5% level)")
 ```
@@ -248,7 +248,7 @@ as.data.frame(predm_out, what = "pairs") %>%
 predm_out <- predictmeans(mod, "A:B:time", 
                           atvar="time", adj="BH", 
                           trans=function(x) x^(1/1.5))
-predm_out
+summary(predm_out)
 gt(predm_out$mean_table$Table, 
    caption = "Within each time, means sharing a letter are not significantly different (BH-adjusted p-values, 5% level)")
 ```

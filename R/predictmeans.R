@@ -394,8 +394,9 @@
 #'  confidence level, the number of pairs and how many of them are judged differently by their own tests, from the
 #'  means shown (\code{disagree}; 0 and \code{exact = TRUE} when all SEDs are equal), and \code{left_out}, the means
 #'  over empty cells that have none.}
-#'  The result has class \code{c("predictmeans", "pdmlist")}. Printing shows the legacy tables;
-#'  the \code{means}, \code{pairs} and \code{settings} elements are not printed. Plots come from
+#'  The result has class \code{c("predictmeans", "pdmlist")}. \code{print()} shows the \code{means} table with a
+#'  footer (number of pairs, SED, LSD, adjustment), \code{summary()} adds the \code{pairs} table, and
+#'  \code{print(x, legacy = TRUE)} the 1.x tables (see \code{\link{autoplot.predictmeans}}). Plots come from
 #'  \code{autoplot()}; notes for this fit are in \code{attr(, "advice")}, read with \code{\link{advice}}.
 #' @seealso \code{\link{autoplot.predictmeans}}, \code{\link{tidy.predictmeans}}, \code{\link{advice}},
 #'   \code{\link{pm_check}}, \code{\link{contrastmeans}}, \code{\link{pm_joint}}, \code{\link{covariatemeans}}
@@ -443,12 +444,14 @@
 #'   fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data=Oats)
 #'   ## The results as tables (columns described under Value)
 #'   pm <- predictmeans(fm, "nitro")
+#'   summary(pm)
 #'   pm$means
 #'   pm$pairs
 #'   pm$settings
 #'   summary(pm)
 #'   ## Means within each variety, Tukey-adjusted pairs; plots from the result
 #'   predictout <- predictmeans(fm, "nitro:Variety", atvar="Variety", adj="tukey")
+#'   summary(predictout)
 #'   names(predictout)
 #'   ggplot2::autoplot(predictout)                   # means, one LSD bar per variety
 #'   ggplot2::autoplot(predictout, type = "bar")

@@ -2,6 +2,7 @@
 
 ```r
 pm <- predictmeans(brms_fit, "A", adj = "tukey")
+summary(pm)
 pm$means; pm$pairs; advice(pm)
 ggplot2::autoplot(pm, type = "draws")
 ```

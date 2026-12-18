@@ -6,6 +6,7 @@ Contents: Core call; Arguments; `pm$means`; `pm$pairs`; `pm$settings`; Methods.
 
 ```r
 pm <- predictmeans(model, modelterm, adj = NULL, atvar = NULL, conf_level = 0.95, trans = I)
+summary(pm)
 ```
 
 Means average over the other factors of the model (equal weights by default) with covariates at their means.
@@ -98,6 +99,9 @@ inflation: `"conditional"` or `"overall"`), `model_class`, `version`.
 
 ## Methods
 
+`print(pm)`: the means and a footer (number of pairs, how many differ, SED, LSD); `summary(pm)` adds the pairs
+(50 rows at most); `print(pm, legacy = TRUE)` the 1.x tables; `options(predictmeans.digits = )` sets the significant
+digits of every print (4); in R Markdown a returned result renders as `pm_publish()`.
 `as.data.frame(pm)`, `as.data.frame(pm, what = "pairs")`, `tidy(pm)`, `glance(pm)` (re-exported from generics; one row:
 term, numbers of means and pairs, df method, adjustment, SED range, mean LSD), `summary(pm)`, `coef(pm)`,
 `vcov(pm)` (named `"a:b"`), `advice(pm)`. `tidy(x, scale = "response")` (predictmeans, contrastmeans, curves,

@@ -15,7 +15,9 @@
 #' The object holds the content only (numbers, roles, headers, notes); how it looks is decided when it is drawn:
 #' \code{print()} (plain text), \code{format(x, "latex")}, \code{format(x, "markdown")},
 #' \code{flextable::as_flextable(x)} (Word, PowerPoint), and in R Markdown or Quarto a chunk that returns the table
-#' gives LaTeX for a PDF and Markdown otherwise.
+#' gives LaTeX for a PDF and Markdown otherwise. A chunk that returns a result itself (e.g. \code{pm}) shows its
+#' \code{pm_publish()} table the same way; \code{print(pm)} in the chunk, or \code{options(predictmeans.knit = "print")},
+#' gives the console view.
 #' @param x A result of \code{\link{predictmeans}}, \code{\link{contrastmeans}}, \code{\link{semipred}},
 #'   \code{\link{covariatemeans}}, \code{\link{pm_slopes}}, \code{\link{pm_joint}}, \code{\link{se_ranef}},
 #'   \code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}}, or an \code{anova()} table (of
@@ -58,6 +60,7 @@
 #' Oats$nitro <- factor(Oats$nitro)
 #' fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Oats)
 #' pm <- predictmeans(fm, "nitro:Variety", adj = "tukey")
+#' summary(pm)
 #' pm_publish(pm)                                   # wide: nitro down, Variety across
 #' pm_publish(predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey"))   # nested
 #' pm_publish(pm, layout = "long", digits = 1)
@@ -276,9 +279,9 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
   sed <- if (sedlsd_note && length(sl$sed)) {
     paste0("SED: {sed}", if (length(sl$lsd)) paste0("; ", pm_publish_lsd_label(s, sl), ": {lsd}"), ".")
   }
-  # a step-wise adjustment has no LSD that goes with its p-values: the result's own note says so
+  # a step-wise adjustment has no LSD that goes with its p-values (the SED line already says "not adjusted")
   lsd_un <- if (length(sl$lsd) && !sl$adjusted && !identical(s$adjust, "none") && !is.null(s$adjust))
-    attr(x$LSD, "Note")
+    paste0("'", s$adjust, "' is step-wise: no LSD goes with its adjusted p-values; compare the means by them.")
   ids <- tryCatch(advice(x)$id, error = function(e) NULL)
   over <- if (!"empty_cells" %in% ids && !is.null(means$over) && any(!is.na(means$over))) {
     vars <- unlist(strsplit(s$modelterm, ":"))

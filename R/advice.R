@@ -137,6 +137,7 @@ pm_advice_get <- function(x) {
 #' oats$nitro <- factor(oats$nitro)
 #' fm <- lme4::lmer(log(yield) ~ nitro * Variety + (1 | Block), data = oats)
 #' res <- predictmeans(fm, "nitro:Variety", adj = "none")
+#' summary(res)
 #' advice(res)
 #' @export
 advice <- function(x) pm_advice_get(x)

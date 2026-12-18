@@ -495,7 +495,7 @@ pm_permmodels_result <- function(out, coef_note, anova_note, coef_title = "Coeff
 ## to 0 in the stored tables) shown as "<1e-04"; the stored tables keep
 ## numbers. Columns: those whose name starts with "Pr(" or "p.value"
 ## (the permutation and bootstrap p-value columns are at least 1/(nperm + 1)).
-pm_perm_print_table <- function(tab, raw = NULL) {
+pm_perm_print_table <- function(tab, raw = NULL, digits = NULL) {
   if (!is.data.frame(tab) && !is.matrix(tab)) return(tab)
   out <- as.data.frame(tab, check.names = FALSE, stringsAsFactors = FALSE)
   pcols <- grep("^Pr\\(|^p\\.value", colnames(out))
@@ -513,24 +513,24 @@ pm_perm_print_table <- function(tab, raw = NULL) {
   # an anova table's empty cells (the Residuals row, the intercept's permutation p) print blank
   if (is.data.frame(tab)) {
     na <- vapply(out, function(v) is.numeric(v) && anyNA(v), logical(1))
-    out[na] <- lapply(out[na], function(v) ifelse(is.na(v), "", format(v)))
+    out[na] <- lapply(out[na], function(v) ifelse(is.na(v), "", format(v, digits = digits)))
   }
   out
 }
 
 #' @exportS3Method print pm_permmodels
-print.pm_permmodels <- function(x, ...) {
+print.pm_permmodels <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   op <- options(scipen = 6)
   on.exit(options(op), add = TRUE)
   n <- x$notes
   if (!is.null(x$COEFFICENTS)) {
     cat("\n", n$coef_title, "\n", sep = "")
-    print(pm_perm_print_table(x$COEFFICENTS))
+    print(pm_perm_print_table(x$COEFFICENTS, digits = digits), digits = digits)
     if (!is.null(n$coef)) cat("\n", n$coef, "\n", sep = "")
   }
   cat("\nANOVA:\n")
   if (!is.null(attr(x$ANOVA, "heading"))) cat(attr(x$ANOVA, "heading"), "\n", sep = "")
-  print(pm_perm_print_table(x$ANOVA))
+  print(pm_perm_print_table(x$ANOVA, digits = digits), digits = digits)
   cat("\n", n$anova, "\n", sep = "")
   pm_print_advice(x)
   cat("\n")

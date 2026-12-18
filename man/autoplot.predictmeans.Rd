@@ -3,6 +3,7 @@
 \name{autoplot.predictmeans}
 \alias{autoplot.predictmeans}
 \alias{plot.predictmeans}
+\alias{print.predictmeans}
 \alias{summary.predictmeans}
 \alias{print.summary.predictmeans}
 \alias{autoplot.pm_bayesmeans}
@@ -20,9 +21,12 @@
 
 \method{plot}{pm_bayesmeans}(x, ...)
 
-\method{summary}{predictmeans}(object, digits = 4, ...)
+\method{print}{predictmeans}(x, digits = getOption("predictmeans.digits", 4),
+      legacy = identical(getOption("predictmeans.print"), "legacy"), ...)
 
-\method{print}{summary.predictmeans}(x, ...)
+\method{summary}{predictmeans}(object, digits = getOption("predictmeans.digits", 4), ...)
+
+\method{print}{summary.predictmeans}(x, digits = x$digits, pairs_table = TRUE, ...)
 
 \method{autoplot}{pm_bayesmeans}(
   object,
@@ -97,7 +101,14 @@ what the bar is. No LSD bar on the response scale (an LSD is a difference on the
 \code{scales = "free_y"} (one bar cannot be read across panels). The result must have letters (comparisons asked for with \code{adj}, \code{atvar} or
 \code{letter_ci}). For a journal figure add \code{\link{pm_figure}}.}
 
-\item{digits}{Number of significant digits printed (plus two).}
+\item{digits}{Significant digits printed (4 by default). \code{options(predictmeans.digits = )} sets it for
+every print and summary method of the package; \code{\link{pm_publish}} has its own \code{digits} (decimals, 2).}
+
+\item{legacy}{\code{TRUE} prints the tables of predictmeans 1.x (\code{"Predicted Means"},
+\code{"Standard Error of Means"}, ...), as \code{print()} did up to version 2.0.2; \code{options(predictmeans.print =
+"legacy")} makes it the default. The 1.x tables stay elements of the result either way.}
+
+\item{pairs_table}{\code{FALSE} leaves out the table of pairs (as \code{print()}).}
 }
 \value{
 \code{autoplot()} returns a \code{ggplot} object; \code{plot()} prints it and returns it invisibly;
@@ -106,8 +117,10 @@ what the bar is. No LSD bar on the response scale (an LSD is a difference on the
 \description{
 \code{autoplot()} draws a \code{\link{predictmeans}} result as a \pkg{ggplot2} object: the means with one LSD
 bar (as predictmeans 1.x), as bars, as horizontal confidence intervals, or the pairwise p-values.
-\code{plot()} draws the same and prints it. \code{summary()} prints the means with a footer that states the
-degrees of freedom, the SED and LSD ranges, the p-value adjustment and the covariate values used. All are built
+\code{plot()} draws the same and prints it. \code{print()} shows the means with a footer that states the
+degrees of freedom, the number of pairs and how many differ, the SED and LSD ranges, the p-value adjustment and
+the covariate values used; \code{summary()} shows the same with the table of pairs (at most 50 rows; all are in
+the \code{pairs} element). The column names are those of the \code{means} and \code{pairs} tables. All are built
 from the \code{means} and \code{pairs} tables of the result: they do not compute statistics, so they can be used
 in reports and Shiny apps (e.g. \code{renderPlot(autoplot(pm))}) or made interactive with
 \code{plotly::ggplotly()}. Titles, labels and font sizes are changed with \pkg{ggplot2}, e.g.

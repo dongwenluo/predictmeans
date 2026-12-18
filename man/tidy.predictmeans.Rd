@@ -66,6 +66,7 @@ the class listed first: \code{options(marginaleffects_model_classes = "predictme
   Oats$nitro <- factor(Oats$nitro)
   fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Oats)
   pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
+  summary(pm)
   as.data.frame(pm)
   head(as.data.frame(pm, what = "pairs"))
   glance(pm)

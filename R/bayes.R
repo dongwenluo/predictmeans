@@ -1545,7 +1545,7 @@ pm_bayes_popmean <- function(h, M, s2) {
 }
 
 #' @exportS3Method print pm_bayesmeans
-print.pm_bayesmeans <- function(x, digits = 4, ...) {
+print.pm_bayesmeans <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   s <- x$settings
   cat("Posterior summaries of the means of '", s$modelterm, "' (", s$model_class, " model, ", s$draws, " draws)\n",
       "Estimate: posterior median; limits: ", (1 - s$level) * 100, "% equal-tailed credible interval; no df\n",
@@ -1574,6 +1574,10 @@ print.pm_bayesmeans <- function(x, digits = 4, ...) {
   pm_print_advice(x)
   invisible(x)
 }
+
+## summary(): the same view as print() (it already lists the pairs), so summary(pm) works for every predictmeans() result.
+#' @exportS3Method summary pm_bayesmeans
+summary.pm_bayesmeans <- function(object, ...) object
 
 #' @exportS3Method generics::tidy pm_bayesmeans
 tidy.pm_bayesmeans <- function(x, what = c("means", "pairs", "probs"), scale = c("model", "response"), ...) {
@@ -1665,7 +1669,7 @@ pm_bayes_contrasts <- function(model, rK, ctrmatrix, cr, modelterm, adj, level, 
 }
 
 #' @exportS3Method print pm_bayescontrasts
-print.pm_bayescontrasts <- function(x, digits = 4, ...) {
+print.pm_bayescontrasts <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   s <- x$settings
   cat("Posterior summaries of contrasts of '", s$modelterm, "' (", s$model_class, " model, ", s$draws, " draws)\n",
       "Estimate: posterior median; limits: ", (1 - s$level) * 100, "% equal-tailed credible interval",
@@ -1798,7 +1802,7 @@ pm_bayes_r2 <- function(model, conf_level = 0.95) {
 }
 
 #' @exportS3Method print pm_bayes_r2
-print.pm_bayes_r2 <- function(x, digits = 3, ...) {
+print.pm_bayes_r2 <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   cat("Nakagawa R2 of each posterior draw (", nrow(attr(x, "draws")), " draws): median, posterior SD and ",
       attr(x, "conf_level") * 100, "% equal-tailed interval\n", sep = "")
   y <- as.data.frame(unclass(x))
@@ -2183,7 +2187,7 @@ pm_bayes_slopes <- function(model, L, lab, levs, est_ok, covariate, modelterm, a
 }
 
 #' @exportS3Method print pm_bayesslopes
-print.pm_bayesslopes <- function(x, digits = 4, ...) {
+print.pm_bayesslopes <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   s <- x$settings
   cat("Posterior summaries of the slopes of '", s$covariate, "' by '", s$modelterm, "' (", s$model_class, " model, ",
       s$draws, " draws; at ", s$covariate, " = ", format(signif(s$at, 4)), ")\n",

@@ -262,7 +262,7 @@ as.data.frame.pm_curves <- function(x, row.names = NULL, optional = FALSE, what 
 }
 
 #' @exportS3Method print pm_curves
-print.pm_curves <- function(x, n = 10, digits = 4, ...) {
+print.pm_curves <- function(x, n = 10, digits = getOption("predictmeans.digits", 4), ...) {
   s <- x$settings
   what <- pm_curve_what(x)
   tab <- x[[what]]

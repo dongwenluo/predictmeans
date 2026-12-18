@@ -258,7 +258,7 @@ as.data.frame.pm_slopes <- function(x, row.names = NULL, optional = FALSE, what 
 }
 
 #' @exportS3Method print pm_slopes
-print.pm_slopes <- function(x, digits = 4, ...) {
+print.pm_slopes <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   s <- x$settings
   cat("Slopes of", sQuote(attr(x, "covariate")), "at", format(attr(x, "at"), digits = digits),
       if (!is.null(s)) paste0("(", if (identical(s$scale, "response")) paste0("response scale, by ", s$trans_by, "; "),

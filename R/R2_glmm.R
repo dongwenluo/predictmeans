@@ -266,11 +266,11 @@ pm_r2_model <- function(model, method, over_disp) {
 }
 
 #' @exportS3Method print pm_r2
-print.pm_r2 <- function(x, digits = 2, ...) {
+print.pm_r2 <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   m <- attr(x, "method")
   cat(if (identical(m, "nakagawa")) "# R2 for mixed models (Nakagawa and Schielzeth)\n" else
     if (length(x) == 3 && x[["Random"]] == 0) "# Adjusted R2 (Piepho)\n" else "# Adjusted R2 for mixed models (Piepho)\n")
-  print(stats::setNames(paste0(format(round(100*unclass(x), digits), nsmall = digits), "%"), names(x)), quote = FALSE)
+  print(stats::setNames(paste0(as.character(signif(100*unclass(x), digits)), "%"), names(x)), quote = FALSE)
   pm_print_advice(x)
   invisible(x)
 }

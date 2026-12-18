@@ -56,6 +56,7 @@ the tiles coloured by the size of the p-value.
   Oats$nitro <- factor(Oats$nitro)
   fm <- lmer(yield ~ nitro*Variety+(1|Block/Variety), data=Oats)
   predictout <- predictmeans(fm, "nitro:Variety", atvar="Variety", adj="BH")
+  summary(predictout)
   PMplot(predictout$p_valueMatrix)
 }
 \seealso{

@@ -193,6 +193,7 @@ sp$y <- 2 + sin(sp$t/2) + c(0, 0.5, 1)[sp$A]*sp$t/10 + rnorm(6, 0, 0.5)[sp$Block
 fsp <- semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A),
                data = sp)
 pm <- predictmeans(fsp, "A", covariate = c(t = 5), adj = "none")
+summary(pm)
 pm$means
 pm$pairs[c("level1", "level2", "estimate", "std.error", "df", "p.value")]
 ```
@@ -546,6 +547,7 @@ SBMDfem$idnum <- factor(SBMDfem$idnum)
 fsb <- semireg(spnbmd ~ s(age, bs = "os", k = 15) + ethnicity + (1 | idnum),
                data = SBMDfem)
 pm_sb <- predictmeans(fsb, "ethnicity", covariate = c(age = 15), adj = "tukey")
+summary(pm_sb)
 pm_sb$means
 ```
 

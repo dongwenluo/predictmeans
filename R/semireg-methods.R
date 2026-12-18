@@ -49,7 +49,7 @@ pm_sr_smooth_table <- function(fit) {
 }
 
 #' @exportS3Method print semireg
-print.semireg <- function(x, ...) {
+print.semireg <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   m <- x$semer
   tmb <- inherits(m, "glmmTMB")
   fam <- tryCatch(stats::family(m), error = function(e) NULL)
@@ -64,23 +64,23 @@ print.semireg <- function(x, ...) {
   st <- pm_sr_smooth_table(x)
   if (!is.null(st)) {
     cat("\nSmooth terms (variance of each smooth's random effects):\n")
-    pm_sr_print_smooths(st)
+    pm_sr_print_smooths(st, digits)
   }
   cat("\nFixed effects:\n")
-  print(signif(pm_coef(m), 5))
+  print(signif(pm_coef(m), digits))
   vc <- tryCatch(pm_sr_other_vc(x), error = function(e) NULL)
   if (!is.null(vc) && nrow(vc)) {
     cat("\nOther variance components:\n")
-    print(vc, row.names = FALSE)
+    print(vc, row.names = FALSE, digits = digits)
   }
   pm_print_advice(x)
   invisible(x)
 }
 
 ## The smooth table as printed, with a line on how semipred() selects them.
-pm_sr_print_smooths <- function(st) {
+pm_sr_print_smooths <- function(st, digits = getOption("predictmeans.digits", 4)) {
   p <- st[c("smooth", "term", "covariate", "basis", "basis_dim", "variance", "linear")]
-  p$variance <- signif(p$variance, 4)
+  p$variance <- signif(p$variance, digits)
   p$linear <- ifelse(p$linear, "yes", "")
   print(p, row.names = FALSE)
   rq <- attr(st, "requested")                   # (te() fitted as t2(): the term as written; K)
@@ -121,11 +121,11 @@ summary.semireg <- function(object, ...) {
 }
 
 #' @exportS3Method print summary.semireg
-print.summary.semireg <- function(x, ...) {
-  print(x$model, ...)
+print.summary.semireg <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
+  print(x$model, digits = digits, ...)
   if (!is.null(x$smooths)) {
     cat("\nSmooth terms:\n")
-    pm_sr_print_smooths(x$smooths)
+    pm_sr_print_smooths(x$smooths, digits)
   }
   if (!is.null(x$advice)) cat(pm_format_advice(x$advice))
   invisible(x)

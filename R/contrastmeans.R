@@ -407,7 +407,7 @@ as.data.frame.contrastmeans <- function(x, row.names = NULL, optional = FALSE, w
 }
 
 #' @exportS3Method print contrastmeans
-print.contrastmeans <- function(x, digits = 4, ...) {
+print.contrastmeans <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   s <- x$settings
   cat("Contrasts of '", s$modelterm, "' (", format(100*(1 - s$level)), "% limits; p.adj: ", s$adjust, "; ",
       if (identical(s$df_method, "permutation")) paste(s$nperm, "permutations") else paste(s$df_method, "df"), ")\n",

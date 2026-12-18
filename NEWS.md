@@ -48,7 +48,8 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   semipred, pm_slopes, semireg and Bayesian means): the keys first (with `atvar`, its factors before the others), the
   model-scale statistics, each back-transformed block whole (`response`, `response.std.error`, `response.conf.low`,
   `response.conf.high`; `ratio` with its limits), then `group`, `n`, `estimable`, `p.method`. `summary()` showed
-  `response.std.error` before `estimate`; it now reads the same order.
+  `response.std.error` before `estimate`; it now reads the same order. Bayesian tables: `posterior.sd` after
+  `estimate`, `response.posterior.sd` after `response`.
 * `pairs` has a `contrast` column ("A:L - B:L"; within a level of `atvar` without its factors, "A - B").
 * With `atvar`, `pairs` lists only the pairs within its levels (the families that are tested and adjusted); the pairs
   across levels, with no adjusted p-value, are left out. The advice on many unadjusted tests counted them too.
@@ -74,6 +75,17 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 * With a factor named `group`, the letters are kept in `.group` (as emmeans) instead of being left out.
 * Joint F tests (`pm_joint()`, `contrastmeans(joint = TRUE)$joint`, the curves' `settings$test`) name the F statistic
   `statistic`, as every other table; `$F.ratio` and `[["F.ratio"]]` still read it.
+* `print(pm)` shows the means (the columns of `pm$means`) with a footer: the number of pairs and how many differ,
+  SED, LSD, adjustment. `summary(pm)` adds the table of pairs (50 rows at most; all are in `pm$pairs`). The 1.x list
+  is printed by `print(pm, legacy = TRUE)` or `options(predictmeans.print = "legacy")`; its elements are unchanged.
+* Every print and summary method shows 4 significant digits; `digits =` in the call or
+  `options(predictmeans.digits = )` changes it. `pm_publish()` keeps 2 decimals. `R2_model()` prints 4 significant
+  digits of the percentages.
+* In R Markdown and Quarto a chunk that returns a result (predictmeans, contrastmeans, curves, pm_slopes, pm_joint,
+  se_ranef, permmodels, varcomp, anova of a semireg fit) shows its `pm_publish()` table; `print(x)` in the chunk or
+  `options(predictmeans.knit = "print")` gives the console view.
+* `summary()` of Bayesian means gives their printed view, so `summary(pm)` works for every result.
+* `pm_publish()` with a step-wise adjustment (holm, BH): one short note on the LSD instead of two.
 
 ## Bug fixes
 
@@ -101,6 +113,8 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 * `pm_slopes()` stops when `at` has more than one value; it returned unlabelled rows and mislabelled pairs.
 
 ## Documentation
+
+* Help pages, README, vignettes and articles show `summary(pm)` after each `pm <- predictmeans(...)`.
 
 * The agent skill (`inst/skills/predictmeans`) now says how to choose the model before predictmeans (counts:
   Poisson, then negative binomial or quasi-Poisson when overdispersed; a baseline as a covariate; repeated units

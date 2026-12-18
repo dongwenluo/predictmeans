@@ -22,15 +22,15 @@
       
       Coefficients of (fixed) effects:
                   Estimate Std. Error t value Pr(>|t|) Perm_p_value
-      (Intercept) 251.4051     6.6102 38.0332   <1e-04           NA
-      Days         10.4673     1.2382  8.4537   <1e-04         0.05
+      (Intercept)   251.41      6.610  38.033   <1e-04           NA
+      Days           10.47      1.238   8.454   <1e-04         0.05
       
       Note: Perm_p_value of t test is obtained using '19' permutations. The smallest attainable p-value is 1/(19 + 1) = 0.05.
       
       ANOVA:
-                 Df   Sum Sq    Mean Sq F value Pr(>F) Perm_p_value
-      Days        1 162702.7 162702.652 71.4644 <1e-04         0.05
-      Residuals 178 405251.6   2276.695                            
+                 Df Sum Sq Mean Sq F value Pr(>F) Perm_p_value
+      Days        1 162703  162703   71.46 <1e-04         0.05
+      Residuals 178 405252    2277                            
       
       Note: Perm_p_value of F test is obtained using '19' permutations. The smallest attainable p-value is 1/(19 + 1) = 0.05.
       

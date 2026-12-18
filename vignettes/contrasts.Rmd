@@ -44,6 +44,7 @@ is computed by package mvtnorm.
 p <- sapply(c("none", "tukey", "mvt", "sidak", "scheffe", "holm"), function(a)
   predictmeans(fm, "N", adj = a)$pairs$p.adj)
 pm <- predictmeans(fm, "N")
+summary(pm)
 data.frame(pair = paste(pm$pairs$level1, "-", pm$pairs$level2), signif(p, 3))
 ```
 
@@ -170,6 +171,7 @@ can be computed from them:
 
 ```{r}
 pmv <- predictmeans(fm, "N:Variety")
+summary(pmv)
 b <- coef(pmv)
 L <- (names(b) == "0.6:Victory") - (names(b) == "0.6:Golden Rain")
 c(estimate = sum(L * b), SE = sqrt(drop(L %*% vcov(pmv) %*% L)))
@@ -196,6 +198,7 @@ the margin.
 
 ```{r}
 pe <- predictmeans(fm, "N", equivalence = 15)
+summary(pe)
 pe$pairs[, c("level1", "level2", "estimate", "std.error", "p.equiv")]
 ```
 
@@ -215,6 +218,7 @@ the model's:
 ```{r}
 fl <- lm(yield ~ Block + N + Variety, data = Oats)
 pmh <- predictmeans(fl, "N", vcov = "HC3")
+summary(pmh)
 pmh$pairs[, c("level1", "level2", "estimate", "std.error", "p.value")]
 pmh$settings$vcov
 contrastmeans(fl, "N", vcov = ~ Block,

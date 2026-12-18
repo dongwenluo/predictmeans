@@ -27,6 +27,7 @@ nothing is plotted during a call (plot from the result). A name not shown here s
    ```r
    library(predictmeans)
    pm <- predictmeans(model, "A:B", atvar = "B", adj = "tukey")
+   summary(pm)
    pm$means; pm$pairs; pm$settings     # stable tables: unrounded, fixed column names
    advice(pm)                          # read it every time
    ```

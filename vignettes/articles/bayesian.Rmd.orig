@@ -49,7 +49,7 @@ calls are the same):
 fit <- stan_glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), data = lme4::cbpp,
                   family = binomial, chains = 4, iter = 2000, refresh = 0, seed = 1)
 pm <- predictmeans(fit, "period", adj = "none")
-pm
+summary(pm)
 ```
 
 The means are on the logit scale; `response` is the inverse link of each draw, the incidence of a typical herd
@@ -71,6 +71,7 @@ as the logistic curve is skewed at these low incidences:
 
 ```{r}
 pa <- predictmeans(fit, "period", bias_adjust = TRUE)
+summary(pa)
 cbind(typical_herd = pm$means$response, all_herds = pa$means$response)
 pa$settings$back_transform$estimate
 ```
@@ -84,6 +85,7 @@ difference lies within ±0.5 on the logit scale:
 
 ```{r}
 pb <- predictmeans(fit, "period", adj = "tukey", equivalence = 0.5)
+summary(pb)
 pb$pairs[, c("level1", "level2", "estimate", "conf.low", "conf.high", "adj.conf.low", "adj.conf.high", "pd", "p.rope")]
 pb$means[, c("period", "response", "group")]
 ```

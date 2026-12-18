@@ -492,7 +492,7 @@ pm_h2_limits <- function(est, se, alpha, scale = 1) {
 }
 
 #' @exportS3Method print pm_heritability
-print.pm_heritability <- function(x, digits = 4, ...) {
+print.pm_heritability <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   cmp <- attr(x, "components")
   if (is.null(cmp)) {                        # a subset ([ drops the attributes): a plain table
     print(structure(x, class = "data.frame"), digits = digits, row.names = FALSE)

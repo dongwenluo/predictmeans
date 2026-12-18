@@ -190,7 +190,7 @@ pm_ranef_advice <- function(object, rc, out, type) {
 
 #' @rdname se_ranef
 #' @exportS3Method print pm_ranef
-print.pm_ranef <- function(x, n = 10, digits = 4, ...) {
+print.pm_ranef <- function(x, n = 10, digits = getOption("predictmeans.digits", 4), ...) {
   s <- attr(x, "settings")
   cat("Predicted random effects (BLUPs), ", if (s$type == "prediction") "prediction error SE" else
     "conditional SE", "; ", format(100*s$conf_level), "% ", s$limits, if (s$scale != "identity") paste0("; ", s$scale, " scale"), "\n", sep = "")

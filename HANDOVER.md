@@ -102,9 +102,13 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   Cox/survreg label fixed. Step 3 done: `tidy(x, scale = "response")` (`pm_tidy_scale()`), joint F tests name F
   `statistic` (`$F.ratio` alias). Step 4 done: tidy contract (generics in Imports, `tidy`/`glance` re-exported,
   `R/tidy-methods.R` with `pm_tidy_names()`, `.group`, permmodels ANOVA stored numeric; no classes for CookD/df_term).
-  Next (approved as recommended): concise `print()` (`legacy = TRUE`), with the maintainer's 2026-12-18 rule: every
-  print/summary method has `digits`, default 4 (`pm_publish()` keeps 2; 12 methods lack it, `residvariogram` has 3),
-  `knit_print`, `pm_publish` LSD note; then Rule 1 review (high) of `0e632ac..HEAD`, R CMD check, PR when asked.
+  Step 5 done: `print(pm)` = means + footer with the pairs count, `summary(pm)` adds the pairs table (50 rows),
+  `print(pm, legacy = TRUE)` / `options(predictmeans.print = "legacy")` the 1.x list; every print/summary method has
+  `digits = getOption("predictmeans.digits", 4)` (significant; `pm_publish()` keeps 2 decimals); `knit_print` of
+  results renders `pm_publish()` (`pm_knit_publish()`, `R/publish-markdown.R`; `options(predictmeans.knit =
+  "print")`); `summary.pm_bayesmeans()`; step-wise LSD note said once. Docs (maintainer): `summary(pm)` after each
+  `pm <- predictmeans(...)` in help, README, vignettes, articles, skill; the four precomputed docs re-knitted.
+  Next: full suite, R CMD check, `check_pkgdown()`, Rule 1 review (high) of `0e632ac..HEAD`, PR when asked.
 - Last done (2026-12-17, PR #91 merged as `0e632ac`, all 7 checks green; `local-dev` and the cloud branch
   fast-forwarded to it): `settings$covariates` for `semipred()` and Bayesian curves
   (`ab8c6c3`); `pm_equation()` for coxme (`3472d9a`) and for MCMCglmm poisson/categorical on the latent scale

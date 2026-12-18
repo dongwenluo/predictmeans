@@ -5516,3 +5516,24 @@ namespaces, 2.5 -> 1.6 s.
   `df_term()` (a class on a numeric vector breaks `all.equal()` with plain numbers; a named vector is one line
   from a data frame). Tests: `test-tidy-contract.R`.
 
+
+2026-12-18, output review step 5 (print). `print.predictmeans()` (`R/autoplot.R`): the summary view without the
+pairs table, a count line ("18 pairwise comparisons within each level of Variety; 10 with adjusted p < 0.05.
+summary() lists them."); `legacy = TRUE` or `options(predictmeans.print = "legacy")` calls `print.pdmlist()` (the
+1.x list). `print.summary.predictmeans(pairs_table = TRUE)` prints the pairs through `pm_print_pairs()` (by, over,
+contrast, estimate, std.error, df, statistic, p.value, p.adj when adjusted, adj.conf.* when present else conf.*,
+the ratio; p-values per value with `format.pval(eps = 1e-4)`; 50 rows at most); SED "equal for all pairs" when
+equal; "not adjusted" instead of "adjusted by 'none'". `digits = getOption("predictmeans.digits", 4)` (significant)
+in every print/summary method: added to print of pm_anova, permmodels (also `pm_perm_print_table(digits =)`),
+pm_check (p-values), pm_joint, semireg and its summary, survmeans, varcomp, R2 (was 2 decimals of percent), Bayes
+R2 and variogram (were 3); the others now read the option. `knit_print` for predictmeans, contrastmeans, pm_curves,
+pm_slopes, pm_joint, pm_ranef, pm_permmodels, pm_varcomp, pm_semi_anova renders `pm_publish(x)`
+(`pm_knit_publish()`; a result `pm_publish()` cannot set, e.g. a curve of 59 points without `at`, falls back to the
+console view; `options(predictmeans.knit = "print")`). `summary.pm_bayesmeans()` returns the object (its print
+lists means and pairs). `pm_publish_means_notes()`: the step-wise LSD note is one short line (the SED line already
+says "not adjusted"). Snapshots `tidy.md`, `perm-engine.md` accepted (intended). Docs, at the maintainer's request:
+`summary(name)` inserted after each `name <- predictmeans(...)` (help examples, README, vignettes, articles, skill;
+skipped where the call takes a part, `predictmeans(...)$pairs`; a bare `name` after the call replaced); the four
+precomputed documents re-knitted. Tests: `test-print.R`. Seen in the re-knitted bayesian article: `pm_col_order()` did not know
+`posterior.sd` (Bayesian means put it after the limits and `response.posterior.sd` before `response`); now a
+statistic after `estimate`, with `.posterior.sd` in each second-scale block.
