@@ -116,9 +116,9 @@ of \code{\link{advice}()}.
 The object holds the content only (numbers, roles, headers, notes); how it looks is decided when it is drawn:
 \code{print()} (plain text), \code{format(x, "latex")}, \code{format(x, "markdown")},
 \code{flextable::as_flextable(x)} (Word, PowerPoint), and in R Markdown or Quarto a chunk that returns the table
-gives LaTeX for a PDF and Markdown otherwise. A chunk that returns a result itself (e.g. \code{pm}) shows its
-\code{pm_publish()} table the same way; \code{print(pm)} in the chunk, or \code{options(predictmeans.knit = "print")},
-gives the console view.
+gives LaTeX for a PDF and Markdown otherwise. With \code{options(predictmeans.knit = "publish")} a chunk that
+returns a result itself (e.g. \code{pm}) shows its \code{pm_publish()} table the same way (one table: e.g. the
+means on the model scale, or the ANOVA of \code{permmodels()}); by default it shows the console view.
 }
 \details{
 Letters are those of the result (column \code{group} of \code{means}): superscripts by default, a column with

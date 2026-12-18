@@ -59,6 +59,33 @@ test_that("pm_slopes: tidy() checks the scale the slopes were made on", {
   expect_error(tidy.pm_slopes(s, scale = "response"), "pm_slopes\\(\\.\\.\\., scale = \"response\"\\)")
   sr <- pm_slopes(g, "x", "A", scale = "response")
   expect_identical(tidy.pm_slopes(sr, scale = "response"), sr$slopes)
+  expect_identical(tidy.pm_slopes(sr), sr$slopes)                     # no 'scale' given: the table as made
+})
+
+test_that("a response-scale difference keeps the model-scale p but not its statistic; pd stays after estimate", {
+  skip_on_cran()
+  d <- ts_data()
+  d$x <- rep(seq(0, 1, length.out = 10), 4)
+  g <- glm(y ~ A*x, family = poisson, data = d)
+  cv <- covariatemeans(g, "A", covariate = "x", contr = c("a2", "a1"), contr_scale = "response")
+  tp <- tidy(cv, "pairs", scale = "response")
+  expect_false("statistic" %in% names(tp))
+  expect_equal(tp$p.value, cv$pairs$p.value)
+  expect_equal(tp$estimate, cv$pairs$response)
+  # an unknown statistic of the table (here a made-up 'pd') keeps its place after estimate
+  tab <- transform(cv$pairs, pd = 0.9)
+  out <- predictmeans:::pm_tidy_scale(tab)
+  expect_identical(match("pd", names(out)) > match("estimate", names(out)), TRUE)
+})
+
+test_that("the ratio block chosen has the table's simultaneous limits", {
+  tab <- data.frame(contrast = "b - a", estimate = 0.2, conf.low = 0.1, conf.high = 0.3, adj.conf.low = 0.05,
+                    adj.conf.high = 0.35, hazard.ratio = 0.8, hazard.ratio.conf.low = 0.7, hazard.ratio.conf.high = 0.9,
+                    time.ratio = 1.22, time.ratio.conf.low = 1.1, time.ratio.conf.high = 1.35,
+                    time.ratio.adj.conf.low = 1.05, time.ratio.adj.conf.high = 1.42)
+  expect_identical(predictmeans:::pm_ratio_col(tab), "time.ratio")
+  expect_identical(predictmeans:::pm_ratio_col(tab[setdiff(names(tab), c("adj.conf.low", "adj.conf.high"))]), "hazard.ratio")
+  expect_equal(predictmeans:::pm_tidy_scale(tab)$adj.conf.high, 1.42)
 })
 
 test_that("joint F tests: the F statistic is 'statistic'; $F.ratio and [['F.ratio']] still read it", {

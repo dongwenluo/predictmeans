@@ -1555,14 +1555,16 @@ print.pm_bayesmeans <- function(x, digits = getOption("predictmeans.digits", 4),
   if (!is.null(s$pairs_scale)) cat("Pairs: ", s$pairs_scale, "\n", sep = "")
   cat("\n")
   num <- function(d) { d[] <- lapply(d, function(z) if (is.numeric(z)) signif(z, digits) else z); d }
-  print(num(x$means[setdiff(names(x$means), "estimable")]), row.names = FALSE)
+  m <- x$means[setdiff(names(x$means), "estimable")]
+  for (k in intersect(c("group", ".group"), names(m))) if (is.character(m[[k]])) m[[k]] <- pm_letters_align(m[[k]])
+  print(num(m), row.names = FALSE)
   if (!is.null(x$pairs)) {
     cat("\nPairwise differences", if (!is.null(s$atvar)) paste0(" within each level of ", paste(s$atvar, collapse = " and ")),
         " (pd: probability of direction", if (!is.null(s$equivalence)) paste0("; p.rope: posterior probability within (",
         paste(format(s$equivalence), collapse = ", "), ")"), if (s$adjust != "none") "; adj.conf: simultaneous band",
         "):\n", sep = "")
     print(num(x$pairs), row.names = FALSE)
-    if (is.character(x$means$group)) cat("Means sharing a letter: the simultaneous band of their difference holds 0 (not evidence that they are equal).\n")
+    if (!is.null(pm_letters_of(x$means))) cat("Means sharing a letter: the simultaneous band of their difference holds 0 (not evidence that they are equal).\n")
   }
   if (!is.null(x$probs)) {
     cat("\n", if (identical(attr(x$probs, "what"), "mean_class")) "Mean class" else "Class probabilities",

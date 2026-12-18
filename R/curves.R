@@ -189,7 +189,7 @@ pm_curve_result <- function(means = NULL, pairs = NULL, settings, legacy, fun = 
 #'
 #' \method{tidy}{pm_curves}(x, what = c("means", "pairs", "slopes"), scale = c("model", "response"), ...)
 #'
-#' \method{print}{pm_curves}(x, n = 10, digits = 4, ...)
+#' \method{print}{pm_curves}(x, n = 10, digits = getOption("predictmeans.digits", 4), ...)
 #' @param x A result of \code{\link{covariatemeans}} or \code{\link{semipred}}.
 #' @param what Which table: \code{"means"}, \code{"pairs"} or \code{"slopes"}. The default is the one the result
 #'   has (\code{"pairs"} for a result with \code{contr}, \code{"slopes"} for \code{semipred(deriv = 1)}).
@@ -199,7 +199,7 @@ pm_curve_result <- function(means = NULL, pairs = NULL, settings, legacy, fun = 
 #' @param row.names Optional row names for the result.
 #' @param optional Not used.
 #' @param n The number of rows printed.
-#' @param digits Significant digits printed.
+#' @param digits Significant digits printed (4; \code{options(predictmeans.digits = )} changes the default).
 #' @param \dots Not used.
 #' @return
 #' \code{tidy()} and \code{as.data.frame()}: a data frame with unrounded values. In every table

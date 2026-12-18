@@ -367,8 +367,8 @@ when no \code{adj} is given; \code{FALSE} hides the p-value matrices and letters
  back-transformed also \code{response}, \code{response.std.error} (delta method, as \pkg{emmeans} with
  \code{type = "response"}), \code{response.conf.low} and \code{response.conf.high}; \code{group}
  (letters, when pairwise comparisons are made, without padding spaces: lowercase a, b, c; \code{options(predictmeans.letters = "upper")}
- gives A, B, C as before 2.0.1; when a factor of \code{modelterm} is itself named \code{group}, it is kept and the
- letters are left out, with a message), \code{n} (number of observations) and \code{estimable}. Values are
+ gives A, B, C as before 2.0.1; when a factor of \code{modelterm} is itself named \code{group}, the letters are in
+ \code{.group}), \code{n} (number of observations) and \code{estimable}. Values are
  not rounded. Also returned by \code{tidy()} and \code{as.data.frame()}.}
  \item{pairs}{A data frame with one row per pairwise comparison (\code{NULL} with one mean, or with more than
  100 means when no comparison was asked for; see \code{adj}): \code{by} (the level of \code{atvar}, when given;
@@ -458,7 +458,6 @@ ratios of overall means only when \eqn{\pi} is the same. A message says so and \
   pm$means
   pm$pairs
   pm$settings
-  summary(pm)
   ## Means within each variety, Tukey-adjusted pairs; plots from the result
   predictout <- predictmeans(fm, "nitro:Variety", atvar="Variety", adj="tukey")
   summary(predictout)

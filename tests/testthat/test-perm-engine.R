@@ -135,7 +135,8 @@ test_that("permmodels() prints tiny model p-values as <1e-04 and notes the small
   expect_match(r$notes$anova, "1/(19 + 1) = 0.05", fixed = TRUE)
   pt <- predictmeans:::pm_perm_print_table(r$COEFFICENTS)
   expect_identical(pt[["Pr(>|t|)"]], c("<1e-04", "<1e-04"))
-  expect_equal(pt$Perm_p_value, r$COEFFICENTS[, "Perm_p_value"], ignore_attr = TRUE)   # floor, not rewritten
+  expect_identical(pt$Perm_p_value[1], "")                                           # the intercept: blank
+  expect_equal(as.numeric(pt$Perm_p_value[2]), r$COEFFICENTS[2, "Perm_p_value"])     # floor, not rewritten
   expect_snapshot(print(r))
   # p-values above 1e-4 stay as they are; blanks stay blank
   tab <- data.frame(`Pr(>F)` = c(0.0276, 0, NA), check.names = FALSE)

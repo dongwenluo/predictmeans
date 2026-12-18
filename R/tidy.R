@@ -341,6 +341,9 @@ pm_pairs_tidy <- function(pairs, vars = NULL, atvar = NULL) {
   pm_col_order(pairs, c("by", "contrast", "level1", "level2"))
 }
 
+## The second-scale blocks of a table (each a value with its SE and limits), as pm_col_order() places them.
+pm_second_scales <- c("response", pm_ratio_prefixes, "prediction")
+
 ## One column order for every result table (2026-12-18): the keys first (with 'atvar' the atvar factors, then the
 ## other factors; pairs: by, contrast, level1, level2; then covariates), the model-scale statistics, each
 ## second-scale block whole (response, ratio, ... with its SE and limits), then the letters and bookkeeping.
@@ -351,14 +354,14 @@ pm_col_order <- function(tab, keys = NULL) {
   keys <- intersect(keys, nm)
   stats <- c("estimate", "std.error", "posterior.sd", "df", "statistic", "p.value", "p.adj", "p.equiv", "conf.low", "conf.high",
              "adj.conf.low", "adj.conf.high", "comparison.low", "comparison.high", "lsd")
-  sc <- unlist(lapply(c("response", "ratio", "odds.ratio", "hazard.ratio", "time.ratio", "prediction"), function(q)
+  sc <- unlist(lapply(pm_second_scales, function(q)
     paste0(q, c("", ".std.error", ".posterior.sd", ".conf.low", ".conf.high", ".adj.conf.low", ".adj.conf.high"))))
   tail <- c("group", ".group", "n", "estimable", "p.method", "scale")
   # columns before the first statistic are keys too (factors, covariates), in their order after 'keys'
   k1 <- match(TRUE, nm %in% c(stats, sc), nomatch = length(nm) + 1L)
   keys <- c(keys, setdiff(nm[seq_len(k1 - 1L)], c(keys, sc, tail)))
   other <- setdiff(nm, c(keys, stats, sc, tail))
-  tab[c(keys, intersect(stats, nm), other, intersect(sc, nm), intersect(tail, nm))]
+  tab[c(keys, intersect(stats, nm), other, intersect(sc, nm), intersect(setdiff(tail, keys), nm))]
 }
 
 ## The ratio columns of a pairs or contrasts table whose estimates are log
@@ -370,7 +373,7 @@ pm_col_order <- function(tab, keys = NULL) {
 ## pm_ratio_kind() ("log", "logit", "hazard", "time"); NULL adds nothing.
 pm_ratio_cols <- function(tab, pre) {
   if (is.null(pre)) return(tab)
-  pre <- switch(pre, log = "ratio", logit = "odds.ratio", hazard = "hazard.ratio", time = "time.ratio", pre)
+  pre <- switch(pre, log = "ratio", logit = "odds.ratio", hazard = "hazard.ratio", time = "time.ratio", pre)   # (pm_ratio_prefixes)
   r <- exp(tab$estimate)
   tab[[pre]] <- r
   if (!is.null(tab$std.error)) tab[[paste0(pre, ".std.error")]] <- r*tab$std.error   # (Bayesian: no SE)
@@ -473,26 +476,28 @@ pm_result_table <- function(x, what, tables, row.names = NULL, scale = "model") 
 ## 'estimate' and each 'block.<x>' column '<x>' (std.error, posterior.sd, conf.low, ..., adj.conf.high). The
 ## model-scale estimate, its SE and limits, lsd and comparison limits are left out (no model-scale number under a
 ## response-scale head); the tests (df, statistic, p.value, p.adj, p.equiv) stay: a monotone transformation tests
-## the same hypothesis. A 'scale' column names the block. Stops when the table has none.
+## the same hypothesis. For a 'response' block 'statistic' is left out too (it is the model-scale estimate over its SE,
+## not the response-scale ones); p.value stays the model-scale test. A 'scale' column names the block ('.scale' when a
+## factor is named scale). Stops when the table has none.
 pm_tidy_scale <- function(tab, prefer = NULL) {
-  blocks <- c(prefer, "hazard.ratio", "time.ratio", "odds.ratio", "ratio", "response")
-  pre <- intersect(blocks, names(tab))[1]
+  pre <- intersect(c(prefer, pm_ratio_col(tab), "response"), names(tab))[1]
   if (is.na(pre)) {
     stop("This table has one scale (no back-transformed or ratio columns): use scale = \"model\".", call. = FALSE)
   }
   nm <- names(tab)
   sub_cols <- nm[startsWith(nm, paste0(pre, "."))]
   suffix <- substring(sub_cols, nchar(pre) + 2L)
-  second <- unlist(lapply(c("response", "ratio", "odds.ratio", "hazard.ratio", "time.ratio", "prediction"),
-                          function(q) nm[nm == q | startsWith(nm, paste0(q, "."))]))
-  drop <- c("estimate", "std.error", "posterior.sd", "conf.low", "conf.high", "adj.conf.low", "adj.conf.high", "lsd",
-            "comparison.low", "comparison.high", second)
-  out <- tab[setdiff(nm, drop)]
+  second <- unlist(lapply(pm_second_scales, function(q) nm[nm == q | startsWith(nm, paste0(q, "."))]))
+  drop <- c("std.error", "posterior.sd", "conf.low", "conf.high", "adj.conf.low", "adj.conf.high", "lsd",
+            "comparison.low", "comparison.high", if (pre == "response") "statistic", second)
+  # (the block's values in the standard heads, in place: unknown statistics such as pd stay after estimate)
+  out <- tab
   out$estimate <- tab[[pre]]
   out[suffix] <- tab[sub_cols]
-  out$scale <- switch(pre, response = "response", ratio = "ratio", odds.ratio = "odds ratio",
-                      hazard.ratio = "hazard ratio", time.ratio = "time ratio")
+  out <- out[setdiff(names(out), setdiff(drop, suffix))]
   keys <- names(tab)[seq_len(match(TRUE, names(tab) %in% c("estimate", second), nomatch = 1L) - 1L)]
+  out[[if ("scale" %in% keys) ".scale" else "scale"]] <- switch(pre, response = "response", ratio = "ratio", odds.ratio = "odds ratio",
+                                                                hazard.ratio = "hazard ratio", time.ratio = "time ratio")
   pm_col_order(out, keys)
 }
 

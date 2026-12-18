@@ -35,7 +35,9 @@
 \item{...}{Not used.}
 }
 \value{
-A data frame without row names (they are in \code{term}); \code{glance()}: one row.
+A data frame without row names (they are in \code{term}); \code{glance()}: one row. Values are those the
+  result stores: \code{permmodels()} and \code{bootmodels()} store their tables rounded to 4 decimals (a p-value
+  below 0.00005 is 0; printed \code{<1e-04}), \code{varcomp()} its table to 4 decimals; the others are unrounded.
 }
 \description{
 \code{tidy()} returns any result of the package as a plain data frame with one vocabulary of column names, and

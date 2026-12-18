@@ -15,9 +15,9 @@
 #' The object holds the content only (numbers, roles, headers, notes); how it looks is decided when it is drawn:
 #' \code{print()} (plain text), \code{format(x, "latex")}, \code{format(x, "markdown")},
 #' \code{flextable::as_flextable(x)} (Word, PowerPoint), and in R Markdown or Quarto a chunk that returns the table
-#' gives LaTeX for a PDF and Markdown otherwise. A chunk that returns a result itself (e.g. \code{pm}) shows its
-#' \code{pm_publish()} table the same way; \code{print(pm)} in the chunk, or \code{options(predictmeans.knit = "print")},
-#' gives the console view.
+#' gives LaTeX for a PDF and Markdown otherwise. With \code{options(predictmeans.knit = "publish")} a chunk that
+#' returns a result itself (e.g. \code{pm}) shows its \code{pm_publish()} table the same way (one table: e.g. the
+#' means on the model scale, or the ANOVA of \code{permmodels()}); by default it shows the console view.
 #' @param x A result of \code{\link{predictmeans}}, \code{\link{contrastmeans}}, \code{\link{semipred}},
 #'   \code{\link{covariatemeans}}, \code{\link{pm_slopes}}, \code{\link{pm_joint}}, \code{\link{se_ranef}},
 #'   \code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}}, or an \code{anova()} table (of
@@ -239,6 +239,13 @@ pm_publish_lsd_label <- function(s, sl) {
     if (!is.null(s$adjust) && !identical(s$adjust, "none")) ", not adjusted", ")")
 }
 
+## A step-wise adjustment (holm, BH, ...) has no LSD that goes with its adjusted p-values: one line saying so (print,
+## summary and pm_publish()); NULL when the LSD is adjusted or there is no adjustment.
+pm_stepwise_note <- function(s, adjusted) {
+  if (isTRUE(adjusted) || is.null(s$adjust) || identical(s$adjust, "none")) return(NULL)
+  paste0("'", s$adjust, "' is step-wise: no LSD goes with its adjusted p-values; compare the means by them.")
+}
+
 ## Equal up to rounding error.
 pm_all_equal <- function(v) length(v) > 0 && diff(range(v)) <= 1e-8 * max(1, abs(v))
 
@@ -280,8 +287,7 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
     paste0("SED: {sed}", if (length(sl$lsd)) paste0("; ", pm_publish_lsd_label(s, sl), ": {lsd}"), ".")
   }
   # a step-wise adjustment has no LSD that goes with its p-values (the SED line already says "not adjusted")
-  lsd_un <- if (length(sl$lsd) && !sl$adjusted && !identical(s$adjust, "none") && !is.null(s$adjust))
-    paste0("'", s$adjust, "' is step-wise: no LSD goes with its adjusted p-values; compare the means by them.")
+  lsd_un <- if (length(sl$lsd)) pm_stepwise_note(s, sl$adjusted)
   ids <- tryCatch(advice(x)$id, error = function(e) NULL)
   over <- if (!"empty_cells" %in% ids && !is.null(means$over) && any(!is.na(means$over))) {
     vars <- unlist(strsplit(s$modelterm, ":"))

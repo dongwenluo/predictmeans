@@ -627,7 +627,7 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
         "; ", nsig, " with ", if (identical(s$adjust, "none")) "p" else "adjusted p", " < ", s$level, ".",
         if (!pairs_table) " summary() lists them.", "\n", sep = "")
     if (pairs_table) {
-      pm_print_pairs(p, x$digits)
+      pm_print_pairs(p, x$digits, s$adjust)
       cat("\n")
     }
     if (ne + nb < nrow(p)) {
@@ -636,13 +636,15 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
         cat("SED: min ", fmt(se[1]), ", mean ", fmt(mean(p$std.error, na.rm = TRUE)), ", max ", fmt(se[2]), "\n", sep = "")
     }
     # the LSDs that go with the p-values: adjusted when 'adj' has a critical value
-    adj_lsd <- !is.null(p$adj.conf.high)
-    lsd <- as.numeric(pm_pairs_lsd(p))
+    lsd <- pm_pairs_lsd(p)
+    lab <- pm_publish_lsd_label(s, list(adjusted = isTRUE(attr(lsd, "adjusted"))))     # (R/publish.R)
+    lsd <- as.numeric(lsd)
     r <- suppressWarnings(range(lsd, na.rm = TRUE))
-    lab <- paste0("LSD (", s$level * 100, "%", if (adj_lsd) paste0(", ", s$adjust), ")")
     if (!all(is.finite(r))) NULL else if (diff(r) <= 1e-8 * max(abs(r), 1)) cat(lab, ": ", fmt(r[1]), " (equal for all pairs)\n", sep = "") else
       cat(lab, ": min ", fmt(r[1]), ", mean ", fmt(mean(lsd, na.rm = TRUE)), ", max ", fmt(r[2]),
           " (they differ: use each pair's p-value or LSD)\n", sep = "")
+    step <- pm_stepwise_note(s, isTRUE(attr(pm_pairs_lsd(p), "adjusted")))
+    if (!is.null(step)) cat(step, "\n", sep = "")
 
     method <- if (identical(s$df_method, "permutation")) paste0("permutation (", s$nperm, " permutations)") else if (all(is.infinite(x$table$df))) "z tests" else "t tests"
     cat("p-values: ", method, if (identical(s$adjust, "none")) ", not adjusted" else paste0(", adjusted by '", s$adjust, "'"), ".\n", sep = "")
@@ -653,7 +655,8 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
     cmp <- s$comparison
     if (!is.null(cmp)) {
       cat("Comparison intervals: mean +/- ", fmt(cmp$mult), " SE (", round(100 * cmp$conf_level, 1),
-          "% intervals); means differ at the ", s$level * 100, "% level when these do not overlap",
+          "% intervals); means differ at the ", s$level * 100, "% level",
+          if (!isTRUE(cmp$adjusted) && !identical(s$adjust, "none")) " (not adjusted)", " when these do not overlap",
           pm_comparison_caveat(cmp), ". The ", (1 - s$level) * 100, "% confidence limits are not for comparing means.\n",
           sep = "")
     }
@@ -677,11 +680,12 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
 
 ## The pairs table as summary() prints it: the comparison, its test and limits (the simultaneous ones when the
 ## adjustment has them), the ratio when there is one; p-values below 1e-4 as "<1e-04"; at most 'max_rows' rows.
-pm_print_pairs <- function(p, digits, max_rows = 50) {
+pm_print_pairs <- function(p, digits, adjust, max_rows = 50) {
   adj <- !is.null(p$adj.conf.low)
-  rcol <- intersect(c("hazard.ratio", "time.ratio", "odds.ratio", "ratio"), names(p))[1]
-  keep <- c("by", "over", "contrast", "estimate", "std.error", "df", "statistic", "p.value",
-            if (any(p$p.method != "none", na.rm = TRUE)) "p.adj",
+  rcol <- pm_ratio_col(p)
+  # (p.adj: the adjusted p-values, or with a permlist the permutation p-values; the same as p.value otherwise)
+  padj <- !identical(adjust, "none") || any(p$p.method %in% "permutation")
+  keep <- c("by", "over", "contrast", "estimate", "std.error", "df", "statistic", "p.value", if (padj) "p.adj",
             if (adj) c("adj.conf.low", "adj.conf.high") else c("conf.low", "conf.high"), rcol)
   tab <- p[intersect(keep, names(p))]
   if (!is.null(tab$by)) tab$by <- as.character(tab$by)
@@ -704,7 +708,7 @@ pm_pairs_plot <- function(object, scale = "auto") {
          call. = FALSE)
   }
   s <- object$settings
-  rcol <- intersect(c("hazard.ratio", "time.ratio", "odds.ratio", "ratio"), names(pairs))[1]
+  rcol <- pm_ratio_col(pairs)
   if (scale == "response" && is.na(rcol)) {
     stop("These differences have no ratio scale (no log or logit link); use scale = \"model\".", call. = FALSE)
   }

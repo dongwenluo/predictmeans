@@ -37,11 +37,12 @@ knit_print.pm_publish <- function(x, options = NULL, ...) {
   knitr::asis_output(txt, meta = meta)
 }
 
-## Results in R Markdown / Quarto: a chunk that returns a result shows its pm_publish() table (LaTeX for a PDF,
-## Markdown otherwise); print(x) in the chunk gives the console view. options(predictmeans.knit = "print") keeps
-## the console view for returned results too.
+## Results in R Markdown / Quarto: a chunk that returns a result shows the console view, as print() (it says
+## everything: back-transformed means, every table of permmodels(), the footer); with
+## options(predictmeans.knit = "publish") its pm_publish() table (LaTeX for a PDF, Markdown otherwise), which shows
+## one table. (Opt-in after the Rule 1 review of 2026-12-18: a default table silently dropped parts of the result.)
 pm_knit_publish <- function(x, options = NULL, ...) {
-  if (identical(getOption("predictmeans.knit"), "print")) return(knitr::normal_print(x))
+  if (!identical(getOption("predictmeans.knit"), "publish")) return(knitr::normal_print(x))
   tab <- tryCatch(pm_publish(x), error = function(e) NULL)        # (a result pm_publish() cannot set: the console view)
   if (is.null(tab)) return(knitr::normal_print(x))
   knitr::knit_print(tab, options = options, ...)

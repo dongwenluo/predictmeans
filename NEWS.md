@@ -81,11 +81,18 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 * Every print and summary method shows 4 significant digits; `digits =` in the call or
   `options(predictmeans.digits = )` changes it. `pm_publish()` keeps 2 decimals. `R2_model()` prints 4 significant
   digits of the percentages.
-* In R Markdown and Quarto a chunk that returns a result (predictmeans, contrastmeans, curves, pm_slopes, pm_joint,
-  se_ranef, permmodels, varcomp, anova of a semireg fit) shows its `pm_publish()` table; `print(x)` in the chunk or
-  `options(predictmeans.knit = "print")` gives the console view.
+* In R Markdown and Quarto, `options(predictmeans.knit = "publish")` makes a chunk that returns a result
+  (predictmeans, contrastmeans, curves, pm_slopes, pm_joint, se_ranef, permmodels, varcomp, anova of a semireg fit)
+  show its `pm_publish()` table; by default it shows the console view, which has every table.
+* With a step-wise adjustment (holm, BH, ...) `print()`/`summary()` label the LSD "not adjusted", say in one line that
+  no LSD goes with the adjusted p-values, and mark the comparison intervals "(not adjusted)".
+* `summary()` shows `p.adj` only when it differs from `p.value` (an adjustment, or permutation p-values).
+* `tidy(x, scale = "response")` of differences on the response scale (`contr_scale = "response"`) leaves out
+  `statistic` (it is the model-scale one; `p.value` stays the model-scale test). A factor named `scale` keeps its
+  name (the column naming the block is then `.scale`).
 * `summary()` of Bayesian means gives their printed view, so `summary(pm)` works for every result.
 * `pm_publish()` with a step-wise adjustment (holm, BH): one short note on the LSD instead of two.
+* `permmodels()` prints the intercept's missing permutation p-value blank, as in the ANOVA table.
 
 ## Bug fixes
 

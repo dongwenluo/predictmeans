@@ -41,19 +41,44 @@ test_that("digits: argument and option; long pairs tables are cut with a line", 
                         capture.output(summary(predictmeans(fm, "nitro"))), fixed = TRUE)))
 })
 
-test_that("knit_print() renders the pm_publish() table; print() and the option keep the console view", {
+test_that("knit_print() keeps the console view; options(predictmeans.knit = 'publish') renders pm_publish()", {
   skip_if_not_installed("knitr")
   fm <- lm(yield ~ nitro*Variety, data = oats_fac())
   pm <- predictmeans(fm, "nitro", adj = "holm")
+  out <- capture.output(knitr::knit_print(pm))
+  expect_true(any(grepl("^Predicted means for 'nitro'", out)))
+  # step-wise adjustment: the LSD is labelled not adjusted, with one line saying why
+  expect_true(any(grepl("LSD (5%, not adjusted)", out, fixed = TRUE)))
+  expect_identical(sum(grepl("step-wise", out)), 1L)
+  expect_true(any(grepl("level (not adjusted) when these do not overlap", out, fixed = TRUE)))
+  op <- options(predictmeans.knit = "publish")
+  on.exit(options(op), add = TRUE)
   k <- knitr::knit_print(pm)
   expect_s3_class(k, "knit_asis")
   expect_identical(unclass(k), unclass(knitr::knit_print(pm_publish(pm))))
-  # (one note on the step-wise LSD, not two)
   expect_identical(sum(grepl("step-wise", strsplit(k, "\n")[[1]])), 1L)
-  op <- options(predictmeans.knit = "print")
-  on.exit(options(op), add = TRUE)
-  out <- capture.output(k2 <- knitr::knit_print(pm))
-  expect_true(any(grepl("^Predicted means for 'nitro'", out)))
+})
+
+test_that("summary() shows p.adj only when it differs from p.value", {
+  fm <- lm(yield ~ nitro*Variety, data = oats_fac())
+  expect_false(any(grepl("p.adj", capture.output(summary(predictmeans(fm, "nitro"))), fixed = TRUE)))
+  expect_true(any(grepl("p.adj", capture.output(summary(predictmeans(fm, "nitro", adj = "holm"))), fixed = TRUE)))
+})
+
+test_that("a factor named group or scale is not duplicated; tidy(scale =) keeps it", {
+  d <- oats_fac()
+  names(d)[names(d) == "Variety"] <- "group"
+  fl <- lm(log(yield) ~ nitro * group, data = d)
+  p <- predictmeans(fl, "group", adj = "tukey")
+  expect_identical(sum(names(p$means) == "group"), 1L)
+  expect_false(any(grepl("^group\\.", names(p$means))))
+  expect_true(".group" %in% names(p$means))
+  names(d)[names(d) == "group"] <- "scale"
+  ps <- predictmeans(lm(log(yield) ~ nitro * scale, data = d), "scale", adj = "tukey")
+  expect_identical(sum(names(ps$means) == "scale"), 1L)
+  tr <- tidy(ps, scale = "response")
+  expect_identical(as.character(tr$scale), as.character(ps$means$scale))
+  expect_true(all(tr$.scale == "response"))
 })
 
 test_that("print methods take digits from the option", {

@@ -79,8 +79,8 @@ pm_comparison_caveat <- function(cmp) {
                                          " (means over empty cells: see the pairs)")
   if (isTRUE(cmp$exact)) return(if (length(lo)) paste0(" (", substring(lo, 3), ")") else "")
   if (cmp$disagree > 0) {
-    return(paste0(" (the SEDs differ: ", cmp$disagree, " of ", cmp$pairs, " pairs are judged differently by their own test",
+    return(paste0(" (the LSDs differ: ", cmp$disagree, " of ", cmp$pairs, " pairs are judged differently by their own test",
                   lo, ")"))
   }
-  paste0(" (the SEDs differ: approximate, but every pair here agrees with its test", lo, ")")
+  paste0(" (the LSDs differ: approximate, but every pair here agrees with its test", lo, ")")
 }

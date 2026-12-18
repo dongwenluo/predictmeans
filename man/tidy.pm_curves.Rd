@@ -11,7 +11,7 @@
 
 \method{tidy}{pm_curves}(x, what = c("means", "pairs", "slopes"), scale = c("model", "response"), ...)
 
-\method{print}{pm_curves}(x, n = 10, digits = 4, ...)
+\method{print}{pm_curves}(x, n = 10, digits = getOption("predictmeans.digits", 4), ...)
 }
 \arguments{
 \item{x}{A result of \code{\link{covariatemeans}} or \code{\link{semipred}}.}
@@ -29,7 +29,7 @@ curves.}
 
 \item{n}{The number of rows printed.}
 
-\item{digits}{Significant digits printed.}
+\item{digits}{Significant digits printed (4; \code{options(predictmeans.digits = )} changes the default).}
 
 \item{\dots}{Not used.}
 }

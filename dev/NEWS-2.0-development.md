@@ -5537,3 +5537,25 @@ skipped where the call takes a part, `predictmeans(...)$pairs`; a bare `name` af
 precomputed documents re-knitted. Tests: `test-print.R`. Seen in the re-knitted bayesian article: `pm_col_order()` did not know
 `posterior.sd` (Bayesian means put it after the limits and `response.posterior.sd` before `response`); now a
 statistic after `estimate`, with `.posterior.sd` in each second-scale block.
+
+2026-12-18, Rule 1 review of 0e632ac..eb20b93 (high), 15 findings, all fixed or answered in one commit:
+(1) `tidy.pm_slopes()` checked `missing(scale)` after `match.arg()`: `tidy(sr)` of response-scale slopes stopped;
+fixed (`asked`). (2) A factor named `group` or `scale` was selected twice by `pm_col_order()` (key and tail): tail
+now excludes keys; `pm_tidy_scale()` names its column `.scale` when a factor is named scale. (3) `knit_print` of
+results showed one `pm_publish()` table and silently dropped the rest (permmodels coefficients, back-transformed
+means, all rows of se_ranef): now opt-in, `options(predictmeans.knit = "publish")`; default the console view.
+(4) Step-wise adjustments: print/summary label the LSD "not adjusted" (`pm_publish_lsd_label()`, one label
+function) and print `pm_stepwise_note()` (shared with pm_publish); comparison intervals "(not adjusted)". (5) Bayesian
+print's letter note via `pm_letters_of()`; letters aligned. (6) `tidy(scale = "response")` of a response-scale
+difference drops `statistic` (model-scale estimate/SE); p.value stays the model-scale test. (7) `pm_ratio_col()`
+picks the ratio block that has the table's simultaneous limits (Bayesian Weibull: time ratio, as survreg); used by
+pm_tidy_scale, pm_publish, summary and the pairs plot. (8) `pm_tidy_scale()` writes the block in place, so unknown
+statistics (pd) stay after estimate. (9) Answered: permmodels/bootmodels tables are stored rounded to 4 decimals
+(CLAUDE.md decision); `?tidy_results` now says so. (10) The comparison caveat says "the LSDs differ" (with a
+permlist the critical values differ, not the SEDs). (11) `summary()` shows `p.adj` only with an adjustment or
+permutation p. (12) One list `pm_ratio_prefixes` and `pm_second_scales` (R/pm-data.R, R/tidy.R). (13) Help of
+`group`: letters in `.group`. (14) Duplicate `summary(pm)` in the predictmeans() examples removed. (15)
+`print.pm_semi_anova()` passes digits; `pm_perm_print_table()` blanks NA in coefficient tables too; answered:
+`summary()` of Bayesian means returns the result, so digits go to `print(summary(pm), digits = )`.
+Also from R CMD check: the hand-written usage of `print.pm_curves()` shows the option default. Tests: `test-print.R`,
+`test-tidy-scale.R`, `test-perm-engine.R`; snapshots `tidy.md`, `perm-engine.md`.

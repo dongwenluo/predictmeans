@@ -145,7 +145,7 @@ pm_sr_joint_tests <- function(object, sets, method = "mixture", nboot = 999L, nc
 
 #' @exportS3Method print pm_semi_anova
 print.pm_semi_anova <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
-  print(x$fixed)
+  print(x$fixed, digits = digits)
   if (!is.null(x$smooth)) {
     cat("\nSmooth terms: likelihood ratio tests of variance = 0 (the curve is its straight-line part);\n",
         "reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + ",

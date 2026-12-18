@@ -22,7 +22,7 @@
       
       Coefficients of (fixed) effects:
                   Estimate Std. Error t value Pr(>|t|) Perm_p_value
-      (Intercept)   251.41      6.610  38.033   <1e-04           NA
+      (Intercept)   251.41      6.610  38.033   <1e-04             
       Days           10.47      1.238   8.454   <1e-04         0.05
       
       Note: Perm_p_value of t test is obtained using '19' permutations. The smallest attainable p-value is 1/(19 + 1) = 0.05.
