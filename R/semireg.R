@@ -133,7 +133,7 @@
 #' \code{\link{semipred}} takes for \code{sm_term} and \code{covariate}. \code{summary()} adds the summary of the fitted
 #' mixed model (\code{summary(fit)$model}); \code{tidy(fit)} returns the smooth table and \code{tidy(fit, "fixed")} the
 #' fixed effects with standard errors. A term fitted as another (\code{te()} as \code{t2()}) is printed below the
-#' table and kept in \code{attr(tidy(fit), "requested")} (the term as written and the call fitted). \code{coef()}, \code{fixef()}, \code{vcov()}, \code{fitted()},
+#' table and kept in \code{attr(tidy(fit, "smooths"), "requested")} (the term as written and the call fitted). \code{coef()}, \code{fixef()}, \code{vcov()}, \code{fitted()},
 #' \code{residuals()}, \code{logLik()}, \code{AIC()}, \code{nobs()}, \code{family()}, \code{VarCorr()} and
 #' \code{ranef()} work as for the fitted mixed model, and \code{formula()} gives the formula as written.
 #' \code{anova()} tests the terms and smooths; notes on the fit are in \code{attr(, "advice")} (\code{\link{advice}}).

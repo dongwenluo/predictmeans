@@ -48,6 +48,8 @@ effective**. Check every change against all four before it is done:
 ## Decisions already made
 - Kenward–Roger adjusted SEs are the default for REML lmer fits;
   `vcov_adjust = FALSE` reproduces 1.x numbers.
+- generics in Imports (2026-12-18: `tidy`/`glance` re-exported; every result has `tidy()` in one vocabulary,
+  renames of 1.x tables only in `pm_tidy_names()`, `R/tidy-methods.R`).
 - mgcv in Imports; glmmTMB (maintainer, 2026-12-10: 32 fewer installed packages; `pm_need_tmb()` loads it for
   glmmTMB fits, `semireg_tmb()` asks for it), lmerTest, car, pbkrtest and TMB in Suggests
   (own code in `R/anova.R`, `R/kr.R`, `R/satterthwaite.R`,

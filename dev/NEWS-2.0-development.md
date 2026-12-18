@@ -5501,3 +5501,18 @@ namespaces, 2.5 -> 1.6 s.
   classes use it. Outside check: response means and SEs of `tidy(scale = "response")` equal emmeans'
   `type = "response"` (1e-10). Tests: `test-tidy-scale.R`.
 
+- 2026-12-18 (cloud), output review step 4 (tidy contract): generics to Imports, `tidy`/`glance` re-exported
+  (`@importFrom generics` + `@export`; one tiny package, base only). `R/tidy-methods.R`: the one rename table
+  `pm_tidy_names()` (1.x/base-R heads -> vocabulary; row names -> `term`; percent limits -> conf.*; a denominator
+  df makes `df1`/`df2`), tidy methods for pm_varcomp, pm_heritability, pm_check, pm_joint, pm_permmodels
+  (coefficients/anova), pm_permlmer, pm_anova (anova tables of lmer now always carry the class, set in
+  `pm_anova_add_advice()`; print unchanged), pm_semi_anova, pm_survmeans (`surv`/`median` -> estimate), pm_r2,
+  pm_bayes_r2, pm_variogram; `glance()` for contrastmeans, pm_curves, pm_slopes (`pm_glance_result()`) and semireg
+  (nobs, smooths, logLik, AIC, BIC, sigma, engine). `tidy.semireg()` default "fixed". Letters in `.group` when a
+  factor is named group (`pm_set_letters()`; readers through `pm_letters_of()`: bar letters, pm_publish). Found by
+  the contract test: `permmodels()` and the Freedman-Lane tables blanked NA with "" (character columns, against the
+  rule "stored numeric"); now numeric, `pm_perm_print_table()` blanks NA with `format()` (bootmodels' Residuals row
+  prints blank; permmodels' F aligned to 4 decimals). Left out of the approved plan: classes for `CookD()` /
+  `df_term()` (a class on a numeric vector breaks `all.equal()` with plain numbers; a named vector is one line
+  from a data frame). Tests: `test-tidy-contract.R`.
+

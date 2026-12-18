@@ -58,7 +58,7 @@ They match SAS `LSMEANS` and emmeans. Nothing is printed or drawn during the cal
 | `over` | only when some mean averages over empty cells: the cells it averages; NA for the others |
 | `comparison.low`, `comparison.high` | comparison intervals (with pairs): two means differ at `settings$level` when these do not overlap; NA for a mean over empty cells whose pairs are not differences of the shown means |
 | `response`, `response.std.error`, `response.conf.low`, `response.conf.high` | back-transformed means (non-identity link or `trans`); SE by the delta method; limits clipped to the response's range, NA when the interval lies outside it or crosses the pole of `1/y` |
-| `group` | letters, lowercase (only with comparisons; `options(predictmeans.letters = "upper")` for capitals); sharing a letter: no difference detected (not evidence of equality); a factor named `group` keeps its name and the letters are left out |
+| `group` | letters, lowercase (only with comparisons; `options(predictmeans.letters = "upper")` for capitals); sharing a letter: no difference detected (not evidence of equality); a factor named `group` keeps its name and the letters go in `.group` (as emmeans) |
 | `n` | observations in the cell |
 | `estimable` | FALSE when the mean cannot be estimated (`estimate` NA) |
 
@@ -98,7 +98,7 @@ inflation: `"conditional"` or `"overall"`), `model_class`, `version`.
 
 ## Methods
 
-`as.data.frame(pm)`, `as.data.frame(pm, what = "pairs")`, `generics::tidy(pm)`, `generics::glance(pm)` (one row:
+`as.data.frame(pm)`, `as.data.frame(pm, what = "pairs")`, `tidy(pm)`, `glance(pm)` (re-exported from generics; one row:
 term, numbers of means and pairs, df method, adjustment, SED range, mean LSD), `summary(pm)`, `coef(pm)`,
 `vcov(pm)` (named `"a:b"`), `advice(pm)`. `tidy(x, scale = "response")` (predictmeans, contrastmeans, curves,
 Bayesian results): the same rows with the back-transformed means, or the ratios of pairs, in `estimate`, `std.error`,

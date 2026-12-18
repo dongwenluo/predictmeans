@@ -268,13 +268,27 @@ VarCorr.semireg <- function(x, sigma = 1, ...) {
   if (inherits(x$semer, "glmmTMB")) glmmTMB::VarCorr(x$semer, ...) else lme4::VarCorr(x$semer, ...)
 }
 
-## tidy(): one table of the smooth terms (as print shows); tidy(fit, "fixed")
-## the fixed effects with SEs.
+## tidy(): the fixed effects with SEs (as tidy() of other fits gives the coefficients; before 2.0.3 the default
+## was the smooths); tidy(fit, "smooths") one table of the smooth terms (as print shows).
 #' @exportS3Method generics::tidy semireg
-tidy.semireg <- function(x, what = c("smooths", "fixed"), ...) {
+tidy.semireg <- function(x, what = c("fixed", "smooths"), ...) {
   what <- match.arg(what)
   if (what == "smooths") return(pm_sr_smooth_table(x))
   b <- pm_coef(x$semer)
   se <- sqrt(diag(pm_vcov(x$semer)))[names(b)]
   data.frame(term = names(b), estimate = unname(b), std.error = unname(se), statistic = unname(b / se), row.names = NULL)
 }
+
+## glance(): one row describing the fit
+#' @exportS3Method generics::glance semireg
+glance.semireg <- function(x, ...) {
+  ll <- tryCatch(stats::logLik(x$semer), error = function(e) NULL)
+  num <- function(v) if (is.null(v) || !length(v) || !is.finite(v[1])) NA_real_ else as.numeric(v)[1]
+  gauss <- tryCatch(identical(stats::family(x$semer)$family, "gaussian"), error = function(e) FALSE)
+  data.frame(nobs = num(stats::nobs(x$semer)), n.smooths = NROW(pm_sr_smooth_table(x)),
+             logLik = num(ll), AIC = if (is.null(ll)) NA_real_ else stats::AIC(ll),
+             BIC = if (is.null(ll)) NA_real_ else stats::BIC(ll),
+             sigma = if (gauss) num(stats::sigma(x$semer)) else NA_real_,
+             engine = if (inherits(x$semer, "glmmTMB")) "glmmTMB" else "lme4", stringsAsFactors = FALSE)
+}
+

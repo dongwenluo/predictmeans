@@ -160,6 +160,10 @@ clean_reference <- function(x) {
     # lme4 >= 2.0 names the anova column "-2*log(L)" instead of "deviance"
     names(x)[names(x) == "-2*log(L)"] <- "deviance"
     for (v in names(x)) if (is.matrix(x[[v]])) x[[v]] <- as.vector(x[[v]])
+    # 1.1.1 stored permmodels()' anova columns as text with "" for empty cells; 2.0.3 keeps numbers (NA)
+    for (v in names(x)) if (is.character(x[[v]]) && all(grepl("^$|^-?[0-9.e+-]+$", x[[v]]))) {
+      x[[v]] <- suppressWarnings(as.numeric(x[[v]]))
+    }
   }
   x
 }

@@ -79,7 +79,9 @@ head(pm$means)
 head(pm$pairs)
 ```
 
-The same tables come from `as.data.frame()` or, with the generics package, `tidy()`:
+The same tables come from `as.data.frame()` or `tidy()`; `tidy(pm, scale = "response")` puts the back-transformed
+values in the standard columns, and `tidy()` gives every other result (`varcomp()`, `anova()`, ...) in the same
+names (`?tidy_results`):
 
 ```{r}
 head(as.data.frame(pm, what = "pairs"), 3)

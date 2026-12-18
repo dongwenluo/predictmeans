@@ -303,15 +303,14 @@ pm_back_deriv <- function(trans, eta, model, link_scale) {
   vapply(eta, function(e) if (is.na(e)) NA_real_ else d(e), numeric(1))
 }
 
-## The letter groups as column 'group' of the means, except when a factor of the means is itself named 'group' (it
-## would be overwritten by the letters): then they are left out with a message. Every front end with letters.
+## The letter groups as column 'group' of the means, or '.group' when a factor of the means is itself named 'group'
+## (as emmeans' cld()). Every front end with letters.
+pm_letters_of <- function(means) {             # (the letters of a means table, or NULL; readers use this)
+  g <- if (is.character(means$.group)) means$.group else means$group
+  if (is.null(g) || is.factor(g)) NULL else g
+}
 pm_set_letters <- function(means, grp) {
-  if ("group" %in% names(means)) {
-    message("The letter groups are not added to the means: a factor is named 'group'. Rename the factor to see ",
-            "them; the pairwise tests are in the pairs table.")
-    return(means)
-  }
-  means$group <- trimws(grp)                  # (stored trimmed; the print aligns them, pm_letters_align())
+  means[[if ("group" %in% names(means)) ".group" else "group"]] <- trimws(grp)   # (stored trimmed: pm_letters_align())
   means
 }
 
@@ -354,7 +353,7 @@ pm_col_order <- function(tab, keys = NULL) {
              "adj.conf.low", "adj.conf.high", "comparison.low", "comparison.high", "lsd")
   sc <- unlist(lapply(c("response", "ratio", "odds.ratio", "hazard.ratio", "time.ratio", "prediction"), function(q)
     paste0(q, c("", ".std.error", ".conf.low", ".conf.high", ".adj.conf.low", ".adj.conf.high"))))
-  tail <- c("group", "n", "estimable", "p.method", "scale")
+  tail <- c("group", ".group", "n", "estimable", "p.method", "scale")
   # columns before the first statistic are keys too (factors, covariates), in their order after 'keys'
   k1 <- match(TRUE, nm %in% c(stats, sc), nomatch = length(nm) + 1L)
   keys <- c(keys, setdiff(nm[seq_len(k1 - 1L)], c(keys, sc, tail)))
@@ -552,7 +551,7 @@ pm_tidy_scale <- function(tab, prefer = NULL) {
 #'   pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
 #'   as.data.frame(pm)
 #'   head(as.data.frame(pm, what = "pairs"))
-#'   if (requireNamespace("generics", quietly = TRUE)) generics::glance(pm)
+#'   glance(pm)
 #'
 #'   # Any contrast of the means from coef() and vcov(): Victory - Golden Rain at nitro 0.6
 #'   b <- coef(pm)

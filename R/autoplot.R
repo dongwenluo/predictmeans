@@ -572,7 +572,7 @@ print.summary.predictmeans <- function(x, ...) {
   if (!is.null(s$response$classes)) cat("Scale: ", pm_cat_scale_text(s$response$classes, s$response$name), "\n", sep = "")
   cat("\n")
   tab <- x$table
-  if (is.character(tab$group)) tab$group <- pm_letters_align(tab$group)
+  for (k in intersect(c("group", ".group"), names(tab))) if (is.character(tab[[k]])) tab[[k]] <- pm_letters_align(tab[[k]])
   print(tab, row.names = FALSE, digits = x$digits)
   cat("\n")
   if (!is.null(x$probs)) {
@@ -618,7 +618,7 @@ print.summary.predictmeans <- function(x, ...) {
 
     method <- if (identical(s$df_method, "permutation")) paste0("permutation (", s$nperm, " permutations)") else if (all(is.infinite(x$table$df))) "z tests" else "t tests"
     cat("p-values: ", method, ", adjusted by '", s$adjust, "'.\n", sep = "")
-    if ("group" %in% names(x$table) && !is.factor(x$table$group)) {
+    if (!is.null(pm_letters_of(x$table))) {
       cat("Means sharing a letter: no difference detected at the ", s$level * 100, "% level",
           within, " (not evidence that they are equal).\n", sep = "")
     }
@@ -725,8 +725,8 @@ pm_letters_check <- function(object, type, interval = "lsd", given = FALSE, scal
     stop("letters = TRUE draws one average LSD bar for the whole chart (interval = \"lsd\") or none ",
          "(interval = \"none\"), not error bars on the bars.", call. = FALSE)
   }
-  g <- object$means$group
-  if (is.null(g) || is.factor(g) || !any(nzchar(trimws(g)), na.rm = TRUE)) {
+  g <- pm_letters_of(object$means)
+  if (is.null(g) || !any(nzchar(trimws(g)), na.rm = TRUE)) {
     stop("This result has no letters: they come with comparisons (adj = \"tukey\", \"holm\", ..., atvar, or ",
          "letter_ci = TRUE) of up to 100 means.", call. = FALSE)
   }
@@ -782,7 +782,7 @@ pm_letters_note <- function(object, noun = "Means") {
 ## drawn), dodged as the means are; below the bar for a negative bar.
 pm_letters_layer <- function(means, lay, type, obs = NULL, interval = "lsd") {
   d <- means
-  d$.lab <- gsub(" ", "", as.character(d$group), fixed = TRUE)
+  d$.lab <- gsub(" ", "", as.character(pm_letters_of(d)), fixed = TRUE)
   # every mean stays in the data, so the letters dodge as the means; those without a letter are dropped after
   # dodging (na.rm)
   d$.lab[!is.finite(d$y) | is.na(d$.lab)] <- ""

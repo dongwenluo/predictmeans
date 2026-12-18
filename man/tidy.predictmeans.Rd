@@ -68,7 +68,7 @@ the class listed first: \code{options(marginaleffects_model_classes = "predictme
   pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
   as.data.frame(pm)
   head(as.data.frame(pm, what = "pairs"))
-  if (requireNamespace("generics", quietly = TRUE)) generics::glance(pm)
+  glance(pm)
 
   # Any contrast of the means from coef() and vcov(): Victory - Golden Rain at nitro 0.6
   b <- coef(pm)

@@ -62,11 +62,24 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   them ("response", "ratio", "odds ratio", ...); the tests are the same on both scales and stay. `tidy(x)` is
   unchanged (`scale = "model"`). For predictmeans, contrastmeans, covariatemeans, semipred, pm_slopes (checks the
   scale the slopes were made on) and Bayesian results.
+* `tidy()` and `glance()` are re-exported (generics moved from Suggests to Imports: no other dependency), so
+  `tidy(x)` works after `library(predictmeans)`. Every result has a `tidy()` in one vocabulary (`?tidy_results`):
+  `varcomp()`, `heritability()`, `pm_check()`, `pm_joint()`, `permmodels()`/`bootmodels()` (`what = "coefficients"`
+  or `"anova"`), `permlmer()`, `anova()` of lmer and semireg fits, `survmeans()`, `R2_model()`,
+  `residvariogram()`; row names go to `term`, `Std. Error`/`SE` to `std.error`, `Pr(>F)` to `p.value`,
+  `Perm_p_value` to `p.perm`, ... The printed results keep their names. `glance()` for contrastmeans, curves,
+  pm_slopes and semireg fits.
+* `tidy()` of a `semireg()` fit gives its fixed-effect coefficients, as for other fits; the smooth terms with
+  `tidy(fit, "smooths")` (the default before).
+* With a factor named `group`, the letters are kept in `.group` (as emmeans) instead of being left out.
 * Joint F tests (`pm_joint()`, `contrastmeans(joint = TRUE)$joint`, the curves' `settings$test`) name the F statistic
   `statistic`, as every other table; `$F.ratio` and `[["F.ratio"]]` still read it.
 
 ## Bug fixes
 
+* `permmodels()` stored the F, p and permutation p columns of its `ANOVA` table as text (the Residuals row was
+  blanked with ""); they are numbers now, blank only when printed, as in `bootmodels()` (whose Residuals row now
+  prints blank instead of NA). The printed F values keep their trailing zeros (26.2510).
 * `contrastmeans()` of a Cox or survreg fit labelled its hazard or time ratios `odds.ratio`; they are now
   `hazard.ratio` and `time.ratio`.
 * coxme fits with `strata()` work in `predictmeans()` (the stratum term is left out of the grid, as for coxph). coxme

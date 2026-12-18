@@ -265,7 +265,7 @@ test_that("print() and summary() of a fit show the model, not the list", {
   s <- summary(fit)
   expect_s3_class(s, "summary.semireg")
   expect_s3_class(s$model, "summary.merMod")
-  expect_identical(s$smooths, generics::tidy(fit))
+  expect_identical(s$smooths, generics::tidy(fit, "smooths"))
   ft <- semireg_tmb(rate ~ s(pressure, bs = "os") + (1 | Subject), data = nlme::Dialyzer)
   out <- capture.output(print(ft))
   expect_true(any(grepl("s_pressure", out)))
@@ -288,7 +288,7 @@ test_that("extractors of a semireg fit are those of its mixed model", {
   expect_s3_class(VarCorr(fit), "VarCorr.merMod")
   expect_identical(deparse(formula(fit)), "rate ~ s(pressure, by = QB, bs = \"os\", k = 4) + (1 | Subject)")
   # the smooth table: one row per random-effect block, with its variance
-  st <- generics::tidy(fit)
+  st <- generics::tidy(fit, "smooths")
   expect_named(st, c("smooth", "term", "covariate", "basis", "basis_dim", "variance", "linear"))
   expect_identical(unique(st$covariate), "pressure")
   # every smooth, term and covariate in the table works as semipred(sm_term = )

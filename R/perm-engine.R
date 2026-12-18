@@ -510,6 +510,11 @@ pm_perm_print_table <- function(tab, raw = NULL) {
       out[[j]] <- s
     }
   }
+  # an anova table's empty cells (the Residuals row, the intercept's permutation p) print blank
+  if (is.data.frame(tab)) {
+    na <- vapply(out, function(v) is.numeric(v) && anyNA(v), logical(1))
+    out[na] <- lapply(out[na], function(v) ifelse(is.na(v), "", format(v)))
+  }
   out
 }
 
