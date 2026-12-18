@@ -5559,3 +5559,6 @@ permutation p. (12) One list `pm_ratio_prefixes` and `pm_second_scales` (R/pm-da
 `summary()` of Bayesian means returns the result, so digits go to `print(summary(pm), digits = )`.
 Also from R CMD check: the hand-written usage of `print.pm_curves()` shows the option default. Tests: `test-print.R`,
 `test-tidy-scale.R`, `test-perm-engine.R`; snapshots `tidy.md`, `perm-engine.md`.
+Then, seen in the re-knitted smooth vignette (also at eb20b93): `summary()` of semireg means stopped ("argument is of
+length zero"): their `settings$covariates` was the user's named vector; now `pm_cov_fixed()` of the reference grid,
+a one-row data frame as every other front end (`pm_publish()` now notes "Means at t = 5."). Test in `test-print.R`.

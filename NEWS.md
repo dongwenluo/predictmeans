@@ -93,6 +93,8 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 * `summary()` of Bayesian means gives their printed view, so `summary(pm)` works for every result.
 * `pm_publish()` with a step-wise adjustment (holm, BH): one short note on the LSD instead of two.
 * `permmodels()` prints the intercept's missing permutation p-value blank, as in the ANOVA table.
+* `summary()` of means from a `semireg()` fit stopped with "argument is of length zero"; their
+  `settings$covariates` is now a data frame, as for other fits.
 
 ## Bug fixes
 

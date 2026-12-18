@@ -45,7 +45,8 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
                    equivalence = pm_equiv_margins(equivalence),
                    vcov = "model", source = "model", bias_adjust = bt$sd,
                    df_cases = if (is.null(d$df_cases)) NA_character_ else d$df_cases,
-                   vcov_adjust = !is.null(d$kr), nperm = NA_integer_, covariates = covariate,
+                   vcov_adjust = !is.null(d$kr), nperm = NA_integer_,
+                   covariates = pm_cov_fixed(g$des$KK$fctnames, unlist(strsplit(modelterm, ":"))),   # (as predictmeans)
                    weights = "equal", weights_by = NA_character_, cov_reduce = pm_cov_reduce_label(cov_reduce),
                    component = if (is.null(pm_zi_component(semireg))) NA_character_ else "conditional", model_class = "semireg",
                    version = as.character(utils::packageVersion("predictmeans")))

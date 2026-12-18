@@ -68,17 +68,33 @@ Its p-value is conservative; near your level use `anova(fm, joint_method = "boot
 
 ``` r
 anova(fm)
+#> Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)
+#> 
+#> Response: rate
+#>                 F Df Df.res   Pr(>F)    
+#> (Intercept) 212.0  1  19.13 8.35e-12 ***
+#> QB            7.5  1  19.13    0.013 *  
+#> QB:pressure 850.4  2  19.13  < 2e-16 ***
+#> ---
+#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+#> 
+#> Advice:
+#> ! A numeric covariate is in an interaction: Type III tests of the other
+#>   terms are at covariate = 0; centre the covariate if 0 is not a meaningful
+#>   value.
+#> 
+#> Smooth terms: likelihood ratio tests of variance = 0 (the curve is its straight-line part);
+#> reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + 0.5 chi2(1)
+#> rows 'jointly': a set of blocks (all blocks of a smooth by default) tested at once; reference in column test
+#>                               term variance logLik logLik.without   LRT p.value
+#>                   s_pressure_QB200    28.92 -355.6         -476.4 241.5  <2e-16
+#>                   s_pressure_QB300    24.53 -355.6         -468.3 225.3  <2e-16
+#>  s(pressure):QB (2 blocks jointly)       NA -355.6         -505.2 299.2  <2e-16
+#>                            test
+#>       0.5 chi2(0) + 0.5 chi2(1)
+#>       0.5 chi2(0) + 0.5 chi2(1)
+#>  binomial mixture of chi2(0..2)
 ```
-
-
-| Term | F | Df | Df.res | Pr(>F) |
-| :-- | --: | --: | --: | --: |
-| QB | 7.50 | 1 | 19.1 | 0.013 |
-| QB:pressure | 850.44 | 2 | 19.1 | <0.001 |
-
-Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df). Response: rate.\
-Caution: A numeric covariate is in an interaction: Type III tests of the other terms are at covariate = 0; centre the covariate if 0 is not a meaningful value.
-
 
 ## Curves with confidence bands
 
@@ -215,20 +231,18 @@ values given by name:
 
 ``` r
 predictmeans(fm, "QB")
-```
-
-
-| QB | Mean | SE | Lower 95% | Upper 95% |
-| :-- | --: | --: | --: | --: |
-| 200 | 44.66^a^ | 0.97 | 42.66 | 46.65 |
-| 300 | 51.21^b^ | 0.97 | 49.22 | 53.20 |
-
-Degrees of freedom of the means (Satterthwaite (fixed + smooth coefficients)): 29.3 to 29.5 (mean 29.4); of the pairs: 29.4.\
-Means sharing a letter: no difference detected at the 5% level, p not adjusted (not evidence that they are equal).\
-SED: 1.38; LSD (5%): 2.81.
-
-
-``` r
+#> Predicted means of 'QB' from a semireg model (smooth terms included)
+#> 
+#>   QB estimate std.error    df conf.low conf.high group estimable
+#>  200    44.66    0.9740 29.45    42.66     46.65     a      TRUE
+#>  300    51.21    0.9723 29.26    49.22     53.20     b      TRUE
+#> 
+#> Pairwise comparisons (t tests, Satterthwaite (fixed + smooth coefficients) df; p.adj: none)
+#> 
+#>   contrast level1 level2 estimate std.error    df statistic   p.value     p.adj
+#>  200 - 300    200    300   -6.557     1.376 29.36    -4.764 4.749e-05 4.749e-05
+#>  conf.low conf.high   lsd p.method
+#>     -9.37    -3.744 2.813        t
 predictmeans(fm, "QB", covariate = c(pressure = 1))$means
 #>    QB estimate std.error       df conf.low conf.high group estimable
 #> 1 200 36.30263 0.9244872 36.54526 34.42865  38.17660     a      TRUE
@@ -274,17 +288,16 @@ summary(pm)
 #>  a3    2.695    0.2426 8.704    2.144     3.247     a
 #> 
 #> 3 pairwise comparisons; 0 with p < 0.05.
-#>  contrast estimate std.error    df statistic p.value  p.adj conf.low conf.high
-#>   a1 - a2 -0.06181    0.1992 17.62   -0.3103  0.7599 0.7599  -0.4809   0.35729
-#>   a1 - a3 -0.34150    0.1985 17.39   -1.7203  0.1031 0.1031  -0.7596   0.07661
-#>   a2 - a3 -0.27969    0.1996 17.75   -1.4016  0.1783 0.1783  -0.6994   0.13999
+#>  contrast estimate std.error    df statistic p.value conf.low conf.high
+#>   a1 - a2 -0.06181    0.1992 17.62   -0.3103  0.7599  -0.4809   0.35729
+#>   a1 - a3 -0.34150    0.1985 17.39   -1.7203  0.1031  -0.7596   0.07661
+#>   a2 - a3 -0.27969    0.1996 17.75   -1.4016  0.1783  -0.6994   0.13999
 #> 
 #> SED: min 0.1985, mean 0.1991, max 0.1996
 #> LSD (5%): min 0.4181, mean 0.419, max 0.4197 (they differ: use each pair's p-value or LSD)
 #> p-values: t tests, not adjusted.
 #> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-#> Error in `if (nrow(cv) == 1) ...`:
-#> ! argument is of length zero
+#> Covariates fixed at: t = 5
 pm$means
 #>    A estimate std.error       df conf.low conf.high group estimable
 #> 1 a1 2.353834 0.2423023 8.659083 1.802401  2.905267     a      TRUE
@@ -785,8 +798,7 @@ summary(pm_sb)
 #> LSD (5%, tukey): min 0.05284, mean 0.05451, max 0.05603 (they differ: use each pair's p-value or LSD)
 #> p-values: t tests, adjusted by 'tukey'.
 #> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-#> Error in `if (nrow(cv) == 1) ...`:
-#> ! argument is of length zero
+#> Covariates fixed at: age = 15
 pm_sb$means
 #>   ethnicity  estimate  std.error       df  conf.low conf.high group estimable
 #> 1     Asian 0.9918785 0.01647278 274.8882 0.9594497  1.024307     a      TRUE

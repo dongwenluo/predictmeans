@@ -88,3 +88,14 @@ test_that("print methods take digits from the option", {
   on.exit(options(op), add = TRUE)
   expect_true(any(grepl(format(signif(j$statistic, 7)), capture.output(print(j)), fixed = TRUE)))
 })
+
+test_that("summary() of semireg means names the covariate held fixed (settings$covariates is a data frame)", {
+  skip_on_cran()
+  set.seed(1)
+  sp <- expand.grid(t = 0:10, A = factor(c("a1", "a2", "a3")), Block = factor(1:6))
+  sp$y <- 2 + sin(sp$t/2) + c(0, 0.5, 1)[sp$A]*sp$t/10 + rnorm(6, 0, 0.5)[sp$Block] + rnorm(nrow(sp), 0, 0.3)
+  fsp <- semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block), data = sp)
+  pm <- predictmeans(fsp, "A", covariate = c(t = 5), adj = "none")
+  expect_identical(pm$settings$covariates, data.frame(t = 5))
+  expect_true(any(grepl("Covariates fixed at: t = 5", capture.output(summary(pm)), fixed = TRUE)))
+})

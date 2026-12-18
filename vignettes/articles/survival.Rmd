@@ -155,7 +155,7 @@ summary(pm_cox)
 ## LSD (5%, tukey): min 0.4905, mean 1.582, max 2.645 (they differ: use each pair's p-value or LSD)
 ## p-values: z tests, adjusted by 'tukey'.
 ## Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-## Comparison intervals: mean +/- 2.265 SE (97.6% intervals); means differ at the 5% level when these do not overlap (the SEDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
+## Comparison intervals: mean +/- 2.265 SE (97.6% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
 ## Back-transformed by the inverse link: 'response' is the hazard relative to the data's average linear predictor.
 ## Covariates fixed at: age = 62.43
 ## 
@@ -330,13 +330,13 @@ summary(pm_fr)
 ##             4.80306            0.6331            34.8516   abc
 ## 
 ## 6 pairwise comparisons; 3 with p < 0.05.
-##  contrast estimate std.error  df statistic  p.value    p.adj conf.low conf.high
-##     0 - 1  -0.4179    0.2018 Inf    -2.071   0.0384   0.0384  -0.8135 -0.022318
-##     0 - 2  -0.9663    0.2337 Inf    -4.136  < 1e-04  < 1e-04  -1.4243 -0.508381
-##     1 - 2  -0.5484    0.1956 Inf    -2.804 0.005045 0.005045  -0.9318 -0.165107
-##     0 - 3  -2.0303    1.0380 Inf    -1.956  0.05046  0.05046  -4.0647  0.004064
-##     1 - 3  -1.6124    1.0297 Inf    -1.566   0.1173   0.1173  -3.6305  0.405643
-##     2 - 3  -1.0640    1.0324 Inf    -1.031   0.3027   0.3027  -3.0874  0.959380
+##  contrast estimate std.error  df statistic  p.value conf.low conf.high
+##     0 - 1  -0.4179    0.2018 Inf    -2.071   0.0384  -0.8135 -0.022318
+##     0 - 2  -0.9663    0.2337 Inf    -4.136  < 1e-04  -1.4243 -0.508381
+##     1 - 2  -0.5484    0.1956 Inf    -2.804 0.005045  -0.9318 -0.165107
+##     0 - 3  -2.0303    1.0380 Inf    -1.956  0.05046  -4.0647  0.004064
+##     1 - 3  -1.6124    1.0297 Inf    -1.566   0.1173  -3.6305  0.405643
+##     2 - 3  -1.0640    1.0324 Inf    -1.031   0.3027  -3.0874  0.959380
 ##  hazard.ratio
 ##        0.6584
 ##        0.3805
@@ -349,7 +349,7 @@ summary(pm_fr)
 ## LSD (5%): min 0.3833, mean 1.219, max 2.034 (they differ: use each pair's p-value or LSD)
 ## p-values: z tests, not adjusted.
 ## Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-## Comparison intervals: mean +/- 1.727 SE (91.6% intervals); means differ at the 5% level when these do not overlap (the SEDs differ: 1 of 6 pairs are judged differently by their own test). The 95% confidence limits are not for comparing means.
+## Comparison intervals: mean +/- 1.727 SE (91.6% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: 1 of 6 pairs are judged differently by their own test). The 95% confidence limits are not for comparing means.
 ## Back-transformed by the inverse link: 'response' is the hazard relative to the data's average linear predictor, for a typical inst.
 ## Covariates fixed at: age = 62.43
 ## 
@@ -471,26 +471,26 @@ summary(pm_aft)
 ##              181.76             23.51             1327.3    ab
 ## 
 ## 6 pairwise comparisons; 2 with p < 0.05.
-##  contrast estimate std.error  df statistic   p.value     p.adj conf.low
-##     0 - 1  0.19192    0.1766 Inf   1.08644    0.2773    0.2773  -0.1543
-##     0 - 2  0.74639    0.2106 Inf   3.54403 0.0003941 0.0003941   0.3336
-##     1 - 2  0.55447    0.1853 Inf   2.99171  0.002774  0.002774   0.1912
-##     0 - 3  0.82664    1.0378 Inf   0.79652    0.4257    0.4257  -1.2074
-##     1 - 3  0.63472    1.0332 Inf   0.61433     0.539     0.539  -1.3903
-##     2 - 3  0.08025    1.0378 Inf   0.07733    0.9384    0.9384  -1.9537
-##  conf.high time.ratio
-##     0.5381      1.212
-##     1.1592      2.109
-##     0.9177      1.741
-##     2.8607      2.286
-##     2.6598      1.887
-##     2.1143      1.084
+##  contrast estimate std.error  df statistic   p.value conf.low conf.high
+##     0 - 1  0.19192    0.1766 Inf   1.08644    0.2773  -0.1543    0.5381
+##     0 - 2  0.74639    0.2106 Inf   3.54403 0.0003941   0.3336    1.1592
+##     1 - 2  0.55447    0.1853 Inf   2.99171  0.002774   0.1912    0.9177
+##     0 - 3  0.82664    1.0378 Inf   0.79652    0.4257  -1.2074    2.8607
+##     1 - 3  0.63472    1.0332 Inf   0.61433     0.539  -1.3903    2.6598
+##     2 - 3  0.08025    1.0378 Inf   0.07733    0.9384  -1.9537    2.1143
+##  time.ratio
+##       1.212
+##       2.109
+##       1.741
+##       2.286
+##       1.887
+##       1.084
 ## 
 ## SED: min 0.1766, mean 0.6136, max 1.038
 ## LSD (5%): min 0.3462, mean 1.203, max 2.034 (they differ: use each pair's p-value or LSD)
 ## p-values: z tests, not adjusted.
 ## Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-## Comparison intervals: mean +/- 1.563 SE (88.2% intervals); means differ at the 5% level when these do not overlap (the SEDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
+## Comparison intervals: mean +/- 1.563 SE (88.2% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
 ## Back-transformed by the inverse link: 'response' is the median survival time.
 ## Covariates fixed at: age = 62.43
 ## 
