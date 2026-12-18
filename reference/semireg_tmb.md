@@ -171,7 +171,8 @@ smooth terms (with the `smooth`, `term` and `covariate` values that
 [`semipred`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
 takes for `sm_term` and `covariate`), the fixed effects, other variance
 components and any advice;
-[`summary()`](https://rdrr.io/r/base/summary.html), `tidy()` and the
+[`summary()`](https://rdrr.io/r/base/summary.html),
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html) and the
 extractors ([`coef()`](https://rdrr.io/r/stats/coef.html),
 [`vcov()`](https://rdrr.io/r/stats/vcov.html),
 [`VarCorr()`](https://rdrr.io/pkg/nlme/man/VarCorr.html), ...) are those
@@ -355,12 +356,12 @@ attr(rr$pred_df, "significant")
 #> 1 0.7241379  3         >
 predictmeans(fc, "trt", covariate = c(x = 1.5))$means
 #> The model has zero inflation (ziformula ~1): the means are those of the conditional (count) part, mu, as emmeans and predict(type = "conditional") give; the overall mean is (1 - pi) mu, with pi the probability of an extra zero. Ratios are of these means (the same for overall means only when pi is the same).
-#>   trt estimate std.error  df conf.low conf.high estimable  response
-#> 1 ctl 1.842115 0.1565336 469 1.534521  2.149709      TRUE  6.309871
-#> 2 trt 2.852923 0.1517429 469 2.554743  3.151103      TRUE 17.338385
-#>   response.std.error response.conf.low response.conf.high group
-#> 1           0.987707          4.639104           8.582363    a 
-#> 2           2.630977         12.867989          23.361818     b
+#>   trt estimate std.error  df conf.low conf.high  response response.std.error
+#> 1 ctl 1.842115 0.1565336 469 1.534521  2.149709  6.309871           0.987707
+#> 2 trt 2.852923 0.1517429 469 2.554743  3.151103 17.338385           2.630977
+#>   response.conf.low response.conf.high group estimable
+#> 1          4.639104           8.582363     a      TRUE
+#> 2         12.867989          23.361818     b      TRUE
 # \donttest{
 ## Repeated measures: curves over time, AR(1) correlation within subjects (the residual
 ## covariance, dispformula = ~0); means at a time with Satterthwaite df
@@ -373,23 +374,23 @@ d$tf <- factor(d$t)
 fa <- semireg_tmb(y ~ s(t, by = A, bs = "os", k = 4) + (1 | id) + ar1(tf + 0 | id),
                   dispformula = ~0, data = d)
 predictmeans(fa, "A", covariate = c(t = 4), adj = "none")$pairs
-#>   level1 level2   estimate std.error       df  statistic   p.value     p.adj
-#> 1     a1     a2  0.2777639 0.4349906 14.06831  0.6385517 0.5333728 0.5333728
-#> 2     a1     a3 -0.1610702 0.4431463 14.80006 -0.3634696 0.7213936 0.7213936
-#> 3     a2     a3 -0.4388341 0.4381514 14.15316 -1.0015583 0.3333740 0.3333740
-#>     conf.low conf.high       lsd p.method
-#> 1 -0.6547732 1.2103011 0.9325372        t
-#> 2 -1.1067268 0.7845864 0.9456566        t
-#> 3 -1.3776222 0.4999539 0.9387881        t
+#>   contrast level1 level2   estimate std.error       df  statistic   p.value
+#> 1  a1 - a2     a1     a2  0.2777639 0.4349906 13.61670  0.6385516 0.5337082
+#> 2  a1 - a3     a1     a3 -0.1610702 0.4431463 14.33461 -0.3634695 0.7215586
+#> 3  a2 - a3     a2     a3 -0.4388341 0.4381514 14.14065 -1.0015583 0.3333886
+#>       p.adj   conf.low conf.high       lsd p.method
+#> 1 0.5337082 -0.6576679 1.2131958 0.9354319        t
+#> 2 0.7215586 -1.1094474 0.7873070 0.9483772        t
+#> 3 0.3333886 -1.3776992 0.5000309 0.9388651        t
 varcomp(fa)
-#>                       vcov     SE  2.5 %       97.5 %
-#> id.(Intercept)      0.0737 0.2157 0.0079 7.071915e+11
-#> id.1.var            0.3662 0.2435 0.1376 2.520800e+00
-#> cor.id.1            0.7865 0.1441 0.3113 9.470000e-01
-#> s_t_Aa1.(Intercept) 0.0244 0.0257 0.0063 1.373100e+00
-#> s_t_Aa2.(Intercept) 0.0116 0.0160 0.0024 8.644800e+00
-#> s_t_Aa3.(Intercept) 0.0425 0.0452 0.0109 2.558500e+00
-#> residual            0.0000     NA 0.0000           NA
+#>                       vcov     SE  2.5 %    97.5 %
+#> id.(Intercept)      0.0737 0.2157 0.0079 7.077e+11
+#> id.1.var            0.3662 0.2435 0.1376 2.521e+00
+#> cor.id.1            0.7865 0.1441 0.3112 9.470e-01
+#> s_t_Aa1.(Intercept) 0.0244 0.0257 0.0063 1.373e+00
+#> s_t_Aa2.(Intercept) 0.0116 0.0160 0.0024 8.645e+00
+#> s_t_Aa3.(Intercept) 0.0425 0.0452 0.0109 2.558e+00
+#> residual            0.0000     NA 0.0000        NA
 
 ## Binary responses with a random intercept per child (HRW::indonRespir)
 if (requireNamespace("HRW", quietly = TRUE)) {

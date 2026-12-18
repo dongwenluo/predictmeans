@@ -87,11 +87,11 @@ anova(fh)
 #> Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)
 #> 
 #> Response: adg
-#>                   F Df Df.res    Pr(>F)    
-#> (Intercept) 43.0524  1 58.914 1.497e-08 ***
-#> line         0.2237  2  6.903   0.80515    
-#> damage       1.0241  2 55.826   0.36575    
-#> weanage      2.9993  1 58.999   0.08853 .  
+#>                  F Df Df.res  Pr(>F)    
+#> (Intercept) 43.052  1  58.91 1.5e-08 ***
+#> line         0.224  2   6.90  0.8051    
+#> damage       1.024  2  55.83  0.3658    
+#> weanage      2.999  1  59.00  0.0885 .  
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 #> 
@@ -100,6 +100,27 @@ anova(fh)
 #>   (contrasts as sum-to-zero), meaningful with an interaction present. With
 #>   no interaction, Type II tests of main effects are more powerful.
 ph <- predictmeans(fh, "line", adj = "none")
+summary(ph)
+#> Predicted means for 'line' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
+#> Confidence limits: 95%
+#> 
+#>  line weanage estimate std.error    df conf.low conf.high group
+#>    L1   176.6    2.436   0.08922 6.663    2.223     2.649     a
+#>    L2   176.6    2.498   0.11207 7.366    2.235     2.760     a
+#>    L3   176.6    2.403   0.07891 7.129    2.217     2.589     a
+#> 
+#> 3 pairwise comparisons; 0 with p < 0.05.
+#>  contrast estimate std.error    df statistic p.value conf.low conf.high
+#>   L1 - L2 -0.06164    0.1420 6.895   -0.4341  0.6775  -0.3984    0.2752
+#>   L1 - L3  0.03306    0.1163 6.229    0.2844  0.7853  -0.2489    0.3150
+#>   L2 - L3  0.09470    0.1416 8.086    0.6690  0.5221  -0.2311    0.4205
+#> 
+#> SED: min 0.1163, mean 0.1333, max 0.142
+#> LSD (5%): min 0.282, mean 0.3149, max 0.3368 (they differ: use each pair's p-value or LSD)
+#> p-values: t tests, not adjusted.
+#> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
+#> Comparison intervals: mean +/- 1.685 SE (86.5% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
+#> Covariates fixed at: weanage = 176.6
 ph$means[, c("line", "weanage", "estimate", "std.error", "df")]
 #>   line  weanage estimate  std.error       df
 #> 1   L1 176.6462 2.435966 0.08922062 6.663217

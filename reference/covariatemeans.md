@@ -255,7 +255,7 @@ tables have the layout of
 (columns `estimate`, `std.error`, `df`, `conf.low`, `conf.high`, ...,
 the covariate under its own name; see
 [`tidy.pm_curves`](https://dongwenluo.github.io/predictmeans/reference/tidy.pm_curves.md));
-`tidy()` and
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) return
 them, `autoplot()` the plot, and
 [`print()`](https://rdrr.io/r/base/print.html) shows a summary.
@@ -420,21 +420,28 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
   cd <- covariatemeans(fm, "Variety", covariate="nitro", contr=c("Golden Rain", "Victory"),
                        band="simultaneous")
   cd$settings$test
-#>   df1      df2   F.ratio   p.value
-#> 1   2 21.59706 0.5146028 0.6048848
+#>   df1      df2 statistic   p.value
+#> 1   2 21.59705 0.5146026 0.6048849
   head(as.data.frame(cd))
-#>        level1  level2      nitro estimate std.error       df statistic
-#> 1 Golden Rain Victory 0.00000000 8.600000  8.684675 21.57463 0.9902501
-#> 2 Golden Rain Victory 0.01224490 8.529592  8.567346 20.58274 0.9955932
-#> 3 Golden Rain Victory 0.02448980 8.459184  8.453378 19.63655 1.0006868
-#> 4 Golden Rain Victory 0.03673469 8.388776  8.342908 18.73711 1.0054977
-#> 5 Golden Rain Victory 0.04897959 8.318367  8.236078 17.88507 1.0099913
-#> 6 Golden Rain Victory 0.06122449 8.247959  8.133030 17.08077 1.0141311
-#>     p.value     p.adj  conf.low conf.high adj.conf.low adj.conf.high
-#> 1 0.3330287 0.6191041 -9.431525  26.63152    -14.22282      31.42282
-#> 2 0.3310090 0.6162890 -9.309198  26.36838    -14.06392      31.12311
-#> 3 0.3291508 0.6136450 -9.195200  26.11357    -13.91598      30.83435
-#> 4 0.3274667 0.6111908 -9.089730  25.86728    -13.77921      30.55677
-#> 5 0.3259692 0.6089455 -8.992964  25.62970    -13.65382      30.29056
-#> 6 0.3246711 0.6069285 -8.905056  25.40097    -13.53996      30.03587
+#>                contrast      level1  level2      nitro estimate std.error
+#> 1 Golden Rain - Victory Golden Rain Victory 0.00000000 8.600000  8.684676
+#> 2 Golden Rain - Victory Golden Rain Victory 0.01224490 8.529592  8.567347
+#> 3 Golden Rain - Victory Golden Rain Victory 0.02448980 8.459184  8.453379
+#> 4 Golden Rain - Victory Golden Rain Victory 0.03673469 8.388776  8.342909
+#> 5 Golden Rain - Victory Golden Rain Victory 0.04897959 8.318367  8.236079
+#> 6 Golden Rain - Victory Golden Rain Victory 0.06122449 8.247959  8.133031
+#>         df statistic   p.value     p.adj  conf.low conf.high adj.conf.low
+#> 1 21.57462 0.9902500 0.3330287 0.6191042 -9.431527  26.63153    -14.22282
+#> 2 20.58273 0.9955931 0.3310091 0.6162890 -9.309200  26.36838    -14.06393
+#> 3 19.63654 1.0006867 0.3291509 0.6136450 -9.195202  26.11357    -13.91598
+#> 4 18.73710 1.0054976 0.3274667 0.6111909 -9.089732  25.86728    -13.77922
+#> 5 17.88507 1.0099912 0.3259693 0.6089456 -8.992966  25.62970    -13.65382
+#> 6 17.08076 1.0141310 0.3246712 0.6069286 -8.905059  25.40098    -13.53996
+#>   adj.conf.high
+#> 1      31.42282
+#> 2      31.12311
+#> 3      30.83435
+#> 4      30.55677
+#> 5      30.29056
+#> 6      30.03588
 ```

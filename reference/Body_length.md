@@ -53,7 +53,7 @@ fm <- lmer(BodyL ~ Treatment + Habitat + Sex + (1|Population/Container), data = 
 R2_model(fm)
 #> # Adjusted R2 for mixed models (Piepho)
 #>                Total                Fixed               Random 
-#>               73.39%               40.09%               33.30% 
+#>               73.39%               40.09%                33.3% 
 #> Container:Population           Population 
-#>                5.18%               28.13% 
+#>               5.175%               28.13% 
 ```

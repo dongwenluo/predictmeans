@@ -312,82 +312,30 @@ permlme <- permmodels(model=fm, nperm=99, ncore=1)
 ## Permutation test for multiple comparisons
 predictmeans(model=fm, modelterm="nitro:Variety", atvar="Variety", adj="BH",
   permlist=permlme)
-#> $`Predicted Means`
-#>       Variety Golden Rain Marvellous  Victory
-#> nitro                                        
-#> 0                 80.0000    86.6667  71.5000
-#> 0.2               98.5000   108.5000  89.6667
-#> 0.4              114.6667   117.1667 110.8333
-#> 0.6              124.8333   126.8333 118.5000
+#> Predicted means for 'nitro:Variety' (lme model; df: permutation)
+#> Confidence limits: 95% (the model's t limits of each mean; the permutation tests are of the comparisons)
 #> 
-#> $`Standard Error of Means`
-#> All means have the same SE 
-#>                    9.10696 
+#>      Variety nitro estimate std.error df conf.low conf.high group
+#>  Golden Rain     0    80.00     9.107 NA    60.70      99.3   a  
+#>  Golden Rain   0.2    98.50     9.107 NA    79.20     117.8    b 
+#>  Golden Rain   0.4   114.67     9.107 NA    95.37     134.0    bc
+#>  Golden Rain   0.6   124.83     9.107 NA   105.53     144.1     c
+#>   Marvellous     0    86.67     9.107 NA    67.37     106.0   a  
+#>   Marvellous   0.2   108.50     9.107 NA    89.20     127.8    b 
+#>   Marvellous   0.4   117.17     9.107 NA    97.87     136.5    bc
+#>   Marvellous   0.6   126.83     9.107 NA   107.53     146.1     c
+#>      Victory     0    71.50     9.107 NA    52.20      90.8   a  
+#>      Victory   0.2    89.67     9.107 NA    70.37     109.0    b 
+#>      Victory   0.4   110.83     9.107 NA    91.54     130.1     c
+#>      Victory   0.6   118.50     9.107 NA    99.20     137.8     c
 #> 
-#> $`Standard Error of Differences`
-#>  Max.SED  Min.SED Aveg.SED 
-#> 9.715029 7.682957 9.160827 
-#> attr(,"For the Same Level of Factor")
-#>             nitro  Variety
-#> Aveg.SED 9.715029 7.682957
-#> Min.SED  9.715029 7.682957
-#> Max.SED  9.715029 7.682957
-#> 
-#> $`Approximated LSD`
-#>  Max.LSD  Min.LSD Aveg.LSD 
-#> 19.43006 15.36591 18.32165 
-#> attr(,"For the Same Level of Factor")
-#>             nitro  Variety
-#> Aveg.LSD 19.43006 15.36591
-#> Min.LSD  19.43006 15.36591
-#> Max.LSD  19.43006 15.36591
-#> attr(,"Note")
-#> [1] "This is a approximate LSD (i.e. 2*SED) at 0.05 level."
-#> 
-#> $`Pairwise '99' times permuted p-value (adjusted by 'BH' method)`
-#> [1] "For variable 'nitro' at each level of 'Variety'"
-#> 
-#> $`Golden Rain`
-#>     0     0.2   0.4  0.6 Group
-#> 0   1                    a    
-#> 0.2 0.015 1               b   
-#> 0.4 0.015 0.06  1         bc  
-#> 0.6 0.015 0.015 0.27 1     c  
-#> 
-#> $Marvellous
-#>     0    0.2  0.4  0.6 Group
-#> 0   1                  a    
-#> 0.2 0.03 1              b   
-#> 0.4 0.03 0.31 1         bc  
-#> 0.6 0.03 0.03 0.31 1     c  
-#> 
-#> $Victory
-#>     0     0.2   0.4  0.6 Group
-#> 0   1                    a    
-#> 0.2 0.048 1               b   
-#> 0.4 0.02  0.045 1          c  
-#> 0.6 0.02  0.02  0.38 1     c  
-#> 
-#> $mean_table
-#> $mean_table$Table
-#>        Variety nitro     Mean      SE Df  LL(95%)  UL(95%) LetterGrp
-#> 1  Golden Rain     0  80.0000 9.10696 NA  60.7021  99.2979       a  
-#> 4  Golden Rain   0.2  98.5000 9.10696 NA  79.2021 117.7979        b 
-#> 7  Golden Rain   0.4 114.6667 9.10696 NA  95.3688 133.9645        bc
-#> 10 Golden Rain   0.6 124.8333 9.10696 NA 105.5355 144.1312         c
-#> 2   Marvellous     0  86.6667 9.10696 NA  67.3688 105.9645       a  
-#> 5   Marvellous   0.2 108.5000 9.10696 NA  89.2021 127.7979        b 
-#> 8   Marvellous   0.4 117.1667 9.10696 NA  97.8688 136.4645        bc
-#> 11  Marvellous   0.6 126.8333 9.10696 NA 107.5355 146.1312         c
-#> 3      Victory     0  71.5000 9.10696 NA  52.2021  90.7979       a  
-#> 6      Victory   0.2  89.6667 9.10696 NA  70.3688 108.9645        b 
-#> 9      Victory   0.4 110.8333 9.10696 NA  91.5355 130.1312         c
-#> 12     Victory   0.6 118.5000 9.10696 NA  99.2021 137.7979         c
-#> 
-#> $mean_table$Note
-#> [1] "Letter-based representation of pairwise comparisons at significant level '0.05' at each level of Variety"
-#> 
-#> 
+#> 18 pairwise comparisons within each level of Variety; 13 with adjusted p < 0.05. summary() lists them.
+#> SED: 7.683 (equal for all pairs)
+#> LSD (5%, not adjusted): min 13.83, mean 16.57, max 19.54 (they differ: use each pair's p-value or LSD)
+#> 'BH' is step-wise: no LSD goes with its adjusted p-values; compare the means by them.
+#> p-values: permutation (99 permutations), adjusted by 'BH'.
+#> Means sharing a letter: no difference detected at the 5% level within each level of Variety (not evidence that they are equal).
+#> Comparison intervals: mean +/- 0.9097 SE (63.7% intervals); means differ at the 5% level (not adjusted) when these do not overlap (the LSDs differ: 1 of 18 pairs are judged differently by their own test). The 95% confidence limits are not for comparing means.
 
 ## Permutation test for specified contrasts
 cm <- rbind(c(-1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),
@@ -404,18 +352,18 @@ permmodels(fm3, nperm = 99, type = "II", seed = 1, ncore = 1)
 #> 
 #> Coefficients of (fixed) effects:
 #>                            Estimate Std. Error t value Perm_p_value
-#> (Intercept)                 80.0000     9.1070  8.7844           NA
-#> nitro0.2                    18.5000     7.6829  2.4079         0.02
-#> nitro0.4                    34.6667     7.6829  4.5122         0.01
-#> nitro0.6                    44.8333     7.6829  5.8354         0.01
-#> VarietyMarvellous            6.6667     9.7150  0.6862         0.57
-#> VarietyVictory              -8.5000     9.7150 -0.8749         0.43
-#> nitro0.2:VarietyMarvellous   3.3333    10.8653  0.3068         0.78
-#> nitro0.4:VarietyMarvellous  -4.1667    10.8653 -0.3835         0.71
-#> nitro0.6:VarietyMarvellous  -4.6667    10.8653 -0.4295         0.71
-#> nitro0.2:VarietyVictory     -0.3333    10.8653 -0.0307         0.99
-#> nitro0.4:VarietyVictory      4.6667    10.8653  0.4295         0.66
-#> nitro0.6:VarietyVictory      2.1667    10.8653  0.1994         0.92
+#> (Intercept)                 80.0000      9.107  8.7844             
+#> nitro0.2                    18.5000      7.683  2.4079         0.02
+#> nitro0.4                    34.6667      7.683  4.5122         0.01
+#> nitro0.6                    44.8333      7.683  5.8354         0.01
+#> VarietyMarvellous            6.6667      9.715  0.6862         0.57
+#> VarietyVictory              -8.5000      9.715 -0.8749         0.43
+#> nitro0.2:VarietyMarvellous   3.3333     10.865  0.3068         0.78
+#> nitro0.4:VarietyMarvellous  -4.1667     10.865 -0.3835         0.71
+#> nitro0.6:VarietyMarvellous  -4.6667     10.865 -0.4295         0.71
+#> nitro0.2:VarietyVictory     -0.3333     10.865 -0.0307         0.99
+#> nitro0.4:VarietyVictory      4.6667     10.865  0.4295         0.66
+#> nitro0.6:VarietyVictory      2.1667     10.865  0.1994         0.92
 #> 
 #> Note: Perm_p_value of t test is obtained using ‘99’ Freedman-Lane permutations. The smallest attainable p-value is 1/(99 + 1) = 0.01.
 #> 
@@ -437,18 +385,18 @@ permmodels(fm3, nperm = 999, type = "II", seed = 1, refit = FALSE)
 #> 
 #> Coefficients of (fixed) effects:
 #>                            Estimate Std. Error t value Perm_p_value
-#> (Intercept)                 80.0000     9.1070  8.7844           NA
-#> nitro0.2                    18.5000     7.6829  2.4079        0.019
-#> nitro0.4                    34.6667     7.6829  4.5122        0.001
-#> nitro0.6                    44.8333     7.6829  5.8354        0.001
-#> VarietyMarvellous            6.6667     9.7150  0.6862        0.494
-#> VarietyVictory              -8.5000     9.7150 -0.8749        0.390
-#> nitro0.2:VarietyMarvellous   3.3333    10.8653  0.3068        0.753
-#> nitro0.4:VarietyMarvellous  -4.1667    10.8653 -0.3835        0.712
-#> nitro0.6:VarietyMarvellous  -4.6667    10.8653 -0.4295        0.654
-#> nitro0.2:VarietyVictory     -0.3333    10.8653 -0.0307        0.975
-#> nitro0.4:VarietyVictory      4.6667    10.8653  0.4295        0.688
-#> nitro0.6:VarietyVictory      2.1667    10.8653  0.1994        0.849
+#> (Intercept)                 80.0000      9.107  8.7844             
+#> nitro0.2                    18.5000      7.683  2.4079        0.019
+#> nitro0.4                    34.6667      7.683  4.5122        0.001
+#> nitro0.6                    44.8333      7.683  5.8354        0.001
+#> VarietyMarvellous            6.6667      9.715  0.6862        0.494
+#> VarietyVictory              -8.5000      9.715 -0.8749        0.390
+#> nitro0.2:VarietyMarvellous   3.3333     10.865  0.3068        0.753
+#> nitro0.4:VarietyMarvellous  -4.1667     10.865 -0.3835        0.712
+#> nitro0.6:VarietyMarvellous  -4.6667     10.865 -0.4295        0.654
+#> nitro0.2:VarietyVictory     -0.3333     10.865 -0.0307        0.975
+#> nitro0.4:VarietyVictory      4.6667     10.865  0.4295        0.688
+#> nitro0.6:VarietyVictory      2.1667     10.865  0.1994        0.849
 #> 
 #> Note: Perm_p_value of t test is obtained using ‘999’ Freedman-Lane permutations. The smallest attainable p-value is 1/(999 + 1) = 0.001.
 #> 
@@ -469,31 +417,31 @@ fm2 <- lm(mpg ~ wt + cyl, data = mtcars)
 pfl <- permmodels(fm2, nperm = 999, type = "II", seed = 1, method = "freedman-lane")
 ## ... and for the pairwise comparisons of the cyl means
 predictmeans(fm2, "cyl", permlist = pfl)$pairs
-#>   level1 level2 estimate std.error df statistic p.value p.adj  conf.low
-#> 1      4      6 4.255582  1.386073 NA  3.070244   0.009 0.009  1.281825
-#> 2      4      8 6.070860  1.652288 NA  3.674214   0.003 0.003  2.625644
-#> 3      6      8 1.815277  1.357634 NA  1.337089   0.185 0.185 -1.036960
-#>   conf.high      lsd    p.method
-#> 1  7.229339 2.973757 permutation
-#> 2  9.516075 3.445215 permutation
-#> 3  4.667515 2.852238 permutation
+#>   contrast level1 level2 estimate std.error df statistic p.value p.adj
+#> 1    4 - 6      4      6 4.255582  1.386073 NA  3.070244   0.009 0.009
+#> 2    4 - 8      4      8 6.070860  1.652288 NA  3.674214   0.003 0.003
+#> 3    6 - 8      6      8 1.815277  1.357634 NA  1.337089   0.185 0.185
+#>    conf.low conf.high      lsd    p.method
+#> 1  1.281825  7.229339 2.973757 permutation
+#> 2  2.625644  9.516075 3.445215 permutation
+#> 3 -1.036960  4.667515 2.852238 permutation
 ## Robust (HC3) statistics, for error variances that differ between the cyl groups
 permmodels(fm2, nperm = 999, type = "II", seed = 1, robust = TRUE)
 #> 
 #> Coefficients of (fixed) effects (robust standard errors):
 #>             Estimate Robust SE t value Perm_p_value
-#> (Intercept)  33.9908    2.1414 15.8734           NA
-#> wt           -3.2056    0.7548 -4.2467        0.001
-#> cyl6         -4.2556    1.2893 -3.3007        0.003
-#> cyl8         -6.0709    1.6077 -3.7761        0.004
+#> (Intercept)   33.991    2.1414  15.873             
+#> wt            -3.206    0.7548  -4.247        0.001
+#> cyl6          -4.256    1.2893  -3.301        0.003
+#> cyl8          -6.071    1.6077  -3.776        0.004
 #> 
 #> Note: Perm_p_value of robust t test is obtained using ‘999’ sign flips of the Freedman-Lane residuals (wild bootstrap). The smallest attainable p-value is 1/(999 + 1) = 0.001.
 #> 
 #> ANOVA:
 #> Type II robust (HC3) Wald F tests (Freedman-Lane residuals, sign flips)
 #>     Df F value Perm_p_value
-#> wt   1 18.0348        0.001
-#> cyl  2  7.1814        0.007
+#> wt   1  18.035        0.001
+#> cyl  2   7.181        0.007
 #> 
 #> Note: Perm_p_value of robust F test is obtained using ‘999’ sign flips of the Freedman-Lane residuals (wild bootstrap). The smallest attainable p-value is 1/(999 + 1) = 0.001.
 #> 

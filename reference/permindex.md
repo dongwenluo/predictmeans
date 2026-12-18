@@ -239,25 +239,25 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #> 
 #> Coefficients of (fixed) effects:
 #>             Estimate Std. Error t value Pr(>|t|) Perm_p_value
-#> (Intercept)  79.3889     3.7668 21.0759   <1e-04           NA
-#> Block.L      29.4823     4.6134  6.3906   <1e-04        0.070
-#> Block.Q      20.0124     4.6134  4.3379   0.0001        1.000
-#> Block.C       5.3728     4.6134  1.1646   0.2486        0.005
-#> Block^4       4.7718     4.6134  1.0343   0.3049        1.000
-#> Block^5      -1.2651     4.6134 -0.2742   0.7848        0.005
-#> nitro0.2     19.5000     5.3271  3.6605   0.0005        0.005
-#> nitro0.4     34.8333     5.3271  6.5389   <1e-04        0.005
-#> nitro0.6     44.0000     5.3271  8.2597   <1e-04        0.005
+#> (Intercept)   79.389      3.767 21.0759   <1e-04             
+#> Block.L       29.482      4.613  6.3906   <1e-04        0.070
+#> Block.Q       20.012      4.613  4.3379   0.0001        1.000
+#> Block.C        5.373      4.613  1.1646   0.2486        0.005
+#> Block^4        4.772      4.613  1.0343   0.3049        1.000
+#> Block^5       -1.265      4.613 -0.2742   0.7848        0.005
+#> nitro0.2      19.500      5.327  3.6605   0.0005        0.005
+#> nitro0.4      34.833      5.327  6.5389   <1e-04        0.005
+#> nitro0.6      44.000      5.327  8.2597   <1e-04        0.005
 #> 
 #> Note: Perm_p_value of t test is obtained using ‘199’ Freedman-Lane permutations. The smallest attainable p-value is 1/(199 + 1) = 0.005.
 #> 
 #> ANOVA:
 #> Analysis of Variance Table
 #> Response: yield
-#>           Df   Sum Sq   Mean Sq F value Pr(>F) Perm_p_value
-#> Block      5 15875.28 3175.0556 12.4317 <1e-04            1
-#> nitro      3 20020.50 6673.5000 26.1297 <1e-04        0.005
-#> Residuals 63 16090.17  255.3995                            
+#>           Df Sum Sq Mean Sq F value Pr(>F) Perm_p_value
+#> Block      5  15875  3175.1   12.43 <1e-04        1.000
+#> nitro      3  20020  6673.5   26.13 <1e-04        0.005
+#> Residuals 63  16090   255.4                            
 #> 
 #> Note: Perm_p_value of F test is obtained using ‘199’ Freedman-Lane permutations. The smallest attainable p-value is 1/(199 + 1) = 0.005.
 #> 

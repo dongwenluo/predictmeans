@@ -121,6 +121,37 @@ library(predictmeans)
 Oats$nitro <- factor(Oats$nitro)
 fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Oats)
 pm <- predictmeans(fm, "nitro", adj = "tukey")
+summary(pm)
+#> Predicted means for 'nitro' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
+#> Confidence limits: 95%
+#> 
+#>  nitro estimate std.error    df conf.low conf.high group
+#>      0    79.39     7.175 6.792    62.32     96.46   a  
+#>    0.2    98.89     7.175 6.792    81.82    115.96    b 
+#>    0.4   114.22     7.175 6.792    97.15    131.29     c
+#>    0.6   123.39     7.175 6.792   106.32    140.46     c
+#> 
+#> 6 pairwise comparisons; 5 with adjusted p < 0.05.
+#>   contrast estimate std.error df statistic  p.value     p.adj adj.conf.low
+#>    0 - 0.2  -19.500     4.436 45    -4.396  < 1e-04 0.0003764       -31.33
+#>    0 - 0.4  -34.833     4.436 45    -7.853  < 1e-04   < 1e-04       -46.67
+#>  0.2 - 0.4  -15.333     4.436 45    -3.457 0.001205   0.00639       -27.17
+#>    0 - 0.6  -44.000     4.436 45    -9.919  < 1e-04   < 1e-04       -55.83
+#>  0.2 - 0.6  -24.500     4.436 45    -5.523  < 1e-04   < 1e-04       -36.33
+#>  0.4 - 0.6   -9.167     4.436 45    -2.067  0.04456    0.1797       -21.00
+#>  adj.conf.high
+#>         -7.667
+#>        -23.000
+#>         -3.500
+#>        -32.167
+#>        -12.667
+#>          2.667
+#> 
+#> SED: 4.436 (equal for all pairs)
+#> LSD (5%, tukey): 11.83 (equal for all pairs)
+#> p-values: t tests, adjusted by 'tukey'.
+#> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
+#> Comparison intervals: mean +/- 0.8246 SE (56.2% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
 fig <- pm_figure(ggplot2::autoplot(pm, type = "bar", letters = TRUE))
 fig
 

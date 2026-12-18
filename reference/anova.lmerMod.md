@@ -155,30 +155,30 @@ anova(fm)
 #> Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)
 #> 
 #> Response: yield
-#>                      F Df Df.res    Pr(>F)    
-#> (Intercept)   245.1374  1      5 1.932e-05 ***
-#> nitro          37.6857  3     45 2.458e-12 ***
-#> Variety         1.4853  2     10    0.2724    
-#> nitro:Variety   0.3028  6     45    0.9322    
+#>                     F Df Df.res   Pr(>F)    
+#> (Intercept)   245.137  1      5 1.93e-05 ***
+#> nitro          37.686  3     45 2.46e-12 ***
+#> Variety         1.485  2     10    0.272    
+#> nitro:Variety   0.303  6     45    0.932    
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 anova(fm, ddf = "Satterthwaite")
 #> Analysis of Deviance Table (Type III Wald F tests with Satterthwaite df)
 #> 
 #> Response: yield
-#>                      F Df Df.res    Pr(>F)    
-#> (Intercept)   245.1374  1      5 1.932e-05 ***
-#> nitro          37.6857  3     45 2.458e-12 ***
-#> Variety         1.4853  2     10    0.2724    
-#> nitro:Variety   0.3028  6     45    0.9322    
+#>                     F Df Df.res   Pr(>F)    
+#> (Intercept)   245.137  1      5 1.93e-05 ***
+#> nitro          37.686  3     45 2.46e-12 ***
+#> Variety         1.485  2     10    0.272    
+#> nitro:Variety   0.303  6     45    0.932    
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 anova(fm, type = "I")
 #> Type I Analysis of Variance Table with Kenward-Roger's method
-#>                Sum Sq Mean Sq NumDF DenDF F value    Pr(>F)    
-#> nitro         20020.5  6673.5     3    45 37.6857 2.458e-12 ***
-#> Variety         526.1   263.0     2    10  1.4853    0.2724    
-#> nitro:Variety   321.7    53.6     6    45  0.3028    0.9322    
+#>               Sum Sq Mean Sq NumDF DenDF F value   Pr(>F)    
+#> nitro          20021    6674     3    45  37.686 2.46e-12 ***
+#> Variety          526     263     2    10   1.485    0.272    
+#> nitro:Variety    322      54     6    45   0.303    0.932    
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 ```

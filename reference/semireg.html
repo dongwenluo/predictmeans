@@ -143,7 +143,7 @@ variance components and any advice. The <code>smooth</code>, <code>term</code> a
 <code><a href="semipred.html">semipred</a></code> takes for <code>sm_term</code> and <code>covariate</code>. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> adds the summary of the fitted
 mixed model (<code>summary(fit)$model</code>); <code>tidy(fit)</code> returns the smooth table and <code>tidy(fit, "fixed")</code> the
 fixed effects with standard errors. A term fitted as another (<code>te()</code> as <code>t2()</code>) is printed below the
-table and kept in <code>attr(tidy(fit), "requested")</code> (the term as written and the call fitted). <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>,
+table and kept in <code>attr(tidy(fit, "smooths"), "requested")</code> (the term as written and the call fitted). <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>,
 <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code>, <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code>, <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">family()</a></code>, <code><a href="https://rdrr.io/pkg/nlme/man/VarCorr.html" class="external-link">VarCorr()</a></code> and
 <code><a href="https://rdrr.io/pkg/nlme/man/random.effects.html" class="external-link">ranef()</a></code> work as for the fitted mixed model, and <code><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula()</a></code> gives the formula as written.
 <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> tests the terms and smooths; notes on the fit are in <code>attr(, "advice")</code> (<code><a href="advice.html">advice</a></code>).
@@ -303,10 +303,10 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Response: rate</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                    F Df Df.res    Pr(&gt;F)    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) 212.0416  1 19.129  8.34e-12 ***</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> QB            7.4998  1 19.129     0.013 *  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> QB:pressure 850.3744  2 19.129 &lt; 2.2e-16 ***</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                 F Df Df.res   Pr(&gt;F)    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) 212.0  1  19.13 8.34e-12 ***</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> QB            7.5  1  19.13    0.013 *  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> QB:pressure 850.4  2  19.13  &lt; 2e-16 ***</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -327,17 +327,17 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       0.5 chi2(0) + 0.5 chi2(1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  binomial mixture of chi2(0..2)</span>
 <span class="r-in"><span><span class="fu"><a href="varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">fm</span><span class="op">)</span>     <span class="co"># variance components, the smooths' among them</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                 vcov      SE   2.5 %   97.5 %</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Subject.(Intercept)           5.5163  2.7179  2.5400  19.7478</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Subject.pressure.(Intercept) -1.4805  1.3641 -2.8447   0.6615</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Subject.pressure              2.4139  1.0703  1.1844   7.3436</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> s_pressure_QB200.(Intercept) 28.9167 21.3143 10.0566 273.5148</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> s_pressure_QB300.(Intercept) 24.5279 18.6632  8.3229 259.3692</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> residual                      4.8277  0.7119  3.6879   6.5945</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                vcov      SE  2.5 %   97.5 %</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Subject.(Intercept)           5.516  2.7179  2.540  19.7478</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Subject.pressure.(Intercept) -1.480  1.3641 -2.845   0.6615</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Subject.pressure              2.414  1.0703  1.184   7.3436</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s_pressure_QB200.(Intercept) 28.917 21.3143 10.057 273.5148</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s_pressure_QB300.(Intercept) 24.528 18.6632  8.323 259.3692</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> residual                      4.828  0.7119  3.688   6.5945</span>
 <span class="r-in"><span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>pressure <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">means</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    QB estimate std.error       df conf.low conf.high estimable group</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 200 36.30263 0.9244762 36.54780 34.42868  38.17658      TRUE     a</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 300 38.81293 0.9262633 36.79719 36.93579  40.69006      TRUE     a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    QB estimate std.error       df conf.low conf.high group estimable</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 200 36.30263 0.9244762 36.54780 34.42868  38.17658     a      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 300 38.81293 0.9262633 36.79719 36.93579  40.69006     a      TRUE</span>
 <span class="r-in"><span><span class="fu"><a href="semipred.html">semipred</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, <span class="st">"pressure"</span>, contr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"300"</span>, <span class="st">"200"</span><span class="op">)</span>, band <span class="op">=</span> <span class="st">"simultaneous"</span><span class="op">)</span><span class="op">$</span><span class="va">plt</span></span></span>
 <span class="r-plt img"><img src="semireg-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
@@ -350,14 +350,14 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span><span class="va">fsp</span> <span class="op">&lt;-</span> <span class="fu">semireg</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">t</span>, by <span class="op">=</span> <span class="va">A</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">Block</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">Block</span><span class="op">:</span><span class="va">A</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>               data <span class="op">=</span> <span class="va">sp</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fsp</span>, <span class="st">"A"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>t <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>, adj <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span><span class="op">$</span><span class="va">pairs</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   level1 level2   estimate std.error       df  statistic    p.value      p.adj</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     a1     a2 -0.2449559 0.1611056 25.50375 -1.5204680 0.14069552 0.14069552</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     a1     a3  0.1291968 0.1602868 25.01663  0.8060353 0.42781848 0.42781848</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     a2     a3  0.3741527 0.1615742 25.78521  2.3156705 0.02879782 0.02879782</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      conf.low  conf.high       lsd p.method</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -0.57642702 0.08651528 0.3314711        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -0.20090884 0.45930242 0.3301056        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  0.04189739 0.70640793 0.3322553        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   contrast level1 level2   estimate std.error       df  statistic    p.value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  a1 - a2     a1     a2 -0.2449559 0.1611056 25.50375 -1.5204680 0.14069551</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  a1 - a3     a1     a3  0.1291968 0.1602868 25.01663  0.8060353 0.42781848</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  a2 - a3     a2     a3  0.3741527 0.1615742 25.78521  2.3156705 0.02879782</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        p.adj    conf.low  conf.high       lsd p.method</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.14069551 -0.57642702 0.08651528 0.3314711        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.42781848 -0.20090884 0.45930242 0.3301056        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.02879782  0.04189739 0.70640793 0.3322553        t</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co">## 3. Two crossed factors: a common curve and deviation curves for f1, f2 and f1:f2, each</span></span></span>
@@ -368,12 +368,12 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span><span class="va">dx</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fl">2</span><span class="op">*</span><span class="va">pi</span><span class="op">*</span><span class="va">dx</span><span class="op">$</span><span class="va">x</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="va">dx</span><span class="op">$</span><span class="va">f1</span> <span class="op">==</span> <span class="st">"q"</span><span class="op">)</span><span class="op">*</span><span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">pi</span><span class="op">*</span><span class="va">dx</span><span class="op">$</span><span class="va">x</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dx</span><span class="op">)</span>, <span class="fl">0</span>, <span class="fl">0.2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fx</span> <span class="op">&lt;-</span> <span class="fu">semireg</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, <span class="va">f1</span><span class="op">*</span><span class="va">f2</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">dx</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">fx</span>, test <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                         vcov     SE  2.5 %      97.5 %     LRT   p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f1_f2.(Intercept) 0.0000     NA 0.0000          NA  0.0000 1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 191055.2556  0.3757 0.2700000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f1.(Intercept)    0.0532 0.0426 0.0173      0.6851 11.6162 0.0003269</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> s_x.(Intercept)       0.3776 0.2198 0.1559      1.8653  7.1297 0.0037910</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> residual              0.0345 0.0039 0.0280      0.0435      NA        NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                         vcov     SE  2.5 %    97.5 %     LRT   p.value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f1_f2.(Intercept) 0.0000     NA 0.0000        NA  0.0000 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 1.911e+05  0.3757 0.2700000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s_x_f1.(Intercept)    0.0532 0.0426 0.0173 6.851e-01 11.6162 0.0003269</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s_x.(Intercept)       0.3776 0.2198 0.1559 1.865e+00  7.1297 0.0037910</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> residual              0.0345 0.0039 0.0280 4.350e-02      NA        NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Tests (likelihood ratio, each row's model refitted):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   s_x_f1_f2.(Intercept): smooth s_x_f1_f2 dropped; 0.5 chi2(0) + 0.5 chi2(1)</span>
@@ -426,7 +426,7 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 t2(inversion.base.height,inversion.base.temp) (3 blocks jointly)        NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      logLik logLik.without          LRT      p.value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 -1022.055      -1040.213 3.631529e+01 8.392096e-10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -1022.055      -1022.055 2.169145e-10 4.999941e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -1022.055      -1022.055 2.160050e-10 4.999941e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 -1022.055      -1022.438 7.662851e-01 1.906844e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 -1022.055      -1026.259 8.407200e+00 1.868689e-03</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 -1022.055      -1035.339 2.656744e+01 1.640430e-06</span>
@@ -470,11 +470,11 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span>  <span class="fu"><a href="semipred.html">semipred</a></span><span class="op">(</span><span class="va">fw</span>, <span class="st">"district"</span>, <span class="st">"construction.date"</span>, contr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Srodmiescie"</span>, <span class="st">"Mokotow"</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">plt</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fw</span>, <span class="st">"district"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>construction.date <span class="op">=</span> <span class="fl">1980</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">means</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      district estimate std.error  df conf.low conf.high estimable group</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     Mokotow 130.9224  3.510868 401 124.0204  137.8244      TRUE    a </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Srodmiescie 138.2199  8.320739 401 121.8621  154.5776      TRUE    a </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3        Wola 118.9151  3.389983 401 112.2507  125.5795      TRUE     b</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    Zoliborz 131.6010  5.959415 401 119.8854  143.3166      TRUE    ab</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      district estimate std.error  df conf.low conf.high group estimable</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     Mokotow 130.9225  3.510808 401 124.0206  137.8244     a      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Srodmiescie 138.2206  8.320824 401 121.8628  154.5785     a      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3        Wola 118.9151  3.390002 401 112.2507  125.5795     b      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    Zoliborz 131.6011  5.959450 401 119.8854  143.3168    ab      TRUE</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

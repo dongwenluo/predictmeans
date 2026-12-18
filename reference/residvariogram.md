@@ -227,11 +227,11 @@ v
 #> Global envelope test (95%, 19 simulations from the model): p = 0.05
 #> 
 #> Lags along rows and columns (all 12 lags: as.data.frame(x); the surface: autoplot(x, type = "surface")):
-#>  lag_row lag_col n_pairs gamma lower upper outside
-#>        1       0      30 0.331 0.335  1.57    TRUE
-#>        2       0      24 0.257 0.232  1.60   FALSE
-#>        0       1      30 0.436 0.433  1.70   FALSE
-#>        0       2      24 0.690 0.385  1.76   FALSE
+#>  lag_row lag_col n_pairs  gamma  lower upper outside
+#>        1       0      30 0.3312 0.3353 1.573    TRUE
+#>        2       0      24 0.2573 0.2322 1.601   FALSE
+#>        0       1      30 0.4359 0.4333 1.696   FALSE
+#>        0       2      24 0.6898 0.3851 1.761   FALSE
 #> 
 #> Advice:
 #> ! Plots next to each other in the same column are more alike than the model

@@ -39,12 +39,35 @@ package mvtnorm.
 p <- sapply(c("none", "tukey", "mvt", "sidak", "scheffe", "holm"), function(a)
   predictmeans(fm, "N", adj = a)$pairs$p.adj)
 pm <- predictmeans(fm, "N")
+summary(pm)
+#> Predicted means for 'N' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
+#> Confidence limits: 95%
+#> 
+#>    N estimate std.error    df conf.low conf.high
+#>    0    79.39     7.175 6.792    62.32     96.46
+#>  0.2    98.89     7.175 6.792    81.82    115.96
+#>  0.4   114.22     7.175 6.792    97.15    131.29
+#>  0.6   123.39     7.175 6.792   106.32    140.46
+#> 
+#> 6 pairwise comparisons; 6 with p < 0.05.
+#>   contrast estimate std.error df statistic  p.value conf.low conf.high
+#>    0 - 0.2  -19.500     4.436 45    -4.396  < 1e-04   -28.43  -10.5659
+#>    0 - 0.4  -34.833     4.436 45    -7.853  < 1e-04   -43.77  -25.8993
+#>  0.2 - 0.4  -15.333     4.436 45    -3.457 0.001205   -24.27   -6.3993
+#>    0 - 0.6  -44.000     4.436 45    -9.919  < 1e-04   -52.93  -35.0659
+#>  0.2 - 0.6  -24.500     4.436 45    -5.523  < 1e-04   -33.43  -15.5659
+#>  0.4 - 0.6   -9.167     4.436 45    -2.067  0.04456   -18.10   -0.2326
+#> 
+#> SED: 4.436 (equal for all pairs)
+#> LSD (5%): 8.934 (equal for all pairs)
+#> p-values: t tests, not adjusted.
+#> Comparison intervals: mean +/- 0.6226 SE (44.6% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
 data.frame(pair = paste(pm$pairs$level1, "-", pm$pairs$level2), signif(p, 3))
 #>        pair     none    tukey      mvt    sidak  scheffe     holm
 #> 1   0 - 0.2 6.66e-05 3.76e-04 3.66e-04 3.99e-04 1.01e-03 2.00e-04
 #> 2   0 - 0.4 5.65e-10 3.36e-09 1.32e-09 3.39e-09 1.55e-08 2.82e-09
 #> 3 0.2 - 0.4 1.21e-03 6.39e-03 6.38e-03 7.21e-03 1.34e-02 2.41e-03
-#> 4   0 - 0.6 6.70e-13 4.26e-12 1.73e-13 4.02e-12 2.15e-11 4.02e-12
+#> 4   0 - 0.6 6.70e-13 4.27e-12 1.73e-13 4.02e-12 2.15e-11 4.02e-12
 #> 5 0.2 - 0.6 1.58e-06 9.24e-06 5.43e-06 9.50e-06 3.12e-05 6.33e-06
 #> 6 0.4 - 0.6 4.46e-02 1.80e-01 1.80e-01 2.39e-01 2.48e-01 4.46e-02
 ```
@@ -85,7 +108,7 @@ pt[c("level1", "level2", "estimate", "conf.low", "conf.high", "adj.conf.low",
 #> 1 3.764251e-04
 #> 2 3.362209e-09
 #> 3 6.390152e-03
-#> 4 4.263923e-12
+#> 4 4.265699e-12
 #> 5 9.244650e-06
 #> 6 1.797189e-01
 ```
@@ -199,16 +222,16 @@ the means of the term within each level of the `by` factor, which is SAS
 ``` r
 
 pm_joint(fm, "N:Variety", by = "Variety")
-#>       Variety df1      df2   F.ratio      p.value
-#> 1 Golden Rain   3 45.00014 13.022765 2.969017e-06
-#> 2  Marvellous   3 45.00014  9.952878 3.769239e-05
-#> 3     Victory   3 45.00014 15.315709 5.256861e-07
+#>       Variety df1 df2 statistic   p.value
+#> 1 Golden Rain   3  45    13.023 2.969e-06
+#> 2  Marvellous   3  45     9.953 3.769e-05
+#> 3     Victory   3  45    15.316 5.257e-07
 pm_joint(fm, "N:Variety", by = "N")
-#>     N df1     df2   F.ratio   p.value
-#> 1   0   2 30.2308 1.2245400 0.3080589
-#> 2 0.2   2 30.2308 1.8814476 0.1697812
-#> 3 0.4   2 30.2308 0.2156336 0.8072596
-#> 4 0.6   2 30.2308 0.4010511 0.6731259
+#>     N df1   df2 statistic p.value
+#> 1   0   2 30.23    1.2245  0.3081
+#> 2 0.2   2 30.23    1.8814  0.1698
+#> 3 0.4   2 30.23    0.2156  0.8073
+#> 4 0.6   2 30.23    0.4011  0.6731
 ```
 
 The first table asks whether nitrogen matters within each variety, the
@@ -220,8 +243,8 @@ e.g. the departure from a straight line (quadratic and cubic terms):
 
 curv <- contrast_family(K, "poly")[c("quadratic", "cubic"), ]
 pm_joint(fm, "N", ctrmatrix = curv)
-#>   df1      df2  F.ratio   p.value
-#> 1   2 45.00014 1.366873 0.2652818
+#>   df1 df2 statistic p.value
+#> 1   2  45     1.367  0.2653
 ```
 
 For REML `lmer` fits the test is the Kenward–Roger F test (as
@@ -236,8 +259,8 @@ p-value of the joint F):
 ``` r
 
 contrastmeans(fm, "N", ctrmatrix = curv, joint = TRUE)$joint
-#>   df1      df2  F.ratio   p.value
-#> 1   2 45.00014 1.366873 0.2652818
+#>   df1 df2 statistic p.value
+#> 1   2  45     1.367  0.2653
 ```
 
 ## Slopes of a covariate
@@ -266,14 +289,14 @@ pm_slopes(fm2, "nitro", "Variety", adj = "tukey")
 #> 
 #> Pairwise differences of slopes (p.adj: tukey)
 #> 
-#>       level1     level2 estimate std.error df statistic p.value  p.adj conf.low
-#>  Golden Rain Marvellous    10.75     16.77 51    0.6410  0.5244 0.7982   -22.92
-#>  Golden Rain    Victory    -5.75     16.77 51   -0.3429  0.7331 0.9373   -39.42
-#>   Marvellous    Victory   -16.50     16.77 51   -0.9839  0.3298 0.5903   -50.17
-#>  conf.high adj.conf.low adj.conf.high
-#>      44.42       -29.73         51.23
-#>      27.92       -46.23         34.73
-#>      17.17       -56.98         23.98
+#>                  contrast      level1     level2 estimate std.error df
+#>  Golden Rain - Marvellous Golden Rain Marvellous    10.75     16.77 51
+#>     Golden Rain - Victory Golden Rain    Victory    -5.75     16.77 51
+#>      Marvellous - Victory  Marvellous    Victory   -16.50     16.77 51
+#>  statistic p.value  p.adj conf.low conf.high adj.conf.low adj.conf.high
+#>     0.6410  0.5244 0.7982   -22.92     44.42       -29.73         51.23
+#>    -0.3429  0.7331 0.9373   -39.42     27.92       -46.23         34.73
+#>    -0.9839  0.3298 0.5903   -50.17     17.17       -56.98         23.98
 ```
 
 The slopes are in yield per unit of nitrogen. With
@@ -293,6 +316,133 @@ them:
 ``` r
 
 pmv <- predictmeans(fm, "N:Variety")
+summary(pmv)
+#> Predicted means for 'N:Variety' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
+#> Confidence limits: 95%
+#> 
+#>    N     Variety estimate std.error    df conf.low conf.high
+#>    0 Golden Rain    80.00     9.107 16.08    60.70      99.3
+#>    0  Marvellous    86.67     9.107 16.08    67.37     106.0
+#>    0     Victory    71.50     9.107 16.08    52.20      90.8
+#>  0.2 Golden Rain    98.50     9.107 16.08    79.20     117.8
+#>  0.2  Marvellous   108.50     9.107 16.08    89.20     127.8
+#>  0.2     Victory    89.67     9.107 16.08    70.37     109.0
+#>  0.4 Golden Rain   114.67     9.107 16.08    95.37     134.0
+#>  0.4  Marvellous   117.17     9.107 16.08    97.87     136.5
+#>  0.4     Victory   110.83     9.107 16.08    91.54     130.1
+#>  0.6 Golden Rain   124.83     9.107 16.08   105.53     144.1
+#>  0.6  Marvellous   126.83     9.107 16.08   107.53     146.1
+#>  0.6     Victory   118.50     9.107 16.08    99.20     137.8
+#> 
+#> 66 pairwise comparisons; 35 with p < 0.05.
+#>                           contrast estimate std.error    df statistic   p.value
+#>       0:Golden Rain - 0:Marvellous   -6.667     9.715 30.23   -0.6862    0.4978
+#>          0:Golden Rain - 0:Victory    8.500     9.715 30.23    0.8749    0.3885
+#>           0:Marvellous - 0:Victory   15.167     9.715 30.23    1.5612    0.1289
+#>    0:Golden Rain - 0.2:Golden Rain  -18.500     7.683 45.00   -2.4079    0.0202
+#>     0:Marvellous - 0.2:Golden Rain  -11.833     9.715 30.23   -1.2180    0.2326
+#>        0:Victory - 0.2:Golden Rain  -27.000     9.715 30.23   -2.7792  0.009281
+#>     0:Golden Rain - 0.2:Marvellous  -28.500     9.715 30.23   -2.9336  0.006339
+#>      0:Marvellous - 0.2:Marvellous  -21.833     7.683 45.00   -2.8418  0.006719
+#>         0:Victory - 0.2:Marvellous  -37.000     9.715 30.23   -3.8085 0.0006386
+#>   0.2:Golden Rain - 0.2:Marvellous  -10.000     9.715 30.23   -1.0293    0.3115
+#>        0:Golden Rain - 0.2:Victory   -9.667     9.715 30.23   -0.9950    0.3276
+#>         0:Marvellous - 0.2:Victory   -3.000     9.715 30.23   -0.3088    0.7596
+#>            0:Victory - 0.2:Victory  -18.167     7.683 45.00   -2.3645   0.02243
+#>      0.2:Golden Rain - 0.2:Victory    8.833     9.715 30.23    0.9092    0.3704
+#>       0.2:Marvellous - 0.2:Victory   18.833     9.715 30.23    1.9386   0.06194
+#>    0:Golden Rain - 0.4:Golden Rain  -34.667     7.683 45.00   -4.5122   < 1e-04
+#>     0:Marvellous - 0.4:Golden Rain  -28.000     9.715 30.23   -2.8821  0.007205
+#>        0:Victory - 0.4:Golden Rain  -43.167     9.715 30.23   -4.4433   0.00011
+#>  0.2:Golden Rain - 0.4:Golden Rain  -16.167     7.683 45.00   -2.1042   0.04098
+#>   0.2:Marvellous - 0.4:Golden Rain   -6.167     9.715 30.23   -0.6348    0.5304
+#>      0.2:Victory - 0.4:Golden Rain  -25.000     9.715 30.23   -2.5733   0.01522
+#>     0:Golden Rain - 0.4:Marvellous  -37.167     9.715 30.23   -3.8257 0.0006094
+#>      0:Marvellous - 0.4:Marvellous  -30.500     7.683 45.00   -3.9698 0.0002562
+#>         0:Victory - 0.4:Marvellous  -45.667     9.715 30.23   -4.7006   < 1e-04
+#>   0.2:Golden Rain - 0.4:Marvellous  -18.667     9.715 30.23   -1.9214   0.06415
+#>    0.2:Marvellous - 0.4:Marvellous   -8.667     7.683 45.00   -1.1280    0.2653
+#>       0.2:Victory - 0.4:Marvellous  -27.500     9.715 30.23   -2.8307  0.008181
+#>   0.4:Golden Rain - 0.4:Marvellous   -2.500     9.715 30.23   -0.2573    0.7987
+#>        0:Golden Rain - 0.4:Victory  -30.833     9.715 30.23   -3.1738  0.003446
+#>         0:Marvellous - 0.4:Victory  -24.167     9.715 30.23   -2.4876    0.0186
+#>            0:Victory - 0.4:Victory  -39.333     7.683 45.00   -5.1196   < 1e-04
+#>      0.2:Golden Rain - 0.4:Victory  -12.333     9.715 30.23   -1.2695    0.2139
+#>       0.2:Marvellous - 0.4:Victory   -2.333     9.715 30.23   -0.2402    0.8118
+#>          0.2:Victory - 0.4:Victory  -21.167     7.683 45.00   -2.7550  0.008441
+#>      0.4:Golden Rain - 0.4:Victory    3.833     9.715 30.23    0.3946    0.6959
+#>       0.4:Marvellous - 0.4:Victory    6.333     9.715 30.23    0.6519    0.5194
+#>    0:Golden Rain - 0.6:Golden Rain  -44.833     7.683 45.00   -5.8354   < 1e-04
+#>     0:Marvellous - 0.6:Golden Rain  -38.167     9.715 30.23   -3.9286 0.0004598
+#>        0:Victory - 0.6:Golden Rain  -53.333     9.715 30.23   -5.4898   < 1e-04
+#>  0.2:Golden Rain - 0.6:Golden Rain  -26.333     7.683 45.00   -3.4275  0.001313
+#>   0.2:Marvellous - 0.6:Golden Rain  -16.333     9.715 30.23   -1.6812     0.103
+#>      0.2:Victory - 0.6:Golden Rain  -35.167     9.715 30.23   -3.6198  0.001064
+#>  0.4:Golden Rain - 0.6:Golden Rain  -10.167     7.683 45.00   -1.3233    0.1924
+#>   0.4:Marvellous - 0.6:Golden Rain   -7.667     9.715 30.23   -0.7892    0.4362
+#>      0.4:Victory - 0.6:Golden Rain  -14.000     9.715 30.23   -1.4411    0.1598
+#>     0:Golden Rain - 0.6:Marvellous  -46.833     9.715 30.23   -4.8207   < 1e-04
+#>      0:Marvellous - 0.6:Marvellous  -40.167     7.683 45.00   -5.2280   < 1e-04
+#>         0:Victory - 0.6:Marvellous  -55.333     9.715 30.23   -5.6956   < 1e-04
+#>   0.2:Golden Rain - 0.6:Marvellous  -28.333     9.715 30.23   -2.9164  0.006616
+#>    0.2:Marvellous - 0.6:Marvellous  -18.333     7.683 45.00   -2.3862   0.02129
+#>  conf.low conf.high
+#>   -26.501   13.1677
+#>   -11.334   28.3344
+#>    -4.668   35.0010
+#>   -33.974   -3.0257
+#>   -31.668    8.0010
+#>   -46.834   -7.1656
+#>   -48.334   -8.6656
+#>   -37.308   -6.3591
+#>   -56.834  -17.1656
+#>   -29.834    9.8344
+#>   -29.501   10.1677
+#>   -22.834   16.8344
+#>   -33.641   -2.6924
+#>   -11.001   28.6677
+#>    -1.001   38.6677
+#>   -50.141  -19.1924
+#>   -47.834   -8.1656
+#>   -63.001  -23.3323
+#>   -31.641   -0.6924
+#>   -26.001   13.6677
+#>   -44.834   -5.1656
+#>   -57.001  -17.3323
+#>   -45.974  -15.0257
+#>   -65.501  -25.8323
+#>   -38.501    1.1677
+#>   -24.141    6.8076
+#>   -47.334   -7.6656
+#>   -22.334   17.3344
+#>   -50.668  -10.9990
+#>   -44.001   -4.3323
+#>   -54.808  -23.8591
+#>   -32.168    7.5010
+#>   -22.168   17.5010
+#>   -36.641   -5.6924
+#>   -16.001   23.6677
+#>   -13.501   26.1677
+#>   -60.308  -29.3591
+#>   -58.001  -18.3323
+#>   -73.168  -33.4990
+#>   -41.808  -10.8591
+#>   -36.168    3.5010
+#>   -55.001  -15.3323
+#>   -25.641    5.3076
+#>   -27.501   12.1677
+#>   -33.834    5.8344
+#>   -66.668  -26.9990
+#>   -55.641  -24.6924
+#>   -75.168  -35.4990
+#>   -48.168   -8.4990
+#>   -33.808   -2.8591
+#> ... 16 more rows: the pairs element (tidy(x, "pairs")) has them all.
+#> 
+#> SED: min 7.683, mean 9.161, max 9.715
+#> LSD (5%): min 15.47, mean 18.65, max 19.83 (they differ: use each pair's p-value or LSD)
+#> p-values: t tests, not adjusted.
+#> Comparison intervals: mean +/- 1.024 SE (67.9% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: 6 of 66 pairs are judged differently by their own test). The 95% confidence limits are not for comparing means.
 b <- coef(pmv)
 L <- (names(b) == "0.6:Victory") - (names(b) == "0.6:Golden Rain")
 c(estimate = sum(L * b), SE = sqrt(drop(L %*% vcov(pmv) %*% L)))
@@ -329,6 +479,29 @@ margin.
 ``` r
 
 pe <- predictmeans(fm, "N", equivalence = 15)
+summary(pe)
+#> Predicted means for 'N' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
+#> Confidence limits: 95%
+#> 
+#>    N estimate std.error    df conf.low conf.high
+#>    0    79.39     7.175 6.792    62.32     96.46
+#>  0.2    98.89     7.175 6.792    81.82    115.96
+#>  0.4   114.22     7.175 6.792    97.15    131.29
+#>  0.6   123.39     7.175 6.792   106.32    140.46
+#> 
+#> 6 pairwise comparisons; 6 with p < 0.05.
+#>   contrast estimate std.error df statistic  p.value conf.low conf.high
+#>    0 - 0.2  -19.500     4.436 45    -4.396  < 1e-04   -28.43  -10.5659
+#>    0 - 0.4  -34.833     4.436 45    -7.853  < 1e-04   -43.77  -25.8993
+#>  0.2 - 0.4  -15.333     4.436 45    -3.457 0.001205   -24.27   -6.3993
+#>    0 - 0.6  -44.000     4.436 45    -9.919  < 1e-04   -52.93  -35.0659
+#>  0.2 - 0.6  -24.500     4.436 45    -5.523  < 1e-04   -33.43  -15.5659
+#>  0.4 - 0.6   -9.167     4.436 45    -2.067  0.04456   -18.10   -0.2326
+#> 
+#> SED: 4.436 (equal for all pairs)
+#> LSD (5%): 8.934 (equal for all pairs)
+#> p-values: t tests, not adjusted.
+#> Comparison intervals: mean +/- 0.6226 SE (44.6% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
 pe$pairs[, c("level1", "level2", "estimate", "std.error", "p.equiv")]
 #>   level1 level2   estimate std.error    p.equiv
 #> 1      0    0.2 -19.500000  4.435752 0.84211224
@@ -361,6 +534,29 @@ the df stay the model’s:
 
 fl <- lm(yield ~ Block + N + Variety, data = Oats)
 pmh <- predictmeans(fl, "N", vcov = "HC3")
+summary(pmh)
+#> Predicted means for 'N' (lm model; df: residual, covariance: HC3)
+#> Confidence limits: 95%
+#> 
+#>    N estimate std.error df conf.low conf.high
+#>    0    79.39     3.129 61    73.13     85.65
+#>  0.2    98.89     3.724 61    91.44    106.34
+#>  0.4   114.22     4.524 61   105.18    123.27
+#>  0.6   123.39     4.168 61   115.05    131.72
+#> 
+#> 6 pairwise comparisons; 5 with p < 0.05.
+#>   contrast estimate std.error df statistic   p.value conf.low conf.high
+#>    0 - 0.2  -19.500     4.865 61    -4.009 0.0001689   -29.23    -9.773
+#>    0 - 0.4  -34.833     5.501 61    -6.332   < 1e-04   -45.83   -23.834
+#>  0.2 - 0.4  -15.333     5.860 61    -2.617   0.01118   -27.05    -3.616
+#>    0 - 0.6  -44.000     5.212 61    -8.442   < 1e-04   -54.42   -33.578
+#>  0.2 - 0.6  -24.500     5.590 61    -4.383   < 1e-04   -35.68   -13.323
+#>  0.4 - 0.6   -9.167     6.152 61    -1.490    0.1413   -21.47     3.134
+#> 
+#> SED: min 4.865, mean 5.53, max 6.152
+#> LSD (5%): min 9.727, mean 11.06, max 12.3 (they differ: use each pair's p-value or LSD)
+#> p-values: t tests, not adjusted.
+#> Comparison intervals: mean +/- 1.423 SE (84% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
 pmh$pairs[, c("level1", "level2", "estimate", "std.error", "p.value")]
 #>   level1 level2   estimate std.error      p.value
 #> 1      0    0.2 -19.500000  4.864548 1.688713e-04

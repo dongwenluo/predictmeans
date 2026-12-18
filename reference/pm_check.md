@@ -200,21 +200,21 @@ pm_check(fm)
 #> 
 #> Residuals
 #>   OK Outliers (|residual| > 3)                   0 of 72 (expected 0.2)        
-#>   OK Normality of residuals                      Shapiro-Wilk             0.270
-#>   OK Normality of random effects: Variety:Block  Shapiro-Wilk, 18 le...   0.564
-#>   OK Normality of random effects: Block          Shapiro-Wilk, 6 levels   0.031
+#>   OK Normality of residuals                      Shapiro-Wilk           0.26981
+#>   OK Normality of random effects: Variety:Block  Shapiro-Wilk, 18 le... 0.56438
+#>   OK Normality of random effects: Block          Shapiro-Wilk, 6 levels 0.03081
 #> 
 #> Variance
-#>   OK Equal variances: nitro                      SD ratio 1.32 (0.4 ...   0.340
-#>   OK Equal variances: Variety                    SD ratio 1.37 (Gold...   0.060
-#>   OK Spread vs fitted values                     Spearman rho 0.04        0.751
+#>   OK Equal variances: nitro                      SD ratio 1.32 (0.4 ... 0.33950
+#>   OK Equal variances: Variety                    SD ratio 1.37 (Gold... 0.05983
+#>   OK Spread vs fitted values                     Spearman rho 0.04      0.75105
 #> 
 #> Design
 #>   OK Balance of cells                            balanced (6 per cell)         
 #> 
 #> Terms
-#>   OK Interaction: nitro:Variety                  Type III test            0.932
-#>   OK Straight line in nitro                      curvature, 2 df          0.265
+#>   OK Interaction: nitro:Variety                  Type III test          0.93220
+#>   OK Straight line in nitro                      curvature, 2 df        0.26528
 #> 
 #> Notes
 #> - Normality of random effects: Variety:Block: Shapiro-Wilk, 18 levels.
@@ -241,20 +241,20 @@ pm_check(gm)
 #> Residuals
 #>   !  Outliers (|residual| > 3)             6 of 54 (expected 0.1): 5...        
 #>   OK Influence (Cook's distance)           largest 0.341 (5)                   
-#>   OK Normality of residuals (quantile)     Shapiro-Wilk                   0.296
+#>   OK Normality of residuals (quantile)     Shapiro-Wilk                 0.29606
 #> 
 #> Variance
-#>   OK Equal variances: wool                 SD ratio 1.41 (A / B)          0.023
-#>   OK Equal variances: tension              SD ratio 1.42 (L / H)          0.171
+#>   OK Equal variances: wool                 SD ratio 1.41 (A / B)        0.02269
+#>   OK Equal variances: tension              SD ratio 1.42 (L / H)        0.17055
 #> 
 #> Distribution
-#>   !  Dispersion (Pearson chi-square / df)  3.76 on 48 df                 <1e-04
+#>   !  Dispersion (Pearson chi-square / df)  3.76 on 48 df                < 1e-04
 #> 
 #> Design
 #>   OK Balance of cells                      balanced (9 per cell)               
 #> 
 #> Terms
-#>   OK Interaction: wool:tension             Type III test                 <1e-04
+#>   OK Interaction: wool:tension             Type III test                < 1e-04
 #> 
 #> Notes
 #> ! Outliers (|residual| > 3): 6 of 54 (expected 0.1): 5 (3.6), 24 (3.4), 4
@@ -277,7 +277,7 @@ summary(pm_check(gm))
 #>   !  Outliers (|residual| > 3)             6 of 54 (expected 0.1): 5...        
 #> 
 #> Distribution
-#>   !  Dispersion (Pearson chi-square / df)  3.76 on 48 df                 <1e-04
+#>   !  Dispersion (Pearson chi-square / df)  3.76 on 48 df                < 1e-04
 #> 
 #> Notes
 #> ! Outliers (|residual| > 3): 6 of 54 (expected 0.1): 5 (3.6), 24 (3.4), 4

@@ -80,11 +80,13 @@ df_term(fm, "nitro",
 
 pm <- predictmeans(fm, "nitro:Variety",
   adj = "none", conf_level = 0.9)
+summary(pm)
 autoplot(pm, x = "Variety", group = "nitro") +
   labs(title = "Yield")
 # plot(pm, ...) prints it
 
 pm <- predictmeans(fm, "nitro", df_method = 30)
+summary(pm)
 autoplot(pm, type = "bar")
 
 
@@ -101,8 +103,11 @@ df_term(fm, "nitro",
 ```
 
 - Nothing is printed and no plot is drawn during the call: `print(pm)`
-  (or `pm` at the prompt) shows the tables, `autoplot(pm)` (or
-  `plot(pm)`) draws.
+  (or `pm` at the prompt) shows the means with a footer (pairs, SED,
+  LSD, adjustment), `summary(pm)` adds the table of pairs,
+  `print(pm, legacy = TRUE)` (or
+  `options(predictmeans.print = "legacy")`) the 1.x tables;
+  `autoplot(pm)` (or `plot(pm)`) draws.
   [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
   has no `plot` or `plot_args`: the 1.x plots are `autoplot(pm)` (means
   with one LSD bar), `type = "bar"`, `type = "ci"` (the back-transformed
@@ -753,7 +758,53 @@ the 1.x numbers:
 Om <- Oats[-c(1, 2, 30), ]   # unbalanced
 fm_u <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Om)
 new <- predictmeans(fm_u, "Variety")
+summary(new)
+#> Predicted means for 'Variety' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
+#> Confidence limits: 95%
+#> 
+#>      Variety estimate std.error    df conf.low conf.high
+#>  Golden Rain   103.34     8.086 8.777    84.98     121.7
+#>   Marvellous   109.79     8.058 8.657    91.45     128.1
+#>      Victory    97.69     8.138 8.966    79.27     116.1
+#> 
+#> 3 pairwise comparisons; 0 with p < 0.05.
+#>                  contrast estimate std.error    df statistic p.value conf.low
+#>  Golden Rain - Marvellous   -6.447     7.577 9.298   -0.8509  0.4162  -23.503
+#>     Golden Rain - Victory    5.655     7.663 9.649    0.7380  0.4781  -11.503
+#>      Marvellous - Victory   12.102     7.632 9.500    1.5858  0.1455   -5.025
+#>  conf.high
+#>      10.61
+#>      22.81
+#>      29.23
+#> 
+#> SED: min 7.577, mean 7.624, max 7.663
+#> LSD (5%): min 17.06, mean 17.11, max 17.16 (they differ: use each pair's p-value or LSD)
+#> p-values: t tests, not adjusted.
+#> Comparison intervals: mean +/- 1.057 SE (68.1% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
 old <- predictmeans(fm_u, "Variety", vcov_adjust = FALSE)
+summary(old)
+#> Predicted means for 'Variety' (lmerMod model; df: Kenward-Roger)
+#> Confidence limits: 95%
+#> 
+#>      Variety estimate std.error    df conf.low conf.high
+#>  Golden Rain   103.34     8.085 8.777    84.98     121.7
+#>   Marvellous   109.79     8.058 8.657    91.45     128.1
+#>      Victory    97.69     8.132 8.966    79.28     116.1
+#> 
+#> 3 pairwise comparisons; 0 with p < 0.05.
+#>                  contrast estimate std.error    df statistic p.value conf.low
+#>  Golden Rain - Marvellous   -6.447     7.576 9.298   -0.8510  0.4161   -23.50
+#>     Golden Rain - Victory    5.655     7.656 9.649    0.7387  0.4777   -11.49
+#>      Marvellous - Victory   12.102     7.625 9.500    1.5871  0.1452    -5.01
+#>  conf.high
+#>      10.61
+#>      22.80
+#>      29.21
+#> 
+#> SED: min 7.576, mean 7.619, max 7.656
+#> LSD (5%): min 17.05, mean 17.1, max 17.14 (they differ: use each pair's p-value or LSD)
+#> p-values: t tests, not adjusted.
+#> Comparison intervals: mean +/- 1.057 SE (68.1% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
 cbind(SE_2.0 = new$means$std.error, SE_1.x = old$means$std.error)
 #>        SE_2.0   SE_1.x
 #> [1,] 8.086340 8.085432
@@ -809,16 +860,43 @@ cases with transformed covariates, and others listed in `NEWS.md`.
 ## The result of `predictmeans()`
 
 The 1.x list elements are still there, so code that reads
-`pm$"Predicted Means"` or `pm$"Pairwise p-value"` keeps working. The
-tables `means`, `pairs` and `settings` hold the same numbers in one
-layout for every function
+`pm$"Predicted Means"` or `pm$"Pairwise p-value"` keeps working, and
+`print(pm, legacy = TRUE)` prints them as 1.x did. The tables `means`,
+`pairs` and `settings` hold the same numbers in one layout for every
+function
 ([`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html),
-`tidy()`, [`summary()`](https://rdrr.io/r/base/summary.html),
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+[`summary()`](https://rdrr.io/r/base/summary.html),
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)):
 
 ``` r
 
 pm <- predictmeans(fm, "nitro", adj = "BH")
+summary(pm)
+#> Predicted means for 'nitro' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
+#> Confidence limits: 95%
+#> 
+#>  nitro estimate std.error    df conf.low conf.high group
+#>      0    79.39     7.175 6.792    62.32     96.46  a   
+#>    0.2    98.89     7.175 6.792    81.82    115.96   b  
+#>    0.4   114.22     7.175 6.792    97.15    131.29    c 
+#>    0.6   123.39     7.175 6.792   106.32    140.46     d
+#> 
+#> 6 pairwise comparisons; 6 with adjusted p < 0.05.
+#>   contrast estimate std.error df statistic  p.value    p.adj conf.low conf.high
+#>    0 - 0.2  -19.500     4.436 45    -4.396  < 1e-04  < 1e-04   -28.43  -10.5659
+#>    0 - 0.4  -34.833     4.436 45    -7.853  < 1e-04  < 1e-04   -43.77  -25.8993
+#>  0.2 - 0.4  -15.333     4.436 45    -3.457 0.001205 0.001446   -24.27   -6.3993
+#>    0 - 0.6  -44.000     4.436 45    -9.919  < 1e-04  < 1e-04   -52.93  -35.0659
+#>  0.2 - 0.6  -24.500     4.436 45    -5.523  < 1e-04  < 1e-04   -33.43  -15.5659
+#>  0.4 - 0.6   -9.167     4.436 45    -2.067  0.04456  0.04456   -18.10   -0.2326
+#> 
+#> SED: 4.436 (equal for all pairs)
+#> LSD (5%, not adjusted): 8.934 (equal for all pairs)
+#> 'BH' is step-wise: no LSD goes with its adjusted p-values; compare the means by them.
+#> p-values: t tests, adjusted by 'BH'.
+#> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
+#> Comparison intervals: mean +/- 0.6226 SE (44.6% intervals); means differ at the 5% level (not adjusted) when these do not overlap. The 95% confidence limits are not for comparing means.
 names(pm)
 #>  [1] "Predicted Means"               "Standard Error of Means"      
 #>  [3] "Standard Error of Differences" "LSD"                          
@@ -836,9 +914,9 @@ pm$means
 #> 3   0.4 114.22222  7.174754 6.791824  97.15064 131.29381      109.75519
 #> 4   0.6 123.38889  7.174754 6.791824 106.31730 140.46047      118.92186
 #>   comparison.high group  n estimable
-#> 1        83.85592  a    18      TRUE
-#> 2       103.35592   b   18      TRUE
-#> 3       118.68925    c  18      TRUE
+#> 1        83.85592     a 18      TRUE
+#> 2       103.35592     b 18      TRUE
+#> 3       118.68925     c 18      TRUE
 #> 4       127.85592     d 18      TRUE
 ```
 

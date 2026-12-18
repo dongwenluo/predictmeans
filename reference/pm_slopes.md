@@ -87,7 +87,7 @@ pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none
 
 An object of class `"pm_slopes"`, a list in the layout of
 [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
-(`tidy()` and
+([`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) return
 its tables, `what = "slopes"` or `"pairs"`):
 
@@ -188,23 +188,23 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #> 
 #> Pairwise differences of slopes (p.adj: tukey)
 #> 
-#>       level1     level2 estimate std.error df statistic p.value  p.adj conf.low
-#>  Golden Rain Marvellous    10.75     16.77 51    0.6410  0.5244 0.7982   -22.92
-#>  Golden Rain    Victory    -5.75     16.77 51   -0.3429  0.7331 0.9373   -39.42
-#>   Marvellous    Victory   -16.50     16.77 51   -0.9839  0.3298 0.5903   -50.17
-#>  conf.high adj.conf.low adj.conf.high
-#>      44.42       -29.73         51.23
-#>      27.92       -46.23         34.73
-#>      17.17       -56.98         23.98
+#>                  contrast      level1     level2 estimate std.error df
+#>  Golden Rain - Marvellous Golden Rain Marvellous    10.75     16.77 51
+#>     Golden Rain - Victory Golden Rain    Victory    -5.75     16.77 51
+#>      Marvellous - Victory  Marvellous    Victory   -16.50     16.77 51
+#>  statistic p.value  p.adj conf.low conf.high adj.conf.low adj.conf.high
+#>     0.6410  0.5244 0.7982   -22.92     44.42       -29.73         51.23
+#>    -0.3429  0.7331 0.9373   -39.42     27.92       -46.23         34.73
+#>    -0.9839  0.3298 0.5903   -50.17     17.17       -56.98         23.98
   as.data.frame(sl, what = "pairs")
-#>        level1     level2 estimate std.error       df  statistic   p.value
-#> 1 Golden Rain Marvellous    10.75  16.77051 50.99999  0.6410061 0.5243889
-#> 2 Golden Rain    Victory    -5.75  16.77051 50.99999 -0.3428637 0.7331102
-#> 3  Marvellous    Victory   -16.50  16.77051 50.99999 -0.9838699 0.3298242
-#>       p.adj conf.low conf.high adj.conf.low adj.conf.high
-#> 1 0.7982489 -22.9182   44.4182    -29.73367      51.23367
-#> 2 0.9373365 -39.4182   27.9182    -46.23367      34.73367
-#> 3 0.5903123 -50.1682   17.1682    -56.98367      23.98367
+#>                   contrast      level1     level2 estimate std.error       df
+#> 1 Golden Rain - Marvellous Golden Rain Marvellous    10.75  16.77051 50.99999
+#> 2    Golden Rain - Victory Golden Rain    Victory    -5.75  16.77051 50.99999
+#> 3     Marvellous - Victory  Marvellous    Victory   -16.50  16.77051 50.99999
+#>    statistic   p.value     p.adj conf.low conf.high adj.conf.low adj.conf.high
+#> 1  0.6410061 0.5243889 0.7982489 -22.9182   44.4182    -29.73367      51.23367
+#> 2 -0.3428637 0.7331102 0.9373365 -39.4182   27.9182    -46.23367      34.73367
+#> 3 -0.9838699 0.3298242 0.5903123 -50.1682   17.1682    -56.98367      23.98367
   # counts per unit of the covariate from a Poisson fit
   set.seed(1)
   d <- data.frame(g = factor(rep(c("A", "B"), each = 30)), x = runif(60, 10, 30))
@@ -221,10 +221,10 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #> 
 #> Pairwise differences of slopes (p.adj: none)
 #> 
-#>  level1 level2 estimate std.error  df statistic   p.value     p.adj conf.low
-#>       A      B   -1.118    0.1414 Inf    -7.902 2.736e-15 2.736e-15   -1.395
-#>  conf.high    scale
-#>    -0.8404 response
+#>  contrast level1 level2 estimate std.error  df statistic   p.value     p.adj
+#>     A - B      A      B   -1.118    0.1414 Inf    -7.902 2.736e-15 2.736e-15
+#>  conf.low conf.high    scale
+#>    -1.395   -0.8404 response
 #> 
 #> Advice:
 #> i The slope of the mean on the response scale changes along x (the

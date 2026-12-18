@@ -58,9 +58,9 @@ gm <- glmer(Egg ~ Treatment + Habitat + (1|Population/Container) + (1|individual
 R2_model(gm)
 #> # Adjusted R2 for mixed models (Piepho)
 #>                Total                Fixed               Random 
-#>               64.78%                9.13%               55.65% 
+#>               64.78%               9.135%               55.65% 
 #> individual:Container Container:Population           Population 
-#>               13.86%                3.09%               38.71% 
+#>               13.86%               3.088%               38.71% 
 #> 
 #> Advice:
 #> i For a non-gaussian model the R2 is on the link (latent) scale: not
@@ -69,7 +69,7 @@ R2_model(gm)
 R2_model(gm, over_disp = TRUE)   # without the overdispersion term
 #> # Adjusted R2 for mixed models (Piepho)
 #>  Total  Fixed Random 
-#> 50.93%  9.13% 41.79% 
+#> 50.93% 9.135% 41.79% 
 #> 
 #> Advice:
 #> i For a non-gaussian model the R2 is on the link (latent) scale: not

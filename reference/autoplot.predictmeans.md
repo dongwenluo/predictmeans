@@ -5,12 +5,15 @@
 result as a ggplot2 object: the means with one LSD bar (as predictmeans
 1.x), as bars, as horizontal confidence intervals, or the pairwise
 p-values. [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws
-the same and prints it.
-[`summary()`](https://rdrr.io/r/base/summary.html) prints the means with
-a footer that states the degrees of freedom, the SED and LSD ranges, the
-p-value adjustment and the covariate values used. All are built from the
-`means` and `pairs` tables of the result: they do not compute
-statistics, so they can be used in reports and Shiny apps (e.g.
+the same and prints it. [`print()`](https://rdrr.io/r/base/print.html)
+shows the means with a footer that states the degrees of freedom, the
+number of pairs and how many differ, the SED and LSD ranges, the p-value
+adjustment and the covariate values used;
+[`summary()`](https://rdrr.io/r/base/summary.html) shows the same with
+the table of pairs (at most 50 rows; all are in the `pairs` element).
+The column names are those of the `means` and `pairs` tables. All are
+built from the `means` and `pairs` tables of the result: they do not
+compute statistics, so they can be used in reports and Shiny apps (e.g.
 `renderPlot(autoplot(pm))`) or made interactive with
 [`plotly::ggplotly()`](https://rdrr.io/pkg/plotly/man/ggplotly.html).
 Titles, labels and font sizes are changed with ggplot2, e.g.
@@ -34,10 +37,14 @@ plot(x, ...)
 plot(x, ...)
 
 # S3 method for class 'predictmeans'
-summary(object, digits = 4, ...)
+print(x, digits = getOption("predictmeans.digits", 4),
+      legacy = identical(getOption("predictmeans.print"), "legacy"), ...)
+
+# S3 method for class 'predictmeans'
+summary(object, digits = getOption("predictmeans.digits", 4), ...)
 
 # S3 method for class 'summary.predictmeans'
-print(x, ...)
+print(x, digits = x$digits, pairs_table = TRUE, ...)
 
 # S3 method for class 'pm_bayesmeans'
 autoplot(
@@ -174,7 +181,24 @@ plot(x, ...)
 
 - digits:
 
-  Number of significant digits printed (plus two).
+  Significant digits printed (4 by default).
+  `options(predictmeans.digits = )` sets it for every print and summary
+  method of the package;
+  [`pm_publish`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
+  has its own `digits` (decimals, 2).
+
+- legacy:
+
+  `TRUE` prints the tables of predictmeans 1.x (`"Predicted Means"`,
+  `"Standard Error of Means"`, ...), as
+  [`print()`](https://rdrr.io/r/base/print.html) did up to version
+  2.0.2; `options(predictmeans.print = "legacy")` makes it the default.
+  The 1.x tables stay elements of the result either way.
+
+- pairs_table:
+
+  `FALSE` leaves out the table of pairs (as
+  [`print()`](https://rdrr.io/r/base/print.html)).
 
 ## Value
 
@@ -206,22 +230,61 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #> Predicted means for 'nitro:Variety' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
 #> Confidence limits: 95%
 #> 
-#>  nitro     Variety estimate std.error    df conf.low conf.high group
-#>      0 Golden Rain    80.00     9.107 16.08    60.70      99.3   a  
-#>    0.2 Golden Rain    98.50     9.107 16.08    79.20     117.8   ab 
-#>    0.4 Golden Rain   114.67     9.107 16.08    95.37     134.0    bc
-#>    0.6 Golden Rain   124.83     9.107 16.08   105.53     144.1     c
-#>      0  Marvellous    86.67     9.107 16.08    67.37     106.0    a 
-#>    0.2  Marvellous   108.50     9.107 16.08    89.20     127.8     b
-#>    0.4  Marvellous   117.17     9.107 16.08    97.87     136.5     b
-#>    0.6  Marvellous   126.83     9.107 16.08   107.53     146.1     b
-#>      0     Victory    71.50     9.107 16.08    52.20      90.8    a 
-#>    0.2     Victory    89.67     9.107 16.08    70.37     109.0    a 
-#>    0.4     Victory   110.83     9.107 16.08    91.54     130.1     b
-#>    0.6     Victory   118.50     9.107 16.08    99.20     137.8     b
+#>      Variety nitro estimate std.error    df conf.low conf.high group
+#>  Golden Rain     0    80.00     9.107 16.08    60.70      99.3   a  
+#>  Golden Rain   0.2    98.50     9.107 16.08    79.20     117.8   ab 
+#>  Golden Rain   0.4   114.67     9.107 16.08    95.37     134.0    bc
+#>  Golden Rain   0.6   124.83     9.107 16.08   105.53     144.1     c
+#>   Marvellous     0    86.67     9.107 16.08    67.37     106.0   a  
+#>   Marvellous   0.2   108.50     9.107 16.08    89.20     127.8    b 
+#>   Marvellous   0.4   117.17     9.107 16.08    97.87     136.5    b 
+#>   Marvellous   0.6   126.83     9.107 16.08   107.53     146.1    b 
+#>      Victory     0    71.50     9.107 16.08    52.20      90.8   a  
+#>      Victory   0.2    89.67     9.107 16.08    70.37     109.0   a  
+#>      Victory   0.4   110.83     9.107 16.08    91.54     130.1    b 
+#>      Victory   0.6   118.50     9.107 16.08    99.20     137.8    b 
 #> 
-#> 18 pairwise comparisons within each level of Variety.
-#> SED: min 7.683, mean 7.683, max 7.683
+#> 18 pairwise comparisons within each level of Variety; 10 with adjusted p < 0.05.
+#>           by  contrast estimate std.error df statistic   p.value    p.adj
+#>  Golden Rain   0 - 0.2  -18.500     7.683 45   -2.4079    0.0202  0.09004
+#>  Golden Rain   0 - 0.4  -34.667     7.683 45   -4.5122   < 1e-04  0.00026
+#>  Golden Rain   0 - 0.6  -44.833     7.683 45   -5.8354   < 1e-04  < 1e-04
+#>  Golden Rain 0.2 - 0.4  -16.167     7.683 45   -2.1042   0.04098   0.1673
+#>  Golden Rain 0.2 - 0.6  -26.333     7.683 45   -3.4275  0.001313 0.006939
+#>  Golden Rain 0.4 - 0.6  -10.167     7.683 45   -1.3233    0.1924   0.5533
+#>   Marvellous   0 - 0.2  -21.833     7.683 45   -2.8418  0.006719  0.03281
+#>   Marvellous   0 - 0.4  -30.500     7.683 45   -3.9698 0.0002562 0.001416
+#>   Marvellous   0 - 0.6  -40.167     7.683 45   -5.2280   < 1e-04  < 1e-04
+#>   Marvellous 0.2 - 0.4   -8.667     7.683 45   -1.1280    0.2653   0.6744
+#>   Marvellous 0.2 - 0.6  -18.333     7.683 45   -2.3862   0.02129  0.09436
+#>   Marvellous 0.4 - 0.6   -9.667     7.683 45   -1.2582    0.2148   0.5938
+#>      Victory   0 - 0.2  -18.167     7.683 45   -2.3645   0.02243  0.09884
+#>      Victory   0 - 0.4  -39.333     7.683 45   -5.1196   < 1e-04  < 1e-04
+#>      Victory   0 - 0.6  -47.000     7.683 45   -6.1174   < 1e-04  < 1e-04
+#>      Victory 0.2 - 0.4  -21.167     7.683 45   -2.7550  0.008441  0.04058
+#>      Victory 0.2 - 0.6  -28.833     7.683 45   -3.7529 0.0004985 0.002714
+#>      Victory 0.4 - 0.6   -7.667     7.683 45   -0.9979    0.3237   0.7514
+#>  adj.conf.low adj.conf.high
+#>        -39.00        1.9958
+#>        -55.16      -14.1709
+#>        -65.33      -24.3375
+#>        -36.66        4.3291
+#>        -46.83       -5.8375
+#>        -30.66       10.3291
+#>        -42.33       -1.3375
+#>        -51.00      -10.0042
+#>        -60.66      -19.6709
+#>        -29.16       11.8291
+#>        -38.83        2.1625
+#>        -30.16       10.8291
+#>        -38.66        2.3291
+#>        -59.83      -18.8375
+#>        -67.50      -26.5042
+#>        -41.66       -0.6709
+#>        -49.33       -8.3375
+#>        -28.16       12.8291
+#> 
+#> SED: 7.683 (equal for all pairs)
 #> LSD (5%, tukey): 20.5 (equal for all pairs)
 #> p-values: t tests, adjusted by 'tukey'.
 #> Means sharing a letter: no difference detected at the 5% level within each level of Variety (not evidence that they are equal).

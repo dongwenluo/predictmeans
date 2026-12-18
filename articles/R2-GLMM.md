@@ -142,9 +142,9 @@ R2_model(mod_BodyL)
 
     ## # Adjusted R2 for mixed models (Piepho)
     ##                Total                Fixed               Random 
-    ##               73.39%               40.09%               33.30% 
+    ##               73.39%               40.09%                33.3% 
     ## Container:Population           Population 
-    ##                5.18%               28.13%
+    ##               5.175%               28.13%
 
 The values agree with the paper exactly. For comparison, Nakagawa and
 Schielzeth’s marginal (fixed effects) and conditional (fixed and random
@@ -238,7 +238,7 @@ R2_model(mod_poisson, over_disp = TRUE)
 
     ## # Adjusted R2 for mixed models (Piepho)
     ##  Total  Fixed Random 
-    ## 50.93%  9.13% 41.79% 
+    ## 50.93% 9.135% 41.79% 
     ## 
     ## Advice:
     ## i For a non-gaussian model the R2 is on the link (latent) scale: not
@@ -312,9 +312,9 @@ R2_model(mod_color)
 
     ## # Adjusted R2 for mixed models (Piepho)
     ##                Total                Fixed               Random 
-    ##               29.46%                7.46%               21.99% 
+    ##               29.46%               7.465%               21.99% 
     ## Container:Population           Population 
-    ##                0.12%               21.87% 
+    ##              0.1233%               21.87% 
     ## 
     ## Advice:
     ## i For a non-gaussian model the R2 is on the link (latent) scale: not
@@ -393,7 +393,7 @@ R2_model(mod_clinic_logit)
 
     ## # Adjusted R2 for mixed models (Piepho)
     ##            Total            Fixed           Random Treatment:Clinic 
-    ##           75.73%            4.69%           71.04%            0.23% 
+    ##           75.73%           4.688%           71.04%          0.2254% 
     ##           Clinic 
     ##           70.81% 
     ## 
@@ -411,7 +411,7 @@ R2_model(fit_clinic("probit"))
 
     ## # Adjusted R2 for mixed models (Piepho)
     ##            Total            Fixed           Random Treatment:Clinic 
-    ##           77.90%            5.00%           72.90%            0.05% 
+    ##            77.9%               5%            72.9%         0.05358% 
     ##           Clinic 
     ##           72.84% 
     ## 
@@ -429,7 +429,7 @@ R2_model(fit_clinic("cloglog"))
 
     ## # Adjusted R2 for mixed models (Piepho)
     ##            Total            Fixed           Random Treatment:Clinic 
-    ##           72.63%            3.54%           69.09%            0.00% 
+    ##           72.63%           3.537%           69.09%       1.179e-08% 
     ##           Clinic 
     ##           69.09% 
     ## 
@@ -509,7 +509,7 @@ R2_model(fit_patient("logit"))
 
     ## # Adjusted R2 for mixed models (Piepho)
     ##            Total            Fixed           Random Treatment:Clinic 
-    ##           34.57%            2.23%           32.34%            0.11% 
+    ##           34.57%           2.228%           32.34%           0.105% 
     ##           Clinic 
     ##           32.24% 
     ## 
@@ -527,7 +527,7 @@ R2_model(fit_patient("probit"))
 
     ## # Adjusted R2 for mixed models (Piepho)
     ##            Total            Fixed           Random Treatment:Clinic 
-    ##           37.48%            2.50%           34.97%            0.03% 
+    ##           37.48%           2.505%           34.97%         0.02575% 
     ##           Clinic 
     ##           34.95% 
     ## 
@@ -545,7 +545,7 @@ R2_model(fit_patient("cloglog"))
 
     ## # Adjusted R2 for mixed models (Piepho)
     ##            Total            Fixed           Random Treatment:Clinic 
-    ##           37.65%            1.91%           35.74%            0.00% 
+    ##           37.65%            1.91%           35.74%       2.106e-08% 
     ##           Clinic 
     ##           35.74% 
     ## 
@@ -659,7 +659,7 @@ R2_model(mod_sire_k1)
 
     ## # Adjusted R2 for mixed models (Piepho)
     ##  Total  Fixed Random   sire 
-    ## 82.82% 50.20% 32.62% 32.62% 
+    ## 82.82%  50.2% 32.62% 32.62% 
     ## 
     ## Advice:
     ## i For a non-gaussian model the R2 is on the link (latent) scale: not
@@ -712,7 +712,7 @@ R2_model(mod_sire_k12)
 
     ## # Adjusted R2 for mixed models (Piepho)
     ##  Total  Fixed Random   sire 
-    ## 68.47% 59.49%  8.99%  8.99% 
+    ## 68.47% 59.49% 8.986% 8.986% 
     ## 
     ## Advice:
     ## i For a non-gaussian model the R2 is on the link (latent) scale: not
@@ -761,7 +761,7 @@ R2_model(mod_lamb_k1)
 
     ## # Adjusted R2 for mixed models (Piepho)
     ##  Total  Fixed Random   sire 
-    ##  9.90%  5.57%  4.33%  4.33% 
+    ## 9.902% 5.569% 4.333% 4.333% 
     ## 
     ## Advice:
     ## i For a non-gaussian model the R2 is on the link (latent) scale: not
@@ -779,7 +779,7 @@ R2_model(mod_lamb_k12)
 
     ## # Adjusted R2 for mixed models (Piepho)
     ##  Total  Fixed Random   sire 
-    ## 23.32% 20.25%  3.07%  3.07% 
+    ## 23.32% 20.25% 3.074% 3.074% 
     ## 
     ## Advice:
     ## i For a non-gaussian model the R2 is on the link (latent) scale: not

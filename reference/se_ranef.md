@@ -56,7 +56,7 @@ se_ranef(
 )
 
 # S3 method for class 'pm_ranef'
-print(x, n = 10, digits = 4, ...)
+print(x, n = 10, digits = getOption("predictmeans.digits", 4), ...)
 ```
 
 ## Arguments

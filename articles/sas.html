@@ -248,11 +248,11 @@ The SAS program is</p>
 <span><span class="co">#&gt; Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Response: adg</span></span>
-<span><span class="co">#&gt;                   F Df Df.res    Pr(&gt;F)    </span></span>
-<span><span class="co">#&gt; (Intercept) 43.0524  1 58.914 1.497e-08 ***</span></span>
-<span><span class="co">#&gt; line         0.2237  2  6.903   0.80515    </span></span>
-<span><span class="co">#&gt; damage       1.0241  2 55.826   0.36575    </span></span>
-<span><span class="co">#&gt; weanage      2.9993  1 58.999   0.08853 .  </span></span>
+<span><span class="co">#&gt;                  F Df Df.res  Pr(&gt;F)    </span></span>
+<span><span class="co">#&gt; (Intercept) 43.052  1  58.91 1.5e-08 ***</span></span>
+<span><span class="co">#&gt; line         0.224  2   6.90  0.8051    </span></span>
+<span><span class="co">#&gt; damage       1.024  2  55.83  0.3658    </span></span>
+<span><span class="co">#&gt; weanage      2.999  1  59.00  0.0885 .  </span></span>
 <span><span class="co">#&gt; ---</span></span>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -261,6 +261,27 @@ The SAS program is</p>
 <span><span class="co">#&gt;   (contrasts as sum-to-zero), meaningful with an interaction present. With</span></span>
 <span><span class="co">#&gt;   no interaction, Type II tests of main effects are more powerful.</span></span>
 <span><span class="va">ph</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fh</span>, <span class="st">"line"</span>, adj <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">ph</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Predicted means for 'line' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)</span></span>
+<span><span class="co">#&gt; Confidence limits: 95%</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;  line weanage estimate std.error    df conf.low conf.high group</span></span>
+<span><span class="co">#&gt;    L1   176.6    2.436   0.08922 6.663    2.223     2.649     a</span></span>
+<span><span class="co">#&gt;    L2   176.6    2.498   0.11207 7.366    2.235     2.760     a</span></span>
+<span><span class="co">#&gt;    L3   176.6    2.403   0.07891 7.129    2.217     2.589     a</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; 3 pairwise comparisons; 0 with p &lt; 0.05.</span></span>
+<span><span class="co">#&gt;  contrast estimate std.error    df statistic p.value conf.low conf.high</span></span>
+<span><span class="co">#&gt;   L1 - L2 -0.06164    0.1420 6.895   -0.4341  0.6775  -0.3984    0.2752</span></span>
+<span><span class="co">#&gt;   L1 - L3  0.03306    0.1163 6.229    0.2844  0.7853  -0.2489    0.3150</span></span>
+<span><span class="co">#&gt;   L2 - L3  0.09470    0.1416 8.086    0.6690  0.5221  -0.2311    0.4205</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; SED: min 0.1163, mean 0.1333, max 0.142</span></span>
+<span><span class="co">#&gt; LSD (5%): min 0.282, mean 0.3149, max 0.3368 (they differ: use each pair's p-value or LSD)</span></span>
+<span><span class="co">#&gt; p-values: t tests, not adjusted.</span></span>
+<span><span class="co">#&gt; Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).</span></span>
+<span><span class="co">#&gt; Comparison intervals: mean +/- 1.685 SE (86.5% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.</span></span>
+<span><span class="co">#&gt; Covariates fixed at: weanage = 176.6</span></span>
 <span><span class="va">ph</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"line"</span>, <span class="st">"weanage"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"df"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   line  weanage estimate  std.error       df</span></span>
 <span><span class="co">#&gt; 1   L1 176.6462 2.435966 0.08922062 6.663217</span></span>

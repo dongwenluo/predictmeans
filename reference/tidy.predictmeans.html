@@ -79,9 +79,9 @@ the class listed first: options(marginaleffects_model_classes = &quot;predictmea
     </div>
 
     <div class="ref-description section level2">
-    <p>Return the <code>means</code> or <code>pairs</code> table of a <code><a href="predictmeans.html">predictmeans</a></code> result (<code>glance()</code>: one row describing it). The tables have fixed column
+    <p>Return the <code>means</code> or <code>pairs</code> table of a <code><a href="predictmeans.html">predictmeans</a></code> result (<code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>: one row describing it). The tables have fixed column
 names (see the Value section of <code><a href="predictmeans.html">predictmeans</a></code>) and unrounded values, which makes them easy to use in
-further analysis, reports, Shiny apps or AI tools. <code>tidy()</code> is the generic from package <span class="pkg">generics</span> (also
+further analysis, reports, Shiny apps or AI tools. <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> is the generic from package <span class="pkg">generics</span> (also
 used by <span class="pkg">broom</span>); <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> needs no other package.
 <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> return the means (on the model scale, as in the <code>estimate</code> column) and
 their covariance matrix (Kenward-Roger adjusted when the means are), named by the mean labels. With them,
@@ -93,10 +93,10 @@ the class listed first: <code>options(marginaleffects_model_classes = "predictme
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S3 method for class 'predictmeans'</span></span>
-<span><span class="fu">tidy</span><span class="op">(</span><span class="va">x</span>, what <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"means"</span>, <span class="st">"pairs"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">x</span>, what <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"means"</span>, <span class="st">"pairs"</span><span class="op">)</span>, scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"model"</span>, <span class="st">"response"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'predictmeans'</span></span>
-<span><span class="fu">glance</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'predictmeans'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">x</span>, row.names <span class="op">=</span> <span class="cn">NULL</span>, optional <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -125,6 +125,19 @@ the class listed first: <code>options(marginaleffects_model_classes = "predictme
 <dd><p>Which table: <code>"means"</code> (the default) or <code>"pairs"</code>.</p></dd>
 
 
+<dt id="arg-scale">scale<a class="anchor" aria-label="anchor" href="#arg-scale"></a></dt>
+<dd><p><code>"model"</code> (the default): the table as stored, <code>estimate</code> on the model (link) scale with the
+back-transformed columns beside it. <code>"response"</code>: the same rows with the back-transformed values in the
+standard columns (<code>estimate</code>, <code>std.error</code>, <code>conf.low</code>, <code>conf.high</code>, <code>adj.conf.*</code>) and
+a <code>scale</code> column saying which: <code>"response"</code> for means, the ratio for pairs (<code>"ratio"</code>,
+<code>"odds ratio"</code>, <code>"hazard ratio"</code>, <code>"time ratio"</code>; else <code>"response"</code>). The model-scale
+estimate, SE and limits are left out; <code>df</code>, <code>statistic</code> and the p-values stay (a monotone
+back-transformation tests the same hypothesis). It stops when the table has one scale. The same argument works
+in <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> of <code><a href="contrastmeans.html">contrastmeans</a></code>, <code><a href="covariatemeans.html">covariatemeans</a></code>, <code><a href="semipred.html">semipred</a></code>,
+<code><a href="pm_slopes.html">pm_slopes</a></code> (which only checks the scale the slopes were made on) and Bayesian results; joint tests
+are returned as they are.</p></dd>
+
+
 <dt id="arg-row-names">row.names<a class="anchor" aria-label="anchor" href="#arg-row-names"></a></dt>
 <dd><p>Optional row names for the result.</p></dd>
 
@@ -139,7 +152,7 @@ the class listed first: <code>options(marginaleffects_model_classes = "predictme
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame; for <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> a named vector and for <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> a matrix. <code>glance()</code> gives one row:
+    <p>A data frame; for <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> a named vector and for <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> a matrix. <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> gives one row:
 <code>modelterm</code>, <code>n.means</code>, <code>n.pairs</code>, <code>nobs</code> (observations in the cells), <code>df.method</code>,
 <code>adjust</code>, <code>level</code>, <code>vcov</code>, <code>vcov.adjust</code>, <code>sed.min</code>, <code>sed.mean</code>, <code>sed.max</code>
 (standard errors of the differences), <code>lsd.mean</code>, <code>nperm</code> and <code>model.class</code>.</p>
@@ -160,60 +173,123 @@ the class listed first: <code>options(marginaleffects_model_classes = "predictme
 <span class="r-in"><span>  <span class="va">Oats</span><span class="op">$</span><span class="va">nitro</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">Oats</span><span class="op">$</span><span class="va">nitro</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">fm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">nitro</span><span class="op">*</span><span class="va">Variety</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span><span class="op">|</span><span class="va">Block</span><span class="op">/</span><span class="va">Variety</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">Oats</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">pm</span> <span class="op">&lt;-</span> <span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro:Variety"</span>, atvar <span class="op">=</span> <span class="st">"Variety"</span>, adj <span class="op">=</span> <span class="st">"tukey"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Predicted means for 'nitro:Variety' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Confidence limits: 95%</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Variety nitro estimate std.error    df conf.low conf.high group</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain     0    80.00     9.107 16.08    60.70      99.3   a  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain   0.2    98.50     9.107 16.08    79.20     117.8   ab </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain   0.4   114.67     9.107 16.08    95.37     134.0    bc</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain   0.6   124.83     9.107 16.08   105.53     144.1     c</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous     0    86.67     9.107 16.08    67.37     106.0   a  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous   0.2   108.50     9.107 16.08    89.20     127.8    b </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous   0.4   117.17     9.107 16.08    97.87     136.5    b </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous   0.6   126.83     9.107 16.08   107.53     146.1    b </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory     0    71.50     9.107 16.08    52.20      90.8   a  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory   0.2    89.67     9.107 16.08    70.37     109.0   a  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory   0.4   110.83     9.107 16.08    91.54     130.1    b </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory   0.6   118.50     9.107 16.08    99.20     137.8    b </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18 pairwise comparisons within each level of Variety; 10 with adjusted p &lt; 0.05.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           by  contrast estimate std.error df statistic   p.value    p.adj</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain   0 - 0.2  -18.500     7.683 45   -2.4079    0.0202  0.09004</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain   0 - 0.4  -34.667     7.683 45   -4.5122   &lt; 1e-04  0.00026</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain   0 - 0.6  -44.833     7.683 45   -5.8354   &lt; 1e-04  &lt; 1e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain 0.2 - 0.4  -16.167     7.683 45   -2.1042   0.04098   0.1673</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain 0.2 - 0.6  -26.333     7.683 45   -3.4275  0.001313 0.006939</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain 0.4 - 0.6  -10.167     7.683 45   -1.3233    0.1924   0.5533</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous   0 - 0.2  -21.833     7.683 45   -2.8418  0.006719  0.03281</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous   0 - 0.4  -30.500     7.683 45   -3.9698 0.0002562 0.001416</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous   0 - 0.6  -40.167     7.683 45   -5.2280   &lt; 1e-04  &lt; 1e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous 0.2 - 0.4   -8.667     7.683 45   -1.1280    0.2653   0.6744</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous 0.2 - 0.6  -18.333     7.683 45   -2.3862   0.02129  0.09436</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous 0.4 - 0.6   -9.667     7.683 45   -1.2582    0.2148   0.5938</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory   0 - 0.2  -18.167     7.683 45   -2.3645   0.02243  0.09884</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory   0 - 0.4  -39.333     7.683 45   -5.1196   &lt; 1e-04  &lt; 1e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory   0 - 0.6  -47.000     7.683 45   -6.1174   &lt; 1e-04  &lt; 1e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory 0.2 - 0.4  -21.167     7.683 45   -2.7550  0.008441  0.04058</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory 0.2 - 0.6  -28.833     7.683 45   -3.7529 0.0004985 0.002714</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory 0.4 - 0.6   -7.667     7.683 45   -0.9979    0.3237   0.7514</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  adj.conf.low adj.conf.high</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -39.00        1.9958</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -55.16      -14.1709</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -65.33      -24.3375</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -36.66        4.3291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -46.83       -5.8375</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -30.66       10.3291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -42.33       -1.3375</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -51.00      -10.0042</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -60.66      -19.6709</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -29.16       11.8291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -38.83        2.1625</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -30.16       10.8291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -38.66        2.3291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -59.83      -18.8375</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -67.50      -26.5042</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -41.66       -0.6709</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -49.33       -8.3375</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -28.16       12.8291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SED: 7.683 (equal for all pairs)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> LSD (5%, tukey): 20.5 (equal for all pairs)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> p-values: t tests, adjusted by 'tukey'.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Means sharing a letter: no difference detected at the 5% level within each level of Variety (not evidence that they are equal).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Comparison intervals: mean +/- 1.125 SE (72.3% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.</span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    nitro     Variety  estimate std.error       df  conf.low conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      0 Golden Rain  80.00000   9.10701 16.08144  60.70194  99.29806</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    0.2 Golden Rain  98.50000   9.10701 16.08144  79.20194 117.79806</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    0.4 Golden Rain 114.66667   9.10701 16.08144  95.36861 133.96472</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    0.6 Golden Rain 124.83333   9.10701 16.08144 105.53528 144.13139</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      0  Marvellous  86.66667   9.10701 16.08144  67.36861 105.96472</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    0.2  Marvellous 108.50000   9.10701 16.08144  89.20194 127.79806</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7    0.4  Marvellous 117.16667   9.10701 16.08144  97.86861 136.46472</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8    0.6  Marvellous 126.83333   9.10701 16.08144 107.53528 146.13139</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9      0     Victory  71.50000   9.10701 16.08144  52.20194  90.79806</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10   0.2     Victory  89.66667   9.10701 16.08144  70.36861 108.96472</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11   0.4     Victory 110.83333   9.10701 16.08144  91.53528 130.13139</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12   0.6     Victory 118.50000   9.10701 16.08144  99.20194 137.79806</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        Variety nitro  estimate std.error       df  conf.low conf.high</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  Golden Rain     0  80.00000   9.10701 16.08144  60.70194  99.29806</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  Golden Rain   0.2  98.50000   9.10701 16.08144  79.20194 117.79806</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  Golden Rain   0.4 114.66667   9.10701 16.08144  95.36861 133.96472</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  Golden Rain   0.6 124.83333   9.10701 16.08144 105.53528 144.13139</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   Marvellous     0  86.66667   9.10701 16.08144  67.36861 105.96472</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6   Marvellous   0.2 108.50000   9.10701 16.08144  89.20194 127.79806</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7   Marvellous   0.4 117.16667   9.10701 16.08144  97.86861 136.46472</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8   Marvellous   0.6 126.83333   9.10701 16.08144 107.53528 146.13139</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9      Victory     0  71.50000   9.10701 16.08144  52.20194  90.79806</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10     Victory   0.2  89.66667   9.10701 16.08144  70.36861 108.96472</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11     Victory   0.4 110.83333   9.10701 16.08144  91.53528 130.13139</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12     Victory   0.6 118.50000   9.10701 16.08144  99.20194 137.79806</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    comparison.low comparison.high group n estimable</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1        69.75210        90.24790   a   6      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2        88.25210       108.74790   ab  6      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1        69.75210        90.24790     a 6      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2        88.25210       108.74790    ab 6      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3       104.41877       124.91456    bc 6      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4       114.58544       135.08123     c 6      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5        76.41877        96.91456    a  6      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5        76.41877        96.91456     a 6      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6        98.25210       118.74790     b 6      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 7       106.91877       127.41456     b 6      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 8       116.58544       137.08123     b 6      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9        61.25210        81.74790    a  6      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10       79.41877        99.91456    a  6      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9        61.25210        81.74790     a 6      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10       79.41877        99.91456     a 6      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 11      100.58544       121.08123     b 6      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 12      108.25210       128.74790     b 6      TRUE</span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">pm</span>, what <span class="op">=</span> <span class="st">"pairs"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            level1          level2          by  estimate std.error       df</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0:Golden Rain 0.2:Golden Rain Golden Rain -18.50000  7.682948 45.00014</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0:Golden Rain 0.4:Golden Rain Golden Rain -34.66667  7.682948 45.00014</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3   0:Golden Rain 0.6:Golden Rain Golden Rain -44.83333  7.682948 45.00014</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.2:Golden Rain 0.4:Golden Rain Golden Rain -16.16667  7.682948 45.00014</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.2:Golden Rain 0.6:Golden Rain Golden Rain -26.33333  7.682948 45.00014</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.4:Golden Rain 0.6:Golden Rain Golden Rain -10.16667  7.682948 45.00014</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic      p.value        p.adj  conf.low   conf.high      lsd</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -2.407930 2.020357e-02 9.004248e-02 -33.97425  -3.0257499 15.47425</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -4.512157 4.576126e-05 2.600347e-04 -50.14092 -19.1924165 15.47425</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -5.835434 5.476774e-07 3.213104e-06 -60.30758 -29.3590832 15.47425</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -2.104227 4.097729e-02 1.673400e-01 -31.64092  -0.6924165 15.47425</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -3.427504 1.312508e-03 6.939258e-03 -41.80758 -10.8590832 15.47425</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -1.323277 1.924277e-01 5.532559e-01 -25.64092   5.3075835 15.47425</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   adj.conf.low adj.conf.high p.method</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    -38.99579      1.995794    tukey</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    -55.16246    -14.170873    tukey</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    -65.32913    -24.337540    tukey</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    -36.66246      4.329127    tukey</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    -46.82913     -5.837540    tukey</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    -30.66246     10.329127    tukey</span>
-<span class="r-in"><span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"generics"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="fu">generics</span><span class="fu">::</span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            by  contrast          level1          level2  estimate std.error</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Golden Rain   0 - 0.2   0:Golden Rain 0.2:Golden Rain -18.50000  7.682948</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Golden Rain   0 - 0.4   0:Golden Rain 0.4:Golden Rain -34.66667  7.682948</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Golden Rain   0 - 0.6   0:Golden Rain 0.6:Golden Rain -44.83333  7.682948</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Golden Rain 0.2 - 0.4 0.2:Golden Rain 0.4:Golden Rain -16.16667  7.682948</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 Golden Rain 0.2 - 0.6 0.2:Golden Rain 0.6:Golden Rain -26.33333  7.682948</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 Golden Rain 0.4 - 0.6 0.4:Golden Rain 0.6:Golden Rain -10.16667  7.682948</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         df statistic      p.value        p.adj  conf.low   conf.high</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 45.00014 -2.407930 2.020357e-02 9.004248e-02 -33.97425  -3.0257499</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 45.00014 -4.512157 4.576126e-05 2.600347e-04 -50.14092 -19.1924165</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 45.00014 -5.835434 5.476774e-07 3.213104e-06 -60.30758 -29.3590832</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 45.00014 -2.104227 4.097729e-02 1.673400e-01 -31.64092  -0.6924165</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 45.00014 -3.427504 1.312508e-03 6.939258e-03 -41.80758 -10.8590832</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 45.00014 -1.323277 1.924277e-01 5.532559e-01 -25.64092   5.3075835</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   adj.conf.low adj.conf.high      lsd p.method</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    -38.99579      1.995794 15.47425    tukey</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    -55.16246    -14.170873 15.47425    tukey</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    -65.32913    -24.337540 15.47425    tukey</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    -36.66246      4.329127 15.47425    tukey</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    -46.82913     -5.837540 15.47425    tukey</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    -30.66246     10.329127 15.47425    tukey</span>
+<span class="r-in"><span>  <span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       modelterm n.means n.pairs nobs     df.method adjust level  vcov</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 nitro:Variety      12      66   72 Kenward-Roger  tukey  0.05 model</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   vcov.adjust  sed.min sed.mean sed.max lsd.mean nperm model.class</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1        TRUE 7.682948 9.160819 9.71502 18.64525    NA     lmerMod</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 nitro:Variety      12      18   72 Kenward-Roger  tukey  0.05 model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   vcov.adjust  sed.min sed.mean  sed.max lsd.mean nperm model.class</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1        TRUE 7.682948 7.682948 7.682948 15.47425    NA     lmerMod</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># Any contrast of the means from coef() and vcov(): Victory - Golden Rain at nitro 0.6</span></span></span>
 <span class="r-in"><span>  <span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span></span></span>

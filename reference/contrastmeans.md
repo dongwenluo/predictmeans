@@ -186,7 +186,7 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
 
 An object of class `"contrastmeans"`, a list.
 [`print()`](https://rdrr.io/r/base/print.html) shows the contrasts,
-`tidy()` and
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) return
 the table `contrasts` (`what = "joint"`: the joint test). Its first
 components are those of 1.x:
@@ -202,8 +202,8 @@ components are those of 1.x:
 
 - Joint F test of the contrasts:
 
-  With `joint = TRUE`: `df1`, `df2`, `F.ratio` and `p.value` of the
-  joint test (and `Perm_p_value` with `permlist`).
+  With `joint = TRUE`: `df1`, `df2`, `statistic` (the F ratio) and
+  `p.value` of the joint test (and `Perm_p_value` with `permlist`).
 
 and then the tables in the layout of
 [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
@@ -218,8 +218,9 @@ unrounded:
   `equivalence`), `conf.low`, `conf.high`, `adj.conf.low`,
   `adj.conf.high` (simultaneous, with the adjustments that have them),
   `p.method`, and for a log or logit scale (link, or a log response)
-  `ratio` or `odds.ratio` with its limits when the weights of every
-  contrast sum to zero.
+  `ratio` or `odds.ratio` (Cox: `hazard.ratio`, survreg: `time.ratio`)
+  with its SE (delta method) and its limits (simultaneous ones too) when
+  the weights of every contrast sum to zero.
 
 - joint:
 
@@ -284,8 +285,8 @@ ct
 #> Joint F test: F(2, 30.2) = 12.499, p = 0.000111
 as.data.frame(ct)
 #>     contrast  estimate std.error       df  statistic      p.value        p.adj
-#> 1 contrast 1  -8.50000  9.715029 30.23074 -0.8749331 3.885088e-01 3.885088e-01
-#> 2 contrast 2 -45.66667  9.715029 30.23074 -4.7006208 5.331539e-05 5.331539e-05
+#> 1 contrast 1  -8.50000  9.715028 30.23075 -0.8749332 3.885088e-01 3.885088e-01
+#> 2 contrast 2 -45.66667  9.715028 30.23075 -4.7006213 5.331526e-05 5.331526e-05
 #>    conf.low conf.high p.method
 #> 1 -28.33439  11.33439        t
 #> 2 -65.50105 -25.83228        t

@@ -135,7 +135,7 @@ direction; with <code>adj</code>, simultaneous bands); <code>df_method</code>, <
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An object of class <code>"pm_slopes"</code>, a list in the layout of <code><a href="predictmeans.html">predictmeans</a></code> (<code>tidy()</code> and
+    <p>An object of class <code>"pm_slopes"</code>, a list in the layout of <code><a href="predictmeans.html">predictmeans</a></code> (<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and
 <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> return its tables, <code>what = "slopes"</code> or <code>"pairs"</code>):</p>
 <dl><dt>slopes</dt>
 <dd><p>one row per level of <code>modelterm</code>: the factor columns, <code>estimate</code> (the slope),
@@ -210,23 +210,23 @@ link scale. With a back-transformation the tables have a column <code>scale</cod
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise differences of slopes (p.adj: tukey)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       level1     level2 estimate std.error df statistic p.value  p.adj conf.low</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain Marvellous    10.75     16.77 51    0.6410  0.5244 0.7982   -22.92</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain    Victory    -5.75     16.77 51   -0.3429  0.7331 0.9373   -39.42</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous    Victory   -16.50     16.77 51   -0.9839  0.3298 0.5903   -50.17</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  conf.high adj.conf.low adj.conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      44.42       -29.73         51.23</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      27.92       -46.23         34.73</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      17.17       -56.98         23.98</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                  contrast      level1     level2 estimate std.error df</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain - Marvellous Golden Rain Marvellous    10.75     16.77 51</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Golden Rain - Victory Golden Rain    Victory    -5.75     16.77 51</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Marvellous - Victory  Marvellous    Victory   -16.50     16.77 51</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  statistic p.value  p.adj conf.low conf.high adj.conf.low adj.conf.high</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     0.6410  0.5244 0.7982   -22.92     44.42       -29.73         51.23</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -0.3429  0.7331 0.9373   -39.42     27.92       -46.23         34.73</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -0.9839  0.3298 0.5903   -50.17     17.17       -56.98         23.98</span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">sl</span>, what <span class="op">=</span> <span class="st">"pairs"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        level1     level2 estimate std.error       df  statistic   p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Golden Rain Marvellous    10.75  16.77051 50.99999  0.6410061 0.5243889</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Golden Rain    Victory    -5.75  16.77051 50.99999 -0.3428637 0.7331102</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  Marvellous    Victory   -16.50  16.77051 50.99999 -0.9838699 0.3298242</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       p.adj conf.low conf.high adj.conf.low adj.conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.7982489 -22.9182   44.4182    -29.73367      51.23367</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.9373365 -39.4182   27.9182    -46.23367      34.73367</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.5903123 -50.1682   17.1682    -56.98367      23.98367</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   contrast      level1     level2 estimate std.error       df</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Golden Rain - Marvellous Golden Rain Marvellous    10.75  16.77051 50.99999</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    Golden Rain - Victory Golden Rain    Victory    -5.75  16.77051 50.99999</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3     Marvellous - Victory  Marvellous    Victory   -16.50  16.77051 50.99999</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    statistic   p.value     p.adj conf.low conf.high adj.conf.low adj.conf.high</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  0.6410061 0.5243889 0.7982489 -22.9182   44.4182    -29.73367      51.23367</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -0.3428637 0.7331102 0.9373365 -39.4182   27.9182    -46.23367      34.73367</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -0.9838699 0.3298242 0.5903123 -50.1682   17.1682    -56.98367      23.98367</span>
 <span class="r-in"><span>  <span class="co"># counts per unit of the covariate from a Poisson fit</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>g <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">30</span><span class="op">)</span><span class="op">)</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">60</span>, <span class="fl">10</span>, <span class="fl">30</span><span class="op">)</span><span class="op">)</span></span></span>
@@ -243,10 +243,10 @@ link scale. With a back-transformation the tables have a column <code>scale</cod
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise differences of slopes (p.adj: none)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  level1 level2 estimate std.error  df statistic   p.value     p.adj conf.low</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       A      B   -1.118    0.1414 Inf    -7.902 2.736e-15 2.736e-15   -1.395</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  conf.high    scale</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    -0.8404 response</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast level1 level2 estimate std.error  df statistic   p.value     p.adj</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     A - B      A      B   -1.118    0.1414 Inf    -7.902 2.736e-15 2.736e-15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  conf.low conf.high    scale</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -1.395   -0.8404 response</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Advice:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> i The slope of the mean on the response scale changes along x (the</span>

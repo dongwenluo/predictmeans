@@ -55,7 +55,7 @@ are the same):
 fit <- stan_glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), data = lme4::cbpp,
                   family = binomial, chains = 4, iter = 2000, refresh = 0, seed = 1)
 pm <- predictmeans(fit, "period", adj = "none")
-pm
+summary(pm)
 ```
 
     ## Posterior summaries of the means of 'period' (stanreg model, 4000 draws)
@@ -74,20 +74,20 @@ pm
     ##            0.01887             0.1011 13
     ## 
     ## Pairwise differences (pd: probability of direction):
-    ##  level1 level2 estimate posterior.sd conf.low conf.high     pd odds.ratio
-    ##       1      2   1.0070       0.3067   0.4210    1.6230 1.0000      2.737
-    ##       1      3   1.1360       0.3333   0.5229    1.8410 1.0000      3.114
-    ##       2      3   0.1332       0.3820  -0.6118    0.9234 0.6388      1.143
-    ##       1      4   1.5990       0.4538   0.8018    2.5850 1.0000      4.948
-    ##       2      4   0.6048       0.4832  -0.2859    1.5860 0.9058      1.831
-    ##       3      4   0.4793       0.5074  -0.4824    1.4990 0.8245      1.615
-    ##  odds.ratio.conf.low odds.ratio.conf.high
-    ##               1.5230                5.066
-    ##               1.6870                6.302
-    ##               0.5424                2.518
-    ##               2.2300               13.270
-    ##               0.7513                4.884
-    ##               0.6173                4.475
+    ##  contrast level1 level2 estimate posterior.sd conf.low conf.high     pd
+    ##     1 - 2      1      2   1.0070       0.3067   0.4210    1.6230 1.0000
+    ##     1 - 3      1      3   1.1360       0.3333   0.5229    1.8410 1.0000
+    ##     2 - 3      2      3   0.1332       0.3820  -0.6118    0.9234 0.6388
+    ##     1 - 4      1      4   1.5990       0.4538   0.8018    2.5850 1.0000
+    ##     2 - 4      2      4   0.6048       0.4832  -0.2859    1.5860 0.9058
+    ##     3 - 4      3      4   0.4793       0.5074  -0.4824    1.4990 0.8245
+    ##  odds.ratio odds.ratio.conf.low odds.ratio.conf.high
+    ##       2.737              1.5230                5.066
+    ##       3.114              1.6870                6.302
+    ##       1.143              0.5424                2.518
+    ##       4.948              2.2300               13.270
+    ##       1.831              0.7513                4.884
+    ##       1.615              0.6173                4.475
 
 The means are on the logit scale; `response` is the inverse link of each
 draw, the incidence of a typical herd (random effect zero). The pairs
@@ -119,6 +119,26 @@ a typical herd, as the logistic curve is skewed at these low incidences:
 ``` r
 
 pa <- predictmeans(fit, "period", bias_adjust = TRUE)
+summary(pa)
+```
+
+    ## Posterior summaries of the means of 'period' (stanreg model, 4000 draws)
+    ## Estimate: posterior median; limits: 95% equal-tailed credible interval; no df
+    ## Response scale: posterior median of the population mean: the inverse link averaged over the random effects of each draw
+    ## 
+    ##  period estimate posterior.sd conf.low conf.high response response.posterior.sd
+    ##       1   -1.379       0.2484   -1.906   -0.9253  0.22190               0.03954
+    ##       2   -2.396       0.3218   -3.060   -1.7890  0.09954               0.02976
+    ##       3   -2.519       0.3446   -3.248   -1.8880  0.08935               0.02916
+    ##       4   -2.990       0.4557   -3.951   -2.1850  0.05910               0.02611
+    ##  response.conf.low response.conf.high  n
+    ##            0.15410             0.3098 15
+    ##            0.05663             0.1705 14
+    ##            0.04567             0.1622 14
+    ##            0.02317             0.1259 13
+
+``` r
+
 cbind(typical_herd = pm$means$response, all_herds = pa$means$response)
 ```
 
@@ -147,6 +167,50 @@ lies within ±0.5 on the logit scale:
 ``` r
 
 pb <- predictmeans(fit, "period", adj = "tukey", equivalence = 0.5)
+summary(pb)
+```
+
+    ## Posterior summaries of the means of 'period' (stanreg model, 4000 draws)
+    ## Estimate: posterior median; limits: 95% equal-tailed credible interval; no df
+    ## Response scale: posterior median of the inverse link of each draw (random effects at zero: a typical cluster); bias_adjust = TRUE gives the mean
+    ## 
+    ##  period estimate posterior.sd conf.low conf.high response response.posterior.sd
+    ##       1   -1.379       0.2484   -1.906   -0.9253  0.20120               0.03947
+    ##       2   -2.396       0.3218   -3.060   -1.7890  0.08347               0.02525
+    ##       3   -2.519       0.3446   -3.248   -1.8880  0.07454               0.02414
+    ##       4   -2.990       0.4557   -3.951   -2.1850  0.04788               0.02118
+    ##  response.conf.low response.conf.high group  n
+    ##            0.12940             0.2839    a  15
+    ##            0.04478             0.1432     b 14
+    ##            0.03741             0.1314     b 14
+    ##            0.01887             0.1011     b 13
+    ## 
+    ## Pairwise differences (pd: probability of direction; p.rope: posterior probability within (-0.5,  0.5); adj.conf: simultaneous band):
+    ##  contrast level1 level2 estimate posterior.sd conf.low conf.high adj.conf.low
+    ##     1 - 2      1      2   1.0070       0.3067   0.4210    1.6230       0.2335
+    ##     1 - 3      1      3   1.1360       0.3333   0.5229    1.8410       0.3355
+    ##     2 - 3      2      3   0.1332       0.3820  -0.6118    0.9234      -0.8234
+    ##     1 - 4      1      4   1.5990       0.4538   0.8018    2.5850       0.6131
+    ##     2 - 4      2      4   0.6048       0.4832  -0.2859    1.5860      -0.5752
+    ##     3 - 4      3      4   0.4793       0.5074  -0.4824    1.4990      -0.7556
+    ##  adj.conf.high     pd  p.rope odds.ratio odds.ratio.conf.low
+    ##          1.819 1.0000 0.04425      2.737              1.5230
+    ##          2.027 1.0000 0.02150      3.114              1.6870
+    ##          1.143 0.6388 0.78300      1.143              0.5424
+    ##          2.905 1.0000 0.00275      4.948              2.2300
+    ##          1.922 0.9058 0.40700      1.831              0.7513
+    ##          1.853 0.8245 0.49920      1.615              0.6173
+    ##  odds.ratio.conf.high odds.ratio.adj.conf.low odds.ratio.adj.conf.high
+    ##                 5.066                  1.2630                    6.168
+    ##                 6.302                  1.3990                    7.595
+    ##                 2.518                  0.4389                    3.135
+    ##                13.270                  1.8460                   18.260
+    ##                 4.884                  0.5626                    6.837
+    ##                 4.475                  0.4697                    6.377
+    ## Means sharing a letter: the simultaneous band of their difference holds 0 (not evidence that they are equal).
+
+``` r
+
 pb$pairs[, c("level1", "level2", "estimate", "conf.low", "conf.high", "adj.conf.low", "adj.conf.high", "pd", "p.rope")]
 ```
 
@@ -171,7 +235,7 @@ pb$means[, c("period", "response", "group")]
 ```
 
     ##   period   response group
-    ## 1      1 0.20117213    a 
+    ## 1      1 0.20117213     a
     ## 2      2 0.08347246     b
     ## 3      3 0.07453561     b
     ## 4      4 0.04787770     b
@@ -287,8 +351,8 @@ R2_model(fit)
 
     ## Nakagawa R2 of each posterior draw (4000 draws): median, posterior SD and 95% equal-tailed interval
     ##           R2 estimate posterior.sd conf.low conf.high
-    ##     Marginal   0.0944       0.0398   0.0377     0.192
-    ##  Conditional   0.2170       0.0620   0.1230     0.361
+    ##     Marginal  0.09439      0.03984  0.03768    0.1918
+    ##  Conditional  0.21710      0.06197  0.12300    0.3614
 
 ## Are the draws good enough?
 

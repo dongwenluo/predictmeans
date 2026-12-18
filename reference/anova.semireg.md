@@ -151,11 +151,11 @@ anova(fm)
 #> Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)
 #> 
 #> Response: rate
-#>                    F Df  Df.res  Pr(>F)    
-#> (Intercept)   6.5438  1 116.395 0.01181 *  
-#> pressure    183.8452  1 109.641 < 2e-16 ***
-#> QB            6.8948  1  33.301 0.01296 *  
-#> pressure:QB 219.5102  1 114.064 < 2e-16 ***
+#>                   F Df Df.res Pr(>F)    
+#> (Intercept)   6.544  1  116.4 0.0118 *  
+#> pressure    183.845  1  109.6 <2e-16 ***
+#> QB            6.895  1   33.3 0.0130 *  
+#> pressure:QB 219.510  1  114.1 <2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 

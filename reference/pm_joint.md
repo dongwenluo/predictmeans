@@ -83,7 +83,8 @@ pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
 ## Value
 
 A data frame (class `"pm_joint"`) with one row per test: the `by` levels
-(if any), `df1`, `df2`, `F.ratio` and `p.value`. Attribute `"df_method"`
+(if any), `df1`, `df2`, `statistic` (the F ratio; `$F.ratio`, its name
+before 2.0.3, still reads it) and `p.value`. Attribute `"df_method"`
 says how `df2` was found, `"modelterm"` and `"hypothesis"`
 (`"equal means"` or `"contrasts"`) what was tested;
 [`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md)
@@ -191,19 +192,19 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
   fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Oats)
   # nitrogen within each variety (SAS SLICE)
   pm_joint(fm, "nitro:Variety", by = "Variety")
-#>       Variety df1      df2   F.ratio      p.value
-#> 1 Golden Rain   3 45.00014 13.022765 2.969017e-06
-#> 2  Marvellous   3 45.00014  9.952878 3.769239e-05
-#> 3     Victory   3 45.00014 15.315709 5.256861e-07
+#>       Variety df1 df2 statistic   p.value
+#> 1 Golden Rain   3  45    13.023 2.969e-06
+#> 2  Marvellous   3  45     9.953 3.769e-05
+#> 3     Victory   3  45    15.316 5.257e-07
   # varieties within each nitrogen level
   pm_joint(fm, "nitro:Variety", by = "nitro")
-#>   nitro df1     df2   F.ratio   p.value
-#> 1     0   2 30.2308 1.2245400 0.3080589
-#> 2   0.2   2 30.2308 1.8814476 0.1697812
-#> 3   0.4   2 30.2308 0.2156336 0.8072596
-#> 4   0.6   2 30.2308 0.4010511 0.6731259
+#>   nitro df1   df2 statistic p.value
+#> 1     0   2 30.23    1.2245  0.3081
+#> 2   0.2   2 30.23    1.8814  0.1698
+#> 3   0.4   2 30.23    0.2156  0.8073
+#> 4   0.6   2 30.23    0.4011  0.6731
   # a set of contrasts: linear and quadratic nitrogen trends together
   pm_joint(fm, "nitro", ctrmatrix = contrast_family(Kmatrix(fm, "nitro"), "poly", max_degree = 2))
-#>   df1      df2  F.ratio     p.value
-#> 1   2 45.00014 56.51839 5.31137e-13
+#>   df1 df2 statistic   p.value
+#> 1   2  45     56.52 5.311e-13
 ```

@@ -241,7 +241,7 @@ curves, on a log axis with the reference line at 1 (the log-scale difference, <c
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An object of class <code>c("semipred", "pm_curves")</code>, a list. <code>tidy()</code> and <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> return its
+    <p>An object of class <code>c("semipred", "pm_curves")</code>, a list. <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> return its
 table, <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> the plot, and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows a summary (see <code><a href="tidy.pm_curves.html">tidy.pm_curves</a></code>); notes in <code>attr(, "advice")</code> (<code><a href="advice.html">advice</a></code>).</p>
 <dl><dt>means</dt>
 <dd><p>The curves: the factor columns of <code>modelterm</code>, the covariate(s), <code>estimate</code>,
@@ -392,10 +392,10 @@ means and their ratios.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Response: rate</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                    F Df Df.res    Pr(&gt;F)    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) 212.0416  1 19.129  8.34e-12 ***</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> QB            7.4998  1 19.129     0.013 *  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> QB:pressure 850.3744  2 19.129 &lt; 2.2e-16 ***</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                 F Df Df.res   Pr(&gt;F)    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) 212.0  1  19.13 8.34e-12 ***</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> QB            7.5  1  19.13    0.013 *  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> QB:pressure 850.4  2  19.13  &lt; 2e-16 ***</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -463,20 +463,20 @@ means and their ratios.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       from   to direction</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 1.204694 3.03         &gt;</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">dif</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   level1 level2 pressure   estimate std.error       df  statistic   p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    300    200    0.235 -1.0449975  1.527441 45.91625 -0.6841494 0.4973194</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    300    200    0.240 -1.0299244  1.501737 43.65998 -0.6858219 0.4964513</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    300    200    0.245 -1.0147977  1.478052 41.61922 -0.6865780 0.4961564</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    300    200    0.250 -0.9996155  1.456236 39.77708 -0.6864380 0.4964192</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    300    200    0.255 -0.9843763  1.436148 38.11648 -0.6854283 0.4972214</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    300    200    0.260 -0.9690784  1.417652 36.62072 -0.6835798 0.4985432</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    p.adj  conf.low conf.high adj.conf.low adj.conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.9817 -4.119727  2.029732    -5.277583      3.187588</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.9815 -4.057143  1.997294    -5.201065      3.141216</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.9815 -3.998435  1.968840    -5.129795      3.100199</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.9815 -3.943291  1.944060    -5.063331      3.064100</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.9816 -3.891414  1.922661    -5.001253      3.032500</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.9820 -3.842519  1.904362    -4.943162      3.005005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    contrast level1 level2 pressure   estimate std.error       df  statistic</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 300 - 200    300    200    0.235 -1.0449975  1.527441 45.91625 -0.6841494</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 300 - 200    300    200    0.240 -1.0299244  1.501737 43.65998 -0.6858219</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 300 - 200    300    200    0.245 -1.0147977  1.478052 41.61922 -0.6865780</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 300 - 200    300    200    0.250 -0.9996155  1.456236 39.77708 -0.6864380</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 300 - 200    300    200    0.255 -0.9843763  1.436148 38.11648 -0.6854283</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 300 - 200    300    200    0.260 -0.9690784  1.417652 36.62072 -0.6835798</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     p.value  p.adj  conf.low conf.high adj.conf.low adj.conf.high</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.4973194 0.9817 -4.119727  2.029732    -5.277583      3.187588</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.4964513 0.9815 -4.057143  1.997294    -5.201065      3.141216</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.4961564 0.9815 -3.998435  1.968840    -5.129795      3.100199</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.4964192 0.9815 -3.943291  1.944060    -5.063331      3.064100</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.4972214 0.9816 -3.891414  1.922661    -5.001253      3.032500</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.4985432 0.9820 -3.842519  1.904362    -4.943162      3.005005</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># slopes of the curves, and where they differ from zero over the whole range</span></span></span>
 <span class="r-in"><span><span class="va">slp</span> <span class="op">&lt;-</span> <span class="fu">semipred</span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, <span class="st">"pressure"</span>, deriv <span class="op">=</span> <span class="fl">1</span>, band <span class="op">=</span> <span class="st">"simultaneous"</span><span class="op">)</span></span></span>
@@ -503,27 +503,34 @@ means and their ratios.</p>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu">semipred</span><span class="op">(</span><span class="va">fbin</span>, <span class="st">"g"</span>, <span class="st">"x"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="semipred-7.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">semipred</span><span class="op">(</span><span class="va">fbin</span>, <span class="st">"g"</span>, <span class="st">"x"</span>, contr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"b"</span>, <span class="st">"a"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   level1 level2          x    estimate std.error  df   statistic   p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      b      a 0.00000000 -0.45522473 0.6497926 585 -0.70056929 0.4838504</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      b      a 0.02040816 -0.33493448 0.5511474 585 -0.60770395 0.5436197</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      b      a 0.04081633 -0.22141043 0.4721966 585 -0.46889458 0.6393197</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      b      a 0.04166667 -0.21684755 0.4693437 585 -0.46202292 0.6442367</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      b      a 0.06122449 -0.11603734 0.4138060 585 -0.28041479 0.7792584</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6      b      a 0.08163265 -0.02019993 0.3767867 585 -0.05361106 0.9572633</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     conf.low conf.high odds.ratio odds.ratio.conf.low odds.ratio.conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -1.7314352 0.8209857  0.6343054           0.1770302             2.272739</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -1.4174031 0.7475342  0.7153850           0.2423425             2.111786</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -1.1488175 0.7059966  0.8013877           0.3170114             2.025865</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -1.1386515 0.7049564  0.8050527           0.3202506             2.023758</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -0.9287637 0.6966891  0.8904420           0.3950418             2.007096</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -0.7602193 0.7198195  0.9800027           0.4675639             2.054062</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       response response.std.error response.conf.low response.conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -0.085618812         0.11998818        -0.3212789          0.1500413</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -0.068759270         0.11204132        -0.2888115          0.1512930</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -0.048832519         0.10372463        -0.2525505          0.1548855</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -0.047952102         0.10338742        -0.2510078          0.1551036</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -0.027041820         0.09632574        -0.2162282          0.1621446</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -0.004892268         0.09124612        -0.1841021          0.1743176</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   contrast level1 level2          x    estimate std.error  df   statistic</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    b - a      b      a 0.00000000 -0.45522395 0.6497923 585 -0.70056839</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    b - a      b      a 0.02040816 -0.33493389 0.5511473 585 -0.60770306</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    b - a      b      a 0.04081633 -0.22141002 0.4721965 585 -0.46889379</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    b - a      b      a 0.04166667 -0.21684715 0.4693436 585 -0.46202213</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    b - a      b      a 0.06122449 -0.11603708 0.4138060 585 -0.28041420</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    b - a      b      a 0.08163265 -0.02019981 0.3767867 585 -0.05361074</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     p.value   conf.low conf.high     response response.std.error</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.4838509 -1.7314339 0.8209860 -0.085618684         0.11998816</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.5436203 -1.4174023 0.7475345 -0.068759159         0.11204131</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.6393202 -1.1488169 0.7059969 -0.048832433         0.10372462</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.6442372 -1.1386509 0.7049566 -0.047952016         0.10338741</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.7792589 -0.9287634 0.6966893 -0.027041761         0.09632574</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.9572636 -0.7602191 0.7198195 -0.004892238         0.09124611</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   response.conf.low response.conf.high odds.ratio odds.ratio.std.error</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1        -0.3212787          0.1500414  0.6343059            0.4121671</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2        -0.2888114          0.1512930  0.7153854            0.3942827</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3        -0.2525504          0.1548856  0.8013880            0.3784126</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4        -0.2510077          0.1551037  0.8050530            0.3778465</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5        -0.2162281          0.1621446  0.8904422            0.3684703</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6        -0.1841021          0.1743176  0.9800028            0.3692520</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   odds.ratio.conf.low odds.ratio.conf.high</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1           0.1770304             2.272740</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2           0.2423427             2.111787</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3           0.3170116             2.025865</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4           0.3202508             2.023759</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5           0.3950419             2.007097</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6           0.4675640             2.054062</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># curves by two factors with an empty cell (no data for a:v): its curve is NA, the curves</span></span></span>
 <span class="r-in"><span><span class="co"># of A average the cells each level has, and contr compares A on the cells both have</span></span></span>

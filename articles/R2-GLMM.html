@@ -229,9 +229,9 @@ Code
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">mod_BodyL</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## # Adjusted R2 for mixed models (Piepho)</span></span>
 <span><span class="co">##                Total                Fixed               Random </span></span>
-<span><span class="co">##               73.39%               40.09%               33.30% </span></span>
+<span><span class="co">##               73.39%               40.09%                33.3% </span></span>
 <span><span class="co">## Container:Population           Population </span></span>
-<span><span class="co">##                5.18%               28.13%</span></span></code></pre>
+<span><span class="co">##               5.175%               28.13%</span></span></code></pre>
 <p>The values agree with the paper exactly. For comparison, Nakagawa and
 Schielzeth’s marginal (fixed effects) and conditional (fixed and random
 effects) R², which are the counterparts of the fixed and total shares.
@@ -310,7 +310,7 @@ Code
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">mod_poisson</span>, over_disp <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## # Adjusted R2 for mixed models (Piepho)</span></span>
 <span><span class="co">##  Total  Fixed Random </span></span>
-<span><span class="co">## 50.93%  9.13% 41.79% </span></span>
+<span><span class="co">## 50.93% 9.135% 41.79% </span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## Advice:</span></span>
 <span><span class="co">## i For a non-gaussian model the R2 is on the link (latent) scale: not</span></span>
@@ -373,9 +373,9 @@ Code
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">mod_color</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## # Adjusted R2 for mixed models (Piepho)</span></span>
 <span><span class="co">##                Total                Fixed               Random </span></span>
-<span><span class="co">##               29.46%                7.46%               21.99% </span></span>
+<span><span class="co">##               29.46%               7.465%               21.99% </span></span>
 <span><span class="co">## Container:Population           Population </span></span>
-<span><span class="co">##                0.12%               21.87% </span></span>
+<span><span class="co">##              0.1233%               21.87% </span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## Advice:</span></span>
 <span><span class="co">## i For a non-gaussian model the R2 is on the link (latent) scale: not</span></span>
@@ -445,7 +445,7 @@ Code
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">mod_clinic_logit</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## # Adjusted R2 for mixed models (Piepho)</span></span>
 <span><span class="co">##            Total            Fixed           Random Treatment:Clinic </span></span>
-<span><span class="co">##           75.73%            4.69%           71.04%            0.23% </span></span>
+<span><span class="co">##           75.73%           4.688%           71.04%          0.2254% </span></span>
 <span><span class="co">##           Clinic </span></span>
 <span><span class="co">##           70.81% </span></span>
 <span><span class="co">## </span></span>
@@ -459,7 +459,7 @@ Code
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="fu">fit_clinic</span><span class="op">(</span><span class="st">"probit"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## # Adjusted R2 for mixed models (Piepho)</span></span>
 <span><span class="co">##            Total            Fixed           Random Treatment:Clinic </span></span>
-<span><span class="co">##           77.90%            5.00%           72.90%            0.05% </span></span>
+<span><span class="co">##            77.9%               5%            72.9%         0.05358% </span></span>
 <span><span class="co">##           Clinic </span></span>
 <span><span class="co">##           72.84% </span></span>
 <span><span class="co">## </span></span>
@@ -473,7 +473,7 @@ Code
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="fu">fit_clinic</span><span class="op">(</span><span class="st">"cloglog"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## # Adjusted R2 for mixed models (Piepho)</span></span>
 <span><span class="co">##            Total            Fixed           Random Treatment:Clinic </span></span>
-<span><span class="co">##           72.63%            3.54%           69.09%            0.00% </span></span>
+<span><span class="co">##           72.63%           3.537%           69.09%       1.179e-08% </span></span>
 <span><span class="co">##           Clinic </span></span>
 <span><span class="co">##           69.09% </span></span>
 <span><span class="co">## </span></span>
@@ -585,7 +585,7 @@ Code
 <span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="fu">fit_patient</span><span class="op">(</span><span class="st">"logit"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## # Adjusted R2 for mixed models (Piepho)</span></span>
 <span><span class="co">##            Total            Fixed           Random Treatment:Clinic </span></span>
-<span><span class="co">##           34.57%            2.23%           32.34%            0.11% </span></span>
+<span><span class="co">##           34.57%           2.228%           32.34%           0.105% </span></span>
 <span><span class="co">##           Clinic </span></span>
 <span><span class="co">##           32.24% </span></span>
 <span><span class="co">## </span></span>
@@ -599,7 +599,7 @@ Code
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="fu">fit_patient</span><span class="op">(</span><span class="st">"probit"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## # Adjusted R2 for mixed models (Piepho)</span></span>
 <span><span class="co">##            Total            Fixed           Random Treatment:Clinic </span></span>
-<span><span class="co">##           37.48%            2.50%           34.97%            0.03% </span></span>
+<span><span class="co">##           37.48%           2.505%           34.97%         0.02575% </span></span>
 <span><span class="co">##           Clinic </span></span>
 <span><span class="co">##           34.95% </span></span>
 <span><span class="co">## </span></span>
@@ -613,7 +613,7 @@ Code
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="fu">fit_patient</span><span class="op">(</span><span class="st">"cloglog"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## # Adjusted R2 for mixed models (Piepho)</span></span>
 <span><span class="co">##            Total            Fixed           Random Treatment:Clinic </span></span>
-<span><span class="co">##           37.65%            1.91%           35.74%            0.00% </span></span>
+<span><span class="co">##           37.65%            1.91%           35.74%       2.106e-08% </span></span>
 <span><span class="co">##           Clinic </span></span>
 <span><span class="co">##           35.74% </span></span>
 <span><span class="co">## </span></span>
@@ -729,7 +729,7 @@ Code
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">mod_sire_k1</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## # Adjusted R2 for mixed models (Piepho)</span></span>
 <span><span class="co">##  Total  Fixed Random   sire </span></span>
-<span><span class="co">## 82.82% 50.20% 32.62% 32.62% </span></span>
+<span><span class="co">## 82.82%  50.2% 32.62% 32.62% </span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## Advice:</span></span>
 <span><span class="co">## i For a non-gaussian model the R2 is on the link (latent) scale: not</span></span>
@@ -774,7 +774,7 @@ Code
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">mod_sire_k12</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## # Adjusted R2 for mixed models (Piepho)</span></span>
 <span><span class="co">##  Total  Fixed Random   sire </span></span>
-<span><span class="co">## 68.47% 59.49%  8.99%  8.99% </span></span>
+<span><span class="co">## 68.47% 59.49% 8.986% 8.986% </span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## Advice:</span></span>
 <span><span class="co">## i For a non-gaussian model the R2 is on the link (latent) scale: not</span></span>
@@ -816,7 +816,7 @@ Code
 <span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">mod_lamb_k1</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## # Adjusted R2 for mixed models (Piepho)</span></span>
 <span><span class="co">##  Total  Fixed Random   sire </span></span>
-<span><span class="co">##  9.90%  5.57%  4.33%  4.33% </span></span>
+<span><span class="co">## 9.902% 5.569% 4.333% 4.333% </span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## Advice:</span></span>
 <span><span class="co">## i For a non-gaussian model the R2 is on the link (latent) scale: not</span></span>
@@ -830,7 +830,7 @@ Code
 <span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">mod_lamb_k12</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## # Adjusted R2 for mixed models (Piepho)</span></span>
 <span><span class="co">##  Total  Fixed Random   sire </span></span>
-<span><span class="co">## 23.32% 20.25%  3.07%  3.07% </span></span>
+<span><span class="co">## 23.32% 20.25% 3.074% 3.074% </span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## Advice:</span></span>
 <span><span class="co">## i For a non-gaussian model the R2 is on the link (latent) scale: not</span></span>

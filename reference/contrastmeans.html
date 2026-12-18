@@ -203,7 +203,7 @@ normal-based.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An object of class <code>"contrastmeans"</code>, a list. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows the contrasts, <code>tidy()</code> and
+    <p>An object of class <code>"contrastmeans"</code>, a list. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows the contrasts, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and
 <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> return the table <code>contrasts</code> (<code>what = "joint"</code>: the joint test). Its first
 components are those of 1.x:</p>
 <dl><dt>The t tests of the specified contrasts</dt>
@@ -214,8 +214,8 @@ components are those of 1.x:</p>
 <dd><p>A contrast matrix.</p></dd>
 
 <dt>Joint F test of the contrasts</dt>
-<dd><p>With <code>joint = TRUE</code>: <code>df1</code>, <code>df2</code>, <code>F.ratio</code> and
-  <code>p.value</code> of the joint test (and <code>Perm_p_value</code> with <code>permlist</code>).</p></dd>
+<dd><p>With <code>joint = TRUE</code>: <code>df1</code>, <code>df2</code>, <code>statistic</code>
+  (the F ratio) and <code>p.value</code> of the joint test (and <code>Perm_p_value</code> with <code>permlist</code>).</p></dd>
 
 </dl><p>and then the tables in the layout of <code><a href="predictmeans.html">predictmeans</a></code>, unrounded:</p>
 <dl><dt>contrasts</dt>
@@ -225,7 +225,8 @@ components are those of 1.x:</p>
   <code>adj</code>), <code>p.equiv</code> (with <code>equivalence</code>), <code>conf.low</code>, <code>conf.high</code>,
   <code>adj.conf.low</code>, <code>adj.conf.high</code> (simultaneous, with the adjustments that have them),
   <code>p.method</code>, and for a log or logit scale (link, or a log response) <code>ratio</code> or
-  <code>odds.ratio</code> with its limits when the weights of every contrast sum to zero.</p></dd>
+  <code>odds.ratio</code> (Cox: <code>hazard.ratio</code>, survreg: <code>time.ratio</code>) with its SE (delta method) and its
+  limits (simultaneous ones too) when the weights of every contrast sum to zero.</p></dd>
 
 <dt>joint</dt>
 <dd><p>With <code>joint = TRUE</code>: the joint test, unrounded.</p></dd>
@@ -283,8 +284,8 @@ components are those of 1.x:</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Joint F test: F(2, 30.2) = 12.499, p = 0.000111</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">ct</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     contrast  estimate std.error       df  statistic      p.value        p.adj</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 contrast 1  -8.50000  9.715029 30.23074 -0.8749331 3.885088e-01 3.885088e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 contrast 2 -45.66667  9.715029 30.23074 -4.7006208 5.331539e-05 5.331539e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 contrast 1  -8.50000  9.715028 30.23075 -0.8749332 3.885088e-01 3.885088e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 contrast 2 -45.66667  9.715028 30.23075 -4.7006213 5.331526e-05 5.331526e-05</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    conf.low conf.high p.method</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 -28.33439  11.33439        t</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 -65.50105 -25.83228        t</span>

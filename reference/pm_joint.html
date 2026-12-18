@@ -135,7 +135,8 @@ by <code>contrastmeans(joint = TRUE)</code>, whose own advice covers the fit).</
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame (class <code>"pm_joint"</code>) with one row per test: the <code>by</code> levels (if any), <code>df1</code>,
-<code>df2</code>, <code>F.ratio</code> and <code>p.value</code>. Attribute <code>"df_method"</code> says how <code>df2</code> was found,
+<code>df2</code>, <code>statistic</code> (the F ratio; <code>$F.ratio</code>, its name before 2.0.3, still reads it) and
+<code>p.value</code>. Attribute <code>"df_method"</code> says how <code>df2</code> was found,
 <code>"modelterm"</code> and <code>"hypothesis"</code> (<code>"equal means"</code> or <code>"contrasts"</code>) what was tested;
 <code><a href="advice.html">advice()</a></code> reads the cautions on the fit and the tests (printed below the table).</p>
     </div>
@@ -214,21 +215,21 @@ much data to that of the Wald test; it is not a frequentist p-value.</p>
 <span class="r-in"><span>  <span class="va">fm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">nitro</span><span class="op">*</span><span class="va">Variety</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span><span class="op">|</span><span class="va">Block</span><span class="op">/</span><span class="va">Variety</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">Oats</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="co"># nitrogen within each variety (SAS SLICE)</span></span></span>
 <span class="r-in"><span>  <span class="fu">pm_joint</span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro:Variety"</span>, by <span class="op">=</span> <span class="st">"Variety"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       Variety df1      df2   F.ratio      p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Golden Rain   3 45.00014 13.022765 2.969017e-06</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  Marvellous   3 45.00014  9.952878 3.769239e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     Victory   3 45.00014 15.315709 5.256861e-07</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       Variety df1 df2 statistic   p.value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Golden Rain   3  45    13.023 2.969e-06</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  Marvellous   3  45     9.953 3.769e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3     Victory   3  45    15.316 5.257e-07</span>
 <span class="r-in"><span>  <span class="co"># varieties within each nitrogen level</span></span></span>
 <span class="r-in"><span>  <span class="fu">pm_joint</span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro:Variety"</span>, by <span class="op">=</span> <span class="st">"nitro"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   nitro df1     df2   F.ratio   p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     0   2 30.2308 1.2245400 0.3080589</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0.2   2 30.2308 1.8814476 0.1697812</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3   0.4   2 30.2308 0.2156336 0.8072596</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4   0.6   2 30.2308 0.4010511 0.6731259</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   nitro df1   df2 statistic p.value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     0   2 30.23    1.2245  0.3081</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0.2   2 30.23    1.8814  0.1698</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   0.4   2 30.23    0.2156  0.8073</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   0.6   2 30.23    0.4011  0.6731</span>
 <span class="r-in"><span>  <span class="co"># a set of contrasts: linear and quadratic nitrogen trends together</span></span></span>
 <span class="r-in"><span>  <span class="fu">pm_joint</span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro"</span>, ctrmatrix <span class="op">=</span> <span class="fu"><a href="contrast_family.html">contrast_family</a></span><span class="op">(</span><span class="fu"><a href="Kmatrix.html">Kmatrix</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro"</span><span class="op">)</span>, <span class="st">"poly"</span>, max_degree <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   df1      df2  F.ratio     p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   2 45.00014 56.51839 5.31137e-13</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   df1 df2 statistic   p.value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   2  45     56.52 5.311e-13</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

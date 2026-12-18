@@ -616,6 +616,12 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
   Only when comparisons are asked for: the p-value matrix of the
   letters.
 
+The columns of `means` and `pairs` are in one order in every front end:
+the keys (with `atvar` its factors first), the model-scale statistics,
+each back-transformed block whole (`response` with its SE and limits;
+`ratio`, ...), then the letters and bookkeeping (`group`, `n`,
+`estimable`, `p.method`).
+
 - means:
 
   A data frame with one row per predicted mean and fixed column names:
@@ -632,37 +638,43 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
   interval around it can show); when the means are back-transformed also
   `response`, `response.std.error` (delta method, as emmeans with
   `type = "response"`), `response.conf.low` and `response.conf.high`;
-  `group` (letters, when pairwise comparisons are made: lowercase a, b,
-  c; `options(predictmeans.letters = "upper")` gives A, B, C as before
-  2.0.1; when a factor of `modelterm` is itself named `group`, it is
-  kept and the letters are left out, with a message), `n` (number of
+  `group` (letters, when pairwise comparisons are made, without padding
+  spaces: lowercase a, b, c; `options(predictmeans.letters = "upper")`
+  gives A, B, C as before 2.0.1; when a factor of `modelterm` is itself
+  named `group`, the letters are in `.group`), `n` (number of
   observations) and `estimable`. Values are not rounded. Also returned
-  by `tidy()` and
+  by [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
   [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html).
 
 - pairs:
 
   A data frame with one row per pairwise comparison (`NULL` with one
   mean, or with more than 100 means when no comparison was asked for;
-  see `adj`): `level1`, `level2`, `by` (the level of `atvar`, when
-  given; `NA` for pairs across levels), `estimate` (mean of `level1`
-  minus mean of `level2`), `std.error`, `df`, `statistic` (t),
-  `p.value`, `p.adj` (adjusted by `adj`, within each level of `atvar`
-  when given), `p.equiv` (with `equivalence`: the TOST p-value),
-  `conf.low` and `conf.high` (limits of each difference at `conf_level`,
-  not adjusted), `lsd` (the half-width of those limits), `adj.conf.low`
-  and `adj.conf.high` (simultaneous limits within each family, which
-  exclude 0 exactly when `p.adj` is below `1 - conf_level`, as SAS
-  `AdjLower` and `AdjUpper` and emmeans; for `adj` "tukey" (each pair's
-  own df, as SAS `ADJDFE=ROW`), "bonferroni", "sidak", "scheffe" and
-  "mvt"; the step-down and false discovery rate methods have none) and
-  `p.method`; with `permlist` the limits are permutation-t limits
-  (estimate +- c SE, c the critical value of the permutation test), and
-  the adjusted limits use the permutation distribution of the family's
-  largest \|t\| ("tukey", "mvt", "westfall") or each pair's at level/m
-  ("bonferroni", "sidak"); for a log link or `trans = exp` also `ratio`
-  (of the back-transformed means, `exp(estimate)`), `ratio.conf.low` and
-  `ratio.conf.high`, and for a logit link `odds.ratio` with its limits.
+  see `adj`): `by` (the level of `atvar`, when given; only the pairs
+  within a level, the families, are listed), `contrast` (`"A:L - B:L"`;
+  within a level of `atvar` without its factors, `"A - B"`), `level1`,
+  `level2`, `estimate` (mean of `level1` minus mean of `level2`),
+  `std.error`, `df`, `statistic` (t), `p.value`, `p.adj` (adjusted by
+  `adj`, within each level of `atvar` when given), `p.equiv` (with
+  `equivalence`: the TOST p-value), `conf.low` and `conf.high` (limits
+  of each difference at `conf_level`, not adjusted), `lsd` (the
+  half-width of those limits), `adj.conf.low` and `adj.conf.high`
+  (simultaneous limits within each family, which exclude 0 exactly when
+  `p.adj` is below `1 - conf_level`, as SAS `AdjLower` and `AdjUpper`
+  and emmeans; for `adj` "tukey" (each pair's own df, as SAS
+  `ADJDFE=ROW`), "bonferroni", "sidak", "scheffe" and "mvt"; the
+  step-down and false discovery rate methods have none) and `p.method`;
+  with `permlist` the limits are permutation-t limits (estimate +- c SE,
+  c the critical value of the permutation test), and the adjusted limits
+  use the permutation distribution of the family's largest \|t\|
+  ("tukey", "mvt", "westfall") or each pair's at level/m ("bonferroni",
+  "sidak"); for a log link or `trans = exp` also `ratio` (of the
+  back-transformed means, `exp(estimate)`), `ratio.std.error` (delta
+  method, as emmeans), `ratio.conf.low`, `ratio.conf.high` and, with
+  simultaneous limits, `ratio.adj.conf.low`, `ratio.adj.conf.high`
+  ([`exp()`](https://rdrr.io/r/base/Log.html) of the model-scale
+  limits); for a logit link `odds.ratio`, Cox models `hazard.ratio`,
+  survreg `time.ratio`, each with the same columns.
 
 - settings:
 
@@ -680,9 +692,13 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
   the means shown (`disagree`; 0 and `exact = TRUE` when all SEDs are
   equal), and `left_out`, the means over empty cells that have none.
 
-The result has class `c("predictmeans", "pdmlist")`. Printing shows the
-legacy tables; the `means`, `pairs` and `settings` elements are not
-printed. Plots come from `autoplot()`; notes for this fit are in
+The result has class `c("predictmeans", "pdmlist")`.
+[`print()`](https://rdrr.io/r/base/print.html) shows the `means` table
+with a footer (number of pairs, SED, LSD, adjustment),
+[`summary()`](https://rdrr.io/r/base/summary.html) adds the `pairs`
+table, and `print(x, legacy = TRUE)` the 1.x tables (see
+[`autoplot.predictmeans`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)).
+Plots come from `autoplot()`; notes for this fit are in
 `attr(, "advice")`, read with
 [`advice`](https://dongwenluo.github.io/predictmeans/reference/advice.md).
 
@@ -788,6 +804,29 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
   fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data=Oats)
   ## The results as tables (columns described under Value)
   pm <- predictmeans(fm, "nitro")
+  summary(pm)
+#> Predicted means for 'nitro' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
+#> Confidence limits: 95%
+#> 
+#>  nitro estimate std.error    df conf.low conf.high
+#>      0    79.39     7.175 6.792    62.32     96.46
+#>    0.2    98.89     7.175 6.792    81.82    115.96
+#>    0.4   114.22     7.175 6.792    97.15    131.29
+#>    0.6   123.39     7.175 6.792   106.32    140.46
+#> 
+#> 6 pairwise comparisons; 6 with p < 0.05.
+#>   contrast estimate std.error df statistic  p.value conf.low conf.high
+#>    0 - 0.2  -19.500     4.436 45    -4.396  < 1e-04   -28.43  -10.5659
+#>    0 - 0.4  -34.833     4.436 45    -7.853  < 1e-04   -43.77  -25.8993
+#>  0.2 - 0.4  -15.333     4.436 45    -3.457 0.001205   -24.27   -6.3993
+#>    0 - 0.6  -44.000     4.436 45    -9.919  < 1e-04   -52.93  -35.0659
+#>  0.2 - 0.6  -24.500     4.436 45    -5.523  < 1e-04   -33.43  -15.5659
+#>  0.4 - 0.6   -9.167     4.436 45    -2.067  0.04456   -18.10   -0.2326
+#> 
+#> SED: 4.436 (equal for all pairs)
+#> LSD (5%): 8.934 (equal for all pairs)
+#> p-values: t tests, not adjusted.
+#> Comparison intervals: mean +/- 0.6226 SE (44.6% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
   pm$means
 #>   nitro  estimate std.error       df  conf.low conf.high comparison.low
 #> 1     0  79.38889  7.174754 6.791824  62.31730  96.46047       74.92186
@@ -800,13 +839,13 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #> 3       118.68925 18      TRUE
 #> 4       127.85592 18      TRUE
   pm$pairs
-#>   level1 level2   estimate std.error       df statistic      p.value
-#> 1      0    0.2 -19.500000  4.435752 45.00014 -4.396098 6.656699e-05
-#> 2      0    0.4 -34.833333  4.435752 45.00014 -7.852859 5.648849e-10
-#> 3    0.2    0.4 -15.333333  4.435752 45.00014 -3.456761 1.205045e-03
-#> 4      0    0.6 -44.000000  4.435752 45.00014 -9.919400 6.696622e-13
-#> 5    0.2    0.6 -24.500000  4.435752 45.00014 -5.523302 1.583303e-06
-#> 6    0.4    0.6  -9.166667  4.435752 45.00014 -2.066542 4.456070e-02
+#>    contrast level1 level2   estimate std.error       df statistic      p.value
+#> 1   0 - 0.2      0    0.2 -19.500000  4.435752 45.00014 -4.396098 6.656699e-05
+#> 2   0 - 0.4      0    0.4 -34.833333  4.435752 45.00014 -7.852859 5.648849e-10
+#> 3 0.2 - 0.4    0.2    0.4 -15.333333  4.435752 45.00014 -3.456761 1.205045e-03
+#> 4   0 - 0.6      0    0.6 -44.000000  4.435752 45.00014 -9.919400 6.696622e-13
+#> 5 0.2 - 0.6    0.2    0.6 -24.500000  4.435752 45.00014 -5.523302 1.583303e-06
+#> 6 0.4 - 0.6    0.4    0.6  -9.166667  4.435752 45.00014 -2.066542 4.456070e-02
 #>          p.adj  conf.low   conf.high      lsd p.method
 #> 1 6.656699e-05 -28.43406 -10.5659375 8.934062        t
 #> 2 5.648849e-10 -43.76740 -25.8992708 8.934062        t
@@ -933,23 +972,71 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #> $version
 #> [1] "2.0.2.9000"
 #> 
-  summary(pm)
-#> Predicted means for 'nitro' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
-#> Confidence limits: 95%
-#> 
-#>  nitro estimate std.error    df conf.low conf.high
-#>      0    79.39     7.175 6.792    62.32     96.46
-#>    0.2    98.89     7.175 6.792    81.82    115.96
-#>    0.4   114.22     7.175 6.792    97.15    131.29
-#>    0.6   123.39     7.175 6.792   106.32    140.46
-#> 
-#> 6 pairwise comparisons.
-#> SED: min 4.436, mean 4.436, max 4.436
-#> LSD (5%): 8.934 (equal for all pairs)
-#> p-values: t tests, adjusted by 'none'.
-#> Comparison intervals: mean +/- 0.6226 SE (44.6% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
   ## Means within each variety, Tukey-adjusted pairs; plots from the result
   predictout <- predictmeans(fm, "nitro:Variety", atvar="Variety", adj="tukey")
+  summary(predictout)
+#> Predicted means for 'nitro:Variety' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
+#> Confidence limits: 95%
+#> 
+#>      Variety nitro estimate std.error    df conf.low conf.high group
+#>  Golden Rain     0    80.00     9.107 16.08    60.70      99.3   a  
+#>  Golden Rain   0.2    98.50     9.107 16.08    79.20     117.8   ab 
+#>  Golden Rain   0.4   114.67     9.107 16.08    95.37     134.0    bc
+#>  Golden Rain   0.6   124.83     9.107 16.08   105.53     144.1     c
+#>   Marvellous     0    86.67     9.107 16.08    67.37     106.0   a  
+#>   Marvellous   0.2   108.50     9.107 16.08    89.20     127.8    b 
+#>   Marvellous   0.4   117.17     9.107 16.08    97.87     136.5    b 
+#>   Marvellous   0.6   126.83     9.107 16.08   107.53     146.1    b 
+#>      Victory     0    71.50     9.107 16.08    52.20      90.8   a  
+#>      Victory   0.2    89.67     9.107 16.08    70.37     109.0   a  
+#>      Victory   0.4   110.83     9.107 16.08    91.54     130.1    b 
+#>      Victory   0.6   118.50     9.107 16.08    99.20     137.8    b 
+#> 
+#> 18 pairwise comparisons within each level of Variety; 10 with adjusted p < 0.05.
+#>           by  contrast estimate std.error df statistic   p.value    p.adj
+#>  Golden Rain   0 - 0.2  -18.500     7.683 45   -2.4079    0.0202  0.09004
+#>  Golden Rain   0 - 0.4  -34.667     7.683 45   -4.5122   < 1e-04  0.00026
+#>  Golden Rain   0 - 0.6  -44.833     7.683 45   -5.8354   < 1e-04  < 1e-04
+#>  Golden Rain 0.2 - 0.4  -16.167     7.683 45   -2.1042   0.04098   0.1673
+#>  Golden Rain 0.2 - 0.6  -26.333     7.683 45   -3.4275  0.001313 0.006939
+#>  Golden Rain 0.4 - 0.6  -10.167     7.683 45   -1.3233    0.1924   0.5533
+#>   Marvellous   0 - 0.2  -21.833     7.683 45   -2.8418  0.006719  0.03281
+#>   Marvellous   0 - 0.4  -30.500     7.683 45   -3.9698 0.0002562 0.001416
+#>   Marvellous   0 - 0.6  -40.167     7.683 45   -5.2280   < 1e-04  < 1e-04
+#>   Marvellous 0.2 - 0.4   -8.667     7.683 45   -1.1280    0.2653   0.6744
+#>   Marvellous 0.2 - 0.6  -18.333     7.683 45   -2.3862   0.02129  0.09436
+#>   Marvellous 0.4 - 0.6   -9.667     7.683 45   -1.2582    0.2148   0.5938
+#>      Victory   0 - 0.2  -18.167     7.683 45   -2.3645   0.02243  0.09884
+#>      Victory   0 - 0.4  -39.333     7.683 45   -5.1196   < 1e-04  < 1e-04
+#>      Victory   0 - 0.6  -47.000     7.683 45   -6.1174   < 1e-04  < 1e-04
+#>      Victory 0.2 - 0.4  -21.167     7.683 45   -2.7550  0.008441  0.04058
+#>      Victory 0.2 - 0.6  -28.833     7.683 45   -3.7529 0.0004985 0.002714
+#>      Victory 0.4 - 0.6   -7.667     7.683 45   -0.9979    0.3237   0.7514
+#>  adj.conf.low adj.conf.high
+#>        -39.00        1.9958
+#>        -55.16      -14.1709
+#>        -65.33      -24.3375
+#>        -36.66        4.3291
+#>        -46.83       -5.8375
+#>        -30.66       10.3291
+#>        -42.33       -1.3375
+#>        -51.00      -10.0042
+#>        -60.66      -19.6709
+#>        -29.16       11.8291
+#>        -38.83        2.1625
+#>        -30.16       10.8291
+#>        -38.66        2.3291
+#>        -59.83      -18.8375
+#>        -67.50      -26.5042
+#>        -41.66       -0.6709
+#>        -49.33       -8.3375
+#>        -28.16       12.8291
+#> 
+#> SED: 7.683 (equal for all pairs)
+#> LSD (5%, tukey): 20.5 (equal for all pairs)
+#> p-values: t tests, adjusted by 'tukey'.
+#> Means sharing a letter: no difference detected at the 5% level within each level of Variety (not evidence that they are equal).
+#> Comparison intervals: mean +/- 1.125 SE (72.3% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
   names(predictout)
 #>  [1] "Predicted Means"                                         
 #>  [2] "Standard Error of Means"                                 
@@ -971,18 +1058,18 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
   ## lme fits work the same way
   fl <- lme(yield ~ nitro*Variety, random=~1|Block/Variety, data=Oats)
   predictmeans(fl, "nitro", adj="BH")$pairs
-#>   level1 level2   estimate std.error       df statistic      p.value
-#> 1      0    0.2 -19.500000  4.435758 44.99995 -4.396092 6.656854e-05
-#> 2      0    0.4 -34.833333  4.435758 44.99995 -7.852849 5.649186e-10
-#> 3    0.2    0.4 -15.333333  4.435758 44.99995 -3.456756 1.205064e-03
-#> 4      0    0.6 -44.000000  4.435758 44.99995 -9.919388 6.697176e-13
-#> 5    0.2    0.6 -24.500000  4.435758 44.99995 -5.523296 1.583358e-06
-#> 6    0.4    0.6  -9.166667  4.435758 44.99995 -2.066539 4.456098e-02
+#>    contrast level1 level2   estimate std.error       df statistic      p.value
+#> 1   0 - 0.2      0    0.2 -19.500000  4.435758 44.99995 -4.396092 6.656859e-05
+#> 2   0 - 0.4      0    0.4 -34.833333  4.435758 44.99995 -7.852848 5.649197e-10
+#> 3 0.2 - 0.4    0.2    0.4 -15.333333  4.435758 44.99995 -3.456756 1.205064e-03
+#> 4   0 - 0.6      0    0.6 -44.000000  4.435758 44.99995 -9.919388 6.697195e-13
+#> 5 0.2 - 0.6    0.2    0.6 -24.500000  4.435758 44.99995 -5.523295 1.583360e-06
+#> 6 0.4 - 0.6    0.4    0.6  -9.166667  4.435758 44.99995 -2.066539 4.456099e-02
 #>          p.adj  conf.low   conf.high      lsd p.method
-#> 1 9.985280e-05 -28.43407 -10.5659255 8.934075        t
-#> 2 1.694756e-09 -43.76741 -25.8992588 8.934075        t
-#> 3 1.446076e-03 -24.26741  -6.3992588 8.934075        t
-#> 4 4.018305e-12 -52.93407 -35.0659255 8.934075        t
-#> 5 3.166715e-06 -33.43407 -15.5659255 8.934075        t
-#> 6 4.456098e-02 -18.10074  -0.2325921 8.934075        t
+#> 1 9.985289e-05 -28.43407 -10.5659250 8.934075        t
+#> 2 1.694759e-09 -43.76741 -25.8992584 8.934075        t
+#> 3 1.446077e-03 -24.26741  -6.3992584 8.934075        t
+#> 4 4.018317e-12 -52.93407 -35.0659250 8.934075        t
+#> 5 3.166719e-06 -33.43407 -15.5659250 8.934075        t
+#> 6 4.456099e-02 -18.10074  -0.2325917 8.934075        t
 ```

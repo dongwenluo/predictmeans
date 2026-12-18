@@ -291,82 +291,30 @@ regression coefficients in a linear model. <em>Journal of Statistical Computatio
 <span class="r-in"><span><span class="co">## Permutation test for multiple comparisons</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span>model<span class="op">=</span><span class="va">fm</span>, modelterm<span class="op">=</span><span class="st">"nitro:Variety"</span>, atvar<span class="op">=</span><span class="st">"Variety"</span>, adj<span class="op">=</span><span class="st">"BH"</span>,</span></span>
 <span class="r-in"><span>  permlist<span class="op">=</span><span class="va">permlme</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $`Predicted Means`</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       Variety Golden Rain Marvellous  Victory</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro                                        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0                 80.0000    86.6667  71.5000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.2               98.5000   108.5000  89.6667</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.4              114.6667   117.1667 110.8333</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.6              124.8333   126.8333 118.5000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Predicted means for 'nitro:Variety' (lme model; df: permutation)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Confidence limits: 95% (the model's t limits of each mean; the permutation tests are of the comparisons)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $`Standard Error of Means`</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All means have the same SE </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                    9.10696 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Variety nitro estimate std.error df conf.low conf.high group</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain     0    80.00     9.107 NA    60.70      99.3   a  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain   0.2    98.50     9.107 NA    79.20     117.8    b </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain   0.4   114.67     9.107 NA    95.37     134.0    bc</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain   0.6   124.83     9.107 NA   105.53     144.1     c</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous     0    86.67     9.107 NA    67.37     106.0   a  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous   0.2   108.50     9.107 NA    89.20     127.8    b </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous   0.4   117.17     9.107 NA    97.87     136.5    bc</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous   0.6   126.83     9.107 NA   107.53     146.1     c</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory     0    71.50     9.107 NA    52.20      90.8   a  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory   0.2    89.67     9.107 NA    70.37     109.0    b </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory   0.4   110.83     9.107 NA    91.54     130.1     c</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory   0.6   118.50     9.107 NA    99.20     137.8     c</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $`Standard Error of Differences`</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Max.SED  Min.SED Aveg.SED </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9.715029 7.682957 9.160827 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"For the Same Level of Factor")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             nitro  Variety</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aveg.SED 9.715029 7.682957</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Min.SED  9.715029 7.682957</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Max.SED  9.715029 7.682957</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $`Approximated LSD`</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Max.LSD  Min.LSD Aveg.LSD </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 19.43006 15.36591 18.32165 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"For the Same Level of Factor")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             nitro  Variety</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aveg.LSD 19.43006 15.36591</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Min.LSD  19.43006 15.36591</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Max.LSD  19.43006 15.36591</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"Note")</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "This is a approximate LSD (i.e. 2*SED) at 0.05 level."</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $`Pairwise '99' times permuted p-value (adjusted by 'BH' method)`</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "For variable 'nitro' at each level of 'Variety'"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $`Golden Rain`</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     0     0.2   0.4  0.6 Group</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0   1                    a    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.2 0.015 1               b   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.4 0.015 0.06  1         bc  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.6 0.015 0.015 0.27 1     c  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $Marvellous</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     0    0.2  0.4  0.6 Group</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0   1                  a    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.2 0.03 1              b   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.4 0.03 0.31 1         bc  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.6 0.03 0.03 0.31 1     c  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $Victory</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     0     0.2   0.4  0.6 Group</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0   1                    a    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.2 0.048 1               b   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.4 0.02  0.045 1          c  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.6 0.02  0.02  0.38 1     c  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $mean_table</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $mean_table$Table</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        Variety nitro     Mean      SE Df  LL(95%)  UL(95%) LetterGrp</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  Golden Rain     0  80.0000 9.10696 NA  60.7021  99.2979       a  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  Golden Rain   0.2  98.5000 9.10696 NA  79.2021 117.7979        b </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7  Golden Rain   0.4 114.6667 9.10696 NA  95.3688 133.9645        bc</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10 Golden Rain   0.6 124.8333 9.10696 NA 105.5355 144.1312         c</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   Marvellous     0  86.6667 9.10696 NA  67.3688 105.9645       a  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5   Marvellous   0.2 108.5000 9.10696 NA  89.2021 127.7979        b </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8   Marvellous   0.4 117.1667 9.10696 NA  97.8688 136.4645        bc</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11  Marvellous   0.6 126.8333 9.10696 NA 107.5355 146.1312         c</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      Victory     0  71.5000 9.10696 NA  52.2021  90.7979       a  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6      Victory   0.2  89.6667 9.10696 NA  70.3688 108.9645        b </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9      Victory   0.4 110.8333 9.10696 NA  91.5355 130.1312         c</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12     Victory   0.6 118.5000 9.10696 NA  99.2021 137.7979         c</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $mean_table$Note</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Letter-based representation of pairwise comparisons at significant level '0.05' at each level of Variety"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18 pairwise comparisons within each level of Variety; 13 with adjusted p &lt; 0.05. summary() lists them.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SED: 7.683 (equal for all pairs)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> LSD (5%, not adjusted): min 13.83, mean 16.57, max 19.54 (they differ: use each pair's p-value or LSD)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 'BH' is step-wise: no LSD goes with its adjusted p-values; compare the means by them.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> p-values: permutation (99 permutations), adjusted by 'BH'.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Means sharing a letter: no difference detected at the 5% level within each level of Variety (not evidence that they are equal).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Comparison intervals: mean +/- 0.9097 SE (63.7% intervals); means differ at the 5% level (not adjusted) when these do not overlap (the LSDs differ: 1 of 18 pairs are judged differently by their own test). The 95% confidence limits are not for comparing means.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## Permutation test for specified contrasts</span></span></span>
 <span class="r-in"><span><span class="va">cm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span>,</span></span>
@@ -383,18 +331,18 @@ regression coefficients in a linear model. <em>Journal of Statistical Computatio
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients of (fixed) effects:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                            Estimate Std. Error t value Perm_p_value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)                 80.0000     9.1070  8.7844           NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.2                    18.5000     7.6829  2.4079         0.02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.4                    34.6667     7.6829  4.5122         0.01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.6                    44.8333     7.6829  5.8354         0.01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> VarietyMarvellous            6.6667     9.7150  0.6862         0.57</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> VarietyVictory              -8.5000     9.7150 -0.8749         0.43</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.2:VarietyMarvellous   3.3333    10.8653  0.3068         0.78</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.4:VarietyMarvellous  -4.1667    10.8653 -0.3835         0.71</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.6:VarietyMarvellous  -4.6667    10.8653 -0.4295         0.71</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.2:VarietyVictory     -0.3333    10.8653 -0.0307         0.99</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.4:VarietyVictory      4.6667    10.8653  0.4295         0.66</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.6:VarietyVictory      2.1667    10.8653  0.1994         0.92</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)                 80.0000      9.107  8.7844             </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.2                    18.5000      7.683  2.4079         0.02</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.4                    34.6667      7.683  4.5122         0.01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.6                    44.8333      7.683  5.8354         0.01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> VarietyMarvellous            6.6667      9.715  0.6862         0.57</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> VarietyVictory              -8.5000      9.715 -0.8749         0.43</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.2:VarietyMarvellous   3.3333     10.865  0.3068         0.78</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.4:VarietyMarvellous  -4.1667     10.865 -0.3835         0.71</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.6:VarietyMarvellous  -4.6667     10.865 -0.4295         0.71</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.2:VarietyVictory     -0.3333     10.865 -0.0307         0.99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.4:VarietyVictory      4.6667     10.865  0.4295         0.66</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.6:VarietyVictory      2.1667     10.865  0.1994         0.92</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Note: Perm_p_value of t test is obtained using ‘99’ Freedman-Lane permutations. The smallest attainable p-value is 1/(99 + 1) = 0.01.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -416,18 +364,18 @@ regression coefficients in a linear model. <em>Journal of Statistical Computatio
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients of (fixed) effects:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                            Estimate Std. Error t value Perm_p_value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)                 80.0000     9.1070  8.7844           NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.2                    18.5000     7.6829  2.4079        0.019</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.4                    34.6667     7.6829  4.5122        0.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.6                    44.8333     7.6829  5.8354        0.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> VarietyMarvellous            6.6667     9.7150  0.6862        0.494</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> VarietyVictory              -8.5000     9.7150 -0.8749        0.390</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.2:VarietyMarvellous   3.3333    10.8653  0.3068        0.753</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.4:VarietyMarvellous  -4.1667    10.8653 -0.3835        0.712</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.6:VarietyMarvellous  -4.6667    10.8653 -0.4295        0.654</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.2:VarietyVictory     -0.3333    10.8653 -0.0307        0.975</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.4:VarietyVictory      4.6667    10.8653  0.4295        0.688</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.6:VarietyVictory      2.1667    10.8653  0.1994        0.849</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)                 80.0000      9.107  8.7844             </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.2                    18.5000      7.683  2.4079        0.019</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.4                    34.6667      7.683  4.5122        0.001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.6                    44.8333      7.683  5.8354        0.001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> VarietyMarvellous            6.6667      9.715  0.6862        0.494</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> VarietyVictory              -8.5000      9.715 -0.8749        0.390</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.2:VarietyMarvellous   3.3333     10.865  0.3068        0.753</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.4:VarietyMarvellous  -4.1667     10.865 -0.3835        0.712</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.6:VarietyMarvellous  -4.6667     10.865 -0.4295        0.654</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.2:VarietyVictory     -0.3333     10.865 -0.0307        0.975</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.4:VarietyVictory      4.6667     10.865  0.4295        0.688</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nitro0.6:VarietyVictory      2.1667     10.865  0.1994        0.849</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Note: Perm_p_value of t test is obtained using ‘999’ Freedman-Lane permutations. The smallest attainable p-value is 1/(999 + 1) = 0.001.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -448,31 +396,31 @@ regression coefficients in a linear model. <em>Journal of Statistical Computatio
 <span class="r-in"><span><span class="va">pfl</span> <span class="op">&lt;-</span> <span class="fu">permmodels</span><span class="op">(</span><span class="va">fm2</span>, nperm <span class="op">=</span> <span class="fl">999</span>, type <span class="op">=</span> <span class="st">"II"</span>, seed <span class="op">=</span> <span class="fl">1</span>, method <span class="op">=</span> <span class="st">"freedman-lane"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co">## ... and for the pairwise comparisons of the cyl means</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm2</span>, <span class="st">"cyl"</span>, permlist <span class="op">=</span> <span class="va">pfl</span><span class="op">)</span><span class="op">$</span><span class="va">pairs</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   level1 level2 estimate std.error df statistic p.value p.adj  conf.low</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      4      6 4.255582  1.386073 NA  3.070244   0.009 0.009  1.281825</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      4      8 6.070860  1.652288 NA  3.674214   0.003 0.003  2.625644</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      6      8 1.815277  1.357634 NA  1.337089   0.185 0.185 -1.036960</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   conf.high      lsd    p.method</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  7.229339 2.973757 permutation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  9.516075 3.445215 permutation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  4.667515 2.852238 permutation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   contrast level1 level2 estimate std.error df statistic p.value p.adj</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    4 - 6      4      6 4.255582  1.386073 NA  3.070244   0.009 0.009</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    4 - 8      4      8 6.070860  1.652288 NA  3.674214   0.003 0.003</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    6 - 8      6      8 1.815277  1.357634 NA  1.337089   0.185 0.185</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    conf.low conf.high      lsd    p.method</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1.281825  7.229339 2.973757 permutation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  2.625644  9.516075 3.445215 permutation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -1.036960  4.667515 2.852238 permutation</span>
 <span class="r-in"><span><span class="co">## Robust (HC3) statistics, for error variances that differ between the cyl groups</span></span></span>
 <span class="r-in"><span><span class="fu">permmodels</span><span class="op">(</span><span class="va">fm2</span>, nperm <span class="op">=</span> <span class="fl">999</span>, type <span class="op">=</span> <span class="st">"II"</span>, seed <span class="op">=</span> <span class="fl">1</span>, robust <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients of (fixed) effects (robust standard errors):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             Estimate Robust SE t value Perm_p_value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)  33.9908    2.1414 15.8734           NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> wt           -3.2056    0.7548 -4.2467        0.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> cyl6         -4.2556    1.2893 -3.3007        0.003</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> cyl8         -6.0709    1.6077 -3.7761        0.004</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)   33.991    2.1414  15.873             </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> wt            -3.206    0.7548  -4.247        0.001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> cyl6          -4.256    1.2893  -3.301        0.003</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> cyl8          -6.071    1.6077  -3.776        0.004</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Note: Perm_p_value of robust t test is obtained using ‘999’ sign flips of the Freedman-Lane residuals (wild bootstrap). The smallest attainable p-value is 1/(999 + 1) = 0.001.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ANOVA:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Type II robust (HC3) Wald F tests (Freedman-Lane residuals, sign flips)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Df F value Perm_p_value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> wt   1 18.0348        0.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> cyl  2  7.1814        0.007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> wt   1  18.035        0.001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> cyl  2   7.181        0.007</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Note: Perm_p_value of robust F test is obtained using ‘999’ sign flips of the Freedman-Lane residuals (wild bootstrap). The smallest attainable p-value is 1/(999 + 1) = 0.001.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

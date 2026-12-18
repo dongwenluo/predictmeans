@@ -200,10 +200,10 @@ there any curve at all? Its p-value is conservative; near your level use
 <span><span class="co">#&gt; Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Response: rate</span></span>
-<span><span class="co">#&gt;                    F Df Df.res    Pr(&gt;F)    </span></span>
-<span><span class="co">#&gt; (Intercept) 212.0373  1 19.128 8.347e-12 ***</span></span>
-<span><span class="co">#&gt; QB            7.4996  1 19.128     0.013 *  </span></span>
-<span><span class="co">#&gt; QB:pressure 850.4371  2 19.132 &lt; 2.2e-16 ***</span></span>
+<span><span class="co">#&gt;                 F Df Df.res   Pr(&gt;F)    </span></span>
+<span><span class="co">#&gt; (Intercept) 212.0  1  19.13 8.35e-12 ***</span></span>
+<span><span class="co">#&gt; QB            7.5  1  19.13    0.013 *  </span></span>
+<span><span class="co">#&gt; QB:pressure 850.4  2  19.13  &lt; 2e-16 ***</span></span>
 <span><span class="co">#&gt; ---</span></span>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -366,20 +366,20 @@ pressure or at values given by name:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means of 'QB' from a semireg model (smooth terms included)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   QB estimate std.error    df conf.low conf.high estimable group</span></span>
-<span><span class="co">#&gt;  200    44.66    0.9740 29.45    42.66     46.65      TRUE    a </span></span>
-<span><span class="co">#&gt;  300    51.21    0.9723 29.26    49.22     53.20      TRUE     b</span></span>
+<span><span class="co">#&gt;   QB estimate std.error    df conf.low conf.high group estimable</span></span>
+<span><span class="co">#&gt;  200    44.66    0.9740 29.45    42.66     46.65     a      TRUE</span></span>
+<span><span class="co">#&gt;  300    51.21    0.9723 29.26    49.22     53.20     b      TRUE</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Pairwise comparisons (t tests, Satterthwaite (fixed + smooth coefficients) df; p.adj: none)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  level1 level2 estimate std.error    df statistic   p.value     p.adj conf.low</span></span>
-<span><span class="co">#&gt;     200    300   -6.557     1.376 29.36    -4.764 4.749e-05 4.749e-05    -9.37</span></span>
-<span><span class="co">#&gt;  conf.high   lsd p.method</span></span>
-<span><span class="co">#&gt;     -3.744 2.813        t</span></span>
+<span><span class="co">#&gt;   contrast level1 level2 estimate std.error    df statistic   p.value     p.adj</span></span>
+<span><span class="co">#&gt;  200 - 300    200    300   -6.557     1.376 29.36    -4.764 4.749e-05 4.749e-05</span></span>
+<span><span class="co">#&gt;  conf.low conf.high   lsd p.method</span></span>
+<span><span class="co">#&gt;     -9.37    -3.744 2.813        t</span></span>
 <span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>pressure <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">means</span></span>
-<span><span class="co">#&gt;    QB estimate std.error       df conf.low conf.high estimable group</span></span>
-<span><span class="co">#&gt; 1 200 36.30263 0.9244872 36.54526 34.42865  38.17660      TRUE     a</span></span>
-<span><span class="co">#&gt; 2 300 38.81293 0.9262742 36.79462 36.93576  40.69009      TRUE     a</span></span></code></pre></div>
+<span><span class="co">#&gt;    QB estimate std.error       df conf.low conf.high group estimable</span></span>
+<span><span class="co">#&gt; 1 200 36.30263 0.9244872 36.54526 34.42865  38.17660     a      TRUE</span></span>
+<span><span class="co">#&gt; 2 300 38.81293 0.9262742 36.79462 36.93576  40.69009     a      TRUE</span></span></code></pre></div>
 <p>For gaussian fits the tests are t tests with Satterthwaite df (next
 section), and <code><a href="../reference/semipred.html">semipred()</a></code> uses the same df for its bands
 (column <code>df</code>); generalized fits get the df of the design’s
@@ -410,11 +410,31 @@ bands of the curves covered 0.91 instead of 0.95.</p>
 <span><span class="va">fsp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">t</span>, by <span class="op">=</span> <span class="va">A</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">Block</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">Block</span><span class="op">:</span><span class="va">A</span><span class="op">)</span>,</span>
 <span>               data <span class="op">=</span> <span class="va">sp</span><span class="op">)</span></span>
 <span><span class="va">pm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fsp</span>, <span class="st">"A"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>t <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>, adj <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Predicted means for 'A' (semireg model; df: Satterthwaite (fixed + smooth coefficients))</span></span>
+<span><span class="co">#&gt; Confidence limits: 95%</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   A estimate std.error    df conf.low conf.high group</span></span>
+<span><span class="co">#&gt;  a1    2.354    0.2423 8.659    1.802     2.905     a</span></span>
+<span><span class="co">#&gt;  a2    2.416    0.2432 8.781    1.863     2.968     a</span></span>
+<span><span class="co">#&gt;  a3    2.695    0.2426 8.704    2.144     3.247     a</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; 3 pairwise comparisons; 0 with p &lt; 0.05.</span></span>
+<span><span class="co">#&gt;  contrast estimate std.error    df statistic p.value conf.low conf.high</span></span>
+<span><span class="co">#&gt;   a1 - a2 -0.06181    0.1992 17.62   -0.3103  0.7599  -0.4809   0.35729</span></span>
+<span><span class="co">#&gt;   a1 - a3 -0.34150    0.1985 17.39   -1.7203  0.1031  -0.7596   0.07661</span></span>
+<span><span class="co">#&gt;   a2 - a3 -0.27969    0.1996 17.75   -1.4016  0.1783  -0.6994   0.13999</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; SED: min 0.1985, mean 0.1991, max 0.1996</span></span>
+<span><span class="co">#&gt; LSD (5%): min 0.4181, mean 0.419, max 0.4197 (they differ: use each pair's p-value or LSD)</span></span>
+<span><span class="co">#&gt; p-values: t tests, not adjusted.</span></span>
+<span><span class="co">#&gt; Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).</span></span>
+<span><span class="co">#&gt; Covariates fixed at: t = 5</span></span>
 <span><span class="va">pm</span><span class="op">$</span><span class="va">means</span></span>
-<span><span class="co">#&gt;    A estimate std.error       df conf.low conf.high estimable group</span></span>
-<span><span class="co">#&gt; 1 a1 2.353834 0.2423023 8.659083 1.802401  2.905267      TRUE     a</span></span>
-<span><span class="co">#&gt; 2 a2 2.415646 0.2431558 8.781221 1.863493  2.967798      TRUE     a</span></span>
-<span><span class="co">#&gt; 3 a3 2.695334 0.2426143 8.703587 2.143640  3.247028      TRUE     a</span></span>
+<span><span class="co">#&gt;    A estimate std.error       df conf.low conf.high group estimable</span></span>
+<span><span class="co">#&gt; 1 a1 2.353834 0.2423023 8.659083 1.802401  2.905267     a      TRUE</span></span>
+<span><span class="co">#&gt; 2 a2 2.415646 0.2431558 8.781221 1.863493  2.967798     a      TRUE</span></span>
+<span><span class="co">#&gt; 3 a3 2.695334 0.2426143 8.703587 2.143640  3.247028     a      TRUE</span></span>
 <span><span class="va">pm</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"df"</span>, <span class="st">"p.value"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   level1 level2    estimate std.error       df   p.value</span></span>
 <span><span class="co">#&gt; 1     a1     a2 -0.06181205 0.1991743 17.61641 0.7599429</span></span>
@@ -974,12 +994,43 @@ girl; the groups compared at age 15:</p>
 <span><span class="va">fsb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">spnbmd</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">age</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">15</span><span class="op">)</span> <span class="op">+</span> <span class="va">ethnicity</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">idnum</span><span class="op">)</span>,</span>
 <span>               data <span class="op">=</span> <span class="va">SBMDfem</span><span class="op">)</span></span>
 <span><span class="va">pm_sb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fsb</span>, <span class="st">"ethnicity"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>age <span class="op">=</span> <span class="fl">15</span><span class="op">)</span>, adj <span class="op">=</span> <span class="st">"tukey"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pm_sb</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Predicted means for 'ethnicity' (semireg model; df: Kenward-Roger (pairs; adjusted SEs); Satterthwaite (fixed + smooth coefficients) (means))</span></span>
+<span><span class="co">#&gt; Confidence limits: 95%</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;  ethnicity estimate std.error    df conf.low conf.high group</span></span>
+<span><span class="co">#&gt;      Asian   0.9919   0.01647 274.9   0.9595     1.024    a </span></span>
+<span><span class="co">#&gt;      Black   1.0981   0.01441 274.1   1.0697     1.126     b</span></span>
+<span><span class="co">#&gt;   Hispanic   1.0050   0.01643 289.7   0.9727     1.037    a </span></span>
+<span><span class="co">#&gt;      White   1.0179   0.01611 264.9   0.9862     1.050    a </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; 6 pairwise comparisons; 3 with adjusted p &lt; 0.05.</span></span>
+<span><span class="co">#&gt;          contrast estimate std.error    df statistic   p.value     p.adj</span></span>
+<span><span class="co">#&gt;     Asian - Black -0.10618   0.02066 228.8   -5.1394   &lt; 1e-04   &lt; 1e-04</span></span>
+<span><span class="co">#&gt;  Asian - Hispanic -0.01316   0.02165 228.3   -0.6081    0.5438    0.9294</span></span>
+<span><span class="co">#&gt;  Black - Hispanic  0.09302   0.02051 231.6    4.5349   &lt; 1e-04   &lt; 1e-04</span></span>
+<span><span class="co">#&gt;     Asian - White -0.02606   0.02164 223.6   -1.2045    0.2297    0.6246</span></span>
+<span><span class="co">#&gt;     Black - White  0.08012   0.02041 223.6    3.9248 0.0001156 0.0006643</span></span>
+<span><span class="co">#&gt;  Hispanic - White -0.01290   0.02149 225.9   -0.6001     0.549    0.9319</span></span>
+<span><span class="co">#&gt;  adj.conf.low adj.conf.high</span></span>
+<span><span class="co">#&gt;      -0.15965      -0.05271</span></span>
+<span><span class="co">#&gt;      -0.06919       0.04286</span></span>
+<span><span class="co">#&gt;       0.03994       0.14609</span></span>
+<span><span class="co">#&gt;      -0.08207       0.02994</span></span>
+<span><span class="co">#&gt;       0.02728       0.13295</span></span>
+<span><span class="co">#&gt;      -0.06853       0.04273</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; SED: min 0.02041, mean 0.02106, max 0.02165</span></span>
+<span><span class="co">#&gt; LSD (5%, tukey): min 0.05284, mean 0.05451, max 0.05603 (they differ: use each pair's p-value or LSD)</span></span>
+<span><span class="co">#&gt; p-values: t tests, adjusted by 'tukey'.</span></span>
+<span><span class="co">#&gt; Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).</span></span>
+<span><span class="co">#&gt; Covariates fixed at: age = 15</span></span>
 <span><span class="va">pm_sb</span><span class="op">$</span><span class="va">means</span></span>
-<span><span class="co">#&gt;   ethnicity  estimate  std.error       df  conf.low conf.high estimable group</span></span>
-<span><span class="co">#&gt; 1     Asian 0.9918785 0.01647278 274.8882 0.9594497  1.024307      TRUE    a </span></span>
-<span><span class="co">#&gt; 2     Black 1.0980570 0.01440646 274.1369 1.0696956  1.126418      TRUE     b</span></span>
-<span><span class="co">#&gt; 3  Hispanic 1.0050416 0.01642609 289.7213 0.9727120  1.037371      TRUE    a </span></span>
-<span><span class="co">#&gt; 4     White 1.0179401 0.01610810 264.8706 0.9862239  1.049656      TRUE    a</span></span></code></pre></div>
+<span><span class="co">#&gt;   ethnicity  estimate  std.error       df  conf.low conf.high group estimable</span></span>
+<span><span class="co">#&gt; 1     Asian 0.9918785 0.01647278 274.8882 0.9594497  1.024307     a      TRUE</span></span>
+<span><span class="co">#&gt; 2     Black 1.0980570 0.01440646 274.1369 1.0696956  1.126418     b      TRUE</span></span>
+<span><span class="co">#&gt; 3  Hispanic 1.0050416 0.01642609 289.7213 0.9727120  1.037371     a      TRUE</span></span>
+<span><span class="co">#&gt; 4     White 1.0179401 0.01610810 264.8706 0.9862239  1.049656     a      TRUE</span></span></code></pre></div>
 <p><strong>Scallop catches over the sea floor</strong>
 (<code>scallop</code>): a thin-plate surface with the knots of the
 original fit, drawn inside the boundary of the survey area on the scale

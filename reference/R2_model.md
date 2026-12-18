@@ -127,11 +127,11 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
   R2_model(lm(Reaction ~ Days, data = sleepstudy))   # the adjusted R-squared
 #> # Adjusted R2 (Piepho)
 #>  Total  Fixed Random 
-#> 28.25% 28.25%  0.00% 
+#> 28.25% 28.25%     0% 
   R2_model(glm(breaks ~ wool*tension, family = poisson, data = warpbreaks))
 #> # Adjusted R2 (Piepho)
 #>  Total  Fixed Random 
-#> 63.54% 63.54%  0.00% 
+#> 63.54% 63.54%     0% 
 #> 
 #> Advice:
 #> i For a non-gaussian model the R2 is on the link (latent) scale: not

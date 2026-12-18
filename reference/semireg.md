@@ -127,8 +127,9 @@ takes for `sm_term` and `covariate`.
 the fitted mixed model (`summary(fit)$model`); `tidy(fit)` returns the
 smooth table and `tidy(fit, "fixed")` the fixed effects with standard
 errors. A term fitted as another (`te()` as `t2()`) is printed below the
-table and kept in `attr(tidy(fit), "requested")` (the term as written
-and the call fitted). [`coef()`](https://rdrr.io/r/stats/coef.html),
+table and kept in `attr(tidy(fit, "smooths"), "requested")` (the term as
+written and the call fitted).
+[`coef()`](https://rdrr.io/r/stats/coef.html),
 [`fixef()`](https://rdrr.io/pkg/nlme/man/fixed.effects.html),
 [`vcov()`](https://rdrr.io/r/stats/vcov.html),
 [`fitted()`](https://rdrr.io/r/stats/fitted.values.html),
@@ -427,10 +428,10 @@ anova(fm)       # fixed effects (Kenward-Roger df) and a likelihood ratio test o
 #> Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)
 #> 
 #> Response: rate
-#>                    F Df Df.res    Pr(>F)    
-#> (Intercept) 212.0416  1 19.129  8.34e-12 ***
-#> QB            7.4998  1 19.129     0.013 *  
-#> QB:pressure 850.3744  2 19.129 < 2.2e-16 ***
+#>                 F Df Df.res   Pr(>F)    
+#> (Intercept) 212.0  1  19.13 8.34e-12 ***
+#> QB            7.5  1  19.13    0.013 *  
+#> QB:pressure 850.4  2  19.13  < 2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
@@ -451,17 +452,17 @@ anova(fm)       # fixed effects (Kenward-Roger df) and a likelihood ratio test o
 #>       0.5 chi2(0) + 0.5 chi2(1)
 #>  binomial mixture of chi2(0..2)
 varcomp(fm)     # variance components, the smooths' among them
-#>                                 vcov      SE   2.5 %   97.5 %
-#> Subject.(Intercept)           5.5163  2.7179  2.5400  19.7478
-#> Subject.pressure.(Intercept) -1.4805  1.3641 -2.8447   0.6615
-#> Subject.pressure              2.4139  1.0703  1.1844   7.3436
-#> s_pressure_QB200.(Intercept) 28.9167 21.3143 10.0566 273.5148
-#> s_pressure_QB300.(Intercept) 24.5279 18.6632  8.3229 259.3692
-#> residual                      4.8277  0.7119  3.6879   6.5945
+#>                                vcov      SE  2.5 %   97.5 %
+#> Subject.(Intercept)           5.516  2.7179  2.540  19.7478
+#> Subject.pressure.(Intercept) -1.480  1.3641 -2.845   0.6615
+#> Subject.pressure              2.414  1.0703  1.184   7.3436
+#> s_pressure_QB200.(Intercept) 28.917 21.3143 10.057 273.5148
+#> s_pressure_QB300.(Intercept) 24.528 18.6632  8.323 259.3692
+#> residual                      4.828  0.7119  3.688   6.5945
 predictmeans(fm, "QB", covariate = c(pressure = 1))$means
-#>    QB estimate std.error       df conf.low conf.high estimable group
-#> 1 200 36.30263 0.9244762 36.54780 34.42868  38.17658      TRUE     a
-#> 2 300 38.81293 0.9262633 36.79719 36.93579  40.69006      TRUE     a
+#>    QB estimate std.error       df conf.low conf.high group estimable
+#> 1 200 36.30263 0.9244762 36.54780 34.42868  38.17658     a      TRUE
+#> 2 300 38.81293 0.9262633 36.79719 36.93579  40.69006     a      TRUE
 semipred(fm, "QB", "pressure", contr = c("300", "200"), band = "simultaneous")$plt
 
 
@@ -474,14 +475,14 @@ sp$y <- 2 + sin(sp$t/2) + 0.08*(sp$A == "a2")*sp$t + rnorm(6, 0, 0.5)[sp$Block] 
 fsp <- semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A),
                data = sp)
 predictmeans(fsp, "A", covariate = c(t = 5), adj = "none")$pairs
-#>   level1 level2   estimate std.error       df  statistic    p.value      p.adj
-#> 1     a1     a2 -0.2449559 0.1611056 25.50375 -1.5204680 0.14069552 0.14069552
-#> 2     a1     a3  0.1291968 0.1602868 25.01663  0.8060353 0.42781848 0.42781848
-#> 3     a2     a3  0.3741527 0.1615742 25.78521  2.3156705 0.02879782 0.02879782
-#>      conf.low  conf.high       lsd p.method
-#> 1 -0.57642702 0.08651528 0.3314711        t
-#> 2 -0.20090884 0.45930242 0.3301056        t
-#> 3  0.04189739 0.70640793 0.3322553        t
+#>   contrast level1 level2   estimate std.error       df  statistic    p.value
+#> 1  a1 - a2     a1     a2 -0.2449559 0.1611056 25.50375 -1.5204680 0.14069551
+#> 2  a1 - a3     a1     a3  0.1291968 0.1602868 25.01663  0.8060353 0.42781848
+#> 3  a2 - a3     a2     a3  0.3741527 0.1615742 25.78521  2.3156705 0.02879782
+#>        p.adj    conf.low  conf.high       lsd p.method
+#> 1 0.14069551 -0.57642702 0.08651528 0.3314711        t
+#> 2 0.42781848 -0.20090884 0.45930242 0.3301056        t
+#> 3 0.02879782  0.04189739 0.70640793 0.3322553        t
 
 # \donttest{
 ## 3. Two crossed factors: a common curve and deviation curves for f1, f2 and f1:f2, each
@@ -492,12 +493,12 @@ dx <- expand.grid(x = seq(0, 1, length = 15), f1 = factor(c("p", "q")), f2 = fac
 dx$y <- sin(2*pi*dx$x) + (dx$f1 == "q")*sin(pi*dx$x)^2 + rnorm(nrow(dx), 0, 0.2)
 fx <- semireg(y ~ s(x, f1*f2, bs = "os", k = 6), data = dx)
 varcomp(fx, test = TRUE)
-#>                         vcov     SE  2.5 %      97.5 %     LRT   p.value
-#> s_x_f1_f2.(Intercept) 0.0000     NA 0.0000          NA  0.0000 1.0000000
-#> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 191055.2556  0.3757 0.2700000
-#> s_x_f1.(Intercept)    0.0532 0.0426 0.0173      0.6851 11.6162 0.0003269
-#> s_x.(Intercept)       0.3776 0.2198 0.1559      1.8653  7.1297 0.0037910
-#> residual              0.0345 0.0039 0.0280      0.0435      NA        NA
+#>                         vcov     SE  2.5 %    97.5 %     LRT   p.value
+#> s_x_f1_f2.(Intercept) 0.0000     NA 0.0000        NA  0.0000 1.0000000
+#> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 1.911e+05  0.3757 0.2700000
+#> s_x_f1.(Intercept)    0.0532 0.0426 0.0173 6.851e-01 11.6162 0.0003269
+#> s_x.(Intercept)       0.3776 0.2198 0.1559 1.865e+00  7.1297 0.0037910
+#> residual              0.0345 0.0039 0.0280 4.350e-02      NA        NA
 #> 
 #> Tests (likelihood ratio, each row's model refitted):
 #>   s_x_f1_f2.(Intercept): smooth s_x_f1_f2 dropped; 0.5 chi2(0) + 0.5 chi2(1)
@@ -550,7 +551,7 @@ anova(fo)$smooth          # a variance per penalty of the surface
 #> 5 t2(inversion.base.height,inversion.base.temp) (3 blocks jointly)        NA
 #>      logLik logLik.without          LRT      p.value
 #> 1 -1022.055      -1040.213 3.631529e+01 8.392096e-10
-#> 2 -1022.055      -1022.055 2.169145e-10 4.999941e-01
+#> 2 -1022.055      -1022.055 2.160050e-10 4.999941e-01
 #> 3 -1022.055      -1022.438 7.662851e-01 1.906844e-01
 #> 4 -1022.055      -1026.259 8.407200e+00 1.868689e-03
 #> 5 -1022.055      -1035.339 2.656744e+01 1.640430e-06
@@ -594,10 +595,10 @@ if (requireNamespace("HRW", quietly = TRUE)) {
   semipred(fw, "district", "construction.date", contr = c("Srodmiescie", "Mokotow"))$plt
   predictmeans(fw, "district", covariate = c(construction.date = 1980))$means
 }
-#>      district estimate std.error  df conf.low conf.high estimable group
-#> 1     Mokotow 130.9224  3.510868 401 124.0204  137.8244      TRUE    a 
-#> 2 Srodmiescie 138.2199  8.320739 401 121.8621  154.5776      TRUE    a 
-#> 3        Wola 118.9151  3.389983 401 112.2507  125.5795      TRUE     b
-#> 4    Zoliborz 131.6010  5.959415 401 119.8854  143.3166      TRUE    ab
+#>      district estimate std.error  df conf.low conf.high group estimable
+#> 1     Mokotow 130.9225  3.510808 401 124.0206  137.8244     a      TRUE
+#> 2 Srodmiescie 138.2206  8.320824 401 121.8628  154.5785     a      TRUE
+#> 3        Wola 118.9151  3.390002 401 112.2507  125.5795     b      TRUE
+#> 4    Zoliborz 131.6011  5.959450 401 119.8854  143.3168    ab      TRUE
 # }
 ```

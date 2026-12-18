@@ -82,6 +82,7 @@ Oats$nitro <- factor(Oats$nitro)
 fm <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Oats)
 
 pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
+summary(pm)
 pm$means     # one row per mean: estimate, std.error, df, conf.low, conf.high, group, n, ...
 pm$pairs     # one row per comparison: estimate, std.error, df, statistic, p.value, p.adj, ...
 advice(pm)   # cautions for this fit and these data, if any
@@ -94,7 +95,8 @@ Every
 result has two data frames with fixed column names, `means` and `pairs`,
 and a list `settings` (how they were computed);
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html),
-`tidy()`, [`coef()`](https://rdrr.io/r/stats/coef.html) and
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+[`coef()`](https://rdrr.io/r/stats/coef.html) and
 [`vcov()`](https://rdrr.io/r/stats/vcov.html) work on it.
 
 ## Main functions
@@ -179,13 +181,32 @@ advice kept with every result.
   [`coef(`*`<predictmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/tidy.predictmeans.md)
   [`vcov(`*`<predictmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/tidy.predictmeans.md)
   : Predicted Means and Pairwise Comparisons as Data Frames
-- [`tidy(`*`<pm_curves>`*`)`](https://dongwenluo.github.io/predictmeans/reference/tidy.pm_curves.md)
-  [`as.data.frame(`*`<pm_curves>`*`)`](https://dongwenluo.github.io/predictmeans/reference/tidy.pm_curves.md)
+- [`tidy_results`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  [`tidy.pm_varcomp`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  [`tidy.pm_heritability`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  [`tidy.pm_check`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  [`tidy.pm_joint`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  [`tidy.pm_permmodels`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  [`tidy.pm_permlmer`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  [`tidy.pm_anova`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  [`tidy.pm_semi_anova`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  [`tidy.pm_survmeans`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  [`tidy.pm_r2`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  [`tidy.pm_variogram`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  [`glance.semireg`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  [`glance.contrastmeans`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  [`glance.pm_curves`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  [`glance.pm_slopes`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  [`tidy.pm_bayes_r2`](https://dongwenluo.github.io/predictmeans/reference/tidy_results.md)
+  : Tidy Tables of predictmeans Results
+- [`as.data.frame(`*`<pm_curves>`*`)`](https://dongwenluo.github.io/predictmeans/reference/tidy.pm_curves.md)
+  [`tidy(`*`<pm_curves>`*`)`](https://dongwenluo.github.io/predictmeans/reference/tidy.pm_curves.md)
   [`print(`*`<pm_curves>`*`)`](https://dongwenluo.github.io/predictmeans/reference/tidy.pm_curves.md)
   : Curves and Their Differences as Data Frames
 - [`autoplot(`*`<predictmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
   [`plot(`*`<predictmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
   [`plot(`*`<pm_bayesmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
+  [`print(`*`<predictmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
   [`summary(`*`<predictmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
   [`print(`*`<summary.predictmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)
   [`autoplot(`*`<pm_bayesmeans>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md)

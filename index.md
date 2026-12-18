@@ -82,6 +82,7 @@ Oats$nitro <- factor(Oats$nitro)
 fm <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Oats)
 
 pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
+summary(pm)
 pm$means     # one row per mean: estimate, std.error, df, conf.low, conf.high, group, n, ...
 pm$pairs     # one row per comparison: estimate, std.error, df, statistic, p.value, p.adj, ...
 advice(pm)   # cautions for this fit and these data, if any
@@ -94,7 +95,8 @@ Every
 result has two data frames with fixed column names, `means` and `pairs`,
 and a list `settings` (how they were computed);
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html),
-`tidy()`, [`coef()`](https://rdrr.io/r/stats/coef.html) and
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+[`coef()`](https://rdrr.io/r/stats/coef.html) and
 [`vcov()`](https://rdrr.io/r/stats/vcov.html) work on it.
 
 ## Main functions

@@ -253,16 +253,16 @@ library(predictmeans)
 Oats$nitro <- factor(Oats$nitro)
 fm <- lmer(yield ~ nitro*Variety+(1|Block/Variety), data=Oats)
 varcomp(fm)
-#>                               vcov       SE    2.5 %    97.5 %
-#> Variety:Block.(Intercept) 106.0618  67.8754  40.9773  657.7703
-#> Block.(Intercept)         214.4810 168.8381  70.8628 2575.3156
-#> residual                  177.0831  37.3324 121.8272  280.9241
+#>                            vcov     SE  2.5 % 97.5 %
+#> Variety:Block.(Intercept) 106.1  67.88  40.98  657.8
+#> Block.(Intercept)         214.5 168.84  70.86 2575.3
+#> residual                  177.1  37.33 121.83  280.9
 # is each variance needed? (one refit per row)
 varcomp(fm, test = TRUE)
-#>                               vcov       SE    2.5 %    97.5 %    LRT  p.value
-#> Variety:Block.(Intercept) 106.0618  67.8754  40.9773  657.7703 7.6615 0.002821
-#> Block.(Intercept)         214.4810 168.8381  70.8628 2575.3156 4.9782 0.012830
-#> residual                  177.0831  37.3324 121.8272  280.9241     NA       NA
+#>                            vcov     SE  2.5 % 97.5 %   LRT  p.value
+#> Variety:Block.(Intercept) 106.1  67.88  40.98  657.8 7.662 0.002821
+#> Block.(Intercept)         214.5 168.84  70.86 2575.3 4.978 0.012830
+#> residual                  177.1  37.33 121.83  280.9    NA       NA
 #> 
 #> Tests (likelihood ratio, each row's model refitted):
 #>   Variety:Block.(Intercept): drop (1 | Variety:Block); 0.5 chi2(0) + 0.5 chi2(1)
@@ -270,10 +270,10 @@ varcomp(fm, test = TRUE)
 # \donttest{
 # the same by parametric bootstrap (a few seconds; more draws and ncore for real use)
 varcomp(fm, test = TRUE, test_method = "bootstrap", nboot = 99)
-#>                               vcov       SE    2.5 %    97.5 %    LRT p.value
-#> Variety:Block.(Intercept) 106.0618  67.8754  40.9773  657.7703 7.6615    0.01
-#> Block.(Intercept)         214.4810 168.8381  70.8628 2575.3156 4.9782    0.02
-#> residual                  177.0831  37.3324 121.8272  280.9241     NA      NA
+#>                            vcov     SE  2.5 % 97.5 %   LRT p.value
+#> Variety:Block.(Intercept) 106.1  67.88  40.98  657.8 7.662    0.01
+#> Block.(Intercept)         214.5 168.84  70.86 2575.3 4.978    0.02
+#> residual                  177.1  37.33 121.83  280.9    NA      NA
 #> 
 #> Tests (likelihood ratio, each row's model refitted):
 #>   Variety:Block.(Intercept): drop (1 | Variety:Block); parametric bootstrap (99 draws)
@@ -283,29 +283,29 @@ varcomp(fm, test = TRUE, test_method = "bootstrap", nboot = 99)
 gm <- glmer(cbind(incidence, size - incidence) ~ period + (1 | herd),
             family = binomial, data = lme4::cbpp)
 varcomp(gm, test = TRUE)
-#>                    vcov     SE  2.5 % 97.5 %     LRT   p.value
-#> herd.(Intercept) 0.4125 0.2294 0.1757 1.8476 14.0058 9.112e-05
+#>                    vcov     SE  2.5 % 97.5 %   LRT   p.value
+#> herd.(Intercept) 0.4125 0.2294 0.1757  1.848 14.01 9.112e-05
 #> 
 #> Tests (likelihood ratio, each row's model refitted):
 #>   herd.(Intercept): drop (1 | herd); 0.5 chi2(0) + 0.5 chi2(1)
 fm1 <- lme(yield ~ nitro*Variety, random=~1|Block/Variety, data=Oats)
 varcomp(fm1)
-#>                         vcov       SE    2.5 %    97.5 %
-#> Block.(Intercept)   214.4745 168.8318  70.8610 2575.1700
-#> Variety.(Intercept) 106.0618  67.8756  40.9773  657.7748
-#> residual            177.0835  37.3325 121.8275  280.9249
+#>                      vcov     SE  2.5 % 97.5 %
+#> Block.(Intercept)   214.5 168.83  70.86 2575.2
+#> Variety.(Intercept) 106.1  67.88  40.98  657.8
+#> residual            177.1  37.33 121.83  280.9
 # the same components by the analysis of variance
 varcomp(aov(yield ~ nitro*Variety + Error(Block/Variety), data=Oats))
-#>                   vcov       SE    2.5 %    97.5 %
-#> Block         214.4771 168.8340  70.8619 2575.2100
-#> Block:Variety 106.0618  67.8755  40.9773  657.7726
-#> residual      177.0833  37.3324 121.8274  280.9246
+#>                vcov     SE  2.5 % 97.5 %
+#> Block         214.5 168.83  70.86 2575.2
+#> Block:Variety 106.1  67.88  40.98  657.8
+#> residual      177.1  37.33 121.83  280.9
 
 data(Orthodont, package="nlme")
 mod1 <- lme(distance ~ age, random=~age|Subject, data=Orthodont)
 varcomp(mod1)
 #>                            vcov     SE   2.5 %   97.5 %
-#> Subject.(Intercept)      5.4151 4.9583  1.5819 128.6998
+#> Subject.(Intercept)      5.4151 4.9583  1.5819 128.6996
 #> Subject.age.(Intercept) -0.3211 0.4244 -0.4943   0.1570
 #> Subject.age              0.0513 0.0415  0.0166   0.6844
 #> residual                 1.7162 0.3303  1.2163   2.6042
@@ -319,6 +319,6 @@ varcomp(mod2)
 #> residual   9.5035 2.8443 5.7032 18.9234
 # the error term of a linear model
 varcomp(lm(yield ~ Block + nitro*Variety, data=Oats))
-#>              vcov      SE    2.5 %   97.5 %
-#> residual 254.2192 48.4777 180.6923 384.1423
+#>           vcov    SE 2.5 % 97.5 %
+#> residual 254.2 48.48 180.7  384.1
 ```

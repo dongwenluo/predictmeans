@@ -51,11 +51,11 @@ anova(mod)   # fixed effects (Kenward-Roger) and a test of each smooth term
 #> Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)
 #> 
 #> Response: grade
-#>                  F Df Df.res  Pr(>F)  
-#> (Intercept) 1.9416  1   9.89 0.19402  
-#> xcoord      2.0529  1   9.71 0.18332  
-#> ycoord      0.1194  1   9.33 0.73730  
-#> zcoord      5.3331  1 419.35 0.02141 *
+#>                 F Df Df.res Pr(>F)  
+#> (Intercept) 1.942  1    9.9 0.1940  
+#> xcoord      2.053  1    9.7 0.1833  
+#> ycoord      0.119  1    9.3 0.7373  
+#> zcoord      5.333  1  419.3 0.0214 *
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
