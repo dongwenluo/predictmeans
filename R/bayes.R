@@ -770,7 +770,7 @@ pm_bayes_means <- function(opt, est) {
     out$probs <- pm_bayes_probs(model, draws, est$ctr.matrix$refgrid, match(rownames(K), rownames(KK)), ok,
                                 means[opt$vars], level, isTRUE(opt$bias_adjust), mt)
   }
-  do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, nrow(draws))))
+  do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, nrow(draws)), list(pm_advice_bayes_prob_sum(out$probs))))
 }
 
 ## ---- E2: more brms families (cumulative, cox, zero-inflated, hurdle) ----------------------------------------------

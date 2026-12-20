@@ -5837,3 +5837,11 @@ size before any correlation is made (mocked pm_cor_rows()). Not changed: one pmv
   binomial means 0.08-0.12 s; se_ranef() with 2,000 groups 0.38 s, of which the full inverse of the mixed model
   equations: it needs the diagonal of the inverse's u block, which Matrix gives only through the inverse.
 53 related test files pass (semireg, semipred, se_ranef, varcomp, vc-test and the predictmeans files).
+
+2026-12-21, outside review (fuller report, Bayesian class probabilities): each class's probability is summarised by
+its posterior median, and the medians of a mean need not sum to 1 (each draw sums to 1). The stored brms fits of the
+tests: cumulative 0.963-0.978, sratio 0.961-0.978, acat 0.965-0.977, cumulative with an empty cell 0.966-0.974. New
+note `bayes_prob_medians` (`pm_advice_bayes_prob_sum()`, `R/advice.R`; limit `bayes_prob_sum = 0.001`, beyond the
+rounding of 4 printed digits) with the range of the sums and what to read instead; not for `mean_class`. No posterior
+means added (the review: only if asked). In the ?advice table; test in `test-bayes.R` (the cumulative fit; a unit
+case at 1.0005, no note, and 0.98, note).

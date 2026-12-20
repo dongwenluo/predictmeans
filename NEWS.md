@@ -41,6 +41,10 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   other factors are averaged on the link scale first, as `predictmeans()` does (with no other factor this equals
   `emmeans::emtrends(regrid = "response")`). The advice says which mean the slope is of (a typical cluster, offset
   at 0, ...). The default (`"link"`) is unchanged.
+* Class probabilities of Bayesian ordinal fits (`mean_type = "prob"`): each is the posterior median of one class's
+  probability, and the medians of a mean need not sum to 1 (each draw's probabilities do). A note
+  (`bayes_prob_medians`) gives their sums when some mean's sum is more than 0.001 from 1 (0.96 to 0.98 in the brms
+  examples of the tests) and says that the posterior means, which sum to 1, are the averages of the draws.
 
 ## Changes to the result tables
 

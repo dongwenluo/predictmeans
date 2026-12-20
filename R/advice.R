@@ -80,6 +80,7 @@ pm_advice_get <- function(x) {
 #'   \code{survival_model} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a Cox model with robust SEs by cluster (marginal hazard ratios of the working-independence model; the sandwich gives their SEs) or a frailty / random effect (conditional ones) \cr
 #'   \code{posterior_not_converged} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 \cr
 #'   \code{posterior_few_draws} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab fewer than 1,000 posterior draws: the interval limits have a large Monte Carlo error \cr
+#'   \code{bayes_prob_medians} \tab predictmeans (Bayesian ordinal fits) \tab the posterior medians of a mean's class probabilities sum to more than 0.001 away from 1 \cr
 #'   \code{foreign_basis} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a model class without an adapter in predictmeans, handled through emmeans or marginaleffects (\code{?pm_coef}) \cr
 #'   \code{gam_first_predictor} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{gam} family with several linear predictors (\code{gaulss}, \code{gammals}, \code{twlss}, \code{ziplss}, ...): which predictor the means are of, and their scale \cr
 #'   \code{anova_unbalanced_typeI}, \code{_typeII}, \code{_typeIII} \tab anova \tab unbalanced data: what the type tests \cr
@@ -181,13 +182,14 @@ pm_plot_cut_text <- function(status) {
 ## Others: overdisp_note / overdisp_caution (Pearson p of the trials' stratum), min_perm (resamples), joint_mix_hi
 ## (simulated 5% points of the binomial mixture, gaussian and other fits), h2_forms_diff (heritability forms),
 ## variogram_missing (share of grid positions), ordinal_sd (a random-effect SD worth naming), class_prob_bound
-## (probabilities near 0 or 1), bayes_rhat / bayes_ess / bayes_draws (posterior draws).
+## (probabilities near 0 or 1), bayes_rhat / bayes_ess / bayes_draws (posterior draws), bayes_prob_sum (how far the
+## posterior medians of a mean's class probabilities may sum from 1: more than the rounding of the printed digits).
 pm_advice_limits <- list(se_ratio = 3, min_df = 5, many_tests = 6, overlap = 0.2, range_margin = 0.1,
                          range_points = 0.1, boundary_est = 10, boundary_se_eta = 10, boundary_se_min = 1e-5, sparse_min = 5,
                          min_re_levels = 5, overdisp_note = 0.2, overdisp_caution = 0.05, min_perm = 999, failed_resamples = 0.05,
                          joint_mix_hi = c(gaussian = 0.2, other = 0.6), h2_forms_diff = 0.1, variogram_missing = 0.1,
                          ordinal_sd = 0.1, class_prob_bound = 0.05, bayes_rhat = 1.01, bayes_ess = 400,
-                         bayes_draws = 1000)
+                         bayes_draws = 1000, bayes_prob_sum = 0.001)
 
 ## ---- Covariate ranges by factor level (curves, contrasts, confounding) ----
 ## The region of the data of each cell: one covariate, its range; two
@@ -818,6 +820,24 @@ pm_advice_ratio_scale <- function(parts) {
     p$level2[k1], ": ", format(signif(p[[rcol]][k1], 4)), " vs ", format(signif(shown[k1], 4)), "). They differ ",
     "because the effect is not the same in every cell averaged over; ", what, " of the response means are computed ",
     "from the means table."), "note")
+}
+
+## Class probabilities of a Bayesian ordinal fit: each is the posterior median of one class's probability, and the
+## medians of a mean need not sum to 1 (each draw's probabilities do). Said only when some mean's sum is further from 1
+## than pm_advice_limits$bayes_prob_sum (outside review 2026-12-21). 'probs': the probs table (pm_bayes_probs()).
+pm_advice_bayes_prob_sum <- function(probs) {
+  if (!is.data.frame(probs) || !identical(attr(probs, "what"), "prob") || !"class" %in% names(probs)) return(NULL)
+  vars <- names(probs)[seq_len(match("class", names(probs)) - 1L)]
+  key <- if (length(vars)) do.call(paste, c(lapply(probs[vars], as.character), sep = ":")) else rep("", nrow(probs))
+  s <- tapply(probs$estimate, factor(key, levels = unique(key)), sum)
+  s <- s[is.finite(s)]
+  if (!length(s) || max(abs(s - 1)) <= pm_advice_limits$bayes_prob_sum) return(NULL)
+  r <- format(signif(range(s), 4))
+  pm_advice("bayes_prob_medians", paste0(
+    "The class probabilities are posterior medians, one class at a time: those of a mean sum to ",
+    if (r[1] == r[2]) r[1] else paste(r, collapse = " to "), ", not 1 (the probabilities of each draw sum to 1). Read ",
+    "each class with its interval; posterior means, which sum to 1, are the averages of the draws (brms: ",
+    "posterior_epred())."), "note")
 }
 
 ## Advice for a predictmeans() result. 'v': the flat list of the stages
