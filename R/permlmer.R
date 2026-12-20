@@ -97,6 +97,7 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   pm_defunct("permlmer", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   pm_bayes_refuse(model0, "permlmer()")                  # (Bayesian fits: R/bayes.R)
   pm_bayes_refuse(model1, "permlmer()")
+  if (is.null(perms)) pm_check_count(nperm, "nperm")       # (R/misc.R)
   lmer0 <- model0
   lmer1 <- model1
 

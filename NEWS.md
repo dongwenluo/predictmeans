@@ -127,6 +127,13 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Bug fixes
 
+* The parametric bootstrap of `varcomp(test = TRUE, test_method = "bootstrap")` and `anova()` of semireg fits gave
+  p = 1 when every refit failed; the p-value is now missing, with a note ("all 30 bootstrap refits failed"). The test
+  label counts failed draws ("parametric bootstrap (15 draws, 15 failed)") and says "stopped early" only when the
+  stopping rule stopped it (before, any failed draw was reported as stopping early). Numbers of draws are checked:
+  `nboot`, `nperm` (`permmodels()`, `permlmer()`) and `nsim` (`bootmodels()`, `permindex()`, `varcomp()`,
+  `heritability()`) must be positive whole numbers (`heritability(nboot = 0)` stays allowed); `nboot = 0` gave
+  p = 1 and `nboot = 2.5` ran 2 draws.
 * `permmodels(exact = TRUE)` with `perms` holding every permutation (a complete enumeration) gave exact p-values in
   its own tables only: `predictmeans()` and `contrastmeans()` with that permlist still counted the observed data
   once more ((b + 1)/(B + 1)) in the unadjusted and max-|t| p-values (`adj = "tukey"`, `"mvt"`, `"westfall"`) and

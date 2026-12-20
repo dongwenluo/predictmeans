@@ -51,6 +51,7 @@ NULL
 
 #' @export
 permindex <- function(data, block=NULL, group=NULL, nsim=4999, seed) {
+  pm_check_count(nsim, "nsim")                             # (R/misc.R)
   data <- as.data.frame(data)
   n <- nrow(data)
   # The permutations are drawn for the data sorted by block and group (as in

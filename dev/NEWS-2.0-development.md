@@ -5745,3 +5745,17 @@ single-step max-|t| a simulation of 150 data sets (4 groups of 3 with a covariat
 6 permutation calls change, only limits, LSD and comparison intervals (relative difference <= 4e-7); p-values and
 letters identical. Related test files (40) pass.
 
+2026-12-21, outside review item 7 (P0): `pm_vc_boot()` (`R/vc-test.R`) gave (0 + 1)/(0 + 1) = 1 when no draw was
+valid and labelled any shortfall "stopped early". Now: no valid draw -> p NA and note "not tested: all k bootstrap
+refits failed" (varcomp() warns with it, anova.semireg() shows it in the test column); label "(B draws, k failed,
+stopped early)" with "stopped early" only when the 20-exceedance rule broke the loop before `nboot`. New
+`pm_check_count(x, name, zero = FALSE)` (`R/misc.R`), one check of every resampling count: permmodels() and
+permlmer() `nperm` (when `perms` is NULL), bootmodels() and permindex() `nsim`, varcomp(test = TRUE) `nsim` and
+(bootstrap) `nboot`, anova.semireg(joint_method = "bootstrap") `nboot`, heritability() `nsim` and `nboot` (>= 0).
+Before: varcomp nboot = 0 gave p = 1, nboot = 2.5 ran 2 draws, nboot = NA an unclear error; permmodels nperm = 2.5
+ran 2 permutations, -1 or "a" an unclear error; bootmodels nsim = 0 a names error. Tests (`test-vc-test.R`, 0.2 s):
+the workers replaced by a map that fails chosen draws (`local_mocked_bindings(pm_perm_mapper =)`): all fail -> NA,
+label "(0 draws, 30 failed)", varcomp warning; half fail -> "(15 draws, 15 failed)", p = 1/16; count errors.
+Related tests (varcomp, heritability, permindex, bootmodels, permlmer, permmodels-fl, perm-engine, anova-lmer,
+publish-readers, semipred, semireg-engine) pass.
+

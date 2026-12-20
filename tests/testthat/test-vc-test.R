@@ -237,6 +237,36 @@ test_that("parametric bootstrap: reproducible, the same with several cores, near
   expect_true(all(grepl("parametric bootstrap", tv[!is.na(tv)])))
 })
 
+## Outside review 2026-12-21, item 7: failed draws, the label, and the count of draws.
+test_that("parametric bootstrap: no valid draw gives no p-value; the label counts failed draws", {
+  data("sleepstudy", package = "lme4", envir = environment())
+  m <- q(lme4::lmer(Reaction ~ Days + (1 | Subject), sleepstudy))
+  # the workers are replaced by a map in which the draws listed in 'fail' give no statistic
+  fail_map <- function(fail) function(ncore = 1, packages = character(), n = Inf)
+    list(map = function(X, FUN) lapply(X, function(i) if (fail(i)) NULL else FUN(i)),
+         stop = function() invisible(NULL), ncore = 1L)
+  local_mocked_bindings(pm_perm_mapper = fail_map(function(i) TRUE))
+  b0 <- q(pm_vc_test(m, method = "bootstrap", nboot = 30))[1, ]              # (row 2: the residual, not tested)
+  expect_true(is.na(b0$p.value))                                   # never (0 + 1)/(0 + 1) = 1
+  expect_identical(b0$test, "parametric bootstrap (0 draws, 30 failed)")
+  expect_match(b0$note, "all 30 bootstrap refits failed")
+  expect_warning(varcomp(m, test = TRUE, test_method = "bootstrap", nboot = 30), "all 30 bootstrap refits failed")
+  # half the draws fail: no "stopped early" (the stopping rule did not stop it; LRT far beyond every draw)
+  local_mocked_bindings(pm_perm_mapper = fail_map(function(i) i %% 2 == 0))
+  b1 <- q(pm_vc_test(m, method = "bootstrap", nboot = 30))[1, ]
+  expect_identical(b1$test, "parametric bootstrap (15 draws, 15 failed)")
+  expect_equal(b1$p.value, 1/16)
+  # the number of draws: a positive whole number
+  expect_error(varcomp(m, test = TRUE, test_method = "bootstrap", nboot = 0), "'nboot' must be a positive whole number")
+  expect_error(varcomp(m, test = TRUE, test_method = "bootstrap", nboot = 2.5), "not 2.5")
+  expect_error(varcomp(m, test = TRUE, nsim = NA), "'nsim' must be")
+  fm <- lm(Reaction ~ Days, sleepstudy)
+  expect_error(permmodels(fm, nperm = 2.5), "'nperm' must be a positive whole number")
+  expect_error(bootmodels(fm, nsim = 0), "'nsim' must be")
+  expect_error(permindex(sleepstudy, nsim = -1), "'nsim' must be")
+  expect_error(heritability(m, "Subject", nboot = -1), "'nboot' must be a whole number >= 0")
+})
+
 test_that("varcomp() parametric bootstrap: the same p-values for any ncore, on every platform (pm_perm_mapper())", {
   skip_on_cran()
   set.seed(4419)

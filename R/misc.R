@@ -908,3 +908,15 @@ ci_mcp <- function(...) pm_defunct_fun("ci_mcp")
 ## Evaluate quietly (no warnings, no messages): for refits and fits whose
 ## notes the caller reports in its own way.
 pm_quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+
+## A number of draws, permutations or simulations given by the user: one
+## positive whole number (0 too with zero = TRUE), else a stop naming the
+## argument. One check for every resampling front end (nboot = 0 gave p = 1,
+## nboot = 2.5 ran 2 draws; outside review 2026-12-21, item 7).
+pm_check_count <- function(x, name, zero = FALSE) {
+  ok <- is.numeric(x) && length(x) == 1 && !is.na(x) && is.finite(x) && x == round(x) && (x > 0 || (zero && x == 0))
+  if (!ok) stop("'", name, "' must be a ", if (zero) "whole number >= 0" else "positive whole number", ", not ",
+                paste(format(x), collapse = ", "), ".", call. = FALSE)
+  invisible(x)
+}
+

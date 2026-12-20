@@ -225,6 +225,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   # (1.x asked for it in 'fo')
   if (pm_formula_is_object(model)) ncore <- 1
   
+  if (is.null(perms)) pm_check_count(nperm, "nperm")   # (R/misc.R)
   op <- options(scipen = 6)
   on.exit(options(op), add = TRUE)
   type <- pm_anova_type(type[1])

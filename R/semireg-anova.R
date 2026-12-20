@@ -64,6 +64,7 @@ anova.semireg <- function(object, type = c("III", "II", "I"), smooth = TRUE, joi
                           joint_method = c("mixture", "bootstrap"), nboot = 999L, ncore = 1L, ...) {
   type <- pm_anova_type(type[1])
   joint_method <- match.arg(joint_method)
+  if (joint_method == "bootstrap") pm_check_count(nboot, "nboot")   # (R/misc.R)
   semer <- object$semer
   fixed <- if (type == "I") pm_anova_type1(semer) else if (inherits(semer, "lmerMod"))
     pm_anova(semer, type = type, test_statistic = "F") else pm_anova(semer, type = type, test_statistic = "Chisq")

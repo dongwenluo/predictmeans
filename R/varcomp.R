@@ -189,6 +189,8 @@ varcomp <- function(model, ci = TRUE, conf_level = 0.95, ci_method = c("Satterth
   information <- match.arg(information)
   test_method <- match.arg(test_method)
   if (isTRUE(test)) {
+    pm_check_count(nsim, "nsim")                           # (R/misc.R)
+    if (test_method == "bootstrap") pm_check_count(nboot, "nboot")
     tab <- varcomp(model, ci = ci, conf_level = conf_level, ci_method = ci_method, information = information)
     return(pm_add_advice(pm_vc_add_tests(tab, model, test_method, nsim, nboot, ncore),
                          pm_varcomp_advice(model, tab, test = TRUE)))
