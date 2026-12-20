@@ -93,6 +93,18 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` (inside the repo renv would otherwise activate an empty library).
 - A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
   `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
+- Last done (2026-12-20, output fixes from the maintainer's runs after PR #92, 7 steps + review fixes): no tests
+  printed without `adj` (`settings$compare`; also semireg means, which gave letters; equivalence alone prints only
+  `p.equiv`); pairs columns estimate, SE, df, limits, then statistic, p.value, p.adj; comparison-interval line only
+  with `letter_ci = TRUE`; a covariate held at one value is not a printed column; `pm_check_dots()` stops misspelled
+  autoplot()/plot() arguments (`typr`); back-transformation note says what the median is ("of y for one
+  observation", log: also the geometric mean; "Over X: ..." when cells are averaged; `pm_median_label()`); a given
+  `trans` that is not the formula's inverse warns (`pm_trans_check()`, also Bayesian) and the `trans` help is
+  rewritten. Rule 1 review of `9bc75cf..13a88bd` (high): 11 findings, fixed in `2dcdecb` (one answered: the advice
+  repeats the median sentence; see the dev log); last reviewed commit: `2dcdecb` (after it only the re-knit
+  `e1e54be`). R CMD check with the full suite: 0/0/0; check_pkgdown clean. Next: the second block, R Markdown tables
+  as the default (`pm_publish()` shows everything print() shows; a test per class; `pm_knit_publish()` default
+  "publish", `options(predictmeans.knit = "console")`); PR to `main` when the maintainer asks.
 - Last done (2026-12-18, output review, block 1 of 5): one column order for every result table (`pm_col_order()`,
   `R/tidy.R`: keys (atvar first), statistics, second-scale columns, then group/n/estimable); `$pairs` with `atvar`
   lists only within-level pairs (the 1.x matrices keep all; advice counts 66 -> 18 in the Oats case), a `contrast`
@@ -113,7 +125,7 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   semireg means, re-knit) and a test update, for the next review. Full suite: 9762 passed; the 11 failures were
   the new tests run against the old code, all pass on HEAD. R CMD check: 0 errors, the codoc warning fixed.
   PR #92 merged as `6580392` (2026-12-18, all 7 checks green); `local-dev` and the cloud branch fast-forwarded to it.
-  Next: Rule 1 review of `9bc75cf..HEAD` before the next PR.
+  (Review of `9bc75cf..HEAD` done 2026-12-20, see above.)
 - Last done (2026-12-17, PR #91 merged as `0e632ac`, all 7 checks green; `local-dev` and the cloud branch
   fast-forwarded to it): `settings$covariates` for `semipred()` and Bayesian curves
   (`ab8c6c3`); `pm_equation()` for coxme (`3472d9a`) and for MCMCglmm poisson/categorical on the latent scale
