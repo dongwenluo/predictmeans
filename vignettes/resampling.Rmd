@@ -175,19 +175,18 @@ summary(pm)
 #>    0.6   123.39     7.175 NA   106.32    140.46     c
 #> 
 #> 6 pairwise comparisons; 5 with p < 0.05.
-#>   contrast estimate std.error df statistic p.value p.adj conf.low conf.high
-#>    0 - 0.2  -19.500     4.436 NA    -4.396   0.005 0.005   -27.74 -11.26292
-#>    0 - 0.4  -34.833     4.436 NA    -7.853   0.005 0.005   -42.84 -26.82447
-#>  0.2 - 0.4  -15.333     4.436 NA    -3.457   0.005 0.005   -24.80  -5.86811
-#>    0 - 0.6  -44.000     4.436 NA    -9.919   0.005 0.005   -52.49 -35.50970
-#>  0.2 - 0.6  -24.500     4.436 NA    -5.523   0.005 0.005   -32.70 -16.30181
-#>  0.4 - 0.6   -9.167     4.436 NA    -2.067   0.055 0.055   -18.35   0.01485
+#>   contrast estimate std.error df conf.low conf.high statistic p.value p.adj
+#>    0 - 0.2  -19.500     4.436 NA   -27.74 -11.26292    -4.396   0.005 0.005
+#>    0 - 0.4  -34.833     4.436 NA   -42.84 -26.82447    -7.853   0.005 0.005
+#>  0.2 - 0.4  -15.333     4.436 NA   -24.80  -5.86811    -3.457   0.005 0.005
+#>    0 - 0.6  -44.000     4.436 NA   -52.49 -35.50970    -9.919   0.005 0.005
+#>  0.2 - 0.6  -24.500     4.436 NA   -32.70 -16.30181    -5.523   0.005 0.005
+#>  0.4 - 0.6   -9.167     4.436 NA   -18.35   0.01485    -2.067   0.055 0.055
 #> 
 #> SED: 4.436 (equal for all pairs)
 #> LSD (5%): min 8.009, mean 8.597, max 9.465 (they differ: use each pair's p-value or LSD)
 #> p-values: permutation (199 permutations), not adjusted.
 #> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-#> Comparison intervals: mean +/- 0.5991 SE (45.1% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: 1 of 6 pairs are judged differently by their own test). The 95% confidence limits are not for comparing means.
 #> 
 #> Advice:
 #> i 6 pairs tested without adjustment: some will be significant by chance. If
@@ -241,26 +240,25 @@ summary(pmw)
 #>    0.6   123.39     7.175 NA   106.32    140.46     c
 #> 
 #> 6 pairwise comparisons; 5 with adjusted p < 0.05.
-#>   contrast estimate std.error df statistic p.value p.adj adj.conf.low
-#>    0 - 0.2  -19.500     4.436 NA    -4.396   0.005 0.005       -31.15
-#>    0 - 0.4  -34.833     4.436 NA    -7.853   0.005 0.005       -46.48
-#>  0.2 - 0.4  -15.333     4.436 NA    -3.457   0.005  0.01       -26.98
-#>    0 - 0.6  -44.000     4.436 NA    -9.919   0.005 0.005       -55.65
-#>  0.2 - 0.6  -24.500     4.436 NA    -5.523   0.005 0.005       -36.15
-#>  0.4 - 0.6   -9.167     4.436 NA    -2.067   0.055 0.055       -20.81
-#>  adj.conf.high
-#>         -7.853
-#>        -23.186
-#>         -3.686
-#>        -32.353
-#>        -12.853
-#>          2.481
+#>   contrast estimate std.error df adj.conf.low adj.conf.high statistic p.value
+#>    0 - 0.2  -19.500     4.436 NA       -31.15        -7.853    -4.396   0.005
+#>    0 - 0.4  -34.833     4.436 NA       -46.48       -23.186    -7.853   0.005
+#>  0.2 - 0.4  -15.333     4.436 NA       -26.98        -3.686    -3.457   0.005
+#>    0 - 0.6  -44.000     4.436 NA       -55.65       -32.353    -9.919   0.005
+#>  0.2 - 0.6  -24.500     4.436 NA       -36.15       -12.853    -5.523   0.005
+#>  0.4 - 0.6   -9.167     4.436 NA       -20.81         2.481    -2.067   0.055
+#>  p.adj
+#>  0.005
+#>  0.005
+#>   0.01
+#>  0.005
+#>  0.005
+#>  0.055
 #> 
 #> SED: 4.436 (equal for all pairs)
 #> LSD (5%, westfall): 11.65 (equal for all pairs)
 #> p-values: permutation (199 permutations), adjusted by 'westfall'.
 #> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-#> Comparison intervals: mean +/- 0.8117 SE (58.3% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
 pmw$pairs[, c("level1", "level2", "p.value", "p.adj")]
 #>   level1 level2 p.value p.adj
 #> 1      0    0.2   0.005 0.005
@@ -476,8 +474,8 @@ summary(pmb)
 #>            0.17715             0.6500     b
 #> 
 #> 1 pairwise comparisons; 1 with p < 0.05.
-#>        contrast estimate std.error df statistic p.value conf.low conf.high
-#>  control - drug  -0.7382    0.3004 NA    -2.458    0.03   -1.269   -0.2078
+#>        contrast estimate std.error df conf.low conf.high statistic p.value
+#>  control - drug  -0.7382    0.3004 NA   -1.269   -0.2078    -2.458    0.03
 #>  odds.ratio
 #>       0.478
 #> 
@@ -485,7 +483,6 @@ summary(pmb)
 #> LSD (5%): 0.5304 (equal for all pairs)
 #> p-values: permutation (99 permutations), not adjusted.
 #> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-#> Comparison intervals: mean +/- 0.4821 SE (37% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
 #> Back-transformed by the inverse link: 'response' is the typical cluster (random effects at zero; bias_adjust = TRUE gives the mean over the clusters).
 #> 
 #> Advice:
