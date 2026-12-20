@@ -150,9 +150,7 @@ pm_tidy_parts <- function(e) {
   if (is.data.frame(ndf)) means$n <- ndf$Freq[match(key_m, key(ndf))]
   est_flag <- attr(KK, "estimable")
   means$estimable <- if (is.null(est_flag)) TRUE else unname(est_flag[rownames(K)])
-  # a mean that is not estimable has none on the response scale either (2026-12-10, outside review F01)
-  rc <- intersect(c("response", "response.std.error", "response.conf.low", "response.conf.high"), names(means))
-  if (length(rc) && any(!means$estimable)) means[!means$estimable, rc] <- NA_real_
+  means <- pm_mask_nonestimable(means, vars)
 
   ## Covariance of the means (model scale), for coef() and vcov()
   vcovm <- g("vcovm")
@@ -599,6 +597,19 @@ glance.predictmeans <- function(x, ...) {
 ## The covariates of a reference grid held at fixed values (for settings$covariates): its numeric columns other
 ## than 'exclude' (the factors of the term, the covariate of a curve or slope), one row per distinct set; NULL
 ## when there is none.
+## Means that cannot be estimated: NA in every column computed from them (estimate, SE, df, limits and comparison
+## limits on both scales, letters); the keys 'vars' (a factor may be called "group": the letters are then
+## ".group", pm_set_letters()), covariate values and n stay. One rule for every front end (outside reviews F01 of
+## 2026-12-10 and 2026-12-21).
+pm_mask_nonestimable <- function(means, vars = character(0)) {
+  ne <- means$estimable %in% FALSE
+  if (!any(ne)) return(means)
+  cols <- grep("^(estimate|std\\.error|df$|conf\\.|comparison\\.|response|lsd$)", names(means), value = TRUE)
+  cols <- c(setdiff(cols, vars), intersect(setdiff(c("group", ".group"), vars), names(means)))
+  means[ne, cols] <- NA
+  means
+}
+
 pm_cov_fixed <- function(grid, exclude = character(0)) {
   if (is.null(grid)) return(NULL)
   keep <- vapply(grid, function(v) is.numeric(v) && !is.matrix(v), logical(1)) & !names(grid) %in% exclude

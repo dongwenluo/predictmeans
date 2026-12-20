@@ -127,6 +127,16 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Bug fixes
 
+* Means the data do not identify, in gam and `semireg()` fits: with a factor level aliased with a covariate (a
+  covariate that takes one value per level) and the covariate held at another value, a gam gave the mean with
+  mgcv's zeroed coefficient and a semireg fit ignored the covariate; both marked it estimable. Such means are now
+  NA, with their non-estimable pairs, as for lm and lmer; by default each level takes its own value of such a
+  covariate, as for other models.
+
+* `semireg()` means: cells without data are left out of the means, as for other models; they showed a mean of 1
+  with SE 0 on the response scale, a vcov row of 0 and a df. A mean that cannot be estimated now has NA df too, in
+  every class.
+
 * `varcomp(test_method = "bootstrap")`, `permlmer()` and `permmodels()` of GLMMs with `ncore > 1` on Windows asked
   every worker to load glmmTMB (now in Suggests) and left the workers running when that failed; workers now load
   only the fit's package, and a package they cannot load stops with a clear message and closes them.

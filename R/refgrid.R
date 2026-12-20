@@ -81,11 +81,13 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
   contrasts <- if (builder == "gam") NULL else pm_contrasts(model)
   thecall <- tryCatch(stats::getCall(model), error = function(e) NULL)
 
-  # A fit is rank deficient if coefficients are aliased (NA) or design
-  # columns were dropped before fitting (lme4, glmmTMB).
+  # A fit is rank deficient if coefficients are aliased (NA), design
+  # columns were dropped before fitting (lme4, glmmTMB), or mgcv set
+  # parametric coefficients to 0 (pm_gam_dropped(), R/adapter.R).
   coef_na <- any(is.na(coef_vals))
   rank_deficient <- function(full_cols) {
-    builder != "gam" && (coef_na || length(setdiff(full_cols, coef_names)) > 0)
+    if (builder == "gam") return(length(pm_gam_dropped(model)) > 0)
+    coef_na || length(setdiff(full_cols, coef_names)) > 0
   }
 
   # (survival fits: the fixed part without strata/frailty terms, R/adapter-survival.R; other classes keep terms(),

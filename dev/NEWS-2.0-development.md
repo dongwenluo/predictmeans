@@ -5698,3 +5698,18 @@ the cluster open. Workers now load only the fit's engine (`inherits(fit, "glmmTM
 `pm_perm_mapper()` caps `ncore` at the number of tasks, stops the cluster when setup fails (`on.exit`) and names the
 package that could not be loaded. Test in `test-vc-test.R` runs the socket branch by setting `.Platform$OS.type` in a
 copy of the function: clear error, no connections left, `stats` loads, one task -> one worker.
+
+2026-12-21, outside review item 1 (F01) and what the sweep over classes found. (a) semireg: a cell without data had a
+zero row in D (estimate 0, response exp(0) = 1, SE 0, vcov row 0, df Inf counted as "normal" in the df note);
+`pm_srm_design()` (`R/semireg-means.R`) now leaves such cells out, as `pm_estimate_means()` does for other models
+(bias_adjust variances through `des$keep`, the covariate note from the kept rows). (b) A level aliased with a
+covariate held at a value the level never has: lm, glm, lmer, glmer and glmmTMB gave NA; a gam gave the mean with
+the coefficient mgcv sets to 0 (Kmatrix skipped the null space for gam) and semireg ignored Kmatrix's `estimable`
+flags (the semer drops the column). gam: `pm_gam_parametric()` / `pm_gam_dropped()` (`R/adapter.R`): rank
+deficient when mgcv set a parametric coefficient to 0 with variance 0; the null space from the parametric columns
+only (penalised columns are identified by their penalty). semireg: `pm_srm_estimable()` reads `estimable` and
+`null_proj` of Kmatrix (estimable pairs of non-estimable means kept, as `pm_compare_sed()`), vcov rows NA, advice
+`nonestimable_means`. (c) One masking step `pm_mask_nonestimable()` (`R/tidy.R`): estimate, SE, df, limits,
+comparison limits and response columns, letters NA; used by predictmeans and semireg (df was left). Snapshot of the
+52 calls unchanged (tolerance 0). Tests: `test-nonestimable.R` (8 classes at z = 0, gam against `predict.gam()`,
+semireg empty cell on both scales), `test-advice-semireg.R` (empty cells left out).

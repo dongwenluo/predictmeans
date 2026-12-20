@@ -200,6 +200,20 @@ pm_basis.gam <- function(model, newdata, exclude = NULL, lp = pm_gam_lp(model), 
 
 ## The linear predictor whose means are given for a gam with several (1 unless predictmeans(mean_type = "lp2",
 ## ...) set another, pm_gam_set_lp()).
+## The parametric (unpenalised) coefficients of a gam, and those mgcv set to 0 because the data do not identify them
+## (?mgcv::gam: "parameters that are not identifiable are set to zero"; their variance is 0). Only these columns
+## can be aliased: penalised smooth columns are identified by their penalty. For the estimability check of
+## Kmatrix() (outside review 2026-12-21: a level aliased with a covariate gave a wrong mean marked estimable).
+pm_gam_parametric <- function(model) {
+  cn <- names(model$coefficients)
+  sm <- unlist(lapply(model$smooth, function(s) seq(s$first.para, s$last.para)))
+  cn[setdiff(seq_along(cn), sm)]
+}
+pm_gam_dropped <- function(model) {
+  par <- pm_gam_parametric(model)
+  par[diag(as.matrix(model$Vp))[match(par, names(model$coefficients))] == 0 & model$coefficients[par] == 0]
+}
+
 pm_gam_lp <- function(model) {
   lp <- attr(model, "pm_lp")
   if (is.null(lp)) 1L else lp
