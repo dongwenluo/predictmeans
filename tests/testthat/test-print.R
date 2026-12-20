@@ -38,7 +38,7 @@ test_that("digits: argument and option; long pairs tables are cut with a line", 
   expect_true(any(grepl("^\\.\\.\\. 16 more rows: the pairs element", s)))     # 66 pairs, 50 shown
   expect_true(any(grepl("p-values: t tests, adjusted by 'holm'.", s, fixed = TRUE)))
   expect_true(any(grepl("p-values: t tests, not adjusted.",
-                        capture.output(summary(predictmeans(fm, "nitro"))), fixed = TRUE)))
+                        capture.output(summary(predictmeans(fm, "nitro", adj = "none"))), fixed = TRUE)))
 })
 
 test_that("knit_print() keeps the console view; options(predictmeans.knit = 'publish') renders pm_publish()", {
@@ -98,4 +98,21 @@ test_that("summary() of semireg means names the covariate held fixed (settings$c
   pm <- predictmeans(fsp, "A", covariate = c(t = 5), adj = "none")
   expect_identical(pm$settings$covariates, data.frame(t = 5))
   expect_true(any(grepl("Covariates fixed at: t = 5", capture.output(summary(pm)), fixed = TRUE)))
+})
+
+test_that("without adj, print() and summary() report no tests (adj = \"none\" does)", {
+  skip_on_cran()
+  fm <- lm(yield ~ Variety + Block, data = Oats)
+  p0 <- predictmeans(fm, "Variety")
+  p1 <- predictmeans(fm, "Variety", adj = "none")
+  expect_false(p0$settings$compare)
+  expect_true(p1$settings$compare)
+  expect_equal(p0$pairs, p1$pairs)                     # the pairs are still made (SED and LSD)
+  o0 <- capture.output(print(summary(p0)))
+  expect_false(any(grepl("p-values:|pairwise comparisons|Comparison intervals|p < ", o0)))
+  expect_true(any(grepl("^No comparisons asked for", o0)))
+  expect_true(any(grepl("^SED: ", o0)) && any(grepl("^LSD ", o0)))
+  o1 <- capture.output(print(summary(p1)))
+  expect_true(any(grepl("pairwise comparisons", o1)) && any(grepl("^p-values: t tests, not adjusted", o1)))
+  expect_false(any(grepl("^No comparisons asked for", o1)))
 })

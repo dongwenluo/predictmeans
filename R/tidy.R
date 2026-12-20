@@ -231,6 +231,8 @@ pm_tidy_parts <- function(e) {
     modelterm = g("modelterm"),
     level = slevel,
     adjust = adj,
+    compare = isTRUE(g("compare")) || !is.null(g("equivalence")),   # comparisons asked for (adj, atvar, permlist, letter_ci, equivalence)
+    letter_ci = isTRUE(g("letter_ci")),
     atvar = atvar,
     df_method = df_method,
     df_cases = pm_df_cases(g("inf"), user = perm || identical(df_method, "user")),           # inner-outer: what the residual stratum counts (R/df-innerouter.R)

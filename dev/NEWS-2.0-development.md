@@ -5562,3 +5562,11 @@ Also from R CMD check: the hand-written usage of `print.pm_curves()` shows the o
 Then, seen in the re-knitted smooth vignette (also at eb20b93): `summary()` of semireg means stopped ("argument is of
 length zero"): their `settings$covariates` was the user's named vector; now `pm_cov_fixed()` of the reference grid,
 a one-row data frame as every other front end (`pm_publish()` now notes "Means at t = 5."). Test in `test-print.R`.
+
+2026-12-20, output fixes (maintainer's runs after PR #92), step 1: without `adj` the print step's `print()`/`summary()`
+reported "N pairwise comparisons; k with p < 0.05", the p-value line and the comparison-interval line: tests nobody
+asked for (Rule 1). `pm_setup()`'s `compare` (adj, atvar, permlist, letter_ci) and `letter_ci` are kept in
+`settings` (`compare` also TRUE with `equivalence`); with `compare` FALSE the print gives the SED and LSD and "No
+comparisons asked for: adj = "none" (or a method) compares the N pairs". `pm$pairs` is still made (LSD summaries,
+tidy, plots). Results without the setting print as before. `pm_publish()` and advice reported no tests already.
+Test in `test-print.R`; the old digits test now asks `adj = "none"` for its p-value line.

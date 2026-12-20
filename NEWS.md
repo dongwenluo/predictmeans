@@ -98,6 +98,10 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Bug fixes
 
+* Without `adj` (no comparisons asked for), `print()` and `summary()` of `predictmeans()` reported the pairs'
+  t tests ("276 pairwise comparisons; 92 with p < 0.05"). They now give the SED and LSD and say that `adj`
+  compares the pairs; `settings$compare` records whether comparisons were asked for.
+
 * `permmodels()` stored the F, p and permutation p columns of its `ANOVA` table as text (the Residuals row was
   blanked with ""); they are numbers now, blank only when printed, as in `bootmodels()` (whose Residuals row now
   prints blank instead of NA). The printed F values keep their trailing zeros (26.2510).

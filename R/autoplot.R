@@ -616,17 +616,20 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
 
     }
   }
+  # comparisons asked for (adj, atvar, permlist, letter_ci, equivalence): otherwise the pairs only give the SED and
+  # LSD summaries, and no test is reported (results made before this setting have none: as asked)
+  asked <- !isFALSE(s$compare)
   if (!is.null(p) && nrow(p) > 0) {
     within <- if (!is.null(s$atvar)) paste0(" within each level of ", paste(s$atvar, collapse = " and ")) else ""
     ne <- sum(is.na(p$estimate))                           # pairs of non-estimable means
     nb <- sum(is.na(p$std.error) & !is.na(p$estimate))     # pairs at the boundary of the parameter space: no SE
     nsig <- sum(!is.na(p$p.adj) & p$p.adj < s$level)
-    cat(nrow(p), " pairwise comparisons", within,
+    if (asked) cat(nrow(p), " pairwise comparisons", within,
         if (ne || nb) paste0(" (", paste(c(if (ne) paste(ne, "not estimable"),
                                            if (nb) paste(nb, "without SE: at the boundary")), collapse = ", "), ")"),
         "; ", nsig, " with ", if (identical(s$adjust, "none")) "p" else "adjusted p", " < ", s$level, ".",
         if (!pairs_table) " summary() lists them.", "\n", sep = "")
-    if (pairs_table) {
+    if (asked && pairs_table) {
       pm_print_pairs(p, x$digits, s$adjust)
       cat("\n")
     }
@@ -642,7 +645,11 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
     r <- suppressWarnings(range(lsd, na.rm = TRUE))
     if (!all(is.finite(r))) NULL else if (diff(r) <= 1e-8 * max(abs(r), 1)) cat(lab, ": ", fmt(r[1]), " (equal for all pairs)\n", sep = "") else
       cat(lab, ": min ", fmt(r[1]), ", mean ", fmt(mean(lsd, na.rm = TRUE)), ", max ", fmt(r[2]),
-          " (they differ: use each pair's p-value or LSD)\n", sep = "")
+          if (asked) " (they differ: use each pair's p-value or LSD)", "\n", sep = "")
+    if (!asked) cat("No comparisons asked for: adj = \"none\" (or a method, e.g. \"tukey\") compares the ", nrow(p),
+                    " pairs.\n", sep = "")
+  }
+  if (asked && !is.null(p) && nrow(p) > 0) {
     step <- pm_stepwise_note(s, isTRUE(attr(pm_pairs_lsd(p), "adjusted")))
     if (!is.null(step)) cat(step, "\n", sep = "")
 

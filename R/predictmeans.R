@@ -55,7 +55,7 @@
 #' @param atvar Factor(s) of \code{modelterm} within whose levels the pairs are compared (one or two names, or
 #'   \code{"A:B"}); each level is a family for \code{adj}, and the LSDs are those of the pairs within it.
 #' @param adj Pairwise comparisons and the method for adjusting their p-values. \code{NULL} (the default): no
-#'   comparisons asked for; a method compares the pairs and shows the p-value matrices (t values above the diagonal)
+#'   comparisons asked for (\code{print()} and \code{summary()} then give the SED and LSD, no tests); a method compares the pairs and shows the p-value matrices (t values above the diagonal)
 #'   and the letter groups (\code{atvar}, \code{permlist} and \code{letter_ci} also ask for comparisons, unadjusted
 #'   unless \code{adj} is given). The \code{pairs} table (every difference, SE, df, p-value, adjusted p-value and
 #'   limits) is made whenever comparisons are asked for, and otherwise for up to 100 means. With more means (e.g.
@@ -385,7 +385,8 @@
 #'  simultaneous limits, \code{ratio.adj.conf.low}, \code{ratio.adj.conf.high} (\code{exp()} of the model-scale
 #'  limits); for a logit link \code{odds.ratio}, Cox models \code{hazard.ratio}, survreg \code{time.ratio}, each with
 #'  the same columns.}
-#'  \item{settings}{A list with the options used: model term, significance level, adjustment method, \code{atvar},
+#'  \item{settings}{A list with the options used: model term, significance level, adjustment method, \code{compare} (comparisons asked
+#'  for: \code{adj}, \code{atvar}, \code{permlist}, \code{letter_ci} or \code{equivalence}), \code{letter_ci}, \code{atvar},
 #'  degrees-of-freedom method, \code{vcov_adjust}, \code{vcov} (\code{"model"}, \code{"HC3"}, ...), \code{source} (where
 #'  the basis comes from: \code{"model"}, or \code{"emmeans"} / \code{"marginaleffects"} for a class without an
 #'  adapter, see \code{\link{pm_coef}}), \code{singular} (a
