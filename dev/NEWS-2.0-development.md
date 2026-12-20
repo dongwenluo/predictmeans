@@ -5799,3 +5799,12 @@ pm_slopes, semireg means, contrastmeans; semireg means and contrastmeans no long
 lm with 200 means (19,900 pairs): adj "none" 1.157 -> 0.602 s, "mvt" 1.726 -> 1.179 s, "scheffe" 1.20 s both.
 Snapshot of the 52 calls identical at tolerance 0; Scheffe/mvt/none pairs of semireg means, pm_slopes and
 contrastmeans identical on both builds; 16 related test files pass.
+
+2026-12-21, outside review item 13 (speed): `pm_compare_sed()` took the pair SEs as rowSums((rK V) * rK), rK the
+n(n-1)/2 x p pair rows: 19,900 x 200 x 200 for 200 means, 2/3 of the call. Plain differences (no common-cell rows)
+now take rK V = (K V)[j, ] - (K V)[i, ] (n x p products); rK itself stays (df by pair, estimability, separated
+rows, perm, mvt, Scheffe). Not the C = K V K' route (C_jj + C_ii - 2 C_ij): it loses digits when the means are
+much more variable than their differences (large block variance). Snapshot of the 52 calls: equal at 1e-12,
+differences about 2e-16 (std.error and what follows from it); printed output and letters identical. Ill-conditioned
+check (y ~ g * x, x near 2000): both routes 1e-8 from the centred fit (the fit's covariance, not the route).
+200 means, adj "none": 0.602 -> 0.325 s (1.157 s before item 12). 23 related test files pass.

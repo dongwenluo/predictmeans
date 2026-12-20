@@ -528,7 +528,11 @@ pm_compare_sed <- function(K, KK, label, fctnames, vars, coef, vcovm, atvar, cel
     pair_over <- cr$over
   }
   cm <- rK%*%coef
-  dses <- sqrt(rowSums((rK %*% vcovm) * rK))       # the diagonal of rK V rK' only
+  # the diagonal of rK V rK' only; plain differences of means (no common-cell rows) take rK V by index,
+  # (K V)[j, ] - (K V)[i, ]: n x p products instead of n(n-1)/2 x p (outside review 2026-12-21, item 13)
+  rKV <- if (is.null(cells)) { KV <- as.matrix(K %*% vcovm); KV[pp$j, , drop = FALSE] - KV[pp$i, , drop = FALSE] } else
+    rK %*% vcovm
+  dses <- sqrt(rowSums(rKV * rK))
   cm[non_est_pair] <- NA
   dses[non_est_pair] <- NA
   # pairs that use completely separated rows: the estimate is its limit, no SED or test (R/fit-health.R)

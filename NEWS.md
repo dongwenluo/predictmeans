@@ -124,8 +124,9 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   refits): each refit's SEs come from the variances only, not the full covariance of all pairs; with 50 means
   (1,225 pairs) and 199 refits the call takes 0.7 s instead of 7.2 s. The joint F of the refits is computed only
   for `contrastmeans(joint = TRUE)`. Results are unchanged.
-* The rank of the pairs' contrasts is computed only for `adj = "scheffe"`, the one method that uses it: 200 means
-  take 0.6 s instead of 1.2 s (`adj = "none"`) and 1.2 s instead of 1.7 s (`"mvt"`). Results are unchanged.
+* Many means: the SEs of the pairs come from the rows of K V by index, and the rank of the pairs' contrasts is
+  computed only for `adj = "scheffe"`, the one method that uses it. `predictmeans()` of 200 means (19,900 pairs)
+  takes 0.3 s instead of 1.2 s. Results are unchanged (to 1e-14: sums in another order).
 
 ## Bug fixes
 
