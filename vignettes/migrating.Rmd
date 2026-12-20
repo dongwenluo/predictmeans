@@ -154,13 +154,13 @@ cm <- covariatemeans(fmc, "Variety",
   covariate = "nitro",
   at = seq(0, 0.6, 0.1),
   conf_level = 0.9)
-autoplot(cm, trellis = FALSE,
-  mtitle = "Yield by nitrogen")
+autoplot(cm, panel = character(0),
+  title = "Yield by nitrogen")
 
 sp <- semipred(fs, "QB", "pressure",
   at = c(0.5, 1, 1.5))
 
-autoplot(sp, trellis = FALSE)
+autoplot(sp, panel = character(0))
 
 Kmatrix(fmc, "Variety", covariate = "nitro",
   at = 0.3)

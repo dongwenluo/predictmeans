@@ -532,7 +532,7 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
                             adj = if (is.null(aa$adj)) "none" else aa$adj, atvar = atvar,
                             vcov_adjust = vcov_adjust, trans = if (missing(trans)) NULL else trans,
                             bias_adjust = bias_adjust, sigma = sigma, cov_reduce = cov_reduce,
-                            df = dfa$Df, equivalence = equivalence))
+                            df = dfa$Df, equivalence = equivalence, compare = isTRUE(aa$given) || !is.null(atvar)))
   }
 
   weights <- match.arg(weights)

@@ -5614,3 +5614,16 @@ semipred aligned; message "(trans = I: no back-transformation)". Found while che
 `log(y + 2)` fit was used silently (5.11 instead of 3.11). `pm_trans_check()` (`R/back-transform.R`, called by
 `pm_setup()` and `pm_cov_back()`) compares the given trans with the formula's inverse at the 10/50/90% points of the
 fitted values and warns (the given trans is still used). Tests in `test-back-transform.R`.
+
+2026-12-20, Rule 1 review of 9bc75cf..13a88bd (high), 11 findings, fixes in one commit: (1) a given `trans` that
+contradicts the formula was still labelled a median: `pm_median_label(model, trans)` now says "given 'trans' of the
+model-scale mean (not the inverse of ..., so not a median)"; (2) autoplot comparison subtitle marked "not adjusted"
+under step-wise adj (holm, BH); (3) `compare` no longer counts `equivalence`: equivalence alone prints only the TOST
+line and `p.equiv`; (4) semireg means without adj: no tests or letters, and `settings$back_transform` added; (5) the
+"Over ..." note names fixed factors only (`pm_over_factors()`, gam `s(, bs = "re")` left out); (6) 1/y: "median"
+holds only while 1/y keeps one sign (caveat added where the inverse has a pole); (7) migrating.Rmd used a removed
+autoplot argument; (8) `pm_trans_check()` clamps the check points to the inverse's domain (no false warning for a
+clipped sqrt inverse) and reads brmsfit fitted values; (9) semipred labelled from the semer fit; (10) Bayesian means
+check `trans` too; (11) plural wording. Not changed: the advice line repeats the median sentence of the print note;
+advice is stored for code and AI and can be switched off (`options(predictmeans.advice = FALSE)`). Tests in
+`test-back-transform.R`, `test-print.R`; related files pass.

@@ -212,7 +212,8 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
   caption <- if (length(captions)) pm_wrap_title(pm_ucfirst(paste(captions, collapse = "; ")), 11, rel = 1)
   subtitle <- if (interval == "comparison") {
     pm_wrap_title(paste0("Means differ at the ", level * 100, "% level",
-                         if (isTRUE(cmp$adjusted)) paste0(" (", cmp$adjust, ")"),
+                         if (isTRUE(cmp$adjusted)) paste0(" (", cmp$adjust, ")") else
+                           if (!identical(s$adjust, "none")) paste0(" (not adjusted: no interval goes with '", s$adjust, "')"),
                          " when their bars do not overlap", pm_comparison_caveat(cmp)), 11, rel = 1)
   }
 
@@ -649,8 +650,17 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
     if (!all(is.finite(r))) NULL else if (diff(r) <= 1e-8 * max(abs(r), 1)) cat(lab, ": ", fmt(r[1]), " (equal for all pairs)\n", sep = "") else
       cat(lab, ": min ", fmt(r[1]), ", mean ", fmt(mean(lsd, na.rm = TRUE)), ", max ", fmt(r[2]),
           if (asked) " (they differ: use each pair's p-value or LSD)", "\n", sep = "")
-    if (!asked) cat("No comparisons asked for: adj = \"none\" (or a method, e.g. \"tukey\") compares the ", nrow(p),
-                    " pairs.\n", sep = "")
+    if (!asked) cat("No comparisons asked for: adj = \"none\" (or a method, e.g. \"tukey\") compares the ",
+                    if (nrow(p) == 1) "two means" else paste(nrow(p), "pairs"), ".\n", sep = "")
+    # equivalence asked for without comparisons: the TOST p-values only
+    eq <- s$equivalence
+    if (!asked && length(eq) == 2 && !is.null(p$p.equiv)) {
+      neq <- sum(!is.na(p$p.equiv) & p$p.equiv < s$level)
+      cat("Equivalence (two one-sided tests, margins ", fmt(eq[1]), " to ", fmt(eq[2]), "): ", neq, " of ", nrow(p),
+          " pairs equivalent at the ", s$level * 100, "% level (p.equiv).", if (!pairs_table) " summary() lists them.", "\n",
+          sep = "")
+      if (pairs_table) pm_print_pairs(p, x$digits, "none", equiv_only = TRUE)
+    }
   }
   if (asked && !is.null(p) && nrow(p) > 0) {
     step <- pm_stepwise_note(s, isTRUE(attr(pm_pairs_lsd(p), "adjusted")))
@@ -691,19 +701,19 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
 
 ## The pairs table as summary() prints it: the comparison, its limits (the simultaneous ones when the adjustment has
 ## them: they go with p.adj), then its test, and the ratio when there is one (the order of pm_col_order()); p-values below 1e-4 as "<1e-04"; at most 'max_rows' rows.
-pm_print_pairs <- function(p, digits, adjust, max_rows = 50) {
+pm_print_pairs <- function(p, digits, adjust, max_rows = 50, equiv_only = FALSE) {
   adj <- !is.null(p$adj.conf.low)
   rcol <- pm_ratio_col(p)
   # (p.adj: the adjusted p-values, or with a permlist the permutation p-values; the same as p.value otherwise)
   padj <- !identical(adjust, "none") || any(p$p.method %in% "permutation")
   keep <- c("by", "over", "contrast", "estimate", "std.error", "df",
             if (adj) c("adj.conf.low", "adj.conf.high") else c("conf.low", "conf.high"),
-            "statistic", "p.value", if (padj) "p.adj", rcol)
+            if (!equiv_only) c("statistic", "p.value", if (padj) "p.adj"), "p.equiv", rcol)
   tab <- p[intersect(keep, names(p))]
   if (!is.null(tab$by)) tab$by <- as.character(tab$by)
   n <- nrow(tab)
   if (n > max_rows) tab <- tab[seq_len(max_rows), , drop = FALSE]
-  for (k in intersect(c("p.value", "p.adj"), names(tab))) {
+  for (k in intersect(c("p.value", "p.adj", "p.equiv"), names(tab))) {
     tab[[k]] <- vapply(tab[[k]], function(v) if (is.na(v)) "NA" else format.pval(v, digits = digits, eps = 1e-4), "")
   }
   print(tab, row.names = FALSE, digits = digits)

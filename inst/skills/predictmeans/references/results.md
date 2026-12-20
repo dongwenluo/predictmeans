@@ -90,10 +90,11 @@ NULL with one mean, or with more than 100 means and no comparison asked for.
 
 ## `pm$settings`
 
-A list: `modelterm`, `level`, `adjust`, `atvar`, `df_method`, `vcov_adjust`, `vcov` (`"model"` or what `vcov =`
+A list: `modelterm`, `level`, `adjust`, `compare` (comparisons asked for: `adj`, `atvar`, `permlist` or `letter_ci`;
+without, print and summary report no tests), `letter_ci`, `atvar`, `df_method`, `vcov_adjust`, `vcov` (`"model"` or what `vcov =`
 gave), `source` (`"model"`, or `"emmeans"`/`"marginaleffects"` for a class without an adapter, `?pm_coef`),
 `equivalence`, `comparison` (`mult`, `conf_level`, `pairs`, `disagree`, `exact`), `back_transform` (how and what:
-mean, typical cluster, median or bias-adjusted mean), `bias_adjust` (SD used, else NA), `average`, `df_cases`,
+mean, typical cluster, median or bias-adjusted mean; `note`: how cells are averaged), `bias_adjust` (SD used, else NA), `average`, `df_cases`,
 `weights`, `cov_reduce`, `weights_by`, `singular` (lmer/glmer), `nperm`, `covariates`, `component` (glmmTMB zero
 inflation: `"conditional"` or `"overall"`), `model_class`, `version`.
 

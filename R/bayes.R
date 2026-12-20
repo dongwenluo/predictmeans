@@ -2056,6 +2056,7 @@ pm_bayes_cox_base <- function(model) {
 pm_bayes_trans_opt <- function(model, trans, bias_adjust, sigma) {
   link <- pm_link_trans(model)
   if (!is.null(trans)) {
+    pm_trans_check(model, trans)                       # a 'trans' that contradicts the formula (R/back-transform.R)
     return(list(trans = trans, link_scale = FALSE, trans_by = "trans", bias_adjust = bias_adjust, sigma = sigma))
   }
   if (!is.null(link)) {

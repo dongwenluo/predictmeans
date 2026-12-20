@@ -84,7 +84,10 @@ pm_conf_functions <- local({
     pm_joint = function(m) pm_joint(m, "A"),
     pm_slopes = function(m) pm_slopes(m, "x", "A"),
     Kmatrix = function(m) Kmatrix(m, "A", list(x = c(0, 1))),
-    autoplot = function(m) ggplot2::autoplot(predictmeans(m, "A", adj = "none"), interval = "comparison"),
+    autoplot = function(m) {
+      p <- predictmeans(m, "A", adj = "none")       # (Bayesian means have no comparison intervals, no 'interval')
+      if (inherits(p, "pm_bayesmeans")) ggplot2::autoplot(p) else ggplot2::autoplot(p, interval = "comparison")
+    },
     varcomp = function(m) varcomp(m),
     R2_model = function(m) R2_model(m),
     residplot = function(m) residplot(m),

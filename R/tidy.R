@@ -231,7 +231,7 @@ pm_tidy_parts <- function(e) {
     modelterm = g("modelterm"),
     level = slevel,
     adjust = adj,
-    compare = isTRUE(g("compare")) || !is.null(g("equivalence")),   # comparisons asked for (adj, atvar, permlist, letter_ci, equivalence)
+    compare = isTRUE(g("compare")),          # comparisons asked for (adj, atvar, permlist, letter_ci): the one flag of pm_setup()
     letter_ci = isTRUE(g("letter_ci")),
     atvar = atvar,
     df_method = df_method,
@@ -242,8 +242,8 @@ pm_tidy_parts <- function(e) {
     equivalence = pm_equiv_margins(g("equivalence")),
     comparison = cmp,
     back_transform = pm_back_label(means, g("trans_by"), isTRUE(g("link_scale")), model, ba, avg,
-                                   over = tryCatch(setdiff(pm_fixed_factors(model, g("ctr.matrix")$preddf), vars),
-                                                   error = function(e) NULL), bias_method = bs$method),
+                                   over = pm_over_factors(model, g("ctr.matrix")$preddf, vars), bias_method = bs$method,
+                                   trans = if (identical(g("trans_by"), "trans")) trans),
     response = pm_response_label_info(model, trans, isTRUE(g("link_scale")), !is.null(means$response),
                                       from_formula = grepl("model formula", paste(g("trans_by"), collapse = ""))),
     bias_adjust = ba_sigma,
@@ -615,4 +615,13 @@ pm_cov_reduce_label <- function(cr) {
   if (identical(cr, "average")) return("average")
   if (identical(cr, stats::median)) return("median")
   "function"
+}
+
+## The fixed factors a mean averages over (for the back-transformation note): those of the fixed formula
+## (pm_fixed_factors(), R/advice.R) that are not in the term, without the variables of random-effect smooths of a
+## gam (s(block, bs = "re"): left out of the means, not averaged over).
+pm_over_factors <- function(model, data, vars) {
+  f <- tryCatch(pm_fixed_factors(model, data), error = function(e) character(0))
+  re <- if (inherits(model, "gam")) unlist(lapply(model$smooth, function(sm) if (inherits(sm, "random.effect")) sm$term))
+  setdiff(f, c(vars, re))
 }

@@ -133,3 +133,30 @@ test_that("a covariate held at one value is printed once, not as a column", {
   expect_false(any(grepl("nitro", o[grep("estimate", o)])))
   expect_true(any(grepl("^Covariates fixed at: nitro = 0.3", o)))
 })
+
+test_that("equivalence without adj prints the equivalence tests only; step-wise adj marks the plot subtitle", {
+  data(npk, package = "datasets")
+  fm <- lm(yield ~ block + N * P, npk)
+  s <- summary(predictmeans(fm, "N:P", equivalence = 2))
+  out <- capture.output(print(s))
+  expect_true(any(grepl("^Equivalence \\(two one-sided tests, margins -2 to 2\\)", out)))
+  expect_false(any(grepl("p.value|p.adj", out)))
+  expect_true(any(grepl("p.equiv", out)))
+  p2 <- predictmeans(lm(yield ~ block + N * P * K, npk), "N:P", adj = "holm")
+  expect_match(ggplot2::autoplot(p2, interval = "comparison")$labels$subtitle, "not adjusted: no interval goes with 'holm'",
+               fixed = TRUE)
+})
+
+test_that("semireg means without adj: no tests or letters, back-transformation named", {
+  skip_on_cran()
+  set.seed(3)
+  d <- data.frame(g = gl(3, 40), x = runif(120))
+  d$y <- exp(1 + as.numeric(d$g) / 3 + sin(3 * d$x) + rnorm(120, sd = 0.2))
+  sr <- semireg(log(y) ~ g + s(x), data = d)
+  p <- suppressMessages(predictmeans(sr, "g"))
+  expect_false(p$settings$compare)
+  out <- capture.output(print(summary(p)))
+  expect_true(any(grepl("^No comparisons asked for", out)))
+  expect_false(any(grepl("p.value|letters|Letters", out)))
+  expect_match(p$settings$back_transform$estimate, "geometric mean")
+})

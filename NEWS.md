@@ -113,9 +113,9 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 * A `trans` given for a response transformed in the model formula was used without a word, also when it is not
   that transformation's inverse: `trans = exp` for `log(y + 2)` gave means 2 too high. It is still used, with a
-  warning that names both (predictmeans, covariatemeans, semipred). `trans` is usually not needed: the exact
-  inverse is found from the formula or the link; the help says so, and the message now reads "trans = I: no
-  back-transformation".
+  warning that names both (predictmeans, covariatemeans, semipred, Bayesian means), and the note no longer calls the
+  result a median. `trans` is usually not needed: the exact inverse is found from the formula or the link; the help
+  says so, and the message now reads "trans = I: no back-transformation".
 
 * `autoplot()` (and `plot()`) silently ignored an argument it does not take, so a misspelling such as
   `autoplot(pm, typr = "pairs")` drew the default means plot. Every `autoplot()` method now stops on it and names the
@@ -123,7 +123,8 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 * Without `adj` (no comparisons asked for), `print()` and `summary()` of `predictmeans()` reported the pairs'
   t tests ("276 pairwise comparisons; 92 with p < 0.05"). They now give the SED and LSD and say that `adj`
-  compares the pairs; `settings$compare` records whether comparisons were asked for.
+  compares the pairs; `settings$compare` records whether comparisons were asked for. The same for semireg means
+  (which also gave letters); with only `equivalence`, the equivalence tests (`p.equiv`) are printed, no others.
 
 * `permmodels()` stored the F, p and permutation p columns of its `ANOVA` table as text (the Residuals row was
   blanked with ""); they are numbers now, blank only when printed, as in `bootmodels()` (whose Residuals row now

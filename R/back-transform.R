@@ -354,7 +354,7 @@ pm_normal_mean <- function(f, s, what) {
 ## 'over': the fixed factors the means average over (note: what 'estimate' says holds for each cell, and how the
 ## cells are averaged); 'bias_method': "taylor" is the second-order approximation.
 pm_back_label <- function(means, by, link_scale, model, bias_adjusted, average = "link", over = NULL,
-                          bias_method = "exact") {
+                          bias_method = "exact", trans = NULL) {
   if (is.null(means$response)) return(NULL)
   random <- inherits(model, c("merMod", "glmmTMB", "lme"))
   user_on_link <- !link_scale && !is.null(pm_link_trans(model))
@@ -374,7 +374,7 @@ pm_back_label <- function(means, by, link_scale, model, bias_adjusted, average =
   } else if (link_scale) {
     "typical cluster (random effects at zero; bias_adjust = TRUE gives the mean over the clusters)"
   } else {
-    pm_median_label(model)
+    pm_median_label(model, trans)
   }
   # means over other factors: what the estimate says holds for each cell; the means average the cells on the
   # model scale and back-transform that average, or (average = "response") average the back-transformed cells
@@ -425,36 +425,55 @@ pm_boxcox_profile <- function(model) {
 
 ## What the back-transformed mean of a transformed response is: the median of the response for one observation
 ## (a monotone transformation keeps the median; the model is normal, so symmetric, on its scale), also the geometric
-## mean for log(y), log10(y), log2(y).
-pm_median_label <- function(model) {
+## mean for log(y), log10(y), log2(y). A reciprocal (1/y, y^-1, y^-3) is monotone only on each side of its pole: the
+## median holds while the model scale keeps one sign. A user's 'trans' that is not the inverse of the formula's
+## transformation (pm_trans_mismatch()): no median of y, said so.
+pm_median_label <- function(model, trans = NULL) {
   rt <- tryCatch(pm_response_trans(model), error = function(e) NULL)
   lab <- if (is.null(rt)) NULL else rt$label
+  if (!is.null(trans) && !is.null(pm_trans_mismatch(model, trans))) {
+    return(paste0("given 'trans' of the model-scale mean (not the inverse of ", lab, ", so not a median of the response)"))
+  }
   e <- if (is.null(lab)) NULL else tryCatch(str2lang(lab), error = function(err) NULL)
   y <- if (is.null(e)) "the response" else all.vars(e)[1]
   geo <- !is.null(lab) && grepl("^log(10|2)?\\([A-Za-z._][A-Za-z0-9._]*\\)$", lab)
-  paste0("median of ", y, " for one observation", if (geo) " (also the geometric mean)", "; bias_adjust = TRUE gives the mean")
+  pole <- !is.null(rt) && !is.null(attr(rt$fun, "pole")) && is.null(attr(rt$fun, "domain"))   # (both signs allowed)
+  paste0("median of ", y, " for one observation", if (geo) " (also the geometric mean)",
+         if (pole) paste0(" while ", lab, " keeps one sign (a reciprocal is monotone only on each side of 0)"),
+         "; bias_adjust = TRUE gives the mean")
 }
 
 ## A 'trans' given for a response transformed in the model formula: used as given, with a warning when it is not the
-## inverse of that transformation (trans = exp for log(y + 2) leaves out the - 2: means 2 too high). Compared at the
-## 10%, 50% and 90% points of the fitted values (the model scale). Nothing for a model with a link, or trans = I.
-pm_trans_check <- function(model, trans) {
-  if (!is.function(trans) || identical(trans, I) || !is.null(pm_link_trans(model))) return(invisible(NULL))
+## inverse of that transformation (trans = exp for log(y + 2) leaves out the - 2: means 2 too high), and the
+## back-transformation label says so (pm_back_label()). Compared at the 10%, 50% and 90% points of the fitted values
+## (the model scale), within the domain of the inverse (pm_clamp(): the sqrt inverse is clipped at 0, so a user's
+## pmax(x, 0)^2 agrees). Nothing for a model with a link, or trans = I. pm_trans_mismatch() returns NULL, or the
+## formula's transformation with the first point where the two differ.
+pm_trans_mismatch <- function(model, trans) {
+  if (!is.function(trans) || identical(trans, I) || !is.null(pm_link_trans(model))) return(NULL)
   rt <- tryCatch(pm_response_trans(model), error = function(e) NULL)
-  if (is.null(rt)) return(invisible(NULL))
-  x <- tryCatch(unname(stats::quantile(as.numeric(stats::fitted(model)), c(0.1, 0.5, 0.9), na.rm = TRUE)),
-                error = function(e) NULL)
-  if (!length(x) || !all(is.finite(x))) return(invisible(NULL))
+  if (is.null(rt)) return(NULL)
+  x <- tryCatch({
+    f <- if (inherits(model, "brmsfit")) stats::fitted(model)[, "Estimate"] else stats::fitted(model)
+    unname(stats::quantile(as.numeric(f), c(0.1, 0.5, 0.9), na.rm = TRUE))
+  }, error = function(e) NULL)
+  if (!length(x) || !all(is.finite(x))) return(NULL)
+  x <- pm_clamp(x, attr(rt$fun, "domain"))
   a <- suppressWarnings(as.numeric(trans(x)))
   b <- suppressWarnings(as.numeric(rt$fun(x)))
   ok <- is.finite(a) & is.finite(b)
   bad <- ok & abs(a - b) > 1e-6 * pmax(1, abs(b))
-  if (any(bad) || !any(ok)) {
-    i <- if (any(bad)) which(bad)[1] else 2L
+  if (!any(bad) && any(ok)) return(NULL)
+  i <- if (any(bad)) which(bad)[1] else 2L
+  list(label = rt$label, x = x[i], a = a[i], b = b[i])
+}
+pm_trans_check <- function(model, trans) {
+  m <- pm_trans_mismatch(model, trans)
+  if (!is.null(m)) {
     f <- function(v) format(signif(v, 4))
-    warning("'trans' is not the inverse of ", rt$label, ", the response's transformation in the model formula (at ",
-            f(x[i]), ": ", f(a[i]), " by 'trans', ", f(b[i]), " by the inverse); the 'response' columns use 'trans'. ",
+    warning("'trans' is not the inverse of ", m$label, ", the response's transformation in the model formula (at ",
+            f(m$x), ": ", f(m$a), " by 'trans', ", f(m$b), " by the inverse); the 'response' columns use 'trans'. ",
             "Leave 'trans' out: the inverse of the formula's transformation is found and used.", call. = FALSE)
   }
-  invisible(NULL)
+  invisible(m)
 }

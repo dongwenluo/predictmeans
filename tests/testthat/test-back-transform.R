@@ -584,3 +584,22 @@ test_that("a 'trans' that is not the inverse of the formula's transformation war
   gm <- glm(round(y) ~ g, poisson, d)
   expect_no_warning(suppressMessages(predictmeans(gm, "g", trans = exp)))   # a link: 'trans' replaces it (message)
 })
+
+test_that("labels follow what is used: a contradicting 'trans', a pole, a clipped inverse, gam random smooths", {
+  data(npk, package = "datasets")
+  fa <- lm(log(yield) ~ N * P, npk)
+  p <- suppressWarnings(suppressMessages(predictmeans(fa, "N", trans = sqrt)))
+  expect_match(p$settings$back_transform$estimate, "not the inverse of log(yield), so not a median", fixed = TRUE)
+  set.seed(1)
+  d <- data.frame(g = gl(2, 30))
+  d$y <- 1 / (0.33 + rnorm(60, sd = 0.5))
+  r <- suppressMessages(predictmeans(lm(1 / y ~ g, d), "g"))
+  expect_match(r$settings$back_transform$estimate, "while 1/y keeps one sign", fixed = TRUE)
+  set.seed(2)
+  d2 <- data.frame(g = gl(2, 30), x = runif(60))
+  d2$y <- (0.2 + d2$x - 0.6 * (d2$g == "2") + rnorm(60, sd = 0.1))^2
+  f2 <- lm(sqrt(y) ~ g + x, d2)
+  expect_no_warning(suppressMessages(predictmeans(f2, "g", trans = function(x) pmax(x, 0)^2)))
+  g <- mgcv::gam(log(yield) ~ N + s(block, bs = "re"), data = npk)
+  expect_null(suppressMessages(predictmeans(g, "N"))$settings$back_transform$note)   # block is random: no "Over"
+})
