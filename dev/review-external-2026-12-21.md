@@ -34,9 +34,9 @@ Careful and reproducible: every runnable P1 claim holds. Cautions:
 - C01 is version-dependent; its test failure was survival 3.8-3, not a defect on current survival.
 - The four suite failures are environments, not wrong answers; still, tests must not hang on a return shape or a
   logLik convention.
-- The speed figures time arithmetic only (no fitting); 50+ means are rare in designed experiments. Do the exact,
-  cheap ones (V01, mvt order); leave pair indexing, Bayesian blocks, ordinal caching, Slurm, CR2 and joint
-  spline + AR1xAR1 until a user needs them.
+- The speed figures time arithmetic only, but the whole calls bear them out (profile below): the diagonal fix
+  alone makes a permutation call 10.5 times faster. Leave Bayesian blocks, ordinal caching, CR2 and joint
+  spline + AR1xAR1 until a user needs them or a profile shows them.
 - "One result validator": agreed as one final masking step for non-estimable rows, not as a rewrite of the result
   classes.
 - Missed by the review: lmer with the right explicit data stops; non-estimable `vcov()` rows are 0; the df note
@@ -77,9 +77,26 @@ Block 3, tests and CI:
 10. CI: an R 4.4 job and a Windows job with hard dependencies only; the timing gate compares unrounded ratios and
     reports a call failing on both sides.
 
-Block 4, speed (numbers unchanged: snapshot of the 52 calls, benchmarks):
-11. `pm_perm_tstats()` by `rowSums((rK %*% V) * rK)`; Wald F of raw refits only when a joint test is asked for.
-12. mvt: the family size is checked before the pair correlation is built; with `atvar`, one correlation per family.
+Block 4, speed (numbers unchanged: snapshot of the 52 calls at tolerance 0, or 1e-12 where a sum is reordered;
+`dev/benchmarks.R`). Whole calls profiled here (lm, 4 blocks; one core):
+
+| Call | Time | Where |
+|---|---|---|
+| raw permlist (199 refits), 50 means, westfall | 7.24 s | `pm_perm_tstats()` 93% |
+| the same with the diagonal only | 0.69 s | pairs identical at tolerance 0 |
+| 200 means, adj none | 1.73 s | `pm_compare_sed()` 38%, `pm_pair_table()` 35%, `pm_families()` (QR rank) 34% |
+| 100 means, tukey | 0.35 s | `pm_adjust_p()` 37% |
+| lmer KR, 100 means | 0.39 s | `pm_kr_ddf()` 24% |
+
+11. `pm_perm_tstats()` by `rowSums((rK %*% V) * rK)` (done with Block 2, same file); Wald F of raw refits only
+    when a joint test is asked for.
+12. `pm_families()`: the rank of L only for Scheffe (the only method that uses it).
+13. Pair estimates and SEs by index (`pm_pair_index()`: V[j,j] + V[i,i] - 2 V[i,j]) where the pairs are plain
+    differences of means; the dense contrast rows stay where a pair needs its own row (KR df, common-support pairs,
+    aliased rows).
+14. mvt: the family size checked before the pair correlation is built; with `atvar`, one correlation per family.
+15. Then profile the other candidates of the review (semireg trace, ordinal quadrature, Bayesian probabilities,
+    `se_ranef()` solves) on representative fits; change only what a profile shows.
 
 ## The fuller report (pasted by the maintainer, same review): extra points
 
@@ -105,3 +122,7 @@ Block 4, speed (numbers unchanged: snapshot of the 52 calls, benchmarks):
 4. Check: for lme and gls fits, does X b rebuilt from the fit's data equal `fitted(model, level = 0)`, so that a
    difference shows the data changed?
 5. Check: is a parametric-bootstrap p-value from zero valid draws undefined rather than 1?
+6. Check: with the Kenward-Roger adjusted covariance A of the means, is the adjusted variance of mean j minus mean i
+   A[j,j] + A[i,i] - 2 A[i,j], while its df still needs the pair's own contrast row?
+7. Check: among Tukey, mvt, Bonferroni, Holm, Sidak and Scheffe adjustments, does only Scheffe need the rank of the
+   contrast matrix?
