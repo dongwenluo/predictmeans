@@ -204,7 +204,8 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
     }
     stat <- pe/pse
     p <- 2*stats::pt(-abs(stat), pdf)
-    fams <- pm_families(rep("all", length(stat)), est = !is.na(stat), ij = cbind(pp$j, pp$i), L = rL)
+    fams <- pm_families(rep("all", length(stat)), est = !is.na(stat), ij = cbind(pp$j, pp$i), L = rL,
+                        need_rank = adj == "scheffe")
     R <- if (adj == "mvt") stats::cov2cor(pV)
     p_adj <- pm_adjust_p(adj, stat, p, pdf, fams, R = R)   # R/p-adjust.R
     ct <- stats::qt(1 - level/2, pdf)

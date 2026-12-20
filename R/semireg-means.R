@@ -242,7 +242,7 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
   pairs$p.value <- p
   # all the pairs, or the pairs within each level of atvar (R/p-adjust.R)
   fams <- pm_families(if (is.null(atvar)) rep("all", length(p)) else by, est = !is.na(stat),
-                      ij = cbind(pp$j, pp$i), L = CM %*% g$D)
+                      ij = cbind(pp$j, pp$i), L = if (adj == "scheffe") CM %*% g$D, need_rank = adj == "scheffe")
   R <- if (adj == "mvt") {
     out <- g$ne_pair | sa$sep
     pV0 <- as.matrix(tcrossprod(CV, CM))

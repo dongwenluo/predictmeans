@@ -257,7 +257,8 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
     # one family (R/p-adjust.R); Scheffe with the rank of ctrmatrix
     ok_c <- !is.na(as.vector(cm)) & !is.na(ses)
     # (Scheffe: the rank of the contrasts that are tested)
-    fams <- pm_families(rep("all", nr), est = ok_c, rank = if (any(ok_c)) qr(ctrmatrix[ok_c, , drop = FALSE])$rank else 0)
+    fams <- pm_families(rep("all", nr), est = ok_c, need_rank = adj == "scheffe",
+                        rank = if (adj == "scheffe") { if (any(ok_c)) qr(ctrmatrix[ok_c, , drop = FALSE])$rank else 0 })
     t.p.value <- pm_adjust_p(adj, t.v, t.p.value, rep_len(Df, nr), fams, R = cor.contr)
     crit <- stats::qt(1 - level/2, Df)
     # simultaneous limits that agree with the adjusted p-values (R/p-adjust.R)

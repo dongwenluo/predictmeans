@@ -31,13 +31,16 @@ pm_adjust_extra_methods <- c("sidak", "scheffe", "mvt")
 ## in the estimable pairs, from 'ij', the two means of each pair; without
 ## 'ij', from the number of pairs k(k-1)/2) and r (rank of the rows of 'L',
 ## the estimable contrasts in coefficient space; or 'rank'; else k - 1).
-pm_families <- function(fam, est, ij = NULL, L = NULL, rank = NULL) {
+## Only Scheffe reads r: with need_rank = FALSE it is NA and no QR is made
+## (a third of the time of 200 means; outside review 2026-12-21, item 12).
+pm_families <- function(fam, est, ij = NULL, L = NULL, rank = NULL, need_rank = TRUE) {
   lev <- unique(fam[!is.na(fam)])
   lapply(stats::setNames(lev, lev), function(f) {
     idx <- which(fam %in% f)
     ok <- idx[est[idx]]
     k <- if (!is.null(ij)) length(unique(c(ij[ok, 1], ij[ok, 2]))) else (1 + sqrt(1 + 8*length(idx)))/2
-    r <- if (!is.null(rank)) rank else if (!is.null(L) && length(ok)) qr(as.matrix(L[ok, , drop = FALSE]))$rank else k - 1
+    r <- if (!need_rank) NA_real_ else if (!is.null(rank)) rank else
+      if (!is.null(L) && length(ok)) qr(as.matrix(L[ok, , drop = FALSE]))$rank else k - 1
     list(idx = idx, ok = ok, m = length(ok), k = k, r = max(r, 1))
   })
 }

@@ -5793,3 +5793,9 @@ response means, odds ratio vs odds ratio of the response probabilities) only whe
 average = "link" (ratio = ratio of the means shown, old label), logit odds ratios, cov_reduce code. Snapshot of the
 52 calls identical.
 
+2026-12-21, outside review item 12 (speed): `pm_families()` (`R/p-adjust.R`) took the QR rank of the contrast rows
+of every family, but only Scheffe reads `r`. New argument `need_rank` (callers pass `adj == "scheffe"`: pair table,
+pm_slopes, semireg means, contrastmeans; semireg means and contrastmeans no longer build L or its QR otherwise).
+lm with 200 means (19,900 pairs): adj "none" 1.157 -> 0.602 s, "mvt" 1.726 -> 1.179 s, "scheffe" 1.20 s both.
+Snapshot of the 52 calls identical at tolerance 0; Scheffe/mvt/none pairs of semireg means, pm_slopes and
+contrastmeans identical on both builds; 16 related test files pass.
