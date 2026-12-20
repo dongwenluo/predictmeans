@@ -127,6 +127,9 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Bug fixes
 
+* `pm_publish()`: the note on covariates read "Means at  = , x at the value of each level." when no covariate
+  was held at one value; it now names only the level-wise ones.
+
 * semireg means named the model scale "Predicted mean" for logits and logs, and a binomial or Poisson semireg fit
   with smooths only was labelled "the typical cluster (random effects at zero)": the smooths are not clusters; it is
   the mean. Bayesian curves published "Limits: pointwise (normal reference distribution)" with an empty SE column;

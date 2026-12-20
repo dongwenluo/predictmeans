@@ -5681,3 +5681,7 @@ not the k x k `rK V rK'` (93% of a 50-mean raw-permlist call: 7.24 s -> 0.69 s).
 refits' joint Wald F only when `contrastmeans(joint = TRUE)` asks for it. Old build vs new at tolerance 0: identical
 pairs (westfall, tukey, lmer mvt) and contrastmeans with the joint permutation p. `dev/benchmarks.R` times the
 50-mean case.
+
+2026-12-21, outside review item 4: `pm_publish_cov_note()` built " = " from an empty name vector when every covariate
+varies by level ("Means at  = , x at the value of each level."); the fixed part is pasted only when there is one.
+Test in `test-publish.R` (fixed only, level-wise only, mixed, none).

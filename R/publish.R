@@ -252,7 +252,8 @@ pm_publish_cov_note <- function(s, what, exclude = NULL) {
   cv <- cv[setdiff(names(cv), exclude)]
   if (!ncol(cv) || !nrow(cv)) return(NULL)
   one <- vapply(cv, function(v) length(unique(v)) == 1, logical(1))
-  txt <- c(paste0(names(cv)[one], " = ", vapply(cv[one], function(v) format(signif(v[1], 4), trim = TRUE), "")),
+  txt <- c(if (any(one)) paste0(names(cv)[one], " = ", vapply(cv[one], function(v) format(signif(v[1], 4), trim = TRUE),
+                                                             "")),
            if (any(!one)) paste0(names(cv)[!one], " at the value of each level"))
   paste0(what, " at ", paste(txt, collapse = ", "), ".")
 }
