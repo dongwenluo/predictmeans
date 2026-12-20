@@ -5685,3 +5685,9 @@ pairs (westfall, tukey, lmer mvt) and contrastmeans with the joint permutation p
 2026-12-21, outside review item 4: `pm_publish_cov_note()` built " = " from an empty name vector when every covariate
 varies by level ("Means at  = , x at the value of each level."); the fixed part is pasted only when there is one.
 Test in `test-publish.R` (fixed only, level-wise only, mixed, none).
+
+2026-12-21, outside review item 3 (C01): with survival 3.8-3 a Cox `tt()` fit's frame holds the expanded risk sets
+(15,643 rows for 226), so the data check stopped with "data changed" before the unsupported term was named (survival
+3.8-12 named it). `pm_surv_terms_check()` (`R/adapter-survival.R`) reads the term labels (tt, pspline, ridge,
+interactions with strata) in `pm_model_info()`, before any data are read; the coefficient check stays as the
+backstop (frailty(sparse = FALSE)). Both messages from `pm_surv_unsupported_stop()`. Tests in `test-survival.R`.

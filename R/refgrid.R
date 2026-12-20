@@ -70,6 +70,7 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
   if ((inherits(model, "mer") || inherits(model, "merMod")) && !lme4::isLMM(model) && !lme4::isGLMM(model)) {
     stop("Can't handle a nonlinear mixed model")
   }
+  if (inherits(model, c("coxph", "survreg")) && !inherits(model, "coxme")) pm_surv_terms_check(model)
   coef_vals <- tryCatch(pm_coef(model), error = function(e) NULL)
   if (!is.numeric(coef_vals) || is.null(names(coef_vals))) {
     stop("Can't handle a model of class ", sQuote(class(model)[1]),

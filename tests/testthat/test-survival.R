@@ -194,11 +194,15 @@ test_that("Cox terms without a mean (tt, pspline, ridge, strata interactions, no
   skip_if_not_installed("survival")
   d <- surv_lung()
   S <- survival::Surv(d$time, d$status)
-  msg <- "come from a term it cannot build means from"
+  msg <- "cannot build means from"
   expect_error(q(predictmeans(survival::coxph(S ~ ecog + age * strata(sex), data = d), "ecog")), msg)
-  expect_error(q(predictmeans(survival::coxph(S ~ ecog + survival::pspline(age), data = d), "ecog")), "ps\\(age\\)")
+  expect_error(q(predictmeans(survival::coxph(S ~ ecog + survival::pspline(age), data = d), "ecog")), "pspline\\(age\\)")
   expect_error(q(predictmeans(survival::coxph(S ~ ecog + tt(age), data = d, tt = function(x, t, ...) x * log(t)),
-                              "ecog")), "tt\\(age\\)")
+                              "ecog")), "the term tt\\(age\\)")
+  # named from the formula before the data are read (survival 3.8-3 gave the expanded risk sets as changed data)
+  expect_error(pm_surv_terms_check(survival::coxph(S ~ ecog + tt(age), data = d, tt = function(x, t, ...) x * log(t))),
+               "the term tt\\(age\\)")
+  expect_true(pm_surv_terms_check(survival::coxph(S ~ ecog + age + strata(sex), data = d)))
   expect_error(q(survmeans(survival::coxph(S ~ ecog + survival::pspline(age), data = d), "ecog")), msg)
   # frailty.gaussian() is a frailty: means work, labelled conditional on inst
   g <- q(predictmeans(survival::coxph(S ~ ecog + age + survival::frailty.gaussian(inst), data = d), "ecog"))

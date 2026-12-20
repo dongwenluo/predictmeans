@@ -127,6 +127,9 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Bug fixes
 
+* Cox and survreg fits with `tt()`, `pspline()`, `ridge()` or an interaction with `strata()` stop naming the term
+  before the data are read; with some survival versions a `tt()` term was reported as changed data.
+
 * `pm_publish()`: the note on covariates read "Means at  = , x at the value of each level." when no covariate
   was held at one value; it now names only the level-wise ones.
 
