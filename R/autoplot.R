@@ -575,6 +575,25 @@ summary.predictmeans <- function(object, digits = getOption("predictmeans.digits
             class = "summary.predictmeans", advice = attr(object, "advice"))
 }
 
+## The comparison intervals, said only where the letters come from them (letter_ci = TRUE); print() and
+## pm_publish() (one wording). NULL otherwise.
+pm_comparison_text <- function(s, fmt = function(v) format(signif(v, 4))) {
+  cmp <- s$comparison
+  if (is.null(cmp) || !isTRUE(s$letter_ci)) return(NULL)
+  paste0("Comparison intervals: mean +/- ", fmt(cmp$mult), " SE (", round(100 * cmp$conf_level, 1),
+         "% intervals); means differ at the ", s$level * 100, "% level when these do not overlap",
+         pm_comparison_caveat(cmp), ". The ", (1 - s$level) * 100, "% confidence limits are not for comparing means.")
+}
+
+## The equivalence tests (TOST) of the pairs, in one line: margins and how many pairs are equivalent. NULL without.
+pm_equiv_text <- function(s, p, fmt = function(v) format(signif(v, 4))) {
+  eq <- s$equivalence
+  if (length(eq) != 2 || is.null(p) || is.null(p$p.equiv)) return(NULL)
+  neq <- sum(!is.na(p$p.equiv) & p$p.equiv < s$level)
+  paste0("Equivalence (two one-sided tests, margins ", fmt(eq[1]), " to ", fmt(eq[2]), "): ", neq, " of ", nrow(p),
+         " pairs equivalent at the ", s$level * 100, "% level")
+}
+
 #' @exportS3Method print summary.predictmeans
 print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE, ...) {
   x$digits <- digits
@@ -653,12 +672,9 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
     if (!asked) cat("No comparisons asked for: adj = \"none\" (or a method, e.g. \"tukey\") compares the ",
                     if (nrow(p) == 1) "two means" else paste(nrow(p), "pairs"), ".\n", sep = "")
     # equivalence asked for without comparisons: the TOST p-values only
-    eq <- s$equivalence
-    if (!asked && length(eq) == 2 && !is.null(p$p.equiv)) {
-      neq <- sum(!is.na(p$p.equiv) & p$p.equiv < s$level)
-      cat("Equivalence (two one-sided tests, margins ", fmt(eq[1]), " to ", fmt(eq[2]), "): ", neq, " of ", nrow(p),
-          " pairs equivalent at the ", s$level * 100, "% level (p.equiv).", if (!pairs_table) " summary() lists them.", "\n",
-          sep = "")
+    eqt <- if (!asked) pm_equiv_text(s, p, fmt)
+    if (!is.null(eqt)) {
+      cat(eqt, " (p.equiv).", if (!pairs_table) " summary() lists them.", "\n", sep = "")
       if (pairs_table) pm_print_pairs(p, x$digits, "none", equiv_only = TRUE)
     }
   }
@@ -674,13 +690,8 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
     }
     # the comparison intervals are explained only where they are used: letters from them (letter_ci, which sets adj
     # "none"); autoplot(interval = "comparison") says so in its caption
-    cmp <- s$comparison
-    if (!is.null(cmp) && isTRUE(s$letter_ci)) {
-      cat("Comparison intervals: mean +/- ", fmt(cmp$mult), " SE (", round(100 * cmp$conf_level, 1),
-          "% intervals); means differ at the ", s$level * 100, "% level when these do not overlap",
-          pm_comparison_caveat(cmp), ". The ", (1 - s$level) * 100, "% confidence limits are not for comparing means.\n",
-          sep = "")
-    }
+    cit <- pm_comparison_text(s, fmt)
+    if (!is.null(cit)) cat(cit, "\n", sep = "")
   }
   bt <- s$back_transform
   if (!is.null(bt) && "response" %in% names(x$table)) {

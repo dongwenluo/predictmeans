@@ -39,7 +39,8 @@ knit_print.pm_publish <- function(x, options = NULL, ...) {
 
 ## Results in R Markdown / Quarto: a chunk that returns a result shows its pm_publish() tables (LaTeX for a PDF,
 ## Markdown otherwise), every table print() shows (pm_knit_tables()); options(predictmeans.knit = "console") gives
-## the console view of print(). A result pm_publish() cannot set (curves without 'at', ...) shows the console view.
+## the console view of print(). A result pm_publish() cannot set (curves of more than 20 points without 'at', a
+## surface, Bayesian means and contrasts, ...) shows the console view.
 pm_knit_publish <- function(x, options = NULL, ...) {
   if (identical(getOption("predictmeans.knit"), "console")) return(knitr::normal_print(x))
   tabs <- tryCatch(pm_knit_tables(x), error = function(e) NULL)
@@ -49,12 +50,21 @@ pm_knit_publish <- function(x, options = NULL, ...) {
   knitr::asis_output(paste(unlist(out), collapse = "\n"), meta = do.call(c, lapply(out, attr, "knit_meta")))
 }
 
-## The tables of print(): one for most results; the ANOVA and coefficients of permmodels()/bootmodels(), the slopes
-## and their pairs of pm_slopes(), the fixed and smooth terms of anova(<semireg>). The fit's advice is given once,
-## under the last table.
+## The tables of print(): one for most results; the class probabilities of an ordinal fit and the equivalence tests
+## asked for alone with the means of predictmeans(); the means, differences or slopes of curves; the ANOVA and
+## coefficients of permmodels()/bootmodels(), the slopes and their pairs of pm_slopes(), the fixed and smooth terms
+## of anova(<semireg>). The fit's advice is given once, under the last table.
 pm_knit_tables <- function(x) {
   has <- function(v) !is.null(v) && NROW(v) > 0
-  tabs <- if (inherits(x, "pm_permmodels")) {
+  tabs <- if (inherits(x, "predictmeans")) {
+    s <- x$settings
+    m <- pm_publish(x)
+    if (has(x$probs)) m$notes <- m$notes[m$notes$kind != "probs", , drop = FALSE]     # (the table follows)
+    list(m, if (has(x$probs)) pm_publish(x, "probs"),
+         if (!isTRUE(s$compare) && length(s$equivalence) == 2 && has(x$pairs)) pm_publish(x, "pairs"))
+  } else if (inherits(x, "pm_curves")) {
+    lapply(c("means", "pairs", "slopes")[c(has(x$means), has(x$pairs), has(x$slopes))], pm_publish, x = x)
+  } else if (inherits(x, "pm_permmodels")) {
     list(if (has(x$ANOVA)) pm_publish(x, "anova"), if (has(x$COEFFICENTS)) pm_publish(x, "coefficients"))
   } else if (inherits(x, "pm_slopes")) {
     list(pm_publish(x), if (has(x$pairs)) pm_publish(x, "pairs"))

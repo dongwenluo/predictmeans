@@ -119,8 +119,10 @@ The object holds the content only (numbers, roles, headers, notes); how it looks
 \code{flextable::as_flextable(x)} (Word, PowerPoint), and in R Markdown or Quarto a chunk that returns the table
 gives LaTeX for a PDF and Markdown otherwise. A chunk that returns a result itself (e.g. \code{pm}) shows its
 \code{pm_publish()} tables the same way: every table \code{print()} shows (the ANOVA and the coefficients of
-\code{permmodels()}, the slopes and their pairs of \code{pm_slopes()}), with the advice once; a result that
-\code{pm_publish()} cannot set (curves without \code{at}) shows the console view.
+\code{permmodels()}, the slopes and their pairs of \code{pm_slopes()}, the class probabilities of an ordinal
+fit, the pairs with their equivalence tests when only \code{equivalence} is given), with the advice once; a result
+that \code{pm_publish()} cannot set (curves of more than 20 points without \code{at}, a surface, Bayesian means
+and contrasts) shows the console view.
 \code{options(predictmeans.knit = "console")} gives the console view of \code{print()} for every result.
 }
 \details{

@@ -45,7 +45,9 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
                    df_method = d$df_label,
                    equivalence = pm_equiv_margins(equivalence),
                    vcov = "model", source = "model", bias_adjust = bt$sd,
-                   back_transform = pm_curve_back_label(g$des$semer, trans, bt),     # (R/curves.R, as semipred)
+                   back_transform = pm_curve_back_label(g$des$semer, trans, bt, random = pm_sr_design_re(semireg)),   # (R/curves.R, as semipred)
+                   response = pm_response_label_info(g$des$semer, trans, isTRUE(bt$link_scale), !is.null(means$response),
+                                                     from_formula = is.null(trans)),     # (the scales' labels, R/pm-data.R)
                    df_cases = if (is.null(d$df_cases)) NA_character_ else d$df_cases,
                    vcov_adjust = !is.null(d$kr), nperm = NA_integer_,
                    covariates = pm_cov_fixed(g$des$KK$fctnames, unlist(strsplit(modelterm, ":"))),   # (as predictmeans)

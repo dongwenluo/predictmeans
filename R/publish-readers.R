@@ -65,6 +65,11 @@ pm_publish.pm_curves <- function(x, table = c("means", "pairs", "slopes"), at = 
                             back_span = if (back) "Response scale")
   cols <- ec$cols
   map <- ec$map
+  bayes <- identical(s$inference, "Bayesian")          # (posterior summaries, R/bayes.R)
+  if (bayes) {
+    cols$label[cols$key == "se"] <- "Posterior SD"
+    map$se <- "posterior.sd"
+  }
   if (table == "slopes" && !is.null(d$p.value)) {
     cols <- rbind(cols, pm_publish_cols("p", if (is.null(d$p.adj)) "p" else "Adjusted p", "p.value"))
     map$p <- if (is.null(d$p.adj)) "p.value" else "p.adj"
@@ -76,12 +81,13 @@ pm_publish.pm_curves <- function(x, table = c("means", "pairs", "slopes"), at = 
     covariate = pm_publish_cov_note(s, if (table == "slopes") "Slopes" else "Curves", cv),
     smooths = if (length(s$sm_left_out)) paste0("Smooths left out of the ", if (table == "slopes") "slopes" else
       "curves", " ('sm_term'): ", paste(s$sm_left_out, collapse = ", "), "."),
-    df = if (length(df)) paste0("Degrees of freedom (", s$df_method, "): {df}."),
+    df = if (bayes) paste0("Posterior medians, SDs and equal-tailed ", pm_publish_pct(s), " credible intervals of ",
+                           s$draws, " draws.") else if (length(df)) paste0("Degrees of freedom (", s$df_method, "): {df}."),
     band = paste0("Limits: ", if (sim) paste0("simultaneous, ", pm_curve_band_label(x)) else "pointwise",
-                  if (!any(is.finite(d$df))) " (normal reference distribution)", "."),
+                  if (!bayes && !any(is.finite(d$df))) " (normal reference distribution)", "."),
     adjustment = if (!is.null(map$p) && map$p == "p.adj") paste0("p-values adjusted: ", pm_curve_band_label(x), "."),
     back_transform = if (back) paste0("Back-transformed by ", if (is.list(bt)) bt$by else "trans",
-                                      "; SE on the model scale."))
+                                      if (bayes) " per draw" else "; SE on the model scale", "."))
   attr(notes, "values") <- list(df = if (length(df)) df)
   notes <- pm_publish_note_df(notes, pm_publish_advice_notes(x))
   pm_publish_new(rows, c(fac, cv), cols, cells, notes, digits, caption, type = if (length(fac)) "nested" else "long",

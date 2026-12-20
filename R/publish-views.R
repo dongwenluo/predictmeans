@@ -126,7 +126,15 @@ pm_publish_note_text <- function(x, decimal_mark = ".") {
     if (is.null(v)) next
     dk <- if (k == "pdf") "df" else k
     d <- if (dk == "df" && all(v == round(v))) 0 else x$digits[[dk]]
+    # (as in the cells: decimals enough that a nonzero value is not 0.00 and a range does not read "a to a")
+    w <- abs(v[is.finite(v) & v != 0])
+    if (dk != "df" && length(w)) {
+      need <- function(u) min(8, max(d, 1 - floor(log10(u))))
+      if (min(w) < 0.5 * 10^-d) d <- need(min(w))
+    }
     f <- function(u) pm_publish_num(u, d, decimal_mark = decimal_mark)
+    if (dk != "df" && !pm_all_equal(v) && f(min(v)) == f(max(v)))      # (a range that would read "a to a")
+      d <- min(8, max(d, 1 - floor(log10(diff(range(v))))))
     val <- if (pm_all_equal(v)) f(v[1]) else paste0(f(min(v)), " to ", f(max(v)), " (mean ", f(mean(v)), ")")
     txt <- gsub(paste0("{", k, "}"), val, txt, fixed = TRUE)
   }

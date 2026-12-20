@@ -322,6 +322,10 @@ test_that("covariatemeans() and pm_slopes() of a Bayesian fit equal emmeans' and
   expect_equal(sort(cm$means$estimate), sort(unname(apply(E, 2, stats::median))), tolerance = 1e-12)
   expect_equal(cm$means$response, exp(cm$means$estimate), tolerance = 1e-6)
   expect_identical(cm$settings$inference, "Bayesian")
+  tc <- paste(format(pm_publish(cm), "markdown"), collapse = "\n")        # (posterior summaries, not normal limits)
+  expect_match(tc, "Posterior SD", fixed = TRUE)
+  expect_match(tc, "credible intervals of 1000 draws", fixed = TRUE)
+  expect_false(grepl("normal reference|SE on the model scale", tc))
   # the difference of two curves: the draws of their difference; a simultaneous band holds jointly
   cd <- q(covariatemeans(f, "A", covariate = "x", contr = c("c", "a"), at = list(x = c(0, 2, 4)),
                          band = "simultaneous"))

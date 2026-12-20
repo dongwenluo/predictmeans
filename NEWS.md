@@ -87,8 +87,12 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   (predictmeans, contrastmeans, curves, pm_slopes, pm_joint, se_ranef, permmodels, varcomp, anova of a semireg fit)
   shows its `pm_publish()` tables: every table `print()` shows (the ANOVA and the coefficients of `permmodels()`, the
   slopes and their pairs of `pm_slopes()`, the smooth terms of `anova()` of a semireg fit, every row of `se_ranef()`),
-  the advice once, under the last; curves (no `at`) keep the console view. `options(predictmeans.knit = "console")`
-  gives the console view of `print()` for every result.
+  the class probabilities of an ordinal fit, the equivalence tests when only `equivalence` is given), the advice once,
+  under the last (none with `options(predictmeans.advice = FALSE)`); results `pm_publish()` cannot set (curves of more
+  than 20 points without `at`, Bayesian means) keep the console view. `options(predictmeans.knit = "console")` gives
+  the console view of `print()` for every result. The notes of the means say what `print()` says: Kenward-Roger
+  adjusted SEs, a sandwich covariance, normal (z) limits, permutation tests, the comparison intervals behind
+  `letter_ci` letters, the equivalence tests; a column whose values would show as 0.00 gets more decimals.
 * `pm_publish()` of means with back-transformed values uses the long layout by default (the wide grid holds one scale;
   an explicit `layout = "wide"` says where they are), and its note says how cells were averaged ("Over block: ...").
 * With a step-wise adjustment (holm, BH, ...) `print()`/`summary()` label the LSD "not adjusted", say in one line that
@@ -115,6 +119,11 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   `settings$covariates` is now a data frame, as for other fits.
 
 ## Bug fixes
+
+* semireg means named the model scale "Predicted mean" for logits and logs, and a binomial or Poisson semireg fit
+  with smooths only was labelled "the typical cluster (random effects at zero)": the smooths are not clusters; it is
+  the mean. Bayesian curves published "Limits: pointwise (normal reference distribution)" with an empty SE column;
+  they now give posterior SDs and credible intervals.
 
 * `pm_publish()` of Bayesian slopes (`pm_slopes()` of an rstanarm or brms fit) gave a frequentist table: "z tests",
   empty SE and p columns, "slopes of the mean" for link-scale slopes. It now gives the posterior median, posterior SD,

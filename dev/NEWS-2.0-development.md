@@ -5648,3 +5648,17 @@ differences "from the draws"); `pm_bayes_slopes()` records `scale = "link"` and 
 scale. `pm_bayescontrasts`/`pm_bayesmeans` have no pm_publish() method: they stop clearly and knit as console.
 (b) `print.pm_semimeans()` (own layout, pairs without adj) removed: semireg means print through
 `print.predictmeans()`. Test in `test-bayes.R` (slopes test).
+
+2026-12-20, R Markdown block, Rule 1 review (14 findings, all fixed): (1) `pm_publish_cell_digits()` gives more
+decimals to any column group (not p, df) whose nonzero values would show as 0.00; note values (`{sed}`, ranges) too,
+and a range never reads "a to a" (`R/publish-views.R`); (2) Bayesian curves published as posterior summaries
+(Posterior SD, credible note, "per draw"); (3) the letters note says what the letters compare
+(`pm_comparison_text()`, shared with print); (4) the class probabilities of ordinal fits are a second knit table;
+(5) notes for `vcov` (HC3 etc.), Kenward-Roger, normal (z) limits and `permlist` ("the model's t limits; p-values
+from N permutations"); (6) equivalence: "Equivalence p" column and its note (`pm_equiv_text()`), a pairs table when
+only `equivalence` is given; (7) semireg means: response label from the semer fit (logit/log scale named);
+(8) `pm_back_label(random =)`: semireg fits without non-smooth random effects say "mean", not "median"
+(`pm_sr_design_re()`); (9) `options(predictmeans.advice = FALSE)` also drops advice from pm_publish();
+(10) `test-knit-tables.R` rewritten (6 tests, every note above); (11) wide layout notes where the limits are;
+(12) semireg two-part df label; (13) `back_transform$bias_hint` replaces text matching of the label (the 'sigma'
+wording of the advice is kept in `R/advice.R`, one place); (14) roxygen lists the knit tables and fallbacks.

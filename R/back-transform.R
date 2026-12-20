@@ -354,9 +354,11 @@ pm_normal_mean <- function(f, s, what) {
 ## 'over': the fixed factors the means average over (note: what 'estimate' says holds for each cell, and how the
 ## cells are averaged); 'bias_method': "taylor" is the second-order approximation.
 pm_back_label <- function(means, by, link_scale, model, bias_adjusted, average = "link", over = NULL,
-                          bias_method = "exact", trans = NULL) {
+                          bias_method = "exact", trans = NULL, random = NULL) {
   if (is.null(means$response)) return(NULL)
-  random <- inherits(model, c("merMod", "glmmTMB", "lme"))
+  # random effects to average over ('random': given for semireg fits, whose smooths are random effects of the fit
+  # but not clusters: pm_sr_design_re())
+  if (is.null(random)) random <- inherits(model, c("merMod", "glmmTMB", "lme"))
   user_on_link <- !link_scale && !is.null(pm_link_trans(model))
   estimate <- if (inherits(model, "pm_catfit")) {
     "probability of the class"
@@ -364,13 +366,13 @@ pm_back_label <- function(means, by, link_scale, model, bias_adjusted, average =
     if (link_scale) pm_scale_name(model) else if (inherits(model, "pm_foreign"))
       "inverse of the response transformation of the class's linear predictor (its own quantity, e.g. a quantile for rq)" else
       paste0("the user's 'trans' of the linear predictor (exp gives the ", pm_scale_name(model), ")")
+  } else if (link_scale && !random) {
+    "mean"                                         # (no random effects: bias_adjust has nothing to average over)
   } else if (bias_adjusted) {
     if (identical(bias_method, "taylor")) "approximate mean (bias adjusted to second order, bias_adjust = \"taylor\")" else
       "mean (bias adjusted)"
   } else if (user_on_link) {
     "the user's 'trans' of the link-scale mean (not the model's inverse link)"
-  } else if (link_scale && !random) {
-    "mean"
   } else if (link_scale) {
     "typical cluster (random effects at zero; bias_adjust = TRUE gives the mean over the clusters)"
   } else {
@@ -386,7 +388,9 @@ pm_back_label <- function(means, by, link_scale, model, bias_adjusted, average =
              " scale, then back-transformed (average = \"response\" averages the back-transformed cells).")
     }
   }
-  list(by = if (is.na(by)) "trans" else by, estimate = estimate, average = average, note = note)
+  # bias_hint: the label itself says what bias_adjust = TRUE gives (pm_publish() then leaves out that advice)
+  list(by = if (is.na(by)) "trans" else by, estimate = estimate, average = average, note = note,
+       bias_hint = grepl("bias_adjust = TRUE gives", estimate, fixed = TRUE))
 }
 
 ## The Box-Cox power the residuals of a linear model suggest: the profile

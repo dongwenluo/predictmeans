@@ -130,13 +130,13 @@ pm_sim_padj <- function(sim, t, df) {
 
 ## What the back-transformation is, for settings$back_transform (as
 ## predictmeans(): pm_back_label(), R/back-transform.R). bt: pm_cov_back().
-pm_curve_back_label <- function(model, trans_arg, bt) {
+pm_curve_back_label <- function(model, trans_arg, bt, random = NULL) {
   if (is.null(bt) || is.null(bt$h)) return(NULL)
   by <- if (!is.null(trans_arg)) "trans" else if (isTRUE(bt$link_scale)) "the inverse link" else {
     rt <- pm_response_trans(model)
     if (is.null(rt)) "trans" else paste0("the inverse of ", rt$label, " (the response in the model formula)")
   }
-  pm_back_label(list(response = TRUE), by, isTRUE(bt$link_scale), model, isTRUE(bt$adjusted))
+  pm_back_label(list(response = TRUE), by, isTRUE(bt$link_scale), model, isTRUE(bt$adjusted), random = random)
 }
 
 ## How a simultaneous band of a curve result was made, for notes: semipred() simulates max-|t| over the points

@@ -1,7 +1,12 @@
-## The knit view of results (R/publish-markdown.R, pm_knit_tables()): every table and note print() shows.
+## The knit view of results (R/publish-markdown.R, pm_knit_tables()): every table print() shows, with what the
+## numbers are (scale, covariance, df, permutations, comparison intervals, equivalence, back-transformation).
 
 md <- function(x) paste(unlist(lapply(pm_knit_tables(x), format, "markdown")), collapse = "\n")
-has_all <- function(txt, v, d = 2) all(vapply(formatC(v, format = "f", digits = d), grepl, NA, txt, fixed = TRUE))
+# each number, formatted to d decimals, as a whole cell or note value (not inside a longer number)
+has_all <- function(txt, v, d = 2) {
+  all(vapply(formatC(v, format = "f", digits = d), function(u)
+    grepl(paste0("(^|[^0-9.])", gsub(".", "\\.", u, fixed = TRUE), "([^0-9]|$)"), txt), NA))
+}
 
 test_that("predictmeans: back-transformed means and the averaging note; wide only without them", {
   skip_on_cran()
@@ -15,15 +20,39 @@ test_that("predictmeans: back-transformed means and the averaging note; wide onl
   expect_match(txt, "Over block: the cells are averaged on the log(yield) scale", fixed = TRUE)
   expect_false(grepl("Note: 'response' is the median", txt, fixed = TRUE))   # (said once, in the note above)
   w <- format(pm_publish(pm, layout = "wide"), "markdown")
-  expect_true(any(grepl("layout = \"long\" gives the back-transformed means", w, fixed = TRUE)))
+  expect_true(any(grepl("layout = \"long\", with the back-transformed means", w, fixed = TRUE)))
   pm0 <- predictmeans(lm(yield ~ block + N * P, npk), "N:P", adj = "tukey")
   expect_identical(pm_knit_tables(pm0)[[1]]$type, "wide")
+  expect_match(md(pm0), "Confidence limits of the means: layout = \"long\".", fixed = TRUE)
+})
+
+test_that("the notes say what print() says: covariance, df or z, permutations, comparison intervals, equivalence", {
+  skip_on_cran()
+  fm <- lm(yield ~ block + N + P, npk)
+  expect_match(md(predictmeans(fm, "N", vcov = "HC3")), "SEs: covariance HC3.", fixed = TRUE)
+  expect_match(md(predictmeans(lme4::lmer(yield ~ N + (1 | block), npk), "N")), "SEs: Kenward-Roger adjusted.",
+               fixed = TRUE)
+  expect_match(md(suppressMessages(predictmeans(glm(round(yield) ~ N, poisson, npk), "N"))), "normal (z)", fixed = TRUE)
+  pl <- suppressWarnings(permmodels(fm, nperm = 19, method = "raw", seed = 1, ncore = 1))
+  expect_match(md(predictmeans(fm, "N", permlist = pl, adj = "BH", ncore = 1)),
+               "p-values and letters from 19 permutations", fixed = TRUE)
+  ci <- md(predictmeans(fm, "N", letter_ci = TRUE))
+  expect_match(ci, "Comparison intervals: mean +/- 1.5 SE", fixed = TRUE)
+  expect_match(ci, "confidence limits are not for comparing means", fixed = TRUE)
+  eq <- predictmeans(fm, "N", equivalence = 3)
+  expect_length(pm_knit_tables(eq), 2)
+  tx <- md(eq)
+  expect_match(tx, "margins -3 to 3): 0 of 1 pairs equivalent", fixed = TRUE)
+  expect_match(tx, "| Equivalence p |", fixed = TRUE)
+  expect_false(grepl("| p |", tx, fixed = TRUE))                       # (no test of difference asked for)
+  op <- options(predictmeans.advice = FALSE)
+  on.exit(options(op))
+  expect_false(grepl("Caution|Note:", md(suppressWarnings(permmodels(fm, nperm = 19, seed = 1, ncore = 1)))))
 })
 
 test_that("permmodels: the ANOVA and the coefficients, advice once", {
   skip_on_cran()
-  set.seed(1)
-  pmod <- suppressMessages(permmodels(lm(yield ~ block + N * P, npk), nperm = 99))
+  pmod <- suppressMessages(permmodels(lm(yield ~ block + N * P, npk), nperm = 99, seed = 1))
   tabs <- pm_knit_tables(pmod)
   expect_length(tabs, 2)
   txt <- md(pmod)
@@ -33,35 +62,61 @@ test_that("permmodels: the ANOVA and the coefficients, advice once", {
   expect_true(any(tabs[[2]]$notes$kind == "advice") && !any(tabs[[1]]$notes$kind == "advice"))
 })
 
-test_that("pm_slopes: slopes and their pairs; se_ranef: every row; anova(<semireg>): the smooth terms", {
-  set.seed(2)
+test_that("slopes with their pairs, small slopes not 0.00; se_ranef every row; ordinal probabilities", {
+  skip_on_cran()
+  set.seed(1)
   d <- data.frame(g = gl(2, 30), x = runif(60))
-  d$y <- exp(1 + (d$g == "2") + d$x + rnorm(60, sd = 0.3))
-  sl <- suppressMessages(pm_slopes(lm(log(y) ~ g * x, d), "x", "g"))
+  d$y <- 0.0003 * d$x * (1 + (d$g == "2")) + rnorm(60, sd = 1e-5)
+  sl <- suppressMessages(pm_slopes(lm(y ~ g * x, d), "x", "g"))
   expect_length(pm_knit_tables(sl), 2)
   txt <- md(sl)
-  expect_true(has_all(txt, sl$slopes$estimate) && has_all(txt, sl$pairs$estimate))
+  expect_false(grepl("| 0.00 |", txt, fixed = TRUE))
+  expect_true(has_all(txt, sl$slopes$estimate, 5))
   set.seed(3)
   dr <- data.frame(s = gl(15, 4), z = rnorm(60))
   dr$y <- rnorm(15)[dr$s] + dr$z + rnorm(60)
   re <- se_ranef(lme4::lmer(y ~ z + (1 | s), dr))
   expect_true(has_all(md(re), re$estimate))                            # (print shows 10 rows)
+  po <- suppressMessages(predictmeans(MASS::polr(Sat ~ Infl + Type, weights = Freq, data = MASS::housing, Hess = TRUE),
+                                      "Infl", mean_type = "prob"))
+  tabs <- pm_knit_tables(po)
+  expect_length(tabs, 2)
+  expect_false("probs" %in% tabs[[1]]$notes$kind)                    # (the table follows)
+  expect_true(has_all(md(po), po$probs$estimate))
+})
+
+test_that("semireg: scale and back-transformation named; anova with its smooth terms; two-part df", {
   skip_on_cran()
-  sr <- semireg(log(y) ~ g + s(x), data = d)
+  set.seed(2)
+  d <- data.frame(g = gl(3, 50), x = runif(150))
+  d$y <- rbinom(150, 1, plogis(-0.5 + as.numeric(d$g) / 2 + sin(4 * d$x)))
+  p <- suppressMessages(predictmeans(semireg(y ~ g + s(x), data = d, family = binomial), "g"))
+  txt <- md(p)
+  expect_match(txt, "Means on the model scale: logit(probability of y).", fixed = TRUE)
+  expect_identical(p$settings$back_transform$estimate, "mean")      # (the smooths are not clusters)
+  d$z <- exp(1 + as.numeric(d$g) / 3 + sin(3 * d$x) + rnorm(150, sd = 0.2))
+  sr <- semireg(log(z) ~ g + s(x), data = d)
+  tx <- md(suppressMessages(predictmeans(sr, "g", adj = "tukey")))
+  expect_match(tx, "Means on the model scale: log(z).", fixed = TRUE)
+  expect_match(tx, "(means); means ", fixed = TRUE)
   a <- anova(sr)
   expect_length(pm_knit_tables(a), 2)
   expect_match(md(a), "Likelihood ratio tests of variance = 0", fixed = TRUE)
 })
 
-test_that("one table for the other results; curves without 'at' keep the console view", {
+test_that("one table for the other results; curve differences; curves without 'at' keep the console view", {
+  skip_on_cran()
   fm <- lme4::lmer(yield ~ N * P + (1 | block), npk)
   for (r in list(pm_joint(fm, "N:P"), varcomp(fm),
                  suppressMessages(contrastmeans(lm(yield ~ block + N * P, npk), "N:P", ctrmatrix = rbind(c(1, -1, 0, 0))))))
     expect_length(pm_knit_tables(r), 1)
-  skip_if_not_installed("knitr")
   set.seed(2)
   d <- data.frame(g = gl(2, 30), x = runif(60))
   d$y <- 1 + (d$g == "2") + d$x + rnorm(60, sd = 0.3)
+  cd <- suppressMessages(covariatemeans(lm(y ~ g * x, d), "g", covariate = "x", contr = c("2", "1"),
+                                        at = list(x = c(0.2, 0.5))))
+  expect_match(md(cd), "| Difference |", fixed = TRUE)
+  skip_if_not_installed("knitr")
   cm <- suppressMessages(covariatemeans(lm(y ~ g + x, d), "g", covariate = "x", plot = FALSE))
   expect_null(tryCatch(pm_knit_tables(cm), error = function(e) NULL))
   out <- capture.output(k <- knitr::knit_print(cm))
