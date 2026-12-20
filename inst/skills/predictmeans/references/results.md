@@ -90,10 +90,11 @@ NULL with one mean, or with more than 100 means and no comparison asked for.
 
 ## `pm$settings`
 
-A list: `modelterm`, `level`, `adjust`, `atvar`, `df_method`, `vcov_adjust`, `vcov` (`"model"` or what `vcov =`
+A list: `modelterm`, `level`, `adjust`, `compare` (comparisons asked for: `adj`, `atvar`, `permlist` or `letter_ci`;
+without, print and summary report no tests), `letter_ci`, `atvar`, `df_method`, `vcov_adjust`, `vcov` (`"model"` or what `vcov =`
 gave), `source` (`"model"`, or `"emmeans"`/`"marginaleffects"` for a class without an adapter, `?pm_coef`),
 `equivalence`, `comparison` (`mult`, `conf_level`, `pairs`, `disagree`, `exact`), `back_transform` (how and what:
-mean, typical cluster, median or bias-adjusted mean), `bias_adjust` (SD used, else NA), `average`, `df_cases`,
+mean, typical cluster, median or bias-adjusted mean; `note`: how cells are averaged), `bias_adjust` (SD used, else NA), `average`, `df_cases`,
 `weights`, `cov_reduce`, `weights_by`, `singular` (lmer/glmer), `nperm`, `covariates`, `component` (glmmTMB zero
 inflation: `"conditional"` or `"overall"`), `model_class`, `version`.
 
@@ -101,8 +102,8 @@ inflation: `"conditional"` or `"overall"`), `model_class`, `version`.
 
 `print(pm)`: the means and a footer (number of pairs, how many differ, SED, LSD); `summary(pm)` adds the pairs
 (50 rows at most); `print(pm, legacy = TRUE)` the 1.x tables; `options(predictmeans.digits = )` sets the significant
-digits of every print (4); `options(predictmeans.knit = "publish")`: in R Markdown a returned result renders as
-`pm_publish()`.
+digits of every print (4); in R Markdown a returned result renders as its `pm_publish()` tables (every table of
+`print()`); `options(predictmeans.knit = "console")` gives the console view.
 `as.data.frame(pm)`, `as.data.frame(pm, what = "pairs")`, `tidy(pm)`, `glance(pm)` (re-exported from generics; one row:
 term, numbers of means and pairs, df method, adjustment, SED range, mean LSD), `summary(pm)`, `coef(pm)`,
 `vcov(pm)` (named `"a:b"`), `advice(pm)`. `tidy(x, scale = "response")` (predictmeans, contrastmeans, curves,

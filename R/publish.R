@@ -15,9 +15,13 @@
 #' The object holds the content only (numbers, roles, headers, notes); how it looks is decided when it is drawn:
 #' \code{print()} (plain text), \code{format(x, "latex")}, \code{format(x, "markdown")},
 #' \code{flextable::as_flextable(x)} (Word, PowerPoint), and in R Markdown or Quarto a chunk that returns the table
-#' gives LaTeX for a PDF and Markdown otherwise. With \code{options(predictmeans.knit = "publish")} a chunk that
-#' returns a result itself (e.g. \code{pm}) shows its \code{pm_publish()} table the same way (one table: e.g. the
-#' means on the model scale, or the ANOVA of \code{permmodels()}); by default it shows the console view.
+#' gives LaTeX for a PDF and Markdown otherwise. A chunk that returns a result itself (e.g. \code{pm}) shows its
+#' \code{pm_publish()} tables the same way: every table \code{print()} shows (the ANOVA and the coefficients of
+#' \code{permmodels()}, the slopes and their pairs of \code{pm_slopes()}, the class probabilities of an ordinal
+#' fit, the pairs with their equivalence tests when only \code{equivalence} is given), with the advice once; a result
+#' that \code{pm_publish()} cannot set (curves of more than 20 points without \code{at}, a surface, Bayesian means
+#' and contrasts) shows the console view.
+#' \code{options(predictmeans.knit = "console")} gives the console view of \code{print()} for every result.
 #' @param x A result of \code{\link{predictmeans}}, \code{\link{contrastmeans}}, \code{\link{semipred}},
 #'   \code{\link{covariatemeans}}, \code{\link{pm_slopes}}, \code{\link{pm_joint}}, \code{\link{se_ranef}},
 #'   \code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}}, or an \code{anova()} table (of
@@ -31,7 +35,8 @@
 #'   \code{atvar} wide (the first factor of \code{modelterm} down, the second across, the SE, SED and LSD in rows
 #'   under the means, as a Genstat table of means); with \code{atvar} nested: the \code{atvar} factors (in the
 #'   order given) are the outer row blocks, the other factors the rows within them, as the letters compare means
-#'   within each block; more factors long. \code{"long"} or \code{"wide"} force one (wide needs two factors).
+#'   within each block; more factors, or back-transformed means (the wide grid holds one scale), long.
+#'   \code{"long"} or \code{"wide"} force one (wide needs two factors).
 #' @param digits Decimals: one number for all estimates (2 by default; p-values have 3, df 1), or a named vector
 #'   by role, e.g. \code{c(estimate = 1, std.error = 2, p.value = 4)}. The numbers are stored unrounded; the views
 #'   round them.
@@ -116,6 +121,15 @@ pm_publish_cell_roles <- function(x) {
 pm_publish_cell_digits <- function(x) {
   role <- pm_publish_cell_roles(x)
   d <- unname(x$digits[ifelse(role %in% names(x$digits), role, "estimate")])
+  # a column (of one role) whose nonzero values would show as 0.00 gets the decimals of 2 significant digits of its
+  # smallest value (at most 8): a slope of 0.0003 with SE 0.00007 is not "0.00 (0.00)"
+  v <- abs(x$cells$value)
+  grp <- paste(x$cells$col, role)
+  for (g in unique(grp[!role %in% c("p.value", "df")])) {
+    i <- which(grp == g)
+    w <- v[i][is.finite(v[i]) & v[i] > 0]
+    if (length(w) && any(w < 0.5 * 10^-d[i[1]])) d[i] <- min(8, max(d[i[1]], 1 - floor(log10(min(w)))))
+  }
   if (!is.null(x$cells$digits)) d <- ifelse(is.na(x$cells$digits), d, x$cells$digits)
   d
 }
@@ -189,9 +203,18 @@ pm_publish_cells <- function(d, map, letters = NULL, letters_on = NULL) {
   out
 }
 
-## Notes of every result: its advice, one line each, cautions first.
-pm_publish_advice_notes <- function(x) {
+## The bias_adjust advice when the note of the back-transformed means already says it (and it adds no 'sigma').
+pm_publish_bias_said <- function(x) {
   a <- tryCatch(advice(x), error = function(e) NULL)
+  said <- isTRUE(x$settings$back_transform$bias_hint)
+  if (said && !is.null(a) && !any(grepl("'sigma'", a$text[a$id == "bias_adjust"], fixed = TRUE))) "bias_adjust"
+}
+
+## Notes of every result: its advice, one line each, cautions first ('skip': ids said by the table's own notes).
+pm_publish_advice_notes <- function(x, skip = NULL) {
+  if (isFALSE(getOption("predictmeans.advice", TRUE))) return(NULL)        # (off as in print(): R/advice.R)
+  a <- tryCatch(advice(x), error = function(e) NULL)
+  if (!is.null(a)) a <- a[!a$id %in% skip, , drop = FALSE]
   if (is.null(a) || !nrow(a)) return(NULL)
   a <- a[order(a$level != "caution"), , drop = FALSE]
   stats::setNames(paste0(ifelse(a$level == "caution", "Caution: ", "Note: "), a$text), rep("advice", nrow(a)))
@@ -262,7 +285,9 @@ pm_publish.predictmeans <- function(x, table = c("means", "pairs", "probs"), lay
   s <- x$settings
   vars <- unlist(strsplit(s$modelterm, ":"))
   atvar <- s$atvar
-  if (layout == "auto") layout <- if (length(vars) == 2 && !length(atvar)) "wide" else "long"
+  # (the wide grid holds one scale: back-transformed means need the long layout, which shows both)
+  if (layout == "auto") layout <- if (length(vars) == 2 && !length(atvar) && is.null(x$means$response)) "wide" else
+    "long"
   if (layout == "wide" && length(vars) != 2) {
     stop("layout = \"wide\" needs two factors in modelterm; '", s$modelterm, "' has ", length(vars), ".",
          call. = FALSE)
@@ -276,13 +301,26 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
   scale <- pm_publish_scale_note(s, "Means")
   bt <- if (back) paste0("Back-transformed means and limits: ", pm_scale_label(s, "response"),
                          if (!is.null(s$back_transform$estimate)) paste0(" (", s$back_transform$estimate, ")"),
-                         "; SE, SED and LSD are on the model scale.")
+                         "; SE, SED and LSD are on the model scale.",
+                         if (!is.null(s$back_transform$note)) paste0(" ", s$back_transform$note))
   df <- means$df[is.finite(means$df)]
   sl <- pm_pairs_sed_lsd(x$pairs)
   # the df of the pairs (those of the SED, LSD and p-values) when they differ from those of the means
   pdf <- if (length(sl$df) && !(length(df) && pm_all_equal(c(df, sl$df)))) sl$df
-  dft <- if (length(df)) paste0("Degrees of freedom of the means (", s$df_method, "): {df}",
-                                if (length(pdf)) "; of the pairs: {pdf}", ".")
+  # the df and the reference distribution (a semireg label names both parts itself), the permutation tests, the
+  # covariance of the SEs: what print() says in its header
+  perm <- identical(s$df_method, "permutation")
+  dft <- if (perm) {
+    paste0("Limits: the model's t limits of each mean; p-values", if (has_letters) " and letters", " from ", s$nperm,
+           " permutations of the comparisons.")
+  } else if (length(df) && grepl("(means", s$df_method, fixed = TRUE)) {
+    paste0("Degrees of freedom: ", s$df_method, "; means {df}", if (length(pdf)) "; pairs {pdf}", ".")
+  } else if (length(df)) {
+    paste0("Degrees of freedom of the means (", s$df_method, "): {df}", if (length(pdf)) "; of the pairs: {pdf}", ".")
+  } else if (nrow(means)) "Limits and tests: normal (z), no degrees of freedom."
+  vc <- c(if (isTRUE(s$vcov_adjust) && !identical(s$model_class, "semireg")) "Kenward-Roger adjusted",
+          if (!is.null(s$vcov) && !identical(s$vcov, "model")) paste0("covariance ", s$vcov))
+  vc <- if (length(vc)) paste0("SEs: ", paste(vc, collapse = ", "), ".")
   sed <- if (sedlsd_note && length(sl$sed)) {
     paste0("SED: {sed}", if (length(sl$lsd)) paste0("; ", pm_publish_lsd_label(s, sl), ": {lsd}"), ".")
   }
@@ -295,8 +333,14 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
     paste0("Averaged over their observed cells only: ", paste(lab, collapse = ", "), ".")
   }
   na <- if (any(is.na(means$estimate))) "\u2013 : not estimable from this design."
+  fmt <- function(v) format(signif(v, 3))
+  eqt <- if (!isTRUE(s$compare)) pm_equiv_text(s, x$pairs, fmt)    # (with comparisons: in the pairs table)
   n <- pm_publish_notes(scale = scale, covariate = pm_publish_cov_note(s, "Means"), back_transform = bt, df = dft,
-                   letters = if (has_letters) paste0(pm_letters_note(x), "."), sed_lsd = sed,
+                   vcov = vc,
+                   letters = if (has_letters) paste0(pm_letters_note(x), ".",
+                                                     if (!is.null(pm_comparison_text(s))) paste0(" ", pm_comparison_text(s, fmt))),
+                   equivalence = if (!is.null(eqt)) paste0(eqt, "."),
+                   sed_lsd = sed,
                    lsd_unadjusted = lsd_un, observed_cells = over, not_estimable = na)
   # the numbers in the notes ({df}, {pdf}, {sed}, {lsd}) are kept unrounded and written by pm_publish_grid()
   attr(n, "values") <- list(df = if (length(df)) df, pdf = pdf, sed = if (!is.null(sed)) sl$sed,
@@ -336,7 +380,7 @@ pm_publish_long <- function(x, vars, atvar, digits, caption) {
   notes <- pm_publish_note_df(pm_publish_means_notes(x, m, !is.null(lt), back = back),
                               c(if (!is.null(x$probs)) c(probs = paste0("The class probabilities: pm_publish(x, ",
                                                                          "table = \"probs\").")),
-                                pm_publish_advice_notes(x)))
+                                pm_publish_advice_notes(x, skip = if (back) pm_publish_bias_said(x))))
   pm_publish_new(rows, head, cols, cells, notes, digits, caption, type = if (length(atvar)) "nested" else "long",
                  settings = s)
 }
@@ -389,6 +433,8 @@ pm_publish_wide <- function(x, vars, digits, caption) {
   }
   notes <- pm_publish_note_df(pm_publish_means_notes(x, m, !is.null(lt), sedlsd_note = FALSE),
                               c(if (nrow(gone)) c(not_estimable = "\u2013 : no data for this combination."),
+                                c(limits = paste0("Confidence limits of the means: layout = \"long\"",
+                                                  if (!is.null(m$response)) ", with the back-transformed means", ".")),
                                 if (nrow(rows) > n0) c(sed_lsd = paste0(
                                 "SE, SED and LSD in the rows under the means",
                                 if (any(rows$kind == "summary" & grepl(" (min|max)$", rows[[a]])))
@@ -423,7 +469,8 @@ pm_publish_pairs <- function(x, digits, caption) {
   }
   adj <- !identical(s$adjust, "none")
   sim <- adj && !is.null(p$adj.conf.low)
-  pm_publish_pairs_like(x, p, s, list(rows = rows, head = head, adj = adj, sim = sim, type = "pairs"), digits, caption)
+  pm_publish_pairs_like(x, p, s, list(rows = rows, head = head, adj = adj, sim = sim, type = "pairs",
+                                      equiv = !is.null(p$p.equiv) && length(s$equivalence) == 2), digits, caption)
 }
 
 ## Class probabilities of an ordinal fit (x$probs): a block per level of the term, a row per class.
@@ -482,6 +529,24 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
     map <- c(map, list(ratio = rcol, rlo = paste0(rs, "low"), rhi = paste0(rs, "high")))
   }
   if (type != "pairs") cols$label[cols$key == "est"] <- if (type == "slopes") "Slope" else "Estimate"
+  # posterior summaries (R/bayes.R): median, posterior SD, credible limits and pd, no tests
+  bayes <- identical(s$inference, "Bayesian")
+  if (bayes) {
+    cols$label[cols$key == "se"] <- "Posterior SD"
+    cols$label[cols$key == "p"] <- "pd"
+    map$se <- "posterior.sd"
+    map$p <- "pd"
+  }
+  # equivalence tests (TOST): their p-values; alone (no comparisons asked for) without the tests of difference
+  equiv <- isTRUE(lay$equiv)
+  if (equiv) {
+    if (!isTRUE(s$compare)) {
+      cols <- cols[cols$key != "p", ]
+      map$p <- NULL
+    }
+    cols <- rbind(cols, pm_publish_cols("pe", "Equivalence p", "p.value"))
+    map$pe <- "p.equiv"
+  }
   z <- !any(is.finite(p$df))                                          # z tests: no df column
   if (z) {
     cols <- cols[cols$key != "df", ]
@@ -490,9 +555,15 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
   cells <- pm_publish_cells(p, map)
   df <- p$df[is.finite(p$df)]
   notes <- pm_publish_notes(
-    df = if (z) "z tests (normal reference distribution)." else if (length(df) && !is.null(s$df_method))
+    df = if (bayes) paste0("Posterior medians, SDs and equal-tailed ", pct, " credible intervals of ", s$draws,
+                           " draws; pd: the probability of direction.") else
+      if (z) "z tests (normal reference distribution)." else if (length(df) && !is.null(s$df_method))
       paste0("Degrees of freedom: ", s$df_method, "."),
-    adjustment = if (adj) paste0("p-values adjusted by '", s$adjust, "'",
+    equivalence = if (equiv) paste0("Equivalence p: two one-sided tests, margins ", format(signif(s$equivalence[1], 3)),
+                                    " to ", format(signif(s$equivalence[2], 3)), " (not adjusted)."),
+    adjustment = if (bayes) { if (sim) "The limits are a simultaneous credible band (Besag et al. 1995)." } else
+      if (equiv && !isTRUE(s$compare)) NULL else
+      if (adj) paste0("p-values adjusted by '", s$adjust, "'",
                                  if (length(s$atvar) && type == "pairs")
                                    paste0(" within each level of ", paste(s$atvar, collapse = ":")),
                                  if (sim) "; the limits are simultaneous (they agree with the adjusted p-values)"
@@ -501,7 +572,8 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
     covariate = pm_publish_cov_note(s, what, s[["covariate"]]),
     back_transform = if (!is.na(rcol)) paste0("Ratios are exp() of the differences on the model scale; ",
                                               "their limits likewise.") else if (resp)
-      paste0("Response-scale differences by the delta method", if (r_pointwise) "; their limits are pointwise", "."))
+      paste0("Response-scale differences ", if (bayes) "from the draws" else "by the delta method",
+             if (r_pointwise) "; their limits are pointwise", "."))
   notes <- pm_publish_note_df(notes, pm_publish_advice_notes(x))
   pm_publish_new(rows, head, cols, cells, notes, digits, caption, type = type, settings = s)
 }

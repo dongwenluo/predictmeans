@@ -44,10 +44,11 @@ are for each line on its own: whether the bands of two groups overlap is not a t
 groups at chosen covariate values with \code{\link{predictmeans}} (\code{covariate = }) and their slopes
 with \code{\link{pm_slopes}}.}
 
-\item{trans}{A function object for calculating the back transformed means, e.g. \code{trans=exp}. When it is
-not given, the inverse link of the model is used, or the inverse of a transformation of the response in the
-model formula (\code{log(y)}, \code{sqrt(y)}, ...; see \code{\link{predictmeans}}), with a message;
-\code{trans = I} keeps the model scale. The back-transformed line is the back-transformed fitted value.
+\item{trans}{Usually not needed: the inverse link of the model is used, or the exact inverse of a transformation
+of the response in the model formula (\code{log(y)}, \code{log(y + c)}, \code{sqrt(y)}, ...; see
+\code{\link{predictmeans}}), with a message. Give it only for a transformation predictmeans cannot see, or
+\code{trans = I} for no back-transformation; one that is not the inverse of the formula's transformation
+gives a warning. The back-transformed line is the back-transformed fitted value.
 (Before 2.0 half the standard error of the fitted value was added inside \code{exp()} for a log.)}
 
 \item{plot_args}{Superseded by the arguments of \code{\link{autoplot.pm_curves}}, kept for 1.x scripts: a named

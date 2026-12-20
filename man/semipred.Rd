@@ -56,7 +56,7 @@ besides the smooths.}
 \item{trans}{A function that back-transforms the curves, e.g. \code{trans = exp}. Without it the curves are
 back-transformed by the inverse link of a generalized fit, or by the inverse of a response transformed in the
 formula (\code{log(y)}, \code{sqrt(y)}, \code{log(y + 1)}, ...), as in \code{\link{covariatemeans}} (one rule
-for both); \code{trans = I} keeps the model scale.}
+for both; usually not needed); \code{trans = I}: no back-transformation.}
 
 \item{bias_adjust, sigma}{For back-transformed curves, as in \code{\link{covariatemeans}}: by default a curve is the
 back-transformed fitted value (the median for a transformed response, a typical cluster for a GLMM);

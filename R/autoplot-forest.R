@@ -14,7 +14,7 @@
 #' @param scale For contrasts: \code{"auto"} (the default) draws ratios (of means, odds, ...) on a log axis when the
 #'   result has them (log or logit link), else the differences; \code{"model"} the contrasts on the model scale.
 #' @param x A result, for \code{plot()}.
-#' @param \dots For \code{plot()}: arguments of \code{autoplot()}. Otherwise not used.
+#' @param \dots For \code{plot()}: arguments of \code{autoplot()}. In \code{autoplot()} an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).
 #' @return A \code{ggplot} object (\code{plot()} returns it invisibly).
 #' @details
 #' Contrasts: a filled point marks an adjusted p-value (\code{p.adj}) below the level of the result; the limits are
@@ -43,6 +43,7 @@
 #' @aliases autoplot.pm_slopes plot.pm_slopes autoplot.pm_ranef plot.pm_ranef
 #' @exportS3Method ggplot2::autoplot
 autoplot.contrastmeans <- function(object, scale = c("auto", "model"), ...) {
+  pm_check_dots(...)
   scale <- match.arg(scale)
   ct <- object$contrasts
   if (is.null(ct) || !nrow(ct)) stop("There are no contrasts to plot.", call. = FALSE)
@@ -73,6 +74,7 @@ autoplot.contrastmeans <- function(object, scale = c("auto", "model"), ...) {
 #' @rdname autoplot_forest
 #' @exportS3Method ggplot2::autoplot
 autoplot.pm_varcomp <- function(object, ...) {
+  pm_check_dots(...)
   tab <- object
   class(tab) <- "data.frame"                                   # (keeps names such as "2.5 %")
   if (is.null(tab$vcov)) stop("This varcomp() result has no column 'vcov'.", call. = FALSE)
@@ -98,6 +100,7 @@ plot.pm_varcomp <- function(x, ...) pm_plot_via_autoplot(x, ...)
 #' @rdname autoplot_forest
 #' @exportS3Method ggplot2::autoplot
 autoplot.pm_slopes <- function(object, what = c("slopes", "pairs"), ...) {
+  pm_check_dots(...)
   what <- match.arg(what)
   s <- object$settings
   tab <- object[[what]]
@@ -139,6 +142,7 @@ autoplot.pm_slopes <- function(object, what = c("slopes", "pairs"), ...) {
 #' @rdname autoplot_forest
 #' @exportS3Method ggplot2::autoplot
 autoplot.pm_ranef <- function(object, ...) {
+  pm_check_dots(...)
   s <- attr(object, "settings")
   tab <- as.data.frame(object)
   if (!nrow(tab)) stop("There are no random effects to plot.", call. = FALSE)

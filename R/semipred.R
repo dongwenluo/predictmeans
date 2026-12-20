@@ -48,7 +48,7 @@
 #' @param trans A function that back-transforms the curves, e.g. \code{trans = exp}. Without it the curves are
 #'   back-transformed by the inverse link of a generalized fit, or by the inverse of a response transformed in the
 #'   formula (\code{log(y)}, \code{sqrt(y)}, \code{log(y + 1)}, ...), as in \code{\link{covariatemeans}} (one rule
-#'   for both); \code{trans = I} keeps the model scale.
+#'   for both; usually not needed); \code{trans = I}: no back-transformation.
 #' @param bias_adjust,sigma For back-transformed curves, as in \code{\link{covariatemeans}}: by default a curve is the
 #'   back-transformed fitted value (the median for a transformed response, a typical cluster for a GLMM);
 #'   \code{bias_adjust = TRUE} gives the mean of the response, over the residual variance (transformed response) and
@@ -543,7 +543,7 @@ pm_sp_curves <- function(opt, ds, deriv, unconditional, bias_adjust, sigma) {
     else list(by = if (!is.null(opt$trans_arg)) "trans" else if (glm_back) "the inverse link" else
                 "the inverse of the response transformation",
               estimate = if (glm_back) (if (pm_sr_design_re(semireg)) "typical cluster (random effects at zero)" else
-                                          "mean") else "median of the original scale (bias_adjust = TRUE gives the mean)",
+                                          "mean") else pm_median_label(semer, opt$trans_arg),          # (R/back-transform.R)
               average = "link")
   }
   pred_df[[response]] <- y_hat

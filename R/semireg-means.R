@@ -8,7 +8,7 @@
 ## settings).
 pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05, adj = "none", atvar = NULL,
                              unconditional = getOption("predictmeans.semi_unconditional"), vcov_adjust = TRUE,
-                             trans = NULL, bias_adjust = FALSE, sigma = NULL, cov_reduce = mean, df = NULL,
+                             trans = NULL, bias_adjust = FALSE, sigma = NULL, cov_reduce = mean, df = NULL, compare = TRUE,
                              equivalence = NULL) {
   adj <- pm_match_adj(adj)
   g <- pm_srm_design(semireg, modelterm, covariate, unconditional, cov_reduce)
@@ -37,13 +37,17 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   if (g$n > 1) {
     pt <- pm_srm_pairs(g, d, fam, level, adj, atvar, h, pm_equiv_margins(equivalence))
     pairs <- pt$pairs
-    if (!is.null(pt$group)) means <- pm_set_letters(means, pt$group)       # (R/tidy.R)
+    if (!is.null(pt$group) && compare) means <- pm_set_letters(means, pt$group)       # (R/tidy.R; letters only when asked)
   }
   zi <- pm_zi_component(semireg)
   if (!is.null(zi)) message(attr(zi, "note"))
-  settings <- list(modelterm = modelterm, level = level, adjust = adj, atvar = atvar, df_method = d$df_label,
+  settings <- list(modelterm = modelterm, level = level, adjust = adj, compare = compare, letter_ci = FALSE, atvar = atvar,
+                   df_method = d$df_label,
                    equivalence = pm_equiv_margins(equivalence),
                    vcov = "model", source = "model", bias_adjust = bt$sd,
+                   back_transform = pm_curve_back_label(g$des$semer, trans, bt, random = pm_sr_design_re(semireg)),   # (R/curves.R, as semipred)
+                   response = pm_response_label_info(g$des$semer, trans, isTRUE(bt$link_scale), !is.null(means$response),
+                                                     from_formula = is.null(trans)),     # (the scales' labels, R/pm-data.R)
                    df_cases = if (is.null(d$df_cases)) NA_character_ else d$df_cases,
                    vcov_adjust = !is.null(d$kr), nperm = NA_integer_,
                    covariates = pm_cov_fixed(g$des$KK$fctnames, unlist(strsplit(modelterm, ":"))),   # (as predictmeans)
@@ -250,16 +254,3 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
   list(pairs = pairs, group = group)
 }
 
-#' @exportS3Method print pm_semimeans
-print.pm_semimeans <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
-  cat("Predicted means of", sQuote(x$settings$modelterm), "from a semireg model (smooth terms included)\n\n")
-  print(x$means, digits = digits, row.names = FALSE)
-  if (!is.null(x$pairs)) {
-    cat("\nPairwise comparisons (", if (any(is.finite(x$pairs$df))) paste0("t tests, ", x$settings$df_method, " df")
-        else "normal-based",
-        "; p.adj: ", x$settings$adjust, ")\n\n", sep = "")
-    print(x$pairs, digits = digits, row.names = FALSE)
-  }
-  pm_print_advice(x)
-  invisible(x)
-}

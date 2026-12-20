@@ -37,15 +37,49 @@ knit_print.pm_publish <- function(x, options = NULL, ...) {
   knitr::asis_output(txt, meta = meta)
 }
 
-## Results in R Markdown / Quarto: a chunk that returns a result shows the console view, as print() (it says
-## everything: back-transformed means, every table of permmodels(), the footer); with
-## options(predictmeans.knit = "publish") its pm_publish() table (LaTeX for a PDF, Markdown otherwise), which shows
-## one table. (Opt-in after the Rule 1 review of 2026-12-18: a default table silently dropped parts of the result.)
+## Results in R Markdown / Quarto: a chunk that returns a result shows its pm_publish() tables (LaTeX for a PDF,
+## Markdown otherwise), every table print() shows (pm_knit_tables()); options(predictmeans.knit = "console") gives
+## the console view of print(). A result pm_publish() cannot set (curves of more than 20 points without 'at', a
+## surface, Bayesian means and contrasts, ...) shows the console view.
 pm_knit_publish <- function(x, options = NULL, ...) {
-  if (!identical(getOption("predictmeans.knit"), "publish")) return(knitr::normal_print(x))
-  tab <- tryCatch(pm_publish(x), error = function(e) NULL)        # (a result pm_publish() cannot set: the console view)
-  if (is.null(tab)) return(knitr::normal_print(x))
-  knitr::knit_print(tab, options = options, ...)
+  if (identical(getOption("predictmeans.knit"), "console")) return(knitr::normal_print(x))
+  tabs <- tryCatch(pm_knit_tables(x), error = function(e) NULL)
+  if (!length(tabs)) return(knitr::normal_print(x))
+  out <- lapply(tabs, knitr::knit_print, options = options, ...)
+  if (length(out) == 1) return(out[[1]])
+  knitr::asis_output(paste(unlist(out), collapse = "\n"), meta = do.call(c, lapply(out, attr, "knit_meta")))
+}
+
+## The tables of print(): one for most results; the class probabilities of an ordinal fit and the equivalence tests
+## asked for alone with the means of predictmeans(); the means, differences or slopes of curves; the ANOVA and
+## coefficients of permmodels()/bootmodels(), the slopes and their pairs of pm_slopes(), the fixed and smooth terms
+## of anova(<semireg>). The fit's advice is given once, under the last table.
+pm_knit_tables <- function(x) {
+  has <- function(v) !is.null(v) && NROW(v) > 0
+  tabs <- if (inherits(x, "predictmeans")) {
+    s <- x$settings
+    m <- pm_publish(x)
+    if (has(x$probs)) m$notes <- m$notes[m$notes$kind != "probs", , drop = FALSE]     # (the table follows)
+    list(m, if (has(x$probs)) pm_publish(x, "probs"),
+         if (!isTRUE(s$compare) && length(s$equivalence) == 2 && has(x$pairs)) pm_publish(x, "pairs"))
+  } else if (inherits(x, "pm_curves")) {
+    lapply(c("means", "pairs", "slopes")[c(has(x$means), has(x$pairs), has(x$slopes))], pm_publish, x = x)
+  } else if (inherits(x, "pm_permmodels")) {
+    list(if (has(x$ANOVA)) pm_publish(x, "anova"), if (has(x$COEFFICENTS)) pm_publish(x, "coefficients"))
+  } else if (inherits(x, "pm_slopes")) {
+    list(pm_publish(x), if (has(x$pairs)) pm_publish(x, "pairs"))
+  } else if (inherits(x, "pm_semi_anova")) {
+    list(pm_publish(x), if (has(x$smooth)) pm_publish(x, "smooth"))
+  } else list(pm_publish(x))
+  tabs <- tabs[!vapply(tabs, is.null, logical(1))]
+  k <- length(tabs)
+  if (k > 1) {
+    adv <- unique(unlist(lapply(tabs, function(t) t$notes$text[t$notes$kind == "advice"])))
+    for (i in seq_len(k)) tabs[[i]]$notes <- tabs[[i]]$notes[tabs[[i]]$notes$kind != "advice", , drop = FALSE]
+    if (length(adv)) tabs[[k]]$notes <- rbind(tabs[[k]]$notes, data.frame(kind = "advice", text = adv,
+                                                                         stringsAsFactors = FALSE))
+  }
+  tabs
 }
 #' @exportS3Method knitr::knit_print
 knit_print.predictmeans <- pm_knit_publish

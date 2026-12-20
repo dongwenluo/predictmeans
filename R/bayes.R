@@ -1418,7 +1418,7 @@ pm_bayes_back <- function(opt, model, M, level, K) {
                                                        " survival time, exp of each draw") else
       if (lognormal && link) "the median of the response, exp of each draw" else
       if (link) "the inverse link of each draw" else if (from_formula)
-        "the inverse of the response transformation of each draw: the median of the original scale" else
+        "the inverse of the response transformation of each draw: the median of the response for one observation" else
       "'trans' of each draw",
                    if (random) " (random effects at zero: a typical cluster)",
                    if (units) " (the additive overdispersion 'units' at zero: not the mean)",
@@ -1597,6 +1597,7 @@ as.data.frame.pm_bayesmeans <- function(x, row.names = NULL, optional = FALSE, w
 #' @exportS3Method ggplot2::autoplot pm_bayesmeans
 autoplot.pm_bayesmeans <- function(object, type = c("means", "pairs", "draws"), scale = c("auto", "model", "response"),
                                    what = c("means", "pairs"), ...) {
+  pm_check_dots(...)
   type <- match.arg(type)
   scale <- match.arg(scale)
   s <- object$settings
@@ -2055,6 +2056,7 @@ pm_bayes_cox_base <- function(model) {
 pm_bayes_trans_opt <- function(model, trans, bias_adjust, sigma) {
   link <- pm_link_trans(model)
   if (!is.null(trans)) {
+    pm_trans_check(model, trans)                       # a 'trans' that contradicts the formula (R/back-transform.R)
     return(list(trans = trans, link_scale = FALSE, trans_by = "trans", bias_adjust = bias_adjust, sigma = sigma))
   }
   if (!is.null(link)) {
@@ -2063,7 +2065,7 @@ pm_bayes_trans_opt <- function(model, trans, bias_adjust, sigma) {
   rt <- pm_response_trans(model)
   if (!is.null(rt)) {
     message("The response is ", rt$label, ": the fitted lines are back-transformed to the original scale ",
-            "(trans = I for the model scale).")
+            "(trans = I: no back-transformation).")
     return(list(trans = rt$fun, link_scale = FALSE, trans_by = "the inverse of the response (the model formula)",
                 bias_adjust = bias_adjust, sigma = sigma))
   }
@@ -2182,7 +2184,9 @@ pm_bayes_slopes <- function(model, L, lab, levs, est_ok, covariate, modelterm, a
     }
   }
   settings <- c(pm_bayes_settings(model, modelterm, level, if (band) "simultaneous (Besag et al. 1995)" else "none",
-                                  NULL, NULL, NULL, nrow(draws)), list(covariate = covariate, at = at))
+                                  NULL, NULL, NULL, nrow(draws)),
+                list(covariate = covariate, at = at, scale = "link",
+                     response = pm_response_label_info(model, NULL, FALSE, FALSE, from_formula = TRUE)))
   out <- structure(list(slopes = slopes, pairs = pairs, settings = settings), class = c("pm_bayesslopes", "pm_slopes"),
                    covariate = covariate, at = at, adjust = adj, draws = G)
   do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, nrow(draws))))

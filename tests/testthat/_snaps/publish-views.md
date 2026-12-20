@@ -27,6 +27,7 @@
       \begin{tablenotes}[flushleft]\footnotesize
       \item Degrees of freedom of the means (residual): 55.
       \item Means sharing a letter: no difference detected at the 5\% level, p adjusted by 'tukey' (not evidence that they are equal).
+      \item Confidence limits of the means: layout = "long".
       \item SE, SED and LSD in the rows under the means.
       \end{tablenotes}
       \end{threeparttable}

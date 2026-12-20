@@ -43,8 +43,8 @@ direction; with \code{adj}, simultaneous bands); \code{df_method}, \code{vcov} a
 An object of class \code{"pm_slopes"}, a list in the layout of \code{\link{predictmeans}} (\code{tidy()} and
 \code{as.data.frame()} return its tables, \code{what = "slopes"} or \code{"pairs"}):
 \item{slopes}{one row per level of \code{modelterm}: the factor columns, \code{estimate} (the slope),
-  \code{std.error}, \code{df}, \code{statistic} (t), \code{p.value} (of slope = 0), \code{conf.low} and
-  \code{conf.high}.}
+  \code{std.error}, \code{df}, \code{conf.low}, \code{conf.high}, \code{statistic} (t) and \code{p.value} (of
+  slope = 0).}
 \item{pairs}{one row per pair of levels: \code{level1}, \code{level2}, \code{estimate} (slope of \code{level1} minus
   slope of \code{level2}), \code{std.error}, \code{df}, \code{statistic}, \code{p.value}, \code{p.adj},
   \code{conf.low}, \code{conf.high} and, with the adjustments that have them (tukey, bonferroni, sidak, scheffe,

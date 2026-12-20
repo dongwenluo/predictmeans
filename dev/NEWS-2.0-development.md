@@ -5562,3 +5562,103 @@ Also from R CMD check: the hand-written usage of `print.pm_curves()` shows the o
 Then, seen in the re-knitted smooth vignette (also at eb20b93): `summary()` of semireg means stopped ("argument is of
 length zero"): their `settings$covariates` was the user's named vector; now `pm_cov_fixed()` of the reference grid,
 a one-row data frame as every other front end (`pm_publish()` now notes "Means at t = 5."). Test in `test-print.R`.
+
+2026-12-20, output fixes (maintainer's runs after PR #92), step 1: without `adj` the print step's `print()`/`summary()`
+reported "N pairwise comparisons; k with p < 0.05", the p-value line and the comparison-interval line: tests nobody
+asked for (Rule 1). `pm_setup()`'s `compare` (adj, atvar, permlist, letter_ci) and `letter_ci` are kept in
+`settings` (`compare` also TRUE with `equivalence`); with `compare` FALSE the print gives the SED and LSD and "No
+comparisons asked for: adj = "none" (or a method) compares the N pairs". `pm$pairs` is still made (LSD summaries,
+tidy, plots). Results without the setting print as before. `pm_publish()` and advice reported no tests already.
+Test in `test-print.R`; the old digits test now asks `adj = "none"` for its p-value line.
+
+Step 2 (maintainer: "contrast estimate std.error df conf.low conf.high statistic p.value p.adj makes it clear that the
+limits are for the estimate"): `pm_col_order()` now puts the limits (conf, adj.conf, comparison) right after `df`,
+then statistic, p.value, p.adj, p.equiv, lsd; `pm_wald_cols()` (slope and coefficient-by-level tables) the same;
+`pm_print_pairs()` shows the adjusted limits (they go with p.adj) or the pointwise ones after `df`. The means table
+already had estimate, std.error, df, limits: both tables now open with the same block. Values unchanged; tests that
+name the columns (test-curves, test-result-layout) and the `tidy.md` snapshot updated; docs (predictmeans pairs
+Value, pm_slopes, contrasts vignette, skill curves.md). The precomputed vignettes are re-knitted at the end of the
+block.
+
+Step 3: the comparison-interval line of `print()`/`summary()` was printed whenever the result had the intervals (every
+result with pairs), explaining intervals the table does not show: a generic note (Rule 1). Now only with
+`letter_ci = TRUE` (`settings$letter_ci`); `letter_ci` sets adj "none", so the "(not adjusted)" branch went. Tests:
+`test-print.R` (new, and the knit test now expects no line), `test-comparison.R` (caveat read from a letter_ci fit),
+`test-autoplot.R`; `tidy.md` snapshot.
+
+Step 4: a covariate held at one value (`settings$covariates` with one row) was printed as a constant column and again
+in "Covariates fixed at"; `summary.predictmeans()` now leaves the column out of the printed table (the stored
+`means` and `tidy()` keep it). Test in `test-print.R`.
+
+Step 5 (maintainer: `autoplot(pa, typr = "pairs")` etc. all drew the means plot): the `...` of every autoplot()
+method (11, none uses it) swallowed unknown arguments. `pm_check_dots()` (`R/plot-style.R`), called first in each,
+stops with the closest formal by edit distance (`utils::adist`, at most max(2, nchar/3) edits) and the list of the
+method's arguments. Partial matching of R (scal -> scale) still works, as R does it before `...`. Docs of `...`
+updated; test in `test-autoplot.R` (predictmeans, plot(), covariatemeans, contrastmeans).
+
+Step 6 (maintainer: "why is it always 'the median'; is it true?"): it is true for every monotone transformation (the
+model is normal, so symmetric, on its scale, and a monotone map keeps the median), but "the median of the original
+scale" did not say of what, and it holds for a cell, not for a mean averaged over other factors on the model scale.
+Now `pm_median_label()` (`R/back-transform.R`): "median of <y> for one observation" (+ "also the geometric mean" for
+log, log10, log2 of the bare variable); `pm_back_label()` gets `over` (fixed factors averaged over,
+`pm_fixed_factors()` minus the term's) and `bias_method` ("taylor": "approximate mean"), and returns `note` (how the
+cells are averaged; also for GLM link-scale averaging). The same wording in semipred, the Bayesian label and the
+advice text. Checked while doing it: the default bias adjustment is exact (Gauss-Hermite with checks, not the
+second-order formula), so "gives the mean" holds for every transformation; only bias_adjust = "taylor" is approximate
+(what I told the maintainer earlier, approximate for Box-Cox etc., was wrong and is corrected). Tests in
+`test-back-transform.R`; `test-bayes.R` wording.
+
+Step 7 (maintainer: "the inverse is used, constant included... trans = I seems misleading"): `trans` help of
+predictmeans rewritten in three paragraphs (usually not needed; what `response` is; limits), covariatemeans and
+semipred aligned; message "(trans = I: no back-transformation)". Found while checking: `trans = exp` on a
+`log(y + 2)` fit was used silently (5.11 instead of 3.11). `pm_trans_check()` (`R/back-transform.R`, called by
+`pm_setup()` and `pm_cov_back()`) compares the given trans with the formula's inverse at the 10/50/90% points of the
+fitted values and warns (the given trans is still used). Tests in `test-back-transform.R`.
+
+2026-12-20, Rule 1 review of 9bc75cf..13a88bd (high), 11 findings, fixes in one commit: (1) a given `trans` that
+contradicts the formula was still labelled a median: `pm_median_label(model, trans)` now says "given 'trans' of the
+model-scale mean (not the inverse of ..., so not a median)"; (2) autoplot comparison subtitle marked "not adjusted"
+under step-wise adj (holm, BH); (3) `compare` no longer counts `equivalence`: equivalence alone prints only the TOST
+line and `p.equiv`; (4) semireg means without adj: no tests or letters, and `settings$back_transform` added; (5) the
+"Over ..." note names fixed factors only (`pm_over_factors()`, gam `s(, bs = "re")` left out); (6) 1/y: "median"
+holds only while 1/y keeps one sign (caveat added where the inverse has a pole); (7) migrating.Rmd used a removed
+autoplot argument; (8) `pm_trans_check()` clamps the check points to the inverse's domain (no false warning for a
+clipped sqrt inverse) and reads brmsfit fitted values; (9) semipred labelled from the semer fit; (10) Bayesian means
+check `trans` too; (11) plural wording. Not changed: the advice line repeats the median sentence of the print note;
+advice is stored for code and AI and can be switched off (`options(predictmeans.advice = FALSE)`). Tests in
+`test-back-transform.R`, `test-print.R`; related files pass.
+
+2026-12-20, R Markdown tables, steps 1-2: `pm_knit_tables()` (`R/publish-markdown.R`) lists the tables of print() for
+the knit view: permmodels/bootmodels ANOVA + coefficients, pm_slopes slopes + pairs, anova(<semireg>) fixed + smooth,
+one table otherwise; advice moved under the last table (once). `pm_publish.predictmeans(layout = "auto")` is long
+when the means are back-transformed (the wide grid dropped the response columns without a word); explicit wide adds a
+note. The back-transformation note of the long table carries `back_transform$note` ("Over block: ..."), and the
+bias_adjust advice is not repeated under it (`pm_publish_bias_said()`; kept when it adds 'sigma'). se_ranef already
+published every row. Tests: `test-knit-tables.R` (each class: the numbers of print() are in the knit tables).
+
+2026-12-20, R Markdown tables, step 3: the knit view of results is the `pm_publish()` tables by default
+(`pm_knit_publish()`; `options(predictmeans.knit = "console")` for the console view; a result pm_publish() cannot set
+falls back to the console view, e.g. curves without `at`). Vignettes knitted twice (console vs default) and diffed:
+contrasts (contrastmeans and pm_joint tables; one sentence on what the result shows), other-classes (one joint test),
+tree-improvement (means tables) change; the others differ only in random HTML ids. Precomputed documents re-knitted.
+Found while re-knitting: (a) `pm_publish()` of `pm_bayesslopes` (inherits `pm_slopes`) went through the frequentist
+`pm_publish_pairs_like()`: "z tests", empty SE/p, "Slopes of the mean" for logit-scale slopes. `pm_publish_pairs_like()`
+now has a Bayesian branch (settings$inference: Posterior SD, pd, credible note, simultaneous band note; response-scale
+differences "from the draws"); `pm_bayes_slopes()` records `scale = "link"` and `response`, so the note names the
+scale. `pm_bayescontrasts`/`pm_bayesmeans` have no pm_publish() method: they stop clearly and knit as console.
+(b) `print.pm_semimeans()` (own layout, pairs without adj) removed: semireg means print through
+`print.predictmeans()`. Test in `test-bayes.R` (slopes test).
+
+2026-12-20, R Markdown block, Rule 1 review (14 findings, all fixed): (1) `pm_publish_cell_digits()` gives more
+decimals to any column group (not p, df) whose nonzero values would show as 0.00; note values (`{sed}`, ranges) too,
+and a range never reads "a to a" (`R/publish-views.R`); (2) Bayesian curves published as posterior summaries
+(Posterior SD, credible note, "per draw"); (3) the letters note says what the letters compare
+(`pm_comparison_text()`, shared with print); (4) the class probabilities of ordinal fits are a second knit table;
+(5) notes for `vcov` (HC3 etc.), Kenward-Roger, normal (z) limits and `permlist` ("the model's t limits; p-values
+from N permutations"); (6) equivalence: "Equivalence p" column and its note (`pm_equiv_text()`), a pairs table when
+only `equivalence` is given; (7) semireg means: response label from the semer fit (logit/log scale named);
+(8) `pm_back_label(random =)`: semireg fits without non-smooth random effects say "mean", not "median"
+(`pm_sr_design_re()`); (9) `options(predictmeans.advice = FALSE)` also drops advice from pm_publish();
+(10) `test-knit-tables.R` rewritten (6 tests, every note above); (11) wide layout notes where the limits are;
+(12) semireg two-part df label; (13) `back_transform$bias_hint` replaces text matching of the label (the 'sigma'
+wording of the advice is kept in `R/advice.R`, one place); (14) roxygen lists the knit tables and fallbacks.

@@ -343,9 +343,8 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
 
 ## The table of contrastmeans() in the columns of predictmeans()$pairs:
 ## contrast, over (contrasts on common cells), estimate, std.error, df,
-## statistic, p.value (unadjusted), p.adj, p.equiv, conf.low, conf.high
-## (each contrast's limits), adj.conf.low, adj.conf.high (simultaneous, with
-## the adjustments that have them), p.method, and for a log or logit scale
+## conf.low, conf.high (each contrast's limits), adj.conf.low, adj.conf.high (simultaneous, with
+## the adjustments that have them), statistic, p.value (unadjusted), p.adj, p.equiv, p.method, and for a log or logit scale
 ## the ratio or odds ratio with its limits (contrasts whose weights sum to
 ## zero).
 pm_contrast_table <- function(names, est, se, df, t, p, p_adj, crit, ci_se, crit_adj, p_equiv, p_method, cr, kind) {

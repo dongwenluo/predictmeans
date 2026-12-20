@@ -465,12 +465,13 @@ print.pm_variogram <- function(x, digits = getOption("predictmeans.digits", 4), 
 #' column and along a row; \code{"surface"} every row x column lag as tiles.
 #' @param object A result of \code{residvariogram()}.
 #' @param type \code{"edges"} or \code{"surface"} (grid layouts only).
-#' @param ... Not used.
+#' @param ... Not used: an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).
 #' @return A \code{ggplot} object; \code{plot()} draws it and returns it invisibly.
 #' @seealso \code{\link{residvariogram}}
 #' @name autoplot.pm_variogram
 #' @exportS3Method ggplot2::autoplot pm_variogram
 autoplot.pm_variogram <- function(object, type = c("edges", "surface"), ...) {
+  pm_check_dots(...)
   type <- match.arg(type)
   st <- pm_style_defaults
   d <- structure(object, class = "data.frame")

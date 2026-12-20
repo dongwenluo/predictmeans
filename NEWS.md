@@ -46,7 +46,9 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 * One column order in the `means` and `pairs` tables of every front end (predictmeans, contrastmeans, covariatemeans,
   semipred, pm_slopes, semireg and Bayesian means): the keys first (with `atvar`, its factors before the others), the
-  model-scale statistics, each back-transformed block whole (`response`, `response.std.error`, `response.conf.low`,
+  model-scale statistics (the estimate with its precision and limits, `estimate std.error df conf.low conf.high
+  adj.conf.low adj.conf.high`, then its test, `statistic p.value p.adj`: the limits sit next to the estimate they
+  describe, as in the means table; `summary()` shows the limits that go with the p-values used), each back-transformed block whole (`response`, `response.std.error`, `response.conf.low`,
   `response.conf.high`; `ratio` with its limits), then `group`, `n`, `estimable`, `p.method`. `summary()` showed
   `response.std.error` before `estimate`; it now reads the same order. Bayesian tables: `posterior.sd` after
   `estimate`, `response.posterior.sd` after `response`.
@@ -81,11 +83,31 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 * Every print and summary method shows 4 significant digits; `digits =` in the call or
   `options(predictmeans.digits = )` changes it. `pm_publish()` keeps 2 decimals. `R2_model()` prints 4 significant
   digits of the percentages.
-* In R Markdown and Quarto, `options(predictmeans.knit = "publish")` makes a chunk that returns a result
+* In R Markdown and Quarto a chunk that returns a result
   (predictmeans, contrastmeans, curves, pm_slopes, pm_joint, se_ranef, permmodels, varcomp, anova of a semireg fit)
-  show its `pm_publish()` table; by default it shows the console view, which has every table.
+  shows its `pm_publish()` tables: every table `print()` shows (the ANOVA and the coefficients of `permmodels()`, the
+  slopes and their pairs of `pm_slopes()`, the smooth terms of `anova()` of a semireg fit, every row of `se_ranef()`),
+  the class probabilities of an ordinal fit, the equivalence tests when only `equivalence` is given), the advice once,
+  under the last (none with `options(predictmeans.advice = FALSE)`); results `pm_publish()` cannot set (curves of more
+  than 20 points without `at`, Bayesian means) keep the console view. `options(predictmeans.knit = "console")` gives
+  the console view of `print()` for every result. The notes of the means say what `print()` says: Kenward-Roger
+  adjusted SEs, a sandwich covariance, normal (z) limits, permutation tests, the comparison intervals behind
+  `letter_ci` letters, the equivalence tests; a column whose values would show as 0.00 gets more decimals.
+* `pm_publish()` of means with back-transformed values uses the long layout by default (the wide grid holds one scale;
+  an explicit `layout = "wide"` says where they are), and its note says how cells were averaged ("Over block: ...").
 * With a step-wise adjustment (holm, BH, ...) `print()`/`summary()` label the LSD "not adjusted", say in one line that
-  no LSD goes with the adjusted p-values, and mark the comparison intervals "(not adjusted)".
+  no LSD goes with the adjusted p-values.
+* `print()`/`summary()` explain the comparison intervals (and say that the confidence limits are not for comparing
+  means) only with `letter_ci = TRUE`, when the letters come from them; the intervals stay in `means` and
+  `settings$comparison`, and `autoplot(interval = "comparison")` explains them in its caption.
+* The note on back-transformed means says what they are: for a transformed response "the median of yield for one
+  observation" (the inverse of a monotone transformation keeps the median of the normal model scale), "also the
+  geometric mean" for `log(y)`, `log10(y)`, `log2(y)`; `bias_adjust = "taylor"` is labelled an approximate mean.
+  Means over other factors add one line: the median (or mean) holds for each cell, and the cells are averaged on the
+  model or link scale before back-transforming (`average = "response"` averages the back-transformed cells);
+  `settings$back_transform$note`.
+* `print()`/`summary()` show a covariate held at one value once, in the "Covariates fixed at" line, not also as a
+  constant column of the means (the `means` table and `tidy()` keep the column).
 * `summary()` shows `p.adj` only when it differs from `p.value` (an adjustment, or permutation p-values).
 * `tidy(x, scale = "response")` of differences on the response scale (`contr_scale = "response"`) leaves out
   `statistic` (it is the model-scale one; `p.value` stays the model-scale test). A factor named `scale` keeps its
@@ -97,6 +119,34 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   `settings$covariates` is now a data frame, as for other fits.
 
 ## Bug fixes
+
+* semireg means named the model scale "Predicted mean" for logits and logs, and a binomial or Poisson semireg fit
+  with smooths only was labelled "the typical cluster (random effects at zero)": the smooths are not clusters; it is
+  the mean. Bayesian curves published "Limits: pointwise (normal reference distribution)" with an empty SE column;
+  they now give posterior SDs and credible intervals.
+
+* `pm_publish()` of Bayesian slopes (`pm_slopes()` of an rstanarm or brms fit) gave a frequentist table: "z tests",
+  empty SE and p columns, "slopes of the mean" for link-scale slopes. It now gives the posterior median, posterior SD,
+  credible limits and pd, says the slopes are on the link scale (e.g. "log(mean of cnt)") and, with `adj`, that the
+  limits are a simultaneous credible band. Bayesian curve differences say the response scale comes from the draws.
+
+* `print()` of semireg means used its own layout, which listed the pairs' tests also without `adj`; it now uses the
+  layout of every other `predictmeans()` result (means, SED/LSD footer, back-transformation; pairs with `summary()`).
+
+* A `trans` given for a response transformed in the model formula was used without a word, also when it is not
+  that transformation's inverse: `trans = exp` for `log(y + 2)` gave means 2 too high. It is still used, with a
+  warning that names both (predictmeans, covariatemeans, semipred, Bayesian means), and the note no longer calls the
+  result a median. `trans` is usually not needed: the exact inverse is found from the formula or the link; the help
+  says so, and the message now reads "trans = I: no back-transformation".
+
+* `autoplot()` (and `plot()`) silently ignored an argument it does not take, so a misspelling such as
+  `autoplot(pm, typr = "pairs")` drew the default means plot. Every `autoplot()` method now stops on it and names the
+  closest argument ("unknown argument 'typr'; did you mean 'type'?").
+
+* Without `adj` (no comparisons asked for), `print()` and `summary()` of `predictmeans()` reported the pairs'
+  t tests ("276 pairwise comparisons; 92 with p < 0.05"). They now give the SED and LSD and say that `adj`
+  compares the pairs; `settings$compare` records whether comparisons were asked for. The same for semireg means
+  (which also gave letters); with only `equivalence`, the equivalence tests (`p.equiv`) are printed, no others.
 
 * `permmodels()` stored the F, p and permutation p columns of its `ANOVA` table as text (the Residuals row was
   blanked with ""); they are numbers now, blank only when printed, as in `bootmodels()` (whose Residuals row now

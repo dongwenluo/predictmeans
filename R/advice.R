@@ -610,7 +610,7 @@ pm_pointwise_text <- function(what = "the curves differ", over = "curve") {
 ## model's random terms cannot be averaged over by the package
 pm_bias_text <- function(subject, typical, sigma = FALSE) {
   paste0(subject, " the ", if (typical) "response of a typical cluster (random effects at zero)" else
-    "median of the original scale (the geometric mean for a log)", ", not the mean. If the mean on the original ",
+    "median of the response for one observation (also the geometric mean for a log)", ", not the mean. If the mean on the original ",
     "scale is wanted (totals, averages to report), use bias_adjust = TRUE",
     if (sigma) " with 'sigma' (its random terms cannot be averaged over by the package)", ".")
 }

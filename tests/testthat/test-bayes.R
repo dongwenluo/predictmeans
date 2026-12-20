@@ -264,7 +264,7 @@ test_that("review: nested rstanarm effects, rows used, fit-time predvars, transf
   d$z <- exp(d$y / 3)
   f4 <- q(rstanarm::stan_glmer(log(z) ~ A + (1 | g1), data = d, chains = 2, iter = 1000, refresh = 0, seed = 1))
   expect_message(r4 <- predictmeans(f4, "A"), "The response is log\\(z\\)")
-  expect_match(r4$settings$back_transform$estimate, "median of the original scale")
+  expect_match(r4$settings$back_transform$estimate, "median of the response for one observation")
   expect_match(q(predictmeans(f4, "A", bias_adjust = TRUE))$settings$back_transform$estimate, "the mean")
 })
 
@@ -322,6 +322,10 @@ test_that("covariatemeans() and pm_slopes() of a Bayesian fit equal emmeans' and
   expect_equal(sort(cm$means$estimate), sort(unname(apply(E, 2, stats::median))), tolerance = 1e-12)
   expect_equal(cm$means$response, exp(cm$means$estimate), tolerance = 1e-6)
   expect_identical(cm$settings$inference, "Bayesian")
+  tc <- paste(format(pm_publish(cm), "markdown"), collapse = "\n")        # (posterior summaries, not normal limits)
+  expect_match(tc, "Posterior SD", fixed = TRUE)
+  expect_match(tc, "credible intervals of 1000 draws", fixed = TRUE)
+  expect_false(grepl("normal reference|SE on the model scale", tc))
   # the difference of two curves: the draws of their difference; a simultaneous band holds jointly
   cd <- q(covariatemeans(f, "A", covariate = "x", contr = c("c", "a"), at = list(x = c(0, 2, 4)),
                          band = "simultaneous"))
@@ -333,6 +337,12 @@ test_that("covariatemeans() and pm_slopes() of a Bayesian fit equal emmeans' and
   Tr <- as.matrix(coda::as.mcmc(emmeans::emtrends(f, ~ A, var = "x", data = d)))
   expect_equal(sl$slopes$estimate, unname(apply(Tr, 2, stats::median)), tolerance = 1e-8)
   expect_true(all(c("pd", "adj.conf.low") %in% names(sl$pairs)))
+  # published (and knitted): posterior summaries on the link scale, not z tests
+  tx <- paste(unlist(lapply(pm_knit_tables(sl), format, "markdown")), collapse = "\n")
+  expect_match(tx, "| Posterior SD |", fixed = TRUE)
+  expect_match(tx, "Slopes of log(mean of cnt) per unit of x", fixed = TRUE)
+  expect_match(tx, "simultaneous credible band", fixed = TRUE)
+  expect_false(grepl("z tests|Adjusted p", tx))
 })
 
 ## E1: the joint posterior region through 0 (pm_joint(), contrastmeans(joint = TRUE))

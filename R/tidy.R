@@ -231,6 +231,8 @@ pm_tidy_parts <- function(e) {
     modelterm = g("modelterm"),
     level = slevel,
     adjust = adj,
+    compare = isTRUE(g("compare")),          # comparisons asked for (adj, atvar, permlist, letter_ci): the one flag of pm_setup()
+    letter_ci = isTRUE(g("letter_ci")),
     atvar = atvar,
     df_method = df_method,
     df_cases = pm_df_cases(g("inf"), user = perm || identical(df_method, "user")),           # inner-outer: what the residual stratum counts (R/df-innerouter.R)
@@ -239,7 +241,9 @@ pm_tidy_parts <- function(e) {
     source = pm_fb_label(model),                 # where the basis comes from (R/foreign.R)
     equivalence = pm_equiv_margins(g("equivalence")),
     comparison = cmp,
-    back_transform = pm_back_label(means, g("trans_by"), isTRUE(g("link_scale")), model, ba, avg),
+    back_transform = pm_back_label(means, g("trans_by"), isTRUE(g("link_scale")), model, ba, avg,
+                                   over = pm_over_factors(model, g("ctr.matrix")$preddf, vars), bias_method = bs$method,
+                                   trans = if (identical(g("trans_by"), "trans")) trans),
     response = pm_response_label_info(model, trans, isTRUE(g("link_scale")), !is.null(means$response),
                                       from_formula = grepl("model formula", paste(g("trans_by"), collapse = ""))),
     bias_adjust = ba_sigma,
@@ -352,8 +356,9 @@ pm_col_order <- function(tab, keys = NULL) {
   if (!is.data.frame(tab)) return(tab)
   nm <- names(tab)
   keys <- intersect(keys, nm)
-  stats <- c("estimate", "std.error", "posterior.sd", "df", "statistic", "p.value", "p.adj", "p.equiv", "conf.low", "conf.high",
-             "adj.conf.low", "adj.conf.high", "comparison.low", "comparison.high", "lsd")
+  # the estimate with its precision and limits, then its test (the limits describe the estimate; df serves both)
+  stats <- c("estimate", "std.error", "posterior.sd", "df", "conf.low", "conf.high", "adj.conf.low", "adj.conf.high",
+             "comparison.low", "comparison.high", "statistic", "p.value", "p.adj", "p.equiv", "lsd")
   sc <- unlist(lapply(pm_second_scales, function(q)
     paste0(q, c("", ".std.error", ".posterior.sd", ".conf.low", ".conf.high", ".adj.conf.low", ".adj.conf.high"))))
   tail <- c("group", ".group", "n", "estimable", "p.method", "scale")
@@ -610,4 +615,13 @@ pm_cov_reduce_label <- function(cr) {
   if (identical(cr, "average")) return("average")
   if (identical(cr, stats::median)) return("median")
   "function"
+}
+
+## The fixed factors a mean averages over (for the back-transformation note): those of the fixed formula
+## (pm_fixed_factors(), R/advice.R) that are not in the term, without the variables of random-effect smooths of a
+## gam (s(block, bs = "re"): left out of the means, not averaged over).
+pm_over_factors <- function(model, data, vars) {
+  f <- tryCatch(pm_fixed_factors(model, data), error = function(e) character(0))
+  re <- if (inherits(model, "gam")) unlist(lapply(model$smooth, function(sm) if (inherits(sm, "random.effect")) sm$term))
+  setdiff(f, c(vars, re))
 }

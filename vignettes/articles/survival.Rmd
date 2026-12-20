@@ -124,39 +124,38 @@ summary(pm_cox)
 ## Predicted means for 'ecog' (coxph model; df: asymptotic (z))
 ## Confidence limits: 95%
 ## 
-##  ecog   age estimate std.error  df conf.low conf.high response
-##     0 62.43 -0.46735   0.13911 Inf  -0.7400  -0.19471   0.6267
-##     1 62.43 -0.05826   0.08047 Inf  -0.2160   0.09945   0.9434
-##     2 62.43  0.44703   0.14262 Inf   0.1675   0.72656   1.5637
-##     3 62.43  1.47805   1.01423 Inf  -0.5098   3.46591   4.3844
-##  response.std.error response.conf.low response.conf.high group
-##             0.08717            0.4771             0.8231    a 
-##             0.07591            0.8058             1.1046    a 
-##             0.22301            1.1823             2.0680     b
-##             4.44680            0.6006            32.0056    ab
+##  ecog estimate std.error  df conf.low conf.high response response.std.error
+##     0 -0.46735   0.13911 Inf  -0.7400  -0.19471   0.6267            0.08717
+##     1 -0.05826   0.08047 Inf  -0.2160   0.09945   0.9434            0.07591
+##     2  0.44703   0.14262 Inf   0.1675   0.72656   1.5637            0.22301
+##     3  1.47805   1.01423 Inf  -0.5098   3.46591   4.3844            4.44680
+##  response.conf.low response.conf.high group
+##             0.4771             0.8231    a 
+##             0.8058             1.1046    a 
+##             1.1823             2.0680     b
+##             0.6006            32.0056    ab
 ## 
 ## 6 pairwise comparisons; 2 with adjusted p < 0.05.
-##  contrast estimate std.error  df statistic  p.value     p.adj adj.conf.low
-##     0 - 1  -0.4091    0.1996 Inf    -2.050  0.04041      0.17      -0.9219
-##     0 - 2  -0.9144    0.2292 Inf    -3.990  < 1e-04 0.0003848      -1.5031
-##     1 - 2  -0.5053    0.1909 Inf    -2.646 0.008139    0.0406      -0.9958
-##     0 - 3  -1.9454    1.0297 Inf    -1.889  0.05885    0.2326      -4.5907
-##     1 - 3  -1.5363    1.0210 Inf    -1.505   0.1324    0.4346      -4.1592
-##     2 - 3  -1.0310    1.0238 Inf    -1.007   0.3139    0.7453      -3.6613
-##  adj.conf.high hazard.ratio
-##        0.10369       0.6643
-##       -0.32561       0.4008
-##       -0.01475       0.6033
-##        0.69989       0.1429
-##        1.08657       0.2152
-##        1.59921       0.3566
+##  contrast estimate std.error  df adj.conf.low adj.conf.high statistic  p.value
+##     0 - 1  -0.4091    0.1996 Inf      -0.9219       0.10369    -2.050  0.04041
+##     0 - 2  -0.9144    0.2292 Inf      -1.5031      -0.32561    -3.990  < 1e-04
+##     1 - 2  -0.5053    0.1909 Inf      -0.9958      -0.01475    -2.646 0.008139
+##     0 - 3  -1.9454    1.0297 Inf      -4.5907       0.69989    -1.889  0.05885
+##     1 - 3  -1.5363    1.0210 Inf      -4.1592       1.08657    -1.505   0.1324
+##     2 - 3  -1.0310    1.0238 Inf      -3.6613       1.59921    -1.007   0.3139
+##      p.adj hazard.ratio
+##       0.17       0.6643
+##  0.0003848       0.4008
+##     0.0406       0.6033
+##     0.2326       0.1429
+##     0.4346       0.2152
+##     0.7453       0.3566
 ## 
 ## SED: min 0.1909, mean 0.6157, max 1.03
 ## LSD (5%, tukey): min 0.4905, mean 1.582, max 2.645 (they differ: use each pair's p-value or LSD)
 ## p-values: z tests, adjusted by 'tukey'.
 ## Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-## Comparison intervals: mean +/- 2.265 SE (97.6% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
-## Back-transformed by the inverse link: 'response' is the hazard relative to the data's average linear predictor.
+## Back-transformed by the inverse link: 'response' is the hazard relative to the data's average linear predictor. Over sex: the cells are averaged on the link scale, then back-transformed (average = "response" averages the back-transformed cells).
 ## Covariates fixed at: age = 62.43
 ## 
 ## Advice:
@@ -318,25 +317,25 @@ summary(pm_fr)
 ## Predicted means for 'ecog' (coxme model; df: asymptotic (z))
 ## Confidence limits: 95%
 ## 
-##  ecog   age estimate std.error  df conf.low conf.high response
-##     0 62.43 -0.48336   0.14061 Inf  -0.7590  -0.20776   0.6167
-##     1 62.43 -0.06547   0.08173 Inf  -0.2257   0.09472   0.9366
-##     2 62.43  0.48297   0.14626 Inf   0.1963   0.76964   1.6209
-##     3 62.43  1.54697   1.02253 Inf  -0.4572   3.55110   4.6972
-##  response.std.error response.conf.low response.conf.high group
-##             0.08672            0.4682             0.8124   a  
-##             0.07655            0.7980             1.0994    b 
-##             0.23708            1.2169             2.1590     c
-##             4.80306            0.6331            34.8516   abc
+##  ecog estimate std.error  df conf.low conf.high response response.std.error
+##     0 -0.48336   0.14061 Inf  -0.7590  -0.20776   0.6167            0.08672
+##     1 -0.06547   0.08173 Inf  -0.2257   0.09472   0.9366            0.07655
+##     2  0.48297   0.14626 Inf   0.1963   0.76964   1.6209            0.23708
+##     3  1.54697   1.02253 Inf  -0.4572   3.55110   4.6972            4.80306
+##  response.conf.low response.conf.high group
+##             0.4682             0.8124   a  
+##             0.7980             1.0994    b 
+##             1.2169             2.1590     c
+##             0.6331            34.8516   abc
 ## 
 ## 6 pairwise comparisons; 3 with p < 0.05.
-##  contrast estimate std.error  df statistic  p.value conf.low conf.high
-##     0 - 1  -0.4179    0.2018 Inf    -2.071   0.0384  -0.8135 -0.022318
-##     0 - 2  -0.9663    0.2337 Inf    -4.136  < 1e-04  -1.4243 -0.508381
-##     1 - 2  -0.5484    0.1956 Inf    -2.804 0.005045  -0.9318 -0.165107
-##     0 - 3  -2.0303    1.0380 Inf    -1.956  0.05046  -4.0647  0.004064
-##     1 - 3  -1.6124    1.0297 Inf    -1.566   0.1173  -3.6305  0.405643
-##     2 - 3  -1.0640    1.0324 Inf    -1.031   0.3027  -3.0874  0.959380
+##  contrast estimate std.error  df conf.low conf.high statistic  p.value
+##     0 - 1  -0.4179    0.2018 Inf  -0.8135 -0.022318    -2.071   0.0384
+##     0 - 2  -0.9663    0.2337 Inf  -1.4243 -0.508381    -4.136  < 1e-04
+##     1 - 2  -0.5484    0.1956 Inf  -0.9318 -0.165107    -2.804 0.005045
+##     0 - 3  -2.0303    1.0380 Inf  -4.0647  0.004064    -1.956  0.05046
+##     1 - 3  -1.6124    1.0297 Inf  -3.6305  0.405643    -1.566   0.1173
+##     2 - 3  -1.0640    1.0324 Inf  -3.0874  0.959380    -1.031   0.3027
 ##  hazard.ratio
 ##        0.6584
 ##        0.3805
@@ -349,7 +348,6 @@ summary(pm_fr)
 ## LSD (5%): min 0.3833, mean 1.219, max 2.034 (they differ: use each pair's p-value or LSD)
 ## p-values: z tests, not adjusted.
 ## Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-## Comparison intervals: mean +/- 1.727 SE (91.6% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: 1 of 6 pairs are judged differently by their own test). The 95% confidence limits are not for comparing means.
 ## Back-transformed by the inverse link: 'response' is the hazard relative to the data's average linear predictor, for a typical inst.
 ## Covariates fixed at: age = 62.43
 ## 
@@ -459,25 +457,25 @@ summary(pm_aft)
 ## Predicted means for 'ecog' (survreg model; df: asymptotic (z))
 ## Confidence limits: 95%
 ## 
-##  ecog   age estimate std.error  df conf.low conf.high response
-##     0 62.43    6.001    0.1475 Inf    5.712     6.290    403.7
-##     1 62.43    5.809    0.1059 Inf    5.601     6.016    333.2
-##     2 62.43    5.254    0.1531 Inf    4.954     5.554    191.4
-##     3 62.43    5.174    1.0290 Inf    3.157     7.191    176.6
-##  response.std.error response.conf.low response.conf.high group
-##               59.54            302.38              539.0    a 
-##               35.30            270.74              410.1    a 
-##               29.31            141.77              258.4     b
-##              181.76             23.51             1327.3    ab
+##  ecog estimate std.error  df conf.low conf.high response response.std.error
+##     0    6.001    0.1475 Inf    5.712     6.290    403.7              59.54
+##     1    5.809    0.1059 Inf    5.601     6.016    333.2              35.30
+##     2    5.254    0.1531 Inf    4.954     5.554    191.4              29.31
+##     3    5.174    1.0290 Inf    3.157     7.191    176.6             181.76
+##  response.conf.low response.conf.high group
+##             302.38              539.0    a 
+##             270.74              410.1    a 
+##             141.77              258.4     b
+##              23.51             1327.3    ab
 ## 
 ## 6 pairwise comparisons; 2 with p < 0.05.
-##  contrast estimate std.error  df statistic   p.value conf.low conf.high
-##     0 - 1  0.19192    0.1766 Inf   1.08644    0.2773  -0.1543    0.5381
-##     0 - 2  0.74639    0.2106 Inf   3.54403 0.0003941   0.3336    1.1592
-##     1 - 2  0.55447    0.1853 Inf   2.99171  0.002774   0.1912    0.9177
-##     0 - 3  0.82664    1.0378 Inf   0.79652    0.4257  -1.2074    2.8607
-##     1 - 3  0.63472    1.0332 Inf   0.61433     0.539  -1.3903    2.6598
-##     2 - 3  0.08025    1.0378 Inf   0.07733    0.9384  -1.9537    2.1143
+##  contrast estimate std.error  df conf.low conf.high statistic   p.value
+##     0 - 1  0.19192    0.1766 Inf  -0.1543    0.5381   1.08644    0.2773
+##     0 - 2  0.74639    0.2106 Inf   0.3336    1.1592   3.54403 0.0003941
+##     1 - 2  0.55447    0.1853 Inf   0.1912    0.9177   2.99171  0.002774
+##     0 - 3  0.82664    1.0378 Inf  -1.2074    2.8607   0.79652    0.4257
+##     1 - 3  0.63472    1.0332 Inf  -1.3903    2.6598   0.61433     0.539
+##     2 - 3  0.08025    1.0378 Inf  -1.9537    2.1143   0.07733    0.9384
 ##  time.ratio
 ##       1.212
 ##       2.109
@@ -490,8 +488,7 @@ summary(pm_aft)
 ## LSD (5%): min 0.3462, mean 1.203, max 2.034 (they differ: use each pair's p-value or LSD)
 ## p-values: z tests, not adjusted.
 ## Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-## Comparison intervals: mean +/- 1.563 SE (88.2% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
-## Back-transformed by the inverse link: 'response' is the median survival time.
+## Back-transformed by the inverse link: 'response' is the median survival time. Over sex: the cells are averaged on the link scale, then back-transformed (average = "response" averages the back-transformed cells).
 ## Covariates fixed at: age = 62.43
 ## 
 ## Advice:

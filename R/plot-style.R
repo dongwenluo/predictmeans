@@ -94,6 +94,25 @@ pm_plot_via_autoplot <- function(.object, ...) {
   invisible(p)
 }
 
+## Every autoplot() method ends in '...' (the generic's), which none uses: a misspelled argument (typr = "pairs")
+## would be dropped without a word and the default plot drawn. Called first in each method: any argument in '...'
+## stops, naming the closest argument of the method.
+pm_check_dots <- function(...) {
+  n <- ...length()
+  if (n == 0L) return(invisible(NULL))
+  formal <- setdiff(names(formals(sys.function(sys.parent()))), c("...", "object"))
+  nms <- ...names()
+  if (is.null(nms)) nms <- rep("", n)
+  msg <- vapply(nms, function(a) {
+    if (!nzchar(a)) return("an argument without a name that matches none of the method's (give arguments by name)")
+    d <- utils::adist(a, formal, ignore.case = TRUE)[1, ]
+    near <- formal[d == min(d) & d <= max(2, nchar(a) %/% 3)]
+    paste0("unknown argument '", a, "'", if (length(near)) paste0("; did you mean '", near[1], "'?") else "")
+  }, character(1))
+  stop(paste(unique(msg), collapse = "\n"), "\nThe arguments of this plot: ", paste(formal, collapse = ", "), ".",
+       call. = FALSE)
+}
+
 ## The same colours and widths for base-graphics plots (permlmer(plot = TRUE)).
 ## ggplot draws linewidth in mm, base lwd in units of 1/96 inch: lwd = linewidth * .pt.
 pm_base_par <- function(style = pm_style_defaults) {

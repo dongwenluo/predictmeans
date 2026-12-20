@@ -98,7 +98,8 @@ the study; SAS and Genstat do not show it). \code{anova()} itself keeps the row.
 \code{atvar} wide (the first factor of \code{modelterm} down, the second across, the SE, SED and LSD in rows
 under the means, as a Genstat table of means); with \code{atvar} nested: the \code{atvar} factors (in the
 order given) are the outer row blocks, the other factors the rows within them, as the letters compare means
-within each block; more factors long. \code{"long"} or \code{"wide"} force one (wide needs two factors).}
+within each block; more factors, or back-transformed means (the wide grid holds one scale), long.
+\code{"long"} or \code{"wide"} force one (wide needs two factors).}
 }
 \value{
 An object of class \code{pm_publish}: a list with \code{rows} (row headers), \code{cols} (column keys,
@@ -116,9 +117,13 @@ of \code{\link{advice}()}.
 The object holds the content only (numbers, roles, headers, notes); how it looks is decided when it is drawn:
 \code{print()} (plain text), \code{format(x, "latex")}, \code{format(x, "markdown")},
 \code{flextable::as_flextable(x)} (Word, PowerPoint), and in R Markdown or Quarto a chunk that returns the table
-gives LaTeX for a PDF and Markdown otherwise. With \code{options(predictmeans.knit = "publish")} a chunk that
-returns a result itself (e.g. \code{pm}) shows its \code{pm_publish()} table the same way (one table: e.g. the
-means on the model scale, or the ANOVA of \code{permmodels()}); by default it shows the console view.
+gives LaTeX for a PDF and Markdown otherwise. A chunk that returns a result itself (e.g. \code{pm}) shows its
+\code{pm_publish()} tables the same way: every table \code{print()} shows (the ANOVA and the coefficients of
+\code{permmodels()}, the slopes and their pairs of \code{pm_slopes()}, the class probabilities of an ordinal
+fit, the pairs with their equivalence tests when only \code{equivalence} is given), with the advice once; a result
+that \code{pm_publish()} cannot set (curves of more than 20 points without \code{at}, a surface, Bayesian means
+and contrasts) shows the console view.
+\code{options(predictmeans.knit = "console")} gives the console view of \code{print()} for every result.
 }
 \details{
 Letters are those of the result (column \code{group} of \code{means}): superscripts by default, a column with

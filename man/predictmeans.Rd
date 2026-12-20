@@ -57,7 +57,7 @@ after the fit, the call stops; refit, or give the fit's data here.}
 \code{"A:B"}); each level is a family for \code{adj}, and the LSDs are those of the pairs within it.}
 
 \item{adj}{Pairwise comparisons and the method for adjusting their p-values. \code{NULL} (the default): no
-comparisons asked for; a method compares the pairs and shows the p-value matrices (t values above the diagonal)
+comparisons asked for (\code{print()} and \code{summary()} then give the SED and LSD, no tests); a method compares the pairs and shows the p-value matrices (t values above the diagonal)
 and the letter groups (\code{atvar}, \code{permlist} and \code{letter_ci} also ask for comparisons, unadjusted
 unless \code{adj} is given). The \code{pairs} table (every difference, SE, df, p-value, adjusted p-value and
 limits) is made whenever comparisons are asked for, and otherwise for up to 100 means. With more means (e.g.
@@ -110,22 +110,29 @@ design, and \code{level} set their level, 0.166 by default.) The comparison inte
 columns \code{comparison.low} and \code{comparison.high} of \code{means}, and
 \code{autoplot(interval = "comparison")}.}
 
-\item{trans}{A function object for calculating the back transformed means, e.g. \code{trans=exp}. When it is
-not given and the response is transformed in the model formula (\code{log(y)}, \code{log(y + c)},
-\code{log10(y)}, \code{log2(y)}, \code{log1p(y)}, \code{sqrt(y)}, \code{y^p}, \code{1/y}, \code{qlogis(y)},
-\code{asin(sqrt(y))}, \code{\link{pm_boxcox}(y, lambda)}, \code{pm_yeojohnson(y, lambda)}), the inverse is
-used, constant included, and a message says so; \code{trans = I} keeps the model scale only. Models with a
-link (\code{glm}, \code{glmer}, \code{glmmTMB}) are back-transformed with its inverse, unless \code{trans}
-is given: then \code{trans} is used (with a message), and \code{trans = I} keeps the link scale, as in
-\code{\link{covariatemeans}} (before 2.0 a given \code{trans} was silently replaced by the inverse link). What the
-back-transformed mean is depends on the model: for a GLM the mean; for a GLMM the response of a typical
-cluster (random effects at zero); for a transformed response the median of the original scale (the geometric
-mean for a log). \code{bias_adjust = TRUE} gives the mean in the last two cases;
-\code{settings$back_transform} and \code{summary()} say which it is. Response-scale limits are the
-back-transformed model-scale limits, clipped to the values the response can take (\code{sqrt(y)}, a sqrt link:
-not below 0); they are NA when the interval lies wholly outside those values or contains the pole of \code{1/y},
-and \code{response.std.error} is NA for a mean outside them. Odd powers (\code{y^3}, \code{y^-1} = \code{1/y})
-allow negative \code{y}.}
+\item{trans}{Usually not needed: the back-transformation is found from the model. For a response transformed in
+  the model formula (\code{log(y)}, \code{log(y + c)}, \code{log10(y)}, \code{log2(y)}, \code{log1p(y)},
+  \code{sqrt(y)}, \code{y^p}, \code{1/y}, \code{qlogis(y)}, \code{asin(sqrt(y))}, \code{\link{pm_boxcox}(y,
+  lambda)}, \code{pm_yeojohnson(y, lambda)}) it is the exact inverse, constant included (\code{log(y + 2)}:
+  \code{exp(x) - 2}), and a message names it; for a model with a link (\code{glm}, \code{glmer},
+  \code{glmmTMB}) it is the inverse link. The means then come on both scales: \code{estimate} (model scale) and
+  \code{response} (original scale), with \code{bias_adjust} for the mean (below). Give \code{trans} only for a
+  transformation predictmeans cannot see (a function, e.g. \code{trans = function(x) 10^x} for a response
+  transformed before fitting), or \code{trans = I} for no back-transformation. A given \code{trans} replaces
+  the one found: with a message for a link (before 2.0 it was silently replaced by the inverse link), with a
+  warning when it is not the inverse of the formula's transformation (\code{trans = exp} for \code{log(y + 2)}).
+
+  What \code{response} is: for a GLM the mean; for a GLMM the response of a typical cluster (random effects at
+  zero); for a transformed response the median of the response for one observation (a monotone transformation
+  keeps the median of the normal model scale; for \code{log(y)} also the geometric mean). \code{bias_adjust =
+  TRUE} gives the mean in the last two cases. For means averaged over other factors this holds for each cell:
+  the cells are averaged on the model scale, then back-transformed (\code{average = "response"} averages the
+  back-transformed cells). \code{settings$back_transform} and \code{summary()} say which it is.
+
+  Response-scale limits are the back-transformed model-scale limits, clipped to the values the response can
+  take (\code{sqrt(y)}, a sqrt link: not below 0); they are NA when the interval lies wholly outside those
+  values or contains the pole of \code{1/y}, and \code{response.std.error} is NA for a mean outside them. Odd
+  powers (\code{y^3}, \code{y^-1} = \code{1/y}) allow negative \code{y}.}
 
 \item{\dots}{Not used: arguments removed in 2.0 (e.g. \code{level}, \code{Df}, \code{plot}, \code{plot_args},
 \code{plottitle} as an argument of its own) stop with their 2.0 spelling (see \code{vignette("migrating")});
@@ -374,14 +381,14 @@ when no \code{adj} is given; \code{FALSE} hides the p-value matrices and letters
  100 means when no comparison was asked for; see \code{adj}): \code{by} (the level of \code{atvar}, when given;
  only the pairs within a level, the families, are listed), \code{contrast} (\code{"A:L - B:L"}; within a level of
  \code{atvar} without its factors, \code{"A - B"}), \code{level1}, \code{level2}, \code{estimate} (mean of \code{level1}
- minus mean of \code{level2}), \code{std.error}, \code{df}, \code{statistic} (t), \code{p.value}, \code{p.adj}
- (adjusted by \code{adj}, within each level of \code{atvar} when given), \code{p.equiv} (with
- \code{equivalence}: the TOST p-value), \code{conf.low} and \code{conf.high} (limits of
- each difference at \code{conf_level}, not adjusted), \code{lsd} (the half-width of those limits),
- \code{adj.conf.low} and \code{adj.conf.high} (simultaneous limits within each family, which exclude 0 exactly
- when \code{p.adj} is below \code{1 - conf_level}, as SAS \code{AdjLower} and \code{AdjUpper} and \pkg{emmeans}; for
- \code{adj} "tukey" (each pair's own df, as SAS \code{ADJDFE=ROW}), "bonferroni", "sidak", "scheffe" and "mvt";
- the step-down and false discovery rate methods have none) and \code{p.method}; with \code{permlist}
+ minus mean of \code{level2}), \code{std.error}, \code{df}, \code{conf.low} and \code{conf.high} (limits of
+ each difference at \code{conf_level}, not adjusted), \code{adj.conf.low} and \code{adj.conf.high} (simultaneous
+ limits within each family, which exclude 0 exactly when \code{p.adj} is below \code{1 - conf_level}, as SAS
+ \code{AdjLower} and \code{AdjUpper} and \pkg{emmeans}; for \code{adj} "tukey" (each pair's own df, as SAS
+ \code{ADJDFE=ROW}), "bonferroni", "sidak", "scheffe" and "mvt"; the step-down and false discovery rate methods
+ have none), \code{statistic} (t), \code{p.value}, \code{p.adj} (adjusted by \code{adj}, within each level of
+ \code{atvar} when given), \code{p.equiv} (with \code{equivalence}: the TOST p-value), \code{lsd} (the
+ half-width of the unadjusted limits) and \code{p.method} (the estimate with its limits first, then its test); with \code{permlist}
  the limits are permutation-t limits (estimate +- c SE, c the critical value of the permutation test), and the
  adjusted limits use the permutation distribution of the family's largest |t| ("tukey", "mvt", "westfall") or
  each pair's at level/m ("bonferroni", "sidak"); for a log
@@ -390,7 +397,8 @@ when no \code{adj} is given; \code{FALSE} hides the p-value matrices and letters
  simultaneous limits, \code{ratio.adj.conf.low}, \code{ratio.adj.conf.high} (\code{exp()} of the model-scale
  limits); for a logit link \code{odds.ratio}, Cox models \code{hazard.ratio}, survreg \code{time.ratio}, each with
  the same columns.}
- \item{settings}{A list with the options used: model term, significance level, adjustment method, \code{atvar},
+ \item{settings}{A list with the options used: model term, significance level, adjustment method, \code{compare} (comparisons asked
+ for: \code{adj}, \code{atvar}, \code{permlist}, \code{letter_ci} or \code{equivalence}), \code{letter_ci}, \code{atvar},
  degrees-of-freedom method, \code{vcov_adjust}, \code{vcov} (\code{"model"}, \code{"HC3"}, ...), \code{source} (where
  the basis comes from: \code{"model"}, or \code{"emmeans"} / \code{"marginaleffects"} for a class without an
  adapter, see \code{\link{pm_coef}}), \code{singular} (a

@@ -85,7 +85,7 @@
 #'   "legacy")} makes it the default. The 1.x tables stay elements of the result either way.
 #' @param pairs_table \code{FALSE} leaves out the table of pairs (as \code{print()}).
 #' @param \dots For \code{plot()}: arguments of \code{autoplot()}, with \code{xvar} for its \code{x} (in \code{plot()} \code{x} is the
-#'   result). Otherwise not used.
+#'   result). In \code{autoplot()} an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).
 #' @return
 #' \code{autoplot()} returns a \code{ggplot} object; \code{plot()} prints it and returns it invisibly;
 #' \code{summary()} returns an object whose print method shows the table and footer.
@@ -118,6 +118,7 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
                                   scale = c("auto", "model", "response"), data = FALSE, x = NULL, group = NULL,
                                   panel = NULL, scales = c("fixed", "free_y"), lines = TRUE, jitter = 0.1,
                                   values = FALSE, letters = FALSE, ...) {
+  pm_check_dots(...)
   if (identical(type, "response")) {
     stop("type = \"response\" is now type = \"ci\" (horizontal intervals) or scale = \"response\".", call. = FALSE)
   }
@@ -211,7 +212,8 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
   caption <- if (length(captions)) pm_wrap_title(pm_ucfirst(paste(captions, collapse = "; ")), 11, rel = 1)
   subtitle <- if (interval == "comparison") {
     pm_wrap_title(paste0("Means differ at the ", level * 100, "% level",
-                         if (isTRUE(cmp$adjusted)) paste0(" (", cmp$adjust, ")"),
+                         if (isTRUE(cmp$adjusted)) paste0(" (", cmp$adjust, ")") else
+                           if (!identical(s$adjust, "none")) paste0(" (not adjusted: no interval goes with '", s$adjust, "')"),
                          " when their bars do not overlap", pm_comparison_caveat(cmp)), 11, rel = 1)
   }
 
@@ -560,7 +562,9 @@ summary.predictmeans <- function(object, digits = getOption("predictmeans.digits
   s <- object$settings
   means <- object$means
   # the stored order (pm_col_order(), R/tidy.R) without the comparison intervals and bookkeeping
-  tab <- means[setdiff(names(means), c("comparison.low", "comparison.high", "n", "estimable"))]
+  # a covariate held at one value is said once, in the "Covariates fixed at" line, not as a constant column
+  fixed <- if (is.data.frame(s$covariates) && nrow(s$covariates) == 1) names(s$covariates)
+  tab <- means[setdiff(names(means), c("comparison.low", "comparison.high", "n", "estimable", fixed))]
   num <- vapply(tab, is.numeric, logical(1))
   tab[num] <- lapply(tab[num], function(z) signif(z, digits + 2))
   pairs <- object$pairs
@@ -569,6 +573,25 @@ summary.predictmeans <- function(object, digits = getOption("predictmeans.digits
   structure(list(table = tab, settings = s, pairs = pairs, nonestimable = sum(!means$estimable), probs = object$probs,
                  sed = object[["Standard Error of Differences"]], lsd = object$LSD, digits = digits),
             class = "summary.predictmeans", advice = attr(object, "advice"))
+}
+
+## The comparison intervals, said only where the letters come from them (letter_ci = TRUE); print() and
+## pm_publish() (one wording). NULL otherwise.
+pm_comparison_text <- function(s, fmt = function(v) format(signif(v, 4))) {
+  cmp <- s$comparison
+  if (is.null(cmp) || !isTRUE(s$letter_ci)) return(NULL)
+  paste0("Comparison intervals: mean +/- ", fmt(cmp$mult), " SE (", round(100 * cmp$conf_level, 1),
+         "% intervals); means differ at the ", s$level * 100, "% level when these do not overlap",
+         pm_comparison_caveat(cmp), ". The ", (1 - s$level) * 100, "% confidence limits are not for comparing means.")
+}
+
+## The equivalence tests (TOST) of the pairs, in one line: margins and how many pairs are equivalent. NULL without.
+pm_equiv_text <- function(s, p, fmt = function(v) format(signif(v, 4))) {
+  eq <- s$equivalence
+  if (length(eq) != 2 || is.null(p) || is.null(p$p.equiv)) return(NULL)
+  neq <- sum(!is.na(p$p.equiv) & p$p.equiv < s$level)
+  paste0("Equivalence (two one-sided tests, margins ", fmt(eq[1]), " to ", fmt(eq[2]), "): ", neq, " of ", nrow(p),
+         " pairs equivalent at the ", s$level * 100, "% level")
 }
 
 #' @exportS3Method print summary.predictmeans
@@ -616,17 +639,20 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
 
     }
   }
+  # comparisons asked for (adj, atvar, permlist, letter_ci, equivalence): otherwise the pairs only give the SED and
+  # LSD summaries, and no test is reported (results made before this setting have none: as asked)
+  asked <- !isFALSE(s$compare)
   if (!is.null(p) && nrow(p) > 0) {
     within <- if (!is.null(s$atvar)) paste0(" within each level of ", paste(s$atvar, collapse = " and ")) else ""
     ne <- sum(is.na(p$estimate))                           # pairs of non-estimable means
     nb <- sum(is.na(p$std.error) & !is.na(p$estimate))     # pairs at the boundary of the parameter space: no SE
     nsig <- sum(!is.na(p$p.adj) & p$p.adj < s$level)
-    cat(nrow(p), " pairwise comparisons", within,
+    if (asked) cat(nrow(p), " pairwise comparisons", within,
         if (ne || nb) paste0(" (", paste(c(if (ne) paste(ne, "not estimable"),
                                            if (nb) paste(nb, "without SE: at the boundary")), collapse = ", "), ")"),
         "; ", nsig, " with ", if (identical(s$adjust, "none")) "p" else "adjusted p", " < ", s$level, ".",
         if (!pairs_table) " summary() lists them.", "\n", sep = "")
-    if (pairs_table) {
+    if (asked && pairs_table) {
       pm_print_pairs(p, x$digits, s$adjust)
       cat("\n")
     }
@@ -642,7 +668,17 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
     r <- suppressWarnings(range(lsd, na.rm = TRUE))
     if (!all(is.finite(r))) NULL else if (diff(r) <= 1e-8 * max(abs(r), 1)) cat(lab, ": ", fmt(r[1]), " (equal for all pairs)\n", sep = "") else
       cat(lab, ": min ", fmt(r[1]), ", mean ", fmt(mean(lsd, na.rm = TRUE)), ", max ", fmt(r[2]),
-          " (they differ: use each pair's p-value or LSD)\n", sep = "")
+          if (asked) " (they differ: use each pair's p-value or LSD)", "\n", sep = "")
+    if (!asked) cat("No comparisons asked for: adj = \"none\" (or a method, e.g. \"tukey\") compares the ",
+                    if (nrow(p) == 1) "two means" else paste(nrow(p), "pairs"), ".\n", sep = "")
+    # equivalence asked for without comparisons: the TOST p-values only
+    eqt <- if (!asked) pm_equiv_text(s, p, fmt)
+    if (!is.null(eqt)) {
+      cat(eqt, " (p.equiv).", if (!pairs_table) " summary() lists them.", "\n", sep = "")
+      if (pairs_table) pm_print_pairs(p, x$digits, "none", equiv_only = TRUE)
+    }
+  }
+  if (asked && !is.null(p) && nrow(p) > 0) {
     step <- pm_stepwise_note(s, isTRUE(attr(pm_pairs_lsd(p), "adjusted")))
     if (!is.null(step)) cat(step, "\n", sep = "")
 
@@ -652,20 +688,16 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
       cat("Means sharing a letter: no difference detected at the ", s$level * 100, "% level",
           within, " (not evidence that they are equal).\n", sep = "")
     }
-    cmp <- s$comparison
-    if (!is.null(cmp)) {
-      cat("Comparison intervals: mean +/- ", fmt(cmp$mult), " SE (", round(100 * cmp$conf_level, 1),
-          "% intervals); means differ at the ", s$level * 100, "% level",
-          if (!isTRUE(cmp$adjusted) && !identical(s$adjust, "none")) " (not adjusted)", " when these do not overlap",
-          pm_comparison_caveat(cmp), ". The ", (1 - s$level) * 100, "% confidence limits are not for comparing means.\n",
-          sep = "")
-    }
+    # the comparison intervals are explained only where they are used: letters from them (letter_ci, which sets adj
+    # "none"); autoplot(interval = "comparison") says so in its caption
+    cit <- pm_comparison_text(s, fmt)
+    if (!is.null(cit)) cat(cit, "\n", sep = "")
   }
   bt <- s$back_transform
   if (!is.null(bt) && "response" %in% names(x$table)) {
-    cat("Back-transformed by ", bt$by, ": 'response' is the ", bt$estimate,
-        if (identical(bt$average, "response")) ", averaged over the other factors on the response scale" else "",
-        ".\n", sep = "")
+    cat("Back-transformed by ", bt$by, ": 'response' is the ", bt$estimate, ".",
+        if (!is.null(bt$note)) paste0(" ", bt$note) else if (identical(bt$average, "response"))
+          " The back-transformed cells are averaged over the other factors.", "\n", sep = "")
   }
   if (!is.null(s$covariates)) {
     cv <- s$covariates
@@ -678,20 +710,21 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
   invisible(x)
 }
 
-## The pairs table as summary() prints it: the comparison, its test and limits (the simultaneous ones when the
-## adjustment has them), the ratio when there is one; p-values below 1e-4 as "<1e-04"; at most 'max_rows' rows.
-pm_print_pairs <- function(p, digits, adjust, max_rows = 50) {
+## The pairs table as summary() prints it: the comparison, its limits (the simultaneous ones when the adjustment has
+## them: they go with p.adj), then its test, and the ratio when there is one (the order of pm_col_order()); p-values below 1e-4 as "<1e-04"; at most 'max_rows' rows.
+pm_print_pairs <- function(p, digits, adjust, max_rows = 50, equiv_only = FALSE) {
   adj <- !is.null(p$adj.conf.low)
   rcol <- pm_ratio_col(p)
   # (p.adj: the adjusted p-values, or with a permlist the permutation p-values; the same as p.value otherwise)
   padj <- !identical(adjust, "none") || any(p$p.method %in% "permutation")
-  keep <- c("by", "over", "contrast", "estimate", "std.error", "df", "statistic", "p.value", if (padj) "p.adj",
-            if (adj) c("adj.conf.low", "adj.conf.high") else c("conf.low", "conf.high"), rcol)
+  keep <- c("by", "over", "contrast", "estimate", "std.error", "df",
+            if (adj) c("adj.conf.low", "adj.conf.high") else c("conf.low", "conf.high"),
+            if (!equiv_only) c("statistic", "p.value", if (padj) "p.adj"), "p.equiv", rcol)
   tab <- p[intersect(keep, names(p))]
   if (!is.null(tab$by)) tab$by <- as.character(tab$by)
   n <- nrow(tab)
   if (n > max_rows) tab <- tab[seq_len(max_rows), , drop = FALSE]
-  for (k in intersect(c("p.value", "p.adj"), names(tab))) {
+  for (k in intersect(c("p.value", "p.adj", "p.equiv"), names(tab))) {
     tab[[k]] <- vapply(tab[[k]], function(v) if (is.na(v)) "NA" else format.pval(v, digits = digits, eps = 1e-4), "")
   }
   print(tab, row.names = FALSE, digits = digits)

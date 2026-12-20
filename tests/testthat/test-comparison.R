@@ -73,8 +73,8 @@ test_that("unequal SEDs: one average multiplier, and the pairs judged differentl
   expect_equal(cm$pairs, 66)
   expect_equal(cm$disagree, sum(o$no != (o$p$p.value < 0.05)))
   expect_gt(cm$disagree, 0)
-  expect_match(capture.output(print(summary(r)))[grep("^Comparison intervals", capture.output(print(summary(r))))],
-               "pairs are judged differently by their own test")
+  out <- capture.output(print(summary(predictmeans(fm, "nitro:Variety", letter_ci = TRUE))))   # (the line: letter_ci only)
+  expect_match(out[grep("^Comparison intervals", out)], "pairs are judged differently by their own test")
   # within the levels of 'atvar' the SEDs are equal: exact, from those pairs only
   ra <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
   ca <- ra$settings$comparison

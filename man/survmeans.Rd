@@ -50,7 +50,7 @@ until two rules agree to 1e-8).}
 
 \item{limits}{Draw the pointwise limits as bands.}
 
-\item{\dots}{Not used.}
+\item{\dots}{Not used: an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).}
 
 \item{x}{A \code{survmeans()} result, for \code{plot()}: it draws \code{autoplot()} and returns it invisibly.}
 }

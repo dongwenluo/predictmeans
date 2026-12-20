@@ -59,8 +59,8 @@ exactly when `p.adj` is below the level. `conf.low` and `conf.high` are the limi
 each comparison on its own. The step-down and false discovery rate methods (`"holm"`,
 `"BH"`, ...) have no simultaneous limits, so their pairs have no such columns.
 `contrastmeans()` and `pm_slopes()` give their contrasts in the same columns
-(`estimate`, `std.error`, `df`, `statistic`, `p.value`, `p.adj`, `conf.low`,
-`conf.high`, `adj.conf.low`, `adj.conf.high`), as below for the comparisons with a
+(`estimate`, `std.error`, `df`, `conf.low`, `conf.high`, `adj.conf.low`,
+`adj.conf.high`, `statistic`, `p.value`, `p.adj`), as below for the comparisons with a
 control.
 
 ```{r}
@@ -98,7 +98,8 @@ trends <- contrast_family(K2, "poly", by = "Variety", max_degree = 2)
 contrastmeans(fm, "N:Variety", ctrmatrix = trends)
 ```
 
-The result prints its table; `as.data.frame()` (or `$contrasts`) returns it unrounded,
+In a document the result shows its `pm_publish()` table (`print()` in the console gives every
+column); `as.data.frame()` (or `$contrasts`) returns it unrounded,
 with `p.value` unadjusted and `p.adj` adjusted. The 1.x table (rounded, with the
 adjusted p-value in `Pr(>|t|)`) is still the first element, `[[1]]`. The advice under the
 table notes that six contrasts were tested without adjustment: planned trend contrasts are

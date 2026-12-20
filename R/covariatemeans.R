@@ -36,10 +36,11 @@
 #'   \code{\link{predictmeans}}). Use \code{contr} for the band of the difference between two groups, or compare
 #'   groups at chosen covariate values with \code{\link{predictmeans}} (\code{covariate = }) and their slopes
 #'   with \code{\link{pm_slopes}}.
-#' @param trans A function object for calculating the back transformed means, e.g. \code{trans=exp}. When it is
-#'   not given, the inverse link of the model is used, or the inverse of a transformation of the response in the
-#'   model formula (\code{log(y)}, \code{sqrt(y)}, ...; see \code{\link{predictmeans}}), with a message;
-#'   \code{trans = I} keeps the model scale. The back-transformed line is the back-transformed fitted value.
+#' @param trans Usually not needed: the inverse link of the model is used, or the exact inverse of a transformation
+#'   of the response in the model formula (\code{log(y)}, \code{log(y + c)}, \code{sqrt(y)}, ...; see
+#'   \code{\link{predictmeans}}), with a message. Give it only for a transformation predictmeans cannot see, or
+#'   \code{trans = I} for no back-transformation; one that is not the inverse of the formula's transformation
+#'   gives a warning. The back-transformed line is the back-transformed fitted value.
 #'   (Before 2.0 half the standard error of the fitted value was added inside \code{exp()} for a log.)
 #' @param plot_args Superseded by the arguments of \code{\link{autoplot.pm_curves}}, kept for 1.x scripts: a named
 #'   list (names may be abbreviated) of \code{trellis} (\code{FALSE}: one panel; \code{panel = character(0)}),
@@ -375,7 +376,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
       if (!is.null(resp_trans)) {
         trans <- resp_trans$fun
         message("The response is ", resp_trans$label, ": the fitted lines are back-transformed to the original scale ",
-                "(trans = I for the model scale).")
+                "(trans = I: no back-transformation).")
       }
     }
   }
@@ -608,6 +609,7 @@ pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude
                         rows = NULL) {
   if (inherits(model, pm_ord_classes)) pm_ord_check(model, trans = trans, bias_adjust = bias_adjust, sigma = sigma)
   link <- pm_link_trans(model)
+  pm_trans_check(model, trans)                            # a given 'trans' that contradicts the formula (R/back-transform.R)
   if (is.null(trans)) trans <- link
   if (is.null(trans)) trans <- pm_response_trans(model)$fun
   back <- !(is.null(trans) || identical(trans, I))
