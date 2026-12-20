@@ -51,13 +51,15 @@ Block 1, statistics (P1):
    masked estimate. Tests: log-gaussian, Poisson, binomial semireg, with and without `cov_reduce`; tidy (both
    scales), pm_publish, autoplot data, vcov; estimable rows identical to before (1e-12).
 2. Fit data: the user's `data` first for every class; every re-read source checked against the fit (lm, lmer: the
-   frame check as now; lme, gls: X b rebuilt from the data equals `fitted(model, level = 0)`, else the same stop as
-   lm). Tests: drift (gls, lme stop; `data = saved` restores; after serialization), lmer with the right `data`,
-   subset, NA rows, `weights = varFixed()`.
+   frame check as now; lme, gls: X b rebuilt from the data (rows of the fit, `model$contrasts`) equals
+   `fitted(model, level = 0)` and y equals fitted plus residuals at level 0, else a stop that lists the possible
+   causes: data, row order, subset or NA rows, contrasts, data-dependent bases). Tests: drift (gls, lme stop;
+   `data = saved` restores; after serialization), lmer with the right `data`, subset, NA rows, `weights = varFixed()`.
 3. Cox: unsupported terms checked before data recovery (by the formula), whatever the survival version.
 4. Covariate note: no " = " when no covariate is fixed; tests fixed, varying, mixed.
-5. `average = "response"`: the ratio column says what it is ("Ratio of model-scale means") and a note says it is
-   not the ratio of the averaged response means; a custom `cov_reduce` recorded by its deparsed body.
+5. `average = "response"`: the ratio column says what it is ("Ratio of model-scale means") and a note says what
+   each ratio is (they are equal, e.g., when the effect is the same factor in every cell; answers to Q3); a custom `cov_reduce`
+   recorded by its deparsed body.
 
 Block 2, resampling:
 6. Exact enumeration carried through: raw refits keep `exact`; `pm_perm_maxT(exact =)` and `pm_perm_crit(exact =)`
@@ -126,6 +128,8 @@ Block 4, speed (numbers unchanged: snapshot of the 52 calls at tolerance 0, or 1
 | 7 only Scheffe needs the rank | Yes (both) | Holds: `f$r` is read only by the scheffe lines of `pm_adjust_p()` and `pm_adjust_crit()` | Item 12 (also the eager rank in `contrastmeans()`, `R/contrastmeans.R:260`) |
 
 ## Questions for an outside check
+
+Answered by two outside AIs on 2026-12-21; tested in the table above.
 
 1. Check: with a complete enumeration of B index permutations (identity included), is the single-step max-|t|
    p-value #{b: max_i |t_ib| >= |t_obs|}/B, with no +1?
