@@ -61,7 +61,7 @@ Block 1, statistics (P1):
 
 Block 2, resampling:
 6. Exact enumeration carried through: raw refits keep `exact`; `pm_perm_maxT(exact =)` and `pm_perm_crit(exact =)`
-   (k = floor(alpha B)); predictmeans and contrastmeans pass it; failed draws break completeness: back to
+   (the (floor(alpha B) + 1)-th largest maximum, from the same rounded statistics as the p-values; answers to Q2); predictmeans and contrastmeans pass it; failed draws break completeness: back to
    (b + 1)/(B + 1) with a warning. Tests: the 720-permutation example against an independent count (36/720),
    step-down, contrastmeans, sampled permutations keep the +1, limits exclude 0 exactly when p.adj <= alpha.
 7. varcomp bootstrap: `nboot` a positive whole number; no valid draw: p NA with a note; the label says "B draws (k
@@ -110,6 +110,20 @@ Block 4, speed (numbers unchanged: snapshot of the 52 calls at tolerance 0, or 1
 | Pair differences by index, rank only for Scheffe, F only when joint | Holds by reading | Block 4: rank and F made lazy (exact, cheap); pair indexing only after the whole call is profiled at 50/100/200 means |
 | 482 `inherits()`, about 23 direct S4 slot reads | Counts hold | No refactor for its own sake; a repeated decision moves into a method only when a change touches it |
 | Machine-readable compatibility matrix | The conformance helper has the classes | Deferred (could be generated from the helper later) |
+
+## Outside-check answers (two AIs, 2026-12-21), tested here
+
+| Q | Answers | Tested here | Consequence |
+|---|---|---|---|
+| 1 exact p = b/B | Yes (both) | Holds: the identity is one of the B, so b >= 1 | Item 6 as planned |
+| 2 limits at the k-th largest, k = floor(alpha B) | No (both): the (k+1)-th | Holds: 2000 random tie patterns, k-th disagrees with p <= alpha 4 times (B = 720) and 23 (B = 120), (k+1)-th never. The sampled rule now in `pm_perm_crit()` (k-th, k = floor(alpha (B + 1))) never disagrees with (b + 1)/(B + 1); the question was wrong, not the code | Item 6: exact limits at the (floor(alpha B) + 1)-th largest; one index for both, floor(alpha (B + !exact)) + exact |
+| 2 (extra) tie convention | p rounds |t| to 6 decimals, the limits use unrounded values | Holds by reading `pm_perm_maxT()` / `pm_perm_crit()` | Item 6: the critical value from the same rounded statistics; test at a tie |
+| 2 (extra) p.adj floored at the raw p, limits from max-T only | Can disagree when the floor binds | Cannot bind when raw p and max-T come from the same draws (T_hb <= M_b); can with Freedman-Lane, whose raw p comes from one reduced model per row and max-T from one for the family | Item 6: check the Freedman-Lane case; if the floor binds, the limits say so or use the same reduced model |
+| 3 ratio differs whenever cells differ | No (both): equal when A_A/G_A = A_B/G_B, e.g. an additive model with shared weights | Holds: a proportional Poisson example gives 1/3 both ways | Item 5 unchanged (the label says which estimand); the note must not claim they always differ; tests with a proportional and a non-proportional case |
+| 4 X b = `fitted(level = 0)` shows changed data | Qualified (both): rows aligned by `na.action`, `model$contrasts`; a mismatch has several causes; a changed response is not seen | Holds: aligned, 0 difference for lme and gls (`na.omit`, `na.exclude`). `offset()` (one answer): nlme 3.1-170 refuses it in lme and gls, so no case. y = fitted0 + resid0 also holds exactly and catches a changed response | Item 2: compare X b (with `model$contrasts`, rows of the fit) and y - fitted0 - resid0; the stop lists the causes (data, row order, subset/NA rows, contrasts, data-dependent bases), not "the data changed" |
+| 5 zero valid draws: undefined | Yes (both) | Holds | Item 7 as planned (NA, record of requested/valid/failed) |
+| 6 KR pair variance A[j,j] + A[i,i] - 2 A[i,j]; df needs the pair's row | Yes (both) | Holds: unbalanced Oats, 66 pairs, SEs equal to 4e-15; df 42.3 for a pair whose means have 18.3 and 15.9 | Item 13: SEs by index where the pair is a plain difference; df from the pair's row; common-support pairs keep their own row |
+| 7 only Scheffe needs the rank | Yes (both) | Holds: `f$r` is read only by the scheffe lines of `pm_adjust_p()` and `pm_adjust_crit()` | Item 12 (also the eager rank in `contrastmeans()`, `R/contrastmeans.R:260`) |
 
 ## Questions for an outside check
 
