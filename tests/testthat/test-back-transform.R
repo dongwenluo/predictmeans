@@ -566,3 +566,21 @@ test_that("the back-transformation note says what the median is: geometric mean 
   expect_identical(lab(fm, "Variety", average = "response")$note, "Over nitro: the back-transformed cells are averaged.")
   expect_null(lab(fm, "Variety:nitro")$note)
 })
+
+test_that("a 'trans' that is not the inverse of the formula's transformation warns, and is used", {
+  set.seed(1)
+  d <- data.frame(g = gl(2, 20), x = runif(40))
+  d$y <- exp(1 + (d$g == "2") + d$x + rnorm(40, sd = 0.5))
+  f <- lm(log(y + 2) ~ g + x, d)
+  expect_warning(r <- suppressMessages(predictmeans(f, "g", trans = exp)),
+                 "'trans' is not the inverse of log(y + 2)", fixed = TRUE)
+  expect_equal(r$means$response, exp(r$means$estimate))                      # used as given
+  r0 <- suppressMessages(predictmeans(f, "g"))                               # found: exp(x) - 2
+  expect_equal(r0$means$response, exp(r0$means$estimate) - 2)
+  expect_no_warning(suppressMessages(predictmeans(f, "g", trans = function(x) exp(x) - 2)))
+  expect_no_warning(predictmeans(f, "g", trans = I))
+  expect_warning(suppressMessages(covariatemeans(f, "g", covariate = "x", trans = exp)), "is not the inverse of log")
+  expect_message(predictmeans(f, "g"), "(trans = I: no back-transformation)", fixed = TRUE)
+  gm <- glm(round(y) ~ g, poisson, d)
+  expect_no_warning(suppressMessages(predictmeans(gm, "g", trans = exp)))   # a link: 'trans' replaces it (message)
+})

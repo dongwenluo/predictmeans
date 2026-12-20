@@ -86,16 +86,18 @@ pm_setup <- function(a) {
     trans_by <- "the inverse link"
   } else if (!is.null(linkinv) && !identical(trans, I)) {
     message("'trans' is used to back-transform the means instead of the model's inverse link.")
+  } else if (user_trans) {
+    pm_trans_check(model, trans)                          # a 'trans' that contradicts the formula (R/back-transform.R)
   } else if (isTRUE(a$trans_default)) {
     # a transformed response in the model formula (log(y), sqrt(y), ...,
-    # R/back-transform.R): back-transformed too, as for a link; trans = I
-    # keeps the model scale only
+    # R/back-transform.R): back-transformed too, as for a link; trans = I:
+    # no back-transformation
     resp_trans <- pm_response_trans(model)
     if (!is.null(resp_trans)) {
       trans <- resp_trans$fun
       trans_by <- paste0("the inverse of ", resp_trans$label, " (the response in the model formula)")
       message("The response is ", resp_trans$label, ": the means are also given back-transformed to the original ",
-              "scale (trans = I for the model scale only).")
+              "scale (trans = I: no back-transformation).")
     }
   }
 

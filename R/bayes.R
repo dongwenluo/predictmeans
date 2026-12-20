@@ -2064,7 +2064,7 @@ pm_bayes_trans_opt <- function(model, trans, bias_adjust, sigma) {
   rt <- pm_response_trans(model)
   if (!is.null(rt)) {
     message("The response is ", rt$label, ": the fitted lines are back-transformed to the original scale ",
-            "(trans = I for the model scale).")
+            "(trans = I: no back-transformation).")
     return(list(trans = rt$fun, link_scale = FALSE, trans_by = "the inverse of the response (the model formula)",
                 bias_adjust = bias_adjust, sigma = sigma))
   }

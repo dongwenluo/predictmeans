@@ -103,22 +103,29 @@
 #'   design, and \code{level} set their level, 0.166 by default.) The comparison intervals are in every result:
 #'   columns \code{comparison.low} and \code{comparison.high} of \code{means}, and
 #'   \code{autoplot(interval = "comparison")}.
-#' @param trans A function object for calculating the back transformed means, e.g. \code{trans=exp}. When it is
-#'   not given and the response is transformed in the model formula (\code{log(y)}, \code{log(y + c)},
-#'   \code{log10(y)}, \code{log2(y)}, \code{log1p(y)}, \code{sqrt(y)}, \code{y^p}, \code{1/y}, \code{qlogis(y)},
-#'   \code{asin(sqrt(y))}, \code{\link{pm_boxcox}(y, lambda)}, \code{pm_yeojohnson(y, lambda)}), the inverse is
-#'   used, constant included, and a message says so; \code{trans = I} keeps the model scale only. Models with a
-#'   link (\code{glm}, \code{glmer}, \code{glmmTMB}) are back-transformed with its inverse, unless \code{trans}
-#'   is given: then \code{trans} is used (with a message), and \code{trans = I} keeps the link scale, as in
-#'   \code{\link{covariatemeans}} (before 2.0 a given \code{trans} was silently replaced by the inverse link). What the
-#'   back-transformed mean is depends on the model: for a GLM the mean; for a GLMM the response of a typical
-#'   cluster (random effects at zero); for a transformed response the median of the original scale (the geometric
-#'   mean for a log). \code{bias_adjust = TRUE} gives the mean in the last two cases;
-#'   \code{settings$back_transform} and \code{summary()} say which it is. Response-scale limits are the
-#'   back-transformed model-scale limits, clipped to the values the response can take (\code{sqrt(y)}, a sqrt link:
-#'   not below 0); they are NA when the interval lies wholly outside those values or contains the pole of \code{1/y},
-#'   and \code{response.std.error} is NA for a mean outside them. Odd powers (\code{y^3}, \code{y^-1} = \code{1/y})
-#'   allow negative \code{y}.
+#' @param trans Usually not needed: the back-transformation is found from the model. For a response transformed in
+#'   the model formula (\code{log(y)}, \code{log(y + c)}, \code{log10(y)}, \code{log2(y)}, \code{log1p(y)},
+#'   \code{sqrt(y)}, \code{y^p}, \code{1/y}, \code{qlogis(y)}, \code{asin(sqrt(y))}, \code{\link{pm_boxcox}(y,
+#'   lambda)}, \code{pm_yeojohnson(y, lambda)}) it is the exact inverse, constant included (\code{log(y + 2)}:
+#'   \code{exp(x) - 2}), and a message names it; for a model with a link (\code{glm}, \code{glmer},
+#'   \code{glmmTMB}) it is the inverse link. The means then come on both scales: \code{estimate} (model scale) and
+#'   \code{response} (original scale), with \code{bias_adjust} for the mean (below). Give \code{trans} only for a
+#'   transformation predictmeans cannot see (a function, e.g. \code{trans = function(x) 10^x} for a response
+#'   transformed before fitting), or \code{trans = I} for no back-transformation. A given \code{trans} replaces
+#'   the one found: with a message for a link (before 2.0 it was silently replaced by the inverse link), with a
+#'   warning when it is not the inverse of the formula's transformation (\code{trans = exp} for \code{log(y + 2)}).
+#'
+#'   What \code{response} is: for a GLM the mean; for a GLMM the response of a typical cluster (random effects at
+#'   zero); for a transformed response the median of the response for one observation (a monotone transformation
+#'   keeps the median of the normal model scale; for \code{log(y)} also the geometric mean). \code{bias_adjust =
+#'   TRUE} gives the mean in the last two cases. For means averaged over other factors this holds for each cell:
+#'   the cells are averaged on the model scale, then back-transformed (\code{average = "response"} averages the
+#'   back-transformed cells). \code{settings$back_transform} and \code{summary()} say which it is.
+#'
+#'   Response-scale limits are the back-transformed model-scale limits, clipped to the values the response can
+#'   take (\code{sqrt(y)}, a sqrt link: not below 0); they are NA when the interval lies wholly outside those
+#'   values or contains the pole of \code{1/y}, and \code{response.std.error} is NA for a mean outside them. Odd
+#'   powers (\code{y^3}, \code{y^-1} = \code{1/y}) allow negative \code{y}.
 #' @param \dots Not used: arguments removed in 2.0 (e.g. \code{level}, \code{Df}, \code{plot}, \code{plot_args},
 #'   \code{plottitle} as an argument of its own) stop with their 2.0 spelling (see \code{vignette("migrating")});
 #'   other names are an error.

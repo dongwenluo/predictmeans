@@ -434,3 +434,27 @@ pm_median_label <- function(model) {
   geo <- !is.null(lab) && grepl("^log(10|2)?\\([A-Za-z._][A-Za-z0-9._]*\\)$", lab)
   paste0("median of ", y, " for one observation", if (geo) " (also the geometric mean)", "; bias_adjust = TRUE gives the mean")
 }
+
+## A 'trans' given for a response transformed in the model formula: used as given, with a warning when it is not the
+## inverse of that transformation (trans = exp for log(y + 2) leaves out the - 2: means 2 too high). Compared at the
+## 10%, 50% and 90% points of the fitted values (the model scale). Nothing for a model with a link, or trans = I.
+pm_trans_check <- function(model, trans) {
+  if (!is.function(trans) || identical(trans, I) || !is.null(pm_link_trans(model))) return(invisible(NULL))
+  rt <- tryCatch(pm_response_trans(model), error = function(e) NULL)
+  if (is.null(rt)) return(invisible(NULL))
+  x <- tryCatch(unname(stats::quantile(as.numeric(stats::fitted(model)), c(0.1, 0.5, 0.9), na.rm = TRUE)),
+                error = function(e) NULL)
+  if (!length(x) || !all(is.finite(x))) return(invisible(NULL))
+  a <- suppressWarnings(as.numeric(trans(x)))
+  b <- suppressWarnings(as.numeric(rt$fun(x)))
+  ok <- is.finite(a) & is.finite(b)
+  bad <- ok & abs(a - b) > 1e-6 * pmax(1, abs(b))
+  if (any(bad) || !any(ok)) {
+    i <- if (any(bad)) which(bad)[1] else 2L
+    f <- function(v) format(signif(v, 4))
+    warning("'trans' is not the inverse of ", rt$label, ", the response's transformation in the model formula (at ",
+            f(x[i]), ": ", f(a[i]), " by 'trans', ", f(b[i]), " by the inverse); the 'response' columns use 'trans'. ",
+            "Leave 'trans' out: the inverse of the formula's transformation is found and used.", call. = FALSE)
+  }
+  invisible(NULL)
+}

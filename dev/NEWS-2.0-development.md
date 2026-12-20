@@ -5607,3 +5607,10 @@ advice text. Checked while doing it: the default bias adjustment is exact (Gauss
 second-order formula), so "gives the mean" holds for every transformation; only bias_adjust = "taylor" is approximate
 (what I told the maintainer earlier, approximate for Box-Cox etc., was wrong and is corrected). Tests in
 `test-back-transform.R`; `test-bayes.R` wording.
+
+Step 7 (maintainer: "the inverse is used, constant included... trans = I seems misleading"): `trans` help of
+predictmeans rewritten in three paragraphs (usually not needed; what `response` is; limits), covariatemeans and
+semipred aligned; message "(trans = I: no back-transformation)". Found while checking: `trans = exp` on a
+`log(y + 2)` fit was used silently (5.11 instead of 3.11). `pm_trans_check()` (`R/back-transform.R`, called by
+`pm_setup()` and `pm_cov_back()`) compares the given trans with the formula's inverse at the 10/50/90% points of the
+fitted values and warns (the given trans is still used). Tests in `test-back-transform.R`.

@@ -111,6 +111,12 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Bug fixes
 
+* A `trans` given for a response transformed in the model formula was used without a word, also when it is not
+  that transformation's inverse: `trans = exp` for `log(y + 2)` gave means 2 too high. It is still used, with a
+  warning that names both (predictmeans, covariatemeans, semipred). `trans` is usually not needed: the exact
+  inverse is found from the formula or the link; the help says so, and the message now reads "trans = I: no
+  back-transformation".
+
 * `autoplot()` (and `plot()`) silently ignored an argument it does not take, so a misspelling such as
   `autoplot(pm, typr = "pairs")` drew the default means plot. Every `autoplot()` method now stops on it and names the
   closest argument ("unknown argument 'typr'; did you mean 'type'?").

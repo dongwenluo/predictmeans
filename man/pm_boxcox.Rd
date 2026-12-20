@@ -24,7 +24,7 @@ Power transformations to use for the response in a model formula, e.g.
 (as they recognise \code{log(y)}, \code{log(y + c)}, \code{log10(y)}, \code{log2(y)}, \code{log1p(y)},
 \code{sqrt(y)}, \code{y^p}, \code{1/y}, \code{qlogis(y)} and \code{asin(sqrt(y))}) and give the means
 back-transformed to the original scale as well; \code{bias_adjust = TRUE} there gives the mean rather than the
-median of the original scale.
+median of the response for one observation.
 }
 \details{
 Box-Cox: \eqn{(y^\lambda - 1)/\lambda}, and \eqn{\log y} for \eqn{\lambda = 0}. Yeo-Johnson (2000): the same for
