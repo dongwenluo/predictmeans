@@ -659,11 +659,12 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
       cat("Means sharing a letter: no difference detected at the ", s$level * 100, "% level",
           within, " (not evidence that they are equal).\n", sep = "")
     }
+    # the comparison intervals are explained only where they are used: letters from them (letter_ci, which sets adj
+    # "none"); autoplot(interval = "comparison") says so in its caption
     cmp <- s$comparison
-    if (!is.null(cmp)) {
+    if (!is.null(cmp) && isTRUE(s$letter_ci)) {
       cat("Comparison intervals: mean +/- ", fmt(cmp$mult), " SE (", round(100 * cmp$conf_level, 1),
-          "% intervals); means differ at the ", s$level * 100, "% level",
-          if (!isTRUE(cmp$adjusted) && !identical(s$adjust, "none")) " (not adjusted)", " when these do not overlap",
+          "% intervals); means differ at the ", s$level * 100, "% level when these do not overlap",
           pm_comparison_caveat(cmp), ". The ", (1 - s$level) * 100, "% confidence limits are not for comparing means.\n",
           sep = "")
     }

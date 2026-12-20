@@ -185,7 +185,7 @@ test_that("summary() describes the result", {
   expect_true(any(grepl("18 pairwise comparisons within each level of Variety", out)))
   expect_true(any(grepl("^SED: [0-9.]+ \\(equal for all pairs\\)", out)))      # (the 18 within-level pairs: one SED)
   expect_true(any(grepl("^LSD \\(5%, tukey\\): [0-9.]+ \\(equal for all pairs\\)", out)))
-  expect_true(any(grepl("^Comparison intervals: mean \\+/- ", out)))
+  expect_false(any(grepl("^Comparison intervals", out)))           # (letter_ci only)
   expect_true(any(grepl("adjusted by 'tukey'", out)))
   expect_true(any(grepl("Means sharing a letter", out)))
   perm <- suppressWarnings(permmodels(fm, method = "raw", nperm = 9, ncore = 1, seed = 1))

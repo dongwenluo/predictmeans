@@ -87,7 +87,10 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   (predictmeans, contrastmeans, curves, pm_slopes, pm_joint, se_ranef, permmodels, varcomp, anova of a semireg fit)
   show its `pm_publish()` table; by default it shows the console view, which has every table.
 * With a step-wise adjustment (holm, BH, ...) `print()`/`summary()` label the LSD "not adjusted", say in one line that
-  no LSD goes with the adjusted p-values, and mark the comparison intervals "(not adjusted)".
+  no LSD goes with the adjusted p-values.
+* `print()`/`summary()` explain the comparison intervals (and say that the confidence limits are not for comparing
+  means) only with `letter_ci = TRUE`, when the letters come from them; the intervals stay in `means` and
+  `settings$comparison`, and `autoplot(interval = "comparison")` explains them in its caption.
 * `summary()` shows `p.adj` only when it differs from `p.value` (an adjustment, or permutation p-values).
 * `tidy(x, scale = "response")` of differences on the response scale (`contr_scale = "response"`) leaves out
   `statistic` (it is the model-scale one; `p.value` stays the model-scale test). A factor named `scale` keeps its

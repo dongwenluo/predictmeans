@@ -50,7 +50,7 @@ test_that("knit_print() keeps the console view; options(predictmeans.knit = 'pub
   # step-wise adjustment: the LSD is labelled not adjusted, with one line saying why
   expect_true(any(grepl("LSD (5%, not adjusted)", out, fixed = TRUE)))
   expect_identical(sum(grepl("step-wise", out)), 1L)
-  expect_true(any(grepl("level (not adjusted) when these do not overlap", out, fixed = TRUE)))
+  expect_false(any(grepl("Comparison intervals", out, fixed = TRUE)))     # not used: no letter_ci
   op <- options(predictmeans.knit = "publish")
   on.exit(options(op), add = TRUE)
   k <- knitr::knit_print(pm)
@@ -115,4 +115,12 @@ test_that("without adj, print() and summary() report no tests (adj = \"none\" do
   o1 <- capture.output(print(summary(p1)))
   expect_true(any(grepl("pairwise comparisons", o1)) && any(grepl("^p-values: t tests, not adjusted", o1)))
   expect_false(any(grepl("^No comparisons asked for", o1)))
+})
+
+test_that("the comparison-interval line is printed only with letter_ci = TRUE", {
+  fm <- lm(yield ~ Variety + Block, data = Oats)
+  o <- capture.output(print(predictmeans(fm, "Variety", adj = "tukey")))
+  expect_false(any(grepl("^Comparison intervals", o)))
+  o <- capture.output(print(predictmeans(fm, "Variety", letter_ci = TRUE)))
+  expect_true(any(grepl("^Comparison intervals: mean \\+/- [0-9.]+ SE \\([0-9.]+% intervals\\); means differ at the 5% level when these do not overlap", o)))
 })

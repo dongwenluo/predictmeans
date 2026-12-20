@@ -5579,3 +5579,9 @@ already had estimate, std.error, df, limits: both tables now open with the same 
 name the columns (test-curves, test-result-layout) and the `tidy.md` snapshot updated; docs (predictmeans pairs
 Value, pm_slopes, contrasts vignette, skill curves.md). The precomputed vignettes are re-knitted at the end of the
 block.
+
+Step 3: the comparison-interval line of `print()`/`summary()` was printed whenever the result had the intervals (every
+result with pairs), explaining intervals the table does not show: a generic note (Rule 1). Now only with
+`letter_ci = TRUE` (`settings$letter_ci`); `letter_ci` sets adj "none", so the "(not adjusted)" branch went. Tests:
+`test-print.R` (new, and the knit test now expects no line), `test-comparison.R` (caveat read from a letter_ci fit),
+`test-autoplot.R`; `tidy.md` snapshot.
