@@ -104,8 +104,15 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   check_pkgdown clean. Earlier the same day: the seven output fixes (no tests without `adj`, column order,
   comparison-interval line only with `letter_ci`, constant covariate column, `pm_check_dots()`, median note,
   `pm_trans_check()`), reviewed and fixed in `2dcdecb`. Merged into `main` by PR #93 (`cd8637c`, all 7 CI checks
-  green); `local-dev` and the cloud branch fast-forwarded to it. Next: the outside review of 2026-12-21
-  (`dev/review-external-2026-12-21.md`: verdicts and a 4-block plan), waiting for the maintainer's go-ahead.
+  green); `local-dev` and the cloud branch fast-forwarded to it. Then the outside review of 2026-12-21
+  (`dev/review-external-2026-12-21.md`; answers of two outside AIs to its 7 questions tested there): done items 1
+  (non-estimable means: semireg empty cells left out; gam and semireg aliased levels NA, `pm_mask_nonestimable()`),
+  3 (Cox terms), 4 (covariate note), 8 (worker packages), 11 (permutation SEs from the diagonal) and Block 3
+  (version-proof tests, CI jobs with hard dependencies only, 17 tests guarded for missing Suggests, timing gate).
+  Next, in order: item 6 (exact enumeration: p = b/B and limits at the (floor(alpha B) + 1)-th largest maximum, from
+  the same rounded statistics; P0), item 7 (bootstrap with no valid draw: NA and a record; P0), items 2 and 5 (fit
+  data checks, ratio estimand), 12-14 (speed); then the Rule 1 review of `690366a..HEAD` (last reviewed commit
+  `013f1d7`, merged), full suite, check_pkgdown, R CMD check; PR when the maintainer asks.
 - Last done (2026-12-18, output review, block 1 of 5): one column order for every result table (`pm_col_order()`,
   `R/tidy.R`: keys (atvar first), statistics, second-scale columns, then group/n/estimable); `$pairs` with `atvar`
   lists only within-level pairs (the 1.x matrices keep all; advice counts 66 -> 18 in the Oats case), a `contrast`

@@ -1,4 +1,5 @@
 test_that("vectorised Satterthwaite df equal lmerTest", {
+  skip_if_not_installed("lmerTest")
   Oats <- as.data.frame(nlme::Oats)
   Oats$nitro <- factor(Oats$nitro)
   set.seed(7)

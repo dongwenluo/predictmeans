@@ -36,6 +36,7 @@ test_that("permstats(): parametric and permutation p-values, effect sizes, size 
 
 test_that("permstats(): df of the parametric tests of mixed models", {
   skip_on_cran()
+  skip_if_not_installed("lmerTest")
   Oats <- as.data.frame(nlme::Oats); Oats$nitro <- factor(Oats$nitro)
   fl <- lme4::lmer(yield ~ nitro + Variety + (1 | Block/Variety), data = Oats)
   s <- permstats(permmodels(fl, nperm = 19, type = "III", seed = 1, refit = FALSE))

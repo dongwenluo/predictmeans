@@ -2,6 +2,7 @@
 
 test_that("Freedman-Lane for lmer/lme/gls uses the model's Wald F and t", {
   skip_on_cran()
+  skip_if_not_installed("lmerTest")
   Oats <- as.data.frame(nlme::Oats); Oats$nitro <- factor(Oats$nitro)
   Om <- Oats[-c(1, 5, 9, 20, 33), ]
   m1 <- lme4::lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Om)
@@ -56,6 +57,7 @@ test_that("Freedman-Lane on the working scale for glm, glmer and glmmTMB", {
 })
 
 test_that("raw permutations of lmer: type I compares lmerTest's type I F", {
+  skip_if_not_installed("lmerTest")
   Oats <- as.data.frame(nlme::Oats); Oats$nitro <- factor(Oats$nitro)
   Om <- Oats[-c(1, 5, 9, 20, 33, 41, 50), ]
   m <- lme4::lmer(yield ~ Variety + nitro + Variety:nitro + (1 | Block), data = Om)

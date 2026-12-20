@@ -5713,3 +5713,16 @@ only (penalised columns are identified by their penalty). semireg: `pm_srm_estim
 comparison limits and response columns, letters NA; used by predictmeans and semireg (df was left). Snapshot of the
 52 calls unchanged (tolerance 0). Tests: `test-nonestimable.R` (8 classes at z = 0, gam against `predict.gam()`,
 semireg empty cell on both scales), `test-advice-semireg.R` (empty cells left out).
+
+2026-12-21, outside review Block 3 (items 9-10): tests that depended on package versions: `test-equation-e2.R` reads
+`gam.vcomp()` through `pm_gam_vcomp_matrix()` (a list or a matrix by mgcv version); `test-inner-outer.R` accepts
+lme4's binomial -2 log L with or without the saturated constant (lme4 1.1-37: 56.36 + 127.15 = 183.51 = SAS; lme4
+2.1.0 here: 183.51); the LaTeX compile test skips when `kpsewhich` cannot find booktabs, multirow, graphicx or
+threeparttable. CI: two jobs with hard dependencies only (R 4.4 on Ubuntu, the declared floor; release on Windows,
+the case of item 8), testthat and knitr added, vignettes not built. Rehearsed here: a library without the 35
+non-recommended Suggests, `R CMD check --ignore-vignettes`: examples OK; 17 tests used lmerTest (8), ordinal (7),
+glmmTMB or mvtnorm without a skip (CRAN's noSuggests check would fail them too): `skip_if_not_installed()` added in
+9 files; these files pass with and without the Suggests. Left: a NOTE on Rd links to glmmTMB and TMB when they are
+not installed (harmless). `dev/benchmarks-ci.R`: the 1.5 rule on the
+unrounded ratio (1.504 was printed and judged as 1.50), ratio printed to 3 decimals, a call failing in both versions
+reported.

@@ -7,6 +7,7 @@ oats_lmer <- function() {
 }
 
 test_that("permlist works with atvar", {
+  skip_if_not_installed("lmerTest")
   m <- oats_lmer()
   perm <- suppressWarnings(permmodels(m, method = "raw", nperm = 9, ncore = 1, seed = 1))
   r <- predictmeans(m, "nitro:Variety", permlist = perm, atvar = "Variety", ncore = 1,
@@ -21,6 +22,7 @@ test_that("permlist works with atvar", {
 })
 
 test_that("a user-supplied Df is used for every pair of an lmer model", {
+  skip_if_not_installed("lmerTest")
   m <- oats_lmer()
   r <- predictmeans(m, "nitro", df_method = 20, adj = "BH", plot = FALSE)
   pv <- r$`Pairwise p-value`
@@ -211,6 +213,7 @@ test_that("back-transformed data points are shifted by the offset in trans, like
 })
 
 test_that("clear messages for a misspelled 'adj' or a term in the wrong order or case", {
+  skip_if_not_installed("lmerTest")
   m <- oats_lmer()
   # the factors of a term in another order: the same means, rows in that order
   vn <- predictmeans(m, "Variety:nitro", plot = FALSE)$means

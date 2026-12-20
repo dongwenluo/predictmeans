@@ -46,6 +46,10 @@ test_that("LaTeX escapes text, rotates outer labels that fit and uses group rows
 test_that("the LaTeX table compiles (where pdflatex is installed)", {
   skip_on_cran()
   skip_if(!nzchar(Sys.which("pdflatex")), "no pdflatex")
+  # (a TeX installation without these packages is a setup difference, not a failure; kpsewhich finds them)
+  sty <- c("booktabs.sty", "multirow.sty", "graphicx.sty", "threeparttable.sty")
+  found <- if (nzchar(Sys.which("kpsewhich"))) nzchar(suppressWarnings(system2("kpsewhich", sty, stdout = TRUE)))
+  skip_if(length(found) < length(sty) || !all(found), "TeX packages booktabs, multirow, graphicx or threeparttable missing")
   tb <- pv_tables()
   dir <- tempfile()
   dir.create(dir)

@@ -155,6 +155,7 @@ test_that("Kenward-Roger adjusted SEs are the default for REML lmer fits", {
 
 test_that("permmodels() gives the same tables for lme4 and lmerTest fits", {
   skip_on_cran()
+  skip_if_not_installed("lmerTest")
   d <- oats()
   f1 <- lme4::lmer(yield ~ nitro*Variety + (1|Block/Variety), data = d)
   f2 <- lmerTest::lmer(yield ~ nitro*Variety + (1|Block/Variety), data = d)
