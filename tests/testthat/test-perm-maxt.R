@@ -17,6 +17,51 @@ test_that("pm_perm_maxT() follows Westfall and Young", {
   expect_equal(pm_perm_maxT(obs, T, stepdown = TRUE), sd)
   expect_true(all(pm_perm_maxT(obs, T, stepdown = TRUE) <= pm_perm_maxT(obs, T) + 1e-12))
   expect_identical(pm_perm_maxT(c(NA, 1), T[1:2, ])[1], NA_real_)
+  # complete enumeration (exact = TRUE): the same counts without the +1 terms
+  expect_equal(pm_perm_maxT(obs, T, exact = TRUE), (ss * 100 - 1) / 99)
+  sde <- numeric(3); sde[o] <- cummax((q * 100 - 1) / 99)
+  expect_equal(pm_perm_maxT(obs, T, stepdown = TRUE, exact = TRUE), sde)
+  # a permutation with an NA statistic is left out and the +1 terms come back
+  T2 <- T; T2[1, 5] <- NA
+  expect_equal(pm_perm_maxT(obs, T2, exact = TRUE), pm_perm_maxT(obs, T2))
+})
+
+## Outside review 2026-12-21, item 6: the complete enumeration of 6 observations
+## (720 permutations, identity included), checked against a count made here.
+test_that("exact = TRUE: max-|t| p-values and limits of predictmeans() and contrastmeans()", {
+  skip_on_cran()
+  perm_all <- function(v) if (length(v) == 1) list(v) else
+    do.call(c, lapply(seq_along(v), function(i) lapply(perm_all(v[-i]), function(r) c(v[i], r))))
+  P <- do.call(cbind, perm_all(1:6))
+  d <- data.frame(y = c(1.1, 2.3, 4.0, 4.9, 3.2, 7.4), g = factor(rep(c("a", "b", "c"), each = 2)))
+  fm <- lm(y ~ g, d)
+  r <- permmodels(fm, perms = P, exact = TRUE, method = "raw")
+  # |t| of the pairs b - a, c - a, c - b for every permutation, by hand
+  tp <- function(y) {
+    m <- tapply(y, d$g, mean)
+    abs(c(m[2] - m[1], m[3] - m[1], m[3] - m[2])) / sqrt(sum((y - ave(y, d$g))^2) / 3)
+  }
+  T <- round(apply(P, 2, function(i) tp(d$y[i])), 6)
+  t0 <- round(tp(d$y), 6)
+  mx <- apply(T, 2, max)
+  p_raw <- rowSums(T >= t0) / 720
+  p_ss <- vapply(t0, function(v) sum(mx >= v), 0) / 720
+  o <- order(t0, decreasing = TRUE)
+  q <- c(sum(mx >= t0[o[1]]), sum(pmax(T[o[2], ], T[o[3], ]) >= t0[o[2]]), sum(T[o[3], ] >= t0[o[3]])) / 720
+  p_sd <- numeric(3); p_sd[o] <- cummax(q)
+  pr <- predictmeans(fm, "g", permlist = r, adj = "tukey", conf_level = 0.9)$pairs
+  expect_equal(pr$p.value, unname(p_raw))
+  expect_equal(pr$p.adj, unname(p_ss))
+  expect_equal(predictmeans(fm, "g", permlist = r, adj = "westfall")$pairs$p.adj, unname(p_sd))
+  # the limits exclude 0 exactly when p <= alpha (the identity permutation ties with the observed |t|)
+  expect_identical(pr$conf.low > 0 | pr$conf.high < 0, pr$p.value <= 0.1)
+  expect_identical(pr$adj.conf.low > 0 | pr$adj.conf.high < 0, pr$p.adj <= 0.1)
+  crit <- (pr$adj.conf.high - pr$estimate) / pr$std.error
+  expect_equal(crit, rep(sort(mx, decreasing = TRUE)[floor(0.1 * 720) + 1] + 5e-7, 3))
+  # contrastmeans(): b - a and c - a, a family of two
+  ct <- contrastmeans(fm, "g", ctrmatrix = rbind(c(-1, 1, 0), c(-1, 0, 1)), permlist = r, adj = "mvt")[[1]]
+  expect_equal(unname(ct[, "Permuted Pr(>|t|)"]),
+               round(vapply(unname(t0[1:2]), function(v) sum(pmax(T[1, ], T[2, ]) >= v), 0) / 720, 4))
 })
 
 test_that("predictmeans(): permutation Tukey and Westfall with a permlist", {

@@ -772,7 +772,7 @@ pm_pair_pvalues <- function(model, rK, cm, dses, Df_diff, adj, perm, permlist, n
     nsim <- pm_perm_n(permlist)
     fam <- pm_perm_family(permlist, rK, model, abs(as.vector(t.v)), ncore, joint = TRUE)
     t.p.values <- fam$p
-    perm_T <- fam[intersect(c("obs", "T", "se"), names(fam))]   # se: robust SEs (robust permlist)
+    perm_T <- fam[intersect(c("obs", "T", "se", "exact"), names(fam))]   # se: robust SEs (robust permlist)
   }
   pm_existing(c("t.v", "t.p.values", "nsim", "pair_cor", "perm_T"), environment())
 }
@@ -813,8 +813,10 @@ pm_pair_table <- function(label, atvar, rK, cm, dses, Df_diff, p, adj, perm, lev
   out <- data.frame(j = pp$j, i = pp$i, by = by, estimate = cm, std.error = dses, df = pdf, statistic = stat,
                     p.value = as.vector(p), stringsAsFactors = FALSE)
   out$p.adj <- pm_adjust_p(adj, stat, out$p.value, pdf, fams, R = pair_cor, perm_T = perm_T)
-  out$crit <- if (!perm) stats::qt(1 - level/2, pdf) else if (!is.null(perm_T)) pm_perm_crit(perm_T$T, level) else NA_real_
-  crit_adj <- if (!perm || !is.null(perm_T)) pm_adjust_crit(adj, level, pdf, fams, R = pair_cor, T = perm_T$T)
+  ex <- isTRUE(perm_T$exact)
+  out$crit <- if (!perm) stats::qt(1 - level/2, pdf) else if (!is.null(perm_T)) pm_perm_crit(perm_T$T, level, exact = ex) else
+    NA_real_
+  crit_adj <- if (!perm || !is.null(perm_T)) pm_adjust_crit(adj, level, pdf, fams, R = pair_cor, T = perm_T$T, exact = ex)
   if (!is.null(crit_adj)) out$crit_adj <- crit_adj
   out$ci_se <- if (!is.null(perm_T$se)) perm_T$se else dses
   attr(out, "families") <- fams

@@ -56,7 +56,8 @@ pm_adjust_p <- function(adj, t, p, df, fams, R = NULL, perm_T = NULL) {
     out[ok] <- if (adj == "none" || f$m < 2) {
       p[ok]
     } else if (!is.null(perm_T) && adj %in% pm_perm_maxt_methods) {
-      pm_perm_maxT(perm_T$obs[ok], perm_T$T[ok, , drop = FALSE], stepdown = adj == "westfall", p_raw = p[ok])
+      pm_perm_maxT(perm_T$obs[ok], perm_T$T[ok, , drop = FALSE], stepdown = adj == "westfall", p_raw = p[ok],
+                   exact = isTRUE(perm_T$exact))
     } else switch(adj,
       tukey = stats::ptukey(sqrt(2)*abs(t[ok]), f$k, df[ok], lower.tail = FALSE),
       sidak = 1 - (1 - p[ok])^f$m,
@@ -90,7 +91,8 @@ pm_p_mvt <- function(t, df, R) {
 ##   sidak       qt(1 - (1 - (1 - alpha)^(1/m))/2, df)
 ##   scheffe     sqrt(r qf(1 - alpha, r, df))
 ##   mvt         the two-sided (1 - alpha) quantile of max |T| (mvtnorm::qmvt)
-## With a permlist ('T': permuted |t|, one row per contrast): "tukey", "mvt"
+## With a permlist ('T': permuted |t|, one row per contrast; 'exact': the
+## complete enumeration, pm_perm_crit()): "tukey", "mvt"
 ## and "westfall" the (1 - alpha) quantile of the family's permuted max |t|
 ## (single-step; Westfall-Young's step-down has no simultaneous limits),
 ## "bonferroni" and "sidak" each contrast's permutation quantile at the
@@ -106,7 +108,7 @@ pm_pairs_lsd <- function(pairs) {
   structure(out, adjusted = adjusted)
 }
 
-pm_adjust_crit <- function(adj, alpha, df, fams, R = NULL, T = NULL) {
+pm_adjust_crit <- function(adj, alpha, df, fams, R = NULL, T = NULL, exact = FALSE) {
   perm <- !is.null(T)
   have <- if (perm) c("tukey", "mvt", "westfall", "bonferroni", "sidak") else
     c("tukey", "bonferroni", "sidak", "scheffe", "mvt")
@@ -120,8 +122,8 @@ pm_adjust_crit <- function(adj, alpha, df, fams, R = NULL, T = NULL) {
     if (!m) next
     a1 <- switch(adj, bonferroni = alpha/m, sidak = 1 - (1 - alpha)^(1/m), alpha)
     out[ok] <- if (perm) {
-      if (adj %in% c("bonferroni", "sidak")) pm_perm_crit(T[ok, , drop = FALSE], a1) else
-        pm_perm_crit(T[ok, , drop = FALSE], alpha, family = rep("f", m))
+      if (adj %in% c("bonferroni", "sidak")) pm_perm_crit(T[ok, , drop = FALSE], a1, exact = exact) else
+        pm_perm_crit(T[ok, , drop = FALSE], alpha, family = rep("f", m), exact = exact)
     } else switch(adj,
       tukey = {                    # one quantile for each distinct df
         du <- unique(df[ok])

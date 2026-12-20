@@ -41,7 +41,9 @@
 #' @param exact \code{TRUE}: \code{perms} holds every permutation the design allows (a complete enumeration), so
 #'   p-values are the proportion of them with a statistic at least as large as the observed one. Otherwise (the
 #'   default \code{FALSE}) the observed data count as one of the permutations: p = (b + 1)/(B + 1), never 0.
-#'   \code{exact = TRUE} without \code{perms}, or with repeated columns, is ignored with a warning.
+#'   \code{exact = TRUE} without \code{perms}, or with repeated columns, is ignored with a warning; so is it when a
+#'   refit fails (the enumeration is then incomplete). \code{predictmeans()} and \code{contrastmeans()} with this
+#'   result use it too: exact p-values, max-|t| adjustments and permutation limits.
 #' @param data The data the model was fitted to, when they cannot be found from the model's call (e.g. after
 #'   transforming variables outside the data).
 #' @param ... Not used: \code{prt} and \code{fo} (before 2.0) stop with their 2.0 spelling. Nothing is printed during
@@ -288,6 +290,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   nperm <- length(permmod)
   if (nperm==0) stop("permutation can't produce useful data!")
   failnote <- pm_perm_failnote(failures)
+  exact <- pm_perm_complete(exact, failures)   # (R/perm-engine.R)
 
   # lmer: the tables with Satterthwaite df and p-values (as lmerTest's), however
   # the model was fitted (R/anova.R)

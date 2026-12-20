@@ -24,6 +24,12 @@ test_that("p-values: +1 rule, exact, rounding, NAs", {
   sims <- rbind(c(1, 2, 3, 4), c(0, 0, 0, 5))
   expect_equal(pm_perm_p(c(2.5, 1), sims), c(3, 2) / 5)
   expect_equal(pm_perm_p(c(2.5, 1), sims, exact = TRUE), c(2, 1) / 4)
+  # a row with an NA statistic is no longer the complete enumeration: +1 kept for that row only
+  expect_equal(pm_perm_p(c(2.5, 1), rbind(c(1, 2, 3, NA), c(0, 0, 0, 5)), exact = TRUE), c(2/4, 1/4))
+  # refits that failed: the +1 rule, with a warning
+  expect_warning(expect_false(pm_perm_complete(TRUE, 2)), "2 refits failed")
+  expect_true(pm_perm_complete(TRUE, 0))
+  expect_false(pm_perm_complete(FALSE, 3))
   # vector of simulated values for one statistic
   expect_equal(pm_perm_p(2.5, c(1, 2, 3, 4)), 3 / 5)
   # noise below the rounding digits counts as a tie

@@ -5726,3 +5726,22 @@ glmmTMB or mvtnorm without a skip (CRAN's noSuggests check would fail them too):
 not installed (harmless). `dev/benchmarks-ci.R`: the 1.5 rule on the
 unrounded ratio (1.504 was printed and judged as 1.50), ratio printed to 3 decimals, a call failing in both versions
 reported.
+
+2026-12-21, outside review item 6 (P0, answers to Q1-Q2): `exact = TRUE` reached only permmodels()' own tables.
+`pm_perm_family()` gave `exact = FALSE` for raw refits and `pm_perm_maxT()`/`pm_perm_crit()` had no `exact`, so
+predictmeans()/contrastmeans() with a complete enumeration used (b + 1)/(B + 1) and the floor(alpha (B + 1))-th
+largest |t|. Now: `pm_permmodels_result()` stores `attr(, "exact")` (raw refits); `pm_perm_maxT(exact =)` and
+`pm_perm_crit(exact =)` use e = !exact in p = (b + e)/(B + e) and k = floor(alpha (B + e)) + 1 - e; `exact` goes
+through `pm_pair_pvalues()` (perm_T), `pm_pair_table()`, `pm_adjust_p()`, `pm_adjust_crit()` and contrastmeans().
+`pm_perm_crit()` rounds T to 6 digits (as the p-values) and adds half a unit, so limits exclude 0 exactly when
+p <= alpha at ties (the identity permutation ties with the observed |t|). Incomplete enumeration keeps the +1:
+`pm_perm_complete()` (failed refits: raw, Freedman-Lane with refits, and its refits in predictmeans()), with a
+warning; a row (pm_perm_p) or family (maxT, crit) with an NA statistic keeps e = 1. Checks: 720 permutations of 6
+observations, p.value, single-step and step-down p.adj and contrastmeans' max-|t| equal a count made in the test;
+limits agree with p <= 0.1 (`test-perm-maxt.R`, `test-perm-ci.R`, `test-perm-engine.R`). Freedman-Lane floor
+(`p_raw`): it binds for step-down (b - c: 0.733 per-row vs 0.689 from the family model), which has no limits; for
+single-step max-|t| a simulation of 150 data sets (4 groups of 3 with a covariate, 199 permutations, conf_level =
+0.8) gave 0 of 900 rows where p.adj <= alpha and the adjusted limits disagree. Snapshot of the 52 calls: only the
+6 permutation calls change, only limits, LSD and comparison intervals (relative difference <= 4e-7); p-values and
+letters identical. Related test files (40) pass.
+

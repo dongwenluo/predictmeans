@@ -127,6 +127,14 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Bug fixes
 
+* `permmodels(exact = TRUE)` with `perms` holding every permutation (a complete enumeration) gave exact p-values in
+  its own tables only: `predictmeans()` and `contrastmeans()` with that permlist still counted the observed data
+  once more ((b + 1)/(B + 1)) in the unadjusted and max-|t| p-values (`adj = "tukey"`, `"mvt"`, `"westfall"`) and
+  took the permutation limits from the k-th largest |t| of sampled permutations. They now use b/B and the
+  (floor(alpha B) + 1)-th largest |t| (checked against a count over all 720 permutations of 6 observations).
+  Permutation limits are taken from the statistics rounded as the p-values are, so they exclude 0 exactly when
+  p <= alpha, also when a permuted |t| ties with the observed one (limits move by at most 5e-7 SE). A refit that
+  fails makes the enumeration incomplete: then (b + 1)/(B + 1), with a warning.
 * Means the data do not identify, in gam and `semireg()` fits: with a factor level aliased with a covariate (a
   covariate that takes one value per level) and the covariate held at another value, a gam gave the mean with
   mgcv's zeroed coefficient and a semireg fit ignored the covariate; both marked it estimable. Such means are now

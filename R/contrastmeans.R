@@ -286,13 +286,14 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   p_raw <- per.p
   fams <- pm_families(rep("all", nr), est = !is.na(as.vector(cm)) & !is.na(ses))
   if (nrow(rK) > 1 && adj != "none") {
-    per.p <- pm_adjust_p(adj, t.v, per.p, rep(NA_real_, nr), fams, perm_T = list(obs = fam$obs, T = fam$T))
+    per.p <- pm_adjust_p(adj, t.v, per.p, rep(NA_real_, nr), fams, perm_T = list(obs = fam$obs, T = fam$T,
+                                                                                   exact = fam$exact))
   }
   # permutation-t limits of each contrast, and simultaneous ones with the
   # adjustments that have them (max-|t|, bonferroni, sidak; R/p-adjust.R)
-  crit <- pm_perm_crit(fam$T, level)
+  crit <- pm_perm_crit(fam$T, level, exact = isTRUE(fam$exact))
   ci_se <- if (!is.null(fam$se)) fam$se else ses   # robust permlist: HC3 SEs
-  crit_adj <- if (nrow(rK) > 1) pm_adjust_crit(adj, level, rep(NA_real_, nr), fams, T = fam$T)
+  crit_adj <- if (nrow(rK) > 1) pm_adjust_crit(adj, level, rep(NA_real_, nr), fams, T = fam$T, exact = isTRUE(fam$exact))
   eqm <- pm_equiv_margins(equivalence)
   p_equiv <- if (!is.null(eqm)) pm_tost(as.vector(cm), ses, Inf, eqm)       # normal-based
   tab <- pm_contrast_table(rownames(ctrmatrix), cm, ses, rep(NA_real_, nr), t.v, p_raw, per.p, crit, ci_se, crit_adj,
