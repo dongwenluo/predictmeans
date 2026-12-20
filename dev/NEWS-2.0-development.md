@@ -5759,3 +5759,23 @@ label "(0 draws, 30 failed)", varcomp warning; half fail -> "(15 draws, 15 faile
 Related tests (varcomp, heritability, permindex, bootmodels, permlmer, permmodels-fl, perm-engine, anova-lmer,
 publish-readers, semipred, semireg-engine) pass.
 
+2026-12-21, outside review item 2 (fit data, answers to Q4): gls and lme have no model frame, so data changed after
+the fit gave other means without a word (gls/lme: 2.04 vs 1.28 after x + 1), `predictmeans(gls, data = saved)` still
+read the changed data (getData came before the user's data for nlme and lmer), and `predictmeans(lmer, data = saved)`
+stopped. Now: `pm_get_data(model, data = NULL)` (`R/utils-refit.R`), the one place for the data of a fit: the user's
+data (argument, or `attr(model, "pm_data")` for gls/lme, set by predictmeans() and covariatemeans() so that
+Kenward-Roger and every other reader take the same rows), else lme's own copy (`model$data`, keep.data), else the
+call's data, else getData(); then `pm_used_rows()` (subset; na.omit/na.exclude rows removed by their row names, so
+getData()'s rows, which for gls keep na.exclude rows, come out right) and `pm_check_nlme_data()`: X b from the fit's
+terms (saved bases) and contrasts equals `fitted[, "fixed"]` (lme) / `fitted` (gls) to 1e-8 relative, and the
+response equals fitted + residuals; else a stop (condition class `pm_data_mismatch`, rethrown by the source loop of
+`pm_recover_data()`) listing the causes. `pm_recover_data()` (`R/refgrid.R`): the user's data first for every class;
+`pm_check_refit_data()` also runs on the user's data (lm, glm, lmer: wrong data given stop). `model$terms`, not
+`terms()`: the package's terms.gls() reads the data (recursion). Found on the way: `get_cor_grouping()`
+(`R/build-variance-matrices.R`) removed na.exclude rows a second time (20 groups for 22 rows). Tests
+(`test-refit-data.R`): drift for gls (stop), lme (fit's means), lmer (stop); `data = saved` for gls, lmer and
+covariatemeans(gls); wrong data for gls, lmer, lm; a changed response only; after serialisation; subset, na.omit,
+na.exclude and varFixed weights for gls/lme against a hand computation (x at the mean of the fit's rows, poly basis
+from them). Full suite: 0 failures after renaming a clash with the existing `pm_fit_rows()` (pm_data); snapshot of
+the 52 calls identical.
+
