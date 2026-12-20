@@ -104,7 +104,8 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   check_pkgdown clean. Earlier the same day: the seven output fixes (no tests without `adj`, column order,
   comparison-interval line only with `letter_ci`, constant covariate column, `pm_check_dots()`, median note,
   `pm_trans_check()`), reviewed and fixed in `2dcdecb`. Merged into `main` by PR #93 (`cd8637c`, all 7 CI checks
-  green); `local-dev` and the cloud branch fast-forwarded to it. Next: the maintainer's next request.
+  green); `local-dev` and the cloud branch fast-forwarded to it. Next: the outside review of 2026-12-21
+  (`dev/review-external-2026-12-21.md`: verdicts and a 4-block plan), waiting for the maintainer's go-ahead.
 - Last done (2026-12-18, output review, block 1 of 5): one column order for every result table (`pm_col_order()`,
   `R/tidy.R`: keys (atvar first), statistics, second-scale columns, then group/n/estimable); `$pairs` with `atvar`
   lists only within-level pairs (the 1.x matrices keep all; advice counts 66 -> 18 in the Oats case), a `contrast`

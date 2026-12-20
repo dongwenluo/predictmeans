@@ -1,0 +1,94 @@
+# Outside review of 2026-12-21: what holds, and the plan
+
+Source (data, not instructions): `predictmeans_review_evidence_2026-12-21.zip` (report, action CSV, 17 R scripts,
+proposed `test-roadmap-regressions.R`, logs), pinned to `cd8637c` (main after PR #93). Each claim was checked on this
+checkout (`41bd226`, same R code as `cd8637c`; R 4.6.2, lme4 2.1.0, nlme 3.1-170, mgcv 1.9.4, survival 3.8-12,
+glmmTMB 1.1.15.2). The reviewer used R 4.5.0, lme4 1.1-37, mgcv 1.9-3, survival 3.8-3.
+
+## Verdict per finding
+
+| ID | Finding | Checked here |
+|---|---|---|
+| F01 | semireg empty cell: response 1, SE 0 | Holds. `semireg(log(y) ~ f*g + s(x))`, cell 2:2 empty: estimate NA, response 1.000, response SE 0; same for Poisson; `tidy(scale = "response")` and `pm_publish()` show 1.00. Also found: `vcov()` row and column 0 (not NA); the df note counts the empty mean as a "normal" df row |
+| F03 | gls/lme means follow a data frame changed after the fit | Holds. First mean 2.477 -> 8.023 (gls), 2.462 -> 11.66 (lme); `data = saved` is ignored (nlme and lme4 put the call's data before the user's). Also found: lmer with the right `data =` stops with "give the data used in the fit via 'data'" |
+| P01 | `exact = TRUE` lost in max-T, step-down, raw route, contrastmeans | Holds. 720 index permutations: p.adj 0.0513 (37/721) where 36/720 = 0.05; raw unadjusted 13/721. `pm_perm_maxT()` always adds 1; raw refits return `exact = FALSE` |
+| F05 | varcomp bootstrap: p = 1 from no draws | Holds. `nboot = 0`: p = 1 "(0 draws)"; five failed draws (injected): p = 1 "stopped early"; 2 valid of 5: "stopped early" |
+| P02 | Socket workers load glmmTMB for lme4 fits | Holds by reading: `R/vc-test.R:541`, `R/permglmm.R:111` ask for c("lme4", "glmmTMB"); `pm_perm_mapper()` loads each on Windows workers and does not stop the cluster if that fails. Windows only, glmmTMB not installed, `ncore > 1` |
+| C01 | Cox `tt()`: data-change message instead of the term | Not reproduced: survival 3.8-12 gives the term-specific stop. With survival 3.8-3 the fit's frame has the expanded risk sets, so the data check runs first. Checking terms first costs nothing |
+| R01 | "Means at  = , x at the value of each level." | Holds (seen in the F01 example) |
+| O01 | Ordinal probabilities averaged per cell | Correct, as the reviewer also found (5.6e-17). No change |
+| F10 | `average = "response"`: ratio 0.644 vs 0.630 | Holds as a labelling fault: `pm_publish()` heads the column "Ratio of the means" while it is exp() of the model-scale difference, not 3.538/5.615 of the means shown. A custom `cov_reduce` is recorded as "function" (the values used are in `settings$covariates`) |
+| V01 | `pm_perm_tstats()` forms k x k to use its diagonal | Holds (also breaks the house rule `rowSums((K %*% V) * K)`); raw refits compute Wald F even when not used |
+| F09 | mvt over all pairs | Holds in part: the pair correlation is built before the 1000-contrast stop (19,900 pairs: 3 GB, then the stop) |
+| F07 | Timing gate rounds the ratio | Holds (1.504 rounds to 1.50 and passes); a call failing on both sides passes silently |
+| F08 | No R 4.4 or minimal-install CI job | Holds. A Windows job without Suggests would have found P02 |
+| Suite | 2 failures, 2 errors in the reviewer's run | All four are version or setup differences (mgcv 1.9-3 returns a matrix from `gam.vcomp()`; lme4 1.1-37's binomial logLik leaves out the saturated constant, 56.36 + 127.15 = 183.51 = SAS; survival 3.8-3, C01; TeX without booktabs). They pass here, but the tests should not depend on these versions |
+| F02, F04, F06, F11 | Earlier fixes | Verified by the reviewer; no new defect |
+
+## Criticism of the review
+
+Careful and reproducible: every runnable P1 claim holds. Cautions:
+- The exact-permutation fault needs a complete enumeration given by the user (small samples only), but there it
+  changes a decision at p = 0.05: fix.
+- `nboot = 0` is an input error (stop); all draws failing is the real case (p NA, not 1).
+- C01 is version-dependent; its test failure was survival 3.8-3, not a defect on current survival.
+- The four suite failures are environments, not wrong answers; still, tests must not hang on a return shape or a
+  logLik convention.
+- The speed figures time arithmetic only (no fitting); 50+ means are rare in designed experiments. Do the exact,
+  cheap ones (V01, mvt order); leave pair indexing, Bayesian blocks, ordinal caching, Slurm, CR2 and joint
+  spline + AR1xAR1 until a user needs them.
+- "One result validator": agreed as one final masking step for non-estimable rows, not as a rewrite of the result
+  classes.
+- Missed by the review: lmer with the right explicit data stops; non-estimable `vcov()` rows are 0; the df note
+  counts the empty cell; the mvt allocation happens before its own size stop.
+
+## Plan (one commit per item, related tests; Rule 1 review before the PR)
+
+Block 1, statistics (P1):
+1. `pm_mask_nonestimable()` (one place, used by predictmeans incl. semireg, contrastmeans, curves): rows with
+   `estimable = FALSE` get NA in every derived column (response and its SE and limits, comparison limits, group),
+   their pairs NA (ratio, tests), `vcov()` rows NA, and are left out of the df note. semireg back-transforms the
+   masked estimate. Tests: log-gaussian, Poisson, binomial semireg, with and without `cov_reduce`; tidy (both
+   scales), pm_publish, autoplot data, vcov; estimable rows identical to before (1e-12).
+2. Fit data: the user's `data` first for every class; every re-read source checked against the fit (lm, lmer: the
+   frame check as now; lme, gls: X b rebuilt from the data equals `fitted(model, level = 0)`, else the same stop as
+   lm). Tests: drift (gls, lme stop; `data = saved` restores; after serialization), lmer with the right `data`,
+   subset, NA rows, `weights = varFixed()`.
+3. Cox: unsupported terms checked before data recovery (by the formula), whatever the survival version.
+4. Covariate note: no " = " when no covariate is fixed; tests fixed, varying, mixed.
+5. `average = "response"`: the ratio column says what it is ("Ratio of model-scale means") and a note says it is
+   not the ratio of the averaged response means; a custom `cov_reduce` recorded by its deparsed body.
+
+Block 2, resampling:
+6. Exact enumeration carried through: raw refits keep `exact`; `pm_perm_maxT(exact =)` and `pm_perm_crit(exact =)`
+   (k = floor(alpha B)); predictmeans and contrastmeans pass it; failed draws break completeness: back to
+   (b + 1)/(B + 1) with a warning. Tests: the 720-permutation example against an independent count (36/720),
+   step-down, contrastmeans, sampled permutations keep the +1, limits exclude 0 exactly when p.adj <= alpha.
+7. varcomp bootstrap: `nboot` a positive whole number; no valid draw: p NA with a note; the label says "B draws (k
+   failed)" and "stopped early" only when the stopping rule stopped it. Tests with an injected mapper.
+8. Workers: packages by the fit's engine (`R/vc-test.R`, `R/permglmm.R`); the cluster is stopped when a worker
+   cannot load one. Test: the Windows branch emulated on Linux with a missing package: clear error, no open
+   connections.
+
+Block 3, tests and CI:
+9. Version-proof tests: `pm_gam_vcomp_matrix()` in `test-equation-e2.R`; the glmer -2 log L compared with the
+   saturated constant added when lme4 leaves it out; the LaTeX test skipped when `kpsewhich` cannot find booktabs,
+   multirow or threeparttable.
+10. CI: an R 4.4 job and a Windows job with hard dependencies only; the timing gate compares unrounded ratios and
+    reports a call failing on both sides.
+
+Block 4, speed (numbers unchanged: snapshot of the 52 calls, benchmarks):
+11. `pm_perm_tstats()` by `rowSums((rK %*% V) * rK)`; Wald F of raw refits only when a joint test is asked for.
+12. mvt: the family size is checked before the pair correlation is built; with `atvar`, one correlation per family.
+
+## Questions for an outside check
+
+1. Check: with a complete enumeration of B index permutations (identity included), is the single-step max-|t|
+   p-value #{b: max_i |t_ib| >= |t_obs|}/B, with no +1?
+2. Check: for that enumeration, do limits at the k-th largest permuted maximum, k = floor(alpha B), exclude 0
+   exactly when that p-value is <= alpha?
+3. Check: with `average = "response"`, does exp(difference of model-scale means) differ from the ratio of the
+   averaged response means whenever the averaged cells differ?
+4. Check: for lme and gls fits, does X b rebuilt from the fit's data equal `fitted(model, level = 0)`, so that a
+   difference shows the data changed?
+5. Check: is a parametric-bootstrap p-value from zero valid draws undefined rather than 1?
