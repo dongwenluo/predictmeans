@@ -127,6 +127,10 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Bug fixes
 
+* `varcomp(test_method = "bootstrap")`, `permlmer()` and `permmodels()` of GLMMs with `ncore > 1` on Windows asked
+  every worker to load glmmTMB (now in Suggests) and left the workers running when that failed; workers now load
+  only the fit's package, and a package they cannot load stops with a clear message and closes them.
+
 * Cox and survreg fits with `tt()`, `pspline()`, `ridge()` or an interaction with `strata()` stop naming the term
   before the data are read; with some survival versions a `tt()` term was reported as changed data.
 

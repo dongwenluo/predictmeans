@@ -258,3 +258,20 @@ test_that("pm_perm_mapper(): one set of workers for several calls; errors become
   expect_null(res[[2]])
   expect_identical(predictmeans:::pm_perm_mapper(1)$ncore, 1L)
 })
+
+test_that("pm_perm_mapper() on Windows: a package the workers cannot load stops clearly, workers stopped", {
+  skip_on_cran()
+  # the socket-cluster branch, run here by pretending to be Windows
+  mapper <- predictmeans:::pm_perm_mapper
+  env <- new.env(parent = environment(mapper))
+  env$.Platform <- replace(.Platform, "OS.type", "windows")
+  environment(mapper) <- env
+  n0 <- nrow(showConnections())
+  expect_error(mapper(2, packages = "notapkg.pm", n = 3), "could not load package 'notapkg.pm'.*ncore = 1")
+  expect_identical(nrow(showConnections()), n0)
+  mp <- mapper(2, packages = "stats", n = 3)
+  expect_equal(unlist(mp$map(1:3, function(i) i * 2)), c(2, 4, 6))
+  mp$stop()
+  expect_identical(nrow(showConnections()), n0)
+  expect_identical(mapper(8, n = 1)$ncore, 1L)          # never more workers than tasks
+})

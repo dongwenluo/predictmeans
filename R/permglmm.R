@@ -108,7 +108,7 @@ pm_permglmm <- function(m0, m1, nperm, ncore, seed, perms, method, plot, labels)
     }
   }
 
-  sims <- pm_perm_drop(pm_perm_map(seq_len(nperm), stat, ncore, packages = c("lme4", "glmmTMB")))
+  sims <- pm_perm_drop(pm_perm_map(seq_len(nperm), stat, ncore, packages = if (tmb) "glmmTMB" else "lme4"))
   s <- unlist(sims$res)
   ok <- !is.na(s)
   failures <- sims$failures + sum(!ok)

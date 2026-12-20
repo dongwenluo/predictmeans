@@ -5691,3 +5691,10 @@ Test in `test-publish.R` (fixed only, level-wise only, mixed, none).
 3.8-12 named it). `pm_surv_terms_check()` (`R/adapter-survival.R`) reads the term labels (tt, pspline, ridge,
 interactions with strata) in `pm_model_info()`, before any data are read; the coefficient check stays as the
 backstop (frailty(sparse = FALSE)). Both messages from `pm_surv_unsupported_stop()`. Tests in `test-survival.R`.
+
+2026-12-21, outside review item 8 (P02): `pm_vc_boot()` (`R/vc-test.R`) and `pm_permglmm()` (`R/permglmm.R`) asked
+the workers to load both lme4 and glmmTMB; on Windows (socket cluster) a missing glmmTMB stopped the call and left
+the cluster open. Workers now load only the fit's engine (`inherits(fit, "glmmTMB")`, the semer of a semireg fit);
+`pm_perm_mapper()` caps `ncore` at the number of tasks, stops the cluster when setup fails (`on.exit`) and names the
+package that could not be loaded. Test in `test-vc-test.R` runs the socket branch by setting `.Platform$OS.type` in a
+copy of the function: clear error, no connections left, `stats` loads, one task -> one worker.

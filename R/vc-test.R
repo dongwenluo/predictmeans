@@ -538,7 +538,9 @@ pm_vc_boot <- function(model, info, tab, cache, nboot = 999L, ncore = 1L, seed =
   seeds <- sample.int(.Machine$integer.max, nboot)
   # one set of workers for every batch and key (pm_perm_mapper(), R/perm-engine.R);
   # a failed refit (NULL) is NA, left out of the p-value
-  mapper <- pm_perm_mapper(ncore, packages = c("lme4", "glmmTMB"), n = nboot)
+  # workers load only the fit's engine (glmmTMB is in Suggests; outside review 2026-12-21)
+  # (info$fit is the semer of a semireg fit)
+  mapper <- pm_perm_mapper(ncore, packages = if (inherits(info$fit, "glmmTMB")) "glmmTMB" else "lme4", n = nboot)
   on.exit(mapper$stop(), add = TRUE)
   run <- function(fun, idx) {
     res <- mapper$map(idx, fun)

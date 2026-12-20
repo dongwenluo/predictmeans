@@ -95,13 +95,23 @@ pm_perm_mapper <- function(ncore = 1, packages = character(), n = Inf) {
   if (nzchar(lim) && lim != "false") ncore <- min(ncore, 2L)
   safe_of <- function(FUN) function(x) tryCatch(FUN(x), error = function(e) NULL)
   serial <- list(map = function(X, FUN) lapply(X, safe_of(FUN)), stop = function() invisible(NULL), ncore = 1L)
+  ncore <- as.integer(min(ncore, n))      # (no more workers than tasks)
   if (ncore == 1L || n < 2) return(serial)
   if (.Platform$OS.type != "windows") {
     return(list(map = function(X, FUN) if (length(X) < 2L) lapply(X, safe_of(FUN)) else
       parallel::mclapply(X, safe_of(FUN), mc.cores = ncore), stop = function() invisible(NULL), ncore = ncore))
   }
   cl <- parallel::makeCluster(ncore)
-  for (p in packages) parallel::clusterCall(cl, library, p, character.only = TRUE)
+  # a package that a worker cannot load stops the call, and the workers with it (no sockets left open)
+  ok <- FALSE
+  on.exit(if (!ok) parallel::stopCluster(cl))
+  for (p in packages) {
+    tryCatch(parallel::clusterCall(cl, library, p, character.only = TRUE), error = function(e) {
+      stop("The worker processes (ncore = ", ncore, ") could not load package '", p, "': ", conditionMessage(e),
+           " Install it, or use ncore = 1.", call. = FALSE)
+    })
+  }
+  ok <- TRUE
   list(map = function(X, FUN) if (length(X) < 2L) lapply(X, safe_of(FUN)) else parallel::parLapplyLB(cl, X, safe_of(FUN)),
        stop = function() parallel::stopCluster(cl), ncore = ncore)
 }
