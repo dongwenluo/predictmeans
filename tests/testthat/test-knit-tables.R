@@ -63,8 +63,6 @@ test_that("one table for the other results; curves without 'at' keep the console
   d <- data.frame(g = gl(2, 30), x = runif(60))
   d$y <- 1 + (d$g == "2") + d$x + rnorm(60, sd = 0.3)
   cm <- suppressMessages(covariatemeans(lm(y ~ g + x, d), "g", covariate = "x", plot = FALSE))
-  op <- options(predictmeans.knit = "publish")
-  on.exit(options(op))
   expect_null(tryCatch(pm_knit_tables(cm), error = function(e) NULL))
   out <- capture.output(k <- knitr::knit_print(cm))
   expect_false(inherits(k, "knit_asis"))

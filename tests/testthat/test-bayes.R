@@ -333,6 +333,12 @@ test_that("covariatemeans() and pm_slopes() of a Bayesian fit equal emmeans' and
   Tr <- as.matrix(coda::as.mcmc(emmeans::emtrends(f, ~ A, var = "x", data = d)))
   expect_equal(sl$slopes$estimate, unname(apply(Tr, 2, stats::median)), tolerance = 1e-8)
   expect_true(all(c("pd", "adj.conf.low") %in% names(sl$pairs)))
+  # published (and knitted): posterior summaries on the link scale, not z tests
+  tx <- paste(unlist(lapply(pm_knit_tables(sl), format, "markdown")), collapse = "\n")
+  expect_match(tx, "| Posterior SD |", fixed = TRUE)
+  expect_match(tx, "Slopes of log(mean of cnt) per unit of x", fixed = TRUE)
+  expect_match(tx, "simultaneous credible band", fixed = TRUE)
+  expect_false(grepl("z tests|Adjusted p", tx))
 })
 
 ## E1: the joint posterior region through 0 (pm_joint(), contrastmeans(joint = TRUE))

@@ -83,11 +83,12 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 * Every print and summary method shows 4 significant digits; `digits =` in the call or
   `options(predictmeans.digits = )` changes it. `pm_publish()` keeps 2 decimals. `R2_model()` prints 4 significant
   digits of the percentages.
-* In R Markdown and Quarto, `options(predictmeans.knit = "publish")` makes a chunk that returns a result
+* In R Markdown and Quarto a chunk that returns a result
   (predictmeans, contrastmeans, curves, pm_slopes, pm_joint, se_ranef, permmodels, varcomp, anova of a semireg fit)
-  show its `pm_publish()` tables: every table `print()` shows (the ANOVA and the coefficients of `permmodels()`, the
+  shows its `pm_publish()` tables: every table `print()` shows (the ANOVA and the coefficients of `permmodels()`, the
   slopes and their pairs of `pm_slopes()`, the smooth terms of `anova()` of a semireg fit, every row of `se_ranef()`),
-  the advice once, under the last; curves (no `at`) keep the console view. By default the console view.
+  the advice once, under the last; curves (no `at`) keep the console view. `options(predictmeans.knit = "console")`
+  gives the console view of `print()` for every result.
 * `pm_publish()` of means with back-transformed values uses the long layout by default (the wide grid holds one scale;
   an explicit `layout = "wide"` says where they are), and its note says how cells were averaged ("Over block: ...").
 * With a step-wise adjustment (holm, BH, ...) `print()`/`summary()` label the LSD "not adjusted", say in one line that
@@ -114,6 +115,14 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   `settings$covariates` is now a data frame, as for other fits.
 
 ## Bug fixes
+
+* `pm_publish()` of Bayesian slopes (`pm_slopes()` of an rstanarm or brms fit) gave a frequentist table: "z tests",
+  empty SE and p columns, "slopes of the mean" for link-scale slopes. It now gives the posterior median, posterior SD,
+  credible limits and pd, says the slopes are on the link scale (e.g. "log(mean of cnt)") and, with `adj`, that the
+  limits are a simultaneous credible band. Bayesian curve differences say the response scale comes from the draws.
+
+* `print()` of semireg means used its own layout, which listed the pairs' tests also without `adj`; it now uses the
+  layout of every other `predictmeans()` result (means, SED/LSD footer, back-transformation; pairs with `summary()`).
 
 * A `trans` given for a response transformed in the model formula was used without a word, also when it is not
   that transformation's inverse: `trans = exp` for `log(y + 2)` gave means 2 too high. It is still used, with a

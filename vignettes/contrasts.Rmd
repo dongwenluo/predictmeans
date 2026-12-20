@@ -98,7 +98,8 @@ trends <- contrast_family(K2, "poly", by = "Variety", max_degree = 2)
 contrastmeans(fm, "N:Variety", ctrmatrix = trends)
 ```
 
-The result prints its table; `as.data.frame()` (or `$contrasts`) returns it unrounded,
+In a document the result shows its `pm_publish()` table (`print()` in the console gives every
+column); `as.data.frame()` (or `$contrasts`) returns it unrounded,
 with `p.value` unadjusted and `p.adj` adjusted. The 1.x table (rounded, with the
 adjusted p-value in `Pr(>|t|)`) is still the first element, `[[1]]`. The advice under the
 table notes that six contrasts were tested without adjustment: planned trend contrasts are

@@ -41,22 +41,22 @@ test_that("digits: argument and option; long pairs tables are cut with a line", 
                         capture.output(summary(predictmeans(fm, "nitro", adj = "none"))), fixed = TRUE)))
 })
 
-test_that("knit_print() keeps the console view; options(predictmeans.knit = 'publish') renders pm_publish()", {
+test_that("knit_print() renders pm_publish(); options(predictmeans.knit = 'console') keeps the console view", {
   skip_if_not_installed("knitr")
   fm <- lm(yield ~ nitro*Variety, data = oats_fac())
   pm <- predictmeans(fm, "nitro", adj = "holm")
+  k <- knitr::knit_print(pm)
+  expect_s3_class(k, "knit_asis")
+  expect_identical(unclass(k), unclass(knitr::knit_print(pm_publish(pm))))
+  expect_identical(sum(grepl("step-wise", strsplit(k, "\n")[[1]])), 1L)
+  op <- options(predictmeans.knit = "console")
+  on.exit(options(op), add = TRUE)
   out <- capture.output(knitr::knit_print(pm))
   expect_true(any(grepl("^Predicted means for 'nitro'", out)))
   # step-wise adjustment: the LSD is labelled not adjusted, with one line saying why
   expect_true(any(grepl("LSD (5%, not adjusted)", out, fixed = TRUE)))
   expect_identical(sum(grepl("step-wise", out)), 1L)
   expect_false(any(grepl("Comparison intervals", out, fixed = TRUE)))     # not used: no letter_ci
-  op <- options(predictmeans.knit = "publish")
-  on.exit(options(op), add = TRUE)
-  k <- knitr::knit_print(pm)
-  expect_s3_class(k, "knit_asis")
-  expect_identical(unclass(k), unclass(knitr::knit_print(pm_publish(pm))))
-  expect_identical(sum(grepl("step-wise", strsplit(k, "\n")[[1]])), 1L)
 })
 
 test_that("summary() shows p.adj only when it differs from p.value", {

@@ -41,7 +41,7 @@ knit_print.pm_publish <- function(x, options = NULL, ...) {
 ## Markdown otherwise), every table print() shows (pm_knit_tables()); options(predictmeans.knit = "console") gives
 ## the console view of print(). A result pm_publish() cannot set (curves without 'at', ...) shows the console view.
 pm_knit_publish <- function(x, options = NULL, ...) {
-  if (!identical(getOption("predictmeans.knit"), "publish")) return(knitr::normal_print(x))   # (step 3: default)
+  if (identical(getOption("predictmeans.knit"), "console")) return(knitr::normal_print(x))
   tabs <- tryCatch(pm_knit_tables(x), error = function(e) NULL)
   if (!length(tabs)) return(knitr::normal_print(x))
   out <- lapply(tabs, knitr::knit_print, options = options, ...)

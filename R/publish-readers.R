@@ -238,7 +238,8 @@ pm_publish.pm_slopes <- function(x, table = c("slopes", "pairs"), digits = 2, ca
   resp <- identical(s$scale, "response")
   # what the slopes are of: the model scale (a link or transformed response named), or the back-transformed mean
   r <- s$response
-  of <- if (is.null(r)) "the mean" else if (!resp) pm_scale_label(s, "model") else
+  of <- if (is.null(r)) { if (identical(s$scale, "link")) "the linear predictor" else "the mean" } else
+    if (!resp) pm_scale_label(s, "model") else
     paste0("the ", if (identical(s$trans_by, "the inverse link")) "" else "back-transformed ",
            if (isTRUE(r$family %in% c("binomial", "quasibinomial")) ||
                isTRUE(r$link %in% c("logit", "probit", "cloglog"))) "probability" else "mean", " of ", r$name)

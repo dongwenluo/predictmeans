@@ -2184,7 +2184,9 @@ pm_bayes_slopes <- function(model, L, lab, levs, est_ok, covariate, modelterm, a
     }
   }
   settings <- c(pm_bayes_settings(model, modelterm, level, if (band) "simultaneous (Besag et al. 1995)" else "none",
-                                  NULL, NULL, NULL, nrow(draws)), list(covariate = covariate, at = at))
+                                  NULL, NULL, NULL, nrow(draws)),
+                list(covariate = covariate, at = at, scale = "link",
+                     response = pm_response_label_info(model, NULL, FALSE, FALSE, from_formula = TRUE)))
   out <- structure(list(slopes = slopes, pairs = pairs, settings = settings), class = c("pm_bayesslopes", "pm_slopes"),
                    covariate = covariate, at = at, adjust = adj, draws = G)
   do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, nrow(draws))))

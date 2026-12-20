@@ -5635,3 +5635,16 @@ when the means are back-transformed (the wide grid dropped the response columns 
 note. The back-transformation note of the long table carries `back_transform$note` ("Over block: ..."), and the
 bias_adjust advice is not repeated under it (`pm_publish_bias_said()`; kept when it adds 'sigma'). se_ranef already
 published every row. Tests: `test-knit-tables.R` (each class: the numbers of print() are in the knit tables).
+
+2026-12-20, R Markdown tables, step 3: the knit view of results is the `pm_publish()` tables by default
+(`pm_knit_publish()`; `options(predictmeans.knit = "console")` for the console view; a result pm_publish() cannot set
+falls back to the console view, e.g. curves without `at`). Vignettes knitted twice (console vs default) and diffed:
+contrasts (contrastmeans and pm_joint tables; one sentence on what the result shows), other-classes (one joint test),
+tree-improvement (means tables) change; the others differ only in random HTML ids. Precomputed documents re-knitted.
+Found while re-knitting: (a) `pm_publish()` of `pm_bayesslopes` (inherits `pm_slopes`) went through the frequentist
+`pm_publish_pairs_like()`: "z tests", empty SE/p, "Slopes of the mean" for logit-scale slopes. `pm_publish_pairs_like()`
+now has a Bayesian branch (settings$inference: Posterior SD, pd, credible note, simultaneous band note; response-scale
+differences "from the draws"); `pm_bayes_slopes()` records `scale = "link"` and `response`, so the note names the
+scale. `pm_bayescontrasts`/`pm_bayesmeans` have no pm_publish() method: they stop clearly and knit as console.
+(b) `print.pm_semimeans()` (own layout, pairs without adj) removed: semireg means print through
+`print.predictmeans()`. Test in `test-bayes.R` (slopes test).

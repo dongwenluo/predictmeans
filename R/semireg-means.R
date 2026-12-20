@@ -252,16 +252,3 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
   list(pairs = pairs, group = group)
 }
 
-#' @exportS3Method print pm_semimeans
-print.pm_semimeans <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
-  cat("Predicted means of", sQuote(x$settings$modelterm), "from a semireg model (smooth terms included)\n\n")
-  print(x$means, digits = digits, row.names = FALSE)
-  if (!is.null(x$pairs)) {
-    cat("\nPairwise comparisons (", if (any(is.finite(x$pairs$df))) paste0("t tests, ", x$settings$df_method, " df")
-        else "normal-based",
-        "; p.adj: ", x$settings$adjust, ")\n\n", sep = "")
-    print(x$pairs, digits = digits, row.names = FALSE)
-  }
-  pm_print_advice(x)
-  invisible(x)
-}

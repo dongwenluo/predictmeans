@@ -68,33 +68,27 @@ Its p-value is conservative; near your level use `anova(fm, joint_method = "boot
 
 ``` r
 anova(fm)
-#> Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)
-#> 
-#> Response: rate
-#>                 F Df Df.res   Pr(>F)    
-#> (Intercept) 212.0  1  19.13 8.35e-12 ***
-#> QB            7.5  1  19.13    0.013 *  
-#> QB:pressure 850.4  2  19.13  < 2e-16 ***
-#> ---
-#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-#> 
-#> Advice:
-#> ! A numeric covariate is in an interaction: Type III tests of the other
-#>   terms are at covariate = 0; centre the covariate if 0 is not a meaningful
-#>   value.
-#> 
-#> Smooth terms: likelihood ratio tests of variance = 0 (the curve is its straight-line part);
-#> reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + 0.5 chi2(1)
-#> rows 'jointly': a set of blocks (all blocks of a smooth by default) tested at once; reference in column test
-#>                               term variance logLik logLik.without   LRT p.value
-#>                   s_pressure_QB200    28.92 -355.6         -476.4 241.5  <2e-16
-#>                   s_pressure_QB300    24.53 -355.6         -468.3 225.3  <2e-16
-#>  s(pressure):QB (2 blocks jointly)       NA -355.6         -505.2 299.2  <2e-16
-#>                            test
-#>       0.5 chi2(0) + 0.5 chi2(1)
-#>       0.5 chi2(0) + 0.5 chi2(1)
-#>  binomial mixture of chi2(0..2)
 ```
+
+
+| Term | F | Df | Df.res | Pr(>F) |
+| :-- | --: | --: | --: | --: |
+| QB | 7.50 | 1 | 19.1 | 0.013 |
+| QB:pressure | 850.44 | 2 | 19.1 | <0.001 |
+
+Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df). Response: rate.
+
+
+| Smooth | Variance | LRT | p |
+| :-- | --: | --: | --: |
+| s\_pressure\_QB200 | 28.92 | 241.52 | <0.001 |
+| s\_pressure\_QB300 | 24.53 | 225.29 | <0.001 |
+| s(pressure):QB (2 blocks jointly) |  | 299.20 | <0.001 |
+
+Likelihood ratio tests of variance = 0 (the curve is its straight-line part).\
+Reference distribution: 0.5 chi2(0) + 0.5 chi2(1) (s\_pressure\_QB200, s\_pressure\_QB300); binomial mixture of chi2(0..2) (s(pressure):QB (2 blocks jointly)).\
+Caution: A numeric covariate is in an interaction: Type III tests of the other terms are at covariate = 0; centre the covariate if 0 is not a meaningful value.
+
 
 ## Curves with confidence bands
 
@@ -231,18 +225,20 @@ values given by name:
 
 ``` r
 predictmeans(fm, "QB")
-#> Predicted means of 'QB' from a semireg model (smooth terms included)
-#> 
-#>   QB estimate std.error    df conf.low conf.high estimable
-#>  200    44.66    0.9740 29.45    42.66     46.65      TRUE
-#>  300    51.21    0.9723 29.26    49.22     53.20      TRUE
-#> 
-#> Pairwise comparisons (t tests, Satterthwaite (fixed + smooth coefficients) df; p.adj: none)
-#> 
-#>   contrast level1 level2 estimate std.error    df conf.low conf.high statistic
-#>  200 - 300    200    300   -6.557     1.376 29.36    -9.37    -3.744    -4.764
-#>    p.value     p.adj   lsd p.method
-#>  4.749e-05 4.749e-05 2.813        t
+```
+
+
+| QB | Mean | SE | Lower 95% | Upper 95% |
+| :-- | --: | --: | --: | --: |
+| 200 | 44.66 | 0.97 | 42.66 | 46.65 |
+| 300 | 51.21 | 0.97 | 49.22 | 53.20 |
+
+Means at pressure = 1.538.\
+Degrees of freedom of the means (Satterthwaite (fixed + smooth coefficients)): 29.3 to 29.5 (mean 29.4); of the pairs: 29.4.\
+SED: 1.38; LSD (5%): 2.81.
+
+
+``` r
 predictmeans(fm, "QB", covariate = c(pressure = 1))$means
 #>    QB estimate std.error       df conf.low conf.high estimable
 #> 1 200 36.30263 0.9244872 36.54526 34.42865  38.17660      TRUE

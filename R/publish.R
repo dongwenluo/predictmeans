@@ -15,9 +15,11 @@
 #' The object holds the content only (numbers, roles, headers, notes); how it looks is decided when it is drawn:
 #' \code{print()} (plain text), \code{format(x, "latex")}, \code{format(x, "markdown")},
 #' \code{flextable::as_flextable(x)} (Word, PowerPoint), and in R Markdown or Quarto a chunk that returns the table
-#' gives LaTeX for a PDF and Markdown otherwise. With \code{options(predictmeans.knit = "publish")} a chunk that
-#' returns a result itself (e.g. \code{pm}) shows its \code{pm_publish()} table the same way (one table: e.g. the
-#' means on the model scale, or the ANOVA of \code{permmodels()}); by default it shows the console view.
+#' gives LaTeX for a PDF and Markdown otherwise. A chunk that returns a result itself (e.g. \code{pm}) shows its
+#' \code{pm_publish()} tables the same way: every table \code{print()} shows (the ANOVA and the coefficients of
+#' \code{permmodels()}, the slopes and their pairs of \code{pm_slopes()}), with the advice once; a result that
+#' \code{pm_publish()} cannot set (curves without \code{at}) shows the console view.
+#' \code{options(predictmeans.knit = "console")} gives the console view of \code{print()} for every result.
 #' @param x A result of \code{\link{predictmeans}}, \code{\link{contrastmeans}}, \code{\link{semipred}},
 #'   \code{\link{covariatemeans}}, \code{\link{pm_slopes}}, \code{\link{pm_joint}}, \code{\link{se_ranef}},
 #'   \code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}}, or an \code{anova()} table (of
@@ -496,6 +498,14 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
     map <- c(map, list(ratio = rcol, rlo = paste0(rs, "low"), rhi = paste0(rs, "high")))
   }
   if (type != "pairs") cols$label[cols$key == "est"] <- if (type == "slopes") "Slope" else "Estimate"
+  # posterior summaries (R/bayes.R): median, posterior SD, credible limits and pd, no tests
+  bayes <- identical(s$inference, "Bayesian")
+  if (bayes) {
+    cols$label[cols$key == "se"] <- "Posterior SD"
+    cols$label[cols$key == "p"] <- "pd"
+    map$se <- "posterior.sd"
+    map$p <- "pd"
+  }
   z <- !any(is.finite(p$df))                                          # z tests: no df column
   if (z) {
     cols <- cols[cols$key != "df", ]
@@ -504,9 +514,12 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
   cells <- pm_publish_cells(p, map)
   df <- p$df[is.finite(p$df)]
   notes <- pm_publish_notes(
-    df = if (z) "z tests (normal reference distribution)." else if (length(df) && !is.null(s$df_method))
+    df = if (bayes) paste0("Posterior medians, SDs and equal-tailed ", pct, " credible intervals of ", s$draws,
+                           " draws; pd: the probability of direction.") else
+      if (z) "z tests (normal reference distribution)." else if (length(df) && !is.null(s$df_method))
       paste0("Degrees of freedom: ", s$df_method, "."),
-    adjustment = if (adj) paste0("p-values adjusted by '", s$adjust, "'",
+    adjustment = if (bayes) { if (sim) "The limits are a simultaneous credible band (Besag et al. 1995)." } else
+      if (adj) paste0("p-values adjusted by '", s$adjust, "'",
                                  if (length(s$atvar) && type == "pairs")
                                    paste0(" within each level of ", paste(s$atvar, collapse = ":")),
                                  if (sim) "; the limits are simultaneous (they agree with the adjusted p-values)"
@@ -515,7 +528,8 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
     covariate = pm_publish_cov_note(s, what, s[["covariate"]]),
     back_transform = if (!is.na(rcol)) paste0("Ratios are exp() of the differences on the model scale; ",
                                               "their limits likewise.") else if (resp)
-      paste0("Response-scale differences by the delta method", if (r_pointwise) "; their limits are pointwise", "."))
+      paste0("Response-scale differences ", if (bayes) "from the draws" else "by the delta method",
+             if (r_pointwise) "; their limits are pointwise", "."))
   notes <- pm_publish_note_df(notes, pm_publish_advice_notes(x))
   pm_publish_new(rows, head, cols, cells, notes, digits, caption, type = type, settings = s)
 }
