@@ -124,3 +124,12 @@ test_that("the comparison-interval line is printed only with letter_ci = TRUE", 
   o <- capture.output(print(predictmeans(fm, "Variety", letter_ci = TRUE)))
   expect_true(any(grepl("^Comparison intervals: mean \\+/- [0-9.]+ SE \\([0-9.]+% intervals\\); means differ at the 5% level when these do not overlap", o)))
 })
+
+test_that("a covariate held at one value is printed once, not as a column", {
+  fm <- lm(yield ~ nitro + Variety + Block, data = Oats)
+  pm <- predictmeans(fm, "Variety")
+  expect_true("nitro" %in% names(pm$means))                 # tidy() keeps it
+  o <- capture.output(print(pm))
+  expect_false(any(grepl("nitro", o[grep("estimate", o)])))
+  expect_true(any(grepl("^Covariates fixed at: nitro = 0.3", o)))
+})

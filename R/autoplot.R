@@ -560,7 +560,9 @@ summary.predictmeans <- function(object, digits = getOption("predictmeans.digits
   s <- object$settings
   means <- object$means
   # the stored order (pm_col_order(), R/tidy.R) without the comparison intervals and bookkeeping
-  tab <- means[setdiff(names(means), c("comparison.low", "comparison.high", "n", "estimable"))]
+  # a covariate held at one value is said once, in the "Covariates fixed at" line, not as a constant column
+  fixed <- if (is.data.frame(s$covariates) && nrow(s$covariates) == 1) names(s$covariates)
+  tab <- means[setdiff(names(means), c("comparison.low", "comparison.high", "n", "estimable", fixed))]
   num <- vapply(tab, is.numeric, logical(1))
   tab[num] <- lapply(tab[num], function(z) signif(z, digits + 2))
   pairs <- object$pairs

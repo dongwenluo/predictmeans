@@ -91,6 +91,8 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 * `print()`/`summary()` explain the comparison intervals (and say that the confidence limits are not for comparing
   means) only with `letter_ci = TRUE`, when the letters come from them; the intervals stay in `means` and
   `settings$comparison`, and `autoplot(interval = "comparison")` explains them in its caption.
+* `print()`/`summary()` show a covariate held at one value once, in the "Covariates fixed at" line, not also as a
+  constant column of the means (the `means` table and `tidy()` keep the column).
 * `summary()` shows `p.adj` only when it differs from `p.value` (an adjustment, or permutation p-values).
 * `tidy(x, scale = "response")` of differences on the response scale (`contr_scale = "response"`) leaves out
   `statistic` (it is the model-scale one; `p.value` stays the model-scale test). A factor named `scale` keeps its

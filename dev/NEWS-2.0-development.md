@@ -5585,3 +5585,7 @@ result with pairs), explaining intervals the table does not show: a generic note
 `letter_ci = TRUE` (`settings$letter_ci`); `letter_ci` sets adj "none", so the "(not adjusted)" branch went. Tests:
 `test-print.R` (new, and the knit test now expects no line), `test-comparison.R` (caveat read from a letter_ci fit),
 `test-autoplot.R`; `tidy.md` snapshot.
+
+Step 4: a covariate held at one value (`settings$covariates` with one row) was printed as a constant column and again
+in "Covariates fixed at"; `summary.predictmeans()` now leaves the column out of the printed table (the stored
+`means` and `tidy()` keep it). Test in `test-print.R`.
