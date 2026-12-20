@@ -93,18 +93,17 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` (inside the repo renv would otherwise activate an empty library).
 - A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
   `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
-- Last done (2026-12-20, output fixes from the maintainer's runs after PR #92, 7 steps + review fixes): no tests
-  printed without `adj` (`settings$compare`; also semireg means, which gave letters; equivalence alone prints only
-  `p.equiv`); pairs columns estimate, SE, df, limits, then statistic, p.value, p.adj; comparison-interval line only
-  with `letter_ci = TRUE`; a covariate held at one value is not a printed column; `pm_check_dots()` stops misspelled
-  autoplot()/plot() arguments (`typr`); back-transformation note says what the median is ("of y for one
-  observation", log: also the geometric mean; "Over X: ..." when cells are averaged; `pm_median_label()`); a given
-  `trans` that is not the formula's inverse warns (`pm_trans_check()`, also Bayesian) and the `trans` help is
-  rewritten. Rule 1 review of `9bc75cf..13a88bd` (high): 11 findings, fixed in `2dcdecb` (one answered: the advice
-  repeats the median sentence; see the dev log); last reviewed commit: `2dcdecb` (after it only the re-knit
-  `e1e54be`). R CMD check with the full suite: 0/0/0; check_pkgdown clean. Next: the second block, R Markdown tables
-  as the default (`pm_publish()` shows everything print() shows; a test per class; `pm_knit_publish()` default
-  "publish", `options(predictmeans.knit = "console")`); PR to `main` when the maintainer asks.
+- Last done (2026-12-20, R Markdown tables as the default, after the output fixes): in a document a result shows its
+  `pm_publish()` tables (`pm_knit_publish()`, `pm_knit_tables()` in `R/publish-markdown.R`: every table print() shows,
+  advice once under the last); `options(predictmeans.knit = "console")` gives the console view; results pm_publish()
+  cannot set (curves without `at`, Bayesian means/contrasts) and errors fall back to it. Long layout when the means are
+  back-transformed. Bayesian slopes and curves published as posterior summaries; `print.pm_semimeans()` removed.
+  Rule 1 review of `ea0a52b..57fab8b` (high): 14 findings, fixed in `013f1d7` (decimals, notes for letters, vcov, KR,
+  z, permlist and equivalence, ordinal probabilities table, semireg labels via `pm_back_label(random =)` and
+  `bias_hint`, advice option); last reviewed commit: `013f1d7`. R CMD check with the full suite on `013f1d7`: running (result to be added);
+  check_pkgdown clean. Earlier the same day: the seven output fixes (no tests without `adj`, column order,
+  comparison-interval line only with `letter_ci`, constant covariate column, `pm_check_dots()`, median note,
+  `pm_trans_check()`), reviewed and fixed in `2dcdecb`. Next: PR to `main` when the maintainer asks.
 - Last done (2026-12-18, output review, block 1 of 5): one column order for every result table (`pm_col_order()`,
   `R/tidy.R`: keys (atvar first), statistics, second-scale columns, then group/n/estimable); `$pairs` with `atvar`
   lists only within-level pairs (the 1.x matrices keep all; advice counts 66 -> 18 in the Oats case), a `contrast`
@@ -385,7 +384,7 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `a9e7d3f` (2026-12-17, cloud: review of `a0bfa8f..5502ebb`, coxme and MCMCglmm equations, curve covariates; 9 findings fixed in `a9e7d3f`). Before it: `a0bfa8f` (2026-12-16, cloud: review of `c79bb2b..411e544`, pm_equation, pm_publish readers, 11 findings fixed). Before it: `19f62ed` (2026-12-13; R CMD check 0/0/0 on it, cloud: review of `c79bb2b..f09d9b8`, `pm_slopes(scale = "response")`, 12 findings, 11 fixed, 1 answered). Before it: `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
+**Last reviewed commit (Rule no. 1):** `013f1d7` (2026-12-20, cloud: review of `ea0a52b..57fab8b`, R Markdown tables as the default; 14 findings fixed in `013f1d7`). Before it: `2dcdecb` (2026-12-20, cloud: review of `9bc75cf..13a88bd`, output fixes; 11 findings). Before it: `9bc75cf` (2026-12-18, output review blocks). Before it: `a9e7d3f` (2026-12-17, cloud: review of `a0bfa8f..5502ebb`, coxme and MCMCglmm equations, curve covariates; 9 findings fixed in `a9e7d3f`). Before it: `a0bfa8f` (2026-12-16, cloud: review of `c79bb2b..411e544`, pm_equation, pm_publish readers, 11 findings fixed). Before it: `19f62ed` (2026-12-13; R CMD check 0/0/0 on it, cloud: review of `c79bb2b..f09d9b8`, `pm_slopes(scale = "response")`, 12 findings, 11 fixed, 1 answered). Before it: `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
 F01-F11, R >= 4.4, glmmTMB to Suggests; F02 TOST, F03 legitimate uses, F01, F05, F09 algebra and the glmmTMB refit
 paths checked fine; 14 findings, all fixed in `3db9db4`; snapshot of the 52 calls unchanged by the fixes;
 `check_pkgdown()` clean; R CMD check 0 errors, 0 warnings, 0 notes (tests included). The fixes themselves are reviewed with the next block). Before it:
