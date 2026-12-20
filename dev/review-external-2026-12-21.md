@@ -81,6 +81,19 @@ Block 4, speed (numbers unchanged: snapshot of the 52 calls, benchmarks):
 11. `pm_perm_tstats()` by `rowSums((rK %*% V) * rK)`; Wald F of raw refits only when a joint test is asked for.
 12. mvt: the family size is checked before the pair correlation is built; with `atvar`, one correlation per family.
 
+## The fuller report (pasted by the maintainer, same review): extra points
+
+| Point | Checked here | In the plan |
+|---|---|---|
+| A record per resampling test (requested, valid, failed, stopped early and why) | permmodels/bootmodels keep `nperm` and `failures`; the varcomp bootstrap keeps neither | Item 7 widened: one record, `pm_resample_record()`, in every resampling result |
+| One result constructor and validator | Agreed as a validator, not a new constructor: the result classes stay | Item 1 becomes `pm_check_result()` (row keys, `vcov()` names = mean rows, non-estimable rows NA on every scale, scale labels) at each front end's final assembly; the conformance tests run it on every class |
+| Estimand of the means and of the comparisons recorded separately | Holds (only `average` and `weights` now) | Item 5: `settings$estimand` (means; comparisons) and the labels read from it |
+| Bayesian class probabilities: medians need not sum to 1 | Holds (each draw sums to 1; the row of medians 0.9966) | New item: a note only when a row's medians visibly differ from 1; no posterior means added unless asked |
+| Slurm: workers within the allocation | No `SLURM_CPUS_PER_TASK` or core check anywhere | Optional Block 5: `ncore` capped at the allocation with a message; the Freedman-Lane refit mapper made once per call; `dev/bench-workers.R` for the maintainer's cluster (1, 2, 4, 8, 16 workers, BLAS threads 1). Default stays 1 |
+| Pair differences by index, rank only for Scheffe, F only when joint | Holds by reading | Block 4: rank and F made lazy (exact, cheap); pair indexing only after the whole call is profiled at 50/100/200 means |
+| 482 `inherits()`, about 23 direct S4 slot reads | Counts hold | No refactor for its own sake; a repeated decision moves into a method only when a change touches it |
+| Machine-readable compatibility matrix | The conformance helper has the classes | Deferred (could be generated from the helper later) |
+
 ## Questions for an outside check
 
 1. Check: with a complete enumeration of B index permutations (identity included), is the single-step max-|t|
