@@ -6,10 +6,7 @@ get_cor_grouping <- function(mod, levels = NULL) {
       struct <- mod
     }
     mod_formula <- nlme::getGroupsFormula(struct)
-    dat <- pm_get_data(mod)
-    if (inherits(na.action(mod), "exclude")) {
-      dat <- dat[-as.integer(na.action(mod)),,drop=FALSE]
-    }
+    dat <- pm_get_data(mod)          # (the fit's rows: na.omit and na.exclude rows already removed)
     grps <- stats::model.frame(mod_formula, data = dat)
     grps <- apply(grps, 1, paste, collapse = "/")
     if (is.null(levels)) {

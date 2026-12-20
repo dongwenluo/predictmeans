@@ -127,6 +127,13 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Bug fixes
 
+* gls and lme fits whose data changed after the fit (a column edited, rows added) gave other means without a word:
+  these fits have no model frame to compare with. Their data are now checked against the fit (the fixed part rebuilt
+  from them gives the fit's fitted values, the response its fitted values plus residuals), and a mismatch stops with
+  the possible causes. lme fits use the copy of the data they keep, so a later change does not matter. The `data`
+  you give comes first for every class: a gls fit ignored it and an lmer fit with the right `data` stopped; data
+  given that are not the fit's now stop for lm, glm and lmer too. With `na.exclude`, the correlation groups of
+  lme/gls fits (permutation whitening) lost as many rows again as there were missing values.
 * The parametric bootstrap of `varcomp(test = TRUE, test_method = "bootstrap")` and `anova()` of semireg fits gave
   p = 1 when every refit failed; the p-value is now missing, with a note ("all 30 bootstrap refits failed"). The test
   label counts failed draws ("parametric bootstrap (15 draws, 15 failed)") and says "stopped early" only when the

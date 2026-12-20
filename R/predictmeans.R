@@ -540,7 +540,9 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
 
   # The stages (R/predictmeans-stages.R): each takes the results of those
   # before it and returns a named list.
-  if (inherits(model, "MCMCglmm") && is.data.frame(data)) attr(model, "pm_data") <- data   # (R/bayes.R)
+  # the user's data travel with the fit: MCMCglmm (R/bayes.R); gls, lme: every reader of the fit's data, Kenward-Roger
+  # included, takes these rows (pm_get_data(), R/utils-refit.R)
+  if (inherits(model, c("MCMCglmm", "lme", "gls")) && is.data.frame(data)) attr(model, "pm_data") <- data
   opt <- pm_setup(list(model = model, modelterm = modelterm, data = data, pairwise = pairwise, atvar = atvar,
                        adj = adj, Df = dfa$Df, level = level, covariate = covariate, meandecr = meandecr,
                        letter_ci = letter_ci, trans = trans, trans_default = missing(trans),
