@@ -70,8 +70,9 @@ pm_publish(x, ...)
 \arguments{
 \item{x}{A result of \code{\link{predictmeans}}, \code{\link{contrastmeans}}, \code{\link{semipred}},
 \code{\link{covariatemeans}}, \code{\link{pm_slopes}}, \code{\link{pm_joint}}, \code{\link{se_ranef}},
-\code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}}, or an \code{anova()} table (of
-a model fitted with lme4: the package's own table).}
+\code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}}, \code{\link{pm_equation}}
+(\code{type = "fitted"} or \code{"by"}), or an \code{anova()} table (of a model fitted with lme4: the
+package's own table; of a \code{\link{semireg}} fit).}
 
 \item{digits}{Decimals: one number for all estimates (2 by default; p-values have 3, df 1), or a named vector
 by role, e.g. \code{c(estimate = 1, std.error = 2, p.value = 4)}. The numbers are stored unrounded; the views
@@ -151,5 +152,6 @@ format(pm_publish(predictmeans(fm, "nitro", adj = "tukey")), "latex")
 }
 \seealso{
 \code{\link{pm_publish_views}} (drawing the table), \code{\link{pm_publish_header}} (changing labels,
-  digits, notes, caption; merging and stacking tables; numbers in the text), \code{\link{pm_figure}} (figures)
+  digits, notes, caption; merging and stacking tables; numbers in the text with \code{pm_inline()}),
+  \code{\link{pm_equation}} (the model as equations), \code{\link{pm_figure}} (figures)
 }

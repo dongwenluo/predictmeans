@@ -90,5 +90,6 @@ fig
 pm_save(fig, file.path(tempdir(), "Fig1.pdf"))
 }
 \seealso{
-\code{\link{autoplot.predictmeans}}, \code{\link{autoplot_forest}}
+\code{\link{autoplot.predictmeans}}, \code{\link{autoplot_forest}}, \code{\link{pm_publish}} (tables),
+  \code{\link{pm_equation}} (equations)
 }

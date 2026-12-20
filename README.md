@@ -66,7 +66,7 @@ fm <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Oats)
 pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
 summary(pm)
 pm$means     # one row per mean: estimate, std.error, df, conf.low, conf.high, group, n, ...
-pm$pairs     # one row per comparison: estimate, std.error, df, statistic, p.value, p.adj, ...
+pm$pairs     # one row per comparison: estimate, std.error, df, limits, statistic, p.value, p.adj, ...
 advice(pm)   # cautions for this fit and these data, if any
 ggplot2::autoplot(pm)
 pm_publish(pm)   # a table for a paper: letters, SE, notes; also LaTeX, Markdown, Word
@@ -74,7 +74,8 @@ pm_publish(pm)   # a table for a paper: letters, SE, notes; also LaTeX, Markdown
 
 Every `predictmeans()` result has two data frames with fixed column names, `means` and
 `pairs`, and a list `settings` (how they were computed); `as.data.frame()`, `tidy()`,
-`coef()` and `vcov()` work on it.
+`coef()` and `vcov()` work on it. In R Markdown or Quarto a result shows its `pm_publish()` table;
+`options(predictmeans.knit = "console")` keeps the console view.
 
 ## Main functions
 
@@ -87,7 +88,7 @@ Every `predictmeans()` result has two data frames with fixed column names, `mean
 | Semiparametric models | `semireg()`, `semireg_tmb()`, `semipred()` |
 | Variance components, R², heritability | `varcomp()`, `R2_model()`, `heritability()` |
 | Model checks and advice | `pm_check()`, `residplot()`, `residvariogram()`, `CookD()`, `advice()` |
-| Tables and figures for a paper | `pm_publish()`, `pm_inline()`, `pm_figure()`, `pm_save()` |
+| Tables, model equations and figures for a paper | `pm_publish()`, `pm_inline()`, `pm_equation()`, `pm_figure()`, `pm_save()` |
 | Reference grid / K matrix | `Kmatrix()` |
 
 ## Documentation

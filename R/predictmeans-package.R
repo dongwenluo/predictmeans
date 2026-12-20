@@ -3,7 +3,7 @@
 #' @description
 #' \if{html}{\figure{logo.png}{options: style='float: right' alt='predictmeans logo' width='120'}}
 #'
-#' This package provides functions to diagnose and make inferences from linear, generalized linear, mixed and semiparametric models, such as those obtained from 'aov', 'lm', 'glm', 'gls', 'lme', 'lmer', 'glmer', 'glmmTMB', 'gam' and 'semireg'. Inferences include predicted means and standard errors, contrasts, multiple comparisons, permutation tests, adjusted R-square and graphs (\code{autoplot()}). Vignettes (\code{browseVignettes("predictmeans")}) show worked examples. For AI assistants, an agent skill is installed with the package: \code{system.file("skills/predictmeans", package = "predictmeans")} (a \file{SKILL.md} with the workflow and reporting rules, and one reference file per topic: result tables, scales, contrasts, curves, resampling, tables for a paper, Bayesian fits); \code{system.file("llms-context.md", package = "predictmeans")} lists those files.
+#' This package provides functions to diagnose and make inferences from linear, generalized linear, mixed and semiparametric models, such as those obtained from 'aov', 'lm', 'glm', 'gls', 'lme', 'lmer', 'glmer', 'glmmTMB', 'gam' and 'semireg'. Inferences include predicted means and standard errors, contrasts, multiple comparisons, permutation tests, adjusted R-square, graphs (\code{autoplot()}), and tables, model equations and figures for a paper (\code{\link{pm_publish}}, \code{\link{pm_equation}}, \code{\link{pm_figure}}). Vignettes (\code{browseVignettes("predictmeans")}) show worked examples. For AI assistants, an agent skill is installed with the package: \code{system.file("skills/predictmeans", package = "predictmeans")} (a \file{SKILL.md} with the workflow and reporting rules, and one reference file per topic: result tables, scales, contrasts, curves, resampling, tables for a paper, Bayesian fits); \code{system.file("llms-context.md", package = "predictmeans")} lists those files.
 #' @section Workflow:
 #' \if{html}{\figure{workflow.webp}{options: width='720' alt='From a fitted model to the report: diagnostics, tests, means and contrasts, variance components, then tables and plots'}}
 #' @section What predictmeans aims for:
@@ -21,7 +21,7 @@
 #'   \item Results are the same for any \code{ncore}.
 #' }
 #' @seealso \code{\link{predictmeans}}, \code{\link{autoplot.predictmeans}}, \code{\link{tidy.predictmeans}},
-#'   \code{\link{advice}}, \code{\link{pm_check}}
+#'   \code{\link{advice}}, \code{\link{pm_check}}, \code{\link{pm_publish}}, \code{\link{pm_equation}}
 #' @details
 #' \tabular{ll}{
 #' Package: \tab predictmeans\cr

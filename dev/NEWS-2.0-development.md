@@ -5662,3 +5662,11 @@ only `equivalence` is given; (7) semireg means: response label from the semer fi
 (10) `test-knit-tables.R` rewritten (6 tests, every note above); (11) wide layout notes where the limits are;
 (12) semireg two-part df label; (13) `back_transform$bias_hint` replaces text matching of the label (the 'sigma'
 wording of the advice is kept in `R/advice.R`, one place); (14) roxygen lists the knit tables and fallbacks.
+
+2026-12-20, docs (maintainer: is `pm_inline()` meant to be `pm_equation()`?): no, `pm_inline()` is exported and
+quotes one number of a `pm_publish()` table in the text (`?pm_publish_verbs`). `pm_equation()` was missing from the
+"Tables and figures for a paper" lists: added to the README row, the package help (description and see-also), the
+see-also of `pm_publish()` and `pm_figure()`, the overview and migrating vignettes and the skill's `publishing.md` (new
+section "The model as equations"; its list of classes pm_publish() takes brought up to date). `pm_publish(x)` help
+lists `pm_equation()` and `anova()` of semireg fits. README: the pairs columns in their order; one line on the knit
+default.

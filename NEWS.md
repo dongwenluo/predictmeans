@@ -185,6 +185,10 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   overdispersion, zero inflation, log responses), with the common wrong model. SKILL.md starts from the design and
   asks for the reason the model fits; 1.x argument names are no longer shown anywhere in the skill.
 
+* `pm_equation()` is listed with the tools for a paper (README, package help, the help of `pm_publish()` and
+  `pm_figure()`, the skill's `publishing.md`, which had no section on it); the README gives the pairs columns in
+  their order (limits before the test).
+
 # predictmeans 2.0.2
 
 ## Changes that affect results
