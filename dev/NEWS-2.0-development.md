@@ -5589,3 +5589,9 @@ result with pairs), explaining intervals the table does not show: a generic note
 Step 4: a covariate held at one value (`settings$covariates` with one row) was printed as a constant column and again
 in "Covariates fixed at"; `summary.predictmeans()` now leaves the column out of the printed table (the stored
 `means` and `tidy()` keep it). Test in `test-print.R`.
+
+Step 5 (maintainer: `autoplot(pa, typr = "pairs")` etc. all drew the means plot): the `...` of every autoplot()
+method (11, none uses it) swallowed unknown arguments. `pm_check_dots()` (`R/plot-style.R`), called first in each,
+stops with the closest formal by edit distance (`utils::adist`, at most max(2, nchar/3) edits) and the list of the
+method's arguments. Partial matching of R (scal -> scale) still works, as R does it before `...`. Docs of `...`
+updated; test in `test-autoplot.R` (predictmeans, plot(), covariatemeans, contrastmeans).

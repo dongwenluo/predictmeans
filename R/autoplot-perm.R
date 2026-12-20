@@ -35,7 +35,7 @@ pm_perm_dist_of <- function(x) {
 #'   coefficient), \code{"all"}, or the names of the tests to draw.
 #' @param bins Number of bins of each histogram.
 #' @param x A result, for \code{plot()}.
-#' @param \dots For \code{plot()}: arguments of \code{autoplot()}. Otherwise not used.
+#' @param \dots For \code{plot()}: arguments of \code{autoplot()}. In \code{autoplot()} an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).
 #' @return A \code{ggplot} object (\code{plot()} returns it invisibly).
 #' @details The p-value is the share of resampled statistics at least as large as the observed one, (b + 1)/(B + 1)
 #'   (see \code{\link{permmodels}}): the area of the histogram to the right of the line. Results made before
@@ -52,12 +52,14 @@ pm_perm_dist_of <- function(x) {
 #' @aliases autoplot.pm_permmodels autoplot.pm_permlmer plot.pm_permmodels plot.pm_permlmer
 #' @exportS3Method ggplot2::autoplot
 autoplot.pm_permmodels <- function(object, which = "terms", bins = 30, ...) {
+  pm_check_dots(...)
   pm_perm_plot(pm_perm_dist_of(object), which, bins)
 }
 
 #' @rdname autoplot_perm
 #' @exportS3Method ggplot2::autoplot
 autoplot.pm_permlmer <- function(object, which = "all", bins = 30, ...) {
+  pm_check_dots(...)
   pm_perm_plot(pm_perm_dist_of(object), which, bins)
 }
 

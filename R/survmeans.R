@@ -184,9 +184,10 @@ print.pm_survmeans <- function(x, digits = getOption("predictmeans.digits", 4), 
 #' @rdname survmeans
 #' @param object A \code{survmeans()} result.
 #' @param limits Draw the pointwise limits as bands.
-#' @param \dots Not used.
+#' @param \dots Not used: an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).
 #' @exportS3Method ggplot2::autoplot pm_survmeans
 autoplot.pm_survmeans <- function(object, limits = TRUE, ...) {
+  pm_check_dots(...)
   s <- object$settings
   cv <- object$curves
   vars <- strsplit(s$modelterm, ":", fixed = TRUE)[[1]]

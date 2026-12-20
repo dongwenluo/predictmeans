@@ -192,3 +192,17 @@ test_that("summary() describes the result", {
   pp <- predictmeans(fm, "nitro", permlist = perm, plot = FALSE, ncore = 1)
   expect_true(any(grepl("permutation \\(9 permutations\\)", capture.output(print(summary(pp))))))
 })
+
+test_that("autoplot() stops on a misspelled or unknown argument, naming the closest one", {
+  fm <- lm(yield ~ Variety + Block, data = Oats)
+  pm <- predictmeans(fm, "Variety", adj = "BH")
+  expect_error(ggplot2::autoplot(pm, typr = "pairs"), "unknown argument 'typr'; did you mean 'type'?", fixed = TRUE)
+  expect_error(plot(pm, typr = "pairs"), "did you mean 'type'?", fixed = TRUE)
+  expect_error(ggplot2::autoplot(pm, intervals = "sed"), "did you mean 'interval'?", fixed = TRUE)
+  expect_error(ggplot2::autoplot(pm, colour = "red"), "unknown argument 'colour'\nThe arguments of this plot: type,")
+  expect_s3_class(ggplot2::autoplot(pm, type = "pvalue"), "ggplot")
+  cm <- covariatemeans(lm(yield ~ nitro * Variety, data = Oats), "Variety", covariate = "nitro")
+  expect_error(ggplot2::autoplot(cm, grop = "Variety"), "did you mean 'group'?", fixed = TRUE)
+  ct <- contrastmeans(fm, "Variety", ctrmatrix = rbind(c(1, -1, 0)))
+  expect_error(ggplot2::autoplot(ct, scael = "model"), "did you mean 'scale'?", fixed = TRUE)
+})

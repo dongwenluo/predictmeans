@@ -52,7 +52,7 @@
 #'   \code{diff_band} (a difference), \code{ref} (the reference line and the marks where a band leaves it out),
 #'   \code{alpha}, \code{linewidth}, \code{points}, \code{point_alpha}, \code{point_size}, \code{palette} (curves by
 #'   group; ggplot2's own beyond its length), \code{surface_points}.
-#' @param \dots Not used.
+#' @param \dots Not used: an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).
 #' @return A \code{ggplot} object, or for \code{type = "3d"} a \pkg{plotly} widget. Add to it with \pkg{ggplot2}
 #'   (\code{+ labs(y = "Rate")}).
 #' @seealso \code{\link{covariatemeans}}, \code{\link{semipred}}, \code{\link{tidy.pm_curves}}
@@ -70,6 +70,7 @@
 autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
                                scales = c("fixed", "free", "free_x", "free_y"), scale = NULL, data = TRUE, jitter = 0,
                                interval = c("ci", "none"), title = NULL, style = list(), ...) {
+  pm_check_dots(...)
   # the plot settings of the call (plot_args, recorded in the result) are the
   # defaults; arguments given here win
   pa <- attr(object, "plot_args")

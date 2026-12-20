@@ -85,7 +85,7 @@
 #'   "legacy")} makes it the default. The 1.x tables stay elements of the result either way.
 #' @param pairs_table \code{FALSE} leaves out the table of pairs (as \code{print()}).
 #' @param \dots For \code{plot()}: arguments of \code{autoplot()}, with \code{xvar} for its \code{x} (in \code{plot()} \code{x} is the
-#'   result). Otherwise not used.
+#'   result). In \code{autoplot()} an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).
 #' @return
 #' \code{autoplot()} returns a \code{ggplot} object; \code{plot()} prints it and returns it invisibly;
 #' \code{summary()} returns an object whose print method shows the table and footer.
@@ -118,6 +118,7 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
                                   scale = c("auto", "model", "response"), data = FALSE, x = NULL, group = NULL,
                                   panel = NULL, scales = c("fixed", "free_y"), lines = TRUE, jitter = 0.1,
                                   values = FALSE, letters = FALSE, ...) {
+  pm_check_dots(...)
   if (identical(type, "response")) {
     stop("type = \"response\" is now type = \"ci\" (horizontal intervals) or scale = \"response\".", call. = FALSE)
   }

@@ -1597,6 +1597,7 @@ as.data.frame.pm_bayesmeans <- function(x, row.names = NULL, optional = FALSE, w
 #' @exportS3Method ggplot2::autoplot pm_bayesmeans
 autoplot.pm_bayesmeans <- function(object, type = c("means", "pairs", "draws"), scale = c("auto", "model", "response"),
                                    what = c("means", "pairs"), ...) {
+  pm_check_dots(...)
   type <- match.arg(type)
   scale <- match.arg(scale)
   s <- object$settings

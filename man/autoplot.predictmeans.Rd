@@ -60,7 +60,7 @@ when the means are back-transformed, else \code{"model"}. LSD and SED bars exist
 or of the \code{"pairs"}.}
 
 \item{\dots}{For \code{plot()}: arguments of \code{autoplot()}, with \code{xvar} for its \code{x} (in \code{plot()} \code{x} is the
-result). Otherwise not used.}
+result). In \code{autoplot()} an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).}
 
 \item{x, group, panel}{Names of factors of \code{modelterm} for the x axis, the lines (colours) and the panels.
 The defaults: with \code{atvar}, the panels are its levels and x the first other factor; else x is the first

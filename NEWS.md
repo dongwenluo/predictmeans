@@ -105,6 +105,10 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Bug fixes
 
+* `autoplot()` (and `plot()`) silently ignored an argument it does not take, so a misspelling such as
+  `autoplot(pm, typr = "pairs")` drew the default means plot. Every `autoplot()` method now stops on it and names the
+  closest argument ("unknown argument 'typr'; did you mean 'type'?").
+
 * Without `adj` (no comparisons asked for), `print()` and `summary()` of `predictmeans()` reported the pairs'
   t tests ("276 pairwise comparisons; 92 with p < 0.05"). They now give the SED and LSD and say that `adj`
   compares the pairs; `settings$compare` records whether comparisons were asked for.
