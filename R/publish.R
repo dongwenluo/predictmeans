@@ -31,7 +31,8 @@
 #'   \code{atvar} wide (the first factor of \code{modelterm} down, the second across, the SE, SED and LSD in rows
 #'   under the means, as a Genstat table of means); with \code{atvar} nested: the \code{atvar} factors (in the
 #'   order given) are the outer row blocks, the other factors the rows within them, as the letters compare means
-#'   within each block; more factors long. \code{"long"} or \code{"wide"} force one (wide needs two factors).
+#'   within each block; more factors, or back-transformed means (the wide grid holds one scale), long.
+#'   \code{"long"} or \code{"wide"} force one (wide needs two factors).
 #' @param digits Decimals: one number for all estimates (2 by default; p-values have 3, df 1), or a named vector
 #'   by role, e.g. \code{c(estimate = 1, std.error = 2, p.value = 4)}. The numbers are stored unrounded; the views
 #'   round them.
@@ -189,9 +190,17 @@ pm_publish_cells <- function(d, map, letters = NULL, letters_on = NULL) {
   out
 }
 
-## Notes of every result: its advice, one line each, cautions first.
-pm_publish_advice_notes <- function(x) {
+## The bias_adjust advice when the note of the back-transformed means already says it (and it adds no 'sigma').
+pm_publish_bias_said <- function(x) {
   a <- tryCatch(advice(x), error = function(e) NULL)
+  said <- grepl("bias_adjust = TRUE gives", x$settings$back_transform$estimate %||% "", fixed = TRUE)
+  if (said && !is.null(a) && !any(grepl("'sigma'", a$text[a$id == "bias_adjust"], fixed = TRUE))) "bias_adjust"
+}
+
+## Notes of every result: its advice, one line each, cautions first ('skip': ids said by the table's own notes).
+pm_publish_advice_notes <- function(x, skip = NULL) {
+  a <- tryCatch(advice(x), error = function(e) NULL)
+  if (!is.null(a)) a <- a[!a$id %in% skip, , drop = FALSE]
   if (is.null(a) || !nrow(a)) return(NULL)
   a <- a[order(a$level != "caution"), , drop = FALSE]
   stats::setNames(paste0(ifelse(a$level == "caution", "Caution: ", "Note: "), a$text), rep("advice", nrow(a)))
@@ -262,7 +271,9 @@ pm_publish.predictmeans <- function(x, table = c("means", "pairs", "probs"), lay
   s <- x$settings
   vars <- unlist(strsplit(s$modelterm, ":"))
   atvar <- s$atvar
-  if (layout == "auto") layout <- if (length(vars) == 2 && !length(atvar)) "wide" else "long"
+  # (the wide grid holds one scale: back-transformed means need the long layout, which shows both)
+  if (layout == "auto") layout <- if (length(vars) == 2 && !length(atvar) && is.null(x$means$response)) "wide" else
+    "long"
   if (layout == "wide" && length(vars) != 2) {
     stop("layout = \"wide\" needs two factors in modelterm; '", s$modelterm, "' has ", length(vars), ".",
          call. = FALSE)
@@ -276,7 +287,8 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
   scale <- pm_publish_scale_note(s, "Means")
   bt <- if (back) paste0("Back-transformed means and limits: ", pm_scale_label(s, "response"),
                          if (!is.null(s$back_transform$estimate)) paste0(" (", s$back_transform$estimate, ")"),
-                         "; SE, SED and LSD are on the model scale.")
+                         "; SE, SED and LSD are on the model scale.",
+                         if (!is.null(s$back_transform$note)) paste0(" ", s$back_transform$note))
   df <- means$df[is.finite(means$df)]
   sl <- pm_pairs_sed_lsd(x$pairs)
   # the df of the pairs (those of the SED, LSD and p-values) when they differ from those of the means
@@ -336,7 +348,7 @@ pm_publish_long <- function(x, vars, atvar, digits, caption) {
   notes <- pm_publish_note_df(pm_publish_means_notes(x, m, !is.null(lt), back = back),
                               c(if (!is.null(x$probs)) c(probs = paste0("The class probabilities: pm_publish(x, ",
                                                                          "table = \"probs\").")),
-                                pm_publish_advice_notes(x)))
+                                pm_publish_advice_notes(x, skip = if (back) pm_publish_bias_said(x))))
   pm_publish_new(rows, head, cols, cells, notes, digits, caption, type = if (length(atvar)) "nested" else "long",
                  settings = s)
 }
@@ -389,6 +401,8 @@ pm_publish_wide <- function(x, vars, digits, caption) {
   }
   notes <- pm_publish_note_df(pm_publish_means_notes(x, m, !is.null(lt), sedlsd_note = FALSE),
                               c(if (nrow(gone)) c(not_estimable = "\u2013 : no data for this combination."),
+                                if (!is.null(m$response)) c(back_transform = paste0(
+                                  "Means on the model scale only; layout = \"long\" gives the back-transformed means.")),
                                 if (nrow(rows) > n0) c(sed_lsd = paste0(
                                 "SE, SED and LSD in the rows under the means",
                                 if (any(rows$kind == "summary" & grepl(" (min|max)$", rows[[a]])))

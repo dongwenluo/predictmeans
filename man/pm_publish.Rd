@@ -98,7 +98,8 @@ the study; SAS and Genstat do not show it). \code{anova()} itself keeps the row.
 \code{atvar} wide (the first factor of \code{modelterm} down, the second across, the SE, SED and LSD in rows
 under the means, as a Genstat table of means); with \code{atvar} nested: the \code{atvar} factors (in the
 order given) are the outer row blocks, the other factors the rows within them, as the letters compare means
-within each block; more factors long. \code{"long"} or \code{"wide"} force one (wide needs two factors).}
+within each block; more factors, or back-transformed means (the wide grid holds one scale), long.
+\code{"long"} or \code{"wide"} force one (wide needs two factors).}
 }
 \value{
 An object of class \code{pm_publish}: a list with \code{rows} (row headers), \code{cols} (column keys,

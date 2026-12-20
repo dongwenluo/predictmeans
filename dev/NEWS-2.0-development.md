@@ -5627,3 +5627,11 @@ clipped sqrt inverse) and reads brmsfit fitted values; (9) semipred labelled fro
 check `trans` too; (11) plural wording. Not changed: the advice line repeats the median sentence of the print note;
 advice is stored for code and AI and can be switched off (`options(predictmeans.advice = FALSE)`). Tests in
 `test-back-transform.R`, `test-print.R`; related files pass.
+
+2026-12-20, R Markdown tables, steps 1-2: `pm_knit_tables()` (`R/publish-markdown.R`) lists the tables of print() for
+the knit view: permmodels/bootmodels ANOVA + coefficients, pm_slopes slopes + pairs, anova(<semireg>) fixed + smooth,
+one table otherwise; advice moved under the last table (once). `pm_publish.predictmeans(layout = "auto")` is long
+when the means are back-transformed (the wide grid dropped the response columns without a word); explicit wide adds a
+note. The back-transformation note of the long table carries `back_transform$note` ("Over block: ..."), and the
+bias_adjust advice is not repeated under it (`pm_publish_bias_said()`; kept when it adds 'sigma'). se_ranef already
+published every row. Tests: `test-knit-tables.R` (each class: the numbers of print() are in the knit tables).

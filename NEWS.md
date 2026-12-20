@@ -85,7 +85,11 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   digits of the percentages.
 * In R Markdown and Quarto, `options(predictmeans.knit = "publish")` makes a chunk that returns a result
   (predictmeans, contrastmeans, curves, pm_slopes, pm_joint, se_ranef, permmodels, varcomp, anova of a semireg fit)
-  show its `pm_publish()` table; by default it shows the console view, which has every table.
+  show its `pm_publish()` tables: every table `print()` shows (the ANOVA and the coefficients of `permmodels()`, the
+  slopes and their pairs of `pm_slopes()`, the smooth terms of `anova()` of a semireg fit, every row of `se_ranef()`),
+  the advice once, under the last; curves (no `at`) keep the console view. By default the console view.
+* `pm_publish()` of means with back-transformed values uses the long layout by default (the wide grid holds one scale;
+  an explicit `layout = "wide"` says where they are), and its note says how cells were averaged ("Over block: ...").
 * With a step-wise adjustment (holm, BH, ...) `print()`/`summary()` label the LSD "not adjusted", say in one line that
   no LSD goes with the adjusted p-values.
 * `print()`/`summary()` explain the comparison intervals (and say that the confidence limits are not for comparing
