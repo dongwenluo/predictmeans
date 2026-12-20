@@ -233,9 +233,9 @@ values given by name:
 predictmeans(fm, "QB")
 #> Predicted means of 'QB' from a semireg model (smooth terms included)
 #> 
-#>   QB estimate std.error    df conf.low conf.high group estimable
-#>  200    44.66    0.9740 29.45    42.66     46.65     a      TRUE
-#>  300    51.21    0.9723 29.26    49.22     53.20     b      TRUE
+#>   QB estimate std.error    df conf.low conf.high estimable
+#>  200    44.66    0.9740 29.45    42.66     46.65      TRUE
+#>  300    51.21    0.9723 29.26    49.22     53.20      TRUE
 #> 
 #> Pairwise comparisons (t tests, Satterthwaite (fixed + smooth coefficients) df; p.adj: none)
 #> 
@@ -244,9 +244,9 @@ predictmeans(fm, "QB")
 #>    p.value     p.adj   lsd p.method
 #>  4.749e-05 4.749e-05 2.813        t
 predictmeans(fm, "QB", covariate = c(pressure = 1))$means
-#>    QB estimate std.error       df conf.low conf.high group estimable
-#> 1 200 36.30263 0.9244872 36.54526 34.42865  38.17660     a      TRUE
-#> 2 300 38.81293 0.9262742 36.79462 36.93576  40.69009     a      TRUE
+#>    QB estimate std.error       df conf.low conf.high estimable
+#> 1 200 36.30263 0.9244872 36.54526 34.42865  38.17660      TRUE
+#> 2 300 38.81293 0.9262742 36.79462 36.93576  40.69009      TRUE
 ```
 
 For gaussian fits the tests are t tests with Satterthwaite df (next section), and
