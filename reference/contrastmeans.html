@@ -264,31 +264,31 @@ components are those of 1.x:</p>
 <span class="r-in"><span>            <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">contrastmeans</span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro:Variety"</span>, ctrmatrix<span class="op">=</span><span class="va">cm</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Contrasts of 'nitro:Variety' (95% limits; p.adj: none; Kenward-Roger df)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    contrast estimate std.error    df statistic   p.value     p.adj conf.low</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast 1    -8.50     9.715 30.23   -0.8749 3.885e-01 3.885e-01   -28.33</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast 2   -45.67     9.715 30.23   -4.7006 5.332e-05 5.332e-05   -65.50</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      11.33</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     -25.83</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    contrast estimate std.error    df conf.low conf.high statistic   p.value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast 1    -8.50     9.715 30.23   -28.33     11.33   -0.8749 3.885e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast 2   -45.67     9.715 30.23   -65.50    -25.83   -4.7006 5.332e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      p.adj</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3.885e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5.332e-05</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># 3. ... and both contrasts tested together (an F test with 2 numerator df)</span></span></span>
 <span class="r-in"><span><span class="va">ct</span> <span class="op">&lt;-</span> <span class="fu">contrastmeans</span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro:Variety"</span>, ctrmatrix<span class="op">=</span><span class="va">cm</span>, joint<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">ct</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Contrasts of 'nitro:Variety' (95% limits; p.adj: none; Kenward-Roger df)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    contrast estimate std.error    df statistic   p.value     p.adj conf.low</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast 1    -8.50     9.715 30.23   -0.8749 3.885e-01 3.885e-01   -28.33</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast 2   -45.67     9.715 30.23   -4.7006 5.332e-05 5.332e-05   -65.50</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      11.33</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     -25.83</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    contrast estimate std.error    df conf.low conf.high statistic   p.value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast 1    -8.50     9.715 30.23   -28.33     11.33   -0.8749 3.885e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast 2   -45.67     9.715 30.23   -65.50    -25.83   -4.7006 5.332e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      p.adj</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3.885e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5.332e-05</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Joint F test: F(2, 30.2) = 12.499, p = 0.000111</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">ct</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     contrast  estimate std.error       df  statistic      p.value        p.adj</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 contrast 1  -8.50000  9.715028 30.23075 -0.8749332 3.885088e-01 3.885088e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 contrast 2 -45.66667  9.715028 30.23075 -4.7006213 5.331526e-05 5.331526e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    conf.low conf.high p.method</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -28.33439  11.33439        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -65.50105 -25.83228        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     contrast  estimate std.error       df  conf.low conf.high  statistic</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 contrast 1  -8.50000  9.715028 30.23075 -28.33439  11.33439 -0.8749332</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 contrast 2 -45.66667  9.715028 30.23075 -65.50105 -25.83228 -4.7006213</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        p.value        p.adj p.method</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 3.885088e-01 3.885088e-01        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 5.331526e-05 5.331526e-05        t</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -335,16 +335,15 @@ predictmeans(model=fm, modelterm="nitro:Variety", atvar="Variety", adj="BH",
 #> 'BH' is step-wise: no LSD goes with its adjusted p-values; compare the means by them.
 #> p-values: permutation (99 permutations), adjusted by 'BH'.
 #> Means sharing a letter: no difference detected at the 5% level within each level of Variety (not evidence that they are equal).
-#> Comparison intervals: mean +/- 0.9097 SE (63.7% intervals); means differ at the 5% level (not adjusted) when these do not overlap (the LSDs differ: 1 of 18 pairs are judged differently by their own test). The 95% confidence limits are not for comparing means.
 
 ## Permutation test for specified contrasts
 cm <- rbind(c(-1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),
             c(0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0))
 contrastmeans(model=fm, modelterm="nitro:Variety", ctrmatrix=cm, permlist=permlme)
 #> Contrasts of 'nitro:Variety' (95% limits; p.adj: none; 99 permutations)
-#>    contrast estimate std.error df statistic p.value p.adj conf.low conf.high
-#>  contrast 1    -8.50     9.715 NA   -0.8749    0.38  0.38   -27.68     10.68
-#>  contrast 2   -45.67     9.715 NA   -4.7006    0.01  0.01   -68.24    -23.09
+#>    contrast estimate std.error df conf.low conf.high statistic p.value p.adj
+#>  contrast 1    -8.50     9.715 NA   -27.68     10.68   -0.8749    0.38  0.38
+#>  contrast 2   -45.67     9.715 NA   -68.24    -23.09   -4.7006    0.01  0.01
 
 ## The same by lmer, type II tests; refit = FALSE is much faster (no refits)
 fm3 <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Oats)
@@ -417,14 +416,14 @@ fm2 <- lm(mpg ~ wt + cyl, data = mtcars)
 pfl <- permmodels(fm2, nperm = 999, type = "II", seed = 1, method = "freedman-lane")
 ## ... and for the pairwise comparisons of the cyl means
 predictmeans(fm2, "cyl", permlist = pfl)$pairs
-#>   contrast level1 level2 estimate std.error df statistic p.value p.adj
-#> 1    4 - 6      4      6 4.255582  1.386073 NA  3.070244   0.009 0.009
-#> 2    4 - 8      4      8 6.070860  1.652288 NA  3.674214   0.003 0.003
-#> 3    6 - 8      6      8 1.815277  1.357634 NA  1.337089   0.185 0.185
-#>    conf.low conf.high      lsd    p.method
-#> 1  1.281825  7.229339 2.973757 permutation
-#> 2  2.625644  9.516075 3.445215 permutation
-#> 3 -1.036960  4.667515 2.852238 permutation
+#>   contrast level1 level2 estimate std.error df  conf.low conf.high statistic
+#> 1    4 - 6      4      6 4.255582  1.386073 NA  1.281825  7.229339  3.070244
+#> 2    4 - 8      4      8 6.070860  1.652288 NA  2.625644  9.516075  3.674214
+#> 3    6 - 8      6      8 1.815277  1.357634 NA -1.036960  4.667515  1.337089
+#>   p.value p.adj      lsd    p.method
+#> 1   0.009 0.009 2.973757 permutation
+#> 2   0.003 0.003 3.445215 permutation
+#> 3   0.185 0.185 2.852238 permutation
 ## Robust (HC3) statistics, for error variances that differ between the cyl groups
 permmodels(fm2, nperm = 999, type = "II", seed = 1, robust = TRUE)
 #> 

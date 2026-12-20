@@ -70,10 +70,10 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
                           (`0.6:Marvellous` - `0:Marvellous`))/2)
   contrastmeans(fm, "nitro:Variety", ctrmatrix = cm)
 #> Contrasts of 'nitro:Variety' (95% limits; p.adj: none; Kenward-Roger df)
-#>            contrast estimate std.error df statistic   p.value     p.adj
-#>    N_effect_Victory     47.0     7.683 45    6.1174 2.090e-07 2.090e-07
-#>  N_effect_vs_others      4.5     9.410 45    0.4782 6.348e-01 6.348e-01
-#>  conf.low conf.high
-#>     31.53     62.47
-#>    -14.45     23.45
+#>            contrast estimate std.error df conf.low conf.high statistic
+#>    N_effect_Victory     47.0     7.683 45    31.53     62.47    6.1174
+#>  N_effect_vs_others      4.5     9.410 45   -14.45     23.45    0.4782
+#>    p.value     p.adj
+#>  2.090e-07 2.090e-07
+#>  6.348e-01 6.348e-01
 ```

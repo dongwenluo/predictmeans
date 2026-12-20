@@ -107,38 +107,39 @@ has two schemes.
 
 perm <- permmodels(fm, nperm = 199, seed = 1, ncore = 1)
 perm
-#> 
-#> Coefficients of (fixed) effects:
-#>                            Estimate Std. Error t value Perm_p_value
-#> (Intercept)                 80.0000      9.107  8.7844             
-#> nitro0.2                    18.5000      7.683  2.4079        0.025
-#> nitro0.4                    34.6667      7.683  4.5122        0.005
-#> nitro0.6                    44.8333      7.683  5.8354        0.005
-#> VarietyMarvellous            6.6667      9.715  0.6862        0.545
-#> VarietyVictory              -8.5000      9.715 -0.8749        0.410
-#> nitro0.2:VarietyMarvellous   3.3333     10.865  0.3068        0.765
-#> nitro0.4:VarietyMarvellous  -4.1667     10.865 -0.3835        0.715
-#> nitro0.6:VarietyMarvellous  -4.6667     10.865 -0.4295        0.645
-#> nitro0.2:VarietyVictory     -0.3333     10.865 -0.0307        0.990
-#> nitro0.4:VarietyVictory      4.6667     10.865  0.4295        0.670
-#> nitro0.6:VarietyVictory      2.1667     10.865  0.1994        0.885
-#> 
-#> Note: Perm_p_value of t test is obtained using '199' Freedman-Lane permutations. The smallest attainable p-value is 1/(199 + 1) = 0.005.
-#> 
-#> ANOVA:
-#> Type I F tests (Freedman-Lane permutations; the model refitted to each permuted data set)
-#>               Df F value Perm_p_value
-#> nitro          3 37.6857        0.005
-#> Variety        2  1.4853        0.260
-#> nitro:Variety  6  0.3028        0.925
-#> 
-#> Note: Perm_p_value of F test is obtained using '199' Freedman-Lane permutations. The smallest attainable p-value is 1/(199 + 1) = 0.005.
-#> 
-#> Advice:
-#> ! Only 199 resamples: p-values at the floor (0.005) only say 'as small as
-#>   can be shown' (Monte Carlo SE about 0.015 at p = 0.05). Use nperm = 999
-#>   or more (4999 for reporting); 'seed' makes it reproducible.
 ```
+
+| Term          |  Df | F value | Permutation p |
+|:--------------|----:|--------:|--------------:|
+| nitro         |   3 |   37.69 |         0.005 |
+| Variety       |   2 |    1.49 |         0.260 |
+| nitro:Variety |   6 |    0.30 |         0.925 |
+
+Type I F tests (Freedman-Lane permutations; the model refitted to each
+permuted data set).  
+Permutation p of F test is obtained using 199 Freedman-Lane
+permutations. The smallest attainable p-value is 1/(199 + 1) = 0.005.
+
+| Term                       | Estimate | Std. Error | t value | Permutation p |
+|:---------------------------|---------:|-----------:|--------:|--------------:|
+| (Intercept)                |    80.00 |       9.11 |    8.78 |               |
+| nitro0.2                   |    18.50 |       7.68 |    2.41 |         0.025 |
+| nitro0.4                   |    34.67 |       7.68 |    4.51 |         0.005 |
+| nitro0.6                   |    44.83 |       7.68 |    5.84 |         0.005 |
+| VarietyMarvellous          |     6.67 |       9.71 |    0.69 |         0.545 |
+| VarietyVictory             |    -8.50 |       9.71 |   -0.87 |         0.410 |
+| nitro0.2:VarietyMarvellous |     3.33 |      10.87 |    0.31 |         0.765 |
+| nitro0.4:VarietyMarvellous |    -4.17 |      10.87 |   -0.38 |         0.715 |
+| nitro0.6:VarietyMarvellous |    -4.67 |      10.87 |   -0.43 |         0.645 |
+| nitro0.2:VarietyVictory    |    -0.33 |      10.87 |   -0.03 |         0.990 |
+| nitro0.4:VarietyVictory    |     4.67 |      10.87 |    0.43 |         0.670 |
+| nitro0.6:VarietyVictory    |     2.17 |      10.87 |    0.20 |         0.885 |
+
+Permutation p of t test is obtained using 199 Freedman-Lane
+permutations. The smallest attainable p-value is 1/(199 + 1) = 0.005.  
+Caution: Only 199 resamples: p-values at the floor (0.005) only say ‘as
+small as can be shown’ (Monte Carlo SE about 0.015 at p = 0.05). Use
+nperm = 999 or more (4999 for reporting); ‘seed’ makes it reproducible.
 
 For `lm`, `aov`, `lme` and `gls` models the tables are the model’s own
 tests with a `Perm_p_value` column; for the other classes they show the
@@ -149,26 +150,27 @@ data fixed at the fit).
 
 fm_cars <- lm(mpg ~ wt + factor(cyl), data = mtcars)
 permmodels(fm_cars, nperm = 999, type = "II", seed = 1)
-#> 
-#> Coefficients of (fixed) effects:
-#>              Estimate Std. Error t value Pr(>|t|) Perm_p_value
-#> (Intercept)    33.991     1.8878  18.006   <1e-04             
-#> wt             -3.206     0.7539  -4.252   0.0002        0.001
-#> factor(cyl)6   -4.256     1.3861  -3.070   0.0047        0.009
-#> factor(cyl)8   -6.071     1.6523  -3.674    0.001        0.003
-#> 
-#> Note: Perm_p_value of t test is obtained using '999' Freedman-Lane permutations. The smallest attainable p-value is 1/(999 + 1) = 0.001.
-#> 
-#> ANOVA:
-#> Anova Table (Type II tests)
-#> Response: mpg
-#>             Sum Sq Df F value Pr(>F) Perm_p_value
-#> wt          118.20  1  18.080 0.0002        0.001
-#> factor(cyl)  95.26  2   7.286 0.0028        0.005
-#> Residuals   183.06 28                            
-#> 
-#> Note: Perm_p_value of F test is obtained using '999' Freedman-Lane permutations. The smallest attainable p-value is 1/(999 + 1) = 0.001.
 ```
+
+| Term        | Sum Sq |  Df | F value | Pr(\>F) | Permutation p |
+|:------------|-------:|----:|--------:|--------:|--------------:|
+| wt          | 118.20 |   1 |   18.08 | \<0.001 |         0.001 |
+| factor(cyl) |  95.26 |   2 |    7.29 |   0.003 |         0.005 |
+| Residuals   | 183.06 |  28 |         |         |               |
+
+Anova Table (Type II tests). Response: mpg.  
+Permutation p of F test is obtained using 999 Freedman-Lane
+permutations. The smallest attainable p-value is 1/(999 + 1) = 0.001.
+
+| Term         | Estimate | Std. Error | t value | Pr(\>\|t\|) | Permutation p |
+|:-------------|---------:|-----------:|--------:|------------:|--------------:|
+| (Intercept)  |    33.99 |       1.89 |   18.01 |     \<0.001 |               |
+| wt           |    -3.21 |       0.75 |   -4.25 |     \<0.001 |         0.001 |
+| factor(cyl)6 |    -4.26 |       1.39 |   -3.07 |       0.005 |         0.009 |
+| factor(cyl)8 |    -6.07 |       1.65 |   -3.67 |       0.001 |         0.003 |
+
+Permutation p of t test is obtained using 999 Freedman-Lane
+permutations. The smallest attainable p-value is 1/(999 + 1) = 0.001.
 
 ## Pairwise comparisons and contrasts
 
@@ -191,19 +193,18 @@ summary(pm)
 #>    0.6   123.39     7.175 NA   106.32    140.46     c
 #> 
 #> 6 pairwise comparisons; 5 with p < 0.05.
-#>   contrast estimate std.error df statistic p.value p.adj conf.low conf.high
-#>    0 - 0.2  -19.500     4.436 NA    -4.396   0.005 0.005   -27.74 -11.26292
-#>    0 - 0.4  -34.833     4.436 NA    -7.853   0.005 0.005   -42.84 -26.82447
-#>  0.2 - 0.4  -15.333     4.436 NA    -3.457   0.005 0.005   -24.80  -5.86811
-#>    0 - 0.6  -44.000     4.436 NA    -9.919   0.005 0.005   -52.49 -35.50970
-#>  0.2 - 0.6  -24.500     4.436 NA    -5.523   0.005 0.005   -32.70 -16.30181
-#>  0.4 - 0.6   -9.167     4.436 NA    -2.067   0.055 0.055   -18.35   0.01485
+#>   contrast estimate std.error df conf.low conf.high statistic p.value p.adj
+#>    0 - 0.2  -19.500     4.436 NA   -27.74 -11.26292    -4.396   0.005 0.005
+#>    0 - 0.4  -34.833     4.436 NA   -42.84 -26.82447    -7.853   0.005 0.005
+#>  0.2 - 0.4  -15.333     4.436 NA   -24.80  -5.86811    -3.457   0.005 0.005
+#>    0 - 0.6  -44.000     4.436 NA   -52.49 -35.50970    -9.919   0.005 0.005
+#>  0.2 - 0.6  -24.500     4.436 NA   -32.70 -16.30181    -5.523   0.005 0.005
+#>  0.4 - 0.6   -9.167     4.436 NA   -18.35   0.01485    -2.067   0.055 0.055
 #> 
 #> SED: 4.436 (equal for all pairs)
 #> LSD (5%): min 8.009, mean 8.597, max 9.465 (they differ: use each pair's p-value or LSD)
 #> p-values: permutation (199 permutations), not adjusted.
 #> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-#> Comparison intervals: mean +/- 0.5991 SE (45.1% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: 1 of 6 pairs are judged differently by their own test). The 95% confidence limits are not for comparing means.
 #> 
 #> Advice:
 #> i 6 pairs tested without adjustment: some will be significant by chance. If
@@ -259,26 +260,25 @@ summary(pmw)
 #>    0.6   123.39     7.175 NA   106.32    140.46     c
 #> 
 #> 6 pairwise comparisons; 5 with adjusted p < 0.05.
-#>   contrast estimate std.error df statistic p.value p.adj adj.conf.low
-#>    0 - 0.2  -19.500     4.436 NA    -4.396   0.005 0.005       -31.15
-#>    0 - 0.4  -34.833     4.436 NA    -7.853   0.005 0.005       -46.48
-#>  0.2 - 0.4  -15.333     4.436 NA    -3.457   0.005  0.01       -26.98
-#>    0 - 0.6  -44.000     4.436 NA    -9.919   0.005 0.005       -55.65
-#>  0.2 - 0.6  -24.500     4.436 NA    -5.523   0.005 0.005       -36.15
-#>  0.4 - 0.6   -9.167     4.436 NA    -2.067   0.055 0.055       -20.81
-#>  adj.conf.high
-#>         -7.853
-#>        -23.186
-#>         -3.686
-#>        -32.353
-#>        -12.853
-#>          2.481
+#>   contrast estimate std.error df adj.conf.low adj.conf.high statistic p.value
+#>    0 - 0.2  -19.500     4.436 NA       -31.15        -7.853    -4.396   0.005
+#>    0 - 0.4  -34.833     4.436 NA       -46.48       -23.186    -7.853   0.005
+#>  0.2 - 0.4  -15.333     4.436 NA       -26.98        -3.686    -3.457   0.005
+#>    0 - 0.6  -44.000     4.436 NA       -55.65       -32.353    -9.919   0.005
+#>  0.2 - 0.6  -24.500     4.436 NA       -36.15       -12.853    -5.523   0.005
+#>  0.4 - 0.6   -9.167     4.436 NA       -20.81         2.481    -2.067   0.055
+#>  p.adj
+#>  0.005
+#>  0.005
+#>   0.01
+#>  0.005
+#>  0.005
+#>  0.055
 #> 
 #> SED: 4.436 (equal for all pairs)
 #> LSD (5%, westfall): 11.65 (equal for all pairs)
 #> p-values: permutation (199 permutations), adjusted by 'westfall'.
 #> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-#> Comparison intervals: mean +/- 0.8117 SE (58.3% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
 pmw$pairs[, c("level1", "level2", "p.value", "p.adj")]
 #>   level1 level2 p.value p.adj
 #> 1      0    0.2   0.005 0.005
@@ -308,26 +308,27 @@ fm_clin <- glmer(cbind(Favorable, Total - Favorable) ~ Treatment + (1 | Clinic),
                  family = binomial, data = Clinical)
 perm_clin <- permmodels(fm_clin, nperm = 199, seed = 1, ncore = 1)
 perm_clin
-#> 
-#> Coefficients of (fixed) effects:
-#>               Estimate Std. Error t value Perm_p_value
-#> (Intercept)    -1.1399     0.5591  -2.039             
-#> Treatmentdrug   0.7207     0.3070   2.347        0.075
-#> 
-#> Note: Perm_p_value of t test is obtained using '199' Freedman-Lane permutations. The smallest attainable p-value is 1/(199 + 1) = 0.005.
-#> 
-#> ANOVA:
-#> Type I F tests on the working (link) scale (Freedman-Lane permutations; the working linear mixed model refitted to each permuted data set)
-#>           Df F value Perm_p_value
-#> Treatment  1    5.51        0.075
-#> 
-#> Note: Perm_p_value of F test is obtained using '199' Freedman-Lane permutations. The smallest attainable p-value is 1/(199 + 1) = 0.005.
-#> 
-#> Advice:
-#> ! Only 199 resamples: p-values near 0.05 are uncertain (Monte Carlo SE
-#>   about 0.015 at p = 0.05). Use nperm = 999 or more (4999 for reporting);
-#>   'seed' makes it reproducible.
 ```
+
+| Term      |  Df | F value | Permutation p |
+|:----------|----:|--------:|--------------:|
+| Treatment |   1 |    5.51 |         0.075 |
+
+Type I F tests on the working (link) scale (Freedman-Lane permutations;
+the working linear mixed model refitted to each permuted data set).  
+Permutation p of F test is obtained using 199 Freedman-Lane
+permutations. The smallest attainable p-value is 1/(199 + 1) = 0.005.
+
+| Term          | Estimate | Std. Error | t value | Permutation p |
+|:--------------|---------:|-----------:|--------:|--------------:|
+| (Intercept)   |    -1.14 |       0.56 |   -2.04 |               |
+| Treatmentdrug |     0.72 |       0.31 |    2.35 |         0.075 |
+
+Permutation p of t test is obtained using 199 Freedman-Lane
+permutations. The smallest attainable p-value is 1/(199 + 1) = 0.005.  
+Caution: Only 199 resamples: p-values near 0.05 are uncertain (Monte
+Carlo SE about 0.015 at p = 0.05). Use nperm = 999 or more (4999 for
+reporting); ‘seed’ makes it reproducible.
 
 ## Testing random effects
 
@@ -352,17 +353,20 @@ distribution of Crainiceanu and Ruppert (2004) is used.
 ``` r
 
 varcomp(fm1 <- lmer(Reaction ~ Days + (Days | Subject), data = sleepstudy), test = TRUE)
-#>                             vcov     SE  2.5 %  97.5 %     LRT   p.value
-#> Subject.(Intercept)      612.100 288.79 289.45 2042.71 150.035 2.589e-32
-#> Subject.Days.(Intercept)   9.604  46.68 -75.95   89.05   0.041 8.395e-01
-#> Subject.Days              35.072  14.78  17.72   99.56  42.837 2.793e-10
-#> residual                 654.940  77.19 526.54  837.05      NA        NA
-#> 
-#> Tests (likelihood ratio, each row's model refitted):
-#>   Subject.(Intercept): drop (Days | Subject); chi2(3), conservative
-#>   Subject.Days.(Intercept): (Days | Subject) -> (Days || Subject); chi2(1)
-#>   Subject.Days: (Days | Subject) -> (1 | Subject); 0.5 chi2(1) + 0.5 chi2(2)
 ```
+
+| Component                       | Estimate |     SE |  2.5 % |  97.5 % |    LRT |       p |
+|:--------------------------------|---------:|-------:|-------:|--------:|-------:|--------:|
+| Subject                         |   612.10 | 288.79 | 289.45 | 2042.71 | 150.04 | \<0.001 |
+| Subject: cov((Intercept), Days) |     9.60 |  46.68 | -75.95 |   89.05 |   0.04 |   0.840 |
+| Subject: Days                   |    35.07 |  14.78 |  17.72 |   99.56 |  42.84 | \<0.001 |
+| Residual                        |   654.94 |  77.19 | 526.54 |  837.05 |        |         |
+
+Limits of the variances by the Satterthwaite method.  
+Likelihood ratio tests (each row’s model refitted): Subject: drop (Days
+\| Subject), chi2(3), conservative; Subject: cov((Intercept), Days):
+(Days \| Subject) -\> (Days \|\| Subject), chi2(1); Subject: Days: (Days
+\| Subject) -\> (1 \| Subject), 0.5 chi2(1) + 0.5 chi2(2).
 
 Where the reference distribution may be inaccurate (a term with fewer
 than six levels, binary data with fewer than five observations per
@@ -476,24 +480,24 @@ clinical trial data:
 
 boot <- bootmodels(fm_clin, nsim = 99, seed = 1)
 boot
-#> 
-#> Coefficients of (fixed) effects:
-#>               Estimate Std. Error z value Pr(>|z|) Boot_p_value
-#> (Intercept)    -1.1965     0.5529  -2.164   0.0305             
-#> Treatmentdrug   0.7382     0.3004   2.458   0.0140         0.03
-#> 
-#> ANOVA:
-#> Analysis of Variance Table
-#>           npar Sum Sq Mean Sq F value Boot_p_value
-#> Treatment    1  6.205   6.205   6.205         0.03
-#> 
-#> Note: Boot_p_value is from '99' parametric bootstrap samples under the global null model. The smallest attainable p-value is 1/(99 + 1) = 0.01.
-#> 
-#> Advice:
-#> ! Only 99 resamples: p-values near 0.05 are uncertain (Monte Carlo SE about
-#>   0.022 at p = 0.05). Use nperm = 999 or more (4999 for reporting); 'seed'
-#>   makes it reproducible.
 ```
+
+| Term      | npar | Sum Sq | Mean Sq | F value | Bootstrap p |
+|:----------|-----:|-------:|--------:|--------:|------------:|
+| Treatment |    1 |   6.21 |    6.21 |    6.21 |       0.030 |
+
+Analysis of Variance Table.  
+Bootstrap p is from 99 parametric bootstrap samples under the global
+null model. The smallest attainable p-value is 1/(99 + 1) = 0.01.
+
+| Term          | Estimate | Std. Error | z value | Pr(\>\|z\|) | Bootstrap p |
+|:--------------|---------:|-----------:|--------:|------------:|------------:|
+| (Intercept)   |    -1.20 |       0.55 |   -2.16 |       0.030 |             |
+| Treatmentdrug |     0.74 |       0.30 |    2.46 |       0.014 |       0.030 |
+
+Caution: Only 99 resamples: p-values near 0.05 are uncertain (Monte
+Carlo SE about 0.022 at p = 0.05). Use nperm = 999 or more (4999 for
+reporting); ‘seed’ makes it reproducible.
 
 Its result is used as a `permlist`; the `pairs` table then says
 `"bootstrap"`:
@@ -514,8 +518,8 @@ summary(pmb)
 #>            0.17715             0.6500     b
 #> 
 #> 1 pairwise comparisons; 1 with p < 0.05.
-#>        contrast estimate std.error df statistic p.value conf.low conf.high
-#>  control - drug  -0.7382    0.3004 NA    -2.458    0.03   -1.269   -0.2078
+#>        contrast estimate std.error df conf.low conf.high statistic p.value
+#>  control - drug  -0.7382    0.3004 NA   -1.269   -0.2078    -2.458    0.03
 #>  odds.ratio
 #>       0.478
 #> 
@@ -523,7 +527,6 @@ summary(pmb)
 #> LSD (5%): 0.5304 (equal for all pairs)
 #> p-values: permutation (99 permutations), not adjusted.
 #> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-#> Comparison intervals: mean +/- 0.4821 SE (37% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
 #> Back-transformed by the inverse link: 'response' is the typical cluster (random effects at zero; bias_adjust = TRUE gives the mean over the clusters).
 #> 
 #> Advice:
@@ -552,24 +555,29 @@ variance:
 mt <- transform(mtcars, cyl = factor(cyl))
 fm_mt <- lm(mpg ~ wt + cyl, data = mt)
 permmodels(fm_mt, nperm = 999, type = "II", seed = 1, robust = TRUE)
-#> 
-#> Coefficients of (fixed) effects (robust standard errors):
-#>             Estimate Robust SE t value Perm_p_value
-#> (Intercept)   33.991    2.1414  15.873             
-#> wt            -3.206    0.7548  -4.247        0.001
-#> cyl6          -4.256    1.2893  -3.301        0.003
-#> cyl8          -6.071    1.6077  -3.776        0.004
-#> 
-#> Note: Perm_p_value of robust t test is obtained using '999' sign flips of the Freedman-Lane residuals (wild bootstrap). The smallest attainable p-value is 1/(999 + 1) = 0.001.
-#> 
-#> ANOVA:
-#> Type II robust (HC3) Wald F tests (Freedman-Lane residuals, sign flips)
-#>     Df F value Perm_p_value
-#> wt   1  18.035        0.001
-#> cyl  2   7.181        0.007
-#> 
-#> Note: Perm_p_value of robust F test is obtained using '999' sign flips of the Freedman-Lane residuals (wild bootstrap). The smallest attainable p-value is 1/(999 + 1) = 0.001.
 ```
+
+| Term |  Df | F value | Permutation p |
+|:-----|----:|--------:|--------------:|
+| wt   |   1 |   18.03 |         0.001 |
+| cyl  |   2 |    7.18 |         0.007 |
+
+Type II robust (HC3) Wald F tests (Freedman-Lane residuals, sign
+flips).  
+Permutation p of robust F test is obtained using 999 sign flips of the
+Freedman-Lane residuals (wild bootstrap). The smallest attainable
+p-value is 1/(999 + 1) = 0.001.
+
+| Term        | Estimate | Robust SE | t value | Permutation p |
+|:------------|---------:|----------:|--------:|--------------:|
+| (Intercept) |    33.99 |      2.14 |   15.87 |               |
+| wt          |    -3.21 |      0.75 |   -4.25 |         0.001 |
+| cyl6        |    -4.26 |      1.29 |   -3.30 |         0.003 |
+| cyl8        |    -6.07 |      1.61 |   -3.78 |         0.004 |
+
+Permutation p of robust t test is obtained using 999 sign flips of the
+Freedman-Lane residuals (wild bootstrap). The smallest attainable
+p-value is 1/(999 + 1) = 0.001.
 
 Pairs and contrasts from this result use the robust statistics and
 robust standard errors. For mixed models, model the variances instead

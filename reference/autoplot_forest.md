@@ -63,7 +63,9 @@ plot(x, ...)
 - ...:
 
   For [`plot()`](https://rdrr.io/r/graphics/plot.default.html):
-  arguments of `autoplot()`. Otherwise not used.
+  arguments of `autoplot()`. In `autoplot()` an argument the method does
+  not take stops (a misspelled one names the closest, e.g. `typr` for
+  `type`).
 
 - x:
 

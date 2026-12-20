@@ -110,19 +110,22 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
 - adj:
 
   Pairwise comparisons and the method for adjusting their p-values.
-  `NULL` (the default): no comparisons asked for; a method compares the
-  pairs and shows the p-value matrices (t values above the diagonal) and
-  the letter groups (`atvar`, `permlist` and `letter_ci` also ask for
-  comparisons, unadjusted unless `adj` is given). The `pairs` table
-  (every difference, SE, df, p-value, adjusted p-value and limits) is
-  made whenever comparisons are asked for, and otherwise for up to 100
-  means. With more means (e.g. several hundred lines of a breeding
-  trial) and no comparison asked for, the means, their SEs and the SED
-  and LSD summaries (maximum, minimum, average) are computed from the
-  covariance of the means, without a row per pair (300 means: about a
-  second), and `pairs` is `NULL`. No letter groups are made for more
-  than 100 means; `options(predictmeans.max_means = )` changes the limit
-  of 100. The methods are "none", "tukey", "holm", "hochberg", "hommel",
+  `NULL` (the default): no comparisons asked for
+  ([`print()`](https://rdrr.io/r/base/print.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) then give the SED
+  and LSD, no tests); a method compares the pairs and shows the p-value
+  matrices (t values above the diagonal) and the letter groups (`atvar`,
+  `permlist` and `letter_ci` also ask for comparisons, unadjusted unless
+  `adj` is given). The `pairs` table (every difference, SE, df, p-value,
+  adjusted p-value and limits) is made whenever comparisons are asked
+  for, and otherwise for up to 100 means. With more means (e.g. several
+  hundred lines of a breeding trial) and no comparison asked for, the
+  means, their SEs and the SED and LSD summaries (maximum, minimum,
+  average) are computed from the covariance of the means, without a row
+  per pair (300 means: about a second), and `pairs` is `NULL`. No letter
+  groups are made for more than 100 means;
+  `options(predictmeans.max_means = )` changes the limit of 100. The
+  methods are "none", "tukey", "holm", "hochberg", "hommel",
   "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe" and "mvt".
   "sidak", "scheffe" (rank of the family: number of means - 1) and "mvt"
   (single-step multivariate t, the exact counterpart of SAS
@@ -197,24 +200,35 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
 
 - trans:
 
-  A function object for calculating the back transformed means, e.g.
-  `trans=exp`. When it is not given and the response is transformed in
-  the model formula (`log(y)`, `log(y + c)`, `log10(y)`, `log2(y)`,
-  `log1p(y)`, `sqrt(y)`, `y^p`, `1/y`, `qlogis(y)`, `asin(sqrt(y))`,
+  Usually not needed: the back-transformation is found from the model.
+  For a response transformed in the model formula (`log(y)`,
+  `log(y + c)`, `log10(y)`, `log2(y)`, `log1p(y)`, `sqrt(y)`, `y^p`,
+  `1/y`, `qlogis(y)`, `asin(sqrt(y))`,
   [`pm_boxcox`](https://dongwenluo.github.io/predictmeans/reference/pm_boxcox.md)`(y, lambda)`,
-  `pm_yeojohnson(y, lambda)`), the inverse is used, constant included,
-  and a message says so; `trans = I` keeps the model scale only. Models
-  with a link (`glm`, `glmer`, `glmmTMB`) are back-transformed with its
-  inverse, unless `trans` is given: then `trans` is used (with a
-  message), and `trans = I` keeps the link scale, as in
-  [`covariatemeans`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
-  (before 2.0 a given `trans` was silently replaced by the inverse
-  link). What the back-transformed mean is depends on the model: for a
-  GLM the mean; for a GLMM the response of a typical cluster (random
-  effects at zero); for a transformed response the median of the
-  original scale (the geometric mean for a log). `bias_adjust = TRUE`
-  gives the mean in the last two cases; `settings$back_transform` and
+  `pm_yeojohnson(y, lambda)`) it is the exact inverse, constant included
+  (`log(y + 2)`: `exp(x) - 2`), and a message names it; for a model with
+  a link (`glm`, `glmer`, `glmmTMB`) it is the inverse link. The means
+  then come on both scales: `estimate` (model scale) and `response`
+  (original scale), with `bias_adjust` for the mean (below). Give
+  `trans` only for a transformation predictmeans cannot see (a function,
+  e.g. `trans = function(x) 10^x` for a response transformed before
+  fitting), or `trans = I` for no back-transformation. A given `trans`
+  replaces the one found: with a message for a link (before 2.0 it was
+  silently replaced by the inverse link), with a warning when it is not
+  the inverse of the formula's transformation (`trans = exp` for
+  `log(y + 2)`).
+
+  What `response` is: for a GLM the mean; for a GLMM the response of a
+  typical cluster (random effects at zero); for a transformed response
+  the median of the response for one observation (a monotone
+  transformation keeps the median of the normal model scale; for
+  `log(y)` also the geometric mean). `bias_adjust = TRUE` gives the mean
+  in the last two cases. For means averaged over other factors this
+  holds for each cell: the cells are averaged on the model scale, then
+  back-transformed (`average = "response"` averages the back-transformed
+  cells). `settings$back_transform` and
   [`summary()`](https://rdrr.io/r/base/summary.html) say which it is.
+
   Response-scale limits are the back-transformed model-scale limits,
   clipped to the values the response can take (`sqrt(y)`, a sqrt link:
   not below 0); they are NA when the interval lies wholly outside those
@@ -654,24 +668,25 @@ each back-transformed block whole (`response` with its SE and limits;
   within a level, the families, are listed), `contrast` (`"A:L - B:L"`;
   within a level of `atvar` without its factors, `"A - B"`), `level1`,
   `level2`, `estimate` (mean of `level1` minus mean of `level2`),
-  `std.error`, `df`, `statistic` (t), `p.value`, `p.adj` (adjusted by
-  `adj`, within each level of `atvar` when given), `p.equiv` (with
-  `equivalence`: the TOST p-value), `conf.low` and `conf.high` (limits
-  of each difference at `conf_level`, not adjusted), `lsd` (the
-  half-width of those limits), `adj.conf.low` and `adj.conf.high`
-  (simultaneous limits within each family, which exclude 0 exactly when
-  `p.adj` is below `1 - conf_level`, as SAS `AdjLower` and `AdjUpper`
-  and emmeans; for `adj` "tukey" (each pair's own df, as SAS
-  `ADJDFE=ROW`), "bonferroni", "sidak", "scheffe" and "mvt"; the
-  step-down and false discovery rate methods have none) and `p.method`;
-  with `permlist` the limits are permutation-t limits (estimate +- c SE,
-  c the critical value of the permutation test), and the adjusted limits
-  use the permutation distribution of the family's largest \|t\|
-  ("tukey", "mvt", "westfall") or each pair's at level/m ("bonferroni",
-  "sidak"); for a log link or `trans = exp` also `ratio` (of the
-  back-transformed means, `exp(estimate)`), `ratio.std.error` (delta
-  method, as emmeans), `ratio.conf.low`, `ratio.conf.high` and, with
-  simultaneous limits, `ratio.adj.conf.low`, `ratio.adj.conf.high`
+  `std.error`, `df`, `conf.low` and `conf.high` (limits of each
+  difference at `conf_level`, not adjusted), `adj.conf.low` and
+  `adj.conf.high` (simultaneous limits within each family, which exclude
+  0 exactly when `p.adj` is below `1 - conf_level`, as SAS `AdjLower`
+  and `AdjUpper` and emmeans; for `adj` "tukey" (each pair's own df, as
+  SAS `ADJDFE=ROW`), "bonferroni", "sidak", "scheffe" and "mvt"; the
+  step-down and false discovery rate methods have none), `statistic`
+  (t), `p.value`, `p.adj` (adjusted by `adj`, within each level of
+  `atvar` when given), `p.equiv` (with `equivalence`: the TOST p-value),
+  `lsd` (the half-width of the unadjusted limits) and `p.method` (the
+  estimate with its limits first, then its test); with `permlist` the
+  limits are permutation-t limits (estimate +- c SE, c the critical
+  value of the permutation test), and the adjusted limits use the
+  permutation distribution of the family's largest \|t\| ("tukey",
+  "mvt", "westfall") or each pair's at level/m ("bonferroni", "sidak");
+  for a log link or `trans = exp` also `ratio` (of the back-transformed
+  means, `exp(estimate)`), `ratio.std.error` (delta method, as emmeans),
+  `ratio.conf.low`, `ratio.conf.high` and, with simultaneous limits,
+  `ratio.adj.conf.low`, `ratio.adj.conf.high`
   ([`exp()`](https://rdrr.io/r/base/Log.html) of the model-scale
   limits); for a logit link `odds.ratio`, Cox models `hazard.ratio`,
   survreg `time.ratio`, each with the same columns.
@@ -679,10 +694,11 @@ each back-transformed block whole (`response` with its SE and limits;
 - settings:
 
   A list with the options used: model term, significance level,
-  adjustment method, `atvar`, degrees-of-freedom method, `vcov_adjust`,
-  `vcov` (`"model"`, `"HC3"`, ...), `source` (where the basis comes
-  from: `"model"`, or `"emmeans"` / `"marginaleffects"` for a class
-  without an adapter, see
+  adjustment method, `compare` (comparisons asked for: `adj`, `atvar`,
+  `permlist`, `letter_ci` or `equivalence`), `letter_ci`, `atvar`,
+  degrees-of-freedom method, `vcov_adjust`, `vcov` (`"model"`, `"HC3"`,
+  ...), `source` (where the basis comes from: `"model"`, or `"emmeans"`
+  / `"marginaleffects"` for a class without an adapter, see
   [`pm_coef`](https://dongwenluo.github.io/predictmeans/reference/pm_coef.md)),
   `singular` (a singular lmer/glmer fit; advice `singular_fit` says so
   too), number of permutations, covariate values, model class and
@@ -814,19 +830,9 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #>    0.4   114.22     7.175 6.792    97.15    131.29
 #>    0.6   123.39     7.175 6.792   106.32    140.46
 #> 
-#> 6 pairwise comparisons; 6 with p < 0.05.
-#>   contrast estimate std.error df statistic  p.value conf.low conf.high
-#>    0 - 0.2  -19.500     4.436 45    -4.396  < 1e-04   -28.43  -10.5659
-#>    0 - 0.4  -34.833     4.436 45    -7.853  < 1e-04   -43.77  -25.8993
-#>  0.2 - 0.4  -15.333     4.436 45    -3.457 0.001205   -24.27   -6.3993
-#>    0 - 0.6  -44.000     4.436 45    -9.919  < 1e-04   -52.93  -35.0659
-#>  0.2 - 0.6  -24.500     4.436 45    -5.523  < 1e-04   -33.43  -15.5659
-#>  0.4 - 0.6   -9.167     4.436 45    -2.067  0.04456   -18.10   -0.2326
-#> 
 #> SED: 4.436 (equal for all pairs)
 #> LSD (5%): 8.934 (equal for all pairs)
-#> p-values: t tests, not adjusted.
-#> Comparison intervals: mean +/- 0.6226 SE (44.6% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
+#> No comparisons asked for: adj = "none" (or a method, e.g. "tukey") compares the 6 pairs.
   pm$means
 #>   nitro  estimate std.error       df  conf.low conf.high comparison.low
 #> 1     0  79.38889  7.174754 6.791824  62.31730  96.46047       74.92186
@@ -839,20 +845,20 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #> 3       118.68925 18      TRUE
 #> 4       127.85592 18      TRUE
   pm$pairs
-#>    contrast level1 level2   estimate std.error       df statistic      p.value
-#> 1   0 - 0.2      0    0.2 -19.500000  4.435752 45.00014 -4.396098 6.656699e-05
-#> 2   0 - 0.4      0    0.4 -34.833333  4.435752 45.00014 -7.852859 5.648849e-10
-#> 3 0.2 - 0.4    0.2    0.4 -15.333333  4.435752 45.00014 -3.456761 1.205045e-03
-#> 4   0 - 0.6      0    0.6 -44.000000  4.435752 45.00014 -9.919400 6.696622e-13
-#> 5 0.2 - 0.6    0.2    0.6 -24.500000  4.435752 45.00014 -5.523302 1.583303e-06
-#> 6 0.4 - 0.6    0.4    0.6  -9.166667  4.435752 45.00014 -2.066542 4.456070e-02
-#>          p.adj  conf.low   conf.high      lsd p.method
-#> 1 6.656699e-05 -28.43406 -10.5659375 8.934062        t
-#> 2 5.648849e-10 -43.76740 -25.8992708 8.934062        t
-#> 3 1.205045e-03 -24.26740  -6.3992708 8.934062        t
-#> 4 6.696622e-13 -52.93406 -35.0659375 8.934062        t
-#> 5 1.583303e-06 -33.43406 -15.5659375 8.934062        t
-#> 6 4.456070e-02 -18.10073  -0.2326042 8.934062        t
+#>    contrast level1 level2   estimate std.error       df  conf.low   conf.high
+#> 1   0 - 0.2      0    0.2 -19.500000  4.435752 45.00014 -28.43406 -10.5659375
+#> 2   0 - 0.4      0    0.4 -34.833333  4.435752 45.00014 -43.76740 -25.8992708
+#> 3 0.2 - 0.4    0.2    0.4 -15.333333  4.435752 45.00014 -24.26740  -6.3992708
+#> 4   0 - 0.6      0    0.6 -44.000000  4.435752 45.00014 -52.93406 -35.0659375
+#> 5 0.2 - 0.6    0.2    0.6 -24.500000  4.435752 45.00014 -33.43406 -15.5659375
+#> 6 0.4 - 0.6    0.4    0.6  -9.166667  4.435752 45.00014 -18.10073  -0.2326042
+#>   statistic      p.value        p.adj      lsd p.method
+#> 1 -4.396098 6.656699e-05 6.656699e-05 8.934062        t
+#> 2 -7.852859 5.648849e-10 5.648849e-10 8.934062        t
+#> 3 -3.456761 1.205045e-03 1.205045e-03 8.934062        t
+#> 4 -9.919400 6.696622e-13 6.696622e-13 8.934062        t
+#> 5 -5.523302 1.583303e-06 1.583303e-06 8.934062        t
+#> 6 -2.066542 4.456070e-02 4.456070e-02 8.934062        t
   pm$settings
 #> $modelterm
 #> [1] "nitro"
@@ -862,6 +868,12 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #> 
 #> $adjust
 #> [1] "none"
+#> 
+#> $compare
+#> [1] FALSE
+#> 
+#> $letter_ci
+#> [1] FALSE
 #> 
 #> $atvar
 #> NULL
@@ -993,50 +1005,49 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #>      Victory   0.6   118.50     9.107 16.08    99.20     137.8    b 
 #> 
 #> 18 pairwise comparisons within each level of Variety; 10 with adjusted p < 0.05.
-#>           by  contrast estimate std.error df statistic   p.value    p.adj
-#>  Golden Rain   0 - 0.2  -18.500     7.683 45   -2.4079    0.0202  0.09004
-#>  Golden Rain   0 - 0.4  -34.667     7.683 45   -4.5122   < 1e-04  0.00026
-#>  Golden Rain   0 - 0.6  -44.833     7.683 45   -5.8354   < 1e-04  < 1e-04
-#>  Golden Rain 0.2 - 0.4  -16.167     7.683 45   -2.1042   0.04098   0.1673
-#>  Golden Rain 0.2 - 0.6  -26.333     7.683 45   -3.4275  0.001313 0.006939
-#>  Golden Rain 0.4 - 0.6  -10.167     7.683 45   -1.3233    0.1924   0.5533
-#>   Marvellous   0 - 0.2  -21.833     7.683 45   -2.8418  0.006719  0.03281
-#>   Marvellous   0 - 0.4  -30.500     7.683 45   -3.9698 0.0002562 0.001416
-#>   Marvellous   0 - 0.6  -40.167     7.683 45   -5.2280   < 1e-04  < 1e-04
-#>   Marvellous 0.2 - 0.4   -8.667     7.683 45   -1.1280    0.2653   0.6744
-#>   Marvellous 0.2 - 0.6  -18.333     7.683 45   -2.3862   0.02129  0.09436
-#>   Marvellous 0.4 - 0.6   -9.667     7.683 45   -1.2582    0.2148   0.5938
-#>      Victory   0 - 0.2  -18.167     7.683 45   -2.3645   0.02243  0.09884
-#>      Victory   0 - 0.4  -39.333     7.683 45   -5.1196   < 1e-04  < 1e-04
-#>      Victory   0 - 0.6  -47.000     7.683 45   -6.1174   < 1e-04  < 1e-04
-#>      Victory 0.2 - 0.4  -21.167     7.683 45   -2.7550  0.008441  0.04058
-#>      Victory 0.2 - 0.6  -28.833     7.683 45   -3.7529 0.0004985 0.002714
-#>      Victory 0.4 - 0.6   -7.667     7.683 45   -0.9979    0.3237   0.7514
-#>  adj.conf.low adj.conf.high
-#>        -39.00        1.9958
-#>        -55.16      -14.1709
-#>        -65.33      -24.3375
-#>        -36.66        4.3291
-#>        -46.83       -5.8375
-#>        -30.66       10.3291
-#>        -42.33       -1.3375
-#>        -51.00      -10.0042
-#>        -60.66      -19.6709
-#>        -29.16       11.8291
-#>        -38.83        2.1625
-#>        -30.16       10.8291
-#>        -38.66        2.3291
-#>        -59.83      -18.8375
-#>        -67.50      -26.5042
-#>        -41.66       -0.6709
-#>        -49.33       -8.3375
-#>        -28.16       12.8291
+#>           by  contrast estimate std.error df adj.conf.low adj.conf.high
+#>  Golden Rain   0 - 0.2  -18.500     7.683 45       -39.00        1.9958
+#>  Golden Rain   0 - 0.4  -34.667     7.683 45       -55.16      -14.1709
+#>  Golden Rain   0 - 0.6  -44.833     7.683 45       -65.33      -24.3375
+#>  Golden Rain 0.2 - 0.4  -16.167     7.683 45       -36.66        4.3291
+#>  Golden Rain 0.2 - 0.6  -26.333     7.683 45       -46.83       -5.8375
+#>  Golden Rain 0.4 - 0.6  -10.167     7.683 45       -30.66       10.3291
+#>   Marvellous   0 - 0.2  -21.833     7.683 45       -42.33       -1.3375
+#>   Marvellous   0 - 0.4  -30.500     7.683 45       -51.00      -10.0042
+#>   Marvellous   0 - 0.6  -40.167     7.683 45       -60.66      -19.6709
+#>   Marvellous 0.2 - 0.4   -8.667     7.683 45       -29.16       11.8291
+#>   Marvellous 0.2 - 0.6  -18.333     7.683 45       -38.83        2.1625
+#>   Marvellous 0.4 - 0.6   -9.667     7.683 45       -30.16       10.8291
+#>      Victory   0 - 0.2  -18.167     7.683 45       -38.66        2.3291
+#>      Victory   0 - 0.4  -39.333     7.683 45       -59.83      -18.8375
+#>      Victory   0 - 0.6  -47.000     7.683 45       -67.50      -26.5042
+#>      Victory 0.2 - 0.4  -21.167     7.683 45       -41.66       -0.6709
+#>      Victory 0.2 - 0.6  -28.833     7.683 45       -49.33       -8.3375
+#>      Victory 0.4 - 0.6   -7.667     7.683 45       -28.16       12.8291
+#>  statistic   p.value    p.adj
+#>    -2.4079    0.0202  0.09004
+#>    -4.5122   < 1e-04  0.00026
+#>    -5.8354   < 1e-04  < 1e-04
+#>    -2.1042   0.04098   0.1673
+#>    -3.4275  0.001313 0.006939
+#>    -1.3233    0.1924   0.5533
+#>    -2.8418  0.006719  0.03281
+#>    -3.9698 0.0002562 0.001416
+#>    -5.2280   < 1e-04  < 1e-04
+#>    -1.1280    0.2653   0.6744
+#>    -2.3862   0.02129  0.09436
+#>    -1.2582    0.2148   0.5938
+#>    -2.3645   0.02243  0.09884
+#>    -5.1196   < 1e-04  < 1e-04
+#>    -6.1174   < 1e-04  < 1e-04
+#>    -2.7550  0.008441  0.04058
+#>    -3.7529 0.0004985 0.002714
+#>    -0.9979    0.3237   0.7514
 #> 
 #> SED: 7.683 (equal for all pairs)
 #> LSD (5%, tukey): 20.5 (equal for all pairs)
 #> p-values: t tests, adjusted by 'tukey'.
 #> Means sharing a letter: no difference detected at the 5% level within each level of Variety (not evidence that they are equal).
-#> Comparison intervals: mean +/- 1.125 SE (72.3% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
   names(predictout)
 #>  [1] "Predicted Means"                                         
 #>  [2] "Standard Error of Means"                                 
@@ -1058,18 +1069,18 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
   ## lme fits work the same way
   fl <- lme(yield ~ nitro*Variety, random=~1|Block/Variety, data=Oats)
   predictmeans(fl, "nitro", adj="BH")$pairs
-#>    contrast level1 level2   estimate std.error       df statistic      p.value
-#> 1   0 - 0.2      0    0.2 -19.500000  4.435758 44.99995 -4.396092 6.656859e-05
-#> 2   0 - 0.4      0    0.4 -34.833333  4.435758 44.99995 -7.852848 5.649197e-10
-#> 3 0.2 - 0.4    0.2    0.4 -15.333333  4.435758 44.99995 -3.456756 1.205064e-03
-#> 4   0 - 0.6      0    0.6 -44.000000  4.435758 44.99995 -9.919388 6.697195e-13
-#> 5 0.2 - 0.6    0.2    0.6 -24.500000  4.435758 44.99995 -5.523295 1.583360e-06
-#> 6 0.4 - 0.6    0.4    0.6  -9.166667  4.435758 44.99995 -2.066539 4.456099e-02
-#>          p.adj  conf.low   conf.high      lsd p.method
-#> 1 9.985289e-05 -28.43407 -10.5659250 8.934075        t
-#> 2 1.694759e-09 -43.76741 -25.8992584 8.934075        t
-#> 3 1.446077e-03 -24.26741  -6.3992584 8.934075        t
-#> 4 4.018317e-12 -52.93407 -35.0659250 8.934075        t
-#> 5 3.166719e-06 -33.43407 -15.5659250 8.934075        t
-#> 6 4.456099e-02 -18.10074  -0.2325917 8.934075        t
+#>    contrast level1 level2   estimate std.error       df  conf.low   conf.high
+#> 1   0 - 0.2      0    0.2 -19.500000  4.435758 44.99995 -28.43407 -10.5659250
+#> 2   0 - 0.4      0    0.4 -34.833333  4.435758 44.99995 -43.76741 -25.8992584
+#> 3 0.2 - 0.4    0.2    0.4 -15.333333  4.435758 44.99995 -24.26741  -6.3992584
+#> 4   0 - 0.6      0    0.6 -44.000000  4.435758 44.99995 -52.93407 -35.0659250
+#> 5 0.2 - 0.6    0.2    0.6 -24.500000  4.435758 44.99995 -33.43407 -15.5659250
+#> 6 0.4 - 0.6    0.4    0.6  -9.166667  4.435758 44.99995 -18.10074  -0.2325917
+#>   statistic      p.value        p.adj      lsd p.method
+#> 1 -4.396092 6.656859e-05 9.985289e-05 8.934075        t
+#> 2 -7.852848 5.649197e-10 1.694759e-09 8.934075        t
+#> 3 -3.456756 1.205064e-03 1.446077e-03 8.934075        t
+#> 4 -9.919388 6.697195e-13 4.018317e-12 8.934075        t
+#> 5 -5.523295 1.583360e-06 3.166719e-06 8.934075        t
+#> 6 -2.066539 4.456099e-02 4.456099e-02 8.934075        t
 ```

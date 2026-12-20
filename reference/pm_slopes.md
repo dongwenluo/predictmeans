@@ -94,8 +94,8 @@ its tables, `what = "slopes"` or `"pairs"`):
 - slopes:
 
   one row per level of `modelterm`: the factor columns, `estimate` (the
-  slope), `std.error`, `df`, `statistic` (t), `p.value` (of slope = 0),
-  `conf.low` and `conf.high`.
+  slope), `std.error`, `df`, `conf.low`, `conf.high`, `statistic` (t)
+  and `p.value` (of slope = 0).
 
 - pairs:
 
@@ -177,10 +177,10 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
   sl
 #> Slopes of ‘nitro’ at 0.3 (95% limits; Kenward-Roger df) 
 #> 
-#>      Variety estimate std.error df statistic   p.value conf.low conf.high
-#>  Golden Rain    75.33     11.86 51     6.353 5.726e-08    51.53     99.14
-#>   Marvellous    64.58     11.86 51     5.446 1.490e-06    40.78     88.39
-#>      Victory    81.08     11.86 51     6.838 9.828e-09    57.28    104.89
+#>      Variety estimate std.error df conf.low conf.high statistic   p.value
+#>  Golden Rain    75.33     11.86 51    51.53     99.14     6.353 5.726e-08
+#>   Marvellous    64.58     11.86 51    40.78     88.39     5.446 1.490e-06
+#>      Victory    81.08     11.86 51    57.28    104.89     6.838 9.828e-09
 #>  estimable
 #>       TRUE
 #>       TRUE
@@ -188,23 +188,23 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #> 
 #> Pairwise differences of slopes (p.adj: tukey)
 #> 
-#>                  contrast      level1     level2 estimate std.error df
-#>  Golden Rain - Marvellous Golden Rain Marvellous    10.75     16.77 51
-#>     Golden Rain - Victory Golden Rain    Victory    -5.75     16.77 51
-#>      Marvellous - Victory  Marvellous    Victory   -16.50     16.77 51
-#>  statistic p.value  p.adj conf.low conf.high adj.conf.low adj.conf.high
-#>     0.6410  0.5244 0.7982   -22.92     44.42       -29.73         51.23
-#>    -0.3429  0.7331 0.9373   -39.42     27.92       -46.23         34.73
-#>    -0.9839  0.3298 0.5903   -50.17     17.17       -56.98         23.98
+#>                  contrast      level1     level2 estimate std.error df conf.low
+#>  Golden Rain - Marvellous Golden Rain Marvellous    10.75     16.77 51   -22.92
+#>     Golden Rain - Victory Golden Rain    Victory    -5.75     16.77 51   -39.42
+#>      Marvellous - Victory  Marvellous    Victory   -16.50     16.77 51   -50.17
+#>  conf.high adj.conf.low adj.conf.high statistic p.value  p.adj
+#>      44.42       -29.73         51.23    0.6410  0.5244 0.7982
+#>      27.92       -46.23         34.73   -0.3429  0.7331 0.9373
+#>      17.17       -56.98         23.98   -0.9839  0.3298 0.5903
   as.data.frame(sl, what = "pairs")
 #>                   contrast      level1     level2 estimate std.error       df
 #> 1 Golden Rain - Marvellous Golden Rain Marvellous    10.75  16.77051 50.99999
 #> 2    Golden Rain - Victory Golden Rain    Victory    -5.75  16.77051 50.99999
 #> 3     Marvellous - Victory  Marvellous    Victory   -16.50  16.77051 50.99999
-#>    statistic   p.value     p.adj conf.low conf.high adj.conf.low adj.conf.high
-#> 1  0.6410061 0.5243889 0.7982489 -22.9182   44.4182    -29.73367      51.23367
-#> 2 -0.3428637 0.7331102 0.9373365 -39.4182   27.9182    -46.23367      34.73367
-#> 3 -0.9838699 0.3298242 0.5903123 -50.1682   17.1682    -56.98367      23.98367
+#>   conf.low conf.high adj.conf.low adj.conf.high  statistic   p.value     p.adj
+#> 1 -22.9182   44.4182    -29.73367      51.23367  0.6410061 0.5243889 0.7982489
+#> 2 -39.4182   27.9182    -46.23367      34.73367 -0.3428637 0.7331102 0.9373365
+#> 3 -50.1682   17.1682    -56.98367      23.98367 -0.9838699 0.3298242 0.5903123
   # counts per unit of the covariate from a Poisson fit
   set.seed(1)
   d <- data.frame(g = factor(rep(c("A", "B"), each = 30)), x = runif(60, 10, 30))
@@ -212,19 +212,19 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
   pm_slopes(glm(y ~ g * x, poisson, d), "x", "g", at = 20, scale = "response")
 #> Slopes of ‘x’ at 20 (response scale, by the inverse link; 95% limits; asymptotic (z) df) 
 #> 
-#>  g estimate std.error  df statistic   p.value conf.low conf.high estimable
-#>  A   0.2782   0.06999 Inf     3.975 7.053e-05    0.141    0.4153      TRUE
-#>  B   1.3958   0.12289 Inf    11.358 6.802e-30    1.155    1.6366      TRUE
+#>  g estimate std.error  df conf.low conf.high statistic   p.value estimable
+#>  A   0.2782   0.06999 Inf    0.141    0.4153     3.975 7.053e-05      TRUE
+#>  B   1.3958   0.12289 Inf    1.155    1.6366    11.358 6.802e-30      TRUE
 #>     scale
 #>  response
 #>  response
 #> 
 #> Pairwise differences of slopes (p.adj: none)
 #> 
-#>  contrast level1 level2 estimate std.error  df statistic   p.value     p.adj
-#>     A - B      A      B   -1.118    0.1414 Inf    -7.902 2.736e-15 2.736e-15
-#>  conf.low conf.high    scale
-#>    -1.395   -0.8404 response
+#>  contrast level1 level2 estimate std.error  df conf.low conf.high statistic
+#>     A - B      A      B   -1.118    0.1414 Inf   -1.395   -0.8404    -7.902
+#>    p.value     p.adj    scale
+#>  2.736e-15 2.736e-15 response
 #> 
 #> Advice:
 #> i The slope of the mean on the response scale changes along x (the

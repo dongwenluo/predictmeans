@@ -359,9 +359,9 @@ predictmeans(fc, "trt", covariate = c(x = 1.5))$means
 #>   trt estimate std.error  df conf.low conf.high  response response.std.error
 #> 1 ctl 1.842115 0.1565336 469 1.534521  2.149709  6.309871           0.987707
 #> 2 trt 2.852923 0.1517429 469 2.554743  3.151103 17.338385           2.630977
-#>   response.conf.low response.conf.high group estimable
-#> 1          4.639104           8.582363     a      TRUE
-#> 2         12.867989          23.361818     b      TRUE
+#>   response.conf.low response.conf.high estimable
+#> 1          4.639104           8.582363      TRUE
+#> 2         12.867989          23.361818      TRUE
 # \donttest{
 ## Repeated measures: curves over time, AR(1) correlation within subjects (the residual
 ## covariance, dispformula = ~0); means at a time with Satterthwaite df
@@ -374,14 +374,14 @@ d$tf <- factor(d$t)
 fa <- semireg_tmb(y ~ s(t, by = A, bs = "os", k = 4) + (1 | id) + ar1(tf + 0 | id),
                   dispformula = ~0, data = d)
 predictmeans(fa, "A", covariate = c(t = 4), adj = "none")$pairs
-#>   contrast level1 level2   estimate std.error       df  statistic   p.value
-#> 1  a1 - a2     a1     a2  0.2777639 0.4349906 13.61670  0.6385516 0.5337082
-#> 2  a1 - a3     a1     a3 -0.1610702 0.4431463 14.33461 -0.3634695 0.7215586
-#> 3  a2 - a3     a2     a3 -0.4388341 0.4381514 14.14065 -1.0015583 0.3333886
-#>       p.adj   conf.low conf.high       lsd p.method
-#> 1 0.5337082 -0.6576679 1.2131958 0.9354319        t
-#> 2 0.7215586 -1.1094474 0.7873070 0.9483772        t
-#> 3 0.3333886 -1.3776992 0.5000309 0.9388651        t
+#>   contrast level1 level2   estimate std.error       df   conf.low conf.high
+#> 1  a1 - a2     a1     a2  0.2777639 0.4349906 13.61670 -0.6576679 1.2131958
+#> 2  a1 - a3     a1     a3 -0.1610702 0.4431463 14.33461 -1.1094474 0.7873070
+#> 3  a2 - a3     a2     a3 -0.4388341 0.4381514 14.14065 -1.3776992 0.5000309
+#>    statistic   p.value     p.adj       lsd p.method
+#> 1  0.6385516 0.5337082 0.5337082 0.9354319        t
+#> 2 -0.3634695 0.7215586 0.7215586 0.9483772        t
+#> 3 -1.0015583 0.3333886 0.3333886 0.9388651        t
 varcomp(fa)
 #>                       vcov     SE  2.5 %    97.5 %
 #> id.(Intercept)      0.0737 0.2157 0.0079 7.077e+11

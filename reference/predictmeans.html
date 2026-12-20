@@ -149,7 +149,7 @@ after the fit, the call stops; refit, or give the fit's data here.</p></dd>
 
 <dt id="arg-adj">adj<a class="anchor" aria-label="anchor" href="#arg-adj"></a></dt>
 <dd><p>Pairwise comparisons and the method for adjusting their p-values. <code>NULL</code> (the default): no
-comparisons asked for; a method compares the pairs and shows the p-value matrices (t values above the diagonal)
+comparisons asked for (<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> then give the SED and LSD, no tests); a method compares the pairs and shows the p-value matrices (t values above the diagonal)
 and the letter groups (<code>atvar</code>, <code>permlist</code> and <code>letter_ci</code> also ask for comparisons, unadjusted
 unless <code>adj</code> is given). The <code>pairs</code> table (every difference, SE, df, p-value, adjusted p-value and
 limits) is made whenever comparisons are asked for, and otherwise for up to 100 means. With more means (e.g.
@@ -212,22 +212,27 @@ columns <code>comparison.low</code> and <code>comparison.high</code> of <code>me
 
 
 <dt id="arg-trans">trans<a class="anchor" aria-label="anchor" href="#arg-trans"></a></dt>
-<dd><p>A function object for calculating the back transformed means, e.g. <code>trans=exp</code>. When it is
-not given and the response is transformed in the model formula (<code>log(y)</code>, <code>log(y + c)</code>,
-<code>log10(y)</code>, <code>log2(y)</code>, <code>log1p(y)</code>, <code>sqrt(y)</code>, <code>y^p</code>, <code>1/y</code>, <code>qlogis(y)</code>,
-<code>asin(sqrt(y))</code>, <code><a href="pm_boxcox.html">pm_boxcox</a>(y, lambda)</code>, <code>pm_yeojohnson(y, lambda)</code>), the inverse is
-used, constant included, and a message says so; <code>trans = I</code> keeps the model scale only. Models with a
-link (<code>glm</code>, <code>glmer</code>, <code>glmmTMB</code>) are back-transformed with its inverse, unless <code>trans</code>
-is given: then <code>trans</code> is used (with a message), and <code>trans = I</code> keeps the link scale, as in
-<code><a href="covariatemeans.html">covariatemeans</a></code> (before 2.0 a given <code>trans</code> was silently replaced by the inverse link). What the
-back-transformed mean is depends on the model: for a GLM the mean; for a GLMM the response of a typical
-cluster (random effects at zero); for a transformed response the median of the original scale (the geometric
-mean for a log). <code>bias_adjust = TRUE</code> gives the mean in the last two cases;
-<code>settings$back_transform</code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> say which it is. Response-scale limits are the
-back-transformed model-scale limits, clipped to the values the response can take (<code>sqrt(y)</code>, a sqrt link:
-not below 0); they are NA when the interval lies wholly outside those values or contains the pole of <code>1/y</code>,
-and <code>response.std.error</code> is NA for a mean outside them. Odd powers (<code>y^3</code>, <code>y^-1</code> = <code>1/y</code>)
-allow negative <code>y</code>.</p></dd>
+<dd><p>Usually not needed: the back-transformation is found from the model. For a response transformed in
+  the model formula (<code>log(y)</code>, <code>log(y + c)</code>, <code>log10(y)</code>, <code>log2(y)</code>, <code>log1p(y)</code>,
+  <code>sqrt(y)</code>, <code>y^p</code>, <code>1/y</code>, <code>qlogis(y)</code>, <code>asin(sqrt(y))</code>, <code><a href="pm_boxcox.html">pm_boxcox</a>(y,
+  lambda)</code>, <code>pm_yeojohnson(y, lambda)</code>) it is the exact inverse, constant included (<code>log(y + 2)</code>:
+  <code>exp(x) - 2</code>), and a message names it; for a model with a link (<code>glm</code>, <code>glmer</code>,
+  <code>glmmTMB</code>) it is the inverse link. The means then come on both scales: <code>estimate</code> (model scale) and
+  <code>response</code> (original scale), with <code>bias_adjust</code> for the mean (below). Give <code>trans</code> only for a
+  transformation predictmeans cannot see (a function, e.g. <code>trans = function(x) 10^x</code> for a response
+  transformed before fitting), or <code>trans = I</code> for no back-transformation. A given <code>trans</code> replaces
+  the one found: with a message for a link (before 2.0 it was silently replaced by the inverse link), with a
+  warning when it is not the inverse of the formula's transformation (<code>trans = exp</code> for <code>log(y + 2)</code>).</p>
+<p>What <code>response</code> is: for a GLM the mean; for a GLMM the response of a typical cluster (random effects at
+  zero); for a transformed response the median of the response for one observation (a monotone transformation
+  keeps the median of the normal model scale; for <code>log(y)</code> also the geometric mean). <code>bias_adjust =
+  TRUE</code> gives the mean in the last two cases. For means averaged over other factors this holds for each cell:
+  the cells are averaged on the model scale, then back-transformed (<code>average = "response"</code> averages the
+  back-transformed cells). <code>settings$back_transform</code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> say which it is.</p>
+<p>Response-scale limits are the back-transformed model-scale limits, clipped to the values the response can
+  take (<code>sqrt(y)</code>, a sqrt link: not below 0); they are NA when the interval lies wholly outside those
+  values or contains the pole of <code>1/y</code>, and <code>response.std.error</code> is NA for a mean outside them. Odd
+  powers (<code>y^3</code>, <code>y^-1</code> = <code>1/y</code>) allow negative <code>y</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -526,14 +531,14 @@ when no <code>adj</code> is given; <code>FALSE</code> hides the p-value matrices
  100 means when no comparison was asked for; see <code>adj</code>): <code>by</code> (the level of <code>atvar</code>, when given;
  only the pairs within a level, the families, are listed), <code>contrast</code> (<code>"A:L - B:L"</code>; within a level of
  <code>atvar</code> without its factors, <code>"A - B"</code>), <code>level1</code>, <code>level2</code>, <code>estimate</code> (mean of <code>level1</code>
- minus mean of <code>level2</code>), <code>std.error</code>, <code>df</code>, <code>statistic</code> (t), <code>p.value</code>, <code>p.adj</code>
- (adjusted by <code>adj</code>, within each level of <code>atvar</code> when given), <code>p.equiv</code> (with
- <code>equivalence</code>: the TOST p-value), <code>conf.low</code> and <code>conf.high</code> (limits of
- each difference at <code>conf_level</code>, not adjusted), <code>lsd</code> (the half-width of those limits),
- <code>adj.conf.low</code> and <code>adj.conf.high</code> (simultaneous limits within each family, which exclude 0 exactly
- when <code>p.adj</code> is below <code>1 - conf_level</code>, as SAS <code>AdjLower</code> and <code>AdjUpper</code> and <span class="pkg">emmeans</span>; for
- <code>adj</code> "tukey" (each pair's own df, as SAS <code>ADJDFE=ROW</code>), "bonferroni", "sidak", "scheffe" and "mvt";
- the step-down and false discovery rate methods have none) and <code>p.method</code>; with <code>permlist</code>
+ minus mean of <code>level2</code>), <code>std.error</code>, <code>df</code>, <code>conf.low</code> and <code>conf.high</code> (limits of
+ each difference at <code>conf_level</code>, not adjusted), <code>adj.conf.low</code> and <code>adj.conf.high</code> (simultaneous
+ limits within each family, which exclude 0 exactly when <code>p.adj</code> is below <code>1 - conf_level</code>, as SAS
+ <code>AdjLower</code> and <code>AdjUpper</code> and <span class="pkg">emmeans</span>; for <code>adj</code> "tukey" (each pair's own df, as SAS
+ <code>ADJDFE=ROW</code>), "bonferroni", "sidak", "scheffe" and "mvt"; the step-down and false discovery rate methods
+ have none), <code>statistic</code> (t), <code>p.value</code>, <code>p.adj</code> (adjusted by <code>adj</code>, within each level of
+ <code>atvar</code> when given), <code>p.equiv</code> (with <code>equivalence</code>: the TOST p-value), <code>lsd</code> (the
+ half-width of the unadjusted limits) and <code>p.method</code> (the estimate with its limits first, then its test); with <code>permlist</code>
  the limits are permutation-t limits (estimate +- c SE, c the critical value of the permutation test), and the
  adjusted limits use the permutation distribution of the family's largest |t| ("tukey", "mvt", "westfall") or
  each pair's at level/m ("bonferroni", "sidak"); for a log
@@ -544,7 +549,8 @@ when no <code>adj</code> is given; <code>FALSE</code> hides the p-value matrices
  the same columns.</p></dd>
 
  <dt>settings</dt>
-<dd><p>A list with the options used: model term, significance level, adjustment method, <code>atvar</code>,
+<dd><p>A list with the options used: model term, significance level, adjustment method, <code>compare</code> (comparisons asked
+ for: <code>adj</code>, <code>atvar</code>, <code>permlist</code>, <code>letter_ci</code> or <code>equivalence</code>), <code>letter_ci</code>, <code>atvar</code>,
  degrees-of-freedom method, <code>vcov_adjust</code>, <code>vcov</code> (<code>"model"</code>, <code>"HC3"</code>, ...), <code>source</code> (where
  the basis comes from: <code>"model"</code>, or <code>"emmeans"</code> / <code>"marginaleffects"</code> for a class without an
  adapter, see <code><a href="pm_coef.html">pm_coef</a></code>), <code>singular</code> (a
@@ -643,19 +649,9 @@ ratios of overall means only when \(\pi\) is the same. A message says so and <co
 <span class="r-out co"><span class="r-pr">#&gt;</span>    0.4   114.22     7.175 6.792    97.15    131.29</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    0.6   123.39     7.175 6.792   106.32    140.46</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 pairwise comparisons; 6 with p &lt; 0.05.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   contrast estimate std.error df statistic  p.value conf.low conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    0 - 0.2  -19.500     4.436 45    -4.396  &lt; 1e-04   -28.43  -10.5659</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    0 - 0.4  -34.833     4.436 45    -7.853  &lt; 1e-04   -43.77  -25.8993</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.2 - 0.4  -15.333     4.436 45    -3.457 0.001205   -24.27   -6.3993</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    0 - 0.6  -44.000     4.436 45    -9.919  &lt; 1e-04   -52.93  -35.0659</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.2 - 0.6  -24.500     4.436 45    -5.523  &lt; 1e-04   -33.43  -15.5659</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.4 - 0.6   -9.167     4.436 45    -2.067  0.04456   -18.10   -0.2326</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SED: 4.436 (equal for all pairs)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> LSD (5%): 8.934 (equal for all pairs)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> p-values: t tests, not adjusted.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Comparison intervals: mean +/- 0.6226 SE (44.6% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> No comparisons asked for: adj = "none" (or a method, e.g. "tukey") compares the 6 pairs.</span>
 <span class="r-in"><span>  <span class="va">pm</span><span class="op">$</span><span class="va">means</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   nitro  estimate std.error       df  conf.low conf.high comparison.low</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1     0  79.38889  7.174754 6.791824  62.31730  96.46047       74.92186</span>
@@ -668,20 +664,20 @@ ratios of overall means only when \(\pi\) is the same. A message says so and <co
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3       118.68925 18      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4       127.85592 18      TRUE</span>
 <span class="r-in"><span>  <span class="va">pm</span><span class="op">$</span><span class="va">pairs</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    contrast level1 level2   estimate std.error       df statistic      p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0 - 0.2      0    0.2 -19.500000  4.435752 45.00014 -4.396098 6.656699e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0 - 0.4      0    0.4 -34.833333  4.435752 45.00014 -7.852859 5.648849e-10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.2 - 0.4    0.2    0.4 -15.333333  4.435752 45.00014 -3.456761 1.205045e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4   0 - 0.6      0    0.6 -44.000000  4.435752 45.00014 -9.919400 6.696622e-13</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.2 - 0.6    0.2    0.6 -24.500000  4.435752 45.00014 -5.523302 1.583303e-06</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.4 - 0.6    0.4    0.6  -9.166667  4.435752 45.00014 -2.066542 4.456070e-02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          p.adj  conf.low   conf.high      lsd p.method</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 6.656699e-05 -28.43406 -10.5659375 8.934062        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 5.648849e-10 -43.76740 -25.8992708 8.934062        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 1.205045e-03 -24.26740  -6.3992708 8.934062        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 6.696622e-13 -52.93406 -35.0659375 8.934062        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 1.583303e-06 -33.43406 -15.5659375 8.934062        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 4.456070e-02 -18.10073  -0.2326042 8.934062        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    contrast level1 level2   estimate std.error       df  conf.low   conf.high</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0 - 0.2      0    0.2 -19.500000  4.435752 45.00014 -28.43406 -10.5659375</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0 - 0.4      0    0.4 -34.833333  4.435752 45.00014 -43.76740 -25.8992708</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.2 - 0.4    0.2    0.4 -15.333333  4.435752 45.00014 -24.26740  -6.3992708</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   0 - 0.6      0    0.6 -44.000000  4.435752 45.00014 -52.93406 -35.0659375</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.2 - 0.6    0.2    0.6 -24.500000  4.435752 45.00014 -33.43406 -15.5659375</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.4 - 0.6    0.4    0.6  -9.166667  4.435752 45.00014 -18.10073  -0.2326042</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic      p.value        p.adj      lsd p.method</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -4.396098 6.656699e-05 6.656699e-05 8.934062        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -7.852859 5.648849e-10 5.648849e-10 8.934062        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -3.456761 1.205045e-03 1.205045e-03 8.934062        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -9.919400 6.696622e-13 6.696622e-13 8.934062        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -5.523302 1.583303e-06 1.583303e-06 8.934062        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -2.066542 4.456070e-02 4.456070e-02 8.934062        t</span>
 <span class="r-in"><span>  <span class="va">pm</span><span class="op">$</span><span class="va">settings</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $modelterm</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "nitro"</span>
@@ -691,6 +687,12 @@ ratios of overall means only when \(\pi\) is the same. A message says so and <co
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $adjust</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "none"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $compare</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $letter_ci</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $atvar</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> NULL</span>
@@ -822,50 +824,49 @@ ratios of overall means only when \(\pi\) is the same. A message says so and <co
 <span class="r-out co"><span class="r-pr">#&gt;</span>      Victory   0.6   118.50     9.107 16.08    99.20     137.8    b </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 18 pairwise comparisons within each level of Variety; 10 with adjusted p &lt; 0.05.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           by  contrast estimate std.error df statistic   p.value    p.adj</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain   0 - 0.2  -18.500     7.683 45   -2.4079    0.0202  0.09004</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain   0 - 0.4  -34.667     7.683 45   -4.5122   &lt; 1e-04  0.00026</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain   0 - 0.6  -44.833     7.683 45   -5.8354   &lt; 1e-04  &lt; 1e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain 0.2 - 0.4  -16.167     7.683 45   -2.1042   0.04098   0.1673</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain 0.2 - 0.6  -26.333     7.683 45   -3.4275  0.001313 0.006939</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain 0.4 - 0.6  -10.167     7.683 45   -1.3233    0.1924   0.5533</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous   0 - 0.2  -21.833     7.683 45   -2.8418  0.006719  0.03281</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous   0 - 0.4  -30.500     7.683 45   -3.9698 0.0002562 0.001416</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous   0 - 0.6  -40.167     7.683 45   -5.2280   &lt; 1e-04  &lt; 1e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous 0.2 - 0.4   -8.667     7.683 45   -1.1280    0.2653   0.6744</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous 0.2 - 0.6  -18.333     7.683 45   -2.3862   0.02129  0.09436</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous 0.4 - 0.6   -9.667     7.683 45   -1.2582    0.2148   0.5938</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory   0 - 0.2  -18.167     7.683 45   -2.3645   0.02243  0.09884</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory   0 - 0.4  -39.333     7.683 45   -5.1196   &lt; 1e-04  &lt; 1e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory   0 - 0.6  -47.000     7.683 45   -6.1174   &lt; 1e-04  &lt; 1e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory 0.2 - 0.4  -21.167     7.683 45   -2.7550  0.008441  0.04058</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory 0.2 - 0.6  -28.833     7.683 45   -3.7529 0.0004985 0.002714</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory 0.4 - 0.6   -7.667     7.683 45   -0.9979    0.3237   0.7514</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  adj.conf.low adj.conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -39.00        1.9958</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -55.16      -14.1709</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -65.33      -24.3375</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -36.66        4.3291</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -46.83       -5.8375</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -30.66       10.3291</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -42.33       -1.3375</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -51.00      -10.0042</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -60.66      -19.6709</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -29.16       11.8291</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -38.83        2.1625</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -30.16       10.8291</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -38.66        2.3291</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -59.83      -18.8375</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -67.50      -26.5042</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -41.66       -0.6709</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -49.33       -8.3375</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        -28.16       12.8291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           by  contrast estimate std.error df adj.conf.low adj.conf.high</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain   0 - 0.2  -18.500     7.683 45       -39.00        1.9958</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain   0 - 0.4  -34.667     7.683 45       -55.16      -14.1709</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain   0 - 0.6  -44.833     7.683 45       -65.33      -24.3375</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain 0.2 - 0.4  -16.167     7.683 45       -36.66        4.3291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain 0.2 - 0.6  -26.333     7.683 45       -46.83       -5.8375</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Golden Rain 0.4 - 0.6  -10.167     7.683 45       -30.66       10.3291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous   0 - 0.2  -21.833     7.683 45       -42.33       -1.3375</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous   0 - 0.4  -30.500     7.683 45       -51.00      -10.0042</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous   0 - 0.6  -40.167     7.683 45       -60.66      -19.6709</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous 0.2 - 0.4   -8.667     7.683 45       -29.16       11.8291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous 0.2 - 0.6  -18.333     7.683 45       -38.83        2.1625</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Marvellous 0.4 - 0.6   -9.667     7.683 45       -30.16       10.8291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory   0 - 0.2  -18.167     7.683 45       -38.66        2.3291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory   0 - 0.4  -39.333     7.683 45       -59.83      -18.8375</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory   0 - 0.6  -47.000     7.683 45       -67.50      -26.5042</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory 0.2 - 0.4  -21.167     7.683 45       -41.66       -0.6709</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory 0.2 - 0.6  -28.833     7.683 45       -49.33       -8.3375</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Victory 0.4 - 0.6   -7.667     7.683 45       -28.16       12.8291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  statistic   p.value    p.adj</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -2.4079    0.0202  0.09004</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -4.5122   &lt; 1e-04  0.00026</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -5.8354   &lt; 1e-04  &lt; 1e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -2.1042   0.04098   0.1673</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -3.4275  0.001313 0.006939</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -1.3233    0.1924   0.5533</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -2.8418  0.006719  0.03281</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -3.9698 0.0002562 0.001416</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -5.2280   &lt; 1e-04  &lt; 1e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -1.1280    0.2653   0.6744</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -2.3862   0.02129  0.09436</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -1.2582    0.2148   0.5938</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -2.3645   0.02243  0.09884</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -5.1196   &lt; 1e-04  &lt; 1e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -6.1174   &lt; 1e-04  &lt; 1e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -2.7550  0.008441  0.04058</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -3.7529 0.0004985 0.002714</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -0.9979    0.3237   0.7514</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SED: 7.683 (equal for all pairs)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> LSD (5%, tukey): 20.5 (equal for all pairs)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> p-values: t tests, adjusted by 'tukey'.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Means sharing a letter: no difference detected at the 5% level within each level of Variety (not evidence that they are equal).</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Comparison intervals: mean +/- 1.125 SE (72.3% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.</span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">predictout</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "Predicted Means"                                         </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [2] "Standard Error of Means"                                 </span>
@@ -887,20 +888,20 @@ ratios of overall means only when \(\pi\) is the same. A message says so and <co
 <span class="r-in"><span>  <span class="co">## lme fits work the same way</span></span></span>
 <span class="r-in"><span>  <span class="va">fl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/nlme/man/lme.html" class="external-link">lme</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">nitro</span><span class="op">*</span><span class="va">Variety</span>, random<span class="op">=</span><span class="op">~</span><span class="fl">1</span><span class="op">|</span><span class="va">Block</span><span class="op">/</span><span class="va">Variety</span>, data<span class="op">=</span><span class="va">Oats</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu">predictmeans</span><span class="op">(</span><span class="va">fl</span>, <span class="st">"nitro"</span>, adj<span class="op">=</span><span class="st">"BH"</span><span class="op">)</span><span class="op">$</span><span class="va">pairs</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    contrast level1 level2   estimate std.error       df statistic      p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0 - 0.2      0    0.2 -19.500000  4.435758 44.99995 -4.396092 6.656859e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0 - 0.4      0    0.4 -34.833333  4.435758 44.99995 -7.852848 5.649197e-10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.2 - 0.4    0.2    0.4 -15.333333  4.435758 44.99995 -3.456756 1.205064e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4   0 - 0.6      0    0.6 -44.000000  4.435758 44.99995 -9.919388 6.697195e-13</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.2 - 0.6    0.2    0.6 -24.500000  4.435758 44.99995 -5.523295 1.583360e-06</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.4 - 0.6    0.4    0.6  -9.166667  4.435758 44.99995 -2.066539 4.456099e-02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          p.adj  conf.low   conf.high      lsd p.method</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 9.985289e-05 -28.43407 -10.5659250 8.934075        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 1.694759e-09 -43.76741 -25.8992584 8.934075        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 1.446077e-03 -24.26741  -6.3992584 8.934075        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 4.018317e-12 -52.93407 -35.0659250 8.934075        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 3.166719e-06 -33.43407 -15.5659250 8.934075        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 4.456099e-02 -18.10074  -0.2325917 8.934075        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    contrast level1 level2   estimate std.error       df  conf.low   conf.high</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0 - 0.2      0    0.2 -19.500000  4.435758 44.99995 -28.43407 -10.5659250</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0 - 0.4      0    0.4 -34.833333  4.435758 44.99995 -43.76741 -25.8992584</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.2 - 0.4    0.2    0.4 -15.333333  4.435758 44.99995 -24.26741  -6.3992584</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   0 - 0.6      0    0.6 -44.000000  4.435758 44.99995 -52.93407 -35.0659250</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.2 - 0.6    0.2    0.6 -24.500000  4.435758 44.99995 -33.43407 -15.5659250</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.4 - 0.6    0.4    0.6  -9.166667  4.435758 44.99995 -18.10074  -0.2325917</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic      p.value        p.adj      lsd p.method</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -4.396092 6.656859e-05 9.985289e-05 8.934075        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -7.852848 5.649197e-10 1.694759e-09 8.934075        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -3.456756 1.205064e-03 1.446077e-03 8.934075        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -9.919388 6.697195e-13 4.018317e-12 8.934075        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -5.523295 1.583360e-06 3.166719e-06 8.934075        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -2.066539 4.456099e-02 4.456099e-02 8.934075        t</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

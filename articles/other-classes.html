@@ -181,17 +181,16 @@ mean and pair (<code><a href="https://openpharma.github.io/mmrm/latest-tag/refer
 <span><span class="co">##    VIS4   TRT    52.80    1.1878 132.5    50.45     55.15     b</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## 4 pairwise comparisons within each level of AVISIT; 4 with p &lt; 0.05.</span></span>
-<span><span class="co">##    by  contrast estimate std.error    df statistic   p.value conf.low conf.high</span></span>
-<span><span class="co">##  VIS1 PBO - TRT   -3.776    1.0763 146.3    -3.508 0.0006001   -5.903    -1.648</span></span>
-<span><span class="co">##  VIS2 PBO - TRT   -3.758    0.8531 148.3    -4.405   &lt; 1e-04   -5.444    -2.072</span></span>
-<span><span class="co">##  VIS3 PBO - TRT   -3.108    0.6893 131.7    -4.509   &lt; 1e-04   -4.472    -1.744</span></span>
-<span><span class="co">##  VIS4 PBO - TRT   -4.407    1.6808 133.3    -2.622  0.009768   -7.731    -1.082</span></span>
+<span><span class="co">##    by  contrast estimate std.error    df conf.low conf.high statistic   p.value</span></span>
+<span><span class="co">##  VIS1 PBO - TRT   -3.776    1.0763 146.3   -5.903    -1.648    -3.508 0.0006001</span></span>
+<span><span class="co">##  VIS2 PBO - TRT   -3.758    0.8531 148.3   -5.444    -2.072    -4.405   &lt; 1e-04</span></span>
+<span><span class="co">##  VIS3 PBO - TRT   -3.108    0.6893 131.7   -4.472    -1.744    -4.509   &lt; 1e-04</span></span>
+<span><span class="co">##  VIS4 PBO - TRT   -4.407    1.6808 133.3   -7.731    -1.082    -2.622  0.009768</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## SED: min 0.6893, mean 1.075, max 1.681</span></span>
 <span><span class="co">## LSD (5%): min 1.364, mean 2.125, max 3.325 (they differ: use each pair's p-value or LSD)</span></span>
 <span><span class="co">## p-values: t tests, not adjusted.</span></span>
-<span><span class="co">## Means sharing a letter: no difference detected at the 5% level within each level of AVISIT (not evidence that they are equal).</span></span>
-<span><span class="co">## Comparison intervals: mean +/- 1.4 SE (83.6% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.</span></span></code></pre>
+<span><span class="co">## Means sharing a letter: no difference detected at the 5% level within each level of AVISIT (not evidence that they are equal).</span></span></code></pre>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">pm_mmrm</span><span class="op">$</span><span class="va">pairs</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">by</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">by</span>, <span class="va">level1</span>, <span class="va">level2</span>, <span class="va">estimate</span>, <span class="va">std.error</span>, <span class="va">df</span>, <span class="va">p.value</span><span class="op">)</span><span class="op">)</span>   <span class="co"># within each visit</span></span></code></pre></div>
 <pre><code><span><span class="co">##     by   level1   level2  estimate std.error       df      p.value</span></span>
@@ -206,8 +205,25 @@ mean and pair (<code><a href="https://openpharma.github.io/mmrm/latest-tag/refer
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">L</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/replace.html" class="external-link">replace</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">i</span> <span class="op">-</span> <span class="fl">1</span>, <span class="fl">2</span> <span class="op">*</span> <span class="va">i</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/contrastmeans.html">contrastmeans</a></span><span class="op">(</span><span class="va">fit_mmrm</span>, <span class="st">"ARMCD:AVISIT"</span>, ctrmatrix <span class="op">=</span> <span class="va">L</span>, joint <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">joint</span></span></code></pre></div>
-<pre><code><span><span class="co">##   df1   df2 statistic   p.value</span></span>
-<span><span class="co">## 1   4 143.7     28.23 2.624e-17</span></span></code></pre>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Term</th>
+<th align="right">Num df</th>
+<th align="right">Den df</th>
+<th align="right">F</th>
+<th align="right">p</th>
+</tr></thead>
+<tbody><tr class="odd">
+<td align="left">ARMCD:AVISIT</td>
+<td align="right">4</td>
+<td align="right">143.7</td>
+<td align="right">28.23</td>
+<td align="right">&lt;0.001</td>
+</tr></tbody>
+</table>
+<p>Joint test of the contrasts given over the means of
+ARMCD:AVISIT.<br>
+Denominator df: Satterthwaite (mmrm).</p>
 <p>These numbers were checked against SAS PROC MIXED in the package
 tests: an unstructured covariance and an AR(1) covariance with 5 of 48
 values missing give the same means, SEs, df and F tests as
@@ -221,7 +237,7 @@ parameters), the same rule as predictmeans’ own Kenward-Roger for
 Kenward-Roger covariance depends on how mmrm parametrises the covariance
 (in the SAS check of an unstructured covariance its SEs were smaller
 than the unadjusted ones), and predictmeans says so.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_kr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://openpharma.github.io/mmrm/latest-tag/reference/mmrm.html" class="external-link">mmrm</a></span><span class="op">(</span><span class="va">FEV1</span> <span class="op">~</span> <span class="va">RACE</span> <span class="op">+</span> <span class="va">ARMCD</span> <span class="op">*</span> <span class="va">AVISIT</span> <span class="op">+</span> <span class="fu">us</span><span class="op">(</span><span class="va">AVISIT</span> <span class="op">|</span> <span class="va">USUBJID</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">fev_data</span>,</span>
 <span>               method <span class="op">=</span> <span class="st">"Kenward-Roger"</span>, vcov <span class="op">=</span> <span class="st">"Kenward-Roger-Linear"</span><span class="op">)</span></span>
 <span><span class="va">pm_kr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit_kr</span>, <span class="st">"ARMCD"</span><span class="op">)</span></span>
@@ -233,23 +249,18 @@ than the unadjusted ones), and predictmeans says so.</p>
 <span><span class="co">##    PBO    40.89    0.4697 178.9    39.97     41.82</span></span>
 <span><span class="co">##    TRT    44.66    0.4736 158.1    43.72     45.59</span></span>
 <span><span class="co">## </span></span>
-<span><span class="co">## 1 pairwise comparisons; 1 with p &lt; 0.05.</span></span>
-<span><span class="co">##   contrast estimate std.error    df statistic p.value conf.low conf.high</span></span>
-<span><span class="co">##  PBO - TRT   -3.762    0.6687 168.6    -5.626 &lt; 1e-04   -5.082    -2.442</span></span>
-<span><span class="co">## </span></span>
 <span><span class="co">## SED: 0.6687 (equal for all pairs)</span></span>
 <span><span class="co">## LSD (5%): 1.32 (equal for all pairs)</span></span>
-<span><span class="co">## p-values: t tests, not adjusted.</span></span>
-<span><span class="co">## Comparison intervals: mean +/- 1.4 SE (83.7% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.</span></span></code></pre>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<span><span class="co">## No comparisons asked for: adj = "none" (or a method, e.g. "tukey") compares the two means.</span></span></code></pre>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pm_kr</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ARMCD"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"df"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">##   ARMCD estimate std.error       df</span></span>
 <span><span class="co">## 1   PBO 40.89386 0.4696595 178.9068</span></span>
 <span><span class="co">## 2   TRT 44.65593 0.4735666 158.0614</span></span></code></pre>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pm_kr</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">df_method</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] "Kenward-Roger (mmrm, vcov = \"Kenward-Roger-Linear\")"</span></span></code></pre>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_kr_default</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://openpharma.github.io/mmrm/latest-tag/reference/mmrm.html" class="external-link">mmrm</a></span><span class="op">(</span><span class="va">FEV1</span> <span class="op">~</span> <span class="va">RACE</span> <span class="op">+</span> <span class="va">ARMCD</span> <span class="op">*</span> <span class="va">AVISIT</span> <span class="op">+</span> <span class="fu">us</span><span class="op">(</span><span class="va">AVISIT</span> <span class="op">|</span> <span class="va">USUBJID</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">fev_data</span>, method <span class="op">=</span> <span class="st">"Kenward-Roger"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/advice.html">advice</a></span><span class="op">(</span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit_kr_default</span>, <span class="st">"ARMCD"</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">text</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] "The SEs use mmrm's default Kenward-Roger covariance, which differs from SAS DDFM=KR; refit with vcov = \"Kenward-Roger-Linear\" for the standard adjustment."</span></span></code></pre>
@@ -265,7 +276,7 @@ back-transformed by the inverse link; a precision model
 (<code>| temp</code>) does not enter the means. The tests are z tests
 (an ML fit with no residual variance), as betareg’s summary and
 emmeans.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://zeileis.codeberg.page/betareg/" class="external-link">betareg</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"GasolineYield"</span>, package <span class="op">=</span> <span class="st">"betareg"</span><span class="op">)</span></span>
 <span><span class="va">fit_beta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/betareg/man/betareg.html" class="external-link">betareg</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">batch</span> <span class="op">+</span> <span class="va">temp</span> <span class="op">|</span> <span class="va">temp</span>, data <span class="op">=</span> <span class="va">GasolineYield</span><span class="op">)</span></span>
@@ -274,135 +285,134 @@ emmeans.</p>
 <pre><code><span><span class="co">## Predicted means for 'batch' (betareg model; df: asymptotic (z))</span></span>
 <span><span class="co">## Confidence limits: 95%</span></span>
 <span><span class="co">## </span></span>
-<span><span class="co">##  batch  temp estimate std.error  df conf.low conf.high response</span></span>
-<span><span class="co">##      1 332.1  -0.8809   0.04816 Inf  -0.9753   -0.7865  0.29298</span></span>
-<span><span class="co">##      2 332.1  -1.1857   0.08092 Inf  -1.3442   -1.0271  0.23404</span></span>
-<span><span class="co">##      3 332.1  -0.9176   0.08027 Inf  -1.0749   -0.7602  0.28545</span></span>
-<span><span class="co">##      4 332.1  -1.4528   0.04914 Inf  -1.5492   -1.3565  0.18956</span></span>
-<span><span class="co">##      5 332.1  -1.3288   0.04925 Inf  -1.4253   -1.2322  0.20937</span></span>
-<span><span class="co">##      6 332.1  -1.4635   0.05222 Inf  -1.5658   -1.3611  0.18794</span></span>
-<span><span class="co">##      7 332.1  -1.8607   0.05443 Inf  -1.9673   -1.7540  0.13463</span></span>
-<span><span class="co">##      8 332.1  -1.9183   0.05620 Inf  -2.0285   -1.8082  0.12805</span></span>
-<span><span class="co">##      9 332.1  -2.1235   0.06008 Inf  -2.2412   -2.0057  0.10684</span></span>
-<span><span class="co">##     10 332.1  -2.4829   0.05630 Inf  -2.5933   -2.3726  0.07706</span></span>
-<span><span class="co">##  response.std.error response.conf.low response.conf.high  group</span></span>
-<span><span class="co">##            0.009975           0.27382            0.31291 a     </span></span>
-<span><span class="co">##            0.014506           0.20681            0.26366  bc   </span></span>
-<span><span class="co">##            0.016373           0.25447            0.31859 ab    </span></span>
-<span><span class="co">##            0.007549           0.17521            0.20480   c   </span></span>
-<span><span class="co">##            0.008153           0.19383            0.22579   c   </span></span>
-<span><span class="co">##            0.007969           0.17281            0.20406   c   </span></span>
-<span><span class="co">##            0.006342           0.12267            0.14755    d  </span></span>
-<span><span class="co">##            0.006275           0.11624            0.14086    d  </span></span>
-<span><span class="co">##            0.005733           0.09611            0.11860     e </span></span>
-<span><span class="co">##            0.004004           0.06957            0.08529      f</span></span>
+<span><span class="co">##  batch estimate std.error  df conf.low conf.high response response.std.error</span></span>
+<span><span class="co">##      1  -0.8809   0.04816 Inf  -0.9753   -0.7865  0.29298           0.009975</span></span>
+<span><span class="co">##      2  -1.1857   0.08092 Inf  -1.3442   -1.0271  0.23404           0.014506</span></span>
+<span><span class="co">##      3  -0.9176   0.08027 Inf  -1.0749   -0.7602  0.28545           0.016373</span></span>
+<span><span class="co">##      4  -1.4528   0.04914 Inf  -1.5492   -1.3565  0.18956           0.007549</span></span>
+<span><span class="co">##      5  -1.3288   0.04925 Inf  -1.4253   -1.2322  0.20937           0.008153</span></span>
+<span><span class="co">##      6  -1.4635   0.05222 Inf  -1.5658   -1.3611  0.18794           0.007969</span></span>
+<span><span class="co">##      7  -1.8607   0.05443 Inf  -1.9673   -1.7540  0.13463           0.006342</span></span>
+<span><span class="co">##      8  -1.9183   0.05620 Inf  -2.0285   -1.8082  0.12805           0.006275</span></span>
+<span><span class="co">##      9  -2.1235   0.06008 Inf  -2.2412   -2.0057  0.10684           0.005733</span></span>
+<span><span class="co">##     10  -2.4829   0.05630 Inf  -2.5933   -2.3726  0.07706           0.004004</span></span>
+<span><span class="co">##  response.conf.low response.conf.high  group</span></span>
+<span><span class="co">##            0.27382            0.31291 a     </span></span>
+<span><span class="co">##            0.20681            0.26366  bc   </span></span>
+<span><span class="co">##            0.25447            0.31859 ab    </span></span>
+<span><span class="co">##            0.17521            0.20480   c   </span></span>
+<span><span class="co">##            0.19383            0.22579   c   </span></span>
+<span><span class="co">##            0.17281            0.20406   c   </span></span>
+<span><span class="co">##            0.12267            0.14755    d  </span></span>
+<span><span class="co">##            0.11624            0.14086    d  </span></span>
+<span><span class="co">##            0.09611            0.11860     e </span></span>
+<span><span class="co">##            0.06957            0.08529      f</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## 45 pairwise comparisons; 36 with adjusted p &lt; 0.05.</span></span>
-<span><span class="co">##  contrast estimate std.error  df statistic   p.value     p.adj adj.conf.low</span></span>
-<span><span class="co">##     1 - 2  0.30472   0.09451 Inf    3.2243  0.001263   0.04155     0.005728</span></span>
-<span><span class="co">##     1 - 3  0.03665   0.09475 Inf    0.3868    0.6989         1    -0.263125</span></span>
-<span><span class="co">##     2 - 3 -0.26807   0.11387 Inf   -2.3542   0.01856    0.3539    -0.628313</span></span>
-<span><span class="co">##     1 - 4  0.57192   0.06086 Inf    9.3966   &lt; 1e-04   &lt; 1e-04     0.379361</span></span>
-<span><span class="co">##     2 - 4  0.26719   0.09506 Inf    2.8109   0.00494    0.1326    -0.033530</span></span>
-<span><span class="co">##     3 - 4  0.53527   0.09539 Inf    5.6111   &lt; 1e-04   &lt; 1e-04     0.233470</span></span>
-<span><span class="co">##     1 - 5  0.44782   0.06250 Inf    7.1647   &lt; 1e-04   &lt; 1e-04     0.250081</span></span>
-<span><span class="co">##     2 - 5  0.14310   0.09505 Inf    1.5056    0.1322    0.8904    -0.157606</span></span>
-<span><span class="co">##     3 - 5  0.41118   0.09523 Inf    4.3179   &lt; 1e-04 0.0006626     0.109912</span></span>
-<span><span class="co">##     4 - 5 -0.12409   0.06247 Inf   -1.9864   0.04699    0.6087    -0.321731</span></span>
-<span><span class="co">##     1 - 6  0.58254   0.06381 Inf    9.1288   &lt; 1e-04   &lt; 1e-04     0.380657</span></span>
-<span><span class="co">##     2 - 6  0.27782   0.09667 Inf    2.8740  0.004053    0.1128    -0.027999</span></span>
-<span><span class="co">##     3 - 6  0.54589   0.09695 Inf    5.6305   &lt; 1e-04   &lt; 1e-04     0.239167</span></span>
-<span><span class="co">##     4 - 6  0.01063   0.06366 Inf    0.1669    0.8674         1    -0.190761</span></span>
-<span><span class="co">##     5 - 6  0.13472   0.06531 Inf    2.0628   0.03913    0.5541    -0.071900</span></span>
-<span><span class="co">##     1 - 7  0.97973   0.06397 Inf   15.3151   &lt; 1e-04   &lt; 1e-04     0.777344</span></span>
-<span><span class="co">##     2 - 7  0.67501   0.09795 Inf    6.8911   &lt; 1e-04   &lt; 1e-04     0.365115</span></span>
-<span><span class="co">##     3 - 7  0.94308   0.09842 Inf    9.5826   &lt; 1e-04   &lt; 1e-04     0.631723</span></span>
-<span><span class="co">##     4 - 7  0.40781   0.06361 Inf    6.4107   &lt; 1e-04   &lt; 1e-04     0.206558</span></span>
-<span><span class="co">##     5 - 7  0.53190   0.06561 Inf    8.1069   &lt; 1e-04   &lt; 1e-04     0.324329</span></span>
-<span><span class="co">##     6 - 7  0.39719   0.06656 Inf    5.9670   &lt; 1e-04   &lt; 1e-04     0.186599</span></span>
-<span><span class="co">##     1 - 8  1.03740   0.06095 Inf   17.0214   &lt; 1e-04   &lt; 1e-04     0.844587</span></span>
-<span><span class="co">##     2 - 8  0.73268   0.09918 Inf    7.3877   &lt; 1e-04   &lt; 1e-04     0.418923</span></span>
-<span><span class="co">##     3 - 8  1.00076   0.10010 Inf    9.9973   &lt; 1e-04   &lt; 1e-04     0.684063</span></span>
-<span><span class="co">##     4 - 8  0.46549   0.06001 Inf    7.7573   &lt; 1e-04   &lt; 1e-04     0.275646</span></span>
-<span><span class="co">##     5 - 8  0.58958   0.06307 Inf    9.3484   &lt; 1e-04   &lt; 1e-04     0.390055</span></span>
-<span><span class="co">##     6 - 8  0.45486   0.06340 Inf    7.1748   &lt; 1e-04   &lt; 1e-04     0.254292</span></span>
-<span><span class="co">##     7 - 8  0.05768   0.06198 Inf    0.9306    0.3521    0.9955    -0.138410</span></span>
-<span><span class="co">##     1 - 9  1.24255   0.06670 Inf   18.6286   &lt; 1e-04   &lt; 1e-04     1.031528</span></span>
-<span><span class="co">##     2 - 9  0.93783   0.10132 Inf    9.2559   &lt; 1e-04   &lt; 1e-04     0.617276</span></span>
-<span><span class="co">##     3 - 9  1.20590   0.10200 Inf   11.8223   &lt; 1e-04   &lt; 1e-04     0.883196</span></span>
-<span><span class="co">##     4 - 9  0.67063   0.06610 Inf   10.1462   &lt; 1e-04   &lt; 1e-04     0.461523</span></span>
-<span><span class="co">##     5 - 9  0.79472   0.06846 Inf   11.6087   &lt; 1e-04   &lt; 1e-04     0.578141</span></span>
-<span><span class="co">##     6 - 9  0.66001   0.06907 Inf    9.5562   &lt; 1e-04   &lt; 1e-04     0.441504</span></span>
-<span><span class="co">##     7 - 9  0.26282   0.06826 Inf    3.8504 0.0001179  0.004634     0.046875</span></span>
-<span><span class="co">##     8 - 9  0.20514   0.06269 Inf    3.2721  0.001067   0.03577     0.006798</span></span>
-<span><span class="co">##    1 - 10  1.60199   0.06386 Inf   25.0875   &lt; 1e-04   &lt; 1e-04     1.399967</span></span>
-<span><span class="co">##    2 - 10  1.29727   0.09910 Inf   13.0905   &lt; 1e-04   &lt; 1e-04     0.983745</span></span>
-<span><span class="co">##    3 - 10  1.56534   0.09974 Inf   15.6943   &lt; 1e-04   &lt; 1e-04     1.249795</span></span>
-<span><span class="co">##    4 - 10  1.03007   0.06329 Inf   16.2759   &lt; 1e-04   &lt; 1e-04     0.829848</span></span>
-<span><span class="co">##    5 - 10  1.15416   0.06564 Inf   17.5825   &lt; 1e-04   &lt; 1e-04     0.946490</span></span>
-<span><span class="co">##    6 - 10  1.01944   0.06635 Inf   15.3644   &lt; 1e-04   &lt; 1e-04     0.809531</span></span>
-<span><span class="co">##    7 - 10  0.62226   0.06563 Inf    9.4810   &lt; 1e-04   &lt; 1e-04     0.414619</span></span>
-<span><span class="co">##    8 - 10  0.56458   0.06018 Inf    9.3808   &lt; 1e-04   &lt; 1e-04     0.374178</span></span>
-<span><span class="co">##    9 - 10  0.35944   0.06714 Inf    5.3535   &lt; 1e-04   &lt; 1e-04     0.147027</span></span>
-<span><span class="co">##  adj.conf.high</span></span>
-<span><span class="co">##        0.60372</span></span>
-<span><span class="co">##        0.33642</span></span>
-<span><span class="co">##        0.09217</span></span>
-<span><span class="co">##        0.76447</span></span>
-<span><span class="co">##        0.56792</span></span>
-<span><span class="co">##        0.83706</span></span>
-<span><span class="co">##        0.64557</span></span>
-<span><span class="co">##        0.44381</span></span>
-<span><span class="co">##        0.71244</span></span>
-<span><span class="co">##        0.07355</span></span>
-<span><span class="co">##        0.78443</span></span>
-<span><span class="co">##        0.58364</span></span>
-<span><span class="co">##        0.85262</span></span>
-<span><span class="co">##        0.21202</span></span>
-<span><span class="co">##        0.34134</span></span>
-<span><span class="co">##        1.18211</span></span>
-<span><span class="co">##        0.98490</span></span>
-<span><span class="co">##        1.25444</span></span>
-<span><span class="co">##        0.60907</span></span>
-<span><span class="co">##        0.73948</span></span>
-<span><span class="co">##        0.60777</span></span>
-<span><span class="co">##        1.23022</span></span>
-<span><span class="co">##        1.04644</span></span>
-<span><span class="co">##        1.31745</span></span>
-<span><span class="co">##        0.65533</span></span>
-<span><span class="co">##        0.78911</span></span>
-<span><span class="co">##        0.65543</span></span>
-<span><span class="co">##        0.25376</span></span>
-<span><span class="co">##        1.45357</span></span>
-<span><span class="co">##        1.25838</span></span>
-<span><span class="co">##        1.52860</span></span>
-<span><span class="co">##        0.87974</span></span>
-<span><span class="co">##        1.01131</span></span>
-<span><span class="co">##        0.87851</span></span>
-<span><span class="co">##        0.47876</span></span>
-<span><span class="co">##        0.40349</span></span>
-<span><span class="co">##        1.80401</span></span>
-<span><span class="co">##        1.61079</span></span>
-<span><span class="co">##        1.88088</span></span>
-<span><span class="co">##        1.23030</span></span>
-<span><span class="co">##        1.36184</span></span>
-<span><span class="co">##        1.22936</span></span>
-<span><span class="co">##        0.82990</span></span>
-<span><span class="co">##        0.75499</span></span>
-<span><span class="co">##        0.57185</span></span>
+<span><span class="co">##  contrast estimate std.error  df adj.conf.low adj.conf.high statistic   p.value</span></span>
+<span><span class="co">##     1 - 2  0.30472   0.09451 Inf     0.005728       0.60372    3.2243  0.001263</span></span>
+<span><span class="co">##     1 - 3  0.03665   0.09475 Inf    -0.263125       0.33642    0.3868    0.6989</span></span>
+<span><span class="co">##     2 - 3 -0.26807   0.11387 Inf    -0.628313       0.09217   -2.3542   0.01856</span></span>
+<span><span class="co">##     1 - 4  0.57192   0.06086 Inf     0.379361       0.76447    9.3966   &lt; 1e-04</span></span>
+<span><span class="co">##     2 - 4  0.26719   0.09506 Inf    -0.033530       0.56792    2.8109   0.00494</span></span>
+<span><span class="co">##     3 - 4  0.53527   0.09539 Inf     0.233470       0.83706    5.6111   &lt; 1e-04</span></span>
+<span><span class="co">##     1 - 5  0.44782   0.06250 Inf     0.250081       0.64557    7.1647   &lt; 1e-04</span></span>
+<span><span class="co">##     2 - 5  0.14310   0.09505 Inf    -0.157606       0.44381    1.5056    0.1322</span></span>
+<span><span class="co">##     3 - 5  0.41118   0.09523 Inf     0.109912       0.71244    4.3179   &lt; 1e-04</span></span>
+<span><span class="co">##     4 - 5 -0.12409   0.06247 Inf    -0.321731       0.07355   -1.9864   0.04699</span></span>
+<span><span class="co">##     1 - 6  0.58254   0.06381 Inf     0.380657       0.78443    9.1288   &lt; 1e-04</span></span>
+<span><span class="co">##     2 - 6  0.27782   0.09667 Inf    -0.027999       0.58364    2.8740  0.004053</span></span>
+<span><span class="co">##     3 - 6  0.54589   0.09695 Inf     0.239167       0.85262    5.6305   &lt; 1e-04</span></span>
+<span><span class="co">##     4 - 6  0.01063   0.06366 Inf    -0.190761       0.21202    0.1669    0.8674</span></span>
+<span><span class="co">##     5 - 6  0.13472   0.06531 Inf    -0.071900       0.34134    2.0628   0.03913</span></span>
+<span><span class="co">##     1 - 7  0.97973   0.06397 Inf     0.777344       1.18211   15.3151   &lt; 1e-04</span></span>
+<span><span class="co">##     2 - 7  0.67501   0.09795 Inf     0.365115       0.98490    6.8911   &lt; 1e-04</span></span>
+<span><span class="co">##     3 - 7  0.94308   0.09842 Inf     0.631723       1.25444    9.5826   &lt; 1e-04</span></span>
+<span><span class="co">##     4 - 7  0.40781   0.06361 Inf     0.206558       0.60907    6.4107   &lt; 1e-04</span></span>
+<span><span class="co">##     5 - 7  0.53190   0.06561 Inf     0.324329       0.73948    8.1069   &lt; 1e-04</span></span>
+<span><span class="co">##     6 - 7  0.39719   0.06656 Inf     0.186599       0.60777    5.9670   &lt; 1e-04</span></span>
+<span><span class="co">##     1 - 8  1.03740   0.06095 Inf     0.844587       1.23022   17.0214   &lt; 1e-04</span></span>
+<span><span class="co">##     2 - 8  0.73268   0.09918 Inf     0.418923       1.04644    7.3877   &lt; 1e-04</span></span>
+<span><span class="co">##     3 - 8  1.00076   0.10010 Inf     0.684063       1.31745    9.9973   &lt; 1e-04</span></span>
+<span><span class="co">##     4 - 8  0.46549   0.06001 Inf     0.275646       0.65533    7.7573   &lt; 1e-04</span></span>
+<span><span class="co">##     5 - 8  0.58958   0.06307 Inf     0.390055       0.78911    9.3484   &lt; 1e-04</span></span>
+<span><span class="co">##     6 - 8  0.45486   0.06340 Inf     0.254292       0.65543    7.1748   &lt; 1e-04</span></span>
+<span><span class="co">##     7 - 8  0.05768   0.06198 Inf    -0.138410       0.25376    0.9306    0.3521</span></span>
+<span><span class="co">##     1 - 9  1.24255   0.06670 Inf     1.031528       1.45357   18.6286   &lt; 1e-04</span></span>
+<span><span class="co">##     2 - 9  0.93783   0.10132 Inf     0.617276       1.25838    9.2559   &lt; 1e-04</span></span>
+<span><span class="co">##     3 - 9  1.20590   0.10200 Inf     0.883196       1.52860   11.8223   &lt; 1e-04</span></span>
+<span><span class="co">##     4 - 9  0.67063   0.06610 Inf     0.461523       0.87974   10.1462   &lt; 1e-04</span></span>
+<span><span class="co">##     5 - 9  0.79472   0.06846 Inf     0.578141       1.01131   11.6087   &lt; 1e-04</span></span>
+<span><span class="co">##     6 - 9  0.66001   0.06907 Inf     0.441504       0.87851    9.5562   &lt; 1e-04</span></span>
+<span><span class="co">##     7 - 9  0.26282   0.06826 Inf     0.046875       0.47876    3.8504 0.0001179</span></span>
+<span><span class="co">##     8 - 9  0.20514   0.06269 Inf     0.006798       0.40349    3.2721  0.001067</span></span>
+<span><span class="co">##    1 - 10  1.60199   0.06386 Inf     1.399967       1.80401   25.0875   &lt; 1e-04</span></span>
+<span><span class="co">##    2 - 10  1.29727   0.09910 Inf     0.983745       1.61079   13.0905   &lt; 1e-04</span></span>
+<span><span class="co">##    3 - 10  1.56534   0.09974 Inf     1.249795       1.88088   15.6943   &lt; 1e-04</span></span>
+<span><span class="co">##    4 - 10  1.03007   0.06329 Inf     0.829848       1.23030   16.2759   &lt; 1e-04</span></span>
+<span><span class="co">##    5 - 10  1.15416   0.06564 Inf     0.946490       1.36184   17.5825   &lt; 1e-04</span></span>
+<span><span class="co">##    6 - 10  1.01944   0.06635 Inf     0.809531       1.22936   15.3644   &lt; 1e-04</span></span>
+<span><span class="co">##    7 - 10  0.62226   0.06563 Inf     0.414619       0.82990    9.4810   &lt; 1e-04</span></span>
+<span><span class="co">##    8 - 10  0.56458   0.06018 Inf     0.374178       0.75499    9.3808   &lt; 1e-04</span></span>
+<span><span class="co">##    9 - 10  0.35944   0.06714 Inf     0.147027       0.57185    5.3535   &lt; 1e-04</span></span>
+<span><span class="co">##      p.adj</span></span>
+<span><span class="co">##    0.04155</span></span>
+<span><span class="co">##          1</span></span>
+<span><span class="co">##     0.3539</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##     0.1326</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##     0.8904</span></span>
+<span><span class="co">##  0.0006626</span></span>
+<span><span class="co">##     0.6087</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##     0.1128</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##          1</span></span>
+<span><span class="co">##     0.5541</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##     0.9955</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##   0.004634</span></span>
+<span><span class="co">##    0.03577</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##    &lt; 1e-04</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## SED: min 0.06001, mean 0.07725, max 0.1139</span></span>
 <span><span class="co">## LSD (5%, tukey): min 0.1898, mean 0.2444, max 0.3602 (they differ: use each pair's p-value or LSD)</span></span>
 <span><span class="co">## p-values: z tests, adjusted by 'tukey'.</span></span>
 <span><span class="co">## Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).</span></span>
-<span><span class="co">## Comparison intervals: mean +/- 2.062 SE (96.1% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: 2 of 45 pairs are judged differently by their own test). The 95% confidence limits are not for comparing means.</span></span>
 <span><span class="co">## Back-transformed by the inverse link: 'response' is the mean.</span></span>
 <span><span class="co">## Covariates fixed at: temp = 332.1</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## Advice:</span></span>
 <span><span class="co">## i 4 of 45 pairs are judged differently by the average LSD than by their own</span></span>
 <span><span class="co">##   test (LSDs 0.19 to 0.36): use the p-values or pairs$lsd.</span></span></code></pre>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pm_beta</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"batch"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"response"</span>, <span class="st">"response.conf.low"</span>, <span class="st">"response.conf.high"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">##    batch   estimate  std.error   response response.conf.low response.conf.high</span></span>
 <span><span class="co">## 1      1 -0.8809293 0.04815599 0.29298525        0.27382272         0.31291095</span></span>
@@ -415,7 +425,7 @@ emmeans.</p>
 <span><span class="co">## 8      8 -1.9183340 0.05620417 0.12804746        0.11624373         0.14085873</span></span>
 <span><span class="co">## 9      9 -2.1234780 0.06008033 0.10683574        0.09610835         0.11860338</span></span>
 <span><span class="co">## 10    10 -2.4829170 0.05629735 0.07706447        0.06957360         0.08528794</span></span></code></pre>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pm_beta</span><span class="op">$</span><span class="va">settings</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"source"</span>, <span class="st">"df_method"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## $source</span></span>
 <span><span class="co">## [1] "model"</span></span>
@@ -423,15 +433,15 @@ emmeans.</p>
 <span><span class="co">## $df_method</span></span>
 <span><span class="co">## [1] "asymptotic (z)"</span></span></code></pre>
 <p>They equal emmeans’ (<code>mode = "link"</code>):</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://rvlenth.github.io/emmeans/" class="external-link">emmeans</a></span><span class="op">)</span></span>
 <span><span class="va">em</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rvlenth.github.io/emmeans/reference/emmeans.html" class="external-link">emmeans</a></span><span class="op">(</span><span class="va">fit_beta</span>, <span class="op">~</span> <span class="va">batch</span>, mode <span class="op">=</span> <span class="st">"link"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">pm_beta</span><span class="op">$</span><span class="va">means</span><span class="op">$</span><span class="va">estimate</span>, <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">em</span><span class="op">)</span><span class="op">$</span><span class="va">emmean</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] TRUE</span></span></code></pre>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">pm_beta</span><span class="op">$</span><span class="va">means</span><span class="op">$</span><span class="va">response</span>, <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">em</span>, type <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span><span class="op">$</span><span class="va">response</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] TRUE</span></span></code></pre>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pm_beta</span>, scale <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="other-classes_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
 </div>
@@ -441,7 +451,7 @@ emmeans.</p>
 <p>The median yield of each batch (<code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">quantreg::rq</a></code>,
 <code>tau = 0.5</code>). rq has no adapter in predictmeans, so the basis
 and the df (here one df for all rows, n - p) come from emmeans.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://www.r-project.org" class="external-link">quantreg</a></span><span class="op">)</span></span>
 <span><span class="va">fit_rq</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">batch</span> <span class="op">+</span> <span class="va">temp</span>, data <span class="op">=</span> <span class="va">GasolineYield</span>, tau <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
 <span><span class="va">pm_rq</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit_rq</span>, <span class="st">"batch"</span><span class="op">)</span></span>
@@ -449,90 +459,41 @@ and the df (here one df for all rows, n - p) come from emmeans.</p>
 <pre><code><span><span class="co">## Predicted means for 'batch' (rq model; df: emmeans (one df for all rows))</span></span>
 <span><span class="co">## Confidence limits: 95%</span></span>
 <span><span class="co">## </span></span>
-<span><span class="co">##  batch  temp estimate std.error df conf.low conf.high</span></span>
-<span><span class="co">##      1 332.1  0.32626  0.007807 21  0.31002   0.34249</span></span>
-<span><span class="co">##      2 332.1  0.24204  0.017535 21  0.20558   0.27851</span></span>
-<span><span class="co">##      3 332.1  0.27858  0.009962 21  0.25786   0.29930</span></span>
-<span><span class="co">##      4 332.1  0.20711  0.007946 21  0.19059   0.22364</span></span>
-<span><span class="co">##      5 332.1  0.21190  0.028728 21  0.15216   0.27165</span></span>
-<span><span class="co">##      6 332.1  0.20461  0.002467 21  0.19948   0.20975</span></span>
-<span><span class="co">##      7 332.1  0.15576  0.027154 21  0.09929   0.21223</span></span>
-<span><span class="co">##      8 332.1  0.12569  0.008738 21  0.10751   0.14386</span></span>
-<span><span class="co">##      9 332.1  0.08429  0.016075 21  0.05086   0.11772</span></span>
-<span><span class="co">##     10 332.1  0.03211  0.022782 21 -0.01526   0.07949</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## 45 pairwise comparisons; 34 with p &lt; 0.05.</span></span>
-<span><span class="co">##  contrast  estimate std.error df statistic   p.value   conf.low conf.high</span></span>
-<span><span class="co">##     1 - 2  0.084214  0.019241 21    4.3768 0.0002639  0.0442007  0.124228</span></span>
-<span><span class="co">##     1 - 3  0.047679  0.012729 21    3.7457  0.001191  0.0212075  0.074150</span></span>
-<span><span class="co">##     2 - 3 -0.036536  0.019878 21   -1.8380   0.08025 -0.0778739  0.004803</span></span>
-<span><span class="co">##     1 - 4  0.119143  0.011154 21   10.6813   &lt; 1e-04  0.0959461  0.142340</span></span>
-<span><span class="co">##     2 - 4  0.034929  0.019381 21    1.8022   0.08588 -0.0053758  0.075233</span></span>
-<span><span class="co">##     3 - 4  0.071464  0.012945 21    5.5206   &lt; 1e-04  0.0445438  0.098385</span></span>
-<span><span class="co">##     1 - 5  0.114357  0.029761 21    3.8426  0.000946  0.0524665  0.176248</span></span>
-<span><span class="co">##     2 - 5  0.030143  0.033773 21    0.8925    0.3822 -0.0400928  0.100379</span></span>
-<span><span class="co">##     3 - 5  0.066679  0.030541 21    2.1833   0.04051  0.0031653  0.130192</span></span>
-<span><span class="co">##     4 - 5 -0.004786  0.029758 21   -0.1608    0.8738 -0.0666710  0.057100</span></span>
-<span><span class="co">##     1 - 6  0.121643  0.008174 21   14.8825   &lt; 1e-04  0.1046450  0.138641</span></span>
-<span><span class="co">##     2 - 6  0.037429  0.017742 21    2.1096   0.04706  0.0005324  0.074325</span></span>
-<span><span class="co">##     3 - 6  0.073964  0.010325 21    7.1636   &lt; 1e-04  0.0524921  0.095436</span></span>
-<span><span class="co">##     4 - 6  0.002500  0.008285 21    0.3017    0.7658 -0.0147298  0.019730</span></span>
-<span><span class="co">##     5 - 6  0.007286  0.028819 21    0.2528    0.8029 -0.0526462  0.067218</span></span>
-<span><span class="co">##     1 - 7  0.170500  0.028269 21    6.0314   &lt; 1e-04  0.1117121  0.229288</span></span>
-<span><span class="co">##     2 - 7  0.086286  0.032351 21    2.6672   0.01442  0.0190091  0.153562</span></span>
-<span><span class="co">##     3 - 7  0.122821  0.028955 21    4.2419 0.0003644  0.0626069  0.183036</span></span>
-<span><span class="co">##     4 - 7  0.051357  0.028296 21    1.8150   0.08384 -0.0074885  0.110203</span></span>
-<span><span class="co">##     5 - 7  0.056143  0.039522 21    1.4205    0.1701 -0.0260481  0.138334</span></span>
-<span><span class="co">##     6 - 7  0.048857  0.027261 21    1.7922   0.08752 -0.0078357  0.105550</span></span>
-<span><span class="co">##     1 - 8  0.200571  0.011683 21   17.1681   &lt; 1e-04  0.1762757  0.224867</span></span>
-<span><span class="co">##     2 - 8  0.116357  0.019979 21    5.8241   &lt; 1e-04  0.0748094  0.157905</span></span>
-<span><span class="co">##     3 - 8  0.152893  0.013840 21   11.0473   &lt; 1e-04  0.1241112  0.181674</span></span>
-<span><span class="co">##     4 - 8  0.081429  0.011579 21    7.0323   &lt; 1e-04  0.0573481  0.105509</span></span>
-<span><span class="co">##     5 - 8  0.086214  0.029862 21    2.8871  0.008818  0.0241134  0.148315</span></span>
-<span><span class="co">##     6 - 8  0.078929  0.008983 21    8.7864   &lt; 1e-04  0.0602474  0.097610</span></span>
-<span><span class="co">##     7 - 8  0.030071  0.028508 21    1.0548    0.3035 -0.0292148  0.089358</span></span>
-<span><span class="co">##     1 - 9  0.241964  0.017828 21   13.5722   &lt; 1e-04  0.2048891  0.279040</span></span>
-<span><span class="co">##     2 - 9  0.157750  0.024137 21    6.5357   &lt; 1e-04  0.1075553  0.207945</span></span>
-<span><span class="co">##     3 - 9  0.194286  0.019366 21   10.0322   &lt; 1e-04  0.1540114  0.234560</span></span>
-<span><span class="co">##     4 - 9  0.122821  0.017750 21    6.9193   &lt; 1e-04  0.0859072  0.159736</span></span>
-<span><span class="co">##     5 - 9  0.127607  0.032750 21    3.8964  0.000832  0.0595000  0.195714</span></span>
-<span><span class="co">##     6 - 9  0.120321  0.016206 21    7.4245   &lt; 1e-04  0.0866192  0.154024</span></span>
-<span><span class="co">##     7 - 9  0.071464  0.031530 21    2.2666    0.0341  0.0058948  0.137034</span></span>
-<span><span class="co">##     8 - 9  0.041393  0.017698 21    2.3388   0.02931  0.0045869  0.078199</span></span>
-<span><span class="co">##    1 - 10  0.294143  0.024048 21   12.2314   &lt; 1e-04  0.2441317  0.344154</span></span>
-<span><span class="co">##    2 - 10  0.209929  0.029036 21    7.2298   &lt; 1e-04  0.1495440  0.270313</span></span>
-<span><span class="co">##    3 - 10  0.246464  0.025211 21    9.7761   &lt; 1e-04  0.1940352  0.298893</span></span>
-<span><span class="co">##    4 - 10  0.175000  0.023991 21    7.2943   &lt; 1e-04  0.1251069  0.224893</span></span>
-<span><span class="co">##    5 - 10  0.179786  0.036512 21    4.9240   &lt; 1e-04  0.1038549  0.255717</span></span>
-<span><span class="co">##    6 - 10  0.172500  0.022875 21    7.5411   &lt; 1e-04  0.1249298  0.220070</span></span>
-<span><span class="co">##    7 - 10  0.123643  0.035421 21    3.4907   0.00218  0.0499818  0.197304</span></span>
-<span><span class="co">##    8 - 10  0.093571  0.023953 21    3.9065 0.0008123  0.0437583  0.143385</span></span>
-<span><span class="co">##    9 - 10  0.052179  0.027448 21    1.9010   0.07111 -0.0049018  0.109259</span></span>
+<span><span class="co">##  batch estimate std.error df conf.low conf.high</span></span>
+<span><span class="co">##      1  0.32626  0.007807 21  0.31002   0.34249</span></span>
+<span><span class="co">##      2  0.24204  0.017535 21  0.20558   0.27851</span></span>
+<span><span class="co">##      3  0.27858  0.009962 21  0.25786   0.29930</span></span>
+<span><span class="co">##      4  0.20711  0.007946 21  0.19059   0.22364</span></span>
+<span><span class="co">##      5  0.21190  0.028728 21  0.15216   0.27165</span></span>
+<span><span class="co">##      6  0.20461  0.002467 21  0.19948   0.20975</span></span>
+<span><span class="co">##      7  0.15576  0.027154 21  0.09929   0.21223</span></span>
+<span><span class="co">##      8  0.12569  0.008738 21  0.10751   0.14386</span></span>
+<span><span class="co">##      9  0.08429  0.016075 21  0.05086   0.11772</span></span>
+<span><span class="co">##     10  0.03211  0.022782 21 -0.01526   0.07949</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## SED: min 0.008174, mean 0.02283, max 0.03952</span></span>
-<span><span class="co">## LSD (5%): min 0.017, mean 0.04748, max 0.08219 (they differ: use each pair's p-value or LSD)</span></span>
-<span><span class="co">## p-values: t tests, not adjusted.</span></span>
-<span><span class="co">## Comparison intervals: mean +/- 1.601 SE (87.6% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: 1 of 45 pairs are judged differently by their own test). The 95% confidence limits are not for comparing means.</span></span>
+<span><span class="co">## LSD (5%): min 0.017, mean 0.04748, max 0.08219</span></span>
+<span><span class="co">## No comparisons asked for: adj = "none" (or a method, e.g. "tukey") compares the 45 pairs.</span></span>
 <span><span class="co">## Covariates fixed at: temp = 332.1</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## Advice:</span></span>
 <span><span class="co">## i Class 'rq' has no adapter in predictmeans: the means and SEs use emmeans'</span></span>
 <span><span class="co">##   linear basis; df: emmeans (one df for all rows).</span></span></code></pre>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">pm_rq</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"batch"</span>, <span class="st">"estimate"</span>, <span class="st">"std.error"</span>, <span class="st">"df"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##   batch  estimate   std.error df</span></span>
 <span><span class="co">## 1     1 0.3262578 0.007807313 21</span></span>
 <span><span class="co">## 2     2 0.2420435 0.017534644 21</span></span>
 <span><span class="co">## 3     3 0.2785792 0.009962022 21</span></span>
 <span><span class="co">## 4     4 0.2071150 0.007946153 21</span></span></code></pre>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pm_rq</span><span class="op">$</span><span class="va">settings</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"source"</span>, <span class="st">"df_method"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## $source</span></span>
 <span><span class="co">## [1] "emmeans"</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $df_method</span></span>
 <span><span class="co">## [1] "emmeans (one df for all rows)"</span></span></code></pre>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/advice.html">advice</a></span><span class="op">(</span><span class="va">pm_rq</span><span class="op">)</span><span class="op">$</span><span class="va">text</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] "Class 'rq' has no adapter in predictmeans: the means and SEs use emmeans' linear basis; df: emmeans (one df for all rows)."</span></span></code></pre>
 </div>
@@ -1000,7 +961,7 @@ normal on its scale.</li>
 <li>marginaleffects’ link predictions that are not exactly linear, or
 hold an offset.</li>
 </ul>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">batch</span> <span class="op">+</span> <span class="va">temp</span>, data <span class="op">=</span> <span class="va">GasolineYield</span>, tau <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.75</span><span class="op">)</span><span class="op">)</span>, <span class="st">"batch"</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
 <span><span class="co">## <span style="color: #BBBB00;">!</span> For class 'rqs', emmeans' basis has 64 rows for 32 grid rows (a multivariate fit, e.g. several quantiles or responses): fit one model per response.</span></span></code></pre>

@@ -84,7 +84,8 @@ plot(x, ...)
 
 - ...:
 
-  Not used.
+  Not used: an argument the method does not take stops (a misspelled one
+  names the closest, e.g. `typr` for `type`).
 
 - x:
 

@@ -314,16 +314,15 @@ regression coefficients in a linear model. <em>Journal of Statistical Computatio
 <span class="r-out co"><span class="r-pr">#&gt;</span> 'BH' is step-wise: no LSD goes with its adjusted p-values; compare the means by them.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> p-values: permutation (99 permutations), adjusted by 'BH'.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Means sharing a letter: no difference detected at the 5% level within each level of Variety (not evidence that they are equal).</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Comparison intervals: mean +/- 0.9097 SE (63.7% intervals); means differ at the 5% level (not adjusted) when these do not overlap (the LSDs differ: 1 of 18 pairs are judged differently by their own test). The 95% confidence limits are not for comparing means.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## Permutation test for specified contrasts</span></span></span>
 <span class="r-in"><span><span class="va">cm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>            <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="contrastmeans.html">contrastmeans</a></span><span class="op">(</span>model<span class="op">=</span><span class="va">fm</span>, modelterm<span class="op">=</span><span class="st">"nitro:Variety"</span>, ctrmatrix<span class="op">=</span><span class="va">cm</span>, permlist<span class="op">=</span><span class="va">permlme</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Contrasts of 'nitro:Variety' (95% limits; p.adj: none; 99 permutations)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    contrast estimate std.error df statistic p.value p.adj conf.low conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast 1    -8.50     9.715 NA   -0.8749    0.38  0.38   -27.68     10.68</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast 2   -45.67     9.715 NA   -4.7006    0.01  0.01   -68.24    -23.09</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    contrast estimate std.error df conf.low conf.high statistic p.value p.adj</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast 1    -8.50     9.715 NA   -27.68     10.68   -0.8749    0.38  0.38</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast 2   -45.67     9.715 NA   -68.24    -23.09   -4.7006    0.01  0.01</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## The same by lmer, type II tests; refit = FALSE is much faster (no refits)</span></span></span>
 <span class="r-in"><span><span class="va">fm3</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">nitro</span><span class="op">*</span><span class="va">Variety</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span><span class="op">|</span><span class="va">Block</span><span class="op">/</span><span class="va">Variety</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">Oats</span><span class="op">)</span></span></span>
@@ -396,14 +395,14 @@ regression coefficients in a linear model. <em>Journal of Statistical Computatio
 <span class="r-in"><span><span class="va">pfl</span> <span class="op">&lt;-</span> <span class="fu">permmodels</span><span class="op">(</span><span class="va">fm2</span>, nperm <span class="op">=</span> <span class="fl">999</span>, type <span class="op">=</span> <span class="st">"II"</span>, seed <span class="op">=</span> <span class="fl">1</span>, method <span class="op">=</span> <span class="st">"freedman-lane"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co">## ... and for the pairwise comparisons of the cyl means</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm2</span>, <span class="st">"cyl"</span>, permlist <span class="op">=</span> <span class="va">pfl</span><span class="op">)</span><span class="op">$</span><span class="va">pairs</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   contrast level1 level2 estimate std.error df statistic p.value p.adj</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    4 - 6      4      6 4.255582  1.386073 NA  3.070244   0.009 0.009</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    4 - 8      4      8 6.070860  1.652288 NA  3.674214   0.003 0.003</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    6 - 8      6      8 1.815277  1.357634 NA  1.337089   0.185 0.185</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    conf.low conf.high      lsd    p.method</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1.281825  7.229339 2.973757 permutation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  2.625644  9.516075 3.445215 permutation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -1.036960  4.667515 2.852238 permutation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   contrast level1 level2 estimate std.error df  conf.low conf.high statistic</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    4 - 6      4      6 4.255582  1.386073 NA  1.281825  7.229339  3.070244</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    4 - 8      4      8 6.070860  1.652288 NA  2.625644  9.516075  3.674214</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    6 - 8      6      8 1.815277  1.357634 NA -1.036960  4.667515  1.337089</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   p.value p.adj      lsd    p.method</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0.009 0.009 2.973757 permutation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0.003 0.003 3.445215 permutation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   0.185 0.185 2.852238 permutation</span>
 <span class="r-in"><span><span class="co">## Robust (HC3) statistics, for error variances that differ between the cyl groups</span></span></span>
 <span class="r-in"><span><span class="fu">permmodels</span><span class="op">(</span><span class="va">fm2</span>, nperm <span class="op">=</span> <span class="fl">999</span>, type <span class="op">=</span> <span class="st">"II"</span>, seed <span class="op">=</span> <span class="fl">1</span>, robust <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

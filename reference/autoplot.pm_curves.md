@@ -111,7 +111,8 @@ autoplot(object, type = NULL, group = NULL, panel = NULL,
 
 - ...:
 
-  Not used.
+  Not used: an argument the method does not take stops (a misspelled one
+  names the closest, e.g. `typr` for `type`).
 
 ## Value
 

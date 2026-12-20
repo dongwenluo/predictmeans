@@ -409,25 +409,65 @@ plot of chunk unnamed-chunk-9
 </div>
 <div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pm_slopes.html">pm_slopes</a></span><span class="op">(</span><span class="va">fit_s</span>, <span class="st">"size"</span>, <span class="st">"period"</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## Posterior summaries of the slopes of 'size' by 'period' (stanreg model, 4000 draws; at size = 15.04)</span></span>
-<span><span class="co">## Estimate: posterior median; limits: 95% equal-tailed credible interval</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">##  period estimate posterior.sd conf.low conf.high    pd</span></span>
-<span><span class="co">##       1 0.006856       0.0294 -0.04897   0.06565 0.592</span></span>
-<span><span class="co">##       2 0.006856       0.0294 -0.04897   0.06565 0.592</span></span>
-<span><span class="co">##       3 0.006856       0.0294 -0.04897   0.06565 0.592</span></span>
-<span><span class="co">##       4 0.006856       0.0294 -0.04897   0.06565 0.592</span></span></code></pre>
+<table class="table">
+<thead><tr class="header">
+<th align="left">period</th>
+<th align="right">Slope</th>
+<th align="right">Posterior SD</th>
+<th align="right">Lower 95%</th>
+<th align="right">Upper 95%</th>
+<th align="right">pd</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">1</td>
+<td align="right">0.01</td>
+<td align="right">0.03</td>
+<td align="right">-0.05</td>
+<td align="right">0.07</td>
+<td align="right">0.592</td>
+</tr>
+<tr class="even">
+<td align="left">2</td>
+<td align="right">0.01</td>
+<td align="right">0.03</td>
+<td align="right">-0.05</td>
+<td align="right">0.07</td>
+<td align="right">0.592</td>
+</tr>
+<tr class="odd">
+<td align="left">3</td>
+<td align="right">0.01</td>
+<td align="right">0.03</td>
+<td align="right">-0.05</td>
+<td align="right">0.07</td>
+<td align="right">0.592</td>
+</tr>
+<tr class="even">
+<td align="left">4</td>
+<td align="right">0.01</td>
+<td align="right">0.03</td>
+<td align="right">-0.05</td>
+<td align="right">0.07</td>
+<td align="right">0.592</td>
+</tr>
+</tbody>
+</table>
+<p>Slopes of logit(probability of incidence) per unit of size, at size =
+15.04.<br>
+Posterior medians, SDs and equal-tailed 95% credible intervals of 4000
+draws; pd: the probability of direction.</p>
 </div>
 <div class="section level2">
 <h2 id="variance-components-and-r²">Variance components and R²<a class="anchor" aria-label="anchor" href="#variance-components-and-r%C2%B2"></a>
 </h2>
 <p>The herd variance (posterior median and interval), and Nakagawa’s
 marginal and conditional R² of each draw:</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##                       vcov posterior.sd     2.5 %   97.5 %</span></span>
 <span><span class="co">## herd.(Intercept) 0.4754383    0.3338238 0.1362983 1.368378</span></span></code></pre>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Nakagawa R2 of each posterior draw (4000 draws): median, posterior SD and 95% equal-tailed interval</span></span>
 <span><span class="co">##           R2 estimate posterior.sd conf.low conf.high</span></span>
@@ -443,7 +483,7 @@ sizes and divergent transitions; <code><a href="../reference/residplot.html">res
 trace and the density of each coefficient by chain. Checks of the model
 itself (does it reproduce the data?) are posterior predictive checks,
 <code>pp_check()</code> of brms and rstanarm.</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pm_check.html">pm_check</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Checks of a stanreg model (56 observations)</span></span>
 <span><span class="co">## </span></span>
@@ -459,7 +499,7 @@ itself (does it reproduce the data?) are posterior predictive checks,
 <span><span class="co">## </span></span>
 <span><span class="co">## Nothing flagged.</span></span>
 <span><span class="co">## (! worth a look, i information, OK no concern.) Checks inform, they do not decide; see residplot().</span></span></code></pre>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/residplot.html">residplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="figures/bayesian-unnamed-chunk-11-1.png" alt="plot of chunk unnamed-chunk-11"><p class="caption">

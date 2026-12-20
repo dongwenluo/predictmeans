@@ -81,50 +81,49 @@ summary(pm)
 #>      Victory   0.6   118.50     9.107 16.08    99.20     137.8    b 
 #> 
 #> 18 pairwise comparisons within each level of Variety; 10 with adjusted p < 0.05.
-#>           by  contrast estimate std.error df statistic   p.value    p.adj
-#>  Golden Rain   0 - 0.2  -18.500     7.683 45   -2.4079    0.0202  0.09004
-#>  Golden Rain   0 - 0.4  -34.667     7.683 45   -4.5122   < 1e-04  0.00026
-#>  Golden Rain   0 - 0.6  -44.833     7.683 45   -5.8354   < 1e-04  < 1e-04
-#>  Golden Rain 0.2 - 0.4  -16.167     7.683 45   -2.1042   0.04098   0.1673
-#>  Golden Rain 0.2 - 0.6  -26.333     7.683 45   -3.4275  0.001313 0.006939
-#>  Golden Rain 0.4 - 0.6  -10.167     7.683 45   -1.3233    0.1924   0.5533
-#>   Marvellous   0 - 0.2  -21.833     7.683 45   -2.8418  0.006719  0.03281
-#>   Marvellous   0 - 0.4  -30.500     7.683 45   -3.9698 0.0002562 0.001416
-#>   Marvellous   0 - 0.6  -40.167     7.683 45   -5.2280   < 1e-04  < 1e-04
-#>   Marvellous 0.2 - 0.4   -8.667     7.683 45   -1.1280    0.2653   0.6744
-#>   Marvellous 0.2 - 0.6  -18.333     7.683 45   -2.3862   0.02129  0.09436
-#>   Marvellous 0.4 - 0.6   -9.667     7.683 45   -1.2582    0.2148   0.5938
-#>      Victory   0 - 0.2  -18.167     7.683 45   -2.3645   0.02243  0.09884
-#>      Victory   0 - 0.4  -39.333     7.683 45   -5.1196   < 1e-04  < 1e-04
-#>      Victory   0 - 0.6  -47.000     7.683 45   -6.1174   < 1e-04  < 1e-04
-#>      Victory 0.2 - 0.4  -21.167     7.683 45   -2.7550  0.008441  0.04058
-#>      Victory 0.2 - 0.6  -28.833     7.683 45   -3.7529 0.0004985 0.002714
-#>      Victory 0.4 - 0.6   -7.667     7.683 45   -0.9979    0.3237   0.7514
-#>  adj.conf.low adj.conf.high
-#>        -39.00        1.9958
-#>        -55.16      -14.1709
-#>        -65.33      -24.3375
-#>        -36.66        4.3291
-#>        -46.83       -5.8375
-#>        -30.66       10.3291
-#>        -42.33       -1.3375
-#>        -51.00      -10.0042
-#>        -60.66      -19.6709
-#>        -29.16       11.8291
-#>        -38.83        2.1625
-#>        -30.16       10.8291
-#>        -38.66        2.3291
-#>        -59.83      -18.8375
-#>        -67.50      -26.5042
-#>        -41.66       -0.6709
-#>        -49.33       -8.3375
-#>        -28.16       12.8291
+#>           by  contrast estimate std.error df adj.conf.low adj.conf.high
+#>  Golden Rain   0 - 0.2  -18.500     7.683 45       -39.00        1.9958
+#>  Golden Rain   0 - 0.4  -34.667     7.683 45       -55.16      -14.1709
+#>  Golden Rain   0 - 0.6  -44.833     7.683 45       -65.33      -24.3375
+#>  Golden Rain 0.2 - 0.4  -16.167     7.683 45       -36.66        4.3291
+#>  Golden Rain 0.2 - 0.6  -26.333     7.683 45       -46.83       -5.8375
+#>  Golden Rain 0.4 - 0.6  -10.167     7.683 45       -30.66       10.3291
+#>   Marvellous   0 - 0.2  -21.833     7.683 45       -42.33       -1.3375
+#>   Marvellous   0 - 0.4  -30.500     7.683 45       -51.00      -10.0042
+#>   Marvellous   0 - 0.6  -40.167     7.683 45       -60.66      -19.6709
+#>   Marvellous 0.2 - 0.4   -8.667     7.683 45       -29.16       11.8291
+#>   Marvellous 0.2 - 0.6  -18.333     7.683 45       -38.83        2.1625
+#>   Marvellous 0.4 - 0.6   -9.667     7.683 45       -30.16       10.8291
+#>      Victory   0 - 0.2  -18.167     7.683 45       -38.66        2.3291
+#>      Victory   0 - 0.4  -39.333     7.683 45       -59.83      -18.8375
+#>      Victory   0 - 0.6  -47.000     7.683 45       -67.50      -26.5042
+#>      Victory 0.2 - 0.4  -21.167     7.683 45       -41.66       -0.6709
+#>      Victory 0.2 - 0.6  -28.833     7.683 45       -49.33       -8.3375
+#>      Victory 0.4 - 0.6   -7.667     7.683 45       -28.16       12.8291
+#>  statistic   p.value    p.adj
+#>    -2.4079    0.0202  0.09004
+#>    -4.5122   < 1e-04  0.00026
+#>    -5.8354   < 1e-04  < 1e-04
+#>    -2.1042   0.04098   0.1673
+#>    -3.4275  0.001313 0.006939
+#>    -1.3233    0.1924   0.5533
+#>    -2.8418  0.006719  0.03281
+#>    -3.9698 0.0002562 0.001416
+#>    -5.2280   < 1e-04  < 1e-04
+#>    -1.1280    0.2653   0.6744
+#>    -2.3862   0.02129  0.09436
+#>    -1.2582    0.2148   0.5938
+#>    -2.3645   0.02243  0.09884
+#>    -5.1196   < 1e-04  < 1e-04
+#>    -6.1174   < 1e-04  < 1e-04
+#>    -2.7550  0.008441  0.04058
+#>    -3.7529 0.0004985 0.002714
+#>    -0.9979    0.3237   0.7514
 #> 
 #> SED: 7.683 (equal for all pairs)
 #> LSD (5%, tukey): 20.5 (equal for all pairs)
 #> p-values: t tests, adjusted by 'tukey'.
 #> Means sharing a letter: no difference detected at the 5% level within each level of Variety (not evidence that they are equal).
-#> Comparison intervals: mean +/- 1.125 SE (72.3% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
 advice(pm)
 #> [1] id    level text 
 #> <0 rows> (or 0-length row.names)
@@ -167,20 +166,20 @@ head(pm$pairs)
 #> 4 Golden Rain 0.2 - 0.4 0.2:Golden Rain 0.4:Golden Rain -16.16667  7.682948
 #> 5 Golden Rain 0.2 - 0.6 0.2:Golden Rain 0.6:Golden Rain -26.33333  7.682948
 #> 6 Golden Rain 0.4 - 0.6 0.4:Golden Rain 0.6:Golden Rain -10.16667  7.682948
-#>         df statistic      p.value        p.adj  conf.low   conf.high
-#> 1 45.00014 -2.407930 2.020357e-02 9.004248e-02 -33.97425  -3.0257499
-#> 2 45.00014 -4.512157 4.576126e-05 2.600347e-04 -50.14092 -19.1924165
-#> 3 45.00014 -5.835434 5.476774e-07 3.213104e-06 -60.30758 -29.3590832
-#> 4 45.00014 -2.104227 4.097729e-02 1.673400e-01 -31.64092  -0.6924165
-#> 5 45.00014 -3.427504 1.312508e-03 6.939258e-03 -41.80758 -10.8590832
-#> 6 45.00014 -1.323277 1.924277e-01 5.532559e-01 -25.64092   5.3075835
-#>   adj.conf.low adj.conf.high      lsd p.method
-#> 1    -38.99579      1.995794 15.47425    tukey
-#> 2    -55.16246    -14.170873 15.47425    tukey
-#> 3    -65.32913    -24.337540 15.47425    tukey
-#> 4    -36.66246      4.329127 15.47425    tukey
-#> 5    -46.82913     -5.837540 15.47425    tukey
-#> 6    -30.66246     10.329127 15.47425    tukey
+#>         df  conf.low   conf.high adj.conf.low adj.conf.high statistic
+#> 1 45.00014 -33.97425  -3.0257499    -38.99579      1.995794 -2.407930
+#> 2 45.00014 -50.14092 -19.1924165    -55.16246    -14.170873 -4.512157
+#> 3 45.00014 -60.30758 -29.3590832    -65.32913    -24.337540 -5.835434
+#> 4 45.00014 -31.64092  -0.6924165    -36.66246      4.329127 -2.104227
+#> 5 45.00014 -41.80758 -10.8590832    -46.82913     -5.837540 -3.427504
+#> 6 45.00014 -25.64092   5.3075835    -30.66246     10.329127 -1.323277
+#>        p.value        p.adj      lsd p.method
+#> 1 2.020357e-02 9.004248e-02 15.47425    tukey
+#> 2 4.576126e-05 2.600347e-04 15.47425    tukey
+#> 3 5.476774e-07 3.213104e-06 15.47425    tukey
+#> 4 4.097729e-02 1.673400e-01 15.47425    tukey
+#> 5 1.312508e-03 6.939258e-03 15.47425    tukey
+#> 6 1.924277e-01 5.532559e-01 15.47425    tukey
 ```
 
 The same tables come from
@@ -201,14 +200,14 @@ head(as.data.frame(pm, what = "pairs"), 3)
 #> 1 Golden Rain  0 - 0.2 0:Golden Rain 0.2:Golden Rain -18.50000  7.682948
 #> 2 Golden Rain  0 - 0.4 0:Golden Rain 0.4:Golden Rain -34.66667  7.682948
 #> 3 Golden Rain  0 - 0.6 0:Golden Rain 0.6:Golden Rain -44.83333  7.682948
-#>         df statistic      p.value        p.adj  conf.low conf.high adj.conf.low
-#> 1 45.00014 -2.407930 2.020357e-02 9.004248e-02 -33.97425  -3.02575    -38.99579
-#> 2 45.00014 -4.512157 4.576126e-05 2.600347e-04 -50.14092 -19.19242    -55.16246
-#> 3 45.00014 -5.835434 5.476774e-07 3.213104e-06 -60.30758 -29.35908    -65.32913
-#>   adj.conf.high      lsd p.method
-#> 1      1.995794 15.47425    tukey
-#> 2    -14.170873 15.47425    tukey
-#> 3    -24.337540 15.47425    tukey
+#>         df  conf.low conf.high adj.conf.low adj.conf.high statistic
+#> 1 45.00014 -33.97425  -3.02575    -38.99579      1.995794 -2.407930
+#> 2 45.00014 -50.14092 -19.19242    -55.16246    -14.170873 -4.512157
+#> 3 45.00014 -60.30758 -29.35908    -65.32913    -24.337540 -5.835434
+#>        p.value        p.adj      lsd p.method
+#> 1 2.020357e-02 9.004248e-02 15.47425    tukey
+#> 2 4.576126e-05 2.600347e-04 15.47425    tukey
+#> 3 5.476774e-07 3.213104e-06 15.47425    tukey
 ```
 
 ## Plots
@@ -287,6 +286,7 @@ Grain yield (bushels/acre). {.table}
 
 Degrees of freedom of the means (Kenward-Roger): 16.1; of the pairs:
 45.0.  
+SEs: Kenward-Roger adjusted.  
 Means sharing a letter: no difference detected at the 5% level, p
 adjusted by ‘tukey’ within each level of Variety (not evidence that they
 are equal).  
@@ -448,20 +448,9 @@ summary(pm_s)
 #>   Marvellous   109.79     7.798 8.869    92.11     127.5
 #>      Victory    97.62     7.798 8.869    79.95     115.3
 #> 
-#> 3 pairwise comparisons; 0 with p < 0.05.
-#>                  contrast estimate std.error df statistic p.value conf.low
-#>  Golden Rain - Marvellous   -5.292     7.079 10   -0.7475   0.472  -21.064
-#>     Golden Rain - Victory    6.875     7.079 10    0.9712  0.3544   -8.898
-#>      Marvellous - Victory   12.167     7.079 10    1.7187  0.1164   -3.606
-#>  conf.high
-#>      10.48
-#>      22.65
-#>      27.94
-#> 
 #> SED: 7.079 (equal for all pairs)
 #> LSD (5%): 15.77 (equal for all pairs)
-#> p-values: t tests, not adjusted.
-#> Comparison intervals: mean +/- 1.011 SE (66.1% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
+#> No comparisons asked for: adj = "none" (or a method, e.g. "tukey") compares the 3 pairs.
 # SAS DDFM=CONTAIN (containment) df, with unadjusted standard errors
 pm_c <- predictmeans(fm, "Variety", df_method = "containment")
 summary(pm_c)
@@ -473,20 +462,9 @@ summary(pm_c)
 #>   Marvellous   109.79     7.798 10    92.42     127.2
 #>      Victory    97.62     7.798 10    80.25     115.0
 #> 
-#> 3 pairwise comparisons; 0 with p < 0.05.
-#>                  contrast estimate std.error df statistic p.value conf.low
-#>  Golden Rain - Marvellous   -5.292     7.079 10   -0.7475   0.472  -21.064
-#>     Golden Rain - Victory    6.875     7.079 10    0.9712  0.3544   -8.898
-#>      Marvellous - Victory   12.167     7.079 10    1.7187  0.1164   -3.606
-#>  conf.high
-#>      10.48
-#>      22.65
-#>      27.94
-#> 
 #> SED: 7.079 (equal for all pairs)
 #> LSD (5%): 15.77 (equal for all pairs)
-#> p-values: t tests, not adjusted.
-#> Comparison intervals: mean +/- 1.011 SE (66.4% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
+#> No comparisons asked for: adj = "none" (or a method, e.g. "tukey") compares the 3 pairs.
 rbind(Satterthwaite = pm_s$means$df[1], containment = pm_c$means$df[1])
 #>                    [,1]
 #> Satterthwaite  8.868755

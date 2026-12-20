@@ -113,6 +113,7 @@ tab
 #> 0.6    123.39 c  7.17     106.32     140.46
 #> ───────────────────────────────────────────
 #> Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0.
+#> SEs: Kenward-Roger adjusted.
 #> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).
 #> SED: 4.44; LSD (5%, tukey): 11.83.
 print(tab, letters = "column", ci = "joined")
@@ -126,6 +127,7 @@ print(tab, letters = "column", ci = "joined")
 #> 0.6    123.39  c  7.17  (106.32, 140.46)
 #> ────────────────────────────────────────
 #> Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0.
+#> SEs: Kenward-Roger adjusted.
 #> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).
 #> SED: 4.44; LSD (5%, tukey): 11.83.
 cat(format(tab, "latex"), sep = "\n")
@@ -146,6 +148,7 @@ cat(format(tab, "latex"), sep = "\n")
 #> \end{tabular}
 #> \begin{tablenotes}[flushleft]\footnotesize
 #> \item Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0.
+#> \item SEs: Kenward-Roger adjusted.
 #> \item Means sharing a letter: no difference detected at the 5\% level, p adjusted by 'tukey' (not evidence that they are equal).
 #> \item SED: 4.44; LSD (5\%, tukey): 11.83.
 #> \end{tablenotes}
@@ -162,6 +165,7 @@ cat(format(tab, "markdown"), sep = "\n")
 #> Table: Grain yield
 #> 
 #> Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0.\
+#> SEs: Kenward-Roger adjusted.\
 #> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).\
 #> SED: 4.44; LSD (5%, tukey): 11.83.
 ```

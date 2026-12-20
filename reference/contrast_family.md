@@ -107,33 +107,33 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
                   adj = "mvt")
   }
 #> Contrasts of 'nitro' (95% limits; p.adj: mvt; Kenward-Roger df)
-#>  contrast estimate std.error df statistic   p.value     p.adj conf.low
-#>   0.2 - 0    19.50     4.436 45     4.396 6.657e-05 2.200e-04    10.57
-#>   0.4 - 0    34.83     4.436 45     7.853 5.649e-10 3.368e-09    25.90
-#>   0.6 - 0    44.00     4.436 45     9.919 6.697e-13 8.626e-14    35.07
-#>  conf.high adj.conf.low adj.conf.high
-#>      28.43        8.718         30.28
-#>      43.77       24.052         45.62
-#>      52.93       33.218         54.78
+#>  contrast estimate std.error df conf.low conf.high adj.conf.low adj.conf.high
+#>   0.2 - 0    19.50     4.436 45    10.57     28.43        8.718         30.28
+#>   0.4 - 0    34.83     4.436 45    25.90     43.77       24.052         45.62
+#>   0.6 - 0    44.00     4.436 45    35.07     52.93       33.218         54.78
+#>  statistic   p.value     p.adj
+#>      4.396 6.657e-05 2.200e-04
+#>      7.853 5.649e-10 3.368e-09
+#>      9.919 6.697e-13 8.626e-14
   # linear and quadratic trends in nitrogen within each variety
   K2 <- Kmatrix(fm, "nitro:Variety")
   cf <- contrast_family(K2, "poly", by = "Variety", max_degree = 2)
   contrastmeans(fm, "nitro:Variety", ctrmatrix = cf)
 #> Contrasts of 'nitro:Variety' (95% limits; p.adj: none; Kenward-Roger df)
-#>                contrast estimate std.error df statistic   p.value     p.adj
-#>     Golden Rain: linear  150.667     24.30 45    6.2014 1.568e-07 1.568e-07
-#>  Golden Rain: quadratic   -8.333     10.87 45   -0.7670 4.471e-01 4.471e-01
-#>      Marvellous: linear  129.167     24.30 45    5.3165 3.186e-06 3.186e-06
-#>   Marvellous: quadratic  -12.167     10.87 45   -1.1198 2.688e-01 2.688e-01
-#>         Victory: linear  162.167     24.30 45    6.6747 3.099e-08 3.099e-08
-#>      Victory: quadratic  -10.500     10.87 45   -0.9664 3.390e-01 3.390e-01
-#>  conf.low conf.high
-#>    101.73   199.601
-#>    -30.22    13.551
-#>     80.23   178.101
-#>    -34.05     9.717
-#>    113.23   211.101
-#>    -32.38    11.384
+#>                contrast estimate std.error df conf.low conf.high statistic
+#>     Golden Rain: linear  150.667     24.30 45   101.73   199.601    6.2014
+#>  Golden Rain: quadratic   -8.333     10.87 45   -30.22    13.551   -0.7670
+#>      Marvellous: linear  129.167     24.30 45    80.23   178.101    5.3165
+#>   Marvellous: quadratic  -12.167     10.87 45   -34.05     9.717   -1.1198
+#>         Victory: linear  162.167     24.30 45   113.23   211.101    6.6747
+#>      Victory: quadratic  -10.500     10.87 45   -32.38    11.384   -0.9664
+#>    p.value     p.adj
+#>  1.568e-07 1.568e-07
+#>  4.471e-01 4.471e-01
+#>  3.186e-06 3.186e-06
+#>  2.688e-01 2.688e-01
+#>  3.099e-08 3.099e-08
+#>  3.390e-01 3.390e-01
 #> 
 #> Advice:
 #> i 6 contrasts tested without adjustment: some will be significant by

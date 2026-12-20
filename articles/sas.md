@@ -104,22 +104,21 @@ summary(ph)
 #> Predicted means for 'line' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
 #> Confidence limits: 95%
 #> 
-#>  line weanage estimate std.error    df conf.low conf.high group
-#>    L1   176.6    2.436   0.08922 6.663    2.223     2.649     a
-#>    L2   176.6    2.498   0.11207 7.366    2.235     2.760     a
-#>    L3   176.6    2.403   0.07891 7.129    2.217     2.589     a
+#>  line estimate std.error    df conf.low conf.high group
+#>    L1    2.436   0.08922 6.663    2.223     2.649     a
+#>    L2    2.498   0.11207 7.366    2.235     2.760     a
+#>    L3    2.403   0.07891 7.129    2.217     2.589     a
 #> 
 #> 3 pairwise comparisons; 0 with p < 0.05.
-#>  contrast estimate std.error    df statistic p.value conf.low conf.high
-#>   L1 - L2 -0.06164    0.1420 6.895   -0.4341  0.6775  -0.3984    0.2752
-#>   L1 - L3  0.03306    0.1163 6.229    0.2844  0.7853  -0.2489    0.3150
-#>   L2 - L3  0.09470    0.1416 8.086    0.6690  0.5221  -0.2311    0.4205
+#>  contrast estimate std.error    df conf.low conf.high statistic p.value
+#>   L1 - L2 -0.06164    0.1420 6.895  -0.3984    0.2752   -0.4341  0.6775
+#>   L1 - L3  0.03306    0.1163 6.229  -0.2489    0.3150    0.2844  0.7853
+#>   L2 - L3  0.09470    0.1416 8.086  -0.2311    0.4205    0.6690  0.5221
 #> 
 #> SED: min 0.1163, mean 0.1333, max 0.142
 #> LSD (5%): min 0.282, mean 0.3149, max 0.3368 (they differ: use each pair's p-value or LSD)
 #> p-values: t tests, not adjusted.
 #> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-#> Comparison intervals: mean +/- 1.685 SE (86.5% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
 #> Covariates fixed at: weanage = 176.6
 ph$means[, c("line", "weanage", "estimate", "std.error", "df")]
 #>   line  weanage estimate  std.error       df

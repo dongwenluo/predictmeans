@@ -19,11 +19,19 @@ it looks is decided when it is drawn:
 `format(x, "latex")`, `format(x, "markdown")`,
 `flextable::as_flextable(x)` (Word, PowerPoint), and in R Markdown or
 Quarto a chunk that returns the table gives LaTeX for a PDF and Markdown
-otherwise. With `options(predictmeans.knit = "publish")` a chunk that
-returns a result itself (e.g. `pm`) shows its `pm_publish()` table the
-same way (one table: e.g. the means on the model scale, or the ANOVA of
-[`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md));
-by default it shows the console view.
+otherwise. A chunk that returns a result itself (e.g. `pm`) shows its
+`pm_publish()` tables the same way: every table
+[`print()`](https://rdrr.io/r/base/print.html) shows (the ANOVA and the
+coefficients of
+[`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md),
+the slopes and their pairs of
+[`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md),
+the class probabilities of an ordinal fit, the pairs with their
+equivalence tests when only `equivalence` is given), with the advice
+once; a result that `pm_publish()` cannot set (curves of more than 20
+points without `at`, a surface, Bayesian means and contrasts) shows the
+console view. `options(predictmeans.knit = "console")` gives the console
+view of [`print()`](https://rdrr.io/r/base/print.html) for every result.
 
 ## Usage
 
@@ -170,7 +178,8 @@ pm_publish(
   Genstat table of means); with `atvar` nested: the `atvar` factors (in
   the order given) are the outer row blocks, the other factors the rows
   within them, as the letters compare means within each block; more
-  factors long. `"long"` or `"wide"` force one (wide needs two factors).
+  factors, or back-transformed means (the wide grid holds one scale),
+  long. `"long"` or `"wide"` force one (wide needs two factors).
 
 ## Value
 
@@ -231,115 +240,114 @@ summary(pm)
 #>    0.6     Victory   118.50     9.107 16.08    99.20     137.8 d f   
 #> 
 #> 66 pairwise comparisons; 18 with adjusted p < 0.05.
-#>                           contrast estimate std.error    df statistic   p.value
-#>       0:Golden Rain - 0:Marvellous   -6.667     9.715 30.23   -0.6862    0.4978
-#>          0:Golden Rain - 0:Victory    8.500     9.715 30.23    0.8749    0.3885
-#>           0:Marvellous - 0:Victory   15.167     9.715 30.23    1.5612    0.1289
-#>    0:Golden Rain - 0.2:Golden Rain  -18.500     7.683 45.00   -2.4079    0.0202
-#>     0:Marvellous - 0.2:Golden Rain  -11.833     9.715 30.23   -1.2180    0.2326
-#>        0:Victory - 0.2:Golden Rain  -27.000     9.715 30.23   -2.7792  0.009281
-#>     0:Golden Rain - 0.2:Marvellous  -28.500     9.715 30.23   -2.9336  0.006339
-#>      0:Marvellous - 0.2:Marvellous  -21.833     7.683 45.00   -2.8418  0.006719
-#>         0:Victory - 0.2:Marvellous  -37.000     9.715 30.23   -3.8085 0.0006386
-#>   0.2:Golden Rain - 0.2:Marvellous  -10.000     9.715 30.23   -1.0293    0.3115
-#>        0:Golden Rain - 0.2:Victory   -9.667     9.715 30.23   -0.9950    0.3276
-#>         0:Marvellous - 0.2:Victory   -3.000     9.715 30.23   -0.3088    0.7596
-#>            0:Victory - 0.2:Victory  -18.167     7.683 45.00   -2.3645   0.02243
-#>      0.2:Golden Rain - 0.2:Victory    8.833     9.715 30.23    0.9092    0.3704
-#>       0.2:Marvellous - 0.2:Victory   18.833     9.715 30.23    1.9386   0.06194
-#>    0:Golden Rain - 0.4:Golden Rain  -34.667     7.683 45.00   -4.5122   < 1e-04
-#>     0:Marvellous - 0.4:Golden Rain  -28.000     9.715 30.23   -2.8821  0.007205
-#>        0:Victory - 0.4:Golden Rain  -43.167     9.715 30.23   -4.4433   0.00011
-#>  0.2:Golden Rain - 0.4:Golden Rain  -16.167     7.683 45.00   -2.1042   0.04098
-#>   0.2:Marvellous - 0.4:Golden Rain   -6.167     9.715 30.23   -0.6348    0.5304
-#>      0.2:Victory - 0.4:Golden Rain  -25.000     9.715 30.23   -2.5733   0.01522
-#>     0:Golden Rain - 0.4:Marvellous  -37.167     9.715 30.23   -3.8257 0.0006094
-#>      0:Marvellous - 0.4:Marvellous  -30.500     7.683 45.00   -3.9698 0.0002562
-#>         0:Victory - 0.4:Marvellous  -45.667     9.715 30.23   -4.7006   < 1e-04
-#>   0.2:Golden Rain - 0.4:Marvellous  -18.667     9.715 30.23   -1.9214   0.06415
-#>    0.2:Marvellous - 0.4:Marvellous   -8.667     7.683 45.00   -1.1280    0.2653
-#>       0.2:Victory - 0.4:Marvellous  -27.500     9.715 30.23   -2.8307  0.008181
-#>   0.4:Golden Rain - 0.4:Marvellous   -2.500     9.715 30.23   -0.2573    0.7987
-#>        0:Golden Rain - 0.4:Victory  -30.833     9.715 30.23   -3.1738  0.003446
-#>         0:Marvellous - 0.4:Victory  -24.167     9.715 30.23   -2.4876    0.0186
-#>            0:Victory - 0.4:Victory  -39.333     7.683 45.00   -5.1196   < 1e-04
-#>      0.2:Golden Rain - 0.4:Victory  -12.333     9.715 30.23   -1.2695    0.2139
-#>       0.2:Marvellous - 0.4:Victory   -2.333     9.715 30.23   -0.2402    0.8118
-#>          0.2:Victory - 0.4:Victory  -21.167     7.683 45.00   -2.7550  0.008441
-#>      0.4:Golden Rain - 0.4:Victory    3.833     9.715 30.23    0.3946    0.6959
-#>       0.4:Marvellous - 0.4:Victory    6.333     9.715 30.23    0.6519    0.5194
-#>    0:Golden Rain - 0.6:Golden Rain  -44.833     7.683 45.00   -5.8354   < 1e-04
-#>     0:Marvellous - 0.6:Golden Rain  -38.167     9.715 30.23   -3.9286 0.0004598
-#>        0:Victory - 0.6:Golden Rain  -53.333     9.715 30.23   -5.4898   < 1e-04
-#>  0.2:Golden Rain - 0.6:Golden Rain  -26.333     7.683 45.00   -3.4275  0.001313
-#>   0.2:Marvellous - 0.6:Golden Rain  -16.333     9.715 30.23   -1.6812     0.103
-#>      0.2:Victory - 0.6:Golden Rain  -35.167     9.715 30.23   -3.6198  0.001064
-#>  0.4:Golden Rain - 0.6:Golden Rain  -10.167     7.683 45.00   -1.3233    0.1924
-#>   0.4:Marvellous - 0.6:Golden Rain   -7.667     9.715 30.23   -0.7892    0.4362
-#>      0.4:Victory - 0.6:Golden Rain  -14.000     9.715 30.23   -1.4411    0.1598
-#>     0:Golden Rain - 0.6:Marvellous  -46.833     9.715 30.23   -4.8207   < 1e-04
-#>      0:Marvellous - 0.6:Marvellous  -40.167     7.683 45.00   -5.2280   < 1e-04
-#>         0:Victory - 0.6:Marvellous  -55.333     9.715 30.23   -5.6956   < 1e-04
-#>   0.2:Golden Rain - 0.6:Marvellous  -28.333     9.715 30.23   -2.9164  0.006616
-#>    0.2:Marvellous - 0.6:Marvellous  -18.333     7.683 45.00   -2.3862   0.02129
-#>      p.adj adj.conf.low adj.conf.high
-#>     0.9999       -41.00       27.6661
-#>     0.9989       -25.83       42.8328
-#>     0.9098       -19.17       49.4995
-#>     0.4218       -44.97        7.9677
-#>     0.9831       -46.17       22.4995
-#>     0.2383       -61.33        7.3328
-#>     0.1792       -62.83        5.8328
-#>     0.1976       -48.30        4.6344
-#>    0.02605       -71.33       -2.6672
-#>     0.9956       -44.33       24.3328
-#>     0.9967       -44.00       24.6661
-#>          1       -37.33       31.3328
-#>     0.4493       -44.63        8.3010
-#>     0.9985       -25.50       43.1661
-#>     0.7275       -15.50       53.1661
-#>   0.002412       -61.13       -8.1990
-#>     0.1975       -62.33        6.3328
-#>   0.005188       -77.50       -8.8339
-#>     0.6225       -42.63       10.3010
-#>     0.9999       -40.50       28.1661
-#>     0.3367       -59.33        9.3328
-#>    0.02498       -71.50       -2.8339
-#>    0.01212       -56.97       -4.0323
-#>   0.002621       -80.00      -11.3339
-#>     0.7377       -53.00       15.6661
-#>     0.9916       -35.13       17.8010
-#>     0.2172       -61.83        6.8328
-#>          1       -36.83       31.8328
-#>     0.1107       -65.17        3.4995
-#>      0.384       -58.50       10.1661
-#>  0.0003508       -65.80      -12.8656
-#>     0.9771       -46.67       21.9995
-#>          1       -36.67       31.9995
-#>      0.234       -47.63        5.3010
-#>          1       -30.50       38.1661
-#>     0.9999       -28.00       40.6661
-#>    < 1e-04       -71.30      -18.3656
-#>    0.01939       -72.50       -3.8339
-#>  0.0003067       -87.67      -19.0005
-#>    0.05226       -52.80        0.1344
-#>     0.8629       -50.67       17.9995
-#>    0.04093       -69.50       -0.8339
-#>     0.9715       -36.63       16.3010
-#>     0.9996       -42.00       26.6661
-#>     0.9451       -48.33       20.3328
-#>   0.001898       -81.17      -12.5005
-#>  0.0002463       -66.63      -13.6990
-#>  0.0001742       -89.67      -21.0005
-#>     0.1851       -62.67        5.9995
-#>     0.4355       -44.80        8.1344
+#>                           contrast estimate std.error    df adj.conf.low
+#>       0:Golden Rain - 0:Marvellous   -6.667     9.715 30.23       -41.00
+#>          0:Golden Rain - 0:Victory    8.500     9.715 30.23       -25.83
+#>           0:Marvellous - 0:Victory   15.167     9.715 30.23       -19.17
+#>    0:Golden Rain - 0.2:Golden Rain  -18.500     7.683 45.00       -44.97
+#>     0:Marvellous - 0.2:Golden Rain  -11.833     9.715 30.23       -46.17
+#>        0:Victory - 0.2:Golden Rain  -27.000     9.715 30.23       -61.33
+#>     0:Golden Rain - 0.2:Marvellous  -28.500     9.715 30.23       -62.83
+#>      0:Marvellous - 0.2:Marvellous  -21.833     7.683 45.00       -48.30
+#>         0:Victory - 0.2:Marvellous  -37.000     9.715 30.23       -71.33
+#>   0.2:Golden Rain - 0.2:Marvellous  -10.000     9.715 30.23       -44.33
+#>        0:Golden Rain - 0.2:Victory   -9.667     9.715 30.23       -44.00
+#>         0:Marvellous - 0.2:Victory   -3.000     9.715 30.23       -37.33
+#>            0:Victory - 0.2:Victory  -18.167     7.683 45.00       -44.63
+#>      0.2:Golden Rain - 0.2:Victory    8.833     9.715 30.23       -25.50
+#>       0.2:Marvellous - 0.2:Victory   18.833     9.715 30.23       -15.50
+#>    0:Golden Rain - 0.4:Golden Rain  -34.667     7.683 45.00       -61.13
+#>     0:Marvellous - 0.4:Golden Rain  -28.000     9.715 30.23       -62.33
+#>        0:Victory - 0.4:Golden Rain  -43.167     9.715 30.23       -77.50
+#>  0.2:Golden Rain - 0.4:Golden Rain  -16.167     7.683 45.00       -42.63
+#>   0.2:Marvellous - 0.4:Golden Rain   -6.167     9.715 30.23       -40.50
+#>      0.2:Victory - 0.4:Golden Rain  -25.000     9.715 30.23       -59.33
+#>     0:Golden Rain - 0.4:Marvellous  -37.167     9.715 30.23       -71.50
+#>      0:Marvellous - 0.4:Marvellous  -30.500     7.683 45.00       -56.97
+#>         0:Victory - 0.4:Marvellous  -45.667     9.715 30.23       -80.00
+#>   0.2:Golden Rain - 0.4:Marvellous  -18.667     9.715 30.23       -53.00
+#>    0.2:Marvellous - 0.4:Marvellous   -8.667     7.683 45.00       -35.13
+#>       0.2:Victory - 0.4:Marvellous  -27.500     9.715 30.23       -61.83
+#>   0.4:Golden Rain - 0.4:Marvellous   -2.500     9.715 30.23       -36.83
+#>        0:Golden Rain - 0.4:Victory  -30.833     9.715 30.23       -65.17
+#>         0:Marvellous - 0.4:Victory  -24.167     9.715 30.23       -58.50
+#>            0:Victory - 0.4:Victory  -39.333     7.683 45.00       -65.80
+#>      0.2:Golden Rain - 0.4:Victory  -12.333     9.715 30.23       -46.67
+#>       0.2:Marvellous - 0.4:Victory   -2.333     9.715 30.23       -36.67
+#>          0.2:Victory - 0.4:Victory  -21.167     7.683 45.00       -47.63
+#>      0.4:Golden Rain - 0.4:Victory    3.833     9.715 30.23       -30.50
+#>       0.4:Marvellous - 0.4:Victory    6.333     9.715 30.23       -28.00
+#>    0:Golden Rain - 0.6:Golden Rain  -44.833     7.683 45.00       -71.30
+#>     0:Marvellous - 0.6:Golden Rain  -38.167     9.715 30.23       -72.50
+#>        0:Victory - 0.6:Golden Rain  -53.333     9.715 30.23       -87.67
+#>  0.2:Golden Rain - 0.6:Golden Rain  -26.333     7.683 45.00       -52.80
+#>   0.2:Marvellous - 0.6:Golden Rain  -16.333     9.715 30.23       -50.67
+#>      0.2:Victory - 0.6:Golden Rain  -35.167     9.715 30.23       -69.50
+#>  0.4:Golden Rain - 0.6:Golden Rain  -10.167     7.683 45.00       -36.63
+#>   0.4:Marvellous - 0.6:Golden Rain   -7.667     9.715 30.23       -42.00
+#>      0.4:Victory - 0.6:Golden Rain  -14.000     9.715 30.23       -48.33
+#>     0:Golden Rain - 0.6:Marvellous  -46.833     9.715 30.23       -81.17
+#>      0:Marvellous - 0.6:Marvellous  -40.167     7.683 45.00       -66.63
+#>         0:Victory - 0.6:Marvellous  -55.333     9.715 30.23       -89.67
+#>   0.2:Golden Rain - 0.6:Marvellous  -28.333     9.715 30.23       -62.67
+#>    0.2:Marvellous - 0.6:Marvellous  -18.333     7.683 45.00       -44.80
+#>  adj.conf.high statistic   p.value     p.adj
+#>        27.6661   -0.6862    0.4978    0.9999
+#>        42.8328    0.8749    0.3885    0.9989
+#>        49.4995    1.5612    0.1289    0.9098
+#>         7.9677   -2.4079    0.0202    0.4218
+#>        22.4995   -1.2180    0.2326    0.9831
+#>         7.3328   -2.7792  0.009281    0.2383
+#>         5.8328   -2.9336  0.006339    0.1792
+#>         4.6344   -2.8418  0.006719    0.1976
+#>        -2.6672   -3.8085 0.0006386   0.02605
+#>        24.3328   -1.0293    0.3115    0.9956
+#>        24.6661   -0.9950    0.3276    0.9967
+#>        31.3328   -0.3088    0.7596         1
+#>         8.3010   -2.3645   0.02243    0.4493
+#>        43.1661    0.9092    0.3704    0.9985
+#>        53.1661    1.9386   0.06194    0.7275
+#>        -8.1990   -4.5122   < 1e-04  0.002412
+#>         6.3328   -2.8821  0.007205    0.1975
+#>        -8.8339   -4.4433   0.00011  0.005188
+#>        10.3010   -2.1042   0.04098    0.6225
+#>        28.1661   -0.6348    0.5304    0.9999
+#>         9.3328   -2.5733   0.01522    0.3367
+#>        -2.8339   -3.8257 0.0006094   0.02498
+#>        -4.0323   -3.9698 0.0002562   0.01212
+#>       -11.3339   -4.7006   < 1e-04  0.002621
+#>        15.6661   -1.9214   0.06415    0.7377
+#>        17.8010   -1.1280    0.2653    0.9916
+#>         6.8328   -2.8307  0.008181    0.2172
+#>        31.8328   -0.2573    0.7987         1
+#>         3.4995   -3.1738  0.003446    0.1107
+#>        10.1661   -2.4876    0.0186     0.384
+#>       -12.8656   -5.1196   < 1e-04 0.0003508
+#>        21.9995   -1.2695    0.2139    0.9771
+#>        31.9995   -0.2402    0.8118         1
+#>         5.3010   -2.7550  0.008441     0.234
+#>        38.1661    0.3946    0.6959         1
+#>        40.6661    0.6519    0.5194    0.9999
+#>       -18.3656   -5.8354   < 1e-04   < 1e-04
+#>        -3.8339   -3.9286 0.0004598   0.01939
+#>       -19.0005   -5.4898   < 1e-04 0.0003067
+#>         0.1344   -3.4275  0.001313   0.05226
+#>        17.9995   -1.6812     0.103    0.8629
+#>        -0.8339   -3.6198  0.001064   0.04093
+#>        16.3010   -1.3233    0.1924    0.9715
+#>        26.6661   -0.7892    0.4362    0.9996
+#>        20.3328   -1.4411    0.1598    0.9451
+#>       -12.5005   -4.8207   < 1e-04  0.001898
+#>       -13.6990   -5.2280   < 1e-04 0.0002463
+#>       -21.0005   -5.6956   < 1e-04 0.0001742
+#>         5.9995   -2.9164  0.006616    0.1851
+#>         8.1344   -2.3862   0.02129    0.4355
 #> ... 16 more rows: the pairs element (tidy(x, "pairs")) has them all.
 #> 
 #> SED: min 7.683, mean 9.161, max 9.715
 #> LSD (5%, tukey): min 26.47, mean 32.19, max 34.33 (they differ: use each pair's p-value or LSD)
 #> p-values: t tests, adjusted by 'tukey'.
 #> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-#> Comparison intervals: mean +/- 1.767 SE (90.4% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: 2 of 66 pairs are judged differently by their own test). The 95% confidence limits are not for comparing means.
 #> 
 #> Advice:
 #> i 2 of 66 pairs are judged differently by the average LSD than by their own
@@ -361,7 +369,9 @@ pm_publish(pm)                                   # wide: nitro down, Variety acr
 #> LSD (5%, tukey) max   34.33
 #> ──────────────────────────────────────────────────────────────
 #> Degrees of freedom of the means (Kenward-Roger): 16.1; of the pairs: 30.2 to 45.0 (mean 34.3).
+#> SEs: Kenward-Roger adjusted.
 #> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).
+#> Confidence limits of the means: layout = "long".
 #> SE, SED and LSD in the rows under the means (min and max when they differ between means or pairs).
 #> Note: 2 of 66 pairs are judged differently by the average LSD than by their own test (LSDs 26.5 to 34.3): use the p-values or pairs$lsd.
 pm_publish(predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey"))   # nested
@@ -382,6 +392,7 @@ pm_publish(predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")) 
 #>              0.6    118.50 b   9.11      99.20     137.80
 #> ─────────────────────────────────────────────────────────
 #> Degrees of freedom of the means (Kenward-Roger): 16.1; of the pairs: 45.0.
+#> SEs: Kenward-Roger adjusted.
 #> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' within each level of Variety (not evidence that they are equal).
 #> SED: 7.68; LSD (5%, tukey): 20.50.
 pm_publish(pm, layout = "long", digits = 1)
@@ -402,6 +413,7 @@ pm_publish(pm, layout = "long", digits = 1)
 #> 0.6    Victory      118.5 df      9.1       99.2      137.8
 #> ───────────────────────────────────────────────────────────
 #> Degrees of freedom of the means (Kenward-Roger): 16.1; of the pairs: 30.2 to 45.0 (mean 34.3).
+#> SEs: Kenward-Roger adjusted.
 #> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).
 #> SED: 7.7 to 9.7 (mean 9.2); LSD (5%, tukey): 26.5 to 34.3 (mean 32.2).
 #> Note: 2 of 66 pairs are judged differently by the average LSD than by their own test (LSDs 26.5 to 34.3): use the p-values or pairs$lsd.
@@ -415,6 +427,7 @@ print(pm_publish(predictmeans(fm, "nitro", adj = "tukey")), letters = "column")
 #> 0.6    123.39  c  7.17     106.32     140.46
 #> ────────────────────────────────────────────
 #> Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0.
+#> SEs: Kenward-Roger adjusted.
 #> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).
 #> SED: 4.44; LSD (5%, tukey): 11.83.
 format(pm_publish(predictmeans(fm, "nitro", adj = "tukey")), "latex")
@@ -434,9 +447,10 @@ format(pm_publish(predictmeans(fm, "nitro", adj = "tukey")), "latex")
 #> [14] "\\end{tabular}"                                                                                                                    
 #> [15] "\\begin{tablenotes}[flushleft]\\footnotesize"                                                                                      
 #> [16] "\\item Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0."                                                  
-#> [17] "\\item Means sharing a letter: no difference detected at the 5\\% level, p adjusted by 'tukey' (not evidence that they are equal)."
-#> [18] "\\item SED: 4.44; LSD (5\\%, tukey): 11.83."                                                                                       
-#> [19] "\\end{tablenotes}"                                                                                                                 
-#> [20] "\\end{threeparttable}"                                                                                                             
-#> [21] "\\end{table}"                                                                                                                      
+#> [17] "\\item SEs: Kenward-Roger adjusted."                                                                                               
+#> [18] "\\item Means sharing a letter: no difference detected at the 5\\% level, p adjusted by 'tukey' (not evidence that they are equal)."
+#> [19] "\\item SED: 4.44; LSD (5\\%, tukey): 11.83."                                                                                       
+#> [20] "\\end{tablenotes}"                                                                                                                 
+#> [21] "\\end{threeparttable}"                                                                                                             
+#> [22] "\\end{table}"                                                                                                                      
 ```

@@ -4,12 +4,12 @@ lm(pm_boxcox(y, 0.25) ~ A). predictmeans and covariatemeans recognise them
 (as they recognise log(y), log(y + c), log10(y), log2(y), log1p(y),
 sqrt(y), y^p, 1/y, qlogis(y) and asin(sqrt(y))) and give the means
 back-transformed to the original scale as well; bias_adjust = TRUE there gives the mean rather than the
-median of the original scale."><meta property="og:description" content="Power transformations to use for the response in a model formula, e.g.
+median of the response for one observation."><meta property="og:description" content="Power transformations to use for the response in a model formula, e.g.
 lm(pm_boxcox(y, 0.25) ~ A). predictmeans and covariatemeans recognise them
 (as they recognise log(y), log(y + c), log10(y), log2(y), log1p(y),
 sqrt(y), y^p, 1/y, qlogis(y) and asin(sqrt(y))) and give the means
 back-transformed to the original scale as well; bias_adjust = TRUE there gives the mean rather than the
-median of the original scale."><meta property="og:image" content="https://dongwenluo.github.io/predictmeans/logo.png"></head><body>
+median of the response for one observation."><meta property="og:image" content="https://dongwenluo.github.io/predictmeans/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -78,7 +78,7 @@ median of the original scale."><meta property="og:image" content="https://dongwe
 (as they recognise <code>log(y)</code>, <code>log(y + c)</code>, <code>log10(y)</code>, <code>log2(y)</code>, <code>log1p(y)</code>,
 <code>sqrt(y)</code>, <code>y^p</code>, <code>1/y</code>, <code>qlogis(y)</code> and <code>asin(sqrt(y))</code>) and give the means
 back-transformed to the original scale as well; <code>bias_adjust = TRUE</code> there gives the mean rather than the
-median of the original scale.</p>
+median of the response for one observation.</p>
     </div>
 
     <div class="section level2">
@@ -136,7 +136,7 @@ symmetry</em>, Biometrika, 87(4), 954-959.</p>
 <span class="r-in"><span>  <span class="va">Oats</span><span class="op">$</span><span class="va">nitro</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">Oats</span><span class="op">$</span><span class="va">nitro</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">fm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="fu">pm_boxcox</span><span class="op">(</span><span class="va">yield</span>, <span class="fl">0.5</span><span class="op">)</span> <span class="op">~</span> <span class="va">Block</span> <span class="op">+</span> <span class="va">nitro</span>, data <span class="op">=</span> <span class="va">Oats</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro"</span><span class="op">)</span><span class="op">$</span><span class="va">means</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> The response is pm_boxcox(yield, 0.5): the means are also given back-transformed to the original scale (trans = I for the model scale only).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The response is pm_boxcox(yield, 0.5): the means are also given back-transformed to the original scale (trans = I: no back-transformation).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   nitro estimate std.error df conf.low conf.high comparison.low comparison.high</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1     0 15.69863 0.3751289 63 14.94899  16.44826       15.16855        16.22870</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2   0.2 17.77431 0.3751289 63 17.02468  18.52395       17.24424        18.30438</span>

@@ -86,8 +86,14 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 - One column order in the `means` and `pairs` tables of every front end
   (predictmeans, contrastmeans, covariatemeans, semipred, pm_slopes,
   semireg and Bayesian means): the keys first (with `atvar`, its factors
-  before the others), the model-scale statistics, each back-transformed
-  block whole (`response`, `response.std.error`, `response.conf.low`,
+  before the others), the model-scale statistics (the estimate with its
+  precision and limits,
+  `estimate std.error df conf.low conf.high adj.conf.low adj.conf.high`,
+  then its test, `statistic p.value p.adj`: the limits sit next to the
+  estimate they describe, as in the means table;
+  [`summary()`](https://rdrr.io/r/base/summary.html) shows the limits
+  that go with the p-values used), each back-transformed block whole
+  (`response`, `response.std.error`, `response.conf.low`,
   `response.conf.high`; `ratio` with its limits), then `group`, `n`,
   `estimable`, `p.method`.
   [`summary()`](https://rdrr.io/r/base/summary.html) showed
@@ -166,17 +172,61 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   keeps 2 decimals.
   [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
   prints 4 significant digits of the percentages.
-- In R Markdown and Quarto, `options(predictmeans.knit = "publish")`
-  makes a chunk that returns a result (predictmeans, contrastmeans,
-  curves, pm_slopes, pm_joint, se_ranef, permmodels, varcomp, anova of a
-  semireg fit) show its
+- In R Markdown and Quarto a chunk that returns a result (predictmeans,
+  contrastmeans, curves, pm_slopes, pm_joint, se_ranef, permmodels,
+  varcomp, anova of a semireg fit) shows its
   [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
-  table; by default it shows the console view, which has every table.
+  tables: every table [`print()`](https://rdrr.io/r/base/print.html)
+  shows (the ANOVA and the coefficients of
+  [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md),
+  the slopes and their pairs of
+  [`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md),
+  the smooth terms of [`anova()`](https://rdrr.io/r/stats/anova.html) of
+  a semireg fit, every row of
+  [`se_ranef()`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md)),
+  the class probabilities of an ordinal fit, the equivalence tests when
+  only `equivalence` is given), the advice once, under the last (none
+  with `options(predictmeans.advice = FALSE)`); results
+  [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
+  cannot set (curves of more than 20 points without `at`, Bayesian
+  means) keep the console view. `options(predictmeans.knit = "console")`
+  gives the console view of
+  [`print()`](https://rdrr.io/r/base/print.html) for every result. The
+  notes of the means say what
+  [`print()`](https://rdrr.io/r/base/print.html) says: Kenward-Roger
+  adjusted SEs, a sandwich covariance, normal (z) limits, permutation
+  tests, the comparison intervals behind `letter_ci` letters, the
+  equivalence tests; a column whose values would show as 0.00 gets more
+  decimals.
+- [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
+  of means with back-transformed values uses the long layout by default
+  (the wide grid holds one scale; an explicit `layout = "wide"` says
+  where they are), and its note says how cells were averaged (“Over
+  block: …”).
 - With a step-wise adjustment (holm, BH, …)
   [`print()`](https://rdrr.io/r/base/print.html)/[`summary()`](https://rdrr.io/r/base/summary.html)
   label the LSD “not adjusted”, say in one line that no LSD goes with
-  the adjusted p-values, and mark the comparison intervals “(not
-  adjusted)”.
+  the adjusted p-values.
+- [`print()`](https://rdrr.io/r/base/print.html)/[`summary()`](https://rdrr.io/r/base/summary.html)
+  explain the comparison intervals (and say that the confidence limits
+  are not for comparing means) only with `letter_ci = TRUE`, when the
+  letters come from them; the intervals stay in `means` and
+  `settings$comparison`, and `autoplot(interval = "comparison")`
+  explains them in its caption.
+- The note on back-transformed means says what they are: for a
+  transformed response “the median of yield for one observation” (the
+  inverse of a monotone transformation keeps the median of the normal
+  model scale), “also the geometric mean” for `log(y)`, `log10(y)`,
+  `log2(y)`; `bias_adjust = "taylor"` is labelled an approximate mean.
+  Means over other factors add one line: the median (or mean) holds for
+  each cell, and the cells are averaged on the model or link scale
+  before back-transforming (`average = "response"` averages the
+  back-transformed cells); `settings$back_transform$note`.
+- [`print()`](https://rdrr.io/r/base/print.html)/[`summary()`](https://rdrr.io/r/base/summary.html)
+  show a covariate held at one value once, in the “Covariates fixed at”
+  line, not also as a constant column of the means (the `means` table
+  and [`tidy()`](https://generics.r-lib.org/reference/tidy.html) keep
+  the column).
 - [`summary()`](https://rdrr.io/r/base/summary.html) shows `p.adj` only
   when it differs from `p.value` (an adjustment, or permutation
   p-values).
@@ -199,6 +249,58 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ### Bug fixes
 
+- semireg means named the model scale “Predicted mean” for logits and
+  logs, and a binomial or Poisson semireg fit with smooths only was
+  labelled “the typical cluster (random effects at zero)”: the smooths
+  are not clusters; it is the mean. Bayesian curves published “Limits:
+  pointwise (normal reference distribution)” with an empty SE column;
+  they now give posterior SDs and credible intervals.
+
+- [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
+  of Bayesian slopes
+  ([`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md)
+  of an rstanarm or brms fit) gave a frequentist table: “z tests”, empty
+  SE and p columns, “slopes of the mean” for link-scale slopes. It now
+  gives the posterior median, posterior SD, credible limits and pd, says
+  the slopes are on the link scale (e.g. “log(mean of cnt)”) and, with
+  `adj`, that the limits are a simultaneous credible band. Bayesian
+  curve differences say the response scale comes from the draws.
+
+- [`print()`](https://rdrr.io/r/base/print.html) of semireg means used
+  its own layout, which listed the pairs’ tests also without `adj`; it
+  now uses the layout of every other
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  result (means, SED/LSD footer, back-transformation; pairs with
+  [`summary()`](https://rdrr.io/r/base/summary.html)).
+
+- A `trans` given for a response transformed in the model formula was
+  used without a word, also when it is not that transformation’s
+  inverse: `trans = exp` for `log(y + 2)` gave means 2 too high. It is
+  still used, with a warning that names both (predictmeans,
+  covariatemeans, semipred, Bayesian means), and the note no longer
+  calls the result a median. `trans` is usually not needed: the exact
+  inverse is found from the formula or the link; the help says so, and
+  the message now reads “trans = I: no back-transformation”.
+
+- [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  (and [`plot()`](https://rdrr.io/r/graphics/plot.default.html))
+  silently ignored an argument it does not take, so a misspelling such
+  as `autoplot(pm, typr = "pairs")` drew the default means plot. Every
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  method now stops on it and names the closest argument (“unknown
+  argument ‘typr’; did you mean ‘type’?”).
+
+- Without `adj` (no comparisons asked for),
+  [`print()`](https://rdrr.io/r/base/print.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) of
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  reported the pairs’ t tests (“276 pairwise comparisons; 92 with p \<
+  0.05”). They now give the SED and LSD and say that `adj` compares the
+  pairs; `settings$compare` records whether comparisons were asked for.
+  The same for semireg means (which also gave letters); with only
+  `equivalence`, the equivalence tests (`p.equiv`) are printed, no
+  others.
+
 - [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
   stored the F, p and permutation p columns of its `ANOVA` table as text
   (the Residuals row was blanked with ““); they are numbers now, blank
@@ -206,9 +308,11 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
   (whose Residuals row now prints blank instead of NA). The printed F
   values keep their trailing zeros (26.2510).
+
 - [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
   of a Cox or survreg fit labelled its hazard or time ratios
   `odds.ratio`; they are now `hazard.ratio` and `time.ratio`.
+
 - coxme fits with
   [`strata()`](https://rdrr.io/pkg/survival/man/strata.html) work in
   [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
@@ -216,9 +320,11 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   no contrasts, so the design is rebuilt and checked against the fit; if
   `options(contrasts = )` has changed since fitting, predictmeans now
   stops and says so instead of giving means on another coding.
+
 - [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
   of `semipred(sm_term = )` names the smooths left out of the curves
   (`settings$sm_left_out`).
+
 - [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
   and
   [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
@@ -226,6 +332,7 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   (`settings$covariates`), so
   [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
   names them too (“Curves at z = 5.086”).
+
 - [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
   tables now say at which covariate values their numbers are (“Means at
   x = 5.5, z = 0.4895”): means, contrasts, curves and their differences;
@@ -238,9 +345,11 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   record the values in `settings$covariates`, as
   [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
   did.
+
 - [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
   of pairs with ratios (log and logit links): spanning headers “Model
   scale” and “Ratio” tell the two sets of limits apart.
+
 - [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
   of
   [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md):
@@ -251,6 +360,7 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   keeps its row names and stores the labels in `attr(, "labels")`. With
   `test = TRUE` the table has the LRT and p-value columns and a note
   with each hypothesis and reference distribution (they were left out).
+
 - [`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md)
   stops when `at` has more than one value; it returned unlabelled rows
   and mislabelled pairs.

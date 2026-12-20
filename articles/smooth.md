@@ -71,33 +71,30 @@ your level use `anova(fm, joint_method = "bootstrap")`.
 ``` r
 
 anova(fm)
-#> Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger df)
-#> 
-#> Response: rate
-#>                 F Df Df.res   Pr(>F)    
-#> (Intercept) 212.0  1  19.13 8.35e-12 ***
-#> QB            7.5  1  19.13    0.013 *  
-#> QB:pressure 850.4  2  19.13  < 2e-16 ***
-#> ---
-#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-#> 
-#> Advice:
-#> ! A numeric covariate is in an interaction: Type III tests of the other
-#>   terms are at covariate = 0; centre the covariate if 0 is not a meaningful
-#>   value.
-#> 
-#> Smooth terms: likelihood ratio tests of variance = 0 (the curve is its straight-line part);
-#> reference: exact restricted LRT for the only random effect of a gaussian fit, otherwise 0.5 chi2(0) + 0.5 chi2(1)
-#> rows 'jointly': a set of blocks (all blocks of a smooth by default) tested at once; reference in column test
-#>                               term variance logLik logLik.without   LRT p.value
-#>                   s_pressure_QB200    28.92 -355.6         -476.4 241.5  <2e-16
-#>                   s_pressure_QB300    24.53 -355.6         -468.3 225.3  <2e-16
-#>  s(pressure):QB (2 blocks jointly)       NA -355.6         -505.2 299.2  <2e-16
-#>                            test
-#>       0.5 chi2(0) + 0.5 chi2(1)
-#>       0.5 chi2(0) + 0.5 chi2(1)
-#>  binomial mixture of chi2(0..2)
 ```
+
+| Term          |      F |  Df | Df.res | Pr(\>F) |
+|:--------------|-------:|----:|-------:|--------:|
+| QB            |   7.50 |   1 |   19.1 |   0.013 |
+| <QB:pressure> | 850.44 |   2 |   19.1 | \<0.001 |
+
+Analysis of Deviance Table (Type III Wald F tests with Kenward-Roger
+df). Response: rate.
+
+| Smooth                            | Variance |    LRT |       p |
+|:----------------------------------|---------:|-------:|--------:|
+| s_pressure_QB200                  |    28.92 | 241.52 | \<0.001 |
+| s_pressure_QB300                  |    24.53 | 225.29 | \<0.001 |
+| s(pressure):QB (2 blocks jointly) |          | 299.20 | \<0.001 |
+
+Likelihood ratio tests of variance = 0 (the curve is its straight-line
+part).  
+Reference distribution: 0.5 chi2(0) + 0.5 chi2(1) (s_pressure_QB200,
+s_pressure_QB300); binomial mixture of chi2(0..2) (s(pressure):QB (2
+blocks jointly)).  
+Caution: A numeric covariate is in an interaction: Type III tests of the
+other terms are at covariate = 0; centre the covariate if 0 is not a
+meaningful value.
 
 ## Curves with confidence bands
 
@@ -259,22 +256,24 @@ name:
 ``` r
 
 predictmeans(fm, "QB")
-#> Predicted means of 'QB' from a semireg model (smooth terms included)
-#> 
-#>   QB estimate std.error    df conf.low conf.high group estimable
-#>  200    44.66    0.9740 29.45    42.66     46.65     a      TRUE
-#>  300    51.21    0.9723 29.26    49.22     53.20     b      TRUE
-#> 
-#> Pairwise comparisons (t tests, Satterthwaite (fixed + smooth coefficients) df; p.adj: none)
-#> 
-#>   contrast level1 level2 estimate std.error    df statistic   p.value     p.adj
-#>  200 - 300    200    300   -6.557     1.376 29.36    -4.764 4.749e-05 4.749e-05
-#>  conf.low conf.high   lsd p.method
-#>     -9.37    -3.744 2.813        t
+```
+
+| QB  |  Mean |   SE | Lower 95% | Upper 95% |
+|:----|------:|-----:|----------:|----------:|
+| 200 | 44.66 | 0.97 |     42.66 |     46.65 |
+| 300 | 51.21 | 0.97 |     49.22 |     53.20 |
+
+Means at pressure = 1.538.  
+Degrees of freedom of the means (Satterthwaite (fixed + smooth
+coefficients)): 29.3 to 29.5 (mean 29.4); of the pairs: 29.4.  
+SED: 1.38; LSD (5%): 2.81.
+
+``` r
+
 predictmeans(fm, "QB", covariate = c(pressure = 1))$means
-#>    QB estimate std.error       df conf.low conf.high group estimable
-#> 1 200 36.30263 0.9244872 36.54526 34.42865  38.17660     a      TRUE
-#> 2 300 38.81293 0.9262742 36.79462 36.93576  40.69009     a      TRUE
+#>    QB estimate std.error       df conf.low conf.high estimable
+#> 1 200 36.30263 0.9244872 36.54526 34.42865  38.17660      TRUE
+#> 2 300 38.81293 0.9262742 36.79462 36.93576  40.69009      TRUE
 ```
 
 For gaussian fits the tests are t tests with Satterthwaite df (next
@@ -322,10 +321,10 @@ summary(pm)
 #>  a3    2.695    0.2426 8.704    2.144     3.247     a
 #> 
 #> 3 pairwise comparisons; 0 with p < 0.05.
-#>  contrast estimate std.error    df statistic p.value conf.low conf.high
-#>   a1 - a2 -0.06181    0.1992 17.62   -0.3103  0.7599  -0.4809   0.35729
-#>   a1 - a3 -0.34150    0.1985 17.39   -1.7203  0.1031  -0.7596   0.07661
-#>   a2 - a3 -0.27969    0.1996 17.75   -1.4016  0.1783  -0.6994   0.13999
+#>  contrast estimate std.error    df conf.low conf.high statistic p.value
+#>   a1 - a2 -0.06181    0.1992 17.62  -0.4809   0.35729   -0.3103  0.7599
+#>   a1 - a3 -0.34150    0.1985 17.39  -0.7596   0.07661   -1.7203  0.1031
+#>   a2 - a3 -0.27969    0.1996 17.75  -0.6994   0.13999   -1.4016  0.1783
 #> 
 #> SED: min 0.1985, mean 0.1991, max 0.1996
 #> LSD (5%): min 0.4181, mean 0.419, max 0.4197 (they differ: use each pair's p-value or LSD)
@@ -904,20 +903,20 @@ summary(pm_sb)
 #>      White   1.0179   0.01611 264.9   0.9862     1.050    a 
 #> 
 #> 6 pairwise comparisons; 3 with adjusted p < 0.05.
-#>          contrast estimate std.error    df statistic   p.value     p.adj
-#>     Asian - Black -0.10618   0.02066 228.8   -5.1394   < 1e-04   < 1e-04
-#>  Asian - Hispanic -0.01316   0.02165 228.3   -0.6081    0.5438    0.9294
-#>  Black - Hispanic  0.09302   0.02051 231.6    4.5349   < 1e-04   < 1e-04
-#>     Asian - White -0.02606   0.02164 223.6   -1.2045    0.2297    0.6246
-#>     Black - White  0.08012   0.02041 223.6    3.9248 0.0001156 0.0006643
-#>  Hispanic - White -0.01290   0.02149 225.9   -0.6001     0.549    0.9319
-#>  adj.conf.low adj.conf.high
-#>      -0.15965      -0.05271
-#>      -0.06919       0.04286
-#>       0.03994       0.14609
-#>      -0.08207       0.02994
-#>       0.02728       0.13295
-#>      -0.06853       0.04273
+#>          contrast estimate std.error    df adj.conf.low adj.conf.high statistic
+#>     Asian - Black -0.10618   0.02066 228.8     -0.15965      -0.05271   -5.1394
+#>  Asian - Hispanic -0.01316   0.02165 228.3     -0.06919       0.04286   -0.6081
+#>  Black - Hispanic  0.09302   0.02051 231.6      0.03994       0.14609    4.5349
+#>     Asian - White -0.02606   0.02164 223.6     -0.08207       0.02994   -1.2045
+#>     Black - White  0.08012   0.02041 223.6      0.02728       0.13295    3.9248
+#>  Hispanic - White -0.01290   0.02149 225.9     -0.06853       0.04273   -0.6001
+#>    p.value     p.adj
+#>    < 1e-04   < 1e-04
+#>     0.5438    0.9294
+#>    < 1e-04   < 1e-04
+#>     0.2297    0.6246
+#>  0.0001156 0.0006643
+#>      0.549    0.9319
 #> 
 #> SED: min 0.02041, mean 0.02106, max 0.02165
 #> LSD (5%, tukey): min 0.05284, mean 0.05451, max 0.05603 (they differ: use each pair's p-value or LSD)

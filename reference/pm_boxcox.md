@@ -9,7 +9,7 @@ recognise them (as they recognise `log(y)`, `log(y + c)`, `log10(y)`,
 `log2(y)`, `log1p(y)`, `sqrt(y)`, `y^p`, `1/y`, `qlogis(y)` and
 `asin(sqrt(y))`) and give the means back-transformed to the original
 scale as well; `bias_adjust = TRUE` there gives the mean rather than the
-median of the original scale.
+median of the response for one observation.
 
 ## Usage
 
@@ -74,7 +74,7 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
   Oats$nitro <- factor(Oats$nitro)
   fm <- lm(pm_boxcox(yield, 0.5) ~ Block + nitro, data = Oats)
   predictmeans(fm, "nitro")$means
-#> The response is pm_boxcox(yield, 0.5): the means are also given back-transformed to the original scale (trans = I for the model scale only).
+#> The response is pm_boxcox(yield, 0.5): the means are also given back-transformed to the original scale (trans = I: no back-transformation).
 #>   nitro estimate std.error df conf.low conf.high comparison.low comparison.high
 #> 1     0 15.69863 0.3751289 63 14.94899  16.44826       15.16855        16.22870
 #> 2   0.2 17.77431 0.3751289 63 17.02468  18.52395       17.24424        18.30438

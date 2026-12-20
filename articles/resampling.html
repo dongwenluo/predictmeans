@@ -270,38 +270,142 @@ Anderson and Legendre 1999 found the same for linear models).</li>
 </ul>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">perm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/permmodels.html">permmodels</a></span><span class="op">(</span><span class="va">fm</span>, nperm <span class="op">=</span> <span class="fl">199</span>, seed <span class="op">=</span> <span class="fl">1</span>, ncore <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">perm</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Coefficients of (fixed) effects:</span></span>
-<span><span class="co">#&gt;                            Estimate Std. Error t value Perm_p_value</span></span>
-<span><span class="co">#&gt; (Intercept)                 80.0000      9.107  8.7844             </span></span>
-<span><span class="co">#&gt; nitro0.2                    18.5000      7.683  2.4079        0.025</span></span>
-<span><span class="co">#&gt; nitro0.4                    34.6667      7.683  4.5122        0.005</span></span>
-<span><span class="co">#&gt; nitro0.6                    44.8333      7.683  5.8354        0.005</span></span>
-<span><span class="co">#&gt; VarietyMarvellous            6.6667      9.715  0.6862        0.545</span></span>
-<span><span class="co">#&gt; VarietyVictory              -8.5000      9.715 -0.8749        0.410</span></span>
-<span><span class="co">#&gt; nitro0.2:VarietyMarvellous   3.3333     10.865  0.3068        0.765</span></span>
-<span><span class="co">#&gt; nitro0.4:VarietyMarvellous  -4.1667     10.865 -0.3835        0.715</span></span>
-<span><span class="co">#&gt; nitro0.6:VarietyMarvellous  -4.6667     10.865 -0.4295        0.645</span></span>
-<span><span class="co">#&gt; nitro0.2:VarietyVictory     -0.3333     10.865 -0.0307        0.990</span></span>
-<span><span class="co">#&gt; nitro0.4:VarietyVictory      4.6667     10.865  0.4295        0.670</span></span>
-<span><span class="co">#&gt; nitro0.6:VarietyVictory      2.1667     10.865  0.1994        0.885</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Note: Perm_p_value of t test is obtained using '199' Freedman-Lane permutations. The smallest attainable p-value is 1/(199 + 1) = 0.005.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ANOVA:</span></span>
-<span><span class="co">#&gt; Type I F tests (Freedman-Lane permutations; the model refitted to each permuted data set)</span></span>
-<span><span class="co">#&gt;               Df F value Perm_p_value</span></span>
-<span><span class="co">#&gt; nitro          3 37.6857        0.005</span></span>
-<span><span class="co">#&gt; Variety        2  1.4853        0.260</span></span>
-<span><span class="co">#&gt; nitro:Variety  6  0.3028        0.925</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Note: Perm_p_value of F test is obtained using '199' Freedman-Lane permutations. The smallest attainable p-value is 1/(199 + 1) = 0.005.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Advice:</span></span>
-<span><span class="co">#&gt; ! Only 199 resamples: p-values at the floor (0.005) only say 'as small as</span></span>
-<span><span class="co">#&gt;   can be shown' (Monte Carlo SE about 0.015 at p = 0.05). Use nperm = 999</span></span>
-<span><span class="co">#&gt;   or more (4999 for reporting); 'seed' makes it reproducible.</span></span></code></pre></div>
+<span><span class="va">perm</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Term</th>
+<th align="right">Df</th>
+<th align="right">F value</th>
+<th align="right">Permutation p</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">nitro</td>
+<td align="right">3</td>
+<td align="right">37.69</td>
+<td align="right">0.005</td>
+</tr>
+<tr class="even">
+<td align="left">Variety</td>
+<td align="right">2</td>
+<td align="right">1.49</td>
+<td align="right">0.260</td>
+</tr>
+<tr class="odd">
+<td align="left">nitro:Variety</td>
+<td align="right">6</td>
+<td align="right">0.30</td>
+<td align="right">0.925</td>
+</tr>
+</tbody>
+</table>
+<p>Type I F tests (Freedman-Lane permutations; the model refitted to
+each permuted data set).<br>
+Permutation p of F test is obtained using 199 Freedman-Lane
+permutations. The smallest attainable p-value is 1/(199 + 1) =
+0.005.</p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Term</th>
+<th align="right">Estimate</th>
+<th align="right">Std. Error</th>
+<th align="right">t value</th>
+<th align="right">Permutation p</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">(Intercept)</td>
+<td align="right">80.00</td>
+<td align="right">9.11</td>
+<td align="right">8.78</td>
+<td align="right"></td>
+</tr>
+<tr class="even">
+<td align="left">nitro0.2</td>
+<td align="right">18.50</td>
+<td align="right">7.68</td>
+<td align="right">2.41</td>
+<td align="right">0.025</td>
+</tr>
+<tr class="odd">
+<td align="left">nitro0.4</td>
+<td align="right">34.67</td>
+<td align="right">7.68</td>
+<td align="right">4.51</td>
+<td align="right">0.005</td>
+</tr>
+<tr class="even">
+<td align="left">nitro0.6</td>
+<td align="right">44.83</td>
+<td align="right">7.68</td>
+<td align="right">5.84</td>
+<td align="right">0.005</td>
+</tr>
+<tr class="odd">
+<td align="left">VarietyMarvellous</td>
+<td align="right">6.67</td>
+<td align="right">9.71</td>
+<td align="right">0.69</td>
+<td align="right">0.545</td>
+</tr>
+<tr class="even">
+<td align="left">VarietyVictory</td>
+<td align="right">-8.50</td>
+<td align="right">9.71</td>
+<td align="right">-0.87</td>
+<td align="right">0.410</td>
+</tr>
+<tr class="odd">
+<td align="left">nitro0.2:VarietyMarvellous</td>
+<td align="right">3.33</td>
+<td align="right">10.87</td>
+<td align="right">0.31</td>
+<td align="right">0.765</td>
+</tr>
+<tr class="even">
+<td align="left">nitro0.4:VarietyMarvellous</td>
+<td align="right">-4.17</td>
+<td align="right">10.87</td>
+<td align="right">-0.38</td>
+<td align="right">0.715</td>
+</tr>
+<tr class="odd">
+<td align="left">nitro0.6:VarietyMarvellous</td>
+<td align="right">-4.67</td>
+<td align="right">10.87</td>
+<td align="right">-0.43</td>
+<td align="right">0.645</td>
+</tr>
+<tr class="even">
+<td align="left">nitro0.2:VarietyVictory</td>
+<td align="right">-0.33</td>
+<td align="right">10.87</td>
+<td align="right">-0.03</td>
+<td align="right">0.990</td>
+</tr>
+<tr class="odd">
+<td align="left">nitro0.4:VarietyVictory</td>
+<td align="right">4.67</td>
+<td align="right">10.87</td>
+<td align="right">0.43</td>
+<td align="right">0.670</td>
+</tr>
+<tr class="even">
+<td align="left">nitro0.6:VarietyVictory</td>
+<td align="right">2.17</td>
+<td align="right">10.87</td>
+<td align="right">0.20</td>
+<td align="right">0.885</td>
+</tr>
+</tbody>
+</table>
+<p>Permutation p of t test is obtained using 199 Freedman-Lane
+permutations. The smallest attainable p-value is 1/(199 + 1) =
+0.005.<br>
+Caution: Only 199 resamples: p-values at the floor (0.005) only say ‘as
+small as can be shown’ (Monte Carlo SE about 0.015 at p = 0.05). Use
+nperm = 999 or more (4999 for reporting); ‘seed’ makes it
+reproducible.</p>
 <p>For <code>lm</code>, <code>aov</code>, <code>lme</code> and
 <code>gls</code> models the tables are the model’s own tests with a
 <code>Perm_p_value</code> column; for the other classes they show the
@@ -309,26 +413,94 @@ statistics that were permuted (Wald t and F with the covariance of the
 data fixed at the fit).</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fm_cars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">mpg</span> <span class="op">~</span> <span class="va">wt</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">cyl</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">mtcars</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/permmodels.html">permmodels</a></span><span class="op">(</span><span class="va">fm_cars</span>, nperm <span class="op">=</span> <span class="fl">999</span>, type <span class="op">=</span> <span class="st">"II"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Coefficients of (fixed) effects:</span></span>
-<span><span class="co">#&gt;              Estimate Std. Error t value Pr(&gt;|t|) Perm_p_value</span></span>
-<span><span class="co">#&gt; (Intercept)    33.991     1.8878  18.006   &lt;1e-04             </span></span>
-<span><span class="co">#&gt; wt             -3.206     0.7539  -4.252   0.0002        0.001</span></span>
-<span><span class="co">#&gt; factor(cyl)6   -4.256     1.3861  -3.070   0.0047        0.009</span></span>
-<span><span class="co">#&gt; factor(cyl)8   -6.071     1.6523  -3.674    0.001        0.003</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Note: Perm_p_value of t test is obtained using '999' Freedman-Lane permutations. The smallest attainable p-value is 1/(999 + 1) = 0.001.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ANOVA:</span></span>
-<span><span class="co">#&gt; Anova Table (Type II tests)</span></span>
-<span><span class="co">#&gt; Response: mpg</span></span>
-<span><span class="co">#&gt;             Sum Sq Df F value Pr(&gt;F) Perm_p_value</span></span>
-<span><span class="co">#&gt; wt          118.20  1  18.080 0.0002        0.001</span></span>
-<span><span class="co">#&gt; factor(cyl)  95.26  2   7.286 0.0028        0.005</span></span>
-<span><span class="co">#&gt; Residuals   183.06 28                            </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Note: Perm_p_value of F test is obtained using '999' Freedman-Lane permutations. The smallest attainable p-value is 1/(999 + 1) = 0.001.</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/permmodels.html">permmodels</a></span><span class="op">(</span><span class="va">fm_cars</span>, nperm <span class="op">=</span> <span class="fl">999</span>, type <span class="op">=</span> <span class="st">"II"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Term</th>
+<th align="right">Sum Sq</th>
+<th align="right">Df</th>
+<th align="right">F value</th>
+<th align="right">Pr(&gt;F)</th>
+<th align="right">Permutation p</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">wt</td>
+<td align="right">118.20</td>
+<td align="right">1</td>
+<td align="right">18.08</td>
+<td align="right">&lt;0.001</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="even">
+<td align="left">factor(cyl)</td>
+<td align="right">95.26</td>
+<td align="right">2</td>
+<td align="right">7.29</td>
+<td align="right">0.003</td>
+<td align="right">0.005</td>
+</tr>
+<tr class="odd">
+<td align="left">Residuals</td>
+<td align="right">183.06</td>
+<td align="right">28</td>
+<td align="right"></td>
+<td align="right"></td>
+<td align="right"></td>
+</tr>
+</tbody>
+</table>
+<p>Anova Table (Type II tests). Response: mpg.<br>
+Permutation p of F test is obtained using 999 Freedman-Lane
+permutations. The smallest attainable p-value is 1/(999 + 1) =
+0.001.</p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Term</th>
+<th align="right">Estimate</th>
+<th align="right">Std. Error</th>
+<th align="right">t value</th>
+<th align="right">Pr(&gt;|t|)</th>
+<th align="right">Permutation p</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">(Intercept)</td>
+<td align="right">33.99</td>
+<td align="right">1.89</td>
+<td align="right">18.01</td>
+<td align="right">&lt;0.001</td>
+<td align="right"></td>
+</tr>
+<tr class="even">
+<td align="left">wt</td>
+<td align="right">-3.21</td>
+<td align="right">0.75</td>
+<td align="right">-4.25</td>
+<td align="right">&lt;0.001</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="odd">
+<td align="left">factor(cyl)6</td>
+<td align="right">-4.26</td>
+<td align="right">1.39</td>
+<td align="right">-3.07</td>
+<td align="right">0.005</td>
+<td align="right">0.009</td>
+</tr>
+<tr class="even">
+<td align="left">factor(cyl)8</td>
+<td align="right">-6.07</td>
+<td align="right">1.65</td>
+<td align="right">-3.67</td>
+<td align="right">0.001</td>
+<td align="right">0.003</td>
+</tr>
+</tbody>
+</table>
+<p>Permutation p of t test is obtained using 999 Freedman-Lane
+permutations. The smallest attainable p-value is 1/(999 + 1) =
+0.001.</p>
 </div>
 <div class="section level2">
 <h2 id="pairwise-comparisons-and-contrasts">Pairwise comparisons and contrasts<a class="anchor" aria-label="anchor" href="#pairwise-comparisons-and-contrasts"></a>
@@ -351,19 +523,18 @@ means:</p>
 <span><span class="co">#&gt;    0.6   123.39     7.175 NA   106.32    140.46     c</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; 6 pairwise comparisons; 5 with p &lt; 0.05.</span></span>
-<span><span class="co">#&gt;   contrast estimate std.error df statistic p.value p.adj conf.low conf.high</span></span>
-<span><span class="co">#&gt;    0 - 0.2  -19.500     4.436 NA    -4.396   0.005 0.005   -27.74 -11.26292</span></span>
-<span><span class="co">#&gt;    0 - 0.4  -34.833     4.436 NA    -7.853   0.005 0.005   -42.84 -26.82447</span></span>
-<span><span class="co">#&gt;  0.2 - 0.4  -15.333     4.436 NA    -3.457   0.005 0.005   -24.80  -5.86811</span></span>
-<span><span class="co">#&gt;    0 - 0.6  -44.000     4.436 NA    -9.919   0.005 0.005   -52.49 -35.50970</span></span>
-<span><span class="co">#&gt;  0.2 - 0.6  -24.500     4.436 NA    -5.523   0.005 0.005   -32.70 -16.30181</span></span>
-<span><span class="co">#&gt;  0.4 - 0.6   -9.167     4.436 NA    -2.067   0.055 0.055   -18.35   0.01485</span></span>
+<span><span class="co">#&gt;   contrast estimate std.error df conf.low conf.high statistic p.value p.adj</span></span>
+<span><span class="co">#&gt;    0 - 0.2  -19.500     4.436 NA   -27.74 -11.26292    -4.396   0.005 0.005</span></span>
+<span><span class="co">#&gt;    0 - 0.4  -34.833     4.436 NA   -42.84 -26.82447    -7.853   0.005 0.005</span></span>
+<span><span class="co">#&gt;  0.2 - 0.4  -15.333     4.436 NA   -24.80  -5.86811    -3.457   0.005 0.005</span></span>
+<span><span class="co">#&gt;    0 - 0.6  -44.000     4.436 NA   -52.49 -35.50970    -9.919   0.005 0.005</span></span>
+<span><span class="co">#&gt;  0.2 - 0.6  -24.500     4.436 NA   -32.70 -16.30181    -5.523   0.005 0.005</span></span>
+<span><span class="co">#&gt;  0.4 - 0.6   -9.167     4.436 NA   -18.35   0.01485    -2.067   0.055 0.055</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; SED: 4.436 (equal for all pairs)</span></span>
 <span><span class="co">#&gt; LSD (5%): min 8.009, mean 8.597, max 9.465 (they differ: use each pair's p-value or LSD)</span></span>
 <span><span class="co">#&gt; p-values: permutation (199 permutations), not adjusted.</span></span>
 <span><span class="co">#&gt; Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).</span></span>
-<span><span class="co">#&gt; Comparison intervals: mean +/- 0.5991 SE (45.1% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: 1 of 6 pairs are judged differently by their own test). The 95% confidence limits are not for comparing means.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Advice:</span></span>
 <span><span class="co">#&gt; i 6 pairs tested without adjustment: some will be significant by chance. If</span></span>
@@ -412,26 +583,25 @@ Tukey’s test does. <code>"scheffe"</code> is not available with a
 <span><span class="co">#&gt;    0.6   123.39     7.175 NA   106.32    140.46     c</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; 6 pairwise comparisons; 5 with adjusted p &lt; 0.05.</span></span>
-<span><span class="co">#&gt;   contrast estimate std.error df statistic p.value p.adj adj.conf.low</span></span>
-<span><span class="co">#&gt;    0 - 0.2  -19.500     4.436 NA    -4.396   0.005 0.005       -31.15</span></span>
-<span><span class="co">#&gt;    0 - 0.4  -34.833     4.436 NA    -7.853   0.005 0.005       -46.48</span></span>
-<span><span class="co">#&gt;  0.2 - 0.4  -15.333     4.436 NA    -3.457   0.005  0.01       -26.98</span></span>
-<span><span class="co">#&gt;    0 - 0.6  -44.000     4.436 NA    -9.919   0.005 0.005       -55.65</span></span>
-<span><span class="co">#&gt;  0.2 - 0.6  -24.500     4.436 NA    -5.523   0.005 0.005       -36.15</span></span>
-<span><span class="co">#&gt;  0.4 - 0.6   -9.167     4.436 NA    -2.067   0.055 0.055       -20.81</span></span>
-<span><span class="co">#&gt;  adj.conf.high</span></span>
-<span><span class="co">#&gt;         -7.853</span></span>
-<span><span class="co">#&gt;        -23.186</span></span>
-<span><span class="co">#&gt;         -3.686</span></span>
-<span><span class="co">#&gt;        -32.353</span></span>
-<span><span class="co">#&gt;        -12.853</span></span>
-<span><span class="co">#&gt;          2.481</span></span>
+<span><span class="co">#&gt;   contrast estimate std.error df adj.conf.low adj.conf.high statistic p.value</span></span>
+<span><span class="co">#&gt;    0 - 0.2  -19.500     4.436 NA       -31.15        -7.853    -4.396   0.005</span></span>
+<span><span class="co">#&gt;    0 - 0.4  -34.833     4.436 NA       -46.48       -23.186    -7.853   0.005</span></span>
+<span><span class="co">#&gt;  0.2 - 0.4  -15.333     4.436 NA       -26.98        -3.686    -3.457   0.005</span></span>
+<span><span class="co">#&gt;    0 - 0.6  -44.000     4.436 NA       -55.65       -32.353    -9.919   0.005</span></span>
+<span><span class="co">#&gt;  0.2 - 0.6  -24.500     4.436 NA       -36.15       -12.853    -5.523   0.005</span></span>
+<span><span class="co">#&gt;  0.4 - 0.6   -9.167     4.436 NA       -20.81         2.481    -2.067   0.055</span></span>
+<span><span class="co">#&gt;  p.adj</span></span>
+<span><span class="co">#&gt;  0.005</span></span>
+<span><span class="co">#&gt;  0.005</span></span>
+<span><span class="co">#&gt;   0.01</span></span>
+<span><span class="co">#&gt;  0.005</span></span>
+<span><span class="co">#&gt;  0.005</span></span>
+<span><span class="co">#&gt;  0.055</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; SED: 4.436 (equal for all pairs)</span></span>
 <span><span class="co">#&gt; LSD (5%, westfall): 11.65 (equal for all pairs)</span></span>
 <span><span class="co">#&gt; p-values: permutation (199 permutations), adjusted by 'westfall'.</span></span>
 <span><span class="co">#&gt; Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).</span></span>
-<span><span class="co">#&gt; Comparison intervals: mean +/- 0.8117 SE (58.3% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.</span></span>
 <span><span class="va">pmw</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"p.value"</span>, <span class="st">"p.adj"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   level1 level2 p.value p.adj</span></span>
 <span><span class="co">#&gt; 1      0    0.2   0.005 0.005</span></span>
@@ -457,26 +627,58 @@ GLMM):</p>
 <span><span class="va">fm_clin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/glmer.html" class="external-link">glmer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">Favorable</span>, <span class="va">Total</span> <span class="op">-</span> <span class="va">Favorable</span><span class="op">)</span> <span class="op">~</span> <span class="va">Treatment</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">Clinic</span><span class="op">)</span>,</span>
 <span>                 family <span class="op">=</span> <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">Clinical</span><span class="op">)</span></span>
 <span><span class="va">perm_clin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/permmodels.html">permmodels</a></span><span class="op">(</span><span class="va">fm_clin</span>, nperm <span class="op">=</span> <span class="fl">199</span>, seed <span class="op">=</span> <span class="fl">1</span>, ncore <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">perm_clin</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Coefficients of (fixed) effects:</span></span>
-<span><span class="co">#&gt;               Estimate Std. Error t value Perm_p_value</span></span>
-<span><span class="co">#&gt; (Intercept)    -1.1399     0.5591  -2.039             </span></span>
-<span><span class="co">#&gt; Treatmentdrug   0.7207     0.3070   2.347        0.075</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Note: Perm_p_value of t test is obtained using '199' Freedman-Lane permutations. The smallest attainable p-value is 1/(199 + 1) = 0.005.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ANOVA:</span></span>
-<span><span class="co">#&gt; Type I F tests on the working (link) scale (Freedman-Lane permutations; the working linear mixed model refitted to each permuted data set)</span></span>
-<span><span class="co">#&gt;           Df F value Perm_p_value</span></span>
-<span><span class="co">#&gt; Treatment  1    5.51        0.075</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Note: Perm_p_value of F test is obtained using '199' Freedman-Lane permutations. The smallest attainable p-value is 1/(199 + 1) = 0.005.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Advice:</span></span>
-<span><span class="co">#&gt; ! Only 199 resamples: p-values near 0.05 are uncertain (Monte Carlo SE</span></span>
-<span><span class="co">#&gt;   about 0.015 at p = 0.05). Use nperm = 999 or more (4999 for reporting);</span></span>
-<span><span class="co">#&gt;   'seed' makes it reproducible.</span></span></code></pre></div>
+<span><span class="va">perm_clin</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Term</th>
+<th align="right">Df</th>
+<th align="right">F value</th>
+<th align="right">Permutation p</th>
+</tr></thead>
+<tbody><tr class="odd">
+<td align="left">Treatment</td>
+<td align="right">1</td>
+<td align="right">5.51</td>
+<td align="right">0.075</td>
+</tr></tbody>
+</table>
+<p>Type I F tests on the working (link) scale (Freedman-Lane
+permutations; the working linear mixed model refitted to each permuted
+data set).<br>
+Permutation p of F test is obtained using 199 Freedman-Lane
+permutations. The smallest attainable p-value is 1/(199 + 1) =
+0.005.</p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Term</th>
+<th align="right">Estimate</th>
+<th align="right">Std. Error</th>
+<th align="right">t value</th>
+<th align="right">Permutation p</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">(Intercept)</td>
+<td align="right">-1.14</td>
+<td align="right">0.56</td>
+<td align="right">-2.04</td>
+<td align="right"></td>
+</tr>
+<tr class="even">
+<td align="left">Treatmentdrug</td>
+<td align="right">0.72</td>
+<td align="right">0.31</td>
+<td align="right">2.35</td>
+<td align="right">0.075</td>
+</tr>
+</tbody>
+</table>
+<p>Permutation p of t test is obtained using 199 Freedman-Lane
+permutations. The smallest attainable p-value is 1/(199 + 1) =
+0.005.<br>
+Caution: Only 199 resamples: p-values near 0.05 are uncertain (Monte
+Carlo SE about 0.015 at p = 0.05). Use nperm = 999 or more (4999 for
+reporting); ‘seed’ makes it reproducible.</p>
 </div>
 <div class="section level2">
 <h2 id="testing-random-effects">Testing random effects<a class="anchor" aria-label="anchor" href="#testing-random-effects"></a>
@@ -499,17 +701,70 @@ the chi-square, which is conservative. When the tested variance is the
 model’s only random effect in a gaussian REML fit, the exact null
 distribution of Crainiceanu and Ruppert (2004) is used.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">fm1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">Reaction</span> <span class="op">~</span> <span class="va">Days</span> <span class="op">+</span> <span class="op">(</span><span class="va">Days</span> <span class="op">|</span> <span class="va">Subject</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">sleepstudy</span><span class="op">)</span>, test <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                             vcov     SE  2.5 %  97.5 %     LRT   p.value</span></span>
-<span><span class="co">#&gt; Subject.(Intercept)      612.100 288.79 289.45 2042.71 150.035 2.589e-32</span></span>
-<span><span class="co">#&gt; Subject.Days.(Intercept)   9.604  46.68 -75.95   89.05   0.041 8.395e-01</span></span>
-<span><span class="co">#&gt; Subject.Days              35.072  14.78  17.72   99.56  42.837 2.793e-10</span></span>
-<span><span class="co">#&gt; residual                 654.940  77.19 526.54  837.05      NA        NA</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Tests (likelihood ratio, each row's model refitted):</span></span>
-<span><span class="co">#&gt;   Subject.(Intercept): drop (Days | Subject); chi2(3), conservative</span></span>
-<span><span class="co">#&gt;   Subject.Days.(Intercept): (Days | Subject) -&gt; (Days || Subject); chi2(1)</span></span>
-<span><span class="co">#&gt;   Subject.Days: (Days | Subject) -&gt; (1 | Subject); 0.5 chi2(1) + 0.5 chi2(2)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">fm1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">Reaction</span> <span class="op">~</span> <span class="va">Days</span> <span class="op">+</span> <span class="op">(</span><span class="va">Days</span> <span class="op">|</span> <span class="va">Subject</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">sleepstudy</span><span class="op">)</span>, test <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="14%">
+<col width="14%">
+<col width="14%">
+<col width="14%">
+<col width="14%">
+<col width="14%">
+<col width="14%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Component</th>
+<th align="right">Estimate</th>
+<th align="right">SE</th>
+<th align="right">2.5 %</th>
+<th align="right">97.5 %</th>
+<th align="right">LRT</th>
+<th align="right">p</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Subject</td>
+<td align="right">612.10</td>
+<td align="right">288.79</td>
+<td align="right">289.45</td>
+<td align="right">2042.71</td>
+<td align="right">150.04</td>
+<td align="right">&lt;0.001</td>
+</tr>
+<tr class="even">
+<td align="left">Subject: cov((Intercept), Days)</td>
+<td align="right">9.60</td>
+<td align="right">46.68</td>
+<td align="right">-75.95</td>
+<td align="right">89.05</td>
+<td align="right">0.04</td>
+<td align="right">0.840</td>
+</tr>
+<tr class="odd">
+<td align="left">Subject: Days</td>
+<td align="right">35.07</td>
+<td align="right">14.78</td>
+<td align="right">17.72</td>
+<td align="right">99.56</td>
+<td align="right">42.84</td>
+<td align="right">&lt;0.001</td>
+</tr>
+<tr class="even">
+<td align="left">Residual</td>
+<td align="right">654.94</td>
+<td align="right">77.19</td>
+<td align="right">526.54</td>
+<td align="right">837.05</td>
+<td align="right"></td>
+<td align="right"></td>
+</tr>
+</tbody>
+</table>
+<p>Limits of the variances by the Satterthwaite method.<br>
+Likelihood ratio tests (each row’s model refitted): Subject: drop (Days
+| Subject), chi2(3), conservative; Subject: cov((Intercept), Days):
+(Days | Subject) -&gt; (Days || Subject), chi2(1); Subject: Days: (Days
+| Subject) -&gt; (1 | Subject), 0.5 chi2(1) + 0.5 chi2(2).</p>
 <p>Where the reference distribution may be inaccurate (a term with fewer
 than six levels, binary data with fewer than five observations per
 level), a warning names the rows and points to the parametric bootstrap,
@@ -600,24 +855,59 @@ effects: the global null hypothesis), refits the full model to each and
 compares the statistics. For the clinical trial data:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">boot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bootmodels.html">bootmodels</a></span><span class="op">(</span><span class="va">fm_clin</span>, nsim <span class="op">=</span> <span class="fl">99</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">boot</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Coefficients of (fixed) effects:</span></span>
-<span><span class="co">#&gt;               Estimate Std. Error z value Pr(&gt;|z|) Boot_p_value</span></span>
-<span><span class="co">#&gt; (Intercept)    -1.1965     0.5529  -2.164   0.0305             </span></span>
-<span><span class="co">#&gt; Treatmentdrug   0.7382     0.3004   2.458   0.0140         0.03</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ANOVA:</span></span>
-<span><span class="co">#&gt; Analysis of Variance Table</span></span>
-<span><span class="co">#&gt;           npar Sum Sq Mean Sq F value Boot_p_value</span></span>
-<span><span class="co">#&gt; Treatment    1  6.205   6.205   6.205         0.03</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Note: Boot_p_value is from '99' parametric bootstrap samples under the global null model. The smallest attainable p-value is 1/(99 + 1) = 0.01.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Advice:</span></span>
-<span><span class="co">#&gt; ! Only 99 resamples: p-values near 0.05 are uncertain (Monte Carlo SE about</span></span>
-<span><span class="co">#&gt;   0.022 at p = 0.05). Use nperm = 999 or more (4999 for reporting); 'seed'</span></span>
-<span><span class="co">#&gt;   makes it reproducible.</span></span></code></pre></div>
+<span><span class="va">boot</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Term</th>
+<th align="right">npar</th>
+<th align="right">Sum Sq</th>
+<th align="right">Mean Sq</th>
+<th align="right">F value</th>
+<th align="right">Bootstrap p</th>
+</tr></thead>
+<tbody><tr class="odd">
+<td align="left">Treatment</td>
+<td align="right">1</td>
+<td align="right">6.21</td>
+<td align="right">6.21</td>
+<td align="right">6.21</td>
+<td align="right">0.030</td>
+</tr></tbody>
+</table>
+<p>Analysis of Variance Table.<br>
+Bootstrap p is from 99 parametric bootstrap samples under the global
+null model. The smallest attainable p-value is 1/(99 + 1) = 0.01.</p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Term</th>
+<th align="right">Estimate</th>
+<th align="right">Std. Error</th>
+<th align="right">z value</th>
+<th align="right">Pr(&gt;|z|)</th>
+<th align="right">Bootstrap p</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">(Intercept)</td>
+<td align="right">-1.20</td>
+<td align="right">0.55</td>
+<td align="right">-2.16</td>
+<td align="right">0.030</td>
+<td align="right"></td>
+</tr>
+<tr class="even">
+<td align="left">Treatmentdrug</td>
+<td align="right">0.74</td>
+<td align="right">0.30</td>
+<td align="right">2.46</td>
+<td align="right">0.014</td>
+<td align="right">0.030</td>
+</tr>
+</tbody>
+</table>
+<p>Caution: Only 99 resamples: p-values near 0.05 are uncertain (Monte
+Carlo SE about 0.022 at p = 0.05). Use nperm = 999 or more (4999 for
+reporting); ‘seed’ makes it reproducible.</p>
 <p>Its result is used as a <code>permlist</code>; the <code>pairs</code>
 table then says <code>"bootstrap"</code>:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
@@ -635,8 +925,8 @@ table then says <code>"bootstrap"</code>:</p>
 <span><span class="co">#&gt;            0.17715             0.6500     b</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; 1 pairwise comparisons; 1 with p &lt; 0.05.</span></span>
-<span><span class="co">#&gt;        contrast estimate std.error df statistic p.value conf.low conf.high</span></span>
-<span><span class="co">#&gt;  control - drug  -0.7382    0.3004 NA    -2.458    0.03   -1.269   -0.2078</span></span>
+<span><span class="co">#&gt;        contrast estimate std.error df conf.low conf.high statistic p.value</span></span>
+<span><span class="co">#&gt;  control - drug  -0.7382    0.3004 NA   -1.269   -0.2078    -2.458    0.03</span></span>
 <span><span class="co">#&gt;  odds.ratio</span></span>
 <span><span class="co">#&gt;       0.478</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -644,7 +934,6 @@ table then says <code>"bootstrap"</code>:</p>
 <span><span class="co">#&gt; LSD (5%): 0.5304 (equal for all pairs)</span></span>
 <span><span class="co">#&gt; p-values: permutation (99 permutations), not adjusted.</span></span>
 <span><span class="co">#&gt; Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).</span></span>
-<span><span class="co">#&gt; Comparison intervals: mean +/- 0.4821 SE (37% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.</span></span>
 <span><span class="co">#&gt; Back-transformed by the inverse link: 'response' is the typical cluster (random effects at zero; bias_adjust = TRUE gives the mean over the clusters).</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Advice:</span></span>
@@ -670,24 +959,76 @@ wild bootstrap), so each residual keeps its own variance:</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/transform.html" class="external-link">transform</a></span><span class="op">(</span><span class="va">mtcars</span>, cyl <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">cyl</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fm_mt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">mpg</span> <span class="op">~</span> <span class="va">wt</span> <span class="op">+</span> <span class="va">cyl</span>, data <span class="op">=</span> <span class="va">mt</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/permmodels.html">permmodels</a></span><span class="op">(</span><span class="va">fm_mt</span>, nperm <span class="op">=</span> <span class="fl">999</span>, type <span class="op">=</span> <span class="st">"II"</span>, seed <span class="op">=</span> <span class="fl">1</span>, robust <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Coefficients of (fixed) effects (robust standard errors):</span></span>
-<span><span class="co">#&gt;             Estimate Robust SE t value Perm_p_value</span></span>
-<span><span class="co">#&gt; (Intercept)   33.991    2.1414  15.873             </span></span>
-<span><span class="co">#&gt; wt            -3.206    0.7548  -4.247        0.001</span></span>
-<span><span class="co">#&gt; cyl6          -4.256    1.2893  -3.301        0.003</span></span>
-<span><span class="co">#&gt; cyl8          -6.071    1.6077  -3.776        0.004</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Note: Perm_p_value of robust t test is obtained using '999' sign flips of the Freedman-Lane residuals (wild bootstrap). The smallest attainable p-value is 1/(999 + 1) = 0.001.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ANOVA:</span></span>
-<span><span class="co">#&gt; Type II robust (HC3) Wald F tests (Freedman-Lane residuals, sign flips)</span></span>
-<span><span class="co">#&gt;     Df F value Perm_p_value</span></span>
-<span><span class="co">#&gt; wt   1  18.035        0.001</span></span>
-<span><span class="co">#&gt; cyl  2   7.181        0.007</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Note: Perm_p_value of robust F test is obtained using '999' sign flips of the Freedman-Lane residuals (wild bootstrap). The smallest attainable p-value is 1/(999 + 1) = 0.001.</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/permmodels.html">permmodels</a></span><span class="op">(</span><span class="va">fm_mt</span>, nperm <span class="op">=</span> <span class="fl">999</span>, type <span class="op">=</span> <span class="st">"II"</span>, seed <span class="op">=</span> <span class="fl">1</span>, robust <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Term</th>
+<th align="right">Df</th>
+<th align="right">F value</th>
+<th align="right">Permutation p</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">wt</td>
+<td align="right">1</td>
+<td align="right">18.03</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="even">
+<td align="left">cyl</td>
+<td align="right">2</td>
+<td align="right">7.18</td>
+<td align="right">0.007</td>
+</tr>
+</tbody>
+</table>
+<p>Type II robust (HC3) Wald F tests (Freedman-Lane residuals, sign
+flips).<br>
+Permutation p of robust F test is obtained using 999 sign flips of the
+Freedman-Lane residuals (wild bootstrap). The smallest attainable
+p-value is 1/(999 + 1) = 0.001.</p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Term</th>
+<th align="right">Estimate</th>
+<th align="right">Robust SE</th>
+<th align="right">t value</th>
+<th align="right">Permutation p</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">(Intercept)</td>
+<td align="right">33.99</td>
+<td align="right">2.14</td>
+<td align="right">15.87</td>
+<td align="right"></td>
+</tr>
+<tr class="even">
+<td align="left">wt</td>
+<td align="right">-3.21</td>
+<td align="right">0.75</td>
+<td align="right">-4.25</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="odd">
+<td align="left">cyl6</td>
+<td align="right">-4.26</td>
+<td align="right">1.29</td>
+<td align="right">-3.30</td>
+<td align="right">0.003</td>
+</tr>
+<tr class="even">
+<td align="left">cyl8</td>
+<td align="right">-6.07</td>
+<td align="right">1.61</td>
+<td align="right">-3.78</td>
+<td align="right">0.004</td>
+</tr>
+</tbody>
+</table>
+<p>Permutation p of robust t test is obtained using 999 sign flips of
+the Freedman-Lane residuals (wild bootstrap). The smallest attainable
+p-value is 1/(999 + 1) = 0.001.</p>
 <p>Pairs and contrasts from this result use the robust statistics and
 robust standard errors. For mixed models, model the variances instead
 (e.g. <code>lme(..., weights = varIdent())</code>) and use

@@ -102,7 +102,8 @@ plot(x, ...)
   For [`plot()`](https://rdrr.io/r/graphics/plot.default.html):
   arguments of `autoplot()`, with `xvar` for its `x` (in
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html) `x` is the
-  result). Otherwise not used.
+  result). In `autoplot()` an argument the method does not take stops (a
+  misspelled one names the closest, e.g. `typr` for `type`).
 
 - x, group, panel:
 
@@ -245,50 +246,49 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #>      Victory   0.6   118.50     9.107 16.08    99.20     137.8    b 
 #> 
 #> 18 pairwise comparisons within each level of Variety; 10 with adjusted p < 0.05.
-#>           by  contrast estimate std.error df statistic   p.value    p.adj
-#>  Golden Rain   0 - 0.2  -18.500     7.683 45   -2.4079    0.0202  0.09004
-#>  Golden Rain   0 - 0.4  -34.667     7.683 45   -4.5122   < 1e-04  0.00026
-#>  Golden Rain   0 - 0.6  -44.833     7.683 45   -5.8354   < 1e-04  < 1e-04
-#>  Golden Rain 0.2 - 0.4  -16.167     7.683 45   -2.1042   0.04098   0.1673
-#>  Golden Rain 0.2 - 0.6  -26.333     7.683 45   -3.4275  0.001313 0.006939
-#>  Golden Rain 0.4 - 0.6  -10.167     7.683 45   -1.3233    0.1924   0.5533
-#>   Marvellous   0 - 0.2  -21.833     7.683 45   -2.8418  0.006719  0.03281
-#>   Marvellous   0 - 0.4  -30.500     7.683 45   -3.9698 0.0002562 0.001416
-#>   Marvellous   0 - 0.6  -40.167     7.683 45   -5.2280   < 1e-04  < 1e-04
-#>   Marvellous 0.2 - 0.4   -8.667     7.683 45   -1.1280    0.2653   0.6744
-#>   Marvellous 0.2 - 0.6  -18.333     7.683 45   -2.3862   0.02129  0.09436
-#>   Marvellous 0.4 - 0.6   -9.667     7.683 45   -1.2582    0.2148   0.5938
-#>      Victory   0 - 0.2  -18.167     7.683 45   -2.3645   0.02243  0.09884
-#>      Victory   0 - 0.4  -39.333     7.683 45   -5.1196   < 1e-04  < 1e-04
-#>      Victory   0 - 0.6  -47.000     7.683 45   -6.1174   < 1e-04  < 1e-04
-#>      Victory 0.2 - 0.4  -21.167     7.683 45   -2.7550  0.008441  0.04058
-#>      Victory 0.2 - 0.6  -28.833     7.683 45   -3.7529 0.0004985 0.002714
-#>      Victory 0.4 - 0.6   -7.667     7.683 45   -0.9979    0.3237   0.7514
-#>  adj.conf.low adj.conf.high
-#>        -39.00        1.9958
-#>        -55.16      -14.1709
-#>        -65.33      -24.3375
-#>        -36.66        4.3291
-#>        -46.83       -5.8375
-#>        -30.66       10.3291
-#>        -42.33       -1.3375
-#>        -51.00      -10.0042
-#>        -60.66      -19.6709
-#>        -29.16       11.8291
-#>        -38.83        2.1625
-#>        -30.16       10.8291
-#>        -38.66        2.3291
-#>        -59.83      -18.8375
-#>        -67.50      -26.5042
-#>        -41.66       -0.6709
-#>        -49.33       -8.3375
-#>        -28.16       12.8291
+#>           by  contrast estimate std.error df adj.conf.low adj.conf.high
+#>  Golden Rain   0 - 0.2  -18.500     7.683 45       -39.00        1.9958
+#>  Golden Rain   0 - 0.4  -34.667     7.683 45       -55.16      -14.1709
+#>  Golden Rain   0 - 0.6  -44.833     7.683 45       -65.33      -24.3375
+#>  Golden Rain 0.2 - 0.4  -16.167     7.683 45       -36.66        4.3291
+#>  Golden Rain 0.2 - 0.6  -26.333     7.683 45       -46.83       -5.8375
+#>  Golden Rain 0.4 - 0.6  -10.167     7.683 45       -30.66       10.3291
+#>   Marvellous   0 - 0.2  -21.833     7.683 45       -42.33       -1.3375
+#>   Marvellous   0 - 0.4  -30.500     7.683 45       -51.00      -10.0042
+#>   Marvellous   0 - 0.6  -40.167     7.683 45       -60.66      -19.6709
+#>   Marvellous 0.2 - 0.4   -8.667     7.683 45       -29.16       11.8291
+#>   Marvellous 0.2 - 0.6  -18.333     7.683 45       -38.83        2.1625
+#>   Marvellous 0.4 - 0.6   -9.667     7.683 45       -30.16       10.8291
+#>      Victory   0 - 0.2  -18.167     7.683 45       -38.66        2.3291
+#>      Victory   0 - 0.4  -39.333     7.683 45       -59.83      -18.8375
+#>      Victory   0 - 0.6  -47.000     7.683 45       -67.50      -26.5042
+#>      Victory 0.2 - 0.4  -21.167     7.683 45       -41.66       -0.6709
+#>      Victory 0.2 - 0.6  -28.833     7.683 45       -49.33       -8.3375
+#>      Victory 0.4 - 0.6   -7.667     7.683 45       -28.16       12.8291
+#>  statistic   p.value    p.adj
+#>    -2.4079    0.0202  0.09004
+#>    -4.5122   < 1e-04  0.00026
+#>    -5.8354   < 1e-04  < 1e-04
+#>    -2.1042   0.04098   0.1673
+#>    -3.4275  0.001313 0.006939
+#>    -1.3233    0.1924   0.5533
+#>    -2.8418  0.006719  0.03281
+#>    -3.9698 0.0002562 0.001416
+#>    -5.2280   < 1e-04  < 1e-04
+#>    -1.1280    0.2653   0.6744
+#>    -2.3862   0.02129  0.09436
+#>    -1.2582    0.2148   0.5938
+#>    -2.3645   0.02243  0.09884
+#>    -5.1196   < 1e-04  < 1e-04
+#>    -6.1174   < 1e-04  < 1e-04
+#>    -2.7550  0.008441  0.04058
+#>    -3.7529 0.0004985 0.002714
+#>    -0.9979    0.3237   0.7514
 #> 
 #> SED: 7.683 (equal for all pairs)
 #> LSD (5%, tukey): 20.5 (equal for all pairs)
 #> p-values: t tests, adjusted by 'tukey'.
 #> Means sharing a letter: no difference detected at the 5% level within each level of Variety (not evidence that they are equal).
-#> Comparison intervals: mean +/- 1.125 SE (72.3% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
   ggplot2::autoplot(pm)
 
   ggplot2::autoplot(pm, data = TRUE)
@@ -305,5 +305,5 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 
   fl <- lm(log(yield) ~ nitro * Variety, data = Oats)
   ggplot2::autoplot(predictmeans(fl, "nitro:Variety"), type = "ci", data = TRUE)
-#> The response is log(yield): the means are also given back-transformed to the original scale (trans = I for the model scale only).
+#> The response is log(yield): the means are also given back-transformed to the original scale (trans = I: no back-transformation).
 ```

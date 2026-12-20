@@ -265,29 +265,29 @@ cm <- rbind(c(-1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),
             c(0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0))
 contrastmeans(fm, "nitro:Variety", ctrmatrix=cm)
 #> Contrasts of 'nitro:Variety' (95% limits; p.adj: none; Kenward-Roger df)
-#>    contrast estimate std.error    df statistic   p.value     p.adj conf.low
-#>  contrast 1    -8.50     9.715 30.23   -0.8749 3.885e-01 3.885e-01   -28.33
-#>  contrast 2   -45.67     9.715 30.23   -4.7006 5.332e-05 5.332e-05   -65.50
-#>  conf.high
-#>      11.33
-#>     -25.83
+#>    contrast estimate std.error    df conf.low conf.high statistic   p.value
+#>  contrast 1    -8.50     9.715 30.23   -28.33     11.33   -0.8749 3.885e-01
+#>  contrast 2   -45.67     9.715 30.23   -65.50    -25.83   -4.7006 5.332e-05
+#>      p.adj
+#>  3.885e-01
+#>  5.332e-05
 
 # 3. ... and both contrasts tested together (an F test with 2 numerator df)
 ct <- contrastmeans(fm, "nitro:Variety", ctrmatrix=cm, joint=TRUE)
 ct
 #> Contrasts of 'nitro:Variety' (95% limits; p.adj: none; Kenward-Roger df)
-#>    contrast estimate std.error    df statistic   p.value     p.adj conf.low
-#>  contrast 1    -8.50     9.715 30.23   -0.8749 3.885e-01 3.885e-01   -28.33
-#>  contrast 2   -45.67     9.715 30.23   -4.7006 5.332e-05 5.332e-05   -65.50
-#>  conf.high
-#>      11.33
-#>     -25.83
+#>    contrast estimate std.error    df conf.low conf.high statistic   p.value
+#>  contrast 1    -8.50     9.715 30.23   -28.33     11.33   -0.8749 3.885e-01
+#>  contrast 2   -45.67     9.715 30.23   -65.50    -25.83   -4.7006 5.332e-05
+#>      p.adj
+#>  3.885e-01
+#>  5.332e-05
 #> Joint F test: F(2, 30.2) = 12.499, p = 0.000111
 as.data.frame(ct)
-#>     contrast  estimate std.error       df  statistic      p.value        p.adj
-#> 1 contrast 1  -8.50000  9.715028 30.23075 -0.8749332 3.885088e-01 3.885088e-01
-#> 2 contrast 2 -45.66667  9.715028 30.23075 -4.7006213 5.331526e-05 5.331526e-05
-#>    conf.low conf.high p.method
-#> 1 -28.33439  11.33439        t
-#> 2 -65.50105 -25.83228        t
+#>     contrast  estimate std.error       df  conf.low conf.high  statistic
+#> 1 contrast 1  -8.50000  9.715028 30.23075 -28.33439  11.33439 -0.8749332
+#> 2 contrast 2 -45.66667  9.715028 30.23075 -65.50105 -25.83228 -4.7006213
+#>        p.value        p.adj p.method
+#> 1 3.885088e-01 3.885088e-01        t
+#> 2 5.331526e-05 5.331526e-05        t
 ```

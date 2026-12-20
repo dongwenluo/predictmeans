@@ -133,7 +133,7 @@ oats <- nlme::Oats
 oats$nitro <- factor(oats$nitro)
 fm <- lme4::lmer(log(yield) ~ nitro * Variety + (1 | Block), data = oats)
 res <- predictmeans(fm, "nitro:Variety", adj = "none")
-#> The response is log(yield): the means are also given back-transformed to the original scale (trans = I for the model scale only).
+#> The response is log(yield): the means are also given back-transformed to the original scale (trans = I: no back-transformation).
 summary(res)
 #> Predicted means for 'nitro:Variety' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
 #> Confidence limits: 95%
@@ -166,121 +166,120 @@ summary(res)
 #>              10.086             96.37             138.80   de 
 #> 
 #> 66 pairwise comparisons; 34 with p < 0.05.
-#>                           contrast estimate std.error df statistic   p.value
-#>       0:Golden Rain - 0:Marvellous -0.08979   0.09233 55   -0.9725    0.3351
-#>          0:Golden Rain - 0:Victory  0.11553   0.09233 55    1.2513    0.2161
-#>           0:Marvellous - 0:Victory  0.20531   0.09233 55    2.2238   0.03029
-#>    0:Golden Rain - 0.2:Golden Rain -0.22615   0.09233 55   -2.4495   0.01752
-#>     0:Marvellous - 0.2:Golden Rain -0.13636   0.09233 55   -1.4770    0.1454
-#>        0:Victory - 0.2:Golden Rain -0.34168   0.09233 55   -3.7008 0.0004986
-#>     0:Golden Rain - 0.2:Marvellous -0.30324   0.09233 55   -3.2844  0.001781
-#>      0:Marvellous - 0.2:Marvellous -0.21345   0.09233 55   -2.3119   0.02455
-#>         0:Victory - 0.2:Marvellous -0.41876   0.09233 55   -4.5357   < 1e-04
-#>   0.2:Golden Rain - 0.2:Marvellous -0.07709   0.09233 55   -0.8349    0.4074
-#>        0:Golden Rain - 0.2:Victory -0.11587   0.09233 55   -1.2550    0.2148
-#>         0:Marvellous - 0.2:Victory -0.02608   0.09233 55   -0.2825    0.7786
-#>            0:Victory - 0.2:Victory -0.23140   0.09233 55   -2.5063   0.01519
-#>      0.2:Golden Rain - 0.2:Victory  0.11028   0.09233 55    1.1945    0.2374
-#>       0.2:Marvellous - 0.2:Victory  0.18737   0.09233 55    2.0294   0.04727
-#>    0:Golden Rain - 0.4:Golden Rain -0.35870   0.09233 55   -3.8852  0.000277
-#>     0:Marvellous - 0.4:Golden Rain -0.26891   0.09233 55   -2.9127   0.00517
-#>        0:Victory - 0.4:Golden Rain -0.47423   0.09233 55   -5.1365   < 1e-04
-#>  0.2:Golden Rain - 0.4:Golden Rain -0.13255   0.09233 55   -1.4357    0.1568
-#>   0.2:Marvellous - 0.4:Golden Rain -0.05546   0.09233 55   -0.6007    0.5505
-#>      0.2:Victory - 0.4:Golden Rain -0.24283   0.09233 55   -2.6301   0.01105
-#>     0:Golden Rain - 0.4:Marvellous -0.40493   0.09233 55   -4.3859   < 1e-04
-#>      0:Marvellous - 0.4:Marvellous -0.31514   0.09233 55   -3.4134  0.001211
-#>         0:Victory - 0.4:Marvellous -0.52046   0.09233 55   -5.6372   < 1e-04
-#>   0.2:Golden Rain - 0.4:Marvellous -0.17878   0.09233 55   -1.9364   0.05796
-#>    0.2:Marvellous - 0.4:Marvellous -0.10169   0.09233 55   -1.1014    0.2755
-#>       0.2:Victory - 0.4:Marvellous -0.28906   0.09233 55   -3.1309   0.00279
-#>   0.4:Golden Rain - 0.4:Marvellous -0.04623   0.09233 55   -0.5007    0.6186
-#>        0:Golden Rain - 0.4:Victory -0.33087   0.09233 55   -3.5837 0.0007189
-#>         0:Marvellous - 0.4:Victory -0.24108   0.09233 55   -2.6112   0.01161
-#>            0:Victory - 0.4:Victory -0.44639   0.09233 55   -4.8350   < 1e-04
-#>      0.2:Golden Rain - 0.4:Victory -0.10471   0.09233 55   -1.1342    0.2616
-#>       0.2:Marvellous - 0.4:Victory -0.02763   0.09233 55   -0.2993    0.7659
-#>          0.2:Victory - 0.4:Victory -0.21500   0.09233 55   -2.3287   0.02358
-#>      0.4:Golden Rain - 0.4:Victory  0.02783   0.09233 55    0.3015    0.7642
-#>       0.4:Marvellous - 0.4:Victory  0.07406   0.09233 55    0.8022    0.4259
-#>    0:Golden Rain - 0.6:Golden Rain -0.45892   0.09233 55   -4.9707   < 1e-04
-#>     0:Marvellous - 0.6:Golden Rain -0.36913   0.09233 55   -3.9982 0.0001919
-#>        0:Victory - 0.6:Golden Rain -0.57445   0.09233 55   -6.2220   < 1e-04
-#>  0.2:Golden Rain - 0.6:Golden Rain -0.23277   0.09233 55   -2.5212   0.01462
-#>   0.2:Marvellous - 0.6:Golden Rain -0.15568   0.09233 55   -1.6862   0.09742
-#>      0.2:Victory - 0.6:Golden Rain -0.34305   0.09233 55   -3.7156 0.0004758
-#>  0.4:Golden Rain - 0.6:Golden Rain -0.10022   0.09233 55   -1.0855    0.2824
-#>   0.4:Marvellous - 0.6:Golden Rain -0.05399   0.09233 55   -0.5848    0.5611
-#>      0.4:Victory - 0.6:Golden Rain -0.12805   0.09233 55   -1.3870     0.171
-#>     0:Golden Rain - 0.6:Marvellous -0.47641   0.09233 55   -5.1601   < 1e-04
-#>      0:Marvellous - 0.6:Marvellous -0.38662   0.09233 55   -4.1876 0.0001027
-#>         0:Victory - 0.6:Marvellous -0.59194   0.09233 55   -6.4114   < 1e-04
-#>   0.2:Golden Rain - 0.6:Marvellous -0.25026   0.09233 55   -2.7106   0.00894
-#>    0.2:Marvellous - 0.6:Marvellous -0.17317   0.09233 55   -1.8757   0.06601
-#>   conf.low conf.high  ratio
-#>  -0.274812  0.095237 0.9141
-#>  -0.069498  0.300551 1.1225
-#>   0.020289  0.390338 1.2279
-#>  -0.411176 -0.041127 0.7976
-#>  -0.321389  0.048660 0.8725
-#>  -0.526702 -0.156653 0.7106
-#>  -0.488263 -0.118213 0.7384
-#>  -0.398475 -0.028426 0.8078
-#>  -0.603789 -0.233740 0.6579
-#>  -0.262111  0.107938 0.9258
-#>  -0.300896  0.069153 0.8906
-#>  -0.211108  0.158941 0.9743
-#>  -0.416422 -0.046373 0.7934
-#>  -0.074744  0.295305 1.1166
-#>   0.002342  0.372391 1.2061
-#>  -0.543726 -0.173677 0.6986
-#>  -0.453938 -0.083889 0.7642
-#>  -0.659252 -0.289203 0.6224
-#>  -0.317574  0.052475 0.8759
-#>  -0.240488  0.129561 0.9460
-#>  -0.427854 -0.057805 0.7844
-#>  -0.589954 -0.219905 0.6670
-#>  -0.500167 -0.130118 0.7297
-#>  -0.705481 -0.335432 0.5942
-#>  -0.363803  0.006246 0.8363
-#>  -0.286716  0.083333 0.9033
-#>  -0.474083 -0.104034 0.7490
-#>  -0.231253  0.138796 0.9548
-#>  -0.515891 -0.145842 0.7183
-#>  -0.426103 -0.056054 0.7858
-#>  -0.631417 -0.261368 0.6399
-#>  -0.289739  0.080310 0.9006
-#>  -0.212653  0.157396 0.9727
-#>  -0.400020 -0.029971 0.8065
-#>  -0.157190  0.212859 1.0282
-#>  -0.110961  0.259088 1.0769
-#>  -0.643944 -0.273895 0.6320
-#>  -0.554156 -0.184107 0.6913
-#>  -0.759470 -0.389421 0.5630
-#>  -0.417792 -0.047743 0.7923
-#>  -0.340706  0.029343 0.8558
-#>  -0.528073 -0.158024 0.7096
-#>  -0.285243  0.084806 0.9046
-#>  -0.239014  0.131035 0.9474
-#>  -0.313077  0.056972 0.8798
-#>  -0.661437 -0.291388 0.6210
-#>  -0.571649 -0.201600 0.6793
-#>  -0.776963 -0.406914 0.5533
-#>  -0.435285 -0.065236 0.7786
-#>  -0.358199  0.011850 0.8410
+#>                           contrast estimate std.error df  conf.low conf.high
+#>       0:Golden Rain - 0:Marvellous -0.08979   0.09233 55 -0.274812  0.095237
+#>          0:Golden Rain - 0:Victory  0.11553   0.09233 55 -0.069498  0.300551
+#>           0:Marvellous - 0:Victory  0.20531   0.09233 55  0.020289  0.390338
+#>    0:Golden Rain - 0.2:Golden Rain -0.22615   0.09233 55 -0.411176 -0.041127
+#>     0:Marvellous - 0.2:Golden Rain -0.13636   0.09233 55 -0.321389  0.048660
+#>        0:Victory - 0.2:Golden Rain -0.34168   0.09233 55 -0.526702 -0.156653
+#>     0:Golden Rain - 0.2:Marvellous -0.30324   0.09233 55 -0.488263 -0.118213
+#>      0:Marvellous - 0.2:Marvellous -0.21345   0.09233 55 -0.398475 -0.028426
+#>         0:Victory - 0.2:Marvellous -0.41876   0.09233 55 -0.603789 -0.233740
+#>   0.2:Golden Rain - 0.2:Marvellous -0.07709   0.09233 55 -0.262111  0.107938
+#>        0:Golden Rain - 0.2:Victory -0.11587   0.09233 55 -0.300896  0.069153
+#>         0:Marvellous - 0.2:Victory -0.02608   0.09233 55 -0.211108  0.158941
+#>            0:Victory - 0.2:Victory -0.23140   0.09233 55 -0.416422 -0.046373
+#>      0.2:Golden Rain - 0.2:Victory  0.11028   0.09233 55 -0.074744  0.295305
+#>       0.2:Marvellous - 0.2:Victory  0.18737   0.09233 55  0.002342  0.372391
+#>    0:Golden Rain - 0.4:Golden Rain -0.35870   0.09233 55 -0.543726 -0.173677
+#>     0:Marvellous - 0.4:Golden Rain -0.26891   0.09233 55 -0.453938 -0.083889
+#>        0:Victory - 0.4:Golden Rain -0.47423   0.09233 55 -0.659252 -0.289203
+#>  0.2:Golden Rain - 0.4:Golden Rain -0.13255   0.09233 55 -0.317574  0.052475
+#>   0.2:Marvellous - 0.4:Golden Rain -0.05546   0.09233 55 -0.240488  0.129561
+#>      0.2:Victory - 0.4:Golden Rain -0.24283   0.09233 55 -0.427854 -0.057805
+#>     0:Golden Rain - 0.4:Marvellous -0.40493   0.09233 55 -0.589954 -0.219905
+#>      0:Marvellous - 0.4:Marvellous -0.31514   0.09233 55 -0.500167 -0.130118
+#>         0:Victory - 0.4:Marvellous -0.52046   0.09233 55 -0.705481 -0.335432
+#>   0.2:Golden Rain - 0.4:Marvellous -0.17878   0.09233 55 -0.363803  0.006246
+#>    0.2:Marvellous - 0.4:Marvellous -0.10169   0.09233 55 -0.286716  0.083333
+#>       0.2:Victory - 0.4:Marvellous -0.28906   0.09233 55 -0.474083 -0.104034
+#>   0.4:Golden Rain - 0.4:Marvellous -0.04623   0.09233 55 -0.231253  0.138796
+#>        0:Golden Rain - 0.4:Victory -0.33087   0.09233 55 -0.515891 -0.145842
+#>         0:Marvellous - 0.4:Victory -0.24108   0.09233 55 -0.426103 -0.056054
+#>            0:Victory - 0.4:Victory -0.44639   0.09233 55 -0.631417 -0.261368
+#>      0.2:Golden Rain - 0.4:Victory -0.10471   0.09233 55 -0.289739  0.080310
+#>       0.2:Marvellous - 0.4:Victory -0.02763   0.09233 55 -0.212653  0.157396
+#>          0.2:Victory - 0.4:Victory -0.21500   0.09233 55 -0.400020 -0.029971
+#>      0.4:Golden Rain - 0.4:Victory  0.02783   0.09233 55 -0.157190  0.212859
+#>       0.4:Marvellous - 0.4:Victory  0.07406   0.09233 55 -0.110961  0.259088
+#>    0:Golden Rain - 0.6:Golden Rain -0.45892   0.09233 55 -0.643944 -0.273895
+#>     0:Marvellous - 0.6:Golden Rain -0.36913   0.09233 55 -0.554156 -0.184107
+#>        0:Victory - 0.6:Golden Rain -0.57445   0.09233 55 -0.759470 -0.389421
+#>  0.2:Golden Rain - 0.6:Golden Rain -0.23277   0.09233 55 -0.417792 -0.047743
+#>   0.2:Marvellous - 0.6:Golden Rain -0.15568   0.09233 55 -0.340706  0.029343
+#>      0.2:Victory - 0.6:Golden Rain -0.34305   0.09233 55 -0.528073 -0.158024
+#>  0.4:Golden Rain - 0.6:Golden Rain -0.10022   0.09233 55 -0.285243  0.084806
+#>   0.4:Marvellous - 0.6:Golden Rain -0.05399   0.09233 55 -0.239014  0.131035
+#>      0.4:Victory - 0.6:Golden Rain -0.12805   0.09233 55 -0.313077  0.056972
+#>     0:Golden Rain - 0.6:Marvellous -0.47641   0.09233 55 -0.661437 -0.291388
+#>      0:Marvellous - 0.6:Marvellous -0.38662   0.09233 55 -0.571649 -0.201600
+#>         0:Victory - 0.6:Marvellous -0.59194   0.09233 55 -0.776963 -0.406914
+#>   0.2:Golden Rain - 0.6:Marvellous -0.25026   0.09233 55 -0.435285 -0.065236
+#>    0.2:Marvellous - 0.6:Marvellous -0.17317   0.09233 55 -0.358199  0.011850
+#>  statistic   p.value  ratio
+#>    -0.9725    0.3351 0.9141
+#>     1.2513    0.2161 1.1225
+#>     2.2238   0.03029 1.2279
+#>    -2.4495   0.01752 0.7976
+#>    -1.4770    0.1454 0.8725
+#>    -3.7008 0.0004986 0.7106
+#>    -3.2844  0.001781 0.7384
+#>    -2.3119   0.02455 0.8078
+#>    -4.5357   < 1e-04 0.6579
+#>    -0.8349    0.4074 0.9258
+#>    -1.2550    0.2148 0.8906
+#>    -0.2825    0.7786 0.9743
+#>    -2.5063   0.01519 0.7934
+#>     1.1945    0.2374 1.1166
+#>     2.0294   0.04727 1.2061
+#>    -3.8852  0.000277 0.6986
+#>    -2.9127   0.00517 0.7642
+#>    -5.1365   < 1e-04 0.6224
+#>    -1.4357    0.1568 0.8759
+#>    -0.6007    0.5505 0.9460
+#>    -2.6301   0.01105 0.7844
+#>    -4.3859   < 1e-04 0.6670
+#>    -3.4134  0.001211 0.7297
+#>    -5.6372   < 1e-04 0.5942
+#>    -1.9364   0.05796 0.8363
+#>    -1.1014    0.2755 0.9033
+#>    -3.1309   0.00279 0.7490
+#>    -0.5007    0.6186 0.9548
+#>    -3.5837 0.0007189 0.7183
+#>    -2.6112   0.01161 0.7858
+#>    -4.8350   < 1e-04 0.6399
+#>    -1.1342    0.2616 0.9006
+#>    -0.2993    0.7659 0.9727
+#>    -2.3287   0.02358 0.8065
+#>     0.3015    0.7642 1.0282
+#>     0.8022    0.4259 1.0769
+#>    -4.9707   < 1e-04 0.6320
+#>    -3.9982 0.0001919 0.6913
+#>    -6.2220   < 1e-04 0.5630
+#>    -2.5212   0.01462 0.7923
+#>    -1.6862   0.09742 0.8558
+#>    -3.7156 0.0004758 0.7096
+#>    -1.0855    0.2824 0.9046
+#>    -0.5848    0.5611 0.9474
+#>    -1.3870     0.171 0.8798
+#>    -5.1601   < 1e-04 0.6210
+#>    -4.1876 0.0001027 0.6793
+#>    -6.4114   < 1e-04 0.5533
+#>    -2.7106   0.00894 0.7786
+#>    -1.8757   0.06601 0.8410
 #> ... 16 more rows: the pairs element (tidy(x, "pairs")) has them all.
 #> 
 #> SED: 0.09233 (equal for all pairs)
 #> LSD (5%): 0.185 (equal for all pairs)
 #> p-values: t tests, not adjusted.
 #> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-#> Comparison intervals: mean +/- 1.061 SE (69.8% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
-#> Back-transformed by the inverse of log(yield) (the response in the model formula): 'response' is the median of the original scale (bias_adjust = TRUE gives the mean).
+#> Back-transformed by the inverse of log(yield) (the response in the model formula): 'response' is the median of yield for one observation (also the geometric mean); bias_adjust = TRUE gives the mean.
 #> 
 #> Advice:
-#> i 'response' is the median of the original scale (the geometric mean for a
-#>   log), not the mean. If the mean on the original scale is wanted (totals,
-#>   averages to report), use bias_adjust = TRUE.
+#> i 'response' is the median of the response for one observation (also the
+#>   geometric mean for a log), not the mean. If the mean on the original
+#>   scale is wanted (totals, averages to report), use bias_adjust = TRUE.
 #> i 66 pairs tested without adjustment: some will be significant by chance.
 #>   If they are a family, use adj = "holm" (any design) or "tukey"/"mvt" (all
 #>   pairs).
@@ -288,7 +287,7 @@ advice(res)
 #>                      id level
 #> 1           bias_adjust  note
 #> 2 many_tests_unadjusted  note
-#>                                                                                                                                                                                             text
-#> 1 'response' is the median of the original scale (the geometric mean for a log), not the mean. If the mean on the original scale is wanted (totals, averages to report), use bias_adjust = TRUE.
-#> 2                                      66 pairs tested without adjustment: some will be significant by chance. If they are a family, use adj = "holm" (any design) or "tukey"/"mvt" (all pairs).
+#>                                                                                                                                                                                                                text
+#> 1 'response' is the median of the response for one observation (also the geometric mean for a log), not the mean. If the mean on the original scale is wanted (totals, averages to report), use bias_adjust = TRUE.
+#> 2                                                         66 pairs tested without adjustment: some will be significant by chance. If they are a family, use adj = "holm" (any design) or "tukey"/"mvt" (all pairs).
 ```

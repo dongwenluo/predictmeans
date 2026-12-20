@@ -460,9 +460,9 @@ varcomp(fm)     # variance components, the smooths' among them
 #> s_pressure_QB300.(Intercept) 24.528 18.6632  8.323 259.3692
 #> residual                      4.828  0.7119  3.688   6.5945
 predictmeans(fm, "QB", covariate = c(pressure = 1))$means
-#>    QB estimate std.error       df conf.low conf.high group estimable
-#> 1 200 36.30263 0.9244762 36.54780 34.42868  38.17658     a      TRUE
-#> 2 300 38.81293 0.9262633 36.79719 36.93579  40.69006     a      TRUE
+#>    QB estimate std.error       df conf.low conf.high estimable
+#> 1 200 36.30263 0.9244762 36.54780 34.42868  38.17658      TRUE
+#> 2 300 38.81293 0.9262633 36.79719 36.93579  40.69006      TRUE
 semipred(fm, "QB", "pressure", contr = c("300", "200"), band = "simultaneous")$plt
 
 
@@ -475,14 +475,14 @@ sp$y <- 2 + sin(sp$t/2) + 0.08*(sp$A == "a2")*sp$t + rnorm(6, 0, 0.5)[sp$Block] 
 fsp <- semireg(y ~ s(t, by = A, bs = "os", k = 6) + (1 | Block) + (1 | Block:A),
                data = sp)
 predictmeans(fsp, "A", covariate = c(t = 5), adj = "none")$pairs
-#>   contrast level1 level2   estimate std.error       df  statistic    p.value
-#> 1  a1 - a2     a1     a2 -0.2449559 0.1611056 25.50375 -1.5204680 0.14069551
-#> 2  a1 - a3     a1     a3  0.1291968 0.1602868 25.01663  0.8060353 0.42781848
-#> 3  a2 - a3     a2     a3  0.3741527 0.1615742 25.78521  2.3156705 0.02879782
-#>        p.adj    conf.low  conf.high       lsd p.method
-#> 1 0.14069551 -0.57642702 0.08651528 0.3314711        t
-#> 2 0.42781848 -0.20090884 0.45930242 0.3301056        t
-#> 3 0.02879782  0.04189739 0.70640793 0.3322553        t
+#>   contrast level1 level2   estimate std.error       df    conf.low  conf.high
+#> 1  a1 - a2     a1     a2 -0.2449559 0.1611056 25.50375 -0.57642702 0.08651528
+#> 2  a1 - a3     a1     a3  0.1291968 0.1602868 25.01663 -0.20090884 0.45930242
+#> 3  a2 - a3     a2     a3  0.3741527 0.1615742 25.78521  0.04189739 0.70640793
+#>    statistic    p.value      p.adj       lsd p.method
+#> 1 -1.5204680 0.14069551 0.14069551 0.3314711        t
+#> 2  0.8060353 0.42781848 0.42781848 0.3301056        t
+#> 3  2.3156705 0.02879782 0.02879782 0.3322553        t
 
 # \donttest{
 ## 3. Two crossed factors: a common curve and deviation curves for f1, f2 and f1:f2, each
@@ -595,10 +595,10 @@ if (requireNamespace("HRW", quietly = TRUE)) {
   semipred(fw, "district", "construction.date", contr = c("Srodmiescie", "Mokotow"))$plt
   predictmeans(fw, "district", covariate = c(construction.date = 1980))$means
 }
-#>      district estimate std.error  df conf.low conf.high group estimable
-#> 1     Mokotow 130.9225  3.510808 401 124.0206  137.8244     a      TRUE
-#> 2 Srodmiescie 138.2206  8.320824 401 121.8628  154.5785     a      TRUE
-#> 3        Wola 118.9151  3.390002 401 112.2507  125.5795     b      TRUE
-#> 4    Zoliborz 131.6011  5.959450 401 119.8854  143.3168    ab      TRUE
+#>      district estimate std.error  df conf.low conf.high estimable
+#> 1     Mokotow 130.9225  3.510808 401 124.0206  137.8244      TRUE
+#> 2 Srodmiescie 138.2206  8.320824 401 121.8628  154.5785      TRUE
+#> 3        Wola 118.9151  3.390002 401 112.2507  125.5795      TRUE
+#> 4    Zoliborz 131.6011  5.959450 401 119.8854  143.3168      TRUE
 # }
 ```

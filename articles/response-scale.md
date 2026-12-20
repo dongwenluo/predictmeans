@@ -43,11 +43,11 @@ summary(pm_drug)
 #> Predicted means for 'Drug' (glm model; df: asymptotic (z))
 #> Confidence limits: 95%
 #> 
-#>         Drug log10Dose estimate std.error  df conf.low conf.high response
-#>     Morphine     0.603   0.1740    0.1223 Inf -0.06572    0.4137   0.5434
-#>      Amidone     0.603   0.5661    0.1371 Inf  0.29742    0.8347   0.6379
-#>  Phenadoxone     0.603   2.4186    0.2046 Inf  2.01756    2.8196   0.9182
-#>    Pethidine     0.603  -1.7575    0.1694 Inf -2.08948   -1.4255   0.1471
+#>         Drug estimate std.error  df conf.low conf.high response
+#>     Morphine   0.1740    0.1223 Inf -0.06572    0.4137   0.5434
+#>      Amidone   0.5661    0.1371 Inf  0.29742    0.8347   0.6379
+#>  Phenadoxone   2.4186    0.2046 Inf  2.01756    2.8196   0.9182
+#>    Pethidine  -1.7575    0.1694 Inf -2.08948   -1.4255   0.1471
 #>  response.std.error response.conf.low response.conf.high group
 #>             0.03035            0.4836             0.6020  a   
 #>             0.03166            0.5738             0.6974   b  
@@ -55,26 +55,25 @@ summary(pm_drug)
 #>             0.02125            0.1101             0.1938     d
 #> 
 #> 6 pairwise comparisons; 6 with p < 0.05.
-#>                 contrast estimate std.error  df statistic p.value conf.low
-#>       Morphine - Amidone  -0.3921    0.1801 Inf    -2.176 0.02952  -0.7452
-#>   Morphine - Phenadoxone  -2.2446    0.2234 Inf   -10.049 < 1e-04  -2.6824
-#>    Amidone - Phenadoxone  -1.8525    0.2294 Inf    -8.074 < 1e-04  -2.3022
-#>     Morphine - Pethidine   1.9315    0.2226 Inf     8.677 < 1e-04   1.4952
-#>      Amidone - Pethidine   2.3235    0.2330 Inf     9.971 < 1e-04   1.8668
-#>  Phenadoxone - Pethidine   4.1760    0.3271 Inf    12.765 < 1e-04   3.5348
-#>  conf.high odds.ratio
-#>   -0.03901     0.6756
-#>   -1.80677     0.1060
-#>   -1.40279     0.1568
-#>    2.36774     6.8995
-#>    2.78028    10.2118
-#>    4.81722    65.1061
+#>                 contrast estimate std.error  df conf.low conf.high statistic
+#>       Morphine - Amidone  -0.3921    0.1801 Inf  -0.7452  -0.03901    -2.176
+#>   Morphine - Phenadoxone  -2.2446    0.2234 Inf  -2.6824  -1.80677   -10.049
+#>    Amidone - Phenadoxone  -1.8525    0.2294 Inf  -2.3022  -1.40279    -8.074
+#>     Morphine - Pethidine   1.9315    0.2226 Inf   1.4952   2.36774     8.677
+#>      Amidone - Pethidine   2.3235    0.2330 Inf   1.8668   2.78028     9.971
+#>  Phenadoxone - Pethidine   4.1760    0.3271 Inf   3.5348   4.81722    12.765
+#>  p.value odds.ratio
+#>  0.02952     0.6756
+#>  < 1e-04     0.1060
+#>  < 1e-04     0.1568
+#>  < 1e-04     6.8995
+#>  < 1e-04    10.2118
+#>  < 1e-04    65.1061
 #> 
 #> SED: min 0.1801, mean 0.236, max 0.3271
 #> LSD (5%): min 0.3531, mean 0.4625, max 0.6412 (they differ: use each pair's p-value or LSD)
 #> p-values: z tests, not adjusted.
 #> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-#> Comparison intervals: mean +/- 1.453 SE (85.4% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
 #> Back-transformed by the inverse link: 'response' is the mean.
 #> Covariates fixed at: log10Dose = 0.603
 #> 
@@ -152,15 +151,14 @@ summary(pm_egg)
 #>              0.5965             2.604              4.991     b
 #> 
 #> 1 pairwise comparisons; 1 with p < 0.05.
-#>    contrast estimate std.error  df statistic p.value conf.low conf.high ratio
-#>  Exp - Cont   0.5084   0.05046 418     10.08 < 1e-04   0.4093    0.6076 1.663
+#>    contrast estimate std.error  df conf.low conf.high statistic p.value ratio
+#>  Exp - Cont   0.5084   0.05046 418   0.4093    0.6076     10.08 < 1e-04 1.663
 #> 
 #> SED: 0.05046 (equal for all pairs)
 #> LSD (5%): 0.09918 (equal for all pairs)
 #> p-values: t tests, not adjusted.
 #> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-#> Comparison intervals: mean +/- 0.301 SE (23.6% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
-#> Back-transformed by the inverse link: 'response' is the typical cluster (random effects at zero; bias_adjust = TRUE gives the mean over the clusters).
+#> Back-transformed by the inverse link: 'response' is the typical cluster (random effects at zero; bias_adjust = TRUE gives the mean over the clusters). Over Habitat: the cells are averaged on the link scale, then back-transformed (average = "response" averages the back-transformed cells).
 #> 
 #> Advice:
 #> i 'response' is the response of a typical cluster (random effects at zero),
@@ -211,15 +209,10 @@ summary(pm_pop)
 #>              1.2189             5.033              9.825
 #>              0.7393             3.015              5.921
 #> 
-#> 1 pairwise comparisons; 1 with p < 0.05.
-#>    contrast estimate std.error  df statistic p.value conf.low conf.high ratio
-#>  Exp - Cont   0.5084   0.05046 418     10.08 < 1e-04   0.4093    0.6076 1.663
-#> 
 #> SED: 0.05046 (equal for all pairs)
 #> LSD (5%): 0.09918 (equal for all pairs)
-#> p-values: t tests, not adjusted.
-#> Comparison intervals: mean +/- 0.301 SE (23.6% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
-#> Back-transformed by the inverse link: 'response' is the mean (bias adjusted), averaged over the other factors on the response scale.
+#> No comparisons asked for: adj = "none" (or a method, e.g. "tukey") compares the two means.
+#> Back-transformed by the inverse link: 'response' is the mean (bias adjusted). Over Habitat: the back-transformed cells are averaged.
 pm_pop$means[, c("Treatment", "response", "response.std.error")]
 #>   Treatment response response.std.error
 #> 1       Exp 7.428952          1.2188688
@@ -257,20 +250,19 @@ summary(pm_len)
 #>              0.3741             13.28              14.92     b
 #> 
 #> 1 pairwise comparisons; 1 with p < 0.05.
-#>    contrast estimate std.error  df statistic p.value conf.low conf.high ratio
-#>  Cont - Exp -0.02324  0.005229 838    -4.445 < 1e-04 -0.03351  -0.01298 0.977
+#>    contrast estimate std.error  df conf.low conf.high statistic p.value ratio
+#>  Cont - Exp -0.02324  0.005229 838 -0.03351  -0.01298    -4.445 < 1e-04 0.977
 #> 
 #> SED: 0.005229 (equal for all pairs)
 #> LSD (5%): 0.01026 (equal for all pairs)
 #> p-values: t tests, not adjusted.
 #> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-#> Comparison intervals: mean +/- 0.1931 SE (15% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
-#> Back-transformed by trans: 'response' is the median of the original scale (bias_adjust = TRUE gives the mean).
+#> Back-transformed by trans: 'response' is the median of BodyL for one observation (also the geometric mean); bias_adjust = TRUE gives the mean. Over Habitat, Sex: the cells are averaged on the log(BodyL) scale, then back-transformed (average = "response" averages the back-transformed cells).
 #> 
 #> Advice:
-#> i 'response' is the median of the original scale (the geometric mean for a
-#>   log), not the mean. If the mean on the original scale is wanted (totals,
-#>   averages to report), use bias_adjust = TRUE.
+#> i 'response' is the median of the response for one observation (also the
+#>   geometric mean for a log), not the mean. If the mean on the original
+#>   scale is wanted (totals, averages to report), use bias_adjust = TRUE.
 pm_len$means[, c("Treatment", "estimate", "response", "response.std.error")]
 #>   Treatment estimate response response.std.error
 #> 1      Cont 2.621319 13.75386          0.3655397
@@ -307,8 +299,8 @@ summary(pm_clin)
 #>             0.12987           0.17715             0.6500     b
 #> 
 #> 1 pairwise comparisons; 1 with p < 0.05.
-#>        contrast estimate std.error  df statistic p.value conf.low conf.high
-#>  control - drug  -0.7382    0.3004 264    -2.458 0.01463    -1.33   -0.1468
+#>        contrast estimate std.error  df conf.low conf.high statistic p.value
+#>  control - drug  -0.7382    0.3004 264    -1.33   -0.1468    -2.458 0.01463
 #>  odds.ratio
 #>       0.478
 #> 
@@ -316,7 +308,6 @@ summary(pm_clin)
 #> LSD (5%): 0.5915 (equal for all pairs)
 #> p-values: t tests, not adjusted.
 #> Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-#> Comparison intervals: mean +/- 0.5376 SE (40.9% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
 #> Back-transformed by the inverse link: 'response' is the typical cluster (random effects at zero; bias_adjust = TRUE gives the mean over the clusters).
 #> 
 #> Advice:
@@ -411,39 +402,39 @@ cmp
 #> Curves equal: F(2, Inf) = 28.353, p = 4.86e-13
 #> They differ (simultaneous band) for x: 0.5859 to 1.984 (>)
 #> response: back-transformed by the inverse link; mean
-#>           contrast       x estimate std.error  df statistic p.value  p.adj
-#>  treated - control 0.02678  0.05425    0.2532 Inf    0.2142  0.8304 0.9773
-#>  treated - control 0.04666  0.06624    0.2496 Inf    0.2654  0.7907 0.9654
-#>  treated - control 0.06672  0.07834    0.2460 Inf    0.3185  0.7501 0.9505
-#>  treated - control 0.10666  0.10242    0.2387 Inf    0.4290  0.6679 0.9121
-#>  treated - control 0.12357  0.11262    0.2357 Inf    0.4778  0.6328 0.8921
-#>  treated - control 0.14136  0.12335    0.2325 Inf    0.5305  0.5957 0.8687
-#>  treated - control 0.14660  0.12651    0.2316 Inf    0.5463  0.5848 0.8614
-#>  treated - control 0.16849  0.13971    0.2277 Inf    0.6137  0.5394 0.8284
-#>  treated - control 0.18654  0.15059    0.2245 Inf    0.6709  0.5023 0.7985
-#>  treated - control 0.19893  0.15807    0.2223 Inf    0.7112  0.4770 0.7765
-#>  conf.low conf.high adj.conf.low adj.conf.high response response.std.error
-#>   -0.4421    0.5506      -0.5656        0.6741   0.1462             0.6803
-#>   -0.4230    0.5555      -0.5447        0.6772   0.1804             0.6772
-#>   -0.4037    0.5604      -0.5237        0.6804   0.2155             0.6740
-#>   -0.3655    0.5703      -0.4819        0.6868   0.2877             0.6676
-#>   -0.3493    0.5746      -0.4643        0.6895   0.3192             0.6648
-#>   -0.3323    0.5790      -0.4458        0.6925   0.3528             0.6619
-#>   -0.3273    0.5804      -0.4403        0.6933   0.3628             0.6610
-#>   -0.3065    0.5859      -0.4175        0.6970   0.4053             0.6573
-#>   -0.2893    0.5905      -0.3988        0.7000   0.4410             0.6542
-#>   -0.2776    0.5937      -0.3860        0.7021   0.4659             0.6520
-#>  response.conf.low response.conf.high response.adj.conf.low
-#>            -1.1872              1.480                -1.519
-#>            -1.1470              1.508                -1.477
-#>            -1.1056              1.537                -1.434
-#>            -1.0208              1.596                -1.346
-#>            -0.9839              1.622                -1.308
-#>            -0.9444              1.650                -1.267
-#>            -0.9327              1.658                -1.255
-#>            -0.8829              1.694                -1.204
-#>            -0.8411              1.723                -1.160
-#>            -0.8120              1.744                -1.130
+#>           contrast       x estimate std.error  df conf.low conf.high
+#>  treated - control 0.02678  0.05425    0.2532 Inf  -0.4421    0.5506
+#>  treated - control 0.04666  0.06624    0.2496 Inf  -0.4230    0.5555
+#>  treated - control 0.06672  0.07834    0.2460 Inf  -0.4037    0.5604
+#>  treated - control 0.10666  0.10242    0.2387 Inf  -0.3655    0.5703
+#>  treated - control 0.12357  0.11262    0.2357 Inf  -0.3493    0.5746
+#>  treated - control 0.14136  0.12335    0.2325 Inf  -0.3323    0.5790
+#>  treated - control 0.14660  0.12651    0.2316 Inf  -0.3273    0.5804
+#>  treated - control 0.16849  0.13971    0.2277 Inf  -0.3065    0.5859
+#>  treated - control 0.18654  0.15059    0.2245 Inf  -0.2893    0.5905
+#>  treated - control 0.19893  0.15807    0.2223 Inf  -0.2776    0.5937
+#>  adj.conf.low adj.conf.high statistic p.value  p.adj response
+#>       -0.5656        0.6741    0.2142  0.8304 0.9773   0.1462
+#>       -0.5447        0.6772    0.2654  0.7907 0.9654   0.1804
+#>       -0.5237        0.6804    0.3185  0.7501 0.9505   0.2155
+#>       -0.4819        0.6868    0.4290  0.6679 0.9121   0.2877
+#>       -0.4643        0.6895    0.4778  0.6328 0.8921   0.3192
+#>       -0.4458        0.6925    0.5305  0.5957 0.8687   0.3528
+#>       -0.4403        0.6933    0.5463  0.5848 0.8614   0.3628
+#>       -0.4175        0.6970    0.6137  0.5394 0.8284   0.4053
+#>       -0.3988        0.7000    0.6709  0.5023 0.7985   0.4410
+#>       -0.3860        0.7021    0.7112  0.4770 0.7765   0.4659
+#>  response.std.error response.conf.low response.conf.high response.adj.conf.low
+#>              0.6803           -1.1872              1.480                -1.519
+#>              0.6772           -1.1470              1.508                -1.477
+#>              0.6740           -1.1056              1.537                -1.434
+#>              0.6676           -1.0208              1.596                -1.346
+#>              0.6648           -0.9839              1.622                -1.308
+#>              0.6619           -0.9444              1.650                -1.267
+#>              0.6610           -0.9327              1.658                -1.255
+#>              0.6573           -0.8829              1.694                -1.204
+#>              0.6542           -0.8411              1.723                -1.160
+#>              0.6520           -0.8120              1.744                -1.130
 #>  response.adj.conf.high ratio ratio.std.error ratio.conf.low ratio.conf.high
 #>                   1.811 1.056          0.2674         0.6427           1.734
 #>                   1.838 1.068          0.2667         0.6551           1.743

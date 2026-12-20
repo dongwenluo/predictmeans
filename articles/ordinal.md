@@ -44,26 +44,25 @@ summary(pm)
     ##  warm     yes   1.9360    0.4400 Inf   1.0735    2.7984     c
     ## 
     ## 6 pairwise comparisons; 5 with p < 0.05.
-    ##             contrast estimate std.error  df statistic  p.value conf.low
-    ##   cold:no - cold:yes  -1.5278    0.4766 Inf    -3.205 0.001348   -2.462
-    ##    cold:no - warm:no  -2.5031    0.5287 Inf    -4.735  < 1e-04   -3.539
-    ##   cold:yes - warm:no  -0.9753    0.6406 Inf    -1.522   0.1279   -2.231
-    ##   cold:no - warm:yes  -4.0309    0.7765 Inf    -5.191  < 1e-04   -5.553
-    ##  cold:yes - warm:yes  -2.5031    0.5287 Inf    -4.735  < 1e-04   -3.539
-    ##   warm:no - warm:yes  -1.5278    0.4766 Inf    -3.205 0.001348   -2.462
-    ##  conf.high
-    ##    -0.5936
-    ##    -1.4669
-    ##     0.2803
-    ##    -2.5090
-    ##    -1.4669
-    ##    -0.5936
+    ##             contrast estimate std.error  df conf.low conf.high statistic
+    ##   cold:no - cold:yes  -1.5278    0.4766 Inf   -2.462   -0.5936    -3.205
+    ##    cold:no - warm:no  -2.5031    0.5287 Inf   -3.539   -1.4669    -4.735
+    ##   cold:yes - warm:no  -0.9753    0.6406 Inf   -2.231    0.2803    -1.522
+    ##   cold:no - warm:yes  -4.0309    0.7765 Inf   -5.553   -2.5090    -5.191
+    ##  cold:yes - warm:yes  -2.5031    0.5287 Inf   -3.539   -1.4669    -4.735
+    ##   warm:no - warm:yes  -1.5278    0.4766 Inf   -2.462   -0.5936    -3.205
+    ##   p.value
+    ##  0.001348
+    ##   < 1e-04
+    ##    0.1279
+    ##   < 1e-04
+    ##   < 1e-04
+    ##  0.001348
     ## 
     ## SED: min 0.4766, mean 0.5713, max 0.7765
     ## LSD (5%): min 0.9342, mean 1.12, max 1.522 (they differ: use each pair's p-value or LSD)
     ## p-values: z tests, not adjusted.
     ## Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
-    ## Comparison intervals: mean +/- 1.313 SE (81.1% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
     ## 
     ## Advice:
     ## i 6 pairs tested without adjustment: some will be significant by chance. If
@@ -118,26 +117,9 @@ summary(pp)
     ##  warm     yes     4 0.363596  0.086716 0.215127   0.54357
     ##  warm     yes     5 0.273785  0.091328 0.132874   0.48120
     ## 
-    ## 6 pairwise comparisons; 5 with p < 0.05.
-    ##             contrast estimate std.error  df statistic  p.value conf.low
-    ##   cold:no - cold:yes  -1.5278    0.4766 Inf    -3.205 0.001348   -2.462
-    ##    cold:no - warm:no  -2.5031    0.5287 Inf    -4.735  < 1e-04   -3.539
-    ##   cold:yes - warm:no  -0.9753    0.6406 Inf    -1.522   0.1279   -2.231
-    ##   cold:no - warm:yes  -4.0309    0.7765 Inf    -5.191  < 1e-04   -5.553
-    ##  cold:yes - warm:yes  -2.5031    0.5287 Inf    -4.735  < 1e-04   -3.539
-    ##   warm:no - warm:yes  -1.5278    0.4766 Inf    -3.205 0.001348   -2.462
-    ##  conf.high
-    ##    -0.5936
-    ##    -1.4669
-    ##     0.2803
-    ##    -2.5090
-    ##    -1.4669
-    ##    -0.5936
-    ## 
     ## SED: min 0.4766, mean 0.5713, max 0.7765
-    ## LSD (5%): min 0.9342, mean 1.12, max 1.522 (they differ: use each pair's p-value or LSD)
-    ## p-values: z tests, not adjusted.
-    ## Comparison intervals: mean +/- 1.313 SE (81.1% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
+    ## LSD (5%): min 0.9342, mean 1.12, max 1.522
+    ## No comparisons asked for: adj = "none" (or a method, e.g. "tukey") compares the 6 pairs.
 
 ``` r
 
@@ -195,14 +177,9 @@ summary(pmm)
     ##  warm     4 0.309824  0.082368 0.1742340   0.48851
     ##  warm     5 0.139687  0.068380 0.0505407   0.33122
     ## 
-    ## 1 pairwise comparisons; 1 with p < 0.05.
-    ##     contrast estimate std.error df statistic p.value conf.low conf.high
-    ##  cold - warm   -3.063    0.5954 58    -5.145 < 1e-04   -4.255    -1.871
-    ## 
     ## SED: 0.5954 (equal for all pairs)
     ## LSD (5%): 1.192 (equal for all pairs)
-    ## p-values: t tests, not adjusted.
-    ## Comparison intervals: mean +/- 1.105 SE (72.6% intervals); means differ at the 5% level when these do not overlap. The 95% confidence limits are not for comparing means.
+    ## No comparisons asked for: adj = "none" (or a method, e.g. "tukey") compares the two means.
     ## 
     ## Advice:
     ## i The class probabilities are averages over the cells of contact (or at
@@ -297,33 +274,32 @@ summary(ph)
     ##             0.02550            0.5143             0.6139     c
     ## 
     ## 9 pairwise comparisons within each level of Sat; 7 with p < 0.05.
-    ##      by      contrast estimate std.error  df statistic p.value conf.low
-    ##     Low  Low - Medium   0.5667    0.1131 Inf    5.0093 < 1e-04  0.34498
-    ##     Low    Low - High   1.1676    0.1467 Inf    7.9584 < 1e-04  0.88007
-    ##     Low Medium - High   0.6009    0.1478 Inf    4.0651 < 1e-04  0.31118
-    ##  Medium  Low - Medium  -0.1028    0.1243 Inf   -0.8273   0.408 -0.34647
-    ##  Medium    Low - High   0.2395    0.1521 Inf    1.5745  0.1154 -0.05864
-    ##  Medium Medium - High   0.3424    0.1491 Inf    2.2963 0.02166  0.05014
-    ##    High  Low - Medium  -0.5142    0.1170 Inf   -4.3952 < 1e-04 -0.74344
-    ##    High    Low - High  -1.2484    0.1335 Inf   -9.3518 < 1e-04 -1.51000
-    ##    High Medium - High  -0.7342    0.1267 Inf   -5.7932 < 1e-04 -0.98260
-    ##  conf.high odds.ratio
-    ##     0.7885     1.7625
-    ##     1.4552     3.2143
-    ##     0.8906     1.8238
-    ##     0.1408     0.9023
-    ##     0.5377     1.2706
-    ##     0.6346     1.4083
-    ##    -0.2849     0.5980
-    ##    -0.9867     0.2870
-    ##    -0.4858     0.4799
+    ##      by      contrast estimate std.error  df conf.low conf.high statistic
+    ##     Low  Low - Medium   0.5667    0.1131 Inf  0.34498    0.7885    5.0093
+    ##     Low    Low - High   1.1676    0.1467 Inf  0.88007    1.4552    7.9584
+    ##     Low Medium - High   0.6009    0.1478 Inf  0.31118    0.8906    4.0651
+    ##  Medium  Low - Medium  -0.1028    0.1243 Inf -0.34647    0.1408   -0.8273
+    ##  Medium    Low - High   0.2395    0.1521 Inf -0.05864    0.5377    1.5745
+    ##  Medium Medium - High   0.3424    0.1491 Inf  0.05014    0.6346    2.2963
+    ##    High  Low - Medium  -0.5142    0.1170 Inf -0.74344   -0.2849   -4.3952
+    ##    High    Low - High  -1.2484    0.1335 Inf -1.51000   -0.9867   -9.3518
+    ##    High Medium - High  -0.7342    0.1267 Inf -0.98260   -0.4858   -5.7932
+    ##  p.value odds.ratio
+    ##  < 1e-04     1.7625
+    ##  < 1e-04     3.2143
+    ##  < 1e-04     1.8238
+    ##    0.408     0.9023
+    ##   0.1154     1.2706
+    ##  0.02166     1.4083
+    ##  < 1e-04     0.5980
+    ##  < 1e-04     0.2870
+    ##  < 1e-04     0.4799
     ## 
     ## SED: min 0.1131, mean 0.1345, max 0.1521
     ## LSD (5%): min 0.2217, mean 0.2636, max 0.2982 (they differ: use each pair's p-value or LSD)
     ## p-values: z tests, not adjusted.
     ## Means sharing a letter: no difference detected at the 5% level within each level of Sat (not evidence that they are equal).
-    ## Comparison intervals: mean +/- 1.347 SE (82.2% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
-    ## Back-transformed by the inverse link: 'response' is the probability of the class, averaged over the other factors on the response scale.
+    ## Back-transformed by the inverse link: 'response' is the probability of the class. The back-transformed cells are averaged over the other factors.
     ## 
     ## Advice:
     ## i 9 pairs tested without adjustment: some will be significant by chance. If
@@ -371,32 +347,9 @@ summary(pd)
     ##    High Medium   0.3838   0.01937 Inf   0.3458    0.4217
     ##    High   High   0.5648   0.02550 Inf   0.5148    0.6148
     ## 
-    ## 9 pairwise comparisons within each level of Sat; 7 with p < 0.05.
-    ##      by      contrast estimate std.error  df statistic p.value conf.low
-    ##     Low  Low - Medium  0.13339   0.02630 Inf    5.0720 < 1e-04  0.08184
-    ##     Low    Low - High  0.24831   0.02809 Inf    8.8401 < 1e-04  0.19325
-    ##     Low Medium - High  0.11492   0.02685 Inf    4.2794 < 1e-04  0.06229
-    ##  Medium  Low - Medium -0.02098   0.02534 Inf   -0.8278  0.4078 -0.07064
-    ##  Medium    Low - High  0.04512   0.02818 Inf    1.6013  0.1093 -0.01011
-    ##  Medium Medium - High  0.06610   0.02806 Inf    2.3560 0.01847  0.01111
-    ##    High  Low - Medium -0.11241   0.02528 Inf   -4.4461 < 1e-04 -0.16196
-    ##    High    Low - High -0.29343   0.03027 Inf   -9.6948 < 1e-04 -0.35275
-    ##    High Medium - High -0.18102   0.03072 Inf   -5.8932 < 1e-04 -0.24122
-    ##  conf.high
-    ##    0.18493
-    ##    0.30336
-    ##    0.16755
-    ##    0.02869
-    ##    0.10035
-    ##    0.12109
-    ##   -0.06286
-    ##   -0.23411
-    ##   -0.12082
-    ## 
     ## SED: min 0.02528, mean 0.02768, max 0.03072
-    ## LSD (5%): min 0.04955, mean 0.05424, max 0.0602 (they differ: use each pair's p-value or LSD)
-    ## p-values: z tests, not adjusted.
-    ## Comparison intervals: mean +/- 1.34 SE (82% intervals); means differ at the 5% level when these do not overlap (the LSDs differ: approximate, but every pair here agrees with its test). The 95% confidence limits are not for comparing means.
+    ## LSD (5%): min 0.04955, mean 0.05424, max 0.0602
+    ## No comparisons asked for: adj = "none" (or a method, e.g. "tukey") compares the 9 pairs.
     ## 
     ## Advice:
     ## i The class probabilities average those of each cell over Type, Cont on the
