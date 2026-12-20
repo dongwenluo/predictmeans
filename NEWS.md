@@ -91,6 +91,12 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 * `print()`/`summary()` explain the comparison intervals (and say that the confidence limits are not for comparing
   means) only with `letter_ci = TRUE`, when the letters come from them; the intervals stay in `means` and
   `settings$comparison`, and `autoplot(interval = "comparison")` explains them in its caption.
+* The note on back-transformed means says what they are: for a transformed response "the median of yield for one
+  observation" (the inverse of a monotone transformation keeps the median of the normal model scale), "also the
+  geometric mean" for `log(y)`, `log10(y)`, `log2(y)`; `bias_adjust = "taylor"` is labelled an approximate mean.
+  Means over other factors add one line: the median (or mean) holds for each cell, and the cells are averaged on the
+  model or link scale before back-transforming (`average = "response"` averages the back-transformed cells);
+  `settings$back_transform$note`.
 * `print()`/`summary()` show a covariate held at one value once, in the "Covariates fixed at" line, not also as a
   constant column of the means (the `means` table and `tidy()` keep the column).
 * `summary()` shows `p.adj` only when it differs from `p.value` (an adjustment, or permutation p-values).

@@ -674,9 +674,9 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
   }
   bt <- s$back_transform
   if (!is.null(bt) && "response" %in% names(x$table)) {
-    cat("Back-transformed by ", bt$by, ": 'response' is the ", bt$estimate,
-        if (identical(bt$average, "response")) ", averaged over the other factors on the response scale" else "",
-        ".\n", sep = "")
+    cat("Back-transformed by ", bt$by, ": 'response' is the ", bt$estimate, ".",
+        if (!is.null(bt$note)) paste0(" ", bt$note) else if (identical(bt$average, "response"))
+          " The back-transformed cells are averaged over the other factors.", "\n", sep = "")
   }
   if (!is.null(s$covariates)) {
     cv <- s$covariates

@@ -543,7 +543,7 @@ pm_sp_curves <- function(opt, ds, deriv, unconditional, bias_adjust, sigma) {
     else list(by = if (!is.null(opt$trans_arg)) "trans" else if (glm_back) "the inverse link" else
                 "the inverse of the response transformation",
               estimate = if (glm_back) (if (pm_sr_design_re(semireg)) "typical cluster (random effects at zero)" else
-                                          "mean") else "median of the original scale (bias_adjust = TRUE gives the mean)",
+                                          "mean") else pm_median_label(semireg),          # (R/back-transform.R)
               average = "link")
   }
   pred_df[[response]] <- y_hat

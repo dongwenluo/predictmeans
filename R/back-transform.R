@@ -10,7 +10,7 @@
 #' (as they recognise \code{log(y)}, \code{log(y + c)}, \code{log10(y)}, \code{log2(y)}, \code{log1p(y)},
 #' \code{sqrt(y)}, \code{y^p}, \code{1/y}, \code{qlogis(y)} and \code{asin(sqrt(y))}) and give the means
 #' back-transformed to the original scale as well; \code{bias_adjust = TRUE} there gives the mean rather than the
-#' median of the original scale.
+#' median of the response for one observation.
 #' @usage
 #' pm_boxcox(y, lambda)
 #' pm_yeojohnson(y, lambda)
@@ -349,9 +349,12 @@ pm_normal_mean <- function(f, s, what) {
 ## What the back-transformed means are (settings$back_transform): NULL when
 ## there are none, else list(by, estimate):
 ##   a GLM: the mean; a GLMM: the response of a typical cluster (random
-##   effects zero); a transformed response: the median of the original scale
-##   (the geometric mean for a log); with bias_adjust: the mean.
-pm_back_label <- function(means, by, link_scale, model, bias_adjusted, average = "link") {
+##   effects zero); a transformed response: the median of the response for one
+##   observation (also the geometric mean for a log); with bias_adjust: the mean.
+## 'over': the fixed factors the means average over (note: what 'estimate' says holds for each cell, and how the
+## cells are averaged); 'bias_method': "taylor" is the second-order approximation.
+pm_back_label <- function(means, by, link_scale, model, bias_adjusted, average = "link", over = NULL,
+                          bias_method = "exact") {
   if (is.null(means$response)) return(NULL)
   random <- inherits(model, c("merMod", "glmmTMB", "lme"))
   user_on_link <- !link_scale && !is.null(pm_link_trans(model))
@@ -362,7 +365,8 @@ pm_back_label <- function(means, by, link_scale, model, bias_adjusted, average =
       "inverse of the response transformation of the class's linear predictor (its own quantity, e.g. a quantile for rq)" else
       paste0("the user's 'trans' of the linear predictor (exp gives the ", pm_scale_name(model), ")")
   } else if (bias_adjusted) {
-    "mean (bias adjusted)"
+    if (identical(bias_method, "taylor")) "approximate mean (bias adjusted to second order, bias_adjust = \"taylor\")" else
+      "mean (bias adjusted)"
   } else if (user_on_link) {
     "the user's 'trans' of the link-scale mean (not the model's inverse link)"
   } else if (link_scale && !random) {
@@ -370,9 +374,19 @@ pm_back_label <- function(means, by, link_scale, model, bias_adjusted, average =
   } else if (link_scale) {
     "typical cluster (random effects at zero; bias_adjust = TRUE gives the mean over the clusters)"
   } else {
-    "median of the original scale (bias_adjust = TRUE gives the mean)"
+    pm_median_label(model)
   }
-  list(by = if (is.na(by)) "trans" else by, estimate = estimate, average = average)
+  # means over other factors: what the estimate says holds for each cell; the means average the cells on the
+  # model scale and back-transform that average, or (average = "response") average the back-transformed cells
+  note <- if (length(over) && !inherits(model, "pm_catfit")) {
+    if (identical(average, "response")) paste0("Over ", paste(over, collapse = ", "), ": the back-transformed cells are averaged.") else {
+      rt <- if (link_scale) NULL else tryCatch(pm_response_trans(model), error = function(e) NULL)
+      paste0("Over ", paste(over, collapse = ", "), ": the cells are averaged on the ",
+             if (link_scale) "link" else if (is.null(rt)) "model" else rt$label,
+             " scale, then back-transformed (average = \"response\" averages the back-transformed cells).")
+    }
+  }
+  list(by = if (is.na(by)) "trans" else by, estimate = estimate, average = average, note = note)
 }
 
 ## The Box-Cox power the residuals of a linear model suggest: the profile
@@ -407,4 +421,16 @@ pm_boxcox_profile <- function(model) {
   name <- c("1/y", "1/sqrt(y)", "log(y)", "sqrt(y)", "none", "y^2")[match(pick, usual)]
   list(lambda = bc$x[best], lower = lo, upper = hi, pick = pick, name = name,
        edge = lo <= -3 + 1e-8 || hi >= 3 - 1e-8)
+}
+
+## What the back-transformed mean of a transformed response is: the median of the response for one observation
+## (a monotone transformation keeps the median; the model is normal, so symmetric, on its scale), also the geometric
+## mean for log(y), log10(y), log2(y).
+pm_median_label <- function(model) {
+  rt <- tryCatch(pm_response_trans(model), error = function(e) NULL)
+  lab <- if (is.null(rt)) NULL else rt$label
+  e <- if (is.null(lab)) NULL else tryCatch(str2lang(lab), error = function(err) NULL)
+  y <- if (is.null(e)) "the response" else all.vars(e)[1]
+  geo <- !is.null(lab) && grepl("^log(10|2)?\\([A-Za-z._][A-Za-z0-9._]*\\)$", lab)
+  paste0("median of ", y, " for one observation", if (geo) " (also the geometric mean)", "; bias_adjust = TRUE gives the mean")
 }

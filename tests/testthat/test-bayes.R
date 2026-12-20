@@ -264,7 +264,7 @@ test_that("review: nested rstanarm effects, rows used, fit-time predvars, transf
   d$z <- exp(d$y / 3)
   f4 <- q(rstanarm::stan_glmer(log(z) ~ A + (1 | g1), data = d, chains = 2, iter = 1000, refresh = 0, seed = 1))
   expect_message(r4 <- predictmeans(f4, "A"), "The response is log\\(z\\)")
-  expect_match(r4$settings$back_transform$estimate, "median of the original scale")
+  expect_match(r4$settings$back_transform$estimate, "median of the response for one observation")
   expect_match(q(predictmeans(f4, "A", bias_adjust = TRUE))$settings$back_transform$estimate, "the mean")
 })
 

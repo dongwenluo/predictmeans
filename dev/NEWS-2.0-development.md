@@ -5595,3 +5595,15 @@ method (11, none uses it) swallowed unknown arguments. `pm_check_dots()` (`R/plo
 stops with the closest formal by edit distance (`utils::adist`, at most max(2, nchar/3) edits) and the list of the
 method's arguments. Partial matching of R (scal -> scale) still works, as R does it before `...`. Docs of `...`
 updated; test in `test-autoplot.R` (predictmeans, plot(), covariatemeans, contrastmeans).
+
+Step 6 (maintainer: "why is it always 'the median'; is it true?"): it is true for every monotone transformation (the
+model is normal, so symmetric, on its scale, and a monotone map keeps the median), but "the median of the original
+scale" did not say of what, and it holds for a cell, not for a mean averaged over other factors on the model scale.
+Now `pm_median_label()` (`R/back-transform.R`): "median of <y> for one observation" (+ "also the geometric mean" for
+log, log10, log2 of the bare variable); `pm_back_label()` gets `over` (fixed factors averaged over,
+`pm_fixed_factors()` minus the term's) and `bias_method` ("taylor": "approximate mean"), and returns `note` (how the
+cells are averaged; also for GLM link-scale averaging). The same wording in semipred, the Bayesian label and the
+advice text. Checked while doing it: the default bias adjustment is exact (Gauss-Hermite with checks, not the
+second-order formula), so "gives the mean" holds for every transformation; only bias_adjust = "taylor" is approximate
+(what I told the maintainer earlier, approximate for Box-Cox etc., was wrong and is corrected). Tests in
+`test-back-transform.R`; `test-bayes.R` wording.

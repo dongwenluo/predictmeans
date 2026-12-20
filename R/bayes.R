@@ -1418,7 +1418,7 @@ pm_bayes_back <- function(opt, model, M, level, K) {
                                                        " survival time, exp of each draw") else
       if (lognormal && link) "the median of the response, exp of each draw" else
       if (link) "the inverse link of each draw" else if (from_formula)
-        "the inverse of the response transformation of each draw: the median of the original scale" else
+        "the inverse of the response transformation of each draw: the median of the response for one observation" else
       "'trans' of each draw",
                    if (random) " (random effects at zero: a typical cluster)",
                    if (units) " (the additive overdispersion 'units' at zero: not the mean)",

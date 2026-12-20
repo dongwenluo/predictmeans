@@ -49,7 +49,8 @@ test_that("predictmeans() back-transforms a transformed response by default; tra
   expect_equal(r$means$response, exp(r$means$estimate))
   expect_true("Bk_Mean" %in% names(r$mean_table$Table))
   expect_true("ratio" %in% names(r$pairs))                              # differences of logs as ratios
-  expect_identical(r$settings$back_transform$estimate, "median of the original scale (bias_adjust = TRUE gives the mean)")
+  expect_identical(r$settings$back_transform$estimate,
+                   "median of yield for one observation (also the geometric mean); bias_adjust = TRUE gives the mean")
   expect_match(r$settings$back_transform$by, "inverse of log\\(yield\\)")
   # the same as giving trans
   r2 <- predictmeans(m, "nitro", adj = "none", trans = exp)
@@ -112,7 +113,10 @@ test_that("bias_adjust gives the mean of the back-transformed response: exact fo
 test_that("summary() says what the back-transformed means are", {
   O <- bt_oats()
   out <- function(m, ...) capture.output(print(summary(suppressMessages(predictmeans(m, "nitro", ...)))))
-  expect_true(any(grepl("'response' is the median of the original scale", out(lm(log(yield) ~ Block + nitro, data = O)))))
+  o <- out(lm(log(yield) ~ Block + nitro, data = O))
+  expect_true(any(grepl("'response' is the median of yield for one observation (also the geometric mean)", o, fixed = TRUE)))
+  # the median is that of a cell; the means over Block average the cells on the log scale (said in one line)
+  expect_true(any(grepl("Over Block: the cells are averaged on the log(yield) scale, then back-transformed", o, fixed = TRUE)))
   O$cnt <- round(O$yield/10)
   expect_true(any(grepl("the inverse link: 'response' is the mean\\.", out(glm(cnt ~ Block + nitro, poisson, data = O)))))
   gm <- suppressMessages(lme4::glmer(cnt ~ nitro + (1 | Block), poisson, data = O))
@@ -542,4 +546,23 @@ test_that("mean_table follows bias_adjust; semireg means use the domain of the t
   s <- q(predictmeans(semireg(sqrt(y) ~ A + s(x, bs = "os"), data = d), "A"))$means
   expect_true(s$conf.low[1] < 0)
   expect_equal(s$response.conf.low[1], 0)
+})
+
+test_that("the back-transformation note says what the median is: geometric mean for a log, averaged cells, taylor", {
+  O <- bt_oats()
+  lab <- function(m, term = "nitro", ...) suppressMessages(predictmeans(m, term, ...))$settings$back_transform
+  b <- lab(lm(sqrt(yield) ~ nitro, data = O))
+  expect_identical(b$estimate, "median of yield for one observation; bias_adjust = TRUE gives the mean")
+  expect_null(b$note)
+  expect_identical(lab(lm(I((yield + 1)^0.5) ~ nitro, data = O))$estimate, b$estimate)
+  expect_identical(lab(lm(log10(yield) ~ nitro, data = O))$estimate,
+                   "median of yield for one observation (also the geometric mean); bias_adjust = TRUE gives the mean")
+  expect_false(grepl("geometric", lab(lm(log(yield + 1) ~ nitro, data = O))$estimate))   # (exp(m) - 1: not one)
+  expect_identical(lab(lm(log(yield) ~ nitro, data = O), bias_adjust = TRUE)$estimate, "mean (bias adjusted)")
+  expect_match(lab(lm(log(yield) ~ nitro, data = O), bias_adjust = "taylor")$estimate, "^approximate mean")
+  fm <- lm(log(yield) ~ Variety * nitro, data = O)
+  expect_identical(lab(fm, "Variety")$note, paste0("Over nitro: the cells are averaged on the log(yield) scale, then ",
+                                                   "back-transformed (average = \"response\" averages the back-transformed cells)."))
+  expect_identical(lab(fm, "Variety", average = "response")$note, "Over nitro: the back-transformed cells are averaged.")
+  expect_null(lab(fm, "Variety:nitro")$note)
 })

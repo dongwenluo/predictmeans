@@ -241,7 +241,9 @@ pm_tidy_parts <- function(e) {
     source = pm_fb_label(model),                 # where the basis comes from (R/foreign.R)
     equivalence = pm_equiv_margins(g("equivalence")),
     comparison = cmp,
-    back_transform = pm_back_label(means, g("trans_by"), isTRUE(g("link_scale")), model, ba, avg),
+    back_transform = pm_back_label(means, g("trans_by"), isTRUE(g("link_scale")), model, ba, avg,
+                                   over = tryCatch(setdiff(pm_fixed_factors(model, g("ctr.matrix")$preddf), vars),
+                                                   error = function(e) NULL), bias_method = bs$method),
     response = pm_response_label_info(model, trans, isTRUE(g("link_scale")), !is.null(means$response),
                                       from_formula = grepl("model formula", paste(g("trans_by"), collapse = ""))),
     bias_adjust = ba_sigma,
