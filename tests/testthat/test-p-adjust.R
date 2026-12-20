@@ -134,3 +134,20 @@ test_that("conf.low uses the user's level with adj = \"bonferroni\"; level can b
   expect_equal(pm$conf.high - pm$estimate, qt(0.95, pm$df) * pm$std.error)
   expect_equal(pm$adj.conf.high - pm$estimate, qt(1 - 0.1/(2*m), pm$df) * pm$std.error)
 })
+
+test_that("mvt: the correlation is made one family at a time, after the family size is checked", {
+  set.seed(1)
+  L <- matrix(rnorm(40), 8)
+  V <- crossprod(matrix(rnorm(25), 5))
+  R <- predictmeans:::pm_cor_rows(L, V)
+  ok <- c(2, 5, 7)
+  full <- stats::cov2cor(L %*% V %*% t(L))
+  expect_equal(R(ok), full[ok, ok], tolerance = 1e-14)
+  expect_identical(predictmeans:::pm_R_block(R, ok), R(ok))           # (made once)
+  expect_identical(predictmeans:::pm_R_block(full, ok), full[ok, ok, drop = FALSE])
+  # 50 means: 1225 pairs in one family, more than mvtnorm handles; the stop comes before any correlation is made
+  d <- data.frame(g = factor(rep(1:50, each = 2)), y = rep(c(0, 1), 50) + rep(1:50, each = 2)/10)
+  fm <- lm(y ~ g, data = d)
+  local_mocked_bindings(pm_cor_rows = function(L, V) function(ok) stop("correlation made"))
+  expect_error(suppressMessages(predictmeans(fm, "g", adj = "mvt")), "at most 1000 contrasts in a family \\(here 1225\\)")
+})

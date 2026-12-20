@@ -127,6 +127,10 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 * Many means: the SEs of the pairs come from the rows of K V by index, and the rank of the pairs' contrasts is
   computed only for `adj = "scheffe"`, the one method that uses it. `predictmeans()` of 200 means (19,900 pairs)
   takes 0.3 s instead of 1.2 s. Results are unchanged (to 1e-14: sums in another order).
+* `adj = "mvt"` makes the correlation of the pairs one family at a time (all the pairs, or those within a level of
+  `atvar`) and checks the family size first: 200 means (19,900 pairs, more than the 1000 mvtnorm handles) stop in
+  0.5 s with a message that names the size and the alternatives, instead of after 50 s and 7 GB of memory; with
+  `atvar` the memory falls by the share of pairs across levels. Results are unchanged.
 
 ## Bug fixes
 

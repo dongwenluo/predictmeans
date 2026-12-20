@@ -5808,3 +5808,16 @@ much more variable than their differences (large block variance). Snapshot of th
 differences about 2e-16 (std.error and what follows from it); printed output and letters identical. Ill-conditioned
 check (y ~ g * x, x near 2000): both routes 1e-8 from the centred fit (the fit's covariance, not the route).
 200 means, adj "none": 0.602 -> 0.325 s (1.157 s before item 12). 23 related test files pass.
+
+2026-12-21, outside review item 14 (mvt): `pm_pair_pvalues()` built cov2cor(rK V rK') of all the pairs although
+`pm_adjust_p()`/`pm_adjust_crit()` read only the blocks R[ok, ok] of each family, and the 1000-contrast check came
+after. Now `pm_cor_rows(L, V)` (`R/p-adjust.R`) returns a function of a family's rows, each block made once (memo),
+read through `pm_R_block()` (a matrix still works); `pm_mvt_size()` is the one check, called in pm_p_mvt() and
+pm_q_mvt() before the block is forced (lazy argument). Used by predictmeans, pm_slopes (whose pair SEs now come from
+rowSums((rC V) * rC), not diag of rC V rC') and semireg means (no masking needed: pairs without an SE are not in a
+family). lm with 200 means, adj = "mvt": 49.5 s and about 7 GB before the stop -> 0.53 s, 158 MB; 72 cells,
+atvar (6 families of 66 pairs): same pairs at tolerance 0, 281 -> 64 MB (45 s, mvtnorm's integrals). Snapshot of the
+52 calls identical at tolerance 0 (mvt_atvar included); mvt/scheffe/none of semireg means, pm_slopes, contrastmeans
+identical. Test (`test-p-adjust.R`): block = cov2cor of the full matrix's block, made once; 50 means stop with the
+size before any correlation is made (mocked pm_cor_rows()). Not changed: one pmvt() per pair is mvtnorm's cost
+(40 means, 780 pairs: over 9 minutes); a candidate for item 15 only if a user needs mvt with hundreds of pairs.

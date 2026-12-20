@@ -65,15 +65,40 @@ pm_adjust_p <- function(adj, t, p, df, fams, R = NULL, perm_T = NULL) {
       tukey = stats::ptukey(sqrt(2)*abs(t[ok]), f$k, df[ok], lower.tail = FALSE),
       sidak = 1 - (1 - p[ok])^f$m,
       scheffe = stats::pf(t[ok]^2/f$r, f$r, df[ok], lower.tail = FALSE),
-      mvt = pm_p_mvt(t[ok], df[ok], R[ok, ok, drop = FALSE]),
+      mvt = pm_p_mvt(t[ok], df[ok], pm_R_block(R, ok)),
       stats::p.adjust(p[ok], adj))
   }
   out
 }
 
+## The correlation of the contrasts in the rows of L (covariance V) for adj = "mvt", one family at a time: a
+## function of the family's rows (pm_R_block()), each block made once. Never the pairs x pairs matrix of all the
+## pairs, of which only the blocks within families are used; the family size is checked (pm_mvt_size()) before a
+## block is made (outside review 2026-12-21, item 14).
+pm_cor_rows <- function(L, V) {
+  memo <- new.env(parent = emptyenv())
+  function(ok) {
+    key <- paste(ok, collapse = ",")
+    if (is.null(memo[[key]])) {
+      Lk <- L[ok, , drop = FALSE]
+      memo[[key]] <- stats::cov2cor(as.matrix(Lk %*% tcrossprod(V, Lk)))
+    }
+    memo[[key]]
+  }
+}
+
+## The block of the correlation R for the contrasts 'ok': R a matrix, or a function of the rows (pm_cor_rows()).
+pm_R_block <- function(R, ok) if (is.function(R)) R(ok) else R[ok, ok, drop = FALSE]
+
+## mvtnorm's integration handles up to 1000 contrasts in one family; checked before the correlation is made.
+pm_mvt_size <- function(k) {
+  if (k > 1000) stop("adj = \"mvt\" handles at most 1000 contrasts in a family (here ", k, "): use \"holm\" or ",
+                     "\"bonferroni\", or 'atvar' for smaller families.", call. = FALSE)
+}
+
 pm_p_mvt <- function(t, df, R) {
   pm_need("mvtnorm", "adj = \"mvt\"")
-  if (length(t) > 1000) stop("adj = \"mvt\" handles at most 1000 contrasts in a family.", call. = FALSE)
+  pm_mvt_size(length(t))
   R <- stats::cov2cor(as.matrix(R))
   k <- length(t)
   # pmvt() is a Monte Carlo integral: a fixed seed makes results repeat
@@ -134,7 +159,7 @@ pm_adjust_crit <- function(adj, alpha, df, fams, R = NULL, T = NULL, exact = FAL
       },
       bonferroni = , sidak = stats::qt(1 - a1/2, df[ok]),
       scheffe = sqrt(f$r*stats::qf(1 - alpha, f$r, df[ok])),
-      mvt = pm_q_mvt(alpha, df[ok], R[ok, ok, drop = FALSE]))
+      mvt = pm_q_mvt(alpha, df[ok], pm_R_block(R, ok)))
   }
   out
 }
@@ -180,7 +205,7 @@ pm_mvt_df <- function(d) {
 ## pm_mvt_df()); mvtnorm::qmvt() with a fixed seed.
 pm_q_mvt <- function(alpha, df, R) {
   pm_need("mvtnorm", "adj = \"mvt\"")
-  if (length(df) > 1000) stop("adj = \"mvt\" handles at most 1000 contrasts in a family.", call. = FALSE)
+  pm_mvt_size(length(df))
   R <- stats::cov2cor(as.matrix(R))
   d <- vapply(df, pm_mvt_df, integer(1))
   alg <- mvtnorm::GenzBretz(maxpts = 5e4, abseps = 1e-4)

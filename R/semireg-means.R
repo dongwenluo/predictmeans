@@ -216,7 +216,7 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
   df_p <- dfs[-seq_len(n)]
   pe <- drop(CM %*% g$est)
   # unadjusted SEs without the pairs x pairs covariance (n(n-1)/2 squared: 3.2 GB at 200 means; outside review F09);
-  # the full covariance only for adj = "mvt", which needs its correlation
+  # adj = "mvt": the correlation one family at a time (pm_cor_rows())
   CV <- CM %*% g$V
   pse <- sqrt(rowSums(CV * CM))
   if (!is.null(kr)) pse[kr$rows] <- kr$se                 # (KR-adjusted SEs of the fixed-effect pairs)
@@ -243,14 +243,8 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
   # all the pairs, or the pairs within each level of atvar (R/p-adjust.R)
   fams <- pm_families(if (is.null(atvar)) rep("all", length(p)) else by, est = !is.na(stat),
                       ij = cbind(pp$j, pp$i), L = if (adj == "scheffe") CM %*% g$D, need_rank = adj == "scheffe")
-  R <- if (adj == "mvt") {
-    out <- g$ne_pair | sa$sep
-    pV0 <- as.matrix(tcrossprod(CV, CM))
-    pV0[out, ] <- 0
-    pV0[, out] <- 0
-    diag(pV0)[out] <- 1
-    stats::cov2cor(pV0)
-  }
+  # (the pairs in a family have an SE: non-estimable and separated pairs are left out by pm_families())
+  R <- if (adj == "mvt") pm_cor_rows(CM, g$V)
   p_adj <- pm_adjust_p(adj, stat, p, df_p, fams, R = R)
   pairs$p.adj <- p_adj
   if (!is.null(eqm)) pairs$p.equiv <- pm_tost(pe, pse, df_p, eqm)      # (TOST, R/vcov.R; as predictmeans())

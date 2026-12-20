@@ -765,11 +765,11 @@ pm_family_lsd <- function(cl) {
 ## t values and raw p-values of the pairs: t with each pair's df, or by
 ## permutation (perm_T: the observed and permuted |t|, for max-|t|
 ## adjustments and permutation limits). pair_cor: the correlation of the
-## pairs, for adj = "mvt".
+## pairs, for adj = "mvt" (a function of the family's rows, pm_cor_rows()).
 pm_pair_pvalues <- function(model, rK, cm, dses, Df_diff, adj, perm, permlist, ncore, vcovm = NULL) {
   t.v <- cm/dses
   pair_cor <- perm_T <- nsim <- NULL
-  if (!perm && adj == "mvt") pair_cor <- stats::cov2cor(as.matrix(rK %*% tcrossprod(vcovm, rK)))
+  if (!perm && adj == "mvt") pair_cor <- pm_cor_rows(rK, vcovm)     # (one block per family, R/p-adjust.R)
   if (!perm) {
     t.p.values <- 2 * stats::pt(-abs(as.vector(t.v)), rep_len(as.numeric(Df_diff), length(t.v)))
   } else {
