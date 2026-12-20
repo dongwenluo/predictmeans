@@ -769,7 +769,7 @@ pm_pairs_plot <- function(object, scale = "auto") {
   }
   if (!is.null(pairs$by)) d$by <- pairs$by
   d$row <- factor(d$row, levels = rev(unique(d$row)))
-  what <- if (ratio) pm_ratio_label(rcol) else "difference"
+  what <- if (ratio) pm_ratio_label(rcol, s$average) else "difference"
   title <- pm_wrap_title(paste0("Pairwise ", sub("^ratio of", "ratios of", sub("(ratio|difference)$", "\\1s", what)),
                                 " for '", s$modelterm, "' with ", (1 - s$level) * 100, "% ",
                                 if (adj) paste0("simultaneous limits (", s$adjust, ")") else "confidence limits"), 14)

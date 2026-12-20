@@ -127,6 +127,12 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Bug fixes
 
+* With `average = "response"` the pairs' ratios were headed "Ratio of the means", but they are exp of the
+  model-scale difference, not the ratio of the response means shown (which average the back-transformed cells). The
+  column and plot labels now say "ratio of the model-scale means" ("odds ratio of the model-scale means"), and a note
+  (advice `ratio_model_scale`) gives both numbers where they differ, which happens when the effect is not the same in
+  every cell averaged over. A `cov_reduce` function is recorded in `settings$cov_reduce` by its code, not as
+  "function".
 * gls and lme fits whose data changed after the fit (a column edited, rows added) gave other means without a word:
   these fits have no model frame to compare with. Their data are now checked against the fit (the fixed part rebuilt
   from them gives the fit's fitted values, the response its fitted values plus residuals), and a mismatch stops with

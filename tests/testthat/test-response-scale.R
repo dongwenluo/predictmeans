@@ -118,3 +118,41 @@ test_that("average = \"response\" with factors confounded in the data averages t
   expect_equal(p$means$response, unname(as.numeric(ref)), tolerance = 1e-10)
   expect_true(all(is.finite(p$means$response.std.error)))
 })
+
+## Outside review 2026-12-21, item 5 (answers to Q3): with average = "response" a ratio is exp of the model-scale
+## difference, not the ratio of the response means shown; equal when the effect is the same in every cell.
+test_that("average = \"response\": ratios labelled as of the model-scale means; a note only where they differ", {
+  set.seed(1)
+  d <- expand.grid(A = factor(c("a1", "a2")), G = factor(c("g1", "g2", "g3")), r = 1:6)
+  d$x <- rnorm(nrow(d))
+  d$y <- rpois(nrow(d), exp(1 + 0.5 * (d$A == "a2") * (d$G == "g2") + 0.3 * (d$G == "g3")))
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  # an interaction: the ratio a1/a2 is exp of the model-scale difference, not 3.28/3.56
+  p <- q(predictmeans(glm(y ~ A * G, poisson, d), "A", average = "response"))
+  r_shown <- p$means$response[1] / p$means$response[2]
+  expect_equal(p$pairs$ratio, exp(p$means$estimate[1] - p$means$estimate[2]))
+  expect_gt(abs(p$pairs$ratio / r_shown - 1), 1e-3)
+  a <- advice(p)
+  expect_true("ratio_model_scale" %in% a$id)
+  expect_match(a$text[a$id == "ratio_model_scale"], paste0("a1 vs a2: ", signif(p$pairs$ratio, 4), " vs ",
+                                                          signif(r_shown, 4)), fixed = TRUE)
+  expect_match(paste(capture.output(print(pm_publish(p, table = "pairs"))), collapse = "\n"),
+               "Ratio of the model-scale means")
+  # the same effect in every cell (no interaction): the two ratios are equal, no note
+  p2 <- q(predictmeans(glm(y ~ A + G, poisson, d), "A", average = "response"))
+  expect_equal(p2$pairs$ratio, p2$means$response[1] / p2$means$response[2])
+  expect_false("ratio_model_scale" %in% advice(p2)$id)
+  # average = "link" (default): the ratio is that of the means shown, labelled so
+  p3 <- q(predictmeans(glm(y ~ A * G, poisson, d), "A"))
+  expect_equal(p3$pairs$ratio, p3$means$response[1] / p3$means$response[2])
+  expect_identical(predictmeans:::pm_ratio_label("ratio", p3$settings$average), "ratio of the means")
+  expect_false("ratio_model_scale" %in% advice(p3)$id)
+  # odds ratios of a logit fit
+  pb <- q(predictmeans(glm(cbind(y, 10) ~ A * G, binomial, d), "A", average = "response"))
+  o <- function(v) v / (1 - v)
+  expect_match(advice(pb)$text[advice(pb)$id == "ratio_model_scale"], "odds ratios of the pairs")
+  expect_gt(abs(pb$pairs$odds.ratio / (o(pb$means$response[1]) / o(pb$means$response[2])) - 1), 1e-4)
+  # a cov_reduce function is recorded by its code
+  pc <- q(predictmeans(glm(y ~ A * G + x, poisson, d), "A", cov_reduce = function(x) quantile(x, 0.75)))
+  expect_identical(pc$settings$cov_reduce, "function (x) quantile(x, 0.75)")
+})

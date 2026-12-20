@@ -620,11 +620,13 @@ pm_cov_fixed <- function(grid, exclude = character(0)) {
 }
 
 ## What 'cov_reduce' did, for the settings (outside review F10, 2026-12-10): "mean", "median", "average"
-## (the observed profiles) or "function" (another function the user gave)
+## (the observed profiles) or another function the user gave, as its code on one line ("function (x) quantile(x,
+## 0.75)"; outside review 2026-12-21, item 5: "function" did not say which)
 pm_cov_reduce_label <- function(cr) {
   if (is.null(cr) || identical(cr, mean)) return("mean")
   if (identical(cr, "average")) return("average")
   if (identical(cr, stats::median)) return("median")
+  if (is.function(cr)) return(paste(trimws(deparse(cr, width.cutoff = 500L)), collapse = " "))
   "function"
 }
 

@@ -36,6 +36,8 @@ result, in plain words and with the remedy its text gives; \code{\link{pm_publis
   \code{aliased_covariate} \tab predictmeans \tab a covariate is constant within a factor's levels \cr
   \code{large_se} \tab predictmeans \tab a mean's SE is over 3 times the median SE \cr
   \code{lsd_varies} \tab predictmeans \tab the average LSD judges some pair differently from its own test \cr
+  \code{ratio_model_scale} \tab predictmeans \tab \code{average = "response"}: the pairs' ratios are of the model-scale
+    means and differ from the ratios of the response means shown \cr
   \code{bias_adjust} \tab predictmeans, covariatemeans \tab back-transformed means are a typical cluster's or a median, not the mean \cr
   \code{contrast_common_cells} \tab contrastmeans, pm_joint \tab contrasts (tests) are estimated on the cells their means share \cr
   \code{small_df} \tab predictmeans, contrastmeans \tab degrees of freedom below 5 \cr

@@ -5779,3 +5779,17 @@ na.exclude and varFixed weights for gls/lme against a hand computation (x at the
 from them). Full suite: 0 failures after renaming a clash with the existing `pm_fit_rows()` (pm_data); snapshot of
 the 52 calls identical.
 
+2026-12-21, outside review item 5 (F10, answers to Q3): with `average = "response"` the ratio is exp(est1 - est2),
+the back-transformed ratio of the model-scale means, while the means table shows averages of back-transformed cells;
+`pm_publish()` headed it "Ratio of the means". Equal when the effect is the same in every cell (y ~ A + G Poisson:
+0.921875 both), not with an interaction (y ~ A * G: 0.9293 vs 3.278/3.556 = 0.9219). Now `pm_ratio_label(rcol,
+average)` (`R/pm-data.R`; used by pm_publish() and the two forest plots) says "ratio of the model-scale means" /
+"odds ratio of the model-scale means" when `settings$average == "response"`; `pm_advice_ratio_scale()`
+(`R/advice.R`, id `ratio_model_scale`, in the ?advice table) gives the largest difference (ratio vs ratio of the
+response means, odds ratio vs odds ratio of the response probabilities) only when some pair differs by more than
+1e-6 relative. `pm_cov_reduce_label()` records a user function by its code (deparse, one line). No
+`settings$estimand`: `settings$average` already says which means, and the advice says what the ratio is. Tests
+(`test-response-scale.R`): interaction (advice with both numbers, publish header), additive (equal, no advice),
+average = "link" (ratio = ratio of the means shown, old label), logit odds ratios, cov_reduce code. Snapshot of the
+52 calls identical.
+

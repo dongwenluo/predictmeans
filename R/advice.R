@@ -68,6 +68,8 @@ pm_advice_get <- function(x) {
 #'   \code{aliased_covariate} \tab predictmeans \tab a covariate is constant within a factor's levels \cr
 #'   \code{large_se} \tab predictmeans \tab a mean's SE is over 3 times the median SE \cr
 #'   \code{lsd_varies} \tab predictmeans \tab the average LSD judges some pair differently from its own test \cr
+#'   \code{ratio_model_scale} \tab predictmeans \tab \code{average = "response"}: the pairs' ratios are of the model-scale
+#'     means and differ from the ratios of the response means shown \cr
 #'   \code{bias_adjust} \tab predictmeans, covariatemeans \tab back-transformed means are a typical cluster's or a median, not the mean \cr
 #'   \code{contrast_common_cells} \tab contrastmeans, pm_joint \tab contrasts (tests) are estimated on the cells their means share \cr
 #'   \code{small_df} \tab predictmeans, contrastmeans \tab degrees of freedom below 5 \cr
@@ -789,6 +791,35 @@ pm_advice_survival <- function(model, user_vcov = FALSE) {
   NULL
 }
 
+## average = "response": the means shown average the back-transformed cells, but the pairs' ratios (odds ratios) are
+## exp of the model-scale differences. Said only where they differ from the ratios (odds ratios) of the means shown:
+## an effect that is not the same in every cell averaged over (outside review 2026-12-21, item 5).
+pm_advice_ratio_scale <- function(parts) {
+  s <- parts$settings
+  m <- parts$means
+  p <- parts$pairs
+  if (!identical(s$average, "response") || !is.data.frame(p) || is.null(m$response)) return(NULL)
+  rcol <- intersect(c("ratio", "odds.ratio"), names(p))[1]
+  vars <- intersect(strsplit(s$modelterm, ":", fixed = TRUE)[[1]], names(m))
+  if (is.na(rcol) || !length(vars)) return(NULL)
+  lab <- do.call(paste, c(lapply(m[vars], as.character), sep = ":"))
+  r1 <- m$response[match(p$level1, lab)]
+  r2 <- m$response[match(p$level2, lab)]
+  odds <- function(x) x / (1 - x)
+  shown <- if (rcol == "ratio") r1 / r2 else odds(r1) / odds(r2)
+  d <- abs(p[[rcol]] / shown - 1)
+  k <- which(is.finite(d) & d > 1e-6)
+  if (!length(k)) return(NULL)
+  k1 <- k[which.max(d[k])]
+  what <- if (rcol == "ratio") "ratios" else "odds ratios"
+  pm_advice("ratio_model_scale", paste0(
+    "average = \"response\": the ", what, " of the pairs are of the model-scale means, back-transformed (exp of their ",
+    "difference), not of the response means shown, which average the back-transformed cells (", p$level1[k1], " vs ",
+    p$level2[k1], ": ", format(signif(p[[rcol]][k1], 4)), " vs ", format(signif(shown[k1], 4)), "). They differ ",
+    "because the effect is not the same in every cell averaged over; ", what, " of the response means are computed ",
+    "from the means table."), "note")
+}
+
 ## Advice for a predictmeans() result. 'v': the flat list of the stages
 ## (pm_flat()); 'parts': pm_tidy_parts(). Returns rows of pm_advice() or NULL.
 pm_means_advice <- function(v, parts) {
@@ -798,6 +829,7 @@ pm_means_advice <- function(v, parts) {
   km <- v$ctr.matrix
   rows <- list()
   rows$bias_ratio <- pm_advice_bias_ratio(parts)
+  rows$ratio_scale <- pm_advice_ratio_scale(parts)
   if (any(!means$estimable)) {
     soap <- pm_soap_na_text(model)
     rows$na <- pm_advice("nonestimable_means", if (!is.null(soap)) paste(sum(!means$estimable), "mean(s) are NA.", soap)

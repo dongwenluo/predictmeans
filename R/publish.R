@@ -525,7 +525,8 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
     cols$span <- "Model scale"
     cols$span[cols$key %in% c("df", "p")] <- ""
     cols <- rbind(cols, pm_publish_cols(c("ratio", "rlo", "rhi"),
-                                        c(pm_ucfirst(pm_ratio_label(rcol)), paste("Lower", pct), paste("Upper", pct)),
+                                        c(pm_ucfirst(pm_ratio_label(rcol, s$average)), paste("Lower", pct),
+                                          paste("Upper", pct)),
                                         c("estimate", "conf.low", "conf.high"), "response", "Ratio"))
     # the result's ratio limits, simultaneous with the simultaneous model-scale ones (pm_ratio_cols(), R/tidy.R)
     rs <- paste0(rcol, if (sim) ".adj.conf." else ".conf.")
