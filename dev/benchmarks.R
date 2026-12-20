@@ -56,11 +56,17 @@ perm <- data.frame(
   lmer_norefit_III = tm(q(permmodels(mm, nperm = 999, type = "III", seed = 1, refit = FALSE))))
 cat("\nPermutation tests, seconds:\n"); print(perm, row.names = FALSE)
 pl <- q(permmodels(ml, nperm = 999, type = "II", seed = 1, method = "freedman-lane"))
+set.seed(1)
+d50 <- data.frame(g = factor(rep(1:50, each = 4)), b = factor(rep(1:4, 50)), y = rnorm(200))
+m50 <- lm(y ~ g + b, d50)
+pl50 <- q(permmodels(m50, nperm = 199, method = "raw", seed = 1, ncore = 1))
 cells <- data.frame(
   lmer_full = tm(q(predictmeans(mm, "nitro:Variety", plot = FALSE))),
   lmer_empty_cell = tm(q(predictmeans(me, "nitro:Variety", plot = FALSE))),
   lmer_empty_main = tm(q(predictmeans(me, "nitro", plot = FALSE))),
-  lm_permlist = tm(q(predictmeans(ml, "cyl:am", permlist = pl, plot = FALSE))))
+  lm_permlist = tm(q(predictmeans(ml, "cyl:am", permlist = pl, plot = FALSE))),
+  # 50 means, raw refits: the SEs of 1225 pairs per refit (2026-12-21: diagonal only, 7.2 s -> 0.7 s)
+  lm_raw_permlist_50 = tm(q(predictmeans(m50, "g", permlist = pl50, adj = "westfall"))))
 cat("\npredictmeans(), seconds:\n"); print(cells, row.names = FALSE)
 # semireg fits (review of block 2, 2026-11-29: GLMM default optimizer bobyqa)
 set.seed(3)

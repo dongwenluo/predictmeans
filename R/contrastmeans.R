@@ -280,7 +280,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   # permutation p-values; for adj = "mvt" / "westfall" the joint permutation
   # distribution of the contrasts' |t| (max-|t|, Westfall-Young)
   maxt <- nrow(rK) > 1 && adj %in% pm_perm_maxt_methods
-  fam <- pm_perm_family(permlist, rK, model, abs(as.vector(t.v)), 1, joint = TRUE)
+  fam <- pm_perm_family(permlist, rK, model, abs(as.vector(t.v)), 1, joint = TRUE, wald = isTRUE(joint))
   per.p <- fam$p
   per.p[is.na(ses)] <- NA                                   # (no SE: no test)
   p_raw <- per.p

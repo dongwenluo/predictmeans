@@ -5675,3 +5675,9 @@ default.
 agent: matrix operations over loops, only what is used computed, size checks before dense pairs x pairs objects,
 speed changes keep the numbers and are timed on the whole call. Prompted by the outside review of 2026-12-21: the
 diagonal-only SEs make a 50-mean permutation call 10.5 times faster (7.24 s -> 0.69 s, identical pairs).
+
+2026-12-21, outside review item 11 (vectorized): `pm_perm_tstats()` forms the variances by `rowSums((rK %*% V) * rK)`,
+not the k x k `rK V rK'` (93% of a 50-mean raw-permlist call: 7.24 s -> 0.69 s). `pm_perm_family(wald = )`: the raw
+refits' joint Wald F only when `contrastmeans(joint = TRUE)` asks for it. Old build vs new at tolerance 0: identical
+pairs (westfall, tukey, lmer mvt) and contrastmeans with the joint permutation p. `dev/benchmarks.R` times the
+50-mean case.

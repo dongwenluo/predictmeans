@@ -118,6 +118,13 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 * `summary()` of means from a `semireg()` fit stopped with "argument is of length zero"; their
   `settings$covariates` is now a data frame, as for other fits.
 
+## Speed
+
+* Permutation and bootstrap p-values of many pairs (`predictmeans()` or `contrastmeans()` with a `permlist` of
+  refits): each refit's SEs come from the variances only, not the full covariance of all pairs; with 50 means
+  (1,225 pairs) and 199 refits the call takes 0.7 s instead of 7.2 s. The joint F of the refits is computed only
+  for `contrastmeans(joint = TRUE)`. Results are unchanged.
+
 ## Bug fixes
 
 * semireg means named the model scale "Predicted mean" for logits and logs, and a binomial or Poisson semireg fit
