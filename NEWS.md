@@ -131,6 +131,10 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   `atvar`) and checks the family size first: 200 means (19,900 pairs, more than the 1000 mvtnorm handles) stop in
   0.5 s with a message that names the size and the alternatives, instead of after 50 s and 7 GB of memory; with
   `atvar` the memory falls by the share of pairs across levels. Results are unchanged.
+* `semireg()` fits and refits (`anova()`, variance-component tests) put the smooth designs into Z in one step, not
+  one copy of Z per smooth, and the effective df is summed over the nonzeros, not read from a full matrix product
+  (`se_ranef()`, which does not use it, skips it): `anova()` of a fit with six smooths takes 4.3 s instead of 6.0 s.
+  Results are unchanged (the effective df to 1e-15).
 
 ## Bug fixes
 

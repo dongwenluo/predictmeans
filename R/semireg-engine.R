@@ -131,18 +131,23 @@ pm_sr_eval <- function(cl, data, env) {
 }
 
 ## Replace the placeholder rows of Zt (one random-intercept term per smooth
-## block, found through flist/Gp) by the smooth designs.
+## block, found through flist/Gp) by the smooth designs. Zt is joined once
+## from the row blocks of its terms (Gp), not by Zt[rows, ] <- block, which
+## copied the sparse Zt for each block: a quarter of a refit (outside review
+## 2026-12-21, item 15; the same matrix, identical()).
 pm_sr_replace_Zt <- function(Zt, smoothZt, flist, Gp) {
   asgn <- attr(flist, "assign")
   stopifnot(all(names(smoothZt) %in% names(flist)))
+  pieces <- lapply(seq_len(length(Gp) - 1L), function(tn) Zt[(Gp[tn] + 1L):Gp[tn + 1L], , drop = FALSE])
   for (i in names(smoothZt)) {
     tn <- which(match(i, names(flist)) == asgn)
     if (length(tn) > 1) stop("a smoothZt factor must be associated with only one r.e. term")
-    rowsi <- (Gp[tn] + 1L):Gp[tn + 1L]
-    stopifnot(all(dim(Zt[rowsi, ]) == dim(smoothZt[[i]])))
-    Zt[rowsi, ] <- smoothZt[[i]]
+    stopifnot(all(dim(pieces[[tn]]) == dim(smoothZt[[i]])))
+    pieces[[tn]] <- methods::as(methods::as(smoothZt[[i]], "CsparseMatrix"), "generalMatrix")
   }
-  Zt
+  out <- do.call(rbind, pieces)
+  dimnames(out) <- dimnames(Zt)
+  out
 }
 
 ## Keep only the arguments of a call that the function 'fn' accepts by name.
@@ -344,7 +349,8 @@ pm_sr_fit_tmb <- function(tmbc, st, env) {
 ##   s2             sigma^2 when w already includes 1/sigma^2 (lme4 GLMMs with a
 ##                  dispersion parameter: Gamma, inverse.gaussian); the
 ##                  covariance is then divided by it, after the effective df
-pm_sr_info <- function(X, Z, Lambda, w, uHat, u_ind, Zt_name, V = NULL, s2 = 1) {
+##   edf            FALSE: no effective df (se_ranef() does not use it); df NULL
+pm_sr_info <- function(X, Z, Lambda, w, uHat, u_ind, Zt_name, V = NULL, s2 = 1, edf = TRUE) {
   n_beta <- ncol(X)
   C <- cbind(X, Z)
   CTC <- Matrix::crossprod(C * w, C)
@@ -361,7 +367,7 @@ pm_sr_info <- function(X, Z, Lambda, w, uHat, u_ind, Zt_name, V = NULL, s2 = 1) 
   Ms <- Matrix::forceSymmetric(methods::as(Dm %*% M %*% Dm, "generalMatrix"))
   fullCovMat <- if (is.null(V)) Tm %*% (Dm %*% Matrix::solve(Ms, Dm %*% Matrix::t(Tm))) else Matrix::Matrix(V)
   fullCovMat <- Matrix::forceSymmetric(methods::as(fullCovMat, "generalMatrix"))
-  df <- sum(Matrix::diag(fullCovMat %*% CTC))              # effective degrees of freedom
+  df <- if (edf) pm_trace_prod(fullCovMat, CTC)            # effective degrees of freedom, tr(Cov C'WC)
   if (s2 != 1) fullCovMat <- fullCovMat/s2
 
   vcov_ind <- cumsum(c(n_beta, u_ind))
@@ -386,6 +392,13 @@ pm_sr_info <- function(X, Z, Lambda, w, uHat, u_ind, Zt_name, V = NULL, s2 = 1) 
   sm_idx <- c(seq_len(n_beta), unlist(lapply(Zt_name, block, ind = vcov_ind)))
   cov_lst$sm_Cov <- fullCovMat[sm_idx, sm_idx]
   list(cov_lst = cov_lst, u_lst = u_lst, CovMat = fullCovMat, Cov_ind = vcov_ind, Cov_indN = vcov_indN, df = df)
+}
+
+## tr(A B) without the product: the sum over the nonzeros B[k, i] of A[i, k] B[k, i], (p + q)^2 terms at most
+## instead of a (p + q)^3 product of which only the diagonal is used (outside review 2026-12-21, item 15).
+pm_trace_prod <- function(A, B) {
+  B <- methods::as(methods::as(Matrix::Matrix(B), "generalMatrix"), "TsparseMatrix")
+  sum(as.matrix(A)[cbind(B@j + 1L, B@i + 1L)] * B@x)
 }
 
 ## The "semireg" result of both front ends.

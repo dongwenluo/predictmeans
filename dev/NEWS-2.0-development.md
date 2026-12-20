@@ -5821,3 +5821,19 @@ atvar (6 families of 66 pairs): same pairs at tolerance 0, 281 -> 64 MB (45 s, m
 identical. Test (`test-p-adjust.R`): block = cov2cor of the full matrix's block, made once; 50 means stop with the
 size before any correlation is made (mocked pm_cor_rows()). Not changed: one pmvt() per pair is mvtnorm's cost
 (40 means, 780 pairs: over 9 minutes); a candidate for item 15 only if a user needs mvt with hundreds of pairs.
+
+2026-12-21, outside review item 15 (profiles of the other candidates, representative fits, one core):
+- semireg trace: `pm_sr_info()` took the effective df as sum(diag(Cov %*% C'WC)), a (p + q)^3 product for a trace.
+  Now `pm_trace_prod()` (`R/semireg-engine.R`): the sum over the nonzeros of C'WC, at most (p + q)^2 terms; df equal
+  to 1e-15 (gaussian, binomial, Gamma, glmmTMB fits); `se_ranef()` skips it (`edf = FALSE`; it never used it).
+- semireg Zt: `pm_sr_replace_Zt()` did Zt[rows, ] <- block for each smooth, which copies the sparse Zt each time
+  (Matrix replCmat4): 24% of every refit. Now Zt is joined once from its terms' row blocks (rbind); the same object
+  (identical()), 0.35 -> 0.003 s per fit at n = 3000 with six smooths. anova() of that fit 5.95 -> 4.26 s, the fit
+  2.08 -> 1.82 s; fits, logLik, anova and semipred() identical at tolerance 0.
+- Not changed, as the profiles show nothing of ours to gain: semipred() at n = 3000 (2.6 s): 35% mgcv's
+  PredictMat for 15,240 points (every observed x for 5 levels, the documented default) against 2,000 TPRS knots,
+  21% the Satterthwaite df at each point (already vectorized, pm_quad_diag()); anova.semireg() is otherwise the ML
+  refits themselves (lme4's optimizer); clmm class probabilities and mean class 0.02-0.04 s; brms ordinal and
+  binomial means 0.08-0.12 s; se_ranef() with 2,000 groups 0.38 s, of which the full inverse of the mixed model
+  equations: it needs the diagonal of the inverse's u block, which Matrix gives only through the inverse.
+53 related test files pass (semireg, semipred, se_ranef, varcomp, vc-test and the predictmeans files).
