@@ -69,7 +69,7 @@ pm_curve_means <- function(lab, eta, se, df, crit, h = NULL, d = NULL, crit_s = 
 ## The table of the difference of two curves (pm_diff_table()$table, 'tab')
 ## in the columns of predictmeans()$pairs: level1, level2, the covariate(s)
 ## ('x', a data frame; default tab$xvar), estimate, std.error, df,
-## statistic, p.value, conf.low, conf.high (pointwise t limits); with a
+## conf.low, conf.high (pointwise t limits), statistic, p.value; with a
 ## simultaneous band (critical values crit_s) also p.adj (p_adj, which
 ## agrees with the band) and adj.conf.low, adj.conf.high; ratio or
 ## odds.ratio with its SE and limits (pm_ratio_cols()) for a log or logit; the

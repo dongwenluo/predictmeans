@@ -59,8 +59,8 @@ exactly when `p.adj` is below the level. `conf.low` and `conf.high` are the limi
 each comparison on its own. The step-down and false discovery rate methods (`"holm"`,
 `"BH"`, ...) have no simultaneous limits, so their pairs have no such columns.
 `contrastmeans()` and `pm_slopes()` give their contrasts in the same columns
-(`estimate`, `std.error`, `df`, `statistic`, `p.value`, `p.adj`, `conf.low`,
-`conf.high`, `adj.conf.low`, `adj.conf.high`), as below for the comparisons with a
+(`estimate`, `std.error`, `df`, `conf.low`, `conf.high`, `adj.conf.low`,
+`adj.conf.high`, `statistic`, `p.value`, `p.adj`), as below for the comparisons with a
 control.
 
 ```{r}

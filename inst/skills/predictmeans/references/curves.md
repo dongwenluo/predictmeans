@@ -38,7 +38,7 @@ cm$pairs; cm$significant
 ```
 
 `cm$pairs`: `level1`, `level2`, the covariate, `estimate` (`a1` - `a3`, model scale), `std.error`, `df`,
-`statistic`, `p.value`, pointwise `conf.low`/`conf.high`; with `band = "simultaneous"` also `p.adj`,
+pointwise `conf.low`/`conf.high`, `statistic`, `p.value`; with `band = "simultaneous"` also `p.adj`,
 `adj.conf.low`, `adj.conf.high` (Scheffe over the covariate: "over which range do the curves differ"). Report
 ranges from the simultaneous band; pointwise ranges give advice `pointwise_regions`. `cm$settings$test` is the
 joint F test of equal curves.

@@ -12,8 +12,8 @@ test_that("contrastmeans(): the contrasts table, the 1.x table in its place, una
                      "joint", "settings"))
   old <- ct[[1]]
   tab <- ct$contrasts
-  expect_named(tab, c("contrast", "estimate", "std.error", "df", "statistic", "p.value", "p.adj", "conf.low",
-                      "conf.high", "adj.conf.low", "adj.conf.high", "p.method"))
+  expect_named(tab, c("contrast", "estimate", "std.error", "df", "conf.low", "conf.high", "adj.conf.low", "adj.conf.high",
+      "statistic", "p.value", "p.adj", "p.method"))
   expect_equal(tab$contrast, c("a", "b"))
   expect_equal(tab$estimate, unname(old[, "Estimate"]), tolerance = 1e-4)
   expect_equal(tab$p.adj, unname(old[, "Pr(>|t|)"]), tolerance = 1e-3)
@@ -55,11 +55,11 @@ test_that("pm_slopes(): estimate column; pairs with limits that agree with the T
   Oats <- as.data.frame(nlme::Oats)
   fm <- lme4::lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Oats)
   s <- pm_slopes(fm, "nitro", "Variety", adj = "tukey")
-  expect_named(s$slopes, c("Variety", "estimate", "std.error", "df", "statistic", "p.value", "conf.low", "conf.high",
-                              "estimable"))
+  expect_named(s$slopes, c("Variety", "estimate", "std.error", "df", "conf.low", "conf.high", "statistic", "p.value",
+      "estimable"))
   p <- s$pairs
-  expect_named(p, c("contrast", "level1", "level2", "estimate", "std.error", "df", "statistic", "p.value", "p.adj",
-                    "conf.low", "conf.high", "adj.conf.low", "adj.conf.high"))
+  expect_named(p, c("contrast", "level1", "level2", "estimate", "std.error", "df", "conf.low", "conf.high",
+      "adj.conf.low", "adj.conf.high", "statistic", "p.value", "p.adj"))
   expect_equal(p$conf.high - p$estimate, qt(0.975, p$df)*p$std.error)
   expect_equal(p$adj.conf.high - p$estimate, qtukey(0.95, 3, p$df)/sqrt(2)*p$std.error)
   expect_identical(as.data.frame(s), s$slopes)

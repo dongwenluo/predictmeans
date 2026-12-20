@@ -5570,3 +5570,12 @@ asked for (Rule 1). `pm_setup()`'s `compare` (adj, atvar, permlist, letter_ci) a
 comparisons asked for: adj = "none" (or a method) compares the N pairs". `pm$pairs` is still made (LSD summaries,
 tidy, plots). Results without the setting print as before. `pm_publish()` and advice reported no tests already.
 Test in `test-print.R`; the old digits test now asks `adj = "none"` for its p-value line.
+
+Step 2 (maintainer: "contrast estimate std.error df conf.low conf.high statistic p.value p.adj makes it clear that the
+limits are for the estimate"): `pm_col_order()` now puts the limits (conf, adj.conf, comparison) right after `df`,
+then statistic, p.value, p.adj, p.equiv, lsd; `pm_wald_cols()` (slope and coefficient-by-level tables) the same;
+`pm_print_pairs()` shows the adjusted limits (they go with p.adj) or the pointwise ones after `df`. The means table
+already had estimate, std.error, df, limits: both tables now open with the same block. Values unchanged; tests that
+name the columns (test-curves, test-result-layout) and the `tidy.md` snapshot updated; docs (predictmeans pairs
+Value, pm_slopes, contrasts vignette, skill curves.md). The precomputed vignettes are re-knitted at the end of the
+block.

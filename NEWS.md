@@ -46,7 +46,9 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 * One column order in the `means` and `pairs` tables of every front end (predictmeans, contrastmeans, covariatemeans,
   semipred, pm_slopes, semireg and Bayesian means): the keys first (with `atvar`, its factors before the others), the
-  model-scale statistics, each back-transformed block whole (`response`, `response.std.error`, `response.conf.low`,
+  model-scale statistics (the estimate with its precision and limits, `estimate std.error df conf.low conf.high
+  adj.conf.low adj.conf.high`, then its test, `statistic p.value p.adj`: the limits sit next to the estimate they
+  describe, as in the means table; `summary()` shows the limits that go with the p-values used), each back-transformed block whole (`response`, `response.std.error`, `response.conf.low`,
   `response.conf.high`; `ratio` with its limits), then `group`, `n`, `estimable`, `p.method`. `summary()` showed
   `response.std.error` before `estimate`; it now reads the same order. Bayesian tables: `posterior.sd` after
   `estimate`, `response.posterior.sd` after `response`.

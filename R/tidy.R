@@ -354,8 +354,9 @@ pm_col_order <- function(tab, keys = NULL) {
   if (!is.data.frame(tab)) return(tab)
   nm <- names(tab)
   keys <- intersect(keys, nm)
-  stats <- c("estimate", "std.error", "posterior.sd", "df", "statistic", "p.value", "p.adj", "p.equiv", "conf.low", "conf.high",
-             "adj.conf.low", "adj.conf.high", "comparison.low", "comparison.high", "lsd")
+  # the estimate with its precision and limits, then its test (the limits describe the estimate; df serves both)
+  stats <- c("estimate", "std.error", "posterior.sd", "df", "conf.low", "conf.high", "adj.conf.low", "adj.conf.high",
+             "comparison.low", "comparison.high", "statistic", "p.value", "p.adj", "p.equiv", "lsd")
   sc <- unlist(lapply(pm_second_scales, function(q)
     paste0(q, c("", ".std.error", ".posterior.sd", ".conf.low", ".conf.high", ".adj.conf.low", ".adj.conf.high"))))
   tail <- c("group", ".group", "n", "estimable", "p.method", "scale")

@@ -374,14 +374,14 @@ when no \code{adj} is given; \code{FALSE} hides the p-value matrices and letters
  100 means when no comparison was asked for; see \code{adj}): \code{by} (the level of \code{atvar}, when given;
  only the pairs within a level, the families, are listed), \code{contrast} (\code{"A:L - B:L"}; within a level of
  \code{atvar} without its factors, \code{"A - B"}), \code{level1}, \code{level2}, \code{estimate} (mean of \code{level1}
- minus mean of \code{level2}), \code{std.error}, \code{df}, \code{statistic} (t), \code{p.value}, \code{p.adj}
- (adjusted by \code{adj}, within each level of \code{atvar} when given), \code{p.equiv} (with
- \code{equivalence}: the TOST p-value), \code{conf.low} and \code{conf.high} (limits of
- each difference at \code{conf_level}, not adjusted), \code{lsd} (the half-width of those limits),
- \code{adj.conf.low} and \code{adj.conf.high} (simultaneous limits within each family, which exclude 0 exactly
- when \code{p.adj} is below \code{1 - conf_level}, as SAS \code{AdjLower} and \code{AdjUpper} and \pkg{emmeans}; for
- \code{adj} "tukey" (each pair's own df, as SAS \code{ADJDFE=ROW}), "bonferroni", "sidak", "scheffe" and "mvt";
- the step-down and false discovery rate methods have none) and \code{p.method}; with \code{permlist}
+ minus mean of \code{level2}), \code{std.error}, \code{df}, \code{conf.low} and \code{conf.high} (limits of
+ each difference at \code{conf_level}, not adjusted), \code{adj.conf.low} and \code{adj.conf.high} (simultaneous
+ limits within each family, which exclude 0 exactly when \code{p.adj} is below \code{1 - conf_level}, as SAS
+ \code{AdjLower} and \code{AdjUpper} and \pkg{emmeans}; for \code{adj} "tukey" (each pair's own df, as SAS
+ \code{ADJDFE=ROW}), "bonferroni", "sidak", "scheffe" and "mvt"; the step-down and false discovery rate methods
+ have none), \code{statistic} (t), \code{p.value}, \code{p.adj} (adjusted by \code{adj}, within each level of
+ \code{atvar} when given), \code{p.equiv} (with \code{equivalence}: the TOST p-value), \code{lsd} (the
+ half-width of the unadjusted limits) and \code{p.method} (the estimate with its limits first, then its test); with \code{permlist}
  the limits are permutation-t limits (estimate +- c SE, c the critical value of the permutation test), and the
  adjusted limits use the permutation distribution of the family's largest |t| ("tukey", "mvt", "westfall") or
  each pair's at level/m ("bonferroni", "sidak"); for a log
