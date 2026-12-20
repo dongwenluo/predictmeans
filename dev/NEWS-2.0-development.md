@@ -5670,3 +5670,8 @@ see-also of `pm_publish()` and `pm_figure()`, the overview and migrating vignett
 section "The model as equations"; its list of classes pm_publish() takes brought up to date). `pm_publish(x)` help
 lists `pm_equation()` and `anova()` of semireg fits. README: the pairs columns in their order; one line on the knit
 default.
+
+2026-12-21, development rule (maintainer): "Vectorized" added to Rule no. 1 in CLAUDE.md and to the rule1-reviewer
+agent: matrix operations over loops, only what is used computed, size checks before dense pairs x pairs objects,
+speed changes keep the numbers and are timed on the whole call. Prompted by the outside review of 2026-12-21: the
+diagonal-only SEs make a 50-mean permutation call 10.5 times faster (7.24 s -> 0.69 s, identical pairs).
