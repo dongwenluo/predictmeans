@@ -5893,3 +5893,5 @@ Wilson-Hilferty one was removed for accuracy). (2) `?semireg`: the `contr` line 
 `semipred(fm, "QB", "pressure")$plt` kept (maintainer, 2026-12-22: exact speed-up first, `\donttest` only if still
 over budget). Now `?semireg` 2.0 s and `?semireg_tmb` 2.2 s (budget 2.5 s, half the limit). local-dev made the active
 branch.
+
+2026-12-22, release 2.0.2 (resubmission: CRAN's pre-test rejected the 2.0.2 of 2026-12-11 for the moved vsni.co.uk URL, fixed on main since). Rule no. 1 review of `8630154..HEAD`: no findings (`pm_sim_crit()` whole calls identical at tolerance 0). `?pm_equation` example split so no line is over 100 characters (R CMD check NOTE). Version 2.0.2; NEWS.md development section merged into the 2.0.2 section.
