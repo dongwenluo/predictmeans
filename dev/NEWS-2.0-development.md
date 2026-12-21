@@ -5873,3 +5873,9 @@ Also a misplaced comment in `R/tidy.R` (pm_cov_fixed()'s, above pm_mask_nonestim
 (NA rows, one check, Kmatrix message), test-perm-maxt.R (limits agree with p: enumerated and sampled, none, sidak,
 bonferroni, contrastmeans); 41 files with gls/lme fits and 39 permutation files pass (one tidy snapshot updated:
 the Freedman-Lane pairs' limits).
+
+2026-12-21, CI of PR 94 (two tests of this block, no package code): the mvt size test needs mvtnorm (Suggests;
+`adj = "mvt"` asks for it before the size check), red on the hard-dependencies job: `skip_if_not_installed("mvtnorm")`
+(reproduced here with a library without mvtnorm: 1 error, then 0). macOS: mgcv zeroed `z` rather than `Aa3` (which
+of two aliased columns it drops depends on the platform's pivoting; the means were right there): the test accepts
+either.

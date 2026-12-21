@@ -146,6 +146,7 @@ test_that("mvt: the correlation is made one family at a time, after the family s
   expect_identical(predictmeans:::pm_R_block(R, ok), R(ok))           # (made once)
   expect_identical(predictmeans:::pm_R_block(full, ok), full[ok, ok, drop = FALSE])
   # 50 means: 1225 pairs in one family, more than mvtnorm handles; the stop comes before any correlation is made
+  skip_if_not_installed("mvtnorm")                                     # (adj = "mvt" asks for it first)
   d <- data.frame(g = factor(rep(1:50, each = 2)), y = rep(c(0, 1), 50) + rep(1:50, each = 2)/10)
   fm <- lm(y ~ g, data = d)
   local_mocked_bindings(pm_cor_rows = function(L, V) function(ok) stop("correlation made"))

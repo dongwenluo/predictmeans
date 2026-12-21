@@ -62,7 +62,9 @@ test_that("a level aliased with a covariate fixed elsewhere: NA in every class, 
   expect_equal(rd$means$estimate, c(r0$means$estimate[1:2], r1$means$estimate[3]), tolerance = 1e-10)
   # a gam whose parametric part is identified: no null space, nothing changes
   expect_length(pm_gam_dropped(mgcv::gam(cnt ~ A + s(x), data = d, family = poisson)), 0)
-  expect_identical(pm_gam_dropped(g), "Aa3")
+  # (which of the two aliased columns mgcv zeroes depends on the platform's pivoting: Aa3 here, z on macOS)
+  expect_length(pm_gam_dropped(g), 1)
+  expect_true(pm_gam_dropped(g) %in% c("Aa3", "z"))
 })
 
 test_that("gaussian gam: an aliased level is found from the rank (mgcv splits its coefficient, no zero)", {
