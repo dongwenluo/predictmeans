@@ -116,8 +116,12 @@ pm_publish(
   (also
   [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)),
   [`varcomp`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md),
-  or an [`anova()`](https://rdrr.io/r/stats/anova.html) table (of a
-  model fitted with lme4: the package's own table).
+  [`pm_equation`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
+  (`type = "fitted"` or `"by"`), or an
+  [`anova()`](https://rdrr.io/r/stats/anova.html) table (of a model
+  fitted with lme4: the package's own table; of a
+  [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fit).
 
 - digits:
 
@@ -210,7 +214,10 @@ are held at), `back_transform`, `df`, `letters`, `sed_lsd`,
 (drawing the table),
 [`pm_publish_header`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
 (changing labels, digits, notes, caption; merging and stacking tables;
-numbers in the text),
+numbers in the text with
+[`pm_inline()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)),
+[`pm_equation`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
+(the model as equations),
 [`pm_figure`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)
 (figures)
 

@@ -5,9 +5,13 @@ linear, generalized linear, mixed and semiparametric models, such as
 those obtained from 'aov', 'lm', 'glm', 'gls', 'lme', 'lmer', 'glmer',
 'glmmTMB', 'gam' and 'semireg'. Inferences include predicted means and
 standard errors, contrasts, multiple comparisons, permutation tests,
-adjusted R-square and graphs (`autoplot()`). Vignettes
-(`browseVignettes("predictmeans")`) show worked examples. For AI
-assistants, an agent skill is installed with the package:
+adjusted R-square, graphs (`autoplot()`), and tables, model equations
+and figures for a paper
+([`pm_publish`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md),
+[`pm_equation`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md),
+[`pm_figure`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)).
+Vignettes (`browseVignettes("predictmeans")`) show worked examples. For
+AI assistants, an agent skill is installed with the package:
 `system.file("skills/predictmeans", package = "predictmeans")` (a
 `SKILL.md` with the workflow and reporting rules, and one reference file
 per topic: result tables, scales, contrasts, curves, resampling, tables
@@ -62,7 +66,9 @@ of Statistics, 46(3), 325-347.
 [`autoplot.predictmeans`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md),
 [`tidy.predictmeans`](https://dongwenluo.github.io/predictmeans/reference/tidy.predictmeans.md),
 [`advice`](https://dongwenluo.github.io/predictmeans/reference/advice.md),
-[`pm_check`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+[`pm_check`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md),
+[`pm_publish`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md),
+[`pm_equation`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
 
 ## Author
 

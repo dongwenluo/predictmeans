@@ -84,7 +84,7 @@ fm <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Oats)
 pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
 summary(pm)
 pm$means     # one row per mean: estimate, std.error, df, conf.low, conf.high, group, n, ...
-pm$pairs     # one row per comparison: estimate, std.error, df, statistic, p.value, p.adj, ...
+pm$pairs     # one row per comparison: estimate, std.error, df, limits, statistic, p.value, p.adj, ...
 advice(pm)   # cautions for this fit and these data, if any
 ggplot2::autoplot(pm)
 pm_publish(pm)   # a table for a paper: letters, SE, notes; also LaTeX, Markdown, Word
@@ -97,7 +97,10 @@ and a list `settings` (how they were computed);
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html),
 [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
 [`coef()`](https://rdrr.io/r/stats/coef.html) and
-[`vcov()`](https://rdrr.io/r/stats/vcov.html) work on it.
+[`vcov()`](https://rdrr.io/r/stats/vcov.html) work on it. In R Markdown
+or Quarto a result shows its
+[`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
+table; `options(predictmeans.knit = "console")` keeps the console view.
 
 ## Main functions
 
@@ -110,7 +113,7 @@ and a list `settings` (how they were computed);
 | Semiparametric models | [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md), [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md), [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md) |
 | Variance components, R², heritability | [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md), [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md), [`heritability()`](https://dongwenluo.github.io/predictmeans/reference/heritability.md) |
 | Model checks and advice | [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md), [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md), [`residvariogram()`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md), [`CookD()`](https://dongwenluo.github.io/predictmeans/reference/CookD.md), [`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md) |
-| Tables and figures for a paper | [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md), [`pm_inline()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md), [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md), [`pm_save()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md) |
+| Tables, model equations and figures for a paper | [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md), [`pm_inline()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md), [`pm_equation()`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md), [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md), [`pm_save()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md) |
 | Reference grid / K matrix | [`Kmatrix()`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md) |
 
 ## Documentation

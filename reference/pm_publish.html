@@ -184,8 +184,9 @@ and contrasts) shows the console view.
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>A result of <code><a href="predictmeans.html">predictmeans</a></code>, <code><a href="contrastmeans.html">contrastmeans</a></code>, <code><a href="semipred.html">semipred</a></code>,
 <code><a href="covariatemeans.html">covariatemeans</a></code>, <code><a href="pm_slopes.html">pm_slopes</a></code>, <code><a href="pm_joint.html">pm_joint</a></code>, <code><a href="se_ranef.html">se_ranef</a></code>,
-<code><a href="permmodels.html">permmodels</a></code> (also <code><a href="bootmodels.html">bootmodels()</a></code>), <code><a href="varcomp.html">varcomp</a></code>, or an <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> table (of
-a model fitted with lme4: the package's own table).</p></dd>
+<code><a href="permmodels.html">permmodels</a></code> (also <code><a href="bootmodels.html">bootmodels()</a></code>), <code><a href="varcomp.html">varcomp</a></code>, <code><a href="pm_equation.html">pm_equation</a></code>
+(<code>type = "fitted"</code> or <code>"by"</code>), or an <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> table (of a model fitted with lme4: the
+package's own table; of a <code><a href="semireg.html">semireg</a></code> fit).</p></dd>
 
 
 <dt id="arg-digits">digits<a class="anchor" aria-label="anchor" href="#arg-digits"></a></dt>
@@ -251,7 +252,8 @@ model scale (a note says so).</p>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="pm_publish_views.html">pm_publish_views</a></code> (drawing the table), <code><a href="pm_publish_verbs.html">pm_publish_header</a></code> (changing labels,
-  digits, notes, caption; merging and stacking tables; numbers in the text), <code><a href="pm_publish_style.html">pm_figure</a></code> (figures)</p></div>
+  digits, notes, caption; merging and stacking tables; numbers in the text with <code><a href="pm_publish_verbs.html">pm_inline()</a></code>),
+  <code><a href="pm_equation.html">pm_equation</a></code> (the model as equations), <code><a href="pm_publish_style.html">pm_figure</a></code> (figures)</p></div>
     </div>
 
     <div class="section level2">

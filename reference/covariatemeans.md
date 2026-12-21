@@ -422,27 +422,27 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
                        band="simultaneous")
   cd$settings$test
 #>   df1      df2 statistic   p.value
-#> 1   2 21.59705 0.5146026 0.6048849
+#> 1   2 21.59706 0.5146028 0.6048848
   head(as.data.frame(cd))
 #>                contrast      level1  level2      nitro estimate std.error
-#> 1 Golden Rain - Victory Golden Rain Victory 0.00000000 8.600000  8.684676
-#> 2 Golden Rain - Victory Golden Rain Victory 0.01224490 8.529592  8.567347
-#> 3 Golden Rain - Victory Golden Rain Victory 0.02448980 8.459184  8.453379
-#> 4 Golden Rain - Victory Golden Rain Victory 0.03673469 8.388776  8.342909
-#> 5 Golden Rain - Victory Golden Rain Victory 0.04897959 8.318367  8.236079
-#> 6 Golden Rain - Victory Golden Rain Victory 0.06122449 8.247959  8.133031
+#> 1 Golden Rain - Victory Golden Rain Victory 0.00000000 8.600000  8.684675
+#> 2 Golden Rain - Victory Golden Rain Victory 0.01224490 8.529592  8.567346
+#> 3 Golden Rain - Victory Golden Rain Victory 0.02448980 8.459184  8.453378
+#> 4 Golden Rain - Victory Golden Rain Victory 0.03673469 8.388776  8.342908
+#> 5 Golden Rain - Victory Golden Rain Victory 0.04897959 8.318367  8.236078
+#> 6 Golden Rain - Victory Golden Rain Victory 0.06122449 8.247959  8.133030
 #>         df  conf.low conf.high adj.conf.low adj.conf.high statistic   p.value
-#> 1 21.57462 -9.431527  26.63153    -14.22282      31.42282 0.9902500 0.3330287
-#> 2 20.58273 -9.309200  26.36838    -14.06393      31.12311 0.9955931 0.3310091
-#> 3 19.63654 -9.195202  26.11357    -13.91598      30.83435 1.0006867 0.3291509
-#> 4 18.73710 -9.089732  25.86728    -13.77922      30.55677 1.0054976 0.3274667
-#> 5 17.88507 -8.992966  25.62970    -13.65382      30.29056 1.0099912 0.3259693
-#> 6 17.08076 -8.905059  25.40098    -13.53996      30.03588 1.0141310 0.3246712
+#> 1 21.57463 -9.431525  26.63152    -14.22282      31.42282 0.9902501 0.3330287
+#> 2 20.58274 -9.309198  26.36838    -14.06392      31.12311 0.9955932 0.3310090
+#> 3 19.63655 -9.195200  26.11357    -13.91598      30.83435 1.0006868 0.3291508
+#> 4 18.73711 -9.089730  25.86728    -13.77921      30.55677 1.0054977 0.3274667
+#> 5 17.88507 -8.992964  25.62970    -13.65382      30.29056 1.0099913 0.3259692
+#> 6 17.08077 -8.905056  25.40097    -13.53996      30.03587 1.0141311 0.3246711
 #>       p.adj
-#> 1 0.6191042
+#> 1 0.6191041
 #> 2 0.6162890
 #> 3 0.6136450
-#> 4 0.6111909
-#> 5 0.6089456
-#> 6 0.6069286
+#> 4 0.6111908
+#> 5 0.6089455
+#> 6 0.6069285
 ```

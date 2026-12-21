@@ -131,7 +131,9 @@ for balanced data).</p></dd>
 <dd><p><code>TRUE</code>: <code>perms</code> holds every permutation the design allows (a complete enumeration), so
 p-values are the proportion of them with a statistic at least as large as the observed one. Otherwise (the
 default <code>FALSE</code>) the observed data count as one of the permutations: p = (b + 1)/(B + 1), never 0.
-<code>exact = TRUE</code> without <code>perms</code>, or with repeated columns, is ignored with a warning.</p></dd>
+<code>exact = TRUE</code> without <code>perms</code>, or with repeated columns, is ignored with a warning; so is it when a
+refit fails (the enumeration is then incomplete). <code><a href="predictmeans.html">predictmeans()</a></code> and <code><a href="contrastmeans.html">contrastmeans()</a></code> with this
+result use it too: exact p-values, max-|t| adjustments and permutation limits.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -395,14 +397,14 @@ regression coefficients in a linear model. <em>Journal of Statistical Computatio
 <span class="r-in"><span><span class="va">pfl</span> <span class="op">&lt;-</span> <span class="fu">permmodels</span><span class="op">(</span><span class="va">fm2</span>, nperm <span class="op">=</span> <span class="fl">999</span>, type <span class="op">=</span> <span class="st">"II"</span>, seed <span class="op">=</span> <span class="fl">1</span>, method <span class="op">=</span> <span class="st">"freedman-lane"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co">## ... and for the pairwise comparisons of the cyl means</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm2</span>, <span class="st">"cyl"</span>, permlist <span class="op">=</span> <span class="va">pfl</span><span class="op">)</span><span class="op">$</span><span class="va">pairs</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   contrast level1 level2 estimate std.error df  conf.low conf.high statistic</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    4 - 6      4      6 4.255582  1.386073 NA  1.281825  7.229339  3.070244</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    4 - 8      4      8 6.070860  1.652288 NA  2.625644  9.516075  3.674214</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    6 - 8      6      8 1.815277  1.357634 NA -1.036960  4.667515  1.337089</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   contrast level1 level2 estimate std.error df   conf.low conf.high statistic</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    4 - 6      4      6 4.255582  1.386073 NA  1.2624600  7.248705  3.070244</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    4 - 8      4      8 6.070860  1.652288 NA  2.5872000  9.554519  3.674214</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    6 - 8      6      8 1.815277  1.357634 NA -0.9896159  4.620170  1.337089</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   p.value p.adj      lsd    p.method</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0.009 0.009 2.973757 permutation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0.003 0.003 3.445215 permutation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3   0.185 0.185 2.852238 permutation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0.009 0.009 2.993122 permutation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0.003 0.003 3.483660 permutation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   0.185 0.185 2.804893 permutation</span>
 <span class="r-in"><span><span class="co">## Robust (HC3) statistics, for error variances that differ between the cyl groups</span></span></span>
 <span class="r-in"><span><span class="fu">permmodels</span><span class="op">(</span><span class="va">fm2</span>, nperm <span class="op">=</span> <span class="fl">999</span>, type <span class="op">=</span> <span class="st">"II"</span>, seed <span class="op">=</span> <span class="fl">1</span>, robust <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

@@ -305,7 +305,7 @@ data(Orthodont, package="nlme")
 mod1 <- lme(distance ~ age, random=~age|Subject, data=Orthodont)
 varcomp(mod1)
 #>                            vcov     SE   2.5 %   97.5 %
-#> Subject.(Intercept)      5.4151 4.9583  1.5819 128.6996
+#> Subject.(Intercept)      5.4151 4.9583  1.5819 128.6998
 #> Subject.age.(Intercept) -0.3211 0.4244 -0.4943   0.1570
 #> Subject.age              0.0513 0.0415  0.0166   0.6844
 #> residual                 1.7162 0.3303  1.2163   2.6042

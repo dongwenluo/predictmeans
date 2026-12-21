@@ -91,7 +91,7 @@ repeating it.
 | Breeding trials: heritability, genetic values | [Tree improvement](https://dongwenluo.github.io/predictmeans/articles/tree-improvement.md) |
 | Bayesian fits (brms, rstanarm, MCMCglmm) | [Bayesian fits](https://dongwenluo.github.io/predictmeans/articles/bayesian.md) |
 | mmrm, betareg and other classes | [Other model classes](https://dongwenluo.github.io/predictmeans/articles/other-classes.md) |
-| Tables and figures for a paper ([`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md), [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)) | [Getting started](https://dongwenluo.github.io/predictmeans/articles/predictmeans.md) |
+| Tables, model equations and figures for a paper ([`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md), [`pm_equation()`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md), [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)) | [Getting started](https://dongwenluo.github.io/predictmeans/articles/predictmeans.md) |
 
 The two examples below are not covered elsewhere: repeated measurements
 over time, and a GLM with a covariate.

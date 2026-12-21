@@ -941,7 +941,8 @@ pm$means
   [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
   (text, LaTeX, Markdown, Word),
   [`pm_inline()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md),
-  `autoplot(type = "bar", letters = TRUE)`,
+  [`pm_equation()`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
+  (the model as equations), `autoplot(type = "bar", letters = TRUE)`,
   [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md),
   [`pm_save()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md).
 - **More model classes**: ordinal and categorical responses, survival

@@ -112,7 +112,11 @@ in mm and its resolution.
 ## See also
 
 [`autoplot.predictmeans`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md),
-[`autoplot_forest`](https://dongwenluo.github.io/predictmeans/reference/autoplot_forest.md)
+[`autoplot_forest`](https://dongwenluo.github.io/predictmeans/reference/autoplot_forest.md),
+[`pm_publish`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
+(tables),
+[`pm_equation`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
+(equations)
 
 ## Examples
 

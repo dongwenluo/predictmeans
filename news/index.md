@@ -80,6 +80,13 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   `emmeans::emtrends(regrid = "response")`). The advice says which mean
   the slope is of (a typical cluster, offset at 0, …). The default
   (`"link"`) is unchanged.
+- Class probabilities of Bayesian ordinal fits (`mean_type = "prob"`):
+  each is the posterior median of one class’s probability, and the
+  medians of a mean need not sum to 1 (each draw’s probabilities do). A
+  note (`bayes_prob_medians`) gives their sums when some mean’s sum is
+  more than 0.001 from 1 (0.96 to 0.98 in the brms examples of the
+  tests) and says that the posterior means, which sum to 1, are the
+  averages of the draws.
 
 ### Changes to the result tables
 
@@ -247,7 +254,151 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   fit stopped with “argument is of length zero”; their
   `settings$covariates` is now a data frame, as for other fits.
 
+### Speed
+
+- Permutation and bootstrap p-values of many pairs
+  ([`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  or
+  [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+  with a `permlist` of refits): each refit’s SEs come from the variances
+  only, not the full covariance of all pairs; with 50 means (1,225
+  pairs) and 199 refits the call takes 0.7 s instead of 7.2 s. The joint
+  F of the refits is computed only for `contrastmeans(joint = TRUE)`.
+  Results are unchanged.
+- Many means: the SEs of the pairs come from the rows of K V by index,
+  and the rank of the pairs’ contrasts is computed only for
+  `adj = "scheffe"`, the one method that uses it.
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  of 200 means (19,900 pairs) takes 0.3 s instead of 1.2 s. Results are
+  unchanged (to 1e-14: sums in another order).
+- `adj = "mvt"` makes the correlation of the pairs one family at a time
+  (all the pairs, or those within a level of `atvar`) and checks the
+  family size first: 200 means (19,900 pairs, more than the 1000 mvtnorm
+  handles) stop in 0.5 s with a message that names the size and the
+  alternatives, instead of after 50 s and 7 GB of memory; with `atvar`
+  the memory falls by the share of pairs across levels. Results are
+  unchanged.
+- [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fits and refits ([`anova()`](https://rdrr.io/r/stats/anova.html),
+  variance-component tests) put the smooth designs into Z in one step,
+  not one copy of Z per smooth, and the effective df is summed over the
+  nonzeros, not read from a full matrix product
+  ([`se_ranef()`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md),
+  which does not use it, skips it):
+  [`anova()`](https://rdrr.io/r/stats/anova.html) of a fit with six
+  smooths takes 4.3 s instead of 6.0 s. Results are unchanged (the
+  effective df to 1e-15).
+
 ### Bug fixes
+
+- With `average = "response"` the pairs’ ratios were headed “Ratio of
+  the means”, but they are exp of the model-scale difference, not the
+  ratio of the response means shown (which average the back-transformed
+  cells). The column and plot labels now say “ratio of the model-scale
+  means” (“odds ratio of the model-scale means”), and a note (advice
+  `ratio_model_scale`) gives both numbers where they differ, which
+  happens when the effect is not the same in every cell averaged over. A
+  `cov_reduce` function is recorded in `settings$cov_reduce` by its
+  code, not as “function”.
+
+- gls and lme fits whose data changed after the fit (a column edited,
+  rows added) gave other means without a word: these fits have no model
+  frame to compare with. Their data are now checked against the fit (the
+  fixed part rebuilt from them gives the fit’s fitted values, the
+  response its fitted values plus residuals), and a mismatch stops with
+  the possible causes. lme fits use the copy of the data they keep, so a
+  later change does not matter. The `data` you give comes first for
+  every class: a gls fit ignored it and an lmer fit with the right
+  `data` stopped; data given that are not the fit’s now stop for lm, glm
+  and lmer too; for gls and lme they may hold all rows or only those the
+  fit used (row names renumbered or not), and are checked once per call.
+  With `na.exclude`, the correlation groups of lme/gls fits (permutation
+  whitening) lost as many rows again as there were missing values.
+
+- The parametric bootstrap of
+  `varcomp(test = TRUE, test_method = "bootstrap")` and
+  [`anova()`](https://rdrr.io/r/stats/anova.html) of semireg fits gave p
+  = 1 when every refit failed; the p-value is now missing, with a note
+  (“all 30 bootstrap refits failed”). The test label counts failed draws
+  (“parametric bootstrap (15 draws, 15 failed)”) and says “stopped
+  early” only when the stopping rule stopped it (before, any failed draw
+  was reported as stopping early). Numbers of draws are checked:
+  `nboot`, `nperm`
+  ([`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md),
+  [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md))
+  and `nsim`
+  ([`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md),
+  [`permindex()`](https://dongwenluo.github.io/predictmeans/reference/permindex.md),
+  [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md),
+  [`heritability()`](https://dongwenluo.github.io/predictmeans/reference/heritability.md))
+  must be positive whole numbers (`heritability(nboot = 0)` stays
+  allowed); `nboot = 0` gave p = 1 and `nboot = 2.5` ran 2 draws.
+
+- `permmodels(exact = TRUE)` with `perms` holding every permutation (a
+  complete enumeration) gave exact p-values in its own tables only:
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  and
+  [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+  with that permlist still counted the observed data once more ((b +
+  1)/(B + 1)) in the unadjusted and max-\|t\| p-values (`adj = "tukey"`,
+  `"mvt"`, `"westfall"`) and took the permutation limits from the k-th
+  largest \|t\| of sampled permutations. They now use b/B and the
+  (floor(alpha B) + 1)-th largest \|t\| (checked against a count over
+  all 720 permutations of 6 observations). Permutation limits are taken
+  from the statistics rounded as the p-values are, so they exclude 0
+  exactly when p \<= alpha, also when a permuted \|t\| ties with the
+  observed one (limits move by at most 5e-7 SE). A refit that fails
+  makes the enumeration incomplete: then (b + 1)/(B + 1), with a
+  warning.
+
+- Permutation limits with a Freedman-Lane permlist (the
+  [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
+  default for lm, gls, lme, lmer and GLMs): each pair’s p-value comes
+  from the model with that pair alone set to 0, but its limits (also the
+  `"bonferroni"` and `"sidak"` ones, the LSD and the comparison
+  intervals) came from the permutations of the model with all pairs set
+  to 0, so a pair could have p \<= alpha and limits that include 0 (1 of
+  66 pairs in an Oats example). They now come from the same permuted
+  statistics as its p-value. Max-\|t\| p-values and simultaneous limits
+  (`"tukey"`, `"mvt"`, `"westfall"`) keep the joint distribution.
+
+- Means the data do not identify, in gam and
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fits: with a factor level aliased with a covariate (a covariate that
+  takes one value per level) and the covariate held at another value, a
+  gam gave the mean with mgcv’s zeroed (poisson) or split (gaussian)
+  coefficients and a semireg fit ignored the covariate; both marked it
+  estimable. Such means are now NA, with their non-estimable pairs, as
+  for lm and lmer; by default each level takes its own value of such a
+  covariate, as for other models.
+
+- [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  means: cells without data are left out of the means, as for other
+  models; they showed a mean of 1 with SE 0 on the response scale, a
+  vcov row of 0 and a df. A mean that cannot be estimated now has NA df
+  too, in every class.
+
+- `varcomp(test_method = "bootstrap")`,
+  [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md)
+  and
+  [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
+  of GLMMs with `ncore > 1` on Windows asked every worker to load
+  glmmTMB (now in Suggests) and left the workers running when that
+  failed; workers now load only the fit’s package, and a package they
+  cannot load stops with a clear message and closes them.
+
+- Cox and survreg fits with `tt()`,
+  [`pspline()`](https://rdrr.io/pkg/survival/man/pspline.html),
+  [`ridge()`](https://rdrr.io/pkg/survival/man/ridge.html) or an
+  interaction with
+  [`strata()`](https://rdrr.io/pkg/survival/man/strata.html) stop naming
+  the term before the data are read; with some survival versions a
+  `tt()` term was reported as changed data.
+
+- [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md):
+  the note on covariates read “Means at = , x at the value of each
+  level.” when no covariate was held at one value; it now names only the
+  level-wise ones.
 
 - semireg means named the model scale “Predicted mean” for logits and
   logs, and a binomial or Poisson semireg fit with smooths only was
@@ -385,6 +536,15 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   common wrong model. SKILL.md starts from the design and asks for the
   reason the model fits; 1.x argument names are no longer shown anywhere
   in the skill.
+
+- [`pm_equation()`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
+  is listed with the tools for a paper (README, package help, the help
+  of
+  [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
+  and
+  [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md),
+  the skill’s `publishing.md`, which had no section on it); the README
+  gives the pairs columns in their order (limits before the test).
 
 ## predictmeans 2.0.2
 

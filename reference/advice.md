@@ -62,6 +62,7 @@ A data frame with columns `id` (stable, listed below), `level`
 | `aliased_covariate` | predictmeans | a covariate is constant within a factor's levels |
 | `large_se` | predictmeans | a mean's SE is over 3 times the median SE |
 | `lsd_varies` | predictmeans | the average LSD judges some pair differently from its own test |
+| `ratio_model_scale` | predictmeans | `average = "response"`: the pairs' ratios are of the model-scale means and differ from the ratios of the response means shown |
 | `bias_adjust` | predictmeans, covariatemeans | back-transformed means are a typical cluster's or a median, not the mean |
 | `contrast_common_cells` | contrastmeans, pm_joint | contrasts (tests) are estimated on the cells their means share |
 | `small_df` | predictmeans, contrastmeans | degrees of freedom below 5 |
@@ -72,6 +73,7 @@ A data frame with columns `id` (stable, listed below), `level`
 | `survival_model` | predictmeans, contrastmeans, covariatemeans, pm_slopes | a Cox model with robust SEs by cluster (marginal hazard ratios of the working-independence model; the sandwich gives their SEs) or a frailty / random effect (conditional ones) |
 | `posterior_not_converged` | predictmeans, contrastmeans, varcomp (Bayesian fits) | the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 |
 | `posterior_few_draws` | predictmeans, contrastmeans, varcomp (Bayesian fits) | fewer than 1,000 posterior draws: the interval limits have a large Monte Carlo error |
+| `bayes_prob_medians` | predictmeans (Bayesian ordinal fits) | the posterior medians of a mean's class probabilities sum to more than 0.001 away from 1 |
 | `foreign_basis` | predictmeans, contrastmeans, covariatemeans, pm_slopes | a model class without an adapter in predictmeans, handled through emmeans or marginaleffects ([`?pm_coef`](https://dongwenluo.github.io/predictmeans/reference/pm_coef.md)) |
 | `gam_first_predictor` | predictmeans, contrastmeans, covariatemeans, pm_slopes | a `gam` family with several linear predictors (`gaulss`, `gammals`, `twlss`, `ziplss`, ...): which predictor the means are of, and their scale |
 | `anova_unbalanced_typeI`, `_typeII`, `_typeIII` | anova | unbalanced data: what the type tests |

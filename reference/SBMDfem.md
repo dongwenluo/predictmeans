@@ -69,25 +69,25 @@ anova(fit)       # ethnicity: F test with Kenward-Roger df; the smooth: likeliho
 # the ethnic groups at age 15, compared in pairs
 predictmeans(fit, "ethnicity", covariate = c(age = 15), adj = "tukey")$pairs
 #>           contrast   level1   level2    estimate  std.error       df
-#> 1    Asian - Black    Asian    Black -0.10617850 0.02065963 228.7580
+#> 1    Asian - Black    Asian    Black -0.10617850 0.02065962 228.7581
 #> 2 Asian - Hispanic    Asian Hispanic -0.01316308 0.02164785 228.2603
 #> 3 Black - Hispanic    Black Hispanic  0.09301542 0.02051113 231.5556
 #> 4    Asian - White    Asian    White -0.02606166 0.02163702 223.5764
-#> 5    Black - White    Black    White  0.08011684 0.02041289 223.5667
+#> 5    Black - White    Black    White  0.08011685 0.02041289 223.5667
 #> 6 Hispanic - White Hispanic    White -0.01289857 0.02149392 225.9151
 #>      conf.low   conf.high adj.conf.low adj.conf.high  statistic      p.value
-#> 1 -0.14688599 -0.06547102  -0.15964592   -0.05271109 -5.1394206 5.905943e-07
+#> 1 -0.14688599 -0.06547102  -0.15964592   -0.05271109 -5.1394207 5.905940e-07
 #> 2 -0.05581826  0.02949209  -0.06918895    0.04286278 -0.6080549 5.437556e-01
-#> 3  0.05260311  0.13342772   0.03993703    0.14609381  4.5348744 9.249967e-06
-#> 4 -0.06870024  0.01657693  -0.08206815    0.02994484 -1.2044938 2.296723e-01
-#> 5  0.03989056  0.12034313   0.02727894    0.13295475  3.9248168 1.155726e-04
-#> 6 -0.05525278  0.02945564  -0.06853032    0.04273318 -0.6001033 5.490389e-01
+#> 3  0.05260312  0.13342772   0.03993703    0.14609381  4.5348745 9.249961e-06
+#> 4 -0.06870024  0.01657693  -0.08206815    0.02994484 -1.2044939 2.296723e-01
+#> 5  0.03989056  0.12034313   0.02727894    0.13295475  3.9248169 1.155725e-04
+#> 6 -0.05525278  0.02945563  -0.06853032    0.04273318 -0.6001033 5.490389e-01
 #>          p.adj        lsd p.method
-#> 1 3.515293e-06 0.04070748    tukey
-#> 2 9.294473e-01 0.04265518    tukey
-#> 3 5.446513e-05 0.04041230    tukey
+#> 1 3.515291e-06 0.04070748    tukey
+#> 2 9.294473e-01 0.04265517    tukey
+#> 3 5.446510e-05 0.04041230    tukey
 #> 4 6.246379e-01 0.04263859    tukey
-#> 5 6.642631e-04 0.04022628    tukey
+#> 5 6.642628e-04 0.04022628    tukey
 #> 6 9.319377e-01 0.04235421    tukey
 # growth of bone density: where is the curve rising?
 attr(semipred(fit, "age", "age", deriv = 1)$pred_df, "significant")

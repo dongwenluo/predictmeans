@@ -81,7 +81,13 @@ permmodels(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   at least as large as the observed one. Otherwise (the default `FALSE`)
   the observed data count as one of the permutations: p = (b + 1)/(B +
   1), never 0. `exact = TRUE` without `perms`, or with repeated columns,
-  is ignored with a warning.
+  is ignored with a warning; so is it when a refit fails (the
+  enumeration is then incomplete).
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  and
+  [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+  with this result use it too: exact p-values, max-\|t\| adjustments and
+  permutation limits.
 
 - data:
 
@@ -416,14 +422,14 @@ fm2 <- lm(mpg ~ wt + cyl, data = mtcars)
 pfl <- permmodels(fm2, nperm = 999, type = "II", seed = 1, method = "freedman-lane")
 ## ... and for the pairwise comparisons of the cyl means
 predictmeans(fm2, "cyl", permlist = pfl)$pairs
-#>   contrast level1 level2 estimate std.error df  conf.low conf.high statistic
-#> 1    4 - 6      4      6 4.255582  1.386073 NA  1.281825  7.229339  3.070244
-#> 2    4 - 8      4      8 6.070860  1.652288 NA  2.625644  9.516075  3.674214
-#> 3    6 - 8      6      8 1.815277  1.357634 NA -1.036960  4.667515  1.337089
+#>   contrast level1 level2 estimate std.error df   conf.low conf.high statistic
+#> 1    4 - 6      4      6 4.255582  1.386073 NA  1.2624600  7.248705  3.070244
+#> 2    4 - 8      4      8 6.070860  1.652288 NA  2.5872000  9.554519  3.674214
+#> 3    6 - 8      6      8 1.815277  1.357634 NA -0.9896159  4.620170  1.337089
 #>   p.value p.adj      lsd    p.method
-#> 1   0.009 0.009 2.973757 permutation
-#> 2   0.003 0.003 3.445215 permutation
-#> 3   0.185 0.185 2.852238 permutation
+#> 1   0.009 0.009 2.993122 permutation
+#> 2   0.003 0.003 3.483660 permutation
+#> 3   0.185 0.185 2.804893 permutation
 ## Robust (HC3) statistics, for error variances that differ between the cyl groups
 permmodels(fm2, nperm = 999, type = "II", seed = 1, robust = TRUE)
 #> 
