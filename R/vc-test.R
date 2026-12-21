@@ -538,7 +538,9 @@ pm_vc_boot <- function(model, info, tab, cache, nboot = 999L, ncore = 1L, seed =
   seeds <- sample.int(.Machine$integer.max, nboot)
   # one set of workers for every batch and key (pm_perm_mapper(), R/perm-engine.R);
   # a failed refit (NULL) is NA, left out of the p-value
-  mapper <- pm_perm_mapper(ncore, packages = c("lme4", "glmmTMB"), n = nboot)
+  # workers load only the fit's engine (glmmTMB is in Suggests; outside review 2026-12-21)
+  # (info$fit is the semer of a semireg fit)
+  mapper <- pm_perm_mapper(ncore, packages = if (inherits(info$fit, "glmmTMB")) "glmmTMB" else "lme4", n = nboot)
   on.exit(mapper$stop(), add = TRUE)
   run <- function(fun, idx) {
     res <- mapper$map(idx, fun)
@@ -560,6 +562,7 @@ pm_vc_boot <- function(model, info, tab, cache, nboot = 999L, ncore = 1L, seed =
     }
     vals <- numeric(0)
     b <- 0L
+    stopped <- FALSE
     # a fixed batch: early stopping is checked at the same draws for any ncore,
     # so the p-value does not depend on it (a batch of 10 x ncore did)
     batch <- 40L
@@ -567,14 +570,19 @@ pm_vc_boot <- function(model, info, tab, cache, nboot = 999L, ncore = 1L, seed =
       idx <- (b + 1L):min(nboot, b + batch)
       vals <- c(vals, run(one, idx))
       b <- max(idx)
-      if (sum(vals >= obs - 1e-8, na.rm = TRUE) >= h) break
+      if (sum(vals >= obs - 1e-8, na.rm = TRUE) >= h) {
+        stopped <- b < nboot
+        break
+      }
     }
     ok <- !is.na(vals)
-    p <- (sum(vals[ok] >= obs - 1e-8) + 1)/(sum(ok) + 1)
-    tab$p.value[rows] <- p
-    tab$test[rows] <- sprintf("parametric bootstrap (%d draws%s)", sum(ok),
-                              if (sum(ok) < nboot) ", stopped early" else "")
-    tab$note[rows] <- ""
+    nok <- sum(ok)
+    nfail <- length(vals) - nok
+    # no valid draw: no p-value (never (0 + 1)/(0 + 1) = 1; outside review 2026-12-21, item 7)
+    tab$p.value[rows] <- if (nok) (sum(vals[ok] >= obs - 1e-8) + 1)/(nok + 1) else NA_real_
+    tab$test[rows] <- sprintf("parametric bootstrap (%d draws%s%s)", nok,
+                              if (nfail) sprintf(", %d failed", nfail) else "", if (stopped) ", stopped early" else "")
+    tab$note[rows] <- if (nok) "" else sprintf("not tested: all %d bootstrap refits failed", nfail)
   }
   tab[setdiff(names(tab), "key")]
 }

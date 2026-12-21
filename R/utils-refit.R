@@ -74,30 +74,134 @@ pm_fit_env <- function(model) {
   if (is.environment(env)) env else globalenv()
 }
 
-## The data used to fit a gls or lme model. nlme::getData() looks for the data
-## in the wrong place for models fitted inside a function; fall back to the
-## fitting environment found by pm_fit_env().
-pm_get_data <- function(model) {
+## The data used to fit a model, the rows the fit used (subset and rows with
+## missing values removed). 'data': the data the user gave (a front end's
+## 'data' argument), used first; a gls or lme fit can also carry them as
+## attr(model, "pm_data") (set by predictmeans() and covariatemeans(), so that
+## every later reader, Kenward-Roger included, reads the same rows). Else the
+## data an lme fit keeps (model$data), else the call's data where the model was fitted (nlme::getData() can find another
+## data set of the same name, e.g. nlme's own Oats, when the model was fitted
+## in a function), else nlme::getData(). The data of a gls or lme fit are
+## checked against the fit (pm_check_nlme_data()): they have no model frame
+## to compare with, and data changed after the fit gave other means without a
+## word (outside review 2026-12-21, item 2).
+pm_get_data <- function(model, data = NULL) {
+  nlme_fit <- inherits(model, c("lme", "gls"))
+  if (nlme_fit) {
+    pd <- attr(model, "pm_data")
+    # (rows found and checked once in this call: pm_attach_fit_rows())
+    if (isTRUE(attr(pd, "pm_rows")) && (is.null(data) || identical(data, attr(pd, "pm_input")))) {
+      return(structure(pd, pm_rows = NULL, pm_input = NULL))
+    }
+    if (is.null(data)) data <- pd
+  }
   cl <- stats::getCall(model)
-  # first where the model was fitted: nlme::getData() can find another data
-  # set of the same name (e.g. nlme's own Oats) when the model was fitted in
-  # a function
-  d <- if (is.null(cl$data)) NULL else tryCatch(eval(cl$data, pm_fit_env(model)), error = function(e) NULL)
+  d <- if (!is.null(data)) as.data.frame(data) else if (inherits(model, "lme") && is.data.frame(model$data)) {
+    model$data                             # (lme keeps the data it was fitted to: keep.data = TRUE)
+  } else if (is.null(cl$data)) NULL else tryCatch(eval(cl$data, pm_fit_env(model)), error = function(e) NULL)
+  subset <- TRUE
   if (!is.data.frame(d)) {
     d <- tryCatch(nlme::getData(model), error = function(e) NULL)
-    if (is.data.frame(d)) return(d)
-    if (is.null(cl$data)) {
-      stop("Can't find the data used to fit the model; please refit it with a 'data' argument.", call. = FALSE)
+    if (!is.data.frame(d)) {
+      if (is.null(cl$data)) {
+        stop("Can't find the data used to fit the model; please refit it with a 'data' argument.", call. = FALSE)
+      }
+      stop("Can't find the data used to fit the model; please supply them via 'data'.", call. = FALSE)
     }
-    stop("Can't find the data used to fit the model; please supply them via 'data'.", call. = FALSE)
+    subset <- FALSE                        # (getData() applies the subset; gls keeps na.exclude rows)
   }
-  if (!is.null(cl$subset)) {
+  d <- pm_used_rows(d, model, subset)
+  if (nlme_fit) pm_check_nlme_data(d, model)
+  d
+}
+
+## The rows of 'd' a fit used: its subset (when 'subset'), then without the
+## rows its na.action dropped (na.omit and na.exclude), found by their row
+## names when all are row names of 'd', else by position. Data that already
+## have as many rows as the fit (the user's data without the rows with missing
+## values, row names renumbered or not) keep all their rows.
+pm_used_rows <- function(d, model, subset = TRUE) {
+  cl <- stats::getCall(model)
+  if (subset && !is.null(cl$subset)) {
     keep <- eval(cl$subset, d, pm_fit_env(model))
     d <- d[keep, , drop = FALSE]
   }
   na_act <- if (isS4(model)) pm_s4_na_action(model) else model$na.action
-  if (!is.null(na_act) && inherits(na_act, c("omit", "exclude"))) d <- d[-na_act, , drop = FALSE]   # (na.exclude too)
+  if (!is.null(na_act) && inherits(na_act, c("omit", "exclude")) && !identical(nrow(d), pm_fit_nrow(model))) {
+    nm <- names(na_act)
+    d <- if (!is.null(nm) && all(nm %in% rownames(d))) d[!rownames(d) %in% nm, , drop = FALSE] else
+      d[-as.integer(na_act), , drop = FALSE]
+  }
   d
+}
+
+## Number of rows a fit used (its fitted values or stored model frame); NULL when the fit does not say.
+pm_fit_nrow <- function(model) {
+  if (inherits(model, "lme")) return(NROW(model$fitted))
+  if (inherits(model, "gls")) return(length(model$fitted))
+  if (isS4(model)) return(if (methods::.hasSlot(model, "frame")) nrow(model@frame))
+  fr <- if (is.data.frame(model$model)) model$model else model$frame
+  if (is.data.frame(fr)) nrow(fr)
+}
+
+## predictmeans() and covariatemeans(): the user's data travel with the fit. MCMCglmm: as given (R/bayes.R). gls and
+## lme: the rows the fit used, found and checked once (pm_get_data()) and kept as attr(model, "pm_data"), which every
+## later reader of the fit's data (Kenward-Roger included) takes without checking again. Data that do not match the
+## fit stop here; data that cannot be found are left to the readers' own messages.
+pm_attach_fit_rows <- function(model, data) {
+  if (inherits(model, "MCMCglmm") && is.data.frame(data)) attr(model, "pm_data") <- data
+  if (!inherits(model, c("lme", "gls"))) return(model)
+  d <- tryCatch(pm_get_data(model, data), error = function(e) if (inherits(e, "pm_data_mismatch")) stop(e) else NULL)
+  if (is.data.frame(d)) {
+    attr(model, "pm_data") <- structure(d, pm_rows = TRUE, pm_input = data)
+  } else if (is.data.frame(data)) attr(model, "pm_data") <- data
+  model
+}
+
+## Stop unless 'd' (the rows a gls or lme fit used, in its order) are the
+## data of the fit: the fixed part rebuilt from them (its terms with their
+## saved bases, the fit's contrasts) times the coefficients equals the fit's
+## fixed-effects fitted values, and the response equals those plus the
+## fixed-effects residuals (both to 1e-8 relative). A part that cannot be
+## rebuilt (a variable not in 'd') is not compared.
+pm_check_nlme_data <- function(d, model) {
+  lme <- inherits(model, "lme")
+  f0 <- as.numeric(if (lme) model$fitted[, "fixed"] else model$fitted)
+  r0 <- as.numeric(if (lme) model$residuals[, "fixed"] else model$residuals)
+  b <- if (lme) nlme::fixef(model) else stats::coef(model)
+  tt <- model$terms                         # (with the saved bases; not terms(): terms.gls() reads the data)
+  if (is.null(tt)) return(invisible(TRUE))
+  env <- pm_fit_env(model)
+  why <- NULL
+  if (nrow(d) != length(f0)) {
+    why <- paste0(nrow(d), " rows found, ", length(f0), " in the fit")
+  } else {
+    X <- tryCatch({
+      mf <- stats::model.frame(stats::delete.response(tt), d, na.action = stats::na.pass)
+      stats::model.matrix(stats::delete.response(tt), mf, contrasts.arg = model$contrasts)
+    }, error = function(e) NULL)
+    y <- tryCatch(eval(attr(tt, "variables")[[attr(tt, "response") + 1]], d, env), error = function(e) NULL)
+    tol <- function(v) 1e-8 * max(1, abs(v), na.rm = TRUE)
+    if (!is.null(X)) {
+      if (!all(names(b) %in% colnames(X))) {
+        why <- "the fixed-effects columns rebuilt from them are not those of the fit"
+      } else {
+        xb <- as.numeric(X[, names(b), drop = FALSE] %*% b)
+        if (anyNA(xb) || max(abs(xb - f0)) > tol(f0)) why <- "the fixed part rebuilt from them differs from the fit's"
+      }
+    }
+    if (is.null(why) && is.numeric(y) && length(y) == length(f0) && (anyNA(y) || max(abs(y - f0 - r0)) > tol(y))) {
+      why <- "their response differs from the fit's"
+    }
+  }
+  if (!is.null(why)) {
+    msg <- paste0("The data found for this ", class(model)[1], " fit are not those it was fitted to (", why,
+                  "). Possible causes: the data changed after the fit, other rows or row order, a subset or rows ",
+                  "with missing values handled otherwise, other contrasts, or a basis that depends on the data. Give ",
+                  "the data used in the fit via 'data', or refit the model.")
+    stop(structure(class = c("pm_data_mismatch", "error", "condition"), list(message = msg, call = NULL)))
+  }
+  invisible(TRUE)
 }
 
 ## The rows an S4 fit dropped: its model frame's na.action, else its na.action slot (VGAM's model.frame() refits

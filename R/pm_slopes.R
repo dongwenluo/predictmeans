@@ -187,8 +187,7 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   if (n > 1 && any(abs(rL) > 1e-10 * max(1, abs(L)))) {
     pp <- pm_pair_index(n)
     pe <- drop(pm_pair_matrix(n) %*% (if (is.null(rs)) slope0 else rs$est))
-    pV <- rC %*% V %*% t(rC)
-    pse <- sqrt(diag(pV))
+    pse <- sqrt(rowSums((rC %*% V) * rC))              # (the diagonal of rC V rC' only)
     sa <- pm_separated_apply(rL, health, drop(rL %*% mp$coef), pse)
     pe <- if (is.null(rs)) sa$est else replace(pe, sa$sep, NA)
     pse <- sa$se
@@ -204,8 +203,9 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
     }
     stat <- pe/pse
     p <- 2*stats::pt(-abs(stat), pdf)
-    fams <- pm_families(rep("all", length(stat)), est = !is.na(stat), ij = cbind(pp$j, pp$i), L = rL)
-    R <- if (adj == "mvt") stats::cov2cor(pV)
+    fams <- pm_families(rep("all", length(stat)), est = !is.na(stat), ij = cbind(pp$j, pp$i), L = rL,
+                        need_rank = adj == "scheffe")
+    R <- if (adj == "mvt") pm_cor_rows(rC, V)          # (one block per family, R/p-adjust.R)
     p_adj <- pm_adjust_p(adj, stat, p, pdf, fams, R = R)   # R/p-adjust.R
     ct <- stats::qt(1 - level/2, pdf)
     pairs <- data.frame(level1 = levs[pp$j], level2 = levs[pp$i], estimate = pe, std.error = pse, df = pdf,

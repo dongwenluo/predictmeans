@@ -472,6 +472,24 @@ test_that("cumulative (ordinal): latent means, class probabilities and the mean 
                tolerance = 1e-10)
 })
 
+test_that("class probabilities: a note when the posterior medians of a mean do not sum to 1", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  co <- read_fit("brms-cumulative.rds")
+  r <- q(predictmeans(co, "temp:contact", mean_type = "prob"))
+  s <- tapply(r$probs$estimate, paste(r$probs$temp, r$probs$contact), sum)
+  a <- advice(r)
+  expect_true("bayes_prob_medians" %in% a$id)
+  expect_match(a$text[a$id == "bayes_prob_medians"], format(signif(min(s), 4)), fixed = TRUE)
+  expect_false("bayes_prob_medians" %in% advice(q(predictmeans(co, "temp:contact", mean_type = "mean_class")))$id)
+  # medians that sum to 1 within the printed digits: no note
+  p <- structure(data.frame(A = rep(c("a", "b"), each = 3), class = rep(1:3, 2), estimate = c(.2, .3, .5, .1, .4, .5005)),
+                 what = "prob")
+  expect_null(pm_advice_bayes_prob_sum(p))
+  p$estimate[6] <- .48
+  expect_match(pm_advice_bayes_prob_sum(p)$text, "sum to 0.98 to 1")
+})
+
 test_that("cumulative with an empty cell: probabilities average the observed cells = posterior_epred()", {
   skip_on_cran()
   skip_if_not_installed("brms")

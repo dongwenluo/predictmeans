@@ -14,7 +14,8 @@ pm_inline(pm_publish(predictmeans(fm, "nitro", adj = "tukey")), "0.2",
 ```
 
 - `pm_publish()` takes results of `predictmeans()`, `contrastmeans()`, `covariatemeans()`/`semipred()` (give
-  `at` covariate values), `varcomp()` and `anova()` of lme4 fits. It recomputes nothing: numbers are the
+  `at` covariate values), `pm_slopes()`, `pm_joint()`, `se_ranef()`, `permmodels()`/`bootmodels()`, `varcomp()`,
+  `anova()` of lme4 and semireg fits, and `pm_equation()`. It recomputes nothing: numbers are the
   result's, stored unrounded.
 - Arguments: `table` (`"means"`, `"pairs"`, `"probs"`, `"slopes"`, ...), `layout` (`"auto"`, `"long"`,
   `"wide"`), `digits` (one number or by role, e.g. `c(estimate = 1, p.value = 4)`), `caption`.
@@ -23,7 +24,18 @@ pm_inline(pm_publish(predictmeans(fm, "nitro", adj = "tukey")), "0.2",
 - Letters are superscripts; `print(tb, letters = "column")` for a column.
 - Change a table: `pm_publish_header()`, `pm_publish_digits()`, `pm_publish_caption()`, `pm_publish_note()`;
   combine: `pm_publish_merge()` (same rows), `pm_publish_stack()`; look: `pm_publish_style()`.
-- In R Markdown or Quarto a chunk that returns the table gives LaTeX for PDF and Markdown otherwise.
+- In R Markdown or Quarto a chunk that returns the table gives LaTeX for PDF and Markdown otherwise; a chunk that
+  returns a result shows its `pm_publish()` tables (`options(predictmeans.knit = "console")`: the console view).
+
+## The model as equations
+
+```r
+pm_equation(fm)                        # symbols, what each index and effect is, distributions, constraints
+pm_equation(fm, type = "fitted")       # the estimates and variance components
+pm_publish(pm_equation(fv, type = "by"))   # one regression line per level, each coefficient with SE and df
+```
+
+- For the methods section; prints as text, as LaTeX or Word equations in R Markdown and Quarto.
 
 ## Figures
 

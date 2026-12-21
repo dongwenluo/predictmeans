@@ -130,3 +130,11 @@ test_that("pairs of predictmeans() hold the differences, their limits and adjust
   expect_identical(tp$rows$Comparison[1], "0 - 0.2")
   expect_match(tp$notes$text[tp$notes$kind == "adjustment"], "simultaneous")
 })
+
+test_that("the covariate note names fixed and level-wise covariates, never ' = ' alone (outside review 2026-12-21)", {
+  note <- function(cv) pm_publish_cov_note(list(covariates = cv), "Means")
+  expect_identical(note(data.frame(x = c(1, 2))), "Means at x at the value of each level.")
+  expect_identical(note(data.frame(x = c(1.5, 1.5))), "Means at x = 1.5.")
+  expect_identical(note(data.frame(x = c(1.5, 1.5), z = c(1, 2))), "Means at x = 1.5, z at the value of each level.")
+  expect_null(note(data.frame()))
+})

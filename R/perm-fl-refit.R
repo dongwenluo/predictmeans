@@ -186,6 +186,7 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
   COEF <- tabs$COEF
   ANOVA <- tabs$ANOVA
   failnote <- pm_perm_failnote(failures)
+  exact <- pm_perm_complete(exact, failures)   # (the p-values above already kept the +1: NA columns, pm_perm_p())
   perm <- structure(list(scheme = "freedman-lane-refit", nperm = as.integer(nperm), exact = exact,
                          start = attr(src, "start"), idx = attr(src, "matrix"), coef_names = colnames(X),
                          wmodel = if (glmm) model),
@@ -233,8 +234,9 @@ pm_perm_fl_refit_t <- function(perm, L, model, ncore = 1, joint = FALSE) {
   k <- nrow(L)
   # joint = TRUE: the observed |t|, the k x B matrix of permuted |t| (for
   # max-|t|), and the joint Wald F of all rows, observed and permuted
-  if (joint) return(list(obs = s0[seq_len(k)], T = S[seq_len(k), , drop = FALSE], Fobs = s0[k + 1], F = S[k + 1, ]))
-  pm_perm_p(s0[seq_len(k)], S[seq_len(k), , drop = FALSE], perm$exact)
+  if (joint) return(list(obs = s0[seq_len(k)], T = S[seq_len(k), , drop = FALSE], Fobs = s0[k + 1], F = S[k + 1, ],
+                         failures = sims$failures))
+  pm_perm_p(s0[seq_len(k)], S[seq_len(k), , drop = FALSE], pm_perm_complete(perm$exact, sims$failures))
 }
 
 ## The working linear mixed model of a GLMM (glmer, glmmTMB): the working

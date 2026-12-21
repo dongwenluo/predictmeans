@@ -19,7 +19,7 @@ jobs:
   R-CMD-check:
     runs-on: ${{ matrix.config.os }}
 
-    name: ${{ matrix.config.os }} (${{ matrix.config.r }})${{ matrix.config.not_cran == 'false' && ', as on CRAN' || '' }}
+    name: ${{ matrix.config.os }} (${{ matrix.config.r }})${{ matrix.config.not_cran == 'false' && ', as on CRAN' || '' }}${{ matrix.config.deps == 'hard' && ', hard dependencies only' || '' }}
 
     strategy:
       fail-fast: false
@@ -31,6 +31,10 @@ jobs:
           - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
           # the tests as CRAN runs them (skip_on_cran() skips the reference tests)
           - {os: ubuntu-latest,  r: 'release', not_cran: 'false'}
+          # what a user must install, nothing suggested (outside review 2026-12-21: the R >= 4.4 floor; Windows
+          # workers without glmmTMB); tests that need a suggested package skip, vignettes are not built
+          - {os: ubuntu-latest,  r: '4.4',     deps: 'hard'}
+          - {os: windows-latest, r: 'release', deps: 'hard'}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -53,14 +57,15 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck
+          dependencies: ${{ matrix.config.deps == 'hard' && '"hard"' || '"all"' }}
+          extra-packages: ${{ matrix.config.deps == 'hard' && 'any::rcmdcheck, any::testthat' || 'any::rcmdcheck' }}
           needs: check
 
       - uses: r-lib/actions/check-r-package@v2
         with:
           upload-snapshots: true
-          build_args: 'c("--no-manual")'
-          args: 'c("--no-manual", "--as-cran")'
+          build_args: ${{ matrix.config.deps == 'hard' && 'c("--no-manual", "--no-build-vignettes")' || 'c("--no-manual")' }}
+          args: ${{ matrix.config.deps == 'hard' && 'c("--no-manual", "--as-cran", "--ignore-vignettes")' || 'c("--no-manual", "--as-cran")' }}
 
       # which model packages were there and which tests skipped (outside review F08: a skipped family is visible)
       - name: Suggested packages and skipped tests

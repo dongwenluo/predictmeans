@@ -14,15 +14,15 @@
       
       6 pairwise comparisons; 0 with p < 0.05.
         contrast estimate std.error df conf.low conf.high statistic p.value p.adj
-         0 - 0.2  -19.500     5.327 NA   -29.72    -9.276    -3.661    0.05  0.05
-         0 - 0.4  -34.833     5.327 NA   -41.90   -27.768    -6.539    0.05  0.05
-       0.2 - 0.4  -15.333     5.327 NA   -23.18    -7.485    -2.878    0.05  0.05
-         0 - 0.6  -44.000     5.327 NA   -52.65   -35.350    -8.260    0.05  0.05
-       0.2 - 0.6  -24.500     5.327 NA   -32.24   -16.759    -4.599    0.05  0.05
-       0.4 - 0.6   -9.167     5.327 NA   -20.14     1.802    -1.721     0.1   0.1
+         0 - 0.2  -19.500     5.327 NA   -35.25    -3.750    -3.661    0.05  0.05
+         0 - 0.4  -34.833     5.327 NA   -44.72   -24.942    -6.539    0.05  0.05
+       0.2 - 0.4  -15.333     5.327 NA   -25.25    -5.418    -2.878    0.05  0.05
+         0 - 0.6  -44.000     5.327 NA   -51.92   -36.080    -8.260    0.05  0.05
+       0.2 - 0.6  -24.500     5.327 NA   -34.52   -14.479    -4.599    0.05  0.05
+       0.4 - 0.6   -9.167     5.327 NA   -21.16     2.826    -1.721     0.1   0.1
       
       SED: 5.327 (equal for all pairs)
-      LSD (5%): min 7.066, mean 8.75, max 10.97 (they differ: use each pair's p-value or LSD)
+      LSD (5%): min 7.92, mean 10.92, max 15.75 (they differ: use each pair's p-value or LSD)
       p-values: permutation (19 permutations), not adjusted.
       Means sharing a letter: no difference detected at the 5% level (not evidence that they are equal).
       

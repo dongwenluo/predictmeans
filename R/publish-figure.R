@@ -51,7 +51,8 @@ pm_publish_style_defaults <- list(base_size = c(single = 9, onehalf = 10, double
 #' @return \code{pm_publish_style()}: a list. \code{theme_publish()}: a ggplot2 theme. \code{pm_figure()}: the
 #'   plot, with attribute \code{"pm_figure"} (width, height, the legend text). \code{pm_save()}: invisibly, a list
 #'   with the file, its size in mm and its resolution.
-#' @seealso \code{\link{autoplot.predictmeans}}, \code{\link{autoplot_forest}}
+#' @seealso \code{\link{autoplot.predictmeans}}, \code{\link{autoplot_forest}}, \code{\link{pm_publish}} (tables),
+#'   \code{\link{pm_equation}} (equations)
 #' @examples
 #' library(predictmeans)
 #' Oats$nitro <- factor(Oats$nitro)

@@ -70,6 +70,7 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
   if ((inherits(model, "mer") || inherits(model, "merMod")) && !lme4::isLMM(model) && !lme4::isGLMM(model)) {
     stop("Can't handle a nonlinear mixed model")
   }
+  if (inherits(model, c("coxph", "survreg")) && !inherits(model, "coxme")) pm_surv_terms_check(model)
   coef_vals <- tryCatch(pm_coef(model), error = function(e) NULL)
   if (!is.numeric(coef_vals) || is.null(names(coef_vals))) {
     stop("Can't handle a model of class ", sQuote(class(model)[1]),
@@ -80,11 +81,16 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
   contrasts <- if (builder == "gam") NULL else pm_contrasts(model)
   thecall <- tryCatch(stats::getCall(model), error = function(e) NULL)
 
-  # A fit is rank deficient if coefficients are aliased (NA) or design
-  # columns were dropped before fitting (lme4, glmmTMB).
+  # A fit is rank deficient if coefficients are aliased (NA), design
+  # columns were dropped before fitting (lme4, glmmTMB), or (mgcv) its rank
+  # is below the number of coefficients: mgcv zeroes an aliased parametric
+  # coefficient in some fits (poisson) and splits it between the aliased
+  # columns in others (gaussian), so the rank, not a zero, says it
+  # (pm_gam_rank_deficient(), R/adapter.R; Rule 1 review 2026-12-21).
   coef_na <- any(is.na(coef_vals))
   rank_deficient <- function(full_cols) {
-    builder != "gam" && (coef_na || length(setdiff(full_cols, coef_names)) > 0)
+    if (builder == "gam") return(pm_gam_rank_deficient(model))
+    coef_na || length(setdiff(full_cols, coef_names)) > 0
   }
 
   # (survival fits: the fixed part without strata/frailty terms, R/adapter-survival.R; other classes keep terms(),
@@ -155,15 +161,17 @@ pm_recover_data <- function(info) {
   is_nlme <- inherits(model, "lme") || inherits(model, "gls")
   is_mer <- inherits(model, "mer") || inherits(model, "merMod")
 
-  # Possible sources of the raw data, tried in order (evaluated lazily).
+  # Possible sources of the raw data, tried in order (evaluated lazily); the user's data first for every class
+  # (outside review 2026-12-21, item 2: an lmer fit with the right 'data' stopped, a gls one ignored them). gls and
+  # lme: pm_get_data() takes the user's data, else finds them, keeps the fit's rows and checks them against the fit.
   cands <- list()
-  if (!is.null(info$data) && (info$data_first || !(is_nlme || is_mer))) {
-    cands$data <- function() info$data
+  if (is_nlme) {
+    cands$getData <- function() pm_get_data(model, info$data)
+  } else {
+    if (!is.null(info$data)) cands$data <- function() info$data
+    if (pm_data_has_method(model)) cands$pm_data <- function() pm_data(model)
+    if (is_mer) cands$getData <- function() nlme::getData(model)
   }
-  if (pm_data_has_method(model)) cands$pm_data <- function() pm_data(model)
-  if (is_nlme) cands$getData <- function() pm_get_data(model)
-  if (is_mer) cands$getData <- function() nlme::getData(model)
-  if (!is.null(info$data) && is.null(cands$data)) cands$data <- function() info$data
   if (is.null(info$data)) {
     if (!is.null(info$thecall$data)) {
       cands$call <- function() eval(info$thecall$data, info$envir)
@@ -185,7 +193,8 @@ pm_recover_data <- function(info) {
   seen <- character(0)
   constants <- character(0)
   for (src in names(cands)) {
-    d <- safe(cands[[src]]())
+    # (data that do not match a gls or lme fit stop here: pm_check_nlme_data())
+    d <- tryCatch(cands[[src]](), error = function(e) if (inherits(e, "pm_data_mismatch")) stop(e) else NULL)
     if (!(is.data.frame(d) || is.list(d))) next
     if (!is.data.frame(d)) d <- as.data.frame(d, check.names = FALSE)
     seen <- union(seen, names(d))
@@ -206,11 +215,16 @@ pm_recover_data <- function(info) {
   needed <- setdiff(needed, constants)
   wanted <- setdiff(wanted, constants)
 
-  # Keep only the rows that were used in the fit.
-  if (!is.null(frame) && !is_nlme && nrow(frame) <= nrow(dat) &&
-      all(rownames(frame) %in% rownames(dat))) {
+  # Keep only the rows that were used in the fit (gls, lme: pm_get_data() did; data found elsewhere are
+  # brought to the fit's rows and checked the same way).
+  if (is_nlme) {
+    if (!from_getData) {
+      dat <- pm_used_rows(dat, model)
+      pm_check_nlme_data(dat, model)
+    }
+  } else if (!is.null(frame) && nrow(frame) <= nrow(dat) && all(rownames(frame) %in% rownames(dat))) {
     dat <- dat[rownames(frame), , drop = FALSE]
-  } else if (!is.null(info$thecall$subset) && !(from_getData && is_nlme)) {
+  } else if (!is.null(info$thecall$subset)) {
     keep <- safe(eval(info$thecall$subset, dat, info$envir))
     if (is.logical(keep) && length(keep) == nrow(dat)) {
       dat <- dat[keep & !is.na(keep), , drop = FALSE]
@@ -221,7 +235,8 @@ pm_recover_data <- function(info) {
   dat <- dat[complete.cases(dat), , drop = FALSE]
   # data read again from the call or the formula's environment must be those of the fit (2026-12-10, outside
   # review F03: a data frame changed after the fit gave other means without a word)
-  if (dat_src %in% c("call", "env", "getData") && !is_nlme) pm_check_refit_data(dat, frame, needed, info$envir)
+  # (the user's data too, outside review 2026-12-21, item 2: other values or a reordered copy gave other means)
+  if (dat_src %in% c("data", "call", "env", "getData") && !is_nlme) pm_check_refit_data(dat, frame, needed, info$envir)
   list(data = droplevels(dat), needed = needed, constants = constants)
 }
 

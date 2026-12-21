@@ -59,7 +59,7 @@ autoplot.contrastmeans <- function(object, scale = c("auto", "model"), ...) {
   inf <- is.infinite(ct$estimate)
   d$sig[inf] <- ifelse(ct$estimate[inf] < 0, "-Inf", "+Inf")
   d$row <- factor(d$row, levels = rev(unique(d$row)))
-  what <- if (ratio) pm_ratio_label(rcol) else "contrast"
+  what <- if (ratio) pm_ratio_label(rcol, s$average) else "contrast"
   adj <- !is.null(s$adjust) && !identical(s$adjust, "none")
   pm_forest(d, ref = if (ratio) 1 else 0, log = ratio,
             xlab = if (ratio) paste0(what, " (log axis)") else "contrast, model scale",

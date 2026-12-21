@@ -24,8 +24,9 @@
 #' \code{options(predictmeans.knit = "console")} gives the console view of \code{print()} for every result.
 #' @param x A result of \code{\link{predictmeans}}, \code{\link{contrastmeans}}, \code{\link{semipred}},
 #'   \code{\link{covariatemeans}}, \code{\link{pm_slopes}}, \code{\link{pm_joint}}, \code{\link{se_ranef}},
-#'   \code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}}, or an \code{anova()} table (of
-#'   a model fitted with lme4: the package's own table).
+#'   \code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}}, \code{\link{pm_equation}}
+#'   (\code{type = "fitted"} or \code{"by"}), or an \code{anova()} table (of a model fitted with lme4: the
+#'   package's own table; of a \code{\link{semireg}} fit).
 #' @param table For \code{predictmeans()} results: \code{"means"} (the default), \code{"pairs"} (the pairwise
 #'   comparisons: difference, SE, df, limits, p-values) or \code{"probs"} (the class probabilities of an ordinal fit);
 #'   for curves \code{"means"}, \code{"pairs"} (with \code{contr}) or \code{"slopes"} (\code{semipred(deriv = )});
@@ -59,7 +60,8 @@
 #' \code{adjustment}, \code{observed_cells}, \code{not_estimable}, \code{advice} (each line of
 #' \code{advice(x)}) and \code{user} (\code{\link{pm_publish_note}}).
 #' @seealso \code{\link{pm_publish_views}} (drawing the table), \code{\link{pm_publish_header}} (changing labels,
-#'   digits, notes, caption; merging and stacking tables; numbers in the text), \code{\link{pm_figure}} (figures)
+#'   digits, notes, caption; merging and stacking tables; numbers in the text with \code{pm_inline()}),
+#'   \code{\link{pm_equation}} (the model as equations), \code{\link{pm_figure}} (figures)
 #' @examples
 #' library(predictmeans)
 #' Oats$nitro <- factor(Oats$nitro)
@@ -250,7 +252,8 @@ pm_publish_cov_note <- function(s, what, exclude = NULL) {
   cv <- cv[setdiff(names(cv), exclude)]
   if (!ncol(cv) || !nrow(cv)) return(NULL)
   one <- vapply(cv, function(v) length(unique(v)) == 1, logical(1))
-  txt <- c(paste0(names(cv)[one], " = ", vapply(cv[one], function(v) format(signif(v[1], 4), trim = TRUE), "")),
+  txt <- c(if (any(one)) paste0(names(cv)[one], " = ", vapply(cv[one], function(v) format(signif(v[1], 4), trim = TRUE),
+                                                             "")),
            if (any(!one)) paste0(names(cv)[!one], " at the value of each level"))
   paste0(what, " at ", paste(txt, collapse = ", "), ".")
 }
@@ -522,7 +525,8 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
     cols$span <- "Model scale"
     cols$span[cols$key %in% c("df", "p")] <- ""
     cols <- rbind(cols, pm_publish_cols(c("ratio", "rlo", "rhi"),
-                                        c(pm_ucfirst(pm_ratio_label(rcol)), paste("Lower", pct), paste("Upper", pct)),
+                                        c(pm_ucfirst(pm_ratio_label(rcol, s$average)), paste("Lower", pct),
+                                          paste("Upper", pct)),
                                         c("estimate", "conf.low", "conf.high"), "response", "Ratio"))
     # the result's ratio limits, simultaneous with the simultaneous model-scale ones (pm_ratio_cols(), R/tidy.R)
     rs <- paste0(rcol, if (sim) ".adj.conf." else ".conf.")

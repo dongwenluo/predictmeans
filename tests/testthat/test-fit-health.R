@@ -136,6 +136,7 @@ test_that("conformance classes (helper-conformance.R): no false fit-health alarm
     # for tmb_nb, with the size at its bound, depends on the platform's rounding (R-devel, 2026-12-08))
     expect_identical(isTRUE(h$loglik_na), k == "tmb_nb" && !isTRUE(fits[[k]]$sdr$pdHess), label = k)
   }
+  skip_if_not_installed("glmmTMB")
   r <- q(predictmeans(fits$tmb_nb, "A"))
   expect_false("param_at_boundary" %in% ids_of(r))
   expect_identical(advice(r)$level[advice(r)$id == "component_at_boundary"],
@@ -174,6 +175,7 @@ test_that("ordinal separation (polr: a level with all its responses in the top c
   r <- q(predictmeans(p, "A"))
   expect_match(text_of(r, "param_at_boundary"), "Ac 18.9")
   expect_match(text_of(r, "param_at_boundary"), "lowest or highest classes")
+  skip_if_not_installed("ordinal")
   expect_error(q(predictmeans(q(ordinal::clm(r ~ A, data = do)), "A")), "no usable covariance")   # (clm: no SEs)
 })
 
@@ -871,6 +873,7 @@ test_that("review 4 of 2026-12-08: response-scale averages, differences and semi
   expect_identical(rs$means$estimate[3], -Inf)
   expect_identical(rs$means$response[3], 0)
   expect_true(is.na(rs$means$response.std.error[3]))
+  skip_if_not_installed("mvtnorm")
   rm <- q(predictmeans(f, "A", adj = "mvt"))                # (the multivariate t leaves the separated pairs out)
   expect_identical(is.na(rm$pairs$p.adj), rm$pairs$level2 == "3")
   expect_equal(rm$pairs$p.adj[1], rm$pairs$p.value[1])     # (one pair left: no adjustment)

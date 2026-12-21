@@ -528,7 +528,11 @@ pm_compare_sed <- function(K, KK, label, fctnames, vars, coef, vcovm, atvar, cel
     pair_over <- cr$over
   }
   cm <- rK%*%coef
-  dses <- sqrt(rowSums((rK %*% vcovm) * rK))       # the diagonal of rK V rK' only
+  # the diagonal of rK V rK' only; plain differences of means (no common-cell rows) take rK V by index,
+  # (K V)[j, ] - (K V)[i, ]: n x p products instead of n(n-1)/2 x p (outside review 2026-12-21, item 13)
+  rKV <- if (is.null(cells)) { KV <- as.matrix(K %*% vcovm); KV[pp$j, , drop = FALSE] - KV[pp$i, , drop = FALSE] } else
+    rK %*% vcovm
+  dses <- sqrt(rowSums(rKV * rK))
   cm[non_est_pair] <- NA
   dses[non_est_pair] <- NA
   # pairs that use completely separated rows: the estimate is its limit, no SED or test (R/fit-health.R)
@@ -761,18 +765,18 @@ pm_family_lsd <- function(cl) {
 ## t values and raw p-values of the pairs: t with each pair's df, or by
 ## permutation (perm_T: the observed and permuted |t|, for max-|t|
 ## adjustments and permutation limits). pair_cor: the correlation of the
-## pairs, for adj = "mvt".
+## pairs, for adj = "mvt" (a function of the family's rows, pm_cor_rows()).
 pm_pair_pvalues <- function(model, rK, cm, dses, Df_diff, adj, perm, permlist, ncore, vcovm = NULL) {
   t.v <- cm/dses
   pair_cor <- perm_T <- nsim <- NULL
-  if (!perm && adj == "mvt") pair_cor <- stats::cov2cor(as.matrix(rK %*% tcrossprod(vcovm, rK)))
+  if (!perm && adj == "mvt") pair_cor <- pm_cor_rows(rK, vcovm)     # (one block per family, R/p-adjust.R)
   if (!perm) {
     t.p.values <- 2 * stats::pt(-abs(as.vector(t.v)), rep_len(as.numeric(Df_diff), length(t.v)))
   } else {
     nsim <- pm_perm_n(permlist)
     fam <- pm_perm_family(permlist, rK, model, abs(as.vector(t.v)), ncore, joint = TRUE)
     t.p.values <- fam$p
-    perm_T <- fam[intersect(c("obs", "T", "se"), names(fam))]   # se: robust SEs (robust permlist)
+    perm_T <- fam[intersect(c("obs", "T", "Tp", "se", "exact"), names(fam))]   # se: robust SEs (robust permlist)
   }
   pm_existing(c("t.v", "t.p.values", "nsim", "pair_cor", "perm_T"), environment())
 }
@@ -809,12 +813,17 @@ pm_pair_table <- function(label, atvar, rK, cm, dses, Df_diff, p, adj, perm, lev
   stat <- cm/dses
   by <- pm_pair_by(label, pp, atvar)
   fams <- pm_families(if (is.null(atvar)) rep("all", n) else by, est = !is.na(cm) & !is.na(dses), ij = cbind(pp$j, pp$i),
-                      L = rK)
+                      L = rK, need_rank = adj == "scheffe")
   out <- data.frame(j = pp$j, i = pp$i, by = by, estimate = cm, std.error = dses, df = pdf, statistic = stat,
                     p.value = as.vector(p), stringsAsFactors = FALSE)
   out$p.adj <- pm_adjust_p(adj, stat, out$p.value, pdf, fams, R = pair_cor, perm_T = perm_T)
-  out$crit <- if (!perm) stats::qt(1 - level/2, pdf) else if (!is.null(perm_T)) pm_perm_crit(perm_T$T, level) else NA_real_
-  crit_adj <- if (!perm || !is.null(perm_T)) pm_adjust_crit(adj, level, pdf, fams, R = pair_cor, T = perm_T$T)
+  ex <- isTRUE(perm_T$exact)
+  # (permutation limits of each pair from the statistics its p-value counts: Tp, one reduced model per pair)
+  Tp <- if (!is.null(perm_T$Tp)) perm_T$Tp else perm_T$T
+  out$crit <- if (!perm) stats::qt(1 - level/2, pdf) else if (!is.null(perm_T)) pm_perm_crit(Tp, level, exact = ex) else
+    NA_real_
+  crit_adj <- if (!perm || !is.null(perm_T)) pm_adjust_crit(adj, level, pdf, fams, R = pair_cor, T = perm_T$T, exact = ex,
+                                                          Tp = Tp)
   if (!is.null(crit_adj)) out$crit_adj <- crit_adj
   out$ci_se <- if (!is.null(perm_T$se)) perm_T$se else dses
   attr(out, "families") <- fams

@@ -40,6 +40,11 @@ load_package = "source")`. Do not run the whole suite or R CMD check.
 4. Effective: each decision in one place (`pm_inference()`, `R/p-adjust.R`,
    `pm_anova_type()`, ...), no duplicated code, nothing computed twice, no
    slower path without reason; matrix style of `dev/refactor-sparse.md`.
+   Vectorized: no R loop over rows, pairs or draws where a matrix operation
+   does it; only what is used is computed (a diagonal not from the full
+   K V K', a rank or joint test only when the method needs it); no dense
+   pairs x pairs or n x n object without a size check; a speed change keeps
+   the numbers (snapshot at tolerance 0) and was timed on the whole call.
 5. Explained: user-facing caution through `R/advice.R` only, triggered by the
    fit and data, new ids in the table of `?advice`; snake_case arguments;
    roxygen updated and NAMESPACE not edited by hand; NEWS.md line and plan

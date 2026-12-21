@@ -257,7 +257,8 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
     # one family (R/p-adjust.R); Scheffe with the rank of ctrmatrix
     ok_c <- !is.na(as.vector(cm)) & !is.na(ses)
     # (Scheffe: the rank of the contrasts that are tested)
-    fams <- pm_families(rep("all", nr), est = ok_c, rank = if (any(ok_c)) qr(ctrmatrix[ok_c, , drop = FALSE])$rank else 0)
+    fams <- pm_families(rep("all", nr), est = ok_c, need_rank = adj == "scheffe",
+                        rank = if (adj == "scheffe") { if (any(ok_c)) qr(ctrmatrix[ok_c, , drop = FALSE])$rank else 0 })
     t.p.value <- pm_adjust_p(adj, t.v, t.p.value, rep_len(Df, nr), fams, R = cor.contr)
     crit <- stats::qt(1 - level/2, Df)
     # simultaneous limits that agree with the adjusted p-values (R/p-adjust.R)
@@ -280,19 +281,23 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   # permutation p-values; for adj = "mvt" / "westfall" the joint permutation
   # distribution of the contrasts' |t| (max-|t|, Westfall-Young)
   maxt <- nrow(rK) > 1 && adj %in% pm_perm_maxt_methods
-  fam <- pm_perm_family(permlist, rK, model, abs(as.vector(t.v)), 1, joint = TRUE)
+  fam <- pm_perm_family(permlist, rK, model, abs(as.vector(t.v)), 1, joint = TRUE, wald = isTRUE(joint))
   per.p <- fam$p
   per.p[is.na(ses)] <- NA                                   # (no SE: no test)
   p_raw <- per.p
   fams <- pm_families(rep("all", nr), est = !is.na(as.vector(cm)) & !is.na(ses))
   if (nrow(rK) > 1 && adj != "none") {
-    per.p <- pm_adjust_p(adj, t.v, per.p, rep(NA_real_, nr), fams, perm_T = list(obs = fam$obs, T = fam$T))
+    per.p <- pm_adjust_p(adj, t.v, per.p, rep(NA_real_, nr), fams, perm_T = list(obs = fam$obs, T = fam$T,
+                                                                                   exact = fam$exact))
   }
   # permutation-t limits of each contrast, and simultaneous ones with the
   # adjustments that have them (max-|t|, bonferroni, sidak; R/p-adjust.R)
-  crit <- pm_perm_crit(fam$T, level)
+  # (each contrast's limits from the statistics its p-value counts: Tp, one reduced model per contrast)
+  Tp <- if (!is.null(fam$Tp)) fam$Tp else fam$T
+  crit <- pm_perm_crit(Tp, level, exact = isTRUE(fam$exact))
   ci_se <- if (!is.null(fam$se)) fam$se else ses   # robust permlist: HC3 SEs
-  crit_adj <- if (nrow(rK) > 1) pm_adjust_crit(adj, level, rep(NA_real_, nr), fams, T = fam$T)
+  crit_adj <- if (nrow(rK) > 1) pm_adjust_crit(adj, level, rep(NA_real_, nr), fams, T = fam$T, exact = isTRUE(fam$exact),
+                                               Tp = Tp)
   eqm <- pm_equiv_margins(equivalence)
   p_equiv <- if (!is.null(eqm)) pm_tost(as.vector(cm), ses, Inf, eqm)       # normal-based
   tab <- pm_contrast_table(rownames(ctrmatrix), cm, ses, rep(NA_real_, nr), t.v, p_raw, per.p, crit, ci_se, crit_adj,

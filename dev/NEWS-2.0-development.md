@@ -5662,3 +5662,220 @@ only `equivalence` is given; (7) semireg means: response label from the semer fi
 (10) `test-knit-tables.R` rewritten (6 tests, every note above); (11) wide layout notes where the limits are;
 (12) semireg two-part df label; (13) `back_transform$bias_hint` replaces text matching of the label (the 'sigma'
 wording of the advice is kept in `R/advice.R`, one place); (14) roxygen lists the knit tables and fallbacks.
+
+2026-12-20, docs (maintainer: is `pm_inline()` meant to be `pm_equation()`?): no, `pm_inline()` is exported and
+quotes one number of a `pm_publish()` table in the text (`?pm_publish_verbs`). `pm_equation()` was missing from the
+"Tables and figures for a paper" lists: added to the README row, the package help (description and see-also), the
+see-also of `pm_publish()` and `pm_figure()`, the overview and migrating vignettes and the skill's `publishing.md` (new
+section "The model as equations"; its list of classes pm_publish() takes brought up to date). `pm_publish(x)` help
+lists `pm_equation()` and `anova()` of semireg fits. README: the pairs columns in their order; one line on the knit
+default.
+
+2026-12-21, development rule (maintainer): "Vectorized" added to Rule no. 1 in CLAUDE.md and to the rule1-reviewer
+agent: matrix operations over loops, only what is used computed, size checks before dense pairs x pairs objects,
+speed changes keep the numbers and are timed on the whole call. Prompted by the outside review of 2026-12-21: the
+diagonal-only SEs make a 50-mean permutation call 10.5 times faster (7.24 s -> 0.69 s, identical pairs).
+
+2026-12-21, outside review item 11 (vectorized): `pm_perm_tstats()` forms the variances by `rowSums((rK %*% V) * rK)`,
+not the k x k `rK V rK'` (93% of a 50-mean raw-permlist call: 7.24 s -> 0.69 s). `pm_perm_family(wald = )`: the raw
+refits' joint Wald F only when `contrastmeans(joint = TRUE)` asks for it. Old build vs new at tolerance 0: identical
+pairs (westfall, tukey, lmer mvt) and contrastmeans with the joint permutation p. `dev/benchmarks.R` times the
+50-mean case.
+
+2026-12-21, outside review item 4: `pm_publish_cov_note()` built " = " from an empty name vector when every covariate
+varies by level ("Means at  = , x at the value of each level."); the fixed part is pasted only when there is one.
+Test in `test-publish.R` (fixed only, level-wise only, mixed, none).
+
+2026-12-21, outside review item 3 (C01): with survival 3.8-3 a Cox `tt()` fit's frame holds the expanded risk sets
+(15,643 rows for 226), so the data check stopped with "data changed" before the unsupported term was named (survival
+3.8-12 named it). `pm_surv_terms_check()` (`R/adapter-survival.R`) reads the term labels (tt, pspline, ridge,
+interactions with strata) in `pm_model_info()`, before any data are read; the coefficient check stays as the
+backstop (frailty(sparse = FALSE)). Both messages from `pm_surv_unsupported_stop()`. Tests in `test-survival.R`.
+
+2026-12-21, outside review item 8 (P02): `pm_vc_boot()` (`R/vc-test.R`) and `pm_permglmm()` (`R/permglmm.R`) asked
+the workers to load both lme4 and glmmTMB; on Windows (socket cluster) a missing glmmTMB stopped the call and left
+the cluster open. Workers now load only the fit's engine (`inherits(fit, "glmmTMB")`, the semer of a semireg fit);
+`pm_perm_mapper()` caps `ncore` at the number of tasks, stops the cluster when setup fails (`on.exit`) and names the
+package that could not be loaded. Test in `test-vc-test.R` runs the socket branch by setting `.Platform$OS.type` in a
+copy of the function: clear error, no connections left, `stats` loads, one task -> one worker.
+
+2026-12-21, outside review item 1 (F01) and what the sweep over classes found. (a) semireg: a cell without data had a
+zero row in D (estimate 0, response exp(0) = 1, SE 0, vcov row 0, df Inf counted as "normal" in the df note);
+`pm_srm_design()` (`R/semireg-means.R`) now leaves such cells out, as `pm_estimate_means()` does for other models
+(bias_adjust variances through `des$keep`, the covariate note from the kept rows). (b) A level aliased with a
+covariate held at a value the level never has: lm, glm, lmer, glmer and glmmTMB gave NA; a gam gave the mean with
+the coefficient mgcv sets to 0 (Kmatrix skipped the null space for gam) and semireg ignored Kmatrix's `estimable`
+flags (the semer drops the column). gam: `pm_gam_parametric()` / `pm_gam_dropped()` (`R/adapter.R`): rank
+deficient when mgcv set a parametric coefficient to 0 with variance 0; the null space from the parametric columns
+only (penalised columns are identified by their penalty). semireg: `pm_srm_estimable()` reads `estimable` and
+`null_proj` of Kmatrix (estimable pairs of non-estimable means kept, as `pm_compare_sed()`), vcov rows NA, advice
+`nonestimable_means`. (c) One masking step `pm_mask_nonestimable()` (`R/tidy.R`): estimate, SE, df, limits,
+comparison limits and response columns, letters NA; used by predictmeans and semireg (df was left). Snapshot of the
+52 calls unchanged (tolerance 0). Tests: `test-nonestimable.R` (8 classes at z = 0, gam against `predict.gam()`,
+semireg empty cell on both scales), `test-advice-semireg.R` (empty cells left out).
+
+2026-12-21, outside review Block 3 (items 9-10): tests that depended on package versions: `test-equation-e2.R` reads
+`gam.vcomp()` through `pm_gam_vcomp_matrix()` (a list or a matrix by mgcv version); `test-inner-outer.R` accepts
+lme4's binomial -2 log L with or without the saturated constant (lme4 1.1-37: 56.36 + 127.15 = 183.51 = SAS; lme4
+2.1.0 here: 183.51); the LaTeX compile test skips when `kpsewhich` cannot find booktabs, multirow, graphicx or
+threeparttable. CI: two jobs with hard dependencies only (R 4.4 on Ubuntu, the declared floor; release on Windows,
+the case of item 8), testthat and knitr added, vignettes not built. Rehearsed here: a library without the 35
+non-recommended Suggests, `R CMD check --ignore-vignettes`: examples OK; 17 tests used lmerTest (8), ordinal (7),
+glmmTMB or mvtnorm without a skip (CRAN's noSuggests check would fail them too): `skip_if_not_installed()` added in
+9 files; these files pass with and without the Suggests. Left: a NOTE on Rd links to glmmTMB and TMB when they are
+not installed (harmless). `dev/benchmarks-ci.R`: the 1.5 rule on the
+unrounded ratio (1.504 was printed and judged as 1.50), ratio printed to 3 decimals, a call failing in both versions
+reported.
+
+2026-12-21, outside review item 6 (P0, answers to Q1-Q2): `exact = TRUE` reached only permmodels()' own tables.
+`pm_perm_family()` gave `exact = FALSE` for raw refits and `pm_perm_maxT()`/`pm_perm_crit()` had no `exact`, so
+predictmeans()/contrastmeans() with a complete enumeration used (b + 1)/(B + 1) and the floor(alpha (B + 1))-th
+largest |t|. Now: `pm_permmodels_result()` stores `attr(, "exact")` (raw refits); `pm_perm_maxT(exact =)` and
+`pm_perm_crit(exact =)` use e = !exact in p = (b + e)/(B + e) and k = floor(alpha (B + e)) + 1 - e; `exact` goes
+through `pm_pair_pvalues()` (perm_T), `pm_pair_table()`, `pm_adjust_p()`, `pm_adjust_crit()` and contrastmeans().
+`pm_perm_crit()` rounds T to 6 digits (as the p-values) and adds half a unit, so limits exclude 0 exactly when
+p <= alpha at ties (the identity permutation ties with the observed |t|). Incomplete enumeration keeps the +1:
+`pm_perm_complete()` (failed refits: raw, Freedman-Lane with refits, and its refits in predictmeans()), with a
+warning; a row (pm_perm_p) or family (maxT, crit) with an NA statistic keeps e = 1. Checks: 720 permutations of 6
+observations, p.value, single-step and step-down p.adj and contrastmeans' max-|t| equal a count made in the test;
+limits agree with p <= 0.1 (`test-perm-maxt.R`, `test-perm-ci.R`, `test-perm-engine.R`). Freedman-Lane floor
+(`p_raw`): it binds for step-down (b - c: 0.733 per-row vs 0.689 from the family model), which has no limits; for
+single-step max-|t| a simulation of 150 data sets (4 groups of 3 with a covariate, 199 permutations, conf_level =
+0.8) gave 0 of 900 rows where p.adj <= alpha and the adjusted limits disagree. Snapshot of the 52 calls: only the
+6 permutation calls change, only limits, LSD and comparison intervals (relative difference <= 4e-7); p-values and
+letters identical. Related test files (40) pass.
+
+2026-12-21, outside review item 7 (P0): `pm_vc_boot()` (`R/vc-test.R`) gave (0 + 1)/(0 + 1) = 1 when no draw was
+valid and labelled any shortfall "stopped early". Now: no valid draw -> p NA and note "not tested: all k bootstrap
+refits failed" (varcomp() warns with it, anova.semireg() shows it in the test column); label "(B draws, k failed,
+stopped early)" with "stopped early" only when the 20-exceedance rule broke the loop before `nboot`. New
+`pm_check_count(x, name, zero = FALSE)` (`R/misc.R`), one check of every resampling count: permmodels() and
+permlmer() `nperm` (when `perms` is NULL), bootmodels() and permindex() `nsim`, varcomp(test = TRUE) `nsim` and
+(bootstrap) `nboot`, anova.semireg(joint_method = "bootstrap") `nboot`, heritability() `nsim` and `nboot` (>= 0).
+Before: varcomp nboot = 0 gave p = 1, nboot = 2.5 ran 2 draws, nboot = NA an unclear error; permmodels nperm = 2.5
+ran 2 permutations, -1 or "a" an unclear error; bootmodels nsim = 0 a names error. Tests (`test-vc-test.R`, 0.2 s):
+the workers replaced by a map that fails chosen draws (`local_mocked_bindings(pm_perm_mapper =)`): all fail -> NA,
+label "(0 draws, 30 failed)", varcomp warning; half fail -> "(15 draws, 15 failed)", p = 1/16; count errors.
+Related tests (varcomp, heritability, permindex, bootmodels, permlmer, permmodels-fl, perm-engine, anova-lmer,
+publish-readers, semipred, semireg-engine) pass.
+
+2026-12-21, outside review item 2 (fit data, answers to Q4): gls and lme have no model frame, so data changed after
+the fit gave other means without a word (gls/lme: 2.04 vs 1.28 after x + 1), `predictmeans(gls, data = saved)` still
+read the changed data (getData came before the user's data for nlme and lmer), and `predictmeans(lmer, data = saved)`
+stopped. Now: `pm_get_data(model, data = NULL)` (`R/utils-refit.R`), the one place for the data of a fit: the user's
+data (argument, or `attr(model, "pm_data")` for gls/lme, set by predictmeans() and covariatemeans() so that
+Kenward-Roger and every other reader take the same rows), else lme's own copy (`model$data`, keep.data), else the
+call's data, else getData(); then `pm_used_rows()` (subset; na.omit/na.exclude rows removed by their row names, so
+getData()'s rows, which for gls keep na.exclude rows, come out right) and `pm_check_nlme_data()`: X b from the fit's
+terms (saved bases) and contrasts equals `fitted[, "fixed"]` (lme) / `fitted` (gls) to 1e-8 relative, and the
+response equals fitted + residuals; else a stop (condition class `pm_data_mismatch`, rethrown by the source loop of
+`pm_recover_data()`) listing the causes. `pm_recover_data()` (`R/refgrid.R`): the user's data first for every class;
+`pm_check_refit_data()` also runs on the user's data (lm, glm, lmer: wrong data given stop). `model$terms`, not
+`terms()`: the package's terms.gls() reads the data (recursion). Found on the way: `get_cor_grouping()`
+(`R/build-variance-matrices.R`) removed na.exclude rows a second time (20 groups for 22 rows). Tests
+(`test-refit-data.R`): drift for gls (stop), lme (fit's means), lmer (stop); `data = saved` for gls, lmer and
+covariatemeans(gls); wrong data for gls, lmer, lm; a changed response only; after serialisation; subset, na.omit,
+na.exclude and varFixed weights for gls/lme against a hand computation (x at the mean of the fit's rows, poly basis
+from them). Full suite: 0 failures after renaming a clash with the existing `pm_fit_rows()` (pm_data); snapshot of
+the 52 calls identical.
+
+2026-12-21, outside review item 5 (F10, answers to Q3): with `average = "response"` the ratio is exp(est1 - est2),
+the back-transformed ratio of the model-scale means, while the means table shows averages of back-transformed cells;
+`pm_publish()` headed it "Ratio of the means". Equal when the effect is the same in every cell (y ~ A + G Poisson:
+0.921875 both), not with an interaction (y ~ A * G: 0.9293 vs 3.278/3.556 = 0.9219). Now `pm_ratio_label(rcol,
+average)` (`R/pm-data.R`; used by pm_publish() and the two forest plots) says "ratio of the model-scale means" /
+"odds ratio of the model-scale means" when `settings$average == "response"`; `pm_advice_ratio_scale()`
+(`R/advice.R`, id `ratio_model_scale`, in the ?advice table) gives the largest difference (ratio vs ratio of the
+response means, odds ratio vs odds ratio of the response probabilities) only when some pair differs by more than
+1e-6 relative. `pm_cov_reduce_label()` records a user function by its code (deparse, one line). No
+`settings$estimand`: `settings$average` already says which means, and the advice says what the ratio is. Tests
+(`test-response-scale.R`): interaction (advice with both numbers, publish header), additive (equal, no advice),
+average = "link" (ratio = ratio of the means shown, old label), logit odds ratios, cov_reduce code. Snapshot of the
+52 calls identical.
+
+2026-12-21, outside review item 12 (speed): `pm_families()` (`R/p-adjust.R`) took the QR rank of the contrast rows
+of every family, but only Scheffe reads `r`. New argument `need_rank` (callers pass `adj == "scheffe"`: pair table,
+pm_slopes, semireg means, contrastmeans; semireg means and contrastmeans no longer build L or its QR otherwise).
+lm with 200 means (19,900 pairs): adj "none" 1.157 -> 0.602 s, "mvt" 1.726 -> 1.179 s, "scheffe" 1.20 s both.
+Snapshot of the 52 calls identical at tolerance 0; Scheffe/mvt/none pairs of semireg means, pm_slopes and
+contrastmeans identical on both builds; 16 related test files pass.
+
+2026-12-21, outside review item 13 (speed): `pm_compare_sed()` took the pair SEs as rowSums((rK V) * rK), rK the
+n(n-1)/2 x p pair rows: 19,900 x 200 x 200 for 200 means, 2/3 of the call. Plain differences (no common-cell rows)
+now take rK V = (K V)[j, ] - (K V)[i, ] (n x p products); rK itself stays (df by pair, estimability, separated
+rows, perm, mvt, Scheffe). Not the C = K V K' route (C_jj + C_ii - 2 C_ij): it loses digits when the means are
+much more variable than their differences (large block variance). Snapshot of the 52 calls: equal at 1e-12,
+differences about 2e-16 (std.error and what follows from it); printed output and letters identical. Ill-conditioned
+check (y ~ g * x, x near 2000): both routes 1e-8 from the centred fit (the fit's covariance, not the route).
+200 means, adj "none": 0.602 -> 0.325 s (1.157 s before item 12). 23 related test files pass.
+
+2026-12-21, outside review item 14 (mvt): `pm_pair_pvalues()` built cov2cor(rK V rK') of all the pairs although
+`pm_adjust_p()`/`pm_adjust_crit()` read only the blocks R[ok, ok] of each family, and the 1000-contrast check came
+after. Now `pm_cor_rows(L, V)` (`R/p-adjust.R`) returns a function of a family's rows, each block made once (memo),
+read through `pm_R_block()` (a matrix still works); `pm_mvt_size()` is the one check, called in pm_p_mvt() and
+pm_q_mvt() before the block is forced (lazy argument). Used by predictmeans, pm_slopes (whose pair SEs now come from
+rowSums((rC V) * rC), not diag of rC V rC') and semireg means (no masking needed: pairs without an SE are not in a
+family). lm with 200 means, adj = "mvt": 49.5 s and about 7 GB before the stop -> 0.53 s, 158 MB; 72 cells,
+atvar (6 families of 66 pairs): same pairs at tolerance 0, 281 -> 64 MB (45 s, mvtnorm's integrals). Snapshot of the
+52 calls identical at tolerance 0 (mvt_atvar included); mvt/scheffe/none of semireg means, pm_slopes, contrastmeans
+identical. Test (`test-p-adjust.R`): block = cov2cor of the full matrix's block, made once; 50 means stop with the
+size before any correlation is made (mocked pm_cor_rows()). Not changed: one pmvt() per pair is mvtnorm's cost
+(40 means, 780 pairs: over 9 minutes); a candidate for item 15 only if a user needs mvt with hundreds of pairs.
+
+2026-12-21, outside review item 15 (profiles of the other candidates, representative fits, one core):
+- semireg trace: `pm_sr_info()` took the effective df as sum(diag(Cov %*% C'WC)), a (p + q)^3 product for a trace.
+  Now `pm_trace_prod()` (`R/semireg-engine.R`): the sum over the nonzeros of C'WC, at most (p + q)^2 terms; df equal
+  to 1e-15 (gaussian, binomial, Gamma, glmmTMB fits); `se_ranef()` skips it (`edf = FALSE`; it never used it).
+- semireg Zt: `pm_sr_replace_Zt()` did Zt[rows, ] <- block for each smooth, which copies the sparse Zt each time
+  (Matrix replCmat4): 24% of every refit. Now Zt is joined once from its terms' row blocks (rbind); the same object
+  (identical()), 0.35 -> 0.003 s per fit at n = 3000 with six smooths. anova() of that fit 5.95 -> 4.26 s, the fit
+  2.08 -> 1.82 s; fits, logLik, anova and semipred() identical at tolerance 0.
+- Not changed, as the profiles show nothing of ours to gain: semipred() at n = 3000 (2.6 s): 35% mgcv's
+  PredictMat for 15,240 points (every observed x for 5 levels, the documented default) against 2,000 TPRS knots,
+  21% the Satterthwaite df at each point (already vectorized, pm_quad_diag()); anova.semireg() is otherwise the ML
+  refits themselves (lme4's optimizer); clmm class probabilities and mean class 0.02-0.04 s; brms ordinal and
+  binomial means 0.08-0.12 s; se_ranef() with 2,000 groups 0.38 s, of which the full inverse of the mixed model
+  equations: it needs the diagonal of the inverse's u block, which Matrix gives only through the inverse.
+53 related test files pass (semireg, semipred, se_ranef, varcomp, vc-test and the predictmeans files).
+
+2026-12-21, outside review (fuller report, Bayesian class probabilities): each class's probability is summarised by
+its posterior median, and the medians of a mean need not sum to 1 (each draw sums to 1). The stored brms fits of the
+tests: cumulative 0.963-0.978, sratio 0.961-0.978, acat 0.965-0.977, cumulative with an empty cell 0.966-0.974. New
+note `bayes_prob_medians` (`pm_advice_bayes_prob_sum()`, `R/advice.R`; limit `bayes_prob_sum = 0.001`, beyond the
+rounding of 4 printed digits) with the range of the sums and what to read instead; not for `mean_class`. No posterior
+means added (the review: only if asked). In the ?advice table; test in `test-bayes.R` (the cumulative fit; a unit
+case at 1.0005, no note, and 0.98, note).
+
+2026-12-21, Rule 1 review of 690366a..20632d3 (7 findings, each tested against the code; all fixed):
+1. gaussian gam: mgcv splits an aliased coefficient between the aliased columns (it lowers `m$rank` only), so the
+   zero-coefficient test (`pm_gam_dropped()`) missed it and an aliased level's mean at another covariate value was
+   reported estimable. `pm_gam_rank_deficient()` (`R/adapter.R`) also reads `rank < length(coefficients)`;
+   `R/refgrid.R` uses it. Test in `test-nonestimable.R` (gaussian: NA at x2 = 0, own value by default).
+2. Regression of item 2: gls/lme `data` already without the NA rows (`na.omit(d)`, row names renumbered) stopped,
+   as `pm_used_rows()` dropped the fit's NA row names from them again. Now rows are dropped only when the data have
+   more rows than the fit (`pm_fit_nrow()`), by name when all names are row names, else by position.
+3. `R/refgrid.R`: tryCatch(pm_data_mismatch = stop, error = NULL) could not rethrow (the outer error handler caught
+   the re-signalled condition), so `Kmatrix()` with wrong gls data said "Can't find the variable(s)". One error
+   handler that rethrows the mismatch.
+4. Freedman-Lane, V fixed: p from one reduced model per row (`pm_perm_fl_t()`) but pointwise limits, bonferroni and
+   sidak limits from the joint reduced model (`pm_perm_fl_T()`): p <= alpha with limits containing 0 (1 of 66
+   pairs, Oats, 199 permutations, level 0.2; the reviewer's enumeration of 720). `pm_perm_fl_t(keep_T = TRUE)`
+   (and the robust one) returns each row's permuted |t| (k x B, the size of the joint T), `pm_perm_family()` passes
+   it as `Tp`; `pm_pair_table()`, `contrastmeans()` and `pm_adjust_crit()` (bonferroni, sidak) use it; max-|t|
+   keeps T. Snapshot: only the four Freedman-Lane calls change, in conf.low/high, lsd and comparison limits.
+5. Same functions: a row with fewer valid statistics than permutations kept e = !exact; now
+   `e <- !perm$exact | valid < perm$nperm` (as `pm_perm_crit()` already did).
+6. `pm_check_nlme_data()` ran 17 times per predictmeans() call of a gls fit (4 for lme). `pm_attach_fit_rows()`
+   (`R/utils-refit.R`, called by predictmeans() and covariatemeans()) finds and checks the rows once and keeps them
+   as attr(model, "pm_data") (marked); `pm_get_data()` returns them when no other data are asked for. Now 1.
+7. `ratio_model_scale` text shortened to the two numbers and what to do (under 200 characters).
+Also a misplaced comment in `R/tidy.R` (pm_cov_fixed()'s, above pm_mask_nonestimable()). Tests: test-refit-data.R
+(NA rows, one check, Kmatrix message), test-perm-maxt.R (limits agree with p: enumerated and sampled, none, sidak,
+bonferroni, contrastmeans); 41 files with gls/lme fits and 39 permutation files pass (one tidy snapshot updated:
+the Freedman-Lane pairs' limits).
+
+2026-12-21, CI of PR 94 (two tests of this block, no package code): the mvt size test needs mvtnorm (Suggests;
+`adj = "mvt"` asks for it before the size check), red on the hard-dependencies job: `skip_if_not_installed("mvtnorm")`
+(reproduced here with a library without mvtnorm: 1 error, then 0). macOS: mgcv zeroed `z` rather than `Aa3` (which
+of two aliased columns it drops depends on the platform's pivoting; the means were right there): the test accepts
+either.

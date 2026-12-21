@@ -55,7 +55,7 @@ pm_ranef_cov.merMod <- function(model) {
   gaus <- lme4::isLMM(model)
   w <- if (gaus) model@resp$weights else model@resp$sqrtWrkWt()^2
   # lme4's GLMM working weights include 1/sigma^2 (pm_sr_info(s2 = ))
-  info <- pm_sr_info(X, Z, Lambda, w, b, c(all = ncol(Z)), character(0), s2 = if (gaus) 1 else s2)
+  info <- pm_sr_info(X, Z, Lambda, w, b, c(all = ncol(Z)), character(0), s2 = if (gaus) 1 else s2, edf = FALSE)
   V <- as.matrix(info$CovMat) * s2
   # conditional (lme4 condVar): sigma^2 Lambda (Lambda'Z'WZ Lambda + I)^-1 Lambda'
   ZL <- Z %*% Lambda

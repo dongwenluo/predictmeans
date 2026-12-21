@@ -1,7 +1,8 @@
 # Timing check for pull requests: key timings of this version against the
 # base branch, both run on the same machine (so the runner's speed cancels).
 # Fails (exit status 1) when a timing is more than 1.5 times the base's and
-# at least 0.1 s longer, or when a call that runs in the base fails here.
+# at least 0.1 s longer, or when a call that runs in the base fails here; a
+# call that fails in both is reported.
 # Usage: Rscript --no-init-file dev/benchmarks-ci.R <lib-base> <lib-new>
 # (run by .github/workflows/benchmarks.yaml; each library is timed in its own
 # R process, since one session cannot load two versions of a package).
@@ -72,10 +73,17 @@ run <- function(lib) {
 b <- run(lib_base)
 n <- run(lib_new)
 tab <- data.frame(base = b[names(n)], new = n, row.names = names(n))
-tab$ratio <- round(tab$new / tab$base, 2)
-tab$slower <- !is.na(tab$ratio) & tab$ratio > 1.5 & (tab$new - tab$base) >= 0.1
+ratio <- tab$new / tab$base                    # (unrounded for the decision; rounded only in the table)
+tab$ratio <- round(ratio, 3)
+tab$slower <- !is.na(ratio) & ratio > 1.5 & (tab$new - tab$base) >= 0.1
 cat("Seconds (minimum of 3 runs; permutation tests 1 run):\n")
 print(tab)
+# a call that fails in both versions has no timing at all: say so (the benchmark needs fixing)
+both <- is.na(tab$new) & is.na(tab$base)
+if (any(both)) {
+  cat("\nFails in both versions (no timing; fix the call in dev/benchmarks-ci.R):",
+      paste(rownames(tab)[both], collapse = ", "), "\n")
+}
 # a call that runs in the base but fails in this version is a failure, not a missing timing (outside review F07)
 tab$failed <- is.na(tab$new) & !is.na(tab$base)
 if (any(tab$failed)) {

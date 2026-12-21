@@ -2,9 +2,18 @@
 
 test_that("pm_perm_crit(): the k-th largest permuted |t|, per row or per family", {
   T <- rbind(1:19, (1:19) / 2)
-  expect_equal(pm_perm_crit(T, 0.1), c(18, 9))            # k = floor(0.1 * 20) = 2
-  expect_equal(pm_perm_crit(T, 0.1, family = c("a", "a")), c(18, 18))
+  h <- 5e-7                                               # half a rounding unit (digits = 6)
+  expect_equal(pm_perm_crit(T, 0.1), c(18, 9) + h)        # k = floor(0.1 * 20) = 2
+  expect_equal(pm_perm_crit(T, 0.1, family = c("a", "a")), c(18, 18) + h)
   expect_equal(pm_perm_crit(T, 0.01), c(Inf, Inf))        # too few permutations
+  # complete enumeration: k = floor(alpha B) + 1 (B = 20: the 3rd largest, not the 2nd)
+  T20 <- rbind(1:20)
+  expect_equal(pm_perm_crit(T20, 0.1), 19 + h)
+  expect_equal(pm_perm_crit(T20, 0.1, exact = TRUE), 18 + h)
+  expect_equal(pm_perm_crit(cbind(T20, NA), 0.1, exact = TRUE), 19 + h)   # an NA: +1 rule again
+  # rounded as the p-values are: |t| = 18.0000004 is a tie with 18 (p = 3/20 > 0.1), so not beyond c
+  expect_true(18.0000004 <= pm_perm_crit(T20, 0.1, exact = TRUE))
+  expect_equal(pm_perm_p(18.0000004, T20, exact = TRUE), 3/20)
 })
 
 test_that("contrastmeans() limits: t limits, and permutation-t limits that agree with the test", {

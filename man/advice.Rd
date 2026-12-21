@@ -36,6 +36,8 @@ result, in plain words and with the remedy its text gives; \code{\link{pm_publis
   \code{aliased_covariate} \tab predictmeans \tab a covariate is constant within a factor's levels \cr
   \code{large_se} \tab predictmeans \tab a mean's SE is over 3 times the median SE \cr
   \code{lsd_varies} \tab predictmeans \tab the average LSD judges some pair differently from its own test \cr
+  \code{ratio_model_scale} \tab predictmeans \tab \code{average = "response"}: the pairs' ratios are of the model-scale
+    means and differ from the ratios of the response means shown \cr
   \code{bias_adjust} \tab predictmeans, covariatemeans \tab back-transformed means are a typical cluster's or a median, not the mean \cr
   \code{contrast_common_cells} \tab contrastmeans, pm_joint \tab contrasts (tests) are estimated on the cells their means share \cr
   \code{small_df} \tab predictmeans, contrastmeans \tab degrees of freedom below 5 \cr
@@ -46,6 +48,7 @@ result, in plain words and with the remedy its text gives; \code{\link{pm_publis
   \code{survival_model} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a Cox model with robust SEs by cluster (marginal hazard ratios of the working-independence model; the sandwich gives their SEs) or a frailty / random effect (conditional ones) \cr
   \code{posterior_not_converged} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 \cr
   \code{posterior_few_draws} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab fewer than 1,000 posterior draws: the interval limits have a large Monte Carlo error \cr
+  \code{bayes_prob_medians} \tab predictmeans (Bayesian ordinal fits) \tab the posterior medians of a mean's class probabilities sum to more than 0.001 away from 1 \cr
   \code{foreign_basis} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a model class without an adapter in predictmeans, handled through emmeans or marginaleffects (\code{?pm_coef}) \cr
   \code{gam_first_predictor} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{gam} family with several linear predictors (\code{gaulss}, \code{gammals}, \code{twlss}, \code{ziplss}, ...): which predictor the means are of, and their scale \cr
   \code{anova_unbalanced_typeI}, \code{_typeII}, \code{_typeIII} \tab anova \tab unbalanced data: what the type tests \cr

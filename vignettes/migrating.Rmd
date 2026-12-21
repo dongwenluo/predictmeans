@@ -880,7 +880,7 @@ pm$means
 - **Advice**: every result carries cautions from this fit and these data (empty cells, singular fit, small df,
   complete separation, ...), read with `advice()`.
 - **Tables and figures for a paper**: `pm_publish()` (text, LaTeX, Markdown, Word), `pm_inline()`,
-  `autoplot(type = "bar", letters = TRUE)`, `pm_figure()`, `pm_save()`.
+  `pm_equation()` (the model as equations), `autoplot(type = "bar", letters = TRUE)`, `pm_figure()`, `pm_save()`.
 - **More model classes**: ordinal and categorical responses, survival models, `mmrm`, `betareg`, Bayesian
   `brms`, `rstanarm` and `MCMCglmm` fits (articles on the package website), and other classes through emmeans'
   basis (`?pm_coef`); fewer dependencies; faster Kenward–Roger and Satterthwaite.

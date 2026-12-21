@@ -100,10 +100,27 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   back-transformed. Bayesian slopes and curves published as posterior summaries; `print.pm_semimeans()` removed.
   Rule 1 review of `ea0a52b..57fab8b` (high): 14 findings, fixed in `013f1d7` (decimals, notes for letters, vcov, KR,
   z, permlist and equivalence, ordinal probabilities table, semireg labels via `pm_back_label(random =)` and
-  `bias_hint`, advice option); last reviewed commit: `013f1d7`. R CMD check with the full suite on `013f1d7`: running (result to be added);
+  `bias_hint`, advice option); last reviewed commit: `013f1d7`. R CMD check with the full suite on `013f1d7`: 0/0/0;
   check_pkgdown clean. Earlier the same day: the seven output fixes (no tests without `adj`, column order,
   comparison-interval line only with `letter_ci`, constant covariate column, `pm_check_dots()`, median note,
-  `pm_trans_check()`), reviewed and fixed in `2dcdecb`. Next: PR to `main` when the maintainer asks.
+  `pm_trans_check()`), reviewed and fixed in `2dcdecb`. Merged into `main` by PR #93 (`cd8637c`, all 7 CI checks
+  green); `local-dev` and the cloud branch fast-forwarded to it. Then the outside review of 2026-12-21
+  (`dev/review-external-2026-12-21.md`; answers of two outside AIs to its 7 questions tested there): done items 1
+  (non-estimable means: semireg empty cells left out; gam and semireg aliased levels NA, `pm_mask_nonestimable()`),
+  3 (Cox terms), 4 (covariate note), 8 (worker packages), 11 (permutation SEs from the diagonal) and Block 3
+  (version-proof tests, CI jobs with hard dependencies only, 17 tests guarded for missing Suggests, timing gate).
+  Then (2026-12-21) the rest of that review: items 6 (exact enumeration: p = b/B, limits at the (floor(alpha B) +
+  1)-th largest |t|, from the same rounded statistics), 7 (bootstrap with no valid draw: NA and a record), 2 (gls/lme
+  data checked against the fit; the user's data first for every class), 5 (ratio estimand label with
+  `average = "response"`), 12-15 (speed: rank only for Scheffe, pair SEs by index, mvt correlation per family with a
+  size check, semireg Zt and effective df) and the Bayesian medians note (`bayes_prob_medians`). Rule 1 review of
+  `690366a..20632d3` (high): 7 findings, fixed in `8630154` (gaussian gam aliasing from the rank; gls/lme data
+  without the NA rows; `Kmatrix()` rethrows the data mismatch; Freedman-Lane pointwise/bonferroni/sidak limits from
+  each pair's own permutations; the nlme data check once per call; shorter `ratio_model_scale`); last reviewed
+  commit: `8630154`. Full suite on `20632d3`: 141 files, 928 tests, 0 failures (files touched by the fixes rerun
+  after them); snapshot of the 52 calls against `690366a`: only the permutation calls change, in their limits, LSD
+  and comparison intervals; check_pkgdown clean; R CMD check with the full suite (NOT_CRAN) on `8630154`: 0/0/0. Next: PR to `main` (asked
+  by the maintainer, 2026-12-21).
 - Last done (2026-12-18, output review, block 1 of 5): one column order for every result table (`pm_col_order()`,
   `R/tidy.R`: keys (atvar first), statistics, second-scale columns, then group/n/estimable); `$pairs` with `atvar`
   lists only within-level pairs (the 1.x matrices keep all; advice counts 66 -> 18 in the Oats case), a `contrast`
@@ -384,7 +401,7 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `013f1d7` (2026-12-20, cloud: review of `ea0a52b..57fab8b`, R Markdown tables as the default; 14 findings fixed in `013f1d7`). Before it: `2dcdecb` (2026-12-20, cloud: review of `9bc75cf..13a88bd`, output fixes; 11 findings). Before it: `9bc75cf` (2026-12-18, output review blocks). Before it: `a9e7d3f` (2026-12-17, cloud: review of `a0bfa8f..5502ebb`, coxme and MCMCglmm equations, curve covariates; 9 findings fixed in `a9e7d3f`). Before it: `a0bfa8f` (2026-12-16, cloud: review of `c79bb2b..411e544`, pm_equation, pm_publish readers, 11 findings fixed). Before it: `19f62ed` (2026-12-13; R CMD check 0/0/0 on it, cloud: review of `c79bb2b..f09d9b8`, `pm_slopes(scale = "response")`, 12 findings, 11 fixed, 1 answered). Before it: `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
+**Last reviewed commit (Rule no. 1):** `8630154` (2026-12-21, cloud: review of `690366a..20632d3`, outside review 2026-12-21 items and speed; 7 findings fixed in `8630154`). Before it: `013f1d7` (2026-12-20, cloud: review of `ea0a52b..57fab8b`, R Markdown tables as the default; 14 findings fixed in `013f1d7`). Before it: `2dcdecb` (2026-12-20, cloud: review of `9bc75cf..13a88bd`, output fixes; 11 findings). Before it: `9bc75cf` (2026-12-18, output review blocks). Before it: `a9e7d3f` (2026-12-17, cloud: review of `a0bfa8f..5502ebb`, coxme and MCMCglmm equations, curve covariates; 9 findings fixed in `a9e7d3f`). Before it: `a0bfa8f` (2026-12-16, cloud: review of `c79bb2b..411e544`, pm_equation, pm_publish readers, 11 findings fixed). Before it: `19f62ed` (2026-12-13; R CMD check 0/0/0 on it, cloud: review of `c79bb2b..f09d9b8`, `pm_slopes(scale = "response")`, 12 findings, 11 fixed, 1 answered). Before it: `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
 F01-F11, R >= 4.4, glmmTMB to Suggests; F02 TOST, F03 legitimate uses, F01, F05, F09 algebra and the glmmTMB refit
 paths checked fine; 14 findings, all fixed in `3db9db4`; snapshot of the 52 calls unchanged by the fixes;
 `check_pkgdown()` clean; R CMD check 0 errors, 0 warnings, 0 notes (tests included). The fixes themselves are reviewed with the next block). Before it:

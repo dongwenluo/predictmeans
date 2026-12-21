@@ -31,7 +31,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   # other than the smooths, each mean its own variance with random slopes or
   # curves)
   bt <- pm_cov_back(g$des$semer, trans, bias_adjust, sigma, exclude = names(semireg$smooths$maps),
-                    smooths = semireg$smooths, rg = g$des$KK$refgrid)
+                    smooths = semireg$smooths, rg = g$des$KK$refgrid, rows = g$des$keep)
   means <- pm_srm_means(g, d, bt, level)
   pairs <- NULL
   if (g$n > 1) {
@@ -56,6 +56,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
                    version = as.character(utils::packageVersion("predictmeans")))
   vars <- unlist(strsplit(modelterm, ":"))
   V <- g$V
+  if (any(g$ne)) V[g$ne, ] <- V[, g$ne] <- NA              # (vcov() of means that cannot be estimated: NA, as predictmeans())
   if (length(atvar)) {               # (as predictmeans(): the means grouped by the levels of 'atvar')
     o <- do.call(order, unname(as.list(means[c(atvar, setdiff(vars, atvar))])))
     means <- means[o, , drop = FALSE]
@@ -74,6 +75,8 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
                            settings$df_cases, singular = FALSE, health = FALSE)
   rows$bias_ratio <- pm_advice_bias_ratio(out)
   rows$conv <- pm_sr_fit_conv_advice(semireg, h)
+  if (any(g$ne)) rows$na <- pm_advice("nonestimable_means", pm_nonestimable_text(sum(g$ne), "mean(s)",
+                                      "Their estimable differences are kept; see vignette(\"missing-cells\")."), "caution")
   rows <- Filter(Negate(is.null), rows)
   if (length(rows)) out <- pm_add_advice(out, do.call(rbind, unname(rows)))
   out
@@ -101,21 +104,46 @@ pm_srm_design <- function(semireg, modelterm, covariate, unconditional, cov_redu
   levs <- do.call(paste, c(lapply(lab, as.character), sep = ":"))
   D <- as.matrix(des$D_mx)
   C <- as.matrix(des$sig.epsHat^2 * des$sm_Cov)
-  # a cell without data (no covariate values to average: NaN in its row) is not estimable here: NA, said once
+  # a cell without data (no covariate values to average: NaN in its row) is left out of the means, as
+  # predictmeans() does for other models (pm_estimate_means(), R/predictmeans-stages.R; vignette("missing-cells"));
+  # des$keep: the rows kept (bias_adjust variances, pm_cov_back())
   empty <- apply(is.na(D), 1, any)
+  if (all(empty)) stop("No mean of ", sQuote(modelterm), " has data to estimate it from.", call. = FALSE)
+  keep <- which(!empty)
   if (any(empty)) {
-    message(sum(empty), " mean(s) of ", sQuote(modelterm), " are for cells without data (",
-            paste(utils::head(do.call(paste, c(lapply(des$pred_df[empty, vars, drop = FALSE], as.character), sep = ":")),
-                              5), collapse = ", "), if (sum(empty) > 5) ", ..." else "",
-            "): not estimable from a semireg fit, given as NA.")
-    D[empty, ] <- 0
+    des$keep <- keep
+    D <- D[keep, , drop = FALSE]
+    lab <- lab[keep, , drop = FALSE]
+    rownames(lab) <- NULL
+    levs <- levs[keep]
+    if (NROW(des$KK$fctnames) == length(empty)) des$KK$fctnames <- des$KK$fctnames[keep, , drop = FALSE]
   }
   est <- as.numeric(D %*% des$beta_u)
   V <- D %*% C %*% t(D)
   dimnames(V) <- list(levs, levs)
   n <- length(est)
-  list(des = des, lab = lab, levs = levs, D = D, empty = empty, est = est, V = V, se = sqrt(diag(V)), n = n,
-       CM = if (n > 1) pm_pair_matrix(n))
+  CM <- if (n > 1) pm_pair_matrix(n)
+  c(list(des = des, lab = lab, levs = levs, D = D, est = est, V = V, se = sqrt(diag(V)), n = n, CM = CM),
+    pm_srm_estimable(des$KK$K, keep, length(empty), CM))
+}
+
+## Means and pairs of a semireg fit that cannot be estimated (a covariate aliased with a factor: the fit drops a
+## column, and a mean at another value of the covariate is not identified), from Kmatrix()'s flags, as
+## predictmeans() does for other models (pm_estimate_means(), pm_compare_sed(), R/predictmeans-stages.R): a pair of
+## two such means is kept when its difference is estimable. K: Kmatrix()$K of all 'nall' rows, 'keep' those kept.
+pm_srm_estimable <- function(K, keep, nall, CM) {
+  n <- length(keep)
+  ef <- attr(K, "estimable")
+  ne <- if (length(ef) == nall) !ef[keep] else rep(FALSE, n)
+  ne[is.na(ne)] <- TRUE
+  ne_pair <- if (is.null(CM)) logical(0) else { pp <- pm_pair_index(n); ne[pp$j] | ne[pp$i] }
+  np <- attr(K, "null_proj")
+  if (any(ne_pair) && !is.null(np) && nrow(np) == nall) {
+    pd <- as.matrix(CM %*% np[keep, , drop = FALSE])
+    attr(pd, "scale") <- attr(np, "scale")
+    ne_pair <- !pm_estimable_rows(pd, CM %*% as.matrix(K)[keep, , drop = FALSE])
+  }
+  list(ne = ne, ne_pair = ne_pair)
 }
 
 ## pm_semireg_means() step 2: df of the means and of their differences (one
@@ -132,9 +160,8 @@ pm_srm_df <- function(semireg, g, modelterm, vcov_adjust) {
   df_cases <- attr(dfs, "df_cases")
   dfs <- as.numeric(dfs)
   dfs[is.na(dfs)] <- Inf
-  bad <- if (n > 1) { pi0 <- pm_pair_index(n); g$empty[pi0$j] | g$empty[pi0$i] } else logical(0)  # pairs with an empty cell
   Lp <- if (n > 1) CM %*% D
-  if (any(bad)) Lp[bad, ] <- NA                           # (not estimable: no KR, not in the families)
+  if (any(g$ne_pair)) Lp[g$ne_pair, ] <- NA                 # (not estimable: no KR, not in the families)
   kr <- if (isTRUE(vcov_adjust) && n > 1 && !is.null(des$cov_idx)) pm_sr_kr(semireg, Lp, des$cov_idx)
   if (!is.null(kr)) {
     pd <- dfs[-seq_len(n)]
@@ -144,23 +171,20 @@ pm_srm_df <- function(semireg, g, modelterm, vcov_adjust) {
                        " pairs, those of fixed effects only"), "; adjusted SEs); ", df_label,
                        if (all(kr$rows)) " (means)" else " (means, other pairs)")
   }
-  list(dfs = dfs, df_label = df_label, df_cases = df_cases, bad = bad, kr = kr)
+  dfs[c(g$ne, g$ne_pair)] <- NA
+  list(dfs = dfs, df_label = df_label, df_cases = df_cases, kr = kr)
 }
 
 ## pm_semireg_means() step 3: the means table (with the response scale of a
 ## link other than identity).
 pm_srm_means <- function(g, d, bt, level) {
-  n <- g$n; est <- if (is.null(g$est_lim)) g$est else g$est_lim; se <- g$se; empty <- g$empty
+  n <- g$n; est <- if (is.null(g$est_lim)) g$est else g$est_lim; se <- g$se
+  est[g$ne] <- se[g$ne] <- NA                              # (not estimable: NA on every scale)
   df_m <- d$dfs[seq_len(n)]
-  df_m[empty] <- NA
   tq <- stats::qt(1 - level/2, df_m)
   means <- cbind(g$lab, estimate = est, std.error = se, df = df_m, conf.low = est - tq*se, conf.high = est + tq*se,
-                 estimable = rep(TRUE, n))           # (the column of predictmeans()' means; summary() reads it)
+                 estimable = !g$ne)                  # (the column of predictmeans()' means; summary() reads it)
   rownames(means) <- NULL
-  if (any(empty)) {
-    means[empty, c("estimate", "std.error", "conf.low", "conf.high")] <- NA
-    means$estimable[empty] <- FALSE
-  }
   if (!is.null(bt$h)) {
     # (on the estimable means; with row variances, those of the same rows)
     at <- function(f, fv, x) {
@@ -180,23 +204,23 @@ pm_srm_means <- function(g, d, bt, level) {
     means$response.conf.low <- ci$low
     means$response.conf.high <- ci$high
   }
-  means
+  pm_mask_nonestimable(means, names(g$lab))                # (R/tidy.R)
 }
 
 ## pm_semireg_means() step 4: the pairs table (the columns of
 ## predictmeans()$pairs; families and adjustment, R/p-adjust.R) and the letters
 ## among all means (no atvar).
 pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL) {
-  n <- g$n; CM <- g$CM; levs <- g$levs; lab <- g$lab; bad <- d$bad; kr <- d$kr; dfs <- d$dfs
+  n <- g$n; CM <- g$CM; levs <- g$levs; lab <- g$lab; kr <- d$kr; dfs <- d$dfs
   pp <- pm_pair_index(n)
   df_p <- dfs[-seq_len(n)]
   pe <- drop(CM %*% g$est)
   # unadjusted SEs without the pairs x pairs covariance (n(n-1)/2 squared: 3.2 GB at 200 means; outside review F09);
-  # the full covariance only for adj = "mvt", which needs its correlation
+  # adj = "mvt": the correlation one family at a time (pm_cor_rows())
   CV <- CM %*% g$V
   pse <- sqrt(rowSums(CV * CM))
   if (!is.null(kr)) pse[kr$rows] <- kr$se                 # (KR-adjusted SEs of the fixed-effect pairs)
-  pe[bad] <- pse[bad] <- NA
+  pe[g$ne_pair] <- pse[g$ne_pair] <- NA
   sa <- pm_separated_apply(CM %*% g$D, health, pe, pse)   # (pairs that use separated rows: their limit, no SE)
   pe <- sa$est
   pse <- sa$se
@@ -218,15 +242,9 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
   pairs$p.value <- p
   # all the pairs, or the pairs within each level of atvar (R/p-adjust.R)
   fams <- pm_families(if (is.null(atvar)) rep("all", length(p)) else by, est = !is.na(stat),
-                      ij = cbind(pp$j, pp$i), L = CM %*% g$D)
-  R <- if (adj == "mvt") {
-    out <- bad | sa$sep
-    pV0 <- as.matrix(tcrossprod(CV, CM))
-    pV0[out, ] <- 0
-    pV0[, out] <- 0
-    diag(pV0)[out] <- 1
-    stats::cov2cor(pV0)
-  }
+                      ij = cbind(pp$j, pp$i), L = if (adj == "scheffe") CM %*% g$D, need_rank = adj == "scheffe")
+  # (the pairs in a family have an SE: non-estimable and separated pairs are left out by pm_families())
+  R <- if (adj == "mvt") pm_cor_rows(CM, g$V)
   p_adj <- pm_adjust_p(adj, stat, p, df_p, fams, R = R)
   pairs$p.adj <- p_adj
   if (!is.null(eqm)) pairs$p.equiv <- pm_tost(pe, pse, df_p, eqm)      # (TOST, R/vcov.R; as predictmeans())
@@ -240,7 +258,7 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
     pairs$adj.conf.low <- pe - crit_adj*pse
     pairs$adj.conf.high <- pe + crit_adj*pse
   }
-  if (any(bad)) pairs[bad, vapply(pairs, is.numeric, logical(1))] <- NA   # (pairs with a cell without data)
+  if (any(g$ne_pair)) pairs[g$ne_pair, vapply(pairs, is.numeric, logical(1))] <- NA   # (pairs not estimable)
   pairs$p.method <- if (adj == "tukey") "tukey" else if (any(is.finite(dfs))) "t" else "z"
   # a log link: ratios of the means; a logit link: odds ratios
   kind <- if (is.list(fam)) switch(fam$link, log = "ratio", logit = "odds.ratio", NULL)
@@ -249,7 +267,7 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
   if (is.null(atvar)) {             # letters among all means
     P <- matrix(1, n, n, dimnames = list(levs, levs))
     P[cbind(pp$j, pp$i)] <- P[cbind(pp$i, pp$j)] <- p_adj
-    group <- unname(pm_letter_groups(P, !g$empty & !is.na(g$se), level))   # (no letter without an SE)
+    group <- unname(pm_letter_groups(P, !g$ne & !is.na(g$se), level))   # (no letter without an SE)
   }
   list(pairs = pairs, group = group)
 }

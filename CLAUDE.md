@@ -20,6 +20,16 @@ effective**. Check every change against all four before it is done:
   (short output and docs, one table layout everywhere, no noise) and in
   structure (each decision in one place, small functions, no duplicated
   code).
+- Vectorized (maintainer, 2026-12-21): whole columns, matrices or blocks at
+  once, no R loop over rows, pairs or draws where a matrix operation does it;
+  compute only what is used (the diagonal of K V K' by
+  `rowSums((K %*% V) * K)`, never the full product; a rank, joint test or
+  correlation only when the method needs it; pair differences by index, not a
+  dense contrast matrix, where a pair is a plain difference); no dense
+  pairs x pairs or n x n object unless needed, and its size checked before it
+  is made. A speed change gives the same numbers (snapshot at tolerance 0) and
+  is timed on the whole call, not the arithmetic alone (`dev/benchmarks.R`;
+  a profile with `Rprof()` shows where the time goes).
 - Explained: when a result needs a choice or caution the user may not know
   (unbalanced design, empty cells, aliased covariate, singular fit,
   extrapolated mean, small df, many tests), the output says so in one plain

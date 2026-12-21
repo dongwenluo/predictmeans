@@ -117,6 +117,8 @@ heritability <- function(model, genotype,
   pm_bayes_refuse(model, "heritability()")                  # (Bayesian fits: R/bayes.R)
   method <- match.arg(method)
   piepho <- match.arg(piepho)
+  pm_check_count(nsim, "nsim")                             # (R/misc.R)
+  pm_check_count(nboot, "nboot", zero = TRUE)
   methods <- if (method == "all") c("standard", "cullis", "piepho", "oakey", "reliability", "simulated") else method
   if (!is.null(seed)) set.seed(seed)
   if (method == "family" && !(is.numeric(relationship) && length(relationship) == 1 && relationship > 0 &&

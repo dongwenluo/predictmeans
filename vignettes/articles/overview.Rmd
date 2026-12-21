@@ -88,7 +88,7 @@ Each task has one worked home; this page links to it rather than repeating it.
 | Breeding trials: heritability, genetic values | [Tree improvement](tree-improvement.html) |
 | Bayesian fits (brms, rstanarm, MCMCglmm) | [Bayesian fits](bayesian.html) |
 | mmrm, betareg and other classes | [Other model classes](other-classes.html) |
-| Tables and figures for a paper (`pm_publish()`, `pm_figure()`) | [Getting started](predictmeans.html) |
+| Tables, model equations and figures for a paper (`pm_publish()`, `pm_equation()`, `pm_figure()`) | [Getting started](predictmeans.html) |
 
 The two examples below are not covered elsewhere: repeated measurements over time, and a GLM with a covariate.
 

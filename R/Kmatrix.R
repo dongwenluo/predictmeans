@@ -209,8 +209,9 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
   # the null space of the design matrix of the fit (rank-deficient fits only:
   # aliased or dropped coefficients), for the estimability check
   null_space <- NULL
-  if (info$builder != "gam" && info$rank_deficient(colnames(basis(model_data[1, , drop = FALSE])))) {
+  if (info$rank_deficient(colnames(basis(model_data[1, , drop = FALSE])))) {
     null_space <- if (inherits(model, c("coxph", "coxme"))) pm_surv_null_space(model, basis(model_data)) else
+      if (info$builder == "gam") pm_null_space(basis(model_data)[, pm_gam_parametric(model), drop = FALSE]) else
       pm_null_space(basis(model_data))
   }
   # Covariates that are a function of a factor (a site-level value such as

@@ -45,7 +45,9 @@ for balanced data).}
 \item{exact}{\code{TRUE}: \code{perms} holds every permutation the design allows (a complete enumeration), so
 p-values are the proportion of them with a statistic at least as large as the observed one. Otherwise (the
 default \code{FALSE}) the observed data count as one of the permutations: p = (b + 1)/(B + 1), never 0.
-\code{exact = TRUE} without \code{perms}, or with repeated columns, is ignored with a warning.}
+\code{exact = TRUE} without \code{perms}, or with repeated columns, is ignored with a warning; so is it when a
+refit fails (the enumeration is then incomplete). \code{predictmeans()} and \code{contrastmeans()} with this
+result use it too: exact p-values, max-|t| adjustments and permutation limits.}
 
 \item{data}{The data the model was fitted to, when they cannot be found from the model's call (e.g. after
 transforming variables outside the data).}

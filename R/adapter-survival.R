@@ -56,14 +56,28 @@ pm_surv_frailty_rows <- function(tt) {
 ## frailty(sparse = FALSE)): no mean can be built from them, so stop and name them
 pm_surv_supported <- function(model, cols) {
   b <- pm_coef(model)
-  miss <- setdiff(names(b)[!is.na(b)], cols)
-  if (length(miss)) {
-    stop("predictmeans handles Cox and survreg models with fixed effects, strata(), cluster and sparse frailty ",
-         "terms; the coefficients ", paste(utils::head(miss, 4), collapse = ", "), if (length(miss) > 4) ", ...",
-         " come from a term it cannot build means from (tt(), pspline(), ridge(), an interaction with strata() ",
-         "or frailty(sparse = FALSE)). Refit without it, or with the covariate as an ordinary term.", call. = FALSE)
-  }
-  invisible(TRUE)
+  pm_surv_unsupported_stop(setdiff(names(b)[!is.na(b)], cols))
+}
+
+## The same check from the formula alone, before the data are read (a tt() term makes the fit's frame the expanded
+## risk sets, which older survival versions reported as changed data; outside review 2026-12-21): tt(), pspline(),
+## ridge() and interactions with strata() named by their terms
+pm_surv_terms_check <- function(model) {
+  tt <- tryCatch(stats::terms(model), error = function(e) NULL)
+  if (is.null(tt)) return(invisible(TRUE))
+  lab <- attr(tt, "term.labels")
+  bad <- grepl("^(survival::)?(tt|pspline|ridge)\\(", lab) | (grepl("strata(", lab, fixed = TRUE) & grepl(":", lab))
+  pm_surv_unsupported_stop(lab[bad], what = "terms")
+}
+
+pm_surv_unsupported_stop <- function(miss, what = "coefficients") {
+  if (!length(miss)) return(invisible(TRUE))
+  nm <- paste0(paste(utils::head(miss, 4), collapse = ", "), if (length(miss) > 4) ", ...")
+  stop("predictmeans handles Cox and survreg models with fixed effects, strata(), cluster and sparse frailty terms; ",
+       if (what == "terms") paste0("it cannot build means from the term ", nm) else
+         paste0("the coefficients ", nm, " come from a term it cannot build means from"),
+       " (tt(), pspline(), ridge(), an interaction with strata() or frailty(sparse = FALSE)). Refit without it, or ",
+       "with the covariate as an ordinary term.", call. = FALSE)
 }
 
 ## Column means of the design of a Cox fit (coxph sets them to 0 for 0/1 columns in $means, so they are taken from

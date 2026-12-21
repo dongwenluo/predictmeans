@@ -31,13 +31,16 @@ pm_adjust_extra_methods <- c("sidak", "scheffe", "mvt")
 ## in the estimable pairs, from 'ij', the two means of each pair; without
 ## 'ij', from the number of pairs k(k-1)/2) and r (rank of the rows of 'L',
 ## the estimable contrasts in coefficient space; or 'rank'; else k - 1).
-pm_families <- function(fam, est, ij = NULL, L = NULL, rank = NULL) {
+## Only Scheffe reads r: with need_rank = FALSE it is NA and no QR is made
+## (a third of the time of 200 means; outside review 2026-12-21, item 12).
+pm_families <- function(fam, est, ij = NULL, L = NULL, rank = NULL, need_rank = TRUE) {
   lev <- unique(fam[!is.na(fam)])
   lapply(stats::setNames(lev, lev), function(f) {
     idx <- which(fam %in% f)
     ok <- idx[est[idx]]
     k <- if (!is.null(ij)) length(unique(c(ij[ok, 1], ij[ok, 2]))) else (1 + sqrt(1 + 8*length(idx)))/2
-    r <- if (!is.null(rank)) rank else if (!is.null(L) && length(ok)) qr(as.matrix(L[ok, , drop = FALSE]))$rank else k - 1
+    r <- if (!need_rank) NA_real_ else if (!is.null(rank)) rank else
+      if (!is.null(L) && length(ok)) qr(as.matrix(L[ok, , drop = FALSE]))$rank else k - 1
     list(idx = idx, ok = ok, m = length(ok), k = k, r = max(r, 1))
   })
 }
@@ -56,20 +59,46 @@ pm_adjust_p <- function(adj, t, p, df, fams, R = NULL, perm_T = NULL) {
     out[ok] <- if (adj == "none" || f$m < 2) {
       p[ok]
     } else if (!is.null(perm_T) && adj %in% pm_perm_maxt_methods) {
-      pm_perm_maxT(perm_T$obs[ok], perm_T$T[ok, , drop = FALSE], stepdown = adj == "westfall", p_raw = p[ok])
+      pm_perm_maxT(perm_T$obs[ok], perm_T$T[ok, , drop = FALSE], stepdown = adj == "westfall", p_raw = p[ok],
+                   exact = isTRUE(perm_T$exact))
     } else switch(adj,
       tukey = stats::ptukey(sqrt(2)*abs(t[ok]), f$k, df[ok], lower.tail = FALSE),
       sidak = 1 - (1 - p[ok])^f$m,
       scheffe = stats::pf(t[ok]^2/f$r, f$r, df[ok], lower.tail = FALSE),
-      mvt = pm_p_mvt(t[ok], df[ok], R[ok, ok, drop = FALSE]),
+      mvt = pm_p_mvt(t[ok], df[ok], pm_R_block(R, ok)),
       stats::p.adjust(p[ok], adj))
   }
   out
 }
 
+## The correlation of the contrasts in the rows of L (covariance V) for adj = "mvt", one family at a time: a
+## function of the family's rows (pm_R_block()), each block made once. Never the pairs x pairs matrix of all the
+## pairs, of which only the blocks within families are used; the family size is checked (pm_mvt_size()) before a
+## block is made (outside review 2026-12-21, item 14).
+pm_cor_rows <- function(L, V) {
+  memo <- new.env(parent = emptyenv())
+  function(ok) {
+    key <- paste(ok, collapse = ",")
+    if (is.null(memo[[key]])) {
+      Lk <- L[ok, , drop = FALSE]
+      memo[[key]] <- stats::cov2cor(as.matrix(Lk %*% tcrossprod(V, Lk)))
+    }
+    memo[[key]]
+  }
+}
+
+## The block of the correlation R for the contrasts 'ok': R a matrix, or a function of the rows (pm_cor_rows()).
+pm_R_block <- function(R, ok) if (is.function(R)) R(ok) else R[ok, ok, drop = FALSE]
+
+## mvtnorm's integration handles up to 1000 contrasts in one family; checked before the correlation is made.
+pm_mvt_size <- function(k) {
+  if (k > 1000) stop("adj = \"mvt\" handles at most 1000 contrasts in a family (here ", k, "): use \"holm\" or ",
+                     "\"bonferroni\", or 'atvar' for smaller families.", call. = FALSE)
+}
+
 pm_p_mvt <- function(t, df, R) {
   pm_need("mvtnorm", "adj = \"mvt\"")
-  if (length(t) > 1000) stop("adj = \"mvt\" handles at most 1000 contrasts in a family.", call. = FALSE)
+  pm_mvt_size(length(t))
   R <- stats::cov2cor(as.matrix(R))
   k <- length(t)
   # pmvt() is a Monte Carlo integral: a fixed seed makes results repeat
@@ -90,10 +119,13 @@ pm_p_mvt <- function(t, df, R) {
 ##   sidak       qt(1 - (1 - (1 - alpha)^(1/m))/2, df)
 ##   scheffe     sqrt(r qf(1 - alpha, r, df))
 ##   mvt         the two-sided (1 - alpha) quantile of max |T| (mvtnorm::qmvt)
-## With a permlist ('T': permuted |t|, one row per contrast): "tukey", "mvt"
+## With a permlist ('T': permuted |t|, one row per contrast, their joint
+## distribution; 'Tp': each row's own, as its p-value (Freedman-Lane with V
+## fixed: one reduced model per row), default T; 'exact': the complete
+## enumeration, pm_perm_crit()): "tukey", "mvt"
 ## and "westfall" the (1 - alpha) quantile of the family's permuted max |t|
 ## (single-step; Westfall-Young's step-down has no simultaneous limits),
-## "bonferroni" and "sidak" each contrast's permutation quantile at the
+## "bonferroni" and "sidak" each contrast's permutation quantile (Tp) at the
 ## per-contrast level. NULL for the methods with no simultaneous limits
 ## (holm, hochberg, hommel and the false discovery rate methods).
 ## The LSD of each pair that goes with its p-value: half the width of the simultaneous limits when the result has
@@ -106,7 +138,7 @@ pm_pairs_lsd <- function(pairs) {
   structure(out, adjusted = adjusted)
 }
 
-pm_adjust_crit <- function(adj, alpha, df, fams, R = NULL, T = NULL) {
+pm_adjust_crit <- function(adj, alpha, df, fams, R = NULL, T = NULL, exact = FALSE, Tp = T) {
   perm <- !is.null(T)
   have <- if (perm) c("tukey", "mvt", "westfall", "bonferroni", "sidak") else
     c("tukey", "bonferroni", "sidak", "scheffe", "mvt")
@@ -120,8 +152,8 @@ pm_adjust_crit <- function(adj, alpha, df, fams, R = NULL, T = NULL) {
     if (!m) next
     a1 <- switch(adj, bonferroni = alpha/m, sidak = 1 - (1 - alpha)^(1/m), alpha)
     out[ok] <- if (perm) {
-      if (adj %in% c("bonferroni", "sidak")) pm_perm_crit(T[ok, , drop = FALSE], a1) else
-        pm_perm_crit(T[ok, , drop = FALSE], alpha, family = rep("f", m))
+      if (adj %in% c("bonferroni", "sidak")) pm_perm_crit(Tp[ok, , drop = FALSE], a1, exact = exact) else
+        pm_perm_crit(T[ok, , drop = FALSE], alpha, family = rep("f", m), exact = exact)
     } else switch(adj,
       tukey = {                    # one quantile for each distinct df
         du <- unique(df[ok])
@@ -129,7 +161,7 @@ pm_adjust_crit <- function(adj, alpha, df, fams, R = NULL, T = NULL) {
       },
       bonferroni = , sidak = stats::qt(1 - a1/2, df[ok]),
       scheffe = sqrt(f$r*stats::qf(1 - alpha, f$r, df[ok])),
-      mvt = pm_q_mvt(alpha, df[ok], R[ok, ok, drop = FALSE]))
+      mvt = pm_q_mvt(alpha, df[ok], pm_R_block(R, ok)))
   }
   out
 }
@@ -175,7 +207,7 @@ pm_mvt_df <- function(d) {
 ## pm_mvt_df()); mvtnorm::qmvt() with a fixed seed.
 pm_q_mvt <- function(alpha, df, R) {
   pm_need("mvtnorm", "adj = \"mvt\"")
-  if (length(df) > 1000) stop("adj = \"mvt\" handles at most 1000 contrasts in a family.", call. = FALSE)
+  pm_mvt_size(length(df))
   R <- stats::cov2cor(as.matrix(R))
   d <- vapply(df, pm_mvt_df, integer(1))
   alg <- mvtnorm::GenzBretz(maxpts = 5e4, abseps = 1e-4)

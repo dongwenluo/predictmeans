@@ -95,13 +95,23 @@ pm_perm_mapper <- function(ncore = 1, packages = character(), n = Inf) {
   if (nzchar(lim) && lim != "false") ncore <- min(ncore, 2L)
   safe_of <- function(FUN) function(x) tryCatch(FUN(x), error = function(e) NULL)
   serial <- list(map = function(X, FUN) lapply(X, safe_of(FUN)), stop = function() invisible(NULL), ncore = 1L)
+  ncore <- as.integer(min(ncore, n))      # (no more workers than tasks)
   if (ncore == 1L || n < 2) return(serial)
   if (.Platform$OS.type != "windows") {
     return(list(map = function(X, FUN) if (length(X) < 2L) lapply(X, safe_of(FUN)) else
       parallel::mclapply(X, safe_of(FUN), mc.cores = ncore), stop = function() invisible(NULL), ncore = ncore))
   }
   cl <- parallel::makeCluster(ncore)
-  for (p in packages) parallel::clusterCall(cl, library, p, character.only = TRUE)
+  # a package that a worker cannot load stops the call, and the workers with it (no sockets left open)
+  ok <- FALSE
+  on.exit(if (!ok) parallel::stopCluster(cl))
+  for (p in packages) {
+    tryCatch(parallel::clusterCall(cl, library, p, character.only = TRUE), error = function(e) {
+      stop("The worker processes (ncore = ", ncore, ") could not load package '", p, "': ", conditionMessage(e),
+           " Install it, or use ncore = 1.", call. = FALSE)
+    })
+  }
+  ok <- TRUE
   list(map = function(X, FUN) if (length(X) < 2L) lapply(X, safe_of(FUN)) else parallel::parLapplyLB(cl, X, safe_of(FUN)),
        stop = function() parallel::stopCluster(cl), ncore = ncore)
 }
@@ -114,6 +124,18 @@ pm_perm_drop <- function(res, all_failed = c("stop", "keep")) {
   bad <- vapply(res, function(r) is.null(r) || inherits(r, "try-error"), logical(1))
   if (length(res) && all(bad) && match.arg(all_failed) == "stop") pm_perm_all_failed(length(res))
   list(res = res[!bad], failures = sum(bad))
+}
+
+## 'exact' after the refits: refits that failed leave the complete
+## enumeration incomplete, so the observed data count as one of the
+## permutations again ((b + 1)/(B + 1)), with a warning. Used by every scheme
+## that refits (raw, Freedman-Lane with refits, and their later use by
+## predictmeans() and contrastmeans()).
+pm_perm_complete <- function(exact, failures) {
+  if (!isTRUE(exact) || failures == 0) return(isTRUE(exact))
+  warning("'exact = TRUE' not used: ", failures, " refit", if (failures > 1) "s", " failed, so the permutations ",
+          "left are not the complete enumeration; p = (b + 1)/(B + 1).", call. = FALSE)
+  FALSE
 }
 
 ## The stop when no resampled data set gave a statistic.
@@ -152,7 +174,8 @@ pm_perm_exact <- function(exact, perms) {
 ## p-value is (number of simulated >= observed + 1) / (number of simulated
 ## + 1), the observed data counting as one of the permutations, or without
 ## the +1 terms when 'exact' is TRUE (all permutations enumerated).
-## Simulated statistics that are NA are left out; an NA observed statistic,
+## Simulated statistics that are NA are left out (and a row with one keeps the
+## +1 terms: the enumeration is then incomplete); an NA observed statistic,
 ## or no simulated statistic that is not NA, gives an NA p-value (never (0 + 1)/(0 + 1) = 1; outside review F05).
 pm_perm_p <- function(obs, sims, exact = FALSE, digits = 6, rel_tol = NULL) {
   sims <- matrix(sims, nrow = length(obs))
@@ -160,18 +183,21 @@ pm_perm_p <- function(obs, sims, exact = FALSE, digits = 6, rel_tol = NULL) {
   # ties: equal to 'digits'; or, for statistics from iterative refits (clmm), within a relative 'rel_tol'
   ge <- if (is.null(rel_tol)) round(sims, digits) >= round(obs, digits) else sims >= obs * (1 - rel_tol) - 1e-10
   ge[!ok] <- FALSE
-  p <- (rowSums(ge) + !exact) / (rowSums(ok) + !exact)
+  # a row with an NA statistic is no longer the complete enumeration: the +1 rule (pm_perm_complete())
+  e <- !exact | rowSums(!ok) > 0
+  p <- (rowSums(ge) + e) / (rowSums(ok) + e)
   p[is.na(obs) | rowSums(ok) == 0] <- NA
   p
 }
 
 ## |t| of the contrasts in the rows of rK for each refit in a permlist (a list
-## of lists with $coef and $vcov): a k x B matrix.
+## of lists with $coef and $vcov): a k x B matrix. Only the variances are
+## formed (rowSums((K V) * K), not the k x k K V K': 10 times faster at 50 means).
 pm_perm_tstats <- function(refits, rK) {
   rK <- as.matrix(rK)
   matrix(vapply(refits, function(x) {
-    vc <- rK %*% tcrossprod(x$vcov, rK)
-    abs(as.vector(rK %*% x$coef) / sqrt(diag(vc)))
+    v <- rowSums((rK %*% as.matrix(x$vcov)) * rK)
+    abs(as.vector(rK %*% x$coef) / sqrt(v))
   }, numeric(nrow(rK))), nrow = nrow(rK))
 }
 
@@ -213,14 +239,18 @@ pm_perm_fl_object <- function(X, z, nperm, exact, start, coef_names, idx = NULL)
 ## |t| of the row is computed again by least squares. The statistic is the
 ## t value of the fitted model (as predictmeans() shows it), so the
 ## p-value tests that comparison alone, whatever the other means are.
-pm_perm_fl_t <- function(perm, L, model = NULL, ncore = 1) {
+## keep_T = TRUE: also attr(p, "T"), the permuted |t| of each row from its own
+## reduced model (k x B, rounded to 6 digits; NA where a statistic was not
+## available), so that the limits of each row (pm_perm_crit()) go with its p.
+## A row with fewer valid statistics than permutations keeps e = 1.
+pm_perm_fl_t <- function(perm, L, model = NULL, ncore = 1, keep_T = FALSE) {
   if (identical(perm$scheme, "freedman-lane-refit")) return(pm_perm_fl_refit_t(perm, L, model, ncore))
   if (isTRUE(perm$robust)) {
     L <- matrix(as.numeric(as.matrix(L)), ncol = ncol(as.matrix(L)))
     if (ncol(L) != ncol(perm$X) || (!is.null(model) && !identical(pm_perm_coef_names(model), perm$coef_names))) {
       stop("'permlist' was made for a different model.", call. = FALSE)
     }
-    return(pm_perm_fl_t_robust(perm, L))
+    return(pm_perm_fl_t_robust(perm, L, keep_T))
   }
   X <- perm$X
   z <- perm$z
@@ -246,22 +276,28 @@ pm_perm_fl_t <- function(perm, L, model = NULL, ncore = 1) {
     list(f0 = f0, e0 = z - f0, obs = round(abs_t(j, matrix(z)), 6))
   })
   count <- valid <- numeric(k)
+  Tl <- list()
   perms <- pm_perm_source(n, perms = perm$idx, state = perm$start)
   chunk <- max(1L, min(perm$nperm, floor(2e6 / n)))
   done <- 0L
   while (done < perm$nperm) {
     m <- min(chunk, perm$nperm - done)
     idx <- perms(m)
+    if (keep_T) Tc <- matrix(NA_real_, k, m)
     for (j in seq_len(k)) {
       tj <- round(abs_t(j, red[[j]]$f0 + matrix(red[[j]]$e0[idx], n)), 6)
       ok <- !is.na(tj)
       count[j] <- count[j] + sum(tj[ok] >= red[[j]]$obs)
       valid[j] <- valid[j] + sum(ok)
+      if (keep_T) Tc[j, ] <- tj
     }
+    if (keep_T) Tl[[length(Tl) + 1]] <- Tc
     done <- done + m
   }
-  p <- (count + !perm$exact) / (valid + !perm$exact)
+  e <- !perm$exact | valid < perm$nperm
+  p <- (count + e) / (valid + e)
   p[se1 == 0 | !is.finite(se1)] <- NA
+  if (keep_T) attr(p, "T") <- do.call(cbind, Tl)
   p
 }
 
@@ -313,7 +349,9 @@ pm_perm_maxt_methods <- c("tukey", "mvt", "westfall")
 
 ## Adjusted p-values from the observed |t| of a family ('obs', length k) and
 ## their permuted values ('T', k x B, the same permutations for all rows).
-## Single step: p_j = (#{b: max_i T[i, b] >= obs_j} + 1) / (B + 1). Step down:
+## Single step: p_j = (#{b: max_i T[i, b] >= obs_j} + 1) / (B + 1), without
+## the +1 terms when 'exact' (the complete enumeration, identity included;
+## kept when a permutation had to be left out). Step down:
 ## the hypotheses in decreasing order of |t|, each compared with the maximum
 ## over itself and those after it, then made monotone (Westfall and Young
 ## 1993, algorithm 2.8). Statistics are rounded as in pm_perm_p();
@@ -321,26 +359,28 @@ pm_perm_maxt_methods <- c("tukey", "mvt", "westfall")
 ## permutation p-values) is a floor: with V fixed they come from one reduced
 ## model per comparison and the joint distribution from one for the family,
 ## and an adjusted p-value is never below its unadjusted one.
-pm_perm_maxT <- function(obs, T, stepdown = FALSE, digits = 6, p_raw = NULL) {
+pm_perm_maxT <- function(obs, T, stepdown = FALSE, digits = 6, p_raw = NULL, exact = FALSE) {
   T <- round(matrix(T, nrow = length(obs)), digits)
   obs <- round(obs, digits)
   out <- rep(NA_real_, length(obs))
   ok <- !is.na(obs)
   if (!any(ok)) return(out)
-  T <- T[ok, colSums(is.na(T[ok, , drop = FALSE])) == 0, drop = FALSE]
+  full <- colSums(is.na(T[ok, , drop = FALSE])) == 0
+  e <- !exact || !all(full)               # (a permutation left out: not the complete enumeration)
+  T <- T[ok, full, drop = FALSE]
   o <- obs[ok]
   B <- ncol(T)
   if (!B) return(out)                     # (no draw with every statistic: no p-value, not 1; outside review F05)
   floor_raw <- function(x) if (is.null(p_raw)) x else pmax(x, p_raw)
   if (!stepdown) {
     mx <- if (B) apply(T, 2, max) else numeric(0)
-    out[ok] <- (vapply(o, function(v) sum(mx >= v), numeric(1)) + 1) / (B + 1)
+    out[ok] <- (vapply(o, function(v) sum(mx >= v), numeric(1)) + e) / (B + e)
     return(floor_raw(out))
   }
   ord <- order(o, decreasing = TRUE)
   cm <- T[ord, , drop = FALSE]            # cm[s, b] = max over the hypotheses s, s + 1, ...
   if (nrow(cm) > 1) for (r in (nrow(cm) - 1):1) cm[r, ] <- pmax(cm[r, ], cm[r + 1, ])
-  q <- cummax((rowSums(cm >= o[ord]) + 1) / (B + 1))
+  q <- cummax((rowSums(cm >= o[ord]) + e) / (B + e))
   res <- numeric(length(o))
   res[ord] <- q
   out[ok] <- res
@@ -356,25 +396,34 @@ pm_perm_maxT <- function(obs, T, stepdown = FALSE, digits = 6, p_raw = NULL) {
 ##   Freedman-Lane with refits: one reduced model for the family;
 ##   Freedman-Lane, V fixed: p-values from one reduced model per row; the
 ##     joint distribution from one reduced model for the family.
-pm_perm_family <- function(permlist, L, model, obs, ncore = 1, joint = FALSE) {
+## wald = TRUE: also the joint Wald F of the refits (contrastmeans(joint =
+## TRUE)); the Freedman-Lane schemes give it at no extra cost.
+pm_perm_family <- function(permlist, L, model, obs, ncore = 1, joint = FALSE, wald = FALSE) {
   perm <- permlist[["perm"]]
   if (is.null(perm)) {
     refits <- permlist[[1]]
     Tm <- pm_perm_tstats(refits, L)
-    Lr <- pm_indep_rows(L)
-    mp <- pm_model_parm(model, df = 0)
-    Fs <- vapply(refits, function(x) pm_waldF(Lr, x$coef, x$vcov), numeric(1))
-    return(list(p = pm_perm_p(obs, Tm), obs = obs, T = Tm, Fobs = pm_waldF(Lr, mp$coef, mp$vcov), F = Fs,
-                exact = FALSE))
+    ex <- isTRUE(attr(permlist, "exact"))       # (permmodels(exact = TRUE), refits all succeeded)
+    out <- list(p = pm_perm_p(obs, Tm, ex), obs = obs, T = Tm, exact = ex)
+    if (wald) {
+      Lr <- pm_indep_rows(L)
+      mp <- pm_model_parm(model, df = 0)
+      out$Fobs <- pm_waldF(Lr, mp$coef, mp$vcov)
+      out$F <- vapply(refits, function(x) pm_waldF(Lr, x$coef, x$vcov), numeric(1))
+    }
+    return(out)
   }
   if (identical(perm$scheme, "freedman-lane-refit")) {
     J <- pm_perm_fl_refit_t(perm, L, model, ncore, joint = TRUE)
-    return(c(list(p = pm_perm_p(J$obs, J$T, perm$exact), exact = perm$exact), J))
+    ex <- pm_perm_complete(perm$exact, J$failures)
+    return(c(list(p = pm_perm_p(J$obs, J$T, ex), exact = ex), J[c("obs", "T", "Fobs", "F")]))
   }
-  p <- pm_perm_fl_t(perm, L, model)
+  p <- pm_perm_fl_t(perm, L, model, keep_T = joint)
   if (!joint) return(list(p = p))
   J <- pm_perm_fl_T(perm, L, model)
-  c(list(p = p, exact = perm$exact), J)
+  # Tp: each row's permuted |t| from its own reduced model, as its p-value (its limits; bonferroni, sidak); T: the
+  # joint distribution (max-|t| p-values and simultaneous limits)
+  c(list(p = as.vector(p), exact = perm$exact, Tp = attr(p, "T")), J)
 }
 
 ## Rows of L without those that are linear combinations of others.
@@ -442,18 +491,25 @@ pm_perm_fl_T <- function(perm, L, model = NULL) {
 ## with c the critical value of its permutation test at level alpha, so the
 ## interval holds the values the test would not reject if the permutation
 ## distribution of |t| does not depend on them (as with a pivot; the same
-## permutations, no new refits). With the +1 rule a p-value is <= alpha
-## exactly when |t| exceeds the k-th largest permuted |t|, k = floor(alpha (B
-## + 1)); c is that value (Inf when B is too small). 'family' (one label per
+## permutations, no new refits). A p-value (b + e)/(B + e) (e = 1, or 0 when
+## 'exact') is <= alpha exactly when |t| exceeds the k-th largest permuted
+## |t|, k = floor(alpha (B + e)) + 1 - e: floor(alpha (B + 1)) for sampled
+## permutations, floor(alpha B) + 1 for the complete enumeration (Inf when B
+## is too small). The statistics are rounded to 'digits' as for the p-values
+## and c is that value plus half a rounding unit, so that the limits exclude
+## 0 exactly when p <= alpha, ties included (the identity permutation of a
+## complete enumeration ties with the observed |t|). 'family' (one label per
 ## row; NA for none): rows in a family share the critical value of the
 ## largest |t| of the family (simultaneous intervals, a permutation version
-## of Tukey's), as pm_perm_maxT() tests.
-pm_perm_crit <- function(T, alpha, family = NULL) {
-  T <- as.matrix(T)
+## of Tukey's), as pm_perm_maxT() tests. A row (or family) with an NA
+## statistic keeps e = 1, as pm_perm_p() and pm_perm_maxT() do.
+pm_perm_crit <- function(T, alpha, family = NULL, exact = FALSE, digits = 6) {
+  T <- round(as.matrix(T), digits)
   kth <- function(x) {
+    e <- !exact || anyNA(x)
     x <- sort(x[!is.na(x)], decreasing = TRUE)
-    k <- floor(alpha * (length(x) + 1))
-    if (k >= 1 && k <= length(x)) x[k] else Inf
+    k <- floor(alpha * (length(x) + e)) + 1 - e
+    if (k >= 1 && k <= length(x)) x[k] + 0.5 * 10^-digits else Inf
   }
   out <- apply(T, 1, kth)
   if (!is.null(family)) {
@@ -488,6 +544,7 @@ pm_permmodels_result <- function(out, coef_note, anova_note, coef_title = "Coeff
   out$notes <- list(coef_title = coef_title, coef = coef_note, anova = anova_note)
   class(out) <- c("pm_permmodels", "list")
   if (failures > 0) attr(out, "failures") <- failures
+  if (isTRUE(exact)) attr(out, "exact") <- TRUE    # (the refits are the complete enumeration: pm_perm_family())
   pm_add_advice(out, pm_perm_advice(out, nperm, exact, failures))
 }
 
