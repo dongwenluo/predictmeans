@@ -5845,3 +5845,31 @@ note `bayes_prob_medians` (`pm_advice_bayes_prob_sum()`, `R/advice.R`; limit `ba
 rounding of 4 printed digits) with the range of the sums and what to read instead; not for `mean_class`. No posterior
 means added (the review: only if asked). In the ?advice table; test in `test-bayes.R` (the cumulative fit; a unit
 case at 1.0005, no note, and 0.98, note).
+
+2026-12-21, Rule 1 review of 690366a..20632d3 (7 findings, each tested against the code; all fixed):
+1. gaussian gam: mgcv splits an aliased coefficient between the aliased columns (it lowers `m$rank` only), so the
+   zero-coefficient test (`pm_gam_dropped()`) missed it and an aliased level's mean at another covariate value was
+   reported estimable. `pm_gam_rank_deficient()` (`R/adapter.R`) also reads `rank < length(coefficients)`;
+   `R/refgrid.R` uses it. Test in `test-nonestimable.R` (gaussian: NA at x2 = 0, own value by default).
+2. Regression of item 2: gls/lme `data` already without the NA rows (`na.omit(d)`, row names renumbered) stopped,
+   as `pm_used_rows()` dropped the fit's NA row names from them again. Now rows are dropped only when the data have
+   more rows than the fit (`pm_fit_nrow()`), by name when all names are row names, else by position.
+3. `R/refgrid.R`: tryCatch(pm_data_mismatch = stop, error = NULL) could not rethrow (the outer error handler caught
+   the re-signalled condition), so `Kmatrix()` with wrong gls data said "Can't find the variable(s)". One error
+   handler that rethrows the mismatch.
+4. Freedman-Lane, V fixed: p from one reduced model per row (`pm_perm_fl_t()`) but pointwise limits, bonferroni and
+   sidak limits from the joint reduced model (`pm_perm_fl_T()`): p <= alpha with limits containing 0 (1 of 66
+   pairs, Oats, 199 permutations, level 0.2; the reviewer's enumeration of 720). `pm_perm_fl_t(keep_T = TRUE)`
+   (and the robust one) returns each row's permuted |t| (k x B, the size of the joint T), `pm_perm_family()` passes
+   it as `Tp`; `pm_pair_table()`, `contrastmeans()` and `pm_adjust_crit()` (bonferroni, sidak) use it; max-|t|
+   keeps T. Snapshot: only the four Freedman-Lane calls change, in conf.low/high, lsd and comparison limits.
+5. Same functions: a row with fewer valid statistics than permutations kept e = !exact; now
+   `e <- !perm$exact | valid < perm$nperm` (as `pm_perm_crit()` already did).
+6. `pm_check_nlme_data()` ran 17 times per predictmeans() call of a gls fit (4 for lme). `pm_attach_fit_rows()`
+   (`R/utils-refit.R`, called by predictmeans() and covariatemeans()) finds and checks the rows once and keeps them
+   as attr(model, "pm_data") (marked); `pm_get_data()` returns them when no other data are asked for. Now 1.
+7. `ratio_model_scale` text shortened to the two numbers and what to do (under 200 characters).
+Also a misplaced comment in `R/tidy.R` (pm_cov_fixed()'s, above pm_mask_nonestimable()). Tests: test-refit-data.R
+(NA rows, one check, Kmatrix message), test-perm-maxt.R (limits agree with p: enumerated and sampled, none, sidak,
+bonferroni, contrastmeans); 41 files with gls/lme fits and 39 permutation files pass (one tidy snapshot updated:
+the Freedman-Lane pairs' limits).

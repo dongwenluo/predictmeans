@@ -171,7 +171,7 @@ pm_perm_fl_robust <- function(model, nperm, type, exact, seed, perms = NULL) {
 ## row of L with its own reduced model (as pm_perm_fl_t()), or the joint
 ## distribution and robust Wald F with one reduced model for the family (as
 ## pm_perm_fl_T(); also the robust standard errors of the rows).
-pm_perm_fl_t_robust <- function(perm, L) {
+pm_perm_fl_t_robust <- function(perm, L, keep_T = FALSE) {
   X <- perm$X
   z <- perm$z
   n <- nrow(X)
@@ -182,21 +182,28 @@ pm_perm_fl_t_robust <- function(perm, L) {
     R0
   })
   count <- valid <- numeric(nrow(L))
+  Tl <- list()
   src <- pm_perm_source(n, state = perm$start, flip = TRUE)
   chunk <- max(1L, min(perm$nperm, floor(2e6 / n)))
   done <- 0L
   while (done < perm$nperm) {
     m <- min(chunk, perm$nperm - done)
     sg <- src(m)
+    if (keep_T) Tc <- matrix(NA_real_, nrow(L), m)
     for (j in seq_len(nrow(L))) {
       tj <- round(as.vector(pm_hc_absT(P, L[j, , drop = FALSE], red[[j]]$f0 + red[[j]]$e0 * sg)), 6)
       ok <- !is.na(tj)
       count[j] <- count[j] + sum(tj[ok] >= red[[j]]$obs)
       valid[j] <- valid[j] + sum(ok)
+      if (keep_T) Tc[j, ] <- tj
     }
+    if (keep_T) Tl[[length(Tl) + 1]] <- Tc
     done <- done + m
   }
-  (count + !perm$exact) / (valid + !perm$exact)
+  e <- !perm$exact | valid < perm$nperm
+  p <- (count + e) / (valid + e)
+  if (keep_T) attr(p, "T") <- do.call(cbind, Tl)
+  p
 }
 
 pm_perm_fl_T_robust <- function(perm, L) {

@@ -87,7 +87,14 @@ pm_fit_env <- function(model) {
 ## word (outside review 2026-12-21, item 2).
 pm_get_data <- function(model, data = NULL) {
   nlme_fit <- inherits(model, c("lme", "gls"))
-  if (is.null(data) && nlme_fit) data <- attr(model, "pm_data")
+  if (nlme_fit) {
+    pd <- attr(model, "pm_data")
+    # (rows found and checked once in this call: pm_attach_fit_rows())
+    if (isTRUE(attr(pd, "pm_rows")) && (is.null(data) || identical(data, attr(pd, "pm_input")))) {
+      return(structure(pd, pm_rows = NULL, pm_input = NULL))
+    }
+    if (is.null(data)) data <- pd
+  }
   cl <- stats::getCall(model)
   d <- if (!is.null(data)) as.data.frame(data) else if (inherits(model, "lme") && is.data.frame(model$data)) {
     model$data                             # (lme keeps the data it was fitted to: keep.data = TRUE)
@@ -110,8 +117,9 @@ pm_get_data <- function(model, data = NULL) {
 
 ## The rows of 'd' a fit used: its subset (when 'subset'), then without the
 ## rows its na.action dropped (na.omit and na.exclude), found by their row
-## names (so rows already dropped stay dropped), by position when the fit's
-## na.action has no names.
+## names when all are row names of 'd', else by position. Data that already
+## have as many rows as the fit (the user's data without the rows with missing
+## values, row names renumbered or not) keep all their rows.
 pm_used_rows <- function(d, model, subset = TRUE) {
   cl <- stats::getCall(model)
   if (subset && !is.null(cl$subset)) {
@@ -119,11 +127,35 @@ pm_used_rows <- function(d, model, subset = TRUE) {
     d <- d[keep, , drop = FALSE]
   }
   na_act <- if (isS4(model)) pm_s4_na_action(model) else model$na.action
-  if (!is.null(na_act) && inherits(na_act, c("omit", "exclude"))) {
+  if (!is.null(na_act) && inherits(na_act, c("omit", "exclude")) && !identical(nrow(d), pm_fit_nrow(model))) {
     nm <- names(na_act)
-    d <- if (is.null(nm)) d[-na_act, , drop = FALSE] else d[!rownames(d) %in% nm, , drop = FALSE]
+    d <- if (!is.null(nm) && all(nm %in% rownames(d))) d[!rownames(d) %in% nm, , drop = FALSE] else
+      d[-as.integer(na_act), , drop = FALSE]
   }
   d
+}
+
+## Number of rows a fit used (its fitted values or stored model frame); NULL when the fit does not say.
+pm_fit_nrow <- function(model) {
+  if (inherits(model, "lme")) return(NROW(model$fitted))
+  if (inherits(model, "gls")) return(length(model$fitted))
+  if (isS4(model)) return(if (methods::.hasSlot(model, "frame")) nrow(model@frame))
+  fr <- if (is.data.frame(model$model)) model$model else model$frame
+  if (is.data.frame(fr)) nrow(fr)
+}
+
+## predictmeans() and covariatemeans(): the user's data travel with the fit. MCMCglmm: as given (R/bayes.R). gls and
+## lme: the rows the fit used, found and checked once (pm_get_data()) and kept as attr(model, "pm_data"), which every
+## later reader of the fit's data (Kenward-Roger included) takes without checking again. Data that do not match the
+## fit stop here; data that cannot be found are left to the readers' own messages.
+pm_attach_fit_rows <- function(model, data) {
+  if (inherits(model, "MCMCglmm") && is.data.frame(data)) attr(model, "pm_data") <- data
+  if (!inherits(model, c("lme", "gls"))) return(model)
+  d <- tryCatch(pm_get_data(model, data), error = function(e) if (inherits(e, "pm_data_mismatch")) stop(e) else NULL)
+  if (is.data.frame(d)) {
+    attr(model, "pm_data") <- structure(d, pm_rows = TRUE, pm_input = data)
+  } else if (is.data.frame(data)) attr(model, "pm_data") <- data
+  model
 }
 
 ## Stop unless 'd' (the rows a gls or lme fit used, in its order) are the

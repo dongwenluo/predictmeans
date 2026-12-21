@@ -594,9 +594,6 @@ glance.predictmeans <- function(x, ...) {
              stringsAsFactors = FALSE)
 }
 
-## The covariates of a reference grid held at fixed values (for settings$covariates): its numeric columns other
-## than 'exclude' (the factors of the term, the covariate of a curve or slope), one row per distinct set; NULL
-## when there is none.
 ## Means that cannot be estimated: NA in every column computed from them (estimate, SE, df, limits and comparison
 ## limits on both scales, letters); the keys 'vars' (a factor may be called "group": the letters are then
 ## ".group", pm_set_letters()), covariate values and n stay. One rule for every front end (outside reviews F01 of
@@ -610,6 +607,9 @@ pm_mask_nonestimable <- function(means, vars = character(0)) {
   means
 }
 
+## The covariates of a reference grid held at fixed values (for settings$covariates): its numeric columns other
+## than 'exclude' (the factors of the term, the covariate of a curve or slope), one row per distinct set; NULL
+## when there is none.
 pm_cov_fixed <- function(grid, exclude = character(0)) {
   if (is.null(grid)) return(NULL)
   keep <- vapply(grid, function(v) is.numeric(v) && !is.matrix(v), logical(1)) & !names(grid) %in% exclude

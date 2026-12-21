@@ -815,11 +815,9 @@ pm_advice_ratio_scale <- function(parts) {
   k1 <- k[which.max(d[k])]
   what <- if (rcol == "ratio") "ratios" else "odds ratios"
   pm_advice("ratio_model_scale", paste0(
-    "average = \"response\": the ", what, " of the pairs are of the model-scale means, back-transformed (exp of their ",
-    "difference), not of the response means shown, which average the back-transformed cells (", p$level1[k1], " vs ",
-    p$level2[k1], ": ", format(signif(p[[rcol]][k1], 4)), " vs ", format(signif(shown[k1], 4)), "). They differ ",
-    "because the effect is not the same in every cell averaged over; ", what, " of the response means are computed ",
-    "from the means table."), "note")
+    "average = \"response\": the ", what, " of the pairs are of the model-scale means (", p$level1[k1], " vs ",
+    p$level2[k1], ": ", format(signif(p[[rcol]][k1], 4)), "; of the means shown: ", format(signif(shown[k1], 4)),
+    "); for the latter, divide the response means."), "note")
 }
 
 ## Class probabilities of a Bayesian ordinal fit: each is the posterior median of one class's probability, and the

@@ -109,3 +109,26 @@ test_that("gls and lme: subset, rows with NA (na.omit, na.exclude) and variance 
     expect_equal(q(predictmeans(f, "g", vcov_adjust = FALSE))$means$estimate, ref, tolerance = 1e-10)
   }
 })
+
+test_that("gls and lme: data that already lack the NA rows; one check per call; Kmatrix() names the mismatch (review)", {
+  skip_on_cran()
+  d <- make_d()
+  d$b <- factor(rep(1:6, 3))
+  d$y[c(4, 11)] <- NA
+  dc <- na.omit(d)
+  rownames(dc) <- NULL                                   # (renumbered: the fit's NA row names are rows of dc too)
+  for (f in list(nlme::gls(y ~ g + x, data = d, na.action = na.omit),
+                 nlme::lme(y ~ g + x, random = ~ 1 | b, data = d, na.action = na.omit))) {
+    ref <- q(predictmeans(f, "g"))$means
+    expect_equal(q(predictmeans(f, "g", data = dc))$means, ref, tolerance = 0)
+    expect_equal(q(predictmeans(f, "g", data = d))$means, ref, tolerance = 0)
+  }
+  n <- 0
+  check <- pm_check_nlme_data
+  local_mocked_bindings(pm_check_nlme_data = function(d, model) { n <<- n + 1; check(d, model) })
+  q(predictmeans(nlme::gls(y ~ g + x, data = d, na.action = na.omit), "g", pairwise = TRUE))
+  expect_identical(n, 1)
+  d2 <- dc
+  d2$y <- d2$y + 1
+  expect_error(Kmatrix(nlme::gls(y ~ g + x, data = dc), "g", data = d2), "their response differs")
+})

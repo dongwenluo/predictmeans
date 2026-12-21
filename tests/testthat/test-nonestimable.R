@@ -65,6 +65,26 @@ test_that("a level aliased with a covariate fixed elsewhere: NA in every class, 
   expect_identical(pm_gam_dropped(g), "Aa3")
 })
 
+test_that("gaussian gam: an aliased level is found from the rank (mgcv splits its coefficient, no zero)", {
+  skip_on_cran()
+  q <- function(e) suppressWarnings(suppressMessages(e))
+  set.seed(2)
+  d <- data.frame(g = factor(rep(1:4, each = 15)), z = runif(60))
+  d$x2 <- as.numeric(d$g == "4")
+  d$y <- as.numeric(d$g) + sin(3*d$z) + rnorm(60, sd = .3)
+  m <- mgcv::gam(y ~ g + x2 + s(z), data = d)
+  expect_length(pm_gam_dropped(m), 0)                        # (no zeroed coefficient: the old trigger missed it)
+  expect_true(pm_gam_rank_deficient(m))
+  r0 <- q(predictmeans(m, "g", covariate = c(x2 = 0)))
+  expect_identical(r0$means$estimable, c(TRUE, TRUE, TRUE, FALSE))
+  expect_true(is.na(r0$means$estimate[4]))
+  nd <- data.frame(g = factor(1:4), x2 = c(0, 0, 0, 1), z = mean(d$z))
+  rd <- q(predictmeans(m, "g"))                              # each level at its own x2, as lm
+  expect_equal(rd$means$estimate, as.vector(predict(m, nd)), tolerance = 1e-10)
+  expect_true("aliased_covariate" %in% advice(rd)$id)
+  expect_false(pm_gam_rank_deficient(mgcv::gam(y ~ g + s(z), data = d)))
+})
+
 test_that("semireg: cells without data are left out (were response 1 with SE 0), on both scales", {
   skip_on_cran()
   set.seed(1)

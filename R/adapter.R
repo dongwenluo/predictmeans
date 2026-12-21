@@ -213,6 +213,10 @@ pm_gam_dropped <- function(model) {
   par <- pm_gam_parametric(model)
   par[diag(as.matrix(model$Vp))[match(par, names(model$coefficients))] == 0 & model$coefficients[par] == 0]
 }
+## Some coefficients not identified by the data: mgcv's rank below the number of coefficients, or a zeroed one.
+pm_gam_rank_deficient <- function(model) {
+  isTRUE(model$rank < length(model$coefficients)) || length(pm_gam_dropped(model)) > 0
+}
 
 pm_gam_lp <- function(model) {
   lp <- attr(model, "pm_lp")

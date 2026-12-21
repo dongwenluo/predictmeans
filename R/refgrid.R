@@ -82,11 +82,14 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
   thecall <- tryCatch(stats::getCall(model), error = function(e) NULL)
 
   # A fit is rank deficient if coefficients are aliased (NA), design
-  # columns were dropped before fitting (lme4, glmmTMB), or mgcv set
-  # parametric coefficients to 0 (pm_gam_dropped(), R/adapter.R).
+  # columns were dropped before fitting (lme4, glmmTMB), or (mgcv) its rank
+  # is below the number of coefficients: mgcv zeroes an aliased parametric
+  # coefficient in some fits (poisson) and splits it between the aliased
+  # columns in others (gaussian), so the rank, not a zero, says it
+  # (pm_gam_rank_deficient(), R/adapter.R; Rule 1 review 2026-12-21).
   coef_na <- any(is.na(coef_vals))
   rank_deficient <- function(full_cols) {
-    if (builder == "gam") return(length(pm_gam_dropped(model)) > 0)
+    if (builder == "gam") return(pm_gam_rank_deficient(model))
     coef_na || length(setdiff(full_cols, coef_names)) > 0
   }
 
@@ -191,7 +194,7 @@ pm_recover_data <- function(info) {
   constants <- character(0)
   for (src in names(cands)) {
     # (data that do not match a gls or lme fit stop here: pm_check_nlme_data())
-    d <- tryCatch(cands[[src]](), pm_data_mismatch = function(e) stop(e), error = function(e) NULL)
+    d <- tryCatch(cands[[src]](), error = function(e) if (inherits(e, "pm_data_mismatch")) stop(e) else NULL)
     if (!(is.data.frame(d) || is.list(d))) next
     if (!is.data.frame(d)) d <- as.data.frame(d, check.names = FALSE)
     seen <- union(seen, names(d))

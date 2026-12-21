@@ -153,8 +153,9 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   from them gives the fit's fitted values, the response its fitted values plus residuals), and a mismatch stops with
   the possible causes. lme fits use the copy of the data they keep, so a later change does not matter. The `data`
   you give comes first for every class: a gls fit ignored it and an lmer fit with the right `data` stopped; data
-  given that are not the fit's now stop for lm, glm and lmer too. With `na.exclude`, the correlation groups of
-  lme/gls fits (permutation whitening) lost as many rows again as there were missing values.
+  given that are not the fit's now stop for lm, glm and lmer too; for gls and lme they may hold all rows or only
+  those the fit used (row names renumbered or not), and are checked once per call. With `na.exclude`, the
+  correlation groups of lme/gls fits (permutation whitening) lost as many rows again as there were missing values.
 * The parametric bootstrap of `varcomp(test = TRUE, test_method = "bootstrap")` and `anova()` of semireg fits gave
   p = 1 when every refit failed; the p-value is now missing, with a note ("all 30 bootstrap refits failed"). The test
   label counts failed draws ("parametric bootstrap (15 draws, 15 failed)") and says "stopped early" only when the
@@ -170,9 +171,16 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   Permutation limits are taken from the statistics rounded as the p-values are, so they exclude 0 exactly when
   p <= alpha, also when a permuted |t| ties with the observed one (limits move by at most 5e-7 SE). A refit that
   fails makes the enumeration incomplete: then (b + 1)/(B + 1), with a warning.
+* Permutation limits with a Freedman-Lane permlist (the `permmodels()` default for lm, gls, lme, lmer and GLMs): each
+  pair's p-value comes from the model with that pair alone set to 0, but its limits (also the `"bonferroni"` and
+  `"sidak"` ones, the LSD and the comparison intervals) came from the permutations of the model with all pairs set
+  to 0, so a pair could have p <= alpha and limits that include 0 (1 of 66 pairs in an Oats example). They now come
+  from the same permuted statistics as its p-value. Max-|t| p-values and simultaneous limits (`"tukey"`, `"mvt"`,
+  `"westfall"`) keep the joint distribution.
 * Means the data do not identify, in gam and `semireg()` fits: with a factor level aliased with a covariate (a
   covariate that takes one value per level) and the covariate held at another value, a gam gave the mean with
-  mgcv's zeroed coefficient and a semireg fit ignored the covariate; both marked it estimable. Such means are now
+  mgcv's zeroed (poisson) or split (gaussian) coefficients and a semireg fit ignored the covariate; both marked it
+  estimable. Such means are now
   NA, with their non-estimable pairs, as for lm and lmer; by default each level takes its own value of such a
   covariate, as for other models.
 

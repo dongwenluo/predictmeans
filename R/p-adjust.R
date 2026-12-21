@@ -119,11 +119,13 @@ pm_p_mvt <- function(t, df, R) {
 ##   sidak       qt(1 - (1 - (1 - alpha)^(1/m))/2, df)
 ##   scheffe     sqrt(r qf(1 - alpha, r, df))
 ##   mvt         the two-sided (1 - alpha) quantile of max |T| (mvtnorm::qmvt)
-## With a permlist ('T': permuted |t|, one row per contrast; 'exact': the
-## complete enumeration, pm_perm_crit()): "tukey", "mvt"
+## With a permlist ('T': permuted |t|, one row per contrast, their joint
+## distribution; 'Tp': each row's own, as its p-value (Freedman-Lane with V
+## fixed: one reduced model per row), default T; 'exact': the complete
+## enumeration, pm_perm_crit()): "tukey", "mvt"
 ## and "westfall" the (1 - alpha) quantile of the family's permuted max |t|
 ## (single-step; Westfall-Young's step-down has no simultaneous limits),
-## "bonferroni" and "sidak" each contrast's permutation quantile at the
+## "bonferroni" and "sidak" each contrast's permutation quantile (Tp) at the
 ## per-contrast level. NULL for the methods with no simultaneous limits
 ## (holm, hochberg, hommel and the false discovery rate methods).
 ## The LSD of each pair that goes with its p-value: half the width of the simultaneous limits when the result has
@@ -136,7 +138,7 @@ pm_pairs_lsd <- function(pairs) {
   structure(out, adjusted = adjusted)
 }
 
-pm_adjust_crit <- function(adj, alpha, df, fams, R = NULL, T = NULL, exact = FALSE) {
+pm_adjust_crit <- function(adj, alpha, df, fams, R = NULL, T = NULL, exact = FALSE, Tp = T) {
   perm <- !is.null(T)
   have <- if (perm) c("tukey", "mvt", "westfall", "bonferroni", "sidak") else
     c("tukey", "bonferroni", "sidak", "scheffe", "mvt")
@@ -150,7 +152,7 @@ pm_adjust_crit <- function(adj, alpha, df, fams, R = NULL, T = NULL, exact = FAL
     if (!m) next
     a1 <- switch(adj, bonferroni = alpha/m, sidak = 1 - (1 - alpha)^(1/m), alpha)
     out[ok] <- if (perm) {
-      if (adj %in% c("bonferroni", "sidak")) pm_perm_crit(T[ok, , drop = FALSE], a1, exact = exact) else
+      if (adj %in% c("bonferroni", "sidak")) pm_perm_crit(Tp[ok, , drop = FALSE], a1, exact = exact) else
         pm_perm_crit(T[ok, , drop = FALSE], alpha, family = rep("f", m), exact = exact)
     } else switch(adj,
       tukey = {                    # one quantile for each distinct df

@@ -239,14 +239,18 @@ pm_perm_fl_object <- function(X, z, nperm, exact, start, coef_names, idx = NULL)
 ## |t| of the row is computed again by least squares. The statistic is the
 ## t value of the fitted model (as predictmeans() shows it), so the
 ## p-value tests that comparison alone, whatever the other means are.
-pm_perm_fl_t <- function(perm, L, model = NULL, ncore = 1) {
+## keep_T = TRUE: also attr(p, "T"), the permuted |t| of each row from its own
+## reduced model (k x B, rounded to 6 digits; NA where a statistic was not
+## available), so that the limits of each row (pm_perm_crit()) go with its p.
+## A row with fewer valid statistics than permutations keeps e = 1.
+pm_perm_fl_t <- function(perm, L, model = NULL, ncore = 1, keep_T = FALSE) {
   if (identical(perm$scheme, "freedman-lane-refit")) return(pm_perm_fl_refit_t(perm, L, model, ncore))
   if (isTRUE(perm$robust)) {
     L <- matrix(as.numeric(as.matrix(L)), ncol = ncol(as.matrix(L)))
     if (ncol(L) != ncol(perm$X) || (!is.null(model) && !identical(pm_perm_coef_names(model), perm$coef_names))) {
       stop("'permlist' was made for a different model.", call. = FALSE)
     }
-    return(pm_perm_fl_t_robust(perm, L))
+    return(pm_perm_fl_t_robust(perm, L, keep_T))
   }
   X <- perm$X
   z <- perm$z
@@ -272,22 +276,28 @@ pm_perm_fl_t <- function(perm, L, model = NULL, ncore = 1) {
     list(f0 = f0, e0 = z - f0, obs = round(abs_t(j, matrix(z)), 6))
   })
   count <- valid <- numeric(k)
+  Tl <- list()
   perms <- pm_perm_source(n, perms = perm$idx, state = perm$start)
   chunk <- max(1L, min(perm$nperm, floor(2e6 / n)))
   done <- 0L
   while (done < perm$nperm) {
     m <- min(chunk, perm$nperm - done)
     idx <- perms(m)
+    if (keep_T) Tc <- matrix(NA_real_, k, m)
     for (j in seq_len(k)) {
       tj <- round(abs_t(j, red[[j]]$f0 + matrix(red[[j]]$e0[idx], n)), 6)
       ok <- !is.na(tj)
       count[j] <- count[j] + sum(tj[ok] >= red[[j]]$obs)
       valid[j] <- valid[j] + sum(ok)
+      if (keep_T) Tc[j, ] <- tj
     }
+    if (keep_T) Tl[[length(Tl) + 1]] <- Tc
     done <- done + m
   }
-  p <- (count + !perm$exact) / (valid + !perm$exact)
+  e <- !perm$exact | valid < perm$nperm
+  p <- (count + e) / (valid + e)
   p[se1 == 0 | !is.finite(se1)] <- NA
+  if (keep_T) attr(p, "T") <- do.call(cbind, Tl)
   p
 }
 
@@ -408,10 +418,12 @@ pm_perm_family <- function(permlist, L, model, obs, ncore = 1, joint = FALSE, wa
     ex <- pm_perm_complete(perm$exact, J$failures)
     return(c(list(p = pm_perm_p(J$obs, J$T, ex), exact = ex), J[c("obs", "T", "Fobs", "F")]))
   }
-  p <- pm_perm_fl_t(perm, L, model)
+  p <- pm_perm_fl_t(perm, L, model, keep_T = joint)
   if (!joint) return(list(p = p))
   J <- pm_perm_fl_T(perm, L, model)
-  c(list(p = p, exact = perm$exact), J)
+  # Tp: each row's permuted |t| from its own reduced model, as its p-value (its limits; bonferroni, sidak); T: the
+  # joint distribution (max-|t| p-values and simultaneous limits)
+  c(list(p = as.vector(p), exact = perm$exact, Tp = attr(p, "T")), J)
 }
 
 ## Rows of L without those that are linear combinations of others.

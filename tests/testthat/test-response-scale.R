@@ -134,8 +134,9 @@ test_that("average = \"response\": ratios labelled as of the model-scale means; 
   expect_gt(abs(p$pairs$ratio / r_shown - 1), 1e-3)
   a <- advice(p)
   expect_true("ratio_model_scale" %in% a$id)
-  expect_match(a$text[a$id == "ratio_model_scale"], paste0("a1 vs a2: ", signif(p$pairs$ratio, 4), " vs ",
-                                                          signif(r_shown, 4)), fixed = TRUE)
+  expect_match(a$text[a$id == "ratio_model_scale"], paste0("a1 vs a2: ", signif(p$pairs$ratio, 4),
+                                                          "; of the means shown: ", signif(r_shown, 4)), fixed = TRUE)
+  expect_lt(nchar(a$text[a$id == "ratio_model_scale"]), 200)
   expect_match(paste(capture.output(print(pm_publish(p, table = "pairs"))), collapse = "\n"),
                "Ratio of the model-scale means")
   # the same effect in every cell (no interaction): the two ratios are equal, no note

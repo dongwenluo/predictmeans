@@ -64,6 +64,31 @@ test_that("exact = TRUE: max-|t| p-values and limits of predictmeans() and contr
                round(vapply(unname(t0[1:2]), function(v) sum(pmax(T[1, ], T[2, ]) >= v), 0) / 720, 4))
 })
 
+## Rule 1 review of 2026-12-21: Freedman-Lane with V fixed tests each pair with its own reduced model; its limits
+## (and the bonferroni/sidak ones) must come from those statistics, not from the joint reduced model.
+test_that("Freedman-Lane (V fixed): limits exclude 0 exactly when p <= alpha, enumerated and sampled", {
+  skip_on_cran()
+  perm_all <- function(v) if (length(v) == 1) list(v) else
+    do.call(c, lapply(seq_along(v), function(i) lapply(perm_all(v[-i]), function(r) c(v[i], r))))
+  P <- do.call(cbind, perm_all(1:6))
+  d <- data.frame(y = c(1.1, 2.3, 4.0, 4.9, 3.2, 7.4), g = factor(rep(c("a", "b", "c"), each = 2)))
+  fm <- lm(y ~ g, d)
+  r <- permmodels(fm, perms = P, exact = TRUE, method = "freedman-lane")
+  pr <- predictmeans(fm, "g", permlist = r, adj = "bonferroni", conf_level = 0.9)$pairs
+  expect_identical(pr$conf.low > 0 | pr$conf.high < 0, pr$p.value <= 0.1)
+  expect_identical(pr$adj.conf.low > 0 | pr$adj.conf.high < 0, pr$p.adj <= 0.1)
+  ct <- contrastmeans(fm, "g", ctrmatrix = rbind(c(-1, 1, 0), c(-1, 0, 1)), permlist = r, conf_level = 0.9)[[1]]
+  expect_identical(unname(ct[, "lower.CL"] > 0 | ct[, "upper.CL"] < 0), unname(ct[, "Permuted Pr(>|t|)"] <= 0.1))
+  Oats <- as.data.frame(nlme::Oats); Oats$nitro <- factor(Oats$nitro)
+  fo <- lm(yield ~ Block + nitro * Variety, data = Oats)
+  ro <- permmodels(fo, nperm = 199, seed = 3, method = "freedman-lane")
+  for (a in c("none", "sidak")) {
+    po <- predictmeans(fo, "nitro:Variety", permlist = ro, adj = a, conf_level = 0.8, ncore = 1)$pairs
+    expect_identical(po$conf.low > 0 | po$conf.high < 0, po$p.value <= 0.2)
+    if (a == "sidak") expect_identical(po$adj.conf.low > 0 | po$adj.conf.high < 0, po$p.adj <= 0.2)
+  }
+})
+
 test_that("predictmeans(): permutation Tukey and Westfall with a permlist", {
   skip_on_cran()
   Oats <- as.data.frame(nlme::Oats); Oats$nitro <- factor(Oats$nitro)
