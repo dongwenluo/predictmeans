@@ -41,9 +41,9 @@ followed by hand (see "How a block is finished").
 
 ### Branch rules: every change reaches `main`, `local-dev` and the cloud branch
 
-Work on one of the two dev branches, never both at the same time. The **active branch** now: `claude/wizardly-gauss-gpqwr4` (the cloud branch)
-(change this line when you switch; set 2026-12-11, after 2.0.2 was submitted to CRAN the maintainer hands development to the cloud;
-before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the handover.
+Work on one of the two dev branches, never both at the same time. The **active branch** now: `local-dev`
+(change this line when you switch; set 2026-12-22, the maintainer's choice, for the example timings; before: the cloud
+branch from 2026-12-11, `local-dev` from 2026-12-10). The cloud branch is idle and equal to `local-dev` at the switch.
 
 | You work on | Do this |
 |---|---|
