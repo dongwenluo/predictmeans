@@ -124,6 +124,10 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 ## Speed
 
+* `semipred()` curve tests and simultaneous bands (`contr`, `band = "simultaneous"`) compute one chi-square quantile
+  per distinct df instead of one per point. When the points share their df (often so for generalized fits, as in the `?semireg_tmb` example) the
+  simulation takes about a tenth of the time. Results are unchanged.
+
 * Permutation and bootstrap p-values of many pairs (`predictmeans()` or `contrastmeans()` with a `permlist` of
   refits): each refit's SEs come from the variances only, not the full covariance of all pairs; with 50 means
   (1,225 pairs) and 199 refits the call takes 0.7 s instead of 7.2 s. The joint F of the refits is computed only
@@ -250,6 +254,9 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 * `pm_slopes()` stops when `at` has more than one value; it returned unlabelled rows and mislabelled pairs.
 
 ## Documentation
+
+* `?semireg`: the comparison of two curves (`contr` with a simultaneous band) moved into `\donttest{}`, so the
+  examples of `?semireg` and `?semireg_tmb` each run in about 2 s (R CMD check notes examples over 5 s).
 
 * Help pages, README, vignettes and articles show `summary(pm)` after each `pm <- predictmeans(...)`.
 

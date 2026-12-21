@@ -5879,3 +5879,17 @@ the Freedman-Lane pairs' limits).
 (reproduced here with a library without mvtnorm: 1 error, then 0). macOS: mgcv zeroed `z` rather than `Aa3` (which
 of two aliased columns it drops depends on the platform's pivoting; the means were right there): the test accepts
 either.
+
+2026-12-22, example timings (local R CMD check --as-cran of 2.0.2.9000 noted `semireg` 10.0 s and `semireg_tmb`
+7.5 s; an examples-only check of the same tarball was under 5 s, so borderline). Per-expression timings in fresh R
+(namespaces loaded, as in the check's one -Ex.R): `semireg` 3.6 s, of which `semipred(contr =, band =
+"simultaneous")` 1.9 s; `semireg_tmb` 2.6 s. The time of `semipred(contr =)` is `pm_sim_crit()`'s t branch: a
+`qchisq()` per row and draw (115 rows x 10000 draws in `?semireg`, 1.15 million calls, 1.1 s). (1) `pm_sim_crit()`
+(`R/p-adjust.R`) now takes one `qchisq()` per distinct df and draw and indexes it to the rows: the same inputs, so the
+same numbers (test-p-adjust.R compares the draws with the per-row code, `expect_identical`, for equal, distinct and
+mixed df with Inf, > 1e8 and NA). Equal df (the `semireg_tmb` example: 78 rows, df 469): the simulation 1.0 s ->
+0.13 s. Distinct Satterthwaite df gain nothing (no exact shortcut; no approximation of `qchisq()`, the
+Wilson-Hilferty one was removed for accuracy). (2) `?semireg`: the `contr` line moved into `\donttest{}` and a plain
+`semipred(fm, "QB", "pressure")$plt` kept (maintainer, 2026-12-22: exact speed-up first, `\donttest` only if still
+over budget). Now `?semireg` 2.0 s and `?semireg_tmb` 2.2 s (budget 2.5 s, half the limit). local-dev made the active
+branch.
