@@ -119,8 +119,10 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   each pair's own permutations; the nlme data check once per call; shorter `ratio_model_scale`); last reviewed
   commit: `8630154`. Full suite on `20632d3`: 141 files, 928 tests, 0 failures (files touched by the fixes rerun
   after them); snapshot of the 52 calls against `690366a`: only the permutation calls change, in their limits, LSD
-  and comparison intervals; check_pkgdown clean; R CMD check with the full suite (NOT_CRAN) on `8630154`: 0/0/0. Next: PR to `main` (asked
-  by the maintainer, 2026-12-21).
+  and comparison intervals; check_pkgdown clean; R CMD check with the full suite (NOT_CRAN) on `8630154`: 0/0/0. PR #94 (two
+  CI test fixes in `e352919`: the mvt size test skips without mvtnorm; the gam test accepts either aliased column,
+  macOS drops `z`) merged as `22730f8` with all 9 checks green; `local-dev` and the cloud branch fast-forwarded to
+  it. Next: the general list below (CRAN answer, paper and Piepho note); the next block starts after `22730f8`.
 - Last done (2026-12-18, output review, block 1 of 5): one column order for every result table (`pm_col_order()`,
   `R/tidy.R`: keys (atvar first), statistics, second-scale columns, then group/n/estimable); `$pairs` with `atvar`
   lists only within-level pairs (the 1.x matrices keep all; advice counts 66 -> 18 in the Oats case), a `contrast`
