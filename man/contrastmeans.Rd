@@ -6,7 +6,7 @@
 \usage{
 contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
               vcov_adjust=TRUE,
-              weights=c("equal", "proportional", "outer", "cells", "flat"),
+              weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
               df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment",
       "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
               joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL,
@@ -45,7 +45,9 @@ predictmeans 1.x. It has no effect for other models.}
 over them (\code{"equal"}, the default, \code{"proportional"}, \code{"outer"}, \code{"cells"} or \code{"flat"}).
 Or your own weights: a named numeric vector over the levels of one factor averaged over, e.g.
 \code{c(L = 2, M = 1, H = 1)}, or a data frame of factor columns and a numeric \code{weight} (see
-\code{\link{Kmatrix}}).}
+\code{\link{Kmatrix}}).
+\code{"rows"}: average over the data rows, each with its own other factors and covariates (G-computation;
+see \code{\link{Kmatrix}}).}
 
 \item{df_method}{Denominator df, by method or as one number (a fixed df, \code{Df} before 2.0): \code{"auto"} (Kenward-Roger for REML fits of \code{lmer}, \code{lme} and \code{gls},
 Satterthwaite for ML fits), \code{"Kenward-Roger"}, \code{"Satterthwaite"} or \code{"containment"} (SAS \code{DDFM=CONTAIN}), and

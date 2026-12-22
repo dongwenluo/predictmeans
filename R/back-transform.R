@@ -380,12 +380,14 @@ pm_back_label <- function(means, by, link_scale, model, bias_adjusted, average =
   }
   # means over other factors: what the estimate says holds for each cell; the means average the cells on the
   # model scale and back-transform that average, or (average = "response") average the back-transformed cells
+  cells <- if (identical(over, "the data rows")) "rows" else "cells"     # (weights = "rows": G-computation)
   note <- if (length(over) && !inherits(model, "pm_catfit")) {
-    if (identical(average, "response")) paste0("Over ", paste(over, collapse = ", "), ": the back-transformed cells are averaged.") else {
+    if (identical(average, "response")) paste0("Over ", paste(over, collapse = ", "), ": the back-transformed ", cells,
+                                               " are averaged.") else {
       rt <- if (link_scale) NULL else tryCatch(pm_response_trans(model), error = function(e) NULL)
-      paste0("Over ", paste(over, collapse = ", "), ": the cells are averaged on the ",
+      paste0("Over ", paste(over, collapse = ", "), ": the ", cells, " are averaged on the ",
              if (link_scale) "link" else if (is.null(rt)) "model" else rt$label,
-             " scale, then back-transformed (average = \"response\" averages the back-transformed cells).")
+             " scale, then back-transformed (average = \"response\" averages the back-transformed ", cells, ").")
     }
   }
   # bias_hint: the label itself says what bias_adjust = TRUE gives (pm_publish() then leaves out that advice)

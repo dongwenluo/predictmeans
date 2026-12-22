@@ -78,7 +78,7 @@ unchanged unless intended, advice only where triggered, NEWS/dev log/O16.
   factor(s) set to that level, each row keeping its own other factors and covariates (G-computation). Linear in beta
   on the link scale (K = column means of the counterfactual X), so SEs and df come from the existing engine; with
   `average = "response"` the back-transformed rows are averaged. GLMMs: random effects at 0 (typical) unless
-  `bias_adjust`. Reference: emmeans `counterfactuals`, marginaleffects `avg_predictions(variables = )`.
+  `bias_adjust`. Reference: emmeans `counterfactuals`, marginaleffects `avg_predictions(variables = )`. **Done 2026-12-22** (`weights = "rows"`).
 - B3 One estimand line per result (planned as item 5 of the 2026-12-21 review, not done): `settings$estimand`, e.g.
   "mean of yield for a typical block, averaged over Variety with equal weights, covariates at their means"; printed
   once, used by `pm_publish()` notes.

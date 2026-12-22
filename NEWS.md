@@ -24,6 +24,14 @@
 
 ## New features
 
+* `weights = "rows"` averages over the data rows (G-computation): each mean is the average of the predictions of
+  every row of the fit with the factor(s) of the term set to that level, each row keeping its own other factors and
+  covariates. With `average = "response"` it equals emmeans' `counterfactuals` and marginaleffects'
+  `avg_predictions(variables = )` (means, SEs and response-scale differences). In `predictmeans()`,
+  `contrastmeans()`, `covariatemeans()`, `pm_joint()` and `pm_slopes()`.
+* `print()` and `pm_publish()` no longer say "Covariates fixed at" when they are averaged over their observed
+  values (`cov_reduce = "average"`, `weights = "rows"`).
+
 * Your own weights: `weights` in `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_joint()` and
   `pm_slopes()` also takes a named numeric vector over the levels of a factor averaged over (`weights = c(L = 2, M =
   1, H = 1)`, e.g. the intended share of each site) or a data frame of factor columns and a `weight` column. Scaled

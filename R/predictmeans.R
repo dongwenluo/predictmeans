@@ -12,7 +12,7 @@
 #'   conf_level=0.95, covariate=NULL, meandecr=NULL, letter_ci=FALSE, trans = I,
 #'   permlist=NULL,
 #'   ncore=1, cov_reduce=mean, exclude=NULL, vcov_adjust=TRUE,
-#'   weights=c("equal", "proportional", "outer", "cells", "flat"),
+#'   weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
 #'   df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'     "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
 #'   vcov=NULL,
@@ -177,6 +177,8 @@
 #'   Or your own weights: a named numeric vector over the levels of one factor averaged over, e.g.
 #'   \code{c(L = 2, M = 1, H = 1)}, or a data frame of factor columns and a numeric \code{weight} (see
 #'   \code{\link{Kmatrix}}).
+#'   \code{"rows"}: average over the data rows, each with its own other factors and covariates (G-computation;
+#'   see \code{\link{Kmatrix}}).
 #' @param df_method Denominator degrees of freedom, by method or as one number (a fixed df, \code{Df} before
 #'   2.0), e.g. \code{df_method = 10}. For \code{lmer} models \code{"auto"} (the default) uses Kenward-Roger for
 #'   REML fits and Satterthwaite for ML fits. Kenward-Roger uses the observed information of the variance
@@ -485,7 +487,7 @@ NULL
 predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, conf_level=0.95,
                           covariate=NULL, meandecr=NULL, letter_ci=FALSE, trans = I,
                           permlist=NULL, ncore=1, cov_reduce=mean, exclude=NULL, vcov_adjust=TRUE,
-                          weights=c("equal", "proportional", "outer", "cells", "flat"),
+                          weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
                           df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"), vcov=NULL,
                           equivalence=NULL, bias_adjust=FALSE, sigma=NULL, average=c("link", "response"),
                           mean_type=c("conditional", "overall", "prob", "mean_class", "prob_diff", "link"),

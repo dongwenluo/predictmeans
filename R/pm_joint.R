@@ -35,7 +35,7 @@
 #' pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
 #'          df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-#'          weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL,
+#'          weights = c("equal", "proportional", "outer", "cells", "flat", "rows"), vcov = NULL,
 #'          advice = TRUE, mean_type = NULL)
 #' @param model A fitted model, as for \code{\link{predictmeans}}; not a \code{\link{semireg}} fit (use
 #'   \code{anova()} of the fit).
@@ -90,7 +90,7 @@ NULL
 #' @export
 pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
                      df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-                     weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL, advice = TRUE,
+                     weights = c("equal", "proportional", "outer", "cells", "flat", "rows"), vcov = NULL, advice = TRUE,
                      mean_type = NULL) {
   if (inherits(model, "semireg")) {
     # (it took the fit as a plain model: the linear part of each smooth only, df Inf; review of 2026-12-08)

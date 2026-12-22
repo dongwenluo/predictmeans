@@ -43,6 +43,8 @@ where the two packages differ on purpose.
 | `regrid(emm)` | `average = "response"` |
 | `bias.adjust = TRUE, sigma = s` | `bias_adjust = "taylor"` (the same formula) or `TRUE` (exact, see below) |
 | `weights = "proportional"`, `"outer"`, `"cells"`, `"flat"` | `weights =` the same names |
+| `weights = c(...)` (numeric) | `weights = c(L = 2, M = 1, H = 1)` (named) or a data frame with `weight` |
+| `ref_grid(fit, counterfactuals = "A")` | `weights = "rows"` (with `average = "response"`: the same numbers) |
 | `at = list(x = 5)`, `cov.reduce = median` | `covariate = list(x = 5)`, `cov_reduce = median` |
 | `lmer.df = "satterthwaite"` | `df_method = "Satterthwaite"` |
 | `component = "response"` (zero-inflated glmmTMB) | `mean_type = "overall"` |
@@ -221,5 +223,4 @@ fitted by REML in `semireg()`, advice on the fit and data (`advice()`), tables f
 
 emmeans: many more model classes (predictmeans uses emmeans' basis for classes it has no code for, see
 the other-classes article), chains of steps on saved grids (`regrid()`, `update()`, `rbind()`,
-`add_grouping()`), interaction contrasts (`contrast(interaction = )`), effect sizes (`eff_size()`), and
-`counterfactuals` averages over the observed rows.
+`add_grouping()`), interaction contrasts (`contrast(interaction = )`) and effect sizes (`eff_size()`).

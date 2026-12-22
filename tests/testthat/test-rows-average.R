@@ -1,0 +1,72 @@
+## weights = "rows": average over the data rows (G-computation; B2, dev/review-competitive-2026-12-22.md).
+rows_data <- function() {
+  set.seed(1)
+  d <- data.frame(trt = factor(rep(c("a", "b", "c"), 40)),
+                  site = factor(sample(c("s1", "s2", "s3", "s4"), 120, TRUE, prob = c(.4, .3, .2, .1))),
+                  x = rnorm(120))
+  d$x <- d$x + as.numeric(d$site)                       # a covariate that goes with site
+  d$y <- rbinom(120, 1, plogis(-1 + 0.5*as.numeric(d$trt) + 0.3*d$x + 0.2*as.numeric(d$site)))
+  d
+}
+rows_cf <- function(d, l) { nd <- d; nd$trt <- factor(l, levels(d$trt)); nd }
+
+test_that("link scale: K = column means of the counterfactual design; response: mean of the rows' predictions", {
+  d <- rows_data()
+  fm <- glm(y ~ trt * x + site, binomial, data = d)
+  km <- Kmatrix(fm, "trt", weights = "rows")
+  Kh <- t(sapply(levels(d$trt), function(l) colMeans(model.matrix(formula(fm), cbind(rows_cf(d, l), y = 0)))))
+  expect_equal(unname(km$K), unname(Kh[, colnames(km$K)]), tolerance = 1e-12, ignore_attr = TRUE)
+  expect_equal(km$weights_by, "each data row once")
+  p <- predictmeans(fm, "trt", weights = "rows", average = "response")
+  mu <- sapply(levels(d$trt), function(l) mean(predict(fm, rows_cf(d, l), type = "response")))
+  expect_equal(p$means$response, unname(mu), tolerance = 1e-10)
+  expect_equal(p$settings$weights, "rows")
+  expect_equal(p$settings$cov_reduce, "rows")
+  out <- capture.output(print(p))
+  expect_true(any(grepl("Over the data rows: the back-transformed rows are averaged.", out, fixed = TRUE)))
+  expect_true(any(grepl("Covariates averaged over their observed values (mean): x", out, fixed = TRUE)))
+  # no covariates and no interaction with the other factors: rows = "proportional"
+  f2 <- glm(y ~ trt + site, binomial, data = d)
+  expect_equal(predictmeans(f2, "trt", weights = "rows")$means$estimate,
+               predictmeans(f2, "trt", weights = "proportional")$means$estimate, tolerance = 1e-12)
+})
+
+test_that("weights = 'rows' equals marginaleffects avg_predictions / avg_comparisons and emmeans counterfactuals", {
+  skip_on_cran()
+  skip_if_not_installed("marginaleffects")
+  skip_if_not_installed("emmeans")
+  d <- rows_data()
+  fm <- glm(y ~ trt * x + site, binomial, data = d)
+  p <- predictmeans(fm, "trt", weights = "rows", average = "response", adj = "none")
+  am <- as.data.frame(marginaleffects::avg_predictions(fm, variables = list(trt = levels(d$trt)), by = "trt"))
+  expect_equal(p$means$response, am$estimate[match(p$means$trt, am$trt)], tolerance = 1e-10)
+  expect_equal(p$means$response.std.error, am$std.error[match(p$means$trt, am$trt)], tolerance = 1e-8)
+  # response-scale differences of the pairs (level1 - level2)
+  ac <- as.data.frame(marginaleffects::avg_comparisons(fm, variables = list(trt = "pairwise")))
+  key <- paste(p$pairs$level1, "-", p$pairs$level2)
+  i <- match(key, ac$contrast)
+  sgn <- 1
+  if (anyNA(i)) { i <- match(paste(p$pairs$level2, "-", p$pairs$level1), ac$contrast); sgn <- -1 }
+  expect_equal(p$pairs$response, sgn*ac$estimate[i], tolerance = 1e-10)
+  expect_equal(p$pairs$response.std.error, ac$std.error[i], tolerance = 1e-8)
+  # emmeans' counterfactuals (2.0.4: response-scale means of the rows, column 'prob')
+  rg <- do.call(emmeans::ref_grid, list(fm, counterfactuals = "trt", data = d))   # (emmeans re-evaluates its call)
+  em <- as.data.frame(emmeans::emmeans(rg, "trt"))
+  expect_equal(p$means$response, em$prob[match(p$means$trt, em$trt)], tolerance = 1e-8)
+  expect_equal(p$means$response.std.error, em$SE[match(p$means$trt, em$trt)], tolerance = 1e-8)
+})
+
+test_that("lmer: rows averaged with Kenward-Roger df; covariatemeans sets the covariate, rows keep the rest", {
+  skip_on_cran()
+  d <- rows_data()
+  d$z <- d$x + rnorm(120)
+  d$blk <- factor(rep(1:12, each = 10))
+  fm <- lme4::lmer(z ~ trt + site + x + (1 | blk), data = d)
+  p <- predictmeans(fm, "trt", weights = "rows")
+  Kh <- t(sapply(levels(d$trt), function(l) colMeans(model.matrix(~ trt + site + x, rows_cf(d, l)))))
+  expect_equal(p$means$estimate, unname(drop(Kh %*% lme4::fixef(fm))), tolerance = 1e-10)
+  expect_match(p$settings$df_method, "Kenward-Roger")
+  cv <- covariatemeans(fm, "trt", covariate = "x", at = c(0, 2), weights = "rows", plot = FALSE)$means
+  Kx <- t(sapply(levels(d$trt), function(l) { nd <- rows_cf(d, l); nd$x <- 2; colMeans(model.matrix(~ trt + site + x, nd)) }))
+  expect_equal(cv$estimate[cv$x == 2], unname(drop(Kx %*% lme4::fixef(fm))), tolerance = 1e-10)
+})

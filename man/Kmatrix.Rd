@@ -5,7 +5,7 @@
 \title{Matrix of Coefficients in a Linear Model}
 \usage{
 Kmatrix(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_reduce=mean,
-        exclude=NULL, weights=c("equal", "proportional", "outer", "cells", "flat"),
+        exclude=NULL, weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
         refgrid=FALSE, ...)
 }
 \arguments{
@@ -76,7 +76,15 @@ set to zero), e.g. \code{"s(Block)"}. The default \code{NULL} excludes random-ef
   and a numeric column \code{weight}. They are scaled to sum to 1 in each mean, as emmeans' numeric weights;
   factors averaged over that the weights do not name get equal weights. Every combination of the named factors
   that has data needs a weight (0 leaves it out); combinations without data get 0. The scaled weights are in
-  \code{settings$user_weights}.}
+  \code{settings$user_weights}.
+
+  \code{"rows"} averages over the data rows (G-computation, as emmeans' \code{counterfactuals} and
+  marginaleffects' \code{avg_predictions(variables = )}): each mean is the average, over the rows of the fit,
+  of the prediction with the variables of \code{modelterm} set to that level, each row keeping its own other
+  factors and covariates (\code{cov_reduce} is not used; covariates given in \code{covariate}/\code{at} are
+  set). Each row counts once. The mean is linear on the model scale, so SEs and df are those of any mean; with
+  \code{average = "response"} in \code{predictmeans()} the back-transformed rows are averaged (the mean
+  response of the population of the data with every unit given that level). Random effects are at 0.}
 
 \item{refgrid}{Return the grid of all combinations (element \code{refgrid})? The default \code{FALSE} builds
 it only when it is needed (\code{semireg} models, means over empty cells). Otherwise each group of variables

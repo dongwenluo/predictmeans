@@ -6,7 +6,7 @@
 \usage{
 covariatemeans(model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL,
   conf_level=0.95, trans=NULL, cov_reduce=mean, exclude=NULL,
-  weights=c("equal", "proportional", "outer", "cells", "flat"),
+  weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
   df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment",
     "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
   vcov_adjust=TRUE, contr=NULL, contr_scale=c("model", "response"),
@@ -79,7 +79,9 @@ frequencies are cases (trials, the case weights of class responses, or the surve
 see \code{\link{Kmatrix}} and \code{settings$weights_by}.
 Or your own weights: a named numeric vector over the levels of one factor averaged over, e.g.
 \code{c(L = 2, M = 1, H = 1)}, or a data frame of factor columns and a numeric \code{weight} (see
-\code{\link{Kmatrix}}).}
+\code{\link{Kmatrix}}).
+\code{"rows"}: average over the data rows, each with its own other factors and covariates (G-computation;
+see \code{\link{Kmatrix}}).}
 
 \item{df_method, vcov_adjust}{As in \code{\link{predictmeans}} (a number in \code{df_method} is a fixed df, \code{Df} before 2.0): by default Kenward-Roger df (each point of the curves
 has its own) and adjusted standard errors for models fitted by REML (\code{lmer}, \code{lme}, \code{gls}).

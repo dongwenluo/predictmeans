@@ -255,6 +255,10 @@ pm_publish_cov_note <- function(s, what, exclude = NULL) {
   txt <- c(if (any(one)) paste0(names(cv)[one], " = ", vapply(cv[one], function(v) format(signif(v[1], 4), trim = TRUE),
                                                              "")),
            if (any(!one)) paste0(names(cv)[!one], " at the value of each level"))
+  if (isTRUE(s$cov_reduce %in% c("average", "rows")) && all(one)) {
+    return(paste0(what, " averaged over the observed values of ", paste(names(cv), collapse = ", "), " (mean ",
+                  paste(sub("^.* = ", "", txt), collapse = ", "), ")."))
+  }
   paste0(what, " at ", paste(txt, collapse = ", "), ".")
 }
 

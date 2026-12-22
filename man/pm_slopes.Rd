@@ -8,7 +8,7 @@ pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none
           df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
             "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
           vcov_adjust = TRUE,
-          weights = c("equal", "proportional", "outer", "cells", "flat"),
+          weights = c("equal", "proportional", "outer", "cells", "flat", "rows"),
           vcov = NULL, mean_type = NULL, scale = c("link", "response"), ...)
 }
 \arguments{

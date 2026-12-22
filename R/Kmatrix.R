@@ -25,7 +25,7 @@
 #'   or through smooth terms (\code{s(x)}, \code{te(x, z)}, \code{s(x, by = A)}) of a \code{gam}.
 #' @usage
 #' Kmatrix(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_reduce=mean,
-#'         exclude=NULL, weights=c("equal", "proportional", "outer", "cells", "flat"),
+#'         exclude=NULL, weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
 #'         refgrid=FALSE, ...)
 #' @param model A fitted model: \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer},
 #' \code{glmer}, \code{glmmTMB}, \code{gam}/\code{bam} (package \pkg{mgcv}; for \code{gamm} use its
@@ -87,6 +87,14 @@
 #'   factors averaged over that the weights do not name get equal weights. Every combination of the named factors
 #'   that has data needs a weight (0 leaves it out); combinations without data get 0. The scaled weights are in
 #'   \code{settings$user_weights}.
+#'
+#'   \code{"rows"} averages over the data rows (G-computation, as emmeans' \code{counterfactuals} and
+#'   marginaleffects' \code{avg_predictions(variables = )}): each mean is the average, over the rows of the fit,
+#'   of the prediction with the variables of \code{modelterm} set to that level, each row keeping its own other
+#'   factors and covariates (\code{cov_reduce} is not used; covariates given in \code{covariate}/\code{at} are
+#'   set). Each row counts once. The mean is linear on the model scale, so SEs and df are those of any mean; with
+#'   \code{average = "response"} in \code{predictmeans()} the back-transformed rows are averaged (the mean
+#'   response of the population of the data with every unit given that level). Random effects are at 0.
 #' @param refgrid Return the grid of all combinations (element \code{refgrid})? The default \code{FALSE} builds
 #'   it only when it is needed (\code{semireg} models, means over empty cells). Otherwise each group of variables
 #'   that share a model term is averaged on its own grid, which gives the same \code{K} and is much smaller
@@ -142,7 +150,7 @@ NULL
 
 #' @export
 Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_reduce=mean, exclude=NULL,
-                    weights=c("equal", "proportional", "outer", "cells", "flat"), refgrid=FALSE, ...) {
+                    weights=c("equal", "proportional", "outer", "cells", "flat", "rows"), refgrid=FALSE, ...) {
   pm_defunct("Kmatrix", match.call(), strict = TRUE, formals_of = formals(sys.function()))
 
   user_w <- pm_weights_arg(weights)                # a scheme, or the user's weights (class pm_user_weights)
@@ -174,10 +182,13 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
 
   # Optionally average over the observed values of the covariates that are
   # not varied or given, instead of fixing them at one value.
+  # weights = "rows" (G-computation): the other factors too, jointly with the covariates of each row: every data
+  # row once, with the variables of the term (and covariates given in 'covariate'/'at') set to the grid's values
+  rows_avg <- identical(weights, "rows")
   profiles <- prof_w <- NULL
   avg_vars <- character(0)
-  if (average_cov) {
-    avg_vars <- setdiff(pv$covariates, c(facs, names(cv$fixed)))
+  if (average_cov || rows_avg) {
+    avg_vars <- setdiff(c(if (rows_avg) pv$factors, pv$covariates), c(facs, names(cv$fixed)))
     if (length(avg_vars)) {
       pdat <- X[avg_vars]
       pkey <- do.call(paste, c(lapply(pdat, function(z) format(z, digits = 15)), sep = "\r"))
@@ -199,7 +210,8 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
                                                          logical(1))), logical(1))
   nested <- nested_data[declared]
   fw <- pm_freq_weights(model, nrow(X), weights)
-  cw <- if (weights == "user") pm_user_cell_weights(user_w, X, setdiff(factor_names, facs)) else
+  cw <- if (rows_avg) list(fun = NULL, sets = list()) else
+    if (weights == "user") pm_user_cell_weights(user_w, X, setdiff(factor_names, facs)) else
     pm_cell_weights(weights, X, factor_names, setdiff(factor_names, facs), fw)
   Terms_rule <- Terms
 
@@ -230,7 +242,7 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
   # the site mean): in a rank-deficient fit they are aliased with that factor,
   # and a grid row that pairs a level with any other value of the covariate
   # is not estimable. Each row then takes its level's value (pm_level_covariates()).
-  lc <- if (!is.null(null_space) && !average_cov) {
+  lc <- if (!is.null(null_space) && !average_cov && !rows_avg) {
     pm_level_covariates(X, setdiff(pv$covariates, c(facs, names(cv$fixed))), factor_names)
   }
   if (length(lc)) {
@@ -379,6 +391,7 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
   return(list(K=K, fctnames=fctnames, response=info$yname, preddf=X, refgrid=rg, data=model_data,
               empty_cells=empty_cells, level_covariates=lc, user_weights=cw$table,
               weights_by=if (weights == "equal") NA_character_ else if (weights == "user") "your weights" else
+                if (rows_avg) "each data row once" else
                 if (is.null(fw)) "rows" else
                 if (inherits(pm_fit(model), "svyglm")) "survey weights" else "frequency weights"))
 }
@@ -610,10 +623,10 @@ pm_note_nesting <- function(undeclared, facs, weights) {
 ## The 'weights' argument of every front end: one of the schemes (match.arg), or the user's own weights (a named
 ## numeric vector or a data frame with a numeric 'weight' column), kept as class pm_user_weights for
 ## pm_user_cell_weights(), which knows the factors averaged over. pm_weights_label(): the scheme's name, "user".
-pm_weight_schemes <- c("equal", "proportional", "outer", "cells", "flat")
+pm_weight_schemes <- c("equal", "proportional", "outer", "cells", "flat", "rows")
 pm_weights_arg <- function(weights) {
   if (inherits(weights, "pm_user_weights")) return(weights)
-  if (is.character(weights)) return(match.arg(weights, pm_weight_schemes))
+  if (is.character(weights)) return(match.arg(weights[1], pm_weight_schemes))
   if ((is.numeric(weights) && !is.null(names(weights))) || is.data.frame(weights)) {
     return(structure(list(w = weights), class = "pm_user_weights"))
   }
@@ -732,7 +745,7 @@ pm_cell_weights <- function(weights, preddf, factor_names, nuisance, freq = NULL
 ## combinations (as emmeans). NULL (count rows) when the rows are cases: other
 ## responses (prior weights of lm, lme, gls are precisions) and all weights 1.
 pm_freq_weights <- function(model, n, weights = "proportional") {
-  if (weights %in% c("equal", "user")) return(NULL)
+  if (weights %in% c("equal", "user", "rows")) return(NULL)
   w <- tryCatch(pm_freq_w(pm_cat_fit(pm_fit(model))), error = function(e) NULL)
   if (is.null(w)) return(NULL)
   w <- as.numeric(w)

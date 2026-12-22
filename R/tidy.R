@@ -258,7 +258,8 @@ pm_tidy_parts <- function(e) {
     equivalence = pm_equiv_margins(g("equivalence")),
     comparison = cmp,
     back_transform = pm_back_label(means, g("trans_by"), isTRUE(g("link_scale")), model, ba, avg,
-                                   over = pm_over_factors(model, g("ctr.matrix")$preddf, vars), bias_method = bs$method,
+                                   over = if (identical(pm_weights_label(g("weights")), "rows")) "the data rows" else
+                                     pm_over_factors(model, g("ctr.matrix")$preddf, vars), bias_method = bs$method,
                                    trans = if (identical(g("trans_by"), "trans")) trans),
     response = pm_response_label_info(model, trans, isTRUE(g("link_scale")), !is.null(means$response),
                                       from_formula = grepl("model formula", paste(g("trans_by"), collapse = ""))),
@@ -267,7 +268,8 @@ pm_tidy_parts <- function(e) {
     average = avg,
     weights = if (is.null(g("weights"))) "equal" else pm_weights_label(g("weights")),   # how cells are weighted
     weights_by = g("ctr.matrix")$weights_by,     # what "proportional" etc. count: rows or frequency weights
-    cov_reduce = pm_cov_reduce_label(g("cov_reduce")),   # covariates not given in 'covariate' (no effect without any)
+    cov_reduce = if (identical(pm_weights_label(g("weights")), "rows")) "rows" else   # (weights = "rows": each row's)
+      pm_cov_reduce_label(g("cov_reduce")),   # covariates not given in 'covariate' (no effect without any)
     nperm = if (perm) pm_perm_n(permlist) else NA_integer_,
     covariates = if (length(cov_cols)) unique(label[cov_cols]) else NULL,
     component = if (is.null(pm_zi_component(model)) && !pm_is_ziplss(model)) NA_character_ else g("mean_type"),

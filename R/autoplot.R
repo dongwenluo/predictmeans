@@ -706,7 +706,8 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
   if (!is.null(s$covariates)) {
     cv <- s$covariates
     if (nrow(cv) == 1) {
-      cat("Covariates fixed at: ", paste(names(cv), fmt(unlist(cv)), sep = " = ", collapse = ", "), "\n", sep = "")
+      cat(if (s$cov_reduce %in% c("average", "rows")) "Covariates averaged over their observed values (mean): " else
+        "Covariates fixed at: ", paste(names(cv), fmt(unlist(cv)), sep = " = ", collapse = ", "), "\n", sep = "")
     }
   }
   uwt <- pm_user_weights_text(s$user_weights)

@@ -31,7 +31,7 @@
 #'           df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'             "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
 #'           vcov_adjust = TRUE,
-#'           weights = c("equal", "proportional", "outer", "cells", "flat"),
+#'           weights = c("equal", "proportional", "outer", "cells", "flat", "rows"),
 #'           vcov = NULL, mean_type = NULL, scale = c("link", "response"), ...)
 #' @param model A fitted model, as for \code{\link{predictmeans}}. Not a \code{\link{semireg}} fit: the slope of
 #'   a smooth changes along the covariate; \code{semipred(fit, modelterm, covariate, deriv = 1)} gives it with bands.
@@ -88,7 +88,7 @@ NULL
 #' @export
 pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none",
                       df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-                      vcov_adjust = TRUE, weights = c("equal", "proportional", "outer", "cells", "flat"),
+                      vcov_adjust = TRUE, weights = c("equal", "proportional", "outer", "cells", "flat", "rows"),
                       vcov = NULL, mean_type = NULL, scale = c("link", "response"), ...) {
   pm_defunct("pm_slopes", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   if (inherits(model, "semireg")) {
