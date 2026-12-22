@@ -392,7 +392,13 @@
 #'  \code{ratio.std.error} (delta method, as emmeans), \code{ratio.conf.low}, \code{ratio.conf.high} and, with
 #'  simultaneous limits, \code{ratio.adj.conf.low}, \code{ratio.adj.conf.high} (\code{exp()} of the model-scale
 #'  limits); for a logit link \code{odds.ratio}, Cox models \code{hazard.ratio}, survreg \code{time.ratio}, each with
-#'  the same columns.}
+#'  the same columns. When the means are back-transformed (a link or \code{trans}; not class probabilities, see
+#'  \code{mean_type = "prob_diff"}): \code{response}, the difference of the back-transformed means shown
+#'  (\code{level1 - level2}: of probabilities, counts, ...; with \code{bias_adjust} or \code{average = "response"} of
+#'  those means), \code{response.std.error} (delta method, as emmeans' \code{regrid()} then \code{pairs()}), and
+#'  \code{response.conf.low}, \code{response.conf.high} (and \code{response.adj.conf.*} with simultaneous limits)
+#'  with the pair's own critical value; no limits with \code{permlist} (its quantiles are of the model-scale t),
+#'  NA for pairs compared on their common cells (\code{over}). Their tests are the model-scale ones.}
 #'  \item{settings}{A list with the options used: model term, significance level, adjustment method, \code{compare} (comparisons asked
 #'  for: \code{adj}, \code{atvar}, \code{permlist}, \code{letter_ci} or \code{equivalence}), \code{letter_ci}, \code{atvar},
 #'  degrees-of-freedom method, \code{vcov_adjust}, \code{vcov} (\code{"model"}, \code{"HC3"}, ...), \code{source} (where

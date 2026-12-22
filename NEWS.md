@@ -7,6 +7,15 @@
   design-based domain means (`svyby()`). Before, a stratified sample was averaged with its sample shares
   (`apistrat`: 596.33 instead of 600.74). `settings$weights_by` says `"survey weights"`.
 
+## Changes to the result tables
+
+* Pairs of back-transformed means (a link or `trans`) have the difference of the means shown on the response
+  scale: `response` (a difference of probabilities, counts, ...), `response.std.error` (delta method) and its limits
+  (`response.conf.*`, `response.adj.conf.*`), next to the ratio or odds ratio. With `bias_adjust` or
+  `average = "response"` it is the difference of those means. Equal to emmeans' `regrid()` then `pairs()`; the
+  limits use the pair's own df (emmeans' `regrid()` takes the means'). `summary()` shows it; `pm_publish()` keeps
+  the ratio.
+
 # predictmeans 2.0.2
 
 ## Changes that affect results

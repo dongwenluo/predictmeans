@@ -63,7 +63,7 @@ unchanged unless intended, advice only where triggered, NEWS/dev log/O16.
   (emmeans counts them as frequencies too: checked on a weighted `lm`, 1.66002 vs 1.68856 with row counts). **Done 2026-12-22** (`pm_freq_w.svyglm()`).
 - A1 Differences on the response scale: for each pair, the difference of the back-transformed means with its
   delta-method SE and limits (probability, count), next to the ratio columns; average = "link" and "response" say
-  which means are differenced. Reference: emmeans `regrid()` then `pairs()`; marginaleffects `comparisons()`.
+  which means are differenced. Reference: emmeans `regrid()` then `pairs()`; marginaleffects `comparisons()`. **Done 2026-12-22** (pairs of `predictmeans()`; `contrastmeans()` and Bayesian pairs not yet).
 - A2 Non-inferiority: document `equivalence = c(-d, Inf)` / `c(-Inf, d)`, label the result "non-inferiority" (one
   one-sided test, not TOST), test against a hand t.
 - A3 `contrastmeans()` families by group: carry the groups of `contrast_family(by =)` (or a `by` argument) into

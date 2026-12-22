@@ -288,5 +288,5 @@ pm_response_average <- function(rg, rows, b, V, hb, db, chunk = 20000L, bs = NUL
   J <- J*sc
   se <- sqrt(pmax(rowSums((J %*% as.matrix(V)) * J), 0))
   se[is.na(mu)] <- NA_real_
-  structure(list(mu = mu, se = se), partial = part & wok > 0)
+  structure(list(mu = mu, se = se, J = J), partial = part & wok > 0)     # (J: d mu / d b, for differences)
 }

@@ -711,7 +711,8 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
 }
 
 ## The pairs table as summary() prints it: the comparison, its limits (the simultaneous ones when the adjustment has
-## them: they go with p.adj), then its test, and the ratio when there is one (the order of pm_col_order()); p-values below 1e-4 as "<1e-04"; at most 'max_rows' rows.
+## them: they go with p.adj), then its test, the ratio when there is one and the difference of the back-transformed
+## means ('response'; the order of pm_col_order()); p-values below 1e-4 as "<1e-04"; at most 'max_rows' rows.
 pm_print_pairs <- function(p, digits, adjust, max_rows = 50, equiv_only = FALSE) {
   adj <- !is.null(p$adj.conf.low)
   rcol <- pm_ratio_col(p)
@@ -719,7 +720,7 @@ pm_print_pairs <- function(p, digits, adjust, max_rows = 50, equiv_only = FALSE)
   padj <- !identical(adjust, "none") || any(p$p.method %in% "permutation")
   keep <- c("by", "over", "contrast", "estimate", "std.error", "df",
             if (adj) c("adj.conf.low", "adj.conf.high") else c("conf.low", "conf.high"),
-            if (!equiv_only) c("statistic", "p.value", if (padj) "p.adj"), "p.equiv", rcol)
+            if (!equiv_only) c("statistic", "p.value", if (padj) "p.adj"), "p.equiv", rcol, "response")
   tab <- p[intersect(keep, names(p))]
   if (!is.null(tab$by)) tab$by <- as.character(tab$by)
   n <- nrow(tab)

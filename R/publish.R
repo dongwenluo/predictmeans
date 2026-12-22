@@ -509,7 +509,9 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
   map <- list(est = "estimate", se = "std.error", df = "df", lo = if (sim) "adj.conf.low" else "conf.low",
               hi = if (sim) "adj.conf.high" else "conf.high", p = if (adj) "p.adj" else "p.value")
   # differences on the response scale (contr_scale = "response" of the curves), else ratios where the result has them
-  resp <- !is.null(p$response)
+  # (predictmeans pairs with a ratio keep it: the exact back-transformation of the difference; the response
+  # differences of the means are in the pairs table)
+  resp <- !is.null(p$response) && (identical(s$contr_scale, "response") || is.na(pm_ratio_col(p)))
   rcol <- if (resp) NA_character_ else pm_ratio_col(p)
   r_pointwise <- FALSE
   if (resp) {

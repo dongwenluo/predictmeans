@@ -73,6 +73,7 @@ pm_tidy_parts <- function(e) {
   # back-transformed when there is a transformation, known from what it is, not from its values (a sqrt mean of 1
   # is its own square; 2026-12-10, outside review F04)
   back_on <- is.function(trans) && !identical(trans, I)
+  rd_d <- NULL               # (derivatives of the back-transformation at the means: pairs' response differences)
   pole <- if (back_on) attr(trans, "pole")
   dom <- if (back_on) attr(trans, "domain")
   if (back_on) {
@@ -82,11 +83,13 @@ pm_tidy_parts <- function(e) {
     # (a sqrt-scale mean below 0: the derivative is not defined there)
     means$response.std.error <- abs(pm_back_deriv(trans, est, model, isTRUE(g("link_scale"))))*se
     means$response.std.error[pm_outside(est, dom)] <- NA_real_
+    rd_d <- pm_back_deriv(trans, est, model, isTRUE(g("link_scale")))    # (rows of d mu / d b = rd_d * K: pairs)
     ci <- pm_back_ci(back, means$conf.low, means$conf.high, resp, pole, dom)
     means$response.conf.low <- ci$low
     means$response.conf.high <- ci$high
   }
   # bias adjustment and averaging on the response scale (R/response-scale.R)
+  rd_J <- rd_Vb <- NULL      # (the gradient of the response means and the coefficients' covariance: pairs' differences)
   avg <- if (is.null(g("average"))) "link" else g("average")
   bs <- pm_bias_setup(g("bias_adjust"), g("sigma"), model, isTRUE(g("link_scale")),
                       need = !is.null(means$response))
@@ -126,12 +129,15 @@ pm_tidy_parts <- function(e) {
         }
         means$response <- ra$mu
         means$response.std.error <- ra$se
+        rd_J <- ra$J
+        rd_Vb <- mp_$vcov
         means$response.conf.low <- ra$mu - crit*ra$se
         means$response.conf.high <- ra$mu + crit*ra$se
       } else {
         means$response <- pm_limit_fix(est, hb(est, v_), back)
         means$response.std.error <- abs(db(est, v_))*se
         means$response.std.error[pm_outside(est, dom)] <- NA_real_
+        rd_d <- db(est, v_)
         ci <- pm_back_ci(function(x) hb(x, v_), means$conf.low, means$conf.high, means$response, pole, dom)
         means$response.conf.low <- ci$low
         means$response.conf.high <- ci$high
@@ -206,6 +212,18 @@ pm_tidy_parts <- function(e) {
     # log scale: the difference is the log of the ratio of the means;
     # logit scale: the log of the odds ratio
     pairs <- pm_ratio_cols(pairs, pm_ratio_kind(trans, model, isTRUE(g("link_scale"))))
+    # back-transformed means: the differences of the means shown (probabilities, counts), delta method; class
+    # probabilities have mean_type = "prob_diff" instead
+    if (!is.null(means$response) && !inherits(model, "pm_catfit")) {
+      if (is.null(rd_J) && !is.null(rd_d) && !is.null(vcovm) && ncol(K) == ncol(vcovm)) {
+        rd_J <- as.vector(rd_d) * as.matrix(K)
+        rd_Vb <- vcovm
+      }
+      if (!is.null(rd_J)) {
+        pairs <- pm_response_diff_cols(pairs, pt$i, pt$j, means$response, means$response.std.error, rd_J, rd_Vb,
+                                       if (!perm) crit, if (!perm) pt$crit_adj)
+      }
+    }
     # class probabilities (R/categorical.R): pairs of two classes compare different things, left out
     cv <- if (inherits(model, "pm_catfit")) model$var
     if (!is.null(cv) && cv %in% names(label)) {
@@ -365,6 +383,31 @@ pm_col_order <- function(tab, keys = NULL) {
   keys <- c(keys, setdiff(nm[seq_len(k1 - 1L)], c(keys, sc, tail)))
   other <- setdiff(nm, c(keys, stats, sc, tail))
   tab[c(keys, intersect(stats, nm), other, intersect(sc, nm), intersect(setdiff(tail, keys), nm))]
+}
+
+## The differences of the back-transformed means of each pair (level1 - level2: probabilities, counts, ...), as
+## emmeans' regrid() then pairs(): the SE by the delta method from J (rows d mu / d b of the means) and the
+## coefficients' covariance Vb, D Vb D' by its diagonal only; limits with the pairs' critical values (none with a
+## permlist: its quantiles are of the model-scale t). NA where either mean has no response SE and for pairs compared
+## on their common cells ('over': not the difference of the means shown).
+pm_response_diff_cols <- function(pairs, i, j, mu, mu_se, J, Vb, crit = NULL, crit_adj = NULL) {
+  D <- J[j, , drop = FALSE] - J[i, , drop = FALSE]
+  se <- sqrt(pmax(rowSums((D %*% as.matrix(Vb)) * D), 0))
+  est <- mu[j] - mu[i]
+  bad <- is.na(mu_se[i]) | is.na(mu_se[j])
+  if (!is.null(pairs$over)) bad <- bad | !is.na(pairs$over)
+  est[bad] <- se[bad] <- NA_real_
+  pairs$response <- est
+  pairs$response.std.error <- se
+  if (!is.null(crit)) {
+    pairs$response.conf.low <- est - crit*se
+    pairs$response.conf.high <- est + crit*se
+  }
+  if (!is.null(crit_adj)) {
+    pairs$response.adj.conf.low <- est - crit_adj*se
+    pairs$response.adj.conf.high <- est + crit_adj*se
+  }
+  pairs
 }
 
 ## The ratio columns of a pairs or contrasts table whose estimates are log
