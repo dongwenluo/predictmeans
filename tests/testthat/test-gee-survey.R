@@ -423,6 +423,12 @@ test_that("weights = \"outer\": SEs with the error of each factor's shares (infl
                predictmeans(fa, "sch.wide", weights = "proportional")$means[c("estimate", "std.error")],
                tolerance = 1e-10)
   expect_false("survey_shares_fixed" %in% advice(po)$id)
+  # too many cells of the factors averaged over: checked before they are built, with the reason and what to do
+  orig <- predictmeans:::pm_svy_margins
+  testthat::local_mocked_bindings(pm_svy_margins = function(...) orig(..., max_size = 20))
+  ab <- advice(predictmeans(f, "sch.wide", weights = "outer"))
+  expect_match(ab$text[ab$id == "survey_margins_fixed"], "too many cells of the factors averaged over \\(6\\)")
+  expect_match(ab$text[ab$id == "survey_margins_fixed"], "use weights = \"proportional\"")
 })
 
 test_that("a level whose rows all have weight 0 (a survey domain, zero glm weights) is not estimable", {

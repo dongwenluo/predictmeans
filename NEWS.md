@@ -2,6 +2,10 @@
 
 ## Changes that affect results
 
+* Containment df (`df_method = "containment"` for lmer; the default for sommer fits): a random effect now also
+  contains a fixed term when, in the data, the term's columns lie in the span of its Z, not only when it has the
+  term's variables. Plots labelled 1..12 instead of within treatment gave the treatment the residual df (44 in a
+  whole-plot design where Kenward-Roger gives 8); they now give 8, as coding the plot as `trt:rep` did.
 * `svyglm` fits with `weights = "rows"`: SEs of the means, pairs, contrasts and joint tests now include the sampling
   error of the covariate mix (Korn-Graubard linearization, or the replicates of a replicate-weight design). Holding
   the mix fixed covered single means 73-83% in a simulation; the new SEs 94-96%. With `average = "response"` (or an
@@ -93,7 +97,9 @@
   where slopes covered 74%: advice `scam_constraint` says so when a slope is within 2 SE of 0.
 * `sommer` fits (`mmes()`, and the deprecated `mmer()`), single-trait and gaussian: the fit's fixed effects with the
   covariance from sommer's `predict()` (means equal sommer's, 1e-8), containment df from the factors of the random
-  terms (equal to `lmer()`'s); columns dropped for rank are not estimable, as for `lm`. Advice `sommer_df` when a
+  terms (equal to `lmer()`'s); columns dropped for rank are not estimable, as for `lm`. The fit's own design (its
+  `W`) is checked against the one predictmeans builds, so other contrasts at prediction time stop instead of giving
+  wrong means. Advice `sommer_df` when a
   random term is not made of factors (z tests) or the SEs lack a Kenward-Roger adjustment with unbalanced groups and
   few df. sommer is in Suggests.
 * Advice `rd_wald_few_events`: equivalence or non-inferiority margins of a risk difference (`equivalence_scale =

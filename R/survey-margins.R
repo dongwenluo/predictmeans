@@ -48,13 +48,22 @@ pm_svy_margins <- function(model, KK, rb, data, b, max_size = 2e7) {
   w <- as.numeric(stats::weights(model, "prior"))
   if (length(w) != n) w <- rep(1, n)
   vals <- rb$values
-  # the units each mean averages over: distinct data rows, or for "outer" the cells of the factors averaged over
+  # the units each mean averages over: distinct data rows, or for "outer" the cells of the factors averaged over;
+  # each mean builds a cells x p basis (Rule 1 review 2026-12-22: 3.1 million cells failed inside the build and fell
+  # back with a wrong reason), so their number is checked first
+  if (length(rb$outer)) {
+    n_cells <- prod(vapply(data[rb$outer], function(x) as.numeric(nlevels(if (is.factor(x)) x else factor(x))), 1))
+    if (n_cells * p > max_size) {
+      return(why(paste0("too many cells of the factors averaged over (", format(n_cells, big.mark = ","), ")"),
+                 "use weights = \"proportional\" (it averages over the rows), or average over fewer factors"))
+    }
+  }
   un <- if (length(rb$outer)) pm_svy_units_outer(data, w, rb$outer) else pm_svy_units_rows(model, data, w, rb, m)
   du <- un$du
   nc <- nrow(du)
   direct <- un$direct                               # (the route of the design variance: see above)
   if ((if (rep_design) as.numeric(nc) * m * p else if (direct) as.numeric(n) * m else
-    as.numeric(n + m) * un$q + as.numeric(nc) * m) > max_size) {
+    as.numeric(n + m) * un$q + as.numeric(nc) * m) > max_size || as.numeric(nc) * p > max_size) {
     return(why("too many rows x means to keep", "ask for fewer means (fewer covariate values in 'at')"))
   }
   G <- matrix(0, nc, m)                             # linear predictors of the units under each mean

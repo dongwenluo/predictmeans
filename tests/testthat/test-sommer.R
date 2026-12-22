@@ -32,6 +32,12 @@ test_that("mmes: means equal sommer's predict(); SEs and df equal lmer's with co
   jt <- pm_joint(m, "Env")
   expect_equal(jt$df1, 2)
   expect_equal(jt$df2, 51)
+  # other contrasts at prediction time with the same column names (helmert and sum: Env1, Env2): a stop, not wrong means
+  op <- options(contrasts = c("contr.helmert", "contr.poly"))
+  mh <- pm_som_fit(sommer::mmes(Yield ~ Env, random = ~ vsm(ism(Name)), rcov = ~ vsm(ism(units)), data = d))
+  options(contrasts = c("contr.sum", "contr.poly"))
+  expect_error(predictmeans(mh, "Env"), "differs from the one built now")
+  options(op)
   # functions that refit or use residuals: a clear stop
   expect_error(residplot(m, plot = FALSE), "For class 'mmes' \\(a sommer mixed model\\) predictmeans gives means")
   expect_error(varcomp(m), "sommer's own summary")
@@ -58,6 +64,44 @@ test_that("mmes: a covariate and two factors; the deprecated mmer gives the same
                                 rcov = ~ vsm(ism(units)), data = d))
   expect_equal(predictmeans(mm, "Env")$means$estimate, predictmeans(me, "Env")$means$estimate, tolerance = 1e-5)
   expect_equal(predictmeans(mm, "Env")$means$df, predictmeans(me, "Env")$means$df)
+})
+
+test_that("containment from the data: plots labelled 1..12 (not within treatment) give the whole-plot df", {
+  skip_on_cran()
+  skip_if_not_installed("sommer", minimum_version = "4.4")
+  vsm <- sommer::vsm; ism <- sommer::ism
+  set.seed(7)
+  d <- expand.grid(sub = 1:5, rep = 1:3, trt = factor(LETTERS[1:4]))
+  d$plot <- factor(as.integer(interaction(d$trt, d$rep)))
+  d$y <- as.numeric(d$trt) + stats::rnorm(12)[d$plot] + stats::rnorm(60)
+  d <- d[-c(3, 17, 30, 44), ]
+  m <- pm_som_fit(sommer::mmes(y ~ trt, random = ~ vsm(ism(plot)), rcov = ~ vsm(ism(units)), data = d))
+  expect_equal(predictmeans(m, "trt")$means$df, rep(8, 4))          # 12 plots - 4 treatments (was 44)
+  # the same rule for lmer: plot or trt:rep coding, both 8; Kenward-Roger 7.9-8.0
+  l <- lme4::lmer(y ~ trt + (1 | plot), data = d)
+  expect_equal(predictmeans(l, "trt", df_method = "containment")$means$df, rep(8, 4))
+  expect_equal(predictmeans(l, "trt")$means$df, rep(8, 4), tolerance = 0.02)
+  d$rp <- factor(d$rep)
+  l2 <- lme4::lmer(y ~ trt + (1 | trt:rp), data = d)
+  expect_equal(predictmeans(l2, "trt", df_method = "containment")$means$df, rep(8, 4))
+})
+
+test_that("mmes with a relationship matrix (Gu): means equal sommer's predict()", {
+  skip_on_cran()
+  skip_if_not_installed("sommer", minimum_version = "4.4")
+  data("DT_example", package = "enhancer", envir = environment())
+  vsm <- sommer::vsm; ism <- sommer::ism
+  d <- DT_example
+  nm <- levels(factor(d$Name))
+  set.seed(8)
+  G <- crossprod(matrix(stats::rnorm(length(nm) * 60), 60)) / 60 + diag(0.1, length(nm))
+  dimnames(G) <- list(nm, nm)
+  Gi <- solve(G); attr(Gi, "inverse") <- TRUE                    # (sommer's Henderson solver takes the inverse)
+  m <- pm_som_fit(sommer::mmes(Yield ~ Env, random = ~ vsm(ism(Name), Gu = Gi), rcov = ~ vsm(ism(units)), data = d))
+  p <- predictmeans(m, "Env")
+  pv <- pm_som_fit(predict(m, D = "Env"))$pvals
+  expect_equal(p$means$estimate, unname(pv$predicted.value), tolerance = 1e-8)
+  expect_equal(p$means$std.error, unname(pv$std.error), tolerance = 1e-8)
 })
 
 test_that("mmes: dropped columns are not estimable; other df methods warn; a non-factor random term gives z", {

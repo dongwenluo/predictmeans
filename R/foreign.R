@@ -51,8 +51,9 @@ pm_unsupported_stop <- function(model, means = FALSE) {
   if (length(mo) && !means) {
     u <- pm_means_only[[mo[1]]]
     stop("For class '", class(model)[1], "' (", u[1], ") predictmeans gives means, contrasts, curves and slopes ",
-         "(predictmeans(), contrastmeans(), covariatemeans(), pm_slopes(), pm_joint()), not this function: it would ",
-         "refit the model or use its residuals as for an lm. Use ", u[2], ".", call. = FALSE)
+         "(predictmeans(), contrastmeans(), covariatemeans(), pm_slopes(), pm_joint(); their df are in the results), not ",
+         "this function, which has no code for this class (it refits the model, uses its residuals or its variance ",
+         "components). Use ", u[2], ".", call. = FALSE)
   }
   hit <- intersect(class(model), names(pm_unsupported_smooths))
   if (!length(hit)) return(invisible())

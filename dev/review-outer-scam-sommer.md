@@ -132,3 +132,14 @@ answers.
   just before the bend, where the true slope is 0 and the constrained estimate cannot go below it (gam 99%). Below
   the plan's 93%, so advice `scam_constraint` (`pm_slopes()`, a constrained smooth of the covariate and a slope
   within 2 SE of 0).
+- Rule 1 review of 46e390e..29add44 (8 findings), all fixed: (1) containment by names only gave whole-plot
+  treatments the residual df when plots are labelled 1..12 (44 against KR's 8): `pm_containment_core()` adds the
+  span rule (a random effect contains a term whose columns lie in the span of its Z), for lmer and sommer alike;
+  test with lmer's containment and KR df (8). (2) scam slopes near a flat stretch: advice `scam_constraint`
+  (29add44). (3) helmert-fitted, sum-predicted sommer means were wrong with no word (same column names): the fit's
+  X (first columns of `W`) is checked; the adapter's stops are class `pm_adapter_error`, which `Kmatrix()` passes
+  on. (4) "outer" survey margins: the number of cells is checked before they are built (reason "too many cells").
+  (5) sommer b and V computed once per fit (`pm_sommer_parts()`, a cache keyed on the fit's estimates and
+  `options("contrasts")`). (6) `pm_joint` in the `sommer_df` row of `?advice`. (7) the article says where the two
+  classes are tested. (8) the means-only stop no longer says every function refits. Gu test added (means = sommer's
+  predict, 1e-8).

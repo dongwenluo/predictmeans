@@ -151,7 +151,10 @@ for the same model. There is no Kenward-Roger adjustment; the advice says when t
 df) and when a random term is not made of factors (z tests). Multi-trait and non-gaussian fits stop.
 
 Both classes give means, contrasts, curves, slopes and joint tests; the functions that refit the model or use its
-residuals (`residplot()`, `permmodels()`, `varcomp()`, ...) stop and name what to use.
+residuals (`residplot()`, `permmodels()`, `varcomp()`, ...) stop and name what to use. Slopes of a scam smooth next
+to a flat stretch (the edge of its constraint) have normal limits that cover poorly (74% for 95% in a simulation);
+the advice `scam_constraint` says when. Their tests are in `test-unsupported-smooths.R` and `test-sommer.R`, not in
+the table below.
 
 ## What works for which class
 

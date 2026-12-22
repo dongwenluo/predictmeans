@@ -12,18 +12,23 @@
 ## covariate, splines, a relationship matrix of other columns) leaves the df to z tests, said by the advice
 ## 'sommer_df'.
 
+## A stop of an adapter that Kmatrix() passes on as it is (not "Can't handle a model of class ...")
+pm_adapter_stop <- function(...) {
+  stop(structure(class = c("pm_adapter_error", "error", "condition"), list(message = paste0(...), call = NULL)))
+}
+
 pm_sommer_check <- function(model) {
   pm_need("sommer", "'sommer' models")
   mmer <- inherits(model, "mmer")
   ntrait <- if (mmer) length(unique(model$Beta$Trait)) else ncol(model$b)
   if (ntrait > 1) {
-    stop("predictmeans takes single-trait sommer fits; fit each trait on its own (multi-trait means are not ",
-         "available).", call. = FALSE)
+    pm_adapter_stop("predictmeans takes single-trait sommer fits; fit each trait on its own (multi-trait means are not ",
+         "available).")
   }
   fam <- if (!mmer) model$family
   if (!is.null(fam) && !identical(fam$family, "gaussian")) {
-    stop("predictmeans takes gaussian sommer fits only; for the ", fam$family, " family use lme4::glmer() or ",
-         "glmmTMB().", call. = FALSE)
+    pm_adapter_stop("predictmeans takes gaussian sommer fits only; for the ", fam$family, " family use lme4::glmer() or ",
+         "glmmTMB().")
   }
   invisible(TRUE)
 }
@@ -48,57 +53,67 @@ pm_sommer_X <- function(model) {
   tt <- stats::delete.response(pm_fixed_terms(model))
   stats::model.matrix(tt, stats::model.frame(tt, pm_data(model), na.action = stats::na.pass))
 }
-pm_sommer_coef <- function(model) {
+## Coefficients (named as the columns of X, NA for columns mmes dropped for rank) and the covariance of the estimated
+## ones, made once per fit (sommer's predict() is the costly step; a call of predictmeans() asks for both several
+## times): kept in pm_sommer_cache for the last fit, recognised by its estimates and variance parameters.
+pm_sommer_cache <- new.env(parent = emptyenv())
+pm_sommer_parts <- function(model) {
+  key <- list(class(model)[1], if (inherits(model, "mmer")) model$Beta else model$b, model$sigma, model$theta,
+              model$llik, model$nobs, nrow(model$data), getOption("contrasts"))   # (contrasts: X is built anew)
+  if (identical(pm_sommer_cache$key, key)) return(pm_sommer_cache$parts)
   pm_sommer_check(model)
-  if (inherits(model, "mmer")) {
-    b <- model$Beta$Estimate
-    nm <- as.character(model$Beta$Effect)
-  } else {
-    b <- model$b[, 1]
-    nm <- rownames(model$b)
-  }
-  X <- pm_sommer_X(model)
+  mmer <- inherits(model, "mmer")
+  b <- if (mmer) model$Beta$Estimate else model$b[, 1]
+  nm <- if (mmer) as.character(model$Beta$Effect) else rownames(model$b)
   nm[nm == "Intercept"] <- "(Intercept)"
+  X <- pm_sommer_X(model)
   if (length(nm) != ncol(X) || !all(nm == colnames(X))) {
-    stop("The coefficients of the sommer fit (", paste(utils::head(nm, 4), collapse = ", "), ", ...) do not match ",
+    pm_adapter_stop("The coefficients of the sommer fit (", paste(utils::head(nm, 4), collapse = ", "), ", ...) do not match ",
          "the columns of the fixed formula's design (", paste(utils::head(colnames(X), 4), collapse = ", "),
-         ", ...): were other contrasts set when it was fitted? Set the same options(contrasts = ) and try again.",
-         call. = FALSE)
+         ", ...): were other contrasts set when it was fitted? Set the same options(contrasts = ) and try again.")
+  }
+  # the fit's own X (the first columns of W = [X Z]) must be the one predictmeans builds: other contrasts with the
+  # same column names (contr.helmert and contr.sum both give Env1, Env2) would give wrong means without a word
+  W <- model$W
+  if (!is.null(W) && nrow(W) == nrow(X) && ncol(W) >= ncol(X)) {
+    Xf <- as.matrix(W[, seq_len(ncol(X)), drop = FALSE])
+    if (max(abs(Xf - X)) > 1e-8 * max(1, abs(X))) {
+      pm_adapter_stop("The fixed-effect design of the sommer fit differs from the one built now from its formula and data: ",
+           "were other contrasts set when it was fitted (options(contrasts = ))? Set the same ones and try again.")
+    }
   }
   names(b) <- nm
-  om <- if (!inherits(model, "mmer")) model$fixedRank$omitted
-  if (length(om)) b[om] <- NA
-  b
+  fr <- if (!mmer) model$fixedRank
+  if (length(fr$omitted)) b[fr$omitted] <- NA
+  keep <- which(!is.na(b))
+  if (mmer) {
+    V <- as.matrix(model$VarBeta)
+  } else {
+    # Row j of D picks coefficient j; when mmes dropped columns, the row also carries the dropped columns' relation
+    # to the kept ones (fit$fixedRank$relation), which sommer's predict() asks of an estimable row; the dropped
+    # coefficients are 0 with no variance, so this is the covariance of the kept ones (= lmer() without them)
+    D <- matrix(0, length(keep), nrow(model$bu), dimnames = list(names(b)[keep], rownames(model$bu)))
+    D[cbind(seq_along(keep), keep)] <- 1
+    if (length(fr$omitted)) {
+      D[, fr$omitted] <- as.matrix(fr$relation[, fr$omitted, drop = FALSE])[match(keep, fr$retained), ]
+    }
+    V <- as.matrix(stats::predict(model, D = D)$vcov)
+  }
+  dimnames(V) <- list(names(b)[keep], names(b)[keep])
+  parts <- list(coef = b, vcov = V)
+  pm_sommer_cache$key <- key
+  pm_sommer_cache$parts <- parts
+  parts
 }
 
 #' @exportS3Method pm_coef mmes
-pm_coef.mmes <- function(model, ...) pm_sommer_coef(model)
+pm_coef.mmes <- function(model, ...) pm_sommer_parts(model)$coef
 #' @exportS3Method pm_coef mmer
-pm_coef.mmer <- function(model, ...) pm_sommer_coef(model)
-
-## Covariance of the estimated fixed effects (the dropped ones left out, as pm_model_parm() expects). Row j of D picks
-## coefficient j; when mmes dropped columns, the row also carries the dropped columns' relation to the kept ones
-## (fit$fixedRank$relation), which sommer's predict() asks of an estimable row; the dropped coefficients are 0 with no
-## variance, so the result is the covariance of the kept ones (checked against lmer() without the dropped columns).
+pm_coef.mmer <- function(model, ...) pm_sommer_parts(model)$coef
 #' @exportS3Method pm_vcov mmes
-pm_vcov.mmes <- function(model, ...) {
-  b <- pm_sommer_coef(model)
-  keep <- which(!is.na(b))
-  D <- matrix(0, length(keep), nrow(model$bu), dimnames = list(names(b)[keep], rownames(model$bu)))
-  D[cbind(seq_along(keep), keep)] <- 1
-  fr <- model$fixedRank
-  if (length(fr$omitted)) D[, fr$omitted] <- as.matrix(fr$relation[, fr$omitted, drop = FALSE])[match(keep, fr$retained), ]
-  V <- as.matrix(stats::predict(model, D = D)$vcov)
-  dimnames(V) <- list(names(b)[keep], names(b)[keep])
-  V
-}
+pm_vcov.mmes <- function(model, ...) pm_sommer_parts(model)$vcov
 #' @exportS3Method pm_vcov mmer
-pm_vcov.mmer <- function(model, ...) {
-  b <- pm_sommer_coef(model)
-  V <- as.matrix(model$VarBeta)
-  dimnames(V) <- list(names(b), names(b))
-  V
-}
+pm_vcov.mmer <- function(model, ...) pm_sommer_parts(model)$vcov
 #' @exportS3Method pm_linkinv mmes
 pm_linkinv.mmes <- function(model, ...) NULL
 #' @exportS3Method pm_linkinv mmer
@@ -126,7 +141,8 @@ pm_containment_df.mmes <- function(model) {
   re <- pm_sommer_random(model)
   if (is.null(re)) stop("a random term of the sommer fit is not made of factors", call. = FALSE)
   dat <- pm_data(model)
-  X <- Matrix::Matrix(pm_sommer_X(model), sparse = TRUE)
+  X0 <- pm_sommer_X(model)
+  X <- Matrix::Matrix(X0, sparse = TRUE)
   cols <- 0
   Zs <- lapply(re, function(e) {
     g <- droplevels(interaction(dat[e$vars], drop = TRUE))
@@ -137,7 +153,7 @@ pm_containment_df.mmes <- function(model) {
     cols <- cols + ncol(Zs[[k]])
   }
   Z <- if (length(Zs)) do.call(cbind, Zs) else Matrix::Matrix(0, nrow(X), 0, sparse = TRUE)
-  pm_containment_core(X, Z, re, pm_fixed_terms(model))
+  pm_containment_core(X, Z, re, pm_fixed_terms(model), assign = attr(X0, "assign"))
 }
 #' @exportS3Method NULL
 pm_containment_df.mmer <- pm_containment_df.mmes

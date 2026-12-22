@@ -71,7 +71,8 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
     stop("Can't handle a nonlinear mixed model")
   }
   if (inherits(model, c("coxph", "survreg")) && !inherits(model, "coxme")) pm_surv_terms_check(model)
-  coef_vals <- tryCatch(pm_coef(model), error = function(e) NULL)
+  # (an adapter's own stop, class "pm_adapter_error", says what is wrong: passed on as it is)
+  coef_vals <- tryCatch(pm_coef(model), error = function(e) if (inherits(e, "pm_adapter_error")) stop(e) else NULL)
   if (!is.numeric(coef_vals) || is.null(names(coef_vals))) {
     stop("Can't handle a model of class ", sQuote(class(model)[1]),
          ": it needs named fixed-effect estimates from coef() or a pm_coef() method (see ?pm_coef).",
