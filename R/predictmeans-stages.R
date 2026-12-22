@@ -110,8 +110,9 @@ pm_setup <- function(a) {
          if (!is.null(a$permlist)) "with a permlist" else "for this model", ": give the margins on the scale of the ",
          "comparisons.", call. = FALSE)
   }
-  equivalence <- pm_equiv_arg(a[["equivalence"]], eq_scale, kind = pm_ratio_kind(trans, model, link_scale),
-                              has_response = !identical(trans, I))
+  equivalence <- pm_equiv_arg(a[["equivalence"]], eq_scale,
+                              kind = pm_bayes_ratio_kind(model, list(trans = trans, link_scale = link_scale)),
+                              has_response = !identical(trans, I), trans_I = user_trans && identical(trans, I))
   vars <- unlist(strsplit(modelterm, "\\:"))
   # Model frame; for model classes without one, the data recovered by
   # Kmatrix() are used instead (pm_estimate()).

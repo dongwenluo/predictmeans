@@ -145,11 +145,11 @@ pm_equiv_margins <- function(equivalence) {
   if (sc == "ratio") {
     if (length(e) == 1 && is.finite(e) && e > 0 && e != 1) {
       e <- c(-1, 1) * abs(log(e))
-    } else if (length(e) == 2 && !anyNA(e) && all(e >= 0)) {
+    } else if (length(e) == 2 && !anyNA(e) && all(e >= 0) && e[1] < e[2] && (e[1] > 0 || is.finite(e[2]))) {
       e <- log(e)
     } else {
       stop("with equivalence_scale = \"ratio\", 'equivalence' is a ratio r (margins 1/r to r) or c(lower, upper) ",
-           "with 0 <= lower < upper (c(0.8, Inf): non-inferiority).", call. = FALSE)
+           "with 0 <= lower < upper, not c(0, Inf) (c(0.8, Inf): non-inferiority).", call. = FALSE)
     }
   }
   if (length(e) == 1 && is.finite(e) && e > 0) e <- c(-e, e)
@@ -162,13 +162,18 @@ pm_equiv_margins <- function(equivalence) {
 
 ## 'equivalence' with its scale (equivalence_scale of predictmeans() and contrastmeans()), checked once: "ratio"
 ## needs comparisons on a log or logit scale ('kind' of pm_ratio_kind()), "response" back-transformed means.
-pm_equiv_arg <- function(equivalence, scale, kind = NULL, has_response = FALSE, fun = "predictmeans") {
+pm_equiv_arg <- function(equivalence, scale, kind = NULL, has_response = FALSE, fun = "predictmeans",
+                         trans_I = FALSE) {
   if (is.null(equivalence)) return(NULL)
   scale <- match.arg(scale, c("comparison", "response", "ratio"))
   if (scale == "ratio" && is.null(kind)) {
     stop("equivalence_scale = \"ratio\" needs comparisons of log or logit means (ratios, odds ratios, hazard ",
          "ratios); these are differences: give the margins on their scale (equivalence_scale = \"comparison\").",
          call. = FALSE)
+  }
+  if (scale == "response" && !has_response && trans_I) {
+    stop("equivalence_scale = \"response\": trans = I keeps the means on the model scale; leave out trans = I or ",
+         "give the margins on the scale of the comparisons.", call. = FALSE)
   }
   if (scale == "response" && !has_response) {
     stop(if (fun == "predictmeans") "equivalence_scale = \"response\" needs back-transformed means (a link or a "
@@ -193,7 +198,7 @@ pm_equiv_kind <- function(e) {
 pm_equiv_desc <- function(e, fmt = function(v) format(signif(v, 3))) {
   noun <- attr(e, "noun")
   if (is.null(noun)) noun <- "difference"
-  v <- if (identical(attr(e, "scale"), "ratio")) exp(e) else e      # (margins shown on the user's scale)
+  v <- pm_equiv_shown(e)
   switch(pm_equiv_kind(e),
          `non-inferiority` = paste0("Non-inferiority of the first level to the second (one-sided test, H0: ",
                                     noun, " <= ", fmt(v[1]), ")"),
@@ -202,6 +207,9 @@ pm_equiv_desc <- function(e, fmt = function(v) format(signif(v, 3))) {
          paste0("Equivalence (two one-sided tests, ", if (noun != "difference") paste0(noun, " "), "margins ",
                 fmt(v[1]), " to ", fmt(v[2]), ")"))
 }
+
+## The margins on the scale the user gave them (ratios: exp() of the log margins tested).
+pm_equiv_shown <- function(e) if (identical(attr(e, "scale"), "ratio")) exp(e) else as.numeric(e)
 
 pm_tost <- function(est, se, df, margins) {
   df <- rep_len(as.numeric(df), length(est))

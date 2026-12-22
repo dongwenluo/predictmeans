@@ -1561,7 +1561,8 @@ print.pm_bayesmeans <- function(x, digits = getOption("predictmeans.digits", 4),
   if (!is.null(x$pairs)) {
     cat("\nPairwise differences", if (!is.null(s$atvar)) paste0(" within each level of ", paste(s$atvar, collapse = " and ")),
         " (pd: probability of direction", if (!is.null(s$equivalence)) paste0("; p.rope: posterior probability within (",
-        paste(format(s$equivalence), collapse = ", "), ")"), if (s$adjust != "none") "; adj.conf: simultaneous band",
+        paste(format(pm_equiv_shown(s$equivalence)), collapse = ", "), ")",
+        if (!is.null(attr(s$equivalence, "noun"))) paste0(" on the ", attr(s$equivalence, "noun"), " scale")), if (s$adjust != "none") "; adj.conf: simultaneous band",
         "):\n", sep = "")
     print(num(x$pairs), row.names = FALSE)
     if (!is.null(pm_letters_of(x$means))) cat("Means sharing a letter: the simultaneous band of their difference holds 0 (not evidence that they are equal).\n")

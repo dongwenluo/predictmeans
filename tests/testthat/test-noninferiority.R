@@ -36,6 +36,7 @@ test_that("non-inferiority p-values equal emmeans test(side = '>', delta = d)", 
 })
 
 test_that("equivalence_scale: margins on the response scale and as ratios", {
+  skip_on_cran()
   set.seed(4)
   d <- data.frame(trt = factor(rep(c("A", "B", "C"), each = 80)))
   d$y <- rbinom(240, 1, c(0.5, 0.47, 0.3)[d$trt])
@@ -65,4 +66,18 @@ test_that("equivalence_scale: margins on the response scale and as ratios", {
   expect_error(contrastmeans(g, "trt", ctrmatrix = rbind(c(1, 0, 0)), equivalence = 1.25, equivalence_scale = "ratio"),
                "these are differences")
   expect_error(predictmeans(g, "trt", equivalence = c(-1, 2), equivalence_scale = "ratio"), "0 <= lower < upper")
+  expect_error(predictmeans(g, "trt", equivalence = c(1.25, 0.8), equivalence_scale = "ratio"), "0 <= lower < upper")
+  expect_error(predictmeans(g, "trt", equivalence = c(0, Inf), equivalence_scale = "ratio"), "not c\\(0, Inf\\)")
+  expect_error(predictmeans(g, "trt", trans = I, equivalence = 0.1, equivalence_scale = "response"),
+               "trans = I keeps the means on the model scale")
+  # semireg: ratios on a log link (its pairs' ratio columns); no response-scale differences
+  set.seed(2)
+  ds <- data.frame(trt = factor(rep(c("a", "b"), each = 60)), x = runif(120), grp = factor(rep(1:12, 10)))
+  ds$c <- rpois(120, exp(1 + 0.2 * (ds$trt == "b") + sin(3 * ds$x)))
+  sr <- suppressMessages(semireg(c ~ trt + s(x) + (1 | grp), data = ds, family = poisson))
+  pr <- suppressMessages(predictmeans(sr, "trt", equivalence = c(0.8, 1.25), equivalence_scale = "ratio"))
+  pc <- suppressMessages(predictmeans(sr, "trt", equivalence = log(c(0.8, 1.25))))
+  expect_equal(pr$pairs$p.equiv, pc$pairs$p.equiv, tolerance = 1e-12)
+  expect_error(suppressMessages(predictmeans(sr, "trt", equivalence = 0.1, equivalence_scale = "response")),
+               "not available for semireg fits")
 })

@@ -561,7 +561,8 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
                             adj = if (is.null(aa$adj)) "none" else aa$adj, atvar = atvar,
                             vcov_adjust = vcov_adjust, trans = if (missing(trans)) NULL else trans,
                             bias_adjust = bias_adjust, sigma = sigma, cov_reduce = cov_reduce,
-                            df = dfa$Df, equivalence = pm_equiv_arg(equivalence, equivalence_scale),
+                            df = dfa$Df, equivalence = pm_semireg_equiv(model, equivalence, equivalence_scale,
+                                                                       if (missing(trans)) NULL else trans),
                             compare = isTRUE(aa$given) || !is.null(atvar)))
   }
 
