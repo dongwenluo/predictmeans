@@ -607,6 +607,7 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
       if (!is.null(s$vcov) && !identical(s$vcov, "model")) paste0(", covariance: ", s$vcov) else "", ")\n", sep = "")
   cat("Confidence limits: ", conf, if (identical(s$df_method, "permutation"))
     " (the model's t limits of each mean; the permutation tests are of the comparisons)", "\n", sep = "")
+  if (!is.null(s$estimand)) cat(s$estimand, "\n", sep = "")
   if (identical(s$response$scale, "latent")) {
     cat("Scale: latent mean of ", s$response$name, " (", s$response$link, "); differences are ",
         pm_ord_scale_text(s$response$family, s$response$link),

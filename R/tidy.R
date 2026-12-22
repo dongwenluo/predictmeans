@@ -277,6 +277,10 @@ pm_tidy_parts <- function(e) {
     version = as.character(utils::packageVersion("predictmeans"))
   )
   settings$user_weights <- g("ctr.matrix")$user_weights   # (weights = your own: combinations, scaled weights)
+  # whose mean each row is, in one line (B3; NULL when there is nothing to say)
+  settings$estimand <- pm_estimand(settings, pm_over_factors(model, g("ctr.matrix")$preddf, vars),
+                                   if (!is.null(means$response)) names(tryCatch(pm_re_levels(model), error = function(e) NULL)),
+                                   given = if (is.list(g("covariate"))) names(g("covariate")) else g("covariate"))
   zi <- pm_zi_component(model)
   if (!is.null(zi)) {
     message(if (identical(g("mean_type"), "overall")) paste0(
@@ -674,6 +678,34 @@ pm_cov_reduce_label <- function(cr) {
   if (identical(cr, stats::median)) return("median")
   if (is.function(cr)) return(paste(trimws(deparse(cr, width.cutoff = 500L)), collapse = " "))
   "function"
+}
+
+## Whose mean each row is, in one line (B3; the 2026-12-21 review, item 5): the random effects (a typical cluster, or
+## the average over them with bias_adjust; said only when the means are back-transformed: on a linear scale the two
+## are the same), the fixed factors averaged over with their weights, and how the covariates are set. NULL when the
+## mean averages over nothing. 's': the settings; 'over': pm_over_factors(); 're': names of the grouping factors;
+## 'given': covariates whose values the user gave.
+pm_estimand <- function(s, over, re = NULL, given = NULL) {
+  w <- if (is.null(s$weights)) "equal" else s$weights
+  wtxt <- switch(w, equal = "equal weights", proportional = "weights proportional to their frequencies",
+                 outer = "the products of each factor's frequencies", cells = "each mean's own cell frequencies",
+                 flat = "equal weights over the cells with data", user = "your weights", w)
+  cv <- names(s$covariates)
+  rest <- setdiff(cv, given)
+  parts <- c(
+    if (length(re)) {
+      if (!is.null(s$bias_adjust) && !anyNA(s$bias_adjust)) paste0("averaged over the random effects of ",
+                                                                    paste(re, collapse = " and ")) else
+        paste0("for a typical ", paste(re, collapse = " and "), " (random effects at 0)")
+    },
+    if (identical(w, "rows")) "averaged over the data rows, each with its own other factors and covariates" else
+      if (length(over)) paste0("averaged over ", paste(over, collapse = ", "), " with ", wtxt),
+    if (length(rest) && !identical(w, "rows")) {
+      paste0(if (length(given)) "other covariates" else "covariates", if (identical(s$cov_reduce, "average"))
+        " averaged over their observed values" else paste0(" at their ", s$cov_reduce))
+    })
+  if (!length(parts)) return(NULL)
+  paste0("Each mean: ", paste(parts, collapse = "; "), ".")
 }
 
 ## The fixed factors a mean averages over (for the back-transformation note): those of the fixed formula

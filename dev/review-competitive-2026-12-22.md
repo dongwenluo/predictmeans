@@ -81,7 +81,7 @@ unchanged unless intended, advice only where triggered, NEWS/dev log/O16.
   `bias_adjust`. Reference: emmeans `counterfactuals`, marginaleffects `avg_predictions(variables = )`. **Done 2026-12-22** (`weights = "rows"`).
 - B3 One estimand line per result (planned as item 5 of the 2026-12-21 review, not done): `settings$estimand`, e.g.
   "mean of yield for a typical block, averaged over Variety with equal weights, covariates at their means"; printed
-  once, used by `pm_publish()` notes.
+  once, used by `pm_publish()` notes. **Done 2026-12-22** (`predictmeans()`; `pm_estimand()`).
 
 **C. Build on a result (convenience; exact df is the condition).**
 - C1 `contrastmeans()` (and `pm_joint()`) accept a predictmeans result: settings reused; df exactly as from the model.

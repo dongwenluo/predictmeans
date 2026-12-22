@@ -24,6 +24,10 @@
 
 ## New features
 
+* One line says whose mean each row is (`settings$estimand`, printed under the header and the first note of
+  `pm_publish()`): e.g. "Each mean: for a typical herd (random effects at 0)", "averaged over tension with weights
+  proportional to their frequencies; covariates at their mean". Only when a mean averages over something.
+
 * `weights = "rows"` averages over the data rows (G-computation): each mean is the average of the predictions of
   every row of the fit with the factor(s) of the term set to that level, each row keeping its own other factors and
   covariates. With `average = "response"` it equals emmeans' `counterfactuals` and marginaleffects'

@@ -342,7 +342,8 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
   na <- if (any(is.na(means$estimate))) "\u2013 : not estimable from this design."
   fmt <- function(v) format(signif(v, 3))
   eqt <- if (!isTRUE(s$compare)) pm_equiv_text(s, x$pairs, fmt)    # (with comparisons: in the pairs table)
-  n <- pm_publish_notes(scale = scale, covariate = pm_publish_cov_note(s, "Means"), back_transform = bt, df = dft,
+  n <- pm_publish_notes(estimand = s$estimand, scale = scale, covariate = pm_publish_cov_note(s, "Means"),
+                        back_transform = bt, df = dft,
                    vcov = vc,
                    letters = if (has_letters) paste0(pm_letters_note(x), ".",
                                                      if (!is.null(pm_comparison_text(s))) paste0(" ", pm_comparison_text(s, fmt))),

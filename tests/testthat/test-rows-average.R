@@ -70,3 +70,24 @@ test_that("lmer: rows averaged with Kenward-Roger df; covariatemeans sets the co
   Kx <- t(sapply(levels(d$trt), function(l) { nd <- rows_cf(d, l); nd$x <- 2; colMeans(model.matrix(~ trt + site + x, nd)) }))
   expect_equal(cv$estimate[cv$x == 2], unname(drop(Kx %*% lme4::fixef(fm))), tolerance = 1e-10)
 })
+
+test_that("the estimand line says whose mean each row is (B3)", {
+  fm <- lm(breaks ~ wool * tension, data = warpbreaks)
+  expect_equal(predictmeans(fm, "wool")$settings$estimand, "Each mean: averaged over tension with equal weights.")
+  expect_equal(predictmeans(fm, "wool", weights = "proportional")$settings$estimand,
+               "Each mean: averaged over tension with weights proportional to their frequencies.")
+  expect_null(predictmeans(fm, "wool:tension")$settings$estimand)
+  expect_true(any(capture.output(print(predictmeans(fm, "wool"))) == "Each mean: averaged over tension with equal weights."))
+  d <- warpbreaks
+  d$x <- seq_len(nrow(d))
+  f4 <- lm(breaks ~ wool + tension + x, data = d)
+  expect_equal(predictmeans(f4, "wool")$settings$estimand,
+               "Each mean: averaged over tension with equal weights; covariates at their mean.")
+  expect_equal(predictmeans(f4, "wool", weights = "rows")$settings$estimand,
+               "Each mean: averaged over the data rows, each with its own other factors and covariates.")
+  skip_on_cran()
+  g <- lme4::glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), lme4::cbpp, binomial)
+  expect_equal(predictmeans(g, "period")$settings$estimand, "Each mean: for a typical herd (random effects at 0).")
+  expect_equal(predictmeans(g, "period", bias_adjust = TRUE)$settings$estimand,
+               "Each mean: averaged over the random effects of herd.")
+})
