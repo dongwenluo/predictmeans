@@ -109,7 +109,9 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
   }
   # cluster-robust covariance (vcov = ~ cluster): t tests with G - 1 df, clusters minus one. With the residual df a
   # 5% test rejected 12.9% (6 clusters), 8.8% (10), 6.9% (20); with G - 1 6.9%, 5.8%, 5.5%; normal tests worse
-  # (dev/sim-cluster-df/results.md; Cameron and Miller 2015). df_method = "residual" keeps the residual df.
+  # (dev/sim-cluster-df/results.md; Cameron and Miller 2015); for Poisson and binomial glm (z otherwise) z rejected
+  # 17.2% / 13.5% with 6 clusters and 11.9% / 7.6% with 10, G - 1 9.0% / 5.8% and 7.0% / 5.5%.
+  # df_method = "residual" keeps the residual df.
   G_cl <- attr(V, "clusters")
   cluster_df <- !is.null(G_cl) && is.null(one_df) && !per_row_kr_satt && is.null(io) &&
     !identical(df_method, "residual")

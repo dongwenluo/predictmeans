@@ -288,7 +288,8 @@ pm_tidy_parts <- function(e) {
   # whose mean each row is, in one line (B3; NULL when there is nothing to say)
   settings$estimand <- pm_estimand(settings, pm_over_factors(model, g("ctr.matrix")$preddf, vars),
                                    if (!is.null(means$response)) names(tryCatch(pm_re_levels(model), error = function(e) NULL)),
-                                   given = if (is.list(g("covariate"))) names(g("covariate")) else g("covariate"))
+                                   given = pm_given_covariates(g("covariate")),
+                                   ba = ba)
   zi <- pm_zi_component(model)
   if (!is.null(zi)) {
     message(if (identical(g("mean_type"), "overall")) paste0(
@@ -701,20 +702,32 @@ pm_cov_reduce_label <- function(cr) {
 ## are the same), the fixed factors averaged over with their weights, and how the covariates are set. NULL when the
 ## mean averages over nothing. 's': the settings; 'over': pm_over_factors(); 're': names of the grouping factors;
 ## 'given': covariates whose values the user gave.
-pm_estimand <- function(s, over, re = NULL, given = NULL) {
+## The covariates whose values the user gave: names of a list or named vector, or the names given as text
+pm_given_covariates <- function(cv) {
+  if (is.null(cv)) return(NULL)
+  if (!is.null(names(cv))) return(names(cv))
+  if (is.character(cv)) cv
+}
+
+pm_estimand <- function(s, over, re = NULL, given = NULL, ba = NULL) {
   w <- if (is.null(s$weights)) "equal" else s$weights
   wtxt <- switch(w, equal = "equal weights", proportional = "weights proportional to their frequencies",
                  outer = "the products of each factor's frequencies", cells = "each mean's own cell frequencies",
-                 flat = "equal weights over the cells with data", user = "your weights", w)
+                 flat = "equal weights over the cells with data",
+                 user = "your weights (equal weights over the factors they do not name)", w)
   cv <- names(s$covariates)
   rest <- setdiff(cv, given)
   parts <- c(
     if (length(re)) {
-      if (!is.null(s$bias_adjust) && !anyNA(s$bias_adjust)) paste0("averaged over the random effects of ",
+      # (ba: bias_adjust on; settings$bias_adjust is NA with random slopes and average = "response")
+      on <- if (!is.null(ba)) isTRUE(ba) else !is.null(s$bias_adjust) && !anyNA(s$bias_adjust)
+      if (on) paste0("averaged over the random effects of ",
                                                                     paste(re, collapse = " and ")) else
         paste0("for a typical ", paste(re, collapse = " and "), " (random effects at 0)")
     },
-    if (identical(w, "rows")) "averaged over the data rows, each with its own other factors and covariates" else
+    if (identical(w, "rows")) paste0("averaged over the data rows, each keeping its values of the variables not in ",
+                                     "the term", if (length(given)) paste0(" (", paste(given, collapse = ", "),
+                                                                           " as given)")) else
       if (length(over)) paste0("averaged over ", paste(over, collapse = ", "), " with ", wtxt),
     if (length(rest) && !identical(w, "rows")) {
       paste0(if (length(given)) "other covariates" else "covariates", if (identical(s$cov_reduce, "average"))

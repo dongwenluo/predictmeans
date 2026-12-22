@@ -25,7 +25,8 @@ tested.}
 e.g. from \code{\link{contrast_family}} or \code{\link{specify_contrast}}); its rows are tested together.}
 
 \item{df_method}{For \code{lmer} models (\code{"between-within"} also for \code{lme} and \code{gls}): the
-denominator df (see Details).}
+denominator df (see Details). A number: that denominator df, with the Wald F of the model's covariance (as
+\code{df_method = 12} in \code{\link{predictmeans}}).}
 
 \item{weights}{How the means average over other factors, as in \code{\link{predictmeans}}.}
 

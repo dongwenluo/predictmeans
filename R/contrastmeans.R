@@ -320,8 +320,8 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   if (isTRUE(joint)) {
     # all the contrasts together: the F test of pm_joint(), and with a
     # permlist the permutation p-value of the joint Wald F
-    jt <- pm_joint(model, modelterm, ctrmatrix = ctrmatrix, df_method = df_method, weights = weights, vcov = vcov,
-                   advice = FALSE)
+    jt <- pm_joint(model, modelterm, ctrmatrix = ctrmatrix, df_method = if (df_user) Df[1] else df_method,
+                   weights = weights, vcov = vcov, advice = FALSE)
     if (!missing(permlist)) jt$Perm_p_value <- pm_perm_p(fam$Fobs, fam$F, fam$exact)
     jj <- pm_contrast_joint(jt, nrow(ctrmatrix), if (!missing(permlist)) nsim)
     jt_raw <- jj$raw

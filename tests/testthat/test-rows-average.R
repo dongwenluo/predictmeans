@@ -84,12 +84,21 @@ test_that("the estimand line says whose mean each row is (B3)", {
   expect_equal(predictmeans(f4, "wool")$settings$estimand,
                "Each mean: averaged over tension with equal weights; covariates at their mean.")
   expect_equal(predictmeans(f4, "wool", weights = "rows")$settings$estimand,
-               "Each mean: averaged over the data rows, each with its own other factors and covariates.")
+               "Each mean: averaged over the data rows, each keeping its values of the variables not in the term.")
+  expect_equal(predictmeans(f4, "wool", weights = "rows", covariate = c(x = 1))$settings$estimand,
+               "Each mean: averaged over the data rows, each keeping its values of the variables not in the term (x as given).")
   skip_on_cran()
   g <- lme4::glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), lme4::cbpp, binomial)
   expect_equal(predictmeans(g, "period")$settings$estimand, "Each mean: for a typical herd (random effects at 0).")
   expect_equal(predictmeans(g, "period", bias_adjust = TRUE)$settings$estimand,
                "Each mean: averaged over the random effects of herd.")
+  # random slopes with average = "response": settings$bias_adjust is NA, the means still average over them
+  set.seed(12)
+  d <- expand.grid(g = factor(1:20), A = factor(c("a", "b")), rep = 1:4)
+  d$z <- rbinom(nrow(d), 1, plogis(-0.5 + (d$A == "b") + rnorm(20)[d$g] + rnorm(20, 0, 0.5)[d$g] * (d$A == "b")))
+  gs <- suppressMessages(lme4::glmer(z ~ A + (A | g), data = d, family = binomial))
+  expect_match(suppressMessages(predictmeans(gs, "A", bias_adjust = TRUE, average = "response"))$settings$estimand,
+               "averaged over the random effects of g")
 })
 
 test_that("additive model: equal, proportional and rows weights give the same link-scale differences and SEs", {

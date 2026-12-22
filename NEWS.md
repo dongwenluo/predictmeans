@@ -2,6 +2,11 @@
 
 ## Changes that affect results
 
+* `pm_joint(df_method = 12)` takes a number (the user's df), as `predictmeans()`; `contrastmeans(joint = TRUE)` with a
+  numeric `df_method` now tests on that df (it used the model's).
+* A joint test whose contrasts have a singular covariance (e.g. `vcov = ~ cluster` with fewer clusters than
+  contrasts + 1) stops with a plain message instead of "system is computationally singular".
+
 * Response-scale differences of the pairs (new in this version) now have their own df (`response.df`, shown when
   they differ from the pairs' df): in a mixed model the difference of two back-transformed means carries the means'
   variance, e.g. df 4.1 instead of 34 with 5 blocks, so the earlier limits were too narrow. Simultaneous limits on

@@ -437,7 +437,14 @@ pm_indep_rows <- function(L) {
 ## rows; V the covariance of b (dense or Matrix). 'Lb' if already computed.
 pm_wald_quad <- function(L, b, V, Lb = L %*% b) {
   L <- as.matrix(L)
-  as.numeric(crossprod(Lb, solve(L %*% tcrossprod(as.matrix(V), L), Lb)))
+  S <- L %*% tcrossprod(as.matrix(V), L)
+  r <- qr(S, tol = 1e-8)$rank                      # (q x q: cheap; solve() alone can pass a numerically singular S)
+  if (r < nrow(L)) {
+    stop("the joint test of these ", nrow(L), " contrasts needs their covariance to have rank ", nrow(L), ", but it ",
+         "has rank ", r, ": e.g. a cluster-robust covariance (vcov = ~ cluster) with too few clusters (at most ",
+         "clusters - 1 contrasts). Test fewer contrasts or use the model's covariance.", call. = FALSE)
+  }
+  as.numeric(crossprod(Lb, solve(S, Lb)))
 }
 
 ## Wald F of L b = 0 (L with independent rows), covariance V.

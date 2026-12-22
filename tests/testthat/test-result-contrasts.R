@@ -68,3 +68,20 @@ test_that("a result without a df basis asks for the model; settings can't be cha
   expect_error(contrastmeans(pm, ctrmatrix = C), "Pass the model and the term instead")
   expect_error(pm_joint(pm), "Pass the model and the term instead")
 })
+
+test_that("a user df: the joint test of the model path, pm_joint() and the result path agree", {
+  skip_on_cran()
+  Oats <- as.data.frame(nlme::Oats)
+  Oats$nitro <- factor(Oats$nitro)
+  fl <- lm(yield ~ nitro * Variety + Block, data = Oats)
+  C <- rbind(c(1, -1, 0, 0), c(0, 1, -1, 0), c(1, 1, -1, -1))
+  colnames(C) <- c("0", "0.2", "0.4", "0.6")
+  a <- contrastmeans(predictmeans(fl, "nitro", adj = "none", df_method = 12), ctrmatrix = C, joint = TRUE)$joint
+  b <- contrastmeans(fl, "nitro", ctrmatrix = C, joint = TRUE, df_method = 12)$joint
+  j <- pm_joint(fl, "nitro", df_method = 12)
+  expect_equal(b$df2, 12)
+  expect_equal(unlist(a[c("df1", "df2", "statistic", "p.value")]), unlist(b[c("df1", "df2", "statistic", "p.value")]),
+               tolerance = 1e-10)
+  expect_equal(j$df2, 12)
+  expect_identical(attr(j, "df_method"), "user")
+})

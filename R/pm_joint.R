@@ -47,7 +47,8 @@
 #' @param ctrmatrix Optional contrast matrix over the means of \code{modelterm} (as for \code{\link{contrastmeans}},
 #'   e.g. from \code{\link{contrast_family}} or \code{\link{specify_contrast}}); its rows are tested together.
 #' @param df_method For \code{lmer} models (\code{"between-within"} also for \code{lme} and \code{gls}): the
-#'   denominator df (see Details).
+#'   denominator df (see Details). A number: that denominator df, with the Wald F of the model's covariance (as
+#'   \code{df_method = 12} in \code{\link{predictmeans}}).
 #' @param weights How the means average over other factors, as in \code{\link{predictmeans}}.
 #' @param vcov Optional covariance of the coefficients, as in \code{\link{predictmeans}}: the F statistic is then
 #'   the Wald F with this covariance, and the denominator df those of the model's own test.
@@ -105,7 +106,8 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
          "predictmeans(fit, modelterm) for the pairs (smooths included).", call. = FALSE)
   }
   model <- pm_lp_arg(model, mean_type, "pm_joint")       # "lp2", ...: a predictor of a gam (R/adapter.R)
-  df_method <- match.arg(df_method)
+  dfa <- pm_df_arg(df_method, eval(formals(sys.function())$df_method))   # (a number: the user's df)
+  df_method <- dfa$method
   weights <- pm_weights_arg(weights)
   model <- pm_means_model(model)
   pm_check_modelterm(model, modelterm)
@@ -168,6 +170,14 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
     if (any(cr$sub)) over[s] <<- if (any(cr$na)) "none" else cr$over[which(cr$sub)[1]]
     if (any(cr$na)) return(c(qr(t(C))$rank, NA, NA, NA))
     if (bayes) return(c(pm_bayes_joint(pm_draws(model), structure(cr$L, dimnames = list(NULL, colnames(K)))), NA))
+    if (!is.null(dfa$Df)) {
+      # the user's df: the Wald F of the covariance of the means' t tests on that df
+      qrL <- qr(t(cr$L))
+      if (!qrL$rank) return(c(0, NA, NA, NA))
+      L <- cr$L[qrL$pivot[seq_len(qrL$rank)], , drop = FALSE]
+      Fv <- pm_wald_quad(L, inf$mp$coef, inf$mp$vcov)/nrow(L)
+      return(c(nrow(L), dfa$Df, Fv, stats::pf(Fv, nrow(L), dfa$Df, lower.tail = FALSE)))
+    }
     inf$ftest(cr$L, modelterm)
   }, numeric(4)))
   out <- if (bayes) data.frame(df1 = res[, 1], d2 = res[, 2], p.contour = res[, 3]) else
@@ -176,7 +186,7 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
   if (!is.null(by_tab)) out <- cbind(by_tab, out)
   attr(out, "modelterm") <- modelterm                # (what was tested: for pm_publish())
   attr(out, "hypothesis") <- if (is.null(ctrmatrix)) "equal means" else "contrasts"
-  attr(out, "df_method") <- inf$label
+  attr(out, "df_method") <- if (!is.null(dfa$Df)) "user" else inf$label
   if (bayes) attr(out, "method") <- paste0("posterior region through 0 (", nrow(pm_draws(model)), " draws): ",
                                            "p.contour = (b + 1) / (S + 1), b draws at least as far from the posterior mean as 0; ",
                                            "smallest possible ", signif(1 / (nrow(pm_draws(model)) + 1), 2))
