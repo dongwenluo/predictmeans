@@ -62,6 +62,11 @@
 
 ## Documentation
 
+* The overview article indexes questions ("Which treatment differs from the control?") and designed experiments
+  (blocks, split plot, alpha lattice, repeated measures, several sites, spatial) with the call and the section
+  that shows each. The help of `predictmeans()` and the Getting started article say what a shared letter does not
+  mean, with the forest plot of differences and `equivalence` as alternatives.
+
 * New article "predictmeans for emmeans users": each common emmeans call and its predictmeans call, the numbers
   of both side by side, and where they differ on purpose.
 
