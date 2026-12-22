@@ -834,7 +834,9 @@ pm_advice_ratio_scale <- function(parts) {
   pm_advice("ratio_model_scale", paste0(
     "average = \"response\": the ", what, " of the pairs are of the model-scale means (", p$level1[k1], " vs ",
     p$level2[k1], ": ", format(signif(p[[rcol]][k1], 4)), "; of the means shown: ", format(signif(shown[k1], 4)),
-    "); for the latter, divide the response means."), "note")
+    "); for the latter, divide the response means.",
+    if (identical(attr(s$equivalence, "scale"), "ratio")) paste0(" The ratio margins test the ", what, " of the pairs.")),
+    "note")
 }
 
 ## Class probabilities of a Bayesian ordinal fit: each is the posterior median of one class's probability, and the

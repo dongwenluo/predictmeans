@@ -289,3 +289,18 @@ Questions for an outside check (these three):
 11. Shares of "proportional"/"outer"/"cells" taken as known: advice `survey_shares_fixed`.
 12. (older) A level whose rows all have prior weight 0 gave another level's mean: estimability now from the rows
     with positive weight.
+
+### Answers to the four questions (outside check, 2026-12-22), tested against the code
+
+1. Full linearization vs svypredmeans(): holds. `pm_svy_margins()` passes cbind(IF_b, H) to `svyrecvar()`, so the
+   cross terms are in; svypredmeans() adds the two parts. apiclus1, `api00 ~ stype + ell + meals`: SEs 20.8 / 38.6 /
+   34.1 vs svypredmeans() 21.7 / 29.7 / 26.8 (the cross terms can raise or lower them).
+2. Identity link, additive model: holds exactly. Pair SEs with and without the covariate part agree to 9e-16; with
+   `stype:ell` they differ (ratios 0.993 / 1.000 / 0.998). "cells" does not apply (no covariate part there).
+3. Ratio margins: holds for what predictmeans tests: the log of the comparisons, identical p-values. The caveat is
+   real with `average = "response"`: the ratio column and the ratio margins are of the model-scale means (1.034 in a
+   Poisson A*B example), not the ratio of the response means shown (1.058). The advice `ratio_model_scale` said so
+   for the column; it now also says the ratio margins test those ratios (test in test-noninferiority.R).
+4. Delta-method TOST of a risk difference: holds asymptotically; predictmeans uses the one-sided test for c(-d, Inf).
+   Its caveat (skewed Wald statistic near 0 or 1, score tests such as Miettinen-Nurminen better there) is not flagged
+   by any advice; left as a possible later item.

@@ -80,4 +80,14 @@ test_that("equivalence_scale: margins on the response scale and as ratios", {
   expect_equal(pr$pairs$p.equiv, pc$pairs$p.equiv, tolerance = 1e-12)
   expect_error(suppressMessages(predictmeans(sr, "trt", equivalence = 0.1, equivalence_scale = "response")),
                "not available for semireg fits")
+  # average = "response" with an interaction: the ratio margins test the model-scale ratios, and the advice says so
+  set.seed(3)
+  dd <- data.frame(A = factor(rep(1:2, each = 100)), B = factor(rep(1:2, 100)))
+  dd$y <- rpois(200, exp(1 + 0.3 * (dd$A == 2) + 0.5 * (dd$B == 2) - 0.6 * (dd$A == 2) * (dd$B == 2)))
+  gp <- glm(y ~ A * B, poisson, data = dd)
+  ra <- suppressMessages(predictmeans(gp, "A", average = "response", adj = "none", equivalence = c(0.8, 1.25),
+                                      equivalence_scale = "ratio"))
+  expect_equal(ra$pairs$p.equiv, suppressMessages(predictmeans(gp, "A", adj = "none",
+                                                             equivalence = log(c(0.8, 1.25))))$pairs$p.equiv)
+  expect_match(advice(ra)$text[advice(ra)$id == "ratio_model_scale"], "ratio margins test the ratios")
 })
