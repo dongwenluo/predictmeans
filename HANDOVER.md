@@ -293,6 +293,10 @@ Next, in order (maintainer to confirm): (1) 2.0.2 is with CRAN (resubmitted 2026
 4. **Paper** (plan §8, Phase 4: a software paper with the SAS validation and the permutation simulation study): the
    outline is not written yet (planned as `dev/paper/outline.md`); journal to be chosen (JSS or The R Journal).
 5. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks tone and sends it.
+6. **Competitive assessment** (outside paper of 2026-12-20, reviewed 2026-12-22): checks and plan in
+   `dev/review-competitive-2026-12-22.md` (blocks A-F; A0 first: `svyglm` means with `weights = "proportional"`
+   use sample shares, emmeans population shares; probe `dev/check-gee-survey.R`). Starts after CRAN answers, in
+   the order the maintainer chooses; drafts of articles (D) can be written in `dev/` before.
 
 Pending with the maintainer:
 - Spline items done 2026-12-09 (see "Last done"). Still open, only when a user needs one: adapters for scam, gss,

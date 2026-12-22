@@ -1,0 +1,145 @@
+# Competitive assessment (predictmeans vs emmeans), 2026-12-22: checks and plan
+
+Source: "predictmeans and emmeans: a competitive assessment", discussion paper of 2026-12-20 for James and Dongwen,
+uploaded by the maintainer on 2026-12-22 (reviewed predictmeans 2.0.2.9000, emmeans 2.0.5, marginaleffects 1.0.0).
+Its "technical review and development notes" were not attached. As with every outside text, its claims are data:
+each was checked against the code here (`0a21bbd`). No package file changes until CRAN answers on 2.0.2 (HANDOVER);
+the plan below starts after that.
+
+## What the paper gets wrong or leaves out
+
+1. "A migration vignette already exists; develop it into a guide for emmeans users" (item 16). `vignettes/migrating.Rmd`
+   is "Migrating from predictmeans 1.x". There is no guide for emmeans users (emmeans is compared in passing in
+   `contrasts`, `missing-cells`, `response-scale`, `sas` and three articles).
+2. Item 2 asks for "a short, complete worked example" of adding a model class. It exists: `?pm_coef` makes an unknown
+   class with four methods and gets means; `articles/other-classes.Rmd` has "What works for which class" and "A class
+   neither package supports".
+3. Item 4 ("typical herd vs average over herds") is mostly done and better than emmeans: `bias_adjust = TRUE` gives
+   E h(eta + u) by Gauss-Hermite quadrature (checked by a second rule), where emmeans' `bias.adjust` is the
+   second-order Taylor value (too low for a log with large sigma, off for a logit); advice `bias_adjust` already says
+   "a typical cluster (random effects at zero)". What is missing is the third estimand the paper names, "average
+   probability across the observed animals" (an average over the data rows), and one line that states the estimand.
+4. Item 1 omits the statistical problem. The df of a new contrast of mixed-model means are not a function of the
+   means and their covariance: Kenward-Roger and Satterthwaite need model-space pieces. The route that exists without
+   the model (`vcov(result)` + `marginaleffects::hypotheses()`, `vignettes/contrasts.Rmd`) gives z tests, wrong at
+   small df. "Without returning to the fitted model" is right only if the result keeps those pieces (as emmeans keeps
+   pbkrtest's P and W with the adjusted covariance).
+5. Item 13 suggests explaining letters beside the result. A note on every letter display is generic advice, which
+   CLAUDE.md rules out ("only when triggered by this fit and data"); this belongs in the help and a vignette.
+6. The comparison table undersells some rows: permutation max-|t| and Westfall step-down limits, exact `mvt`
+   (Dunnett) limits, Kenward-Roger for lme/gls (with weights) and aov strata as Genstat, quadrature bias adjustment.
+   emmeans has none of the first, nor KR for nlme fits.
+7. Not actionable as written: "a small avoidable warning and an internal explanatory inconsistency" (section 5) names
+   neither; items 9 and 10 (advice, Bayesian) say "more consistent" without a case.
+8. Item 20 (interactive interface) conflicts with "keep dependencies few"; if ever, a separate package.
+
+## Claims checked
+
+| Item | Claim | Checked here | Verdict |
+|---|---|---|---|
+| 1 | Build further comparisons on saved means | `vcov.predictmeans()` and `coef()` exist; `contrastmeans()` needs the model; no df pieces stored | Gap (df design: plan C1) |
+| 2 | Worked example for new classes | `?pm_coef` example; `other-classes` article | Done (link it better) |
+| 3 | ASReml, sommer, GEE, survey | Probed (`dev/check-gee-survey.R`, geepack and survey installed here): `geeglm` and `svyglm` inherit `glm`, so they take the native glm route, not emmeans (`?pm_coef` wrongly lists `geeglm` under emmeans). Means, robust SEs and df equal emmeans for a gaussian GEE (dietox) and a stratified `svyglm` (apistrat); binomial GEE: df Inf here, 2145 in emmeans. But `weights = "proportional"` on the survey fit gives sample shares (596.33, 670.66), emmeans population shares from the survey weights (600.74, 675.08) | Gap (A0); doc fix (E1) |
+| 4 | Say whose mean | `bias_adjust` advice and `pm_back_label()` exist; no estimand line; no row-average estimand | Partly done (B2, B3) |
+| 5 | Custom weights; population averaging keeping relationships | `weights` = five schemes only (`match.arg`); `cov_reduce = "average"` keeps the covariates' joint profiles but crosses them with every factor cell | Gap (B1, B2) |
+| 6 | Common comparisons without matrices | `contrast_family()`: emmeans' pairwise, trt.vs.ctrl, consec, poly, eff, del.eff, with `by`; no interaction contrasts | Mostly done (C2) |
+| 7 | Choose the family | `atvar` in predictmeans; `contrastmeans()` adjusts all rows as one family even with `contrast_family(by =)` (`pm_families(rep("all", nr))`, `R/contrastmeans.R:260, 288`) | Gap (A3) |
+| 8 | Effect sizes; one-sided | logit pairs give odds ratios only, no difference of probabilities; no standardised difference; `equivalence = c(-d, Inf)` already gives a non-inferiority p (`p.equiv`, checked) but is not documented or labelled | Gaps (A1, A2, F1) |
+| 11-13, 17, 18 | Workflows, gallery, letters, question index, reporting | `overview` article has "Where each task is shown"; `pm_publish()`, `pm_figure()`, `tidy()` exist | Docs (D) |
+| 14 | Validation visible; coverage simulations | SAS/Genstat/emmeans checks in tests and `vignettes/sas.Rmd`; permutation and missing-cell simulations exist; no KR coverage study | Docs + one simulation (D5) |
+| 15 | No speed claim without a study | README makes no speed claim against other packages | Holds; low priority |
+
+## Plan (after CRAN answers; one block at a time, the maintainer's order)
+
+Each change: an outside reference (emmeans, marginaleffects, a hand calculation or SAS), the snapshot of the 52 calls
+unchanged unless intended, advice only where triggered, NEWS/dev log/O16.
+
+**A. Small and exact (first).**
+- A0 Survey fits (a number that changes): with `svyglm`, `weights = "proportional"`, `"outer"` and `"cells"` count
+  the survey weights (each row stands for that many population units: the rule `?Kmatrix` already states for
+  trials and case weights), so the means are population means; `settings$weights_by = "survey weights"`.
+  Reference: emmeans (600.7431, 675.0766 in `dev/check-gee-survey.R`) and `survey::svyby()` on the same grid.
+  Precision weights of `lm`/`glm` stay rows: they say how precise a row is, not how many units it stands for
+  (emmeans counts them as frequencies too: checked on a weighted `lm`, 1.66002 vs 1.68856 with row counts).
+- A1 Differences on the response scale: for each pair, the difference of the back-transformed means with its
+  delta-method SE and limits (probability, count), next to the ratio columns; average = "link" and "response" say
+  which means are differenced. Reference: emmeans `regrid()` then `pairs()`; marginaleffects `comparisons()`.
+- A2 Non-inferiority: document `equivalence = c(-d, Inf)` / `c(-Inf, d)`, label the result "non-inferiority" (one
+  one-sided test, not TOST), test against a hand t.
+- A3 `contrastmeans()` families by group: carry the groups of `contrast_family(by =)` (or a `by` argument) into
+  `pm_families()`, so adjustment and simultaneous limits are within each group, as `atvar` does; print says the
+  family ("within each Variety: 3 families of 2").
+
+**B. Whose mean (the paper's main theme; the biggest effect on reported numbers).**
+- B1 Custom weights: `weights` also takes a named numeric vector or data frame of weights for the combinations
+  averaged over (e.g. the intended share of each site), normalised, recorded in `settings$weights`. Reference:
+  emmeans with numeric weights; K by hand.
+- B2 Average over the observed rows: each mean = the average over the data rows of the prediction with the focal
+  factor(s) set to that level, each row keeping its own other factors and covariates (G-computation). Linear in beta
+  on the link scale (K = column means of the counterfactual X), so SEs and df come from the existing engine; with
+  `average = "response"` the back-transformed rows are averaged. GLMMs: random effects at 0 (typical) unless
+  `bias_adjust`. Reference: emmeans `counterfactuals`, marginaleffects `avg_predictions(variables = )`.
+- B3 One estimand line per result (planned as item 5 of the 2026-12-21 review, not done): `settings$estimand`, e.g.
+  "mean of yield for a typical block, averaged over Variety with equal weights, covariates at their means"; printed
+  once, used by `pm_publish()` notes.
+
+**C. Build on a result (convenience; exact df is the condition).**
+- C1 `contrastmeans()` (and `pm_joint()`) accept a predictmeans result: settings reused; df exactly as from the model.
+  The result keeps a compact df basis in the space of its m means: for KR, K Phi K', K Phi_A K', the r matrices
+  K Phi P_i Phi K' and W (every KR term for L = C K is a product of these; pbkrtest's `Lb_ddf()` uses the same
+  pieces in coefficient space); for Satterthwaite the r matrices K (dPhi/dtheta_i) K' and A; else the df rule.
+  Size m x m x r, checked before it is made. A result without it (older results, foreign classes) stops with
+  "pass the model", never z tests. Check: identical to `contrastmeans(model)` at 1e-10 for lm, lmer (KR, S), lme,
+  gls, glmer, gam, also after `saveRDS()`/`readRDS()`.
+- C2 Interaction contrasts: `contrast_family(interaction = c("poly", "pairwise"))` (a comparison of comparisons:
+  do the dose trends differ between varieties?). Reference: emmeans `contrast(interaction = )`.
+
+**D. Documents (articles can be drafted in `dev/` now).**
+- D1 "For emmeans users": each common emmeans call and its predictmeans call, the numbers side by side, and where
+  they differ on purpose (missing cells, KR for lme, quadrature bias adjustment, permutation).
+- D2 Question index in the overview article ("Which treatment differs from the control?" -> one example each).
+- D3 Designed experiments from model check to table: RCB, split plot, alpha lattice, repeated measures, multi-site
+  (the paper's unbalanced multi-site trial), spatial (exists); add only those missing.
+- D4 Letters: in `?predictmeans` and a vignette, what a shared letter does not mean, with the forest plot of
+  differences and `equivalence` as alternatives.
+- D5 Validation article: one table of every outside reference (method, reference, tolerance, test file), and a
+  coverage simulation for KR in small split plots (with a variance component near zero); the permutation and
+  missing-cell studies listed.
+
+**E. Model coverage.** E1 `?pm_coef`: `geeglm` and `svyglm` take the glm route (they inherit it); `gee` goes
+through emmeans; add both to the tests (`skip_if_not_installed()`, values of `dev/check-gee-survey.R`) and to the
+class table of the `other-classes` article. E2 few clusters: a sandwich covariance (GEE, `vcov = ~ Block`) keeps the
+residual df (857 for 72 pigs in dietox, as emmeans), too many when clusters are few; first a simulation of coverage
+(CR1 with n - p, G - 1, normal), then an option or advice on the evidence. E3 sommer `mmer`: adapter cost; ASReml
+only with the maintainer's licence. An adapter only when a user needs one (CLAUDE.md rule for scam, gss, ...).
+
+**F. Later.** F1 standardised differences only with an explicit SD (residual, total, or a named component) and its
+uncertainty, as emmeans `eff_size()`; F2 timings against emmeans on realistic workloads (before any speed claim);
+F3 interactive interface: not in this package.
+
+Recommended order: A (A0 first: it changes reported survey means), B, then C (B changes what users report and has clear references; C is convenience, the model is
+usually at hand), D alongside, E and F on request.
+
+## The paper's discussion questions: suggested answers
+
+1. Main users: designed experiments and mixed models in agricultural and biological research (as now).
+2. Population averages (B) before follow-ups from saved means (C).
+3. Model types: only those users ask for; first probe GEE and survey fits through the existing route.
+4. Worked examples: the paper's two (unbalanced multi-site trial; average predicted probability in a logistic GLMM),
+   each with all three estimands of B.
+5. Evidence for the paper: the validation table (D5), a KR coverage study, the existing permutation study.
+
+## Questions for an outside check
+
+1. Check: for L = C K (K: the means' rows in the coefficients), can the Kenward-Roger df of every contrast C be
+   computed from K Phi K', K Phi_A K', the K Phi P_i Phi K' and W alone, without the model? (We think yes.)
+2. Check: in a model without interactions between the focal factor and the others, do differences between means
+   averaged over the observed rows equal those with equal weights on the link scale, while the means themselves
+   differ? (We think yes.)
+3. Check: in a logistic GLMM, does the difference of two typical-cluster probabilities generally differ from the
+   difference of the probabilities averaged over clusters (`bias_adjust = TRUE`)? (We think yes.)
+4. Check: is the non-inferiority p-value for margin d the one-sided p of (estimate + d)/SE, which `equivalence =
+   c(-d, Inf)` gives? (We think yes.)
+5. Check: for a stratified survey sample fitted with `svyglm`, is the mean averaged over strata with weights
+   proportional to the sums of the survey weights an estimate of the population mean, and the one with row counts
+   not? (We think yes.)
