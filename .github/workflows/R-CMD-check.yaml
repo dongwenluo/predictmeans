@@ -64,6 +64,9 @@ jobs:
       - uses: r-lib/actions/check-r-package@v2
         with:
           upload-snapshots: true
+          # a NOTE fails CRAN's automatic pre-test (2.0.2 twice, December 2026: R-devel's NOTE passed CI unseen), so
+          # the R-devel and "as on CRAN" jobs fail on a NOTE; the others (Suggests missing on purpose) on a WARNING
+          error-on: ${{ (matrix.config.r == 'devel' || matrix.config.not_cran == 'false') && '"note"' || '"warning"' }}
           build_args: ${{ matrix.config.deps == 'hard' && 'c("--no-manual", "--no-build-vignettes")' || 'c("--no-manual")' }}
           args: ${{ matrix.config.deps == 'hard' && 'c("--no-manual", "--as-cran", "--ignore-vignettes")' || 'c("--no-manual", "--as-cran")' }}
 

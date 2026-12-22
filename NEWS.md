@@ -475,8 +475,9 @@
 
 * Internal checks (no change to results): two tests compared a column that does not exist and now compare
   `estimate`; the timing check of pull requests fails when a call that runs in the base branch fails, the CRAN
-  build script stops on check errors or warnings, the reverse-dependency check fails when one gets worse, and CI
-  lists the suggested packages installed and the tests skipped.
+  build script checks the PDF and HTML manual and stops on check errors or warnings (and, for a release, notes),
+  the reverse-dependency check fails when one gets worse, and CI lists the suggested packages installed and the
+  tests skipped, and its R-devel and "as on CRAN" checks fail on a NOTE.
 
 The 2.0.1 notes below are the CRAN release of 2026-12-03.
 

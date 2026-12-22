@@ -11,7 +11,9 @@
 ##      committed: no uncommitted edits, no untracked files);
 ##   2. unpacks it into a temporary folder and removes the brms fits;
 ##   3. builds predictmeans_<version>.tar.gz (vignettes included) into 'out' and prints its size and largest files;
-##   4. with check = TRUE runs R CMD check --as-cran on that tarball, as CRAN does (NOT_CRAN = false).
+##   4. with check = TRUE runs R CMD check --as-cran on that tarball, as CRAN does (NOT_CRAN = false, PDF and HTML
+##      manual included); an error or warning stops it, and so does a NOTE for a release version (CRAN's automatic
+##      pre-test rejects a NOTE). R-devel adds checks first: CI's R-devel job fails on a NOTE.
 ##
 ## Usage, from the package root:
 ##   Rscript dev/build-cran.R                 # HEAD -> c:/Work 2022/predictmeans-cran
@@ -106,13 +108,16 @@ if (size > 5) {
 # 4. the check CRAN runs
 if (check) {
   Sys.setenv(NOT_CRAN = "false", `_R_CHECK_FORCE_SUGGESTS_` = "false")
-  res <- rcmdcheck::rcmdcheck(tb, args = c("--as-cran", "--no-manual"), check_dir = file.path(tmp, "check"),
+  # with the PDF and HTML manual, as CRAN checks them (needs LaTeX and HTML Tidy; CI uses --no-manual)
+  res <- rcmdcheck::rcmdcheck(tb, args = "--as-cran", check_dir = file.path(tmp, "check"),
                               error_on = "never", quiet = TRUE)
   print(res)
-  # (outside review F07: an ERROR or WARNING stops the script instead of only being printed)
-  if (length(res$errors) || length(res$warnings)) {
-    stop("R CMD check --as-cran: ", length(res$errors), " error(s), ", length(res$warnings), " warning(s)",
-         call. = FALSE)
+  # (outside review F07: an ERROR or WARNING stops the script instead of only being printed). A NOTE fails CRAN's
+  # automatic pre-test too (2.0.2, rejected twice in December 2026), so for a release version a NOTE stops it as well.
+  notes <- if (grepl("\\.9000$", version)) character() else res$notes
+  if (length(res$errors) || length(res$warnings) || length(notes)) {
+    stop("R CMD check --as-cran: ", length(res$errors), " error(s), ", length(res$warnings), " warning(s), ",
+         length(notes), " note(s)", call. = FALSE)
   }
 }
 invisible(tb)
