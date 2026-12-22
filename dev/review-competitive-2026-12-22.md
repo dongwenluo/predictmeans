@@ -141,7 +141,7 @@ only; no adapter for sommer or ASReml until a user needs one. E3 sommer `mmer`: 
 only with the maintainer's licence. An adapter only when a user needs one (CLAUDE.md rule for scam, gss, ...).
 
 **F. Later.** F1 standardised differences only with an explicit SD (residual, total, or a named component) and its
-uncertainty, as emmeans `eff_size()`; F2 timings against emmeans on realistic workloads (before any speed claim);
+uncertainty, as emmeans `eff_size()`; **F1 done 2026-12-22**: `pm_eff_size()` (`R/eff-size.R`), = emmeans at 1e-10 (lm), SEs at 1e-6 (lmer KR); df of the differences (emmeans gives the means' df after regridding, 6.8 vs 45 in a split plot); F2 timings against emmeans on realistic workloads (before any speed claim);
 F3 interactive interface: not in this package.
 
 Recommended order: A (A0 first: it changes reported survey means), B, then C (B changes what users report and has clear references; C is convenience, the model is

@@ -1,0 +1,52 @@
+## pm_eff_size(): differences / an explicit SD, with the uncertainty of the SD (= emmeans::eff_size())
+
+test_that("pm_eff_size() equals emmeans::eff_size() for lm pairs and contrasts; edf = Inf drops the SD's term", {
+  skip_on_cran()
+  skip_if_not_installed("emmeans")
+  fm <- lm(breaks ~ wool * tension, data = warpbreaks)
+  pm <- predictmeans(fm, "tension", adj = "tukey")
+  e <- pm_eff_size(pm, sigma = sigma(fm), edf = df.residual(fm))
+  em <- summary(emmeans::eff_size(emmeans::emmeans(fm, "tension"), sigma = sigma(fm), edf = df.residual(fm)))
+  expect_equal(e$effect.size, em$effect.size, tolerance = 1e-10)
+  expect_equal(e$std.error, em$SE, tolerance = 1e-10)
+  expect_equal(e$conf.low, em$lower.CL, tolerance = 1e-10)
+  expect_equal(e$conf.high, em$upper.CL, tolerance = 1e-10)
+  expect_s3_class(e, "pm_eff_size")
+  expect_identical(names(tidy(e))[1], "contrast")
+  k <- pm_eff_size(pm, sigma = 2, edf = Inf)
+  expect_equal(k$std.error, pm$pairs$std.error / 2, tolerance = 1e-12)
+  cm <- contrastmeans(fm, "tension", ctrmatrix = rbind("L - (M + H)/2" = c(1, -0.5, -0.5)))
+  ec <- pm_eff_size(cm, sigma = sigma(fm), edf = df.residual(fm), conf_level = 0.9)
+  d <- cm$contrasts$estimate / sigma(fm)
+  expect_equal(ec$std.error, sqrt((cm$contrasts$std.error / sigma(fm))^2 + d^2 / (2 * df.residual(fm))),
+               tolerance = 1e-12)
+  expect_equal(ec$conf.high - ec$effect.size, qt(0.95, cm$contrasts$df) * ec$std.error, tolerance = 1e-12)
+})
+
+test_that("pm_eff_size() with an lmer fit equals emmeans (Kenward-Roger SEs); df of the differences", {
+  skip_on_cran()
+  skip_if_not_installed("emmeans")
+  skip_if_not_installed("pbkrtest")
+  Oats <- as.data.frame(nlme::Oats)
+  Oats$nitro <- factor(Oats$nitro)
+  fl <- lme4::lmer(yield ~ nitro * Variety + (1 | Block / Variety), data = Oats)
+  s <- sqrt(sum(as.data.frame(lme4::VarCorr(fl))$vcov))
+  pm <- predictmeans(fl, "nitro", adj = "none")
+  e <- pm_eff_size(pm, sigma = s, edf = 50)
+  em <- summary(emmeans::eff_size(emmeans::emmeans(fl, "nitro"), sigma = s, edf = 50))
+  em <- em[match(e$contrast, gsub("nitro", "", em$contrast)), ]
+  expect_equal(e$effect.size, em$effect.size, tolerance = 1e-8)
+  expect_equal(e$std.error, em$SE, tolerance = 1e-6)
+  # the df of the differences (45, subplot); emmeans' eff_size() gives those of the means (6.8) after regridding
+  expect_equal(e$df, pm$pairs$df)
+  expect_true(all(em$df < 10))
+})
+
+test_that("pm_eff_size() stops on a wrong input", {
+  fm <- lm(breaks ~ tension, data = warpbreaks)
+  pm <- predictmeans(fm, "tension")
+  expect_error(pm_eff_size(fm, 1, 1), "predictmeans\\(\\) or contrastmeans\\(\\) result")
+  expect_error(pm_eff_size(pm, sigma = -1, edf = 10), "positive number")
+  expect_error(pm_eff_size(pm, sigma = 1, edf = 0), "'edf'")
+  expect_error(pm_eff_size(pm, sigma = 1, edf = 10, conf_level = 95), "between 0 and 1")
+})

@@ -33,6 +33,10 @@
 
 ## New features
 
+* `pm_eff_size()`: standardised differences (effect sizes) of a `predictmeans()` or `contrastmeans()` result,
+  divided by an SD you give, with SEs and limits that include the SD's uncertainty, as `emmeans::eff_size()` (equal
+  effect sizes and SEs); the limits use the df of each difference.
+
 * `gee::gee()` fits work: their robust (sandwich) covariance with z tests, as emmeans (they stopped before).
   `geepack::geeglm()` and `survey::svyglm()` fits are now tested against emmeans; the help of `Kmatrix()` says that
   survey shares are taken as known in the SEs.

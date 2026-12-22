@@ -129,6 +129,7 @@ reference:
   - specify_contrast
   - contrast_family
   - pm_joint
+  - pm_eff_size
   - pm_slopes
   - Kmatrix
 - title: Results and plots

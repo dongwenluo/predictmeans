@@ -187,3 +187,6 @@ glance.pm_curves <- function(x, ...) pm_glance_result(x, x[[pm_curve_what(x)]])
 
 #' @exportS3Method generics::glance pm_slopes
 glance.pm_slopes <- function(x, ...) pm_glance_result(x, x$slopes)
+
+#' @exportS3Method generics::tidy pm_eff_size
+tidy.pm_eff_size <- function(x, ...) pm_tidy_names(x)
