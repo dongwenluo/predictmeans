@@ -46,9 +46,10 @@ followed by hand (see "How a block is finished").
 
 ### Branch rules: every change reaches `main`, `local-dev` and the cloud branch
 
-Work on one of the two dev branches, never both at the same time. The **active branch** now: `local-dev`
-(change this line when you switch; set 2026-12-22, the maintainer's choice, for the example timings; before: the cloud
-branch from 2026-12-11, `local-dev` from 2026-12-10). The cloud branch is idle and equal to `local-dev` at the switch.
+Work on one of the two dev branches, never both at the same time. The **active branch** now: `claude/wizardly-gauss-gpqwr4` (the cloud branch)
+(change this line when you switch; set 2026-12-22 evening, the maintainer's choice, while CRAN checks 2.0.2; before:
+`local-dev` from 2026-12-22 (example timings, the 2.0.2 resubmission), the cloud branch from 2026-12-11, `local-dev`
+from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switch.
 
 | You work on | Do this |
 |---|---|
@@ -90,9 +91,10 @@ branch from 2026-12-11, `local-dev` from 2026-12-10). The cloud branch is idle a
   pre-tests OK on Windows and Debian (R-devel r91136); CRAN's copy in `incoming/recheck/` has the same md5; CRAN's
   reverse-dependency check (eda4treeR) pending. Next, once CRAN accepts: `v2.0.2` moves from `1e67383` to `9748609`
   (with the maintainer's OK: a moved tag needs a forced tag push; no GitHub release uses it), then the bump to
-  2.0.2.9000 (until then a fix stays 2.0.2).
+  2.0.2.9000 (until then a fix stays 2.0.2). Then (evening) the cloud branch became the active branch: see "Cloud",
+  2026-12-22.
 - Last done (2026-12-11): **2.0.2 submitted to CRAN** (tag `v2.0.2` on `1e67383`, the commit the submitted tarball was built from; PRs #85 and #86, then `main` = `12a9444`, which differs from the tag only by the Cave (2021) URL fix `82a0661` and one duplicate logo removed). Block A: the agent skill restructured (`SKILL.md` + seven `references/*.md`; `inst/llms-context.md` an index). Block B: documentation review of the README, NEWS (regrouped), DESCRIPTION, every vignette, article and help page. Tarball 5.45 MB -> 3.05 MB (`workflow.webp`, palette PNGs for the smooth vignette, the Genstat grid fixture left out of the CRAN build). `dev/ai-eval/` works on Windows (`proc.R`) and has a Codex agent; the real evaluation was never run (no `claude`/`codex` CLI here). The local `R CMD check --as-cran` on the submitted tarball had one NOTE, the moved Cave URL (fixed on `main` after the build). `dev/build-cran.R` now fetches and builds from `origin/<branch>` (a build from a stale local `main` produced 2.0.1.9000 once). Development version 2.0.2.9000 started.
-- Next after CRAN accepts 2.0.2: watch the CRAN reply (a human reviewer may ask about the URL NOTE: it is already fixed on `main`); then the paper (plan Part C) and the Piepho note as below.
+- Next after CRAN accepts 2.0.2: watch the CRAN reply (a human reviewer may ask about the URL NOTE: it is already fixed on `main`); then the paper (plan §8, Phase 4) and the Piepho note as below.
 - Last done: predictmeans 2.0.1 released on CRAN (2026-12-03; tag `v2.0.1` on `a8147de`): splines blocks 1-10, plot style, Bayesian block F, docs (PRs #66-#74). Development version 2.0.1.9000 started. The articles `bayesian` and `survival` are now precomputed (website build installs no Stan packages).
 - Last done (2026-12-07, PRs #76 and #77 and the SAS runs): see "State at the move to the cloud" below.
 - Next (handover to the cloud, 2026-12-11): the cloud branch is active. First message to a cloud session: work on
@@ -119,6 +121,20 @@ branch from 2026-12-11, `local-dev` from 2026-12-10). The cloud branch is idle a
   Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` (inside the repo renv would otherwise activate an empty library).
 - A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
   `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
+- Next (handover to the cloud, 2026-12-22): the cloud branch is active, equal to `local-dev` (`main` plus HANDOVER
+  commits). First message to a cloud session: work on `claude/wizardly-gauss-gpqwr4` (or the random `claude/...`
+  branch it starts on, then `git merge origin/claude/wizardly-gauss-gpqwr4` into it); read AGENTS.md, CLAUDE.md and
+  this file; start with `git fetch`, `git merge origin/main`. State: DESCRIPTION 2.0.2, the version with CRAN
+  (pre-tests OK, CRAN's reverse-dependency check of eda4treeR pending; shared state above).
+  - Until CRAN answers, change no package file: a fix CRAN asks for goes out as 2.0.2, built from `main`. Work in
+    `dev/` meanwhile (open steps below: the paper outline).
+  - CRAN accepts (the maintainer says so): bump to 2.0.2.9000 (DESCRIPTION; a `# predictmeans (development version)`
+    heading on top of NEWS.md; dev log, O16, this file), commit, push. On the maintainer's OK move the tag (no GitHub
+    release uses it): `git tag -f -a v2.0.2 9748609 -m "predictmeans 2.0.2 (CRAN, <date>)"`, then
+    `git push -f origin refs/tags/v2.0.2`; if the cloud cannot push tags, the maintainer runs the two lines locally.
+  - CRAN asks for changes: fix here keeping 2.0.2, PR on "open PR", merge on "all green, merge"; the maintainer then
+    runs `Rscript dev/build-cran.R main check` on Windows and submits. A test build in the cloud only with
+    `options(pm.out = tempdir())` set before `source("dev/build-cran.R")` (the default folder is a Windows path).
 - Last done (2026-12-20, R Markdown tables as the default, after the output fixes): in a document a result shows its
   `pm_publish()` tables (`pm_knit_publish()`, `pm_knit_tables()` in `R/publish-markdown.R`: every table print() shows,
   advice once under the last); `options(predictmeans.knit = "console")` gives the console view; results pm_publish()
@@ -262,7 +278,7 @@ Done since 2.0.1 (details: NEWS.md development section, `dev/NEWS-2.0-developmen
 Cloud-session notes: the maintainer's Nematode data (FEC_df) is private and not in the repo; the examples that use the
 same structure are simulated (`vignette("smooth")`, `tests/testthat/test-advice-ranges.R`).
 
-Next, in order (maintainer to confirm): (1) 2.0.2 is submitted (see "Last done", 2026-12-11); if CRAN asks for changes, fix on the active branch, PR, rebuild with `dev/build-cran.R main check`;
+Next, in order (maintainer to confirm): (1) 2.0.2 is with CRAN (resubmitted 2026-12-22, see the shared state); if CRAN asks for changes, fix on the active branch, PR, rebuild with `dev/build-cran.R main check`;
   (2) the paper and the Piepho note (below);
 (3) a Rule no. 1 review of anything after the last reviewed commit (below) before the next PR.
 
@@ -274,7 +290,8 @@ Next, in order (maintainer to confirm): (1) 2.0.2 is submitted (see "Last done",
 2. **SAS same-draws check** — done (`88f620f`).
 3. **Remaining Bayesian limits** — done (block F, `dev/review-bayes-2.md`). One documented limit stays, the
    maintainer's decision: MCMCglmm models with several responses (F4; in `?pm_draws` "What is not done").
-4. **Paper** (plan Part C): `dev/paper/outline.md`; journal to be chosen (JSS or The R Journal).
+4. **Paper** (plan §8, Phase 4: a software paper with the SAS validation and the permutation simulation study): the
+   outline is not written yet (planned as `dev/paper/outline.md`); journal to be chosen (JSS or The R Journal).
 5. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks tone and sends it.
 
 Pending with the maintainer:
