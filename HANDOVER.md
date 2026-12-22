@@ -297,6 +297,7 @@ Next, in order (maintainer to confirm): (1) 2.0.2 is with CRAN (resubmitted 2026
    `dev/review-competitive-2026-12-22.md` (blocks A-F; A0 first: `svyglm` means with `weights = "proportional"`
    use sample shares, emmeans population shares; probe `dev/check-gee-survey.R`). Starts after CRAN answers, in
    the order the maintainer chooses; drafts of articles (D) can be written in `dev/` before.
+   D1 drafted: `dev/drafts/emmeans.Rmd` (knits with emmeans installed).
 
 Pending with the maintainer:
 - Spline items done 2026-12-09 (see "Last done"). Still open, only when a user needs one: adapters for scam, gss,
