@@ -91,3 +91,23 @@ test_that("equivalence_scale: margins on the response scale and as ratios", {
                                                              equivalence = log(c(0.8, 1.25))))$pairs$p.equiv)
   expect_match(advice(ra)$text[advice(ra)$id == "ratio_model_scale"], "ratio margins test the ratios")
 })
+
+test_that("risk-difference margins with few events: advice rd_wald_few_events (dev/sim-rd-wald/)", {
+  skip_on_cran()
+  d <- data.frame(trt = factor(rep(c("A", "B"), each = 60)), y = c(rep(1:0, c(3, 57)), rep(1:0, c(12, 48))))
+  g <- glm(y ~ trt, family = binomial, data = d)
+  a <- advice(predictmeans(g, "trt", adj = "none", equivalence = c(-0.1, Inf), equivalence_scale = "response"))
+  expect_true("rd_wald_few_events" %in% a$id)
+  expect_match(a$text[a$id == "rd_wald_few_events"], "in A \\(fewest: 3\\)")
+  # the same counts as cbind(events, non-events): the trials count
+  d2 <- data.frame(trt = factor(c("A", "B")), s = c(3, 12), f = c(57, 48))
+  g2 <- glm(cbind(s, f) ~ trt, family = binomial, data = d2)
+  a2 <- advice(predictmeans(g2, "trt", adj = "none", equivalence = c(-0.1, Inf), equivalence_scale = "response"))
+  expect_match(a2$text[a2$id == "rd_wald_few_events"], "fewest: 3")
+  # enough events, or margins on another scale: no advice
+  d3 <- data.frame(trt = factor(c("A", "B")), s = c(30, 42), f = c(30, 18))
+  g3 <- glm(cbind(s, f) ~ trt, family = binomial, data = d3)
+  expect_false("rd_wald_few_events" %in% advice(predictmeans(g3, "trt", adj = "none", equivalence = c(-0.1, Inf),
+                                                             equivalence_scale = "response"))$id)
+  expect_false("rd_wald_few_events" %in% advice(predictmeans(g, "trt", adj = "none", equivalence = log(c(0.8, 1.25))))$id)
+})
