@@ -86,7 +86,10 @@ contrasts: a positive number \eqn{d} (equivalence region \eqn{-d} to \eqn{d}) or
 scale of the comparisons (the link scale for GLMs: e.g. log ratios). The TOST p-value is the larger of the two
 one-sided p-values; below \code{1 - conf_level}, the contrast lies within the margins (as emmeans'
 \code{test(..., side = "equivalence")}). Not adjusted for multiplicity; with a \code{permlist} it is
-normal-based.}
+normal-based.
+\code{c(-d, Inf)} gives a non-inferiority test (one one-sided t test of H0: difference \eqn{\le -d}; the
+\code{p.equiv} column is its p-value) and \code{c(-Inf, d)} a non-superiority test; the printed note says
+which.}
 
 \item{mean_type}{For an mgcv gam with several linear predictors (\code{gaulss}, \code{multinom}, ...): \code{"lp2"},
 \code{"lp3"}, ... compares the means of that predictor, on its own scale (as in \code{\link{predictmeans}});

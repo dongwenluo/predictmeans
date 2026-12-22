@@ -75,6 +75,9 @@
 #'   one-sided p-values; below \code{1 - conf_level}, the contrast lies within the margins (as emmeans'
 #'   \code{test(..., side = "equivalence")}). Not adjusted for multiplicity; with a \code{permlist} it is
 #'   normal-based.
+#'   \code{c(-d, Inf)} gives a non-inferiority test (one one-sided t test of H0: difference \eqn{\le -d}; the
+#'   \code{p.equiv} column is its p-value) and \code{c(-Inf, d)} a non-superiority test; the printed note says
+#'   which.
 #' @param mean_type For an mgcv gam with several linear predictors (\code{gaulss}, \code{multinom}, ...): \code{"lp2"},
 #'   \code{"lp3"}, ... compares the means of that predictor, on its own scale (as in \code{\link{predictmeans}});
 #'   \code{NULL} (the default) the first.

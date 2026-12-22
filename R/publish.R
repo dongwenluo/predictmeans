@@ -550,7 +550,8 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
       cols <- cols[cols$key != "p", ]
       map$p <- NULL
     }
-    cols <- rbind(cols, pm_publish_cols("pe", "Equivalence p", "p.value"))
+    cols <- rbind(cols, pm_publish_cols("pe", switch(pm_equiv_kind(s$equivalence), `non-inferiority` = "Non-inferiority p",
+                                                     `non-superiority` = "Non-superiority p", "Equivalence p"), "p.value"))
     map$pe <- "p.equiv"
   }
   z <- !any(is.finite(p$df))                                          # z tests: no df column
@@ -565,8 +566,7 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
                            " draws; pd: the probability of direction.") else
       if (z) "z tests (normal reference distribution)." else if (length(df) && !is.null(s$df_method))
       paste0("Degrees of freedom: ", s$df_method, "."),
-    equivalence = if (equiv) paste0("Equivalence p: two one-sided tests, margins ", format(signif(s$equivalence[1], 3)),
-                                    " to ", format(signif(s$equivalence[2], 3)), " (not adjusted)."),
+    equivalence = if (equiv) paste0(pm_equiv_desc(s$equivalence), ", not adjusted."),
     adjustment = if (bayes) { if (sim) "The limits are a simultaneous credible band (Besag et al. 1995)." } else
       if (equiv && !isTRUE(s$compare)) NULL else
       if (adj) paste0("p-values adjusted by '", s$adjust, "'",

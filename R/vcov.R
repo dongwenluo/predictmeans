@@ -131,11 +131,25 @@ pm_equiv_margins <- function(equivalence) {
   if (is.null(equivalence)) return(NULL)
   e <- as.numeric(equivalence)
   if (length(e) == 1 && is.finite(e) && e > 0) e <- c(-e, e)
-  if (length(e) != 2 || anyNA(e) || e[1] >= e[2]) {
+  if (length(e) != 2 || anyNA(e) || e[1] >= e[2] || !any(is.finite(e))) {
     stop("'equivalence' must be a positive margin d (equivalence between -d and d) or c(lower, upper) with ",
-         "lower < upper.", call. = FALSE)
+         "lower < upper, one of them finite (c(-d, Inf): non-inferiority).", call. = FALSE)
   }
   e
+}
+
+## What the test of the margins is, in words (one place for print() and pm_publish()): c(lower, upper) both finite
+## is an equivalence test (TOST); c(-d, Inf) a non-inferiority test (one one-sided t test, H0: difference <= -d);
+## c(-Inf, d) a non-superiority test (H0: difference >= d). pm_tost() gives each: the larger of the two one-sided
+## p-values, the infinite margin's being 0. 'what' = "pairs" or "contrasts" for the count.
+pm_equiv_kind <- function(e) {
+  if (is.infinite(e[2])) "non-inferiority" else if (is.infinite(e[1])) "non-superiority" else "equivalence"
+}
+pm_equiv_desc <- function(e, fmt = function(v) format(signif(v, 3))) {
+  switch(pm_equiv_kind(e),
+         `non-inferiority` = paste0("Non-inferiority (one-sided test, H0: difference <= ", fmt(e[1]), ")"),
+         `non-superiority` = paste0("Non-superiority (one-sided test, H0: difference >= ", fmt(e[2]), ")"),
+         paste0("Equivalence (two one-sided tests, margins ", fmt(e[1]), " to ", fmt(e[2]), ")"))
 }
 
 pm_tost <- function(est, se, df, margins) {

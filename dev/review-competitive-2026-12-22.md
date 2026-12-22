@@ -65,7 +65,7 @@ unchanged unless intended, advice only where triggered, NEWS/dev log/O16.
   delta-method SE and limits (probability, count), next to the ratio columns; average = "link" and "response" say
   which means are differenced. Reference: emmeans `regrid()` then `pairs()`; marginaleffects `comparisons()`. **Done 2026-12-22** (pairs of `predictmeans()`; `contrastmeans()` and Bayesian pairs not yet).
 - A2 Non-inferiority: document `equivalence = c(-d, Inf)` / `c(-Inf, d)`, label the result "non-inferiority" (one
-  one-sided test, not TOST), test against a hand t.
+  one-sided test, not TOST), test against a hand t. **Done 2026-12-22.**
 - A3 `contrastmeans()` families by group: carry the groups of `contrast_family(by =)` (or a `by` argument) into
   `pm_families()`, so adjustment and simultaneous limits are within each group, as `atvar` does; print says the
   family ("within each Variety: 3 families of 2").

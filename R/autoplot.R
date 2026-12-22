@@ -585,13 +585,15 @@ pm_comparison_text <- function(s, fmt = function(v) format(signif(v, 4))) {
          pm_comparison_caveat(cmp), ". The ", (1 - s$level) * 100, "% confidence limits are not for comparing means.")
 }
 
-## The equivalence tests (TOST) of the pairs, in one line: margins and how many pairs are equivalent. NULL without.
+## The equivalence (TOST), non-inferiority or non-superiority tests of the pairs, in one line: the test and how many
+## pairs pass it. NULL without.
 pm_equiv_text <- function(s, p, fmt = function(v) format(signif(v, 4))) {
   eq <- s$equivalence
   if (length(eq) != 2 || is.null(p) || is.null(p$p.equiv)) return(NULL)
   neq <- sum(!is.na(p$p.equiv) & p$p.equiv < s$level)
-  paste0("Equivalence (two one-sided tests, margins ", fmt(eq[1]), " to ", fmt(eq[2]), "): ", neq, " of ", nrow(p),
-         " pairs equivalent at the ", s$level * 100, "% level")
+  paste0(pm_equiv_desc(eq, fmt), ": ", neq, " of ", nrow(p), " pairs ",
+         switch(pm_equiv_kind(eq), `non-inferiority` = "non-inferior", `non-superiority` = "non-superior", "equivalent"),
+         " at the ", s$level * 100, "% level")
 }
 
 #' @exportS3Method print summary.predictmeans
@@ -684,6 +686,8 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
 
     method <- if (identical(s$df_method, "permutation")) paste0("permutation (", s$nperm, " permutations)") else if (all(is.infinite(x$table$df))) "z tests" else "t tests"
     cat("p-values: ", method, if (identical(s$adjust, "none")) ", not adjusted" else paste0(", adjusted by '", s$adjust, "'"), ".\n", sep = "")
+    eqt <- pm_equiv_text(s, p, fmt)                 # (equivalence or non-inferiority asked for: what p.equiv tests)
+    if (!is.null(eqt)) cat(eqt, " (p.equiv, not adjusted).\n", sep = "")
     if (!is.null(pm_letters_of(x$table))) {
       cat("Means sharing a letter: no difference detected at the ", s$level * 100, "% level",
           within, " (not evidence that they are equal).\n", sep = "")

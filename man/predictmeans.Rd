@@ -256,7 +256,10 @@ differences: a positive number \eqn{d} (equivalence region \eqn{-d} to \eqn{d}) 
 scale of the comparisons (the link scale for GLMs: e.g. log ratios). The TOST p-value is the larger of the two
 one-sided p-values; below \code{1 - conf_level}, the difference lies within the margins (as emmeans'
 \code{test(..., side = "equivalence")}). Not adjusted for multiplicity; with a \code{permlist} it is t-based
-(normal-based in \code{contrastmeans}).}
+(normal-based in \code{contrastmeans}).
+\code{c(-d, Inf)} gives a non-inferiority test (one one-sided t test of H0: difference \eqn{\le -d}; the
+\code{p.equiv} column is its p-value) and \code{c(-Inf, d)} a non-superiority test; the printed note says
+which.}
 
 \item{bias_adjust}{Adjust the back-transformed means (non-identity link or \code{trans}) to be means on the
 response scale: \code{TRUE} gives \eqn{E\,h(\eta + u)}, \eqn{u \sim N(0, \sigma^2)}, the mean over the

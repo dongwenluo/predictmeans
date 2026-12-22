@@ -16,6 +16,13 @@
   limits use the pair's own df (emmeans' `regrid()` takes the means'). `summary()` shows it; `pm_publish()` keeps
   the ratio.
 
+## New features
+
+* Non-inferiority and non-superiority tests: `equivalence = c(-d, Inf)` (or `c(-Inf, d)`) gives one one-sided t
+  test of H0: difference <= -d (>= d), and `print()`, `summary()` and `pm_publish()` now name it so ("Non-inferiority
+  p"), not "equivalence". The p-values are those of before (`p.equiv`; equal to emmeans' `test(side = ">", delta =
+  d)`). `print()` also says what `p.equiv` tests when comparisons are asked for. `c(-Inf, Inf)` stops.
+
 # predictmeans 2.0.2
 
 ## Changes that affect results
