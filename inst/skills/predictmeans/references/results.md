@@ -44,7 +44,9 @@ They match SAS `LSMEANS` and emmeans. Nothing is printed or drawn during the cal
   mean, not the median, of a transformed response or GLMM; `average = "response"`: back-transform each cell, then
   average.
 - `mean_type`: e.g. `"overall"` for zero-inflated fits ((1 - pi) mu), `"prob"`/`"mean_class"` for ordinal fits.
-- `equivalence = d` or `c(lower, upper)`: TOST p-values in `p.equiv`.
+- `equivalence = d` or `c(lower, upper)`: TOST p-values in `p.equiv`, on the comparisons' scale; `equivalence_scale =
+  "ratio"` takes ratios (`c(0.8, 1.25)`, log/logit/Cox models), `"response"` response differences (risk difference).
+  `settings$equivalence` then carries attributes `scale` and `noun`.
 - `letter_ci = TRUE`: letters from the overlap of the comparison intervals.
 - `data`: without it the data are re-read from the call and checked against the fit; changed data stop.
 - Use only the argument names on this page. An older name stops with a message giving the name to use.
@@ -96,7 +98,8 @@ without, print and summary report no tests), `letter_ci`, `atvar`, `df_method`, 
 gave), `source` (`"model"`, or `"emmeans"`/`"marginaleffects"` for a class without an adapter, `?pm_coef`),
 `equivalence`, `comparison` (`mult`, `conf_level`, `pairs`, `disagree`, `exact`), `back_transform` (how and what:
 mean, typical cluster, median or bias-adjusted mean; `note`: how cells are averaged), `bias_adjust` (SD used, else NA), `average`, `df_cases`,
-`weights`, `cov_reduce`, `weights_by`, `estimand` (one line: what each mean is, averaged over what and how), `singular` (lmer/glmer), `nperm`, `covariates`, `component` (glmmTMB zero
+`weights`, `cov_reduce`, `weights_by`, `estimand` (one line: what each mean is, averaged over what and how), `survey_margins` (svyglm with `weights =
+"rows"`: "linearization" or "replicate weights" when the SEs include the covariate mix), `singular` (lmer/glmer), `nperm`, `covariates`, `component` (glmmTMB zero
 inflation: `"conditional"` or `"overall"`), `model_class`, `version`.
 
 ## Methods

@@ -246,3 +246,27 @@ G - 1 9.0%; binomial z 13.5%, G - 1 5.8%), so it stays.
   maintainer.
 - Found while checking: the estimand line read an unnamed `covariate = 0.5` as no covariate given ("covariates at
   their mean"); fixed in `f113c57`.
+
+### The three proposals, done (maintainer: "Do all three", 2026-12-22)
+
+1. `weights = "rows"` with survey weights: already gave `survey::svypredmeans()`'s margins (finding 3 of the Rule 1
+   review); test added against it (stratified and cluster designs, gaussian and logit, 1e-10).
+2. SEs with the sampling error of the covariate mix (`R/survey-margins.R`): Korn-Graubard linearization with the
+   covariance of its two parts (svypredmeans() drops it), or refits over replicate weights. Coverage
+   (`dev/sim-survey-margins/results.md`): single means 73-83% before, 94-96% now. Checked against the written-out
+   formula (1e-10) and a jackknife refit (1e-8). Pairs, contrasts and joint tests use it through one zero
+   coefficient per mean. Not in `covariatemeans()` and `pm_slopes()` (they hold the mix fixed, documented), nor for
+   `"proportional"`/`"cells"` shares (still taken as known).
+3. `equivalence_scale = c("comparison", "response", "ratio")`: ratios tested as their logs (identical p-values),
+   response differences with their delta-method SE and own df; stops where the scale does not exist.
+
+Questions for an outside check (these three):
+- Check: is the variance of a Korn-Graubard predictive margin the design variance of the summed influence
+  function w_i (h(x_i(a)'b) - mu_a)/W + D_a' IF_i(b), so that adding the two parts without their covariance (as
+  svypredmeans() does) is an approximation?
+- Check: for an identity link and an additive model, does the covariate part cancel exactly in the difference of
+  two predictive margins?
+- Check: is a TOST on ratio margins (0.8, 1.25) identical to a TOST on (log 0.8, log 1.25) of the log-scale
+  difference?
+- Check: is the delta-method TOST of a risk difference from a logistic model a valid non-inferiority test for
+  large samples?
