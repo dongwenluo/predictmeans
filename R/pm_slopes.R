@@ -106,7 +106,7 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   level <- pm_conf_alpha(conf_level)
   vcov_adjust_default <- missing(vcov_adjust)
   df_method <- match.arg(df_method)
-  weights <- match.arg(weights)
+  weights <- pm_weights_arg(weights)
   adj <- pm_match_adj(adj)
   model <- pm_means_model(model)
   pm_check_modelterm(model, modelterm)

@@ -401,7 +401,7 @@ pm_cat_attach <- function(res, opt, est) {
   # NA means from crossing curves: class_crossing says why, not the generic non-estimable line
   a <- attr(res, "advice")
   if (!is.null(est$cat_cross) && !is.null(a)) attr(res, "advice") <- a[a$id != "nonestimable_means", , drop = FALSE]
-  pm_add_advice(res, pm_cat_advice_rows(cf$what, cf$parts, others, est$cat_sep, p, opt$weights, isTRUE(out),
+  pm_add_advice(res, pm_cat_advice_rows(cf$what, cf$parts, others, est$cat_sep, p, pm_weights_label(opt$weights), isTRUE(out),
                                         est$cat_cross))
 }
 

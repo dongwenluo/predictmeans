@@ -76,7 +76,10 @@ factor's own frequencies), \code{"cells"} (each mean weights the cells by their 
 \code{"flat"} (equal weights over the non-empty cells). The definitions are those of \pkg{emmeans}. The
 frequencies are cases (trials, the case weights of class responses, or the survey weights of a
 \code{svyglm} fit) where a row holds several, else rows;
-see \code{\link{Kmatrix}} and \code{settings$weights_by}.}
+see \code{\link{Kmatrix}} and \code{settings$weights_by}.
+Or your own weights: a named numeric vector over the levels of one factor averaged over, e.g.
+\code{c(L = 2, M = 1, H = 1)}, or a data frame of factor columns and a numeric \code{weight} (see
+\code{\link{Kmatrix}}).}
 
 \item{df_method, vcov_adjust}{As in \code{\link{predictmeans}} (a number in \code{df_method} is a fixed df, \code{Df} before 2.0): by default Kenward-Roger df (each point of the curves
 has its own) and adjusted standard errors for models fitted by REML (\code{lmer}, \code{lme}, \code{gls}).

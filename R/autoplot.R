@@ -709,6 +709,8 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
       cat("Covariates fixed at: ", paste(names(cv), fmt(unlist(cv)), sep = " = ", collapse = ", "), "\n", sep = "")
     }
   }
+  uwt <- pm_user_weights_text(s$user_weights)
+  if (!is.null(uwt)) cat(uwt, "\n", sep = "")
   if (x$nonestimable > 0) cat(x$nonestimable, "mean(s) cannot be estimated.\n")
   pm_print_advice(x)
   invisible(x)

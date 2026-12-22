@@ -344,7 +344,8 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
                                                      if (!is.null(pm_comparison_text(s))) paste0(" ", pm_comparison_text(s, fmt))),
                    equivalence = if (!is.null(eqt)) paste0(eqt, "."),
                    sed_lsd = sed,
-                   lsd_unadjusted = lsd_un, observed_cells = over, not_estimable = na)
+                   lsd_unadjusted = lsd_un, observed_cells = over, not_estimable = na,
+                   user_weights = pm_user_weights_text(s$user_weights))
   # the numbers in the notes ({df}, {pdf}, {sed}, {lsd}) are kept unrounded and written by pm_publish_grid()
   attr(n, "values") <- list(df = if (length(df)) df, pdf = pdf, sed = if (!is.null(sed)) sl$sed,
                             lsd = if (!is.null(sed)) sl$lsd)
@@ -578,6 +579,7 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
                                  else "; the limits are not adjusted", "."),
     scale = pm_publish_scale_note(s, what),
     covariate = pm_publish_cov_note(s, what, s[["covariate"]]),
+    user_weights = pm_user_weights_text(s$user_weights),
     back_transform = if (!is.na(rcol)) paste0("Ratios are exp() of the differences on the model scale; ",
                                               "their limits likewise.") else if (resp)
       paste0("Response-scale differences ", if (bayes) "from the draws" else "by the delta method",

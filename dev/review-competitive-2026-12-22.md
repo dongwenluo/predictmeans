@@ -73,7 +73,7 @@ unchanged unless intended, advice only where triggered, NEWS/dev log/O16.
 **B. Whose mean (the paper's main theme; the biggest effect on reported numbers).**
 - B1 Custom weights: `weights` also takes a named numeric vector or data frame of weights for the combinations
   averaged over (e.g. the intended share of each site), normalised, recorded in `settings$weights`. Reference:
-  emmeans with numeric weights; K by hand.
+  emmeans with numeric weights; K by hand. **Done 2026-12-22.**
 - B2 Average over the observed rows: each mean = the average over the data rows of the prediction with the focal
   factor(s) set to that level, each row keeping its own other factors and covariates (G-computation). Linear in beta
   on the link scale (K = column means of the counterfactual X), so SEs and df come from the existing engine; with

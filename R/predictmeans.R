@@ -174,6 +174,9 @@
 #'   without the factor that adds nothing give the same means (equal weights over the combinations that exist);
 #'   \code{weights = "cells"} weights the combinations by their numbers of observations. See
 #'   \code{vignette("missing-cells", package = "predictmeans")}.
+#'   Or your own weights: a named numeric vector over the levels of one factor averaged over, e.g.
+#'   \code{c(L = 2, M = 1, H = 1)}, or a data frame of factor columns and a numeric \code{weight} (see
+#'   \code{\link{Kmatrix}}).
 #' @param df_method Denominator degrees of freedom, by method or as one number (a fixed df, \code{Df} before
 #'   2.0), e.g. \code{df_method = 10}. For \code{lmer} models \code{"auto"} (the default) uses Kenward-Roger for
 #'   REML fits and Satterthwaite for ML fits. Kenward-Roger uses the observed information of the variance
@@ -515,8 +518,8 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
 
   # semireg() fits: means with the smooth terms included (see semireg-means.R)
   if (inherits(model, "semireg")) {
-    if (!identical(match.arg(weights), "equal")) {
-      stop("weights = \"", match.arg(weights), "\" is not yet available for semireg() fits: their means use ",
+    if (!identical(pm_weights_label(pm_weights_arg(weights)), "equal")) {
+      stop("weights = \"", pm_weights_label(pm_weights_arg(weights)), "\" is not yet available for semireg() fits: their means use ",
            "equal weights.", call. = FALSE)
     }
     if (!identical(match.arg(average), "link")) {
@@ -545,7 +548,7 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
                             df = dfa$Df, equivalence = equivalence, compare = isTRUE(aa$given) || !is.null(atvar)))
   }
 
-  weights <- match.arg(weights)
+  weights <- pm_weights_arg(weights)
   dfa <- pm_df_arg(df_method, eval(formals(sys.function())$df_method))
 
   # The stages (R/predictmeans-stages.R): each takes the results of those

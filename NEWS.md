@@ -24,6 +24,12 @@
 
 ## New features
 
+* Your own weights: `weights` in `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_joint()` and
+  `pm_slopes()` also takes a named numeric vector over the levels of a factor averaged over (`weights = c(L = 2, M =
+  1, H = 1)`, e.g. the intended share of each site) or a data frame of factor columns and a `weight` column. Scaled
+  to sum 1 in each mean (= emmeans' numeric weights); the scaled weights are in `settings$user_weights` and printed in
+  one line. Weights that do not fit the factors averaged over stop with a clear message.
+
 * Non-inferiority and non-superiority tests: `equivalence = c(-d, Inf)` (or `c(-Inf, d)`) gives one one-sided t
   test of H0: difference <= -d (>= d), and `print()`, `summary()` and `pm_publish()` now name it so ("Non-inferiority
   p"), not "equivalence". The p-values are those of before (`p.equiv`; equal to emmeans' `test(side = ">", delta =

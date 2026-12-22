@@ -302,7 +302,7 @@ Next, in order (maintainer to confirm): (1) 2.0.2 is with CRAN (resubmitted 2026
    D1 drafted: `dev/drafts/emmeans.Rmd` (knits with emmeans installed).
    A0 done on the cloud branch (survey weights; NEWS has the development heading, DESCRIPTION still 2.0.2).
    A1 done (response-scale differences in the pairs).
-   A2 done (non-inferiority labels). A3 done (contrastmeans families by `by` level). Next: B1 (custom weights).
+   A2 done (non-inferiority labels). A3 done (contrastmeans families by `by` level). B1 done (your own weights). Next: B2 (average over the observed rows).
 
 Pending with the maintainer:
 - Spline items done 2026-12-09 (see "Last done"). Still open, only when a user needs one: adapters for scam, gss,

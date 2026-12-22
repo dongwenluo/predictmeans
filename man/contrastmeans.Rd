@@ -42,7 +42,10 @@ Kenward-Roger degrees of freedom. \code{FALSE} uses the unadjusted covariance an
 predictmeans 1.x. It has no effect for other models.}
 
 \item{weights}{Passed to \code{\link{Kmatrix}}: how the cells of factors not in \code{modelterm} are weighted when averaging
-over them (\code{"equal"}, the default, \code{"proportional"}, \code{"outer"}, \code{"cells"} or \code{"flat"}).}
+over them (\code{"equal"}, the default, \code{"proportional"}, \code{"outer"}, \code{"cells"} or \code{"flat"}).
+Or your own weights: a named numeric vector over the levels of one factor averaged over, e.g.
+\code{c(L = 2, M = 1, H = 1)}, or a data frame of factor columns and a numeric \code{weight} (see
+\code{\link{Kmatrix}}).}
 
 \item{df_method}{Denominator df, by method or as one number (a fixed df, \code{Df} before 2.0): \code{"auto"} (Kenward-Roger for REML fits of \code{lmer}, \code{lme} and \code{gls},
 Satterthwaite for ML fits), \code{"Kenward-Roger"}, \code{"Satterthwaite"} or \code{"containment"} (SAS \code{DDFM=CONTAIN}), and

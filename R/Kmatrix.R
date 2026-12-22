@@ -80,6 +80,13 @@
 #'   \code{lme}, \code{gls}) are not frequencies: rows are counted (emmeans counts them).
 #'   Covariates are still set from the rows (their mean, or the profiles of \code{cov_reduce = "average"}), and
 #'   the \code{n} column of the means counts rows.
+#'
+#'   Your own weights (e.g. the intended share of each site): a named numeric vector over the levels of one factor
+#'   averaged over (\code{c(A = 2, B = 1, C = 1)}), or a data frame with columns for one or more of those factors
+#'   and a numeric column \code{weight}. They are scaled to sum to 1 in each mean, as emmeans' numeric weights;
+#'   factors averaged over that the weights do not name get equal weights. Every combination of the named factors
+#'   that has data needs a weight (0 leaves it out); combinations without data get 0. The scaled weights are in
+#'   \code{settings$user_weights}.
 #' @param refgrid Return the grid of all combinations (element \code{refgrid})? The default \code{FALSE} builds
 #'   it only when it is needed (\code{semireg} models, means over empty cells). Otherwise each group of variables
 #'   that share a model term is averaged on its own grid, which gives the same \code{K} and is much smaller
@@ -138,7 +145,8 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
                     weights=c("equal", "proportional", "outer", "cells", "flat"), refgrid=FALSE, ...) {
   pm_defunct("Kmatrix", match.call(), strict = TRUE, formals_of = formals(sys.function()))
 
-  weights <- match.arg(weights)
+  user_w <- pm_weights_arg(weights)                # a scheme, or the user's weights (class pm_user_weights)
+  weights <- pm_weights_label(user_w)
   model <- pm_means_model(model)
   if (pm_cat_is(model)) pm_cat_stop(model)        # a vector of means per row (R/categorical.R)
 
@@ -191,7 +199,8 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
                                                          logical(1))), logical(1))
   nested <- nested_data[declared]
   fw <- pm_freq_weights(model, nrow(X), weights)
-  cw <- pm_cell_weights(weights, X, factor_names, setdiff(factor_names, facs), fw)
+  cw <- if (weights == "user") pm_user_cell_weights(user_w, X, setdiff(factor_names, facs)) else
+    pm_cell_weights(weights, X, factor_names, setdiff(factor_names, facs), fw)
   Terms_rule <- Terms
 
   ## 4. The basis of the fixed effects for rows of predictor values,
@@ -368,8 +377,9 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
     rg$null_space <- null_space          # (which grid cells are estimable: pm_grid_estimable())
   }
   return(list(K=K, fctnames=fctnames, response=info$yname, preddf=X, refgrid=rg, data=model_data,
-              empty_cells=empty_cells, level_covariates=lc,
-              weights_by=if (weights == "equal") NA_character_ else if (is.null(fw)) "rows" else
+              empty_cells=empty_cells, level_covariates=lc, user_weights=cw$table,
+              weights_by=if (weights == "equal") NA_character_ else if (weights == "user") "your weights" else
+                if (is.null(fw)) "rows" else
                 if (inherits(pm_fit(model), "svyglm")) "survey weights" else "frequency weights"))
 }
 
@@ -597,6 +607,90 @@ pm_note_nesting <- function(undeclared, facs, weights) {
   invisible(NULL)
 }
 
+## The 'weights' argument of every front end: one of the schemes (match.arg), or the user's own weights (a named
+## numeric vector or a data frame with a numeric 'weight' column), kept as class pm_user_weights for
+## pm_user_cell_weights(), which knows the factors averaged over. pm_weights_label(): the scheme's name, "user".
+pm_weight_schemes <- c("equal", "proportional", "outer", "cells", "flat")
+pm_weights_arg <- function(weights) {
+  if (inherits(weights, "pm_user_weights")) return(weights)
+  if (is.character(weights)) return(match.arg(weights, pm_weight_schemes))
+  if ((is.numeric(weights) && !is.null(names(weights))) || is.data.frame(weights)) {
+    return(structure(list(w = weights), class = "pm_user_weights"))
+  }
+  stop("'weights' must be one of ", paste0('"', pm_weight_schemes, '"', collapse = ", "), ", a named numeric vector ",
+       "(weights of the levels of a factor averaged over) or a data frame with a numeric column 'weight'.",
+       call. = FALSE)
+}
+pm_weights_label <- function(weights) if (inherits(weights, "pm_user_weights")) "user" else weights
+
+## The user's weights of the cells of the factors averaged over ('nuisance'), in the form of pm_cell_weights() plus
+## 'table': the combinations with data and their weights scaled to sum to 1. Factors the weights do not name are
+## averaged with equal weights (the grid holds each of their levels once per named combination).
+pm_user_cell_weights <- function(uw, preddf, nuisance) {
+  w <- uw$w
+  if (!length(nuisance)) {
+    stop("'weights' gives weights of factors averaged over, but these means average over no factor.", call. = FALSE)
+  }
+  levs_of <- function(v) { x <- preddf[[v]]; if (is.factor(x)) levels(x) else sort(unique(as.character(x))) }
+  if (is.data.frame(w)) {
+    wcol <- intersect(c("weight", "weights"), names(w))
+    if (length(wcol) != 1 || !is.numeric(w[[wcol]])) {
+      stop("A data frame of 'weights' needs one numeric column 'weight' beside the factor columns.", call. = FALSE)
+    }
+    vs <- setdiff(names(w), wcol)
+    bad <- setdiff(vs, nuisance)
+    if (!length(vs) || length(bad)) {
+      stop("The columns of 'weights' must name factors averaged over (", paste(sQuote(nuisance), collapse = ", "), ")",
+           if (length(bad)) paste0(", not ", paste(sQuote(bad), collapse = ", ")), ".", call. = FALSE)
+    }
+    tab <- lapply(w[vs], as.character)
+    wt <- as.numeric(w[[wcol]])
+  } else {
+    hit <- nuisance[vapply(nuisance, function(v) all(names(w) %in% levs_of(v)), logical(1))]
+    if (length(hit) != 1) {
+      stop("The names of 'weights' must be the levels of one factor averaged over (", paste(sQuote(nuisance),
+           collapse = ", "), ")", if (length(hit) > 1) "; they fit several: use a data frame with that factor's column",
+           ".", call. = FALSE)
+    }
+    vs <- hit
+    tab <- stats::setNames(list(names(w)), vs)
+    wt <- unname(as.numeric(w))
+  }
+  if (anyNA(wt) || any(wt < 0) || !any(wt > 0)) stop("'weights' must be numbers >= 0, not all 0.", call. = FALSE)
+  key_of <- function(df) do.call(paste, c(lapply(vs, function(v) as.character(df[[v]])), sep = "\r"))
+  key <- key_of(tab)
+  shown <- function(k) gsub("\r", ":", k, fixed = TRUE)
+  if (anyDuplicated(key)) stop("'weights' gives two weights for ", shown(key[duplicated(key)][1]), ".", call. = FALSE)
+  bad <- !Reduce(`&`, lapply(vs, function(v) tab[[v]] %in% levs_of(v)))
+  if (any(bad)) stop("'weights' names levels not in the data: ", paste(shown(key[bad]), collapse = ", "), ".",
+                     call. = FALSE)
+  seen <- unique(key_of(preddf))
+  miss <- setdiff(seen, key)
+  if (length(miss)) {
+    stop("'weights' has no weight for ", paste(shown(utils::head(miss, 5)), collapse = ", "),
+         if (length(miss) > 5) paste0(" and ", length(miss) - 5, " more"), ": give each combination with data a ",
+         "weight (0 leaves it out).", call. = FALSE)
+  }
+  map <- stats::setNames(wt, key)
+  used <- key %in% seen
+  table <- data.frame(tab, check.names = FALSE, stringsAsFactors = FALSE)[used, , drop = FALSE]
+  table$weight <- wt[used] / sum(wt[used])
+  rownames(table) <- NULL
+  if (!any(table$weight > 0)) stop("'weights' gives weight 0 to every combination with data.", call. = FALSE)
+  list(fun = function(grid) { v <- unname(map[key_of(grid)]); v[is.na(v)] <- 0; v }, sets = list(vs), table = table)
+}
+
+## The user's weights in one line for print() and pm_publish() (NULL without): the factors and each combination's
+## scaled weight (the first 12).
+pm_user_weights_text <- function(uw) {
+  if (is.null(uw) || !nrow(uw)) return(NULL)
+  vs <- setdiff(names(uw), "weight")
+  lab <- paste(do.call(paste, c(uw[vs], sep = ":")), vapply(uw$weight, function(v) format(signif(v, 3)), ""))
+  paste0("Averaged over ", paste(vs, collapse = ":"), " with your weights (scaled to sum 1): ",
+         paste(utils::head(lab, 12), collapse = ", "), if (length(lab) > 12) paste0(" and ", length(lab) - 12, " more"),
+         ".")
+}
+
 ## Weights of the cells for the 'weights' schemes other than "equal":
 ## list(fun = function(grid) -> weight of each row's cell (NULL: equal), sets:
 ## the factors that are weighted jointly, so their combinations are needed).
@@ -638,7 +732,7 @@ pm_cell_weights <- function(weights, preddf, factor_names, nuisance, freq = NULL
 ## combinations (as emmeans). NULL (count rows) when the rows are cases: other
 ## responses (prior weights of lm, lme, gls are precisions) and all weights 1.
 pm_freq_weights <- function(model, n, weights = "proportional") {
-  if (identical(weights, "equal")) return(NULL)
+  if (weights %in% c("equal", "user")) return(NULL)
   w <- tryCatch(pm_freq_w(pm_cat_fit(pm_fit(model))), error = function(e) NULL)
   if (is.null(w)) return(NULL)
   w <- as.numeric(w)

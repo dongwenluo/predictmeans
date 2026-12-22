@@ -265,7 +265,7 @@ pm_tidy_parts <- function(e) {
     bias_adjust = ba_sigma,
     singular = pm_singular(model),
     average = avg,
-    weights = if (is.null(g("weights"))) "equal" else g("weights"),     # how cells are weighted in each mean
+    weights = if (is.null(g("weights"))) "equal" else pm_weights_label(g("weights")),   # how cells are weighted
     weights_by = g("ctr.matrix")$weights_by,     # what "proportional" etc. count: rows or frequency weights
     cov_reduce = pm_cov_reduce_label(g("cov_reduce")),   # covariates not given in 'covariate' (no effect without any)
     nperm = if (perm) pm_perm_n(permlist) else NA_integer_,
@@ -274,6 +274,7 @@ pm_tidy_parts <- function(e) {
     model_class = class(pm_cat_fit(model))[1],     # (the fit, not predictmeans' carrier: R/categorical.R)
     version = as.character(utils::packageVersion("predictmeans"))
   )
+  settings$user_weights <- g("ctr.matrix")$user_weights   # (weights = your own: combinations, scaled weights)
   zi <- pm_zi_component(model)
   if (!is.null(zi)) {
     message(if (identical(g("mean_type"), "overall")) paste0(

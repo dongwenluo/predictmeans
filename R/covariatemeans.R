@@ -64,6 +64,9 @@
 #'   frequencies are cases (trials, the case weights of class responses, or the survey weights of a
 #'   \code{svyglm} fit) where a row holds several, else rows;
 #'   see \code{\link{Kmatrix}} and \code{settings$weights_by}.
+#'   Or your own weights: a named numeric vector over the levels of one factor averaged over, e.g.
+#'   \code{c(L = 2, M = 1, H = 1)}, or a data frame of factor columns and a numeric \code{weight} (see
+#'   \code{\link{Kmatrix}}).
 #' @param df_method,vcov_adjust As in \code{\link{predictmeans}} (a number in \code{df_method} is a fixed df, \code{Df} before 2.0): by default Kenward-Roger df (each point of the curves
 #'   has its own) and adjusted standard errors for models fitted by REML (\code{lmer}, \code{lme}, \code{gls}).
 #'   predictmeans 1.x used the unadjusted covariance and, for \code{lmer}, one df per term; \code{vcov_adjust = FALSE}
@@ -252,7 +255,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   # the plot settings as autoplot() arguments (also checks plotord)
   pargs <- pm_curve_plot_args(pre$pa, if (setequal(modelterm, covariate)) character(0) else vars,
                               if (!is.null(contr)) match.arg(contr_scale))
-  weights <- match.arg(weights)
+  weights <- pm_weights_arg(weights)
   ctr.matrix <- Kmatrix(model, modelterm, covariate, at, data, cov_reduce=cov_reduce, exclude=exclude, weights=weights,
                         refgrid = pm_bias_needs_grid(model, bias_adjust, sigma))
   KK <- ctr.matrix$K

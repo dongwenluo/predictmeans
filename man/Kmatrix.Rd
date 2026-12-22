@@ -57,19 +57,26 @@ set to zero), e.g. \code{"s(Block)"}. The default \code{NULL} excludes random-ef
 \code{exclude = character(0)} to keep all smooth terms.}
 
 \item{weights}{How the cells of the factors that are not in \code{modelterm} are weighted when averaging over them:
-\code{"equal"} (the default; equal weights), \code{"proportional"} (weights proportional to the frequencies of
-those cells in the data, the same for every mean, as SAS \code{LSMEANS / OM}), \code{"outer"} (products of each
-factor's own frequencies), \code{"cells"} (each mean weights the cells by their own frequencies) or
-\code{"flat"} (equal weights over the non-empty cells). The definitions are those of \pkg{emmeans}. The
-frequencies count rows, except when a row stands for several cases or trials: binomial and quasibinomial
-responses of any model class (trials) and class responses (\code{multinom}, \code{polr}, \code{clm},
-\code{clmm}, \code{vglm} with case weights), and \code{survey::svyglm} fits, whose rows stand for as many
-population units as their sampling weights (so the means are population means, as emmeans). There they are
-the sums of the cases (or survey weights), so aggregated data and one row per case weight the factor
-combinations alike (as emmeans); \code{settings$weights_by} says which. Precision weights (\code{lm},
-\code{lme}, \code{gls}) are not frequencies: rows are counted (emmeans counts them).
-Covariates are still set from the rows (their mean, or the profiles of \code{cov_reduce = "average"}), and
-the \code{n} column of the means counts rows.}
+  \code{"equal"} (the default; equal weights), \code{"proportional"} (weights proportional to the frequencies of
+  those cells in the data, the same for every mean, as SAS \code{LSMEANS / OM}), \code{"outer"} (products of each
+  factor's own frequencies), \code{"cells"} (each mean weights the cells by their own frequencies) or
+  \code{"flat"} (equal weights over the non-empty cells). The definitions are those of \pkg{emmeans}. The
+  frequencies count rows, except when a row stands for several cases or trials: binomial and quasibinomial
+  responses of any model class (trials) and class responses (\code{multinom}, \code{polr}, \code{clm},
+  \code{clmm}, \code{vglm} with case weights), and \code{survey::svyglm} fits, whose rows stand for as many
+  population units as their sampling weights (so the means are population means, as emmeans). There they are
+  the sums of the cases (or survey weights), so aggregated data and one row per case weight the factor
+  combinations alike (as emmeans); \code{settings$weights_by} says which. Precision weights (\code{lm},
+  \code{lme}, \code{gls}) are not frequencies: rows are counted (emmeans counts them).
+  Covariates are still set from the rows (their mean, or the profiles of \code{cov_reduce = "average"}), and
+  the \code{n} column of the means counts rows.
+
+  Your own weights (e.g. the intended share of each site): a named numeric vector over the levels of one factor
+  averaged over (\code{c(A = 2, B = 1, C = 1)}), or a data frame with columns for one or more of those factors
+  and a numeric column \code{weight}. They are scaled to sum to 1 in each mean, as emmeans' numeric weights;
+  factors averaged over that the weights do not name get equal weights. Every combination of the named factors
+  that has data needs a weight (0 leaves it out); combinations without data get 0. The scaled weights are in
+  \code{settings$user_weights}.}
 
 \item{refgrid}{Return the grid of all combinations (element \code{refgrid})? The default \code{FALSE} builds
 it only when it is needed (\code{semireg} models, means over empty cells). Otherwise each group of variables

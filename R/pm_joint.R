@@ -99,7 +99,7 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
   }
   model <- pm_lp_arg(model, mean_type, "pm_joint")       # "lp2", ...: a predictor of a gam (R/adapter.R)
   df_method <- match.arg(df_method)
-  weights <- match.arg(weights)
+  weights <- pm_weights_arg(weights)
   model <- pm_means_model(model)
   pm_check_modelterm(model, modelterm)
   km <- Kmatrix(model, modelterm, weights = weights)
