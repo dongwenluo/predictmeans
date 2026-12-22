@@ -360,7 +360,8 @@ pm_publish.pm_joint <- function(x, digits = 2, caption = NULL, ...) {
                                         if (length(by)) paste0(" within each level of ", paste(by, collapse = ":")), "."),
     df = if (bayes) attr(x, "method") else if (zden) "Wald tests: F = chi-square / df (no denominator df)." else
       paste0("Denominator df: ", attr(x, "df_method"), "."),
-    vcov = if (!is.null(attr(x, "vcov"))) paste0("Covariance: ", attr(x, "vcov"), "."))
+    vcov = if (!is.null(attr(x, "vcov"))) paste0("Covariance: ", attr(x, "vcov"), "."),
+    survey = pm_survey_text(attr(x, "survey_margins")))
   notes <- pm_publish_note_df(notes, pm_publish_advice_notes(x))
   pm_publish_new(rows, head, cols, cells, notes, digits, caption, type = "anova", settings = NULL)
 }

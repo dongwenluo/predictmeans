@@ -99,11 +99,13 @@
 #'   aggregated data and one row per case give the same means. The mean is linear on the model scale, so SEs and df are those of any mean; with
 #'   \code{average = "response"} in \code{predictmeans()} the back-transformed rows are averaged (the mean
 #'   response of the population of the data with every unit given that level). Random effects are at 0.
-#'   For \code{svyglm} fits these are the predictive margins of \code{survey::svypredmeans()} (Korn and Graubard),
-#'   and \code{predictmeans()}, \code{contrastmeans()} and \code{pm_joint()} give SEs that include the sampling
-#'   error of the covariate mix (one influence function per row through \code{survey::svyrecvar()}, with the
-#'   covariance of its two parts that \code{svypredmeans()} leaves out; replicate-weight designs: refits over the
-#'   replicates). Holding the mix fixed covered single means 73-83\% in a simulation, the full SEs 94-96\%
+#'   For \code{svyglm} fits with \code{average = "response"} (or an identity link) these are the predictive margins
+#'   of \code{survey::svypredmeans()} (Korn and Graubard; offsets at 0); with the default \code{average = "link"} and
+#'   another link the rows are averaged on the link scale, then back-transformed. \code{predictmeans()},
+#'   \code{contrastmeans()} and \code{pm_joint()} give SEs that include the sampling error of the covariate mix
+#'   (one influence function per row through \code{survey::svyrecvar()}, with the covariance of its two parts that
+#'   \code{svypredmeans()} leaves out; replicate-weight designs: the replicates' coefficients, stored by
+#'   \code{svyglm(return.replicates = TRUE)} or else refitted). Holding the mix fixed covered single means 73-83\% in a simulation, the full SEs 94-96\%
 #'   (differences: about 95\% either way). \code{options(predictmeans.survey_margins = FALSE)} holds it fixed (the
 #'   2.0.2 SEs); \code{settings$survey_margins} says which. \code{covariatemeans()} and \code{pm_slopes()} hold it
 #'   fixed.
@@ -404,7 +406,10 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
     rg$basis <- basis    # the basis of the grid rows (for means averaged on the response scale)
     rg$null_space <- null_space          # (which grid cells are estimable: pm_grid_estimable())
   }
-  return(list(K=K, fctnames=fctnames, response=info$yname, preddf=X, refgrid=rg, data=model_data,
+  # weights = "rows": the basis of the data rows and the variables each mean sets (its row of fctnames), for the
+  # SEs of survey margins (R/survey-margins.R), without the grid of all combinations
+  rows_basis <- if (rows_avg) list(basis = basis, fixed = intersect(c(facs, names(cv$fixed)), names(fctnames)))
+  return(list(K=K, fctnames=fctnames, response=info$yname, preddf=X, refgrid=rg, data=model_data, rows_basis=rows_basis,
               empty_cells=empty_cells, level_covariates=lc, user_weights=cw$table,
               weights_by=if (weights == "equal") NA_character_ else if (weights == "user") "your weights" else
                 if (rows_avg) (if (is.null(fw)) "each data row once" else if (inherits(pm_fit(model), "svyglm"))

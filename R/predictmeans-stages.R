@@ -223,8 +223,7 @@ pm_estimate <- function(opt) {
                           pm_bias_needs_grid(opt$model, opt$bias_adjust, opt$sigma) ||
                           (inherits(opt$model, "pm_catfit") && opt$mean_type != "link") ||
                           opt$mean_type %in% c("prob", "mean_class") ||
-                          (inherits(opt$model, "pm_bayesfit") && !is.null(opt$model$cat)) ||
-                          pm_svy_margins_wanted(opt$model, opt$weights, opt$permlist, opt$vcov))
+                          (inherits(opt$model, "pm_bayesfit") && !is.null(opt$model$cat)))
   KK <- ctr.matrix$K
   if (anyDuplicated(ctr.matrix$fctnames[seq_along(opt$vars)])) {
     stop("predictmeans() gives one mean for each combination of the levels of '", opt$modelterm, "': give one value ",
@@ -238,11 +237,11 @@ pm_estimate <- function(opt) {
   svy <- NULL
   if (pm_svy_margins_wanted(opt$model, opt$weights, opt$permlist, opt$vcov)) {
     sa <- pm_svy_augment(opt$model, KK, ctr.matrix, mp)
-    if (!is.null(sa)) {
+    if (!is.null(sa$KK)) {
       KK <- sa$KK
       mp <- inf$mp <- sa$mp
-      svy <- sa$svy
     }
+    svy <- sa$svy                                   # (svy$why: why the mix is held fixed, for the advice)
   }
   est <- pm_estimate_means(KK, ctr.matrix$fctnames, mdf, opt$vars, mp, opt$ndecimal, opt$health)
   out <- list(ctr.matrix = ctr.matrix, KK = KK, mdf = mdf, response = ctr.matrix$response, inf = inf, mp = mp,

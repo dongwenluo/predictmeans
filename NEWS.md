@@ -2,10 +2,13 @@
 
 ## Changes that affect results
 
-* `svyglm` fits with `weights = "rows"` (predictive margins, equal to `survey::svypredmeans()`): SEs of the means,
-  pairs, contrasts and joint tests now include the sampling error of the covariate mix (Korn-Graubard linearization,
-  or refits over replicate weights). Holding the mix fixed covered single means 73-83% in a simulation; the new SEs
-  94-96%. `options(predictmeans.survey_margins = FALSE)` gives the earlier SEs.
+* `svyglm` fits with `weights = "rows"`: SEs of the means, pairs, contrasts and joint tests now include the sampling
+  error of the covariate mix (Korn-Graubard linearization, or the replicates of a replicate-weight design). Holding
+  the mix fixed covered single means 73-83% in a simulation; the new SEs 94-96%. With `average = "response"` (or an
+  identity link) the means are the predictive margins of `survey::svypredmeans()` (offsets at 0). When the rows
+  cannot be checked against the fit the SEs hold the mix fixed and the advice says why; with `weights =
+  "proportional"`, `"outer"` or `"cells"` a note says the survey-weighted shares are taken as known.
+  `options(predictmeans.survey_margins = FALSE)` gives the earlier SEs.
 
 * A `svyglm` fit with more coefficients than design df (primary sampling units minus strata) stops with a plain
   message; it gave z tests without a word.

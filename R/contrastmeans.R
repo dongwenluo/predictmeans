@@ -444,9 +444,10 @@ pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf
                        version = as.character(utils::packageVersion("predictmeans")), weights = s$weights,
                        from_result = TRUE)
   out$settings$user_weights <- s$user_weights
+  out$settings$survey_margins <- s$survey_margins
   class(out) <- "contrastmeans"
   adv <- tryCatch(pm_contrast_advice(NULL, tt$tab, adj, s$df_cases, s$vcov, health = FALSE), error = function(e) NULL)
-  pm_add_advice(out, adv)
+  pm_add_advice(out, adv, pm_survey_advice(x))
 }
 
 ## The t tests of contrastmeans(), of a model or of a predictmeans() result: unadjusted and adjusted p-values within
@@ -562,6 +563,8 @@ print.contrastmeans <- function(x, digits = getOption("predictmeans.digits", 4),
   if (!identical(s$vcov, "model")) cat("Standard errors from the covariance given by 'vcov' (", s$vcov, ").\n", sep = "")
   uwt <- pm_user_weights_text(s$user_weights)
   if (!is.null(uwt)) cat(uwt, "\n", sep = "")
+  svt <- pm_survey_text(s$survey_margins)
+  if (!is.null(svt)) cat(svt, "\n", sep = "")
   pm_print_advice(x)
   invisible(x)
 }

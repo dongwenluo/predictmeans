@@ -192,3 +192,43 @@ test_that("survey margins: SEs include the covariate mix (linearization and repl
   expect_equal(pr$means$response.std.error, sqrt(diag(attr(th, "var"))), tolerance = 1e-8)
   expect_identical(pr$settings$survey_margins, "replicate weights")
 })
+
+test_that("survey margins: replicate designs with missing values, stored replicates, labels and advice", {
+  skip_on_cran()
+  skip_if_not_installed("survey")
+  data("api", package = "survey", envir = environment())
+  # rows with NA: the same SEs as the complete-case design (the replicate weights are dropped once)
+  d <- apiclus1
+  d$ell[c(3, 50, 100)] <- NA
+  rd <- survey::as.svrepdesign(survey::svydesign(id = ~dnum, weights = ~pw, data = d, fpc = ~fpc), type = "JK1")
+  f <- survey::svyglm(api00 ~ awards + ell + meals, design = rd)
+  cc <- survey::as.svrepdesign(survey::svydesign(id = ~dnum, weights = ~pw, data = d[!is.na(d$ell), ], fpc = ~fpc),
+                               type = "JK1")
+  fc <- survey::svyglm(api00 ~ awards + ell + meals, design = cc)
+  p <- predictmeans(f, "awards", weights = "rows")
+  expect_equal(p$settings$survey_margins, "replicate weights")
+  expect_equal(p$means$std.error, predictmeans(fc, "awards", weights = "rows")$means$std.error, tolerance = 1e-10)
+  # the fit's own replicates (return.replicates = TRUE) give the refits' SEs
+  fr <- survey::svyglm(api00 ~ awards + ell + meals, design = rd, return.replicates = TRUE)
+  expect_equal(predictmeans(fr, "awards", weights = "rows")$means$std.error, p$means$std.error, tolerance = 1e-6)
+  # contrasts and joint tests say what their SEs include, and keep the means' covariance
+  ds <- survey::svydesign(id = ~dnum, weights = ~pw, data = apiclus1, fpc = ~fpc)
+  g <- survey::svyglm(api00 ~ stype + ell + meals, design = ds)
+  pm <- predictmeans(g, "stype", weights = "rows")
+  C <- rbind(c(1, -1, 0)); colnames(C) <- levels(apiclus1$stype)
+  cm <- contrastmeans(g, "stype", ctrmatrix = C, weights = "rows")
+  expect_equal(cm$settings$survey_margins, "linearization")
+  expect_true(any(grepl("covariate mix (linearization)", capture.output(print(cm)), fixed = TRUE)))
+  expect_equal(cm$contrasts$std.error, sqrt(drop(C %*% vcov(pm) %*% t(C))), tolerance = 1e-10)
+  jt <- pm_joint(g, "stype", weights = "rows")
+  expect_equal(attr(jt, "survey_margins"), "linearization")
+  expect_true(any(grepl("covariate mix", capture.output(print(jt)), fixed = TRUE)))
+  # survey-weighted shares taken as known: a note
+  expect_true("survey_shares_fixed" %in% advice(predictmeans(g, "stype", weights = "proportional"))$id)
+  expect_false("survey_shares_fixed" %in% advice(pm)$id)
+  # a mix held fixed because the rows could not be checked: a caution that says why
+  a <- pm_advice_survey(g, list(survey_margins = "covariate mix fixed", df_method = "residual"),
+                        list(why = "the data rows do not rebuild the fit's model matrix"))
+  expect_equal(a$id, "survey_margins_fixed")
+  expect_match(a$text, "do not rebuild")
+})

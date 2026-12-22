@@ -272,7 +272,7 @@ pm_bias_funs <- function(bf, s2, method = c("exact", "taylor")) {
     for (u in unique(v)) {
       i <- which(v == u | (is.na(v) & is.na(u)))
       out[i] <- if (method == "exact" && isTRUE(u > 0)) pm_normal_mean(f, sqrt(u), what)(x[i]) else
-        f(x[i]) + u/2 * f2(x[i])                   # second order (and u = 0: f itself)
+        if (isTRUE(u == 0)) f(x[i]) else f(x[i]) + u/2 * f2(x[i])   # second order; u = 0: f itself (no f2)
     }
     out
   }

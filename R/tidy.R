@@ -119,10 +119,12 @@ pm_tidy_parts <- function(e) {
         health <- if (!is.null(g("health_rows"))) g("health_rows") else g("health")
         svy <- g("svy")
         hfun <- function(x, ...) pm_limit_fix(x, hb(x, ...), back)
+        if (is.null(svy$aug)) svy <- NULL
         ra <- pm_response_average(g("ctr.matrix")$refgrid, rows_, if (is.null(svy)) mp_$coef else svy$b,
                                   if (is.null(svy)) mp_$vcov else svy$V, hfun, db, bs = bs, health = health)
         if (!is.null(svy)) {                       # survey margins: the covariate part on the response scale
-          ra$Vb <- svy$aug(hfun, t(ra$J), rows_)
+          # (no bias adjustment for svyglm: the inverse itself, cheap on the replicates' n x R predictors)
+          ra$Vb <- svy$aug(if (isTRUE(all(bs$s2 == 0))) back else hfun, t(ra$J), rows_)
           ra$J <- cbind(ra$J, diag(length(rows_)))
           ra$se <- ifelse(is.na(ra$se), NA_real_, sqrt(pmax(rowSums((ra$J %*% ra$Vb) * ra$J), 0)))
         }
@@ -309,6 +311,7 @@ pm_tidy_parts <- function(e) {
   # survey margins (R/survey-margins.R): what their SEs include
   if (pm_svy_margins_wanted(model, settings$weights, g("permlist"), g("vcov"))) {
     svy <- g("svy")
+    if (is.null(svy$aug)) svy <- NULL
     settings$survey_margins <- if (is.null(svy)) "covariate mix fixed" else svy$kind
     settings$estimand <- sub("\\.$", paste0(if (is.null(svy)) "; SEs hold the sample's covariate mix fixed." else
       paste0("; SEs include the sampling error of the covariate mix (", svy$kind, ").")), settings$estimand)
