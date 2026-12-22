@@ -572,6 +572,8 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
       if (adj) paste0("p-values adjusted by '", s$adjust, "'",
                                  if (length(s$atvar) && type == "pairs")
                                    paste0(" within each level of ", paste(s$atvar, collapse = ":")),
+                                 if (!is.null(s$families) && type == "contrasts")
+                                   paste0(" within each level of ", paste(s$families$by, collapse = ":")),
                                  if (sim) "; the limits are simultaneous (they agree with the adjusted p-values)"
                                  else "; the limits are not adjusted", "."),
     scale = pm_publish_scale_note(s, what),

@@ -135,9 +135,9 @@ contrastmeans(fm, "nitro:Variety", ctrmatrix = contrast_family(K2, "poly", by = 
 contrast(emm, "poly", max.degree = 2)
 ```
 
-The estimates and SEs agree. The p-values here are unadjusted in both. With an adjustment, emmeans
-adjusts within each variety, while `contrastmeans()` adjusts all rows as one family; for comparisons
-within each level, `predictmeans(atvar = )` adjusts within each, as emmeans' `by`.
+The estimates and SEs agree. The p-values here are unadjusted in both. With an adjustment both adjust
+within each variety: a `contrast_family(by = )` matrix marks each row's variety, and `contrastmeans()`
+makes one family per variety, as emmeans' `by` (and `predictmeans(atvar = )` for pairs).
 
 ## Slopes
 

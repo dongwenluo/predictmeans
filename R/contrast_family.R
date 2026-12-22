@@ -14,8 +14,10 @@
 #' \item{\code{"del.eff"}}{each level minus the average of the other levels.}
 #' }
 #' With \code{by}, the family is built within each level (or combination of levels) of the \code{by} factor(s), as
-#' \code{atvar} does for pairwise comparisons. Note that \code{contrastmeans} adjusts the p-values of all rows as one
-#' family.
+#' \code{atvar} does for pairwise comparisons, and \code{contrastmeans} adjusts the p-values and simultaneous limits
+#' within each level (one family per level, as emmeans' \code{by}): the matrix keeps each row's level in
+#' \code{attr(, "family")}. To adjust all rows as one family, remove it (\code{attr(cf, "family") <- NULL}); a matrix
+#' made by \code{rbind()} or by hand is one family.
 #' @usage
 #' contrast_family(.x, family = c("pairwise", "revpairwise", "trt.vs.ctrl", "consec", "poly",
 #'                 "eff", "del.eff"), ref = 1, by = NULL, max_degree = NULL, ...)
@@ -110,7 +112,13 @@ contrast_family <- function(.x, family = c("pairwise", "revpairwise", "trt.vs.ct
   }
   rows <- rows[!vapply(rows, is.null, logical(1))]
   if (length(rows) == 0) stop("There are no contrasts: each group needs at least two estimable means.")
-  do.call(rbind, rows)
+  out <- do.call(rbind, rows)
+  # with 'by': each row's group, so contrastmeans() adjusts within each group (one family per group, as atvar)
+  if (!is.null(by)) {
+    attr(out, "family") <- unlist(lapply(rows, function(M) sub(": .*$", "", rownames(M))))
+    attr(out, "family_by") <- by
+  }
+  out
 }
 
 ## Coefficients of one family for levels 'levs' (levels x contrasts), as

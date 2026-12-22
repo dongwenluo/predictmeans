@@ -19,7 +19,7 @@
 #' @param ctrmatrix A specified contrast matrix. If it is missing, an edit window asks for it (interactive sessions only). The columns can be named by level (e.g. from \code{\link{specify_contrast}}); levels that are not given get zero weight.
 #' @param ctrnames Names of the contrasts, e.g. \code{c("A vs D", "C vs B")}; by default the row names of
 #'   \code{ctrmatrix}.
-#' @param adj The method for adjusting the p-values of the contrasts (within the set given). The choices are "none", "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe",
+#' @param adj The method for adjusting the p-values of the contrasts (within the set given, or within each level of the \code{by} factor of a \code{\link{contrast_family}(by = )} matrix). The choices are "none", "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe",
 #'   "mvt" and "westfall", in any letter case. "sidak", "scheffe" (rank of \code{ctrmatrix}) and "mvt" (single-step multivariate t, the exact counterpart of SAS
 #'   \code{ADJUST=SIMULATE}; needs package \pkg{mvtnorm}) are as in \pkg{emmeans}; "tukey" applies to all pairs only:
 #'   use "mvt", which equals it there. With \code{permlist}, "mvt" gives the
@@ -150,6 +150,9 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   df_user <- !is.null(dfa$Df)
   if (df_user) Df <- dfa$Df
   pm_equiv_margins(equivalence)                  # check early
+  # the families: the groups of contrast_family(by = ) (attr "family", one per row), else all rows one family
+  fam_lab <- if (!missing(ctrmatrix)) attr(ctrmatrix, "family")
+  fam_by <- if (!missing(ctrmatrix)) attr(ctrmatrix, "family_by")
   op <- options(scipen = 6)
   on.exit(options(op), add = TRUE)
 
@@ -250,6 +253,8 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   ses <- sa$se
   t.v <- cm/ses
   nr <- nrow(rK)
+  if (length(fam_lab) != nr) fam_lab <- fam_by <- NULL
+  fam_vec <- if (is.null(fam_lab)) rep("all", nr) else as.character(fam_lab)
   dv <- t(1/ses)
   cor.contr <- as.matrix(vcov.contr * (t(dv) %*% dv))
 
@@ -257,11 +262,10 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
    # t.p.value <- 2*pt(-abs(t.v), Df)
 	t.p.value <- apply(cbind(t.v, Df), 1, function(x) 2*pt(-abs(x[1]), x[2]))
     p_raw <- t.p.value
-    # one family (R/p-adjust.R); Scheffe with the rank of ctrmatrix
+    # one family, or one per group of contrast_family(by = ) (R/p-adjust.R); Scheffe with the rank of the
+    # contrasts of each family that are tested
     ok_c <- !is.na(as.vector(cm)) & !is.na(ses)
-    # (Scheffe: the rank of the contrasts that are tested)
-    fams <- pm_families(rep("all", nr), est = ok_c, need_rank = adj == "scheffe",
-                        rank = if (adj == "scheffe") { if (any(ok_c)) qr(ctrmatrix[ok_c, , drop = FALSE])$rank else 0 })
+    fams <- pm_families(fam_vec, est = ok_c, need_rank = adj == "scheffe", L = ctrmatrix)
     t.p.value <- pm_adjust_p(adj, t.v, t.p.value, rep_len(Df, nr), fams, R = cor.contr)
     crit <- stats::qt(1 - level/2, Df)
     # simultaneous limits that agree with the adjusted p-values (R/p-adjust.R)
@@ -288,7 +292,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   per.p <- fam$p
   per.p[is.na(ses)] <- NA                                   # (no SE: no test)
   p_raw <- per.p
-  fams <- pm_families(rep("all", nr), est = !is.na(as.vector(cm)) & !is.na(ses))
+  fams <- pm_families(fam_vec, est = !is.na(as.vector(cm)) & !is.na(ses))
   if (nrow(rK) > 1 && adj != "none") {
     per.p <- pm_adjust_p(adj, t.v, per.p, rep(NA_real_, nr), fams, perm_T = list(obs = fam$obs, T = fam$T,
                                                                                    exact = fam$exact))
@@ -340,6 +344,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
                        df_cases = pm_df_cases(inf, user = df_user || !missing(permlist)),
                        vcov_adjust = isTRUE(inf$vcov_adjust),
                        vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
+                       families = if (is.null(fam_by)) NULL else list(by = fam_by, n = length(unique(fam_vec))),
                        source = pm_fb_label(model), mean_type = mean_type,
                        covariates = pm_cov_fixed(km$fctnames, unlist(strsplit(modelterm, ":"))),
                        equivalence = eqm, nperm = if (!missing(permlist)) nsim else NA_integer_,
@@ -416,7 +421,9 @@ as.data.frame.contrastmeans <- function(x, row.names = NULL, optional = FALSE, w
 #' @exportS3Method print contrastmeans
 print.contrastmeans <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   s <- x$settings
-  cat("Contrasts of '", s$modelterm, "' (", format(100*(1 - s$level)), "% limits; p.adj: ", s$adjust, "; ",
+  cat("Contrasts of '", s$modelterm, "' (", format(100*(1 - s$level)), "% limits; p.adj: ", s$adjust,
+      if (!is.null(s$families) && !identical(s$adjust, "none"))
+        paste0(" within each level of ", paste(s$families$by, collapse = ":"), " (", s$families$n, " families)"), "; ",
       if (identical(s$df_method, "permutation")) paste(s$nperm, "permutations") else paste(s$df_method, "df"), ")\n",
       sep = "")
   tab <- x$contrasts

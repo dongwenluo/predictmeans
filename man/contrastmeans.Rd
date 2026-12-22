@@ -23,7 +23,7 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
 \item{ctrnames}{Names of the contrasts, e.g. \code{c("A vs D", "C vs B")}; by default the row names of
 \code{ctrmatrix}.}
 
-\item{adj}{The method for adjusting the p-values of the contrasts (within the set given). The choices are "none", "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe",
+\item{adj}{The method for adjusting the p-values of the contrasts (within the set given, or within each level of the \code{by} factor of a \code{\link{contrast_family}(by = )} matrix). The choices are "none", "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe",
 "mvt" and "westfall", in any letter case. "sidak", "scheffe" (rank of \code{ctrmatrix}) and "mvt" (single-step multivariate t, the exact counterpart of SAS
 \code{ADJUST=SIMULATE}; needs package \pkg{mvtnorm}) are as in \pkg{emmeans}; "tukey" applies to all pairs only:
 use "mvt", which equals it there. With \code{permlist}, "mvt" gives the

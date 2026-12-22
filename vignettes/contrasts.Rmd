@@ -100,7 +100,8 @@ contrastmeans(fm, "N:Variety", ctrmatrix = trends)
 
 In a document the result shows its `pm_publish()` table (`print()` in the console gives every
 column); `as.data.frame()` (or `$contrasts`) returns it unrounded,
-with `p.value` unadjusted and `p.adj` adjusted. The 1.x table (rounded, with the
+with `p.value` unadjusted and `p.adj` adjusted (with `adj`, within each variety: a `by` family is one family per
+level, as emmeans' `by`). The 1.x table (rounded, with the
 adjusted p-value in `Pr(>|t|)`) is still the first element, `[[1]]`. The advice under the
 table notes that six contrasts were tested without adjustment: planned trend contrasts are
 often reported that way; if they are a family, give `adj` (e.g. `"holm"`).

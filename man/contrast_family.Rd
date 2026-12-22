@@ -41,8 +41,10 @@ of \code{\link{contrastmeans}}. The families are those of \pkg{emmeans}, with th
 \item{\code{"del.eff"}}{each level minus the average of the other levels.}
 }
 With \code{by}, the family is built within each level (or combination of levels) of the \code{by} factor(s), as
-\code{atvar} does for pairwise comparisons. Note that \code{contrastmeans} adjusts the p-values of all rows as one
-family.
+\code{atvar} does for pairwise comparisons, and \code{contrastmeans} adjusts the p-values and simultaneous limits
+within each level (one family per level, as emmeans' \code{by}): the matrix keeps each row's level in
+\code{attr(, "family")}. To adjust all rows as one family, remove it (\code{attr(cf, "family") <- NULL}); a matrix
+made by \code{rbind()} or by hand is one family.
 }
 \examples{
   library(predictmeans)

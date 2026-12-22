@@ -68,7 +68,7 @@ unchanged unless intended, advice only where triggered, NEWS/dev log/O16.
   one-sided test, not TOST), test against a hand t. **Done 2026-12-22.**
 - A3 `contrastmeans()` families by group: carry the groups of `contrast_family(by =)` (or a `by` argument) into
   `pm_families()`, so adjustment and simultaneous limits are within each group, as `atvar` does; print says the
-  family ("within each Variety: 3 families of 2").
+  family ("within each Variety: 3 families of 2"). **Done 2026-12-22** (the groups of `contrast_family(by =)`; no `by` argument added).
 
 **B. Whose mean (the paper's main theme; the biggest effect on reported numbers).**
 - B1 Custom weights: `weights` also takes a named numeric vector or data frame of weights for the combinations

@@ -2,6 +2,12 @@
 
 ## Changes that affect results
 
+* `contrastmeans()` with a `contrast_family(by = )` matrix adjusts the p-values and simultaneous limits within
+  each level of `by` (one family per level, as emmeans' `by` and `predictmeans(atvar = )`); before, all rows were one
+  family, so adjusted p-values were larger. `print()` says so ("within each level of Variety (3 families)"). To keep
+  one family, remove the mark: `attr(cf, "family") <- NULL`. Matrices made by hand or with `rbind()` are one family
+  as before.
+
 * Survey fits (`survey::svyglm`): `weights = "proportional"`, `"outer"` and `"cells"` now count the survey
   weights, not the rows, so the means are population means (as emmeans); with `"cells"` they equal survey's
   design-based domain means (`svyby()`). Before, a stratified sample was averaged with its sample shares
