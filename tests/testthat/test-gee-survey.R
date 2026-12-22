@@ -112,3 +112,25 @@ test_that("svyglm with more coefficients than design df stops (no silent z tests
   f <- survey::svyglm(api00 ~ stype + cn + ell + meals + mobility + emer, design = dc)
   expect_error(predictmeans(f, "stype"), "14 df .* 17 coefficients")
 })
+
+test_that("weights = 'rows' of svyglm fits: the predictive margins of survey::svypredmeans() (Korn-Graubard)", {
+  skip_on_cran()
+  skip_if_not_installed("survey")
+  data(api, package = "survey")
+  apistrat$hi <- as.numeric(apistrat$api00 > 700)
+  apiclus1$hi <- as.numeric(apiclus1$api00 > 700)
+  for (des in c("strat", "clus")) for (fam in c("gaussian", "logit")) {
+    ds <- if (des == "strat") survey::svydesign(id = ~1, strata = ~stype, weights = ~pw, data = apistrat, fpc = ~fpc) else
+      survey::svydesign(id = ~dnum, weights = ~pw, data = apiclus1, fpc = ~fpc)
+    fm <- if (fam == "gaussian") gaussian() else quasibinomial()
+    yv <- if (fam == "gaussian") "api00" else "hi"
+    # (svypredmeans() re-evaluates the call: formula and family written into it)
+    f0 <- eval(bquote(survey::svyglm(.(reformulate(c("ell", "meals"), yv)), design = ds, family = .(fm))))
+    f <- eval(bquote(survey::svyglm(.(reformulate(c("awards", "ell", "meals"), yv)), design = ds, family = .(fm))))
+    ref <- survey::svypredmeans(f0, ~awards)
+    m <- suppressMessages(predictmeans(f, "awards", weights = "rows",
+                                       average = if (fam == "logit") "response" else "link"))$means
+    est <- if (fam == "logit") m$response else m$estimate
+    expect_equal(est, unname(coef(ref)[as.character(m$awards)]), tolerance = 1e-10)
+  }
+})
