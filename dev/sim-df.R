@@ -30,6 +30,8 @@ description <- list(
   sp_miss_wp = "as sp_bal, the whole plot (block 1, A1) missing",
   sp_miss_15 = "as sp_bal, 15% of the observations missing at random",
   sp_4blk_miss = "split plot 4 blocks x 4 A x 3 B, 15% missing at random",
+  sp_4blk_wp_small = "split plot 4 blocks x 4 A x 3 B, whole-plot variance 0.1 (often estimated at 0); balanced",
+  sp_4blk_wp0 = "split plot 4 blocks x 4 A x 3 B, whole-plot variance 0 (true zero); balanced",
   rm_ar1 = "repeated measures, 2 groups x 6 subjects x 4 times, AR(1) rho 0.6, var 1; gls corAR1",
   rm_un = "as rm_ar1 with SDs 1, 1.3, 1.6, 2 and correlation 0.7^lag; gls unstructured (corSymm + varIdent)",
   rm_un_miss = "as rm_un, 10% of the observations missing at random",
@@ -85,9 +87,9 @@ name_p <- function(p, labs, method) stats::setNames(p, paste(labs, method, sep =
 
 one_set <- function(cell) {
   if (startsWith(cell, "sp_")) {
-    nblock <- if (cell == "sp_4blk_miss") 4 else 6
+    nblock <- if (startsWith(cell, "sp_4blk")) 4 else 6
     d <- sp_design(nsub = 3, nblock = nblock)
-    s_wp <- if (cell == "sp_wp_small") sqrt(0.1) else 1
+    s_wp <- switch(cell, sp_wp_small = , sp_4blk_wp_small = sqrt(0.1), sp_4blk_wp0 = 0, 1)
     d$y <- rnorm(nblock)[d$block] + s_wp * rnorm(nlevels(d$wpid))[d$wpid] + rnorm(nrow(d))
     if (cell == "sp_miss_wp") d <- d[!(d$block == "1" & d$A == "1"), ]
     if (cell %in% c("sp_miss_15", "sp_4blk_miss")) d <- d[sort(sample(nrow(d), round(0.85 * nrow(d)))), ]

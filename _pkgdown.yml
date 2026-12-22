@@ -50,6 +50,8 @@ navbar:
       - text: Checks against SAS and Genstat
       - text: Matching SAS PROC MIXED
         href: articles/sas.html
+      - text: How predictmeans is checked
+        href: articles/validation.html
       - text: -------
       - text: Upgrading
       - text: Migrating from predictmeans 1.x
@@ -97,6 +99,7 @@ articles:
   navbar: ~
   contents:
   - sas
+  - articles/validation
 - title: Upgrading
   navbar: ~
   contents:

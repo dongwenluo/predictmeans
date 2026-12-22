@@ -120,7 +120,10 @@ unchanged unless intended, advice only where triggered, NEWS/dev log/O16.
   and the panels were side by side, unreadable: now rows name the levels compared, panels one above another).
 - D5 Validation article: one table of every outside reference (method, reference, tolerance, test file), and a
   coverage simulation for KR in small split plots (with a variance component near zero); the permutation and
-  missing-cell studies listed.
+  missing-cell studies listed. **Done 2026-12-22**: `vignettes/articles/validation.Rmd` (31 rows of outside references, each checked
+  against its test file; the simulation studies with their findings, including where a method fails). New cells
+  `sp_4blk_wp_small`, `sp_4blk_wp0` of `dev/sim-df.R`: KR 4.4-5.3% with variance 0.1; at a true 0 the whole-plot F
+  2.6% and the subplot t 7.0% (containment 0.9%, z 10.2%).
 
 **E. Model coverage.** E1 `?pm_coef`: `geeglm` and `svyglm` take the glm route (they inherit it); `gee` goes
 through emmeans; add both to the tests (`skip_if_not_installed()`, values of `dev/check-gee-survey.R`) and to the

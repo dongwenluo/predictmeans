@@ -62,6 +62,10 @@
 
 ## Documentation
 
+* New article "How predictmeans is checked": every outside reference of the tests (SAS, Genstat, emmeans, pbkrtest,
+  lmerTest, ...) with its tolerance and test file, and the simulation studies with their findings, among them a
+  new one on Kenward-Roger in small split plots with a whole-plot variance at or near zero.
+
 * The overview article indexes questions ("Which treatment differs from the control?") and designed experiments
   (blocks, split plot, alpha lattice, repeated measures, several sites, spatial) with the call and the section
   that shows each. The help of `predictmeans()` and the Getting started article say what a shared letter does not
