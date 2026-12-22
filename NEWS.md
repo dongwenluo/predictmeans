@@ -1,50 +1,96 @@
-# predictmeans (development version)
+# predictmeans 2.0.2
 
-Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
+## Changes that affect results
 
-## New features
+* Data read again from the call (no `data =`) are now checked against the fit, for every term (`log(x)`,
+  `factor(b)`, `poly(x, 2)`, `ns(x, 3)`, ...). A data frame changed after the fit stops with a message to refit or
+  give `data =`, instead of giving other means without a word (an outside review saw an lm mean move from 8.77 to
+  64.88). Reordered rows, `subset =` and rows with NA keep the means of the fit.
 
-* `pm_equation()` writes the statistical model of a fit as equations for a paper: the model in symbols (effects
-  notation, mu + alpha_i + (alpha gamma)_ij + beta x_ij + e_ijk, with the distribution, what each index runs over and the
-  contrasts that identify the effects), the regression notation (one coefficient per column, factor levels as
-  indicators [f = b]) or the fitted equation with the estimates (significant digits). Text, LaTeX and Markdown (Word
-  gets native equations through pandoc); R Markdown chunks render it. For lm, aov (also with `Error()` strata), glm,
-  lmer, glmer, lme and gls fits: random intercepts and slopes with their covariance, nlme variance functions and
-  correlations, and the estimated variance components in the fitted form. `type = "by"` writes one fitted equation
-  per level of a factor in the covariates (an ANCOVA's line per group, `poly(x, 2)` as a quadratic in x, a glm on the
-  link scale with its exact response form, a mixed model's typical unit); each coefficient is an exact contrast of the
-  model's coefficients, so `pm_publish(eq)` gives them with SEs, df (Kenward-Roger for lmer) and limits, as it does
-  the coefficients of `type = "fitted"`. A spline in the covariate stops (no closed form). glmmTMB fits too: NB1,
-  NB2, beta and Tweedie families, zero-inflation and dispersion models written as their own linear predictors.
-  Ordinal fits (polr, clm, clmm: link of P(y <= c) = theta_c - eta, with the thresholds) and multinom fits (log odds
-  of each class against the first). betareg (mean and precision models), survreg (log T = eta + sigma W, the error
-  of `dist`), coxph (log h(t) = log h_0(t) + eta), coxme (the same with normal random effects) and mmrm fits (errors correlated within subject, with the
-  estimated variances and correlations). gam fits: each smooth written as f_j(x) with its basis (by-factor
-  smooths, varying coefficients, random-intercept smooths as random terms) and its effective df when fitted; semireg
-  fits: each smooth's penalised part with its variance, the coefficient table with semireg's df. Bayesian fits (brms,
-  rstanarm, MCMCglmm; MCMCglmm poisson and categorical with their latent residual `units`): the same model with posterior medians; tables of posterior medians, SDs, credible
-  intervals and pd (also by level, from the draws). Each equation row holds as many terms as fit on a line;
-  the main vignette shows it in "The model as equations". When the rounded equation would not give the fitted
-  values (a year with its square), more digits are shown, with a note; `pm_publish(eq)` gives each coefficient
-  the decimals of its SE. The fit's advice (separation, singular fits) is stored and printed with the equation.
-* `pm_publish()` makes tables of four more results: `pm_slopes()` (`table = "slopes"` or `"pairs"`), `se_ranef()`
-  (BLUPs with their SE and limits, by term; predicted values beside them with `predict = TRUE`), `pm_joint()` (one
-  row per test) and `permmodels()`/`bootmodels()` (`table = "anova"` or `"coefficients"`, with the permutation
-  p-values and their note). The notes say what the numbers are: the scale of the slopes, the type of SE, the df
-  method, the number of permutations. `pm_joint()` results now record the term tested (`attr(, "modelterm")`).
-* `pm_publish()` of an `anova()` table leaves out the `(Intercept)` row of Type III tables (it tests whether the
-  average of the cell means is zero; SAS and Genstat do not show it); `intercept = TRUE` keeps it. `anova()` itself
-  is unchanged.
-* `pm_slopes(scale = "response")` gives the slopes of the mean on the response scale: for a Poisson fit the change
-  in the expected count per unit of the covariate, for a logistic fit the change in probability, with delta-method
-  SEs, at `at`. The inverse link, or the inverse of a transformed response, is chosen as in `covariatemeans()`;
-  other factors are averaged on the link scale first, as `predictmeans()` does (with no other factor this equals
-  `emmeans::emtrends(regrid = "response")`). The advice says which mean the slope is of (a typical cluster, offset
-  at 0, ...). The default (`"link"`) is unchanged.
-* Class probabilities of Bayesian ordinal fits (`mean_type = "prob"`): each is the posterior median of one class's
-  probability, and the medians of a mean need not sum to 1 (each draw's probabilities do). A note
-  (`bayes_prob_medians`) gives their sums when some mean's sum is more than 0.001 from 1 (0.96 to 0.98 in the brms
-  examples of the tests) and says that the posterior means, which sum to 1, are the averages of the draws.
+* A mean that cannot be estimated is now NA on every scale. Before, its class probabilities (ordinal fits) and its
+  response-scale mean with `average = "response"` came back finite, with SEs and limits (e.g. `clm(rating ~ temp +
+  alias)` with `alias` a copy of `warm`). Probabilities and response-scale means that use a non-estimable cell are
+  NA; `mean_type = "overall"` of zero-inflated fits stops there with a message. Estimable differences are kept.
+
+* Back-transformed means of a transformed response (`sqrt(y)`, `y^p`, `1/y`, `asin(sqrt(y))`, Box-Cox) and of
+  sqrt and inverse links follow one rule, in every table, curve and plot:
+  - a sqrt-scale interval through 0 is clipped at 0 before squaring (it was squared limit by limit and could
+    exclude its own mean: 1.10 in [9.23, 26.39]; now [0, 26.39]);
+  - a model-scale interval wholly outside the values the response can take has NA limits, and a mean or curve
+    outside them has no SE; an interval of `1/y` that contains 0 has no response-scale interval (NA, with a
+    message);
+  - means that equal their own back-transformation (sqrt means of 1) keep their response columns and
+    `bias_adjust`; decreasing inverses (`1/y`) no longer give the 1.x `mean_table` limits upside down;
+  - odd powers (`y^3`, `y^-1`) are back-transformed on the whole line, so negative values no longer stop;
+    `pm_boxcox(y, 0.5)` with `bias_adjust = TRUE` now equals `sqrt(y)`;
+  - the `Bk_` columns of `mean_table` follow `bias_adjust` and `average = "response"` (they showed the median).
+
+* `average = "response"` with factors confounded in the data gave NA without a word; the means now average the
+  combinations that exist, with a warning, as on the link scale.
+
+* Complete separation (no maximum likelihood estimate, so Wald SEs and p-values are artefacts). The means, curve
+  points, slopes, pairs and contrasts that use the separated rows now have NA SEs, limits and p-values in
+  `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `semipred()` and semireg means. Their
+  estimates are their limits: -Inf or +Inf on the link scale, 0 or 1 on the response scale (ratios 0 or Inf), NA
+  where the sign is not determined. Details:
+  - the separated rows are found from the data (rows whose linear predictor keeps moving when the fit is iterated
+    further; prior weights of 0 and offsets taken into account), not from the size of an SE; the signs come from
+    the cone of directions in which the fit runs, do not depend on a covariate's units and agree with
+    detectseparation;
+  - letters leave these rows out; plots of means and pairs draw -Inf/+Inf as open triangles at the edge, curve
+    plots leave them out and say so; the test of two curves is not given; `semipred(contr = )` gives NA rows
+    instead of stopping;
+  - large but finite SEs (quasi-separation, few data, extrapolated ends) keep their Wald numbers with a caution;
+    a band much wider than the rest is clipped at the edge of the view, with a caption;
+  - also handled: `MASS::polr()` (a degenerate SE) and monotone likelihood in Cox models (a level nested in a
+    stratum, or whose subjects all leave before the first event, is NA instead of a difference of 0 with SE 0).
+    An effect within a separated level (B in A + B) keeps its test; zero-inflated overall means over separated
+    and other cells keep their SEs; smooths of separated levels are also named for mgcv `gam(s(x, by = g))`
+    fits; `semireg()` no longer says "The fit is still valid" when a smooth is reduced to a straight line.
+    Clean fits are not affected.
+
+* `covariatemeans()` on a `semireg()` fit left the smooths out (straight lines, without a warning); it now gives the
+  curves of `semipred()`. `pm_slopes()` on a `semireg()` fit now stops and points to `semipred(deriv = 1)`, and
+  `pm_joint()` points to `anova(fit)` (they used the fixed part only). Found by the AI evaluation in `dev/ai-eval/`.
+
+* `predictmeans()` of a `semireg()` fit no longer ignores options without a word: a number in `df_method` sets the
+  df of all means and pairs, `equivalence` adds TOST p-values, and `vcov`, `permlist`, `exclude`, `data`, other
+  `df_method` values and other `mean_type` values stop with a message (`meandecr`, `letter_ci` warn;
+  `mean_type = "conditional"` is accepted). Bayesian fits stop on `average = "response"`.
+
+* A term that computes its basis from the rows it is given (a function wrapping `ns()`, or `x - mean(x)`) is now
+  found also in balanced data sorted by replicate, where the means and curves were silently wrong (at x = 5: 1.735
+  instead of 1.369). Such fits stop and say to write the basis in the formula.
+
+* Resampling tests (`permmodels()`, `bootmodels()`, `permlmer()`, `permglmm()`, ordinal `clmm` fits) no longer give
+  p = 1 when no resampled data set gave a statistic: such a p-value is NA, and when every refit fails the call
+  stops and says why. When 5% or more of the refits fail, the advice says so (the p-values come from the others).
+
+* `pm$LSD` follows the pairs: its maximum, minimum and mean (per factor, and per `atvar` level) are those of the
+  pairs' own LSDs, each with its own df and family, also without `atvar`. With Kenward-Roger or Satterthwaite df
+  the pairs have different df; before, one df was used for all (Oats `lmer`, Tukey: largest LSD 34.33, was 33.47).
+  The attribute `"Degree of freedom"` is the pairs' df (a range when they differ). Fits with one residual df are
+  unchanged. The `lsd_varies` advice gives the same range and says "unadjusted" for step-wise methods (holm, BH).
+  `autoplot()` of `contrastmeans()` draws the simultaneous limits when the result has them.
+
+* Letters are lowercase (a, b, c), as most journals print them, everywhere: `means$group`, the mean table, printed
+  output, plots and `pm_publish()`. `options(predictmeans.letters = "upper")` gives A, B, C as before. A factor
+  named `group` is no longer overwritten by the letters (they are left out, with a message).
+
+* mgcv soap-film smooths (`s(x, z, bs = "so")`): one point outside the boundary made every mean of the call NA;
+  now only that point is NA, the advice says why and what to give, curve captions mention the gaps, and `contr =`
+  gives NA there (it stopped with an obscure error). Sphere (`"sos"`) and Markov random field (`"mrf"`) smooths
+  are checked against `predict.gam()`.
+
+* Fits of scam, gss, SpATS, fields and rms (`ols()`, `lrm()`, `cph()`) stop with a message that names the class and
+  what to use instead, in every function that takes a model. scam fits took the `lm` route before, with the wrong
+  coefficients. `rms::rcs()` and lspline's bases work in `lm()`, `glm()` and `coxph()`.
+
+* `varcomp(ci_method = "profile")` put one component's profile limits on another for fits with random slopes; the
+  intervals are now matched by name and checked against `confint()`.
+
+* The back-transformed means of Poisson fits in the 1.x `mean_table` (`Bk_Mean`, `Bk_LL`, `Bk_UL`) are no longer
+  rounded to whole numbers (0.33 [0.16, 0.70] was shown as 0 [0, 1]). The `means` table is unchanged.
 
 ## Changes to the result tables
 
@@ -122,7 +168,132 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 * `summary()` of means from a `semireg()` fit stopped with "argument is of length zero"; their
   `settings$covariates` is now a data frame, as for other fits.
 
-## Speed
+## New features
+
+* Tables for a paper. `pm_publish()` turns a result of `predictmeans()`, `contrastmeans()`, `covariatemeans()`,
+  `semipred()`, `varcomp()` or an anova table into a report table: means with letters as superscripts (or in a
+  column), SE and limits; two factors in a wide table with SE, SED and LSD rows; `atvar` levels as nested blocks;
+  notes under the table (df, adjustment, SED and LSD, back-transformation, every caution of `advice()`). It
+  computes nothing new and rounds only when it draws (`digits =` by role). It prints as text, LaTeX
+  (`format(x, "latex")`) and Markdown, prints itself in R Markdown and Quarto, and `flextable::as_flextable(x)`
+  makes a Word table. `pm_publish_header()`, `pm_publish_note()`, `pm_publish_caption()` and
+  `pm_publish_digits()` change the look without touching a number; `pm_inline()` quotes a number for the text
+  exactly as the table writes it; `pm_publish_merge()` and `pm_publish_stack()` combine tables. Curve tables use
+  points of the curve only (`at =` in the call). `table = "probs"` gives the class probabilities of ordinal fits.
+
+* Figures for a paper. `autoplot(pm, type = "bar", letters = TRUE)` writes the letters above each bar, with one
+  average LSD bar for the whole chart and one caption sentence saying what the letters and the bar are.
+  `autoplot()` now draws `contrastmeans()` contrasts and `varcomp()` components as forest plots. `pm_figure()`
+  gives any ggplot one text size, black axes and no grid, moves its title and caption to the legend text, and fits
+  it to a single, 1.5 or double column (text 9, 10 or 11 pt; legend placement, letters and x labels adjusted when
+  space is short). `pm_save()` writes TIFF, PNG, PDF, EPS or SVG at that size and resolution. The sizes live in
+  `pm_publish_style()` (`options(predictmeans.publish = list(...))`). `varcomp()` results now always have class
+  `pm_varcomp` (printed as before).
+
+* More results draw with `autoplot()` and `plot()`: `pm_slopes()` (slopes, or with `what = "pairs"` their
+  differences), `se_ranef()` (a caterpillar plot per grouping factor and term), and `permmodels()`, `bootmodels()`
+  and `permlmer()` (the histogram of the resampled statistic with the observed value and the p-value). The raw
+  scheme, `bootmodels()` and `permlmer()` now keep their resampled statistics for this (`$dist`,
+  `attr(, "perm_dist")`).
+
+* `predictmeans()`: `adj` now also asks for the comparisons. `adj = NULL` (the new default) asks for none; a method
+  (`"none"` for unadjusted, `"tukey"`, ...) compares the pairs and gives the p-value matrices and letters, as
+  `pairwise = TRUE` did. `pairwise` is deprecated: it still works, with a message once per session. Results are
+  unchanged; only an explicit `adj = "none"` now also shows the comparisons.
+
+* `contrastmeans()`, `pm_slopes()` and `pm_joint()` take `mean_type = "lp2"`, `"lp3"`, ... for gam fits with several
+  linear predictors (gaulss, multinom, ...), as `predictmeans()` and `covariatemeans()` do. Before, they always
+  used the first.
+
+* `semipred(contr = )` with several factors (`modelterm = "A:B"`) compares any two cells of the table of curves, by
+  position (first factor slowest) or label (`"Lamb:Resistant"`); before, a combined factor had to be made and the
+  model refitted. `vignette("smooth")` shows why a factor of the cells (`s(x, C)`) is a different model from
+  `s(x, A*B)`.
+
+* `settings` of `predictmeans()` records the weighting scheme (`weights`) and how covariates not given were set
+  (`cov_reduce`: `"mean"`, `"median"`, `"average"` or `"function"`).
+
+* New advice on the health of the fit, for every model class (`?advice`): `param_at_boundary` (fitted values at
+  the boundary of a non-identity link: complete or quasi-separation, naming the coefficients, levels and smooths
+  involved), `component_at_boundary` (a zero-inflation part or negative binomial size at its bound), `loglik_na`,
+  `aliased_fixed` (coefficients dropped and the factors confounded in the data), `vcov_not_usable` (no finite SE),
+  and `vcov_engine_nan` for `semireg_tmb()` fits. `few_re_levels` (a random factor with fewer than 5 levels) now
+  shows on every front end of a mixed model; `pm_joint()` and `survmeans()` results carry advice; the advice of
+  `anova()` tables prints below the table. Plots of a result with such a caution say so in their caption; glmmTMB's
+  Hessian caution is left out only when one of these lines explains it.
+
+* New advice for curves (`semipred()`, `covariatemeans()`): `extrapolation_cell` (curves beyond the data of their
+  own level, of the cells they average over, or outside a surface's data outline), `contr_overlap` (the two curves
+  of `contr` have data over different ranges), `covariate_confounded` (a factor's levels cover nearly disjoint
+  covariate ranges) and `low_df_contrast` (a difference of curves with fewer than 5 df). New section in
+  `vignette("smooth")`.
+
+* An agent skill ships with the package (the open Agent Skills format: Claude Code, Claude apps and other agents):
+  `system.file("skills", "predictmeans", package = "predictmeans")`; copy the folder into the agent's skills
+  folder. A short `SKILL.md` gives the workflow, the rules for reporting (every caution of `advice()`, the scale of
+  each number) and the pitfalls; one reference file per topic (result tables, scales, contrasts, curves,
+  resampling, publishing, Bayesian fits) is read only when a task needs it. `llms-context.md` now points to these
+  files. `dev/ai-eval/` evaluates the skill with AI agents.
+
+* `pm_equation()` writes the statistical model of a fit as equations for a paper: the model in symbols (effects
+  notation, mu + alpha_i + (alpha gamma)_ij + beta x_ij + e_ijk, with the distribution, what each index runs over and the
+  contrasts that identify the effects), the regression notation (one coefficient per column, factor levels as
+  indicators [f = b]) or the fitted equation with the estimates (significant digits). Text, LaTeX and Markdown (Word
+  gets native equations through pandoc); R Markdown chunks render it. For lm, aov (also with `Error()` strata), glm,
+  lmer, glmer, lme and gls fits: random intercepts and slopes with their covariance, nlme variance functions and
+  correlations, and the estimated variance components in the fitted form. `type = "by"` writes one fitted equation
+  per level of a factor in the covariates (an ANCOVA's line per group, `poly(x, 2)` as a quadratic in x, a glm on the
+  link scale with its exact response form, a mixed model's typical unit); each coefficient is an exact contrast of the
+  model's coefficients, so `pm_publish(eq)` gives them with SEs, df (Kenward-Roger for lmer) and limits, as it does
+  the coefficients of `type = "fitted"`. A spline in the covariate stops (no closed form). glmmTMB fits too: NB1,
+  NB2, beta and Tweedie families, zero-inflation and dispersion models written as their own linear predictors.
+  Ordinal fits (polr, clm, clmm: link of P(y <= c) = theta_c - eta, with the thresholds) and multinom fits (log odds
+  of each class against the first). betareg (mean and precision models), survreg (log T = eta + sigma W, the error
+  of `dist`), coxph (log h(t) = log h_0(t) + eta), coxme (the same with normal random effects) and mmrm fits (errors correlated within subject, with the
+  estimated variances and correlations). gam fits: each smooth written as f_j(x) with its basis (by-factor
+  smooths, varying coefficients, random-intercept smooths as random terms) and its effective df when fitted; semireg
+  fits: each smooth's penalised part with its variance, the coefficient table with semireg's df. Bayesian fits (brms,
+  rstanarm, MCMCglmm; MCMCglmm poisson and categorical with their latent residual `units`): the same model with posterior medians; tables of posterior medians, SDs, credible
+  intervals and pd (also by level, from the draws). Each equation row holds as many terms as fit on a line;
+  the main vignette shows it in "The model as equations". When the rounded equation would not give the fitted
+  values (a year with its square), more digits are shown, with a note; `pm_publish(eq)` gives each coefficient
+  the decimals of its SE. The fit's advice (separation, singular fits) is stored and printed with the equation.
+* `pm_publish()` makes tables of four more results: `pm_slopes()` (`table = "slopes"` or `"pairs"`), `se_ranef()`
+  (BLUPs with their SE and limits, by term; predicted values beside them with `predict = TRUE`), `pm_joint()` (one
+  row per test) and `permmodels()`/`bootmodels()` (`table = "anova"` or `"coefficients"`, with the permutation
+  p-values and their note). The notes say what the numbers are: the scale of the slopes, the type of SE, the df
+  method, the number of permutations. `pm_joint()` results now record the term tested (`attr(, "modelterm")`).
+* `pm_publish()` of an `anova()` table leaves out the `(Intercept)` row of Type III tables (it tests whether the
+  average of the cell means is zero; SAS and Genstat do not show it); `intercept = TRUE` keeps it. `anova()` itself
+  is unchanged.
+* `pm_slopes(scale = "response")` gives the slopes of the mean on the response scale: for a Poisson fit the change
+  in the expected count per unit of the covariate, for a logistic fit the change in probability, with delta-method
+  SEs, at `at`. The inverse link, or the inverse of a transformed response, is chosen as in `covariatemeans()`;
+  other factors are averaged on the link scale first, as `predictmeans()` does (with no other factor this equals
+  `emmeans::emtrends(regrid = "response")`). The advice says which mean the slope is of (a typical cluster, offset
+  at 0, ...). The default (`"link"`) is unchanged.
+* Class probabilities of Bayesian ordinal fits (`mean_type = "prob"`): each is the posterior median of one class's
+  probability, and the medians of a mean need not sum to 1 (each draw's probabilities do). A note
+  (`bayes_prob_medians`) gives their sums when some mean's sum is more than 0.001 from 1 (0.96 to 0.98 in the brms
+  examples of the tests) and says that the posterior means, which sum to 1, are the averages of the draws.
+
+## Installation and speed
+
+* predictmeans now needs R 4.4.0 or later (was 3.6.0): the current Matrix, mgcv and MASS, which it imports, need
+  R 4.4, so the old minimum was never tested.
+
+* glmmTMB moved from Imports to Suggests: installing predictmeans brings 32 packages fewer (32 instead of 64, no
+  TMB compilation on Linux), and `library(predictmeans)` loads in 1.6 s instead of 2.5 s. glmmTMB fits work as
+  before, also when read with `readRDS()` in a session without glmmTMB loaded; `semireg_tmb()` and glmmTMB fits
+  ask for glmmTMB when it is not installed. `R2_model()` of a glmmTMB fit no longer needs glmmTMB attached.
+
+* `predictmeans()` of a `semireg()` fit with many means no longer builds the covariance of all pairs (1 GB at 150
+  means): 150 means take 4.3 s and 0.5 GB instead of 17.5 s and 1.5 GB, with the same results. The full matrix is
+  built only for `adj = "mvt"`.
+
+* `semipred()` curve tests and simultaneous bands (`contr`, `band = "simultaneous"`) compute one chi-square quantile
+  per distinct df instead of one per point. When the points share their df (often so for generalized fits, as in the `?semireg_tmb` example) the
+  simulation takes about a tenth of the time. Results are unchanged.
 
 * Permutation and bootstrap p-values of many pairs (`predictmeans()` or `contrastmeans()` with a `permlist` of
   refits): each refit's SEs come from the variances only, not the full covariance of all pairs; with 50 means
@@ -141,6 +312,16 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   Results are unchanged (the effective df to 1e-15).
 
 ## Bug fixes
+
+* `semipred()` on `semireg()`/`semireg_tmb()` fits with an empty cell stopped with "NA subscripts" or "missing value
+  where TRUE/FALSE needed". The curves of observed cells now equal those of the same model without the empty cell,
+  the empty cell's curve is NA, marginal curves average the observed cells with a warning, and `contr` compares two
+  curves on the cells both have (column `over`). With `deriv`, `mean_type = "overall"`, `boundary` or row-wise
+  `bias_adjust` such a comparison stops with a message.
+
+* `semireg()`: `s(x, by = f1:f2)` now stops with a message pointing to `s(x, f1:f2)`, `s(x, f1*f2)` or a combined
+  factor (it failed later in `semipred()`); a random curve written with `||` stops with "Write a random curve with
+  '|'".
 
 * With `average = "response"` the pairs' ratios were headed "Ratio of the means", but they are exp of the
   model-scale difference, not the ratio of the response means shown (which average the back-transformed cells). The
@@ -249,212 +430,9 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
   hypothesis and reference distribution (they were left out).
 * `pm_slopes()` stops when `at` has more than one value; it returned unlabelled rows and mislabelled pairs.
 
-## Documentation
-
-* Help pages, README, vignettes and articles show `summary(pm)` after each `pm <- predictmeans(...)`.
-
-* The agent skill (`inst/skills/predictmeans`) now says how to choose the model before predictmeans (counts:
-  Poisson, then negative binomial or quasi-Poisson when overdispersed; a baseline as a covariate; repeated units
-  as random effects) and that "the mean of each treatment" is the model's adjusted mean, not the raw average. An
-  AI evaluation had found agents fitting `lm` to overdispersed counts and reporting raw means beside an ANCOVA.
-
-* The skill has a new reference, `design.md`: the model for each design (experimental unit of each factor, split
-  plots, pseudoreplication, repeated measures, crossovers, incomplete blocks, covariates, unequal numbers,
-  overdispersion, zero inflation, log responses), with the common wrong model. SKILL.md starts from the design and
-  asks for the reason the model fits; 1.x argument names are no longer shown anywhere in the skill.
-
-* `pm_equation()` is listed with the tools for a paper (README, package help, the help of `pm_publish()` and
-  `pm_figure()`, the skill's `publishing.md`, which had no section on it); the README gives the pairs columns in
-  their order (limits before the test).
-
-# predictmeans 2.0.2
-
-## Changes that affect results
-
-* Data read again from the call (no `data =`) are now checked against the fit, for every term (`log(x)`,
-  `factor(b)`, `poly(x, 2)`, `ns(x, 3)`, ...). A data frame changed after the fit stops with a message to refit or
-  give `data =`, instead of giving other means without a word (an outside review saw an lm mean move from 8.77 to
-  64.88). Reordered rows, `subset =` and rows with NA keep the means of the fit.
-
-* A mean that cannot be estimated is now NA on every scale. Before, its class probabilities (ordinal fits) and its
-  response-scale mean with `average = "response"` came back finite, with SEs and limits (e.g. `clm(rating ~ temp +
-  alias)` with `alias` a copy of `warm`). Probabilities and response-scale means that use a non-estimable cell are
-  NA; `mean_type = "overall"` of zero-inflated fits stops there with a message. Estimable differences are kept.
-
-* Back-transformed means of a transformed response (`sqrt(y)`, `y^p`, `1/y`, `asin(sqrt(y))`, Box-Cox) and of
-  sqrt and inverse links follow one rule, in every table, curve and plot:
-  - a sqrt-scale interval through 0 is clipped at 0 before squaring (it was squared limit by limit and could
-    exclude its own mean: 1.10 in [9.23, 26.39]; now [0, 26.39]);
-  - a model-scale interval wholly outside the values the response can take has NA limits, and a mean or curve
-    outside them has no SE; an interval of `1/y` that contains 0 has no response-scale interval (NA, with a
-    message);
-  - means that equal their own back-transformation (sqrt means of 1) keep their response columns and
-    `bias_adjust`; decreasing inverses (`1/y`) no longer give the 1.x `mean_table` limits upside down;
-  - odd powers (`y^3`, `y^-1`) are back-transformed on the whole line, so negative values no longer stop;
-    `pm_boxcox(y, 0.5)` with `bias_adjust = TRUE` now equals `sqrt(y)`;
-  - the `Bk_` columns of `mean_table` follow `bias_adjust` and `average = "response"` (they showed the median).
-
-* `average = "response"` with factors confounded in the data gave NA without a word; the means now average the
-  combinations that exist, with a warning, as on the link scale.
-
-* Complete separation (no maximum likelihood estimate, so Wald SEs and p-values are artefacts). The means, curve
-  points, slopes, pairs and contrasts that use the separated rows now have NA SEs, limits and p-values in
-  `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `semipred()` and semireg means. Their
-  estimates are their limits: -Inf or +Inf on the link scale, 0 or 1 on the response scale (ratios 0 or Inf), NA
-  where the sign is not determined. Details:
-  - the separated rows are found from the data (rows whose linear predictor keeps moving when the fit is iterated
-    further; prior weights of 0 and offsets taken into account), not from the size of an SE; the signs come from
-    the cone of directions in which the fit runs, do not depend on a covariate's units and agree with
-    detectseparation;
-  - letters leave these rows out; plots of means and pairs draw -Inf/+Inf as open triangles at the edge, curve
-    plots leave them out and say so; the test of two curves is not given; `semipred(contr = )` gives NA rows
-    instead of stopping;
-  - large but finite SEs (quasi-separation, few data, extrapolated ends) keep their Wald numbers with a caution;
-    a band much wider than the rest is clipped at the edge of the view, with a caption;
-  - also handled: `MASS::polr()` (a degenerate SE) and monotone likelihood in Cox models (a level nested in a
-    stratum, or whose subjects all leave before the first event, is NA instead of a difference of 0 with SE 0).
-    An effect within a separated level (B in A + B) keeps its test; zero-inflated overall means over separated
-    and other cells keep their SEs; smooths of separated levels are also named for mgcv `gam(s(x, by = g))`
-    fits; `semireg()` no longer says "The fit is still valid" when a smooth is reduced to a straight line.
-    Clean fits are not affected.
-
-* `covariatemeans()` on a `semireg()` fit left the smooths out (straight lines, without a warning); it now gives the
-  curves of `semipred()`. `pm_slopes()` on a `semireg()` fit now stops and points to `semipred(deriv = 1)`, and
-  `pm_joint()` points to `anova(fit)` (they used the fixed part only). Found by the AI evaluation in `dev/ai-eval/`.
-
-* `predictmeans()` of a `semireg()` fit no longer ignores options without a word: a number in `df_method` sets the
-  df of all means and pairs, `equivalence` adds TOST p-values, and `vcov`, `permlist`, `exclude`, `data`, other
-  `df_method` values and other `mean_type` values stop with a message (`meandecr`, `letter_ci` warn;
-  `mean_type = "conditional"` is accepted). Bayesian fits stop on `average = "response"`.
-
-* A term that computes its basis from the rows it is given (a function wrapping `ns()`, or `x - mean(x)`) is now
-  found also in balanced data sorted by replicate, where the means and curves were silently wrong (at x = 5: 1.735
-  instead of 1.369). Such fits stop and say to write the basis in the formula.
-
-* Resampling tests (`permmodels()`, `bootmodels()`, `permlmer()`, `permglmm()`, ordinal `clmm` fits) no longer give
-  p = 1 when no resampled data set gave a statistic: such a p-value is NA, and when every refit fails the call
-  stops and says why. When 5% or more of the refits fail, the advice says so (the p-values come from the others).
-
-* `pm$LSD` follows the pairs: its maximum, minimum and mean (per factor, and per `atvar` level) are those of the
-  pairs' own LSDs, each with its own df and family, also without `atvar`. With Kenward-Roger or Satterthwaite df
-  the pairs have different df; before, one df was used for all (Oats `lmer`, Tukey: largest LSD 34.33, was 33.47).
-  The attribute `"Degree of freedom"` is the pairs' df (a range when they differ). Fits with one residual df are
-  unchanged. The `lsd_varies` advice gives the same range and says "unadjusted" for step-wise methods (holm, BH).
-  `autoplot()` of `contrastmeans()` draws the simultaneous limits when the result has them.
-
-* Letters are lowercase (a, b, c), as most journals print them, everywhere: `means$group`, the mean table, printed
-  output, plots and `pm_publish()`. `options(predictmeans.letters = "upper")` gives A, B, C as before. A factor
-  named `group` is no longer overwritten by the letters (they are left out, with a message).
-
-* mgcv soap-film smooths (`s(x, z, bs = "so")`): one point outside the boundary made every mean of the call NA;
-  now only that point is NA, the advice says why and what to give, curve captions mention the gaps, and `contr =`
-  gives NA there (it stopped with an obscure error). Sphere (`"sos"`) and Markov random field (`"mrf"`) smooths
-  are checked against `predict.gam()`.
-
-* Fits of scam, gss, SpATS, fields and rms (`ols()`, `lrm()`, `cph()`) stop with a message that names the class and
-  what to use instead, in every function that takes a model. scam fits took the `lm` route before, with the wrong
-  coefficients. `rms::rcs()` and lspline's bases work in `lm()`, `glm()` and `coxph()`.
-
-* `varcomp(ci_method = "profile")` put one component's profile limits on another for fits with random slopes; the
-  intervals are now matched by name and checked against `confint()`.
-
-* The back-transformed means of Poisson fits in the 1.x `mean_table` (`Bk_Mean`, `Bk_LL`, `Bk_UL`) are no longer
-  rounded to whole numbers (0.33 [0.16, 0.70] was shown as 0 [0, 1]). The `means` table is unchanged.
-
-## New features
-
-* Tables for a paper. `pm_publish()` turns a result of `predictmeans()`, `contrastmeans()`, `covariatemeans()`,
-  `semipred()`, `varcomp()` or an anova table into a report table: means with letters as superscripts (or in a
-  column), SE and limits; two factors in a wide table with SE, SED and LSD rows; `atvar` levels as nested blocks;
-  notes under the table (df, adjustment, SED and LSD, back-transformation, every caution of `advice()`). It
-  computes nothing new and rounds only when it draws (`digits =` by role). It prints as text, LaTeX
-  (`format(x, "latex")`) and Markdown, prints itself in R Markdown and Quarto, and `flextable::as_flextable(x)`
-  makes a Word table. `pm_publish_header()`, `pm_publish_note()`, `pm_publish_caption()` and
-  `pm_publish_digits()` change the look without touching a number; `pm_inline()` quotes a number for the text
-  exactly as the table writes it; `pm_publish_merge()` and `pm_publish_stack()` combine tables. Curve tables use
-  points of the curve only (`at =` in the call). `table = "probs"` gives the class probabilities of ordinal fits.
-
-* Figures for a paper. `autoplot(pm, type = "bar", letters = TRUE)` writes the letters above each bar, with one
-  average LSD bar for the whole chart and one caption sentence saying what the letters and the bar are.
-  `autoplot()` now draws `contrastmeans()` contrasts and `varcomp()` components as forest plots. `pm_figure()`
-  gives any ggplot one text size, black axes and no grid, moves its title and caption to the legend text, and fits
-  it to a single, 1.5 or double column (text 9, 10 or 11 pt; legend placement, letters and x labels adjusted when
-  space is short). `pm_save()` writes TIFF, PNG, PDF, EPS or SVG at that size and resolution. The sizes live in
-  `pm_publish_style()` (`options(predictmeans.publish = list(...))`). `varcomp()` results now always have class
-  `pm_varcomp` (printed as before).
-
-* More results draw with `autoplot()` and `plot()`: `pm_slopes()` (slopes, or with `what = "pairs"` their
-  differences), `se_ranef()` (a caterpillar plot per grouping factor and term), and `permmodels()`, `bootmodels()`
-  and `permlmer()` (the histogram of the resampled statistic with the observed value and the p-value). The raw
-  scheme, `bootmodels()` and `permlmer()` now keep their resampled statistics for this (`$dist`,
-  `attr(, "perm_dist")`).
-
-* `predictmeans()`: `adj` now also asks for the comparisons. `adj = NULL` (the new default) asks for none; a method
-  (`"none"` for unadjusted, `"tukey"`, ...) compares the pairs and gives the p-value matrices and letters, as
-  `pairwise = TRUE` did. `pairwise` is deprecated: it still works, with a message once per session. Results are
-  unchanged; only an explicit `adj = "none"` now also shows the comparisons.
-
-* `contrastmeans()`, `pm_slopes()` and `pm_joint()` take `mean_type = "lp2"`, `"lp3"`, ... for gam fits with several
-  linear predictors (gaulss, multinom, ...), as `predictmeans()` and `covariatemeans()` do. Before, they always
-  used the first.
-
-* `semipred(contr = )` with several factors (`modelterm = "A:B"`) compares any two cells of the table of curves, by
-  position (first factor slowest) or label (`"Lamb:Resistant"`); before, a combined factor had to be made and the
-  model refitted. `vignette("smooth")` shows why a factor of the cells (`s(x, C)`) is a different model from
-  `s(x, A*B)`.
-
-* `settings` of `predictmeans()` records the weighting scheme (`weights`) and how covariates not given were set
-  (`cov_reduce`: `"mean"`, `"median"`, `"average"` or `"function"`).
-
-* New advice on the health of the fit, for every model class (`?advice`): `param_at_boundary` (fitted values at
-  the boundary of a non-identity link: complete or quasi-separation, naming the coefficients, levels and smooths
-  involved), `component_at_boundary` (a zero-inflation part or negative binomial size at its bound), `loglik_na`,
-  `aliased_fixed` (coefficients dropped and the factors confounded in the data), `vcov_not_usable` (no finite SE),
-  and `vcov_engine_nan` for `semireg_tmb()` fits. `few_re_levels` (a random factor with fewer than 5 levels) now
-  shows on every front end of a mixed model; `pm_joint()` and `survmeans()` results carry advice; the advice of
-  `anova()` tables prints below the table. Plots of a result with such a caution say so in their caption; glmmTMB's
-  Hessian caution is left out only when one of these lines explains it.
-
-* New advice for curves (`semipred()`, `covariatemeans()`): `extrapolation_cell` (curves beyond the data of their
-  own level, of the cells they average over, or outside a surface's data outline), `contr_overlap` (the two curves
-  of `contr` have data over different ranges), `covariate_confounded` (a factor's levels cover nearly disjoint
-  covariate ranges) and `low_df_contrast` (a difference of curves with fewer than 5 df). New section in
-  `vignette("smooth")`.
-
-* An agent skill ships with the package (the open Agent Skills format: Claude Code, Claude apps and other agents):
-  `system.file("skills", "predictmeans", package = "predictmeans")`; copy the folder into the agent's skills
-  folder. A short `SKILL.md` gives the workflow, the rules for reporting (every caution of `advice()`, the scale of
-  each number) and the pitfalls; one reference file per topic (result tables, scales, contrasts, curves,
-  resampling, publishing, Bayesian fits) is read only when a task needs it. `llms-context.md` now points to these
-  files. `dev/ai-eval/` evaluates the skill with AI agents.
-
-## Installation and speed
-
-* predictmeans now needs R 4.4.0 or later (was 3.6.0): the current Matrix, mgcv and MASS, which it imports, need
-  R 4.4, so the old minimum was never tested.
-
-* glmmTMB moved from Imports to Suggests: installing predictmeans brings 32 packages fewer (32 instead of 64, no
-  TMB compilation on Linux), and `library(predictmeans)` loads in 1.6 s instead of 2.5 s. glmmTMB fits work as
-  before, also when read with `readRDS()` in a session without glmmTMB loaded; `semireg_tmb()` and glmmTMB fits
-  ask for glmmTMB when it is not installed. `R2_model()` of a glmmTMB fit no longer needs glmmTMB attached.
-
-* `predictmeans()` of a `semireg()` fit with many means no longer builds the covariance of all pairs (1 GB at 150
-  means): 150 means take 4.3 s and 0.5 GB instead of 17.5 s and 1.5 GB, with the same results. The full matrix is
-  built only for `adj = "mvt"`.
-
-## Bug fixes
-
-* `semipred()` on `semireg()`/`semireg_tmb()` fits with an empty cell stopped with "NA subscripts" or "missing value
-  where TRUE/FALSE needed". The curves of observed cells now equal those of the same model without the empty cell,
-  the empty cell's curve is NA, marginal curves average the observed cells with a warning, and `contr` compares two
-  curves on the cells both have (column `over`). With `deriv`, `mean_type = "overall"`, `boundary` or row-wise
-  `bias_adjust` such a comparison stops with a message.
-
-* `semireg()`: `s(x, by = f1:f2)` now stops with a message pointing to `s(x, f1:f2)`, `s(x, f1*f2)` or a combined
-  factor (it failed later in `semipred()`); a random curve written with `||` stops with "Write a random curve with
-  '|'".
-
 ## Documentation and wording
+
+* The help pages `?tidy_results` and `?predictmeans-defunct` have a usage section (an R-devel check NOTE).
 
 * The DESCRIPTION title and text, the README and `vignette("predictmeans")` now name all model classes covered
   (ordinal, survival, Bayesian `brms`, `rstanarm` and `MCMCglmm`) and the tables and figures for a paper. The
@@ -497,10 +475,30 @@ Changes since 2.0.2 (submitted to CRAN 2026-12-11) will be listed here.
 
 * Internal checks (no change to results): two tests compared a column that does not exist and now compare
   `estimate`; the timing check of pull requests fails when a call that runs in the base branch fails, the CRAN
-  build script stops on check errors or warnings, the reverse-dependency check fails when one gets worse, and CI
-  lists the suggested packages installed and the tests skipped.
+  build script checks the PDF and HTML manual and stops on check errors or warnings (and, for a release, notes),
+  the reverse-dependency check fails when one gets worse, and CI lists the suggested packages installed and the
+  tests skipped, and its R-devel and "as on CRAN" checks fail on a NOTE.
 
 The 2.0.1 notes below are the CRAN release of 2026-12-03.
+
+* `?semireg`: the comparison of two curves (`contr` with a simultaneous band) moved into `\donttest{}`, so the
+  examples of `?semireg` and `?semireg_tmb` each run in about 2 s (R CMD check notes examples over 5 s).
+
+* Help pages, README, vignettes and articles show `summary(pm)` after each `pm <- predictmeans(...)`.
+
+* The agent skill (`inst/skills/predictmeans`) now says how to choose the model before predictmeans (counts:
+  Poisson, then negative binomial or quasi-Poisson when overdispersed; a baseline as a covariate; repeated units
+  as random effects) and that "the mean of each treatment" is the model's adjusted mean, not the raw average. An
+  AI evaluation had found agents fitting `lm` to overdispersed counts and reporting raw means beside an ANCOVA.
+
+* The skill has a new reference, `design.md`: the model for each design (experimental unit of each factor, split
+  plots, pseudoreplication, repeated measures, crossovers, incomplete blocks, covariates, unequal numbers,
+  overdispersion, zero inflation, log responses), with the common wrong model. SKILL.md starts from the design and
+  asks for the reason the model fits; 1.x argument names are no longer shown anywhere in the skill.
+
+* `pm_equation()` is listed with the tools for a paper (README, package help, the help of `pm_publish()` and
+  `pm_figure()`, the skill's `publishing.md`, which had no section on it); the README gives the pairs columns in
+  their order (limits before the test).
 
 # predictmeans 2.0.1
 

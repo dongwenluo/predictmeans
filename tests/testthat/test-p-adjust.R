@@ -152,3 +152,31 @@ test_that("mvt: the correlation is made one family at a time, after the family s
   local_mocked_bindings(pm_cor_rows = function(L, V) function(ok) stop("correlation made"))
   expect_error(suppressMessages(predictmeans(fm, "g", adj = "mvt")), "at most 1000 contrasts in a family \\(here 1225\\)")
 })
+
+test_that("pm_sim_crit(): one chi-square quantile per distinct df gives the per-row draws exactly", {
+  set.seed(1)
+  D <- matrix(rnorm(40), 8)
+  C <- crossprod(matrix(rnorm(25), 5))
+  # the per-row computation the shortcut replaced (one qchisq() per row and draw)
+  ref <- function(df, nsim = 10000) {
+    se <- sqrt(rowSums((D %*% C) * D))
+    df[is.na(df)] <- Inf
+    e <- eigen(C, symmetric = TRUE)
+    DA <- D %*% (e$vectors * rep(sqrt(pmax(e$values, 0)), each = 5))
+    pm_with_seed(20240403, {
+      Z <- matrix(rnorm(5 * nsim), 5)
+      zu <- rnorm(nsim)
+      big <- !is.finite(df) | df > 1e8
+      unlist(lapply(split(seq_len(nsim), ceiling(seq_len(nsim)/1000)), function(j) {
+        T <- abs(DA %*% Z[, j, drop = FALSE])/se
+        u <- rep(pnorm(zu[j]), each = length(df))
+        r <- matrix(qchisq(u, rep(pmin(df, 1e8), length(j))) / rep(pmin(df, 1e8), length(j)), length(df))
+        r[big, ] <- 1
+        apply(matrix(pt(T/sqrt(r), rep(df, length(j))), nrow(T)), 2, max)
+      }))
+    })
+  }
+  for (df in list(rep(12, 8), seq(3.5, 40, length = 8), c(5, 5, Inf, 2e8, 7.25, 7.25, NA, 30))) {
+    expect_identical(pm_sim_crit(D, C, 0.05, df = df, draws = TRUE)$M, ref(df))
+  }
+})

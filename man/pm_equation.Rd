@@ -173,8 +173,8 @@ pm_equation(glm(count ~ spray, family = poisson, data = InsectSprays))
 fm <- lmer(yield ~ nitro * Variety + (1 | Block / Variety), data = Oats)
 pm_equation(fm)
 pm_equation(fm, type = "fitted")
-fv <- lmer(yield ~ nitro * Variety + (1 | Block / Variety), data = transform(Oats, nitro = as.numeric(
-  as.character(nitro))))
+oats <- transform(Oats, nitro = as.numeric(as.character(nitro)))
+fv <- lmer(yield ~ nitro * Variety + (1 | Block / Variety), data = oats)
 eq <- pm_equation(fv, type = "by")     # one line per Variety in nitro
 eq
 pm_publish(eq)                         # the coefficients with SEs, Kenward-Roger df and limits

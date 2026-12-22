@@ -266,11 +266,16 @@ pm_sim_crit <- function(D, C, level, nsim = 10000, df = Inf, draws = FALSE) {
       zu <- stats::rnorm(nsim)
       d <- df[ok]
       big <- !is.finite(d) | d > 1e8
+      # one quantile per distinct df and draw (the rows share the draw's uniform); rows with df Inf or > 1e8: 1
+      ud <- unique(d[!big])
+      iu <- match(d, ud)
       unlist(lapply(split(seq_len(nsim), ceiling(seq_len(nsim)/1000)), function(j) {
         T <- abs(DA %*% Z[, j, drop = FALSE])/se[ok]
-        u <- rep(stats::pnorm(zu[j]), each = length(d))
-        r <- matrix(stats::qchisq(u, rep(pmin(d, 1e8), length(j))) / rep(pmin(d, 1e8), length(j)), length(d))
-        r[big, ] <- 1
+        r <- matrix(1, length(d), length(j))
+        if (length(ud)) {
+          u <- rep(stats::pnorm(zu[j]), each = length(ud))
+          r[!big, ] <- (matrix(stats::qchisq(u, rep(ud, length(j))), length(ud)) / ud)[iu[!big], , drop = FALSE]
+        }
         apply(matrix(stats::pt(T/sqrt(r), rep(d, length(j))), nrow(T)), 2, max)
       }))
     }

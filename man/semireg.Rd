@@ -187,7 +187,11 @@ fm <- semireg(rate ~ s(pressure, by = QB, bs = "os", k = 4) + (pressure | Subjec
 anova(fm)       # fixed effects (Kenward-Roger df) and a likelihood ratio test of each smooth
 varcomp(fm)     # variance components, the smooths' among them
 predictmeans(fm, "QB", covariate = c(pressure = 1))$means
+semipred(fm, "QB", "pressure")$plt
+\donttest{
+## the 300 and 200 curves compared along pressure: simultaneous band, where they differ
 semipred(fm, "QB", "pressure", contr = c("300", "200"), band = "simultaneous")$plt
+}
 
 ## 2. A designed experiment: treatments on the whole plots of six blocks, curves over time;
 ##    treatment means at a time get Satterthwaite df from the whole-plot stratum

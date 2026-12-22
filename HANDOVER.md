@@ -14,7 +14,7 @@ followed by hand (see "How a block is finished").
 
 ### Shared state (whoever finishes a PR updates this part)
 
-- R package **predictmeans**, DESCRIPTION 2.0.2.9000 (2.0.2 submitted to CRAN 2026-12-11, tag `v2.0.2` on `1e67383`; CRAN has 2.0.1 until it is accepted). GitHub `dongwenluo/predictmeans`, default branch `main`: the
+- R package **predictmeans**, DESCRIPTION 2.0.2 (resubmission being prepared 2026-12-22: CRAN's pre-test rejected the 2.0.2 of 2026-12-11, tag `v2.0.2` on `1e67383`, for the moved vsni URL only; the resubmission of 2026-12-22 from `0c69b9f` (PR #95, closed) was rejected by the Debian R-devel pre-test for an Rd NOTE, `tidy_results.Rd` without `\usage`, fixed in `357d98a`; the tarball for the next submission is built from `9748609` (PR #96; md5 `b8e7d46863e5b3fd8407a0e0add99939`, the package files unchanged since); re-tag `v2.0.2` on the commit submitted, then bump to 2.0.2.9000; CRAN has 2.0.1 until it is accepted). GitHub `dongwenluo/predictmeans`, default branch `main`: the
   complete, reliable copy of the package. Everything needed to develop, test and build it is in `main`.
 - **Branches kept:** `main`, `local-dev` (local work, the maintainer's Windows machine), `claude/wizardly-gauss-gpqwr4`
   (cloud work), and `gh-pages` (the published site; never touch it by hand). Short-lived branches for one PR are
@@ -26,10 +26,15 @@ followed by hand (see "How a block is finished").
   absent (`read_fit()`), so they can be left out of a built package.
 - CRAN tarball: `Rscript dev/build-cran.R main [check]` builds `predictmeans_<version>.tar.gz` from a commit
   (`git archive`: the committed files only) without the brms fits (about 4 MB) into `c:/Work 2022/predictmeans-cran`
-  (`options(pm.out = )` for another folder); `check` runs R CMD check --as-cran on it with NOT_CRAN=false. The
-  brms fits stay in git and in the tarball CI builds, so CI keeps running the Bayesian tests. Release steps: merge to
-  `main` with CI green; bump DESCRIPTION and the NEWS heading; write `cran-comments.md` in the output folder; run the
-  script with `check`; win-builder and mac-builder (`devtools::check_win_devel()`, `check_win_release()`,
+  (`options(pm.out = )` for another folder); `check` runs R-devel's Rd contents check and R CMD check --as-cran on it
+  with NOT_CRAN=false. The brms fits stay in git and in the tarball CI builds, so CI keeps running the Bayesian tests.
+  Release steps: merge to `main` with CI green; bump DESCRIPTION and the NEWS heading; write `cran-comments.md` in
+  the output folder; run the script with `check` (it first checks that LaTeX, HTML Tidy and V8 are there, prints the
+  tarball's md5 to compare with the upload, runs R-devel's Rd contents check, then checks the PDF and HTML manual as
+  CRAN does; a NOTE stops a release version);
+  CI's R-devel job must have no NOTE (it fails on one since 2026-12-22: R-devel gets CRAN's new checks first, and
+  the `\usage` NOTE that rejected 2.0.2 on 2026-12-22 showed only there, while CRAN's Windows R-devel pre-test passed);
+  win-builder and mac-builder (`devtools::check_win_devel()`, `check_win_release()`,
   `check_mac_release()` on the repo); the revdep workflow on `main`; submit the tarball at
   https://cran.r-project.org/submit.html (upload the file, paste `cran-comments.md` as the comment; the old
   `predictmeans-cran/build-tarball.R` copy step is no longer needed: `dev/build-cran.R` replaces it); tag `v<version>`.
@@ -41,9 +46,9 @@ followed by hand (see "How a block is finished").
 
 ### Branch rules: every change reaches `main`, `local-dev` and the cloud branch
 
-Work on one of the two dev branches, never both at the same time. The **active branch** now: `claude/wizardly-gauss-gpqwr4` (the cloud branch)
-(change this line when you switch; set 2026-12-11, after 2.0.2 was submitted to CRAN the maintainer hands development to the cloud;
-before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the handover.
+Work on one of the two dev branches, never both at the same time. The **active branch** now: `local-dev`
+(change this line when you switch; set 2026-12-22, the maintainer's choice, for the example timings; before: the cloud
+branch from 2026-12-11, `local-dev` from 2026-12-10). The cloud branch is idle and equal to `local-dev` at the switch.
 
 | You work on | Do this |
 |---|---|
@@ -65,6 +70,20 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   holds only a partial set. brms compiles with cmdstanr only (`CMDSTAN` in `~/.Renviron`, outside the repo);
   `make-test-fits.R` and the survival article pick cmdstanr when it is installed, else rstan. Nothing
   machine-specific is in the repo.
+- Last done (2026-12-22, local-dev active again): example timings. `pm_sim_crit()` takes one `qchisq()` per distinct
+  df (same draws; `be9df31`); the `?semireg` curve test moved into `\donttest{}` (`cb5013a`). `?semireg` 2.0 s,
+  `?semireg_tmb` 2.2 s. `dev/build-cran.R local-dev check` on `cb5013a`: no timing NOTE. Two NOTEs remain: the
+  `.9000` version, and `pm_equation.Rd` with an example line wider than 100 characters (from main, not fixed yet).
+  The tarball is 4.04 MB (3.06 MB at 2.0.2). Not yet in a PR.
+- Then (2026-12-22): release block for the 2.0.2 resubmission: review of `8630154..5259192` (no findings),
+  `?pm_equation` example line under 100 characters, version 2.0.2, NEWS development section merged into 2.0.2.
+- Then (2026-12-22): CRAN's Debian R-devel pre-test NOTE (`\arguments` without `\usage`, new in R-devel with `--as-cran`): `?tidy_results` and `?predictmeans-defunct` get a usage section. CI's R-devel job had shown the NOTE but
+  passed; the R-devel and "as on CRAN" jobs now fail on a NOTE, and `dev/build-cran.R` checks the PDF and HTML manual and stops on a NOTE for a release. R-devel's `checkRdContents()` (from its source) finds nothing now.
+- Then (2026-12-22): `dev/build-cran.R` with `check` runs the checks done by hand for the resubmission: LaTeX, HTML
+  Tidy and V8 before the build (`check_manual_tools()`: a missing one gave a NOTE only after 13 minutes), the
+  tarball's md5, and R-devel's Rd contents check on the tarball before R CMD check (`rdevel_rd_contents()`: R-devel's
+  `checkRdContents()` from its `tools/R/QC.R`, with `--as-cran`'s `_R_CHECK_RD_CONTENTS_USAGE_`). It gives CRAN's
+  NOTE word for word on `0c69b9f` and nothing now. NEWS.md not changed: it is in the tarball submitted from `9748609`.
 - Last done (2026-12-11): **2.0.2 submitted to CRAN** (tag `v2.0.2` on `1e67383`, the commit the submitted tarball was built from; PRs #85 and #86, then `main` = `12a9444`, which differs from the tag only by the Cave (2021) URL fix `82a0661` and one duplicate logo removed). Block A: the agent skill restructured (`SKILL.md` + seven `references/*.md`; `inst/llms-context.md` an index). Block B: documentation review of the README, NEWS (regrouped), DESCRIPTION, every vignette, article and help page. Tarball 5.45 MB -> 3.05 MB (`workflow.webp`, palette PNGs for the smooth vignette, the Genstat grid fixture left out of the CRAN build). `dev/ai-eval/` works on Windows (`proc.R`) and has a Codex agent; the real evaluation was never run (no `claude`/`codex` CLI here). The local `R CMD check --as-cran` on the submitted tarball had one NOTE, the moved Cave URL (fixed on `main` after the build). `dev/build-cran.R` now fetches and builds from `origin/<branch>` (a build from a stale local `main` produced 2.0.1.9000 once). Development version 2.0.2.9000 started.
 - Next after CRAN accepts 2.0.2: watch the CRAN reply (a human reviewer may ask about the URL NOTE: it is already fixed on `main`); then the paper (plan Part C) and the Piepho note as below.
 - Last done: predictmeans 2.0.1 released on CRAN (2026-12-03; tag `v2.0.1` on `a8147de`): splines blocks 1-10, plot style, Bayesian block F, docs (PRs #66-#74). Development version 2.0.1.9000 started. The articles `bayesian` and `survival` are now precomputed (website build installs no Stan packages).
@@ -119,8 +138,10 @@ before: `local-dev` from 2026-12-10). `local-dev` is idle and equal to the cloud
   each pair's own permutations; the nlme data check once per call; shorter `ratio_model_scale`); last reviewed
   commit: `8630154`. Full suite on `20632d3`: 141 files, 928 tests, 0 failures (files touched by the fixes rerun
   after them); snapshot of the 52 calls against `690366a`: only the permutation calls change, in their limits, LSD
-  and comparison intervals; check_pkgdown clean; R CMD check with the full suite (NOT_CRAN) on `8630154`: 0/0/0. Next: PR to `main` (asked
-  by the maintainer, 2026-12-21).
+  and comparison intervals; check_pkgdown clean; R CMD check with the full suite (NOT_CRAN) on `8630154`: 0/0/0. PR #94 (two
+  CI test fixes in `e352919`: the mvt size test skips without mvtnorm; the gam test accepts either aliased column,
+  macOS drops `z`) merged as `22730f8` with all 9 checks green; `local-dev` and the cloud branch fast-forwarded to
+  it. Next: the general list below (CRAN answer, paper and Piepho note); the next block starts after `22730f8`.
 - Last done (2026-12-18, output review, block 1 of 5): one column order for every result table (`pm_col_order()`,
   `R/tidy.R`: keys (atvar first), statistics, second-scale columns, then group/n/estimable); `$pairs` with `atvar`
   lists only within-level pairs (the 1.x matrices keep all; advice counts 66 -> 18 in the Oats case), a `contrast`
@@ -401,7 +422,7 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `8630154` (2026-12-21, cloud: review of `690366a..20632d3`, outside review 2026-12-21 items and speed; 7 findings fixed in `8630154`). Before it: `013f1d7` (2026-12-20, cloud: review of `ea0a52b..57fab8b`, R Markdown tables as the default; 14 findings fixed in `013f1d7`). Before it: `2dcdecb` (2026-12-20, cloud: review of `9bc75cf..13a88bd`, output fixes; 11 findings). Before it: `9bc75cf` (2026-12-18, output review blocks). Before it: `a9e7d3f` (2026-12-17, cloud: review of `a0bfa8f..5502ebb`, coxme and MCMCglmm equations, curve covariates; 9 findings fixed in `a9e7d3f`). Before it: `a0bfa8f` (2026-12-16, cloud: review of `c79bb2b..411e544`, pm_equation, pm_publish readers, 11 findings fixed). Before it: `19f62ed` (2026-12-13; R CMD check 0/0/0 on it, cloud: review of `c79bb2b..f09d9b8`, `pm_slopes(scale = "response")`, 12 findings, 11 fixed, 1 answered). Before it: `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
+**Last reviewed commit (Rule no. 1):** the review commit after `dc260f4` (2026-12-22, local: review of `0c69b9f..dc260f4`, `\usage` sections, CI fails on a NOTE, `dev/build-cran.R` checks; docs and tooling, medium; one finding, `dev/build-cran.R` took only `.9000` as a development version, fixed in that commit, which is reviewed with the next block). Before it: the commit of the 2.0.2 release block (2026-12-22, local: review of `8630154..5259192`, example timings; no findings). Before it: `8630154` (2026-12-21, cloud: review of `690366a..20632d3`, outside review 2026-12-21 items and speed; 7 findings fixed in `8630154`). Before it: `013f1d7` (2026-12-20, cloud: review of `ea0a52b..57fab8b`, R Markdown tables as the default; 14 findings fixed in `013f1d7`). Before it: `2dcdecb` (2026-12-20, cloud: review of `9bc75cf..13a88bd`, output fixes; 11 findings). Before it: `9bc75cf` (2026-12-18, output review blocks). Before it: `a9e7d3f` (2026-12-17, cloud: review of `a0bfa8f..5502ebb`, coxme and MCMCglmm equations, curve covariates; 9 findings fixed in `a9e7d3f`). Before it: `a0bfa8f` (2026-12-16, cloud: review of `c79bb2b..411e544`, pm_equation, pm_publish readers, 11 findings fixed). Before it: `19f62ed` (2026-12-13; R CMD check 0/0/0 on it, cloud: review of `c79bb2b..f09d9b8`, `pm_slopes(scale = "response")`, 12 findings, 11 fixed, 1 answered). Before it: `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
 F01-F11, R >= 4.4, glmmTMB to Suggests; F02 TOST, F03 legitimate uses, F01, F05, F09 algebra and the glmmTMB refit
 paths checked fine; 14 findings, all fixed in `3db9db4`; snapshot of the 52 calls unchanged by the fixes;
 `check_pkgdown()` clean; R CMD check 0 errors, 0 warnings, 0 notes (tests included). The fixes themselves are reviewed with the next block). Before it:

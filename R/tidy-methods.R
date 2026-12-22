@@ -49,6 +49,23 @@
 #'   tidy(R2_model(fm))
 #'   cm <- contrastmeans(fm, "nitro", ctrmatrix = rbind(c(-1, 1, 0, 0), c(0, -1, 1, 0)))
 #'   glance(cm)
+#' @usage
+#' \method{tidy}{pm_varcomp}(x, ...)
+#' \method{tidy}{pm_heritability}(x, ...)
+#' \method{tidy}{pm_check}(x, ...)
+#' \method{tidy}{pm_joint}(x, ...)
+#' \method{tidy}{pm_permmodels}(x, what = c("coefficients", "anova"), ...)
+#' \method{tidy}{pm_permlmer}(x, ...)
+#' \method{tidy}{pm_anova}(x, ...)
+#' \method{tidy}{pm_semi_anova}(x, what = c("fixed", "smooth"), ...)
+#' \method{tidy}{pm_survmeans}(x, what = c("curves", "medians"), ...)
+#' \method{tidy}{pm_r2}(x, ...)
+#' \method{tidy}{pm_bayes_r2}(x, ...)
+#' \method{tidy}{pm_variogram}(x, ...)
+#' \method{glance}{semireg}(x, ...)
+#' \method{glance}{contrastmeans}(x, ...)
+#' \method{glance}{pm_curves}(x, ...)
+#' \method{glance}{pm_slopes}(x, ...)
 #' @name tidy_results
 #' @aliases tidy.pm_varcomp tidy.pm_heritability tidy.pm_check tidy.pm_joint tidy.pm_permmodels tidy.pm_permlmer
 #' @aliases tidy.pm_anova tidy.pm_semi_anova tidy.pm_survmeans tidy.pm_r2 tidy.pm_variogram glance.semireg
