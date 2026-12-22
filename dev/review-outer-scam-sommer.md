@@ -110,3 +110,6 @@ answers.
   post-stratified; gaussian and quasibinomial, link and response scale); the jackknife over JK1 replicates by hand
   = the replicate route to 1e-13; additive models: "outer" = "proportional" exactly. Advice `survey_shares_fixed`
   retired (no case left: "outer" now has its shares' error, or falls back with `survey_margins_fixed`).
+  Coverage (`dev/sim-survey-outer.R`, 2000 cluster samples per row, `dev/sim-survey-margins/results-outer.md`): single
+  means 97.5% (10 clusters) and 94.6% (30) with the shares' error, 85.6% and 80.1% with the shares fixed; differences
+  95-97% either way (the shares cancel in a difference of an averaged-over factor's means).

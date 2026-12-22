@@ -11,7 +11,9 @@
 * The same for `weights = "proportional"` and `"cells"` (SEs include the sampling error of the survey-weighted shares
   of the cells) and for `covariatemeans()` and `pm_slopes()`; checked against refits over replicate weights (1e-8).
   Also `weights = "outer"`: its SEs include the sampling error of each factor's shares (checked against the
-  influence of each row found by refitting, 1e-5, and the jackknife over replicate weights by hand, 1e-10).
+  influence of each row found by refitting, 1e-5, and the jackknife over replicate weights by hand, 1e-10); in a
+  simulation of cluster samples single means covered 97.5% (10 clusters) and 94.6% (30), against 85.6% and 80.1%
+  with the shares held fixed (`dev/sim-survey-outer.R`).
 * `pm_slopes()` failed for every `svyglm` fit ("Can't find the data"); it works now.
 * Rows with prior weight 0 (a survey domain made with `subset()`, zero `glm` weights) no longer set the covariates'
   reference values or `pm_slopes()`'s default `at` (they gave values outside the domain), and no longer make every
