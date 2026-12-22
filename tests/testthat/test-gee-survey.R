@@ -232,3 +232,22 @@ test_that("survey margins: replicate designs with missing values, stored replica
   expect_equal(a$id, "survey_margins_fixed")
   expect_match(a$text, "do not rebuild")
 })
+
+test_that("a level whose rows all have weight 0 (a survey domain, zero glm weights) is not estimable", {
+  skip_on_cran()
+  skip_if_not_installed("survey")
+  data("api", package = "survey", envir = environment())
+  ps <- survey::postStratify(survey::svydesign(id = ~dnum, weights = ~pw, data = apiclus1, fpc = ~fpc), ~stype,
+                             data.frame(stype = c("E", "H", "M"), Freq = c(4421, 755, 1018)))
+  f <- suppressWarnings(survey::svyglm(api00 ~ stype + meals, design = subset(ps, stype != "H")))
+  p <- suppressMessages(predictmeans(f, "stype", adj = "none"))
+  expect_equal(is.na(p$means$estimate), c(FALSE, TRUE, FALSE))
+  expect_equal(is.na(p$pairs$estimate), c(TRUE, FALSE, TRUE))
+  d <- apiclus1
+  d$w <- ifelse(d$stype == "H", 0, 1)
+  g <- suppressWarnings(glm(api00 ~ stype + meals, data = d, weights = w))
+  pg <- suppressWarnings(suppressMessages(predictmeans(g, "stype")))
+  expect_true(is.na(pg$means$estimate[2]))
+  expect_equal(pg$means$estimate[-2], unname(predict(g, data.frame(stype = c("E", "M"), meals = mean(d$meals)))),
+               tolerance = 1e-10)
+})

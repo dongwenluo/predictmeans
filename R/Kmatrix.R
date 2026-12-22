@@ -252,9 +252,16 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
   # aliased or dropped coefficients), for the estimability check
   null_space <- NULL
   if (info$rank_deficient(colnames(basis(model_data[1, , drop = FALSE])))) {
+    # (rows with prior weight 0 are not in the fit's information: a level whose rows all have weight 0, e.g. a
+    # survey domain set by subset(), is not estimable)
+    md <- model_data
+    pw <- tryCatch(as.numeric(stats::weights(pm_fit(model))), error = function(e) NULL)
+    if (length(pw) == nrow(md) && any(pw == 0, na.rm = TRUE) && any(pw > 0, na.rm = TRUE)) {
+      md <- md[!is.na(pw) & pw > 0, , drop = FALSE]
+    }
     null_space <- if (inherits(model, c("coxph", "coxme"))) pm_surv_null_space(model, basis(model_data)) else
-      if (info$builder == "gam") pm_null_space(basis(model_data)[, pm_gam_parametric(model), drop = FALSE]) else
-      pm_null_space(basis(model_data))
+      if (info$builder == "gam") pm_null_space(basis(md)[, pm_gam_parametric(model), drop = FALSE]) else
+      pm_null_space(basis(md))
   }
   # Covariates that are a function of a factor (a site-level value such as
   # the site mean): in a rank-deficient fit they are aliased with that factor,

@@ -10,6 +10,8 @@
   "proportional"`, `"outer"` or `"cells"` a note says the survey-weighted shares are taken as known.
   `options(predictmeans.survey_margins = FALSE)` gives the earlier SEs.
 
+* A level whose rows all have weight 0 (a survey domain made with `subset()` of a calibrated design, zero `glm`
+  weights) gave a mean equal to another level's, and a difference of 0 with SE 0; it is now not estimable (NA).
 * A `svyglm` fit with more coefficients than design df (primary sampling units minus strata) stops with a plain
   message; it gave z tests without a word.
 * The estimand line knows an unnamed `covariate = 0.5` (one value per covariate): it said "covariates at their mean".
