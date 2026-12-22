@@ -54,6 +54,8 @@ navbar:
       - text: Upgrading
       - text: Migrating from predictmeans 1.x
         href: articles/migrating.html
+      - text: predictmeans for emmeans users
+        href: articles/emmeans.html
     examples:
       text: Worked examples
       menu:
@@ -99,6 +101,7 @@ articles:
   navbar: ~
   contents:
   - migrating
+  - articles/emmeans
 - title: Worked examples
   navbar: ~
   contents:

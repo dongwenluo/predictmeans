@@ -3,9 +3,7 @@ title: "predictmeans for emmeans users"
 author: "Dongwen Luo"
 ---
 
-<!-- Draft (2026-12-22, plan D1 of dev/review-competitive-2026-12-22.md). Final place:
-vignettes/articles/emmeans.Rmd, listed under articles in _pkgdown.yml. Every number is computed here by both
-packages; nothing is typed in. -->
+<!-- Every number is computed here by both packages; nothing is typed in. -->
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 7,
@@ -35,6 +33,9 @@ where the two packages differ on purpose.
 | `pairs(emmeans(fit, ~ A \| B))` | `predictmeans(fit, "A:B", atvar = "B", adj = ...)` |
 | `contrast(emm, "trt.vs.ctrl")`, `"poly"`, `"consec"`, `"eff"` | `contrastmeans(fit, "A", ctrmatrix = contrast_family(K, "trt.vs.ctrl"))` |
 | `contrast(emm, list(c1 = c(1, -1, 0)))` | `contrastmeans(fit, "A", ctrmatrix = specify_contrast(K, c1 = ...))` |
+| `contrast(emm, interaction = c("poly", "pairwise"))` | `contrast_family(K, interaction = c("poly", "pairwise"))` |
+| `contrast(emm, "trt.vs.ctrl", by = "B")` (families by `B`) | `contrast_family(K, "trt.vs.ctrl", by = "B")` |
+| `contrast(emm_saved, ...)` (a saved grid) | `contrastmeans(pm, ctrmatrix = ...)` (a saved result; the same df) |
 | `adjust = "mvt"` (Dunnett with `trt.vs.ctrl`) | `adj = "mvt"` |
 | `confint(emm, level = 0.9)` | `conf_level = 0.9` |
 | `test(pairs(emm), delta = d)` (equivalence) | `equivalence = d` (two one-sided tests) |
@@ -141,6 +142,20 @@ The estimates and SEs agree. The p-values here are unadjusted in both. With an a
 within each variety: a `contrast_family(by = )` matrix marks each row's variety, and `contrastmeans()`
 makes one family per variety, as emmeans' `by` (and `predictmeans(atvar = )` for pairs).
 
+Does the linear trend in nitrogen differ between two varieties? An interaction contrast (a comparison of
+comparisons), from a saved result, without the model:
+
+```{r}
+ic <- contrast_family(K2, interaction = c("poly", "pairwise"), max_degree = 1)
+pm_all <- predictmeans(fm, "nitro:Variety")
+ci <- contrastmeans(pm_all, ctrmatrix = ic)$contrasts
+ei <- as.data.frame(contrast(emmeans(fm, ~ nitro * Variety), interaction = c("poly", "pairwise"), max.degree = 1))
+cbind(ci[, c("contrast", "estimate", "std.error", "df")], emmeans.SE = ei$SE, emmeans.df = ei$df)
+```
+
+The estimates and SEs are emmeans'; the df are Kenward-Roger's with the observed information, as above,
+computed from what the result keeps (the same df as `contrastmeans(fm, "nitro:Variety", ...)`).
+
 ## Slopes
 
 ```{r}
@@ -223,4 +238,4 @@ fitted by REML in `semireg()`, advice on the fit and data (`advice()`), tables f
 
 emmeans: many more model classes (predictmeans uses emmeans' basis for classes it has no code for, see
 the other-classes article), chains of steps on saved grids (`regrid()`, `update()`, `rbind()`,
-`add_grouping()`), interaction contrasts (`contrast(interaction = )`) and effect sizes (`eff_size()`).
+`add_grouping()`) and effect sizes (`eff_size()`).

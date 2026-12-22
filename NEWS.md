@@ -56,6 +56,11 @@
   p"), not "equivalence". The p-values are those of before (`p.equiv`; equal to emmeans' `test(side = ">", delta =
   d)`). `print()` also says what `p.equiv` tests when comparisons are asked for. `c(-Inf, Inf)` stops.
 
+## Documentation
+
+* New article "predictmeans for emmeans users": each common emmeans call and its predictmeans call, the numbers
+  of both side by side, and where they differ on purpose.
+
 # predictmeans 2.0.2
 
 ## Changes that affect results

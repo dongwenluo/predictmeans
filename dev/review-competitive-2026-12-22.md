@@ -106,7 +106,8 @@ unchanged unless intended, advice only where triggered, NEWS/dev log/O16.
   `dev/drafts/emmeans.Rmd` (knits; every number computed by both packages): move to `vignettes/articles/` and list it
   in `_pkgdown.yml` after CRAN. Found while drafting (fix with it): `vignettes/response-scale.Rmd` says
   `bias_adjust = TRUE` is second order "as emmeans'" (it is exact by quadrature; `"taylor"` is emmeans' value);
-  `vignettes/sas.Rmd` says observed and expected KR "agree in balanced designs" (Oats: 16.08144 vs 16.08186).
+  `vignettes/sas.Rmd` says observed and expected KR "agree in balanced designs" (Oats: 16.08144 vs 16.08186). **Done 2026-12-22**: `vignettes/articles/emmeans.Rmd` (Upgrading menu), with interaction contrasts, families by
+  group and contrasts of a saved result; both sentences fixed.
 - D2 Question index in the overview article ("Which treatment differs from the control?" -> one example each).
 - D3 Designed experiments from model check to table: RCB, split plot, alpha lattice, repeated measures, multi-site
   (the paper's unbalanced multi-site trial), spatial (exists); add only those missing.
