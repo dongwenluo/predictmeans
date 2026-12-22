@@ -28,6 +28,10 @@
 
 ## New features
 
+* `gee::gee()` fits work: their robust (sandwich) covariance with z tests, as emmeans (they stopped before).
+  `geepack::geeglm()` and `survey::svyglm()` fits are now tested against emmeans; the help of `Kmatrix()` says that
+  survey shares are taken as known in the SEs.
+
 * `contrastmeans()` and `pm_joint()` take a `predictmeans()` result in place of the model: the result's means,
   covariance and df method, with the same numbers as from the model (Kenward-Roger and Satterthwaite df included),
   also for a result read back with `readRDS()`. Results whose df can't be rebuilt this way (means over empty cells,

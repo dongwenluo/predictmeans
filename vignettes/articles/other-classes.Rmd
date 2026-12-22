@@ -21,13 +21,19 @@ class, the means functions (`predictmeans()`, `contrastmeans()`, `covariatemeans
 
 | source | when | what predictmeans takes from it |
 |---|---|---|
-| **emmeans** | emmeans supports the class (`rq`, `gee`, `geeglm`, ...) | the design rows for predictmeans' grid, coefficients, covariance, the df of each mean, contrast and joint test, the link |
+| **emmeans** | emmeans supports the class (`rq`, ...) | the design rows for predictmeans' grid, coefficients, covariance, the df of each mean, contrast and joint test, the link |
 | the default methods | `coef()` and `vcov()` work and agree | as for any new class (`?pm_coef`) |
 | **marginaleffects** | it can set the coefficients and predict on the link scale | the derivatives of those predictions, used only when they are exactly linear in the coefficients |
 
 The grid, weights, empty cells, pairs, adjustments, letters and plots are always predictmeans' own. Every result
 says where its basis came from: `settings$source` (`"model"`, `"emmeans"` or `"marginaleffects"`) and, for the
 last two, the advice line `foreign_basis`.
+
+GEE and survey fits are not foreign: `geepack::geeglm()` and `survey::svyglm()` are `glm` fits whose `vcov()` is
+the sandwich and the design-based covariance, and `gee::gee()` fits use their `robust.variance` with z tests. The
+means, SEs and df equal emmeans' (`tests/testthat/test-gee-survey.R`), except that binomial and Poisson `geeglm`
+fits get z tests where emmeans uses the residual df. For a `svyglm` fit, `weights = "proportional"` weights by the
+sums of the survey weights, so the means are population means.
 
 ## Repeated measures: mmrm
 

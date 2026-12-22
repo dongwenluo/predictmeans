@@ -422,7 +422,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
 
   # delete empty factor combinations
   # (the model frame, else the recovered data: coxme's model.frame() has no rows)
-  mdf <- if (!is.null(data)) data else tryCatch(suppressWarnings(model.frame(model)), error = function(e) NULL)
+  mdf <- if (!is.null(data)) data else pm_model_frame(model)
   if (is.null(mdf) || !nrow(mdf)) mdf <- ctr.matrix$data
   mdf <- cbind(mdf, preddf[, !names(preddf)%in%names(mdf), drop=FALSE])
   if (!setequal(modelterm, covariate)) {

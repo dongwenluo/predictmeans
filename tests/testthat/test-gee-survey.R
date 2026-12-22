@@ -1,0 +1,68 @@
+## GEE and survey fits (E1, dev/review-competitive-2026-12-22.md): geeglm and svyglm take the glm route (their vcov()
+## is the sandwich and the design-based covariance), gee its robust.variance with z tests; references: emmeans.
+gs_cmp <- function(pm, em, term, df = TRUE) {
+  em <- as.data.frame(em)
+  expect_equal(pm$means$estimate, em$emmean, tolerance = 1e-8)
+  expect_equal(pm$means$std.error, em$SE, tolerance = 1e-8)
+  if (df) expect_equal(pm$means$df, em$df)
+}
+
+test_that("geeglm: the sandwich covariance and emmeans' numbers (gaussian: residual df; binomial: z)", {
+  skip_on_cran()
+  skip_if_not_installed("geepack")
+  skip_if_not_installed("emmeans")
+  data(dietox, package = "geepack")
+  dietox$Cu <- factor(dietox$Cu)
+  g <- geepack::geeglm(Weight ~ Time + Cu, id = Pig, data = dietox, corstr = "exchangeable")
+  pm <- suppressWarnings(predictmeans(g, "Cu"))
+  gs_cmp(pm, summary(emmeans::emmeans(g, "Cu")), "Cu")
+  expect_equal(unique(pm$means$df), 857)
+  # the robust (sandwich) SE, not the model-based one
+  K <- Kmatrix(g, "Cu")$K
+  expect_equal(pm$means$std.error, unname(sqrt(rowSums((K %*% vcov(g)) * K))), tolerance = 1e-10)
+  data(ohio, package = "geepack")
+  ohio$smoke <- factor(ohio$smoke)
+  gb <- geepack::geeglm(resp ~ age + smoke, id = id, data = ohio, family = binomial, corstr = "exchangeable")
+  pb <- suppressWarnings(predictmeans(gb, "smoke"))
+  gs_cmp(pb, summary(emmeans::emmeans(gb, "smoke")), "smoke", df = FALSE)
+  expect_true(all(is.infinite(pb$means$df)))
+})
+
+test_that("gee: robust.variance and z tests, as emmeans", {
+  skip_on_cran()
+  skip_if_not_installed("gee")
+  skip_if_not_installed("geepack")
+  skip_if_not_installed("emmeans")
+  data(dietox, package = "geepack")
+  dietox$Cu <- factor(dietox$Cu)
+  utils::capture.output(g <- suppressMessages(gee::gee(Weight ~ Time + Cu, id = Pig, data = dietox,
+                                                        corstr = "exchangeable", silent = TRUE)))
+  pm <- predictmeans(g, "Cu")
+  gs_cmp(pm, summary(emmeans::emmeans(g, "Cu")), "Cu")
+  expect_equal(pm$settings$df_method, "asymptotic (z)")
+  cm <- contrastmeans(g, "Cu", ctrmatrix = rbind("Cu175 - Cu000" = c(-1, 0, 1)))$contrasts
+  ec <- as.data.frame(emmeans::contrast(emmeans::emmeans(g, "Cu"), list("Cu175 - Cu000" = c(-1, 0, 1))))
+  expect_equal(cm$estimate, ec$estimate, tolerance = 1e-8)
+  expect_equal(cm$std.error, ec$SE, tolerance = 1e-8)
+  expect_equal(cm$p.value, ec$p.value, tolerance = 1e-8)
+  data(ohio, package = "geepack")
+  ohio$smoke <- factor(ohio$smoke)
+  utils::capture.output(gb <- suppressMessages(gee::gee(resp ~ age + smoke, id = id, data = ohio, family = binomial,
+                                                         corstr = "exchangeable", silent = TRUE)))
+  pb <- predictmeans(gb, "smoke")
+  gs_cmp(pb, summary(emmeans::emmeans(gb, "smoke")), "smoke")
+  eb <- as.data.frame(summary(emmeans::emmeans(gb, "smoke", type = "response")))
+  expect_equal(pb$means$response, eb$prob, tolerance = 1e-8)
+})
+
+test_that("svyglm: the design-based covariance and residual df, as emmeans", {
+  skip_on_cran()
+  skip_if_not_installed("survey")
+  skip_if_not_installed("emmeans")
+  data(api, package = "survey")
+  ds <- survey::svydesign(id = ~1, strata = ~stype, weights = ~pw, data = apistrat, fpc = ~fpc)
+  s <- survey::svyglm(api00 ~ stype + enroll, design = ds)
+  ps <- suppressWarnings(predictmeans(s, "stype"))
+  gs_cmp(ps, summary(emmeans::emmeans(s, "stype")), "stype")
+  expect_equal(unique(ps$means$df), 194)
+})

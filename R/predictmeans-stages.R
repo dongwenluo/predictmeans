@@ -104,7 +104,7 @@ pm_setup <- function(a) {
   vars <- unlist(strsplit(modelterm, "\\:"))
   # Model frame; for model classes without one, the data recovered by
   # Kmatrix() are used instead (pm_estimate()).
-  mdf <- tryCatch(suppressWarnings(model.frame(model)), error = function(e) NULL)
+  mdf <- pm_model_frame(model)
 
   # predictmeans() tabulates by factors: a covariate is set with 'covariate',
   # and means along a covariate come from covariatemeans() or Kmatrix()

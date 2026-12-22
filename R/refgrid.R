@@ -150,14 +150,20 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
        gam_exclude = gam_exclude, excluded_only = excluded_only)
 }
 
+## The model frame of a fit, or NULL when the class has none (an error, no rows: coxme; not a data frame: gee, whose
+## model.frame() returns its settings list)
+pm_model_frame <- function(model) {
+  f <- tryCatch(suppressWarnings(stats::model.frame(model)), error = function(e) NULL)
+  if (is.data.frame(f) && nrow(f) > 0) f
+}
+
 ## Recover the raw (untransformed) predictor data for the rows used in the fit.
 pm_recover_data <- function(info) {
   model <- info$model
   needed <- unique(c(info$rhs_vars, info$extra_vars))
   wanted <- unique(c(needed, info$resp_vars))
   safe <- function(expr) tryCatch(expr, error = function(e) NULL)
-  frame <- safe(suppressWarnings(model.frame(model)))
-  if (!is.null(frame) && nrow(frame) == 0) frame <- NULL       # (coxme: model.frame() has no rows)
+  frame <- pm_model_frame(model)
   is_nlme <- inherits(model, "lme") || inherits(model, "gls")
   is_mer <- inherits(model, "mer") || inherits(model, "merMod")
 

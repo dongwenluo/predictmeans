@@ -127,7 +127,10 @@ unchanged unless intended, advice only where triggered, NEWS/dev log/O16.
 
 **E. Model coverage.** E1 `?pm_coef`: `geeglm` and `svyglm` take the glm route (they inherit it); `gee` goes
 through emmeans; add both to the tests (`skip_if_not_installed()`, values of `dev/check-gee-survey.R`) and to the
-class table of the `other-classes` article. E2 few clusters: a sandwich covariance (GEE, `vcov = ~ Block`) keeps the
+class table of the `other-classes` article. **E1 done 2026-12-22**: geeglm and svyglm equal emmeans (means, SEs, df: 857 and 194); `gee` fits failed
+(its `model.frame()` is a settings list, and no covariance method): now `pm_model_frame()` (`R/refgrid.R`) and
+`R/adapter-gee.R` (robust.variance, z tests, as emmeans); `test-gee-survey.R`. Binomial geeglm: z tests (emmeans the
+residual df 2145). E2 few clusters: a sandwich covariance (GEE, `vcov = ~ Block`) keeps the
 residual df (857 for 72 pigs in dietox, as emmeans), too many when clusters are few; first a simulation of coverage
 (CR1 with n - p, G - 1, normal), then an option or advice on the evidence. E3 sommer `mmer`: adapter cost; ASReml
 only with the maintainer's licence. An adapter only when a user needs one (CLAUDE.md rule for scam, gss, ...).
@@ -162,3 +165,22 @@ usually at hand), D alongside, E and F on request.
 5. Check: for a stratified survey sample fitted with `svyglm`, is the mean averaged over strata with weights
    proportional to the sums of the survey weights an estimate of the population mean, and the one with row counts
    not? (We think yes.)
+
+### Answers of the outside check (2026-12-22), tested against the code
+
+All five answered yes; each tested here (data, not instructions):
+
+1. Holds. C1 keeps the pieces in coefficient space instead (Phi, Phi_A with P and W), so L = C K goes through
+   `pm_kr_ddf()` and `pm_kr_ftest_parts()` unchanged; equal to the model path at 1e-10 (`test-result-contrasts.R`).
+   As the answer says, Phi_A is needed only for the SEs and the Wald statistic, not for the df.
+2. Holds, and its caveat too. Additive `lm` with A and B associated and a quadratic covariate: the differences are
+   identical for `"equal"`, `"proportional"` and `"rows"` (-0.6613, -1.6991, -1.0378), the means differ (3.14 vs
+   2.20 vs 2.95); `"cells"` changes the differences (-1.0810, -0.6181), as the answer says.
+3. Holds. Exact quadrature for mu = 2 and 0, SD 2: typical 0.3808, averaged 0.2752 (the answer's 0.282 is its
+   probit-type approximation; exact F(2) = 0.7752). In the package (cbpp, `bias_adjust = TRUE`): the means equal
+   quadrature and the pair's response difference is their difference (0.1190; typical cluster 0.1142).
+4. Holds. `c(-d, Inf)` is accepted, `c(d, -d)` stops, `c(-Inf, d)` is labelled non-superiority; the p-value equals
+   emmeans' `side = ">"` at 1e-10 (`test-noninferiority.R`). The pair's direction is the user's (level1 - level2);
+   the help says so.
+5. Holds (identity link; `average = "response"` otherwise, as the answer says). Its caveat that the shares are
+   taken as known, so the SEs leave out their sampling error, was not in the help: added to `?Kmatrix` (weights).
