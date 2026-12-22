@@ -2,6 +2,13 @@
 
 ## Changes that affect results
 
+* A `svyglm` fit with more coefficients than design df (primary sampling units minus strata) stops with a plain
+  message; it gave z tests without a word.
+* The estimand line knows an unnamed `covariate = 0.5` (one value per covariate): it said "covariates at their mean".
+* Results of mixed models keep the Kenward-Roger or Satterthwaite pieces for `contrastmeans(result)` in the space of
+  the means when there are fewer means than coefficients: 10 times smaller for 20 means of 120 coefficients, the
+  same df (to 1e-12).
+
 * Non-inferiority and non-superiority notes name the direction ("of the first level to the second"); `contrastmeans()`
   and `pm_joint()` of a Bayesian, curve, slope or contrast result stop with "pass the model" (a Bayesian result was
   taken for a model and gave an unrelated error).

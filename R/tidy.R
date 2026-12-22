@@ -288,7 +288,7 @@ pm_tidy_parts <- function(e) {
   # whose mean each row is, in one line (B3; NULL when there is nothing to say)
   settings$estimand <- pm_estimand(settings, pm_over_factors(model, g("ctr.matrix")$preddf, vars),
                                    if (!is.null(means$response)) names(tryCatch(pm_re_levels(model), error = function(e) NULL)),
-                                   given = pm_given_covariates(g("covariate")),
+                                   given = g("covariate"),
                                    ba = ba)
   zi <- pm_zi_component(model)
   if (!is.null(zi)) {
@@ -702,11 +702,13 @@ pm_cov_reduce_label <- function(cr) {
 ## are the same), the fixed factors averaged over with their weights, and how the covariates are set. NULL when the
 ## mean averages over nothing. 's': the settings; 'over': pm_over_factors(); 're': names of the grouping factors;
 ## 'given': covariates whose values the user gave.
-## The covariates whose values the user gave: names of a list or named vector, or the names given as text
-pm_given_covariates <- function(cv) {
-  if (is.null(cv)) return(NULL)
-  if (!is.null(names(cv))) return(names(cv))
-  if (is.character(cv)) cv
+## The covariates whose values the user gave ('covariate' of predictmeans()): the names of a list or named vector,
+## or, for an unnamed numerical vector (one value per covariate, in their order), the model's covariates 'cv'
+pm_given_covariates <- function(given, cv) {
+  if (is.null(given)) return(NULL)
+  if (!is.null(names(given))) return(names(given))
+  if (is.numeric(given)) return(cv[seq_len(min(length(given), length(cv)))])
+  if (is.character(given)) given
 }
 
 pm_estimand <- function(s, over, re = NULL, given = NULL, ba = NULL) {
@@ -716,6 +718,7 @@ pm_estimand <- function(s, over, re = NULL, given = NULL, ba = NULL) {
                  flat = "equal weights over the cells with data",
                  user = "your weights (equal weights over the factors they do not name)", w)
   cv <- names(s$covariates)
+  given <- pm_given_covariates(given, cv)
   rest <- setdiff(cv, given)
   parts <- c(
     if (length(re)) {

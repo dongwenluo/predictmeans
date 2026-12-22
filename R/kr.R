@@ -211,15 +211,19 @@ pm_kr_ftest_parts <- function(L, beta, Phi, PhiA) {
   r <- qr(t(L))
   L <- L[r$pivot[seq_len(r$rank)], , drop = FALSE]
   Theta <- crossprod(L, solve(L %*% tcrossprod(Phi, L), L))
-  P <- attr(PhiA, "P")
   W <- attr(PhiA, "W")
   A1 <- A2 <- 0
+  # Theta Phi P_i Phi: from the pieces Phi P_i Phi when given (attribute "D", a result's basis in the space of the
+  # means), else in the model's order of products
+  D <- attr(PhiA, "D")
+  P <- attr(PhiA, "P")
   ThetaPhi <- Theta %*% Phi
-  n_g <- length(P)
+  u <- function(i) if (!is.null(D)) Theta %*% D[[i]] else ThetaPhi %*% P[[i]] %*% Phi
+  n_g <- if (!is.null(D)) length(D) else length(P)
   for (ii in seq_len(n_g)) for (jj in ii:n_g) {
     e <- if (ii == jj) 1 else 2
-    ui <- ThetaPhi %*% P[[ii]] %*% Phi
-    uj <- ThetaPhi %*% P[[jj]] %*% Phi
+    ui <- u(ii)
+    uj <- u(jj)
     A1 <- A1 + e * W[ii, jj] * (sum(diag(ui)) * sum(diag(uj)))
     A2 <- A2 + e * W[ii, jj] * sum(ui * t(uj))
   }
@@ -230,6 +234,15 @@ pm_kr_ftest_parts <- function(L, beta, Phi, PhiA) {
   Fstat <- F_scaling * Wald/q
   c(stat = Fstat, ndf = q, ddf = ddf, F.scaling = F_scaling,
     p.value = stats::pf(Fstat, q, ddf, lower.tail = FALSE))
+}
+
+## The pieces Phi P_i Phi of Kenward-Roger's df and F test: attribute "D" of the adjusted covariance when given (a
+## result's basis projected to the means, R/df-basis.R), else from its attribute "P".
+pm_kr_D <- function(Phi, PhiA) {
+  D <- attr(PhiA, "D")
+  if (!is.null(D)) return(D)
+  Phi <- as.matrix(Phi)
+  lapply(attr(PhiA, "P"), function(Pi) Phi %*% as.matrix(Pi) %*% Phi)
 }
 
 ## Is the observed (or average) information of the variance parameters

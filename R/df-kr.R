@@ -9,16 +9,14 @@
 pm_kr_ddf <- function(L, V0, Vadj) {
   if (!is.matrix(L)) L <- matrix(L, nrow = 1)
   if (!nrow(L)) return(stats::setNames(numeric(0), character(0)))    # (a term without coefficients)
-  P <- attr(Vadj, "P")
   W <- as.matrix(attr(Vadj, "W"))
   V0 <- as.matrix(V0)
   # pbkrtest sums over the upper triangle of W; mirror it to match exactly.
   W[lower.tri(W)] <- t(W)[lower.tri(W)]
   s <- rowSums((L %*% V0) * L)
-  a <- vapply(P, function(Pi) {
-    M <- V0 %*% as.matrix(Pi) %*% V0
-    rowSums((L %*% M) * L) / s
-  }, numeric(nrow(L)))
+  # V0 P_i V0, or given as attribute "D" (a result's basis in the space of the means, R/df-basis.R)
+  D <- pm_kr_D(V0, Vadj)
+  a <- vapply(D, function(M) rowSums((L %*% M) * L) / s, numeric(nrow(L)))
   a <- matrix(a, nrow = nrow(L))
   A <- rowSums((a %*% W) * a)
   ddf <- pm_kr_ddf_formula(A, A, q = 1)

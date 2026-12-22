@@ -101,3 +101,14 @@ test_that("svyglm: the design df without a summary.lm() warning, for every weigh
   f2 <- survey::svyglm(hi ~ stype + sch.wide, design = ds2, family = quasibinomial)
   expect_no_warning(predictmeans(f2, "sch.wide", average = "response"))
 })
+
+test_that("svyglm with more coefficients than design df stops (no silent z tests)", {
+  skip_on_cran()
+  skip_if_not_installed("survey")
+  data(api, package = "survey")
+  d <- apiclus1
+  d$cn <- factor(d$cname)
+  dc <- survey::svydesign(id = ~dnum, weights = ~pw, data = d, fpc = ~fpc)
+  f <- survey::svyglm(api00 ~ stype + cn + ell + meals + mobility + emer, design = dc)
+  expect_error(predictmeans(f, "stype"), "14 df .* 17 coefficients")
+})

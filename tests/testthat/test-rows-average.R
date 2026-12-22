@@ -113,6 +113,7 @@ test_that("additive model: equal, proportional and rows weights give the same li
     expect_equal(pp[[k]]$pairs$estimate, pp[[1]]$pairs$estimate, tolerance = 1e-10)
     expect_equal(pp[[k]]$pairs$std.error, pp[[1]]$pairs$std.error, tolerance = 1e-10)
     expect_false(isTRUE(all.equal(pp[[k]]$pairs$response, pp[[1]]$pairs$response)))   # response scale: differ
+    expect_equal(pp[[k]]$pairs$ratio, pp[[1]]$pairs$ratio, tolerance = 1e-10)          # log link: ratios do not
   }
   expect_false(isTRUE(all.equal(pp[[3]]$means$estimate, pp[[1]]$means$estimate)))      # the means differ
   expect_false(isTRUE(all.equal(pp[[4]]$pairs$estimate, pp[[1]]$pairs$estimate)))     # each level its own sites
@@ -145,4 +146,14 @@ test_that("weights = 'rows' counts cases and trials (aggregated = one row per ca
   }, 0)
   expect_equal(p$means$estimate, unname(m), tolerance = 1e-10)
   expect_equal(p$settings$weights_by, "each data row by its survey weight")
+})
+
+test_that("the estimand line knows an unnamed covariate value", {
+  d <- warpbreaks
+  d$x <- seq_len(nrow(d))
+  f <- lm(breaks ~ wool + tension + x, data = d)
+  expect_equal(predictmeans(f, "wool", covariate = 3)$settings$estimand,
+               "Each mean: averaged over tension with equal weights.")
+  expect_equal(predictmeans(f, "wool", covariate = c(x = 3))$settings$estimand,
+               "Each mean: averaged over tension with equal weights.")
 })

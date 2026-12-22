@@ -92,3 +92,22 @@ test_that("results of other functions stop with 'pass the model'", {
   expect_error(contrastmeans(cm, ctrmatrix = rbind(c(1, -1, 0))), "not a contrastmeans result")
   expect_error(pm_joint(structure(list(), class = "pm_bayesmeans"), "tension"), "not a pm_bayesmeans result")
 })
+
+test_that("KR and Satterthwaite pieces in the space of the means: the model path's df, a smaller basis", {
+  skip_on_cran()
+  set.seed(19)
+  d <- expand.grid(A = factor(1:6), B = factor(1:4), blk = factor(1:5))
+  d$y <- rnorm(nrow(d)) + rnorm(5)[d$blk] + rnorm(30)[interaction(d$blk, d$A)]
+  fm <- lme4::lmer(y ~ A * B + (1 | blk/A), data = d)
+  C <- rbind(c(1, -1, 0, 0, 0, 0), c(1, 1, -2, 0, 0, 0), c(1, 1, 1, -1, -1, -1) / 3)
+  colnames(C) <- levels(d$A)
+  for (dm in c("Kenward-Roger", "Satterthwaite")) {
+    r <- predictmeans(fm, "A", adj = "none", df_method = dm)
+    expect_identical(attr(r, "df_basis")$space, "means")
+    a <- contrastmeans(r, ctrmatrix = C, joint = TRUE)
+    b <- contrastmeans(fm, "A", ctrmatrix = C, joint = TRUE, df_method = dm)
+    expect_equal(a$contrasts$df, b$contrasts$df, tolerance = 1e-10)
+    expect_equal(a$joint$df2, b$joint$df2, tolerance = 1e-10)
+    expect_equal(a$joint$statistic, b$joint$statistic, tolerance = 1e-10)
+  }
+})

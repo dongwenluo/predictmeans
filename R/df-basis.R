@@ -1,6 +1,7 @@
 ## Contrasts and joint tests of a predictmeans() result without the model (C1, dev/review-competitive-2026-12-22.md).
 ##
-## A result keeps what the model's df rule needs, in coefficient space (size p x p per variance parameter, whatever the
+## A result keeps what the model's df rule needs, in coefficient space (p x p per variance parameter), or in the space of
+## the means (m x m) when there are fewer means than coefficients (whatever the
 ## number of data rows or means): K (the means' rows, m x p), the coefficients, Phi (the unadjusted covariance) and
 ##   KR             PhiA with its attributes P (dPhi pieces) and W: pm_kr_ddf() and pm_kr_ftest_parts()
 ##   Satterthwaite  lmerTest's pieces (class pm_satt): pm_satt_ddf() and pm_satt_ftest()
@@ -24,6 +25,10 @@ pm_df_basis <- function(inf, K, model, means_df, terms, Df_user = NULL, perm = F
   if (is.null(Phi) || !identical(dim(Phi), c(p, p))) return(NULL)
   out <- list(K = K, beta = unname(inf$mp$coef), Phi = Phi, user_vcov = !is.null(inf$vcov_label),
               kind = tryCatch(pm_contrast_kind(model, matrix(0, 1, 1)), error = function(e) NULL))
+  # Kenward-Roger and Satterthwaite pieces in the space of the means when there are fewer means than coefficients
+  # (r m^2 numbers instead of r p^2; the same df: every piece is a quadratic form in L = C K)
+  m <- nrow(K)
+  means_space <- m < p
   if (!is.null(Df_user)) {
     out$type <- "one"
     out$df <- as.numeric(Df_user)[1]
@@ -38,19 +43,39 @@ pm_df_basis <- function(inf, K, model, means_df, terms, Df_user = NULL, perm = F
     out$coef_names <- names(inf$mp$coef)
     out$terms <- terms
   } else if (kr) {
-    P <- lapply(attr(va, "P"), as.matrix)
-    if (length(P) * p * p > max_size) return(NULL)
+    P <- attr(va, "P")
     out$type <- "KR"
-    out$PhiA <- structure(as.matrix(va), P = P, W = as.matrix(attr(va, "W")))
+    if (means_space) {
+      # Kenward-Roger needs only L Phi L', L Phi P_i Phi L', L PhiA L' and L beta: with L = C K, the m x m pieces
+      KPhi <- K %*% Phi
+      if (length(P) * m * m > max_size) return(NULL)
+      out$PhiA <- structure(K %*% tcrossprod(as.matrix(va), K), W = as.matrix(attr(va, "W")),
+                            D = lapply(P, function(Pi) KPhi %*% tcrossprod(as.matrix(Pi), KPhi)))
+    } else {
+      if (length(P) * p * p > max_size) return(NULL)
+      out$PhiA <- structure(as.matrix(va), P = lapply(P, as.matrix), W = as.matrix(attr(va, "W")))
+    }
   } else if (identical(inf$df_type, "Satterthwaite") && inherits(va, "pm_satt")) {
-    if (length(va$Jac_list) * p * p > max_size) return(NULL)
     out$type <- "S"
-    out$satt <- va
+    if (means_space) {
+      if (length(va$Jac_list) * m * m > max_size) return(NULL)
+      kk <- function(M) K %*% tcrossprod(as.matrix(M), K)
+      out$satt <- structure(list(vcov_beta = kk(va$vcov_beta), Jac_list = lapply(va$Jac_list, kk),
+                                 vcov_varpar = va$vcov_varpar), class = class(va))
+    } else {
+      if (length(va$Jac_list) * p * p > max_size) return(NULL)
+      out$satt <- va
+    }
   } else {
     return(NULL)
   }
   # the pieces must give the result's own df of a mean: else (a fallback taken inside the model's df, e.g.
   # Kenward-Roger to Satterthwaite) they are not kept
+  if (out$type %in% c("KR", "S") && means_space) {
+    out$space <- "means"
+    out$Phi <- K %*% tcrossprod(Phi, K)
+    out$beta_m <- drop(K %*% out$beta)
+  }
   if (out$type != "one") {
     k <- which(!is.na(means_df))[1]
     d <- if (!is.na(k)) tryCatch(pm_basis_df(out, diag(nrow(K))[k, , drop = FALSE]), error = function(e) NULL)
@@ -67,7 +92,7 @@ pm_basis_order <- function(bs, o) {
 
 ## df of each row of C (contrasts of the means) from a basis: the model's df functions on L = C K
 pm_basis_df <- function(bs, C) {
-  L <- rbind(C) %*% bs$K
+  L <- if (identical(bs$space, "means")) rbind(C) else rbind(C) %*% bs$K
   switch(bs$type, one = rep(bs$df, nrow(L)), io = as.numeric(pm_io_row_df(bs$io, bs$coef_names, L, bs$terms)), KR = as.numeric(pm_kr_ddf(L, bs$Phi, bs$PhiA)),
          S = as.numeric(pm_satt_ddf(L, bs$satt)))
 }
@@ -82,12 +107,16 @@ pm_basis_ftest <- function(bs, C, V = NULL) {
   keep <- r$pivot[seq_len(q)]
   L <- L[keep, , drop = FALSE]
   Lb <- drop(L %*% bs$beta)
+  # (pieces in the space of the means: the same rows of C; the rank is that of C K)
+  ms <- identical(bs$space, "means")
+  Lk <- if (ms) rbind(C)[keep, , drop = FALSE] else L
+  bk <- if (ms) bs$beta_m else bs$beta
   if (bs$type == "KR") {
-    kr <- pm_kr_ftest_parts(L, bs$beta, bs$Phi, bs$PhiA)
+    kr <- pm_kr_ftest_parts(Lk, bk, bs$Phi, bs$PhiA)
     ddf <- unname(kr["ddf"])
     Fv <- unname(kr["stat"])
   } else if (bs$type == "S") {
-    st <- pm_satt_ftest(L, bs$beta, bs$satt)
+    st <- pm_satt_ftest(Lk, bk, bs$satt)
     ddf <- st[["ddf"]]
     Fv <- st[["F"]]
   } else {

@@ -43,7 +43,17 @@ pm_model_df.lm <- function(model, ...) {          # aov, lm, glm
   summary(model)$df[2]
 }
 #' @exportS3Method NULL
-pm_model_df.svyglm <- function(model, ...) model$df.residual   # the design df (as emmeans); summary.lm() warns on it
+## the design df (as emmeans; summary.lm() warns on it). Not positive: more coefficients than the design has df (PSUs
+## minus strata), so the design-based covariance is singular; survey's summary() gives NaN p-values. A stop, never z
+pm_model_df.svyglm <- function(model, ...) {
+  df <- model$df.residual
+  if (!is.finite(df) || df <= 0) {
+    stop("the survey design has ", survey::degf(model$survey.design), " df (primary sampling units minus strata) but ",
+         "the model has ", sum(!is.na(stats::coef(model))), " coefficients: its design-based covariance is singular ",
+         "and there are no df for t tests. Fit fewer terms.", call. = FALSE)
+  }
+  df
+}
 #' @exportS3Method NULL
 pm_model_df.gls <- function(model, ...) model$dims[["N"]] - model$dims[["p"]]
 #' @exportS3Method NULL
