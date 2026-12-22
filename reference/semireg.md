@@ -463,8 +463,13 @@ predictmeans(fm, "QB", covariate = c(pressure = 1))$means
 #>    QB estimate std.error       df conf.low conf.high estimable
 #> 1 200 36.30263 0.9244762 36.54780 34.42868  38.17658      TRUE
 #> 2 300 38.81293 0.9262633 36.79719 36.93579  40.69006      TRUE
+semipred(fm, "QB", "pressure")$plt
+
+# \donttest{
+## the 300 and 200 curves compared along pressure: simultaneous band, where they differ
 semipred(fm, "QB", "pressure", contr = c("300", "200"), band = "simultaneous")$plt
 
+# }
 
 ## 2. A designed experiment: treatments on the whole plots of six blocks, curves over time;
 ##    treatment means at a time get Satterthwaite df from the whole-plot stratum
@@ -480,7 +485,7 @@ predictmeans(fsp, "A", covariate = c(t = 5), adj = "none")$pairs
 #> 2  a1 - a3     a1     a3  0.1291968 0.1602868 25.01663 -0.20090884 0.45930242
 #> 3  a2 - a3     a2     a3  0.3741527 0.1615742 25.78521  0.04189739 0.70640793
 #>    statistic    p.value      p.adj       lsd p.method
-#> 1 -1.5204680 0.14069552 0.14069552 0.3314711        t
+#> 1 -1.5204680 0.14069551 0.14069551 0.3314711        t
 #> 2  0.8060353 0.42781848 0.42781848 0.3301056        t
 #> 3  2.3156705 0.02879782 0.02879782 0.3322553        t
 
@@ -551,7 +556,7 @@ anova(fo)$smooth          # a variance per penalty of the surface
 #> 5 t2(inversion.base.height,inversion.base.temp) (3 blocks jointly)        NA
 #>      logLik logLik.without          LRT      p.value
 #> 1 -1022.055      -1040.213 3.631529e+01 8.392096e-10
-#> 2 -1022.055      -1022.055 2.169145e-10 4.999941e-01
+#> 2 -1022.055      -1022.055 2.160050e-10 4.999941e-01
 #> 3 -1022.055      -1022.438 7.662851e-01 1.906844e-01
 #> 4 -1022.055      -1026.259 8.407200e+00 1.868689e-03
 #> 5 -1022.055      -1035.339 2.656744e+01 1.640430e-06
@@ -596,9 +601,9 @@ if (requireNamespace("HRW", quietly = TRUE)) {
   predictmeans(fw, "district", covariate = c(construction.date = 1980))$means
 }
 #>      district estimate std.error  df conf.low conf.high estimable
-#> 1     Mokotow 130.9224  3.510868 401 124.0204  137.8244      TRUE
-#> 2 Srodmiescie 138.2199  8.320739 401 121.8621  154.5776      TRUE
-#> 3        Wola 118.9151  3.389983 401 112.2507  125.5795      TRUE
-#> 4    Zoliborz 131.6010  5.959415 401 119.8854  143.3166      TRUE
+#> 1     Mokotow 130.9225  3.510808 401 124.0206  137.8244      TRUE
+#> 2 Srodmiescie 138.2206  8.320824 401 121.8628  154.5785      TRUE
+#> 3        Wola 118.9151  3.390002 401 112.2507  125.5795      TRUE
+#> 4    Zoliborz 131.6011  5.959450 401 119.8854  143.3168      TRUE
 # }
 ```

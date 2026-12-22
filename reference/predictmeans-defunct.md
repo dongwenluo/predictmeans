@@ -14,6 +14,17 @@ shows the 1.1.1 code beside the 2.0 code.
 | `R2_glmm()` | [`R2_model`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)`(model)`: the same values, as numbers |
 | `permanova.lmer()` | [`permmodels`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)`(model, type = )`: Freedman-Lane permutations, so the p-values differ from the refits of `permanova.lmer()` |
 
+## Usage
+
+``` r
+smZ(...)
+permglmer(...)
+permglmmTMB(...)
+permanova.lmer(...)
+ci_mcp(...)
+R2_glmm(...)
+```
+
 ## Arguments
 
 - ...:

@@ -342,8 +342,8 @@ pm_equation(fm, type = "fitted")
 #> 
 #> Estimates rounded to 4 significant digits.
 #> The equation is the fixed part: the mean of a typical unit (random effects 0).
-fv <- lmer(yield ~ nitro * Variety + (1 | Block / Variety), data = transform(Oats, nitro = as.numeric(
-  as.character(nitro))))
+oats <- transform(Oats, nitro = as.numeric(as.character(nitro)))
+fv <- lmer(yield ~ nitro * Variety + (1 | Block / Variety), data = oats)
 eq <- pm_equation(fv, type = "by")     # one line per Variety in nitro
 eq
 #> Variety = Golden Rain:  fitted yield = 81.9 + 75.33 nitro

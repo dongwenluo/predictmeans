@@ -28,6 +28,43 @@ Means, pairs, contrasts and slopes are described in
 [`tidy.predictmeans`](https://dongwenluo.github.io/predictmeans/reference/tidy.predictmeans.md)
 (with `scale =`).
 
+## Usage
+
+``` r
+# S3 method for class 'pm_varcomp'
+tidy(x, ...)
+# S3 method for class 'pm_heritability'
+tidy(x, ...)
+# S3 method for class 'pm_check'
+tidy(x, ...)
+# S3 method for class 'pm_joint'
+tidy(x, ...)
+# S3 method for class 'pm_permmodels'
+tidy(x, what = c("coefficients", "anova"), ...)
+# S3 method for class 'pm_permlmer'
+tidy(x, ...)
+# S3 method for class 'pm_anova'
+tidy(x, ...)
+# S3 method for class 'pm_semi_anova'
+tidy(x, what = c("fixed", "smooth"), ...)
+# S3 method for class 'pm_survmeans'
+tidy(x, what = c("curves", "medians"), ...)
+# S3 method for class 'pm_r2'
+tidy(x, ...)
+# S3 method for class 'pm_bayes_r2'
+tidy(x, ...)
+# S3 method for class 'pm_variogram'
+tidy(x, ...)
+# S3 method for class 'semireg'
+glance(x, ...)
+# S3 method for class 'contrastmeans'
+glance(x, ...)
+# S3 method for class 'pm_curves'
+glance(x, ...)
+# S3 method for class 'pm_slopes'
+glance(x, ...)
+```
+
 ## Arguments
 
 - x:

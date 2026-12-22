@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -338,8 +338,13 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    QB estimate std.error       df conf.low conf.high estimable</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 200 36.30263 0.9244762 36.54780 34.42868  38.17658      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 300 38.81293 0.9262633 36.79719 36.93579  40.69006      TRUE</span>
-<span class="r-in"><span><span class="fu"><a href="semipred.html">semipred</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, <span class="st">"pressure"</span>, contr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"300"</span>, <span class="st">"200"</span><span class="op">)</span>, band <span class="op">=</span> <span class="st">"simultaneous"</span><span class="op">)</span><span class="op">$</span><span class="va">plt</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="semipred.html">semipred</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, <span class="st">"pressure"</span><span class="op">)</span><span class="op">$</span><span class="va">plt</span></span></span>
 <span class="r-plt img"><img src="semireg-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+<span class="r-in"><span><span class="co">## the 300 and 200 curves compared along pressure: simultaneous band, where they differ</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="semipred.html">semipred</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, <span class="st">"pressure"</span>, contr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"300"</span>, <span class="st">"200"</span><span class="op">)</span>, band <span class="op">=</span> <span class="st">"simultaneous"</span><span class="op">)</span><span class="op">$</span><span class="va">plt</span></span></span>
+<span class="r-plt img"><img src="semireg-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## 2. A designed experiment: treatments on the whole plots of six blocks, curves over time;</span></span></span>
 <span class="r-in"><span><span class="co">##    treatment means at a time get Satterthwaite df from the whole-plot stratum</span></span></span>
@@ -355,7 +360,7 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2  a1 - a3     a1     a3  0.1291968 0.1602868 25.01663 -0.20090884 0.45930242</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3  a2 - a3     a2     a3  0.3741527 0.1615742 25.78521  0.04189739 0.70640793</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    statistic    p.value      p.adj       lsd p.method</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -1.5204680 0.14069552 0.14069552 0.3314711        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -1.5204680 0.14069551 0.14069551 0.3314711        t</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2  0.8060353 0.42781848 0.42781848 0.3301056        t</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3  2.3156705 0.02879782 0.02879782 0.3322553        t</span>
 <span class="r-in"><span></span></span>
@@ -411,7 +416,7 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span><span class="va">fs</span> <span class="op">&lt;-</span> <span class="fu">semireg</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">day</span> <span class="op">+</span> <span class="fu">s</span><span class="op">(</span><span class="va">day</span>, bs <span class="op">=</span> <span class="st">"user"</span>, xt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>basis <span class="op">=</span> <span class="va">season</span>, null <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>              data <span class="op">=</span> <span class="va">ds</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="semipred.html">semipred</a></span><span class="op">(</span><span class="va">fs</span>, covariate <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span><span class="op">$</span><span class="va">plt</span></span></span>
-<span class="r-plt img"><img src="semireg-2.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="semireg-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co">## 6. A tensor-product surface for two covariates on different scales (data(ozoneCalif)),</span></span></span>
 <span class="r-in"><span><span class="co">##    and a curve in a third</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">ozoneCalif</span><span class="op">)</span></span></span>
@@ -426,7 +431,7 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 t2(inversion.base.height,inversion.base.temp) (3 blocks jointly)        NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      logLik logLik.without          LRT      p.value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 -1022.055      -1040.213 3.631529e+01 8.392096e-10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -1022.055      -1022.055 2.169145e-10 4.999941e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -1022.055      -1022.055 2.160050e-10 4.999941e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 -1022.055      -1022.438 7.662851e-01 1.906844e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 -1022.055      -1026.259 8.407200e+00 1.868689e-03</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 -1022.055      -1035.339 2.656744e+01 1.640430e-06</span>
@@ -437,7 +442,7 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4      0.5 chi2(0) + 0.5 chi2(1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 binomial mixture of chi2(0..3)</span>
 <span class="r-in"><span><span class="fu"><a href="semipred.html">semipred</a></span><span class="op">(</span><span class="va">fo</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"inversion.base.height"</span>, <span class="st">"inversion.base.temp"</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">plt</span></span></span>
-<span class="r-plt img"><img src="semireg-3.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="semireg-4.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co">## 7. Binary responses with a random intercept per child (HRW::indonRespir): the probability</span></span></span>
 <span class="r-in"><span><span class="co">##    of a respiratory infection over age</span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"HRW"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
@@ -447,7 +452,7 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span>                family <span class="op">=</span> <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">indonRespir</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="semipred.html">semipred</a></span><span class="op">(</span><span class="va">fb</span>, <span class="st">"age"</span>, <span class="st">"age"</span><span class="op">)</span><span class="op">$</span><span class="va">plt</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-plt img"><img src="semireg-4.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="semireg-5.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## 8. Subject-specific curves: each subject's own straight line, (Days | Subject), and its</span></span></span>
 <span class="r-in"><span><span class="co">##    own spline deviation, one variance for all; are the subjects' curves straight lines?</span></span></span>
@@ -471,10 +476,10 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span>  <span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fw</span>, <span class="st">"district"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>construction.date <span class="op">=</span> <span class="fl">1980</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">means</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      district estimate std.error  df conf.low conf.high estimable</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     Mokotow 130.9224  3.510868 401 124.0204  137.8244      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Srodmiescie 138.2199  8.320739 401 121.8621  154.5776      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3        Wola 118.9151  3.389983 401 112.2507  125.5795      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    Zoliborz 131.6010  5.959415 401 119.8854  143.3166      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     Mokotow 130.9225  3.510808 401 124.0206  137.8244      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Srodmiescie 138.2206  8.320824 401 121.8628  154.5785      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3        Wola 118.9151  3.390002 401 112.2507  125.5795      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    Zoliborz 131.6011  5.959450 401 119.8854  143.3168      TRUE</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
