@@ -12,7 +12,7 @@
 #'               df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'       "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
 #'               joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL,
-#'               mean_type=NULL, ...)
+#'               mean_type=NULL, equivalence_scale=c("comparison", "ratio", "response"), ...)
 #' @param model A fitted model, as for \code{\link{predictmeans}}; or a \code{predictmeans()} result: its means,
 #'   covariance and df method are used without the model (also after \code{saveRDS()}), with the same numbers as from
 #'   the model. Then \code{modelterm} may be left out, and \code{permlist}, \code{df_method}, \code{weights},

@@ -10,7 +10,7 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
               df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment",
       "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
               joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL,
-              mean_type=NULL, ...)
+              mean_type=NULL, equivalence_scale=c("comparison", "ratio", "response"), ...)
 }
 \arguments{
 \item{model}{A fitted model, as for \code{\link{predictmeans}}; or a \code{predictmeans()} result: its means,

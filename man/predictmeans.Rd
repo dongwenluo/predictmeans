@@ -12,7 +12,8 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
   df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment",
     "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
   vcov=NULL,
-  equivalence=NULL, bias_adjust=FALSE, sigma=NULL, average=c("link", "response"),
+  equivalence=NULL, equivalence_scale=c("comparison", "response", "ratio"),
+  bias_adjust=FALSE, sigma=NULL, average=c("link", "response"),
   mean_type=c("conditional", "overall", "prob", "mean_class", "prob_diff", "link"),
   pairwise=NULL, ...)
 }

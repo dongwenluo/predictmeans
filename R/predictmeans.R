@@ -16,7 +16,8 @@
 #'   df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'     "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
 #'   vcov=NULL,
-#'   equivalence=NULL, bias_adjust=FALSE, sigma=NULL, average=c("link", "response"),
+#'   equivalence=NULL, equivalence_scale=c("comparison", "response", "ratio"),
+#'   bias_adjust=FALSE, sigma=NULL, average=c("link", "response"),
 #'   mean_type=c("conditional", "overall", "prob", "mean_class", "prob_diff", "link"),
 #'   pairwise=NULL, ...)
 #' @param model Model object returned by \code{aov}, \code{lm}, \code{glm}, \code{MASS::polr}, \code{ordinal::clm}, \code{ordinal::clmm}, \code{VGAM::vglm} (ordinal and multinomial families), \code{nnet::multinom}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
