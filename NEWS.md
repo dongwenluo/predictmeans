@@ -70,6 +70,10 @@
 
 ## New features
 
+* Advice `rd_wald_few_events`: equivalence or non-inferiority margins of a risk difference (`equivalence_scale =
+  "response"`, binomial fits) with fewer than 10 events or non-events in a level. The delta-method test then rejects
+  too often (up to 10% at the 5% level in a simulation, `dev/sim-rd-wald/`); the advice names a score or exact test.
+
 * `equivalence_scale` in `predictmeans()` and `contrastmeans()`: equivalence and non-inferiority margins as ratios
   (`equivalence = c(0.8, 1.25), equivalence_scale = "ratio"` for log, logit and Cox models: tested as their logs,
   the note names the odds or hazard ratio), or on the response scale in `predictmeans()` (a risk difference

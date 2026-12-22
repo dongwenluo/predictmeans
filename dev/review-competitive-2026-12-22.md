@@ -303,4 +303,5 @@ Questions for an outside check (these three):
    for the column; it now also says the ratio margins test those ratios (test in test-noninferiority.R).
 4. Delta-method TOST of a risk difference: holds asymptotically; predictmeans uses the one-sided test for c(-d, Inf).
    Its caveat (skewed Wald statistic near 0 or 1, score tests such as Miettinen-Nurminen better there) is not flagged
-   by any advice; left as a possible later item.
+   by any advice; now advice `rd_wald_few_events` (maintainer: "Add the advice"): fewer than 10 events or non-events
+   in a level; simulation `dev/sim-rd-wald/` (5.6-9.9% at the 5% level below 10, 5.0-5.7% from 10 on).
