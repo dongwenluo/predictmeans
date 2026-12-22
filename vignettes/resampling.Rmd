@@ -168,6 +168,7 @@ pm <- predictmeans(fm, "nitro", permlist = perm, ncore = 1)
 summary(pm)
 #> Predicted means for 'nitro' (lmerMod model; df: permutation)
 #> Confidence limits: 95% (the model's t limits of each mean; the permutation tests are of the comparisons)
+#> Each mean: averaged over Variety with equal weights.
 #> 
 #>  nitro estimate std.error df conf.low conf.high group
 #>      0    79.39     7.175 NA    62.32     96.46   a  
@@ -233,6 +234,7 @@ pmw <- predictmeans(fm, "nitro", permlist = perm, adj = "westfall",
 summary(pmw)
 #> Predicted means for 'nitro' (lmerMod model; df: permutation)
 #> Confidence limits: 95% (the model's t limits of each mean; the permutation tests are of the comparisons)
+#> Each mean: averaged over Variety with equal weights.
 #> 
 #>  nitro estimate std.error df conf.low conf.high group
 #>      0    79.39     7.175 NA    62.32     96.46   a  
@@ -467,6 +469,7 @@ pmb <- predictmeans(fm_clin, "Treatment", permlist = boot,
 summary(pmb)
 #> Predicted means for 'Treatment' (glmerMod model; df: permutation)
 #> Confidence limits: 95% (the model's t limits of each mean; the permutation tests are of the comparisons)
+#> Each mean: for a typical Clinic (random effects at 0).
 #> 
 #>  Treatment estimate std.error df conf.low conf.high response response.std.error
 #>    control  -1.1965    0.5529 NA   -2.285   -0.1079   0.2321            0.09854
@@ -478,8 +481,8 @@ summary(pmb)
 #> 1 pairwise comparisons; 1 with p < 0.05.
 #>        contrast estimate std.error df conf.low conf.high statistic p.value
 #>  control - drug  -0.7382    0.3004 NA   -1.269   -0.2078    -2.458    0.03
-#>  odds.ratio
-#>       0.478
+#>  odds.ratio response
+#>       0.478  -0.1553
 #> 
 #> SED: 0.3004 (equal for all pairs)
 #> LSD (5%): 0.5304 (equal for all pairs)
