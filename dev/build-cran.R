@@ -149,7 +149,10 @@ unlink(grid)
 stopifnot(!file.exists(grid))
 stopifnot(!length(list.files(src, "^brms-.*\\.rds$", recursive = TRUE)))
 version <- read.dcf(file.path(src, "DESCRIPTION"), "Version")[1, 1]
-dev_version <- grepl("\\.9000$", version)
+# a development version: one --as-cran notes for "large components" (.9000, .9001, ...), R's rule in
+# tools:::.check_package_CRAN_incoming()
+parts <- unlist(package_version(version))
+dev_version <- any(parts >= 1234 & parts != as.integer(format(Sys.Date(), "%Y")))
 message("predictmeans ", version, " from ", branch, " at ", commit, " (", length(fits), " brms fits left out)")
 if (dev_version) message("Note: ", version, " is a development version, not one to submit.")
 if (!identical(branch, "main")) message("Note: not built from main.")
