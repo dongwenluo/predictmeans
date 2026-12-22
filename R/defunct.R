@@ -14,6 +14,13 @@
 #'   \code{permanova.lmer()} \tab \code{\link{permmodels}(model, type = )}: Freedman-Lane permutations, so the
 #'     p-values differ from the refits of \code{permanova.lmer()} \cr
 #' }
+#' @usage
+#' smZ(...)
+#' permglmer(...)
+#' permglmmTMB(...)
+#' permanova.lmer(...)
+#' ci_mcp(...)
+#' R2_glmm(...)
 #' @param ... Not used.
 #' @name predictmeans-defunct
 #' @aliases smZ permglmer permglmmTMB permanova.lmer ci_mcp R2_glmm

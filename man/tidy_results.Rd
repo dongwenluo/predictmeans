@@ -19,6 +19,24 @@
 \alias{glance.pm_slopes}
 \alias{tidy.pm_bayes_r2}
 \title{Tidy Tables of predictmeans Results}
+\usage{
+\method{tidy}{pm_varcomp}(x, ...)
+\method{tidy}{pm_heritability}(x, ...)
+\method{tidy}{pm_check}(x, ...)
+\method{tidy}{pm_joint}(x, ...)
+\method{tidy}{pm_permmodels}(x, what = c("coefficients", "anova"), ...)
+\method{tidy}{pm_permlmer}(x, ...)
+\method{tidy}{pm_anova}(x, ...)
+\method{tidy}{pm_semi_anova}(x, what = c("fixed", "smooth"), ...)
+\method{tidy}{pm_survmeans}(x, what = c("curves", "medians"), ...)
+\method{tidy}{pm_r2}(x, ...)
+\method{tidy}{pm_bayes_r2}(x, ...)
+\method{tidy}{pm_variogram}(x, ...)
+\method{glance}{semireg}(x, ...)
+\method{glance}{contrastmeans}(x, ...)
+\method{glance}{pm_curves}(x, ...)
+\method{glance}{pm_slopes}(x, ...)
+}
 \arguments{
 \item{x}{A result of \code{\link{varcomp}}, \code{\link{heritability}}, \code{\link{pm_check}},
 \code{\link{pm_joint}}, \code{\link{permmodels}} or \code{\link{bootmodels}}, \code{\link{permlmer}},

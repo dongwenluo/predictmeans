@@ -5895,3 +5895,5 @@ over budget). Now `?semireg` 2.0 s and `?semireg_tmb` 2.2 s (budget 2.5 s, half 
 branch.
 
 2026-12-22, release 2.0.2 (resubmission: CRAN's pre-test rejected the 2.0.2 of 2026-12-11 for the moved vsni.co.uk URL, fixed on main since). Rule no. 1 review of `8630154..HEAD`: no findings (`pm_sim_crit()` whole calls identical at tolerance 0). `?pm_equation` example split so no line is over 100 characters (R CMD check NOTE). Version 2.0.2; NEWS.md development section merged into the 2.0.2 section.
+
+2026-12-22, CRAN pre-test of the 2.0.2 resubmission (Debian r-devel; Windows OK): NOTE 'Rd files without \usage: tidy_results.Rd; \arguments should not be documented without \usage' (new in R-devel, not seen by R 4.6.2). `?tidy_results` gets an `@usage` with the 16 S3 methods it documents, and `?predictmeans-defunct` (the same case) one with the six removed functions; `devtools::check_man()` clean.

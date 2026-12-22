@@ -9,6 +9,14 @@
 \alias{ci_mcp}
 \alias{R2_glmm}
 \title{Functions removed in predictmeans 2.0}
+\usage{
+smZ(...)
+permglmer(...)
+permglmmTMB(...)
+permanova.lmer(...)
+ci_mcp(...)
+R2_glmm(...)
+}
 \arguments{
 \item{...}{Not used.}
 }

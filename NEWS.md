@@ -432,6 +432,8 @@
 
 ## Documentation and wording
 
+* The help pages `?tidy_results` and `?predictmeans-defunct` have a usage section (an R-devel check NOTE).
+
 * The DESCRIPTION title and text, the README and `vignette("predictmeans")` now name all model classes covered
   (ordinal, survival, Bayesian `brms`, `rstanarm` and `MCMCglmm`) and the tables and figures for a paper. The
   vignette checks the model and reads `advice()` before the means, says what `adj` asks for, and lists the
