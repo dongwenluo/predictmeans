@@ -26,10 +26,12 @@ followed by hand (see "How a block is finished").
   absent (`read_fit()`), so they can be left out of a built package.
 - CRAN tarball: `Rscript dev/build-cran.R main [check]` builds `predictmeans_<version>.tar.gz` from a commit
   (`git archive`: the committed files only) without the brms fits (about 4 MB) into `c:/Work 2022/predictmeans-cran`
-  (`options(pm.out = )` for another folder); `check` runs R CMD check --as-cran on it with NOT_CRAN=false. The
-  brms fits stay in git and in the tarball CI builds, so CI keeps running the Bayesian tests. Release steps: merge to
-  `main` with CI green; bump DESCRIPTION and the NEWS heading; write `cran-comments.md` in the output folder; run the
-  script with `check` (it checks the PDF and HTML manual as CRAN does and stops on a NOTE for a release version);
+  (`options(pm.out = )` for another folder); `check` runs R-devel's Rd contents check and R CMD check --as-cran on it
+  with NOT_CRAN=false. The brms fits stay in git and in the tarball CI builds, so CI keeps running the Bayesian tests.
+  Release steps: merge to `main` with CI green; bump DESCRIPTION and the NEWS heading; write `cran-comments.md` in
+  the output folder; run the script with `check` (it first checks that LaTeX, HTML Tidy and V8 are there, prints the
+  tarball's md5 to compare with the upload, runs R-devel's Rd contents check, then checks the PDF and HTML manual as
+  CRAN does; a NOTE stops a release version);
   CI's R-devel job must have no NOTE (it fails on one since 2026-12-22: R-devel gets CRAN's new checks first, and
   the `\usage` NOTE that rejected 2.0.2 on 2026-12-22 showed only there, while CRAN's Windows R-devel pre-test passed);
   win-builder and mac-builder (`devtools::check_win_devel()`, `check_win_release()`,
@@ -77,6 +79,11 @@ branch from 2026-12-11, `local-dev` from 2026-12-10). The cloud branch is idle a
   `?pm_equation` example line under 100 characters, version 2.0.2, NEWS development section merged into 2.0.2.
 - Then (2026-12-22): CRAN's Debian R-devel pre-test NOTE (`\arguments` without `\usage`, new in R-devel with `--as-cran`): `?tidy_results` and `?predictmeans-defunct` get a usage section. CI's R-devel job had shown the NOTE but
   passed; the R-devel and "as on CRAN" jobs now fail on a NOTE, and `dev/build-cran.R` checks the PDF and HTML manual and stops on a NOTE for a release. R-devel's `checkRdContents()` (from its source) finds nothing now.
+- Then (2026-12-22): `dev/build-cran.R` with `check` runs the checks done by hand for the resubmission: LaTeX, HTML
+  Tidy and V8 before the build (`check_manual_tools()`: a missing one gave a NOTE only after 13 minutes), the
+  tarball's md5, and R-devel's Rd contents check on the tarball before R CMD check (`rdevel_rd_contents()`: R-devel's
+  `checkRdContents()` from its `tools/R/QC.R`, with `--as-cran`'s `_R_CHECK_RD_CONTENTS_USAGE_`). It gives CRAN's
+  NOTE word for word on `0c69b9f` and nothing now. NEWS.md not changed: it is in the tarball submitted from `9748609`.
 - Last done (2026-12-11): **2.0.2 submitted to CRAN** (tag `v2.0.2` on `1e67383`, the commit the submitted tarball was built from; PRs #85 and #86, then `main` = `12a9444`, which differs from the tag only by the Cave (2021) URL fix `82a0661` and one duplicate logo removed). Block A: the agent skill restructured (`SKILL.md` + seven `references/*.md`; `inst/llms-context.md` an index). Block B: documentation review of the README, NEWS (regrouped), DESCRIPTION, every vignette, article and help page. Tarball 5.45 MB -> 3.05 MB (`workflow.webp`, palette PNGs for the smooth vignette, the Genstat grid fixture left out of the CRAN build). `dev/ai-eval/` works on Windows (`proc.R`) and has a Codex agent; the real evaluation was never run (no `claude`/`codex` CLI here). The local `R CMD check --as-cran` on the submitted tarball had one NOTE, the moved Cave URL (fixed on `main` after the build). `dev/build-cran.R` now fetches and builds from `origin/<branch>` (a build from a stale local `main` produced 2.0.1.9000 once). Development version 2.0.2.9000 started.
 - Next after CRAN accepts 2.0.2: watch the CRAN reply (a human reviewer may ask about the URL NOTE: it is already fixed on `main`); then the paper (plan Part C) and the Piepho note as below.
 - Last done: predictmeans 2.0.1 released on CRAN (2026-12-03; tag `v2.0.1` on `a8147de`): splines blocks 1-10, plot style, Bayesian block F, docs (PRs #66-#74). Development version 2.0.1.9000 started. The articles `bayesian` and `survival` are now precomputed (website build installs no Stan packages).
