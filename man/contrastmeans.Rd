@@ -13,7 +13,11 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
               mean_type=NULL, ...)
 }
 \arguments{
-\item{model}{A fitted model, as for \code{\link{predictmeans}}.}
+\item{model}{A fitted model, as for \code{\link{predictmeans}}; or a \code{predictmeans()} result: its means,
+covariance and df method are used without the model (also after \code{saveRDS()}), with the same numbers as from
+the model. Then \code{modelterm} may be left out, and \code{permlist}, \code{df_method}, \code{weights},
+\code{vcov}, \code{vcov_adjust} and \code{mean_type} can't be given (they are the result's). Results with
+means over empty cells, permutation and Bayesian results stop: pass the model.}
 
 \item{modelterm}{Name (in "quotes") of the model term whose means the contrasts compare, e.g. "A" or
 "A:B" (the order of the factors does not matter).}

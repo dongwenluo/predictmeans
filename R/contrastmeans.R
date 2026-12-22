@@ -13,7 +13,11 @@
 #'       "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
 #'               joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL,
 #'               mean_type=NULL, ...)
-#' @param model A fitted model, as for \code{\link{predictmeans}}.
+#' @param model A fitted model, as for \code{\link{predictmeans}}; or a \code{predictmeans()} result: its means,
+#'   covariance and df method are used without the model (also after \code{saveRDS()}), with the same numbers as from
+#'   the model. Then \code{modelterm} may be left out, and \code{permlist}, \code{df_method}, \code{weights},
+#'   \code{vcov}, \code{vcov_adjust} and \code{mean_type} can't be given (they are the result's). Results with
+#'   means over empty cells, permutation and Bayesian results stop: pass the model.
 #' @param modelterm Name (in "quotes") of the model term whose means the contrasts compare, e.g. "A" or
 #'   "A:B" (the order of the factors does not matter).
 #' @param ctrmatrix A specified contrast matrix. If it is missing, an edit window asks for it (interactive sessions only). The columns can be named by level (e.g. from \code{\link{specify_contrast}}); levels that are not given get zero weight.
@@ -141,6 +145,13 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
                           joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL,
                           mean_type=NULL, ...) {
   pm_defunct("contrastmeans", match.call(), strict = TRUE, formals_of = formals(sys.function()))
+  if (inherits(model, "predictmeans")) {          # contrasts of a result's means (C1)
+    given <- c("permlist", "vcov_adjust", "df_method", "vcov", "weights", "mean_type")
+    env <- environment()
+    given <- given[!vapply(given, function(a) eval(call("missing", as.name(a)), env), logical(1))]
+    return(pm_contrastmeans_result(model, if (!missing(modelterm)) modelterm, if (!missing(ctrmatrix)) ctrmatrix,
+                                   ctrnames, adj, conf_level, equivalence, joint, given))
+  }
   if (inherits(model, "semireg")) {
     # (it took the fit as a plain model: SEs neither the semireg pairs' nor the mixed model's, df Inf as "residual")
     stop("contrastmeans() does not handle semireg() fits: use predictmeans(fit, modelterm) for their pairs (smooths ",
@@ -264,28 +275,11 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   cor.contr <- as.matrix(vcov.contr * (t(dv) %*% dv))
 
   if (missing(permlist)) {
-   # t.p.value <- 2*pt(-abs(t.v), Df)
-	t.p.value <- apply(cbind(t.v, Df), 1, function(x) 2*pt(-abs(x[1]), x[2]))
-    p_raw <- t.p.value
-    # one family, or one per group of contrast_family(by = ) (R/p-adjust.R); Scheffe with the rank of the
-    # contrasts of each family that are tested
-    ok_c <- !is.na(as.vector(cm)) & !is.na(ses)
-    fams <- pm_families(fam_vec, est = ok_c, need_rank = adj == "scheffe", L = ctrmatrix)
-    t.p.value <- pm_adjust_p(adj, t.v, t.p.value, rep_len(Df, nr), fams, R = cor.contr)
-    crit <- stats::qt(1 - level/2, Df)
-    # simultaneous limits that agree with the adjusted p-values (R/p-adjust.R)
-    crit_adj <- pm_adjust_crit(adj, level, rep_len(Df, nr), fams, R = cor.contr)
+    tt <- pm_contrast_t(ctrmatrix, cm, ses, cor.contr, Df, adj, level, fam_vec, equivalence, cr,
+                        pm_contrast_kind(model, ctrmatrix), inf$vcov_label)
+    tab <- tt$tab
+    out.put <- tt$out.put
     eqm <- pm_equiv_margins(equivalence)
-    p_equiv <- if (!is.null(eqm)) pm_tost(as.vector(cm), ses, Df, eqm)
-    # the table, once; the 1.x table is read from it
-    tab <- pm_contrast_table(rownames(ctrmatrix), cm, ses, rep_len(Df, nr), t.v, p_raw, t.p.value, crit, ses, crit_adj,
-                             p_equiv, "t", cr, pm_contrast_kind(model, ctrmatrix))
-    out.put <- pm_contrast_legacy(tab, rownames(ctrmatrix), perm = FALSE)
-    attr(out.put,"Note") <- paste("The p-value is adjusted by", sQuote(adj), "method, if p-value = 0 means p-value < 0.0001.")
-    if (!is.null(inf$vcov_label)) {
-      attr(out.put, "Note") <- paste0(attr(out.put, "Note"), " Standard errors from the covariance given by 'vcov' (",
-                                      inf$vcov_label, ").")
-    }
     }else{
   	nsim <- pm_perm_n(permlist)
   if (adj == "scheffe") stop("adj = \"scheffe\" is not available for permutation p-values; use another 'adj'.",
@@ -329,17 +323,9 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
     jt <- pm_joint(model, modelterm, ctrmatrix = ctrmatrix, df_method = df_method, weights = weights, vcov = vcov,
                    advice = FALSE)
     if (!missing(permlist)) jt$Perm_p_value <- pm_perm_p(fam$Fobs, fam$F, fam$exact)
-    dfm <- attr(jt, "df_method")
-    jt_raw <- jt
-    rownames(jt_raw) <- NULL
-    jt[] <- lapply(jt, function(v) if (is.numeric(v)) round(v, 4) else v)
-    rownames(jt) <- "all contrasts"
-    attr(jt, "Note") <- paste0("F test of all the contrasts together (", nrow(ctrmatrix), " contrasts, rank ", jt$df1,
-                               "; denominator df: ", dfm,
-                               if (!is.null(attr(jt, "vcov"))) paste0("; covariance: ", attr(jt, "vcov")), ")",
-                               if (!missing(permlist)) paste0("; Perm_p_value from ", sQuote(nsim), " permutations"),
-                               ".")
-    out[["Joint F test of the contrasts"]] <- jt
+    jj <- pm_contrast_joint(jt, nrow(ctrmatrix), if (!missing(permlist)) nsim)
+    jt_raw <- jj$raw
+    out[["Joint F test of the contrasts"]] <- jj$table
   }
   # the stable tables (the 1.x elements above keep their places)
   out$contrasts <- pm_col_order(tab, "contrast")          # (R/tidy.R)
@@ -359,6 +345,111 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   class(out) <- "contrastmeans"
   out <- pm_add_advice(out, pm_contrast_advice(model, tab, adj, out$settings$df_cases, out$settings$vcov, health))
   out
+}
+
+## The joint F test of contrastmeans(joint = TRUE): the 1.x table (rounded, with its note) and the raw one
+pm_contrast_joint <- function(jt, nctr, nsim = NULL) {
+  raw <- jt
+  rownames(raw) <- NULL
+  jt[] <- lapply(jt, function(v) if (is.numeric(v)) round(v, 4) else v)
+  rownames(jt) <- "all contrasts"
+  attr(jt, "Note") <- paste0("F test of all the contrasts together (", nctr, " contrasts, rank ", jt$df1,
+                             "; denominator df: ", attr(jt, "df_method"),
+                             if (!is.null(attr(jt, "vcov"))) paste0("; covariance: ", attr(jt, "vcov")), ")",
+                             if (!is.null(nsim)) paste0("; Perm_p_value from ", sQuote(nsim), " permutations"), ".")
+  list(table = jt, raw = raw)
+}
+
+## contrastmeans() of a predictmeans() result (C1): the result's means, covariance and settings; df exactly as from
+## the model through the result's df basis (R/df-basis.R), which stops (pass the model) when the result has none.
+pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf_level, equivalence, joint, given) {
+  s <- x$settings
+  if (length(given)) {
+    stop("contrastmeans() of a predictmeans() result uses the result's settings; ", paste(sQuote(given), collapse = ", "),
+         " can't be given here (pass the model to change them).", call. = FALSE)
+  }
+  if (!is.null(modelterm) && !identical(modelterm, s$modelterm)) {
+    stop("This result holds the means of ", sQuote(s$modelterm), ", not ", sQuote(modelterm), ".", call. = FALSE)
+  }
+  if (is.null(ctrmatrix)) stop("Please supply 'ctrmatrix'.", call. = FALSE)
+  bs <- pm_result_basis(x, "contrastmeans")
+  b <- stats::coef(x)
+  levs <- names(b)
+  ctrmatrix <- pm_result_ctrmatrix(ctrmatrix, levs, ctrnames)
+  fam_lab <- attr(ctrmatrix, "family")
+  fam_by <- attr(ctrmatrix, "family_by")
+  ok <- x$means$estimable %in% TRUE
+  used_bad <- colSums(abs(ctrmatrix[, !ok, drop = FALSE])) > 0
+  if (any(used_bad)) stop("The contrast(s) use mean(s) that cannot be estimated: ",
+                          paste(levs[!ok][used_bad], collapse = ", "), call. = FALSE)
+  adj <- pm_match_adj(adj, tukey = FALSE, westfall = TRUE)
+  if (adj == "westfall") stop("adj = \"westfall\" needs permutation p-values: pass the model and a 'permlist'.",
+                              call. = FALSE)
+  nr <- nrow(ctrmatrix)
+  if (nr == 1) adj <- "none"
+  level <- pm_conf_alpha(conf_level)
+  b[!ok] <- 0
+  V <- stats::vcov(x)
+  V[!ok, ] <- 0
+  V[, !ok] <- 0
+  cm <- ctrmatrix %*% b
+  vc <- ctrmatrix %*% tcrossprod(V, ctrmatrix)
+  ses <- sqrt(diag(vc))
+  Df <- pm_basis_df(bs, ctrmatrix)
+  if (length(fam_lab) != nr) fam_lab <- fam_by <- NULL
+  fam_vec <- if (is.null(fam_lab)) rep("all", nr) else as.character(fam_lab)
+  cr <- list(sub = rep(FALSE, nr), na = rep(FALSE, nr), over = rep(NA_character_, nr))
+  kind <- if (any(abs(rowSums(ctrmatrix)) > 1e-8)) NULL else bs$kind
+  tt <- pm_contrast_t(ctrmatrix, cm, ses, as.matrix(vc / tcrossprod(ses)), Df, adj, level, fam_vec, equivalence, cr,
+                      kind, if (isTRUE(bs$user_vcov)) s$vcov)
+  out <- list("The t tests of the specified contrasts" = round(tt$out.put, 4), "K" = ctrmatrix)
+  jt_raw <- NULL
+  if (isTRUE(joint)) {
+    jj <- pm_contrast_joint(pm_joint(x, ctrmatrix = ctrmatrix), nr)
+    jt_raw <- jj$raw
+    out[["Joint F test of the contrasts"]] <- jj$table
+  }
+  out$contrasts <- pm_col_order(tt$tab, "contrast")
+  out$joint <- jt_raw
+  out$settings <- list(modelterm = s$modelterm, level = level, adjust = adj, df_method = s$df_method,
+                       df_cases = s$df_cases, vcov_adjust = isTRUE(s$vcov_adjust), vcov = s$vcov,
+                       families = if (is.null(fam_by)) NULL else list(by = fam_by, n = length(unique(fam_vec))),
+                       source = s$source, mean_type = s$mean_type, covariates = s$covariates,
+                       equivalence = pm_equiv_margins(equivalence), nperm = NA_integer_, model_class = s$model_class,
+                       version = as.character(utils::packageVersion("predictmeans")), weights = s$weights,
+                       from_result = TRUE)
+  out$settings$user_weights <- s$user_weights
+  class(out) <- "contrastmeans"
+  adv <- tryCatch(pm_contrast_advice(NULL, tt$tab, adj, s$df_cases, s$vcov, health = FALSE), error = function(e) NULL)
+  pm_add_advice(out, adv)
+}
+
+## The t tests of contrastmeans(), of a model or of a predictmeans() result: unadjusted and adjusted p-values within
+## the families (one, or one per group of contrast_family(by = ); R/p-adjust.R; Scheffe with the rank of the contrasts
+## of each family that are tested), each contrast's limits and the simultaneous ones that agree with the adjusted
+## p-values, the equivalence p-values; the table (pm_contrast_table()) and the 1.x table read from it.
+pm_contrast_t <- function(ctrmatrix, cm, ses, cor.contr, Df, adj, level, fam_vec, equivalence, cr, kind,
+                          vcov_label = NULL) {
+  nr <- nrow(ctrmatrix)
+  t.v <- as.vector(cm)/ses
+  Df <- rep_len(as.numeric(Df), nr)
+  p_raw <- 2*stats::pt(-abs(t.v), Df)
+  ok_c <- !is.na(as.vector(cm)) & !is.na(ses)
+  fams <- pm_families(fam_vec, est = ok_c, need_rank = adj == "scheffe", L = ctrmatrix)
+  p_adj <- pm_adjust_p(adj, t.v, p_raw, Df, fams, R = cor.contr)
+  crit <- stats::qt(1 - level/2, Df)
+  crit_adj <- pm_adjust_crit(adj, level, Df, fams, R = cor.contr)
+  eqm <- pm_equiv_margins(equivalence)
+  p_equiv <- if (!is.null(eqm)) pm_tost(as.vector(cm), ses, Df, eqm)
+  tab <- pm_contrast_table(rownames(ctrmatrix), cm, ses, Df, t.v, p_raw, p_adj, crit, ses, crit_adj, p_equiv, "t", cr,
+                           kind)
+  out.put <- pm_contrast_legacy(tab, rownames(ctrmatrix), perm = FALSE)
+  attr(out.put, "Note") <- paste("The p-value is adjusted by", sQuote(adj), "method, if p-value = 0 means p-value < 0.0001.")
+  if (!is.null(vcov_label)) {
+    attr(out.put, "Note") <- paste0(attr(out.put, "Note"), " Standard errors from the covariance given by 'vcov' (",
+                                    vcov_label, ").")
+  }
+  list(tab = tab, out.put = out.put)
 }
 
 ## The table of contrastmeans() in the columns of predictmeans()$pairs:

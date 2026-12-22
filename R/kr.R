@@ -200,12 +200,16 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
 ## pbkrtest does; a df that is not positive and finite stops
 ## (pm_kr_ddf_formula() in R/df-kr.R).
 pm_kr_ftest <- function(model, L, PhiA = pm_vcov_kr(model)) {
+  beta <- if (inherits(model, "merMod")) lme4::fixef(model) else if (inherits(model, "lme")) nlme::fixef(model) else
+    stats::coef(model)
+  pm_kr_ftest_parts(L, beta, as.matrix(stats::vcov(model)), PhiA)
+}
+## The same from its pieces: coefficients, unadjusted covariance Phi, adjusted PhiA with attributes P and W (also used
+## by contrastmeans() and pm_joint() of a predictmeans() result, R/df-basis.R)
+pm_kr_ftest_parts <- function(L, beta, Phi, PhiA) {
   if (!is.matrix(L)) L <- matrix(L, nrow = 1)
   r <- qr(t(L))
   L <- L[r$pivot[seq_len(r$rank)], , drop = FALSE]
-  Phi <- as.matrix(stats::vcov(model))
-  beta <- if (inherits(model, "merMod")) lme4::fixef(model) else if (inherits(model, "lme")) nlme::fixef(model) else
-    stats::coef(model)
   Theta <- crossprod(L, solve(L %*% tcrossprod(Phi, L), L))
   P <- attr(PhiA, "P")
   W <- attr(PhiA, "W")

@@ -1,0 +1,70 @@
+## contrastmeans() and pm_joint() of a predictmeans() result (C1): the numbers of the model, df included.
+rc_check <- function(fit, term, C, info, joint = TRUE, ...) {
+  pm <- predictmeans(fit, term, ...)
+  f <- tempfile(fileext = ".rds")
+  saveRDS(pm, f)
+  pm2 <- readRDS(f)                                  # (no model needed)
+  a <- contrastmeans(fit, term, ctrmatrix = C, adj = "holm", ...)$contrasts
+  b <- contrastmeans(pm2, ctrmatrix = C, adj = "holm")$contrasts
+  cols <- intersect(c("estimate", "std.error", "df", "statistic", "p.value", "p.adj", "conf.low", "adj.conf.low"),
+                    names(a))
+  expect_equal(b[cols], a[cols], tolerance = 1e-10, info = info)
+  if (joint) {
+    ja <- pm_joint(fit, term, ctrmatrix = C, ...)
+    jb <- pm_joint(pm2, ctrmatrix = C)
+    expect_equal(unlist(jb[c("df1", "df2", "statistic", "p.value")]), unlist(ja[c("df1", "df2", "statistic", "p.value")]),
+                 tolerance = 1e-10, info = paste(info, "joint"))
+  }
+}
+
+test_that("lm, glm and gam: the residual (or asymptotic) df", {
+  skip_on_cran()
+  Oats <- as.data.frame(nlme::Oats)
+  Oats$nitro <- factor(Oats$nitro)
+  fm <- lm(yield ~ Block + nitro * Variety, data = Oats)
+  C <- contrast_family(Kmatrix(fm, "nitro:Variety"), interaction = c("poly", "pairwise"), max_degree = 2)
+  rc_check(fm, "nitro:Variety", C, "lm")
+  g <- glm(breaks ~ wool * tension, poisson, data = warpbreaks)
+  rc_check(g, "tension", contrast_family(Kmatrix(g, "tension"), "pairwise"), "glm")
+  gm <- mgcv::gam(breaks ~ wool + tension + s(rep(1:9, 6), k = 4), family = poisson, data = warpbreaks)
+  rc_check(gm, "tension", contrast_family(Kmatrix(gm, "tension"), "trt.vs.ctrl"), "gam")
+})
+
+test_that("lmer (Kenward-Roger, Satterthwaite, containment), lme and gls: the model's df", {
+  skip_on_cran()
+  Oats <- as.data.frame(nlme::Oats)
+  Oats$nitro <- factor(Oats$nitro)
+  fm <- lme4::lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Oats)
+  K2 <- Kmatrix(fm, "nitro:Variety")
+  C <- contrast_family(K2, "poly", by = "Variety", max_degree = 2)
+  rc_check(fm, "nitro:Variety", C, "lmer KR")
+  rc_check(fm, "nitro:Variety", C, "lmer S", df_method = "Satterthwaite")
+  rc_check(fm, "nitro:Variety", C, "lmer containment", df_method = "containment")
+  # by-families and atvar ordering of the result
+  pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety")
+  a <- contrastmeans(fm, "nitro:Variety", ctrmatrix = C, adj = "bonferroni")$contrasts
+  b <- contrastmeans(pm, ctrmatrix = C, adj = "bonferroni")$contrasts
+  expect_equal(b$p.adj, a$p.adj, tolerance = 1e-10)
+  # slices: pm_joint(by =) of the result = of the model
+  ja <- pm_joint(fm, "nitro:Variety", by = "Variety")
+  jb <- pm_joint(pm, by = "Variety")
+  expect_equal(jb$df2, ja$df2, tolerance = 1e-10)
+  expect_equal(jb$statistic, ja$statistic, tolerance = 1e-10)
+  l <- nlme::lme(yield ~ nitro * Variety, random = ~ 1 | Block/Variety, data = Oats)
+  rc_check(l, "nitro:Variety", C, "lme KR")
+  gl <- nlme::gls(yield ~ nitro * Variety, correlation = nlme::corCompSymm(form = ~ 1 | Block), data = Oats)
+  rc_check(gl, "nitro:Variety", C, "gls KR")
+  gg <- lme4::glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), binomial, data = lme4::cbpp)
+  rc_check(gg, "period", contrast_family(Kmatrix(gg, "period"), "consec"), "glmer")
+})
+
+test_that("a result without a df basis asks for the model; settings can't be changed", {
+  fm <- lm(breaks ~ wool * tension, data = warpbreaks)
+  pm <- predictmeans(fm, "tension")
+  C <- rbind("L - M" = c(1, -1, 0))
+  expect_error(contrastmeans(pm, ctrmatrix = C, df_method = "residual"), "can't be given here")
+  expect_error(contrastmeans(pm, "wool", ctrmatrix = C), "holds the means of")
+  attr(pm, "df_basis") <- NULL
+  expect_error(contrastmeans(pm, ctrmatrix = C), "Pass the model and the term instead")
+  expect_error(pm_joint(pm), "Pass the model and the term instead")
+})

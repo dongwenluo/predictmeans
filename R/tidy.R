@@ -167,6 +167,10 @@ pm_tidy_parts <- function(e) {
     V[, !means$estimable] <- NA
     dimnames(V) <- list(rownames(K), rownames(K))
   }
+  # what contrastmeans(result) and pm_joint(result) need for the model's df (R/df-basis.R)
+  df_basis <- if (!is.null(V)) tryCatch(pm_df_basis(g("inf"), K, model, df, g("modelterm"), perm = perm,
+                                                    Df_user = if (isTRUE(g("df_user"))) g("Df")),
+                                        error = function(e) NULL)
 
   ## Pairs: every statistic from the pair table of the compare stage
   ## (pm_pair_table(), R/predictmeans-stages.R), as the printed matrices
@@ -298,6 +302,7 @@ pm_tidy_parts <- function(e) {
     means <- means[o, , drop = FALSE]
     rownames(means) <- NULL
     if (!is.null(V)) V <- V[o, o, drop = FALSE]
+    if (!is.null(df_basis)) df_basis <- pm_basis_order(df_basis, o)
     if (!is.null(pairs)) {
       by_lev <- unique(do.call(paste, c(lapply(means[atvar], as.character), sep = " : ")))
       po <- order(match(pairs$by, by_lev), match(pairs$level1, rownames(K)[o]), match(pairs$level2, rownames(K)[o]),
@@ -308,7 +313,7 @@ pm_tidy_parts <- function(e) {
   means <- pm_col_order(means, c(atvar, setdiff(vars, atvar)))
   pairs <- pm_pairs_tidy(pairs, vars, atvar)
 
-  list(means = means, pairs = pairs, settings = settings, vcov = V)
+  list(means = means, pairs = pairs, settings = settings, vcov = V, df_basis = df_basis)
 }
 
 ## Derivative of the back-transformation at the means (link scale): the
@@ -469,6 +474,7 @@ pm_finish <- function(outputlist, parts) {
   outputlist$pairs <- parts$pairs
   outputlist$settings <- parts$settings
   attr(outputlist, "vcov") <- parts$vcov
+  attr(outputlist, "df_basis") <- parts$df_basis
   class(outputlist) <- c("predictmeans", "pdmlist")
   outputlist
 }

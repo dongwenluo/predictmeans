@@ -152,12 +152,9 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
       # lmerTest's rule for several contrasts (contestMD): split L V L' into
       # its eigen-directions, each with a Satterthwaite df nu_m, and combine
       # E = sum(nu_m / (nu_m - 2)), df2 = 2E / (E - q)
-      eg <- eigen(L %*% vcov_adj$vcov_beta %*% t(L), symmetric = TRUE)
-      PtL <- crossprod(eg$vectors, L)
-      Fv <- sum(drop(PtL %*% beta)^2/eg$values)/q
-      nu <- pm_satt_ddf(PtL, vcov_adj)
-      E <- sum((nu/(nu - 2))[nu > 2])
-      ddf <- if (E > q) 2*E/(E - q) else NA_real_
+      st <- pm_satt_ftest(L, beta, vcov_adj)
+      ddf <- st[["ddf"]]
+      Fv <- st[["F"]]
     } else {
       # a pm_df() method may give the df of the joint test (e.g. mmrm's df_md() through emmeans); else the smallest
       # (and its own F statistic: mmrm's Kenward-Roger F is scaled)
@@ -186,7 +183,8 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
   }
   structure(list(mp = mp, df_type = df_type, vcov_adj = vcov_adj, vcov_adjust = adjusted,
                  vcov_label = attr(V, "label"), per_row = per_row_kr_satt || custom || !is.null(io), label = label,
-                 df = df, ftest = ftest, df_cases = if (!is.null(io)) attr(io, "count"), df_trials = attr(io, "trials_df")),
+                 df = df, ftest = ftest, df_cases = if (!is.null(io)) attr(io, "count"), df_trials = attr(io, "trials_df"),
+                 io = io),
             class = "pm_inference")
 }
 

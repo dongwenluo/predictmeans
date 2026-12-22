@@ -12,7 +12,8 @@ pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
 }
 \arguments{
 \item{model}{A fitted model, as for \code{\link{predictmeans}}; not a \code{\link{semireg}} fit (use
-\code{anova()} of the fit).}
+\code{anova()} of the fit). Or a \code{predictmeans()} result: tested without the model, with the result's
+settings and the same numbers (as for \code{\link{contrastmeans}}).}
 
 \item{modelterm}{Name (in "quotes") of the model term whose means are compared, e.g. \code{"nitro:Variety"}.}
 

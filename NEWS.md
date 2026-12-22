@@ -24,6 +24,11 @@
 
 ## New features
 
+* `contrastmeans()` and `pm_joint()` take a `predictmeans()` result in place of the model: the result's means,
+  covariance and df method, with the same numbers as from the model (Kenward-Roger and Satterthwaite df included),
+  also for a result read back with `readRDS()`. Results whose df can't be rebuilt this way (means over empty cells,
+  permutation, Bayesian) stop and ask for the model.
+
 * Interaction contrasts: `contrast_family(K, interaction = c("poly", "pairwise"))` gives comparisons of
   comparisons (does the linear trend in nitrogen differ between two varieties?), one family per factor; the same
   coefficients, names and numbers as emmeans' `contrast(interaction = )`.

@@ -1,0 +1,130 @@
+## Contrasts and joint tests of a predictmeans() result without the model (C1, dev/review-competitive-2026-12-22.md).
+##
+## A result keeps what the model's df rule needs, in coefficient space (size p x p per variance parameter, whatever the
+## number of data rows or means): K (the means' rows, m x p), the coefficients, Phi (the unadjusted covariance) and
+##   KR             PhiA with its attributes P (dPhi pieces) and W: pm_kr_ddf() and pm_kr_ftest_parts()
+##   Satterthwaite  lmerTest's pieces (class pm_satt): pm_satt_ddf() and pm_satt_ftest()
+##   inner-outer    the df of each coefficient (GLMMs): pm_io_row_df()
+##   one df         the df of every row (residual, asymptotic, containment of the term, the user's df)
+## A contrast C of the means is L = C K, so its df are those of the same functions the model path calls: exact. Other
+## rules (a class's own df, permutation, posterior draws), or pieces over 'max_size' numbers: NULL, and
+## contrastmeans(result) asks for the model; never z tests in its place. The covariance of the means is the result's
+## own (vcov(result)).
+pm_df_basis <- function(inf, K, model, means_df, terms, Df_user = NULL, perm = FALSE, max_size = 5e5) {
+  if (perm || is.null(inf) || !inherits(inf, "pm_inference") || is.null(inf$mp$vcov)) return(NULL)
+  K <- as.matrix(K)
+  p <- length(inf$mp$coef)
+  if (anyNA(K) || ncol(K) != p || anyNA(inf$mp$coef)) return(NULL)
+  va <- inf$vcov_adj
+  kr <- identical(inf$df_type, "Kenward-Roger") && !is.null(attr(va, "P"))
+  # Phi: the unadjusted covariance (Kenward-Roger's pieces and joint F tests use it): the model's own when the
+  # result's is Kenward-Roger adjusted or for KR df, else the one the result used (a gam's unconditional one, ...)
+  adj <- isTRUE(inf$vcov_adjust) || kr
+  Phi <- if (adj) tryCatch(as.matrix(stats::vcov(model)), error = function(e) NULL) else as.matrix(inf$mp$vcov)
+  if (is.null(Phi) || !identical(dim(Phi), c(p, p))) return(NULL)
+  out <- list(K = K, beta = unname(inf$mp$coef), Phi = Phi, user_vcov = !is.null(inf$vcov_label),
+              kind = tryCatch(pm_contrast_kind(model, matrix(0, 1, 1)), error = function(e) NULL))
+  if (!is.null(Df_user)) {
+    out$type <- "one"
+    out$df <- as.numeric(Df_user)[1]
+  } else if (!isTRUE(inf$per_row)) {
+    d <- unique(means_df[!is.na(means_df)])
+    if (length(d) != 1) return(NULL)
+    out$type <- "one"
+    out$df <- d
+  } else if (!is.null(inf$io)) {
+    out$type <- "io"
+    out$io <- inf$io
+    out$coef_names <- names(inf$mp$coef)
+    out$terms <- terms
+  } else if (kr) {
+    P <- lapply(attr(va, "P"), as.matrix)
+    if (length(P) * p * p > max_size) return(NULL)
+    out$type <- "KR"
+    out$PhiA <- structure(as.matrix(va), P = P, W = as.matrix(attr(va, "W")))
+  } else if (identical(inf$df_type, "Satterthwaite") && inherits(va, "pm_satt")) {
+    if (length(va$Jac_list) * p * p > max_size) return(NULL)
+    out$type <- "S"
+    out$satt <- va
+  } else {
+    return(NULL)
+  }
+  # the pieces must give the result's own df of a mean: else (a fallback taken inside the model's df, e.g.
+  # Kenward-Roger to Satterthwaite) they are not kept
+  if (out$type != "one") {
+    k <- which(!is.na(means_df))[1]
+    d <- if (!is.na(k)) tryCatch(pm_basis_df(out, diag(nrow(K))[k, , drop = FALSE]), error = function(e) NULL)
+    if (is.null(d) || abs(d - means_df[k]) > 1e-8 * max(1, abs(means_df[k]))) return(NULL)
+  }
+  out
+}
+
+## The basis in another order of the means (o: the new order, as the means of a result with 'atvar')
+pm_basis_order <- function(bs, o) {
+  bs$K <- bs$K[o, , drop = FALSE]
+  bs
+}
+
+## df of each row of C (contrasts of the means) from a basis: the model's df functions on L = C K
+pm_basis_df <- function(bs, C) {
+  L <- rbind(C) %*% bs$K
+  switch(bs$type, one = rep(bs$df, nrow(L)), io = as.numeric(pm_io_row_df(bs$io, bs$coef_names, L, bs$terms)), KR = as.numeric(pm_kr_ddf(L, bs$Phi, bs$PhiA)),
+         S = as.numeric(pm_satt_ddf(L, bs$satt)))
+}
+
+## Joint F test of C b = 0 from a basis: c(df1, df2, F, p), as pm_inference()$ftest() of the model; V: the result's
+## covariance of the means (a user's 'vcov')
+pm_basis_ftest <- function(bs, C, V = NULL) {
+  L <- rbind(C) %*% bs$K
+  r <- qr(t(L))
+  q <- r$rank
+  if (q == 0) return(c(0, NA, NA, NA))
+  keep <- r$pivot[seq_len(q)]
+  L <- L[keep, , drop = FALSE]
+  Lb <- drop(L %*% bs$beta)
+  if (bs$type == "KR") {
+    kr <- pm_kr_ftest_parts(L, bs$beta, bs$Phi, bs$PhiA)
+    ddf <- unname(kr["ddf"])
+    Fv <- unname(kr["stat"])
+  } else if (bs$type == "S") {
+    st <- pm_satt_ftest(L, bs$beta, bs$satt)
+    ddf <- st[["ddf"]]
+    Fv <- st[["F"]]
+  } else {
+    ddf <- if (bs$type == "io") min(pm_basis_df(bs, rbind(C)[keep, , drop = FALSE])) else bs$df
+    Fv <- pm_wald_quad(L, bs$beta, bs$Phi, Lb = Lb)/q
+  }
+  if (isTRUE(bs$user_vcov) && !is.null(V)) {
+    Cq <- rbind(C)[keep, , drop = FALSE]
+    Fv <- sum(Lb * solve(Cq %*% tcrossprod(V, Cq), Lb))/q
+  }
+  c(q, ddf, Fv, stats::pf(Fv, q, ddf, lower.tail = FALSE))
+}
+
+## The basis of a result, or a stop that says to pass the model (never z tests in its place)
+pm_result_basis <- function(x, fun) {
+  bs <- attr(x, "df_basis")
+  why <- if (!is.null(x$means$over) && any(!is.na(x$means$over))) "some means average over empty cells" else
+    if (is.null(bs)) paste0("this result keeps no df basis (df: ", x$settings$df_method, "; results made before ",
+                            "2.0.3, permutation and Bayesian results, and other df rules have none)")
+  if (!is.null(why)) stop(fun, "() of a predictmeans() result: ", why, ". Pass the model and the term instead.",
+                          call. = FALSE)
+  bs
+}
+
+## A contrast matrix over the means of a result: columns matched by name, or one per mean in order
+pm_result_ctrmatrix <- function(ctrmatrix, levs, ctrnames = NULL) {
+  if (is.null(dim(ctrmatrix))) ctrmatrix <- matrix(ctrmatrix, nrow = 1, dimnames = list(NULL, names(ctrmatrix)))
+  if (!is.null(colnames(ctrmatrix)) && all(colnames(ctrmatrix) %in% levs)) {
+    full <- matrix(0, nrow(ctrmatrix), length(levs), dimnames = list(rownames(ctrmatrix), levs))
+    full[, colnames(ctrmatrix)] <- ctrmatrix
+    attr(full, "family") <- attr(ctrmatrix, "family")
+    attr(full, "family_by") <- attr(ctrmatrix, "family_by")
+    ctrmatrix <- full
+  } else if (ncol(ctrmatrix) != length(levs)) {
+    stop("'ctrmatrix' must have one column for each of the ", length(levs), " means: ", paste(levs, collapse = ", "),
+         call. = FALSE)
+  }
+  if (!is.null(ctrnames)) rownames(ctrmatrix) <- ctrnames
+  ctrmatrix
+}

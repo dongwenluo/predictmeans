@@ -90,7 +90,13 @@ unchanged unless intended, advice only where triggered, NEWS/dev log/O16.
   pieces in coefficient space); for Satterthwaite the r matrices K (dPhi/dtheta_i) K' and A; else the df rule.
   Size m x m x r, checked before it is made. A result without it (older results, foreign classes) stops with
   "pass the model", never z tests. Check: identical to `contrastmeans(model)` at 1e-10 for lm, lmer (KR, S), lme,
-  gls, glmer, gam, also after `saveRDS()`/`readRDS()`.
+  gls, glmer, gam, also after `saveRDS()`/`readRDS()`. **Done 2026-12-22**, with the pieces kept in coefficient space
+  instead (`attr(result, "df_basis")`, `R/df-basis.R`: K, beta, Phi, and Phi_A with P and W, or lmerTest's pieces;
+  p x p x r, at most 5e5 numbers): L = C K then goes through the model path's own df functions (`pm_kr_ddf()`,
+  `pm_kr_ftest_parts()`, `pm_satt_ddf()`, `pm_satt_ftest()`), so no second formula exists. Kept only when it gives
+  the result's own df of a mean; inner-outer df (GLMMs) keep the df of each coefficient (`pm_io_row_df()`).
+  Results stop ("pass the model") with means over empty cells, permutation, Bayesian and class-specific df
+  (`pm_df()` methods: mmrm, ...).
 - C2 Interaction contrasts: `contrast_family(interaction = c("poly", "pairwise"))` (a comparison of comparisons:
   do the dose trends differ between varieties?). Reference: emmeans `contrast(interaction = )`. **Done 2026-12-22.**
 

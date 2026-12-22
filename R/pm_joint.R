@@ -38,7 +38,8 @@
 #'          weights = c("equal", "proportional", "outer", "cells", "flat", "rows"), vcov = NULL,
 #'          advice = TRUE, mean_type = NULL)
 #' @param model A fitted model, as for \code{\link{predictmeans}}; not a \code{\link{semireg}} fit (use
-#'   \code{anova()} of the fit).
+#'   \code{anova()} of the fit). Or a \code{predictmeans()} result: tested without the model, with the result's
+#'   settings and the same numbers (as for \code{\link{contrastmeans}}).
 #' @param modelterm Name (in "quotes") of the model term whose means are compared, e.g. \code{"nitro:Variety"}.
 #' @param by Optional name(s) of factor(s) of \code{modelterm}: test the differences among the means within each of
 #'   their levels. Without \code{by} and \code{ctrmatrix}, all differences among the means of \code{modelterm} are
@@ -92,6 +93,12 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
                      df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
                      weights = c("equal", "proportional", "outer", "cells", "flat", "rows"), vcov = NULL, advice = TRUE,
                      mean_type = NULL) {
+  if (inherits(model, "predictmeans")) {          # tests of a result's means (C1, R/df-basis.R)
+    env <- environment()
+    given <- c("df_method", "weights", "vcov", "mean_type")
+    given <- given[!vapply(given, function(a) eval(call("missing", as.name(a)), env), logical(1))]
+    return(pm_joint_result(model, if (!missing(modelterm)) modelterm, by, ctrmatrix, given, advice))
+  }
   if (inherits(model, "semireg")) {
     # (it took the fit as a plain model: the linear part of each smooth only, df Inf; review of 2026-12-08)
     stop("pm_joint() does not handle semireg() fits: use anova(fit) for the fixed terms and the smooths, or ",
@@ -177,6 +184,59 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
   if (!is.null(mean_type)) attr(out, "mean_type") <- mean_type
   class(out) <- c("pm_joint", "data.frame")
   if (isTRUE(advice)) out <- pm_add_advice(out, pm_joint_advice(model, out, bayes))
+  out
+}
+
+## pm_joint() of a predictmeans() result (C1): the same sets as from the model (each level against the last, within
+## each level of 'by'; or the rows of 'ctrmatrix'), tested with the result's df basis (R/df-basis.R)
+pm_joint_result <- function(x, modelterm, by, ctrmatrix, given, advice) {
+  s <- x$settings
+  if (length(given)) {
+    stop("pm_joint() of a predictmeans() result uses the result's settings; ", paste(sQuote(given), collapse = ", "),
+         " can't be given here (pass the model to change them).", call. = FALSE)
+  }
+  if (!is.null(modelterm) && !identical(modelterm, s$modelterm)) {
+    stop("This result holds the means of ", sQuote(s$modelterm), ", not ", sQuote(modelterm), ".", call. = FALSE)
+  }
+  bs <- pm_result_basis(x, "pm_joint")
+  b <- stats::coef(x)
+  levs <- names(b)
+  ok <- x$means$estimable %in% TRUE
+  by_tab <- NULL
+  if (!is.null(ctrmatrix)) {
+    if (!is.null(by)) stop("Give either 'by' or 'ctrmatrix', not both.", call. = FALSE)
+    ctrmatrix <- pm_result_ctrmatrix(ctrmatrix, levs)
+    if (any(colSums(abs(ctrmatrix[, !ok, drop = FALSE])) > 0)) {
+      stop("The contrast(s) use mean(s) that cannot be estimated: ", paste(levs[!ok], collapse = ", "), call. = FALSE)
+    }
+    sets <- list(ctrmatrix)
+  } else {
+    fam <- suppressMessages(contrast_family(x, "consec", by = by))
+    fam <- fam[, levs, drop = FALSE]
+    if (is.null(by)) sets <- list(fam) else {
+      vars <- unlist(strsplit(s$modelterm, ":"))
+      fac <- x$means[vars]
+      gkey <- do.call(paste, c(lapply(fac[by], as.character), sep = ":"))
+      grp_of_row <- sub(": .*$", "", rownames(fam))
+      gname <- unique(gkey)
+      gname <- gname[gname %in% grp_of_row]
+      sets <- lapply(gname, function(g) fam[grp_of_row == g, , drop = FALSE])
+      by_tab <- unique(fac[match(gname, gkey), by, drop = FALSE])
+      rownames(by_tab) <- NULL
+    }
+    sets <- lapply(sets, pm_vs_last)
+  }
+  V <- stats::vcov(x)
+  res <- t(vapply(sets, function(C) pm_basis_ftest(bs, C, V), numeric(4)))
+  out <- data.frame(df1 = res[, 1], df2 = res[, 2], statistic = res[, 3], p.value = res[, 4])
+  if (!is.null(by_tab)) out <- cbind(by_tab, out)
+  attr(out, "modelterm") <- s$modelterm
+  attr(out, "hypothesis") <- if (is.null(ctrmatrix)) "equal means" else "contrasts"
+  attr(out, "df_method") <- s$df_method
+  if (isTRUE(bs$user_vcov)) attr(out, "vcov") <- s$vcov
+  class(out) <- c("pm_joint", "data.frame")
+  if (isTRUE(advice)) out <- pm_add_advice(out, tryCatch(pm_advice_common(NULL, out$df2, 0, "none", "tests", health = FALSE),
+                                                         error = function(e) NULL))
   out
 }
 
