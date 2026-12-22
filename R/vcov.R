@@ -134,14 +134,52 @@ pm_vcov_with_perm <- function(vcov, permlist) {
 ## c(lower, upper). The p-value is the larger of the two one-sided p-values
 ## (H0: estimate <= lower; H0: estimate >= upper), as emmeans' test(...,
 ## side = "equivalence") and marginaleffects' p_equiv.
+## The scale the margins are on rides along as attributes (set once by pm_equiv_arg()): "ratio" margins (0.8, 1.25)
+## are tested as their logs on the log-ratio scale of the comparisons; "response" margins on the differences of the
+## back-transformed means (R/tidy.R); attribute "noun" names the quantity for the printed note.
 pm_equiv_margins <- function(equivalence) {
   if (is.null(equivalence)) return(NULL)
+  sc <- attr(equivalence, "scale")
+  if (is.null(sc)) sc <- "comparison"
   e <- as.numeric(equivalence)
+  if (sc == "ratio") {
+    if (length(e) == 1 && is.finite(e) && e > 0 && e != 1) {
+      e <- c(-1, 1) * abs(log(e))
+    } else if (length(e) == 2 && !anyNA(e) && all(e >= 0)) {
+      e <- log(e)
+    } else {
+      stop("with equivalence_scale = \"ratio\", 'equivalence' is a ratio r (margins 1/r to r) or c(lower, upper) ",
+           "with 0 <= lower < upper (c(0.8, Inf): non-inferiority).", call. = FALSE)
+    }
+  }
   if (length(e) == 1 && is.finite(e) && e > 0) e <- c(-e, e)
   if (length(e) != 2 || anyNA(e) || e[1] >= e[2] || !any(is.finite(e))) {
     stop("'equivalence' must be a positive margin d (equivalence between -d and d) or c(lower, upper) with ",
          "lower < upper, one of them finite (c(-d, Inf): non-inferiority).", call. = FALSE)
   }
+  if (sc == "comparison") e else structure(e, scale = sc, noun = attr(equivalence, "noun"))
+}
+
+## 'equivalence' with its scale (equivalence_scale of predictmeans() and contrastmeans()), checked once: "ratio"
+## needs comparisons on a log or logit scale ('kind' of pm_ratio_kind()), "response" back-transformed means.
+pm_equiv_arg <- function(equivalence, scale, kind = NULL, has_response = FALSE, fun = "predictmeans") {
+  if (is.null(equivalence)) return(NULL)
+  scale <- match.arg(scale, c("comparison", "response", "ratio"))
+  if (scale == "ratio" && is.null(kind)) {
+    stop("equivalence_scale = \"ratio\" needs comparisons of log or logit means (ratios, odds ratios, hazard ",
+         "ratios); these are differences: give the margins on their scale (equivalence_scale = \"comparison\").",
+         call. = FALSE)
+  }
+  if (scale == "response" && !has_response) {
+    stop(if (fun == "predictmeans") "equivalence_scale = \"response\" needs back-transformed means (a link or a "
+         else "equivalence_scale = \"response\" is for the pairs of predictmeans() (",
+         if (fun == "predictmeans") "transformed response); here the comparisons are already on the response scale."
+         else "their response-scale differences); contrastmeans() tests contrasts on the model's scale.", call. = FALSE)
+  }
+  noun <- switch(scale, comparison = "difference", response = "response difference",
+                 ratio = switch(kind, logit = "odds ratio", hazard = "hazard ratio", time = "time ratio", "ratio"))
+  e <- structure(equivalence, scale = scale, noun = noun)
+  pm_equiv_margins(e)                          # (checks the values on that scale)
   e
 }
 
@@ -153,12 +191,16 @@ pm_equiv_kind <- function(e) {
   if (is.infinite(e[2])) "non-inferiority" else if (is.infinite(e[1])) "non-superiority" else "equivalence"
 }
 pm_equiv_desc <- function(e, fmt = function(v) format(signif(v, 3))) {
+  noun <- attr(e, "noun")
+  if (is.null(noun)) noun <- "difference"
+  v <- if (identical(attr(e, "scale"), "ratio")) exp(e) else e      # (margins shown on the user's scale)
   switch(pm_equiv_kind(e),
          `non-inferiority` = paste0("Non-inferiority of the first level to the second (one-sided test, H0: ",
-                                    "difference <= ", fmt(e[1]), ")"),
+                                    noun, " <= ", fmt(v[1]), ")"),
          `non-superiority` = paste0("Non-superiority of the first level to the second (one-sided test, H0: ",
-                                    "difference >= ", fmt(e[2]), ")"),
-         paste0("Equivalence (two one-sided tests, margins ", fmt(e[1]), " to ", fmt(e[2]), ")"))
+                                    noun, " >= ", fmt(v[2]), ")"),
+         paste0("Equivalence (two one-sided tests, ", if (noun != "difference") paste0(noun, " "), "margins ",
+                fmt(v[1]), " to ", fmt(v[2]), ")"))
 }
 
 pm_tost <- function(est, se, df, margins) {

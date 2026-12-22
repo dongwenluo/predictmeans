@@ -101,6 +101,17 @@ pm_setup <- function(a) {
     }
   }
 
+  # equivalence margins on their scale (R/vcov.R): ratios need log or logit comparisons, response-scale margins the
+  # back-transformed means' differences (not for Bayesian, class-probability or permutation results)
+  eq_scale <- if (is.null(a[["equivalence_scale"]])) "comparison" else a[["equivalence_scale"]]
+  if (!is.null(a[["equivalence"]]) && identical(eq_scale, "response") &&
+      (pm_is_bayes(model) || pm_cat_is(model) || !is.null(a$permlist))) {
+    stop("equivalence_scale = \"response\" is not available ",
+         if (!is.null(a$permlist)) "with a permlist" else "for this model", ": give the margins on the scale of the ",
+         "comparisons.", call. = FALSE)
+  }
+  equivalence <- pm_equiv_arg(a[["equivalence"]], eq_scale, kind = pm_ratio_kind(trans, model, link_scale),
+                              has_response = !identical(trans, I))
   vars <- unlist(strsplit(modelterm, "\\:"))
   # Model frame; for model classes without one, the data recovered by
   # Kmatrix() are used instead (pm_estimate()).
@@ -199,7 +210,7 @@ pm_setup <- function(a) {
        bias_adjust = if (ord_pop) FALSE else a$bias_adjust, ord_pop = ord_pop, sigma = a$sigma, average = average,
        permlist = permlist, ncore = a$ncore, ndecimal = 4L,
        df_method = a$df_method, vcov = a$vcov, vcov_adjust = a$vcov_adjust,
-       vcov_adjust_default = a$vcov_adjust_default, equivalence = a$equivalence, mean_type_default = isTRUE(a$mean_type_default),
+       vcov_adjust_default = a$vcov_adjust_default, equivalence = equivalence, mean_type_default = isTRUE(a$mean_type_default),
        health = pm_fit_health(model))     # (once: the boundary rule of the SEs below, and the advice)
 }
 

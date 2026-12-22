@@ -65,6 +65,11 @@
 
 ## New features
 
+* `equivalence_scale` in `predictmeans()` and `contrastmeans()`: equivalence and non-inferiority margins as ratios
+  (`equivalence = c(0.8, 1.25), equivalence_scale = "ratio"` for log, logit and Cox models: tested as their logs,
+  the note names the odds or hazard ratio), or on the response scale in `predictmeans()` (a risk difference
+  non-inferiority margin, `c(-0.05, Inf)`, tested with the response differences, their SEs and df).
+
 * `pm_eff_size()`: standardised differences (effect sizes) of a `predictmeans()` or `contrastmeans()` result,
   divided by an SD you give, with SEs and limits that include the SD's uncertainty, as `emmeans::eff_size()` (equal
   effect sizes and SEs); the limits use the df of each difference.

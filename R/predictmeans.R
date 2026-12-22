@@ -250,6 +250,13 @@
 #'   \code{c(-d, Inf)} gives a non-inferiority test (one one-sided t test of H0: difference \eqn{\le -d}; the
 #'   \code{p.equiv} column is its p-value) and \code{c(-Inf, d)} a non-superiority test; the printed note says
 #'   which.
+#' @param equivalence_scale The scale of \code{equivalence}: \code{"comparison"} (the default) the scale of the
+#'   comparisons (the link scale of a GLM: log ratios, log odds ratios); \code{"ratio"} ratios for log, logit and
+#'   Cox models (\code{c(0.8, 1.25)}, or \code{1.25} for 0.8 to 1.25; \code{c(0.8, Inf)} non-inferiority), tested
+#'   as their logs, the note naming the ratio (odds ratio, hazard ratio); \code{"response"} differences of the
+#'   back-transformed means (e.g. a risk difference within \code{c(-0.05, 0.05)}), tested with the \code{response}
+#'   column of the pairs, its delta-method SE and its own df (\code{response.df} when it differs). Not with a
+#'   \code{permlist} or for Bayesian or class-probability fits.
 #' @param bias_adjust Adjust the back-transformed means (non-identity link or \code{trans}) to be means on the
 #'   response scale: \code{TRUE} gives \eqn{E\,h(\eta + u)}, \eqn{u \sim N(0, \sigma^2)}, the mean over the
 #'   random effects (and, for a transformed response of a linear model, the residual error), computed by
@@ -494,7 +501,8 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
                           permlist=NULL, ncore=1, cov_reduce=mean, exclude=NULL, vcov_adjust=TRUE,
                           weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
                           df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"), vcov=NULL,
-                          equivalence=NULL, bias_adjust=FALSE, sigma=NULL, average=c("link", "response"),
+                          equivalence=NULL, equivalence_scale=c("comparison", "response", "ratio"),
+                          bias_adjust=FALSE, sigma=NULL, average=c("link", "response"),
                           mean_type=c("conditional", "overall", "prob", "mean_class", "prob_diff", "link"),
                           pairwise=NULL, ...) {
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
@@ -513,7 +521,8 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
     mean_type <- "conditional"
   }
   mean_type <- match.arg(mean_type)
-  pm_equiv_margins(equivalence)                  # check early
+  equivalence_scale <- match.arg(equivalence_scale)
+  if (!is.null(equivalence)) pm_equiv_margins(structure(equivalence, scale = equivalence_scale))   # check early
 
   ## Bias output towards fixed notation. See ?options for more info
   op <- options(scipen = 6)
@@ -552,7 +561,8 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
                             adj = if (is.null(aa$adj)) "none" else aa$adj, atvar = atvar,
                             vcov_adjust = vcov_adjust, trans = if (missing(trans)) NULL else trans,
                             bias_adjust = bias_adjust, sigma = sigma, cov_reduce = cov_reduce,
-                            df = dfa$Df, equivalence = equivalence, compare = isTRUE(aa$given) || !is.null(atvar)))
+                            df = dfa$Df, equivalence = pm_equiv_arg(equivalence, equivalence_scale),
+                            compare = isTRUE(aa$given) || !is.null(atvar)))
   }
 
   weights <- pm_weights_arg(weights)
@@ -567,6 +577,7 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
                        permlist = permlist, ncore = ncore, cov_reduce = cov_reduce,
                        exclude = exclude, vcov_adjust = vcov_adjust, vcov_adjust_default = missing(vcov_adjust),
                        weights = weights, df_method = dfa$method, vcov = vcov, equivalence = equivalence,
+                       equivalence_scale = equivalence_scale,
                        bias_adjust = bias_adjust, sigma = sigma, average = average, mean_type = mean_type,
                        mean_type_default = mean_type_default))
   est <- pm_estimate(opt)                        # K matrix, means, SEs

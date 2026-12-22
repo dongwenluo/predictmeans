@@ -268,6 +268,14 @@ one-sided p-values; below \code{1 - conf_level}, the difference lies within the 
 \code{p.equiv} column is its p-value) and \code{c(-Inf, d)} a non-superiority test; the printed note says
 which.}
 
+\item{equivalence_scale}{The scale of \code{equivalence}: \code{"comparison"} (the default) the scale of the
+comparisons (the link scale of a GLM: log ratios, log odds ratios); \code{"ratio"} ratios for log, logit and
+Cox models (\code{c(0.8, 1.25)}, or \code{1.25} for 0.8 to 1.25; \code{c(0.8, Inf)} non-inferiority), tested
+as their logs, the note naming the ratio (odds ratio, hazard ratio); \code{"response"} differences of the
+back-transformed means (e.g. a risk difference within \code{c(-0.05, 0.05)}), tested with the \code{response}
+column of the pairs, its delta-method SE and its own df (\code{response.df} when it differs). Not with a
+\code{permlist} or for Bayesian or class-probability fits.}
+
 \item{bias_adjust}{Adjust the back-transformed means (non-identity link or \code{trans}) to be means on the
 response scale: \code{TRUE} gives \eqn{E\,h(\eta + u)}, \eqn{u \sim N(0, \sigma^2)}, the mean over the
 random effects (and, for a transformed response of a linear model, the residual error), computed by

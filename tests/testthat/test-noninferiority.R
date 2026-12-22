@@ -34,3 +34,35 @@ test_that("non-inferiority p-values equal emmeans test(side = '>', delta = d)", 
   cm <- contrastmeans(fm, "tension", ctrmatrix = rbind("L - M" = c(1, -1, 0)), equivalence = c(-5, Inf))
   expect_equal(tidy(cm)$p.equiv, e$p.value[e$contrast == "L - M"], tolerance = 1e-10)
 })
+
+test_that("equivalence_scale: margins on the response scale and as ratios", {
+  set.seed(4)
+  d <- data.frame(trt = factor(rep(c("A", "B", "C"), each = 80)))
+  d$y <- rbinom(240, 1, c(0.5, 0.47, 0.3)[d$trt])
+  g <- glm(y ~ trt, family = binomial, data = d)
+  # a risk difference non-inferiority margin: the response differences, their SEs and df
+  p <- predictmeans(g, "trt", equivalence = c(-0.1, Inf), equivalence_scale = "response")
+  expect_equal(p$pairs$p.equiv, pt((p$pairs$response + 0.1) / p$pairs$response.std.error, p$pairs$df,
+                                   lower.tail = FALSE), tolerance = 1e-12)
+  expect_true(any(grepl("H0: response difference <= -0.1", capture.output(print(p)), fixed = TRUE)))
+  # odds ratio margins = their logs on the comparison scale
+  po <- predictmeans(g, "trt", equivalence = c(0.8, 1.25), equivalence_scale = "ratio")
+  expect_equal(po$pairs$p.equiv, predictmeans(g, "trt", equivalence = log(c(0.8, 1.25)))$pairs$p.equiv,
+               tolerance = 1e-12)
+  expect_equal(predictmeans(g, "trt", equivalence = 1.25, equivalence_scale = "ratio")$pairs$p.equiv,
+               po$pairs$p.equiv, tolerance = 1e-12)
+  expect_true(any(grepl("odds ratio margins 0.8 to 1.25", capture.output(print(po)), fixed = TRUE)))
+  C <- rbind(c(1, -1, 0)); colnames(C) <- levels(d$trt)
+  expect_equal(contrastmeans(g, "trt", ctrmatrix = C, equivalence = c(0.8, 1.25), equivalence_scale = "ratio")$contrasts$p.equiv,
+               contrastmeans(g, "trt", ctrmatrix = C, equivalence = log(c(0.8, 1.25)))$contrasts$p.equiv, tolerance = 1e-12)
+  # plain stops where the scale does not exist
+  fm <- lm(breaks ~ tension, data = warpbreaks)
+  expect_error(predictmeans(fm, "tension", equivalence = 1.25, equivalence_scale = "ratio"), "these are differences")
+  expect_error(predictmeans(fm, "tension", equivalence = 5, equivalence_scale = "response"),
+               "already on the response scale")
+  expect_error(contrastmeans(g, "trt", ctrmatrix = C, equivalence = 0.1, equivalence_scale = "response"),
+               "pairs of predictmeans")
+  expect_error(contrastmeans(g, "trt", ctrmatrix = rbind(c(1, 0, 0)), equivalence = 1.25, equivalence_scale = "ratio"),
+               "these are differences")
+  expect_error(predictmeans(g, "trt", equivalence = c(-1, 2), equivalence_scale = "ratio"), "0 <= lower < upper")
+})

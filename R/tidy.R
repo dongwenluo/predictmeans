@@ -198,7 +198,7 @@ pm_tidy_parts <- function(e) {
     pairs$p.adj <- pt$p.adj
     # equivalence tests (TOST); with a permlist they are t-based too
     eqm <- pm_equiv_margins(g("equivalence"))
-    if (!is.null(eqm)) {
+    if (!is.null(eqm) && !identical(attr(eqm, "scale"), "response")) {      # (response scale: below)
       tdf <- if (perm) {
         dd <- g("Df_diff")
         if (length(dd)) rep_len(as.numeric(dd), length(cm)) else Inf
@@ -238,6 +238,15 @@ pm_tidy_parts <- function(e) {
         pairs <- pm_response_diff_cols(pairs, pt$i, pt$j, means$response, means$response.std.error, rd_J, rd_Vb,
                                        df = rd_df, level = slevel, adj = adj, fams = attr(pt, "families"))
       }
+    }
+    # equivalence margins on the response scale: TOST of the response differences, with their own df
+    if (!is.null(eqm) && identical(attr(eqm, "scale"), "response")) {
+      if (is.null(pairs$response)) {
+        stop("equivalence_scale = \"response\": the pairs have no response-scale differences here; give the ",
+             "margins on the scale of the comparisons.", call. = FALSE)
+      }
+      pairs$p.equiv <- pm_tost(pairs$response, pairs$response.std.error,
+                               if (!is.null(pairs$response.df)) pairs$response.df else pairs$df, eqm)
     }
     # class probabilities (R/categorical.R): pairs of two classes compare different things, left out
     cv <- if (inherits(model, "pm_catfit")) model$var

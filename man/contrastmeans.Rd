@@ -100,6 +100,10 @@ normal-based.
 \code{p.equiv} column is its p-value) and \code{c(-Inf, d)} a non-superiority test; the printed note says
 which.}
 
+\item{equivalence_scale}{The scale of \code{equivalence}: \code{"comparison"} (the default) or \code{"ratio"}
+(ratios of log, logit or Cox contrasts whose weights sum to 0, as in \code{\link{predictmeans}}). Margins on the
+response scale are for the pairs of \code{predictmeans()}.}
+
 \item{mean_type}{For an mgcv gam with several linear predictors (\code{gaulss}, \code{multinom}, ...): \code{"lp2"},
 \code{"lp3"}, ... compares the means of that predictor, on its own scale (as in \code{\link{predictmeans}});
 \code{NULL} (the default) the first.}

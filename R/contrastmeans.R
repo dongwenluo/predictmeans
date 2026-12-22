@@ -87,6 +87,9 @@
 #'   \code{c(-d, Inf)} gives a non-inferiority test (one one-sided t test of H0: difference \eqn{\le -d}; the
 #'   \code{p.equiv} column is its p-value) and \code{c(-Inf, d)} a non-superiority test; the printed note says
 #'   which.
+#' @param equivalence_scale The scale of \code{equivalence}: \code{"comparison"} (the default) or \code{"ratio"}
+#'   (ratios of log, logit or Cox contrasts whose weights sum to 0, as in \code{\link{predictmeans}}). Margins on the
+#'   response scale are for the pairs of \code{predictmeans()}.
 #' @param mean_type For an mgcv gam with several linear predictors (\code{gaulss}, \code{multinom}, ...): \code{"lp2"},
 #'   \code{"lp3"}, ... compares the means of that predictor, on its own scale (as in \code{\link{predictmeans}});
 #'   \code{NULL} (the default) the first.
@@ -143,9 +146,13 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
                           weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
                           df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
                           joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL,
-                          mean_type=NULL, ...) {
+                          mean_type=NULL, equivalence_scale=c("comparison", "ratio", "response"), ...) {
   pm_defunct("contrastmeans", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   pm_refuse_other_result(model, "contrastmeans")
+  # the scale of the margins rides on them (R/vcov.R); checked against the contrasts once they are known
+  equivalence_scale <- match.arg(equivalence_scale)
+  if (identical(equivalence_scale, "response") && !is.null(equivalence)) pm_equiv_arg(equivalence, "response", fun = "contrastmeans")
+  if (!is.null(equivalence)) equivalence <- structure(equivalence, scale = equivalence_scale)
   if (inherits(model, "predictmeans")) {          # contrasts of a result's means (C1)
     given <- c("permlist", "vcov_adjust", "df_method", "vcov", "weights", "mean_type")
     env <- environment()
@@ -185,7 +192,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
     r <- predictmeans(model, modelterm, weights = "rows", adj = "none", conf_level = conf_level,
                       df_method = if (df_user) Df[1] else df_method)
     return(contrastmeans(r, ctrmatrix = ctrmatrix, ctrnames = ctrnames, adj = adj, conf_level = conf_level,
-                         equivalence = equivalence, joint = joint))
+                         equivalence = equivalence, equivalence_scale = equivalence_scale, joint = joint))
   }
   adj <- pm_match_adj(adj, tukey = FALSE, westfall = TRUE)
   if (adj == "westfall" && missing(permlist)) {
@@ -258,6 +265,11 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   rK <- cr$L
   # (which cells each contrast uses: column 'over' and the advice contrast_common_cells, R/advice.R)
 
+  if (!is.null(equivalence)) {
+    equivalence <- pm_equiv_arg(equivalence, attr(equivalence, "scale"),
+                                kind = tryCatch(pm_contrast_kind(model, ctrmatrix), error = function(e) NULL),
+                                fun = "contrastmeans")
+  }
   # Bayesian fits: the contrasts summarised from the draws (R/bayes.R)
   if (pm_is_bayes(model)) {
     pm_bayes_cat_refuse(model, "contrastmeans()")
@@ -409,6 +421,10 @@ pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf
   fam_vec <- if (is.null(fam_lab)) rep("all", nr) else as.character(fam_lab)
   cr <- list(sub = rep(FALSE, nr), na = rep(FALSE, nr), over = rep(NA_character_, nr))
   kind <- if (any(abs(rowSums(ctrmatrix)) > 1e-8)) NULL else bs$kind
+  if (!is.null(equivalence)) {
+    equivalence <- pm_equiv_arg(equivalence, if (is.null(attr(equivalence, "scale"))) "comparison" else
+      attr(equivalence, "scale"), kind = kind, fun = "contrastmeans")
+  }
   tt <- pm_contrast_t(ctrmatrix, cm, ses, as.matrix(vc / tcrossprod(ses)), Df, adj, level, fam_vec, equivalence, cr,
                       kind, if (isTRUE(bs$user_vcov)) s$vcov)
   out <- list("The t tests of the specified contrasts" = round(tt$out.put, 4), "K" = ctrmatrix)
