@@ -86,6 +86,14 @@
 
 ## New features
 
+* `scam` fits (shape-constrained smooths): means, contrasts, curves, slopes and joint tests from scam's own basis
+  (`predict(type = "lpmatrix")`), constrained coefficients and `vcov()`, so they equal `predict(fit, se.fit = TRUE)`
+  (1e-10); residual df as for `gam`. Functions that refit or use residuals still stop with a clear message.
+* `sommer` fits (`mmes()`, and the deprecated `mmer()`), single-trait and gaussian: the fit's fixed effects with the
+  covariance from sommer's `predict()` (means equal sommer's, 1e-8), containment df from the factors of the random
+  terms (equal to `lmer()`'s); columns dropped for rank are not estimable, as for `lm`. Advice `sommer_df` when a
+  random term is not made of factors (z tests) or the SEs lack a Kenward-Roger adjustment with unbalanced groups and
+  few df. sommer is in Suggests.
 * Advice `rd_wald_few_events`: equivalence or non-inferiority margins of a risk difference (`equivalence_scale =
   "response"`, binomial fits) with fewer than 10 events or non-events in a level. The delta-method test then rejects
   too often (up to 10% at the 5% level in a simulation, `dev/sim-rd-wald/`); the advice names a score or exact test.

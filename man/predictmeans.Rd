@@ -444,8 +444,8 @@ when no \code{adj} is given; \code{FALSE} hides the p-value matrices and letters
 \description{
 Predicted means, their standard errors (SE), standard errors of differences (SED) and least significant
   differences (LSD) for \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
-  \code{glmmTMB}, \code{gam} and \code{semireg} fits (also ordinal, categorical, survival, \code{mmrm}, \code{betareg}
-  and Bayesian fits, and other classes through \pkg{emmeans}), with pairwise comparisons, letters and permutation
+  \code{glmmTMB}, \code{gam} and \code{semireg} fits (also ordinal, categorical, survival, \code{mmrm}, \code{betareg},
+  \code{scam}, \pkg{sommer} and Bayesian fits, and other classes through \pkg{emmeans}), with pairwise comparisons, letters and permutation
   tests. Plots are drawn from the result with \code{\link{autoplot.predictmeans}}, report tables with
   \code{\link{pm_publish}}; \code{\link{advice}} reads the cautions made for this fit and data.
 }

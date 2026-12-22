@@ -77,6 +77,7 @@ pm_advice_get <- function(x) {
 #'   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
 #'   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
 #'   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
+#'   \code{sommer_df} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a sommer fit with a random term not made of factors (z tests), or with containment df under 30 and unbalanced groups (SEs without a Kenward-Roger adjustment) \cr
 #'   \code{gee_few_clusters} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{geeglm} or \code{gee} fit with fewer than 40 clusters: its sandwich SEs are too small (simulation: 11\% of true nulls rejected at 5\% with 10 clusters) \cr
 #'   \code{survey_margins_fixed} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "rows"}, \code{"proportional"}, \code{"cells"} or \code{"outer"} whose data rows could not be checked against the means: the SEs hold the covariate mix or the shares fixed (single means covered 73-83\% in a simulation) \cr
 #'   \code{survey_covariates_fixed} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "proportional"}, \code{"outer"} or \code{"cells"} and covariates held at one value: the means are not population means and their SEs leave out the covariates' sampling error (\code{weights = "rows"} averages over them) \cr
@@ -686,6 +687,7 @@ pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = 
   rows$foreign <- pm_advice_foreign(model)
   rows$gam_lp <- pm_advice_gam_lp(model, component, has_mean_type = what %in% c("pairs", "curves"))
   rows$mmrm_kr <- pm_advice_mmrm_kr(model, user_vcov = !identical(vcov, "model"))
+  rows$sommer <- pm_advice_sommer(model, df, user_vcov = !identical(vcov, "model"))
   rows$gee <- pm_advice_gee_clusters(model, user_vcov = !identical(vcov, "model"))
   rows$surv <- pm_advice_survival(model, user_vcov = !identical(vcov, "model"))
   rows$od <- pm_advice_overdisp(model, df, df_cases)
@@ -770,6 +772,32 @@ pm_advice_mmrm_kr <- function(model, user_vcov = FALSE) {
   pm_advice("mmrm_kr_parametrisation", paste(
     "The SEs use mmrm's default Kenward-Roger covariance, which differs from SAS DDFM=KR; refit with",
     "vcov = \"Kenward-Roger-Linear\" for the standard adjustment."), "note")
+}
+
+## A sommer fit (R/adapter-sommer.R): z tests when a random term is not made of factors (no containment df); with
+## containment df, SEs without a Kenward-Roger adjustment when the groups of a random term are unbalanced and the
+## df are few (under 30), where the unadjusted SEs are too small.
+pm_advice_sommer <- function(model, df, user_vcov = FALSE) {
+  if (!inherits(model, c("mmes", "mmer"))) return(NULL)
+  re <- pm_sommer_random(model)
+  if (is.null(re)) {
+    return(pm_advice("sommer_df", paste(
+      "A random term of the sommer fit is not made of factors (a covariate, a spline): predictmeans has no df for",
+      "it, so the tests are z tests, too liberal with few groups. lme4::lmer() or nlme::lme() with the same model",
+      "give Kenward-Roger df."), "caution"))
+  }
+  d <- df[is.finite(df)]
+  if (user_vcov || !length(d) || min(d) >= 30) return(NULL)
+  dat <- pm_data(model)
+  unbal <- any(vapply(re, function(e) {
+    n <- table(droplevels(interaction(dat[e$vars], drop = TRUE)))
+    length(unique(n)) > 1
+  }, logical(1)))
+  if (!unbal) return(NULL)
+  pm_advice("sommer_df", paste0(
+    "The SEs are the sommer fit's, with no Kenward-Roger adjustment for the estimated variances; with unbalanced ",
+    "groups and few df (", format(signif(min(d), 3)), ", containment) they can be too small. lme4::lmer() with the ",
+    "same model gives Kenward-Roger SEs and df."), "note")
 }
 
 ## A GEE fit (geepack::geeglm, gee::gee) with few clusters: its sandwich SEs have no small-sample correction and are

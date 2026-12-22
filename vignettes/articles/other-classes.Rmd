@@ -15,7 +15,8 @@ library(ggplot2)
 
 predictmeans has its own code for `lm`, `aov`, `glm` (with `MASS::glm.nb`), `gls`, `lme`, `lmer`, `glmer`,
 `glmmTMB`, `gam`, `semireg()` fits, the ordinal and categorical models, `mmrm`, `betareg`, the survival
-models `coxph`, `coxme` and `survreg`, and Bayesian `brms`, `rstanarm` and `MCMCglmm` fits. For any other
+models `coxph`, `coxme` and `survreg`, shape-constrained `scam` fits and single-trait gaussian `sommer` fits
+(`mmes()`, `mmer()`), and Bayesian `brms`, `rstanarm` and `MCMCglmm` fits. For any other
 class, the means functions (`predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`,
 `pm_joint()`, `Kmatrix()`) take the linear basis from another package, chosen once in this order:
 
@@ -135,6 +136,22 @@ average linear predictor and their differences log hazard ratios; `survreg` mean
 their differences log time ratios. The [survival article](survival.html) works through these models on one study:
 their checks (`pm_check()`, `residplot()`), hazard ratios, survival curves (`survmeans()`), random effects and the
 comparison with SAS.
+
+## Shape-constrained smooths (scam) and sommer
+
+`scam` fits (monotone or convex smooths) take mgcv's route: the basis is scam's own `predict(type = "lpmatrix")`,
+the coefficients its constrained ones (`coefficients.t`) and the covariance `vcov(fit)`, so every mean, curve and
+contrast equals `predict(fit, se.fit = TRUE)`; the df are the residual df, as for `gam`. The SEs are conditional on
+the smoothing parameters (scam has no correction for them).
+
+`sommer` fits (`mmes()`, and the deprecated `mmer()`), single-trait and gaussian: the fixed effects of the fit and
+their covariance from sommer's own `predict()`, so the means equal sommer's; sommer gives no df, so predictmeans uses
+containment df from the factors of the random terms (as SAS without `DDFM=`), which equal `lmer()`'s containment df
+for the same model. There is no Kenward-Roger adjustment; the advice says when that matters (unbalanced groups, few
+df) and when a random term is not made of factors (z tests). Multi-trait and non-gaussian fits stop.
+
+Both classes give means, contrasts, curves, slopes and joint tests; the functions that refit the model or use its
+residuals (`residplot()`, `permmodels()`, `varcomp()`, ...) stop and name what to use.
 
 ## What works for which class
 

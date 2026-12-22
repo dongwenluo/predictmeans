@@ -181,6 +181,11 @@ effective**. Check every change against all four before it is done:
 - mmrm fits (2026-11-30): predictmeans uses the fit's own df (`df_1d()`, `df_md()`) and covariance, never refits.
   mmrm's `vcov = "Kenward-Roger-Linear"` equals SAS DDFM=KR / KR(FIRSTORDER) and predictmeans' own KR; its default
   `"Kenward-Roger"` does not (parametrisation): advice `mmrm_kr_parametrisation` (`R/adapter-mmrm-betareg.R`).
+- scam and sommer adapters (2026-12-22, `R/adapter-scam.R`, `R/adapter-sommer.R`): means, contrasts, curves, slopes
+  and joint tests only (`pm_means_only`, `R/foreign.R`; other functions stop). scam: `coefficients.t`, `vcov()` and its
+  lpmatrix (= `predict(se.fit = TRUE)`), mgcv's route. sommer (single-trait gaussian `mmes`/`mmer`): fixed effects,
+  covariance from sommer's `predict(D = I)`, containment df from the random terms' factors (`pm_containment_core()`,
+  `R/df-containment.R`), no KR (advice `sommer_df`).
 - Classes without an adapter go through `pm_foreign()` (`R/foreign.R`): emmeans' basis, else default methods,
   else marginaleffects' exact link Jacobian; labelled (`settings$source`, advice `foreign_basis`), never for a
   native class.

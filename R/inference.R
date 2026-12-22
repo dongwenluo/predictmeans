@@ -376,7 +376,7 @@ pm_try_vcov_kr <- function(model, information = "observed", fallback = "Satterth
 
 ## The model terms that contain variable 'v' (e.g. the covariate of slopes).
 pm_terms_with <- function(model, v) {
-  tl <- tryCatch(attr(stats::terms(model), "term.labels"), error = function(e) NULL)
+  tl <- tryCatch(attr(pm_fixed_terms(model), "term.labels"), error = function(e) NULL)     # (terms(), or the adapter's)
   if (is.null(tl)) tl <- tryCatch(attr(stats::terms(stats::formula(model)), "term.labels"), error = function(e) NULL)
   tl[vapply(strsplit(tl, ":"), function(x) v %in% x, logical(1))]
 }

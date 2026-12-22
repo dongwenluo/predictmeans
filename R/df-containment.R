@@ -46,16 +46,24 @@ pm_random_effects <- function(model) {
 }
 
 ## Containment df of every fixed term (named, "(Intercept)" included), with
-## attribute "residual" (N - rank([X Z])).
-pm_containment_df <- function(model) {
+## attribute "residual" (N - rank([X Z])). lmer fits; sommer fits in R/adapter-sommer.R (the same rule from their
+## fixed formula and random terms, pm_containment_core()).
+pm_containment_df <- function(model) UseMethod("pm_containment_df")
+#' @exportS3Method NULL
+pm_containment_df.default <- function(model) {
   stopifnot(inherits(model, "merMod"))
   X <- Matrix::Matrix(lme4::getME(model, "X"), sparse = TRUE)
   Z <- methods::as(lme4::getME(model, "Z"), "CsparseMatrix")
+  pm_containment_core(X, Z, pm_random_effects(model), stats::terms(model))
+}
+
+## The rule itself: X (n x p) and Z (n x q) sparse, 're' the random effects (list of vars, cols of Z, pos: their
+## order in the formula), 'tt' the terms of the fixed part.
+pm_containment_core <- function(X, Z, re, tt) {
   # rank(M) = rank(M'M): a (p+q) x (p+q) problem instead of n x (p+q)
   rk <- function(M) qr(as.matrix(Matrix::crossprod(M)), tol = 1e-10)$rank
   r_full <- rk(cbind(X, Z))
   res_df <- nrow(X) - r_full
-  re <- pm_random_effects(model)
   re <- re[order(vapply(re, function(e) length(e$vars), integer(1)),
                  vapply(re, function(e) e$pos, numeric(1)))]
   contrib <- numeric(length(re))
@@ -69,7 +77,6 @@ pm_containment_df <- function(model) {
   }
   re_vars <- lapply(re, `[[`, "vars")
 
-  tt <- stats::terms(model)
   labs <- attr(tt, "term.labels")
   fac <- attr(tt, "factors")
   term_vars <- lapply(labs, function(l) rownames(fac)[fac[, l] > 0])

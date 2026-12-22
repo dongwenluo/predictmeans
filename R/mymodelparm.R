@@ -13,7 +13,7 @@ pm_model_parm <- function(model, df = NULL, ...) {
   sigma <- tryCatch(as.matrix(pm_vcov(model)), error = function(e) NULL)
   if (is.null(sigma)) stop("no ", sQuote("vcov"), " method for ", sQuote("model"), " found!")
   # gam: every basis coefficient is estimated (penalised); the Bayesian covariance Vp
-  estimable <- if (inherits(model, "gam")) rep(TRUE, length(ocoef)) else !is.na(ocoef)
+  estimable <- if (pm_smooth_fit(model)) rep(TRUE, length(ocoef)) else !is.na(ocoef)
   beta <- ocoef[estimable]
   if (any(!estimable) && nrow(sigma) == length(ocoef)) sigma <- sigma[estimable, estimable, drop = FALSE]
   if (length(beta) != ncol(sigma) || nrow(sigma) != sum(estimable)) {

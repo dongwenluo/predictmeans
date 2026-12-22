@@ -65,7 +65,7 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
   # The model's facts come through the adapter generics (R/adapter.R):
   # coefficients, contrasts and the call. Only mgcv models build their basis
   # differently (the linear predictor matrix).
-  builder <- if (inherits(model, "gam")) "gam" else "mm"
+  builder <- if (pm_smooth_fit(model)) "gam" else "mm"          # (gam and scam: R/adapter-scam.R)
   if (builder == "gam") pm_need("mgcv", "'gam' models")
   if ((inherits(model, "mer") || inherits(model, "merMod")) && !lme4::isLMM(model) && !lme4::isGLMM(model)) {
     stop("Can't handle a nonlinear mixed model")
@@ -95,7 +95,8 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
 
   # (survival fits: the fixed part without strata/frailty terms, R/adapter-survival.R; other classes keep terms(),
   # whose 'predvars' rebuild poly()/scale() from the fit, not from the recovered data)
-  Terms_full <- if (pm_is_surv(model) || inherits(model, "coxme")) pm_fixed_terms(model) else terms(model)
+  Terms_full <- if (pm_is_surv(model) || inherits(model, c("coxme", "mmes", "mmer"))) pm_fixed_terms(model) else
+    terms(model)
   envir <- attr(Terms_full, ".Environment")
   if (is.null(envir)) envir <- environment(formula(model))
   vars_expr <- attr(Terms_full, "variables")

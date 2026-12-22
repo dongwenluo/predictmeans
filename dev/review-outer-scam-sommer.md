@@ -113,3 +113,18 @@ answers.
   Coverage (`dev/sim-survey-outer.R`, 2000 cluster samples per row, `dev/sim-survey-margins/results-outer.md`): single
   means 97.5% (10 clusters) and 94.6% (30) with the shares' error, 85.6% and 80.1% with the shares fixed; differences
   95-97% either way (the shares cancel in a difference of an averaged-over factor's means).
+- Steps 2 and 3 (2026-12-22): scam and sommer adapters. scam (`R/adapter-scam.R`): `coefficients.t`, `vcov()`,
+  lpmatrix basis through `pm_smooth_fit()` (the gam route of `Kmatrix()`); means, curves and contrasts =
+  `predict(se.fit = TRUE)` to 1e-10 (gaussian and poisson, link and response scale); an unconstrained scam = `gam()`
+  at the same sp (1e-14, df too); slopes = the central difference of scam's own predictions (1e-6).
+  `scam::derivative.scam()` is not that derivative on these data (6.28 against 7.87 for the difference of scam's
+  predictions at x = 0.498, in neither data nor sorted order), so it is not used as a reference. sommer
+  (`R/adapter-sommer.R`): `mmes` and `mmer`, single-trait gaussian; covariance from `predict(fit, D = I)`; for
+  `fixedRank = "drop"` fits the rows carry the dropped columns' relation (`fit$fixedRank$relation`) so sommer
+  accepts them, and the covariance equals that of the fit without the dropped columns (1e-6). Means = sommer's
+  `predict(D = "Env")` (1e-8); containment df = lmer's (`pm_containment_core()` split out of
+  `pm_containment_df()`, lmer numbers unchanged); SEs = lmer's unadjusted ones to 1e-4. Advice `sommer_df` (one id
+  for both cases of the plan: z tests when a random term is not made of factors; no KR with unbalanced groups and df
+  under 30). Both classes are in `pm_means_only` (`R/foreign.R`): residplot, permmodels, varcomp, pm_equation, ...
+  stop with what to use. Not done: a genomic model (`Gu = A`) test (its Z is the indicator of the id factor, the
+  same code path). Coverage of scam limits near the constraint: `dev/sim-scam.R` (results below when it finishes).
