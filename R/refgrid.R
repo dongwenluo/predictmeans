@@ -177,6 +177,8 @@ pm_recover_data <- function(info) {
     if (!is.null(info$data)) cands$data <- function() info$data
     if (pm_data_has_method(model)) cands$pm_data <- function() pm_data(model)
     if (is_mer) cands$getData <- function() nlme::getData(model)
+    # svyglm: the design's variables (its call has 'design', not 'data')
+    if (inherits(model, "svyglm") && is.data.frame(model$data)) cands$survey <- function() model$data
   }
   if (is.null(info$data)) {
     if (!is.null(info$thecall$data)) {

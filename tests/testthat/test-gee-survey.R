@@ -315,6 +315,63 @@ test_that("survey shares (proportional, cells), covariatemeans() and pm_slopes()
   expect_false(isTRUE(all.equal(c0$means$std.error, cm$means$std.error)))
 })
 
+test_that("survey domains, factor() terms, difference curves and the survey advice (Rule 1 review 2026-12-22)", {
+  skip_on_cran()
+  skip_if_not_installed("survey")
+  data("api", package = "survey", envir = environment())
+  dc <- survey::svydesign(id = ~dnum, weights = ~pw, data = apiclus1, fpc = ~fpc)
+  dc <- survey::calibrate(dc, ~stype, c(6194 * c(0.7, 0.13, 0.17)))
+  # a domain (weight 0 outside it): covariates at their mean in the domain, pm_slopes() at it too
+  f <- suppressWarnings(survey::svyglm(api00 ~ stype + ell, design = subset(dc, ell < 15)))
+  inside <- weights(f, "prior") > 0
+  ell_dom <- mean(apiclus1$ell[inside])
+  expect_equal(Kmatrix(f, "stype", weights = "proportional")$fctnames$ell, rep(ell_dom, 3), tolerance = 1e-12)
+  expect_equal(pm_slopes(f, "ell", "stype")$settings$at, ell_dom, tolerance = 1e-12)
+  # a domain without one level of a factor averaged over: its share is 0, the means are estimable
+  f2 <- suppressWarnings(survey::svyglm(api00 ~ stype + comp.imp + ell, design = subset(dc, stype != "H")))
+  p2 <- suppressMessages(predictmeans(f2, "comp.imp", weights = "proportional"))
+  w2 <- weights(f2, "prior")
+  sh <- tapply(w2, apiclus1$stype, sum)[c("E", "M")] / sum(w2)
+  b2 <- coef(f2)
+  e2 <- mean(apiclus1$ell[w2 > 0])
+  base <- b2[["(Intercept)"]] + sum(sh * c(0, b2[["stypeM"]])) + b2[["ell"]] * e2
+  expect_equal(p2$means$estimate, base + c(0, b2[["comp.impYes"]]), tolerance = 1e-10)
+  expect_equal(p2$settings$survey_margins, "linearization")
+  # factor() in the formula: the same means and SEs as the factor variable
+  d <- apistrat
+  d$s <- as.integer(d$stype)
+  ds <- survey::svydesign(id = ~1, strata = ~stype, weights = ~pw, data = d, fpc = ~fpc)
+  ff <- survey::svyglm(api00 ~ factor(s) + ell, design = ds)
+  d$sf <- factor(d$s)
+  fv <- survey::svyglm(api00 ~ sf + ell, design = update(ds, sf = factor(s)))
+  for (wt in c("rows", "proportional")) {
+    pf <- predictmeans(ff, "factor(s)", weights = wt)
+    pv <- predictmeans(fv, "sf", weights = wt)
+    expect_equal(pf$means$estimate, pv$means$estimate, tolerance = 1e-10)
+    expect_equal(pf$means$std.error, pv$means$std.error, tolerance = 1e-10)
+  }
+  expect_false(grepl("averaged over s ", predictmeans(ff, "factor(s)")$settings$estimand, fixed = TRUE))
+  # difference curves say what their SEs include; "outer" gives the shares note in every front end
+  g <- survey::svyglm(api00 ~ stype * ell + sch.wide, design = dc)
+  cd <- covariatemeans(g, "stype", covariate = "ell", at = list(ell = c(10, 30)), weights = "cells", contr = c("E", "H"))
+  expect_equal(cd$settings$survey_margins, "linearization")
+  expect_true(any(grepl("shares of the cells (linearization)", capture.output(print(cd)), fixed = TRUE)))
+  expect_true("survey" %in% pm_publish(cd, table = "pairs")$notes$kind)
+  C <- rbind(c(1, -1, 0))
+  colnames(C) <- levels(apiclus1$stype)
+  expect_true("survey_shares_fixed" %in% advice(covariatemeans(g, "stype", covariate = "ell", weights = "outer",
+                                                               contr = c("E", "H")))$id)
+  expect_true("survey_shares_fixed" %in% advice(contrastmeans(g, "stype", ctrmatrix = C, weights = "outer"))$id)
+  expect_true("survey_shares_fixed" %in% advice(pm_joint(g, "stype", weights = "outer"))$id)
+  # covariates held at one value under the share weightings: a note that names them and points to "rows"
+  a <- advice(predictmeans(g, "sch.wide", weights = "proportional"))
+  expect_match(a$text[a$id == "survey_covariates_fixed"], "hold ell at one value")
+  expect_false("survey_covariates_fixed" %in% advice(predictmeans(g, "sch.wide", weights = "rows"))$id)
+  # a fallback says why and what to do
+  a2 <- advice(predictmeans(g, "sch.wide", weights = "proportional", cov_reduce = "average"))
+  expect_match(a2$text[a2$id == "survey_margins_fixed"], "To include it: use cov_reduce = mean")
+})
+
 test_that("a level whose rows all have weight 0 (a survey domain, zero glm weights) is not estimable", {
   skip_on_cran()
   skip_if_not_installed("survey")
@@ -330,6 +387,7 @@ test_that("a level whose rows all have weight 0 (a survey domain, zero glm weigh
   g <- suppressWarnings(glm(api00 ~ stype + meals, data = d, weights = w))
   pg <- suppressWarnings(suppressMessages(predictmeans(g, "stype")))
   expect_true(is.na(pg$means$estimate[2]))
-  expect_equal(pg$means$estimate[-2], unname(predict(g, data.frame(stype = c("E", "M"), meals = mean(d$meals)))),
+  # (the covariate at its mean over the rows in the fit: weight 0 rows are not)
+  expect_equal(pg$means$estimate[-2], unname(predict(g, data.frame(stype = c("E", "M"), meals = mean(d$meals[d$w > 0])))),
                tolerance = 1e-10)
 })

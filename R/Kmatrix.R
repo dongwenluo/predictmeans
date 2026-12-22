@@ -194,7 +194,7 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
     stop("'cov_reduce' must be a function such as mean or median, or \"average\".")
   }
   cv <- pm_cov_values(covariate, at, pv$covariates, X)
-  baselevs <- pm_base_values(pv, cv, cov_reduce)
+  baselevs <- pm_base_values(pv, cv, cov_reduce, pm_pos_weight_rows(model, nrow(X)))
   facs <- c(term_vars, setdiff(cv$varied, term_vars))
 
   # Optionally average over the observed values of the covariates that are
@@ -258,10 +258,8 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
     # (rows with prior weight 0 are not in the fit's information: a level whose rows all have weight 0, e.g. a
     # survey domain set by subset(), is not estimable)
     md <- model_data
-    pw <- tryCatch(as.numeric(stats::weights(pm_fit(model))), error = function(e) NULL)
-    if (length(pw) == nrow(md) && any(pw == 0, na.rm = TRUE) && any(pw > 0, na.rm = TRUE)) {
-      md <- md[!is.na(pw) & pw > 0, , drop = FALSE]
-    }
+    pos <- pm_pos_weight_rows(model, nrow(md))
+    if (!is.null(pos)) md <- md[pos, , drop = FALSE]
     null_space <- if (inherits(model, c("coxph", "coxme"))) pm_surv_null_space(model, basis(model_data)) else
       if (info$builder == "gam") pm_null_space(basis(md)[, pm_gam_parametric(model), drop = FALSE]) else
       pm_null_space(basis(md))
@@ -313,7 +311,8 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
       target <- rg$target
       empty <- rg$empty
     } else {
-      av <- pm_average_by_groups(facs, dims, pv$matdat, present, groups, pm_ref_positions(dims, X), basis_cov)
+      av <- pm_average_by_groups(facs, dims, pv$matdat, present, groups, pm_ref_positions(dims, X, pm_pos_weight_rows(model, nrow(X))),
+                                 basis_cov)
       Kc <- av$K
       target <- av$target
       empty <- av$empty
@@ -420,10 +419,15 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
   # all combinations: the basis of the rows, the variables each mean sets (its row of fctnames) and those whose
   # rows it averages over ('within'). "rows": the term and the covariates given; "proportional": the term and every
   # covariate (at its reference value), over all rows; "cells": the same over the rows of the mean's own level.
-  rows_basis <- if (rows_avg) list(basis = basis, fixed = intersect(c(facs, names(cv$fixed), names(cv$values), cv$varied),
-                                                                   names(fctnames))) else
+  # (values: each mean's row of fctnames, covariates included, under the variables' own names: fctnames gives the
+  # term's as its labels, factor(trt) for trt)
+  target <- fctnames
+  names(target)[seq_along(term_vars)] <- term_vars
+  rows_basis <- if (rows_avg) list(basis = basis, values = target,
+                                   fixed = intersect(c(facs, names(cv$fixed), names(cv$values), cv$varied),
+                                                     names(target))) else
     if (weights %in% c("proportional", "cells") && inherits(pm_fit(model), "svyglm") && !average_cov && !length(lc))
-      list(basis = basis, fixed = intersect(c(facs, pv$covariates), names(fctnames)),
+      list(basis = basis, values = target, fixed = intersect(c(facs, pv$covariates), names(target)),
            within = if (weights == "cells") intersect(facs, factor_names))
   return(list(K=K, fctnames=fctnames, response=info$yname, preddf=X, refgrid=rg, data=model_data, rows_basis=rows_basis,
               empty_cells=empty_cells, level_covariates=lc, user_weights=cw$table,
@@ -572,12 +576,21 @@ pm_cov_values <- function(covariate, at, covs, X) {
   out
 }
 
+## The rows of the fit with positive prior weight (logical over its n rows), or NULL when every row counts. Rows
+## with weight 0 are not in the fit (a survey domain set by subset(), zero glm weights): they set neither the
+## estimability of a mean nor the reference values of the covariates.
+pm_pos_weight_rows <- function(model, n) {
+  pw <- tryCatch(as.numeric(stats::weights(pm_fit(model))), error = function(e) NULL)
+  if (length(pw) == n && any(pw == 0, na.rm = TRUE) && any(pw > 0, na.rm = TRUE)) !is.na(pw) & pw > 0
+}
+
 ## The values of each variable in the reference grid: the levels of factors,
 ## the values given for covariates ('cv': pm_cov_values()), and 'cov_reduce'
-## of the other covariates (their mean by default).
-pm_base_values <- function(pv, cv, cov_reduce) {
+## of the other covariates (their mean by default) over the rows 'pos' (pm_pos_weight_rows(); NULL: all).
+pm_base_values <- function(pv, cv, cov_reduce, pos = NULL) {
   X <- pv$X
   reduce <- function(x) {
+    if (!is.null(pos) && length(x) == length(pos)) x <- x[pos]
     if (identical(cov_reduce, "average")) return(mean(x, na.rm = TRUE))
     val <- cov_reduce(x)
     if (!is.numeric(val) || length(val) != 1) {
@@ -923,10 +936,11 @@ pm_basis_sets <- function(info, Terms) {
 ## The position, in each dimension of the grid, of the values of the first
 ## row of the data: an observed combination, which every restriction on the
 ## cells (observed cells, nested factors, frequencies) accepts.
-pm_ref_positions <- function(dims, X) {
+pm_ref_positions <- function(dims, X, pos = NULL) {
+  r <- if (is.null(pos)) 1L else which(pos)[1]           # (a row in the fit: weight 0 gives a share of 0 to its cell)
   lapply(dims, function(d) {
     if (length(d$vars) != 1 || nrow(d$values) == 1 || !d$vars %in% names(X)) return(1L)
-    k <- match(as.character(X[[d$vars]][1]), as.character(d$values[[1]]))
+    k <- match(as.character(X[[d$vars]][r]), as.character(d$values[[1]]))
     if (is.na(k)) 1L else k
   })
 }

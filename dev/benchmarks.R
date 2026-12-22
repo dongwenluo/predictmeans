@@ -97,3 +97,23 @@ vp <- data.frame(
   varcomp_2000_levels = tm(q(varcomp(m1))),
   varcomp_1000_crossed = tm(q(varcomp(m2))))
 cat("\nvariance-parameter derivatives, seconds:\n"); print(vp, row.names = FALSE)
+# survey margins (R/survey-margins.R; Rule 1 review 2026-12-22): SEs with the sampling error of the covariate mix or the
+# shares, apipop (6157 rows) with simulated weights, 426 points of covariatemeans()
+if (has("survey")) {
+  data(api, package = "survey")
+  pop <- apipop[!is.na(apipop$ell) & !is.na(apipop$meals), ]
+  set.seed(2)
+  pop$pw <- runif(nrow(pop), 1, 5)
+  dl <- survey::svydesign(id = ~1, strata = ~stype, weights = ~pw, data = pop)
+  fs <- survey::svyglm(api00 ~ stype * ell + comp.imp + sch.wide + meals, design = dl)
+  fr <- survey::svyglm(api00 ~ stype * ell + comp.imp + sch.wide + meals,
+                       design = survey::as.svrepdesign(dl, type = "bootstrap", replicates = 100), return.replicates = TRUE)
+  sv <- data.frame(
+    predictmeans_rows = tm(q(predictmeans(fs, "stype", weights = "rows"))),
+    predictmeans_proportional = tm(q(predictmeans(fs, "stype", weights = "proportional"))),
+    covariatemeans_rows = tm(q(covariatemeans(fs, "stype", covariate = "ell", weights = "rows")), reps = 1),
+    covariatemeans_cells = tm(q(covariatemeans(fs, "stype", covariate = "ell", weights = "cells")), reps = 1),
+    covariatemeans_cells_100_replicates = tm(q(covariatemeans(fr, "stype", covariate = "ell", weights = "cells")),
+                                             reps = 1))
+  cat("\nsurvey margins, seconds:\n"); print(sv, row.names = FALSE)
+}

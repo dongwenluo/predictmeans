@@ -32,8 +32,11 @@ last two, the advice line `foreign_basis`.
 GEE and survey fits are not foreign: `geepack::geeglm()` and `survey::svyglm()` are `glm` fits whose `vcov()` is
 the sandwich and the design-based covariance, and `gee::gee()` fits use their `robust.variance` with z tests. The
 means, SEs and df equal emmeans' (`tests/testthat/test-gee-survey.R`), except that binomial and Poisson `geeglm`
-fits get z tests where emmeans uses the residual df. For a `svyglm` fit, `weights = "proportional"` weights by the
-sums of the survey weights, so the means are population means.
+fits get z tests where emmeans uses the residual df. For a `svyglm` fit, `weights = "proportional"` and `"cells"`
+weight the factor cells by their survey-weighted shares, with covariates held at one value (advice
+`survey_covariates_fixed`); `weights = "rows"` averages over the rows, so the means are population means
+(the predictive margins of `survey::svypredmeans()`). The SEs include the sampling error of the shares or of the
+covariate mix (see `?Kmatrix`).
 
 ## Repeated measures: mmrm
 

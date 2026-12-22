@@ -17,3 +17,8 @@ row; data sets with 0 or n events in a group left out (a logit fit gives no SE t
 Below about 10 events (or non-events) in a group the test rejects too often (up to twice the level); from 10 on it is
 within 5.0-5.7%. Advice `rd_wald_few_events` (R/advice.R) is triggered by fewer than 10 observed events or non-events
 in a level of a pair tested with `equivalence_scale = "response"`. Full output: `out.txt`.
+
+(Rule 1 review, 2026-12-22: the script's column now takes the fewest of all four expected counts, n p1, n (1 - p1),
+n p2, n (1 - p2); it was n p1 or n (1 - p2), which gives the same values for every row above, so the table stands.
+The advice counts events per cell of the factors that share a model term with the term (y ~ f * site: f by site),
+and only where the trials are known: whole numbers of events and non-events.)

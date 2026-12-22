@@ -110,4 +110,17 @@ test_that("risk-difference margins with few events: advice rd_wald_few_events (d
   expect_false("rd_wald_few_events" %in% advice(predictmeans(g3, "trt", adj = "none", equivalence = c(-0.1, Inf),
                                                              equivalence_scale = "response"))$id)
   expect_false("rd_wald_few_events" %in% advice(predictmeans(g, "trt", adj = "none", equivalence = log(c(0.8, 1.25))))$id)
+  # a continuous proportion (quasibinomial, no trials): no events to count, no advice
+  set.seed(5)
+  dq <- data.frame(trt = factor(rep(c("A", "B"), each = 10)), y = runif(20, 0.3, 0.7))
+  gq <- glm(y ~ trt, family = quasibinomial, data = dq)
+  expect_false("rd_wald_few_events" %in% advice(predictmeans(gq, "trt", adj = "none", equivalence = c(-0.1, Inf),
+                                                             equivalence_scale = "response"))$id)
+  # y ~ f * site: many events per level of f, few in a cell it averages over: the cell is named
+  ds <- expand.grid(trt = c("A", "B"), site = c("s1", "s2"))
+  ds$s <- c(80, 85, 2, 40)
+  ds$f <- c(40, 35, 118, 80)
+  gs <- glm(cbind(s, f) ~ trt * site, family = binomial, data = ds)
+  as <- advice(predictmeans(gs, "trt", adj = "none", equivalence = c(-0.1, Inf), equivalence_scale = "response"))
+  expect_match(as$text[as$id == "rd_wald_few_events"], "in A:s2 \\(fewest: 2\\)")
 })

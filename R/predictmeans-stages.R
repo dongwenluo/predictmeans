@@ -265,7 +265,8 @@ pm_estimate_means <- function(KK, fctnames, mdf, vars, mp, ndecimal, health = NU
   label <- fctnames
   rownames(label) <- rownames(KK)
   n.table <- table(mdf[, vars, drop = FALSE])
-  ndf <- data.frame(n.table)       ## To obtain info from model
+  ndf <- as.data.frame(n.table)
+  names(ndf)[seq_along(vars)] <- vars                # (keeps names such as factor(trt))
 
   K <- pm_K_cols(KK, mp)          # columns of the coefficients (R/mymodelparm.R)
   est_flag <- attr(KK, "estimable")
@@ -299,7 +300,7 @@ pm_estimate_means <- function(KK, fctnames, mdf, vars, mp, ndecimal, health = NU
   sa <- pm_separated_apply(K, health, pm, ses)
   pm <- sa$est
   ses <- sa$se
-  mt <- data.frame(pm, ses, label)
+  mt <- data.frame(pm, ses, label, check.names = FALSE)     # (a term written factor(trt) keeps its name)
 
   # xtabs() drops NA rows and then fails when levels go unused: give it 0s
   # for the non-estimable means, which are set back to NA below

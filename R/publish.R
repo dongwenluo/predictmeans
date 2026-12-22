@@ -589,7 +589,7 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
     scale = pm_publish_scale_note(s, what),
     covariate = pm_publish_cov_note(s, what, s[["covariate"]]),
     user_weights = pm_user_weights_text(s$user_weights),
-    survey = if (type == "contrasts") pm_survey_text(s$survey_margins, s$weights),
+    survey = pm_survey_text(s$survey_margins, s$weights),      # (contrasts, slopes, difference curves)
     back_transform = if (!is.na(rcol)) paste0("Ratios are exp() of the differences on the model scale; ",
                                               "their limits likewise.") else if (resp)
       paste0("Response-scale differences ", if (bayes) "from the draws" else "by the delta method",

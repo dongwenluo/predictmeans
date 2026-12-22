@@ -40,7 +40,8 @@ pm_model_df.gam <- function(model, ...) model$df.residual
 #' @exportS3Method NULL
 pm_model_df.lm <- function(model, ...) {          # aov, lm, glm
   class(model) <- "lm"
-  summary(model)$df[2]
+  # (only the df is used: a saturated fit, 0 residual df, makes summary.lm() warn "NaNs produced" on its sigma)
+  suppressWarnings(summary(model))$df[2]
 }
 #' @exportS3Method NULL
 ## the design df (as emmeans; summary.lm() warns on it). Not positive: more coefficients than the design has df (PSUs

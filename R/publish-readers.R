@@ -275,10 +275,6 @@ pm_publish.pm_slopes <- function(x, table = c("slopes", "pairs"), digits = 2, ca
                                                stringsAsFactors = FALSE))
     }
   }
-  if (!is.null(s$survey_margins)) {
-    out$notes <- rbind(out$notes, data.frame(kind = "survey", text = pm_survey_text(s$survey_margins, s$weights),
-                                             stringsAsFactors = FALSE))
-  }
   out$notes <- pm_publish_first_note(out$notes, "method", what)
   out
 }

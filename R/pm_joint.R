@@ -199,7 +199,10 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
   if (!is.null(inf$vcov_label)) attr(out, "vcov") <- inf$vcov_label
   if (!is.null(mean_type)) attr(out, "mean_type") <- mean_type
   class(out) <- c("pm_joint", "data.frame")
-  if (isTRUE(advice)) out <- pm_add_advice(out, pm_joint_advice(model, out, bayes))
+  if (isTRUE(advice)) {
+    out <- pm_add_advice(out, pm_joint_advice(model, out, bayes),
+                         pm_advice_survey(model, list(weights = pm_weights_label(weights)), NULL))  # ("outer")
+  }
   out
 }
 

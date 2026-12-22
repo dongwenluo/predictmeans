@@ -326,3 +326,28 @@ Questions for an outside check:
   factors averaged over?
 - Check: with "proportional" weights and a fixed covariate value, is the mean's extra variance only that of the
   estimated factor shares?
+
+### Rule 1 review of 94de282..e6abddd (advice clause, rd advice, survey extension): 12 findings, all fixed
+
+1. Survey domains: weight-0 rows set the covariate reference value and pm_slopes()'s `at` (27.6 outside a domain
+   with ell < 15): `pm_pos_weight_rows()` (R/Kmatrix.R) for reference values, the reference row and `at`.
+2. `covariatemeans(contr = )`: settings, printed line, pm_publish note and survey advice now as for the curves.
+3. Speed: the engine works on the distinct rows (variables a mean does not set); with fewer distinct rows than means
+   the design variance is of indicator columns carried by T (exact, equal to the direct route to 1e-10, also
+   post-stratified). apipop 6157 rows, 426 points: proportional/cells 1.9-2.3 s -> 0.5 s, replicates (100) 7.4-8.5 s
+   -> 0.9 s, rows 3.6 -> 1.75 s (half of it inside survey::svyrecvar()); `dev/benchmarks.R` has a survey entry.
+4. Memory: no n x m mask; peak 598 MB -> 139 MB; size check 2e7 with the route's own size.
+5. "proportional" vs "rows": new advice `survey_covariates_fixed` names the covariates held at one value; the
+   article other-classes no longer calls the proportional means population means.
+6. Fallback advice says what to do (`attr(reason, "fix")`).
+7. `survey_shares_fixed` given by contrastmeans() and pm_joint() ("outer") as the ?advice table says.
+8. `rd_wald_few_events` only with whole-number events (not a continuous proportion).
+9. ... counted per cell of the factors that share a model term with the term; simulation column fixed (table stands).
+10. "proportional" in a domain without a level: the reference row now comes from a row with positive weight.
+11. "NaNs produced" from summary.lm() on a saturated glm: silenced (only the df is used).
+12. `factor(x)` in svyglm formulas (data from `model$data` in pm_recover_data()) and model terms `factor(x)`
+    (names kept by `check.names = FALSE` and the count tables); a non-finite influence value gives NA, not 0.
+
+Questions for an outside check:
+- Check: is svyrecvar() linear in its columns, so that Var(Z T) = T' Var(Z) T holds exactly, also with postStrata?
+- Check: should rows with prior weight 0 be left out of a covariate's reference mean in a survey domain?

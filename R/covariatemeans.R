@@ -317,7 +317,8 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
     }
     out <- pm_cov_difference(contr, pm_K_cols(KK, mp), pltdf, vars, covariate, modelterm, mp, inf,
                              level, Df, model, trans, match.arg(contr_scale), match.arg(band),
-                             bias_adjust, sigma, mean_type = mean_type, rg = ctr.matrix$refgrid)
+                             bias_adjust, sigma, mean_type = mean_type, rg = ctr.matrix$refgrid, svy = svy,
+                             weights = weights)
     attr(out, "plot_data") <- plot_data
     return(pm_curve_add_plot(out, pargs, draw))
   }
@@ -431,7 +432,8 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   if (is.null(mdf) || !nrow(mdf)) mdf <- ctr.matrix$data
   mdf <- cbind(mdf, preddf[, !names(preddf)%in%names(mdf), drop=FALSE])
   if (!setequal(modelterm, covariate)) {
-    ndf <- data.frame(table(mdf[, vars, drop = FALSE]))
+    ndf <- as.data.frame(table(mdf[, vars, drop = FALSE]))
+    names(ndf)[seq_along(vars)] <- vars                # (keeps names such as factor(trt))
     if (any(ndf$Freq==0)) {
       ndf0 <- ndf[ndf$Freq==0, , drop=FALSE]
       ndf0$factors <- factor(do.call("paste", c(ndf0[, vars, drop=FALSE], sep=":")))
@@ -479,7 +481,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
 ##    zero), as the lines of covariatemeans() are.
 pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, inf, level, Df, model, trans,
                               contr_scale = "model", band = "pointwise", bias_adjust = FALSE,
-                              sigma = NULL, mean_type = "conditional", rg = NULL) {
+                              sigma = NULL, mean_type = "conditional", rg = NULL, svy = NULL, weights = "equal") {
   if (length(covariate) != 1 || setequal(modelterm, covariate)) {
     stop("'contr' compares two levels of 'modelterm' along one covariate.", call. = FALSE)
   }
@@ -542,11 +544,13 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
                                 vcov_adjust = isTRUE(inf$vcov_adjust),
                                 vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
                                 response = pm_cov_response(model, trans, bt), contr_scale = contr_scale,
-                                bias_adjust = bt$sd)
+                                bias_adjust = bt$sd, survey_margins = svy$label,
+                                weights = if (inherits(model, "svyglm")) weights)
   out <- pm_curve_result(pairs = pairs, settings = settings,
                          legacy = list(plt = FALSE, pred_df = out, test = test, significant = res$significant))
   curve_df <- tryCatch(inf$df(rbind(Ka, Kb), modelterm), error = function(e) NULL)
-  pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, curve_df, health), error = function(e) NULL))
+  pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, curve_df, health, svy = svy$svy),
+                              error = function(e) NULL))
 }
 
 ## The plot settings of covariatemeans() ('plot_args', superseded by the

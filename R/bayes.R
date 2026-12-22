@@ -2100,7 +2100,8 @@ pm_bayes_curves <- function(model, KK, pltdf, est, vars, covariate, modelterm, l
   if (length(covariate) == 1) colnames(pred)[colnames(pred) == covariate] <- "xvar"
   # combinations of factor levels with no data have no curve (as for other fits)
   if (!setequal(modelterm, covariate) && !is.null(mdf) && all(vars %in% names(mdf))) {
-    ndf <- data.frame(table(mdf[, vars, drop = FALSE]))
+    ndf <- as.data.frame(table(mdf[, vars, drop = FALSE]))
+    names(ndf)[seq_along(vars)] <- vars                # (keeps names such as factor(trt))
     empty <- do.call(paste, c(ndf[ndf$Freq == 0, vars, drop = FALSE], sep = ":"))
     keep <- !as.character(pred$factors) %in% empty
     pred <- pred[keep, , drop = FALSE]

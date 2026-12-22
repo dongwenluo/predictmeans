@@ -772,5 +772,5 @@ pm_estimand <- function(s, over, re = NULL, given = NULL, ba = NULL) {
 pm_over_factors <- function(model, data, vars) {
   f <- tryCatch(pm_fixed_factors(model, data), error = function(e) character(0))
   re <- if (inherits(model, "gam")) unlist(lapply(model$smooth, function(sm) if (inherits(sm, "random.effect")) sm$term))
-  setdiff(f, c(vars, re))
+  setdiff(f, c(vars, pm_term_vars(vars), re))          # (a term written factor(trt) is the variable trt)
 }

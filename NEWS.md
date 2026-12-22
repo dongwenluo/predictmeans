@@ -12,6 +12,16 @@
   of the cells) and for `covariatemeans()` and `pm_slopes()`; checked against refits over replicate weights (1e-8).
   `"outer"` takes its shares as known, with a note.
 * `pm_slopes()` failed for every `svyglm` fit ("Can't find the data"); it works now.
+* Rows with prior weight 0 (a survey domain made with `subset()`, zero `glm` weights) no longer set the covariates'
+  reference values or `pm_slopes()`'s default `at` (they gave values outside the domain), and no longer make every
+  `weights = "proportional"` mean NA when a level averaged over has only such rows.
+* `svyglm` fits with `factor(x)` in the formula, and model terms written as `factor(x)`, work (they stopped).
+* Advice `rd_wald_few_events` counts events per cell of the factors the term interacts with, and only where there
+  are trials (not for a continuous proportion fitted by quasibinomial). New advice `survey_covariates_fixed`: with
+  `weights = "proportional"`, `"outer"` or `"cells"` the covariates are at one value, so the means are not
+  population means (`"rows"` averages over them). `survey_shares_fixed` now also in `contrastmeans()`, `pm_joint()`
+  and difference curves; the fallback advice says what to do.
+* A saturated `glm` (0 residual df) no longer warns "NaNs produced".
 
 * A level whose rows all have weight 0 (a survey domain made with `subset()` of a calibrated design, zero `glm`
   weights) gave a mean equal to another level's, and a difference of 0 with SE 0; it is now not estimable (NA).

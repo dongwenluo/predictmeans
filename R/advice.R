@@ -79,8 +79,9 @@ pm_advice_get <- function(x) {
 #'   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
 #'   \code{gee_few_clusters} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{geeglm} or \code{gee} fit with fewer than 40 clusters: its sandwich SEs are too small (simulation: 11\% of true nulls rejected at 5\% with 10 clusters) \cr
 #'   \code{survey_margins_fixed} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "rows"}, \code{"proportional"} or \code{"cells"} whose data rows could not be checked against the means: the SEs hold the covariate mix or the shares fixed (single means covered 73-83\% in a simulation) \cr
+#'   \code{survey_covariates_fixed} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "proportional"}, \code{"outer"} or \code{"cells"} and covariates held at one value: the means are not population means and their SEs leave out the covariates' sampling error (\code{weights = "rows"} averages over them) \cr
 #'   \code{survey_shares_fixed} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "outer"}: the survey-weighted shares are taken as known \cr
-#'   \code{rd_wald_few_events} \tab predictmeans \tab \code{equivalence_scale = "response"} on a binomial fit with fewer than 10 events or non-events in a level compared: the delta-method test of the risk difference rejects too often (simulation: up to 10\% at the 5\% level) \cr
+#'   \code{rd_wald_few_events} \tab predictmeans \tab \code{equivalence_scale = "response"} on a binomial fit with fewer than 10 events or non-events in a level compared (in a cell of it with the factors it interacts with): the delta-method test of the risk difference rejects too often (simulation: up to 10\% at the 5\% level) \cr
 #'   \code{survival_model} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a Cox model with robust SEs by cluster (marginal hazard ratios of the working-independence model; the sandwich gives their SEs) or a frailty / random effect (conditional ones) \cr
 #'   \code{posterior_not_converged} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 \cr
 #'   \code{posterior_few_draws} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab fewer than 1,000 posterior draws: the interval limits have a large Monte Carlo error \cr
@@ -863,11 +864,23 @@ pm_advice_bayes_prob_sum <- function(probs) {
 ## Survey fits (R/survey-margins.R): what the SEs of survey-weighted means leave out.
 pm_advice_survey <- function(model, s, svy) {
   if (!inherits(model, "svyglm") || identical(s$df_method, "permutation")) return(NULL)
+  # covariates at one value under the share weightings: not population means, and "proportional" and "rows" can
+  # give the same means with SEs far apart (the Rule 1 review: 6.3 vs 20.6)
+  cv <- names(s$covariates)
+  share <- isTRUE(s$weights %in% c("proportional", "outer", "cells"))
+  covs <- if (share && length(cv)) pm_advice("survey_covariates_fixed", paste0("The means hold ", paste(cv, collapse = ", "), " at one value (the sample mean unless given), not averaged ",
+           "over the population: the SEs leave out ", if (length(cv) > 1) "their" else "its", " sampling error. ",
+           "weights = \"rows\" averages over the rows (population means, with that error in the SEs)."), "note")
+  rbind(pm_advice_survey_shares(s, svy), covs)
+}
+
+## (pm_advice_survey(): the shares or covariate mix held fixed)
+pm_advice_survey_shares <- function(s, svy) {
   if (identical(s$survey_margins, "covariate mix fixed") && !is.null(svy$why)) {
     return(pm_advice("survey_margins_fixed", paste0(
       "The SEs hold ", pm_svy_what(s$weights), " fixed (", svy$why, "): they leave out its sampling error, ",
       "too small for single means (73-83% coverage in a simulation with weights = \"rows\"); differences of means ",
-      "are less affected."), "caution"))
+      "are less affected.", if (!is.null(svy$fix)) paste0(" To include it: ", svy$fix, ".")), "caution"))
   }
   if (identical(s$weights, "outer")) {
     return(pm_advice("survey_shares_fixed", paste0(
@@ -880,8 +893,10 @@ pm_advice_survey <- function(model, s, svy) {
 
 ## Equivalence or non-inferiority margins of a risk difference (equivalence_scale = "response", binomial fit): the
 ## delta-method (Wald) test rejects too often with few events or non-events in a group (dev/sim-rd-wald/: up to 10%
-## at the 5% level below 10 events; 5.0-5.7% from 10 on). Events and non-events counted from the fit's response,
-## each level of the term (trials of a cbind() or weighted proportion response count).
+## at the 5% level below 10 events; 5.0-5.7% from 10 on). Events and non-events counted from the fit's response
+## (trials of a cbind() or weighted proportion response count), per cell of the factors that share a model term with
+## the term (y ~ f * site: each f by site cell has its own estimate in the averaged risk); only where the trials are
+## known (whole numbers: not a continuous proportion fitted by quasibinomial).
 pm_advice_rd_events <- function(model, s, means) {
   if (!identical(attr(s$equivalence, "scale"), "response")) return(NULL)
   fam <- tryCatch(stats::family(pm_fit(model)), error = function(e) NULL)
@@ -899,8 +914,14 @@ pm_advice_rd_events <- function(model, s, means) {
       ev <- w * r
       ne <- w * (1 - r)
     }
-    key <- do.call(paste, c(lapply(mf[vars], as.character), sep = ":"))
-    pmin(tapply(ev, key, sum), tapply(ne, key, sum))
+    # the cells: the term's variables and every factor in a model term with one of them
+    tl <- strsplit(attr(stats::terms(pm_fit(model)), "term.labels"), ":", fixed = TRUE)
+    extra <- setdiff(unlist(tl[vapply(tl, function(t) any(t %in% vars), logical(1))]), vars)
+    extra <- extra[extra %in% names(mf)]
+    extra <- extra[!vapply(mf[extra], is.numeric, logical(1))]
+    key <- do.call(paste, c(lapply(mf[c(vars, extra)], as.character), sep = ":"))
+    # (no whole numbers of events, e.g. a continuous proportion: no trials, nothing to say)
+    if (any(abs(c(ev, ne) - round(c(ev, ne))) > 1e-8)) NULL else pmin(tapply(ev, key, sum), tapply(ne, key, sum))
   }, error = function(e) NULL)
   if (is.null(cnt) || !length(cnt)) return(NULL)
   few <- cnt[cnt < pm_advice_limits$rd_events]

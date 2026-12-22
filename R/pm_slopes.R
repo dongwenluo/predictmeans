@@ -116,6 +116,8 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
     stop("'", covariate, "' must be a numeric variable of the model's data.", call. = FALSE)
   }
   x <- dat[[covariate]]
+  pos <- pm_pos_weight_rows(model, length(x))                  # (rows with weight 0 are not in the fit)
+  if (!is.null(pos)) x <- x[pos]
   if (is.null(at)) at <- mean(x, na.rm = TRUE)
   if (length(at) != 1 || !is.numeric(at) || !is.finite(at)) {
     stop("'at' must be one value of '", covariate, "'; call pm_slopes() once per value.", call. = FALSE)
@@ -134,8 +136,10 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   Km <- km$K
   # survey margins (R/survey-margins.R): the means at at + h and at - h augmented together, so the slope's SE has the
   # sampling error of the covariate mix or the shares through the difference of their influence functions
+  rb <- kp$rows_basis
+  if (!is.null(rb)) rb$values <- rbind(kp$rows_basis$values, km$rows_basis$values)
   svy <- pm_svy_curves(model, weights, vcov, rbind(as.matrix(Kp), as.matrix(Km)),
-                       list(rows_basis = kp$rows_basis, fctnames = rbind(kp$fctnames, km$fctnames), data = kp$data), inf)
+                       list(rows_basis = rb, data = kp$data), inf)
   if (!is.null(svy$KK)) {
     mp <- inf$mp <- svy$mp
     up <- seq_len(nrow(Kp))

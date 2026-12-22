@@ -14,58 +14,89 @@
 ## tests use it without their own code. When the rows cannot be checked against the fit the SEs hold the covariate
 ## mix fixed, as the settings, the estimand line and the advice survey_margins_fixed say.
 
-## The pieces for a svyglm fit and the means of KK (the data rows set to each mean's row of fctnames, 'rb' =
-## Kmatrix()$rows_basis): list(aug(fun, D, rows), kind) where aug() gives V_aug for the means 'rows' on the scale
-## 'fun' (h applied to the linear predictor; D: p x m, the derivative of those means in b), or a character string
-## saying why not (the SEs then hold the covariate mix fixed; advice survey_margins_fixed, R/advice.R).
-## Cost: the linearization keeps the n x m linear predictors and the K rows; replicate designs also each mean's rows
-## (n x p x m, size checked) to evaluate it under every replicate's coefficients in one product.
-pm_svy_margins <- function(model, KK, rb, fctnames, data, b, max_size = 5e7) {
-  if (is.null(rb$basis)) return("no basis of the data rows")
+## The pieces for a svyglm fit and the means of KK ('rb' = Kmatrix()$rows_basis: the basis of the data rows, the
+## variables each mean sets ('fixed') with their values per mean ('values', variable names), and for "cells" the
+## term's factors whose own rows each mean averages over ('within')): list(aug(fun, D, rows), kind), where aug() gives
+## V_aug for the means 'rows' on the scale 'fun' (h applied to the linear predictor; D: p x m, the derivative of those
+## means in b); or a reason (attribute "fix": what to do) when it cannot: the SEs then hold the covariate mix or the
+## shares fixed (advice survey_margins_fixed, R/advice.R).
+## A mean is mu_a = sum_i w_i M_ia h(x_ia' b) / sum_i w_i M_ia (M_ia = 1, or row i in the mean's level for "cells").
+## The rows differ, for each mean, only in the variables it does not set (and, for "cells", in their level), so the
+## work is done on the distinct rows c of those ('idx': each data row's c; few for "proportional"/"cells", where every
+## covariate is set): T[c, a] = M_ca (h(x_ca' b) - mu_a) / sum w M, and the influence of mean a is
+## H_ia = w_i T[idx_i, a]. With fewer distinct rows than means, the design variance is taken of the indicator columns
+## Z_ic = w_i [idx_i = c] and carried to the means by T (exact: the variance is a quadratic form in the columns);
+## else of H itself. Memory: the distinct rows x means and, on the direct route, a few n x m copies (size checked).
+pm_svy_margins <- function(model, KK, rb, data, b, max_size = 2e7) {
+  why <- function(reason, fix) structure(reason, fix = fix)
+  keep_vars <- "keep every variable of the model in the design (update(design, ...)) and use no data outside it"
+  if (is.null(rb$basis)) {
+    return(why("cov_reduce = \"average\" or a covariate set by level", "use cov_reduce = mean or weights = \"rows\""))
+  }
   des <- model$survey.design
   rep_design <- inherits(des, "svyrep.design")
   X <- stats::model.matrix(model)[, names(b), drop = FALSE]
   n <- nrow(X)
   m <- nrow(KK)
   p <- ncol(X)
-  if (nrow(data) != n) return("the rows of the data do not match the fit")
-  if (as.numeric(n) * m * (if (rep_design) p else 1) > max_size) return("too many rows x means to keep")
+  if (nrow(data) != n) return(why("the rows of the data do not match the fit", keep_vars))
   # the data rows must give the fit's own model matrix, row by row
   Xd <- tryCatch(as.matrix(rb$basis(data))[, names(b), drop = FALSE], error = function(e) NULL)
   if (is.null(Xd) || !isTRUE(all.equal(unname(Xd), unname(X), tolerance = 1e-8))) {
-    return("the data rows do not rebuild the fit's model matrix")
+    return(why("the data rows do not rebuild the fit's model matrix", keep_vars))
   }
   w <- as.numeric(stats::weights(model, "prior"))
   if (length(w) != n) w <- rep(1, n)
-  # each mean: every row set to the mean's values of the variables it fixes; one model matrix at a time. M: the rows
-  # each mean averages over (all; "cells": those of its own level), so a mean is sum_i w_i M_ia h(x_ia' b) / sum w M
-  E <- matrix(0, n, m)
-  M <- matrix(1, n, m)
+  vals <- rb$values
+  within <- intersect(rb$within, names(data))
+  uv <- c(setdiff(intersect(all.vars(stats::delete.response(stats::terms(model))), names(data)), rb$fixed), within)
+  key <- if (length(uv)) do.call(paste, c(lapply(data[uv], function(x) match(x, unique(x))), sep = ".")) else
+    rep("", n)
+  first <- !duplicated(key)
+  idx <- match(key, key[first])
+  du <- data[first, , drop = FALSE]
+  nc <- nrow(du)
+  direct <- nc > m                                  # (the route of the design variance: see above)
+  if ((if (rep_design) as.numeric(nc) * m * p else if (direct) as.numeric(n) * m else as.numeric(n + m) * nc) >
+      max_size) {
+    return(why("too many rows x means to keep", "ask for fewer means (fewer covariate values in 'at')"))
+  }
+  # Mc: which distinct rows each mean averages over; sw: the weight of each distinct row; sM: of each mean's rows
+  Mc <- if (length(within)) {
+    gc <- do.call(paste, c(lapply(du[within], as.character), sep = "\r"))
+    outer(gc, do.call(paste, c(lapply(vals[within], as.character), sep = "\r")), "==") + 0
+  } else matrix(1, nc, m)
+  sw <- rowsum(w, idx, reorder = TRUE)[, 1]
+  sM <- colSums(sw * Mc)
+  G <- matrix(0, nc, m)                             # linear predictors of the distinct rows under each mean
   Kw <- matrix(NA_real_, m, p)
   Xa <- if (rep_design) vector("list", m)
   Kr <- as.matrix(KK)[, names(b), drop = FALSE]
-  used <- rowSums(!is.finite(Kr)) == 0                # (means that are not estimable or empty: left out)
-  for (a in which(used)) {
-    nd <- data
+  used <- which(rowSums(!is.finite(Kr)) == 0)        # (means that are not estimable or empty: left out)
+  for (a in used) {
+    if (!(sM[a] > 0)) return(why("a mean has no rows to average over", "use weights = \"proportional\""))
+    nd <- du
     for (v in intersect(rb$fixed, names(nd))) {
-      val <- fctnames[[v]][a]
-      nd[[v]] <- if (is.factor(nd[[v]])) factor(rep(as.character(val), n), levels = levels(nd[[v]])) else rep(val, n)
+      val <- vals[[v]][a]
+      nd[[v]] <- if (is.factor(nd[[v]])) factor(rep(as.character(val), nc), levels = levels(nd[[v]])) else
+        rep(val, nc)
     }
-    for (v in intersect(rb$within, names(data))) M[, a] <- M[, a] * (as.character(data[[v]]) == as.character(fctnames[[v]][a]))
-    if (!any(M[, a] > 0)) return("a mean has no rows to average over")
     x <- tryCatch(as.matrix(rb$basis(nd))[, names(b), drop = FALSE], error = function(e) NULL)
-    if (is.null(x)) return("the rows set to a mean's levels cannot be built")
-    E[, a] <- drop(x %*% b)
-    Kw[a, ] <- colSums(w * M[, a] * x) / sum(w * M[, a])
+    if (is.null(x)) return(why("the rows set to a mean's levels cannot be built", keep_vars))
+    G[, a] <- drop(x %*% b)
+    Kw[a, ] <- colSums(sw * Mc[, a] * x) / sM[a]
     if (rep_design) Xa[[a]] <- x
   }
-  M[, !used] <- 0
   if (!isTRUE(all.equal(unname(Kw[used, , drop = FALSE]), unname(Kr[used, , drop = FALSE]), tolerance = 1e-8))) {
-    return("the rows set to each mean's levels do not give its K row")
+    return(why("the rows set to each mean's levels do not give its K row", "use weights = \"rows\""))
   }
-  wM <- w * M
-  sM <- colSums(wM)
-  sM[sM == 0] <- 1
+  # h of the distinct rows under the means 'rows', 0 where a row is not in a mean (another level, weight 0)
+  Hc <- function(fun, rows) {
+    Fv <- matrix(fun(G[, rows, drop = FALSE]), nc)
+    Fv[Mc[, rows, drop = FALSE] == 0 | sw == 0] <- 0
+    Fv
+  }
+  refit <- "refit with svyglm() on the design as it is"
   if (!rep_design) {
     # IF of b as survey's svy.varcoef(): estimating functions times the unscaled covariance (stored by svyglm)
     cu <- if (!is.null(model$naive.cov)) model$naive.cov else suppressWarnings(stats::summary.glm(model)$cov.unscaled)
@@ -81,24 +112,36 @@ pm_svy_margins <- function(model, KK, rb, fctnames, data, b, max_size = 5e7) {
       M
     }
     IFp <- pad(IFb)
-    vr <- function(M) survey::svyrecvar(M, des$cluster, des$strata, des$fpc, postStrata = des$postStrata)
+    vr <- function(M) unname(survey::svyrecvar(M, des$cluster, des$strata, des$fpc, postStrata = des$postStrata))
     Vb <- vr(IFp)
-    if (!isTRUE(all.equal(unname(Vb), unname(as.matrix(stats::vcov(model))[names(b), names(b)]), tolerance = 1e-6))) {
-      return("the influence functions do not give the fit's covariance")
+    if (!isTRUE(all.equal(Vb, unname(as.matrix(stats::vcov(model))[names(b), names(b)]), tolerance = 1e-6))) {
+      return(why("the influence functions do not give the fit's covariance", refit))
+    }
+    # few distinct rows: the variance of (IF_b, Z) once, carried to every scale by T
+    Vz <- if (!direct) {
+      Z <- matrix(0, n, nc)
+      Z[cbind(seq_len(n), idx)] <- w
+      vr(cbind(IFp, pad(Z)))
     }
     aug <- function(fun, D, rows) {
-      Ef <- matrix(fun(E[, rows, drop = FALSE]), n)
-      wr_ <- wM[, rows, drop = FALSE]
-      mu <- colSums(wr_ * Ef) / sM[rows]
-      H <- sweep(sweep(Ef, 2, mu) * wr_, 2, sM[rows], "/")
-      H[!is.finite(H)] <- 0
-      unname(vr(cbind(IFp, pad(H))))
+      Fv <- Hc(fun, rows)
+      mu <- colSums(sw * Fv) / sM[rows]
+      Tm <- sweep(sweep(Fv, 2, mu) * Mc[, rows, drop = FALSE], 2, sM[rows], "/")
+      # a mean without a finite value on its rows (h overflowed): NA, never a silent 0
+      bad <- colSums(!is.finite(Tm)) > 0
+      Tm[, bad] <- 0
+      V <- if (direct) vr(cbind(IFp, pad(w * Tm[idx, , drop = FALSE]))) else {
+        L <- rbind(cbind(diag(p), matrix(0, p, length(rows))), cbind(matrix(0, nc, p), Tm))
+        crossprod(L, Vz %*% L)
+      }
+      V[p + which(bad), ] <- V[, p + which(bad)] <- NA
+      V
     }
   } else {
     # replicate weights of the rows of the fit (svyglm() on a replicate design keeps only those)
     wr <- as.matrix(stats::weights(des, "analysis"))
     if (nrow(wr) != n && length(model$na.action)) wr <- wr[-model$na.action, , drop = FALSE]
-    if (nrow(wr) != n) return("the replicate weights do not match the rows of the fit")
+    if (nrow(wr) != n) return(why("the replicate weights do not match the rows of the fit", keep_vars))
     # each replicate's coefficients: the fit's own (return.replicates = TRUE), else refits as svyglm() does
     Br <- model$replicates
     if (is.null(Br) || !identical(dim(Br), c(ncol(wr), length(stats::coef(model))))) {
@@ -118,15 +161,18 @@ pm_svy_margins <- function(model, KK, rb, fctnames, data, b, max_size = 5e7) {
     }
     Vb <- vrep(Br, b)
     if (!isTRUE(all.equal(unname(Vb), unname(as.matrix(stats::vcov(model))[names(b), names(b)]), tolerance = 1e-6))) {
-      return("the replicate coefficients do not give the fit's covariance")
+      return(why("the replicate coefficients do not give the fit's covariance", refit))
     }
+    swr <- rowsum(wr, idx, reorder = TRUE)           # each replicate's weight of each distinct row (nc x R)
     aug <- function(fun, D, rows) {
-      mu0 <- colSums(wM[, rows, drop = FALSE] * matrix(fun(E[, rows, drop = FALSE]), n)) / sM[rows]
-      # each mean under every replicate at once: (n x p) (p x R), weighted by the replicate's weights on its rows
+      mu0 <- colSums(sw * Hc(fun, rows)) / sM[rows]
+      # each mean under every replicate at once: (distinct rows x p) (p x R)
       mur <- vapply(rows, function(a) {
         if (is.null(Xa[[a]])) return(rep(NA_real_, ncol(wr)))
-        wa <- wr * M[, a]
-        colSums(wa * matrix(fun(Xa[[a]] %*% Br), n)) / colSums(wa)
+        sa <- swr * Mc[, a]
+        fa <- fun(Xa[[a]] %*% Br)
+        fa[sa == 0] <- 0
+        colSums(sa * fa) / colSums(sa)
       }, numeric(ncol(wr)))
       mur <- matrix(mur, ncol(wr))                   # R x length(rows)
       th <- rbind(Br, t(mur) - crossprod(D, Br))
@@ -149,8 +195,8 @@ pm_svy_margins_wanted <- function(model, weights, permlist = NULL, vcov = NULL) 
 ## (svy: the pieces, for the response scale in R/tidy.R), or list(svy = list(why = )) when the mix stays fixed.
 pm_svy_augment <- function(model, KK, ctr, mp) {
   b <- mp$coef
-  sv <- pm_svy_margins(model, KK, ctr$rows_basis, ctr$fctnames, ctr$data, b)
-  if (is.character(sv)) return(list(svy = list(why = sv)))
+  sv <- pm_svy_margins(model, KK, ctr$rows_basis, ctr$data, b)
+  if (is.character(sv)) return(list(svy = list(why = as.character(sv), fix = attr(sv, "fix"))))
   m <- nrow(KK)
   nm <- paste0(".margin", seq_len(m))
   Va <- sv$aug(identity, t(as.matrix(KK)[, names(b), drop = FALSE]), seq_len(m))
@@ -192,5 +238,5 @@ pm_svy_what <- function(weights) {
 pm_survey_advice <- function(x) {
   a <- attr(x, "advice")
   if (is.null(a)) return(NULL)
-  a[a$id %in% c("survey_margins_fixed", "survey_shares_fixed"), , drop = FALSE]
+  a[a$id %in% c("survey_margins_fixed", "survey_shares_fixed", "survey_covariates_fixed"), , drop = FALSE]
 }
