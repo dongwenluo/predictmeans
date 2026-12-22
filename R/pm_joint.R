@@ -111,7 +111,7 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
   df_method <- dfa$method
   weights <- pm_weights_arg(weights)
   if (pm_svy_margins_wanted(model, weights, NULL, vcov)) {   # survey margins (R/survey-margins.R): as contrastmeans()
-    r <- predictmeans(model, modelterm, weights = "rows", adj = "none",
+    r <- predictmeans(model, modelterm, weights = weights, adj = "none",
                       df_method = if (!is.null(dfa$Df)) dfa$Df else df_method)
     return(pm_joint(r, by = by, ctrmatrix = ctrmatrix, advice = advice))
   }
@@ -251,6 +251,7 @@ pm_joint_result <- function(x, modelterm, by, ctrmatrix, given, advice) {
   attr(out, "df_method") <- s$df_method
   if (isTRUE(bs$user_vcov)) attr(out, "vcov") <- s$vcov
   attr(out, "survey_margins") <- s$survey_margins
+  attr(out, "survey_weights") <- s$weights
   class(out) <- c("pm_joint", "data.frame")
   if (isTRUE(advice)) out <- pm_add_advice(out, tryCatch(pm_advice_common(NULL, out$df2, 0, "none", "tests", health = FALSE),
                                                          error = function(e) NULL), pm_survey_advice(x))
@@ -283,7 +284,7 @@ pm_joint_advice <- function(model, out, bayes) {
 #' @exportS3Method print pm_joint
 print.pm_joint <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   print(structure(x, class = "data.frame"), digits = digits, ...)
-  svt <- pm_survey_text(attr(x, "survey_margins"))
+  svt <- pm_survey_text(attr(x, "survey_margins"), attr(x, "survey_weights"))
   if (!is.null(svt)) cat(svt, "\n", sep = "")
   pm_print_advice(x)
   invisible(x)

@@ -223,14 +223,96 @@ test_that("survey margins: replicate designs with missing values, stored replica
   jt <- pm_joint(g, "stype", weights = "rows")
   expect_equal(attr(jt, "survey_margins"), "linearization")
   expect_true(any(grepl("covariate mix", capture.output(print(jt)), fixed = TRUE)))
-  # survey-weighted shares taken as known: a note
-  expect_true("survey_shares_fixed" %in% advice(predictmeans(g, "stype", weights = "proportional"))$id)
+  # survey-weighted shares taken as known ("outer" only): a note
+  expect_true("survey_shares_fixed" %in% advice(predictmeans(g, "stype", weights = "outer"))$id)
+  expect_false("survey_shares_fixed" %in% advice(predictmeans(g, "stype", weights = "proportional"))$id)
   expect_false("survey_shares_fixed" %in% advice(pm)$id)
   # a mix held fixed because the rows could not be checked: a caution that says why
   a <- pm_advice_survey(g, list(survey_margins = "covariate mix fixed", df_method = "residual"),
                         list(why = "the data rows do not rebuild the fit's model matrix"))
   expect_equal(a$id, "survey_margins_fixed")
   expect_match(a$text, "do not rebuild")
+})
+
+test_that("survey shares (proportional, cells), covariatemeans() and pm_slopes(): SEs = influence formula and refits", {
+  skip_on_cran()
+  skip_if_not_installed("survey")
+  data("api", package = "survey", envir = environment())
+  d <- apiclus1
+  ds <- survey::svydesign(id = ~dnum, weights = ~pw, data = d, fpc = ~fpc)
+  f <- survey::svyglm(api00 ~ stype + sch.wide + ell, design = ds)
+  b <- coef(f)
+  w <- weights(f, "prior")
+  IFb <- (model.matrix(f) * resid(f, "working") * f$weights) %*% f$naive.cov
+  for (wt in c("proportional", "cells")) {
+    op <- options(predictmeans.survey_margins = FALSE)
+    p0 <- predictmeans(f, "stype", weights = wt)
+    options(op)
+    p <- predictmeans(f, "stype", weights = wt)
+    # written out: mean a = sum_i w_i M_ia g_a(x_i) / sum w M (M: the rows of level a for "cells"), influence
+    # w_i M_ia (g_a(x_i) - mean_a) / sum w M + D_a' IF_i(b), variance by survey::svyrecvar()
+    H <- vapply(levels(d$stype), function(a) {
+      nd <- d
+      nd$stype <- factor(a, levels(d$stype))
+      nd$ell <- mean(d$ell)
+      g <- drop(model.matrix(~ stype + sch.wide + ell, nd) %*% b)
+      wm <- w * (if (wt == "cells") d$stype == a else 1)
+      wm * (g - sum(wm * g) / sum(wm)) / sum(wm)
+    }, numeric(nrow(d)))
+    Z <- IFb %*% t(Kmatrix(f, "stype", weights = wt)$K[, names(b)]) + H
+    V <- survey::svyrecvar(Z, ds$cluster, ds$strata, ds$fpc)
+    expect_equal(p$means$estimate, p0$means$estimate, tolerance = 1e-12)
+    expect_equal(p$means$std.error, unname(sqrt(diag(V))), tolerance = 1e-8)
+    expect_equal(p$settings$survey_margins, "linearization")
+    expect_match(p$settings$estimand, "shares of the cells (linearization)", fixed = TRUE)
+  }
+  # replicate weights: each replicate's own fit and shares, on the response scale, for the means, the points of
+  # covariatemeans() and the slopes of pm_slopes()
+  rd <- update(survey::as.svrepdesign(ds, type = "JK1"), hi = as.numeric(api00 > 650))
+  W <- weights(rd, "analysis")
+  rvar <- function(th, thr) sqrt(diag(survey::svrVar(thr, rd$scale, rd$rscales, mse = rd$mse, coef = th)))
+  ref <- function(fit, wt, fun, x = NULL) {
+    dv <- rd$variables
+    est <- function(wr, bb) vapply(levels(dv$stype), function(a) {
+      nd <- dv
+      nd$stype <- factor(a, levels(dv$stype))
+      nd$ell <- if (is.null(x)) mean(dv$ell) else x
+      m <- if (wt == "cells") wr * (dv$stype == a) else wr
+      sum(m * fun(drop(model.matrix(delete.response(terms(fit)), nd) %*% bb))) / sum(m)
+    }, numeric(1))
+    list(est = est(weights(rd, "sampling"), coef(fit)),
+         rep = t(vapply(seq_len(ncol(W)), function(r) est(W[, r], fit$replicates[r, ]), numeric(3))))
+  }
+  fq <- survey::svyglm(hi ~ stype + sch.wide + ell, design = rd, family = quasibinomial, return.replicates = TRUE)
+  fl <- survey::svyglm(api00 ~ stype * ell + sch.wide, design = rd, return.replicates = TRUE)
+  for (wt in c("proportional", "cells")) {
+    pr <- predictmeans(fq, "stype", weights = wt, average = "response")
+    r <- ref(fq, wt, plogis)
+    expect_equal(pr$means$response, unname(r$est), tolerance = 1e-8)
+    expect_equal(pr$means$response.std.error, unname(rvar(r$est, r$rep)), tolerance = 1e-8)
+  }
+  for (wt in c("rows", "cells")) {
+    cm <- covariatemeans(fl, "stype", covariate = "ell", at = list(ell = 20), weights = wt)
+    r <- ref(fl, wt, identity, 20)
+    expect_equal(cm$means$estimate, unname(r$est), tolerance = 1e-8)
+    expect_equal(cm$means$std.error, unname(rvar(r$est, r$rep)), tolerance = 1e-8)
+    expect_equal(cm$settings$survey_margins, "replicate weights")
+    sl <- pm_slopes(fl, "ell", "stype", at = 20, weights = wt)
+    r1 <- ref(fl, wt, identity, 21)
+    r0 <- ref(fl, wt, identity, 19)
+    expect_equal(sl$slopes$estimate, unname((r1$est - r0$est) / 2), tolerance = 1e-6)
+    expect_equal(sl$slopes$std.error, unname(rvar((r1$est - r0$est) / 2, (r1$rep - r0$rep) / 2)), tolerance = 1e-6)
+  }
+  expect_true(any(grepl("shares of the cells (replicate weights)", capture.output(print(cm)), fixed = TRUE)))
+  expect_true(any(grepl("shares of the cells (replicate weights)", capture.output(print(sl)), fixed = TRUE)))
+  expect_true("survey" %in% pm_publish(cm)$notes$kind)
+  expect_true("survey" %in% pm_publish(sl)$notes$kind)
+  # held fixed on request: the 2.0.2 SEs and the plain label
+  op <- options(predictmeans.survey_margins = FALSE)
+  c0 <- covariatemeans(fl, "stype", covariate = "ell", at = list(ell = 20), weights = "cells")
+  options(op)
+  expect_null(c0$settings$survey_margins)
+  expect_false(isTRUE(all.equal(c0$means$std.error, cm$means$std.error)))
 })
 
 test_that("a level whose rows all have weight 0 (a survey domain, zero glm weights) is not estimable", {

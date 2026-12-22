@@ -313,8 +313,8 @@ pm_tidy_parts <- function(e) {
     svy <- g("svy")
     if (is.null(svy$aug)) svy <- NULL
     settings$survey_margins <- if (is.null(svy)) "covariate mix fixed" else svy$kind
-    settings$estimand <- sub("\\.$", paste0(if (is.null(svy)) "; SEs hold the sample's covariate mix fixed." else
-      paste0("; SEs include the sampling error of the covariate mix (", svy$kind, ").")), settings$estimand)
+    settings$estimand <- sub("\\.$", paste0("; ", pm_survey_text(settings$survey_margins, settings$weights)),
+                             settings$estimand)
   }
   zi <- pm_zi_component(model)
   if (!is.null(zi)) {

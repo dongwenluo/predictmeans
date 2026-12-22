@@ -37,25 +37,35 @@ pm_svy_margins <- function(model, KK, rb, fctnames, data, b, max_size = 5e7) {
   }
   w <- as.numeric(stats::weights(model, "prior"))
   if (length(w) != n) w <- rep(1, n)
-  # each mean: every row set to the mean's values of the variables it fixes; one model matrix at a time
+  # each mean: every row set to the mean's values of the variables it fixes; one model matrix at a time. M: the rows
+  # each mean averages over (all; "cells": those of its own level), so a mean is sum_i w_i M_ia h(x_ia' b) / sum w M
   E <- matrix(0, n, m)
-  Kw <- matrix(0, m, p)
+  M <- matrix(1, n, m)
+  Kw <- matrix(NA_real_, m, p)
   Xa <- if (rep_design) vector("list", m)
-  for (a in seq_len(m)) {
+  Kr <- as.matrix(KK)[, names(b), drop = FALSE]
+  used <- rowSums(!is.finite(Kr)) == 0                # (means that are not estimable or empty: left out)
+  for (a in which(used)) {
     nd <- data
     for (v in intersect(rb$fixed, names(nd))) {
       val <- fctnames[[v]][a]
       nd[[v]] <- if (is.factor(nd[[v]])) factor(rep(as.character(val), n), levels = levels(nd[[v]])) else rep(val, n)
     }
+    for (v in intersect(rb$within, names(data))) M[, a] <- M[, a] * (as.character(data[[v]]) == as.character(fctnames[[v]][a]))
+    if (!any(M[, a] > 0)) return("a mean has no rows to average over")
     x <- tryCatch(as.matrix(rb$basis(nd))[, names(b), drop = FALSE], error = function(e) NULL)
     if (is.null(x)) return("the rows set to a mean's levels cannot be built")
     E[, a] <- drop(x %*% b)
-    Kw[a, ] <- colSums(w * x) / sum(w)
+    Kw[a, ] <- colSums(w * M[, a] * x) / sum(w * M[, a])
     if (rep_design) Xa[[a]] <- x
   }
-  if (!isTRUE(all.equal(unname(Kw), unname(as.matrix(KK)[, names(b), drop = FALSE]), tolerance = 1e-8))) {
+  M[, !used] <- 0
+  if (!isTRUE(all.equal(unname(Kw[used, , drop = FALSE]), unname(Kr[used, , drop = FALSE]), tolerance = 1e-8))) {
     return("the rows set to each mean's levels do not give its K row")
   }
+  wM <- w * M
+  sM <- colSums(wM)
+  sM[sM == 0] <- 1
   if (!rep_design) {
     # IF of b as survey's svy.varcoef(): estimating functions times the unscaled covariance (stored by svyglm)
     cu <- if (!is.null(model$naive.cov)) model$naive.cov else suppressWarnings(stats::summary.glm(model)$cov.unscaled)
@@ -78,8 +88,10 @@ pm_svy_margins <- function(model, KK, rb, fctnames, data, b, max_size = 5e7) {
     }
     aug <- function(fun, D, rows) {
       Ef <- matrix(fun(E[, rows, drop = FALSE]), n)
-      mu <- colSums(w * Ef) / sum(w)
-      H <- sweep(Ef, 2, mu) * (w / sum(w))
+      wr_ <- wM[, rows, drop = FALSE]
+      mu <- colSums(wr_ * Ef) / sM[rows]
+      H <- sweep(sweep(Ef, 2, mu) * wr_, 2, sM[rows], "/")
+      H[!is.finite(H)] <- 0
       unname(vr(cbind(IFp, pad(H))))
     }
   } else {
@@ -108,11 +120,14 @@ pm_svy_margins <- function(model, KK, rb, fctnames, data, b, max_size = 5e7) {
     if (!isTRUE(all.equal(unname(Vb), unname(as.matrix(stats::vcov(model))[names(b), names(b)]), tolerance = 1e-6))) {
       return("the replicate coefficients do not give the fit's covariance")
     }
-    sw <- colSums(wr)
     aug <- function(fun, D, rows) {
-      mu0 <- colSums(w * matrix(fun(E[, rows, drop = FALSE]), n)) / sum(w)
-      # each mean under every replicate at once: (n x p) (p x R), weighted by the replicate's weights
-      mur <- vapply(Xa[rows], function(x) colSums(wr * matrix(fun(x %*% Br), n)) / sw, numeric(ncol(wr)))
+      mu0 <- colSums(wM[, rows, drop = FALSE] * matrix(fun(E[, rows, drop = FALSE]), n)) / sM[rows]
+      # each mean under every replicate at once: (n x p) (p x R), weighted by the replicate's weights on its rows
+      mur <- vapply(rows, function(a) {
+        if (is.null(Xa[[a]])) return(rep(NA_real_, ncol(wr)))
+        wa <- wr * M[, a]
+        colSums(wa * matrix(fun(Xa[[a]] %*% Br), n)) / colSums(wa)
+      }, numeric(ncol(wr)))
       mur <- matrix(mur, ncol(wr))                   # R x length(rows)
       th <- rbind(Br, t(mur) - crossprod(D, Br))
       vrep(th, c(b, mu0 - drop(crossprod(D, b))))
@@ -121,9 +136,12 @@ pm_svy_margins <- function(model, KK, rb, fctnames, data, b, max_size = 5e7) {
   list(aug = aug, kind = if (rep_design) "replicate weights" else "linearization")
 }
 
+## The weightings whose survey-weighted averaging the SEs can include ("outer": a product of shares, not yet)
+pm_svy_schemes <- c("rows", "proportional", "cells")
+
 ## Should predictmeans() add the covariate part (svyglm fit, weights = "rows", no permutations or own covariance)?
 pm_svy_margins_wanted <- function(model, weights, permlist = NULL, vcov = NULL) {
-  inherits(model, "svyglm") && identical(weights, "rows") && is.null(permlist) && is.null(vcov) &&
+  inherits(model, "svyglm") && isTRUE(weights %in% pm_svy_schemes) && is.null(permlist) && is.null(vcov) &&
     isTRUE(getOption("predictmeans.survey_margins", TRUE)) && requireNamespace("survey", quietly = TRUE)
 }
 
@@ -148,11 +166,26 @@ pm_svy_augment <- function(model, KK, ctr, mp) {
   list(KK = KKa, mp = mpa, svy = list(aug = sv$aug, kind = sv$kind, p0 = length(b), b = b, V = mp$vcov))
 }
 
+## covariatemeans() and pm_slopes(): the same augmentation for the rows of their K matrices (points of the curves,
+## or the K at at +- h, whose difference is the slope). Returns list(KK, mp, svy, label); label NULL when not a survey
+## fit (or a covariance given), "covariate mix fixed" or the kind of variance.
+pm_svy_curves <- function(model, weights, vcov, KK, ctr, inf) {
+  if (!pm_svy_margins_wanted(model, weights, NULL, vcov)) return(NULL)
+  sa <- pm_svy_augment(model, KK, ctr, inf$mp)
+  c(sa, list(label = if (is.null(sa$KK)) "covariate mix fixed" else sa$svy$kind))
+}
+
 ## One printed line for results made from a survey predictmeans() result (contrastmeans(), pm_joint()); NULL if none.
-pm_survey_text <- function(sm) {
+pm_survey_text <- function(sm, weights = "rows") {
   if (is.null(sm)) return(NULL)
-  if (identical(sm, "covariate mix fixed")) "SEs hold the sample's covariate mix fixed." else
-    paste0("SEs include the sampling error of the covariate mix (", sm, ").")
+  what <- pm_svy_what(weights)
+  if (identical(sm, "covariate mix fixed")) paste0("SEs hold ", what, " fixed.") else
+    paste0("SEs include the sampling error of ", sub("the sample's ", "the ", what, fixed = TRUE), " (", sm, ").")
+}
+
+## What the survey margins average over, in words: the rows' covariate mix, or the shares of the factor cells.
+pm_svy_what <- function(weights) {
+  if (identical(weights, "rows")) "the sample's covariate mix" else "the survey-weighted shares of the cells"
 }
 
 ## The survey advice of a result (survey_margins_fixed, survey_shares_fixed), to carry to the results made from it.

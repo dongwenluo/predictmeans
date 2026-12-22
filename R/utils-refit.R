@@ -98,6 +98,8 @@ pm_get_data <- function(model, data = NULL) {
   cl <- stats::getCall(model)
   d <- if (!is.null(data)) as.data.frame(data) else if (inherits(model, "lme") && is.data.frame(model$data)) {
     model$data                             # (lme keeps the data it was fitted to: keep.data = TRUE)
+  } else if (inherits(model, "svyglm") && is.data.frame(model$data)) {
+    model$data                             # (svyglm: the design's variables; its call has 'design', not 'data')
   } else if (is.null(cl$data)) NULL else tryCatch(eval(cl$data, pm_fit_env(model)), error = function(e) NULL)
   subset <- TRUE
   if (!is.data.frame(d)) {

@@ -184,8 +184,9 @@ effective**. Check every change against all four before it is done:
 - Classes without an adapter go through `pm_foreign()` (`R/foreign.R`): emmeans' basis, else default methods,
   else marginaleffects' exact link Jacobian; labelled (`settings$source`, advice `foreign_basis`), never for a
   native class.
-- Survey predictive margins (maintainer, 2026-12-22): `svyglm` fits with `weights = "rows"` get SEs that include the
-  sampling error of the covariate mix (one influence function through `survey::svyrecvar()`, or replicate refits),
+- Survey predictive margins (maintainer, 2026-12-22): `svyglm` fits with `weights = "rows"`, `"proportional"` or
+  `"cells"` (predictmeans and every front end, `covariatemeans()`, `pm_slopes()`) get SEs that include the
+  sampling error of the covariate mix or the shares (one influence function through `survey::svyrecvar()`, or replicate refits),
   carried by one zero coefficient per mean so every front end uses it; only in `R/survey-margins.R`
   (`dev/sim-survey-margins/`); `options(predictmeans.survey_margins = FALSE)` holds the mix fixed.
 - Letter groups lowercase (a, b, c) by default everywhere (maintainer, 2026-12-09); `options(predictmeans.letters =

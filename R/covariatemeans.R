@@ -265,6 +265,11 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   preddf <- ctr.matrix$preddf
   inf <- pm_inference(model, df_method, vcov_adjust, vcov_adjust_default, vcov)     # R/inference.R
   mp <- inf$mp
+  svy <- pm_svy_curves(model, weights, vcov, KK, ctr.matrix, inf)      # survey margins (R/survey-margins.R)
+  if (!is.null(svy$KK)) {
+    KK <- svy$KK
+    mp <- inf$mp <- svy$mp
+  }
   if (mean_type == "overall" && pm_is_ziplss(model)) {
     # ziplss (hurdle Poisson): each curve point is one grid row; log m and its gradient (R/zero-inflation.R) as a
     # linear predictor in all coefficients: rows J/m, coefficients b, plus a constant column log m - (J/m) b, so
@@ -445,11 +450,13 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
                                 vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
                                 response = pm_cov_response(model, trans_arg, bt),
                                 bias_adjust = if (!is.null(bt)) bt$sd,
-                                df_cases = pm_df_cases(inf, user = !is.null(Df_arg) && !all(Df_arg %in% c("NULL", ""))))
+                                df_cases = pm_df_cases(inf, user = !is.null(Df_arg) && !all(Df_arg %in% c("NULL", ""))),
+                                survey_margins = svy$label, weights = if (inherits(model, "svyglm")) weights)
   out <- pm_curve_result(means = means_tab, settings = settings, legacy = list(plt = FALSE, pred_df = pltdf))
   attr(out, "plot_data") <- plot_data
   attr(out, "sep_na") <- sum(sep_rows & is.na(means_tab$estimate))   # (no limit of one sign: not "not estimable")
-  out <- pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, health = health), error = function(e) NULL))
+  out <- pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, health = health, svy = svy$svy),
+                                     error = function(e) NULL))
   pm_curve_add_plot(out, pargs, draw)
 }
 

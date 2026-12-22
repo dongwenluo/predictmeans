@@ -316,6 +316,7 @@ print.pm_curves <- function(x, n = 10, digits = getOption("predictmeans.digits",
   }
   b <- s$back_transform
   if (!is.null(b)) cat("response: back-transformed by ", b$by, "; ", b$estimate, "\n", sep = "")
+  if (!is.null(s$survey_margins)) cat(pm_survey_text(s$survey_margins, s$weights), "\n", sep = "")
   if (!is.na(s$component)) cat("Zero inflation: ", s$component, " means\n", sep = "")
   if (is.null(tab) || !nrow(tab)) {
     pm_print_advice(x)

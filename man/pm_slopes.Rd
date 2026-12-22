@@ -55,7 +55,8 @@ An object of class \code{"pm_slopes"}, a list in the layout of \code{\link{predi
   \code{outside_domain} (levels whose slope is NA for that reason), \code{level},
   \code{adjust}, \code{df_method}, \code{df_cases}, \code{vcov_adjust}, \code{vcov}, \code{source},
   \code{mean_type}, \code{covariates} (the other covariates and their fixed values), \code{model_class},
-  \code{version}.}
+  \code{version}; for \code{svyglm} fits \code{weights} and \code{survey_margins} (what the SEs include: see
+  \code{\link{Kmatrix}}).}
 }
 \description{
 The slope (rate of change) of the fitted response in a numeric covariate within each level of a model term, with

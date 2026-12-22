@@ -305,3 +305,24 @@ Questions for an outside check (these three):
    Its caveat (skewed Wald statistic near 0 or 1, score tests such as Miettinen-Nurminen better there) is not flagged
    by any advice; now advice `rd_wald_few_events` (maintainer: "Add the advice"): fewer than 10 events or non-events
    in a level; simulation `dev/sim-rd-wald/` (5.6-9.9% at the 5% level below 10, 5.0-5.7% from 10 on).
+
+### Survey SEs for the share weightings, covariatemeans() and pm_slopes() (maintainer, 2026-12-22)
+
+- `weights = "proportional"` and `"cells"`: each mean is sum_i w_i M_ia g_a(x_i) / sum w M (M: all rows, or those of
+  the mean's own level for "cells"; covariates at their fixed reference value), so the shares' sampling error enters
+  through the same influence function as "rows", w_i M_ia (g_a - mu_a) / sum w M + D_a' IF_i(b). One engine
+  (`pm_svy_margins()`, rows of `Kmatrix()$rows_basis` with `within`). Equal to the written-out formula (1e-8) and to
+  JK1 refits with each replicate's own fit and shares (1e-8, link and response scale).
+- `covariatemeans()` and `pm_slopes()`: the same augmentation (`pm_svy_curves()`); slopes augment the means at
+  at +- h together, so the slope's SE is that of the difference of the replicates' curves (1e-6).
+- `"outer"` (a product of one-factor shares) still takes them as known: advice `survey_shares_fixed`.
+- Found on the way: `pm_slopes()` could not find the data of any `svyglm` fit (`pm_get_data()` read `call$data`;
+  now `model$data`).
+
+Questions for an outside check:
+- Check: for "cells" weights, is the influence function of a ratio mean sum w M g / sum w M equal to
+  w_i M_i (g_i - mu) / sum w M (plus the coefficients' part)?
+- Check: does the covariate-mix part cancel from a link-scale slope when the covariate does not interact with the
+  factors averaged over?
+- Check: with "proportional" weights and a fixed covariate value, is the mean's extra variance only that of the
+  estimated factor shares?

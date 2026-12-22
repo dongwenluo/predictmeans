@@ -66,7 +66,8 @@
 #'   \code{outside_domain} (levels whose slope is NA for that reason), \code{level},
 #'   \code{adjust}, \code{df_method}, \code{df_cases}, \code{vcov_adjust}, \code{vcov}, \code{source},
 #'   \code{mean_type}, \code{covariates} (the other covariates and their fixed values), \code{model_class},
-#'   \code{version}.}
+#'   \code{version}; for \code{svyglm} fits \code{weights} and \code{survey_margins} (what the SEs include: see
+#'   \code{\link{Kmatrix}}).}
 #' @seealso \code{\link{covariatemeans}}, \code{\link{predictmeans}}, \code{\link{advice}}
 #' @author
 #' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
@@ -129,14 +130,26 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
 
   inf <- pm_inference(model, df_method, vcov_adjust, vcov_adjust_default, vcov)     # R/inference.R
   mp <- inf$mp
-  L <- (kp$K - km$K)/(2*h)
+  Kp <- kp$K
+  Km <- km$K
+  # survey margins (R/survey-margins.R): the means at at + h and at - h augmented together, so the slope's SE has the
+  # sampling error of the covariate mix or the shares through the difference of their influence functions
+  svy <- pm_svy_curves(model, weights, vcov, rbind(as.matrix(Kp), as.matrix(Km)),
+                       list(rows_basis = kp$rows_basis, fctnames = rbind(kp$fctnames, km$fctnames), data = kp$data), inf)
+  if (!is.null(svy$KK)) {
+    mp <- inf$mp <- svy$mp
+    up <- seq_len(nrow(Kp))
+    Kp <- svy$KK[up, , drop = FALSE]
+    Km <- svy$KK[-up, , drop = FALSE]
+  }
+  L <- (Kp - Km)/(2*h)
   # estimable slopes: orthogonal to the null space of a rank-deficient design,
   # the test Kmatrix() uses for means. A covariate constant within a factor's
   # levels (a site mean with site in the model) is aliased with that factor:
   # its slope is not estimable, only the differences between groups' slopes.
   np <- pm_slope_null_proj(kp$K, km$K, h)
   est_ok <- if (is.null(np)) rep(TRUE, nrow(L)) else pm_estimable_rows(np, L)
-  L_full <- L
+  L_full <- (kp$K - km$K)/(2*h)
   L <- pm_K_cols(L, mp)
   rownames(L) <- levs
   if (pm_is_bayes(model)) {                       # (the draws, R/bayes.R)
@@ -154,7 +167,7 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   # the response-scale slope otherwise (pm_slope_response()); df always those of the link-scale slope (as the
   # back-transformed means of predictmeans(), also with average = "response")
   slope0 <- drop(L %*% mp$coef)
-  rs <- if (scale == "response") pm_slope_response(model, pm_K_cols(kp$K, mp), pm_K_cols(km$K, mp), L, mp$coef)
+  rs <- if (scale == "response") pm_slope_response(model, pm_K_cols(Kp, mp), pm_K_cols(Km, mp), L, mp$coef)
   C <- if (is.null(rs)) L else rs$C
   est <- if (is.null(rs)) slope0 else rs$est
   se <- sqrt(rowSums((C %*% V) * C))
@@ -234,10 +247,11 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
                    vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
                    source = pm_fb_label(model), mean_type = mean_type,
                    model_class = class(model)[1], version = as.character(utils::packageVersion("predictmeans")))
+  if (inherits(model, "svyglm")) settings[c("survey_margins", "weights")] <- list(svy$label, weights)
   out <- structure(list(slopes = pm_col_order(slopes, vars), pairs = pm_pairs_tidy(pairs), settings = settings),
                    class = "pm_slopes",
                    covariate = covariate, at = at, adjust = adj)
-  pm_add_advice(out, tryCatch(pm_slopes_advice(out, model, health), error = function(e) NULL))
+  pm_add_advice(out, tryCatch(pm_slopes_advice(out, model, health, svy = svy$svy), error = function(e) NULL))
 }
 
 #' @exportS3Method generics::tidy pm_slopes
@@ -266,6 +280,7 @@ print.pm_slopes <- function(x, digits = getOption("predictmeans.digits", 4), ...
                               format(100*(1 - s$level)),
                               "% limits; ", s$df_method, " df)"), "\n\n")
   print(x$slopes, digits = digits, row.names = FALSE)
+  if (!is.null(s$survey_margins)) cat(pm_survey_text(s$survey_margins, s$weights), "\n", sep = "")
   if (!is.null(x$pairs)) {
     cat("\nPairwise differences of slopes (p.adj: ", attr(x, "adjust"), ")\n\n", sep = "")
     print(x$pairs, digits = digits, row.names = FALSE)

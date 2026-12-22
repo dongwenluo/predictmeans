@@ -6,9 +6,12 @@
   error of the covariate mix (Korn-Graubard linearization, or the replicates of a replicate-weight design). Holding
   the mix fixed covered single means 73-83% in a simulation; the new SEs 94-96%. With `average = "response"` (or an
   identity link) the means are the predictive margins of `survey::svypredmeans()` (offsets at 0). When the rows
-  cannot be checked against the fit the SEs hold the mix fixed and the advice says why; with `weights =
-  "proportional"`, `"outer"` or `"cells"` a note says the survey-weighted shares are taken as known.
+  cannot be checked against the fit the SEs hold the mix fixed and the advice says why.
   `options(predictmeans.survey_margins = FALSE)` gives the earlier SEs.
+* The same for `weights = "proportional"` and `"cells"` (SEs include the sampling error of the survey-weighted shares
+  of the cells) and for `covariatemeans()` and `pm_slopes()`; checked against refits over replicate weights (1e-8).
+  `"outer"` takes its shares as known, with a note.
+* `pm_slopes()` failed for every `svyglm` fit ("Can't find the data"); it works now.
 
 * A level whose rows all have weight 0 (a survey domain made with `subset()` of a calibrated design, zero `glm`
   weights) gave a mean equal to another level's, and a difference of 0 with SE 0; it is now not estimable (NA).

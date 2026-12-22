@@ -189,7 +189,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   # survey margins (svyglm, weights = "rows"): their SEs include the covariate mix, made once in predictmeans()
   # (R/survey-margins.R); the contrasts of that result
   if (!missing(ctrmatrix) && pm_svy_margins_wanted(model, weights, if (!missing(permlist)) permlist, vcov)) {
-    r <- predictmeans(model, modelterm, weights = "rows", adj = "none", conf_level = conf_level,
+    r <- predictmeans(model, modelterm, weights = weights, adj = "none", conf_level = conf_level,
                       df_method = if (df_user) Df[1] else df_method)
     return(contrastmeans(r, ctrmatrix = ctrmatrix, ctrnames = ctrnames, adj = adj, conf_level = conf_level,
                          equivalence = equivalence, equivalence_scale = equivalence_scale, joint = joint))
@@ -563,7 +563,7 @@ print.contrastmeans <- function(x, digits = getOption("predictmeans.digits", 4),
   if (!identical(s$vcov, "model")) cat("Standard errors from the covariance given by 'vcov' (", s$vcov, ").\n", sep = "")
   uwt <- pm_user_weights_text(s$user_weights)
   if (!is.null(uwt)) cat(uwt, "\n", sep = "")
-  svt <- pm_survey_text(s$survey_margins)
+  svt <- pm_survey_text(s$survey_margins, s$weights)
   if (!is.null(svt)) cat(svt, "\n", sep = "")
   pm_print_advice(x)
   invisible(x)

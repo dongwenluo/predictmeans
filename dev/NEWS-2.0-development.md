@@ -5948,3 +5948,5 @@ branch.
 
 2026-12-22, advice `rd_wald_few_events` (`pm_advice_rd_events()`, `R/advice.R`; limit `pm_advice_limits$rd_events = 10`): events and non-events per level of the term from the fit's response (cbind() counts, or proportions times prior weights; svyglm: the sample's own rows), triggered only by `equivalence_scale = "response"` on a binomial or quasibinomial fit. Basis: `dev/sim-rd-wald.R`, results in `dev/sim-rd-wald/results.md`.
 
+
+2026-12-22, survey SEs for `weights = "proportional"`/`"cells"`, `covariatemeans()` and `pm_slopes()` (`R/survey-margins.R`: `M` rows per mean, `pm_svy_curves()`; `Kmatrix()$rows_basis$within`; `pm_svy_schemes`): influence function of the share-weighted mean; checked against the written-out formula and JK1 refits (`tests/testthat/test-gee-survey.R`). `pm_get_data()` reads `svyglm`'s `model$data` (pm_slopes() failed before). Advice `survey_shares_fixed` only for "outer"; printed line, settings and pm_publish note for curves and slopes.

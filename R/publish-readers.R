@@ -87,7 +87,8 @@ pm_publish.pm_curves <- function(x, table = c("means", "pairs", "slopes"), at = 
                   if (!bayes && !any(is.finite(d$df))) " (normal reference distribution)", "."),
     adjustment = if (!is.null(map$p) && map$p == "p.adj") paste0("p-values adjusted: ", pm_curve_band_label(x), "."),
     back_transform = if (back) paste0("Back-transformed by ", if (is.list(bt)) bt$by else "trans",
-                                      if (bayes) " per draw" else "; SE on the model scale", "."))
+                                      if (bayes) " per draw" else "; SE on the model scale", "."),
+    survey = pm_survey_text(s$survey_margins, s$weights))
   attr(notes, "values") <- list(df = if (length(df)) df)
   notes <- pm_publish_note_df(notes, pm_publish_advice_notes(x))
   pm_publish_new(rows, c(fac, cv), cols, cells, notes, digits, caption, type = if (length(fac)) "nested" else "long",
@@ -274,6 +275,10 @@ pm_publish.pm_slopes <- function(x, table = c("slopes", "pairs"), digits = 2, ca
                                                stringsAsFactors = FALSE))
     }
   }
+  if (!is.null(s$survey_margins)) {
+    out$notes <- rbind(out$notes, data.frame(kind = "survey", text = pm_survey_text(s$survey_margins, s$weights),
+                                             stringsAsFactors = FALSE))
+  }
   out$notes <- pm_publish_first_note(out$notes, "method", what)
   out
 }
@@ -361,7 +366,7 @@ pm_publish.pm_joint <- function(x, digits = 2, caption = NULL, ...) {
     df = if (bayes) attr(x, "method") else if (zden) "Wald tests: F = chi-square / df (no denominator df)." else
       paste0("Denominator df: ", attr(x, "df_method"), "."),
     vcov = if (!is.null(attr(x, "vcov"))) paste0("Covariance: ", attr(x, "vcov"), "."),
-    survey = pm_survey_text(attr(x, "survey_margins")))
+    survey = pm_survey_text(attr(x, "survey_margins"), attr(x, "survey_weights")))
   notes <- pm_publish_note_df(notes, pm_publish_advice_notes(x))
   pm_publish_new(rows, head, cols, cells, notes, digits, caption, type = "anova", settings = NULL)
 }

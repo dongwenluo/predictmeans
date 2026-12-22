@@ -78,8 +78,8 @@ pm_advice_get <- function(x) {
 #'   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
 #'   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
 #'   \code{gee_few_clusters} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{geeglm} or \code{gee} fit with fewer than 40 clusters: its sandwich SEs are too small (simulation: 11\% of true nulls rejected at 5\% with 10 clusters) \cr
-#'   \code{survey_margins_fixed} \tab predictmeans, contrastmeans, pm_joint \tab a \code{svyglm} fit with \code{weights = "rows"} whose data rows could not be checked against the fit: the SEs hold the sample's covariate mix fixed (single means covered 73-83\% in a simulation) \cr
-#'   \code{survey_shares_fixed} \tab predictmeans, contrastmeans, pm_joint \tab a \code{svyglm} fit with \code{weights = "proportional"}, \code{"outer"} or \code{"cells"}: the survey-weighted shares are taken as known \cr
+#'   \code{survey_margins_fixed} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "rows"}, \code{"proportional"} or \code{"cells"} whose data rows could not be checked against the means: the SEs hold the covariate mix or the shares fixed (single means covered 73-83\% in a simulation) \cr
+#'   \code{survey_shares_fixed} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "outer"}: the survey-weighted shares are taken as known \cr
 #'   \code{rd_wald_few_events} \tab predictmeans \tab \code{equivalence_scale = "response"} on a binomial fit with fewer than 10 events or non-events in a level compared: the delta-method test of the risk difference rejects too often (simulation: up to 10\% at the 5\% level) \cr
 #'   \code{survival_model} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a Cox model with robust SEs by cluster (marginal hazard ratios of the working-independence model; the sandwich gives their SEs) or a frailty / random effect (conditional ones) \cr
 #'   \code{posterior_not_converged} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 \cr
@@ -865,14 +865,14 @@ pm_advice_survey <- function(model, s, svy) {
   if (!inherits(model, "svyglm") || identical(s$df_method, "permutation")) return(NULL)
   if (identical(s$survey_margins, "covariate mix fixed") && !is.null(svy$why)) {
     return(pm_advice("survey_margins_fixed", paste0(
-      "The SEs hold the sample's covariate mix fixed (", svy$why, "): they leave out its sampling error, ",
-      "too small for single means (73-83% coverage in a simulation); differences of means are less affected."),
-      "caution"))
+      "The SEs hold ", pm_svy_what(s$weights), " fixed (", svy$why, "): they leave out its sampling error, ",
+      "too small for single means (73-83% coverage in a simulation with weights = \"rows\"); differences of means ",
+      "are less affected."), "caution"))
   }
-  if (isTRUE(s$weights %in% c("proportional", "outer", "cells"))) {
+  if (identical(s$weights, "outer")) {
     return(pm_advice("survey_shares_fixed", paste0(
       "weights = \"", s$weights, "\" weights the means by survey-weighted shares and takes them as known: the SEs ",
-      "leave out their sampling error. weights = \"rows\" averages over the sample's rows with SEs that include it."),
+      "leave out their sampling error. weights = \"proportional\", \"cells\" or \"rows\" give SEs that include it."),
       "note"))
   }
   NULL
@@ -1378,9 +1378,10 @@ pm_advice_outside <- function(tab, data, covs) {
 
 ## covariatemeans(): lines beyond the data, pointwise regions of difference,
 ## back-transformed lines that are not means, singular fit.
-pm_covariatemeans_advice <- function(x, model, curve_df = NULL, health = TRUE) {
+pm_covariatemeans_advice <- function(x, model, curve_df = NULL, health = TRUE, svy = NULL) {
   s <- x$settings
   rows <- list()
+  rows$survey <- pm_advice_survey(model, s, svy)
   rows$bias_ratio <- pm_advice_bias_ratio(x)
   tab <- if (!is.null(x$means)) x$means else x$pairs
   dat <- tryCatch(pm_get_data(model), error = function(e) NULL)
@@ -1441,9 +1442,10 @@ pm_slopes_mean_text <- function(model, s) {
 
 ## pm_slopes(): slopes that are the same by the model's form, the point
 ## where slopes are compared, the scale, and the common rules.
-pm_slopes_advice <- function(x, model, health = TRUE) {
+pm_slopes_advice <- function(x, model, health = TRUE, svy = NULL) {
   s <- x$settings
   rows <- list()
+  rows$survey <- pm_advice_survey(model, s, svy)
   vars <- strsplit(s$modelterm, ":")[[1]]
   # terms containing the covariate, also inside poly(), ns(), I(x^2), ...
   tl <- tryCatch(attr(stats::terms(model), "term.labels"), error = function(e) character(0))
