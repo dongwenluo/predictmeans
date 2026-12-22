@@ -2,6 +2,17 @@
 
 ## Changes that affect results
 
+* Response-scale differences of the pairs (new in this version) now have their own df (`response.df`, shown when
+  they differ from the pairs' df): in a mixed model the difference of two back-transformed means carries the means'
+  variance, e.g. df 4.1 instead of 34 with 5 blocks, so the earlier limits were too narrow. Simultaneous limits on
+  the response scale only with `adj = "bonferroni"` or `"sidak"` (Tukey's and the mvt critical values belong to the
+  model-scale differences).
+* `vcov = "HC0"` to `"HC3"` and `vcov = ~ cluster` stop for classes that inherit from `lm` but are not least squares
+  or a glm (`geeglm`, `gam`, `svyglm`, `rlm`, ...): their sandwich was built from the wrong bread. The df of
+  `vcov = ~ cluster` count only the clusters with rows in the fit.
+* `weights = "rows"` counts the cases or trials of each row (binomial trials, case weights) and the survey weights of
+  `svyglm` fits, as the other schemes: aggregated data and one row per case give the same means.
+
 * `vcov = ~ cluster` (cluster-robust CR1) now gives t tests with the number of clusters minus one df instead of the
   residual df, which were too liberal with few clusters (a 5% test rejected 12.9% of true nulls with 6 clusters,
   8.8% with 10; with clusters - 1 df 6.9% and 5.8%). `df_method = "residual"` keeps the residual df. GEE fits
