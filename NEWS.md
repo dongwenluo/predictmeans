@@ -24,6 +24,10 @@
 
 ## New features
 
+* Interaction contrasts: `contrast_family(K, interaction = c("poly", "pairwise"))` gives comparisons of
+  comparisons (does the linear trend in nitrogen differ between two varieties?), one family per factor; the same
+  coefficients, names and numbers as emmeans' `contrast(interaction = )`.
+
 * One line says whose mean each row is (`settings$estimand`, printed under the header and the first note of
   `pm_publish()`): e.g. "Each mean: for a typical herd (random effects at 0)", "averaged over tension with weights
   proportional to their frequencies; covariates at their mean". Only when a mean averages over something.

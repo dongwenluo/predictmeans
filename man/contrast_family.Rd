@@ -5,7 +5,7 @@
 \title{Families of Contrasts among Means}
 \usage{
 contrast_family(.x, family = c("pairwise", "revpairwise", "trt.vs.ctrl", "consec", "poly",
-                "eff", "del.eff"), ref = 1, by = NULL, max_degree = NULL, ...)
+                "eff", "del.eff"), ref = 1, by = NULL, max_degree = NULL, interaction = NULL, ...)
 }
 \arguments{
 \item{.x}{A \code{\link{Kmatrix}} or \code{\link{predictmeans}} result for the model term, or a character vector of
@@ -19,6 +19,10 @@ default is the first level.}
 \item{by}{Optional name(s) of factor(s) of the term: build the family within each of their levels.}
 
 \item{max_degree}{For \code{"poly"}: the highest degree, the default is the number of levels - 1 (at most 6).}
+
+\item{interaction}{Optional: one family name per factor of the term (those not in \code{by}), for interaction
+contrasts; \code{family} is then not used. Rows are named by their parts joined with " by ", e.g.
+\code{"linear by Golden Rain - Marvellous"}.}
 
 \item{\dots}{Not used: \code{max.degree} (before 2.0) stops with its 2.0 spelling.}
 }
@@ -45,6 +49,12 @@ With \code{by}, the family is built within each level (or combination of levels)
 within each level (one family per level, as emmeans' \code{by}): the matrix keeps each row's level in
 \code{attr(, "family")}. To adjust all rows as one family, remove it (\code{attr(cf, "family") <- NULL}); a matrix
 made by \code{rbind()} or by hand is one family.
+
+Interaction contrasts (\code{interaction}, one family per factor of the term, in the term's order): each contrast
+is the product of one contrast of each factor, a comparison of comparisons such as "does the linear trend in
+nitrogen differ between two varieties?" (\code{interaction = c("poly", "pairwise")}), as emmeans'
+\code{contrast(interaction = )}. They need the mean of every combination; with \code{by}, the factors not in
+\code{by}.
 }
 \examples{
   library(predictmeans)
@@ -60,6 +70,9 @@ made by \code{rbind()} or by hand is one family.
   K2 <- Kmatrix(fm, "nitro:Variety")
   cf <- contrast_family(K2, "poly", by = "Variety", max_degree = 2)
   contrastmeans(fm, "nitro:Variety", ctrmatrix = cf)
+  # do the linear and quadratic trends differ between the varieties?
+  ci <- contrast_family(K2, interaction = c("poly", "pairwise"), max_degree = 2)
+  contrastmeans(fm, "nitro:Variety", ctrmatrix = ci)
 }
 \seealso{
 \code{\link{contrastmeans}}, \code{\link{specify_contrast}}, \code{\link{pm_joint}}

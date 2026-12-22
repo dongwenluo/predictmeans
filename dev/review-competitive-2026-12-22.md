@@ -92,7 +92,7 @@ unchanged unless intended, advice only where triggered, NEWS/dev log/O16.
   "pass the model", never z tests. Check: identical to `contrastmeans(model)` at 1e-10 for lm, lmer (KR, S), lme,
   gls, glmer, gam, also after `saveRDS()`/`readRDS()`.
 - C2 Interaction contrasts: `contrast_family(interaction = c("poly", "pairwise"))` (a comparison of comparisons:
-  do the dose trends differ between varieties?). Reference: emmeans `contrast(interaction = )`.
+  do the dose trends differ between varieties?). Reference: emmeans `contrast(interaction = )`. **Done 2026-12-22.**
 
 **D. Documents (articles can be drafted in `dev/` now).**
 - D1 "For emmeans users": each common emmeans call and its predictmeans call, the numbers side by side, and where

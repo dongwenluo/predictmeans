@@ -18,9 +18,15 @@
 #' within each level (one family per level, as emmeans' \code{by}): the matrix keeps each row's level in
 #' \code{attr(, "family")}. To adjust all rows as one family, remove it (\code{attr(cf, "family") <- NULL}); a matrix
 #' made by \code{rbind()} or by hand is one family.
+#'
+#' Interaction contrasts (\code{interaction}, one family per factor of the term, in the term's order): each contrast
+#' is the product of one contrast of each factor, a comparison of comparisons such as "does the linear trend in
+#' nitrogen differ between two varieties?" (\code{interaction = c("poly", "pairwise")}), as emmeans'
+#' \code{contrast(interaction = )}. They need the mean of every combination; with \code{by}, the factors not in
+#' \code{by}.
 #' @usage
 #' contrast_family(.x, family = c("pairwise", "revpairwise", "trt.vs.ctrl", "consec", "poly",
-#'                 "eff", "del.eff"), ref = 1, by = NULL, max_degree = NULL, ...)
+#'                 "eff", "del.eff"), ref = 1, by = NULL, max_degree = NULL, interaction = NULL, ...)
 #' @param .x A \code{\link{Kmatrix}} or \code{\link{predictmeans}} result for the model term, or a character vector of
 #'   the level names (then \code{by} can't be used).
 #' @param family The family of contrasts (see Description).
@@ -28,6 +34,9 @@
 #'   default is the first level.
 #' @param by Optional name(s) of factor(s) of the term: build the family within each of their levels.
 #' @param max_degree For \code{"poly"}: the highest degree, the default is the number of levels - 1 (at most 6).
+#' @param interaction Optional: one family name per factor of the term (those not in \code{by}), for interaction
+#'   contrasts; \code{family} is then not used. Rows are named by their parts joined with " by ", e.g.
+#'   \code{"linear by Golden Rain - Marvellous"}.
 #' @param \dots Not used: \code{max.degree} (before 2.0) stops with its 2.0 spelling.
 #' @return
 #' A matrix with one row per contrast (named as in \pkg{emmeans}, e.g. \code{"0.2 - 0"}, \code{"linear"}; with
@@ -50,12 +59,15 @@
 #'   K2 <- Kmatrix(fm, "nitro:Variety")
 #'   cf <- contrast_family(K2, "poly", by = "Variety", max_degree = 2)
 #'   contrastmeans(fm, "nitro:Variety", ctrmatrix = cf)
+#'   # do the linear and quadratic trends differ between the varieties?
+#'   ci <- contrast_family(K2, interaction = c("poly", "pairwise"), max_degree = 2)
+#'   contrastmeans(fm, "nitro:Variety", ctrmatrix = ci)
 #' @name contrast_family
 NULL
 
 #' @export
 contrast_family <- function(.x, family = c("pairwise", "revpairwise", "trt.vs.ctrl", "consec", "poly", "eff", "del.eff"),
-                            ref = 1, by = NULL, max_degree = NULL, ...) {
+                            ref = 1, by = NULL, max_degree = NULL, interaction = NULL, ...) {
   pm_defunct("contrast_family", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   family <- match.arg(family)
   x <- .x
@@ -79,10 +91,18 @@ contrast_family <- function(.x, family = c("pairwise", "revpairwise", "trt.vs.ct
   }
   if (anyDuplicated(levs)) stop("The level names are not unique.")
 
+  if (!is.null(interaction)) {
+    if (is.null(fac)) stop("'interaction' needs a Kmatrix() or predictmeans() result.", call. = FALSE)
+    if (any(!estimable)) {
+      stop("Interaction contrasts need the mean of every combination; not estimable: ",
+           paste(levs[!estimable], collapse = ", "), ".", call. = FALSE)
+    }
+  }
   if (is.null(by)) {
     groups <- list(seq_along(levs))
     within <- levs
     gname <- ""
+    rest <- names(fac)
   } else {
     if (is.null(fac)) stop("'by' needs a Kmatrix() or predictmeans() result.")
     if (!all(by %in% names(fac))) {
@@ -104,7 +124,8 @@ contrast_family <- function(.x, family = c("pairwise", "revpairwise", "trt.vs.ct
     idx <- groups[[k]]
     idx <- idx[estimable[idx]]
     if (length(idx) < 2) next
-    C <- pm_family_coefs(family, within[idx], ref, max_degree)       # levels x contrasts
+    C <- if (is.null(interaction)) pm_family_coefs(family, within[idx], ref, max_degree) else    # levels x contrasts
+      pm_interaction_coefs(interaction, fac[idx, rest, drop = FALSE], ref, max_degree)
     M <- matrix(0, ncol(C), length(levs), dimnames = list(colnames(C), levs))
     M[, idx] <- t(C)
     if (!is.null(by)) rownames(M) <- paste(gname[k], rownames(M), sep = ": ")
@@ -119,6 +140,36 @@ contrast_family <- function(.x, family = c("pairwise", "revpairwise", "trt.vs.ct
     attr(out, "family_by") <- by
   }
   out
+}
+
+## Interaction contrasts (levels x contrasts) of the rows of 'f' (one column per factor, the rows: the means): for
+## each factor its family's coefficients over its levels, then the row-wise products of one contrast of each factor
+## (the Kronecker product on the grid, as emmeans' contrast(interaction = )); vectorised over the means.
+pm_interaction_coefs <- function(families, f, ref = 1, max_degree = NULL) {
+  if (length(families) != ncol(f)) {
+    stop("'interaction' needs one family per factor of the term (", paste(sQuote(names(f)), collapse = ", "), ").",
+         call. = FALSE)
+  }
+  fams <- c("pairwise", "revpairwise", "trt.vs.ctrl", "consec", "poly", "eff", "del.eff")
+  families <- vapply(families, function(x) match.arg(x, fams), "")
+  M <- matrix(1, nrow(f), 1, dimnames = list(NULL, ""))
+  for (k in seq_along(families)) {
+    v <- as.character(f[[k]])
+    lk <- unique(v)
+    if (length(lk) < 2) stop("Factor ", sQuote(names(f)[k]), " has one level here: no contrasts.", call. = FALSE)
+    if (nrow(f) != length(lk) * nrow(unique(f[-k]))) {
+      stop("Interaction contrasts need the mean of every combination of ", paste(sQuote(names(f)), collapse = ", "),
+           ".", call. = FALSE)
+    }
+    Ck <- pm_family_coefs(families[k], lk, ref, max_degree)
+    Mk <- Ck[match(v, lk), , drop = FALSE]
+    i <- rep(seq_len(ncol(M)), each = ncol(Mk))
+    j <- rep(seq_len(ncol(Mk)), times = ncol(M))
+    nm <- if (k == 1) colnames(Mk)[j] else paste(colnames(M)[i], colnames(Mk)[j], sep = " by ")
+    M <- M[, i, drop = FALSE] * Mk[, j, drop = FALSE]
+    colnames(M) <- nm
+  }
+  M
 }
 
 ## Coefficients of one family for levels 'levs' (levels x contrasts), as
