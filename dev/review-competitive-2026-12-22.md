@@ -270,3 +270,22 @@ Questions for an outside check (these three):
   difference?
 - Check: is the delta-method TOST of a risk difference from a logistic model a valid non-inferiority test for
   large samples?
+
+### Rule 1 review of a88a49e..9bea3de (survey margins, equivalence_scale): 12 findings, all fixed
+
+1. Replicate designs with NA rows always fell back (replicate weights dropped twice): fixed, test against the
+   complete-case design.
+2. A default call was 40 times slower (grid of all combinations forced, n x p x m kept): each mean's rows now come
+   from the label table, the linearization keeps n x m; n = 30000, 32 means: 8.1 s -> 1.8 s (0.3 s with the mix fixed).
+3. Replicates looped in R: one product per mean; the fit's stored replicates used (`return.replicates = TRUE`:
+   5.8 s -> 2.9 s for 200 bootstrap replicates, n = 5000, 32 means).
+4. "Equal to svypredmeans()" held only with `average = "response"` or an identity link: NEWS and ?Kmatrix say so.
+5. Fallback through `R/advice.R` (`survey_margins_fixed`).
+6. Wrong stop wording (semireg, trans = I, reversed ratio margins): fixed; semireg takes ratio margins.
+7. Ratio margins shown as logs in the Bayesian print; Bayesian ratio kinds: fixed.
+8. Slow test skipped on CRAN.
+9. Extra summary.glm() warning: svyglm's stored `naive.cov` used.
+10. contrastmeans()/pm_joint() say what their SEs include (print, pm_publish), and carry the survey advice.
+11. Shares of "proportional"/"outer"/"cells" taken as known: advice `survey_shares_fixed`.
+12. (older) A level whose rows all have prior weight 0 gave another level's mean: estimability now from the rows
+    with positive weight.
