@@ -524,10 +524,14 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
     cols$span <- "Model scale"
     r_pointwise <- sim && is.null(p$response.adj.conf.low)
     rs <- if (sim && !r_pointwise) "response.adj.conf." else "response.conf."
-    cols <- rbind(cols, pm_publish_cols(c("rest", "rlo", "rhi"), c(cols$label[1], paste("Lower", pct),
-                                                                   paste("Upper", pct)),
-                                        c("estimate", "conf.low", "conf.high"), "response", "Response scale"))
-    map <- c(map, list(rest = "response", rlo = paste0(rs, "low"), rhi = paste0(rs, "high")))
+    # (response.df: the df of the response differences when they are not those of the model-scale ones)
+    rdf <- !is.null(p$response.df)
+    cols <- rbind(cols, pm_publish_cols(c("rest", if (rdf) "rdf", "rlo", "rhi"),
+                                        c(cols$label[1], if (rdf) "df", paste("Lower", pct), paste("Upper", pct)),
+                                        c("estimate", if (rdf) "df", "conf.low", "conf.high"), "response",
+                                        "Response scale"))
+    map <- c(map, list(rest = "response", rlo = paste0(rs, "low"), rhi = paste0(rs, "high")),
+             if (rdf) list(rdf = "response.df"))
   } else if (!is.na(rcol)) {
     # two sets of limits: spanning headers say which is which
     cols$span <- "Model scale"

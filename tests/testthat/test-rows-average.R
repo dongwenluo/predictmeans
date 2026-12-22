@@ -108,3 +108,32 @@ test_that("additive model: equal, proportional and rows weights give the same li
   expect_false(isTRUE(all.equal(pp[[3]]$means$estimate, pp[[1]]$means$estimate)))      # the means differ
   expect_false(isTRUE(all.equal(pp[[4]]$pairs$estimate, pp[[1]]$pairs$estimate)))     # each level its own sites
 })
+
+test_that("weights = 'rows' counts cases and trials (aggregated = one row per case) and survey weights", {
+  skip_on_cran()
+  set.seed(21)
+  agg <- data.frame(A = factor(rep(c("a", "b"), each = 3)), B = factor(rep(c("u", "v", "w"), 2)),
+                    n = c(5, 50, 5, 20, 20, 20))
+  agg$s <- rbinom(6, agg$n, plogis(c(-1, 0, 1, -0.5, 0.5, 1.5)))
+  fa <- glm(cbind(s, n - s) ~ A + B, family = binomial, data = agg)
+  long <- do.call(rbind, lapply(seq_len(6), function(i)
+    data.frame(A = agg$A[i], B = agg$B[i], z = rep(c(1, 0), c(agg$s[i], agg$n[i] - agg$s[i])))))
+  fl <- glm(z ~ A + B, family = binomial, data = long)
+  ra <- predictmeans(fa, "A", weights = "rows", average = "response")
+  rl <- predictmeans(fl, "A", weights = "rows", average = "response")
+  expect_equal(ra$means$response, rl$means$response, tolerance = 1e-8)
+  expect_equal(ra$means$response.std.error, rl$means$response.std.error, tolerance = 1e-6)
+  expect_equal(ra$settings$weights_by, "each data row by its cases or trials")
+  skip_if_not_installed("survey")
+  data(api, package = "survey")
+  ds <- survey::svydesign(id = ~1, strata = ~stype, weights = ~pw, data = apistrat, fpc = ~fpc)
+  f <- survey::svyglm(api00 ~ stype + sch.wide + api99, design = ds)
+  p <- predictmeans(f, "sch.wide", weights = "rows")
+  nd <- apistrat
+  m <- vapply(levels(apistrat$sch.wide), function(l) {
+    nd$sch.wide <- factor(l, levels = levels(apistrat$sch.wide))
+    sum(apistrat$pw * predict(f, nd, type = "response")) / sum(apistrat$pw)
+  }, 0)
+  expect_equal(p$means$estimate, unname(m), tolerance = 1e-10)
+  expect_equal(p$settings$weights_by, "each data row by its survey weight")
+})

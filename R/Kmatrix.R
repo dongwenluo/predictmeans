@@ -93,7 +93,9 @@
 #'   marginaleffects' \code{avg_predictions(variables = )}): each mean is the average, over the rows of the fit,
 #'   of the prediction with the variables of \code{modelterm} set to that level, each row keeping its own other
 #'   factors and covariates (\code{cov_reduce} is not used; covariates given in \code{covariate}/\code{at} are
-#'   set). Each row counts once. The mean is linear on the model scale, so SEs and df are those of any mean; with
+#'   set). Each row counts once, or by the cases or trials it stands for (binomial trials, class responses' case
+#'   weights) or its survey weight (\code{svyglm}: population G-computation), as the other schemes count them, so
+#'   aggregated data and one row per case give the same means. The mean is linear on the model scale, so SEs and df are those of any mean; with
 #'   \code{average = "response"} in \code{predictmeans()} the back-transformed rows are averaged (the mean
 #'   response of the population of the data with every unit given that level). Random effects are at 0.
 #' @param refgrid Return the grid of all combinations (element \code{refgrid})? The default \code{FALSE} builds
@@ -186,6 +188,8 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
   # weights = "rows" (G-computation): the other factors too, jointly with the covariates of each row: every data
   # row once, with the variables of the term (and covariates given in 'covariate'/'at') set to the grid's values
   rows_avg <- identical(weights, "rows")
+  # frequency weights of the rows (cases, trials, survey weights): what each row counts, also for "rows"
+  fw <- pm_freq_weights(model, nrow(X), weights)
   profiles <- prof_w <- NULL
   avg_vars <- character(0)
   if (average_cov || rows_avg) {
@@ -196,7 +200,10 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
       first <- !duplicated(pkey)
       profiles <- pdat[first, , drop = FALSE]
       rownames(profiles) <- NULL
-      prof_w <- as.vector(table(factor(pkey, levels = pkey[first]))) / length(pkey)
+      pf <- factor(pkey, levels = pkey[first])
+      # each row once, or by the cases / trials / survey weights it stands for (as the other schemes)
+      prof_w <- if (rows_avg && !is.null(fw)) as.vector(rowsum(fw, pf, reorder = TRUE)) / sum(fw) else
+        as.vector(table(pf)) / length(pkey)
     }
   }
   ## 3. The weights of the cells averaged over
@@ -210,7 +217,6 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
   declared <- vapply(nested_data, function(p) any(vapply(pm_term_sets(Terms), function(s) all(c(p$a, p$b) %in% s),
                                                          logical(1))), logical(1))
   nested <- nested_data[declared]
-  fw <- pm_freq_weights(model, nrow(X), weights)
   cw <- if (rows_avg) list(fun = NULL, sets = list()) else
     if (weights == "user") pm_user_cell_weights(user_w, X, setdiff(factor_names, facs)) else
     pm_cell_weights(weights, X, factor_names, setdiff(factor_names, facs), fw)
@@ -392,7 +398,8 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
   return(list(K=K, fctnames=fctnames, response=info$yname, preddf=X, refgrid=rg, data=model_data,
               empty_cells=empty_cells, level_covariates=lc, user_weights=cw$table,
               weights_by=if (weights == "equal") NA_character_ else if (weights == "user") "your weights" else
-                if (rows_avg) "each data row once" else
+                if (rows_avg) (if (is.null(fw)) "each data row once" else if (inherits(pm_fit(model), "svyglm"))
+                  "each data row by its survey weight" else "each data row by its cases or trials") else
                 if (is.null(fw)) "rows" else
                 if (inherits(pm_fit(model), "svyglm")) "survey weights" else "frequency weights"))
 }
@@ -746,7 +753,7 @@ pm_cell_weights <- function(weights, preddf, factor_names, nuisance, freq = NULL
 ## combinations (as emmeans). NULL (count rows) when the rows are cases: other
 ## responses (prior weights of lm, lme, gls are precisions) and all weights 1.
 pm_freq_weights <- function(model, n, weights = "proportional") {
-  if (weights %in% c("equal", "user", "rows")) return(NULL)
+  if (weights %in% c("equal", "user")) return(NULL)
   w <- tryCatch(pm_freq_w(pm_cat_fit(pm_fit(model))), error = function(e) NULL)
   if (is.null(w)) return(NULL)
   w <- as.numeric(w)

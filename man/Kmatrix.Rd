@@ -83,7 +83,9 @@ set to zero), e.g. \code{"s(Block)"}. The default \code{NULL} excludes random-ef
   marginaleffects' \code{avg_predictions(variables = )}): each mean is the average, over the rows of the fit,
   of the prediction with the variables of \code{modelterm} set to that level, each row keeping its own other
   factors and covariates (\code{cov_reduce} is not used; covariates given in \code{covariate}/\code{at} are
-  set). Each row counts once. The mean is linear on the model scale, so SEs and df are those of any mean; with
+  set). Each row counts once, or by the cases or trials it stands for (binomial trials, class responses' case
+  weights) or its survey weight (\code{svyglm}: population G-computation), as the other schemes count them, so
+  aggregated data and one row per case give the same means. The mean is linear on the model scale, so SEs and df are those of any mean; with
   \code{average = "response"} in \code{predictmeans()} the back-transformed rows are averaged (the mean
   response of the population of the data with every unit given that level). Random effects are at 0.}
 

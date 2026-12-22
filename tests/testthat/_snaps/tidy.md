@@ -5,6 +5,7 @@
     Output
       Predicted means for 'nitro' (lm model; df: permutation)
       Confidence limits: 95% (the model's t limits of each mean; the permutation tests are of the comparisons)
+      Each mean: averaged over Block with equal weights.
       
        nitro estimate std.error df conf.low conf.high group
            0    79.39     3.767 NA    71.86     86.92     a

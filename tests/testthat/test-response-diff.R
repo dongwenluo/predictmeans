@@ -38,9 +38,12 @@ test_that("response differences: KR lmer with a log response, Taylor bias adjust
   r <- pm_rd_ref(p, pairs(emmeans::regrid(emmeans::emmeans(f, "nitro")), adjust = "none"), "nitro")
   expect_equal(p$pairs$response, r$est, tolerance = 1e-10)
   expect_equal(p$pairs$response.std.error, r$se, tolerance = 1e-10)
-  # simultaneous limits: the Tukey critical value of the model-scale pairs
-  cadj <- (p$pairs$adj.conf.high - p$pairs$estimate)/p$pairs$std.error
-  expect_equal(p$pairs$response.adj.conf.high - p$pairs$response, cadj*p$pairs$response.std.error, tolerance = 1e-10)
+  # no Tukey limits on the response scale (the studentized range is that of the model-scale pairs); pointwise
+  # limits with the response differences' own df
+  expect_null(p$pairs$response.adj.conf.high)
+  d <- if (is.null(p$pairs$response.df)) p$pairs$df else p$pairs$response.df
+  expect_equal(p$pairs$response.conf.high - p$pairs$response, qt(0.975, d)*p$pairs$response.std.error,
+               tolerance = 1e-10)
 
   data(grouseticks, package = "lme4", envir = environment())
   grouseticks$YEAR <- factor(grouseticks$YEAR)
@@ -66,4 +69,28 @@ test_that("response differences: none for common-cell pairs, no limits with a pe
   pp <- suppressMessages(predictmeans(f, "tension", permlist = pl))
   expect_false(is.null(pp$pairs$response.std.error))
   expect_null(pp$pairs$response.conf.low)
+})
+
+test_that("response differences have their own df (Kenward-Roger of the response gradient), not the pairs' df", {
+  skip_on_cran()
+  set.seed(7)
+  d <- expand.grid(T = factor(c("lo", "hi")), blk = factor(1:5), rep = 1:4)
+  d$y <- exp(1 + 1.5 * (d$T == "hi") + rnorm(5, 0, 0.6)[d$blk] + rnorm(nrow(d), 0, 0.2))
+  fm <- lme4::lmer(log(y) ~ T + (1 | blk), data = d)
+  r <- predictmeans(fm, "T", adj = "none")
+  bs <- attr(r, "df_basis")
+  J <- exp(drop(bs$K %*% bs$beta)) * bs$K
+  D <- J[1, , drop = FALSE] - J[2, , drop = FALSE]
+  dfD <- unname(pm_kr_ddf(D, bs$Phi, bs$PhiA))
+  expect_equal(r$pairs$response.df, dfD, tolerance = 1e-10)
+  expect_lt(dfD, 6)
+  expect_equal(r$pairs$response.conf.low, r$pairs$response - qt(0.975, dfD) * r$pairs$response.std.error,
+               tolerance = 1e-12)
+  # one df for everything: no response.df column; Bonferroni simultaneous limits on the response scale, none for Tukey
+  g <- glm(breaks ~ wool + tension, family = poisson, data = warpbreaks)
+  pb <- predictmeans(g, "tension", adj = "bonferroni")
+  expect_null(pb$pairs$response.df)
+  expect_equal(pb$pairs$response - pb$pairs$response.adj.conf.low, qnorm(1 - 0.05 / 6) * pb$pairs$response.std.error,
+               tolerance = 1e-12)
+  expect_null(predictmeans(g, "tension", adj = "tukey")$pairs$response.adj.conf.low)
 })

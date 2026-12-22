@@ -81,6 +81,7 @@ NULL with one mean, or with more than 100 means and no comparison asked for.
 | `lsd` | least significant difference (half-width of those limits) |
 | `adj.conf.low`, `adj.conf.high` | simultaneous limits with tukey, bonferroni, sidak, scheffe, mvt (with `permlist` also westfall); exclude 0 exactly when `p.adj` < `settings$level` |
 | `p.method` | `"t"`, `"tukey"`, `"permutation"` or `"bootstrap"` |
+| `response`, `response.std.error`, `response.df`, `response.conf.low`, `response.conf.high`, `response.adj.conf.low`, `response.adj.conf.high` | back-transformed means: the difference of the two response-scale means (delta-method SE); `response.df` only when its df differ from `df` (mixed models: the response difference carries the means' variance); simultaneous limits only with bonferroni or sidak |
 | `ratio`, `ratio.std.error`, `ratio.conf.low`, `ratio.conf.high`, `ratio.adj.conf.low`, `ratio.adj.conf.high` | log link or `trans = exp`: ratio of the means, exp() of `estimate` and of each set of limits (`adj.` = simultaneous, with `adj.conf.*`); SE by the delta method; the prefix stays because `conf.low` holds the log-scale limits |
 | `odds.ratio`, `odds.ratio.std.error`, `odds.ratio.conf.low`, `odds.ratio.conf.high`, `odds.ratio.adj.conf.low`, `odds.ratio.adj.conf.high` | logit link: odds ratio, as `ratio` |
 | `hazard.ratio`, `time.ratio` (with the same suffixes) | Cox: hazard ratio; survreg on log time: time ratio |
@@ -95,7 +96,7 @@ without, print and summary report no tests), `letter_ci`, `atvar`, `df_method`, 
 gave), `source` (`"model"`, or `"emmeans"`/`"marginaleffects"` for a class without an adapter, `?pm_coef`),
 `equivalence`, `comparison` (`mult`, `conf_level`, `pairs`, `disagree`, `exact`), `back_transform` (how and what:
 mean, typical cluster, median or bias-adjusted mean; `note`: how cells are averaged), `bias_adjust` (SD used, else NA), `average`, `df_cases`,
-`weights`, `cov_reduce`, `weights_by`, `singular` (lmer/glmer), `nperm`, `covariates`, `component` (glmmTMB zero
+`weights`, `cov_reduce`, `weights_by`, `estimand` (one line: what each mean is, averaged over what and how), `singular` (lmer/glmer), `nperm`, `covariates`, `component` (glmmTMB zero
 inflation: `"conditional"` or `"overall"`), `model_class`, `version`.
 
 ## Methods

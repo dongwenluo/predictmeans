@@ -16,10 +16,14 @@
 ## of outer products of the estimating functions w u x (u working residuals,
 ## w working weights), each scaled for HC1-HC3, or summed within clusters.
 pm_vcov_sandwich <- function(model, type = "HC3", cluster = NULL) {
-  if (!inherits(model, "lm")) {
-    stop("vcov = \"", type, "\" and vcov = ~cluster are for lm, aov and glm models; for other models give ",
-         "vcov a covariance matrix or a function (for mixed models e.g. from the clubSandwich package).",
-         call. = FALSE)
+  # (only plain least-squares and glm fits: the bread is X'WX; geeglm, gam, svyglm, rlm, ... inherit "lm" but
+  # estimate otherwise, so this sandwich would not be theirs)
+  if (!class(model)[1] %in% c("lm", "aov", "glm", "negbin")) {
+    stop("vcov = \"", type, "\" and vcov = ~cluster are for lm, aov and glm models",
+         if (inherits(model, "lm")) paste0(" (not for class '", class(model)[1], "', whose estimates are not ",
+                                           "least squares or a glm's)"),
+         "; for other models give vcov a covariance matrix or a function (for mixed models e.g. from the ",
+         "clubSandwich package; GEE and survey fits have their own sandwich covariance).", call. = FALSE)
   }
   b <- stats::coef(model)
   ok <- !is.na(b)
@@ -56,6 +60,7 @@ pm_vcov_sandwich <- function(model, type = "HC3", cluster = NULL) {
   }
   V <- adj * B %*% crossprod(ef) %*% B
   dimnames(V) <- list(names(b)[ok], names(b)[ok])
+  if (!is.null(cluster)) attr(V, "clusters") <- G        # the clusters used (rows with weight > 0)
   V
 }
 
@@ -81,9 +86,8 @@ pm_vcov_resolve <- function(model, vcov, coef_names) {
          "use 'vcov_adjust'.", call. = FALSE)
   }
   if (inherits(vcov, "formula")) {
-    cl <- pm_vcov_cluster(model, vcov)
-    V <- pm_vcov_sandwich(model, cluster = cl)
-    G <- length(unique(cl))
+    V <- pm_vcov_sandwich(model, cluster = pm_vcov_cluster(model, vcov))
+    G <- attr(V, "clusters")
     label <- paste0("CR1, clusters: ", all.vars(vcov))
   } else if (is.character(vcov)) {
     type <- toupper(vcov[1])

@@ -224,8 +224,12 @@ pm_tidy_parts <- function(e) {
         rd_Vb <- vcovm
       }
       if (!is.null(rd_J)) {
+        # the df of the response difference D (not proportional to the model-scale difference: it carries the
+        # variance of the means, e.g. whole-plot strata) from the model's df rule; the user's df as given
+        rd_df <- if (perm) NULL else if (isTRUE(g("df_user"))) pairs$df else
+          function(D) tryCatch(as.numeric(g("inf")$df(D, g("modelterm"))), error = function(e) rep(NA_real_, nrow(D)))
         pairs <- pm_response_diff_cols(pairs, pt$i, pt$j, means$response, means$response.std.error, rd_J, rd_Vb,
-                                       if (!perm) crit, if (!perm) pt$crit_adj)
+                                       df = rd_df, level = slevel, adj = adj, fams = attr(pt, "families"))
       }
     }
     # class probabilities (R/categorical.R): pairs of two classes compare different things, left out
@@ -388,7 +392,7 @@ pm_col_order <- function(tab, keys = NULL) {
   stats <- c("estimate", "std.error", "posterior.sd", "df", "conf.low", "conf.high", "adj.conf.low", "adj.conf.high",
              "comparison.low", "comparison.high", "statistic", "p.value", "p.adj", "p.equiv", "lsd")
   sc <- unlist(lapply(pm_second_scales, function(q)
-    paste0(q, c("", ".std.error", ".posterior.sd", ".conf.low", ".conf.high", ".adj.conf.low", ".adj.conf.high"))))
+    paste0(q, c("", ".std.error", ".posterior.sd", ".df", ".conf.low", ".conf.high", ".adj.conf.low", ".adj.conf.high"))))
   tail <- c("group", ".group", "n", "estimable", "p.method", "scale")
   # columns before the first statistic are keys too (factors, covariates), in their order after 'keys'
   k1 <- match(TRUE, nm %in% c(stats, sc), nomatch = length(nm) + 1L)
@@ -402,7 +406,8 @@ pm_col_order <- function(tab, keys = NULL) {
 ## coefficients' covariance Vb, D Vb D' by its diagonal only; limits with the pairs' critical values (none with a
 ## permlist: its quantiles are of the model-scale t). NA where either mean has no response SE and for pairs compared
 ## on their common cells ('over': not the difference of the means shown).
-pm_response_diff_cols <- function(pairs, i, j, mu, mu_se, J, Vb, crit = NULL, crit_adj = NULL) {
+pm_response_diff_cols <- function(pairs, i, j, mu, mu_se, J, Vb, df = NULL, level = 0.05, adj = "none",
+                                  fams = NULL) {
   D <- J[j, , drop = FALSE] - J[i, , drop = FALSE]
   se <- sqrt(pmax(rowSums((D %*% as.matrix(Vb)) * D), 0))
   est <- mu[j] - mu[i]
@@ -411,13 +416,18 @@ pm_response_diff_cols <- function(pairs, i, j, mu, mu_se, J, Vb, crit = NULL, cr
   est[bad] <- se[bad] <- NA_real_
   pairs$response <- est
   pairs$response.std.error <- se
-  if (!is.null(crit)) {
-    pairs$response.conf.low <- est - crit*se
-    pairs$response.conf.high <- est + crit*se
-  }
-  if (!is.null(crit_adj)) {
-    pairs$response.adj.conf.low <- est - crit_adj*se
-    pairs$response.adj.conf.high <- est + crit_adj*se
+  if (is.null(df)) return(pairs)                       # (permutation results: no t limits)
+  d <- if (is.function(df)) df(D) else rep_len(as.numeric(df), length(est))
+  if (!all(is.na(d) | is.na(est)) && !isTRUE(all.equal(d, pairs$df))) pairs$response.df <- d
+  crit <- stats::qt(1 - level/2, d)
+  pairs$response.conf.low <- est - crit*se
+  pairs$response.conf.high <- est + crit*se
+  # simultaneous limits only where the critical value holds for any m contrasts with their own df (Bonferroni,
+  # Sidak); Tukey, mvt and Scheffe values belong to the model-scale differences' correlation and span
+  if (adj %in% c("bonferroni", "sidak") && !is.null(fams)) {
+    ca <- pm_adjust_crit(adj, level, d, fams)
+    pairs$response.adj.conf.low <- est - ca*se
+    pairs$response.adj.conf.high <- est + ca*se
   }
   pairs
 }

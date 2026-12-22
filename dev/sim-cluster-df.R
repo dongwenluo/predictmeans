@@ -68,3 +68,34 @@ for (fit in c("CR1", "GEE")) {
 }
 writeLines(out, "dev/sim-cluster-df/results.md")
 cat(out, sep = "\n")
+
+## glm cells (Rule 1 review 2026-12-22, finding 6): Poisson (log mean 0.5 + u) and binomial (logit 0 + u), cluster
+## SD 0.7, glm(y ~ T + W) with vcov = ~ cluster (CR1); z (the glm default with a known dispersion), n - p, G - 1.
+one_glm <- function(G, fam) {
+  d <- expand.grid(unit = seq_len(m), cluster = seq_len(G))
+  d$T <- factor(ifelse(d$cluster <= G / 2, "a", "b"))
+  d$W <- factor(ifelse(d$unit %% 2 == 0, "u", "v"))
+  eta <- rnorm(G, 0, 0.7)[d$cluster] + if (fam == "poisson") 0.5 else 0
+  d$y <- if (fam == "poisson") rpois(nrow(d), exp(eta)) else rbinom(nrow(d), 1, plogis(eta))
+  fm <- suppressWarnings(glm(y ~ T + W, family = fam, data = d))
+  V <- sandwich_pm(fm, cluster = d$cluster)
+  t <- unname(coef(fm)[2:3] / sqrt(diag(V)[2:3]))
+  pt2 <- function(t, df) 2 * stats::pt(-abs(t), df)
+  n <- nrow(d); p <- 3
+  c(T_z = pt2(t[1], Inf), T_resid = pt2(t[1], n - p), T_G1 = pt2(t[1], G - 1),
+    W_z = pt2(t[2], Inf), W_resid = pt2(t[2], n - p), W_G1 = pt2(t[2], G - 1))
+}
+for (fam in c("poisson", "binomial")) {
+  set.seed(20261223)
+  tg <- do.call(rbind, lapply(Gs, function(G) {
+    seeds <- sample.int(.Machine$integer.max, R)
+    p <- parallel::mclapply(seeds, function(s) { set.seed(s); one_glm(G, fam) }, mc.cores = cores)
+    colMeans(do.call(rbind, p) < 0.05, na.rm = TRUE) * 100
+  }))
+  out <- c(out, paste0("## glm ", fam, ", vcov = ~ cluster (CR1), cluster SD 0.7"), "",
+           "| clusters | T: z | T: n - p | T: G - 1 | W: z | W: n - p | W: G - 1 |", "|---|---|---|---|---|---|---|")
+  for (i in seq_along(Gs)) out <- c(out, paste0("| ", Gs[i], " | ", paste(fmt(tg[i, ]), collapse = " | "), " |"))
+  out <- c(out, "")
+}
+writeLines(out, "dev/sim-cluster-df/results.md")
+cat(out, sep = "\n")
