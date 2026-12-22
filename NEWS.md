@@ -2,6 +2,10 @@
 
 ## Changes that affect results
 
+* Non-inferiority and non-superiority notes name the direction ("of the first level to the second"); `contrastmeans()`
+  and `pm_joint()` of a Bayesian, curve, slope or contrast result stop with "pass the model" (a Bayesian result was
+  taken for a model and gave an unrelated error).
+
 * `pm_joint(df_method = 12)` takes a number (the user's df), as `predictmeans()`; `contrastmeans(joint = TRUE)` with a
   numeric `df_method` now tests on that df (it used the model's).
 * A joint test whose contrasts have a singular covariance (e.g. `vcov = ~ cluster` with fewer clusters than

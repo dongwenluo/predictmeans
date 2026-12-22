@@ -94,6 +94,7 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
                      df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
                      weights = c("equal", "proportional", "outer", "cells", "flat", "rows"), vcov = NULL, advice = TRUE,
                      mean_type = NULL) {
+  pm_refuse_other_result(model, "pm_joint")
   if (inherits(model, "predictmeans")) {          # tests of a result's means (C1, R/df-basis.R)
     env <- environment()
     given <- c("df_method", "weights", "vcov", "mean_type")

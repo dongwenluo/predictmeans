@@ -145,6 +145,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
                           joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL,
                           mean_type=NULL, ...) {
   pm_defunct("contrastmeans", match.call(), strict = TRUE, formals_of = formals(sys.function()))
+  pm_refuse_other_result(model, "contrastmeans")
   if (inherits(model, "predictmeans")) {          # contrasts of a result's means (C1)
     given <- c("permlist", "vcov_adjust", "df_method", "vcov", "weights", "mean_type")
     env <- environment()

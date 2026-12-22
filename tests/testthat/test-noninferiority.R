@@ -8,7 +8,8 @@ test_that("equivalence = c(-d, Inf) is one one-sided t test, labelled non-inferi
   ps <- predictmeans(fm, "tension", equivalence = c(-Inf, 5))
   expect_equal(ps$pairs$p.equiv, pt((ps$pairs$estimate - 5)/ps$pairs$std.error, ps$pairs$df), tolerance = 1e-12)
   out <- capture.output(print(p))
-  expect_true(any(grepl("Non-inferiority (one-sided test, H0: difference <= -5)", out, fixed = TRUE)))
+  expect_true(any(grepl("Non-inferiority of the first level to the second (one-sided test, H0: difference <= -5)", out,
+                        fixed = TRUE)))
   expect_true(any(grepl("pairs non-inferior", out, fixed = TRUE)))
   expect_true(any(grepl("Non-superiority", capture.output(print(ps)), fixed = TRUE)))
   # with comparisons asked for, print() says what p.equiv tests too

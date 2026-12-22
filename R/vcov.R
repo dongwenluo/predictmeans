@@ -154,8 +154,10 @@ pm_equiv_kind <- function(e) {
 }
 pm_equiv_desc <- function(e, fmt = function(v) format(signif(v, 3))) {
   switch(pm_equiv_kind(e),
-         `non-inferiority` = paste0("Non-inferiority (one-sided test, H0: difference <= ", fmt(e[1]), ")"),
-         `non-superiority` = paste0("Non-superiority (one-sided test, H0: difference >= ", fmt(e[2]), ")"),
+         `non-inferiority` = paste0("Non-inferiority of the first level to the second (one-sided test, H0: ",
+                                    "difference <= ", fmt(e[1]), ")"),
+         `non-superiority` = paste0("Non-superiority of the first level to the second (one-sided test, H0: ",
+                                    "difference >= ", fmt(e[2]), ")"),
          paste0("Equivalence (two one-sided tests, margins ", fmt(e[1]), " to ", fmt(e[2]), ")"))
 }
 

@@ -59,7 +59,7 @@ rejection rate lies between 3.2% and 6.8% (99% interval).
 
 | Question | Finding | Script |
 |---|---|---|
-| Which df methods hold 5% in split plots and repeated measures? | Kenward-Roger holds 5% in every design; the residual df of `gls` and normal (z) tests are liberal (F tests up to 26%) | `dev/sim-df.R` |
+| Which df methods hold 5% in split plots and repeated measures? | Kenward-Roger holds 5% in the designs of the study when the variance components are not near 0 (see the split-plot table below for one at 0); the residual df of `gls` and normal (z) tests are liberal (F tests up to 26%) | `dev/sim-df.R` |
 | Expected or observed information for Kenward-Roger with missing values? | Observed (SAS): 6% where the expected information gave 8.5% | `dev/sim-df-kr.R` |
 | df of GLMMs | inner-outer df (the default) are the closest to 5%; with 4 clusters per treatment every df is liberal for a treatment applied to whole clusters (inner-outer 7.7%, z 13.7%), 6.4% with 8 clusters: check such tests with `bootmodels()` or `permmodels()` | `dev/sim-df-glmm.R` |
 | Means over empty cells | Comparing on the cells both means have holds 5%; the 1.x default (the cells present) rejected up to 78% of true nulls | `dev/sim-empty-cells.R` |
@@ -84,8 +84,9 @@ rejected at 5% (1000 data sets each; `dev/sim-df.R`, cells `sp_4blk_wp_small` an
 | F, A x B | 5.2 | 5.4 | 5.4 | 4.8 | **10.2** |
 
 Kenward-Roger (the default) holds 5% with a small whole-plot variance. When the variance is truly 0, the F test of
-the whole-plot factor is conservative (2.6%) and the subplot t test slightly liberal (7.0%), less so than the
-alternatives: containment df rejects 0.9% for A, normal tests 10.2% for A x B. `varcomp()` and `advice()` say when
+the whole-plot factor is conservative (2.6%) and the subplot t test slightly liberal (7.0%). No method holds 5%
+there: containment df give 6.7% for the subplot t but 0.9% for A, Satterthwaite the same as Kenward-Roger, normal
+tests 10.2% for A x B. `varcomp()` and `advice()` say when
 a variance is estimated at 0.
 
 ## What is not checked against an outside reference

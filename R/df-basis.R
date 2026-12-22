@@ -101,6 +101,16 @@ pm_basis_ftest <- function(bs, C, V = NULL) {
   c(q, ddf, Fv, stats::pf(Fv, q, ddf, lower.tail = FALSE))
 }
 
+## Other packages' and front ends' results passed where a model or a predictmeans() result is expected: a stop that
+## says to pass the model (a Bayesian result is not class "predictmeans", so it would be taken for a model)
+pm_refuse_other_result <- function(model, fun) {
+  cl <- c("pm_bayesmeans", "pm_curves", "pm_slopes", "contrastmeans", "pm_joint", "pm_ranef", "pm_eff_size")
+  if (inherits(model, cl)) {
+    stop(fun, "() takes a model or a predictmeans() result, not a ", class(model)[1], " result. Pass the model and ",
+         "the term instead.", call. = FALSE)
+  }
+}
+
 ## The basis of a result, or a stop that says to pass the model (never z tests in its place)
 pm_result_basis <- function(x, fun) {
   bs <- attr(x, "df_basis")

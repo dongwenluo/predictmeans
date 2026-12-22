@@ -85,3 +85,10 @@ test_that("a user df: the joint test of the model path, pm_joint() and the resul
   expect_equal(j$df2, 12)
   expect_identical(attr(j, "df_method"), "user")
 })
+
+test_that("results of other functions stop with 'pass the model'", {
+  fm <- lm(breaks ~ wool + tension, data = warpbreaks)
+  cm <- contrastmeans(fm, "tension", ctrmatrix = rbind(c(1, -1, 0)))
+  expect_error(contrastmeans(cm, ctrmatrix = rbind(c(1, -1, 0))), "not a contrastmeans result")
+  expect_error(pm_joint(structure(list(), class = "pm_bayesmeans"), "tension"), "not a pm_bayesmeans result")
+})

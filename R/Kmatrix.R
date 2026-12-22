@@ -75,7 +75,8 @@
 #'   responses of any model class (trials) and class responses (\code{multinom}, \code{polr}, \code{clm},
 #'   \code{clmm}, \code{vglm} with case weights), and \code{survey::svyglm} fits, whose rows stand for as many
 #'   population units as their sampling weights (so the means are population means, as emmeans; the shares are
-#'   taken as known, so the SEs leave out their sampling error, small unless a domain is small). There they are
+#'   taken as known, so the SEs leave out their sampling error: with \code{weights = "cells"} on
+#'   \code{survey::apistrat}, domains of 87 and 113 schools, 5-7\% smaller than \code{survey::svyby()}'s). There they are
 #'   the sums of the cases (or survey weights), so aggregated data and one row per case weight the factor
 #'   combinations alike (as emmeans); \code{settings$weights_by} says which. Precision weights (\code{lm},
 #'   \code{lme}, \code{gls}) are not frequencies: rows are counted (emmeans counts them).
