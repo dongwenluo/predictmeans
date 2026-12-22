@@ -100,3 +100,13 @@ answers.
 - Check: is SAS-type containment df a defensible default for sommer fits, which report none?
 - Check: does sommer's fixed-effect block of the inverse mixed-model coefficient matrix equal lme4's unadjusted
   vcov for the same model and variance estimates?
+
+## Done
+
+- Step 1 (2026-12-22): "outer" in `pm_svy_margins()` through a second kind of unit (`pm_svy_units_outer()`, the
+  cells of the factors averaged over; the distinct-row units moved to `pm_svy_units_rows()`, same numbers: the route
+  check and the 124 survey tests unchanged). Checks: the influence of each row found by refitting with its weight
+  nudged (w_i d mu / d w_i through svyrecvar()) = the linearization to 1e-7 (cluster, stratified with interactions,
+  post-stratified; gaussian and quasibinomial, link and response scale); the jackknife over JK1 replicates by hand
+  = the replicate route to 1e-13; additive models: "outer" = "proportional" exactly. Advice `survey_shares_fixed`
+  retired (no case left: "outer" now has its shares' error, or falls back with `survey_margins_fixed`).

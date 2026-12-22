@@ -48,33 +48,24 @@ pm_svy_margins <- function(model, KK, rb, data, b, max_size = 2e7) {
   w <- as.numeric(stats::weights(model, "prior"))
   if (length(w) != n) w <- rep(1, n)
   vals <- rb$values
-  within <- intersect(rb$within, names(data))
-  uv <- c(setdiff(intersect(all.vars(stats::delete.response(stats::terms(model))), names(data)), rb$fixed), within)
-  key <- if (length(uv)) do.call(paste, c(lapply(data[uv], function(x) match(x, unique(x))), sep = ".")) else
-    rep("", n)
-  first <- !duplicated(key)
-  idx <- match(key, key[first])
-  du <- data[first, , drop = FALSE]
+  # the units each mean averages over: distinct data rows, or for "outer" the cells of the factors averaged over
+  un <- if (length(rb$outer)) pm_svy_units_outer(data, w, rb$outer) else pm_svy_units_rows(model, data, w, rb, m)
+  du <- un$du
   nc <- nrow(du)
-  direct <- nc > m                                  # (the route of the design variance: see above)
-  if ((if (rep_design) as.numeric(nc) * m * p else if (direct) as.numeric(n) * m else as.numeric(n + m) * nc) >
-      max_size) {
+  direct <- un$direct                               # (the route of the design variance: see above)
+  if ((if (rep_design) as.numeric(nc) * m * p else if (direct) as.numeric(n) * m else
+    as.numeric(n + m) * un$q + as.numeric(nc) * m) > max_size) {
     return(why("too many rows x means to keep", "ask for fewer means (fewer covariate values in 'at')"))
   }
-  # Mc: which distinct rows each mean averages over; sw: the weight of each distinct row; sM: of each mean's rows
-  Mc <- if (length(within)) {
-    gc <- do.call(paste, c(lapply(du[within], as.character), sep = "\r"))
-    outer(gc, do.call(paste, c(lapply(vals[within], as.character), sep = "\r")), "==") + 0
-  } else matrix(1, nc, m)
-  sw <- rowsum(w, idx, reorder = TRUE)[, 1]
-  sM <- colSums(sw * Mc)
-  G <- matrix(0, nc, m)                             # linear predictors of the distinct rows under each mean
+  G <- matrix(0, nc, m)                             # linear predictors of the units under each mean
   Kw <- matrix(NA_real_, m, p)
   Xa <- if (rep_design) vector("list", m)
   Kr <- as.matrix(KK)[, names(b), drop = FALSE]
   used <- which(rowSums(!is.finite(Kr)) == 0)        # (means that are not estimable or empty: left out)
   for (a in used) {
-    if (!(sM[a] > 0)) return(why("a mean has no rows to average over", "use weights = \"proportional\""))
+    if (isTRUE(un$empty[a])) {
+      return(why("a mean has no rows to average over", "use weights = \"proportional\""))
+    }
     nd <- du
     for (v in intersect(rb$fixed, names(nd))) {
       val <- vals[[v]][a]
@@ -84,16 +75,16 @@ pm_svy_margins <- function(model, KK, rb, data, b, max_size = 2e7) {
     x <- tryCatch(as.matrix(rb$basis(nd))[, names(b), drop = FALSE], error = function(e) NULL)
     if (is.null(x)) return(why("the rows set to a mean's levels cannot be built", keep_vars))
     G[, a] <- drop(x %*% b)
-    Kw[a, ] <- colSums(sw * Mc[, a] * x) / sM[a]
+    Kw[a, ] <- colSums(un$wk(a) * x)
     if (rep_design) Xa[[a]] <- x
   }
   if (!isTRUE(all.equal(unname(Kw[used, , drop = FALSE]), unname(Kr[used, , drop = FALSE]), tolerance = 1e-8))) {
     return(why("the rows set to each mean's levels do not give its K row", "use weights = \"rows\""))
   }
-  # h of the distinct rows under the means 'rows', 0 where a row is not in a mean (another level, weight 0)
+  # h of the units under the means 'rows', 0 where a unit is not in a mean (another level, weight 0)
   Hc <- function(fun, rows) {
     Fv <- matrix(fun(G[, rows, drop = FALSE]), nc)
-    Fv[Mc[, rows, drop = FALSE] == 0 | sw == 0] <- 0
+    Fv[un$zero(rows)] <- 0
     Fv
   }
   refit <- "refit with svyglm() on the design as it is"
@@ -117,21 +108,17 @@ pm_svy_margins <- function(model, KK, rb, data, b, max_size = 2e7) {
     if (!isTRUE(all.equal(Vb, unname(as.matrix(stats::vcov(model))[names(b), names(b)]), tolerance = 1e-6))) {
       return(why("the influence functions do not give the fit's covariance", refit))
     }
-    # few distinct rows: the variance of (IF_b, Z) once, carried to every scale by T
-    Vz <- if (!direct) {
-      Z <- matrix(0, n, nc)
-      Z[cbind(seq_len(n), idx)] <- w
-      vr(cbind(IFp, pad(Z)))
-    }
+    # few units: the variance of (IF_b, Z) once (Z: the indicator columns of the units, n x q), carried to every
+    # scale by T
+    Vz <- if (!direct) vr(cbind(IFp, pad(un$Z(n))))
     aug <- function(fun, D, rows) {
       Fv <- Hc(fun, rows)
-      mu <- colSums(sw * Fv) / sM[rows]
-      Tm <- sweep(sweep(Fv, 2, mu) * Mc[, rows, drop = FALSE], 2, sM[rows], "/")
-      # a mean without a finite value on its rows (h overflowed): NA, never a silent 0
+      Tm <- un$Tm(Fv, un$mu(Fv, rows), rows)
+      # a mean without a finite value on its units (h overflowed): NA, never a silent 0
       bad <- colSums(!is.finite(Tm)) > 0
       Tm[, bad] <- 0
-      V <- if (direct) vr(cbind(IFp, pad(w * Tm[idx, , drop = FALSE]))) else {
-        L <- rbind(cbind(diag(p), matrix(0, p, length(rows))), cbind(matrix(0, nc, p), Tm))
+      V <- if (direct) vr(cbind(IFp, pad(w * Tm[un$idx, , drop = FALSE]))) else {
+        L <- rbind(cbind(diag(p), matrix(0, p, length(rows))), cbind(matrix(0, nrow(Tm), p), Tm))
         crossprod(L, Vz %*% L)
       }
       V[p + which(bad), ] <- V[, p + which(bad)] <- NA
@@ -163,13 +150,13 @@ pm_svy_margins <- function(model, KK, rb, data, b, max_size = 2e7) {
     if (!isTRUE(all.equal(unname(Vb), unname(as.matrix(stats::vcov(model))[names(b), names(b)]), tolerance = 1e-6))) {
       return(why("the replicate coefficients do not give the fit's covariance", refit))
     }
-    swr <- rowsum(wr, idx, reorder = TRUE)           # each replicate's weight of each distinct row (nc x R)
+    wra <- un$wr(wr)                                 # each replicate's weights of the units, by mean
     aug <- function(fun, D, rows) {
-      mu0 <- colSums(sw * Hc(fun, rows)) / sM[rows]
-      # each mean under every replicate at once: (distinct rows x p) (p x R)
+      mu0 <- un$mu(Hc(fun, rows), rows)
+      # each mean under every replicate at once: (units x p) (p x R)
       mur <- vapply(rows, function(a) {
         if (is.null(Xa[[a]])) return(rep(NA_real_, ncol(wr)))
-        sa <- swr * Mc[, a]
+        sa <- wra(a)
         fa <- fun(Xa[[a]] %*% Br)
         fa[sa == 0] <- 0
         colSums(sa * fa) / colSums(sa)
@@ -182,8 +169,98 @@ pm_svy_margins <- function(model, KK, rb, data, b, max_size = 2e7) {
   list(aug = aug, kind = if (rep_design) "replicate weights" else "linearization")
 }
 
-## The weightings whose survey-weighted averaging the SEs can include ("outer": a product of shares, not yet)
-pm_svy_schemes <- c("rows", "proportional", "cells")
+## The units of pm_svy_margins() for "rows", "proportional" and "cells": the distinct data rows over the variables
+## the means do not set (and, for "cells", the level each row is in). Returns their data ('du'), each data row's unit
+## ('idx'), the route ('direct': more units than means), and functions of the units: the weights of mean a ('wk',
+## summing to 1), the means of h ('mu'), T ('Tm'), the indicator columns ('Z'), the zeros ('zero'), the replicate
+## weights ('wr'); or a reason.
+pm_svy_units_rows <- function(model, data, w, rb, m) {
+  n <- nrow(data)
+  vals <- rb$values
+  within <- intersect(rb$within, names(data))
+  uv <- c(setdiff(intersect(all.vars(stats::delete.response(stats::terms(model))), names(data)), rb$fixed), within)
+  key <- if (length(uv)) do.call(paste, c(lapply(data[uv], function(x) match(x, unique(x))), sep = ".")) else
+    rep("", n)
+  first <- !duplicated(key)
+  idx <- match(key, key[first])
+  du <- data[first, , drop = FALSE]
+  nc <- nrow(du)
+  # Mc: which distinct rows each mean averages over; sw: the weight of each distinct row; sM: of each mean's rows
+  Mc <- if (length(within)) {
+    gc <- do.call(paste, c(lapply(du[within], as.character), sep = "\r"))
+    outer(gc, do.call(paste, c(lapply(vals[within], as.character), sep = "\r")), "==") + 0
+  } else matrix(1, nc, m)
+  sw <- rowsum(w, idx, reorder = TRUE)[, 1]
+  sM <- colSums(sw * Mc)
+  list(du = du, idx = idx, direct = nc > m, q = nc, empty = !(sM > 0),
+       wk = function(a) sw * Mc[, a] / sM[a],
+       mu = function(Fv, rows) colSums(sw * Fv) / sM[rows],
+       Tm = function(Fv, mu, rows) sweep(sweep(Fv, 2, mu) * Mc[, rows, drop = FALSE], 2, sM[rows], "/"),
+       Z = function(n) {
+         Z <- matrix(0, n, nc)
+         Z[cbind(seq_len(n), idx)] <- w
+         Z
+       },
+       zero = function(rows) Mc[, rows, drop = FALSE] == 0 | sw == 0,
+       wr = function(wr) {
+         swr <- rowsum(wr, idx, reorder = TRUE)      # each replicate's weight of each distinct row (nc x R)
+         function(a) swr * Mc[, a]
+       })
+}
+
+## The units of pm_svy_margins() for weights = "outer": the cells c of the factors averaged over ('fac', every
+## combination of their levels), weighted W_c = prod_j s_j(c_j) with s_j the survey-weighted shares of factor j's
+## levels (as Kmatrix() weights them). A mean is mu_a = sum_c W_c h(x_ca' b); with
+## IF(s_jl) = w_i ([l_j(i) = l] - s_jl) / sum w its influence through the shares is
+##     (w_i / sum w) sum_j (g_aj(l_j(i)) - mu_a),   g_aj(l) = sum_{c: c_j = l} W_c h(x_ca' b) / s_jl
+## (the mean with factor j at level l), so the indicator columns are the factors' levels, Z_i(j, l) = w_i
+## [l_j(i) = l] (sum_j L_j of them), and T[(j, l), a] = (g_aj(l) - mu_a) / sum w. Exact, as for the rows.
+pm_svy_units_outer <- function(data, w, fac) {
+  f <- lapply(data[fac], function(x) if (is.factor(x)) x else factor(x))
+  L <- lapply(f, levels)
+  sw <- sum(w)
+  li <- lapply(f, as.integer)                        # each data row's level of each factor
+  # rows x levels indicators (sparse): the weight of each level, also 0 for a level without rows
+  ind <- lapply(seq_along(fac), function(j) Matrix::sparseMatrix(i = seq_along(li[[j]]), j = li[[j]], x = 1,
+                                                                 dims = c(length(li[[j]]), length(L[[j]]))))
+  s <- lapply(ind, function(M) as.numeric(Matrix::crossprod(M, w)) / sw)
+  gi <- as.matrix(expand.grid(lapply(L, seq_along), KEEP.OUT.ATTRS = FALSE))   # cells x factors: level indices
+  nc <- nrow(gi)
+  W <- Reduce(`*`, lapply(seq_along(fac), function(j) s[[j]][gi[, j]]))
+  du <- data[rep(1L, nc), , drop = FALSE]
+  for (j in seq_along(fac)) {
+    lev <- L[[j]][gi[, j]]
+    du[[fac[j]]] <- if (is.factor(data[[fac[j]]])) factor(lev, levels = L[[j]]) else
+      methods::as(lev, class(data[[fac[j]]])[1])
+  }
+  off <- cumsum(c(0, lengths(L)))
+  list(du = du, direct = FALSE, q = off[length(off)], empty = FALSE,
+       wk = function(a) W,
+       mu = function(Fv, rows) colSums(W * Fv),
+       Tm = function(Fv, mu, rows) {
+         do.call(rbind, lapply(seq_along(fac), function(j) {
+           g <- rowsum(W * Fv, gi[, j], reorder = TRUE) / s[[j]]
+           g[s[[j]] == 0, ] <- rep(mu, each = sum(s[[j]] == 0))   # (a level without rows: no influence)
+           sweep(g, 2, mu) / sw
+         }))
+       },
+       Z = function(n) {
+         Z <- matrix(0, n, off[length(off)])
+         for (j in seq_along(fac)) Z[cbind(seq_len(n), off[j] + li[[j]])] <- w
+         Z
+       },
+       zero = function(rows) matrix(W == 0, nc, length(rows)),
+       wr = function(wr) {
+         Wr <- Reduce(`*`, lapply(seq_along(fac), function(j) {   # each replicate's shares, cells x R
+           v <- as.matrix(Matrix::crossprod(ind[[j]], wr))
+           sweep(v, 2, colSums(wr), "/")[gi[, j], , drop = FALSE]
+         }))
+         function(a) Wr
+       })
+}
+
+## The weightings whose survey-weighted averaging the SEs can include
+pm_svy_schemes <- c("rows", "proportional", "cells", "outer")
 
 ## Should predictmeans() add the covariate part (svyglm fit, weights = "rows", no permutations or own covariance)?
 pm_svy_margins_wanted <- function(model, weights, permlist = NULL, vcov = NULL) {
@@ -231,12 +308,13 @@ pm_survey_text <- function(sm, weights = "rows") {
 
 ## What the survey margins average over, in words: the rows' covariate mix, or the shares of the factor cells.
 pm_svy_what <- function(weights) {
-  if (identical(weights, "rows")) "the sample's covariate mix" else "the survey-weighted shares of the cells"
+  if (identical(weights, "rows")) "the sample's covariate mix" else if (identical(weights, "outer"))
+    "the survey-weighted shares of the factors' levels" else "the survey-weighted shares of the cells"
 }
 
-## The survey advice of a result (survey_margins_fixed, survey_shares_fixed), to carry to the results made from it.
+## The survey advice of a result (survey_margins_fixed, survey_covariates_fixed), to carry to the results made from it.
 pm_survey_advice <- function(x) {
   a <- attr(x, "advice")
   if (is.null(a)) return(NULL)
-  a[a$id %in% c("survey_margins_fixed", "survey_shares_fixed", "survey_covariates_fixed"), , drop = FALSE]
+  a[a$id %in% c("survey_margins_fixed", "survey_covariates_fixed"), , drop = FALSE]
 }

@@ -108,10 +108,10 @@
 #'   \code{svyglm(return.replicates = TRUE)} or else refitted). Holding the mix fixed covered single means 73-83\% in a simulation, the full SEs 94-96\%
 #'   (differences: about 95\% either way). \code{options(predictmeans.survey_margins = FALSE)} holds it fixed (the
 #'   2.0.2 SEs); \code{settings$survey_margins} says which. The same holds for \code{covariatemeans()} and
-#'   \code{pm_slopes()}, and for \code{weights = "proportional"} and \code{"cells"}: their SEs include the sampling
-#'   error of the survey-weighted shares of the cells (covariates other than the term's stay at a fixed value, by
-#'   default the unweighted sample mean; \code{weights = "rows"} averages over them). \code{"outer"} takes its
-#'   shares as known (advice \code{survey_shares_fixed}).
+#'   \code{pm_slopes()}, and for \code{weights = "proportional"}, \code{"cells"} and \code{"outer"}: their SEs
+#'   include the sampling error of the survey-weighted shares of the cells, or for \code{"outer"} of each factor's
+#'   levels (covariates other than the term's stay at a fixed value, by default the unweighted sample mean, advice
+#'   \code{survey_covariates_fixed}; \code{weights = "rows"} averages over them).
 #' @param refgrid Return the grid of all combinations (element \code{refgrid})? The default \code{FALSE} builds
 #'   it only when it is needed (\code{semireg} models, means over empty cells). Otherwise each group of variables
 #'   that share a model term is averaged on its own grid, which gives the same \code{K} and is much smaller
@@ -418,7 +418,8 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
   # the means as averages of the data rows, for the SEs of survey margins (R/survey-margins.R), without the grid of
   # all combinations: the basis of the rows, the variables each mean sets (its row of fctnames) and those whose
   # rows it averages over ('within'). "rows": the term and the covariates given; "proportional": the term and every
-  # covariate (at its reference value), over all rows; "cells": the same over the rows of the mean's own level.
+  # covariate (at its reference value), over all rows; "cells": the same over the rows of the mean's own level;
+  # "outer": the same over every combination of the factors averaged over ('outer'), weighted by products of shares.
   # (values: each mean's row of fctnames, covariates included, under the variables' own names: fctnames gives the
   # term's as its labels, factor(trt) for trt)
   target <- fctnames
@@ -426,9 +427,11 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
   rows_basis <- if (rows_avg) list(basis = basis, values = target,
                                    fixed = intersect(c(facs, names(cv$fixed), names(cv$values), cv$varied),
                                                      names(target))) else
-    if (weights %in% c("proportional", "cells") && inherits(pm_fit(model), "svyglm") && !average_cov && !length(lc))
+    if (weights %in% c("proportional", "cells", "outer") && inherits(pm_fit(model), "svyglm") && !average_cov &&
+        !length(lc))
       list(basis = basis, values = target, fixed = intersect(c(facs, pv$covariates), names(target)),
-           within = if (weights == "cells") intersect(facs, factor_names))
+           within = if (weights == "cells") intersect(facs, factor_names),
+           outer = if (weights == "outer") setdiff(factor_names, facs))
   return(list(K=K, fctnames=fctnames, response=info$yname, preddf=X, refgrid=rg, data=model_data, rows_basis=rows_basis,
               empty_cells=empty_cells, level_covariates=lc, user_weights=cw$table,
               weights_by=if (weights == "equal") NA_character_ else if (weights == "user") "your weights" else

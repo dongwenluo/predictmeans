@@ -223,10 +223,11 @@ test_that("survey margins: replicate designs with missing values, stored replica
   jt <- pm_joint(g, "stype", weights = "rows")
   expect_equal(attr(jt, "survey_margins"), "linearization")
   expect_true(any(grepl("covariate mix", capture.output(print(jt)), fixed = TRUE)))
-  # survey-weighted shares taken as known ("outer" only): a note
-  expect_true("survey_shares_fixed" %in% advice(predictmeans(g, "stype", weights = "outer"))$id)
-  expect_false("survey_shares_fixed" %in% advice(predictmeans(g, "stype", weights = "proportional"))$id)
-  expect_false("survey_shares_fixed" %in% advice(pm)$id)
+  # "outer" with no factor averaged over: the covariates' rows, as "proportional"
+  po <- predictmeans(g, "stype", weights = "outer")
+  expect_equal(po$settings$survey_margins, "linearization")
+  expect_equal(po$means$std.error, predictmeans(g, "stype", weights = "proportional")$means$std.error,
+               tolerance = 1e-12)
   # a mix held fixed because the rows could not be checked: a caution that says why
   a <- pm_advice_survey(g, list(survey_margins = "covariate mix fixed", df_method = "residual"),
                         list(why = "the data rows do not rebuild the fit's model matrix"))
@@ -351,18 +352,18 @@ test_that("survey domains, factor() terms, difference curves and the survey advi
     expect_equal(pf$means$std.error, pv$means$std.error, tolerance = 1e-10)
   }
   expect_false(grepl("averaged over s ", predictmeans(ff, "factor(s)")$settings$estimand, fixed = TRUE))
-  # difference curves say what their SEs include; "outer" gives the shares note in every front end
+  # difference curves say what their SEs include; "outer" has the shares' error in every front end
   g <- survey::svyglm(api00 ~ stype * ell + sch.wide, design = dc)
   cd <- covariatemeans(g, "stype", covariate = "ell", at = list(ell = c(10, 30)), weights = "cells", contr = c("E", "H"))
   expect_equal(cd$settings$survey_margins, "linearization")
   expect_true(any(grepl("shares of the cells (linearization)", capture.output(print(cd)), fixed = TRUE)))
   expect_true("survey" %in% pm_publish(cd, table = "pairs")$notes$kind)
-  C <- rbind(c(1, -1, 0))
-  colnames(C) <- levels(apiclus1$stype)
-  expect_true("survey_shares_fixed" %in% advice(covariatemeans(g, "stype", covariate = "ell", weights = "outer",
-                                                               contr = c("E", "H")))$id)
-  expect_true("survey_shares_fixed" %in% advice(contrastmeans(g, "stype", ctrmatrix = C, weights = "outer"))$id)
-  expect_true("survey_shares_fixed" %in% advice(pm_joint(g, "stype", weights = "outer"))$id)
+  C <- rbind(c(1, -1))
+  colnames(C) <- levels(apiclus1$sch.wide)
+  expect_equal(covariatemeans(g, "stype", covariate = "ell", weights = "outer", contr = c("E", "H"))$settings$survey_margins,
+               "linearization")
+  expect_equal(contrastmeans(g, "sch.wide", ctrmatrix = C, weights = "outer")$settings$survey_margins, "linearization")
+  expect_equal(attr(pm_joint(g, "sch.wide", weights = "outer"), "survey_margins"), "linearization")
   # covariates held at one value under the share weightings: a note that names them and points to "rows"
   a <- advice(predictmeans(g, "sch.wide", weights = "proportional"))
   expect_match(a$text[a$id == "survey_covariates_fixed"], "hold ell at one value")
@@ -370,6 +371,58 @@ test_that("survey domains, factor() terms, difference curves and the survey advi
   # a fallback says why and what to do
   a2 <- advice(predictmeans(g, "sch.wide", weights = "proportional", cov_reduce = "average"))
   expect_match(a2$text[a2$id == "survey_margins_fixed"], "To include it: use cov_reduce = mean")
+})
+
+test_that("weights = \"outer\": SEs with the error of each factor's shares (influence and jackknife by hand)", {
+  skip_on_cran()
+  skip_if_not_installed("survey")
+  data("api", package = "survey", envir = environment())
+  d <- apiclus1
+  dc <- survey::svydesign(id = ~dnum, weights = ~pw, data = d, fpc = ~fpc)
+  fo <- api00 ~ sch.wide + stype * comp.imp + ell
+  f <- survey::svyglm(fo, design = dc)
+  ellv <- Kmatrix(f, "sch.wide", weights = "outer")$fctnames$ell[1]
+  g <- expand.grid(stype = levels(d$stype), comp.imp = levels(d$comp.imp))
+  # the means: products of each factor's survey-weighted shares over all its cells, fitted from weights wv
+  mu_of <- function(wv, b = NULL) {
+    if (is.null(b)) b <- coef(suppressWarnings(glm.fit(model.matrix(f), f$y, weights = wv / mean(wv))))
+    sh <- lapply(c("stype", "comp.imp"), function(v) tapply(wv, d[[v]], sum) / sum(wv))
+    W <- as.numeric(sh[[1]][as.integer(g$stype)] * sh[[2]][as.integer(g$comp.imp)])
+    vapply(levels(d$sch.wide), function(l) {
+      nd <- data.frame(g, sch.wide = factor(l, levels(d$sch.wide)), ell = ellv, api00 = 0)
+      sum(W * drop(model.matrix(fo, nd) %*% b))
+    }, numeric(1))
+  }
+  w0 <- weights(dc, "sampling")
+  th0 <- mu_of(w0)
+  po <- predictmeans(f, "sch.wide", weights = "outer")
+  expect_equal(po$means$estimate, unname(th0), tolerance = 1e-10)
+  expect_equal(po$settings$survey_margins, "linearization")
+  # linearization: the influence of row i is w_i d mu / d w_i (refits), through svyrecvar()
+  H <- t(vapply(seq_along(w0), function(i) {
+    wv <- w0
+    wv[i] <- wv[i] * (1 + 1e-6)
+    (mu_of(wv) - th0) / 1e-6
+  }, numeric(2)))
+  v <- survey::svyrecvar(H, dc$cluster, dc$strata, dc$fpc, postStrata = dc$postStrata)
+  expect_equal(unname(vcov(po)), unname(as.matrix(v)), tolerance = 1e-5)
+  expect_false(isTRUE(all.equal(po$means$std.error,
+                                predictmeans(f, "sch.wide", weights = "proportional")$means$std.error)))
+  # replicate weights: the shares and coefficients of each replicate (jackknife by hand)
+  dj <- survey::as.svrepdesign(dc, type = "JK1")
+  fj <- survey::svyglm(fo, design = dj, return.replicates = TRUE)
+  wr <- weights(dj, "analysis")
+  thr <- t(vapply(seq_len(ncol(wr)), function(r) mu_of(wr[, r], fj$replicates[r, ]), numeric(2)))
+  vj <- survey::svrVar(thr, dj$scale, dj$rscales, mse = dj$mse, coef = mu_of(w0, coef(fj)))
+  pj <- predictmeans(fj, "sch.wide", weights = "outer")
+  expect_equal(pj$settings$survey_margins, "replicate weights")
+  expect_equal(unname(vcov(pj)), matrix(as.numeric(vj), 2), tolerance = 1e-10)
+  # an additive model: "outer" gives the means and SEs of "proportional"
+  fa <- survey::svyglm(api00 ~ sch.wide + stype + comp.imp + ell, design = dc)
+  expect_equal(predictmeans(fa, "sch.wide", weights = "outer")$means[c("estimate", "std.error")],
+               predictmeans(fa, "sch.wide", weights = "proportional")$means[c("estimate", "std.error")],
+               tolerance = 1e-10)
+  expect_false("survey_shares_fixed" %in% advice(po)$id)
 })
 
 test_that("a level whose rows all have weight 0 (a survey domain, zero glm weights) is not estimable", {

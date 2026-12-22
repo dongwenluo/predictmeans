@@ -10,7 +10,8 @@
   `options(predictmeans.survey_margins = FALSE)` gives the earlier SEs.
 * The same for `weights = "proportional"` and `"cells"` (SEs include the sampling error of the survey-weighted shares
   of the cells) and for `covariatemeans()` and `pm_slopes()`; checked against refits over replicate weights (1e-8).
-  `"outer"` takes its shares as known, with a note.
+  Also `weights = "outer"`: its SEs include the sampling error of each factor's shares (checked against the
+  influence of each row found by refitting, 1e-5, and the jackknife over replicate weights by hand, 1e-10).
 * `pm_slopes()` failed for every `svyglm` fit ("Can't find the data"); it works now.
 * Rows with prior weight 0 (a survey domain made with `subset()`, zero `glm` weights) no longer set the covariates'
   reference values or `pm_slopes()`'s default `at` (they gave values outside the domain), and no longer make every
@@ -19,8 +20,8 @@
 * Advice `rd_wald_few_events` counts events per cell of the factors the term interacts with, and only where there
   are trials (not for a continuous proportion fitted by quasibinomial). New advice `survey_covariates_fixed`: with
   `weights = "proportional"`, `"outer"` or `"cells"` the covariates are at one value, so the means are not
-  population means (`"rows"` averages over them). `survey_shares_fixed` now also in `contrastmeans()`, `pm_joint()`
-  and difference curves; the fallback advice says what to do.
+  population means (`"rows"` averages over them). Difference curves say what their SEs include; the fallback
+  advice says what to do.
 * A saturated `glm` (0 residual df) no longer warns "NaNs produced".
 
 * A level whose rows all have weight 0 (a survey domain made with `subset()` of a calibrated design, zero `glm`

@@ -78,9 +78,8 @@ pm_advice_get <- function(x) {
 #'   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
 #'   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
 #'   \code{gee_few_clusters} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{geeglm} or \code{gee} fit with fewer than 40 clusters: its sandwich SEs are too small (simulation: 11\% of true nulls rejected at 5\% with 10 clusters) \cr
-#'   \code{survey_margins_fixed} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "rows"}, \code{"proportional"} or \code{"cells"} whose data rows could not be checked against the means: the SEs hold the covariate mix or the shares fixed (single means covered 73-83\% in a simulation) \cr
+#'   \code{survey_margins_fixed} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "rows"}, \code{"proportional"}, \code{"cells"} or \code{"outer"} whose data rows could not be checked against the means: the SEs hold the covariate mix or the shares fixed (single means covered 73-83\% in a simulation) \cr
 #'   \code{survey_covariates_fixed} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "proportional"}, \code{"outer"} or \code{"cells"} and covariates held at one value: the means are not population means and their SEs leave out the covariates' sampling error (\code{weights = "rows"} averages over them) \cr
-#'   \code{survey_shares_fixed} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "outer"}: the survey-weighted shares are taken as known \cr
 #'   \code{rd_wald_few_events} \tab predictmeans \tab \code{equivalence_scale = "response"} on a binomial fit with fewer than 10 events or non-events in a level compared (in a cell of it with the factors it interacts with): the delta-method test of the risk difference rejects too often (simulation: up to 10\% at the 5\% level) \cr
 #'   \code{survival_model} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a Cox model with robust SEs by cluster (marginal hazard ratios of the working-independence model; the sandwich gives their SEs) or a frailty / random effect (conditional ones) \cr
 #'   \code{posterior_not_converged} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 \cr
@@ -881,12 +880,6 @@ pm_advice_survey_shares <- function(s, svy) {
       "The SEs hold ", pm_svy_what(s$weights), " fixed (", svy$why, "): they leave out its sampling error, ",
       "too small for single means (73-83% coverage in a simulation with weights = \"rows\"); differences of means ",
       "are less affected.", if (!is.null(svy$fix)) paste0(" To include it: ", svy$fix, ".")), "caution"))
-  }
-  if (identical(s$weights, "outer")) {
-    return(pm_advice("survey_shares_fixed", paste0(
-      "weights = \"", s$weights, "\" weights the means by survey-weighted shares and takes them as known: the SEs ",
-      "leave out their sampling error. weights = \"proportional\", \"cells\" or \"rows\" give SEs that include it."),
-      "note"))
   }
   NULL
 }

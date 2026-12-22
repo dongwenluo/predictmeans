@@ -98,10 +98,10 @@ set to zero), e.g. \code{"s(Block)"}. The default \code{NULL} excludes random-ef
   \code{svyglm(return.replicates = TRUE)} or else refitted). Holding the mix fixed covered single means 73-83\% in a simulation, the full SEs 94-96\%
   (differences: about 95\% either way). \code{options(predictmeans.survey_margins = FALSE)} holds it fixed (the
   2.0.2 SEs); \code{settings$survey_margins} says which. The same holds for \code{covariatemeans()} and
-  \code{pm_slopes()}, and for \code{weights = "proportional"} and \code{"cells"}: their SEs include the sampling
-  error of the survey-weighted shares of the cells (covariates other than the term's stay at a fixed value, by
-  default the unweighted sample mean; \code{weights = "rows"} averages over them). \code{"outer"} takes its
-  shares as known (advice \code{survey_shares_fixed}).}
+  \code{pm_slopes()}, and for \code{weights = "proportional"}, \code{"cells"} and \code{"outer"}: their SEs
+  include the sampling error of the survey-weighted shares of the cells, or for \code{"outer"} of each factor's
+  levels (covariates other than the term's stay at a fixed value, by default the unweighted sample mean, advice
+  \code{survey_covariates_fixed}; \code{weights = "rows"} averages over them).}
 
 \item{refgrid}{Return the grid of all combinations (element \code{refgrid})? The default \code{FALSE} builds
 it only when it is needed (\code{semireg} models, means over empty cells). Otherwise each group of variables
