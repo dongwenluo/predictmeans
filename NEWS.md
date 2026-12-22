@@ -88,7 +88,9 @@
 
 * `scam` fits (shape-constrained smooths): means, contrasts, curves, slopes and joint tests from scam's own basis
   (`predict(type = "lpmatrix")`), constrained coefficients and `vcov()`, so they equal `predict(fit, se.fit = TRUE)`
-  (1e-10); residual df as for `gam`. Functions that refit or use residuals still stop with a clear message.
+  (1e-10); residual df as for `gam`. Functions that refit or use residuals still stop with a clear message. In a
+  simulation (`dev/sim-scam.R`) pointwise means covered 91.6-96.3% and slopes 93-98%, except next to a flat stretch,
+  where slopes covered 74%: advice `scam_constraint` says so when a slope is within 2 SE of 0.
 * `sommer` fits (`mmes()`, and the deprecated `mmer()`), single-trait and gaussian: the fit's fixed effects with the
   covariance from sommer's `predict()` (means equal sommer's, 1e-8), containment df from the factors of the random
   terms (equal to `lmer()`'s); columns dropped for rank are not estimable, as for `lm`. Advice `sommer_df` when a

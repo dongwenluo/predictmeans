@@ -127,4 +127,8 @@ answers.
   for both cases of the plan: z tests when a random term is not made of factors; no KR with unbalanced groups and df
   under 30). Both classes are in `pm_means_only` (`R/foreign.R`): residplot, permmodels, varcomp, pm_equation, ...
   stop with what to use. Not done: a genomic model (`Gu = A`) test (its Z is the indicator of the id factor, the
-  same code path). Coverage of scam limits near the constraint: `dev/sim-scam.R` (results below when it finishes).
+  same code path). Coverage of scam limits (`dev/sim-scam.R`, 1000 data sets per row, monotone curve flat then
+  rising, `dev/sim-scam/results.md`): means 91.6-96.3% (gam 95.4-97.0%); slopes 93.1-97.6%, but 74% at x = 0.4,
+  just before the bend, where the true slope is 0 and the constrained estimate cannot go below it (gam 99%). Below
+  the plan's 93%, so advice `scam_constraint` (`pm_slopes()`, a constrained smooth of the covariate and a slope
+  within 2 SE of 0).

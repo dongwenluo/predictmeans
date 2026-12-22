@@ -33,6 +33,13 @@ test_that("scam fits: means, curves, contrasts and slopes from scam's own basis;
            predict(s1, data.frame(f = factor("a", levels(d$f)), x = 1.5 - h))) / (2 * h)
   expect_equal(pm_slopes(s1, "x", "f", at = 1.5)$slopes$estimate[1], as.vector(fd), tolerance = 1e-6)
   expect_s3_class(pm_joint(s1, "f"), "data.frame")
+  # slopes near the constraint (flat stretch): advice scam_constraint; a steep slope: none
+  set.seed(5)
+  d2 <- data.frame(x = runif(150), g = gl(2, 1, 150))
+  d2$y <- ifelse(d2$x < 0.5, 0, 8 * (d2$x - 0.5)^2) + rnorm(150, sd = 0.3)
+  s2 <- scam::scam(y ~ g + s(x, bs = "mpi"), data = d2)
+  expect_true("scam_constraint" %in% advice(pm_slopes(s2, "x", "g", at = 0.2))$id)
+  expect_false("scam_constraint" %in% advice(pm_slopes(s2, "x", "g", at = 0.95))$id)
   # an unconstrained smooth: scam = mgcv::gam() at the same smoothing parameter (means, SEs, df)
   s0 <- scam::scam(y ~ f + s(x, k = 10, bs = "tp"), data = d)
   g0 <- mgcv::gam(y ~ f + s(x, k = 10, bs = "tp"), data = d, sp = s0$sp)

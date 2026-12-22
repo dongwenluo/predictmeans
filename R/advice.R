@@ -77,6 +77,7 @@ pm_advice_get <- function(x) {
 #'   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
 #'   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
 #'   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
+#'   \code{scam_constraint} \tab pm_slopes \tab a slope of a scam fit's shape-constrained smooth within 2 SE of 0 (a flat stretch, the edge of the constraint): normal limits covered 74\% for 95\% there in a simulation \cr
 #'   \code{sommer_df} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a sommer fit with a random term not made of factors (z tests), or with containment df under 30 and unbalanced groups (SEs without a Kenward-Roger adjustment) \cr
 #'   \code{gee_few_clusters} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{geeglm} or \code{gee} fit with fewer than 40 clusters: its sandwich SEs are too small (simulation: 11\% of true nulls rejected at 5\% with 10 clusters) \cr
 #'   \code{survey_margins_fixed} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "rows"}, \code{"proportional"}, \code{"cells"} or \code{"outer"} whose data rows could not be checked against the means: the SEs hold the covariate mix or the shares fixed (single means covered 73-83\% in a simulation) \cr
@@ -800,6 +801,22 @@ pm_advice_sommer <- function(model, df, user_vcov = FALSE) {
     "same model gives Kenward-Roger SEs and df."), "note")
 }
 
+## Slopes of a scam fit's shape-constrained smooth (coefficients exponentiated: fit$p.ident) of the covariate, where a
+## slope is within 2 SE of 0, the edge of its constraint (a flat stretch): the normal limits covered 74% (95%
+## nominal) next to a flat stretch, against 93-98% elsewhere and 99% for gam (dev/sim-scam/results.md).
+pm_advice_scam_constraint <- function(model, covariate, slopes) {
+  if (!inherits(model, "scam") || !length(model$p.ident)) return(NULL)
+  con <- vapply(model$smooth, function(sm) covariate %in% sm$term && any(model$p.ident[sm$first.para:sm$last.para]),
+                logical(1))
+  if (!any(con)) return(NULL)
+  ok <- slopes$estimable & is.finite(slopes$std.error) & slopes$std.error > 0
+  if (!any(abs(slopes$estimate[ok]) < 2 * slopes$std.error[ok])) return(NULL)
+  pm_advice("scam_constraint", paste0(
+    "A slope of the shape-constrained smooth of ", covariate, " is within 2 SE of 0, the edge of its constraint (a ",
+    "flat stretch): there its normal limits cover poorly (74% for 95% in a simulation). Read them as rough, or ",
+    "bootstrap the fit."), "caution")
+}
+
 ## A GEE fit (geepack::geeglm, gee::gee) with few clusters: its sandwich SEs have no small-sample correction and are
 ## too small; with the residual df or z tests a 5% test rejected 17.0% / 18.2% (6 clusters), 10.8% / 11.5% (10),
 ## 7.6% / 7.9% (20), 5.7% (40) (dev/sim-cluster-df/results.md). Said below 40 clusters, when the SEs are its own.
@@ -1488,6 +1505,7 @@ pm_slopes_advice <- function(x, model, health = TRUE, svy = NULL) {
   s <- x$settings
   rows <- list()
   rows$survey <- pm_advice_survey(model, s, svy)
+  rows$scam <- pm_advice_scam_constraint(model, s$covariate, x$slopes)
   vars <- strsplit(s$modelterm, ":")[[1]]
   # terms containing the covariate, also inside poly(), ns(), I(x^2), ...
   tl <- tryCatch(attr(stats::terms(model), "term.labels"), error = function(e) character(0))
