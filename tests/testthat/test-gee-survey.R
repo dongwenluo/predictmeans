@@ -83,3 +83,21 @@ test_that("GEE with fewer than 40 clusters: advice gee_few_clusters", {
   g2 <- geepack::geeglm(Weight ~ Time + Cu, id = Pig, data = dietox, corstr = "exchangeable")
   expect_false("gee_few_clusters" %in% advice(suppressWarnings(predictmeans(g2, "Cu")))$id)
 })
+
+test_that("svyglm: the design df without a summary.lm() warning, for every weighting and a quasibinomial fit", {
+  skip_on_cran()
+  skip_if_not_installed("survey")
+  suppressPackageStartupMessages(library(survey))
+  data(api, package = "survey")
+  ds <- survey::svydesign(id = ~1, strata = ~stype, weights = ~pw, data = apistrat, fpc = ~fpc)
+  fit <- survey::svyglm(api00 ~ stype + sch.wide, design = ds)
+  for (w in c("equal", "proportional", "cells", "rows")) {
+    expect_no_warning(p <- predictmeans(fit, "sch.wide", weights = w))
+    expect_equal(unique(p$means$df), fit$df.residual)
+  }
+  ap <- apistrat
+  ap$hi <- as.numeric(ap$api00 > 650)
+  ds2 <- survey::svydesign(id = ~1, strata = ~stype, weights = ~pw, data = ap, fpc = ~fpc)
+  f2 <- survey::svyglm(hi ~ stype + sch.wide, design = ds2, family = quasibinomial)
+  expect_no_warning(predictmeans(f2, "sch.wide", average = "response"))
+})

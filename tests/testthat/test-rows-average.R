@@ -91,3 +91,20 @@ test_that("the estimand line says whose mean each row is (B3)", {
   expect_equal(predictmeans(g, "period", bias_adjust = TRUE)$settings$estimand,
                "Each mean: averaged over the random effects of herd.")
 })
+
+test_that("additive model: equal, proportional and rows weights give the same link-scale differences and SEs", {
+  skip_on_cran()
+  set.seed(3)
+  d <- data.frame(trt = factor(rep(c("A", "B"), each = 50)),
+                  site = factor(c(rep(c("s1", "s2"), c(40, 10)), rep(c("s1", "s2"), c(15, 35)))))
+  d$y <- rpois(100, exp(0.5 + (d$trt == "B") * 0.6 + (d$site == "s2") * 0.8))
+  fm <- glm(y ~ trt + site, family = poisson, data = d)
+  pp <- lapply(c("equal", "proportional", "rows", "cells"), function(w) predictmeans(fm, "trt", weights = w))
+  for (k in 2:3) {
+    expect_equal(pp[[k]]$pairs$estimate, pp[[1]]$pairs$estimate, tolerance = 1e-10)
+    expect_equal(pp[[k]]$pairs$std.error, pp[[1]]$pairs$std.error, tolerance = 1e-10)
+    expect_false(isTRUE(all.equal(pp[[k]]$pairs$response, pp[[1]]$pairs$response)))   # response scale: differ
+  }
+  expect_false(isTRUE(all.equal(pp[[3]]$means$estimate, pp[[1]]$means$estimate)))      # the means differ
+  expect_false(isTRUE(all.equal(pp[[4]]$pairs$estimate, pp[[1]]$pairs$estimate)))     # each level its own sites
+})

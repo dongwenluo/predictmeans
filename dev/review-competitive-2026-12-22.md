@@ -189,3 +189,26 @@ All five answered yes; each tested here (data, not instructions):
    the help says so.
 5. Holds (identity link; `average = "response"` otherwise, as the answer says). Its caveat that the shares are
    taken as known, so the SEs leave out their sampling error, was not in the help: added to `?Kmatrix` (weights).
+
+### Second outside review (2026-12-22, of commit 13d6ef1), tested against the code
+
+Its five verdicts agree with the section above; its extra claims and suggestions:
+
+- Holds, fixed: `svyglm` fits warned "residual degrees of freedom in object suggest this is not an lm fit"
+  (`summary.lm()` sees survey's design df, 194, not n - p = 196; the df used were right, = emmeans). Now
+  `pm_model_df.svyglm()` reads `df.residual`; test in `test-gee-survey.R` (no warning for each weighting and a
+  quasibinomial fit).
+- Holds, test added: additive model, equal / proportional / rows weights give the same link-scale differences and SEs,
+  the means and the response-scale differences differ, cells changes the differences (`test-rows-average.R`).
+- Holds, doc: `bias_adjust` SEs take the variance components as known (added to `?predictmeans`); the help never says
+  averaging attenuates differences (in cbpp they grow).
+- Already documented: equivalence margins are on the scale of the comparisons, `p.equiv` is not adjusted for
+  multiplicity (`?predictmeans`, `equivalence`).
+- Holds, proposal (not done): keep the KR pieces in mean space when m < p: every quantity is a function of
+  L Phi L', L Phi P_i Phi L', L Phi_A L' and L beta with L = C K, so D_i = K Phi P_i Phi K' (r m^2 numbers instead of
+  r p^2) gives the same df; the rank of a contrast set still from C K (K is kept, m x p). Fewer results over the
+  5e5 limit. Same for Satterthwaite's Jacobians. Needs: `pm_kr_ddf()` / `pm_kr_ftest_parts()` taking Phi P_i Phi
+  directly; snapshot and test-result-contrasts unchanged at 1e-10.
+- Proposals for later (the maintainer's choice): survey-weighted row standardisation (`weights = "rows"` with the
+  survey weights, for covariates and non-identity links); SEs that include the sampling error of estimated survey
+  shares; response-scale equivalence margins.

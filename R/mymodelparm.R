@@ -43,6 +43,8 @@ pm_model_df.lm <- function(model, ...) {          # aov, lm, glm
   summary(model)$df[2]
 }
 #' @exportS3Method NULL
+pm_model_df.svyglm <- function(model, ...) model$df.residual   # the design df (as emmeans); summary.lm() warns on it
+#' @exportS3Method NULL
 pm_model_df.gls <- function(model, ...) model$dims[["N"]] - model$dims[["p"]]
 #' @exportS3Method NULL
 pm_model_df.lme <- function(model, ...) 0          # nlme's own df rules apply (pm_inference())

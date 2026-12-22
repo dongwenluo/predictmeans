@@ -258,7 +258,7 @@
 #'   probability for a logit or probit. Where the mean does not exist it stops: the back-transformation has a pole
 #'   (a reciprocal, however far from \eqn{\eta}) or leaves its domain within 38 SDs. \code{"taylor"} gives the second-order approximation \eqn{h(\eta) + \sigma^2 h''(\eta)/2} (emmeans'
 #'   \code{bias.adjust}), which is too low for a log when \eqn{\sigma} is large and off for a logit. The
-#'   response-scale SEs follow by the delta method. \code{FALSE} (the default): the back-transformed mean is that
+#'   response-scale SEs follow by the delta method, with \eqn{\sigma^2} taken as known. \code{FALSE} (the default): the back-transformed mean is that
 #'   of a unit with all random effects zero, or the median for a transformed response. For \code{clmm} fits with
 #'   \code{mean_type = "prob"} or \code{"mean_class"}, \code{TRUE} gives the class probabilities averaged over the
 #'   random intercepts (population average; SEs include the random-effect variances; random slopes stop); the
