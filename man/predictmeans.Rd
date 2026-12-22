@@ -246,8 +246,10 @@ rejected at the 5\% level, z tests 3.6-5.7\%). Other choices are ignored for oth
 \item{vcov}{Optional covariance of the coefficients to use instead of the model's. For \code{lm}, \code{aov}
 and \code{glm} models: \code{"HC0"}, \code{"HC1"}, \code{"HC2"} or \code{"HC3"} (heteroscedasticity-consistent,
 as \code{sandwich::vcovHC()}), or a one-sided formula naming a cluster variable of the data, e.g. \code{~ Block}
-(cluster-robust CR1, as \code{sandwich::vcovCL()}). For any model: a covariance matrix of the coefficients, or
-a function that returns one from the model (for mixed models e.g. from the \pkg{clubSandwich} package). The
+(cluster-robust CR1, as \code{sandwich::vcovCL()}, with t tests on the number of clusters minus one df:
+with the residual df a 5\% test rejected 12.9\% of true nulls with 6 clusters and 8.8\% with 10, with
+clusters - 1 df 6.9\% and 5.8\%; \code{df_method = "residual"} keeps the residual df). For any model: a covariance matrix of the coefficients, or
+a function that returns one from the model (for mixed models e.g. from the \pkg{clubSandwich} package). Otherwise the
 degrees of freedom stay those of the model (the residual df; for \code{lmer} Kenward-Roger or Satterthwaite df
 computed from the model), and \code{vcov_adjust} is not used. With a \code{permlist}, \code{vcov} is not used
 (for robust permutation tests see \code{permmodels(robust = TRUE)}). The default \code{NULL} uses the model's

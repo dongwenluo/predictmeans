@@ -81,7 +81,9 @@ pm_vcov_resolve <- function(model, vcov, coef_names) {
          "use 'vcov_adjust'.", call. = FALSE)
   }
   if (inherits(vcov, "formula")) {
-    V <- pm_vcov_sandwich(model, cluster = pm_vcov_cluster(model, vcov))
+    cl <- pm_vcov_cluster(model, vcov)
+    V <- pm_vcov_sandwich(model, cluster = cl)
+    G <- length(unique(cl))
     label <- paste0("CR1, clusters: ", all.vars(vcov))
   } else if (is.character(vcov)) {
     type <- toupper(vcov[1])
@@ -110,6 +112,7 @@ pm_vcov_resolve <- function(model, vcov, coef_names) {
   }
   if (anyNA(V)) stop("'vcov' has missing values.", call. = FALSE)
   attr(V, "label") <- label
+  if (inherits(vcov, "formula")) attr(V, "clusters") <- G     # (the df of R/inference.R: G - 1)
   V
 }
 

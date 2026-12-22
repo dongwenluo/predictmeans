@@ -77,6 +77,7 @@ pm_advice_get <- function(x) {
 #'   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
 #'   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
 #'   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
+#'   \code{gee_few_clusters} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{geeglm} or \code{gee} fit with fewer than 40 clusters: its sandwich SEs are too small (\code{dev/sim-cluster-df.R}) \cr
 #'   \code{survival_model} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a Cox model with robust SEs by cluster (marginal hazard ratios of the working-independence model; the sandwich gives their SEs) or a frailty / random effect (conditional ones) \cr
 #'   \code{posterior_not_converged} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 \cr
 #'   \code{posterior_few_draws} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab fewer than 1,000 posterior draws: the interval limits have a large Monte Carlo error \cr
@@ -189,7 +190,7 @@ pm_advice_limits <- list(se_ratio = 3, min_df = 5, many_tests = 6, overlap = 0.2
                          min_re_levels = 5, overdisp_note = 0.2, overdisp_caution = 0.05, min_perm = 999, failed_resamples = 0.05,
                          joint_mix_hi = c(gaussian = 0.2, other = 0.6), h2_forms_diff = 0.1, variogram_missing = 0.1,
                          ordinal_sd = 0.1, class_prob_bound = 0.05, bayes_rhat = 1.01, bayes_ess = 400,
-                         bayes_draws = 1000, bayes_prob_sum = 0.001)
+                         bayes_draws = 1000, bayes_prob_sum = 0.001, gee_clusters = 40)
 
 ## ---- Covariate ranges by factor level (curves, contrasts, confounding) ----
 ## The region of the data of each cell: one covariate, its range; two
@@ -682,6 +683,7 @@ pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = 
   rows$foreign <- pm_advice_foreign(model)
   rows$gam_lp <- pm_advice_gam_lp(model, component, has_mean_type = what %in% c("pairs", "curves"))
   rows$mmrm_kr <- pm_advice_mmrm_kr(model, user_vcov = !identical(vcov, "model"))
+  rows$gee <- pm_advice_gee_clusters(model, user_vcov = !identical(vcov, "model"))
   rows$surv <- pm_advice_survival(model, user_vcov = !identical(vcov, "model"))
   rows$od <- pm_advice_overdisp(model, df, df_cases)
   if (singular && isTRUE(pm_singular(model))) {
@@ -765,6 +767,19 @@ pm_advice_mmrm_kr <- function(model, user_vcov = FALSE) {
   pm_advice("mmrm_kr_parametrisation", paste(
     "The SEs use mmrm's default Kenward-Roger covariance, which differs from SAS DDFM=KR; refit with",
     "vcov = \"Kenward-Roger-Linear\" for the standard adjustment."), "note")
+}
+
+## A GEE fit (geepack::geeglm, gee::gee) with few clusters: its sandwich SEs have no small-sample correction and are
+## too small; with the residual df or z tests a 5% test rejected 17.0% / 18.2% (6 clusters), 10.8% / 11.5% (10),
+## 7.6% / 7.9% (20), 5.7% (40) (dev/sim-cluster-df/results.md). Said below 40 clusters, when the SEs are its own.
+pm_advice_gee_clusters <- function(model, user_vcov = FALSE) {
+  if (user_vcov || !inherits(model, "gee") || is.null(model$id)) return(NULL)
+  G <- length(unique(model$id))
+  if (G >= pm_advice_limits$gee_clusters) return(NULL)
+  pm_advice("gee_few_clusters", paste0(
+    "GEE with ", G, " clusters: its sandwich SEs are too small with fewer than about ", pm_advice_limits$gee_clusters,
+    " clusters (a 5% test rejected 10.8% with 10 clusters in a simulation). Fit lm()/glm() with vcov = ~ cluster ",
+    "(CR1 with clusters - 1 df), or a mixed model."), "caution")
 }
 
 ## Survival models (R/adapter-survival.R): a Cox model without a frailty (working independence) estimates marginal

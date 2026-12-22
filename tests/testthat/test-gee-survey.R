@@ -66,3 +66,20 @@ test_that("svyglm: the design-based covariance and residual df, as emmeans", {
   gs_cmp(ps, summary(emmeans::emmeans(s, "stype")), "stype")
   expect_equal(unique(ps$means$df), 194)
 })
+
+test_that("GEE with fewer than 40 clusters: advice gee_few_clusters", {
+  skip_on_cran()
+  skip_if_not_installed("geepack")
+  data(ohio, package = "geepack")
+  ids <- c(unique(ohio$id[ohio$smoke == 0])[1:10], unique(ohio$id[ohio$smoke == 1])[1:10])
+  s <- ohio[ohio$id %in% ids, ]
+  s$smoke <- factor(s$smoke)
+  g <- geepack::geeglm(resp ~ age + smoke, id = id, data = s, family = binomial, corstr = "exchangeable")
+  a <- advice(predictmeans(g, "smoke"))
+  expect_true("gee_few_clusters" %in% a$id)
+  expect_match(a$text[a$id == "gee_few_clusters"], "20 clusters")
+  data(dietox, package = "geepack")
+  dietox$Cu <- factor(dietox$Cu)
+  g2 <- geepack::geeglm(Weight ~ Time + Cu, id = Pig, data = dietox, corstr = "exchangeable")
+  expect_false("gee_few_clusters" %in% advice(suppressWarnings(predictmeans(g2, "Cu")))$id)
+})

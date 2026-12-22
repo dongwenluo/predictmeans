@@ -103,3 +103,17 @@ test_that("a given matrix or function; lmer keeps its df; errors and permlist", 
                  "not used with 'permlist'")
   expect_identical(pp$settings$vcov, "model")
 })
+
+test_that("vcov = ~cluster: t tests with clusters - 1 df (dev/sim-cluster-df.R); df_method = 'residual' keeps n - p", {
+  Oats <- as.data.frame(nlme::Oats)
+  Oats$nitro <- factor(Oats$nitro)
+  fm <- lm(yield ~ nitro * Variety, data = Oats)
+  p <- predictmeans(fm, "nitro", vcov = ~ Block)
+  expect_equal(unique(p$means$df), nlevels(Oats$Block) - 1)
+  expect_equal(unique(p$pairs$df), nlevels(Oats$Block) - 1)
+  expect_match(p$settings$df_method, "clusters - 1")
+  expect_equal(unique(predictmeans(fm, "nitro", vcov = ~ Block, df_method = "residual")$means$df), df.residual(fm))
+  cm <- contrastmeans(fm, "nitro", ctrmatrix = rbind(c(1, -1, 0, 0)), vcov = ~ Block)$contrasts
+  expect_equal(cm$df, 5)
+  expect_equal(cm$p.value, 2 * pt(-abs(cm$estimate / cm$std.error), 5), tolerance = 1e-12)
+})

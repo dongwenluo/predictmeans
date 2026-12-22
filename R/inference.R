@@ -107,9 +107,16 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     d <- mp$df
     if (is.numeric(d) && length(d) == 1 && is.finite(d) && d > 0) d else Inf    # normal-based when unknown
   }
+  # cluster-robust covariance (vcov = ~ cluster): t tests with G - 1 df, clusters minus one. With the residual df a
+  # 5% test rejected 12.9% (6 clusters), 8.8% (10), 6.9% (20); with G - 1 6.9%, 5.8%, 5.5%; normal tests worse
+  # (dev/sim-cluster-df/results.md; Cameron and Miller 2015). df_method = "residual" keeps the residual df.
+  G_cl <- attr(V, "clusters")
+  cluster_df <- !is.null(G_cl) && is.null(one_df) && !per_row_kr_satt && is.null(io) &&
+    !identical(df_method, "residual")
+  if (cluster_df) resid_df <- G_cl - 1
   # (a pm_df() method gives the model's own df; df_method = "residual" keeps the residual df, unless the class's
   # rule says its own df are those (dfm$own: mmrm))
-  df0 <- if ((!identical(df_method, "residual") || isTRUE(dfm$own)) && is.null(one_df) && !per_row_kr_satt && is.null(io) &&
+  df0 <- if (!cluster_df && (!identical(df_method, "residual") || isTRUE(dfm$own)) && is.null(one_df) && !per_row_kr_satt && is.null(io) &&
              !identical(df_type, "asymptotic")) {
     tryCatch(pm_df(model, matrix(0, 1, length(mp$coef))), error = function(e) NULL)
   }
@@ -168,6 +175,8 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
 
   label <- if (aovl) {
     "multistratum"                                  # stratum mean squares, Satterthwaite across strata
+  } else if (cluster_df) {
+    paste0("clusters - 1 (", G_cl, " clusters)")
   } else if (identical(df_type, "asymptotic")) {
     "asymptotic (z)"                                # glm with a known dispersion
   } else if (df_method %in% c("KR-expected", "KR-average") && identical(df_type, "Kenward-Roger")) {

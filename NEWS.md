@@ -2,6 +2,11 @@
 
 ## Changes that affect results
 
+* `vcov = ~ cluster` (cluster-robust CR1) now gives t tests with the number of clusters minus one df instead of the
+  residual df, which were too liberal with few clusters (a 5% test rejected 12.9% of true nulls with 6 clusters,
+  8.8% with 10; with clusters - 1 df 6.9% and 5.8%). `df_method = "residual"` keeps the residual df. GEE fits
+  (`geeglm`, `gee`) with fewer than 40 clusters get the advice `gee_few_clusters`.
+
 * `contrastmeans()` with a `contrast_family(by = )` matrix adjusts the p-values and simultaneous limits within
   each level of `by` (one family per level, as emmeans' `by` and `predictmeans(atvar = )`); before, all rows were one
   family, so adjusted p-values were larger. `print()` says so ("within each level of Variety (3 families)"). To keep

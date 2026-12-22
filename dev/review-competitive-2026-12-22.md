@@ -132,7 +132,12 @@ class table of the `other-classes` article. **E1 done 2026-12-22**: geeglm and s
 `R/adapter-gee.R` (robust.variance, z tests, as emmeans); `test-gee-survey.R`. Binomial geeglm: z tests (emmeans the
 residual df 2145). E2 few clusters: a sandwich covariance (GEE, `vcov = ~ Block`) keeps the
 residual df (857 for 72 pigs in dietox, as emmeans), too many when clusters are few; first a simulation of coverage
-(CR1 with n - p, G - 1, normal), then an option or advice on the evidence. E3 sommer `mmer`: adapter cost; ASReml
+(CR1 with n - p, G - 1, normal), then an option or advice on the evidence. **E2 done 2026-12-22** (`dev/sim-cluster-df.R`, 2000 data sets per
+row, clusters of 5, ICC 0.5): CR1 with n - p rejected 12.9 / 8.8 / 6.9 / 5.3% (6 / 10 / 20 / 40 clusters) for a
+between-cluster treatment, with G - 1 6.9 / 5.8 / 5.5 / 4.8%, z worse than n - p; geeglm's sandwich worse still
+(17.0% with 6, 10.8% with 10, 5.7% with 40). Decision: `vcov = ~ cluster` uses G - 1 df (`df_method = "residual"`
+keeps n - p); GEE fits keep their df (= emmeans) with advice `gee_few_clusters` below 40 clusters. **E3**: a note
+only; no adapter for sommer or ASReml until a user needs one. E3 sommer `mmer`: adapter cost; ASReml
 only with the maintainer's licence. An adapter only when a user needs one (CLAUDE.md rule for scam, gss, ...).
 
 **F. Later.** F1 standardised differences only with an explicit SD (residual, total, or a named component) and its
