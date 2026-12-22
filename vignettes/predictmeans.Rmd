@@ -136,6 +136,17 @@ fig <- pm_figure(ggplot2::autoplot(pm, type = "bar", letters = TRUE), width = "s
 fig
 ```
 
+A shared letter means only that the test did not find a difference at the level used. It is not evidence that the
+means are equal, and it is not transitive: a can share a letter with b and b with c while a and c differ. To show how large
+each difference is and how well it is known, plot the differences with their limits; to show that two treatments
+are practically the same, test equivalence within a margin `d` that matters:
+
+```{r, fig.width = 6, fig.height = 6}
+ggplot2::autoplot(pm, type = "pairs")
+pm_eq <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey", equivalence = 10)
+head(pm_eq$pairs[, c("by", "contrast", "estimate", "p.adj", "p.equiv")], 3)
+```
+
 ### The model as equations
 
 `pm_equation()` writes the fitted model for the methods section: in symbols with what each index and effect

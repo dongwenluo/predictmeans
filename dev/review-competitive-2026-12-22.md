@@ -109,10 +109,15 @@ unchanged unless intended, advice only where triggered, NEWS/dev log/O16.
   `vignettes/sas.Rmd` says observed and expected KR "agree in balanced designs" (Oats: 16.08144 vs 16.08186). **Done 2026-12-22**: `vignettes/articles/emmeans.Rmd` (Upgrading menu), with interaction contrasts, families by
   group and contrasts of a saved result; both sentences fixed.
 - D2 Question index in the overview article ("Which treatment differs from the control?" -> one example each).
+  **Done 2026-12-22** (16 questions, each with its call and the section that shows it).
 - D3 Designed experiments from model check to table: RCB, split plot, alpha lattice, repeated measures, multi-site
-  (the paper's unbalanced multi-site trial), spatial (exists); add only those missing.
+  (the paper's unbalanced multi-site trial), spatial (exists); add only those missing. **Done 2026-12-22**: all exist
+  (RCB and spatial: spatial article; split plot: Getting started, checking; alpha lattice: checking; repeated
+  measures: overview; several sites with unequal entries: tree improvement 5.1); indexed in the overview.
 - D4 Letters: in `?predictmeans` and a vignette, what a shared letter does not mean, with the forest plot of
-  differences and `equivalence` as alternatives.
+  differences and `equivalence` as alternatives. **Done 2026-12-22** (`?predictmeans` value `group`, Getting
+  started after the bar chart); the forest plot of pairs with `atvar` fixed on the way (rows repeated the level
+  and the panels were side by side, unreadable: now rows name the levels compared, panels one above another).
 - D5 Validation article: one table of every outside reference (method, reference, tolerance, test file), and a
   coverage simulation for KR in small split plots (with a variance component near zero); the permutation and
   missing-cell studies listed.

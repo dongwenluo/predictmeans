@@ -15,6 +15,10 @@
 
 ## Changes to the result tables
 
+* `autoplot(type = "pairs")` with `atvar`: each row names only the levels compared (the panel names the level of
+  `atvar`), and the panels stand one above another with the full width; before, the labels repeated the level and
+  the panels were too narrow to read.
+
 * Pairs of back-transformed means (a link or `trans`) have the difference of the means shown on the response
   scale: `response` (a difference of probabilities, counts, ...), `response.std.error` (delta method) and its limits
   (`response.conf.*`, `response.adj.conf.*`), next to the ratio or odds ratio. With `bias_adjust` or

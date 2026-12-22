@@ -379,7 +379,10 @@
 #'  \code{type = "response"}), \code{response.conf.low} and \code{response.conf.high}; \code{group}
 #'  (letters, when pairwise comparisons are made, without padding spaces: lowercase a, b, c; \code{options(predictmeans.letters = "upper")}
 #'  gives A, B, C as before 2.0.1; when a factor of \code{modelterm} is itself named \code{group}, the letters are in
-#'  \code{.group}), \code{n} (number of observations) and \code{estimable}. Values are
+#'  \code{.group}), \code{n} (number of observations) and \code{estimable}. Means that share a letter were not
+#'  found to differ at the level used; that is not evidence that they are equal (an equivalence test,
+#'  \code{equivalence}, asks that), and the letters say nothing about how large a difference is or how well it is
+#'  known: \code{autoplot(x, type = "pairs")} shows each difference with its limits. Values are
 #'  not rounded. Also returned by \code{tidy()} and \code{as.data.frame()}.}
 #'  \item{pairs}{A data frame with one row per pairwise comparison (\code{NULL} with one mean, or with more than
 #'  100 means when no comparison was asked for; see \code{adj}): \code{by} (the level of \code{atvar}, when given;
