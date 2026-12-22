@@ -1,3 +1,12 @@
+# predictmeans (development version)
+
+## Changes that affect results
+
+* Survey fits (`survey::svyglm`): `weights = "proportional"`, `"outer"` and `"cells"` now count the survey
+  weights, not the rows, so the means are population means (as emmeans); with `"cells"` they equal survey's
+  design-based domain means (`svyby()`). Before, a stratified sample was averaged with its sample shares
+  (`apistrat`: 596.33 instead of 600.74). `settings$weights_by` says `"survey weights"`.
+
 # predictmeans 2.0.2
 
 ## Changes that affect results

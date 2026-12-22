@@ -60,7 +60,7 @@ unchanged unless intended, advice only where triggered, NEWS/dev log/O16.
   trials and case weights), so the means are population means; `settings$weights_by = "survey weights"`.
   Reference: emmeans (600.7431, 675.0766 in `dev/check-gee-survey.R`) and `survey::svyby()` on the same grid.
   Precision weights of `lm`/`glm` stay rows: they say how precise a row is, not how many units it stands for
-  (emmeans counts them as frequencies too: checked on a weighted `lm`, 1.66002 vs 1.68856 with row counts).
+  (emmeans counts them as frequencies too: checked on a weighted `lm`, 1.66002 vs 1.68856 with row counts). **Done 2026-12-22** (`pm_freq_w.svyglm()`).
 - A1 Differences on the response scale: for each pair, the difference of the back-transformed means with its
   delta-method SE and limits (probability, count), next to the ratio columns; average = "link" and "response" say
   which means are differenced. Reference: emmeans `regrid()` then `pairs()`; marginaleffects `comparisons()`.

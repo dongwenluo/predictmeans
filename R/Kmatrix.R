@@ -73,8 +73,11 @@
 #'   \code{"flat"} (equal weights over the non-empty cells). The definitions are those of \pkg{emmeans}. The
 #'   frequencies count rows, except when a row stands for several cases or trials: binomial and quasibinomial
 #'   responses of any model class (trials) and class responses (\code{multinom}, \code{polr}, \code{clm},
-#'   \code{clmm}, \code{vglm} with case weights). There they are the sums of the cases, so aggregated data and one
-#'   row per case weight the factor combinations alike (as emmeans); \code{settings$weights_by} says which.
+#'   \code{clmm}, \code{vglm} with case weights), and \code{survey::svyglm} fits, whose rows stand for as many
+#'   population units as their sampling weights (so the means are population means, as emmeans). There they are
+#'   the sums of the cases (or survey weights), so aggregated data and one row per case weight the factor
+#'   combinations alike (as emmeans); \code{settings$weights_by} says which. Precision weights (\code{lm},
+#'   \code{lme}, \code{gls}) are not frequencies: rows are counted (emmeans counts them).
 #'   Covariates are still set from the rows (their mean, or the profiles of \code{cov_reduce = "average"}), and
 #'   the \code{n} column of the means counts rows.
 #' @param refgrid Return the grid of all combinations (element \code{refgrid})? The default \code{FALSE} builds
@@ -366,7 +369,8 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
   }
   return(list(K=K, fctnames=fctnames, response=info$yname, preddf=X, refgrid=rg, data=model_data,
               empty_cells=empty_cells, level_covariates=lc,
-              weights_by=if (weights == "equal") NA_character_ else if (is.null(fw)) "rows" else "frequency weights"))
+              weights_by=if (weights == "equal") NA_character_ else if (is.null(fw)) "rows" else
+                if (inherits(pm_fit(model), "svyglm")) "survey weights" else "frequency weights"))
 }
 
 ## ---- The steps of Kmatrix() ----
@@ -671,6 +675,11 @@ pm_freq_w.glmmTMB <- function(model) {
   if (is.null(w)) w <- rep(1, NROW(y))
   if (is.matrix(y)) w * rowSums(y) else w                  # cbind(successes, failures): trials
 }
+## survey::svyglm: each row stands for as many population units as its sampling weight, so the cells are counted
+## by the survey weights (the fit's prior weights, rescaled to sum to n: the same shares) and the means are
+## population means (as emmeans).
+#' @exportS3Method NULL
+pm_freq_w.svyglm <- function(model) model$prior.weights
 #' @exportS3Method NULL
 pm_freq_w.multinom <- function(model) model$weights
 #' @exportS3Method NULL

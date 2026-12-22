@@ -63,8 +63,11 @@ factor's own frequencies), \code{"cells"} (each mean weights the cells by their 
 \code{"flat"} (equal weights over the non-empty cells). The definitions are those of \pkg{emmeans}. The
 frequencies count rows, except when a row stands for several cases or trials: binomial and quasibinomial
 responses of any model class (trials) and class responses (\code{multinom}, \code{polr}, \code{clm},
-\code{clmm}, \code{vglm} with case weights). There they are the sums of the cases, so aggregated data and one
-row per case weight the factor combinations alike (as emmeans); \code{settings$weights_by} says which.
+\code{clmm}, \code{vglm} with case weights), and \code{survey::svyglm} fits, whose rows stand for as many
+population units as their sampling weights (so the means are population means, as emmeans). There they are
+the sums of the cases (or survey weights), so aggregated data and one row per case weight the factor
+combinations alike (as emmeans); \code{settings$weights_by} says which. Precision weights (\code{lm},
+\code{lme}, \code{gls}) are not frequencies: rows are counted (emmeans counts them).
 Covariates are still set from the rows (their mean, or the profiles of \code{cov_reduce = "average"}), and
 the \code{n} column of the means counts rows.}
 

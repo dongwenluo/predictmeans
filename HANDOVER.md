@@ -126,8 +126,10 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
   branch it starts on, then `git merge origin/claude/wizardly-gauss-gpqwr4` into it); read AGENTS.md, CLAUDE.md and
   this file; start with `git fetch`, `git merge origin/main`. State: DESCRIPTION 2.0.2, the version with CRAN
   (pre-tests OK, CRAN's reverse-dependency check of eda4treeR pending; shared state above).
-  - Until CRAN answers, change no package file: a fix CRAN asks for goes out as 2.0.2, built from `main`. Work in
-    `dev/` meanwhile (open steps below: the paper outline).
+  - Until CRAN answers, no PR to `main` (relaxed by the maintainer, 2026-12-22, from "change no package file"):
+    package changes are committed on the cloud branch, still version 2.0.2; a fix CRAN asks for goes out as 2.0.2,
+    built from `main`, and `main` is then merged into the branch. Plan: `dev/review-competitive-2026-12-22.md` (A0
+    first).
   - CRAN accepts (the maintainer says so): bump to 2.0.2.9000 (DESCRIPTION; a `# predictmeans (development version)`
     heading on top of NEWS.md; dev log, O16, this file), commit, push. On the maintainer's OK move the tag (no GitHub
     release uses it): `git tag -f -a v2.0.2 9748609 -m "predictmeans 2.0.2 (CRAN, <date>)"`, then
@@ -298,6 +300,7 @@ Next, in order (maintainer to confirm): (1) 2.0.2 is with CRAN (resubmitted 2026
    use sample shares, emmeans population shares; probe `dev/check-gee-survey.R`). Starts after CRAN answers, in
    the order the maintainer chooses; drafts of articles (D) can be written in `dev/` before.
    D1 drafted: `dev/drafts/emmeans.Rmd` (knits with emmeans installed).
+   A0 done on the cloud branch (survey weights; NEWS has the development heading, DESCRIPTION still 2.0.2).
 
 Pending with the maintainer:
 - Spline items done 2026-12-09 (see "Last done"). Still open, only when a user needs one: adapters for scam, gss,
