@@ -207,7 +207,7 @@ Its five verdicts agree with the section above; its extra claims and suggestions
   averaging attenuates differences (in cbpp they grow).
 - Already documented: equivalence margins are on the scale of the comparisons, `p.equiv` is not adjusted for
   multiplicity (`?predictmeans`, `equivalence`).
-- Holds, proposal (not done): keep the KR pieces in mean space when m < p: every quantity is a function of
+- Holds, done in `f113c57` (Rule 1 review finding 12): keep the KR pieces in mean space when m < p: every quantity is a function of
   L Phi L', L Phi P_i Phi L', L Phi_A L' and L beta with L = C K, so D_i = K Phi P_i Phi K' (r m^2 numbers instead of
   r p^2) gives the same df; the rank of a contrast set still from C K (K is kept, m x p). Fewer results over the
   5e5 limit. Same for Satterthwaite's Jacobians. Needs: `pm_kr_ddf()` / `pm_kr_ftest_parts()` taking Phi P_i Phi
@@ -215,3 +215,34 @@ Its five verdicts agree with the section above; its extra claims and suggestions
 - Proposals for later (the maintainer's choice): survey-weighted row standardisation (`weights = "rows"` with the
   survey weights, for covariates and non-identity links); SEs that include the sampling error of estimated survey
   shares; response-scale equivalence margins.
+
+### Rule 1 review of 90f156e..bed8cc9 (15 findings), 2026-12-22
+
+Fixed: 1 response-scale pair limits from the response difference's own df (`response.df` when it differs) and
+simultaneous only for Bonferroni/Sidak; 2 `vcov = ~ cluster` / HC only for lm, aov, glm, negbin (else a stop);
+3 `weights = "rows"` counts cases, trials and survey weights; 4 estimand line with `bias_adjust` and random slopes;
+5 a numeric `df_method` in `pm_joint()` and in `contrastmeans(joint = TRUE)`; 7 clusters counted from rows of
+weight > 0; 8 a joint test with a singular covariance stops with the rank; 9 survey SE wording with the checked
+apistrat numbers (5.3% and 6.8% smaller than `svyby()`, domains of 87 and 113 schools); 10 validation article no
+longer says Kenward-Roger holds 5% in every design; 11 precomputed vignettes and articles rebuilt; 12 mean-space
+basis (20 means of 120 coefficients: 0.69 MB -> 0.06 MB, whole call 0.31 s both, df equal to 1e-12); 13 Bayesian,
+curve, slope and contrast results passed to `contrastmeans()`/`pm_joint()` stop with "pass the model";
+14 non-inferiority notes name the direction; 15 advice wording (11% for 10 clusters, no dev/ path in `?advice`).
+Answered: 6 clusters - 1 df also for glm: simulated (`dev/sim-cluster-df/results.md`: Poisson, 6 clusters, z 17.2%,
+G - 1 9.0%; binomial z 13.5%, G - 1 5.8%), so it stays.
+
+### Third outside review (2026-12-22, of the five updates and the mean-space proposal), tested against the code
+
+- Holds, fixed: a `svyglm` with more coefficients than design df (apiclus1, 15 PSUs, 17 coefficients: df.residual
+  -2) gave z tests without a word; now a stop naming both numbers (`pm_model_df.svyglm()`, test in
+  `test-gee-survey.R`).
+- Holds, test added: on the Poisson (log link) fixture response-scale ratios are equal across equal / proportional /
+  rows weights while response differences differ (`test-rows-average.R`).
+- Holds, already tested: `equivalence = c(-d, Inf)` and `c(-Inf, d)` pass the check (`pm_equiv_margins()` rejects
+  only two infinite ends; `test-noninferiority.R`).
+- Holds: Phi and Phi_A are projected separately (A1, A2 and the df from K Phi K', the Wald statistic from K Phi_A K');
+  every D_i comes from the same P_i, so one sign convention.
+- The cbpp attenuation remark agrees with the help (no claim of attenuation). The survey proposals stay with the
+  maintainer.
+- Found while checking: the estimand line read an unnamed `covariate = 0.5` as no covariate given ("covariates at
+  their mean"); fixed in `f113c57`.
