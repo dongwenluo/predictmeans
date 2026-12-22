@@ -99,6 +99,14 @@
 #'   aggregated data and one row per case give the same means. The mean is linear on the model scale, so SEs and df are those of any mean; with
 #'   \code{average = "response"} in \code{predictmeans()} the back-transformed rows are averaged (the mean
 #'   response of the population of the data with every unit given that level). Random effects are at 0.
+#'   For \code{svyglm} fits these are the predictive margins of \code{survey::svypredmeans()} (Korn and Graubard),
+#'   and \code{predictmeans()}, \code{contrastmeans()} and \code{pm_joint()} give SEs that include the sampling
+#'   error of the covariate mix (one influence function per row through \code{survey::svyrecvar()}, with the
+#'   covariance of its two parts that \code{svypredmeans()} leaves out; replicate-weight designs: refits over the
+#'   replicates). Holding the mix fixed covered single means 73-83\% in a simulation, the full SEs 94-96\%
+#'   (differences: about 95\% either way). \code{options(predictmeans.survey_margins = FALSE)} holds it fixed (the
+#'   2.0.2 SEs); \code{settings$survey_margins} says which. \code{covariatemeans()} and \code{pm_slopes()} hold it
+#'   fixed.
 #' @param refgrid Return the grid of all combinations (element \code{refgrid})? The default \code{FALSE} builds
 #'   it only when it is needed (\code{semireg} models, means over empty cells). Otherwise each group of variables
 #'   that share a model term is averaged on its own grid, which gives the same \code{K} and is much smaller

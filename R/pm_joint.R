@@ -110,6 +110,11 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
   dfa <- pm_df_arg(df_method, eval(formals(sys.function())$df_method))   # (a number: the user's df)
   df_method <- dfa$method
   weights <- pm_weights_arg(weights)
+  if (pm_svy_margins_wanted(model, weights, NULL, vcov)) {   # survey margins (R/survey-margins.R): as contrastmeans()
+    r <- predictmeans(model, modelterm, weights = "rows", adj = "none",
+                      df_method = if (!is.null(dfa$Df)) dfa$Df else df_method)
+    return(pm_joint(r, by = by, ctrmatrix = ctrmatrix, advice = advice))
+  }
   model <- pm_means_model(model)
   pm_check_modelterm(model, modelterm)
   km <- Kmatrix(model, modelterm, weights = weights)

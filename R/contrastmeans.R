@@ -179,6 +179,14 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
     ctrnames <- NULL
   }
   weights <- pm_weights_arg(weights)
+  # survey margins (svyglm, weights = "rows"): their SEs include the covariate mix, made once in predictmeans()
+  # (R/survey-margins.R); the contrasts of that result
+  if (!missing(ctrmatrix) && pm_svy_margins_wanted(model, weights, if (!missing(permlist)) permlist, vcov)) {
+    r <- predictmeans(model, modelterm, weights = "rows", adj = "none", conf_level = conf_level,
+                      df_method = if (df_user) Df[1] else df_method)
+    return(contrastmeans(r, ctrmatrix = ctrmatrix, ctrnames = ctrnames, adj = adj, conf_level = conf_level,
+                         equivalence = equivalence, joint = joint))
+  }
   adj <- pm_match_adj(adj, tukey = FALSE, westfall = TRUE)
   if (adj == "westfall" && missing(permlist)) {
     stop("adj = \"westfall\" (step-down max-|t|) needs permutation p-values ('permlist'); without them use ",

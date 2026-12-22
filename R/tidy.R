@@ -117,8 +117,15 @@ pm_tidy_parts <- function(e) {
       if (identical(avg, "response")) {
         mp_ <- g("mp")
         health <- if (!is.null(g("health_rows"))) g("health_rows") else g("health")
-        ra <- pm_response_average(g("ctr.matrix")$refgrid, rows_, mp_$coef, mp_$vcov,
-                                  function(x, ...) pm_limit_fix(x, hb(x, ...), back), db, bs = bs, health = health)
+        svy <- g("svy")
+        hfun <- function(x, ...) pm_limit_fix(x, hb(x, ...), back)
+        ra <- pm_response_average(g("ctr.matrix")$refgrid, rows_, if (is.null(svy)) mp_$coef else svy$b,
+                                  if (is.null(svy)) mp_$vcov else svy$V, hfun, db, bs = bs, health = health)
+        if (!is.null(svy)) {                       # survey margins: the covariate part on the response scale
+          ra$Vb <- svy$aug(hfun, t(ra$J), rows_)
+          ra$J <- cbind(ra$J, diag(length(rows_)))
+          ra$se <- ifelse(is.na(ra$se), NA_real_, sqrt(pmax(rowSums((ra$J %*% ra$Vb) * ra$J), 0)))
+        }
         ra$se[pm_separated_rows(K, health)] <- NA
         if (any(attr(ra, "partial"))) {
           warning("average = \"response\": some cells of the means' grid cannot be estimated (factor combinations ",
@@ -130,7 +137,7 @@ pm_tidy_parts <- function(e) {
         means$response <- ra$mu
         means$response.std.error <- ra$se
         rd_J <- ra$J
-        rd_Vb <- mp_$vcov
+        rd_Vb <- if (is.null(ra$Vb)) mp_$vcov else ra$Vb
         means$response.conf.low <- ra$mu - crit*ra$se
         means$response.conf.high <- ra$mu + crit*ra$se
       } else {
@@ -290,6 +297,13 @@ pm_tidy_parts <- function(e) {
                                    if (!is.null(means$response)) names(tryCatch(pm_re_levels(model), error = function(e) NULL)),
                                    given = g("covariate"),
                                    ba = ba)
+  # survey margins (R/survey-margins.R): what their SEs include
+  if (pm_svy_margins_wanted(model, settings$weights, g("permlist"), g("vcov"))) {
+    svy <- g("svy")
+    settings$survey_margins <- if (is.null(svy)) "covariate mix fixed" else svy$kind
+    settings$estimand <- sub("\\.$", paste0(if (is.null(svy)) "; SEs hold the sample's covariate mix fixed." else
+      paste0("; SEs include the sampling error of the covariate mix (", svy$kind, ").")), settings$estimand)
+  }
   zi <- pm_zi_component(model)
   if (!is.null(zi)) {
     message(if (identical(g("mean_type"), "overall")) paste0(

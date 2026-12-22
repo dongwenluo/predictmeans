@@ -134,3 +134,61 @@ test_that("weights = 'rows' of svyglm fits: the predictive margins of survey::sv
     expect_equal(est, unname(coef(ref)[as.character(m$awards)]), tolerance = 1e-10)
   }
 })
+
+test_that("survey margins: SEs include the covariate mix (linearization and replicate weights)", {
+  skip_on_cran()
+  skip_if_not_installed("survey")
+  data(api, package = "survey")
+  apiclus1$hi <- as.numeric(apiclus1$api00 > 700)
+  ds <- survey::svydesign(id = ~dnum, weights = ~pw, data = apiclus1, fpc = ~fpc)
+  full <- function(f, des, fam, wts = NULL) {         # the margins and their covariance, written out here
+    X <- model.matrix(f); w <- weights(f, "prior"); b <- coef(f)
+    X0 <- X; X0[, "awardsYes"] <- 0; X1 <- X; X1[, "awardsYes"] <- 1
+    li <- fam$linkinv; me <- fam$mu.eta
+    mu <- c(sum(w * li(X0 %*% b)), sum(w * li(X1 %*% b))) / sum(w)
+    IFb <- (X * resid(f, "working") * f$weights) %*% stats::summary.glm(f)$cov.unscaled
+    D <- cbind(colSums(w * me(drop(X0 %*% b)) * X0), colSums(w * me(drop(X1 %*% b)) * X1)) / sum(w)
+    H <- cbind(w * (li(X0 %*% b) - mu[1]), w * (li(X1 %*% b) - mu[2])) / sum(w)
+    survey::svyrecvar(H + IFb %*% D, des$cluster, des$strata, des$fpc)
+  }
+  for (fam in list(gaussian(), quasibinomial())) {
+    gau <- fam$family == "gaussian"
+    f <- survey::svyglm(if (gau) api00 ~ awards + ell + meals else hi ~ awards + ell + meals, design = ds, family = fam)
+    V <- full(f, ds, fam)
+    p <- suppressMessages(predictmeans(f, "awards", weights = "rows", average = if (gau) "link" else "response",
+                                       adj = "none"))
+    se <- if (gau) p$means$std.error else p$means$response.std.error
+    dse <- if (gau) p$pairs$std.error else p$pairs$response.std.error
+    expect_equal(se, sqrt(diag(V)), tolerance = 1e-10)
+    expect_equal(dse, sqrt(V[1, 1] + V[2, 2] - 2 * V[1, 2]), tolerance = 1e-10)
+    expect_identical(p$settings$survey_margins, "linearization")
+    expect_match(p$settings$estimand, "SEs include the sampling error of the covariate mix")
+  }
+  # the model path of contrastmeans() and pm_joint() give the result's
+  f <- survey::svyglm(api00 ~ awards + ell + meals, design = ds)
+  p <- predictmeans(f, "awards", weights = "rows", adj = "none")
+  C <- rbind(c(-1, 1)); colnames(C) <- c("No", "Yes")
+  expect_equal(contrastmeans(f, "awards", ctrmatrix = C, weights = "rows")$contrasts$std.error, p$pairs$std.error,
+               tolerance = 1e-12)
+  expect_equal(pm_joint(f, "awards", weights = "rows")$statistic, (p$pairs$estimate / p$pairs$std.error)^2,
+               tolerance = 1e-10)
+  # the option: the covariate mix fixed (2.0.2)
+  op <- options(predictmeans.survey_margins = FALSE)
+  on.exit(options(op))
+  p0 <- predictmeans(f, "awards", weights = "rows")
+  K <- Kmatrix(f, "awards", weights = "rows")$K
+  expect_equal(p0$means$std.error, unname(sqrt(rowSums((K %*% vcov(f)) * K))), tolerance = 1e-12)
+  expect_null(p0$settings$survey_margins)
+  options(op)
+  # replicate weights: the jackknife of the margins, refitted
+  rd <- survey::as.svrepdesign(ds, type = "JK1")
+  fr <- survey::svyglm(hi ~ awards + ell + meals, design = rd, family = quasibinomial)
+  X <- model.matrix(fr); X0 <- X; X0[, "awardsYes"] <- 0; X1 <- X; X1[, "awardsYes"] <- 1
+  th <- survey::withReplicates(rd, function(wr, data) {
+    b <- coef(suppressWarnings(glm.fit(X, fr$y, weights = wr, family = quasibinomial())))
+    c(sum(wr * plogis(X0 %*% b)), sum(wr * plogis(X1 %*% b))) / sum(wr)
+  })
+  pr <- suppressMessages(predictmeans(fr, "awards", weights = "rows", average = "response"))
+  expect_equal(pr$means$response.std.error, sqrt(diag(attr(th, "var"))), tolerance = 1e-8)
+  expect_identical(pr$settings$survey_margins, "replicate weights")
+})

@@ -212,7 +212,8 @@ pm_estimate <- function(opt) {
                           pm_bias_needs_grid(opt$model, opt$bias_adjust, opt$sigma) ||
                           (inherits(opt$model, "pm_catfit") && opt$mean_type != "link") ||
                           opt$mean_type %in% c("prob", "mean_class") ||
-                          (inherits(opt$model, "pm_bayesfit") && !is.null(opt$model$cat)))
+                          (inherits(opt$model, "pm_bayesfit") && !is.null(opt$model$cat)) ||
+                          pm_svy_margins_wanted(opt$model, opt$weights, opt$permlist, opt$vcov))
   KK <- ctr.matrix$K
   if (anyDuplicated(ctr.matrix$fctnames[seq_along(opt$vars)])) {
     stop("predictmeans() gives one mean for each combination of the levels of '", opt$modelterm, "': give one value ",
@@ -222,13 +223,23 @@ pm_estimate <- function(opt) {
   inf <- pm_inference(opt$model, opt$df_method, opt$vcov_adjust, opt$vcov_adjust_default, opt$vcov, opt$permlist,
                       term_df = TRUE)
   mp <- inf$mp
+  # survey margins: one zero coefficient per mean carries the sampling error of the covariate mix (R/survey-margins.R)
+  svy <- NULL
+  if (pm_svy_margins_wanted(opt$model, opt$weights, opt$permlist, opt$vcov)) {
+    sa <- pm_svy_augment(opt$model, KK, ctr.matrix, mp)
+    if (!is.null(sa)) {
+      KK <- sa$KK
+      mp <- inf$mp <- sa$mp
+      svy <- sa$svy
+    }
+  }
   est <- pm_estimate_means(KK, ctr.matrix$fctnames, mdf, opt$vars, mp, opt$ndecimal, opt$health)
   out <- list(ctr.matrix = ctr.matrix, KK = KK, mdf = mdf, response = ctr.matrix$response, inf = inf, mp = mp,
        vcov_adjust = inf$vcov_adjust, vcov_label = inf$vcov_label, vcovm = mp$vcov,
        K = est$K, label = est$label, pm = est$pm, ses = est$ses,
        ndf = est$ndf,                 # cell counts, used by the stable tables
        mt = est$mt, bkmt = est$mt,    # bkmt: for back transformed
-       mean.table = est$mean.table, se.table = est$se.table)
+       mean.table = est$mean.table, se.table = est$se.table, svy = svy)
   # the overall means of a zero-inflated model, on the log scale (R/zero-inflation.R)
   if (identical(opt$mean_type, "overall") && !pm_is_bayes(opt$model)) out <- pm_zi_overall_est(opt, out)
   if (inherits(opt$model, "pm_catfit")) out <- pm_cat_est(opt, out)       # R/categorical.R
