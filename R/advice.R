@@ -120,6 +120,7 @@ pm_advice_get <- function(x) {
 #'   \code{variance_test_boundary} \tab varcomp \tab how to test a variance against zero (\code{test = TRUE}) \cr
 #'   \code{ranef_conditional_fixed} \tab se_ranef \tab conditional SEs of a random term that contains a fixed factor \cr
 #'   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
+#'   \code{random_matrix} \tab predictmeans, covariatemeans, pm_slopes \tab a random term whose covariate is a numeric matrix (a spline or spatial basis given as Z): means hold it at 0; curves and slopes are the fixed part only \cr
 #'   \code{reml_restart} \tab semireg \tab lme4 stopped at a local optimum of the REML with some variances at 0; a restart reached a higher REML, and that fit is used \cr
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
@@ -776,6 +777,66 @@ pm_advice_mmrm_kr <- function(model, user_vcov = FALSE) {
     "vcov = \"Kenward-Roger-Linear\" for the standard adjustment."), "note")
 }
 
+## Random terms whose covariate is a numeric matrix of several columns: a spline or spatial basis given as Z, as in
+## lme(random = list(g = pdIdent(~ Z - 1))), lmer or glmmTMB (0 + Z | g), sommer vsm(ism(Z)). predictmeans sees the
+## fixed part only, so a curve of x is its linear part, not the smooth: 0.18 and -0.41 where the truth was 1 and -1
+## (dev/review-splines-other-classes.md, P3). Returns the names of those covariates (none for semireg fits, whose
+## smooths predictmeans reads).
+pm_matrix_random <- function(model) {
+  if (inherits(model, "semerMod")) return(character(0))
+  # sommer: each random term's columns of W = [X Z] (fit$partitions); a basis has several columns and values
+  # other than 0 and 1 (a factor's block is an indicator), so no search for the matrix is needed
+  if (inherits(model, "mmes") && is.list(model$partitions) && !is.null(model$W)) {
+    out <- vapply(names(model$partitions), function(nm) {
+      r <- model$partitions[[nm]]
+      if (!length(r) || r[1, 2] <= r[1, 1]) return(NA_character_)
+      B <- model$W[, r[1, 1]:r[1, 2], drop = FALSE]
+      v <- if (methods::is(B, "sparseMatrix")) methods::as(B, "CsparseMatrix")@x else as.vector(B)
+      if (all(v %in% c(0, 1))) return(NA_character_)
+      paste(setdiff(all.vars(str2lang(nm)), c("vsm", "ism", "dsm", "usm", "atr", "csm")), collapse = ":")
+    }, character(1))
+    return(unname(out[!is.na(out) & nzchar(out)]))
+  }
+  fx <- function(f) all.vars(f[[length(f)]])
+  rnd <- tryCatch({
+    if (inherits(model, c("merMod", "glmmTMB"))) {
+      setdiff(fx(stats::formula(model)), fx(stats::formula(model, fixed.only = TRUE)))
+    } else if (inherits(model, "lme")) {
+      unique(unlist(lapply(stats::formula(model$modelStruct$reStruct), fx)))
+    } else if (inherits(model, "mmer")) {
+      all.vars(model$call$random)
+    } else character(0)
+  }, error = function(e) character(0))
+  if (!length(rnd)) return(character(0))
+  dat <- tryCatch(if (inherits(model, c("merMod", "glmmTMB"))) stats::model.frame(model) else pm_get_data(model),
+                  error = function(e) NULL)
+  env <- tryCatch(environment(stats::formula(model)), error = function(e) NULL)
+  if (!is.environment(env)) env <- globalenv()
+  is_mat <- function(v) {
+    x <- if (is.data.frame(dat) && v %in% names(dat)) dat[[v]] else
+      tryCatch(get(v, envir = env), error = function(e) NULL)
+    is.matrix(x) && is.numeric(x) && ncol(x) > 1
+  }
+  rnd[vapply(rnd, is_mat, logical(1))]
+}
+
+## The advice for those fits: 'kind' "means" (the term held at 0: a note) or "curves"/"slopes" (the fixed part only:
+## a caution); 'covariate' the curve's.
+pm_advice_matrix_random <- function(model, kind = "means", covariate = NULL) {
+  z <- pm_matrix_random(model)
+  if (!length(z)) return(NULL)
+  lab <- paste0("The random term", if (length(z) > 1) "s " else " ", paste(z, collapse = ", "),
+                if (length(z) > 1) " use numeric matrices" else " uses a numeric matrix", " (a spline or spatial basis?)")
+  if (kind == "means") {
+    return(pm_advice("random_matrix", paste0(lab, ": the means hold ", if (length(z) > 1) "them" else "it",
+      " at 0, so they are not the fitted surface at a point; differences between means do not depend on it."), "note"))
+  }
+  x <- if (length(covariate)) paste0("'", covariate[1], "'") else "the covariate"
+  pm_advice("random_matrix", paste0(lab, ": predictmeans sees only the fixed part, so if it is a spline of ", x, " these ",
+    kind, " are only the fixed (straight-line) part, not the fitted smooth. Fit the smooth with semireg() or ",
+    "mgcv::gam() (s(", sub("^'(.*)'$", "\\1", x), ")) for ", kind, " that include it."), "caution")
+}
+
 ## A sommer fit (R/adapter-sommer.R): z tests when a random term is not made of factors (no containment df); with
 ## containment df, SEs without a Kenward-Roger adjustment when the groups of a random term are unbalanced and the
 ## df are few (under 30), where the unadjusted SEs are too small.
@@ -1062,6 +1123,7 @@ pm_means_advice <- function(v, parts) {
   pairs <- parts$pairs
   # only comparisons the user asked for (the pairs table is always there)
   ntests <- if (isTRUE(v$compare) && is.data.frame(pairs) && !is.null(pairs$p.value)) sum(!is.na(pairs$p.value)) else 0
+  rows$rmat <- pm_advice_matrix_random(model, "means")
   rows <- c(rows, pm_advice_common(model, means$df, ntests, s$adjust, "pairs", s$df_cases, vcov = s$vcov,
                                    component = if (is.null(s$component)) NA_character_ else s$component,
                                    health = if (is.null(h)) FALSE else h))
@@ -1480,6 +1542,7 @@ pm_covariatemeans_advice <- function(x, model, curve_df = NULL, health = TRUE, s
                            "note")
   }
   s <- x$settings
+  rows$rmat <- pm_advice_matrix_random(model, "curves", s$covariate)
   rows <- c(rows, pm_advice_common(model, c(x$means$df, if (is.data.frame(x$pairs)) x$pairs$df), 0, "none", "pairs",
                                    s$df_cases, vcov = if (is.null(s$vcov)) "model" else s$vcov, health = health))
   if (!length(rows)) return(NULL)
@@ -1561,6 +1624,7 @@ pm_slopes_advice <- function(x, model, health = TRUE, svy = NULL) {
         "the slope there is an extrapolation", "give 'at' within the data"), "caution")
     }
   }
+  rows$rmat <- pm_advice_matrix_random(model, "slopes", s$covariate)
   pairs <- x$pairs
   rows <- c(rows, pm_advice_common(model, x$slopes$df, if (is.data.frame(pairs)) nrow(pairs) else 0, s$adjust,
                                    "pairs of slopes", s$df_cases, vcov = s$vcov,

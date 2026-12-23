@@ -103,6 +103,12 @@
 
 ## New features
 
+* Advice `random_matrix`: when a random term holds a numeric matrix (a spline or spatial basis given as Z, as in
+  `lme(random = list(g = pdIdent(~ Z - 1)))`, `lmer(... + (0 + Z | g))`, glmmTMB `homdiag(0 + Z | g)` or sommer
+  `vsm(ism(Z))`), `covariatemeans()` and `pm_slopes()` say that their curves and slopes are the fixed part only (a
+  straight line, not the fitted smooth: use `semireg()` or `gam()`), and `predictmeans()` that its means hold the
+  term at 0 while the differences do not depend on it.
+
 * `scam` fits (shape-constrained smooths): means, contrasts, curves, slopes and joint tests from scam's own basis
   (`predict(type = "lpmatrix")`), constrained coefficients and `vcov()`, so they equal `predict(fit, se.fit = TRUE)`
   (1e-10); residual df as for `gam`. Functions that refit or use residuals still stop with a clear message. In a

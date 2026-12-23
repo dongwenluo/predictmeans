@@ -128,3 +128,18 @@ test_that("mmes: dropped columns are not estimable; other df methods warn; a non
   expect_true(all(is.infinite(p2$means$df)))
   expect_true("sommer_df" %in% advice(p2)$id)
 })
+
+test_that("mmes with a spline basis as a random matrix gives advice random_matrix", {
+  skip_on_cran()
+  skip_if_not_installed("sommer", minimum_version = "4.4")
+  vsm <- sommer::vsm; ism <- sommer::ism
+  set.seed(1)
+  d <- data.frame(x = runif(150), f = gl(2, 1, 150), g = gl(10, 15))
+  d$y <- sin(2 * pi * d$x) + (d$f == "2") + rnorm(150, sd = 0.3)
+  Zx <- ZOSull(d$x, intKnots = stats::quantile(unique(d$x), (1:20) / 21), range.x = c(-0.01, 1.01))
+  m <- pm_som_fit(sommer::mmes(y ~ f + x, random = ~ vsm(ism(Zx)) + g, rcov = ~ units, data = d))
+  expect_identical(pm_matrix_random(m), "Zx")                  # found from the fit, not from this environment
+  expect_true("random_matrix" %in% advice(pm_som_fit(covariatemeans(m, "f", covariate = "x")))$id)
+  m2 <- pm_som_fit(sommer::mmes(y ~ f + x, random = ~ g, rcov = ~ units, data = d))
+  expect_length(pm_matrix_random(m2), 0)
+})

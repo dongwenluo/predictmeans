@@ -106,3 +106,41 @@ test_that("gamm fits bs = \"lvis\" (nlme form of the random effects)", {
   # gamm stops within nlme's tolerance of the REML optimum, as it does for mgcv's own bases
   expect_equal(unname(m$gam$sp), unname(g$sp), tolerance = 0.05)
 })
+
+## A spline basis given as a random-effect matrix (P3): predictmeans sees the fixed part only, and says so
+test_that("a numeric matrix in a random term gives advice random_matrix (lme, lmer, glmmTMB), and nothing else", {
+  skip_on_cran()
+  d <- own_bases_1d()
+  d$one <- factor(1)
+  d$g <- gl(10, 15)
+  d$Zx <- ZOSull(d$x, intKnots = stats::quantile(unique(d$x), (1:20) / 21), range.x = c(-0.01, 1.01))
+  ml <- nlme::lme(y ~ f + x, random = list(one = nlme::pdIdent(~ Zx - 1)), data = d)
+  ids <- function(r) advice(r)$id
+  a <- advice(covariatemeans(ml, "f", covariate = "x"))
+  expect_true("random_matrix" %in% a$id)
+  expect_match(a$text[a$id == "random_matrix"], "Zx uses a numeric matrix.*spline of 'x'.*straight-line")
+  expect_identical(a$level[a$id == "random_matrix"], "caution")
+  pm <- advice(predictmeans(ml, "f", covariate = c(x = 0.5)))
+  expect_match(pm$text[pm$id == "random_matrix"], "hold it at 0")
+  expect_identical(pm$level[pm$id == "random_matrix"], "note")
+  expect_false("few_re_levels" %in% pm$id)          # the one-level group only carries the basis
+  expect_true("random_matrix" %in% ids(pm_slopes(ml, "x", "f", at = 0.5)))
+  d$Z3 <- d$Zx[, 1:3]
+  mm <- suppressMessages(lme4::lmer(y ~ f + x + (0 + Z3 | one), data = d,
+                                    control = lme4::lmerControl(check.nlev.gtr.1 = "ignore")))
+  expect_identical(pm_matrix_random(mm), "Z3")
+  # not for a random slope, a random intercept or a semireg fit
+  expect_length(pm_matrix_random(lme4::lmer(y ~ f + x + (x | g), data = d)), 0)
+  expect_length(pm_matrix_random(nlme::lme(y ~ f + x, random = ~ 1 | g, data = d)), 0)
+  expect_length(pm_matrix_random(suppressMessages(semireg(y ~ f + s(x, bs = "os"), data = d))$semer), 0)
+})
+
+test_that("glmmTMB with homdiag(0 + Z | g) gives advice random_matrix", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  d <- own_bases_1d()
+  d$one <- factor(1)
+  d$Zx <- ZOSull(d$x, intKnots = stats::quantile(unique(d$x), (1:20) / 21), range.x = c(-0.01, 1.01))
+  mt <- glmmTMB::glmmTMB(y ~ f + x + homdiag(0 + Zx | one), data = d, REML = TRUE)
+  expect_true("random_matrix" %in% advice(covariatemeans(mt, "f", covariate = "x"))$id)
+})

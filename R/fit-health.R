@@ -225,6 +225,9 @@ pm_fit_health_ <- function(model) {
   # random-effect grouping factors with few levels (semireg: not its smooth blocks)
   ng <- pm_check_re_levels(fit)
   if (inherits(model, "semireg")) ng <- ng[!names(ng) %in% names(pm_sr_block_vars(model))]
+  # a one-level group that carries a basis given as a matrix (pdIdent(~ Z - 1) | one): a smoothing variance, not one
+  # estimated from few groups (advice random_matrix says what such a term means)
+  if (any(ng == 1, na.rm = TRUE) && length(pm_matrix_random(model))) ng <- ng[is.na(ng) | ng > 1]
   few <- ng[!is.na(ng) & ng < lim$min_re_levels]
   kind <- pm_health_kind(fit)
   sparse <- if (!is.null(bnd) && any(bnd$part == "cond")) pm_health_sparse(model, fit, kind)

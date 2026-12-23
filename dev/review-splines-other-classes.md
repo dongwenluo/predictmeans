@@ -113,6 +113,14 @@ interface"; its help example is commented out). In sommer, a spatial spline is t
   Maintainer (2026-12-23): "Keep it for all": the restart runs for every fit with some variances at 0, whatever
   their number (a limit to 3 or more variances was offered and declined).
 
+- P3 (2026-12-23, maintainer: "Start P3"): advice `random_matrix` (`pm_matrix_random()`,
+  `pm_advice_matrix_random()`, `R/advice.R`). Found from the fit: the random terms' variables that hold a numeric
+  matrix of several columns (lme `reStruct` formulas, lmer/glmmTMB random-only variables; sommer from `W`: a
+  random block of several columns with values other than 0 and 1). predictmeans: a note (the means hold the term
+  at 0; differences do not depend on it); covariatemeans and pm_slopes: a caution (fixed part only; fit the smooth
+  with semireg() or gam()). A one-level group that only carries the basis is left out of `few_re_levels`. Never
+  for semireg fits, random slopes or factor terms (tests in `test-own-bases.R`, `test-sommer.R`).
+
 ## Questions for an outside check
 
 1. Check: in `mgcv::gam(method = "REML")`, does an unpenalised basis column equal to the intercept change the
