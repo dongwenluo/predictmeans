@@ -105,8 +105,9 @@
 #' squares equal to the number of observations), so that the optimizer starts near the optimum; the variance of a
 #' smooth block reported by \code{VarCorr()} or \code{varcomp()} is on that scale. lme4 can stop at a local optimum
 #' where some variances are 0 and others not (one field in 40 in a simulation of 2-D P-splines): a gaussian fit like
-#' that is optimised once more from those variances set positive, and the higher REML is kept (about twice the
-#' time; advice \code{reml_restart} says when the restart was used).
+#' that is optimised once more from those variances set to 1 (the scale of the blocks), and the higher REML is kept
+#' (about twice the time; advice \code{reml_restart} says when the restart was used). It is one more start, not a
+#' search: a higher optimum elsewhere can still be missed.
 #'
 #' Moving from 1.x: \code{smZ()} and \code{smoothZ} are superseded and were removed in 2.0 (they stop with a pointer to the formula syntax); \code{vignette("migrating")} shows each
 #' \code{smoothZ = list(sm = smZ(...))} form beside its formula form, which gives the same fit (checked in

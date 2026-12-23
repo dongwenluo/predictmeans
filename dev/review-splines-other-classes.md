@@ -146,3 +146,21 @@ interface"; its help example is commented out). In sommer, a spatial spline is t
    does restarting from that point with the zero variances set positive find a higher REML?
 6. Check: for `lme(y ~ x, random = list(g = pdIdent(~ Z - 1)))` with Z a spline basis of x, is the fixed-part
    curve the linear part only, not the fitted smooth?
+
+### Outside-check answers (2026-12-23), each tested
+1. Holds (yes for gaussian, no for known scale). Intercept plus a B-spline basis whose penalty null space holds the
+   constant, by `paraPen`: gaussian sp 6.2811 with the duplicate vs 6.2524 without; poisson 37.6594 both (the REML
+   moves by a constant only). This is why P1's curves were about 1e-4 off for gaussian fits.
+2. Holds (yes): a `cr` smooth with `C` NULL, zero rows or sum-to-zero gives identical `X` and `S` from
+   `smoothCon(absorb.cons = FALSE)` (other arguments such as `scale.penalty` still act, as the answer says).
+3. Holds (yes): with `C` of zero rows, `gamm()` stops ("Singularity in backsolve at level 0, block 1"), and
+   `gamm4()` drops a column in lmer and then stops ("singular matrix in 'backsolve'"); with sum-to-zero it fits.
+4. Holds, with a correction to our question: the constant is not one column of `Xs` but lies in its span
+   (`[1, Xs]` rank 2 of 3 without the constraint; 2 of 2 with it). `b` has a flat prior; the Intercept prior is
+   student_t, so the posterior is proper but identified along that ridge by the prior only, as the answer says.
+5. Holds: lme4 can stop at such a point (P5 field, 1 of 40 in `dev/sim-semireg-restart.R`); a restart helps when
+   it lands in the higher basin. Ours sets the zero variances to 1 (the blocks' scale), not a small step, and keeps
+   the better fit; it is not a search, and `?semireg` now says so. On the P5 field 40 random starts found nothing
+   higher than the restart's -56.958.
+6. Holds (yes): the fixed part is the linear part; the smooth needs the random part and the joint covariance of
+   (beta, u - u_hat). That is advice `random_matrix`.
