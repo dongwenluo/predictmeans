@@ -6032,5 +6032,5 @@ branch.
   gives the same clear stop. (5) The smallest df (now of the means, their differences and the row itself) is used not only
   for a gradient of 0 but where the delta SE gives under a tenth of the width of the 95% limits: an effect of 0.01%
   changed the limits by up to 50%. (6) SEs above 20 on the link scale with q above 2.8: finer angles (`fine`), 0 of 234
-  new sides short. (7) A contrast of zeros: no warning, no `response.df`. (8) `average-df.R`: simulation of the df of
-  `average = "response"` means (running). Tests for 1 to 7.
+  new sides short. (7) A contrast of zeros: no warning, no `response.df`. (8) `average-df.R`: the df of `average =
+  "response"` means, 23,278 fits: their own df miss 2.7 and 2.5% a side, the link-scale mean's 2.0 and 2.0%: kept. Tests for 1 to 7.

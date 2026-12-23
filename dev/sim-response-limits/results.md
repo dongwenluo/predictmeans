@@ -67,6 +67,17 @@ delta-method test) is gone, and this directory replaces `dev/sim-rd-wald/`.
 **Means averaged on the response scale**: the symmetric limits of a small mean miss on the high side and can lie below
 0; the limits on the link scale of the average stay in the range (`models.R avg`: 0.6 to 3.3% a side, before 2.2 to 4.3).
 
+Their df in mixed models (`average-df.R`, 2026-12-24: split plot, 5 blocks, `lmer(log(w) ~ g*h + (1 | b/h))`, means of g;
+% missed on the low and high side, nominal 2.5; simulation error about 0.15 to 0.2 a case):
+
+| block SD, effect of h | fits | median df: average / link-scale mean | df of the average (`response.df`, used) | df of the link-scale mean |
+|---|---|---|---|---|
+| 0.3, 1.5 | 5,802 | 8.1 / 4.8 | 2.5, 2.3 | 1.9, 2.1 |
+| 0.8, 1.5 | 5,802 | 5.0 / 4.2 | 3.0, 2.5 | 2.1, 2.0 |
+| 0.8, 3 | 5,804 | 6.3 / 4.2 | 2.6, 2.4 | 1.6, 1.4 |
+| 1.5, 1.5 | 5,870 | 4.3 / 4.1 | 2.7, 2.9 | 2.2, 2.6 |
+| all | 23,278 | 5.5 / 4.2 | 2.7, 2.5 | 2.0, 2.0 |
+
 **Simultaneous bands** of the difference of two lines on the response scale (`sim.R band`, 95%, 21 values of x):
 
 | Model | critical value of the model scale | covers all | that of the response-scale differences | covers all |
