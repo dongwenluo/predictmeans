@@ -79,3 +79,7 @@ gives the ranges. For a multi-factor term, `contr` takes positions or labels (`"
   predictor (advice `gam_first_predictor`).
 - Formula bases (`bs()`, `ns()`, splines2, `poly()`, `rms::rcs()`) work in lm/lmer/glmmTMB.
 - scam, gss, SpATS, fields fits stop with what to use.
+- semireg's bases (`os`, `ztps`, `lvis`, `pspline2d`, `user`) also work in `s()` of gam, gamm4 and brms (the same
+  fit as semireg). A spline given as a matrix in a random term (`sommer::vsm(ism(Z))`, `nlme::pdIdent(~ Z - 1)`,
+  `(0 + Z | g)`) gives right treatment differences, but curves and slopes are its straight-line part only (advice
+  `random_matrix`): fit curves with `s()`.

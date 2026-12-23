@@ -307,6 +307,12 @@ Next, in order (maintainer to confirm): (1) 2.0.2 is with CRAN (resubmitted 2026
 Pending with the maintainer:
 - Spline items done 2026-12-09 (see "Last done"). Still open, only when a user needs one: adapters for scam, gss,
   SpATS, fields and brms smooths (they stop clearly now).
+- Spline bases in other classes (2026-12-23, `dev/review-splines-other-classes.md`), P1-P5 done on the cloud branch
+  (`a7ae13d`..`c847652`): os/ztps/user carry mgcv's sum-to-zero constraint and lvis/pspline2d drop their constant
+  outside semireg (gam/gamm4/brms fit semireg's model); semireg's REML restart from zero variances (`pm_sr_restart()`,
+  advice `reml_restart`; maintainer: "Keep it for all"); advice `random_matrix`; article section in
+  `other-classes.Rmd`. Not yet reviewed: the Rule 1 review of `3f0d497..HEAD`, full suite and R CMD check wait.
+  Not covered by the restart: GLMMs and `semireg_tmb()`.
 
 ## The splines block (2026-12-03): where things are
 

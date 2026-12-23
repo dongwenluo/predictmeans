@@ -120,7 +120,12 @@ effects: \code{semipred()} and \code{predictmeans()} give the population curves 
 \code{anova()} tests whether they are needed (their variance is zero: each subject's curve is a straight line).
 The fits equal \code{gam(..., method = "REML")} for gaussian models (with \code{s(g, bs = "re")} for a random
 intercept), and \code{semipred()} and \code{predictmeans()} give the curves, means and their standard errors of
-\code{predict.gam()}. The variables are used as they are (not centred or scaled). Tensor products: \code{t2(x1, x2)} (Wood, Scheipl and Faraway 2013), a surface for covariates on different scales,
+\code{predict.gam()}. The bases \code{os}, \code{ztps}, \code{user}, \code{lvis} and \code{pspline2d} also work
+in \code{s()} of \code{mgcv::gam()}, \code{bam()}, \code{gamm()}, \pkg{gamm4} and \pkg{brms}: there they carry
+mgcv's sum-to-zero constraint (\code{lvis} and \code{pspline2d} drop their constant), so
+\code{gam(method = "REML")} fits the same model as \code{semireg()}. A basis given instead as a matrix in a random
+term (\code{lme}, \code{lmer}, \pkg{sommer}) gives the right treatment differences, but its curves are only the
+fixed part (advice \code{random_matrix}). The variables are used as they are (not centred or scaled). Tensor products: \code{t2(x1, x2)} (Wood, Scheipl and Faraway 2013), a surface for covariates on different scales,
 whose penalties (one per product of the marginal penalised and unpenalised parts; \code{full = TRUE} for more)
 are independent random effects, each with its own variance; the fixed terms \code{x1 + x2 + x1:x2} are added,
 and \code{by = f} gives a surface per level. It is set up without mgcv's sum-to-zero constraint on the whole
@@ -168,7 +173,10 @@ examples it reached the same optimum as \code{bobyqa} (1.x's default) faster. Ge
 which \code{semireg()} runs as \code{lmer()} and \code{glmer()} do (the result is in
 \code{fit$semer@optinfo$conv$lme4}, reported by \code{pm_check()} and \code{advice()}). Each smooth block of a formula smooth is scaled as a random intercept (sum of
 squares equal to the number of observations), so that the optimizer starts near the optimum; the variance of a
-smooth block reported by \code{VarCorr()} or \code{varcomp()} is on that scale.
+smooth block reported by \code{VarCorr()} or \code{varcomp()} is on that scale. lme4 can stop at a local optimum
+where some variances are 0 and others not (one field in 40 in a simulation of 2-D P-splines): a gaussian fit like
+that is optimised once more from those variances set positive, and the higher REML is kept (about twice the
+time; advice \code{reml_restart} says when the restart was used).
 
 Moving from 1.x: \code{smZ()} and \code{smoothZ} are superseded and were removed in 2.0 (they stop with a pointer to the formula syntax); \code{vignette("migrating")} shows each
 \code{smoothZ = list(sm = smZ(...))} form beside its formula form, which gives the same fit (checked in
