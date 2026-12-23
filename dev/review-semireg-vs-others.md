@@ -27,6 +27,17 @@ is the df. gam and gamm4 give the residual df, but these means and pairs rest on
 | 10,000 | 1.6 s | 18 s | 5.2 s | 0.2 s | 7.4 s |
 | 50,000 | 7.5 s | 89 s | 39 s | 0.8 s | 52 s |
 
+**Time by number of groups G** (outside check 3; `dev/sim-semireg-vs-others/timing-groups.R`): `bam()` holds
+`s(g, bs = "re")` as G dense columns, lme4 keeps them sparse.
+
+| n | G | semireg | bam | bam, discrete = TRUE |
+|---|---|---|---|---|
+| 10,000 | 50 | 1.8 s | 0.2 s | 0.06 s |
+| 10,000 | 500 | 2.8 s | 8.0 s | 1.7 s |
+| 10,000 | 2,000 | 5.2 s | 325 s | 67 s |
+| 50,000 | 50 | 7.6 s | 0.7 s | 0.1 s |
+| 50,000 | 2,000 | 11.9 s | 626 s | 86 s |
+
 ## Pros and cons
 
 **`semireg()`** (lme4)
@@ -48,7 +59,7 @@ is the df. gam and gamm4 give the residual df, but these means and pairs rest on
   - Smooths: `te()` is fitted as `t2()` and `ti()` is refused. There are no shape constraints (scam) and no
     location-scale families (gam).
   - The REML restart is for gaussian fits only.
-  - For very large n, `bam()` is ten times faster.
+  - For very large n with few groups, `bam()` is ten times faster (with many groups it is far slower, below).
 
 **`semireg_tmb()`** (glmmTMB)
 - Pros:
@@ -65,7 +76,8 @@ is the df. gam and gamm4 give the residual df, but these means and pairs rest on
 **`mgcv::gam()` / `bam()`**
 - Pros:
   - Every mgcv smooth (`te`, `ti`, adaptive, cyclic, soap film, MRF) and location-scale families.
-  - `bam()` is fast for large n.
+  - `bam()` is fast for large n when the random effects have few levels; with many levels it is far slower than
+    lme4 (dense columns, below).
   - `vcov(unconditional = TRUE)`, mgcv's correction for the smoothing parameters, used by predictmeans.
   - semireg's bases work in `s()` (P1, P2).
 - Cons:
@@ -116,3 +128,14 @@ gam, bam or scam, keeping in mind that their df are residual df.
    `lme4::lmer()`-based fits for n of 10,000 or more?
 4. Check: does `gamm4()` refuse `te()` smooths and ask for `t2()`, because the penalties of `te()` overlap and
    cannot be written as independent random-effect blocks?
+
+### Outside-check answers (2026-12-23), each tested
+1. Holds (yes, with the same basis, the re terms left out of the mean, and gam's default `Vp`). A split plot (6 blocks,
+   3 whole plots, 2 subplots, 11 times): means equal, SEs 0.16901 in semireg (with and without Kenward-Roger) and
+   gam; df 11.0 against 370. The REMLs differ by a constant (-137.07 vs -138.31), as the answer says. predictmeans
+   leaves the `re` terms out of gam means by itself.
+2. Holds (yes): the coverage in the table above (gam, gamm4 0.92-0.94 with residual df; semireg 0.94-0.96).
+3. Holds: our claim was wrong as a general rule. `bam()` is faster only with few groups; with 500 or more levels
+   lme4's sparse fit wins (table above). The vignette and the pros and cons now say so.
+4. Holds (yes): gamm4 stops for `te()` and `ti()` with "te smooths not useable with gamm4: use t2 instead"; `t2()`
+   fits.

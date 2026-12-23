@@ -519,13 +519,15 @@ predictmeans(fp, "g", covariate = c(x = 1.5))$means[c("g", "estimate", "std.erro
 | A designed experiment (blocks, plots, subjects, crossed or nested effects) with curves | `semireg()` | smoothing variances by REML with the design's; means and differences with the design's df; derivatives, simultaneous bands, tests of equal curves and of each smooth (`anova()`) |
 | As above, with counts (negative binomial, zero inflation), proportions (beta) or AR1 errors | `semireg_tmb()` | glmmTMB's families and covariance structures, the same df; slower |
 | A field trial with a spatial trend | `semireg()` with `bs = "lvis"` or `"pspline2d"` (`?spatial_splines`) | checked against Genstat; the same bases fit the same model in `gam()`, `gamm4()` and brms |
-| Many observations, independent | `gam()`, or `bam()` for very large data | fast; the residual df are right when the observations are independent |
+| Many observations, independent | `gam()`, or `bam()` for very large data | fast; the residual df are right when the observations are independent; `bam()` slows down with a random effect of many levels |
 | `te()`/`ti()`, soap film, location-scale families | `gam()` | not available in `semireg()` |
 | A monotone or convex curve | `scam::scam()` | shape constraints |
 | A Bayesian fit | brms or `rstanarm::stan_gamm4()` | `s()` with mgcv's bases, or semireg's |
 
 Time for one smooth and a random intercept of 50 groups (one core): `semireg()` 0.7 s at 2,000 rows and 7.5 s at
 50,000; `semireg_tmb()` 5 s and 89 s; `gam()` 0.9 s and 39 s; `bam()` 0.07 s and 0.8 s; `gamm4()` 1.6 s and 52 s.
+With many groups the order turns: at 10,000 rows and 2,000 groups `semireg()` took 5 s and `bam()` 325 s (67 s with
+`discrete = TRUE`), because `bam()` holds the random effect as dense columns and lme4 keeps it sparse.
 
 A spline basis given as a matrix in a random term (sommer, `lme()`, `lmer()`) gives the right treatment
 differences, but predictmeans then sees only its fixed part: its curves are straight lines (advice

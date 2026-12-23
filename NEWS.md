@@ -180,6 +180,9 @@
 
 ## Documentation
 
+* `vignette("smooth")`: `bam()` is fast only when the random effects have few levels; with 2,000 groups it took
+  325 s where `semireg()` took 5 s (outside check).
+
 * `vignette("smooth")`: the split-plot example fitted by `mgcv::gam()` beside `semireg()` (the same differences and
   standard errors; residual df 166 against 17), with the coverage of 1000 simulated split plots (`semireg()`
   0.94-0.96, `gam()` and `gamm4()` 0.92-0.94); a new section "semireg(), semireg_tmb() or another fitter?" with
