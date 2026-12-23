@@ -1,0 +1,91 @@
+# predictmeans' own spline bases in other model classes (review, 2026-12-23)
+
+The maintainer asked: can the splines built into predictmeans be used in other classes that fit splines (sommer
+for geo-spatial smooths, and others)?
+
+## What predictmeans has
+
+- Five mgcv smooth classes: `bs = "os"` (O'Sullivan), `"ztps"` (thin plate, 2-D), `"lvis"`, `"pspline2d"` (field
+  trials) and `"user"`. They are registered when predictmeans is loaded, so any package that builds smooths with
+  `mgcv::smoothCon()` can use them.
+- `ZOSull()` and `Ztps()` build the random-effect matrix Z of a mixed-model spline. They are internal, and `smZ()`
+  stops since 2.0.
+
+## Checks run (scripts `sp1.R`-`sp9.R` in the session scratchpad; simulated data, 150 rows in 1-D, a 12 x 10 field in 2-D)
+
+**Route A: the basis as `s(x, bs = ...)` in another mgcv-based fitter.** The reference is semireg's REML fit of
+the same model.
+
+| fitter | os | ztps | lvis / pspline2d | user |
+|---|---|---|---|---|
+| gam, bam | fit; predictmeans = `predict.gam()` (0) but not semireg's REML fit: curves 1.5e-4 off | pairs 2.9e-4 off | pairs 7e-4 / 1.5e-2 off, SEs down to 0.90 of semireg's | fit |
+| scam | fit; = `predict.scam()` (0) | | | |
+| gamm, gamm4 (and so `stan_gamm4`) | error "singular" | error | error "nothing to replace with" | error "singular" |
+| brms | builds, but `Xs` holds a constant: the intercept twice, not identified under flat priors | | | |
+
+Cause: the bases carry the constant and x with no constraint (`object$C` has no rows), as semireg needs. mgcv gam
+then has an unpenalised column equal to the intercept (rank p - 1). That changes the REML criterion, so the
+smoothing parameter is slightly off. gamm and gamm4 cannot fit a duplicated fixed column.
+
+Prototype (not committed): `C = colSums(X)` (mgcv's own sum-to-zero constraint) for os and ztps:
+- gam = semireg (6.5e-8, SE ratio 1);
+- gamm4 = semireg (1e-10; ztps pairs 2.6e-10);
+- gamm fits, and brms `Xs` has one column (x);
+- semireg itself is unchanged (it calls `smoothCon(absorb.cons = FALSE)`; 4e-11).
+
+The same change for lvis/pspline2d breaks their sparse multi-penalty path. gamm4 also refuses their own
+`smooth2random()`.
+
+**Route B: Z as a random-effect matrix** (Z from `Ztps()`; fixed part trt + col + row). Treatment differences:
+
+| fit | pairs vs semireg | SE ratio | df |
+|---|---|---|---|
+| sommer `mmes(random = ~ vsm(ism(Z)))` | 1.9e-6 | 0.992-0.997 (no KR) | z tests, advice `sommer_df` |
+| `lme(random = list(one = pdIdent(~ Z - 1)))` | 5e-8 | 1 | KR, = semireg |
+| `glmmTMB(... + homdiag(0 + Z \| one))` | 3e-9 | 0.992-1.000 | |
+
+Problems:
+1. **Silent wrong answer: curves.** `covariatemeans()` / `pm_slopes()` of x in these fits give only the fixed
+   linear part: 0.178 and -0.405 at x = 0.25 and 0.75, where the truth is 1 and -1. predictmeans cannot see that Z
+   is a basis of x.
+2. **Means mean something else.** The means of these fits are the fixed part (the spline at 0); semireg's include
+   the surface at the given point. Here they differ by 0.2, with SEs 3.4 times as large. The pairs are the same.
+   No line says which mean it is.
+3. **Builders internal.** `ZOSull()` and `Ztps()` can only be reached with `:::`.
+
+sommer's own 2-D P-spline `spl2Dc()` does not fit in sommer 4.5.32 `mmes()` ("must use the vsm() descriptor
+interface"; its help example is commented out). In sommer, a spatial spline is therefore only a Z matrix.
+
+## Plan (for the maintainer's approval)
+
+- **P1. Constraint for os, ztps and user** (null part linear or constant): `C = colSums(X)`. Then gam and bam give
+  semireg's REML fit, and gamm, gamm4, `stan_gamm4` and brms work. semireg is unchanged (snapshot; a 1e-10 change
+  is the most expected).
+  - Tests: gam = semireg (1e-6); gamm4 = semireg; brms standata without a constant column (skip if not installed).
+  - NEWS "Changes that affect results": gam fits with these bases move by about 1e-4.
+- **P2. lvis and pspline2d outside semireg.** First confirm the cause of gam's difference (expected: the same
+  redundant constant). Then either make the constraint work on their sparse path, or stop outside semireg with a
+  clear message. Decide by test.
+- **P3. Explained.** An advice line when a random term's covariate is a numeric matrix:
+  - which fits: lme `pdIdent(~ Z - 1)`, lmer/glmmTMB `(0 + Z | g)`, sommer `vsm(ism(Z))`;
+  - curves and slopes: "fixed part only; a spline inside a random term is not in them: fit it with
+    `semireg()`/`gam()` for curves";
+  - means: "the random spline is held at 0; the pairs are not affected".
+  Only for such fits.
+- **P4. Docs.** A short section in the article on other classes: the tables above, and the route to use (curves:
+  semireg, gam, gamm4; spatially adjusted treatment pairs: any of them, sommer included).
+- **Question for the maintainer:** export a Z builder (e.g. `spline_Z(x, bs = "os" | "ztps", k)`, for sommer and
+  lme users) or keep `ZOSull()`/`Ztps()` internal? Recommendation: keep them internal. 2.0 removed `smZ()`, curves
+  from such fits cannot be right, and `s()` in semireg/gam/gamm4 covers the use.
+
+## Questions for an outside check
+
+1. Check: in `mgcv::gam(method = "REML")`, does an unpenalised basis column equal to the intercept change the
+   estimated smoothing parameter (through the count of unpenalised coefficients in the REML criterion)?
+2. Check: does `mgcv::smoothCon(absorb.cons = FALSE)` leave the design and penalty unchanged whatever `object$C` is?
+3. Check: do `gamm()` and `gamm4()` fail when a smooth's null space contains the constant and the model has an
+   intercept?
+4. Check: in brms, is an `Xs` column equal to a constant, next to the model intercept, unidentified under the
+   default flat prior on `b`?
+5. Check: for `lme(y ~ x, random = list(g = pdIdent(~ Z - 1)))` with Z a spline basis of x, is the fixed-part
+   curve the linear part only, not the fitted smooth?
