@@ -196,8 +196,11 @@ effective**. Check every change against all four before it is done:
   (`dev/sim-survey-margins/`); `options(predictmeans.survey_margins = FALSE)` holds the mix fixed.
 - Limits on the response scale (maintainer, 2026-12-23: accurate and robust, not just equal to emmeans): differences and
   contrasts of back-transformed means get profile limits (extremes over the means' confidence region on the model
-  scale; the search scans the whole region, checked by brute force, so a flat part of the inverse link or a second
-  local maximum cannot stop it), never estimate +- t SE; means with `average = "response"` their limits on the link scale of the average;
+  scale), never estimate +- t SE. The search: for pairs the whole edge of the region is scanned, so a flat part of the
+  inverse link or a second local maximum cannot stop it; for three or more means (and pairs whose back-transformation
+  turns) the starts come from dynamic programming, the best to a grid for independent or equally correlated means, then
+  it climbs; for other correlations it is a search from many starts, checked by brute force but not guaranteed.
+  Means with `average = "response"` get their limits on the link scale of the average;
   `equivalence_scale = "response"` tests by the same limits; only in `R/response-limits.R`
   (`dev/sim-response-limits/`). SEs stay delta-method. emmeans' `regrid()` is the reference for estimate and SE only.
 - Letter groups lowercase (a, b, c) by default everywhere (maintainer, 2026-12-09); `options(predictmeans.letters =
