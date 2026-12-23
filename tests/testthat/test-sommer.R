@@ -138,7 +138,7 @@ test_that("mmes with a spline basis as a random matrix gives advice random_matri
   d$y <- sin(2 * pi * d$x) + (d$f == "2") + rnorm(150, sd = 0.3)
   Zx <- ZOSull(d$x, intKnots = stats::quantile(unique(d$x), (1:20) / 21), range.x = c(-0.01, 1.01))
   m <- pm_som_fit(sommer::mmes(y ~ f + x, random = ~ vsm(ism(Zx)) + g, rcov = ~ units, data = d))
-  expect_identical(pm_matrix_random(m), "Zx")                  # found from the fit, not from this environment
+  expect_identical(as.vector(pm_matrix_random(m)), "Zx")                  # found from the fit, not from this environment
   expect_true("random_matrix" %in% advice(pm_som_fit(covariatemeans(m, "f", covariate = "x")))$id)
   m2 <- pm_som_fit(sommer::mmes(y ~ f + x, random = ~ g, rcov = ~ units, data = d))
   expect_length(pm_matrix_random(m2), 0)

@@ -49,6 +49,27 @@ test_that("bs = \"ztps\" and bs = \"user\" in gam give semireg()'s treatment dif
   }
 })
 
+test_that("a user basis with a penalty whose unpenalised part holds the constant is constrained outside semireg", {
+  skip_on_cran()
+  skip_if_not_installed("gamm4")
+  set.seed(5)
+  dp <- data.frame(x = runif(150, 0, 3), g = factor(rep(c("a", "b"), 75)))
+  dp$y <- sin(2 * dp$x) + 0.5 * (dp$g == "b") + rnorm(150, 0, 0.3)
+  kn <- seq(-0.75, 3.75, by = 0.25)
+  bsp <- function(x) splines::splineDesign(kn, x, ord = 4, outer.ok = TRUE)
+  P2 <- crossprod(diff(diag(length(kn) - 4), differences = 2))
+  fo <- y ~ g + s(x, bs = "user", xt = list(basis = bsp, penalty = P2))
+  mm <- function(m) suppressMessages(predictmeans(m, "g", covariate = c(x = 1.5)))$means$estimate
+  ref <- mm(suppressMessages(semireg(fo, data = dp)))
+  g <- mgcv::gam(fo, data = dp, method = "REML")
+  expect_equal(g$rank, length(coef(g)))
+  expect_equal(mm(g), ref, tolerance = 1e-6)
+  expect_equal(mm(gamm4::gamm4(fo, data = dp)$gam), ref, tolerance = 1e-6)
+  # an identity penalty (iid coefficients) leaves nothing unpenalised: no constraint
+  sm <- mgcv::smoothCon(mgcv::s(x, bs = "user", xt = list(basis = bsp, null = "none")), data = dp)[[1]]
+  expect_equal(nrow(sm$C), 0)
+})
+
 test_that("gamm and gamm4 fit models with bs = \"os\"", {
   skip_on_cran()
   skip_if_not_installed("gamm4")
@@ -94,7 +115,23 @@ test_that("gam and gamm4 with bs = \"lvis\" or \"pspline2d\" fit semireg()'s mod
     expect_equal(own_pairs(g, cv)$estimate, ref$estimate, tolerance = 1e-5)
     g4 <- gamm4::gamm4(fo[[nm]], data = d, REML = TRUE)
     expect_equal(own_pairs(g4$gam, cv)$estimate, ref$estimate, tolerance = 1e-5)
+    # the SEs too (pen.ind in the order of gamm4's coefficients; review of 2026-12-23: up to 1.4 times gam's)
+    expect_equal(own_pairs(g4$gam, cv)$std.error, own_pairs(g, cv)$std.error, tolerance = 1e-4)
   }
+  # gamm4 with a factor 'by' (each level's blocks need their own term names)
+  d$half <- factor(ifelse(d$row <= 5, "a", "b"))
+  fb <- y ~ trt + half + s(col, by = half, bs = "lvis", xt = list(grid = 1:12))
+  g4 <- gamm4::gamm4(fb, data = d, REML = TRUE)
+  expect_equal(as.numeric(stats::logLik(g4$mer)), -as.numeric(mgcv::gam(fb, data = d, method = "REML")$gcv.ubre),
+               tolerance = 1e-6)
+  # semireg's own build makes no dense q x q permutation (it reads trans.A)
+  op <- predictmeans:::pm_psp_state$semireg
+  assign("semireg", TRUE, envir = predictmeans:::pm_psp_state)
+  sm <- mgcv::smoothCon(mgcv::s(col, bs = "lvis", xt = list(grid = 1:12)), data = d)[[1]]
+  r <- mgcv::smooth2random(sm, character(0), type = 2)
+  assign("semireg", op, envir = predictmeans:::pm_psp_state)
+  expect_null(r$trans.U)
+  expect_identical(names(r$rand), names(sm$S))
 })
 
 test_that("gamm fits bs = \"lvis\" (nlme form of the random effects)", {
@@ -128,7 +165,12 @@ test_that("a numeric matrix in a random term gives advice random_matrix (lme, lm
   d$Z3 <- d$Zx[, 1:3]
   mm <- suppressMessages(lme4::lmer(y ~ f + x + (0 + Z3 | one), data = d,
                                     control = lme4::lmerControl(check.nlev.gtr.1 = "ignore")))
-  expect_identical(pm_matrix_random(mm), "Z3")
+  expect_identical(as.vector(pm_matrix_random(mm)), "Z3")
+  expect_identical(attr(pm_matrix_random(mm), "groups"), "one")
+  # random regression: a matrix in a group of many levels is each subject's deviation from the fixed curve
+  d$L <- stats::poly(d$x, 2)
+  expect_length(pm_matrix_random(suppressMessages(lme4::lmer(y ~ f + x + (0 + L | g), data = d))), 0)
+  expect_length(pm_matrix_random(nlme::lme(y ~ f + x, random = list(g = nlme::pdDiag(~ L - 1)), data = d)), 0)
   # not for a random slope, a random intercept or a semireg fit
   expect_length(pm_matrix_random(lme4::lmer(y ~ f + x + (x | g), data = d)), 0)
   expect_length(pm_matrix_random(nlme::lme(y ~ f + x, random = ~ 1 | g, data = d)), 0)

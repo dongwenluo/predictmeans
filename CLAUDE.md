@@ -215,7 +215,7 @@ effective**. Check every change against all four before it is done:
   parameterisation, Genstat/SAS run, mgcv at a fixed smoothing parameter), and it adds no hard dependency (own
   bases so far: `os`, `ztps`, `lvis`, `pspline2d`, the `user` hook; outside semireg os, ztps and user carry mgcv's
   sum-to-zero constraint (`pm_sm_constraint()`) and lvis/pspline2d drop their constant (`pm_psp_constraint()`), so
-  gam/gamm/gamm4/brms fit semireg's model; 2026-12-23). Otherwise reuse: unpenalised bases
+  gam/gamm4/brms fit semireg's model; gamm and bam can stop below the REML optimum of the many-variance bases; 2026-12-23). Otherwise reuse: unpenalised bases
   (`bs`, `ns`, splines2, `poly`) in the formula of lm/lmer/glmmTMB through their saved `predvars`
   (`pm_basis_stable_check()` stops a basis that cannot be rebuilt); penalised smooths from mgcv's constructors
   in `semireg()`; other packages' fitted models through an adapter (`pm_basis()` etc.). Never copy a basis

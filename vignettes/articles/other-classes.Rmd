@@ -160,14 +160,15 @@ the table below.
 
 The bases of `semireg()` (`bs = "os"`, `"ztps"`, `"lvis"`, `"pspline2d"`, `"user"`) are mgcv smooth classes, so any
 fitter that builds smooths with mgcv takes them in `s()`. Outside `semireg()` they carry mgcv's constraint, so the
-fit is `semireg()`'s model: `gam(method = "REML")` and `gamm4()` give `semireg()`'s REML fit (to 1e-6), `gamm()` the
-same within nlme's tolerance, and brms or `stan_gamm4()` the same model with priors.
+fit is `semireg()`'s model: `gam(method = "REML")` and `gamm4()` give `semireg()`'s REML fit (to 1e-6), and brms or
+`stan_gamm4()` the same model with priors. `gamm()` and `bam()` fit them too, but with several variances (2-D
+`lvis`, `pspline2d`) they can stop well below the REML optimum: use `gam()` or `gamm4()` for those.
 
 ```r
 library(mgcv)
 fo <- y ~ trt + s(col, row, bs = "pspline2d", xt = list(grid = list(col = 1:12, row = 1:10)))
 predictmeans(gam(fo, data = d, method = "REML"), "trt", covariate = c(col = 6.5, row = 5.5))
-predictmeans(semireg(fo, data = d), "trt", covariate = c(col = 6.5, row = 5.5))   # the same means (to 1e-5)
+predictmeans(semireg(fo, data = d), "trt", covariate = c(col = 6.5, row = 5.5))   # the same means (to 2e-5)
 ```
 
 A spline can also be given as a random-effect matrix Z (sommer `vsm(ism(Z))`, lme `pdIdent(~ Z - 1)`, lmer or

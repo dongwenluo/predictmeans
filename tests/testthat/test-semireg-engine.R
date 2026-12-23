@@ -499,6 +499,12 @@ test_that("a second REML start leaves a local optimum with variances at 0 (P5)",
   a <- advice(sr)
   expect_true("reml_restart" %in% a$id)
   expect_match(a$text[a$id == "reml_restart"], "-57.066.*-56.958")
+  # anova's refits start from the full fit too: a variance estimated at 0 gets LRT 0 (review of 2026-12-23: 0.21
+  # when the reduced fit stopped at the local optimum the full fit had left)
+  sm <- anova(sr)$smooth
+  v0 <- !is.na(sm$variance) & sm$variance < 1e-8
+  expect_true(any(v0))
+  expect_equal(sm$LRT[v0], rep(0, sum(v0)), tolerance = 1e-6)
   # a fit whose restart finds nothing better keeps the first fit and says nothing
   set.seed(1)
   d$y <- as.numeric(d$trt) / 2 + sin(d$col / 3) + cos(d$row / 4) + rnorm(120, sd = 0.3)

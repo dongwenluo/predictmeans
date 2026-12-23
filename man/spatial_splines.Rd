@@ -47,8 +47,10 @@ share a variance keep their relative scales. \code{k}, \code{m}, \code{fx = TRUE
 curves \code{(s(...) | g)} are not available; factors go in \code{by}. Blocks with more columns than
 observations (a full grid with missing plots) are fitted by \code{semireg()}; \code{semireg_tmb()} stops for
 them (use a smaller \code{nseg}). In \code{s()} of \code{mgcv::gam()}, \code{bam()}, \code{gamm()}, \pkg{gamm4}
-or \pkg{brms} the constant column is dropped, so \code{gam(method = "REML")} fits the same model as
-\code{semireg()} (REML to 1e-6).
+or \pkg{brms} the constant column is dropped, so \code{gam(method = "REML")} and \pkg{gamm4} fit the same model
+as \code{semireg()} (REML to 1e-6). \code{gamm()} and \code{bam()} can stop well below the REML optimum of these
+many-variance bases (2-D \code{lvis}: 0.56 in log-likelihood with \code{gamm()}); use \code{gam()} or
+\pkg{gamm4}.
 
 Checked on a 15 x 10 trial with 3 missing plots against Genstat 24 runs with the same bases (LVIS with three
 variances and with one, cubic with the sum interaction): REML to 1e-8, treatment means, SEs and the surface to

@@ -2,6 +2,11 @@
 
 ## Changes that affect results
 
+* `anova()` of a gaussian `semireg()` fit refits each reduced model also from the full fit's variances and keeps
+  the higher REML, so a reduced model that holds the full optimum cannot stop below it at a local optimum. On the
+  field where the REML restart was needed, three smooth blocks estimated at variance 0 had LRT 0.21 (p = 0.32);
+  now 0. The tests of smooth variances take up to 40% longer when a second refit is needed.
+
 * `semireg()` (gaussian, lme4 engine): when lme4 stops with some variances at 0 and others not, the fit is
   restarted once with the zero variances set positive, and the higher REML is kept (advice `reml_restart` says so).
   On a 12 x 10 field with `s(col, row, bs = "pspline2d")` lme4 had stopped at a local optimum (REML -57.07 against
@@ -11,9 +16,12 @@
 * predictmeans' own spline bases `s(x, bs = "os")`, `"ztps"` and `"user"` now carry mgcv's sum-to-zero constraint
   in fitters other than `semireg()`. `gam()` and `bam()` fits with them now give `semireg()`'s REML fit (before, the
   basis's constant doubled the intercept and curves were about 1e-4 off); `gamm()`, `gamm4()` and brms, which
-  stopped or doubled the intercept, now fit them. The same for `bs = "lvis"` and `"pspline2d"` (the basis's
-  constant is dropped outside `semireg()`): `gam()` fits them as `semireg()` does (pairs moved by up to 1.5e-2 on a
-  test field), and `gamm4()` and `gamm()` now fit them. `semireg()` results are unchanged.
+  stopped or doubled the intercept, now fit them (a `user` basis with a penalty whose unpenalised part holds the
+  constant, such as B-splines with a difference penalty, too). The same for `bs = "lvis"` and `"pspline2d"` (the
+  basis's constant is dropped outside `semireg()`): `gam()` and `gamm4()` fit them as `semireg()` does (pairs moved
+  by up to 1.5e-2 on a test field), also with a factor `by`. With several variances (2-D `lvis`, `pspline2d`),
+  `gamm()` and `bam()` can stop well below the REML optimum (2-D `lvis`: 0.56 in log-likelihood): use `gam()`,
+  `gamm4()` or `semireg()` for them. `semireg()` results are unchanged.
 
 * Containment df (`df_method = "containment"` for lmer; the default for sommer fits): a random effect now also
   contains a fixed term when, in the data, the term's columns lie in the span of its Z, not only when it has the

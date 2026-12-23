@@ -123,7 +123,8 @@ intercept), and \code{semipred()} and \code{predictmeans()} give the curves, mea
 \code{predict.gam()}. The bases \code{os}, \code{ztps}, \code{user}, \code{lvis} and \code{pspline2d} also work
 in \code{s()} of \code{mgcv::gam()}, \code{bam()}, \code{gamm()}, \pkg{gamm4} and \pkg{brms}: there they carry
 mgcv's sum-to-zero constraint (\code{lvis} and \code{pspline2d} drop their constant), so
-\code{gam(method = "REML")} fits the same model as \code{semireg()}. A basis given instead as a matrix in a random
+\code{gam(method = "REML")} and \pkg{gamm4} fit the same model as \code{semireg()}; with several variances
+(2-D \code{lvis}, \code{pspline2d}) \code{gamm()} and \code{bam()} can stop well below the REML optimum. A basis given instead as a matrix in a random
 term (\code{lme}, \code{lmer}, \pkg{sommer}) gives the right treatment differences, but its curves are only the
 fixed part (advice \code{random_matrix}). The variables are used as they are (not centred or scaled). Tensor products: \code{t2(x1, x2)} (Wood, Scheipl and Faraway 2013), a surface for covariates on different scales,
 whose penalties (one per product of the marginal penalised and unpenalised parts; \code{full = TRUE} for more)

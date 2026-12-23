@@ -92,8 +92,9 @@ interface"; its help example is commented out). In sommer, a spatial spline is t
   mgcv as dropping that column, so the penalties stay diagonal selectors); `smooth2random.pm_pspline.smooth()` also
   returns mgcv's `trans.D`, `trans.U`, `rind` and the type 1 (nlme) form, so gamm4 and gamm fit them (semireg reads
   `trans.A`, unchanged). gam REML = semireg's to 1e-6 and pairs to 1e-7 for lvis (1-D, 2-D), pspline2d 1-D and the
-  semiconstrained 2-D surface; gamm4 the same; gamm within nlme's tolerance (REML 1e-3 below the optimum, as for
-  mgcv's own `cr`).
+  semiconstrained 2-D surface; gamm4 the same. gamm: 1-D lvis within 1.5e-3 of the optimum, but 2-D lvis 0.56 below
+  it and semiconstrained pspline2d 0.067 (Rule 1 review, 2026-12-23); bam stopped 0.63 below on the P5 field; so
+  gamm and bam are not recommended for the many-variance bases.
 - **New finding (P5, open): semireg's default 2-D pspline2d fit stopped at a local REML optimum.** Test field
   (12 x 10, nseg = c(6, 4), 5 variances): semireg -57.0656; gam and gamm4 -56.9582; 30 random starts of semireg's own
   deviance function (`lme4::mkLmerDevfun()` on its `Zt`) best -56.9582. The two fits put the variance in different
@@ -123,6 +124,14 @@ interface"; its help example is commented out). In sommer, a spatial spline is t
 
 - P4 (2026-12-23): section "predictmeans' spline bases in other classes" in `vignettes/articles/other-classes.Rmd`
   (both routes, a table of what is right on each, advice `random_matrix`). All of P1-P5 done.
+
+- Rule 1 review (2026-12-23) of `3f0d497..5e7e7ca`: 13 findings, all fixed. gamm4 SEs of pspline2d were wrong
+  (pen.ind in the basis's order, not mgcv's coefficient order); gamm4 failed with a factor `by` (term names); a
+  penalised `user` basis was left unconstrained; anova's refits could stop at the local optimum the full fit's
+  restart had left (LRT 0.21 for variances at 0; now refitted also from the full fit's values,
+  `pm_sr_refit_from_full()`); `random_matrix` fired for random regression (now only one-level groups); gamm and bam
+  stop well below the REML optimum of 2-D lvis/pspline2d (docs say so). Restart evidence in
+  `dev/sim-semireg-restart.R`.
 
 ## Questions for an outside check
 

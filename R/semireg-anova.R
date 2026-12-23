@@ -239,10 +239,41 @@ pm_sr_refit <- function(object, drop = character(0), random = NULL, whole = FALS
     if (!is.null(r$offset)) cl$offset <- quote(sr_off)
   }
   fit <- quiet(eval(cl, e))
+  # gaussian lme4 refits: also from the full fit's variances (the dropped ones left out), the higher REML kept. A
+  # reduced model that holds the full optimum (a dropped variance at 0) then cannot stop below it at a local optimum
+  # (review of 2026-12-23: LRT 0.21 for a variance estimated at 0 after the full fit's restart, pm_sr_restart())
+  fam <- r$family
+  if (identical(cl[[1]], as.name("pm_semireg_lme4")) &&
+      (is.null(fam) || (identical(fam$family, "gaussian") && identical(fam$link, "identity")))) {
+    fit <- pm_sr_refit_from_full(object, fit, cl, e)
+  }
   # whole = TRUE: the semireg result (its glmmTMB structure 'tmbf' is needed
   # by the parametric bootstrap, R/vc-test.R)
   if (whole) return(fit)
   if (is.list(fit) && !is.null(fit$semer)) fit$semer else fit
+}
+
+## A second refit started from the full fit's variance parameters (matched by name; the reduced model's own value
+## for any it does not share), made only when the reduced deviance is lower there than at the first refit's optimum
+## (one evaluation), and kept when its REML is higher by more than 1e-4.
+pm_sr_refit_from_full <- function(object, fit, cl, e) {
+  sem <- function(f) if (is.list(f) && !is.null(f$semer)) f$semer else f
+  th0 <- tryCatch(lme4::getME(object$semer, "theta"), error = function(e) NULL)
+  th1 <- tryCatch(lme4::getME(sem(fit), "theta"), error = function(e) NULL)
+  if (length(th0) < 2 || !length(th1) || is.null(names(th1)) || !all(names(th1) %in% names(th0))) return(fit)
+  st <- th0[names(th1)]
+  if (max(abs(st - th1)) < 1e-6) return(fit)
+  # one evaluation first: refit only when the reduced model's deviance is already lower at the full fit's values
+  dfn <- tryCatch(sem(fit)@semireg_info$devfun, error = function(e) NULL)
+  if (is.function(dfn)) {
+    better <- tryCatch(dfn(unname(st)) < dfn(unname(th1)) - 2e-4, error = function(e) TRUE)
+    dfn(unname(th1))                       # the fit's own state back (its merMod reads the deviance's environment)
+    if (!isTRUE(better)) return(fit)
+  }
+  cl$start <- unname(st)
+  fit2 <- tryCatch(pm_quiet(eval(cl, e)), error = function(err) NULL)
+  if (is.null(fit2)) return(fit)
+  if (as.numeric(stats::logLik(sem(fit2))) > as.numeric(stats::logLik(sem(fit))) + 1e-4) fit2 else fit
 }
 
 ## logLik of an lm on the REML scale when the full fit was REML.

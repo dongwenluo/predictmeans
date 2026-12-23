@@ -663,7 +663,7 @@ smooth.construct.user.smooth.spec <- function(object, data, knots) {
   object$S <- list(as.matrix(Matrix::bdiag(matrix(0, ncol(N), ncol(N)), P)))
   object$rank <- attr(P, "rank")
   object$null.space.dim <- ncol(N) + ncol(B) - attr(P, "rank")
-  object$C <- pm_sm_constraint(object$X, null != "none")
+  object$C <- pm_sm_constraint(object$X, pm_user_has_constant(N, B, P))
   object$bs.dim <- ncol(object$X)
   object$df <- ncol(object$X)
   object$user_basis <- f
@@ -685,6 +685,19 @@ Predict.matrix.user.smooth <- function(object, data) {
          "at the values to predict.", call. = FALSE)
   }
   cbind(pm_user_null(x, object$user_null), B)
+}
+
+## Whether the unpenalised part of a user basis (its null part N and the basis directions B v the penalty leaves
+## alone, P v = 0) holds the constant: then it doubles the model's intercept outside semireg() and needs mgcv's
+## constraint (pm_sm_constraint()); e.g. B-splines, which sum to 1, with a difference penalty.
+pm_user_has_constant <- function(N, B, P) {
+  if (ncol(N)) return(TRUE)                                  # null = "linear" or "constant": the constant itself
+  if (attr(P, "rank") >= ncol(P)) return(FALSE)
+  e <- eigen(P, symmetric = TRUE)
+  U <- B %*% e$vectors[, e$values <= 1e-8 * max(abs(e$values), 1), drop = FALSE]
+  one <- rep(1, nrow(B))
+  r <- qr.resid(qr(U), one)
+  sum(r^2) <= 1e-10 * length(one)
 }
 
 ## The fixed part of a user basis: the constant and the covariates, the

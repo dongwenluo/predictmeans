@@ -121,7 +121,7 @@ pm_advice_get <- function(x) {
 #'   \code{ranef_conditional_fixed} \tab se_ranef \tab conditional SEs of a random term that contains a fixed factor \cr
 #'   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
 #'   \code{random_matrix} \tab predictmeans, covariatemeans, pm_slopes \tab a random term whose covariate is a numeric matrix (a spline or spatial basis given as Z): means hold it at 0; curves and slopes are the fixed part only \cr
-#'   \code{reml_restart} \tab semireg \tab lme4 stopped at a local optimum of the REML with some variances at 0; a restart reached a higher REML, and that fit is used \cr
+#'   \code{reml_restart} \tab semireg \tab lme4 stopped at a local optimum of the REML (or ML) with some variances at 0; a restart reached a higher one, and that fit is used \cr
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
 #'   \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
@@ -777,37 +777,51 @@ pm_advice_mmrm_kr <- function(model, user_vcov = FALSE) {
     "vcov = \"Kenward-Roger-Linear\" for the standard adjustment."), "note")
 }
 
-## Random terms whose covariate is a numeric matrix of several columns: a spline or spatial basis given as Z, as in
-## lme(random = list(g = pdIdent(~ Z - 1))), lmer or glmmTMB (0 + Z | g), sommer vsm(ism(Z)). predictmeans sees the
-## fixed part only, so a curve of x is its linear part, not the smooth: 0.18 and -0.41 where the truth was 1 and -1
-## (dev/review-splines-other-classes.md, P3). Returns the names of those covariates (none for semireg fits, whose
+## Random terms whose covariate is a numeric matrix of several columns in a group of one level: a spline or spatial
+## basis given as Z, as in lme(random = list(one = pdIdent(~ Z - 1))), lmer or glmmTMB (0 + Z | one), sommer
+## vsm(ism(Z)). predictmeans sees the fixed part only, so a curve of x is its linear part, not the smooth: 0.18 and
+## -0.41 where the truth was 1 and -1 (dev/review-splines-other-classes.md, P3). A matrix in a group of several
+## levels (random regression, (0 + poly(x, 2) | id)) is a subject's deviation from the fixed curve: not flagged.
+## Returns the names of those covariates, with attr "groups" their one-level groups (none for semireg fits, whose
 ## smooths predictmeans reads).
 pm_matrix_random <- function(model) {
-  if (inherits(model, "semerMod")) return(character(0))
+  none <- structure(character(0), groups = character(0))
+  if (inherits(model, "semerMod")) return(none)
   # sommer: each random term's columns of W = [X Z] (fit$partitions); a basis has several columns and values
-  # other than 0 and 1 (a factor's block is an indicator), so no search for the matrix is needed
+  # other than 0 and 1 (a factor's block is an indicator), and one variable (a random slope, x by g, has two)
   if (inherits(model, "mmes") && is.list(model$partitions) && !is.null(model$W)) {
     out <- vapply(names(model$partitions), function(nm) {
       r <- model$partitions[[nm]]
-      if (!length(r) || r[1, 2] <= r[1, 1]) return(NA_character_)
+      v <- setdiff(all.vars(str2lang(nm)), c("vsm", "ism", "dsm", "usm", "atr", "csm"))
+      if (!length(r) || r[1, 2] <= r[1, 1] || length(v) != 1) return(NA_character_)
       B <- model$W[, r[1, 1]:r[1, 2], drop = FALSE]
-      v <- if (methods::is(B, "sparseMatrix")) methods::as(B, "CsparseMatrix")@x else as.vector(B)
-      if (all(v %in% c(0, 1))) return(NA_character_)
-      paste(setdiff(all.vars(str2lang(nm)), c("vsm", "ism", "dsm", "usm", "atr", "csm")), collapse = ":")
+      x <- if (methods::is(B, "sparseMatrix")) methods::as(B, "CsparseMatrix")@x else as.vector(B)
+      if (all(x %in% c(0, 1))) NA_character_ else v
     }, character(1))
-    return(unname(out[!is.na(out) & nzchar(out)]))
+    return(structure(unname(out[!is.na(out)]), groups = character(0)))
   }
-  fx <- function(f) all.vars(f[[length(f)]])
-  rnd <- tryCatch({
+  # the random terms as (variables, group): lme's reStruct by group; lme4/glmmTMB bars anywhere in the formula
+  # (also inside glmmTMB's homdiag(), us(), ...)
+  bars <- function(e) {
+    if (!is.call(e)) return(list())
+    if (identical(e[[1]], as.name("|")) || identical(e[[1]], as.name("||"))) {
+      return(list(list(vars = all.vars(e[[2]]), group = paste(deparse(e[[3]]), collapse = ""))))
+    }
+    do.call(c, lapply(as.list(e)[-1], bars))
+  }
+  trm <- tryCatch({
     if (inherits(model, c("merMod", "glmmTMB"))) {
-      setdiff(fx(stats::formula(model)), fx(stats::formula(model, fixed.only = TRUE)))
+      f <- stats::formula(model)
+      bars(f[[length(f)]])
     } else if (inherits(model, "lme")) {
-      unique(unlist(lapply(stats::formula(model$modelStruct$reStruct), fx)))
-    } else if (inherits(model, "mmer")) {
-      all.vars(model$call$random)
-    } else character(0)
-  }, error = function(e) character(0))
-  if (!length(rnd)) return(character(0))
+      rf <- stats::formula(model$modelStruct$reStruct)
+      lapply(names(rf), function(g) list(vars = all.vars(rf[[g]]), group = g))
+    } else list()
+  }, error = function(e) list())
+  ng <- pm_check_re_levels(model)
+  one <- vapply(trm, function(t) isTRUE(ng[t$group] == 1), logical(1))
+  trm <- trm[one]
+  if (!length(trm)) return(none)
   dat <- tryCatch(if (inherits(model, c("merMod", "glmmTMB"))) stats::model.frame(model) else pm_get_data(model),
                   error = function(e) NULL)
   env <- tryCatch(environment(stats::formula(model)), error = function(e) NULL)
@@ -817,7 +831,10 @@ pm_matrix_random <- function(model) {
       tryCatch(get(v, envir = env), error = function(e) NULL)
     is.matrix(x) && is.numeric(x) && ncol(x) > 1
   }
-  rnd[vapply(rnd, is_mat, logical(1))]
+  hit <- lapply(trm, function(t) Filter(is_mat, t$vars))
+  keep <- lengths(hit) > 0
+  if (!any(keep)) return(none)
+  structure(unique(unlist(hit[keep])), groups = unique(vapply(trm[keep], `[[`, "", "group")))
 }
 
 ## The advice for those fits: 'kind' "means" (the term held at 0: a note) or "curves"/"slopes" (the fixed part only:
@@ -1371,8 +1388,9 @@ pm_semireg_advice <- function(fit) {
   semer <- fit$semer
   rs <- if (methods::.hasSlot(semer, "semireg_info")) semer@semireg_info$restart
   if (length(rs) == 2) {
+    crit <- if (isTRUE(tryCatch(lme4::isREML(semer), error = function(e) TRUE))) "REML" else "likelihood (ML fit)"
     rows$restart <- pm_advice("reml_restart", paste0(
-      "lme4 first stopped at a local optimum of the REML (log-likelihood ", format(round(rs[["first"]], 3)),
+      "lme4 first stopped at a local optimum of the ", crit, " (log-likelihood ", format(round(rs[["first"]], 3)),
       ") with some variances at 0; a restart with them set positive reached ", format(round(rs[["restart"]], 3)),
       ", and that fit is used."), "note")
   }
