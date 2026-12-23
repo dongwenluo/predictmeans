@@ -816,12 +816,6 @@ pm_anova_advice_rows <- function(model, type) {
   do.call(rbind, unname(rows))
 }
 
-## The texts of the advice (character; kept for pm_check() and tests).
-pm_anova_advice <- function(model, type) {
-  r <- pm_anova_advice_rows(model, type)
-  if (is.null(r)) character(0) else r$text
-}
-
 ## Store the advice on an anova table (and the fit's health, R/fit-health.R); it is printed below the table by
 ## print.pm_anova(), so options(predictmeans.advice = FALSE) is read when the table is printed.
 pm_anova_add_advice <- function(tab, model, type, health_model = model) {

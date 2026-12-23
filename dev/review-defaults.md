@@ -69,7 +69,7 @@ themselves (`"A:B"`), where nothing is averaged.
 
 ## 3. One decision in one place
 
-- `df_term()` (`R/misc.R`) maps `type` to the information and checks REML
+- `df_term()` (`R/df-term.R`) maps `type` to the information and checks REML
   itself, a second copy of `pm_df_method()`: make it call `pm_df_method()`.
 - `pm_anova()` (the `permmodels()` tables) uses Kenward–Roger with the
   expected information, for `car::Anova()` parity: by the maintainer's rule

@@ -117,3 +117,33 @@ pm_lmer_varpar_exact <- function(model, limits = pm_varpar_exact_limits) {
                 numeric(p * p))
   list(H = H, Jac = matrix(Jac, p * p))
 }
+
+## The deviance and cov(beta) as functions of the variance parameters, for numerical derivatives where the exact
+## ones above do not apply; from lmerTest (Kuznetsova et al., GPL >= 2).
+
+devfun_vp <- function(varpar, devfun, reml) {
+  nvarpar <- length(varpar)
+  sigma2 <- varpar[nvarpar]^2
+  theta <- varpar[-nvarpar]
+  df_envir <- environment(devfun)
+  devfun(theta) # Evaluate deviance function at varpar
+  n <- nrow(df_envir$pp$V)
+  # Compute deviance for ML:
+  dev <- df_envir$pp$ldL2() + (df_envir$resp$wrss() + df_envir$pp$sqrL(1))/sigma2 +
+    n * log(2 * pi * sigma2)
+  if(!reml) {
+    return(dev)
+  }
+  # Adjust if REML is used:
+  RX <- df_envir$pp$RX() # X'V^{-1}X ~ crossprod(RX^{-1}) = cov(beta)^{-1} / sigma^2
+  dev + 2*c(determinant(RX)$modulus) - ncol(RX) * log(2 * pi * sigma2)
+}
+
+get_covbeta <- function(varpar, devfun) {
+  nvarpar <- length(varpar)
+  sigma <- varpar[nvarpar] # residual std.dev.
+  theta <- varpar[-nvarpar] # ranef var-par
+  devfun(theta) # evaluate REML or ML deviance 'criterion'
+  df_envir <- environment(devfun) # extract model environment
+  sigma^2 * tcrossprod(df_envir$pp$RXi()) # vcov(beta)
+}

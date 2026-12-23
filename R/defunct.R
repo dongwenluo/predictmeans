@@ -166,3 +166,7 @@ pm_defunct_fun <- function(fun) {
   .Defunct(msg = paste0(fun, "() was removed in predictmeans 2.0: use ", pm_defunct_funs[[fun]],
                         ".\nSee vignette(\"migrating\") for every change from 1.1.1."))
 }
+
+## Removed in 2.0: predictmeans(letter_ci = TRUE).
+#' @export
+ci_mcp <- function(...) pm_defunct_fun("ci_mcp")

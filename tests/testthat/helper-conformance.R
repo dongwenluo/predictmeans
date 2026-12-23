@@ -67,7 +67,7 @@ pm_conf_classes <- list(
                fit = function(d) coxme::coxme(survival::Surv(time, status) ~ A * x + B + (1 | Blk), d)),
   survreg = list(pkg = "survival", fit = function(d) survival::survreg(survival::Surv(time, status) ~ A * x + B, d)),
   rq = list(pkg = "quantreg", fit = function(d) quantreg::rq(y ~ A * x + B, data = d, tau = 0.5)),
-  # (a Bayesian fit: summaries of the posterior draws, R/bayes.R; emmeans' means are the posterior medians)
+  # (a Bayesian fit: summaries of the posterior draws, R/bayes-core.R; emmeans' means are the posterior medians)
   stanreg = list(pkg = "rstanarm", ref = NA,
                  fit = function(d) rstanarm::stan_glmer(y ~ A * x + B + (1 | Blk), data = d, chains = 1, iter = 1000,
                                                         refresh = 0, seed = 1))

@@ -65,7 +65,7 @@ pm_publish.pm_curves <- function(x, table = c("means", "pairs", "slopes"), at = 
                             back_span = if (back) "Response scale")
   cols <- ec$cols
   map <- ec$map
-  bayes <- identical(s$inference, "Bayesian")          # (posterior summaries, R/bayes.R)
+  bayes <- identical(s$inference, "Bayesian")          # (posterior summaries, R/bayes-means.R)
   if (bayes) {
     cols$label[cols$key == "se"] <- "Posterior SD"
     map$se <- "posterior.sd"

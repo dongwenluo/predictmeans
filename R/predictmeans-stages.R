@@ -160,7 +160,7 @@ pm_setup <- function(a) {
   level <- a$level
 
   # zero-inflated glmmTMB fits and mgcv ziplss (hurdle) fits: the overall means (R/zero-inflation.R)
-  # (Bayesian fits: mean_type is checked by pm_bayes_means(), R/bayes.R)
+  # (Bayesian fits: mean_type is checked by pm_bayes_means(), R/bayes-means.R)
   if (identical(mean_type, "overall") && !inherits(model, "pm_bayesfit")) {
     if (pm_is_ziplss(model)) {
       if (!is.null(a$permlist) || isTRUE(a$bias_adjust) || identical(a$bias_adjust, "taylor")) {
@@ -1160,6 +1160,21 @@ pm_legacy_output <- function(x) {
       paste0("Pairwise comparison p-value (adjusted by '", x$adj, "' method)"))
   c(first, head, stats::setNames(x$pmlistTab, x$atvar.levels), list(mean_table = x$meanTable),
     if (!is.null(x$p_valueMatrix)) list(p_valueMatrix = x$p_valueMatrix))
+}
+
+## The 1.x print of the result (print(x, legacy = TRUE)).
+#' @exportS3Method print pdmlist
+print.pdmlist = function(x, ...){
+  op <- options(scipen = 6)
+  on.exit(options(op), add = TRUE)
+  pos = grep('predictmeansPlot|predictmeansBKPlot|predictmeansBarPlot|p_valueMatrix', names(x))
+  # the stable tables (means, pairs, settings) are not printed, so the printed
+  # output is the same as before; use tidy() or as.data.frame() to see them
+  pos = union(pos, which(names(x) %in% c("means", "pairs", "settings")))
+  if (length(pos)) x = x[names(x)[-pos]]
+  out <- NextMethod()
+  pm_print_advice(x)
+  invisible(out)
 }
 
 ## Helpers for the compare stage (pure functions).

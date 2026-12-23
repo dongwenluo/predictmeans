@@ -545,7 +545,7 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
     map <- c(map, list(ratio = rcol, rlo = paste0(rs, "low"), rhi = paste0(rs, "high")))
   }
   if (type != "pairs") cols$label[cols$key == "est"] <- if (type == "slopes") "Slope" else "Estimate"
-  # posterior summaries (R/bayes.R): median, posterior SD, credible limits and pd, no tests
+  # posterior summaries (R/bayes-means.R): median, posterior SD, credible limits and pd, no tests
   bayes <- identical(s$inference, "Bayesian")
   if (bayes) {
     cols$label[cols$key == "se"] <- "Posterior SD"

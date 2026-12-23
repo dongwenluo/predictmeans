@@ -175,7 +175,7 @@ varcomp <- function(model, ci = TRUE, conf_level = 0.95, ci_method = c("Satterth
                     information = c("observed", "average", "expected"), test = FALSE,
                     test_method = c("auto", "mixture", "bootstrap"), nsim = 10000, nboot = 999, ncore = 1, ...) {
   pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
-  if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: the draws, R/bayes.R)
+  if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: the draws, R/bayes-checks.R)
     if (isTRUE(test)) stop("Tests of variance components do not apply to a Bayesian fit; its posterior is summarised.",
                            call. = FALSE)
     pm_bayes_cat_refuse(model, "varcomp()")
@@ -189,7 +189,7 @@ varcomp <- function(model, ci = TRUE, conf_level = 0.95, ci_method = c("Satterth
   information <- match.arg(information)
   test_method <- match.arg(test_method)
   if (isTRUE(test)) {
-    pm_check_count(nsim, "nsim")                           # (R/misc.R)
+    pm_check_count(nsim, "nsim")                           # (R/checks.R)
     if (test_method == "bootstrap") pm_check_count(nboot, "nboot")
     tab <- varcomp(model, ci = ci, conf_level = conf_level, ci_method = ci_method, information = information)
     return(pm_add_advice(pm_vc_add_tests(tab, model, test_method, nsim, nboot, ncore),

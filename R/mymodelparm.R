@@ -96,3 +96,95 @@ pm_K_cols <- function(K, mp) {
                                 if (length(miss) > 5) ", ..."),
        ". For a new model class, pm_coef() and pm_basis() must give the same column names (see ?pm_coef).", call. = FALSE)
 }
+
+## The type I contrasts of the terms of an lmer fit, from lmerTest (Kuznetsova et al., GPL >= 2).
+
+get_contrasts_type1 <- function(model) {
+  terms <- terms(model)
+  X <- model.matrix(model)
+  p <- ncol(X)
+  if(p == 0L) {
+    return(list(matrix(numeric(0L), nrow=0L))) # no fixef
+  }
+  if(p == 1L && attr(terms, "intercept")) { # intercept-only model
+    return(list(matrix(numeric(0L), ncol=1L)))
+  }
+  # Compute 'normalized' doolittle factorization of XtX:
+  L <- if(p == 1L) {
+    matrix(1L)
+  } else {
+    t(doolittle(crossprod(X))$L)
+  }
+  dimnames(L) <- list(colnames(X), colnames(X))
+  # Determine which rows of L belong to which term:
+  ind.list <- term2colX(terms, X)[attr(terms, "term.labels")]
+  lapply(ind.list, function(rows) L[rows, , drop=FALSE])
+}
+
+term2colX <- function(terms, X) {
+  # Compute map from terms to columns in X using the assign attribute of X.
+  # Returns a list with one element for each term containing indices of columns
+  #   in X belonging to that term.
+  if(is.null(asgn <- attr(X, "assign"))) {
+    stop("Invalid design matrix:",
+         "design matrix 'X' should have a non-null 'assign' attribute",
+         call. = FALSE)
+  }
+  term_names <- attr(terms, "term.labels")
+  has_intercept <- attr(terms, "intercept") > 0
+  col_terms <- if(has_intercept) {
+    c("(Intercept)", term_names)[asgn + 1]
+  } else {
+    term_names[asgn[asgn > 0]]
+  }
+  if(!length(col_terms) == ncol(X)) {
+    # should never happen.
+    stop("An error happended when mapping terms to columns of X")
+  }
+  # get names of terms (including aliased terms)
+  nm <- union(unique(col_terms), term_names)
+  res <- lapply(setNames(as.list(nm), nm), function(x) numeric(0L))
+  map <- split(seq_along(col_terms), col_terms)
+  res[names(map)] <- map
+  res[nm] # order appropriately
+}
+
+doolittle <- function(x, eps = 1e-6) {
+  if(!is.matrix(x) || ncol(x) != nrow(x) || !is.numeric(x)){
+    stop("argument 'x' should be a numeric square matrix")
+  }
+  stopifnot(ncol(x) > 1L)
+  n <- nrow(x)
+  L <- U <- matrix(0, nrow=n, ncol=n)
+  diag(L) <- rep(1, n)
+  for(i in 1:n) {
+    ip1 <- i + 1
+    im1 <- i - 1
+    for(j in 1:n) {
+      U[i,j] <- x[i,j]
+      if (im1 > 0) {
+        for(k in 1:im1) {
+          U[i,j] <- U[i,j] - L[i,k] * U[k,j]
+        }
+      }
+    }
+    if ( ip1 <= n ) {
+      for ( j in ip1:n ) {
+        L[j,i] <- x[j,i]
+        if ( im1 > 0 ) {
+          for ( k in 1:im1 ) {
+            L[j,i] <- L[j,i] - L[j,k] * U[k,i]
+          }
+        }
+        L[j, i] <- if(abs(U[i, i]) < eps){
+          0
+          } else {
+            L[j,i] / U[i,i]
+          }
+      }
+    }
+  }
+  L[abs(L) < eps] <- 0
+  U[abs(U) < eps] <- 0
+  list( L=L, U=U )
+}

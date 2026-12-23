@@ -311,7 +311,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
 
   # the difference between two levels along the covariate, with its own band
   if (!is.null(contr)) {
-    if (pm_is_bayes(model)) {                     # (the draws, R/bayes.R)
+    if (pm_is_bayes(model)) {                     # (the draws, R/bayes-curves.R)
       pm_bayes_cat_refuse(model, "covariatemeans()")
       return(pm_bayes_curve_diff(contr, pm_K_cols(KK, mp), pltdf, vars, covariate, modelterm, model, level, trans,
                                  match.arg(contr_scale), match.arg(band), bias_adjust, sigma, plot_data, pargs, draw))
@@ -356,7 +356,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
 
   # We'll work only with the non-NA elements of bhat
   KK <- pm_K_cols(KK, mp)
-  if (pm_is_bayes(model)) {                       # (the draws, R/bayes.R)
+  if (pm_is_bayes(model)) {                       # (the draws, R/bayes-curves.R)
     pm_bayes_cat_refuse(model, "covariatemeans()")
     mdf <- if (!is.null(data)) data else pm_data(model)
     return(pm_bayes_curves(model, KK, pltdf, est, vars, covariate, modelterm, level, trans, bias_adjust, sigma, mdf,

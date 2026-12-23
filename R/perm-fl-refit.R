@@ -54,7 +54,6 @@ pm_lmm_parts.lmerMod <- function(model) {
 ## lme and gls (also any other class sent here, as before)
 #' @exportS3Method NULL
 pm_lmm_parts.default <- function(model) {
-  ctl <- lme4::lmerControl(calc.derivs = FALSE, check.conv.singular = "ignore")
   quiet <- pm_quiet
 
   # lme and gls
@@ -219,7 +218,6 @@ pm_perm_fl_refit_t <- function(perm, L, model, ncore = 1, joint = FALSE) {
   N <- qr.Q(q, complete = TRUE)[, -seq_len(q$rank), drop = FALSE]
   R0 <- P$fit_reduced(P$X %*% N)
   y <- P$y[ord]
-  X <- P$X[ord, , drop = FALSE]
   f0 <- R0$f0[ord]
   e0 <- R0$W$solve(y - f0)
   idx <- pm_perm_source(n, perms = perm$idx, state = perm$start)(perm$nperm)

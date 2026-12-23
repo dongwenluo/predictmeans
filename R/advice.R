@@ -1014,7 +1014,7 @@ pm_advice_survey_shares <- function(s, svy) {
 ## (trials of a cbind() or weighted proportion response count), per cell of the factors that share a model term with
 ## the term (y ~ f * site: each f by site cell has its own estimate in the averaged risk); only where the trials are
 ## known (whole numbers: not a continuous proportion fitted by quasibinomial).
-pm_advice_rd_events <- function(model, s, means) {
+pm_advice_rd_events <- function(model, s) {
   if (!identical(attr(s$equivalence, "scale"), "response")) return(NULL)
   fam <- tryCatch(stats::family(pm_fit(model)), error = function(e) NULL)
   if (!is.list(fam) || !fam$family %in% c("binomial", "quasibinomial")) return(NULL)
@@ -1057,7 +1057,7 @@ pm_means_advice <- function(v, parts) {
   model <- v$model
   km <- v$ctr.matrix
   rows <- list()
-  rows$rd_events <- pm_advice_rd_events(model, s, means)
+  rows$rd_events <- pm_advice_rd_events(model, s)
   rows$survey <- pm_advice_survey(model, s, v$svy)
   rows$bias_ratio <- pm_advice_bias_ratio(parts)
   rows$ratio_scale <- pm_advice_ratio_scale(parts)

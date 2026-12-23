@@ -341,7 +341,7 @@ pm_means_model <- function(model) {
   pm_check_model(model)
   pm_unsupported_stop(model, means = TRUE)        # gss, SpATS, fields; scam passes (R/foreign.R)
   if (inherits(model, "aovlist")) return(pm_aov_carrier(model))
-  if (inherits(model, pm_bayes_classes)) return(pm_bayes_wrap(model))          # (R/bayes.R)
+  if (inherits(model, pm_bayes_classes)) return(pm_bayes_wrap(model))          # (R/bayes-fits.R)
   pm_foreign(model)
 }
 

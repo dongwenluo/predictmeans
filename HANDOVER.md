@@ -389,7 +389,7 @@ Design note `dev/review-plot-style.md` (decisions, audit table, Rule 1 review fi
 Design note `dev/review-bayes.md`; user docs `?pm_draws` (sections "What is done", "What is not done", "Accuracy
 and checks") and the articles `vignettes/articles/bayesian.Rmd` and `survival.Rmd`.
 
-- **Code**: all in `R/bayes.R` (about 1,700 lines). The fit is wrapped once by `pm_bayes_wrap()` (brmsfit,
+- **Code**: `R/bayes-*.R` (core, fits, means, families, checks, survival, curves; split 2026-12-23). The fit is wrapped once by `pm_bayes_wrap()` (brmsfit,
   stanreg, MCMCglmm -> class `pm_bayesfit`: fixed formula, rows used, fit-time predvars, draws named as design
   columns, link, and the family parts `surv`, `cox`, `ord`, `zih`). `pm_inference()` has a posterior branch; the
   front ends (`predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()`, `varcomp()`,

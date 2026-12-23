@@ -630,7 +630,6 @@ pm_eq_effects <- function(parts, symbols) {
            lapply(fx$terms, pm_eq_term_nodes, fixed = fx, ix = ix, beta_sub = beta_sub),
            lapply(parts$offsets, function(o) pm_eq_term(pm_eq_var(o, ix$obs))),
            pm_eq_smooth_rhs(parts, ix$obs, ix))
-  nfix <- length(rhs)
   rp <- pm_eq_random_part(parts, ix)
   rhs <- c(rhs, rp$rhs)
   if (!is.null(parts$kind)) rhs <- pm_eq_cat_rhs(parts, rhs, ix$obs)
@@ -687,7 +686,6 @@ pm_eq_columns <- function(parts, sub) {
   X <- parts$X
   asg <- attr(X, "assign")
   fx <- parts$fixed
-  b <- parts$coef
   other <- character(0)
   nodes <- lapply(seq_len(ncol(X)), function(j) {
     if (asg[j] == 0) return(list())
@@ -932,28 +930,4 @@ pm_eq_fitted_resid <- function(parts) {
     }
   }
   out
-}
-
-## The right side of a fitted equation evaluated from its nodes at the rows of the fit's data (tests: it must equal
-## predict() on the link scale; this checks the pairing of coefficients, indicators and columns, not the text).
-## 'smooth_terms': predict(fit, type = "terms") of a gam; a term with a smooth takes its column (which already holds
-## its indicator or numeric by).
-pm_eq_eval <- function(eq, line = 1, data = NULL, smooth_terms = NULL) {
-  p <- eq$parts
-  mf <- if (is.null(data)) p$data else data
-  val <- function(nd) {
-    switch(nd$k, num = nd$v,
-      ind = as.numeric(as.character(mf[[nd$var]]) == nd$level),
-      var = if (nd$label %in% colnames(p$X)) p$X[, nd$label] else if (nd$label %in% names(mf)) mf[[nd$label]] else
-        if (paste0("offset(", nd$label, ")") %in% names(mf)) mf[[paste0("offset(", nd$label, ")")]] else
-          if (nd$label %in% p$offsets && "(offset)" %in% names(mf)) mf[["(offset)"]] else
-            eval(str2lang(nd$label), mf, environment(stats::formula(p$terms))),
-      stop("node '", nd$k, "' has no value"))
-  }
-  term_val <- function(t) {
-    sm <- Filter(function(nd) nd$k == "smooth", t$nodes)
-    if (length(sm)) return(t$sign * unname(smooth_terms[, sm[[1]]$label]))
-    t$sign * Reduce(`*`, lapply(t$nodes, val), 1)
-  }
-  rowSums(vapply(eq$lines[[line]]$rhs, function(t) rep_len(term_val(t), nrow(mf)), numeric(nrow(mf))))
 }

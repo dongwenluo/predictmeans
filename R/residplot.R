@@ -94,7 +94,7 @@ residplot <- function(model, group = "none", re_level = 1, slope = FALSE, id = 3
   pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
   if (inherits(model, pm_bayes_classes)) {
     pm_bayes_cat_refuse(model, "residplot()")
-    return(pm_bayes_trace(pm_bayes_wrap(model), plot))   # (R/bayes.R)
+    return(pm_bayes_trace(pm_bayes_wrap(model), plot))   # (R/bayes-checks.R)
   }
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("residplot", match.call(), strict = TRUE, formals_of = formals(sys.function()))
@@ -366,7 +366,6 @@ pm_resid_ranef <- function(model, level, slope) {
 pm_resid_plots <- function(model, d, re, nlab, tooltip = FALSE, dense = "auto") {
   sty <- pm_style_defaults
   th <- pm_theme(base_size = 10)
-  n_all <- sum(is.finite(d$resid) & is.finite(d$x))
   # many points: smaller and more transparent, or shaded bins
   bins <- dense == "bins" && !tooltip
   rp_title <- function(x) pm_wrap_title(x, 10, panels = 2)      # (the panels are drawn two side by side)

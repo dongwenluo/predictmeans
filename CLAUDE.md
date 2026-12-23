@@ -195,7 +195,7 @@ effective**. Check every change against all four before it is done:
   carried by one zero coefficient per mean so every front end uses it; only in `R/survey-margins.R`
   (`dev/sim-survey-margins/`); `options(predictmeans.survey_margins = FALSE)` holds the mix fixed.
 - Letter groups lowercase (a, b, c) by default everywhere (maintainer, 2026-12-09); `options(predictmeans.letters =
-  "upper")` keeps 1.x; one helper `pm_letter_set()` (`R/misc.R`). `pm$LSD` comes from the pairs' own df and family
+  "upper")` keeps 1.x; one helper `pm_letter_set()` (`R/letters.R`). `pm$LSD` comes from the pairs' own df and family
   (`pm_lsd_from_pairs()`), never one df for all pairs.
 - `R/p-adjust.R` decides multiplicity for every front end: families and their
   sizes (`pm_families()`), adjusted p-values (`pm_adjust_p()`) and the
@@ -298,7 +298,7 @@ effective**. Check every change against all four before it is done:
 - Add a short user-facing entry to the "development version" section of `NEWS.md` (in its right
   section) and update row O16 of the plan with each change.
 - The type of tests (I/II/III, 1/2/3) is parsed only by `pm_anova_type()`
-  (`R/anova.R`); advice on the type by `pm_anova_advice()`, with the design's
+  (`R/anova.R`); advice on the type by `pm_anova_advice_rows()`, with the design's
   balance from `pm_design_balance()` (also used by `pm_check()`).
 - The Wald form (L b)'(L V L')^-1 (L b) is only `pm_wald_quad()`
   (`R/perm-engine.R`); (X'X)^-1 from a QR is `pm_xtx_inv()`. Matrix style:

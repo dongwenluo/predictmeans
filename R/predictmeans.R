@@ -585,7 +585,7 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
                        bias_adjust = bias_adjust, sigma = sigma, average = average, mean_type = mean_type,
                        mean_type_default = mean_type_default))
   est <- pm_estimate(opt)                        # K matrix, means, SEs
-  if (pm_is_bayes(opt$model)) return(pm_bayes_means(opt, est))      # posterior draws (R/bayes.R)
+  if (pm_is_bayes(opt$model)) return(pm_bayes_means(opt, est))      # posterior draws (R/bayes-means.R)
   if (inherits(opt$model, "pm_catfit")) opt <- pm_cat_opt(opt)    # the classes: a factor of the means (R/categorical.R)
   cmp <- pm_compare(opt, est)                    # SEDs, df, LSDs, pairs, comparison intervals
   tab <- pm_tables(opt, est, cmp)                # mean table, response scale, letters

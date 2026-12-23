@@ -146,7 +146,7 @@ pm_fit_nrow <- function(model) {
   if (is.data.frame(fr)) nrow(fr)
 }
 
-## predictmeans() and covariatemeans(): the user's data travel with the fit. MCMCglmm: as given (R/bayes.R). gls and
+## predictmeans() and covariatemeans(): the user's data travel with the fit. MCMCglmm: as given (R/bayes-fits.R). gls and
 ## lme: the rows the fit used, found and checked once (pm_get_data()) and kept as attr(model, "pm_data"), which every
 ## later reader of the fit's data (Kenward-Roger included) takes without checking again. Data that do not match the
 ## fit stop here; data that cannot be found are left to the readers' own messages.

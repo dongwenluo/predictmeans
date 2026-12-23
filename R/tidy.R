@@ -9,29 +9,54 @@
 
 ## 'e': the results of the stages of predictmeans() in one list (pm_flat()).
 pm_tidy_parts <- function(e) {
-  g <- function(nm) e[[nm]]
-  vars <- g("vars")
-  K <- g("K")
-  KK <- g("KK")
-  label <- g("label")
-  mt <- g("mt")
-  model <- g("model")
-  adj <- g("adj")
-  permlist <- g("permlist")
-  perm <- is.list(permlist)
-  atvar <- g("atvar")
-  if (!is.null(atvar) && all(atvar %in% c("NULL", ""))) atvar <- NULL
-  slevel <- g("slevel")
-  trans <- g("trans")
-  nK <- nrow(K)
+  if (!is.null(e$atvar) && all(e$atvar %in% c("NULL", ""))) e$atvar <- NULL
+  m <- pm_tidy_means(e)                          # the means, and what their response scale was made with
+  V <- pm_tidy_vcov(e, m$means$estimable)
+  # what contrastmeans(result) and pm_joint(result) need for the model's df (R/df-basis.R)
+  df_basis <- if (!is.null(V)) tryCatch(pm_df_basis(e$inf, e$K, e$model, m$df, e$modelterm, perm = is.list(e$permlist),
+                                                    Df_user = if (isTRUE(e$df_user)) e$Df),
+                                        error = function(e) NULL)
+  pairs <- pm_tidy_pairs(e, m)
+  settings <- pm_tidy_settings(e, m)
+  means <- m$means
+  # with 'atvar': the means grouped by its levels (atvar first, then the
+  # other factors, in modelterm order), the pairs by level in the same order;
+  # pairs across levels are in no family (no p.adj): left out of the table
+  # (the legacy matrices keep them, from the pair table)
+  atvar <- e$atvar
+  if (!is.null(atvar)) {
+    o <- do.call(order, unname(as.list(means[c(atvar, setdiff(e$vars, atvar))])))
+    means <- means[o, , drop = FALSE]
+    rownames(means) <- NULL
+    if (!is.null(V)) V <- V[o, o, drop = FALSE]
+    if (!is.null(df_basis)) df_basis <- pm_basis_order(df_basis, o)
+    if (!is.null(pairs)) {
+      by_lev <- unique(do.call(paste, c(lapply(means[atvar], as.character), sep = " : ")))
+      po <- order(match(pairs$by, by_lev), match(pairs$level1, rownames(e$K)[o]), match(pairs$level2, rownames(e$K)[o]),
+                  na.last = TRUE)
+      pairs <- pairs[po, , drop = FALSE]
+    }
+  }
+  means <- pm_col_order(means, c(atvar, setdiff(e$vars, atvar)))
+  pairs <- pm_pairs_tidy(pairs, e$vars, atvar)
 
-  ## Means
+  list(means = means, pairs = pairs, settings = settings, vcov = V, df_basis = df_basis)
+}
+
+## The table of the means, unrounded, with the values the pairs and the settings need from its response scale
+## (pm_tidy_response()) and the df of the means.
+pm_tidy_means <- function(e) {
+  vars <- e$vars
+  K <- e$K
+  mt <- e$mt
+  perm <- is.list(e$permlist)
+  nK <- nrow(K)
   est <- as.vector(mt$pm)
   se <- as.vector(mt$ses)
   df <- if (perm) {
     rep(NA_real_, nK)
-  } else if (!is.null(g("pm_df_raw"))) {
-    as.vector(g("pm_df_raw"))
+  } else if (!is.null(e$pm_df_raw)) {
+    as.vector(e$pm_df_raw)
   } else if (!is.null(mt$Df)) {
     rep_len(as.numeric(mt$Df), nK)
   } else {
@@ -40,15 +65,15 @@ pm_tidy_parts <- function(e) {
   # with a permlist the tests are of comparisons: the limits of each mean are
   # the model's t limits at conf_level with the model's df ('ci_df' of
   # pm_compare(), pm_perm_ci_df()); 'df' stays NA, as no test uses it
-  ci_df <- if (perm) g("ci_df")
+  ci_df <- if (perm) e$ci_df
   if (perm && is.null(ci_df)) ci_df <- rep(Inf, nK)
-  crit <- pm_ci_crit(slevel, if (perm) ci_df else df)
-  means <- label
+  crit <- pm_ci_crit(e$slevel, if (perm) ci_df else df)
+  means <- e$label
   rownames(means) <- NULL
   for (v in names(means)) if (is.matrix(means[[v]])) means[[v]] <- as.vector(means[[v]])
   # means over empty cells (R/empty-cells.R): the cells each one averages, as
   # 'over' of the pairs (NA: all its cells)
-  ec_over <- g("ctr.matrix")$empty_cells$over
+  ec_over <- e$ctr.matrix$empty_cells$over
   if (any(!is.na(ec_over))) means$over <- unname(ec_over[rownames(K)])
   means$estimate <- est
   means$std.error <- se
@@ -56,7 +81,7 @@ pm_tidy_parts <- function(e) {
   means$conf.low <- est - crit*se
   means$conf.high <- est + crit*se
   # comparison intervals (R/comparison.R): overlap answers the pairwise tests
-  cmp <- g("cmp_int")
+  cmp <- e$cmp_int
   if (!is.null(cmp)) {
     means$comparison.low <- est - cmp$mult*se
     means$comparison.high <- est + cmp$mult*se
@@ -66,6 +91,38 @@ pm_tidy_parts <- function(e) {
     means$comparison.low[off] <- means$comparison.high[off] <- NA_real_
   }
 
+  r <- pm_tidy_response(e, means, crit)
+  means <- r$means
+
+  key <- function(df) do.call(paste, c(lapply(df[vars], as.character), sep = "\r"))
+  key_m <- key(means)
+  mtab <- e$meanTable
+  if (is.list(mtab) && !is.data.frame(mtab)) mtab <- mtab$Table
+  if (is.data.frame(mtab) && !is.null(mtab$LetterGrp)) {
+    means <- pm_set_letters(means, as.character(mtab$LetterGrp)[match(key_m, key(mtab))])
+  }
+  ndf <- e$ndf
+  if (is.data.frame(ndf)) means$n <- ndf$Freq[match(key_m, key(ndf))]
+  est_flag <- attr(e$KK, "estimable")
+  means$estimable <- if (is.null(est_flag)) TRUE else unname(est_flag[rownames(K)])
+  means <- pm_mask_nonestimable(means, vars)
+  r$means <- means
+  c(r, list(df = df))
+}
+
+## The response scale of the means: the back-transformation with delta-method SEs, the bias adjustment and the average
+## of back-transformed cells (R/response-scale.R). Returns the means with their response columns, and
+##   average, bias     the average used; pm_bias_setup() and the SD(s) averaged over (bias_sigma)
+##   deriv             the derivatives of the back-transformation at the means (rows of d mu / d b = deriv * K)
+##   grad, grad_vcov   or the gradient of the response means and the covariance it goes with: for the pairs'
+##                     differences on the response scale
+pm_tidy_response <- function(e, means, crit) {
+  trans <- e$trans
+  model <- e$model
+  K <- e$K
+  link_scale <- isTRUE(e$link_scale)
+  est <- means$estimate
+  se <- means$std.error
   back <- function(x) {
     y <- if (identical(trans, stats::make.link("log")$linkinv) || identical(trans, exp)) exp(x) else as.numeric(trans(x))
     pm_limit_fix(x, y)                      # (a separated mean at -Inf/+Inf: exactly 0 or 1, R/fit-health.R)
@@ -73,7 +130,7 @@ pm_tidy_parts <- function(e) {
   # back-transformed when there is a transformation, known from what it is, not from its values (a sqrt mean of 1
   # is its own square; 2026-12-10, outside review F04)
   back_on <- is.function(trans) && !identical(trans, I)
-  rd_d <- NULL               # (derivatives of the back-transformation at the means: pairs' response differences)
+  rd_d <- NULL
   pole <- if (back_on) attr(trans, "pole")
   dom <- if (back_on) attr(trans, "domain")
   if (back_on) {
@@ -81,17 +138,17 @@ pm_tidy_parts <- function(e) {
     means$response <- resp
     # delta method: SE on the response scale = |d back / d eta| x SE; none outside the transformation's domain
     # (a sqrt-scale mean below 0: the derivative is not defined there)
-    means$response.std.error <- abs(pm_back_deriv(trans, est, model, isTRUE(g("link_scale"))))*se
+    rd_d <- pm_back_deriv(trans, est, model, link_scale)
+    means$response.std.error <- abs(rd_d)*se
     means$response.std.error[pm_outside(est, dom)] <- NA_real_
-    rd_d <- pm_back_deriv(trans, est, model, isTRUE(g("link_scale")))    # (rows of d mu / d b = rd_d * K: pairs)
     ci <- pm_back_ci(back, means$conf.low, means$conf.high, resp, pole, dom)
     means$response.conf.low <- ci$low
     means$response.conf.high <- ci$high
   }
   # bias adjustment and averaging on the response scale (R/response-scale.R)
-  rd_J <- rd_Vb <- NULL      # (the gradient of the response means and the coefficients' covariance: pairs' differences)
-  avg <- if (is.null(g("average"))) "link" else g("average")
-  bs <- pm_bias_setup(g("bias_adjust"), g("sigma"), model, isTRUE(g("link_scale")),
+  rd_J <- rd_Vb <- NULL
+  avg <- if (is.null(e$average)) "link" else e$average
+  bs <- pm_bias_setup(e$bias_adjust, e$sigma, model, link_scale,
                       need = !is.null(means$response))
   ba <- bs$on
   ba_sigma <- NA_real_
@@ -101,11 +158,11 @@ pm_tidy_parts <- function(e) {
               "or 'trans'); ignored.", call. = FALSE)
       avg <- "link"
     } else {
-      bf <- pm_back_funs(back, trans, model, isTRUE(g("link_scale")))
-      rows_ <- match(rownames(K), rownames(KK))
+      bf <- pm_back_funs(back, trans, model, link_scale)
+      rows_ <- match(rownames(K), rownames(e$KK))
       # the variance of the random part: one, or one per mean with random
       # slopes or curves (pm_bias_rows(), R/response-scale.R)
-      v_ <- if (ba) pm_bias_rows(bs, g("ctr.matrix")$refgrid, rows_) else 0
+      v_ <- if (ba) pm_bias_rows(bs, e$ctr.matrix$refgrid, rows_) else 0
       # (settings: the SD averaged over; one per mean when it depends on the row)
       # (average = "response" with random slopes: each grid cell its own SD, none of them the means': NA)
       if (ba) ba_sigma <- if (identical(avg, "response") && length(bs$terms)) NA_real_ else
@@ -115,12 +172,12 @@ pm_tidy_parts <- function(e) {
       hb <- bias$h
       db <- bias$d
       if (identical(avg, "response")) {
-        mp_ <- g("mp")
-        health <- if (!is.null(g("health_rows"))) g("health_rows") else g("health")
-        svy <- g("svy")
+        mp_ <- e$mp
+        health <- if (!is.null(e$health_rows)) e$health_rows else e$health
+        svy <- e$svy
         hfun <- function(x, ...) pm_limit_fix(x, hb(x, ...), back)
         if (is.null(svy$aug)) svy <- NULL
-        ra <- pm_response_average(g("ctr.matrix")$refgrid, rows_, if (is.null(svy)) mp_$coef else svy$b,
+        ra <- pm_response_average(e$ctr.matrix$refgrid, rows_, if (is.null(svy)) mp_$coef else svy$b,
                                   if (is.null(svy)) mp_$vcov else svy$V, hfun, db, bs = bs, health = health)
         if (!is.null(svy)) {                       # survey margins: the covariate part on the response scale
           # (no bias adjustment for svyglm: the inverse itself, cheap on the replicates' n x R predictors)
@@ -153,164 +210,168 @@ pm_tidy_parts <- function(e) {
       }
     }
   }
+  list(means = means, average = avg, bias = bs, bias_sigma = ba_sigma, deriv = rd_d, grad = rd_J,
+       grad_vcov = rd_Vb)
+}
 
-  key <- function(df) do.call(paste, c(lapply(df[vars], as.character), sep = "\r"))
-  key_m <- key(means)
-  mtab <- g("meanTable")
-  if (is.list(mtab) && !is.data.frame(mtab)) mtab <- mtab$Table
-  if (is.data.frame(mtab) && !is.null(mtab$LetterGrp)) {
-    means <- pm_set_letters(means, as.character(mtab$LetterGrp)[match(key_m, key(mtab))])
+## Covariance of the means (model scale), for coef() and vcov(); NULL without the coefficients' covariance.
+pm_tidy_vcov <- function(e, estimable) {
+  K <- e$K
+  if (is.null(e$vcovm) || ncol(K) != ncol(e$vcovm)) return(NULL)
+  V <- K %*% tcrossprod(as.matrix(e$vcovm), K)
+  V[!estimable, ] <- NA
+  V[, !estimable] <- NA
+  dimnames(V) <- list(rownames(K), rownames(K))
+  V
+}
+
+## The table of the pairs: every statistic from the pair table of the compare stage (pm_pair_table(),
+## R/predictmeans-stages.R), as the printed matrices; 'm' from pm_tidy_means(). NULL for one mean.
+pm_tidy_pairs <- function(e, m) {
+  pt <- e$pair_tab
+  K <- e$K
+  if (nrow(K) < 2 || !is.data.frame(pt)) return(NULL)
+  means <- m$means
+  model <- e$model
+  adj <- e$adj
+  perm <- is.list(e$permlist)
+  cm <- pt$estimate
+  rnK <- rownames(K)
+  pairs <- data.frame(level1 = rnK[pt$j], level2 = rnK[pt$i], stringsAsFactors = FALSE)
+  if (!is.null(e$atvar)) pairs$by <- pt$by
+  po <- e$pair_over
+  if (length(po) == nrow(pairs) && any(!is.na(po))) pairs$over <- po   # compared on common cells
+  pairs$estimate <- cm
+  pairs$std.error <- pt$std.error
+  pairs$df <- pt$df
+  pairs$statistic <- pt$statistic
+  pairs$p.value <- pt$p.value
+  pairs$p.adj <- pt$p.adj
+  # equivalence tests (TOST); with a permlist they are t-based too
+  eqm <- pm_equiv_margins(e$equivalence)
+  if (!is.null(eqm) && !identical(attr(eqm, "scale"), "response")) {      # (response scale: below)
+    tdf <- if (perm) {
+      dd <- e$Df_diff
+      if (length(dd)) rep_len(as.numeric(dd), length(cm)) else Inf
+    } else pt$df
+    pairs$p.equiv <- pm_tost(cm, pt$std.error, tdf, eqm)
   }
-  ndf <- g("ndf")
-  if (is.data.frame(ndf)) means$n <- ndf$Freq[match(key_m, key(ndf))]
-  est_flag <- attr(KK, "estimable")
-  means$estimable <- if (is.null(est_flag)) TRUE else unname(est_flag[rownames(K)])
-  means <- pm_mask_nonestimable(means, vars)
-
-  ## Covariance of the means (model scale), for coef() and vcov()
-  vcovm <- g("vcovm")
-  V <- NULL
-  if (!is.null(vcovm) && ncol(K) == ncol(vcovm)) {
-    V <- K %*% tcrossprod(as.matrix(vcovm), K)
-    V[!means$estimable, ] <- NA
-    V[, !means$estimable] <- NA
-    dimnames(V) <- list(rownames(K), rownames(K))
+  # limits of each pair (t, or the permutation quantile of |t|), and the
+  # simultaneous limits that agree with p.adj (R/p-adjust.R)
+  crit <- pt$crit
+  ci_se <- pt$ci_se              # HC3 SEs with a robust permlist
+  pairs$conf.low <- cm - crit*ci_se
+  pairs$conf.high <- cm + crit*ci_se
+  pairs$lsd <- crit*ci_se
+  if (!is.null(pt$crit_adj)) {
+    pairs$adj.conf.low <- cm - pt$crit_adj*ci_se
+    pairs$adj.conf.high <- cm + pt$crit_adj*ci_se
   }
-  # what contrastmeans(result) and pm_joint(result) need for the model's df (R/df-basis.R)
-  df_basis <- if (!is.null(V)) tryCatch(pm_df_basis(g("inf"), K, model, df, g("modelterm"), perm = perm,
-                                                    Df_user = if (isTRUE(g("df_user"))) g("Df")),
-                                        error = function(e) NULL)
+  pairs$p.method <- if (perm) {
+    if (identical(attr(e$permlist, "resampling"), "parametric bootstrap")) "bootstrap" else "permutation"
+  } else if (adj == "tukey") "tukey" else "t"
 
-  ## Pairs: every statistic from the pair table of the compare stage
-  ## (pm_pair_table(), R/predictmeans-stages.R), as the printed matrices
-  pairs <- NULL
-  pt <- g("pair_tab")
-  if (nK > 1 && is.data.frame(pt)) {
-    cm <- pt$estimate
-    rnK <- rownames(K)
-    pairs <- data.frame(level1 = rnK[pt$j], level2 = rnK[pt$i], stringsAsFactors = FALSE)
-    if (!is.null(atvar)) pairs$by <- pt$by
-    po <- g("pair_over")
-    if (length(po) == nrow(pairs) && any(!is.na(po))) pairs$over <- po   # compared on common cells
-    pairs$estimate <- cm
-    pairs$std.error <- pt$std.error
-    pairs$df <- pt$df
-    pairs$statistic <- pt$statistic
-    pairs$p.value <- pt$p.value
-    pairs$p.adj <- pt$p.adj
-    # equivalence tests (TOST); with a permlist they are t-based too
-    eqm <- pm_equiv_margins(g("equivalence"))
-    if (!is.null(eqm) && !identical(attr(eqm, "scale"), "response")) {      # (response scale: below)
-      tdf <- if (perm) {
-        dd <- g("Df_diff")
-        if (length(dd)) rep_len(as.numeric(dd), length(cm)) else Inf
-      } else pt$df
-      pairs$p.equiv <- pm_tost(cm, pt$std.error, tdf, eqm)
+  # log scale: the difference is the log of the ratio of the means;
+  # logit scale: the log of the odds ratio
+  pairs <- pm_ratio_cols(pairs, pm_ratio_kind(e$trans, model, isTRUE(e$link_scale)))
+  # back-transformed means: the differences of the means shown (probabilities, counts), delta method; class
+  # probabilities have mean_type = "prob_diff" instead
+  if (!is.null(means$response) && !inherits(model, "pm_catfit")) {
+    rd_J <- m$grad
+    rd_Vb <- m$grad_vcov
+    if (is.null(rd_J) && !is.null(m$deriv) && !is.null(e$vcovm) && ncol(K) == ncol(e$vcovm)) {
+      rd_J <- as.vector(m$deriv) * as.matrix(K)
+      rd_Vb <- e$vcovm
     }
-    # limits of each pair (t, or the permutation quantile of |t|), and the
-    # simultaneous limits that agree with p.adj (R/p-adjust.R)
-    crit <- pt$crit
-    ci_se <- pt$ci_se              # HC3 SEs with a robust permlist
-    pairs$conf.low <- cm - crit*ci_se
-    pairs$conf.high <- cm + crit*ci_se
-    pairs$lsd <- crit*ci_se
-    if (!is.null(pt$crit_adj)) {
-      pairs$adj.conf.low <- cm - pt$crit_adj*ci_se
-      pairs$adj.conf.high <- cm + pt$crit_adj*ci_se
-    }
-    pairs$p.method <- if (perm) {
-      if (identical(attr(permlist, "resampling"), "parametric bootstrap")) "bootstrap" else "permutation"
-    } else if (adj == "tukey") "tukey" else "t"
-
-    # log scale: the difference is the log of the ratio of the means;
-    # logit scale: the log of the odds ratio
-    pairs <- pm_ratio_cols(pairs, pm_ratio_kind(trans, model, isTRUE(g("link_scale"))))
-    # back-transformed means: the differences of the means shown (probabilities, counts), delta method; class
-    # probabilities have mean_type = "prob_diff" instead
-    if (!is.null(means$response) && !inherits(model, "pm_catfit")) {
-      if (is.null(rd_J) && !is.null(rd_d) && !is.null(vcovm) && ncol(K) == ncol(vcovm)) {
-        rd_J <- as.vector(rd_d) * as.matrix(K)
-        rd_Vb <- vcovm
-      }
-      if (!is.null(rd_J)) {
-        # the df of the response difference D (not proportional to the model-scale difference: it carries the
-        # variance of the means, e.g. whole-plot strata) from the model's df rule; the user's df as given
-        rd_df <- if (perm) NULL else if (isTRUE(g("df_user"))) pairs$df else
-          function(D) tryCatch(as.numeric(g("inf")$df(D, g("modelterm"))), error = function(e) rep(NA_real_, nrow(D)))
-        pairs <- pm_response_diff_cols(pairs, pt$i, pt$j, means$response, means$response.std.error, rd_J, rd_Vb,
-                                       df = rd_df, level = slevel, adj = adj, fams = attr(pt, "families"))
-      }
-    }
-    # equivalence margins on the response scale: TOST of the response differences, with their own df
-    if (!is.null(eqm) && identical(attr(eqm, "scale"), "response")) {
-      if (is.null(pairs$response)) {
-        stop("equivalence_scale = \"response\": the pairs have no response-scale differences here; give the ",
-             "margins on the scale of the comparisons.", call. = FALSE)
-      }
-      pairs$p.equiv <- pm_tost(pairs$response, pairs$response.std.error,
-                               if (!is.null(pairs$response.df)) pairs$response.df else pairs$df, eqm)
-    }
-    # class probabilities (R/categorical.R): pairs of two classes compare different things, left out
-    cv <- if (inherits(model, "pm_catfit")) model$var
-    if (!is.null(cv) && cv %in% names(label)) {
-      cl <- as.character(label[[cv]])
-      pairs <- pairs[cl[pt$i] == cl[pt$j], , drop = FALSE]
+    if (!is.null(rd_J)) {
+      # the df of the response difference D (not proportional to the model-scale difference: it carries the
+      # variance of the means, e.g. whole-plot strata) from the model's df rule; the user's df as given
+      rd_df <- if (perm) NULL else if (isTRUE(e$df_user)) pairs$df else
+        function(D) tryCatch(as.numeric(e$inf$df(D, e$modelterm)), error = function(e) rep(NA_real_, nrow(D)))
+      pairs <- pm_response_diff_cols(pairs, pt$i, pt$j, means$response, means$response.std.error, rd_J, rd_Vb,
+                                     df = rd_df, level = e$slevel, adj = adj, fams = attr(pt, "families"))
     }
   }
+  # equivalence margins on the response scale: TOST of the response differences, with their own df
+  if (!is.null(eqm) && identical(attr(eqm, "scale"), "response")) {
+    if (is.null(pairs$response)) {
+      stop("equivalence_scale = \"response\": the pairs have no response-scale differences here; give the ",
+           "margins on the scale of the comparisons.", call. = FALSE)
+    }
+    pairs$p.equiv <- pm_tost(pairs$response, pairs$response.std.error,
+                             if (!is.null(pairs$response.df)) pairs$response.df else pairs$df, eqm)
+  }
+  # class probabilities (R/categorical.R): pairs of two classes compare different things, left out
+  cv <- if (inherits(model, "pm_catfit")) model$var
+  if (!is.null(cv) && cv %in% names(e$label)) {
+    cl <- as.character(e$label[[cv]])
+    pairs <- pairs[cl[pt$i] == cl[pt$j], , drop = FALSE]
+  }
+  pairs
+}
 
-  ## Settings
+## The settings: what was done, by name, for printing, advice and other code; 'm' from pm_tidy_means().
+pm_tidy_settings <- function(e, m) {
+  means <- m$means
+  vars <- e$vars
+  model <- e$model
+  trans <- e$trans
+  permlist <- e$permlist
+  perm <- is.list(permlist)
+  avg <- m$average
+  ba <- m$bias$on
   # class probabilities (R/categorical.R) are averaged on the probability (response) scale
   if (inherits(model, "pm_catfit") && model$what != "link") avg <- "response"
   df_method <- if (perm) {
     "permutation"
-  } else if (length(g("Df")) && isTRUE(g("df_user"))) {
+  } else if (length(e$Df) && isTRUE(e$df_user)) {
     "user"
   } else {
-    g("inf")$label              # R/inference.R
+    e$inf$label              # R/inference.R
   }
-  cov_cols <- setdiff(names(label), vars)
+  cov_cols <- setdiff(names(e$label), vars)
   settings <- list(
-    modelterm = g("modelterm"),
-    level = slevel,
-    adjust = adj,
-    compare = isTRUE(g("compare")),          # comparisons asked for (adj, atvar, permlist, letter_ci): the one flag of pm_setup()
-    letter_ci = isTRUE(g("letter_ci")),
-    atvar = atvar,
+    modelterm = e$modelterm,
+    level = e$slevel,
+    adjust = e$adj,
+    compare = isTRUE(e$compare),          # comparisons asked for (adj, atvar, permlist, letter_ci): the one flag of pm_setup()
+    letter_ci = isTRUE(e$letter_ci),
+    atvar = e$atvar,
     df_method = df_method,
-    df_cases = pm_df_cases(g("inf"), user = perm || identical(df_method, "user")),           # inner-outer: what the residual stratum counts (R/df-innerouter.R)
-    vcov_adjust = isTRUE(g("vcov_adjust")),
-    vcov = if (is.null(g("vcov_label"))) "model" else g("vcov_label"),
+    df_cases = pm_df_cases(e$inf, user = perm || identical(df_method, "user")),           # inner-outer: what the residual stratum counts (R/df-innerouter.R)
+    vcov_adjust = isTRUE(e$vcov_adjust),
+    vcov = if (is.null(e$vcov_label)) "model" else e$vcov_label,
     source = pm_fb_label(model),                 # where the basis comes from (R/foreign.R)
-    equivalence = pm_equiv_margins(g("equivalence")),
-    comparison = cmp,
-    back_transform = pm_back_label(means, g("trans_by"), isTRUE(g("link_scale")), model, ba, avg,
-                                   over = if (identical(pm_weights_label(g("weights")), "rows")) "the data rows" else
-                                     pm_over_factors(model, g("ctr.matrix")$preddf, vars), bias_method = bs$method,
-                                   trans = if (identical(g("trans_by"), "trans")) trans),
-    response = pm_response_label_info(model, trans, isTRUE(g("link_scale")), !is.null(means$response),
-                                      from_formula = grepl("model formula", paste(g("trans_by"), collapse = ""))),
-    bias_adjust = ba_sigma,
+    equivalence = pm_equiv_margins(e$equivalence),
+    comparison = e$cmp_int,
+    back_transform = pm_back_label(means, e$trans_by, isTRUE(e$link_scale), model, ba, avg,
+                                   over = if (identical(pm_weights_label(e$weights), "rows")) "the data rows" else
+                                     pm_over_factors(model, e$ctr.matrix$preddf, vars), bias_method = m$bias$method,
+                                   trans = if (identical(e$trans_by, "trans")) trans),
+    response = pm_response_label_info(model, trans, isTRUE(e$link_scale), !is.null(means$response),
+                                      from_formula = grepl("model formula", paste(e$trans_by, collapse = ""))),
+    bias_adjust = m$bias_sigma,
     singular = pm_singular(model),
     average = avg,
-    weights = if (is.null(g("weights"))) "equal" else pm_weights_label(g("weights")),   # how cells are weighted
-    weights_by = g("ctr.matrix")$weights_by,     # what "proportional" etc. count: rows or frequency weights
-    cov_reduce = if (identical(pm_weights_label(g("weights")), "rows")) "rows" else   # (weights = "rows": each row's)
-      pm_cov_reduce_label(g("cov_reduce")),   # covariates not given in 'covariate' (no effect without any)
+    weights = if (is.null(e$weights)) "equal" else pm_weights_label(e$weights),   # how cells are weighted
+    weights_by = e$ctr.matrix$weights_by,     # what "proportional" etc. count: rows or frequency weights
+    cov_reduce = if (identical(pm_weights_label(e$weights), "rows")) "rows" else   # (weights = "rows": each row's)
+      pm_cov_reduce_label(e$cov_reduce),   # covariates not given in 'covariate' (no effect without any)
     nperm = if (perm) pm_perm_n(permlist) else NA_integer_,
-    covariates = if (length(cov_cols)) unique(label[cov_cols]) else NULL,
-    component = if (is.null(pm_zi_component(model)) && !pm_is_ziplss(model)) NA_character_ else g("mean_type"),
+    covariates = if (length(cov_cols)) unique(e$label[cov_cols]) else NULL,
+    component = if (is.null(pm_zi_component(model)) && !pm_is_ziplss(model)) NA_character_ else e$mean_type,
     model_class = class(pm_cat_fit(model))[1],     # (the fit, not predictmeans' carrier: R/categorical.R)
     version = as.character(utils::packageVersion("predictmeans"))
   )
-  settings$user_weights <- g("ctr.matrix")$user_weights   # (weights = your own: combinations, scaled weights)
+  settings$user_weights <- e$ctr.matrix$user_weights   # (weights = your own: combinations, scaled weights)
   # whose mean each row is, in one line (B3; NULL when there is nothing to say)
-  settings$estimand <- pm_estimand(settings, pm_over_factors(model, g("ctr.matrix")$preddf, vars),
+  settings$estimand <- pm_estimand(settings, pm_over_factors(model, e$ctr.matrix$preddf, vars),
                                    if (!is.null(means$response)) names(tryCatch(pm_re_levels(model), error = function(e) NULL)),
-                                   given = g("covariate"),
+                                   given = e$covariate,
                                    ba = ba)
   # survey margins (R/survey-margins.R): what their SEs include
-  if (pm_svy_margins_wanted(model, settings$weights, g("permlist"), g("vcov"))) {
-    svy <- g("svy")
+  if (pm_svy_margins_wanted(model, settings$weights, e$permlist, e$vcov)) {
+    svy <- e$svy
     if (is.null(svy$aug)) svy <- NULL
     settings$survey_margins <- if (is.null(svy)) "covariate mix fixed" else svy$kind
     settings$estimand <- sub("\\.$", paste0("; ", pm_survey_text(settings$survey_margins, settings$weights)),
@@ -318,33 +379,12 @@ pm_tidy_parts <- function(e) {
   }
   zi <- pm_zi_component(model)
   if (!is.null(zi)) {
-    message(if (identical(g("mean_type"), "overall")) paste0(
+    message(if (identical(e$mean_type, "overall")) paste0(
       "The model has zero inflation: the means are the overall means (1 - pi) mu (mean_type = \"overall\"), ",
       "averaged over the cells of the grid; 'estimate' is their log, the ratios are of these means.") else
       paste(attr(zi, "note"), "mean_type = \"overall\" gives the overall means."))
   }
-
-  # with 'atvar': the means grouped by its levels (atvar first, then the
-  # other factors, in modelterm order), the pairs by level in the same order;
-  # pairs across levels are in no family (no p.adj): left out of the table
-  # (the legacy matrices keep them, from the pair table)
-  if (!is.null(atvar)) {
-    o <- do.call(order, unname(as.list(means[c(atvar, setdiff(vars, atvar))])))
-    means <- means[o, , drop = FALSE]
-    rownames(means) <- NULL
-    if (!is.null(V)) V <- V[o, o, drop = FALSE]
-    if (!is.null(df_basis)) df_basis <- pm_basis_order(df_basis, o)
-    if (!is.null(pairs)) {
-      by_lev <- unique(do.call(paste, c(lapply(means[atvar], as.character), sep = " : ")))
-      po <- order(match(pairs$by, by_lev), match(pairs$level1, rownames(K)[o]), match(pairs$level2, rownames(K)[o]),
-                  na.last = TRUE)
-      pairs <- pairs[po, , drop = FALSE]
-    }
-  }
-  means <- pm_col_order(means, c(atvar, setdiff(vars, atvar)))
-  pairs <- pm_pairs_tidy(pairs, vars, atvar)
-
-  list(means = means, pairs = pairs, settings = settings, vcov = V, df_basis = df_basis)
+  settings
 }
 
 ## Derivative of the back-transformation at the means (link scale): the

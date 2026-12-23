@@ -108,7 +108,7 @@ autoplot.pm_slopes <- function(object, what = c("slopes", "pairs"), ...) {
     stop(if (what == "pairs") "There are no pairs of slopes: the slopes are equal by the model (no interaction)." else
       "There are no slopes to plot.", call. = FALSE)
   }
-  bayes <- inherits(object, "pm_bayesslopes")                        # (posterior summaries, R/bayes.R)
+  bayes <- inherits(object, "pm_bayesslopes")                        # (posterior summaries, R/bayes-curves.R)
   adj <- what == "pairs" && !is.null(s$adjust) && !identical(s$adjust, "none") && !bayes
   sim <- what == "pairs" && !is.null(tab$adj.conf.low)                 # simultaneous limits: those of p.adj
   row <- if (what == "pairs") paste(tab$level1, "-", tab$level2) else {

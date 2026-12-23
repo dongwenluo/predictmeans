@@ -50,7 +50,7 @@
 ##   ftest(L, terms)  F test of L beta = 0: c(df1, df2, F, p)
 pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adjust_default = TRUE,
                          vcov = NULL, permlist = NULL, term_df = FALSE) {
-  ## Bayesian fits: the posterior draws, no df (R/bayes.R)
+  ## Bayesian fits: the posterior draws, no df (R/bayes-core.R)
   draws <- pm_draws(model)
   if (!is.null(draws)) return(pm_inference_posterior(model, draws, df_method, vcov, permlist))
   ## covariance: which one

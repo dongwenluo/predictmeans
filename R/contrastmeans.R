@@ -270,7 +270,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
                                 kind = tryCatch(pm_contrast_kind(model, ctrmatrix), error = function(e) NULL),
                                 fun = "contrastmeans")
   }
-  # Bayesian fits: the contrasts summarised from the draws (R/bayes.R)
+  # Bayesian fits: the contrasts summarised from the draws (R/bayes-means.R)
   if (pm_is_bayes(model)) {
     pm_bayes_cat_refuse(model, "contrastmeans()")
     return(pm_bayes_contrasts(model, rK, ctrmatrix, cr, modelterm, adj, level, equivalence, joint = isTRUE(joint)))

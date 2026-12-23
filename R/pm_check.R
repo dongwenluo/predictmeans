@@ -106,7 +106,7 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
   pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
   if (inherits(model, pm_bayes_classes)) {
     pm_bayes_cat_refuse(model, "pm_check()")
-    return(pm_bayes_check(pm_bayes_wrap(model), plot))   # (R/bayes.R)
+    return(pm_bayes_check(pm_bayes_wrap(model), plot))   # (R/bayes-checks.R)
   }
   # the spatial check needs the data of the call's model (a semireg fit keeps them)
   vario <- if (!is.null(row) || !is.null(col) || !is.null(coords)) {

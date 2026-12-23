@@ -158,7 +158,7 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   L_full <- (kp$K - km$K)/(2*h)
   L <- pm_K_cols(L, mp)
   rownames(L) <- levs
-  if (pm_is_bayes(model)) {                       # (the draws, R/bayes.R)
+  if (pm_is_bayes(model)) {                       # (the draws, R/bayes-curves.R)
     pm_bayes_cat_refuse(model, "pm_slopes()")
     if (scale == "response") stop("scale = \"response\" is not available for Bayesian fits yet; use scale = \"link\".",
                                   call. = FALSE)

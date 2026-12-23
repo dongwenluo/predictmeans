@@ -1,5 +1,5 @@
 ## pm_equation() for Bayesian fits (brms, rstanarm, MCMCglmm): the same model as the frequentist fit of that
-## formula and family, read through pm_bayes_wrap() and pm_bayes_re() (R/bayes.R, the one reader of these fits).
+## formula and family, read through pm_bayes_wrap() and pm_bayes_re() (R/bayes-fits.R, the one reader of these fits).
 ## Numbers are posterior medians (predictmeans' summary of draws); the priors are not written (a note says so).
 ## Parts field 'bayes': the coefficient draws and the number of draws.
 

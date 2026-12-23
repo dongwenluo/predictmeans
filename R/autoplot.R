@@ -531,7 +531,7 @@ pm_pvalue_plot <- function(object, values = FALSE) {
     P[cbind(pmax(i, j), pmin(i, j))] <- pg$p.adj
     P
   })
-  P <- do.call(adiag, c(unname(mats), pad = NA))
+  P <- pm_block_diag(mats)
   labs <- unlist(lapply(mats, rownames))
   if (!is.null(pairs$by)) {
     # the panel names the level of 'atvar': the axes show the other factors only

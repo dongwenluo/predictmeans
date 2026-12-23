@@ -546,7 +546,6 @@ pm_vc_boot <- function(model, info, tab, cache, nboot = 999L, ncore = 1L, seed =
     res <- mapper$map(idx, fun)
     vapply(res, function(r) if (is.numeric(r) && length(r) == 1) r else NA_real_, numeric(1))
   }
-  done <- list()
   for (key in unique(tab$key[!is.na(tab$key) & !is.na(tab$LRT)])) {
     rows <- which(tab$key == key)
     obs <- tab$LRT[rows[1]]

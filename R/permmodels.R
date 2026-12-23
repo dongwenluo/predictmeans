@@ -217,7 +217,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
                        test_statistic=c("Chisq", "F", "LR", "Wald"), exact=FALSE, data=NULL, ncore=1, seed,
                        method=c("auto", "raw", "freedman-lane"), perms=NULL, refit=TRUE, robust=FALSE, ...) {
   pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
-  pm_bayes_refuse(model, "permmodels()")                  # (Bayesian fits: R/bayes.R)
+  pm_bayes_refuse(model, "permmodels()")                  # (Bayesian fits: R/bayes-core.R)
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("permmodels", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   # a model whose formula is held in a variable (lm(f, data)) is refitted in
@@ -225,7 +225,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   # (1.x asked for it in 'fo')
   if (pm_formula_is_object(model)) ncore <- 1
   
-  if (is.null(perms)) pm_check_count(nperm, "nperm")   # (R/misc.R)
+  if (is.null(perms)) pm_check_count(nperm, "nperm")   # (R/checks.R)
   op <- options(scipen = 6)
   on.exit(options(op), add = TRUE)
   type <- pm_anova_type(type[1])
