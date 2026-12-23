@@ -16,7 +16,8 @@ the level names (then \code{by} can't be used).}
 \item{ref}{For \code{"trt.vs.ctrl"}: the reference level, by position or name (within each \code{by} group), the
 default is the first level.}
 
-\item{by}{Optional name(s) of factor(s) of the term: build the family within each of their levels.}
+\item{by}{Optional name(s) of factor(s) of the term: build the family within each of their levels. For a result
+with class probabilities (\code{multinom}, non-parallel fits) the default is within each class.}
 
 \item{max_degree}{For \code{"poly"}: the highest degree, the default is the number of levels - 1 (at most 6).}
 

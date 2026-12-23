@@ -60,9 +60,10 @@ test_that("equivalence_scale: margins on the response scale and as ratios", {
   fm <- lm(breaks ~ tension, data = warpbreaks)
   expect_error(predictmeans(fm, "tension", equivalence = 1.25, equivalence_scale = "ratio"), "these are differences")
   expect_error(predictmeans(fm, "tension", equivalence = 5, equivalence_scale = "response"),
-               "already on the response scale")
-  expect_error(contrastmeans(g, "trt", ctrmatrix = C, equivalence = 0.1, equivalence_scale = "response"),
-               "pairs of predictmeans")
+               "already on the scale of the means")
+  pr <- predictmeans(g, "trt", equivalence = 0.1, equivalence_scale = "response")$pairs
+  expect_equal(contrastmeans(g, "trt", ctrmatrix = C, equivalence = 0.1, equivalence_scale = "response")$contrasts$p.equiv,
+               pr$p.equiv[1], tolerance = 1e-10)                 # (levels 1 and 2)
   expect_error(contrastmeans(g, "trt", ctrmatrix = rbind(c(1, 0, 0)), equivalence = 1.25, equivalence_scale = "ratio"),
                "these are differences")
   expect_error(predictmeans(g, "trt", equivalence = c(-1, 2), equivalence_scale = "ratio"), "0 <= lower < upper")

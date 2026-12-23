@@ -21,6 +21,7 @@ pm_tidy_parts <- function(e) {
                                                     perm = is.list(e$permlist),
                                                     Df_user = if (isTRUE(e$df_user)) e$Df),
                                         error = function(e) NULL)
+  if (!is.null(df_basis)) df_basis$response <- pm_basis_response(e, m, o, df_basis)
   pairs <- pm_tidy_pairs(e, m)
   settings <- pm_tidy_settings(e, m)
   means <- m$means
@@ -291,7 +292,9 @@ pm_tidy_pairs <- function(e, m) {
       # variance of the means, e.g. whole-plot strata) from the model's df rule; the user's df as given
       rd_df <- if (perm) NULL else if (isTRUE(e$df_user)) pairs$df else
         function(D) tryCatch(as.numeric(e$inf$df(D, e$modelterm)), error = function(e) rep(NA_real_, nrow(D)))
-      pairs <- pm_response_diff_cols(pairs, pt$i, pt$j, means$response, means$response.std.error, rd_J, rd_Vb,
+      pairs <- pm_response_diff_cols(pairs, means$response[pt$j] - means$response[pt$i],
+                                     rd_J[pt$j, , drop = FALSE] - rd_J[pt$i, , drop = FALSE], rd_Vb,
+                                     bad = is.na(means$response.std.error[pt$i]) | is.na(means$response.std.error[pt$j]),
                                      df = rd_df, level = e$slevel, adj = adj, fams = attr(pt, "families"))
     }
   }
@@ -301,8 +304,7 @@ pm_tidy_pairs <- function(e, m) {
       stop("equivalence_scale = \"response\": the pairs have no response-scale differences here; give the ",
            "margins on the scale of the comparisons.", call. = FALSE)
     }
-    pairs$p.equiv <- pm_tost(pairs$response, pairs$response.std.error,
-                             if (!is.null(pairs$response.df)) pairs$response.df else pairs$df, eqm)
+    pairs$p.equiv <- pm_response_tost(pairs, eqm)
   }
   # class probabilities (R/categorical.R): pairs of two classes compare different things, left out
   cv <- if (inherits(model, "pm_catfit")) model$var
@@ -471,17 +473,14 @@ pm_col_order <- function(tab, keys = NULL) {
   tab[c(keys, intersect(stats, nm), other, intersect(sc, nm), intersect(setdiff(tail, keys), nm))]
 }
 
-## The differences of the back-transformed means of each pair (level1 - level2: probabilities, counts, ...), as
-## emmeans' regrid() then pairs(): the SE by the delta method from J (rows d mu / d b of the means) and the
-## coefficients' covariance Vb, D Vb D' by its diagonal only; limits with the pairs' critical values (none with a
-## permlist: its quantiles are of the model-scale t). NA where either mean has no response SE and for pairs compared
-## on their common cells ('over': not the difference of the means shown).
-pm_response_diff_cols <- function(pairs, i, j, mu, mu_se, J, Vb, df = NULL, level = 0.05, adj = "none",
-                                  fams = NULL) {
-  D <- J[j, , drop = FALSE] - J[i, , drop = FALSE]
+## The differences of the back-transformed means of a pairs or contrasts table (level1 - level2: probabilities,
+## counts, ...; contrasts: C mu), as emmeans' regrid() then pairs() or contrast(): 'est', and the SE by the delta
+## method from D (rows d est / d b) and the coefficients' covariance Vb, D Vb D' by its diagonal only; limits with
+## each row's t critical value (none with a permlist, df = NULL: its quantiles are of the model-scale t). NA where a
+## mean used has no response SE ('bad') and for rows compared on their common cells ('over': not the difference of
+## the means shown).
+pm_response_diff_cols <- function(pairs, est, D, Vb, bad, df = NULL, level = 0.05, adj = "none", fams = NULL) {
   se <- sqrt(pmax(rowSums((D %*% as.matrix(Vb)) * D), 0))
-  est <- mu[j] - mu[i]
-  bad <- is.na(mu_se[i]) | is.na(mu_se[j])
   if (!is.null(pairs$over)) bad <- bad | !is.na(pairs$over)
   est[bad] <- se[bad] <- NA_real_
   pairs$response <- est
@@ -500,6 +499,11 @@ pm_response_diff_cols <- function(pairs, i, j, mu, mu_se, J, Vb, df = NULL, leve
     pairs$response.adj.conf.high <- est + ca*se
   }
   pairs
+}
+
+## The equivalence p-values of the response-scale differences, with their own df
+pm_response_tost <- function(tab, eqm) {
+  pm_tost(tab$response, tab$response.std.error, if (is.null(tab$response.df)) tab$df else tab$response.df, eqm)
 }
 
 ## The ratio columns of a pairs or contrasts table whose estimates are log

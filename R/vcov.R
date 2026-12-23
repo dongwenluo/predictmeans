@@ -176,10 +176,8 @@ pm_equiv_arg <- function(equivalence, scale, kind = NULL, has_response = FALSE, 
          "give the margins on the scale of the comparisons.", call. = FALSE)
   }
   if (scale == "response" && !has_response) {
-    stop(if (fun == "predictmeans") "equivalence_scale = \"response\" needs back-transformed means (a link or a "
-         else "equivalence_scale = \"response\" is for the pairs of predictmeans() (",
-         if (fun == "predictmeans") "transformed response); here the comparisons are already on the response scale."
-         else "their response-scale differences); contrastmeans() tests contrasts on the model's scale.", call. = FALSE)
+    stop("equivalence_scale = \"response\" needs back-transformed means (a link or a transformed response, and not ",
+         "trans = I); here the comparisons are already on the scale of the means.", call. = FALSE)
   }
   noun <- switch(scale, comparison = "difference", response = "response difference",
                  ratio = switch(kind, logit = "odds ratio", hazard = "hazard ratio", time = "time ratio", "ratio"))

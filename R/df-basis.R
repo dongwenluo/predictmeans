@@ -84,6 +84,28 @@ pm_df_basis <- function(inf, K, model, means_df, terms, Df_user = NULL, perm = F
   out
 }
 
+## What the contrasts of a result need on the response scale: 'd', the derivatives of the back-transformation at the
+## means (the response means' gradient is d K: covariance and df from the basis itself), or, for averages of
+## back-transformed cells (average = "response"), their covariance V and a basis of their own gradient. 'events': the
+## fewest events or non-events behind each mean of a binomial fit (advice on risk differences). NULL without a
+## response scale and for class probabilities.
+pm_basis_response <- function(e, m, o, bs) {
+  if (is.null(m$means$response) || inherits(e$model, "pm_catfit")) return(NULL)
+  out <- list(events = pm_rd_events(e$model, e$modelterm))
+  if (is.null(m$grad)) {
+    if (is.null(m$deriv)) return(NULL)
+    d <- rep_len(as.vector(m$deriv), nrow(m$means))[o]
+    d[!is.finite(d)] <- 0                                # (separated means: no response SE, their contrasts are NA)
+    return(c(out, list(d = d)))
+  }
+  J <- m$grad[o, , drop = FALSE]
+  J[!is.finite(J)] <- 0
+  out$V <- J %*% tcrossprod(as.matrix(m$grad_vcov), J)
+  out$basis <- if (identical(bs$type, "one")) bs else if (ncol(J) == length(e$inf$mp$coef))
+    tryCatch(pm_df_basis(e$inf, J, e$model, as.numeric(e$inf$df(J, e$modelterm)), e$modelterm), error = function(e) NULL)
+  out
+}
+
 ## df of each row of C (contrasts of the means) from a basis: the model's df functions on L = C K
 pm_basis_df <- function(bs, C) {
   L <- if (identical(bs$space, "means")) rbind(C) else rbind(C) %*% bs$K

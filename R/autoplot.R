@@ -589,13 +589,13 @@ pm_comparison_text <- function(s, fmt = function(v) format(signif(v, 4))) {
          pm_comparison_caveat(cmp), ". The ", (1 - s$level) * 100, "% confidence limits are not for comparing means.")
 }
 
-## The equivalence (TOST), non-inferiority or non-superiority tests of the pairs, in one line: the test and how many
-## pairs pass it. NULL without.
-pm_equiv_text <- function(s, p, fmt = function(v) format(signif(v, 4))) {
+## The equivalence (TOST), non-inferiority or non-superiority tests of the pairs (or contrasts: 'what'), in one line:
+## the test and how many pass it. NULL without.
+pm_equiv_text <- function(s, p, fmt = function(v) format(signif(v, 4)), what = "pairs") {
   eq <- s$equivalence
   if (length(eq) != 2 || is.null(p) || is.null(p$p.equiv)) return(NULL)
   neq <- sum(!is.na(p$p.equiv) & p$p.equiv < s$level)
-  paste0(pm_equiv_desc(eq, fmt), ": ", neq, " of ", nrow(p), " pairs ",
+  paste0(pm_equiv_desc(eq, fmt), ": ", neq, " of ", nrow(p), " ", what, " ",
          switch(pm_equiv_kind(eq), `non-inferiority` = "non-inferior", `non-superiority` = "non-superior", "equivalent"),
          " at the ", s$level * 100, "% level")
 }

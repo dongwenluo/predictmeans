@@ -77,9 +77,7 @@ pm_bayes_overall_tab <- function(model, draws, refgrid, rows, ok, level, bias) {
   } else matrix(h(as.vector(Mg), seq_along(Mg)), S)
   H <- Hc %*% t(W[, cells, drop = FALSE])
   H[, !ok] <- NA
-  tab <- pm_bayes_summary(H, level)
-  names(tab) <- c("response", "response.posterior.sd", "response.conf.low", "response.conf.high")
-  list(tab = tab, draws = H, cells = cells, Hc = Hc,
+  list(tab = pm_bayes_response_tab(H, level), draws = H, cells = cells, Hc = Hc,
        label = list(by = "the overall mean", average = "response",
                     estimate = paste0("posterior median of the overall mean ",
                                       if (z$type == "zi") "(1 - zi) mu" else "(1 - hu) E(y | y > 0)",
@@ -329,9 +327,7 @@ pm_bayes_cat_means <- function(opt, est) {
   if (mt == "prob") {
     Lg <- stats::qlogis(M)                                                 # (logit scale: pairs as log odds ratios)
     means <- cbind(means, pm_bayes_summary(Lg, level))
-    resp <- pm_bayes_summary(M, level)
-    names(resp) <- c("response", "response.posterior.sd", "response.conf.low", "response.conf.high")
-    means <- cbind(means, resp)
+    means <- cbind(means, pm_bayes_response_tab(M, level))
     D0 <- Lg
   } else {
     means <- cbind(means, pm_bayes_summary(M, level))

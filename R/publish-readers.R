@@ -10,8 +10,8 @@ pm_publish.contrastmeans <- function(x, digits = 2, caption = NULL, ...) {
   rows <- data.frame(Contrast = as.character(p$contrast), block = "", kind = "value", stringsAsFactors = FALSE)
   adj <- !is.null(s$adjust) && !identical(s$adjust, "none") && !is.null(p$p.adj)
   sim <- adj && !is.null(p$adj.conf.low)
-  pm_publish_pairs_like(x, p, s, list(rows = rows, head = "Contrast", adj = adj, sim = sim, type = "contrasts"),
-                        digits, caption)
+  pm_publish_pairs_like(x, p, s, list(rows = rows, head = "Contrast", adj = adj, sim = sim, type = "contrasts",
+                                      equiv = !is.null(p$p.equiv) && length(s$equivalence) == 2), digits, caption)
 }
 
 #' @rdname pm_publish

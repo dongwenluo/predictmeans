@@ -32,7 +32,8 @@
 #' @param family The family of contrasts (see Description).
 #' @param ref For \code{"trt.vs.ctrl"}: the reference level, by position or name (within each \code{by} group), the
 #'   default is the first level.
-#' @param by Optional name(s) of factor(s) of the term: build the family within each of their levels.
+#' @param by Optional name(s) of factor(s) of the term: build the family within each of their levels. For a result
+#'   with class probabilities (\code{multinom}, non-parallel fits) the default is within each class.
 #' @param max_degree For \code{"poly"}: the highest degree, the default is the number of levels - 1 (at most 6).
 #' @param interaction Optional: one family name per factor of the term (those not in \code{by}), for interaction
 #'   contrasts; \code{family} is then not used. Rows are named by their parts joined with " by ", e.g.
@@ -80,9 +81,10 @@ contrast_family <- function(.x, family = c("pairwise", "revpairwise", "trt.vs.ct
     if (is.null(estimable)) estimable <- rep(TRUE, length(levs))
     estimable <- estimable & !apply(x$K, 1, function(r) any(is.na(r)))
   } else if (inherits(x, "predictmeans")) {
-    vars <- unlist(strsplit(x$settings$modelterm, ":"))
-    fac <- x$means[vars]
+    fac <- pm_result_factors(x)
     levs <- do.call(paste, c(lapply(fac, as.character), sep = ":"))
+    # class probabilities: within each class (those of two classes compare different things), as the result's pairs
+    if (is.null(by)) by <- attr(fac, "class_var")
     estimable <- x$means$estimable
   } else if (is.character(x)) {
     levs <- x
@@ -224,4 +226,12 @@ pm_family_coefs <- function(family, levs, ref = 1, max_degree = NULL) {
   C <- matrix(C, nrow = k)
   dimnames(C) <- list(levs, nm)
   C
+}
+
+## The factors of the means of a predictmeans() result, in the order of their names (names(coef(x))): those of the
+## term and, for class probabilities, the factor of the classes (attribute 'class_var').
+pm_result_factors <- function(x) {
+  vars <- strsplit(x$settings$modelterm, ":", fixed = TRUE)[[1]]
+  cls <- setdiff(x$settings$atvar, vars)
+  structure(x$means[c(vars, cls)], class_var = if (length(cls)) cls)
 }

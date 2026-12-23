@@ -10,6 +10,7 @@ ggplot2::autoplot(pm, type = "draws")
 - Means, pairs, contrasts, curves and slopes come from the posterior draws (`pm_draws()`): posterior medians,
   posterior SDs, equal-tailed credible intervals and the probability of direction (`pd`). There are no df and no
   p-values: report credible intervals and pd, not "significance".
+- `response` columns of pairs and contrasts: the difference of the back-transformed means of each draw.
 - `adj` gives simultaneous bands and letters; `equivalence` gives `p.rope`.
 - `pm_joint()` / `contrastmeans(joint = TRUE)`: contour probability (`p.contour`) instead of an F test.
 - `bias_adjust = TRUE`: the mean over the random effects per draw. Zero-inflated and hurdle families:

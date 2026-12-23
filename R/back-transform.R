@@ -85,6 +85,16 @@ pm_check_lambda <- function(lambda) {
   invisible(lambda)
 }
 
+## The back-transformation of a model's means when the user gives no 'trans': the inverse link, else the inverse of
+## a transformed response in the formula (log(y), sqrt(y), ...): list(fun, link); NULL when the means are already on
+## the response scale.
+pm_default_trans <- function(model) {
+  f <- pm_link_trans(model)
+  if (!is.null(f)) return(list(fun = f, link = TRUE))
+  r <- pm_response_trans(model)
+  if (!is.null(r)) list(fun = r$fun, link = FALSE)
+}
+
 ## The transformation of the response in the model formula and its inverse:
 ## NULL when the response is not transformed, or not in one of the forms
 ## known here. Returns list(fun (the inverse; exp itself for log(y), so that

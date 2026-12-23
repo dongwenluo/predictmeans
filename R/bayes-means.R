@@ -41,6 +41,19 @@ pm_bayes_compare <- function(D, level, band = FALSE, rope = NULL, families = rep
   out
 }
 
+## The differences of the back-transformed means (probabilities, counts, ...) of each draw, R (S x rows), summarised as
+## columns of a pairs or contrasts table; NA where rows compare on their common cells ('over': not the difference of
+## the means shown)
+pm_bayes_response_cols <- function(tab, R, level) {
+  if (is.null(R)) return(tab)
+  if (!is.null(tab$over)) R[, !is.na(tab$over)] <- NA
+  cbind(tab, pm_bayes_response_tab(R, level))
+}
+pm_bayes_response_tab <- function(R, level) {
+  stats::setNames(pm_bayes_summary(R, level), c("response", "response.posterior.sd", "response.conf.low",
+                                                "response.conf.high"))
+}
+
 ## Which ratios the pairs have: only when the means are back-transformed by exp (the link or trans = exp): time ratios
 ## (survival families), ratios of medians (log-normal), else as for any model (pm_ratio_kind(): log, logit)
 pm_bayes_ratio_kind <- function(model, opt) {
@@ -131,6 +144,10 @@ pm_bayes_means <- function(opt, est) {
     if (any(cr$sub)) pairs$over <- cr$over
     pairs <- cbind(pairs, pm_bayes_compare(D, level, band = band, rope = rope, families = fam))
     pairs <- pm_ratio_cols(pairs, if (mt == "overall") "log" else pm_bayes_ratio_kind(model, opt))
+    if (!is.null(back$draws)) {
+      pairs <- pm_bayes_response_cols(pairs, back$draws[, pp$j[keep], drop = FALSE] -
+                                        back$draws[, pp$i[keep], drop = FALSE], level)
+    }
     if (identical(pm_bayes_ratio_kind(model, opt), "time") && model$surv != "lognormal") {
       pairs <- cbind(pairs, pm_bayes_hr(model, D, level))
     }
@@ -243,8 +260,7 @@ pm_bayes_back <- function(opt, model, M, level, K) {
       if (isTRUE(ba)) " averaged over the random effects of the draw" else if (random) "; random effects at zero",
       "); mean_type = \"overall\" gives the overall mean")
   }
-  tab <- pm_bayes_summary(H, level)
-  names(tab) <- c("response", "response.posterior.sd", "response.conf.low", "response.conf.high")
+  tab <- pm_bayes_response_tab(H, level)
   label <- list(by = if (link) "the inverse link" else "trans", estimate = paste0("posterior median of ", what),
                 average = "link")
   list(tab = tab, label = label, draws = H)
@@ -460,7 +476,7 @@ autoplot.pm_bayesmeans <- function(object, type = c("means", "pairs", "draws"), 
 plot.pm_bayesmeans <- function(x, ...) pm_plot_via_autoplot(x, ...)
 
 ## contrastmeans() of a Bayesian fit: each row of rK (contrasts in coefficient space) from the draws
-pm_bayes_contrasts <- function(model, rK, ctrmatrix, cr, modelterm, adj, level, equivalence, joint = FALSE) {
+pm_bayes_contrasts <- function(model, K, rK, ctrmatrix, cr, modelterm, adj, level, equivalence, joint = FALSE) {
   draws <- pm_draws(model)
   rope <- pm_equiv_margins(equivalence)
   band <- !identical(adj, "none") && nrow(rK) > 1
@@ -469,6 +485,17 @@ pm_bayes_contrasts <- function(model, rK, ctrmatrix, cr, modelterm, adj, level, 
   tab <- cbind(data.frame(contrast = cn, stringsAsFactors = FALSE),
                pm_bayes_compare(D, level, band = band, rope = rope))
   if (any(cr$sub)) tab$over <- cr$over
+  # the ratios and the contrasts of the back-transformed means, by the model's own rule, as predictmeans()'s pairs
+  tr <- if (is.null(model$ord)) pm_default_trans(model)
+  opt <- list(trans = tr$fun, link_scale = isTRUE(tr$link), bias_adjust = FALSE)
+  if (all(abs(rowSums(ctrmatrix)) < 1e-8)) tab <- pm_ratio_cols(tab, pm_bayes_ratio_kind(model, opt))
+  if (!is.null(tr)) {
+    use <- colSums(abs(ctrmatrix)) > 0
+    H <- pm_bayes_back(opt, model, pm_bayes_lin(draws, K[use, , drop = FALSE], rep(TRUE, sum(use))), level,
+                       K[use, , drop = FALSE])$draws
+    tab <- pm_bayes_response_cols(tab, tcrossprod(H, ctrmatrix[, use, drop = FALSE]), level)
+  }
+  tab <- pm_col_order(tab, c("contrast", "over"))
   settings <- pm_bayes_settings(model, modelterm, level, if (band) "simultaneous (Besag et al. 1995)" else "none",
                                 NULL, NULL, rope, nrow(draws))
   out <- structure(list(contrasts = tab, settings = settings), class = "pm_bayescontrasts")

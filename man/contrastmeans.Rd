@@ -15,7 +15,7 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
 \arguments{
 \item{model}{A fitted model, as for \code{\link{predictmeans}}; or a \code{predictmeans()} result: its means,
 covariance and df method are used without the model (also after \code{saveRDS()}), with the same numbers as from
-the model. Then \code{modelterm} may be left out, and \code{permlist}, \code{df_method}, \code{weights},
+the model. Then \code{modelterm} may be left out (\code{contrastmeans(result, contrasts)}), and \code{permlist}, \code{df_method}, \code{weights},
 \code{vcov}, \code{vcov_adjust} and \code{mean_type} can't be given (they are the result's). Results with
 means over empty cells, permutation and Bayesian results stop: pass the model.}
 
@@ -125,8 +125,9 @@ normal-based.
 which.}
 
 \item{equivalence_scale}{The scale of \code{equivalence}: \code{"comparison"} (the default) or \code{"ratio"}
-(ratios of log, logit or Cox contrasts whose weights sum to 0, as in \code{\link{predictmeans}}). Margins on the
-response scale are for the pairs of \code{predictmeans()}.}
+(ratios of log, logit or Cox contrasts whose weights sum to 0, as in \code{\link{predictmeans}}), or
+\code{"response"} (the contrasts of the back-transformed means: "at most 0.05 below the control in probability";
+not with a \code{permlist} or for Bayesian fits).}
 
 \item{mean_type}{For an mgcv gam with several linear predictors (\code{gaulss}, \code{multinom}, ...): \code{"lp2"},
 \code{"lp3"}, ... compares the means of that predictor, on its own scale (as in \code{\link{predictmeans}});
@@ -151,7 +152,11 @@ and then the tables in the layout of \code{\link{predictmeans}}, unrounded:
   \code{adj.conf.low}, \code{adj.conf.high} (simultaneous, with the adjustments that have them),
   \code{p.method}, and for a log or logit scale (link, or a log response) \code{ratio} or
   \code{odds.ratio} (Cox: \code{hazard.ratio}, survreg: \code{time.ratio}) with its SE (delta method) and its
-  limits (simultaneous ones too) when the weights of every contrast sum to zero.}
+  limits (simultaneous ones too) when the weights of every contrast sum to zero. When the means are
+  back-transformed: \code{response}, the same contrast of the back-transformed means (a difference of
+  probabilities, of counts, ...; an interaction contrast: a difference of such differences), with
+  \code{response.std.error} (delta method), \code{response.conf.low} and \code{response.conf.high}, as in the pairs
+  of \code{\link{predictmeans}}. A result made with \code{bias_adjust} or \code{average = "response"} keeps them.}
 \item{joint}{With \code{joint = TRUE}: the joint test, unrounded.}
 \item{settings}{\code{modelterm}, \code{level} (significance level, \code{1 - conf_level}), \code{adjust},
   \code{df_method}, \code{vcov_adjust}, \code{vcov},
@@ -184,6 +189,12 @@ contrastmeans(fm, "Variety", ctrmatrix=list("M - V"=c(Marvellous=1, Victory=-1))
 ct <- contrastmeans(fm, "nitro:Variety", ctrmatrix=cm, joint=TRUE)
 ct
 as.data.frame(ct)
+
+# 5. Contrasts of a saved result, without the model; the change of a probability against the first period
+gm <- glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), family = binomial, data = cbpp)
+pm <- predictmeans(gm, "period")
+contrastmeans(pm, "trt.vs.ctrl", adj="holm")$contrasts[c("contrast", "odds.ratio", "response",
+  "response.conf.low", "response.conf.high", "p.adj")]
 }
 \references{
 Hothorn, T., Bretz, F. and Westfall, P. (2008), \emph{Simultaneous inference in general parametric models},

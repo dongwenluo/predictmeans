@@ -40,7 +40,7 @@ knit_print.pm_publish <- function(x, options = NULL, ...) {
 ## Results in R Markdown / Quarto: a chunk that returns a result shows its pm_publish() tables (LaTeX for a PDF,
 ## Markdown otherwise), every table print() shows (pm_knit_tables()); options(predictmeans.knit = "console") gives
 ## the console view of print(). A result pm_publish() cannot set (curves of more than 20 points without 'at', a
-## surface, Bayesian means and contrasts, ...) shows the console view.
+## surface, ...) shows the console view.
 pm_knit_publish <- function(x, options = NULL, ...) {
   if (identical(getOption("predictmeans.knit"), "console")) return(knitr::normal_print(x))
   tabs <- tryCatch(pm_knit_tables(x), error = function(e) NULL)
@@ -62,6 +62,10 @@ pm_knit_tables <- function(x) {
     if (has(x$probs)) m$notes <- m$notes[m$notes$kind != "probs", , drop = FALSE]     # (the table follows)
     list(m, if (has(x$probs)) pm_publish(x, "probs"),
          if (!isTRUE(s$compare) && length(s$equivalence) == 2 && has(x$pairs)) pm_publish(x, "pairs"))
+  } else if (inherits(x, "pm_bayesmeans")) {
+    m <- pm_publish(x)
+    if (has(x$probs)) m$notes <- m$notes[m$notes$kind != "probs", , drop = FALSE]
+    list(m, if (has(x$probs)) pm_publish(x, "probs"), if (has(x$pairs)) pm_publish(x, "pairs"))
   } else if (inherits(x, "pm_curves")) {
     lapply(c("means", "pairs", "slopes")[c(has(x$means), has(x$pairs), has(x$slopes))], pm_publish, x = x)
   } else if (inherits(x, "pm_permmodels")) {
@@ -85,6 +89,10 @@ pm_knit_tables <- function(x) {
 knit_print.predictmeans <- pm_knit_publish
 #' @exportS3Method knitr::knit_print
 knit_print.contrastmeans <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
+knit_print.pm_bayesmeans <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
+knit_print.pm_bayescontrasts <- pm_knit_publish
 #' @exportS3Method knitr::knit_print
 knit_print.pm_curves <- pm_knit_publish
 #' @exportS3Method knitr::knit_print

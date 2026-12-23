@@ -135,6 +135,20 @@ pm_clin$pairs[, c("level1", "level2", "p.value", "odds.ratio",
                   "odds.ratio.conf.low", "odds.ratio.conf.high")]
 ```
 
+The change in probability itself is in the `response` columns of the pairs and contrasts: the difference
+of the two back-transformed means, here for a typical clinic, with delta-method limits. Margins can be
+given on that scale too. Does the control do almost as well as the drug, at most 10 percentage points below it?
+
+```{r}
+pm_clin$pairs[, c("contrast", "response", "response.conf.low", "response.conf.high")]
+ni <- contrastmeans(pm_clin, "pairwise", equivalence = c(-0.1, Inf), equivalence_scale = "response")
+ni$contrasts[, c("contrast", "response", "p.equiv")]
+```
+
+The large `p.equiv` says that this is not shown. `contrastmeans()` gives the same columns for any contrast of the
+means (each level against the control, a
+difference of differences), from the model or, as here, from a saved result.
+
 `R2_model()` gives the share of the variance explained, as numbers: Piepho's R² (the
 default) or Nakagawa and Schielzeth's marginal and
 conditional R².

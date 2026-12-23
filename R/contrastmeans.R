@@ -15,7 +15,7 @@
 #'               mean_type=NULL, equivalence_scale=c("comparison", "ratio", "response"), ...)
 #' @param model A fitted model, as for \code{\link{predictmeans}}; or a \code{predictmeans()} result: its means,
 #'   covariance and df method are used without the model (also after \code{saveRDS()}), with the same numbers as from
-#'   the model. Then \code{modelterm} may be left out, and \code{permlist}, \code{df_method}, \code{weights},
+#'   the model. Then \code{modelterm} may be left out (\code{contrastmeans(result, contrasts)}), and \code{permlist}, \code{df_method}, \code{weights},
 #'   \code{vcov}, \code{vcov_adjust} and \code{mean_type} can't be given (they are the result's). Results with
 #'   means over empty cells, permutation and Bayesian results stop: pass the model.
 #' @param modelterm Name (in "quotes") of the model term whose means the contrasts compare, e.g. "A" or
@@ -112,8 +112,9 @@
 #'   \code{p.equiv} column is its p-value) and \code{c(-Inf, d)} a non-superiority test; the printed note says
 #'   which.
 #' @param equivalence_scale The scale of \code{equivalence}: \code{"comparison"} (the default) or \code{"ratio"}
-#'   (ratios of log, logit or Cox contrasts whose weights sum to 0, as in \code{\link{predictmeans}}). Margins on the
-#'   response scale are for the pairs of \code{predictmeans()}.
+#'   (ratios of log, logit or Cox contrasts whose weights sum to 0, as in \code{\link{predictmeans}}), or
+#'   \code{"response"} (the contrasts of the back-transformed means: "at most 0.05 below the control in probability";
+#'   not with a \code{permlist} or for Bayesian fits).
 #' @param mean_type For an mgcv gam with several linear predictors (\code{gaulss}, \code{multinom}, ...): \code{"lp2"},
 #'   \code{"lp3"}, ... compares the means of that predictor, on its own scale (as in \code{\link{predictmeans}});
 #'   \code{NULL} (the default) the first.
@@ -135,7 +136,11 @@
 #'   \code{adj.conf.low}, \code{adj.conf.high} (simultaneous, with the adjustments that have them),
 #'   \code{p.method}, and for a log or logit scale (link, or a log response) \code{ratio} or
 #'   \code{odds.ratio} (Cox: \code{hazard.ratio}, survreg: \code{time.ratio}) with its SE (delta method) and its
-#'   limits (simultaneous ones too) when the weights of every contrast sum to zero.}
+#'   limits (simultaneous ones too) when the weights of every contrast sum to zero. When the means are
+#'   back-transformed: \code{response}, the same contrast of the back-transformed means (a difference of
+#'   probabilities, of counts, ...; an interaction contrast: a difference of such differences), with
+#'   \code{response.std.error} (delta method), \code{response.conf.low} and \code{response.conf.high}, as in the pairs
+#'   of \code{\link{predictmeans}}. A result made with \code{bias_adjust} or \code{average = "response"} keeps them.}
 #' \item{joint}{With \code{joint = TRUE}: the joint test, unrounded.}
 #' \item{settings}{\code{modelterm}, \code{level} (significance level, \code{1 - conf_level}), \code{adjust},
 #'   \code{df_method}, \code{vcov_adjust}, \code{vcov},
@@ -168,6 +173,12 @@
 #' ct <- contrastmeans(fm, "nitro:Variety", ctrmatrix=cm, joint=TRUE)
 #' ct
 #' as.data.frame(ct)
+#'
+#' # 5. Contrasts of a saved result, without the model; the change of a probability against the first period
+#' gm <- glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), family = binomial, data = cbpp)
+#' pm <- predictmeans(gm, "period")
+#' contrastmeans(pm, "trt.vs.ctrl", adj="holm")$contrasts[c("contrast", "odds.ratio", "response",
+#'   "response.conf.low", "response.conf.high", "p.adj")]
 #' @name contrastmeans
 NULL
 
@@ -181,9 +192,14 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   pm_refuse_other_result(model, "contrastmeans")
   # the scale of the margins rides on them (R/vcov.R); checked against the contrasts once they are known
   equivalence_scale <- match.arg(equivalence_scale)
-  if (identical(equivalence_scale, "response") && !is.null(equivalence)) pm_equiv_arg(equivalence, "response", fun = "contrastmeans")
   if (!is.null(equivalence)) equivalence <- structure(equivalence, scale = equivalence_scale)
   if (inherits(model, "predictmeans")) {          # contrasts of a result's means (C1)
+    # (a result has one term: contrastmeans(result, contrasts) is contrastmeans(result, ctrmatrix = contrasts))
+    if (!missing(modelterm) && missing(ctrmatrix) && !identical(modelterm, model$settings$modelterm) &&
+        (!is.character(modelterm) || identical(modelterm %in% eval(formals(contrast_family)$family), TRUE))) {
+      ctrmatrix <- modelterm
+      modelterm <- model$settings$modelterm
+    }
     given <- c("permlist", "vcov_adjust", "df_method", "vcov", "weights", "mean_type")
     env <- environment()
     given <- given[!vapply(given, function(a) eval(call("missing", as.name(a)), env), logical(1))]
@@ -281,15 +297,21 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   rK <- cr$L
   # (which cells each contrast uses: column 'over' and the advice contrast_common_cells, R/advice.R)
 
+  # the means on the response scale (as predictmeans(): R/tidy.R), for the contrasts of probabilities, counts, ...
+  rsp <- if (!pm_is_bayes(model)) pm_response_means(model, K, mp)
   if (!is.null(equivalence)) {
+    if (identical(equivalence_scale, "response") && (pm_is_bayes(model) || !missing(permlist))) {
+      stop("equivalence_scale = \"response\" is not available ", if (!missing(permlist)) "with a permlist" else
+        "for this model", ": give the margins on the scale of the comparisons.", call. = FALSE)
+    }
     equivalence <- pm_equiv_arg(equivalence, attr(equivalence, "scale"),
                                 kind = tryCatch(pm_contrast_kind(model, ctrmatrix), error = function(e) NULL),
-                                fun = "contrastmeans")
+                                has_response = !is.null(rsp), fun = "contrastmeans")
   }
   # Bayesian fits: the contrasts summarised from the draws (R/bayes-means.R)
   if (pm_is_bayes(model)) {
     pm_bayes_cat_refuse(model, "contrastmeans()")
-    return(pm_bayes_contrasts(model, rK, ctrmatrix, cr, modelterm, adj, level, equivalence, joint = isTRUE(joint)))
+    return(pm_bayes_contrasts(model, K, rK, ctrmatrix, cr, modelterm, adj, level, equivalence, joint = isTRUE(joint)))
   }
   if (missing(permlist) && !df_user) Df <- inf$df(rK, modelterm)
 
@@ -313,7 +335,9 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
 
   if (missing(permlist)) {
     tt <- pm_contrast_t(ctrmatrix, cm, ses, cor.contr, Df, adj, level, fam_vec, equivalence, cr,
-                        pm_contrast_kind(model, ctrmatrix), inf$vcov_label)
+                        pm_contrast_kind(model, ctrmatrix), inf$vcov_label,
+                        rsp = if (!is.null(rsp)) c(rsp, list(
+                          df = if (df_user) Df else function(D) as.numeric(inf$df(D, modelterm)))))
     tab <- tt$tab
     out.put <- tt$out.put
     eqm <- pm_equiv_margins(equivalence)
@@ -346,6 +370,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   tab <- pm_contrast_table(rownames(ctrmatrix), cm, ses, rep(NA_real_, nr), t.v, p_raw, per.p, crit, ci_se, crit_adj,
                            p_equiv, if (identical(attr(permlist, "resampling"), "parametric bootstrap")) "bootstrap" else
                              "permutation", cr, pm_contrast_kind(model, ctrmatrix))
+  if (!is.null(rsp)) tab <- pm_contrast_response(tab, ctrmatrix, rsp)
   out.put <- pm_contrast_legacy(tab, rownames(ctrmatrix), perm = TRUE)
   attr(out.put,"Note") <- paste0("The permuted p-value is obtained using ", sQuote(nsim), " permutations",
                                  if (nrow(rK) > 1 && adj != "none") paste0(", adjusted by ", sQuote(adj), " method"),
@@ -381,6 +406,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   out$settings$user_weights <- km$user_weights     # (weights = your own: the combinations and their scaled weights)
   class(out) <- "contrastmeans"
   out <- pm_add_advice(out, pm_contrast_advice(model, tab, adj, out$settings$df_cases, out$settings$vcov, health),
+                       pm_advice_rd_events(pm_rd_events(model, modelterm, equivalence), equivalence),
                        pm_advice_survey(model, utils::modifyList(out$settings, list(weights = pm_weights_label(weights))),
                                         NULL))
   out
@@ -428,13 +454,21 @@ pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf
   nr <- nrow(ctrmatrix)
   if (nr == 1) adj <- "none"
   level <- pm_conf_alpha(conf_level)
-  b[!ok] <- 0
+  # completely separated means (at -Inf or +Inf): a contrast that uses them is at its limit, without SE or test, as
+  # from the model (pm_separated_apply(), R/fit-health.R); NA where their limits work against each other
+  sep <- is.infinite(b)
+  lim <- ctrmatrix[, sep, drop = FALSE] * rep(sign(b[sep]), each = nr)
+  up <- rowSums(lim > 0) > 0
+  dn <- rowSums(lim < 0) > 0
+  b[!ok | sep] <- 0
   V <- stats::vcov(x)
   V[!ok, ] <- 0
   V[, !ok] <- 0
   cm <- ctrmatrix %*% b
   vc <- ctrmatrix %*% tcrossprod(V, ctrmatrix)
   ses <- sqrt(diag(vc))
+  cm[up | dn] <- ifelse(up & dn, NA, ifelse(up, Inf, -Inf))[up | dn]
+  ses[up | dn] <- NA
   Df <- pm_basis_df(bs, ctrmatrix)
   if (length(fam_lab) != nr) fam_lab <- fam_by <- NULL
   fam_vec <- if (is.null(fam_lab)) rep("all", nr) else as.character(fam_lab)
@@ -442,10 +476,11 @@ pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf
   kind <- if (any(abs(rowSums(ctrmatrix)) > 1e-8)) NULL else bs$kind
   if (!is.null(equivalence)) {
     equivalence <- pm_equiv_arg(equivalence, if (is.null(attr(equivalence, "scale"))) "comparison" else
-      attr(equivalence, "scale"), kind = kind, fun = "contrastmeans")
+      attr(equivalence, "scale"), kind = kind, has_response = !is.null(bs$response),
+      fun = "contrastmeans")
   }
   tt <- pm_contrast_t(ctrmatrix, cm, ses, as.matrix(vc / tcrossprod(ses)), Df, adj, level, fam_vec, equivalence, cr,
-                      kind, if (isTRUE(bs$user_vcov)) s$vcov)
+                      kind, if (isTRUE(bs$user_vcov)) s$vcov, rsp = pm_result_response(x, bs, V))
   out <- list("The t tests of the specified contrasts" = round(tt$out.put, 4), "K" = ctrmatrix)
   jt_raw <- NULL
   if (isTRUE(joint)) {
@@ -466,15 +501,16 @@ pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf
   out$settings$survey_margins <- s$survey_margins
   class(out) <- "contrastmeans"
   adv <- tryCatch(pm_contrast_advice(NULL, tt$tab, adj, s$df_cases, s$vcov, health = FALSE), error = function(e) NULL)
-  pm_add_advice(out, adv, pm_survey_advice(x))
+  pm_add_advice(out, adv, pm_advice_rd_events(bs$response$events, equivalence), pm_survey_advice(x))
 }
 
 ## The t tests of contrastmeans(), of a model or of a predictmeans() result: unadjusted and adjusted p-values within
 ## the families (one, or one per group of contrast_family(by = ); R/p-adjust.R; Scheffe with the rank of the contrasts
 ## of each family that are tested), each contrast's limits and the simultaneous ones that agree with the adjusted
-## p-values, the equivalence p-values; the table (pm_contrast_table()) and the 1.x table read from it.
+## p-values, the equivalence p-values; the table (pm_contrast_table()), with the contrasts of the back-transformed
+## means ('rsp', pm_contrast_response()), and the 1.x table read from it.
 pm_contrast_t <- function(ctrmatrix, cm, ses, cor.contr, Df, adj, level, fam_vec, equivalence, cr, kind,
-                          vcov_label = NULL) {
+                          vcov_label = NULL, rsp = NULL) {
   nr <- nrow(ctrmatrix)
   t.v <- as.vector(cm)/ses
   Df <- rep_len(as.numeric(Df), nr)
@@ -485,9 +521,12 @@ pm_contrast_t <- function(ctrmatrix, cm, ses, cor.contr, Df, adj, level, fam_vec
   crit <- stats::qt(1 - level/2, Df)
   crit_adj <- pm_adjust_crit(adj, level, Df, fams, R = cor.contr)
   eqm <- pm_equiv_margins(equivalence)
-  p_equiv <- if (!is.null(eqm)) pm_tost(as.vector(cm), ses, Df, eqm)
+  on_resp <- identical(attr(eqm, "scale"), "response")
+  p_equiv <- if (!is.null(eqm) && !on_resp) pm_tost(as.vector(cm), ses, Df, eqm)
   tab <- pm_contrast_table(rownames(ctrmatrix), cm, ses, Df, t.v, p_raw, p_adj, crit, ses, crit_adj, p_equiv, "t", cr,
                            kind)
+  if (!is.null(rsp)) tab <- pm_contrast_response(tab, ctrmatrix, rsp, level, adj, fams)
+  if (on_resp) tab$p.equiv <- pm_response_tost(tab, eqm)
   out.put <- pm_contrast_legacy(tab, rownames(ctrmatrix), perm = FALSE)
   attr(out.put, "Note") <- paste("The p-value is adjusted by", sQuote(adj), "method, if p-value = 0 means p-value < 0.0001.")
   if (!is.null(vcov_label)) {
@@ -495,6 +534,44 @@ pm_contrast_t <- function(ctrmatrix, cm, ses, cor.contr, Df, adj, level, fam_vec
                                     vcov_label, ").")
   }
   list(tab = tab, out.put = out.put)
+}
+
+## The means that contrasts combine, back-transformed by the model's own rule (as predictmeans() without 'trans'):
+## mu, their SEs, the gradient J (rows d mu / d b) and the covariance V of the coefficients; NULL when the means are
+## on the response scale already.
+pm_response_means <- function(model, K, mp) {
+  tr <- if (!inherits(model, "pm_catfit")) pm_default_trans(model)
+  if (is.null(tr)) return(NULL)
+  V <- as.matrix(mp$vcov)
+  sa <- pm_separated_apply(K, pm_fit_health(model), drop(K %*% mp$coef), sqrt(pmax(rowSums((K %*% V) * K), 0)))
+  m <- data.frame(estimate = as.vector(sa$est), std.error = as.vector(sa$se), conf.low = NA_real_, conf.high = NA_real_)
+  r <- pm_tidy_response(list(trans = tr$fun, model = model, K = K, link_scale = tr$link), m, NA_real_)
+  if (is.null(r$deriv)) return(NULL)
+  list(mu = r$means$response, se = r$means$response.std.error, J = as.vector(r$deriv) * as.matrix(K), V = V)
+}
+
+## The same from a predictmeans() result (its own back-transformation, bias adjustment and averaging included), in
+## the space of its means: J = NULL (the identity), V their covariance, df from the result's basis
+pm_result_response <- function(x, bs, V) {
+  r <- bs$response
+  if (is.null(r) || is.null(x$means$response)) return(NULL)
+  d <- r$d
+  list(mu = x$means$response, se = x$means$response.std.error, V = if (is.null(d)) r$V else V * tcrossprod(d),
+       df = if (!is.null(d)) function(C) pm_basis_df(bs, C * rep(d, each = nrow(C))) else
+         if (!is.null(r$basis)) function(C) pm_basis_df(r$basis, C) else function(C) rep(NA_real_, nrow(C)))
+}
+
+## The contrasts C of the back-transformed means: differences (or other combinations) of probabilities, counts, ...
+## (pm_response_diff_cols(), R/tidy.R)
+pm_contrast_response <- function(tab, C, rsp, level = 0.05, adj = "none", fams = NULL) {
+  C <- matrix(C, nrow(C))
+  no <- is.na(rsp$se) | is.na(rsp$mu)
+  bad <- rowSums(abs(C[, no, drop = FALSE])) > 0
+  C[, no] <- 0
+  mu <- replace(rsp$mu, no, 0)
+  D <- if (is.null(rsp$J)) C else C %*% replace(rsp$J, !is.finite(rsp$J), 0)
+  V <- if (is.null(rsp$J)) replace(rsp$V, is.na(rsp$V), 0) else rsp$V
+  pm_response_diff_cols(tab, drop(C %*% mu), D, V, bad, df = rsp$df, level = level, adj = adj, fams = fams)
 }
 
 ## The table of contrastmeans() in the columns of predictmeans()$pairs:
@@ -544,9 +621,8 @@ pm_contrast_legacy <- function(tab, rn, perm = FALSE) {
 ## weights summing to zero. NULL otherwise.
 pm_contrast_kind <- function(model, ctrmatrix) {
   if (any(abs(rowSums(ctrmatrix)) > 1e-8)) return(NULL)
-  link_scale <- !is.null(pm_link_trans(model))
-  trans <- if (link_scale) NULL else pm_response_trans(model)$fun
-  pm_ratio_kind(trans, model, link_scale)
+  tr <- pm_default_trans(model)
+  pm_ratio_kind(tr$fun, model, isTRUE(tr$link))
 }
 
 ## Methods: the contrasts (or the joint test) as a data frame, and a printed
@@ -569,8 +645,9 @@ print.contrastmeans <- function(x, digits = getOption("predictmeans.digits", 4),
         paste0(" within each level of ", paste(s$families$by, collapse = ":"), " (", s$families$n, " families)"), "; ",
       if (identical(s$df_method, "permutation")) paste(s$nperm, "permutations") else paste(s$df_method, "df"), ")\n",
       sep = "")
+  # (each second scale with its limits; their SEs, and all the rest, in x$contrasts)
   tab <- x$contrasts
-  tab$p.method <- NULL
+  tab <- tab[setdiff(names(tab), c("p.method", paste0(pm_second_scales, ".std.error")))]
   print(tab, digits = digits, row.names = FALSE)
   jt <- x$joint
   if (!is.null(jt)) {
@@ -579,6 +656,9 @@ print.contrastmeans <- function(x, digits = getOption("predictmeans.digits", 4),
                                                                                      format.pval(jt$Perm_p_value, digits = 3)),
         "\n", sep = "")
   }
+  eqt <- pm_equiv_text(s, x$contrasts, what = "contrasts")
+  if (!is.null(eqt)) cat(eqt, " (p.equiv, not adjusted).\n", sep = "")
+  if (!is.null(x$contrasts$response)) cat("'response': the same contrast of the back-transformed means.\n")
   if (!identical(s$vcov, "model")) cat("Standard errors from the covariance given by 'vcov' (", s$vcov, ").\n", sep = "")
   uwt <- pm_user_weights_text(s$user_weights)
   if (!is.null(uwt)) cat(uwt, "\n", sep = "")

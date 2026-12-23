@@ -56,8 +56,7 @@ specify_contrast <- function(.x, ..., .zero_sum = TRUE) {
     estimable <- attr(x$K, "estimable")
     if (!is.null(estimable)) estimable <- estimable & !apply(x$K, 1, function(r) any(is.na(r)))
   } else if (inherits(x, "predictmeans")) {
-    vars <- unlist(strsplit(x$settings$modelterm, ":"))
-    levs <- do.call(paste, c(lapply(x$means[vars], as.character), sep = ":"))
+    levs <- do.call(paste, c(lapply(pm_result_factors(x), as.character), sep = ":"))
     estimable <- x$means$estimable
   } else if (is.matrix(x) && !is.null(rownames(x))) {
     levs <- rownames(x)

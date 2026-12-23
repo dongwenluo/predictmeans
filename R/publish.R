@@ -19,8 +19,8 @@
 #' \code{pm_publish()} tables the same way: every table \code{print()} shows (the ANOVA and the coefficients of
 #' \code{permmodels()}, the slopes and their pairs of \code{pm_slopes()}, the class probabilities of an ordinal
 #' fit, the pairs with their equivalence tests when only \code{equivalence} is given), with the advice once; a result
-#' that \code{pm_publish()} cannot set (curves of more than 20 points without \code{at}, a surface, Bayesian means
-#' and contrasts) shows the console view.
+#' that \code{pm_publish()} cannot set (curves of more than 20 points without \code{at}, a surface) shows the
+#' console view. Results of Bayesian fits give the same tables with the posterior median, SD, credible limits and pd.
 #' \code{options(predictmeans.knit = "console")} gives the console view of \code{print()} for every result.
 #' @param x A result of \code{\link{predictmeans}}, \code{\link{contrastmeans}}, \code{\link{semipred}},
 #'   \code{\link{covariatemeans}}, \code{\link{pm_slopes}}, \code{\link{pm_joint}}, \code{\link{se_ranef}},
@@ -493,7 +493,12 @@ pm_publish_probs <- function(x, digits, caption) {
   head <- c(vars, "class")
   pr <- pm_publish_sort(pr, head)
   rows <- pm_publish_rows(pr, head, vars)
-  ec <- pm_publish_est_cols("Probability", pm_publish_pct(s), scale = "response")
+  mc <- identical(attr(pr, "what"), "mean_class")
+  ec <- pm_publish_est_cols(if (mc) "Mean class" else "Probability", pm_publish_pct(s), scale = "response")
+  if (!is.null(pr$posterior.sd)) {                                       # (Bayesian: R/publish-bayes.R)
+    ec$cols$label[ec$cols$key == "se"] <- "Posterior SD"
+    ec$map$se <- "posterior.sd"
+  }
   cols <- ec$cols
   cells <- pm_publish_cells(pr, ec$map)
   notes <- pm_publish_note_df(pm_publish_notes(probs = "Probability of each class; its limits as in the result."),
@@ -557,13 +562,18 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
   # equivalence tests (TOST): their p-values; alone (no comparisons asked for) without the tests of difference
   equiv <- isTRUE(lay$equiv)
   if (equiv) {
-    if (!isTRUE(s$compare)) {
+    if (type == "pairs" && !isTRUE(s$compare)) {
       cols <- cols[cols$key != "p", ]
       map$p <- NULL
     }
-    cols <- rbind(cols, pm_publish_cols("pe", switch(pm_equiv_kind(s$equivalence), `non-inferiority` = "Non-inferiority p",
-                                                     `non-superiority` = "Non-superiority p", "Equivalence p"), "p.value"))
+    lab <- switch(pm_equiv_kind(s$equivalence), `non-inferiority` = "Non-inferiority p",
+                  `non-superiority` = "Non-superiority p", "Equivalence p")
+    cols <- rbind(cols, pm_publish_cols("pe", lab, "p.value"))
     map$pe <- "p.equiv"
+  }
+  if (bayes && !is.null(p$p.rope)) {                 # (margins given: the posterior probability within them)
+    cols <- rbind(cols, pm_publish_cols("rope", "P(within margins)", "p.value"))
+    map$rope <- "p.rope"
   }
   z <- !any(is.finite(p$df))                                          # z tests: no df column
   if (z) {
@@ -573,13 +583,13 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
   cells <- pm_publish_cells(p, map)
   df <- p$df[is.finite(p$df)]
   notes <- pm_publish_notes(
-    df = if (bayes) paste0("Posterior medians, SDs and equal-tailed ", pct, " credible intervals of ", s$draws,
-                           " draws; pd: the probability of direction.") else
+    df = if (bayes) pm_publish_draws_note(s, pd = TRUE) else
       if (z) "z tests (normal reference distribution)." else if (length(df) && !is.null(s$df_method))
       paste0("Degrees of freedom: ", s$df_method, "."),
-    equivalence = if (equiv) paste0(pm_equiv_desc(s$equivalence), ", not adjusted."),
+    equivalence = if (equiv) paste0(pm_equiv_desc(s$equivalence), ", not adjusted.") else
+      if (!is.null(map$rope)) pm_publish_rope_note(s$equivalence),
     adjustment = if (bayes) { if (sim) "The limits are a simultaneous credible band (Besag et al. 1995)." } else
-      if (equiv && !isTRUE(s$compare)) NULL else
+      if (equiv && type == "pairs" && !isTRUE(s$compare)) NULL else
       if (adj) paste0("p-values adjusted by '", s$adjust, "'",
                                  if (length(s$atvar) && type == "pairs")
                                    paste0(" within each level of ", paste(s$atvar, collapse = ":")),

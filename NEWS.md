@@ -109,6 +109,9 @@
 
 ## Changes to the result tables
 
+* `print()` of a `contrastmeans()` result says what its equivalence test tests and leaves out the SEs of the ratios
+  (they are in `$contrasts`); `pm_publish()` of the contrasts has the p-values of that test.
+
 * The notes under the means of `pm_publish()` (and so in R Markdown) give the result of an equivalence test also when
   `adj` is given, as `print()` does.
 
@@ -124,6 +127,19 @@
   the ratio.
 
 ## New features
+
+* `contrastmeans()` also gives each contrast on the response scale (`response` with its SE, df and limits): the
+  difference of two probabilities or counts, a difference of such differences, from the model or from a saved
+  `predictmeans()` result, equal to emmeans' `contrast(regrid())`. `equivalence_scale = "response"` works for
+  contrasts too ("at most 0.05 below the control"). Pairs and contrasts of Bayesian fits have the same columns, from
+  the draws.
+
+* `contrastmeans(result, contrasts)`: with a saved result the contrasts may be the second argument, e.g.
+  `contrastmeans(pm, "trt.vs.ctrl")`. Results with class probabilities (multinomial fits) are compared within each
+  class.
+
+* `pm_publish()` (and so R Markdown) sets the means, pairs, class probabilities and contrasts of Bayesian fits:
+  posterior median, SD, credible limits, pd, and the probability within the margins.
 
 * `pm_slopes(model, "x")` without a term gives one slope, averaged over the factors of the model, as
   `covariatemeans()` gives one curve; so a model without factors (`y ~ x`) has a slope too. The advice

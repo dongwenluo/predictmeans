@@ -84,7 +84,7 @@ pm_advice_get <- function(x) {
 #'   \code{gee_few_clusters} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{geeglm} or \code{gee} fit with fewer than 40 clusters: its sandwich SEs are too small (simulation: 11\% of true nulls rejected at 5\% with 10 clusters) \cr
 #'   \code{survey_margins_fixed} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "rows"}, \code{"proportional"}, \code{"cells"} or \code{"outer"} whose data rows could not be checked against the means: the SEs hold the covariate mix or the shares fixed (single means covered 73-83\% in a simulation) \cr
 #'   \code{survey_covariates_fixed} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "proportional"}, \code{"outer"} or \code{"cells"} and covariates held at one value: the means are not population means and their SEs leave out the covariates' sampling error (\code{weights = "rows"} averages over them) \cr
-#'   \code{rd_wald_few_events} \tab predictmeans \tab \code{equivalence_scale = "response"} on a binomial fit with fewer than 10 events or non-events in a level compared (in a cell of it with the factors it interacts with): the delta-method test of the risk difference rejects too often (simulation: up to 10\% at the 5\% level) \cr
+#'   \code{rd_wald_few_events} \tab predictmeans, contrastmeans \tab \code{equivalence_scale = "response"} on a binomial fit with fewer than 10 events or non-events in a level compared (in a cell of it with the factors it interacts with): the delta-method test of the risk difference rejects too often (simulation: up to 10\% at the 5\% level) \cr
 #'   \code{survival_model} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a Cox model with robust SEs by cluster (marginal hazard ratios of the working-independence model; the sandwich gives their SEs) or a frailty / random effect (conditional ones) \cr
 #'   \code{posterior_not_converged} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 \cr
 #'   \code{posterior_few_draws} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab fewer than 1,000 posterior draws: the interval limits have a large Monte Carlo error \cr
@@ -1014,16 +1014,29 @@ pm_advice_survey_shares <- function(s, svy) {
 
 ## Equivalence or non-inferiority margins of a risk difference (equivalence_scale = "response", binomial fit): the
 ## delta-method (Wald) test rejects too often with few events or non-events in a group (dev/sim-rd-wald/: up to 10%
-## at the 5% level below 10 events; 5.0-5.7% from 10 on). Events and non-events counted from the fit's response
-## (trials of a cbind() or weighted proportion response count), per cell of the factors that share a model term with
-## the term (y ~ f * site: each f by site cell has its own estimate in the averaged risk); only where the trials are
-## known (whole numbers: not a continuous proportion fitted by quasibinomial).
-pm_advice_rd_events <- function(model, s) {
-  if (!identical(attr(s$equivalence, "scale"), "response")) return(NULL)
+## at the 5% level below 10 events; 5.0-5.7% from 10 on). 'cnt': pm_rd_events(); 'equivalence': the margins.
+pm_advice_rd_events <- function(cnt, equivalence) {
+  if (!identical(attr(equivalence, "scale"), "response")) return(NULL)
+  few <- cnt[cnt < pm_advice_limits$rd_events]
+  if (!length(few)) return(NULL)
+  pm_advice("rd_wald_few_events", paste0(
+    "Few events or non-events (fewer than ", pm_advice_limits$rd_events, ") in ", paste(utils::head(names(few), 5),
+                                                                                     collapse = ", "),
+    if (length(few) > 5) ", ...", " (fewest: ", format(min(few)), "): the delta-method test of the risk difference ",
+    "rejects too often there (up to 10% at the 5% level in a simulation). Check with a score test ",
+    "(Miettinen-Nurminen, Farrington-Manning) or an exact test, or give the margins as ratios."), "caution")
+}
+
+## The fewer of the events and the non-events of a binomial fit, from its response (trials of a cbind() or weighted
+## proportion response count), per cell of the factors that share a model term with the term (y ~ f * site: each f by
+## site cell has its own estimate in the averaged risk); only where the trials are known (whole numbers: not a
+## continuous proportion fitted by quasibinomial). NULL otherwise.
+pm_rd_events <- function(model, modelterm, equivalence = structure(0, scale = "response")) {
+  if (!identical(attr(equivalence, "scale"), "response")) return(NULL)             # (counted only when it is used)
   fam <- tryCatch(stats::family(pm_fit(model)), error = function(e) NULL)
   if (!is.list(fam) || !fam$family %in% c("binomial", "quasibinomial")) return(NULL)
-  vars <- strsplit(s$modelterm, ":", fixed = TRUE)[[1]]
-  cnt <- tryCatch({
+  vars <- strsplit(modelterm, ":", fixed = TRUE)[[1]]
+  tryCatch({
     mf <- stats::model.frame(pm_fit(model))
     r <- stats::model.response(mf)
     if (is.matrix(r)) { ev <- r[, 1]; ne <- r[, 2] } else {
@@ -1044,15 +1057,6 @@ pm_advice_rd_events <- function(model, s) {
     # (no whole numbers of events, e.g. a continuous proportion: no trials, nothing to say)
     if (any(abs(c(ev, ne) - round(c(ev, ne))) > 1e-8)) NULL else pmin(tapply(ev, key, sum), tapply(ne, key, sum))
   }, error = function(e) NULL)
-  if (is.null(cnt) || !length(cnt)) return(NULL)
-  few <- cnt[cnt < pm_advice_limits$rd_events]
-  if (!length(few)) return(NULL)
-  pm_advice("rd_wald_few_events", paste0(
-    "Few events or non-events (fewer than ", pm_advice_limits$rd_events, ") in ", paste(utils::head(names(few), 5),
-                                                                                     collapse = ", "),
-    if (length(few) > 5) ", ...", " (fewest: ", format(min(few)), "): the delta-method test of the risk difference ",
-    "rejects too often there (up to 10% at the 5% level in a simulation). Check with a score test ",
-    "(Miettinen-Nurminen, Farrington-Manning) or an exact test, or give the margins as ratios."), "caution")
 }
 
 pm_means_advice <- function(v, parts) {
@@ -1061,7 +1065,7 @@ pm_means_advice <- function(v, parts) {
   model <- v$model
   km <- v$ctr.matrix
   rows <- list()
-  rows$rd_events <- pm_advice_rd_events(model, s)
+  rows$rd_events <- pm_advice_rd_events(pm_rd_events(model, s$modelterm, s$equivalence), s$equivalence)
   rows$survey <- pm_advice_survey(model, s, v$svy)
   rows$bias_ratio <- pm_advice_bias_ratio(parts)
   rows$ratio_scale <- pm_advice_ratio_scale(parts)

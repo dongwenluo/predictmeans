@@ -35,7 +35,8 @@ where the two packages differ on purpose.
 | `contrast(emm, list(c1 = c(1, -1, 0)))` | `contrastmeans(fit, "A", ctrmatrix = specify_contrast(K, c1 = ...))` |
 | `contrast(emm, interaction = c("poly", "pairwise"))` | `contrast_family(K, interaction = c("poly", "pairwise"))` |
 | `contrast(emm, "trt.vs.ctrl", by = "B")` (families by `B`) | `contrast_family(K, "trt.vs.ctrl", by = "B")` |
-| `contrast(emm_saved, ...)` (a saved grid) | `contrastmeans(pm, ctrmatrix = ...)` (a saved result; the same df) |
+| `contrast(emm_saved, ...)` (a saved grid) | `contrastmeans(pm, ...)` (a saved result; the same df) |
+| `contrast(regrid(emm), ...)` (differences of probabilities) | `contrastmeans(fit, "A", ...)`: the `response` columns |
 | `adjust = "mvt"` (Dunnett with `trt.vs.ctrl`) | `adj = "mvt"` |
 | `confint(emm, level = 0.9)` | `conf_level = 0.9` |
 | `test(pairs(emm), delta = d)` (equivalence) | `equivalence = d` (two one-sided tests) |
