@@ -543,6 +543,8 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
       stop("average = \"response\" is not yet available for semireg() fits; use semipred() for curves on the ",
            "response scale.", call. = FALSE)
     }
+    modelterm <- pm_modelterm_arg(model$semer, modelterm)
+    if (!missing(trans)) pm_trans_arg(trans)
     aa <- pm_adj_args(adj, pairwise)
     # (before: trans, bias_adjust and sigma were ignored for semireg fits without a word; review of block 3)
     # every other option is used or refused, never ignored (2026-12-10, outside review F02)

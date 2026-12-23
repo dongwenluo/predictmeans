@@ -186,7 +186,7 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
 
   ## 2. The rows of K: the variables of 'modelterm' (factors: their levels;
   ## covariates: their values) and the values of the other covariates
-  term_labels <- unlist(strsplit(modelterm, "\\:"))
+  term_labels <- strsplit(pm_modelterm_arg(model, modelterm), ":", fixed = TRUE)[[1]]
   term_vars <- pm_term_vars(term_labels)
   pm_check_term_vars(term_labels, term_vars, pv)
   average_cov <- identical(cov_reduce, "average")
@@ -481,6 +481,7 @@ pm_check_term_vars <- function(term_labels, term_vars, pv) {
     stop("'", paste(term_labels[bad], collapse = "', '"), "' ", if (sum(bad) > 1) "are" else "is",
          " not in the fixed effects of the model.",
          if (!anyNA(hit)) paste0(" Did you mean '", paste(hit, collapse = "', '"), "'?") else
+           if (any(grepl("[*+/|]", term_labels[bad]))) " Join the factors of a term with \":\", e.g. \"A:B\"." else
            paste0(" Their variables are: ", paste(known, collapse = ", "), "."), call. = FALSE)
   }
   invisible(TRUE)

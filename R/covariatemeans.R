@@ -241,7 +241,8 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
 
   if (is.null(modelterm) || all(modelterm%in%c("NULL", ""))) {
     modelterm <- covariate
-  }
+  } else if (!setequal(modelterm, covariate)) modelterm <- pm_modelterm_arg(model, modelterm)
+  pm_trans_arg(trans)
 
   if (length(covariate) > 1) {
     # a surface: the points of 'at' are the rows of a matrix (a column per covariate)

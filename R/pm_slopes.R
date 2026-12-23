@@ -41,7 +41,8 @@
 #'   non-linearly or with \code{scale = "response"}); the default is its mean.
 #' @param conf_level Confidence level of the limits, the default is 0.95 (\code{level = 0.05} before 2.0).
 #' @param adj Adjustment of the p-values of the pairwise comparisons of slopes, as in \code{\link{predictmeans}}.
-#' @param df_method,vcov_adjust,weights,vcov As in \code{\link{predictmeans}}.
+#' @param df_method,vcov_adjust,weights,vcov As in \code{\link{predictmeans}} (a number in \code{df_method} is a fixed
+#'   df).
 #' @param mean_type For an mgcv gam with several linear predictors: \code{"lp2"}, ... gives the slopes of that
 #'   predictor (as in \code{\link{predictmeans}}); \code{NULL} (the default) the first.
 #' @param scale \code{"link"} (the default): slopes of the linear predictor (of the transformed response);
@@ -106,11 +107,12 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   model <- pm_lp_arg(model, mean_type, "pm_slopes")       # "lp2", ...: a predictor of a gam (R/adapter.R)
   level <- pm_conf_alpha(conf_level)
   vcov_adjust_default <- missing(vcov_adjust)
-  df_method <- match.arg(df_method)
+  dfa <- pm_df_arg(df_method, eval(formals(sys.function())$df_method))   # (a number: the user's df)
+  df_method <- dfa$method
   weights <- pm_weights_arg(weights)
   adj <- pm_match_adj(adj)
   model <- pm_means_model(model)
-  pm_check_modelterm(model, modelterm)
+  modelterm <- pm_modelterm_arg(model, modelterm)
   dat <- pm_get_data(model)
   if (!covariate %in% names(dat) || !is.numeric(dat[[covariate]])) {
     stop("'", covariate, "' must be a numeric variable of the model's data.", call. = FALSE)
@@ -165,7 +167,7 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   V <- as.matrix(mp$vcov)
   # one df per term: the smallest of the terms with the covariate
   cov_terms <- pm_terms_with(model, covariate)
-  df_of <- function(LL) inf$df(LL, cov_terms)
+  df_of <- function(LL) if (is.null(dfa$Df)) inf$df(LL, cov_terms) else rep(dfa$Df, nrow(LL))
 
   # C: the rows whose product with the coefficients' covariance gives the SEs: L on the link scale, the gradient of
   # the response-scale slope otherwise (pm_slope_response()); df always those of the link-scale slope (as the
@@ -247,7 +249,8 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
                                                      from_formula = TRUE),
                    outside_domain = if (!is.null(rs) && any(rs$outside)) levs[rs$outside],
                    level = level, adjust = adj,
-                   df_method = inf$label, df_cases = pm_df_cases(inf), vcov_adjust = isTRUE(inf$vcov_adjust),
+                   df_method = if (is.null(dfa$Df)) inf$label else "user",
+                   df_cases = pm_df_cases(inf, !is.null(dfa$Df)), vcov_adjust = isTRUE(inf$vcov_adjust),
                    vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
                    source = pm_fb_label(model), mean_type = mean_type,
                    model_class = class(model)[1], version = as.character(utils::packageVersion("predictmeans")))

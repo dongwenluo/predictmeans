@@ -150,20 +150,3 @@ pm_result_basis <- function(x, fun) {
                           call. = FALSE)
   bs
 }
-
-## A contrast matrix over the means of a result: columns matched by name, or one per mean in order
-pm_result_ctrmatrix <- function(ctrmatrix, levs, ctrnames = NULL) {
-  if (is.null(dim(ctrmatrix))) ctrmatrix <- matrix(ctrmatrix, nrow = 1, dimnames = list(NULL, names(ctrmatrix)))
-  if (!is.null(colnames(ctrmatrix)) && all(colnames(ctrmatrix) %in% levs)) {
-    full <- matrix(0, nrow(ctrmatrix), length(levs), dimnames = list(rownames(ctrmatrix), levs))
-    full[, colnames(ctrmatrix)] <- ctrmatrix
-    attr(full, "family") <- attr(ctrmatrix, "family")
-    attr(full, "family_by") <- attr(ctrmatrix, "family_by")
-    ctrmatrix <- full
-  } else if (ncol(ctrmatrix) != length(levs)) {
-    stop("'ctrmatrix' must have one column for each of the ", length(levs), " means: ", paste(levs, collapse = ", "),
-         call. = FALSE)
-  }
-  if (!is.null(ctrnames)) rownames(ctrmatrix) <- ctrnames
-  ctrmatrix
-}

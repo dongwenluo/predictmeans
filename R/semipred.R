@@ -312,10 +312,13 @@ pm_sp_setup <- function(model, modelterm, covariate, contr, covariateV, boundary
     if (!is.null(trans)) stop("'trans' is not used with 'deriv': derivatives are on the model scale.", call. = FALSE)
   }
   trans_arg <- trans
-  stopifnot(inherits(semireg, "semireg"), !is.null(semireg$CovMat))
+  if (!inherits(semireg, "semireg") || is.null(semireg$CovMat)) {
+    stop("semipred() takes a semireg() or semireg_tmb() fit; for other models use covariatemeans().", call. = FALSE)
+  }
+  pm_trans_arg(trans)
   if (is.null(modelterm) || all(modelterm%in%c("NULL", ""))) {
     modelterm <- covariate
-  }
+  } else if (!setequal(modelterm, covariate)) modelterm <- pm_modelterm_arg(semireg$semer, modelterm)
   vars_tab <- if (!setequal(modelterm, covariate)) unlist(strsplit(modelterm, ":"))
   # the plot settings as autoplot() arguments (also checks plotord)
   pargs <- pm_curve_plot_args(pre$pa, if (is.null(vars_tab)) character(0) else vars_tab,
@@ -931,8 +934,9 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
   # Kmatrix() understands 'semireg' objects directly: it uses the semireg
   # data and carries smooth-only covariates in its reference grid. The smooth
   # basis below is averaged over the same grid rows (pm_refgrid_average()), so
-  # cov_reduce acts on the fixed and smooth parts alike.
-  KK <- Kmatrix(semireg, modelterm, covariate, covariateV, cov_reduce = cov_reduce)
+  # cov_reduce acts on the fixed and smooth parts alike. (Without 'modelterm' the rows are the covariates' values:
+  # any one of them names the term.)
+  KK <- Kmatrix(semireg, modelterm[1], covariate, covariateV, cov_reduce = cov_reduce)
 
   response <- response0 <- KK$response
   K <- KK$K[, colnames(model.matrix(semer)), drop=FALSE]

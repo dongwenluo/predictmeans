@@ -2,6 +2,12 @@
 
 ## Changes that affect results
 
+* `predictmeans(atvar = )` works for factors stored as character variables in `lm`, `glm`, `gls`, `lme`, `gam`,
+  `glmmTMB` and `aov` fits (it stopped with "subscript out of bounds").
+* `contrast_family()`: a covariate held at one value is no longer counted as a factor of the term (`interaction =`
+  stopped; the contrast names of `by =` held the covariate's value), and families of levels whose names contain ": "
+  are no longer joined, which changed their adjusted p-values.
+
 * `anova()` of a gaussian `semireg()` fit refits each reduced model also from the full fit's variances and keeps
   the higher REML, so a reduced model that holds the full optimum cannot stop below it at a local optimum. On the
   field where the REML restart was needed, three smooth blocks estimated at variance 0 had LRT 0.21 (p = 0.32);
@@ -111,6 +117,14 @@
 
 ## New features
 
+* Contrasts without a matrix: `ctrmatrix` of `contrastmeans()` and `pm_joint()` also takes the name of a family
+  (`contrastmeans(fit, "nitro", "trt.vs.ctrl")`), a list of named vectors
+  (`list("A - B" = c(A = 1, B = -1))`) or a data frame.
+* `modelterm` is read as the formula spells it: `"dose"` finds `factor(dose)`, and spaces around `:` and backticks are
+  accepted. `pm_slopes(df_method = 10)` takes a fixed df, as `predictmeans()` does.
+* Clear messages where R's own were unhelpful: a data frame given as the model, `trans = "exp"` in quotes, a term
+  written `A*B`, a family name given to `contrast_family()` in place of the means, `semipred()` of a fit that is not
+  from `semireg()`.
 * Advice `random_matrix`: when a random term holds a numeric matrix (a spline or spatial basis given as Z, as in
   `lme(random = list(g = pdIdent(~ Z - 1)))`, `lmer(... + (0 + Z | g))`, glmmTMB `homdiag(0 + Z | g)` or sommer
   `vsm(ism(Z))`), `covariatemeans()` and `pm_slopes()` say that their curves and slopes are the fixed part only (a

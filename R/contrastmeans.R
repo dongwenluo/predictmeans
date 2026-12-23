@@ -20,7 +20,17 @@
 #'   means over empty cells, permutation and Bayesian results stop: pass the model.
 #' @param modelterm Name (in "quotes") of the model term whose means the contrasts compare, e.g. "A" or
 #'   "A:B" (the order of the factors does not matter).
-#' @param ctrmatrix A specified contrast matrix. If it is missing, an edit window asks for it (interactive sessions only). The columns can be named by level (e.g. from \code{\link{specify_contrast}}); levels that are not given get zero weight.
+#' @param ctrmatrix The contrasts, as one of:
+#'   \itemize{
+#'   \item the name of a family of \code{\link{contrast_family}}, e.g. \code{"trt.vs.ctrl"} (each level against the
+#'     first), \code{"poly"} or \code{"eff"}; for another reference level, families within groups (\code{by}) or
+#'     interaction contrasts call \code{contrast_family()} itself;
+#'   \item a matrix (or data frame) with one row per contrast and one column per mean, in their order or named by
+#'     level (e.g. from \code{\link{specify_contrast}}; levels that are not given get weight 0);
+#'   \item a numeric vector (one contrast), or a list of vectors whose names name the contrasts, e.g.
+#'     \code{list("A - B" = c(A = 1, B = -1))}.
+#'   }
+#'   If it is missing, an edit window asks for it (interactive sessions only).
 #' @param ctrnames Names of the contrasts, e.g. \code{c("A vs D", "C vs B")}; by default the row names of
 #'   \code{ctrmatrix}.
 #' @param adj The method for adjusting the p-values of the contrasts (within the set given, or within each level of the \code{by} factor of a \code{\link{contrast_family}(by = )} matrix). The choices are "none", "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe",
@@ -134,7 +144,11 @@
 #'             c(0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0))
 #' contrastmeans(fm, "nitro:Variety", ctrmatrix=cm)
 #'
-#' # 3. ... and both contrasts tested together (an F test with 2 numerator df)
+#' # 3. ... a family by its name (each nitrogen level against the first), or contrasts by level name
+#' contrastmeans(fm, "nitro", ctrmatrix="trt.vs.ctrl", adj="holm")
+#' contrastmeans(fm, "Variety", ctrmatrix=list("M - V"=c(Marvellous=1, Victory=-1)))
+#'
+#' # 4. ... and both contrasts of cm tested together (an F test with 2 numerator df)
 #' ct <- contrastmeans(fm, "nitro:Variety", ctrmatrix=cm, joint=TRUE)
 #' ct
 #' as.data.frame(ct)
@@ -199,6 +213,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
     stop("adj = \"westfall\" (step-down max-|t|) needs permutation p-values ('permlist'); without them use ",
          "\"mvt\" (single step) or \"holm\".", call. = FALSE)
   }
+  modelterm <- pm_modelterm_arg(model, modelterm)
   km <- Kmatrix(model, modelterm, weights=weights)
   KK <- km$K
   termsLabel <- rownames(KK)
@@ -221,23 +236,8 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
       stop("\n", "Please check the row",  sQuote(which(rowSums(ctrmatrix)!=0)), "of the contrast matrix!\n\n")
     }
   } else {
-    if (is.null(dim(ctrmatrix))) {
-      ctrmatrix <- matrix(ctrmatrix, nrow=1, dimnames=list(NULL, names(ctrmatrix)))
-    }
-    if (!is.null(colnames(ctrmatrix)) && all(colnames(ctrmatrix) %in% termsLabel)) {
-      # columns named by level (e.g. from specify_contrast()): put them in the
-      # order of the means, with zero weight for levels not mentioned
-      full <- matrix(0, nrow(ctrmatrix), length(termsLabel), dimnames=list(rownames(ctrmatrix), termsLabel))
-      full[, colnames(ctrmatrix)] <- ctrmatrix
-      ctrmatrix <- full
-    } else {
-      if (ncol(ctrmatrix) != length(termsLabel)) {
-        stop("'ctrmatrix' must have one column for each of the ", length(termsLabel), " levels of ",
-             sQuote(modelterm), ": ", paste(termsLabel, collapse=", "))
-      }
-      colnames(ctrmatrix) <- termsLabel
-    }
-    if (!is.null(ctrnames)) rownames(ctrmatrix) <- ctrnames
+    ctrmatrix <- pm_ctrmatrix_arg(ctrmatrix, termsLabel, km, ctrnames)
+    attr(ctrmatrix, "family") <- attr(ctrmatrix, "family_by") <- NULL       # (read above: fam_lab, fam_by)
     nctr <- nrow(ctrmatrix)
   }
   if (all((is.null(dim(ctrmatrix)) | dim(ctrmatrix)[1]==1), missing(permlist)))  {
@@ -398,9 +398,10 @@ pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf
   bs <- pm_result_basis(x, "contrastmeans")
   b <- stats::coef(x)
   levs <- names(b)
-  ctrmatrix <- pm_result_ctrmatrix(ctrmatrix, levs, ctrnames)
+  ctrmatrix <- pm_ctrmatrix_arg(ctrmatrix, levs, x, ctrnames)
   fam_lab <- attr(ctrmatrix, "family")
   fam_by <- attr(ctrmatrix, "family_by")
+  attr(ctrmatrix, "family") <- attr(ctrmatrix, "family_by") <- NULL
   ok <- x$means$estimable %in% TRUE
   used_bad <- colSums(abs(ctrmatrix[, !ok, drop = FALSE])) > 0
   if (any(used_bad)) stop("The contrast(s) use mean(s) that cannot be estimated: ",

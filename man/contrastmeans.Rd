@@ -22,7 +22,17 @@ means over empty cells, permutation and Bayesian results stop: pass the model.}
 \item{modelterm}{Name (in "quotes") of the model term whose means the contrasts compare, e.g. "A" or
 "A:B" (the order of the factors does not matter).}
 
-\item{ctrmatrix}{A specified contrast matrix. If it is missing, an edit window asks for it (interactive sessions only). The columns can be named by level (e.g. from \code{\link{specify_contrast}}); levels that are not given get zero weight.}
+\item{ctrmatrix}{The contrasts, as one of:
+\itemize{
+\item the name of a family of \code{\link{contrast_family}}, e.g. \code{"trt.vs.ctrl"} (each level against the
+  first), \code{"poly"} or \code{"eff"}; for another reference level, families within groups (\code{by}) or
+  interaction contrasts call \code{contrast_family()} itself;
+\item a matrix (or data frame) with one row per contrast and one column per mean, in their order or named by
+  level (e.g. from \code{\link{specify_contrast}}; levels that are not given get weight 0);
+\item a numeric vector (one contrast), or a list of vectors whose names name the contrasts, e.g.
+  \code{list("A - B" = c(A = 1, B = -1))}.
+}
+If it is missing, an edit window asks for it (interactive sessions only).}
 
 \item{ctrnames}{Names of the contrasts, e.g. \code{c("A vs D", "C vs B")}; by default the row names of
 \code{ctrmatrix}.}
@@ -151,7 +161,11 @@ cm <- rbind(c(-1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),
             c(0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0))
 contrastmeans(fm, "nitro:Variety", ctrmatrix=cm)
 
-# 3. ... and both contrasts tested together (an F test with 2 numerator df)
+# 3. ... a family by its name (each nitrogen level against the first), or contrasts by level name
+contrastmeans(fm, "nitro", ctrmatrix="trt.vs.ctrl", adj="holm")
+contrastmeans(fm, "Variety", ctrmatrix=list("M - V"=c(Marvellous=1, Victory=-1)))
+
+# 4. ... and both contrasts of cm tested together (an F test with 2 numerator df)
 ct <- contrastmeans(fm, "nitro:Variety", ctrmatrix=cm, joint=TRUE)
 ct
 as.data.frame(ct)

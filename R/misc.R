@@ -727,45 +727,6 @@ Ztps <- function(x, k, knots=NULL, range.x=NULL) {
   return(Z)
 }
 ########################################################################
-#==========================================================================
-#  https://www.r-bloggers.com/2021/08/r-dataframe-merge-while-keeping-orders-of-row-and-column/
-#—————————————————————–
-# Function : f_loj_krc
-#—————————————————————–
-# Left outer join while keeping orders of input rows and columns
-# Meaning of input arguments are the same as those of merge()
-#—————————————————————–
-f_loj_krc <- function(x, y, by.x, by.y) {
-
-  # save row id
-  x.temp <- x; x.temp$temp.id <- seq_len(nrow(x.temp));
-
-  # each column names
-  x.cn <- colnames(x); y.cn <- colnames(y)
-
-  # replace column names of y with same names of x
-  # to avoid duplicate fields
-  for(i in seq_along(by.y)) {
-    colnames(y)[which(y.cn == by.y[i])] <- by.x[i]
-  }
-  by.y <- by.x # since two fields are the same now
-
-  # new column names of y
-  y.cn <- colnames(y)
-
-  # remove only joining key fields which are redundant
-  # and keep only new informative fields
-  y.cn.not.key <- setdiff(y.cn, by.y)
-
-  # left outer join
-  df <- merge(x = x.temp, y = y, by.x=by.x, by.y=by.y, all.x = TRUE)
-
-  # recover the original rows and columns orders
-  df <- df[order(df$temp.id),c(x.cn, y.cn.not.key)]; rownames(df) <- NULL
-
-  return(df)
-}
-
 ########################################################
 # To perform a multiple comparison test based on the confidence intervals for each treatment's mean value. Specifically, if the confidence intervals for two treatments overlap, then they are not significantly different from each other, and if the confidence intervals do not overlap, then the treatments are significantly different from each other.
 

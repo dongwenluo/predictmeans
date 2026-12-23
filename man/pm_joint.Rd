@@ -21,8 +21,8 @@ settings and the same numbers (as for \code{\link{contrastmeans}}).}
 their levels. Without \code{by} and \code{ctrmatrix}, all differences among the means of \code{modelterm} are
 tested.}
 
-\item{ctrmatrix}{Optional contrast matrix over the means of \code{modelterm} (as for \code{\link{contrastmeans}},
-e.g. from \code{\link{contrast_family}} or \code{\link{specify_contrast}}); its rows are tested together.}
+\item{ctrmatrix}{Optional contrasts over the means of \code{modelterm}, tested together: a matrix, a list of vectors or
+the name of a family, e.g. \code{"poly"} (as for \code{\link{contrastmeans}}).}
 
 \item{df_method}{For \code{lmer} models (\code{"between-within"} also for \code{lme} and \code{gls}): the
 denominator df (see Details). A number: that denominator df, with the Wald F of the model's covariance (as

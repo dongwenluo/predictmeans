@@ -26,7 +26,8 @@ non-linearly or with \code{scale = "response"}); the default is its mean.}
 
 \item{adj}{Adjustment of the p-values of the pairwise comparisons of slopes, as in \code{\link{predictmeans}}.}
 
-\item{df_method, vcov_adjust, weights, vcov}{As in \code{\link{predictmeans}}.}
+\item{df_method, vcov_adjust, weights, vcov}{As in \code{\link{predictmeans}} (a number in \code{df_method} is a fixed
+df).}
 
 \item{mean_type}{For an mgcv gam with several linear predictors: \code{"lp2"}, ... gives the slopes of that
 predictor (as in \code{\link{predictmeans}}); \code{NULL} (the default) the first.}

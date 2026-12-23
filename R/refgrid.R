@@ -43,6 +43,7 @@ pm_term_vars <- function(labels) {
       v <- all.vars(e)
       if (length(v) == 1) return(v)
     }
+    if (is.name(e)) return(as.character(e))            # ("`Trt level`")
     lb
   }, character(1), USE.NAMES = FALSE)
 }

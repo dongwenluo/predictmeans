@@ -73,7 +73,9 @@ contrast_family <- function(.x, family = c("pairwise", "revpairwise", "trt.vs.ct
   x <- .x
   if (is.list(x) && !is.null(x$K)) {                 # Kmatrix() result
     levs <- rownames(x$K)
+    # (the factors that vary: a covariate held at one value is not part of the term, its value not of the names)
     fac <- x$fctnames
+    fac <- fac[!vapply(fac, function(v) is.numeric(v) && length(unique(v)) == 1, logical(1))]
     estimable <- attr(x$K, "estimable")
     if (is.null(estimable)) estimable <- rep(TRUE, length(levs))
     estimable <- estimable & !apply(x$K, 1, function(r) any(is.na(r)))
@@ -131,12 +133,19 @@ contrast_family <- function(.x, family = c("pairwise", "revpairwise", "trt.vs.ct
     if (!is.null(by)) rownames(M) <- paste(gname[k], rownames(M), sep = ": ")
     rows[[k]] <- M
   }
-  rows <- rows[!vapply(rows, is.null, logical(1))]
-  if (length(rows) == 0) stop("There are no contrasts: each group needs at least two estimable means.")
+  keep <- !vapply(rows, is.null, logical(1))
+  fam <- gname[seq_along(rows)][keep]
+  rows <- rows[keep]
+  if (length(rows) == 0) {
+    stop(if (is.character(x) && length(x) == 1 && x %in% eval(formals(sys.function())$family)) paste0(
+      "\"", x, "\" is a family, not the means: contrast_family(K, \"", x, "\") with K a Kmatrix() or predictmeans() ",
+      "result, or contrastmeans(model, modelterm, ctrmatrix = \"", x, "\").") else
+      "There are no contrasts: each group needs at least two estimable means.", call. = FALSE)
+  }
   out <- do.call(rbind, rows)
   # with 'by': each row's group, so contrastmeans() adjusts within each group (one family per group, as atvar)
   if (!is.null(by)) {
-    attr(out, "family") <- unlist(lapply(rows, function(M) sub(": .*$", "", rownames(M))))
+    attr(out, "family") <- rep(fam, vapply(rows, nrow, 1L))      # (not read back from the row names: levels may hold ": ")
     attr(out, "family_by") <- by
   }
   out

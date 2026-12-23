@@ -44,8 +44,8 @@
 #' @param by Optional name(s) of factor(s) of \code{modelterm}: test the differences among the means within each of
 #'   their levels. Without \code{by} and \code{ctrmatrix}, all differences among the means of \code{modelterm} are
 #'   tested.
-#' @param ctrmatrix Optional contrast matrix over the means of \code{modelterm} (as for \code{\link{contrastmeans}},
-#'   e.g. from \code{\link{contrast_family}} or \code{\link{specify_contrast}}); its rows are tested together.
+#' @param ctrmatrix Optional contrasts over the means of \code{modelterm}, tested together: a matrix, a list of vectors or
+#'   the name of a family, e.g. \code{"poly"} (as for \code{\link{contrastmeans}}).
 #' @param df_method For \code{lmer} models (\code{"between-within"} also for \code{lme} and \code{gls}): the
 #'   denominator df (see Details). A number: that denominator df, with the Wald F of the model's covariance (as
 #'   \code{df_method = 12} in \code{\link{predictmeans}}).
@@ -116,7 +116,7 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
     return(pm_joint(r, by = by, ctrmatrix = ctrmatrix, advice = advice))
   }
   model <- pm_means_model(model)
-  pm_check_modelterm(model, modelterm)
+  modelterm <- pm_modelterm_arg(model, modelterm)
   km <- Kmatrix(model, modelterm, weights = weights)
   KK <- km$K
   levs <- rownames(KK)
@@ -127,15 +127,7 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
   ## The sets of contrasts (over the means), one per test
   if (!is.null(ctrmatrix)) {
     if (!is.null(by)) stop("Give either 'by' or 'ctrmatrix', not both.")
-    if (is.null(dim(ctrmatrix))) ctrmatrix <- matrix(ctrmatrix, nrow = 1, dimnames = list(NULL, names(ctrmatrix)))
-    if (!is.null(colnames(ctrmatrix)) && all(colnames(ctrmatrix) %in% levs)) {
-      full <- matrix(0, nrow(ctrmatrix), length(levs), dimnames = list(rownames(ctrmatrix), levs))
-      full[, colnames(ctrmatrix)] <- ctrmatrix
-      ctrmatrix <- full
-    } else if (ncol(ctrmatrix) != length(levs)) {
-      stop("'ctrmatrix' must have one column for each of the ", length(levs), " levels of ", sQuote(modelterm), ": ",
-           paste(levs, collapse = ", "))
-    }
+    ctrmatrix <- pm_ctrmatrix_arg(ctrmatrix, levs, km)
     if (any(colSums(abs(ctrmatrix[, !est_flag, drop = FALSE])) > 0)) {
       stop("The contrast(s) use mean(s) that cannot be estimated: ", paste(levs[!est_flag], collapse = ", "))
     }
@@ -224,7 +216,7 @@ pm_joint_result <- function(x, modelterm, by, ctrmatrix, given, advice) {
   by_tab <- NULL
   if (!is.null(ctrmatrix)) {
     if (!is.null(by)) stop("Give either 'by' or 'ctrmatrix', not both.", call. = FALSE)
-    ctrmatrix <- pm_result_ctrmatrix(ctrmatrix, levs)
+    ctrmatrix <- pm_ctrmatrix_arg(ctrmatrix, levs, x)
     if (any(colSums(abs(ctrmatrix[, !ok, drop = FALSE])) > 0)) {
       stop("The contrast(s) use mean(s) that cannot be estimated: ", paste(levs[!ok], collapse = ", "), call. = FALSE)
     }
