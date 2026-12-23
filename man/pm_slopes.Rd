@@ -4,7 +4,7 @@
 \alias{pm_slopes}
 \title{Slopes of a Covariate by Group}
 \usage{
-pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none",
+pm_slopes(model, covariate, modelterm = NULL, at = NULL, conf_level = 0.95, adj = "none",
           df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
             "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
           vcov_adjust = TRUE,
@@ -17,7 +17,8 @@ a smooth changes along the covariate; \code{semipred(fit, modelterm, covariate, 
 
 \item{covariate}{Name (in "quotes") of the numeric covariate.}
 
-\item{modelterm}{Name (in "quotes") of the factor term whose levels get a slope each, e.g. \code{"Variety"}.}
+\item{modelterm}{Name (in "quotes") of the factor term whose levels get a slope each, e.g. \code{"Variety"}.
+\code{NULL} (the default): one slope, averaged over the factors of the model with \code{weights}.}
 
 \item{at}{The one value of the covariate where the slopes are taken (matters when the covariate enters the model
 non-linearly or with \code{scale = "response"}); the default is its mean.}
@@ -44,7 +45,7 @@ direction; with \code{adj}, simultaneous bands); \code{df_method}, \code{vcov} a
 \value{
 An object of class \code{"pm_slopes"}, a list in the layout of \code{\link{predictmeans}} (\code{tidy()} and
 \code{as.data.frame()} return its tables, \code{what = "slopes"} or \code{"pairs"}):
-\item{slopes}{one row per level of \code{modelterm}: the factor columns, \code{estimate} (the slope),
+\item{slopes}{one row per level of \code{modelterm} (one row without it): the factor columns, \code{estimate} (the slope),
   \code{std.error}, \code{df}, \code{conf.low}, \code{conf.high}, \code{statistic} (t) and \code{p.value} (of
   slope = 0).}
 \item{pairs}{one row per pair of levels: \code{level1}, \code{level2}, \code{estimate} (slope of \code{level1} minus
@@ -96,6 +97,7 @@ link scale. With a back-transformation the tables have a column \code{scale} = \
   sl <- pm_slopes(fm, "nitro", "Variety", adj = "tukey")
   sl
   as.data.frame(sl, what = "pairs")
+  pm_slopes(fm, "nitro")            # the slope averaged over the varieties
   # counts per unit of the covariate from a Poisson fit
   set.seed(1)
   d <- data.frame(g = factor(rep(c("A", "B"), each = 30)), x = runif(60, 10, 30))

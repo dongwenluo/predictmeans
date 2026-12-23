@@ -142,6 +142,7 @@ pm_advice_get <- function(x) {
 #'   \code{pointwise_regions} \tab semipred, covariatemeans \tab regions of difference read from pointwise limits \cr
 #'   \code{smooth_other_covariate} \tab semipred \tab a smooth in the prediction does not involve \code{covariate} (adds a constant) \cr
 #'   \code{nonestimable_slopes} \tab pm_slopes \tab the covariate is aliased with a factor: slopes NA, their differences kept \cr
+#'   \code{slopes_averaged} \tab pm_slopes \tab the slope differs between the levels of a factor averaged over (interaction): the slopes shown are averages over it \cr
 #'   \code{slopes_equal_by_model} \tab pm_slopes \tab no covariate x term interaction: the slopes are equal by assumption \cr
 #'   \code{slopes_at_value} \tab pm_slopes \tab a curved term or a link: the slopes depend on \code{at}, or are on the link scale (\code{scale = "response"} for the mean) \cr
 #' }
@@ -1598,7 +1599,7 @@ pm_slopes_advice <- function(x, model, health = TRUE, svy = NULL) {
   rows <- list()
   rows$survey <- pm_advice_survey(model, s, svy)
   rows$scam <- pm_advice_scam_constraint(model, s$covariate, x$slopes)
-  vars <- strsplit(s$modelterm, ":")[[1]]
+  vars <- if (is.null(s$modelterm)) character(0) else strsplit(s$modelterm, ":")[[1]]
   # terms containing the covariate, also inside poly(), ns(), I(x^2), ...
   tl <- tryCatch(attr(stats::terms(model), "term.labels"), error = function(e) character(0))
   has_cov <- vapply(tl, function(t) s$covariate %in% all.vars(str2lang(t)), logical(1))
@@ -1624,6 +1625,16 @@ pm_slopes_advice <- function(x, model, health = TRUE, svy = NULL) {
       "The model has no ", s$covariate, " x ", s$modelterm, " interaction, so the slopes are equal by assumption; ",
       if (identical(s$scale, "response")) "on the response scale they differ only through the level of the mean. ",
       "Add the interaction to estimate and compare different slopes."), "caution")
+  }
+  # factors in a term with the covariate that the slopes average over
+  mf <- tryCatch(pm_get_data(model), error = function(e) NULL)
+  avg <- setdiff(unique(unlist(lapply(terms_cov, function(t) all.vars(str2lang(t))))), c(vars, s$covariate))
+  avg <- avg[vapply(avg, function(v) is.factor(mf[[v]]) || is.character(mf[[v]]) || is.logical(mf[[v]]), logical(1))]
+  if (length(avg)) {
+    rows$avg <- pm_advice("slopes_averaged", paste0(
+      "In this model the slope of ", s$covariate, " differs between the levels of ", paste(avg, collapse = " and "),
+      " (an interaction): ", if (length(vars)) "each slope" else "this slope", " is an average over them; ",
+      "pm_slopes(fit, \"", s$covariate, "\", \"", paste(c(vars, avg), collapse = ":"), "\") gives one per level."), "note")
   }
   # back-transformable (a link or a transformed response): the slope of the mean changes along the covariate
   back <- !is.null(pm_link_trans(model)) || !is.null(pm_response_trans(model))

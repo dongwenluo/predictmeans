@@ -145,7 +145,8 @@ pm_bayes_slopes <- function(model, L, lab, levs, est_ok, covariate, modelterm, a
 #' @exportS3Method print pm_bayesslopes
 print.pm_bayesslopes <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   s <- x$settings
-  cat("Posterior summaries of the slopes of '", s$covariate, "' by '", s$modelterm, "' (", s$model_class, " model, ",
+  cat("Posterior summaries of the slope", if (!is.null(s$modelterm)) "s", " of '", s$covariate, "'",
+      if (!is.null(s$modelterm)) paste0(" by '", s$modelterm, "'"), " (", s$model_class, " model, ",
       s$draws, " draws; at ", s$covariate, " = ", format(signif(s$at, 4)), ")\n",
       "Estimate: posterior median; limits: ", (1 - s$level) * 100, "% equal-tailed credible interval",
       if (s$adjust != "none") "; adj.conf: simultaneous band", "\n\n", sep = "")

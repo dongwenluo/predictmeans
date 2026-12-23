@@ -164,3 +164,28 @@ test_that("pm_slopes(scale = 'response'): the advice says which mean (offset, ty
   sm <- suppressMessages(pm_slopes(lme4::glmer(y ~ g * x + (1 | b), family = poisson, data = d), "x", "g", scale = "response"))
   expect_match(subset(advice(sm), id == "slopes_at_value")$text, "typical cluster")
 })
+
+test_that("without a term: one slope, averaged over the factors with the weights", {
+  # one covariate: its coefficient, in every output form
+  f1 <- lm(dist ~ speed, cars)
+  s1 <- pm_slopes(f1, "speed")
+  expect_equal(unlist(s1$slopes[c("estimate", "std.error")], use.names = FALSE), coef(summary(f1))["speed", 1:2],
+               tolerance = 1e-8, ignore_attr = TRUE)
+  expect_null(s1$pairs)
+  expect_null(s1$settings$modelterm)
+  expect_output(print(s1), "Slope of 'speed'", fixed = TRUE)
+  expect_match(paste(format(pm_publish(s1), "markdown"), collapse = "\n"), "speed", fixed = TRUE)
+  expect_s3_class(ggplot2::autoplot(s1), "ggplot")
+  expect_equal(nrow(as.data.frame(s1)), 1)
+  # an interaction: the average of the groups' slopes, and the output says so
+  Oats <- as.data.frame(nlme::Oats)
+  fi <- lm(yield ~ nitro * Variety + Block, Oats)
+  si <- pm_slopes(fi, "nitro")
+  expect_equal(si$slopes$estimate, mean(pm_slopes(fi, "nitro", "Variety")$slopes$estimate), tolerance = 1e-8)
+  expect_true("slopes_averaged" %in% advice(si)$id)
+  expect_false("slopes_averaged" %in% advice(pm_slopes(fi, "nitro", "Variety"))$id)
+  skip_if_not_installed("emmeans")
+  em <- as.data.frame(suppressMessages(emmeans::emtrends(fi, ~ 1, var = "nitro")))
+  expect_equal(unlist(si$slopes[c("estimate", "std.error", "df")], use.names = FALSE), unlist(em[c(2, 3, 4)], use.names = FALSE),
+               tolerance = 1e-6)
+})

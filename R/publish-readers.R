@@ -268,6 +268,10 @@ pm_publish.pm_slopes <- function(x, table = c("slopes", "pairs"), digits = 2, ca
   } else {
     d <- x$slopes
     fac <- names(d)[seq_len(match("estimate", names(d)) - 1)]
+    if (!length(fac)) {                              # (one slope, no 'modelterm': its row is named by the covariate)
+      d <- cbind(Covariate = cv, d)
+      fac <- "Covariate"
+    }
     d <- pm_publish_sort(d, fac)
     out <- pm_publish_pairs_like(x, d, s2, list(rows = pm_publish_rows(d, fac), head = fac, adj = FALSE,
                                                 sim = FALSE, type = "slopes"), digits, caption)

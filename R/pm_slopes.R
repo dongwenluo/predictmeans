@@ -28,7 +28,7 @@
 #' \code{sqrt(y)}) is NA, and so are its pairs; with no covariate x term interaction there are no pairs, as on the
 #' link scale. With a back-transformation the tables have a column \code{scale} = \code{"response"}.
 #' @usage
-#' pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none",
+#' pm_slopes(model, covariate, modelterm = NULL, at = NULL, conf_level = 0.95, adj = "none",
 #'           df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'             "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
 #'           vcov_adjust = TRUE,
@@ -38,6 +38,7 @@
 #'   a smooth changes along the covariate; \code{semipred(fit, modelterm, covariate, deriv = 1)} gives it with bands.
 #' @param covariate Name (in "quotes") of the numeric covariate.
 #' @param modelterm Name (in "quotes") of the factor term whose levels get a slope each, e.g. \code{"Variety"}.
+#'   \code{NULL} (the default): one slope, averaged over the factors of the model with \code{weights}.
 #' @param at The one value of the covariate where the slopes are taken (matters when the covariate enters the model
 #'   non-linearly or with \code{scale = "response"}); the default is its mean.
 #' @param conf_level Confidence level of the limits, the default is 0.95 (\code{level = 0.05} before 2.0).
@@ -56,7 +57,7 @@
 #' @return
 #' An object of class \code{"pm_slopes"}, a list in the layout of \code{\link{predictmeans}} (\code{tidy()} and
 #' \code{as.data.frame()} return its tables, \code{what = "slopes"} or \code{"pairs"}):
-#' \item{slopes}{one row per level of \code{modelterm}: the factor columns, \code{estimate} (the slope),
+#' \item{slopes}{one row per level of \code{modelterm} (one row without it): the factor columns, \code{estimate} (the slope),
 #'   \code{std.error}, \code{df}, \code{conf.low}, \code{conf.high}, \code{statistic} (t) and \code{p.value} (of
 #'   slope = 0).}
 #' \item{pairs}{one row per pair of levels: \code{level1}, \code{level2}, \code{estimate} (slope of \code{level1} minus
@@ -81,6 +82,7 @@
 #'   sl <- pm_slopes(fm, "nitro", "Variety", adj = "tukey")
 #'   sl
 #'   as.data.frame(sl, what = "pairs")
+#'   pm_slopes(fm, "nitro")            # the slope averaged over the varieties
 #'   # counts per unit of the covariate from a Poisson fit
 #'   set.seed(1)
 #'   d <- data.frame(g = factor(rep(c("A", "B"), each = 30)), x = runif(60, 10, 30))
@@ -90,7 +92,7 @@
 NULL
 
 #' @export
-pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none",
+pm_slopes <- function(model, covariate, modelterm = NULL, at = NULL, conf_level = 0.95, adj = "none",
                       df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
                       vcov_adjust = TRUE, weights = c("equal", "proportional", "outer", "cells", "flat", "rows"),
                       vcov = NULL, mean_type = NULL, scale = c("link", "response"), ...) {
@@ -114,7 +116,8 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   weights <- pm_weights_arg(weights)
   adj <- pm_match_adj(adj)
   model <- pm_means_model(model)
-  modelterm <- pm_modelterm_arg(model, modelterm)
+  overall <- is.null(modelterm)                 # one slope: the covariate is the term, as in covariatemeans()
+  modelterm <- if (overall) covariate else pm_modelterm_arg(model, modelterm)
   dat <- pm_get_data(model)
   if (!covariate %in% names(dat) || !is.numeric(dat[[covariate]])) {
     stop("'", covariate, "' must be a numeric variable of the model's data.", call. = FALSE)
@@ -129,10 +132,11 @@ pm_slopes <- function(model, covariate, modelterm, at = NULL, conf_level = 0.95,
   h <- pm_fd_h(0, if (isTRUE(stats::sd(x, na.rm = TRUE) > 0)) stats::sd(x, na.rm = TRUE) else 1)   # R/deriv.R
   kp <- Kmatrix(model, modelterm, covariate, at = at + h, weights = weights)
   km <- suppressWarnings(Kmatrix(model, modelterm, covariate, at = at - h, weights = weights))   # (warned once)
-  vars <- unlist(strsplit(modelterm, ":"))
-  lab <- kp$fctnames[vars]
+  vars <- if (overall) character(0) else unlist(strsplit(modelterm, ":"))
+  lab <- kp$fctnames[vars]                      # (no columns, one row, for the one slope)
   rownames(lab) <- NULL
-  levs <- do.call(paste, c(lapply(lab, as.character), sep = ":"))
+  levs <- if (overall) "overall" else do.call(paste, c(lapply(lab, as.character), sep = ":"))
+  if (overall) modelterm <- NULL
 
   inf <- pm_inference(model, df_method, vcov_adjust, vcov_adjust_default, vcov)     # R/inference.R
   mp <- inf$mp
@@ -284,7 +288,7 @@ as.data.frame.pm_slopes <- function(x, row.names = NULL, optional = FALSE, what 
 #' @exportS3Method print pm_slopes
 print.pm_slopes <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   s <- x$settings
-  cat("Slopes of", sQuote(attr(x, "covariate")), "at", format(attr(x, "at"), digits = digits),
+  cat(if (nrow(x$slopes) == 1) "Slope of" else "Slopes of", sQuote(attr(x, "covariate")), "at", format(attr(x, "at"), digits = digits),
       if (!is.null(s)) paste0("(", if (identical(s$scale, "response")) paste0("response scale, by ", s$trans_by, "; "),
                               format(100*(1 - s$level)),
                               "% limits; ", s$df_method, " df)"), "\n\n")
