@@ -181,6 +181,12 @@ test_that("class probabilities: the pairs' differences with profile limits, esti
   expect_equal(a$pairs$response, b$estimate, tolerance = 1e-8)
   expect_equal(a$pairs$response.std.error, b$std.error, tolerance = 1e-8)
   expect_identical(a$pairs$response.conf.low > 0 | a$pairs$response.conf.high < 0, a$pairs$p.value < 0.05)
+  # the same from the saved result, margins on the probability scale too
+  k <- quiet(contrastmeans(a, "pairwise", equivalence = 0.05, equivalence_scale = "response"))$contrasts
+  v <- c("response", "response.std.error", "response.conf.low", "response.conf.high")
+  expect_equal(k[v], a$pairs[v], tolerance = 1e-7, ignore_attr = TRUE)
+  expect_equal(k$p.equiv, quiet(predictmeans(m, "Infl", adj = "none", equivalence = 0.05,
+                                             equivalence_scale = "response"))$pairs$p.equiv, tolerance = 1e-7)
   # few observations: the limits are those of the logits' own confidence region (one binomial per group)
   y <- data.frame(k = factor(rep(c("a", "b"), c(3, 17)), levels = c("a", "b", "c")), g = "1")
   y <- rbind(y, data.frame(k = factor(rep(c("a", "b", "c"), c(9, 7, 4))), g = "2"))

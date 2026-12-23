@@ -87,10 +87,9 @@ pm_df_basis <- function(inf, K, model, means_df, terms, Df_user = NULL, perm = F
 ## What the contrasts of a result need on the response scale: 'd', the derivatives of the back-transformation at the
 ## means (the response means' gradient is d K: covariance and df from the basis itself), or, for averages of
 ## back-transformed cells (average = "response"), their covariance V and a basis of their own gradient. 'work': the
-## working scale of the means' limits (R/response-limits.R). NULL without a response scale and for class
-## probabilities.
+## working scale of the means' limits (R/response-limits.R). NULL without a response scale.
 pm_basis_response <- function(e, m, o, bs) {
-  if (is.null(m$means$response) || inherits(e$model, "pm_catfit")) return(NULL)
+  if (is.null(m$means$response)) return(NULL)
   w <- m$work
   out <- list(work = if (!is.null(w)) list(m = w$m[o], s = w$s[o], h = w$h, v = w$v[o], method = w$method, d = w$d[o]))
   if (is.null(m$grad)) {
