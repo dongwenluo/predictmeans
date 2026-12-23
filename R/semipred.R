@@ -13,22 +13,33 @@
 #'          plot_args=list(), mean_type=c("conditional", "overall"),
 #'          bias_adjust=FALSE, sigma=NULL, plot=getOption("predictmeans.plot", FALSE), ...)
 #' @param model A fit of \code{\link{semireg}} or \code{\link{semireg_tmb}} (\code{semireg} before 2.0).
-#' @param modelterm Name (in "quotes") of the factor term whose curves are predicted, as in the model formula, e.g. "A" or "A:B"
+#' @param modelterm Name (in "quotes") of the factor term whose curves are predicted, as in the model formula, e.g. "A"
+#'   or "A:B"
 #'   (any number of factors: every combination is computed; \code{autoplot(x, group = , panel = )} chooses the layout).
-#'   With \code{NULL} or the name of the covariate, one curve without grouping. Factors that are not in \code{modelterm}, including \code{by} factors of the smooth terms, are averaged over with equal weights, in both the parametric and the smooth parts of the model.
+#'   With \code{NULL} or the name of the covariate, one curve without grouping. Factors that are not in
+#'   \code{modelterm}, including \code{by} factors of the smooth terms, are averaged over with equal weights, in both
+#'   the parametric and the smooth parts of the model.
 #' @param covariate Name (in "quotes") of the covariate, or two names for a surface, e.g. \code{c("x1", "x2")}.
 #' @param sm_term The smooths used in the prediction; the default \code{NULL} uses all of them. \code{print(model)}
 #'   (or \code{tidy(model)}) lists the smooths of the fit with the values to use here. Each entry may be a
 #'   term as written in the formula (\code{"s(pressure, by = QB)"}, all its pieces), a smooth as labelled
 #'   (\code{"s(pressure):QB200"}, column \code{smooth}), a covariate (\code{"pressure"}: every smooth of it, column
-#'   \code{covariate}) or a random-effect term (\code{"s_pressure_QB200"}, column \code{term}). Smooths of other covariates enter the curves as
+#'   \code{covariate}) or a random-effect term (\code{"s_pressure_QB200"}, column \code{term}). Smooths of other
+#'   covariates enter the curves as
 #'   a constant; the advice \code{smooth_other_covariate} says when the prediction includes such smooths.
 #'   Smooths written alike (two user bases on the same covariates, or \code{s(x) + s(x, k = 5)}) are labelled
 #'   with a tag: the name of the basis function (\code{"s(u,v)[b1]"}, term \code{s_u_v_b1}), else their order
 #'   (\code{"s(x)[2]"}); a term as written then picks its own basis, and an ambiguous one stops with the labels.
 #'   \code{settings$sm_term} records the blocks used, \code{settings$sm_left_out} the blocks left out (noted by
 #'   \code{\link{pm_publish}()}).
-#' @param contr Two levels of \code{modelterm} (numbers or names, e.g. \code{c(4, 1)} or \code{c("d", "a")}): the difference of their curves (level 4 minus level 1), with limits, along \code{covariate}. With several factors (\code{modelterm = "A:B"}) the two are cells of the table of curves, as positions in it (the first factor varies slowest: \code{a:u, a:v, b:u, b:v}) or as labels such as \code{"Lamb:Resistant"}; any two cells can be compared, also ones that differ in both factors. The stop for a wrong value lists the cells with their positions. Compare cells of the model fitted: a factor of the cells (\code{interaction(A, B)}) in \code{s(x, C)} is a different model from \code{s(x, A*B)} (one variance for all cell deviations instead of one per term), whose curves and, above all, SEs can differ (\code{vignette("smooth")}).
+#' @param contr Two levels of \code{modelterm} (numbers or names, e.g. \code{c(4, 1)} or \code{c("d", "a")}): the
+#'   difference of their curves (level 4 minus level 1), with limits, along \code{covariate}. With several factors
+#'   (\code{modelterm = "A:B"}) the two are cells of the table of curves, as positions in it (the first factor varies
+#'   slowest: \code{a:u, a:v, b:u, b:v}) or as labels such as \code{"Lamb:Resistant"}; any two cells can be compared,
+#'   also ones that differ in both factors. The stop for a wrong value lists the cells with their positions. Compare
+#'   cells of the model fitted: a factor of the cells (\code{interaction(A, B)}) in \code{s(x, C)} is a different model
+#'   from \code{s(x, A*B)} (one variance for all cell deviations instead of one per term), whose curves and, above all,
+#'   SEs can differ (\code{vignette("smooth")}).
 #' @param at The values of \code{covariate} to predict at (\code{covariateV} before 2.0): a numeric vector (one
 #'   covariate), or a matrix or data frame with one column per covariate (two covariates, e.g. a surface), each row
 #'   one prediction point. Named columns are matched to \code{covariate} by name; an unnamed matrix is taken in the
@@ -62,11 +73,13 @@
 #'   count and zero-inflation coefficients (delta method), and with \code{contr} the ratio and the difference of the
 #'   overall means. Log-link count families only.
 #' @param plot_args Superseded by the arguments of \code{\link{autoplot.pm_curves}}, kept for 1.x scripts (before
-#'   2.0 arguments of their own; given so they stop with this spelling). A named list: \code{trellis} (\code{TRUE}, default: one panel per level), \code{scales} (\code{"fixed"},
+#'   2.0 arguments of their own; given so they stop with this spelling). A named list: \code{trellis} (\code{TRUE},
+#'   default: one panel per level), \code{scales} (\code{"fixed"},
 #'   default, \code{"free"}, \code{"free_x"}, \code{"free_y"}: the axes of the panels), \code{plotord} (the order
 #'   of the two factors of a two-way term, e.g. \code{c(2, 1)}; giving it draws the plot), \code{ci} (draw the
 #'   bands, \code{TRUE}), \code{point} (draw the data, \code{TRUE}), \code{jitterv} (jitter of the points, 0),
-#'   \code{threeD} (a 3-D surface with \pkg{plotly}, \code{FALSE}); and colours and sizes, any of: \code{line} and \code{band} (one
+#'   \code{threeD} (a 3-D surface with \pkg{plotly}, \code{FALSE}); and colours and sizes, any of: \code{line} and
+#'   \code{band} (one
 #'   curve; dark and light blue), \code{diff_line} and \code{diff_band} (a difference of two curves, \code{contr};
 #'   dark and light green), \code{ref} (the dashed reference line at 0, or 1 for ratios, and the marks under a
 #'   difference where its band leaves out the reference; red), \code{alpha} (of the bands, 0.35), \code{linewidth}
@@ -91,11 +104,13 @@
 #'   would be far too wide.
 #' @param unconditional If \code{TRUE}, the covariance of the coefficients includes the uncertainty of the
 #'   smoothing parameters (the variances of the smooth terms): the first-order correction \eqn{J V_\theta J'} is
-#'   added (mgcv's \code{unconditional = TRUE} also adds a second-order term, so its SEs can be slightly larger), \eqn{J} the derivative of the estimated coefficients in the variance
+#'   added (mgcv's \code{unconditional = TRUE} also adds a second-order term, so its SEs can be slightly larger),
+#'   \eqn{J} the derivative of the estimated coefficients in the variance
 #'   parameters and \eqn{V_\theta} the covariance of their estimates (from the Hessian of the deviance; for
 #'   \code{semireg_tmb()} fits TMB's joint precision of all parameters). The default (\code{NULL}) is \code{TRUE}
 #'   for generalized models and \code{FALSE} for gaussian ones: in a simulation of the difference between two curves
-#'   (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-curve-difference.R}{\code{dev/sim-curve-difference.R}}, 150 data sets, nominal 0.95) the bands without it covered 0.93 pointwise and
+#'   (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-curve-difference.R}{\code{dev/sim-curve-difference.R}},
+#'   150 data sets, nominal 0.95) the bands without it covered 0.93 pointwise and
 #'   0.89-0.91 over the whole curve for Poisson and binary data, and 0.955-0.957 and 0.94-0.95 with it; for gaussian
 #'   data 0.97 without it (0.98 with it). \code{options(predictmeans.semi_unconditional = TRUE)} (or \code{FALSE}) sets
 #'   it for \code{semipred()} and \code{predictmeans()} on \code{semireg} fits.
@@ -116,11 +131,13 @@
 #' to 1e-8. Standard errors, df and pointwise or simultaneous bands are computed as for the curves; generalized
 #' models give the slopes of the linear predictor (link scale). \code{pred_df} holds the slopes in the column of the
 #' response, with \code{includes0} and \code{significant}; the ranges of the covariate where the band lies above or
-#' below zero (the curve rises or falls) are printed with the result and kept in \code{attr(pred_df, "significant")}. A covariate
+#' below zero (the curve rises or falls) are printed with the result and kept in \code{attr(pred_df, "significant")}. A
+#' covariate
 #' scaled by \code{semireg(nscale = TRUE)} is differentiated in its own units. The table \code{slopes} of the
 #' result has the slopes with \code{statistic} and \code{p.value} of slope = 0 (and \code{p.adj} with a
 #' simultaneous band), and \code{significant} the ranges. In a simulation
-#' (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semipred-deriv.R}{\code{dev/sim-semipred-deriv.R}}; \eqn{y = \sin(x/1.5)} plus noise, 150 points, 500 data sets) the bands covered
+#' (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semipred-deriv.R}{\code{dev/sim-semipred-deriv.R}};
+#' \eqn{y = \sin(x/1.5)} plus noise, 150 points, 500 data sets) the bands covered
 #' the true slope 0.97 pointwise and over the whole range with the default 6 knots, 0.99-1.00 with 15; the
 #' curvature 0.98-1.00.
 #' @details
@@ -140,12 +157,16 @@
 #' the stratum of the design's random effects in which the fixed coefficients of a point vary (a curve of a
 #' treatment applied to whole plots: the whole-plot df), the smooth blocks left out (they are not strata of the
 #' design); with no random term besides the smooths, normal limits (as for a \code{glm} with a known dispersion).
-#' In a simulation (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semireg-glmm-df.R}{\code{dev/sim-semireg-glmm-df.R}}; Poisson counts in the split plot above, 1000 data sets per
+#' In a simulation
+#' (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semireg-glmm-df.R}{\code{dev/sim-semireg-glmm-df.R}};
+#' Poisson counts in the split plot above, 1000 data sets per
 #' setting) normal limits rejected 5.8-9.2\% of true equalities of two treatments at a time and covered a
 #' treatment's curve 0.91-0.93, the t limits (10 df) 3.1-5.9\% and 0.955-0.970; bands of differences covered
 #' 0.92-0.96 (normal) and 0.95-0.996 (t).
 #'
-#' In a simulation (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semipred-df.R}{\code{dev/sim-semipred-df.R}}; split plot, 6 blocks, 3 treatments on whole plots, curves over 11
+#' In a simulation
+#' (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semipred-df.R}{\code{dev/sim-semipred-df.R}};
+#' split plot, 6 blocks, 3 treatments on whole plots, curves over 11
 #' times; 500 data sets per setting) normal limits of a treatment's curve covered 0.91 pointwise and 0.92 over the
 #' whole curve, these t limits (about 8-11 df) 0.94-0.95 and 0.96-0.97; for differences of curves (15-31 df) normal
 #' 0.94-0.96, t 0.96-0.97. With curves by group and no design strata both covered 0.95-0.98.
@@ -167,7 +188,8 @@
 #' is in the table \code{pairs} in the layout of \code{predictmeans()}. The ranges of the
 #' covariate where the curves differ are printed with the result and kept in \code{significant} and
 #' \code{attr(pred_df, "significant")}; with
-#' \code{band = "simultaneous"} they hold for the whole curve, and the curves differ somewhere at level \code{1 - conf_level}
+#' \code{band = "simultaneous"} they hold for the whole curve, and the curves differ somewhere at level
+#' \code{1 - conf_level}
 #' when there is such a range. (A joint F test, as \code{covariatemeans()} gives, is not given: Wald tests of
 #' penalised smooth coefficients are not reliable.)
 #' @section Zero inflation (glmmTMB):
@@ -180,7 +202,8 @@
 #' means and their ratios.
 #' @return
 #' An object of class \code{c("semipred", "pm_curves")}, a list. \code{tidy()} and \code{as.data.frame()} return its
-#' table, \code{autoplot()} the plot, and \code{print()} shows a summary (see \code{\link{tidy.pm_curves}}); notes in \code{attr(, "advice")} (\code{\link{advice}}).
+#' table, \code{autoplot()} the plot, and \code{print()} shows a summary (see \code{\link{tidy.pm_curves}}); notes in
+#' \code{attr(, "advice")} (\code{\link{advice}}).
 #' \item{means}{The curves: the factor columns of \code{modelterm}, the covariate(s), \code{estimate},
 #'   \code{std.error}, \code{df}, \code{conf.low}, \code{conf.high} on the model scale (pointwise limits), with a
 #'   simultaneous band \code{adj.conf.low}, \code{adj.conf.high}; for generalized fits and with \code{trans} also
@@ -202,13 +225,15 @@
 #'   leaves out zero.}
 #' \item{plt}{\code{autoplot()} of the result with \code{plot_args}: a ggplot (one plotly widget for \code{threeD});
 #'   drawn only when \code{plot = TRUE}.}
-#' \item{pred_df}{The 1.x table: a data.frame with the predicted values, their limits \code{LL} and \code{UL} (the band asked for), \code{SE} and
+#' \item{pred_df}{The 1.x table: a data.frame with the predicted values, their limits \code{LL} and \code{UL} (the band
+#'   asked for), \code{SE} and
 #'   \code{df}; for generalized fits the means and limits are on the response scale (limits \code{h(eta -+ crit SE)}),
 #'   \code{SE} on the link scale and \code{SE_mu} on the response scale (delta method), \code{df} when the limits
 #'   are t; with \code{contr} the columns described in Details.}
 #' @references
 #' Ruppert, D., Wand, M. P. and Carroll, R. J. (2003), \emph{Semiparametric Regression}, Cambridge University Press.
-#' @seealso \code{\link{semireg}}, \code{\link{tidy.pm_curves}}, \code{\link{semiboundary}}, \code{\link{covariatemeans}}, \code{\link{advice}}
+#' @seealso \code{\link{semireg}}, \code{\link{tidy.pm_curves}}, \code{\link{semiboundary}},
+#' \code{\link{covariatemeans}}, \code{\link{advice}}
 #' @author
 #' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples

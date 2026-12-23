@@ -34,24 +34,28 @@ A factor created in the model formula, e.g. \code{factor(dose)}, can be given ei
   }
 For a \code{semireg} model this may also be a covariate that only appears in the smooth terms.}
 
-\item{at}{Values for the covariate(s) named in \code{covariate} (\code{covariateV} before 2.0). For one covariate, a numeric vector. For several covariates,
+\item{at}{Values for the covariate(s) named in \code{covariate} (\code{covariateV} before 2.0). For one covariate, a
+numeric vector. For several covariates,
 either a list of numeric vectors (all combinations are used; named by covariate, or in the order of
 \code{covariate}) or a matrix with one named column per covariate,
 where each row is one prediction point (e.g. a set of locations for a two-dimensional smooth).
-When \code{at} is \code{NULL}, 50 (one covariate) or 30 (several covariates) equally spaced values over the observed range are used.}
+When \code{at} is \code{NULL}, 50 (one covariate) or 30 (several covariates) equally spaced values over the
+observed range are used.}
 
 \item{data}{In some cases, you need to provide the data set used in model fitting, for example when the data
 used to fit the model can no longer be found. Usually the data are recovered from the model.}
 
 \item{...}{Not used: arguments removed in 2.0 (\code{covariateV}, \code{prtnum}) stop with their 2.0 spelling.}
 
-\item{cov_reduce}{How covariates that are not varied are handled. A function returning a single value, applied to each covariate
+\item{cov_reduce}{How covariates that are not varied are handled. A function returning a single value, applied to
+  each covariate
 (the default \code{mean}; \code{median} is another choice), or the string \code{"average"}, which averages the
 predictions over the observed values of those covariates instead of fixing them at one value. With
 \code{"average"}, nonlinear terms such as \code{poly(x, 2)} or \code{s(x)} are averaged over the data, which for a
 \code{gam} gives predicted means adjusted for (rather than evaluated at the centre of) a spatial or temporal trend.}
 
-\item{exclude}{For \code{gam} models only: labels of smooth terms to leave out of the predictions (their columns of \code{K} are
+\item{exclude}{For \code{gam} models only: labels of smooth terms to leave out of the predictions (their columns of
+  \code{K} are
 set to zero), e.g. \code{"s(Block)"}. The default \code{NULL} excludes random-effect smooths (\code{bs = "re"} and
 \code{bs = "fs"}), so the predicted means are population-level means, as for \code{lmer}. Use
 \code{exclude = character(0)} to keep all smooth terms.}
@@ -66,7 +70,8 @@ set to zero), e.g. \code{"s(Block)"}. The default \code{NULL} excludes random-ef
   \code{clmm}, \code{vglm} with case weights), and \code{survey::svyglm} fits, whose rows stand for as many
   population units as their sampling weights (so the means are population means, as emmeans; the shares are
   taken as known, so the SEs leave out their sampling error: with \code{weights = "cells"} on
-  \code{survey::apistrat}, domains of 87 and 113 schools, 5-7\% smaller than \code{survey::svyby()}'s). There they are
+  \code{survey::apistrat}, domains of 87 and 113 schools, 5-7\% smaller than \code{survey::svyby()}'s). There they
+  are
   the sums of the cases (or survey weights), so aggregated data and one row per case weight the factor
   combinations alike (as emmeans); \code{settings$weights_by} says which. Precision weights (\code{lm},
   \code{lme}, \code{gls}) are not frequencies: rows are counted (emmeans counts them).
@@ -86,7 +91,8 @@ set to zero), e.g. \code{"s(Block)"}. The default \code{NULL} excludes random-ef
   factors and covariates (\code{cov_reduce} is not used; covariates given in \code{covariate}/\code{at} are
   set). Each row counts once, or by the cases or trials it stands for (binomial trials, class responses' case
   weights) or its survey weight (\code{svyglm}: population G-computation), as the other schemes count them, so
-  aggregated data and one row per case give the same means. The mean is linear on the model scale, so SEs and df are those of any mean; with
+  aggregated data and one row per case give the same means. The mean is linear on the model scale, so SEs and df are
+  those of any mean; with
   \code{average = "response"} in \code{predictmeans()} the back-transformed rows are averaged (the mean
   response of the population of the data with every unit given that level). Random effects are at 0.
   For \code{svyglm} fits with \code{average = "response"} (or an identity link) these are the predictive margins
@@ -95,7 +101,8 @@ set to zero), e.g. \code{"s(Block)"}. The default \code{NULL} excludes random-ef
   \code{contrastmeans()} and \code{pm_joint()} give SEs that include the sampling error of the covariate mix
   (one influence function per row through \code{survey::svyrecvar()}, with the covariance of its two parts that
   \code{svypredmeans()} leaves out; replicate-weight designs: the replicates' coefficients, stored by
-  \code{svyglm(return.replicates = TRUE)} or else refitted). Holding the mix fixed covered single means 73-83\% in a simulation, the full SEs 94-96\%
+  \code{svyglm(return.replicates = TRUE)} or else refitted). Holding the mix fixed covered single means 73-83\% in a
+  simulation, the full SEs 94-96\%
   (differences: about 95\% either way). \code{options(predictmeans.survey_margins = FALSE)} holds it fixed (the
   2.0.2 SEs); \code{settings$survey_margins} says which. The same holds for \code{covariatemeans()} and
   \code{pm_slopes()}, and for \code{weights = "proportional"}, \code{"cells"} and \code{"outer"}: their SEs
@@ -116,7 +123,8 @@ when factors do not interact: for \code{y ~ Line + Block + Site} with 300, 90 an
  \item{fctnames}{A model frame contains factor(s) info in the model.}
  \item{response}{The name of response variable in the model.}
  \item{preddf}{The data of the predictor variables used in model fitting.}
- \item{refgrid}{\code{NULL}, or (see argument \code{refgrid}) the reference grid of all combinations: a list with the grid data (\code{grid}), the sparse
+ \item{refgrid}{\code{NULL}, or (see argument \code{refgrid}) the reference grid of all combinations: a list with the
+   grid data (\code{grid}), the sparse
  weight matrix \code{W} that averages grid rows into rows of \code{K}, and the rows of \code{fctnames}
  (\code{target}), and \code{basis}, the function that gives the model's basis for grid rows. Any other basis
  evaluated on \code{grid}, e.g. the smooth terms of a \code{semireg} model, can be averaged in the same way as

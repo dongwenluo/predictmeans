@@ -33,34 +33,45 @@
 #'   If it is missing, an edit window asks for it (interactive sessions only).
 #' @param ctrnames Names of the contrasts, e.g. \code{c("A vs D", "C vs B")}; by default the row names of
 #'   \code{ctrmatrix}.
-#' @param adj The method for adjusting the p-values of the contrasts (within the set given, or within each level of the \code{by} factor of a \code{\link{contrast_family}(by = )} matrix). The choices are "none", "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe",
-#'   "mvt" and "westfall", in any letter case. "sidak", "scheffe" (rank of \code{ctrmatrix}) and "mvt" (single-step multivariate t, the exact counterpart of SAS
+#' @param adj The method for adjusting the p-values of the contrasts (within the set given, or within each level of the
+#'   \code{by} factor of a \code{\link{contrast_family}(by = )} matrix). The choices are "none", "holm", "hochberg",
+#'   "hommel", "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe",
+#'   "mvt" and "westfall", in any letter case. "sidak", "scheffe" (rank of \code{ctrmatrix}) and "mvt" (single-step
+#'   multivariate t, the exact counterpart of SAS
 #'   \code{ADJUST=SIMULATE}; needs package \pkg{mvtnorm}) are as in \pkg{emmeans}; "tukey" applies to all pairs only:
 #'   use "mvt", which equals it there. With \code{permlist}, "mvt" gives the
 #'   single-step and "westfall" the step-down max-|t| adjustment of the permutation p-values (Westfall and Young,
 #'   1993); "westfall" needs \code{permlist}, and "scheffe" is not available with it.
 #'   The default method is "none".
-#' @param permlist A list from \code{\link{permmodels}}: each contrast is then tested by permutation, with p-value \eqn{(b + 1)/(B + 1)} (\eqn{b} of the \eqn{B} permuted |t| at least the observed one), and \code{df_method} is not used.
+#' @param permlist A list from \code{\link{permmodels}}: each contrast is then tested by permutation, with p-value
+#'   \eqn{(b + 1)/(B + 1)} (\eqn{b} of the \eqn{B} permuted |t| at least the observed one), and \code{df_method} is not
+#'   used.
 #'   With the result of \code{permmodels(method = "freedman-lane")} (\code{lm} and
 #'   \code{aov} models), each contrast is tested by Freedman-Lane permutations of the model in which that contrast is
 #'   0. With a \code{permlist}, \code{vcov_adjust} is not used (the permuted refits use the unadjusted covariance).
-#' @param vcov_adjust For models fitted by REML (\code{lmer}, \code{lme}, \code{gls}) with Kenward-Roger df: if \code{TRUE} (the default), standard errors use the Kenward-Roger
+#' @param vcov_adjust For models fitted by REML (\code{lmer}, \code{lme}, \code{gls}) with Kenward-Roger df: if
+#'   \code{TRUE} (the default), standard errors use the Kenward-Roger
 #'   adjusted covariance matrix of the fixed effects, as SAS \code{DDFM=KR} and \pkg{emmeans} do, to go with the
 #'   Kenward-Roger degrees of freedom. \code{FALSE} uses the unadjusted covariance and reproduces results of
 #'   predictmeans 1.x. It has no effect for other models.
-#' @param weights Passed to \code{\link{Kmatrix}}: how the cells of factors not in \code{modelterm} are weighted when averaging
+#' @param weights Passed to \code{\link{Kmatrix}}: how the cells of factors not in \code{modelterm} are weighted when
+#'   averaging
 #'   over them (\code{"equal"}, the default, \code{"proportional"}, \code{"outer"}, \code{"cells"} or \code{"flat"}).
 #'   Or your own weights: a named numeric vector over the levels of one factor averaged over, e.g.
 #'   \code{c(L = 2, M = 1, H = 1)}, or a data frame of factor columns and a numeric \code{weight} (see
 #'   \code{\link{Kmatrix}}).
 #'   \code{"rows"}: average over the data rows, each with its own other factors and covariates (G-computation;
 #'   see \code{\link{Kmatrix}}).
-#' @param df_method Denominator df, by method or as one number (a fixed df, \code{Df} before 2.0): \code{"auto"} (Kenward-Roger for REML fits of \code{lmer}, \code{lme} and \code{gls},
-#'   Satterthwaite for ML fits), \code{"Kenward-Roger"}, \code{"Satterthwaite"} or \code{"containment"} (SAS \code{DDFM=CONTAIN}), and
+#' @param df_method Denominator df, by method or as one number (a fixed df, \code{Df} before 2.0): \code{"auto"}
+#'   (Kenward-Roger for REML fits of \code{lmer}, \code{lme} and \code{gls},
+#'   Satterthwaite for ML fits), \code{"Kenward-Roger"}, \code{"Satterthwaite"} or \code{"containment"} (SAS
+#'   \code{DDFM=CONTAIN}), and
 #'   for \code{lmer}, \code{lme} and \code{gls} models \code{"between-within"} (SAS \code{DDFM=BETWITHIN}), and
 #'   \code{"KR-expected"} (Kenward-Roger with the expected information, as \pkg{pbkrtest}; \code{"Kenward-Roger"} uses
-#'   the observed information, as SAS \code{DDFM=KR}), \code{"KR-average"} (the average information, as Genstat); for \code{lme} and \code{gls} also \code{"Satterthwaite"},
-#'   \code{"Kenward-Roger"}, \code{"KR-expected"}, \code{"KR-average"} and \code{"containment"} (\pkg{nlme}'s or the residual df, as
+#'   the observed information, as SAS \code{DDFM=KR}), \code{"KR-average"} (the average information, as Genstat); for
+#'   \code{lme} and \code{gls} also \code{"Satterthwaite"},
+#'   \code{"Kenward-Roger"}, \code{"KR-expected"}, \code{"KR-average"} and \code{"containment"} (\pkg{nlme}'s or the
+#'   residual df, as
 #'   predictmeans 1.x); see \code{\link{predictmeans}}.
 #' @param joint Logical: also test all the contrasts together (all of them zero), as \code{\link{pm_joint}} does: an F
 #'   test with Kenward-Roger (REML fits, the scaled F of Kenward and Roger, 1997) or Satterthwaite (ML fits)
@@ -71,13 +82,16 @@
 #'   (\code{\link{pm_draws}}): the posterior region through 0 in place of the F test (\code{df1}, \code{d2},
 #'   \code{p.contour}; see \code{\link{pm_joint}}). The default is \code{FALSE}.
 #' @param conf_level Confidence level of the limits of the contrasts (\code{level = 0.05} before 2.0); the tests
-#'   are at the significance level \code{1 - conf_level}. The limits are t limits of each contrast, or with \code{permlist} permutation-t limits:
+#'   are at the significance level \code{1 - conf_level}. The limits are t limits of each contrast, or with
+#'   \code{permlist} permutation-t limits:
 #'   estimate +- c SE, with c the critical value of the permutation test (the k-th largest permuted |t|,
-#'   k = floor((1 - conf_level) (nperm + 1))). With \code{adj} "bonferroni", "sidak", "scheffe" or "mvt" (with \code{permlist}:
+#'   k = floor((1 - conf_level) (nperm + 1))). With \code{adj} "bonferroni", "sidak", "scheffe" or "mvt" (with
+#'   \code{permlist}:
 #'   "bonferroni", "sidak", "mvt" or "westfall", from the largest permuted |t| of the contrasts) the table also has
 #'   \code{adj.conf.low} and \code{adj.conf.high} (\code{adj.lower.CL}, \code{adj.upper.CL} in the 1.x table):
 #'   simultaneous limits that exclude 0 exactly when the adjusted
-#'   p-value is below \code{1 - conf_level}, as \pkg{emmeans}' \code{confint()} and SAS \code{AdjLower}/\code{AdjUpper}. The
+#'   p-value is below \code{1 - conf_level}, as \pkg{emmeans}' \code{confint()} and SAS \code{AdjLower}/\code{AdjUpper}.
+#'   The
 #'   step-down and false discovery rate methods have none.
 #' @param vcov Optional covariance of the coefficients to use instead of the model's. For \code{lm}, \code{aov}
 #'   and \code{glm} models: \code{"HC0"}, \code{"HC1"}, \code{"HC2"} or \code{"HC3"} (heteroscedasticity-consistent,
@@ -123,12 +137,14 @@
 #'   \code{odds.ratio} (Cox: \code{hazard.ratio}, survreg: \code{time.ratio}) with its SE (delta method) and its
 #'   limits (simultaneous ones too) when the weights of every contrast sum to zero.}
 #' \item{joint}{With \code{joint = TRUE}: the joint test, unrounded.}
-#' \item{settings}{\code{modelterm}, \code{level} (significance level, \code{1 - conf_level}), \code{adjust}, \code{df_method}, \code{vcov_adjust}, \code{vcov},
+#' \item{settings}{\code{modelterm}, \code{level} (significance level, \code{1 - conf_level}), \code{adjust},
+#'   \code{df_method}, \code{vcov_adjust}, \code{vcov},
 #'   \code{equivalence}, \code{nperm}, \code{model_class}, \code{version}.}
 #' @references
 #' Hothorn, T., Bretz, F. and Westfall, P. (2008), \emph{Simultaneous inference in general parametric models},
 #'   Biometrical Journal, 50(3), 346--363.
-#' @seealso \code{\link{specify_contrast}}, \code{\link{contrast_family}}, \code{\link{pm_joint}}, \code{\link{predictmeans}}, \code{\link{tidy.predictmeans}}, \code{\link{advice}}
+#' @seealso \code{\link{specify_contrast}}, \code{\link{contrast_family}}, \code{\link{pm_joint}},
+#' \code{\link{predictmeans}}, \code{\link{tidy.predictmeans}}, \code{\link{advice}}
 #' @author
 #' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples

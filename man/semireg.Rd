@@ -10,32 +10,52 @@ semireg(formula, data, family = NULL, REML = TRUE,
         offset, contrasts = NULL, ...)
 }
 \arguments{
-\item{formula}{A two-sided linear formula object describing both the fixed-effects and random-effects part of the model, with the response on the left of a ~ operator and the terms, separated by + operators, on the right. Random-effects terms are distinguished by vertical bars ("|") separating expressions for design matrices from grouping factors.}
+\item{formula}{A two-sided linear formula object describing both the fixed-effects and random-effects part of the
+model, with the response on the left of a ~ operator and the terms, separated by + operators, on the right.
+Random-effects terms are distinguished by vertical bars ("|") separating expressions for design matrices from
+grouping factors.}
 
-\item{data}{A data frame or list containing the model response variable and covariates required by the formula. By default the variables are taken from environment(formula), typically the environment from which semireg is called.}
+\item{data}{A data frame or list containing the model response variable and covariates required by the formula. By
+default the variables are taken from environment(formula), typically the environment from which semireg is called.}
 
 \item{family}{A GLM family (see \code{\link{family}}); \code{NULL} (the default) is gaussian.}
 
-\item{REML}{Logical scalar - Should the estimates be chosen to optimize the REML criterion (as opposed to the log-likelihood)?}
+\item{REML}{Logical scalar - Should the estimates be chosen to optimize the REML criterion (as opposed to the
+log-likelihood)?}
 
-\item{control}{A list (of correct class, resulting from lmerControl() or glmerControl() respectively) containing control parameters, including the nonlinear optimizer to be used and parameters to be passed through to the nonlinear optimizer, see the *lmerControl documentation for details. The default is \code{lmerControl(optimizer = "nloptwrap")} (\code{"bobyqa"} in 1.x) for gaussian fits and \code{glmerControl(optimizer = "bobyqa")} (bobyqa in both stages) for generalized fits. A generalized fit also takes \code{lmerControl()} (its one optimizer for both stages). The \code{checkConv} settings are used for lme4's convergence check, with the number of parameters counted as \code{glmer()} does (variance parameters, plus fixed effects for generalized fits).}
+\item{control}{A list (of correct class, resulting from lmerControl() or glmerControl() respectively) containing
+control parameters, including the nonlinear optimizer to be used and parameters to be passed through to the
+nonlinear optimizer, see the *lmerControl documentation for details. The default is
+\code{lmerControl(optimizer = "nloptwrap")} (\code{"bobyqa"} in 1.x) for gaussian fits and
+\code{glmerControl(optimizer = "bobyqa")} (bobyqa in both stages) for generalized fits. A generalized fit also
+takes \code{lmerControl()} (its one optimizer for both stages). The \code{checkConv} settings are used for lme4's
+convergence check, with the number of parameters counted as \code{glmer()} does (variance parameters, plus fixed
+effects for generalized fits).}
 
 \item{start}{Starting values, as for \code{lmer} or \code{glmer}.}
 
 \item{verbose}{Passed on to the lme4 fitting functions.}
 
-\item{drop_unused_levels}{By default unused levels are dropped from factors before fitting. For some smooths involving factor variables you might want to turn this off. Only do so if you know what you are doing.}
+\item{drop_unused_levels}{By default unused levels are dropped from factors before fitting. For some smooths
+involving factor variables you might want to turn this off. Only do so if you know what you are doing.}
 
-\item{subset}{An optional expression indicating the subset of the rows of data that should be used in the fit. This can be a logical vector, or a numeric vector indicating which observation numbers are to be included, or a character vector of the row names to be included. All observations are included by default.}
+\item{subset}{An optional expression indicating the subset of the rows of data that should be used in the fit. This
+can be a logical vector, or a numeric vector indicating which observation numbers are to be included, or a
+character vector of the row names to be included. All observations are included by default.}
 
-\item{weights}{An optional vector of <e2><80><98>prior weights<e2><80><99> to be used in the fitting process. Should be NULL or a numeric vector.}
+\item{weights}{An optional vector of <e2><80><98>prior weights<e2><80><99> to be used in the fitting process. Should
+be NULL or a numeric vector.}
 
-\item{offset}{This can be used to specify an a priori known component to be included in the linear predictor during fitting. This should be NULL or a numeric vector of length equal to the number of cases. One or more offset terms can be included in the formula instead or as well, and if more than one is specified their sum is used. See model.offset.}
+\item{offset}{This can be used to specify an a priori known component to be included in the linear predictor during
+fitting. This should be NULL or a numeric vector of length equal to the number of cases. One or more offset terms
+can be included in the formula instead or as well, and if more than one is specified their sum is used. See
+model.offset.}
 
 \item{contrasts}{An optional list, as \code{contrasts.arg} of \code{\link{model.matrix.default}}.}
 
 \item{...}{Further arguments for passing on to model setup routines. Arguments removed in 2.0 (\code{smoothZ},
-\code{ncenter}, \code{nscale}, \code{resp_scale}, \code{prt}, \code{predict_info}, \code{ngbinomial}) stop with their 2.0 spelling; nothing is printed during the fit
+\code{ncenter}, \code{nscale}, \code{resp_scale}, \code{prt}, \code{predict_info}, \code{ngbinomial}) stop with
+their 2.0 spelling; nothing is printed during the fit
 (\code{print(fit$semer)}). For a negative binomial model use \code{\link{semireg_tmb}(family =
 glmmTMB::nbinom2)}: the 1.x \code{ngbinomial = TRUE} estimated theta from a Poisson fit, which is not the
 maximum-likelihood fit.}
@@ -48,7 +68,8 @@ variance components and any advice. The \code{smooth}, \code{term} and \code{cov
 \code{\link{semipred}} takes for \code{sm_term} and \code{covariate}. \code{summary()} adds the summary of the fitted
 mixed model (\code{summary(fit)$model}); \code{tidy(fit)} returns the smooth table and \code{tidy(fit, "fixed")} the
 fixed effects with standard errors. A term fitted as another (\code{te()} as \code{t2()}) is printed below the
-table and kept in \code{attr(tidy(fit, "smooths"), "requested")} (the term as written and the call fitted). \code{coef()}, \code{fixef()}, \code{vcov()}, \code{fitted()},
+table and kept in \code{attr(tidy(fit, "smooths"), "requested")} (the term as written and the call fitted).
+\code{coef()}, \code{fixef()}, \code{vcov()}, \code{fitted()},
 \code{residuals()}, \code{logLik()}, \code{AIC()}, \code{nobs()}, \code{family()}, \code{VarCorr()} and
 \code{ranef()} work as for the fitted mixed model, and \code{formula()} gives the formula as written.
 \code{anova()} tests the terms and smooths; notes on the fit are in \code{attr(, "advice")} (\code{\link{advice}}).
@@ -69,10 +90,14 @@ Its elements:
   design of each block for new data (used by \code{semipred()} and \code{predictmeans()}).}
 }
 \description{
-Fit a semiparametric (additive mixed) model with \pkg{lme4} (\code{lmer} for gaussian, \code{glmer} for other families): smooth terms written in the formula, as in \code{mgcv::gam}, are fitted as random effects. For negative binomial, zero-inflated or correlated data use \code{\link{semireg_tmb}}.
+Fit a semiparametric (additive mixed) model with \pkg{lme4} (\code{lmer} for gaussian, \code{glmer} for other
+families): smooth terms written in the formula, as in \code{mgcv::gam}, are fitted as random effects. For negative
+binomial, zero-inflated or correlated data use \code{\link{semireg_tmb}}.
 }
 \details{
-A semiparametric model is fitted as a linear (or generalized linear) mixed model whose random effects are the penalised parts of smooth functions of covariates (Wand and Ormerod, 2008); each smooth's variance is its smoothing parameter, estimated by (RE)ML.
+A semiparametric model is fitted as a linear (or generalized linear) mixed model whose random effects are the
+penalised parts of smooth functions of covariates (Wand and Ormerod, 2008); each smooth's variance is its smoothing
+parameter, estimated by (RE)ML.
 }
 \section{Smooth terms in the formula}{
 
@@ -124,9 +149,11 @@ intercept), and \code{semipred()} and \code{predictmeans()} give the curves, mea
 in \code{s()} of \code{mgcv::gam()}, \code{bam()}, \code{gamm()}, \pkg{gamm4} and \pkg{brms}: there they carry
 mgcv's sum-to-zero constraint (\code{lvis} and \code{pspline2d} drop their constant), so
 \code{gam(method = "REML")} and \pkg{gamm4} fit the same model as \code{semireg()}; with several variances
-(2-D \code{lvis}, \code{pspline2d}) \code{gamm()} and \code{bam()} can stop well below the REML optimum. A basis given instead as a matrix in a random
+(2-D \code{lvis}, \code{pspline2d}) \code{gamm()} and \code{bam()} can stop well below the REML optimum. A basis
+given instead as a matrix in a random
 term (\code{lme}, \code{lmer}, \pkg{sommer}) gives the right treatment differences, but its curves are only the
-fixed part (advice \code{random_matrix}). The variables are used as they are (not centred or scaled). Tensor products: \code{t2(x1, x2)} (Wood, Scheipl and Faraway 2013), a surface for covariates on different scales,
+fixed part (advice \code{random_matrix}). The variables are used as they are (not centred or scaled). Tensor
+products: \code{t2(x1, x2)} (Wood, Scheipl and Faraway 2013), a surface for covariates on different scales,
 whose penalties (one per product of the marginal penalised and unpenalised parts; \code{full = TRUE} for more)
 are independent random effects, each with its own variance; the fixed terms \code{x1 + x2 + x1:x2} are added,
 and \code{by = f} gives a surface per level. It is set up without mgcv's sum-to-zero constraint on the whole
@@ -165,14 +192,16 @@ null space and the model's intercept share (as \code{s(x, bs = "ps")}).
 
 The penalised-spline examples fitted by \code{nlme::lme} in Wand's course scripts and in \pkg{HRW} (additive
 models, additive mixed models, thin-plate surfaces with given knots, group-specific curves with a contrast curve)
-give the same REML log-likelihood and fitted values with \code{semireg()} (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-semireg-golden.R}{\code{tests/testthat/test-semireg-golden.R}});
+give the same REML log-likelihood and fitted values with \code{semireg()}
+(\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-semireg-golden.R}{\code{tests/testthat/test-semireg-golden.R}});
 their data are in the package: \code{\link{growthIndiana}}, \code{\link{SBMDfem}}, \code{\link{ozoneCalif}},
 \code{\link{scallop}}, \code{\link{wageTUnion}}, \code{\link{copper}}, whose help pages show the analyses.
 The optimizer is \code{nloptwrap} (lme4's default for \code{lmer}) for gaussian fits since 2.0: on these
 examples it reached the same optimum as \code{bobyqa} (1.x's default) faster. Generalized fits use
 \code{bobyqa} unless \code{control} is given: with \code{nloptwrap} they often failed lme4's convergence check,
 which \code{semireg()} runs as \code{lmer()} and \code{glmer()} do (the result is in
-\code{fit$semer@optinfo$conv$lme4}, reported by \code{pm_check()} and \code{advice()}). Each smooth block of a formula smooth is scaled as a random intercept (sum of
+\code{fit$semer@optinfo$conv$lme4}, reported by \code{pm_check()} and \code{advice()}). Each smooth block of a
+formula smooth is scaled as a random intercept (sum of
 squares equal to the number of observations), so that the optimizer starts near the optimum; the variance of a
 smooth block reported by \code{VarCorr()} or \code{varcomp()} is on that scale. lme4 can stop at a local optimum
 where some variances are 0 and others not (one field in 40 in a simulation of 2-D P-splines): a gaussian fit like
@@ -180,9 +209,11 @@ that is optimised once more from those variances set to 1 (the scale of the bloc
 (about twice the time; advice \code{reml_restart} says when the restart was used). It is one more start, not a
 search: a higher optimum elsewhere can still be missed.
 
-Moving from 1.x: \code{smZ()} and \code{smoothZ} are superseded and were removed in 2.0 (they stop with a pointer to the formula syntax); \code{vignette("migrating")} shows each
+Moving from 1.x: \code{smZ()} and \code{smoothZ} are superseded and were removed in 2.0 (they stop with a pointer to
+the formula syntax); \code{vignette("migrating")} shows each
 \code{smoothZ = list(sm = smZ(...))} form beside its formula form, which gives the same fit (checked in
-\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/check-smz-migration.R}{\code{dev/check-smz-migration.R}}). The variables are no longer centred (1.x's \code{ncenter = TRUE}), which put knots
+\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/check-smz-migration.R}{\code{dev/check-smz-migration.R}}).
+The variables are no longer centred (1.x's \code{ncenter = TRUE}), which put knots
 given in the data's units (\code{smZ(x, intKnots = )}) in the wrong place.
 }
 
@@ -279,13 +310,15 @@ longitudinal data. \emph{Statistics in Medicine}, \bold{24}, 1153-1167.
 
 Harezlak, J., Ruppert, D. and Wand, M.P. (2018). \emph{Semiparametric Regression with R}. Springer, New York.
 
-Wand, M.P. and Ormerod, J.T. (2008). On semiparametric regression with O'Sullivan penalized splines. \emph{Australian and New Zealand Journal of Statistics.} \bold{50}, 179-198.
+Wand, M.P. and Ormerod, J.T. (2008). On semiparametric regression with O'Sullivan penalized splines. \emph{Australian
+and New Zealand Journal of Statistics.} \bold{50}, 179-198.
 
 Wood, S.N., Scheipl, F. and Faraway, J.J. (2013). Straightforward intermediate rank tensor product smoothing in
 mixed models. \emph{Statistics and Computing}, \bold{23}, 341-360.
 }
 \seealso{
-\code{\link{semireg_tmb}}, \code{\link{anova.semireg}}, \code{\link{semipred}}, \code{\link{varcomp}}, \code{\link{predictmeans}}
+\code{\link{semireg_tmb}}, \code{\link{anova.semireg}}, \code{\link{semipred}}, \code{\link{varcomp}},
+\code{\link{predictmeans}}
 }
 \author{
 Dongwen Luo, Siva Ganesh, John Koolaard and James Curran

@@ -7,12 +7,15 @@
 specify_contrast(.x, ..., .zero_sum = TRUE)
 }
 \arguments{
-\item{.x}{A result of \code{\link{Kmatrix}} or \code{\link{predictmeans}} for the term, or a character vector of its level
+\item{.x}{A result of \code{\link{Kmatrix}} or \code{\link{predictmeans}} for the term, or a character vector of its
+level
 names (as in the row names of \code{Kmatrix(model, modelterm)$K}).}
 
-\item{\dots}{Named expressions, one per contrast, e.g. \code{Bio_vs_None = (`Wet:Bio` + `Dry:Bio`)/2 - (`Wet:None` + `Dry:None`)/2}.}
+\item{\dots}{Named expressions, one per contrast, e.g.
+\code{Bio_vs_None = (`Wet:Bio` + `Dry:Bio`)/2 - (`Wet:None` + `Dry:None`)/2}.}
 
-\item{.zero_sum}{If \code{TRUE} (the default), every contrast's weights must sum to zero. Use \code{FALSE} for other linear
+\item{.zero_sum}{If \code{TRUE} (the default), every contrast's weights must sum to zero. Use \code{FALSE} for other
+linear
 combinations of the means, such as the average of two means.}
 }
 \value{

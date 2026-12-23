@@ -5,7 +5,8 @@
 #' standard errors, degrees of freedom, confidence limits and tests, and pairwise comparisons of the slopes, as
 #' \code{emmeans::emtrends()} and SAS \code{ESTIMATE} statements on slope terms.
 #' @details
-#' By default (\code{scale = "link"}) the slopes are on the scale of the linear predictor. They come from the reference grid of \code{\link{Kmatrix}}:
+#' By default (\code{scale = "link"}) the slopes are on the scale of the linear predictor. They come from the reference
+#' grid of \code{\link{Kmatrix}}:
 #' the change in the K matrix between \code{at - h} and \code{at + h}, divided by \code{2h} with \code{h} = 0.0001 times
 #' the standard deviation of the covariate. This is exact when the covariate enters the model linearly (also through
 #' interactions) and a central difference for \code{poly()}, splines and smooths, whose slope depends on \code{at}.
@@ -48,7 +49,8 @@
 #' @param scale \code{"link"} (the default): slopes of the linear predictor (of the transformed response);
 #'   \code{"response"}: slopes of the back-transformed mean, see Details.
 #' @param ... Not used: \code{level} (before 2.0) stops with its 2.0 spelling.
-#' Bayesian fits (\code{brmsfit}, \code{stanreg}, \code{MCMCglmm}; see \code{\link{pm_draws}}): the slopes and their differences
+#' Bayesian fits (\code{brmsfit}, \code{stanreg}, \code{MCMCglmm}; see \code{\link{pm_draws}}): the slopes and their
+#' differences
 #' are summarised from the posterior draws (posterior median, posterior SD, equal-tailed interval, probability of
 #' direction; with \code{adj}, simultaneous bands); \code{df_method}, \code{vcov} and \code{vcov_adjust} do not apply.
 #' @return

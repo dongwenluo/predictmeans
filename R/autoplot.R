@@ -76,16 +76,20 @@
 #'   (the mean of the LSDs of the pairs the letters compare; \code{interval = "none"} for no bar) and no error bars,
 #'   and says in one caption sentence what the letters mean (level, adjustment, within which \code{atvar} levels) and
 #'   what the bar is. No LSD bar on the response scale (an LSD is a difference on the model scale) or with
-#'   \code{scales = "free_y"} (one bar cannot be read across panels). The result must have letters (comparisons asked for with \code{adj}, \code{atvar} or
+#'   \code{scales = "free_y"} (one bar cannot be read across panels). The result must have letters (comparisons asked
+#'   for with \code{adj}, \code{atvar} or
 #'   \code{letter_ci}). For a journal figure add \code{\link{pm_figure}}.
 #' @param digits Significant digits printed (4 by default). \code{options(predictmeans.digits = )} sets it for
 #'   every print and summary method of the package; \code{\link{pm_publish}} has its own \code{digits} (decimals, 2).
 #' @param legacy \code{TRUE} prints the tables of predictmeans 1.x (\code{"Predicted Means"},
-#'   \code{"Standard Error of Means"}, ...), as \code{print()} did up to version 2.0.2; \code{options(predictmeans.print =
+#'   \code{"Standard Error of Means"}, ...), as \code{print()} did up to version 2.0.2;
+#'   \code{options(predictmeans.print =
 #'   "legacy")} makes it the default. The 1.x tables stay elements of the result either way.
 #' @param pairs_table \code{FALSE} leaves out the table of pairs (as \code{print()}).
-#' @param \dots For \code{plot()}: arguments of \code{autoplot()}, with \code{xvar} for its \code{x} (in \code{plot()} \code{x} is the
-#'   result). In \code{autoplot()} an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).
+#' @param \dots For \code{plot()}: arguments of \code{autoplot()}, with \code{xvar} for its \code{x} (in \code{plot()}
+#'   \code{x} is the
+#'   result). In \code{autoplot()} an argument the method does not take stops (a misspelled one names the closest, e.g.
+#'   \code{typr} for \code{type}).
 #' @return
 #' \code{autoplot()} returns a \code{ggplot} object; \code{plot()} prints it and returns it invisibly;
 #' \code{summary()} returns an object whose print method shows the table and footer.

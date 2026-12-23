@@ -34,7 +34,8 @@
 \item{scale}{For contrasts: \code{"auto"} (the default) draws ratios (of means, odds, ...) on a log axis when the
 result has them (log or logit link), else the differences; \code{"model"} the contrasts on the model scale.}
 
-\item{\dots}{For \code{plot()}: arguments of \code{autoplot()}. In \code{autoplot()} an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).}
+\item{\dots}{For \code{plot()}: arguments of \code{autoplot()}. In \code{autoplot()} an argument the method does not
+take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).}
 
 \item{x}{A result, for \code{plot()}.}
 

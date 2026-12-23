@@ -47,7 +47,8 @@ the modelled one on the model scale (none for a link on the model scale). Not dr
 \code{alpha}, \code{linewidth}, \code{points}, \code{point_alpha}, \code{point_size}, \code{palette} (curves by
 group; ggplot2's own beyond its length), \code{surface_points}.}
 
-\item{\dots}{Not used: an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).}
+\item{\dots}{Not used: an argument the method does not take stops (a misspelled one names the closest, e.g.
+\code{typr} for \code{type}).}
 }
 \value{
 A \code{ggplot} object, or for \code{type = "3d"} a \pkg{plotly} widget. Add to it with \pkg{ggplot2}

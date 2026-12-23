@@ -27,10 +27,12 @@
 #'   left out of the result); the default \code{FALSE} uses the values of \code{at} for every group.
 #' @param at The values of \code{covariate} at which the lines are predicted (\code{covariateV} before 2.0); by
 #'   default 50 values over the observed range. See \code{\link{Kmatrix}}.
-#' @param data The data used to fit the model; needed in some cases, e.g. when a variable is transformed in the model formula.
+#' @param data The data used to fit the model; needed in some cases, e.g. when a variable is transformed in the model
+#'   formula.
 #'   Without it the data are read again from the model's call or environment and checked against the fit, as in
 #'   \code{\link{predictmeans}}.
-#' @param conf_level The confidence level of the limits, the default is 0.95 (\code{level = 0.05} before 2.0). The limits
+#' @param conf_level The confidence level of the limits, the default is 0.95 (\code{level = 0.05} before 2.0). The
+#'   limits
 #'   are for each line on its own: whether the bands of two groups overlap is not a test of their difference
 #'   (the lines are estimated from the same model and are correlated; see \code{letter_ci} in
 #'   \code{\link{predictmeans}}). Use \code{contr} for the band of the difference between two groups, or compare
@@ -51,12 +53,15 @@
 #'   with this spelling.
 #' @param ... Not used: arguments removed in 2.0 (\code{level}, \code{Df}, \code{covariateV}, \code{transOff},
 #'   \code{responsen}, \code{newwd}, the plot settings) stop with their 2.0 spelling (see \code{vignette("migrating")}).
-#' @param cov_reduce How covariates that are not varied are handled when building the predicted means: a function such as
+#' @param cov_reduce How covariates that are not varied are handled when building the predicted means: a function such
+#'   as
 #'   \code{mean} (the default) or \code{median}, or \code{"average"} to average the predictions over the
 #'   observed covariate values (e.g. means adjusted for a spatial smooth in a \code{gam}). See \code{\link{Kmatrix}}.
-#' @param exclude For \code{gam} models: smooth terms to leave out of the predictions. The default excludes random-effect
+#' @param exclude For \code{gam} models: smooth terms to leave out of the predictions. The default excludes
+#'   random-effect
 #'   smooths. See \code{\link{Kmatrix}}.
-#' @param weights Passed to \code{\link{Kmatrix}}: how the cells of the factors that are not in \code{modelterm} are weighted when averaging over them:
+#' @param weights Passed to \code{\link{Kmatrix}}: how the cells of the factors that are not in \code{modelterm} are
+#'   weighted when averaging over them:
 #'   \code{"equal"} (the default; equal weights), \code{"proportional"} (weights proportional to the frequencies of
 #'   those cells in the data, the same for every mean, as SAS \code{LSMEANS / OM}), \code{"outer"} (products of each
 #'   factor's own frequencies), \code{"cells"} (each mean weights the cells by their own frequencies) or
@@ -69,7 +74,8 @@
 #'   \code{\link{Kmatrix}}).
 #'   \code{"rows"}: average over the data rows, each with its own other factors and covariates (G-computation;
 #'   see \code{\link{Kmatrix}}).
-#' @param df_method,vcov_adjust As in \code{\link{predictmeans}} (a number in \code{df_method} is a fixed df, \code{Df} before 2.0): by default Kenward-Roger df (each point of the curves
+#' @param df_method,vcov_adjust As in \code{\link{predictmeans}} (a number in \code{df_method} is a fixed df, \code{Df}
+#'   before 2.0): by default Kenward-Roger df (each point of the curves
 #'   has its own) and adjusted standard errors for models fitted by REML (\code{lmer}, \code{lme}, \code{gls}).
 #'   predictmeans 1.x used the unadjusted covariance and, for \code{lmer}, one df per term; \code{vcov_adjust = FALSE}
 #'   and, for \code{lme} and \code{gls}, \code{df_method = "containment"} give its results.
@@ -77,7 +83,8 @@
 #'   (whose help also gives the default for \code{gam} fits: corrected for the estimated smoothing parameters for
 #'   non-gaussian families).
 #' @param contr Two levels of \code{modelterm}, by their names as in the data (e.g.
-#'   \code{c("Golden Rain", "Victory")}) or by their numbers (\code{c(1, 3)}; for a term with several factors the combined labels such as
+#'   \code{c("Golden Rain", "Victory")}) or by their numbers (\code{c(1, 3)}; for a term with several factors the
+#'   combined labels such as
 #'   \code{"a:x"}): the difference between the first and the second along the covariate, with its confidence
 #'   band, is returned and plotted instead of the lines. See \sQuote{Comparing two lines}.
 #' @param contr_scale With \code{contr}: what is plotted. \code{"model"} (the default) is the difference on
@@ -87,7 +94,8 @@
 #'   \code{LL}, \code{UL}).
 #'   \code{"response"} is the difference of the back-transformed lines, in the units of the response, with a
 #'   delta-method band; it describes the size of the difference, the test stays on the model scale.
-#' @param band With \code{contr}: \code{"pointwise"} (the default) gives limits at the confidence level \code{conf_level} for
+#' @param band With \code{contr}: \code{"pointwise"} (the default) gives limits at the confidence level
+#'   \code{conf_level} for
 #'   each covariate value on its own; \code{"simultaneous"} gives Scheffe limits that hold for all covariate
 #'   values together, for saying over which range of the covariate the lines differ.
 #' @param mean_type Only for \code{glmmTMB} fits with zero inflation (\code{ziformula}; ignored, with a message,
@@ -99,7 +107,8 @@
 #'   means of the response (see \code{\link{predictmeans}}). \code{"lp2"}, \code{"lp3"}, ...: for \code{gam}
 #'   fits with several linear predictors, curves of that predictor on its own scale.
 #' @param plot Draw the plot now? The default is \code{FALSE} (since 2.0; 1.x drew it): \code{autoplot()} of the
-#'   result draws it (\code{\link{autoplot.pm_curves}}: layouts, scales, data), and \code{$plt} holds the default plot. \code{plot = TRUE}, or \code{options(predictmeans.plot = TRUE)} for a whole
+#'   result draws it (\code{\link{autoplot.pm_curves}}: layouts, scales, data), and \code{$plt} holds the default plot.
+#'   \code{plot = TRUE}, or \code{options(predictmeans.plot = TRUE)} for a whole
 #'   session, draws it as 1.x did; \code{plot_args = list(plotord = )} also draws it.
 #' @param bias_adjust,sigma For back-transformed lines (a link, a transformed response or \code{trans}), as in
 #'   \code{\link{predictmeans}}. By default a line is the back-transformed fitted value: the median of the response
@@ -114,7 +123,8 @@
 #'   \eqn{exp(\sigma^2/2)}, for a square root \eqn{+ \sigma^2}); \code{"taylor"} is the second-order formula of
 #'   emmeans. Use it for totals and expected amounts; ratios and tests do not need it while the SD is the same for
 #'   all points (with random slopes it is not: the ratio of two adjusted lines then differs from \code{ratio}, the
-#'   ratio of a typical cluster). The SD is in \code{settings$bias_adjust}. The limits treat the variance as known. With \code{contr} the response-scale difference is that of the adjusted lines.
+#'   ratio of a typical cluster). The SD is in \code{settings$bias_adjust}. The limits treat the variance as known. With
+#'   \code{contr} the response-scale difference is that of the adjusted lines.
 #' @section Comparing two lines:
 #' Whether the bands of two lines overlap does not say whether the lines differ: the lines are estimated from
 #' the same model and are correlated. The band of their difference does, and it is computed from the contrast
@@ -164,7 +174,8 @@
 #' \code{mean_type = "overall"} (\code{predictmeans()}, \code{covariatemeans()}, \code{semipred()}) gives the overall
 #' means and their ratios.
 #' @section Bayesian fits:
-#' For \code{brmsfit}, \code{stanreg} and \code{MCMCglmm} fits (see \code{\link{pm_draws}}) each point of a curve, and with
+#' For \code{brmsfit}, \code{stanreg} and \code{MCMCglmm} fits (see \code{\link{pm_draws}}) each point of a curve, and
+#' with
 #' \code{contr} each difference, is summarised from the posterior draws: posterior median, posterior SD and
 #' equal-tailed pointwise interval (with \code{band = "simultaneous"} the Besag et al. (1995) band over the covariate
 #' values), and the probability of direction of the differences; the back-transformation is applied to each draw.
@@ -179,12 +190,15 @@
 #'   \code{contr}).}
 #' \item{pairs}{With \code{contr}: the difference of the two curves at each covariate value.}
 #' \item{settings}{The options that produced them (df method, level, band, back-transformation, ...).}
-#' \item{plt}{\code{autoplot()} of the result with \code{plot_args} (a \code{ggplot}); drawn only with \code{plot = TRUE}.}
-#' \item{pred_df}{(\code{pltdf} before 2.0; \code{x$pltdf} still gives it, with a message once per session) The 1.x table: the fitted values with their limits, or with \code{contr} the
+#' \item{plt}{\code{autoplot()} of the result with \code{plot_args} (a \code{ggplot}); drawn only with
+#'   \code{plot = TRUE}.}
+#' \item{pred_df}{(\code{pltdf} before 2.0; \code{x$pltdf} still gives it, with a message once per session) The 1.x
+#'   table: the fitted values with their limits, or with \code{contr} the
 #'   differences on the model scale and, when there is a back-transformation, on the response scale.}
 #' \item{test, significant}{With \code{contr}: the joint F test that the two lines are the same (numerator and
 #'   denominator df, F, p-value), and the ranges of the covariate where the band leaves out zero.}
-#' @seealso \code{\link{autoplot.pm_curves}}, \code{\link{tidy.pm_curves}}, \code{\link{advice}}, \code{\link{pm_slopes}}, \code{\link{predictmeans}}
+#' @seealso \code{\link{autoplot.pm_curves}}, \code{\link{tidy.pm_curves}}, \code{\link{advice}},
+#' \code{\link{pm_slopes}}, \code{\link{predictmeans}}
 #' @author
 #' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples

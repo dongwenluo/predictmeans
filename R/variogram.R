@@ -26,7 +26,8 @@
 #' @param data The data: by default those the model was fitted to (the rows used); needed for a numeric
 #'   \code{model}, and when the layout variables are not in the model's data (give the rows used in the fit).
 #' @param max_lag Grid: the largest row and column lags (one number or two); default half the number of rows and of
-#'   columns (longer lags have few pairs and add noise to the test). Coordinates: the largest distance; default half the largest distance between two points.
+#'   columns (longer lags have few pairs and add noise to the test). Coordinates: the largest distance; default half the
+#'   largest distance between two points.
 #' @param step Coordinates: the width of the distance classes; default \code{max_lag / 15}.
 #' @param directions Coordinates: directions in degrees anticlockwise from the x axis (east), e.g.
 #'   \code{c(0, 45, 90, 135)}; default all directions together.
@@ -58,7 +59,8 @@
 #' absolute difference envelope of Myllymäki et al. (2017): the observed variogram lies wholly inside it with
 #' probability \code{conf_level} when the model is right, however many lags are shown; \code{p.value} is the
 #' matching global test (it needs \code{nsim} of at least 19 at 95\%). With several trials the p-values are
-#' adjusted over the trials (Holm; \code{p.adj}), and the advice uses the adjusted ones. Classes without \code{simulate()} and a refit (\code{gam}, \code{semireg}, \code{aov} with
+#' adjusted over the trials (Holm; \code{p.adj}), and the advice uses the adjusted ones. Classes without
+#' \code{simulate()} and a refit (\code{gam}, \code{semireg}, \code{aov} with
 #' \code{Error()}) get the variogram without an envelope. The test informs; the remedy is a model choice.
 #'
 #' A row x column position may hold one plot per trial: positions that repeat stop with a message (rows or columns
@@ -465,7 +467,8 @@ print.pm_variogram <- function(x, digits = getOption("predictmeans.digits", 4), 
 #' column and along a row; \code{"surface"} every row x column lag as tiles.
 #' @param object A result of \code{residvariogram()}.
 #' @param type \code{"edges"} or \code{"surface"} (grid layouts only).
-#' @param ... Not used: an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).
+#' @param ... Not used: an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr}
+#'   for \code{type}).
 #' @return A \code{ggplot} object; \code{plot()} draws it and returns it invisibly.
 #' @seealso \code{\link{residvariogram}}
 #' @name autoplot.pm_variogram

@@ -16,7 +16,8 @@
 #' returns the equation gives LaTeX for a PDF and pandoc math otherwise.
 #' @param model A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
 #'   \code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm}, \code{multinom},
-#'   \code{betareg}, \code{survreg}, \code{coxph}, \code{coxme}, \code{mmrm}, \code{gam}, \code{semireg}, \code{brmsfit},
+#'   \code{betareg}, \code{survreg}, \code{coxph}, \code{coxme}, \code{mmrm}, \code{gam}, \code{semireg},
+#'   \code{brmsfit},
 #'   \code{stanreg} or \code{MCMCglmm} (more classes follow).
 #' @param type \code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
 #'   \code{"by"} (one fitted equation per level of the factors \code{by}, in the covariates \code{covariate}).
@@ -77,7 +78,8 @@
 #' \eqn{\log T = \eta + \sigma W} with the error distribution of \code{dist} (extreme value for Weibull);
 #' \code{coxph} fits as \eqn{\log h(t) = \log h_0(t) + \eta} (without \code{strata()}, \code{frailty()} or
 #' \code{tt()}); \code{coxme} fits add their normal random effects (intercepts and slopes; the fitted form gives
-#' the variances and correlations of \code{coxme::VarCorr()}). With \code{type = "by"} the Cox constant of each level is relative to the average linear
+#' the variances and correlations of \code{coxme::VarCorr()}). With \code{type = "by"} the Cox constant of each level is
+#' relative to the average linear
 #' predictor, the reference of the means of \code{predictmeans()}. \code{mmrm} fits have normal errors correlated
 #' within subject (covariance us, toep, ar1, ad, cs and their heterogeneous forms; spatial ones not yet), with the
 #' estimated variances and correlations in the fitted form. \code{gam} fits (one linear predictor, glm families)

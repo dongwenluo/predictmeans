@@ -17,7 +17,8 @@
 #'   df (Genstat's F statistic is Kenward-Roger's scaling factor times the Wald F of the unadjusted covariance).}
 #' \item{between-within}{(\code{lmer}, \code{lme}, \code{gls}) the Wald F with the between-within df of
 #'   \code{modelterm} (SAS \code{DDFM=BETWITHIN}; see \code{\link{predictmeans}}).}
-#' \item{\code{lme}, \code{gls} with \code{df_method = "Satterthwaite"}, \code{"Kenward-Roger"}, \code{"KR-expected"} or \code{"KR-average"}}{as for \code{lmer} (Satterthwaite df of the
+#' \item{\code{lme}, \code{gls} with \code{df_method = "Satterthwaite"}, \code{"Kenward-Roger"}, \code{"KR-expected"} or
+#'   \code{"KR-average"}}{as for \code{lmer} (Satterthwaite df of the
 #'   F test, lmerTest's rule).}
 #' \item{\code{lme}, \code{gls}}{Kenward-Roger for REML fits and Satterthwaite for ML fits (the defaults), as for
 #'   \code{lmer}; with \code{df_method = "containment"} the Wald F with \pkg{nlme}'s df of \code{modelterm} (as
@@ -44,7 +45,8 @@
 #' @param by Optional name(s) of factor(s) of \code{modelterm}: test the differences among the means within each of
 #'   their levels. Without \code{by} and \code{ctrmatrix}, all differences among the means of \code{modelterm} are
 #'   tested.
-#' @param ctrmatrix Optional contrasts over the means of \code{modelterm}, tested together: a matrix, a list of vectors or
+#' @param ctrmatrix Optional contrasts over the means of \code{modelterm}, tested together: a matrix, a list of vectors
+#'   or
 #'   the name of a family, e.g. \code{"poly"} (as for \code{\link{contrastmeans}}).
 #' @param df_method For \code{lmer} models (\code{"between-within"} also for \code{lme} and \code{gls}): the
 #'   denominator df (see Details). A number: that denominator df, with the Wald F of the model's covariance (as
@@ -57,7 +59,8 @@
 #' @param advice Attach the advice on the fit and the tests (\code{\link{advice}()}); \code{FALSE} skips it (used
 #'   by \code{contrastmeans(joint = TRUE)}, whose own advice covers the fit).
 #' @section Bayesian fits:
-#' For \code{brmsfit}, \code{stanreg} and \code{MCMCglmm} fits (see \code{\link{pm_draws}}) there is no F test: each set of contrasts
+#' For \code{brmsfit}, \code{stanreg} and \code{MCMCglmm} fits (see \code{\link{pm_draws}}) there is no F test: each set
+#' of contrasts
 #' gets the posterior region through 0. \code{d2} is the Mahalanobis distance of 0 from the posterior mean of the
 #' contrasts (in their posterior covariance) and \code{p.contour} = (b + 1) / (S + 1), b of the S draws at least as
 #' far from the posterior mean as 0 (Box and Tiao's contour probability; at least 1 / (S + 1)): small when 0 lies

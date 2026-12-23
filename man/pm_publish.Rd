@@ -91,7 +91,8 @@ for \code{pm_slopes()} \code{"slopes"} or \code{"pairs"}; for \code{permmodels()
 \item{at}{For \code{semipred()} and \code{covariatemeans()} results: the covariate values whose means make the
 rows; they must be values of the result's grid (give \code{at} to the call that made it for other values).}
 
-\item{intercept}{For \code{anova()} tables (and those of \code{permmodels()}): keep the \code{(Intercept)} row (\code{FALSE}, the default, leaves
+\item{intercept}{For \code{anova()} tables (and those of \code{permmodels()}): keep the \code{(Intercept)} row
+(\code{FALSE}, the default, leaves
 it out: in a Type III table it tests whether the average of the cell means is zero, which is not a question of
 the study; SAS and Genstat do not show it). \code{anova()} itself keeps the row.}
 

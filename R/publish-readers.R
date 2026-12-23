@@ -118,7 +118,8 @@ pm_publish_at <- function(d, cv, at) {
 }
 
 #' @rdname pm_publish
-#' @param intercept For \code{anova()} tables (and those of \code{permmodels()}): keep the \code{(Intercept)} row (\code{FALSE}, the default, leaves
+#' @param intercept For \code{anova()} tables (and those of \code{permmodels()}): keep the \code{(Intercept)} row
+#'   (\code{FALSE}, the default, leaves
 #'   it out: in a Type III table it tests whether the average of the cell means is zero, which is not a question of
 #'   the study; SAS and Genstat do not show it). \code{anova()} itself keeps the row.
 #' @export

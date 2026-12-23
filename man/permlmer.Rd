@@ -45,14 +45,18 @@ same for any \code{ncore}.
 }
 \details{
 The residuals of \code{model0} are decorrelated with the symmetric square root of their covariance under
-\code{model0}, permuted, correlated again and added to the fitted values of \code{model0} (Lee and Braun, 2012); both models
-are refitted to each permuted data set. The likelihood-ratio statistics are compared after rounding to 4 decimals, so an
-observed statistic of 0 (the tested variance estimated at 0) gives a p-value of 1. Since predictmeans 2.0 the square root
+\code{model0}, permuted, correlated again and added to the fitted values of \code{model0} (Lee and Braun, 2012); both
+models
+are refitted to each permuted data set. The likelihood-ratio statistics are compared after rounding to 4 decimals, so
+an
+observed statistic of 0 (the tested variance estimated at 0) gives a p-value of 1. Since predictmeans 2.0 the square
+root
 is symmetric, so the results do not depend on the order of the data (1.x used the Cholesky factor).
 Models with the same fixed effects (tests of random effects) are compared by the REML likelihood ratio; models
 with different fixed effects are first refitted by ML, so the permuted statistic is the ML likelihood ratio
 that \code{anova()} prints in column \code{Chisq} (before 2.0 it was the ML likelihood at the REML estimates).
-Check: the identity permutation gives \code{Perm-p} = 1 (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-permlmer.R}{\code{tests/testthat/test-permlmer.R}}).
+Check: the identity permutation gives \code{Perm-p} = 1
+(\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-permlmer.R}{\code{tests/testthat/test-permlmer.R}}).
 
 For GLMMs (\code{glmer} or \code{glmmTMB}; since predictmeans 2.0), \code{method = "working"} does the same on the
 working (link) scale: \code{model0} is linearised at its fit (working response \eqn{z = \eta + (y - \mu) d\eta/d\mu},
@@ -66,7 +70,8 @@ responses the working scale fails when events are rare or clusters tiny (36\% re
 conditional means of \code{model0} are permuted and mapped back to 0/1 responses, and both models are refitted
 (\code{glmer} fits with \code{nAGQ = 0}, for the observed data too, so the statistic can differ from the
 \code{Chisq} column); it kept the level (5.6-6.2\%). A random effect with one level per observation (often used
-for overdispersion) cannot be used on the working scale; \code{\link{bootmodels}} can test it. \code{glmmTMB} models must have no zero inflation and the
+for overdispersion) cannot be used on the working scale; \code{\link{bootmodels}} can test it. \code{glmmTMB} models
+must have no zero inflation and the
 default dispersion model; families poisson, binomial, nbinom1, nbinom2, Gamma, gaussian and beta are handled.
 }
 \examples{

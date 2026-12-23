@@ -24,7 +24,8 @@ coefficient), \code{"all"}, or the names of the tests to draw.}
 
 \item{bins}{Number of bins of each histogram.}
 
-\item{\dots}{For \code{plot()}: arguments of \code{autoplot()}. In \code{autoplot()} an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).}
+\item{\dots}{For \code{plot()}: arguments of \code{autoplot()}. In \code{autoplot()} an argument the method does not
+take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).}
 
 \item{x}{A result, for \code{plot()}.}
 }

@@ -41,7 +41,8 @@ two-column matrix); with \code{lonlat = TRUE} longitude and latitude in degrees.
 \code{model}, and when the layout variables are not in the model's data (give the rows used in the fit).}
 
 \item{max_lag}{Grid: the largest row and column lags (one number or two); default half the number of rows and of
-columns (longer lags have few pairs and add noise to the test). Coordinates: the largest distance; default half the largest distance between two points.}
+columns (longer lags have few pairs and add noise to the test). Coordinates: the largest distance; default half the
+largest distance between two points.}
 
 \item{step}{Coordinates: the width of the distance classes; default \code{max_lag / 15}.}
 
@@ -108,7 +109,8 @@ at the 5\% level); the simulated residuals carry the same correlation. The envel
 absolute difference envelope of Myllymäki et al. (2017): the observed variogram lies wholly inside it with
 probability \code{conf_level} when the model is right, however many lags are shown; \code{p.value} is the
 matching global test (it needs \code{nsim} of at least 19 at 95\%). With several trials the p-values are
-adjusted over the trials (Holm; \code{p.adj}), and the advice uses the adjusted ones. Classes without \code{simulate()} and a refit (\code{gam}, \code{semireg}, \code{aov} with
+adjusted over the trials (Holm; \code{p.adj}), and the advice uses the adjusted ones. Classes without
+\code{simulate()} and a refit (\code{gam}, \code{semireg}, \code{aov} with
 \code{Error()}) get the variogram without an envelope. The test informs; the remedy is a model choice.
 
 A row x column position may hold one plot per trial: positions that repeat stop with a message (rows or columns

@@ -22,7 +22,9 @@
 #'   not converge count as at least as extreme. A note gives, for each variable, the strata, the number of
 #'   allocations and the smallest attainable p-value (6 clusters split 3/3: 20 allocations, p at least 0.1);
 #'   other terms get none. The result's attribute \code{"resampling"} is \code{"cluster randomisation"}. In a
-#'   simulation with 6-12 clusters (\href{https://github.com/dongwenluo/predictmeans/tree/main/dev/sim-clmm-few/}{\code{dev/sim-clmm-few/}}) it held the level but was weak (power 11\% where the
+#'   simulation with 6-12 clusters
+#'   (\href{https://github.com/dongwenluo/predictmeans/tree/main/dev/sim-clmm-few/}{\code{dev/sim-clmm-few/}}) it held
+#'   the level but was weak (power 11\% where the
 #'   inner-outer t test and \code{\link{bootmodels}} had 31-34\%; z tests rejected 9-11\% of true nulls).
 #'   \code{\link{bootmodels}} tests every term, by a parametric bootstrap under the global null.
 #' @param nperm The number of permutations. The default is 4999.
@@ -90,13 +92,16 @@
 #' With \code{method = "freedman-lane"}, \code{permlist} is \code{NULL} and the result has a fourth component,
 #' \code{perm}: what is needed to test any comparison with the same permutations. Give the whole result to
 #' \code{\link{predictmeans}} or \code{\link{contrastmeans}} (argument \code{permlist}) for Freedman-Lane p-values of
-#' pairwise comparisons and contrasts. With \code{method = "raw"}, component \code{dist} keeps the permuted statistics of
+#' pairwise comparisons and contrasts. With \code{method = "raw"}, component \code{dist} keeps the permuted statistics
+#' of
 #' each test. \code{autoplot()} draws them (\code{\link{autoplot_perm}}). If refits fail, the number left out is in
 #' attribute \code{"failures"}; a p-value is NA when no resample gave a statistic, and the call stops when every refit
 #' fails (never p = 1 from failures alone).
 #' @details
 #' With \code{method = "auto"} (the default since predictmeans 2.0) the method is chosen by model class from a
-#' simulation study (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/permutation-plan.md}{\code{dev/permutation-plan.md}}): at present Freedman-Lane for every
+#' simulation study
+#' (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/permutation-plan.md}{\code{dev/permutation-plan.md}}):
+#' at present Freedman-Lane for every
 #' class. Use \code{method = "raw"} for the results of predictmeans 1.x.
 #'
 #' With \code{method = "raw"}, the response is permuted for \code{lm}, \code{aov} and \code{glm} models; for
@@ -139,7 +144,8 @@
 #' affects them much less than likelihood-ratio tests (in a pilot study with overdispersed counts: 8-10\% against 35\%
 #' at the 5\% level). For these classes the tables show these statistics and the permutation
 #' p-values; type I tests are sequential in the GLS metric (as \code{anova()} of \pkg{lme4} and \pkg{nlme}). The
-#' result can be given to \code{\link{predictmeans}} and \code{\link{contrastmeans}} as for \code{lm}. For \code{glmer} and
+#' result can be given to \code{\link{predictmeans}} and \code{\link{contrastmeans}} as for \code{lm}. For \code{glmer}
+#' and
 #' \code{glmmTMB} models only \code{method = "freedman-lane"} is available.
 #' @references
 #' Davidson, R. and Flachaire, E. (2008). The wild bootstrap, tamed at last. \emph{Journal of Econometrics},
@@ -154,7 +160,8 @@
 #'
 #' Freedman, D. and Lane, D. (1983). A nonstochastic interpretation of reported significance levels.
 #' \emph{Journal of Business & Economic Statistics}, 1, 292-298.
-#' @seealso \code{\link{permlmer}}, \code{\link{permindex}}, \code{\link{permstats}}, \code{\link{permcombine}}, \code{\link{bootmodels}}, \code{\link{advice}}
+#' @seealso \code{\link{permlmer}}, \code{\link{permindex}}, \code{\link{permstats}}, \code{\link{permcombine}},
+#' \code{\link{bootmodels}}, \code{\link{advice}}
 #' @author
 #' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
