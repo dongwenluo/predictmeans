@@ -31,7 +31,7 @@ pm_bayes_curve_settings <- function(model, modelterm, covariate, level, back, S,
 ## covariatemeans() of a Bayesian fit: each point of each curve from the draws (KK: K rows in the coefficient
 ## columns, est: estimable rows); limits pointwise
 pm_bayes_curves <- function(model, KK, pltdf, est, vars, covariate, modelterm, level, trans, bias_adjust, sigma,
-                            mdf, plot_data, pargs, draw) {
+                            plot_data, pargs, draw) {
   draws <- pm_draws(model)
   M <- pm_bayes_lin(draws, KK, est)
   opt <- pm_bayes_trans_opt(model, trans, bias_adjust, sigma)
@@ -46,17 +46,6 @@ pm_bayes_curves <- function(model, KK, pltdf, est, vars, covariate, modelterm, l
   pred$UL <- if (is.null(back$tab)) means$conf.high else means$response.conf.high
   pred$factors <- if (setequal(modelterm, covariate)) factor(1) else factor(do.call(paste, c(pltdf[, vars, drop = FALSE], sep = ":")))
   if (length(covariate) == 1) colnames(pred)[colnames(pred) == covariate] <- "xvar"
-  # combinations of factor levels with no data have no curve (as for other fits)
-  if (!setequal(modelterm, covariate) && !is.null(mdf) && all(vars %in% names(mdf))) {
-    ndf <- as.data.frame(table(mdf[, vars, drop = FALSE]))
-    names(ndf)[seq_along(vars)] <- vars                # (keeps names such as factor(trt))
-    empty <- do.call(paste, c(ndf[ndf$Freq == 0, vars, drop = FALSE], sep = ":"))
-    keep <- !as.character(pred$factors) %in% empty
-    pred <- pred[keep, , drop = FALSE]
-    means <- means[keep, , drop = FALSE]
-    M <- M[, keep, drop = FALSE]
-    rownames(means) <- NULL
-  }
   settings <- pm_bayes_curve_settings(model, modelterm, covariate, level, back, nrow(draws),
                                       covariates = pm_cov_fixed(pltdf, c(vars, covariate)),
                                       response = pm_response_label_info(model, opt$trans, isTRUE(opt$link_scale),

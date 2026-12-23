@@ -345,6 +345,15 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
     return(pm_curve_add_plot(out, pargs, draw))
   }
 
+  # combinations of factor levels with no data have no curve (R/empty-cells.R)
+  if (!setequal(modelterm, covariate) && !all(seen <- pm_cells_seen(pltdf[vars], preddf[pm_term_vars(vars)]))) {
+    est_all <- attr(ctr.matrix$K, "estimable")
+    ctr.matrix$K <- ctr.matrix$K[seen, , drop = FALSE]
+    attr(ctr.matrix$K, "estimable") <- est_all[seen]
+    KK <- KK[seen, , drop = FALSE]
+    pltdf <- pltdf[seen, , drop = FALSE]
+  }
+
   # points that are not estimable (Kmatrix()): a covariate aliased with a
   # factor of the model (a site mean with site in the model) has no curve
   # along it, only differences between curves (above, 'contr')
@@ -379,8 +388,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   KK <- pm_K_cols(KK, mp)
   if (pm_is_bayes(model)) {                       # (the draws, R/bayes-curves.R)
     pm_bayes_cat_refuse(model, "covariatemeans()")
-    mdf <- if (!is.null(data)) data else pm_data(model)
-    return(pm_bayes_curves(model, KK, pltdf, est, vars, covariate, modelterm, level, trans, bias_adjust, sigma, mdf,
+    return(pm_bayes_curves(model, KK, pltdf, est, vars, covariate, modelterm, level, trans, bias_adjust, sigma,
                            plot_data, pargs, draw))
   }
   pltdf$yhat <- as.numeric(KK%*%bhat)
@@ -396,7 +404,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   Df_arg <- Df
   if (is.null(Df) || all(Df%in%c("NULL", ""))) {
     Df <- inf$df(KK, modelterm)          # each point its own df (Kenward-Roger, Satterthwaite)
-    if (any(Df==0)) {
+    if (any(Df[rep_len(est, length(Df))] %in% 0)) {     # (NA at points that are not estimable)
       stop("You need provide Df for this model!")
     }
   }
@@ -448,24 +456,6 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   }
   if (length(covariate) == 1) colnames(pltdf)[colnames(pltdf)==covariate] <- "xvar"
 
-  # delete empty factor combinations
-  # (the model frame, else the recovered data: coxme's model.frame() has no rows)
-  mdf <- if (!is.null(data)) data else pm_model_frame(model)
-  if (is.null(mdf) || !nrow(mdf)) mdf <- ctr.matrix$data
-  mdf <- cbind(mdf, preddf[, !names(preddf)%in%names(mdf), drop=FALSE])
-  if (!setequal(modelterm, covariate)) {
-    ndf <- as.data.frame(table(mdf[, vars, drop = FALSE]))
-    names(ndf)[seq_along(vars)] <- vars                # (keeps names such as factor(trt))
-    if (any(ndf$Freq==0)) {
-      ndf0 <- ndf[ndf$Freq==0, , drop=FALSE]
-      ndf0$factors <- factor(do.call("paste", c(ndf0[, vars, drop=FALSE], sep=":")))
-      keep <- !pltdf$factors%in%ndf0$factors
-      sep_rows <- sep_rows[keep]
-      pltdf <- pltdf[keep, ]
-      means_tab <- means_tab[keep, , drop = FALSE]
-      rownames(means_tab) <- NULL
-    }
-  }
   pltdf[, c("Mean", "LL", "UL")] <- lapply(pltdf[, c("Mean", "LL", "UL")], as.numeric)
 
   settings <- pm_curve_settings(model, modelterm, covariate, level, pm_cov_df_label(inf, Df_arg), mean_type,

@@ -56,6 +56,15 @@ pm_absent_by_design <- function(grid, pairs) {
   out
 }
 
+## Which rows of 'grid' (its columns: the factors of a term) are combinations that the fit's data 'X' hold (the same
+## columns, in the same order; X: the rows used in the fit, preddf of Kmatrix())? FALSE only where every value occurs
+## in the data but never together: a value that is not a level (a numeric variable at its mean) says nothing.
+pm_cells_seen <- function(grid, X) {
+  known <- Reduce(`&`, Map(function(g, x) as.character(g) %in% as.character(x), grid, X))
+  key <- function(d) do.call(paste, c(lapply(unname(as.list(d)), as.character), sep = "\r"))
+  !known | key(grid) %in% key(X)
+}
+
 ## The cells of the model and its empty cells.
 ##
 ## A cell is a combination of the levels of the factors of one interaction
