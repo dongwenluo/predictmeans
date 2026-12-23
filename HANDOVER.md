@@ -16,8 +16,8 @@ followed by hand (see "How a block is finished").
 
 - R package **predictmeans**: **2.0.2 is on CRAN** (accepted 2026-12-23; the tarball built from `9748609`, PR #96, md5
   `b8e7d46863e5b3fd8407a0e0add99939`). The cloud branch is 2.0.2.9000 (development); `main` still has 2.0.2 until the
-  next PR. Tag `v2.0.2` is still on `1e67383`, the first submission (rejected by the pre-test): it moves to `9748609` on
-  the maintainer's OK (commands in "Cloud" below). GitHub `dongwenluo/predictmeans`, default branch `main`: the
+  next PR. Tag `v2.0.2` is still on `1e67383`, the first submission (rejected by the pre-test): the maintainer moves
+  it to `9748609` from the local copy (commands in "Cloud" below). GitHub `dongwenluo/predictmeans`, default branch `main`: the
   complete, reliable copy of the package. Everything needed to develop, test and build it is in `main`.
 - **Branches kept:** `main`, `local-dev` (local work, the maintainer's Windows machine), `claude/wizardly-gauss-gpqwr4`
   (cloud work), and `gh-pages` (the published site; never touch it by hand). Short-lived branches for one PR are
@@ -131,8 +131,10 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
   DESCRIPTION 2.0.2.9000 (shared state above). PRs to `main` are possible again.
   - Before the PR of the cloud branch (all work since `90f156e`): a Rule 1 review from `684aa02`, then R CMD check with
     the full suite and `check_pkgdown()`.
-  - Tag: on the maintainer's OK move it (no GitHub release uses it): `git tag -f -a v2.0.2 9748609 -m "predictmeans 2.0.2 (CRAN, <date>)"`, then
-    `git push -f origin refs/tags/v2.0.2`; if the cloud cannot push tags, the maintainer runs the two lines locally.
+  - Tag: the maintainer said to move it (2026-12-23); the cloud session may not push tags (HTTP 403), so the maintainer
+    runs, in the local copy (no GitHub release uses the tag): `git fetch origin`, then
+    `git tag -f -a v2.0.2 9748609 -m "predictmeans 2.0.2 (CRAN, 2026-12-23)"`, then
+    `git push --force origin refs/tags/v2.0.2`. Done when `git ls-remote origin "refs/tags/v2.0.2*"` shows `9748609`.
   - Next release: PR on "open PR", merge on "all green, merge"; the maintainer then runs `Rscript dev/build-cran.R main
     check` on Windows and submits. A test build in the cloud only with
     `options(pm.out = tempdir())` set before `source("dev/build-cran.R")` (the default folder is a Windows path).
