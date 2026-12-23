@@ -166,10 +166,32 @@ pm_note_not_a_term <- function(model, modelterm) {
   if (!all(pm_term_vars(strsplit(modelterm, ":", fixed = TRUE)[[1]]) %in% all.vars(tt))) return(invisible(NULL))  # (Kmatrix() stops)
   key <- function(x) vapply(strsplit(x, ":", fixed = TRUE), function(v) paste(sort(pm_term_vars(v)), collapse = ":"), "")
   if (key(modelterm) %in% key(labs)) return(invisible(NULL))
+  # (part of a larger term, or its factors inside one call, interaction(A, B): they do interact)
+  mv <- pm_term_vars(strsplit(modelterm, ":", fixed = TRUE)[[1]])
+  inside <- function(l) all(mv %in% all.vars(tryCatch(str2lang(l), error = function(e) NULL)))
+  if (any(vapply(labs, inside, logical(1)))) return(invisible(NULL))
   message("'", modelterm, "' is not a term of the model: its factors do not interact there, so these means are the ",
           "sums of their effects (the differences between the levels of one factor are the same at every level ",
           "of the others).")
   invisible(NULL)
+}
+
+## A term of the formula that cannot be evaluated for the values the means need (model.frame() of the reference grid
+## stopped with 'e'): interaction(A, B) with a combination that has no data, cut(x, 3) for 'x' itself.
+pm_grid_stop <- function(e, terms, newdata, xlev) {
+  labs <- vapply(as.list(attr(terms, "variables"))[-1], deparse1, "")
+  calls <- labs[vapply(labs, function(l) is.call(str2lang(l)), logical(1)) & !labs %in% names(newdata)]
+  bad <- Filter(function(l) {
+    x <- tryCatch(suppressWarnings(eval(str2lang(l), newdata, environment(terms))), error = function(e) NULL)
+    is.null(x) || (l %in% names(xlev) && !all(as.character(x) %in% c(xlev[[l]], NA)))
+  }, calls)
+  if (!length(bad)) stop(e)
+  crossed <- grepl("^interaction\\(", bad[1])
+  stop("The term ", bad[1], " of the formula cannot be evaluated for these means (", conditionMessage(e), "). ",
+       if (crossed) paste0("Give the factors themselves, ", paste(all.vars(str2lang(bad[1])), collapse = " * "),
+                           ": the means are then over the combinations that have data.") else
+         paste0("Make it a column of the data (data$f <- ", bad[1], "), use that column in the formula and refit: ",
+                "the means are then those of its levels."), call. = FALSE)
 }
 
 ## The df of a term from a set of df by term ('one_df', named by term label):

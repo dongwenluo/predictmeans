@@ -31,6 +31,27 @@ flat, probit or cloglog probabilities of 0 or 1, and gave limits 0 to 0): agains
 contrasts of three or four means (additive, linear and full designs) at most 0.001% short. The tables here, run again
 with it, are the same to simulation error (`inter` with 5,000 data sets, 0.23: worst side 3.1).
 
+**Third version** (2026-12-23, after a review). "At most 0.001% short" held for 3 or 4 means and the links tried, not in
+general: contrasts of more than 8 means could be up to 23% short (cauchit, 10 groups, 99.63%: -0.486, true -0.524), and
+pairs with a back-transformation that rises and falls (sin, Taylor adjustment) never looked inside the region. The
+starts now come from dynamic programming: the budget |z|^2 = 1 of the region is shared among the means in steps of
+1/32, which finds the best share for independent and for equally correlated means, and the climb refines it. Checked on
+two sets of random contrasts of 3 to 50 means, against searches from many more starts:
+
+| Problems | sides | more than 0.1% short | worst |
+|---|---|---|---|
+| used while writing it (3 to 50 means) | 2,470 | 2 | 3.5% (arcsine, random correlations of mixed sign) |
+| new seeds (3 to 40 means) | 1,368 | 0 | 0.04% |
+| binomial tables among both | | 0 | below 0.01% |
+| pairs: sin, x^2, Taylor, logit, probit (250 pairs each) | 2,500 | 0 | 0.00001% |
+
+So: found for pairs (the whole region is scanned) and for independent or equally correlated means; for other
+correlations of 3 or more means it is a search from many starts, very good but not a proof.
+
+`p.equiv` is the level at which the limit reaches the margin: each search gives a point, the line from the means
+through it says where the margin is met, and the next search is there (3.6 searches a contrast and side on average,
+before 7.3). The same values as by false position to 4e-9 (2,704 tests from 48 models), in half the time.
+
 **Non-inferiority test at its margin** (5% one-sided, margin 0.1; `sim.R onesided`): 0.02 against 0.12 with 30, 100, 200
 per group: delta method 9.3, 7.8, 6.2%; profile 2.7, 4.9, 4.2%. Exact binomial sums over all proportions, margins of 0 to
 0.3 either way and 20 to 100 per group (`exact.R`): with at least 2 expected events and non-events the largest is 6.0%

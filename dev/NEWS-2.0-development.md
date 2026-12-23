@@ -6000,3 +6000,23 @@ branch.
   `pm_modelterm_arg()` leaves a label with ":" inside (`factor(dose, levels = 1:3)`) alone; `predictmeans()` finds a
   factor used only inside a call in the data (`relevel(trt, ref = "b")`); `pm_ctrmatrix_arg()` stops on weights with some
   wrong or repeated names. The texts say when the limits agree with the model-scale test and when not.
+- 2026-12-23: Rule 1 review of `ffc92ea..684aa02` (the rewritten limit search): 8 findings, all confirmed and fixed.
+  (1) Contrasts of more than 8 means could have limits too short (cauchit, 10 groups, 99.63%: -0.486, true -0.524):
+  the starts were 280 directions, which miss the few means that should move far. `pm_dist_many()` now starts from
+  dynamic programming over the budget |z|^2 = 1 of the region (`pm_budget_starts()`, steps of 1/32; exact to the step
+  for independent and equally correlated means, `pm_region_root()`), then climbs; each contrast is searched in the
+  space of its own means. 2,470 problem sides of 3 to 50 means: 2 more than 0.1% short (arcsine, random correlations
+  of mixed sign); 1,368 sides with new seeds: 0. `pm_dist_solve()` (`p.equiv`) follows the ray through the point found
+  instead of false position (3.6 searches on average, before 7.3; same values to 4e-9): pairs and contrasts with
+  margins of 48 models 97 s, before 173 s. Slower only with many means: 50 contrasts with the grand mean of 50, limits
+  1.6 s (0.3), with margins 9.0 s (4.6). (7) Pairs with a back-transformation that turns (`pm_turns()`: sin, Taylor
+  adjustment) are searched inside the region too (43 of 250 pairs too short before, now 0). (5) A difference whose
+  gradient is 0 (interaction contrast of equal means in an additive model) had df from rounding noise: other limits
+  with other units of y. Now the smallest df of its means (`low_df` in `pm_response_diff_cols()`). (6) `average =
+  "response"` means use the df of the average (`response.df`), as the same mean as a contrast did. (2) No note "not a
+  term of the model" for factors that interact in a larger term or in `interaction(A, B)`. (4) `interaction()` with a
+  combination without data and `cut()` stop saying what to write (`pm_grid_stop()`). (3) Texts: a third exception to
+  "leaves out 0 exactly when significant" (a back-transformation that rises and falls);
+  `dev/sim-response-limits/results.md` says for what the accuracy was checked. (8) `pm_work_limits()` (unused)
+  deleted. Tests: contrasts of 10 means against brute force, `p.equiv` of several contrasts, turning inverses, df
+  independent of the units, survey and `semipred()` limits, the notes and stops.

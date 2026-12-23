@@ -340,7 +340,8 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
     tt <- pm_contrast_t(ctrmatrix, cm, ses, cor.contr, Df, adj, level, fam_vec, equivalence, cr,
                         pm_contrast_kind(model, ctrmatrix), inf$vcov_label,
                         rsp = if (!is.null(rsp)) c(rsp, list(
-                          df = if (df_user) Df else function(D) as.numeric(inf$df(D, modelterm)))))
+                          df = if (df_user) Df else function(D) as.numeric(inf$df(D, modelterm)),
+                          mdf = function() as.numeric(inf$df(K, modelterm)))))
     tab <- tt$tab
     out.put <- tt$out.put
     eqm <- pm_equiv_margins(equivalence)
@@ -553,15 +554,18 @@ pm_response_means <- function(model, K, mp) {
 }
 
 ## The same from a predictmeans() result (its own back-transformation, bias adjustment and averaging included), in
-## the space of its means: J = NULL (the identity), V their covariance, df from the result's basis
+## the space of its means: J = NULL (the identity), V their covariance, df from the result's basis ('mdf': those of the
+## means themselves)
 pm_result_response <- function(x, bs, V) {
   r <- bs$response
   if (is.null(r) || is.null(x$means$response)) return(NULL)
   d <- r$d
+  of <- if (is.null(d)) r$basis else bs
+  dfs <- function(C) if (is.null(of)) rep(NA_real_, nrow(C)) else pm_basis_df(of, C)
   list(mu = x$means$response, se = x$means$response.std.error, work = r$work,
        V = if (is.null(d)) r$V else V * tcrossprod(d), Vw = if (is.null(d)) r$V/tcrossprod(r$work$d) else V,
-       df = if (!is.null(d)) function(C) pm_basis_df(bs, C * rep(d, each = nrow(C))) else
-         if (!is.null(r$basis)) function(C) pm_basis_df(r$basis, C) else function(C) rep(NA_real_, nrow(C)))
+       df = function(C) dfs(if (is.null(d)) C else C * rep(d, each = nrow(C))),
+       mdf = function() dfs(diag(nrow(x$means))))
 }
 
 ## The contrasts C of the back-transformed means: differences (or other combinations) of probabilities, counts, ...
@@ -575,7 +579,12 @@ pm_contrast_response <- function(tab, C, rsp, level = 0.05, adj = "none", fams =
   D <- if (is.null(rsp$J)) C else C %*% replace(rsp$J, !is.finite(rsp$J), 0)
   V <- if (is.null(rsp$J)) replace(rsp$V, is.na(rsp$V), 0) else rsp$V
   pm_response_diff_cols(tab, drop(C %*% mu), D, V, bad, df = rsp$df, level = level, adj = adj, fams = fams,
-                        dist = pm_dist_contrasts(rsp$work, replace(rsp$Vw, !is.finite(rsp$Vw), 0), C), eqm = eqm)
+                        dist = pm_dist_contrasts(rsp$work, replace(rsp$Vw, !is.finite(rsp$Vw), 0), C), eqm = eqm,
+                        parts = drop(abs(C) %*% replace(rsp$se, no, 0)),
+                        low_df = function(r) {
+                          d <- rsp$mdf()
+                          apply(C[r, , drop = FALSE] != 0, 1, function(u) min(d[u]))
+                        })
 }
 
 ## The table of contrastmeans() in the columns of predictmeans()$pairs:

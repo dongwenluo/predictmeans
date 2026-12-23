@@ -339,3 +339,147 @@ test_that("pm_publish(): with margins on the response scale the table shows that
   expect_match(paste(utils::capture.output(print(pm_publish(contrastmeans(f, "g", "pairwise")))), collapse = "\n"),
                "Odds ratio")
 })
+
+test_that("contrasts of many means: which means move is found exactly, however flat h is at them", {
+  skip_on_cran()
+  # cauchit, 10 groups: the lower limit needs two far groups to move together (-0.4864 at 99.63% before 2026-12-23)
+  d <- data.frame(g = factor(1:10), y = c(1, 1, 1, 1, 3, 160, 152, 1, 8, 6),
+                  n = c(10, 3, 5, 5, 50, 200, 200, 50, 200, 10))
+  f <- glm(cbind(y, n - y) ~ g, binomial("cauchit"), d)
+  K <- cbind(1, rbind(0, diag(9)))
+  C <- rbind(a = c(rep(1/3, 3), rep(-1/7, 7)), b = c(0.9, rep(-0.1, 9)), c = c(1, -1, 0, 0, 0, 0, 0, 0, 0, 0),
+             d = c(1, -1, -1, 1, 0, 0, 0, 0, 0, 0), e = c(rep(0.2, 5), rep(-0.2, 5)))
+  v <- c("response.conf.low", "response.conf.high")
+  set.seed(1)
+  for (l in c(0.95, 0.9963)) {
+    r <- contrastmeans(f, "g", C, conf_level = l)$contrasts
+    for (i in c(1, 2, 5)) {
+      expect_equal(unlist(r[i, v], use.names = FALSE), tolerance = 1e-5,
+                   region_limits(K, coef(f), vcov(f), C[i, ], pcauchy, qnorm(1 - (1 - l)/2), far = TRUE))
+    }
+    # each row alone: the same limits (also the row with a p.equiv of its own critical value)
+    one <- do.call(rbind, lapply(1:5, function(i)
+      contrastmeans(f, "g", C[i, , drop = FALSE], conf_level = l)$contrasts))
+    expect_equal(one[v], r[v], tolerance = 1e-9, ignore_attr = TRUE)
+  }
+  expect_equal(r$response.conf.low[1], -0.52353, tolerance = 1e-4)
+  # p.equiv inverts these limits: at the margin that is the 99.63% limit it is 0.37%/2, for every row together
+  eq <- c(r$response.conf.low[1], Inf)
+  p <- contrastmeans(f, "g", C, equivalence = eq, equivalence_scale = "response")$contrasts
+  expect_equal(p$p.equiv[1], 0.0037/2, tolerance = 1e-6)
+  one <- vapply(1:5, function(i) contrastmeans(f, "g", C[i, , drop = FALSE], equivalence = eq,
+                                               equivalence_scale = "response")$contrasts$p.equiv, 0)
+  expect_equal(p$p.equiv, one, tolerance = 1e-6)
+})
+
+test_that("a back-transformation that turns: the extreme inside the region", {
+  skip_on_cran()
+  set.seed(1)
+  e <- data.frame(g = factor(rep(1:2, each = 10)), y = c(rnorm(10, 1.5, 0.5), rnorm(10, -1.5, 0.5)))
+  f <- lm(y ~ g, e)
+  g <- expand.grid(a = seq(0, 2*pi, length.out = 1000), r = seq(0, 1, length.out = 200))
+  grid <- function(m, V, q, h) {
+    x <- m + q*t(chol(V)) %*% rbind(g$r*cos(g$a), g$r*sin(g$a))
+    range(h(x[1, ]) - h(x[2, ]))
+  }
+  K <- cbind(1, 0:1)
+  lim <- grid(drop(K %*% coef(f)), K %*% vcov(f) %*% t(K), qt(0.975, 18), sin)
+  p <- quiet(predictmeans(f, "g", adj = "none", trans = function(x) sin(x)))
+  v <- c("response.conf.low", "response.conf.high")
+  expect_equal(unlist(p$pairs[v], use.names = FALSE), lim, tolerance = 1e-4)
+  expect_equal(p$pairs$response.conf.high, 2, tolerance = 1e-8)     # sin(pi/2) - sin(-pi/2) (1.9933 before)
+  expect_equal(quiet(contrastmeans(p, "pairwise"))$contrasts[v], p$pairs[v], tolerance = 1e-7, ignore_attr = TRUE)
+  # a Taylor bias adjustment with a large variance turns twice
+  w <- predictmeans:::pm_work_scale(c(0.7, 0.5), NULL, c(0.8, -0.9), c(0.5, 0.7), plogis, NULL, v = 6,
+                                    method = "taylor")
+  h <- function(x) { x <- plogis(x); x + 3*x*(1 - x)*(1 - 2*x) }
+  lim <- grid(c(0.8, -0.9), rbind(c(0.25, 0.1), c(0.1, 0.49)), 1.96, h)
+  d <- predictmeans:::pm_dist_pairs(w, 1, 2, 0.1)
+  est <- h(0.8) - h(-0.9)
+  expect_equal(c(est - d(1.96, "lower"), est + d(1.96, "upper")), lim, tolerance = 1e-4)
+})
+
+test_that("response-scale df: of what is estimated, and not the rounding noise of a zero gradient", {
+  skip_on_cran()
+  set.seed(5)
+  z <- expand.grid(A = factor(1:2), B = factor(1:2), b = factor(1:6))
+  e <- residuals(lm(rnorm(6)[z$b] + rnorm(12, 0, 0.7)[interaction(z$A, z$b)] + rnorm(24, 0, 0.4) ~ A * B, z))
+  r <- lapply(c(1, exp(2), exp(-1)), function(u) {
+    z$y <- u*exp(e)
+    m <- quiet(lmer(log(y) ~ A + B + (1 | b/A), z))
+    r <- quiet(contrastmeans(m, "A:B", rbind(c(1, -1, -1, 1)), equivalence = 0.8*u,
+                             equivalence_scale = "response"))$contrasts
+    c(df = r$response.df, high = r$response.conf.high/u, p = r$p.equiv,
+      low = min(quiet(predictmeans(m, "A:B"))$means$df))
+  })
+  expect_equal(r[[2]], r[[1]], tolerance = 1e-6)                    # (the units of y change nothing)
+  expect_equal(r[[3]], r[[1]], tolerance = 1e-6)
+  expect_equal(r[[1]][["df"]], r[[1]][["low"]], tolerance = 1e-8)   # the smallest df of the means
+  # average = "response": a mean's limits are those of the contrast that is this mean
+  set.seed(6)
+  d <- expand.grid(g = factor(1:2), h = factor(1:3), b = factor(1:5))
+  d$w <- exp(2 + rnorm(30, 0, 0.4) + rnorm(5, 0, 0.6)[d$b] + rnorm(10, 0, 0.6)[interaction(d$g, d$b)])
+  m <- lmer(log(w) ~ g * h + (1 | b/g), d)
+  p <- quiet(predictmeans(m, "g", average = "response"))
+  k <- quiet(contrastmeans(p, diag(2)))$contrasts
+  v <- c("response", "response.std.error", "response.df", "response.conf.low", "response.conf.high")
+  expect_equal(p$means[v], k[v], tolerance = 1e-7, ignore_attr = TRUE)
+  expect_false(isTRUE(all.equal(p$means$response.df, p$means$df)))
+  expect_output(print(pm_publish(p)), "Degrees of freedom of the means (Kenward-Roger): 5.1; back-transformed: 5.1",
+                fixed = TRUE)
+  expect_null(quiet(predictmeans(m, "g", average = "response", df_method = 7))$means$response.df)    # (the user's df)
+})
+
+test_that("survey and semiparametric fits: the limits of a difference from the SEs of the two means and of the pair", {
+  skip_on_cran()
+  # the covariance of the two means from their SEs and the SE of the difference, all on the model scale
+  lim <- function(e, s, sd, h, q) {
+    v <- (sum(s^2) - sd^2)/2
+    ellipse_limits(diag(2), e, matrix(c(s[1]^2, v, v, s[2]^2), 2), h, q)
+  }
+  d <- data.frame(x = rep(seq(0, 3, length.out = 60), 2), g = factor(rep(c("a", "b"), each = 60)))
+  set.seed(3)
+  d$y <- rpois(120, exp(0.5 + sin(d$x) + 0.2*(d$g == "b")*d$x))
+  sp <- quiet(semireg(y ~ s(x, by = g, bs = "os", k = 8), data = d, family = poisson))
+  r <- quiet(semipred(sp, "g", "x", contr = c("b", "a"), plot = FALSE))
+  m <- quiet(semipred(sp, "g", "x", plot = FALSE))$means
+  for (i in c(1, 40, nrow(r$pairs))) {
+    k <- vapply(c("b", "a"), function(l) which(m$g == l & abs(m$x - r$pairs$x[i]) < 1e-9), 0L)
+    expect_equal(unlist(r$pairs[i, c("response.conf.low", "response.conf.high")], use.names = FALSE),
+                 lim(m$estimate[k], m$std.error[k], r$pairs$std.error[i], exp, qnorm(0.975)), tolerance = 1e-6)
+  }
+  skip_if_not_installed("survey")
+  data(api, package = "survey", envir = environment())
+  ds <- survey::svydesign(id = ~1, strata = ~stype, weights = ~pw, data = apistrat, fpc = ~fpc)
+  f <- survey::svyglm(sch.wide ~ stype + meals, ds, family = quasibinomial)
+  p <- quiet(predictmeans(f, "stype", adj = "none", weights = "rows"))       # (SEs with the margins of the survey)
+  for (i in 1:3) {
+    k <- match(unlist(strsplit(p$pairs$contrast[i], " - ", fixed = TRUE)), p$means$stype)
+    expect_equal(unlist(p$pairs[i, c("response.conf.low", "response.conf.high")], use.names = FALSE),
+                 lim(p$means$estimate[k], p$means$std.error[k], p$pairs$std.error[i], plogis, qt(0.975, p$pairs$df[i])),
+                 tolerance = 1e-6)
+  }
+})
+
+test_that("the critical value at which a limit reaches the margin: also near a pole, past a turn, and never", {
+  solve <- predictmeans:::pm_dist_solve
+  check <- function(d, gap) {
+    for (side in c("lower", "upper")) {
+      q <- solve(d, gap, side)
+      expect_equal(d(q, side), gap, tolerance = 1e-8)
+      expect_true(all(d(0.999*q, side) < gap))                      # (the smallest such value)
+    }
+  }
+  V <- matrix(c(0.09, 0.02, 0.01, 0.02, 0.25, 0.03, 0.01, 0.03, 0.16), 3)
+  w <- list(m = c(0.3, -0.4, 1.2), s = sqrt(diag(V)), h = plogis)
+  d <- predictmeans:::pm_dist_pairs(w, c(1, 1, 2), c(2, 3, 3), V[cbind(c(1, 1, 2), c(2, 3, 3))])
+  check(d, c(0.01, 0.2, 0.3))
+  expect_identical(solve(d, c(0, NA, 2), "upper"), c(0, NA, Inf))   # (a difference of probabilities never moves by 2)
+  check(predictmeans:::pm_dist_contrasts(w, V, rbind(c(1, 1, -2)/2, c(0, 1, -1), c(1, 0, 0))), c(0.1, 0.2, 0.05))
+  inv <- function(x) 1/x
+  attr(inv, "pole") <- 0
+  check(predictmeans:::pm_dist_pairs(list(m = c(1, 3), s = c(0.4, 0.3), h = inv), 1, 2, 0), 0.3)
+  far <- predictmeans:::pm_dist_pairs(list(m = c(1, 3), s = c(0.4, 0.3), h = inv), 1, 2, 0)
+  expect_equal(solve(far, 1e4, "upper"), 2.5, tolerance = 1e-3)     # (the interval reaches the pole at q = 2.5)
+  check(predictmeans:::pm_dist_pairs(list(m = c(1.4, 0.2), s = c(0.3, 0.2), h = sin), 1, 2, 0.01), 0.3)
+})

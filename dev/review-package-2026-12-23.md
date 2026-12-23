@@ -79,6 +79,13 @@ Profile limits are used because they
 - give the equivalence test by inversion: `p.equiv` is the level at which the limit reaches the margin.
 They still rest on the normal approximation on the model scale, as every other limit and test of the package.
 
+**How the extremes are found.** Pairs: the whole region is scanned (its edge; also its inside when the
+back-transformation turns). Three or more means: the region is |z| <= 1 after x = m + q L z. For independent means the
+best share of |z|^2 = 1 among the means is found by dynamic programming in steps of 1/32, for equally correlated means
+the same given their common part; a climb refines it. For other correlations it is a search from many starts: very
+good in the checks (2 of 3,838 random problem sides more than 0.1% short, arcsine with correlations of mixed sign),
+not a proof.
+
 Questions for an outside check:
 - Check: is the delta-method SE of a contrast C h(K b) equal to sqrt(diag(C D K V K' D C')) with D = diag(h'(K b))?
 - Check: is a contrast of back-transformed means with weights that do not sum to 0 still meaningful as an estimate (it
@@ -93,3 +100,7 @@ Questions for an outside check:
   likelihood of the means (chi-square cut-off q^2 on 1 df)?
 - Check: does a one-sided 5% test of a margin on a risk difference by the Wald (delta-method) statistic reject more than
   5% at the margin when the expected number of events in one group is small (e.g. 0.02 against 0.12, n = 100)?
+- Check: for independent means, is the maximum of sum f_i(z_i) over sum z_i^2 <= 1 found exactly (up to the grid) by
+  dynamic programming over the share of the budget that each mean gets?
+- Check: when a difference of back-transformed means has gradient 0 (an interaction contrast of an additive model with
+  equal means), is its Satterthwaite or Kenward-Roger df undefined, so that a df must be chosen by another rule?

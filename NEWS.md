@@ -6,10 +6,11 @@
   contrast of back-transformed means gets profile limits: its smallest and largest value over the confidence region of
   the means on the model scale. For a pair they leave out 0 exactly when the model-scale test is significant, so a
   risk difference and its odds ratio agree (not with `average = "response"`, another quantity, nor when the pair has
-  a `response.df`). In simulations the old 95% limits missed on one side in
-  up to 6% (log scale, 4 per group) or 8% (correlated logits) of data sets instead of 2.5%; the new ones 2 to 3% in
-  nearly all cases, at most 4% (`dev/sim-response-limits/`). A mean with `average = "response"` gets its limits on
-  the link scale, so they stay inside the range (a probability above 0). Equivalence and non-inferiority tests with
+  a `response.df`, nor for a back-transformation that rises and falls). In simulations the old 95% limits missed on
+  one side in up to 6% (log scale, 4 per group) or 8% (correlated logits) of data sets instead of 2.5%; the new ones
+  2 to 3% in nearly all cases, at most 4% (`dev/sim-response-limits/`). A mean with `average = "response"` gets its
+  limits on the link scale, so they stay inside the range (a probability above 0), and in mixed models the df of that
+  average (`response.df`), not those of the link-scale mean. Equivalence and non-inferiority tests with
   `equivalence_scale = "response"` use the same limits: with few events the delta-method test rejected up to 10% at
   the 5% level, this one 5%. The SEs are unchanged. Also for `covariatemeans(contr = )` and `semipred(contr = )`.
   Class probabilities (multinomial and non-parallel ordinal fits) now have these differences too: the `response`
@@ -150,7 +151,8 @@
 ## New features
 
 * `predictmeans()` takes a factor that is in the formula only inside another call, such as `relevel(trt, ref = "b")`
-  or `interaction(trt, site)`, by its own name ("object 'trt' not found" before).
+  or `interaction(trt, site)`, by its own name ("object 'trt' not found" before). Where the call cannot be evaluated
+  for the means (`interaction()` with a combination that has no data, `cut(x, 3)`), it stops and says what to write.
 * `contrastmeans()` also gives each contrast on the response scale (`response` with its SE, df and limits): the
   difference of two probabilities or counts, a difference of such differences, from the model or from a saved
   `predictmeans()` result; estimate and SE equal emmeans' `contrast(regrid())`. `equivalence_scale = "response"` works for

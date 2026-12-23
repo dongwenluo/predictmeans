@@ -240,9 +240,13 @@ pm_estimate <- function(opt) {
   for (v in setdiff(opt$vars, names(mdf))) {
     x <- if (v %in% names(ctr.matrix$data)) ctr.matrix$data[[v]] else
       tryCatch(eval(str2lang(v), mdf, environment(formula(opt$model))), error = function(e) NULL)
-    if (is.null(x) || length(x) != nrow(mdf)) {
+    held <- Filter(function(l) v %in% all.vars(tryCatch(str2lang(l), error = function(e) NULL)), names(mdf))
+    # (a numeric variable: its values are the levels in factor(dose, levels = 1:3), not in cut(dose, 3))
+    classed <- is.numeric(x) && !any(vapply(mdf[held], function(z) all(as.character(x) %in% c(levels(z), NA)), NA))
+    if (is.null(x) || classed || length(x) != nrow(mdf)) {
       stop("'", v, "' is not a factor of the model frame: make the factor you want means of a column of the data (for ",
-           "example data$f <- ...), use that column in the formula and refit.", call. = FALSE)
+           "example data$f <- ", if (length(held)) held[1] else "...", "), use that column in the formula and refit.",
+           call. = FALSE)
     }
     mdf[[v]] <- if (is.factor(x)) x else factor(x)
   }

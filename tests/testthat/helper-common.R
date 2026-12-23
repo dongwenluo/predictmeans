@@ -39,16 +39,24 @@ ellipse_limits <- function(K, b, V, h, q = qnorm(0.975)) {
 }
 
 # limits of sum(cc*h(m)), m = K b, over the confidence region of the coefficients, by brute force: random points of the
-# region (its inside too, any rank of K V K'), the best of them refined (the reference for R/response-limits.R)
-region_limits <- function(K, b, V, cc, h, q = qnorm(0.975), n = 2e4) {
+# region (its inside too, any rank of K V K'), the best of them refined (the reference for R/response-limits.R).
+# far = TRUE (as many means as coefficients): also points where a few means move far and the others hardly, from
+# steps of very different size; without them the best of the random points can miss the extreme of 10 means
+region_limits <- function(K, b, V, cc, h, q = qnorm(0.975), n = 2e4, far = FALSE) {
   p <- length(b)
   L <- as.matrix(K) %*% t(chol(as.matrix(V)))
   m <- drop(K %*% b)
   U <- matrix(rnorm(p*n), p)
   U <- U/rep(sqrt(colSums(U^2)), each = p)*rep(rep(c(1, 0.6), n/2), each = p)
+  if (far) {
+    A <- solve(L, sign(cc)*sqrt(rowSums(L^2))*matrix(10^runif(p*n, -4, 0), p))
+    A <- A/rep(sqrt(colSums(A^2)), each = p)
+    U <- cbind(A, -A, U)
+  }
   y <- colSums(cc*matrix(h(m + q*(L %*% U)), length(m)))
   f <- function(z) sum(cc*h(m + q*drop(L %*% (z/max(1, sqrt(sum(z^2)))))))
-  ref <- function(s) max(vapply(order(-s*y)[c(1, 10, 100)], function(j)
-    -optim(U[, j], function(z) -s*f(z), control = list(maxit = 2000, reltol = 1e-14))$value, 0))
+  ref <- function(s) max(vapply(order(-s*y)[if (far) c(1:5, 10, 20, 50, 100, 200, 500) else c(1, 10, 100)], function(j)
+    -optim(U[, j], function(z) -s*f(z), method = if (p > 6) "BFGS" else "Nelder-Mead",
+           control = list(maxit = 2000, reltol = 1e-14))$value, 0))
   c(-ref(-1), ref(1))
 }

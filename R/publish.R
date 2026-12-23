@@ -314,6 +314,8 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
   sl <- pm_pairs_sed_lsd(x$pairs)
   # the df of the pairs (those of the SED, LSD and p-values) when they differ from those of the means
   pdf <- if (length(sl$df) && !(length(df) && pm_all_equal(c(df, sl$df)))) sl$df
+  # (the averages of back-transformed cells have df of their own in mixed models: those of the limits shown)
+  rdf <- if (back) means$response.df[is.finite(means$response.df)]
   # the df and the reference distribution (a semireg label names both parts itself), the permutation tests, the
   # covariance of the SEs: what print() says in its header
   perm <- identical(s$df_method, "permutation")
@@ -323,7 +325,8 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
   } else if (length(df) && grepl("(means", s$df_method, fixed = TRUE)) {
     paste0("Degrees of freedom: ", s$df_method, "; means {df}", if (length(pdf)) "; pairs {pdf}", ".")
   } else if (length(df)) {
-    paste0("Degrees of freedom of the means (", s$df_method, "): {df}", if (length(pdf)) "; of the pairs: {pdf}", ".")
+    paste0("Degrees of freedom of the means (", s$df_method, "): {df}", if (length(rdf)) "; back-transformed: {rdf}",
+           if (length(pdf)) "; of the pairs: {pdf}", ".")
   } else if (nrow(means)) "Limits and tests: normal (z), no degrees of freedom."
   vc <- c(if (isTRUE(s$vcov_adjust) && !identical(s$model_class, "semireg")) "Kenward-Roger adjusted",
           if (!is.null(s$vcov) && !identical(s$vcov, "model")) paste0("covariance ", s$vcov))
@@ -352,9 +355,9 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
                    sed_lsd = sed,
                    lsd_unadjusted = lsd_un, observed_cells = over, not_estimable = na,
                    user_weights = pm_user_weights_text(s$user_weights))
-  # the numbers in the notes ({df}, {pdf}, {sed}, {lsd}) are kept unrounded and written by pm_publish_grid()
-  attr(n, "values") <- list(df = if (length(df)) df, pdf = pdf, sed = if (!is.null(sed)) sl$sed,
-                            lsd = if (!is.null(sed)) sl$lsd)
+  # the numbers in the notes ({df}, {rdf}, {pdf}, {sed}, {lsd}) are kept unrounded and written by pm_publish_grid()
+  attr(n, "values") <- list(df = if (length(df)) df, rdf = if (length(rdf)) rdf, pdf = pdf,
+                            sed = if (!is.null(sed)) sl$sed, lsd = if (!is.null(sed)) sl$lsd)
   n
 }
 

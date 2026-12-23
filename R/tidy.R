@@ -205,6 +205,16 @@ pm_tidy_response <- function(e, means, crit) {
         vw <- if (ba && !length(bs$terms)) v_
         w <- pm_work_scale(ra$mu, ra$se, pm_clamp(est, dom), se, trans, function(x) if (is.null(vw))
           pm_back_deriv(trans, x, model, link_scale) else db(x, vw), solve = TRUE, v = vw, method = bs$method)
+        # (the average is another function of the coefficients than the link-scale mean: the df of its own gradient, as
+        # the contrasts of these means, unless the user gave the df; permutation results keep the model's)
+        if (!is.list(e$permlist) && !isTRUE(e$df_user)) {
+          d <- pm_resp_df(e)(ra$J)
+          d[is.na(d)] <- means$df[is.na(d)]
+          if (!isTRUE(all.equal(d, means$df))) {
+            means$response.df <- d
+            crit <- pm_ci_crit(e$slevel, d)
+          }
+        }
         # (limits on the link scale of the average: inside the range of the response, R/response-limits.R)
         ci <- pm_back_ci(function(x) pm_work_h(w)$exact(x, seq_along(x)), w$m - crit*w$s, w$m + crit*w$s, NULL,
                          pole, dom)
@@ -226,6 +236,12 @@ pm_tidy_response <- function(e, means, crit) {
   }
   list(means = means, average = avg, bias = bs, bias_sigma = ba_sigma, deriv = rd_d, grad = rd_J,
        grad_vcov = rd_Vb, work = w)
+}
+
+## The df of response-scale means or differences from the model's df rule, as a function of their gradients (rows of D):
+## not those of the model scale when they are another function of the coefficients.
+pm_resp_df <- function(e) {
+  function(D) tryCatch(as.numeric(e$inf$df(D, e$modelterm)), error = function(e) rep(NA_real_, nrow(D)))
 }
 
 ## Covariance of the means (model scale), for coef() and vcov(); NULL without the coefficients' covariance.
@@ -300,8 +316,7 @@ pm_tidy_pairs <- function(e, m) {
     if (!is.null(rd_J)) {
       # the df of the response difference D (not proportional to the model-scale difference: it carries the
       # variance of the means, e.g. whole-plot strata) from the model's df rule; the user's df as given
-      rd_df <- if (perm) NULL else if (isTRUE(e$df_user)) pairs$df else
-        function(D) tryCatch(as.numeric(e$inf$df(D, e$modelterm)), error = function(e) rep(NA_real_, nrow(D)))
+      rd_df <- if (perm) NULL else if (isTRUE(e$df_user)) pairs$df else pm_resp_df(e)
       on_resp <- identical(attr(eqm, "scale"), "response")
       pairs <- pm_response_diff_cols(pairs, means$response[pt$j] - means$response[pt$i],
                                      rd_J[pt$j, , drop = FALSE] - rd_J[pt$i, , drop = FALSE], rd_Vb,
@@ -309,7 +324,9 @@ pm_tidy_pairs <- function(e, m) {
                                      df = rd_df, level = e$slevel, adj = adj, fams = attr(pt, "families"),
                                      dist = pm_dist_pairs(m$work, pt$j, pt$i, rowSums(
                                        (rd_W %*% as.matrix(rd_Vb))[pt$j, , drop = FALSE] * rd_W[pt$i, , drop = FALSE])),
-                                     eqm = if (on_resp) eqm)
+                                     eqm = if (on_resp) eqm,
+                                     parts = means$response.std.error[pt$j] + means$response.std.error[pt$i],
+                                     low_df = function(r) { d <- rd_df(rd_W); pmin(d[pt$j[r]], d[pt$i[r]]) })
     }
   }
   if (!is.null(eqm) && identical(attr(eqm, "scale"), "response") && is.null(pairs$response)) {

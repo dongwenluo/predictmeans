@@ -138,6 +138,20 @@ test_that("factors inside another call of the formula: the same means as with th
   expect_equal(quiet(contrastmeans(f, "k", C))$contrasts$estimate, quiet(contrastmeans(m0, "A", C))$contrasts$estimate)
   fx <- eval(bquote(lm(y ~ factor(k, levels = 1:.(nlevels(d$A))) * x, d)))
   expect_equal(quiet(pm_slopes(fx, "x", "k"))$slopes$estimate, quiet(pm_slopes(lm(y ~ A * x, d), "x", "A"))$slopes$estimate)
+  # interaction(A, B): the factors do interact, so no note that they do not; nor for part of a larger term
+  note <- "is not a term of the model"
+  for (v in c("A:B", "A")) expect_no_message(predictmeans(lm(y ~ interaction(A, B), d), v), message = note)
+  expect_no_message(predictmeans(lm(y ~ A + A:B:ch, transform(d, ch = factor(k %% 2))), "A:B", weights = "cells"),
+                    message = note)
+  expect_message(predictmeans(lm(y ~ A + B, d), "A:B"), note)
+  # a combination without data, and a covariate cut into classes: what to write instead
+  d1 <- d[!(d$A == l2 & d$B == levels(d$B)[1]), ]
+  f1 <- lm(y ~ interaction(A, B), d1)
+  for (v in c("A:B", "A")) {
+    expect_error(quiet(predictmeans(f1, v)), "Give the factors themselves, A * B", fixed = TRUE)
+  }
+  expect_error(contrastmeans(f1, "A", "pairwise"), "Give the factors themselves", fixed = TRUE)
+  expect_error(quiet(predictmeans(lm(y ~ cut(x, 3), d), "x")), "data$f <- cut(x, 3)", fixed = TRUE)
   # a covariate inside a call is a covariate
   expect_error(predictmeans(lm(y ~ poly(x, 2) * B, d), "x"), "'x' is a covariate", fixed = TRUE)
 })

@@ -181,7 +181,8 @@ pm_basis <- function(model, newdata, ...) UseMethod("pm_basis")
 #' @exportS3Method pm_basis default
 pm_basis.default <- function(model, newdata, terms = NULL, contrasts = NULL, xlev = NULL, ...) {
   if (is.null(terms)) terms <- stats::delete.response(stats::terms(model))
-  m <- stats::model.frame(terms, newdata, na.action = stats::na.pass, xlev = xlev)
+  m <- tryCatch(stats::model.frame(terms, newdata, na.action = stats::na.pass, xlev = xlev),
+                error = function(e) pm_grid_stop(e, terms, newdata, xlev))
   # (only the fixed part's factors: lme keeps contrasts for the random factors too, which model.matrix()
   # would ignore with a warning each)
   if (length(contrasts)) contrasts <- contrasts[names(contrasts) %in% names(m)]

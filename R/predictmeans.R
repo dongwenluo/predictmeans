@@ -445,7 +445,8 @@
 #'       \item \code{response}, \code{response.std.error} (delta method, as \pkg{emmeans} with
 #'         \code{type = "response"}), \code{response.conf.low}, \code{response.conf.high}: when the means are
 #'         back-transformed; the limits are the back-transformed limits of the model scale (with \code{average =
-#'         "response"}: of the average put on that scale), so they stay inside the range of the response;
+#'         "response"}: of the average put on that scale, with the average's own df, \code{response.df}, where they
+#'         differ from \code{df}), so they stay inside the range of the response;
 #'       \item \code{group}: the letters, when comparisons are made (lowercase;
 #'         \code{options(predictmeans.letters = "upper")} gives A, B, C as before 2.0.1; named \code{.group} when a
 #'         factor of \code{modelterm} is itself named \code{group}). Means that share a letter were not found to differ
@@ -479,9 +480,11 @@
 #'         \code{response.std.error} (delta method), \code{response.conf.low}, \code{response.conf.high} (and
 #'         \code{response.adj.conf.*}): profile limits, the smallest and largest difference over the confidence region
 #'         of the two means on the model scale. They leave out 0 exactly when the model-scale test is significant,
-#'         except with \code{average = "response"} (averages of back-transformed cells are another quantity) or where
-#'         the difference has df of its own (\code{response.df}); estimate \eqn{\pm} t SE, as \pkg{emmeans}'
-#'         \code{regrid()} gives, does not and misses too often on one side (see \code{vignette("response-scale")}).
+#'         except with \code{average = "response"} (averages of back-transformed cells are another quantity), where
+#'         the difference has df of its own (\code{response.df}), or where the back-transformation rises and falls
+#'         over the region (some \code{trans}, \code{bias_adjust = "taylor"} with a large variance). Estimate
+#'         \eqn{\pm} t SE, as \pkg{emmeans}' \code{regrid()} gives, does not and misses too often on one side (see
+#'         \code{vignette("response-scale")}).
 #'         NA for pairs compared on their common cells (\code{over}), and for a mean whose interval holds the pole of
 #'         1/y.
 #'     }
