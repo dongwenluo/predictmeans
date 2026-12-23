@@ -114,3 +114,43 @@ test_that("the note on combinations that are not terms is given for those only",
   expect_no_message(predictmeans(lm(y ~ `Trt level` + B, d), "Trt level"))
   expect_message(predictmeans(lm(y ~ `Trt level` + B, d), "Trt level:B"), "is not a term of the model")
 })
+
+test_that("factors inside another call of the formula: the same means as with the factor itself", {
+  d <- form_data()
+  d$y[3] <- NA
+  d$ch <- as.character(d$A)
+  d$k <- as.integer(d$A)
+  m0 <- lm(y ~ A * B, d)
+  same <- function(f, v, by = "B") {
+    a <- quiet(predictmeans(f, paste0(v, ":", by), atvar = by, adj = "tukey"))
+    b <- quiet(predictmeans(m0, "A:B", atvar = "B", adj = "tukey"))
+    num <- function(x) x[vapply(x, is.double, NA)]
+    expect_equal(num(a$means), num(b$means))
+    expect_equal(num(a$pairs), num(b$pairs))
+  }
+  l2 <- levels(d$A)[2]
+  same(eval(bquote(lm(y ~ relevel(A, ref = .(l2)) * B, d))), "A")          # (was "object 'A' not found")
+  same(lm(y ~ interaction(A, B), d), "A")
+  # a label with ":" inside: levels = 1:3 is not two factors
+  f <- eval(bquote(lm(y ~ factor(k, levels = 1:.(nlevels(d$A))) * B, d)))
+  same(f, "k")
+  C <- rbind(c(1, -1, rep(0, nlevels(d$A) - 2)))
+  expect_equal(quiet(contrastmeans(f, "k", C))$contrasts$estimate, quiet(contrastmeans(m0, "A", C))$contrasts$estimate)
+  fx <- eval(bquote(lm(y ~ factor(k, levels = 1:.(nlevels(d$A))) * x, d)))
+  expect_equal(quiet(pm_slopes(fx, "x", "k"))$slopes$estimate, quiet(pm_slopes(lm(y ~ A * x, d), "x", "A"))$slopes$estimate)
+  # a covariate inside a call is a covariate
+  expect_error(predictmeans(lm(y ~ poly(x, 2) * B, d), "x"), "'x' is a covariate", fixed = TRUE)
+})
+
+test_that("contrast weights with some wrong or repeated names stop: never used by position", {
+  m <- lm(y ~ A, form_data())
+  lev <- levels(form_data()$A)
+  w <- c(1, -1, rep(0, length(lev) - 2))
+  ok <- quiet(contrastmeans(m, "A", stats::setNames(w, rev(lev))))$contrasts$estimate
+  expect_equal(ok, quiet(contrastmeans(m, "A", rev(w)))$contrasts$estimate)
+  bad <- stats::setNames(w, c(rev(lev)[-length(lev)], "nolevel"))
+  expect_error(contrastmeans(m, "A", bad), "'nolevel' is not a level of the means", fixed = TRUE)
+  expect_error(contrastmeans(m, "A", stats::setNames(w, c(lev[1], lev[-length(lev)]))), "is given twice", fixed = TRUE)
+  expect_equal(quiet(contrastmeans(m, "A", stats::setNames(w, paste0("w", seq_along(w)))))$contrasts$estimate,
+               quiet(contrastmeans(m, "A", w))$contrasts$estimate)                    # (no level names: by position)
+})

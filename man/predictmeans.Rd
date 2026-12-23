@@ -246,13 +246,15 @@ each back-transformed block, then the letters and bookkeeping):
         \code{.std.error} (delta method, as emmeans), \code{.conf.low}, \code{.conf.high} and, with simultaneous
         limits, \code{.adj.conf.low}, \code{.adj.conf.high} (\code{exp()} of the model-scale limits);
       \item \code{response}: the difference of the back-transformed means shown (\code{level1 - level2}: of
-        probabilities, counts, ...; with \code{bias_adjust} or \code{average = "response"} of those means; not for
-        class probabilities, see \code{mean_type = "prob_diff"}), \code{response.std.error} (delta method),
-        \code{response.conf.low}, \code{response.conf.high} (and \code{response.adj.conf.*}): profile limits, the
-        smallest and largest difference over the confidence region of the two means on the model scale. They leave
-        out 0 exactly when the model-scale test (same df) is significant; estimate \eqn{\pm} t SE, as
-        \pkg{emmeans}' \code{regrid()} gives, does not and misses too often on one side (see
-        \code{vignette("response-scale")}). NA for pairs compared on their common cells (\code{over}).
+        probabilities, counts, ...; with \code{bias_adjust} or \code{average = "response"} of those means),
+        \code{response.std.error} (delta method), \code{response.conf.low}, \code{response.conf.high} (and
+        \code{response.adj.conf.*}): profile limits, the smallest and largest difference over the confidence region
+        of the two means on the model scale. They leave out 0 exactly when the model-scale test is significant,
+        except with \code{average = "response"} (averages of back-transformed cells are another quantity) or where
+        the difference has df of its own (\code{response.df}); estimate \eqn{\pm} t SE, as \pkg{emmeans}'
+        \code{regrid()} gives, does not and misses too often on one side (see \code{vignette("response-scale")}).
+        NA for pairs compared on their common cells (\code{over}), and for a mean whose interval holds the pole of
+        1/y.
     }
     With \code{permlist} the limits are permutation-t limits (estimate +- c SE, c the critical value of the
     permutation test), the adjusted limits use the permutation distribution of the family's largest |t| ("tukey",
@@ -532,9 +534,9 @@ of the means, named after the response (\code{"predictor"} for \code{"link"}), a
   \item{\code{"prob"} (their default)}{The probability of each class on the logit scale, back-transformed in
     \code{response} with limits inside 0 to 1; pairs are log odds ratios of that class against all the others (as a
     binomial glm: with two classes the results are the same; not the baseline-category odds ratios of the model's
-    coefficients).}
+    coefficients). For the differences of the probabilities see the pairs' \code{response} columns (profile limits).}
   \item{\code{"prob_diff"}}{Probabilities and their differences on the probability scale (as emmeans'
-    \code{mode = "prob"}; for two means the differences sum to 0 over the classes).}
+    \code{mode = "prob"}; for two means the differences sum to 0 over the classes), with Wald tests and limits.}
   \item{\code{"link"}}{The model's linear predictors (for multinomial fits, log odds against the reference class);
     not with scale effects, whose predictors are not linear in the coefficients.}
   \item{\code{"mean_class"}}{Ordinal families only: \eqn{\sum_j j P(Y = j)}.}

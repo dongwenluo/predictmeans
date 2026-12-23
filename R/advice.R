@@ -1797,8 +1797,8 @@ pm_cat_advice_rows <- function(what, parts, others, sep, p = NULL, weights = "eq
   if (what == "prob_diff" && length(p) && any(p < pb | p > 1 - pb, na.rm = TRUE)) {
     rows$bound <- pm_advice("class_prob_near_bound", paste(
       "Some probabilities are below 0.05 or above 0.95: differences of probabilities are Wald tests on the",
-      "probability scale, less exact there (and their limits can leave 0-1); mean_type = \"prob\" compares on",
-      "the logit scale (odds ratios)."), "note")
+      "probability scale, less exact there; mean_type = \"prob\" tests on the logit scale (odds ratios) and gives",
+      "these differences with better limits (its 'response' columns)."), "note")
   }
   if (what == "link" && identical(parts$family, "multinomial")) {
     rows$ref <- pm_advice("class_reference", paste0(

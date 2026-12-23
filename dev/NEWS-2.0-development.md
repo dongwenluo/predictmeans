@@ -5981,3 +5981,22 @@ branch.
   column `cyl` again, as 2.0.2 (since 006c2e7 it was `factor(cyl)`; found when the article for emmeans users stopped).
   `pm_typed_vars()`, `pm_as_typed()` (`R/checks.R`); numbers and advice are the same for both spellings. All vignettes
   and articles knitted with errors stopping.
+- 2026-12-23: Rule 1 review of `6580071..ffc92ea` (11 findings, all fixed). The limit search of the block above could stop
+  on a flat part of the inverse link (probit or cloglog probabilities of 0 or 1 to double precision: slope exactly 0)
+  or at a saddle (interaction contrast of an additive model): limits 0 to 0 and `p.equiv` = 0, a silent wrong answer; its
+  "never less than the best point found" had been tried on logit cases with moderate SEs only. New search
+  (`R/response-limits.R`), without derivatives for pairs: `pm_dist_two()` scans the whole ellipse of the two means (64
+  to 2048 angles by the size of the region) and refines the best three local maxima by golden sections;
+  `pm_dist_many()` (three or more means) starts from up to 280 directions, each climbing by small angles near its own
+  maximum, follows the best six, then scans the circles through every axis. Against brute force: 1.12 million
+  random pairs (7 inverse links, correlation up to 1, SEs up to 6) at most 0.12% short (sqrt, clipped at 0), and
+  0 of 780 random contrasts of 3 or 4 means (additive, linear, full designs) more than 0.001% short. The correlation of
+  the means is that of the model scale (a `trans` that turns had the wrong sign); means with `bias_adjust` keep their
+  own m and SE with the adjusted inverse, as `covariatemeans()` had (before linearised: a contrast of one mean had other
+  limits than the mean); `average = "response"` without limits on the working scale is NA with the message, not
+  estimate +- t SE. The delta-method SE is NA where the slope is 0. Contrasts of two means take the pair's search
+  (`contrastmeans(result, "pairwise")` with margins, 1225 pairs: 14.5 to 1.5 s).
+  Class probabilities (`mean_type = "prob"`) get the response differences (estimate and SE equal `prob_diff`'s).
+  `pm_modelterm_arg()` leaves a label with ":" inside (`factor(dose, levels = 1:3)`) alone; `predictmeans()` finds a
+  factor used only inside a call in the data (`relevel(trt, ref = "b")`); `pm_ctrmatrix_arg()` stops on weights with some
+  wrong or repeated names. The texts say when the limits agree with the model-scale test and when not.

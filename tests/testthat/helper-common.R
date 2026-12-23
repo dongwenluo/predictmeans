@@ -37,3 +37,18 @@ ellipse_limits <- function(K, b, V, h, q = qnorm(0.975)) {
   c(optimize(f, a[which.min(y)] + c(-s, s), tol = 1e-10)$objective,
     optimize(f, a[which.max(y)] + c(-s, s), tol = 1e-10, maximum = TRUE)$objective)
 }
+
+# limits of sum(cc*h(m)), m = K b, over the confidence region of the coefficients, by brute force: random points of the
+# region (its inside too, any rank of K V K'), the best of them refined (the reference for R/response-limits.R)
+region_limits <- function(K, b, V, cc, h, q = qnorm(0.975), n = 2e4) {
+  p <- length(b)
+  L <- as.matrix(K) %*% t(chol(as.matrix(V)))
+  m <- drop(K %*% b)
+  U <- matrix(rnorm(p*n), p)
+  U <- U/rep(sqrt(colSums(U^2)), each = p)*rep(rep(c(1, 0.6), n/2), each = p)
+  y <- colSums(cc*matrix(h(m + q*(L %*% U)), length(m)))
+  f <- function(z) sum(cc*h(m + q*drop(L %*% (z/max(1, sqrt(sum(z^2)))))))
+  ref <- function(s) max(vapply(order(-s*y)[c(1, 10, 100)], function(j)
+    -optim(U[, j], function(z) -s*f(z), control = list(maxit = 2000, reltol = 1e-14))$value, 0))
+  c(-ref(-1), ref(1))
+}

@@ -122,8 +122,11 @@ pm_setup <- function(a) {
   # predictmeans() tabulates by factors: a covariate is set with 'covariate',
   # and means along a covariate come from covariatemeans() or Kmatrix()
   if (!is.null(mdf)) {
-    not_fac <- intersect(vars, names(mdf)[!vapply(mdf, function(z) is.factor(z) || is.character(z) || is.logical(z),
-                                                   logical(1))])
+    # (log(x), poly(x, 2): the column that holds the variable; relevel(trt, ref = "b") is a factor)
+    is_num <- !vapply(mdf, function(z) is.factor(z) || is.character(z) || is.logical(z), logical(1))
+    holds <- function(v) if (v %in% names(mdf)) names(mdf) == v else
+      vapply(names(mdf), function(l) v %in% all.vars(tryCatch(str2lang(l), error = function(e) NULL)), logical(1))
+    not_fac <- vars[vapply(vars, function(v) { i <- holds(v); any(i) && all(is_num[i]) }, logical(1))]
     if (length(not_fac)) {
       stop("'", paste(not_fac, collapse = "', '"), "' ", if (length(not_fac) > 1) "are covariates" else "is a covariate",
            ": predictmeans() gives means for the levels of factors. Set its value with covariate = list(",
@@ -232,8 +235,17 @@ pm_estimate <- function(opt) {
          "for each covariate in 'covariate', or use covariatemeans() or Kmatrix() for several values.", call. = FALSE)
   }
   mdf <- if (is.null(opt$mdf)) ctr.matrix$data else opt$mdf
-  # (a term written factor(trt) is a column of a model frame, not of the plain data an lme fit keeps)
-  for (v in setdiff(opt$vars, names(mdf))) mdf[[v]] <- eval(str2lang(v), mdf, environment(formula(opt$model)))
+  # (a term written factor(trt) is a column of a model frame, not of the plain data an lme fit keeps; a factor inside
+  # another call, relevel(trt, ref = "b"), is a column of the data only)
+  for (v in setdiff(opt$vars, names(mdf))) {
+    x <- if (v %in% names(ctr.matrix$data)) ctr.matrix$data[[v]] else
+      tryCatch(eval(str2lang(v), mdf, environment(formula(opt$model))), error = function(e) NULL)
+    if (is.null(x) || length(x) != nrow(mdf)) {
+      stop("'", v, "' is not a factor of the model frame: make the factor you want means of a column of the data (for ",
+           "example data$f <- ...), use that column in the formula and refit.", call. = FALSE)
+    }
+    mdf[[v]] <- if (is.factor(x)) x else factor(x)
+  }
   inf <- pm_inference(opt$model, opt$df_method, opt$vcov_adjust, opt$vcov_adjust_default, opt$vcov, opt$permlist,
                       term_df = TRUE)
   mp <- inf$mp

@@ -188,8 +188,9 @@ back-transformed difference has no meaning and the model scale is shown.
 needed to decide whether the lines differ. The response-scale difference \eqn{h(\eta_a) - h(\eta_b)} is
 another quantity: its standard error is an approximation (the delta method, gradient
 \eqn{h'(\eta_a) K_a - h'(\eta_b) K_b}; columns \code{response.diff}, \code{response.ses}) and its limits
-(\code{response.LL}, \code{response.UL}) are profile limits, which leave out 0 where those of the model scale do
-(same df and critical value; see \code{vignette("response-scale")}); it depends on the values of the other variables of the model, and
+(\code{response.LL}, \code{response.UL}) are profile limits (see \code{vignette("response-scale")}), which leave
+out 0 where those of the model scale do when both have the same df and critical value (its own df, \code{response.df},
+and the wider band of parallel lines: below); it depends on the values of the other variables of the model, and
 lines that are parallel on the model scale are not parallel on the response scale. With
 \code{contr_scale = "response"} the covariate values where the lines differ are those of the model scale (marked
 along the axis). For a generalized linear mixed

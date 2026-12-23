@@ -4,9 +4,9 @@
 suppressMessages(pkgload::load_all(".", quiet = TRUE)); R <- NULL
 for (n in c(20, 30, 50, 100)) {
   g <- expand.grid(x = 1:(n - 1), y = 1:(n - 1)); p <- cbind(g$x, g$y)/n; s <- 1/sqrt(n*p*(1 - p))
-  mm <- data.frame(response = c(p), response.std.error = c(s*p*(1 - p))); k <- seq_len(nrow(g))
+  k <- seq_len(nrow(g))
   se <- sqrt(rowSums((s*p*(1 - p))^2)); est <- p[, 1] - p[, 2]
-  lo <- est - pm_dist_pairs(list(m = qlogis(c(p)), s = c(s), h = plogis), mm, k, k + nrow(g))(se)(qnorm(.95), "lower")
+  lo <- est - pm_dist_pairs(list(m = qlogis(c(p)), s = c(s), h = plogis), k, k + nrow(g), 0*k)(qnorm(.95), "lower")
   G <- expand.grid(p1 = seq(.02, .98, .02), d = c(-.3, -.2, -.1, -.05, 0, .05, .1, .2, .3)); G$p2 <- G$p1 - G$d
   G <- G[G$p2 > .015 & G$p2 < .985, ]
   R <- rbind(R, cbind(n = n, G, t(mapply(function(p1, p2) {

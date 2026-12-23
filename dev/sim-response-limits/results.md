@@ -22,7 +22,14 @@ which the 95% limits miss on one side (nominal 2.5), the worst side over the cas
 Simulation errors: about 0.15 (`sim.R`, 20,000 data sets), 0.35 to 0.5 (`models.R`). Profile limits are 0 to 40% longer
 than the delta method's where those are too short, and shorter for proportions near a half; MOVER's are up to 74%
 longer for strongly correlated means. Profile limits of a pair leave out 0 exactly when the model-scale test with the
-same df is significant, so a risk difference cannot disagree with its odds ratio.
+same df is significant, so a risk difference agrees with its odds ratio (not for averages of back-transformed cells,
+another quantity, nor where the difference has df of its own).
+
+**The search for the smallest and largest value** (second version, 2026-12-23; the first stopped where the inverse link is
+flat, probit or cloglog probabilities of 0 or 1, and gave limits 0 to 0): against brute force, 1.12 million random pairs
+(logit, probit, cloglog, cauchit, log, sqrt, x^2; correlations -0.95 to 1, SEs 0.1 to 6) at most 0.12% short, 780
+contrasts of three or four means (additive, linear and full designs) at most 0.001% short. The tables here, run again
+with it, are the same to simulation error (`inter` with 5,000 data sets, 0.23: worst side 3.1).
 
 **Non-inferiority test at its margin** (5% one-sided, margin 0.1; `sim.R onesided`): 0.02 against 0.12 with 30, 100, 200
 per group: delta method 9.3, 7.8, 6.2%; profile 2.7, 4.9, 4.2%. Exact binomial sums over all proportions, margins of 0 to

@@ -201,13 +201,15 @@ pm_tidy_response <- function(e, means, crit) {
         means$response.std.error <- ra$se
         rd_J <- ra$J
         rd_Vb <- if (is.null(ra$Vb)) mp_$vcov else ra$Vb
-        w <- pm_work_scale(ra$mu, ra$se, pm_clamp(est, dom), se, trans,
-                           function(x) pm_back_deriv(trans, x, model, link_scale), solve = TRUE)
+        # (random slopes with bias_adjust: each cell its own variance, none of them the means': the inverse itself)
+        vw <- if (ba && !length(bs$terms)) v_
+        w <- pm_work_scale(ra$mu, ra$se, pm_clamp(est, dom), se, trans, function(x) if (is.null(vw))
+          pm_back_deriv(trans, x, model, link_scale) else db(x, vw), solve = TRUE, v = vw, method = bs$method)
         # (limits on the link scale of the average: inside the range of the response, R/response-limits.R)
-        ci <- pm_work_limits(w, crit)
-        i <- is.na(w$s) | !is.finite(ci$lo) | !is.finite(ci$hi)
-        means$response.conf.low <- ifelse(i, ra$mu - crit*ra$se, ci$lo)
-        means$response.conf.high <- ifelse(i, ra$mu + crit*ra$se, ci$hi)
+        ci <- pm_back_ci(function(x) pm_work_h(w)$exact(x, seq_along(x)), w$m - crit*w$s, w$m + crit*w$s, NULL,
+                         pole, dom)
+        means$response.conf.low <- ci$low
+        means$response.conf.high <- ci$high
       } else {
         means$response <- pm_limit_fix(est, hb(est, v_), back)
         means$response.std.error <- abs(db(est, v_))*se
@@ -220,8 +222,7 @@ pm_tidy_response <- function(e, means, crit) {
     }
   }
   if (back_on && is.null(w)) {
-    w <- pm_work_scale(means$response, means$response.std.error, pm_clamp(est, dom), se, trans,
-                       function(x) pm_back_deriv(trans, x, model, link_scale), solve = ba)
+    w <- pm_work_scale(means$response, NULL, pm_clamp(est, dom), se, trans, NULL, v = if (ba) v_, method = bs$method)
   }
   list(means = means, average = avg, bias = bs, bias_sigma = ba_sigma, deriv = rd_d, grad = rd_J,
        grad_vcov = rd_Vb, work = w)
@@ -287,15 +288,15 @@ pm_tidy_pairs <- function(e, m) {
   # log scale: the difference is the log of the ratio of the means;
   # logit scale: the log of the odds ratio
   pairs <- pm_ratio_cols(pairs, pm_ratio_kind(e$trans, model, isTRUE(e$link_scale)))
-  # back-transformed means: the differences of the means shown (probabilities, counts), delta method; class
-  # probabilities have mean_type = "prob_diff" instead
-  if (!is.null(means$response) && !inherits(model, "pm_catfit")) {
+  # back-transformed means: the differences of the means shown (probabilities, counts), with profile limits
+  if (!is.null(means$response)) {
     rd_J <- m$grad
     rd_Vb <- m$grad_vcov
     if (is.null(rd_J) && !is.null(m$deriv) && !is.null(e$vcovm) && ncol(K) == ncol(e$vcovm)) {
-      rd_J <- as.vector(m$deriv) * as.matrix(K)
+      rd_W <- as.matrix(K)                    # (the gradient of the means on their working scale)
+      rd_J <- as.vector(m$deriv) * rd_W
       rd_Vb <- e$vcovm
-    }
+    } else if (!is.null(rd_J)) rd_W <- rd_J/m$work$d
     if (!is.null(rd_J)) {
       # the df of the response difference D (not proportional to the model-scale difference: it carries the
       # variance of the means, e.g. whole-plot strata) from the model's df rule; the user's df as given
@@ -306,7 +307,9 @@ pm_tidy_pairs <- function(e, m) {
                                      rd_J[pt$j, , drop = FALSE] - rd_J[pt$i, , drop = FALSE], rd_Vb,
                                      bad = is.na(means$response.std.error[pt$i]) | is.na(means$response.std.error[pt$j]),
                                      df = rd_df, level = e$slevel, adj = adj, fams = attr(pt, "families"),
-                                     dist = pm_dist_pairs(m$work, means, pt$j, pt$i), eqm = if (on_resp) eqm)
+                                     dist = pm_dist_pairs(m$work, pt$j, pt$i, rowSums(
+                                       (rd_W %*% as.matrix(rd_Vb))[pt$j, , drop = FALSE] * rd_W[pt$i, , drop = FALSE])),
+                                     eqm = if (on_resp) eqm)
     }
   }
   if (!is.null(eqm) && identical(attr(eqm, "scale"), "response") && is.null(pairs$response)) {

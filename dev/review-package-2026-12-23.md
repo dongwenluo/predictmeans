@@ -73,7 +73,8 @@ likelihood of the model-scale means. Worst one-sided miss (nominal 2.5%) over th
 Profile limits are used because they
 - are the most accurate of the three, also for strongly correlated means (where MOVER is up to 70% too long);
 - leave out 0 exactly when the model-scale test with the same df is significant (the extremes of h(x1) - h(x2) have
-  the sign of x1 - x2 over the region): a risk difference and its odds ratio cannot disagree;
+  the sign of x1 - x2 over the region), so a risk difference and its odds ratio agree. Not so for averages of
+  back-transformed cells (`average = "response"`: another quantity) or where the difference has df of its own;
 - are est +- t SE exactly for an identity link and the back-transformed limits for one mean alone;
 - give the equivalence test by inversion: `p.equiv` is the level at which the limit reaches the margin.
 They still rest on the normal approximation on the model scale, as every other limit and test of the package.

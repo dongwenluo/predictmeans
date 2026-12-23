@@ -143,8 +143,9 @@
 #' needed to decide whether the lines differ. The response-scale difference \eqn{h(\eta_a) - h(\eta_b)} is
 #' another quantity: its standard error is an approximation (the delta method, gradient
 #' \eqn{h'(\eta_a) K_a - h'(\eta_b) K_b}; columns \code{response.diff}, \code{response.ses}) and its limits
-#' (\code{response.LL}, \code{response.UL}) are profile limits, which leave out 0 where those of the model scale do
-#' (same df and critical value; see \code{vignette("response-scale")}); it depends on the values of the other variables of the model, and
+#' (\code{response.LL}, \code{response.UL}) are profile limits (see \code{vignette("response-scale")}), which leave
+#' out 0 where those of the model scale do when both have the same df and critical value (its own df, \code{response.df},
+#' and the wider band of parallel lines: below); it depends on the values of the other variables of the model, and
 #' lines that are parallel on the model scale are not parallel on the response scale. With
 #' \code{contr_scale = "response"} the covariate values where the lines differ are those of the model scale (marked
 #' along the axis). For a generalized linear mixed
@@ -545,7 +546,8 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
   simult <- band == "simultaneous"
   row_v <- !is.null(bt$v)
   res <- pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = if (row_v) bt$hv else bt$h,
-                       d1 = if (row_v) bt$dv else bt$d, kind = bt$kind, va = bt$v[a], vb = bt$v[b], health = health,
+                       d1 = if (row_v) bt$dv else bt$d, kind = bt$kind, va = bt$v[a], vb = bt$v[b], work = bt$work,
+                       health = health,
                        resp = pm_diff_resp(function(G) if (is.null(Df) || all(Df %in% c("NULL", ""))) inf$df(G, modelterm)
                                            else rep_len(Df, nrow(G)), mp$vcov, level, simult))
   # the stable table (R/curves.R): pointwise limits, and with a simultaneous
@@ -691,7 +693,8 @@ pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude
   # sd: the SD averaged over (settings$bias_adjust): one, or one per row; NA when not adjusted
   sd <- if (!ba) NA_real_ else if (!is.null(v)) sqrt(v) else sqrt(bs$s2)
   # d2: h'' (pm_slopes(scale = "response")); only without the bias adjustment
-  list(h = h, d = d, d2 = if (!ba) bf$d2, kind = kind, link_scale = link_scale, adjusted = ba, hv = hv, dv = dv, v = v,
+  # work: what the limits of differences need (pm_work_h(), R/response-limits.R); s2: the variance of every row (v: NULL)
+  list(work = list(h = trans, method = bs$method, s2 = if (ba) bs$s2), h = h, d = d, d2 = if (!ba) bf$d2, kind = kind, link_scale = link_scale, adjusted = ba, hv = hv, dv = dv, v = v,
        sd = sd)
 }
 
@@ -714,7 +717,7 @@ pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude
 ## Returns list(table, significant (the ranges of x), kind, back, resp (for pm_diff_pairs(): list(lim, df, crit), the
 ## response-scale limits at any critical value, pm_response_lim(), the df and the band's critical value)).
 pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kind = "none", va = NULL, vb = NULL,
-                          health = NULL, resp = NULL) {
+                          work = NULL, health = NULL, resp = NULL) {
   Ka <- as.matrix(Ka)
   Kb <- as.matrix(Kb)
   V <- as.matrix(V)
@@ -754,20 +757,14 @@ pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kin
     out$response.diff <- pm_limit_fix(eta_a, at(h, eta_a, va)) - pm_limit_fix(eta_b, at(h, eta_b, vb))
     out$response.ses <- sqrt(rowSums((G %*% V) * G))
     out$response.ses[bnd | sa_a$sep | sa_b$sep] <- NA
-    # (the working scale of both curves at once: h of a two-column matrix, each column with its own variances;
-    # 'rows': the same for some of its rows)
-    dom <- attr(h, "domain")
-    row_h <- function(x, i) c(at(h, pm_clamp(x[, 1], dom), va[i]), at(h, pm_clamp(x[, 2], dom), vb[i]))
-    h2 <- function(x) row_h(x, seq_len(nrow(x)))
-    attributes(h2) <- attributes(h)[c("domain", "pole")]
-    s_ab <- cbind(sqrt(pmax(rowSums((Ka %*% V) * Ka), 0)), sqrt(pmax(rowSums((Kb %*% V) * Kb), 0)))
-    m_ab <- data.frame(response = h2(cbind(eta_a, eta_b)),
-                       response.std.error = abs(c(at(d1, eta_a, va), at(d1, eta_b, vb)))*as.vector(s_ab))
+    # (the working scale of the points of both curves, a then b)
     i <- seq_len(nrow(out))
+    w <- pm_work_scale(c(eta_a, eta_b), NULL, c(eta_a, eta_b), sqrt(pmax(c(rowSums((Ka %*% V) * Ka),
+                                                                          rowSums((Kb %*% V) * Kb)), 0)),
+                       work$h, NULL, v = if (is.null(va)) work$s2 else c(va, vb), method = work$method)
     rs <- resp(G, is.finite(out$response.ses) & out$response.ses > 0, df, crit)
     rs$lim <- pm_response_lim(out$response.diff, out$response.ses,
-                              pm_dist_pairs(list(m = c(eta_a, eta_b), s = as.vector(s_ab), h = h2, rows = row_h),
-                                            m_ab, i, nrow(out) + i)(out$response.ses))
+                              pm_dist_pairs(w, i, nrow(out) + i, rowSums((Ka %*% V) * Kb)))
     if (!is.null(rs$df)) out$response.Df <- rs$df
     out$response.LL <- rs$lim(rs$crit, "lower")
     out$response.UL <- rs$lim(rs$crit, "upper")

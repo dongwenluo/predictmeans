@@ -62,7 +62,7 @@ pm_modelterm_arg <- function(model, modelterm) {
       e <- tryCatch(str2lang(l), error = function(err) NULL)
       is.call(e) && is.name(e[[1]]) && as.character(e[[1]]) %in% heads && identical(all.vars(e), p)
     }, labs)
-    if (length(hit) == 1) hit else p
+    if (length(hit) == 1 && !grepl(":", hit, fixed = TRUE)) hit else p       # (factor(x, levels = 1:3): no term label)
   }
   paste(vapply(strsplit(modelterm, ":", fixed = TRUE)[[1]], one, ""), collapse = ":")
 }
@@ -134,6 +134,13 @@ pm_ctrmatrix_arg <- function(ctrmatrix, levs, src = NULL, ctrnames = NULL) {
   fam <- attributes(ctrmatrix)[c("family", "family_by")]
   if (is.null(dim(ctrmatrix))) ctrmatrix <- matrix(ctrmatrix, nrow = 1, dimnames = list(NULL, names(ctrmatrix)))
   cn <- colnames(ctrmatrix)
+  if (any(cn %in% levs) && (!all(cn %in% levs) || anyDuplicated(cn))) {        # (never by position then: wrong signs)
+    bad <- unique(c(setdiff(cn, levs), cn[duplicated(cn)]))
+    stop("'ctrmatrix': ", paste0("'", bad, "'", collapse = ", "), if (all(cn %in% levs)) " is given twice" else
+         paste0(if (length(bad) > 1) " are not levels" else " is not a level", " of the means: ",
+                paste(levs, collapse = ", ")), ". Name every weight by its level, or give one weight for each mean, ",
+         "in this order, without names.", call. = FALSE)
+  }
   if (!is.null(cn) && all(cn %in% levs)) {
     full <- matrix(0, nrow(ctrmatrix), length(levs), dimnames = list(rownames(ctrmatrix), levs))
     full[, cn] <- ctrmatrix

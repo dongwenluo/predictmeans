@@ -92,7 +92,7 @@ pm_df_basis <- function(inf, K, model, means_df, terms, Df_user = NULL, perm = F
 pm_basis_response <- function(e, m, o, bs) {
   if (is.null(m$means$response) || inherits(e$model, "pm_catfit")) return(NULL)
   w <- m$work
-  out <- list(work = if (!is.null(w)) list(m = w$m[o], s = w$s[o], h = w$h))
+  out <- list(work = if (!is.null(w)) list(m = w$m[o], s = w$s[o], h = w$h, v = w$v[o], method = w$method, d = w$d[o]))
   if (is.null(m$grad)) {
     if (is.null(m$deriv)) return(NULL)
     d <- rep_len(as.vector(m$deriv), nrow(m$means))[o]

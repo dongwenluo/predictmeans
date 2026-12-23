@@ -3,15 +3,20 @@
 ##   M  limits recovered from the limits of the means (MOVER; Zou and Donner 2008, Statistics in Medicine 27:1693)
 ##   P  profile limits, the extremes over the means' confidence region: the package's own code (R/response-limits.R)
 ## len_M, len_P: median length over that of D. Run in the package root: Rscript dev/sim-response-limits/sim.R <part>
-## parts: binom, inter, lognormal, poisson, corr, onesided, band (each about a minute)
-part <- commandArgs(TRUE)[1]; set.seed(20261223); N <- 2e4; z <- qnorm(.975)
-suppressMessages(pkgload::load_all(".", quiet = TRUE)); dist_fun <- pm_limit_dist
+## parts: binom, inter, lognormal, poisson, corr, onesided, band (each about a minute; inter, 4 means, longer)
+part <- commandArgs(TRUE)[1]; set.seed(20261223); N <- if (part == "inter") 5e3 else 2e4; z <- qnorm(.975)
+suppressMessages(pkgload::load_all(".", quiet = TRUE))
+## the package's distances of the limits, one data set per row of m and s: pairs (correlation r), other contrasts cc
+dist_two <- function(m, s, r, h) { k <- seq_len(nrow(m)); pm_dist_pairs(list(m = c(m), s = c(s), h = h), k, k + nrow(m),
+                                                                        r*s[, 1]*s[, 2]) }
+dist_many <- function(m, s, R, cc, h) function(q, side) pm_dist_many(pm_work_h(list(h = h)), m, s, R,
+  matrix(cc, nrow(m), ncol(m), byrow = TRUE), matrix(1L, nrow(m), ncol(m)), rep_len(q, nrow(m)), if (side == "upper") 1 else -1)
 lims <- function(m, se, cc, h, dh, true, R = diag(ncol(m)), q = z) {
   C <- matrix(cc, nrow(m), ncol(m), byrow = TRUE); e <- h(m); est <- rowSums(C*e)
   lo <- h(m - q*se); up <- h(m + q*se); sg <- sign(C)
   qf <- function(d) sqrt(pmax(rowSums((d %*% R)*d), 0)); g <- C*dh(m)*se
   a <- abs(C*(e - ifelse(C > 0, lo, up)))*sg; b <- abs(C*(ifelse(C > 0, up, lo) - e))*sg
-  d <- dist_fun(list(m = m, s = se, h = h), e, C, function(g, k) g %*% R)
+  d <- if (ncol(m) == 2) dist_two(m, se, R[1, 2], h) else dist_many(m, se, R, cc, h)
   L <- cbind(est - q*qf(g), est + q*qf(g), est - qf(a), est + qf(b), est - d(q, "lower"), est + d(q, "upper"))
   len <- apply(L[, c(2, 4, 6)] - L[, c(1, 3, 5)], 2, median)
   round(c(D_lo = 100*mean(true < L[, 1]), D_hi = 100*mean(true > L[, 2]), M_lo = 100*mean(true < L[, 3]),
@@ -64,8 +69,7 @@ if (part == "band") {                                     # simultaneous 95% ban
     sa <- sqrt(rowSums((Ka %*% V)*Ka)); sb <- sqrt(rowSums((Kb %*% V)*Kb)); r <- rep(rowSums((Ka %*% V)*Kb)/(sa*sb), N)
     q1 <- sqrt(qchisq(.95, qr(Ka - Kb)$rank)); q2 <- pm_sim_crit(dh(ea)*Ka - dh(eb)*Kb, V, .05)
     B <- matrix(rnorm(N*length(b)), N) %*% chol(V); m <- cbind(c(ea + tcrossprod(Ka, B)), c(eb + tcrossprod(Kb, B)))
-    d <- dist_fun(list(m = m, s = cbind(rep(sa, N), rep(sb, N)), h = h), h(m), matrix(c(1, -1), k*N, 2, byrow = TRUE),
-                  function(g, i) cbind(g[, 1] + r[i]*g[, 2], r[i]*g[, 1] + g[, 2]))
+    d <- dist_two(m, cbind(rep(sa, N), rep(sb, N)), r, h)
     est <- h(m[, 1]) - h(m[, 2]); tr <- rep(h(ea) - h(eb), N)
     cov <- function(q) 100*mean(colSums(!matrix(tr >= est - d(q, "lower") & tr <= est + d(q, "upper"), k)) == 0)
     c(q_model = q1, q_resp = max(q1, q2), band_model = cov(q1), band_resp = cov(max(q1, q2)))

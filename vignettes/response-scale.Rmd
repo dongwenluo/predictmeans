@@ -139,9 +139,11 @@ The change in probability itself is in the `response` columns of the pairs and c
 of the two back-transformed means, here for a typical clinic. Its limits are not `response` ± 1.96
 `response.std.error`: a difference of probabilities or counts is not symmetric around its estimate. They are
 profile limits: the smallest and the largest difference over the confidence region of the two means on the link
-scale. So they agree with the test and the odds ratio (they leave out 0 exactly when the odds ratio's limits leave
-out 1, with the same df), and in simulations each side misses close to 2.5% of the time, where the symmetric
-(delta-method) limits of other software miss up to 6 to 8% on one side with small samples.
+scale. So they agree with the test and the odds ratio: they leave out 0 exactly when the odds ratio's limits leave
+out 1. (Two exceptions: averages of back-transformed cells, `average = "response"`, are another quantity than the
+back-transformed averages that the odds ratio compares; and in some mixed models the difference has df of its own, shown
+as `response.df`.) In simulations each side misses close to 2.5% of the time, where the symmetric (delta-method)
+limits of other software miss up to 6 to 8% on one side with small samples.
 
 Margins can be given on that scale too, and are tested by the same limits. Does the control do almost as well as the
 drug, at most 10 percentage points below it?

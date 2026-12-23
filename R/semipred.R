@@ -701,7 +701,7 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
                        ds$sig.epsHat^2*as.matrix(ds$sm_Cov), df_c, crit_c,
                        h = if (is.null(bt$v)) bt$h else bt$hv, d1 = if (is.null(bt$v)) bt$d else bt$dv, kind = bt$kind,
                        va = v_ab[[grp_fct_levl[contr[1]]]], vb = v_ab[[grp_fct_levl[contr[2]]]],
-                       health = opt$health,
+                       work = bt$work, health = opt$health,
                        resp = pm_diff_resp(function(G) pm_sp_df(opt, ds, G)$df, ds$sm_Cov, level, opt$simultaneous))
   tab <- res$table
   pairs_tab <- pm_diff_pairs(tab, covariate, grp_fct_levl[contr], level, kind = res$kind, back = res$back,
