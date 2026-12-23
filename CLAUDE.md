@@ -213,7 +213,8 @@ effective**. Check every change against all four before it is done:
   `semireg()` (REML smoothing, KR/Satterthwaite df, derivatives), no package gives it in a form `semireg()` can
   fit (independent random-effect blocks), it can be checked against an outside reference (published
   parameterisation, Genstat/SAS run, mgcv at a fixed smoothing parameter), and it adds no hard dependency (own
-  bases so far: `os`, `ztps`, `lvis`, `pspline2d`, the `user` hook). Otherwise reuse: unpenalised bases
+  bases so far: `os`, `ztps`, `lvis`, `pspline2d`, the `user` hook; os, ztps and user carry mgcv's sum-to-zero
+  constraint outside semireg, `pm_sm_constraint()`, so gam/gamm4/brms fit semireg's model; 2026-12-23). Otherwise reuse: unpenalised bases
   (`bs`, `ns`, splines2, `poly`) in the formula of lm/lmer/glmmTMB through their saved `predvars`
   (`pm_basis_stable_check()` stops a basis that cannot be rebuilt); penalised smooths from mgcv's constructors
   in `semireg()`; other packages' fitted models through an adapter (`pm_basis()` etc.). Never copy a basis

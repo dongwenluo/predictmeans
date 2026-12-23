@@ -78,6 +78,15 @@ interface"; its help example is commented out). In sommer, a spatial spline is t
   lme users) or keep `ZOSull()`/`Ztps()` internal? Recommendation: keep them internal. 2.0 removed `smZ()`, curves
   from such fits cannot be right, and `s()` in semireg/gam/gamm4 covers the use.
 
+## Done
+
+- P1 (2026-12-23, maintainer: "Start P1 keep internal"): `pm_sm_constraint()` (`R/semireg-smooth.R`) gives os, ztps
+  and user (null part linear or constant) the constraint `colSums(X)` except while `semireg()` builds its smooths
+  (`pm_psp_state$semireg`, set in `pm_sm_build()`): semireg builds them through `gam(fit = FALSE)`, which would absorb
+  it. gam/bam = semireg (curves 1e-7, pairs 5e-11 for ztps, 8e-10 for user), gamm4 = semireg (6e-11), gamm within
+  3e-4, brms `Xs` one column. SEs differ from semireg's only by its Kenward-Roger adjustment. Tests
+  `test-own-bases.R`. Z builders stay internal (maintainer).
+
 ## Questions for an outside check
 
 1. Check: in `mgcv::gam(method = "REML")`, does an unpenalised basis column equal to the intercept change the

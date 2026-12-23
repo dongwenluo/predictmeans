@@ -324,10 +324,12 @@ Predict.matrix.pm_pspline.smooth <- function(object, data) {
   do.call(cbind, c(list(parts$N), parts$Z))
 }
 
-## Whether lvis/pspline2d constructors return sparse penalties: TRUE only
+## Whether lvis/pspline2d constructors return sparse penalties, and whether the
+## own bases are set up without a constraint (pm_sm_constraint()): TRUE only
 ## while semireg builds its smooths (pm_sm_build()).
 pm_psp_state <- new.env(parent = emptyenv())
 pm_psp_state$sparse <- FALSE
+pm_psp_state$semireg <- FALSE
 
 #' @exportS3Method mgcv::smooth2random pm_pspline.smooth
 smooth2random.pm_pspline.smooth <- function(object, vnames, type = 2) {

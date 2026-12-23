@@ -2,6 +2,11 @@
 
 ## Changes that affect results
 
+* predictmeans' own spline bases `s(x, bs = "os")`, `"ztps"` and `"user"` now carry mgcv's sum-to-zero constraint
+  in fitters other than `semireg()`. `gam()` and `bam()` fits with them now give `semireg()`'s REML fit (before, the
+  basis's constant doubled the intercept and curves were about 1e-4 off); `gamm()`, `gamm4()` and brms, which
+  stopped or doubled the intercept, now fit them. `semireg()` results are unchanged.
+
 * Containment df (`df_method = "containment"` for lmer; the default for sommer fits): a random effect now also
   contains a fixed term when, in the data, the term's columns lie in the span of its Z, not only when it has the
   term's variables. Plots labelled 1..12 instead of within treatment gave the treatment the residual df (44 in a
