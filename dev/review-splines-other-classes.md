@@ -110,6 +110,8 @@ interface"; its help example is commented out). In sommer, a spatial spline is t
   random starts there; on the field above semireg now gives -56.95821 (gam -56.95823). Cost: fits with a variance
   at 0 about twice as long (30 pspline2d fits 6.3 -> 11.9 s); fits without one unchanged. Not covered: GLMMs
   (two-stage optimisation) and `semireg_tmb()`.
+  Maintainer (2026-12-23): "Keep it for all": the restart runs for every fit with some variances at 0, whatever
+  their number (a limit to 3 or more variances was offered and declined).
 
 ## Questions for an outside check
 
