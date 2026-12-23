@@ -523,7 +523,9 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
   # differences on the response scale (contr_scale = "response" of the curves), else ratios where the result has them
   # (predictmeans pairs with a ratio keep it: the exact back-transformation of the difference; the response
   # differences of the means are in the pairs table)
-  resp <- !is.null(p$response) && (identical(s$contr_scale, "response") || is.na(pm_ratio_col(p)))
+  # (with margins on the response scale, equivalence_scale = "response", the difference they are about)
+  resp <- !is.null(p$response) && (identical(s$contr_scale, "response") || is.na(pm_ratio_col(p)) ||
+                                     identical(attr(s$equivalence, "scale"), "response"))
   rcol <- if (resp) NA_character_ else pm_ratio_col(p)
   r_pointwise <- FALSE
   if (resp) {
@@ -603,8 +605,8 @@ pm_publish_pairs_like <- function(x, p, s, lay, digits, caption) {
     survey = pm_survey_text(s$survey_margins, s$weights),      # (contrasts, slopes, difference curves)
     back_transform = if (!is.na(rcol)) paste0("Ratios are exp() of the differences on the model scale; ",
                                               "their limits likewise.") else if (resp)
-      paste0("Response-scale differences ", if (bayes) "from the draws" else "by the delta method",
-             if (r_pointwise) "; their limits are pointwise", "."))
+      paste0("Response scale: ", tolower(what), if (bayes) " from the draws" else
+        " of the back-transformed means, with profile limits", if (r_pointwise) " (pointwise)", "."))
   notes <- pm_publish_note_df(notes, pm_publish_advice_notes(x))
   pm_publish_new(rows, head, cols, cells, notes, digits, caption, type = type, settings = s)
 }

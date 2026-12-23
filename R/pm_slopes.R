@@ -117,7 +117,9 @@ pm_slopes <- function(model, covariate, modelterm = NULL, at = NULL, conf_level 
   adj <- pm_match_adj(adj)
   model <- pm_means_model(model)
   overall <- is.null(modelterm)                 # one slope: the covariate is the term, as in covariatemeans()
+  given <- modelterm
   modelterm <- if (overall) covariate else pm_modelterm_arg(model, modelterm)
+  typed <- if (!overall) pm_typed_vars(given, modelterm)
   dat <- pm_get_data(model)
   if (!covariate %in% names(dat) || !is.numeric(dat[[covariate]])) {
     stop("'", covariate, "' must be a numeric variable of the model's data.", call. = FALSE)
@@ -168,7 +170,7 @@ pm_slopes <- function(model, covariate, modelterm = NULL, at = NULL, conf_level 
     pm_bayes_cat_refuse(model, "pm_slopes()")
     if (scale == "response") stop("scale = \"response\" is not available for Bayesian fits yet; use scale = \"link\".",
                                   call. = FALSE)
-    return(pm_bayes_slopes(model, L, lab, levs, est_ok, covariate, modelterm, at, level, adj))
+    return(pm_as_typed(pm_bayes_slopes(model, L, lab, levs, est_ok, covariate, modelterm, at, level, adj), typed))
   }
   V <- as.matrix(mp$vcov)
   # one df per term: the smallest of the terms with the covariate
@@ -264,7 +266,8 @@ pm_slopes <- function(model, covariate, modelterm = NULL, at = NULL, conf_level 
   out <- structure(list(slopes = pm_col_order(slopes, vars), pairs = pm_pairs_tidy(pairs), settings = settings),
                    class = "pm_slopes",
                    covariate = covariate, at = at, adjust = adj)
-  pm_add_advice(out, tryCatch(pm_slopes_advice(out, model, health, svy = svy$svy), error = function(e) NULL))
+  out <- pm_add_advice(out, tryCatch(pm_slopes_advice(out, model, health, svy = svy$svy), error = function(e) NULL))
+  pm_as_typed(out, typed)
 }
 
 #' @exportS3Method generics::tidy pm_slopes

@@ -136,8 +136,15 @@ pm_clin$pairs[, c("level1", "level2", "p.value", "odds.ratio",
 ```
 
 The change in probability itself is in the `response` columns of the pairs and contrasts: the difference
-of the two back-transformed means, here for a typical clinic, with delta-method limits. Margins can be
-given on that scale too. Does the control do almost as well as the drug, at most 10 percentage points below it?
+of the two back-transformed means, here for a typical clinic. Its limits are not `response` ± 1.96
+`response.std.error`: a difference of probabilities or counts is not symmetric around its estimate. They are
+profile limits: the smallest and the largest difference over the confidence region of the two means on the link
+scale. So they agree with the test and the odds ratio (they leave out 0 exactly when the odds ratio's limits leave
+out 1, with the same df), and in simulations each side misses close to 2.5% of the time, where the symmetric
+(delta-method) limits of other software miss up to 6 to 8% on one side with small samples.
+
+Margins can be given on that scale too, and are tested by the same limits. Does the control do almost as well as the
+drug, at most 10 percentage points below it?
 
 ```{r}
 pm_clin$pairs[, c("contrast", "response", "response.conf.low", "response.conf.high")]
@@ -146,8 +153,7 @@ ni$contrasts[, c("contrast", "response", "p.equiv")]
 ```
 
 The large `p.equiv` says that this is not shown. `contrastmeans()` gives the same columns for any contrast of the
-means (each level against the control, a
-difference of differences), from the model or, as here, from a saved result.
+means (each level against the control, a difference of differences), from the model or, as here, from a saved result.
 
 `R2_model()` gives the share of the variance explained, as numbers: Piepho's R² (the
 default) or Nakagawa and Schielzeth's marginal and
@@ -178,8 +184,7 @@ an odds ratio: the limits leave out 1 exactly when those of the difference leave
 This is what is plotted by default.
 
 **Back-transforming is for reading the size, not for testing.** The difference in the
-units of the response (`contr_scale = "response"`) is another quantity: its band is an
-approximation (the delta method), it depends on the values of the other variables, and
+units of the response (`contr_scale = "response"`) is another quantity, with a profile band: it depends on the values of the other variables, and
 lines that are parallel on the model scale are not parallel on the response scale. The
 values where the lines differ are still taken from the model scale, and marked.
 

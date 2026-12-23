@@ -138,7 +138,7 @@ the difference of the slopes (curvatures) of two curves. See \sQuote{Slopes and 
 on the link scale, shown as its exponential: the ratio (log link) or the odds ratio (logit link) of the two
 curves, on a log axis with the reference line at 1 (the log-scale difference, \code{diff}, \code{LL} and
 \code{UL}, is in \code{pred_df});
-\code{"response"} the difference of the back-transformed curves with a delta-method band. See
+\code{"response"} the difference of the back-transformed curves with its profile band. See
 \sQuote{Comparing two lines} in \code{\link{covariatemeans}}: the test is on the model scale.}
 }
 \value{

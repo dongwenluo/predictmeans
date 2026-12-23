@@ -2,6 +2,22 @@
 
 ## Changes that affect results
 
+* Limits on the response scale are no longer estimate ± t SE (the delta method, as in emmeans). A difference or
+  contrast of back-transformed means gets profile limits: its smallest and largest value over the confidence region of
+  the means on the model scale. For a pair they leave out 0 exactly when the model-scale test (same df) is
+  significant, so a risk difference and its odds ratio agree. In simulations the old 95% limits missed on one side in
+  up to 6% (log scale, 4 per group) or 8% (correlated logits) of data sets instead of 2.5%; the new ones 2 to 3% in
+  nearly all cases, at most 4% (`dev/sim-response-limits/`). A mean with `average = "response"` gets its limits on
+  the link scale, so they stay inside the range (a probability above 0). Equivalence and non-inferiority tests with
+  `equivalence_scale = "response"` use the same limits: with few events the delta-method test rejected up to 10% at
+  the 5% level, this one 5%. The SEs are unchanged. Also for `covariatemeans(contr = )` and `semipred(contr = )`.
+
+* `covariatemeans()` and `semipred()` with `contr` and `band = "simultaneous"`: the band of the difference on the
+  response scale has its own critical value. It used that of the model scale, which is too small for parallel lines
+  or curves (one difference on the model scale, a different one at each covariate value on the response scale):
+  the 95% band covered all values in 90% of data sets, now 95%. The difference also gets its own df (`response.df`,
+  shown when they are not those of the model scale), as the pairs of `predictmeans()` have.
+
 * A character or logical variable used inside a call in the formula, such as `as.numeric(dose)` with `dose` stored as
   text or `I(1 * treated)`, is now evaluated at its values. Before, the means were computed at the codes 1, 2, ... of its
   levels, so they were wrong (`emmeans` does the same).
@@ -55,8 +71,7 @@
   reference values or `pm_slopes()`'s default `at` (they gave values outside the domain), and no longer make every
   `weights = "proportional"` mean NA when a level averaged over has only such rows.
 * `svyglm` fits with `factor(x)` in the formula, and model terms written as `factor(x)`, work (they stopped).
-* Advice `rd_wald_few_events` counts events per cell of the factors the term interacts with, and only where there
-  are trials (not for a continuous proportion fitted by quasibinomial). New advice `survey_covariates_fixed`: with
+* New advice `survey_covariates_fixed`: with
   `weights = "proportional"`, `"outer"` or `"cells"` the covariates are at one value, so the means are not
   population means (`"rows"` averages over them). Difference curves say what their SEs include; the fallback
   advice says what to do.
@@ -122,15 +137,15 @@
 * Pairs of back-transformed means (a link or `trans`) have the difference of the means shown on the response
   scale: `response` (a difference of probabilities, counts, ...), `response.std.error` (delta method) and its limits
   (`response.conf.*`, `response.adj.conf.*`), next to the ratio or odds ratio. With `bias_adjust` or
-  `average = "response"` it is the difference of those means. Equal to emmeans' `regrid()` then `pairs()`; the
-  limits use the pair's own df (emmeans' `regrid()` takes the means'). `summary()` shows it; `pm_publish()` keeps
-  the ratio.
+  `average = "response"` it is the difference of those means. Estimate and SE equal emmeans' `regrid()` then
+  `pairs()`; the limits are profile limits with the pair's own df (see above). `summary()` shows it; `pm_publish()`
+  keeps the ratio.
 
 ## New features
 
 * `contrastmeans()` also gives each contrast on the response scale (`response` with its SE, df and limits): the
   difference of two probabilities or counts, a difference of such differences, from the model or from a saved
-  `predictmeans()` result, equal to emmeans' `contrast(regrid())`. `equivalence_scale = "response"` works for
+  `predictmeans()` result; estimate and SE equal emmeans' `contrast(regrid())`. `equivalence_scale = "response"` works for
   contrasts too ("at most 0.05 below the control"). Pairs and contrasts of Bayesian fits have the same columns, from
   the draws.
 
@@ -171,10 +186,6 @@
   wrong means. Advice `sommer_df` when a
   random term is not made of factors (z tests) or the SEs lack a Kenward-Roger adjustment with unbalanced groups and
   few df. sommer is in Suggests.
-* Advice `rd_wald_few_events`: equivalence or non-inferiority margins of a risk difference (`equivalence_scale =
-  "response"`, binomial fits) with fewer than 10 events or non-events in a level. The delta-method test then rejects
-  too often (up to 10% at the 5% level in a simulation, `dev/sim-rd-wald/`); the advice names a score or exact test.
-
 * `equivalence_scale` in `predictmeans()` and `contrastmeans()`: equivalence and non-inferiority margins as ratios
   (`equivalence = c(0.8, 1.25), equivalence_scale = "ratio"` for log, logit and Cox models: tested as their logs,
   the note names the odds or hazard ratio), or on the response scale in `predictmeans()` (a risk difference

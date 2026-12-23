@@ -130,9 +130,9 @@
 #'   comparisons (the link scale of a GLM: log ratios, log odds ratios); \code{"ratio"} ratios for log, logit and
 #'   Cox models (\code{c(0.8, 1.25)}, or \code{1.25} for 0.8 to 1.25; \code{c(0.8, Inf)} non-inferiority), tested
 #'   as their logs, the note naming the ratio (odds ratio, hazard ratio); \code{"response"} differences of the
-#'   back-transformed means (e.g. a risk difference within \code{c(-0.05, 0.05)}), tested with the \code{response}
-#'   column of the pairs, its delta-method SE and its own df (\code{response.df} when it differs). Not with a
-#'   \code{permlist} or for Bayesian or class-probability fits.
+#'   back-transformed means (e.g. a risk difference within \code{c(-0.05, 0.05)}), tested by the \code{response} limits
+#'   of the pairs: \code{p.equiv} is below \eqn{\alpha} exactly when the \eqn{1 - 2\alpha} limits lie within the
+#'   margins. Not with a \code{permlist} or for Bayesian or class-probability fits.
 #' @param bias_adjust Adjust the back-transformed means (non-identity link or \code{trans}) to be means on the
 #'   response scale: \code{TRUE} gives \eqn{E\,h(\eta + u)}, \eqn{u \sim N(0, \sigma^2)}, the mean over the
 #'   random effects (and, for a transformed response of a linear model, the residual error), computed by
@@ -444,7 +444,8 @@
 #'         differences of the shown means (compared on common cells, or not estimable);
 #'       \item \code{response}, \code{response.std.error} (delta method, as \pkg{emmeans} with
 #'         \code{type = "response"}), \code{response.conf.low}, \code{response.conf.high}: when the means are
-#'         back-transformed;
+#'         back-transformed; the limits are the back-transformed limits of the model scale (with \code{average =
+#'         "response"}: of the average put on that scale), so they stay inside the range of the response;
 #'       \item \code{group}: the letters, when comparisons are made (lowercase;
 #'         \code{options(predictmeans.letters = "upper")} gives A, B, C as before 2.0.1; named \code{.group} when a
 #'         factor of \code{modelterm} is itself named \code{group}). Means that share a letter were not found to differ
@@ -475,10 +476,12 @@
 #'         limits, \code{.adj.conf.low}, \code{.adj.conf.high} (\code{exp()} of the model-scale limits);
 #'       \item \code{response}: the difference of the back-transformed means shown (\code{level1 - level2}: of
 #'         probabilities, counts, ...; with \code{bias_adjust} or \code{average = "response"} of those means; not for
-#'         class probabilities, see \code{mean_type = "prob_diff"}), \code{response.std.error} (delta method, as
-#'         emmeans' \code{regrid()} then \code{pairs()}), \code{response.conf.low}, \code{response.conf.high} (and
-#'         \code{response.adj.conf.*}) with the pair's own critical value; NA for pairs compared on their common cells
-#'         (\code{over}). Their tests are the model-scale ones.
+#'         class probabilities, see \code{mean_type = "prob_diff"}), \code{response.std.error} (delta method),
+#'         \code{response.conf.low}, \code{response.conf.high} (and \code{response.adj.conf.*}): profile limits, the
+#'         smallest and largest difference over the confidence region of the two means on the model scale. They leave
+#'         out 0 exactly when the model-scale test (same df) is significant; estimate \eqn{\pm} t SE, as
+#'         \pkg{emmeans}' \code{regrid()} gives, does not and misses too often on one side (see
+#'         \code{vignette("response-scale")}). NA for pairs compared on their common cells (\code{over}).
 #'     }
 #'     With \code{permlist} the limits are permutation-t limits (estimate +- c SE, c the critical value of the
 #'     permutation test), the adjusted limits use the permutation distribution of the family's largest |t| ("tukey",
@@ -522,6 +525,9 @@
 #' Hothorn, T., Bretz, F. and Westfall, P. (2008), \emph{Simultaneous inference in general parametric models},
 #'   Biometrical Journal, 50(3), 346--363.
 #'   
+#' 	Venzon, D. J. and Moolgavkar, S. H. (1988), \emph{A method for computing profile-likelihood-based confidence
+#' 	intervals}, Applied Statistics, 37(1), 87-94.
+#'
 #' 	Gilmour, A. R., Thompson, R. and Cullis, B. R. (1995), \emph{Average information REML: an efficient algorithm for
 #' 	variance parameter estimation in linear mixed models}, Biometrics, 51(4), 1440-1450.
 #'

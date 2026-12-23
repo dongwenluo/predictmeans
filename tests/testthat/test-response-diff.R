@@ -1,9 +1,15 @@
 ## Differences of the back-transformed means in the pairs (A1, dev/review-competitive-2026-12-22.md).
-## Reference: emmeans' regrid() then pairs() (estimates and SEs; matched by contrast label).
+## Reference: emmeans' regrid() then pairs() (estimates and SEs; matched by contrast label); limits by
+## ellipse_limits() (helper-common.R).
 pm_rd_ref <- function(p, e, var) {
   e <- as.data.frame(summary(e))
   k <- match(p$pairs$contrast, gsub(var, "", e$contrast))
   list(est = e$estimate[k], se = e$SE[k])
+}
+# limits of pair i at critical value q, from the model-scale means and their covariance
+pair_limits <- function(p, i, h, q) {
+  k <- match(unlist(p$pairs[i, c("level1", "level2")]), p$means[[1]])
+  ellipse_limits(diag(nrow(p$means))[k, ], p$means$estimate, vcov(p), h, q)
 }
 
 test_that("probability differences of a logistic glm equal emmeans regrid() pairs, both averaging rules", {
@@ -17,11 +23,11 @@ test_that("probability differences of a logistic glm equal emmeans regrid() pair
   r <- pm_rd_ref(p, emmeans::regrid(emmeans::emmeans(f, "g")) |> pairs(adjust = "none"), "g")
   expect_equal(p$pairs$response, r$est, tolerance = 1e-10)
   expect_equal(p$pairs$response.std.error, r$se, tolerance = 1e-10)
-  # the difference of the means shown, limits with the pair's critical value (z here)
+  # the difference of the means shown, limits with the pair's critical value (z here), not estimate +- z SE
   m <- setNames(p$means$response, p$means$g)
   expect_equal(p$pairs$response, unname(m[p$pairs$level1] - m[p$pairs$level2]), tolerance = 1e-12)
-  expect_equal(p$pairs$response.conf.high - p$pairs$response, qnorm(0.975)*p$pairs$response.std.error,
-               tolerance = 1e-10)
+  for (i in 1:3) expect_equal(unlist(p$pairs[i, c("response.conf.low", "response.conf.high")], use.names = FALSE),
+                              pair_limits(p, i, plogis, qnorm(0.975)), tolerance = 1e-8)
   pa <- predictmeans(f, "g", adj = "none", average = "response")
   ra <- pm_rd_ref(pa, pairs(emmeans::emmeans(emmeans::regrid(emmeans::ref_grid(f)), "g"), adjust = "none"), "g")
   expect_equal(pa$pairs$response, ra$est, tolerance = 1e-10)
@@ -42,8 +48,8 @@ test_that("response differences: KR lmer with a log response, Taylor bias adjust
   # limits with the response differences' own df
   expect_null(p$pairs$response.adj.conf.high)
   d <- if (is.null(p$pairs$response.df)) p$pairs$df else p$pairs$response.df
-  expect_equal(p$pairs$response.conf.high - p$pairs$response, qt(0.975, d)*p$pairs$response.std.error,
-               tolerance = 1e-10)
+  for (i in c(1, 6)) expect_equal(unlist(p$pairs[i, c("response.conf.low", "response.conf.high")], use.names = FALSE),
+                                  pair_limits(p, i, exp, qt(0.975, d[i])), tolerance = 1e-8)
 
   data(grouseticks, package = "lme4", envir = environment())
   grouseticks$YEAR <- factor(grouseticks$YEAR)
@@ -84,13 +90,11 @@ test_that("response differences have their own df (Kenward-Roger of the response
   dfD <- unname(pm_kr_ddf(D, bs$Phi, bs$PhiA))
   expect_equal(r$pairs$response.df, dfD, tolerance = 1e-10)
   expect_lt(dfD, 6)
-  expect_equal(r$pairs$response.conf.low, r$pairs$response - qt(0.975, dfD) * r$pairs$response.std.error,
-               tolerance = 1e-12)
+  expect_equal(r$pairs$response.conf.low, pair_limits(r, 1, exp, qt(0.975, dfD))[1], tolerance = 1e-8)
   # one df for everything: no response.df column; Bonferroni simultaneous limits on the response scale, none for Tukey
   g <- glm(breaks ~ wool + tension, family = poisson, data = warpbreaks)
   pb <- predictmeans(g, "tension", adj = "bonferroni")
   expect_null(pb$pairs$response.df)
-  expect_equal(pb$pairs$response - pb$pairs$response.adj.conf.low, qnorm(1 - 0.05 / 6) * pb$pairs$response.std.error,
-               tolerance = 1e-12)
+  expect_equal(pb$pairs$response.adj.conf.low[1], pair_limits(pb, 1, exp, qnorm(1 - 0.05 / 6))[1], tolerance = 1e-8)
   expect_null(predictmeans(g, "tension", adj = "tukey")$pairs$response.adj.conf.low)
 })

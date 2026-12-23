@@ -10,6 +10,7 @@ assessment" (2026-12-20; first analysis in `review-competitive-2026-12-22.md`). 
 |---|---|---|
 | `as.numeric(chr)`, `I(1 * lgl)` in a formula evaluated at factor codes: wrong means without an error | yes | `dbadbf1` |
 | Joint tests and contrasts of a saved result with `atvar`: df pieces in the wrong order (p 0.13 for 0.011) | no | `ac89b2d` |
+| Limits of differences on the response scale (delta method): 95% limits miss up to 8% on one side, a 5% margin test rejects up to 10%, a risk difference can disagree with its odds ratio | no (the columns are new on this branch); limits of `average = "response"` means yes | response-limits block |
 | Contrasts of a saved result with a completely separated group: NaN for those that do not use it, p = 0 for those that do | no | response-scale block |
 
 Stops or gaps, not wrong numbers: `atvar` with character variables, `df_method = "inner-outer"` for lmer, `factor(x)`
@@ -27,6 +28,8 @@ test of contrasts and, with `adj`, that of the means' table.
 5. Articles: a designed experiment from plan to report; plots by question (`7c46ea8`); a guide for emmeans users
    (2026-12-22).
 6. Contrasts on the response scale; tables of Bayesian results for a paper (below, items 8 and 10).
+7. Profile limits on the response scale instead of estimate +- t SE (`R/response-limits.R`; below), after the
+   maintainer's "statistically accurate and robust, not just match emmeans".
 
 ## The assessment, item by item (each run, not only read)
 
@@ -39,7 +42,7 @@ test of contrasts and, with `adj`, that of the means' table.
 | 5 | Population weights | own weights, `"rows"`, survey margins with their sampling error |
 | 6 | Common comparisons | families by name (`"trt.vs.ctrl"`, ...), `by`, interaction contrasts |
 | 7 | Choose the family | adjusted within `by`/`atvar`; the family and its size printed |
-| 8 | Practical effect sizes | odds, rate and hazard ratios; **new**: differences of probabilities or counts for contrasts too, margins on that scale; `pm_eff_size()` |
+| 8 | Practical effect sizes | odds, rate and hazard ratios; **new**: differences of probabilities or counts for contrasts too, with profile limits, margins on that scale; `pm_eff_size()` |
 | 9 | Advice | one engine; ids in `?advice` |
 | 10 | Bayesian fits | pairs, contrasts, joint regions, curves; **new**: response differences per draw, `pm_publish()` and R Markdown tables |
 | 11 | A designed experiment | article designed-experiment |
@@ -59,8 +62,21 @@ The estimate is C h(m) with m the model-scale means and h the back-transformatio
 C diag(h'(m)) K, so SE and df (Kenward-Roger, Satterthwaite) are those of that linear combination. With
 `average = "response"` the means are averages of h over cells: their own gradient replaces diag(h'(m)) K. The pairs
 of `predictmeans()` and the contrasts of a model or of a result use one function, `pm_response_diff_cols()`.
-References: emmeans' `contrast(regrid())` (difference 0 for general, averaged and interaction contrasts); a Bayesian
-fit by hand from its draws.
+References for estimate and SE: emmeans' `contrast(regrid())` (difference 0 for general, averaged and interaction
+contrasts); a Bayesian fit by hand from its draws.
+
+**Limits.** emmeans (and marginaleffects by default) give estimate +- t SE. That is accurate only when the difference is
+nearly linear in the means over their confidence region. Three methods were compared (`dev/sim-response-limits/`): the
+delta method, limits recovered from those of the means (MOVER, Zou and Donner 2008) and profile limits: the smallest
+and largest value of sum c_i h(x_i) over (x - m)' V^-1 (x - m) <= t^2, i.e. the profile likelihood limits for the normal
+likelihood of the model-scale means. Worst one-sided miss (nominal 2.5%) over the simulated cases: 8.3, 7.1 and 3.9%.
+Profile limits are used because they
+- are the most accurate of the three, also for strongly correlated means (where MOVER is up to 70% too long);
+- leave out 0 exactly when the model-scale test with the same df is significant (the extremes of h(x1) - h(x2) have
+  the sign of x1 - x2 over the region): a risk difference and its odds ratio cannot disagree;
+- are est +- t SE exactly for an identity link and the back-transformed limits for one mean alone;
+- give the equivalence test by inversion: `p.equiv` is the level at which the limit reaches the margin.
+They still rest on the normal approximation on the model scale, as every other limit and test of the package.
 
 Questions for an outside check:
 - Check: is the delta-method SE of a contrast C h(K b) equal to sqrt(diag(C D K V K' D C')) with D = diag(h'(K b))?
@@ -70,3 +86,9 @@ Questions for an outside check:
   the medians of h(m1) and h(m2)?
 - Check: does complete separation of one group leave a contrast of the other groups estimable, with the usual Wald
   test?
+- Check: over the ellipse (x - m)' V^-1 (x - m) <= q^2 with h increasing, does h(x1) - h(x2) change sign exactly when the
+  line x1 = x2 meets the ellipse, i.e. when |m1 - m2| <= q SE(m1 - m2)?
+- Check: are the extremes of a smooth function g over that ellipse the profile likelihood limits of g for a normal
+  likelihood of the means (chi-square cut-off q^2 on 1 df)?
+- Check: does a one-sided 5% test of a margin on a risk difference by the Wald (delta-method) statistic reject more than
+  5% at the margin when the expected number of events in one group is small (e.g. 0.02 against 0.12, n = 100)?

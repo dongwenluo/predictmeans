@@ -139,8 +139,8 @@
 #'   limits (simultaneous ones too) when the weights of every contrast sum to zero. When the means are
 #'   back-transformed: \code{response}, the same contrast of the back-transformed means (a difference of
 #'   probabilities, of counts, ...; an interaction contrast: a difference of such differences), with
-#'   \code{response.std.error} (delta method), \code{response.conf.low} and \code{response.conf.high}, as in the pairs
-#'   of \code{\link{predictmeans}}. A result made with \code{bias_adjust} or \code{average = "response"} keeps them.}
+#'   \code{response.std.error} (delta method), \code{response.conf.low} and \code{response.conf.high} (profile
+#'   limits), as in the pairs of \code{\link{predictmeans}}. A result made with \code{bias_adjust} or \code{average = "response"} keeps them.}
 #' \item{joint}{With \code{joint = TRUE}: the joint test, unrounded.}
 #' \item{settings}{\code{modelterm}, \code{level} (significance level, \code{1 - conf_level}), \code{adjust},
 #'   \code{df_method}, \code{vcov_adjust}, \code{vcov},
@@ -148,6 +148,9 @@
 #' @references
 #' Hothorn, T., Bretz, F. and Westfall, P. (2008), \emph{Simultaneous inference in general parametric models},
 #'   Biometrical Journal, 50(3), 346--363.
+#'
+#' Venzon, D. J. and Moolgavkar, S. H. (1988), \emph{A method for computing profile-likelihood-based confidence
+#'   intervals}, Applied Statistics, 37(1), 87--94.
 #' @seealso \code{\link{specify_contrast}}, \code{\link{contrast_family}}, \code{\link{pm_joint}},
 #' \code{\link{predictmeans}}, \code{\link{tidy.predictmeans}}, \code{\link{advice}}
 #' @author
@@ -406,7 +409,6 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   out$settings$user_weights <- km$user_weights     # (weights = your own: the combinations and their scaled weights)
   class(out) <- "contrastmeans"
   out <- pm_add_advice(out, pm_contrast_advice(model, tab, adj, out$settings$df_cases, out$settings$vcov, health),
-                       pm_advice_rd_events(pm_rd_events(model, modelterm, equivalence), equivalence),
                        pm_advice_survey(model, utils::modifyList(out$settings, list(weights = pm_weights_label(weights))),
                                         NULL))
   out
@@ -501,7 +503,7 @@ pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf
   out$settings$survey_margins <- s$survey_margins
   class(out) <- "contrastmeans"
   adv <- tryCatch(pm_contrast_advice(NULL, tt$tab, adj, s$df_cases, s$vcov, health = FALSE), error = function(e) NULL)
-  pm_add_advice(out, adv, pm_advice_rd_events(bs$response$events, equivalence), pm_survey_advice(x))
+  pm_add_advice(out, adv, pm_survey_advice(x))
 }
 
 ## The t tests of contrastmeans(), of a model or of a predictmeans() result: unadjusted and adjusted p-values within
@@ -525,8 +527,7 @@ pm_contrast_t <- function(ctrmatrix, cm, ses, cor.contr, Df, adj, level, fam_vec
   p_equiv <- if (!is.null(eqm) && !on_resp) pm_tost(as.vector(cm), ses, Df, eqm)
   tab <- pm_contrast_table(rownames(ctrmatrix), cm, ses, Df, t.v, p_raw, p_adj, crit, ses, crit_adj, p_equiv, "t", cr,
                            kind)
-  if (!is.null(rsp)) tab <- pm_contrast_response(tab, ctrmatrix, rsp, level, adj, fams)
-  if (on_resp) tab$p.equiv <- pm_response_tost(tab, eqm)
+  if (!is.null(rsp)) tab <- pm_contrast_response(tab, ctrmatrix, rsp, level, adj, fams, if (on_resp) eqm)
   out.put <- pm_contrast_legacy(tab, rownames(ctrmatrix), perm = FALSE)
   attr(out.put, "Note") <- paste("The p-value is adjusted by", sQuote(adj), "method, if p-value = 0 means p-value < 0.0001.")
   if (!is.null(vcov_label)) {
@@ -547,7 +548,8 @@ pm_response_means <- function(model, K, mp) {
   m <- data.frame(estimate = as.vector(sa$est), std.error = as.vector(sa$se), conf.low = NA_real_, conf.high = NA_real_)
   r <- pm_tidy_response(list(trans = tr$fun, model = model, K = K, link_scale = tr$link), m, NA_real_)
   if (is.null(r$deriv)) return(NULL)
-  list(mu = r$means$response, se = r$means$response.std.error, J = as.vector(r$deriv) * as.matrix(K), V = V)
+  list(mu = r$means$response, se = r$means$response.std.error, J = as.vector(r$deriv) * as.matrix(K), V = V,
+       work = r$work)
 }
 
 ## The same from a predictmeans() result (its own back-transformation, bias adjustment and averaging included), in
@@ -556,14 +558,15 @@ pm_result_response <- function(x, bs, V) {
   r <- bs$response
   if (is.null(r) || is.null(x$means$response)) return(NULL)
   d <- r$d
-  list(mu = x$means$response, se = x$means$response.std.error, V = if (is.null(d)) r$V else V * tcrossprod(d),
+  list(mu = x$means$response, se = x$means$response.std.error, work = r$work,
+       V = if (is.null(d)) r$V else V * tcrossprod(d),
        df = if (!is.null(d)) function(C) pm_basis_df(bs, C * rep(d, each = nrow(C))) else
          if (!is.null(r$basis)) function(C) pm_basis_df(r$basis, C) else function(C) rep(NA_real_, nrow(C)))
 }
 
 ## The contrasts C of the back-transformed means: differences (or other combinations) of probabilities, counts, ...
-## (pm_response_diff_cols(), R/tidy.R)
-pm_contrast_response <- function(tab, C, rsp, level = 0.05, adj = "none", fams = NULL) {
+## (pm_response_diff_cols(), R/response-limits.R)
+pm_contrast_response <- function(tab, C, rsp, level = 0.05, adj = "none", fams = NULL, eqm = NULL) {
   C <- matrix(C, nrow(C))
   no <- is.na(rsp$se) | is.na(rsp$mu)
   bad <- rowSums(abs(C[, no, drop = FALSE])) > 0
@@ -571,7 +574,10 @@ pm_contrast_response <- function(tab, C, rsp, level = 0.05, adj = "none", fams =
   mu <- replace(rsp$mu, no, 0)
   D <- if (is.null(rsp$J)) C else C %*% replace(rsp$J, !is.finite(rsp$J), 0)
   V <- if (is.null(rsp$J)) replace(rsp$V, is.na(rsp$V), 0) else rsp$V
-  pm_response_diff_cols(tab, drop(C %*% mu), D, V, bad, df = rsp$df, level = level, adj = adj, fams = fams)
+  Vm <- if (is.null(rsp$J)) V else rsp$J %*% tcrossprod(V, rsp$J)
+  Vm[no, ] <- Vm[, no] <- 0
+  pm_response_diff_cols(tab, drop(C %*% mu), D, V, bad, df = rsp$df, level = level, adj = adj, fams = fams,
+                        dist = pm_dist_contrasts(rsp$work, mu, Vm, C), eqm = eqm)
 }
 
 ## The table of contrastmeans() in the columns of predictmeans()$pairs:

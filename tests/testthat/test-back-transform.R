@@ -198,7 +198,14 @@ test_that("covariatemeans(contr = ) for GLMs and GLMMs: both scales equal emmean
     expect_equal(p$ses, el$SE, tolerance = 1e-6, label = lab)
     expect_equal(p$response.diff, er$estimate, tolerance = 1e-8, label = lab)
     expect_equal(p$response.ses, er$SE, tolerance = 1e-6, label = lab)
-    expect_equal(p$response.UL - p$response.diff, qt(0.975, p$Df)*p$response.ses, tolerance = 1e-10)
+    # the limits: not emmeans' estimate +- t SE, but the extremes over the confidence region of the two curves
+    K <- Kmatrix(m, "A", covariate = c(x = xs[2]))$K[c(1, 3), ]
+    V <- vcov(m)
+    b <- if (is.list(V)) fixef(m)$cond else if (isS4(m)) fixef(m) else coef(m)
+    if (is.list(V)) V <- V$cond
+    expect_equal(unlist(p[2, c("response.LL", "response.UL")], use.names = FALSE),
+                 ellipse_limits(K, b, V, stats::family(m)$linkinv, qt(0.975, p$Df[2])), tolerance = 1e-6, label = lab)
+    expect_equal(p$response.includes0, p$includes0)
     # a log link: ratios; a logit link: odds ratios; never the back-transformed limits of the difference
     if (stats::family(m)$link == "log") expect_equal(p$ratio.UL, exp(p$UL)) else expect_equal(p$odds.ratio, exp(p$diff))
     # the plot: the model scale as a ratio or an odds ratio (default); the response scale when asked

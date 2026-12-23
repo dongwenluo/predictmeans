@@ -121,7 +121,7 @@
 #'   on the link scale, shown as its exponential: the ratio (log link) or the odds ratio (logit link) of the two
 #'   curves, on a log axis with the reference line at 1 (the log-scale difference, \code{diff}, \code{LL} and
 #'   \code{UL}, is in \code{pred_df});
-#'   \code{"response"} the difference of the back-transformed curves with a delta-method band. See
+#'   \code{"response"} the difference of the back-transformed curves with its profile band. See
 #'   \sQuote{Comparing two lines} in \code{\link{covariatemeans}}: the test is on the model scale.
 #' @section Slopes and curvature:
 #' With \code{deriv = 1} (\code{2}) each row of the prediction design is replaced by its first (second) derivative
@@ -356,11 +356,17 @@ pm_sp_setup <- function(model, modelterm, covariate, contr, covariateV, boundary
   pm_trans_arg(trans)
   if (is.null(modelterm) || all(modelterm%in%c("NULL", ""))) {
     modelterm <- covariate
-  } else if (!setequal(modelterm, covariate)) modelterm <- pm_modelterm_arg(semireg$semer, modelterm)
+  }
+  typed <- NULL
+  if (!setequal(modelterm, covariate)) {
+    given <- modelterm
+    modelterm <- pm_modelterm_arg(semireg$semer, modelterm)
+    typed <- pm_typed_vars(given, modelterm)
+  }
   vars_tab <- if (!setequal(modelterm, covariate)) unlist(strsplit(modelterm, ":"))
   # the plot settings as autoplot() arguments (also checks plotord)
   pargs <- pm_curve_plot_args(pre$pa, if (is.null(vars_tab)) character(0) else vars_tab,
-                              if (!is.null(contr)) contr_scale)
+                              if (!is.null(contr)) contr_scale, typed)
   mod_df <- semireg$data
   if (isFALSE(boundary)) boundary <- NULL
   if (isTRUE(boundary)) {
@@ -695,12 +701,13 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
                        ds$sig.epsHat^2*as.matrix(ds$sm_Cov), df_c, crit_c,
                        h = if (is.null(bt$v)) bt$h else bt$hv, d1 = if (is.null(bt$v)) bt$d else bt$dv, kind = bt$kind,
                        va = v_ab[[grp_fct_levl[contr[1]]]], vb = v_ab[[grp_fct_levl[contr[2]]]],
-                       health = opt$health)
+                       health = opt$health,
+                       resp = pm_diff_resp(function(G) pm_sp_df(opt, ds, G)$df, ds$sm_Cov, level, opt$simultaneous))
   tab <- res$table
   pairs_tab <- pm_diff_pairs(tab, covariate, grp_fct_levl[contr], level, kind = res$kind, back = res$back,
                              crit_s = if (opt$simultaneous) crit_c,
                              p_adj = if (opt$simultaneous) pm_sim_padj(sim_c, tab$diff/tab$ses, df_c),
-                             x = plt_df_contr[, covariate, drop = FALSE])
+                             x = plt_df_contr[, covariate, drop = FALSE], resp = res$resp)
   contr_lev <- grp_fct_levl[contr]
   # the factor levels of the two cells (rows of the grid), for the advice on their data
   contr_cells <- pred_df[match(contr_lev, lab), vars, drop = FALSE]

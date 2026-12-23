@@ -86,12 +86,13 @@ pm_df_basis <- function(inf, K, model, means_df, terms, Df_user = NULL, perm = F
 
 ## What the contrasts of a result need on the response scale: 'd', the derivatives of the back-transformation at the
 ## means (the response means' gradient is d K: covariance and df from the basis itself), or, for averages of
-## back-transformed cells (average = "response"), their covariance V and a basis of their own gradient. 'events': the
-## fewest events or non-events behind each mean of a binomial fit (advice on risk differences). NULL without a
-## response scale and for class probabilities.
+## back-transformed cells (average = "response"), their covariance V and a basis of their own gradient. 'work': the
+## working scale of the means' limits (R/response-limits.R). NULL without a response scale and for class
+## probabilities.
 pm_basis_response <- function(e, m, o, bs) {
   if (is.null(m$means$response) || inherits(e$model, "pm_catfit")) return(NULL)
-  out <- list(events = pm_rd_events(e$model, e$modelterm))
+  w <- m$work
+  out <- list(work = if (!is.null(w)) list(m = w$m[o], s = w$s[o], h = w$h))
   if (is.null(m$grad)) {
     if (is.null(m$deriv)) return(NULL)
     d <- rep_len(as.vector(m$deriv), nrow(m$means))[o]

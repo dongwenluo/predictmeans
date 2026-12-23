@@ -109,8 +109,8 @@ the scale of the model, where the test is made; for a log link or a log response
 of the two lines and for a logit link as the odds ratio (exact: exp of the difference and of its limits),
 drawn on a log axis with the reference line at 1; the difference itself stays in the table (\code{diff},
 \code{LL}, \code{UL}).
-\code{"response"} is the difference of the back-transformed lines, in the units of the response, with a
-delta-method band; it describes the size of the difference, the test stays on the model scale.}
+\code{"response"} is the difference of the back-transformed lines, in the units of the response, with its
+profile band; it describes the size of the difference, the test stays on the model scale.}
 
 \item{band}{With \code{contr}: \code{"pointwise"} (the default) gives limits at the confidence level
 \code{conf_level} for
@@ -187,11 +187,12 @@ back-transformed difference has no meaning and the model scale is shown.
 \emph{Why back-transform.} Only to read the size of the difference in the units of the response; it is not
 needed to decide whether the lines differ. The response-scale difference \eqn{h(\eta_a) - h(\eta_b)} is
 another quantity: its standard error is an approximation (the delta method, gradient
-\eqn{h'(\eta_a) K_a - h'(\eta_b) K_b}; columns \code{response.diff}, \code{response.ses},
-\code{response.LL}, \code{response.UL}), it depends on the values of the other variables of the model, and
-lines that are parallel on the model scale are not parallel on the response scale. Its band can disagree
-with the test near the boundary, so with \code{contr_scale = "response"} the covariate values where the
-lines differ are still those of the model scale (marked along the axis). For a generalized linear mixed
+\eqn{h'(\eta_a) K_a - h'(\eta_b) K_b}; columns \code{response.diff}, \code{response.ses}) and its limits
+(\code{response.LL}, \code{response.UL}) are profile limits, which leave out 0 where those of the model scale do
+(same df and critical value; see \code{vignette("response-scale")}); it depends on the values of the other variables of the model, and
+lines that are parallel on the model scale are not parallel on the response scale. With
+\code{contr_scale = "response"} the covariate values where the lines differ are those of the model scale (marked
+along the axis). For a generalized linear mixed
 model it is the difference for a typical cluster (random effects at zero), as the lines are.
 
 \emph{Significance at a level.} Three questions have three answers:
@@ -207,8 +208,11 @@ model it is the difference for a typical cluster (random effects at zero), as th
 }
 Each set of limits in \code{pred_df} has a column that says whether it includes the value of no difference:
 \code{includes0} for \code{diff}, \code{ratio.includes1} or \code{odds.ratio.includes1} (always equal to
-\code{includes0}) and \code{response.includes0} for the response-scale difference (which can differ from
-\code{includes0} near the boundary). Column \code{significant} (\code{!includes0}) and \code{significant} in
+\code{includes0}) and \code{response.includes0} for the response-scale difference. The response-scale
+difference is another function of the coefficients: it has df of its own (\code{response.Df}, shown when they
+differ: mixed models with a transformed response), and its simultaneous band another critical value (two parallel
+lines have one difference on the model scale, but a different one at each covariate value on the response scale).
+So it can include 0 where \code{diff} does not. Column \code{significant} (\code{!includes0}) and \code{significant} in
 the result (the ranges of the covariate) follow the band asked for, on the model scale.
 }
 

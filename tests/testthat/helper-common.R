@@ -24,3 +24,16 @@ rep_data <- function() {
 # every permutation of the elements of v, as a list
 perm_all <- function(v) if (length(v) == 1) list(v) else
   do.call(c, lapply(seq_along(v), function(i) lapply(perm_all(v[-i]), function(r) c(v[i], r))))
+
+# limits of h(m1) - h(m2) for the two rows of K (coefficients b, covariance V): its smallest and largest value over
+# the 2-d confidence region of the two means, searched along the ellipse (the reference for R/response-limits.R)
+ellipse_limits <- function(K, b, V, h, q = qnorm(0.975)) {
+  m <- unname(drop(K %*% b))
+  L <- unname(t(chol(as.matrix(K %*% V %*% t(K)))))
+  f <- function(a) { x <- m + q*drop(L %*% c(cos(a), sin(a))); h(x[1]) - h(x[2]) }
+  a <- seq(0, 2*pi, length.out = 721)
+  y <- vapply(a, f, 0)
+  s <- a[2]
+  c(optimize(f, a[which.min(y)] + c(-s, s), tol = 1e-10)$objective,
+    optimize(f, a[which.max(y)] + c(-s, s), tol = 1e-10, maximum = TRUE)$objective)
+}

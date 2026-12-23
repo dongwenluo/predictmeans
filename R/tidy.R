@@ -134,7 +134,7 @@ pm_tidy_response <- function(e, means, crit) {
   # back-transformed when there is a transformation, known from what it is, not from its values (a sqrt mean of 1
   # is its own square; 2026-12-10, outside review F04)
   back_on <- is.function(trans) && !identical(trans, I)
-  rd_d <- NULL
+  rd_d <- w <- NULL                                          # (w: the working scale of the response means)
   pole <- if (back_on) attr(trans, "pole")
   dom <- if (back_on) attr(trans, "domain")
   if (back_on) {
@@ -201,8 +201,13 @@ pm_tidy_response <- function(e, means, crit) {
         means$response.std.error <- ra$se
         rd_J <- ra$J
         rd_Vb <- if (is.null(ra$Vb)) mp_$vcov else ra$Vb
-        means$response.conf.low <- ra$mu - crit*ra$se
-        means$response.conf.high <- ra$mu + crit*ra$se
+        w <- pm_work_scale(ra$mu, ra$se, pm_clamp(est, dom), se, trans,
+                           function(x) pm_back_deriv(trans, x, model, link_scale), solve = TRUE)
+        # (limits on the link scale of the average: inside the range of the response, R/response-limits.R)
+        ci <- pm_work_limits(w, crit)
+        i <- is.na(w$s) | !is.finite(ci$lo) | !is.finite(ci$hi)
+        means$response.conf.low <- ifelse(i, ra$mu - crit*ra$se, ci$lo)
+        means$response.conf.high <- ifelse(i, ra$mu + crit*ra$se, ci$hi)
       } else {
         means$response <- pm_limit_fix(est, hb(est, v_), back)
         means$response.std.error <- abs(db(est, v_))*se
@@ -214,8 +219,12 @@ pm_tidy_response <- function(e, means, crit) {
       }
     }
   }
+  if (back_on && is.null(w)) {
+    w <- pm_work_scale(means$response, means$response.std.error, pm_clamp(est, dom), se, trans,
+                       function(x) pm_back_deriv(trans, x, model, link_scale), solve = ba)
+  }
   list(means = means, average = avg, bias = bs, bias_sigma = ba_sigma, deriv = rd_d, grad = rd_J,
-       grad_vcov = rd_Vb)
+       grad_vcov = rd_Vb, work = w)
 }
 
 ## Covariance of the means (model scale), for coef() and vcov(); NULL without the coefficients' covariance.
@@ -292,19 +301,17 @@ pm_tidy_pairs <- function(e, m) {
       # variance of the means, e.g. whole-plot strata) from the model's df rule; the user's df as given
       rd_df <- if (perm) NULL else if (isTRUE(e$df_user)) pairs$df else
         function(D) tryCatch(as.numeric(e$inf$df(D, e$modelterm)), error = function(e) rep(NA_real_, nrow(D)))
+      on_resp <- identical(attr(eqm, "scale"), "response")
       pairs <- pm_response_diff_cols(pairs, means$response[pt$j] - means$response[pt$i],
                                      rd_J[pt$j, , drop = FALSE] - rd_J[pt$i, , drop = FALSE], rd_Vb,
                                      bad = is.na(means$response.std.error[pt$i]) | is.na(means$response.std.error[pt$j]),
-                                     df = rd_df, level = e$slevel, adj = adj, fams = attr(pt, "families"))
+                                     df = rd_df, level = e$slevel, adj = adj, fams = attr(pt, "families"),
+                                     dist = pm_dist_pairs(m$work, means, pt$j, pt$i), eqm = if (on_resp) eqm)
     }
   }
-  # equivalence margins on the response scale: TOST of the response differences, with their own df
-  if (!is.null(eqm) && identical(attr(eqm, "scale"), "response")) {
-    if (is.null(pairs$response)) {
-      stop("equivalence_scale = \"response\": the pairs have no response-scale differences here; give the ",
-           "margins on the scale of the comparisons.", call. = FALSE)
-    }
-    pairs$p.equiv <- pm_response_tost(pairs, eqm)
+  if (!is.null(eqm) && identical(attr(eqm, "scale"), "response") && is.null(pairs$response)) {
+    stop("equivalence_scale = \"response\": the pairs have no response-scale differences here; give the ",
+         "margins on the scale of the comparisons.", call. = FALSE)
   }
   # class probabilities (R/categorical.R): pairs of two classes compare different things, left out
   cv <- if (inherits(model, "pm_catfit")) model$var
@@ -471,39 +478,6 @@ pm_col_order <- function(tab, keys = NULL) {
   keys <- c(keys, setdiff(nm[seq_len(k1 - 1L)], c(keys, sc, tail)))
   other <- setdiff(nm, c(keys, stats, sc, tail))
   tab[c(keys, intersect(stats, nm), other, intersect(sc, nm), intersect(setdiff(tail, keys), nm))]
-}
-
-## The differences of the back-transformed means of a pairs or contrasts table (level1 - level2: probabilities,
-## counts, ...; contrasts: C mu), as emmeans' regrid() then pairs() or contrast(): 'est', and the SE by the delta
-## method from D (rows d est / d b) and the coefficients' covariance Vb, D Vb D' by its diagonal only; limits with
-## each row's t critical value (none with a permlist, df = NULL: its quantiles are of the model-scale t). NA where a
-## mean used has no response SE ('bad') and for rows compared on their common cells ('over': not the difference of
-## the means shown).
-pm_response_diff_cols <- function(pairs, est, D, Vb, bad, df = NULL, level = 0.05, adj = "none", fams = NULL) {
-  se <- sqrt(pmax(rowSums((D %*% as.matrix(Vb)) * D), 0))
-  if (!is.null(pairs$over)) bad <- bad | !is.na(pairs$over)
-  est[bad] <- se[bad] <- NA_real_
-  pairs$response <- est
-  pairs$response.std.error <- se
-  if (is.null(df)) return(pairs)                       # (permutation results: no t limits)
-  d <- if (is.function(df)) df(D) else rep_len(as.numeric(df), length(est))
-  if (!all(is.na(d) | is.na(est)) && !isTRUE(all.equal(d, pairs$df))) pairs$response.df <- d
-  crit <- stats::qt(1 - level/2, d)
-  pairs$response.conf.low <- est - crit*se
-  pairs$response.conf.high <- est + crit*se
-  # simultaneous limits only where the critical value holds for any m contrasts with their own df (Bonferroni,
-  # Sidak); Tukey, mvt and Scheffe values belong to the model-scale differences' correlation and span
-  if (adj %in% c("bonferroni", "sidak") && !is.null(fams)) {
-    ca <- pm_adjust_crit(adj, level, d, fams)
-    pairs$response.adj.conf.low <- est - ca*se
-    pairs$response.adj.conf.high <- est + ca*se
-  }
-  pairs
-}
-
-## The equivalence p-values of the response-scale differences, with their own df
-pm_response_tost <- function(tab, eqm) {
-  pm_tost(tab$response, tab$response.std.error, if (is.null(tab$response.df)) tab$df else tab$response.df, eqm)
 }
 
 ## The ratio columns of a pairs or contrasts table whose estimates are log

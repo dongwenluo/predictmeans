@@ -155,8 +155,8 @@ and then the tables in the layout of \code{\link{predictmeans}}, unrounded:
   limits (simultaneous ones too) when the weights of every contrast sum to zero. When the means are
   back-transformed: \code{response}, the same contrast of the back-transformed means (a difference of
   probabilities, of counts, ...; an interaction contrast: a difference of such differences), with
-  \code{response.std.error} (delta method), \code{response.conf.low} and \code{response.conf.high}, as in the pairs
-  of \code{\link{predictmeans}}. A result made with \code{bias_adjust} or \code{average = "response"} keeps them.}
+  \code{response.std.error} (delta method), \code{response.conf.low} and \code{response.conf.high} (profile
+  limits), as in the pairs of \code{\link{predictmeans}}. A result made with \code{bias_adjust} or \code{average = "response"} keeps them.}
 \item{joint}{With \code{joint = TRUE}: the joint test, unrounded.}
 \item{settings}{\code{modelterm}, \code{level} (significance level, \code{1 - conf_level}), \code{adjust},
   \code{df_method}, \code{vcov_adjust}, \code{vcov},
@@ -199,6 +199,9 @@ contrastmeans(pm, "trt.vs.ctrl", adj="holm")$contrasts[c("contrast", "odds.ratio
 \references{
 Hothorn, T., Bretz, F. and Westfall, P. (2008), \emph{Simultaneous inference in general parametric models},
   Biometrical Journal, 50(3), 346--363.
+
+Venzon, D. J. and Moolgavkar, S. H. (1988), \emph{A method for computing profile-likelihood-based confidence
+  intervals}, Applied Statistics, 37(1), 87--94.
 }
 \seealso{
 \code{\link{specify_contrast}}, \code{\link{contrast_family}}, \code{\link{pm_joint}},

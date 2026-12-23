@@ -305,6 +305,8 @@ Questions for an outside check (these three):
    Its caveat (skewed Wald statistic near 0 or 1, score tests such as Miettinen-Nurminen better there) is not flagged
    by any advice; now advice `rd_wald_few_events` (maintainer: "Add the advice"): fewer than 10 events or non-events
    in a level; simulation `dev/sim-rd-wald/` (5.6-9.9% at the 5% level below 10, 5.0-5.7% from 10 on).
+   **Superseded 2026-12-23**: the test now uses profile limits (about 5% or less with few events too), the advice and
+   its simulation are gone (`dev/sim-response-limits/`).
 
 ### Survey SEs for the share weightings, covariatemeans() and pm_slopes() (maintainer, 2026-12-22)
 

@@ -31,8 +31,21 @@ test_that("'modelterm' is read as the formula spells it", {
   ref <- predictmeans(k, "factor(dose)", adj = "none")
   expect_equal(predictmeans(k, "dose", adj = "none")$means, ref$means)
   expect_equal(contrastmeans(k, "dose", "poly")$contrasts, contrastmeans(k, "factor(dose)", "poly")$contrasts)
-  expect_equal(pm_slopes(k, "x", "dose")$slopes, pm_slopes(k, "x", "factor(dose)")$slopes)
-  expect_equal(as.data.frame(covariatemeans(k, "dose", "x")), as.data.frame(covariatemeans(k, "factor(dose)", "x")))
+  # curves and slopes keep the name given for the factor's column (as 2.0.2), with the same numbers and advice
+  s1 <- pm_slopes(k, "x", "dose")
+  s2 <- pm_slopes(k, "x", "factor(dose)")
+  expect_equal(s1$slopes, setNames(s2$slopes, sub("factor(dose)", "dose", names(s2$slopes), fixed = TRUE)))
+  expect_identical(names(s1$slopes)[1], "dose")
+  expect_identical(advice(s1)$id, advice(s2)$id)
+  for (ct in list(NULL, 1:2)) {
+    c1 <- covariatemeans(k, "dose", "x", contr = ct, plot_args = list(plotord = "dose"))
+    c2 <- covariatemeans(k, "factor(dose)", "x", contr = ct)
+    expect_equal(as.data.frame(c1), as.data.frame(c2), ignore_attr = TRUE)
+    expect_identical(c1$settings$modelterm, "dose")
+    expect_identical(advice(c1)$id, advice(c2)$id)
+    if (is.null(ct)) expect_identical(names(c1$means)[1], "dose")
+    expect_no_error(ggplot2::ggplot_build(ggplot2::autoplot(c1)))
+  }
   names(d)[names(d) == "A"] <- "Trt level"
   b <- lm(y ~ `Trt level` + B, d)
   expect_equal(predictmeans(b, "`Trt level`")$means, predictmeans(b, "Trt level")$means)

@@ -36,7 +36,7 @@ where the two packages differ on purpose.
 | `contrast(emm, interaction = c("poly", "pairwise"))` | `contrast_family(K, interaction = c("poly", "pairwise"))` |
 | `contrast(emm, "trt.vs.ctrl", by = "B")` (families by `B`) | `contrast_family(K, "trt.vs.ctrl", by = "B")` |
 | `contrast(emm_saved, ...)` (a saved grid) | `contrastmeans(pm, ...)` (a saved result; the same df) |
-| `contrast(regrid(emm), ...)` (differences of probabilities) | `contrastmeans(fit, "A", ...)`: the `response` columns |
+| `contrast(regrid(emm), ...)` (differences of probabilities) | `contrastmeans(fit, "A", ...)`: the `response` columns (other limits, see below) |
 | `adjust = "mvt"` (Dunnett with `trt.vs.ctrl`) | `adj = "mvt"` |
 | `confint(emm, level = 0.9)` | `conf_level = 0.9` |
 | `test(pairs(emm), delta = d)` (equivalence) | `equivalence = d` (two one-sided tests) |
@@ -194,6 +194,21 @@ of the adjustment, as in SAS. predictmeans also gives Kenward-Roger and Satterth
 ```{r}
 fo <- nlme::lme(distance ~ Sex * factor(age), random = ~ 1 | Subject, data = nlme::Orthodont)
 cbind(predictmeans = predictmeans(fo, "Sex")$means$df, emmeans = summary(emmeans(fo, ~ Sex))$df)
+```
+
+**Limits of differences on the response scale.** For a difference of two probabilities or counts,
+`regrid()` gives estimate ± t SE. Such a difference is not symmetric around its estimate, so with small
+samples these limits miss too often on one side (up to 6 to 8% of data sets in simulations, instead of
+2.5%) and can disagree with the odds ratio about whether there is a difference. predictmeans gives profile limits: the
+smallest and the largest difference over the confidence region of the two means on the link scale. Estimates and SEs
+are the same; see `vignette("response-scale")`.
+
+```{r}
+d2 <- data.frame(g = c("a", "b"), y = c(1, 7), n = 20)
+f2 <- glm(cbind(y, n - y) ~ g, family = binomial, data = d2)
+predictmeans(f2, "g", adj = "none")$pairs[, c("p.value", "odds.ratio.conf.low", "odds.ratio.conf.high", "response",
+                                              "response.std.error", "response.conf.low", "response.conf.high")]
+confint(pairs(regrid(emmeans(f2, ~ g))))
 ```
 
 **Means of a GLMM over the random effects.** Back-transformed GLMM means are those of a typical

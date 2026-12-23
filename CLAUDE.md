@@ -194,6 +194,11 @@ effective**. Check every change against all four before it is done:
   sampling error of the covariate mix or the shares (one influence function through `survey::svyrecvar()`, or replicate refits),
   carried by one zero coefficient per mean so every front end uses it; only in `R/survey-margins.R`
   (`dev/sim-survey-margins/`); `options(predictmeans.survey_margins = FALSE)` holds the mix fixed.
+- Limits on the response scale (maintainer, 2026-12-23: accurate and robust, not just equal to emmeans): differences and
+  contrasts of back-transformed means get profile limits (extremes over the means' confidence region on the model
+  scale), never estimate +- t SE; means with `average = "response"` their limits on the link scale of the average;
+  `equivalence_scale = "response"` tests by the same limits; only in `R/response-limits.R`
+  (`dev/sim-response-limits/`). SEs stay delta-method. emmeans' `regrid()` is the reference for estimate and SE only.
 - Letter groups lowercase (a, b, c) by default everywhere (maintainer, 2026-12-09); `options(predictmeans.letters =
   "upper")` keeps 1.x; one helper `pm_letter_set()` (`R/letters.R`). `pm$LSD` comes from the pairs' own df and family
   (`pm_lsd_from_pairs()`), never one df for all pairs.

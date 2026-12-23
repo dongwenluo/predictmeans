@@ -503,9 +503,9 @@ head(as.data.frame(semipred(fbin, "g", "x", contr = c("b", "a")))[
 With a log or logit link, `contr` plots the ratio (or odds ratio) of the two curves on a log
 axis with the line at 1: the exponential of the difference on the model scale, whose values are
 in the columns `diff`, `ses` (also as `SE_contr`), `LL` and `UL`. `contr_scale = "response"`
-plots the difference of the back-transformed curves instead, with a delta-method band; the marks
-under it still show where the curves differ on the model scale, where the test is made, so the
-band can include 0 where the marks are.
+plots the difference of the back-transformed curves instead, with a band of its own (profile limits, see
+`vignette("response-scale")`); the marks under it show where the curves differ on the model scale,
+where the test is made.
 
 **Curves by two factors, and an empty cell.** A curve for each cell of two factors can be
 written three ways; they are different models:

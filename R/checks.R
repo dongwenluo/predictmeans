@@ -67,6 +67,27 @@ pm_modelterm_arg <- function(model, modelterm) {
   paste(vapply(strsplit(modelterm, ":", fixed = TRUE)[[1]], one, ""), collapse = ":")
 }
 
+## Curves and slopes keep the name the user gave a factor of 'modelterm' ("dose" for factor(dose)) in the columns and
+## settings of the result (as 2.0.2); the calculation and the advice use the formula's (pm_modelterm_arg()).
+## pm_typed_vars(): the names given, named by the formula's, where they differ. pm_as_typed(): the result with them.
+pm_typed_vars <- function(given, modelterm) {
+  a <- strsplit(modelterm, ":", fixed = TRUE)[[1]]
+  b <- gsub("^`(.+)`$", "\\1", trimws(strsplit(given, ":", fixed = TRUE)[[1]]))
+  if (length(a) != length(b)) return(NULL)
+  stats::setNames(b, a)[a != b]
+}
+
+pm_as_typed <- function(out, typed) {
+  if (!length(typed)) return(out)
+  to <- function(x) { i <- match(x, names(typed)); ifelse(is.na(i), x, typed[i]) }
+  for (e in intersect(c("means", "slopes", "pairs", "pred_df"), names(out))) {
+    if (is.data.frame(out[[e]])) names(out[[e]]) <- to(names(out[[e]]))
+  }
+  if (is.data.frame(attr(out, "plot_data"))) names(attr(out, "plot_data")) <- to(names(attr(out, "plot_data")))
+  out$settings$modelterm <- paste(to(strsplit(out$settings$modelterm, ":", fixed = TRUE)[[1]]), collapse = ":")
+  out
+}
+
 ## 'trans' is a function (or NULL): a name in quotes failed later, inside the back-transformation.
 pm_trans_arg <- function(trans) {
   if (!is.null(trans) && !is.function(trans)) {

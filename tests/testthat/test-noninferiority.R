@@ -41,10 +41,13 @@ test_that("equivalence_scale: margins on the response scale and as ratios", {
   d <- data.frame(trt = factor(rep(c("A", "B", "C"), each = 80)))
   d$y <- rbinom(240, 1, c(0.5, 0.47, 0.3)[d$trt])
   g <- glm(y ~ trt, family = binomial, data = d)
-  # a risk difference non-inferiority margin: the response differences, their SEs and df
+  # a risk difference non-inferiority margin: the 5% test is the 90% limits (R/response-limits.R), near the
+  # delta-method test with 80 per group
   p <- predictmeans(g, "trt", equivalence = c(-0.1, Inf), equivalence_scale = "response")
-  expect_equal(p$pairs$p.equiv, pt((p$pairs$response + 0.1) / p$pairs$response.std.error, p$pairs$df,
-                                   lower.tail = FALSE), tolerance = 1e-12)
+  p90 <- predictmeans(g, "trt", adj = "none", conf_level = 0.9)$pairs
+  expect_identical(p$pairs$p.equiv < 0.05, p90$response.conf.low > -0.1)
+  expect_lt(max(abs(p$pairs$p.equiv - pt((p$pairs$response + 0.1)/p$pairs$response.std.error, p$pairs$df,
+                                         lower.tail = FALSE))), 0.01)
   expect_true(any(grepl("H0: response difference <= -0.1", capture.output(print(p)), fixed = TRUE)))
   # odds ratio margins = their logs on the comparison scale
   po <- predictmeans(g, "trt", equivalence = c(0.8, 1.25), equivalence_scale = "ratio")
@@ -91,37 +94,4 @@ test_that("equivalence_scale: margins on the response scale and as ratios", {
   expect_equal(ra$pairs$p.equiv, suppressMessages(predictmeans(gp, "A", adj = "none",
                                                              equivalence = log(c(0.8, 1.25))))$pairs$p.equiv)
   expect_match(advice(ra)$text[advice(ra)$id == "ratio_model_scale"], "ratio margins test the ratios")
-})
-
-test_that("risk-difference margins with few events: advice rd_wald_few_events (dev/sim-rd-wald/)", {
-  skip_on_cran()
-  d <- data.frame(trt = factor(rep(c("A", "B"), each = 60)), y = c(rep(1:0, c(3, 57)), rep(1:0, c(12, 48))))
-  g <- glm(y ~ trt, family = binomial, data = d)
-  a <- advice(predictmeans(g, "trt", adj = "none", equivalence = c(-0.1, Inf), equivalence_scale = "response"))
-  expect_true("rd_wald_few_events" %in% a$id)
-  expect_match(a$text[a$id == "rd_wald_few_events"], "in A \\(fewest: 3\\)")
-  # the same counts as cbind(events, non-events): the trials count
-  d2 <- data.frame(trt = factor(c("A", "B")), s = c(3, 12), f = c(57, 48))
-  g2 <- glm(cbind(s, f) ~ trt, family = binomial, data = d2)
-  a2 <- advice(predictmeans(g2, "trt", adj = "none", equivalence = c(-0.1, Inf), equivalence_scale = "response"))
-  expect_match(a2$text[a2$id == "rd_wald_few_events"], "fewest: 3")
-  # enough events, or margins on another scale: no advice
-  d3 <- data.frame(trt = factor(c("A", "B")), s = c(30, 42), f = c(30, 18))
-  g3 <- glm(cbind(s, f) ~ trt, family = binomial, data = d3)
-  expect_false("rd_wald_few_events" %in% advice(predictmeans(g3, "trt", adj = "none", equivalence = c(-0.1, Inf),
-                                                             equivalence_scale = "response"))$id)
-  expect_false("rd_wald_few_events" %in% advice(predictmeans(g, "trt", adj = "none", equivalence = log(c(0.8, 1.25))))$id)
-  # a continuous proportion (quasibinomial, no trials): no events to count, no advice
-  set.seed(5)
-  dq <- data.frame(trt = factor(rep(c("A", "B"), each = 10)), y = runif(20, 0.3, 0.7))
-  gq <- glm(y ~ trt, family = quasibinomial, data = dq)
-  expect_false("rd_wald_few_events" %in% advice(predictmeans(gq, "trt", adj = "none", equivalence = c(-0.1, Inf),
-                                                             equivalence_scale = "response"))$id)
-  # y ~ f * site: many events per level of f, few in a cell it averages over: the cell is named
-  ds <- expand.grid(trt = c("A", "B"), site = c("s1", "s2"))
-  ds$s <- c(80, 85, 2, 40)
-  ds$f <- c(40, 35, 118, 80)
-  gs <- glm(cbind(s, f) ~ trt * site, family = binomial, data = ds)
-  as <- advice(predictmeans(gs, "trt", adj = "none", equivalence = c(-0.1, Inf), equivalence_scale = "response"))
-  expect_match(as$text[as$id == "rd_wald_few_events"], "in A:s2 \\(fewest: 2\\)")
 })

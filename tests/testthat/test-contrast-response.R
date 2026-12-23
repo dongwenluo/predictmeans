@@ -105,8 +105,6 @@ test_that("margins on the response scale for contrasts: the pairs' p-values, the
   k <- match(pm$pairs$contrast, a$contrasts$contrast)
   expect_equal(a$contrasts$p.equiv[k], pm$pairs$p.equiv, tolerance = 1e-10)
   expect_equal(b$contrasts$p.equiv, a$contrasts$p.equiv, tolerance = 1e-9)
-  expect_true("rd_wald_few_events" %in% advice(a)$id)
-  expect_true("rd_wald_few_events" %in% advice(b)$id)
   expect_output(print(a), "response difference <= -0.1): 6 of 6 contrasts non-inferior", fixed = TRUE)
   expect_error(contrastmeans(lm(breaks ~ tension, warpbreaks), "tension", "pairwise", equivalence = 1,
                              equivalence_scale = "response"), "needs back-transformed means")
