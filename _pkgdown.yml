@@ -63,6 +63,10 @@ navbar:
       menu:
       - text: Overview of predictmeans
         href: articles/overview.html
+      - text: A designed experiment, from the plan to the report
+        href: articles/designed-experiment.html
+      - text: Plots by question
+        href: articles/plot-gallery.html
       - text: "Semiparametric regression: worked examples"
         href: articles/semireg-examples.html
       - text: Experimental design and analysis for tree improvement
@@ -109,6 +113,8 @@ articles:
   navbar: ~
   contents:
   - articles/overview
+  - articles/designed-experiment
+  - articles/plot-gallery
   - articles/semireg-examples
   - articles/tree-improvement
   - articles/R2-GLMM

@@ -315,6 +315,7 @@ checked against emmeans.
 - `vignette("smooth", package = "predictmeans")`: smooth curves in mixed models
   (`semireg()`, `semipred()`), with simultaneous confidence bands.
 - `vignette("sas", package = "predictmeans")`: matching SAS PROC MIXED.
-- Articles on the [website](https://dongwenluo.github.io/predictmeans/articles/): ordinal and
+- Articles on the [website](https://dongwenluo.github.io/predictmeans/articles/): one trial from
+  the plan to the report, a gallery of plots by question, ordinal and
   categorical responses, survival, spatial field trials, tree improvement, Bayesian fits, other
   model classes, and worked semiparametric examples.

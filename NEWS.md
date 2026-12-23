@@ -109,6 +109,9 @@
 
 ## Changes to the result tables
 
+* The notes under the means of `pm_publish()` (and so in R Markdown) give the result of an equivalence test also when
+  `adj` is given, as `print()` does.
+
 * `autoplot(type = "pairs")` with `atvar`: each row names only the levels compared (the panel names the level of
   `atvar`), and the panels stand one above another with the full width; before, the labels repeated the level and
   the panels were too narrow to read.
@@ -121,6 +124,10 @@
   the ratio.
 
 ## New features
+
+* `pm_slopes(model, "x")` without a term gives one slope, averaged over the factors of the model, as
+  `covariatemeans()` gives one curve; so a model without factors (`y ~ x`) has a slope too. The advice
+  `slopes_averaged` says when the slope differs between the levels of a factor averaged over.
 
 * Contrasts without a matrix: `ctrmatrix` of `contrastmeans()` and `pm_joint()` also takes the name of a family
   (`contrastmeans(fit, "nitro", "trt.vs.ctrl")`), a list of named vectors
@@ -198,6 +205,14 @@
   d)`). `print()` also says what `p.equiv` tests when comparisons are asked for. `c(-Inf, Inf)` stops.
 
 ## Documentation
+
+* New articles on the website: "A designed experiment, from the plan to the report" (a split plot from its questions
+  and design to the table, figure, equation and sentences of the report, and the precision of the next trial) and
+  "Plots by question" (every plot, with the call and how to read it).
+
+* The help pages of `predictmeans()`, `Kmatrix()`, `semireg()`, `semipred()`, `permmodels()`, `permlmer()`,
+  `pm_equation()` and `pm_draws()` are arranged by question, with short arguments that point to sections. `?predictmeans`
+  has a table of the degrees of freedom by model class and lists the tables to use before the 1.x ones.
 
 * `vignette("smooth")`: `bam()` is fast only when the random effects have few levels; with 2,000 groups it took
   325 s where `semireg()` took 5 s (outside check).
