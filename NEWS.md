@@ -172,6 +172,11 @@
 
 ## Documentation
 
+* `vignette("smooth")`: the split-plot example fitted by `mgcv::gam()` beside `semireg()` (the same differences and
+  standard errors; residual df 166 against 17), with the coverage of 1000 simulated split plots (`semireg()`
+  0.94-0.96, `gam()` and `gamm4()` 0.92-0.94); a new section "semireg(), semireg_tmb() or another fitter?" with
+  timings.
+
 * Article "Other model classes": a section on `semireg()`'s spline bases in other fitters (gam, gamm4, brms) and
   on a spline given as a random-effect matrix (sommer, lme, lmer, glmmTMB): right treatment differences, but means
   at the spline's 0 and curves that are only the straight-line part.
