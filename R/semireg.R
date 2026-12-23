@@ -337,7 +337,8 @@ pm_semireg_lme4 <- function(formula, data, family = NULL, REML = TRUE,
     semer <- methods::new("semerMod", semer,
                           semireg_info = list(devfun = fit$devfun, cache = new.env(parent = emptyenv()),
                                               data = st$data, smoothZ = st$smoothZN,
-                                              formula = st$formula, REML = isTRUE(REML), control = control))
+                                              formula = st$formula, REML = isTRUE(REML), control = control,
+                                              restart = fit$restart))
   }
   info <- NULL
   if (predict_info) {

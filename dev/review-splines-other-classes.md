@@ -102,6 +102,15 @@ interface"; its help example is commented out). In sommer, a spatial spline is t
   Proposed fix: after lme4 converges, refit from a second start (the unscaled blocks, or each zero variance set
   positive) when there are 3 or more smooth variances, and keep the higher REML; a message when the two differ.
 
+- P5 (2026-12-23, maintainer: "Fix P5 first"): `pm_sr_restart()` in the gaussian lme4 engine. lme4's own
+  `restart_edge` (already on) did not help: it restarts only when a small step off 0 lowers the deviance, and at
+  this local optimum it does not. Rule: when some but not all variances are 0, optimise once more from the fit with
+  the zeros set to 1 (the scale of lme4's start; semireg scales its blocks) and keep the higher REML. Evidence: 40
+  simulated 12 x 10 fields, 1 stopped short (the field above, by 0.107), and this restart reached the best of 20
+  random starts there; on the field above semireg now gives -56.95821 (gam -56.95823). Cost: fits with a variance
+  at 0 about twice as long (30 pspline2d fits 6.3 -> 11.9 s); fits without one unchanged. Not covered: GLMMs
+  (two-stage optimisation) and `semireg_tmb()`.
+
 ## Questions for an outside check
 
 1. Check: in `mgcv::gam(method = "REML")`, does an unpenalised basis column equal to the intercept change the
@@ -111,5 +120,7 @@ interface"; its help example is commented out). In sommer, a spatial spline is t
    intercept?
 4. Check: in brms, is an `Xs` column equal to a constant, next to the model intercept, unidentified under the
    default flat prior on `b`?
-5. Check: for `lme(y ~ x, random = list(g = pdIdent(~ Z - 1)))` with Z a spline basis of x, is the fixed-part
+5. Check: can a REML fit with several variance components stop at a local optimum where some variances are 0, and
+   does restarting from that point with the zero variances set positive find a higher REML?
+6. Check: for `lme(y ~ x, random = list(g = pdIdent(~ Z - 1)))` with Z a spline basis of x, is the fixed-part
    curve the linear part only, not the fitted smooth?

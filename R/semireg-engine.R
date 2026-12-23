@@ -242,10 +242,36 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
                          devfun0 = function() do.call(lme4::mkGlmerDevfun, c(dfl, list(family = family)))))
   dfl$REML <- lf$REML
   devfun <- do.call(lme4::mkLmerDevfun, dfl)
-  opt <- lme4::optimizeLmer(devfun, start = start, verbose = verbose, optimizer = control$optimizer,
-                            control = control$optCtrl, calc.derivs = calc, ...)
+  run <- function(st) lme4::optimizeLmer(devfun, start = st, verbose = verbose, optimizer = control$optimizer,
+                                         control = control$optCtrl, calc.derivs = calc, ...)
+  opt <- pm_sr_restart(devfun, run(start), run)
   list(semer = lme4::mkMerMod(environment(devfun), opt, reTrms, lf$fr, mc, lme4conv = conv(devfun, opt)),
-       devfun = devfun)
+       devfun = devfun, restart = attr(opt, "pm_restart"))
+}
+
+## A second start for the REML of a gaussian fit (dev/review-splines-other-classes.md, P5). With several variances
+## lme4 can stop where some are 0 and the rest fit the data, a local optimum: lme4's own restart_edge only restarts
+## when a small step off 0 lowers the deviance, which it does not there. On a 12 x 10 pspline2d field (5 variances)
+## semireg stopped at REML -57.066 against -56.958 (gam, gamm4, 30 random starts; 1 of 40 simulated fields); a
+## restart from the fit with its zero variances set to 1 (the scale of lme4's start, blocks are scaled in
+## pm_sm_build()) reached -56.958 in each case. Run only when some but not all variances are 0. The better fit is
+## kept; 'pm_restart' records both REMLs when the restart won (advice 'reml_restart'). 'run(start)' optimises from
+## 'start'; the deviance function is evaluated last at the parameters kept (mkMerMod() reads its state).
+pm_sr_restart <- function(devfun, opt, run) {
+  th <- opt$par
+  lower <- environment(devfun)$lower
+  zero <- lower == 0 & th < 1e-4
+  if (length(th) < 2 || !any(zero) || all(zero[lower == 0])) return(opt)
+  st <- th
+  st[zero] <- 1
+  opt2 <- tryCatch(run(st), error = function(e) NULL)
+  if (!is.null(opt2) && opt2$fval < opt$fval - 2e-4) {
+    attr(opt2, "pm_restart") <- c(first = -opt$fval/2, restart = -opt2$fval/2)
+    devfun(opt2$par)
+    return(opt2)
+  }
+  devfun(opt$par)
+  opt
 }
 
 ## Smooth blocks with at least as many columns as observations ("wide": a

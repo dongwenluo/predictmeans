@@ -2,6 +2,12 @@
 
 ## Changes that affect results
 
+* `semireg()` (gaussian, lme4 engine): when lme4 stops with some variances at 0 and others not, the fit is
+  restarted once with the zero variances set positive, and the higher REML is kept (advice `reml_restart` says so).
+  On a 12 x 10 field with `s(col, row, bs = "pspline2d")` lme4 had stopped at a local optimum (REML -57.07 against
+  -56.96; treatment differences 1.5e-2 off, SEs up to 10%); in a simulation this happened in 1 field of 40. Fits
+  with variances at 0 take about twice as long.
+
 * predictmeans' own spline bases `s(x, bs = "os")`, `"ztps"` and `"user"` now carry mgcv's sum-to-zero constraint
   in fitters other than `semireg()`. `gam()` and `bam()` fits with them now give `semireg()`'s REML fit (before, the
   basis's constant doubled the intercept and curves were about 1e-4 off); `gamm()`, `gamm4()` and brms, which

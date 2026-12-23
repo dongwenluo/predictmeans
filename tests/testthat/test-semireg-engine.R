@@ -485,3 +485,22 @@ test_that("advice joint_mixture: only for mixture joint rows with p in (0.05, 0.
   x <- pm_add_advice(structure(list(fixed = NULL, smooth = NULL), class = "pm_semi_anova"), pm_advice_joint_mixture(NULL))
   expect_identical(nrow(advice(x)), 0L)
 })
+
+test_that("a second REML start leaves a local optimum with variances at 0 (P5)", {
+  skip_on_cran()
+  set.seed(2)
+  d <- cbind(expand.grid(col = 1:12, row = 1:10), trt = factor(sample(rep(1:6, 20))))
+  d$y <- as.numeric(d$trt) / 2 + sin(d$col / 3) + cos(d$row / 4) + rnorm(120, sd = 0.3)
+  fo <- y ~ trt + s(col, row, bs = "pspline2d", xt = list(grid = list(col = 1:12, row = 1:10), nseg = c(6, 4)))
+  sr <- suppressMessages(semireg(fo, data = d))
+  g <- mgcv::gam(fo, data = d, method = "REML")
+  # lme4 alone stopped at -57.066; gam, gamm4 and 30 random starts of the same deviance function reach -56.958
+  expect_equal(as.numeric(logLik(sr$semer)), -as.numeric(g$gcv.ubre), tolerance = 1e-6)
+  a <- advice(sr)
+  expect_true("reml_restart" %in% a$id)
+  expect_match(a$text[a$id == "reml_restart"], "-57.066.*-56.958")
+  # a fit whose restart finds nothing better keeps the first fit and says nothing
+  set.seed(1)
+  d$y <- as.numeric(d$trt) / 2 + sin(d$col / 3) + cos(d$row / 4) + rnorm(120, sd = 0.3)
+  expect_false("reml_restart" %in% advice(suppressMessages(semireg(fo, data = d)))$id)
+})

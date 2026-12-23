@@ -120,6 +120,7 @@ pm_advice_get <- function(x) {
 #'   \code{variance_test_boundary} \tab varcomp \tab how to test a variance against zero (\code{test = TRUE}) \cr
 #'   \code{ranef_conditional_fixed} \tab se_ranef \tab conditional SEs of a random term that contains a fixed factor \cr
 #'   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
+#'   \code{reml_restart} \tab semireg \tab lme4 stopped at a local optimum of the REML with some variances at 0; a restart reached a higher REML, and that fit is used \cr
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
 #'   \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
@@ -1306,6 +1307,13 @@ pm_semireg_advice <- function(fit) {
       "smooth."), "note")
   }
   semer <- fit$semer
+  rs <- if (methods::.hasSlot(semer, "semireg_info")) semer@semireg_info$restart
+  if (length(rs) == 2) {
+    rows$restart <- pm_advice("reml_restart", paste0(
+      "lme4 first stopped at a local optimum of the REML (log-likelihood ", format(round(rs[["first"]], 3)),
+      ") with some variances at 0; a restart with them set positive reached ", format(round(rs[["restart"]], 3)),
+      ", and that fit is used."), "note")
+  }
   if (isTRUE(pm_singular(semer)) && !length(flat)) {
     rows$sing <- pm_advice("singular_fit", pm_singular_text(), "caution")
   }
