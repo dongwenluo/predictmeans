@@ -22,7 +22,7 @@ Description: Predicted means, standard errors, least significant differences, le
     number of cores.
 Depends: R (>= 4.4.0), lme4, nlme
 Imports: generics, ggplot2 (>= 3.4.0), graphics, grDevices, grid, Matrix, MASS, methods, mgcv, numDeriv, parallel, stats, utils
-Suggests: glmmTMB, ordinal, colorspace, vdiffr, nnet, car, reformulas, TMB, lmerTest, emmeans, marginaleffects, insight, performance, betareg, mmrm, quantreg, survival, coxme, mvtnorm, HRW, pbkrtest, plotly, heritable, VGAM, brms, rstanarm, rstan, posterior, bayestestR, coda, splines2, scam, sommer, rms, lspline, survey, geepack, gee, MCMCglmm, testthat (>= 3.2.0), knitr, rmarkdown, flextable, officer
+Suggests: glmmTMB, ordinal, colorspace, vdiffr, nnet, car, reformulas, TMB, lmerTest, emmeans, marginaleffects, insight, performance, betareg, mmrm, quantreg, survival, coxme, mvtnorm, HRW, pbkrtest, plotly, heritable, VGAM, brms, rstanarm, rstan, posterior, bayestestR, coda, splines2, scam, sommer, enhancer, gamm4, rms, lspline, survey, geepack, gee, MCMCglmm, testthat (>= 3.2.0), knitr, rmarkdown, flextable, officer
 Config/testthat/edition: 3
 Config/testthat/start-first: model-classes, vc-test, p-adjust, advice-models, tree-examples, bayes*, semi*, fit-health,
     varcomp, genstat-grid, cor-ar1xar1, autoplot-curves

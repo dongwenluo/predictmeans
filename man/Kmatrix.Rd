@@ -5,7 +5,8 @@
 \title{Matrix of Coefficients in a Linear Model}
 \usage{
 Kmatrix(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_reduce=mean,
-        exclude=NULL, weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
+        exclude=NULL,
+        weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
         refgrid=FALSE, ...)
 }
 \arguments{

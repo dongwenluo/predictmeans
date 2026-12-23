@@ -265,11 +265,9 @@ number of observations), so that the optimizer starts near the optimum; the vari
 \code{VarCorr()} or \code{varcomp()} is on that scale.
 
 lme4 can stop at a local optimum where some variances are 0 and others not (one field in 40 in a simulation of 2-D
-P-splines): a gaussian fit like that is optimised once more from those variances set to 1 (the scale of the blocks),
-and
-the higher REML is kept (about twice the time; advice \code{reml_restart} says when the restart was used). It is one
-more
-start, not a search: a higher optimum elsewhere can still be missed.
+P-splines): a gaussian fit like that is optimised twice more, from those variances set to 1 (the scale of the blocks)
+and to 0.1, and the highest REML is kept (up to three times the time; advice \code{reml_restart} says when a restart
+was used). It is two more starts, not a search: a higher optimum elsewhere can still be missed.
 }
 
 \section{Moving from 1.x}{

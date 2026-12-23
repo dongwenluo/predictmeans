@@ -113,6 +113,9 @@ interface"; its help example is commented out). In sommer, a spatial spline is t
   (two-stage optimisation) and `semireg_tmb()`.
   Maintainer (2026-12-23): "Keep it for all": the restart runs for every fit with some variances at 0, whatever
   their number (a limit to 3 or more variances was offered and declined).
+  2026-12-24 (Windows CI of the pull request): from 1 alone the restart depends on rounding: with y changed by 1e-13 to
+  1e-7 of itself it missed -56.958 in about a quarter of 75 runs, from 0.1 in none. In 109 fits with variances at 0
+  (pspline2d, two os smooths, t2) 6 stopped short; 1 alone and 0.1 alone each left 3, both 2. So both starts are run.
 
 - P3 (2026-12-23, maintainer: "Start P3"): advice `random_matrix` (`pm_matrix_random()`,
   `pm_advice_matrix_random()`, `R/advice.R`). Found from the fit: the random terms' variables that hold a numeric

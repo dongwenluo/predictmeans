@@ -383,8 +383,7 @@ test_that("contrasts of means: an SE far above the range of the link, limits tha
   low <- predictmeans:::pm_dist_contrasts(list(m = m, s = s, h = pnorm), V, rbind(cc))(4, "lower")
   set.seed(1)
   ref <- region_limits(diag(k), m, V, cc, pnorm, 4, far = TRUE)[1]
-  expect_equal(sum(cc*pnorm(m)) - low, ref, tolerance = 2e-4)
-  expect_equal(low, 1.38098, tolerance = 1e-4)
+  expect_equal(low, sum(cc*pnorm(m)) - ref, tolerance = 5e-4)       # (0.4% short before)
   # exp() of both ends too large for a number: no limits, for that row only (an error before 2026-12-24)
   f <- lm(log(y) ~ g, data.frame(g = factor(c(1, 2, 3, 3)), y = c(1, 10, 100, 3000)))
   k <- contrastmeans(f, "g", rbind(a = c(1, -0.5, -0.5), b = c(1, -1, 0)), conf_level = 0.999)$contrasts

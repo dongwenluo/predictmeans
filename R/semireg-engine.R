@@ -253,9 +253,10 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
 ## lme4 can stop where some are 0 and the rest fit the data, a local optimum: lme4's own restart_edge only restarts
 ## when a small step off 0 lowers the deviance, which it does not there. On a 12 x 10 pspline2d field (5 variances)
 ## semireg stopped at REML -57.066 against -56.958 (gam, gamm4, 30 random starts; 1 of 40 simulated fields,
-## dev/sim-semireg-restart.R); a
-## restart from the fit with its zero variances set to 1 (the scale of lme4's start, blocks are scaled in
-## pm_sm_build()) reached -56.958 in each case. Run only when some but not all variances are 0. The better fit is
+## dev/sim-semireg-restart.R). So
+## it starts again from the fit with its zero variances set to 1 (the scale of lme4's start, blocks are scaled in
+## pm_sm_build()) and to 0.1: from 1 alone, rounding decides whether that field reaches -56.958 (missed on Windows and
+## with y changed by 1e-11 of itself), and in 109 other fits, 6 of them short, either start alone missed 3, both 2. Run only when some but not all variances are 0. The better fit is
 ## kept; 'pm_restart' records both REMLs when the restart won (advice 'reml_restart'). 'run(start)' optimises from
 ## 'start'; the deviance function is evaluated last at the parameters kept (mkMerMod() reads its state).
 pm_sr_restart <- function(devfun, opt, run) {
@@ -263,10 +264,12 @@ pm_sr_restart <- function(devfun, opt, run) {
   lower <- environment(devfun)$lower
   zero <- lower == 0 & th < 1e-4
   if (length(th) < 2 || !any(zero) || all(zero[lower == 0])) return(opt)
-  st <- th
-  st[zero] <- 1
-  opt2 <- tryCatch(run(st), error = function(e) NULL)
-  if (!is.null(opt2) && opt2$fval < opt$fval - 2e-4) {
+  opt2 <- opt
+  for (v in c(1, 0.1)) {
+    o <- tryCatch(run(replace(th, zero, v)), error = function(e) NULL)
+    if (!is.null(o) && o$fval < opt2$fval - 2e-4) opt2 <- o
+  }
+  if (opt2$fval < opt$fval) {
     attr(opt2, "pm_restart") <- c(first = -opt$fval/2, restart = -opt2$fval/2)
     devfun(opt2$par)
     return(opt2)

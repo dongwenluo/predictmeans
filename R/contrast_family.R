@@ -26,7 +26,8 @@
 #' \code{by}.
 #' @usage
 #' contrast_family(.x, family = c("pairwise", "revpairwise", "trt.vs.ctrl", "consec", "poly",
-#'                 "eff", "del.eff"), ref = 1, by = NULL, max_degree = NULL, interaction = NULL, ...)
+#'                 "eff", "del.eff"), ref = 1, by = NULL, max_degree = NULL,
+#'                 interaction = NULL, ...)
 #' @param .x A \code{\link{Kmatrix}} or \code{\link{predictmeans}} result for the model term, or a character vector of
 #'   the level names (then \code{by} can't be used).
 #' @param family The family of contrasts (see Description).
@@ -168,7 +169,7 @@ pm_interaction_coefs <- function(families, f, ref = 1, max_degree = NULL) {
     v <- as.character(f[[k]])
     lk <- unique(v)
     if (length(lk) < 2) stop("Factor ", sQuote(names(f)[k]), " has one level here: no contrasts.", call. = FALSE)
-    if (nrow(f) != length(lk) * nrow(unique(f[-k]))) {
+    if (nrow(f) != length(lk) * (if (ncol(f) > 1) nrow(unique(f[-k])) else 1)) {   # (no column: 0 rows in R 4.4)
       stop("Interaction contrasts need the mean of every combination of ", paste(sQuote(names(f)), collapse = ", "),
            ".", call. = FALSE)
     }

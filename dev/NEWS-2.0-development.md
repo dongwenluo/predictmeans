@@ -6034,3 +6034,14 @@ branch.
   changed the limits by up to 50%. (6) SEs above 20 on the link scale with q above 2.8: finer angles (`fine`), 0 of 234
   new sides short. (7) A contrast of zeros: no warning, no `response.df`. (8) `average-df.R`: the df of `average =
   "response"` means, 23,278 fits: their own df miss 2.7 and 2.5% a side, the link-scale mean's 2.0 and 2.0%: kept. Tests for 1 to 7.
+- 2026-12-24, CI of the pull request (local R CMD check without the tests and without --as-cran had missed these): (1)
+  `pm_sr_restart()` starts from the zero variances at 1 and at 0.1 (review note P5: from 1 alone rounding decided). (2)
+  `contrast_family(interaction = )` with one factor left stopped in R 4.4 (`unique()` of a data frame without columns has
+  0 rows there). (3) gamm4 and enhancer (tests) in Suggests. (4) Rd lines over 90/100 characters. (5) The test of a very
+  large SE compares the distance searched, not the limit near 0.
+- 2026-12-24, `covariatemeans()` (the maintainer's outside check, a dwreml fit): the empty-cell check bound `preddf` (rows
+  of the fit) to the model frame or the user's `data` (all rows): stopped when they differ. Reproduced for every class
+  with `data` holding NA responses and for `lme` without `data`; an `lmer` fit with an empty cell stopped on its NA df.
+  Now `pm_cells_seen()` (`R/empty-cells.R`) reads the cells from `preddf` alone, once, before anything is computed, for
+  Bayesian fits too. The proposed patch (three sources of data in order, `cbind()` when the rows agree) was not used:
+  no other data are needed.

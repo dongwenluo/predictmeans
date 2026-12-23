@@ -25,7 +25,8 @@
 #'   or through smooth terms (\code{s(x)}, \code{te(x, z)}, \code{s(x, by = A)}) of a \code{gam}.
 #' @usage
 #' Kmatrix(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_reduce=mean,
-#'         exclude=NULL, weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
+#'         exclude=NULL,
+#'         weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
 #'         refgrid=FALSE, ...)
 #' @param model A fitted model: \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer},
 #' \code{glmer}, \code{glmmTMB}, \code{gam}/\code{bam} (package \pkg{mgcv}; for \code{gamm} use its

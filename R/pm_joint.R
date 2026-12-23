@@ -36,8 +36,8 @@
 #' pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
 #'          df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-#'          weights = c("equal", "proportional", "outer", "cells", "flat", "rows"), vcov = NULL,
-#'          advice = TRUE, mean_type = NULL)
+#'          weights = c("equal", "proportional", "outer", "cells", "flat", "rows"),
+#'          vcov = NULL, advice = TRUE, mean_type = NULL)
 #' @param model A fitted model, as for \code{\link{predictmeans}}; not a \code{\link{semireg}} fit (use
 #'   \code{anova()} of the fit). Or a \code{predictmeans()} result: tested without the model, with the result's
 #'   settings and the same numbers (as for \code{\link{contrastmeans}}).

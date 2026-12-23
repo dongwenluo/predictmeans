@@ -190,8 +190,10 @@ ct <- contrastmeans(fm, "nitro:Variety", ctrmatrix=cm, joint=TRUE)
 ct
 as.data.frame(ct)
 
-# 5. Contrasts of a saved result, without the model; the change of a probability against the first period
-gm <- glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), family = binomial, data = cbpp)
+# 5. Contrasts of a saved result, without the model; the change of a probability against the
+# first period
+gm <- glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), family = binomial,
+  data = cbpp)
 pm <- predictmeans(gm, "period")
 contrastmeans(pm, "trt.vs.ctrl", adj="holm")$contrasts[c("contrast", "odds.ratio", "response",
   "response.conf.low", "response.conf.high", "p.adj")]

@@ -7,8 +7,8 @@
 pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
          df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-         weights = c("equal", "proportional", "outer", "cells", "flat", "rows"), vcov = NULL,
-         advice = TRUE, mean_type = NULL)
+         weights = c("equal", "proportional", "outer", "cells", "flat", "rows"),
+         vcov = NULL, advice = TRUE, mean_type = NULL)
 }
 \arguments{
 \item{model}{A fitted model, as for \code{\link{predictmeans}}; not a \code{\link{semireg}} fit (use
