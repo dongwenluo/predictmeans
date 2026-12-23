@@ -119,8 +119,6 @@ test_that("exact = TRUE counts the observed statistic unless perms enumerate eve
   expect_equal(r$COEFFICENTS["Days", "Perm_p_value"], 1/20)
   # all 24 permutations of 4 observations: the exact p-value, without the +1
   d4 <- data.frame(y = c(1.2, 3.1, 2.2, 5.3), x = 1:4)
-  perm_all <- function(v) if (length(v) == 1) list(v) else
-    do.call(c, lapply(seq_along(v), function(i) lapply(perm_all(v[-i]), function(r) c(v[i], r))))
   P <- do.call(cbind, perm_all(1:4))
   for (m in c("raw", "freedman-lane")) {
     e <- permmodels(lm(y ~ x, d4), perms = P, exact = TRUE, method = m)

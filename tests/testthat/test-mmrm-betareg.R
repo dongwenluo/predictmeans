@@ -2,7 +2,6 @@
 ## mmrm: SAS PROC MIXED runs of dev/sas/pm-reference.sas (unstructured, 3 times, runs 12 and 16) and
 ## dev/sas/pm-reference-ar1.sas (AR(1), 4 times, 5 of 48 values missing); betareg and glm.nb: emmeans.
 
-q <- function(e) suppressWarnings(suppressMessages(e))
 
 ## within one unit of SAS's last printed digit, or 0.1%
 mm_agree <- function(r, s) {
@@ -16,7 +15,7 @@ mm_compare <- function(m, S, ntime) {
   add <- function(what, key, s, r) out[[length(out) + 1]] <<- data.frame(what = what, key = key, sas = s, r = r)
   for (eff in c("Group", "Time", "Group*Time")) {
     term <- sub("\\*", ":", eff)
-    p <- q(predictmeans(m, term))
+    p <- quiet(predictmeans(m, term))
     vars <- strsplit(term, ":")[[1]]
     L <- S[S$table == "lsmeans" & S$effect == eff, ]
     key <- if (eff == "Group*Time") paste(L$level1, L$level2, sep = ":") else L$level1
@@ -32,8 +31,8 @@ mm_compare <- function(m, S, ntime) {
     add("diff df", paste(k1, k2), D$df, p$pairs$df[j])
   }
   last <- cbind(diag(ntime - 1), -1)                 # SAS's basis: each level against the last
-  jt <- rbind(q(pm_joint(m, "Group")), q(pm_joint(m, "Time")),
-              q(pm_joint(m, "Group:Time", ctrmatrix = kronecker(rbind(c(1, -1)), last))))
+  jt <- rbind(quiet(pm_joint(m, "Group")), quiet(pm_joint(m, "Time")),
+              quiet(pm_joint(m, "Group:Time", ctrmatrix = kronecker(rbind(c(1, -1)), last))))
   T3 <- S[S$table == "tests3", ]
   i <- match(T3$effect, c("Group", "Time", "Group*Time"))
   add("F", T3$effect, T3$F, jt$F.ratio[i])
@@ -75,7 +74,7 @@ test_that("mmrm with Satterthwaite df equals SAS DDFM=SATTERTHWAITE (unstructure
   r <- mm_compare(ma, mm_ref_ar1()[mm_ref_ar1()$ddfm == "SATTERTHWAITE", ], 4)
   expect_equal(nrow(r), 118)
   mm_check(r, "AR1 SATTERTHWAITE")
-  p <- q(predictmeans(ma, "Group"))
+  p <- quiet(predictmeans(ma, "Group"))
   expect_equal(p$settings$df_method, "Satterthwaite (mmrm)")
   expect_equal(p$settings$source, "model")
   expect_false(any(c("foreign_basis", "mmrm_kr_parametrisation") %in% advice(p)$id))
@@ -90,12 +89,12 @@ test_that("mmrm Kenward-Roger with vcov = \"Kenward-Roger-Linear\" equals SAS DD
   ma <- mmrm::mmrm(Y ~ Group * Time + ar1(Time | Subj), data = mm_ar1_data(), method = "Kenward-Roger",
                    vcov = "Kenward-Roger-Linear")
   mm_check(mm_compare(ma, mm_ref_ar1()[mm_ref_ar1()$ddfm == "KR(FIRSTORDER)", ], 4), "AR1 KR(FIRSTORDER)")
-  p <- q(predictmeans(ma, "Group"))
+  p <- quiet(predictmeans(ma, "Group"))
   expect_equal(p$settings$df_method, "Kenward-Roger (mmrm, vcov = \"Kenward-Roger-Linear\")")
   expect_false("mmrm_kr_parametrisation" %in% advice(p)$id)
   # mmrm's default Kenward-Roger covariance depends on its parametrisation: SEs below the unadjusted ones here
   md <- mmrm::mmrm(Y ~ Group * Time + us(Time | Subj), data = mm_un_data(), method = "Kenward-Roger")
-  pd <- q(predictmeans(md, "Group"))
+  pd <- quiet(predictmeans(md, "Group"))
   expect_lt(pd$means$std.error[1], 0.6902)                         # SAS: 0.6902 (KR = unadjusted here)
   expect_true("mmrm_kr_parametrisation" %in% advice(pd)$id)
 })
@@ -106,7 +105,7 @@ test_that("mmrm: means equal emmeans', empty cells, joint test, df_method", {
   skip_if_not_installed("emmeans")
   fev <- mmrm::fev_data
   m <- mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev)
-  r <- q(predictmeans(m, "ARMCD:AVISIT", adj = "none"))
+  r <- quiet(predictmeans(m, "ARMCD:AVISIT", adj = "none"))
   em <- emmeans::emmeans(m, ~ ARMCD * AVISIT)
   e <- merge(r$means, as.data.frame(em), by = c("ARMCD", "AVISIT"))
   expect_equal(e$estimate, e$emmean, tolerance = 1e-6)
@@ -115,20 +114,20 @@ test_that("mmrm: means equal emmeans', empty cells, joint test, df_method", {
   expect_equal(sort(r$pairs$df), sort(as.data.frame(pairs(em, adjust = "none"))$df), tolerance = 1e-6)
   # the joint F test: mmrm's df_md()
   L <- t(sapply(1:4, function(i) replace(numeric(8), c(2 * i - 1, 2 * i), c(-1, 1))))
-  cj <- q(contrastmeans(m, "ARMCD:AVISIT", ctrmatrix = L, joint = TRUE))
+  cj <- quiet(contrastmeans(m, "ARMCD:AVISIT", ctrmatrix = L, joint = TRUE))
   ref <- mmrm::df_md(m, L %*% Kmatrix(m, "ARMCD:AVISIT")$K)
   expect_equal(c(cj$joint$df2, cj$joint$F.ratio), c(ref$denom_df, ref$f_stat), tolerance = 1e-6)
   # an empty cell (an aliased coefficient)
   m2 <- mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev[!(fev$ARMCD == "TRT" & fev$AVISIT == "VIS4"), ])
-  e2 <- merge(q(predictmeans(m2, "ARMCD:AVISIT"))$means, as.data.frame(emmeans::emmeans(m2, ~ ARMCD * AVISIT)),
+  e2 <- merge(quiet(predictmeans(m2, "ARMCD:AVISIT"))$means, as.data.frame(emmeans::emmeans(m2, ~ ARMCD * AVISIT)),
               by = c("ARMCD", "AVISIT"))
   expect_equal(e2$estimate, e2$emmean, tolerance = 1e-6)
   expect_equal(e2$df.x, e2$df.y, tolerance = 1e-6)
   # another df method needs a refit; one mmrm does not offer is not available; "residual" keeps the fit's df
   expect_warning(predictmeans(m, "ARMCD", df_method = "Kenward-Roger"), "refit with mmrm")
   expect_warning(predictmeans(m, "ARMCD", df_method = "containment"), "not available for mmrm")
-  own <- q(predictmeans(m, "ARMCD"))$means$df
-  expect_equal(q(predictmeans(m, "ARMCD", df_method = "residual"))$means$df, own)
+  own <- quiet(predictmeans(m, "ARMCD"))$means$df
+  expect_equal(quiet(predictmeans(m, "ARMCD", df_method = "residual"))$means$df, own)
   mr <- mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev, method = "Residual")
   pr <- predictmeans(mr, "ARMCD", df_method = "residual")                       # no warning: the fit's method
   expect_true(all(is.finite(pr$means$df)))
@@ -137,8 +136,8 @@ test_that("mmrm: means equal emmeans', empty cells, joint test, df_method", {
   expect_no_warning(predictmeans(mb, "ARMCD", df_method = "between-within"))
   # the KR advice only when its covariance gives the SEs
   mk <- mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev, method = "Kenward-Roger")
-  expect_true("mmrm_kr_parametrisation" %in% advice(q(predictmeans(mk, "ARMCD")))$id)
-  expect_false("mmrm_kr_parametrisation" %in% advice(q(predictmeans(mk, "ARMCD", vcov = as.matrix(vcov(m)))))$id)
+  expect_true("mmrm_kr_parametrisation" %in% advice(quiet(predictmeans(mk, "ARMCD")))$id)
+  expect_false("mmrm_kr_parametrisation" %in% advice(quiet(predictmeans(mk, "ARMCD", vcov = as.matrix(vcov(m)))))$id)
 })
 
 test_that("betareg: the mean model, z tests, proportions; equal to emmeans with a precision model", {
@@ -147,7 +146,7 @@ test_that("betareg: the mean model, z tests, proportions; equal to emmeans with 
   skip_if_not_installed("emmeans")
   data("GasolineYield", package = "betareg")
   m <- betareg::betareg(yield ~ batch + temp | temp, data = GasolineYield)
-  r <- q(predictmeans(m, "batch", adj = "none"))
+  r <- quiet(predictmeans(m, "batch", adj = "none"))
   e <- as.data.frame(emmeans::emmeans(m, ~ batch, mode = "link"))
   er <- as.data.frame(emmeans::emmeans(m, ~ batch, mode = "link", type = "response"))
   expect_equal(r$means$estimate, e$emmean, tolerance = 1e-6)
@@ -167,7 +166,7 @@ test_that("betareg: the mean model, z tests, proportions; equal to emmeans with 
 test_that("glm.nb works through glm: means equal emmeans', z tests", {
   skip_if_not_installed("emmeans")
   m <- MASS::glm.nb(Days ~ Eth * Sex + Age, data = MASS::quine)
-  r <- q(predictmeans(m, "Age"))
+  r <- quiet(predictmeans(m, "Age"))
   e <- as.data.frame(emmeans::emmeans(m, ~ Age))
   er <- as.data.frame(emmeans::emmeans(m, ~ Age, type = "response"))
   expect_equal(r$means$estimate, e$emmean, tolerance = 1e-6)

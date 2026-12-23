@@ -1,9 +1,3 @@
-oats_fac <- function() {
-  d <- as.data.frame(nlme::Oats)
-  d$nitro <- factor(d$nitro)
-  d
-}
-
 test_that("autoplot() draws the means with one LSD bar per atvar panel", {
   skip_on_cran()
   fm <- lm(yield ~ Block + nitro*Variety, data = oats_fac())

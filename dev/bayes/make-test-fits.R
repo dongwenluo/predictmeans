@@ -1,4 +1,4 @@
-## Small brms fits saved for tests/testthat/test-bayes.R (no Stan compilation in the tests). The compiled model is
+## Small brms fits saved for tests/testthat/test-bayes*.R (no Stan compilation in the tests). The compiled model is
 ## dropped (fit@stanmodel), which leaves the draws, data and formula the tests use. Run from the package root:
 ##   Rscript dev/bayes/make-test-fits.R
 library(brms)

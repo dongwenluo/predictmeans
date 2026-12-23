@@ -34,30 +34,29 @@ pm_ne_check <- function(r) {
 test_that("a level aliased with a covariate fixed elsewhere: NA in every class, gam and semireg included", {
   skip_on_cran()
   d <- pm_ne_data()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   fits <- list(lm = lm(log(y) ~ A + z + x, d), glm = glm(cnt ~ A + z + x, poisson, d),
-               lmer = q(lme4::lmer(log(y) ~ A + z + x + (1 | Blk), d)),
-               glmer = q(lme4::glmer(cnt ~ A + z + x + (1 | Blk), d, family = poisson)),
+               lmer = quiet(lme4::lmer(log(y) ~ A + z + x + (1 | Blk), d)),
+               glmer = quiet(lme4::glmer(cnt ~ A + z + x + (1 | Blk), d, family = poisson)),
                gam = mgcv::gam(cnt ~ A + z + s(x), data = d, family = poisson),
-               semireg = q(semireg(log(y) ~ A + z + s(x) + (1 | Blk), data = d)),
-               semireg_pois = q(semireg(cnt ~ A + z + s(x) + (1 | Blk), data = d, family = poisson)))
+               semireg = quiet(semireg(log(y) ~ A + z + s(x) + (1 | Blk), data = d)),
+               semireg_pois = quiet(semireg(cnt ~ A + z + s(x) + (1 | Blk), data = d, family = poisson)))
   if (requireNamespace("glmmTMB", quietly = TRUE))
     fits$tmb <- glmmTMB::glmmTMB(cnt ~ A + z + x + (1 | Blk), d, family = poisson)
   for (nm in names(fits)) {
-    r <- q(predictmeans(fits[[nm]], "A", covariate = c(z = 0)))
+    r <- quiet(predictmeans(fits[[nm]], "A", covariate = c(z = 0)))
     pm_ne_check(r)
   }
   # gam: the estimable means are those of predict.gam(); a3 is estimable at its own z = 1 only
   g <- fits$gam
-  r0 <- q(predictmeans(g, "A", covariate = c(z = 0)))
+  r0 <- quiet(predictmeans(g, "A", covariate = c(z = 0)))
   nd <- data.frame(A = factor(c("a1", "a2"), levels(d$A)), z = 0, x = mean(d$x))
   expect_equal(r0$means$estimate[1:2], as.vector(predict(g, nd)), tolerance = 1e-10)
-  r1 <- q(predictmeans(g, "A", covariate = c(z = 1)))
+  r1 <- quiet(predictmeans(g, "A", covariate = c(z = 1)))
   expect_identical(r1$means$estimable, c(FALSE, FALSE, TRUE))
   expect_equal(r1$means$estimate[3], as.vector(predict(g, data.frame(A = factor("a3", levels(d$A)), z = 1,
                                                                        x = mean(d$x)))), tolerance = 1e-10)
   # by default each level takes its own value of z: all estimable, the same as at those values
-  rd <- q(predictmeans(g, "A"))
+  rd <- quiet(predictmeans(g, "A"))
   expect_true(all(rd$means$estimable))
   expect_equal(rd$means$estimate, c(r0$means$estimate[1:2], r1$means$estimate[3]), tolerance = 1e-10)
   # a gam whose parametric part is identified: no null space, nothing changes
@@ -69,7 +68,6 @@ test_that("a level aliased with a covariate fixed elsewhere: NA in every class, 
 
 test_that("gaussian gam: an aliased level is found from the rank (mgcv splits its coefficient, no zero)", {
   skip_on_cran()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   set.seed(2)
   d <- data.frame(g = factor(rep(1:4, each = 15)), z = runif(60))
   d$x2 <- as.numeric(d$g == "4")
@@ -77,11 +75,11 @@ test_that("gaussian gam: an aliased level is found from the rank (mgcv splits it
   m <- mgcv::gam(y ~ g + x2 + s(z), data = d)
   expect_length(pm_gam_dropped(m), 0)                        # (no zeroed coefficient: the old trigger missed it)
   expect_true(pm_gam_rank_deficient(m))
-  r0 <- q(predictmeans(m, "g", covariate = c(x2 = 0)))
+  r0 <- quiet(predictmeans(m, "g", covariate = c(x2 = 0)))
   expect_identical(r0$means$estimable, c(TRUE, TRUE, TRUE, FALSE))
   expect_true(is.na(r0$means$estimate[4]))
   nd <- data.frame(g = factor(1:4), x2 = c(0, 0, 0, 1), z = mean(d$z))
-  rd <- q(predictmeans(m, "g"))                              # each level at its own x2, as lm
+  rd <- quiet(predictmeans(m, "g"))                              # each level at its own x2, as lm
   expect_equal(rd$means$estimate, as.vector(predict(m, nd)), tolerance = 1e-10)
   expect_true("aliased_covariate" %in% advice(rd)$id)
   expect_false(pm_gam_rank_deficient(mgcv::gam(y ~ g + s(z), data = d)))

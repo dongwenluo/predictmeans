@@ -232,6 +232,8 @@ pm_estimate <- function(opt) {
          "for each covariate in 'covariate', or use covariatemeans() or Kmatrix() for several values.", call. = FALSE)
   }
   mdf <- if (is.null(opt$mdf)) ctr.matrix$data else opt$mdf
+  # (a term written factor(trt) is a column of a model frame, not of the plain data an lme fit keeps)
+  for (v in setdiff(opt$vars, names(mdf))) mdf[[v]] <- eval(str2lang(v), mdf, environment(formula(opt$model)))
   inf <- pm_inference(opt$model, opt$df_method, opt$vcov_adjust, opt$vcov_adjust_default, opt$vcov, opt$permlist,
                       term_df = TRUE)
   mp <- inf$mp

@@ -12,7 +12,6 @@ user_pen_data <- function() {
 test_that("a B-spline basis with a difference penalty equals gam's P-spline: curves, SEs, slopes, both engines", {
   skip_if_not_installed("glmmTMB")
   skip_on_cran()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   d <- user_pen_data()
   k <- 12
   kn <- mgcv::smoothCon(mgcv::s(x, bs = "ps", k = k), data = d, absorb.cons = FALSE)[[1]]$knots
@@ -23,22 +22,22 @@ test_that("a B-spline basis with a difference penalty equals gam's P-spline: cur
     P <- crossprod(diff(diag(k), differences = m))
     gp <- mgcv::gam(y ~ g + s(x, bs = "ps", k = k, m = c(2, m)) + s(blk, bs = "re"), data = d, method = "REML")
     ref <- predict(gp, nd, exclude = "s(blk)", se.fit = TRUE)
-    fu <- q(semireg(y ~ g + s(x, bs = "user", xt = list(basis = bfun, penalty = P)) + (1 | blk), data = d))
+    fu <- quiet(semireg(y ~ g + s(x, bs = "user", xt = list(basis = bfun, penalty = P)) + (1 | blk), data = d))
     expect_equal("x" %in% names(lme4::fixef(fu$semer)), m == 2)
-    sp <- q(semipred(fu, "g", "x", at = xs, plot = FALSE))$means
+    sp <- quiet(semipred(fu, "g", "x", at = xs, plot = FALSE))$means
     sp <- sp[sp$g == "a", ]
     expect_equal(sp$estimate, as.vector(ref$fit), tolerance = 1e-6)
     expect_equal(sp$std.error, as.vector(ref$se.fit), tolerance = 1e-6)
-    ft <- q(semireg_tmb(y ~ g + s(x, bs = "user", xt = list(basis = bfun, penalty = P)) + (1 | blk), data = d))
+    ft <- quiet(semireg_tmb(y ~ g + s(x, bs = "user", xt = list(basis = bfun, penalty = P)) + (1 | blk), data = d))
     expect_equal(as.vector(predict(ft, newdata = nd, re.form = NA)), as.vector(ref$fit), tolerance = 1e-6)
   }
   P <- crossprod(diff(diag(k), differences = 2))
-  fu <- q(semireg(y ~ g + s(x, bs = "user", xt = list(basis = bfun, penalty = P)) + (1 | blk), data = d))
+  fu <- quiet(semireg(y ~ g + s(x, bs = "user", xt = list(basis = bfun, penalty = P)) + (1 | blk), data = d))
   h <- 1e-5
   dref <- (predict(gp <- mgcv::gam(y ~ g + s(x, bs = "ps", k = k) + s(blk, bs = "re"), data = d, method = "REML"),
                    transform(nd, x = x + h), exclude = "s(blk)") -
              predict(gp, transform(nd, x = x - h), exclude = "s(blk)"))/(2*h)
-  sl <- q(semipred(fu, "g", "x", at = xs, deriv = 1, plot = FALSE))$slopes
+  sl <- quiet(semipred(fu, "g", "x", at = xs, deriv = 1, plot = FALSE))$slopes
   expect_equal(sl$estimate[sl$g == "a"], as.vector(dref), tolerance = 1e-5)
 })
 
@@ -73,25 +72,24 @@ test_that("an empty index in a formula's expression (x[, -1]) no longer breaks t
 
 test_that("xt$penalty with third differences (quadratic fixed part), a factor 'by' and a sparse penalty", {
   skip_on_cran()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   d <- user_pen_data()
   k <- 12
   kn <- mgcv::smoothCon(mgcv::s(x, bs = "ps", k = k), data = d, absorb.cons = FALSE)[[1]]$knots
   bfun <- function(x) splines::splineDesign(kn, x, ord = 4, outer.ok = TRUE)
   nd <- data.frame(g = factor(c("a", "b")), x = 1.37, blk = d$blk[1])
   P3 <- crossprod(diff(diag(k), differences = 3))
-  f3 <- q(semireg(y ~ g + s(x, bs = "user", xt = list(basis = bfun, penalty = P3)), data = d))
+  f3 <- quiet(semireg(y ~ g + s(x, bs = "user", xt = list(basis = bfun, penalty = P3)), data = d))
   expect_true("I(x^2)" %in% names(lme4::fixef(f3$semer)))
   g3 <- mgcv::gam(y ~ g + s(x, bs = "ps", k = k, m = c(2, 3)), data = d, method = "REML")
-  expect_equal(q(predictmeans(f3, "g", covariate = c(x = 1.37)))$means$estimate, as.vector(predict(g3, nd)),
+  expect_equal(quiet(predictmeans(f3, "g", covariate = c(x = 1.37)))$means$estimate, as.vector(predict(g3, nd)),
                tolerance = 1e-6)
   P2 <- crossprod(diff(diag(k), differences = 2))
-  fb <- q(semireg(y ~ g + s(x, by = g, bs = "user", xt = list(basis = bfun, penalty = P2)), data = d))
+  fb <- quiet(semireg(y ~ g + s(x, by = g, bs = "user", xt = list(basis = bfun, penalty = P2)), data = d))
   gb <- mgcv::gam(y ~ g + s(x, by = g, bs = "ps", k = k), data = d, method = "REML")
-  expect_equal(q(predictmeans(fb, "g", covariate = c(x = 1.37)))$means$estimate, as.vector(predict(gb, nd)),
+  expect_equal(quiet(predictmeans(fb, "g", covariate = c(x = 1.37)))$means$estimate, as.vector(predict(gb, nd)),
                tolerance = 1e-5)
-  fs <- q(semireg(y ~ g + s(x, bs = "user", xt = list(basis = bfun, penalty = Matrix::Matrix(P2, sparse = TRUE))),
+  fs <- quiet(semireg(y ~ g + s(x, bs = "user", xt = list(basis = bfun, penalty = Matrix::Matrix(P2, sparse = TRUE))),
                   data = d))
-  fd <- q(semireg(y ~ g + s(x, bs = "user", xt = list(basis = bfun, penalty = P2)), data = d))
+  fd <- quiet(semireg(y ~ g + s(x, bs = "user", xt = list(basis = bfun, penalty = P2)), data = d))
   expect_equal(as.numeric(logLik(fs$semer)), as.numeric(logLik(fd$semer)), tolerance = 1e-8)
 })

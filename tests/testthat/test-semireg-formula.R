@@ -23,7 +23,6 @@ sf_data <- function(n = 400, seed = 1) {
 test_that("formula smooths: the same fit as gam(method = 'REML'), fixed parts added automatically", {
   skip_on_cran()
   d <- sf_data()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   cases <- list(
     list(y ~ s(x), y ~ s(x), "x"),
     list(y ~ s(x, bs = "cr", k = 12), y ~ s(x, bs = "cr", k = 12), "x"),
@@ -42,7 +41,7 @@ test_that("formula smooths: the same fit as gam(method = 'REML'), fixed parts ad
     list(y ~ s(x, bs = "cp", k = 10), y ~ s(x, bs = "cp", k = 10), character(0)),
     list(y ~ s(x, by = f) + (1 | id), y ~ f + s(x, by = f) + s(id, bs = "re"), c("f", "f:x")))
   for (cs in cases) {
-    s <- q(semireg(cs[[1]], data = d))
+    s <- quiet(semireg(cs[[1]], data = d))
     g <- mgcv::gam(cs[[2]], data = d, method = "REML")
     lab <- deparse(cs[[1]])
     expect_equal(unname(fitted(s$semer)), unname(fitted(g)), tolerance = 1e-4, label = lab)
@@ -50,18 +49,17 @@ test_that("formula smooths: the same fit as gam(method = 'REML'), fixed parts ad
     expect_true(all(cs[[3]] %in% fx), label = lab)
   }
   # writing the fixed part or not: the same model
-  a <- q(semireg(y ~ s(x, by = f), data = d))
-  b <- q(semireg(y ~ f*x + s(x, by = f), data = d))
+  a <- quiet(semireg(y ~ s(x, by = f), data = d))
+  b <- quiet(semireg(y ~ f*x + s(x, by = f), data = d))
   expect_equal(as.numeric(logLik(a$semer)), as.numeric(logLik(b$semer)), tolerance = 1e-8)
 })
 
 test_that("bs = 'os' and 'ztps': the mixed model with the O'Sullivan or thin-plate basis (as 1.x's smZ())", {
   d <- sf_data()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   pairs <- list(
-    list(q(semireg(y ~ s(x, bs = "os", k = 12), data = d)),
+    list(quiet(semireg(y ~ s(x, bs = "os", k = 12), data = d)),
          lme_basis(y ~ x, ZOSull(d$x, intKnots = os_knots(d$x, 12), range.x = os_range(d$x)), d)),
-    list(q(semireg(y ~ s(x, z, bs = "ztps", k = 6), data = d)),
+    list(quiet(semireg(y ~ s(x, z, bs = "ztps", k = 6), data = d)),
          lme_basis(y ~ x + z, Ztps(cbind(d$x, d$z), k = 6), d)))
   for (p in pairs) {
     expect_equal(as.numeric(logLik(p[[1]]$semer)), as.numeric(logLik(p[[2]])), tolerance = 1e-6)
@@ -97,26 +95,25 @@ test_that("semipred() and predictmeans() on formula smooths equal predict.gam():
 test_that("formula smooths in GLMMs and glmmTMB; negative binomial SEs of semireg_tmb() no longer scaled by theta", {
   skip_if_not_installed("glmmTMB")
   skip_on_cran()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   set.seed(4)
   n <- 600
   d <- data.frame(x = runif(n, 0, 3), f = gl(2, n/2, labels = c("a", "b")), id = gl(30, 1, n))
   u <- rnorm(30, 0, 0.4)
   d$cnt <- MASS::rnegbin(n, exp(0.3 + sin(2*d$x) + 0.4*(d$f == "b") + u[d$id]), 3)
-  p <- q(semireg(cnt ~ s(x) + f + (1 | id), family = poisson, data = d))
+  p <- quiet(semireg(cnt ~ s(x) + f + (1 | id), family = poisson, data = d))
   gp <- mgcv::gam(cnt ~ s(x) + f + s(id, bs = "re"), family = poisson, data = d, method = "REML")
   expect_lt(max(abs(predict(p$semer) - predict(gp))), 0.05)      # Laplace vs LAML: close
   # glmmTMB's sigma() is theta for nbinom2: the covariance used to be scaled by theta^2
-  t1 <- q(semireg_tmb(cnt ~ s(x, bs = "os", k = 8) + f + (1 | id), family = glmmTMB::nbinom2,
+  t1 <- quiet(semireg_tmb(cnt ~ s(x, bs = "os", k = 8) + f + (1 | id), family = glmmTMB::nbinom2,
                       data = d))
   # lme4 with the negative binomial of glmmTMB's theta: the same model
   th <- glmmTMB::sigma(t1$semer)
-  l1 <- q(semireg(cnt ~ s(x, bs = "os", k = 8) + f + (1 | id),
+  l1 <- quiet(semireg(cnt ~ s(x, bs = "os", k = 8) + f + (1 | id),
                   family = MASS::negative.binomial(theta = th), data = d))
   a <- semipred(t1, "f", "x", at = c(0.5, 1.5, 2.5))$pred_df
   b <- semipred(l1, "f", "x", at = c(0.5, 1.5, 2.5))$pred_df
   expect_equal(a$SE_mu, b$SE_mu, tolerance = 0.05)
-  t2 <- q(semireg_tmb(cnt ~ s(x) + f + (1 | id), family = glmmTMB::nbinom2, data = d))
+  t2 <- quiet(semireg_tmb(cnt ~ s(x) + f + (1 | id), family = glmmTMB::nbinom2, data = d))
   expect_equal(names(t2$u_lst), "s_x")
   expect_true(all(is.finite(semipred(t2, "f", "x")$pred_df$SE_mu)))
 })
@@ -133,12 +130,11 @@ test_that("formula smooths: refusals with a message", {
 
 test_that("s(x, f): common curve + deviation curves with one variance, as the same model in lme", {
   skip_on_cran()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   set.seed(7)
   n <- 480
   d <- data.frame(x = runif(n, 0, 3), f1 = gl(2, n/2, labels = c("a", "b")), f2 = gl(3, 1, n, labels = c("p", "q", "r")))
   d$y <- sin(2*d$x) + 0.5*(d$f1 == "b")*sin(3*d$x) + 0.3*(d$f2 == "r") + rnorm(n, 0, 0.3)
-  fit <- q(semireg(y ~ s(x, f1, k = 8), data = d))
+  fit <- quiet(semireg(y ~ s(x, f1, k = 8), data = d))
   expect_setequal(names(fit$u_lst), c("s_x", "s_x_f1"))
   fx <- attr(stats::terms(pm_nobars(stats::formula(fit$semer))), "term.labels")
   expect_setequal(fx, c("x", "f1", "x:f1"))
@@ -159,7 +155,7 @@ test_that("s(x, f): common curve + deviation curves with one variance, as the sa
     as.numeric(Zn$s_x %*% fit$u_lst$s_x) + as.numeric(Zn$s_x_f1 %*% fit$u_lst$s_x_f1)
   expect_equal(sp$y[order(sp$f1)], unname(by_hand), tolerance = 1e-8)
   # s(x, f1*f2): a deviation term per factor term, each with its variance; no f1:f2 deviation in these data
-  f2 <- q(semireg(y ~ s(x, f1*f2, k = 8), data = d))
+  f2 <- quiet(semireg(y ~ s(x, f1*f2, k = 8), data = d))
   expect_setequal(names(f2$u_lst), c("s_x", "s_x_f1", "s_x_f2", "s_x_f1_f2"))
   fx2 <- attr(stats::terms(pm_nobars(stats::formula(f2$semer))), "term.labels")
   expect_setequal(fx2, c("x", "f1", "f2", "x:f1", "x:f2", "f1:f2", "x:f1:f2"))
@@ -167,14 +163,14 @@ test_that("s(x, f): common curve + deviation curves with one variance, as the sa
   expect_lt(v["s_x_f1_f2.(Intercept)", "vcov"], 0.1*v["s_x_f1.(Intercept)", "vcov"])
   expect_equal(nrow(predictmeans(f2, "f1:f2", covariate = c(x = 1.5))$means), 6)
   # s(x, f1:f2) is s(x, cell) with the cells as one factor
-  f3 <- q(semireg(y ~ s(x, f1:f2, k = 8), data = d))
+  f3 <- quiet(semireg(y ~ s(x, f1:f2, k = 8), data = d))
   d$cell <- interaction(d$f1, d$f2, sep = ":")
-  f3b <- q(semireg(y ~ s(x, cell, k = 8), data = d))
+  f3b <- quiet(semireg(y ~ s(x, cell, k = 8), data = d))
   expect_equal(as.numeric(logLik(f3$semer)), as.numeric(logLik(f3b$semer)), tolerance = 1e-8)
   expect_equal(nrow(semipred(f3, "f1:f2", "x", at = c(1, 2))$pred_df), 12)
   # surfaces: s(x, z, f)
   d$z <- runif(n)
-  f4 <- q(semireg(y ~ s(x, z, f1, k = 12), data = d))
+  f4 <- quiet(semireg(y ~ s(x, z, f1, k = 12), data = d))
   expect_setequal(names(f4$u_lst), c("s_x_z", "s_x_z_f1"))
   expect_setequal(attr(stats::terms(pm_nobars(stats::formula(f4$semer))), "term.labels"),
                   c("x", "z", "f1", "x:f1", "z:f1"))
@@ -187,13 +183,12 @@ test_that("s(x, f): common curve + deviation curves with one variance, as the sa
 test_that("random curves (s(x) | g): (x | g) plus a spline deviation per level with one variance", {
   skip_on_cran()
   d <- sf_data()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   ctl <- lme4::lmerControl(optimizer = "bobyqa")
-  a <- q(semireg(y ~ s(x, bs = "os", k = 8) + (s(x, k = 5) | id), data = d, control = ctl))
+  a <- quiet(semireg(y ~ s(x, bs = "os", k = 8) + (s(x, k = 5) | id), data = d, control = ctl))
   expect_true("s_x_id" %in% names(a$u_lst))
   # population curve: the random curves are left out (the default is the population smooth)
-  pa <- q(semipred(a, "x", "x"))$pred_df
-  pb <- q(semipred(a, "x", "x", sm_term = "s_x"))$pred_df
+  pa <- quiet(semipred(a, "x", "x"))$pred_df
+  pb <- quiet(semipred(a, "x", "x", sm_term = "s_x"))$pred_df
   expect_equal(pa[[3]], pb[[3]], tolerance = 1e-10)
   expect_equal(pa$SE, pb$SE, tolerance = 1e-10)
   expect_error(semipred(a, "x", "x", sm_term = "s_x_id"), "is not a smooth of this fit")
@@ -202,32 +197,30 @@ test_that("random curves (s(x) | g): (x | g) plus a spline deviation per level w
 
 test_that("xt = list(knots, range) sets the knots and range of the own bases", {
   d <- sf_data()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   kn <- c(0.5, 1, 1.5, 2, 2.5)
-  a <- q(semireg(y ~ s(x, bs = "os", xt = list(knots = kn, range = c(0, 3))), data = d))
+  a <- quiet(semireg(y ~ s(x, bs = "os", xt = list(knots = kn, range = c(0, 3))), data = d))
   b <- lme_basis(y ~ x, ZOSull(d$x, intKnots = kn, range.x = c(0, 3)), d)
   expect_equal(as.numeric(logLik(a$semer)), as.numeric(logLik(b)), tolerance = 1e-6)
   km <- as.matrix(expand.grid(x = c(0.5, 1.5, 2.5), z = c(0.25, 0.75)))
-  a <- q(semireg(y ~ s(x, z, bs = "ztps", xt = list(knots = km)), data = d))
+  a <- quiet(semireg(y ~ s(x, z, bs = "ztps", xt = list(knots = km)), data = d))
   b <- lme_basis(y ~ x + z, Ztps(cbind(d$x, d$z), knots = km), d)
   expect_equal(as.numeric(logLik(a$semer)), as.numeric(logLik(b)), tolerance = 1e-6)
 })
 
 test_that("smooths with fewer distinct covariate values than basis columns: exact map, as gam()", {
   d <- sf_data()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   d$xr <- round(d$x*2)/2                       # 7 distinct values, os basis of 14 columns
-  s1 <- q(semireg(y ~ s(xr, bs = "os", k = 10), data = d))
+  s1 <- quiet(semireg(y ~ s(xr, bs = "os", k = 10), data = d))
   g1 <- mgcv::gam(y ~ s(xr, bs = "os", k = 10), data = d, method = "REML")
   expect_equal(unname(fitted(s1$semer)), unname(fitted(g1)), tolerance = 1e-4)
   nd <- data.frame(xr = seq(0, 3, by = 0.25))
-  p1 <- q(semipred(s1, "xr", "xr"))$pred_df
+  p1 <- quiet(semipred(s1, "xr", "xr"))$pred_df
   i <- match(nd$xr, round(p1$xr, 8))
   expect_gt(sum(!is.na(i)), 5)
   expect_equal(p1$y[i][!is.na(i)], as.numeric(predict(g1, nd))[!is.na(i)], tolerance = 1e-3)
   # a factor smooth with levels of three observations (fewer than the basis columns)
   d2 <- d[!(d$id %in% c("3", "4")) | ave(seq_len(nrow(d)), d$id, FUN = seq_along) <= 3, ]
-  s2 <- q(semireg(y ~ s(x, id, bs = "fs", k = 5), data = droplevels(d2)))
+  s2 <- quiet(semireg(y ~ s(x, id, bs = "fs", k = 5), data = droplevels(d2)))
   g2 <- mgcv::gam(y ~ s(x, id, bs = "fs", k = 5), data = droplevels(d2), method = "REML")
   expect_equal(unname(fitted(s2$semer)), unname(fitted(g2)), tolerance = 1e-4)
 })
@@ -310,7 +303,6 @@ test_that("extractors of a semireg fit are those of its mixed model", {
 test_that("ts, cc and cp smooths: predictmeans() of semireg and semireg_tmb fits equals predict.gam() (REML)", {
   skip_if_not_installed("glmmTMB")
   skip_on_cran()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   set.seed(5309)
   n <- 150
   d <- data.frame(g = factor(rep(c("a", "b", "c"), n/3)), x = runif(n, 0, 2*pi))
@@ -320,11 +312,11 @@ test_that("ts, cc and cp smooths: predictmeans() of semireg and semireg_tmb fits
     f <- stats::as.formula(sprintf('y ~ g + s(x, bs = "%s", k = 10)', b))
     gm <- mgcv::gam(f, data = d, method = "REML")
     ref <- predict(gm, nd, se.fit = TRUE)
-    s <- q(semireg(f, data = d))
-    pm <- q(predictmeans(s, "g", covariate = c(x = 1.37)))
+    s <- quiet(semireg(f, data = d))
+    pm <- quiet(predictmeans(s, "g", covariate = c(x = 1.37)))
     expect_equal(pm$means$estimate, as.vector(ref$fit), tolerance = 1e-6, label = b)
     expect_equal(pm$means$std.error, as.vector(ref$se.fit), tolerance = 1e-6, label = b)
-    st <- q(semireg_tmb(f, data = d))
+    st <- quiet(semireg_tmb(f, data = d))
     expect_equal(as.vector(predict(st, newdata = nd, re.form = NA)), as.vector(ref$fit), tolerance = 1e-6, label = b)
   }
 })

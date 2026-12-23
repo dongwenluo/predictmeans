@@ -4,7 +4,7 @@
 ## the articles, *.Rmd.orig, AGENTS.md, CLAUDE.md, HANDOVER.md). The saved brms fits
 ## (tests/testthat/_data/brms-*.rds, about 14 MB) are not: GitHub CI builds the package too, and with them in its
 ## tarball it runs the Bayesian tests. For CRAN they are dropped here; the tests that read them skip when a fit is
-## absent (read_fit() in tests/testthat/test-bayes.R). Without them (and the 0.7 MB Genstat grid fixture, whose tests
+## absent (read_fit() in tests/testthat/helper-bayes.R). Without them (and the 0.7 MB Genstat grid fixture, whose tests
 ## skip) the tarball is about 4 MB.
 ##
 ## What it does, never touching the working tree:

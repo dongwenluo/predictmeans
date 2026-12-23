@@ -11,7 +11,6 @@ rng_data <- function() {
   d
 }
 ids <- function(x) advice(x)$id
-q <- function(e) suppressWarnings(suppressMessages(e))
 
 test_that("helpers: cell regions, overlap and confounding against ranges by hand", {
   d <- rng_data()
@@ -41,40 +40,40 @@ test_that("helpers: cell regions, overlap and confounding against ranges by hand
 test_that("marginal curves: cells averaged over without data are reported with their share", {
   skip_on_cran()
   d <- rng_data()
-  fn <- q(semireg(y ~ s(x, A * G, bs = "os", k = 6) + (1 | col), family = poisson, data = d))
-  a <- advice(q(semipred(fn, "A", "x")))
+  fn <- quiet(semireg(y ~ s(x, A * G, bs = "os", k = 6) + (1 | col), family = poisson, data = d))
+  a <- advice(quiet(semipred(fn, "A", "x")))
   expect_true("extrapolation_cell" %in% a$id)
   txt <- a$text[a$id == "extrapolation_cell"]
   expect_match(txt, "average over the cells of G")
   # by hand: a grid point of A = L misses data for one of its 2 G cells when outside that cell's range (+ margin)
-  tab <- q(semipred(fn, "A", "x"))$means
+  tab <- quiet(semipred(fn, "A", "x"))$means
   m <- 0.1 * diff(range(d$x))
   rr <- tapply(d$x[d$A == "L"], d$G[d$A == "L"], range)
   xl <- tab$x[tab$A == "L"]
   miss <- (xl < rr$R[1] - m | xl > rr$R[2] + m) | (xl < rr$S[1] - m | xl > rr$S[2] + m)
   expect_match(txt, paste0("L: ", sum(miss), " of ", length(xl), " points, where 50% of its 2 cells"), fixed = TRUE)
   # the contrast of A's curves says the same
-  expect_true("extrapolation_cell" %in% ids(q(semipred(fn, "A", "x", contr = c("L", "E")))))
+  expect_true("extrapolation_cell" %in% ids(quiet(semipred(fn, "A", "x", contr = c("L", "E")))))
   # within G's overlap no cell lacks data: silent
-  expect_false("extrapolation_cell" %in% ids(q(semipred(fn, "A", "x", at = c(-28, -27)))))
+  expect_false("extrapolation_cell" %in% ids(quiet(semipred(fn, "A", "x", at = c(-28, -27)))))
 })
 
 test_that("surfaces (copper): points outside the data's outline, by level and overall; boundary = TRUE silences", {
   skip_on_cran()
   data(copper, package = "predictmeans", envir = environment())
   cu <- copper
-  f <- q(semireg(log(grade) ~ s(zcoord, bs = "os") + s(xcoord, ycoord, bs = "ztps", k = 6), data = cu))
-  s1 <- q(semipred(f, covariate = c("xcoord", "ycoord")))
+  f <- quiet(semireg(log(grade) ~ s(zcoord, bs = "os") + s(xcoord, ycoord, bs = "ztps", k = 6), data = cu))
+  s1 <- quiet(semipred(f, covariate = c("xcoord", "ycoord")))
   expect_true("extrapolation_cell" %in% ids(s1))
   b <- semiboundary(cu[c("xcoord", "ycoord")])
   inbox <- pm_in_region(s1$means[c("xcoord", "ycoord")], list(kind = "box", r = apply(cu[c("xcoord", "ycoord")], 2, range)))
   n_out <- sum(inbox & !pm_points_in_poly(s1$means[c("xcoord", "ycoord")], b))
   expect_match(advice(s1)$text[ids(s1) == "extrapolation_cell"], paste0("^", n_out, " of ", nrow(s1$means), " points"))
-  expect_false("extrapolation_cell" %in% ids(q(semipred(f, covariate = c("xcoord", "ycoord"), boundary = TRUE))))
+  expect_false("extrapolation_cell" %in% ids(quiet(semipred(f, covariate = c("xcoord", "ycoord"), boundary = TRUE))))
   # a surface per zone (west, east): each zone's surface beyond its own data
   cu$zone <- factor(ifelse(cu$xcoord < stats::median(cu$xcoord), "west", "east"))
-  fz <- q(semireg(log(grade) ~ s(zcoord, bs = "os") + s(xcoord, ycoord, by = zone, bs = "ztps", k = 6), data = cu))
-  a <- advice(q(semipred(fz, "zone", c("xcoord", "ycoord"))))
+  fz <- quiet(semireg(log(grade) ~ s(zcoord, bs = "os") + s(xcoord, ycoord, by = zone, bs = "ztps", k = 6), data = cu))
+  a <- advice(quiet(semipred(fz, "zone", c("xcoord", "ycoord"))))
   expect_match(a$text[a$id == "extrapolation_cell"], "surfaces go beyond the data of their own zone level")
 })
 
@@ -105,23 +104,23 @@ test_that("no false alarms: additive blocks, level covariates; pairs of levels; 
 test_that("semipred and covariatemeans: the rules fire on confounded data and stay silent on balanced data", {
   skip_on_cran()
   d <- rng_data()
-  fn <- q(semireg(y ~ s(x, A * G, bs = "os", k = 6) + (1 | col), family = poisson, data = d))
-  expect_true(all(c("extrapolation_cell", "covariate_confounded") %in% ids(q(semipred(fn, "A:G", "x")))))
-  r <- q(semipred(fn, "A", "x", contr = c("L", "E")))
+  fn <- quiet(semireg(y ~ s(x, A * G, bs = "os", k = 6) + (1 | col), family = poisson, data = d))
+  expect_true(all(c("extrapolation_cell", "covariate_confounded") %in% ids(quiet(semipred(fn, "A:G", "x")))))
+  r <- quiet(semipred(fn, "A", "x", contr = c("L", "E")))
   expect_true("low_df_contrast" %in% ids(r))
   expect_true(min(r$pairs$df) < 5)
   # within the overlap of G: no curve beyond its data, the confounding is still said
-  r3 <- q(semipred(fn, "A:G", "x", at = seq(-29, -26, 1)))
+  r3 <- quiet(semipred(fn, "A:G", "x", at = seq(-29, -26, 1)))
   expect_false("extrapolation_cell" %in% ids(r3))
   expect_true("covariate_confounded" %in% ids(r3))
-  fl <- q(lme4::lmer(log(y + 1) ~ A * G * x + (1 | col), data = d))
-  expect_true(all(c("extrapolation_cell", "covariate_confounded") %in% ids(q(covariatemeans(fl, "A:G", "x")))))
-  expect_true("contr_overlap" %in% ids(q(covariatemeans(fl, "A:G", "x", contr = c("L:R", "L:S")))))
+  fl <- quiet(lme4::lmer(log(y + 1) ~ A * G * x + (1 | col), data = d))
+  expect_true(all(c("extrapolation_cell", "covariate_confounded") %in% ids(quiet(covariatemeans(fl, "A:G", "x")))))
+  expect_true("contr_overlap" %in% ids(quiet(covariatemeans(fl, "A:G", "x", contr = c("L:R", "L:S")))))
   # balanced: every group over the whole range
   set.seed(77)
   db <- data.frame(x = runif(300), g = gl(3, 100), cl = gl(15, 20))
   db$y <- rpois(300, exp(1 + db$x))
-  fb <- q(semireg(y ~ s(x, by = g, bs = "os", k = 5) + (1 | cl), family = poisson, data = db))
+  fb <- quiet(semireg(y ~ s(x, by = g, bs = "os", k = 5) + (1 | cl), family = poisson, data = db))
   new <- c("extrapolation_cell", "contr_overlap", "covariate_confounded", "low_df_contrast")
   expect_false(any(new %in% ids(semipred(fb, "g", "x"))))
   expect_false(any(new %in% ids(semipred(fb, "g", "x", contr = c(1, 2)))))

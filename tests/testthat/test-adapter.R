@@ -2,11 +2,6 @@
 # The made-up classes below wrap lm()/glm() fits and provide only a few
 # methods; predictmeans() must then give the same results as for the fits.
 
-oats_fac <- function() {
-  d <- as.data.frame(nlme::Oats)
-  d$nitro <- factor(d$nitro)
-  d
-}
 reg <- function(generic, cls, fn, ns = "stats") registerS3method(generic, cls, fn, envir = asNamespace(ns))
 
 test_that("a class with only coef, vcov, terms and df.residual works", {

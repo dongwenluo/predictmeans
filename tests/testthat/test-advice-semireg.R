@@ -1,6 +1,5 @@
 ## Advice rules of semireg() and semipred() (R/advice.R)
 
-ids_of <- function(x) pm_advice_get(x)$id
 
 sr_data <- function() {
   set.seed(3318)

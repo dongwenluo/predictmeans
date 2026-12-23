@@ -1,9 +1,4 @@
-oats <- function() {
-  d <- as.data.frame(nlme::Oats)
-  d$nitro <- factor(d$nitro)
-  d$x <- as.numeric(as.character(d$nitro))
-  d
-}
+oats <- function() transform(oats_fac(), x = as.numeric(as.character(nitro)))
 
 test_that("pm_data(): fitted rows and the response on both scales for every model class", {
   skip_on_cran()

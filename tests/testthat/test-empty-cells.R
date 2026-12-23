@@ -166,11 +166,10 @@ test_that("factors confounded within another factor (each pasture on one farm): 
 
 test_that("means over empty cells are labelled, and nothing read off them contradicts their pair tests", {
   skip_on_cran()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   Oats <- as.data.frame(nlme::Oats); Oats$N <- factor(Oats$nitro)
   Om <- subset(Oats, !(Variety == "Victory" & N == "0.6"))
-  fm <- q(lme4::lmer(yield ~ N * Variety + (1 | Block/Variety), data = Om))
-  pm <- q(predictmeans(fm, "Variety", adj = "none", plot = FALSE))
+  fm <- quiet(lme4::lmer(yield ~ N * Variety + (1 | Block/Variety), data = Om))
+  pm <- quiet(predictmeans(fm, "Variety", adj = "none", plot = FALSE))
   m <- pm$means
   # the cells each mean averages, as 'over' of the pairs
   expect_equal(m$over, c(NA, NA, "N 0, 0.2, 0.4"))
@@ -198,7 +197,7 @@ test_that("means over empty cells are labelled, and nothing read off them contra
   expect_match(g$labels$caption, "Open points")
   expect_equal(nrow(pm_layer(ggplot2::autoplot(pm, interval = "ci"), "GeomErrorbar")), 3)   # confidence limits: all
   # complete data: no 'over' column, no caption, intervals for all
-  pf <- q(predictmeans(q(lme4::lmer(yield ~ N * Variety + (1 | Block/Variety), data = Oats)), "Variety",
+  pf <- quiet(predictmeans(quiet(lme4::lmer(yield ~ N * Variety + (1 | Block/Variety), data = Oats)), "Variety",
                        adj = "none", plot = FALSE))
   expect_null(pf$means$over)
   expect_length(pf$settings$comparison$left_out, 0)
@@ -206,12 +205,11 @@ test_that("means over empty cells are labelled, and nothing read off them contra
 })
 
 test_that("confounded factors: means labelled; intervals kept where the pairs are the differences of the means", {
-  q <- function(e) suppressWarnings(suppressMessages(e))
   set.seed(9)
   dc <- expand.grid(C = factor(c("c1", "c2")), vol = factor(c("v1", "v2", "v3", "v4")), rep = 1:3)
   dc$drop <- factor(ifelse(dc$vol == "v3", "fine", "coarse"))
   dc$y <- as.numeric(dc$vol) + as.numeric(dc$C) + rnorm(nrow(dc))
-  pv <- q(predictmeans(lm(y ~ C*vol + drop, data = dc), "vol", adj = "none", plot = FALSE))
+  pv <- quiet(predictmeans(lm(y ~ C*vol + drop, data = dc), "vol", adj = "none", plot = FALSE))
   expect_equal(pv$means$over, c("drop coarse", "drop coarse", "drop fine", "drop coarse"))
   # each pair is the difference of the shown means: the intervals stay
   m <- setNames(pv$means$estimate, pv$means$vol)

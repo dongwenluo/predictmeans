@@ -1,17 +1,14 @@
 ## Satterthwaite df for gls and lme models (R/satt-nlme.R); reference values
 ## from the SAS run of dev/sas/pm-reference.sas (DDFM=SATTERTHWAITE)
 
-rep_data <- function() {
-  y <- c(20.1, 24.5, 28.2, 18.4, 22.0, 25.9, 22.3, 26.1, 30.4, 19.0, 23.4, 27.1, 21.5, 25.0, 29.0, 17.8, 21.2, 24.8,
-         19.5, 21.0, 22.4, 21.0, 22.8, 23.9, 18.2, 19.5, 20.8, 20.4, 21.9, 23.1, 22.1, 23.5, 24.6, 19.0, 20.1, 21.5)
-  d <- data.frame(Subj = factor(rep(1:12, each = 3)), Group = factor(rep(c("TrtA", "TrtB"), each = 18)),
-                  Time = factor(rep(1:3, 12)), Y = y)
+# (rows not sorted by subject: tests the ordering)
+rep_shuffled <- function() {
   set.seed(1)
-  d[sample(nrow(d)), ]                       # rows not sorted by subject: tests the ordering
+  rep_data()[sample(36), ]
 }
 
 test_that("gls with an unstructured covariance: Satterthwaite df equal SAS", {
-  r <- rep_data()
+  r <- rep_shuffled()
   g <- nlme::gls(Y ~ Group * Time, data = r, correlation = nlme::corSymm(form = ~ as.integer(Time) | Subj),
                  weights = nlme::varIdent(form = ~ 1 | Time))
   pm <- predictmeans(g, "Group:Time", df_method = "Satterthwaite", plot = FALSE)
@@ -43,7 +40,7 @@ test_that("ML fits of lme and gls: Satterthwaite from the ML log-likelihood, as 
   expect_equal(suppressMessages(pm_joint(e, "Variety"))$df2, suppressMessages(pm_joint(f, "Variety"))$df2,
                tolerance = 1e-4)
   # Kenward-Roger needs REML: Satterthwaite, with a warning (as for lmer)
-  r <- rep_data()
+  r <- rep_shuffled()
   g <- nlme::gls(Y ~ Group * Time, data = r, method = "ML", correlation = nlme::corSymm(form = ~ as.integer(Time) | Subj),
                  weights = nlme::varIdent(form = ~ 1 | Time))
   expect_warning(pk <- predictmeans(g, "Time", df_method = "Kenward-Roger", plot = FALSE), "REML")
@@ -55,7 +52,7 @@ test_that("ML fits of lme and gls: Satterthwaite from the ML log-likelihood, as 
 
 test_that("Kenward-Roger for gls and lme: SAS DDFM=KR F tests, and lme equals lmer", {
   skip_on_cran()
-  r <- rep_data()
+  r <- rep_shuffled()
   g <- nlme::gls(Y ~ Group * Time, data = r, correlation = nlme::corSymm(form = ~ as.integer(Time) | Subj),
                  weights = nlme::varIdent(form = ~ 1 | Time))
   for (dm in c("KR-expected", "Kenward-Roger")) {
@@ -90,7 +87,7 @@ test_that("lme: Satterthwaite df equal lmer's (and SAS's) for the split plot wit
   expect_equal(pl$pairs$df, pr$pairs$df, tolerance = 1e-3)
   expect_equal(range(pl$pairs$df), c(31.3, 44.7), tolerance = 2e-3)        # SAS 31.3 ... 44.7
   # with a within-subject correlation and unequal variances: the rebuilt covariance is checked inside
-  r <- rep_data()
+  r <- rep_shuffled()
   la <- nlme::lme(Y ~ Group * Time, random = ~ 1 | Subj, data = r,
                   correlation = nlme::corAR1(form = ~ as.integer(Time) | Subj),
                   weights = nlme::varIdent(form = ~ 1 | Time))
@@ -104,7 +101,7 @@ test_that("the observed information from its formula equals the Hessian of the l
   skip_on_cran()
   # pm_nlme_info(): T/2 - expected + 2 average, the second derivatives of the
   # covariance from its pieces only; against numDeriv's Hessian of -2 logLik
-  r <- rep_data()
+  r <- rep_shuffled()
   r$tn <- as.numeric(r$Time)
   fits <- list(
     nlme::gls(Y ~ Group * Time, data = r, correlation = nlme::corSymm(form = ~ as.integer(Time) | Subj),

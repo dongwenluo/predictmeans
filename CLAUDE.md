@@ -262,8 +262,9 @@ effective**. Check every change against all four before it is done:
   `@exportS3Method NULL`. Do not edit NAMESPACE by hand.
 
 ## Checks
-- Tests: `NOT_CRAN=true Rscript -e 'devtools::test()'` (the 1.1.1 reference
-  tests only run with NOT_CRAN). One file: `testthat::test_file(<file>, package =
+- Tests: `NOT_CRAN=true TESTTHAT_PARALLEL=TRUE TESTTHAT_CPUS=4 Rscript -e 'devtools::test()'` (about 11 minutes on
+  4 cores, 25 without the two TESTTHAT variables; the 1.1.1 reference tests only run with NOT_CRAN). Helpers shared by
+  test files are in `tests/testthat/helper-*.R` (`quiet()`, `oats_fac()`, ...): look there before writing one. One file: `testthat::test_file(<file>, package =
   "predictmeans", load_package = "source")` (with `pkgload::load_all()` +
   `test_file()` tests can't see unregistered internal methods). Mixed-model reference values are compared to
   2% because lme4/nlme versions move them; everything else to 1e-6.

@@ -77,7 +77,10 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     vcov_adj <- pm_try_vcov_kr(model, fallback = "unadjusted SEs")
 
   ## coefficients and covariance
-  mp <- if (aovl) sa$mp else if (lmer && !term_df) pm_model_parm(model, df = 0) else
+  # (lmer with inner-outer df: the terms' df come with them)
+  io_df <- if (lmer && !is.null(dfm$io)) stats::na.omit(attr(dfm$io, "terms"))
+  mp <- if (aovl) sa$mp else if (!is.null(io_df)) pm_model_parm(model, df = io_df) else
+    if (lmer && !term_df) pm_model_parm(model, df = 0) else
     pm_model_parm(model, df_type = df_type, vcov_adj = vcov_adj)
   adjusted <- FALSE
   if (vcov_adjust) {

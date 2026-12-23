@@ -3,12 +3,11 @@
 ## what it handles (pm_conf_refused). Added 2026-11-17 for 13 classes, a matrix of 27 classes since 2026-12-01.
 test_that("every main function works on every model class, or refuses it with a clear message", {
   skip_on_cran()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   mods <- pm_conf_fits()
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off())
   for (f in names(pm_conf_functions)) for (nm in names(mods)) {
-    r <- tryCatch(q(utils::capture.output(pm_conf_functions[[f]](mods[[nm]]))), error = function(e) e)
+    r <- tryCatch(quiet(utils::capture.output(pm_conf_functions[[f]](mods[[nm]]))), error = function(e) e)
     key <- paste(f, nm, sep = ":")
     msg <- pm_conf_expect(f, nm)
     if (!is.na(msg)) {
@@ -26,14 +25,13 @@ test_that("every main function works on every model class, or refuses it with a 
 test_that("means and pairwise differences equal emmeans for every class it supports", {
   skip_on_cran()
   skip_if_not_installed("emmeans")
-  q <- function(e) suppressWarnings(suppressMessages(e))
   mods <- pm_conf_fits()
   for (nm in names(mods)) {
     k <- pm_conf_classes[[nm]]
     if (!is.null(k$ref) && is.na(k$ref)) next
     tol <- if (isTRUE(k$mixed)) 0.02 else 1e-6
-    p <- q(predictmeans(mods[[nm]], "A", adj = "none"))
-    e <- q(if (is.null(k$emm)) emmeans::emmeans(mods[[nm]], ~ A, data = d) else
+    p <- quiet(predictmeans(mods[[nm]], "A", adj = "none"))
+    e <- quiet(if (is.null(k$emm)) emmeans::emmeans(mods[[nm]], ~ A, data = d) else
       emmeans::emmeans(mods[[nm]], ~ A, mode = k$emm, data = d))
     es <- summary(e)
     pr <- summary(emmeans::contrast(e, "pairwise", reverse = TRUE))
@@ -60,9 +58,8 @@ test_that("a new class's coefficients are matched to the design by name, or the 
   registerS3method("terms", "pm_revmodel", function(x, ...) terms(x$fit))
   registerS3method("df.residual", "pm_revmodel", function(object, ...) object$fit$df.residual)
   registerS3method("model.frame", "pm_revmodel", function(formula, ...) model.frame(formula$fit))
-  q <- function(e) suppressWarnings(suppressMessages(e))
-  a <- q(predictmeans(rev_fit, "A:B", adj = "none", data = d))
-  b <- q(predictmeans(fl, "A:B", adj = "none"))
+  a <- quiet(predictmeans(rev_fit, "A:B", adj = "none", data = d))
+  b <- quiet(predictmeans(fl, "A:B", adj = "none"))
   expect_equal(a$means$estimate, b$means$estimate, tolerance = 1e-10)
   expect_length(a$means$estimate, 5)
   expect_equal(a$means$std.error, b$means$std.error, tolerance = 1e-10)
@@ -74,5 +71,5 @@ test_that("a new class's coefficients are matched to the design by name, or the 
   registerS3method("terms", "pm_badmodel", function(x, ...) terms(x$fit))
   registerS3method("df.residual", "pm_badmodel", function(object, ...) object$fit$df.residual)
   registerS3method("model.frame", "pm_badmodel", function(formula, ...) model.frame(formula$fit))
-  expect_error(q(predictmeans(bad_fit, "A", data = d)), "b1, b2, b3, b4, b5, ... have no column in the design", fixed = TRUE)
+  expect_error(quiet(predictmeans(bad_fit, "A", data = d)), "b1, b2, b3, b4, b5, ... have no column in the design", fixed = TRUE)
 })

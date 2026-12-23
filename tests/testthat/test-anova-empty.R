@@ -21,25 +21,24 @@ sas_contrasts <- function(levs) {
 
 test_that("anova() of an lmer fit with an empty cell: each term on the cells with data, = pm_joint()", {
   skip_on_cran()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   d <- oats_empty()
-  fm <- q(lme4::lmer(yield ~ N * Variety + (1 | Block/Variety), data = d$empty))
+  fm <- quiet(lme4::lmer(yield ~ N * Variety + (1 | Block/Variety), data = d$empty))
   a <- anova(fm)
   expect_equal(rownames(a), c("N", "Variety", "N:Variety"))
   expect_equal(a$Df, c(3, 2, 5))                              # 6 - 1 interaction df: one empty cell
   expect_match(paste(attr(a, "heading"), collapse = " "), "Empty cells")
-  levs <- rownames(q(Kmatrix(fm, "N:Variety"))$K)
+  levs <- rownames(quiet(Kmatrix(fm, "N:Variety"))$K)
   cs <- sas_contrasts(levs)
   for (k in 1:3) {
     term <- c("Variety", "N", "N:Variety")[k]
-    jt <- q(pm_joint(fm, "N:Variety", ctrmatrix = cs[[k]]))
+    jt <- quiet(pm_joint(fm, "N:Variety", ctrmatrix = cs[[k]]))
     expect_equal(a[term, "F"], jt$F.ratio, tolerance = 1e-8)
     expect_equal(a[term, "Df.res"], jt$df2, tolerance = 1e-6)
     expect_equal(a[term, "Df"], jt$df1)
   }
   # main effects: the common-cell tests of pm_joint() on the term's own means
-  expect_equal(a["Variety", "F"], q(pm_joint(fm, "Variety"))$F.ratio, tolerance = 1e-8)
-  expect_equal(a["N", "F"], q(pm_joint(fm, "N"))$F.ratio, tolerance = 1e-8)
+  expect_equal(a["Variety", "F"], quiet(pm_joint(fm, "Variety"))$F.ratio, tolerance = 1e-8)
+  expect_equal(a["N", "F"], quiet(pm_joint(fm, "N"))$F.ratio, tolerance = 1e-8)
   # Satterthwaite too
   s <- anova(fm, ddf = "Satterthwaite")
   expect_equal(s$Df, c(3, 2, 5))
@@ -47,8 +46,7 @@ test_that("anova() of an lmer fit with an empty cell: each term on the cells wit
 })
 
 test_that("the hypotheses on the cells equal the sum-to-zero Type III ones when no cell is empty", {
-  q <- function(e) suppressWarnings(suppressMessages(e))
-  ff <- q(lme4::lmer(yield ~ N * Variety + (1 | Block/Variety), data = oats_empty()$full))
+  ff <- quiet(lme4::lmer(yield ~ N * Variety + (1 | Block/Variety), data = oats_empty()$full))
   a <- anova(ff)
   m <- pm_type3_map_cells(ff, names(lme4::fixef(ff)))
   PhiA <- pm_vcov_kr(ff)
@@ -60,15 +58,14 @@ test_that("the hypotheses on the cells equal the sum-to-zero Type III ones when 
 })
 
 test_that("lm with an empty cell: Type III interaction = the model comparison; permmodels and glm", {
-  q <- function(e) suppressWarnings(suppressMessages(e))
   e <- oats_empty()$empty
   fl <- lm(yield ~ Block + N * Variety, data = e)
   a <- pm_anova(fl, "III")
   cmpr <- stats::anova(lm(yield ~ Block + N + Variety, data = e), fl)
   expect_equal(a["N:Variety", "Sum Sq"], cmpr[2, "Sum of Sq"], tolerance = 1e-8)
   expect_equal(a["N:Variety", "Df"], 5)
-  expect_equal(a["Variety", "F value"], q(pm_joint(fl, "Variety"))$F.ratio, tolerance = 1e-8)
-  pr <- q(permmodels(fl, nperm = 19, type = "III", seed = 1, ncore = 1))
+  expect_equal(a["Variety", "F value"], quiet(pm_joint(fl, "Variety"))$F.ratio, tolerance = 1e-8)
+  pr <- quiet(permmodels(fl, nperm = 19, type = "III", seed = 1, ncore = 1))
   expect_true(all(c("N", "Variety", "N:Variety") %in% rownames(pr$ANOVA)))
   # glm: Wald tests on the cells; likelihood ratio tests need a complete design
   g <- glm(round(yield) ~ N * Variety, family = poisson, data = e)
@@ -77,7 +74,6 @@ test_that("lm with an empty cell: Type III interaction = the model comparison; p
 })
 
 test_that("empty cell: equal to the SAS run (dev/sas/sas-results-2026-11-18-emptycells.txt)", {
-  q <- function(e) suppressWarnings(suppressMessages(e))
   e <- oats_empty()$empty
   # PROC GLM, Block fixed (= SAS Type IV for the factorial model)
   a <- pm_anova(lm(yield ~ Block + N * Variety, data = e), "III")
@@ -88,7 +84,7 @@ test_that("empty cell: equal to the SAS run (dev/sas/sas-results-2026-11-18-empt
   # digits); mixed-model references to 2%: lme4's optimum (Block 205.14,
   # Block:Variety 79.84, residual 179.80) and SAS's (205.18, 79.76, 179.82)
   # have the same -2 REML log-likelihood, 484.539
-  fm <- q(lme4::lmer(yield ~ N * Variety + (1 | Block/Variety), data = e))
+  fm <- quiet(lme4::lmer(yield ~ N * Variety + (1 | Block/Variety), data = e))
   for (ddf in c("Kenward-Roger", "Satterthwaite")) {
     m <- anova(fm, ddf = ddf)
     expect_equal(m[c("Variety", "N", "N:Variety"), "F"], c(1.94, 22.39, 0.33), tolerance = 0.02)

@@ -160,19 +160,18 @@ test_that("the covariance behind semipred()'s bands is that of the fitted model,
   d$yn <- eta + rnorm(n, 0, 0.5)
   d$yp <- rpois(n, exp(0.5 + eta))
   d$yb <- rbinom(n, 1, plogis(-1.5 + 2*eta))
-  q <- function(e) suppressWarnings(suppressMessages(e))
   fits <- list(
-    gaussian = q(semireg(yn ~ s(x, by = g, bs = "os", k = 8) + (1 | id), data = d)),
-    poisson = q(semireg(yp ~ s(x, by = g, bs = "os", k = 8) + (1 | id), data = d,
+    gaussian = quiet(semireg(yn ~ s(x, by = g, bs = "os", k = 8) + (1 | id), data = d)),
+    poisson = quiet(semireg(yp ~ s(x, by = g, bs = "os", k = 8) + (1 | id), data = d,
                         family = poisson)),
     # a 0/1 response: before 2.0 the weights were the constant 3/pi^2 and the SEs 15-25% too small
-    binary = q(semireg(yb ~ s(x, by = g, bs = "os", k = 8) + (1 | id), data = d,
+    binary = quiet(semireg(yb ~ s(x, by = g, bs = "os", k = 8) + (1 | id), data = d,
                        family = binomial)))
   for (nm in names(fits)) {
     sm <- fits[[nm]]
     p <- length(lme4::fixef(sm$semer))
     V <- as.matrix(sigma(sm$semer)^2 * sm$CovMat[1:p, 1:p])
-    Vm <- if (lme4::isGLMM(sm$semer)) q(as.matrix(vcov(sm$semer, use.hessian = FALSE))) else as.matrix(vcov(sm$semer))
+    Vm <- if (lme4::isGLMM(sm$semer)) quiet(as.matrix(vcov(sm$semer, use.hessian = FALSE))) else as.matrix(vcov(sm$semer))
     expect_equal(unname(V), unname(Vm), tolerance = 1e-4, label = nm)
     # the SE of the difference of two curves: (D_a - D_b) V (D_a - D_b)' with that covariance,
     # not a combination of the two curves' own SEs
@@ -181,10 +180,10 @@ test_that("the covariance behind semipred()'s bands is that of the fitted model,
     D <- as.matrix(des$D_mx)
     lev <- des$pred_df$g
     L <- D[lev == "b", , drop = FALSE] - D[lev == "a", , drop = FALSE]
-    r <- q(semipred(sm, "g", "x", contr = c("b", "a"), at = c(0.5, 1.5, 2.5)))$pred_df
+    r <- quiet(semipred(sm, "g", "x", contr = c("b", "a"), at = c(0.5, 1.5, 2.5)))$pred_df
     se <- sqrt(diag(L %*% as.matrix(sigma(sm$semer)^2 * des$sm_Cov) %*% t(L)))
     expect_equal(r$SE_contr, unname(se), tolerance = 1e-8, label = nm)
-    m <- q(semipred(sm, "g", "x", at = c(0.5, 1.5, 2.5)))$pred_df
+    m <- quiet(semipred(sm, "g", "x", at = c(0.5, 1.5, 2.5)))$pred_df
     sa <- sqrt(diag(D[lev == "a", ] %*% as.matrix(sigma(sm$semer)^2 * des$sm_Cov) %*% t(D[lev == "a", ])))
     sb <- sqrt(diag(D[lev == "b", ] %*% as.matrix(sigma(sm$semer)^2 * des$sm_Cov) %*% t(D[lev == "b", ])))
     expect_true(all(se <= sa + sb & se >= abs(sa - sb)), label = nm)

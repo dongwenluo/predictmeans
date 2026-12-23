@@ -30,8 +30,6 @@ test_that("pm_perm_maxT() follows Westfall and Young", {
 ## (720 permutations, identity included), checked against a count made here.
 test_that("exact = TRUE: max-|t| p-values and limits of predictmeans() and contrastmeans()", {
   skip_on_cran()
-  perm_all <- function(v) if (length(v) == 1) list(v) else
-    do.call(c, lapply(seq_along(v), function(i) lapply(perm_all(v[-i]), function(r) c(v[i], r))))
   P <- do.call(cbind, perm_all(1:6))
   d <- data.frame(y = c(1.1, 2.3, 4.0, 4.9, 3.2, 7.4), g = factor(rep(c("a", "b", "c"), each = 2)))
   fm <- lm(y ~ g, d)
@@ -68,8 +66,6 @@ test_that("exact = TRUE: max-|t| p-values and limits of predictmeans() and contr
 ## (and the bonferroni/sidak ones) must come from those statistics, not from the joint reduced model.
 test_that("Freedman-Lane (V fixed): limits exclude 0 exactly when p <= alpha, enumerated and sampled", {
   skip_on_cran()
-  perm_all <- function(v) if (length(v) == 1) list(v) else
-    do.call(c, lapply(seq_along(v), function(i) lapply(perm_all(v[-i]), function(r) c(v[i], r))))
   P <- do.call(cbind, perm_all(1:6))
   d <- data.frame(y = c(1.1, 2.3, 4.0, 4.9, 3.2, 7.4), g = factor(rep(c("a", "b", "c"), each = 2)))
   fm <- lm(y ~ g, d)

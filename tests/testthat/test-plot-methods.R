@@ -17,3 +17,27 @@ test_that("plot() draws what autoplot() returns, for every class with an autoplo
   rp <- residplot(lm(yield ~ nitro * Variety, data = oats), plot = FALSE)
   expect_invisible(plot(rp))
 })
+
+test_that("plot() of contrasts, slopes, random effects, variance components, permutations and variograms", {
+  skip_on_cran()
+  O <- oats_fac()
+  O$x <- as.numeric(as.character(O$nitro))
+  m <- lme4::lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = O)
+  mx <- lme4::lmer(yield ~ x * Variety + (1 | Block/Variety), data = O)
+  res <- list(contrastmeans = quiet(contrastmeans(m, "nitro", ctrmatrix = "trt.vs.ctrl", adj = "none")),
+              slopes = quiet(pm_slopes(mx, "x", "Variety")), ranef = quiet(se_ranef(m)), varcomp = quiet(varcomp(m)),
+              permmodels = quiet(permmodels(lm(yield ~ nitro + Variety, O), nperm = 19, seed = 1)),
+              permlmer = quiet(permlmer(lme4::lmer(yield ~ nitro + (1 | Block), O), m, nperm = 9, seed = 1)),
+              variogram = quiet(residvariogram(lm(yield ~ nitro, O), plot = FALSE,
+                                               coords = cbind(rep(1:12, 6), rep(1:6, each = 12)))))
+  pdf(NULL)
+  on.exit(grDevices::dev.off())
+  for (n in names(res)) {
+    expect_invisible(p <- plot(res[[n]]))
+    expect_equal(quiet(ggplot2::layer_data(p, 1)), quiet(ggplot2::layer_data(ggplot2::autoplot(res[[n]]), 1)),
+                 label = n)
+  }
+  v <- tidy(res$variogram)
+  expect_identical(class(v), "data.frame")
+  expect_equal(v$gamma, res$variogram$gamma)
+})

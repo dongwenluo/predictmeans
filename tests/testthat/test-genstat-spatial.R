@@ -11,23 +11,22 @@ test_that("spatial models of Slate Hall = Genstat (deviance, mean SED of the 300
   d$rep <- factor(d$replicates)
   d$reprow <- interaction(d$rep, factor(d$fieldrow), drop = TRUE)
   d$repcol <- interaction(d$rep, factor(d$fieldcolumn), drop = TRUE)
-  q <- function(e) suppressWarnings(suppressMessages(e))
   fx <- function(b) paste("yield ~ variety +", if (b) "rep +", "fieldrow * fieldcolumn")
   re <- "+ (1 | reprow) + (1 | repcol)"
   fits <- list(
-    B1 = q(lme4::lmer(as.formula(paste(fx(TRUE), re)), data = d)),
-    B3 = q(semireg(as.formula(paste(fx(TRUE), '+ s(fieldcolumn, fieldrow, bs = "pspline2d", xt = list(center = FALSE))',
+    B1 = quiet(lme4::lmer(as.formula(paste(fx(TRUE), re)), data = d)),
+    B3 = quiet(semireg(as.formula(paste(fx(TRUE), '+ s(fieldcolumn, fieldrow, bs = "pspline2d", xt = list(center = FALSE))',
                                     re)), data = d)),
-    B4 = q(semireg(as.formula(paste(fx(TRUE), '+ s(fieldcolumn, fieldrow, bs = "lvis")', re)), data = d)),
-    N2 = q(nlme::gls(as.formula(fx(FALSE)), data = d,
+    B4 = quiet(semireg(as.formula(paste(fx(TRUE), '+ s(fieldcolumn, fieldrow, bs = "lvis")', re)), data = d)),
+    N2 = quiet(nlme::gls(as.formula(fx(FALSE)), data = d,
                      correlation = corAR1xAR1(form = ~ fieldrow + fieldcolumn, nugget = TRUE))),
-    N4 = q(semireg(as.formula(paste(fx(FALSE), '+ s(fieldcolumn, fieldrow, bs = "lvis")')), data = d)))
+    N4 = quiet(semireg(as.formula(paste(fx(FALSE), '+ s(fieldcolumn, fieldrow, bs = "lvis")')), data = d)))
   genstat <- list(B1 = c(485.39, 0.6249), B3 = c(460.96, 0.5951), B4 = c(459.13, 0.5898),
                   N2 = c(479.52, 0.6043), N4 = c(477.89, 0.6022))
   for (nm in names(fits)) {
     f <- fits[[nm]]
     dev <- -2 * as.numeric(stats::logLik(if (inherits(f, "semireg")) f$semer else f))
-    sed <- mean(q(predictmeans(f, "variety", vcov_adjust = FALSE))$pairs$std.error)
+    sed <- mean(quiet(predictmeans(f, "variety", vcov_adjust = FALSE))$pairs$std.error)
     expect_equal(dev, genstat[[nm]][1], tolerance = 1e-4, label = paste(nm, "deviance"))
     expect_equal(sed, genstat[[nm]][2], tolerance = 0.02, label = paste(nm, "mean SED"))
   }

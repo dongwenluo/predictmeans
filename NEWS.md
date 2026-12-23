@@ -2,6 +2,11 @@
 
 ## Changes that affect results
 
+* A character or logical variable used inside a call in the formula, such as `as.numeric(dose)` with `dose` stored as
+  text or `I(1 * treated)`, is now evaluated at its values. Before, the means were computed at the codes 1, 2, ... of its
+  levels, so they were wrong (`emmeans` does the same).
+* `predictmeans()` and `contrastmeans()` take `df_method = "inner-outer"` for `lmer()` fits, as the help says; it
+  stopped before. `lme()` fits with `factor(x)` in the formula no longer stop.
 * `predictmeans(atvar = )` works for factors stored as character variables in `lm`, `glm`, `gls`, `lme`, `gam`,
   `glmmTMB` and `aov` fits (it stopped with "subscript out of bounds").
 * `contrast_family()`: a covariate held at one value is no longer counted as a factor of the term (`interaction =`
