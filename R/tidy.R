@@ -12,8 +12,13 @@ pm_tidy_parts <- function(e) {
   if (!is.null(e$atvar) && all(e$atvar %in% c("NULL", ""))) e$atvar <- NULL
   m <- pm_tidy_means(e)                          # the means, and what their response scale was made with
   V <- pm_tidy_vcov(e, m$means$estimable)
-  # what contrastmeans(result) and pm_joint(result) need for the model's df (R/df-basis.R)
-  df_basis <- if (!is.null(V)) tryCatch(pm_df_basis(e$inf, e$K, e$model, m$df, e$modelterm, perm = is.list(e$permlist),
+  # with 'atvar' the means are grouped by its levels: their order (o) in every table and in the df basis
+  o <- if (is.null(e$atvar)) seq_len(nrow(m$means)) else
+    do.call(order, unname(as.list(m$means[c(e$atvar, setdiff(e$vars, e$atvar))])))
+  # what contrastmeans(result) and pm_joint(result) need for the model's df (R/df-basis.R): made in the final order
+  # (its pieces are in the space of the means or of the coefficients, so they can't be put in order afterwards)
+  df_basis <- if (!is.null(V)) tryCatch(pm_df_basis(e$inf, e$K[o, , drop = FALSE], e$model, m$df[o], e$modelterm,
+                                                    perm = is.list(e$permlist),
                                                     Df_user = if (isTRUE(e$df_user)) e$Df),
                                         error = function(e) NULL)
   pairs <- pm_tidy_pairs(e, m)
@@ -25,11 +30,9 @@ pm_tidy_parts <- function(e) {
   # (the legacy matrices keep them, from the pair table)
   atvar <- e$atvar
   if (!is.null(atvar)) {
-    o <- do.call(order, unname(as.list(means[c(atvar, setdiff(e$vars, atvar))])))
     means <- means[o, , drop = FALSE]
     rownames(means) <- NULL
     if (!is.null(V)) V <- V[o, o, drop = FALSE]
-    if (!is.null(df_basis)) df_basis <- pm_basis_order(df_basis, o)
     if (!is.null(pairs)) {
       by_lev <- unique(do.call(paste, c(lapply(means[atvar], as.character), sep = " : ")))
       po <- order(match(pairs$by, by_lev), match(pairs$level1, rownames(e$K)[o]), match(pairs$level2, rownames(e$K)[o]),

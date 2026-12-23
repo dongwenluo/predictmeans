@@ -84,12 +84,6 @@ pm_df_basis <- function(inf, K, model, means_df, terms, Df_user = NULL, perm = F
   out
 }
 
-## The basis in another order of the means (o: the new order, as the means of a result with 'atvar')
-pm_basis_order <- function(bs, o) {
-  bs$K <- bs$K[o, , drop = FALSE]
-  bs
-}
-
 ## df of each row of C (contrasts of the means) from a basis: the model's df functions on L = C K
 pm_basis_df <- function(bs, C) {
   L <- if (identical(bs$space, "means")) rbind(C) else rbind(C) %*% bs$K

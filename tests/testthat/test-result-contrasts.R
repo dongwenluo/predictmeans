@@ -111,3 +111,27 @@ test_that("KR and Satterthwaite pieces in the space of the means: the model path
     expect_equal(a$joint$statistic, b$joint$statistic, tolerance = 1e-10)
   }
 })
+
+test_that("a result with 'atvar' and fewer means than coefficients: the df pieces are in the order of its means", {
+  skip_on_cran()
+  # unbalanced, so that a wrong order changes the df (the pieces were kept in modelterm order: df up to 10 too large,
+  # joint p 0.13 for 0.011; 2026-12-23)
+  d <- as.data.frame(nlme::Oats)
+  d$nitro <- factor(d$nitro)
+  set.seed(4)
+  d <- d[-sample(72, 14), ]
+  d$x <- rnorm(58)
+  d$z <- factor(rep(1:4, length.out = 58))
+  fm <- quiet(lmer(yield ~ nitro * Variety + z + x + (1 | Block/Variety), data = d))
+  C <- contrast_family(Kmatrix(fm, "nitro:Variety"), "pairwise", by = "Variety")
+  for (dfm in c("Kenward-Roger", "Satterthwaite")) {
+    pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "none", df_method = dfm)
+    expect_identical(attr(pm, "df_basis")$space, "means")
+    a <- contrastmeans(fm, "nitro:Variety", C, df_method = dfm)$contrasts
+    expect_gt(diff(range(a$df)), 1)
+    expect_equal(contrastmeans(pm, ctrmatrix = C)$contrasts[names(a)], a, tolerance = 1e-9, info = dfm)
+    ja <- pm_joint(fm, "nitro:Variety", by = "Variety", df_method = dfm)
+    nj <- c("Variety", "df1", "df2", "statistic", "p.value")
+    expect_equal(as.data.frame(pm_joint(pm, by = "Variety"))[nj], as.data.frame(ja)[nj], tolerance = 1e-9, info = dfm)
+  }
+})
