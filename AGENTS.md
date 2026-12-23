@@ -1,6 +1,6 @@
 # predictmeans: start here (any AI assistant)
 
-Package version 2.0.1.9000 (CRAN: 2.0.1). Before any work, read `CLAUDE.md` (the maintainer's rules and every
+Package version 2.0.2.9000 (CRAN: 2.0.2). Before any work, read `CLAUDE.md` (the maintainer's rules and every
 decision already made; it applies to every assistant, not only Claude) and `HANDOVER.md` (state of the package, which
 branch is active, the branch rules, the open next steps in order). Start every session on your dev branch with
 `git fetch` and `git merge origin/main`; after a merge into `main`, sync the other dev branch as HANDOVER.md says.
