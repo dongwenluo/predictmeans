@@ -6020,3 +6020,5 @@ branch.
   `dev/sim-response-limits/results.md` says for what the accuracy was checked. (8) `pm_work_limits()` (unused)
   deleted. Tests: contrasts of 10 means against brute force, `p.equiv` of several contrasts, turning inverses, df
   independent of the units, survey and `semipred()` limits, the notes and stops.
+- 2026-12-23: CRAN accepted 2.0.2 (tarball built from `9748609`). DESCRIPTION 2.0.2.9000; the NEWS heading for the
+  development version was there already.

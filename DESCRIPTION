@@ -1,5 +1,5 @@
 Package: predictmeans
-Version: 2.0.2
+Version: 2.0.2.9000
 Authors@R: c(person("Dongwen", "Luo", role = c("aut", "cre"),
                     email = "dongwen.luo@agresearch.co.nz"),
              person("Siva", "Ganesh", role = "aut"),
