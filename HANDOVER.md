@@ -16,8 +16,7 @@ followed by hand (see "How a block is finished").
 
 - R package **predictmeans**: **2.0.2 is on CRAN** (accepted 2026-12-23; the tarball built from `9748609`, PR #96, md5
   `b8e7d46863e5b3fd8407a0e0add99939`). The cloud branch is 2.0.2.9000 (development); `main` still has 2.0.2 until the
-  next PR. Tag `v2.0.2` is still on `1e67383`, the first submission (rejected by the pre-test): the maintainer moves
-  it to `9748609` from the local copy (commands in "Cloud" below). GitHub `dongwenluo/predictmeans`, default branch `main`: the
+  next PR. Tag `v2.0.2` is on `9748609` (moved there 2026-12-23). GitHub `dongwenluo/predictmeans`, default branch `main`: the
   complete, reliable copy of the package. Everything needed to develop, test and build it is in `main`.
 - **Branches kept:** `main`, `local-dev` (local work, the maintainer's Windows machine), `claude/wizardly-gauss-gpqwr4`
   (cloud work), and `gh-pages` (the published site; never touch it by hand). Short-lived branches for one PR are
@@ -93,8 +92,7 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
   tarball built from it (md5 `b8e7d46863e5b3fd8407a0e0add99939`) is the one to submit. Submitted the same day:
   pre-tests OK on Windows and Debian (R-devel r91136); CRAN's copy in `incoming/recheck/` has the same md5; CRAN's
   reverse-dependency check (eda4treeR) followed. **Accepted 2026-12-23**; bumped to 2.0.2.9000 the same day; `v2.0.2`
-  moves from `1e67383` to `9748609` with the maintainer's OK (a moved tag needs a forced tag push; no GitHub release
-  uses it). Then (evening) the cloud branch became the active branch: see "Cloud",
+  moved from `1e67383` to `9748609` by the maintainer. Then (evening) the cloud branch became the active branch: see "Cloud",
   2026-12-22.
 - Last done (2026-12-11): **2.0.2 submitted to CRAN** (tag `v2.0.2` on `1e67383`, the commit the submitted tarball was built from; PRs #85 and #86, then `main` = `12a9444`, which differs from the tag only by the Cave (2021) URL fix `82a0661` and one duplicate logo removed). Block A: the agent skill restructured (`SKILL.md` + seven `references/*.md`; `inst/llms-context.md` an index). Block B: documentation review of the README, NEWS (regrouped), DESCRIPTION, every vignette, article and help page. Tarball 5.45 MB -> 3.05 MB (`workflow.webp`, palette PNGs for the smooth vignette, the Genstat grid fixture left out of the CRAN build). `dev/ai-eval/` works on Windows (`proc.R`) and has a Codex agent; the real evaluation was never run (no `claude`/`codex` CLI here). The local `R CMD check --as-cran` on the submitted tarball had one NOTE, the moved Cave URL (fixed on `main` after the build). `dev/build-cran.R` now fetches and builds from `origin/<branch>` (a build from a stale local `main` produced 2.0.1.9000 once). Development version 2.0.2.9000 started.
 - Next (2.0.2 accepted 2026-12-23): the PR of the cloud branch to `main`; then the paper (plan §8, Phase 4) and the Piepho note as below.
@@ -131,10 +129,8 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
   DESCRIPTION 2.0.2.9000 (shared state above). PRs to `main` are possible again.
   - Before the PR of the cloud branch (all work since `90f156e`): a Rule 1 review from `684aa02`, then R CMD check with
     the full suite and `check_pkgdown()`.
-  - Tag: the maintainer said to move it (2026-12-23); the cloud session may not push tags (HTTP 403), so the maintainer
-    runs, in the local copy (no GitHub release uses the tag): `git fetch origin`, then
-    `git tag -f -a v2.0.2 9748609 -m "predictmeans 2.0.2 (CRAN, 2026-12-23)"`, then
-    `git push --force origin refs/tags/v2.0.2`. Done when `git ls-remote origin "refs/tags/v2.0.2*"` shows `9748609`.
+  - Tag `v2.0.2` is on `9748609`, the commit CRAN accepted (moved by the maintainer, 2026-12-23). A cloud session may not
+    push tags (HTTP 403): the maintainer runs tag commands in the local copy.
   - Next release: PR on "open PR", merge on "all green, merge"; the maintainer then runs `Rscript dev/build-cran.R main
     check` on Windows and submits. A test build in the cloud only with
     `options(pm.out = tempdir())` set before `source("dev/build-cran.R")` (the default folder is a Windows path).
