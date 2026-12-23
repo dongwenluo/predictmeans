@@ -121,6 +121,9 @@ interface"; its help example is commented out). In sommer, a spatial spline is t
   with semireg() or gam()). A one-level group that only carries the basis is left out of `few_re_levels`. Never
   for semireg fits, random slopes or factor terms (tests in `test-own-bases.R`, `test-sommer.R`).
 
+- P4 (2026-12-23): section "predictmeans' spline bases in other classes" in `vignettes/articles/other-classes.Rmd`
+  (both routes, a table of what is right on each, advice `random_matrix`). All of P1-P5 done.
+
 ## Questions for an outside check
 
 1. Check: in `mgcv::gam(method = "REML")`, does an unpenalised basis column equal to the intercept change the

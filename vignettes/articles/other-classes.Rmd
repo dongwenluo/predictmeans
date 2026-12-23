@@ -156,6 +156,32 @@ to a flat stretch (the edge of its constraint) have normal limits that cover poo
 the advice `scam_constraint` says when. Their tests are in `test-unsupported-smooths.R` and `test-sommer.R`, not in
 the table below.
 
+## predictmeans' spline bases in other classes
+
+The bases of `semireg()` (`bs = "os"`, `"ztps"`, `"lvis"`, `"pspline2d"`, `"user"`) are mgcv smooth classes, so any
+fitter that builds smooths with mgcv takes them in `s()`. Outside `semireg()` they carry mgcv's constraint, so the
+fit is `semireg()`'s model: `gam(method = "REML")` and `gamm4()` give `semireg()`'s REML fit (to 1e-6), `gamm()` the
+same within nlme's tolerance, and brms or `stan_gamm4()` the same model with priors.
+
+```r
+library(mgcv)
+fo <- y ~ trt + s(col, row, bs = "pspline2d", xt = list(grid = list(col = 1:12, row = 1:10)))
+predictmeans(gam(fo, data = d, method = "REML"), "trt", covariate = c(col = 6.5, row = 5.5))
+predictmeans(semireg(fo, data = d), "trt", covariate = c(col = 6.5, row = 5.5))   # the same means (to 1e-5)
+```
+
+A spline can also be given as a random-effect matrix Z (sommer `vsm(ism(Z))`, lme `pdIdent(~ Z - 1)`, lmer or
+glmmTMB `(0 + Z | g)`). Then predictmeans sees only the fixed part:
+
+| what | `s()` in semireg, gam, gamm4 | Z in a random term (sommer, lme, lmer, glmmTMB) |
+|---|---|---|
+| treatment differences | right | right (= semireg's to 1e-6) |
+| means | the fitted surface at `covariate` | the fixed part, spline at 0 |
+| curves and slopes of x | the smooth | the straight-line part only |
+
+So for curves use `s()` in `semireg()`, `gam()` or `gamm4()`; for spatially adjusted treatment differences either
+route works. The advice `random_matrix` says when a fit has such a term.
+
 ## What works for which class
 
 Each main function on each class (`yes`), or a stop with a message that names the classes it handles (`-`). The

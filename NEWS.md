@@ -172,6 +172,10 @@
 
 ## Documentation
 
+* Article "Other model classes": a section on `semireg()`'s spline bases in other fitters (gam, gamm4, brms) and
+  on a spline given as a random-effect matrix (sommer, lme, lmer, glmmTMB): right treatment differences, but means
+  at the spline's 0 and curves that are only the straight-line part.
+
 * New article "How predictmeans is checked": every outside reference of the tests (SAS, Genstat, emmeans, pbkrtest,
   lmerTest, ...) with its tolerance and test file, and the simulation studies with their findings, among them a
   new one on Kenward-Roger in small split plots with a whole-plot variance at or near zero.
