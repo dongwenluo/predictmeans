@@ -45,6 +45,12 @@ two sets of random contrasts of 3 to 50 means, against searches from many more s
 | binomial tables among both | | 0 | below 0.01% |
 | pairs: sin, x^2, Taylor, logit, probit (250 pairs each) | 2,500 | 0 | 0.00001% |
 
+**Very large SEs** (2026-12-24, another review with an optimiser of its own, about 2,700 sides): 0 of 1,600 sides short
+with SEs up to 20, but 5 of 494 with SEs of 20 to 150 on the link scale and general correlations (worst 7.6%: probit, 15
+means, q = 4): h goes from one end to the other between two angles of the search. Where q SE is above 40 the search now
+takes 2 to 8 times as many angles: the three saved cases are right to 0.001%, and 0 of 234 new sides (seeds 7, 8, 21)
+were more than 0.001% short. Such a contrast takes 1 to 4 seconds.
+
 So: found for pairs (the whole region is scanned) and for independent or equally correlated means; for other
 correlations of 3 or more means it is a search from many starts, very good but not a proof.
 

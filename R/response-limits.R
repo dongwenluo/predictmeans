@@ -287,6 +287,10 @@ pm_dist_many <- function(hw, w, id, V, C, q, up, at = id) {
   L <- pm_region_root(V, at)
   if (length(unique(L$other)) > 1) return(part(L$other))
   other <- L$other[1]
+  # (finer angles where q s is above 40: an SE that large on a link scale, h goes from end to end between two angles)
+  fine <- 2^pmin(pmax(ceiling(log2(q*do.call(pmax, as.data.frame(matrix(w$s[id], n)))/40)), 0), 3)
+  if (length(unique(fine)) > 1) return(part(fine))
+  J <- 16*fine[1]
   C <- up*C
   m <- matrix(w$m[id], n)
   s <- matrix(w$s[id], n)
@@ -334,12 +338,12 @@ pm_dist_many <- function(hw, w, id, V, C, q, up, at = id) {
       no <- which(!(f1 > f[act] + 1e-6*abs(f1 - f[act])))           # (the step does not go up: along the circle)
       no <- no[rowSums(G[no, , drop = FALSE]^2) > 0]
       if (length(no)) {
-        ci <- circle(Z[act[no], , drop = FALSE], G[no, , drop = FALSE], i[act[no]], 16)
+        ci <- circle(Z[act[no], , drop = FALSE], G[no, , drop = FALSE], i[act[no]], J)
         G[no, ] <- ci$Z
         f1[no] <- ci$f
       }
       up1 <- f1 > f[act]
-      big <- f1 - f[act] > 1e-10*abs(f1)
+      big <- (f1 - f[act] > 1e-10*abs(f1)) %in% TRUE                # (not where both overflow)
       Z[act[up1], ] <- G[up1, ]
       f[act[up1]] <- f1[up1]
       act <- act[big]
@@ -406,7 +410,7 @@ pm_dist_many <- function(hw, w, id, V, C, q, up, at = id) {
     for (j in seq_len(p + k)) {
       D <- perp(axis(j, i[act]), Z)
       ud <- L$u(D, i[act])
-      for (a in 2*pi*(1:15)/16) {
+      for (a in 2*pi*seq_len(J - 1)/J) {
         y <- valu(cos(a)*uz + sin(a)*ud, i[act])
         b <- which(y > fn)
         new[b, ] <- cos(a)*Z[b, , drop = FALSE] + sin(a)*D[b, , drop = FALSE]
@@ -650,9 +654,10 @@ pm_response_lim <- function(est, se, dist = NULL) {
 ## 'D' in the coefficients with covariance 'Vb'; 'bad': no difference (a mean without an SE). 'df': the df of 'D', a
 ## function or numbers; NULL with permutation results (no t limits). 'dist': of pm_dist_pairs() or
 ## pm_dist_contrasts(); NULL: estimate +- q SE. Where the gradient is 0 (h flat at the means, or the parts of the
-## means cancel: an interaction contrast of an additive model with equal means) its df are rounding noise, but the
-## limits are not 0: they use the smallest df of the row's means ('low_df', a function of the rows; 'parts': the sum
-## of |c_i| SE_i).
+## means cancel: an interaction contrast of an additive model with equal means) or nearly 0, its df are of a direction
+## that hardly matters (or are rounding noise): the limits come from the other directions of the region. Where the
+## gradient gives less than a tenth of the width of the 95% limits, the df are the smallest of the row's own on the
+## model scale, its means' and their differences' ('low_df', a function of the rows; 'parts': the sum of |c_i| SE_i).
 pm_response_diff_cols <- function(tab, est, D, Vb, bad, df = NULL, level = 0.05, adj = "none", fams = NULL,
                                   dist = NULL, eqm = NULL, parts = NULL, low_df = NULL) {
   se <- sqrt(pmax(rowSums((D %*% as.matrix(Vb)) * D), 0))
@@ -665,14 +670,25 @@ pm_response_diff_cols <- function(tab, est, D, Vb, bad, df = NULL, level = 0.05,
     return(tab)
   }
   d <- if (is.function(df)) df(D) else rep_len(as.numeric(df), length(est))
-  flat <- if (is.function(df)) which(se <= 1e-8*parts)
-  if (length(flat)) d[flat] <- low_df(flat)
+  lim <- pm_response_lim(est, se, dist)
+  both <- function(q) list(lim(q, "lower"), lim(q, "upper"))
+  crit <- stats::qt(1 - level/2, d)
+  ci <- both(crit)
+  if (is.function(df) && !is.null(dist) && any(is.finite(d) | is.nan(d))) {
+    q <- stats::qt(0.975, d)
+    wide <- if (level == 0.05) ci else both(q)
+    flat <- which(parts > 0 & (se <= 1e-8*parts | q*se < 0.05*(wide[[2]] - wide[[1]])))
+    if (length(flat)) {
+      d[flat] <- pmin(low_df(flat), tab$df[flat], na.rm = TRUE)
+      crit[flat] <- stats::qt(1 - level/2, d[flat])
+      new <- both(replace(rep(NA_real_, length(d)), flat, crit[flat]))
+      for (j in 1:2) ci[[j]][flat] <- new[[j]][flat]
+    }
+  }
   if (!all(is.na(d) | is.na(est)) && !isTRUE(all.equal(d, tab$df))) tab$response.df <- d
   if (!is.null(eqm)) tab$p.equiv <- pm_response_tost(est, se, d, eqm, dist)
-  lim <- pm_response_lim(est, se, dist)
-  crit <- stats::qt(1 - level/2, d)
-  tab$response.conf.low <- lim(crit, "lower")
-  tab$response.conf.high <- lim(crit, "upper")
+  tab$response.conf.low <- ci[[1]]
+  tab$response.conf.high <- ci[[2]]
   # (the gradient is 0 at the means but the difference is not known exactly: the delta method has no SE)
   tab$response.std.error[which(se < 1e-8*(tab$response.conf.high - tab$response.conf.low))] <- NA_real_
   # simultaneous limits only where the critical value holds for any m contrasts with their own df (Bonferroni,

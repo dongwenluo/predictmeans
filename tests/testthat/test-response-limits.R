@@ -372,6 +372,33 @@ test_that("contrasts of many means: which means move is found exactly, however f
   expect_equal(p$p.equiv, one, tolerance = 1e-6)
 })
 
+test_that("contrasts of means: an SE far above the range of the link, limits that overflow, a row of zeros", {
+  skip_on_cran()
+  # (1.3752 before 2026-12-24: the place where the mean with SE 100 goes from 0 to 1 fell between two angles)
+  m <- c(8, 9, 0, 0, -7)
+  s <- c(100, 0.1, 1, 100, 3)
+  k <- length(m)
+  V <- (-0.8)^abs(outer(seq_len(k), seq_len(k), "-"))*tcrossprod(s)
+  cc <- c(1, 1, rep(-1/(k - 2), k - 2))
+  low <- predictmeans:::pm_dist_contrasts(list(m = m, s = s, h = pnorm), V, rbind(cc))(4, "lower")
+  set.seed(1)
+  ref <- region_limits(diag(k), m, V, cc, pnorm, 4, far = TRUE)[1]
+  expect_equal(sum(cc*pnorm(m)) - low, ref, tolerance = 2e-4)
+  expect_equal(low, 1.38098, tolerance = 1e-4)
+  # exp() of both ends too large for a number: no limits, for that row only (an error before 2026-12-24)
+  f <- lm(log(y) ~ g, data.frame(g = factor(c(1, 2, 3, 3)), y = c(1, 10, 100, 3000)))
+  k <- contrastmeans(f, "g", rbind(a = c(1, -0.5, -0.5), b = c(1, -1, 0)), conf_level = 0.999)$contrasts
+  expect_true(all(is.na(k$response.conf.low)))
+  expect_equal(k$response, c(1 - (10 + sqrt(3e5))/2, -9), tolerance = 1e-10)
+  # a contrast of zeros: 0, no df of its own and no warning
+  z <- expand.grid(A = factor(1:2), B = factor(1:2), i = 1:4)
+  set.seed(1)
+  z$w <- exp(rnorm(16))
+  expect_no_warning(k <- contrastmeans(lm(log(w) ~ A * B, z), "A:B", rbind(ic = c(1, -1, -1, 1), zero = 0))$contrasts)
+  expect_null(k$response.df)
+  expect_equal(unlist(k[2, c("response", "response.conf.low", "response.conf.high")], use.names = FALSE), c(0, 0, 0))
+})
+
 test_that("a back-transformation that turns: the extreme inside the region", {
   skip_on_cran()
   set.seed(1)
@@ -409,12 +436,19 @@ test_that("response-scale df: of what is estimated, and not the rounding noise o
     m <- quiet(lmer(log(y) ~ A + B + (1 | b/A), z))
     r <- quiet(contrastmeans(m, "A:B", rbind(c(1, -1, -1, 1)), equivalence = 0.8*u,
                              equivalence_scale = "response"))$contrasts
-    c(df = r$response.df, high = r$response.conf.high/u, p = r$p.equiv,
-      low = min(quiet(predictmeans(m, "A:B"))$means$df))
+    p <- quiet(predictmeans(m, "A:B", adj = "none"))
+    c(df = r$response.df, high = r$response.conf.high/u, p = r$p.equiv, low = min(p$means$df, p$pairs$df))
   })
   expect_equal(r[[2]], r[[1]], tolerance = 1e-6)                    # (the units of y change nothing)
   expect_equal(r[[3]], r[[1]], tolerance = 1e-6)
-  expect_equal(r[[1]][["df"]], r[[1]][["low"]], tolerance = 1e-8)   # the smallest df of the means
+  expect_equal(r[[1]][["df"]], r[[1]][["low"]], tolerance = 1e-8)   # the smallest df of the means and their pairs
+  # ... nor of a gradient that is nearly 0: an effect of 0.01% leaves df and limits where they were
+  for (a in list(c(0, 1e-4), c(1e-4, 0), c(1e-4, 1e-4))) {
+    z$y <- exp(e + a[1]*(z$A == 2) + a[2]*(z$B == 2))
+    k <- quiet(contrastmeans(lmer(log(y) ~ A + B + (1 | b/A), z), "A:B", rbind(c(1, -1, -1, 1)),
+                             conf_level = 0.95))$contrasts
+    expect_equal(c(k$response.df, k$response.conf.high), c(r[[1]][["df"]], r[[1]][["high"]]), tolerance = 0.005)
+  }
   # average = "response": a mean's limits are those of the contrast that is this mean
   set.seed(6)
   d <- expand.grid(g = factor(1:2), h = factor(1:3), b = factor(1:5))

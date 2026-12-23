@@ -152,6 +152,17 @@ test_that("factors inside another call of the formula: the same means as with th
   }
   expect_error(contrastmeans(f1, "A", "pairwise"), "Give the factors themselves", fixed = TRUE)
   expect_error(quiet(predictmeans(lm(y ~ cut(x, 3), d), "x")), "data$f <- cut(x, 3)", fixed = TRUE)
+  # ... a numeric variable inside interaction() is a class for each value: A * dose would be another model
+  f2 <- lm(y ~ interaction(A, dose), d)
+  expect_error(quiet(predictmeans(f2, "A")), "Give the factors themselves, A * factor(dose)", fixed = TRUE)
+  expect_equal(fitted(lm(y ~ A * factor(dose), d)), fitted(f2))
+  # ... a name with a space (in the term, or elsewhere in the formula), and a gam
+  d1$`my f` <- d1$A
+  d1$z <- d1$x
+  expect_error(quiet(predictmeans(lm(y ~ `my f` + interaction(A, B), d1), "A:B")), "themselves, A * B", fixed = TRUE)
+  expect_error(quiet(predictmeans(lm(y ~ z + interaction(`my f`, B), d1), "B")), "themselves, `my f` * B", fixed = TRUE)
+  expect_error(quiet(predictmeans(mgcv::gam(y ~ interaction(A, B) + s(z), data = d1), "A:B", data = d1)),
+               "themselves, A * B", fixed = TRUE)
   # a covariate inside a call is a covariate
   expect_error(predictmeans(lm(y ~ poly(x, 2) * B, d), "x"), "'x' is a covariate", fixed = TRUE)
 })

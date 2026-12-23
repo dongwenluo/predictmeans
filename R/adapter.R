@@ -191,7 +191,8 @@ pm_basis.default <- function(model, newdata, terms = NULL, contrasts = NULL, xle
 #' @exportS3Method pm_basis gam
 pm_basis.gam <- function(model, newdata, exclude = NULL, lp = pm_gam_lp(model), ...) {
   pm_need("mgcv", "'gam' models")
-  X <- mgcv::predict.gam(model, newdata = newdata, type = "lpmatrix", exclude = exclude)
+  X <- tryCatch(mgcv::predict.gam(model, newdata = newdata, type = "lpmatrix", exclude = exclude),
+                error = function(e) pm_grid_stop(e, stats::delete.response(model$terms), newdata, model$xlevels))
   # several linear predictors (gaulss, gammals, twlss, ziplss, ...): lpmatrix has the columns of all of them; the
   # means are those of one (the first, the location, unless mean_type = "lp2", ... chose another: pm_gam_lp()), so
   # the others' columns are 0 (before: added in, silently wrong). lp = NULL: all of them (ziplss overall means)

@@ -177,20 +177,25 @@ pm_note_not_a_term <- function(model, modelterm) {
 }
 
 ## A term of the formula that cannot be evaluated for the values the means need (model.frame() of the reference grid
-## stopped with 'e'): interaction(A, B) with a combination that has no data, cut(x, 3) for 'x' itself.
+## stopped with 'e'): interaction(A, B) with a combination that has no data or a numeric variable, cut(x, 3) for 'x'.
 pm_grid_stop <- function(e, terms, newdata, xlev) {
-  labs <- vapply(as.list(attr(terms, "variables"))[-1], deparse1, "")
-  calls <- labs[vapply(labs, function(l) is.call(str2lang(l)), logical(1)) & !labs %in% names(newdata)]
-  bad <- Filter(function(l) {
-    x <- tryCatch(suppressWarnings(eval(str2lang(l), newdata, environment(terms))), error = function(e) NULL)
+  bad <- Filter(function(v) {
+    l <- deparse1(v)
+    if (!is.call(v) || l %in% names(newdata)) return(FALSE)
+    x <- tryCatch(suppressWarnings(eval(v, newdata, environment(terms))), error = function(e) NULL)
     is.null(x) || (l %in% names(xlev) && !all(as.character(x) %in% c(xlev[[l]], NA)))
-  }, calls)
+  }, as.list(attr(terms, "variables"))[-1])
   if (!length(bad)) stop(e)
-  crossed <- grepl("^interaction\\(", bad[1])
-  stop("The term ", bad[1], " of the formula cannot be evaluated for these means (", conditionMessage(e), "). ",
-       if (crossed) paste0("Give the factors themselves, ", paste(all.vars(str2lang(bad[1])), collapse = " * "),
+  bad <- bad[[1]]
+  v <- all.vars(bad)
+  num <- vapply(v, function(v) is.numeric(newdata[[v]]), logical(1))   # (the model has a class for each value)
+  v <- vapply(v, function(v) deparse1(as.name(v), backtick = TRUE), "")
+  crossed <- identical(bad[[1]], quote(interaction))
+  stop("The term ", deparse1(bad), " of the formula cannot be evaluated for these means (", conditionMessage(e), "). ",
+       if (crossed) paste0("Give the factors themselves, ",
+                           paste(ifelse(num, paste0("factor(", v, ")"), v), collapse = " * "),
                            ": the means are then over the combinations that have data.") else
-         paste0("Make it a column of the data (data$f <- ", bad[1], "), use that column in the formula and refit: ",
+         paste0("Make it a column of the data (data$f <- ", deparse1(bad), "), use that column in the formula and refit: ",
                 "the means are then those of its levels."), call. = FALSE)
 }
 

@@ -6008,8 +6008,11 @@ branch.
   space of its own means. 2,470 problem sides of 3 to 50 means: 2 more than 0.1% short (arcsine, random correlations
   of mixed sign); 1,368 sides with new seeds: 0. `pm_dist_solve()` (`p.equiv`) follows the ray through the point found
   instead of false position (3.6 searches on average, before 7.3; same values to 4e-9): pairs and contrasts with
-  margins of 48 models 97 s, before 173 s. Slower only with many means: 50 contrasts with the grand mean of 50, limits
-  1.6 s (0.3), with margins 9.0 s (4.6). (7) Pairs with a back-transformation that turns (`pm_turns()`: sin, Taylor
+  margins of 48 models 97 s, before 173 s. Contrasts of 9 or more means are slower: the old search took only 16
+  directions there (128 up to 8 means), which gave the short limits. Contrasts with the grand mean, logistic glm,
+  seconds old -> new: 5 means 0.11 -> 0.04 (with margins 1.13 -> 0.19), 10 means 0.03 -> 0.06 (0.21 -> 0.37), 20 means
+  0.06 -> 0.13 (0.57 -> 0.73), 50 means 0.36 -> 0.64 (3.5 -> 2.9); another model with 50 means 0.3 -> 1.6 (4.6 -> 9.0).
+  (7) Pairs with a back-transformation that turns (`pm_turns()`: sin, Taylor
   adjustment) are searched inside the region too (43 of 250 pairs too short before, now 0). (5) A difference whose
   gradient is 0 (interaction contrast of equal means in an additive model) had df from rounding noise: other limits
   with other units of y. Now the smallest df of its means (`low_df` in `pm_response_diff_cols()`). (6) `average =
@@ -6022,3 +6025,12 @@ branch.
   independent of the units, survey and `semipred()` limits, the notes and stops.
 - 2026-12-23: CRAN accepted 2.0.2 (tarball built from `9748609`). DESCRIPTION 2.0.2.9000; the NEWS heading for the
   development version was there already.
+- 2026-12-24, Rule 1 review of `684aa02..d9da4d2` (10 findings, no wrong number for ordinary fits). (1) `pm_grid_stop()`:
+  a numeric variable inside `interaction()` is written `factor(dose)` in the advice (`A * dose` is another model). (2) It
+  works on the calls of the terms, not their text (a column name with a space stopped it). (3) `pm_dist_many()`: limits
+  that overflow (exp of more than 709) are NA for that row, before an error for the whole table. (4) `pm_basis.gam()`
+  gives the same clear stop. (5) The smallest df (now of the means, their differences and the row itself) is used not only
+  for a gradient of 0 but where the delta SE gives under a tenth of the width of the 95% limits: an effect of 0.01%
+  changed the limits by up to 50%. (6) SEs above 20 on the link scale with q above 2.8: finer angles (`fine`), 0 of 234
+  new sides short. (7) A contrast of zeros: no warning, no `response.df`. (8) `average-df.R`: simulation of the df of
+  `average = "response"` means (running). Tests for 1 to 7.

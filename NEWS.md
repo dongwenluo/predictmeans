@@ -152,7 +152,8 @@
 
 * `predictmeans()` takes a factor that is in the formula only inside another call, such as `relevel(trt, ref = "b")`
   or `interaction(trt, site)`, by its own name ("object 'trt' not found" before). Where the call cannot be evaluated
-  for the means (`interaction()` with a combination that has no data, `cut(x, 3)`), it stops and says what to write.
+  for the means (`interaction()` with a combination that has no data or with a numeric variable, `cut(x, 3)`), it stops and says
+  what to write.
 * `contrastmeans()` also gives each contrast on the response scale (`response` with its SE, df and limits): the
   difference of two probabilities or counts, a difference of such differences, from the model or from a saved
   `predictmeans()` result; estimate and SE equal emmeans' `contrast(regrid())`. `equivalence_scale = "response"` works for

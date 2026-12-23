@@ -326,7 +326,11 @@ pm_tidy_pairs <- function(e, m) {
                                        (rd_W %*% as.matrix(rd_Vb))[pt$j, , drop = FALSE] * rd_W[pt$i, , drop = FALSE])),
                                      eqm = if (on_resp) eqm,
                                      parts = means$response.std.error[pt$j] + means$response.std.error[pt$i],
-                                     low_df = function(r) { d <- rd_df(rd_W); pmin(d[pt$j[r]], d[pt$i[r]]) })
+                                     low_df = function(r) {
+                                       a <- rd_W[pt$j[r], , drop = FALSE]
+                                       b <- rd_W[pt$i[r], , drop = FALSE]
+                                       pmin(rd_df(a), rd_df(b), rd_df(a - b), na.rm = TRUE)
+                                     })
     }
   }
   if (!is.null(eqm) && identical(attr(eqm, "scale"), "response") && is.null(pairs$response)) {

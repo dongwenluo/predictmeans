@@ -481,7 +481,8 @@
 #'         \code{response.adj.conf.*}): profile limits, the smallest and largest difference over the confidence region
 #'         of the two means on the model scale. They leave out 0 exactly when the model-scale test is significant,
 #'         except with \code{average = "response"} (averages of back-transformed cells are another quantity), where
-#'         the difference has df of its own (\code{response.df}), or where the back-transformation rises and falls
+#'         the difference has df of its own (\code{response.df}; the smallest df of the two means and their difference
+#'         where the delta-method SE says little about the limits: under a tenth of their width), or where the back-transformation rises and falls
 #'         over the region (some \code{trans}, \code{bias_adjust = "taylor"} with a large variance). Estimate
 #'         \eqn{\pm} t SE, as \pkg{emmeans}' \code{regrid()} gives, does not and misses too often on one side (see
 #'         \code{vignette("response-scale")}).

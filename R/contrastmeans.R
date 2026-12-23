@@ -341,7 +341,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
                         pm_contrast_kind(model, ctrmatrix), inf$vcov_label,
                         rsp = if (!is.null(rsp)) c(rsp, list(
                           df = if (df_user) Df else function(D) as.numeric(inf$df(D, modelterm)),
-                          mdf = function() as.numeric(inf$df(K, modelterm)))))
+                          mdf = function(G) as.numeric(inf$df(G %*% K, modelterm)))))
     tab <- tt$tab
     out.put <- tt$out.put
     eqm <- pm_equiv_margins(equivalence)
@@ -555,7 +555,7 @@ pm_response_means <- function(model, K, mp) {
 
 ## The same from a predictmeans() result (its own back-transformation, bias adjustment and averaging included), in
 ## the space of its means: J = NULL (the identity), V their covariance, df from the result's basis ('mdf': those of the
-## means themselves)
+## combinations G of the means on their working scale)
 pm_result_response <- function(x, bs, V) {
   r <- bs$response
   if (is.null(r) || is.null(x$means$response)) return(NULL)
@@ -565,7 +565,7 @@ pm_result_response <- function(x, bs, V) {
   list(mu = x$means$response, se = x$means$response.std.error, work = r$work,
        V = if (is.null(d)) r$V else V * tcrossprod(d), Vw = if (is.null(d)) r$V/tcrossprod(r$work$d) else V,
        df = function(C) dfs(if (is.null(d)) C else C * rep(d, each = nrow(C))),
-       mdf = function() dfs(diag(nrow(x$means))))
+       mdf = dfs)
 }
 
 ## The contrasts C of the back-transformed means: differences (or other combinations) of probabilities, counts, ...
@@ -581,9 +581,14 @@ pm_contrast_response <- function(tab, C, rsp, level = 0.05, adj = "none", fams =
   pm_response_diff_cols(tab, drop(C %*% mu), D, V, bad, df = rsp$df, level = level, adj = adj, fams = fams,
                         dist = pm_dist_contrasts(rsp$work, replace(rsp$Vw, !is.finite(rsp$Vw), 0), C), eqm = eqm,
                         parts = drop(abs(C) %*% replace(rsp$se, no, 0)),
-                        low_df = function(r) {
-                          d <- rsp$mdf()
-                          apply(C[r, , drop = FALSE] != 0, 1, function(u) min(d[u]))
+                        low_df = function(r) {                       # (its means and their differences)
+                          use <- C[r, , drop = FALSE] != 0
+                          at <- which(crossprod(use) > 0, arr.ind = TRUE)
+                          at <- at[at[, 1] <= at[, 2], , drop = FALSE]
+                          I <- diag(ncol(C))
+                          d <- rsp$mdf(I[at[, 1], , drop = FALSE] - I[at[, 2], , drop = FALSE]*(at[, 1] < at[, 2]))
+                          d[is.na(d)] <- Inf
+                          apply(use, 1, function(u) min(d[u[at[, 1]] & u[at[, 2]]]))
                         })
 }
 
