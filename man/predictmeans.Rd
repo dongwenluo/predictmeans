@@ -18,32 +18,12 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
   pairwise=NULL, ...)
 }
 \arguments{
-\item{model}{Model object returned by \code{aov}, \code{lm}, \code{glm}, \code{MASS::polr}, \code{ordinal::clm},
-\code{ordinal::clmm}, \code{VGAM::vglm} (ordinal and multinomial families), \code{nnet::multinom}, \code{gls},
-\code{lme}, \code{lmer}, \code{glmer},
-\code{glmmTMB} and \code{gam} (package \pkg{mgcv}), or a \code{\link{semireg}} fit. An \code{aov} model with
-\code{Error()} strata is analysed by strata, as Genstat's ANOVA: each comparison uses the mean squares of the
-strata it draws on, with Satterthwaite's df across strata (\code{settings$df_method} \code{"multistratum"});
-standard errors of single means include the block stratum. With missing values in an orthogonal design (rows
-whose response is \code{NA}, or a few combinations of the design factors absent) they are estimated as Genstat's
-ANOVA does (the residual sum of squares of the lowest stratum made smallest; the residual df reduced) and the
-completed design is analysed by strata, with exact standard errors (Genstat's are those of the complete design);
-a message says that REML (\code{lmer()} with the \code{Error()} terms as random effects) uses the information in
-all strata and is the better analysis when plots are missing. For a \code{semireg} fit the
-means include the smooth terms (as \code{\link{semipred}}), at the covariates' means or at the values of
-\code{covariate} (a named vector, e.g. \code{c(construction.date = 1980)}); the result holds only the
-\code{means}, \code{pairs} and \code{settings} tables, with any \code{adj}. For gaussian fits the tests are t
-tests with Satterthwaite df for the combination of fixed and smooth coefficients (the means include the smooths'
-random effects; SAS gives such df to estimates that involve random effects), from the design's variance
-components and the residual with the smoothing parameters held at their estimates (as \code{\link{semipred}});
-pairs that are contrasts of the fixed effects only (the smooths cancel) get the Kenward-Roger adjusted SEs and
-df of the REML mixed model, as an \code{lmer} fit, each such pair whatever the others (\code{vcov_adjust =
-FALSE}: unadjusted, Satterthwaite; \code{vcov()} of the result is the means' unadjusted covariance;
-\code{semipred()} differences of curves, which use the smooths, keep Satterthwaite);
-for generalized fits the inner-outer df of the design's strata (the GLMM default; normal-based without random
-terms besides the smooths). A number in \code{df_method} sets the df of all means and pairs, and
-\code{equivalence} adds TOST p-values; \code{vcov}, \code{permlist}, \code{exclude}, \code{data},
-\code{mean_type} and other \code{df_method} values stop with a message (they do not apply).}
+\item{model}{A fitted model: \code{lm}, \code{aov} (also with \code{Error()}), \code{glm}, \code{gls}, \code{lme},
+\code{lmer}, \code{glmer}, \code{glmmTMB}, \code{mgcv::gam}, \code{\link{semireg}}; for ordinal and multinomial
+responses \code{MASS::polr}, \code{ordinal::clm}, \code{ordinal::clmm}, \code{VGAM::vglm} and
+\code{nnet::multinom}. Other classes: see \code{\link{pm_coef}}; Bayesian fits: \code{\link{pm_draws}}.
+\code{aov} fits with \code{Error()} and \code{semireg} fits have rules of their own, in the section
+\emph{Models with strata or smooths}.}
 
 \item{modelterm}{Name (in "quotes") for indicating which factor term's predicted mean to be calculated:
 factors of the model joined by ":", e.g. "A" or "A:B". A combination of factors that is not a term of the
@@ -91,29 +71,9 @@ design, and \code{level} set their level, 0.166 by default.) The comparison inte
 columns \code{comparison.low} and \code{comparison.high} of \code{means}, and
 \code{autoplot(interval = "comparison")}.}
 
-\item{trans}{Usually not needed: the back-transformation is found from the model. For a response transformed in
-  the model formula (\code{log(y)}, \code{log(y + c)}, \code{log10(y)}, \code{log2(y)}, \code{log1p(y)},
-  \code{sqrt(y)}, \code{y^p}, \code{1/y}, \code{qlogis(y)}, \code{asin(sqrt(y))}, \code{\link{pm_boxcox}(y,
-  lambda)}, \code{pm_yeojohnson(y, lambda)}) it is the exact inverse, constant included (\code{log(y + 2)}:
-  \code{exp(x) - 2}), and a message names it; for a model with a link (\code{glm}, \code{glmer},
-  \code{glmmTMB}) it is the inverse link. The means then come on both scales: \code{estimate} (model scale) and
-  \code{response} (original scale), with \code{bias_adjust} for the mean (below). Give \code{trans} only for a
-  transformation predictmeans cannot see (a function, e.g. \code{trans = function(x) 10^x} for a response
-  transformed before fitting), or \code{trans = I} for no back-transformation. A given \code{trans} replaces
-  the one found: with a message for a link (before 2.0 it was silently replaced by the inverse link), with a
-  warning when it is not the inverse of the formula's transformation (\code{trans = exp} for \code{log(y + 2)}).
-
-  What \code{response} is: for a GLM the mean; for a GLMM the response of a typical cluster (random effects at
-  zero); for a transformed response the median of the response for one observation (a monotone transformation
-  keeps the median of the normal model scale; for \code{log(y)} also the geometric mean). \code{bias_adjust =
-  TRUE} gives the mean in the last two cases. For means averaged over other factors this holds for each cell:
-  the cells are averaged on the model scale, then back-transformed (\code{average = "response"} averages the
-  back-transformed cells). \code{settings$back_transform} and \code{summary()} say which it is.
-
-  Response-scale limits are the back-transformed model-scale limits, clipped to the values the response can
-  take (\code{sqrt(y)}, a sqrt link: not below 0); they are NA when the interval lies wholly outside those
-  values or contains the pole of \code{1/y}, and \code{response.std.error} is NA for a mean outside them. Odd
-  powers (\code{y^3}, \code{y^-1} = \code{1/y}) allow negative \code{y}.}
+\item{trans}{Usually not needed: the back-transformation is found from the model, and a message names it. Give a
+function for a transformation predictmeans cannot see (\code{trans = function(x) 10^x} for a response transformed
+before fitting), or \code{trans = I} for no back-transformation. See the section \emph{Back-transformed means}.}
 
 \item{\dots}{Not used: arguments removed in 2.0 (e.g. \code{level}, \code{Df}, \code{plot}, \code{plot_args},
 \code{plottitle} as an argument of its own) stop with their 2.0 spelling (see \code{vignette("migrating")});
@@ -272,7 +232,8 @@ each back-transformed block, then the letters and bookkeeping):
         \code{"A - B"}), \code{level1}, \code{level2};
       \item \code{estimate} (mean of \code{level1} minus mean of \code{level2}), \code{std.error}, \code{df},
         \code{conf.low}, \code{conf.high}: limits of each difference at \code{conf_level}, not adjusted;
-      \item \code{adj.conf.low}, \code{adj.conf.high}: simultaneous limits within each family, which exclude 0 exactly
+      \item \code{adj.conf.low}, \code{adj.conf.high}: simultaneous limits within each family, which exclude 0
+        exactly
         when \code{p.adj} is below \code{1 - conf_level}, as SAS \code{AdjLower} and \code{AdjUpper} and
         \pkg{emmeans}; for \code{adj} "tukey", "bonferroni", "sidak", "scheffe" and "mvt" (the step-down and false
         discovery rate methods have none);
@@ -440,7 +401,8 @@ warning):
     iterations of Genstat and ASReml (Gilmour, Thompson and Cullis 1995) and gives Genstat's REML df; Genstat's SEDs
     are the unadjusted ones (\code{vcov_adjust = FALSE}).}
   \item{Satterthwaite}{The covariance of the variance parameters is from the Hessian of the REML (or ML)
-    log-likelihood, as SAS and \pkg{lmerTest}. Its F tests are liberal when the covariance has several parameters. For
+    log-likelihood, as SAS and \pkg{lmerTest}. Its F tests are liberal when the covariance has several parameters.
+    For
     ML \code{lme} and \code{gls} fits predictmeans before 2.0 used \pkg{nlme}'s or the residual df
     (\code{"containment"}): in simulations of ML \code{gls} fits with an unstructured covariance the residual df
     rejected 6.9\% (t) and 9.3-11.7\% (F) of true null hypotheses, Satterthwaite 5.5\% and 6.3-8.8\%; fit by REML for
@@ -474,6 +436,70 @@ warning):
     hypotheses rejected at the 5\% level, z tests 3.6-5.7\%).}
 }
 The Kenward-Roger, Satterthwaite, containment and between-within df are checked against SAS PROC MIXED.
+}
+
+\section{Models with strata or smooths}{
+
+\emph{\code{aov} with \code{Error()}} is analysed by strata, as Genstat's ANOVA: each comparison uses the mean
+squares
+of the strata it draws on, with Satterthwaite's df across strata (\code{settings$df_method} \code{"multistratum"});
+standard errors of single means include the block stratum. With missing values in an orthogonal design (rows whose
+response is \code{NA}, or a few combinations of the design factors absent) they are estimated as Genstat's ANOVA does
+(the residual sum of squares of the lowest stratum made smallest; the residual df reduced) and the completed design
+is
+analysed by strata, with exact standard errors (Genstat's are those of the complete design); a message says that REML
+(\code{lmer()} with the \code{Error()} terms as random effects) uses the information in all strata and is the better
+analysis when plots are missing.
+
+\emph{\code{semireg} fits}: the means include the smooth terms (as \code{\link{semipred}}), at the covariates' means
+or
+at the values of \code{covariate} (a named vector, e.g. \code{c(construction.date = 1980)}); the result holds only
+the
+\code{means}, \code{pairs} and \code{settings} tables, with any \code{adj}.
+\itemize{
+  \item Gaussian fits: t tests with Satterthwaite df for the combination of fixed and smooth coefficients (the means
+    include the smooths' random effects; SAS gives such df to estimates that involve random effects), from the
+    design's variance components and the residual with the smoothing parameters held at their estimates (as
+    \code{semipred()}).
+  \item Pairs that are contrasts of the fixed effects only (the smooths cancel) get the Kenward-Roger adjusted SEs
+    and
+    df of the REML mixed model, as an \code{lmer} fit, each such pair whatever the others
+    (\code{vcov_adjust = FALSE}:
+    unadjusted, Satterthwaite; \code{vcov()} of the result is the means' unadjusted covariance; \code{semipred()}
+    differences of curves, which use the smooths, keep Satterthwaite).
+  \item Generalized fits: the inner-outer df of the design's strata (the GLMM default; normal-based without random
+    terms besides the smooths).
+  \item A number in \code{df_method} sets the df of all means and pairs, and \code{equivalence} adds TOST p-values;
+    \code{vcov}, \code{permlist}, \code{exclude}, \code{data}, \code{mean_type} and other \code{df_method} values
+    stop
+    with a message (they do not apply).
+}
+}
+
+\section{Back-transformed means}{
+
+\emph{Which function.} For a response transformed in the model formula (\code{log(y)}, \code{log(y + c)},
+\code{log10(y)}, \code{log2(y)}, \code{log1p(y)}, \code{sqrt(y)}, \code{y^p}, \code{1/y}, \code{qlogis(y)},
+\code{asin(sqrt(y))}, \code{\link{pm_boxcox}(y, lambda)}, \code{pm_yeojohnson(y, lambda)}) it is the exact inverse,
+constant included (\code{log(y + 2)}: \code{exp(x) - 2}); for a model with a link (\code{glm}, \code{glmer},
+\code{glmmTMB}) the inverse link. The means then come on both scales: \code{estimate} (model scale) and
+\code{response} (original scale). A given \code{trans} replaces the one found: with a message for a link (before 2.0
+it was silently replaced by the inverse link), with a warning when it is not the inverse of the formula's
+transformation (\code{trans = exp} for \code{log(y + 2)}).
+
+\emph{What \code{response} is.} For a GLM the mean; for a GLMM the response of a typical cluster (random effects at
+zero); for a transformed response the median of the response for one observation (a monotone transformation keeps the
+median of the normal model scale; for \code{log(y)} also the geometric mean). \code{bias_adjust = TRUE} gives the
+mean
+in the last two cases. For means averaged over other factors this holds for each cell: the cells are averaged on the
+model scale, then back-transformed (\code{average = "response"} averages the back-transformed cells).
+\code{settings$back_transform} and \code{summary()} say which it is.
+
+\emph{Limits} on the response scale are the back-transformed model-scale limits, clipped to the values the response
+can take (\code{sqrt(y)}, a sqrt link: not below 0); they are NA when the interval lies wholly outside those values
+or
+contains the pole of \code{1/y}, and \code{response.std.error} is NA for a mean outside them. Odd powers (\code{y^3},
+\code{y^-1} = \code{1/y}) allow negative \code{y}.
 }
 
 \section{Class probabilities}{

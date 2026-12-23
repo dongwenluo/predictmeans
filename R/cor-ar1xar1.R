@@ -5,7 +5,7 @@
 ## the plots present is the sub-matrix). Parameters on the optimiser's scale:
 ## atanh(phi_r), atanh(phi_c), qlogis(nugget).
 
-#' Separable AR1 x AR1 correlation for field trials
+#' Separable AR1 x AR1 Correlation for Field Trials
 #'
 #' A correlation structure for \code{nlme::gls()} and \code{nlme::lme()}: the
 #' correlation of two plots is \eqn{\phi_r^{|dr|}\phi_c^{|dc|}}, with \eqn{dr} and

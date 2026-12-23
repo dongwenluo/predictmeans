@@ -2,7 +2,7 @@
 % Please edit documentation in R/semiboundary.R
 \name{semiboundary}
 \alias{semiboundary}
-\title{Boundary of the region covered by two-dimensional data}
+\title{Boundary of the Region Covered by Two-Dimensional Data}
 \usage{
 semiboundary(
   x,

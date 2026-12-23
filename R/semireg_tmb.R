@@ -42,17 +42,11 @@
 #'   \code{s(x, f1*f2)} \tab common curve + deviation curves for \code{f1}, \code{f2} and \code{f1:f2}, a variance each \tab \code{x + f1*f2 + f1:x + f2:x + f1:f2:x} \cr
 #'   \code{s(x1, x2, f)} \tab common surface + a deviation surface per level \tab \code{x1 + x2 + f + f:x1 + f:x2} \cr
 #' }
-#' A factor term among the arguments of \code{s()} gives this ANOVA-like split (not an mgcv form): the deviation
-#' curves of a factor term are random effects with one variance, so \code{varcomp()} shows how much the curves differ
-#' by \code{f1}, by \code{f2} and by their interaction, and a variance of zero means the curves of that term have the
-#' same shape (their levels still differ by the fixed terms). The pieces are set up without constraints between them:
-#' the mixed model separates them by their variances, as nested random effects. Each level's curve is the fixed part
-#' plus the common curve plus its deviations.
 #' The fits equal \code{gam(..., method = "REML")} for gaussian models (with \code{s(g, bs = "re")} for a random
 #' intercept), and \code{semipred()} and \code{predictmeans()} give the curves, means and their standard errors of
 #' \code{predict.gam()}. The variables are used as they are (not centred or scaled). Tensor products: \code{t2(x1, x2)},
-#' as in \code{\link{semireg}}
-#' (\code{te()} is fitted as \code{t2()}; \code{ti()} is not available).
+#' as in \code{\link{semireg}} (\code{te()} is fitted as \code{t2()}; \code{ti()} is not available).
+#' @inheritSection semireg Curves by factor
 #' @usage
 #' semireg_tmb(formula, data, family = gaussian(), ziformula = ~0,
 #'         dispformula = ~1, weights = NULL, offset = NULL, contrasts = NULL, na.action,
@@ -121,14 +115,11 @@
 #' @param ... Not used: arguments removed in 2.0 (\code{smoothZ}, \code{prt}, \code{predict_info}) stop with their 2.0
 #'   spelling;
 #'   nothing is printed during the fit (\code{print(fit$semer)}).
-#' @section Zero inflation (glmmTMB):
-#' For a \code{glmmTMB} fit with zero inflation (\code{ziformula}) the means are those of the conditional (count)
-#' part, \eqn{\mu}, as \code{emmeans} and \code{predict(type = "conditional")} give, not the overall mean
-#' \eqn{(1 - \pi)\mu} (\eqn{\pi} the probability of an extra zero); ratios are of these means, and equal the
-#' ratios of overall means only when \eqn{\pi} is the same. A message says so and \code{settings$component} is
-#' \code{"conditional"}. The two can order treatments differently when \eqn{\pi} differs between them.
-#' \code{mean_type = "overall"} (\code{predictmeans()}, \code{covariatemeans()}, \code{semipred()}) gives the overall
-#' means and their ratios.
+#' @section Zero inflation:
+#' For a \code{glmmTMB} fit with zero inflation (\code{ziformula}) the means are by default those of the conditional
+#' (count) part, not the overall mean; \code{mean_type = "overall"} (\code{predictmeans()}, \code{semipred()}) gives the overall means and their
+#' ratios. A message says so. See the section \emph{Zero inflation} of
+#' \code{\link{predictmeans}}.
 #' @return
 #' A list of class \code{semireg}, as for \code{\link{semireg}}: \code{print()} shows the formula, the smooth terms
 #' (with the \code{smooth}, \code{term} and \code{covariate} values that \code{\link{semipred}} takes for

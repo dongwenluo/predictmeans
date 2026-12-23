@@ -2,7 +2,7 @@
 ## become text (rounding, en dash, "<0.001", letters, joined limits); each view draws its grid and writes nothing
 ## back to the model.
 
-#' Drawing a pm_publish Table
+#' Draw a pm_publish Table
 #'
 #' @description
 #' A \code{\link{pm_publish}} table drawn as plain text (\code{print()}, \code{format(x, "text")}), LaTeX

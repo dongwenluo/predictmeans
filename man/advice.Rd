@@ -123,3 +123,6 @@ res <- predictmeans(fm, "nitro:Variety", adj = "none")
 summary(res)
 advice(res)
 }
+\seealso{
+\code{\link{pm_check}} (checks of a fit, asked for), \code{\link{predictmeans}}
+}

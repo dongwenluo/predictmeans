@@ -4,7 +4,7 @@
 \alias{spatial_splines}
 \alias{lvis}
 \alias{pspline2d}
-\title{Spatial P-spline bases: LVIS and cubic tensor P-splines}
+\title{Spatial P-Spline Bases: LVIS and Cubic Tensor P-Splines}
 \description{
 Smooth bases for \code{\link{semireg}} formulas, written \code{s(x, bs = "lvis")} or
 \code{s(col, row, bs = "pspline2d")}: the spline models of field-trial spatial analysis.

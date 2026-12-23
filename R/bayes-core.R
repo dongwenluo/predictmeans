@@ -15,85 +15,96 @@
 ## The decisions of the maintainer's note (section 5): median + equal-tailed interval; pd, no p-value; letters only
 ## from simultaneous intervals (adj given); brms and rstanarm in Suggests.
 
-#' Posterior draws of the coefficients of a Bayesian fit
+#' Posterior Draws of the Coefficients of a Bayesian Fit
 #'
 #' @description
 #' The adapter generic for Bayesian model classes (see \code{\link{pm_coef}}): an S x p matrix of posterior draws of
 #' the fixed-effect coefficients, columns named as \code{pm_coef()} names them, or \code{NULL} for a fit that has
-#' none. A class whose \code{pm_draws()} gives draws is analysed by the draws in \code{\link{predictmeans}} and
-#' \code{\link{contrastmeans}}: posterior medians, posterior SDs, equal-tailed credible intervals and the probability
-#' of direction, with no df and no p-values.
+#' none. A class whose \code{pm_draws()} gives draws is analysed by the draws in \code{\link{predictmeans}} and the
+#' other front ends: posterior medians, posterior SDs, equal-tailed credible intervals and the probability of
+#' direction, with no df and no p-values.
 #'
-#' \code{brmsfit} (brms), \code{stanreg} (rstanarm) and \code{MCMCglmm} fits have their own methods: the draws of the
-#' coefficients of the mean, named as the columns of its design. An MCMCglmm fit keeps no data: give them
-#' (\code{predictmeans(fit, ..., data = d)}) or store them once (\code{fit$data <- d}); families gaussian, poisson and
-#' categorical (two classes) and ordinal (the \code{units} variance fixed in the prior; latent means on the standard
-#' probit scale; class probabilities of an observation, on the latent sd sqrt(1 + units), and with
-#' \code{bias_adjust = TRUE} also over the random effects), random intercepts and \code{us()} / \code{idh()} structures;
-#' for poisson and categorical the means are at \code{units} (the additive overdispersion) = 0, a typical observation,
-#' and \code{bias_adjust = TRUE} averages over \code{units} and the random effects (the mean). For another Bayesian
-#' class write a \code{pm_draws()} method, with
-#' \code{pm_coef()} (the posterior means), \code{pm_vcov()} and \code{pm_basis()}.
+#' brms (\code{brmsfit}), rstanarm (\code{stanreg}) and \code{MCMCglmm} fits have their own methods. For another
+#' Bayesian class write a \code{pm_draws()} method, with \code{pm_coef()} (the posterior means), \code{pm_vcov()} and
+#' \code{pm_basis()}.
 #'
-#' @section What is done for Bayesian fits:
-#' \itemize{
-#'   \item \code{predictmeans()}, \code{contrastmeans()}, \code{covariatemeans()} (curves, and with \code{contr} the
-#'   difference of two curves, with a simultaneous band over the covariate for \code{band = "simultaneous"}) and
-#'   \code{pm_slopes()}: means, pairs, contrasts, curves and slopes from the draws; the inverse
-#'   link (or \code{trans}) of each draw; \code{bias_adjust = TRUE}: the mean over the random effects of each draw;
-#'   with \code{adj}, simultaneous bands (Besag et al. 1995) and letters; \code{equivalence}: the posterior
-#'   probability within the margins (\code{p.rope}).
-#'   \item \code{varcomp()}: the variance components; \code{R2_model()}: Nakagawa's R2 of each draw;
-#'   \code{pm_check()}: Rhat, effective sample sizes, divergent transitions; \code{residplot()}: trace and density of
-#'   each coefficient by chain; \code{autoplot()}: means, pairs and the posterior of each (\code{type = "draws"}).
-#'   \item brms \code{weibull()}, \code{exponential()} and \code{lognormal()} with \code{cens()}: time ratios, hazard
-#'   ratios exp(-k d) per draw (Weibull, exponential), and \code{\link{survmeans}()} curves and medians, of a typical
-#'   cluster or averaged over the random effects (\code{marginal = TRUE}).
-#'   \item brms \code{cox()}: hazard ratios per draw (means relative to the data's average linear predictor, as for
-#'   \code{coxph()}), and survival curves from its spline baseline hazard (\code{\link{survmeans}()}; NA beyond the
-#'   spline's range). Zero-inflated and hurdle families: the mean of the count (or non-zero) part, and with
-#'   \code{mean_type = "overall"} the overall mean per draw ((1 - zi) mu; (1 - hu) E(y | y > 0); per trial for
-#'   \code{zero_inflated_binomial}) at each cell, averaged over the cells on the response scale, and the pairs as
-#'   ratios of overall means (pd, bands and letters on their log); a zi or hu modelled by predictors enters each cell
-#'   (its variables not in the mean: over their levels, equally), and \code{bias_adjust = TRUE} integrates over the
-#'   random effects of mu and of zi / hu (not when the two are correlated). \code{cumulative()}, \code{sratio()},
-#'   \code{cratio()} and \code{acat()}
-#'   (logit): latent means x'b - mean(thresholds) (cumulative logit: odds ratios of a higher class), and with
-#'   \code{mean_type = "prob"} or \code{"mean_class"} the class probabilities or the mean class per draw, each
-#'   cell's probabilities averaged over the cells of the mean (as \code{posterior_epred()} averaged over the other
-#'   factors, and as for \code{clm} fits).
-#'   \item \code{pm_joint()} and \code{contrastmeans(joint = TRUE)}: the posterior region through 0 of several
-#'   contrasts (\code{d2}, the Mahalanobis distance of 0 from the posterior, and \code{p.contour} = (b + 1) / (S + 1),
-#'   b of the S draws at least as far from the posterior mean; Box and Tiao's contour probability), in place of the F
-#'   test.
-#'   \item Random intercepts and slopes in \code{bias_adjust}, \code{R2_model()} and \code{survmeans(marginal =
-#'   TRUE)}: the variance at a row is z' Sigma z for each draw (z the row's values of the random-effect terms).
+#' @section What each function gives:
+#' \describe{
+#'   \item{\code{predictmeans()}, \code{contrastmeans()}, \code{pm_slopes()}}{Means, pairs, contrasts and slopes from
+#'     the
+#'     draws; the inverse link (or \code{trans}) of each draw; \code{bias_adjust = TRUE}: the mean over the random
+#'     effects of each draw; with \code{adj}, simultaneous bands (Besag et al. 1995) and letters; \code{equivalence}:
+#'     the posterior probability within the margins (\code{p.rope}).}
+#'   \item{\code{covariatemeans()}}{Curves, and with \code{contr} the difference of two curves, with a simultaneous band
+#'     over the covariate for \code{band = "simultaneous"}.}
+#'   \item{\code{pm_joint()}, \code{contrastmeans(joint = TRUE)}}{In place of the F test, the posterior region through 0
+#'     of several contrasts: \code{d2}, the Mahalanobis distance of 0 from the posterior, and \code{p.contour} =
+#'     (b + 1) / (S + 1), b of the S draws at least as far from the posterior mean (Box and Tiao's contour
+#'     probability).}
+#'   \item{\code{varcomp()}, \code{R2_model()}}{The variance components; Nakagawa's R2 of each draw (gaussian and
+#'     binomial families; gaussian MCMCglmm fits).}
+#'   \item{\code{pm_check()}, \code{residplot()}, \code{autoplot()}}{Rhat, effective sample sizes and divergent
+#'     transitions; trace and density of each coefficient by chain; means, pairs and the posterior of each
+#'     (\code{type = "draws"}).}
+#'   \item{\code{survmeans()}}{Survival curves and medians of brms survival fits.}
 #' }
-#' @section What is not done (it stops with a message):
+#' Random intercepts and slopes enter \code{bias_adjust}, \code{R2_model()} and \code{survmeans(marginal = TRUE)} by the
+#' variance at a row, z' Sigma z for each draw (z the row's values of the random-effect terms); a random slope whose
+#' variable is not a column of the fixed-effect design stops (its value at the means is not known).
+#' @section brms families:
+#' \describe{
+#'   \item{One mean}{gaussian, student, skew_normal, binomial, bernoulli, beta_binomial, poisson, negbinomial,
+#'     geometric,
+#'     gamma, inverse.gaussian, beta.}
+#'   \item{Survival, with \code{cens()}}{\code{weibull()}, \code{exponential()} and \code{lognormal()}: time ratios,
+#'     hazard ratios exp(-k d) per draw (Weibull, exponential), and curves and medians of a typical cluster or averaged
+#'     over the random effects (\code{marginal = TRUE}). \code{cox()}: hazard ratios per draw (means relative to the
+#'     data's average linear predictor, as for \code{coxph()}), and survival curves from its spline baseline hazard (NA
+#'     beyond the spline's range).}
+#'   \item{Zero-inflated and hurdle}{Zero-inflated poisson, negbinomial, binomial and beta; hurdle poisson, negbinomial,
+#'     lognormal and gamma. The mean of the count (or non-zero) part, and with \code{mean_type = "overall"} the overall
+#'     mean per draw ((1 - zi) mu; (1 - hu) E(y | y > 0); per trial for \code{zero_inflated_binomial}) at each cell,
+#'     averaged over the cells on the response scale, and the pairs as ratios of overall means (pd, bands and letters on
+#'     their log). A zi or hu modelled by predictors enters each cell (its variables not in the mean: over their levels,
+#'     equally), and \code{bias_adjust = TRUE} integrates over the random effects of mu and of zi / hu (not when the two
+#'     are correlated).}
+#'   \item{Ordinal}{\code{cumulative()}, \code{sratio()}, \code{cratio()} and \code{acat()} (logit): latent means
+#'     x'b - mean(thresholds) (cumulative logit: odds ratios of a higher class), and with \code{mean_type = "prob"} or
+#'     \code{"mean_class"} the class probabilities or the mean class per draw, each cell's probabilities averaged over
+#'     the cells of the mean (as \code{posterior_epred()} averaged over the other factors, and as for \code{clm} fits).}
+#'   \item{Categorical}{Class probabilities as for \code{nnet::multinom} fits: the class a factor of the means,
+#'     \code{mean_type = "prob"}, \code{"prob_diff"} or \code{"link"}; random effects at zero, or with
+#'     \code{bias_adjust = TRUE} averaged over them for up to 4 classes.}
+#'   \item{\code{mixture()}}{The overall mean sum_k theta_k E_k by default; with \code{mean_type = "conditional"} the
+#'     mean
+#'     of each component, only for ordered components; fixed mixing proportions.}
+#' }
+#' A modelled \code{sigma} or \code{shape} leaves the means of \code{mu} as they are, but survival curves and hazard
+#' ratios need one shape or sigma for all rows.
+#' @section MCMCglmm fits:
+#' The fit keeps no data: give them (\code{predictmeans(fit, ..., data = d)}) or store them once
+#' (\code{fit$data <- d}). Families gaussian, poisson, categorical (two classes) and ordinal; random intercepts and
+#' \code{us()} / \code{idh()} structures.
 #' \itemize{
-#'   \item \code{df_term()}, \code{permmodels()},
-#'   \code{permlmer()}, \code{bootmodels()}, \code{CookD()}, \code{se_ranef()}, \code{heritability()},
-#'   \code{residvariogram()}, \code{semipred()}, the test of equal curves of \code{covariatemeans(contr = )},
-#'   \code{varcomp(test = TRUE)},
-#'   \code{permlist}.
-#'   \item brms: families other than gaussian, student, skew_normal, binomial, bernoulli, beta_binomial, poisson,
-#'   negbinomial, geometric, gamma, inverse.gaussian, beta, lognormal, weibull, exponential, cox, cumulative, the
-#'   zero-inflated poisson, negbinomial, binomial and beta, the hurdle poisson, negbinomial, lognormal and gamma, and
-#'   sratio, cratio, acat, categorical (class probabilities as for \code{nnet::multinom} fits: the class a factor of the
-#'   means, \code{mean_type = "prob"}, \code{"prob_diff"} or \code{"link"}; random effects at zero, or with
-#'   \code{bias_adjust = TRUE} averaged over them for up to 4 classes), and \code{mixture()} (the overall mean sum_k
-#'   theta_k E_k by default; with \code{mean_type = "conditional"} the mean of each component, only for ordered
-#'   components; fixed mixing proportions), so no zero-one-inflated models; ordinal models with a
-#'   modelled disc or thresholds that are not flexible; multivariate and non-linear formulas; smooths,
-#'   Gaussian processes, \code{mo()}, \code{me()}, \code{mi()}, category-specific and autocorrelation terms, offsets.
-#'   A modelled \code{sigma} or \code{shape} leaves the means of \code{mu} as they are, but survival curves and hazard
-#'   ratios need one shape or sigma for all rows.
+#'   \item poisson and categorical: the means are at \code{units} (the additive overdispersion) = 0, a typical
+#'     observation; \code{bias_adjust = TRUE} averages over \code{units} and the random effects (the mean).
+#'   \item ordinal (the \code{units} variance fixed in the prior): latent means on the standard probit scale; class
+#'     probabilities of an observation, on the latent sd sqrt(1 + units), and with \code{bias_adjust = TRUE} also over
+#'     the random effects.
+#' }
+#' @section What is not done:
+#' These stop with a message:
+#' \itemize{
+#'   \item Tests that need a sampling distribution: \code{df_term()}, \code{permmodels()}, \code{permlmer()},
+#'     \code{bootmodels()}, \code{permlist}, \code{varcomp(test = TRUE)}, the test of equal curves of
+#'     \code{covariatemeans(contr = )}; and \code{CookD()}, \code{se_ranef()}, \code{heritability()},
+#'     \code{residvariogram()}, \code{semipred()}.
+#'   \item brms: other families than those above (e.g. zero-one-inflated); ordinal models with a modelled disc or
+#'     thresholds that are not flexible; multivariate and non-linear formulas; smooths, Gaussian processes, \code{mo()},
+#'     \code{me()}, \code{mi()}, category-specific and autocorrelation terms, offsets.
 #'   \item rstanarm: models other than \code{stan_glm()}, \code{stan_glmer()}, \code{stan_lmer()}, \code{stan_lm()},
-#'   \code{stan_glm.nb()}, \code{stan_glmer.nb()} and \code{stan_aov()}. MCMCglmm: other families, several
-#'   responses, other random structures than intercepts, us() and idh(); \code{R2_model()} of non-gaussian MCMCglmm
-#'   fits.
-#'   \item A random slope whose variable is not a column of the fixed-effect design (its value at the means is not
-#'   known); \code{R2_model()} for families other than gaussian and binomial.
+#'     \code{stan_glm.nb()}, \code{stan_glmer.nb()} and \code{stan_aov()}.
+#'   \item MCMCglmm: other families, several responses, other random structures.
 #'   \item Model checks of the data (posterior predictive checks): use \code{pp_check()} of brms or rstanarm.
 #' }
 #' @section Accuracy and checks:
@@ -101,26 +112,30 @@
 #' \code{bayestestR::eti()}); with an even number of draws the median averages two draws, so the median of a
 #' back-transformed quantity and the back-transformation of the median differ in the last digits. Their Monte Carlo
 #' error is that of the draws: the advice says when the draws have not converged (Rhat above 1.01, bulk or tail
-#' effective sample size below 400) or are too few for the limits (fewer than 1,000). Checked against emmeans'
-#' draws, bayestestR, brms' \code{VarCorr()} and \code{posterior_epred()} (overall means of zero-inflated and hurdle
-#' models and class probabilities of ordinal ones, averaged over the other factors), \code{integrate()}
-#' (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-bayes.R}{\code{tests/testthat/test-bayes.R}}).
-#' Nakagawa's R2 of each draw equals \code{performance::r2_nakagawa()} of a glmmTMB fit held at the draw's parameter
-#' values (gaussian with random slopes, Bernoulli); for an aggregated binomial response (\code{cbind()}) performance
-#' uses another observation-level variance, where predictmeans uses the latent pi^2/3. The survival quantities of brms
-#' fits are checked against their closed forms per draw, \code{integrate()} for the marginal curves, and
-#' \code{survreg()} within 5\% with flat priors, and against SAS's own Bayesian fits of the same data (LIFEREG and
-#' PHREG with a BAYES statement, PROC MCMC with a random institution effect;
-#' \href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/survival-bayes.sas}{\code{dev/sas/survival-bayes.sas}}):
-#' time
-#' ratios within 0.5\%, hazard ratios within 1.1\%, survival probabilities and medians of the frailty model within
-#' 4.5\% (different samplers and priors). On SAS's own draws (PROC MCMC, PHREG), predictmeans' survival formulas
-#' reproduce SAS's time ratios, hazard ratios, S(t), marginal S(t) and medians to SAS's printed digits.
+#' effective sample size below 400) or are too few for the limits (fewer than 1,000).
+#'
+#' They are checked (the \code{test-bayes} files of
+#' \href{https://github.com/dongwenluo/predictmeans/tree/main/tests/testthat}{\code{tests/testthat}}) against
+#' \itemize{
+#'   \item emmeans' draws, bayestestR, brms' \code{VarCorr()} and \code{posterior_epred()} (overall means of
+#'     zero-inflated and hurdle models and class probabilities of ordinal ones, averaged over the other factors) and
+#'     \code{integrate()};
+#'   \item \code{performance::r2_nakagawa()} of a glmmTMB fit held at each draw's parameter values (gaussian with random
+#'     slopes, Bernoulli); for an aggregated binomial response (\code{cbind()}) performance uses another
+#'     observation-level variance, where predictmeans uses the latent pi^2/3;
+#'   \item for survival, the closed forms per draw, \code{survreg()} within 5\% with flat priors, and SAS's own Bayesian
+#'     fits of the same data (LIFEREG and PHREG with a BAYES statement, PROC MCMC with a random institution effect;
+#'     \href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sas/survival-bayes.sas}{\code{dev/sas/survival-bayes.sas}}):
+#'     time ratios within 0.5\%, hazard ratios within 1.1\%, survival probabilities and medians of the frailty model
+#'     within 4.5\% (different samplers and priors). On SAS's own draws predictmeans' survival formulas reproduce SAS's
+#'     time ratios, hazard ratios, S(t), marginal S(t) and medians to SAS's printed digits.
+#' }
 #' @references Besag, J., Green, P., Higdon, D. and Mengersen, K. (1995). Bayesian computation and stochastic
 #'   systems. \emph{Statistical Science}, 10, 3-41.
 #' @param model A fitted model.
 #' @param ... Not used.
 #' @return A numeric matrix (draws in rows, coefficients in columns), or \code{NULL}.
+#' @seealso \code{\link{predictmeans}}, \code{\link{survmeans}}, \code{\link{pm_coef}} (a new model class)
 #' @examples
 #' \donttest{
 #' if (requireNamespace("rstanarm", quietly = TRUE) && requireNamespace("emmeans", quietly = TRUE)) {

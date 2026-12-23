@@ -145,6 +145,7 @@ pm_advice_get <- function(x) {
 #'   \code{slopes_equal_by_model} \tab pm_slopes \tab no covariate x term interaction: the slopes are equal by assumption \cr
 #'   \code{slopes_at_value} \tab pm_slopes \tab a curved term or a link: the slopes depend on \code{at}, or are on the link scale (\code{scale = "response"} for the mean) \cr
 #' }
+#' @seealso \code{\link{pm_check}} (checks of a fit, asked for), \code{\link{predictmeans}}
 #' @examples
 #' oats <- nlme::Oats
 #' oats$nitro <- factor(oats$nitro)

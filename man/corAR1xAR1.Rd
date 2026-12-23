@@ -2,7 +2,7 @@
 % Please edit documentation in R/cor-ar1xar1.R
 \name{corAR1xAR1}
 \alias{corAR1xAR1}
-\title{Separable AR1 x AR1 correlation for field trials}
+\title{Separable AR1 x AR1 Correlation for Field Trials}
 \usage{
 corAR1xAR1(
   value = c(0.5, 0.5),

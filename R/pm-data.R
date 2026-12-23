@@ -24,6 +24,7 @@
 #'   \code{"log(y + 1)"}), \code{name} (the response variable, e.g. \code{"y"}), \code{scale} of the model's means
 #'   (\code{"identity"}, \code{"transformed"} or \code{"link"}), \code{link}, \code{family} and \code{back} (what
 #'   back-transforms the means: \code{"link"}, \code{"formula"}, \code{"trans"} or \code{NA}).
+#' @seealso \code{\link{pm_coef}} (the other generics for a new model class), \code{\link{residplot}}
 #' @examples
 #'   oats <- as.data.frame(nlme::Oats)
 #'   fm <- lm(log(yield + 1) ~ Variety, data = oats)

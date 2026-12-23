@@ -97,56 +97,59 @@
 #' each test. \code{autoplot()} draws them (\code{\link{autoplot_perm}}). If refits fail, the number left out is in
 #' attribute \code{"failures"}; a p-value is NA when no resample gave a statistic, and the call stops when every refit
 #' fails (never p = 1 from failures alone).
-#' @details
+#' @section Which method:
 #' With \code{method = "auto"} (the default since predictmeans 2.0) the method is chosen by model class from a
 #' simulation study
 #' (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/permutation-plan.md}{\code{dev/permutation-plan.md}}):
-#' at present Freedman-Lane for every
-#' class. Use \code{method = "raw"} for the results of predictmeans 1.x.
+#' at present Freedman-Lane for every class, the only one for \code{glmer} and \code{glmmTMB} models. Use
+#' \code{method = "raw"} for the results of predictmeans 1.x.
 #'
-#' With \code{method = "raw"}, the response is permuted for \code{lm}, \code{aov} and \code{glm} models; for
-#' \code{gls}, \code{lme} and \code{lmer} models the fitted values and the decorrelated residuals of the model are
-#' permuted together. Each permutation refits the model, and the refits are kept in \code{permlist}. The residuals are
-#' decorrelated with the symmetric square root of their covariance, so the results do not depend on the order of the
-#' data (predictmeans 1.x used the Cholesky factor, which made tests of terms that vary within blocks reject too often).
+#' Freedman-Lane matters when the model has a covariate with extreme values (skewed, or with outliers) that is related
+#' to the tested term: permuting the response then rejected 6 to 7\% of true null hypotheses at the 5\% level, and
+#' Freedman-Lane 4 to 5\% (Anderson and Legendre (1999) found the same). In other designs the two agreed. For mixed
+#' models with such a covariate the \code{"raw"} scheme was slightly liberal (6.3\%); the Satterthwaite F test (4.6\%;
+#' \code{\link{anova.lmerMod}} or \code{\link{pm_joint}}) and \code{method = "freedman-lane"} (4.6\%) kept the level.
+#' @section What is permuted:
+#' \describe{
+#'   \item{\code{method = "raw"}}{The response for \code{lm}, \code{aov} and \code{glm} models; for \code{gls},
+#'     \code{lme} and \code{lmer} models the fitted values and the decorrelated residuals of the model together. Each
+#'     permutation refits the model, and the refits are kept in \code{permlist}. The residuals are decorrelated with the
+#'     symmetric square root of their covariance, so the results do not depend on the order of the data (predictmeans
+#'     1.x
+#'     used the Cholesky factor, which made tests of terms that vary within blocks reject too often).}
+#'   \item{\code{method = "freedman-lane"}, \code{lm} and \code{aov}}{(Freedman and Lane, 1983) Each test has its own
+#'     permutations: the residuals of the model without the tested term (for type I and II tests also without the terms
+#'     that contain it; for a t test, without that coefficient) are permuted and added back to that model's fitted
+#'     values, and the statistic is computed again. The statistics come from QR projections, so no model is refitted and
+#'     it is fast; weights and offsets are allowed.}
+#'   \item{\code{method = "freedman-lane"}, \code{lmer}, \code{lme} and \code{gls}}{With \code{refit = TRUE} (the
+#'     default) the model without the tested term is fitted, its residuals are decorrelated with the symmetric square
+#'     root of its covariance, permuted, correlated again and added to its fitted values, and the model is refitted to
+#'     each permuted data set; the statistics are the model's Wald t and F statistics (unadjusted covariance). One set
+#'     of
+#'     refits serves a term and its coefficients; pairs and contrasts in \code{predictmeans()} get one set of refits for
+#'     their family (the model with all the compared means equal).
 #'
-#' With \code{method = "freedman-lane"} (Freedman and Lane, 1983), each test has its own permutations: the
-#' residuals of the model without the tested term (for type I and II tests also without the terms that contain it;
-#' for a t test, without that coefficient) are permuted and added back to that model's fitted values, and the
-#' statistic is computed again. The statistics come from QR projections, so no model is refitted and it is fast;
-#' weights and offsets are allowed. Use it when the model has a covariate with extreme values (skewed, or with
-#' outliers) that is related to the tested term: in a simulation study, permuting the response then rejected
-#' 6 to 7\% of true null hypotheses at the 5\% level, and Freedman-Lane 4 to 5\% (Anderson and Legendre (1999) found
-#' the same). In other designs the two methods agreed.
-#'
-#' For mixed models with a covariate with extreme values related to the tested term, the same study found
-#' the \code{"raw"} scheme slightly liberal (6.3\% at the 5\% level), while the Satterthwaite F test kept the level
-#' (4.6\%); prefer the Kenward-Roger or Satterthwaite F test there (\code{\link{anova.lmerMod}} or
-#' \code{\link{pm_joint}}), or \code{method = "freedman-lane"} (4.6\%).
-#'
-#' Since predictmeans 2.0, \code{method = "freedman-lane"} also handles \code{lmer}, \code{lme} and \code{gls} models,
-#' and \code{glm}, \code{glmer} and \code{glmmTMB} models. For \code{lmer}, \code{lme} and \code{gls} models (with
-#' \code{refit = TRUE}, the default) the model without the tested term is fitted, its residuals are decorrelated with
-#' the symmetric square root of its covariance, permuted, correlated again and added to its fitted values, and the
-#' model is refitted to each permuted data set; the statistics are the model's Wald t and F statistics (unadjusted
-#' covariance). One set of refits serves a term and its coefficients; pairs and contrasts in \code{predictmeans()}
-#' get one set of refits for their family (the model with all the compared means equal). With \code{refit = FALSE}
-#' the covariance of the data, V, is fixed at the fitted model: the data and the design are decorrelated with the
-#' symmetric square root of V, so least squares on them gives the same statistics, and Freedman-Lane permutations
-#' are done as for \code{lm}, without refits. That is much faster, but the permuted statistics then behave as if V
-#' were known, so comparisons whose error rests on few units rejected too many true null hypotheses in a simulation
-#' study (whole-plot factor of a split plot with 6 blocks: 8.6\% at the 5\% level, against 5.0\% with refits; pairs of
-#' whole-plot means 6.2\%). GLMs and GLMMs are first linearised at the fit (working
-#' response and working variances on the link scale, as in \code{\link{permlmer}}); GLMMs are then treated as the
-#' working linear mixed model (weights from the working variances), refitted to each permuted working response when
-#' \code{refit = TRUE}. Their t and F statistics are Wald statistics on the working scale with the dispersion
-#' estimated from the working residuals, so overdispersion
-#' affects them much less than likelihood-ratio tests (in a pilot study with overdispersed counts: 8-10\% against 35\%
-#' at the 5\% level). For these classes the tables show these statistics and the permutation
-#' p-values; type I tests are sequential in the GLS metric (as \code{anova()} of \pkg{lme4} and \pkg{nlme}). The
-#' result can be given to \code{\link{predictmeans}} and \code{\link{contrastmeans}} as for \code{lm}. For \code{glmer}
-#' and
-#' \code{glmmTMB} models only \code{method = "freedman-lane"} is available.
+#'     With \code{refit = FALSE} the covariance of the data, V, is fixed at the fitted model: the data and the design
+#'     are
+#'     decorrelated with the symmetric square root of V, so least squares on them gives the same statistics, and the
+#'     permutations are done as for \code{lm}, without refits. That is much faster, but the permuted statistics then
+#'     behave as if V were known, so comparisons whose error rests on few units rejected too many true null hypotheses
+#'     in a simulation study (whole-plot factor of a split plot with 6 blocks: 8.6\% at the 5\% level, against 5.0\%
+#'     with
+#'     refits; pairs of whole-plot means 6.2\%).}
+#'   \item{\code{method = "freedman-lane"}, GLMs and GLMMs}{The model is first linearised at the fit (working response
+#'     and working variances on the link scale, as in \code{\link{permlmer}}); GLMMs are then treated as the working
+#'     linear mixed model (weights from the working variances), refitted to each permuted working response when
+#'     \code{refit = TRUE}. The t and F statistics are Wald statistics on the working scale with the dispersion
+#'     estimated
+#'     from the working residuals, so overdispersion affects them much less than likelihood-ratio tests (in a pilot
+#'     study
+#'     with overdispersed counts: 8-10\% against 35\% at the 5\% level).}
+#' }
+#' For mixed models, GLMs and GLMMs the tables show these statistics and the permutation p-values; type I tests are
+#' sequential in the GLS metric (as \code{anova()} of \pkg{lme4} and \pkg{nlme}). The result can be given to
+#' \code{\link{predictmeans}} and \code{\link{contrastmeans}} as for \code{lm}.
 #' @references
 #' Davidson, R. and Flachaire, E. (2008). The wild bootstrap, tamed at last. \emph{Journal of Econometrics},
 #' 146, 162-169.

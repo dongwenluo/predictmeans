@@ -138,7 +138,7 @@ coef.semireg <- function(object, ...) pm_coef(object$semer)
 vcov.semireg <- function(object, ...) pm_vcov(object$semer)
 #' @exportS3Method stats::fitted semireg
 fitted.semireg <- function(object, ...) stats::fitted(object$semer, ...)
-#' Predictions from a semireg fit
+#' Predictions from a semireg Fit
 #'
 #' Population predictions of a \code{semireg()} or \code{semireg_tmb()} fit at new data: the fixed effects and
 #' the smooth terms, with the other random effects (and random curves \code{s(x) | g}) at zero. For the fitted
@@ -168,6 +168,7 @@ fitted.semireg <- function(object, ...) stats::fitted(object$semer, ...)
 #' @param ... Not used.
 #' @return A vector of predictions, a list with \code{fit} and \code{se.fit}, or the \code{"lpmatrix"}.
 #'   The attribute \code{"unconditional"} says whether the correction was used.
+#' @seealso \code{\link{semireg}}, \code{\link{semipred}} (curves with bands and their differences)
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x = runif(100), g = gl(10, 10))

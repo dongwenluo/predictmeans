@@ -5,7 +5,7 @@
 ## Adapted from code supplied by the maintainer (an outside AI's kit, 2026-11-29), checked against the
 ## maintainer's Genstat 24 runs (test-genstat-grid.R).
 
-#' Spatial P-spline bases: LVIS and cubic tensor P-splines
+#' Spatial P-Spline Bases: LVIS and Cubic Tensor P-Splines
 #'
 #' Smooth bases for \code{\link{semireg}} formulas, written \code{s(x, bs = "lvis")} or
 #' \code{s(col, row, bs = "pspline2d")}: the spline models of field-trial spatial analysis.

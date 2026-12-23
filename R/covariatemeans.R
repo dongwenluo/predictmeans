@@ -165,14 +165,10 @@
 #' \code{includes0}) and \code{response.includes0} for the response-scale difference (which can differ from
 #' \code{includes0} near the boundary). Column \code{significant} (\code{!includes0}) and \code{significant} in
 #' the result (the ranges of the covariate) follow the band asked for, on the model scale.
-#' @section Zero inflation (glmmTMB):
-#' For a \code{glmmTMB} fit with zero inflation (\code{ziformula}) the means are those of the conditional (count)
-#' part, \eqn{\mu}, as \code{emmeans} and \code{predict(type = "conditional")} give, not the overall mean
-#' \eqn{(1 - \pi)\mu} (\eqn{\pi} the probability of an extra zero); ratios are of these means, and equal the
-#' ratios of overall means only when \eqn{\pi} is the same. A message says so and \code{settings$component} is
-#' \code{"conditional"}. The two can order treatments differently when \eqn{\pi} differs between them.
-#' \code{mean_type = "overall"} (\code{predictmeans()}, \code{covariatemeans()}, \code{semipred()}) gives the overall
-#' means and their ratios.
+#' @section Zero inflation:
+#' For a \code{glmmTMB} fit with zero inflation (\code{ziformula}) the means are by default those of the conditional
+#' (count) part, not the overall mean; \code{mean_type = "overall"} gives the overall means and their ratios. A message says so. See the section \emph{Zero inflation} of
+#' \code{\link{predictmeans}}.
 #' @section Bayesian fits:
 #' For \code{brmsfit}, \code{stanreg} and \code{MCMCglmm} fits (see \code{\link{pm_draws}}) each point of a curve, and
 #' with

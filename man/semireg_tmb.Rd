@@ -158,28 +158,36 @@ slopes:
   \code{s(x, f1*f2)} \tab common curve + deviation curves for \code{f1}, \code{f2} and \code{f1:f2}, a variance each \tab \code{x + f1*f2 + f1:x + f2:x + f1:f2:x} \cr
   \code{s(x1, x2, f)} \tab common surface + a deviation surface per level \tab \code{x1 + x2 + f + f:x1 + f:x2} \cr
 }
-A factor term among the arguments of \code{s()} gives this ANOVA-like split (not an mgcv form): the deviation
-curves of a factor term are random effects with one variance, so \code{varcomp()} shows how much the curves differ
-by \code{f1}, by \code{f2} and by their interaction, and a variance of zero means the curves of that term have the
-same shape (their levels still differ by the fixed terms). The pieces are set up without constraints between them:
-the mixed model separates them by their variances, as nested random effects. Each level's curve is the fixed part
-plus the common curve plus its deviations.
 The fits equal \code{gam(..., method = "REML")} for gaussian models (with \code{s(g, bs = "re")} for a random
 intercept), and \code{semipred()} and \code{predictmeans()} give the curves, means and their standard errors of
 \code{predict.gam()}. The variables are used as they are (not centred or scaled). Tensor products: \code{t2(x1, x2)},
-as in \code{\link{semireg}}
-(\code{te()} is fitted as \code{t2()}; \code{ti()} is not available).
+as in \code{\link{semireg}} (\code{te()} is fitted as \code{t2()}; \code{ti()} is not available).
 }
 
-\section{Zero inflation (glmmTMB)}{
+\section{Zero inflation}{
 
-For a \code{glmmTMB} fit with zero inflation (\code{ziformula}) the means are those of the conditional (count)
-part, \eqn{\mu}, as \code{emmeans} and \code{predict(type = "conditional")} give, not the overall mean
-\eqn{(1 - \pi)\mu} (\eqn{\pi} the probability of an extra zero); ratios are of these means, and equal the
-ratios of overall means only when \eqn{\pi} is the same. A message says so and \code{settings$component} is
-\code{"conditional"}. The two can order treatments differently when \eqn{\pi} differs between them.
-\code{mean_type = "overall"} (\code{predictmeans()}, \code{covariatemeans()}, \code{semipred()}) gives the overall
-means and their ratios.
+For a \code{glmmTMB} fit with zero inflation (\code{ziformula}) the means are by default those of the conditional
+(count) part, not the overall mean; \code{mean_type = "overall"} (\code{predictmeans()}, \code{semipred()}) gives the overall means and their
+ratios. A message says so. See the section \emph{Zero inflation} of
+\code{\link{predictmeans}}.
+}
+
+\section{Curves by factor}{
+
+A factor term among the arguments of \code{s()} gives an ANOVA-like split (not an mgcv form): the deviation curves of
+a
+factor term are random effects with one variance, so \code{varcomp()} shows how much the curves differ by \code{f1},
+by
+\code{f2} and by their interaction, and a variance of zero means the curves of that term have the same shape (their
+levels still differ by the fixed terms). The pieces are set up without constraints between them: the mixed model
+separates them by their variances, as nested random effects. Each level's curve is the fixed part plus the common
+curve
+plus its deviations.
+
+\code{by} takes one variable: for a curve per cell of two factors write \code{s(x, f1:f2)} or \code{s(x, f1*f2)}, or
+make one factor of the cells (\code{interaction(f1, f2, sep = ":")}) and use it as \code{by} (\code{s(x, by = f1:f2)}
+stops). With a combination of factor levels that has no data the fit drops its fixed columns (rank deficient);
+\code{semipred()} then gives its curve as \code{NA} and compares curves on the cells they share.
 }
 
 \examples{
