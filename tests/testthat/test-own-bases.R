@@ -68,3 +68,41 @@ test_that("brms gets the intercept once with bs = \"os\"", {
   expect_equal(ncol(sd$Xs), 1)
   expect_gt(stats::sd(sd$Xs[, 1]), 0)
 })
+
+## lvis and pspline2d: outside semireg the basis's constant has coefficient 0 (pm_psp_constraint()); their
+## random-effect form follows mgcv's (trans.D/trans.U, type 1 for gamm()).
+own_psp_formulas <- function() {
+  grid <- list(col = 1:12, row = 1:10)
+  list(lvis = y ~ trt + col * row + s(col, row, bs = "lvis", xt = list(grid = grid)),
+       semi = y ~ trt + s(col, row, bs = "pspline2d", xt = list(grid = grid, nseg = c(6, 4), penalty = "semiconstrained")),
+       lvis1 = y ~ trt + s(col, bs = "lvis", xt = list(grid = 1:12)),
+       psp1 = y ~ trt + s(col, bs = "pspline2d", xt = list(grid = 1:12)))
+}
+
+test_that("gam and gamm4 with bs = \"lvis\" or \"pspline2d\" fit semireg()'s model", {
+  skip_on_cran()
+  skip_if_not_installed("gamm4")
+  d <- own_bases_2d()
+  fo <- own_psp_formulas()
+  for (nm in names(fo)) {
+    cv <- if (grepl("1$", nm)) c(col = 6.5) else c(col = 6.5, row = 5.5)
+    sr <- suppressMessages(semireg(fo[[nm]], data = d))
+    ref <- own_pairs(sr, cv)
+    g <- mgcv::gam(fo[[nm]], data = d, method = "REML")
+    expect_equal(g$rank, length(coef(g)))
+    expect_equal(-as.numeric(g$gcv.ubre), as.numeric(stats::logLik(sr$semer)), tolerance = 1e-6)
+    expect_equal(own_pairs(g, cv)$estimate, ref$estimate, tolerance = 1e-5)
+    g4 <- gamm4::gamm4(fo[[nm]], data = d, REML = TRUE)
+    expect_equal(own_pairs(g4$gam, cv)$estimate, ref$estimate, tolerance = 1e-5)
+  }
+})
+
+test_that("gamm fits bs = \"lvis\" (nlme form of the random effects)", {
+  skip_on_cran()
+  d <- own_bases_2d()
+  fo <- own_psp_formulas()$lvis1
+  g <- mgcv::gam(fo, data = d, method = "REML")
+  m <- mgcv::gamm(fo, data = d)
+  # gamm stops within nlme's tolerance of the REML optimum, as it does for mgcv's own bases
+  expect_equal(unname(m$gam$sp), unname(g$sp), tolerance = 0.05)
+})

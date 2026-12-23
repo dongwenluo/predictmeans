@@ -297,7 +297,7 @@ pm_psp_construct <- function(object, data, knots, preset) {
   })
   object$rank <- unname(widths)
   object$null.space.dim <- ncol(parts$N)
-  object$C <- matrix(0, 0, ncol(object$X))
+  object$C <- pm_psp_constraint(ncol(object$X))
   object$bs.dim <- object$df <- ncol(object$X)
   object$no.rescale <- TRUE
   object$side.constrain <- FALSE
@@ -324,6 +324,16 @@ Predict.matrix.pm_pspline.smooth <- function(object, data) {
   do.call(cbind, c(list(parts$N), parts$Z))
 }
 
+## The constraint of lvis/pspline2d outside semireg: the coefficient of the basis's constant (column 1 of N) is 0,
+## so the constant does not double the model's intercept; absorbed by mgcv, it drops that column and the penalties
+## stay disjoint diagonal selectors (smooth2random.pm_pspline.smooth()). semireg() takes N as fixed terms: none.
+pm_psp_constraint <- function(p) {
+  if (isTRUE(pm_psp_state$semireg)) return(matrix(0, 0, p))
+  C <- matrix(0, 1, p)
+  C[1, 1] <- 1
+  C
+}
+
 ## Whether lvis/pspline2d constructors return sparse penalties, and whether the
 ## own bases are set up without a constraint (pm_sm_constraint()): TRUE only
 ## while semireg builds its smooths (pm_sm_build()).
@@ -332,10 +342,9 @@ pm_psp_state$sparse <- FALSE
 pm_psp_state$semireg <- FALSE
 
 #' @exportS3Method mgcv::smooth2random pm_pspline.smooth
-smooth2random.pm_pspline.smooth <- function(object, vnames, type = 2) {
-  if (!identical(as.numeric(type), 2)) {
-    stop("lvis and pspline2d smooths use the type = 2 random-effect representation in semireg.", call. = FALSE)
-  }
+smooth2random.pm_pspline.smooth <- function(object, vnames, type = 1) {
+  # type 2: lme4 form (semireg(), gamm4()); type 1: nlme form, mgcv's default (gamm())
+  if (!as.numeric(type) %in% 1:2) stop("smooth2random(): type must be 1 or 2.", call. = FALSE)
   q <- ncol(object$X)
   if (!length(object$S)) stop("The lvis/pspline2d basis has no penalty matrices.", call. = FALSE)
   diagonals <- lapply(object$S, function(S) {
@@ -366,15 +375,45 @@ smooth2random.pm_pspline.smooth <- function(object, vnames, type = 2) {
   nm <- names(object$S)
   if (is.null(nm)) nm <- names(object$pm_basis$groups)
   names(rand) <- names(trans.A) <- nm
+  used <- vnames
+  new_name <- function(base) {
+    k <- base
+    i <- 0L
+    while (k %in% used) {
+      i <- i + 1L
+      k <- paste0(base, i)
+    }
+    used <<- c(used, k)
+    k
+  }
   for (j in seq_along(idx)) {
     ii <- idx[[j]]
     dd <- sqrt(diagonals[[j]][ii])
-    rand[[j]] <- sweep(object$X[, ii, drop = FALSE], 2L, dd, "/")
-    attr(rand[[j]], "s.label") <- object$label
+    Xr <- sweep(object$X[, ii, drop = FALSE], 2L, dd, "/")
     trans.A[[j]] <- Matrix::sparseMatrix(i = ii, j = seq_along(ii), x = 1/dd, dims = c(q, length(ii)))
+    if (as.numeric(type) == 2) {
+      rand[[j]] <- Xr
+      attr(rand[[j]], "s.label") <- object$label
+    } else {
+      # as mgcv's smooth2random() of type 1: an identity pdMat on a term Xr in a one-level group
+      term <- new_name("Xr")
+      rand[[j]] <- mgcv::pdIdnot(stats::as.formula(paste0("~", term, "-1"), env = .GlobalEnv))
+      names(rand)[j] <- new_name("g")
+      attr(rand[[j]], "group") <- factor(rep(1, nrow(Xr)))
+      attr(rand[[j]], "Xr.name") <- term
+      attr(rand[[j]], "Xr") <- Xr
+    }
   }
   pen.ind <- integer(q)
   pen.ind[penalized] <- rep(seq_along(idx), lengths(idx))
-  list(rand = rand, trans.A = trans.A, Xf = object$X[, null, drop = FALSE], fixed = FALSE,
-       pen.ind = pen.ind, rind = penalized, rinc = rep(lengths(idx), lengths(idx)))
+  # mgcv's form too (gamm(), gamm4()): coefficients in the order [blocks, null part] back to the basis's order by
+  # trans.U (a permutation) after scaling by trans.D; rind indexes the random coefficients of the blocks.
+  # semireg() reads trans.A (pm_sm_map()).
+  ord <- c(penalized, null)
+  trans.U <- matrix(0, q, q)
+  trans.U[cbind(ord, seq_len(q))] <- 1
+  trans.D <- c(unlist(lapply(seq_along(idx), function(j) 1/sqrt(diagonals[[j]][idx[[j]]])), use.names = FALSE),
+               rep(1, length(null)))
+  list(rand = rand, trans.A = trans.A, trans.U = trans.U, trans.D = trans.D, Xf = object$X[, null, drop = FALSE],
+       fixed = FALSE, pen.ind = pen.ind, rind = seq_along(penalized), rinc = rep(length(penalized), length(penalized)))
 }

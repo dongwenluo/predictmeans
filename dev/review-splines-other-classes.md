@@ -87,6 +87,21 @@ interface"; its help example is commented out). In sommer, a spatial spline is t
   3e-4, brms `Xs` one column. SEs differ from semireg's only by its Kenward-Roger adjustment. Tests
   `test-own-bases.R`. Z builders stay internal (maintainer).
 
+- P2 (2026-12-23): lvis and pspline2d outside semireg. Cause of gam's difference: the basis's constant doubled the
+  intercept (rank p - 1), as for os. Fix: `pm_psp_constraint()` (coefficient of the constant column = 0, absorbed by
+  mgcv as dropping that column, so the penalties stay diagonal selectors); `smooth2random.pm_pspline.smooth()` also
+  returns mgcv's `trans.D`, `trans.U`, `rind` and the type 1 (nlme) form, so gamm4 and gamm fit them (semireg reads
+  `trans.A`, unchanged). gam REML = semireg's to 1e-6 and pairs to 1e-7 for lvis (1-D, 2-D), pspline2d 1-D and the
+  semiconstrained 2-D surface; gamm4 the same; gamm within nlme's tolerance (REML 1e-3 below the optimum, as for
+  mgcv's own `cr`).
+- **New finding (P5, open): semireg's default 2-D pspline2d fit stopped at a local REML optimum.** Test field
+  (12 x 10, nseg = c(6, 4), 5 variances): semireg -57.0656; gam and gamm4 -56.9582; 30 random starts of semireg's own
+  deviance function (`lme4::mkLmerDevfun()` on its `Zt`) best -56.9582. The two fits put the variance in different
+  components (semireg: smooth_col_row 0.0117, by-terms 0; gam: row_by_smooth_col, smooth_col_row about 0). Pairs
+  differ by 1.5e-2 and SEs by up to 10%. Likely cause: semireg's start (its blocks are scaled, gamm4's are not).
+  Proposed fix: after lme4 converges, refit from a second start (the unscaled blocks, or each zero variance set
+  positive) when there are 3 or more smooth variances, and keep the higher REML; a message when the two differ.
+
 ## Questions for an outside check
 
 1. Check: in `mgcv::gam(method = "REML")`, does an unpenalised basis column equal to the intercept change the
