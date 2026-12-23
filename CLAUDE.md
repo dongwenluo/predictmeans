@@ -230,9 +230,10 @@ effective**. Check every change against all four before it is done:
   in `semireg()`; other packages' fitted models through an adapter (`pm_basis()` etc.). Never copy a basis
   another package provides, and never call an I-/C-spline basis a monotone/convex fit without constrained
   fitting.
-- semireg REML restart (maintainer, 2026-12-23: "Keep it for all"): a gaussian lme4 fit with some variances at 0
-  and others not is optimised once more from the zeros set to 1, the higher REML kept (`pm_sr_restart()`,
-  `R/semireg-engine.R`; advice `reml_restart`); about twice the time for those fits, accepted for correctness.
+- semireg REML restart (maintainer, 2026-12-23: "Keep it for all"; two starts 2026-12-24): a gaussian lme4 fit with
+  some variances at 0 and others not is optimised twice more, from the zeros set to 1 and to 0.1, the highest REML kept
+  (`pm_sr_restart()`, `R/semireg-engine.R`; advice `reml_restart`); from 1 alone rounding decided whether the better
+  optimum was found (Windows). Up to three times the time for those fits, accepted for correctness.
 - gam covariance (maintainer, 2026-12-03): with no `vcov`, `gam` fits of non-gaussian families use
   `vcov(fit, unconditional = TRUE)` (smoothing-parameter correction), gaussian ones `vcov(fit)`: the rule of
   `semipred()` for semireg, one option `predictmeans.semi_unconditional` for both; set only in
