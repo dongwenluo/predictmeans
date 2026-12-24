@@ -22,7 +22,7 @@
 ##
 ## The subject is the coarsest grouping factor in which all the others are
 ## nested (lmer), the outermost grouping level (lme), or the grouping of the
-## correlation structure (gls).
+## correlation structure (gls; nested groups, ~ 1 | Block/Plot: the innermost).
 
 ## Subject factor and the data rows used in the fit.
 pm_bw_subject <- function(model) {
@@ -43,9 +43,10 @@ pm_bw_subject <- function(model) {
   gf <- tryCatch(nlme::getGroupsFormula(model, asList = TRUE), error = function(e) NULL)
   dat <- pm_get_data(model)          # the data used in the fit (subset and missing values removed)
   if (is.null(gf) || !length(gf)) return(list(subject = NULL, name = NULL, data = dat))
-  f <- gf[[1]]
-  s <- interaction(lapply(all.vars(f), function(v) dat[[v]]), drop = TRUE)
-  list(subject = s, name = paste(all.vars(f), collapse = ":"), data = dat)
+  # lme: the outermost groups; gls: the innermost, the only ones it correlates (~ 1 | Block/Plot: plots are independent)
+  v <- unique(unlist(lapply(if (inherits(model, "gls")) gf else gf[1], all.vars)))
+  s <- interaction(lapply(v, function(v) dat[[v]]), drop = TRUE)
+  list(subject = s, name = paste(v, collapse = ":"), data = dat)
 }
 
 ## Between-within df of every fixed term (named, "(Intercept)" included),

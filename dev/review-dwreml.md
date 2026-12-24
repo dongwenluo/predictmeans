@@ -257,8 +257,8 @@ What cannot be seen, because the fit holds no trace of it:
 
 - `x` shifted or rescaled after a fit with `poly(x, 2)` or `ns(x, 3)`: the columns dwreml keeps do not change; the
   results are then right in the new units.
-- An `offset()` in a formula object (`dwreml(fo, ...)`) that was redefined after the fit with the same terms but without
-  the offset: the results are those of the model without it, which is what dwreml fitted. Written in the call it is seen.
+- An `offset()` in a formula object (`dwreml(fo, ...)`) redefined after the fit with the same terms but without the
+  offset: the results are those of the model without it, which is what dwreml fitted. Written in the call it is seen.
 - A variance dwreml holds at its bound though the likelihood rises from there (5 of 3,727 fits; `lmer` gave 1e-8 to
   0.6% of the residual variance): it counts as 0, as dwreml reports it.
 
@@ -267,7 +267,8 @@ What cannot be seen, because the fit holds no trace of it:
 Simulated: 4 sites of 6 x 8 (2 blocks) or 9 x 8 plots (3 blocks), 6 treatments, each site with its own AR1 x AR1 field
 and residual SD (1.5 to 6), random blocks of SD 2; 581 and 566 data sets used (2.2% and 1.0% did not converge). SE
 ratio = root mean estimated variance / root mean squared error of the pairs (1 is right); coverage of 95% limits,
-Monte Carlo SE 0.3 to 0.6.
+Monte Carlo SE 0.3 to 0.6. (Run before the fixes of the second review; 35 of the data sets repeated after them: one
+changed, a block variance at code `b`, and no limit moved across the true difference.)
 
 | Blocks | Pairs of | Kenward-Roger (default): SE ratio, coverage, mean df | Satterthwaite: SE ratio, coverage | Residual df: coverage, df |
 |---|---|---|---|---|

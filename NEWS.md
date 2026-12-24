@@ -268,7 +268,8 @@
 
 * `gls()` with nested groups in its correlation (`corCompSymm(form = ~ 1 | Block/Plot)`) gets Kenward-Roger or
   Satterthwaite df as the same groups in one factor do. Before, a message said that they were not available and the
-  residual df were used (57 instead of 14.7 between whole plots of a split plot), with unadjusted SEs.
+  residual df were used (57 instead of 14.7 between whole plots of a split plot), with unadjusted SEs. With
+  `df_method = "between-within"` the subjects are now these plots, not the blocks (15 and 42 df instead of 10 and 15).
 
 * `gls()` and `lme()` with a given residual SD (`glsControl(sigma = 10)`, `lmeControl(sigma = )`): it is known, so
   comparisons that depend on it alone are z tests (infinite df), and `varcomp()` gives it no standard error. Before, it

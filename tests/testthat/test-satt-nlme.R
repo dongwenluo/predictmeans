@@ -156,6 +156,11 @@ test_that("gls with nested groups equals the same groups in one factor, and lme"
   expect_equal(a$pairs[v], pm(nlme::gls(yield ~ Variety * N, O, correlation = cs(form = ~ 1 | plot)))$pairs[v],
                tolerance = 1e-6)
   expect_equal(a$pairs[v], pm(nlme::lme(yield ~ Variety * N, O, random = ~ 1 | plot))$pairs[v], tolerance = 1e-4)
+  # the subjects of between-within df are the plots, the only groups gls correlates: 18 - 3 and 69 - 18 - 9 df
+  m <- nlme::gls(yield ~ Variety * N, O, correlation = cs(form = ~ 1 | Block/Variety))
+  bw <- pm_betwithin_df(m)
+  expect_equal(unname(bw[c("Variety", "N", "Variety:N")]), c(15, 42, 42))
+  expect_equal(attr(bw, "subject"), "Block:Variety")
 })
 
 test_that("gls and lme with a given residual SD: it is known, not estimated", {
