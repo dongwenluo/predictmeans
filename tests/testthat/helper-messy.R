@@ -184,7 +184,7 @@ pm_messy_no_fit <- list(
 ## Classes that cannot be fitted to the clean data either: an empty cell, and no rule for aliased coefficients
 pm_messy_no_clean <- list(na = character(0), level = character(0),
                           cell = c("gls", "lme", "vglm", "betareg", "coxme", "rq", "lme_exclude", "lme_subset",
-                                   "gls_subset"))
+                                   "gls_subset", "sommer"))
 
 ## One class on one kind of data: a character vector of what is wrong (none: character(0)); NULL when the
 ## class is in pm_messy_no_clean or pm_messy_no_fit (any other class without a fit is reported, never left out

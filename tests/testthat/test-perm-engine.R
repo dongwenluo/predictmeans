@@ -85,7 +85,7 @@ test_that("permmodels(): seeds, response variables, failures", {
   gone <- Oats
   m4 <- lm(log(yield) ~ nitro + Variety, gone)
   rm(gone)
-  expect_error(permmodels(m4, method = "raw", nperm = 9, ncore = 1), "response variable")
+  expect_error(permmodels(m4, method = "raw", nperm = 9, ncore = 1), "Can't find the data")
   expect_error(permmodels(lm(cbind(yield, nitro) ~ Variety, Oats), method = "raw", nperm = 9, ncore = 1),
                "one response")
   # a seed leaves the user's random number stream as it was

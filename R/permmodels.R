@@ -375,15 +375,8 @@ pm_perm_raw.default <- function(model, data, seed, perms, nperm, type, test_stat
 pm_perm_raw.lm <- function(model, data, seed, perms, nperm, type, test_statistic) {
   # the response is permuted
   # (the rows used in the fit: a missing response must not be permuted into them)
-  fr <- stats::model.frame(model)
-  mod_df <- if (!is.null(data)) pm_used_rows(as.data.frame(data), model) else tryCatch({
-    d <- if (inherits(model, "glm") && is.data.frame(model$data)) pm_used_rows(model$data, model) else
-      pm_get_data(model)
-    pm_check_refit_data(d, fr)                                   # (data changed since the fit: the model frame)
-    as.data.frame(d)
-  }, error = function(e) as.data.frame(fr))
-  mod_df <- pm_refit_rows(model, mod_df)
   if (inherits(model, "mlm")) stop("permmodels() handles models with one response.", call. = FALSE)
+  mod_df <- pm_refit_data(model, data)
   # the variables in the response, permuted together (log(y): y;
   # cbind(R, N - R) or cbind(R, F): both columns)
   yname <- all.vars(attr(terms(model), "variables")[[2]])

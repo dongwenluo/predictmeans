@@ -6073,3 +6073,12 @@ branch.
   (`pm_eq_frame()`); resampling stops name the first error (`pm_perm_catch()`). Messy test: 5 more fits (weights, log,
   weights/offset outside the data), a class that no longer fits the clean data is reported, equations compared as shown
   (CI on Ubuntu 4.4: numbers written to 15 digits differed in the last one).
+- 2026-12-24: Rule 1 review of `dbd6582..63e8ee1` (8 findings, all confirmed; 1-3 were new wrong numbers of `63e8ee1`,
+  one cause: each caller re-read the data its own way). One route for the data of a refit now: `pm_refit_data()`
+  (`R/utils-refit.R`) takes the rows the fit used in its order (`pm_used_rows()`, also for `pm_model_rows()`), adds the
+  fit's weights, offset and outside variables from the model frame, and compares every column with the model frame
+  (`pm_check_refit_data(outside = TRUE)`); used by `CookD()`, `bootmodels()`, raw permutations of lm/glm,
+  `pm_refit_same_rows()` (variance tests, null models: always, not only when the numbers of rows differ) and
+  `pm_permglmm()`. The model frame is used when the data are gone or changed, if it holds every variable; else a stop.
+  Character subsets that reorder rows; `predictmeans()` with repeated rows; `pm_same_response()` relative to the
+  spread, not the mean. Tests against the rows given as data and permutations written out by hand (lm, lme).

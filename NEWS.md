@@ -45,8 +45,8 @@
   fits also without it ("arguments imply differing number of rows"), and for `lmer` fits with a combination of
   factor levels without data. Which combinations have data is now read from the rows the fit used.
 
-* Data with missing values: 21 functions are now tested on some 50 kinds of fit against the same fit to the data
-  without the unused rows. Wrong before:
+* Data with missing values: 16 functions (21 kinds of call) are now tested on some 50 kinds of fit against the same fit
+  to the data without the unused rows. Wrong before:
     * `varcomp(test = TRUE)`: when the grouping factor under test had missing values, the reduced model was fitted to
       more rows than the full one, so the two log-likelihoods could not be compared (p = 0.007 instead of 1 for a
       variance estimated at 0, with 4 missing values of 96). `bootmodels()` stopped when a fixed covariate had
@@ -60,7 +60,7 @@
     * Weights or an offset given outside the data (`weights = d$w`, `offset = O`): `varcomp(test = TRUE)` left out a
       test, `bootmodels()`, `CookD()` and `permmodels(method = "raw")` stopped or gave NA when the fit had missing
       values or a subset. The fit's own weights and offset now go with the rows,
-      and a test that cannot be made says why.
+      whatever the data hold later, and a test that cannot be made says why.
     * `pm_data()` of `coxme` fits gave no rows.
     * Fits with `na.action = na.exclude`: `lmer` fits lost the Kenward-Roger adjustment (with a message),
       `permmodels()` and `bootmodels()` stopped, `varcomp()` of `lm` fits gave NA.
@@ -68,6 +68,10 @@
       fits; `mmrm` and `stanreg` fits stop with a message that says to drop the level (`droplevels()`).
 
 * Refits and permutations, wrong before with complete data too:
+    * A `subset` that repeats rows (a bootstrap sample) or puts them in another order: `bootmodels()` of `glmmTMB()`
+      fits and `CookD()` of `glmer()` and `glmmTMB()` fits were wrong; `predictmeans()` stopped with repeated rows.
+    * Data changed after the fit: `CookD()`, `bootmodels()` and `varcomp(test = TRUE)` refitted the changed data without
+      a word. Refits now use the values of the fit, or stop and say that the data have changed.
     * `permmodels(method = "raw")` of `lme()` and `gls()` fits with a transformed response (`log(y)`) gave p = 1 for
       every test, as the permuted values were never used; with a variable that is not in the data, the p-values were
       wrong because the rows are sorted by group.

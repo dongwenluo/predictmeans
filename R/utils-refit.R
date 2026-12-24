@@ -24,7 +24,7 @@ pm_refit <- function(model, data = NULL, ..., check = FALSE) {
     if (inherits(fam, "family")) cl$family <- fam
   }
   for (nm in names(args)) cl[[nm]] <- args[[nm]]
-  if (!is.null(data)) cl <- pm_call_data(cl, pm_refit_rows(model, data))
+  if (!is.null(data)) cl <- pm_call_data(cl, data)
   env <- pm_fit_env(model)
   fit <- eval(cl, env)
   if (check) {
@@ -38,26 +38,55 @@ pm_refit <- function(model, data = NULL, ..., check = FALSE) {
   fit
 }
 
-## The rows used in a fit ('data') as data for refits. Weights and an offset given to the fit outside its data
-## (weights = w or offset = d$off, vectors of the length of the original data) don't follow the rows: they are taken
-## from the fit's model frame, as columns .pm_w and .pm_off. Made once, before rows are left out or permuted; data that
-## have the columns, or not the rows of the fit, are returned as they are. (lme, gls: 'weights' is a variance function.)
-pm_refit_rows <- function(model, data) {
-  if (inherits(model, c("lme", "gls", "semireg")) || any(c(".pm_w", ".pm_off") %in% names(data))) return(data)
+## The data for refits of a fit with a model frame (lm, glm, gam, lmer, glmer, glmmTMB; lme and gls: pm_get_data()): the
+## rows the fit used, in its order, the one route of every refit (varcomp() tests, bootmodels(), CookD(), raw
+## permutations). 'data': the user's data, else those of the fit; when these are gone or have changed, its model frame.
+## Added as columns, so that they stay with their rows when rows are left out or permuted: the fit's weights and offset
+## (.pm_w, .pm_off; always those of the fit, whatever the data hold now) and the formula's variables that are not in the
+## data. The result is compared with the model frame: rows or values that are not those of the fit stop here.
+pm_refit_data <- function(model, data = NULL) {
+  fr <- suppressWarnings(stats::model.frame(model))
+  if (!is.null(data)) return(pm_refit_columns(model, pm_used_rows(as.data.frame(data), model), fr))
+  tryCatch({
+    # (glm keeps its data)
+    d <- if (inherits(model, "glm") && is.data.frame(model$data)) pm_used_rows(model$data, model) else
+      pm_get_data(model)
+    pm_refit_columns(model, as.data.frame(d), fr)
+  }, error = function(e) {
+    # (the model frame may lack a variable: the message is then that of the data)
+    tryCatch(pm_refit_columns(model, as.data.frame(fr), fr),
+             error = function(e2) stop(conditionMessage(e), call. = FALSE))
+  })
+}
+
+## The columns added by pm_refit_data() to the rows 'data', and the comparison with the model frame 'fr'.
+pm_refit_columns <- function(model, data, fr) {
+  if (nrow(data) != nrow(fr)) {
+    stop("The data have ", nrow(data), " rows for this fit, which used ", nrow(fr), ": give the data used in the fit ",
+         "via 'data', or refit the model.", call. = FALSE)
+  }
   cl <- stats::getCall(model)
-  outside <- function(e) !is.null(e) && !(length(all.vars(e)) && all(all.vars(e) %in% names(data)))
-  w <- outside(cl$weights)
-  off <- outside(cl$offset)
-  if (!w && !off) return(data)
-  fr <- tryCatch(suppressWarnings(stats::model.frame(model)), error = function(e) NULL)
-  if (is.null(fr) || nrow(fr) != nrow(data)) return(data)
-  if (w && !is.null(fr[["(weights)"]])) data$.pm_w <- as.vector(fr[["(weights)"]])
-  if (off && !is.null(fr[["(offset)"]])) data$.pm_off <- as.vector(fr[["(offset)"]])
+  if (!is.null(cl$weights) && !is.null(fr[["(weights)"]])) data$.pm_w <- as.vector(fr[["(weights)"]])
+  if (!is.null(cl$offset) && !is.null(fr[["(offset)"]])) data$.pm_off <- as.vector(fr[["(offset)"]])
+  # glmmTMB's model frame holds the offset argument once more, as a term offset(O)
+  again <- if (!is.null(cl$offset)) paste0("offset(", paste(deparse(cl$offset, 500L), collapse = ""), ")")
+  own <- setdiff(names(fr), again)
+  env <- pm_fit_env(model)
+  vars <- unique(unlist(lapply(own[!grepl("^\\(", own)], function(nm) {
+    if (nm %in% names(data)) return(NULL)
+    tryCatch(all.vars(str2lang(nm)), error = function(e) NULL)
+  })))
+  # (a plain variable is in the model frame; one inside a function, log(z), is taken where the fit found it)
+  for (v in setdiff(c(vars, own[!grepl("[^[:alnum:]._]", own)]), names(data))) {
+    z <- if (!is.null(fr[[v]])) fr[[v]] else get0(v, envir = env)
+    if (!is.null(z) && is.atomic(z) && NROW(z) == nrow(data)) data[[v]] <- z
+  }
+  pm_check_refit_data(data, fr[own], envir = env, outside = TRUE)
   data
 }
 
-## A fit's call with the rows of pm_refit_rows() as data. They are the rows the fit used, so the call's subset is done
-## (by position it would take other rows out).
+## A fit's call with the rows of pm_refit_data() (or of an lme or gls fit) as data. They are the rows the fit used, so
+## the call's subset is done (by position it would take other rows out).
 pm_call_data <- function(cl, data) {
   cl$data <- data
   cl$subset <- NULL
@@ -68,19 +97,17 @@ pm_call_data <- function(cl, data) {
 
 ## A model with fewer terms, fitted to the rows the full fit used. Refitted from the call it would take back the rows
 ## dropped for a missing value in a term it no longer has, and a likelihood ratio would then compare two data sets
-## (2026-12-24: p 0.007, not 1, for a variance estimated at 0 whose factor had 4 missing values). 'refit(data)' fits it
-## (NULL: the call's data); refitted on the fit's rows only when the numbers of rows differ.
+## (2026-12-24: p 0.007, not 1, for a variance estimated at 0 whose factor had 4 missing values), or other values when
+## the data have changed since the fit. 'refit(data)' fits it.
 pm_refit_same_rows <- function(model, refit) {
-  fit <- refit(NULL)
   size <- function(m) length(stats::residuals(if (inherits(m, "pm_lm_reml")) m$fit else pm_unpad(m)))
   n <- size(model)
-  if (size(fit) == n) return(pm_unpad(fit))            # (its call may say na.exclude)
-  fit <- refit(if (inherits(model, c("merMod", "glmmTMB"))) pm_model_rows(model) else as.data.frame(pm_get_data(model)))
+  fit <- refit(if (inherits(model, c("lme", "gls"))) as.data.frame(pm_get_data(model)) else pm_refit_data(model))
   if (size(fit) != n) {
     stop("The reduced model cannot be fitted to the ", n, " rows of the full fit (it has ", size(fit), "): leave the ",
          "rows with missing values out of the data and refit.", call. = FALSE)
   }
-  pm_unpad(fit)
+  pm_unpad(fit)                                        # (its call may say na.exclude)
 }
 
 ## A fit made with na.action = na.exclude, as one made with na.omit (the same fit): its residuals, fitted values and
@@ -188,12 +215,14 @@ pm_get_data <- function(model, data = NULL) {
 ## names when all are row names of 'd', else by position. Data that already
 ## have as many rows as the fit (the user's data without the rows left out by
 ## the subset or for missing values, row names renumbered or not) keep all
-## their rows (a subset by position that only reorders the rows is applied).
+## their rows (a subset by position or row name that reorders the rows is
+## applied).
 pm_used_rows <- function(d, model, subset = TRUE) {
   cl <- stats::getCall(model)
   if (subset && !is.null(cl$subset)) {
     keep <- eval(cl$subset, d, pm_fit_env(model))
-    reorders <- is.numeric(keep) && all(keep > 0 & keep <= nrow(d), na.rm = TRUE)
+    reorders <- (is.numeric(keep) && all(keep > 0 & keep <= nrow(d), na.rm = TRUE)) ||
+      (is.character(keep) && all(keep %in% rownames(d)))
     if (reorders || !identical(nrow(d), pm_fit_nrow(model))) d <- d[keep, , drop = FALSE]
   }
   na_act <- if (isS4(model)) pm_s4_na_action(model) else if (is.null(model$na.action))
@@ -293,11 +322,11 @@ pm_fixef <- function(model) {
   coef(model)
 }
 
-## The data of an lmer/glmer fit: the data frame of the call if it can be
-## found, else the model frame stored in the fit (enough when the formula's
+## The rows an lmer or glmer fit used: from the data of its call if they can
+## be found, else the model frame stored in the fit (enough when the formula's
 ## variables are plain columns; transformed variables then need the data).
 pm_mer_data <- function(model) {
-  d <- tryCatch(nlme::getData(model), error = function(e) NULL)
+  d <- tryCatch(pm_get_data(model), error = function(e) NULL)
   if (is.data.frame(d)) return(d)
   fr <- stats::model.frame(model)
   fr <- fr[, !grepl("^\\(", names(fr)), drop = FALSE]

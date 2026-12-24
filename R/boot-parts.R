@@ -97,7 +97,7 @@ pm_boot_fit.lm <- function(model, null_f, new_lhs, quiet) {
       stop("a quasi family has no distribution to simulate from (for tests use permmodels()).", call. = FALSE)
     }
   }
-  d <- pm_refit_rows(model, as.data.frame(if (inherits(model, "glmmTMB")) pm_model_rows(model) else pm_get_data(model)))
+  d <- pm_refit_data(model)
   null_fit <- if (is.null(null_f)) model else
     pm_refit_same_rows(model, function(data) quiet(pm_refit(model, data = data, formula = null_f)))
   f_full <- new_lhs(stats::formula(model))

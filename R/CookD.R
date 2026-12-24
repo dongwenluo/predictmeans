@@ -52,7 +52,7 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
   # with the fixed effects), each deletion refitted; the data rows (one method per class)
   st <- pm_cookd_setup(model, quiet)
   model <- st$model
-  mdf <- pm_refit_rows(model, st$mdf)
+  mdf <- st$mdf
   mp <- pm_model_parm(model, df = 0)
   beta0  <- mp$coef
   vcovb <- mp$vcov
@@ -137,7 +137,7 @@ pm_cookd_setup.aovlist <- function(model, quiet) {
        call. = FALSE)
 }
 #' @exportS3Method NULL
-pm_cookd_setup.lm <- function(model, quiet) list(model = model, mdf = as.data.frame(pm_get_data(model)))
+pm_cookd_setup.lm <- function(model, quiet) list(model = model, mdf = pm_refit_data(model))
 #' @exportS3Method NULL
 pm_cookd_setup.lme <- function(model, quiet) {
   mdf <- as.data.frame(pm_get_data(model))
@@ -147,13 +147,14 @@ pm_cookd_setup.lme <- function(model, quiet) {
 pm_cookd_setup.gls <- pm_cookd_setup.lme
 #' @exportS3Method NULL
 pm_cookd_setup.lmerMod <- function(model, quiet) {
-  model <- pm_refit(model, REML = FALSE, check = TRUE)
-  list(model = model, mdf = pm_model_rows(model))
+  mdf <- pm_refit_data(model)
+  list(model = pm_refit(model, data = mdf, REML = FALSE, check = TRUE), mdf = mdf)
 }
 #' @exportS3Method NULL
-pm_cookd_setup.glmerMod <- function(model, quiet) list(model = model, mdf = pm_model_rows(model))
+pm_cookd_setup.glmerMod <- pm_cookd_setup.lm
 #' @exportS3Method NULL
 pm_cookd_setup.glmmTMB <- function(model, quiet) {
-  if (isTRUE(model$modelInfo$REML)) model <- quiet(pm_refit(model, REML = FALSE, check = TRUE))
-  list(model = model, mdf = pm_model_rows(model))
+  mdf <- pm_refit_data(model)
+  if (isTRUE(model$modelInfo$REML)) model <- quiet(pm_refit(model, data = mdf, REML = FALSE, check = TRUE))
+  list(model = model, mdf = mdf)
 }

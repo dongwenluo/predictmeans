@@ -111,7 +111,8 @@ pm_same_response <- function(y0, y1) {
     stop("The two models use ", length(y0), " and ", length(y1), " rows (missing values in a term of one of them, or ",
          "another subset): fit both to the same rows.", call. = FALSE)
   }
-  if (!isTRUE(all.equal(as.vector(y0), as.vector(y1), check.attributes = FALSE))) {
+  # (rounding only: relative to their spread, not to their mean)
+  if (!isTRUE(max(abs(y0 - y1)) <= 1e-8*max(stats::sd(y0), 0, na.rm = TRUE))) {
     stop("The two models have different responses, or their rows in another order: fit both to the same data.",
          call. = FALSE)
   }

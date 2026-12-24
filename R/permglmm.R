@@ -79,21 +79,23 @@ pm_permglmm <- function(m0, m1, nperm, ncore, seed, perms, method, plot, labels)
   } else {
     # 0/1 responses: refits of the GLMMs themselves
     if (tmb) {
-      d <- pm_model_rows(m1)
       yname <- all.vars(f0[[2]])
       if (length(yname) != 1) stop("method = \"quantile\" needs a response that is one variable.", call. = FALSE)
       g0 <- m0
       g1 <- m1
-      refit_y <- function(m, y) {
-        dd <- d
-        dd[[yname]] <- if (is.factor(d[[yname]])) factor(levels(d[[yname]])[y + 1], levels = levels(d[[yname]])) else y
-        quiet(pm_refit(m, data = dd))
+      d0 <- pm_refit_data(m0)
+      d1 <- pm_refit_data(m1)
+      refit_y <- function(m, y, d) {
+        v <- d[[yname]]
+        d[[yname]] <- if (is.factor(v)) factor(levels(v)[y + 1], levels = levels(v)) else y
+        quiet(pm_refit(m, data = d))
       }
     } else {
       ctl <- lme4::glmerControl(optimizer = "bobyqa", calc.derivs = FALSE, check.conv.singular = "ignore")
       g0 <- quiet(pm_refit(m0, nAGQ = 0, control = ctl))
       g1 <- quiet(pm_refit(m1, nAGQ = 0, control = ctl))
-      refit_y <- function(m, y) quiet(pm_mer_refit(m, y))
+      d0 <- d1 <- NULL
+      refit_y <- function(m, y, d) quiet(pm_mer_refit(m, y))
     }
     mu0 <- if (tmb) stats::fitted(g0) else g0@resp$mu      # conditional on the H0 random effects
     y <- W0$y
@@ -104,7 +106,7 @@ pm_permglmm <- function(m0, m1, nperm, ncore, seed, perms, method, plot, labels)
     obs <- lrt(g1, g0)
     stat <- function(k) {
       ys <- stats::qbinom(stats::pnorm(q[idx[, k]]), 1, mu0)
-      lrt(refit_y(g1, ys), refit_y(g0, ys))
+      lrt(refit_y(g1, ys, d1), refit_y(g0, ys, d0))
     }
   }
 

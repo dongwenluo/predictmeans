@@ -237,6 +237,8 @@ pm_recover_data <- function(info) {
     }
   } else if (!is.null(frame) && nrow(frame) <= nrow(dat) && all(rownames(frame) %in% rownames(dat))) {
     dat <- dat[rownames(frame), , drop = FALSE]
+  } else if (!is.null(frame) && identical(nrow(used <- safe(pm_used_rows(dat, model))), nrow(frame))) {
+    dat <- used                                                        # (a subset that repeats rows)
   } else if (!is.null(info$thecall$subset)) {
     keep <- safe(eval(info$thecall$subset, dat, info$envir))
     if (is.logical(keep) && length(keep) == nrow(dat)) {
@@ -256,8 +258,9 @@ pm_recover_data <- function(info) {
 ## Stop when data re-read for a fit differ from its model frame. Each column of the frame is computed again from the
 ## data: a raw variable as it is, a term such as log(x), factor(blk), poly(x, 2) or ns(x, 4) from its saved
 ## 'predvars' (the same knots and coefficients), and compared with the frame (factors as labels, numbers to 1e-10).
-## A column that cannot be computed from the data ((weights), variables found elsewhere) is left alone.
-pm_check_refit_data <- function(dat, frame, vars, envir = globalenv()) {
+## The weights and offset columns are left alone, and those with variables that are not in the data, unless 'outside'
+## (refits, pm_refit_data(): the values found in 'envir' must give the column of the frame too).
+pm_check_refit_data <- function(dat, frame, vars, envir = globalenv(), outside = FALSE) {
   if (is.null(frame)) return(invisible(TRUE))
   tt <- attr(frame, "terms")
   lookup <- list()
@@ -278,19 +281,26 @@ pm_check_refit_data <- function(dat, frame, vars, envir = globalenv()) {
     if (!identical(NROW(a), NROW(b)) || !identical(NCOL(a), NCOL(b))) return(FALSE)
     isTRUE(all.equal(as.numeric(a), as.numeric(b), check.attributes = FALSE, tolerance = 1e-10))
   }
-  bad <- character(0)
-  for (nm in names(frame)) {
+  bad <- lost <- character(0)
+  for (nm in names(frame)[!names(frame) %in% c("(weights)", "(offset)")]) {
     e <- expr_of(nm)
-    if (is.null(e) || !length(all.vars(e)) || !all(all.vars(e) %in% names(dat))) next
+    if (is.null(e) || !length(all.vars(e))) next
+    far <- !all(all.vars(e) %in% names(dat))
+    if (far && !outside) next
     if (nrow(dat) != nrow(frame)) { bad <- c(bad, nm); next }
     val <- tryCatch(suppressWarnings(eval(e, dat, envir)), error = function(err) NULL)
+    if (far && is.null(val)) lost <- c(lost, nm)                       # (a variable that is nowhere)
     if (is.null(val) || is.function(val)) next
-    if (!same(val, frame[[nm]])) bad <- c(bad, nm)
+    if (!same(val, frame[[nm]])) if (far) lost <- c(lost, nm) else bad <- c(bad, nm)
   }
   if (length(bad)) {
     stop("The data of the fit have changed since it was made (", paste(sQuote(bad), collapse = ", "),
          if (nrow(dat) != nrow(frame)) paste0(": ", nrow(dat), " rows now, ", nrow(frame), " in the fit"),
          "). Refit the model, or give the data used in the fit via 'data'.", call. = FALSE)
+  }
+  if (length(lost)) {
+    stop("The fit uses variables that are not in its data (", paste(sQuote(lost), collapse = ", "), "), and their ",
+         "values can't be matched to the rows it used: put them in the data frame and refit the model.", call. = FALSE)
   }
   invisible(TRUE)
 }

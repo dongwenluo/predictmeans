@@ -217,7 +217,7 @@ pm_vc_refit_call <- function(info, txt, data) {
   f <- info$formula
   fixed <- pm_nobars(f)
   cl <- stats::getCall(fit)
-  if (!is.null(data)) cl <- pm_call_data(cl, pm_refit_rows(fit, data))
+  if (!is.null(data)) cl <- pm_call_data(cl, data)
   env <- pm_fit_env(fit)
   if (!length(txt) && inherits(fit, "merMod")) {
     keep <- names(cl) %in% c("", "data", "weights", "subset", "offset", "na.action", "family", "contrasts")

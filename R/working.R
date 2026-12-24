@@ -140,18 +140,10 @@ pm_drop_offset <- function(rhs) {
   if (is.null(out)) 1 else out
 }
 
-## The rows of the data used to fit a glmer or glmmTMB model.
+## The rows of the data used to fit an lmer, glmer or glmmTMB model, in the order of the fit (for lme4 fits whose data
+## are gone, from the model frame). Data changed since the fit stop here.
 pm_model_rows <- function(model) {
-  if (inherits(model, "glmmTMB")) {
-    d <- eval(stats::getCall(model)$data, environment(stats::formula(model)))
-    fr <- model$frame
-  } else {
-    d <- pm_mer_data(model)
-    fr <- stats::model.frame(model)
-  }
-  if (!is.data.frame(d)) stop("Can't find the data used to fit the model; please refit it with a 'data' argument.",
-                              call. = FALSE)
-  d <- as.data.frame(d)
-  if (nrow(d) != nrow(fr)) d <- d[rownames(fr), , drop = FALSE]
+  d <- as.data.frame(if (inherits(model, "glmmTMB")) pm_get_data(model) else pm_mer_data(model))
+  pm_check_refit_data(d, if (inherits(model, "glmmTMB")) model$frame else stats::model.frame(model))
   d
 }
