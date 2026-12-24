@@ -60,7 +60,18 @@ pm_messy_classes <- c(pm_conf_classes, list(
   scam = list(pkg = "scam", fit = function(d) scam::scam(y ~ A + B + s(x, bs = "mpi", k = 5), data = d)),
   sommer = list(pkg = "sommer",
                 fit = function(d) sommer::mmes(y ~ A * x + B, random = ~ sommer::vsm(sommer::ism(Blk)),
-                                                   rcov = ~ sommer::vsm(sommer::ism(units)), data = d))
+                                                   rcov = ~ sommer::vsm(sommer::ism(units)), data = d)),
+  # (their packages must be attached, or their functions are not found by their own methods)
+  svyglm = list(pkg = "survey", fit = function(d) {
+    survey::svyglm(y ~ A * x + B, survey::svydesign(~ Blk, weights = ~ as.numeric(Blk), data = d))
+  }),
+  geeglm = list(pkg = "geepack", fit = function(d) geepack::geeglm(y ~ A * x + B, id = Blk, data = d[order(d$Blk), ],
+                                                                  corstr = "exchangeable")),
+  MCMCglmm = list(pkg = "MCMCglmm", fit = function(d) {
+    set.seed(1)
+    MCMCglmm::MCMCglmm(y ~ A * x + B, random = ~ Blk, data = d[!is.na(d$y) & !is.na(d$x), ], verbose = FALSE,
+                       nitt = 1300, burnin = 300, thin = 2)
+  })
 ))
 
 ## The functions, each returning the tables to compare. 'term': "A", or "A:B" for the kind "cell". '...': data =
@@ -110,6 +121,7 @@ pm_messy_use <- function(kind, cls) {
   use <- names(pm_messy_functions)
   if (kind != "na") use <- setdiff(use, c("autoplot", "curve_plot", "residplot", "CookD", "permmodels", "se_ranef"))
   if (kind != "na" && grepl("^glmer", cls)) use <- setdiff(use, "bootmodels")
+  if (cls == "svyglm") use <- setdiff(use, "varcomp")                # (rows left out are a domain of the design)
   use
 }
 pm_messy_takes_data <- c("predictmeans", "proportional", "cells", "rows", "covariatemeans", "cov_as_is", "pm_data")
@@ -179,12 +191,13 @@ pm_messy_call <- function(cls, kind) {
 ## Fits that the fitting function itself cannot make from messy data (kind, class); any other is reported.
 pm_messy_no_fit <- list(
   c("na", "aovlist"),                                                # (aov() with Error() stops at a missing covariate)
-  c("level", "coxme"))                                               # (coxme() stops at an aliased coefficient)
+  c("level", "coxme"),                                               # (coxme() stops at an aliased coefficient)
+  c("na", "geeglm"), c("level", "geeglm"))                           # (geeglm() stops at both)
 
 ## Classes that cannot be fitted to the clean data either: an empty cell, and no rule for aliased coefficients
 pm_messy_no_clean <- list(na = character(0), level = character(0),
                           cell = c("gls", "lme", "vglm", "betareg", "coxme", "rq", "lme_exclude", "lme_subset",
-                                   "gls_subset", "sommer"))
+                                   "gls_subset", "sommer", "geeglm"))
 
 ## One class on one kind of data: a character vector of what is wrong (none: character(0)); NULL when the
 ## class is in pm_messy_no_clean or pm_messy_no_fit (any other class without a fit is reported, never left out
@@ -246,4 +259,65 @@ pm_messy_expect <- function(kind, part = NULL) {
   }
   testthat::expect_identical(paste(bad, collapse = "\n"), "")
   testthat::expect_gt(n, length(classes)/2)                          # (most classes were fitted and compared)
+}
+
+## Results that must not depend on the contrasts of the fit: one class fitted with treatment and with sum-to-zero
+## contrasts (options(contrasts = )), balanced data and data with unequal cells.
+pm_coding_functions <- c(
+  pm_messy_functions[c("predictmeans", "cells", "covariatemeans", "contrastmeans", "pm_joint", "pm_slopes", "varcomp",
+                       "R2_model", "CookD")],
+  list(
+    # (the engine of anova(), pm_check() and the permutations: no result of their own for the other classes)
+    type3 = function(m, term) {
+      own <- inherits(m, c("lm", "lme", "gls", "merMod", "glmmTMB")) && !inherits(m, c("gam", "scam"))
+      if (own) pm_anova(m, type = "III")
+    },
+    perm3 = function(m, term) permmodels(m, nperm = 9, seed = 1, type = "III")$ANOVA,
+    perm3_fixed = function(m, term) permmodels(m, nperm = 9, seed = 1, type = "III", refit = FALSE)$ANOVA,
+    perm3_raw = function(m, term) permmodels(m, nperm = 9, seed = 1, type = "III", method = "raw")$ANOVA,
+    perm3_robust = function(m, term) permmodels(m, nperm = 9, seed = 1, type = "III", robust = TRUE)$ANOVA,
+    boot3 = function(m, term) bootmodels(m, nsim = 9, seed = 1, type = "III")$ANOVA,
+    perm_pairs = function(m, term) {
+      as.data.frame(predictmeans(m, "A", adj = "tukey", permlist = permmodels(m, nperm = 9, seed = 1))$pairs)
+    }))
+
+## What a class is not meant to do: its own clear message (any other stop of both fits is reported, too)
+pm_coding_not_for <- paste(sep = "|",
+  "^(permmodels|bootmodels|varcomp|R2_model|CookD)\\(\\) (handles|does not handle|is not available)",
+  "^robust = TRUE (is for|needs)", "^For (gam|glmer and glmmTMB) models use method", "^An MCMCglmm fit keeps no data",
+  "^No main-effect term of this clmm", "need a glmmTMB model without zero inflation", "^For class 'scam'",
+  "^svyglm fits can't be refitted", "have a vector of means: predictmeans\\(\\) gives their class prob",
+  "gam.vcomp\\(\\) failed")
+
+pm_coding_run <- function(cls, functions = names(pm_coding_functions)) {
+  d <- pm_conf_data()[-c(1, 2, 3, 30, 47, 48, 90), ]                 # (unequal cells)
+  try_q <- function(e) tryCatch(suppressWarnings(suppressMessages(e)), error = function(err) err)
+  cl <- pm_messy_call(cls, "coding")
+  fit <- function(ctr) {
+    op <- options(contrasts = c(ctr, "contr.poly"))
+    on.exit(options(op))
+    utils::capture.output(m <- try_q(eval(cl)))
+    m
+  }
+  a <- fit("contr.treatment")
+  b <- fit("contr.sum")
+  if (inherits(a, "error") || inherits(b, "error")) return(paste0(cls, ": no fit"))
+  bad <- character(0)
+  for (fn in functions) {
+    f <- pm_coding_functions[[fn]]
+    ra <- try_q(f(a, "A"))
+    rb <- try_q(f(b, "A"))
+    msg <- if (inherits(ra, "error") && inherits(rb, "error")) {
+      m <- conditionMessage(ra)
+      if (grepl(pm_coding_not_for, m)) "" else paste("stops:", m)
+    } else if (inherits(rb, "error")) {
+      paste("stops:", conditionMessage(rb))
+    } else if (inherits(ra, "error")) paste("stops:", conditionMessage(ra)) else pm_messy_diff(ra, rb, tol = 1e-2)
+    # (coxme does not store its contrasts, and says so)
+    if (cls == "coxme" && grepl("does not store the contrasts", msg)) next
+    # (its x is in the offset only)
+    if (cls == "tmb_outside" && fn %in% c("covariatemeans", "pm_slopes") && grepl("has no covariates", msg)) next
+    if (nzchar(msg)) bad <- c(bad, paste0(cls, ", ", fn, ": ", msg))
+  }
+  bad
 }

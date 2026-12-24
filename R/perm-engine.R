@@ -257,19 +257,10 @@ pm_perm_fl_object <- function(X, z, nperm, exact, start, coef_names, idx = NULL)
 ## A row with fewer valid statistics than permutations keeps e = 1.
 pm_perm_fl_t <- function(perm, L, model = NULL, ncore = 1, keep_T = FALSE) {
   if (identical(perm$scheme, "freedman-lane-refit")) return(pm_perm_fl_refit_t(perm, L, model, ncore))
-  if (isTRUE(perm$robust)) {
-    L <- matrix(as.numeric(as.matrix(L)), ncol = ncol(as.matrix(L)))
-    if (ncol(L) != ncol(perm$X) || (!is.null(model) && !identical(pm_perm_coef_names(model), perm$coef_names))) {
-      stop("'permlist' was made for a different model.", call. = FALSE)
-    }
-    return(pm_perm_fl_t_robust(perm, L, keep_T))
-  }
+  L <- pm_perm_L(perm, L, model)
+  if (isTRUE(perm$robust)) return(pm_perm_fl_t_robust(perm, L, keep_T))
   X <- perm$X
   z <- perm$z
-  L <- matrix(as.numeric(as.matrix(L)), ncol = ncol(as.matrix(L)))
-  if (ncol(L) != ncol(X) || (!is.null(model) && !identical(pm_perm_coef_names(model), perm$coef_names))) {
-    stop("'permlist' was made for a different model.", call. = FALSE)
-  }
   n <- nrow(X)
   qrX <- qr(X)
   df_res <- n - qrX$rank
@@ -311,6 +302,27 @@ pm_perm_fl_t <- function(perm, L, model = NULL, ncore = 1, keep_T = FALSE) {
   p[se1 == 0 | !is.finite(se1)] <- NA
   if (keep_T) attr(p, "T") <- do.call(cbind, Tl)
   p
+}
+
+## The rows of L (columns: the model's non-aliased coefficients) for the columns of perm$X, after checking that they
+## belong to the model of the permutations. gam: through the map of pm_fl_design.gam(); a row that uses the penalised
+## part of a smooth is a prediction, with no reduced model to permute.
+pm_perm_L <- function(perm, L, model = NULL) {
+  L <- matrix(as.numeric(as.matrix(L)), ncol = ncol(as.matrix(L)))
+  if (ncol(L) != length(perm$coef_names) ||
+      (!is.null(model) && !identical(pm_perm_coef_names(model), perm$coef_names))) {
+    stop("'permlist' was made for a different model.", call. = FALSE)
+  }
+  map <- perm$map
+  if (is.null(map)) return(L)
+  small <- function(D) all(abs(D) <= 1e-8 * pmax(1, max(abs(L))))
+  L0 <- L %*% map$U0
+  Lk <- L0[, map$ok, drop = FALSE]
+  if (!small(L %*% map$Up) || !small(L0 - Lk %*% map$M)) {
+    stop("these comparisons involve the smooth terms of the gam fit (e.g. s(x, by = A)), for which there is no ",
+         "permutation test: leave 'permlist' out.", call. = FALSE)
+  }
+  Lk
 }
 
 ## Names of the non-aliased fixed-effect coefficients of a model.
@@ -467,10 +479,7 @@ pm_waldF <- function(L, b, V) pm_wald_quad(L, b, V) / nrow(L)
 pm_perm_fl_T <- function(perm, L, model = NULL) {
   X <- perm$X
   z <- perm$z
-  L <- matrix(as.numeric(as.matrix(L)), ncol = ncol(as.matrix(L)))
-  if (ncol(L) != ncol(X) || (!is.null(model) && !identical(pm_perm_coef_names(model), perm$coef_names))) {
-    stop("'permlist' was made for a different model.", call. = FALSE)
-  }
+  L <- pm_perm_L(perm, L, model)
   if (isTRUE(perm$robust)) return(pm_perm_fl_T_robust(perm, L))
   n <- nrow(X)
   qrX <- qr(X)

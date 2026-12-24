@@ -91,6 +91,9 @@
 #' \code{gls} from the REML (ML) log-likelihood in their unconstrained \code{modelStruct} parameters (any
 #' \code{pdMat}, \code{corStruct} and \code{varFunc}), \code{glmmTMB} from \code{vcov(full = TRUE)}.
 #'
+#' GEE (\code{geepack::geeglm}, \code{gee::gee}) and survey (\code{survey::svyglm}) fits: the dispersion of the
+#' fit's own summary, with its robust or design-based SE.
+#'
 #' Bayesian fits (\code{brmsfit}, \code{stanreg}; see \code{\link{pm_draws}}): the posterior median, posterior SD
 #' (column \code{posterior.sd}, not \code{SE}) and equal-tailed credible interval of each component, named as for
 #' \code{lmer}; the draws are in \code{attr(, "draws")}. \code{ci_method}, \code{information} and \code{test} do not

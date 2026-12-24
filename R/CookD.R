@@ -114,8 +114,9 @@ pm_cookd_group <- function(model, mdf, group) {
   g <- mdf[[group]]
   if (is.null(g)) {
     d <- tryCatch(pm_model_rows(model), error = function(e) {
-      stop("CookD(): ", sQuote(group), " is not in the model, and can't be taken from its data. ", conditionMessage(e),
-           call. = FALSE)
+      stop("CookD(): ", sQuote(group), " is not in the model, and the data of the fit can't be found from here (a gam ",
+           "does not keep the place it was fitted in). Run CookD() where the data are, under the name they have in ",
+           "the call of the fit.", call. = FALSE)
     })
     g <- d[[group]]
     if (is.null(g)) stop("CookD(): there is no variable ", sQuote(group), " in the data of the model.", call. = FALSE)

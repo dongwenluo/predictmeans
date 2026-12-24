@@ -115,6 +115,13 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
   }
 
   Terms <- delete.response(Terms_full)
+  # an offset of variables that are not columns of the data, offset(log(d$x)) or offset = O: the means leave the offset
+  # out, so its variables are not needed
+  if (length(offset_vars) && builder != "gam") {
+    known <- unique(c(names(data), names(pm_model_frame(model)),
+                      names(tryCatch(eval(thecall$data, pm_fit_env(model)), error = function(e) NULL))))
+    if (length(known) && !all(offset_vars %in% known)) Terms <- pm_terms_no_offset(Terms)
+  }
   rhs_vars <- all.vars(formula(Terms))
   resp_vars <- setdiff(all.vars(formula(Terms_full)), rhs_vars)
 
@@ -151,6 +158,22 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
        offset_vars = offset_vars, rhs_vars = rhs_vars, resp_vars = resp_vars,
        extra_vars = extra_vars, data = data, data_first = data_first,
        gam_exclude = gam_exclude, excluded_only = excluded_only)
+}
+
+## Terms without their offsets, with the saved bases ('predvars') of the variables that stay.
+pm_terms_no_offset <- function(tt) {
+  labs <- attr(tt, "term.labels")
+  out <- stats::terms(stats::reformulate(if (length(labs)) labs else "1", intercept = attr(tt, "intercept") == 1),
+                      keep.order = TRUE)
+  key <- function(x) vapply(as.list(attr(x, "variables"))[-1], pm_term_text, "")
+  i <- match(key(out), key(tt))
+  pv <- as.list(attr(tt, "predvars"))[-1]
+  if (length(pv) && !anyNA(i)) attr(out, "predvars") <- as.call(c(quote(list), pv[i]))
+  dc <- attr(tt, "dataClasses")
+  if (length(dc)) attr(out, "dataClasses") <- dc[names(dc) %in% key(out)]
+  attr(out, ".Environment") <- attr(tt, ".Environment")
+  environment(out) <- attr(tt, ".Environment")
+  out
 }
 
 ## The model frame of a fit, or NULL when the class has none (an error, no rows: coxme; not a data frame: gee, whose
@@ -222,6 +245,10 @@ pm_recover_data <- function(info) {
   }
   if (is.null(dat)) {
     missing_v <- setdiff(needed, seen)
+    if (length(missing_v) && all(missing_v %in% info$offset_vars)) {
+      stop("The offset of this fit uses ", paste(sQuote(missing_v), collapse = ", "), ", not a column of the data: ",
+           "write it with the data's own variables, e.g. offset(log(x)), and refit.", call. = FALSE)
+    }
     stop("Can't find the variable(s) ", paste(sQuote(missing_v), collapse = ", "),
          " used in the model. Please supply the data set used in model fitting via 'data'.")
   }

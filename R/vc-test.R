@@ -148,9 +148,15 @@ pm_vc_hypotheses <- function(model) {
           add(row, "not available (a level of a factor in the term)", "none")
         }
       }
-      nocov <- if (tmb) with_struct("diag") else paste0("(", pm_vc_dp(ft$lhs), " || ", ft$group, ")")
+      # (lme4's || keeps the levels of a factor correlated: (A || g) is (A | g). The columns of the term instead, each
+      # with a variance of its own: pm_vc_columns())
+      split <- !tmb && k > 1 && !all(tm$comps %in% c("(Intercept)", labs))
+      nocov <- if (tmb) with_struct("diag") else if (split) {
+        paste0("(0 + ", pm_vc_column(cur, seq_len(k)), " | ", ft$group, ")", collapse = " + ")
+      } else paste0("(", pm_vc_dp(ft$lhs), " || ", ft$group, ")")
+      nocov_label <- if (split) with_struct("diag") else nocov
       for (b in seq_len(k - 1)) for (a in (b + 1):k) {
-        add(paste(g, tm$comps[a], tm$comps[b], sep = "."), paste(ft$text, "->", nocov), "zero_cov", k*(k - 1)/2,
+        add(paste(g, tm$comps[a], tm$comps[b], sep = "."), paste(ft$text, "->", nocov_label), "zero_cov", k*(k - 1)/2,
             make(nocov))
       }
       next
@@ -188,6 +194,21 @@ pm_vc_hypotheses <- function(model) {
   structure(out, info = info)
 }
 
+## Column j of random term i of an lme4 fit, as a variable of a reduced model's data: its name, and the data with the
+## columns that the random terms 'txt' name.
+pm_vc_column <- function(i, j) paste0(".pm_z", i, "_", j)
+pm_vc_columns <- function(data, fit, txt) {
+  if (!any(grepl(".pm_z", txt, fixed = TRUE))) return(data)
+  # (from Z: getME(fit, "mmList") is computed again, with the options(contrasts = ) of now)
+  Z <- lme4::getME(fit, "Z")
+  Gp <- lme4::getME(fit, "Gp")
+  k <- lengths(lme4::getME(fit, "cnms"))
+  for (i in seq_along(k)) for (j in seq_len(k[[i]])) {
+    data[[pm_vc_column(i, j)]] <- as.vector(Matrix::rowSums(Z[, seq(Gp[i] + j, Gp[i + 1], by = k[[i]]), drop = FALSE]))
+  }
+  data
+}
+
 pm_vc_drop_fun <- function(i) {
   force(i)
   function(txt) txt[-i]
@@ -206,7 +227,10 @@ pm_vc_replace_fun <- function(i, new) {
 ## leave out). Returns the fit: merMod, glmmTMB, or lm/glm when no random
 ## term is left (an lm wrapped to give the REML log-likelihood of a REML fit).
 pm_vc_refit <- function(model, info, txt, drop_block = NULL, whole = FALSE) {
-  if (info$engine == "semireg") return(pm_sr_refit(model, drop = drop_block, random = txt, whole = whole))
+  if (info$engine == "semireg") {
+    if (any(grepl(".pm_z", txt, fixed = TRUE))) model$refit$data <- pm_vc_columns(model$refit$data, info$fit, txt)
+    return(pm_sr_refit(model, drop = drop_block, random = txt, whole = whole))
+  }
   # (on the rows of the full fit: a grouping factor left out may have missing values)
   pm_refit_same_rows(info$fit, function(data) pm_vc_refit_call(info, txt, data))
 }
@@ -216,6 +240,7 @@ pm_vc_refit_call <- function(info, txt, data) {
   fit <- info$fit
   f <- info$formula
   fixed <- pm_nobars(f)
+  data <- pm_vc_columns(data, fit, txt)
   cl <- pm_fit_call(fit)
   env <- pm_fit_env(fit)
   if (!length(txt) && inherits(fit, "merMod")) {

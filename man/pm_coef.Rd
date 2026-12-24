@@ -56,8 +56,8 @@ corresponding generic only; nothing inside predictmeans needs to change.
   \item{\code{pm_linkinv(model)}}{Inverse link function used to back-transform the means, or \code{NULL} for
   none. Default: the inverse link of \code{family(model)} unless it is the identity.}
   \item{\code{pm_contrasts(model)}}{The contrasts of the factors used in the fit, as for the
-  \code{contrasts.arg} argument of \code{model.matrix()}. Default: those of \code{model.matrix(model)}, else
-  \code{model$contrasts}; a method is only needed for a class that has neither.}
+  \code{contrasts.arg} argument of \code{model.matrix()}. Default: \code{model$contrasts}, else those of
+  \code{model.matrix(model)}; a method is only needed for a class that has neither.}
 }
 The model also needs a \code{terms()} method for its fixed effects (used to find the variables in the model), and
 its call (\code{getCall()}) or a \code{pm_data()} method so that the data can be found.

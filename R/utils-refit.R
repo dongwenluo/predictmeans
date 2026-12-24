@@ -16,8 +16,26 @@ pm_refit <- function(model, data = NULL, ..., check = FALSE) {
       stop("Refitting the model gave different coefficients from the fitted model; ",
            "please check that the data used in fitting are available.", call. = FALSE)
     }
+    if (inherits(model, c("lme", "gls"))) pm_check_nlme_refit(model, data)
   }
   fit
+}
+
+## lme and gls: a correlation or variance structure taken from a variable (correlation = cs[[i]], in a loop) is
+## evaluated again in a refit, and may be another one now: the refit to all rows must have the likelihood of the fit.
+pm_check_nlme_refit <- function(model, data) {
+  cl <- pm_fit_call(model)
+  a <- c("random", "correlation", "weights")
+  a <- a[vapply(a, function(k) pm_has_free_names(cl[[k]]), NA)]
+  if (!length(a)) return(invisible(TRUE))
+  fit <- pm_quiet(pm_refit(model, data = data))
+  ll <- c(stats::logLik(model), stats::logLik(fit))
+  if (!isTRUE(abs(diff(ll)) <= 1e-3)) {
+    stop("The refit is another model than the fit: ", paste0("'", a, "'", collapse = " and "), " came from a variable ",
+         "that has changed since. Write it out in the call of the fit, e.g. correlation = corAR1(form = ~ time | id).",
+         call. = FALSE)
+  }
+  invisible(TRUE)
 }
 
 ## The call of pm_refit(): the fit's call (pm_fit_call()) with the arguments 'args' (formulas are never changed here)
@@ -27,7 +45,8 @@ pm_refit_call <- function(model, data = NULL, args = list()) {
   for (nm in names(args)) cl[[nm]] <- args[[nm]]
   if (!is.null(data)) {
     # (lm, aov, glm: terms objects, which keep the names of the coefficients and tests)
-    cl <- pm_call_data(cl, data, pm_fit_env(model), as_terms = inherits(model, "lm") && !inherits(model, "gam"))
+    cl <- pm_call_data(cl, data, pm_fit_env(model),
+                       as_terms = inherits(model, "lm") && !inherits(model, c("gam", "geeglm")))
   }
   cl
 }
@@ -46,8 +65,10 @@ pm_fit_call <- function(model) {
   }
   if (length(all.vars(cl$family))) {                                   # (poisson, fam, fams[[i]]; not poisson())
     fam <- tryCatch(stats::family(model), error = function(e) NULL)
-    if (inherits(fam, "family")) cl$family <- fam
+    if (inherits(fam, "family")) cl$family <- if (inherits(model, "gam")) as.call(list(pm_family_copy, fam)) else fam
   }
+  if (inherits(model, "gam")) cl$etastart <- cl$mustart <- NULL        # (one per row; the fit does not need them)
+  if (inherits(model, "lme") && pm_has_free_names(cl$random)) cl$random <- pm_lme_random(model)
   if (inherits(model, "glmmTMB")) {
     # ('~ .' in ziformula: the conditional formula, as glmmTMB put it in)
     for (nm in intersect(c("ziformula", "dispformula"), names(cl))) {
@@ -58,11 +79,56 @@ pm_fit_call <- function(model) {
   if (inherits(model, c("lm", "glmmTMB", "merMod")) && !inherits(model, c("gam", "svyglm")) &&
       !methods::is(model, "semerMod")) {
     ctr <- pm_fit_contrasts(model)
-    cl$contrasts <- if (length(ctr)) ctr
+    cl$contrasts <- if (length(ctr) && !inherits(model, "geeglm")) ctr  # (geeglm() stops at them: with the factors)
     # (starting values, one per row: .pm_eta of pm_refit_data())
     cl$etastart <- cl$mustart <- NULL
   }
   cl
+}
+
+## An mgcv family for one more fit: nb(), tw(), scat(), ... keep their parameters in an environment, and a refit with
+## the fit's own family wrote its theta into the user's fit (review of 2026-12-24).
+pm_family_copy <- function(fam) {
+  own <- function(f) {
+    e <- if (is.function(f)) environment(f)
+    is.environment(e) && !isNamespace(e) && !identical(e, globalenv()) && !identical(e, baseenv())
+  }
+  old <- new <- list()
+  copy <- function(f) {
+    if (!own(f)) return(f)
+    k <- which(vapply(old, identical, NA, environment(f)))
+    if (!length(k)) {
+      old[[length(old) + 1]] <<- environment(f)
+      new[[length(old)]] <<- list2env(as.list(environment(f), all.names = TRUE), parent = parent.env(environment(f)))
+      k <- length(old)
+      for (nm in ls(new[[k]], all.names = TRUE)) if (own(new[[k]][[nm]])) assign(nm, copy(new[[k]][[nm]]), new[[k]])
+    }
+    environment(f) <- new[[k]]
+    f
+  }
+  fam[] <- lapply(fam, copy)
+  # estimated again from the family's own start, as in the fit; nb() under its own name: the fit's, "Negative
+  # Binomial(1.2)", is that of the older negbin() for mgcv, whose starting values can fail here
+  if (inherits(fam, "extended.family") && grepl("^Negative Binomial\\(", fam$family)) fam$family <- "negative binomial"
+  if (isTRUE(fam$n.theta > 0) && is.function(fam$putTheta) && length(fam$ini.theta)) fam$putTheta(fam$ini.theta)
+  fam
+}
+
+## Does an argument of a call take a value from a variable (rs[[i]], ctr) outside its formulas?
+pm_has_free_names <- function(e) {
+  if (is.name(e)) return(nzchar(as.character(e)))
+  if (!is.call(e) || identical(e[[1]], quote(`~`))) return(FALSE)
+  if (is.call(e[[1]]) && !identical(e[[1]][[1]], quote(`::`))) return(TRUE)
+  any(vapply(as.list(e)[-1], pm_has_free_names, NA))
+}
+
+## The random effects of an lme fit as its 'random' argument: classes and formulas, no values; the fit's own reStruct
+## (as starting values) for a pdBlocked structure.
+pm_lme_random <- function(model) {
+  re <- model$modelStruct$reStruct
+  if (any(vapply(re, inherits, NA, "pdBlocked"))) return(re)
+  out <- lapply(re, function(p) do.call(getExportedValue("nlme", class(p)[1]), list(form = stats::formula(p))))
+  rev(out)                                                             # (stored from the inner to the outer group)
 }
 
 ## The contrasts a fit used, by the variables of its model frame, without those a refit would use anyway (the default
@@ -83,9 +149,80 @@ pm_fit_contrasts <- function(model) {
   as.list(ctr[own])
 }
 
+## Contrasts that a fit does not store: those of factors only in the random terms of a merMod or glmmTMB fit, or only in
+## the zero-inflation or dispersion formula, when they came from options("contrasts"). They are found by trying: the
+## design of the refit's call (nothing is fitted) under each usual coding, compared with that of the fit. 'data': from
+## pm_refit_data(); returned with the contrasts on those factors, unchanged when it already gives the design of the fit.
+pm_hidden_contrasts <- function(model, data) {
+  mer <- inherits(model, "merMod")
+  if (!(mer || inherits(model, "glmmTMB")) || methods::is(model, "semerMod")) return(data)
+  f <- if (mer) list(stats::formula(model)) else model$modelInfo$allForm[c("formula", "ziformula", "dispformula")]
+  inside <- function(e) {                                              # left of a bar
+    if (!is.call(e)) return(character(0))
+    if (identical(e[[1]], quote(`|`)) || identical(e[[1]], quote(`||`))) return(pm_expr_parts(e[[2]]))
+    unlist(lapply(as.list(e)[-1], inside))
+  }
+  used <- unlist(lapply(f, inside))
+  if (!mer) used <- c(used, unlist(lapply(f[-1], pm_expr_parts)))
+  cols <- pm_refit_columns(data)
+  x <- if (mer) lme4::getME(model, "X") else tryCatch(glmmTMB::getME(model, "X"), error = function(e) NULL)
+  v <- setdiff(intersect(names(cols), used), names(attr(x, "contrasts")))
+  v <- v[vapply(cols[v], function(k) (is.factor(data[[k]]) && is.null(attr(data[[k]], "contrasts"))) ||
+                  is.character(data[[k]]), NA)]
+  if (!length(v)) return(data)
+  design <- function(d) {
+    cl <- pm_refit_call(model, d)
+    cl$start <- NULL
+    if (mer) {
+      cl[[1]] <- if (inherits(model, "glmerMod")) quote(lme4::glFormula) else quote(lme4::lFormula)
+      cl$control <- NULL
+      p <- pm_quiet(eval(cl, pm_fit_env(model)))
+      return(list(Matrix::t(p$reTrms$Zt)))
+    }
+    cl$doFit <- FALSE
+    p <- pm_quiet(eval(cl, pm_fit_env(model)))
+    p$data.tmb[c("Z", "Zzi", "Zdisp", "Xzi", "Xdisp")]
+  }
+  own <- if (mer) list(lme4::getME(model, "Z")) else model$obj$env$data[c("Z", "Zzi", "Zdisp", "Xzi", "Xdisp")]
+  same <- function(d) {
+    z <- tryCatch(design(d), error = function(e) NULL)
+    if (is.null(z)) return(NA)
+    all(mapply(pm_same_matrix, own, z))
+  }
+  first <- same(data)
+  if (!isFALSE(first)) return(data)
+  for (ctr in c("contr.treatment", "contr.sum", "contr.helmert", "contr.SAS")) {
+    d <- data
+    for (k in cols[v]) {
+      if (!is.factor(d[[k]])) d[[k]] <- factor(d[[k]])
+      attr(d[[k]], "contrasts") <- if (is.ordered(d[[k]])) "contr.poly" else ctr
+    }
+    if (isTRUE(same(d))) return(d)
+  }
+  stop("The contrasts of ", paste(v, collapse = ", "), " in the random (or zero-inflation or dispersion) terms of ",
+       "this fit are not known any more: options(contrasts = ) has changed since. Set it as it was, or refit ",
+       "the model.",
+       call. = FALSE)
+}
+
+## The variables and calls of an expression, each as model.frame() names it.
+pm_expr_parts <- function(e) {
+  if (is.name(e)) return(as.character(e))
+  if (!is.call(e)) return(character(0))
+  c(pm_term_text(e), unlist(lapply(as.list(e)[-1], pm_expr_parts)))
+}
+
+## Two design matrices, dense or sparse, are equal (a missing one: not compared).
+pm_same_matrix <- function(x, y) {
+  if (is.null(x) || is.null(y)) return(TRUE)
+  if (!identical(dim(x), dim(y))) return(FALSE)
+  if (!length(x) || !nrow(x) || !ncol(x)) return(TRUE)
+  max(abs(x - y)) <= 1e-8*max(1, max(abs(x)))
+}
+
 ## Stop unless a refit has the design of the fit: the same fixed-effects columns (of every part of a glmmTMB fit), or,
 ## with 'coefs', the same coefficients to a tenth of their standard error when it is a refit to all the rows. The guard
-## of every refit: one that is another model gave wrong numbers without a word (Rule 1 reviews of 2026-12-24).
+## of the refits: one that is another model gave wrong numbers without a word (Rule 1 reviews of 2026-12-24).
 pm_check_refit <- function(model, fit, data = NULL, coefs = FALSE) {
   other <- function() stop("a refit to the rows of the fit is not the same model as the fit: please report this, with ",
                            "the call of the model", call. = FALSE)
@@ -103,16 +240,14 @@ pm_check_refit <- function(model, fit, data = NULL, coefs = FALSE) {
   }
   design <- function(m) {
     if (inherits(m, "glmmTMB")) {
-      lapply(c("X", "Xzi", "Xdisp"), function(k) tryCatch(as.matrix(glmmTMB::getME(m, k)), error = function(e) NULL))
-    } else if (inherits(m, "merMod")) list(as.matrix(lme4::getME(m, "X"))) else
+      lapply(c("X", "Xzi", "Xdisp"), function(k) tryCatch(glmmTMB::getME(m, k), error = function(e) NULL))
+    } else if (inherits(m, "merMod")) list(lme4::getME(m, "X")) else
       if (!anyNA(stats::coef(m))) list(stats::model.matrix(m))
   }
   a <- design(model)
   b <- design(fit)
-  same <- function(x, y) is.null(x) || is.null(y) ||
-    (identical(dim(x), dim(y)) && (!length(x) || max(abs(x - y)) <= 1e-8*max(1, abs(x))))
   # (a glmmTMB fit's working lmer fit, an lmer fit's lm(): the first part)
-  if (!is.null(b) && !all(mapply(same, a[seq_along(b)], b))) other()
+  if (!is.null(b) && !all(mapply(pm_same_matrix, a[seq_along(b)], b))) other()
   invisible(fit)
 }
 
@@ -140,6 +275,10 @@ pm_refit_data <- function(model, data = NULL) {
          "Use the survey package's own tools (regTermTest(), replicate weights).", call. = FALSE)
   }
   if (inherits(model, "mlm")) stop("This function handles models with one response.", call. = FALSE)
+  if (inherits(model, "geeglm") && !is.null(stats::getCall(model)$zcor)) {
+    stop("geeglm fits with a 'zcor' of the user can't be refitted to other rows here: 'zcor' would have to change too.",
+         call. = FALSE)
+  }
   fr <- tryCatch(suppressWarnings(stats::model.frame(model)), error = function(e) {
     stop("Can't find the data used to fit the model (", conditionMessage(e), "): refit the model with its data at ",
          "hand.", call. = FALSE)
@@ -153,7 +292,10 @@ pm_refit_data <- function(model, data = NULL) {
     }
     pm_check_refit_data(d, fr)
   }
-  out <- fr[!grepl("^\\((weights|offset)\\)$", names(fr)) & !duplicated(names(fr))]
+  # other arguments with a value per row (id of geeglm(), AR.start of bam()): columns .pm_a_id
+  extra <- grep("^\\(.+\\)$", setdiff(names(fr), c("(weights)", "(offset)")), value = TRUE)
+  extra <- extra[gsub("[()]", "", extra) %in% names(stats::getCall(model))]
+  out <- fr[!names(fr) %in% c("(weights)", "(offset)", extra) & !duplicated(names(fr))]
   attr(out, "terms") <- NULL
   for (nm in names(out)) {
     v <- out[[nm]]                       # (a basis as plain columns: poly() and ns() matrices carry their own methods)
@@ -162,8 +304,9 @@ pm_refit_data <- function(model, data = NULL) {
     }
   }
   # contrasts that are not the default and not an argument of the fitting function: with the factor
-  ctr <- if (inherits(model, "gam")) pm_fit_contrasts(model)
+  ctr <- if (inherits(model, c("gam", "geeglm"))) pm_fit_contrasts(model)
   for (v in names(ctr)) {
+    if (is.character(out[[v]])) out[[v]] <- factor(out[[v]])
     if (is.factor(out[[v]]) && is.null(attr(out[[v]], "contrasts"))) attr(out[[v]], "contrasts") <- ctr[[v]]
   }
   # columns of terms get plain names (mgcv takes no others); .pm_frame says which column is which term, as its levels
@@ -180,8 +323,10 @@ pm_refit_data <- function(model, data = NULL) {
       any(c("etastart", "mustart") %in% names(stats::getCall(model)))) {
     out$.pm_eta <- as.vector(model$linear.predictors)
   }
+  for (k in extra) out[[paste0(".pm_a_", gsub("[()]", "", k))]] <- fr[[k]]
+  if (inherits(model, "geeglm") && length(model$id) == nrow(out)) out$.pm_a_id <- model$id
   out$.pm_frame <- factor(rep(labels[1], nrow(out)), levels = labels)
-  out
+  pm_hidden_contrasts(model, out)
 }
 
 ## The column of each variable of a model frame in pm_refit_data(): names are the variables (log(x)), values the
@@ -238,6 +383,7 @@ pm_call_data <- function(cl, data, env = globalenv(), as_terms = FALSE) {
   if (!is.null(data[[".pm_w"]])) cl$weights <- quote(.pm_w)
   if (!is.null(data[[".pm_off"]])) cl$offset <- quote(.pm_off)
   if (!is.null(data[[".pm_eta"]])) cl$etastart <- quote(.pm_eta)
+  for (k in grep("^\\.pm_a_", names(data), value = TRUE)) cl[[sub("^\\.pm_a_", "", k)]] <- as.name(k)
   # arguments that name the variables of the formula: with the names of the columns
   cols <- pm_refit_columns(data)
   if (!as_terms) for (nm in intersect(c("contrasts", "knots", "paraPen"), names(cl))) {
@@ -379,6 +525,11 @@ pm_fit_env <- function(model) {
   # the same name there (another session object) is not evidence; look in the
   # calling frames first
   unreliable <- inherits(model, "gam") && identical(env, globalenv())
+  if (unreliable && !is.null(data_expr)) {                # (its formula keeps the function it was written in)
+    f <- if (is.list(model$formula)) model$formula[[1]] else model$formula
+    fe <- if (inherits(f, "formula")) environment(f)
+    if (is.environment(fe) && !identical(fe, globalenv()) && has_own(fe)) return(fe)
+  }
   if (!unreliable && is.environment(env) && (is.null(data_expr) || has_data(env))) return(env)
   if (!is.null(data_expr)) {
     own <- asNamespace("predictmeans")
@@ -432,7 +583,30 @@ pm_get_data <- function(model, data = NULL) {
     subset <- FALSE                        # (getData() applies the subset; gls keeps na.exclude rows)
   }
   d <- pm_used_rows(d, model, subset)
-  if (nlme_fit) pm_check_nlme_data(d, model)
+  if (nlme_fit) {
+    pm_check_nlme_data(d, model)
+    d <- pm_nlme_codings(d, model)
+  }
+  d
+}
+
+## The data of an lme or gls fit with the contrasts of the fit (it stores them as matrices) on the factors whose
+## contrasts are others now: options(contrasts = ) changed since the fit, and its design could not be made again.
+pm_nlme_codings <- function(d, model) {
+  for (v in intersect(names(model$contrasts), names(d))) {
+    C <- model$contrasts[[v]]
+    x <- d[[v]]
+    if (!is.matrix(C) || is.null(rownames(C)) || !(is.factor(x) || is.character(x))) next
+    if (!is.factor(x)) x <- factor(x)
+    now <- stats::contrasts(x)
+    lv <- rownames(now)
+    if (!all(rownames(C) %in% lv)) next
+    if (identical(dimnames(now)[[1]], dimnames(C)[[1]]) && identical(colnames(now), colnames(C)) &&
+        isTRUE(all.equal(unname(now), unname(C), check.attributes = FALSE))) next
+    if (length(lv) > nrow(C)) x <- factor(x, levels = rownames(C))     # (levels without data are not in the fit)
+    attr(x, "contrasts") <- C[levels(x), , drop = FALSE]
+    d[[v]] <- x
+  }
   d
 }
 

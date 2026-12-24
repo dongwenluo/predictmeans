@@ -91,6 +91,11 @@ pm_boot_fit.gls <- pm_boot_fit.lme
 
 #' @exportS3Method NULL
 pm_boot_fit.lm <- function(model, null_f, new_lhs, quiet) {
+  if (inherits(model, "gee")) {
+    stop("bootmodels() does not handle GEE fits: they have no distribution to simulate the clusters from. Use a mixed ",
+         "model (lmer, glmer), or the Wald tests of pm_joint().", call. = FALSE)
+  }
+  if (inherits(model, "svyglm")) pm_refit_data(model)                  # (stops: the design can't be simulated)
   if (inherits(model, "glm")) {
     fam <- stats::family(model)$family
     if (grepl("^quasi", fam)) {

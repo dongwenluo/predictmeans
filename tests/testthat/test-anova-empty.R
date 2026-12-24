@@ -48,7 +48,7 @@ test_that("anova() of an lmer fit with an empty cell: each term on the cells wit
 test_that("the hypotheses on the cells equal the sum-to-zero Type III ones when no cell is empty", {
   ff <- quiet(lme4::lmer(yield ~ N * Variety + (1 | Block/Variety), data = oats_empty()$full))
   a <- anova(ff)
-  m <- pm_type3_map_cells(ff, names(lme4::fixef(ff)))
+  m <- pm_type3_map(ff, names(lme4::fixef(ff)), cells = TRUE)
   PhiA <- pm_vcov_kr(ff)
   for (j in 1:3) {
     kr <- pm_kr_ftest(ff, m$hyp[[j]], PhiA)

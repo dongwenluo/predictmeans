@@ -41,6 +41,27 @@ pm_ord_vglm_parallel <- function(model) {
   all(vapply(slope, function(C) ncol(C) == 1 && all(C == 1), logical(1)))
 }
 
+## The covariance of a multinom fit without a stored Hessian, from the fit's own design X. nnet's vcov() makes the
+## design again with the options(contrasts = ) of now: SEs of another model when they changed since the fit.
+pm_multinom_vcov <- function(model, X, labels) {
+  P <- as.matrix(model$fitted.values)
+  if (ncol(P) > 1) P <- P[, -1, drop = FALSE]
+  w <- as.vector(model$weights)
+  k <- ncol(P)
+  p <- ncol(X)
+  info <- matrix(0, k*p, k*p, dimnames = list(labels, labels))
+  for (a in seq_len(k)) for (b in seq_len(a)) {
+    H <- crossprod(X, X*(w*P[, a]*((a == b) - P[, b])))
+    i <- (a - 1)*p + seq_len(p)
+    j <- (b - 1)*p + seq_len(p)
+    info[i, j] <- H
+    info[j, i] <- t(H)
+  }
+  V <- tryCatch(chol2inv(chol(info)), error = function(e) MASS::ginv(info))
+  dimnames(V) <- dimnames(info)
+  V
+}
+
 ## The parts of a fit: theta (the coefficients, named as vcov()), V their
 ## covariance, the design columns 'xnames', and the map to the predictors:
 ## eta(x) = H (theta * x[col]) (H: M x q; col: the design column of each
@@ -85,7 +106,8 @@ pm_cat_parts <- function(model) {
     p <- ncol(B)
     theta <- as.vector(t(B))
     names(theta) <- if (M == 1) colnames(B) else paste(rep(rownames(B), each = p), colnames(B), sep = ":")
-    V <- tryCatch(stats::vcov(model), error = function(e) NULL)
+    V <- if (is.null(model$Hessian) && !is.null(X)) pm_multinom_vcov(model, X, names(theta)) else
+      tryCatch(stats::vcov(model), error = function(e) NULL)
     H <- kronecker(diag(M), matrix(1, 1, p))
     col <- rep(seq_len(p), M)
     xnames <- colnames(B)

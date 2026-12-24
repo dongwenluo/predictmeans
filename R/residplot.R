@@ -187,7 +187,7 @@ pm_resid_data.aovlist <- function(model) {
 pm_resid_data.default <- function(model) {
   qfam <- pm_qresid_family(model)
   fitted_r <- as.vector(stats::fitted(model))
-  if (!length(fitted_r) || is.null(stats::residuals(model))) {
+  if (!length(fitted_r) || is.null(tryCatch(stats::residuals(model), error = function(e) NULL))) {
     stop("residplot() and pm_check() need fitted() and residuals() for a ", class(model)[1], " model (methods of ",
          "those generics; see ?pm_coef).", call. = FALSE)
   }
@@ -300,6 +300,8 @@ pm_link_predict <- function(model) {
 pm_qresid_family <- function(model) {
   if (!inherits(model, c("glm", "glmerMod", "glmmTMB", "gam"))) return(NULL)
   fam <- tryCatch(stats::family(model)$family, error = function(e) "")
+  # (GEE and survey fits estimate the dispersion of their counts: no Poisson distribution)
+  if (fam == "poisson" && inherits(model, c("gee", "svyglm"))) return(NULL)
   if (fam %in% c("poisson", "binomial")) return(fam)
   if (grepl("^Negative Binomial", fam) || identical(fam, "nbinom2")) return("negbin")
   NULL
@@ -487,7 +489,7 @@ pm_resid_plots <- function(model, d, re, nlab, tooltip = FALSE, dense = "auto") 
   }
 
   # 4. Cook's distances (lm, aov, glm) / calibration (0/1 response) / fitted vs observed
-  if (inherits(model, "lm") && !inherits(model, c("aovlist", "gam"))) {
+  if (inherits(model, "lm") && !inherits(model, c("aovlist", "gam", "gee", "svyglm"))) {
     cd <- data.frame(case = seq_len(nrow(d)), cook = as.vector(stats::cooks.distance(model)), label = d$label)
     p4 <- ggplot2::ggplot() +
       ggplot2::geom_segment(ggplot2::aes(x = .data$case, xend = .data$case, y = 0, yend = .data$cook), data = cd,

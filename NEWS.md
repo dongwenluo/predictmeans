@@ -2,6 +2,33 @@
 
 ## Changes that affect results
 
+* **`permmodels(type = "III")` tested the wrong hypothesis for main effects in an interaction** (also in 2.0.2), with
+  the default method and the default treatment contrasts: the table showed the F of the Type III test, but the
+  permutation p-value belonged to the test at the first level of the other factor (an example: 0.136 instead of
+  0.027). In `glm`, `lmer`, `glmer`, `lme`, `gls` and `glmmTMB` fits the F was that of the other test too. Fits with
+  sum-to-zero contrasts, Type I and II tests, interactions of the highest order and pairs of means were right.
+  Rerun such analyses.
+
+* `permmodels()` of `gam` and `bam` fits treated the smooth's coefficients as fixed effects, so tests of the parametric
+  terms were far too conservative or without any meaning. The smooths are now random effects with the fit's smoothing
+  parameters: with `s(g, bs = "re")` the results are those of `lmer(... + (1 | g), refit = FALSE)`. Fits that cannot be
+  written so (`paraPen`, `min.sp`, correlated errors, several linear predictors) stop.
+
+* Type III tests with empty cells or aliased coefficients: covariates are now tested (they were NA), and, when a
+  covariate is in an interaction, the factors are tested at covariate = 0 as in every other fit (they were tested at its
+  mean).
+
+* `varcomp(test = TRUE)`: the covariance of an intercept and the slopes of a factor, `(A | Block)` in `lmer`, `glmer`
+  and `semireg` fits, always had LRT 0 and p = 1, because lme4's `||` does not separate the levels of a factor. The
+  reduced model is now fitted with independent terms.
+
+* GEE and survey fits (`geeglm`, `gee`, `svyglm`): `varcomp()` gives the dispersion of the fit's own summary with its SE
+  (for `svyglm` it was divided by the design df: 22.3 instead of 0.53 in an example); `bias_adjust = TRUE` with a
+  transformed response used the square of the variance for `svyglm`; `pm_check()` tests interactions with the robust or
+  design-based covariance (F with the design df, as `survey::regTermTest()`), not by a likelihood ratio, and its
+  residuals are not weighted by the sampling weights. `R2_model()` and, for GEE fits, `permmodels()` and `bootmodels()`
+  stop with a message.
+
 * Limits on the response scale are no longer estimate ± t SE (the delta method, as in emmeans). A difference or
   contrast of back-transformed means gets profile limits: its smallest and largest value over the confidence region of
   the means on the model scale. For a pair they leave out 0 exactly when the model-scale test is significant, so a
@@ -74,8 +101,17 @@
       and `glmmTMB` fits now use the values stored in the fit; `lme` and `gls` fits, and fits made with `model =
       FALSE`, stop when their data have changed.
     * The formula, family and contrasts of a refit are those of the fit: a formula taken from a list in a loop
-      (`lm(f[[i]], d)`) or other `options(contrasts = )` since the fit gave refits of another model. A refit that is
-      not the model of the fit now stops.
+      (`lm(f[[i]], d)`) or other `options(contrasts = )` since the fit gave refits of another model. The same for
+      the random effects of `lme()` fits (`random = rs[[i]]`), and for factors that are only in the random or
+      zero-inflation terms. When a refit does not have the design of the fit (`lme` and `gls`: its likelihood, when
+      `correlation` or `weights` came from a variable), it stops.
+    * `CookD()` of `gam` fits with an estimated family parameter (`nb`, `tw`, `scat`, `betar`) given as a function or a
+      variable changed the parameter inside the user's fit, and with it later residuals and predictions.
+    * `CookD()` of `geeglm()` fits and of `bam()` fits with `AR.start` works again.
+    * `multinom` fits read after `options(contrasts = )` had changed had SEs of another model; `polr` fits stopped.
+    * `permmodels()` and `bootmodels()` of `aov()` fits stopped for Type II and III tests.
+    * An offset of variables that are not columns of the data, such as `glmmTMB(offset = log(d$x))`: `predictmeans()`
+      stopped, though the means leave the offset out.
     * Terms that depend on all rows (`scale(x)`, `poly(x, 2)`, `ns(x, 4)`, `cut(x, 3)`): `CookD()` computed them again
       without the rows left out, so that it compared coefficients of different variables. Refits now keep the terms of
       the fit: the distances are those of the same model with the terms as variables of the data.
@@ -83,8 +119,8 @@
       were put in another order after the fit; it now stops and says that the data have changed. The same for changed
       dates.
     * Type III tests stopped (or used another variable of that name in the workspace) for `lm`, `glm`, `lmer`, `glmer`
-      and `glmmTMB` fits with a term such as `log(x)` or `scale(x)`; with empty cells, `factor(dose)` is now tested as
-      a factor of the data is.
+      and `glmmTMB` fits with a term such as `log(x)` or `scale(x)`; with empty cells, `factor(dose)`,
+      `factor(dose > 0)` and `interaction(A, B)` are now tested as a factor of the data is.
     * `CookD(group = )`: rows without a value of the group were left out of every refit; they now stay in, with a
       message.
     * `CookD()` of `svyglm` fits gave 0 for every group, and `permmodels()` ignored the survey design; both now stop

@@ -99,7 +99,7 @@ pm_lmm_parts.default <- function(model) {
 pm_fl_F <- function(Xw, zw, A, B) {
   fit <- function(cols) {
     if (!length(cols)) return(list(rss = sum(zw^2), rank = 0L))
-    q <- qr(Xw[, cols, drop = FALSE])
+    q <- qr(pm_fl_cols(Xw, cols))
     list(rss = sum(qr.resid(q, zw)^2), rank = q$rank)
   }
   full <- fit(seq_len(ncol(Xw)))
@@ -137,16 +137,17 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
   cv0 <- P$coefvcov(model)
   t_obs <- abs(cv0$b) / sqrt(diag(cv0$V))
   tests <- list()
+  H3 <- if (type %in% c("III", "3")) pm_fl_type3(model0, colnames(X), labs)
   for (j in seq_along(labs)) {
-    if (!any(asgn == j)) next
+    if (!any(asgn == j) || (!is.null(H3) && is.null(H3[[j]]))) next
     rel <- pm_relatives(labs[j], labs, fac)
     red <- setdiff(all_cols, cols_of(c(j, rel)))
     AB <- switch(type,
       I = , "1" = list(cols_of(0:(j - 1)), cols_of(0:j)),
       II = , "2" = list(red, setdiff(all_cols, cols_of(rel))),
-      list(setdiff(all_cols, cols_of(j)), all_cols))
-    if (type %in% c("III", "3")) red <- AB[[1]]
-    tests[[labs[j]]] <- list(red = red, A = AB[[1]], B = AB[[2]], cols = cols_of(j))
+      list(H3[[j]]$N, all_cols))
+    if (!is.null(H3)) red <- AB[[1]]
+    tests[[labs[j]]] <- list(red = red, A = AB[[1]], B = AB[[2]], cols = cols_of(j), L = H3[[j]]$L)
   }
   back <- order(ord)                              # internal order -> model order
   pval <- numeric(0)
@@ -157,11 +158,11 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
   if (!is.null(only)) tests <- tests[intersect(names(tests), only)]
   for (k in names(tests)) {
     tk <- tests[[k]]
-    R0 <- P$fit_reduced(P$X[, tk$red, drop = FALSE])
+    R0 <- P$fit_reduced(pm_fl_cols(P$X, tk$red))
     f0 <- R0$f0[ord]
     e0 <- R0$W$solve(y - f0)
     tk$value <- pm_fl_F(Xw, zw, tk$A, tk$B)
-    tk$df <- qr(Xw[, tk$B, drop = FALSE])$rank - (if (length(tk$A)) qr(Xw[, tk$A, drop = FALSE])$rank else 0)
+    tk$df <- qr(pm_fl_cols(Xw, tk$B))$rank - (if (length(tk$A)) qr(pm_fl_cols(Xw, tk$A))$rank else 0)
     one <- function(i) {
       ys <- f0 + R0$W$mult(e0[idx[, i]])
       m <- P$refit_full(ys[back])
@@ -185,7 +186,8 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
     st$Ls[c(k, cn)] <- c(list(I[tk$cols, , drop = FALSE]), lapply(tk$cols, function(j) I[j, , drop = FALSE]))
     tests[[k]] <- tk
   }
-  tabs <- pm_fl_tables(Xw, zw, n - qr(Xw)$rank, tests, pval, type, if (glmm) "refit-working" else "refit")
+  tabs <- pm_fl_tables(Xw, zw, n - qr(Xw)$rank, tests, pval, type, if (glmm) "refit-working" else "refit",
+                       untested = names(H3)[lengths(H3) == 0])
   COEF <- tabs$COEF
   ANOVA <- tabs$ANOVA
   failnote <- pm_perm_failnote(failures)

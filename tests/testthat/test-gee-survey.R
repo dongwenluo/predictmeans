@@ -450,3 +450,37 @@ test_that("a level whose rows all have weight 0 (a survey domain, zero glm weigh
   expect_equal(pg$means$estimate[-2], unname(predict(g, data.frame(stype = c("E", "M"), meals = mean(d$meals[d$w > 0])))),
                tolerance = 1e-10)
 })
+
+test_that("GEE and survey fits: dispersion, bias adjustment and tests are the fit's own; no permutations or R2", {
+  skip_on_cran()
+  skip_if_not_installed("survey")
+  d <- pm_conf_data()
+  d <- d[order(d$Blk), ]
+  d$w <- as.numeric(d$Blk)
+  ds <- survey::svydesign(~ Blk, weights = ~ w, data = d)
+  s <- survey::svyglm(y ~ A*x, ds)
+  v <- as.data.frame(varcomp(s))
+  expect_equal(v$vcov, as.numeric(summary(s)$dispersion), tolerance = 1e-3)       # (was 22.25 instead of 0.53)
+  # F tests with the design df: survey's own Wald test (a likelihood ratio ignored the design)
+  a <- pm_anova(s, type = "III")
+  r <- survey::regTermTest(s, ~ A:x, method = "Wald")
+  expect_equal(a["A:x", "Chisq"]/a["A:x", "Df"], drop(r$Ftest))
+  expect_equal(a["A:x", ncol(a)], drop(r$p))
+  ck <- as.data.frame(quiet(pm_check(s)))
+  expect_equal(ck$p.value[ck$check == "Interaction: A:x"], drop(r$p), tolerance = 1e-6)
+  # mean of a log response: exp(mean + variance/2)
+  l <- survey::svyglm(log(y + 9) ~ A*x, ds)
+  m <- quiet(predictmeans(l, "A", bias_adjust = TRUE))$means
+  expect_equal(m$response, exp(m$estimate + as.numeric(summary(l)$dispersion)/2) - 9, tolerance = 1e-6)
+  expect_error(R2_model(s), "does not handle svyglm")
+  skip_if_not_installed("geepack")
+  g <- geepack::geeglm(cnt ~ A*x, id = Blk, data = d, family = poisson, corstr = "exchangeable")
+  v <- as.data.frame(varcomp(g))
+  expect_equal(c(v$vcov, v$SE), as.numeric(unlist(summary(g)$dispersion[1, 1:2])), tolerance = 1e-3)
+  b <- coef(g)[5:6]
+  expect_equal(pm_anova(g, type = "III")["A:x", "Chisq"], drop(b %*% solve(vcov(g)[5:6, 5:6], b)), tolerance = 1e-6)
+  expect_error(R2_model(g), "does not handle GEE")
+  expect_error(permmodels(g, nperm = 9), "ignore the clusters")
+  expect_error(bootmodels(g, nsim = 9), "does not handle GEE")
+  expect_s3_class(quiet(pm_check(g)), "pm_check")
+})

@@ -120,3 +120,46 @@ test_that("Type III tests of terms such as log(x) and scale(x): those of the sam
   expect_equal(F3(lm(y ~ A + log(x + 1) + lx2, d)), F3(lm(y ~ A + lx + lx2, d)))
   expect_equal(F3(lm(y ~ A + log(x + 1) + lx2, d))[1, 3], anova(lm(y ~ lx, d), lm(y ~ lx + A, d))$F[2])
 })
+
+test_that("Type III with empty cells: factors made in the formula, covariates, aliased covariates", {
+  skip_on_cran()
+  set.seed(1)
+  d <- expand.grid(A = factor(letters[1:3]), B = factor(1:2), C = factor(1:2), r = 1:8)
+  d$dose <- sample(0:2, 96, TRUE)
+  d$x <- rnorm(96) + 2
+  d$x2 <- 2*d$x
+  d$y <- rnorm(96) + as.numeric(d$A)*(d$B == 2) + 0.4*d$x
+  d$hi <- factor(d$dose > 0)
+  d$s <- interaction(d$C, d$dose)
+  d$ab <- interaction(d$A, d$B)
+  e <- d[!(d$A == "a" & d$B == 1), ]
+  f3 <- function(m) {
+    a <- as.data.frame(pm_anova(m, type = "III"))
+    a <- a[!rownames(a) %in% c("(Intercept)", "Residuals"), ]
+    stats::setNames(a[["F value"]], rownames(a))
+  }
+  # the same model with the factor as a column of the data
+  expect_equal(unname(f3(lm(y ~ A*B + factor(dose > 0), e))), unname(f3(lm(y ~ A*B + hi, e))))
+  expect_equal(unname(f3(lm(y ~ A*B + interaction(C, dose), e))), unname(f3(lm(y ~ A*B + s, e))))
+  # an aliased covariate (x2) changes nothing for the other terms: the full-rank map is the reference
+  a <- f3(lm(y ~ A*x*B + x2, d))
+  b <- f3(lm(y ~ A*x*B, d))
+  expect_equal(a[c("A", "B", "A:x", "A:B", "x:B", "A:x:B")], b[c("A", "B", "A:x", "A:B", "x:B", "A:x:B")])
+  expect_true(all(is.na(a[c("x", "x2")])))
+  # a covariate beside an empty cell: the comparison of the models with and without it
+  m <- lm(y ~ A*B + x, e)
+  expect_equal(f3(m)[["x"]], anova(lm(y ~ A*B, e), m)$F[2])
+  # and none of it depends on the contrasts of the fit
+  ctr <- list(A = "contr.sum", B = "contr.helmert")
+  expect_equal(f3(lm(y ~ A*B*C + x, e, contrasts = ctr)), f3(lm(y ~ A*B*C + x, e)))
+})
+
+test_that("permmodels() of aov fits: Type II and III tables are those of lm", {
+  skip_on_cran()
+  d <- pm_conf_data()[-c(1, 2, 3, 30), ]
+  P <- replicate(19, sample(nrow(d)))
+  for (ty in c("II", "III")) {
+    expect_equal(quiet(permmodels(aov(y ~ A*B, d), type = ty, perms = P))$ANOVA,
+                 quiet(permmodels(lm(y ~ A*B, d), type = ty, perms = P))$ANOVA)
+  }
+})

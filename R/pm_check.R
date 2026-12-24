@@ -160,7 +160,7 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
   }
 
   ## influence (models with closed-form Cook's distances)
-  if (inherits(model, "lm") && !inherits(model, c("aovlist", "gam"))) {
+  if (inherits(model, "lm") && !inherits(model, c("aovlist", "gam", "gee", "svyglm"))) {
     cd <- quiet(stats::cooks.distance(model))
     i <- which.max(cd)
     add("Residuals", "Influence (Cook's distance)", paste0("largest ", round(cd[i], 3), " (", d$label[i], ")"),
@@ -491,7 +491,8 @@ pm_check_dispersion <- function(model) {
   if (fam %in% c("gaussian", "")) return(NULL)
   kind <- pm_qresid_family(model)
   if (is.null(kind)) {
-    phi <- tryCatch(if (inherits(model, "glm")) summary(model)$dispersion else stats::sigma(model)^2,
+    phi <- tryCatch(if (inherits(model, "glm") && !inherits(model, c("svyglm", "gee"))) summary(model)$dispersion else
+                      pm_sigma2(model),
                     error = function(e) NA_real_)
     if (!is.finite(phi)) return(NULL)
     return(list(kind = "estimated", family = fam, ratio = phi))

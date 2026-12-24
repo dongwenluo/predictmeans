@@ -51,8 +51,8 @@
 #'   \item{\code{pm_linkinv(model)}}{Inverse link function used to back-transform the means, or \code{NULL} for
 #'   none. Default: the inverse link of \code{family(model)} unless it is the identity.}
 #'   \item{\code{pm_contrasts(model)}}{The contrasts of the factors used in the fit, as for the
-#'   \code{contrasts.arg} argument of \code{model.matrix()}. Default: those of \code{model.matrix(model)}, else
-#'   \code{model$contrasts}; a method is only needed for a class that has neither.}
+#'   \code{contrasts.arg} argument of \code{model.matrix()}. Default: \code{model$contrasts}, else those of
+#'   \code{model.matrix(model)}; a method is only needed for a class that has neither.}
 #' }
 #' The model also needs a \code{terms()} method for its fixed effects (used to find the variables in the model), and
 #' its call (\code{getCall()}) or a \code{pm_data()} method so that the data can be found.
@@ -321,8 +321,11 @@ pm_link_trans <- function(model) {
 pm_contrasts <- function(model, ...) UseMethod("pm_contrasts")
 #' @exportS3Method pm_contrasts default
 pm_contrasts.default <- function(model, ...) {
-  ctr <- tryCatch(attr(stats::model.matrix(model), "contrasts"), error = function(e) NULL)
-  if (is.null(ctr)) ctr <- tryCatch(model$contrasts, error = function(e) NULL)
+  # the stored ones first: model.matrix() of a class without its own method (polr) takes the options("contrasts") of now
+  ctr <- tryCatch(model$contrasts, error = function(e) NULL)
+  if (!is.list(ctr) || is.null(names(ctr))) {
+    ctr <- tryCatch(attr(stats::model.matrix(model), "contrasts"), error = function(e) NULL)
+  }
   ctr
 }
 #' @exportS3Method pm_contrasts lme
