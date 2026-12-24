@@ -13,7 +13,8 @@ invisible(capture.output(dwreml::dwreml.options(trace = FALSE, maxit = 300, ll.t
 invisible(capture.output(m <- dwreml::dwreml(y ~ Group * Time, residual = ~ Subj:ar1(Time), data = d)))
 keep <- m[c("vparameters", "vparameters.type", "vparameters.con", "sigma2", "ai", "score", "converge",
             "coefficients", "G.param", "R.param", "call", "formulae")]
-keep$mf <- as.data.frame(m$mf)
+keep$mf <- structure(as.data.frame(m$mf), Weights.col = attr(m$mf, "Weights.col"),
+                     family = attr(m$mf, "family")[c("family", "link", "dispersion")])
 for (k in c("fixed", "random", "residual")) {
   if (!is.null(keep$formulae[[k]])) environment(keep$formulae[[k]]) <- globalenv()
 }

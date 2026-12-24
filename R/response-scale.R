@@ -91,7 +91,9 @@ pm_bias_sigma2 <- function(model, link_scale, exclude = NULL, smooths = NULL) {
     s2 <- sum(unlist(D)) * model$sigma^2
   }
   if (!link_scale) s2 <- s2 + pm_sigma2(model)      # transformed response: the residual variance too
-  if (!is.finite(s2)) stop("bias_adjust: the variance of this fit is not available; give 'sigma'.", call. = FALSE)
+  if (!isTRUE(is.finite(s2))) {
+    stop("bias_adjust: the variance of this fit is not available; give 'sigma'.", call. = FALSE)
+  }
   if (s2 == 0 && !length(terms))
     warning("bias_adjust: the model has no random effects; give 'sigma' for an adjustment.", call. = FALSE)
   structure(s2, terms = terms)

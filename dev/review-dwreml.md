@@ -220,6 +220,25 @@ Changed from the plan:
   later calls on the same fit are fast. A message is given when more than 30 s are expected.
 - A variable of the user called `pmrow` (the name of the row term) stops with a request to rename it.
 
+## Rule 1 review of the adapter (2026-12-24, `a3543ec..48448a8`)
+
+Every finding was reproduced and fixed, with a test against `lmer`, a hand calculation or the known variance.
+
+| Finding | Before | Now |
+|---|---|---|
+| `dispersion = s` (sigma2 given) | covariance times sigma2 twice: SE 148 for 8.5 | by hand 1e-8; z when nothing in it is estimated |
+| Contrasts set on a factor | means on the wrong levels | the fit's own design (`pm_contrasts.dwreml()`) |
+| `offset()` seen only by evaluating the call | means of the model without it | stops; stops too when the formula is not found |
+| Relationship matrix changed after the fit | SEs doubled, no message in a balanced design | variances and log-likelihood compared, not only coefficients |
+| `group =` (`grp()`) | failed with a wrong reason | columns mapped by name; stops when not found |
+| A column `mv`; `poly()` with missing plots | stopped | work |
+| Correlation at dwreml's bound 0.998 | 32 df for a between-subject test, mild note | caution `correlation_at_bound` |
+| Advice of `pm_slopes()`, few levels | "no interaction" where there is one | the ids of `lmer` |
+
+Weights, family and a given sigma2 are now read from the fit's data attributes, not from the call. What cannot be seen:
+`x` shifted or rescaled after a fit with `poly(x, 2)` or `ns(x, 3)`, because the columns dwreml keeps do not change; the
+results are then right in the new units.
+
 ## Rules
 
 - **One evaluation function**, `pm_dwreml_eval(fit, par)`: data = `fit$mf`, dwreml's options put back to the old values

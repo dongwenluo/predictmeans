@@ -31,7 +31,8 @@ pm_satt_ftest <- function(L, beta, parts) {
   PtL <- crossprod(eg$vectors, L)
   Fv <- sum(drop(PtL %*% beta)^2/eg$values)/q
   nu <- pm_satt_ddf(PtL, parts)
-  E <- sum((nu/(nu - 2))[nu > 2])
+  if (all(is.infinite(nu))) return(c(F = Fv, ddf = Inf))
+  E <- sum(ifelse(is.infinite(nu), 1, nu/(nu - 2))[nu > 2])
   c(F = Fv, ddf = if (E > q) 2*E/(E - q) else NA_real_)
 }
 
@@ -42,5 +43,7 @@ pm_satt_ddf <- function(L, parts) {
   grad <- vapply(parts$Jac_list, function(J) rowSums((L %*% J) * L), numeric(nrow(L)))
   grad <- matrix(grad, nrow = nrow(L))
   denom <- rowSums((grad %*% parts$vcov_varpar) * grad)
-  stats::setNames(2 * var_con^2/denom, rownames(L))
+  df <- 2 * var_con^2/denom
+  df[!is.na(df) & df > 1e10] <- Inf             # (no estimated parameter in it, as in pm_kr_ddf_formula())
+  stats::setNames(df, rownames(L))
 }

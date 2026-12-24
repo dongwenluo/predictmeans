@@ -6266,3 +6266,11 @@ branch.
   not converged" is said only when the step left is over 2% of a standard error (dwreml flags steps of 0.003 SE, which
   move SEs by 3e-5). `pm_kr_ftest()` and `pm_nlme_df()` read `pm_coef()` / `pm_vcov()`. Tests: `test-dwreml.R` (a
   stored run where dwreml is not installed), `helper-sas.R` (the SAS AR(1) reference, shared with `test-sas-ar1.R`).
+- 2026-12-24: Rule 1 review of `a3543ec..48448a8` (15 findings; 14 fixed, one a limit of lme4's optimiser, now said in
+  NEWS). dwreml: sigma2 given by `dispersion =` counted once (`pm_dw_s2()`), `pm_contrasts.dwreml()`, offsets found by
+  evaluating the call (`pm_dw_offset()`), the evaluation compared with the fit's variances and log-likelihood, `grp()`,
+  a column `mv`, `poly()` with missing plots, advice `correlation_at_bound`, few levels (`pm_re_levels.dwreml()`); table in
+  `dev/review-dwreml.md`. Every class: infinite Kenward-Roger and Satterthwaite df when a variance holds no estimated
+  parameter (`pm_kr_ddf_formula()`, `pm_satt_ddf()`); `pm_singular()` by the rule of `pm_var_zero()`; `atvar` that is
+  not character stops for a single factor too (`at = list(x = 1)` matched it and was ignored); `?advice` could not be opened
+  (an escaped percent sign), `test-help-pages.R` now renders every page.

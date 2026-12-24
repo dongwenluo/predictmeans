@@ -26,6 +26,25 @@ pm_dw_env <- function(m) {
   globalenv()
 }
 
+## Was sigma2 estimated (the last row of the average information)? With dispersion = s, or a residual variance among the
+## parameters (idv(units), dsum()), it was not, and dwreml's equations hold the variances themselves: the covariance is
+## the inverse of C times pm_dw_s2().
+pm_dw_has_s2 <- function(m) !is.null(m$ai) && nrow(m$ai) > length(m$vparameters)
+pm_dw_s2 <- function(m) if (pm_dw_has_s2(m)) m$sigma2 else 1
+## Was sigma2 given (dispersion = s)?
+pm_dw_known_s2 <- function(m) isTRUE(is.finite(attr(m$mf, "family")$dispersion))
+
+## Did the fixed formula have an offset()? The fit's own formula has lost it: only the call tells. NA: the call names a
+## formula that is not found, or is not that of the fit.
+pm_dw_offset <- function(m) {
+  f <- m$call$fixed
+  if (!(is.call(f) && identical(f[[1]], as.name("~")))) {
+    f <- tryCatch(eval(f, pm_dw_env(m)), error = function(e) NULL)
+    if (!inherits(f, "formula") || !all(all.vars(m$formulae$fixed) %in% all.vars(f))) return(NA)
+  }
+  "offset" %in% all.names(f)
+}
+
 ## Fits whose means would be those of another model stop here.
 pm_dw_check <- function(m) {
   pm_need("dwreml", "'dwreml' models")
@@ -34,29 +53,29 @@ pm_dw_check <- function(m) {
     pm_adapter_stop("predictmeans takes dwreml fits of one response; stack the responses in one column (residual with ",
                     "us(trait)) or fit each on its own.")
   }
-  # (the fit's own formula has lost the offset: only the call tells)
-  cf <- m$call$fixed
-  if (is.name(cf)) cf <- tryCatch(eval(cf, pm_dw_env(m)), error = function(e) NULL)
-  if ("offset" %in% all.names(cf)) {
+  off <- pm_dw_offset(m)
+  if (is.na(off)) {
+    pm_adapter_stop("The fixed formula of the dwreml call, '", paste(deparse(m$call$fixed), collapse = " "), "', is ",
+                    "not found, so an offset() in it (dwreml ignores offsets) cannot be ruled out. Write the formula in ",
+                    "the call, or fit with do.call(dwreml, list(fixed = formula, ...)).")
+  }
+  if (off) {
     pm_adapter_stop("dwreml ignores offset() in the fixed formula: the fit is the model without it. Subtract the ",
                     "offset from the response and refit.")
   }
-  get <- function(k) tryCatch(eval(m$call[[k]], as.data.frame(m$mf), pm_dw_env(m)), error = function(e) NULL)
-  if (!is.null(m$call$weights)) {
-    w <- get("weights")
+  # (the weights column, the family and a given sigma2 are attributes of the fit's data)
+  w <- attr(m$mf, "Weights.col")
+  if (length(w) && !is.na(w)) {
+    w <- m$mf[[w]]
     if (!is.numeric(w) || anyNA(w) || diff(range(w)) > 1e-8 * max(abs(w))) {
       pm_adapter_stop("dwreml ignores 'weights': the fit is the unweighted model. Use nlme::lme() or lme4::lmer() for ",
                       "weights, or a residual variance per group (residual = ~ dsum(~ id(units) | group)).")
     }
   }
-  if (!is.null(m$call$family)) {
-    f <- get("family")
-    if (is.function(f)) f <- f()
-    if (is.character(f)) f <- list(family = f, link = "identity")
-    if (!identical(f$family, "gaussian") || !identical(f$link, "identity")) {
-      pm_adapter_stop("dwreml ignores 'family': the fit is a gaussian model. Use lme4::glmer() or glmmTMB() for other ",
-                      "families.")
-    }
+  f <- attr(m$mf, "family")
+  if (!identical(f$family, "gaussian") || !identical(f$link, "identity")) {
+    pm_adapter_stop("dwreml ignores 'family': the fit is a gaussian model. Use lme4::glmer() or glmmTMB() for other ",
+                    "families.")
   }
   if ("pmrow" %in% names(m$mf)) {
     pm_adapter_stop("The dwreml fit has a variable called 'pmrow', a name predictmeans uses: rename it and refit.")
@@ -116,9 +135,17 @@ pm_dw_used_rows <- function(s, m) {
   s[stats::complete.cases(s[intersect(names(s), names(pm_dw_base(m)$all_rows))]), , drop = FALSE]
 }
 
+## The same values in two columns, missing ones included
+pm_dw_same <- function(x, y) {
+  if (!(is.numeric(x) && is.numeric(y))) return(identical(as.character(x), as.character(y)))
+  ok <- !is.na(y)
+  identical(!is.na(x), ok) && pm_same_cols(as.matrix(x[ok]), as.matrix(y[ok]))
+}
+
 ## Variables the fit does not keep (dwreml keeps the columns of poly(x, 2), not x): from the call's data, accepted only
-## when every column they share with the fit agrees.
-pm_dw_recover <- function(m, d, need) {
+## when every column they share with the fit agrees, and the terms made from them (formula f) are columns of the fit
+## (poly(x, 2) and ns(x, 3) are the same after a shift or rescaling of x, which so cannot be seen).
+pm_dw_recover <- function(m, d, need, f) {
   s <- tryCatch(pm_dw_subset(as.data.frame(eval(m$call$data, pm_dw_env(m))), m), error = function(e) NULL)
   both <- intersect(names(s), names(d))
   if (!is.null(s) && nrow(s) > nrow(d)) {
@@ -133,16 +160,22 @@ pm_dw_recover <- function(m, d, need) {
     }
   }
   if (!is.null(s)) need <- intersect(need, names(s))
-  same <- !is.null(s) && nrow(s) == nrow(d) && length(both) > 0 && all(vapply(both, function(v) {
-    if (is.numeric(d[[v]]) && is.numeric(s[[v]])) return(pm_same_cols(as.matrix(s[[v]]), as.matrix(d[[v]])))
-    identical(as.character(s[[v]]), as.character(d[[v]]))
-  }, NA))
+  same <- !is.null(s) && nrow(s) == nrow(d) && length(both) > 0 &&
+    all(vapply(both, function(v) pm_dw_same(s[[v]], d[[v]]), NA))
+  if (same) {
+    kept <- d[setdiff(names(d), both)]
+    d[need] <- s[need]
+    for (e in as.list(attr(stats::terms(f), "variables"))[-1]) if (any(all.vars(e) %in% need)) {
+      z <- eval(e, d, environment(f))
+      z <- if (is.matrix(z)) lapply(seq_len(ncol(z)), function(j) z[, j]) else list(z)
+      same <- same && all(vapply(z, function(x) any(vapply(kept, function(k) pm_dw_same(x, k), NA)), NA))
+    }
+  }
   if (!same) {
     pm_adapter_stop("The dwreml fit does not keep ", paste0("'", need, "'", collapse = ", "), " (used inside a ",
                     "function in its fixed formula), and its data were not found as they were when it was fitted. ",
                     "Keep the data frame unchanged, or make the term a column of the data and refit.")
   }
-  d[need] <- s[need]
   d
 }
 
@@ -169,11 +202,12 @@ pm_dw_base <- function(m) {
   ff <- pm_dw_formula(m, d)
   d <- ff$data
   need <- setdiff(all.vars(ff$formula), c(names(d), "pi"))
-  if (length(need)) d <- pm_dw_recover(m, d, need)
+  if (length(need)) d <- pm_dw_recover(m, d, need, ff$formula)
   y <- eval(ff$formula[[2]], d, environment(ff$formula))
   obs <- which(!is.na(y))
   # (a level without data goes, as in lmer(): it has no mean)
-  dat <- droplevels(d[obs, setdiff(names(d), c("units", "mv")), drop = FALSE])
+  own <- setdiff(c("units", "mv"), all.vars(ff$formula))                 # (columns dwreml adds)
+  dat <- droplevels(d[obs, setdiff(names(d), own), drop = FALSE])
   frame <- stats::model.frame(ff$formula, dat, na.action = stats::na.pass)
   if (anyNA(frame)) {
     pm_adapter_stop("The fixed terms of the dwreml fit have missing values in ",
@@ -193,6 +227,7 @@ pm_dw_base <- function(m) {
 ## G.param entry of the extra term 'pmrow'; start: the starting values only (to get that entry).
 pm_dw_eval <- function(m, type = c("C", "score"), row_term = NULL, fixed = m$formulae$fixed, start = FALSE) {
   type <- match.arg(type)
+  force(m)                                                      # (a fit made in the call runs with its own options)
   opt <- pm_dw_fun("dwreml.options")
   op <- opt()
   none <- stats::as.formula("Cij(TRUE) ~ -1 + NULL")
@@ -221,11 +256,24 @@ pm_dw_eval <- function(m, type = c("C", "score"), row_term = NULL, fixed = m$for
       cl$start.values <- TRUE
     } else cl$G.param <- c(cl$G.param, list(pmrow = row_term))
   }
+  if (!is.null(cl$group)) cl$group <- pm_dw_group(m, names(d))
   cl$data <- d
   r <- NULL
   utils::capture.output(r <- tryCatch(suppressWarnings(eval(cl, new.env(parent = env))), error = function(e) e))
   if (inherits(r, "error")) pm_adapter_stop("dwreml could not evaluate the fit again (", conditionMessage(r), ").")
   r
+}
+## The columns of grp() terms, numbers in the user's data (group = list(z = 5:10)), as numbers in the evaluation's data
+pm_dw_group <- function(m, columns) {
+  env <- pm_dw_env(m)
+  g <- tryCatch(as.list(eval(m$call$group, env)), error = function(e) NULL)
+  nm <- tryCatch(names(as.data.frame(eval(m$call$data, env))), error = function(e) NULL)
+  g <- lapply(g, function(k) match(if (is.numeric(k)) nm[k] else k, columns))
+  if (!length(g) || anyNA(unlist(g))) {
+    pm_adapter_stop("The columns of grp() in the dwreml fit are not found: its data (", deparse(m$call$data)[1], ") ",
+                    "are needed as they were when it was fitted.")
+  }
+  g
 }
 ## C as a symmetric sparse matrix (dwreml gives the triplets of one triangle)
 pm_dw_C <- function(f) {
@@ -278,7 +326,7 @@ pm_dw_omega <- function(m, row_term, obs) {
   A <- C[c(pr, oth), c(pr, oth)]
   A <- Matrix::forceSymmetric(A - Matrix::sparseMatrix(i = i, j = i, x = 1/f$vparameters[["pmrow"]], dims = dim(A)))
   B <- A[o, i, drop = FALSE]
-  s2 <- m$sigma2
+  s2 <- pm_dw_s2(m)
   list(base = pm_dw_explained(C[!is_row, !is_row], f$snp$rhs[!is_row], s2),
        times = function(V) {
          as.matrix(A[i, i] %*% V - if (length(o)) Matrix::crossprod(B, Matrix::solve(A[o, o], B %*% V)) else 0)/s2
@@ -290,17 +338,23 @@ pm_dw_omega <- function(m, row_term, obs) {
 
 ## dwreml's own equations of the fit: the rank of its fixed effects and what they explain. Rank: its fixed and
 ## missing-plot effects less the missing plots (when a whole cell is missing, dwreml estimates the cell and drops a
-## missing plot).
+## missing plot). The evaluation must be the fit: the same coefficients, variances of them and log-likelihood (in a
+## balanced design another relationship matrix changes only the last two).
 pm_dw_own <- function(m, nmiss) {
   f <- pm_dw_eval(m)
   b <- function(x) x$coefficients$fixed[, 1]
-  se <- sqrt(pmax(drop(f$vcoeff$fixed), 0) * m$sigma2)
-  if (!identical(names(b(f)), names(b(m))) || any(abs(b(f) - b(m)) > 0.05 * se + 1e-6 * abs(b(m)))) {
-    pm_adapter_stop("dwreml evaluated the fit again and got other coefficients: an object it used (a relationship ",
-                    "matrix, a column of the data) has changed since, or its variance parameters had not converged. ",
-                    "Refit the model.")
+  s2 <- pm_dw_s2(m)
+  v <- drop(f$vcoeff$fixed)
+  vm <- drop(m$vcoeff$fixed)
+  same <- identical(names(b(f)), names(b(m))) &&
+    all(abs(b(f) - b(m)) <= 0.05 * sqrt(pmax(v, 0) * s2) + 1e-6 * abs(b(m))) &&
+    (is.null(vm) || all(abs(v - vm) <= 1e-4 * abs(vm))) &&
+    (is.null(m$loglik) || abs(f$loglik - m$loglik) <= 1e-3 + 1e-6 * abs(m$loglik))
+  if (!same) {
+    pm_adapter_stop("dwreml evaluated the fit again and got other coefficients or variances: an object it used (a ",
+                    "relationship matrix, a column of the data) has changed since. Refit the model.")
   }
-  list(rank = sum(drop(f$vcoeff$fixed) != 0) - nmiss, explained = pm_dw_explained(pm_dw_C(f), f$snp$rhs, m$sigma2))
+  list(rank = sum(drop(f$vcoeff$fixed) != 0) - nmiss, explained = pm_dw_explained(pm_dw_C(f), f$snp$rhs, s2))
 }
 
 ## Coefficients (NA: aliased) and their covariance by generalised least squares on R's design, checked against dwreml's
@@ -342,6 +396,7 @@ pm_dw_parts <- function(m) {
 
 ## Variance parameters that were estimated and are not at a bound (codes of dwreml: B bound, F fixed, S singular)
 pm_dw_free <- function(m) {
+  if (is.null(m$ai)) return(integer(0))
   which(!(m$vparameters.con %in% c("B", "F", "S")) & diag(as.matrix(m$ai))[seq_along(m$vparameters)] > 0)
 }
 
@@ -378,7 +433,8 @@ pm_dw_W <- function(m, information) {
   free <- pm_dw_free(m)
   all <- c(free, if (nrow(A) > k) nrow(A))
   A <- unname(A[all, all, drop = FALSE])
-  if (information == "average" || !length(free)) return(structure(A, information = "average"))
+  # (sigma2 alone: both informations are the same)
+  if (information == "average" || !length(free)) return(structure(A, information = information))
   g <- seq_along(free)
   I <- pm_vc_inv(A)
   H <- vapply(free, function(i) pm_dw_diff(m, i, function(x) -pm_dw_eval(x, "score")$score[free]), numeric(length(g)))
@@ -399,9 +455,8 @@ pm_dw_kr <- function(m, information = "observed") {
   if (!is.null(store$kr[[information]])) return(store$kr[[information]])
   if (!is.null(m$call$vcm)) stop("its variance parameters are tied by 'vcm'", call. = FALSE)
   free <- pm_dw_free(m)
-  has_s2 <- nrow(m$ai) > length(m$vparameters)
+  has_s2 <- pm_dw_has_s2(m)
   k <- length(free) + has_s2
-  if (!k) stop("no variance parameter was estimated", call. = FALSE)
   size <- 2 * 8 * length(p$X) * k/2^30
   if (size > 4) stop("it needs about ", signif(size, 2), " GB of memory", call. = FALSE)
   secs <- 4 * length(free) * p$time
@@ -436,7 +491,13 @@ pm_satt_parts_dwreml <- function(m) {
 #' @exportS3Method NULL
 pm_df_rule.dwreml <- function(model, df_method, kr_info) {
   pm_dw_parts(model)                                                     # (a fit predictmeans cannot take stops here)
-  if (df_method == "residual") return(list(df_type = NULL, vcov_adj = NULL))
+  z_tests <- list(df_type = "asymptotic", vcov_adj = NULL)
+  if (!pm_dw_has_s2(model) && !length(pm_dw_free(model))) return(z_tests)      # (every variance was given)
+  if (df_method == "residual") {
+    if (!pm_dw_known_s2(model)) return(list(df_type = NULL, vcov_adj = NULL))
+    message("sigma^2 was given (dispersion =), so there are no residual df: using z tests.")
+    return(z_tests)
+  }
   if (df_method %in% c("containment", "between-within")) {
     warning("'df_method = \"", df_method, "\"' is not available for dwreml fits; using \"Kenward-Roger\".",
             call. = FALSE)
@@ -450,7 +511,7 @@ pm_df_rule.dwreml <- function(model, df_method, kr_info) {
   if (inherits(kr, "error")) {
     message("Kenward-Roger and Satterthwaite df are not available for this dwreml fit (", conditionMessage(kr), "); ",
             "using z tests and unadjusted SEs, too liberal in small trials.")
-    return(list(df_type = "asymptotic", vcov_adj = NULL))
+    return(z_tests)
   }
   if (df_method == "Satterthwaite") {
     return(list(df_type = "Satterthwaite", vcov_adj = pm_satt_parts_dwreml(model)))
@@ -468,7 +529,22 @@ pm_data.dwreml <- function(model, ...) pm_dw_base(model)$data
 pm_coef.dwreml <- function(model, ...) pm_dw_parts(model)$coef
 #' @exportS3Method pm_vcov dwreml
 pm_vcov.dwreml <- function(model, ...) pm_dw_parts(model)$vcov
+#' @exportS3Method pm_contrasts dwreml
+pm_contrasts.dwreml <- function(model, ...) attr(pm_dw_base(model)$X, "contrasts")
 #' @exportS3Method pm_linkinv dwreml
 pm_linkinv.dwreml <- function(model, ...) NULL
 #' @exportS3Method NULL
 pm_model_df.dwreml <- function(model, ...) nrow(pm_dw_base(model)$data) - ncol(pm_dw_parts(model)$X)
+## Levels of the random terms: the combinations of a term's factors that stand outside any variance function (Geno in
+## us(Site):Geno, Rep in at(Site):Rep), with observed plots.
+#' @exportS3Method NULL
+pm_re_levels.dwreml <- function(model) {
+  if (!pm_dw_has(model$formulae$random)) return(NULL)
+  d <- pm_dw_base(model)$data
+  tl <- attr(stats::terms(model$formulae$random), "term.labels")
+  n <- vapply(tl, function(t) {
+    v <- Filter(function(p) is.name(str2lang(p)), strsplit(t, ":", fixed = TRUE)[[1]])
+    if (length(v) && all(v %in% names(d)) && all(vapply(d[v], pm_is_factor, NA))) nrow(unique(d[v])) else NA_integer_
+  }, 1L)
+  n[!is.na(n)]
+}

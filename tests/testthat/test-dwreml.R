@@ -212,7 +212,7 @@ test_that("dwreml: covariates in poly(), splines, lin(), pol() and at(); data th
     b <- run(dw_lmer(stats::update(f, . ~ . + (1 | Block/Variety)), O))
     for (i in seq_along(a)) dw_same(a[[i]], b[[i]])
   }
-  at2 <- function(m) predictmeans(m, "Variety", adj = "none", at = list(nitro = 0.2))
+  at2 <- function(m) predictmeans(m, "Variety", adj = "none", covariate = 0.2)
   dw_same(at2(fit(y ~ Variety * lin(nitro), O)), at2(dw_lmer(y ~ Variety * nitro + (1 | Block/Variety), O)))
   dw_same(at2(fit(y ~ Variety + pol(nitro, 2), O)),
           at2(dw_lmer(y ~ Variety + poly(nitro, 2) + (1 | Block/Variety), O)))
@@ -225,6 +225,111 @@ test_that("dwreml: covariates in poly(), splines, lin(), pol() and at(); data th
   m <- fit(y ~ Variety * poly(nitro, 2), O)
   assign("d_here", transform(O, y = y + 1), environment(m$formulae$random))
   expect_error(at2(m), "does not keep 'nitro'.*not found as they were")
+  m <- fit(y ~ Variety * poly(nitro, 2, raw = TRUE), O)
+  assign("d_here", transform(O, nitro = 2 * nitro), environment(m$formulae$random))
+  expect_error(at2(m), "does not keep 'nitro'.*not found as they were")
+  # with missing plots kept in the data; the same advice as lmer
+  O$y[c(1, 14, 41)] <- NA
+  a <- fit(y ~ Variety * poly(nitro, 2), O)
+  b <- dw_lmer(y ~ Variety * poly(nitro, 2) + (1 | Block/Variety), O)
+  dw_same(at2(a), at2(b))
+  a <- pm_slopes(a, "nitro", "Variety", at = 0.2)
+  b <- pm_slopes(b, "nitro", "Variety", at = 0.2)
+  dw_same(a, b)
+  expect_identical(advice(a)$id, advice(b)$id)
+})
+
+test_that("dwreml: a given sigma^2 (dispersion =) is in the covariance once; z tests when nothing is estimated in it", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  O <- dw_oats()
+  ids <- function(x) advice(x)$id
+  # balanced: the variance of a difference is 2 x 300/24, known
+  m <- dw_fit(y ~ Variety, random = ~ Block, dispersion = 300, data = O)
+  for (k in c("auto", "Satterthwaite")) {
+    p <- predictmeans(m, "Variety", adj = "none", df_method = k)
+    expect_equal(p$pairs$std.error, rep(5, 3), tolerance = 1e-8)
+    expect_equal(p$pairs$df, rep(Inf, 3))
+    expect_false("dwreml_df" %in% ids(p))
+    j <- pm_joint(m, "Variety", df_method = k)
+    est <- p$means$estimate
+    expect_equal(j$statistic, sum(24 * (est - mean(est))^2)/300/2, tolerance = 1e-6)
+    expect_equal(j$p.value, pchisq(2 * j$statistic, 2, lower.tail = FALSE), tolerance = 1e-6)
+  }
+  expect_message(p <- predictmeans(m, "Variety", adj = "none", df_method = "residual"), "no residual df")
+  expect_equal(p$pairs$df, rep(Inf, 3))
+  O$y[c(1, 5, 9, 14, 22, 33, 41, 50, 66)] <- NA
+  m <- dw_fit(y ~ Variety, random = ~ Block, dispersion = 300, data = O)
+  d <- O[!is.na(O$y), ]
+  X <- model.matrix(~ Variety, d)
+  S <- m$vparameters[[1]] * tcrossprod(model.matrix(~ 0 + Block, d)) + 300 * diag(nrow(d))
+  expect_equal(unname(pm_vcov(m)), unname(solve(crossprod(X, solve(S, X)))), tolerance = 1e-8)
+  # sigma^2 given at its own estimate: the covariance of the free fit; correlated residuals too
+  O$plot <- factor(rep(1:12, 6))
+  for (r in list(~ id(units), ~ Block:ar1(plot))) {
+    a <- dw_fit(y ~ Variety, random = ~ Variety:Block, residual = r, data = O)
+    s2 <- a$sigma2
+    b <- dw_fit(y ~ Variety, random = ~ Variety:Block, residual = r, data = O, dispersion = s2)
+    expect_equal(pm_vcov(b), pm_vcov(a), tolerance = 1e-5)
+  }
+})
+
+test_that("dwreml: contrasts set on a factor or in the options do not matter; columns called mv, grp() columns", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  O <- dw_oats()
+  levels(O$Variety) <- 1:3
+  O$y[c(1, 14, 41)] <- NA
+  ref <- predictmeans(dw_lmer(y ~ Variety * N + (1 | Block), O), "Variety", adj = "none")
+  own <- contr.treatment(3, base = 3)
+  colnames(own) <- c("2", "3")                       # (the names of the default coding, another coding)
+  for (ctr in list(contr.sum(3), own)) for (op in c("contr.treatment", "contr.helmert")) {
+    d <- O
+    contrasts(d$Variety) <- ctr
+    old <- options(contrasts = c(op, "contr.poly"))
+    m <- dw_fit(y ~ Variety * N, random = ~ Block, data = d)
+    p <- predictmeans(m, "Variety", adj = "none")
+    options(old)
+    dw_same(p, ref)
+  }
+  A <- dw_oats()                                     # (with missing plots dwreml itself stops at a column 'mv')
+  A$mv <- cos(seq_len(72))
+  dw_same(predictmeans(dw_fit(y ~ Variety + mv, random = ~ Block, data = A), "Variety", adj = "none"),
+          predictmeans(dw_lmer(y ~ Variety + mv + (1 | Block), A), "Variety", adj = "none"))
+  Z <- model.matrix(~ 0 + Block, O)
+  colnames(Z) <- paste0("z", 1:6)
+  d <- data.frame(first = 1, O, Z)
+  m <- dw_fit(y ~ Variety, random = ~ grp(b), group = list(b = 7:12), data = d)
+  expect_identical(names(d)[7:12], colnames(Z))
+  dw_same(predictmeans(m, "Variety", adj = "none"),
+          predictmeans(dw_fit(y ~ Variety, random = ~ Block, data = O), "Variety", adj = "none"), tolerance = 1e-6)
+  d <- d[12:1]
+  m$call$data <- quote(d[seq_len(72), ])              # (another call: nothing is taken from the cache)
+  expect_error(predictmeans(m, "Variety"), "columns of grp\\(\\) in the dwreml fit are not found")
+})
+
+test_that("dwreml: a relationship matrix, by hand; changed after the fit it stops", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  set.seed(41)
+  K <- 0.5^abs(outer(1:12, 1:12, "-"))
+  d <- expand.grid(Geno = factor(1:12), trt = factor(1:3))
+  dimnames(K) <- list(levels(d$Geno), levels(d$Geno))
+  d$Grp <- factor(rep(c("a", "b"), each = 6)[d$Geno])
+  d$y <- drop(t(chol(K)) %*% rnorm(12))[d$Geno] + rnorm(36)
+  assign("dw_K", K, envir = globalenv())             # (dwreml looks for it there)
+  on.exit(rm("dw_K", envir = globalenv()))
+  m <- dw_fit(y ~ Grp + trt, random = ~ vm(Geno, dw_K), data = d)
+  X <- model.matrix(~ Grp + trt, d)
+  Z <- model.matrix(~ 0 + Geno, d)
+  h <- dw_hand(function(t) t[1] * Z %*% K %*% t(Z) + t[2] * diag(36), c(m$vparameters[[1]], 1) * m$sigma2, X, d$y,
+               rbind(c(0, -1, 0, 0), c(0, 0, 1, -1)))
+  p <- predictmeans(m, "Grp", adj = "none")
+  expect_equal(p$pairs$std.error, h$se[1], tolerance = 1e-4)
+  expect_equal(p$pairs$df, h$df[1], tolerance = 1e-3)
+  assign("dw_K", 4 * K, envir = globalenv())          # (the design is balanced: the estimates hardly move)
+  m$call$data <- quote(d[1:36, ])                     # (another call: nothing is taken from the cache)
+  expect_error(predictmeans(m, "Grp"), "got other coefficients or variances")
 })
 
 test_that("dwreml: fits it silently changes stop (weights, family, offset), and several responses", {
@@ -237,6 +342,14 @@ test_that("dwreml: fits it silently changes stop (weights, family, offset), and 
   expect_error(pm(dw_fit(y ~ Variety, random = ~ Block, weights = w, data = O)), "dwreml ignores 'weights'")
   expect_error(pm(dw_fit(cnt ~ Variety, random = ~ Block, family = poisson(), data = O)), "dwreml ignores 'family'")
   expect_error(pm(dw_fit(y ~ Variety + offset(nitro), random = ~ Block, data = O)), "dwreml ignores offset\\(\\)")
+  # an offset seen only by evaluating the call, and one that cannot be ruled out
+  forms <- list(y ~ Variety + offset(nitro), y ~ Variety)
+  expect_error(pm(dw_fit(forms[[1]], random = ~ Block, data = O)), "dwreml ignores offset\\(\\)")
+  w1 <- function(fo) dw_fit(fo, random = ~ Block, data = O)
+  expect_error(pm(w1(forms[[1]])), "dwreml ignores offset\\(\\)")
+  dw_same(pm(w1(forms[[2]])), pm(dw_fit(y ~ Variety, random = ~ Block, data = O)))
+  w2 <- function(fo) dw_fit(fo, data = O)                        # (no other formula: its environment is not known)
+  expect_error(pm(w2(forms[[2]])), "'fo', is not found.*cannot be ruled out")
   O$w <- 1                                                       # (equal weights: the same model)
   expect_equal(pm(dw_fit(y ~ Variety, random = ~ Block, weights = w, data = O))$means,
                pm(dw_fit(y ~ Variety, random = ~ Block, data = O))$means)
@@ -281,6 +394,11 @@ test_that("dwreml: df methods, their labels and advice; dwreml's options are lef
   dw_same(predictmeans(m0, "Variety", adj = "none"), predictmeans(lm(y ~ Variety * N, O), "Variety", adj = "none"),
           tolerance = 1e-6)
   expect_false("dwreml_df" %in% ids(predictmeans(m0, "Variety", adj = "none", df_method = "residual")))
+  # few levels of a random term: as lmer
+  few <- droplevels(O[O$Block %in% c("I", "II", "III"), ])
+  expect_identical(ids(predictmeans(dw_fit(y ~ Variety, random = ~ Block, data = few), "Variety", adj = "none")),
+                   ids(predictmeans(dw_lmer(y ~ Variety + (1 | Block), few), "Variety", adj = "none")))
+  expect_error(predictmeans(m, "Variety", trans = function(x) x^2, bias_adjust = TRUE), "give 'sigma'")
   # a variance at its bound is left out, as lmer's zero variance
   O$z <- as.integer(O$Variety) + stats::ave(rep(c(-1, 1), 36) * seq_len(72)/72, O$Block, FUN = function(v) v - mean(v))
   mb <- dw_fit(z ~ Variety, random = ~ Block, data = O)
@@ -288,6 +406,20 @@ test_that("dwreml: df methods, their labels and advice; dwreml's options are lef
   pb <- predictmeans(mb, "Variety", adj = "none")
   expect_true("singular_fit" %in% ids(pb))
   dw_same(pb, predictmeans(dw_lmer(z ~ Variety + (1 | Block), O), "Variety", adj = "none"))
+})
+
+test_that("dwreml: a correlation at dwreml's bound has its own caution", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  set.seed(3)
+  d <- expand.grid(Time = factor(1:4), Subj = factor(1:10))
+  d$Group <- factor(rep(c("A", "B"), each = 4, length.out = 40))
+  d$y <- rep(rnorm(10), each = 4) + rnorm(40, 0, 0.05)
+  m <- dw_fit(y ~ Group * Time, residual = ~ Subj:ar1(Time), data = d)
+  expect_identical(unname(m$vparameters.con), "B")
+  a <- advice(predictmeans(m, "Group", adj = "none"))
+  expect_true("correlation_at_bound" %in% a$id)
+  expect_false("singular_fit" %in% a$id)
 })
 
 # A stored run (dev/dwreml-probe/make-stored-run.R): the fit and dwreml's answers to each evaluation, so the arithmetic

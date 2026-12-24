@@ -23,8 +23,12 @@
 ## compare. NULL for a one-factor term. The user's order is kept (it orders
 ## the groups).
 pm_check_atvar <- function(atvar, vars) {
-  if (is.null(atvar) || length(vars) == 1) return(NULL)
-  if (!is.character(atvar)) stop("'atvar' must be a character vector of factor names.", call. = FALSE)
+  if (is.null(atvar)) return(NULL)
+  if (!is.character(atvar)) {
+    stop("'atvar' must be a character vector of factor names (a covariate is held at a value by covariate = c(x = 1)).",
+         call. = FALSE)
+  }
+  if (length(vars) == 1) return(NULL)
   atvar <- unique(trimws(unlist(strsplit(atvar, ":", fixed = TRUE))))
   atvar <- atvar[!atvar %in% c("", "NULL")]
   if (!length(atvar)) return(NULL)

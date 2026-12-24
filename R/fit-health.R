@@ -919,7 +919,10 @@ pm_separated_apply <- function(L, h, est, se) {
 pm_singular <- function(model) {
   # clmm: a random-effect SD at 0 (below 1e-3, ordinal's own boundary), treated as known (pm_ord_vcov())
   if (inherits(model, "clmm")) return(any(vapply(model$ST, function(m) any(diag(as.matrix(m)) <= 1e-3), logical(1))))
-  if (inherits(model, "dwreml")) return(any(model$vparameters.con == "B"))      # (B: at its bound)
+  # (B: at its bound; a correlation there has its own advice, pm_advice_dwreml())
+  if (inherits(model, "dwreml")) return(any(model$vparameters.con == "B" & model$vparameters.type != "R"))
   if (!inherits(model, "merMod")) return(NA)
-  isTRUE(any(pm_theta_sd(model) < lme4::getSingTol(), na.rm = TRUE))
+  sd <- pm_theta_sd(model)
+  # (as Kenward-Roger leaves out a component, R/kr.R; a glmer fit without a dispersion: on the link scale)
+  isTRUE(any(pm_var_zero(sd^2, 1), na.rm = TRUE))
 }

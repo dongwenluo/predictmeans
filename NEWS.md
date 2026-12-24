@@ -266,8 +266,10 @@
   design-based domain means (`svyby()`). Before, a stratified sample was averaged with its sample shares
   (`apistrat`: 596.33 instead of 600.74). `settings$weights_by` says `"survey weights"`.
 
-* **Results no longer depend on the units of the data** (also in 2.0.2). Several tolerances were absolute numbers, so a
-  response in very large or small units, or a covariate with large numbers, changed more than the units:
+* **The results of a given fit no longer depend on the units of the data** (also in 2.0.2). Several tolerances were
+  absolute numbers, so a response in very large or small units, or a covariate with large numbers, changed more than
+  the units (an optimiser may still stop elsewhere in other units: heed its convergence warning, e.g. `lmer()` with
+  random slopes over minutes):
     * Satterthwaite df of `lmer` and `semireg` fits, and the SEs of `varcomp()`, were wrong for a residual SD above
       100,000 or so (cell counts, plants per ha): in an example 4 million df instead of 46, and an SE of the residual
       variance of practically 0.
@@ -370,7 +372,7 @@
   first-order Kenward-Roger SEs and df as for `gls` and `lme`. They equal `lmer`, `gls` and `lme` for the models those
   can fit, SAS `DDFM=KR(FIRSTORDER)` for an AR(1) model with missing values, and a calculation by hand for a multi-site
   trial. Fits with `weights`, `offset()` or `family` stop: dwreml 1.0.95 ignores these without a word. Advice
-  `dwreml_df`. dwreml is not on CRAN and is used only when a fit of it is given.
+  `dwreml_df` and `correlation_at_bound`. dwreml is not on CRAN and is used only when a fit of it is given.
 * `equivalence_scale` in `predictmeans()` and `contrastmeans()`: equivalence and non-inferiority margins as ratios
   (`equivalence = c(0.8, 1.25), equivalence_scale = "ratio"` for log, logit and Cox models: tested as their logs,
   the note names the odds or hazard ratio), or on the response scale in `predictmeans()` (a risk difference
@@ -415,6 +417,9 @@
   test of H0: difference <= -d (>= d), and `print()`, `summary()` and `pm_publish()` now name it so ("Non-inferiority
   p"), not "equivalence". The p-values are those of before (`p.equiv`; equal to emmeans' `test(side = ">", delta =
   d)`). `print()` also says what `p.equiv` tests when comparisons are asked for. `c(-Inf, Inf)` stops.
+
+* `atvar` that is not a character vector stops for a single factor too: `at = list(x = 1)` was taken as `atvar` and
+  ignored. Hold a covariate at a value with `covariate = c(x = 1)`.
 
 ## Documentation
 

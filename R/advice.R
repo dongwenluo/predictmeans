@@ -78,6 +78,7 @@ pm_advice_get <- function(x) {
 #'   \code{small_df} \tab predictmeans, contrastmeans \tab degrees of freedom below 5 \cr
 #'   \code{overdispersion_trials} \tab predictmeans, contrastmeans \tab inner-outer df count binomial trials and the Pearson test of the fit gives p < 0.2 (caution below 0.05): add an observation-level random effect or count rows \cr
 #'   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
+#'   \code{correlation_at_bound} \tab every means function, for dwreml fits \tab a correlation stopped at dwreml's bound (0.998): it counts as known, so tests between the units it links have far too many df \cr
 #'   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
 #'   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
 #'   \code{scam_constraint} \tab pm_slopes \tab a slope of a scam fit's shape-constrained smooth within 2 SE of 0 (a flat stretch, the edge of the constraint): normal limits covered 74\% for 95\% there in a simulation \cr
@@ -127,7 +128,7 @@ pm_advice_get <- function(x) {
 #'   \code{reml_restart} \tab semireg \tab lme4 stopped at a local optimum of the REML (or ML) with some variances at 0; a restart reached a higher one, and that fit is used \cr
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
-#'   \code{not_converged} \tab semireg and dwreml fits (and predictmeans, semipred of them) \tab the variance parameters of a dwreml fit had not converged (the step left is over 2\\% of a standard error); or the semireg fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
+#'   \code{not_converged} \tab semireg and dwreml fits (and predictmeans, semipred of them) \tab the variance parameters of a dwreml fit had not converged (the step left is over 2\% of a standard error); or the semireg fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
 #'   \code{param_at_boundary} \tab every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) \tab fitted values on a log, logit, probit or cloglog link at the boundary: a fitted cell with a link-scale SE over 10, or a coefficient over 10 with a degenerate SE (complete or quasi-separation in glm, glmer, glmmTMB, polr, clm, Cox, betareg, multinom, vglm, gam and semireg fits); names sparse levels (fewer than 5 responses of one kind), a sparse reference level and the smooths of separated levels. Complete separation (no maximum likelihood estimate: the rows whose linear predictor keeps moving when the fit is iterated further; agrees with detectseparation on binomial glm fits): results that use those rows have no SE, limits or p-value and show their limit, -Inf/+Inf on the link scale and the boundary (such as 0 or 1) on the response scale, or NA where its sign is not determined (two separated levels, a slope, a point outside the level's data or, with a polynomial in x, between its data values, a level a zero-inflation part can explain); the sign does not depend on the units of a covariate. Quasi-separation: the Wald numbers are kept with this caution \cr
 #'   \code{component_at_boundary} \tab every front end of a fit \tab a zero-inflation part, or the dispersion of a negative binomial or beta-binomial fit, at its bound (a row of its own; a caution when the fit failed, else a note): refit without it and compare, or, when the zero inflation explains a separated level, simplify \code{ziformula} \cr
 #'   \code{loglik_na} \tab every front end of a fit \tab the fit's logLik, AIC and BIC are NA: no comparison by AIC or likelihood-ratio test with it \cr
@@ -925,8 +926,17 @@ pm_advice_dwreml <- function(model, df) {
       "The likelihood of the dwreml fit had converged, its variance parameters not: SEs and df can still change.",
       "Refit from where it stopped: fit <- update(fit)."), "caution")
   }
+  cor <- names(model$vparameters)[model$vparameters.con == "B" & model$vparameters.type == "R"]
+  if (length(cor)) {
+    rows$dwreml_cor <- pm_advice("correlation_at_bound", paste0(
+      "The correlation ", paste0("'", cor, "'", collapse = ", "), " stopped at dwreml's bound (",
+      paste(signif(model$vparameters[cor], 3), collapse = ", "), ") and counts as known: tests between the units it ",
+      "links (e.g. between subjects, for a correlation over time) have far too many df. Refit with other starting ",
+      "values, or with a random term for the unit and a simpler residual structure."), "caution")
+  }
   if (!length(pm_dw_free(model)) || !length(df)) return(rows)
-  z <- all(is.infinite(df))
+  # (infinite df that Kenward-Roger or Satterthwaite computed, sigma2 being given, are right)
+  z <- all(is.infinite(df)) && !length(pm_dw_entry(model)$kr)
   if (z || isTRUE(all(df == pm_model_df(model)))) {
     rows$dwreml_df <- pm_advice("dwreml_df", paste0(
       if (z) "z tests" else "Residual df", " and unadjusted SEs: neither allows for the estimated variances and ",
@@ -1508,7 +1518,9 @@ pm_advice_ranges <- function(x, data, model, cells = NULL) {
 ## additive factor (a block) shifts every cell's curve alike, so its cells
 ## need no data along the covariate.
 pm_fixed_factors <- function(model, data, covs = NULL) {
-  f <- tryCatch(pm_nobars(stats::formula(model)), error = function(e) NULL)
+  # (dwreml and sommer fits have no formula() of their fixed effects)
+  f <- tryCatch(if (inherits(model, c("dwreml", "mmes", "mmer"))) stats::formula(pm_fixed_terms(model)) else
+    pm_nobars(stats::formula(model)), error = function(e) NULL)
   if (is.null(f)) return(character(0))
   tl <- tryCatch(attr(stats::terms(f), "term.labels"), error = function(e) character(0))
   is_fac <- function(z) z %in% names(data) && pm_is_factor(data[[z]])
@@ -1618,7 +1630,7 @@ pm_slopes_advice <- function(x, model, health = TRUE, svy = NULL) {
   rows$scam <- pm_advice_scam_constraint(model, s$covariate, x$slopes)
   vars <- if (is.null(s$modelterm)) character(0) else strsplit(s$modelterm, ":")[[1]]
   # terms containing the covariate, also inside poly(), ns(), I(x^2), ...
-  tl <- tryCatch(attr(stats::terms(model), "term.labels"), error = function(e) character(0))
+  tl <- tryCatch(attr(pm_fixed_terms(model), "term.labels"), error = function(e) character(0))
   has_cov <- vapply(tl, function(t) s$covariate %in% all.vars(str2lang(t)), logical(1))
   terms_cov <- tl[has_cov]
   inter <- vapply(terms_cov, function(t) any(vars %in% all.vars(str2lang(t))), logical(1))

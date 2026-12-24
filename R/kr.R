@@ -271,7 +271,7 @@ pm_kr_ftest_parts <- function(L, beta, Phi, PhiA) {
   }
   q <- nrow(L)
   ddf <- pm_kr_ddf_formula(A1, A2, q)$ddf
-  F_scaling <- if (abs(ddf - 2) < 0.01) 1 else ddf * (1 - A2/q)/(ddf - 2)
+  F_scaling <- if (abs(ddf - 2) < 0.01 || is.infinite(ddf)) 1 else ddf * (1 - A2/q)/(ddf - 2)
   Wald <- pm_wald_quad(L, beta, PhiA)
   Fstat <- F_scaling * Wald/q
   c(stat = Fstat, ndf = q, ddf = ddf, F.scaling = F_scaling,
