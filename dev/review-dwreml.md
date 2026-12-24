@@ -1,4 +1,4 @@
-# An adapter for dwreml fits (plan of 2026-12-24; steps 1 to 4 built the same day)
+# An adapter for dwreml fits (planned and built 2026-12-24)
 
 Aim: `predictmeans()`, `contrastmeans()`, `pm_joint()`, `covariatemeans()` and `pm_slopes()` for fits of `dwreml`
 (Butler, Welham and others; 1.0.95, GPL, not on CRAN), which has the syntax and variance models of ASReml-R. Its own
@@ -239,6 +239,25 @@ Weights, family and a given sigma2 are now read from the fit's data attributes, 
 `x` shifted or rescaled after a fit with `poly(x, 2)` or `ns(x, 3)`, because the columns dwreml keeps do not change; the
 results are then right in the new units.
 
+## Coverage in a multi-site trial (`dev/dwreml-probe/sim-multisite.R`)
+
+Simulated: 4 sites of 6 x 8 (2 blocks) or 9 x 8 plots (3 blocks), 6 treatments, each site with its own AR1 x AR1 field and
+residual SD (1.5 to 6), random blocks of SD 2; 581 and 566 data sets used (2.2% and 1.0% did not converge). SE ratio =
+root mean estimated variance / root mean squared error of the pairs (1 is right); coverage of 95% limits, Monte Carlo
+SE 0.3 to 0.6.
+
+| Blocks | Pairs of | Kenward-Roger (default): SE ratio, coverage, mean df | Satterthwaite: SE ratio, coverage | Residual df: coverage, df |
+|---|---|---|---|---|
+| 2 | sites | 1.042, 96.0, 5.6 | 1.036, 95.8 | **91.7**, 168 |
+| 2 | treatments | 1.008, 95.2, 52 | **0.934**, 93.6 | **93.2**, 168 |
+| 2 | treatments within sites | 1.032, 95.5, 15 | 1.007, 94.9 | **92.4**, 168 |
+| 3 | sites | 1.036, 95.6, 9.9 | 1.030, 95.6 | 93.0, 264 |
+| 3 | treatments | 1.021, 95.4, 82 | 0.972, 94.5 | 94.2, 264 |
+| 3 | treatments within sites | 1.029, 95.5, 24 | 1.012, 95.0 | 93.7, 264 |
+
+So first-order Kenward-Roger covers 95.2 to 96.0% everywhere; with residual df and unadjusted SEs 5.8 to 8.3% of the 95%
+limits miss instead of 5%, most between sites.
+
 ## Rules
 
 - **One evaluation function**, `pm_dwreml_eval(fit, par)`: data = `fit$mf`, dwreml's options put back to the old values
@@ -274,7 +293,7 @@ results are then right in the new units.
    `pm_vcov_kr_nlme()` for the same `gls` fit, `lmer` for variance components, the hand calculation.
 4. Advice (`dwreml_df`: adjustment not made, parameters not converged), help, article section with a spatial trial and a
    multi-site trial, `_pkgdown.yml`, NEWS, dev log, O16, CLAUDE.md line, the lists of `helper-messy.R`.
-5. Coverage simulation: AR1 x AR1 is done (above); one multi-site case (`us` + `dsum`) to add.
+5. Coverage simulation: AR1 x AR1 and one multi-site case, both above.
 6. Block checks and the Rule 1 review, then a small PR when asked.
 
 Later, each its own plan: means of random terms (BLUPs, e.g. varieties random, with prediction-error SEs), multivariate

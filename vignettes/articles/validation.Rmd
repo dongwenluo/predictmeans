@@ -65,6 +65,7 @@ rejection rate lies between 3.2% and 6.8% (99% interval).
 | df of GLMMs | inner-outer df (the default) are the closest to 5%; with 4 clusters per treatment every df is liberal for a treatment applied to whole clusters (inner-outer 7.7%, z 13.7%), 6.4% with 8 clusters: check such tests with `bootmodels()` or `permmodels()` | `dev/sim-df-glmm.R` |
 | Means over empty cells | Comparing on the cells both means have holds 5%; the 1.x default (the cells present) rejected up to 78% of true nulls | `dev/sim-empty-cells.R` |
 | Limits of differences of back-transformed means | Profile limits miss 2 to 3% on each side in nearly all cases (at most 4%); estimate ± t SE up to 8% on one side | `dev/sim-response-limits/` |
+| Kenward-Roger for spatial and multi-site models (`dwreml`) | first-order Kenward-Roger covers 94.3-95.0% in AR1 x AR1 trials and 95.2-96.0% in trials of 4 sites; residual df with unadjusted SEs 91.7-94.2% in the latter | `dev/dwreml-probe/sim-ar1.R`, `sim-multisite.R` |
 | Permutation schemes with other terms in the model | Freedman-Lane holds 5% where permuting the response fails (high leverage) | `dev/sim-freedman-lane.R` |
 | Permutation tests in mixed models (37 cases) | random effects (`permlmer()`) 3.9-6.4%; fixed effects 5.2-5.3% once the residuals are whitened with the symmetric root of V (Cholesky whitening gave up to 8.4%); they fail with rare binary events (35.8%) and when the variance model is wrong (23-24%): permutation cannot fix a wrong model | `dev/sim-perm-*.R`, summary in `dev/permutation-plan.md` |
 

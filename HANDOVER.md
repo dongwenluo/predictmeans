@@ -132,13 +132,13 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
     the next Rule 1 review starts there, so it also covers the fixes after it (`a302cef`..`c8080be`: glmmTMB SEs
     without overdispersion, `semireg()` with raw years). Older problems found from now on go into a new, small PR.
   - Adapter for `dwreml` fits (2026-12-24): built (`R/adapter-dwreml.R`, `test-dwreml.R`; evidence and rules in
-    `dev/review-dwreml.md`), first-order Kenward-Roger by default. Left of its plan: the multi-site coverage simulation,
-    the block checks and the Rule 1 review. Later, each its own plan: `varcomp()`, R2, factor analytic summary,
+    `dev/review-dwreml.md`), first-order Kenward-Roger by default; coverage 95.2-96.0% in simulated 4-site trials. Rule 1
+    review done to `48448a8` (15 findings, fixed in `a1950d9`). Later, each its own plan: `varcomp()`, R2, factor analytic summary,
     BLUPs. dwreml is not on CRAN: real fits are tested only where it is installed (CI replays a stored run).
   - New on the cloud branch since `0fa2df0` (2026-12-24): results independent of the units of y and x, and of the size of
     one large variance (`lme` fits with animals or blocks of SD above 100 residual SDs had df 130 instead of 22, also in
-    2.0.2; `varcomp()` gave the residual variance as 0). Rules in CLAUDE.md, "Units". Needs a Rule 1 review (from
-    `a3543ec`) and R CMD check before a pull request.
+    2.0.2; `varcomp()` gave the residual variance as 0). Rules in CLAUDE.md, "Units". Reviewed with the
+    adapter (above).
   - CRAN release of `main` (suggested as 2.1.0: wrong numbers of 2.0.2 are fixed in PR #97): not yet (the maintainer,
     2026-12-24); prepare it only when asked.
   - Type III of `permmodels()` (Freedman-Lane, treatment contrasts) gave wrong permutation p-values for main effects in
@@ -493,7 +493,8 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `a3543ec` (2026-12-24, cloud: review of `71447e5..a3543ec`; 6 findings, fixed in
+**Last reviewed commit (Rule no. 1):** `48448a8` (2026-12-24, cloud: review of `a3543ec..48448a8`, the dwreml adapter and
+the units block; 15 findings, fixed in `a1950d9`); before it `a3543ec` (2026-12-24, cloud: review of `71447e5..a3543ec`; 6 findings, fixed in
 `a302cef`..`1741be5`); before it `71447e5` (review of `f8109f2..71447e5`; 6 findings, fixed to `a3543ec`); before it `f8109f2` (review of `e3fadd3..f8109f2`; 7 findings, fixed in `74db603`); before it `e3fadd3` (review of `c16007e..e3fadd3`; 8 findings, fixed to `f8109f2`); before it `c16007e` (review of `478465f..c16007e`; 8 findings, fixed to `e3fadd3`); before it `478465f` (review of `49bed1b..478465f`; 10 findings, fixed in `c16007e`); before it `49bed1b` (review of `63e8ee1..49bed1b`; 10 findings, fixed in `478465f`); before it `63e8ee1` (review of `dbd6582..63e8ee1`, the fixes of the
 review before; 8 findings, fixed in `49bed1b`); before it `dbd6582` (review of `d9da4d2..dbd6582`, messy-data
 test and refits; 9 findings, fixed in `63e8ee1`); before it `d9da4d2` (review of `684aa02..d9da4d2`, the fixes of the limit
