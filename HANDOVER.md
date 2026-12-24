@@ -131,11 +131,12 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
     re-run started by the maintainer); `local-dev` and the cloud branch fast-forwarded to it. Reviewed to `a3543ec`;
     the next Rule 1 review starts there, so it also covers the fixes after it (`a302cef`..`c8080be`: glmmTMB SEs
     without overdispersion, `semireg()` with raw years). Older problems found from now on go into a new, small PR.
-  - Adapter for `dwreml` fits: plan in `dev/review-dwreml.md` (2026-12-24), nothing built; starts when the maintainer
-    says so; probes on 17 complex models in `dev/dwreml-probe/`. Never use dwreml's `CinvFull` (R crashes) nor `vcov()`
-    (`Cinv` is a partial inverse, the rest 0): `snp = TRUE`. Full Kenward-Roger for every structure, AR1 too: proposed
-    first-order (= SAS `KR(FIRSTORDER)`, the `gls` rule), all digits of the SAS AR(1) run, `kr1.R`, `sas-ar1.R`,
-    `sim-ar1.R`; waits for the maintainer's yes.
+  - Adapter for `dwreml` fits: plan in `dev/review-dwreml.md` (2026-12-24), nothing built in the package; starts when
+    the maintainer says so. A trial adapter (`dev/dwreml-probe/draft-adapter.R`, run in a throwaway copy) gives `lmer`'s
+    and `gls`'s means, SEs and Kenward-Roger df, AR1 x AR1 included. Never use dwreml's `CinvFull` (R crashes) nor
+    `vcov()` (`Cinv` is a partial inverse, the rest 0): `snp = TRUE`. dwreml 1.0.95 ignores `weights`, `offset()` and
+    `family` without a word: the adapter must stop. Waits for the maintainer's yes to first-order Kenward-Roger
+    (= SAS `KR(FIRSTORDER)`, the `gls` rule) as the default, and for another AI's adapter to compare numbers with.
   - CRAN release of `main` (suggested as 2.1.0: wrong numbers of 2.0.2 are fixed in PR #97): not yet (the maintainer,
     2026-12-24); prepare it only when asked.
   - Type III of `permmodels()` (Freedman-Lane, treatment contrasts) gave wrong permutation p-values for main effects in

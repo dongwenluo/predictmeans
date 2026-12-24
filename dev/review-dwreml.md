@@ -13,8 +13,7 @@ equations, which is inverted here (sparse, `Matrix`): covariance of the fixed ef
 same call at slightly moved parameters gives the derivatives for Satterthwaite df. dwreml does the variance model.
 
 **Never `vcov(fit)`, `Cinv` or `CinvFull`.** `vcov()` fills one triangle only, and with `Cinv = Cij(TRUE) ~ ...` it
-holds
-only part of the inverse, the rest silently 0 (see "Findings of another AI").
+holds only part of the inverse, the rest silently 0 (see "Findings of another AI").
 With `CinvFull` repeated calls crash R or hang after 28 to 135 calls (segfault, "double free or corruption"), and with
 `maxit = 0` at once. With `snp` or `Cmat`: 300 calls on each of 4 models, no crash (`dev/dwreml-probe/crash-loop.R`).
 
@@ -114,8 +113,46 @@ SAS's `KR` itself is not planned. If a user must match it: it is the mean of the
 Phi - sum W_ij d2Phi / (d theta_i d theta_j) (Slate Hall: 59.596 by hand and by this), about 2 k^2 evaluations.
 
 **Time** (evaluations: 1 + 4 k for k parameters): AR1 x AR1, 150 plots, about 0.5 s; 3 sites, 12 parameters, about 2 s;
-6 sites, 1188
-plots, 24 parameters, 23 s (17 for Sigma^-1, 6 for the information), 90% of it inside dwreml. Once per fit, then kept.
+6 sites, 1188 plots,
+24 parameters, 23 s (17 for Sigma^-1, 6 for the information), 90% of it inside dwreml. Once per fit, then kept.
+
+## A trial adapter, end to end (2026-12-24)
+
+A draft adapter was put in a throwaway copy of the package (`dev/dwreml-probe/draft-adapter.R`; not in predictmeans) and
+used through the real functions. Largest relative difference from the same model by another package:
+
+| Fit | Reference | Estimates | SE | df |
+|---|---|---|---|---|
+| Split plot, balanced; missing values + covariate | `lmer` | 5e-5 | 5e-5 | 5e-5 |
+| Empty cells, `subset`, a variance at 0, `contr.sum` | `lmer` | 1e-4 | 1e-4 | 1e-4 |
+| Split plot with a slope per level, tight convergence: `pm_joint()`, `pm_slopes()`, `covariatemeans()`, `contrastmeans()`, tukey pairs, Satterthwaite, proportional weights | `lmer` | 6e-6 | 2e-6 | 1e-5 |
+| AR(1), 5 of 48 values missing | `gls(corAR1)` | 1e-4 | 1e-4 | 1e-4 |
+| Slate Hall, AR1 x AR1, dwreml's default convergence | `gls` (own AR1 x AR1 class) | 1e-4 | 2e-4 | 1e-3 |
+| the same, `vp.tol = 1e-9`, `ll.tol = 1e-12` | `gls` | 5e-7 | 2e-6 | 1e-5 |
+
+So what is left is where the two optimisers stop. Fits made in a wrapper function and kept in a list work too.
+Same NA pattern and warnings for empty cells as `lmer`. `varcomp()`, `CookD()`, `R2_model()`, `permmodels()` and
+`residplot()` stop with the means-only message; `se_ranef()` and `anova()` with their own.
+
+What it changed in this plan:
+- **Coefficients need no parsing of dwreml's names.** With Sigma^-1 at hand they are generalised least squares on R's
+  own `model.matrix()` of the fixed formula. Check on every fit: the rank and the regression sum of squares
+  b' Phi^-1 b must equal those from dwreml's own coefficients (they do not depend on the coding).
+- **The check of the information matrix must not depend on units**: sigma2 is 39,000 at Slate Hall and the correlations
+  are below 1, and an absolute tolerance called a good matrix "not positive definite" (df 4% off). predictmeans itself
+  had the same fault for `lmer`: fixed on 2026-12-24 (`pm_info_unit()`, `R/varcomp.R`).
+
+**dwreml 1.0.95 takes these arguments and ignores them without a word**, so the means would answer another question:
+
+| Given | What dwreml fits | The adapter |
+|---|---|---|
+| `weights = w` | the unweighted model (same log-likelihood) | stops, unless the weights are all equal |
+| `offset(x)` in `fixed` | the model without it (sigma2 1.172 = `lmer` without, 1.492 with) | stops |
+| `family = binomial()`, `poisson()` | the gaussian model | stops |
+
+Also: a response written as `log(y)` fails in dwreml, so it must be a column; predictmeans cannot know the
+transformation, and the user gives `trans =` (help). `poly(x, 2)` fits, but the fit keeps only its columns, not `x`: the
+data are then read from the call, checked against the fit's rows, or asked for with `data =`.
 
 ## Findings of another AI (2026-12-24), tested here
 
@@ -138,17 +175,17 @@ does not use the partial covariance.
   the covariance of another fit. Results of the last fit are kept.
 - **Parameters** are moved by their name in `G.param` / `R.param`, each found exactly once; those fixed or at a bound
   are left out, as in `R/kr.R`.
-- **Coefficients**: dwreml has one column per level, the aliased ones with `vcoeff` 0. They are mapped to
-  `model.matrix()` of the fixed formula by solving X T = X_dwreml; the residual must be 0, otherwise stop.
+- **Coefficients** and their covariance: generalised least squares with Sigma^-1 from the evaluation, on R's own
+  `model.matrix()` of the fixed formula. Rank and regression sum of squares must equal dwreml's, otherwise stop.
 - **SEs and df**: first-order Kenward-Roger by default for every structure, as for `lmer`, `gls` and `lme`;
-  Satterthwaite
-  with unadjusted SEs on request, or when the adjustment fails (a message, `pm_try_vcov_kr()`). `"containment"` only
-  when all random
-  terms are factors and the residuals independent; `"asymptotic"` on request.
-- **Fixed terms**: plain R terms first; `lin()`, `pol()` and `at()` through their columns if the mapping holds,
-  otherwise a stop that names the term.
-- **Stops clearly**: non-gaussian families, multivariate responses, likelihood not converged, a relationship matrix no
-  longer found. "Parameters not converged" is advice: refit with more iterations.
+  Satterthwaite with
+  unadjusted SEs on request, or when the adjustment fails (a message, `pm_try_vcov_kr()`). `"containment"` only when
+  all random terms are factors and the residuals independent; `"asymptotic"` on request.
+- **Fixed terms**: plain R terms first. `lin(x)`, `pol(x, k)` and `at(f)` can be rewritten in R's terms (`x`,
+  `poly(x, k)`, `f`), kept only if the sum-of-squares check holds; until then a stop that names the term.
+- **Stops clearly** (through `pm_adapter_stop()`, or the message is hidden behind "can't handle a model of class"):
+  weights, offsets and families dwreml ignored, multivariate responses, likelihood not converged, a relationship
+  matrix no longer found. "Parameters not converged" is advice: refit with more iterations.
 - Functions that refit stop through `pm_means_only`.
 - **Not on CRAN**: not in Suggests; found by name when needed, so `R CMD check` stays clean. CI cannot install it: tests
   with real fits run where it is installed; the arithmetic is also tested everywhere on a small stored result of a
@@ -156,7 +193,10 @@ does not use the partial covariance.
 
 ## Steps (one commit each)
 
-1. `R/adapter-dwreml.R`: evaluation, coefficients, covariance, data, stops; the table above as tests (1e-8).
+1. `R/adapter-dwreml.R`: evaluation, coefficients, covariance, data, stops; the tables above as tests (1e-8 against the
+   hand calculation; `lmer` and `gls` with tight convergence, 1e-4). Edits elsewhere are one line each: the class lists
+   in `R/foreign.R` and `R/refgrid.R`, the KR route in `R/inference.R`, and `pm_coef()`/`pm_vcov()` in place of
+   `coef()`/`vcov()` in `pm_nlme_df()` (`R/satt-nlme.R`) and `pm_kr_ftest()` (`R/kr.R`).
 2. Observed information (`W`), Satterthwaite df; references: the hand calculation, second differences of the
    log-likelihood (1e-3), `us` = `chol` = `corgh`, correlations near their bounds.
 3. First-order Kenward-Roger by the row term, any structure; references: the SAS AR(1) run (printed digits),
@@ -178,10 +218,12 @@ responses, `se_ranef()`, `varcomp()`, equations.
 - dwreml is young: names and behaviour may change. The check after the evaluation turns that into a stop, not a wrong
   number; the tested version is named in the help.
 - A crash inside dwreml ends the R session and cannot be caught. 1200 calls without one is evidence, not proof; the
-  binary tried was built for R 4.5.2 and run on 4.6.2. The crash is worth reporting to dwreml's maintainer.
+  binary tried was built for R 4.5.2 and run on 4.6.2. The crash, the partial
+  `vcov()`, and the ignored weights, offset and family are worth reporting to dwreml's maintainer.
 - Large trials: each parameter needs 4 evaluations (about 0.35 s for two of them and 0.12 s for the others at 1188
   plots). Above a size found in step 3, a message says why it is slow and that Satterthwaite is faster.
-- The row term must stay out of the user's sight and clear of a user's column of the same name.
+- The row term must stay out of the user's sight and clear of a user's column of the same name (a plain name made
+  unique: one starting with a dot breaks dwreml's parser).
 - Real ASReml-R fits (class `asreml`) are not in the plan: no licence here, so nothing could be checked.
 
 ## Questions for an outside check
@@ -191,8 +233,7 @@ responses, `se_ranef()`, `varcomp()`, equations.
 - Check: is the inverse of the average information a valid covariance of the REML variance parameters for Satterthwaite
   df, as the observed information is?
 - Check: with an extra independent random term of known variance g for every row, is its block of C (other random
-  effects
-  absorbed) minus I/g equal to the inverse of the covariance matrix of the data?
+  effects absorbed) minus I/g equal to the inverse of the covariance matrix of the data?
 - Check: is first-order Kenward-Roger (without the second derivatives of Sigma) free of the parameterisation of an AR1
   covariance, and SAS's `DDFM=KR` not?
 - Check: is it right to leave a variance parameter estimated at its bound out of the Satterthwaite df?
