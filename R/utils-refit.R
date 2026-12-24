@@ -764,10 +764,12 @@ pm_fixef <- function(model) {
 ##   0.475 instead of 0.500);
 ## - glmer: the second stage (Nelder-Mead) from the fit's values stops up to 2.5 units short with random slopes, and
 ##   from 1 up to 17 (Rule 1 review of f8109f2), so it needs the first.
-## semireg() fits: with the restarts of the fit (pm_sr_restart()).
+## semireg() fits: with the restarts of the fit (pm_sr_restart()). An lmer refit leaves out the derivatives at the
+## optimum (a quarter of its time), which only lme4's convergence check reads; vcov() of a glmer fit uses them.
 pm_mer_refit <- function(model, y) {
   na <- attr(model@frame, "na.action")
   if (!is.null(na) && is.null(dim(y)) && is.null(attr(y, "na.action"))) attr(y, "na.action") <- na
+  if (lme4::isLMM(model)) model@optinfo$derivs <- NULL
   from <- function(m, theta, ...) {
     m@pp <- model@pp$copy()                                            # (not in the user's fit)
     m@pp$setTheta(theta)
@@ -797,9 +799,9 @@ pm_mer_refit <- function(model, y) {
 
 ## lme4's start: the relative covariance factor is the identity.
 pm_mer_start <- function(model) {
-  L <- lme4::getME(model, "Lambdat")                                   # (Lind: the parameter of each of its entries)
+  L <- model@pp$Lambdat                                                # (Lind: the parameter of each of its entries)
   on_diagonal <- L@i + 1L == rep(seq_len(ncol(L)), diff(L@p))
-  theta <- numeric(length(lme4::getME(model, "theta")))
-  theta[lme4::getME(model, "Lind")[on_diagonal]] <- 1
+  theta <- numeric(length(model@theta))
+  theta[model@pp$Lind[on_diagonal]] <- 1
   theta
 }

@@ -6181,3 +6181,6 @@ branch.
   only for listed messages, and classes that stop at empty cells are checked with unequal cells; `CookD()` of `gam` fits
   with aliased terms uses a generalised inverse (= the `lm` fit). (6) Wording (waves changed since the fit). (7) Test time
   0.37 s: no change.
+- 2026-12-24: the timings job on `adb1dcc` failed (`permmodels()` of an `lmer` fit 1.51 times the time on `main`; limit 1.5):
+  `pm_mer_refit()` leaves out lme4's derivatives at the optimum for `lmer` refits (same log-likelihood and `vcov()`,
+  difference 0 in 40 refits): 1.32 to 1.15 times `main` here.
