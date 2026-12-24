@@ -256,3 +256,48 @@ test_that("every front end loads glmmTMB first for a glmmTMB fit (a fit read wit
     expect_error(f(m), "hook called")
   }
 })
+
+test_that("no overdispersion: the SEs of a negative binomial fit are those of the poisson fit", {
+  skip_if_not_installed("glmmTMB")
+  skip_on_cran()
+  # (the size runs to infinity, its second derivative is rounding error, which reached the SEs: 1.22 times too large)
+  set.seed(1012)
+  d <- expand.grid(A = gl(3, 1), B = gl(2, 1), g = gl(6, 1), r = 1:2)
+  d$x <- rnorm(72)
+  d$y <- rbinom(72, 8, plogis(-0.3 + 0.3 * rnorm(6)[d$g] + 0.2 * d$x))
+  fit <- function(fam) quiet(glmmTMB::glmmTMB(y ~ A * B + x + (1 | g), d, family = fam))
+  m <- fit(glmmTMB::nbinom2)
+  p <- fit(poisson)
+  expect_true(pm_tmb_disp_limit(m)$reached)
+  expect_equal(diag(pm_vcov(m)), diag(pm_vcov(p)), tolerance = 1e-4)
+  expect_equal(quiet(predictmeans(m, "A:B"))$pairs$std.error, quiet(predictmeans(p, "A:B"))$pairs$std.error,
+               tolerance = 1e-4)
+  expect_equal(pm_anova(m, type = "III")[["Chisq"]], pm_anova(p, type = "III")[["Chisq"]], tolerance = 1e-3)
+  # the covariance given the size, checked on a matrix with a usable size
+  o <- d
+  set.seed(2)
+  o$y <- rnbinom(72, size = 1, mu = 5)
+  mo <- quiet(glmmTMB::glmmTMB(y ~ A * B + x + (1 | g), o, family = glmmTMB::nbinom2))
+  expect_false(pm_tmb_disp_limit(mo)$reached)
+  expect_identical(pm_vcov(mo), as.matrix(vcov(mo)$cond))
+  V <- as.matrix(vcov(mo, full = TRUE))
+  k <- which(startsWith(rownames(V), "disp~"))
+  given <- solve(solve(V)[-k, -k])
+  local_mocked_bindings(pm_tmb_disp_limit = function(model) list(reached = TRUE))
+  expect_equal(pm_tmb_vcov_full(mo)[-k, -k], given, ignore_attr = TRUE, tolerance = 1e-6)
+})
+
+test_that("the limit without overdispersion of nbinom1, truncated and beta-binomial fits is named in the advice", {
+  skip_if_not_installed("glmmTMB")
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(A = gl(3, 40), y = pmax(rbinom(120, 8, 0.4), 1))
+  text <- function(m) {
+    a <- advice(quiet(predictmeans(m, "A")))
+    a$text[a$id == "component_at_boundary"]
+  }
+  expect_match(text(quiet(glmmTMB::glmmTMB(y ~ A, d, family = glmmTMB::nbinom1))), "dispersion goes to zero.*= poisson")
+  expect_match(text(quiet(glmmTMB::glmmTMB(y ~ A, d, family = glmmTMB::truncated_nbinom2))), "= truncated_poisson")
+  d$y <- rep(c(2, 4, 6, 4), 30)                                            # (less varied than a binomial)
+  expect_match(text(quiet(glmmTMB::glmmTMB(cbind(y, 8 - y) ~ A, d, family = glmmTMB::betabinomial))), "= binomial")
+})

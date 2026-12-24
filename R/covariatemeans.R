@@ -317,7 +317,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
     # df from the count model's columns
     bz <- glmmTMB::fixef(model)$zi
     b <- mp$coef
-    Vf <- as.matrix(stats::vcov(model, full = TRUE))[seq_len(length(b) + length(bz)), seq_len(length(b) + length(bz))]
+    Vf <- pm_tmb_vcov_full(model)[seq_len(length(b) + length(bz)), seq_len(length(b) + length(bz))]
     a <- pm_zi_augment(pm_K_cols(KK, mp), b, pm_zi_X(model, pltdf, names(bz)), bz, Vf)
     KK <- a$K
     mp$coef <- a$coef

@@ -45,7 +45,7 @@ pm_r2_mixed_parts.glmmTMB <- function(model) {
   # conditional-model fixed effects (getME(, "beta") also holds the dispersion
   # and zero-inflation parameters); columns glmmTMB dropped as aliased are not in X
   beta <- fixef(model)$cond[colnames(X)]
-  covB <- vcov(model)$cond[colnames(X), colnames(X), drop = FALSE]
+  covB <- pm_vcov(model)[colnames(X), colnames(X), drop = FALSE]
   family_n <- model$modelInfo$family$family
   link_n <- model$modelInfo$family$link
   yobs <- if (family_n == "binomial") unique(tmbf$data.tmb$yobs)

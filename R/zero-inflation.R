@@ -19,7 +19,7 @@ pm_zi_overall <- function(model, rg, rows) {
   bz <- fx$zi
   nc <- length(bc)
   nz <- length(bz)
-  Vf <- as.matrix(stats::vcov(model, full = TRUE))
+  Vf <- pm_tmb_vcov_full(model)
   V <- Vf[seq_len(nc + nz), seq_len(nc + nz), drop = FALSE]
   grid <- rg$grid
   Xf <- as.matrix(rg$basis(grid))

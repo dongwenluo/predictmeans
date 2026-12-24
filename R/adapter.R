@@ -169,7 +169,37 @@ pm_vcov.default <- function(model, ...) as.matrix(stats::vcov(model))
 #' @exportS3Method pm_vcov glmmTMB
 pm_vcov.glmmTMB <- function(model, ...) {
   pm_need_tmb()
-  as.matrix(stats::vcov(model)$cond)
+  V <- as.matrix(stats::vcov(model)$cond)
+  if (!isTRUE(pm_tmb_disp_limit(model)$reached)) return(V)
+  Vf <- pm_tmb_vcov_full(model)[seq_len(nrow(V)), seq_len(nrow(V)), drop = FALSE]
+  if (identical(rownames(Vf), rownames(V))) Vf else V
+}
+
+## The dispersion parameter of a glmmTMB family that ends in a simpler one (no overdispersion): NULL when the family has
+## no such limit or a dispersion model; else its log value, the family and whether the fit has reached the limit (over
+## boundary_est, R/advice.R). Used by pm_tmb_vcov_full() and the advice (R/fit-health.R).
+pm_tmb_disp_limit <- function(model) {
+  fam <- pm_health_family(model)
+  est <- glmmTMB::fixef(model)$disp
+  if (is.na(fam) || length(est) != 1 || !is.finite(est)) return(NULL)
+  base <- sub("^truncated_", "", fam)
+  if (!base %in% c("nbinom1", "nbinom2", "betabinomial")) return(NULL)
+  sign <- if (base == "nbinom1") -1 else 1                    # (nbinom1: variance mu (1 + phi), phi to 0)
+  list(est = est[[1]], family = fam, reached = sign * est[[1]] > pm_advice_limits$boundary_est)
+}
+
+## vcov(model, full = TRUE) of a glmmTMB fit; with a dispersion parameter at its limit, the other parameters given it.
+## The likelihood is flat in it there, so its second derivatives are rounding error, which its inverse carried into the
+## SEs of the fixed effects (up to 22% too large in simulated data without overdispersion). Given it, they are those of
+## the poisson or binomial fit.
+pm_tmb_vcov_full <- function(model) {
+  V <- as.matrix(stats::vcov(model, full = TRUE))
+  k <- which(startsWith(rownames(V), "disp~"))
+  if (!isTRUE(pm_tmb_disp_limit(model)$reached) || length(k) != 1 || !is.finite(V[k, k]) || V[k, k] == 0) return(V)
+  out <- V - tcrossprod(V[, k]) / V[k, k]
+  out[k, ] <- out[, k] <- 0
+  out[k, k] <- V[k, k]
+  out
 }
 
 ## Design matrix of the fixed effects for new data, with one column per
