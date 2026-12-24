@@ -132,7 +132,7 @@ pm_lme_random <- function(model) {
 }
 
 ## The contrasts a fit used, by the variables of its model frame, without those a refit would use anyway (the default
-## of options("contrasts"), unless the factor carries its own).
+## of options("contrasts"), unless the factor carries its own, or may get one from pm_hidden_contrasts()).
 pm_fit_contrasts <- function(model) {
   ctr <- if (inherits(model, "merMod")) attr(lme4::getME(model, "X"), "contrasts") else
     if (inherits(model, "glmmTMB")) {
@@ -142,33 +142,43 @@ pm_fit_contrasts <- function(model) {
     } else model$contrasts
   if (!length(ctr)) return(NULL)
   fr <- tryCatch(suppressWarnings(stats::model.frame(model)), error = function(e) NULL)
+  hidden <- pm_bar_parts(model)
   own <- vapply(names(ctr), function(v) {
+    if (v %in% hidden) return(TRUE)
     default <- getOption("contrasts")[if (is.ordered(fr[[v]])) 2 else 1]
     !is.null(attr(fr[[v]], "contrasts")) || !identical(unname(ctr[[v]]), unname(default))
   }, logical(1))
   as.list(ctr[own])
 }
 
-## Contrasts that a fit does not store: those of factors only in the random terms of a merMod or glmmTMB fit, or only in
-## the zero-inflation or dispersion formula, when they came from options("contrasts"). They are found by trying: the
+## The variables (as the columns of the model frame) left of the bars of a merMod or glmmTMB fit.
+pm_bar_parts <- function(model) {
+  mer <- inherits(model, "merMod")
+  if (!(mer || inherits(model, "glmmTMB"))) return(character(0))
+  inside <- function(e) {
+    if (!is.call(e)) return(character(0))
+    if (identical(e[[1]], quote(`|`)) || identical(e[[1]], quote(`||`))) return(pm_expr_parts(e[[2]]))
+    unlist(lapply(as.list(e)[-1], inside))
+  }
+  unlist(lapply(if (mer) list(stats::formula(model)) else model$modelInfo$allForm[pm_tmb_formulas], inside))
+}
+pm_tmb_formulas <- c("formula", "ziformula", "dispformula")
+
+## Contrasts that a fit does not store: those of factors in the random terms of a merMod or glmmTMB fit (its
+## 'contrasts' are those of the fixed part, and the argument sets only these: a factor in both has its random slopes
+## coded by options("contrasts")), or in the zero-inflation or dispersion formula. They are found by trying: the
 ## design of the refit's call (nothing is fitted) under each usual coding, compared with that of the fit. 'data': from
 ## pm_refit_data(); returned with the contrasts on those factors, unchanged when it already gives the design of the fit.
 pm_hidden_contrasts <- function(model, data) {
   mer <- inherits(model, "merMod")
   if (!(mer || inherits(model, "glmmTMB")) || methods::is(model, "semerMod")) return(data)
-  f <- if (mer) list(stats::formula(model)) else model$modelInfo$allForm[c("formula", "ziformula", "dispformula")]
-  inside <- function(e) {                                              # left of a bar
-    if (!is.call(e)) return(character(0))
-    if (identical(e[[1]], quote(`|`)) || identical(e[[1]], quote(`||`))) return(pm_expr_parts(e[[2]]))
-    unlist(lapply(as.list(e)[-1], inside))
-  }
-  used <- unlist(lapply(f, inside))
-  if (!mer) used <- c(used, unlist(lapply(f[-1], pm_expr_parts)))
+  used <- pm_bar_parts(model)
+  if (!mer) used <- c(used, unlist(lapply(model$modelInfo$allForm[pm_tmb_formulas[-1]], pm_expr_parts)))
   cols <- pm_refit_columns(data)
   x <- if (mer) lme4::getME(model, "X") else tryCatch(glmmTMB::getME(model, "X"), error = function(e) NULL)
-  v <- setdiff(intersect(names(cols), used), names(attr(x, "contrasts")))
-  v <- v[vapply(cols[v], function(k) (is.factor(data[[k]]) && is.null(attr(data[[k]], "contrasts"))) ||
-                  is.character(data[[k]]), NA)]
+  fixed <- attr(x, "contrasts")
+  v <- intersect(names(cols), used)
+  v <- v[vapply(cols[v], function(k) pm_is_factor(data[[k]]) && is.null(attr(data[[k]], "contrasts")), NA)]
   if (!length(v)) return(data)
   design <- function(d) {
     cl <- pm_refit_call(model, d)
@@ -191,11 +201,12 @@ pm_hidden_contrasts <- function(model, data) {
   }
   first <- same(data)
   if (!isFALSE(first)) return(data)
-  for (ctr in c("contr.treatment", "contr.sum", "contr.helmert", "contr.SAS")) {
+  for (ctr in c("fixed", "contr.treatment", "contr.sum", "contr.helmert", "contr.SAS")) {
     d <- data
-    for (k in cols[v]) {
+    for (u in v) {
+      k <- cols[[u]]
       if (!is.factor(d[[k]])) d[[k]] <- factor(d[[k]])
-      attr(d[[k]], "contrasts") <- if (is.ordered(d[[k]])) "contr.poly" else ctr
+      attr(d[[k]], "contrasts") <- if (ctr == "fixed") fixed[[u]] else if (is.ordered(d[[k]])) "contr.poly" else ctr
     }
     if (isTRUE(same(d))) return(d)
   }
@@ -224,8 +235,9 @@ pm_same_matrix <- function(x, y) {
 ## with 'coefs', the same coefficients to a tenth of their standard error when it is a refit to all the rows. The guard
 ## of the refits: one that is another model gave wrong numbers without a word (Rule 1 reviews of 2026-12-24).
 pm_check_refit <- function(model, fit, data = NULL, coefs = FALSE) {
-  other <- function() stop("a refit to the rows of the fit is not the same model as the fit: please report this, with ",
-                           "the call of the model", call. = FALSE)
+  other <- function() if (inherits(model, "geeglm") && !is.null(stats::getCall(model)$waves)) pm_gee_waves_stop() else
+    stop("a refit to the rows of the fit is not the same model as the fit: please report this, with the call of the ",
+         "model", call. = FALSE)
   if (coefs) {
     parm <- function(m) suppressWarnings(pm_model_parm(m, df = 0))
     old <- parm(model)
@@ -589,6 +601,8 @@ pm_get_data <- function(model, data = NULL) {
   if (nlme_fit) {
     pm_check_nlme_data(d, model)
     d <- pm_nlme_codings(d, model)
+    # (a refit is the same model in any coding: one not found again is no reason to stop)
+    if (inherits(model, "lme")) d <- tryCatch(pm_nlme_re_data(model, d), error = function(e) d)
   }
   d
 }
@@ -742,27 +756,39 @@ pm_fixef <- function(model) {
 ## the response carries an "na.action" attribute: so mark it as subset. All
 ## refits of lme4 fits with a new response go through here.
 ##
-## The search starts where the fit's own did, at relative standard deviations of 1, so that the observed statistic and
-## those of the resamples come from the same search. lme4::refit() starts at the fit's variances: one estimated at 1e-9
-## instead of 0 (rounding of the machine decides) makes a first step of 1e-9, and the search ends there, up to 5 units
-## of log-likelihood short (CI on R-devel, 2026-12-24: a permutation p-value of 0.475 instead of 0.500).
+## The search is that of the fit, so that the observed statistic and those of the resamples come from the same search:
+## it starts at relative standard deviations of 1, and a GLMM goes through both stages of glmer(): theta with nAGQ = 0
+## by bobyqa, then theta and beta from there. lme4::refit() starts at the fit's variances and runs only the second stage:
+## - lmer: a variance estimated at 1e-9 instead of 0 (rounding of the machine decides) makes a first step of 1e-9, and
+##   the search ends there, up to 5 units of log-likelihood short (CI on R-devel, 2026-12-24: a permutation p-value of
+##   0.475 instead of 0.500);
+## - glmer: the second stage (Nelder-Mead) from the fit's values stops up to 2.5 units short with random slopes, and
+##   from 1 up to 17 (Rule 1 review of f8109f2), so it needs the first.
 ## semireg() fits: with the restarts of the fit (pm_sr_restart()).
-pm_mer_refit <- function(model, y, ...) {
+pm_mer_refit <- function(model, y) {
   na <- attr(model@frame, "na.action")
   if (!is.null(na) && is.null(dim(y)) && is.null(attr(y, "na.action"))) attr(y, "na.action") <- na
-  from <- function(theta) {
-    m <- model
+  from <- function(m, theta, ...) {
     m@pp <- model@pp$copy()                                            # (not in the user's fit)
     m@pp$setTheta(theta)
     lme4::refit(m, newresp = y, ...)
   }
-  fit <- from(pm_mer_start(model))
+  start <- pm_mer_start(model)
+  if (lme4::isGLMM(model) && model@devcomp$dims[["nAGQ"]] > 0) {
+    m <- model
+    m@devcomp$dims[["nAGQ"]] <- 0L
+    first <- from(m, start, control = lme4::glmerControl(optimizer = "bobyqa", calc.derivs = FALSE))
+    m <- model
+    m@beta <- unname(lme4::fixef(first))
+    return(from(m, lme4::getME(first, "theta")))
+  }
+  fit <- from(model, start)
   if (methods::is(model, "semerMod") && lme4::isLMM(model)) {
     th <- lme4::getME(fit, "theta")
     sd <- lme4::getME(fit, "lower") == 0
     zero <- sd & th < 1e-4
     if (any(zero) && !all(zero[sd])) for (v in c(1, 0.1)) {
-      other <- tryCatch(from(replace(th, zero, v)), error = function(e) NULL)
+      other <- tryCatch(from(model, replace(th, zero, v)), error = function(e) NULL)
       if (!is.null(other) && stats::logLik(other) > stats::logLik(fit) + 1e-4) fit <- other
     }
   }

@@ -115,7 +115,12 @@
       with `contrasts` in the call work.
     * Refits of `lmer()` fits with a variance estimated at (nearly) 0 could stop at once at that value, depending on the
       machine's rounding, so p-values of `permmodels()`, `permlmer()`, `bootmodels()` and `varcomp(test = TRUE)` could
-      be wrong (0.475 instead of 0.500 in an example). They now start where the fit itself did.
+      be wrong (0.475 instead of 0.500 in an example). They now start where the fit itself did. Refits of `glmer()`
+      fits with random slopes also stopped short; they now go through both stages of `glmer()`.
+    * Random slopes of a factor, character or logical variable (`(treat | block)`) after `options(contrasts = )` had
+      changed since the fit: `varcomp()` SEs and limits, raw permutations and `R2_model()` (`lme()` fits) could use the
+      new contrasts without a word, and `bias_adjust` stopped. The contrasts of the fit are now found again.
+    * `survmeans()` takes a logical variable as a factor (it stopped); `CookD()` of `gam` fits works with empty cells.
     * `CookD()` of `gam` fits with an estimated family parameter (`nb`, `tw`, `scat`, `betar`) given as a function or a
       variable changed the parameter inside the user's fit, and with it later residuals and predictions.
     * `CookD()` of `geeglm()` fits and of `bam()` fits with `AR.start` works again.

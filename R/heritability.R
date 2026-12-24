@@ -284,7 +284,7 @@ pm_h2_gcol <- function(dat, genotype) {
 pm_h2_fixed_groups <- function(model, dat) {
   tl <- attr(stats::terms(pm_nobars(stats::formula(model))), "term.labels")
   tl[vapply(strsplit(tl, ":", fixed = TRUE), function(v) all(v %in% names(dat)) &&
-              all(vapply(dat[v], function(x) is.factor(x) || is.character(x), logical(1))), logical(1))]
+              all(vapply(dat[v], pm_is_factor, logical(1))), logical(1))]
 }
 
 ## A fixed factor that the genotypes are nested in (provenances, each family

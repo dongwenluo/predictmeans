@@ -241,12 +241,14 @@ pm_surv_pattern <- function(d, modelterm, used, at) {
   bad <- setdiff(names(at), used)
   if (length(bad)) stop("'at' names variables that are not in the model: ", paste(bad, collapse = ", "), ".",
                         call. = FALSE)
-  if (!all(vapply(d[vars], function(z) is.factor(z) || is.character(z), logical(1)))) {
+  if (!all(vapply(d[vars], pm_is_factor, logical(1)))) {
     stop("'modelterm' must be made of factors; for a covariate give its values in 'at'.", call. = FALSE)
   }
   # the covariate pattern of the other variables: 'at', numeric means, first levels (said)
   other <- setdiff(used, vars)
   pat <- list()
+  lgl <- names(Filter(is.logical, d[used]))                            # (a factor here, a logical again in 'nd')
+  d[lgl] <- lapply(d[lgl], factor)
   first <- character(0)
   for (v in other) {
     x <- d[[v]]
@@ -267,5 +269,6 @@ pm_surv_pattern <- function(d, modelterm, used, at) {
   levs <- expand.grid(lapply(d[vars], function(z) levels(factor(z))), KEEP.OUT.ATTRS = FALSE, stringsAsFactors = TRUE)
   nd <- levs
   for (v in names(pat)) nd[[v]] <- rep(pat[[v]], nrow(nd))
+  nd[intersect(lgl, names(nd))] <- lapply(nd[intersect(lgl, names(nd))], function(z) as.logical(as.character(z)))
   list(pat = pat, levs = levs, nd = nd)
 }

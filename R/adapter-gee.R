@@ -88,10 +88,14 @@ pm_gee_waves <- function(model, n) {
   if (is.null(w)) return(NULL)
   w <- tryCatch(eval(w, pm_model_rows(model), pm_fit_env(model)), error = function(e) NULL)
   if (length(w) != n) {
-    stop("The 'waves' of this geeglm fit can't be found again for its rows: give them as a variable of the data ",
-         "(waves = time) and keep the data as they were.", call. = FALSE)
+    pm_gee_waves_stop()
   }
   w
+}
+
+pm_gee_waves_stop <- function() {
+  stop("The 'waves' of this geeglm fit can't be found again for its rows (or have changed since the fit): give them ",
+       "as a variable of the data (waves = time) and keep the data as they were.", call. = FALSE)
 }
 
 ## Wald tests with the robust or design-based covariance: F with the df of the t tests, chi-square when these are z

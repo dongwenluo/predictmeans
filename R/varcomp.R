@@ -643,14 +643,19 @@ pm_vc_nlme_fun <- function(model) {
 pm_vc_nlme <- function(model, ci, level, information = "observed") {
   fun <- pm_vc_nlme_fun(model)
   x0 <- c(stats::coef(model$modelStruct), log(model$sigma))
+  why <- NULL
   W <- if (information != "observed") {
     tryCatch(attr(pm_vcov_kr_nlme(model, information), "W"), error = function(e) NULL)   # R/satt-nlme.R
   } else {
-    R <- tryCatch(pm_nlme_reml(model), error = function(e) NULL)
+    R <- tryCatch(pm_nlme_reml(model), error = function(e) {
+      why <<- conditionMessage(e)
+      NULL
+    })
     if (!is.null(R)) tryCatch(pm_nlme_W_observed(R), error = function(e) NULL)
   }
   if (is.null(W)) {
-    message("The covariance structure of this ", class(model)[1], " model could not be rebuilt: no SEs.")
+    message("The covariance structure of this ", class(model)[1], " model could not be rebuilt: no SEs.",
+            if (length(why)) paste0("\n(", why, ")"))
     W <- matrix(NA_real_, length(x0), length(x0))
   }
   pm_vc_delta(fun, unname(x0), W, ci, level)

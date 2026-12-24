@@ -128,7 +128,7 @@ pm_sommer_random <- function(model) {
   labs <- attr(stats::terms(stats::as.formula(rf)), "term.labels")
   out <- lapply(seq_along(labs), function(i) {
     v <- intersect(all.vars(str2lang(labs[i])), names(dat))     # (a relationship matrix Gu = A is not a column)
-    if (!length(v) || !all(vapply(dat[v], function(z) is.factor(z) || is.character(z), logical(1)))) return(NULL)
+    if (!length(v) || !all(vapply(dat[v], pm_is_factor, logical(1)))) return(NULL)
     list(name = labs[i], vars = v, pos = i)
   })
   if (any(vapply(out, is.null, logical(1)))) return(NULL)

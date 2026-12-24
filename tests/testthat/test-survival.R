@@ -276,3 +276,23 @@ test_that("survival diagnostics: na.exclude rows, a survreg with a scale per str
   fr <- survival::coxph(S ~ ecog + age + frailty(inst), data = d)
   expect_length(quiet(residplot(fr, plot = FALSE)), 2)
 })
+
+test_that("survmeans() takes a logical as a factor", {
+  skip_if_not_installed("survival")
+  set.seed(1)
+  d <- data.frame(A = factor(rep(1:3, 40)), L = runif(120) > 0.5, x = rnorm(120))
+  d$F <- factor(d$L)
+  d$time <- rexp(120, exp(d$L*0.5 + 0.3*d$x))
+  d$status <- rbinom(120, 1, 0.8)
+  S <- survival::Surv
+  fits <- list(list(survival::coxph(S(time, status) ~ A + L + x, d), survival::coxph(S(time, status) ~ A + F + x, d)),
+               list(survival::survreg(S(time, status) ~ A*L + x, d), survival::survreg(S(time, status) ~ A*F + x, d)))
+  cur <- function(m, term, at = NULL) {
+    r <- suppressMessages(survmeans(m, term, at = at, times = c(0.2, 0.8)))
+    unname(r$curves[c("surv", "conf.low", "conf.high")])
+  }
+  for (m in fits) {
+    for (k in list(c("A", "A"), c("L", "F"), c("A:L", "A:F"))) expect_equal(cur(m[[1]], k[1]), cur(m[[2]], k[2]))
+    expect_equal(cur(m[[1]], "A", list(L = TRUE)), cur(m[[2]], "A", list(F = "TRUE")))
+  }
+})

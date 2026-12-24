@@ -153,10 +153,78 @@ test_that("refits of singular lmer fits reach the optimum whatever the variance 
     expect_gt(short, 0)                                                # (lme4::refit() itself stops short)
     expect_identical(lme4::getME(near, "theta"), before)
   }
-  # a GLMM
-  d$n <- rpois(nrow(d), exp(1 + rnorm(6, 0, 0.4)[d$b]))
-  g <- quiet(lme4::glmer(n ~ A + x + (1 | b), d, family = poisson))
-  d$n2 <- sample(d$n)
-  expect_equal(as.numeric(logLik(quiet(pm_mer_refit(g, d$n2)))),
-               as.numeric(logLik(quiet(lme4::glmer(n2 ~ A + x + (1 | b), d, family = poisson)))), tolerance = 1e-5)
+})
+
+test_that("refits of glmer fits go through both stages of glmer()", {
+  skip_on_cran()
+  # (until the review of f8109f2: 5 units of log-likelihood short for the fit's own response, a p-value of
+  # 0.500 for 0.400)
+  set.seed(5)
+  d <- expand.grid(A = factor(1:3), B = factor(1:2), r = 1:3, g = factor(1:10))
+  d$x <- rnorm(180)
+  d$n <- rpois(180, exp(0.5 + rnorm(10, 0, 0.5)[d$g] + rnorm(10, 0, 0.3)[d$g]*d$x))
+  ll <- function(m) as.numeric(logLik(m))
+  for (f in list(n ~ A*B + x + (x | g), n ~ A + x + (1 | g))) {
+    m <- quiet(lme4::glmer(f, d, family = poisson))
+    before <- lme4::getME(m, c("theta", "beta"))
+    expect_equal(ll(quiet(pm_mer_refit(m, d$n))), ll(m), tolerance = 1e-6)
+    for (i in 1:2) {
+      d$n2 <- quiet(simulate(m, seed = i))[[1]]
+      expect_equal(ll(quiet(pm_mer_refit(m, d$n2))), ll(quiet(lme4::glmer(update(f, n2 ~ .), d, family = poisson))),
+                   tolerance = 1e-5)
+    }
+    expect_identical(lme4::getME(m, c("theta", "beta")), before)
+  }
+  b <- lme4::cbpp
+  y <- cbind(b$incidence, b$size - b$incidence)[sample(56), ]
+  for (k in c(0, 1, 5)) {
+    m <- quiet(lme4::glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), b, family = binomial, nAGQ = k))
+    expect_equal(ll(quiet(pm_mer_refit(m, y))),
+                 ll(quiet(lme4::glmer(y ~ period + (1 | herd), b, family = binomial, nAGQ = k))), tolerance = 1e-5)
+  }
+})
+
+test_that("random slopes of a factor or logical keep the coding of the fit when options(contrasts = ) changes", {
+  skip_on_cran()
+  # (until 2026-12-24 varcomp() SEs, R2_model() and raw permutations took the new coding without a word)
+  set.seed(3)
+  d <- expand.grid(A = factor(1:3), r = 1:6, g = factor(1:8))[-c(1, 5, 40), ]
+  d$L <- d$r > 3
+  d$V <- factor(c("u", "v", "w"))[(d$r - 1) %/% 2 + 1]
+  d$C <- as.character(d$V)
+  d$y <- rnorm(8)[d$g] + rnorm(8)[d$g]*d$L*1.5 + rnorm(24, 0, 0.7)[interaction(d$g, d$V)] + rnorm(nrow(d))
+  op <- set_contrasts("contr.sum")
+  on.exit(options(op))
+  fits <- list(quiet(lme4::lmer(y ~ A + (L | g), d)), quiet(lme4::lmer(y ~ A + L + (L | g), d)),
+               quiet(lme4::lmer(y ~ A + V + (V | g), d)), nlme::lme(y ~ A, random = ~ L | g, data = d),
+               nlme::lme(y ~ A, random = ~ C | g, data = d, control = nlme::lmeControl(opt = "optim")))
+  slope <- c(FALSE, TRUE, TRUE, FALSE, FALSE)                          # (bias_adjust: the slope variable in the grid)
+  if (requireNamespace("glmmTMB", quietly = TRUE)) {
+    fits <- c(fits, list(quiet(glmmTMB::glmmTMB(y ~ A + V + (V | g), d))))
+    slope <- c(slope, TRUE)
+  }
+  res <- function(i) {
+    m <- fits[[i]]
+    num <- function(x) as.matrix(Filter(is.numeric, as.data.frame(x)))
+    quiet(list(num(varcomp(m)), unlist(Filter(is.numeric, as.list(R2_model(m)))), num(predictmeans(m, "A")$means),
+               if (slope[i]) num(predictmeans(m, "A", trans = exp, bias_adjust = TRUE)$means)))
+  }
+  ref <- lapply(seq_along(fits), res)
+  expect_false(anyNA(ref[[1]][[1]]))
+  for (ctr in c("contr.treatment", "contr.helmert")) {
+    set_contrasts(ctr)
+    for (i in seq_along(fits)) expect_equal(res(i), ref[[i]], tolerance = 1e-5, info = paste(ctr, i))
+  }
+})
+
+test_that("CookD() of a gam with an empty cell is that of the lm fit", {
+  set.seed(1)
+  d <- expand.grid(A = letters[1:3], B = c("u", "v"), r = 1:4, stringsAsFactors = TRUE)
+  d <- d[!(d$A == "b" & d$B == "u") & !(d$A == "c" & d$B == "v" & d$r > 1), ]
+  d$x <- rnorm(nrow(d))
+  d$y <- rnorm(nrow(d)) + d$x
+  a <- quiet(CookD(mgcv::gam(y ~ A*B + x, data = d), plot = FALSE))
+  b <- quiet(CookD(lm(y ~ A*B + x, d), plot = FALSE))
+  expect_equal(as.numeric(a), as.numeric(b), tolerance = 1e-6)        # (NA: the only row of its cell)
+  expect_identical(sum(is.na(a)), 1L)
 })

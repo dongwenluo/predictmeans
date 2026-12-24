@@ -501,4 +501,9 @@ test_that("CookD() of geeglm fits with waves equals fits without each group", {
     drop(b %*% solve(vcov(g), b))/length(b)
   }, 0)
   expect_equal(unname(as.vector(quiet(CookD(g, "id", plot = FALSE)))), ref, tolerance = 1e-6)
+  # waves that are not those of the fit any more
+  w <- d$t
+  h <- geepack::geeglm(y ~ A + x, id = id, waves = w, data = d, corstr = "ar1")
+  w <- rev(w)
+  expect_error(quiet(CookD(h, "id", plot = FALSE)), "waves.*have changed since the fit")
 })

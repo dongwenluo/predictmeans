@@ -150,3 +150,17 @@ test_that("an offset, and an interaction written before its main effects", {
   h <- glm(n ~ B:A + offset(o) + A + B, poisson, d)
   expect_equal(quiet(predictmeans(g, "A"))$means, quiet(predictmeans(h, "A"))$means)
 })
+
+test_that("a raw polynomial of the year is tested as the centred one (lm()'s tolerance for aliased columns)", {
+  set.seed(4)
+  d <- expand.grid(A = factor(1:3), B = factor(1:3), year = 2001:2004, r = 1:2)
+  d <- d[!(d$A == "2" & d$B == "3"), ]
+  d$c <- d$year - 2002.5
+  d$y <- rnorm(nrow(d))
+  f <- function(m) {
+    square <- grep("2)", labels(terms(m)), value = TRUE, fixed = TRUE)
+    unlist(pm_anova(m, type = "III")[c("A", "B", "A:B", square), c("Df", "F value")], use.names = FALSE)
+  }
+  # (until 2026-12-24: "not testable", 0 df, with an empty cell)
+  expect_equal(f(lm(y ~ A*B + year + I(year^2), d)), f(lm(y ~ A*B + c + I(c^2), d)), tolerance = 1e-6)
+})

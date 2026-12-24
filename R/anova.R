@@ -602,12 +602,21 @@ pm_type3_numeric <- function(tt, mf, facs, ctr, Xf, coef_names) {
 }
 
 ## The null space of a design with aliased columns, on the scale of its columns (a column of zeros, the cell without
-## data of an interaction, keeps scale 1).
+## data of an interaction, keeps scale 1). The columns are aliased as lm() and lme4 decide it, by qr() with a
+## tolerance of 1e-7: the eigenvalues of X'X took year and year^2 of 2001 to 2004 as aliased, which lm() estimates.
 pm_alias_null <- function(X) {
   scale <- sqrt(colSums(X^2))
   scale[scale == 0] <- 1
-  e <- eigen(crossprod(sweep(X, 2, scale, "/")), symmetric = TRUE)
-  list(scale = scale, Null = e$vectors[, e$values < 1e-10 * max(e$values), drop = FALSE])
+  Z <- sweep(X, 2, scale, "/")
+  q <- qr(Z)
+  drop <- q$pivot[seq_len(ncol(X)) > q$rank]
+  keep <- q$pivot[seq_len(q$rank)]
+  N <- matrix(0, ncol(X), length(drop))
+  if (!length(drop)) return(list(scale = scale, Null = N))
+  N[keep, ] <- -backsolve(qr.R(q)[seq_along(keep), seq_along(keep), drop = FALSE],
+                          qr.qty(q, Z[, drop, drop = FALSE])[seq_along(keep), , drop = FALSE])
+  N[cbind(drop, seq_along(drop))] <- 1
+  list(scale = scale, Null = qr.Q(qr(N)))
 }
 
 ## The part of the hypotheses in the rows of L (coefficients of the design) that the data can estimate: L itself when

@@ -113,6 +113,14 @@ pm_bias_re_terms <- function(model, exclude = NULL, smooths = NULL) {
   f <- if (tmb) stats::formula(model, component = "cond") else stats::formula(model)
   fr <- if (tmb) model$frame else stats::model.frame(model)
   tt <- attr(fr, "terms")
+  # the contrasts of the fit (options(contrasts = ) may have changed since)
+  coded <- if (any(vapply(fr, pm_is_factor, NA)) && !all(vapply(vc, ncol, 1L) == 1)) {
+    pm_hidden_contrasts(model, pm_refit_data(model))
+  }
+  cols <- pm_refit_columns(coded)
+  for (v in intersect(names(cols), names(fr))) if (!is.null(attr(coded[[cols[[v]]]], "contrasts"))) {
+    fr[[v]] <- coded[[cols[[v]]]]
+  }
   pv <- list(vars = as.list(attr(tt, "variables"))[-1], pred = as.list(attr(tt, "predvars"))[-1])
   if (length(pv$pred) != length(pv$vars)) pv$pred <- pv$vars
   bars <- pm_findbars(f)

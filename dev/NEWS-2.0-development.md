@@ -6162,3 +6162,22 @@ branch.
   four parameters stopped short, by up to 2.5 and 5.1 units of log-likelihood; from exactly 0, 0 and 8. `pm_mer_refit()`
   now starts where the fit did (`pm_mer_start()`), and repeats the restarts of `semireg()` fits. All resampling of
   `lme4` fits goes through it. p-values of a regular design (Oats) unchanged; about 25% more time per refit.
+- 2026-12-24: Rule 1 review of `e3fadd3..f8109f2` (7 findings, all fixed).
+  (1) `pm_mer_refit()` of `glmer` fits, new in that range: `lme4::refit()` runs only the second stage of `glmer()`
+  (Nelder-Mead); from relative SDs of 1 it stopped up to 17 units of log-likelihood short with random slopes, and from
+  the fit's values (as before) up to 2.5. Both stages are now run: equal to `glmer()` itself (36 simulated responses of 3
+  models), and faster than before with scaled covariates. What stays short is what
+  `glmer()` leaves (0.6 with an unscaled covariate of 10 to 40; a bobyqa polish would gain it for the resamples only,
+  not for the user's fit, so it is not done).
+  (2) Random slopes of a logical after `options(contrasts = )` changed. Looking further: lme4 and glmmTMB use the argument
+  `contrasts` for the fixed part only, so a *factor* in both parts had its random part refitted in the new coding
+  (`varcomp()` SEs, raw permutations); `lme` fits do not store the coding of a logical, nor of a character variable in the
+  random part only (`R2_model()` wrong, Kenward-Roger lost). `pm_hidden_contrasts()` now tries every factor left of a bar,
+  the contrasts of the fixed part first; `pm_nlme_re_data()` finds the coding that gives the fitted values of each level;
+  `bias_adjust` uses them. Checked: 5 kinds of fit x logical, factor, character x with and without the variable in the fixed
+  part x 3 codings x 7 functions: equal to 1e-5, or the known stop for a logical in the fixed part of an `lme` fit.
+  (3) `survmeans()` with logicals. (4) `pm_alias_null()` took `year + I(year^2)` for 2001 to 2004 as aliased (eigenvalues
+  of X'X): now `qr()` with the tolerance of `lm()` and lme4. (5) The logical and model-form checks accept a stop of both fits
+  only for listed messages, and classes that stop at empty cells are checked with unequal cells; `CookD()` of `gam` fits
+  with aliased terms uses a generalised inverse (= the `lm` fit). (6) Wording (waves changed since the fit). (7) Test time
+  0.37 s: no change.

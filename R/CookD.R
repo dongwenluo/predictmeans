@@ -58,7 +58,7 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
   beta0  <- mp$coef
   names(beta0) <- pm_refit_names(names(beta0), mdf)
   vcovb <- mp$vcov
-  vb.inv <- solve(vcovb)
+  vb.inv <- pm_cookd_inverse(as.matrix(vcovb))
 
   failed <- NULL                               # the message of the first refit that stopped
   refit_coef <- function(keep) {
@@ -66,6 +66,8 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
       if (is.null(failed)) failed <<- conditionMessage(e)
       NULL
     })
+    # (a gam shares an effect without data out among its coefficients, where an lm has NA)
+    if (inherits(fit, "gam") && isTRUE(fit$rank < model$rank)) fit <- NULL
     b <- if (is.null(fit)) NULL else tryCatch(pm_model_parm(fit, df = 0)$coef, error = function(e) NULL)
     # a coefficient that the deletion leaves without data: no distance
     out <- rep(NA_real_, length(beta0))
@@ -106,6 +108,18 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
   names(CookD) <- rn
   if (plot) print(pm_cookd_plot(CookD, id, group))
   return(invisible(CookD))
+}
+
+## The inverse of the covariance of the coefficients. A gam with aliased terms (an empty cell) has a singular one: then
+## a generalised inverse, which gives the distance of the model without the aliased columns, as the differences between
+## its fits lie in the space of the covariance.
+pm_cookd_inverse <- function(V) {
+  s <- sqrt(diag(V))
+  s[!is.finite(s) | s == 0] <- 1
+  e <- eigen(V / outer(s, s), symmetric = TRUE)
+  ok <- e$values > 1e-13 * max(e$values)
+  if (all(ok)) return(solve(V))
+  tcrossprod(sweep(e$vectors[, ok, drop = FALSE], 2, sqrt(e$values[ok]), "/")) / outer(s, s)
 }
 
 ## The levels of the variable 'group' for the rows 'mdf' of the refits: a variable of the model, else of its data
