@@ -217,14 +217,61 @@ test_that("random slopes of a factor or logical keep the coding of the fit when 
   }
 })
 
-test_that("CookD() of a gam with an empty cell is that of the lm fit", {
+test_that("CookD() of a gam with an empty cell is that of the lm or glm fit", {
+  skip_on_cran()
   set.seed(1)
-  d <- expand.grid(A = letters[1:3], B = c("u", "v"), r = 1:4, stringsAsFactors = TRUE)
+  d <- expand.grid(A = letters[1:3], B = c("u", "v"), r = 1:5, stringsAsFactors = TRUE)
   d <- d[!(d$A == "b" & d$B == "u") & !(d$A == "c" & d$B == "v" & d$r > 1), ]
   d$x <- rnorm(nrow(d))
   d$y <- rnorm(nrow(d)) + d$x
-  a <- quiet(CookD(mgcv::gam(y ~ A*B + x, data = d), plot = FALSE))
-  b <- quiet(CookD(lm(y ~ A*B + x, d), plot = FALSE))
-  expect_equal(as.numeric(a), as.numeric(b), tolerance = 1e-6)        # (NA: the only row of its cell)
-  expect_identical(sum(is.na(a)), 1L)
+  d$n <- rpois(nrow(d), 4)
+  d$AB <- droplevels(interaction(d$A, d$B))
+  ck <- function(m) as.numeric(quiet(CookD(m, plot = FALSE)))
+  ref <- ck(lm(y ~ A*B + x, d))
+  expect_identical(sum(is.na(ref)), 1L)                                # (the only row of its cell)
+  # (the fits differ in the column they leave out, and so may a fit and its refits)
+  expect_equal(ck(mgcv::gam(y ~ A*B + x, data = d)), ref, tolerance = 1e-6)
+  expect_equal(ck(mgcv::gam(y ~ A*B + x, data = d, method = "REML")), ref, tolerance = 1e-6)
+  expect_equal(ck(mgcv::bam(y ~ A*B + x, data = d)), ref, tolerance = 1e-6)
+  expect_equal(ck(mgcv::gam(n ~ A*B + x, poisson, d)), ck(glm(n ~ A*B + x, poisson, d)), tolerance = 1e-4)
+  # a smooth, and two linear predictors: the same model with one factor for the cells
+  expect_equal(ck(mgcv::gam(y ~ A*B + s(x, k = 4, sp = 1), data = d)),
+               ck(mgcv::gam(y ~ AB + s(x, k = 4, sp = 1), data = d)), tolerance = 1e-6)
+  g <- function(f) mgcv::gam(f, family = mgcv::gaulss(), data = d[-which(d$A == "c" & d$B == "v"), ])
+  expect_equal(ck(g(list(y ~ A*B + x, ~ B))), ck(g(list(y ~ AB + x, ~ B))), tolerance = 1e-4)
+})
+
+test_that("CookD() with a quadratic of the year: as with the year centred", {
+  skip_on_cran()
+  set.seed(1)
+  d <- expand.grid(r = 1:4, year = 2001:2006)
+  d$A <- gl(3, 1, 24)
+  d$n <- rpois(24, 4)
+  d$y <- rnorm(24)
+  d$g <- factor(d$r)
+  d$c <- d$year - 2003.5
+  ck <- function(m) as.numeric(quiet(CookD(m, plot = FALSE)))
+  # (it gave 0.024 for 0.044: a direction of the covariance was taken for an aliased one)
+  expect_equal(ck(glm(n ~ A + year + I(year^2), poisson, d)), ck(glm(n ~ A + c + I(c^2), poisson, d)), tolerance = 2e-3)
+  expect_equal(ck(nlme::gls(y ~ A + year + I(year^2), d)), ck(nlme::gls(y ~ A + c + I(c^2), d)), tolerance = 2e-3)
+  expect_equal(ck(quiet(lme4::lmer(y ~ A + year + I(year^2) + (1 | g), d))),
+               ck(quiet(lme4::lmer(y ~ A + c + I(c^2) + (1 | g), d))), tolerance = 5e-3)
+})
+
+test_that("refits of glmer fits with a cs() term whose SD or correlation is at its bound", {
+  skip_on_cran()
+  skip_if_not_installed("lme4", "2.0")
+  set.seed(8)
+  d <- expand.grid(t = 1:6, A = factor(1:2), g = factor(1:12))
+  d$x <- rnorm(nrow(d))
+  d$b <- rbinom(nrow(d), 1, plogis(0.5 * rnorm(12)[d$g]))
+  m <- quiet(lme4::glmer(b ~ A + cs(1 + x | g), d, family = binomial))
+  set.seed(1)
+  ll <- vapply(1:6, function(i) {
+    d$b <<- sample(d$b)
+    c(logLik(quiet(pm_mer_refit(m, d$b))), logLik(quiet(update(m, data = d))))
+  }, numeric(2))
+  expect_false(anyNA(ll))                                              # (a third of them stopped)
+  expect_equal(ll[1, ], ll[2, ], tolerance = 1e-4)
+  expect_null(pm_mer_inside(quiet(lme4::lmer(x ~ A + (1 | g), d))))
 })

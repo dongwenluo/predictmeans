@@ -58,7 +58,7 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
   beta0  <- mp$coef
   names(beta0) <- pm_refit_names(names(beta0), mdf)
   vcovb <- mp$vcov
-  vb.inv <- pm_cookd_inverse(as.matrix(vcovb))
+  vb.inv <- pm_cookd_inverse(as.matrix(vcovb), model)
 
   failed <- NULL                               # the message of the first refit that stopped
   refit_coef <- function(keep) {
@@ -110,16 +110,50 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
   return(invisible(CookD))
 }
 
-## The inverse of the covariance of the coefficients. A gam with aliased terms (an empty cell) has a singular one: then
-## a generalised inverse, which gives the distance of the model without the aliased columns, as the differences between
-## its fits lie in the space of the covariance.
-pm_cookd_inverse <- function(V) {
+## The inverse of the covariance V of the coefficients (scaled first: year and year^2 are nearly collinear). A gam with
+## aliased terms (an empty cell) has no unique coefficients, and a refit may drop another of them: then the distance is
+## that of the functions of the coefficients that the data determine, C'(b - b(-i)) with covariance C'VC, as in the lm
+## or glm without the aliased columns.
+pm_cookd_inverse <- function(V, model = NULL) {
+  p <- ncol(V)
+  if (inherits(model, "gam") && isTRUE(model$rank < p)) {
+    X <- stats::predict(model, type = "lpmatrix")
+    lpi <- attr(X, "lpi")
+    # (several linear predictors: each its own rows; and the penalties, which determine coefficients too)
+    X <- if (length(lpi) < 2) matrix(X, ncol = p) else do.call(rbind, lapply(lpi, function(k) {
+      X[, -k] <- 0
+      matrix(X, ncol = p)
+    }))
+    for (s in model$smooth) for (S in s$S) {
+      k <- s$first.para:s$last.para
+      rows <- matrix(0, nrow(S), p)
+      rows[, k] <- S * sqrt(sum(X[, k]^2) / max(sum(S^2), 1e-300))
+      X <- rbind(X, rows)
+    }
+    alias <- pm_alias_null(X)                              # (in the scale of the columns; R/anova.R)
+    k <- ncol(alias$Null)
+    if (k != p - model$rank) {
+      stop("CookD(): the coefficients of this gam that the data do not determine could not be found (", k, " in its ",
+           "design, ", p - model$rank, " in the fit). Leave out the aliased terms, or centre the ",
+           "covariates.", call. = FALSE)
+    }
+    C <- qr.Q(qr(alias$Null), complete = TRUE)[, -seq_len(k), drop = FALSE] * alias$scale
+    return(C %*% pm_scaled_inverse(crossprod(C, V %*% C)) %*% t(C))
+  }
+  pm_scaled_inverse(V)
+}
+
+pm_scaled_inverse <- function(V) {
   s <- sqrt(diag(V))
-  s[!is.finite(s) | s == 0] <- 1
-  e <- eigen(V / outer(s, s), symmetric = TRUE)
-  ok <- e$values > 1e-13 * max(e$values)
-  if (all(ok)) return(solve(V))
-  tcrossprod(sweep(e$vectors[, ok, drop = FALSE], 2, sqrt(e$values[ok]), "/")) / outer(s, s)
+  if (any(!is.finite(s) | s == 0)) {
+    stop("CookD(): the fit has no finite SE for ", paste(utils::head(colnames(V)[!is.finite(s) | s == 0], 4),
+         collapse = ", "), " (its Hessian is not positive definite). Simplify the model, or centre covariates with ",
+         "large values, e.g. I(year - 2000).", call. = FALSE)
+  }
+  tryCatch(solve(V / outer(s, s), tol = 1e-17) / outer(s, s), error = function(e) {
+    stop("CookD(): the coefficients are too close to collinear for a distance (", conditionMessage(e), "). Centre or ",
+         "rescale the covariates, e.g. I(year - 2000).", call. = FALSE)
+  })
 }
 
 ## The levels of the variable 'group' for the rows 'mdf' of the refits: a variable of the model, else of its data

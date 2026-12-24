@@ -288,14 +288,17 @@ pm_coding_not_for <- paste(sep = "|",
   "^No main-effect term of this clmm", "need a glmmTMB model without zero inflation", "^For class 'scam'",
   "^svyglm fits can't be refitted", "have a vector of means: predictmeans\\(\\) gives their class prob",
   "gam.vcomp\\(\\) failed", "^For class 'mmes'", "^Type III likelihood ratio tests need a complete design",
-  "The model has no covariates", "^The design of the multinom fit is rank deficient")
+  "^The design of the multinom fit is rank deficient")
 
-## Both fits stop: right only when the message says that the function is not for this class or design ('stop': the error
-## of one of them); "" then, else the message.
-pm_both_stop <- function(stop) {
-  m <- conditionMessage(stop)
-  if (grepl(pm_coding_not_for, m)) "" else paste("both stop:", m)
+## Both fits stop: right only when both messages say that the function is not for this class or design; "" then, else
+## the messages.
+pm_both_stop <- function(a, b, cls) {
+  m <- unique(c(conditionMessage(a), conditionMessage(b)))
+  known <- grepl(pm_coding_not_for, m) | (cls %in% pm_no_covariate & grepl("The model has no covariates", m))
+  if (all(known)) "" else paste("both stop:", paste(m[!known], collapse = " / "))
 }
+## (the entries of the class list whose model has no covariate)
+pm_no_covariate <- "tmb_outside"
 
 ## coxme and sommer fits do not store the contrasts of their factors, nor lme, gls and coxme fits those of a logical:
 ## read under other options(contrasts = ) they stop and say so
@@ -330,7 +333,7 @@ pm_logical_run <- function(cls, kind = c("cell", "coding")) {
     f <- pm_coding_functions[[fn]]
     ra <- try_q(f(a, "A"))
     rb <- try_q(f(b, "A"))
-    msg <- if (inherits(ra, "error") && inherits(rb, "error")) pm_both_stop(ra) else
+    msg <- if (inherits(ra, "error") && inherits(rb, "error")) pm_both_stop(ra, rb, cls) else
       if (inherits(rb, "error")) paste("logical stops:", conditionMessage(rb)) else
       if (inherits(ra, "error")) paste("factor stops:", conditionMessage(ra)) else pm_messy_diff(ra, rb, tol = 1e-2)
     if (kind == "coding" && grepl(pm_coding_not_stored, msg)) next
@@ -380,7 +383,7 @@ pm_form_run <- function(cls, empty = TRUE) {
     if (fn == "CookD") f <- function(m, term) pmin(pm_coding_functions[[fn]](m, term), 10)
     ra <- try_q(f(a, "A"))
     rb <- try_q(f(b, "A"))
-    msg <- if (inherits(ra, "error") && inherits(rb, "error")) pm_both_stop(ra) else
+    msg <- if (inherits(ra, "error") && inherits(rb, "error")) pm_both_stop(ra, rb, cls) else
       if (inherits(rb, "error")) paste("the other form stops:", conditionMessage(rb)) else
       if (inherits(ra, "error")) paste("only the other form works:", conditionMessage(ra)) else
         pm_messy_diff(ra, rb, tol = 1e-2)
@@ -408,7 +411,7 @@ pm_coding_run <- function(cls, functions = names(pm_coding_functions)) {
     ra <- try_q(f(a, "A"))
     rb <- try_q(f(b, "A"))
     msg <- if (inherits(ra, "error") && inherits(rb, "error")) {
-      pm_both_stop(ra)
+      pm_both_stop(ra, rb, cls)
     } else if (inherits(rb, "error")) {
       paste("stops:", conditionMessage(rb))
     } else if (inherits(ra, "error")) paste("stops:", conditionMessage(ra)) else pm_messy_diff(ra, rb, tol = 1e-2)

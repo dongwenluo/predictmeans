@@ -83,3 +83,18 @@ test_that("refits of lmer fits with a missing response work with every lme4 vers
   res <- suppressMessages(permlmer(m0, update(m, REML = FALSE), nperm = 9, seed = 1))
   expect_true(is.finite(res$`Perm-p`[2]))
 })
+
+test_that("permlmer() counts lme4's convergence warnings of the permuted refits", {
+  skip_on_cran()
+  O <- as.data.frame(nlme::Oats)
+  m0 <- lme4::lmer(yield ~ nitro + (1 | Block), O)
+  m1 <- lme4::lmer(yield ~ nitro + (1 | Block/Variety), O)
+  expect_null(pm_mer_refit(m1, rev(O$yield))@optinfo$derivs)
+  expect_false(is.null(pm_mer_refit(m1, rev(O$yield), check = TRUE)@optinfo$derivs))     # (what lme4's check reads)
+  local_mocked_bindings(pm_mer_refit = function(model, y, check = FALSE) {
+    if (check) warning("Model failed to converge with max|grad| = 0.01")
+    model
+  })
+  expect_message(r <- permlmer(m0, m1, nperm = 5, seed = 1), "5 of 5 permuted refits had an lme4 convergence warning")
+  expect_identical(attr(r, "convergence"), 5L)
+})

@@ -775,11 +775,12 @@ pm_fixef <- function(model) {
 ## - glmer: the second stage (Nelder-Mead) from the fit's values stops up to 2.5 units short with random slopes, and
 ##   from 1 up to 17 (Rule 1 review of f8109f2), so it needs the first.
 ## semireg() fits: with the restarts of the fit (pm_sr_restart()). An lmer refit leaves out the derivatives at the
-## optimum (a quarter of its time), which only lme4's convergence check reads; vcov() of a glmer fit uses them.
-pm_mer_refit <- function(model, y) {
+## optimum (a quarter of its time), which only lme4's convergence check reads ('check = TRUE': permlmer() counts its
+## warnings); vcov() of a glmer fit uses them.
+pm_mer_refit <- function(model, y, check = FALSE) {
   na <- attr(model@frame, "na.action")
   if (!is.null(na) && is.null(dim(y)) && is.null(attr(y, "na.action"))) attr(y, "na.action") <- na
-  if (lme4::isLMM(model)) model@optinfo$derivs <- NULL
+  if (lme4::isLMM(model) && !check) model@optinfo$derivs <- NULL
   from <- function(m, theta, ...) {
     m@pp <- model@pp$copy()                                            # (not in the user's fit)
     m@pp$setTheta(theta)
@@ -789,10 +790,19 @@ pm_mer_refit <- function(model, y) {
   if (lme4::isGLMM(model) && model@devcomp$dims[["nAGQ"]] > 0) {
     m <- model
     m@devcomp$dims[["nAGQ"]] <- 0L
-    first <- from(m, start, control = lme4::glmerControl(optimizer = "bobyqa", calc.derivs = FALSE))
+    ctl <- lme4::glmerControl(optimizer = "bobyqa", calc.derivs = FALSE)
+    first <- tryCatch(from(m, start, control = ctl), error = function(e) {
+      th <- pm_mer_inside(model)                                       # (from the fit's values, for cs() and ar1())
+      if (is.null(th)) stop(e)
+      from(m, th, control = ctl)
+    })
     m <- model
     m@beta <- unname(lme4::fixef(first))
-    return(from(m, lme4::getME(first, "theta")))
+    return(tryCatch(from(m, lme4::getME(first, "theta")), error = function(e) {
+      th <- pm_mer_inside(first)
+      if (is.null(th)) stop(e)
+      from(m, th)
+    }))
   }
   fit <- from(model, start)
   if (methods::is(model, "semerMod") && lme4::isLMM(model)) {
@@ -805,6 +815,20 @@ pm_mer_refit <- function(model, y) {
     }
   }
   fit
+}
+
+## The theta of a fit with structured random effects (cs(), ar1(); lme4 2.0), its SDs and correlations moved 0.001
+## inside their bounds: lme4::refit() reads its start from theta, which has no correlation when an SD is 0 and may be
+## past a bound of the correlation by rounding, and stops then. NULL for other fits.
+pm_mer_inside <- function(model) {
+  up <- if (methods::.hasSlot(model, "upper")) model@upper
+  if (!any(is.finite(up))) return(NULL)                                # (no correlation parameter)
+  fun <- function(f) getExportedValue("lme4", f)                       # (not exported by lme4 before 2.0)
+  covs <- fun("getReCovs")(model)
+  term <- rep(seq_along(covs), vapply(covs, function(v) as.integer(fun("getParLength")(v)), 1L))
+  i <- seq_along(term)
+  par <- pmin(pmax(model@optinfo$val[i], lme4::getME(model, "lower")[i] + 1e-3), up[i] - 1e-3)
+  unlist(lapply(seq_along(covs), function(k) fun("getTheta")(fun("setPar")(covs[[k]], par[term == k], 0L))))
 }
 
 ## lme4's start: the relative covariance factor is the identity.
