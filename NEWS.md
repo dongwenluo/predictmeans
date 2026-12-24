@@ -328,6 +328,14 @@
 
 * `varcomp()` of singular `glmer()` fits (lme4 2.1): the SEs were wrong (0.22 instead of 0.08 in an example).
 
+* **Fits on rescaled covariates** (`lmerControl(autoscale = TRUE)` of lme4 2.1, or `check.scaleX` with "rescale"; also
+  `glmer()`): SEs and df were partly those of the rescaled columns (an SE of 0.24 instead of 0.72, 0.3 df instead of
+  12). All results are now those of the same fit in your units. Centred columns without an intercept are another model
+  than the formula's: this stops, with what to do.
+
+* `anova()` Type III of a model with an aliased covariate and no factor stopped with "0 (non-NA) cases"; it now gives
+  the tests, with 0 df for the aliased covariates.
+
 ## Changes to the result tables
 
 * `print()` of a `contrastmeans()` result says what its equivalence test tests and leaves out the SEs of the ratios

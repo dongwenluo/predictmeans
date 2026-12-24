@@ -679,7 +679,7 @@ pm_type3_map_cells <- function(model, coef_names, tt, mf, facs, ctr, Xf) {
     attr(x, "contrasts") <- ctr[[v]]
     x
   }), optional = TRUE)
-  dat <- unique(dat)
+  dat <- if (length(fvars)) unique(dat) else data.frame(row.names = 1)          # (covariates only: one cell)
   dat <- dat[rep(seq_len(nrow(dat)), 2), , drop = FALSE]
   dat$.pm_y <- as.numeric(seq_len(nrow(dat)))
   vars_of <- lapply(stats::setNames(labs, labs), function(k) rownames(fac)[fac[, k] > 0])
@@ -696,7 +696,7 @@ pm_type3_map_cells <- function(model, coef_names, tt, mf, facs, ctr, Xf) {
     if (from) s <- Reduce(function(a, k) sub(plain[[k]], written[k], a, fixed = TRUE), seq_along(plain), s)
     paste(sort(s), collapse = ":")
   }, "")
-  pos <- match(parts(colnames(Xc), TRUE), parts(colnames(Xf)[own], FALSE))
+  pos <- match(parts(as.character(colnames(Xc)), TRUE), parts(colnames(Xf)[own], FALSE))    # (~ 0 + x: no columns)
   own <- own[pos]
   kept <- !is.na(stats::coef(cells))
   M <- if (!anyNA(pos) && !anyDuplicated(pos)) qr.coef(qr(Xc[, kept, drop = FALSE]), Xc)

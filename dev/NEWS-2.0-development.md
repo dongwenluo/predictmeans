@@ -6320,7 +6320,7 @@ branch.
   `gls(corExp(nugget = TRUE))` to 1e-7 for estimates, SEs and df (KR, Satterthwaite) and for `varcomp()`; `ar1` and
   `cs` = dwreml to 1e-4; 540 random fits (one SD or one each, weights, a second term, correlations -0.4 to 1): the
   information by formula and by numerical derivatives agree to 1e-5. Tests: `test-mer-cov.R`. `semireg()` still
-  refuses these terms (`semireg_tmb()` has them). Found on the way, fixed next: `lmerControl(autoscale = TRUE)`.
+  refuses these terms (`semireg_tmb()` has them). Found on the way: `lmerControl(autoscale = TRUE)` (below).
 - 2026-12-24: a correlation of +-1 in an unstructured term of `lmer()`/`semireg()`. The derivatives by the
   (co)variances are not 0 at that bound, so the observed information was often not positive definite (20% of the
   singular fits of `(x | id)`, 12 groups) and the Kenward-Roger df nonsense in the rest (tenth percentile 1.7 where
@@ -6335,3 +6335,15 @@ branch.
   differs a little: median ratio 0.998). Type I error of the 5% t tests in 570 null data sets: 3 to 7%, as
   Satterthwaite. `glmer()`: lme4 2.1 stores no Hessian for singular fits, and `varcomp()` then took its deviance
   function as one of theta alone (it is of theta and beta): SE 0.218 instead of 0.076. Tests: `test-mer-cov.R`.
+- 2026-12-24: lme4 fits on rescaled columns (`autoscale = TRUE`, `check.scaleX = "...rescale"`). `getME(, "X")` is the
+  scaled X, `fixef()`/`vcov()` are converted back by lme4 except with one covariate or after a dropped column, so
+  Kenward-Roger mixed two units. One conversion at the entry of every front end, `pm_mer_unscale()`
+  (`R/utils-refit.R`, called by `pm_unpad()`): the fit with X, coefficients, decomposition, REML criterion and
+  (`glmer()`) the Hessian of the optimiser in the original units; refits come back through it too (`pm_refit()`,
+  `pm_check_refit()`), response refits run on the user's scale first (`pm_mer_refit()`: `lme4::refit()` of a `glmer()`
+  fit with a covariate of size 1500 fails unscaled), deviance functions and `semireg()` leave the rescaling out
+  (`pm_mer_plain_control()`). Checks: 5 `lmer()` models and 2 `glmer()` models in 20 functions against the plain fit,
+  1e-4 or better; `glmer()` SEs equal those of the fit with the covariate in small units to 1e-7. Tests:
+  `test-mer-rescaled.R`.
+- 2026-12-24: `anova()` Type III with an aliased covariate and no factor term (also `~ 0 + x`): `pm_type3_map_cells()`
+  had no row for its one cell. Test in `test-anova-empty.R`.

@@ -181,8 +181,9 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
   # penalised bases; they are kept for the model's own random terms
   # (pm_sr_check_nlev()), and the placeholder factors keep all their levels
   wide <- pm_sr_wide(st)
+  ctl <- pm_mer_plain_control(control)                     # (X in the original units; R/utils-refit.R)
+  if (!identical(ctl, control)) fc$control <- ctl
   if (length(wide)) {
-    ctl <- control
     ctl$checkControl$check.nobs.vs.nlev <- "ignore"
     ctl$checkControl$check.nobs.vs.nRE <- "ignore"
     fc$control <- ctl

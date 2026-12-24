@@ -8,7 +8,7 @@
 ## fitted. With check = TRUE it also verifies that the refit has the same
 ## coefficients as the original model.
 pm_refit <- function(model, data = NULL, ..., check = FALSE) {
-  fit <- eval(pm_refit_call(model, data, list(...)), pm_fit_env(model))
+  fit <- pm_mer_unscale(eval(pm_refit_call(model, data, list(...)), pm_fit_env(model)))
   if (check) {
     old <- names(pm_fixef(model))
     new <- pm_refit_names(names(pm_fixef(fit)), data)
@@ -27,7 +27,7 @@ pm_refitter <- function(model, data, ...) {
   env <- pm_fit_env(model)
   function(data) {
     cl$data <- data
-    eval(cl, env)
+    pm_mer_unscale(eval(cl, env))
   }
 }
 
@@ -53,6 +53,10 @@ pm_check_nlme_refit <- function(model, data) {
 pm_refit_call <- function(model, data = NULL, args = list()) {
   cl <- pm_fit_call(model)
   for (nm in names(args)) cl[[nm]] <- args[[nm]]
+  # (a deviance function of the coefficients in the original units)
+  if (isTRUE(args$devFunOnly) && !is.null(cl$control)) {
+    cl$control <- pm_mer_plain_control(eval(cl$control, pm_fit_env(model)))
+  }
   if (!is.null(data)) {
     # (lm, aov, glm: terms objects, which keep the names of the coefficients and tests)
     cl <- pm_call_data(cl, data, pm_fit_env(model),
@@ -251,6 +255,7 @@ pm_same_cols <- function(x, ref) {
 ## with 'coefs', the same coefficients to a tenth of their standard error when it is a refit to all the rows. The guard
 ## of the refits: one that is another model gave wrong numbers without a word (Rule 1 reviews of 2026-12-24).
 pm_check_refit <- function(model, fit, data = NULL, coefs = FALSE) {
+  fit <- pm_mer_unscale(fit)
   other <- function() if (inherits(model, "geeglm") && !is.null(stats::getCall(model)$waves)) pm_gee_waves_stop() else
     stop("a refit to the rows of the fit is not the same model as the fit: please report this, with the call of the ",
          "model", call. = FALSE)
@@ -516,18 +521,100 @@ pm_refit_same_rows <- function(model, refit) {
   pm_unpad(fit)                                        # (its call may say na.exclude)
 }
 
+## An lme4 fit made on rescaled fixed-effect columns (lmerControl(autoscale = TRUE) of lme4 2.1, or check.scaleX with
+## "rescale") in the original units: the same fit, X, coefficients and their covariance of the data's own columns. lme4
+## converts some of its results itself, but not all: fixef() and vcov() of a fit with one covariate, or after a column
+## was dropped, are those of the scaled column, and X always is (0.24 for an SE of 0.72, and 0.3 for 12 df, before
+## 2026-12-24). Centred columns without an intercept are another model: a stop. The fit as it was is kept for refits.
+pm_mer_unscale <- function(model) {
+  scaled <- model
+  # (semireg() builds its own X, always in the original units: pm_mer_plain_control())
+  if (!inherits(model, "merMod") || methods::is(model, "semerMod")) return(model)
+  X <- lme4::getME(model, "X")
+  j <- setdiff(seq_len(ncol(X)), match("(Intercept)", colnames(X)))[1]
+  # (dropping columns loses lme4's attribute: a column with SD 1 tells)
+  if (is.null(attr(X, "scaled:scale")) &&
+      (is.null(attr(X, "col.dropped")) || is.na(j) || !isTRUE(abs(stats::sd(X[, j]) - 1) < 1e-10))) return(model)
+  X0 <- tryCatch(stats::model.matrix(stats::formula(model, fixed.only = TRUE), model@frame, attr(X, "contrasts")),
+                 error = function(e) NULL)
+  if (is.null(X0) || !all(colnames(X) %in% colnames(X0))) {
+    pm_adapter_stop("This model was fitted on rescaled columns (autoscale or check.scaleX in its control), and the ",
+                    "original columns are not found from its model frame. Refit it without rescaling.")
+  }
+  Xr <- X
+  Xr[] <- X0[, colnames(X), drop = FALSE]
+  if (isTRUE(all.equal(Xr, X, tolerance = 1e-12, check.attributes = FALSE))) return(model)
+  attr(Xr, "scaled:center") <- attr(Xr, "scaled:scale") <- NULL
+  # X = (Xr - center) / size, by column; from the columns, not by regression: year and year^2 are nearly collinear
+  int <- match("(Intercept)", colnames(X))
+  col <- setdiff(seq_len(ncol(X)), int)
+  size <- replace(rep(1, ncol(X)), col, apply(Xr[, col, drop = FALSE], 2, stats::sd) /
+                    apply(X[, col, drop = FALSE], 2, stats::sd))
+  center <- replace(colMeans(Xr) - size * colMeans(X), int[!is.na(int)], 0)
+  center[abs(center) < 1e-10 * apply(abs(Xr), 2, max)] <- 0
+  off <- max(abs(sweep(sweep(Xr, 2, center), 2, size, "/") - X))
+  if (!isTRUE(off <= 1e-6 * max(abs(X))) || (is.na(int) && any(center != 0))) {
+    pm_adapter_stop("This model was fitted on centred columns without an intercept (lmerControl(autoscale = TRUE)), ",
+                    "which is not the model of its formula. Refit it without autoscale.")
+  }
+  J <- diag(size, nrow = length(size))                                 # d (scaled coefficients) / d (coefficients)
+  if (!is.na(int)) J[int, col] <- center[col]
+  b <- model@beta / size
+  if (!is.na(int)) b[int] <- b[int] - sum(b[col] * center[col])
+  old <- model@pp
+  pp <- tryCatch({
+    pp <- lme4::merPredD$new(X = Xr, Zt = old$Zt, Lambdat = old$Lambdat, Lind = old$Lind, theta = model@theta + 0,
+                             n = nrow(Xr))
+    pp$updateXwts(old$Xwts + 0)
+    pp$updateDecomp()
+    pp
+  }, error = function(e) NULL)
+  if (is.null(pp)) {
+    pm_adapter_stop("The covariates of this fit (autoscale or check.scaleX in its control) are collinear to rounding ",
+                    "in their own units. Centre them in the data, e.g. year - 2000, and refit.")
+  }
+  pp$setDelb(b)
+  pp$setDelu(model@u + 0)
+  cmp <- model@devcomp$cmp
+  shift <- pp$ldRX2() - cmp[["ldRX2"]]
+  cmp[["ldRX2"]] <- pp$ldRX2()
+  if (lme4::isREML(model)) cmp[["REML"]] <- cmp[["REML"]] + shift
+  model@devcomp$cmp <- cmp
+  model@beta <- b
+  model@pp <- pp
+  # (glmer: vcov() takes the Hessian of the optimiser, in theta and the coefficients)
+  H <- model@optinfo$derivs$Hessian
+  nth <- length(model@theta)
+  if (is.matrix(H) && nrow(H) == nth + length(b)) {
+    J <- as.matrix(Matrix::bdiag(diag(nth), J))
+    model@optinfo$derivs$Hessian <- crossprod(J, H %*% J)
+    model@optinfo$derivs$gradient <- drop(crossprod(J, model@optinfo$derivs$gradient))
+  }
+  attr(model, "pm_scaled") <- scaled                                   # (for pm_mer_refit())
+  model
+}
+
+## The control of a fit without lme4's rescaling of the fixed-effect columns.
+pm_mer_plain_control <- function(control) {
+  if (isTRUE(control$checkControl$autoscale)) control$checkControl["autoscale"] <- list(NULL)
+  if (any(grepl("rescale", control$checkControl$check.scaleX))) control$checkControl$check.scaleX <- "ignore"
+  control
+}
+
 ## A fit made with na.action = na.exclude, as one made with na.omit (the same fit): its residuals, fitted values and
-## weights are then those of the rows used, not padded with NA. For the front ends (pm_unsupported_stop()).
-pm_unpad <- function(model) {
+## weights are then those of the rows used, not padded with NA. An lme4 fit on rescaled columns: in the original units.
+## For the front ends (pm_unsupported_stop()).
+pm_unpad <- function(model, unscale = TRUE) {
   om <- function(x) {
     a <- attr(x, "na.action")
     if (inherits(a, "exclude")) attr(x, "na.action") <- structure(a, class = "omit")
     x
   }
   if (inherits(model, "semireg")) {
-    model$semer <- pm_unpad(model$semer)
+    model$semer <- pm_unpad(model$semer, unscale = FALSE)
   } else if (inherits(model, "merMod")) {
     if (inherits(attr(model@frame, "na.action"), "exclude")) model@frame <- om(model@frame)
+    if (unscale) model <- pm_mer_unscale(model)
   } else if (!isS4(model) && is.list(model)) {
     if (inherits(model$na.action, "exclude")) class(model$na.action) <- "omit"
     for (nm in intersect(c("model", "frame"), names(model))) {
@@ -787,6 +874,8 @@ pm_fixef <- function(model) {
 ## optimum (a quarter of its time), which only lme4's convergence check reads ('check = TRUE': permlmer() counts its
 ## warnings); vcov() of a glmer fit uses them.
 pm_mer_refit <- function(model, y, check = FALSE) {
+  scaled <- attr(model, "pm_scaled")                     # (the user's rescaling helps the search: pm_mer_unscale())
+  if (!is.null(scaled)) return(pm_mer_unscale(pm_mer_refit(scaled, y, check)))
   na <- attr(model@frame, "na.action")
   if (!is.null(na) && is.null(dim(y)) && is.null(attr(y, "na.action"))) attr(y, "na.action") <- na
   if (lme4::isLMM(model) && !check) model@optinfo$derivs <- NULL
@@ -806,7 +895,7 @@ pm_mer_refit <- function(model, y, check = FALSE) {
       from(m, th, control = ctl)
     })
     m <- model
-    m@beta <- unname(lme4::fixef(first))
+    m@beta <- first@beta
     return(tryCatch(from(m, lme4::getME(first, "theta")), error = function(e) {
       th <- pm_mer_inside(first)
       if (is.null(th)) stop(e)

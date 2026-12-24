@@ -180,6 +180,9 @@ effective**. Check every change against all four before it is done:
   theta) are read only by `pm_mer_cov()` / `pm_mer_par()` (`R/mer-cov.R`), VarCorr() through `pm_mer_varcorr()`.
   Kenward-Roger is first-order with the observed information, as for `gls`; a correlation at its bound is known, also
   +-1 in an unstructured term (`pm_mer_singular()`), and the parameters for numerical derivatives are `pm_mer_varpar()`.
+- lme4 fits on rescaled columns (`autoscale`, `check.scaleX`; 2026-12-24) are converted to the original units at the
+  entry of every front end (`pm_unpad()` -> `pm_mer_unscale()`, `R/utils-refit.R`): code behind it reads X, coefficients
+  and `vcov()` in one unit. Refits to a new response run on the user's scale (`pm_mer_refit()`).
 - semireg refits (`pm_sr_refit()`, `R/semireg-anova.R`) take weights and
   offset from `fit$refit` for both engines. For glmmTMB the offset comes from
   `tmbf$data.tmb$offset` (glmmTMB's model frame holds the call's offset twice);
