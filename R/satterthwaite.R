@@ -14,6 +14,7 @@ pm_satt_parts <- function(model) {
   if (is.null(Jac)) {
     Jac <- numDeriv::jacobian(func = get_covbeta, x = vp$varpar, devfun = vp$devfun)
     vp$devfun(vp$varpar[-length(vp$varpar)])  # leave the deviance function at the optimum
+    if (!is.null(vp$basis)) Jac <- apply(Jac, 2, function(v) vp$basis$back(matrix(v, p)))
   }
   structure(list(vcov_beta = as.matrix(stats::vcov(model)),
                  vcov_varpar = vp$vcov_varpar,

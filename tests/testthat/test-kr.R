@@ -122,3 +122,43 @@ test_that("KR: observed information that is not positive definite falls back to 
     }
   }
 })
+
+test_that("a quadratic of the year gives the SEs and df of the centred year", {
+  skip_on_cran()
+  # (rounding: the SEs of the lmer means were 34 instead of 0.39, the df 0.004 instead of 4.8, and those of lme and gls
+  # fell back to other df)
+  set.seed(2)
+  d <- expand.grid(r = 1:6, t = 1:8)
+  d$A <- gl(3, 1, 48)
+  d$g <- factor(d$r)
+  d$z <- rnorm(48)
+  d$y <- rnorm(48) + rnorm(6)[d$g] + rnorm(6)[d$g] * d$z
+  d$cen <- d$t - 4.5
+  d$year <- d$t + 2000
+  fits <- list(
+    lmer = function(f) lme4::lmer(update(f, . ~ . + (1 | g)), d),                            # (exact derivatives)
+    slope = function(f) lme4::lmer(update(f, . ~ . + (1 + z | g)), d),                        # (numerical ones)
+    lme = function(f) do.call(nlme::lme, list(f, random = ~ 1 | g, data = d)),
+    gls = function(f) do.call(nlme::gls, list(f, data = d, correlation = nlme::corAR1(form = ~ 1 | g))))
+  res <- function(m, ...) {
+    p <- quiet(predictmeans(m, "A", adj = "tukey", ...))
+    j <- as.data.frame(quiet(pm_joint(m, "A", ...)))
+    cc <- as.data.frame(tidy(quiet(contrastmeans(p, ctrmatrix = rbind(c(1, -0.5, -0.5))))))  # (from the kept pieces)
+    c(p$means$std.error, p$means$df, p$pairs$std.error, p$pairs$df, cc$std.error, cc$df, unlist(Filter(is.numeric, j)))
+  }
+  for (k in names(fits)) {
+    a <- quiet(fits[[k]](y ~ A + year + I(year^2)))
+    b <- quiet(fits[[k]](y ~ A + cen + I(cen^2)))
+    # (lme4's own estimates with the raw year are right to 0.5%; it warns of the scales)
+    tol <- if (k %in% c("lmer", "slope")) 0.03 else 1e-3
+    for (dm in c("auto", "Satterthwaite")) {
+      expect_equal(res(a, df_method = dm), res(b, df_method = dm), tolerance = tol, label = paste(k, dm))
+    }
+    if (k == "lme") expect_equal(quiet(se_ranef(a))$std.error, quiet(se_ranef(b))$std.error, tolerance = 1e-3)
+  }
+  expect_null(pm_x_basis(model.matrix(~ A + cen + I(cen^2), d)))         # (the usual formulas)
+  X <- model.matrix(~ A + year + I(year^2), d)
+  b <- pm_x_basis(X)
+  expect_equal(b$Q %*% b$R, X, ignore_attr = TRUE, tolerance = 1e-10)
+  expect_equal(crossprod(b$Q), diag(5), ignore_attr = TRUE, tolerance = 1e-10)
+})

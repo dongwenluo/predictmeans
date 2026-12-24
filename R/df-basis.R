@@ -44,16 +44,18 @@ pm_df_basis <- function(inf, K, model, means_df, terms, Df_user = NULL, perm = F
     out$terms <- terms
   } else if (kr) {
     P <- attr(va, "P")
+    D <- attr(va, "D")                         # (nearly collinear columns: pm_x_basis(), R/kr.R)
     out$type <- "KR"
     if (means_space) {
       # Kenward-Roger needs only L Phi L', L Phi P_i Phi L', L PhiA L' and L beta: with L = C K, the m x m pieces
       KPhi <- K %*% Phi
       if (length(P) * m * m > max_size) return(NULL)
       out$PhiA <- structure(K %*% tcrossprod(as.matrix(va), K), W = as.matrix(attr(va, "W")),
-                            D = lapply(P, function(Pi) KPhi %*% tcrossprod(as.matrix(Pi), KPhi)))
+                            D = if (is.null(D)) lapply(P, function(Pi) KPhi %*% tcrossprod(as.matrix(Pi), KPhi)) else
+                              lapply(D, function(Di) K %*% tcrossprod(Di, K)))
     } else {
       if (length(P) * p * p > max_size) return(NULL)
-      out$PhiA <- structure(as.matrix(va), P = lapply(P, as.matrix), W = as.matrix(attr(va, "W")))
+      out$PhiA <- structure(as.matrix(va), P = lapply(P, as.matrix), W = as.matrix(attr(va, "W")), D = D)
     }
   } else if (identical(inf$df_type, "Satterthwaite") && inherits(va, "pm_satt")) {
     out$type <- "S"

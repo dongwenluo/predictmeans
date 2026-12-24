@@ -36,6 +36,11 @@ pm_upper_sym <- function(A) {
 ## parameter k (G_k = Z E_k Z'), A = Z' Sigma^-1 Z and B = Z' Sigma^-2 Z,
 ##   tr(G_r Sigma^-1 G_s Sigma^-1) = tr(E_r A E_s A),
 ##   tr(G_r Sigma^-2) = tr(E_r B), and so on. Same results as pbkrtest.
+##
+## Nearly collinear columns (year and year^2, not centred): the products of covariances below lose all their digits (SE
+## 34 instead of 0.39), so they are computed for the orthonormal columns Q of X = Q R, whose coefficients are R beta,
+## and transformed back (pm_x_basis(); also for Satterthwaite and for lme and gls). The pieces Phi P_i Phi of the df are
+## then given as attribute "D".
 pm_vcov_kr <- function(model, information = c("observed", "expected", "average")) {
   information <- match.arg(information)
   coefs <- names(lme4::fixef(model))
@@ -49,6 +54,9 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
   s2 <- stats::sigma(model)^2
   n <- nrow(X)
   q <- ncol(Z)
+  resid0 <- lme4::getME(model, "y") - lme4::getME(model, "offset") - X %*% lme4::fixef(model)
+  basis <- pm_x_basis(X)
+  if (!is.null(basis)) X <- basis$Q
 
   # prior weights w: Sigma = sigma^2 (W^-1 + U U'), W = diag(w), and the
   # residual variance parameter has derivative R = W^-1 (not I). Whitened with
@@ -65,6 +73,7 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
     sw * (Y - as.matrix(Ut %*% (M %*% as.matrix(Matrix::crossprod(Ut, Y)))))/s2
   }
   SX <- Sinv(X)                               # Sigma^-1 X        (n x p)
+  if (!is.null(basis)) Phi <- solve(pm_sym(crossprod(X, SX)))
   SZ <- Sinv(Z)                               # Sigma^-1 Z        (n x q)
   A <- as.matrix(Matrix::crossprod(Z, SZ))     # Z' Sigma^-1 Z     (q x q)
   B <- crossprod(SZ, SZ/w)                    # Z' Sigma^-1 R Sigma^-1 Z (q x q)
@@ -155,7 +164,7 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
       sv <- Sinv(v)
       sv - SX %*% (Phi %*% crossprod(X, sv))
     }
-    Py <- Sinv(lme4::getME(model, "y") - lme4::getME(model, "offset") - X %*% lme4::fixef(model))
+    Py <- Sinv(resid0)
     ZPy <- as.matrix(Matrix::crossprod(Z, Py))
     a <- c(lapply(E, function(Ek) as.matrix(Z %*% (Ek %*% ZPy))), list(Py/w))   # G_r P y
     Pa <- lapply(a, Pv)
@@ -189,14 +198,40 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
   UU <- UU + t(UU)
   for (ii in seq_len(n_g)) UU <- UU + WW[ii, ii] * (QQ[[index(ii, ii)]] - PP[[ii]] %*% Phi %*% PP[[ii]])
   PhiA <- Phi + 2 * (Phi %*% UU %*% Phi)
-  dimnames(PhiA) <- dimnames(Phi)
+  if (!is.null(basis)) {
+    D <- lapply(PP, function(P) basis$back(Phi %*% P %*% Phi))
+    PP <- lapply(PP, function(P) crossprod(basis$R, P %*% basis$R))
+    PhiA <- basis$back(PhiA)
+  }
+  dimnames(PhiA) <- list(coefs, coefs)
   attr(PhiA, "P") <- PP
+  if (!is.null(basis)) attr(PhiA, "D") <- D
   attr(PhiA, "W") <- WW
   attr(PhiA, "condi") <- condi
   attr(PhiA, "information") <- information_used
   attr(PhiA, "boundary") <- boundary
   PhiA
 }
+
+## Nearly collinear columns of X: list(Q (orthonormal), R (X = Q R), Rinv, back()), 'back' taking a covariance of the
+## coefficients of Q to those of X; NULL when the columns are far enough apart for the usual formulas (errors below
+## 1e-6).
+pm_x_basis <- function(X, tol = 1e-3) {
+  X <- as.matrix(X)
+  p <- ncol(X)
+  if (p < 2L) return(NULL)
+  scale <- sqrt(colSums(X^2))
+  if (any(!is.finite(scale) | scale == 0)) return(NULL)
+  q <- qr(sweep(X, 2, scale, "/"), tol = 1e-11)
+  r <- abs(diag(qr.R(q)))
+  if (q$rank < p || min(r) > tol * max(r)) return(NULL)
+  R <- qr.R(q)[, order(q$pivot), drop = FALSE]
+  Rinv <- backsolve(qr.R(q), diag(p))[order(q$pivot), , drop = FALSE] / scale
+  list(Q = qr.Q(q), R = sweep(R, 2, scale, "*"), Rinv = Rinv,
+       back = function(V) pm_sym(Rinv %*% tcrossprod(as.matrix(V), Rinv)))
+}
+
+pm_sym <- function(M) (M + t(M))/2          # (rounding: a symmetric matrix)
 
 ## Kenward-Roger F test of L beta = 0 (as pbkrtest::KRmodcomp(model, L)$test["Ftest", ]).
 ## L is first reduced to linearly independent rows (q = its rank), as

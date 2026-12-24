@@ -47,7 +47,8 @@ pm_nlme_re_data <- function(model, dat) {
     k <- match(lv, colnames(fit))
     if (ncol(Z) != ncol(b) || is.na(k)) return(FALSE)
     part <- rowSums(Z * b[match(as.character(model$groups[[lv]]), rownames(b)), , drop = FALSE])
-    isTRUE(max(abs(part - (fit[, k] - fit[, k - 1]))) <= 1e-6 * max(abs(fit)))
+    # (relative to the random part, with the rounding of the fitted values: a mean of 1e6 hides wrong contrasts)
+    isTRUE(max(abs(part - (fit[, k] - fit[, k - 1]))) <= 1e-6 * max(abs(part)) + 1e-13 * max(abs(fit)))
   }, NA))
   if (same(dat)) return(dat)
   for (ctr in c("contr.treatment", "contr.sum", "contr.helmert", "contr.SAS")) {
@@ -183,13 +184,20 @@ pm_nlme_reml <- function(model, reml = FALSE) {
     as.numeric(Matrix::determinant(C, sqrt = FALSE)$modulus) + (if (ml) 0 else as.numeric(determinant(XSX)$modulus)) +
       sum(r * (Siy - SiX %*% bh))
   }
+  # nearly collinear columns: their orthonormal basis (pm_x_basis(), R/kr.R); Vm is then the covariance of its
+  # coefficients
+  basis <- pm_x_basis(X)
+  back <- if (is.null(basis)) identity else basis$back
+  X0 <- X
+  if (!is.null(basis)) X <- basis$Q
   Vm <- as.matrix(stats::vcov(model))
-  if (max(abs(vb(th0) - Vm)) > 1e-6 * max(abs(Vm))) {
+  Vb <- vb(th0)
+  if (max(abs(back(Vb) - Vm)) > 1e-6 * max(abs(Vm))) {
     stop("Satterthwaite and Kenward-Roger df are not available for this ", class(model)[1], " model (its ",
          "covariance structure could not be rebuilt).", call. = FALSE)
   }
-  list(X = X, y = y, th0 = th0, k = k, Sig = Sig, Srel = Srel, vb = vb, reml2 = reml2, Vm = Vm, ml = ml,
-       vscale = vscale)
+  list(X = X0, Xb = X, y = y, th0 = th0, k = k, Sig = Sig, Srel = Srel, vb = vb, reml2 = reml2,
+       Vm = if (is.null(basis)) Vm else Vb, ml = ml, vscale = vscale, basis = basis, back = back)
 }
 
 ## The derivative pieces of a gls or lme fit at its estimates (R from
@@ -199,7 +207,7 @@ pm_nlme_reml <- function(model, reml = FALSE) {
 ## Q_ij = X' S^-1 G_i S^-1 G_j S^-1 X, P y and G_i P y with P G_i P y. All n x n
 ## products stay sparse (block diagonal); the rest is p x p.
 pm_nlme_parts <- function(R) {
-  X <- R$X
+  X <- R$Xb                                    # (X, or its orthonormal basis: pm_x_basis())
   th <- R$th0
   k <- R$k
   S0 <- R$Sig(th)
@@ -365,8 +373,8 @@ pm_nlme_keep <- function(pt) {
 pm_satt_parts_nlme <- function(model) {
   R <- pm_nlme_reml(model)
   pt <- pm_nlme_parts(R)
-  structure(list(vcov_beta = R$Vm, vcov_varpar = pm_nlme_W_observed(R, pt),
-                 Jac_list = lapply(pt$A, function(a) R$vscale * pt$Phi %*% a %*% pt$Phi)),
+  structure(list(vcov_beta = R$back(R$Vm), vcov_varpar = pm_nlme_W_observed(R, pt),
+                 Jac_list = lapply(pt$A, function(a) R$back(R$vscale * pt$Phi %*% a %*% pt$Phi))),
             class = "pm_satt")
 }
 
@@ -385,7 +393,7 @@ pm_satt_parts_nlme <- function(model) {
 pm_vcov_kr_nlme <- function(model, information = c("observed", "expected", "average")) {
   information <- match.arg(information)
   R <- pm_nlme_reml(model, reml = TRUE)
-  X <- R$X
+  X <- R$Xb
   k <- R$k
   pt <- pm_nlme_parts(R)
   Phi <- pt$Phi
@@ -414,8 +422,14 @@ pm_vcov_kr_nlme <- function(model, information = c("observed", "expected", "aver
   }
   PhiA <- Phi + 2 * Phi %*% U %*% Phi
   PhiA <- (PhiA + t(PhiA)) / 2
-  dimnames(PhiA) <- dimnames(Phi)
+  if (!is.null(R$basis)) {
+    D <- lapply(PP, function(P) R$back(Phi %*% P %*% Phi))
+    PP <- lapply(PP, function(P) crossprod(R$basis$R, P %*% R$basis$R))
+    PhiA <- R$back(PhiA)
+  }
+  dimnames(PhiA) <- dimnames(stats::vcov(model))
   attr(PhiA, "P") <- PP
+  if (!is.null(R$basis)) attr(PhiA, "D") <- D
   attr(PhiA, "W") <- W
   attr(PhiA, "information") <- information_used
   PhiA

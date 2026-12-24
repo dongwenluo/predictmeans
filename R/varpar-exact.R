@@ -50,7 +50,10 @@ pm_lmer_varpar_exact <- function(model, limits = pm_varpar_exact_limits) {
   if (max(abs(lme4::getME(model, "Lambdat") - Matrix::Diagonal(x = lam))) > 0) return(NULL)
   s <- stats::sigma(model)
   s2 <- s^2
-  X <- Matrix::Matrix(lme4::getME(model, "X"), sparse = TRUE)
+  X <- lme4::getME(model, "X")
+  r0 <- model@resp$y - model@resp$offset - as.numeric(X %*% lme4::fixef(model))    # y - offset - X b
+  basis <- pm_x_basis(X)                                   # (nearly collinear columns: R/kr.R)
+  X <- Matrix::Matrix(if (is.null(basis)) X else basis$Q, sparse = TRUE)
   n <- nrow(X)
   p <- ncol(X)
   w <- model@resp$weights
@@ -61,9 +64,9 @@ pm_lmer_varpar_exact <- function(model, limits = pm_varpar_exact_limits) {
   C <- Matrix::forceSymmetric(Matrix::crossprod(M, Matrix::Diagonal(x = w) %*% M) +
                                 Matrix::Diagonal(x = c(rep(0, p), rep(1, q))))
   ZWM <- Matrix::crossprod(WZ, M)
-  A <- as.matrix(Matrix::crossprod(WZ, Z) - ZWM %*% Matrix::solve(Matrix::Cholesky(C), Matrix::t(ZWM))) / s2  # Z'PZ
+  CC <- Matrix::Cholesky(C)
+  A <- as.matrix(Matrix::crossprod(WZ, Z) - ZWM %*% Matrix::solve(CC, Matrix::t(ZWM))) / s2  # Z'PZ
   e <- model@resp$y - model@resp$mu                                               # conditional residual
-  r0 <- model@resp$y - model@resp$offset - as.numeric(X %*% lme4::fixef(model))    # y - offset - X b
   Py <- w * e / s2
   b <- as.numeric(Matrix::crossprod(Z, Py))                                         # Z'Py
   ypy <- sum(r0 * Py)
@@ -104,7 +107,8 @@ pm_lmer_varpar_exact <- function(model, limits = pm_varpar_exact_limits) {
   # cov(beta) = (X'V^-1 X)^-1 and its derivatives: d/dpsi_r = Cb F_r F_r' Cb,
   # F = X'V^-1 Z (from Z'V^-1 X = (Z'WX - Z'W Zs Kz^-1 Zs'WX)/sigma^2, Kz = Zs'W Zs + I,
   # the lower block of C); the residual's from X'V^-1 V V^-1 X = X'V^-1 X
-  Cb <- as.matrix(stats::vcov(model))
+  Cb <- if (is.null(basis)) as.matrix(stats::vcov(model)) else
+    s2 * pm_sym(as.matrix(Matrix::solve(CC, Matrix::Diagonal(p + q)[, seq_len(p)]))[seq_len(p), , drop = FALSE])
   ZsWX <- Matrix::crossprod(Zs, Matrix::Diagonal(x = w) %*% X)
   Kz <- Matrix::forceSymmetric(C[p + seq_len(q), p + seq_len(q)])
   Fm <- t(as.matrix(Matrix::crossprod(WZ, X) - Matrix::crossprod(WZ, Zs) %*% Matrix::solve(Kz, ZsWX))) / s2
@@ -113,6 +117,7 @@ pm_lmer_varpar_exact <- function(model, limits = pm_varpar_exact_limits) {
   dres <- Cb %*% ((XVX - Reduce(`+`, lapply(seq_len(K), function(k) psi[k] * tcrossprod(Fm[, idx[[k]], drop = FALSE])),
                                 0 * XVX)) / s2) %*% Cb
   dlist <- c(dpsi, list(dres))
+  if (!is.null(basis)) dlist <- lapply(dlist, basis$back)
   Jac <- vapply(seq_len(K + 1), function(j) as.numeric(Reduce(`+`, lapply(seq_len(K + 1), function(i) J[i, j] * dlist[[i]]))),
                 numeric(p * p))
   list(H = H, Jac = matrix(Jac, p * p))

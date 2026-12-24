@@ -31,3 +31,16 @@ test_that("a logical with sum-to-zero contrasts read under treatment contrasts: 
   bad <- unlist(lapply(cls, pm_logical_run, kind = "coding"))
   expect_identical(as.character(bad), character(0))
 })
+
+test_that("lme random slopes of a logical: the contrasts of the fit are found with a large mean too", {
+  skip_on_cran()
+  set.seed(3)
+  d <- expand.grid(A = factor(1:3), r = 1:6, g = factor(1:12))
+  d$L <- d$r > 3
+  d$y <- 1e6 + 0.3 * (rnorm(12)[d$g] + 1.5 * rnorm(12)[d$g] * d$L + rnorm(nrow(d), 0, 0.4))
+  op <- options(contrasts = c("contr.sum", "contr.poly"))
+  m <- nlme::lme(y ~ A, random = ~ L | g, data = d, control = nlme::lmeControl(opt = "optim"))
+  a <- unlist(Filter(is.numeric, as.list(R2_model(m))))
+  options(op)
+  expect_equal(unlist(Filter(is.numeric, as.list(R2_model(m)))), a)      # (0.867 for 0.920 before)
+})

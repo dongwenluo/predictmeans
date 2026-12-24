@@ -488,7 +488,8 @@ pm_lmer_varpar <- function(model) {
   semer <- methods::is(model, "semerMod")
   if (is.environment(cache) && identical(cache$key, key)) {
     out <- cache$varpar
-    if (semer && is.null(out$Jac)) out$devfun <- pm_sr_devfun(model)   # (a fit read back from a file: rebuilt)
+    # (a fit read back from a file: rebuilt)
+    if (semer && is.null(out$Jac)) out$devfun <- pm_sr_devfun(model, X = out$basis$Q)
     return(out)
   }
   varpar <- unname(c(lme4::getME(model, "theta"), stats::sigma(model)))
@@ -499,17 +500,20 @@ pm_lmer_varpar <- function(model) {
   if (!is.null(ex)) {
     out <- list(devfun = NULL, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(ex$H), Jac = ex$Jac)
   } else {
-    devfun <- if (semer) pm_sr_devfun(model)
+    # (nearly collinear fixed effects: the deviance function of their orthonormal basis, pm_x_basis(), R/kr.R)
+    basis <- pm_x_basis(lme4::getME(model, "X"))
+    devfun <- if (semer) pm_sr_devfun(model, X = basis$Q)
     if (is.null(devfun)) {
       cl <- pm_refit_call(model, if (!semer) pm_refit_data(model))
-      cl[[1]] <- quote(lme4::lmer)
-      cl$devFunOnly <- TRUE
+      cl[[1]] <- if (is.null(basis)) quote(lme4::lmer) else quote(lme4::lFormula)
+      cl$devFunOnly <- if (is.null(basis)) TRUE
       if (is.null(cl$control)) cl$control <- lme4::lmerControl(check.rankX = "silent.drop.cols")
       devfun <- eval(cl, pm_fit_env(model))
+      if (!is.null(basis)) devfun <- lme4::mkLmerDevfun(devfun$fr, basis$Q, devfun$reTrms, REML = devfun$REML)
     }
     h <- numDeriv::hessian(func = devfun_vp, x = varpar, devfun = devfun, reml = lme4::getME(model, "is_REML"))
     devfun(varpar[-length(varpar)])             # leave the deviance function at the optimum
-    out <- list(devfun = devfun, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(h), Jac = NULL)
+    out <- list(devfun = devfun, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(h), Jac = NULL, basis = basis)
   }
   if (is.environment(cache)) { cache$varpar <- out; cache$key <- key }
   out

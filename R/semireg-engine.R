@@ -572,19 +572,24 @@ pm_sr_kr <- function(semireg, L, idx) {
 ## review-semireg-2 F3) one rebuilt by lme4::mkLmerDevfun() from the fit's R
 ## data (the frame with its weights and offset, X, Zt, Lambdat, theta), kept
 ## in the fit's cache. Left at the fitted theta. GLMM fits rebuild theirs
-## from R data already (devfun0).
-pm_sr_devfun <- function(semer) {
+## from R data already (devfun0). 'X': another basis of the fixed effects (pm_x_basis()), not kept.
+pm_sr_devfun <- function(semer, X = NULL) {
   info <- semer@semireg_info
   th <- lme4::getME(semer, "theta")
+  g <- function(nm) lme4::getME(semer, nm)
+  make <- function(X) {
+    rt <- list(Zt = g("Zt"), theta = th + 0, Lind = g("Lind"), Lambdat = g("Lambdat"), lower = g("lower"),
+               flist = g("flist"), cnms = semer@cnms, Gp = g("Gp"))
+    f <- lme4::mkLmerDevfun(semer@frame, X, rt, REML = lme4::isREML(semer), start = th)
+    f(th)
+    f
+  }
+  if (!is.null(X)) return(make(X))
   ok <- function(f) is.function(f) && isTRUE(tryCatch(is.finite(f(th)), error = function(e) FALSE))
   if (ok(info$devfun)) return(info$devfun)
   cache <- info$cache
   if (is.environment(cache) && ok(cache$devfun)) return(cache$devfun)
-  g <- function(nm) lme4::getME(semer, nm)
-  rt <- list(Zt = g("Zt"), theta = th + 0, Lind = g("Lind"), Lambdat = g("Lambdat"), lower = g("lower"),
-             flist = g("flist"), cnms = semer@cnms, Gp = g("Gp"))
-  f <- lme4::mkLmerDevfun(semer@frame, g("X"), rt, REML = lme4::isREML(semer), start = th)
-  f(th)
+  f <- make(g("X"))
   if (is.environment(cache)) cache$devfun <- f
   f
 }
