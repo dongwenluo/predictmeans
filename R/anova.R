@@ -684,8 +684,8 @@ pm_type3_map_cells <- function(model, coef_names, tt, mf, facs, ctr, Xf) {
   Xc <- stats::model.matrix(cells)
   written <- written[match(fvars, rownames(fac))]
   parts <- function(nm, from) vapply(strsplit(nm, ":", fixed = TRUE), function(s) {
-    paste(sort(if (from) Reduce(function(a, k) sub(plain[[k]], written[k], a, fixed = TRUE), seq_along(plain), s) else s),
-          collapse = ":")
+    if (from) s <- Reduce(function(a, k) sub(plain[[k]], written[k], a, fixed = TRUE), seq_along(plain), s)
+    paste(sort(s), collapse = ":")
   }, "")
   pos <- match(parts(colnames(Xc), TRUE), parts(colnames(Xf)[own], FALSE))
   own <- own[pos]

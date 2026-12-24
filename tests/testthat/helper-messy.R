@@ -327,6 +327,53 @@ pm_logical_run <- function(cls, kind = c("cell", "coding")) {
   bad
 }
 
+## The same model written in another way gives the same results: one class, with an empty cell: A * B + x with factors,
+## and B:A + x + B + A with character variables ('written').
+pm_form_run <- function(cls) {
+  d <- pm_conf_data()[-c(1, 2, 3, 30, 47, 48, 90), ]
+  d <- d[!(d$A == levels(d$A)[2] & d$B == levels(d$B)[1]), ]
+  text <- d
+  text$A <- as.character(d$A)
+  text$B <- as.character(d$B)
+  try_q <- function(e) tryCatch(suppressWarnings(suppressMessages(e)), error = function(err) err)
+  written <- function(e) {
+    if (identical(e, quote(A * B + x))) return(quote(B:A + x + B + A))
+    for (i in seq_along(e)[-1]) if (is.call(e[[i]])) e[[i]] <- written(e[[i]])
+    e
+  }
+  fit <- function(cl, d) {
+    utils::capture.output(m <- try_q(eval(cl)))
+    m
+  }
+  cl <- pm_messy_call(cls, "cell")
+  a <- fit(cl, d)
+  b <- fit(written(cl), text)
+  if (inherits(a, "error") && inherits(b, "error")) return(character(0))   # (no rule for aliased coefficients)
+  if (inherits(a, "error") || inherits(b, "error")) return(paste0(cls, ": one fit only"))
+  terms_sorted <- function(tab) {                                      # (B:A is A:B)
+    if (is.null(tab)) return(NULL)
+    tab <- as.data.frame(tab)
+    nm <- vapply(strsplit(rownames(tab), ":"), function(s) paste(sort(s), collapse = ":"), "")
+    tab[order(nm), , drop = FALSE]
+  }
+  bad <- character(0)
+  for (fn in c("predictmeans", "covariatemeans", "pm_joint", "pm_slopes", "CookD", "type3", "perm3")) {
+    f <- pm_coding_functions[[fn]]
+    if (fn %in% c("type3", "perm3")) f <- function(m, term) terms_sorted(pm_coding_functions[[fn]](m, term))
+    # (glmer_bin: without row 42 the data are separated, the coefficient has no finite value and the distance is
+    # where the optimiser stopped, 138 or 142)
+    if (fn == "CookD") f <- function(m, term) pmin(pm_coding_functions[[fn]](m, term), 10)
+    ra <- try_q(f(a, "A"))
+    rb <- try_q(f(b, "A"))
+    if (inherits(ra, "error") && inherits(rb, "error")) next
+    msg <- if (inherits(rb, "error")) paste("the other form stops:", conditionMessage(rb)) else
+      if (inherits(ra, "error")) paste("only the other form works:", conditionMessage(ra)) else
+        pm_messy_diff(ra, rb, tol = 1e-2)
+    if (nzchar(msg)) bad <- c(bad, paste0(cls, ", ", fn, ": ", msg))
+  }
+  bad
+}
+
 pm_coding_run <- function(cls, functions = names(pm_coding_functions)) {
   d <- pm_conf_data()[-c(1, 2, 3, 30, 47, 48, 90), ]                 # (unequal cells)
   try_q <- function(e) tryCatch(suppressWarnings(suppressMessages(e)), error = function(err) err)

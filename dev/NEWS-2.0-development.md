@@ -6128,3 +6128,28 @@ branch.
   New systematic check (`test-contrast-coding-1.R`, `-2.R`): every class and function gives the same results with
   treatment and sum-to-zero contrasts, read after `options(contrasts = )` has changed; it found the Type III, multinom,
   polr, lme/gls and aov errors above. A stop of both fits counts as a failure unless its message is a known one.
+- 2026-12-24: Rule 1 review of `c16007e..e3fadd3`: 8 findings, all fixed.
+  (1) Type III with an empty cell away from the reference levels: the columns of zeros got the scale 1e-300, so every
+  hypothesis looked estimable and main effects had wrong numbers (new in this PR). Columns of zeros have scale 1; the
+  null space (`pm_alias_null()`) and the estimable part of a hypothesis (`pm_estimable_part()`, relative tolerance)
+  are one helper each for both routes. Test: each of the 9 cells empty in turn, three models, reference levels moved,
+  two codings.
+  (2) A logical variable was a covariate in Type III tests (also in 2.0.2): `pm_is_factor()` (`R/adapter.R`) is now the
+  one definition of a factor in the tests, checks and advice. New systematic check `test-logical-factor.R`: every class
+  and function gives the results of `factor(v)`. It also found: `predictmeans()` and the other means functions stopped
+  for `gam`, `bam`, `scam` with a logical (`pm_logicals_back()`), `CookD()` of `gam` and `geeglm` with a logical in
+  sum-to-zero contrasts stopped. `lme`, `gls` and `coxme` do not store the contrasts of a logical: when
+  `options(contrasts = )` has changed they stop and say so.
+  (3, 4) The refits of `lme` and `gls` fits in `permmodels()` and `bootmodels()` start from `pm_fit_call()` and
+  `pm_check_nlme_refit()` (they evaluated `random = rs[[i]]` again); `contrasts` in the call is carried by the data.
+  (5) `pm_terms_no_offset()` takes the offset out of the terms object itself, for the means and the Type III tests
+  (`reformulate()` changed the order of the variables, so `B:A + A + B + offset(o)` stopped).
+  Terms are now taken out in one place, `pm_terms_drop()` (`R/refgrid.R`), also for `strata()` and `frailty()`.
+  (6) Names in backticks with empty cells. (7) `CookD()` of `geeglm(waves = )`: the waves stay with their rows.
+  (8) F tests of GEE and survey fits are labelled F, Df.res, Pr(>F); wording of NEWS; MCMCglmm left out of the coding
+  check, where it compared nothing. Snapshot of 52 calls unchanged at tolerance 0.
+  Second systematic check, `test-model-forms.R`: the same model written in another way (character variables, `B:A + x + B
+  + A`) gives the same results in every class. It found Cox models with `strata()` or `frailty()` that stopped because
+  `drop.terms()` keeps the saved bases by position. The sweep also ran other reference levels: the only difference is
+  the Satterthwaite df of tests with several df in `mmrm` fits (63.7 or 70.7, the same F), a property of the method
+  (Fai and Cornelius; `?pm_joint`), and names in backticks in every class that can be fitted with them.

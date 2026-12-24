@@ -127,15 +127,15 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
   branch it starts on, then `git merge origin/claude/wizardly-gauss-gpqwr4` into it); read AGENTS.md, CLAUDE.md and
   this file; start with `git fetch`, `git merge origin/main`. State: 2.0.2 accepted by CRAN on 2026-12-23,
   DESCRIPTION 2.0.2.9000 (shared state above). PRs to `main` are possible again.
-  - PR #97 (all work since `90f156e`) is open and watched (2026-12-24): reviewed to `c16007e` (8 findings and
-    the older items left open, all fixed in the commits after it, see the dev log). Merge on "all green, merge";
-    next Rule 1 review from `c16007e`.
+  - PR #97 (all work since `90f156e`) is open and watched (2026-12-24): reviewed to `e3fadd3` (8 findings, all
+    fixed in the commits after it, see the dev log). Merge on "all green, merge"; next Rule 1 review from `e3fadd3`.
   - Type III of `permmodels()` (Freedman-Lane, treatment contrasts) gave wrong permutation p-values for main effects in
     an interaction, also in 2.0.2 on CRAN: fixed in PR #97; a patch release is the maintainer's decision.
   - Coding check (2026-12-24): `test-contrast-coding-1.R`, `-2.R` (lists in `helper-messy.R`): every class and function
     gives the same results whatever the contrasts of the fit and the options of the session.
   - Messy-data test (2026-12-24, in PR #97): `helper-messy.R`, `test-messy-*.R`; every class and function on data with
     missing values, an empty level or cell. A new class or function goes into its lists. Fixes in the dev log.
+  - Logical check (2026-12-24): `test-logical-factor.R`: a logical variable gives the results of the factor made of it.
   - Tag `v2.0.2` is on `9748609`, the commit CRAN accepted (moved by the maintainer, 2026-12-23). A cloud session may not
     push tags (HTTP 403): the maintainer runs tag commands in the local copy.
   - Next release: PR on "open PR", merge on "all green, merge"; the maintainer then runs `Rscript dev/build-cran.R main
@@ -477,8 +477,8 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `c16007e` (2026-12-24, cloud: review of `478465f..c16007e`; 8 findings, fixed in
-the next commits); before it `478465f` (review of `49bed1b..478465f`; 10 findings, fixed in `c16007e`); before it `49bed1b` (review of `63e8ee1..49bed1b`; 10 findings, fixed in `478465f`); before it `63e8ee1` (review of `dbd6582..63e8ee1`, the fixes of the
+**Last reviewed commit (Rule no. 1):** `e3fadd3` (2026-12-24, cloud: review of `c16007e..e3fadd3`; 8 findings, fixed in
+the next commits); before it `c16007e` (review of `478465f..c16007e`; 8 findings, fixed to `e3fadd3`); before it `478465f` (review of `49bed1b..478465f`; 10 findings, fixed in `c16007e`); before it `49bed1b` (review of `63e8ee1..49bed1b`; 10 findings, fixed in `478465f`); before it `63e8ee1` (review of `dbd6582..63e8ee1`, the fixes of the
 review before; 8 findings, fixed in `49bed1b`); before it `dbd6582` (review of `d9da4d2..dbd6582`, messy-data
 test and refits; 9 findings, fixed in `63e8ee1`); before it `d9da4d2` (review of `684aa02..d9da4d2`, the fixes of the limit
 search; 10 findings, no wrong number for ordinary fits; 1-7 fixed in `c5d601e` with tests, 8 answered by a simulation

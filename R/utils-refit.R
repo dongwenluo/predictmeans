@@ -528,7 +528,7 @@ pm_fit_env <- function(model) {
   # the same name there (another session object) is not evidence; look in the
   # calling frames first
   unreliable <- inherits(model, "gam") && identical(env, globalenv())
-  if (unreliable && !is.null(data_expr)) {  # (a list of formulas, for several linear predictors, keeps where it was made)
+  if (unreliable && !is.null(data_expr)) {                # (a list of formulas keeps the environment it was made in)
     f <- if (is.list(model$formula)) model$formula[[1]] else model$formula
     fe <- if (inherits(f, "formula")) environment(f)
     if (is.environment(fe) && !identical(fe, globalenv()) && has_own(fe)) return(fe)

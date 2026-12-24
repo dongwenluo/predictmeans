@@ -15,9 +15,9 @@
   parameters: with `s(g, bs = "re")` the results are those of `lmer(... + (1 | g), refit = FALSE)`. Fits that cannot be
   written so (`paraPen`, `min.sp`, correlated errors, several linear predictors) stop.
 
-* **Type III tests with a logical variable** (`y ~ A * treated`, `treated` `TRUE`/`FALSE`; also in 2.0.2): it was taken as a
-  covariate, so the other factors were tested at `FALSE` instead of over both levels. A logical now gives the results of
-  `factor(treated)` in every test and check, and works in `gam` and `scam` fits (it stopped).
+* **Type III tests with a logical variable** (`y ~ A * treated`, `treated` `TRUE`/`FALSE`; also in 2.0.2): it was
+  taken as a covariate, so the other factors were tested at `FALSE` instead of over both levels. A logical now gives
+  the results of `factor(treated)` in every test and check, and works in `gam` and `scam` fits (it stopped).
 
 * Type III tests with empty cells or aliased coefficients: covariates are now tested (they were NA), and, when a
   covariate is in an interaction, the factors are tested at covariate = 0 as in every other fit (they were tested at its
@@ -57,6 +57,8 @@
   the 95% band covered all values in 90% of data sets, now 95%. The difference also gets its own df (`response.df`,
   shown when they are not those of the model scale), as the pairs of `predictmeans()` have.
 
+* Cox models with `strata()` or `frailty()` and `poly()`, an offset or an interaction written before its main effects
+  no longer stop.
 * A character or logical variable used inside a call in the formula, such as `as.numeric(dose)` with `dose` stored as
   text or `I(1 * treated)`, is now evaluated at its values. Before, the means were computed at the codes 1, 2, ... of its
   levels, so they were wrong (`emmeans` does the same).

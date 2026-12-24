@@ -162,27 +162,44 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
 
 ## Terms without their offsets, with the saved bases ('predvars') of the variables that stay.
 ## Everything else stays as it is, also the order of the variables, which the names of the coefficients follow (B2:Ab).
-pm_terms_no_offset <- function(tt) {
-  o <- attr(tt, "offset")
-  if (is.null(o)) return(tt)
-  is_off <- function(e) is.call(e) && identical(e[[1]], quote(offset))
-  strip <- function(e) {                                               # y ~ a + offset(o) + b
-    if (is_off(e)) return(NULL)
-    if (!is.call(e) || !(identical(e[[1]], quote(`+`)) || identical(e[[1]], quote(`(`)))) return(e)
-    parts <- Filter(Negate(is.null), lapply(as.list(e)[-1], strip))
-    if (!length(parts)) NULL else if (length(parts) == 1 && length(e) == 3) parts[[1]] else as.call(c(e[[1]], parts))
-  }
-  k <- length(tt)
-  body <- strip(tt[[k]])
+pm_terms_no_offset <- function(tt) pm_terms_drop(tt, attr(tt, "offset"))
+
+## A terms object without the variables 'rows' (their numbers in it), the terms that hold them and all offsets.
+## drop.terms() keeps the saved bases (predvars) by position but writes the variables in another order.
+pm_terms_drop <- function(tt, rows) {
+  rows <- union(rows, attr(tt, "offset"))
+  if (!length(rows)) return(tt)
   at <- attributes(tt)
-  key <- vapply(as.list(at$variables)[-1], pm_term_text, "")
-  for (nm in intersect(c("variables", "predvars"), names(at))) at[[nm]] <- at[[nm]][-(o + 1)]
-  if (is.matrix(at$factors)) at$factors <- at$factors[-o, , drop = FALSE]
-  if (length(at$dataClasses)) at$dataClasses <- at$dataClasses[!names(at$dataClasses) %in% key[o]]
-  at$offset <- NULL
+  text <- vapply(as.list(at$variables)[-1], pm_term_text, "")
+  if (is.matrix(at$factors)) {
+    keep <- colSums(at$factors[rows, , drop = FALSE]) == 0
+    # (a variable only in terms that are left out goes with them)
+    used <- rowSums(at$factors[, keep, drop = FALSE]) > 0
+    rows <- union(rows, setdiff(which(!used & rowSums(at$factors) > 0), at$response))
+    at$factors <- if (any(keep)) at$factors[-rows, keep, drop = FALSE] else integer(0)
+    at$term.labels <- at$term.labels[keep]
+    at$order <- at$order[keep]
+  }
+  for (nm in intersect(c("variables", "predvars"), names(at))) at[[nm]] <- at[[nm]][-(rows + 1)]
+  if (length(at$dataClasses)) at$dataClasses <- at$dataClasses[!names(at$dataClasses) %in% text[rows]]
+  at$offset <- at$specials <- NULL
+  # the formula as it was written, without the parts left out; made from the terms when that cannot be (A*strata(s))
+  strip <- function(e) {
+    if (is.call(e) && (identical(e[[1]], quote(`+`)) || identical(e[[1]], quote(`(`)))) {
+      parts <- Filter(Negate(is.null), lapply(as.list(e)[-1], strip))
+      if (length(parts) < 2 && length(e) == 3) return(if (length(parts)) parts[[1]])
+      return(if (length(parts)) as.call(c(e[[1]], parts)))
+    }
+    if (!any(pm_expr_parts(e) %in% text[rows])) e
+  }
   out <- unclass(tt)
   attributes(out) <- NULL
-  out[[k]] <- if (is.null(body)) 1 else body
+  k <- length(out)
+  body <- strip(out[[k]])
+  if (is.null(body) || !setequal(all.vars(body), unlist(lapply(at$term.labels, function(s) all.vars(str2lang(s)))))) {
+    body <- stats::reformulate(if (length(at$term.labels)) at$term.labels else "1", intercept = at$intercept == 1)[[2]]
+  }
+  out[[k]] <- body
   attributes(out) <- at
   out
 }
