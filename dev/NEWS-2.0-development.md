@@ -6321,3 +6321,17 @@ branch.
   `cs` = dwreml to 1e-4; 540 random fits (one SD or one each, weights, a second term, correlations -0.4 to 1): the
   information by formula and by numerical derivatives agree to 1e-5. Tests: `test-mer-cov.R`. `semireg()` still
   refuses these terms (`semireg_tmb()` has them). Found on the way, fixed next: `lmerControl(autoscale = TRUE)`.
+- 2026-12-24: a correlation of +-1 in an unstructured term of `lmer()`/`semireg()`. The derivatives by the
+  (co)variances are not 0 at that bound, so the observed information was often not positive definite (20% of the
+  singular fits of `(x | id)`, 12 groups) and the Kenward-Roger df nonsense in the rest (tenth percentile 1.7 where
+  Satterthwaite has 17; minimum 0.005). `pm_mer_singular()` (`R/mer-cov.R`): the term's parameters are the
+  (co)variances M of its directions, G = B M B'; those between directions without variance are known 0, with the
+  second derivatives of the rank-r matrices in the observed information; which directions have no variance is asked by
+  the rule for variances (`pm_lmm_zero()`, eigenvalues on the scale of an observation). `pm_satt_parts()` uses the
+  same parameters for REML fits. With one variance at 0 lme4's factor has a
+  parameter too many, so Satterthwaite df and `varcomp()` SEs were off (11.8 df instead of 12.6); `pm_mer_varpar()`
+  makes the factor again without it. Checks: 550 singular fits with 2 and 3 components against lmerTest (1e-4; its df
+  are off with a variance at 0, where predictmeans equals `(0 + x | id)` to 1e-6), 139 against `lme()` (its optimum
+  differs a little: median ratio 0.998). Type I error of the 5% t tests in 570 null data sets: 3 to 7%, as
+  Satterthwaite. `glmer()`: lme4 2.1 stores no Hessian for singular fits, and `varcomp()` then took its deviance
+  function as one of theta alone (it is of theta and beta): SE 0.218 instead of 0.076. Tests: `test-mer-cov.R`.

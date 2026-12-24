@@ -374,7 +374,7 @@ pm_vc_table <- function(est, V = NULL, se = NULL, type, pair = NULL, ci = "Satte
             g[ab[1]] <- -r/(2 * va)
             g[ab[2]] <- -r/(2 * vb)
             sr <- sqrt(max(drop(t(g) %*% as.matrix(V) %*% g), 0))
-            if (abs(r) < 1) {
+            if (1 - abs(r) > 1e-6) {               # (a correlation of +-1: no interval)
               lower[i] <- tanh(atanh(r) - z * sr/(1 - r^2)) * sdp
               upper[i] <- tanh(atanh(r) + z * sr/(1 - r^2)) * sdp
             }
@@ -537,7 +537,7 @@ pm_vc_struct <- function(code, M, grp, rho = NULL) {
 ## Variance parameters of an lmer fit, (theta, sigma) (pm_mer_par()), with their covariance
 ## from the observed information of its REML (ML) deviance; also used for the
 ## Satterthwaite df (R/satterthwaite.R). For numerical derivatives: 'size' (pm_num_jacobian()), 'shift'
-## (pm_mer_shift()) and 'known', parameters at a bound where the deviance is not flat (pm_mer_par_known()).
+## and 'known', parameters at a bound where the deviance is not flat (pm_mer_varpar()).
 pm_lmer_varpar <- function(model) {
   # a semireg() fit keeps its own deviance function (with the smooth designs),
   # and a cache: the Hessian is computed once per fit (several df and
@@ -553,8 +553,9 @@ pm_lmer_varpar <- function(model) {
     if (semer && is.null(out$Jac)) out$devfun <- pm_sr_devfun(model, X = out$basis$Q)
     return(out)
   }
-  out <- list(devfun = NULL, varpar = varpar, size = c(pm_theta_size(model, cov), stats::sigma(model)),
-              shift = c(pm_mer_shift(par, cov), 0), known = c(pm_mer_par_known(model, cov), FALSE))
+  vp <- pm_mer_varpar(model, cov)
+  out <- list(devfun = NULL, varpar = c(vp$varpar, stats::sigma(model)), size = c(vp$size, stats::sigma(model)),
+              shift = c(vp$shift, 0), known = c(vp$known, FALSE))
   # exact derivatives where available (REML fits with one variance per random
   # term: smooth blocks, random intercepts; R/varpar-exact.R): no deviance
   # function needed; else numDeriv on the deviance function
@@ -609,6 +610,11 @@ pm_vc_lmer <- function(model, ci, level, information = "observed") {
     # lower triangle by column, then the residual), from R/kr.R
     val <- fun(x0)
     W <- attr(pm_vcov_kr(model, information), "W")
+    rows <- pm_mer_deriv(model)$rows                            # (a correlation of +-1: other parameters)
+    if (!is.null(rows)) {
+      rows <- rbind(cbind(rows, 0), c(numeric(ncol(rows)), 1))
+      W <- rows %*% W %*% t(rows)
+    }
     return(pm_vc_table(val, W, type = attr(val, "type"), pair = attr(val, "pair"), ci = ci, level = level,
                        lower = lims$lower, upper = lims$upper, ms = pm_re_ms(model), known = known))
   }
@@ -618,29 +624,35 @@ pm_vc_lmer <- function(model, ci, level, information = "observed") {
 
 pm_vc_glmer <- function(model, ci, level) {
   cov <- pm_mer_cov(model)
-  th <- pm_mer_par(model, cov)
-  vp <- list(varpar = th, size = pm_theta_size(model, cov), shift = pm_mer_shift(th, cov),
-             known = pm_mer_par_known(model, cov))
+  vp <- pm_mer_varpar(model, cov)
+  th <- vp$varpar
   H <- model@optinfo$derivs$Hessian
-  Vth <- if (!is.null(H) && nrow(H) == length(th) + length(lme4::fixef(model))) {
+  Vth <- if (!is.null(H) && nrow(H) == length(th) + length(lme4::fixef(model)) &&
+             max(abs(th - pm_mer_par(model, cov))) <= 1e-3 * max(th)) {
     # Hessian of the deviance in (theta, beta)
     free <- which(!c(vp$known, logical(nrow(H) - length(th))))
     V <- 0 * H
     V[free, free] <- 2 * pm_vc_inv(H[free, free])
     V[seq_along(th), seq_along(th), drop = FALSE]
   } else {
-    # (nAGQ = 0: no stored Hessian) the deviance in theta, beta profiled
+    # no Hessian (nAGQ = 0: the deviance in theta, beta profiled; or a singular fit, lme4 2.1: in theta and beta), or
+    # one at other parameters (a variance at 0)
+    if (lme4::getME(model, "devcomp")$dims[["nAGQ"]] > 0) {
+      se <- sqrt(diag(as.matrix(stats::vcov(model))))
+      vp <- list(varpar = c(th, lme4::fixef(model)), size = c(vp$size, se), shift = c(vp$shift, 0 * se),
+                 known = c(vp$known, logical(length(se))))
+    }
     devfun <- tryCatch(pm_refit(model, data = pm_refit_data(model), devFunOnly = TRUE), error = function(e) NULL)
     V <- if (is.function(devfun)) tryCatch(pm_varpar_vcov(vp, devfun), error = function(e) NULL)
-    if (!is.null(devfun)) tryCatch(devfun(th), error = function(e) NULL)
-    if (is.null(V)) matrix(NA_real_, length(th), length(th)) else V
+    if (is.null(V)) matrix(NA_real_, length(th), length(th)) else V[seq_along(th), seq_along(th), drop = FALSE]
   }
   fun <- pm_vc_mer_fun(model, residual = FALSE)
   lims <- if (ci == "profile") pm_vc_mer_profile(model, fun(th), level)
   if (ci == "profile" && is.null(lims)) ci <- "Satterthwaite"
   # (a correlation at its bound; a variance at 0 as before, pm_var_zero())
   known <- replace(pm_mer_known(model, cov), attr(fun(th), "type") != "cor", FALSE)
-  pm_vc_delta(fun, th, Vth, ci, level, lims$lower, lims$upper, size = vp$size, ms = pm_re_ms(model), known = known)
+  pm_vc_delta(fun, th, Vth, ci, level, lims$lower, lims$upper, size = vp$size[seq_along(th)], ms = pm_re_ms(model),
+              known = known)
 }
 
 ## Profile-likelihood intervals of a merMod (confint()): SD intervals squared

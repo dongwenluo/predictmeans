@@ -104,12 +104,17 @@ pm_mer_theta_fun <- function(model, cov = pm_mer_cov(model)) {
 
 ## The variance parameters of the fit in varcomp()'s order (by term; the lower triangle by column of a "us" term, else
 ## the variance(s) and the correlation), without the residual variance: per parameter its term, its type ("var", "cov",
-## "cor") and the derivative E of the term's covariance matrix (absolute scale), which is all Kenward-Roger needs, and
-## 'second': the second derivatives that are not 0 (r, s: the parameters, E), for the observed information.
+## "cor") and the derivative E of the term's covariance matrix (absolute scale), which is all Kenward-Roger needs;
+## 'second': the second derivatives that are not 0 (r, s: the parameters, E), for the observed information; 'known': the
+## parameters at a bound. A singular "us" term (a correlation of +-1) has other parameters, pm_mer_singular(): 'rows'
+## gives the derivatives of varcomp()'s rows by them (NULL: they are the rows).
 pm_mer_deriv <- function(model, cov = pm_mer_cov(model)) {
   par <- pm_mer_par(model, cov)
   s2 <- stats::sigma(model)^2
   first <- second <- list()
+  sing <- pm_mer_singular(model, cov)
+  known <- !(pm_mer_known(model, cov) %in% FALSE)
+  rows <- if (!all(vapply(sing, is.null, NA))) diag(length(known))
   for (k in seq_along(cov)) {
     tm <- cov[[k]]
     n <- tm$nc
@@ -122,7 +127,22 @@ pm_mer_deriv <- function(model, cov = pm_mer_cov(model)) {
       E
     }
     if (tm$code == "us") {
-      for (i in seq_len(n)) for (j in i:n) add(if (i == j) "var" else "cov", unit(i, j))
+      B <- sing[[k]]$B
+      for (i in seq_len(n)) for (j in i:n) {
+        add(if (i == j) "var" else "cov", if (is.null(B)) unit(i, j) else B %*% unit(i, j) %*% t(B))
+      }
+      if (is.null(B)) next
+      low <- lower.tri(diag(n), diag = TRUE)
+      at <- function(i, j) match(TRUE, unit(i, j)[low] == 1)
+      here <- n0 + seq_len(sum(low))
+      rows[here, here] <- vapply(first[here], function(d) d$E[low], numeric(sum(low)))
+      free <- sing[[k]]$free
+      left <- sing[[k]]$null
+      known[here] <- outer(free | left, free | left, "&")[low] == FALSE | outer(left, left, "&")[low]
+      # what a covariance of a direction with variance and one without adds to the latter's: m_ab m_ad / m_aa
+      for (a in which(free)) for (b in which(left)) for (d in which(left)) if (b <= d) {
+        add2(at(a, b), at(a, d), B %*% (unit(b, d) * (1 + (b == d))) %*% t(B) / sing[[k]]$values[a])
+      }
       next
     }
     hom <- length(unique(tm$sd)) == 1L
@@ -152,7 +172,48 @@ pm_mer_deriv <- function(model, cov = pm_mer_cov(model)) {
     }
     if (any(R2 != 0)) add2(m, m, SS * R2)
   }
-  list(first = first, second = second)
+  list(first = first, second = second, known = known, rows = rows)
+}
+
+## An unstructured term whose covariance matrix is singular though its variances are not 0: a correlation of +-1. It is
+## at a bound, like a variance at 0: the criterion is not flat there, so its derivatives by the (co)variances gave
+## nonsense (0.005 Kenward-Roger df where 17 are right). Its parameters are then those of the matrices with as many
+## independent directions as the estimate has: G = B M B', B the directions (eigenvectors on the scale of an
+## observation), M their (co)variances relative to the residual variance: those between directions without variance
+## ('null', by the rule for a variance at 0, pm_lmm_zero()) are known, 0. NULL for the other terms. 'free', 'null': the
+## columns of B; a component with variance 0 is in neither.
+pm_mer_singular <- function(model, cov = pm_mer_cov(model)) {
+  us <- vapply(cov, function(tm) tm$code == "us" && tm$nc > 1, NA)
+  out <- vector("list", length(cov))
+  if (!any(us)) return(out)
+  par <- pm_mer_par(model, cov)
+  zero <- unname(pm_re_zero(model))
+  start <- cumsum(c(0, vapply(cov, `[[`, 1, "nc")))
+  G <- pm_mer_mats(par, cov)
+  cnms <- lme4::getME(model, "cnms")
+  ms <- pm_re_ms(model)
+  for (k in which(us)) {
+    tm <- cov[[k]]
+    on <- which(!zero[start[k] + seq_len(tm$nc)] & diag(G[[k]]) > 0)
+    if (length(on) < 2) next
+    one <- 1 / sqrt(pm_re_ms_of(ms, paste(names(cnms)[k], cnms[[k]], sep = "."))[on])
+    e <- eigen(G[[k]][on, on] / outer(one, one), symmetric = TRUE)
+    # the parameters with direction i and those after it without variance
+    at0 <- function(par, i) {
+      v <- e$vectors[, seq_len(i - 1), drop = FALSE] * one
+      M <- matrix(0, tm$nc, tm$nc)
+      M[on, on] <- v %*% (e$values[seq_len(i - 1)] * t(v))
+      sd <- replace(sqrt(diag(M)), diag(M) <= 0, 1)
+      replace(par, tm$par, (sd * pm_chol_lower(M / outer(sd, sd)))[lower.tri(M, diag = TRUE)])
+    }
+    null <- pm_lmm_zero(model, pmax(e$values, 0), par, at0)
+    if (!any(null)) next
+    B <- diag(tm$nc)
+    B[on, on] <- stats::sigma(model) * one * e$vectors
+    put <- function(x, other) replace(rep(other, tm$nc), on, x)
+    out[[k]] <- list(B = B, free = put(!null, FALSE), null = put(null, FALSE), values = put(e$values, 0))
+  }
+  out
 }
 
 ## Per variance parameter of pm_mer_deriv(): is it at its bound, so taken as known (as SAS)? A variance at 0 and every
@@ -170,25 +231,40 @@ pm_mer_known <- function(model, cov = pm_mer_cov(model)) {
   }))
 }
 
-## Per parameter of pm_mer_par(): a relative SD at 0 or a correlation at its bound in a cs() or ar1() term. The deviance
-## is not flat there, so its derivatives leave them out. (An SD of the other terms at 0 has derivative 0.)
-pm_mer_par_known <- function(model, cov = pm_mer_cov(model)) {
-  known <- logical(sum(lengths(lapply(cov, `[[`, "par"))))
-  if (!pm_mer_has_rho(cov)) return(known)
-  zero <- pm_theta_zero(model)
-  for (tm in cov) if (!is.null(tm$rho)) {
-    known[tm$par] <- zero[tm$par]
-    if (sum(!zero[tm$sd]) < 2) known[tm$rho] <- TRUE
+## The parameters of pm_mer_par() as numerical derivatives need them: varpar, size (pm_theta_size()), shift (what to
+## subtract, as the steps are a tenth of a parameter: a correlation is measured from the bound beyond which there is no
+## fit) and known, the parameters at a bound where the deviance is not flat: the SDs at 0 and the correlation of a cs()
+## or ar1() term, and the elements of a variance at 0 in a "us" term. Those are set to 0, the rest of the factor made to
+## fit: lme4 leaves a factor with one parameter too many, (0, a; 0, b) with a^2 + b^2 the other variance. (A correlation
+## of +-1 has a diagonal element at 0: its derivative is 0.)
+pm_mer_varpar <- function(model, cov = pm_mer_cov(model)) {
+  par <- pm_mer_par(model, cov)
+  known <- logical(length(par))
+  shift <- numeric(length(par))
+  zero <- if (any(vapply(cov, `[[`, 1, "nc") > 1)) pm_theta_zero(model) else known
+  var0 <- if (any(zero)) unname(pm_re_zero(model))
+  start <- cumsum(c(0, vapply(cov, `[[`, 1, "nc")))
+  for (k in seq_along(cov)) {
+    tm <- cov[[k]]
+    n <- tm$nc
+    if (tm$code == "us" && n > 1 && any(zero[tm$par])) {
+      z <- var0[start[k] + seq_len(n)]
+      if (!any(z) || all(z)) next
+      Tk <- matrix(0, n, n)
+      low <- lower.tri(Tk, diag = TRUE)
+      Tk[low] <- par[tm$par]
+      Tk[z, ] <- 0
+      sd <- sqrt(rowSums(Tk^2))
+      par[tm$par] <- (sd * pm_chol_lower(tcrossprod(Tk / ifelse(z, 1, sd))))[low]
+      known[tm$par] <- outer(z, z, "|")[low]
+    } else if (!is.null(tm$rho)) {
+      known[tm$par] <- zero[tm$par]
+      if (sum(!zero[tm$sd]) < 2) known[tm$rho] <- TRUE
+      rho <- par[tm$rho]
+      shift[tm$rho] <- rho - min(rho - tm$lower, 1 - rho, 0.5)
+    }
   }
-  known
-}
-
-## What to subtract from pm_mer_par() for numerical derivatives: their steps are a tenth of the parameter, so a
-## correlation is measured from the bound beyond which there is no fit.
-pm_mer_shift <- function(par, cov) {
-  out <- numeric(length(par))
-  for (tm in cov) if (!is.null(tm$rho)) out[tm$rho] <- par[tm$rho] - min(par[tm$rho] - tm$lower, 1 - par[tm$rho], 0.5)
-  out
+  list(varpar = par, size = pm_theta_size(model, cov), shift = shift, known = known)
 }
 
 ## Can the random terms of the lme4 fit m1 give every covariance that those of m0 can (permlmer())? Terms of one

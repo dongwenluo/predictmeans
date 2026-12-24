@@ -93,7 +93,7 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
   Gp <- lme4::getME(model, "Gp")
   cov <- pm_mer_cov(model)
   vp <- pm_mer_deriv(model, cov)
-  boundary <- !(pm_mer_known(model, cov) %in% FALSE)
+  boundary <- vp$known
   in_Z <- function(d) {
     idx <- (Gp[d$term] + 1):Gp[d$term + 1]
     Ek <- Matrix::sparseMatrix(i = integer(0), j = integer(0), x = numeric(0), dims = c(q, q))

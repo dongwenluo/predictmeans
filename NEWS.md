@@ -320,6 +320,14 @@
       one, and refused some nested models (`(1 | g)` within `cs(0 + f | g)`).
     * A `cs()` fit that lme4 returns without estimates (NaN; the correlation near 1) stops with what to do.
 
+* **Random slopes with a correlation of ±1** (`(x | id)` in `lmer()` and `semireg()` fits that lme4 calls singular; also
+  in 2.0.2): the Kenward-Roger df could be far too small, down to 0.005 where 17 is right, because a correlation at its
+  bound was taken as estimated. It is now taken as known, as a variance at 0 is; the df agree with those of `lme()` and
+  of lmerTest. With the intercept variance at 0, the Satterthwaite df and the SEs of `varcomp()` are now exactly those
+  of `(0 + x | id)`; and `varcomp()` gives no interval for a covariance whose correlation is ±1.
+
+* `varcomp()` of singular `glmer()` fits (lme4 2.1): the SEs were wrong (0.22 instead of 0.08 in an example).
+
 ## Changes to the result tables
 
 * `print()` of a `contrastmeans()` result says what its equivalence test tests and leaves out the SEs of the ratios

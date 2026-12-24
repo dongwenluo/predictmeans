@@ -505,6 +505,7 @@ pm_sr_uncond <- function(semireg) {
     devfun <- pm_sr_devfun(semer, X = basis$Q)
     vp <- pm_lmer_varpar(semer)
     Vth <- vp$vcov_varpar[seq_along(th0), seq_along(th0), drop = FALSE]
+    th0 <- vp$varpar[seq_along(th0)]              # (the same covariance: pm_mer_varpar(), R/mer-cov.R)
   } else if (!is.null(semireg$devfun0)) {
     # (fits made before 2026-12-24: no other basis)
     if (!length(formals(semireg$devfun0))) basis <- NULL
@@ -522,7 +523,7 @@ pm_sr_uncond <- function(semireg) {
     c(e$pp$beta(1), as.vector(e$pp$b(1)))
   }
   J <- pm_num_jacobian(coefs, th0, pm_theta_size(semer))
-  devfun(th0)                                   # leave the deviance function at the optimum
+  devfun(lme4::getME(semer, "theta"))           # leave the deviance function at the optimum
   if (!is.null(basis)) {
     b <- seq_len(ncol(basis$Q))
     J[b, ] <- basis$Rinv %*% J[b, , drop = FALSE]

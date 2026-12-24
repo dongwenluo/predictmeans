@@ -178,7 +178,8 @@ effective**. Check every change against all four before it is done:
   criterion with it at 0 is at least as good; asked only through `pm_re_zero()` / `pm_theta_zero()` (`R/re-terms.R`).
 - Structured terms of lme4 >= 2.0 (`diag()`, `cs()`, `ar1()`; 2026-12-24): the structure and lme4's parameters (not its
   theta) are read only by `pm_mer_cov()` / `pm_mer_par()` (`R/mer-cov.R`), VarCorr() through `pm_mer_varcorr()`.
-  Kenward-Roger is first-order with the observed information, as for `gls`; a correlation at its bound is known.
+  Kenward-Roger is first-order with the observed information, as for `gls`; a correlation at its bound is known, also
+  +-1 in an unstructured term (`pm_mer_singular()`), and the parameters for numerical derivatives are `pm_mer_varpar()`.
 - semireg refits (`pm_sr_refit()`, `R/semireg-anova.R`) take weights and
   offset from `fit$refit` for both engines. For glmmTMB the offset comes from
   `tmbf$data.tmb$offset` (glmmTMB's model frame holds the call's offset twice);

@@ -7,6 +7,14 @@
 ## computed once per model by pm_satt_parts() and reused for every contrast.
 
 pm_satt_parts <- function(model) {
+  if (lme4::isREML(model) && !all(vapply(pm_mer_singular(model), is.null, NA))) {
+    # a correlation of +-1: by the parameters without it (pm_mer_singular(), R/mer-cov.R), as Kenward-Roger
+    V <- as.matrix(stats::vcov(model))
+    A <- pm_vcov_kr(model)
+    D <- if (!is.null(attr(A, "D"))) attr(A, "D") else lapply(attr(A, "P"), function(P) V %*% P %*% V)
+    return(structure(list(vcov_beta = V, vcov_varpar = attr(A, "W"), Jac_list = lapply(D, function(d) -as.matrix(d))),
+                     class = "pm_satt"))
+  }
   vp <- pm_lmer_varpar(model)                 # (theta, sigma) and their covariance (R/varcomp.R)
   p <- length(lme4::fixef(model))
   # (exact when pm_lmer_varpar() could compute it, R/varpar-exact.R)
