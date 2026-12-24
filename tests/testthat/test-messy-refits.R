@@ -243,21 +243,160 @@ test_that("refits after the data have changed: the fit's own values, or a stop",
   expect_equal(ck(m), dist)
   d$y[1] <- 99                                                       # (other data: the model frame has every variable)
   expect_equal(p(m), unname(round(hand, 4)))
-  # a variable that the model frame does not hold: never another one of that name
+  # a term of the formula, log(x + 1): the values of the fit too, never those of another x
   d <- d0
   m <- lm(y ~ A + log(x + 1), d)
+  r <- lme4::lmer(y ~ A + log(x + 1) + (1 | Blk), d)
+  was <- list(p(m), ck(r))
   d$x[1] <- 99
   x <- rnorm(96)^2
-  expect_error(p(m), "data of the fit have changed since it was made .*log\\(x \\+ 1\\)")
-  expect_error(ck(m), "data of the fit have changed")
-  d <- d0
-  r <- lme4::lmer(y ~ A + log(x + 1) + (1 | Blk), d)
-  d$x <- rev(d$x)
-  expect_error(ck(r), "data of the fit have changed")
-  # variables outside the data, inside a function: right with all rows, a stop when rows were left out
+  expect_equal(list(p(m), ck(r)), was)
+  expect_error(ck(m), "'?Blk'? is not in the model.*data of the fit have changed since it was made .*log\\(x \\+ 1\\)")
+  rm(d)
+  expect_equal(p(m), was[[1]])
+  # variables outside the data, inside a function
   Z <- d0$x
   expect_equal(p(lm(y ~ A + log(Z + 1), d0)), p(lm(y ~ A + log(x + 1), d0)))
-  expect_error(p(lm(y ~ A + log(Z + 1), d0, subset = 1:60)), "not in its data .*log\\(Z \\+ 1\\)")
+  k <- d0$r == 1 | d0$x > 1
+  P <- replicate(39, sample(sum(k)))
+  expect_equal(p(lm(y ~ A + log(Z + 1), d0, subset = k)), p(lm(y ~ A + log(x + 1), d0[k, ])))
+})
+
+## (references: the same model with each term as a plain variable of the data, made from all rows as the fit made it)
+test_that("refits keep the terms of the fit: '.', scale(), poly(), ns(), cut(), with rows left out", {
+  skip_on_cran()
+  d <- pm_conf_data()
+  set.seed(8)
+  d$w <- runif(96, 0.5, 2)
+  d$z <- rnorm(96)
+  d$z[c(3, 9, 40)] <- NA
+  d$g <- factor(sample(rep(1:12, 8)))
+  d$keep <- d$x < 1.6
+  d$sx <- as.vector(scale(d$x))
+  d[c("p1", "p2")] <- unclass(poly(d$x, 2))[, 1:2]
+  N <- splines::ns(d$x, 3)
+  d[c("n1", "n2", "n3")] <- N[, 1:3]
+  d$c3 <- cut(d$x, 3)
+  P <- replicate(19, sample(93))
+  ck <- function(m) {
+    r <- quiet(CookD(m, group = "Blk", plot = FALSE))
+    unname(r[order(names(r))])
+  }
+  p <- function(m) {
+    r <- quiet(permmodels(m, method = "raw", perms = P))$COEFFICENTS
+    unname(r[-1, ncol(r)])
+  }
+  bt <- function(m) unname(quiet(bootmodels(m, nsim = 9, seed = 1))$COEFFICENTS[, "Boot_p_value"])
+  vc <- function(m) as.data.frame(quiet(varcomp(m, test = TRUE)))[1:2, c("LRT", "p.value")]
+  # '.' with weights, which are not predictors
+  s <- d[c("y", "A", "x", "Blk", "w")]
+  a <- lm(y ~ A + x, d, weights = w)
+  hand <- vapply(levels(d$Blk), function(k) {
+    b <- coef(a) - coef(lm(y ~ A + x, d, weights = w, subset = Blk != k))
+    drop(b %*% solve(vcov(a), b))/4
+  }, 0)
+  expect_equal(ck(lm(y ~ . - w - Blk, s, weights = w)), unname(hand))
+  s$cnt <- d$cnt
+  expect_equal(ck(glm(cnt ~ . - w - y - Blk, poisson, s, weights = w)), ck(glm(cnt ~ A + x, poisson, d, weights = w)))
+  # lm, glm
+  expect_equal(p(lm(y ~ A + poly(x, 2) + z, d)), p(lm(y ~ A + p1 + p2 + z, d)))
+  expect_equal(p(lm(y ~ A + cut(x, 3) + z, d)), p(lm(y ~ A + c3 + z, d)))
+  expect_equal(bt(lm(y ~ A + scale(x) + z, d)), bt(lm(y ~ A + sx + z, d)))
+  expect_equal(ck(lm(y ~ A + poly(x, 2) + z, d)), ck(lm(y ~ A + p1 + p2 + z, d)))
+  expect_equal(ck(glm(cnt ~ A + scale(x), poisson, d)), ck(glm(cnt ~ A + sx, poisson, d)))
+  expect_equal(ck(mgcv::gam(y ~ A + s(log(x + 1), k = 4), data = d)),
+               ck(mgcv::gam(y ~ A + s(lx, k = 4), data = transform(d, lx = log(x + 1)))), tolerance = 1e-5)
+  # lmer, glmmTMB
+  expect_equal(vc(lme4::lmer(y ~ splines::ns(x, 3) + (1 | Blk) + (1 | g), d, subset = keep)),
+               vc(lme4::lmer(y ~ n1 + n2 + n3 + (1 | Blk) + (1 | g), d, subset = keep)), tolerance = 1e-4)
+  expect_equal(ck(lme4::lmer(y ~ A + scale(x) + (1 | Blk), d)), ck(lme4::lmer(y ~ A + sx + (1 | Blk), d)),
+               tolerance = 1e-4)
+  fl <- function(m) quiet(permmodels(m, nperm = 19, seed = 1))$COEFFICENTS[, "Perm_p_value"]
+  expect_equal(unname(fl(lme4::glmer(cnt ~ A + scale(x) + z + (1 | Blk), d, poisson))),
+               unname(fl(lme4::glmer(cnt ~ A + sx + z + (1 | Blk), d, poisson))))
+  skip_if_not_installed("glmmTMB")
+  expect_equal(vc(glmmTMB::glmmTMB(y ~ poly(x, 2) + z + (1 | Blk) + (1 | g), d)),
+               vc(glmmTMB::glmmTMB(y ~ p1 + p2 + z + (1 | Blk) + (1 | g), d)), tolerance = 1e-4)
+  expect_equal(ck(glmmTMB::glmmTMB(y ~ A + scale(x) + (1 | Blk), d, dispformula = ~ scale(x))),
+               ck(glmmTMB::glmmTMB(y ~ A + sx + (1 | Blk), d, dispformula = ~ sx)), tolerance = 1e-3)
+})
+
+test_that("refits after a factor or covariate was recoded are those of the fit; predictmeans() stops", {
+  skip_on_cran()
+  mk <- function() {
+    d <- pm_conf_data()
+    d$dose <- rep(c(0, 1, 2, 4), 24)
+    d$g <- factor(rep(1:12, each = 8))
+    d$`my x` <- d$x
+    set.seed(4)
+    d$day <- as.Date("2026-01-01") + sample(200, 96)
+    d
+  }
+  vc <- function(m) as.data.frame(quiet(varcomp(m, test = TRUE)))
+  ck <- function(m) quiet(CookD(m, group = "Blk", plot = FALSE))
+  d <- mk()
+  m <- lme4::lmer(y ~ dose + A*x + (1 | Blk) + (1 | g), d)
+  m0 <- lme4::lmer(y ~ dose + A + (1 | Blk) + (1 | g), d)
+  r <- lme4::lmer(y ~ `my x` + day + (1 | Blk), d)
+  ml <- lme4::lmer(y ~ A + x + (1 | Blk), d, REML = FALSE)
+  all <- function() list(vc(m), ck(m), ck(r), as.data.frame(quiet(permlmer(m0, m, nperm = 9, seed = 1))),
+                         as.data.frame(anova(ml)), as.matrix(pm_vcov_kr(ml)))
+  was <- all()
+  expect_equal(was[[6]], as.matrix(pm_vcov_kr(lme4::lmer(y ~ A + x + (1 | Blk), d))), tolerance = 1e-5,
+               ignore_attr = TRUE)
+  d$dose <- factor(d$dose)
+  d$A <- ordered(d$A, levels = c("a3", "a1", "a2"))
+  d$x <- rev(d$x)^3
+  d$`my x` <- d$x
+  d$day <- rev(d$day)
+  expect_equal(all(), was)
+  # the means are computed from the data: levels in another order gave the means of other levels
+  d <- mk()
+  s <- lm(y ~ A + dose, d, contrasts = list(A = "contr.sum"))
+  q <- lm(y ~ A + day, d)
+  d$A <- relevel(d$A, "a3")
+  expect_error(quiet(predictmeans(s, "A")), "data of the fit have changed .*A")
+  d <- mk()
+  d$dose <- factor(d$dose)
+  expect_error(quiet(predictmeans(s, "A")), "data of the fit have changed .*dose")
+  d$day <- rev(d$day)
+  expect_error(quiet(predictmeans(q, "A")), "data of the fit have changed .*day")
+})
+
+test_that("tibbles: the rows of a subset with missing values", {
+  skip_on_cran()
+  skip_if_not_installed("tibble")
+  d <- pm_conf_data()
+  d$z <- d$x^2
+  d$z[c(3, 9, 40)] <- NA
+  d$keep <- d$x < 1.6
+  tb <- getExportedValue("tibble", "as_tibble")(d)                   # (tibble is not in Suggests)
+  used <- d[d$keep & !is.na(d$z), ]
+  expect_equal(pm_data(lm(y ~ A + z, tb, subset = keep))$x, used$x)
+  expect_equal(quiet(CookD(lm(y ~ A + z, tb, subset = keep), group = "Blk", plot = FALSE)),
+               quiet(CookD(lm(y ~ A + z, used), group = "Blk", plot = FALSE)))
+  g <- nlme::gls(y ~ A + z, tb, subset = keep, na.action = na.omit)
+  expect_equal(quiet(predictmeans(g, "A", adj = "none"))$means$estimate,
+               quiet(predictmeans(nlme::gls(y ~ A + z, used), "A", adj = "none"))$means$estimate)
+})
+
+test_that("raw permutations of glm: a proportion moves with its total, glm.nb has its tests", {
+  skip_on_cran()
+  d <- pm_conf_data()
+  set.seed(9)
+  d$n <- sample(5:20, 96, TRUE)
+  d$s <- rbinom(96, d$n, 0.4)
+  P <- replicate(19, sample(96))
+  p <- function(m, ...) quiet(permmodels(m, method = "raw", perms = P, ...))
+  a <- p(glm(cbind(s, n - s) ~ A + x, binomial, d))
+  expect_equal(p(glm(s/n ~ A + x, binomial, d, weights = n))$COEFFICENTS, a$COEFFICENTS)
+  # glm.nb: the deviances of refits written out
+  m <- quiet(MASS::glm.nb(cnt ~ A + x, d))
+  dev <- function(m) suppressWarnings(anova(m))$Deviance[-1]
+  T <- apply(P, 2, function(i) quiet(dev(MASS::glm.nb(cnt[i] ~ A + x, d))))
+  b <- p(m, type = "I")$ANOVA
+  expect_equal(b$Perm_p_value[-1], round((rowSums(T >= dev(m) - 1e-6) + 1)/20, 4))
+  expect_error(permmodels(mgcv::gam(y ~ A + s(x), data = d), method = "raw", nperm = 9), "freedman-lane")
 })
 
 test_that("raw permutations of lme: p-values of a permutation written by hand", {

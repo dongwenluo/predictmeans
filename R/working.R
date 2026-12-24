@@ -140,10 +140,10 @@ pm_drop_offset <- function(rhs) {
   if (is.null(out)) 1 else out
 }
 
-## The rows of the data used to fit an lmer, glmer or glmmTMB model, in the order of the fit (for lme4 fits whose data
-## are gone, from the model frame). Data changed since the fit stop here.
+## The rows of the data used to fit a model with a model frame, in the order of the fit. Data changed since the fit stop
+## here. Only for variables that the frame does not hold; a refit uses pm_refit_data().
 pm_model_rows <- function(model) {
-  d <- as.data.frame(if (inherits(model, "glmmTMB")) pm_get_data(model) else pm_mer_data(model))
-  pm_check_refit_data(d, if (inherits(model, "glmmTMB")) model$frame else stats::model.frame(model))
+  d <- as.data.frame(pm_get_data(model))
+  pm_check_refit_data(d, stats::model.frame(model), pm_fit_env(model))
   d
 }

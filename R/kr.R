@@ -38,9 +38,12 @@ pm_upper_sym <- function(A) {
 ##   tr(G_r Sigma^-2) = tr(E_r B), and so on. Same results as pbkrtest.
 pm_vcov_kr <- function(model, information = c("observed", "expected", "average")) {
   information <- match.arg(information)
-  if (!lme4::getME(model, "is_REML")) model <- pm_refit(model, REML = TRUE)
+  coefs <- names(lme4::fixef(model))
+  if (!lme4::getME(model, "is_REML")) model <- pm_lmer_reml(model, REML = TRUE)
   Phi <- as.matrix(stats::vcov(model))
   X <- as.matrix(lme4::getME(model, "X"))
+  dimnames(Phi) <- list(coefs, coefs)
+  colnames(X) <- coefs
   Z <- lme4::getME(model, "Z")
   Lambda <- lme4::getME(model, "Lambda")
   s2 <- stats::sigma(model)^2

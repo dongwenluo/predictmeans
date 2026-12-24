@@ -475,6 +475,11 @@ pm_type3_map <- function(model, coef_names) {
     tt <- stats::terms(stats::reformulate(if (length(tl)) tl else "1", intercept = attr(tt, "intercept") == 1))
   }
   dat <- if (inherits(model, c("lme", "gls"))) pm_get_data(model) else stats::model.frame(model)
+  # (log(x), scale(x): taken from the model frame, not computed again: it does not hold x, and another x could be found)
+  v <- vapply(as.list(attr(tt, "variables"))[-1], pm_term_text, "")
+  if (!inherits(model, c("lme", "gls")) && length(v) && all(v %in% names(dat))) {
+    attr(tt, "predvars") <- as.call(c(quote(list), lapply(v, as.name)))
+  }
   # (a level without data is not in the fit: lme and gls keep contrasts of the levels they used)
   mf <- stats::model.frame(tt, dat, na.action = stats::na.omit, drop.unused.levels = TRUE)
   facs <- names(mf)[vapply(mf, function(v) is.factor(v) || is.character(v), logical(1))]

@@ -33,13 +33,13 @@ pm_lmm_parts.lmerMod <- function(model) {
   Wof <- function(m) pm_mer_whiten(m)
   bars <- vapply(pm_findbars(stats::formula(model)),
                  function(b) paste0("(", paste(deparse(b), collapse = ""), ")"), "")
-  d <- pm_model_rows(model)
+  d <- pm_refit_data(model)
   fit_reduced <- function(XN) {
     dd <- d
     dd$.pm_y <- y
     dd$.pm_X <- XN
     .pm_wts <- wts
-    f <- stats::as.formula(paste(".pm_y ~ 0 + .pm_X +", paste(bars, collapse = " + ")))
+    f <- pm_frame_formula(stats::as.formula(paste(".pm_y ~ 0 + .pm_X +", paste(bars, collapse = " + "))), d)
     environment(f) <- environment()
     m0 <- quiet(lme4::lmer(f, data = dd, weights = .pm_wts, REML = lme4::isREML(model), control = ctl))
     list(f0 = as.vector(XN %*% lme4::fixef(m0)), W = Wof(m0))
@@ -249,10 +249,10 @@ pm_working_lmm <- function(model) {
     stop("A random effect with one level per observation cannot be used on the working scale; use refit = FALSE.",
          call. = FALSE)
   }
-  d <- pm_model_rows(model)
+  d <- pm_refit_data(model)
   d$.pm_z <- wk$z
   .pm_wts <- 1 / wk$resvar
-  f <- pm_working_formula(stats::formula(model))
+  f <- pm_frame_formula(pm_working_formula(stats::formula(model)), d)
   environment(f) <- environment()
   ctl <- lme4::lmerControl(calc.derivs = FALSE, check.conv.singular = "ignore")
   suppressWarnings(suppressMessages(lme4::lmer(f, data = d, weights = .pm_wts, REML = TRUE, control = ctl)))

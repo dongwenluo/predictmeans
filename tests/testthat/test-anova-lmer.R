@@ -96,3 +96,17 @@ test_that("loading predictmeans registers anova.lmerMod: lme4's table before, F 
   out <- system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", shQuote(tf)), stdout = TRUE, stderr = TRUE)
   expect_true("FALSE TRUE TRUE" %in% out, info = paste(out, collapse = "\n"))
 })
+
+test_that("Type III tests of terms such as log(x) and scale(x): those of the same model with plain variables", {
+  skip_on_cran()
+  d <- pm_conf_data()
+  d$lx <- log(d$x + 1)
+  d$sx <- as.vector(scale(d$x))
+  x <- rnorm(96)                                                     # (another x: not to be used)
+  F3 <- function(m, ...) unname(as.matrix(as.data.frame(quiet(pm_anova(m, type = "III", ...)))))
+  expect_equal(F3(lm(y ~ A*log(x + 1), d)), F3(lm(y ~ A*lx, d)))
+  expect_equal(F3(glm(cnt ~ A*scale(x), poisson, d), test_statistic = "Wald"),
+               F3(glm(cnt ~ A*sx, poisson, d), test_statistic = "Wald"))
+  expect_equal(F3(lme4::lmer(y ~ A*log(x + 1) + (1 | Blk), d)), F3(lme4::lmer(y ~ A*lx + (1 | Blk), d)),
+               tolerance = 1e-5)
+})

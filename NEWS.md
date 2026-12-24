@@ -59,8 +59,7 @@
       rows of the fit.
     * Weights or an offset given outside the data (`weights = d$w`, `offset = O`): `varcomp(test = TRUE)` left out a
       test, `bootmodels()`, `CookD()` and `permmodels(method = "raw")` stopped or gave NA when the fit had missing
-      values or a subset. The fit's own weights and offset now go with the rows,
-      whatever the data hold later, and a test that cannot be made says why.
+      values or a subset. Refits now take them from the fit, and a test that cannot be made says why.
     * `pm_data()` of `coxme` fits gave no rows.
     * Fits with `na.action = na.exclude`: `lmer` fits lost the Kenward-Roger adjustment (with a message),
       `permmodels()` and `bootmodels()` stopped, `varcomp()` of `lm` fits gave NA.
@@ -70,8 +69,21 @@
 * Refits and permutations, wrong before with complete data too:
     * A `subset` that repeats rows (a bootstrap sample) or puts them in another order: `bootmodels()` of `glmmTMB()`
       fits and `CookD()` of `glmer()` and `glmmTMB()` fits were wrong; `predictmeans()` stopped with repeated rows.
-    * Data changed after the fit: `CookD()`, `bootmodels()` and `varcomp(test = TRUE)` refitted the changed data without
-      a word. Refits now use the values of the fit, or stop and say that the data have changed.
+    * Data changed after the fit (values, or a covariate made a factor): `CookD()`, `bootmodels()`, `permlmer()` and
+      `varcomp(test = TRUE)` refitted the changed data without a word. Refits of `lm`, `glm`, `gam`, `lmer`, `glmer`
+      and `glmmTMB` fits now use the values stored in the fit; `lme` and `gls` fits stop when their data have changed.
+    * Terms that depend on all rows (`scale(x)`, `poly(x, 2)`, `ns(x, 4)`, `cut(x, 3)`): `CookD()` computed them again
+      without the rows left out, so that it compared coefficients of different variables. Refits now keep the terms of
+      the fit: the distances are those of the same model with the terms as variables of the data.
+    * `predictmeans()` of fits with sum-to-zero contrasts gave the means of other levels when the levels of a factor
+      were put in another order after the fit; it now stops and says that the data have changed. The same for changed
+      dates.
+    * Type III tests stopped (or used another variable of that name in the workspace) for `lm`, `glm`, `lmer`, `glmer`
+      and `glmmTMB` fits with a term such as `log(x)` or `scale(x)`.
+    * `permmodels(method = "raw")` of binomial `glm()` fits given as a proportion with weights left the totals in
+      place; they now move with the proportion, as with `cbind(successes, failures)`. `glm.nb()` fits stopped.
+    * Tibbles with `subset` and missing values: `pm_data()` gave rows that the fit had not used; `gls()` and `lme()`
+      fits stopped.
     * `permmodels(method = "raw")` of `lme()` and `gls()` fits with a transformed response (`log(y)`) gave p = 1 for
       every test, as the permuted values were never used; with a variable that is not in the data, the p-values were
       wrong because the rows are sorted by group.

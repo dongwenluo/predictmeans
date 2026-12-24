@@ -320,11 +320,14 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   if (type %in% c("I", "1")) {
     key_anova <- if (!is.null(lt)) lt$anova else pm_anova_seq(model)
     stats_value <- colnames(key_anova)[grep("F.value",colnames(key_anova))]
-    if (class(model)[1] %in% c("glm")) stats_value <- "Deviance"
+    if (inherits(model, "glm")) stats_value <- "Deviance"                # (also glm.nb)
   }else{
     key_anova <- pm_anova(model, type=type, test_statistic=test_statistic)
     if (class(model)[1] %in% c("lm", "aov")) stats_value <- "F value"  else stats_value <-  test_statistic 
-    if (class(model)[1] %in% c("glm")) stats_value <- switch(test_statistic, LR = "LR Chisq", Wald = "Chisq", F = ifelse(type %in% c("2", "II"), "F value", "F values"))  
+    if (inherits(model, "glm")) {
+      stats_value <- switch(test_statistic, LR = "LR Chisq", Wald = "Chisq",
+                            F = if (type %in% c("2", "II")) "F value" else "F values")
+    }
   }
   T_terms <- sapply(permmod, function(x) x[[2]][, stats_value])
   stats.p <- pm_perm_p(key_anova[, stats_value], T_terms, exact)
@@ -377,12 +380,11 @@ pm_perm_raw.lm <- function(model, data, seed, perms, nperm, type, test_statistic
   # (the rows used in the fit: a missing response must not be permuted into them)
   if (inherits(model, "mlm")) stop("permmodels() handles models with one response.", call. = FALSE)
   mod_df <- pm_refit_data(model, data)
-  # the variables in the response, permuted together (log(y): y;
-  # cbind(R, N - R) or cbind(R, F): both columns)
-  yname <- all.vars(attr(terms(model), "variables")[[2]])
-  if (!all(yname %in% names(mod_df))) {
-    stop("Can't find the response variable(s) ", paste(sQuote(yname), collapse = ", "),
-         " in the data; please give the data used to fit the model in 'data'.", call. = FALSE)
+  # the response as modelled (log(y); both columns of cbind(R, N - R)); a proportion with its binomial total, the
+  # weights: the same test as cbind(successes, failures)
+  yname <- names(mod_df)[attr(terms(model), "response")]
+  if (inherits(model, "glm") && grepl("binomial$", stats::family(model)$family)) {
+    yname <- c(yname, intersect(".pm_w", names(mod_df)))
   }
   idx <- pm_perm_source(nrow(mod_df), seed, perms)(nperm)
   one <- function(k, map3) {
@@ -530,3 +532,8 @@ pm_perm_check.glmerMod <- function(model, method) {
 }
 #' @exportS3Method NULL
 pm_perm_check.glmmTMB <- pm_perm_check.glmerMod
+#' @exportS3Method NULL
+pm_perm_check.gam <- function(model, method) {
+  if (identical(method, "raw")) stop("For gam models use method = \"freedman-lane\".", call. = FALSE)
+  invisible(NULL)
+}

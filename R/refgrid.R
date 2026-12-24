@@ -251,16 +251,15 @@ pm_recover_data <- function(info) {
   # data read again from the call or the formula's environment must be those of the fit (2026-12-10, outside
   # review F03: a data frame changed after the fit gave other means without a word)
   # (the user's data too, outside review 2026-12-21, item 2: other values or a reordered copy gave other means)
-  if (dat_src %in% c("data", "call", "env", "getData") && !is_nlme) pm_check_refit_data(dat, frame, needed, info$envir)
+  if (dat_src %in% c("data", "call", "env", "getData") && !is_nlme) pm_check_refit_data(dat, frame, info$envir)
   list(data = droplevels(dat), needed = needed, constants = constants)
 }
 
 ## Stop when data re-read for a fit differ from its model frame. Each column of the frame is computed again from the
 ## data: a raw variable as it is, a term such as log(x), factor(blk), poly(x, 2) or ns(x, 4) from its saved
 ## 'predvars' (the same knots and coefficients), and compared with the frame (factors as labels, numbers to 1e-10).
-## The weights and offset columns are left alone, and those with variables that are not in the data, unless 'outside'
-## (refits, pm_refit_data(): the values found in 'envir' must give the column of the frame too).
-pm_check_refit_data <- function(dat, frame, vars, envir = globalenv(), outside = FALSE) {
+## The weights and offset columns are left alone, and those with variables that are not in the data.
+pm_check_refit_data <- function(dat, frame, envir = globalenv()) {
   if (is.null(frame)) return(invisible(TRUE))
   tt <- attr(frame, "terms")
   lookup <- list()
@@ -271,36 +270,43 @@ pm_check_refit_data <- function(dat, frame, vars, envir = globalenv(), outside =
   }
   expr_of <- function(nm) {
     if (!is.null(lookup[[nm]])) return(lookup[[nm]])
+    if (nm %in% names(dat)) return(as.name(nm))                        # (also a name such as `my x`)
     tryCatch(str2lang(nm), error = function(e) NULL)
   }
-  same <- function(a, b) {
+  same <- function(a, b) {                                             # (a: the data now, b: the fit)
+    if (is.numeric(b) && (is.factor(a) || is.character(a))) return(FALSE)  # (a covariate made a factor)
     if (is.factor(a) || is.factor(b) || is.character(a) || is.character(b)) {
-      return(identical(as.character(a), as.character(b)))
+      if (!identical(as.character(a), as.character(b))) return(FALSE)
+      # (levels in another order: with sum-to-zero contrasts the coefficients would go to other levels)
+      return(is.numeric(a) || identical(levels(factor(a)), levels(factor(b))))
     }
+    if (inherits(a, c("Date", "POSIXct", "difftime"))) a <- as.numeric(a)
     if (!is.numeric(a) && !is.logical(a)) return(TRUE)
     if (!identical(NROW(a), NROW(b)) || !identical(NCOL(a), NCOL(b))) return(FALSE)
     isTRUE(all.equal(as.numeric(a), as.numeric(b), check.attributes = FALSE, tolerance = 1e-10))
   }
-  bad <- lost <- character(0)
+  bad <- character(0)
   for (nm in names(frame)[!names(frame) %in% c("(weights)", "(offset)")]) {
     e <- expr_of(nm)
     if (is.null(e) || !length(all.vars(e))) next
-    far <- !all(all.vars(e) %in% names(dat))
-    if (far && !outside) next
+    if (!all(all.vars(e) %in% names(dat))) next
     if (nrow(dat) != nrow(frame)) { bad <- c(bad, nm); next }
     val <- tryCatch(suppressWarnings(eval(e, dat, envir)), error = function(err) NULL)
-    if (far && is.null(val)) lost <- c(lost, nm)                       # (a variable that is nowhere)
     if (is.null(val) || is.function(val)) next
-    if (!same(val, frame[[nm]])) if (far) lost <- c(lost, nm) else bad <- c(bad, nm)
+    if (!same(val, frame[[nm]])) bad <- c(bad, nm)
   }
   if (length(bad)) {
+    # (cut(x, 3) keeps no breaks with the fit: from the rows used alone it can come out differently)
+    whole <- c("cut", "quantile", "rank", "ave", "mean", "median", "sd", "min", "max", "range")
+    of_all <- bad[vapply(bad, function(nm) any(all.names(expr_of(nm)) %in% whole), logical(1))]
+    if (length(of_all) && setequal(of_all, bad)) {
+      stop("The term(s) ", paste(sQuote(of_all), collapse = ", "), " cannot be computed again from the rows the fit ",
+           "used (they depend on all rows, or the data have changed): make them variables of the data and refit ",
+           "the model.", call. = FALSE)
+    }
     stop("The data of the fit have changed since it was made (", paste(sQuote(bad), collapse = ", "),
          if (nrow(dat) != nrow(frame)) paste0(": ", nrow(dat), " rows now, ", nrow(frame), " in the fit"),
          "). Refit the model, or give the data used in the fit via 'data'.", call. = FALSE)
-  }
-  if (length(lost)) {
-    stop("The fit uses variables that are not in its data (", paste(sQuote(lost), collapse = ", "), "), and their ",
-         "values can't be matched to the rows it used: put them in the data frame and refit the model.", call. = FALSE)
   }
   invisible(TRUE)
 }

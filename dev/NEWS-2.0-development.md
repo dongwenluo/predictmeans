@@ -6082,3 +6082,19 @@ branch.
   `pm_permglmm()`. The model frame is used when the data are gone or changed, if it holds every variable; else a stop.
   Character subsets that reorder rows; `predictmeans()` with repeated rows; `pm_same_response()` relative to the
   spread, not the mean. Tests against the rows given as data and permutations written out by hand (lm, lme).
+- 2026-12-24: Rule 1 review of `63e8ee1..49bed1b` (10 findings, all confirmed). Three were new in `49bed1b`: `.`
+  formulas took the added weights as predictors (silent), false "data have changed" stops with `poly()`, `scale()`,
+  `ns()` and `cut()` when rows were left out, and with tibbles. The common cause of the last three rounds: refits read
+  the data again and had to prove that they were those of the fit. Now they read nothing again: `pm_refit_data()`
+  (`R/utils-refit.R`) gives the columns of the fit's own model frame (terms as computed: `.pm_v2_` is `log(x)`),
+  `pm_call_data()` / `pm_frame_formula()` make the call's formulas use them (lm, glm: a terms object with `predvars`,
+  so names stay; lme4, glmmTMB, mgcv: the names in the formula, put back by `pm_refit_names()`). Used by `CookD()`,
+  `bootmodels()`, raw and Freedman-Lane permutations, `varcomp()` (tests and deviance functions), `permlmer()`, ML and
+  REML refits (`pm_lmer_reml()`). lme and gls keep no model frame: `pm_get_data()` with its check, as before. Data are
+  read only for variables that the fit does not hold (`CookD(group = )`: `pm_cookd_group()`) and for the reference
+  grid; `pm_check_refit_data()` is stricter there (level order, a covariate made a factor, dates, names such as `my
+  x`). `pm_used_rows()` works on row numbers (tibbles). Found on the way: Type III tests with `log(x)`
+  (`pm_type3_map()` computed the terms again from the model frame), binomial proportions in raw permutations, `glm.nb`
+  in raw permutations. Known and left: `permmodels()` of `gam` fits gives an empty ANOVA table (coefficients are
+  right). References of the tests: the same model with each term as a plain variable; `CookD()` and `glm.nb` written
+  out by hand.

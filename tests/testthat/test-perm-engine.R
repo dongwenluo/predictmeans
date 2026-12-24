@@ -79,13 +79,14 @@ test_that("permmodels(): seeds, response variables, failures", {
   m3 <- lm(log(yield) ~ nitro + Variety, Oats)
   r3 <- permmodels(m3, method = "raw", nperm = 19, seed = 1, ncore = 1, data = Oats)
   expect_true(all(as.numeric(r3$ANOVA[1:2, "Perm_p_value"]) > 0))
-  # without 'data' the same, from the data of the fit; a stop when they are gone
+  # without 'data' the same, from the fit itself, also when its data are gone
   r4 <- permmodels(m3, method = "raw", nperm = 19, seed = 1, ncore = 1)
   expect_identical(r4$ANOVA$Perm_p_value, r3$ANOVA$Perm_p_value)
   gone <- Oats
   m4 <- lm(log(yield) ~ nitro + Variety, gone)
   rm(gone)
-  expect_error(permmodels(m4, method = "raw", nperm = 9, ncore = 1), "Can't find the data")
+  r4 <- permmodels(m4, method = "raw", nperm = 19, seed = 1, ncore = 1)
+  expect_identical(r4$ANOVA$Perm_p_value, r3$ANOVA$Perm_p_value)
   expect_error(permmodels(lm(cbind(yield, nitro) ~ Variety, Oats), method = "raw", nperm = 9, ncore = 1),
                "one response")
   # a seed leaves the user's random number stream as it was

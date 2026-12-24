@@ -50,11 +50,13 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
   quiet <- pm_quiet
   # mixed models and gls by maximum likelihood (the REML criterion changes
   # with the fixed effects), each deletion refitted; the data rows (one method per class)
+  model0 <- model
   st <- pm_cookd_setup(model, quiet)
   model <- st$model
   mdf <- st$mdf
   mp <- pm_model_parm(model, df = 0)
   beta0  <- mp$coef
+  names(beta0) <- pm_refit_names(names(beta0), mdf)
   vcovb <- mp$vcov
   vb.inv <- solve(vcovb)
 
@@ -67,7 +69,10 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
     b <- if (is.null(fit)) NULL else tryCatch(pm_model_parm(fit, df = 0)$coef, error = function(e) NULL)
     # a coefficient that the deletion leaves without data: no distance
     out <- rep(NA_real_, length(beta0))
-    if (!is.null(b)) out <- unname(b[names(beta0)])
+    if (!is.null(b)) {
+      names(b) <- pm_refit_names(names(b), mdf)
+      out <- unname(b[names(beta0)])
+    }
     out
   }
   if (is.null(group) || group%in%c("NULL", "")) {
@@ -82,8 +87,9 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
       LOObeta <- vapply(seq_along(rn), function(i) refit_coef(seq_along(rn) != i), numeric(length(beta0)))
     }
   } else {
-    rn <- unique(as.character(mdf[, group]))
-    LOObeta <- vapply(rn, function(x) refit_coef(as.character(mdf[, group]) != x), numeric(length(beta0)))
+    g <- pm_cookd_group(model0, mdf, group)
+    rn <- unique(g)
+    LOObeta <- vapply(rn, function(x) refit_coef(g != x), numeric(length(beta0)))
   }
 
   if (!is.null(LOObeta)) {
@@ -99,6 +105,21 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
   names(CookD) <- rn
   if (plot) print(pm_cookd_plot(CookD, id, group))
   return(invisible(CookD))
+}
+
+## The levels of the variable 'group' for the rows 'mdf' of the refits: a variable of the model, else of its data
+## (their rows must be those of the fit: pm_model_rows()).
+pm_cookd_group <- function(model, mdf, group) {
+  g <- mdf[[group]]
+  if (is.null(g)) {
+    d <- tryCatch(pm_model_rows(model), error = function(e) {
+      stop("CookD(): ", sQuote(group), " is not in the model, and can't be taken from its data. ", conditionMessage(e),
+           call. = FALSE)
+    })
+    g <- d[[group]]
+    if (is.null(g)) stop("CookD(): there is no variable ", sQuote(group), " in the data of the model.", call. = FALSE)
+  }
+  as.character(g)
 }
 
 ## The plot of CookD(): a spike per observation or group, the 'id' largest

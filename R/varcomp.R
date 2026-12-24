@@ -498,7 +498,7 @@ pm_lmer_varpar <- function(model) {
   } else {
     devfun <- if (semer) pm_sr_devfun(model)
     if (is.null(devfun)) {
-      cl <- stats::getCall(model)
+      cl <- pm_refit_call(model, if (!semer) pm_refit_data(model))
       cl[[1]] <- quote(lme4::lmer)
       cl$devFunOnly <- TRUE
       if (is.null(cl$control)) cl$control <- lme4::lmerControl(check.rankX = "silent.drop.cols")
@@ -536,7 +536,7 @@ pm_vc_glmer <- function(model, ci, level) {
     (2 * pm_vc_inv(H))[seq_along(th), seq_along(th), drop = FALSE]     # Hessian of the deviance in (theta, beta)
   } else {
     # (nAGQ = 0: no stored Hessian) the deviance in theta, beta profiled
-    devfun <- tryCatch(stats::update(model, devFunOnly = TRUE), error = function(e) NULL)
+    devfun <- tryCatch(pm_refit(model, data = pm_refit_data(model), devFunOnly = TRUE), error = function(e) NULL)
     h <- if (is.function(devfun)) tryCatch(numDeriv::hessian(devfun, th), error = function(e) NULL)
     if (!is.null(devfun)) tryCatch(devfun(th), error = function(e) NULL)
     if (is.null(h) || nrow(h) != length(th)) matrix(NA_real_, length(th), length(th)) else 2 * pm_vc_inv(h)

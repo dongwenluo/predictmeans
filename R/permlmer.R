@@ -184,8 +184,8 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   # kept and logLik(REML = FALSE) taken at their REML estimates: a different
   # statistic from the printed one.)
   if (!ref) {
-    if (lme4::isREML(lmer0)) lmer0 <- suppressMessages(pm_refit(lmer0, REML = FALSE))
-    if (lme4::isREML(lmer1)) lmer1 <- suppressMessages(pm_refit(lmer1, REML = FALSE))
+    if (lme4::isREML(lmer0)) lmer0 <- suppressMessages(pm_lmer_reml(lmer0, REML = FALSE))
+    if (lme4::isREML(lmer1)) lmer1 <- suppressMessages(pm_lmer_reml(lmer1, REML = FALSE))
     theta0 <- getME(lmer0, "theta")
     theta1 <- getME(lmer1, "theta")
     fixef0 <- fixef(lmer0)

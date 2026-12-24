@@ -51,13 +51,13 @@ pm_permglmm <- function(m0, m1, nperm, ncore, seed, perms, method, plot, labels)
       stop("A random effect with one level per observation cannot be used on the working scale (it is not separable ",
            "from the working residual); a parametric bootstrap (bootmodels()) can test it.", call. = FALSE)
     }
-    d <- pm_model_rows(m1)              # the larger model's data has every variable
-    d$.pm_z <- W0$z
     ctl <- lme4::lmerControl(calc.derivs = FALSE, check.conv.singular = "ignore")
-    fit_w <- function(f) {
+    fit_w <- function(f, m) {
+      d <- pm_refit_data(m)
+      d$.pm_z <- W0$z
       # the weights are found in the formula's environment, this frame
       .pm_wts <- 1 / W0$resvar
-      wf <- pm_working_formula(f)
+      wf <- pm_frame_formula(pm_working_formula(f), d)
       environment(wf) <- environment()
       out <- tryCatch(quiet(lme4::lmer(wf, data = d, weights = .pm_wts, REML = ref, control = ctl)),
                       error = function(e) e)
@@ -67,8 +67,8 @@ pm_permglmm <- function(m0, m1, nperm, ncore, seed, perms, method, plot, labels)
       }
       out
     }
-    l0 <- fit_w(f0)
-    l1 <- fit_w(f1)
+    l0 <- fit_w(f0, m0)
+    l1 <- fit_w(f1, m1)
     W <- pm_whiten(W0$A, W0$resvar)
     e <- W$solve(W0$z - W0$xb)
     obs <- lrt(l1, l0)
@@ -79,12 +79,14 @@ pm_permglmm <- function(m0, m1, nperm, ncore, seed, perms, method, plot, labels)
   } else {
     # 0/1 responses: refits of the GLMMs themselves
     if (tmb) {
-      yname <- all.vars(f0[[2]])
-      if (length(yname) != 1) stop("method = \"quantile\" needs a response that is one variable.", call. = FALSE)
+      if (length(all.vars(f0[[2]])) != 1) {
+        stop("method = \"quantile\" needs a response that is one variable.", call. = FALSE)
+      }
       g0 <- m0
       g1 <- m1
       d0 <- pm_refit_data(m0)
       d1 <- pm_refit_data(m1)
+      yname <- names(d0)[1]                                          # (the response is the first column, in both)
       refit_y <- function(m, y, d) {
         v <- d[[yname]]
         d[[yname]] <- if (is.factor(v)) factor(levels(v)[y + 1], levels = levels(v)) else y
@@ -92,8 +94,8 @@ pm_permglmm <- function(m0, m1, nperm, ncore, seed, perms, method, plot, labels)
       }
     } else {
       ctl <- lme4::glmerControl(optimizer = "bobyqa", calc.derivs = FALSE, check.conv.singular = "ignore")
-      g0 <- quiet(pm_refit(m0, nAGQ = 0, control = ctl))
-      g1 <- quiet(pm_refit(m1, nAGQ = 0, control = ctl))
+      g0 <- quiet(pm_refit(m0, data = pm_refit_data(m0), nAGQ = 0, control = ctl))
+      g1 <- quiet(pm_refit(m1, data = pm_refit_data(m1), nAGQ = 0, control = ctl))
       d0 <- d1 <- NULL
       refit_y <- function(m, y, d) quiet(pm_mer_refit(m, y))
     }
