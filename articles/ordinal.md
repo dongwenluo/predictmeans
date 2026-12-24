@@ -158,6 +158,7 @@ summary(pmm)
 
     ## Predicted means for 'temp' (clmm model; df: inner-outer)
     ## Confidence limits: 95%
+    ## Each mean: averaged over contact with equal weights.
     ## Scale: latent mean of rating (logit); differences are log odds ratios of a higher class, the same at every cut point, within a subject (random effects at 0); class probabilities: mean_type = "prob"
     ## 
     ##  temp estimate std.error df conf.low conf.high
@@ -250,7 +251,8 @@ summary(ph)
 
     ## Predicted means for 'Infl' (multinom model; df: asymptotic (z))
     ## Confidence limits: 95%
-    ## Scale: logit of the probability of each class of Sat (column 'Sat'), back-transformed in 'response'; pairs within a class: log odds ratios of that class against all the others (not the model's coefficients, which compare classes with the reference class)
+    ## Each mean: averaged over Type, Cont with equal weights.
+    ## Scale: logit of the probability of each class of Sat (column 'Sat'), back-transformed in 'response'; pairs within a class: log odds ratios of that class against all the others (not the model's coefficients, which compare classes with the reference class); differences of the probabilities in 'response'
     ## 
     ##     Sat   Infl estimate std.error  df conf.low conf.high response
     ##     Low    Low  -0.1866   0.08182 Inf -0.34693  -0.02619   0.4535
@@ -284,16 +286,16 @@ summary(ph)
     ##    High  Low - Medium  -0.5142    0.1170 Inf -0.74344   -0.2849   -4.3952
     ##    High    Low - High  -1.2484    0.1335 Inf -1.51000   -0.9867   -9.3518
     ##    High Medium - High  -0.7342    0.1267 Inf -0.98260   -0.4858   -5.7932
-    ##  p.value odds.ratio
-    ##  < 1e-04     1.7625
-    ##  < 1e-04     3.2143
-    ##  < 1e-04     1.8238
-    ##    0.408     0.9023
-    ##   0.1154     1.2706
-    ##  0.02166     1.4083
-    ##  < 1e-04     0.5980
-    ##  < 1e-04     0.2870
-    ##  < 1e-04     0.4799
+    ##  p.value odds.ratio response
+    ##  < 1e-04     1.7625  0.13339
+    ##  < 1e-04     3.2143  0.24831
+    ##  < 1e-04     1.8238  0.11492
+    ##    0.408     0.9023 -0.02098
+    ##   0.1154     1.2706  0.04512
+    ##  0.02166     1.4083  0.06610
+    ##  < 1e-04     0.5980 -0.11241
+    ##  < 1e-04     0.2870 -0.29343
+    ##  < 1e-04     0.4799 -0.18102
     ## 
     ## SED: min 0.1131, mean 0.1345, max 0.1521
     ## LSD (5%): min 0.2217, mean 0.2636, max 0.2982 (they differ: use each pair's p-value or LSD)
@@ -334,6 +336,7 @@ summary(pd)
 
     ## Predicted means for 'Infl' (multinom model; df: asymptotic (z))
     ## Confidence limits: 95%
+    ## Each mean: averaged over Type, Cont with equal weights.
     ## Scale: probability of each class of Sat (column 'Sat'); pairs within a class: differences of probabilities (for two means they sum to 0 over the classes)
     ## 
     ##     Sat   Infl estimate std.error  df conf.low conf.high
@@ -367,8 +370,21 @@ head(pd$pairs[, c("level1", "level2", "by", "estimate", "std.error", "p.value")]
     ## 3 Medium:Low   High:Low Low 0.1149197 0.02685399 1.873753e-05
 
 For two means these differences sum to zero over the classes. Near 0 or
-1 they are less exact than the logit-scale tests; the advice says so
-when it applies.
+1 these Wald tests are less exact than the logit-scale ones; the advice
+says so when it applies. The default `mean_type = "prob"` gives the same
+differences in the `response` columns of its pairs, with limits that
+hold better there (see
+[`vignette("response-scale")`](https://dongwenluo.github.io/predictmeans/articles/response-scale.md)):
+
+``` r
+
+head(ph$pairs[, c("level1", "level2", "by", "response", "response.conf.low", "response.conf.high")], 3)
+```
+
+    ##       level1     level2  by  response response.conf.low response.conf.high
+    ## 1    Low:Low Medium:Low Low 0.1333877        0.08155456          0.1845949
+    ## 2    Low:Low   High:Low Low 0.2483074        0.19189319          0.3021429
+    ## 3 Medium:Low   High:Low Low 0.1149197        0.06108058          0.1666322
 
 The model’s own linear predictors (`mean_type = "link"`) give exact Wald
 tests on the model scale, but for a multinomial model each depends on

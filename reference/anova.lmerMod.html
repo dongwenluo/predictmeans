@@ -19,7 +19,7 @@ session; lme4's own table (sequential sums of squares, no df) stays available as
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,13 +42,17 @@ session; lme4's own table (sequential sums of squares, no df) stays available as
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples"><li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -143,7 +147,9 @@ term's Type II d.d.f. in its sequential table too; here each test has the d.d.f.
     <p>Type III hypotheses do not depend on the contrasts the model was fitted with (sum-to-zero coding, as SAS Type 3).
 With empty cells (aliased coefficients) each term is tested on the cells with data: an interaction by its
 contrasts that use no empty cell (one df fewer per empty cell), a main effect whose means average over empty
-cells on the cells its means share, as <code><a href="pm_joint.html">pm_joint</a></code>; the table says so, and the intercept is not tested;
+cells on the cells its means share, as <code><a href="pm_joint.html">pm_joint</a></code>; the table says so, and the intercept is not tested. A
+covariate, and its interactions, are tested as with complete data where the data can estimate the hypothesis, else
+the row is NA (two covariates that measure the same thing);
 Type II are those of <code><a href="https://rdrr.io/pkg/car/man/Anova.html" class="external-link">car::Anova()</a></code>; Type I (sequential) are by default those of SAS (<code>HTYPE=1</code>) and
 lmerTest, built from \(X'X\), so they depend on the design only. Genstat's "sequentially adding terms" builds
 them from \(X'V^{-1}X\) (<code>type1_basis = "fitted"</code>): each term after the earlier ones in the mixed model's

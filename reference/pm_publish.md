@@ -29,13 +29,27 @@ the slopes and their pairs of
 the class probabilities of an ordinal fit, the pairs with their
 equivalence tests when only `equivalence` is given), with the advice
 once; a result that `pm_publish()` cannot set (curves of more than 20
-points without `at`, a surface, Bayesian means and contrasts) shows the
-console view. `options(predictmeans.knit = "console")` gives the console
-view of [`print()`](https://rdrr.io/r/base/print.html) for every result.
+points without `at`, a surface) shows the console view. Results of
+Bayesian fits give the same tables with the posterior median, SD,
+credible limits and pd. `options(predictmeans.knit = "console")` gives
+the console view of [`print()`](https://rdrr.io/r/base/print.html) for
+every result.
 
 ## Usage
 
 ``` r
+# S3 method for class 'pm_bayesmeans'
+pm_publish(
+  x,
+  table = c("means", "pairs", "probs"),
+  digits = 2,
+  caption = NULL,
+  ...
+)
+
+# S3 method for class 'pm_bayescontrasts'
+pm_publish(x, digits = 2, caption = NULL, ...)
+
 # S3 method for class 'contrastmeans'
 pm_publish(x, digits = 2, caption = NULL, ...)
 
@@ -123,21 +137,6 @@ pm_publish(
   [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   fit).
 
-- digits:
-
-  Decimals: one number for all estimates (2 by default; p-values have 3,
-  df 1), or a named vector by role, e.g.
-  `c(estimate = 1, std.error = 2, p.value = 4)`. The numbers are stored
-  unrounded; the views round them.
-
-- caption:
-
-  The caption (title) of the table.
-
-- ...:
-
-  Not used.
-
 - table:
 
   For
@@ -153,6 +152,21 @@ pm_publish(
   [`anova()`](https://rdrr.io/r/stats/anova.html) of a
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   fit `"fixed"` or `"smooth"`.
+
+- digits:
+
+  Decimals: one number for all estimates (2 by default; p-values have 3,
+  df 1), or a named vector by role, e.g.
+  `c(estimate = 1, std.error = 2, p.value = 4)`. The numbers are stored
+  unrounded; the views round them.
+
+- caption:
+
+  The caption (title) of the table.
+
+- ...:
+
+  Not used.
 
 - at:
 
@@ -433,6 +447,7 @@ print(pm_publish(predictmeans(fm, "nitro", adj = "tukey")), letters = "column")
 #> 0.4    114.22  c  7.17      97.15     131.29
 #> 0.6    123.39  c  7.17     106.32     140.46
 #> ────────────────────────────────────────────
+#> Each mean: averaged over Variety with equal weights.
 #> Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0.
 #> SEs: Kenward-Roger adjusted.
 #> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).
@@ -453,11 +468,12 @@ format(pm_publish(predictmeans(fm, "nitro", adj = "tukey")), "latex")
 #> [13] "\\bottomrule"                                                                                                                      
 #> [14] "\\end{tabular}"                                                                                                                    
 #> [15] "\\begin{tablenotes}[flushleft]\\footnotesize"                                                                                      
-#> [16] "\\item Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0."                                                  
-#> [17] "\\item SEs: Kenward-Roger adjusted."                                                                                               
-#> [18] "\\item Means sharing a letter: no difference detected at the 5\\% level, p adjusted by 'tukey' (not evidence that they are equal)."
-#> [19] "\\item SED: 4.44; LSD (5\\%, tukey): 11.83."                                                                                       
-#> [20] "\\end{tablenotes}"                                                                                                                 
-#> [21] "\\end{threeparttable}"                                                                                                             
-#> [22] "\\end{table}"                                                                                                                      
+#> [16] "\\item Each mean: averaged over Variety with equal weights."                                                                       
+#> [17] "\\item Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0."                                                  
+#> [18] "\\item SEs: Kenward-Roger adjusted."                                                                                               
+#> [19] "\\item Means sharing a letter: no difference detected at the 5\\% level, p adjusted by 'tukey' (not evidence that they are equal)."
+#> [20] "\\item SED: 4.44; LSD (5\\%, tukey): 11.83."                                                                                       
+#> [21] "\\end{tablenotes}"                                                                                                                 
+#> [22] "\\end{threeparttable}"                                                                                                             
+#> [23] "\\end{table}"                                                                                                                      
 ```

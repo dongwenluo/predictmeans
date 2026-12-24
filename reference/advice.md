@@ -70,6 +70,11 @@ A data frame with columns `id` (stable, listed below), `level`
 | `many_tests_unadjusted` | predictmeans, contrastmeans | 6 or more requested tests with `adj = "none"` |
 | `singular_fit` | predictmeans, contrastmeans, R2_model, semireg | a variance at zero or a correlation at +-1 |
 | `mmrm_kr_parametrisation` | predictmeans, contrastmeans, covariatemeans, pm_slopes | the SEs use mmrm's default `vcov = "Kenward-Roger"`, which differs from SAS DDFM=KR; `"Kenward-Roger-Linear"` equals it |
+| `scam_constraint` | pm_slopes | a slope of a scam fit's shape-constrained smooth within 2 SE of 0 (a flat stretch, the edge of the constraint): normal limits covered 74% for 95% there in a simulation |
+| `sommer_df` | predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes | a sommer fit with a random term not made of factors (z tests), or with containment df under 30 and unbalanced groups (SEs without a Kenward-Roger adjustment) |
+| `gee_few_clusters` | predictmeans, contrastmeans, covariatemeans, pm_slopes | a `geeglm` or `gee` fit with fewer than 40 clusters: its sandwich SEs are too small (simulation: 11% of true nulls rejected at 5% with 10 clusters) |
+| `survey_margins_fixed` | predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes | a `svyglm` fit with `weights = "rows"`, `"proportional"`, `"cells"` or `"outer"` whose data rows could not be checked against the means: the SEs hold the covariate mix or the shares fixed (single means covered 73-83% in a simulation) |
+| `survey_covariates_fixed` | predictmeans, contrastmeans, covariatemeans, pm_slopes | a `svyglm` fit with `weights = "proportional"`, `"outer"` or `"cells"` and covariates held at one value: the means are not population means and their SEs leave out the covariates' sampling error (`weights = "rows"` averages over them) |
 | `survival_model` | predictmeans, contrastmeans, covariatemeans, pm_slopes | a Cox model with robust SEs by cluster (marginal hazard ratios of the working-independence model; the sandwich gives their SEs) or a frailty / random effect (conditional ones) |
 | `posterior_not_converged` | predictmeans, contrastmeans, varcomp (Bayesian fits) | the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 |
 | `posterior_few_draws` | predictmeans, contrastmeans, varcomp (Bayesian fits) | fewer than 1,000 posterior draws: the interval limits have a large Monte Carlo error |
@@ -107,15 +112,19 @@ A data frame with columns `id` (stable, listed below), `level`
 | `variance_test_boundary` | varcomp | how to test a variance against zero (`test = TRUE`) |
 | `ranef_conditional_fixed` | se_ranef | conditional SEs of a random term that contains a fixed factor |
 | `smooth_linear` | semireg | a smooth with variance 0 (its unpenalised part only) |
+| `random_matrix` | predictmeans, covariatemeans, pm_slopes | a random term whose covariate is a numeric matrix (a spline or spatial basis given as Z): means hold it at 0; curves and slopes are the fixed part only |
+| `reml_restart` | semireg | lme4 stopped at a local optimum of the REML (or ML) with some variances at 0; a restart reached a higher one, and that fit is used |
 | `joint_mixture` | anova.semireg | a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative |
 | `bias_ratio` | predictmeans, covariatemeans, semipred | bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means |
 | `not_converged` | semireg (and predictmeans, semipred of its fits) | the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine |
 | `param_at_boundary` | every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) | fitted values on a log, logit, probit or cloglog link at the boundary: a fitted cell with a link-scale SE over 10, or a coefficient over 10 with a degenerate SE (complete or quasi-separation in glm, glmer, glmmTMB, polr, clm, Cox, betareg, multinom, vglm, gam and semireg fits); names sparse levels (fewer than 5 responses of one kind), a sparse reference level and the smooths of separated levels. Complete separation (no maximum likelihood estimate: the rows whose linear predictor keeps moving when the fit is iterated further; agrees with detectseparation on binomial glm fits): results that use those rows have no SE, limits or p-value and show their limit, -Inf/+Inf on the link scale and the boundary (such as 0 or 1) on the response scale, or NA where its sign is not determined (two separated levels, a slope, a point outside the level's data or, with a polynomial in x, between its data values, a level a zero-inflation part can explain); the sign does not depend on the units of a covariate. Quasi-separation: the Wald numbers are kept with this caution |
-| `component_at_boundary` | every front end of a fit | a zero-inflation part or a negative binomial size at its bound (a row of its own; a caution when the fit failed, else a note): refit without it and compare, or, when the zero inflation explains a separated level, simplify `ziformula` |
+| `component_at_boundary` | every front end of a fit | a zero-inflation part, or the dispersion of a negative binomial or beta-binomial fit, at its bound (a row of its own; a caution when the fit failed, else a note): refit without it and compare, or, when the zero inflation explains a separated level, simplify `ziformula` |
 | `loglik_na` | every front end of a fit | the fit's logLik, AIC and BIC are NA: no comparison by AIC or likelihood-ratio test with it |
 | `vcov_not_usable` | every front end of a fit | the covariance used has no finite SE for some estimated coefficients |
 | `vcov_engine_nan` | semireg, semipred, predictmeans of semireg fits | glmmTMB's own SEs are NaN (variances at 0, and any parameters at the boundary) while the covariance predictmeans uses, given the variance estimates, is finite (reliable only for coefficients not at the boundary) |
 | `aliased_fixed` | every front end of a fit | coefficients the fit could not estimate, with the factor pairs confounded in the data |
+| `collinear_covariate` | every front end of an lme4 fit | covariates nearly collinear, such as a year and its square: centre the covariate, lme4's estimates are less accurate |
+| `gam_reml_aliased` | every front end of a fit | a `gam()` fitted by REML with empty cells or collinear terms: mgcv counts the coefficients it cannot estimate in the scale, so the smoothing parameters and SEs are slightly off |
 | `inference_fallback` | semipred | the smoothing-parameter correction or Satterthwaite df were not available (what was used instead) |
 | `extrapolation` | semipred, covariatemeans, pm_slopes | predictions beyond the range of the data |
 | `extrapolation_cell` | semipred, covariatemeans | curves beyond the data of their cells: their own factor level, the cells of factors in a term with the covariate that they average over, or for a surface the region of [`semiboundary()`](https://dongwenluo.github.io/predictmeans/reference/semiboundary.md); at least 10% of the points more than 10% of the covariate's range outside |
@@ -125,8 +134,15 @@ A data frame with columns `id` (stable, listed below), `level`
 | `pointwise_regions` | semipred, covariatemeans | regions of difference read from pointwise limits |
 | `smooth_other_covariate` | semipred | a smooth in the prediction does not involve `covariate` (adds a constant) |
 | `nonestimable_slopes` | pm_slopes | the covariate is aliased with a factor: slopes NA, their differences kept |
+| `slopes_averaged` | pm_slopes | the slope differs between the levels of a factor averaged over (interaction): the slopes shown are averages over it |
 | `slopes_equal_by_model` | pm_slopes | no covariate x term interaction: the slopes are equal by assumption |
 | `slopes_at_value` | pm_slopes | a curved term or a link: the slopes depend on `at`, or are on the link scale (`scale = "response"` for the mean) |
+
+## See also
+
+[`pm_check`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+(checks of a fit, asked for),
+[`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
 
 ## Examples
 
@@ -139,6 +155,7 @@ res <- predictmeans(fm, "nitro:Variety", adj = "none")
 summary(res)
 #> Predicted means for 'nitro:Variety' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
 #> Confidence limits: 95%
+#> Each mean: for a typical Block (random effects at 0).
 #> 
 #>  nitro     Variety estimate std.error    df conf.low conf.high response
 #>      0 Golden Rain    4.356   0.08721 19.19    4.173     4.538    77.93
@@ -219,57 +236,57 @@ summary(res)
 #>         0:Victory - 0.6:Marvellous -0.59194   0.09233 55 -0.776963 -0.406914
 #>   0.2:Golden Rain - 0.6:Marvellous -0.25026   0.09233 55 -0.435285 -0.065236
 #>    0.2:Marvellous - 0.6:Marvellous -0.17317   0.09233 55 -0.358199  0.011850
-#>  statistic   p.value  ratio
-#>    -0.9725    0.3351 0.9141
-#>     1.2513    0.2161 1.1225
-#>     2.2238   0.03029 1.2279
-#>    -2.4495   0.01752 0.7976
-#>    -1.4770    0.1454 0.8725
-#>    -3.7008 0.0004986 0.7106
-#>    -3.2844  0.001781 0.7384
-#>    -2.3119   0.02455 0.8078
-#>    -4.5357   < 1e-04 0.6579
-#>    -0.8349    0.4074 0.9258
-#>    -1.2550    0.2148 0.8906
-#>    -0.2825    0.7786 0.9743
-#>    -2.5063   0.01519 0.7934
-#>     1.1945    0.2374 1.1166
-#>     2.0294   0.04727 1.2061
-#>    -3.8852  0.000277 0.6986
-#>    -2.9127   0.00517 0.7642
-#>    -5.1365   < 1e-04 0.6224
-#>    -1.4357    0.1568 0.8759
-#>    -0.6007    0.5505 0.9460
-#>    -2.6301   0.01105 0.7844
-#>    -4.3859   < 1e-04 0.6670
-#>    -3.4134  0.001211 0.7297
-#>    -5.6372   < 1e-04 0.5942
-#>    -1.9364   0.05796 0.8363
-#>    -1.1014    0.2755 0.9033
-#>    -3.1309   0.00279 0.7490
-#>    -0.5007    0.6186 0.9548
-#>    -3.5837 0.0007189 0.7183
-#>    -2.6112   0.01161 0.7858
-#>    -4.8350   < 1e-04 0.6399
-#>    -1.1342    0.2616 0.9006
-#>    -0.2993    0.7659 0.9727
-#>    -2.3287   0.02358 0.8065
-#>     0.3015    0.7642 1.0282
-#>     0.8022    0.4259 1.0769
-#>    -4.9707   < 1e-04 0.6320
-#>    -3.9982 0.0001919 0.6913
-#>    -6.2220   < 1e-04 0.5630
-#>    -2.5212   0.01462 0.7923
-#>    -1.6862   0.09742 0.8558
-#>    -3.7156 0.0004758 0.7096
-#>    -1.0855    0.2824 0.9046
-#>    -0.5848    0.5611 0.9474
-#>    -1.3870     0.171 0.8798
-#>    -5.1601   < 1e-04 0.6210
-#>    -4.1876 0.0001027 0.6793
-#>    -6.4114   < 1e-04 0.5533
-#>    -2.7106   0.00894 0.7786
-#>    -1.8757   0.06601 0.8410
+#>  statistic   p.value  ratio response
+#>    -0.9725    0.3351 0.9141   -7.321
+#>     1.2513    0.2161 1.1225    8.502
+#>     2.2238   0.03029 1.2279   15.822
+#>    -2.4495   0.01752 0.7976  -19.775
+#>    -1.4770    0.1454 0.8725  -12.454
+#>    -3.7008 0.0004986 0.7106  -28.277
+#>    -3.2844  0.001781 0.7384  -27.604
+#>    -2.3119   0.02455 0.8078  -20.284
+#>    -4.5357   < 1e-04 0.6579  -36.106
+#>    -0.8349    0.4074 0.9258   -7.829
+#>    -1.2550    0.2148 0.8906   -9.573
+#>    -0.2825    0.7786 0.9743   -2.253
+#>    -2.5063   0.01519 0.7934  -18.075
+#>     1.1945    0.2374 1.1166   10.202
+#>     2.0294   0.04727 1.2061   18.031
+#>    -3.8852  0.000277 0.6986  -33.623
+#>    -2.9127   0.00517 0.7642  -26.302
+#>    -5.1365   < 1e-04 0.6224  -42.125
+#>    -1.4357    0.1568 0.8759  -13.848
+#>    -0.6007    0.5505 0.9460   -6.018
+#>    -2.6301   0.01105 0.7844  -24.049
+#>    -4.3859   < 1e-04 0.6670  -38.900
+#>    -3.4134  0.001211 0.7297  -31.580
+#>    -5.6372   < 1e-04 0.5942  -47.402
+#>    -1.9364   0.05796 0.8363  -19.126
+#>    -1.1014    0.2755 0.9033  -11.296
+#>    -3.1309   0.00279 0.7490  -29.327
+#>    -0.5007    0.6186 0.9548   -5.278
+#>    -3.5837 0.0007189 0.7183  -30.561
+#>    -2.6112   0.01161 0.7858  -23.240
+#>    -4.8350   < 1e-04 0.6399  -39.063
+#>    -1.1342    0.2616 0.9006  -10.786
+#>    -0.2993    0.7659 0.9727   -2.956
+#>    -2.3287   0.02358 0.8065  -20.987
+#>     0.3015    0.7642 1.0282    3.062
+#>     0.8022    0.4259 1.0769    8.340
+#>    -4.9707   < 1e-04 0.6320  -45.381
+#>    -3.9982 0.0001919 0.6913  -38.061
+#>    -6.2220   < 1e-04 0.5630  -53.883
+#>    -2.5212   0.01462 0.7923  -25.606
+#>    -1.6862   0.09742 0.8558  -17.777
+#>    -3.7156 0.0004758 0.7096  -35.808
+#>    -1.0855    0.2824 0.9046  -11.759
+#>    -0.5848    0.5611 0.9474   -6.481
+#>    -1.3870     0.171 0.8798  -14.821
+#>    -5.1601   < 1e-04 0.6210  -47.557
+#>    -4.1876 0.0001027 0.6793  -40.237
+#>    -6.4114   < 1e-04 0.5533  -56.059
+#>    -2.7106   0.00894 0.7786  -27.782
+#>    -1.8757   0.06601 0.8410  -19.953
 #> ... 16 more rows: the pairs element (tidy(x, "pairs")) has them all.
 #> 
 #> SED: 0.09233 (equal for all pairs)

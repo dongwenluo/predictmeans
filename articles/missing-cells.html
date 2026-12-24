@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,15 +50,19 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -207,6 +211,7 @@ Kenward–Roger df differ from pair to pair:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pm_np</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means for 'n:p' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)</span></span>
 <span><span class="co">#&gt; Confidence limits: 95%</span></span>
+<span><span class="co">#&gt; Each mean: averaged over k with equal weights.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  p estimate std.error    df conf.low conf.high group</span></span>
 <span><span class="co">#&gt;  0    3.180    0.1711 34.61    2.832     3.527     a</span></span>
@@ -304,6 +309,7 @@ warns:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pm_n</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means for 'N' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)</span></span>
 <span><span class="co">#&gt; Confidence limits: 95%</span></span>
+<span><span class="co">#&gt; Each mean: averaged over Variety with equal weights.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    N                            over estimate std.error    df conf.low</span></span>
 <span><span class="co">#&gt;    0                            &lt;NA&gt;    79.39     6.972 6.880    62.84</span></span>
@@ -519,6 +525,7 @@ the droplet–volume combinations that exist and says so:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pv</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means for 'vol' (lm model; df: residual)</span></span>
 <span><span class="co">#&gt; Confidence limits: 95%</span></span>
+<span><span class="co">#&gt; Each mean: averaged over droplet, conc with equal weights.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  vol           over estimate std.error df conf.low conf.high group</span></span>
 <span><span class="co">#&gt;  130 droplet medium    5.030   0.06845 46    4.893     5.168    a </span></span>
@@ -594,10 +601,10 @@ better record of the design:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fs2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">conc</span> <span class="op">+</span> <span class="va">droplet</span><span class="op">/</span><span class="va">vol</span>, data <span class="op">=</span> <span class="va">spray</span><span class="op">)</span></span>
 <span><span class="va">pn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fs2</span>, <span class="st">"vol"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; 'vol' is not a term of the model: its factors do not interact there, so these means are the sums of their effects (the differences between the levels of one factor are the same at every level of the others).</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pn</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means for 'vol' (lm model; df: residual)</span></span>
 <span><span class="co">#&gt; Confidence limits: 95%</span></span>
+<span><span class="co">#&gt; Each mean: averaged over conc, droplet with equal weights.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  vol estimate std.error df conf.low conf.high</span></span>
 <span><span class="co">#&gt;  130    5.030   0.06845 46    4.893     5.168</span></span>
@@ -652,6 +659,7 @@ date:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pp</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means for 'date:trt' (lm model; df: residual)</span></span>
 <span><span class="co">#&gt; Confidence limits: 95%</span></span>
+<span><span class="co">#&gt; Each mean: averaged over farm, pasture with equal weights.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  date trt                      over estimate std.error df conf.low conf.high</span></span>
 <span><span class="co">#&gt;    d1   A               farm F1, F2    2.302   0.09555 40    2.109     2.495</span></span>

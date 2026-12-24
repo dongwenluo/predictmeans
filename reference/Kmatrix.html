@@ -47,7 +47,7 @@ The predicted means are built on a reference grid: every combination of the fact
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -70,13 +70,17 @@ The predicted means are built on a reference grid: every combination of the fact
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples"><li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -129,7 +133,8 @@ The predicted means are built on a reference grid: every combination of the fact
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">Kmatrix</span><span class="op">(</span><span class="va">model</span>, <span class="va">modelterm</span>, covariate<span class="op">=</span><span class="cn">NULL</span>, at<span class="op">=</span><span class="cn">NULL</span>, data<span class="op">=</span><span class="cn">NULL</span>, cov_reduce<span class="op">=</span><span class="va">mean</span>,</span>
-<span>        exclude<span class="op">=</span><span class="cn">NULL</span>, weights<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"equal"</span>, <span class="st">"proportional"</span>, <span class="st">"outer"</span>, <span class="st">"cells"</span>, <span class="st">"flat"</span><span class="op">)</span>,</span>
+<span>        exclude<span class="op">=</span><span class="cn">NULL</span>,</span>
+<span>        weights<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"equal"</span>, <span class="st">"proportional"</span>, <span class="st">"outer"</span>, <span class="st">"cells"</span>, <span class="st">"flat"</span>, <span class="st">"rows"</span><span class="op">)</span>,</span>
 <span>        refgrid<span class="op">=</span><span class="cn">FALSE</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -166,11 +171,13 @@ A factor created in the model formula, e.g. <code>factor(dose)</code>, can be gi
 
 
 <dt id="arg-at">at<a class="anchor" aria-label="anchor" href="#arg-at"></a></dt>
-<dd><p>Values for the covariate(s) named in <code>covariate</code> (<code>covariateV</code> before 2.0). For one covariate, a numeric vector. For several covariates,
+<dd><p>Values for the covariate(s) named in <code>covariate</code> (<code>covariateV</code> before 2.0). For one covariate, a
+numeric vector. For several covariates,
 either a list of numeric vectors (all combinations are used; named by covariate, or in the order of
 <code>covariate</code>) or a matrix with one named column per covariate,
 where each row is one prediction point (e.g. a set of locations for a two-dimensional smooth).
-When <code>at</code> is <code>NULL</code>, 50 (one covariate) or 30 (several covariates) equally spaced values over the observed range are used.</p></dd>
+When <code>at</code> is <code>NULL</code>, 50 (one covariate) or 30 (several covariates) equally spaced values over the
+observed range are used.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -183,7 +190,8 @@ used to fit the model can no longer be found. Usually the data are recovered fro
 
 
 <dt id="arg-cov-reduce">cov_reduce<a class="anchor" aria-label="anchor" href="#arg-cov-reduce"></a></dt>
-<dd><p>How covariates that are not varied are handled. A function returning a single value, applied to each covariate
+<dd><p>How covariates that are not varied are handled. A function returning a single value, applied to
+  each covariate
 (the default <code>mean</code>; <code>median</code> is another choice), or the string <code>"average"</code>, which averages the
 predictions over the observed values of those covariates instead of fixing them at one value. With
 <code>"average"</code>, nonlinear terms such as <code>poly(x, 2)</code> or <code>s(x)</code> are averaged over the data, which for a
@@ -191,7 +199,8 @@ predictions over the observed values of those covariates instead of fixing them 
 
 
 <dt id="arg-exclude">exclude<a class="anchor" aria-label="anchor" href="#arg-exclude"></a></dt>
-<dd><p>For <code>gam</code> models only: labels of smooth terms to leave out of the predictions (their columns of <code>K</code> are
+<dd><p>For <code>gam</code> models only: labels of smooth terms to leave out of the predictions (their columns of
+  <code>K</code> are
 set to zero), e.g. <code>"s(Block)"</code>. The default <code>NULL</code> excludes random-effect smooths (<code>bs = "re"</code> and
 <code>bs = "fs"</code>), so the predicted means are population-level means, as for <code>lmer</code>. Use
 <code>exclude = character(0)</code> to keep all smooth terms.</p></dd>
@@ -199,16 +208,9 @@ set to zero), e.g. <code>"s(Block)"</code>. The default <code>NULL</code> exclud
 
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
 <dd><p>How the cells of the factors that are not in <code>modelterm</code> are weighted when averaging over them:
-<code>"equal"</code> (the default; equal weights), <code>"proportional"</code> (weights proportional to the frequencies of
-those cells in the data, the same for every mean, as SAS <code>LSMEANS / OM</code>), <code>"outer"</code> (products of each
-factor's own frequencies), <code>"cells"</code> (each mean weights the cells by their own frequencies) or
-<code>"flat"</code> (equal weights over the non-empty cells). The definitions are those of <span class="pkg">emmeans</span>. The
-frequencies count rows, except when a row stands for several cases or trials: binomial and quasibinomial
-responses of any model class (trials) and class responses (<code>multinom</code>, <code>polr</code>, <code>clm</code>,
-<code>clmm</code>, <code>vglm</code> with case weights). There they are the sums of the cases, so aggregated data and one
-row per case weight the factor combinations alike (as emmeans); <code>settings$weights_by</code> says which.
-Covariates are still set from the rows (their mean, or the profiles of <code>cov_reduce = "average"</code>), and
-the <code>n</code> column of the means counts rows.</p></dd>
+<code>"equal"</code> (the default), <code>"proportional"</code>, <code>"outer"</code>, <code>"cells"</code>, <code>"flat"</code>,
+<code>"rows"</code>, or your own weights. See the sections <em>Averaging over the other factors</em> and
+<em>Frequencies, your own weights and rows</em>.</p></dd>
 
 
 <dt id="arg-refgrid">refgrid<a class="anchor" aria-label="anchor" href="#arg-refgrid"></a></dt>
@@ -238,7 +240,8 @@ when factors do not interact: for <code>y ~ Line + Block + Site</code> with 300,
 <dd><p>The data of the predictor variables used in model fitting.</p></dd>
 
  <dt>refgrid</dt>
-<dd><p><code>NULL</code>, or (see argument <code>refgrid</code>) the reference grid of all combinations: a list with the grid data (<code>grid</code>), the sparse
+<dd><p><code>NULL</code>, or (see argument <code>refgrid</code>) the reference grid of all combinations: a list with the
+   grid data (<code>grid</code>), the sparse
  weight matrix <code>W</code> that averages grid rows into rows of <code>K</code>, and the rows of <code>fctnames</code>
  (<code>target</code>), and <code>basis</code>, the function that gives the model's basis for grid rows. Any other basis
  evaluated on <code>grid</code>, e.g. the smooth terms of a <code>semireg</code> model, can be averaged in the same way as
@@ -251,6 +254,79 @@ when factors do not interact: for <code>y ~ Line + Block + Site</code> with 300,
  cells their means have in common (<code>together = TRUE</code>: the cells common to all the means of <code>C</code>).</p></dd>
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="frequencies-your-own-weights-and-rows">Frequencies, your own weights and rows<a class="anchor" aria-label="anchor" href="#frequencies-your-own-weights-and-rows"></a></h2>
+
+
+<p><em>Frequencies</em> count rows, except when a row stands for several cases or trials: binomial and quasibinomial
+responses of any model class (trials) and class responses (<code>multinom</code>, <code>polr</code>, <code>clm</code>, <code>clmm</code>,
+<code>vglm</code> with case weights), and <code><a href="https://rdrr.io/pkg/survey/man/svyglm.html" class="external-link">survey::svyglm</a></code> fits, whose rows stand for as many population units as
+their sampling weights. There they are the sums of the cases (or survey weights), so aggregated data and one row per
+case weight the factor combinations alike (as emmeans); <code>settings$weights_by</code> says which. Precision weights
+(<code>lm</code>, <code>lme</code>, <code>gls</code>) are not frequencies: rows are counted (emmeans counts them). Covariates are still
+set from the rows (their mean, or the profiles of <code>cov_reduce = "average"</code>), and the <code>n</code> column of the
+means counts rows.</p>
+<p><em>Your own weights</em> (e.g. the intended share of each site): a named numeric vector over the levels of one factor
+averaged over (<code>c(A = 2, B = 1, C = 1)</code>), or a data frame with columns for one or more of those factors and a
+numeric column <code>weight</code>. They are scaled to sum to 1 in each mean, as emmeans' numeric weights; factors averaged
+over that the weights do not name get equal weights. Every combination of the named factors that has data needs a
+weight (0 leaves it out); combinations without data get 0. The scaled weights are in <code>settings$user_weights</code>.</p>
+<p><em><code>"rows"</code></em> is G-computation, as emmeans' <code>counterfactuals</code> and marginaleffects'
+<code>avg_predictions(variables = )</code>: each mean is the average, over the rows of the fit, of the prediction with the
+variables of <code>modelterm</code> set to that level, each row keeping its own other factors and covariates
+(<code>cov_reduce</code> is not used; covariates given in <code>covariate</code>/<code>at</code> are set). Each row counts once, or by
+the cases, trials or survey weight it stands for, as in the other schemes. The mean is linear on the model scale, so
+SEs and df are those of any mean; with <code>average = "response"</code> in <code><a href="predictmeans.html">predictmeans()</a></code> the back-transformed rows
+are averaged (the mean response of the population of the data with every unit given that level). Random effects are
+at 0.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="survey-designs">Survey designs<a class="anchor" aria-label="anchor" href="#survey-designs"></a></h2>
+
+
+<p>For <code><a href="https://rdrr.io/pkg/survey/man/svyglm.html" class="external-link">survey::svyglm</a></code> fits the weighted means are population means, and <code><a href="predictmeans.html">predictmeans</a></code>,
+<code><a href="contrastmeans.html">contrastmeans</a></code>, <code><a href="pm_joint.html">pm_joint</a></code>, <code><a href="covariatemeans.html">covariatemeans</a></code> and <code><a href="pm_slopes.html">pm_slopes</a></code> give
+SEs that include the sampling error of what is averaged over: the covariate mix for <code>weights = "rows"</code>, the
+survey-weighted shares of the cells for <code>"proportional"</code> and <code>"cells"</code>, and of each factor's levels for
+<code>"outer"</code>. It is one influence function per row through <code><a href="https://rdrr.io/pkg/survey/man/svyrecvar.html" class="external-link">survey::svyrecvar()</a></code>, with the covariance of its
+two parts that <code>svypredmeans()</code> leaves out; for replicate-weight designs the replicates' coefficients, stored by
+<code>svyglm(return.replicates = TRUE)</code> or else refitted. Holding the mix fixed covered single means 73-83% in a
+simulation, the full SEs 94-96% (differences: about 95% either way).
+<code>options(predictmeans.survey_margins = FALSE)</code> holds it fixed (the 2.0.2 SEs); <code>settings$survey_margins</code>
+says which. Covariates other than the term's stay at a fixed value, by default the unweighted sample mean (advice
+<code>survey_covariates_fixed</code>); <code>weights = "rows"</code> averages over them.</p>
+<p>With <code>weights = "rows"</code> and <code>average = "response"</code> (or an identity link) the means are the predictive
+margins of <code><a href="https://rdrr.io/pkg/survey/man/svypredmeans.html" class="external-link">survey::svypredmeans()</a></code> (Korn and Graubard; offsets at 0); with the default <code>average = "link"</code>
+and another link the rows are averaged on the link scale, then back-transformed.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="averaging-over-the-other-factors">Averaging over the other factors<a class="anchor" aria-label="anchor" href="#averaging-over-the-other-factors"></a></h2>
+
+
+<p>A mean of <code>modelterm</code> averages the cells of the other factors of the model with these weights (the definitions
+of <span class="pkg">emmeans</span>; computed by <code>Kmatrix</code>):</p><table class="table table"><tr><td><code>"equal"</code></td><td>equal weights (the default)</td></tr><tr><td><code>"proportional"</code></td><td>the frequencies of those cells in the data, the same for every mean, as SAS
+    <code>LSMEANS / OM</code></td></tr><tr><td><code>"outer"</code></td><td>products of each factor's own frequencies</td></tr><tr><td><code>"cells"</code></td><td>each mean weights the cells by their own frequencies</td></tr><tr><td><code>"flat"</code></td><td>equal weights over the non-empty cells</td></tr><tr><td><code>"rows"</code></td><td>the average over the data rows, each with its own other factors and covariates
+    (G-computation)</td></tr><tr><td>your own</td><td>a named numeric vector over the levels of one factor averaged over, e.g.
+    <code>c(L = 2, M = 1, H = 1)</code>, or a data frame of factor columns and a numeric <code>weight</code></td></tr></table><p>The frequencies are cases (trials, the case weights of class responses, or the survey weights of a <code>svyglm</code> fit)
+where a row holds several, else rows; see <code>Kmatrix</code> and <code>settings$weights_by</code>.</p>
+<p><em>Empty cells</em> are combinations of interacting factors without data (not those absent by design, as for nested
+factors). With <code>"equal"</code>, a mean that averages over them is the average of its observed cells (as predictmeans
+1.x, and ASReml and Genstat with <code>PRESENT</code>), with a warning naming those means. Two such means average over
+different cells, so their difference would also carry the effects of the other factors; a pair with such a mean is
+therefore compared on the cells both means have (column <code>over</code> of <code>pairs</code>; NA, <code>over = "none"</code>, when
+they have none). Only factors whose effects the two means share are matched: with <code>Sample_date/Farm</code> in the
+model, two dates are not matched on farms (each date has its own farm effects), but two treatments at one date are.
+In simulations comparing the averages rejected 8-78% of true null hypotheses at the 5% level when the other factor
+had an effect, the common cells 4-6%. <code><a href="contrastmeans.html">contrastmeans()</a></code> and <code><a href="pm_joint.html">pm_joint()</a></code> do the same. A cell is a
+combination of the factors of one interaction term: factors that do not interact do not make cells together, and a
+combination of them without data is estimated by the (additive) model.</p>
+<p><em>Confounded factors</em> are two factors that share no term and do not occur in all combinations: a factor nested in
+another only in the data, a spray volume used with one droplet size, each pasture on one farm. They have no mean over
+all their combinations; the means then average over the combinations that exist, with a warning that names the two
+factors. Three ways say what is wanted: the nesting in the formula (<code>G/T</code>) or the model without the factor that
+adds nothing give the same means (equal weights over the combinations that exist); <code>weights = "cells"</code> weights
+the combinations by their numbers of observations. See <code><a href="../articles/missing-cells.html">vignette("missing-cells", package = "predictmeans")</a></code>.</p>
+    </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Welham, S., Cullis, B., Gogel, B., Gilmour, A., &amp; Thompson, R. (2004),

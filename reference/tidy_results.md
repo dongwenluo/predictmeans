@@ -121,6 +121,15 @@ printed `<1e-04`),
 [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
 its table to 4 decimals; the others are unrounded.
 
+## See also
+
+[`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+(its tables),
+[`tidy.pm_curves`](https://dongwenluo.github.io/predictmeans/reference/tidy.pm_curves.md)
+(curves),
+[`pm_publish`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
+(tables for a paper)
+
 ## Examples
 
 ``` r

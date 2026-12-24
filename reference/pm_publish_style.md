@@ -128,6 +128,7 @@ pm <- predictmeans(fm, "nitro", adj = "tukey")
 summary(pm)
 #> Predicted means for 'nitro' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
 #> Confidence limits: 95%
+#> Each mean: averaged over Variety with equal weights.
 #> 
 #>  nitro estimate std.error    df conf.low conf.high group
 #>      0    79.39     7.175 6.792    62.32     96.46   a  

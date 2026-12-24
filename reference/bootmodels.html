@@ -17,7 +17,7 @@ Wald or F tests can be poor."><meta property="og:image" content="https://dongwen
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,13 +40,17 @@ Wald or F tests can be poor."><meta property="og:image" content="https://dongwen
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples"><li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -119,7 +123,8 @@ Wald chi-square statistics (<code>lm</code>: F; <code>glm</code>: likelihood rat
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Not used: <code>prt</code> (before 2.0) stops with its 2.0 spelling; <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> of the result shows the tables.</p></dd>
+<dd><p>Not used: <code>prt</code> (before 2.0) stops with its 2.0 spelling; <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> of the result shows the
+tables.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -135,7 +140,8 @@ bootstrapped statistics of each test, drawn by <code>autoplot()</code>, <code><a
     <p>The result has the same form as that of <code><a href="permmodels.html">permmodels</a></code>: its <code>permlist</code> can be given to
 <code><a href="predictmeans.html">predictmeans</a></code> or <code><a href="contrastmeans.html">contrastmeans</a></code> (argument <code>permlist</code>) for bootstrap p-values of
 pairwise comparisons or contrasts (<code>p.method</code> <code>"bootstrap"</code> in the <code>pairs</code> table).</p>
-<p>In a simulation study (500 data sets per case, 5% level; <a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-boot.R" class="external-link"><code>dev/sim-boot.R</code></a>) the
+<p>In a simulation study (500 data sets per case, 5% level;
+<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-boot.R" class="external-link"><code>dev/sim-boot.R</code></a>) the
 bootstrap corrected the liberal Wald chi-square test of a whole-plot factor in a split plot with 6 blocks (10%
 to 6-7%, as Kenward-Roger) and kept the level in Poisson and binomial GLMMs, also when other terms had effects.
 Like the likelihood-ratio test it relies on the model: with overdispersed counts fitted as Poisson it rejected
@@ -159,18 +165,18 @@ Like the likelihood-ratio test it relies on the model: with overdispersed counts
 <span class="r-in"><span>  <span class="va">bt</span> <span class="op">&lt;-</span> <span class="fu">bootmodels</span><span class="op">(</span><span class="va">fm</span>, nsim <span class="op">=</span> <span class="fl">99</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>   <span class="co"># use 999 or more in practice</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro"</span>, permlist <span class="op">=</span> <span class="va">bt</span><span class="op">)</span><span class="op">$</span><span class="va">pairs</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    contrast level1 level2   estimate std.error df  conf.low   conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0 - 0.2      0    0.2 -19.500000  4.435752 NA -29.32368  -9.6763240</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0 - 0.4      0    0.4 -34.833333  4.435752 NA -43.98726 -25.6794116</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0 - 0.2      0    0.2 -19.500000  4.435752 NA -29.32363  -9.6763684</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0 - 0.4      0    0.4 -34.833333  4.435752 NA -43.98726 -25.6794071</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.2 - 0.4    0.2    0.4 -15.333333  4.435752 NA -23.69685  -6.9698138</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4   0 - 0.6      0    0.6 -44.000000  4.435752 NA -53.65647 -34.3435297</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.2 - 0.6    0.2    0.6 -24.500000  4.435752 NA -32.96682 -16.0331762</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.2 - 0.6    0.2    0.6 -24.500000  4.435752 NA -32.96683 -16.0331673</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.4 - 0.6    0.4    0.6  -9.166667  4.435752 NA -18.51943   0.1860921</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   statistic p.value p.adj      lsd  p.method</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -4.396098    0.01  0.01 9.823676 bootstrap</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -7.852859    0.01  0.01 9.153922 bootstrap</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -4.396098    0.01  0.01 9.823632 bootstrap</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -7.852859    0.01  0.01 9.153926 bootstrap</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 -3.456761    0.01  0.01 8.363520 bootstrap</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 -9.919400    0.01  0.01 9.656470 bootstrap</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -5.523302    0.01  0.01 8.466824 bootstrap</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -5.523302    0.01  0.01 8.466833 bootstrap</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 -2.066542    0.06  0.06 9.352759 bootstrap</span>
 <span class="r-in"><span>  <span class="co"># }</span></span></span>
 </code></pre></div>

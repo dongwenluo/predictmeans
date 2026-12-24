@@ -1,4 +1,4 @@
-# Drawing a pm_publish Table
+# Draw a pm_publish Table
 
 A
 [`pm_publish`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
@@ -112,6 +112,7 @@ tab
 #> 0.4    114.22 c  7.17      97.15     131.29
 #> 0.6    123.39 c  7.17     106.32     140.46
 #> ───────────────────────────────────────────
+#> Each mean: averaged over Variety with equal weights.
 #> Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0.
 #> SEs: Kenward-Roger adjusted.
 #> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).
@@ -126,6 +127,7 @@ print(tab, letters = "column", ci = "joined")
 #> 0.4    114.22  c  7.17   (97.15, 131.29)
 #> 0.6    123.39  c  7.17  (106.32, 140.46)
 #> ────────────────────────────────────────
+#> Each mean: averaged over Variety with equal weights.
 #> Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0.
 #> SEs: Kenward-Roger adjusted.
 #> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).
@@ -147,6 +149,7 @@ cat(format(tab, "latex"), sep = "\n")
 #> \bottomrule
 #> \end{tabular}
 #> \begin{tablenotes}[flushleft]\footnotesize
+#> \item Each mean: averaged over Variety with equal weights.
 #> \item Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0.
 #> \item SEs: Kenward-Roger adjusted.
 #> \item Means sharing a letter: no difference detected at the 5\% level, p adjusted by 'tukey' (not evidence that they are equal).
@@ -164,6 +167,7 @@ cat(format(tab, "markdown"), sep = "\n")
 #> 
 #> Table: Grain yield
 #> 
+#> Each mean: averaged over Variety with equal weights.\
 #> Degrees of freedom of the means (Kenward-Roger): 6.8; of the pairs: 45.0.\
 #> SEs: Kenward-Roger adjusted.\
 #> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).\

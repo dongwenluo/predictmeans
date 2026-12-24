@@ -9,7 +9,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,13 +32,17 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples"><li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -60,7 +64,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Denominator Degrees of Freedom of the Means or Contrasts of an lmer Model</h1>
-      <small class="dont-index">Source: <a href="https://github.com/dongwenluo/predictmeans/blob/main/R/misc.R" class="external-link"><code>R/misc.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/dongwenluo/predictmeans/blob/main/R/df-term.R" class="external-link"><code>R/df-term.R</code></a></small>
       <div class="d-none name"><code>df_term.Rd</code></div>
     </div>
 
@@ -126,7 +130,9 @@ information, as <span class="pkg">pbkrtest</span> and <span class="pkg">emmeans<
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Kenward-Roger df that cannot be computed fall back to Satterthwaite with a warning. The Satterthwaite df equal
 those of <span class="pkg">lmerTest</span> and the Kenward-Roger df those of <span class="pkg">pbkrtest</span> (<code>"KR-expected"</code>) and SAS
-<code>DDFM=KR</code> (<a href="https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-satterthwaite.R" class="external-link"><code>tests/testthat/test-satterthwaite.R</code></a>, <a href="https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-kr-sas.R" class="external-link"><code>test-kr-sas.R</code></a>).</p>
+<code>DDFM=KR</code>
+(<a href="https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-satterthwaite.R" class="external-link"><code>tests/testthat/test-satterthwaite.R</code></a>,
+<a href="https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-kr-sas.R" class="external-link"><code>test-kr-sas.R</code></a>).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

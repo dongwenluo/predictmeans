@@ -34,7 +34,8 @@ without `x`, or `x:z`), or through smooth terms (`s(x)`, `te(x, z)`,
 
 ``` r
 Kmatrix(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_reduce=mean,
-        exclude=NULL, weights=c("equal", "proportional", "outer", "cells", "flat"),
+        exclude=NULL,
+        weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
         refgrid=FALSE, ...)
 ```
 
@@ -122,21 +123,10 @@ Kmatrix(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_reduce=mean,
 - weights:
 
   How the cells of the factors that are not in `modelterm` are weighted
-  when averaging over them: `"equal"` (the default; equal weights),
-  `"proportional"` (weights proportional to the frequencies of those
-  cells in the data, the same for every mean, as SAS `LSMEANS / OM`),
-  `"outer"` (products of each factor's own frequencies), `"cells"` (each
-  mean weights the cells by their own frequencies) or `"flat"` (equal
-  weights over the non-empty cells). The definitions are those of
-  emmeans. The frequencies count rows, except when a row stands for
-  several cases or trials: binomial and quasibinomial responses of any
-  model class (trials) and class responses (`multinom`, `polr`, `clm`,
-  `clmm`, `vglm` with case weights). There they are the sums of the
-  cases, so aggregated data and one row per case weight the factor
-  combinations alike (as emmeans); `settings$weights_by` says which.
-  Covariates are still set from the rows (their mean, or the profiles of
-  `cov_reduce = "average"`), and the `n` column of the means counts
-  rows.
+  when averaging over them: `"equal"` (the default), `"proportional"`,
+  `"outer"`, `"cells"`, `"flat"`, `"rows"`, or your own weights. See the
+  sections *Averaging over the other factors* and *Frequencies, your own
+  weights and rows*.
 
 - refgrid:
 
@@ -188,6 +178,131 @@ Kmatrix(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_reduce=mean,
   `compare(C, together = FALSE)`, which gives comparisons `C` (rows over
   the rows of `K`) on the cells their means have in common
   (`together = TRUE`: the cells common to all the means of `C`).
+
+## Frequencies, your own weights and rows
+
+*Frequencies* count rows, except when a row stands for several cases or
+trials: binomial and quasibinomial responses of any model class (trials)
+and class responses (`multinom`, `polr`, `clm`, `clmm`, `vglm` with case
+weights), and
+[`survey::svyglm`](https://rdrr.io/pkg/survey/man/svyglm.html) fits,
+whose rows stand for as many population units as their sampling weights.
+There they are the sums of the cases (or survey weights), so aggregated
+data and one row per case weight the factor combinations alike (as
+emmeans); `settings$weights_by` says which. Precision weights (`lm`,
+`lme`, `gls`) are not frequencies: rows are counted (emmeans counts
+them). Covariates are still set from the rows (their mean, or the
+profiles of `cov_reduce = "average"`), and the `n` column of the means
+counts rows.
+
+*Your own weights* (e.g. the intended share of each site): a named
+numeric vector over the levels of one factor averaged over
+(`c(A = 2, B = 1, C = 1)`), or a data frame with columns for one or more
+of those factors and a numeric column `weight`. They are scaled to sum
+to 1 in each mean, as emmeans' numeric weights; factors averaged over
+that the weights do not name get equal weights. Every combination of the
+named factors that has data needs a weight (0 leaves it out);
+combinations without data get 0. The scaled weights are in
+`settings$user_weights`.
+
+*`"rows"`* is G-computation, as emmeans' `counterfactuals` and
+marginaleffects' `avg_predictions(variables = )`: each mean is the
+average, over the rows of the fit, of the prediction with the variables
+of `modelterm` set to that level, each row keeping its own other factors
+and covariates (`cov_reduce` is not used; covariates given in
+`covariate`/`at` are set). Each row counts once, or by the cases, trials
+or survey weight it stands for, as in the other schemes. The mean is
+linear on the model scale, so SEs and df are those of any mean; with
+`average = "response"` in
+[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+the back-transformed rows are averaged (the mean response of the
+population of the data with every unit given that level). Random effects
+are at 0.
+
+## Survey designs
+
+For [`survey::svyglm`](https://rdrr.io/pkg/survey/man/svyglm.html) fits
+the weighted means are population means, and
+[`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
+[`contrastmeans`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md),
+[`pm_joint`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md),
+[`covariatemeans`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
+and
+[`pm_slopes`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md)
+give SEs that include the sampling error of what is averaged over: the
+covariate mix for `weights = "rows"`, the survey-weighted shares of the
+cells for `"proportional"` and `"cells"`, and of each factor's levels
+for `"outer"`. It is one influence function per row through
+[`survey::svyrecvar()`](https://rdrr.io/pkg/survey/man/svyrecvar.html),
+with the covariance of its two parts that `svypredmeans()` leaves out;
+for replicate-weight designs the replicates' coefficients, stored by
+`svyglm(return.replicates = TRUE)` or else refitted. Holding the mix
+fixed covered single means 73-83% in a simulation, the full SEs 94-96%
+(differences: about 95% either way).
+`options(predictmeans.survey_margins = FALSE)` holds it fixed (the 2.0.2
+SEs); `settings$survey_margins` says which. Covariates other than the
+term's stay at a fixed value, by default the unweighted sample mean
+(advice `survey_covariates_fixed`); `weights = "rows"` averages over
+them.
+
+With `weights = "rows"` and `average = "response"` (or an identity link)
+the means are the predictive margins of
+[`survey::svypredmeans()`](https://rdrr.io/pkg/survey/man/svypredmeans.html)
+(Korn and Graubard; offsets at 0); with the default `average = "link"`
+and another link the rows are averaged on the link scale, then
+back-transformed.
+
+## Averaging over the other factors
+
+A mean of `modelterm` averages the cells of the other factors of the
+model with these weights (the definitions of emmeans; computed by
+`Kmatrix`):
+
+|  |  |
+|----|----|
+| `"equal"` | equal weights (the default) |
+| `"proportional"` | the frequencies of those cells in the data, the same for every mean, as SAS `LSMEANS / OM` |
+| `"outer"` | products of each factor's own frequencies |
+| `"cells"` | each mean weights the cells by their own frequencies |
+| `"flat"` | equal weights over the non-empty cells |
+| `"rows"` | the average over the data rows, each with its own other factors and covariates (G-computation) |
+| your own | a named numeric vector over the levels of one factor averaged over, e.g. `c(L = 2, M = 1, H = 1)`, or a data frame of factor columns and a numeric `weight` |
+
+The frequencies are cases (trials, the case weights of class responses,
+or the survey weights of a `svyglm` fit) where a row holds several, else
+rows; see `Kmatrix` and `settings$weights_by`.
+
+*Empty cells* are combinations of interacting factors without data (not
+those absent by design, as for nested factors). With `"equal"`, a mean
+that averages over them is the average of its observed cells (as
+predictmeans 1.x, and ASReml and Genstat with `PRESENT`), with a warning
+naming those means. Two such means average over different cells, so
+their difference would also carry the effects of the other factors; a
+pair with such a mean is therefore compared on the cells both means have
+(column `over` of `pairs`; NA, `over = "none"`, when they have none).
+Only factors whose effects the two means share are matched: with
+`Sample_date/Farm` in the model, two dates are not matched on farms
+(each date has its own farm effects), but two treatments at one date
+are. In simulations comparing the averages rejected 8-78% of true null
+hypotheses at the 5% level when the other factor had an effect, the
+common cells 4-6%.
+[`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+and
+[`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
+do the same. A cell is a combination of the factors of one interaction
+term: factors that do not interact do not make cells together, and a
+combination of them without data is estimated by the (additive) model.
+
+*Confounded factors* are two factors that share no term and do not occur
+in all combinations: a factor nested in another only in the data, a
+spray volume used with one droplet size, each pasture on one farm. They
+have no mean over all their combinations; the means then average over
+the combinations that exist, with a warning that names the two factors.
+Three ways say what is wanted: the nesting in the formula (`G/T`) or the
+model without the factor that adds nothing give the same means (equal
+weights over the combinations that exist); `weights = "cells"` weights
+the combinations by their numbers of observations. See
+[`vignette("missing-cells", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/missing-cells.md).
 
 ## References
 

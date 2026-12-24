@@ -56,6 +56,12 @@ the model's means (`"identity"`, `"transformed"` or `"link"`), `link`,
 `family` and `back` (what back-transforms the means: `"link"`,
 `"formula"`, `"trans"` or `NA`).
 
+## See also
+
+[`pm_coef`](https://dongwenluo.github.io/predictmeans/reference/pm_coef.md)
+(the other generics for a new model class),
+[`residplot`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
+
 ## Examples
 
 ``` r

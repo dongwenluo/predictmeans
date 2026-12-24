@@ -25,7 +25,7 @@ autoplot(pm) + labs(title = &quot;Yield&quot;) + theme_bw(14)."><meta property="
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,13 +48,17 @@ autoplot(pm) + labs(title = &quot;Yield&quot;) + theme_bw(14)."><meta property="
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples"><li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -76,7 +80,7 @@ autoplot(pm) + labs(title = &quot;Yield&quot;) + theme_bw(14)."><meta property="
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Plots and Summary of Predicted Means</h1>
-      <small class="dont-index">Source: <a href="https://github.com/dongwenluo/predictmeans/blob/main/R/autoplot.R" class="external-link"><code>R/autoplot.R</code></a>, <a href="https://github.com/dongwenluo/predictmeans/blob/main/R/bayes.R" class="external-link"><code>R/bayes.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/dongwenluo/predictmeans/blob/main/R/autoplot.R" class="external-link"><code>R/autoplot.R</code></a>, <a href="https://github.com/dongwenluo/predictmeans/blob/main/R/bayes-means.R" class="external-link"><code>R/bayes-means.R</code></a></small>
       <div class="d-none name"><code>autoplot.predictmeans.Rd</code></div>
     </div>
 
@@ -165,8 +169,10 @@ or of the <code>"pairs"</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>For <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>: arguments of <code>autoplot()</code>, with <code>xvar</code> for its <code>x</code> (in <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> <code>x</code> is the
-result). In <code>autoplot()</code> an argument the method does not take stops (a misspelled one names the closest, e.g. <code>typr</code> for <code>type</code>).</p></dd>
+<dd><p>For <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>: arguments of <code>autoplot()</code>, with <code>xvar</code> for its <code>x</code> (in <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>
+<code>x</code> is the
+result). In <code>autoplot()</code> an argument the method does not take stops (a misspelled one names the closest, e.g.
+<code>typr</code> for <code>type</code>).</p></dd>
 
 
 <dt id="arg-x-group-panel">x, group, panel<a class="anchor" aria-label="anchor" href="#arg-x-group-panel"></a></dt>
@@ -220,7 +226,8 @@ factors of <code>modelterm</code> and the response).</p></dd>
 (the mean of the LSDs of the pairs the letters compare; <code>interval = "none"</code> for no bar) and no error bars,
 and says in one caption sentence what the letters mean (level, adjustment, within which <code>atvar</code> levels) and
 what the bar is. No LSD bar on the response scale (an LSD is a difference on the model scale) or with
-<code>scales = "free_y"</code> (one bar cannot be read across panels). The result must have letters (comparisons asked for with <code>adj</code>, <code>atvar</code> or
+<code>scales = "free_y"</code> (one bar cannot be read across panels). The result must have letters (comparisons asked
+for with <code>adj</code>, <code>atvar</code> or
 <code>letter_ci</code>). For a journal figure add <code><a href="pm_publish_style.html">pm_figure</a></code>.</p></dd>
 
 
@@ -231,7 +238,8 @@ every print and summary method of the package; <code><a href="pm_publish.html">p
 
 <dt id="arg-legacy">legacy<a class="anchor" aria-label="anchor" href="#arg-legacy"></a></dt>
 <dd><p><code>TRUE</code> prints the tables of predictmeans 1.x (<code>"Predicted Means"</code>,
-<code>"Standard Error of Means"</code>, ...), as <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> did up to version 2.0.2; <code>options(predictmeans.print =
+<code>"Standard Error of Means"</code>, ...), as <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> did up to version 2.0.2;
+<code>options(predictmeans.print =
 "legacy")</code> makes it the default. The 1.x tables stay elements of the result either way.</p></dd>
 
 

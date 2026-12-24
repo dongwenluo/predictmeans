@@ -83,7 +83,10 @@ by its contrasts that use no empty cell (one df fewer per empty cell), a
 main effect whose means average over empty cells on the cells its means
 share, as
 [`pm_joint`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md);
-the table says so, and the intercept is not tested; Type II are those of
+the table says so, and the intercept is not tested. A covariate, and its
+interactions, are tested as with complete data where the data can
+estimate the hypothesis, else the row is NA (two covariates that measure
+the same thing); Type II are those of
 [`car::Anova()`](https://rdrr.io/pkg/car/man/Anova.html); Type I
 (sequential) are by default those of SAS (`HTYPE=1`) and lmerTest, built
 from \\X'X\\, so they depend on the design only. Genstat's "sequentially

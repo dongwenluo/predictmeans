@@ -9,12 +9,15 @@
 <url><loc>https://dongwenluo.github.io/predictmeans/articles/bayesian.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/articles/checking.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/articles/contrasts.html</loc></url>
+<url><loc>https://dongwenluo.github.io/predictmeans/articles/designed-experiment.html</loc></url>
+<url><loc>https://dongwenluo.github.io/predictmeans/articles/emmeans.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/articles/index.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/articles/migrating.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/articles/missing-cells.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/articles/ordinal.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/articles/other-classes.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/articles/overview.html</loc></url>
+<url><loc>https://dongwenluo.github.io/predictmeans/articles/plot-gallery.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/articles/predictmeans.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/articles/resampling.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/articles/response-scale.html</loc></url>
@@ -24,6 +27,7 @@
 <url><loc>https://dongwenluo.github.io/predictmeans/articles/spatial.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/articles/survival.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/articles/tree-improvement.html</loc></url>
+<url><loc>https://dongwenluo.github.io/predictmeans/articles/validation.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/authors.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/index.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/news/index.html</loc></url>
@@ -70,6 +74,7 @@
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/pm_coef.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/pm_data.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/pm_draws.html</loc></url>
+<url><loc>https://dongwenluo.github.io/predictmeans/reference/pm_eff_size.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/pm_equation.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/pm_joint.html</loc></url>
 <url><loc>https://dongwenluo.github.io/predictmeans/reference/pm_publish.html</loc></url>

@@ -184,6 +184,7 @@ pa <- predictmeans(fa, "gen", adj = "none")
 summary(pa)
 #> Predicted means for 'gen' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
 #> Confidence limits: 95%
+#> Each mean: averaged over rep with equal weights.
 #> 
 #>  gen estimate std.error    df conf.low conf.high    group
 #>  G01    5.108    0.1995 44.10    4.706     5.510 a       
@@ -410,6 +411,10 @@ summary(pm_nb)
 #>   L    A - B   0.4566    0.1576 Inf  0.14783    0.7654     2.898 0.003753 1.579
 #>   M    A - B  -0.1815    0.1640 Inf -0.50291    0.1398    -1.107   0.2682 0.834
 #>   H    A - B   0.2683    0.1698 Inf -0.06455    0.6011     1.580   0.1142 1.308
+#>  response
+#>    16.333
+#>    -4.778
+#>     5.778
 #> 
 #> SED: min 0.1576, mean 0.1638, max 0.1698
 #> LSD (5%): min 0.3088, mean 0.321, max 0.3328 (they differ: use each pair's p-value or LSD)

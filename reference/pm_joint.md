@@ -13,8 +13,8 @@ rows are tested together.
 pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
          df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-         weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL,
-         advice = TRUE, mean_type = NULL)
+         weights = c("equal", "proportional", "outer", "cells", "flat", "rows"),
+         vcov = NULL, advice = TRUE, mean_type = NULL)
 ```
 
 ## Arguments
@@ -26,6 +26,11 @@ pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
   not a
   [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   fit (use [`anova()`](https://rdrr.io/r/stats/anova.html) of the fit).
+  Or a
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  result: tested without the model, with the result's settings and the
+  same numbers (as for
+  [`contrastmeans`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)).
 
 - modelterm:
 
@@ -41,18 +46,17 @@ pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
 
 - ctrmatrix:
 
-  Optional contrast matrix over the means of `modelterm` (as for
-  [`contrastmeans`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md),
-  e.g. from
-  [`contrast_family`](https://dongwenluo.github.io/predictmeans/reference/contrast_family.md)
-  or
-  [`specify_contrast`](https://dongwenluo.github.io/predictmeans/reference/specify_contrast.md));
-  its rows are tested together.
+  Optional contrasts over the means of `modelterm`, tested together: a
+  matrix, a list of vectors or the name of a family, e.g. `"poly"` (as
+  for
+  [`contrastmeans`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)).
 
 - df_method:
 
   For `lmer` models (`"between-within"` also for `lme` and `gls`): the
-  denominator df (see Details).
+  denominator df (see Details). A number: that denominator df, with the
+  Wald F of the model's covariance (as `df_method = 12` in
+  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)).
 
 - weights:
 

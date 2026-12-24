@@ -324,6 +324,30 @@ fig
 
 ![](predictmeans_files/figure-html/unnamed-chunk-11-1.png)
 
+A shared letter means only that the test did not find a difference at
+the level used. It is not evidence that the means are equal, and it is
+not transitive: a can share a letter with b and b with c while a and c
+differ. To show how large each difference is and how well it is known,
+plot the differences with their limits; to show that two treatments are
+practically the same, test equivalence within a margin `d` that matters:
+
+``` r
+
+ggplot2::autoplot(pm, type = "pairs")
+```
+
+![](predictmeans_files/figure-html/unnamed-chunk-12-1.png)
+
+``` r
+
+pm_eq <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey", equivalence = 10)
+head(pm_eq$pairs[, c("by", "contrast", "estimate", "p.adj", "p.equiv")], 3)
+#>            by contrast  estimate        p.adj   p.equiv
+#> 1 Golden Rain  0 - 0.2 -18.50000 9.004248e-02 0.8627719
+#> 2 Golden Rain  0 - 0.4 -34.66667 2.600347e-04 0.9987770
+#> 3 Golden Rain  0 - 0.6 -44.83333 3.213104e-06 0.9999787
+```
+
 ### The model as equations
 
 [`pm_equation()`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
@@ -442,6 +466,7 @@ pm_s <- predictmeans(fm, "Variety", df_method = "Satterthwaite")
 summary(pm_s)
 #> Predicted means for 'Variety' (lmerMod model; df: Satterthwaite)
 #> Confidence limits: 95%
+#> Each mean: averaged over nitro with equal weights.
 #> 
 #>      Variety estimate std.error    df conf.low conf.high
 #>  Golden Rain   104.50     7.798 8.869    86.82     122.2
@@ -456,6 +481,7 @@ pm_c <- predictmeans(fm, "Variety", df_method = "containment")
 summary(pm_c)
 #> Predicted means for 'Variety' (lmerMod model; df: containment)
 #> Confidence limits: 95%
+#> Each mean: averaged over nitro with equal weights.
 #> 
 #>      Variety estimate std.error df conf.low conf.high
 #>  Golden Rain   104.50     7.798 10    87.13     121.9
@@ -671,7 +697,8 @@ emmeans’ basis, and its numbers can be checked against emmeans.
 - [`vignette("sas", package = "predictmeans")`](https://dongwenluo.github.io/predictmeans/articles/sas.md):
   matching SAS PROC MIXED.
 - Articles on the
-  [website](https://dongwenluo.github.io/predictmeans/articles/):
+  [website](https://dongwenluo.github.io/predictmeans/articles/): one
+  trial from the plan to the report, a gallery of plots by question,
   ordinal and categorical responses, survival, spatial field trials,
   tree improvement, Bayesian fits, other model classes, and worked
   semiparametric examples.

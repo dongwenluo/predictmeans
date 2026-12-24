@@ -15,11 +15,11 @@ trends, ...) from
 ``` r
 contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
               vcov_adjust=TRUE,
-              weights=c("equal", "proportional", "outer", "cells", "flat"),
+              weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
               df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment",
       "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
               joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL,
-              mean_type=NULL, ...)
+              mean_type=NULL, equivalence_scale=c("comparison", "ratio", "response"), ...)
 ```
 
 ## Arguments
@@ -27,7 +27,16 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
 - model:
 
   A fitted model, as for
-  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
+  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md);
+  or a
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  result: its means, covariance and df method are used without the model
+  (also after [`saveRDS()`](https://rdrr.io/r/base/readRDS.html)), with
+  the same numbers as from the model. Then `modelterm` may be left out
+  (`contrastmeans(result, contrasts)`), and `permlist`, `df_method`,
+  `weights`, `vcov`, `vcov_adjust` and `mean_type` can't be given (they
+  are the result's). Results with means over empty cells, permutation
+  and Bayesian results stop: pass the model.
 
 - modelterm:
 
@@ -36,11 +45,26 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
 
 - ctrmatrix:
 
-  A specified contrast matrix. If it is missing, an edit window asks for
-  it (interactive sessions only). The columns can be named by level
-  (e.g. from
-  [`specify_contrast`](https://dongwenluo.github.io/predictmeans/reference/specify_contrast.md));
-  levels that are not given get zero weight.
+  The contrasts, as one of:
+
+  - the name of a family of
+    [`contrast_family`](https://dongwenluo.github.io/predictmeans/reference/contrast_family.md),
+    e.g. `"trt.vs.ctrl"` (each level against the first), `"poly"` or
+    `"eff"`; for another reference level, families within groups (`by`)
+    or interaction contrasts call
+    [`contrast_family()`](https://dongwenluo.github.io/predictmeans/reference/contrast_family.md)
+    itself;
+
+  - a matrix (or data frame) with one row per contrast and one column
+    per mean, in their order or named by level (e.g. from
+    [`specify_contrast`](https://dongwenluo.github.io/predictmeans/reference/specify_contrast.md);
+    levels that are not given get weight 0);
+
+  - a numeric vector (one contrast), or a list of vectors whose names
+    name the contrasts, e.g. `list("A - B" = c(A = 1, B = -1))`.
+
+  If it is missing, an edit window asks for it (interactive sessions
+  only).
 
 - ctrnames:
 
@@ -50,7 +74,9 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
 - adj:
 
   The method for adjusting the p-values of the contrasts (within the set
-  given). The choices are "none", "holm", "hochberg", "hommel",
+  given, or within each level of the `by` factor of a
+  [`contrast_family`](https://dongwenluo.github.io/predictmeans/reference/contrast_family.md)`(by = )`
+  matrix). The choices are "none", "holm", "hochberg", "hommel",
   "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe", "mvt" and
   "westfall", in any letter case. "sidak", "scheffe" (rank of
   `ctrmatrix`) and "mvt" (single-step multivariate t, the exact
@@ -88,7 +114,14 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
   [`Kmatrix`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md):
   how the cells of factors not in `modelterm` are weighted when
   averaging over them (`"equal"`, the default, `"proportional"`,
-  `"outer"`, `"cells"` or `"flat"`).
+  `"outer"`, `"cells"` or `"flat"`). Or your own weights: a named
+  numeric vector over the levels of one factor averaged over, e.g.
+  `c(L = 2, M = 1, H = 1)`, or a data frame of factor columns and a
+  numeric `weight` (see
+  [`Kmatrix`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md)).
+  `"rows"`: average over the data rows, each with its own other factors
+  and covariates (G-computation; see
+  [`Kmatrix`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md)).
 
 - df_method:
 
@@ -167,7 +200,19 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
   p-value is the larger of the two one-sided p-values; below
   `1 - conf_level`, the contrast lies within the margins (as emmeans'
   `test(..., side = "equivalence")`). Not adjusted for multiplicity;
-  with a `permlist` it is normal-based.
+  with a `permlist` it is normal-based. `c(-d, Inf)` gives a
+  non-inferiority test (one one-sided t test of H0: difference \\\le
+  -d\\; the `p.equiv` column is its p-value) and `c(-Inf, d)` a
+  non-superiority test; the printed note says which.
+
+- equivalence_scale:
+
+  The scale of `equivalence`: `"comparison"` (the default) or `"ratio"`
+  (ratios of log, logit or Cox contrasts whose weights sum to 0, as in
+  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)),
+  or `"response"` (the contrasts of the back-transformed means: "at most
+  0.05 below the control in probability"; not with a `permlist` or for
+  Bayesian fits).
 
 - mean_type:
 
@@ -220,7 +265,14 @@ unrounded:
   `p.method`, and for a log or logit scale (link, or a log response)
   `ratio` or `odds.ratio` (Cox: `hazard.ratio`, survreg: `time.ratio`)
   with its SE (delta method) and its limits (simultaneous ones too) when
-  the weights of every contrast sum to zero.
+  the weights of every contrast sum to zero. When the means are
+  back-transformed: `response`, the same contrast of the
+  back-transformed means (a difference of probabilities, of counts, ...;
+  an interaction contrast: a difference of such differences), with
+  `response.std.error` (delta method), `response.conf.low` and
+  `response.conf.high` (profile limits), as in the pairs of
+  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
+  A result made with `bias_adjust` or `average = "response"` keeps them.
 
 - joint:
 
@@ -236,6 +288,10 @@ unrounded:
 
 Hothorn, T., Bretz, F. and Westfall, P. (2008), *Simultaneous inference
 in general parametric models*, Biometrical Journal, 50(3), 346–363.
+
+Venzon, D. J. and Moolgavkar, S. H. (1988), *A method for computing
+profile-likelihood-based confidence intervals*, Applied Statistics,
+37(1), 87–94.
 
 ## See also
 
@@ -272,7 +328,23 @@ contrastmeans(fm, "nitro:Variety", ctrmatrix=cm)
 #>  3.885e-01
 #>  5.332e-05
 
-# 3. ... and both contrasts tested together (an F test with 2 numerator df)
+# 3. ... a family by its name (each nitrogen level against the first), or contrasts by level name
+contrastmeans(fm, "nitro", ctrmatrix="trt.vs.ctrl", adj="holm")
+#> Contrasts of 'nitro' (95% limits; p.adj: holm; Kenward-Roger df)
+#>  contrast estimate std.error df conf.low conf.high statistic   p.value
+#>   0.2 - 0    19.50     4.436 45    10.57     28.43     4.396 6.657e-05
+#>   0.4 - 0    34.83     4.436 45    25.90     43.77     7.853 5.649e-10
+#>   0.6 - 0    44.00     4.436 45    35.07     52.93     9.919 6.697e-13
+#>      p.adj
+#>  6.657e-05
+#>  1.130e-09
+#>  2.009e-12
+contrastmeans(fm, "Variety", ctrmatrix=list("M - V"=c(Marvellous=1, Victory=-1)))
+#> Contrasts of 'Variety' (95% limits; p.adj: none; Kenward-Roger df)
+#>  contrast estimate std.error df conf.low conf.high statistic p.value  p.adj
+#>     M - V    12.17     7.079 10   -3.606     27.94     1.719  0.1164 0.1164
+
+# 4. ... and both contrasts of cm tested together (an F test with 2 numerator df)
 ct <- contrastmeans(fm, "nitro:Variety", ctrmatrix=cm, joint=TRUE)
 ct
 #> Contrasts of 'nitro:Variety' (95% limits; p.adj: none; Kenward-Roger df)
@@ -290,4 +362,20 @@ as.data.frame(ct)
 #>        p.value        p.adj p.method
 #> 1 3.885088e-01 3.885088e-01        t
 #> 2 5.331526e-05 5.331526e-05        t
+
+# 5. Contrasts of a saved result, without the model; the change of a probability against the
+# first period
+gm <- glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), family = binomial,
+  data = cbpp)
+pm <- predictmeans(gm, "period")
+contrastmeans(pm, "trt.vs.ctrl", adj="holm")$contrasts[c("contrast", "odds.ratio", "response",
+  "response.conf.low", "response.conf.high", "p.adj")]
+#>   contrast odds.ratio   response response.conf.low response.conf.high
+#> 1    2 - 1  0.3707172 -0.1141759        -0.1899800        -0.04744302
+#> 2    3 - 1  0.3234651 -0.1240757        -0.2006578        -0.05724563
+#> 3    4 - 1  0.2059101 -0.1496585        -0.2291049        -0.08037521
+#>          p.adj
+#> 1 0.0012602186
+#> 2 0.0011551175
+#> 3 0.0006973081
 ```

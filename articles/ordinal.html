@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,15 +50,19 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul>
 </li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -269,6 +273,7 @@ advice says so.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pmm</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Predicted means for 'temp' (clmm model; df: inner-outer)</span></span>
 <span><span class="co">## Confidence limits: 95%</span></span>
+<span><span class="co">## Each mean: averaged over contact with equal weights.</span></span>
 <span><span class="co">## Scale: latent mean of rating (logit); differences are log odds ratios of a higher class, the same at every cut point, within a subject (random effects at 0); class probabilities: mean_type = "prob"</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">##  temp estimate std.error df conf.low conf.high</span></span>
@@ -344,7 +349,8 @@ simulation).</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">ph</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Predicted means for 'Infl' (multinom model; df: asymptotic (z))</span></span>
 <span><span class="co">## Confidence limits: 95%</span></span>
-<span><span class="co">## Scale: logit of the probability of each class of Sat (column 'Sat'), back-transformed in 'response'; pairs within a class: log odds ratios of that class against all the others (not the model's coefficients, which compare classes with the reference class)</span></span>
+<span><span class="co">## Each mean: averaged over Type, Cont with equal weights.</span></span>
+<span><span class="co">## Scale: logit of the probability of each class of Sat (column 'Sat'), back-transformed in 'response'; pairs within a class: log odds ratios of that class against all the others (not the model's coefficients, which compare classes with the reference class); differences of the probabilities in 'response'</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">##     Sat   Infl estimate std.error  df conf.low conf.high response</span></span>
 <span><span class="co">##     Low    Low  -0.1866   0.08182 Inf -0.34693  -0.02619   0.4535</span></span>
@@ -378,16 +384,16 @@ simulation).</p>
 <span><span class="co">##    High  Low - Medium  -0.5142    0.1170 Inf -0.74344   -0.2849   -4.3952</span></span>
 <span><span class="co">##    High    Low - High  -1.2484    0.1335 Inf -1.51000   -0.9867   -9.3518</span></span>
 <span><span class="co">##    High Medium - High  -0.7342    0.1267 Inf -0.98260   -0.4858   -5.7932</span></span>
-<span><span class="co">##  p.value odds.ratio</span></span>
-<span><span class="co">##  &lt; 1e-04     1.7625</span></span>
-<span><span class="co">##  &lt; 1e-04     3.2143</span></span>
-<span><span class="co">##  &lt; 1e-04     1.8238</span></span>
-<span><span class="co">##    0.408     0.9023</span></span>
-<span><span class="co">##   0.1154     1.2706</span></span>
-<span><span class="co">##  0.02166     1.4083</span></span>
-<span><span class="co">##  &lt; 1e-04     0.5980</span></span>
-<span><span class="co">##  &lt; 1e-04     0.2870</span></span>
-<span><span class="co">##  &lt; 1e-04     0.4799</span></span>
+<span><span class="co">##  p.value odds.ratio response</span></span>
+<span><span class="co">##  &lt; 1e-04     1.7625  0.13339</span></span>
+<span><span class="co">##  &lt; 1e-04     3.2143  0.24831</span></span>
+<span><span class="co">##  &lt; 1e-04     1.8238  0.11492</span></span>
+<span><span class="co">##    0.408     0.9023 -0.02098</span></span>
+<span><span class="co">##   0.1154     1.2706  0.04512</span></span>
+<span><span class="co">##  0.02166     1.4083  0.06610</span></span>
+<span><span class="co">##  &lt; 1e-04     0.5980 -0.11241</span></span>
+<span><span class="co">##  &lt; 1e-04     0.2870 -0.29343</span></span>
+<span><span class="co">##  &lt; 1e-04     0.4799 -0.18102</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## SED: min 0.1131, mean 0.1345, max 0.1521</span></span>
 <span><span class="co">## LSD (5%): min 0.2217, mean 0.2636, max 0.2982 (they differ: use each pair's p-value or LSD)</span></span>
@@ -419,6 +425,7 @@ those of the binomial glm.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pd</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Predicted means for 'Infl' (multinom model; df: asymptotic (z))</span></span>
 <span><span class="co">## Confidence limits: 95%</span></span>
+<span><span class="co">## Each mean: averaged over Type, Cont with equal weights.</span></span>
 <span><span class="co">## Scale: probability of each class of Sat (column 'Sat'); pairs within a class: differences of probabilities (for two means they sum to 0 over the classes)</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">##     Sat   Infl estimate std.error  df conf.low conf.high</span></span>
@@ -447,14 +454,23 @@ those of the binomial glm.</p>
 <span><span class="co">## 2    Low:Low   High:Low Low 0.2483074 0.02808884 9.565552e-19</span></span>
 <span><span class="co">## 3 Medium:Low   High:Low Low 0.1149197 0.02685399 1.873753e-05</span></span></code></pre>
 <p>For two means these differences sum to zero over the classes. Near 0
-or 1 they are less exact than the logit-scale tests; the advice says so
-when it applies.</p>
+or 1 these Wald tests are less exact than the logit-scale ones; the
+advice says so when it applies. The default
+<code>mean_type = "prob"</code> gives the same differences in the
+<code>response</code> columns of its pairs, with limits that hold better
+there (see <code><a href="../articles/response-scale.html">vignette("response-scale")</a></code>):</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">ph</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"by"</span>, <span class="st">"response"</span>, <span class="st">"response.conf.low"</span>, <span class="st">"response.conf.high"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">##       level1     level2  by  response response.conf.low response.conf.high</span></span>
+<span><span class="co">## 1    Low:Low Medium:Low Low 0.1333877        0.08155456          0.1845949</span></span>
+<span><span class="co">## 2    Low:Low   High:Low Low 0.2483074        0.19189319          0.3021429</span></span>
+<span><span class="co">## 3 Medium:Low   High:Low Low 0.1149197        0.06108058          0.1666322</span></span></code></pre>
 <p>The model’s own linear predictors (<code>mean_type = "link"</code>)
 give exact Wald tests on the model scale, but for a multinomial model
 each depends on the reference class.</p>
 <p>A non-parallel cumulative fit (the effect of influence differs
 between cut points) gives the same tables, and also the mean class:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">vh</span> <span class="op">&lt;-</span> <span class="fu">VGAM</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/VGAM/man/vglm.html" class="external-link">vglm</a></span><span class="op">(</span><span class="va">Sat</span> <span class="op">~</span> <span class="va">Infl</span> <span class="op">+</span> <span class="va">Type</span> <span class="op">+</span> <span class="va">Cont</span>, <span class="fu">VGAM</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/VGAM/man/cumulative.html" class="external-link">cumulative</a></span><span class="op">(</span>parallel <span class="op">=</span> <span class="cn">FALSE</span> <span class="op">~</span> <span class="va">Infl</span><span class="op">)</span>, weights <span class="op">=</span> <span class="va">Freq</span>,</span>
 <span>                 data <span class="op">=</span> <span class="va">housing</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">vh</span>, <span class="st">"Infl"</span>, mean_type <span class="op">=</span> <span class="st">"mean_class"</span><span class="op">)</span><span class="op">$</span><span class="va">means</span></span></code></pre></div>
@@ -471,7 +487,7 @@ between cut points) gives the same tables, and also the mean class:</p>
 latent variable for each level of a factor (then the latent means of two
 levels are not on one scale, and the class probabilities are the
 means):</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ch</span> <span class="op">&lt;-</span> <span class="fu">ordinal</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/ordinal/man/clm.html" class="external-link">clm</a></span><span class="op">(</span><span class="va">Sat</span> <span class="op">~</span> <span class="va">Type</span> <span class="op">+</span> <span class="va">Cont</span>, nominal <span class="op">=</span> <span class="op">~</span> <span class="va">Infl</span>, scale <span class="op">=</span> <span class="op">~</span> <span class="va">Type</span>, weights <span class="op">=</span> <span class="va">Freq</span>, data <span class="op">=</span> <span class="va">housing</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">ch</span>, <span class="st">"Infl"</span><span class="op">)</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Infl"</span>, <span class="st">"Sat"</span>, <span class="st">"response"</span>, <span class="st">"response.conf.low"</span>, <span class="st">"response.conf.high"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">##     Infl    Sat  response response.conf.low response.conf.high</span></span>

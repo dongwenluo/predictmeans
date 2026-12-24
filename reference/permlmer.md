@@ -74,7 +74,7 @@ For GLMMs, attribute `"method"` says which method was used, and
 attribute `"failures"` gives the number of refits that failed and were
 left out (if any).
 
-## Details
+## Linear mixed models
 
 The residuals of `model0` are decorrelated with the symmetric square
 root of their covariance under `model0`, permuted, correlated again and
@@ -84,35 +84,47 @@ statistics are compared after rounding to 4 decimals, so an observed
 statistic of 0 (the tested variance estimated at 0) gives a p-value
 of 1. Since predictmeans 2.0 the square root is symmetric, so the
 results do not depend on the order of the data (1.x used the Cholesky
-factor). Models with the same fixed effects (tests of random effects)
-are compared by the REML likelihood ratio; models with different fixed
+factor).
+
+Models with the same fixed effects (tests of random effects) are
+compared by the REML likelihood ratio; models with different fixed
 effects are first refitted by ML, so the permuted statistic is the ML
 likelihood ratio that [`anova()`](https://rdrr.io/r/stats/anova.html)
 prints in column `Chisq` (before 2.0 it was the ML likelihood at the
 REML estimates). Check: the identity permutation gives `Perm-p` = 1
 ([`tests/testthat/test-permlmer.R`](https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-permlmer.R)).
 
-For GLMMs (`glmer` or `glmmTMB`; since predictmeans 2.0),
-`method = "working"` does the same on the working (link) scale: `model0`
-is linearised at its fit (working response \\z = \eta + (y - \mu)
-d\eta/d\mu\\, working variance \\\phi V(\mu)/(a (d\mu/d\eta)^2)\\; the
-covariance of z also has the random effects, as in
-[`R2_model`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)),
-the decorrelated working residuals are permuted, and the statistic is
-the likelihood-ratio statistic of weighted linear mixed models fitted to
-the working responses (REML when the two models have the same fixed
-effects, ML otherwise). In simulations it kept the 5% level for counts
-and for binomial data with several trials, and was much more robust than
-the usual likelihood-ratio test when counts were overdispersed. For 0/1
-responses the working scale fails when events are rare or clusters tiny
-(36% rejections at the 5% level), so `method = "quantile"` is used:
-randomised quantile residuals (Dunn and Smyth, 1996) of the response
-given the conditional means of `model0` are permuted and mapped back to
-0/1 responses, and both models are refitted (`glmer` fits with
-`nAGQ = 0`, for the observed data too, so the statistic can differ from
-the `Chisq` column); it kept the level (5.6-6.2%). A random effect with
-one level per observation (often used for overdispersion) cannot be used
-on the working scale;
+## Generalized linear mixed models
+
+For `glmer` and `glmmTMB` fits (since predictmeans 2.0) `method` is one
+of
+
+- `"working"`:
+
+  The same on the working (link) scale: `model0` is linearised at its
+  fit (working response \\z = \eta + (y - \mu) d\eta/d\mu\\, working
+  variance \\\phi V(\mu)/(a (d\mu/d\eta)^2)\\; the covariance of z also
+  has the random effects, as in
+  [`R2_model`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)),
+  the decorrelated working residuals are permuted, and the statistic is
+  the likelihood-ratio statistic of weighted linear mixed models fitted
+  to the working responses (REML when the two models have the same fixed
+  effects, ML otherwise). In simulations it kept the 5% level for counts
+  and for binomial data with several trials, and was much more robust
+  than the usual likelihood-ratio test when counts were overdispersed.
+
+- `"quantile"`:
+
+  For 0/1 responses, where the working scale fails when events are rare
+  or clusters tiny (36% rejections at the 5% level): randomised quantile
+  residuals (Dunn and Smyth, 1996) of the response given the conditional
+  means of `model0` are permuted and mapped back to 0/1 responses, and
+  both models are refitted (`glmer` fits with `nAGQ = 0`, for the
+  observed data too, so the statistic can differ from the `Chisq`
+  column); it kept the level (5.6-6.2%).
+
+A random effect with one level per observation (often used for
+overdispersion) cannot be used on the working scale;
 [`bootmodels`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
 can test it. `glmmTMB` models must have no zero inflation and the
 default dispersion model; families poisson, binomial, nbinom1, nbinom2,
@@ -170,6 +182,7 @@ permlmer(fm3, fm2, nperm=99, ncore=1)
 #> lmer0    4 1794.5 1807.2 -893.23    1786.5                            
 #> lmer1    5 1753.7 1769.6 -871.83    1743.7 42.796  1 6.0763e-11   0.01
 permlmer(fm2, fm1, nperm=99, ncore=1)
+#> 2 of 99 permuted refits had an lme4 convergence warning (usually a gradient just above lme4's tolerance; the statistic is kept).
 #> Data: sleepstudy
 #> Models:
 #> lmer0: Reaction ~ Days + ((1 | Subject) + (0 + Days | Subject))
@@ -185,7 +198,6 @@ fm0 <- lmer(yield ~ nitro+Variety+(1|Block/Variety), data=Oats)
 fm <- lmer(yield ~ nitro*Variety+(1|Block/Variety), data=Oats)
 # \donttest{
 permlmer(fm0, fm, nperm=99, ncore=1)
-#> 1 of 99 permuted refits had an lme4 convergence warning (usually a gradient just above lme4's tolerance; the statistic is kept).
 #> Data: Oats
 #> Models:
 #> lmer0: yield ~ nitro + Variety + (1 | Block/Variety)

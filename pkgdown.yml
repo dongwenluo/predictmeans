@@ -5,11 +5,14 @@ articles:
   articles/bayesian: bayesian.html
   checking: checking.html
   contrasts: contrasts.html
+  articles/designed-experiment: designed-experiment.html
+  articles/emmeans: emmeans.html
   migrating: migrating.html
   missing-cells: missing-cells.html
   articles/ordinal: ordinal.html
   articles/other-classes: other-classes.html
   articles/overview: overview.html
+  articles/plot-gallery: plot-gallery.html
   predictmeans: predictmeans.html
   R2_glmm: R2_glmm.html
   articles/R2-GLMM: R2-GLMM.html
@@ -21,7 +24,8 @@ articles:
   articles/spatial: spatial.html
   articles/survival: survival.html
   articles/tree-improvement: tree-improvement.html
-last_built: 2026-12-22T05:29Z
+  articles/validation: validation.html
+last_built: 2026-12-24T13:15Z
 urls:
   reference: https://dongwenluo.github.io/predictmeans/reference
   article: https://dongwenluo.github.io/predictmeans/articles

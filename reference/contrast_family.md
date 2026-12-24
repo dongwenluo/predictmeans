@@ -32,15 +32,27 @@ The families are those of emmeans, with the same coefficients and names:
   each level minus the average of the other levels.
 
 With `by`, the family is built within each level (or combination of
-levels) of the `by` factor(s), as `atvar` does for pairwise comparisons.
-Note that `contrastmeans` adjusts the p-values of all rows as one
-family.
+levels) of the `by` factor(s), as `atvar` does for pairwise comparisons,
+and `contrastmeans` adjusts the p-values and simultaneous limits within
+each level (one family per level, as emmeans' `by`): the matrix keeps
+each row's level in `attr(, "family")`. To adjust all rows as one
+family, remove it (`attr(cf, "family") <- NULL`); a matrix made by
+[`rbind()`](https://rdrr.io/r/base/cbind.html) or by hand is one family.
+
+Interaction contrasts (`interaction`, one family per factor of the term,
+in the term's order): each contrast is the product of one contrast of
+each factor, a comparison of comparisons such as "does the linear trend
+in nitrogen differ between two varieties?"
+(`interaction = c("poly", "pairwise")`), as emmeans'
+`contrast(interaction = )`. They need the mean of every combination;
+with `by`, the factors not in `by`.
 
 ## Usage
 
 ``` r
 contrast_family(.x, family = c("pairwise", "revpairwise", "trt.vs.ctrl", "consec", "poly",
-                "eff", "del.eff"), ref = 1, by = NULL, max_degree = NULL, ...)
+                "eff", "del.eff"), ref = 1, by = NULL, max_degree = NULL,
+                interaction = NULL, ...)
 ```
 
 ## Arguments
@@ -66,12 +78,20 @@ contrast_family(.x, family = c("pairwise", "revpairwise", "trt.vs.ctrl", "consec
 - by:
 
   Optional name(s) of factor(s) of the term: build the family within
-  each of their levels.
+  each of their levels. For a result with class probabilities
+  (`multinom`, non-parallel fits) the default is within each class.
 
 - max_degree:
 
   For `"poly"`: the highest degree, the default is the number of
   levels - 1 (at most 6).
+
+- interaction:
+
+  Optional: one family name per factor of the term (those not in `by`),
+  for interaction contrasts; `family` is then not used. Rows are named
+  by their parts joined with " by ", e.g.
+  `"linear by Golden Rain - Marvellous"`.
 
 - ...:
 
@@ -134,6 +154,29 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #>  2.688e-01 2.688e-01
 #>  3.099e-08 3.099e-08
 #>  3.390e-01 3.390e-01
+#> 
+#> Advice:
+#> i 6 contrasts tested without adjustment: some will be significant by
+#>   chance. If they are a family, use adj = "holm" (any design) or
+#>   "tukey"/"mvt" (all pairs).
+  # do the linear and quadratic trends differ between the varieties?
+  ci <- contrast_family(K2, interaction = c("poly", "pairwise"), max_degree = 2)
+  contrastmeans(fm, "nitro:Variety", ctrmatrix = ci)
+#> Contrasts of 'nitro:Variety' (95% limits; p.adj: none; Kenward-Roger df)
+#>                               contrast estimate std.error df conf.low conf.high
+#>     linear by Golden Rain - Marvellous   21.500     34.36 45   -47.70     90.70
+#>        linear by Golden Rain - Victory  -11.500     34.36 45   -80.70     57.70
+#>         linear by Marvellous - Victory  -33.000     34.36 45  -102.20     36.20
+#>  quadratic by Golden Rain - Marvellous    3.833     15.37 45   -27.12     34.78
+#>     quadratic by Golden Rain - Victory    2.167     15.37 45   -28.78     33.12
+#>      quadratic by Marvellous - Victory   -1.667     15.37 45   -32.62     29.28
+#>  statistic p.value  p.adj
+#>     0.6257  0.5346 0.5346
+#>    -0.3347  0.7394 0.7394
+#>    -0.9604  0.3420 0.3420
+#>     0.2495  0.8041 0.8041
+#>     0.1410  0.8885 0.8885
+#>    -0.1085  0.9141 0.9141
 #> 
 #> Advice:
 #> i 6 contrasts tested without adjustment: some will be significant by

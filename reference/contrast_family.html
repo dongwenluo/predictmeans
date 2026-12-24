@@ -23,8 +23,15 @@ each level minus the average of the other levels.
 
 
 With by, the family is built within each level (or combination of levels) of the by factor(s), as
-atvar does for pairwise comparisons. Note that contrastmeans adjusts the p-values of all rows as one
-family."><meta property="og:description" content="Build a standard family of contrasts among the means of a model term, as a matrix for the ctrmatrix argument
+atvar does for pairwise comparisons, and contrastmeans adjusts the p-values and simultaneous limits
+within each level (one family per level, as emmeans' by): the matrix keeps each row's level in
+attr(, &quot;family&quot;). To adjust all rows as one family, remove it (attr(cf, &quot;family&quot;) &amp;lt;- NULL); a matrix
+made by rbind() or by hand is one family.
+Interaction contrasts (interaction, one family per factor of the term, in the term's order): each contrast
+is the product of one contrast of each factor, a comparison of comparisons such as &quot;does the linear trend in
+nitrogen differ between two varieties?&quot; (interaction = c(&quot;poly&quot;, &quot;pairwise&quot;)), as emmeans'
+contrast(interaction = ). They need the mean of every combination; with by, the factors not in
+by."><meta property="og:description" content="Build a standard family of contrasts among the means of a model term, as a matrix for the ctrmatrix argument
 of contrastmeans. The families are those of emmeans, with the same coefficients and names:
 &quot;pairwise&quot;, &quot;revpairwise&quot;
 all pairs, earlier minus later level (or later minus earlier);
@@ -48,8 +55,15 @@ each level minus the average of the other levels.
 
 
 With by, the family is built within each level (or combination of levels) of the by factor(s), as
-atvar does for pairwise comparisons. Note that contrastmeans adjusts the p-values of all rows as one
-family."><meta property="og:image" content="https://dongwenluo.github.io/predictmeans/logo.png"></head><body>
+atvar does for pairwise comparisons, and contrastmeans adjusts the p-values and simultaneous limits
+within each level (one family per level, as emmeans' by): the matrix keeps each row's level in
+attr(, &quot;family&quot;). To adjust all rows as one family, remove it (attr(cf, &quot;family&quot;) &amp;lt;- NULL); a matrix
+made by rbind() or by hand is one family.
+Interaction contrasts (interaction, one family per factor of the term, in the term's order): each contrast
+is the product of one contrast of each factor, a comparison of comparisons such as &quot;does the linear trend in
+nitrogen differ between two varieties?&quot; (interaction = c(&quot;poly&quot;, &quot;pairwise&quot;)), as emmeans'
+contrast(interaction = ). They need the mean of every combination; with by, the factors not in
+by."><meta property="og:image" content="https://dongwenluo.github.io/predictmeans/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -57,7 +71,7 @@ family."><meta property="og:image" content="https://dongwenluo.github.io/predict
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -80,13 +94,17 @@ family."><meta property="og:image" content="https://dongwenluo.github.io/predict
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples"><li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -136,14 +154,22 @@ of <code><a href="contrastmeans.html">contrastmeans</a></code>. The families are
 
 
 </dl><p>With <code>by</code>, the family is built within each level (or combination of levels) of the <code>by</code> factor(s), as
-<code>atvar</code> does for pairwise comparisons. Note that <code>contrastmeans</code> adjusts the p-values of all rows as one
-family.</p>
+<code>atvar</code> does for pairwise comparisons, and <code>contrastmeans</code> adjusts the p-values and simultaneous limits
+within each level (one family per level, as emmeans' <code>by</code>): the matrix keeps each row's level in
+<code>attr(, "family")</code>. To adjust all rows as one family, remove it (<code>attr(cf, "family") &lt;- NULL</code>); a matrix
+made by <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code> or by hand is one family.</p>
+<p>Interaction contrasts (<code>interaction</code>, one family per factor of the term, in the term's order): each contrast
+is the product of one contrast of each factor, a comparison of comparisons such as "does the linear trend in
+nitrogen differ between two varieties?" (<code>interaction = c("poly", "pairwise")</code>), as emmeans'
+<code>contrast(interaction = )</code>. They need the mean of every combination; with <code>by</code>, the factors not in
+<code>by</code>.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">contrast_family</span><span class="op">(</span><span class="va">.x</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pairwise"</span>, <span class="st">"revpairwise"</span>, <span class="st">"trt.vs.ctrl"</span>, <span class="st">"consec"</span>, <span class="st">"poly"</span>,</span>
-<span>                <span class="st">"eff"</span>, <span class="st">"del.eff"</span><span class="op">)</span>, ref <span class="op">=</span> <span class="fl">1</span>, by <span class="op">=</span> <span class="cn">NULL</span>, max_degree <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span>                <span class="st">"eff"</span>, <span class="st">"del.eff"</span><span class="op">)</span>, ref <span class="op">=</span> <span class="fl">1</span>, by <span class="op">=</span> <span class="cn">NULL</span>, max_degree <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>                interaction <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -165,11 +191,18 @@ default is the first level.</p></dd>
 
 
 <dt id="arg-by">by<a class="anchor" aria-label="anchor" href="#arg-by"></a></dt>
-<dd><p>Optional name(s) of factor(s) of the term: build the family within each of their levels.</p></dd>
+<dd><p>Optional name(s) of factor(s) of the term: build the family within each of their levels. For a result
+with class probabilities (<code>multinom</code>, non-parallel fits) the default is within each class.</p></dd>
 
 
 <dt id="arg-max-degree">max_degree<a class="anchor" aria-label="anchor" href="#arg-max-degree"></a></dt>
 <dd><p>For <code>"poly"</code>: the highest degree, the default is the number of levels - 1 (at most 6).</p></dd>
+
+
+<dt id="arg-interaction">interaction<a class="anchor" aria-label="anchor" href="#arg-interaction"></a></dt>
+<dd><p>Optional: one family name per factor of the term (those not in <code>by</code>), for interaction
+contrasts; <code>family</code> is then not used. Rows are named by their parts joined with " by ", e.g.
+<code>"linear by Golden Rain - Marvellous"</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -230,6 +263,29 @@ means can't be estimated are left out of the families.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  2.688e-01 2.688e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  3.099e-08 3.099e-08</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  3.390e-01 3.390e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Advice:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> i 6 contrasts tested without adjustment: some will be significant by</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   chance. If they are a family, use adj = "holm" (any design) or</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   "tukey"/"mvt" (all pairs).</span>
+<span class="r-in"><span>  <span class="co"># do the linear and quadratic trends differ between the varieties?</span></span></span>
+<span class="r-in"><span>  <span class="va">ci</span> <span class="op">&lt;-</span> <span class="fu">contrast_family</span><span class="op">(</span><span class="va">K2</span>, interaction <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"poly"</span>, <span class="st">"pairwise"</span><span class="op">)</span>, max_degree <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="contrastmeans.html">contrastmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"nitro:Variety"</span>, ctrmatrix <span class="op">=</span> <span class="va">ci</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Contrasts of 'nitro:Variety' (95% limits; p.adj: none; Kenward-Roger df)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                               contrast estimate std.error df conf.low conf.high</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     linear by Golden Rain - Marvellous   21.500     34.36 45   -47.70     90.70</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        linear by Golden Rain - Victory  -11.500     34.36 45   -80.70     57.70</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         linear by Marvellous - Victory  -33.000     34.36 45  -102.20     36.20</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  quadratic by Golden Rain - Marvellous    3.833     15.37 45   -27.12     34.78</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     quadratic by Golden Rain - Victory    2.167     15.37 45   -28.78     33.12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      quadratic by Marvellous - Victory   -1.667     15.37 45   -32.62     29.28</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  statistic p.value  p.adj</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     0.6257  0.5346 0.5346</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -0.3347  0.7394 0.7394</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -0.9604  0.3420 0.3420</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     0.2495  0.8041 0.8041</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     0.1410  0.8885 0.8885</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -0.1085  0.9141 0.9141</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Advice:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> i 6 contrasts tested without adjustment: some will be significant by</span>

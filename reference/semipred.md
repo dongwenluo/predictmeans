@@ -110,9 +110,9 @@ semipred(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL, at=NULL,
   Confidence level of the two-sided limits, default 0.95 (`level = 0.05`
   before 2.0; before 2.0 the limits used `qnorm(1 - level)`, i.e. 90%).
   For gaussian fits the limits are t limits with Satterthwaite df at
-  each point (column `df`; see Details); for generalized fits t limits
-  with the df of the design's strata (inner-outer, as for GLMMs), normal
-  limits when the model has no random term besides the smooths.
+  each point (column `df`); for generalized fits t limits with the df of
+  the design's strata (inner-outer, as for GLMMs), normal limits when
+  the model has no random term besides the smooths.
 
 - trans:
 
@@ -194,12 +194,12 @@ semipred(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL, at=NULL,
   the critical value is the `1 - level` quantile of the largest
   standardised deviation over the predicted points, from 10000 draws of
   the estimates' distribution (Ruppert, Wand and Carroll, 2003); for
-  gaussian fits a multivariate t with the df of each point (Details).
-  The band is simultaneous over the predicted points (the grid or `at`,
-  jointly over all curves; with `contr` over the points of the
-  difference), not over the continuum between them: a finer grid gives a
-  slightly wider band. `settings$band_points` holds the number of
-  points. The same argument as in
+  gaussian fits a multivariate t with the df of each point. The band is
+  simultaneous over the predicted points (the grid or `at`, jointly over
+  all curves; with `contr` over the points of the difference), not over
+  the continuum between them: a finer grid gives a slightly wider band.
+  `settings$band_points` holds the number of points. The same argument
+  as in
   [`covariatemeans`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
   where lines of a parametric model use Scheffe's critical value instead
   (over the whole line); for smooths that would be far too wide.
@@ -242,7 +242,7 @@ semipred(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL, at=NULL,
   (log link) or the odds ratio (logit link) of the two curves, on a log
   axis with the reference line at 1 (the log-scale difference, `diff`,
   `LL` and `UL`, is in `pred_df`); `"response"` the difference of the
-  back-transformed curves with a delta-method band. See ‘Comparing two
+  back-transformed curves with its profile band. See ‘Comparing two
   lines’ in
   [`covariatemeans`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md):
   the test is on the model scale.
@@ -313,84 +313,7 @@ notes in `attr(, "advice")`
   fits the means and limits are on the response scale (limits
   `h(eta -+ crit SE)`), `SE` on the link scale and `SE_mu` on the
   response scale (delta method), `df` when the limits are t; with
-  `contr` the columns described in Details.
-
-## Details
-
-Degrees of freedom (gaussian fits, both engines): a point of a curve, or
-of a difference of curves, is a combination of fixed and smooth (random)
-coefficients. Its df are Satterthwaite's for that combination (as
-[`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
-on the fit and SAS for estimates that involve random effects), counting
-the variance components of the design (blocks, plots, ...) and the
-residual; the smoothing parameters are held at their estimates (their
-uncertainty is what `unconditional` adds), and components estimated at
-zero are left out. So the df are the residual df when there is no other
-random term, and few where a design stratum dominates (curves of
-treatments applied to whole plots). Pointwise limits use
-`qt(1 - level/2, df)` at each point. Simultaneous bands use a
-multivariate t: the simulated deviations are divided by variance
-estimates that move together over the points (each point with its own
-df), the points are put on one scale by their t probabilities, and each
-point gets the t quantile of its df at the simulated `1 - level`
-quantile (with one df for all points: the exact multivariate t).
-
-Generalized fits (both engines) take the df that
-[`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
-gives GLMMs: the inner-outer df of the stratum of the design's random
-effects in which the fixed coefficients of a point vary (a curve of a
-treatment applied to whole plots: the whole-plot df), the smooth blocks
-left out (they are not strata of the design); with no random term
-besides the smooths, normal limits (as for a `glm` with a known
-dispersion). In a simulation
-([`dev/sim-semireg-glmm-df.R`](https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semireg-glmm-df.R);
-Poisson counts in the split plot above, 1000 data sets per setting)
-normal limits rejected 5.8-9.2% of true equalities of two treatments at
-a time and covered a treatment's curve 0.91-0.93, the t limits (10 df)
-3.1-5.9% and 0.955-0.970; bands of differences covered 0.92-0.96
-(normal) and 0.95-0.996 (t).
-
-In a simulation
-([`dev/sim-semipred-df.R`](https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semipred-df.R);
-split plot, 6 blocks, 3 treatments on whole plots, curves over 11 times;
-500 data sets per setting) normal limits of a treatment's curve covered
-0.91 pointwise and 0.92 over the whole curve, these t limits (about 8-11
-df) 0.94-0.95 and 0.96-0.97; for differences of curves (15-31 df) normal
-0.94-0.96, t 0.96-0.97. With curves by group and no design strata both
-covered 0.95-0.98.
-
-With `contr` the difference between two curves is computed as in
-[`covariatemeans`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
-from the contrast of the two curves and the covariance of the fixed and
-smooth coefficients. For a linear model `pred_df` has the difference (in
-the column of the response), `LL`, `UL`, `SE_contr` and the indicators
-`includes0` (the limits include zero) and `significant`. For a
-generalized model it has the columns of `covariatemeans(contr = )`:
-`diff`, `ses`, `LL`, `UL` and `includes0` on the link scale; the `ratio`
-or `odds.ratio` with its limits and `..includes1`; `response.diff`,
-`response.ses`, `response.LL`, `response.UL` and `response.includes0` on
-the response scale; and `significant` (the link scale). `SE_contr` is
-also there, always equal to `ses` (the standard error of the difference
-on the model scale; it keeps the name that linear models and 1.x scripts
-use). When a curve averages over an empty cell (a rank-deficient fit),
-the two curves are compared on the cells both levels have, as the pairs
-of
-[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md);
-the column `over` names them. The curve of an empty cell itself is `NA`.
-Before 2.0 the band of a generalized model's difference used the
-standard error of the link-scale difference multiplied by a weight
-evaluated at the difference of the means, which is not a standard error
-of any difference. The same difference is in the table `pairs` in the
-layout of
-[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
-The ranges of the covariate where the curves differ are printed with the
-result and kept in `significant` and `attr(pred_df, "significant")`;
-with `band = "simultaneous"` they hold for the whole curve, and the
-curves differ somewhere at level `1 - conf_level` when there is such a
-range. (A joint F test, as
-[`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
-gives, is not given: Wald tests of penalised smooth coefficients are not
-reliable.)
+  `contr` the columns described in ‘Comparing two curves’.
 
 ## Slopes and curvature
 
@@ -417,19 +340,93 @@ ranges. In a simulation
 covered the true slope 0.97 pointwise and over the whole range with the
 default 6 knots, 0.99-1.00 with 15; the curvature 0.98-1.00.
 
-## Zero inflation (glmmTMB)
+## Degrees of freedom and bands
 
-For a `glmmTMB` fit with zero inflation (`ziformula`) the means are
-those of the conditional (count) part, \\\mu\\, as `emmeans` and
-`predict(type = "conditional")` give, not the overall mean \\(1 -
-\pi)\mu\\ (\\\pi\\ the probability of an extra zero); ratios are of
-these means, and equal the ratios of overall means only when \\\pi\\ is
-the same. A message says so and `settings$component` is `"conditional"`.
-The two can order treatments differently when \\\pi\\ differs between
-them. `mean_type = "overall"`
-([`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
-[`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
-`semipred()`) gives the overall means and their ratios.
+*Gaussian fits* (both engines). A point of a curve, or of a difference
+of curves, is a combination of fixed and smooth (random) coefficients.
+Its df are Satterthwaite's for that combination (as
+[`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+on the fit and SAS for estimates that involve random effects), counting
+the variance components of the design (blocks, plots, ...) and the
+residual; the smoothing parameters are held at their estimates (their
+uncertainty is what `unconditional` adds), and components estimated at
+zero are left out. So the df are the residual df when there is no other
+random term, and few where a design stratum dominates (curves of
+treatments applied to whole plots). Pointwise limits use
+`qt(1 - level/2, df)` at each point. Simultaneous bands use a
+multivariate t: the simulated deviations are divided by variance
+estimates that move together over the points (each point with its own
+df), the points are put on one scale by their t probabilities, and each
+point gets the t quantile of its df at the simulated `1 - level`
+quantile (with one df for all points: the exact multivariate t).
+
+In a simulation
+([`dev/sim-semipred-df.R`](https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semipred-df.R);
+split plot, 6 blocks, 3 treatments on whole plots, curves over 11 times;
+500 data sets per setting) normal limits of a treatment's curve covered
+0.91 pointwise and 0.92 over the whole curve, these t limits (about 8-11
+df) 0.94-0.95 and 0.96-0.97; for differences of curves (15-31 df) normal
+0.94-0.96, t 0.96-0.97. With curves by group and no design strata both
+covered 0.95-0.98.
+
+*Generalized fits* (both engines) take the df that
+[`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+gives GLMMs: the inner-outer df of the stratum of the design's random
+effects in which the fixed coefficients of a point vary (a curve of a
+treatment applied to whole plots: the whole-plot df), the smooth blocks
+left out (they are not strata of the design); with no random term
+besides the smooths, normal limits (as for a `glm` with a known
+dispersion). In a simulation
+([`dev/sim-semireg-glmm-df.R`](https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semireg-glmm-df.R);
+Poisson counts in the split plot above, 1000 data sets per setting)
+normal limits rejected 5.8-9.2% of true equalities of two treatments at
+a time and covered a treatment's curve 0.91-0.93, the t limits (10 df)
+3.1-5.9% and 0.955-0.970; bands of differences covered 0.92-0.96
+(normal) and 0.95-0.996 (t).
+
+## Comparing two curves
+
+With `contr` the difference between two curves is computed as in
+[`covariatemeans`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
+from the contrast of the two curves and the covariance of the fixed and
+smooth coefficients; it is in the table `pairs` in the layout of
+[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
+The ranges of the covariate where the curves differ are printed with the
+result and kept in `significant` and `attr(pred_df, "significant")`;
+with `band = "simultaneous"` they hold for the whole curve, and the
+curves differ somewhere at level `1 - conf_level` when there is such a
+range. A joint F test, as
+[`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
+gives, is not given: Wald tests of penalised smooth coefficients are not
+reliable.
+
+When a curve averages over an empty cell (a rank-deficient fit), the two
+curves are compared on the cells both levels have, as the pairs of
+[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md);
+the column `over` names them. The curve of an empty cell itself is `NA`.
+
+The 1.x table `pred_df` has, for a linear model, the difference (in the
+column of the response), `LL`, `UL`, `SE_contr` and the indicators
+`includes0` (the limits include zero) and `significant`. For a
+generalized model it has the columns of `covariatemeans(contr = )`:
+`diff`, `ses`, `LL`, `UL` and `includes0` on the link scale; the `ratio`
+or `odds.ratio` with its limits and `..includes1`; `response.diff`,
+`response.ses`, `response.LL`, `response.UL` and `response.includes0` on
+the response scale; and `significant` (the link scale). `SE_contr` is
+also there, always equal to `ses` (the standard error of the difference
+on the model scale; it keeps the name that linear models and 1.x scripts
+use). Before 2.0 the band of a generalized model's difference used the
+standard error of the link-scale difference multiplied by a weight
+evaluated at the difference of the means, which is not a standard error
+of any difference.
+
+## Zero inflation
+
+For a `glmmTMB` fit with zero inflation (`ziformula`) the means are by
+default those of the conditional (count) part, not the overall mean;
+`mean_type = "overall"` gives the overall means and their ratios. A
+message says so. See the section *Zero inflation* of
+[`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
 
 ## References
 
@@ -594,12 +591,12 @@ head(as.data.frame(semipred(fbin, "g", "x", contr = c("b", "a"))))
 #> 5 0.6966893 -0.28041420 0.7792589 -0.027041761         0.09632574
 #> 6 0.7198195 -0.05361074 0.9572636 -0.004892238         0.09124611
 #>   response.conf.low response.conf.high odds.ratio odds.ratio.std.error
-#> 1        -0.3212787          0.1500414  0.6343059            0.4121671
-#> 2        -0.2888114          0.1512930  0.7153854            0.3942827
-#> 3        -0.2525504          0.1548856  0.8013880            0.3784126
-#> 4        -0.2510077          0.1551037  0.8050530            0.3778465
-#> 5        -0.2162281          0.1621446  0.8904422            0.3684703
-#> 6        -0.1841021          0.1743176  0.9800028            0.3692520
+#> 1        -0.3209744          0.1676739  0.6343059            0.4121671
+#> 2        -0.2865163          0.1603782  0.7153854            0.3942827
+#> 3        -0.2500146          0.1586233  0.8013880            0.3784126
+#> 4        -0.2484801          0.1586772  0.8050530            0.3778465
+#> 5        -0.2140016          0.1629417  0.8904422            0.3684703
+#> 6        -0.1821914          0.1735933  0.9800028            0.3692520
 #>   odds.ratio.conf.low odds.ratio.conf.high
 #> 1           0.1770304             2.272740
 #> 2           0.2423427             2.111787

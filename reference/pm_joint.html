@@ -13,7 +13,7 @@ ctrmatrix, all its rows are tested together."><meta property="og:image" content=
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,13 +36,17 @@ ctrmatrix, all its rows are tested together."><meta property="og:image" content=
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples"><li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -80,8 +84,8 @@ compared within each level of the <code>by</code> factor(s): the test of <code>n
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pm_joint</span><span class="op">(</span><span class="va">model</span>, <span class="va">modelterm</span>, by <span class="op">=</span> <span class="cn">NULL</span>, ctrmatrix <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>         df_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"Kenward-Roger"</span>, <span class="st">"Satterthwaite"</span>, <span class="st">"containment"</span>,</span>
 <span>           <span class="st">"between-within"</span>, <span class="st">"KR-expected"</span>, <span class="st">"KR-average"</span>, <span class="st">"inner-outer"</span>, <span class="st">"residual"</span><span class="op">)</span>,</span>
-<span>         weights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"equal"</span>, <span class="st">"proportional"</span>, <span class="st">"outer"</span>, <span class="st">"cells"</span>, <span class="st">"flat"</span><span class="op">)</span>, vcov <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>         advice <span class="op">=</span> <span class="cn">TRUE</span>, mean_type <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+<span>         weights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"equal"</span>, <span class="st">"proportional"</span>, <span class="st">"outer"</span>, <span class="st">"cells"</span>, <span class="st">"flat"</span>, <span class="st">"rows"</span><span class="op">)</span>,</span>
+<span>         vcov <span class="op">=</span> <span class="cn">NULL</span>, advice <span class="op">=</span> <span class="cn">TRUE</span>, mean_type <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -90,7 +94,8 @@ compared within each level of the <code>by</code> factor(s): the test of <code>n
 
 <dl><dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
 <dd><p>A fitted model, as for <code><a href="predictmeans.html">predictmeans</a></code>; not a <code><a href="semireg.html">semireg</a></code> fit (use
-<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of the fit).</p></dd>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of the fit). Or a <code><a href="predictmeans.html">predictmeans()</a></code> result: tested without the model, with the result's
+settings and the same numbers (as for <code><a href="contrastmeans.html">contrastmeans</a></code>).</p></dd>
 
 
 <dt id="arg-modelterm">modelterm<a class="anchor" aria-label="anchor" href="#arg-modelterm"></a></dt>
@@ -104,13 +109,15 @@ tested.</p></dd>
 
 
 <dt id="arg-ctrmatrix">ctrmatrix<a class="anchor" aria-label="anchor" href="#arg-ctrmatrix"></a></dt>
-<dd><p>Optional contrast matrix over the means of <code>modelterm</code> (as for <code><a href="contrastmeans.html">contrastmeans</a></code>,
-e.g. from <code><a href="contrast_family.html">contrast_family</a></code> or <code><a href="specify_contrast.html">specify_contrast</a></code>); its rows are tested together.</p></dd>
+<dd><p>Optional contrasts over the means of <code>modelterm</code>, tested together: a matrix, a list of vectors
+or
+the name of a family, e.g. <code>"poly"</code> (as for <code><a href="contrastmeans.html">contrastmeans</a></code>).</p></dd>
 
 
 <dt id="arg-df-method">df_method<a class="anchor" aria-label="anchor" href="#arg-df-method"></a></dt>
 <dd><p>For <code>lmer</code> models (<code>"between-within"</code> also for <code>lme</code> and <code>gls</code>): the
-denominator df (see Details).</p></dd>
+denominator df (see Details). A number: that denominator df, with the Wald F of the model's covariance (as
+<code>df_method = 12</code> in <code><a href="predictmeans.html">predictmeans</a></code>).</p></dd>
 
 
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
@@ -159,7 +166,8 @@ by <code>contrastmeans(joint = TRUE)</code>, whose own advice covers the fit).</
 <dd><p>(<code>lmer</code>, <code>lme</code>, <code>gls</code>) the Wald F with the between-within df of
   <code>modelterm</code> (SAS <code>DDFM=BETWITHIN</code>; see <code><a href="predictmeans.html">predictmeans</a></code>).</p></dd>
 
-<dt><code>lme</code>, <code>gls</code> with <code>df_method = "Satterthwaite"</code>, <code>"Kenward-Roger"</code>, <code>"KR-expected"</code> or <code>"KR-average"</code></dt>
+<dt><code>lme</code>, <code>gls</code> with <code>df_method = "Satterthwaite"</code>, <code>"Kenward-Roger"</code>, <code>"KR-expected"</code> or
+  <code>"KR-average"</code></dt>
 <dd><p>as for <code>lmer</code> (Satterthwaite df of the
   F test, lmerTest's rule).</p></dd>
 
@@ -186,7 +194,8 @@ Cornelius 1996), and with this basis they equal SAS's.
     <h2 id="bayesian-fits">Bayesian fits<a class="anchor" aria-label="anchor" href="#bayesian-fits"></a></h2>
 
 
-<p>For <code>brmsfit</code>, <code>stanreg</code> and <code>MCMCglmm</code> fits (see <code><a href="pm_draws.html">pm_draws</a></code>) there is no F test: each set of contrasts
+<p>For <code>brmsfit</code>, <code>stanreg</code> and <code>MCMCglmm</code> fits (see <code><a href="pm_draws.html">pm_draws</a></code>) there is no F test: each set
+of contrasts
 gets the posterior region through 0. <code>d2</code> is the Mahalanobis distance of 0 from the posterior mean of the
 contrasts (in their posterior covariance) and <code>p.contour</code> = (b + 1) / (S + 1), b of the S draws at least as
 far from the posterior mean as 0 (Box and Tiao's contour probability; at least 1 / (S + 1)): small when 0 lies

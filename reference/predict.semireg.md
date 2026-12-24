@@ -1,4 +1,4 @@
-# Predictions from a semireg fit
+# Predictions from a semireg Fit
 
 Population predictions of a
 [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
@@ -96,6 +96,12 @@ the stored smooths, then the map to the fit's random-effect columns), so
 grid gives its estimates and SEs. Offsets written in the formula
 (`offset(o)`) are taken from `newdata`; an offset given as the `offset`
 argument of the fit is not (as `predict.gam()`).
+
+## See also
+
+[`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md),
+[`semipred`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+(curves with bands and their differences)
 
 ## Examples
 

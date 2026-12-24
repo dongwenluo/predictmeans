@@ -42,6 +42,7 @@ pm_drug <- predictmeans(fm_drug, "Drug", adj = "none")
 summary(pm_drug)
 #> Predicted means for 'Drug' (glm model; df: asymptotic (z))
 #> Confidence limits: 95%
+#> Each mean: covariates at their mean.
 #> 
 #>         Drug estimate std.error  df conf.low conf.high response
 #>     Morphine   0.1740    0.1223 Inf -0.06572    0.4137   0.5434
@@ -62,13 +63,13 @@ summary(pm_drug)
 #>     Morphine - Pethidine   1.9315    0.2226 Inf   1.4952   2.36774     8.677
 #>      Amidone - Pethidine   2.3235    0.2330 Inf   1.8668   2.78028     9.971
 #>  Phenadoxone - Pethidine   4.1760    0.3271 Inf   3.5348   4.81722    12.765
-#>  p.value odds.ratio
-#>  0.02952     0.6756
-#>  < 1e-04     0.1060
-#>  < 1e-04     0.1568
-#>  < 1e-04     6.8995
-#>  < 1e-04    10.2118
-#>  < 1e-04    65.1061
+#>  p.value odds.ratio response
+#>  0.02952     0.6756 -0.09447
+#>  < 1e-04     0.1060 -0.37484
+#>  < 1e-04     0.1568 -0.28037
+#>  < 1e-04     6.8995  0.39628
+#>  < 1e-04    10.2118  0.49075
+#>  < 1e-04    65.1061  0.77112
 #> 
 #> SED: min 0.1801, mean 0.236, max 0.3271
 #> LSD (5%): min 0.3531, mean 0.4625, max 0.6412 (they differ: use each pair's p-value or LSD)
@@ -142,6 +143,7 @@ pm_egg <- predictmeans(fm_egg, "Treatment", adj = "none")
 summary(pm_egg)
 #> Predicted means for 'Treatment' (glmerMod model; df: inner-outer)
 #> Confidence limits: 95%
+#> Each mean: for a typical individual:Container:Population and Container:Population and Population (random effects at 0); averaged over Habitat with equal weights.
 #> 
 #>  Treatment estimate std.error  df conf.low conf.high response
 #>        Exp    1.791    0.1641 418   1.4683     2.113    5.994
@@ -153,6 +155,8 @@ summary(pm_egg)
 #> 1 pairwise comparisons; 1 with p < 0.05.
 #>    contrast estimate std.error  df conf.low conf.high statistic p.value ratio
 #>  Exp - Cont   0.5084   0.05046 418   0.4093    0.6076     10.08 < 1e-04 1.663
+#>  response
+#>     2.389
 #> 
 #> SED: 0.05046 (equal for all pairs)
 #> LSD (5%): 0.09918 (equal for all pairs)
@@ -188,12 +192,13 @@ smaller than the average count over all units, which is
 effects. Ratios are the same on both definitions, which is one reason to
 report them.
 
-`bias_adjust = TRUE` gives that population mean instead (to second
-order, as emmeans’ `bias.adjust`), with the random-effect variance as
-default `sigma` (its SD is stored in `settings$bias_adjust`);
-`average = "response"` averages the back-transformed cells over the
-other factors (here Habitat), rather than back-transforming the average
-on the link scale:
+`bias_adjust = TRUE` gives that population mean instead (exactly, by
+quadrature over the normal random effects; `bias_adjust = "taylor"`
+gives the second-order value of emmeans’ `bias.adjust`), with the
+random-effect variance as default `sigma` (its SD is stored in
+`settings$bias_adjust`); `average = "response"` averages the
+back-transformed cells over the other factors (here Habitat), rather
+than back-transforming the average on the link scale:
 
 ``` r
 
@@ -201,13 +206,14 @@ pm_pop <- predictmeans(fm_egg, "Treatment", bias_adjust = TRUE, average = "respo
 summary(pm_pop)
 #> Predicted means for 'Treatment' (glmerMod model; df: inner-outer)
 #> Confidence limits: 95%
+#> Each mean: averaged over the random effects of individual:Container:Population and Container:Population and Population; averaged over Habitat with equal weights.
 #> 
 #>  Treatment estimate std.error  df conf.low conf.high response
 #>        Exp    1.791    0.1641 418   1.4683     2.113    7.429
 #>       Cont    1.282    0.1655 418   0.9571     1.608    4.468
 #>  response.std.error response.conf.low response.conf.high
-#>              1.2189             5.033              9.825
-#>              0.7393             3.015              5.921
+#>              1.2189             5.381             10.256
+#>              0.7393             3.228              6.185
 #> 
 #> SED: 0.05046 (equal for all pairs)
 #> LSD (5%): 0.09918 (equal for all pairs)
@@ -241,6 +247,7 @@ pm_len <- predictmeans(fm_len, "Treatment", adj = "none", trans = exp)
 summary(pm_len)
 #> Predicted means for 'Treatment' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
 #> Confidence limits: 95%
+#> Each mean: for a typical Container:Population and Population (random effects at 0); averaged over Habitat, Sex with equal weights.
 #> 
 #>  Treatment estimate std.error    df conf.low conf.high response
 #>       Cont    2.621   0.02658 11.22    2.563     2.680    13.75
@@ -252,6 +259,8 @@ summary(pm_len)
 #> 1 pairwise comparisons; 1 with p < 0.05.
 #>    contrast estimate std.error  df conf.low conf.high statistic p.value ratio
 #>  Cont - Exp -0.02324  0.005229 838 -0.03351  -0.01298    -4.445 < 1e-04 0.977
+#>  response
+#>   -0.3234
 #> 
 #> SED: 0.005229 (equal for all pairs)
 #> LSD (5%): 0.01026 (equal for all pairs)
@@ -290,6 +299,7 @@ pm_clin <- predictmeans(fm_clin, "Treatment", adj = "none")
 summary(pm_clin)
 #> Predicted means for 'Treatment' (glmerMod model; df: inner-outer)
 #> Confidence limits: 95%
+#> Each mean: for a typical Clinic (random effects at 0).
 #> 
 #>  Treatment estimate std.error  df conf.low conf.high response
 #>    control  -1.1965    0.5529 264   -2.285   -0.1079   0.2321
@@ -301,8 +311,8 @@ summary(pm_clin)
 #> 1 pairwise comparisons; 1 with p < 0.05.
 #>        contrast estimate std.error  df conf.low conf.high statistic p.value
 #>  control - drug  -0.7382    0.3004 264    -1.33   -0.1468    -2.458 0.01463
-#>  odds.ratio
-#>       0.478
+#>  odds.ratio response
+#>       0.478  -0.1553
 #> 
 #> SED: 0.3004 (equal for all pairs)
 #> LSD (5%): 0.5915 (equal for all pairs)
@@ -323,6 +333,44 @@ pm_clin$pairs[, c("level1", "level2", "p.value", "odds.ratio",
 #>    level1 level2    p.value odds.ratio odds.ratio.conf.low odds.ratio.conf.high
 #> 1 control   drug 0.01463252  0.4779715           0.2645683            0.8635078
 ```
+
+The change in probability itself is in the `response` columns of the
+pairs and contrasts: the difference of the two back-transformed means,
+here for a typical clinic. Its limits are not `response` ± 1.96
+`response.std.error`: a difference of probabilities or counts is not
+symmetric around its estimate. They are profile limits: the smallest and
+the largest difference over the confidence region of the two means on
+the link scale. So they agree with the test and the odds ratio: they
+leave out 0 exactly when the odds ratio’s limits leave out 1. (Three
+exceptions: averages of back-transformed cells, `average = "response"`,
+are another quantity than the back-transformed averages that the odds
+ratio compares; in some mixed models the difference has df of its own,
+shown as `response.df`; and a back-transformation that rises and falls,
+such as some `trans` of your own, can give two different means the same
+value.) In simulations each side misses close to 2.5% of the time, where
+the symmetric (delta-method) limits of other software miss up to 6 to 8%
+on one side with small samples.
+
+Margins can be given on that scale too, and are tested by the same
+limits. Does the control do almost as well as the drug, at most 10
+percentage points below it?
+
+``` r
+
+pm_clin$pairs[, c("contrast", "response", "response.conf.low", "response.conf.high")]
+#>         contrast   response response.conf.low response.conf.high
+#> 1 control - drug -0.1552934         -0.297023        -0.03060285
+ni <- contrastmeans(pm_clin, "pairwise", equivalence = c(-0.1, Inf), equivalence_scale = "response")
+ni$contrasts[, c("contrast", "response", "p.equiv")]
+#>         contrast   response   p.equiv
+#> 1 control - drug -0.1552934 0.7973571
+```
+
+The large `p.equiv` says that this is not shown.
+[`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+gives the same columns for any contrast of the means (each level against
+the control, a difference of differences), from the model or, as here,
+from a saved result.
 
 [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
 gives the share of the variance explained, as numbers: Piepho’s R² (the
@@ -374,11 +422,10 @@ This is what is plotted by default.
 
 **Back-transforming is for reading the size, not for testing.** The
 difference in the units of the response (`contr_scale = "response"`) is
-another quantity: its band is an approximation (the delta method), it
-depends on the values of the other variables, and lines that are
-parallel on the model scale are not parallel on the response scale. The
-values where the lines differ are still taken from the model scale, and
-marked.
+another quantity, with a profile band: it depends on the values of the
+other variables, and lines that are parallel on the model scale are not
+parallel on the response scale. The values where the lines differ are
+still taken from the model scale, and marked.
 
 **“Significant at 0.05” has three meanings.**
 
@@ -425,27 +472,27 @@ cmp
 #>       -0.3988        0.7000    0.6709  0.5023 0.7985   0.4410
 #>       -0.3860        0.7021    0.7112  0.4770 0.7765   0.4659
 #>  response.std.error response.conf.low response.conf.high response.adj.conf.low
-#>              0.6803           -1.1872              1.480                -1.519
-#>              0.6772           -1.1470              1.508                -1.477
-#>              0.6740           -1.1056              1.537                -1.434
-#>              0.6676           -1.0208              1.596                -1.346
-#>              0.6648           -0.9839              1.622                -1.308
-#>              0.6619           -0.9444              1.650                -1.267
-#>              0.6610           -0.9327              1.658                -1.255
-#>              0.6573           -0.8829              1.694                -1.204
-#>              0.6542           -0.8411              1.723                -1.160
-#>              0.6520           -0.8120              1.744                -1.130
+#>              0.6803           -1.2725              1.502                -1.673
+#>              0.6772           -1.2268              1.532                -1.622
+#>              0.6740           -1.1801              1.563                -1.570
+#>              0.6676           -1.0850              1.626                -1.465
+#>              0.6648           -1.0439              1.653                -1.420
+#>              0.6619           -1.0002              1.683                -1.372
+#>              0.6610           -0.9872              1.691                -1.357
+#>              0.6573           -0.9325              1.728                -1.297
+#>              0.6542           -0.8867              1.759                -1.247
+#>              0.6520           -0.8549              1.780                -1.213
 #>  response.adj.conf.high ratio ratio.std.error ratio.conf.low ratio.conf.high
-#>                   1.811 1.056          0.2674         0.6427           1.734
-#>                   1.838 1.068          0.2667         0.6551           1.743
-#>                   1.865 1.081          0.2660         0.6678           1.751
-#>                   1.922 1.108          0.2645         0.6939           1.769
-#>                   1.946 1.119          0.2638         0.7052           1.776
-#>                   1.973 1.131          0.2630         0.7172           1.784
-#>                   1.981 1.135          0.2628         0.7208           1.787
-#>                   2.014 1.150          0.2618         0.7360           1.797
-#>                   2.042 1.163          0.2609         0.7488           1.805
-#>                   2.062 1.171          0.2603         0.7576           1.811
+#>                   1.866 1.056          0.2674         0.6427           1.734
+#>                   1.895 1.068          0.2667         0.6551           1.743
+#>                   1.925 1.081          0.2660         0.6678           1.751
+#>                   1.985 1.108          0.2645         0.6939           1.769
+#>                   2.011 1.119          0.2638         0.7052           1.776
+#>                   2.039 1.131          0.2630         0.7172           1.784
+#>                   2.048 1.135          0.2628         0.7208           1.787
+#>                   2.083 1.150          0.2618         0.7360           1.797
+#>                   2.112 1.163          0.2609         0.7488           1.805
+#>                   2.133 1.171          0.2603         0.7576           1.811
 #>  ratio.adj.conf.low ratio.adj.conf.high
 #>              0.5680               1.962
 #>              0.5800               1.968
@@ -462,7 +509,7 @@ cmp
 ggplot2::autoplot(cmp)
 ```
 
-![](response-scale_files/figure-html/unnamed-chunk-11-1.png)
+![](response-scale_files/figure-html/unnamed-chunk-12-1.png)
 
 The table has the columns of `predictmeans()$pairs`: `estimate` (the log
 ratio), `conf.low`/`conf.high` (pointwise), `p.adj` with

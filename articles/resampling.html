@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,15 +50,19 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -204,13 +208,23 @@ test</td>
 </tr>
 <tr class="even">
 <td>
+<code>gam</code>, <code>bam</code>
+</td>
+<td>
+<code><a href="../reference/permmodels.html">permmodels()</a></code> for the parametric terms (Freedman–Lane,
+smooths as random effects)</td>
+<td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> for the smooths</td>
+</tr>
+<tr class="odd">
+<td>
 <code>lm</code>, <code>glm</code> with unequal variances</td>
 <td>
 <code>permmodels(robust = TRUE)</code> (HC3 statistics, sign
 flips)</td>
 <td></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>several responses, same units</td>
 <td>
 <code><a href="../reference/permcombine.html">permcombine()</a></code> of <code><a href="../reference/permmodels.html">permmodels()</a></code> results with
@@ -515,6 +529,7 @@ means:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means for 'nitro' (lmerMod model; df: permutation)</span></span>
 <span><span class="co">#&gt; Confidence limits: 95% (the model's t limits of each mean; the permutation tests are of the comparisons)</span></span>
+<span><span class="co">#&gt; Each mean: averaged over Variety with equal weights.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  nitro estimate std.error df conf.low conf.high group</span></span>
 <span><span class="co">#&gt;      0    79.39     7.175 NA    62.32     96.46   a  </span></span>
@@ -524,12 +539,12 @@ means:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; 6 pairwise comparisons; 5 with p &lt; 0.05.</span></span>
 <span><span class="co">#&gt;   contrast estimate std.error df conf.low conf.high statistic p.value p.adj</span></span>
-<span><span class="co">#&gt;    0 - 0.2  -19.500     4.436 NA   -27.74 -11.26292    -4.396   0.005 0.005</span></span>
+<span><span class="co">#&gt;    0 - 0.2  -19.500     4.436 NA   -27.74 -11.26294    -4.396   0.005 0.005</span></span>
 <span><span class="co">#&gt;    0 - 0.4  -34.833     4.436 NA   -42.84 -26.82447    -7.853   0.005 0.005</span></span>
 <span><span class="co">#&gt;  0.2 - 0.4  -15.333     4.436 NA   -24.80  -5.86811    -3.457   0.005 0.005</span></span>
-<span><span class="co">#&gt;    0 - 0.6  -44.000     4.436 NA   -52.49 -35.50970    -9.919   0.005 0.005</span></span>
+<span><span class="co">#&gt;    0 - 0.6  -44.000     4.436 NA   -52.49 -35.50972    -9.919   0.005 0.005</span></span>
 <span><span class="co">#&gt;  0.2 - 0.6  -24.500     4.436 NA   -32.70 -16.30181    -5.523   0.005 0.005</span></span>
-<span><span class="co">#&gt;  0.4 - 0.6   -9.167     4.436 NA   -18.35   0.01485    -2.067   0.055 0.055</span></span>
+<span><span class="co">#&gt;  0.4 - 0.6   -9.167     4.436 NA   -18.35   0.01486    -2.067   0.055 0.055</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; SED: 4.436 (equal for all pairs)</span></span>
 <span><span class="co">#&gt; LSD (5%): min 8.009, mean 8.597, max 9.465 (they differ: use each pair's p-value or LSD)</span></span>
@@ -575,6 +590,7 @@ Tukey’s test does. <code>"scheffe"</code> is not available with a
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pmw</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means for 'nitro' (lmerMod model; df: permutation)</span></span>
 <span><span class="co">#&gt; Confidence limits: 95% (the model's t limits of each mean; the permutation tests are of the comparisons)</span></span>
+<span><span class="co">#&gt; Each mean: averaged over Variety with equal weights.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  nitro estimate std.error df conf.low conf.high group</span></span>
 <span><span class="co">#&gt;      0    79.39     7.175 NA    62.32     96.46   a  </span></span>
@@ -916,6 +932,7 @@ table then says <code>"bootstrap"</code>:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pmb</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means for 'Treatment' (glmerMod model; df: permutation)</span></span>
 <span><span class="co">#&gt; Confidence limits: 95% (the model's t limits of each mean; the permutation tests are of the comparisons)</span></span>
+<span><span class="co">#&gt; Each mean: for a typical Clinic (random effects at 0).</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  Treatment estimate std.error df conf.low conf.high response response.std.error</span></span>
 <span><span class="co">#&gt;    control  -1.1965    0.5529 NA   -2.285   -0.1079   0.2321            0.09854</span></span>
@@ -927,8 +944,8 @@ table then says <code>"bootstrap"</code>:</p>
 <span><span class="co">#&gt; 1 pairwise comparisons; 1 with p &lt; 0.05.</span></span>
 <span><span class="co">#&gt;        contrast estimate std.error df conf.low conf.high statistic p.value</span></span>
 <span><span class="co">#&gt;  control - drug  -0.7382    0.3004 NA   -1.269   -0.2078    -2.458    0.03</span></span>
-<span><span class="co">#&gt;  odds.ratio</span></span>
-<span><span class="co">#&gt;       0.478</span></span>
+<span><span class="co">#&gt;  odds.ratio response</span></span>
+<span><span class="co">#&gt;       0.478  -0.1553</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; SED: 0.3004 (equal for all pairs)</span></span>
 <span><span class="co">#&gt; LSD (5%): 0.5304 (equal for all pairs)</span></span>

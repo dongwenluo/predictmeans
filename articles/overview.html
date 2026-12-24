@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,15 +50,19 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul>
 </li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -189,6 +193,15 @@ repeating it.</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
+<td>One trial from the questions and the design to the table, figure and
+sentences of the report</td>
+<td><a href="designed-experiment.html">A designed experiment</a></td>
+</tr>
+<tr class="even">
+<td>Every plot, by the question it answers</td>
+<td><a href="plot-gallery.html">Plots by question</a></td>
+</tr>
+<tr class="odd">
 <td>A split-plot mixed model: means, LSDs, letters, plots (Oats)</td>
 <td><a href="predictmeans.html">Getting started</a></td>
 </tr>
@@ -259,6 +272,209 @@ repeating it.</p>
 (<code><a href="../reference/pm_publish.html">pm_publish()</a></code>, <code><a href="../reference/pm_equation.html">pm_equation()</a></code>,
 <code><a href="../reference/pm_publish_style.html">pm_figure()</a></code>)</td>
 <td><a href="predictmeans.html">Getting started</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level2">
+<h2 id="which-call-answers-my-question">Which call answers my question<a class="anchor" aria-label="anchor" href="#which-call-answers-my-question"></a>
+</h2>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Question</th>
+<th>Call</th>
+<th>Shown in</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>What is the mean of each treatment, with its SE and interval?</td>
+<td><code>predictmeans(fit, "trt")$means</code></td>
+<td><a href="predictmeans.html#predicted-means-and-pairwise-comparisons">Getting
+started</a></td>
+</tr>
+<tr class="even">
+<td>Which treatments differ from each other?</td>
+<td><code>predictmeans(fit, "trt", adj = "tukey")$pairs</code></td>
+<td><a href="predictmeans.html#predicted-means-and-pairwise-comparisons">Getting
+started</a></td>
+</tr>
+<tr class="odd">
+<td>Which treatment differs from the control?</td>
+<td><code>contrastmeans(fit, "trt", ctrmatrix = contrast_family(K, "trt.vs.ctrl"), adj = "mvt")</code></td>
+<td><a href="contrasts.html#families-of-contrasts">Contrasts</a></td>
+</tr>
+<tr class="even">
+<td>Does the response rise with the dose (a trend)?</td>
+<td><code>contrast_family(K, "poly")</code></td>
+<td><a href="contrasts.html#families-of-contrasts">Contrasts</a></td>
+</tr>
+<tr class="odd">
+<td>Do the treatments differ within each site (a slice)?</td>
+<td><code>pm_joint(fit, "trt:site", by = "site")</code></td>
+<td><a href="contrasts.html#joint-tests-and-slices">Contrasts</a></td>
+</tr>
+<tr class="even">
+<td>Does the trend differ between varieties (a comparison of
+comparisons)?</td>
+<td><code>contrast_family(K, interaction = c("poly", "pairwise"))</code></td>
+<td><a href="emmeans.html#comparisons-with-a-control-and-trends">For
+emmeans users</a></td>
+</tr>
+<tr class="odd">
+<td>Is the new treatment no worse than the standard by more than d?</td>
+<td><code>equivalence = c(-d, Inf)</code></td>
+<td><a href="contrasts.html#equivalence-tests">Contrasts</a></td>
+</tr>
+<tr class="even">
+<td>How much does the response change per unit of a covariate, overall
+or in each group?</td>
+<td>
+<code>pm_slopes(fit, "x")</code>,
+<code>pm_slopes(fit, "x", "trt")</code>
+</td>
+<td><a href="contrasts.html#slopes-of-a-covariate">Contrasts</a></td>
+</tr>
+<tr class="odd">
+<td>What are the means as probabilities, counts or ratios?</td>
+<td>the <code>response</code> columns of <code>$means</code>,
+<code>ratio</code> of <code>$pairs</code>
+</td>
+<td><a href="response-scale.html">Link and response scale</a></td>
+</tr>
+<tr class="even">
+<td>What would the mean be if every unit got each treatment
+(G-computation)?</td>
+<td>
+<code>weights = "rows"</code>,
+<code>average = "response"</code>
+</td>
+<td><a href="predictmeans.html#averaging-over-other-factors">Getting
+started</a></td>
+</tr>
+<tr class="odd">
+<td>How do two groups’ curves differ along a covariate?</td>
+<td>
+<code><a href="../reference/covariatemeans.html">covariatemeans()</a></code>, <code>semipred(contr = )</code>
+</td>
+<td>
+<a href="response-scale.html#comparing-two-lines-along-a-covariate">Link
+and response scale</a>, <a href="smooth.html">Smooth curves</a>
+</td>
+</tr>
+<tr class="even">
+<td>Is the result valid without normality?</td>
+<td>
+<code>permlist = permindex(...)</code>,
+<code><a href="../reference/permmodels.html">permmodels()</a></code>
+</td>
+<td><a href="resampling.html">Permutation and bootstrap tests</a></td>
+</tr>
+<tr class="odd">
+<td>Is a variance component zero?</td>
+<td>
+<code>varcomp(fit, test = TRUE)</code>, <code><a href="../reference/permlmer.html">permlmer()</a></code>
+</td>
+<td><a href="resampling.html#testing-random-effects">Permutation and
+bootstrap tests</a></td>
+</tr>
+<tr class="even">
+<td>Does the model fit the data?</td>
+<td>
+<code><a href="../reference/residplot.html">residplot()</a></code>, <code><a href="../reference/pm_check.html">pm_check()</a></code>
+</td>
+<td><a href="checking.html">Checking the model</a></td>
+</tr>
+<tr class="odd">
+<td>Some treatment combinations were not observed: what can be
+estimated?</td>
+<td>
+<code><a href="../reference/predictmeans.html">predictmeans()</a></code> warns and says how</td>
+<td><a href="missing-cells.html">Missing cells</a></td>
+</tr>
+<tr class="even">
+<td>Which plot shows it?</td>
+<td>
+<code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> of any result</td>
+<td><a href="plot-gallery.html">Plots by question</a></td>
+</tr>
+<tr class="odd">
+<td>A table, equation or figure for the paper?</td>
+<td>
+<code><a href="../reference/pm_publish.html">pm_publish()</a></code>, <code><a href="../reference/pm_equation.html">pm_equation()</a></code>,
+<code><a href="../reference/pm_publish_style.html">pm_figure()</a></code>
+</td>
+<td><a href="predictmeans.html#tables-and-figures-for-a-paper">Getting
+started</a></td>
+</tr>
+</tbody>
+</table>
+<p><code>K</code> is <code>Kmatrix(fit, "trt")</code>; a saved
+<code><a href="../reference/predictmeans.html">predictmeans()</a></code> result can stand for the model in
+<code><a href="../reference/contrastmeans.html">contrastmeans()</a></code> and <code><a href="../reference/pm_joint.html">pm_joint()</a></code>.</p>
+</div>
+<div class="section level2">
+<h2 id="designed-experiments-from-the-model-check-to-the-table">Designed experiments, from the model check to the table<a class="anchor" aria-label="anchor" href="#designed-experiments-from-the-model-check-to-the-table"></a>
+</h2>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Design</th>
+<th>Model</th>
+<th>Shown in</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Randomised complete blocks</td>
+<td>
+<code>lm(y ~ rep + variety)</code>, then a spatial model</td>
+<td><a href="spatial.html#the-block-analysis-and-its-residual-variogram">Spatial
+analysis</a></td>
+</tr>
+<tr class="even">
+<td>Split plot</td>
+<td><code>lmer(y ~ nitro * Variety + (1 \| Block/Variety))</code></td>
+<td>
+<a href="predictmeans.html#a-split-plot-experiment">Getting
+started</a>, <a href="checking.html#a-split-plot-the-basic-checks">Checking</a>
+</td>
+</tr>
+<tr class="odd">
+<td>Split plot with a quantitative factor (a trend), from plan to
+report</td>
+<td><code>lmer(angle ~ recipe * temperature + (1 \| replicate/recipe))</code></td>
+<td><a href="designed-experiment.html">A designed experiment</a></td>
+</tr>
+<tr class="even">
+<td>Alpha lattice (incomplete blocks)</td>
+<td><code>lmer(y ~ rep + gen + (1 \| rep:block))</code></td>
+<td><a href="checking.html#incomplete-blocks-an-alpha-lattice">Checking</a></td>
+</tr>
+<tr class="odd">
+<td>Repeated measurements</td>
+<td><code>lmer(y ~ A * B * time + (1 \| heart))</code></td>
+<td>Example 1 below</td>
+</tr>
+<tr class="even">
+<td>Several sites, unequal entries per site</td>
+<td>
+<code>lm(ht ~ site * seedlot)</code> on plot means</td>
+<td><a href="tree-improvement.html#example-5.1-p.-68">Tree improvement,
+Example 5.1</a></td>
+</tr>
+<tr class="odd">
+<td>Field trial with a spatial trend</td>
+<td>
+<code><a href="../reference/corAR1xAR1.html">corAR1xAR1()</a></code>, <code><a href="../reference/semireg.html">semireg()</a></code> surfaces</td>
+<td><a href="spatial.html">Spatial analysis</a></td>
 </tr>
 </tbody>
 </table>
@@ -536,6 +752,7 @@ Code
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">predm_out</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## Predicted means for 'A:time' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)</span></span>
 <span><span class="co">## Confidence limits: 95%</span></span>
+<span><span class="co">## Each mean: for a typical heart (random effects at 0); averaged over B with equal weights.</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">##  time A estimate std.error    df conf.low conf.high response response.std.error</span></span>
 <span><span class="co">##     0 1    727.8     31.77 108.5    664.8     790.8    80.91              2.355</span></span>
@@ -592,17 +809,17 @@ Code
 <span><span class="co">##   8    1 - 2 -116.901      43.9 108.5  -203.91   -29.893  -2.66304 0.008923</span></span>
 <span><span class="co">##  10    1 - 2 -122.341      43.9 108.5  -209.35   -35.333  -2.78696 0.006283</span></span>
 <span><span class="co">##  12    1 - 2 -129.457      43.9 108.5  -216.46   -42.449  -2.94907 0.003904</span></span>
-<span><span class="co">##     p.adj</span></span>
-<span><span class="co">##    0.6692</span></span>
-<span><span class="co">##    0.0748</span></span>
-<span><span class="co">##     0.236</span></span>
-<span><span class="co">##    0.5117</span></span>
-<span><span class="co">##    0.3123</span></span>
-<span><span class="co">##    0.1995</span></span>
-<span><span class="co">##     0.925</span></span>
-<span><span class="co">##  0.008923</span></span>
-<span><span class="co">##  0.006283</span></span>
-<span><span class="co">##  0.003904</span></span>
+<span><span class="co">##     p.adj response</span></span>
+<span><span class="co">##    0.6692  -1.3880</span></span>
+<span><span class="co">##    0.0748  -5.8776</span></span>
+<span><span class="co">##     0.236   3.9201</span></span>
+<span><span class="co">##    0.5117   2.2027</span></span>
+<span><span class="co">##    0.3123   3.4471</span></span>
+<span><span class="co">##    0.1995   4.5151</span></span>
+<span><span class="co">##     0.925  -0.3464</span></span>
+<span><span class="co">##  0.008923 -10.1914</span></span>
+<span><span class="co">##  0.006283 -11.2583</span></span>
+<span><span class="co">##  0.003904 -12.3963</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## SED: 43.9 (equal for all pairs)</span></span>
 <span><span class="co">## LSD (5%, not adjusted): 87.01 (equal for all pairs)</span></span>
@@ -1405,6 +1622,7 @@ Code
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">predm_out</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## Predicted means for 'B:time' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)</span></span>
 <span><span class="co">## Confidence limits: 95%</span></span>
+<span><span class="co">## Each mean: for a typical heart (random effects at 0); averaged over A with equal weights.</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">##  time B estimate std.error    df conf.low conf.high response response.std.error</span></span>
 <span><span class="co">##     0 1    714.7     30.29 108.5    654.6     774.7    79.94              2.259</span></span>
@@ -1461,17 +1679,17 @@ Code
 <span><span class="co">##   8    1 - 2  124.343      43.9 108.5    37.33    211.35    2.8326 0.005506</span></span>
 <span><span class="co">##  10    1 - 2   59.823      43.9 108.5   -27.18    146.83    1.3628   0.1758</span></span>
 <span><span class="co">##  12    1 - 2   43.155      43.9 108.5   -43.85    130.16    0.9831   0.3278</span></span>
-<span><span class="co">##     p.adj</span></span>
-<span><span class="co">##    0.3067</span></span>
-<span><span class="co">##     0.397</span></span>
-<span><span class="co">##     0.885</span></span>
-<span><span class="co">##    0.4217</span></span>
-<span><span class="co">##     0.306</span></span>
-<span><span class="co">##   0.08333</span></span>
-<span><span class="co">##    0.1263</span></span>
-<span><span class="co">##  0.005506</span></span>
-<span><span class="co">##    0.1758</span></span>
-<span><span class="co">##    0.3278</span></span>
+<span><span class="co">##     p.adj response</span></span>
+<span><span class="co">##    0.3067  -3.3273</span></span>
+<span><span class="co">##     0.397  -2.7778</span></span>
+<span><span class="co">##     0.885  -0.4767</span></span>
+<span><span class="co">##    0.4217  -2.6982</span></span>
+<span><span class="co">##     0.306   3.4925</span></span>
+<span><span class="co">##   0.08333   6.1138</span></span>
+<span><span class="co">##    0.1263   5.6564</span></span>
+<span><span class="co">##  0.005506  10.8419</span></span>
+<span><span class="co">##    0.1758   5.4972</span></span>
+<span><span class="co">##    0.3278   4.1224</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## SED: 43.9 (equal for all pairs)</span></span>
 <span><span class="co">## LSD (5%, not adjusted): 87.01 (equal for all pairs)</span></span>
@@ -2276,6 +2494,7 @@ Code
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">predm_out</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## Predicted means for 'A:B:time' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)</span></span>
 <span><span class="co">## Confidence limits: 95%</span></span>
+<span><span class="co">## Each mean: for a typical heart (random effects at 0).</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">##  time A B estimate std.error    df conf.low conf.high response</span></span>
 <span><span class="co">##     0 1 1    683.5     42.84 108.5    598.6     768.4    77.59</span></span>
@@ -2412,57 +2631,57 @@ Code
 <span><span class="co">##   8 2:1 - 2:2  131.5608     60.58 108.5   11.479   251.643  2.171536   0.03207</span></span>
 <span><span class="co">##  10 1:1 - 1:2   42.2622     63.54 108.5  -83.681   168.206  0.665115    0.5074</span></span>
 <span><span class="co">##  10 1:1 - 2:1 -139.9016     60.58 108.5 -259.984   -19.819 -2.309210   0.02283</span></span>
-<span><span class="co">##     p.adj</span></span>
-<span><span class="co">##    0.6112</span></span>
-<span><span class="co">##    0.6112</span></span>
-<span><span class="co">##    0.6112</span></span>
-<span><span class="co">##    0.8372</span></span>
-<span><span class="co">##    0.8372</span></span>
-<span><span class="co">##    0.9799</span></span>
-<span><span class="co">##    0.1844</span></span>
-<span><span class="co">##    0.0906</span></span>
-<span><span class="co">##    0.1726</span></span>
-<span><span class="co">##    0.7005</span></span>
-<span><span class="co">##    0.8958</span></span>
-<span><span class="co">##    0.7005</span></span>
-<span><span class="co">##    0.7113</span></span>
-<span><span class="co">##    0.8248</span></span>
-<span><span class="co">##    0.7113</span></span>
-<span><span class="co">##    0.7113</span></span>
-<span><span class="co">##    0.7113</span></span>
-<span><span class="co">##    0.7113</span></span>
-<span><span class="co">##    0.7211</span></span>
-<span><span class="co">##    0.9929</span></span>
-<span><span class="co">##    0.9929</span></span>
-<span><span class="co">##    0.7211</span></span>
-<span><span class="co">##    0.7211</span></span>
-<span><span class="co">##    0.9929</span></span>
-<span><span class="co">##    0.9221</span></span>
-<span><span class="co">##    0.9221</span></span>
-<span><span class="co">##    0.5331</span></span>
-<span><span class="co">##    0.9926</span></span>
-<span><span class="co">##    0.5331</span></span>
-<span><span class="co">##    0.5331</span></span>
-<span><span class="co">##     0.886</span></span>
-<span><span class="co">##     0.886</span></span>
-<span><span class="co">##    0.0894</span></span>
-<span><span class="co">##     0.886</span></span>
-<span><span class="co">##    0.1062</span></span>
-<span><span class="co">##    0.0894</span></span>
-<span><span class="co">##    0.6539</span></span>
-<span><span class="co">##    0.6539</span></span>
-<span><span class="co">##    0.5939</span></span>
-<span><span class="co">##    0.5939</span></span>
-<span><span class="co">##    0.6539</span></span>
-<span><span class="co">##    0.5939</span></span>
-<span><span class="co">##     0.102</span></span>
-<span><span class="co">##   0.08581</span></span>
-<span><span class="co">##    0.9025</span></span>
-<span><span class="co">##  0.001453</span></span>
-<span><span class="co">##    0.1046</span></span>
-<span><span class="co">##   0.08581</span></span>
-<span><span class="co">##    0.5074</span></span>
-<span><span class="co">##   0.06848</span></span>
+<span><span class="co">##     p.adj  response</span></span>
+<span><span class="co">##    0.6112  -6.57128</span></span>
+<span><span class="co">##    0.6112  -4.65092</span></span>
+<span><span class="co">##    0.6112  -4.76316</span></span>
+<span><span class="co">##    0.8372   1.92037</span></span>
+<span><span class="co">##    0.8372   1.80812</span></span>
+<span><span class="co">##    0.9799  -0.11224</span></span>
+<span><span class="co">##    0.1844  -8.18944</span></span>
+<span><span class="co">##    0.0906 -11.23914</span></span>
+<span><span class="co">##    0.1726  -8.80509</span></span>
+<span><span class="co">##    0.7005  -3.04971</span></span>
+<span><span class="co">##    0.8958  -0.61566</span></span>
+<span><span class="co">##    0.7005   2.43405</span></span>
+<span><span class="co">##    0.7113  -3.34805</span></span>
+<span><span class="co">##    0.8248   1.00925</span></span>
+<span><span class="co">##    0.7113   3.47555</span></span>
+<span><span class="co">##    0.7113   4.35730</span></span>
+<span><span class="co">##    0.7113   6.82360</span></span>
+<span><span class="co">##    0.7113   2.46630</span></span>
+<span><span class="co">##    0.7211  -4.90750</span></span>
+<span><span class="co">##    0.9929  -0.04138</span></span>
+<span><span class="co">##    0.9929  -0.49915</span></span>
+<span><span class="co">##    0.7211   4.86612</span></span>
+<span><span class="co">##    0.7211   4.40836</span></span>
+<span><span class="co">##    0.9929  -0.45776</span></span>
+<span><span class="co">##    0.9221   1.43408</span></span>
+<span><span class="co">##    0.9221   1.38900</span></span>
+<span><span class="co">##    0.5331   6.98994</span></span>
+<span><span class="co">##    0.9926  -0.04508</span></span>
+<span><span class="co">##    0.5331   5.55586</span></span>
+<span><span class="co">##    0.5331   5.60093</span></span>
+<span><span class="co">##     0.886   0.71576</span></span>
+<span><span class="co">##     0.886  -0.85223</span></span>
+<span><span class="co">##    0.0894  10.85032</span></span>
+<span><span class="co">##     0.886  -1.56799</span></span>
+<span><span class="co">##    0.1062  10.13457</span></span>
+<span><span class="co">##    0.0894  11.70256</span></span>
+<span><span class="co">##    0.6539   2.92401</span></span>
+<span><span class="co">##    0.6539  -3.01582</span></span>
+<span><span class="co">##    0.5939   5.36815</span></span>
+<span><span class="co">##    0.5939  -5.93982</span></span>
+<span><span class="co">##    0.6539   2.44414</span></span>
+<span><span class="co">##    0.5939   8.38396</span></span>
+<span><span class="co">##     0.102  10.70134</span></span>
+<span><span class="co">##   0.08581 -10.36103</span></span>
+<span><span class="co">##    0.9025   0.64971</span></span>
+<span><span class="co">##  0.001453 -21.06237</span></span>
+<span><span class="co">##    0.1046 -10.05164</span></span>
+<span><span class="co">##   0.08581  11.01073</span></span>
+<span><span class="co">##    0.5074   4.11524</span></span>
+<span><span class="co">##   0.06848 -12.55815</span></span>
 <span><span class="co">## ... 10 more rows: the pairs element (tidy(x, "pairs")) has them all.</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## SED: min 60.58, mean 62.06, max 63.54</span></span>

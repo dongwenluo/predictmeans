@@ -83,9 +83,8 @@ semireg(formula, data, family = NULL, REML = TRUE,
 
 - weights:
 
-  An optional vector of \<e2\>\<80\>\<98\>prior
-  weights\<e2\>\<80\>\<99\> to be used in the fitting process. Should be
-  NULL or a numeric vector.
+  An optional vector of prior weights to be used in the fitting process.
+  Should be NULL or a numeric vector.
 
 - offset:
 
@@ -123,28 +122,34 @@ and any advice. The `smooth`, `term` and `covariate` columns are the
 values
 [`semipred`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
 takes for `sm_term` and `covariate`.
-[`summary()`](https://rdrr.io/r/base/summary.html) adds the summary of
-the fitted mixed model (`summary(fit)$model`); `tidy(fit)` returns the
-smooth table and `tidy(fit, "fixed")` the fixed effects with standard
-errors. A term fitted as another (`te()` as `t2()`) is printed below the
-table and kept in `attr(tidy(fit, "smooths"), "requested")` (the term as
-written and the call fitted).
-[`coef()`](https://rdrr.io/r/stats/coef.html),
-[`fixef()`](https://rdrr.io/pkg/nlme/man/fixed.effects.html),
-[`vcov()`](https://rdrr.io/r/stats/vcov.html),
-[`fitted()`](https://rdrr.io/r/stats/fitted.values.html),
-[`residuals()`](https://rdrr.io/r/stats/residuals.html),
-[`logLik()`](https://rdrr.io/r/stats/logLik.html),
-[`AIC()`](https://rdrr.io/r/stats/AIC.html),
-[`nobs()`](https://rdrr.io/r/stats/nobs.html),
-[`family()`](https://rdrr.io/r/stats/family.html),
-[`VarCorr()`](https://rdrr.io/pkg/nlme/man/VarCorr.html) and
-[`ranef()`](https://rdrr.io/pkg/nlme/man/random.effects.html) work as
-for the fitted mixed model, and
-[`formula()`](https://rdrr.io/r/stats/formula.html) gives the formula as
-written. [`anova()`](https://rdrr.io/r/stats/anova.html) tests the terms
-and smooths; notes on the fit are in `attr(, "advice")`
-([`advice`](https://dongwenluo.github.io/predictmeans/reference/advice.md)).
+
+- [`summary()`](https://rdrr.io/r/base/summary.html) adds the summary of
+  the fitted mixed model (`summary(fit)$model`);
+  [`anova()`](https://rdrr.io/r/stats/anova.html) tests the terms and
+  smooths; notes on the fit are in `attr(, "advice")`
+  ([`advice`](https://dongwenluo.github.io/predictmeans/reference/advice.md)).
+
+- `tidy(fit)` returns the smooth table and `tidy(fit, "fixed")` the
+  fixed effects with standard errors. A term fitted as another (`te()`
+  as `t2()`) is printed below the table and kept in
+  `attr(tidy(fit, "smooths"), "requested")` (the term as written and the
+  call fitted).
+
+- [`coef()`](https://rdrr.io/r/stats/coef.html),
+  [`fixef()`](https://rdrr.io/pkg/nlme/man/fixed.effects.html),
+  [`vcov()`](https://rdrr.io/r/stats/vcov.html),
+  [`fitted()`](https://rdrr.io/r/stats/fitted.values.html),
+  [`residuals()`](https://rdrr.io/r/stats/residuals.html),
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html),
+  [`AIC()`](https://rdrr.io/r/stats/AIC.html),
+  [`nobs()`](https://rdrr.io/r/stats/nobs.html),
+  [`family()`](https://rdrr.io/r/stats/family.html),
+  [`VarCorr()`](https://rdrr.io/pkg/nlme/man/VarCorr.html) and
+  [`ranef()`](https://rdrr.io/pkg/nlme/man/random.effects.html) work as
+  for the fitted mixed model, and
+  [`formula()`](https://rdrr.io/r/stats/formula.html) gives the formula
+  as written.
+
 Its elements:
 
 - semer:
@@ -244,7 +249,22 @@ its group slopes:
 | `s(x, f1*f2)` | common curve + deviation curves for `f1`, `f2` and `f1:f2`, a variance each | `x + f1*f2 + f1:x + f2:x + f1:f2:x` |
 | `s(x1, x2, f)` | common surface + a deviation surface per level | `x1 + x2 + f + f:x1 + f:x2` |
 
-A factor term among the arguments of `s()` gives this ANOVA-like split
+The bases `lvis` and `pspline2d` for spatial fields are in
+[`spatial_splines`](https://dongwenluo.github.io/predictmeans/reference/spatial_splines.md).
+The variables are used as they are (not centred or scaled). Objects
+named in `s()` (e.g. `xt = list(knots = kn)`) are taken from the
+environment of the formula.
+
+The fits equal `gam(..., method = "REML")` for gaussian models (with
+`s(g, bs = "re")` for a random intercept), and
+[`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+and
+[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+give the curves, means and their standard errors of `predict.gam()`.
+
+## Curves by factor
+
+A factor term among the arguments of `s()` gives an ANOVA-like split
 (not an mgcv form): the deviation curves of a factor term are random
 effects with one variance, so
 [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
@@ -254,14 +274,18 @@ the same shape (their levels still differ by the fixed terms). The
 pieces are set up without constraints between them: the mixed model
 separates them by their variances, as nested random effects. Each
 level's curve is the fixed part plus the common curve plus its
-deviations. `by` takes one variable: for a curve per cell of two factors
-write `s(x, f1:f2)` or `s(x, f1*f2)`, or make one factor of the cells
+deviations.
+
+`by` takes one variable: for a curve per cell of two factors write
+`s(x, f1:f2)` or `s(x, f1*f2)`, or make one factor of the cells
 (`interaction(f1, f2, sep = ":")`) and use it as `by`
 (`s(x, by = f1:f2)` stops). With a combination of factor levels that has
 no data the fit drops its fixed columns (rank deficient);
 [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
 then gives its curve as `NA` and compares curves on the cells they
 share.
+
+## Random curves
 
 A random curve `(s(x) | g)` (O'Sullivan basis unless `bs` is given) is
 the group-specific curve model of Durban et al. (2005) and Harezlak,
@@ -278,17 +302,14 @@ and
 give the population curves without them, and
 [`anova()`](https://rdrr.io/r/stats/anova.html) tests whether they are
 needed (their variance is zero: each subject's curve is a straight
-line). The fits equal `gam(..., method = "REML")` for gaussian models
-(with `s(g, bs = "re")` for a random intercept), and
-[`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
-and
-[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
-give the curves, means and their standard errors of `predict.gam()`. The
-variables are used as they are (not centred or scaled). Tensor products:
-`t2(x1, x2)` (Wood, Scheipl and Faraway 2013), a surface for covariates
-on different scales, whose penalties (one per product of the marginal
-penalised and unpenalised parts; `full = TRUE` for more) are independent
-random effects, each with its own variance; the fixed terms
+line).
+
+## Tensor products
+
+`t2(x1, x2)` (Wood, Scheipl and Faraway 2013) is a surface for
+covariates on different scales, whose penalties (one per product of the
+marginal penalised and unpenalised parts; `full = TRUE` for more) are
+independent random effects, each with its own variance; the fixed terms
 `x1 + x2 + x1:x2` are added, and `by = f` gives a surface per level. It
 is set up without mgcv's sum-to-zero constraint on the whole product
 (which leaves a little of the penalised space in the unpenalised one),
@@ -296,23 +317,32 @@ so its fixed part is exactly those terms; the fit equals `gam()` with
 that basis and its penalties, and `gam()`'s own `t2()` when there are no
 other random effects. `te()` is fitted as `t2()` (with a message): its
 overlapping penalties cannot be written as random effects; `ti()` is not
-available. Objects named in `s()` (e.g. `xt = list(knots = kn)`) are
-taken from the environment of the formula.
+available.
 
-A basis of your own (`bs = "user"`) must give the same row for the same
-covariate value whatever data it is given, as prediction evaluates it on
-new values: knots and range belong in the function, e.g.
+## A basis of your own
+
+A basis `bs = "user"` must give the same row for the same covariate
+value whatever data it is given, as prediction evaluates it on new
+values: knots and range belong in the function, e.g.
 `f <- function(x) ZOSull(x, intKnots = c(2, 4, 6, 8), range.x = c(0, 10))`.
-It is checked before the fit, and the fit stops with what is wrong and
-how to put it right when it fails on the data, does not return a numeric
-matrix with a row per value (also for a single value), gives missing or
-infinite values, gives different values on two calls, gives other rows
-for the same values on part of the data (knots or range taken from the
-data), or has columns in the span of its fixed part. Linearly dependent
-columns, and more columns than observations (a spatial basis on a field
-grid with missing plots, e.g. the five blocks of SpATS's PSANOVA, or
-LVIS), are allowed: the coefficients are penalised, so the fit stays
-defined (`semireg()` only;
+It is checked before the fit (and its values again at prediction), and
+the fit stops with what is wrong and how to put it right when it
+
+- fails on the data, or does not return a numeric matrix with a row per
+  value (also for a single value);
+
+- gives missing or infinite values, or different values on two calls;
+
+- gives other rows for the same values on part of the data (knots or
+  range taken from the data);
+
+- has columns in the span of its fixed part.
+
+*Many or dependent columns.* Linearly dependent columns, and more
+columns than observations (a spatial basis on a field grid with missing
+plots, e.g. the five blocks of SpATS's PSANOVA, or LVIS), are allowed:
+the coefficients are penalised, so the fit stays defined (`semireg()`
+only;
 [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
 stops for blocks wider than the data). A dependent column is not
 neutral: with iid coefficients the curve's covariance is \\\sigma_s^2 B
@@ -324,11 +354,10 @@ more, the basis can contain the fixed part, which is then not checked:
 the fit is defined, but the fixed intercept and slope are confounded
 with the smooth (use `null = "none"` when the basis has them). A basis
 defined only at the data's points (a lookup on a grid) is fitted, and
-`semipred(deriv = )` says that slopes are not available. Its values are
-checked again at prediction.
+`semipred(deriv = )` says that slopes are not available.
 
-Without a penalty the basis's coefficients are iid (a ridge penalty,
-shrinking the curve towards its fixed part).
+*A penalty.* Without one the basis's coefficients are iid (a ridge
+penalty, shrinking the curve towards its fixed part).
 `xt = list(basis = f, penalty = S)` gives them the penalty
 \\\lambda\beta' S\beta\\ instead (\\S\\ a symmetric positive
 semi-definite matrix, one row and column per basis column), as
@@ -341,6 +370,19 @@ from the basis as for the mgcv smooths, so `xt$null` must be left out or
 `"none"`. The basis then has no columns removed: a B-spline basis spans
 the constant, which the penalty's null space and the model's intercept
 share (as `s(x, bs = "ps")`).
+
+## The same bases in other packages
+
+The bases `os`, `ztps`, `user`, `lvis` and `pspline2d` also work in
+`s()` of [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html),
+`bam()`, `gamm()`, gamm4 and brms: there they carry mgcv's sum-to-zero
+constraint (`lvis` and `pspline2d` drop their constant), so
+`gam(method = "REML")` and gamm4 fit the same model as `semireg()`; with
+several variances (2-D `lvis`, `pspline2d`) `gamm()` and `bam()` can
+stop well below the REML optimum. A basis given instead as a matrix in a
+random term (`lme`, `lmer`, sommer) gives the right treatment
+differences, but its curves are only the fixed part (advice
+`random_matrix`).
 
 The penalised-spline examples fitted by
 [`nlme::lme`](https://rdrr.io/pkg/nlme/man/lme.html) in Wand's course
@@ -355,11 +397,15 @@ their data are in the package:
 [`scallop`](https://dongwenluo.github.io/predictmeans/reference/scallop.md),
 [`wageTUnion`](https://dongwenluo.github.io/predictmeans/reference/wageTUnion.md),
 [`copper`](https://dongwenluo.github.io/predictmeans/reference/copper.md),
-whose help pages show the analyses. The optimizer is `nloptwrap` (lme4's
-default for `lmer`) for gaussian fits since 2.0: on these examples it
-reached the same optimum as `bobyqa` (1.x's default) faster. Generalized
-fits use `bobyqa` unless `control` is given: with `nloptwrap` they often
-failed lme4's convergence check, which `semireg()` runs as
+whose help pages show the analyses.
+
+## The optimizer
+
+`nloptwrap` (lme4's default for `lmer`) for gaussian fits since 2.0: on
+the examples above it reached the same optimum as `bobyqa` (1.x's
+default) faster. Generalized fits use `bobyqa` unless `control` is
+given: with `nloptwrap` they often failed lme4's convergence check,
+which `semireg()` runs as
 [`lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html) and
 [`glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html) do (the result is
 in `fit$semer@optinfo$conv$lme4`, reported by
@@ -373,7 +419,16 @@ reported by [`VarCorr()`](https://rdrr.io/pkg/nlme/man/VarCorr.html) or
 [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
 is on that scale.
 
-Moving from 1.x:
+lme4 can stop at a local optimum where some variances are 0 and others
+not (one field in 40 in a simulation of 2-D P-splines): a gaussian fit
+like that is optimised twice more, from those variances set to 1 (the
+scale of the blocks) and to 0.1, and the highest REML is kept (up to
+three times the time; advice `reml_restart` says when a restart was
+used). It is two more starts, not a search: a higher optimum elsewhere
+can still be missed.
+
+## Moving from 1.x
+
 [`smZ()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans-defunct.md)
 and `smoothZ` are superseded and were removed in 2.0 (they stop with a
 pointer to the formula syntax);
@@ -554,12 +609,12 @@ anova(fo)$smooth          # a variance per penalty of the surface
 #> 3                   t2_inversion_base_height_inversion_base_temp_2  1.124284
 #> 4                   t2_inversion_base_height_inversion_base_temp_3 12.919219
 #> 5 t2(inversion.base.height,inversion.base.temp) (3 blocks jointly)        NA
-#>      logLik logLik.without          LRT      p.value
-#> 1 -1022.055      -1040.213 3.631529e+01 8.392096e-10
-#> 2 -1022.055      -1022.055 2.160050e-10 4.999941e-01
-#> 3 -1022.055      -1022.438 7.662851e-01 1.906844e-01
-#> 4 -1022.055      -1026.259 8.407200e+00 1.868689e-03
-#> 5 -1022.055      -1035.339 2.656744e+01 1.640430e-06
+#>      logLik logLik.without        LRT      p.value
+#> 1 -1022.055      -1040.213 36.3152899 8.392096e-10
+#> 2 -1022.055      -1022.055  0.0000000 1.000000e+00
+#> 3 -1022.055      -1022.438  0.7662851 1.906844e-01
+#> 4 -1022.055      -1026.259  8.4072003 1.868689e-03
+#> 5 -1022.055      -1035.339 26.5674409 1.640430e-06
 #>                             test
 #> 1      0.5 chi2(0) + 0.5 chi2(1)
 #> 2      0.5 chi2(0) + 0.5 chi2(1)

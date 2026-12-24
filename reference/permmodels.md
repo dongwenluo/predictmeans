@@ -2,9 +2,9 @@
 
 Permutation t tests of the coefficients of the fixed effects and
 permutation F (or chi-square) tests of the terms of a model fitted by
-`aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer` or `glmmTMB`. p-values
-are (b + 1)/(B + 1): b of the B permuted statistics at least as large as
-the observed one. Results are the same for any `ncore`.
+`aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB` or `gam`.
+p-values are (b + 1)/(B + 1): b of the B permuted statistics at least as
+large as the observed one. Results are the same for any `ncore`.
 
 ## Usage
 
@@ -19,7 +19,7 @@ permmodels(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
 - model:
 
   Model object returned by `aov`, `lm`, `glm`, `gls`, `lme`, `lmer`,
-  `glmer`, `glmmTMB` or
+  `glmer`, `glmmTMB`, `gam`, `bam` or
   [`ordinal::clmm`](https://rdrr.io/pkg/ordinal/man/clmm.html). For a
   `clmm`, each main-effect term of a variable applied to whole clusters
   (constant within the clusters of a random effect) is tested by
@@ -193,83 +193,108 @@ If refits fail, the number left out is in attribute `"failures"`; a
 p-value is NA when no resample gave a statistic, and the call stops when
 every refit fails (never p = 1 from failures alone).
 
-## Details
+## Which method
 
 With `method = "auto"` (the default since predictmeans 2.0) the method
 is chosen by model class from a simulation study
 ([`dev/permutation-plan.md`](https://github.com/dongwenluo/predictmeans/blob/main/dev/permutation-plan.md)):
-at present Freedman-Lane for every class. Use `method = "raw"` for the
-results of predictmeans 1.x.
+at present Freedman-Lane for every class, the only one for `glmer` and
+`glmmTMB` models. Use `method = "raw"` for the results of predictmeans
+1.x.
 
-With `method = "raw"`, the response is permuted for `lm`, `aov` and
-`glm` models; for `gls`, `lme` and `lmer` models the fitted values and
-the decorrelated residuals of the model are permuted together. Each
-permutation refits the model, and the refits are kept in `permlist`. The
-residuals are decorrelated with the symmetric square root of their
-covariance, so the results do not depend on the order of the data
-(predictmeans 1.x used the Cholesky factor, which made tests of terms
-that vary within blocks reject too often).
-
-With `method = "freedman-lane"` (Freedman and Lane, 1983), each test has
-its own permutations: the residuals of the model without the tested term
-(for type I and II tests also without the terms that contain it; for a t
-test, without that coefficient) are permuted and added back to that
-model's fitted values, and the statistic is computed again. The
-statistics come from QR projections, so no model is refitted and it is
-fast; weights and offsets are allowed. Use it when the model has a
-covariate with extreme values (skewed, or with outliers) that is related
-to the tested term: in a simulation study, permuting the response then
-rejected 6 to 7% of true null hypotheses at the 5% level, and
-Freedman-Lane 4 to 5% (Anderson and Legendre (1999) found the same). In
-other designs the two methods agreed.
-
-For mixed models with a covariate with extreme values related to the
-tested term, the same study found the `"raw"` scheme slightly liberal
-(6.3% at the 5% level), while the Satterthwaite F test kept the level
-(4.6%); prefer the Kenward-Roger or Satterthwaite F test there
-([`anova.lmerMod`](https://dongwenluo.github.io/predictmeans/reference/anova.lmerMod.md)
+Freedman-Lane matters when the model has a covariate with extreme values
+(skewed, or with outliers) that is related to the tested term: permuting
+the response then rejected 6 to 7% of true null hypotheses at the 5%
+level, and Freedman-Lane 4 to 5% (Anderson and Legendre (1999) found the
+same). In other designs the two agreed. For mixed models with such a
+covariate the `"raw"` scheme was slightly liberal (6.3%); the
+Satterthwaite F test (4.6%;
+[`anova.lmerMod`](https://dongwenluo.github.io/predictmeans/reference/anova.lmerMod.md)
 or
-[`pm_joint`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)),
-or `method = "freedman-lane"` (4.6%).
+[`pm_joint`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md))
+and `method = "freedman-lane"` (4.6%) kept the level.
 
-Since predictmeans 2.0, `method = "freedman-lane"` also handles `lmer`,
-`lme` and `gls` models, and `glm`, `glmer` and `glmmTMB` models. For
-`lmer`, `lme` and `gls` models (with `refit = TRUE`, the default) the
-model without the tested term is fitted, its residuals are decorrelated
-with the symmetric square root of its covariance, permuted, correlated
-again and added to its fitted values, and the model is refitted to each
-permuted data set; the statistics are the model's Wald t and F
-statistics (unadjusted covariance). One set of refits serves a term and
-its coefficients; pairs and contrasts in
-[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
-get one set of refits for their family (the model with all the compared
-means equal). With `refit = FALSE` the covariance of the data, V, is
-fixed at the fitted model: the data and the design are decorrelated with
-the symmetric square root of V, so least squares on them gives the same
-statistics, and Freedman-Lane permutations are done as for `lm`, without
-refits. That is much faster, but the permuted statistics then behave as
-if V were known, so comparisons whose error rests on few units rejected
-too many true null hypotheses in a simulation study (whole-plot factor
-of a split plot with 6 blocks: 8.6% at the 5% level, against 5.0% with
-refits; pairs of whole-plot means 6.2%). GLMs and GLMMs are first
-linearised at the fit (working response and working variances on the
-link scale, as in
-[`permlmer`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md));
-GLMMs are then treated as the working linear mixed model (weights from
-the working variances), refitted to each permuted working response when
-`refit = TRUE`. Their t and F statistics are Wald statistics on the
-working scale with the dispersion estimated from the working residuals,
-so overdispersion affects them much less than likelihood-ratio tests (in
-a pilot study with overdispersed counts: 8-10% against 35% at the 5%
-level). For these classes the tables show these statistics and the
-permutation p-values; type I tests are sequential in the GLS metric (as
-[`anova()`](https://rdrr.io/r/stats/anova.html) of lme4 and nlme). The
-result can be given to
+## What is permuted
+
+- `method = "raw"`:
+
+  The response for `lm`, `aov` and `glm` models; for `gls`, `lme` and
+  `lmer` models the fitted values and the decorrelated residuals of the
+  model together. Each permutation refits the model, and the refits are
+  kept in `permlist`. The residuals are decorrelated with the symmetric
+  square root of their covariance, so the results do not depend on the
+  order of the data (predictmeans 1.x used the Cholesky factor, which
+  made tests of terms that vary within blocks reject too often).
+
+- `method = "freedman-lane"`, `lm` and `aov`:
+
+  (Freedman and Lane, 1983) Each test has its own permutations: the
+  residuals of the model without the tested term (for type I and II
+  tests also without the terms that contain it; for a t test, without
+  that coefficient) are permuted and added back to that model's fitted
+  values, and the statistic is computed again. The statistics come from
+  QR projections, so no model is refitted and it is fast; weights and
+  offsets are allowed.
+
+- `method = "freedman-lane"`, `lmer`, `lme` and `gls`:
+
+  With `refit = TRUE` (the default) the model without the tested term is
+  fitted, its residuals are decorrelated with the symmetric square root
+  of its covariance, permuted, correlated again and added to its fitted
+  values, and the model is refitted to each permuted data set; the
+  statistics are the model's Wald t and F statistics (unadjusted
+  covariance). One set of refits serves a term and its coefficients;
+  pairs and contrasts in
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  get one set of refits for their family (the model with all the
+  compared means equal).
+
+  With `refit = FALSE` the covariance of the data, V, is fixed at the
+  fitted model: the data and the design are decorrelated with the
+  symmetric square root of V, so least squares on them gives the same
+  statistics, and the permutations are done as for `lm`, without refits.
+  That is much faster, but the permuted statistics then behave as if V
+  were known, so comparisons whose error rests on few units rejected too
+  many true null hypotheses in a simulation study (whole-plot factor of
+  a split plot with 6 blocks: 8.6% at the 5% level, against 5.0% with
+  refits; pairs of whole-plot means 6.2%).
+
+- `method = "freedman-lane"`, GLMs and GLMMs:
+
+  The model is first linearised at the fit (working response and working
+  variances on the link scale, as in
+  [`permlmer`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md));
+  GLMMs are then treated as the working linear mixed model (weights from
+  the working variances), refitted to each permuted working response
+  when `refit = TRUE`. The t and F statistics are Wald statistics on the
+  working scale with the dispersion estimated from the working
+  residuals, so overdispersion affects them much less than
+  likelihood-ratio tests (in a pilot study with overdispersed counts:
+  8-10% against 35% at the 5% level).
+
+- `gam` and `bam` (Freedman-Lane only):
+
+  The smooths are written as the random effects they are, with the
+  smoothing parameters fixed at the fit: their penalised part is in the
+  covariance of the data, their straight line is in every reduced model.
+  The tests are those of the parametric terms
+  ([`anova()`](https://rdrr.io/r/stats/anova.html) of the fit tests the
+  smooths), without refits, as with `refit = FALSE`. Comparisons between
+  few groups of a `bs = "re"` term then reject too often, as above: fit
+  those with `lmer` or
+  [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md).
+
+Type III tests are of the sum-to-zero hypotheses (as SAS), whatever the
+contrasts of the fit.
+
+For mixed models, GLMs and GLMMs the tables show these statistics and
+the permutation p-values; type I tests are sequential in the GLS metric
+(as [`anova()`](https://rdrr.io/r/stats/anova.html) of lme4 and nlme).
+The result can be given to
 [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
 and
 [`contrastmeans`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
-as for `lm`. For `glmer` and `glmmTMB` models only
-`method = "freedman-lane"` is available.
+as for `lm`.
 
 ## References
 

@@ -31,10 +31,11 @@ checked.
 `df_method = "Kenward-Roger"` (the default for REML `lmer` fits) is
 Kenward–Roger as SAS computes it, with the *observed* information of the
 variance parameters; pbkrtest and emmeans use the *expected* information
-(`df_method = "KR-expected"`). They agree in balanced designs. With
-missing data they can differ: for the split plot below with one whole
-plot missing, the Kenward–Roger df of a whole-plot comparison are 8.35
-with `"Kenward-Roger"` (and in SAS) and 9.25 with `"KR-expected"`.
+(`df_method = "KR-expected"`). In balanced designs they nearly agree
+(they differ in the fourth or fifth figure). With missing data they can
+differ: for the split plot below with one whole plot missing, the
+Kenward–Roger df of a whole-plot comparison are 8.35 with
+`"Kenward-Roger"` (and in SAS) and 9.25 with `"KR-expected"`.
 predictmeans uses the observed information because it stays valid with
 missing values (Kenward and Molenberghs 1998); in simulations it kept
 the 5% level where the expected information rejected 8.5% of true
@@ -103,6 +104,7 @@ ph <- predictmeans(fh, "line", adj = "none")
 summary(ph)
 #> Predicted means for 'line' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
 #> Confidence limits: 95%
+#> Each mean: averaged over damage with equal weights; covariates at their mean.
 #> 
 #>  line estimate std.error    df conf.low conf.high group
 #>    L1    2.436   0.08922 6.663    2.223     2.649     a

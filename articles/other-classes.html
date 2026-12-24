@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,15 +50,19 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul>
 </li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -108,7 +112,9 @@ Luo</h4>
 <code>glmmTMB</code>, <code>gam</code>, <code><a href="../reference/semireg.html">semireg()</a></code> fits, the
 ordinal and categorical models, <code>mmrm</code>, <code>betareg</code>,
 the survival models <code>coxph</code>, <code>coxme</code> and
-<code>survreg</code>, and Bayesian <code>brms</code>,
+<code>survreg</code>, shape-constrained <code>scam</code> fits and
+single-trait gaussian <code>sommer</code> fits (<code>mmes()</code>,
+<code>mmer()</code>), and Bayesian <code>brms</code>,
 <code>rstanarm</code> and <code>MCMCglmm</code> fits. For any other
 class, the means functions (<code><a href="../reference/predictmeans.html">predictmeans()</a></code>,
 <code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>, <code><a href="../reference/covariatemeans.html">covariatemeans()</a></code>,
@@ -129,8 +135,7 @@ chosen once in this order:</p>
 <tbody>
 <tr class="odd">
 <td><strong>emmeans</strong></td>
-<td>emmeans supports the class (<code>rq</code>, <code>gee</code>,
-<code>geeglm</code>, …)</td>
+<td>emmeans supports the class (<code>rq</code>, …)</td>
 <td>the design rows for predictmeans’ grid, coefficients, covariance,
 the df of each mean, contrast and joint test, the link</td>
 </tr>
@@ -153,6 +158,21 @@ are always predictmeans’ own. Every result says where its basis came
 from: <code>settings$source</code> (<code>"model"</code>,
 <code>"emmeans"</code> or <code>"marginaleffects"</code>) and, for the
 last two, the advice line <code>foreign_basis</code>.</p>
+<p>GEE and survey fits are not foreign: <code><a href="https://rdrr.io/pkg/geepack/man/geeglm.html" class="external-link">geepack::geeglm()</a></code>
+and <code><a href="https://rdrr.io/pkg/survey/man/svyglm.html" class="external-link">survey::svyglm()</a></code> are <code>glm</code> fits whose
+<code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> is the sandwich and the design-based covariance, and
+<code><a href="https://rdrr.io/pkg/gee/man/gee.html" class="external-link">gee::gee()</a></code> fits use their <code>robust.variance</code> with
+z tests. The means, SEs and df equal emmeans’
+(<code>tests/testthat/test-gee-survey.R</code>), except that binomial
+and Poisson <code>geeglm</code> fits get z tests where emmeans uses the
+residual df. For a <code>svyglm</code> fit,
+<code>weights = "proportional"</code> and <code>"cells"</code> weight
+the factor cells by their survey-weighted shares, with covariates held
+at one value (advice <code>survey_covariates_fixed</code>);
+<code>weights = "rows"</code> averages over the rows, so the means are
+population means (the predictive margins of
+<code><a href="https://rdrr.io/pkg/survey/man/svypredmeans.html" class="external-link">survey::svypredmeans()</a></code>). The SEs include the sampling error
+of the shares or of the covariate mix (see <code><a href="../reference/Kmatrix.html">?Kmatrix</a></code>).</p>
 <div class="section level2">
 <h2 id="repeated-measures-mmrm">Repeated measures: mmrm<a class="anchor" aria-label="anchor" href="#repeated-measures-mmrm"></a>
 </h2>
@@ -169,6 +189,7 @@ mean and pair (<code><a href="https://openpharma.github.io/mmrm/latest-tag/refer
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pm_mmrm</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Predicted means for 'ARMCD:AVISIT' (mmrm model; df: Satterthwaite (mmrm))</span></span>
 <span><span class="co">## Confidence limits: 95%</span></span>
+<span><span class="co">## Each mean: averaged over RACE with equal weights.</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">##  AVISIT ARMCD estimate std.error    df conf.low conf.high group</span></span>
 <span><span class="co">##    VIS1   PBO    33.34    0.7567 148.6    31.85     34.84    a </span></span>
@@ -244,6 +265,7 @@ than the unadjusted ones), and predictmeans says so.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pm_kr</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Predicted means for 'ARMCD' (mmrm model; df: Kenward-Roger (mmrm, vcov = "Kenward-Roger-Linear"))</span></span>
 <span><span class="co">## Confidence limits: 95%</span></span>
+<span><span class="co">## Each mean: averaged over RACE, AVISIT with equal weights.</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">##  ARMCD estimate std.error    df conf.low conf.high</span></span>
 <span><span class="co">##    PBO    40.89    0.4697 178.9    39.97     41.82</span></span>
@@ -284,6 +306,7 @@ emmeans.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pm_beta</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Predicted means for 'batch' (betareg model; df: asymptotic (z))</span></span>
 <span><span class="co">## Confidence limits: 95%</span></span>
+<span><span class="co">## Each mean: covariates at their mean.</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">##  batch estimate std.error  df conf.low conf.high response response.std.error</span></span>
 <span><span class="co">##      1  -0.8809   0.04816 Inf  -0.9753   -0.7865  0.29298           0.009975</span></span>
@@ -355,52 +378,52 @@ emmeans.</p>
 <span><span class="co">##    7 - 10  0.62226   0.06563 Inf     0.414619       0.82990    9.4810   &lt; 1e-04</span></span>
 <span><span class="co">##    8 - 10  0.56458   0.06018 Inf     0.374178       0.75499    9.3808   &lt; 1e-04</span></span>
 <span><span class="co">##    9 - 10  0.35944   0.06714 Inf     0.147027       0.57185    5.3535   &lt; 1e-04</span></span>
-<span><span class="co">##      p.adj</span></span>
-<span><span class="co">##    0.04155</span></span>
-<span><span class="co">##          1</span></span>
-<span><span class="co">##     0.3539</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##     0.1326</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##     0.8904</span></span>
-<span><span class="co">##  0.0006626</span></span>
-<span><span class="co">##     0.6087</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##     0.1128</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##          1</span></span>
-<span><span class="co">##     0.5541</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##     0.9955</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##   0.004634</span></span>
-<span><span class="co">##    0.03577</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
-<span><span class="co">##    &lt; 1e-04</span></span>
+<span><span class="co">##      p.adj  response</span></span>
+<span><span class="co">##    0.04155  0.058948</span></span>
+<span><span class="co">##          1  0.007534</span></span>
+<span><span class="co">##     0.3539 -0.051414</span></span>
+<span><span class="co">##    &lt; 1e-04  0.103421</span></span>
+<span><span class="co">##     0.1326  0.044474</span></span>
+<span><span class="co">##    &lt; 1e-04  0.095887</span></span>
+<span><span class="co">##    &lt; 1e-04  0.083620</span></span>
+<span><span class="co">##     0.8904  0.024672</span></span>
+<span><span class="co">##  0.0006626  0.076086</span></span>
+<span><span class="co">##     0.6087 -0.019801</span></span>
+<span><span class="co">##    &lt; 1e-04  0.105048</span></span>
+<span><span class="co">##     0.1128  0.046101</span></span>
+<span><span class="co">##    &lt; 1e-04  0.097515</span></span>
+<span><span class="co">##          1  0.001627</span></span>
+<span><span class="co">##     0.5541  0.021429</span></span>
+<span><span class="co">##    &lt; 1e-04  0.158359</span></span>
+<span><span class="co">##    &lt; 1e-04  0.099411</span></span>
+<span><span class="co">##    &lt; 1e-04  0.150825</span></span>
+<span><span class="co">##    &lt; 1e-04  0.054938</span></span>
+<span><span class="co">##    &lt; 1e-04  0.074739</span></span>
+<span><span class="co">##    &lt; 1e-04  0.053310</span></span>
+<span><span class="co">##    &lt; 1e-04  0.164938</span></span>
+<span><span class="co">##    &lt; 1e-04  0.105990</span></span>
+<span><span class="co">##    &lt; 1e-04  0.157404</span></span>
+<span><span class="co">##    &lt; 1e-04  0.061517</span></span>
+<span><span class="co">##    &lt; 1e-04  0.081318</span></span>
+<span><span class="co">##    &lt; 1e-04  0.059889</span></span>
+<span><span class="co">##     0.9955  0.006579</span></span>
+<span><span class="co">##    &lt; 1e-04  0.186150</span></span>
+<span><span class="co">##    &lt; 1e-04  0.127202</span></span>
+<span><span class="co">##    &lt; 1e-04  0.178616</span></span>
+<span><span class="co">##    &lt; 1e-04  0.082728</span></span>
+<span><span class="co">##    &lt; 1e-04  0.102530</span></span>
+<span><span class="co">##    &lt; 1e-04  0.081101</span></span>
+<span><span class="co">##   0.004634  0.027791</span></span>
+<span><span class="co">##    0.03577  0.021212</span></span>
+<span><span class="co">##    &lt; 1e-04  0.215921</span></span>
+<span><span class="co">##    &lt; 1e-04  0.156973</span></span>
+<span><span class="co">##    &lt; 1e-04  0.208387</span></span>
+<span><span class="co">##    &lt; 1e-04  0.112500</span></span>
+<span><span class="co">##    &lt; 1e-04  0.132301</span></span>
+<span><span class="co">##    &lt; 1e-04  0.110872</span></span>
+<span><span class="co">##    &lt; 1e-04  0.057562</span></span>
+<span><span class="co">##    &lt; 1e-04  0.050983</span></span>
+<span><span class="co">##    &lt; 1e-04  0.029771</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## SED: min 0.06001, mean 0.07725, max 0.1139</span></span>
 <span><span class="co">## LSD (5%, tukey): min 0.1898, mean 0.2444, max 0.3602 (they differ: use each pair's p-value or LSD)</span></span>
@@ -436,10 +459,10 @@ emmeans.</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://rvlenth.github.io/emmeans/" class="external-link">emmeans</a></span><span class="op">)</span></span>
 <span><span class="va">em</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rvlenth.github.io/emmeans/reference/emmeans.html" class="external-link">emmeans</a></span><span class="op">(</span><span class="va">fit_beta</span>, <span class="op">~</span> <span class="va">batch</span>, mode <span class="op">=</span> <span class="st">"link"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">pm_beta</span><span class="op">$</span><span class="va">means</span><span class="op">$</span><span class="va">estimate</span>, <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">em</span><span class="op">)</span><span class="op">$</span><span class="va">emmean</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">pm_beta</span><span class="op">$</span><span class="va">means</span><span class="op">$</span><span class="va">estimate</span>, <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">em</span><span class="op">)</span><span class="op">$</span><span class="va">emmean</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] TRUE</span></span></code></pre>
 <div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">pm_beta</span><span class="op">$</span><span class="va">means</span><span class="op">$</span><span class="va">response</span>, <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">em</span>, type <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span><span class="op">$</span><span class="va">response</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">pm_beta</span><span class="op">$</span><span class="va">means</span><span class="op">$</span><span class="va">response</span>, <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">em</span>, type <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span><span class="op">$</span><span class="va">response</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] TRUE</span></span></code></pre>
 <div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pm_beta</span>, scale <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span></span></code></pre></div>
@@ -458,6 +481,7 @@ and the df (here one df for all rows, n - p) come from emmeans.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pm_rq</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Predicted means for 'batch' (rq model; df: emmeans (one df for all rows))</span></span>
 <span><span class="co">## Confidence limits: 95%</span></span>
+<span><span class="co">## Each mean: covariates at their mean.</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">##  batch estimate std.error df conf.low conf.high</span></span>
 <span><span class="co">##      1  0.32626  0.007807 21  0.31002   0.34249</span></span>
@@ -511,6 +535,96 @@ article</a> works through these models on one study: their checks
 (<code><a href="../reference/pm_check.html">pm_check()</a></code>, <code><a href="../reference/residplot.html">residplot()</a></code>), hazard ratios,
 survival curves (<code><a href="../reference/survmeans.html">survmeans()</a></code>), random effects and the
 comparison with SAS.</p>
+</div>
+<div class="section level2">
+<h2 id="shape-constrained-smooths-scam-and-sommer">Shape-constrained smooths (scam) and sommer<a class="anchor" aria-label="anchor" href="#shape-constrained-smooths-scam-and-sommer"></a>
+</h2>
+<p><code>scam</code> fits (monotone or convex smooths) take mgcv’s
+route: the basis is scam’s own <code>predict(type = "lpmatrix")</code>,
+the coefficients its constrained ones (<code>coefficients.t</code>) and
+the covariance <code>vcov(fit)</code>, so every mean, curve and contrast
+equals <code>predict(fit, se.fit = TRUE)</code>; the df are the residual
+df, as for <code>gam</code>. The SEs are conditional on the smoothing
+parameters (scam has no correction for them).</p>
+<p><code>sommer</code> fits (<code>mmes()</code>, and the deprecated
+<code>mmer()</code>), single-trait and gaussian: the fixed effects of
+the fit and their covariance from sommer’s own <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>,
+so the means equal sommer’s; sommer gives no df, so predictmeans uses
+containment df from the factors of the random terms (as SAS without
+<code>DDFM=</code>), which equal <code><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer()</a></code>’s containment df
+for the same model. There is no Kenward-Roger adjustment; the advice
+says when that matters (unbalanced groups, few df) and when a random
+term is not made of factors (z tests). Multi-trait and non-gaussian fits
+stop.</p>
+<p>Both classes give means, contrasts, curves, slopes and joint tests;
+the functions that refit the model or use its residuals
+(<code><a href="../reference/residplot.html">residplot()</a></code>, <code><a href="../reference/permmodels.html">permmodels()</a></code>,
+<code><a href="../reference/varcomp.html">varcomp()</a></code>, …) stop and name what to use. Slopes of a scam
+smooth next to a flat stretch (the edge of its constraint) have normal
+limits that cover poorly (74% for 95% in a simulation); the advice
+<code>scam_constraint</code> says when. Their tests are in
+<code>test-unsupported-smooths.R</code> and <code>test-sommer.R</code>,
+not in the table below.</p>
+</div>
+<div class="section level2">
+<h2 id="predictmeans-spline-bases-in-other-classes">predictmeans’ spline bases in other classes<a class="anchor" aria-label="anchor" href="#predictmeans-spline-bases-in-other-classes"></a>
+</h2>
+<p>The bases of <code><a href="../reference/semireg.html">semireg()</a></code> (<code>bs = "os"</code>,
+<code>"ztps"</code>, <code>"lvis"</code>, <code>"pspline2d"</code>,
+<code>"user"</code>) are mgcv smooth classes, so any fitter that builds
+smooths with mgcv takes them in <code><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s()</a></code>. Outside
+<code><a href="../reference/semireg.html">semireg()</a></code> they carry mgcv’s constraint, so the fit is
+<code><a href="../reference/semireg.html">semireg()</a></code>’s model: <code>gam(method = "REML")</code> and
+<code>gamm4()</code> give <code><a href="../reference/semireg.html">semireg()</a></code>’s REML fit (to 1e-6),
+and brms or <code>stan_gamm4()</code> the same model with priors.
+<code><a href="https://rdrr.io/pkg/mgcv/man/gamm.html" class="external-link">gamm()</a></code> and <code><a href="https://rdrr.io/pkg/mgcv/man/bam.html" class="external-link">bam()</a></code> fit them too, but with
+several variances (2-D <code>lvis</code>, <code>pspline2d</code>) they
+can stop well below the REML optimum: use <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code> or
+<code>gamm4()</code> for those.</p>
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">mgcv</span><span class="op">)</span></span>
+<span><span class="va">fo</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">~</span> <span class="va">trt</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">col</span>, <span class="va">row</span>, bs <span class="op">=</span> <span class="st">"pspline2d"</span>, xt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>col <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">12</span>, row <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam</a></span><span class="op">(</span><span class="va">fo</span>, data <span class="op">=</span> <span class="va">d</span>, method <span class="op">=</span> <span class="st">"REML"</span><span class="op">)</span>, <span class="st">"trt"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>col <span class="op">=</span> <span class="fl">6.5</span>, row <span class="op">=</span> <span class="fl">5.5</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">fo</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span>, <span class="st">"trt"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>col <span class="op">=</span> <span class="fl">6.5</span>, row <span class="op">=</span> <span class="fl">5.5</span><span class="op">)</span><span class="op">)</span>   <span class="co"># the same means (to 2e-5)</span></span></code></pre></div>
+<p>A spline can also be given as a random-effect matrix Z (sommer
+<code>vsm(ism(Z))</code>, lme <code>pdIdent(~ Z - 1)</code>, lmer or
+glmmTMB <code>(0 + Z | g)</code>). Then predictmeans sees only the fixed
+part:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>what</th>
+<th>
+<code><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s()</a></code> in semireg, gam, gamm4</th>
+<th>Z in a random term (sommer, lme, lmer, glmmTMB)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>treatment differences</td>
+<td>right</td>
+<td>right (= semireg’s to 1e-6)</td>
+</tr>
+<tr class="even">
+<td>means</td>
+<td>the fitted surface at <code>covariate</code>
+</td>
+<td>the fixed part, spline at 0</td>
+</tr>
+<tr class="odd">
+<td>curves and slopes of x</td>
+<td>the smooth</td>
+<td>the straight-line part only</td>
+</tr>
+</tbody>
+</table>
+<p>So for curves use <code><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s()</a></code> in <code><a href="../reference/semireg.html">semireg()</a></code>,
+<code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code> or <code>gamm4()</code>; for spatially adjusted
+treatment differences either route works. The advice
+<code>random_matrix</code> says when a fit has such a term.</p>
 </div>
 <div class="section level2">
 <h2 id="what-works-for-which-class">What works for which class<a class="anchor" aria-label="anchor" href="#what-works-for-which-class"></a>
@@ -961,7 +1075,7 @@ normal on its scale.</li>
 <li>marginaleffects’ link predictions that are not exactly linear, or
 hold an offset.</li>
 </ul>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">batch</span> <span class="op">+</span> <span class="va">temp</span>, data <span class="op">=</span> <span class="va">GasolineYield</span>, tau <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.75</span><span class="op">)</span><span class="op">)</span>, <span class="st">"batch"</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
 <span><span class="co">## <span style="color: #BBBB00;">!</span> For class 'rqs', emmeans' basis has 64 rows for 32 grid rows (a multivariate fit, e.g. several quantiles or responses): fit one model per response.</span></span></code></pre>

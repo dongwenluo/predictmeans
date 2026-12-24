@@ -76,6 +76,8 @@ repeating it.
 
 | Task | Where |
 |----|----|
+| One trial from the questions and the design to the table, figure and sentences of the report | [A designed experiment](https://dongwenluo.github.io/predictmeans/articles/designed-experiment.md) |
+| Every plot, by the question it answers | [Plots by question](https://dongwenluo.github.io/predictmeans/articles/plot-gallery.md) |
 | A split-plot mixed model: means, LSDs, letters, plots (Oats) | [Getting started](https://dongwenluo.github.io/predictmeans/articles/predictmeans.md) |
 | Residual plots and [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md) | [Checking the model](https://dongwenluo.github.io/predictmeans/articles/checking.md) |
 | Contrasts, joint tests, slopes | [Contrasts](https://dongwenluo.github.io/predictmeans/articles/contrasts.md) |
@@ -92,6 +94,47 @@ repeating it.
 | Bayesian fits (brms, rstanarm, MCMCglmm) | [Bayesian fits](https://dongwenluo.github.io/predictmeans/articles/bayesian.md) |
 | mmrm, betareg and other classes | [Other model classes](https://dongwenluo.github.io/predictmeans/articles/other-classes.md) |
 | Tables, model equations and figures for a paper ([`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md), [`pm_equation()`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md), [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)) | [Getting started](https://dongwenluo.github.io/predictmeans/articles/predictmeans.md) |
+
+## Which call answers my question
+
+| Question | Call | Shown in |
+|----|----|----|
+| What is the mean of each treatment, with its SE and interval? | `predictmeans(fit, "trt")$means` | [Getting started](https://dongwenluo.github.io/predictmeans/articles/predictmeans.html#predicted-means-and-pairwise-comparisons) |
+| Which treatments differ from each other? | `predictmeans(fit, "trt", adj = "tukey")$pairs` | [Getting started](https://dongwenluo.github.io/predictmeans/articles/predictmeans.html#predicted-means-and-pairwise-comparisons) |
+| Which treatment differs from the control? | `contrastmeans(fit, "trt", ctrmatrix = contrast_family(K, "trt.vs.ctrl"), adj = "mvt")` | [Contrasts](https://dongwenluo.github.io/predictmeans/articles/contrasts.html#families-of-contrasts) |
+| Does the response rise with the dose (a trend)? | `contrast_family(K, "poly")` | [Contrasts](https://dongwenluo.github.io/predictmeans/articles/contrasts.html#families-of-contrasts) |
+| Do the treatments differ within each site (a slice)? | `pm_joint(fit, "trt:site", by = "site")` | [Contrasts](https://dongwenluo.github.io/predictmeans/articles/contrasts.html#joint-tests-and-slices) |
+| Does the trend differ between varieties (a comparison of comparisons)? | `contrast_family(K, interaction = c("poly", "pairwise"))` | [For emmeans users](https://dongwenluo.github.io/predictmeans/articles/emmeans.html#comparisons-with-a-control-and-trends) |
+| Is the new treatment no worse than the standard by more than d? | `equivalence = c(-d, Inf)` | [Contrasts](https://dongwenluo.github.io/predictmeans/articles/contrasts.html#equivalence-tests) |
+| How much does the response change per unit of a covariate, overall or in each group? | `pm_slopes(fit, "x")`, `pm_slopes(fit, "x", "trt")` | [Contrasts](https://dongwenluo.github.io/predictmeans/articles/contrasts.html#slopes-of-a-covariate) |
+| What are the means as probabilities, counts or ratios? | the `response` columns of `$means`, `ratio` of `$pairs` | [Link and response scale](https://dongwenluo.github.io/predictmeans/articles/response-scale.md) |
+| What would the mean be if every unit got each treatment (G-computation)? | `weights = "rows"`, `average = "response"` | [Getting started](https://dongwenluo.github.io/predictmeans/articles/predictmeans.html#averaging-over-other-factors) |
+| How do two groups’ curves differ along a covariate? | [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md), `semipred(contr = )` | [Link and response scale](https://dongwenluo.github.io/predictmeans/articles/response-scale.html#comparing-two-lines-along-a-covariate), [Smooth curves](https://dongwenluo.github.io/predictmeans/articles/smooth.md) |
+| Is the result valid without normality? | `permlist = permindex(...)`, [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md) | [Permutation and bootstrap tests](https://dongwenluo.github.io/predictmeans/articles/resampling.md) |
+| Is a variance component zero? | `varcomp(fit, test = TRUE)`, [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md) | [Permutation and bootstrap tests](https://dongwenluo.github.io/predictmeans/articles/resampling.html#testing-random-effects) |
+| Does the model fit the data? | [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md), [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md) | [Checking the model](https://dongwenluo.github.io/predictmeans/articles/checking.md) |
+| Some treatment combinations were not observed: what can be estimated? | [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md) warns and says how | [Missing cells](https://dongwenluo.github.io/predictmeans/articles/missing-cells.md) |
+| Which plot shows it? | [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) of any result | [Plots by question](https://dongwenluo.github.io/predictmeans/articles/plot-gallery.md) |
+| A table, equation or figure for the paper? | [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md), [`pm_equation()`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md), [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md) | [Getting started](https://dongwenluo.github.io/predictmeans/articles/predictmeans.html#tables-and-figures-for-a-paper) |
+
+`K` is `Kmatrix(fit, "trt")`; a saved
+[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+result can stand for the model in
+[`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+and
+[`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md).
+
+## Designed experiments, from the model check to the table
+
+| Design | Model | Shown in |
+|----|----|----|
+| Randomised complete blocks | `lm(y ~ rep + variety)`, then a spatial model | [Spatial analysis](https://dongwenluo.github.io/predictmeans/articles/spatial.html#the-block-analysis-and-its-residual-variogram) |
+| Split plot | `lmer(y ~ nitro * Variety + (1 \| Block/Variety))` | [Getting started](https://dongwenluo.github.io/predictmeans/articles/predictmeans.html#a-split-plot-experiment), [Checking](https://dongwenluo.github.io/predictmeans/articles/checking.html#a-split-plot-the-basic-checks) |
+| Split plot with a quantitative factor (a trend), from plan to report | `lmer(angle ~ recipe * temperature + (1 \| replicate/recipe))` | [A designed experiment](https://dongwenluo.github.io/predictmeans/articles/designed-experiment.md) |
+| Alpha lattice (incomplete blocks) | `lmer(y ~ rep + gen + (1 \| rep:block))` | [Checking](https://dongwenluo.github.io/predictmeans/articles/checking.html#incomplete-blocks-an-alpha-lattice) |
+| Repeated measurements | `lmer(y ~ A * B * time + (1 \| heart))` | Example 1 below |
+| Several sites, unequal entries per site | `lm(ht ~ site * seedlot)` on plot means | [Tree improvement, Example 5.1](https://dongwenluo.github.io/predictmeans/articles/tree-improvement.html#example-5.1-p.-68) |
+| Field trial with a spatial trend | [`corAR1xAR1()`](https://dongwenluo.github.io/predictmeans/reference/corAR1xAR1.md), [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) surfaces | [Spatial analysis](https://dongwenluo.github.io/predictmeans/articles/spatial.md) |
 
 The two examples below are not covered elsewhere: repeated measurements
 over time, and a GLM with a covariate.
@@ -298,6 +341,7 @@ summary(predm_out)
 
     ## Predicted means for 'A:time' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
     ## Confidence limits: 95%
+    ## Each mean: for a typical heart (random effects at 0); averaged over B with equal weights.
     ## 
     ##  time A estimate std.error    df conf.low conf.high response response.std.error
     ##     0 1    727.8     31.77 108.5    664.8     790.8    80.91              2.355
@@ -354,17 +398,17 @@ summary(predm_out)
     ##   8    1 - 2 -116.901      43.9 108.5  -203.91   -29.893  -2.66304 0.008923
     ##  10    1 - 2 -122.341      43.9 108.5  -209.35   -35.333  -2.78696 0.006283
     ##  12    1 - 2 -129.457      43.9 108.5  -216.46   -42.449  -2.94907 0.003904
-    ##     p.adj
-    ##    0.6692
-    ##    0.0748
-    ##     0.236
-    ##    0.5117
-    ##    0.3123
-    ##    0.1995
-    ##     0.925
-    ##  0.008923
-    ##  0.006283
-    ##  0.003904
+    ##     p.adj response
+    ##    0.6692  -1.3880
+    ##    0.0748  -5.8776
+    ##     0.236   3.9201
+    ##    0.5117   2.2027
+    ##    0.3123   3.4471
+    ##    0.1995   4.5151
+    ##     0.925  -0.3464
+    ##  0.008923 -10.1914
+    ##  0.006283 -11.2583
+    ##  0.003904 -12.3963
     ## 
     ## SED: 43.9 (equal for all pairs)
     ## LSD (5%, not adjusted): 87.01 (equal for all pairs)
@@ -471,6 +515,7 @@ summary(predm_out)
 
     ## Predicted means for 'B:time' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
     ## Confidence limits: 95%
+    ## Each mean: for a typical heart (random effects at 0); averaged over A with equal weights.
     ## 
     ##  time B estimate std.error    df conf.low conf.high response response.std.error
     ##     0 1    714.7     30.29 108.5    654.6     774.7    79.94              2.259
@@ -527,17 +572,17 @@ summary(predm_out)
     ##   8    1 - 2  124.343      43.9 108.5    37.33    211.35    2.8326 0.005506
     ##  10    1 - 2   59.823      43.9 108.5   -27.18    146.83    1.3628   0.1758
     ##  12    1 - 2   43.155      43.9 108.5   -43.85    130.16    0.9831   0.3278
-    ##     p.adj
-    ##    0.3067
-    ##     0.397
-    ##     0.885
-    ##    0.4217
-    ##     0.306
-    ##   0.08333
-    ##    0.1263
-    ##  0.005506
-    ##    0.1758
-    ##    0.3278
+    ##     p.adj response
+    ##    0.3067  -3.3273
+    ##     0.397  -2.7778
+    ##     0.885  -0.4767
+    ##    0.4217  -2.6982
+    ##     0.306   3.4925
+    ##   0.08333   6.1138
+    ##    0.1263   5.6564
+    ##  0.005506  10.8419
+    ##    0.1758   5.4972
+    ##    0.3278   4.1224
     ## 
     ## SED: 43.9 (equal for all pairs)
     ## LSD (5%, not adjusted): 87.01 (equal for all pairs)
@@ -645,6 +690,7 @@ summary(predm_out)
 
     ## Predicted means for 'A:B:time' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
     ## Confidence limits: 95%
+    ## Each mean: for a typical heart (random effects at 0).
     ## 
     ##  time A B estimate std.error    df conf.low conf.high response
     ##     0 1 1    683.5     42.84 108.5    598.6     768.4    77.59
@@ -781,57 +827,57 @@ summary(predm_out)
     ##   8 2:1 - 2:2  131.5608     60.58 108.5   11.479   251.643  2.171536   0.03207
     ##  10 1:1 - 1:2   42.2622     63.54 108.5  -83.681   168.206  0.665115    0.5074
     ##  10 1:1 - 2:1 -139.9016     60.58 108.5 -259.984   -19.819 -2.309210   0.02283
-    ##     p.adj
-    ##    0.6112
-    ##    0.6112
-    ##    0.6112
-    ##    0.8372
-    ##    0.8372
-    ##    0.9799
-    ##    0.1844
-    ##    0.0906
-    ##    0.1726
-    ##    0.7005
-    ##    0.8958
-    ##    0.7005
-    ##    0.7113
-    ##    0.8248
-    ##    0.7113
-    ##    0.7113
-    ##    0.7113
-    ##    0.7113
-    ##    0.7211
-    ##    0.9929
-    ##    0.9929
-    ##    0.7211
-    ##    0.7211
-    ##    0.9929
-    ##    0.9221
-    ##    0.9221
-    ##    0.5331
-    ##    0.9926
-    ##    0.5331
-    ##    0.5331
-    ##     0.886
-    ##     0.886
-    ##    0.0894
-    ##     0.886
-    ##    0.1062
-    ##    0.0894
-    ##    0.6539
-    ##    0.6539
-    ##    0.5939
-    ##    0.5939
-    ##    0.6539
-    ##    0.5939
-    ##     0.102
-    ##   0.08581
-    ##    0.9025
-    ##  0.001453
-    ##    0.1046
-    ##   0.08581
-    ##    0.5074
-    ##   0.06848
+    ##     p.adj  response
+    ##    0.6112  -6.57128
+    ##    0.6112  -4.65092
+    ##    0.6112  -4.76316
+    ##    0.8372   1.92037
+    ##    0.8372   1.80812
+    ##    0.9799  -0.11224
+    ##    0.1844  -8.18944
+    ##    0.0906 -11.23914
+    ##    0.1726  -8.80509
+    ##    0.7005  -3.04971
+    ##    0.8958  -0.61566
+    ##    0.7005   2.43405
+    ##    0.7113  -3.34805
+    ##    0.8248   1.00925
+    ##    0.7113   3.47555
+    ##    0.7113   4.35730
+    ##    0.7113   6.82360
+    ##    0.7113   2.46630
+    ##    0.7211  -4.90750
+    ##    0.9929  -0.04138
+    ##    0.9929  -0.49915
+    ##    0.7211   4.86612
+    ##    0.7211   4.40836
+    ##    0.9929  -0.45776
+    ##    0.9221   1.43408
+    ##    0.9221   1.38900
+    ##    0.5331   6.98994
+    ##    0.9926  -0.04508
+    ##    0.5331   5.55586
+    ##    0.5331   5.60093
+    ##     0.886   0.71576
+    ##     0.886  -0.85223
+    ##    0.0894  10.85032
+    ##     0.886  -1.56799
+    ##    0.1062  10.13457
+    ##    0.0894  11.70256
+    ##    0.6539   2.92401
+    ##    0.6539  -3.01582
+    ##    0.5939   5.36815
+    ##    0.5939  -5.93982
+    ##    0.6539   2.44414
+    ##    0.5939   8.38396
+    ##     0.102  10.70134
+    ##   0.08581 -10.36103
+    ##    0.9025   0.64971
+    ##  0.001453 -21.06237
+    ##    0.1046 -10.05164
+    ##   0.08581  11.01073
+    ##    0.5074   4.11524
+    ##   0.06848 -12.55815
     ## ... 10 more rows: the pairs element (tidy(x, "pairs")) has them all.
     ## 
     ## SED: min 60.58, mean 62.06, max 63.54

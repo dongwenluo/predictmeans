@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,15 +50,19 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -1227,6 +1231,7 @@ two agree; for unbalanced ones the adjusted SEs are slightly larger.
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">new</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means for 'Variety' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)</span></span>
 <span><span class="co">#&gt; Confidence limits: 95%</span></span>
+<span><span class="co">#&gt; Each mean: averaged over nitro with equal weights.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;      Variety estimate std.error    df conf.low conf.high</span></span>
 <span><span class="co">#&gt;  Golden Rain   103.34     8.086 8.777    84.98     121.7</span></span>
@@ -1240,6 +1245,7 @@ two agree; for unbalanced ones the adjusted SEs are slightly larger.
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">old</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means for 'Variety' (lmerMod model; df: Kenward-Roger)</span></span>
 <span><span class="co">#&gt; Confidence limits: 95%</span></span>
+<span><span class="co">#&gt; Each mean: averaged over nitro with equal weights.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;      Variety estimate std.error    df conf.low conf.high</span></span>
 <span><span class="co">#&gt;  Golden Rain   103.34     8.085 8.777    84.98     121.7</span></span>
@@ -1327,6 +1333,7 @@ function (<code><a href="https://rdrr.io/r/base/as.data.frame.html" class="exter
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means for 'nitro' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)</span></span>
 <span><span class="co">#&gt; Confidence limits: 95%</span></span>
+<span><span class="co">#&gt; Each mean: averaged over Variety with equal weights.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  nitro estimate std.error    df conf.low conf.high group</span></span>
 <span><span class="co">#&gt;      0    79.39     7.175 6.792    62.32     96.46  a   </span></span>

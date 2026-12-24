@@ -1,4 +1,4 @@
-# Change, quote and combine publication tables
+# Change, Quote and Combine Publication Tables
 
 Small functions that change how a
 [`pm_publish`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
@@ -114,6 +114,7 @@ pm_publish_digits(tb, estimate = 1)
 #> 0.4                 114.2 c  3.76     106.69     121.75
 #> 0.6                 123.4 c  3.76     115.86     130.92
 #> ───────────────────────────────────────────────────────
+#> Each mean: averaged over Variety, Block with equal weights.
 #> Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).
 #> SED: 5.31; LSD (5%, tukey): 14.08.
 #> Split-plot trial, 6 blocks.

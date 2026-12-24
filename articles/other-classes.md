@@ -11,8 +11,10 @@ predictmeans has its own code for `lm`, `aov`, `glm` (with
 `lme`, `lmer`, `glmer`, `glmmTMB`, `gam`,
 [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
 fits, the ordinal and categorical models, `mmrm`, `betareg`, the
-survival models `coxph`, `coxme` and `survreg`, and Bayesian `brms`,
-`rstanarm` and `MCMCglmm` fits. For any other class, the means functions
+survival models `coxph`, `coxme` and `survreg`, shape-constrained `scam`
+fits and single-trait gaussian `sommer` fits (`mmes()`, `mmer()`), and
+Bayesian `brms`, `rstanarm` and `MCMCglmm` fits. For any other class,
+the means functions
 ([`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
 [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md),
 [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
@@ -23,7 +25,7 @@ take the linear basis from another package, chosen once in this order:
 
 | source | when | what predictmeans takes from it |
 |----|----|----|
-| **emmeans** | emmeans supports the class (`rq`, `gee`, `geeglm`, …) | the design rows for predictmeans’ grid, coefficients, covariance, the df of each mean, contrast and joint test, the link |
+| **emmeans** | emmeans supports the class (`rq`, …) | the design rows for predictmeans’ grid, coefficients, covariance, the df of each mean, contrast and joint test, the link |
 | the default methods | [`coef()`](https://rdrr.io/r/stats/coef.html) and [`vcov()`](https://rdrr.io/r/stats/vcov.html) work and agree | as for any new class ([`?pm_coef`](https://dongwenluo.github.io/predictmeans/reference/pm_coef.md)) |
 | **marginaleffects** | it can set the coefficients and predict on the link scale | the derivatives of those predictions, used only when they are exactly linear in the coefficients |
 
@@ -31,6 +33,24 @@ The grid, weights, empty cells, pairs, adjustments, letters and plots
 are always predictmeans’ own. Every result says where its basis came
 from: `settings$source` (`"model"`, `"emmeans"` or `"marginaleffects"`)
 and, for the last two, the advice line `foreign_basis`.
+
+GEE and survey fits are not foreign:
+[`geepack::geeglm()`](https://rdrr.io/pkg/geepack/man/geeglm.html) and
+[`survey::svyglm()`](https://rdrr.io/pkg/survey/man/svyglm.html) are
+`glm` fits whose [`vcov()`](https://rdrr.io/r/stats/vcov.html) is the
+sandwich and the design-based covariance, and
+[`gee::gee()`](https://rdrr.io/pkg/gee/man/gee.html) fits use their
+`robust.variance` with z tests. The means, SEs and df equal emmeans’
+(`tests/testthat/test-gee-survey.R`), except that binomial and Poisson
+`geeglm` fits get z tests where emmeans uses the residual df. For a
+`svyglm` fit, `weights = "proportional"` and `"cells"` weight the factor
+cells by their survey-weighted shares, with covariates held at one value
+(advice `survey_covariates_fixed`); `weights = "rows"` averages over the
+rows, so the means are population means (the predictive margins of
+[`survey::svypredmeans()`](https://rdrr.io/pkg/survey/man/svypredmeans.html)).
+The SEs include the sampling error of the shares or of the covariate mix
+(see
+[`?Kmatrix`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md)).
 
 ## Repeated measures: mmrm
 
@@ -53,6 +73,7 @@ summary(pm_mmrm)
 
     ## Predicted means for 'ARMCD:AVISIT' (mmrm model; df: Satterthwaite (mmrm))
     ## Confidence limits: 95%
+    ## Each mean: averaged over RACE with equal weights.
     ## 
     ##  AVISIT ARMCD estimate std.error    df conf.low conf.high group
     ##    VIS1   PBO    33.34    0.7567 148.6    31.85     34.84    a 
@@ -133,6 +154,7 @@ summary(pm_kr)
 
     ## Predicted means for 'ARMCD' (mmrm model; df: Kenward-Roger (mmrm, vcov = "Kenward-Roger-Linear"))
     ## Confidence limits: 95%
+    ## Each mean: averaged over RACE, AVISIT with equal weights.
     ## 
     ##  ARMCD estimate std.error    df conf.low conf.high
     ##    PBO    40.89    0.4697 178.9    39.97     41.82
@@ -188,6 +210,7 @@ summary(pm_beta)
 
     ## Predicted means for 'batch' (betareg model; df: asymptotic (z))
     ## Confidence limits: 95%
+    ## Each mean: covariates at their mean.
     ## 
     ##  batch estimate std.error  df conf.low conf.high response response.std.error
     ##      1  -0.8809   0.04816 Inf  -0.9753   -0.7865  0.29298           0.009975
@@ -259,52 +282,52 @@ summary(pm_beta)
     ##    7 - 10  0.62226   0.06563 Inf     0.414619       0.82990    9.4810   < 1e-04
     ##    8 - 10  0.56458   0.06018 Inf     0.374178       0.75499    9.3808   < 1e-04
     ##    9 - 10  0.35944   0.06714 Inf     0.147027       0.57185    5.3535   < 1e-04
-    ##      p.adj
-    ##    0.04155
-    ##          1
-    ##     0.3539
-    ##    < 1e-04
-    ##     0.1326
-    ##    < 1e-04
-    ##    < 1e-04
-    ##     0.8904
-    ##  0.0006626
-    ##     0.6087
-    ##    < 1e-04
-    ##     0.1128
-    ##    < 1e-04
-    ##          1
-    ##     0.5541
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##     0.9955
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##   0.004634
-    ##    0.03577
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
-    ##    < 1e-04
+    ##      p.adj  response
+    ##    0.04155  0.058948
+    ##          1  0.007534
+    ##     0.3539 -0.051414
+    ##    < 1e-04  0.103421
+    ##     0.1326  0.044474
+    ##    < 1e-04  0.095887
+    ##    < 1e-04  0.083620
+    ##     0.8904  0.024672
+    ##  0.0006626  0.076086
+    ##     0.6087 -0.019801
+    ##    < 1e-04  0.105048
+    ##     0.1128  0.046101
+    ##    < 1e-04  0.097515
+    ##          1  0.001627
+    ##     0.5541  0.021429
+    ##    < 1e-04  0.158359
+    ##    < 1e-04  0.099411
+    ##    < 1e-04  0.150825
+    ##    < 1e-04  0.054938
+    ##    < 1e-04  0.074739
+    ##    < 1e-04  0.053310
+    ##    < 1e-04  0.164938
+    ##    < 1e-04  0.105990
+    ##    < 1e-04  0.157404
+    ##    < 1e-04  0.061517
+    ##    < 1e-04  0.081318
+    ##    < 1e-04  0.059889
+    ##     0.9955  0.006579
+    ##    < 1e-04  0.186150
+    ##    < 1e-04  0.127202
+    ##    < 1e-04  0.178616
+    ##    < 1e-04  0.082728
+    ##    < 1e-04  0.102530
+    ##    < 1e-04  0.081101
+    ##   0.004634  0.027791
+    ##    0.03577  0.021212
+    ##    < 1e-04  0.215921
+    ##    < 1e-04  0.156973
+    ##    < 1e-04  0.208387
+    ##    < 1e-04  0.112500
+    ##    < 1e-04  0.132301
+    ##    < 1e-04  0.110872
+    ##    < 1e-04  0.057562
+    ##    < 1e-04  0.050983
+    ##    < 1e-04  0.029771
     ## 
     ## SED: min 0.06001, mean 0.07725, max 0.1139
     ## LSD (5%, tukey): min 0.1898, mean 0.2444, max 0.3602 (they differ: use each pair's p-value or LSD)
@@ -387,6 +410,7 @@ summary(pm_rq)
 
     ## Predicted means for 'batch' (rq model; df: emmeans (one df for all rows))
     ## Confidence limits: 95%
+    ## Each mean: covariates at their mean.
     ## 
     ##  batch estimate std.error df conf.low conf.high
     ##      1  0.32626  0.007807 21  0.31002   0.34249
@@ -453,6 +477,80 @@ works through these models on one study: their checks
 hazard ratios, survival curves
 ([`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)),
 random effects and the comparison with SAS.
+
+## Shape-constrained smooths (scam) and sommer
+
+`scam` fits (monotone or convex smooths) take mgcv’s route: the basis is
+scam’s own `predict(type = "lpmatrix")`, the coefficients its
+constrained ones (`coefficients.t`) and the covariance `vcov(fit)`, so
+every mean, curve and contrast equals `predict(fit, se.fit = TRUE)`; the
+df are the residual df, as for `gam`. The SEs are conditional on the
+smoothing parameters (scam has no correction for them).
+
+`sommer` fits (`mmes()`, and the deprecated `mmer()`), single-trait and
+gaussian: the fixed effects of the fit and their covariance from
+sommer’s own [`predict()`](https://rdrr.io/r/stats/predict.html), so the
+means equal sommer’s; sommer gives no df, so predictmeans uses
+containment df from the factors of the random terms (as SAS without
+`DDFM=`), which equal
+[`lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html)’s containment df for
+the same model. There is no Kenward-Roger adjustment; the advice says
+when that matters (unbalanced groups, few df) and when a random term is
+not made of factors (z tests). Multi-trait and non-gaussian fits stop.
+
+Both classes give means, contrasts, curves, slopes and joint tests; the
+functions that refit the model or use its residuals
+([`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md),
+[`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md),
+[`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md),
+…) stop and name what to use. Slopes of a scam smooth next to a flat
+stretch (the edge of its constraint) have normal limits that cover
+poorly (74% for 95% in a simulation); the advice `scam_constraint` says
+when. Their tests are in `test-unsupported-smooths.R` and
+`test-sommer.R`, not in the table below.
+
+## predictmeans’ spline bases in other classes
+
+The bases of
+[`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+(`bs = "os"`, `"ztps"`, `"lvis"`, `"pspline2d"`, `"user"`) are mgcv
+smooth classes, so any fitter that builds smooths with mgcv takes them
+in [`s()`](https://rdrr.io/pkg/mgcv/man/s.html). Outside
+[`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+they carry mgcv’s constraint, so the fit is
+[`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)’s
+model: `gam(method = "REML")` and `gamm4()` give
+[`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)’s
+REML fit (to 1e-6), and brms or `stan_gamm4()` the same model with
+priors. [`gamm()`](https://rdrr.io/pkg/mgcv/man/gamm.html) and
+[`bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) fit them too, but with
+several variances (2-D `lvis`, `pspline2d`) they can stop well below the
+REML optimum: use [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) or
+`gamm4()` for those.
+
+``` r
+
+library(mgcv)
+fo <- y ~ trt + s(col, row, bs = "pspline2d", xt = list(grid = list(col = 1:12, row = 1:10)))
+predictmeans(gam(fo, data = d, method = "REML"), "trt", covariate = c(col = 6.5, row = 5.5))
+predictmeans(semireg(fo, data = d), "trt", covariate = c(col = 6.5, row = 5.5))   # the same means (to 2e-5)
+```
+
+A spline can also be given as a random-effect matrix Z (sommer
+`vsm(ism(Z))`, lme `pdIdent(~ Z - 1)`, lmer or glmmTMB `(0 + Z | g)`).
+Then predictmeans sees only the fixed part:
+
+| what | [`s()`](https://rdrr.io/pkg/mgcv/man/s.html) in semireg, gam, gamm4 | Z in a random term (sommer, lme, lmer, glmmTMB) |
+|----|----|----|
+| treatment differences | right | right (= semireg’s to 1e-6) |
+| means | the fitted surface at `covariate` | the fixed part, spline at 0 |
+| curves and slopes of x | the smooth | the straight-line part only |
+
+So for curves use [`s()`](https://rdrr.io/pkg/mgcv/man/s.html) in
+[`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md),
+[`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) or `gamm4()`; for
+spatially adjusted treatment differences either route works. The advice
+`random_matrix` says when a fit has such a term.
 
 ## What works for which class
 

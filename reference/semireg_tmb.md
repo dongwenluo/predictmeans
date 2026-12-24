@@ -282,18 +282,8 @@ its group slopes:
 | `s(x, f1*f2)` | common curve + deviation curves for `f1`, `f2` and `f1:f2`, a variance each | `x + f1*f2 + f1:x + f2:x + f1:f2:x` |
 | `s(x1, x2, f)` | common surface + a deviation surface per level | `x1 + x2 + f + f:x1 + f:x2` |
 
-A factor term among the arguments of `s()` gives this ANOVA-like split
-(not an mgcv form): the deviation curves of a factor term are random
-effects with one variance, so
-[`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
-shows how much the curves differ by `f1`, by `f2` and by their
-interaction, and a variance of zero means the curves of that term have
-the same shape (their levels still differ by the fixed terms). The
-pieces are set up without constraints between them: the mixed model
-separates them by their variances, as nested random effects. Each
-level's curve is the fixed part plus the common curve plus its
-deviations. The fits equal `gam(..., method = "REML")` for gaussian
-models (with `s(g, bs = "re")` for a random intercept), and
+The fits equal `gam(..., method = "REML")` for gaussian models (with
+`s(g, bs = "re")` for a random intercept), and
 [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
 and
 [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
@@ -303,20 +293,39 @@ variables are used as they are (not centred or scaled). Tensor products:
 [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
 (`te()` is fitted as `t2()`; `ti()` is not available).
 
-## Zero inflation (glmmTMB)
+## Zero inflation
 
-For a `glmmTMB` fit with zero inflation (`ziformula`) the means are
-those of the conditional (count) part, \\\mu\\, as `emmeans` and
-`predict(type = "conditional")` give, not the overall mean \\(1 -
-\pi)\mu\\ (\\\pi\\ the probability of an extra zero); ratios are of
-these means, and equal the ratios of overall means only when \\\pi\\ is
-the same. A message says so and `settings$component` is `"conditional"`.
-The two can order treatments differently when \\\pi\\ differs between
-them. `mean_type = "overall"`
+For a `glmmTMB` fit with zero inflation (`ziformula`) the means are by
+default those of the conditional (count) part, not the overall mean;
+`mean_type = "overall"`
 ([`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
-[`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
 [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md))
-gives the overall means and their ratios.
+gives the overall means and their ratios. A message says so. See the
+section *Zero inflation* of
+[`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
+
+## Curves by factor
+
+A factor term among the arguments of `s()` gives an ANOVA-like split
+(not an mgcv form): the deviation curves of a factor term are random
+effects with one variance, so
+[`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
+shows how much the curves differ by `f1`, by `f2` and by their
+interaction, and a variance of zero means the curves of that term have
+the same shape (their levels still differ by the fixed terms). The
+pieces are set up without constraints between them: the mixed model
+separates them by their variances, as nested random effects. Each
+level's curve is the fixed part plus the common curve plus its
+deviations.
+
+`by` takes one variable: for a curve per cell of two factors write
+`s(x, f1:f2)` or `s(x, f1*f2)`, or make one factor of the cells
+(`interaction(f1, f2, sep = ":")`) and use it as `by`
+(`s(x, by = f1:f2)` stops). With a combination of factor levels that has
+no data the fit drops its fixed columns (rank deficient);
+[`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
+then gives its curve as `NA` and compares curves on the cells they
+share.
 
 ## References
 

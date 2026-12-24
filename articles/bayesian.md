@@ -58,36 +58,32 @@ pm <- predictmeans(fit, "period", adj = "none")
 summary(pm)
 ```
 
-    ## Posterior summaries of the means of 'period' (stanreg model, 4000 draws)
-    ## Estimate: posterior median; limits: 95% equal-tailed credible interval; no df
-    ## Response scale: posterior median of the inverse link of each draw (random effects at zero: a typical cluster); bias_adjust = TRUE gives the mean
-    ## 
-    ##  period estimate posterior.sd conf.low conf.high response response.posterior.sd
-    ##       1   -1.379       0.2484   -1.906   -0.9253  0.20120               0.03947
-    ##       2   -2.396       0.3218   -3.060   -1.7890  0.08347               0.02525
-    ##       3   -2.519       0.3446   -3.248   -1.8880  0.07454               0.02414
-    ##       4   -2.990       0.4557   -3.951   -2.1850  0.04788               0.02118
-    ##  response.conf.low response.conf.high  n
-    ##            0.12940             0.2839 15
-    ##            0.04478             0.1432 14
-    ##            0.03741             0.1314 14
-    ##            0.01887             0.1011 13
-    ## 
-    ## Pairwise differences (pd: probability of direction):
-    ##  contrast level1 level2 estimate posterior.sd conf.low conf.high     pd
-    ##     1 - 2      1      2   1.0070       0.3067   0.4210    1.6230 1.0000
-    ##     1 - 3      1      3   1.1360       0.3333   0.5229    1.8410 1.0000
-    ##     2 - 3      2      3   0.1332       0.3820  -0.6118    0.9234 0.6388
-    ##     1 - 4      1      4   1.5990       0.4538   0.8018    2.5850 1.0000
-    ##     2 - 4      2      4   0.6048       0.4832  -0.2859    1.5860 0.9058
-    ##     3 - 4      3      4   0.4793       0.5074  -0.4824    1.4990 0.8245
-    ##  odds.ratio odds.ratio.conf.low odds.ratio.conf.high
-    ##       2.737              1.5230                5.066
-    ##       3.114              1.6870                6.302
-    ##       1.143              0.5424                2.518
-    ##       4.948              2.2300               13.270
-    ##       1.831              0.7513                4.884
-    ##       1.615              0.6173                4.475
+| period | Model scale: Median | Model scale: Posterior SD | Model scale: Lower 95% | Model scale: Upper 95% | Response scale: Median | Response scale: Lower 95% | Response scale: Upper 95% |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | -1.38 | 0.25 | -1.91 | -0.93 | 0.20 | 0.13 | 0.28 |
+| 2 | -2.40 | 0.32 | -3.06 | -1.79 | 0.08 | 0.04 | 0.14 |
+| 3 | -2.52 | 0.34 | -3.25 | -1.89 | 0.07 | 0.04 | 0.13 |
+| 4 | -2.99 | 0.46 | -3.95 | -2.19 | 0.05 | 0.02 | 0.10 |
+
+Posterior medians, SDs and equal-tailed 95% credible intervals of 4000
+draws.  
+Response scale: posterior median of the inverse link of each draw
+(random effects at zero: a typical cluster); bias_adjust = TRUE gives
+the mean.
+
+| Comparison | Model scale: Difference | Model scale: Posterior SD | Model scale: Lower 95% | Model scale: Upper 95% | pd | Ratio: Odds ratio | Ratio: Lower 95% | Ratio: Upper 95% |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 - 2 | 1.01 | 0.31 | 0.42 | 1.62 | 1.000 | 2.74 | 1.52 | 5.07 |
+| 1 - 3 | 1.14 | 0.33 | 0.52 | 1.84 | 1.000 | 3.11 | 1.69 | 6.30 |
+| 2 - 3 | 0.13 | 0.38 | -0.61 | 0.92 | 0.639 | 1.14 | 0.54 | 2.52 |
+| 1 - 4 | 1.60 | 0.45 | 0.80 | 2.59 | 1.000 | 4.95 | 2.23 | 13.27 |
+| 2 - 4 | 0.60 | 0.48 | -0.29 | 1.59 | 0.906 | 1.83 | 0.75 | 4.88 |
+| 3 - 4 | 0.48 | 0.51 | -0.48 | 1.50 | 0.825 | 1.61 | 0.62 | 4.48 |
+
+Posterior medians, SDs and equal-tailed 95% credible intervals of 4000
+draws; pd: the probability of direction.  
+Ratios are exp() of the differences on the model scale; their limits
+likewise.
 
 The means are on the logit scale; `response` is the inverse link of each
 draw, the incidence of a typical herd (random effect zero). The pairs
@@ -122,20 +118,17 @@ pa <- predictmeans(fit, "period", bias_adjust = TRUE)
 summary(pa)
 ```
 
-    ## Posterior summaries of the means of 'period' (stanreg model, 4000 draws)
-    ## Estimate: posterior median; limits: 95% equal-tailed credible interval; no df
-    ## Response scale: posterior median of the population mean: the inverse link averaged over the random effects of each draw
-    ## 
-    ##  period estimate posterior.sd conf.low conf.high response response.posterior.sd
-    ##       1   -1.379       0.2484   -1.906   -0.9253  0.22190               0.03954
-    ##       2   -2.396       0.3218   -3.060   -1.7890  0.09954               0.02976
-    ##       3   -2.519       0.3446   -3.248   -1.8880  0.08935               0.02916
-    ##       4   -2.990       0.4557   -3.951   -2.1850  0.05910               0.02611
-    ##  response.conf.low response.conf.high  n
-    ##            0.15410             0.3098 15
-    ##            0.05663             0.1705 14
-    ##            0.04567             0.1622 14
-    ##            0.02317             0.1259 13
+| period | Model scale: Median | Model scale: Posterior SD | Model scale: Lower 95% | Model scale: Upper 95% | Response scale: Median | Response scale: Lower 95% | Response scale: Upper 95% |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | -1.38 | 0.25 | -1.91 | -0.93 | 0.22 | 0.15 | 0.31 |
+| 2 | -2.40 | 0.32 | -3.06 | -1.79 | 0.10 | 0.06 | 0.17 |
+| 3 | -2.52 | 0.34 | -3.25 | -1.89 | 0.09 | 0.05 | 0.16 |
+| 4 | -2.99 | 0.46 | -3.95 | -2.19 | 0.06 | 0.02 | 0.13 |
+
+Posterior medians, SDs and equal-tailed 95% credible intervals of 4000
+draws.  
+Response scale: posterior median of the population mean: the inverse
+link averaged over the random effects of each draw.
 
 ``` r
 
@@ -170,44 +163,37 @@ pb <- predictmeans(fit, "period", adj = "tukey", equivalence = 0.5)
 summary(pb)
 ```
 
-    ## Posterior summaries of the means of 'period' (stanreg model, 4000 draws)
-    ## Estimate: posterior median; limits: 95% equal-tailed credible interval; no df
-    ## Response scale: posterior median of the inverse link of each draw (random effects at zero: a typical cluster); bias_adjust = TRUE gives the mean
-    ## 
-    ##  period estimate posterior.sd conf.low conf.high response response.posterior.sd
-    ##       1   -1.379       0.2484   -1.906   -0.9253  0.20120               0.03947
-    ##       2   -2.396       0.3218   -3.060   -1.7890  0.08347               0.02525
-    ##       3   -2.519       0.3446   -3.248   -1.8880  0.07454               0.02414
-    ##       4   -2.990       0.4557   -3.951   -2.1850  0.04788               0.02118
-    ##  response.conf.low response.conf.high group  n
-    ##            0.12940             0.2839    a  15
-    ##            0.04478             0.1432     b 14
-    ##            0.03741             0.1314     b 14
-    ##            0.01887             0.1011     b 13
-    ## 
-    ## Pairwise differences (pd: probability of direction; p.rope: posterior probability within (-0.5,  0.5); adj.conf: simultaneous band):
-    ##  contrast level1 level2 estimate posterior.sd conf.low conf.high adj.conf.low
-    ##     1 - 2      1      2   1.0070       0.3067   0.4210    1.6230       0.2335
-    ##     1 - 3      1      3   1.1360       0.3333   0.5229    1.8410       0.3355
-    ##     2 - 3      2      3   0.1332       0.3820  -0.6118    0.9234      -0.8234
-    ##     1 - 4      1      4   1.5990       0.4538   0.8018    2.5850       0.6131
-    ##     2 - 4      2      4   0.6048       0.4832  -0.2859    1.5860      -0.5752
-    ##     3 - 4      3      4   0.4793       0.5074  -0.4824    1.4990      -0.7556
-    ##  adj.conf.high     pd  p.rope odds.ratio odds.ratio.conf.low
-    ##          1.819 1.0000 0.04425      2.737              1.5230
-    ##          2.027 1.0000 0.02150      3.114              1.6870
-    ##          1.143 0.6388 0.78300      1.143              0.5424
-    ##          2.905 1.0000 0.00275      4.948              2.2300
-    ##          1.922 0.9058 0.40700      1.831              0.7513
-    ##          1.853 0.8245 0.49920      1.615              0.6173
-    ##  odds.ratio.conf.high odds.ratio.adj.conf.low odds.ratio.adj.conf.high
-    ##                 5.066                  1.2630                    6.168
-    ##                 6.302                  1.3990                    7.595
-    ##                 2.518                  0.4389                    3.135
-    ##                13.270                  1.8460                   18.260
-    ##                 4.884                  0.5626                    6.837
-    ##                 4.475                  0.4697                    6.377
-    ## Means sharing a letter: the simultaneous band of their difference holds 0 (not evidence that they are equal).
+| period | Model scale: Median | Model scale: Posterior SD | Model scale: Lower 95% | Model scale: Upper 95% | Response scale: Median | Response scale: Lower 95% | Response scale: Upper 95% |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | -1.38 | 0.25 | -1.91 | -0.93 | 0.20^(a) | 0.13 | 0.28 |
+| 2 | -2.40 | 0.32 | -3.06 | -1.79 | 0.08^(b) | 0.04 | 0.14 |
+| 3 | -2.52 | 0.34 | -3.25 | -1.89 | 0.07^(b) | 0.04 | 0.13 |
+| 4 | -2.99 | 0.46 | -3.95 | -2.19 | 0.05^(b) | 0.02 | 0.10 |
+
+Posterior medians, SDs and equal-tailed 95% credible intervals of 4000
+draws.  
+Response scale: posterior median of the inverse link of each draw
+(random effects at zero: a typical cluster); bias_adjust = TRUE gives
+the mean.  
+Means sharing a letter: the simultaneous band of their difference holds
+0 (not evidence that they are equal).
+
+| Comparison | Model scale: Difference | Model scale: Posterior SD | Model scale: Lower 95% | Model scale: Upper 95% | pd | Ratio: Odds ratio | Ratio: Lower 95% | Ratio: Upper 95% | P(within margins) |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 - 2 | 1.01 | 0.31 | 0.23 | 1.82 | 1.000 | 2.74 | 1.26 | 6.17 | 0.044 |
+| 1 - 3 | 1.14 | 0.33 | 0.34 | 2.03 | 1.000 | 3.11 | 1.40 | 7.59 | 0.021 |
+| 2 - 3 | 0.13 | 0.38 | -0.82 | 1.14 | 0.639 | 1.14 | 0.44 | 3.13 | 0.783 |
+| 1 - 4 | 1.60 | 0.45 | 0.61 | 2.90 | 1.000 | 4.95 | 1.85 | 18.26 | 0.003 |
+| 2 - 4 | 0.60 | 0.48 | -0.58 | 1.92 | 0.906 | 1.83 | 0.56 | 6.84 | 0.407 |
+| 3 - 4 | 0.48 | 0.51 | -0.76 | 1.85 | 0.825 | 1.61 | 0.47 | 6.38 | 0.499 |
+
+Posterior medians, SDs and equal-tailed 95% credible intervals of 4000
+draws; pd: the probability of direction.  
+P(within margins): the posterior probability that the difference is
+between -0.5 and 0.5.  
+The limits are a simultaneous credible band (Besag et al. 1995).  
+Ratios are exp() of the differences on the model scale; their limits
+likewise.
 
 ``` r
 
@@ -288,14 +274,33 @@ Period 1 against the mean of the later periods, from the same draws:
 
 ``` r
 
-contrastmeans(fit, "period", ctrmatrix = rbind(`1 vs later` = c(1, -1/3, -1/3, -1/3)))
+ct <- contrastmeans(fit, "period", ctrmatrix = rbind(`1 vs later` = c(1, -1/3, -1/3, -1/3)))
+ct
 ```
 
-    ## Posterior summaries of contrasts of 'period' (stanreg model, 4000 draws)
-    ## Estimate: posterior median; limits: 95% equal-tailed credible interval; pd: probability of direction
-    ## 
-    ##    contrast estimate posterior.sd conf.low conf.high pd
-    ##  1 vs later    1.251       0.2574   0.7753     1.773  1
+| Contrast | Model scale: Estimate | Model scale: Posterior SD | Model scale: Lower 95% | Model scale: Upper 95% | pd | Ratio: Odds ratio | Ratio: Lower 95% | Ratio: Upper 95% |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 vs later | 1.25 | 0.26 | 0.78 | 1.77 | 1.000 | 3.50 | 2.17 | 5.89 |
+
+Posterior medians, SDs and equal-tailed 95% credible intervals of 4000
+draws; pd: the probability of direction.  
+Ratios are exp() of the differences on the model scale; their limits
+likewise.
+
+The table (a result’s
+[`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
+tables in R Markdown, as for any other model) gives the odds ratio. The
+difference between the incidences themselves is in the `response`
+columns of the result, for contrasts and for pairs: the same contrast of
+the back-transformed means of each draw, with its credible interval.
+
+``` r
+
+ct$contrasts[, c("contrast", "response", "response.conf.low", "response.conf.high")]
+```
+
+    ##     contrast  response response.conf.low response.conf.high
+    ## 1 1 vs later 0.1300032        0.07020519          0.2009107
 
 ## Curves and slopes
 
@@ -313,9 +318,10 @@ fit_s <- stan_glmer(cbind(incidence, size - incidence) ~ period + size + (1 | he
 autoplot(covariatemeans(fit_s, "period", covariate = "size"))
 ```
 
-![plot of chunk unnamed-chunk-9](figures/bayesian-unnamed-chunk-9-1.png)
+![plot of chunk
+unnamed-chunk-10](figures/bayesian-unnamed-chunk-10-1.png)
 
-plot of chunk unnamed-chunk-9
+plot of chunk unnamed-chunk-10
 
 ``` r
 
@@ -394,9 +400,9 @@ residplot(fit)
 ```
 
 ![plot of chunk
-unnamed-chunk-11](figures/bayesian-unnamed-chunk-11-1.png)
+unnamed-chunk-12](figures/bayesian-unnamed-chunk-12-1.png)
 
-plot of chunk unnamed-chunk-11
+plot of chunk unnamed-chunk-12
 
 An advice line says when the draws have not converged (Rhat above 1.01,
 effective sample size below 400) or are too few for the tail quantiles

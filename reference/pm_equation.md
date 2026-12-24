@@ -153,7 +153,7 @@ nodes), `where` (what the indices and symbols are), `notes`, `type`,
 [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
 makes it a table.
 
-## Details
+## Notation
 
 Effects notation: a factor main effect gets a Greek letter and the
 factor's index (\\\alpha_i\\); an interaction the bracketed product of
@@ -162,76 +162,111 @@ effect is not in the model is nested in the others (\\\tau\_{j(i)}\\); a
 covariate a slope \\\beta\\ (\\\beta_1, \beta_2\\ when there are
 several), and a factor-by-covariate term a slope for each level
 (\\(\alpha\beta)\_i x\_{ij}\\). The effects are identified by the
-contrasts of the fit (a note names them). Generalised linear models are
-written as the link of the mean and the distribution of the response.
+contrasts of the fit (a note names them).
 
 Random terms get Latin letters (\\u_k\\, \\v\_{jk}\\; random slopes
 \\u\_{0k} + u\_{1k} x\_{ijk}\\) with their distribution: independent
 normal, or jointly normal with an unstructured covariance \\\Sigma\\
-when the fit estimates correlations. `lme` and `gls` residual structures
-are written from the fit: variance functions (`varIdent`, `varPower`,
-`varExp`, `varFixed`) in the error variance, correlations (`corAR1`,
-`corCAR1`, `corCompSymm`, `corSymm`) in the notes. The strata of an
-`aov` with `Error()` are written as random terms. `glmmTMB` fits
-(families gaussian, poisson, binomial, Gamma, nbinom1, nbinom2, beta,
-tweedie; covariance structures us, diag, homdiag, cs, homcs) add the
-zero-inflation model (logit of the probability of a structural zero) and
-the dispersion model (log of the dispersion parameter as
-[`sigma()`](https://rdrr.io/r/stats/sigma.html) of the fit gives it:
-theta for nbinom2) as linear predictors with coefficients
-\\\beta^{zi}\\, \\\beta^{disp}\\. Ordinal fits (`polr`, `clm` without
-nominal or scale effects, `clmm`) are written as \\g\\P(y \le c)\\ =
-\theta_c - \eta\\, the sign convention of MASS and ordinal (a positive
-effect raises the chance of a higher class), with the thresholds
-\\\theta_c\\ in the fitted form; `multinom` fits as \\\log(\pi_c/\pi_1)
-= \eta_c\\, one set of effects per class against the first. Their
-coefficient tables use the fit's own
-[`vcov()`](https://rdrr.io/r/stats/vcov.html) (z tests); a `polr` fit
-needs `Hess = TRUE`. `betareg` fits add the precision model; `survreg`
-fits are written as \\\log T = \eta + \sigma W\\ with the error
-distribution of `dist` (extreme value for Weibull); `coxph` fits as
-\\\log h(t) = \log h_0(t) + \eta\\ (without `strata()`, `frailty()` or
-`tt()`); `coxme` fits add their normal random effects (intercepts and
-slopes; the fitted form gives the variances and correlations of
-[`coxme::VarCorr()`](https://rdrr.io/pkg/nlme/man/VarCorr.html)). With
-`type = "by"` the Cox constant of each level is relative to the average
-linear predictor, the reference of the means of
-[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
-`mmrm` fits have normal errors correlated within subject (covariance us,
-toep, ar1, ad, cs and their heterogeneous forms; spatial ones not yet),
-with the estimated variances and correlations in the fitted form. `gam`
-fits (one linear predictor, glm families) write each smooth as a
-function \\f_j\\ with a sentence on its basis (by-factor smooths indexed
-by the level, a numeric `by` as a varying coefficient, `bs = "re"`
-random intercepts as random terms); the fitted form gives the effective
-df, its coefficient table the parametric part. With `type = "by"`
-covariates that are only in smooths are held at their means (or `at`).
-`semireg` fits write each smooth's penalised part as \\f_j\\ with its
-basis coefficients as random effects (variance \\\sigma^2\_{f_j}\\; the
-unpenalised part is among the fixed terms); their coefficient table uses
-semireg's covariance and df. Bayesian fits (brms, rstanarm; MCMCglmm,
-with the data stored as `fit$data`) with one linear predictor of a
-gaussian, poisson, binomial, negative binomial or Gamma response are
-written as the same model; MCMCglmm poisson and two-class categorical
-fits add their latent residual `units` inside the link (\\\epsilon \sim
-N(0, \sigma^2_e)\\, its variance fixed when the prior fixes it; the
-fitted equation is that of a typical observation, \\\epsilon = 0\\);
-their numbers are posterior medians (of the variances too; correlations
-as their posterior median), the table gives posterior medians, SDs,
-equal-tailed credible intervals and the probability of direction, also
-for `type = "by"` (from the draws); the priors are not written. The
-fitted equation of a mixed model is its fixed part (a typical unit,
-random effects 0; for a GLMM not the population average), followed by
-the estimated variance components, correlations and residual parameters.
+when the fit estimates correlations.
 
-The fitted equation uses the coefficients of the model matrix: a factor
-level enters as an indicator \\\[f = b\]\\ (1 at that level, else 0)
-when the fit uses treatment contrasts; other contrasts are named by
-their columns, with a note. Aliased (NA) coefficients are left out, with
-a note.
+## Model classes
 
-Equations by level (`type = "by"`): the linear predictor at a level
-\\c\\ is \\K_c(x) b\\, with \\K_c\\ from
+- `lm`, `aov`, `glm`:
+
+  Generalised linear models are written as the link of the mean and the
+  distribution of the response. The strata of an `aov` with `Error()`
+  are written as random terms.
+
+- `lmer`, `glmer`, `lme`, `gls`:
+
+  The residual structures of `lme` and `gls` are written from the fit:
+  variance functions (`varIdent`, `varPower`, `varExp`, `varFixed`) in
+  the error variance, correlations (`corAR1`, `corCAR1`, `corCompSymm`,
+  `corSymm`) in the notes.
+
+- `glmmTMB`:
+
+  Families gaussian, poisson, binomial, Gamma, nbinom1, nbinom2, beta
+  and tweedie; covariance structures us, diag, homdiag, cs and homcs.
+  The zero-inflation model (logit of the probability of a structural
+  zero) and the dispersion model (log of the dispersion parameter as
+  [`sigma()`](https://rdrr.io/r/stats/sigma.html) of the fit gives it:
+  theta for nbinom2) are linear predictors with coefficients
+  \\\beta^{zi}\\, \\\beta^{disp}\\.
+
+- `polr`, `clm`, `clmm`, `multinom`:
+
+  Ordinal fits (`clm` without nominal or scale effects) as \\g\\P(y \le
+  c)\\ = \theta_c - \eta\\, the sign convention of MASS and ordinal (a
+  positive effect raises the chance of a higher class), with the
+  thresholds \\\theta_c\\ in the fitted form; `multinom` as
+  \\\log(\pi_c/\pi_1) = \eta_c\\, one set of effects per class against
+  the first. Their coefficient tables use the fit's own
+  [`vcov()`](https://rdrr.io/r/stats/vcov.html) (z tests); a `polr` fit
+  needs `Hess = TRUE`.
+
+- `betareg`, `mmrm`:
+
+  `betareg` fits add the precision model. `mmrm` fits have normal errors
+  correlated within subject (covariance us, toep, ar1, ad, cs and their
+  heterogeneous forms; spatial ones not yet), with the estimated
+  variances and correlations in the fitted form.
+
+- `survreg`, `coxph`, `coxme`:
+
+  `survreg` as \\\log T = \eta + \sigma W\\ with the error distribution
+  of `dist` (extreme value for Weibull); `coxph` as \\\log h(t) = \log
+  h_0(t) + \eta\\ (without `strata()`, `frailty()` or `tt()`); `coxme`
+  adds its normal random effects (intercepts and slopes; the fitted form
+  gives the variances and correlations of
+  [`coxme::VarCorr()`](https://rdrr.io/pkg/nlme/man/VarCorr.html)). With
+  `type = "by"` the Cox constant of each level is relative to the
+  average linear predictor, the reference of the means of
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
+
+- `gam`:
+
+  One linear predictor, glm families: each smooth is a function \\f_j\\
+  with a sentence on its basis (by-factor smooths indexed by the level,
+  a numeric `by` as a varying coefficient, `bs = "re"` random intercepts
+  as random terms); the fitted form gives the effective df, its
+  coefficient table the parametric part. With `type = "by"` covariates
+  that are only in smooths are held at their means (or `at`).
+
+- `semireg`:
+
+  Each smooth's penalised part is \\f_j\\ with its basis coefficients as
+  random effects (variance \\\sigma^2\_{f_j}\\; the unpenalised part is
+  among the fixed terms); the coefficient table uses semireg's
+  covariance and df.
+
+- brms, rstanarm, MCMCglmm:
+
+  Fits with one linear predictor of a gaussian, poisson, binomial,
+  negative binomial or Gamma response (MCMCglmm with the data stored as
+  `fit$data`) are written as the same model; the priors are not written.
+  MCMCglmm poisson and two-class categorical fits add their latent
+  residual `units` inside the link (\\\epsilon \sim N(0, \sigma^2_e)\\,
+  its variance fixed when the prior fixes it; the fitted equation is
+  that of a typical observation, \\\epsilon = 0\\). The numbers are
+  posterior medians (of the variances and correlations too); the table
+  gives posterior medians, SDs, equal-tailed credible intervals and the
+  probability of direction, also for `type = "by"` (from the draws).
+
+## The fitted equation
+
+It uses the coefficients of the model matrix: a factor level enters as
+an indicator \\\[f = b\]\\ (1 at that level, else 0) when the fit uses
+treatment contrasts; other contrasts are named by their columns, with a
+note. Aliased (NA) coefficients are left out, with a note. The fitted
+equation of a mixed model is its fixed part (a typical unit, random
+effects 0; for a GLMM not the population average), followed by the
+estimated variance components, correlations and residual parameters.
+
+## Equations by level
+
+With `type = "by"` the linear predictor at a level \\c\\ is \\K_c(x)
+b\\, with \\K_c\\ from
 [`Kmatrix`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md)
 (other factors averaged, other covariates held, as for the means),
 written in the functions of the covariates in the model's terms: powers
@@ -239,8 +274,10 @@ for `poly(x, d)` (orthogonal or raw) and `I(x^2)`, `log(x)` as `log(x)`,
 products for interactions. Each coefficient is an exact linear function
 of the model's coefficients (found by least squares at points over the
 covariate's range and checked to be exact), so its SE, df and limits are
-those of any contrast. A spline basis (`ns()`, `bs()`) is not a
-closed-form equation: it stops (use
+those of any contrast.
+
+A spline basis (`ns()`, `bs()`) is not a closed-form equation: it stops
+(use
 [`covariatemeans`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
 for the curves). A generalised linear model's equations are on the link
 scale, and the response-scale form (\\\hat\lambda = \exp(\hat\eta)\\) is

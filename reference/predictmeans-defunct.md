@@ -1,4 +1,4 @@
-# Functions removed in predictmeans 2.0
+# Functions Removed in predictmeans 2.0
 
 These functions were removed in 2.0. Each stops with what to use
 instead;

@@ -13,7 +13,7 @@ autoplot() returns."><meta property="og:image" content="https://dongwenluo.githu
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,13 +36,17 @@ autoplot() returns."><meta property="og:image" content="https://dongwenluo.githu
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples"><li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -94,9 +98,12 @@ tables in the layout of <code><a href="predictmeans.html">predictmeans</a></code
 
 
 <dt id="arg-modelterm">modelterm<a class="anchor" aria-label="anchor" href="#arg-modelterm"></a></dt>
-<dd><p>Name (in "quotes") of the factor term whose curves are predicted, as in the model formula, e.g. "A" or "A:B"
+<dd><p>Name (in "quotes") of the factor term whose curves are predicted, as in the model formula, e.g. "A"
+or "A:B"
 (any number of factors: every combination is computed; <code>autoplot(x, group = , panel = )</code> chooses the layout).
-With <code>NULL</code> or the name of the covariate, one curve without grouping. Factors that are not in <code>modelterm</code>, including <code>by</code> factors of the smooth terms, are averaged over with equal weights, in both the parametric and the smooth parts of the model.</p></dd>
+With <code>NULL</code> or the name of the covariate, one curve without grouping. Factors that are not in
+<code>modelterm</code>, including <code>by</code> factors of the smooth terms, are averaged over with equal weights, in both
+the parametric and the smooth parts of the model.</p></dd>
 
 
 <dt id="arg-covariate">covariate<a class="anchor" aria-label="anchor" href="#arg-covariate"></a></dt>
@@ -108,7 +115,8 @@ With <code>NULL</code> or the name of the covariate, one curve without grouping.
 (or <code>tidy(model)</code>) lists the smooths of the fit with the values to use here. Each entry may be a
 term as written in the formula (<code>"s(pressure, by = QB)"</code>, all its pieces), a smooth as labelled
 (<code>"s(pressure):QB200"</code>, column <code>smooth</code>), a covariate (<code>"pressure"</code>: every smooth of it, column
-<code>covariate</code>) or a random-effect term (<code>"s_pressure_QB200"</code>, column <code>term</code>). Smooths of other covariates enter the curves as
+<code>covariate</code>) or a random-effect term (<code>"s_pressure_QB200"</code>, column <code>term</code>). Smooths of other
+covariates enter the curves as
 a constant; the advice <code>smooth_other_covariate</code> says when the prediction includes such smooths.
 Smooths written alike (two user bases on the same covariates, or <code>s(x) + s(x, k = 5)</code>) are labelled
 with a tag: the name of the basis function (<code>"s(u,v)[b1]"</code>, term <code>s_u_v_b1</code>), else their order
@@ -118,7 +126,14 @@ with a tag: the name of the basis function (<code>"s(u,v)[b1]"</code>, term <cod
 
 
 <dt id="arg-contr">contr<a class="anchor" aria-label="anchor" href="#arg-contr"></a></dt>
-<dd><p>Two levels of <code>modelterm</code> (numbers or names, e.g. <code>c(4, 1)</code> or <code>c("d", "a")</code>): the difference of their curves (level 4 minus level 1), with limits, along <code>covariate</code>. With several factors (<code>modelterm = "A:B"</code>) the two are cells of the table of curves, as positions in it (the first factor varies slowest: <code>a:u, a:v, b:u, b:v</code>) or as labels such as <code>"Lamb:Resistant"</code>; any two cells can be compared, also ones that differ in both factors. The stop for a wrong value lists the cells with their positions. Compare cells of the model fitted: a factor of the cells (<code>interaction(A, B)</code>) in <code>s(x, C)</code> is a different model from <code>s(x, A*B)</code> (one variance for all cell deviations instead of one per term), whose curves and, above all, SEs can differ (<code><a href="../articles/smooth.html">vignette("smooth")</a></code>).</p></dd>
+<dd><p>Two levels of <code>modelterm</code> (numbers or names, e.g. <code>c(4, 1)</code> or <code>c("d", "a")</code>): the
+difference of their curves (level 4 minus level 1), with limits, along <code>covariate</code>. With several factors
+(<code>modelterm = "A:B"</code>) the two are cells of the table of curves, as positions in it (the first factor varies
+slowest: <code>a:u, a:v, b:u, b:v</code>) or as labels such as <code>"Lamb:Resistant"</code>; any two cells can be compared,
+also ones that differ in both factors. The stop for a wrong value lists the cells with their positions. Compare
+cells of the model fitted: a factor of the cells (<code>interaction(A, B)</code>) in <code>s(x, C)</code> is a different model
+from <code>s(x, A*B)</code> (one variance for all cell deviations instead of one per term), whose curves and, above all,
+SEs can differ (<code><a href="../articles/smooth.html">vignette("smooth")</a></code>).</p></dd>
 
 
 <dt id="arg-at">at<a class="anchor" aria-label="anchor" href="#arg-at"></a></dt>
@@ -141,7 +156,7 @@ the data cover, following their shape). <code>NULL</code> (default): the whole g
 <dt id="arg-conf-level">conf_level<a class="anchor" aria-label="anchor" href="#arg-conf-level"></a></dt>
 <dd><p>Confidence level of the two-sided limits, default 0.95 (<code>level = 0.05</code> before 2.0;
 before 2.0 the limits used <code>qnorm(1 - level)</code>, i.e. 90%). For gaussian fits the limits are t limits
-with Satterthwaite df at each point (column <code>df</code>; see Details); for generalized fits t limits with the
+with Satterthwaite df at each point (column <code>df</code>); for generalized fits t limits with the
 df of the design's strata (inner-outer, as for GLMMs), normal limits when the model has no random term
 besides the smooths.</p></dd>
 
@@ -173,11 +188,13 @@ overall means. Log-link count families only.</p></dd>
 
 <dt id="arg-plot-args">plot_args<a class="anchor" aria-label="anchor" href="#arg-plot-args"></a></dt>
 <dd><p>Superseded by the arguments of <code><a href="autoplot.pm_curves.html">autoplot.pm_curves</a></code>, kept for 1.x scripts (before
-2.0 arguments of their own; given so they stop with this spelling). A named list: <code>trellis</code> (<code>TRUE</code>, default: one panel per level), <code>scales</code> (<code>"fixed"</code>,
+2.0 arguments of their own; given so they stop with this spelling). A named list: <code>trellis</code> (<code>TRUE</code>,
+default: one panel per level), <code>scales</code> (<code>"fixed"</code>,
 default, <code>"free"</code>, <code>"free_x"</code>, <code>"free_y"</code>: the axes of the panels), <code>plotord</code> (the order
 of the two factors of a two-way term, e.g. <code>c(2, 1)</code>; giving it draws the plot), <code>ci</code> (draw the
 bands, <code>TRUE</code>), <code>point</code> (draw the data, <code>TRUE</code>), <code>jitterv</code> (jitter of the points, 0),
-<code>threeD</code> (a 3-D surface with <span class="pkg">plotly</span>, <code>FALSE</code>); and colours and sizes, any of: <code>line</code> and <code>band</code> (one
+<code>threeD</code> (a 3-D surface with <span class="pkg">plotly</span>, <code>FALSE</code>); and colours and sizes, any of: <code>line</code> and
+<code>band</code> (one
 curve; dark and light blue), <code>diff_line</code> and <code>diff_band</code> (a difference of two curves, <code>contr</code>;
 dark and light green), <code>ref</code> (the dashed reference line at 0, or 1 for ratios, and the marks under a
 difference where its band leaves out the reference; red), <code>alpha</code> (of the bands, 0.35), <code>linewidth</code>
@@ -203,7 +220,7 @@ session, draws it; so does <code>plot_args = list(plotord = )</code>.</p></dd>
 <dd><p><code>"pointwise"</code> (the default) or <code>"simultaneous"</code>: simultaneous confidence bands over the
 whole curve(s) instead of pointwise limits; the critical value is the <code>1 - level</code> quantile of the largest
 standardised deviation over the predicted points, from 10000 draws of the estimates' distribution (Ruppert,
-Wand and Carroll, 2003); for gaussian fits a multivariate t with the df of each point (Details). The band is
+Wand and Carroll, 2003); for gaussian fits a multivariate t with the df of each point. The band is
 simultaneous over the predicted points (the grid or <code>at</code>, jointly over all curves; with <code>contr</code> over
 the points of the difference), not over the continuum between them: a finer grid gives a slightly wider band.
 <code>settings$band_points</code> holds the number of points. The same argument as in <code><a href="covariatemeans.html">covariatemeans</a></code>,
@@ -214,11 +231,13 @@ would be far too wide.</p></dd>
 <dt id="arg-unconditional">unconditional<a class="anchor" aria-label="anchor" href="#arg-unconditional"></a></dt>
 <dd><p>If <code>TRUE</code>, the covariance of the coefficients includes the uncertainty of the
 smoothing parameters (the variances of the smooth terms): the first-order correction \(J V_\theta J'\) is
-added (mgcv's <code>unconditional = TRUE</code> also adds a second-order term, so its SEs can be slightly larger), \(J\) the derivative of the estimated coefficients in the variance
+added (mgcv's <code>unconditional = TRUE</code> also adds a second-order term, so its SEs can be slightly larger),
+\(J\) the derivative of the estimated coefficients in the variance
 parameters and \(V_\theta\) the covariance of their estimates (from the Hessian of the deviance; for
 <code><a href="semireg_tmb.html">semireg_tmb()</a></code> fits TMB's joint precision of all parameters). The default (<code>NULL</code>) is <code>TRUE</code>
 for generalized models and <code>FALSE</code> for gaussian ones: in a simulation of the difference between two curves
-(<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-curve-difference.R" class="external-link"><code>dev/sim-curve-difference.R</code></a>, 150 data sets, nominal 0.95) the bands without it covered 0.93 pointwise and
+(<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-curve-difference.R" class="external-link"><code>dev/sim-curve-difference.R</code></a>,
+150 data sets, nominal 0.95) the bands without it covered 0.93 pointwise and
 0.89-0.91 over the whole curve for Poisson and binary data, and 0.955-0.957 and 0.94-0.95 with it; for gaussian
 data 0.97 without it (0.98 with it). <code>options(predictmeans.semi_unconditional = TRUE)</code> (or <code>FALSE</code>) sets
 it for <code>semipred()</code> and <code><a href="predictmeans.html">predictmeans()</a></code> on <code>semireg</code> fits.</p></dd>
@@ -235,14 +254,15 @@ the difference of the slopes (curvatures) of two curves. See ‘Slopes and curva
 on the link scale, shown as its exponential: the ratio (log link) or the odds ratio (logit link) of the two
 curves, on a log axis with the reference line at 1 (the log-scale difference, <code>diff</code>, <code>LL</code> and
 <code>UL</code>, is in <code>pred_df</code>);
-<code>"response"</code> the difference of the back-transformed curves with a delta-method band. See
+<code>"response"</code> the difference of the back-transformed curves with its profile band. See
 ‘Comparing two lines’ in <code><a href="covariatemeans.html">covariatemeans</a></code>: the test is on the model scale.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>c("semipred", "pm_curves")</code>, a list. <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> return its
-table, <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> the plot, and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows a summary (see <code><a href="tidy.pm_curves.html">tidy.pm_curves</a></code>); notes in <code>attr(, "advice")</code> (<code><a href="advice.html">advice</a></code>).</p>
+table, <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> the plot, and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows a summary (see <code><a href="tidy.pm_curves.html">tidy.pm_curves</a></code>); notes in
+<code>attr(, "advice")</code> (<code><a href="advice.html">advice</a></code>).</p>
 <dl><dt>means</dt>
 <dd><p>The curves: the factor columns of <code>modelterm</code>, the covariate(s), <code>estimate</code>,
   <code>std.error</code>, <code>df</code>, <code>conf.low</code>, <code>conf.high</code> on the model scale (pointwise limits), with a
@@ -277,58 +297,13 @@ table, <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" cla
   drawn only when <code>plot = TRUE</code>.</p></dd>
 
 <dt>pred_df</dt>
-<dd><p>The 1.x table: a data.frame with the predicted values, their limits <code>LL</code> and <code>UL</code> (the band asked for), <code>SE</code> and
+<dd><p>The 1.x table: a data.frame with the predicted values, their limits <code>LL</code> and <code>UL</code> (the band
+  asked for), <code>SE</code> and
   <code>df</code>; for generalized fits the means and limits are on the response scale (limits <code>h(eta -+ crit SE)</code>),
   <code>SE</code> on the link scale and <code>SE_mu</code> on the response scale (delta method), <code>df</code> when the limits
-  are t; with <code>contr</code> the columns described in Details.</p></dd>
+  are t; with <code>contr</code> the columns described in ‘Comparing two curves’.</p></dd>
 
 </dl></div>
-    <div class="section level2">
-    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Degrees of freedom (gaussian fits, both engines): a point of a curve, or of a difference of curves, is a
-combination of fixed and smooth (random) coefficients. Its df are Satterthwaite's for that combination (as
-<code><a href="predictmeans.html">predictmeans</a></code> on the fit and SAS for estimates that involve random effects), counting the
-variance components of the design (blocks, plots, ...) and the residual; the smoothing parameters are held at
-their estimates (their uncertainty is what <code>unconditional</code> adds), and components estimated at zero are left
-out. So the df are the residual df when there is no other random term, and few where a design stratum dominates
-(curves of treatments applied to whole plots). Pointwise limits use <code>qt(1 - level/2, df)</code> at each point.
-Simultaneous bands use a multivariate t: the simulated deviations are divided by variance estimates that move
-together over the points (each point with its own df), the points are put on one scale by their t
-probabilities, and each point gets the t quantile of its df at the simulated <code>1 - level</code> quantile (with one
-df for all points: the exact multivariate t).</p>
-<p>Generalized fits (both engines) take the df that <code><a href="predictmeans.html">predictmeans</a></code> gives GLMMs: the inner-outer df of
-the stratum of the design's random effects in which the fixed coefficients of a point vary (a curve of a
-treatment applied to whole plots: the whole-plot df), the smooth blocks left out (they are not strata of the
-design); with no random term besides the smooths, normal limits (as for a <code>glm</code> with a known dispersion).
-In a simulation (<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semireg-glmm-df.R" class="external-link"><code>dev/sim-semireg-glmm-df.R</code></a>; Poisson counts in the split plot above, 1000 data sets per
-setting) normal limits rejected 5.8-9.2% of true equalities of two treatments at a time and covered a
-treatment's curve 0.91-0.93, the t limits (10 df) 3.1-5.9% and 0.955-0.970; bands of differences covered
-0.92-0.96 (normal) and 0.95-0.996 (t).</p>
-<p>In a simulation (<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semipred-df.R" class="external-link"><code>dev/sim-semipred-df.R</code></a>; split plot, 6 blocks, 3 treatments on whole plots, curves over 11
-times; 500 data sets per setting) normal limits of a treatment's curve covered 0.91 pointwise and 0.92 over the
-whole curve, these t limits (about 8-11 df) 0.94-0.95 and 0.96-0.97; for differences of curves (15-31 df) normal
-0.94-0.96, t 0.96-0.97. With curves by group and no design strata both covered 0.95-0.98.</p>
-<p>With <code>contr</code> the difference between two curves is computed as in <code><a href="covariatemeans.html">covariatemeans</a></code>, from the
-contrast of the two curves and the covariance of the fixed and smooth coefficients. For a linear model
-<code>pred_df</code> has the difference (in the column of the response), <code>LL</code>, <code>UL</code>, <code>SE_contr</code> and
-the indicators <code>includes0</code> (the limits include zero) and <code>significant</code>. For a generalized model it
-has the columns of <code>covariatemeans(contr = )</code>: <code>diff</code>, <code>ses</code>, <code>LL</code>, <code>UL</code> and
-<code>includes0</code> on the link scale; the <code>ratio</code> or <code>odds.ratio</code> with its limits and
-<code>..includes1</code>; <code>response.diff</code>, <code>response.ses</code>, <code>response.LL</code>, <code>response.UL</code> and
-<code>response.includes0</code> on the response scale; and <code>significant</code> (the link scale). <code>SE_contr</code> is
-also there, always equal to <code>ses</code> (the standard error of the difference on the model scale; it keeps the
-name that linear models and 1.x scripts use). When a curve averages over an empty cell (a rank-deficient fit),
-the two curves are compared on the cells both levels have, as the pairs of <code><a href="predictmeans.html">predictmeans()</a></code>; the column
-<code>over</code> names them. The curve of an empty cell itself is <code>NA</code>. Before 2.0 the band of
-a generalized model's difference used the standard error of the link-scale difference multiplied by a weight
-evaluated at the difference of the means, which is not a standard error of any difference. The same difference
-is in the table <code>pairs</code> in the layout of <code><a href="predictmeans.html">predictmeans()</a></code>. The ranges of the
-covariate where the curves differ are printed with the result and kept in <code>significant</code> and
-<code>attr(pred_df, "significant")</code>; with
-<code>band = "simultaneous"</code> they hold for the whole curve, and the curves differ somewhere at level <code>1 - conf_level</code>
-when there is such a range. (A joint F test, as <code><a href="covariatemeans.html">covariatemeans()</a></code> gives, is not given: Wald tests of
-penalised smooth coefficients are not reliable.)</p>
-    </div>
     <div class="section level2">
     <h2 id="slopes-and-curvature">Slopes and curvature<a class="anchor" aria-label="anchor" href="#slopes-and-curvature"></a></h2>
 
@@ -340,25 +315,96 @@ same grid), so the slopes are those of the fitted curves for any basis; for the 
 to 1e-8. Standard errors, df and pointwise or simultaneous bands are computed as for the curves; generalized
 models give the slopes of the linear predictor (link scale). <code>pred_df</code> holds the slopes in the column of the
 response, with <code>includes0</code> and <code>significant</code>; the ranges of the covariate where the band lies above or
-below zero (the curve rises or falls) are printed with the result and kept in <code>attr(pred_df, "significant")</code>. A covariate
+below zero (the curve rises or falls) are printed with the result and kept in <code>attr(pred_df, "significant")</code>. A
+covariate
 scaled by <code>semireg(nscale = TRUE)</code> is differentiated in its own units. The table <code>slopes</code> of the
 result has the slopes with <code>statistic</code> and <code>p.value</code> of slope = 0 (and <code>p.adj</code> with a
 simultaneous band), and <code>significant</code> the ranges. In a simulation
-(<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semipred-deriv.R" class="external-link"><code>dev/sim-semipred-deriv.R</code></a>; \(y = \sin(x/1.5)\) plus noise, 150 points, 500 data sets) the bands covered
+(<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semipred-deriv.R" class="external-link"><code>dev/sim-semipred-deriv.R</code></a>;
+\(y = \sin(x/1.5)\) plus noise, 150 points, 500 data sets) the bands covered
 the true slope 0.97 pointwise and over the whole range with the default 6 knots, 0.99-1.00 with 15; the
 curvature 0.98-1.00.</p>
     </div>
     <div class="section level2">
-    <h2 id="zero-inflation-glmmtmb-">Zero inflation (glmmTMB)<a class="anchor" aria-label="anchor" href="#zero-inflation-glmmtmb-"></a></h2>
+    <h2 id="degrees-of-freedom-and-bands">Degrees of freedom and bands<a class="anchor" aria-label="anchor" href="#degrees-of-freedom-and-bands"></a></h2>
 
 
-<p>For a <code>glmmTMB</code> fit with zero inflation (<code>ziformula</code>) the means are those of the conditional (count)
-part, \(\mu\), as <code>emmeans</code> and <code>predict(type = "conditional")</code> give, not the overall mean
-\((1 - \pi)\mu\) (\(\pi\) the probability of an extra zero); ratios are of these means, and equal the
-ratios of overall means only when \(\pi\) is the same. A message says so and <code>settings$component</code> is
-<code>"conditional"</code>. The two can order treatments differently when \(\pi\) differs between them.
-<code>mean_type = "overall"</code> (<code><a href="predictmeans.html">predictmeans()</a></code>, <code><a href="covariatemeans.html">covariatemeans()</a></code>, <code>semipred()</code>) gives the overall
-means and their ratios.</p>
+<p><em>Gaussian fits</em> (both engines). A point of a curve, or of a difference of curves, is a combination of fixed and
+smooth (random) coefficients. Its df are Satterthwaite's for that combination (as <code><a href="predictmeans.html">predictmeans</a></code> on the
+fit
+and SAS for estimates that involve random effects), counting the variance components of the design (blocks, plots,
+...)
+and the residual; the smoothing parameters are held at their estimates (their uncertainty is what
+<code>unconditional</code>
+adds), and components estimated at zero are left out. So the df are the residual df when there is no other random
+term,
+and few where a design stratum dominates (curves of treatments applied to whole plots). Pointwise limits use
+<code>qt(1 - level/2, df)</code> at each point. Simultaneous bands use a multivariate t: the simulated deviations are
+divided by
+variance estimates that move together over the points (each point with its own df), the points are put on one scale
+by
+their t probabilities, and each point gets the t quantile of its df at the simulated <code>1 - level</code> quantile (with
+one
+df for all points: the exact multivariate t).</p>
+<p>In a simulation
+(<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semipred-df.R" class="external-link"><code>dev/sim-semipred-df.R</code></a>;
+split
+plot, 6 blocks, 3 treatments on whole plots, curves over 11 times; 500 data sets per setting) normal limits of a
+treatment's curve covered 0.91 pointwise and 0.92 over the whole curve, these t limits (about 8-11 df) 0.94-0.95 and
+0.96-0.97; for differences of curves (15-31 df) normal 0.94-0.96, t 0.96-0.97. With curves by group and no design
+strata
+both covered 0.95-0.98.</p>
+<p><em>Generalized fits</em> (both engines) take the df that <code><a href="predictmeans.html">predictmeans</a></code> gives GLMMs: the inner-outer df of
+the
+stratum of the design's random effects in which the fixed coefficients of a point vary (a curve of a treatment
+applied to
+whole plots: the whole-plot df), the smooth blocks left out (they are not strata of the design); with no random term
+besides the smooths, normal limits (as for a <code>glm</code> with a known dispersion). In a simulation
+(<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semireg-glmm-df.R" class="external-link"><code>dev/sim-semireg-glmm-df.R</code></a>;
+Poisson counts in the split plot above, 1000 data sets per setting) normal limits rejected 5.8-9.2% of true
+equalities of
+two treatments at a time and covered a treatment's curve 0.91-0.93, the t limits (10 df) 3.1-5.9% and 0.955-0.970;
+bands
+of differences covered 0.92-0.96 (normal) and 0.95-0.996 (t).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="comparing-two-curves">Comparing two curves<a class="anchor" aria-label="anchor" href="#comparing-two-curves"></a></h2>
+
+
+<p>With <code>contr</code> the difference between two curves is computed as in <code><a href="covariatemeans.html">covariatemeans</a></code>, from the contrast
+of
+the two curves and the covariance of the fixed and smooth coefficients; it is in the table <code>pairs</code> in the layout
+of
+<code><a href="predictmeans.html">predictmeans()</a></code>. The ranges of the covariate where the curves differ are printed with the result and kept in
+<code>significant</code> and <code>attr(pred_df, "significant")</code>; with <code>band = "simultaneous"</code> they hold for the whole
+curve, and the curves differ somewhere at level <code>1 - conf_level</code> when there is such a range. A joint F test, as
+<code><a href="covariatemeans.html">covariatemeans()</a></code> gives, is not given: Wald tests of penalised smooth coefficients are not reliable.</p>
+<p>When a curve averages over an empty cell (a rank-deficient fit), the two curves are compared on the cells both levels
+have, as the pairs of <code><a href="predictmeans.html">predictmeans()</a></code>; the column <code>over</code> names them. The curve of an empty cell itself is
+<code>NA</code>.</p>
+<p>The 1.x table <code>pred_df</code> has, for a linear model, the difference (in the column of the response), <code>LL</code>,
+<code>UL</code>, <code>SE_contr</code> and the indicators <code>includes0</code> (the limits include zero) and <code>significant</code>. For
+a
+generalized model it has the columns of <code>covariatemeans(contr = )</code>: <code>diff</code>, <code>ses</code>, <code>LL</code>,
+<code>UL</code> and
+<code>includes0</code> on the link scale; the <code>ratio</code> or <code>odds.ratio</code> with its limits and <code>..includes1</code>;
+<code>response.diff</code>, <code>response.ses</code>, <code>response.LL</code>, <code>response.UL</code> and <code>response.includes0</code> on
+the
+response scale; and <code>significant</code> (the link scale). <code>SE_contr</code> is also there, always equal to <code>ses</code>
+(the
+standard error of the difference on the model scale; it keeps the name that linear models and 1.x scripts use).
+Before 2.0
+the band of a generalized model's difference used the standard error of the link-scale difference multiplied by a
+weight
+evaluated at the difference of the means, which is not a standard error of any difference.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="zero-inflation">Zero inflation<a class="anchor" aria-label="anchor" href="#zero-inflation"></a></h2>
+
+
+<p>For a <code>glmmTMB</code> fit with zero inflation (<code>ziformula</code>) the means are by default those of the conditional
+(count) part, not the overall mean; <code>mean_type = "overall"</code> gives the overall means and their ratios. A message says so. See the section <em>Zero inflation</em> of
+<code><a href="predictmeans.html">predictmeans</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -366,7 +412,8 @@ means and their ratios.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="semireg.html">semireg</a></code>, <code><a href="tidy.pm_curves.html">tidy.pm_curves</a></code>, <code><a href="semiboundary.html">semiboundary</a></code>, <code><a href="covariatemeans.html">covariatemeans</a></code>, <code><a href="advice.html">advice</a></code></p></div>
+    <div class="dont-index"><p><code><a href="semireg.html">semireg</a></code>, <code><a href="tidy.pm_curves.html">tidy.pm_curves</a></code>, <code><a href="semiboundary.html">semiboundary</a></code>,
+<code><a href="covariatemeans.html">covariatemeans</a></code>, <code><a href="advice.html">advice</a></code></p></div>
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>
@@ -518,12 +565,12 @@ means and their ratios.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.6966893 -0.28041420 0.7792589 -0.027041761         0.09632574</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.7198195 -0.05361074 0.9572636 -0.004892238         0.09124611</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   response.conf.low response.conf.high odds.ratio odds.ratio.std.error</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1        -0.3212787          0.1500414  0.6343059            0.4121671</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2        -0.2888114          0.1512930  0.7153854            0.3942827</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3        -0.2525504          0.1548856  0.8013880            0.3784126</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4        -0.2510077          0.1551037  0.8050530            0.3778465</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5        -0.2162281          0.1621446  0.8904422            0.3684703</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6        -0.1841021          0.1743176  0.9800028            0.3692520</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1        -0.3209744          0.1676739  0.6343059            0.4121671</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2        -0.2865163          0.1603782  0.7153854            0.3942827</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3        -0.2500146          0.1586233  0.8013880            0.3784126</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4        -0.2484801          0.1586772  0.8050530            0.3778465</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5        -0.2140016          0.1629417  0.8904422            0.3684703</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6        -0.1821914          0.1735933  0.9800028            0.3692520</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   odds.ratio.conf.low odds.ratio.conf.high</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1           0.1770304             2.272740</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2           0.2423427             2.111787</span>

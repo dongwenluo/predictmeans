@@ -111,6 +111,7 @@ pm_np <- predictmeans(fy, "n:p", adj = "none")
 summary(pm_np)
 #> Predicted means for 'n:p' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
 #> Confidence limits: 95%
+#> Each mean: averaged over k with equal weights.
 #> 
 #>  p estimate std.error    df conf.low conf.high group
 #>  0    3.180    0.1711 34.61    2.832     3.527     a
@@ -219,6 +220,7 @@ pm_n <- predictmeans(fm, "N")
 summary(pm_n)
 #> Predicted means for 'N' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
 #> Confidence limits: 95%
+#> Each mean: averaged over Variety with equal weights.
 #> 
 #>    N                            over estimate std.error    df conf.low
 #>    0                            <NA>    79.39     6.972 6.880    62.84
@@ -467,6 +469,7 @@ pv <- predictmeans(fs, "vol", adj = "none")
 summary(pv)
 #> Predicted means for 'vol' (lm model; df: residual)
 #> Confidence limits: 95%
+#> Each mean: averaged over droplet, conc with equal weights.
 #> 
 #>  vol           over estimate std.error df conf.low conf.high group
 #>  130 droplet medium    5.030   0.06845 46    4.893     5.168    a 
@@ -524,10 +527,10 @@ better record of the design:
 
 fs2 <- lm(y ~ conc + droplet/vol, data = spray)
 pn <- predictmeans(fs2, "vol")
-#> 'vol' is not a term of the model: its factors do not interact there, so these means are the sums of their effects (the differences between the levels of one factor are the same at every level of the others).
 summary(pn)
 #> Predicted means for 'vol' (lm model; df: residual)
 #> Confidence limits: 95%
+#> Each mean: averaged over conc, droplet with equal weights.
 #> 
 #>  vol estimate std.error df conf.low conf.high
 #>  130    5.030   0.06845 46    4.893     5.168
@@ -583,6 +586,7 @@ pp <- predictmeans(fp, "date:trt")
 summary(pp)
 #> Predicted means for 'date:trt' (lm model; df: residual)
 #> Confidence limits: 95%
+#> Each mean: averaged over farm, pasture with equal weights.
 #> 
 #>  date trt                      over estimate std.error df conf.low conf.high
 #>    d1   A               farm F1, F2    2.302   0.09555 40    2.109     2.495

@@ -10,11 +10,11 @@ and SAS `ESTIMATE` statements on slope terms.
 ## Usage
 
 ``` r
-pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none",
+pm_slopes(model, covariate, modelterm = NULL, at = NULL, conf_level = 0.95, adj = "none",
           df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
             "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
           vcov_adjust = TRUE,
-          weights = c("equal", "proportional", "outer", "cells", "flat"),
+          weights = c("equal", "proportional", "outer", "cells", "flat", "rows"),
           vcov = NULL, mean_type = NULL, scale = c("link", "response"), ...)
 ```
 
@@ -36,7 +36,8 @@ pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none
 - modelterm:
 
   Name (in "quotes") of the factor term whose levels get a slope each,
-  e.g. `"Variety"`.
+  e.g. `"Variety"`. `NULL` (the default): one slope, averaged over the
+  factors of the model with `weights`.
 
 - at:
 
@@ -58,7 +59,8 @@ pm_slopes(model, covariate, modelterm, at = NULL, conf_level = 0.95, adj = "none
 - df_method, vcov_adjust, weights, vcov:
 
   As in
-  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
+  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  (a number in `df_method` is a fixed df).
 
 - mean_type:
 
@@ -93,9 +95,9 @@ its tables, `what = "slopes"` or `"pairs"`):
 
 - slopes:
 
-  one row per level of `modelterm`: the factor columns, `estimate` (the
-  slope), `std.error`, `df`, `conf.low`, `conf.high`, `statistic` (t)
-  and `p.value` (of slope = 0).
+  one row per level of `modelterm` (one row without it): the factor
+  columns, `estimate` (the slope), `std.error`, `df`, `conf.low`,
+  `conf.high`, `statistic` (t) and `p.value` (of slope = 0).
 
 - pairs:
 
@@ -114,7 +116,9 @@ its tables, `what = "slopes"` or `"pairs"`):
   slope is NA for that reason), `level`, `adjust`, `df_method`,
   `df_cases`, `vcov_adjust`, `vcov`, `source`, `mean_type`, `covariates`
   (the other covariates and their fixed values), `model_class`,
-  `version`.
+  `version`; for `svyglm` fits `weights` and `survey_margins` (what the
+  SEs include: see
+  [`Kmatrix`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md)).
 
 ## Details
 
@@ -205,6 +209,16 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #> 1 -22.9182   44.4182    -29.73367      51.23367  0.6410061 0.5243889 0.7982489
 #> 2 -39.4182   27.9182    -46.23367      34.73367 -0.3428637 0.7331102 0.9373365
 #> 3 -50.1682   17.1682    -56.98367      23.98367 -0.9838699 0.3298242 0.5903123
+  pm_slopes(fm, "nitro")            # the slope averaged over the varieties
+#> Slope of ‘nitro’ at 0.3 (95% limits; Kenward-Roger df) 
+#> 
+#>  estimate std.error df conf.low conf.high statistic   p.value estimable
+#>     73.67     6.847 51    59.92     87.41     10.76 1.002e-14      TRUE
+#> 
+#> Advice:
+#> i In this model the slope of nitro differs between the levels of Variety
+#>   (an interaction): this slope is an average over them; pm_slopes(fit,
+#>   "nitro", "Variety") gives one per level.
   # counts per unit of the covariate from a Poisson fit
   set.seed(1)
   d <- data.frame(g = factor(rep(c("A", "B"), each = 30)), x = runif(60, 10, 30))

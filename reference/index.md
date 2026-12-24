@@ -21,6 +21,8 @@ comparisons; contrasts, joint tests and slopes.
   : Families of Contrasts among Means
 - [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
   : Joint F Tests of Contrasts among Means (Slices)
+- [`pm_eff_size()`](https://dongwenluo.github.io/predictmeans/reference/pm_eff_size.md)
+  : Standardised Differences (Effect Sizes) with an Explicit SD
 - [`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md)
   : Slopes of a Covariate by Group
 - [`Kmatrix()`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md)
@@ -87,7 +89,7 @@ advice kept with every result.
   [`knit_print(`*`<pm_publish>`*`)`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_views.md)
   [`format(`*`<pm_publish>`*`)`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_views.md)
   [`print(`*`<pm_publish>`*`)`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_views.md)
-  : Drawing a pm_publish Table
+  : Draw a pm_publish Table
 - [`pm_publish_header()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
   [`pm_publish_note()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
   [`pm_publish_caption()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
@@ -95,7 +97,7 @@ advice kept with every result.
   [`pm_inline()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
   [`pm_publish_merge()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
   [`pm_publish_stack()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md)
-  : Change, quote and combine publication tables
+  : Change, Quote and Combine Publication Tables
 - [`pm_publish_style()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)
   [`theme_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)
   [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md)
@@ -137,7 +139,7 @@ checks.
 - [`residvariogram()`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md)
   : Sample Variogram of the Residuals
 - [`corAR1xAR1()`](https://dongwenluo.github.io/predictmeans/reference/corAR1xAR1.md)
-  : Separable AR1 x AR1 correlation for field trials
+  : Separable AR1 x AR1 Correlation for Field Trials
 - [`autoplot(`*`<pm_variogram>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.pm_variogram.md)
   [`plot(`*`<pm_variogram>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.pm_variogram.md)
   : Plot a Residual Variogram
@@ -174,7 +176,7 @@ differences and derivatives.
 - [`spatial_splines`](https://dongwenluo.github.io/predictmeans/reference/spatial_splines.md)
   [`lvis`](https://dongwenluo.github.io/predictmeans/reference/spatial_splines.md)
   [`pspline2d`](https://dongwenluo.github.io/predictmeans/reference/spatial_splines.md)
-  : Spatial P-spline bases: LVIS and cubic tensor P-splines
+  : Spatial P-Spline Bases: LVIS and Cubic Tensor P-Splines
 - [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
   : Semiparametric Mixed Models Fitted with glmmTMB
 - [`anova(`*`<semireg>`*`)`](https://dongwenluo.github.io/predictmeans/reference/anova.semireg.md)
@@ -182,9 +184,9 @@ differences and derivatives.
 - [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)
   : Predicted Curves and Surfaces of a Semiparametric Model
 - [`predict(`*`<semireg>`*`)`](https://dongwenluo.github.io/predictmeans/reference/predict.semireg.md)
-  : Predictions from a semireg fit
+  : Predictions from a semireg Fit
 - [`semiboundary()`](https://dongwenluo.github.io/predictmeans/reference/semiboundary.md)
-  : Boundary of the region covered by two-dimensional data
+  : Boundary of the Region Covered by Two-Dimensional Data
 
 ## Extending to new model classes
 
@@ -198,7 +200,7 @@ differences and derivatives.
 - [`pm_data()`](https://dongwenluo.github.io/predictmeans/reference/pm_data.md)
   : Data of a Fitted Model, with the Response on Both Scales
 - [`pm_draws()`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md)
-  : Posterior draws of the coefficients of a Bayesian fit
+  : Posterior Draws of the Coefficients of a Bayesian Fit
 
 ## Data
 
@@ -248,4 +250,4 @@ differences and derivatives.
   [`permanova.lmer()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans-defunct.md)
   [`ci_mcp()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans-defunct.md)
   [`R2_glmm()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans-defunct.md)
-  : Functions removed in predictmeans 2.0
+  : Functions Removed in predictmeans 2.0

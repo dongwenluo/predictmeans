@@ -1,4 +1,4 @@
-# Separable AR1 x AR1 correlation for field trials
+# Separable AR1 x AR1 Correlation for Field Trials
 
 A correlation structure for
 [`nlme::gls()`](https://rdrr.io/pkg/nlme/man/gls.html) and

@@ -346,6 +346,41 @@ pm$pairs[c("level1", "level2", "estimate", "std.error", "df", "p.value")]
 The smooth terms are written in the formula: `s(t, by = A)` adds the
 fixed terms `A + A:t` (the straight lines) itself.
 
+**The same model in
+[`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html).** With the
+random effects as `s(., bs = "re")` terms,
+[`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) reaches the same REML
+fit, and predictmeans gives the same differences and standard errors.
+Only the df differ: [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) has
+the residual df,
+[`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+the df of the whole-plot comparison:
+
+``` r
+
+library(mgcv)
+sp$BA <- interaction(sp$Block, sp$A)
+fgam <- gam(y ~ A + s(t, by = A, bs = "os", k = 6) + s(Block, bs = "re") + s(BA, bs = "re"),
+            data = sp, method = "REML")
+pg <- predictmeans(fgam, "A", covariate = c(t = 5), adj = "none")
+data.frame(pair = paste(pm$pairs$level1, pm$pairs$level2), estimate = pm$pairs$estimate,
+           se_semireg = pm$pairs$std.error, se_gam = pg$pairs$std.error,
+           df_semireg = pm$pairs$df, df_gam = pg$pairs$df) |> format(digits = 3)
+#>    pair estimate se_semireg se_gam df_semireg df_gam
+#> 1 a1 a2  -0.0618      0.199  0.199       17.6    166
+#> 2 a1 a3  -0.3415      0.199  0.199       17.4    166
+#> 3 a2 a3  -0.2797      0.200  0.200       17.7    166
+```
+
+The df matter. In 1000 simulated split plots like this one
+(`dev/sim-semireg-vs-others/` in the source repository), the 95% limits
+covered as follows; every fitter gave the same standard errors:
+
+| fitter | the three differences at t = 5 | mean of a1 at t = 5 | df |
+|----|----|----|----|
+| [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md), [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md) | 0.94-0.96 | 0.94 | 16 and 12 |
+| [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html), `gamm4()` | 0.93-0.94 | 0.92 | 165-180 |
+
 **Which differences between curves are needed?** In `s(x, f1*f2)` the
 curves are a common curve plus deviation curves for `f1`, `f2` and
 `f1:f2`, each with its own variance.
@@ -384,18 +419,18 @@ c2 <- semipred(fx, "f1:f2", "x")
 autoplot(c2)
 ```
 
-![plot of chunk unnamed-chunk-13](smooth-unnamed-chunk-13-1.png)
+![plot of chunk unnamed-chunk-14](smooth-unnamed-chunk-14-1.png)
 
-plot of chunk unnamed-chunk-13
+plot of chunk unnamed-chunk-14
 
 ``` r
 
 autoplot(c2, group = "f2", panel = "f1", data = FALSE)
 ```
 
-![plot of chunk unnamed-chunk-13](smooth-unnamed-chunk-13-2.png)
+![plot of chunk unnamed-chunk-14](smooth-unnamed-chunk-14-2.png)
 
-plot of chunk unnamed-chunk-13
+plot of chunk unnamed-chunk-14
 
 The test is conservative: in 200 simulated data sets like these, with no
 `f2` or `f1:f2` differences, it rejected at the 5% level in 1-3% of
@@ -427,9 +462,9 @@ rr$significant
 autoplot(rr)
 ```
 
-![plot of chunk unnamed-chunk-14](smooth-unnamed-chunk-14-1.png)
+![plot of chunk unnamed-chunk-15](smooth-unnamed-chunk-15-1.png)
 
-plot of chunk unnamed-chunk-14
+plot of chunk unnamed-chunk-15
 
 **Subject-specific curves.** `(s(age, k = 10) | idnum)` gives each
 subject a random straight line, `(age | idnum)`, and a random spline
@@ -451,9 +486,9 @@ logLik(fg$semer)
 autoplot(semipred(fg, "age", "age"))
 ```
 
-![plot of chunk unnamed-chunk-15](smooth-unnamed-chunk-15-1.png)
+![plot of chunk unnamed-chunk-16](smooth-unnamed-chunk-16-1.png)
 
-plot of chunk unnamed-chunk-15
+plot of chunk unnamed-chunk-16
 
 The population curve leaves out the subjects’ curves; `anova(fg)` would
 test whether they are needed beyond straight lines.
@@ -479,18 +514,18 @@ anova(fa)$smooth[c("term", "variance", "LRT", "p.value")]
 autoplot(semipred(fa, covariate = "x1"))
 ```
 
-![plot of chunk unnamed-chunk-16](smooth-unnamed-chunk-16-1.png)
+![plot of chunk unnamed-chunk-17](smooth-unnamed-chunk-17-1.png)
 
-plot of chunk unnamed-chunk-16
+plot of chunk unnamed-chunk-17
 
 ``` r
 
 autoplot(semipred(fa, covariate = "x1", sm_term = "x1"))
 ```
 
-![plot of chunk unnamed-chunk-16](smooth-unnamed-chunk-16-2.png)
+![plot of chunk unnamed-chunk-17](smooth-unnamed-chunk-17-2.png)
 
-plot of chunk unnamed-chunk-16
+plot of chunk unnamed-chunk-17
 
 The first curve includes `s(x2, by = z)` as a constant (its advice says
 so); with `sm_term = "x1"` it is the smooth of `x1` alone.
@@ -507,9 +542,9 @@ fcu <- semireg(log(grade) ~ s(zcoord, bs = "os") + s(xcoord, ycoord, bs = "ztps"
 autoplot(semipred(fcu, covariate = c("xcoord", "ycoord"), trans = exp))
 ```
 
-![plot of chunk unnamed-chunk-17](smooth-unnamed-chunk-17-1.png)
+![plot of chunk unnamed-chunk-18](smooth-unnamed-chunk-18-1.png)
 
-plot of chunk unnamed-chunk-17
+plot of chunk unnamed-chunk-18
 
 **Binary responses.** The probability of a response over `x` for two
 groups, with a random effect of cluster; `contr` gives the log odds
@@ -526,9 +561,9 @@ fbin <- semireg(y ~ s(x, by = g, bs = "os", k = 6) + (1 | cl), family = binomial
 autoplot(semipred(fbin, "g", "x"))
 ```
 
-![plot of chunk unnamed-chunk-18](smooth-unnamed-chunk-18-1.png)
+![plot of chunk unnamed-chunk-19](smooth-unnamed-chunk-19-1.png)
 
-plot of chunk unnamed-chunk-18
+plot of chunk unnamed-chunk-19
 
 ``` r
 
@@ -547,10 +582,11 @@ With a log or logit link, `contr` plots the ratio (or odds ratio) of the
 two curves on a log axis with the line at 1: the exponential of the
 difference on the model scale, whose values are in the columns `diff`,
 `ses` (also as `SE_contr`), `LL` and `UL`. `contr_scale = "response"`
-plots the difference of the back-transformed curves instead, with a
-delta-method band; the marks under it still show where the curves differ
-on the model scale, where the test is made, so the band can include 0
-where the marks are.
+plots the difference of the back-transformed curves instead, with a band
+of its own (profile limits, see
+[`vignette("response-scale")`](https://dongwenluo.github.io/predictmeans/articles/response-scale.md));
+the marks under it show where the curves differ on the model scale,
+where the test is made.
 
 **Curves by two factors, and an empty cell.** A curve for each cell of
 two factors can be written three ways; they are different models:
@@ -582,9 +618,9 @@ f2 <- semireg(y ~ s(x, A*B, bs = "os", k = 6) + (1 | id), family = poisson, data
 autoplot(semipred(f2, "A:B", "x"))
 ```
 
-![plot of chunk unnamed-chunk-19](smooth-unnamed-chunk-19-1.png)
+![plot of chunk unnamed-chunk-20](smooth-unnamed-chunk-20-1.png)
 
-plot of chunk unnamed-chunk-19
+plot of chunk unnamed-chunk-20
 
 ``` r
 
@@ -758,9 +794,9 @@ anova(fo)$smooth[c("term", "variance", "LRT", "p.value")]
 autoplot(semipred(fo, covariate = c("inversion.base.height", "inversion.base.temp")))
 ```
 
-![plot of chunk unnamed-chunk-23](smooth-unnamed-chunk-23-1.png)
+![plot of chunk unnamed-chunk-24](smooth-unnamed-chunk-24-1.png)
 
-plot of chunk unnamed-chunk-23
+plot of chunk unnamed-chunk-24
 
 **A basis of your own.** A seasonal cycle on a straight trend: two years
 of daily values and a Fourier basis (`bs = "user"`, with no fixed part
@@ -779,9 +815,9 @@ fs <- semireg(y ~ day + s(day, bs = "user", xt = list(basis = season, null = "no
 autoplot(semipred(fs, covariate = "day"))
 ```
 
-![plot of chunk unnamed-chunk-24](smooth-unnamed-chunk-24-1.png)
+![plot of chunk unnamed-chunk-25](smooth-unnamed-chunk-25-1.png)
 
-plot of chunk unnamed-chunk-24
+plot of chunk unnamed-chunk-25
 
 **A basis and a penalty of your own.** Without a penalty the basis’s
 coefficients are independent (a ridge penalty).
@@ -804,6 +840,39 @@ predictmeans(fp, "g", covariate = c(x = 1.5))$means[c("g", "estimate", "std.erro
 #> 1 a 0.1759214 0.06883714 147
 #> 2 b 0.6847442 0.06933698 147
 ```
+
+## semireg(), semireg_tmb() or another fitter?
+
+| The data and model | Fit with | Why |
+|----|----|----|
+| A designed experiment (blocks, plots, subjects, crossed or nested effects) with curves | [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) | smoothing variances by REML with the design’s; means and differences with the design’s df; derivatives, simultaneous bands, tests of equal curves and of each smooth ([`anova()`](https://rdrr.io/r/stats/anova.html)) |
+| As above, with counts (negative binomial, zero inflation), proportions (beta) or AR1 errors | [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md) | glmmTMB’s families and covariance structures, the same df; slower |
+| A field trial with a spatial trend | [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) with `bs = "lvis"` or `"pspline2d"` ([`?spatial_splines`](https://dongwenluo.github.io/predictmeans/reference/spatial_splines.md)) | checked against Genstat; the same bases fit the same model in [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html), `gamm4()` and brms |
+| Many observations, independent | [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html), or [`bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) for very large data | fast; the residual df are right when the observations are independent; [`bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) slows down with a random effect of many levels |
+| [`te()`](https://rdrr.io/pkg/mgcv/man/te.html)/[`ti()`](https://rdrr.io/pkg/mgcv/man/te.html), soap film, location-scale families | [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) | not available in [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) |
+| A monotone or convex curve | [`scam::scam()`](https://rdrr.io/pkg/scam/man/scam.html) | shape constraints |
+| A Bayesian fit | brms or `rstanarm::stan_gamm4()` | [`s()`](https://rdrr.io/pkg/mgcv/man/s.html) with mgcv’s bases, or semireg’s |
+
+Time for one smooth and a random intercept of 50 groups (one core):
+[`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+0.7 s at 2,000 rows and 7.5 s at 50,000;
+[`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+5 s and 89 s; [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) 0.9 s and
+39 s; [`bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) 0.07 s and 0.8 s;
+`gamm4()` 1.6 s and 52 s. With many groups the order turns: at 10,000
+rows and 2,000 groups
+[`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+took 5 s and [`bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) 325 s (67
+s with `discrete = TRUE`), because
+[`bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) holds the random effect
+as dense columns and lme4 keeps it sparse.
+
+A spline basis given as a matrix in a random term (sommer,
+[`lme()`](https://rdrr.io/pkg/nlme/man/lme.html),
+[`lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html)) gives the right
+treatment differences, but predictmeans then sees only its fixed part:
+its curves are straight lines (advice `random_matrix`). Write the smooth
+as [`s()`](https://rdrr.io/pkg/mgcv/man/s.html) instead.
 
 ## Which spline, where
 
@@ -945,9 +1014,9 @@ autoplot(semipred(fsc, covariate = c("longitude", "latitude"), boundary = scallo
                   trans = sinh))
 ```
 
-![plot of chunk unnamed-chunk-28](smooth-unnamed-chunk-28-1.png)
+![plot of chunk unnamed-chunk-29](smooth-unnamed-chunk-29-1.png)
 
-plot of chunk unnamed-chunk-28
+plot of chunk unnamed-chunk-29
 
 **Union membership over the wage** (`wageTUnion`): penalised spline
 logistic regression, the probability with its band:
@@ -960,9 +1029,9 @@ fw <- semireg(unionMember ~ s(wage, bs = "os", k = 15), family = binomial,
 autoplot(semipred(fw, "wage", "wage"))
 ```
 
-![plot of chunk unnamed-chunk-29](smooth-unnamed-chunk-29-1.png)
+![plot of chunk unnamed-chunk-30](smooth-unnamed-chunk-30-1.png)
 
-plot of chunk unnamed-chunk-29
+plot of chunk unnamed-chunk-30
 
 ## From 1.x
 

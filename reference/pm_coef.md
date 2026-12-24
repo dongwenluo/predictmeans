@@ -103,7 +103,7 @@ As described in Details.
   The contrasts of the factors used in the fit, as for the
   `contrasts.arg` argument of
   [`model.matrix()`](https://rdrr.io/r/stats/model.matrix.html).
-  Default: those of `model.matrix(model)`, else `model$contrasts`; a
+  Default: `model$contrasts`, else those of `model.matrix(model)`; a
   method is only needed for a class that has neither.
 
 The model also needs a [`terms()`](https://rdrr.io/r/stats/terms.html)

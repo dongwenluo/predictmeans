@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -30,13 +30,17 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples"><li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -121,6 +125,13 @@
 
         <dt>
 
+          <code><a href="pm_eff_size.html">pm_eff_size()</a></code>
+
+        </dt>
+        <dd>Standardised Differences (Effect Sizes) with an Explicit SD</dd>
+
+        <dt>
+
           <code><a href="pm_slopes.html">pm_slopes()</a></code>
 
         </dt>
@@ -196,14 +207,14 @@
           <code><a href="pm_publish_views.html">as_flextable(<i>&lt;pm_publish&gt;</i>)</a></code> <code><a href="pm_publish_views.html">knit_print(<i>&lt;pm_publish&gt;</i>)</a></code> <code><a href="pm_publish_views.html">format(<i>&lt;pm_publish&gt;</i>)</a></code> <code><a href="pm_publish_views.html">print(<i>&lt;pm_publish&gt;</i>)</a></code>
 
         </dt>
-        <dd>Drawing a pm_publish Table</dd>
+        <dd>Draw a pm_publish Table</dd>
 
         <dt>
 
           <code><a href="pm_publish_verbs.html">pm_publish_header()</a></code> <code><a href="pm_publish_verbs.html">pm_publish_note()</a></code> <code><a href="pm_publish_verbs.html">pm_publish_caption()</a></code> <code><a href="pm_publish_verbs.html">pm_publish_digits()</a></code> <code><a href="pm_publish_verbs.html">pm_inline()</a></code> <code><a href="pm_publish_verbs.html">pm_publish_merge()</a></code> <code><a href="pm_publish_verbs.html">pm_publish_stack()</a></code>
 
         </dt>
-        <dd>Change, quote and combine publication tables</dd>
+        <dd>Change, Quote and Combine Publication Tables</dd>
 
         <dt>
 
@@ -310,7 +321,7 @@
           <code><a href="corAR1xAR1.html">corAR1xAR1()</a></code>
 
         </dt>
-        <dd>Separable AR1 x AR1 correlation for field trials</dd>
+        <dd>Separable AR1 x AR1 Correlation for Field Trials</dd>
 
         <dt>
 
@@ -412,7 +423,7 @@
           <code><a href="spatial_splines.html">spatial_splines</a></code> <code><a href="spatial_splines.html">lvis</a></code> <code><a href="spatial_splines.html">pspline2d</a></code>
 
         </dt>
-        <dd>Spatial P-spline bases: LVIS and cubic tensor P-splines</dd>
+        <dd>Spatial P-Spline Bases: LVIS and Cubic Tensor P-Splines</dd>
 
         <dt>
 
@@ -440,14 +451,14 @@
           <code><a href="predict.semireg.html">predict(<i>&lt;semireg&gt;</i>)</a></code>
 
         </dt>
-        <dd>Predictions from a semireg fit</dd>
+        <dd>Predictions from a semireg Fit</dd>
 
         <dt>
 
           <code><a href="semiboundary.html">semiboundary()</a></code>
 
         </dt>
-        <dd>Boundary of the region covered by two-dimensional data</dd>
+        <dd>Boundary of the Region Covered by Two-Dimensional Data</dd>
       </dl></div><div class="section level2">
       <h2 id="extending-to-new-model-classes">Extending to new model classes<a class="anchor" aria-label="anchor" href="#extending-to-new-model-classes"></a></h2>
 
@@ -477,7 +488,7 @@
           <code><a href="pm_draws.html">pm_draws()</a></code>
 
         </dt>
-        <dd>Posterior draws of the coefficients of a Bayesian fit</dd>
+        <dd>Posterior Draws of the Coefficients of a Bayesian Fit</dd>
       </dl></div><div class="section level2">
       <h2 id="data">Data<a class="anchor" aria-label="anchor" href="#data"></a></h2>
 
@@ -621,7 +632,7 @@
           <code><a href="predictmeans-defunct.html">smZ()</a></code> <code><a href="predictmeans-defunct.html">permglmer()</a></code> <code><a href="predictmeans-defunct.html">permglmmTMB()</a></code> <code><a href="predictmeans-defunct.html">permanova.lmer()</a></code> <code><a href="predictmeans-defunct.html">ci_mcp()</a></code> <code><a href="predictmeans-defunct.html">R2_glmm()</a></code>
 
         </dt>
-        <dd>Functions removed in predictmeans 2.0</dd>
+        <dd>Functions Removed in predictmeans 2.0</dd>
       </dl></div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

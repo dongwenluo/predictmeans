@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,15 +50,19 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -132,6 +136,7 @@ computed by package mvtnorm.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means for 'N' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)</span></span>
 <span><span class="co">#&gt; Confidence limits: 95%</span></span>
+<span><span class="co">#&gt; Each mean: averaged over Variety with equal weights.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    N estimate std.error    df conf.low conf.high</span></span>
 <span><span class="co">#&gt;    0    79.39     7.175 6.792    62.32     96.46</span></span>
@@ -343,12 +348,13 @@ chance. If they are a family, use adj = “holm” (any design) or
 (<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> in the console gives every column);
 <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> (or <code>$contrasts</code>) returns it
 unrounded, with <code>p.value</code> unadjusted and <code>p.adj</code>
-adjusted. The 1.x table (rounded, with the adjusted p-value in
-<code>Pr(&gt;|t|)</code>) is still the first element,
-<code>[[1]]</code>. The advice under the table notes that six contrasts
-were tested without adjustment: planned trend contrasts are often
-reported that way; if they are a family, give <code>adj</code>
-(e.g. <code>"holm"</code>).</p>
+adjusted (with <code>adj</code>, within each variety: a <code>by</code>
+family is one family per level, as emmeans’ <code>by</code>). The 1.x
+table (rounded, with the adjusted p-value in <code>Pr(&gt;|t|)</code>)
+is still the first element, <code>[[1]]</code>. The advice under the
+table notes that six contrasts were tested without adjustment: planned
+trend contrasts are often reported that way; if they are a family, give
+<code>adj</code> (e.g. <code>"holm"</code>).</p>
 <p>Any other contrast is written by the names of the means with
 <code><a href="../reference/specify_contrast.html">specify_contrast()</a></code>; it refuses names that are not means of
 the term. The nitrogen effect (0.6 against 0) in Victory, and how much
@@ -716,6 +722,7 @@ margin.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pe</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means for 'N' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)</span></span>
 <span><span class="co">#&gt; Confidence limits: 95%</span></span>
+<span><span class="co">#&gt; Each mean: averaged over Variety with equal weights.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    N estimate std.error    df conf.low conf.high</span></span>
 <span><span class="co">#&gt;    0    79.39     7.175 6.792    62.32     96.46</span></span>
@@ -766,6 +773,7 @@ model’s:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pmh</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means for 'N' (lm model; df: residual, covariance: HC3)</span></span>
 <span><span class="co">#&gt; Confidence limits: 95%</span></span>
+<span><span class="co">#&gt; Each mean: averaged over Block, Variety with equal weights.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    N estimate std.error df conf.low conf.high</span></span>
 <span><span class="co">#&gt;    0    79.39     3.129 61    73.13     85.65</span></span>
@@ -803,23 +811,23 @@ model’s:</p>
 <td align="left">0.2 - 0</td>
 <td align="right">19.50</td>
 <td align="right">4.32</td>
-<td align="right">61</td>
-<td align="right">10.87</td>
-<td align="right">28.13</td>
-<td align="right">&lt;0.001</td>
+<td align="right">5</td>
+<td align="right">8.40</td>
+<td align="right">30.60</td>
+<td align="right">0.006</td>
 </tr>
 <tr class="even">
 <td align="left">0.4 - 0.2</td>
 <td align="right">15.33</td>
 <td align="right">2.57</td>
-<td align="right">61</td>
-<td align="right">10.19</td>
-<td align="right">20.48</td>
-<td align="right">&lt;0.001</td>
+<td align="right">5</td>
+<td align="right">8.72</td>
+<td align="right">21.94</td>
+<td align="right">0.002</td>
 </tr>
 </tbody>
 </table>
-<p>Degrees of freedom: residual.</p>
+<p>Degrees of freedom: clusters - 1 (6 clusters).</p>
 <p>The rows of a contrast matrix name the contrasts in the output
 (unnamed rows print as <code>contrast 1</code>, <code>contrast 2</code>,
 …). For any model, including mixed models, <code>vcov</code> also takes

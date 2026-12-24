@@ -761,6 +761,7 @@ new <- predictmeans(fm_u, "Variety")
 summary(new)
 #> Predicted means for 'Variety' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
 #> Confidence limits: 95%
+#> Each mean: averaged over nitro with equal weights.
 #> 
 #>      Variety estimate std.error    df conf.low conf.high
 #>  Golden Rain   103.34     8.086 8.777    84.98     121.7
@@ -774,6 +775,7 @@ old <- predictmeans(fm_u, "Variety", vcov_adjust = FALSE)
 summary(old)
 #> Predicted means for 'Variety' (lmerMod model; df: Kenward-Roger)
 #> Confidence limits: 95%
+#> Each mean: averaged over nitro with equal weights.
 #> 
 #>      Variety estimate std.error    df conf.low conf.high
 #>  Golden Rain   103.34     8.085 8.777    84.98     121.7
@@ -853,6 +855,7 @@ pm <- predictmeans(fm, "nitro", adj = "BH")
 summary(pm)
 #> Predicted means for 'nitro' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
 #> Confidence limits: 95%
+#> Each mean: averaged over Variety with equal weights.
 #> 
 #>  nitro estimate std.error    df conf.low conf.high group
 #>      0    79.39     7.175 6.792    62.32     96.46  a   

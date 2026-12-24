@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,15 +55,19 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -233,7 +237,7 @@
 <div class="section level2">
 <h2 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a>
 </h2>
-<p>The <a href="https://dongwenluo.github.io/predictmeans/">package website</a> has the help pages, the vignettes (getting started; checking the model; contrasts, joint tests and slopes; link and response scale; permutation and bootstrap tests; smooth curves in mixed models; missing cells and non-estimable means; R² for mixed models; matching SAS PROC MIXED; migrating from version 1.x) and articles with worked examples (ordinal and categorical responses, survival, spatial field trials, tree improvement, Bayesian fits, other model classes).</p>
+<p>The <a href="https://dongwenluo.github.io/predictmeans/">package website</a> has the help pages, the vignettes (getting started; checking the model; contrasts, joint tests and slopes; link and response scale; permutation and bootstrap tests; smooth curves in mixed models; missing cells and non-estimable means; R² for mixed models; matching SAS PROC MIXED; migrating from version 1.x) and articles with worked examples (one trial from the plan to the report, plots by question, ordinal and categorical responses, survival, spatial field trials, tree improvement, Bayesian fits, other model classes).</p>
 <p>An agent skill (the open Agent Skills format: Claude Code, Claude apps and other agents) is installed with the package. It tells the agent how to use predictmeans, which reference file to read for the task (result tables, scales, contrasts, curves, resampling, tables for a paper, Bayesian fits) and to pass on every caution of <code><a href="reference/advice.html">advice()</a></code>. Copy its folder into the agent’s skills folder, for example for Claude Code:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="st">"~/.claude/skills"</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>

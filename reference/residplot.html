@@ -3,14 +3,16 @@
 aov (also with Error() strata), glm, gls, lme, lmer, glmer,
 glmmTMB, mgcv::gam, semireg fits, and other classes with fitted() and
 residuals() methods. With interactive = TRUE they are shown with plotly: hovering a point gives
-its row of the data. Survival fits (survival::coxph, survreg) get their own two plots: deviance residuals against the
+its row of the data. Survival fits (survival::coxph, survreg) get their own two plots: deviance
+residuals against the
 linear predictor, and for a Cox model the proportional-hazards check of survival::cox.zph() (scaled
 Schoenfeld residuals against time, a panel per coefficient), for survreg the Cox-Snell plot (the
 cumulative hazard of the residuals follows the 45-degree line when the distribution fits)."><meta property="og:description" content="Four diagnostic plots, drawn with ggplot2, for any model that predictmeans handles: lm,
 aov (also with Error() strata), glm, gls, lme, lmer, glmer,
 glmmTMB, mgcv::gam, semireg fits, and other classes with fitted() and
 residuals() methods. With interactive = TRUE they are shown with plotly: hovering a point gives
-its row of the data. Survival fits (survival::coxph, survreg) get their own two plots: deviance residuals against the
+its row of the data. Survival fits (survival::coxph, survreg) get their own two plots: deviance
+residuals against the
 linear predictor, and for a Cox model the proportional-hazards check of survival::cox.zph() (scaled
 Schoenfeld residuals against time, a panel per coefficient), for survreg the Cox-Snell plot (the
 cumulative hazard of the residuals follows the 45-degree line when the distribution fits)."><meta property="og:image" content="https://dongwenluo.github.io/predictmeans/logo.png"></head><body>
@@ -21,7 +23,7 @@ cumulative hazard of the residuals follows the 45-degree line when the distribut
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -44,13 +46,17 @@ cumulative hazard of the residuals follows the 45-degree line when the distribut
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples"><li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -81,7 +87,8 @@ cumulative hazard of the residuals follows the 45-degree line when the distribut
 <code>aov</code> (also with <code>Error()</code> strata), <code>glm</code>, <code>gls</code>, <code>lme</code>, <code>lmer</code>, <code>glmer</code>,
 <code>glmmTMB</code>, <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">mgcv::gam</a></code>, <code><a href="semireg.html">semireg</a></code> fits, and other classes with <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code> and
 <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code> methods. With <code>interactive = TRUE</code> they are shown with <span class="pkg">plotly</span>: hovering a point gives
-its row of the data. Survival fits (<code><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">survival::coxph</a></code>, <code>survreg</code>) get their own two plots: deviance residuals against the
+its row of the data. Survival fits (<code><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">survival::coxph</a></code>, <code>survreg</code>) get their own two plots: deviance
+residuals against the
 linear predictor, and for a Cox model the proportional-hazards check of <code><a href="https://rdrr.io/pkg/survival/man/cox.zph.html" class="external-link">survival::cox.zph()</a></code> (scaled
 Schoenfeld residuals against time, a panel per coefficient), for <code>survreg</code> the Cox-Snell plot (the
 cumulative hazard of the residuals follows the 45-degree line when the distribution fits).</p>
@@ -109,7 +116,8 @@ legend; <code>interactive = TRUE</code> shows each point's row and group on hove
 
 
 <dt id="arg-re-level">re_level<a class="anchor" aria-label="anchor" href="#arg-re-level"></a></dt>
-<dd><p>For mixed models (<code>level</code> before 2.0): which random-effect term the random-effect plot shows, 1, 2, ... (in the order of
+<dd><p>For mixed models (<code>level</code> before 2.0): which random-effect term the random-effect plot shows, 1,
+2, ... (in the order of
 <code><a href="https://rdrr.io/pkg/nlme/man/random.effects.html" class="external-link">ranef()</a></code>: for <code>lme</code> the outermost grouping first, for <code>lmer</code> the innermost first).</p></dd>
 
 

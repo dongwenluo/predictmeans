@@ -42,6 +42,7 @@ pm <- predictmeans(fm, "N")
 summary(pm)
 #> Predicted means for 'N' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
 #> Confidence limits: 95%
+#> Each mean: averaged over Variety with equal weights.
 #> 
 #>    N estimate std.error    df conf.low conf.high
 #>    0    79.39     7.175 6.792    62.32     96.46
@@ -171,11 +172,12 @@ table ([`print()`](https://rdrr.io/r/base/print.html) in the console
 gives every column);
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) (or
 `$contrasts`) returns it unrounded, with `p.value` unadjusted and
-`p.adj` adjusted. The 1.x table (rounded, with the adjusted p-value in
-`Pr(>|t|)`) is still the first element, `[[1]]`. The advice under the
-table notes that six contrasts were tested without adjustment: planned
-trend contrasts are often reported that way; if they are a family, give
-`adj` (e.g. `"holm"`).
+`p.adj` adjusted (with `adj`, within each variety: a `by` family is one
+family per level, as emmeans’ `by`). The 1.x table (rounded, with the
+adjusted p-value in `Pr(>|t|)`) is still the first element, `[[1]]`. The
+advice under the table notes that six contrasts were tested without
+adjustment: planned trend contrasts are often reported that way; if they
+are a family, give `adj` (e.g. `"holm"`).
 
 Any other contrast is written by the names of the means with
 [`specify_contrast()`](https://dongwenluo.github.io/predictmeans/reference/specify_contrast.md);
@@ -386,6 +388,7 @@ pe <- predictmeans(fm, "N", equivalence = 15)
 summary(pe)
 #> Predicted means for 'N' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)
 #> Confidence limits: 95%
+#> Each mean: averaged over Variety with equal weights.
 #> 
 #>    N estimate std.error    df conf.low conf.high
 #>    0    79.39     7.175 6.792    62.32     96.46
@@ -439,6 +442,7 @@ pmh <- predictmeans(fl, "N", vcov = "HC3")
 summary(pmh)
 #> Predicted means for 'N' (lm model; df: residual, covariance: HC3)
 #> Confidence limits: 95%
+#> Each mean: averaged over Block, Variety with equal weights.
 #> 
 #>    N estimate std.error df conf.low conf.high
 #>    0    79.39     3.129 61    73.13     85.65
@@ -463,12 +467,12 @@ contrastmeans(fl, "N", vcov = ~ Block,
               ctrmatrix = rbind(`0.2 - 0` = c(-1, 1, 0, 0), `0.4 - 0.2` = c(0, -1, 1, 0)))
 ```
 
-| Contrast  | Estimate |   SE |  df | Lower 95% | Upper 95% |       p |
-|:----------|---------:|-----:|----:|----------:|----------:|--------:|
-| 0.2 - 0   |    19.50 | 4.32 |  61 |     10.87 |     28.13 | \<0.001 |
-| 0.4 - 0.2 |    15.33 | 2.57 |  61 |     10.19 |     20.48 | \<0.001 |
+| Contrast  | Estimate |   SE |  df | Lower 95% | Upper 95% |     p |
+|:----------|---------:|-----:|----:|----------:|----------:|------:|
+| 0.2 - 0   |    19.50 | 4.32 |   5 |      8.40 |     30.60 | 0.006 |
+| 0.4 - 0.2 |    15.33 | 2.57 |   5 |      8.72 |     21.94 | 0.002 |
 
-Degrees of freedom: residual.
+Degrees of freedom: clusters - 1 (6 clusters).
 
 The rows of a contrast matrix name the contrasts in the output (unnamed
 rows print as `contrast 1`, `contrast 2`, …). For any model, including

@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,15 +50,19 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul>
 </li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -187,36 +191,171 @@ compiles each model first, then the calls are the same):</p>
 <span>                  family <span class="op">=</span> <span class="va">binomial</span>, chains <span class="op">=</span> <span class="fl">4</span>, iter <span class="op">=</span> <span class="fl">2000</span>, refresh <span class="op">=</span> <span class="fl">0</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">pm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"period"</span>, adj <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## Posterior summaries of the means of 'period' (stanreg model, 4000 draws)</span></span>
-<span><span class="co">## Estimate: posterior median; limits: 95% equal-tailed credible interval; no df</span></span>
-<span><span class="co">## Response scale: posterior median of the inverse link of each draw (random effects at zero: a typical cluster); bias_adjust = TRUE gives the mean</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">##  period estimate posterior.sd conf.low conf.high response response.posterior.sd</span></span>
-<span><span class="co">##       1   -1.379       0.2484   -1.906   -0.9253  0.20120               0.03947</span></span>
-<span><span class="co">##       2   -2.396       0.3218   -3.060   -1.7890  0.08347               0.02525</span></span>
-<span><span class="co">##       3   -2.519       0.3446   -3.248   -1.8880  0.07454               0.02414</span></span>
-<span><span class="co">##       4   -2.990       0.4557   -3.951   -2.1850  0.04788               0.02118</span></span>
-<span><span class="co">##  response.conf.low response.conf.high  n</span></span>
-<span><span class="co">##            0.12940             0.2839 15</span></span>
-<span><span class="co">##            0.04478             0.1432 14</span></span>
-<span><span class="co">##            0.03741             0.1314 14</span></span>
-<span><span class="co">##            0.01887             0.1011 13</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Pairwise differences (pd: probability of direction):</span></span>
-<span><span class="co">##  contrast level1 level2 estimate posterior.sd conf.low conf.high     pd</span></span>
-<span><span class="co">##     1 - 2      1      2   1.0070       0.3067   0.4210    1.6230 1.0000</span></span>
-<span><span class="co">##     1 - 3      1      3   1.1360       0.3333   0.5229    1.8410 1.0000</span></span>
-<span><span class="co">##     2 - 3      2      3   0.1332       0.3820  -0.6118    0.9234 0.6388</span></span>
-<span><span class="co">##     1 - 4      1      4   1.5990       0.4538   0.8018    2.5850 1.0000</span></span>
-<span><span class="co">##     2 - 4      2      4   0.6048       0.4832  -0.2859    1.5860 0.9058</span></span>
-<span><span class="co">##     3 - 4      3      4   0.4793       0.5074  -0.4824    1.4990 0.8245</span></span>
-<span><span class="co">##  odds.ratio odds.ratio.conf.low odds.ratio.conf.high</span></span>
-<span><span class="co">##       2.737              1.5230                5.066</span></span>
-<span><span class="co">##       3.114              1.6870                6.302</span></span>
-<span><span class="co">##       1.143              0.5424                2.518</span></span>
-<span><span class="co">##       4.948              2.2300               13.270</span></span>
-<span><span class="co">##       1.831              0.7513                4.884</span></span>
-<span><span class="co">##       1.615              0.6173                4.475</span></span></code></pre>
+<table class="table">
+<colgroup>
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">period</th>
+<th align="right">Model scale: Median</th>
+<th align="right">Model scale: Posterior SD</th>
+<th align="right">Model scale: Lower 95%</th>
+<th align="right">Model scale: Upper 95%</th>
+<th align="right">Response scale: Median</th>
+<th align="right">Response scale: Lower 95%</th>
+<th align="right">Response scale: Upper 95%</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">1</td>
+<td align="right">-1.38</td>
+<td align="right">0.25</td>
+<td align="right">-1.91</td>
+<td align="right">-0.93</td>
+<td align="right">0.20</td>
+<td align="right">0.13</td>
+<td align="right">0.28</td>
+</tr>
+<tr class="even">
+<td align="left">2</td>
+<td align="right">-2.40</td>
+<td align="right">0.32</td>
+<td align="right">-3.06</td>
+<td align="right">-1.79</td>
+<td align="right">0.08</td>
+<td align="right">0.04</td>
+<td align="right">0.14</td>
+</tr>
+<tr class="odd">
+<td align="left">3</td>
+<td align="right">-2.52</td>
+<td align="right">0.34</td>
+<td align="right">-3.25</td>
+<td align="right">-1.89</td>
+<td align="right">0.07</td>
+<td align="right">0.04</td>
+<td align="right">0.13</td>
+</tr>
+<tr class="even">
+<td align="left">4</td>
+<td align="right">-2.99</td>
+<td align="right">0.46</td>
+<td align="right">-3.95</td>
+<td align="right">-2.19</td>
+<td align="right">0.05</td>
+<td align="right">0.02</td>
+<td align="right">0.10</td>
+</tr>
+</tbody>
+</table>
+<p>Posterior medians, SDs and equal-tailed 95% credible intervals of
+4000 draws.<br>
+Response scale: posterior median of the inverse link of each draw
+(random effects at zero: a typical cluster); bias_adjust = TRUE gives
+the mean.</p>
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Comparison</th>
+<th align="right">Model scale: Difference</th>
+<th align="right">Model scale: Posterior SD</th>
+<th align="right">Model scale: Lower 95%</th>
+<th align="right">Model scale: Upper 95%</th>
+<th align="right">pd</th>
+<th align="right">Ratio: Odds ratio</th>
+<th align="right">Ratio: Lower 95%</th>
+<th align="right">Ratio: Upper 95%</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">1 - 2</td>
+<td align="right">1.01</td>
+<td align="right">0.31</td>
+<td align="right">0.42</td>
+<td align="right">1.62</td>
+<td align="right">1.000</td>
+<td align="right">2.74</td>
+<td align="right">1.52</td>
+<td align="right">5.07</td>
+</tr>
+<tr class="even">
+<td align="left">1 - 3</td>
+<td align="right">1.14</td>
+<td align="right">0.33</td>
+<td align="right">0.52</td>
+<td align="right">1.84</td>
+<td align="right">1.000</td>
+<td align="right">3.11</td>
+<td align="right">1.69</td>
+<td align="right">6.30</td>
+</tr>
+<tr class="odd">
+<td align="left">2 - 3</td>
+<td align="right">0.13</td>
+<td align="right">0.38</td>
+<td align="right">-0.61</td>
+<td align="right">0.92</td>
+<td align="right">0.639</td>
+<td align="right">1.14</td>
+<td align="right">0.54</td>
+<td align="right">2.52</td>
+</tr>
+<tr class="even">
+<td align="left">1 - 4</td>
+<td align="right">1.60</td>
+<td align="right">0.45</td>
+<td align="right">0.80</td>
+<td align="right">2.59</td>
+<td align="right">1.000</td>
+<td align="right">4.95</td>
+<td align="right">2.23</td>
+<td align="right">13.27</td>
+</tr>
+<tr class="odd">
+<td align="left">2 - 4</td>
+<td align="right">0.60</td>
+<td align="right">0.48</td>
+<td align="right">-0.29</td>
+<td align="right">1.59</td>
+<td align="right">0.906</td>
+<td align="right">1.83</td>
+<td align="right">0.75</td>
+<td align="right">4.88</td>
+</tr>
+<tr class="even">
+<td align="left">3 - 4</td>
+<td align="right">0.48</td>
+<td align="right">0.51</td>
+<td align="right">-0.48</td>
+<td align="right">1.50</td>
+<td align="right">0.825</td>
+<td align="right">1.61</td>
+<td align="right">0.62</td>
+<td align="right">4.48</td>
+</tr>
+</tbody>
+</table>
+<p>Posterior medians, SDs and equal-tailed 95% credible intervals of
+4000 draws; pd: the probability of direction.<br>
+Ratios are exp() of the differences on the model scale; their limits
+likewise.</p>
 <p>The means are on the logit scale; <code>response</code> is the
 inverse link of each draw, the incidence of a typical herd (random
 effect zero). The pairs are differences of log odds, with their odds
@@ -224,7 +363,7 @@ ratios. <code>pd</code> is the posterior probability that a difference
 has the sign of its median: 0.5 means no evidence of direction, 1
 certainty.</p>
 <p>The frequentist fit of the same model, for comparison:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fq</span> <span class="op">&lt;-</span> <span class="fu">lme4</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lme4/man/glmer.html" class="external-link">glmer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">incidence</span>, <span class="va">size</span> <span class="op">-</span> <span class="va">incidence</span><span class="op">)</span> <span class="op">~</span> <span class="va">period</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">herd</span><span class="op">)</span>, data <span class="op">=</span> <span class="fu">lme4</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/lme4/man/cbpp.html" class="external-link">cbpp</a></span>, family <span class="op">=</span> <span class="va">binomial</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>bayes <span class="op">=</span> <span class="va">pm</span><span class="op">$</span><span class="va">means</span><span class="op">$</span><span class="va">estimate</span>, glmer <span class="op">=</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fq</span>, <span class="st">"period"</span><span class="op">)</span><span class="op">$</span><span class="va">means</span><span class="op">$</span><span class="va">estimate</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##          bayes     glmer</span></span>
@@ -241,31 +380,85 @@ herds: for each draw, the inverse link averaged over the herd effect
 with that draw’s variance (an exact integral), then summarised. It is
 higher than that of a typical herd, as the logistic curve is skewed at
 these low incidences:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pa</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"period"</span>, bias_adjust <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pa</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## Posterior summaries of the means of 'period' (stanreg model, 4000 draws)</span></span>
-<span><span class="co">## Estimate: posterior median; limits: 95% equal-tailed credible interval; no df</span></span>
-<span><span class="co">## Response scale: posterior median of the population mean: the inverse link averaged over the random effects of each draw</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">##  period estimate posterior.sd conf.low conf.high response response.posterior.sd</span></span>
-<span><span class="co">##       1   -1.379       0.2484   -1.906   -0.9253  0.22190               0.03954</span></span>
-<span><span class="co">##       2   -2.396       0.3218   -3.060   -1.7890  0.09954               0.02976</span></span>
-<span><span class="co">##       3   -2.519       0.3446   -3.248   -1.8880  0.08935               0.02916</span></span>
-<span><span class="co">##       4   -2.990       0.4557   -3.951   -2.1850  0.05910               0.02611</span></span>
-<span><span class="co">##  response.conf.low response.conf.high  n</span></span>
-<span><span class="co">##            0.15410             0.3098 15</span></span>
-<span><span class="co">##            0.05663             0.1705 14</span></span>
-<span><span class="co">##            0.04567             0.1622 14</span></span>
-<span><span class="co">##            0.02317             0.1259 13</span></span></code></pre>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<table class="table">
+<colgroup>
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">period</th>
+<th align="right">Model scale: Median</th>
+<th align="right">Model scale: Posterior SD</th>
+<th align="right">Model scale: Lower 95%</th>
+<th align="right">Model scale: Upper 95%</th>
+<th align="right">Response scale: Median</th>
+<th align="right">Response scale: Lower 95%</th>
+<th align="right">Response scale: Upper 95%</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">1</td>
+<td align="right">-1.38</td>
+<td align="right">0.25</td>
+<td align="right">-1.91</td>
+<td align="right">-0.93</td>
+<td align="right">0.22</td>
+<td align="right">0.15</td>
+<td align="right">0.31</td>
+</tr>
+<tr class="even">
+<td align="left">2</td>
+<td align="right">-2.40</td>
+<td align="right">0.32</td>
+<td align="right">-3.06</td>
+<td align="right">-1.79</td>
+<td align="right">0.10</td>
+<td align="right">0.06</td>
+<td align="right">0.17</td>
+</tr>
+<tr class="odd">
+<td align="left">3</td>
+<td align="right">-2.52</td>
+<td align="right">0.34</td>
+<td align="right">-3.25</td>
+<td align="right">-1.89</td>
+<td align="right">0.09</td>
+<td align="right">0.05</td>
+<td align="right">0.16</td>
+</tr>
+<tr class="even">
+<td align="left">4</td>
+<td align="right">-2.99</td>
+<td align="right">0.46</td>
+<td align="right">-3.95</td>
+<td align="right">-2.19</td>
+<td align="right">0.06</td>
+<td align="right">0.02</td>
+<td align="right">0.13</td>
+</tr>
+</tbody>
+</table>
+<p>Posterior medians, SDs and equal-tailed 95% credible intervals of
+4000 draws.<br>
+Response scale: posterior median of the population mean: the inverse
+link averaged over the random effects of each draw.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>typical_herd <span class="op">=</span> <span class="va">pm</span><span class="op">$</span><span class="va">means</span><span class="op">$</span><span class="va">response</span>, all_herds <span class="op">=</span> <span class="va">pa</span><span class="op">$</span><span class="va">means</span><span class="op">$</span><span class="va">response</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##      typical_herd  all_herds</span></span>
 <span><span class="co">## [1,]   0.20117213 0.22188398</span></span>
 <span><span class="co">## [2,]   0.08347246 0.09953792</span></span>
 <span><span class="co">## [3,]   0.07453561 0.08935463</span></span>
 <span><span class="co">## [4,]   0.04787770 0.05910289</span></span></code></pre>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pa</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">back_transform</span><span class="op">$</span><span class="va">estimate</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] "posterior median of the population mean: the inverse link averaged over the random effects of each draw"</span></span></code></pre>
 </div>
@@ -278,48 +471,192 @@ hold for all pairs together in 95% of the draws. Letters come from these
 bands only (pointwise intervals would not make letters that hold
 jointly). <code>equivalence = 0.5</code> adds the posterior probability
 that a difference lies within ±0.5 on the logit scale:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"period"</span>, adj <span class="op">=</span> <span class="st">"tukey"</span>, equivalence <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pb</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## Posterior summaries of the means of 'period' (stanreg model, 4000 draws)</span></span>
-<span><span class="co">## Estimate: posterior median; limits: 95% equal-tailed credible interval; no df</span></span>
-<span><span class="co">## Response scale: posterior median of the inverse link of each draw (random effects at zero: a typical cluster); bias_adjust = TRUE gives the mean</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">##  period estimate posterior.sd conf.low conf.high response response.posterior.sd</span></span>
-<span><span class="co">##       1   -1.379       0.2484   -1.906   -0.9253  0.20120               0.03947</span></span>
-<span><span class="co">##       2   -2.396       0.3218   -3.060   -1.7890  0.08347               0.02525</span></span>
-<span><span class="co">##       3   -2.519       0.3446   -3.248   -1.8880  0.07454               0.02414</span></span>
-<span><span class="co">##       4   -2.990       0.4557   -3.951   -2.1850  0.04788               0.02118</span></span>
-<span><span class="co">##  response.conf.low response.conf.high group  n</span></span>
-<span><span class="co">##            0.12940             0.2839    a  15</span></span>
-<span><span class="co">##            0.04478             0.1432     b 14</span></span>
-<span><span class="co">##            0.03741             0.1314     b 14</span></span>
-<span><span class="co">##            0.01887             0.1011     b 13</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Pairwise differences (pd: probability of direction; p.rope: posterior probability within (-0.5,  0.5); adj.conf: simultaneous band):</span></span>
-<span><span class="co">##  contrast level1 level2 estimate posterior.sd conf.low conf.high adj.conf.low</span></span>
-<span><span class="co">##     1 - 2      1      2   1.0070       0.3067   0.4210    1.6230       0.2335</span></span>
-<span><span class="co">##     1 - 3      1      3   1.1360       0.3333   0.5229    1.8410       0.3355</span></span>
-<span><span class="co">##     2 - 3      2      3   0.1332       0.3820  -0.6118    0.9234      -0.8234</span></span>
-<span><span class="co">##     1 - 4      1      4   1.5990       0.4538   0.8018    2.5850       0.6131</span></span>
-<span><span class="co">##     2 - 4      2      4   0.6048       0.4832  -0.2859    1.5860      -0.5752</span></span>
-<span><span class="co">##     3 - 4      3      4   0.4793       0.5074  -0.4824    1.4990      -0.7556</span></span>
-<span><span class="co">##  adj.conf.high     pd  p.rope odds.ratio odds.ratio.conf.low</span></span>
-<span><span class="co">##          1.819 1.0000 0.04425      2.737              1.5230</span></span>
-<span><span class="co">##          2.027 1.0000 0.02150      3.114              1.6870</span></span>
-<span><span class="co">##          1.143 0.6388 0.78300      1.143              0.5424</span></span>
-<span><span class="co">##          2.905 1.0000 0.00275      4.948              2.2300</span></span>
-<span><span class="co">##          1.922 0.9058 0.40700      1.831              0.7513</span></span>
-<span><span class="co">##          1.853 0.8245 0.49920      1.615              0.6173</span></span>
-<span><span class="co">##  odds.ratio.conf.high odds.ratio.adj.conf.low odds.ratio.adj.conf.high</span></span>
-<span><span class="co">##                 5.066                  1.2630                    6.168</span></span>
-<span><span class="co">##                 6.302                  1.3990                    7.595</span></span>
-<span><span class="co">##                 2.518                  0.4389                    3.135</span></span>
-<span><span class="co">##                13.270                  1.8460                   18.260</span></span>
-<span><span class="co">##                 4.884                  0.5626                    6.837</span></span>
-<span><span class="co">##                 4.475                  0.4697                    6.377</span></span>
-<span><span class="co">## Means sharing a letter: the simultaneous band of their difference holds 0 (not evidence that they are equal).</span></span></code></pre>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<table class="table">
+<colgroup>
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">period</th>
+<th align="right">Model scale: Median</th>
+<th align="right">Model scale: Posterior SD</th>
+<th align="right">Model scale: Lower 95%</th>
+<th align="right">Model scale: Upper 95%</th>
+<th align="right">Response scale: Median</th>
+<th align="right">Response scale: Lower 95%</th>
+<th align="right">Response scale: Upper 95%</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">1</td>
+<td align="right">-1.38</td>
+<td align="right">0.25</td>
+<td align="right">-1.91</td>
+<td align="right">-0.93</td>
+<td align="right">0.20<sup>a</sup>
+</td>
+<td align="right">0.13</td>
+<td align="right">0.28</td>
+</tr>
+<tr class="even">
+<td align="left">2</td>
+<td align="right">-2.40</td>
+<td align="right">0.32</td>
+<td align="right">-3.06</td>
+<td align="right">-1.79</td>
+<td align="right">0.08<sup>b</sup>
+</td>
+<td align="right">0.04</td>
+<td align="right">0.14</td>
+</tr>
+<tr class="odd">
+<td align="left">3</td>
+<td align="right">-2.52</td>
+<td align="right">0.34</td>
+<td align="right">-3.25</td>
+<td align="right">-1.89</td>
+<td align="right">0.07<sup>b</sup>
+</td>
+<td align="right">0.04</td>
+<td align="right">0.13</td>
+</tr>
+<tr class="even">
+<td align="left">4</td>
+<td align="right">-2.99</td>
+<td align="right">0.46</td>
+<td align="right">-3.95</td>
+<td align="right">-2.19</td>
+<td align="right">0.05<sup>b</sup>
+</td>
+<td align="right">0.02</td>
+<td align="right">0.10</td>
+</tr>
+</tbody>
+</table>
+<p>Posterior medians, SDs and equal-tailed 95% credible intervals of
+4000 draws.<br>
+Response scale: posterior median of the inverse link of each draw
+(random effects at zero: a typical cluster); bias_adjust = TRUE gives
+the mean.<br>
+Means sharing a letter: the simultaneous band of their difference holds
+0 (not evidence that they are equal).</p>
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Comparison</th>
+<th align="right">Model scale: Difference</th>
+<th align="right">Model scale: Posterior SD</th>
+<th align="right">Model scale: Lower 95%</th>
+<th align="right">Model scale: Upper 95%</th>
+<th align="right">pd</th>
+<th align="right">Ratio: Odds ratio</th>
+<th align="right">Ratio: Lower 95%</th>
+<th align="right">Ratio: Upper 95%</th>
+<th align="right">P(within margins)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">1 - 2</td>
+<td align="right">1.01</td>
+<td align="right">0.31</td>
+<td align="right">0.23</td>
+<td align="right">1.82</td>
+<td align="right">1.000</td>
+<td align="right">2.74</td>
+<td align="right">1.26</td>
+<td align="right">6.17</td>
+<td align="right">0.044</td>
+</tr>
+<tr class="even">
+<td align="left">1 - 3</td>
+<td align="right">1.14</td>
+<td align="right">0.33</td>
+<td align="right">0.34</td>
+<td align="right">2.03</td>
+<td align="right">1.000</td>
+<td align="right">3.11</td>
+<td align="right">1.40</td>
+<td align="right">7.59</td>
+<td align="right">0.021</td>
+</tr>
+<tr class="odd">
+<td align="left">2 - 3</td>
+<td align="right">0.13</td>
+<td align="right">0.38</td>
+<td align="right">-0.82</td>
+<td align="right">1.14</td>
+<td align="right">0.639</td>
+<td align="right">1.14</td>
+<td align="right">0.44</td>
+<td align="right">3.13</td>
+<td align="right">0.783</td>
+</tr>
+<tr class="even">
+<td align="left">1 - 4</td>
+<td align="right">1.60</td>
+<td align="right">0.45</td>
+<td align="right">0.61</td>
+<td align="right">2.90</td>
+<td align="right">1.000</td>
+<td align="right">4.95</td>
+<td align="right">1.85</td>
+<td align="right">18.26</td>
+<td align="right">0.003</td>
+</tr>
+<tr class="odd">
+<td align="left">2 - 4</td>
+<td align="right">0.60</td>
+<td align="right">0.48</td>
+<td align="right">-0.58</td>
+<td align="right">1.92</td>
+<td align="right">0.906</td>
+<td align="right">1.83</td>
+<td align="right">0.56</td>
+<td align="right">6.84</td>
+<td align="right">0.407</td>
+</tr>
+<tr class="even">
+<td align="left">3 - 4</td>
+<td align="right">0.48</td>
+<td align="right">0.51</td>
+<td align="right">-0.76</td>
+<td align="right">1.85</td>
+<td align="right">0.825</td>
+<td align="right">1.61</td>
+<td align="right">0.47</td>
+<td align="right">6.38</td>
+<td align="right">0.499</td>
+</tr>
+</tbody>
+</table>
+<p>Posterior medians, SDs and equal-tailed 95% credible intervals of
+4000 draws; pd: the probability of direction.<br>
+P(within margins): the posterior probability that the difference is
+between -0.5 and 0.5.<br>
+The limits are a simultaneous credible band (Besag et al. 1995).<br>
+Ratios are exp() of the differences on the model scale; their limits
+likewise.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pb</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level1"</span>, <span class="st">"level2"</span>, <span class="st">"estimate"</span>, <span class="st">"conf.low"</span>, <span class="st">"conf.high"</span>, <span class="st">"adj.conf.low"</span>, <span class="st">"adj.conf.high"</span>, <span class="st">"pd"</span>, <span class="st">"p.rope"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">##   level1 level2  estimate   conf.low conf.high adj.conf.low adj.conf.high</span></span>
 <span><span class="co">## 1      1      2 1.0068933  0.4209980 1.6226401    0.2334682      1.819441</span></span>
@@ -335,7 +672,7 @@ that a difference lies within ±0.5 on the logit scale:</p>
 <span><span class="co">## 4 1.00000 0.00275</span></span>
 <span><span class="co">## 5 0.90575 0.40700</span></span>
 <span><span class="co">## 6 0.82450 0.49925</span></span></code></pre>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pb</span><span class="op">$</span><span class="va">means</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"period"</span>, <span class="st">"response"</span>, <span class="st">"group"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">##   period   response group</span></span>
 <span><span class="co">## 1      1 0.20117213     a</span></span>
@@ -349,28 +686,28 @@ that a difference lies within ±0.5 on the logit scale:</p>
 <p>The means with their credible intervals, the pairs (odds ratios on a
 log axis, with the simultaneous bands), and the posterior distribution
 of each mean or difference (<code>type = "draws"</code>):</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pb</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="figures/bayesian-unnamed-chunk-6-1.png" alt="plot of chunk unnamed-chunk-6"><p class="caption">
 plot of chunk unnamed-chunk-6
 </p>
 </div>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pb</span>, type <span class="op">=</span> <span class="st">"pairs"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="figures/bayesian-unnamed-chunk-6-2.png" alt="plot of chunk unnamed-chunk-6"><p class="caption">
 plot of chunk unnamed-chunk-6
 </p>
 </div>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pb</span>, type <span class="op">=</span> <span class="st">"draws"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="figures/bayesian-unnamed-chunk-7-1.png" alt="plot of chunk unnamed-chunk-7"><p class="caption">
 plot of chunk unnamed-chunk-7
 </p>
 </div>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pb</span>, type <span class="op">=</span> <span class="st">"draws"</span>, what <span class="op">=</span> <span class="st">"pairs"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="figures/bayesian-unnamed-chunk-7-2.png" alt="plot of chunk unnamed-chunk-7"><p class="caption">
@@ -383,13 +720,57 @@ plot of chunk unnamed-chunk-7
 </h2>
 <p>Period 1 against the mean of the later periods, from the same
 draws:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/contrastmeans.html">contrastmeans</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"period"</span>, ctrmatrix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>`1 vs later` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span><span class="op">/</span><span class="fl">3</span>, <span class="op">-</span><span class="fl">1</span><span class="op">/</span><span class="fl">3</span>, <span class="op">-</span><span class="fl">1</span><span class="op">/</span><span class="fl">3</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## Posterior summaries of contrasts of 'period' (stanreg model, 4000 draws)</span></span>
-<span><span class="co">## Estimate: posterior median; limits: 95% equal-tailed credible interval; pd: probability of direction</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">##    contrast estimate posterior.sd conf.low conf.high pd</span></span>
-<span><span class="co">##  1 vs later    1.251       0.2574   0.7753     1.773  1</span></span></code></pre>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ct</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/contrastmeans.html">contrastmeans</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"period"</span>, ctrmatrix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>`1 vs later` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span><span class="op">/</span><span class="fl">3</span>, <span class="op">-</span><span class="fl">1</span><span class="op">/</span><span class="fl">3</span>, <span class="op">-</span><span class="fl">1</span><span class="op">/</span><span class="fl">3</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">ct</span></span></code></pre></div>
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Contrast</th>
+<th align="right">Model scale: Estimate</th>
+<th align="right">Model scale: Posterior SD</th>
+<th align="right">Model scale: Lower 95%</th>
+<th align="right">Model scale: Upper 95%</th>
+<th align="right">pd</th>
+<th align="right">Ratio: Odds ratio</th>
+<th align="right">Ratio: Lower 95%</th>
+<th align="right">Ratio: Upper 95%</th>
+</tr></thead>
+<tbody><tr class="odd">
+<td align="left">1 vs later</td>
+<td align="right">1.25</td>
+<td align="right">0.26</td>
+<td align="right">0.78</td>
+<td align="right">1.77</td>
+<td align="right">1.000</td>
+<td align="right">3.50</td>
+<td align="right">2.17</td>
+<td align="right">5.89</td>
+</tr></tbody>
+</table>
+<p>Posterior medians, SDs and equal-tailed 95% credible intervals of
+4000 draws; pd: the probability of direction.<br>
+Ratios are exp() of the differences on the model scale; their limits
+likewise.</p>
+<p>The table (a result’s <code><a href="../reference/pm_publish.html">pm_publish()</a></code> tables in R Markdown,
+as for any other model) gives the odds ratio. The difference between the
+incidences themselves is in the <code>response</code> columns of the
+result, for contrasts and for pairs: the same contrast of the
+back-transformed means of each draw, with its credible interval.</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ct</span><span class="op">$</span><span class="va">contrasts</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"contrast"</span>, <span class="st">"response"</span>, <span class="st">"response.conf.low"</span>, <span class="st">"response.conf.high"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<pre><code><span><span class="co">##     contrast  response response.conf.low response.conf.high</span></span>
+<span><span class="co">## 1 1 vs later 0.1300032        0.07020519          0.2009107</span></span></code></pre>
 </div>
 <div class="section level2">
 <h2 id="curves-and-slopes">Curves and slopes<a class="anchor" aria-label="anchor" href="#curves-and-slopes"></a>
@@ -398,16 +779,16 @@ draws:</p>
 same way: each point of a curve, or each slope, is a row of the K
 matrix, so the draws give it. Incidence against herd size, by period,
 from a model with that covariate:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_s</span> <span class="op">&lt;-</span> <span class="fu">stan_glmer</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">incidence</span>, <span class="va">size</span> <span class="op">-</span> <span class="va">incidence</span><span class="op">)</span> <span class="op">~</span> <span class="va">period</span> <span class="op">+</span> <span class="va">size</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">herd</span><span class="op">)</span>, data <span class="op">=</span> <span class="fu">lme4</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/lme4/man/cbpp.html" class="external-link">cbpp</a></span>,</span>
 <span>                    family <span class="op">=</span> <span class="va">binomial</span>, chains <span class="op">=</span> <span class="fl">4</span>, iter <span class="op">=</span> <span class="fl">2000</span>, refresh <span class="op">=</span> <span class="fl">0</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/covariatemeans.html">covariatemeans</a></span><span class="op">(</span><span class="va">fit_s</span>, <span class="st">"period"</span>, covariate <span class="op">=</span> <span class="st">"size"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="figures/bayesian-unnamed-chunk-9-1.png" alt="plot of chunk unnamed-chunk-9"><p class="caption">
-plot of chunk unnamed-chunk-9
+<img src="figures/bayesian-unnamed-chunk-10-1.png" alt="plot of chunk unnamed-chunk-10"><p class="caption">
+plot of chunk unnamed-chunk-10
 </p>
 </div>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pm_slopes.html">pm_slopes</a></span><span class="op">(</span><span class="va">fit_s</span>, <span class="st">"size"</span>, <span class="st">"period"</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
@@ -463,11 +844,11 @@ draws; pd: the probability of direction.</p>
 </h2>
 <p>The herd variance (posterior median and interval), and Nakagawa’s
 marginal and conditional R² of each draw:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##                       vcov posterior.sd     2.5 %   97.5 %</span></span>
 <span><span class="co">## herd.(Intercept) 0.4754383    0.3338238 0.1362983 1.368378</span></span></code></pre>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Nakagawa R2 of each posterior draw (4000 draws): median, posterior SD and 95% equal-tailed interval</span></span>
 <span><span class="co">##           R2 estimate posterior.sd conf.low conf.high</span></span>
@@ -483,7 +864,7 @@ sizes and divergent transitions; <code><a href="../reference/residplot.html">res
 trace and the density of each coefficient by chain. Checks of the model
 itself (does it reproduce the data?) are posterior predictive checks,
 <code>pp_check()</code> of brms and rstanarm.</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pm_check.html">pm_check</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Checks of a stanreg model (56 observations)</span></span>
 <span><span class="co">## </span></span>
@@ -499,11 +880,11 @@ itself (does it reproduce the data?) are posterior predictive checks,
 <span><span class="co">## </span></span>
 <span><span class="co">## Nothing flagged.</span></span>
 <span><span class="co">## (! worth a look, i information, OK no concern.) Checks inform, they do not decide; see residplot().</span></span></code></pre>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/residplot.html">residplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="figures/bayesian-unnamed-chunk-11-1.png" alt="plot of chunk unnamed-chunk-11"><p class="caption">
-plot of chunk unnamed-chunk-11
+<img src="figures/bayesian-unnamed-chunk-12-1.png" alt="plot of chunk unnamed-chunk-12"><p class="caption">
+plot of chunk unnamed-chunk-12
 </p>
 </div>
 <p>An advice line says when the draws have not converged (Rhat above

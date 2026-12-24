@@ -21,7 +21,7 @@ of lm, aov and glm models (residual variance, dispersion, or the negative binomi
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -44,13 +44,17 @@ of lm, aov and glm models (residual variance, dispersion, or the negative binomi
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples"><li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -177,6 +181,8 @@ the variance components by the delta method: <code>lmer</code> from the deviance
 the Hessian lme4 stores for (theta, beta) (<code>nAGQ = 0</code> fits: the deviance in theta), <code>lme</code> and
 <code>gls</code> from the REML (ML) log-likelihood in their unconstrained <code>modelStruct</code> parameters (any
 <code>pdMat</code>, <code>corStruct</code> and <code>varFunc</code>), <code>glmmTMB</code> from <code>vcov(full = TRUE)</code>.</p>
+<p>GEE (<code><a href="https://rdrr.io/pkg/geepack/man/geeglm.html" class="external-link">geepack::geeglm</a></code>, <code><a href="https://rdrr.io/pkg/gee/man/gee.html" class="external-link">gee::gee</a></code>) and survey (<code><a href="https://rdrr.io/pkg/survey/man/svyglm.html" class="external-link">survey::svyglm</a></code>) fits: the dispersion of the
+fit's own summary, with its robust or design-based SE.</p>
 <p>Bayesian fits (<code>brmsfit</code>, <code>stanreg</code>; see <code><a href="pm_draws.html">pm_draws</a></code>): the posterior median, posterior SD
 (column <code>posterior.sd</code>, not <code>SE</code>) and equal-tailed credible interval of each component, named as for
 <code>lmer</code>; the draws are in <code>attr(, "draws")</code>. <code>ci_method</code>, <code>information</code> and <code>test</code> do not
@@ -215,7 +221,9 @@ distributions of Self and Liang (1987) and Stram and Lee (1994), not \(\chi^2_1\
 REML, the exact finite-sample null distribution of Crainiceanu and Ruppert (2004) is used (simulated); with
 other random effects present that distribution is no longer exact (in simulations it was too liberal), and
 the mixture is used. The mixture p-values equal SAS PROC GLIMMIX <code>COVTEST</code>, the likelihood ratios SAS
-PROC MIXED and Genstat REML (<a href="https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-vc-test.R" class="external-link"><code>tests/testthat/test-vc-test.R</code></a>). Where a p-value may be inaccurate in
+PROC MIXED and Genstat REML
+(<a href="https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-vc-test.R" class="external-link"><code>tests/testthat/test-vc-test.R</code></a>).
+Where a p-value may be inaccurate in
 either direction (a term with fewer than 6 levels; binary data with fewer than 5 observations per level, where
 the Laplace approximation is poor), a warning names the rows and suggests the bootstrap.</p>
 <p><code>test_method = "bootstrap"</code>: for each test, responses are simulated from the model without the
@@ -227,7 +235,8 @@ pairs. Each draw has its own seed, so the p-values repeat, with or without <code
 seconds to a minute for usual <code>lmer</code> and <code>glmer</code> models; <code>glmmTMB</code> fits are slower (each refit
 rebuilds the model). For <code>lme</code>, <code>gls</code>, <code>gam</code> and models without random effects
 <code>test = TRUE</code> is not available.</p>
-<p>Which method: in a simulation of seven designs (<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-vc-defaults.R" class="external-link"><code>dev/sim-vc-defaults.R</code></a>) the
+<p>Which method: in a simulation of seven designs
+(<a href="https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-vc-defaults.R" class="external-link"><code>dev/sim-vc-defaults.R</code></a>) the
 default rejected at most 4.5% of the data sets without the component at the 5% level: it was never
 liberal. For GLMMs it was conservative (binary data in clusters of four 0.5%, Poisson 4%, negative
 binomial 0%), and there the bootstrap rejected 1.5-6% and found 5-7% more of the real components. Use

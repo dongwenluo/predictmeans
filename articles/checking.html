@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,15 +50,19 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -298,6 +302,7 @@ ranges from 0.262 to 0.277 (mean 0.271, as SAS PROC MIXED with
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pa</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means for 'gen' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)</span></span>
 <span><span class="co">#&gt; Confidence limits: 95%</span></span>
+<span><span class="co">#&gt; Each mean: averaged over rep with equal weights.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  gen estimate std.error    df conf.low conf.high    group</span></span>
 <span><span class="co">#&gt;  G01    5.108    0.1995 44.10    4.706     5.510 a       </span></span>
@@ -509,6 +514,10 @@ still there (p = 0.017), so compare the wools within each tension:</p>
 <span><span class="co">#&gt;   L    A - B   0.4566    0.1576 Inf  0.14783    0.7654     2.898 0.003753 1.579</span></span>
 <span><span class="co">#&gt;   M    A - B  -0.1815    0.1640 Inf -0.50291    0.1398    -1.107   0.2682 0.834</span></span>
 <span><span class="co">#&gt;   H    A - B   0.2683    0.1698 Inf -0.06455    0.6011     1.580   0.1142 1.308</span></span>
+<span><span class="co">#&gt;  response</span></span>
+<span><span class="co">#&gt;    16.333</span></span>
+<span><span class="co">#&gt;    -4.778</span></span>
+<span><span class="co">#&gt;     5.778</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; SED: min 0.1576, mean 0.1638, max 0.1698</span></span>
 <span><span class="co">#&gt; LSD (5%): min 0.3088, mean 0.321, max 0.3328 (they differ: use each pair's p-value or LSD)</span></span>

@@ -1,4 +1,4 @@
-# Spatial P-spline bases: LVIS and cubic tensor P-splines
+# Spatial P-Spline Bases: LVIS and Cubic Tensor P-Splines
 
 Smooth bases for
 [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
@@ -72,7 +72,14 @@ that share a variance keep their relative scales. `k`, `m`, `fx = TRUE`,
 missing plots) are fitted by
 [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md);
 [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
-stops for them (use a smaller `nseg`).
+stops for them (use a smaller `nseg`). In `s()` of
+[`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html), `bam()`,
+`gamm()`, gamm4 or brms the constant column is dropped, so
+`gam(method = "REML")` and gamm4 fit the same model as
+[`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+(REML to 1e-6). `gamm()` and `bam()` can stop well below the REML
+optimum of these many-variance bases (2-D `lvis`: 0.56 in log-likelihood
+with `gamm()`); use `gam()` or gamm4.
 
 Checked on a 15 x 10 trial with 3 missing plots against Genstat 24 runs
 with the same bases (LVIS with three variances and with one, cubic with

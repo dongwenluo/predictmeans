@@ -1,4 +1,4 @@
-# Boundary of the region covered by two-dimensional data
+# Boundary of the Region Covered by Two-Dimensional Data
 
 Draws a boundary around the points of two covariates (such as longitude
 and latitude, or the coordinates of drill holes), following the shape of

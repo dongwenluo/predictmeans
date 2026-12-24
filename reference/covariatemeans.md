@@ -11,7 +11,7 @@ and the plot, which `autoplot()` returns.
 ``` r
 covariatemeans(model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL,
   conf_level=0.95, trans=NULL, cov_reduce=mean, exclude=NULL,
-  weights=c("equal", "proportional", "outer", "cells", "flat"),
+  weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
   df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment",
     "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
   vcov_adjust=TRUE, contr=NULL, contr_scale=c("model", "response"),
@@ -142,10 +142,18 @@ covariatemeans(model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL
   `"outer"` (products of each factor's own frequencies), `"cells"` (each
   mean weights the cells by their own frequencies) or `"flat"` (equal
   weights over the non-empty cells). The definitions are those of
-  emmeans. The frequencies are cases (trials, or the case weights of
-  class responses) where a row holds several, else rows; see
+  emmeans. The frequencies are cases (trials, the case weights of class
+  responses, or the survey weights of a `svyglm` fit) where a row holds
+  several, else rows; see
   [`Kmatrix`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md)
-  and `settings$weights_by`.
+  and `settings$weights_by`. Or your own weights: a named numeric vector
+  over the levels of one factor averaged over, e.g.
+  `c(L = 2, M = 1, H = 1)`, or a data frame of factor columns and a
+  numeric `weight` (see
+  [`Kmatrix`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md)).
+  `"rows"`: average over the data rows, each with its own other factors
+  and covariates (G-computation; see
+  [`Kmatrix`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md)).
 
 - df_method, vcov_adjust:
 
@@ -184,8 +192,8 @@ covariatemeans(model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL
   and of its limits), drawn on a log axis with the reference line at 1;
   the difference itself stays in the table (`diff`, `LL`, `UL`).
   `"response"` is the difference of the back-transformed lines, in the
-  units of the response, with a delta-method band; it describes the size
-  of the difference, the test stays on the model scale.
+  units of the response, with its profile band; it describes the size of
+  the difference, the test stays on the model scale.
 
 - band:
 
@@ -318,14 +326,18 @@ units of the response; it is not needed to decide whether the lines
 differ. The response-scale difference \\h(\eta_a) - h(\eta_b)\\ is
 another quantity: its standard error is an approximation (the delta
 method, gradient \\h'(\eta_a) K_a - h'(\eta_b) K_b\\; columns
-`response.diff`, `response.ses`, `response.LL`, `response.UL`), it
-depends on the values of the other variables of the model, and lines
-that are parallel on the model scale are not parallel on the response
-scale. Its band can disagree with the test near the boundary, so with
-`contr_scale = "response"` the covariate values where the lines differ
-are still those of the model scale (marked along the axis). For a
-generalized linear mixed model it is the difference for a typical
-cluster (random effects at zero), as the lines are.
+`response.diff`, `response.ses`) and its limits (`response.LL`,
+`response.UL`) are profile limits (see
+[`vignette("response-scale")`](https://dongwenluo.github.io/predictmeans/articles/response-scale.md)),
+which leave out 0 where those of the model scale do when both have the
+same df and critical value (its own df, `response.df`, and the wider
+band of parallel lines: below); it depends on the values of the other
+variables of the model, and lines that are parallel on the model scale
+are not parallel on the response scale. With `contr_scale = "response"`
+the covariate values where the lines differ are those of the model scale
+(marked along the axis). For a generalized linear mixed model it is the
+difference for a typical cluster (random effects at zero), as the lines
+are.
 
 *Significance at a level.* Three questions have three answers:
 
@@ -346,25 +358,23 @@ cluster (random effects at zero), as the lines are.
 Each set of limits in `pred_df` has a column that says whether it
 includes the value of no difference: `includes0` for `diff`,
 `ratio.includes1` or `odds.ratio.includes1` (always equal to
-`includes0`) and `response.includes0` for the response-scale difference
-(which can differ from `includes0` near the boundary). Column
-`significant` (`!includes0`) and `significant` in the result (the ranges
-of the covariate) follow the band asked for, on the model scale.
+`includes0`) and `response.includes0` for the response-scale difference.
+The response-scale difference is another function of the coefficients:
+it has df of its own (`response.Df`, shown when they differ: mixed
+models with a transformed response), and its simultaneous band another
+critical value (two parallel lines have one difference on the model
+scale, but a different one at each covariate value on the response
+scale). So it can include 0 where `diff` does not. Column `significant`
+(`!includes0`) and `significant` in the result (the ranges of the
+covariate) follow the band asked for, on the model scale.
 
-## Zero inflation (glmmTMB)
+## Zero inflation
 
-For a `glmmTMB` fit with zero inflation (`ziformula`) the means are
-those of the conditional (count) part, \\\mu\\, as `emmeans` and
-`predict(type = "conditional")` give, not the overall mean \\(1 -
-\pi)\mu\\ (\\\pi\\ the probability of an extra zero); ratios are of
-these means, and equal the ratios of overall means only when \\\pi\\ is
-the same. A message says so and `settings$component` is `"conditional"`.
-The two can order treatments differently when \\\pi\\ differs between
-them. `mean_type = "overall"`
-([`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
-`covariatemeans()`,
-[`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md))
-gives the overall means and their ratios.
+For a `glmmTMB` fit with zero inflation (`ziformula`) the means are by
+default those of the conditional (count) part, not the overall mean;
+`mean_type = "overall"` gives the overall means and their ratios. A
+message says so. See the section *Zero inflation* of
+[`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
 
 ## Bayesian fits
 

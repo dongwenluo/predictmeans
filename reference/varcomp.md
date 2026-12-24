@@ -118,6 +118,12 @@ from the REML (ML) log-likelihood in their unconstrained `modelStruct`
 parameters (any `pdMat`, `corStruct` and `varFunc`), `glmmTMB` from
 `vcov(full = TRUE)`.
 
+GEE ([`geepack::geeglm`](https://rdrr.io/pkg/geepack/man/geeglm.html),
+[`gee::gee`](https://rdrr.io/pkg/gee/man/gee.html)) and survey
+([`survey::svyglm`](https://rdrr.io/pkg/survey/man/svyglm.html)) fits:
+the dispersion of the fit's own summary, with its robust or design-based
+SE.
+
 Bayesian fits (`brmsfit`, `stanreg`; see
 [`pm_draws`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md)):
 the posterior median, posterior SD (column `posterior.sd`, not `SE`) and

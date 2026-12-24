@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">predictmeans</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,15 +50,19 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Checks against SAS and Genstat</h6></li>
     <li><a class="dropdown-item" href="../articles/sas.html">Matching SAS PROC MIXED</a></li>
+    <li><a class="dropdown-item" href="../articles/validation.html">How predictmeans is checked</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrading</h6></li>
     <li><a class="dropdown-item" href="../articles/migrating.html">Migrating from predictmeans 1.x</a></li>
+    <li><a class="dropdown-item" href="../articles/emmeans.html">predictmeans for emmeans users</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-worked-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Worked examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-worked-examples">
 <li><a class="dropdown-item" href="../articles/overview.html">Overview of predictmeans</a></li>
+    <li><a class="dropdown-item" href="../articles/designed-experiment.html">A designed experiment, from the plan to the report</a></li>
+    <li><a class="dropdown-item" href="../articles/plot-gallery.html">Plots by question</a></li>
     <li><a class="dropdown-item" href="../articles/semireg-examples.html">Semiparametric regression: worked examples</a></li>
     <li><a class="dropdown-item" href="../articles/tree-improvement.html">Experimental design and analysis for tree improvement</a></li>
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
@@ -197,14 +201,15 @@ SAS’s default <code>ADJDFE=SOURCE</code> uses the term’s F-test df)</td>
 <code>lmer</code> fits) is Kenward–Roger as SAS computes it, with the
 <em>observed</em> information of the variance parameters; pbkrtest and
 emmeans use the <em>expected</em> information
-(<code>df_method = "KR-expected"</code>). They agree in balanced
-designs. With missing data they can differ: for the split plot below
-with one whole plot missing, the Kenward–Roger df of a whole-plot
-comparison are 8.35 with <code>"Kenward-Roger"</code> (and in SAS) and
-9.25 with <code>"KR-expected"</code>. predictmeans uses the observed
-information because it stays valid with missing values (Kenward and
-Molenberghs 1998); in simulations it kept the 5% level where the
-expected information rejected 8.5% of true hypotheses.</p>
+(<code>df_method = "KR-expected"</code>). In balanced designs they
+nearly agree (they differ in the fourth or fifth figure). With missing
+data they can differ: for the split plot below with one whole plot
+missing, the Kenward–Roger df of a whole-plot comparison are 8.35 with
+<code>"Kenward-Roger"</code> (and in SAS) and 9.25 with
+<code>"KR-expected"</code>. predictmeans uses the observed information
+because it stays valid with missing values (Kenward and Molenberghs
+1998); in simulations it kept the 5% level where the expected
+information rejected 8.5% of true hypotheses.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dongwenluo.github.io/predictmeans/">predictmeans</a></span><span class="op">)</span></span>
 <span><span class="va">Oats</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">nlme</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/nlme/man/Oats.html" class="external-link">Oats</a></span><span class="op">)</span></span>
@@ -264,6 +269,7 @@ The SAS program is</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">ph</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Predicted means for 'line' (lmerMod model; df: Kenward-Roger, Kenward-Roger adjusted SEs)</span></span>
 <span><span class="co">#&gt; Confidence limits: 95%</span></span>
+<span><span class="co">#&gt; Each mean: averaged over damage with equal weights; covariates at their mean.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  line estimate std.error    df conf.low conf.high group</span></span>
 <span><span class="co">#&gt;    L1    2.436   0.08922 6.663    2.223     2.649     a</span></span>

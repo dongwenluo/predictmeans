@@ -1,4 +1,4 @@
-# Adjusted R² for generalized linear mixed models
+# Adjusted R² for GLMMs: Piepho (2023) examples
 
 Code
 

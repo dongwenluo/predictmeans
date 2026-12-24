@@ -123,9 +123,10 @@ the help pages, the vignettes (getting started; checking the model;
 contrasts, joint tests and slopes; link and response scale; permutation
 and bootstrap tests; smooth curves in mixed models; missing cells and
 non-estimable means; R² for mixed models; matching SAS PROC MIXED;
-migrating from version 1.x) and articles with worked examples (ordinal
-and categorical responses, survival, spatial field trials, tree
-improvement, Bayesian fits, other model classes).
+migrating from version 1.x) and articles with worked examples (one trial
+from the plan to the report, plots by question, ordinal and categorical
+responses, survival, spatial field trials, tree improvement, Bayesian
+fits, other model classes).
 
 An agent skill (the open Agent Skills format: Claude Code, Claude apps
 and other agents) is installed with the package. It tells the agent how
