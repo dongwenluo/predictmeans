@@ -77,10 +77,20 @@
 
 * Covariates that are nearly collinear, such as `year + I(year^2)` with years around 2000: the Kenward-Roger and
   Satterthwaite results of `lmer()` and `semireg()` fits lost all accuracy to rounding (a mean with SE 34 instead of
-  0.39 and 0.004 df instead of 4.8), and `lme()` and `gls()` fits fell back to other df. They now agree with the fit
-  that has the year centred (to 1e-4 for `lme()` and `gls()`; to about 0.5% for `lmer()`, whose own estimates are less
-  accurate then: it warns of the scales, and centring the covariate is still best).
-  `CookD()` gives the distances (it stopped).
+  0.39 and 0.004 df instead of 4.8), and `lme()` and `gls()` fits fell back to other df. In `semireg()` fits of counts
+  or proportions even a day of the year (196 to 205) gave SEs of 1.0 instead of 0.13. They now agree with the fit that
+  has the covariate centred: to 1e-4 for `lme()` and `gls()`; for `lmer()` and `semireg()` usually within 0.5% (SE) and
+  1% (df), more when a variance is near 0, because the estimates of `lme4` itself are less accurate then. The new
+  advice `collinear_covariate` says to centre the covariate. `CookD()` gives the distances (it stopped), and
+  containment df no longer depend on the origin of the covariate.
+
+* Negative binomial `glmmTMB()` fits to data without overdispersion: the size runs to infinity, and rounding error in
+  its second derivative reached the SEs of the means (22% too large in one of 120 simulated data sets). The SEs are now
+  those given the size, equal to the Poisson fit. The advice names this limit for `nbinom1`, truncated and
+  beta-binomial fits too.
+
+* `varcomp()`: Satterthwaite limits of a variance whose SE is far larger than the estimate had a lower limit above the
+  estimate (8e6 for 0.0001); it is now 0.
 
 * `covariatemeans()` no longer stops when the data hold missing responses: with `data =` given (any model), for `lme`
   fits also without it ("arguments imply differing number of rows"), and for `lmer` fits with a combination of

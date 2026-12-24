@@ -2,7 +2,7 @@
 ## front end. Simulated data of the maintainer's Nematodirus design (dev/sim-advice-health.R); the references are
 ## the engines' own estimates and SEs.
 health_ids <- c("param_at_boundary", "component_at_boundary", "loglik_na", "vcov_not_usable", "vcov_engine_nan",
-                "aliased_fixed", "gam_reml_aliased")
+                "aliased_fixed", "collinear_covariate", "gam_reml_aliased")
 text_of <- function(x, id) advice(x)$text[advice(x)$id == id]
 
 nem_data <- function(seed = 1, nanimal = 40, mu0 = -1.2) {

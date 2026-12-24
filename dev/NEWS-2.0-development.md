@@ -6210,3 +6210,16 @@ branch.
   6.11, the cell-factor form and `lmer` 4.97. mgcv counts the aliased coefficient when the scale is estimated (REML,
   P-REML, P-ML; not ML, GCV, NCV, fREML or a known scale). `CookD()` is right (equal at a fixed sp). New advice
   `gam_reml_aliased` (`pm_health_gam_reml()`, `R/fit-health.R`).
+- 2026-12-24: Rule 1 review of `71447e5..a3543ec` (6 findings, no wrong number from the diff itself; all fixed). (1)
+  `pm_sr_satt_ddf()` built its variances from the raw X (df 63 for 12): basis there too. (2) `pm_sr_uncond()`: the
+  Jacobian of raw beta (poisson, day 196 to 205: SE 1.0 for 0.13); now in the basis (`devfun0(X)`). (3) NEWS claimed
+  0.5% for all; wording corrected, new advice `collinear_covariate` for lme4 fits (`pm_health_collinear()`). (4)
+  `pm_x_basis()` made a dense n x p QR for every fit (n = 20000, p = 300: 0.25 s to 2.4 s): the pivots from a Cholesky
+  of the scaled X'X first (0.28 s). (5) `pm_containment_core()`: ranks in the scale of the columns, X through its
+  basis. (6) `pm_vc_table()`: lower limit 0 when the chi-square quantile is below its df.
+- 2026-12-24: CI (R-devel) failure on `a3543ec`, `test-model-forms.R`, tmb_nb Type III p 0.0784 and 0.0771 for the
+  same model written in two ways. Cause: no overdispersion, log size 19; with the size fixed at any value from e^17 up
+  both forms equal the poisson fit. glmmTMB inverts the joint Hessian, whose size entry is rounding noise.
+  `pm_tmb_vcov_full()` (`R/adapter.R`) gives the covariance of the other parameters given a dispersion at its limit
+  (`pm_tmb_disp_limit()`: nbinom1, nbinom2, truncated, betabinomial), used by the means, tests, `varcomp()` and
+  overall means; the curves and random effects already conditioned on it.

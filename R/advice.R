@@ -18,7 +18,8 @@ pm_advice <- function(id, text, level = c("note", "caution")) {
 ## are ignored). Rows with an id already present replace the old one.
 ## (the ids of pm_health_advice(), in its order)
 pm_health_ids <- c("param_at_boundary", "component_at_boundary", "loglik_na", "vcov_not_usable", "vcov_engine_nan",
-                   "few_re_levels", "aliased_fixed", "gam_reml_aliased")
+                   "few_re_levels", "aliased_fixed", "collinear_covariate",
+                   "gam_reml_aliased")
 
 pm_add_advice <- function(x, ...) {
   rows <- Filter(function(r) !is.null(r) && NROW(r) > 0, list(...))
@@ -127,11 +128,12 @@ pm_advice_get <- function(x) {
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
 #'   \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
 #'   \code{param_at_boundary} \tab every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) \tab fitted values on a log, logit, probit or cloglog link at the boundary: a fitted cell with a link-scale SE over 10, or a coefficient over 10 with a degenerate SE (complete or quasi-separation in glm, glmer, glmmTMB, polr, clm, Cox, betareg, multinom, vglm, gam and semireg fits); names sparse levels (fewer than 5 responses of one kind), a sparse reference level and the smooths of separated levels. Complete separation (no maximum likelihood estimate: the rows whose linear predictor keeps moving when the fit is iterated further; agrees with detectseparation on binomial glm fits): results that use those rows have no SE, limits or p-value and show their limit, -Inf/+Inf on the link scale and the boundary (such as 0 or 1) on the response scale, or NA where its sign is not determined (two separated levels, a slope, a point outside the level's data or, with a polynomial in x, between its data values, a level a zero-inflation part can explain); the sign does not depend on the units of a covariate. Quasi-separation: the Wald numbers are kept with this caution \cr
-#'   \code{component_at_boundary} \tab every front end of a fit \tab a zero-inflation part or a negative binomial size at its bound (a row of its own; a caution when the fit failed, else a note): refit without it and compare, or, when the zero inflation explains a separated level, simplify \code{ziformula} \cr
+#'   \code{component_at_boundary} \tab every front end of a fit \tab a zero-inflation part, or the dispersion of a negative binomial or beta-binomial fit, at its bound (a row of its own; a caution when the fit failed, else a note): refit without it and compare, or, when the zero inflation explains a separated level, simplify \code{ziformula} \cr
 #'   \code{loglik_na} \tab every front end of a fit \tab the fit's logLik, AIC and BIC are NA: no comparison by AIC or likelihood-ratio test with it \cr
 #'   \code{vcov_not_usable} \tab every front end of a fit \tab the covariance used has no finite SE for some estimated coefficients \cr
 #'   \code{vcov_engine_nan} \tab semireg, semipred, predictmeans of semireg fits \tab glmmTMB's own SEs are NaN (variances at 0, and any parameters at the boundary) while the covariance predictmeans uses, given the variance estimates, is finite (reliable only for coefficients not at the boundary) \cr
 #'   \code{aliased_fixed} \tab every front end of a fit \tab coefficients the fit could not estimate, with the factor pairs confounded in the data \cr
+#'   \code{collinear_covariate} \tab every front end of an \pkg{lme4} fit \tab covariates nearly collinear, such as a year and its square: centre the covariate, \pkg{lme4}'s estimates are less accurate \cr
 #'   \code{gam_reml_aliased} \tab every front end of a fit \tab a \code{gam()} fitted by REML with empty cells or collinear terms: \pkg{mgcv} counts the coefficients it cannot estimate in the scale, so the smoothing parameters and SEs are slightly off \cr
 #'   \code{inference_fallback} \tab semipred \tab the smoothing-parameter correction or Satterthwaite df were not available (what was used instead) \cr
 #'   \code{extrapolation} \tab semipred, covariatemeans, pm_slopes \tab predictions beyond the range of the data \cr
@@ -530,7 +532,7 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
         "large values there reflect it."),
       " ", remedy), "caution")
   }
-  # 2. a zero-inflation part or a negative binomial size at its bound: a row of its own (a caution when it is part of
+  # 2. a zero-inflation part or a dispersion at its bound: a row of its own (a caution when it is part of
   # a failed fit, else a note: the means are sound)
   if (NROW(comp)) {
     then <- paste0(if (NROW(cond)) " once the separation above is resolved,",
@@ -546,8 +548,7 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
           "conditional means have no limit of one sign (NA). Simplify ziformula") else paste0(
           "): the data give no support for that component. Refit without it (ziformula = ~0)"), then),
       if (any(comp$part == "disp")) paste0(
-        "The negative binomial size goes to infinity (log size ", fmt(comp$estimate[comp$part == "disp"][1]),
-        "): there is no overdispersion and the model reduces to a Poisson. Refit with family = poisson", then))
+        pm_disp_limit_text(comp[comp$part == "disp", ][1, ], fmt), then))
     rows$component <- pm_advice("component_at_boundary", paste(txt, collapse = " "), if (failed) "caution" else "note")
   }
   # 3. no likelihood at the estimates
@@ -582,6 +583,13 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
         "Some combinations of the fixed terms are not separated by the data. ",
       "Means and pairs that need them are NA or compared on common cells (column 'over')."), "note")
   }
+  if (length(h$collinear)) {
+    rows$collinear <- pm_advice("collinear_covariate", paste0(
+      paste(utils::head(h$collinear, 3), collapse = ", "), if (length(h$collinear) > 3) ", ...",
+      if (length(h$collinear) > 1) " are" else " is", " nearly collinear with the other fixed terms (such as a year ",
+      "and its square): lme4's own estimates are less accurate then, above all a variance near 0 and the df that use ",
+      "it. Centre the covariate, e.g. I(year - 2000), and refit."), "caution")
+  }
   if (!is.null(h$gam_reml)) {
     rows$gam_reml <- pm_advice("gam_reml_aliased", paste0(
       "The design has empty cells or collinear terms, and mgcv's method = \"", h$gam_reml, "\" counts the ",
@@ -592,6 +600,18 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
 }
 
 ## ---- One wording per fact: the text builders shared by the rules of several front ends ----
+
+## component_at_boundary: the dispersion of a glmmTMB fit at the limit without overdispersion (pm_tmb_disp_limit(),
+## R/adapter.R; 'comp': its row, the family in 'term')
+pm_disp_limit_text <- function(comp, fmt) {
+  fam <- comp$term
+  to <- if (fam == "betabinomial") "binomial" else "Poisson"
+  paste0(if (grepl("nbinom1", fam)) "The nbinom1 dispersion goes to zero (log dispersion " else
+           if (fam == "betabinomial") "The beta-binomial precision goes to infinity (log precision " else
+             "The negative binomial size goes to infinity (log size ", fmt(comp$estimate),
+         "): there is no overdispersion and the model reduces to a ", to, ". Refit with family = ",
+         if (startsWith(fam, "truncated_")) "truncated_", tolower(to))
+}
 
 ## singular_fit; 'consequence': what the singular fit means for this result
 pm_singular_text <- function(consequence = "SEs and df treat it as known") {

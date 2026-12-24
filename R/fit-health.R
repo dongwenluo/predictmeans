@@ -39,7 +39,7 @@ pm_health_blocks <- function(model) {
   if (inherits(model, "glmmTMB")) {
     b <- glmmTMB::fixef(model)$cond
     est <- b[!is.na(b)]
-    V <- tryCatch(as.matrix(stats::vcov(model)$cond)[names(est), names(est), drop = FALSE], error = function(e) NULL)
+    V <- tryCatch(pm_vcov(model)[names(est), names(est), drop = FALSE], error = function(e) NULL)
     return(c(list(list(part = "cond", est = est, V = V, link = pm_health_link(model), X = pm_health_X(model))),
              pm_health_tmb_extra(model)))
   }
@@ -81,24 +81,22 @@ pm_health_blocks <- function(model) {
 }
 
 ## glmmTMB's zero-inflation block (logit; SEs from the full covariance, its "zi~" rows) and, for a negative
-## binomial, its size (one-sided: only a size that goes to infinity, the Poisson limit, is a boundary)
+## binomial or beta-binomial, its dispersion (one-sided: only the Poisson or binomial limit is a boundary)
 pm_health_tmb_extra <- function(model) {
   fx <- glmmTMB::fixef(model)
   out <- list()
   b <- fx$zi
   b <- b[!is.na(b)]
   if (length(b)) {
-    Vf <- tryCatch(as.matrix(stats::vcov(model, full = TRUE)), error = function(e) NULL)
+    Vf <- tryCatch(pm_tmb_vcov_full(model), error = function(e) NULL)
     nm <- paste0("zi~", names(b))
     V <- if (!is.null(Vf) && all(nm %in% rownames(Vf))) Vf[nm, nm, drop = FALSE]
     if (!is.null(V)) dimnames(V) <- list(names(b), names(b))
     X <- tryCatch(as.matrix(lme4::getME(model, "Xzi")), error = function(e) NULL)
     out$zi <- list(part = "zi", est = b, V = V, link = "logit", X = X, known = TRUE)
   }
-  fam <- pm_health_family(model)
-  if (!is.na(fam) && grepl("^nbinom", fam) && length(fx$disp) == 1 && is.finite(fx$disp)) {
-    out$disp <- list(part = "disp", est = fx$disp, V = NULL, link = "log", X = NULL, known = TRUE)
-  }
+  lim <- pm_tmb_disp_limit(model)                                      # (R/adapter.R)
+  if (!is.null(lim)) out$disp <- c(list(part = "disp", V = NULL, link = "log", X = NULL, known = TRUE), lim)
   out
 }
 
@@ -138,8 +136,8 @@ pm_health_boundary_block <- function(bl) {
   est <- bl$est
   if (bl$part == "disp") {
     # (negative binomial: log size above boundary_est is a size near infinity, a Poisson)
-    if (est[[1]] <= lim$boundary_est) return(NULL)
-    return(data.frame(part = "disp", term = "size", estimate = unname(est[[1]]), se = NA_real_, link = bl$link,
+    if (!isTRUE(bl$reached)) return(NULL)
+    return(data.frame(part = "disp", term = bl$family, estimate = unname(est[[1]]), se = NA_real_, link = bl$link,
                       degenerate = FALSE, stringsAsFactors = FALSE))
   }
   V <- bl$V
@@ -269,6 +267,7 @@ pm_fit_health_ <- function(model) {
     tryCatch(suppressWarnings(as.numeric(stats::logLik(fit))), error = function(e) NULL)
   list(aliased = pm_health_aliased(model, fit), boundary = bnd, vcov_bad = vcov_bad, engine_nan = engine_nan,
        few_levels = if (length(few)) few, kind = kind, gam_reml = pm_health_gam_reml(fit),
+       collinear = pm_health_collinear(fit),
        pdHess = if (inherits(fit, "glmmTMB")) isTRUE(fit$sdr$pdHess) else NA,
        sparse = sparse, separated = if (NROW(sep)) sep, separated_smooths = sep_sm,
        sep_dir = if (!is.null(S)) pm_health_sep_dir(cond, S, cox = coxc),               # (pm_separated_rows())
@@ -277,6 +276,11 @@ pm_fit_health_ <- function(model) {
                                                                pm_health_gam_penalty(fit, colnames(cond$X)[colnames(cond$X) %in% names(cond$est)]),
                                                                cox = coxc), error = function(e) NULL),
        zi_explains = any(zi_one), loglik_na = length(ll) == 1 && is.na(ll))
+}
+
+## Columns of an lme4 fit nearly collinear with the ones before (pm_x_basis(), R/kr.R): its estimates lose digits
+pm_health_collinear <- function(fit) {
+  if (inherits(fit, "merMod")) pm_x_basis(lme4::getME(fit, "X"))$columns
 }
 
 ## The method of a gam whose smoothing parameters depend on the aliased coefficients, or NULL: with an estimated scale
